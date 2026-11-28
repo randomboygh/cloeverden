@@ -47,14 +47,16 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             (around 0..1; along px, from the tube's own row of the bark map)
     custom  kind + 8 x its bits (0 a clump + 8 x its module, 1 a frond + 8 x (1 the leader + 2 a frond of an inner
             ring + 4 a pine's tuft, lit as its umbrella's ball), 2 the oak's core, 3 the spruce's core (the fir's,
-            the larch's), 4 a tube + 8 x (1 its bark's relief down to RELIEF_LOW: the pine's trunk)), then a clump's
-            curvature (how fast the body's normal turns across it, 1 / px) and its own random, a frond's scale and
-            slope (its crown normal's angle over the ground, radians), a tube's radius (px); last the height over the
-            foot (world units, below 0 for a root in the ground; the shader finds the foot's level from it). A pine's
-            tuft packs whole numbers into its two (exact in a float32): its scale x 64 + 256 x its umbrella's ellipse
-            half width on the screen (px x 2) + 65536 x its half height (px x 2); and where the umbrella's middle is
-            from the frond's root, (a, b, c) px along the frond's direction, its side (direction x up) and up, each
-            + 128: a + 256 b + 65536 c (ball()).
+            the larch's), 4 a tube + 8 x (1 its bark's relief down to RELIEF_LOW: the pine's trunk, + 2 in its own
+            crown's shade: the pine's wood)), then a clump's curvature (how fast the body's normal turns across it,
+            1 / px) and its own random, a frond's scale and slope (its crown normal's angle over the ground, radians),
+            a tube's radius (px) and its shade word (the pine's wood, crown_shades(): its azimuth round the axis in
+            256ths of a turn + 256 x a bit for each of SHADE_AZ suns round the tree its own crown hides; else 0);
+            last the height over the foot (world units, below 0 for a root in the ground; the shader finds the
+            foot's level from it). A pine's tuft packs whole numbers into its two (exact in a float32): its scale x
+            64 + 256 x its umbrella's ellipse half width on the screen (px x 2) + 65536 x its half height (px x 2);
+            and where the umbrella's middle is from the frond's root, (a, b, c) px along the frond's direction, its
+            side (direction x up) and up, each + 128: a + 256 b + 65536 c (ball()).
 
 Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,larch,pine]
 (each species in a process of its own: the generator's modules keep state, some of it only a fresh process resets)"""
