@@ -136,7 +136,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   and a falling one is left out (`shakes`, `falls`, as `tree.gdshader`); the window round the player, the cut and
   the fog are the pictures'. Its shadows are the same mesh on a second node (`LAYER_SUN_CASTER`) drawn by the
   `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light to the far side of the crown's spheroid
-  (at most `SINK_SHARE` of their height), so a crown takes the other trees' shadows but not its own. A dense wood's
+  (at most `SINK_SHARE` of their height), so a crown takes the other trees' shadows but not its own. The spheroid
+  (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left outside one about the cone's middle
+  took their own crown's shadow and went dark, so a cone's has its middle at the lowest fronds' level. A dense wood's
   chunk is ~10–13 thousand corners, 1–1.4 ms to build on a PC (the pictures' ~0.2 ms).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —

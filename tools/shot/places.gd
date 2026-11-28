@@ -1504,18 +1504,27 @@ func pictured(w, at: Vector3i, species: String, variant := -1, turn := -1, dry :
 		var scale: float = [1.0, 0.8, 0.6][k]
 		var col := want
 		var found := false
-		# The columns further off (6, 8) only when none nearer will do (`dry` asks for more).
-		for far in [false, true]:
-			for dz in ([0, -2] if k == 0 else [0, 2]):
-				for dx in ([6, -6, 8, -8] if far else [0, 2, -2, 4, -4]):
-					var c := want + Vector2i(dx, dz)
-					var v := Growth.variant_of(c)
-					if not found and (variant < 0 or v == variant) \
-							and Growth.look_index(s, c, scale) == (2 - k) * TreeLooks.VARIANTS + v \
-							and (turn < 0 or k > 0 or Growth.turn_of(c) == turn) \
-							and (dry < 0 or Foliage.goes_bare(c, kind) == (dry == 0)):
-						col = c
-						found = true
+		# The columns nearest first, further off (6, 8) only when none nearer will do (`dry` asks for
+		# more); the thick one's then any up to 16 off the line and 8 further north (a side `turn` asks
+		# for more), east first (the place is west of the spawn, toward the world's edge).
+		var tries: Array[Vector2i] = []
+		for dxs: Array in [[0, 2, -2, 4, -4], [6, -6, 8, -8]]:
+			for dz: int in ([0, -2] if k == 0 else [0, 2]):
+				for dx: int in dxs:
+					tries.append(Vector2i(dx, dz))
+		if k == 0:
+			for dx in range(16, -17, -2):
+				for dz in [0, -2, -4, -6, -8]:
+					tries.append(Vector2i(dx, dz))
+		for o in tries:
+			var c := want + o
+			var v := Growth.variant_of(c)
+			if not found and (variant < 0 or v == variant) \
+					and Growth.look_index(s, c, scale) == (2 - k) * TreeLooks.VARIANTS + v \
+					and (turn < 0 or k > 0 or Growth.turn_of(c) == turn) \
+					and (dry < 0 or Foliage.goes_bare(c, kind) == (dry == 0)):
+				col = c
+				found = true
 		Growth.place(w, col.x, h, col.y, kind, scale)
 		if felled:
 			# Felled: the stump each leaves.

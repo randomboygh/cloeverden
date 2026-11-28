@@ -1843,7 +1843,7 @@ const SHOTS := {
 ## south the player comes to the thick trunk from, walking up to it, stopped where it stops them or turns them aside>]
 ## [-b<eighths of a cell north of its axis they come from>][-p<walking past it instead, across that way,
 ## eighths of a cell off its axis>][-u (felled: their stumps)][-j (dropped onto the thick one's top)]
-## [-x (what stops a body drawn)][-o]
+## [-x (what stops a body drawn)][-o][-e (the player hidden: with -n5 the camera on the thick trunk's foot)]
 ## [-d<1 trees that keep their dry leaves in winter, 0 trees that go bare>][-w<snow x 100>][-g (grass shown)]
 ## [-r<degrees the camera is turned, caught in a smooth turn>][-q<frames of a whole turn round after the shot>]`, on
 ## bare ground, the grass hidden (unless `-g`), no interface: `pics-oak-t2-h30` is the oaks' side 2 by the morning sun,
@@ -1894,6 +1894,9 @@ static func pictured(name: String) -> Dictionary:
 			"g":
 				# The grass shown (round the trees' feet).
 				shot.hide.erase("chunks: grass")
+			"e":
+				# The player hidden: the trees alone (with -n5 the camera turns round the thick one's foot).
+				shot.hide.append("player")
 			"d":
 				shot.dry = n
 			"w":

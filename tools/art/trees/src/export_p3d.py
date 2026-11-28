@@ -131,11 +131,15 @@ def wood(t, limbs0, hidden=None):
         pts = tb.C[idx] - np.array([G.BX, 0.0, 0.0])
         # each tube's bark from its own row of the species' bark map (p3d_tubes gives each its own map)
         along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(BARK_ROWS)
-        out += tube_quads(pts, tb.r[idx], sides_of(float(tb.r[idx].max())), along0=along0, hidden=hidden)
+        out += tube_quads(pts, tb.r[idx], sides_of(float(tb.r[idx].max()), tb.kind), along0=along0, hidden=hidden)
     return out
 
 
-def sides_of(r):
+def sides_of(r, kind):
+    """Faces round a tube of greatest radius r px: a trunk 12 (8 under 6 px), so that its outline is a circle's within a
+    pixel from every side (with 6 it came up to 13 % narrower than the mockup's round trunk); limbs and roots 6, 4, 3."""
+    if kind == 'trunk' and r > 3.0:
+        return 12 if r > 6.0 else 8
     return 6 if r > 3.0 else (4 if r > 1.5 else 3)
 
 
@@ -353,11 +357,27 @@ def spruce_look(s, v, frond):
                 nrm /= max(1e-9, np.linalg.norm(nrm))
                 q.append([x - bx, yy + t.cy, z, *nrm])
             core.append(q)
-    tubes = wood(t, t.limbs0)
+    # a stretch of the trunk inside the dark core by more than its own radius is never seen (as the oak's)
+    ring_y, ring_r = zip(*sorted((yy + t.cy, k * rr * min(part.rx, part.rz)) for rr, yy in prof))
+    def hidden(p, r):
+        if p[1] <= ring_y[0] or p[1] >= ring_y[-1]: return False
+        reach_r = float(np.interp(p[1], ring_y, ring_r))
+        return math.hypot(p[0] - (part.x0 - bx), p[2] - part.z0) + r + 1.0 < reach_r
+    tubes = wood(t, t.limbs0, hidden)
+    # The spheroid holds every frond (its root, middle and tip, 6 px more for its width) with its middle at the
+    # lowest fronds' level: the cone's widest tiers are inside it as well as its top. The shadow's casters sink to its
+    # far side; a frond left outside it (the lowest tiers of a spheroid about the cone's middle) took the shadow of
+    # the crown over it and went dark.
     ys = [c[1] for c in cards]
-    lo, hi = min(ys) - 12, max(ys) + Lc + 4
-    rad = max(math.hypot(c[0] + c[3] * Lc * c[6], c[2] + c[5] * Lc * c[6]) for c in cards) + 6
-    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=[(lo + hi) / 2, (hi - lo) / 2, rad])
+    mid = min(ys)
+    half = max(ys) + Lc + 4 - mid
+    rad = 0.0
+    for c in cards:
+        for u in (0.0, 0.5, 1.0):
+            x, y, z = (c[i] + c[3 + i] * Lc * c[6] * u for i in range(3))
+            e = (y - mid) / half
+            rad = max(rad, (math.hypot(x, z) + 6) / math.sqrt(max(0.05, 1.0 - e * e)))
+    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=[mid, half, rad])
 
 
 # ------------------------------------------------------------------ writing
