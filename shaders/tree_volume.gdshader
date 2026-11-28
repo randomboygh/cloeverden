@@ -1,0 +1,624 @@
+// The trees drawn in 3D (TreeVolumes; the pseudo-3D trees, plan step 2): a chunk's trees as one mesh of quads, each
+// kept by its kind (CUSTOM0.x, see tools/art/trees/src/export_p3d.py, which wrote them from the approved mockups):
+//   a clump of leaves (the oak's): a card of one of the 8 leaf modules (codes), facing the camera at its place on the
+//     crown's body, lit leaf by leaf by the body's normal where the leaf lies (p3d_ball.py's light 'mix' with SM5: the
+//     facing's steps joined by straight lines, a leaf's own random a quarter step, half a step by the leaf's side of
+//     its clump, a soft heart), the dark disc under its leaves by the clump's own normal;
+//   a frond (the spruce's): the one frond drawing laid in 3D along its branch (p3d_spruce.py: the edge toward the
+//     camera rolled up, mirrored when it grows to the right, its contour drawn again where it ends on the screen), lit
+//     as conifer21's fronds are (the band of the crown's normal there, the half turned from the sun a step darker,
+//     its strokes and its root third darker, a lit tip lighter);
+//   the dark core inside the crown: the oak's lit as the body two steps under its leaves, the spruce's one flat dark
+//     step behind all its fronds (its far side alone);
+//   a tube: the trunk, a limb, a root, its bark lying on it (p3d_tubes.py: the relief read from the species' bark
+//     map at its place round and along the tube, so it turns with the tree; the steps by its normal and the sun, a
+//     step darker in a shadow, never darker than its turned-away side; its rim a step darker, a halftone beside a
+//     darker step), and the wood's outline one even tone round the trunk, limbs and roots together (OUTLINE).
+// The copies (TreeVolumes.variant): the crowns' (cards and core: this code as it is), the wood's (TUBES: the tubes a
+// pixel thinner, marking 4 in the stencil), the wood's outline (TUBES and OUTLINE, the wood's next pass: the tubes
+// whole, drawn after everything opaque only where no tube marked the stencil and only at a tube's own rim, so the
+// line runs round the trunk and roots together, never across them where one meets another; its side turned down on
+// the screen, where the wood meets the ground, is its bark instead: user 2026-11-28 23:37 MSK), and the shadows'
+// (CASTER).
+// All by the sun where it stands in the world (sun_view turned back to the world), so a camera turn shows a tree's
+// lit and shaded sides as they are. What hides what is the depth buffer's: the cards stand at their true depth, a
+// clump LIFT nearer the camera than its place (it stands out of the body, p3d_ball.LIFT). The sun's shadow (of other
+// trees, hills) is taken at the true point, as on the crown's shaded side; the tree's own casts none on it (the CASTER
+// copy sinks it behind the crown, TreeVolumes.caster). The wind sways the cards whole by whole pixels as the pictures'
+// modules sway (tree.gdshader's SWAY_*), a blow of the axe leans the tree, and the window round the player, the cut,
+// the fog and the lamps are the pictures'.
+shader_type spatial;
+#ifdef CASTER
+render_mode world_vertex_coords, cull_disabled, unshaded;
+#else
+#ifdef OUTLINE
+// Transparent (ALPHA), so it comes after every opaque thing has marked the stencil; nearest wins among its own.
+render_mode world_vertex_coords, cull_disabled, depth_draw_always;
+stencil_mode read, compare_not_equal, 4;
+#else
+render_mode world_vertex_coords, cull_disabled;
+#ifdef TUBES
+// The wood: over 2, as a crown's, for the player's silhouette (sprite_xray), and its own for its outline.
+stencil_mode write, compare_always, 4;
+#else
+// Like a crown's for the player's silhouette (sprite_xray).
+stencil_mode write, compare_always, 3;
+#endif
+#endif
+#endif
+
+#include "res://shaders/common.gdshaderinc"
+
+// The ramps (TreeSprites' atlas: a row a species from ramps_at, the leaves' 7 steps first, the bark's 4 from 7).
+uniform sampler2D frames : filter_nearest;
+uniform ivec2 ramps_at;
+// The drawings as codes (export_p3d.py): the leaf modules, the fronds.
+uniform sampler2D codes : filter_nearest;
+// A frond drawing (TreeVolumes.DRAWINGS): its cell in `codes` (x, y, w, h), its rachis (root x, y, axis x, y; px of
+// the drawing) and (its length, its half widths on the right and the left of the rachis, the length it is laid in 3D).
+uniform vec4 frond_cells[4];
+uniform vec4 frond_axes[4];
+uniform vec4 frond_sizes[4];
+// A set of leaf modules: where it begins in `codes` (x, y) and the middle of a module (x, y).
+uniform vec4 module_cells[4];
+// A bark map (TreeVolumes.bark): its cell in `codes` (x, y, its columns round a tube, its rows along it).
+uniform vec4 bark_cells[8];
+// Trees shaken, falling (TreeHits, as tree.gdshader's): a falling tree's mesh is left out until rebuilt (TreeHits
+// draws it falling as its picture).
+uniform vec4 shakes[4];
+uniform int shake_count = 0;
+uniform vec4 falls[4];
+uniform int fall_count = 0;
+
+const int KIND_CLUMP = 0;
+const int KIND_FROND = 1;
+const int KIND_CORE = 2;
+const int KIND_FLAT_CORE = 3;
+const int KIND_TUBE = 4;
+// A leaf module's side (px).
+const float MODULE = 30.0;
+// The oak's light (p3d_ball.py, the approved gifc: fn 'lin', SM5): the facing's middles of the bands 2..5 (lin), a
+// leaf's own random (jd and jts), half a step by its side of its clump, a soft heart over HEART_D.
+const vec4 LIN_D = vec4(-0.175, 0.15, 0.46, 0.81);
+const float LEAF_JITTER = 0.05;
+const float LEAF_SIDE = 0.5;
+const float HEART_D = 0.75;
+const float HEART_ADD = 0.5;
+// The oak's core: its bands (p3d_ball.BANDS), two steps under the leaves.
+const vec4 CORE_BANDS = vec4(0.62, 0.30, 0.0, -0.35);
+// How much nearer the camera a clump stands than its place, along the view's ray (px; p3d_ball.LIFT is 13 of
+// height + depth at the default view).
+const float LIFT = 9.19;
+// The fronds' light (conifer21.Conifer.module_pixels): the bands of the crown normal, the palest step only over
+// FRONDS_PALE, the side of the frond facing the sun told only past FRONDS_SIDE; the roll of a side frond (its
+// edge toward the camera up, p3d_spruce's roll 20 degrees).
+const vec4 FRONDS_BANDS = vec4(0.8, 0.5, 0.2, -0.15);
+const float FRONDS_PALE = 0.92;
+const float FRONDS_SIDE = 0.12;
+const float ROLL = 0.349;
+// As tree.gdshader's: the drawings' colours are the ground's at noon (TONE), the wind (SWAY_*), a blow of the axe
+// (SHAKE_RISE), two trees at one depth (DEPTH_TIE).
+const float TONE = 0.8;
+const float SWAY_PX = 0.5;
+const float SWAY_WIND = 1.2;
+const float SWAY_BOB = 0.35;
+const float SWAY_LEAN = 0.6;
+const float SWAY_FROM = 1.0;
+const float SWAY_RISE = 5.0;
+const float SWAY_WAVE = 0.25;
+const float SWAY_APART = 2.0;
+const float SWAY_SPEED = 1.3;
+const float SWAY_ROOM = 4.0;
+const float SHAKE_RISE = 4.0;
+const float DEPTH_TIE = 0.04;
+// The shadow's casters (CASTER): sunk along the light to the far side of the crown's spheroid (CUSTOM1), so the
+// crown takes no shadow of its own while the ground and the trees behind take it where it falls; at most SINK_SHARE
+// of a point's height over the foot (its shadow stays on the ground), and the tubes at least SINK (their own sides).
+const float SINK = 0.1;
+const float SINK_SHARE = 0.75;
+// The bark (p3d_tubes.py): a tube this thick (radius, px) or more shows the bark map, thinner ones a plain plate with
+// darker sides (none under BARK_PLAIN); its rim, where the camera looks this far across it, a step darker; its outline
+// (a tube OUTLINE_R thick or more) in the bark's colour, half a step under a lit plate's rim (OUTLINE_TONE: the user
+// found the darkest steps' near black too stark, 2026-11-29) and darker by the light's bands as the bark is, so it
+// never rings a dark side with a lighter line (a cast shadow cannot darken it: Compatibility gives a transparent pass
+// no sun shadow); a pixel wide: the tube drawn that much thinner, the outline where the whole one's surface is
+// within OUTLINE_RIM px of its silhouette (the stencil then keeps its last pixel); a side turned down on the screen
+// within OUTLINE_DOWN (the cosine) is the wood's bottom.
+const float BARK_THICK = 3.5;
+const float BARK_PLAIN = 1.6;
+const float BARK_SIDE = 0.8;
+const float BARK_RIM = 0.86;
+const float OUTLINE_R = 1.25;
+const float OUTLINE_TONE = 1.5;
+const float OUTLINE_RIM = 1.5;
+const float OUTLINE_DOWN = 0.7071;
+
+// The texel of `codes` the drawing shows (clumps, fronds) or the bark's place (around, along px).
+varying vec2 src;
+// A frond's place on its card: along the rachis (0..1) and across it (px, + on the side its edge axis points).
+varying vec2 card;
+// kind, its bits (a clump's module, a frond's leader / inner ring), the drawing, and a clump's curvature or a tube's
+// radius.
+varying flat vec4 kind;
+#ifndef CASTER
+varying vec3 world_pos;
+varying vec3 foot_pos;
+varying vec2 light_xz;
+varying vec3 nrm;
+// A clump's own random; a frond's band, facing and its side axis' facing to the sun, 1 for the leader.
+varying flat vec4 lit_data;
+varying flat float ramp_row;
+varying vec4 lamp_gain;
+// The colour in the sun's shadow (-1 none), for light().
+varying vec3 shaded;
+#endif
+
+// lin() of p3d_ball: the steps 2..5 at the middles of the bands, joined by straight lines.
+float lin(float d) {
+	if (d <= LIN_D.x) {
+		return 2.0;
+	}
+	if (d <= LIN_D.y) {
+		return 2.0 + (d - LIN_D.x) / (LIN_D.y - LIN_D.x);
+	}
+	if (d <= LIN_D.z) {
+		return 3.0 + (d - LIN_D.y) / (LIN_D.z - LIN_D.y);
+	}
+	return min(4.0 + (d - LIN_D.z) / (LIN_D.w - LIN_D.z), 5.0);
+}
+
+float frond_band(float d) {
+	return d > FRONDS_BANDS.x ? 5.0 : (d > FRONDS_BANDS.y ? 4.0 : (d > FRONDS_BANDS.z ? 3.0
+		: (d > FRONDS_BANDS.w ? 2.0 : 1.0)));
+}
+
+int code_at(vec2 s) {
+	return int(round(texelFetch(codes, ivec2(floor(s)), 0).r * 255.0));
+}
+
+void vertex() {
+	vec4 cu = CUSTOM0;
+	float bits = floor((cu.x + 0.5) / 8.0);
+	int k = int(round(cu.x - bits * 8.0));
+	float high = cu.w;
+	int di = int(round(COLOR.g * 255.0));
+	// The foot stands on a cell's top: its level found again from the corner's height over it, whole.
+	vec3 foot = vec3(UV2.x, round((VERTEX.y - high) / CELL) * CELL, UV2.y);
+	vec2 right2 = vec2(-view_up.y, view_up.x);
+	vec3 right = vec3(right2.x, 0.0, right2.y);
+	vec3 toward_h = vec3(-view_up.x, 0.0, -view_up.y);
+	vec3 toward = toward_camera();
+	// A unit of the screen down, on the plane facing the camera.
+	float den = view_squash * view_squash + view_slope * view_slope;
+	vec3 down = toward_h * (view_squash / den) - vec3(0.0, view_slope / den, 0.0);
+	vec2 sun_xz = right2 * sun_view.x + view_up * sun_view.y;
+	vec3 L = normalize(vec3(sun_xz.x, sun_view.z, sun_xz.y));
+	float lean = 0.0;
+	for (int i = 0; i < shake_count; i++) {
+		if (length(shakes[i].xz - foot.xz) < 0.1) {
+			lean += shakes[i].w;
+		}
+	}
+	bool falling = false;
+	for (int i = 0; i < fall_count; i++) {
+		if (length(falls[i].xz - foot.xz) < 0.1) {
+			falling = true;
+		}
+	}
+	// The foot on the middle of a pixel (as the pictures'), the whole tree with it.
+	vec2 sp = screen_plane(foot) * TEXELS;
+	vec2 fix = (floor(sp) + 0.5 - sp) / TEXELS;
+	vec3 shift = vec3(right2.x * fix.x - view_up.x * fix.y, 0.0, right2.y * fix.x - view_up.y * fix.y);
+	// A shaken tree leans in whole pixels, the more the higher.
+	shift += right * (round(lean * clamp(high / SHAKE_RISE, 0.0, 1.0)) / TEXELS);
+	vec3 p = VERTEX + shift;
+#ifdef TUBES
+#ifndef OUTLINE
+	if (k == KIND_TUBE && cu.y >= OUTLINE_R) {
+		// A pixel thinner: the OUTLINE pass draws its last pixel round all the wood together.
+		p -= normalize(NORMAL) / TEXELS;
+	}
+#endif
+#else
+	if (k == KIND_CLUMP || k == KIND_FROND) {
+		// The wind: a card moves whole, by whole pixels (tree.gdshader's sway_texel).
+		float bend = clamp((high - SWAY_FROM) / SWAY_RISE, 0.0, 1.0);
+		float gust = SWAY_PX + length(wind) * SWAY_WIND;
+		float ph = TIME * SWAY_SPEED + hash12(foot.xz * 1.7) * 6.2832 - high * SWAY_WAVE
+			+ hash12(VERTEX.xz * 3.1 + high) * SWAY_APART;
+		vec2 d = vec2(sin(ph) * gust + dot(wind, right2) * SWAY_LEAN, sin(ph * 1.7 + 1.3) * gust * SWAY_BOB);
+		d = round(clamp(d * bend * bend, -SWAY_ROOM, SWAY_ROOM));
+		p += (right * d.x + down * d.y) / TEXELS;
+	}
+#endif
+	vec3 at = p;
+	// A tube's drawing is its species' bark map.
+	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : float(di), cu.y);
+	card = vec2(0.0);
+	src = UV;
+#ifndef CASTER
+	lit_data = vec4(cu.z, 0.0, 0.0, 0.0);
+	nrm = NORMAL;
+#endif
+#ifndef TUBES
+	if (k == KIND_CLUMP) {
+		int m = int(bits);
+		vec4 mc = module_cells[di];
+		float mid_x = m >= 4 ? MODULE - 1.0 - mc.z : mc.z;
+		vec2 corner = UV * MODULE;
+		vec2 off = corner - vec2(mid_x + 0.5, mc.w + 0.5);
+		src = mc.xy + vec2(float(m) * MODULE, 0.0) + corner;
+#ifdef CASTER
+		// Facing the light, as the light sees the crown.
+		vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
+		vec3 e1 = normalize(abs(lw.y) > 0.99 ? right : cross(vec3(0.0, 1.0, 0.0), lw));
+		vec3 e2 = cross(lw, e1);
+		at = p + (e1 * off.x - e2 * off.y) / TEXELS;
+#else
+		// Nearer the camera than its place (LIFT), its middle on the middle of a pixel, facing the camera.
+		vec3 c = p + toward * (LIFT / TEXELS);
+		vec2 cs = screen_plane(c) * TEXELS;
+		vec2 cf = floor(cs) + 0.5 - cs;
+		c += (right * cf.x + down * cf.y) / TEXELS;
+		at = c + (right * off.x + down * off.y) / TEXELS;
+#endif
+	} else if (k == KIND_FROND) {
+		vec3 dir = normalize(NORMAL);
+		float sc = cu.y;
+		bool top = mod(bits, 2.0) > 0.5;
+		vec4 fc = frond_cells[di];
+		vec4 fa = frond_axes[di];
+		vec4 fs = frond_sizes[di];
+		vec3 e = right;
+		vec3 er = right;
+		bool mirror = false;
+		if (!top) {
+			e = normalize(cross(dir, vec3(0.0, 1.0, 0.0)));
+			vec3 dn = cross(dir, e);
+			float ro = -ROLL * dot(e, toward_h);
+			er = e * cos(ro) + dn * sin(ro);
+			mirror = dot(dir, right) > 0.0;
+		}
+		float mg = mirror ? -1.0 : 1.0;
+		float across = UV.y > 0.0 ? (mirror ? fs.z : fs.y) + 1.0 : -((mirror ? fs.y : fs.z) + 1.0);
+		vec2 A = screen_plane(dir) * (fs.w * sc);
+		vec2 B = screen_plane(er) * sc;
+		float la = length(A);
+		// Seen edge-on (p3d_spruce.card): not drawn.
+		bool shown = la >= 2.0 && abs(A.x * B.y - A.y * B.x) >= 0.12 * la;
+		at = shown ? p + (dir * (UV.x * fs.w * sc) + er * (across * sc)) / TEXELS : p;
+		src = fc.xy + fa.xy + fa.zw * (UV.x * fs.x) + vec2(-fa.w, fa.z) * (mg * across);
+		card = vec2(UV.x, across);
+#ifndef CASTER
+		vec3 ncr = top ? normalize(vec3(0.0, 1.0, 0.0) + toward_h * 0.6)
+			: normalize(normalize(vec3(dir.x, 0.0, dir.z)) * cos(cu.z) + vec3(0.0, sin(cu.z), 0.0));
+		float dl = dot(ncr, L);
+		lit_data = vec4(frond_band(dl) - (bits > 1.5 ? 1.0 : 0.0), dl, dot(e, L), top ? 1.0 : 0.0);
+#endif
+	}
+#endif
+#ifdef CASTER
+	// Sunk along the light to the far side of the crown's spheroid (CUSTOM1: its middle's height over the foot,
+	// half height, radius).
+	vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
+	vec3 rad = max(vec3(CUSTOM1.z, CUSTOM1.y, CUSTOM1.z), vec3(0.1));
+	vec3 q = (at - (foot + shift + vec3(0.0, CUSTOM1.x, 0.0))) / rad;
+	vec3 dq = -lw / rad;
+	float qa = dot(dq, dq);
+	float qb = dot(q, dq);
+	float disc = qb * qb - qa * (dot(q, q) - 1.0);
+	float t = disc > 0.0 ? max((-qb + sqrt(disc)) / qa, 0.0) : 0.0;
+	if (k == KIND_TUBE) {
+		t = max(t, SINK);
+	}
+	t = min(t, SINK_SHARE * max(at.y - foot.y, 0.0) / max(lw.y, 0.05));
+	at -= lw * t;
+	VERTEX = falling ? foot : shear(at);
+#else
+	world_pos = at;
+	foot_pos = foot + shift;
+	ramp_row = round(COLOR.r * 255.0);
+	VERTEX = falling ? foot : shear(at);
+	light_xz = VERTEX.xz;
+	vec4 seen = VIEW_MATRIX * vec4(VERTEX, 1.0);
+	seen.z += DEPTH_TIE * (0.1 + 0.9 * hash12(foot.xz * 3.7 + 11.0));
+	POSITION = PROJECTION_MATRIX * seen;
+#endif
+}
+
+#ifndef CASTER
+vec3 ramp(float k, float i) {
+	return texelFetch(frames, ramps_at + ivec2(int(i), int(k)), 0).rgb;
+}
+
+// Ramp row k's bark at step s (0..3, halves mixed), as tree.gdshader's bark_step.
+vec3 bark_step(float k, float s) {
+	float lo = floor(s);
+	return mix(ramp(k, 7.0 + lo), ramp(k, 7.0 + min(lo + 1.0, 3.0)), s - lo);
+}
+
+// A tube's step (0..3) where its normal is n and its bark's place uv (around 0..1, along px): the relief of bark map
+// `map` (a tube r px thick or more) or a plain plate, plus the band of n . L, `dark` steps darker (a shadow: 1) but
+// never under the turned-away side.
+float tube_step(vec3 n, vec2 uv, float r, vec3 L, vec3 toward, int map, float dark) {
+	n = normalize(n);
+	float d = dot(n, L);
+	float band = max((d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0)) - dark, -2.0);
+	float nv = dot(n, toward);
+	float across = sqrt(max(1.0 - nv * nv, 0.0));
+	float rel = r < BARK_PLAIN ? 3.0 : (across > BARK_SIDE ? 2.0 : 3.0);
+	if (r >= BARK_THICK) {
+		vec4 bc = bark_cells[map];
+		ivec2 t = ivec2(bc.xy + vec2(min(floor(fract(uv.x) * bc.z), bc.z - 1.0), mod(floor(uv.y), bc.w)));
+		rel = round(texelFetch(codes, t, 0).r * 255.0);
+	}
+	if (r >= BARK_PLAIN && across > BARK_RIM) {
+		rel -= 1.0;
+	}
+	return clamp(rel + band, 0.0, 3.0);
+}
+
+// Ramp row k's leaves at step c (0..6, quarters between two steps mixed).
+vec3 steps_colour(float k, float c) {
+	float lo = floor(c);
+	return mix(ramp(k, lo), ramp(k, min(lo + 1.0, 6.0)), c - lo);
+}
+
+// As tree.gdshader's: what the sun's light must be for `albedo` to show as `shade` under the light `lit`.
+vec3 sun_as(vec3 lit, vec3 albedo, vec3 shade) {
+	vec3 s = shade * (shade * (shade * 0.305306011 + 0.682171111) + 0.012522878);
+	vec3 base = albedo * ambient_light;
+	vec3 sum = max(1.055 * pow(s * ambient_light, vec3(0.416666667)) - 0.055, vec3(0.0))
+		+ max(1.055 * pow(s * lit, vec3(0.416666667)) - 0.055, vec3(0.0));
+	vec3 inv = 1.0 / max(albedo, vec3(1e-4));
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 add = max(sum - max(1.055 * pow(base, vec3(0.416666667)) - 0.055, vec3(0.0)), vec3(0.0));
+	return pow((add + 0.055) / 1.055, vec3(2.4)) * inv;
+#else
+	if (sun_shadowed < 0.5) {
+		return max(s * (ambient_light + lit) - base, vec3(0.0)) * inv;
+	}
+	sum = min(sum, vec3(1.0));
+	return max(sum * (sum * (sum * 0.305306011 + 0.682171111) + 0.012522878) - base, vec3(0.0)) * inv;
+#endif
+}
+#endif
+
+void fragment() {
+	int k = int(kind.x);
+	int di = int(kind.z);
+	// The screen's next texels in the drawing (a frond's contour), taken before any branch.
+	vec2 dx = dFdx(src);
+	vec2 dy = dFdy(src);
+	vec2 dal = vec2(dFdx(card.x), dFdy(card.x));
+#ifndef CASTER
+	// A tube's normal a screen pixel away (its halftones).
+	vec3 dnx = dFdx(nrm);
+	vec3 dny = dFdy(nrm);
+#endif
+#ifdef CASTER
+	if (k == KIND_CLUMP) {
+		int a = int(round(texelFetch(codes, ivec2(floor(src)), 0).a * 255.0));
+		if ((a & 48) == 0) {
+			discard;
+		}
+	} else if (k == KIND_FROND) {
+		vec4 fc = frond_cells[di];
+		if (src.x < fc.x || src.y < fc.y || src.x >= fc.x + fc.z || src.y >= fc.y + fc.w || code_at(src) == 0) {
+			discard;
+		}
+	}
+	ALBEDO = vec3(0.0);
+#else
+	vec2 texel = light_texel(light_xz);
+	if (cut_hides(world_pos, texel)) {
+		discard;
+	}
+	vec2 right2 = vec2(-view_up.y, view_up.x);
+	vec2 sun_xz = right2 * sun_view.x + view_up * sun_view.y;
+	vec3 L = normalize(vec3(sun_xz.x, sun_view.z, sun_xz.y));
+	float row = ramp_row;
+	// Autumn colours differ from tree to tree (as tree.gdshader's); the conifers' hardly change.
+	vec3 season = foliage_tint * (1.0 + (hash12(floor(foot_pos.xz / 3.0) + 5.0) - 0.5) * (foliage_tint - 1.0) * vec3(0.5, 0.8, 1.0));
+	season = k == KIND_FROND || k == KIND_FLAT_CORE ? mix(vec3(1.0), season, 0.15) : season;
+	vec3 tint = season * (1.0 - 0.25 * wetness);
+	vec3 col;
+	vec3 shade;
+	if (k == KIND_TUBE) {
+#ifndef TUBES
+		discard;
+#else
+		if (bayer4(texel) < trunk_through(texel, world_pos)) {
+			discard;
+		}
+		float r = kind.w;
+		int map = int(di);
+		vec3 to = toward_camera();
+		float st = tube_step(nrm, src, r, L, to, map, 0.0);
+		float sh = tube_step(nrm, src, r, L, to, map, 1.0);
+		bool line = false;
+		float band = 0.0;
+#ifdef OUTLINE
+		// The whole tube's rim only (the stencil keeps where no tube is drawn: its last pixel), not through the
+		// holes of the window round the player; in the bark's colour by the light alone (not its relief, so the
+		// line is even along a band), but where its side is turned down on the screen (the wood's bottom, on the
+		// ground) its bark.
+		vec3 n = normalize(nrm);
+		float nv = dot(n, to);
+		if (r < OUTLINE_R || sqrt(max(1.0 - nv * nv, 0.0)) < 1.0 - OUTLINE_RIM / r) {
+			discard;
+		}
+		vec2 out2 = screen_plane(n);
+		line = out2.y < OUTLINE_DOWN * length(out2);
+		// The light's band of the bark beside it (its normal turned toward the camera: the silhouette's own is
+		// side-on to a sun behind the tree and would ring a dark trunk with a lit line).
+		float d = dot(normalize(n + to), L);
+		band = d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0);
+#endif
+		if (line) {
+			st = clamp(OUTLINE_TONE + band, 0.0, 3.0);
+			sh = clamp(OUTLINE_TONE + band - 1.0, 0.0, 3.0);
+		} else {
+			// A halftone beside a darker step of its own (bark_look): its neighbours a screen pixel away.
+			bool darker = false;
+			for (int i = 0; i < 4; i++) {
+				float sg = i < 2 ? 1.0 : -1.0;
+				vec3 dn = (i % 2 == 0 ? dnx : dny) * sg;
+				vec2 du = (i % 2 == 0 ? dx : dy) * sg;
+				darker = darker || tube_step(nrm + dn, src + du, r, L, to, map, 0.0) < st;
+			}
+			if (darker) {
+				st = max(st - 0.5, 0.0);
+				sh = max(sh - 0.5, 0.0);
+			}
+		}
+		col = bark_step(row, st);
+		shade = bark_step(row, min(sh, st));
+#endif
+	} else {
+#ifdef TUBES
+		discard;
+#else
+		if (bayer4(texel) < see_through(texel, world_pos)) {
+			discard;
+		}
+		float tone;
+		float shade_tone;
+		if (k == KIND_CLUMP) {
+			vec4 g = texelFetch(codes, ivec2(floor(src)), 0);
+			int a = int(round(g.a * 255.0));
+			if ((a & 48) == 0) {
+				discard;
+			}
+			vec3 n = normalize(nrm);
+			float dm = dot(n, L);
+			if ((a & 16) == 0) {
+				// The dark disc under the leaves.
+				tone = max(1.0, round(lin(dm) - 1.0));
+				shade_tone = 1.0;
+			} else {
+				// The leaf's normal: the body's where the leaf lies on the card (its middle, px from the clump's).
+				vec2 lp = round(g.rg * 255.0) - 128.0;
+				vec2 r2 = vec2(-view_up.y, view_up.x);
+				vec3 right = vec3(r2.x, 0.0, r2.y);
+				float den = view_squash * view_squash + view_slope * view_slope;
+				vec3 down = vec3(-view_up.x, 0.0, -view_up.y) * (view_squash / den) - vec3(0.0, view_slope / den, 0.0);
+				vec3 delta = right * lp.x + down * lp.y;
+				vec3 nl = normalize(n + (delta - n * dot(delta, n)) * kind.w);
+				float d = dot(nl, L);
+				float own = lit_data.x * 97.0;
+				float jit = (hash12(lp + own) * 2.0 - 1.0) * LEAF_JITTER;
+				float r = hash12(lp.yx * 1.7 + own + 11.0);
+				float jt = r < 0.25 ? -0.25 : (r >= 0.75 ? 0.25 : 0.0);
+				// Half a step by the leaf's side of its clump, toward the sun on the screen or away.
+				float ang = g.b * 255.0 / 256.0 * TAU;
+				vec2 light2 = normalize(screen_plane(L) + vec2(1e-5, 0.0));
+				float f = cos(ang) * light2.x + sin(ang) * light2.y;
+				if ((a & 8) != 0) {
+					f = max(f, 0.5);
+				}
+				float side = LEAF_SIDE * (f > 0.2 ? 1.0 : (f > -0.5 ? 0.0 : -1.0));
+				float b = round((lin(d + jit) + jt + side) * 4.0) / 4.0;
+				float bs = round((lin(min(d, LIN_D.x) + jit) + jt + side) * 4.0) / 4.0;
+				bool body = (a & 3) == 1;
+				tone = body ? b : b - 1.0;
+				shade_tone = body ? bs : bs - 1.0;
+				if (d > HEART_D && body && (a & 4) != 0) {
+					tone = min(6.0, b + HEART_ADD);
+				}
+			}
+			tone = clamp(tone, 1.0, 6.0);
+			shade_tone = clamp(min(shade_tone, tone), 1.0, 6.0);
+			col = steps_colour(row, tone);
+			shade = steps_colour(row, shade_tone);
+		} else if (k == KIND_FROND) {
+			vec4 fc = frond_cells[di];
+			if (src.x < fc.x || src.y < fc.y || src.x >= fc.x + fc.z || src.y >= fc.y + fc.w) {
+				discard;
+			}
+			int v = code_at(src);
+			if (v == 0) {
+				discard;
+			}
+			// Its contour drawn again where it ends on the screen: a texel by one outside the drawing.
+			bool edge = false;
+			for (int i = 0; i < 4; i++) {
+				vec2 o = i == 0 ? dx : (i == 1 ? -dx : (i == 2 ? dy : -dy));
+				vec2 q = src + o;
+				float al = card.x + (i == 0 ? dal.x : (i == 1 ? -dal.x : (i == 2 ? dal.y : -dal.y)));
+				if (q.x < fc.x || q.y < fc.y || q.x >= fc.x + fc.z || q.y >= fc.y + fc.w || al < -0.08 || al > 1.08
+						|| code_at(q) == 0) {
+					edge = true;
+				}
+			}
+			bool body = !edge && v == 2;
+			float u = clamp(card.x, 0.0, 1.0);
+			float b = lit_data.x;
+			float dl = lit_data.y;
+			bool top = lit_data.w > 0.5;
+			bool lit = abs(lit_data.z) > FRONDS_SIDE ? ((lit_data.z > 0.0) == (card.y > 0.0)) : true;
+			float t = (lit ? b : b - 1.0) - (body ? 0.0 : 1.0);
+			float ts = (lit ? min(b, 2.0) : min(b, 2.0) - 1.0) - (body ? 0.0 : 1.0);
+			if (!top && u < 0.3) {
+				t -= 1.0;
+				ts -= 1.0;
+			}
+			if (u > 0.68 && lit && b >= 4.0 && body) {
+				t += 1.0;
+			}
+			tone = clamp(min(t, dl < FRONDS_PALE ? 5.0 : 6.0), 0.0, 6.0);
+			shade_tone = clamp(min(ts, tone), 0.0, 6.0);
+			col = ramp(row, tone);
+			shade = ramp(row, shade_tone);
+		} else if (k == KIND_CORE) {
+			float d = dot(normalize(nrm), L);
+			float st = d > CORE_BANDS.x ? 5.0 : (d > CORE_BANDS.y ? 4.0 : (d > CORE_BANDS.z ? 3.0 : 2.0));
+			tone = clamp(st - 2.0, 1.0, 3.0);
+			col = ramp(row, tone);
+			shade = ramp(row, 1.0);
+		} else {
+			// The spruce's core: its far side alone, behind every frond.
+			if (dot(normalize(nrm), toward_camera()) > 0.0) {
+				discard;
+			}
+			col = ramp(row, 1.0);
+			shade = col;
+		}
+		col *= tint;
+		shade *= tint;
+#endif
+	}
+	// The fog as at a point FOG_AHEAD in front (as the pictures').
+	vec3 fog_pos = world_pos - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
+	vec4 veiled = veil(fog_pos, depth_fade(world_pos.y));
+	float sun_part = sea_bright(world_pos.y);
+	vec3 lit_col = col * TONE * (1.0 - veiled.a);
+	ALBEDO = lit_col * sun_part;
+	lamp_gain = vec4(sea_undo(lit_col, sun_part), cloud_light(world_pos));
+	shaded = shade != col ? shade * TONE * (1.0 - veiled.a) * sun_part : vec3(-1.0);
+	EMISSION = veiled.rgb;
+	// Lit as the pictures are: as if facing up and toward the viewer.
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.6, 0.0)).xyz);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+#ifdef OUTLINE
+	ALPHA = 1.0;
+#endif
+	COMPAT_COLORS
+#endif
+}
+
+#ifndef CASTER
+void light() {
+	float stretch = light_reach;
+	vec3 lit = toon_light(LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT, LIGHT, LIGHT_COLOR,
+		LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION, LIGHT_IS_DIRECTIONAL, lamp_gain.a, light_texel(light_xz), stretch);
+	if (!LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += lit * lamp_gain.rgb;
+	} else if (shaded.r >= 0.0 && ATTENUATION < 0.5) {
+		DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded);
+	} else {
+		DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
+	}
+}
+#endif

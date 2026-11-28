@@ -11,10 +11,19 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   `floor(world_pos * TEXELS)` on non-axial faces needs a shift by a part of a texel; headless does not see it
   — render with ±eps and compare the shots.
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16, otherwise the shear culls them.
+- A mesh's custom channels in the Compatibility renderer (Godot 4.5.1) as halves (`ARRAY_CUSTOM_RGBA_HALF`) are read
+  with their first two values only (z 0, w 1), with no error: the 3D trees went dark (the spruce's fronds lost
+  their slope, the shadow pass sank the corners by a wrong spheroid and foot). Custom channels stay floats
+  (`tree_volumes.gd`, 2026-11-28); a byte channel was not checked alone. Compare shots before and after a change
+  of a vertex format.
 - Silhouettes behind geometry are `render_mode depth_test_inverted`; the player's silhouette is seen only
   where the stencil marks solid (1: the world, sprites) or nothing (0), not low (2: grass, shrubs, low
-  things) and not crowns (3: they are cleared around the player); a trunk is cleared above the player, except
-  the butt (the faces' vertex alpha says which cell of the trunk it is).
+  things) and not crowns (3: they are cleared around the player) nor the 3D trees' wood (4: its outline pass
+  draws only where no wood marked it, `tree_volume.gdshader`); a trunk is cleared above the player, except
+  the butt (the faces' vertex alpha says which cell of the trunk it is). A pass that reads what other things
+  marked must come after them all: a transparent one (writing `ALPHA`), as the x-ray and the 3D trees' outline.
+  A transparent pass gets no sun shadow in Compatibility (Godot 4.5.1: its `light()` never sees `ATTENUATION`
+  under 1 from the sun, checked 2026-11-29), so what it draws cannot take a step darker in a shadow.
 - Light with shadows is drawn by a separate pass and added in sRGB, not in linear light: on top of other
   light it is brighter. Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,

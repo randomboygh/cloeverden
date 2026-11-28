@@ -119,6 +119,8 @@ const LeafShadowShader := preload("res://shaders/leaf_shadow.gdshader")
 const TreeShader := preload("res://shaders/tree.gdshader")
 const TreeShadowShader := preload("res://shaders/tree_shadow.gdshader")
 const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const TreeVolumeShader := preload("res://shaders/tree_volume.gdshader")
 
 const CELL := WorldData.CELL
 ## While the land around is built, the loading screens name, each once, the kinds of work
@@ -263,6 +265,11 @@ var tree_mat: ShaderMaterial
 var tree_fall_mat: ShaderMaterial
 var tree_shadow_mat: ShaderMaterial
 var tree_mesh: ArrayMesh
+## The trees drawn in 3D (TreeVolumes, tree_volume.gdshader; the «Отладка» switch): their crowns,
+## their wood (its TUBES copy, its outline the next pass) and their shadows (its CASTER copy).
+var volume_mat: ShaderMaterial
+var volume_wood_mat: ShaderMaterial
+var volume_caster_mat: ShaderMaterial
 var ready_to_play := false
 ## Where the player's last footprint was left, and which foot made it.
 var last_print := Vector3.ZERO
@@ -1130,6 +1137,12 @@ func _build_materials() -> void:
 	tree_shadow_mat = _material(TreeShadowShader)
 	TreeSprites.dress(tree_shadow_mat)
 	tree_mesh = TreeSprites.quad_mesh()
+	volume_mat = _material(TreeVolumeShader)
+	volume_wood_mat = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES"]))
+	volume_wood_mat.next_pass = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES", "OUTLINE"]))
+	volume_caster_mat = _material(TreeVolumes.caster(TreeVolumeShader))
+	# Their drawings are read the first time the «Отладка» switch is on (TreeVolumes.switch).
+	TreeVolumes.use_materials([volume_mat, volume_wood_mat, volume_caster_mat])
 
 
 ## A copy of `shader` (world or leaves, which mark what they draw as solid or as a

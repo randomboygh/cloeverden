@@ -667,6 +667,9 @@ func _debug_rows() -> Array:
 		["[first_person_view]", ["[off]", "[on]"],
 			func() -> int: return int(s.first_person),
 			func(i: int) -> void: s.first_person = i == 1],
+		["[volume_trees]", ["[off]", "[on]"],
+			func() -> int: return int(s.volume_trees),
+			func(i: int) -> void: s.volume_trees = i == 1],
 		_section("hammer", "[tools]"),
 		{"action": "[break_down_draw_calls]", "do": func() -> void:
 			close()

@@ -85,7 +85,7 @@ func start() -> void:
 static func groups_of(game, panel: Control) -> Array:
 	var groups := []
 	var parts := ["ground", "water", "grass", "crowns", "crown shadows", "bushes", "snowdrifts", "trees",
-		"tree shadows"]
+		"tree shadows", "trees in 3D", "shadows of trees in 3D"]
 	var known := {}
 	for i in parts.size():
 		var nodes := []

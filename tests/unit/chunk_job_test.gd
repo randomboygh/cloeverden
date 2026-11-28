@@ -36,6 +36,8 @@ class FakeMain extends RefCounted:
 	var low_mat: Material = null
 	var tree_mat: Material = null
 	var tree_shadow_mat: Material = null
+	var volume_mat: Material = null
+	var volume_caster_mat: Material = null
 	var grass_mesh: Mesh = null
 	var clump_mesh: Mesh = null
 	var disc_mesh: Mesh = null

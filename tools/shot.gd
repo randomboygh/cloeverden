@@ -2,7 +2,8 @@ extends SceneTree
 ## Renders the game and saves screenshots, for looking at visual changes without a
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
-##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta] [name ...]
+##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta] [--volume]
+##     [name ...]
 ## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
 ## a key left untranslated (Lang.keys_shown), each one printed as `KEYS <shot>: <node>: <text>`.
@@ -21,6 +22,7 @@ const Shots := preload("res://tools/shot/shots.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Places := preload("res://tools/shot/places.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -65,6 +67,9 @@ func _initialize() -> void:
 	# `--magenta`: the background drawn magenta in every shot, to find holes in the ground.
 	magenta = "--magenta" in args
 	args.erase("--magenta")
+	# `--volume`: the trees of the species that have a 3D look drawn so (the «Отладка» switch, TreeVolumes).
+	TreeVolumes.switch("--volume" in args)
+	args.erase("--volume")
 	# `--lang en`: the shots in that language (else Russian, as the game is written).
 	SettingsScript.language_override = "ru"
 	var at := args.find("--lang")
@@ -1895,13 +1900,19 @@ func _run() -> void:
 			await _strike(float(shot.get("slow", 1.0)))
 		var taken: Array[Image] = []
 		var next := Time.get_ticks_msec()
+		# The frames with the interface as the shot has it.
+		main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
 		for i in (0 if keys_only else shot.get("frames_every", 0)):
 			next += int(shot.get("frames_ms", 500))
+			if shot.has("spin_step"):
+				# The camera a step further round (held in its smooth turn, see `spin`).
+				main.view.turn += deg_to_rad(shot.spin_step)
 			await process_frame
 			while Time.get_ticks_msec() < next:
 				await process_frame
 			taken.append(root.get_texture().get_image())
 			print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
+		main.hud.visible = true
 		for i in taken.size():
 			taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
 		if shot.has("chop_tree") or shot.has("strike_animal"):

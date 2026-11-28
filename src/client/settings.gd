@@ -27,6 +27,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 const PATH := "user://settings.cfg"
 ## The playtest switches «Сохранить» of «Тестирование» keeps (save_test), in section
@@ -37,7 +38,7 @@ const PATH := "user://settings.cfg"
 const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "revive_at_death", "free_build", "tool_wear",
 	"no_overload", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_fatigue", "no_cold",
 	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
-	"free_view", "first_person", "air_temp", "wind_strength", "wind_dir", "decay_days"]
+	"free_view", "first_person", "volume_trees", "air_temp", "wind_strength", "wind_dir", "decay_days"]
 ## The switches of the survival section, each with its value that means «survival on»
 ## (set_survival turns them all at once).
 const SURVIVAL := {"no_hunger": false, "no_thirst": false, "no_fatigue": false, "no_cold": false,
@@ -319,6 +320,15 @@ var free_view := false
 ## Playtest switch: the first-person view, turned by swipes (CameraRig.first_person,
 ## LookSwipe). Not saved.
 var first_person := false
+## Playtest switch: the trees of the species that have a 3D look drawn so instead of as
+## pictures (TreeVolumes, the pseudo-3D trees); the chunks shown draw their trees again
+## when it turns.
+var volume_trees := false:
+	set(on):
+		volume_trees = on
+		TreeVolumes.switch(on)
+		if game != null and game.get("chunks") != null:
+			game.chunks.refresh_trees()
 ## Playtest switch: weight past the bag's limit does not slow the character, stop
 ## their jumps or their recovery (Inventory.heavy off). Not saved.
 var no_overload := false
