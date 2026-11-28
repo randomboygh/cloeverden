@@ -413,10 +413,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/view_test.gd`: The client view: the pixel view, sprite sheets, tracks, the level cut, sound and the camera's smooth turn.
 - `tests/unit/wildlife_test.gd`: The animals: who fears whom, how they come, wander, flee and hunt, flocks and birds.
 
-## tools
-
-- `tools/_bench_volumes_tmp.gd`: Temporary: times TreeVolumes.build per chunk of a dense wood of oaks or spruces.
-
 ## tools/art
 
 - `tools/art/animals/`: The frames of the redrawn animals, kept as Python data modules (rows of letters per state, direction and frame), and the writers that turn them into the art tables the game's creature sheets are made…

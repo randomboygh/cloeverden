@@ -183,8 +183,8 @@ func _chunk_nodes(key: Vector2i) -> void:
 		tree_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		tree_shade.layers = PixelView.LAYER_SUN_CASTER
 		# The trees drawn in 3D (TreeVolumes, the «Отладка» switch) and their shadows, after them.
+		# Its surfaces' own materials (TreeVolumes.build: the crowns', the wood's).
 		var volumes := MeshInstance3D.new()
-		volumes.material_override = game.volume_mat
 		volumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		volumes.set_meta("volume", true)
 		var volume_shade := MeshInstance3D.new()

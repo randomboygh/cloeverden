@@ -47,7 +47,9 @@ and «Нарисовать стволы деревьев трубами» (2026-
 `survivium-builds/trees/pseudo-3d/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). `src/export_p3d.py`
 builds each look of a species from them at its size and writes what the game draws it from in 3D
 (`content/plants/<key>/tree/volume.yaml` and a `volume:` line in its `look.yaml`; the format is in its docstring,
-`src/client/world/tree_volumes.gd` and `shaders/tree_volume.gdshader` read it). From `tools/art/trees/src/`:
+`src/client/world/tree_volumes.gd` and `shaders/tree_volume.gdshader` read it). It differs from the mockups where the
+user asked in the game: a spruce's tiers lie evenly (`_even_tiers`, 2026-11-28; the mockup's widened 2nd and 3rd
+tiers over a narrow 4th read as a missing tier). From `tools/art/trees/src/`:
 
 ```
 python3 export_p3d.py <repo> [oak,spruce]     # some 10 s

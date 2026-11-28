@@ -3,9 +3,11 @@ extends RefCounted
 ## whose look.yaml names a `volume` file (tools/art/trees/src/export_p3d.py, from its approved mockup) is drawn, while
 ## the «Отладка» switch is on (`on`, Settings.volume_trees), as its tree laid out in 3D instead of its pictures
 ## (TreeSprites): its crown's leaf clumps or fronds as cards, the dark core inside the crown and the trunk, the limbs
-## and the roots as meshes, all of a chunk's trees one mesh (build), drawn by tree_volume.gdshader (its light, the
-## sun's shadow, the wind, the window round the player, the fog), and their shadows by its CASTER copy into the sun's
-## shadow map. A species without the file, a stump, a piece of wood and a falling tree stay pictures.
+## and the roots as meshes, all of a chunk's trees one mesh (build) of two surfaces, the crowns' and the wood's, drawn
+## by tree_volume.gdshader (its light, the sun's shadow, the wind, the window round the player, the fog): the crowns by
+## the shader as it is, the wood by its TUBES copy, whose next pass (TUBES and OUTLINE) draws the outline round all
+## the wood together, and their shadows by its CASTER copy into the sun's shadow map (variant). A species without the
+## file, a stump, a piece of wood and a falling tree stay pictures.
 ##
 ## Each look's mesh comes ready from the file (its corners in the tree's own frame, see export_p3d.py): a tree is it
 ## turned by its turn (Growth.turn_of) and moved to its foot, and the trees of a chunk are those appended, with no loop
@@ -35,9 +37,10 @@ const CARD_ROOM := 1.2
 
 ## The «Отладка» switch: species with a 3D look are drawn so (Settings.volume_trees).
 static var on := false
-## Species index -> its looks (as look.yaml's): {quads, pos, nrm, uv, custom, reach: Vector3 (y of the
-## middle, half height, radius: a spheroid about the trunk holding the crown, world units), col and spheroid (its
-## corners' COLOR and CUSTOM1, the same for every tree of the look)}.
+## Species index -> its looks (as look.yaml's): {quads, reach: Vector3 (y of the middle, half height, radius: a
+## spheroid about the trunk holding the crown, world units), parts: the crown's (cards and core) and the wood's
+## (tubes), each {quads, pos, nrm, uv, custom, col and spheroid (its corners' COLOR and CUSTOM1, the same for every
+## tree of the look)}}.
 static var looks := {}
 ## Species index -> the drawing its looks use (an index of the shader's arrays: a frond's or a set of modules').
 static var drawing := {}
@@ -49,8 +52,9 @@ static var codes: ImageTexture
 static var _uniforms := {}
 ## Six indices a quad, made once (build cuts each chunk's from it).
 static var _quads := PackedInt32Array()
-## The materials given the drawings once the files are read (main.gd: the trees' and their shadows'), and whether
-## they were (setup, waiting for the switch).
+## The materials given the drawings once the files are read (main.gd: the crowns', the wood's with its outline as its
+## next pass, the shadows'), and whether they were (setup, waiting for the switch). A chunk's mesh takes the first two
+## as its surfaces' (build).
 static var _mats: Array[ShaderMaterial] = []
 static var _read := false
 
@@ -61,12 +65,23 @@ static func switch(value: bool) -> void:
 	_read_once()
 
 
-## The materials of tree_volume.gdshader to give the drawings, the files read again (now, if the switch is on): the
-## mods may have changed.
+## The materials of tree_volume.gdshader to give the drawings (the crowns', the wood's, the shadows', see _mats), the
+## files read again (now, if the switch is on): the mods may have changed.
 static func use_materials(mats: Array) -> void:
 	_mats.assign(mats)
 	_read = false
 	_read_once()
+
+
+## Every material the 3D trees are drawn with, the next passes too (TreeHits sets them the trees shaken and falling).
+static func materials() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for m in _mats:
+		var pass_: Material = m
+		while pass_ is ShaderMaterial and not out.has(pass_):
+			out.append(pass_)
+			pass_ = pass_.next_pass
+	return out
 
 
 static func _read_once() -> void:
@@ -74,7 +89,7 @@ static func _read_once() -> void:
 		return
 	_read = true
 	setup()
-	for m in _mats:
+	for m in materials():
 		dress(m)
 
 
@@ -105,16 +120,24 @@ static func setup() -> bool:
 		var mine := []
 		for l: Dictionary in data.looks:
 			var r: Array = l.reach
-			var lk := {"quads": int(l.quads), "reach": Vector3(float(r[0]), float(r[1]), float(r[2])),
-				"pos": Marshalls.base64_to_raw(str(l.pos)).to_vector3_array(),
-				"nrm": Marshalls.base64_to_raw(str(l.nrm)).to_vector3_array(),
-				"uv": Marshalls.base64_to_raw(str(l.uv)).to_vector2_array(),
-				"custom": Marshalls.base64_to_raw(str(l.custom)).to_float32_array()}
-			var n: int = lk.pos.size()
-			if n != lk.quads * 4 or lk.nrm.size() != n or lk.uv.size() != n or lk.custom.size() != n * 4:
+			var quads := int(l.quads)
+			var wood := int(l.get("tubes", -1))
+			var pos := Marshalls.base64_to_raw(str(l.pos)).to_vector3_array()
+			var nrm := Marshalls.base64_to_raw(str(l.nrm)).to_vector3_array()
+			var uv := Marshalls.base64_to_raw(str(l.uv)).to_vector2_array()
+			var custom := Marshalls.base64_to_raw(str(l.custom)).to_float32_array()
+			var n := pos.size()
+			# The wood's quads last (export_p3d.py): a tube's kind (CUSTOM0.x) is 4.
+			var cut := (quads - wood) * 4
+			if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or wood <= 0 \
+					or wood >= quads or int(custom[cut * 4]) % 8 != 4 or int(custom[cut * 4 - 4]) % 8 == 4:
 				mine.clear()
 				break
-			mine.append(lk)
+			var parts := []
+			for b: Vector3i in [Vector3i(0, cut, quads - wood), Vector3i(cut, n, wood)]:
+				parts.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y),
+					"uv": uv.slice(b.x, b.y), "custom": custom.slice(b.x * 4, b.y * 4)})
+			mine.append({"quads": quads, "reach": Vector3(float(r[0]), float(r[1]), float(r[2])), "parts": parts})
 		if mine.is_empty():
 			push_warning("tree volumes: the looks of %s do not match their quads" % p.volume)
 			continue
@@ -134,14 +157,15 @@ static func setup() -> bool:
 		# crown's spheroid (CUSTOM1: its middle's height over the foot, half height, radius).
 		var tone := Color(TreeSprites.ramp_rows.get(i, 0) / 255.0, drawing[i] / 255.0, bark[i] / 255.0, 0.0)
 		for lk: Dictionary in mine:
-			var n: int = lk.pos.size()
-			var col := PackedColorArray()
-			col.resize(n)
-			col.fill(tone)
-			lk.col = col
 			var r: Vector3 = lk.reach
 			var one := PackedFloat32Array([r.x, r.y, r.z, 0.0]).to_byte_array()
-			lk.spheroid = _repeat(one, n).to_float32_array()
+			for part: Dictionary in lk.parts:
+				var n: int = part.pos.size()
+				var col := PackedColorArray()
+				col.resize(n)
+				col.fill(tone)
+				part.col = col
+				part.spheroid = _repeat(one, n).to_float32_array()
 	if pics.is_empty():
 		return false
 	# The atlas: the drawings one under the other.
@@ -211,8 +235,16 @@ static func dress(mat: ShaderMaterial) -> void:
 
 ## The shader's copy that draws the trees' shadows into the sun's shadow map.
 static func caster(shader: Shader) -> Shader:
+	return variant(shader, ["CASTER"])
+
+
+## The shader's copy with `names` defined: TUBES (the wood), TUBES and OUTLINE (its outline), CASTER (the shadows).
+static func variant(shader: Shader, names: Array) -> Shader:
 	var s := Shader.new()
-	s.code = shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CASTER")
+	var defines := ""
+	for d: String in names:
+		defines += "\n#define " + d
+	s.code = shader.code.replace("shader_type spatial;", "shader_type spatial;" + defines)
 	return s
 
 
@@ -221,17 +253,12 @@ static func takes(species: int) -> bool:
 	return on and looks.has(species)
 
 
-## The trees of the chunk at x0, z0 drawn in 3D, as one mesh; null for none.
+## The trees of the chunk at x0, z0 drawn in 3D, as one mesh: its crowns a surface, its wood the next (each with its
+## material, _mats); null for none.
 static func build(w, x0: int, z0: int) -> ArrayMesh:
 	if not on or looks.is_empty():
 		return null
-	var pos := PackedVector3Array()
-	var nrm := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var uv2 := PackedVector2Array()
-	var col := PackedColorArray()
-	var custom := PackedFloat32Array()
-	var spheroid := PackedFloat32Array()
+	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new()]
 	var quads := 0
 	var foot := [0]
 	var lo := Vector3.INF
@@ -248,37 +275,63 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 			break
 		var p := Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL
 		var t := Transform3D(Basis(Vector3.UP, -Growth.turn_of(c) * PI / 4.0), p)
-		pos.append_array(t * lk.pos)
-		nrm.append_array(Transform3D(t.basis, Vector3.ZERO) * lk.nrm)
-		uv.append_array(lk.uv)
-		custom.append_array(lk.custom)
-		col.append_array(lk.col)
-		spheroid.append_array(lk.spheroid)
-		# The foot (UV2), the tree's own.
-		var f := PackedVector2Array()
-		f.resize(lk.pos.size())
-		f.fill(Vector2(p.x, p.z))
-		uv2.append_array(f)
+		for k in surfaces.size():
+			surfaces[k].add(lk.parts[k], t, Vector2(p.x, p.z))
 		var r: Vector3 = lk.reach
 		quads += lk.quads
 		lo = lo.min(p + Vector3(-r.z, 0.0, -r.z))
 		hi = hi.max(p + Vector3(r.z, r.x + r.y, r.z))
 	if quads == 0:
 		return null
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = pos
-	arrays[Mesh.ARRAY_NORMAL] = nrm
-	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_TEX_UV2] = uv2
-	arrays[Mesh.ARRAY_COLOR] = col
-	arrays[Mesh.ARRAY_CUSTOM0] = custom
-	arrays[Mesh.ARRAY_CUSTOM1] = spheroid
-	arrays[Mesh.ARRAY_INDEX] = _quads.slice(0, quads * 6)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-		(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+	for k in surfaces.size():
+		if surfaces[k].quads == 0:
+			continue
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surfaces[k].arrays(_quads), [], {},
+			(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+			| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+		if k < _mats.size():
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _mats[k])
 	# What the shader lays round the corners (the cards, the wind) stays inside the crowns' spheroids.
 	mesh.custom_aabb = AABB(lo, hi - lo)
 	return mesh
+
+
+## A surface of a chunk's mesh as its trees' parts are appended to it (build): the part of a look turned and moved
+## to its tree's foot by `t`, the foot (UV2) its own.
+class _Surface:
+	var pos := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var col := PackedColorArray()
+	var custom := PackedFloat32Array()
+	var spheroid := PackedFloat32Array()
+	var quads := 0
+
+	func add(part: Dictionary, t: Transform3D, foot: Vector2) -> void:
+		pos.append_array(t * (part.pos as PackedVector3Array))
+		nrm.append_array(Transform3D(t.basis, Vector3.ZERO) * (part.nrm as PackedVector3Array))
+		uv.append_array(part.uv)
+		custom.append_array(part.custom)
+		col.append_array(part.col)
+		spheroid.append_array(part.spheroid)
+		var f := PackedVector2Array()
+		f.resize(part.pos.size())
+		f.fill(foot)
+		uv2.append_array(f)
+		quads += part.quads
+
+	## Its arrays as a mesh takes them, its indices cut from `quads6` (six a quad).
+	func arrays(quads6: PackedInt32Array) -> Array:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = pos
+		a[Mesh.ARRAY_NORMAL] = nrm
+		a[Mesh.ARRAY_TEX_UV] = uv
+		a[Mesh.ARRAY_TEX_UV2] = uv2
+		a[Mesh.ARRAY_COLOR] = col
+		a[Mesh.ARRAY_CUSTOM0] = custom
+		a[Mesh.ARRAY_CUSTOM1] = spheroid
+		a[Mesh.ARRAY_INDEX] = quads6.slice(0, quads * 6)
+		return a

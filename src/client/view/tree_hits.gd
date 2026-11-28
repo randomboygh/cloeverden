@@ -14,6 +14,7 @@ extends Node
 const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -215,8 +216,8 @@ func _process_falls(delta: float) -> void:
 	if game.get("tree_fall_mat") != null and (not _falling.is_empty() or _fall_set):
 		# The chunks' trees leave a falling one out (tree.gdshader), the falling trees' copy
 		# draws it falling, and their shadows fall with it.
-		for mat: ShaderMaterial in [game.tree_mat, game.tree_fall_mat, game.get("tree_shadow_mat"),
-				game.get("volume_mat"), game.get("volume_caster_mat")]:
+		for mat: ShaderMaterial in [game.tree_mat, game.tree_fall_mat, game.get("tree_shadow_mat")] \
+				+ TreeVolumes.materials():
 			if mat != null:
 				mat.set_shader_parameter("falls", falls)
 				mat.set_shader_parameter("fall_ways", ways)
@@ -252,8 +253,7 @@ func _process(delta: float) -> void:
 	_set = not _shaking.is_empty()
 	# The crowns of cards and the trees drawn as pictures (tree.gdshader, standing or falling) or in
 	# 3D (tree_volume.gdshader) alike.
-	for mat: ShaderMaterial in [game.leaves_mat, game.tree_mat, game.get("tree_fall_mat"), game.get("volume_mat"),
-			game.get("volume_caster_mat")]:
+	for mat: ShaderMaterial in [game.leaves_mat, game.tree_mat, game.get("tree_fall_mat")] + TreeVolumes.materials():
 		if mat != null:
 			mat.set_shader_parameter("shakes", shakes)
 			mat.set_shader_parameter("shake_count", _shaking.size())

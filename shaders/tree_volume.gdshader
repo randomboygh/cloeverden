@@ -13,7 +13,13 @@
 //   a tube: the trunk, a limb, a root, its bark lying on it (p3d_tubes.py: the relief read from the species' bark
 //     map at its place round and along the tube, so it turns with the tree; the steps by its normal and the sun, a
 //     step darker in a shadow, never darker than its turned-away side; its rim a step darker, a halftone beside a
-//     darker step, and its outline one even tone inside its silhouette, the outline 'n' of the mockup).
+//     darker step), and the wood's outline one even tone round the trunk, limbs and roots together (OUTLINE).
+// The copies (TreeVolumes.variant): the crowns' (cards and core: this code as it is), the wood's (TUBES: the tubes a
+// pixel thinner, marking 4 in the stencil), the wood's outline (TUBES and OUTLINE, the wood's next pass: the tubes
+// whole, drawn after everything opaque only where no tube marked the stencil and only at a tube's own rim, so the
+// line runs round the trunk and roots together, never across them where one meets another; its side turned down on
+// the screen, where the wood meets the ground, is its bark instead: user 2026-11-28 23:37 MSK), and the shadows'
+// (CASTER).
 // All by the sun where it stands in the world (sun_view turned back to the world), so a camera turn shows a tree's
 // lit and shaded sides as they are. What hides what is the depth buffer's: the cards stand at their true depth, a
 // clump LIFT nearer the camera than its place (it stands out of the body, p3d_ball.LIFT). The sun's shadow (of other
@@ -25,9 +31,20 @@ shader_type spatial;
 #ifdef CASTER
 render_mode world_vertex_coords, cull_disabled, unshaded;
 #else
+#ifdef OUTLINE
+// Transparent (ALPHA), so it comes after every opaque thing has marked the stencil; nearest wins among its own.
+render_mode world_vertex_coords, cull_disabled, depth_draw_always;
+stencil_mode read, compare_not_equal, 4;
+#else
 render_mode world_vertex_coords, cull_disabled;
+#ifdef TUBES
+// The wood: over 2, as a crown's, for the player's silhouette (sprite_xray), and its own for its outline.
+stencil_mode write, compare_always, 4;
+#else
 // Like a crown's for the player's silhouette (sprite_xray).
 stencil_mode write, compare_always, 3;
+#endif
+#endif
 #endif
 
 #include "res://shaders/common.gdshaderinc"
@@ -101,13 +118,18 @@ const float SINK = 0.1;
 const float SINK_SHARE = 0.75;
 // The bark (p3d_tubes.py): a tube this thick (radius, px) or more shows the bark map, thinner ones a plain plate with
 // darker sides (none under BARK_PLAIN); its rim, where the camera looks this far across it, a step darker; its outline
-// (a tube OUTLINE_R thick or more) half a step over the darkest (tree.gdshader's OUTLINE_LOW).
+// (a tube OUTLINE_R thick or more) half a step over the darkest (tree.gdshader's OUTLINE_LOW), a pixel wide: the
+// tube drawn that much thinner, the outline where the whole one's surface is within OUTLINE_RIM px of its silhouette
+// (the stencil then keeps its last pixel); a side turned down on the screen within OUTLINE_DOWN (the cosine) is the
+// wood's bottom.
 const float BARK_THICK = 3.5;
 const float BARK_PLAIN = 1.6;
 const float BARK_SIDE = 0.8;
 const float BARK_RIM = 0.86;
 const float OUTLINE_R = 1.25;
 const float OUTLINE_LOW = 0.5;
+const float OUTLINE_RIM = 1.5;
+const float OUTLINE_DOWN = 0.7071;
 
 // The texel of `codes` the drawing shows (clumps, fronds) or the bark's place (around, along px).
 varying vec2 src;
@@ -188,6 +210,14 @@ void vertex() {
 	// A shaken tree leans in whole pixels, the more the higher.
 	shift += right * (round(lean * clamp(high / SHAKE_RISE, 0.0, 1.0)) / TEXELS);
 	vec3 p = VERTEX + shift;
+#ifdef TUBES
+#ifndef OUTLINE
+	if (k == KIND_TUBE && cu.y >= OUTLINE_R) {
+		// A pixel thinner: the OUTLINE pass draws its last pixel round all the wood together.
+		p -= normalize(NORMAL) / TEXELS;
+	}
+#endif
+#else
 	if (k == KIND_CLUMP || k == KIND_FROND) {
 		// The wind: a card moves whole, by whole pixels (tree.gdshader's sway_texel).
 		float bend = clamp((high - SWAY_FROM) / SWAY_RISE, 0.0, 1.0);
@@ -198,6 +228,7 @@ void vertex() {
 		d = round(clamp(d * bend * bend, -SWAY_ROOM, SWAY_ROOM));
 		p += (right * d.x + down * d.y) / TEXELS;
 	}
+#endif
 	vec3 at = p;
 	// A tube's drawing is its species' bark map.
 	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : float(di), cu.y);
@@ -207,6 +238,7 @@ void vertex() {
 	lit_data = vec4(cu.z, 0.0, 0.0, 0.0);
 	nrm = NORMAL;
 #endif
+#ifndef TUBES
 	if (k == KIND_CLUMP) {
 		int m = int(bits);
 		vec4 mc = module_cells[di];
@@ -262,6 +294,7 @@ void vertex() {
 		lit_data = vec4(frond_band(dl) - (bits > 1.5 ? 1.0 : 0.0), dl, dot(e, L), top ? 1.0 : 0.0);
 #endif
 	}
+#endif
 #ifdef CASTER
 	// Sunk along the light to the far side of the crown's spheroid (CUSTOM1: its middle's height over the foot,
 	// half height, radius).
@@ -390,6 +423,9 @@ void fragment() {
 	vec3 col;
 	vec3 shade;
 	if (k == KIND_TUBE) {
+#ifndef TUBES
+		discard;
+#else
 		if (bayer4(texel) < trunk_through(texel, world_pos)) {
 			discard;
 		}
@@ -398,11 +434,20 @@ void fragment() {
 		vec3 to = toward_camera();
 		float st = tube_step(nrm, src, r, L, to, map, 0.0);
 		float sh = tube_step(nrm, src, r, L, to, map, 1.0);
+		bool line = false;
+#ifdef OUTLINE
+		// The whole tube's rim only (the stencil keeps where no tube is drawn: its last pixel), not through the
+		// holes of the window round the player; one even tone whatever the light, but where its side is turned
+		// down on the screen (the wood's bottom, on the ground) its bark.
 		vec3 n = normalize(nrm);
 		float nv = dot(n, to);
-		float across = sqrt(max(1.0 - nv * nv, 0.0));
-		if (r >= OUTLINE_R && across > 1.0 - 1.0 / r) {
-			// The outline: its pixels within one of its silhouette, one even tone whatever the light.
+		if (r < OUTLINE_R || sqrt(max(1.0 - nv * nv, 0.0)) < 1.0 - OUTLINE_RIM / r) {
+			discard;
+		}
+		vec2 out2 = screen_plane(n);
+		line = out2.y < OUTLINE_DOWN * length(out2);
+#endif
+		if (line) {
 			st = OUTLINE_LOW;
 			sh = OUTLINE_LOW;
 		} else {
@@ -421,7 +466,11 @@ void fragment() {
 		}
 		col = bark_step(row, st);
 		shade = bark_step(row, min(sh, st));
+#endif
 	} else {
+#ifdef TUBES
+		discard;
+#else
 		if (bayer4(texel) < see_through(texel, world_pos)) {
 			discard;
 		}
@@ -529,6 +578,7 @@ void fragment() {
 		}
 		col *= tint;
 		shade *= tint;
+#endif
 	}
 	// The fog as at a point FOG_AHEAD in front (as the pictures').
 	vec3 fog_pos = world_pos - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
@@ -543,6 +593,9 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.6, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+#ifdef OUTLINE
+	ALPHA = 1.0;
+#endif
 	COMPAT_COLORS
 #endif
 }

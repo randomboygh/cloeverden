@@ -122,24 +122,33 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   mockup: the oak and the spruce) is drawn as its tree laid out in 3D instead of its pictures, which leave it out
   (`TreeSprites.build`'s `drawn`; a felled one still falls as its picture, `TreeHits`). The files are read the first
   time the switch is on (`switch`, `use_materials`). Each look's mesh comes ready (its corners in the tree's own frame,
-  4 a quad): a chunk's trees are those turned by their turn and moved to their feet, appended into one mesh with no
-  loop over the corners in GDScript (`build`), as a step of its own after the chunk's other parts (the paint queue's
+  4 a quad, its crown's quads before its wood's): a chunk's trees are those turned by their turn and moved to their
+  feet, appended into one mesh of two surfaces, the crowns' and the wood's, with no loop over the corners in GDScript
+  (`build`), as a step of its own after the chunk's other parts (the paint queue's
   item 3, `ChunkStreamer._apply_volumes`; turning the switch draws every chunk's trees again a chunk a step, item
   4). A corner is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid (CUSTOM1; floats, see
   [pitfalls](../rendering/pitfalls.md)), the foot in UV2, the species' ramp row, drawing and bark map in COLOR.
   The shader keeps each quad by its kind: a clump of leaves (the oak's card of a leaf module, facing the camera,
   `LIFT` nearer than its place on the crown's body, lit leaf by leaf by the body's normal), a frond (the spruce's
   one frond drawing laid along its branch), the dark core inside the crown, a tube (the trunk, a limb, a root, its
-  bark read from the species' bark map round and along it, its rim, halftones and even outline as the pictures'
-  bark). All by the sun where it stands in the world; the foot on the middle of a pixel (its level rounded to the
-  cells'); the cards sway whole by whole pixels; a blow leans the tree
+  bark read from the species' bark map round and along it, its rim and halftones as the pictures' bark). The wood
+  is drawn by the shader's `TUBES` copy a pixel thinner, marking 4 in the stencil (over 2, as a crown's 3, for the
+  player's silhouette), and its outline by its `TUBES` + `OUTLINE` copy as the next pass (`TreeVolumes.variant`),
+  transparent so that it comes after everything opaque: the whole tubes' rim, only where no wood marked the stencil,
+  so the line goes round the trunk, limbs and roots together and never across them where one meets another (a
+  tube's own outline drew lines inside), and where its side is turned down on the screen (the wood's bottom, on the
+  ground) it is bark instead (the user, 2026-11-28). All by the sun where it stands in the world; the foot on the
+  middle of a pixel (its level rounded to the cells'); the cards sway whole by whole pixels; a blow leans the tree
   and a falling one is left out (`shakes`, `falls`, as `tree.gdshader`); the window round the player, the cut and
   the fog are the pictures'. Its shadows are the same mesh on a second node (`LAYER_SUN_CASTER`) drawn by the
   `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light to the far side of the crown's spheroid
   (at most `SINK_SHARE` of their height), so a crown takes the other trees' shadows but not its own. The spheroid
   (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left outside one about the cone's middle
-  took their own crown's shadow and went dark, so a cone's has its middle at the lowest fronds' level. A dense wood's
-  chunk is ~10–13 thousand corners, 1–1.4 ms to build on a PC (the pictures' ~0.2 ms).
+  took their own crown's shadow and went dark, so a cone's has its middle at the lowest fronds' level. The export
+  lays a spruce's tiers evenly (`_even_tiers`: gaps within 12 % of the even one, radii narrowing evenly by the height
+  within 4 %, each narrower than the one under it): the mockup's 2nd and 3rd tiers widened to the lowest one's width
+  over a narrow 4th read as a missing tier, its place in shade. A dense wood's chunk is ~10–13 thousand corners,
+  1–1.4 ms to build on a PC (the pictures' ~0.2 ms).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that

@@ -29,8 +29,9 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
           plate, 4 a plate's raised edge; w columns round a tube, a row a px along it, wrapping)
   looks: one per size and variant, in look.yaml's order: size, variant; reach [y, half height, radius] (world
           units): a spheroid about the axis holding the whole crown (the shadow's casters sink to its far side);
-          quads, cards: how many quads its mesh has, the first `cards` of them its clumps or fronds; then its corners
-          (4 a quad, the game's mesh takes them as they are: tree_volume.gdshader), each array base64 float32:
+          quads, cards, tubes: how many quads its mesh has, the first `cards` of them its clumps or fronds, the last
+          `tubes` its trunk, limbs and roots (the game draws them apart, their outline round them all); then its
+          corners (4 a quad, the game's mesh takes them as they are: tree_volume.gdshader), each array base64 float32:
     pos     x, y, z (world units): a clump's middle, a frond's root, the core's and the tubes' corners
     nrm     x, y, z: a clump's body normal, a frond's direction, the core's and the tubes' normals
     uv      a clump's corner (0 / 1, 0 / 1), a frond's (along the rachis -0.08 / 1.08, across -1 / 1), a tube's bark
@@ -240,6 +241,41 @@ def oak_look(s, v):
 
 
 # ------------------------------------------------------------------ the spruce
+TIER_GAP_JITTER = 0.12      # a gap between two tiers off the even one, a part of it
+TIER_R_JITTER = 0.04        # a tier's radius off its even taper, a part of it
+TIER_R_STEP = 1.0           # each tier at least this much (px) narrower than the one under it
+
+
+def _even_tiers(tiers, PS):
+    """conifer21's tiers of a cone, laid evenly (user 2026-11-28 23:37 MSK: a tier about the 4th from the bottom seemed
+    missing and its place lay in shade): the mockup's widening of the 2nd and 3rd tiers to the lowest one's width
+    (PS._WIDEN) over its 4th a narrow odd one (conifer21's x 0.88 every other tier) left a step. The lowest and the
+    highest tier stay where conifer21 lays them, those between at even gaps; the radii narrow evenly by the height,
+    from the lowest tier's (x PS._BASE, as the mockup's) to the highest one's; each a little off (TIER_*_JITTER,
+    drawn from the tree's own numbers, so conifer21's random draws stay as they were) and each narrower than the
+    one under it."""
+    def laid(self):
+        out = tiers(self)
+        n = len(out)
+        if self.form != 'cone' or n < 3:
+            return out
+        y0, y1 = out[0]['y'], out[-1]['y']
+        r0 = (self.Rb + 2.0) * (PS._BASE or 1.0)
+        r1 = self.Rb * (1.0 / n) ** 0.9 + 2.0
+        rng = random.Random(int(round(y0 * 1000.0)) * 31 + n)
+        gaps = [1.0 + rng.uniform(-TIER_GAP_JITTER, TIER_GAP_JITTER) for _ in range(n - 1)]
+        y = y0
+        for k in range(n):
+            if k:
+                y = y1 if k == n - 1 else y + (y1 - y0) * gaps[k - 1] / sum(gaps)
+            r = r1 + (r0 - r1) * max(0.0, 1.0 - (y - y0) / (y1 - y0)) ** 0.9
+            if k:
+                r = min(r * (1.0 + rng.uniform(-TIER_R_JITTER, TIER_R_JITTER)), out[k - 1]['R'] - TIER_R_STEP)
+            out[k]['y'], out[k]['R'] = y, (r if k < n - 1 else r1)
+        return out
+    return laid
+
+
 def spruce_build(s, v):
     """p3d_spruce.job's tree for SPRUCE_JOB, at size s and variant v (the tree's seed 11 + 7 v, as export_pr2)."""
     import p3d_spruce as PS
@@ -259,14 +295,7 @@ def spruce_build(s, v):
     import all23 as A_, shapes24 as S24, trees22 as TR, look24 as LK, pine_pr2 as P2
     A_._taller(); S24.use3d(True); P2.install(); P2.squash(PS.KEY)
     if not getattr(C.Conifer, '_widen_patched', False):
-        def _tiers_w(self, _t0=C.Conifer._tiers):
-            out = _t0(self)
-            if PS._WIDEN and self.form == 'cone':
-                for k, f in enumerate(PS._WIDEN, 1):
-                    if k < len(out): out[k]['R'] = max(out[k]['R'], f * out[0]['R'])
-            if PS._BASE and self.form == 'cone': out[0]['R'] *= PS._BASE
-            return out
-        C.Conifer._tiers = _tiers_w; C.Conifer._widen_patched = True
+        C.Conifer._tiers = _even_tiers(C.Conifer._tiers, PS); C.Conifer._widen_patched = True
     t = TR.conifer(PS.KEY, s, W=LK.W, H=LK.H, seed=11 + 7 * v, wide=o.get('wide', 1.5), tiers_k=o.get('tiers_k', 1.5))
     snap = C24.snapshot(t)
     rng0 = random.Random(o['seed'] * 7919 + 17)
@@ -449,6 +478,7 @@ def write(repo, key, codes, place, looks, name):
         L.append('    reach: [%s]' % ', '.join('%.3f' % (x / TEX) for x in lk['reach']))
         L.append('    quads: %d' % n)
         L.append('    cards: %d' % len(lk['cards']))
+        L.append('    tubes: %d' % len(lk['tubes']))
         for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
             L.append('    %s: "%s"' % (k_, f32(a)))
     with open(os.path.join(d, 'volume.yaml'), 'w') as fh:

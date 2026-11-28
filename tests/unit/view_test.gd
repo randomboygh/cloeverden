@@ -2448,14 +2448,33 @@ func _test_tree_volumes() -> void:
 	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	var outline := ShaderMaterial.new()
+	outline.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES", "OUTLINE"])
+	wood.next_pass = outline
 	TreeVolumes.switch(false)
 	TreeVolumes.looks.clear()
-	TreeVolumes.use_materials([mat])
+	TreeVolumes.use_materials([mat, wood])
 	_check(TreeVolumes.looks.is_empty() and mat.get_shader_parameter("codes") == null,
 		"the 3D trees' files wait for the switch")
+	var ms := TreeVolumes.materials()
+	_check(ms.size() == 3 and ms[0] == mat and ms[1] == wood and ms[2] == outline,
+		"the 3D trees' materials are theirs and the next passes")
 	TreeVolumes.switch(true)
 	_check(TreeVolumes.takes(oak), "the switch on reads the oak's 3D looks")
-	_check(mat.get_shader_parameter("codes") != null, "the switch on gives the material the drawings")
+	_check(mat.get_shader_parameter("codes") != null and outline.get_shader_parameter("codes") != null,
+		"the switch on gives the materials, next passes too, the drawings")
+	# A look's crown (cards, core) and wood (tubes) apart, as the file has them: the wood is drawn by its own
+	# material, its outline round all of it.
+	var apart := true
+	for lk: Dictionary in TreeVolumes.looks[oak]:
+		for k in 2:
+			var cu: PackedFloat32Array = lk.parts[k].custom
+			for c in range(0, cu.size(), 4):
+				apart = apart and (int(cu[c]) % 8 == 4) == (k == 1)
+		apart = apart and lk.parts[0].quads + lk.parts[1].quads == lk.quads
+	_check(apart, "the 3D trees' looks are their crowns' quads and their wood's apart")
 	var w := WorldData.new(40, Vector2i(32, 32))
 	for z in 32:
 		for x in 32:
@@ -2465,13 +2484,18 @@ func _test_tree_volumes() -> void:
 	var i := Growth.standing_look(w, col)
 	_check(i >= 0, "the oak stands")
 	var mesh := TreeVolumes.build(w, 0, 0)
-	_check(mesh != null and i >= 0 and mesh.surface_get_array_len(0) == TreeVolumes.looks[oak][i].quads * 4,
-		"a chunk's oak is its look's quads, 4 corners a quad")
-	if mesh != null:
-		var fmt := mesh.surface_get_format(0)
-		_check((fmt >> Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK == Mesh.ARRAY_CUSTOM_RGBA_FLOAT
-			and (fmt >> Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK == Mesh.ARRAY_CUSTOM_RGBA_FLOAT,
-			"the 3D trees' custom channels are floats")
+	_check(mesh != null and i >= 0 and mesh.get_surface_count() == 2
+		and mesh.surface_get_array_len(0) == TreeVolumes.looks[oak][i].parts[0].quads * 4
+		and mesh.surface_get_array_len(1) == TreeVolumes.looks[oak][i].parts[1].quads * 4,
+		"a chunk's oak is its look's quads, its crown's and its wood's, 4 corners a quad")
+	if mesh != null and mesh.get_surface_count() == 2:
+		_check(mesh.surface_get_material(0) == mat and mesh.surface_get_material(1) == wood,
+			"the 3D trees' crowns and wood are drawn by their materials")
+		for k in 2:
+			var fmt := mesh.surface_get_format(k)
+			_check((fmt >> Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK == Mesh.ARRAY_CUSTOM_RGBA_FLOAT
+				and (fmt >> Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK == Mesh.ARRAY_CUSTOM_RGBA_FLOAT,
+				"the 3D trees' custom channels are floats")
 		var foot := Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL
 		_check(mesh.custom_aabb.grow(0.01).has_point(foot), "the chunk's 3D trees' box holds the oak's foot")
 	var pics: Array = TreeSprites.build(w, 0, 0, TreeVolumes.looks)
@@ -2482,5 +2506,7 @@ func _test_tree_volumes() -> void:
 	var caster := TreeVolumes.caster(TreeVolumeShader)
 	_check(caster.code.contains("shader_type spatial;\n#define CASTER") and caster.code.count("#define CASTER") == 1,
 		"the 3D trees' shadows' copy defines CASTER")
+	_check(outline.shader.code.contains("shader_type spatial;\n#define TUBES\n#define OUTLINE"),
+		"the 3D trees' wood's outline copy defines TUBES and OUTLINE")
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)

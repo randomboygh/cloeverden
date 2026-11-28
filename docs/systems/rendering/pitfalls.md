@@ -18,8 +18,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   of a vertex format.
 - Silhouettes behind geometry are `render_mode depth_test_inverted`; the player's silhouette is seen only
   where the stencil marks solid (1: the world, sprites) or nothing (0), not low (2: grass, shrubs, low
-  things) and not crowns (3: they are cleared around the player); a trunk is cleared above the player, except
-  the butt (the faces' vertex alpha says which cell of the trunk it is).
+  things) and not crowns (3: they are cleared around the player) nor the 3D trees' wood (4: its outline pass
+  draws only where no wood marked it, `tree_volume.gdshader`); a trunk is cleared above the player, except
+  the butt (the faces' vertex alpha says which cell of the trunk it is). A pass that reads what other things
+  marked must come after them all: a transparent one (writing `ALPHA`), as the x-ray and the 3D trees' outline.
 - Light with shadows is drawn by a separate pass and added in sRGB, not in linear light: on top of other
   light it is brighter. Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,
