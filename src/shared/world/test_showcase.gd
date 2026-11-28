@@ -1,7 +1,7 @@
 extends "res://src/shared/world/test_ground.gd"
 ## The test world's grounds of what came with v0.3 and later, and the way to every ground:
 ## the last part of the test world (callers preload this one). Each ground stands on meadow
-## TestGround leaves free, so the older grounds keep their places; dirt paths two cells wide
+## TestGround leaves free, so the older grounds keep their places; scree paths two cells wide
 ## run from the spawn to every ground, a board on a wall beside the start camp tells what lies
 ## where, and a signpost stands at each fork and at each ground's way in.
 ##
@@ -34,7 +34,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 ## Order of the new grounds (the older ones are TestGround.GROUNDS).
 const SHOWCASE := ["[tg.felling]", "[tg.dpond]", "[tg.sealake]", "[tg.caves]", "[tg.volcano]", "[tg.oasis]",
 	"[tg.curios]", "[tg.furnish]", "[tg.workshop]", "[tg.ruins]", "[tg.zoo]", "[tg.pond]"]
-## The paths: dirt over the meadow, nowhere else.
+## The paths: scree over the meadow, nowhere else.
 const PATHS := [Rect2i(-102, 12, 101, 2), Rect2i(-3, -23, 2, 37), Rect2i(-102, -23, 101, 2),
 	Rect2i(-102, -96, 2, 110), Rect2i(-72, 12, 2, 129), Rect2i(-3, 12, 187, 2), Rect2i(97, -96, 2, 110),
 	Rect2i(92, 12, 2, 84), Rect2i(145, -9, 2, 23), Rect2i(182, -2, 2, 45), Rect2i(182, -2, 156, 2)]
@@ -153,7 +153,7 @@ func column(x: int, z: int) -> Array:
 		return own
 	var c := super(x, z)
 	if c[0] == g and c[1] < 0 and c[2] == Mat.GRASS and on_path(x, z):
-		return [g, -1, Mat.DIRT, c[3], false]
+		return [g, -1, scree if scree >= 0 else Mat.DIRT, c[3], false]
 	return c
 
 
