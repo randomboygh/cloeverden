@@ -8,10 +8,11 @@ extends SceneTree
 ## it drops (cliffs), a red tint over caves, tree crowns dark green, water darker with
 ## depth. With a larger step only the layout is drawn, a pixel every `step` cells,
 ## coloured by biome (WorldGen.column_color), so thousands of cells take seconds. The
-## spawn is a white dot.
+## spawn is a white dot. Seed -1 (TestGround.SEED) draws the test world.
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
+const TestGround := preload("res://src/shared/world/test_showcase.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
@@ -30,7 +31,8 @@ func _initialize() -> void:
 	if args.size() > 5:
 		for kv in args[5].split(","):
 			options[kv.get_slice("=", 0)] = int(kv.get_slice("=", 1))
-	var gen := WorldGen.new(seed_value, 48, options)
+	# The seed of the test world draws the test world.
+	var gen: WorldGen = TestGround.new() if seed_value == TestGround.SEED else WorldGen.new(seed_value, 48, options)
 	var at: Vector3i = gen.spawn_guess
 	if args.size() > 4 and args[4].contains(","):
 		at = Vector3i(int(args[4].get_slice(",", 0)), 0, int(args[4].get_slice(",", 1)))

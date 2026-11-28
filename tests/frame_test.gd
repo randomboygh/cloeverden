@@ -26,7 +26,7 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const TestGround := preload("res://src/shared/world/test_ground.gd")
+const TestGround := preload("res://src/shared/world/test_showcase.gd")
 const CELL := 0.5
 const CHUNK := 16
 ## The chunk whose neighbours _chunk_cost builds: in the test world, over its steps,

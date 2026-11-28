@@ -1147,7 +1147,7 @@ func _tree_candidates(key: Vector2i, _lay: Dictionary) -> Array:
 	var out := []
 	for t: Array in plan_trees():
 		if t[0] >> WorldData.SHIFT == key.x and t[1] >> WorldData.SHIFT == key.y:
-			out.append([t[0], t[1], t[2], column(t[0], t[1])[0]])
+			out.append([t[0], t[1], t[2], column(t[0], t[1])[0]] + t.slice(3))
 	if not _in_plots(key):
 		return out
 	for z in range(key.y * CHUNK, key.y * CHUNK + CHUNK):

@@ -304,12 +304,18 @@ func put(item: String, cell: Vector3i, items: Variant = null, lit := true, fuel 
 
 ## Places what a world's plan sets down (TestGround.plan_things): [item, north-west cell,
 ## turn (0 when left out), the seconds a fire has to burn (its `fuel_start` when left
-## out)], a light on its cell (see put_light).
+## out, -1), {text: a sign's words, wreath: a door's wreath}], a light on its cell (see
+## put_light); a thing hung on a wall (`wall`) is turned with its back to the wall.
 func put_plan(t: Array) -> void:
 	if is_light_item(t[0]):
 		put_light(t[0], t[1])
-	else:
-		put(t[0], t[1], null, true, float(t[3]) if t.size() > 3 else -1.0, null, t[2] if t.size() > 2 else 0)
+		return
+	var turn: int = t[2] if t.size() > 2 else 0
+	if Items.get_item(t[0]).get("wall", false):
+		turn = wall_turn(t[1], turn)
+	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
+	put(t[0], t[1], null, true, float(t[3]) if t.size() > 3 else -1.0, null, turn, false,
+		str(more.get("text", "")), {}, str(more.get("wreath", "")))
 
 
 ## Puts back the things of a save (see to_list).
