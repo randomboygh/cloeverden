@@ -1,12 +1,21 @@
-"""Plan step 2 of the pseudo-3D trees (the library's planning/trees-pseudo-3d/plan.md): the oak and the spruce as their
-approved mockups build them, written as the data the game draws them from in 3D (src/client/world/tree_volumes.gd,
-shaders/tree_volume.gdshader):
+"""Plan steps 2 and 4 of the pseudo-3D trees (the library's planning/trees-pseudo-3d/plan.md): the oak, the spruce, the fir,
+the larch and the pine as their approved mockups build them, written as the data the game draws them from in 3D
+(src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader):
   oak     p3d_ball.py's job gifc: the crown one bumpy body (Ball), the leaf clumps set over it (Ball.place), the dark
           core the same body x 0.92, lit leaf by leaf by the body's normal where the leaf lies (the game's shader keeps
           the rule: p3d_ball.job, light 'mix', fn 'lin', SM5);
   spruce  p3d_spruce.py's job h6_d9: frond 6 of reference 124 with needle strokes (hatch 4) laid in 3D along every
           branch of the approved tiers (widened W5, base B5, the crown 9 px lower, each frond's random its own), the
           dark core the tiers' shape x 0.7.
+  fir, larch  as the spruce (p3d_conifers.py's fir_NN, larch_NN: p3d_tubes.spruce with their own generator data,
+          conifer21.CSPEC): the fronds along a tier SPACING_K of the generator's spacing apart, the cone as wide and
+          the crown as low (CONES, LOWER) as the game's pictures were;
+  pine    p3d_conifers.py's pineC_NN (the user's pick Б «пышнее», 2026-11-28 23:58 MSK): pine_pr2's whorls with no
+          depth squash, at the end of every twig a tuft of the same frond (1.5 x the fronds of the game's caps, each
+          1.25 x its spoke), the umbrellas round a whorl one per 3.5 x their twigs, the crown raised 31 px so that the
+          bare trunk under it stays as the game's; an umbrella's fronds lit together as one ball (conifer21's rule:
+          each pixel by its place in the ellipse the umbrella covers on the screen, BALL_WRAP up), no dark core; its
+          trunk shows the bark's relief down to pine_pr2.RELIEF_R.
 The trunk, the limbs and the roots are tubes as p3d_tubes.py (plan step 1) lays them: the generator's limbs in the true
 frame, the trunk's foot carried down into the ground widening as the reference's foot, feet25's roots shorter and
 thicker at the trunk ('short'), the crowns lowered (LOWER) so that the trunk shows as tall as approved.
@@ -37,12 +46,18 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
     uv      a clump's corner (0 / 1, 0 / 1), a frond's (along the rachis -0.08 / 1.08, across -1 / 1), a tube's bark
             (around 0..1; along px, from the tube's own row of the bark map)
     custom  kind + 8 x its bits (0 a clump + 8 x its module, 1 a frond + 8 x (1 the leader + 2 a frond of an inner
-            ring), 2 the oak's core, 3 the spruce's core, 4 a tube), then a clump's curvature (how fast the body's
-            normal turns across it, 1 / px) and its own random, a frond's scale and slope (its crown normal's angle
-            over the ground, radians), a tube's radius (px); last the height over the foot (world units, below 0 for
-            a root in the ground; the shader finds the foot's level from it)
+            ring + 4 a pine's tuft, lit as its umbrella's ball), 2 the oak's core, 3 the spruce's core (the fir's,
+            the larch's), 4 a tube + 8 x (1 its bark's relief down to RELIEF_LOW: the pine's trunk)), then a clump's
+            curvature (how fast the body's normal turns across it, 1 / px) and its own random, a frond's scale and
+            slope (its crown normal's angle over the ground, radians), a tube's radius (px); last the height over the
+            foot (world units, below 0 for a root in the ground; the shader finds the foot's level from it). A pine's
+            tuft packs whole numbers into its two (exact in a float32): its scale x 64 + 256 x its umbrella's ellipse
+            half width on the screen (px x 2) + 65536 x its half height (px x 2); and where the umbrella's middle is
+            from the frond's root, (a, b, c) px along the frond's direction, its side (direction x up) and up, each
+            + 128: a + 256 b + 65536 c (ball()).
 
-Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce]"""
+Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,larch,pine]
+(each species in a process of its own: the generator's modules keep state, some of it only a fresh process resets)"""
 import sys, os, math, base64, random
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -55,9 +70,17 @@ RING_STEP = {'trunk': (7.0, 0.75), 'limb': (6.0, 0.75), 'root': (4.0, 1.5)}   # 
                             # the change of radius (px) that takes a ring sooner (the trunk's foot widening)
 TUBE_MIN_R = 0.6            # thinner limbs (twigs) are left out
 TUBE_BEND = 0.97            # a ring where a tube turns more than this (the cosine) since the last ring
-LOWER = {'oak': 18.0, 'spruce': 12.0}   # p3d_tubes.LOWER: the crowns lowered (px at full size)
+LOWER = {'oak': 18.0, 'spruce': 12.0, 'fir': 8.0, 'larch': 20.0}   # p3d_tubes.LOWER, p3d_conifers.CONE: the crowns
+                            # lowered (px at full size)
+SPACING_K = 10.0 / 12.0     # p3d_conifers.SPACING_K: the fir's and the larch's fronds as the spruce's honest spacing
+CONES = {'fir': dict(wide=1.5, drop=0.0), 'larch': dict(wide=1.5, drop=0.0)}   # p3d_conifers.CONE: wide and lowered as
+                            # the game's pictures (the spruce's own: SPRUCE_JOB)
+PINE_JOB = {'raise': 31.0, 'len': 1.25, 'nk': 1.5, 'umb_gap': 3.5, 'roll': 20.0, 'hatch': 4}   # p3d_conifers' pineC:
+                            # the crown raised (px), a frond x its spoke, x the fronds a cap, conifer21.UMB_GAP
 BARK_ROWS = 128             # rows of the bark map (p3d_tubes.bark_wrap: 1 a px along a tube, W_TEX columns round it)
-BARK_SEED = {'oak': 7, 'spruce': 11}
+BARK_SEED = {'oak': 7, 'spruce': 11, 'fir': 13, 'larch': 17, 'pine': 19}
+KEYS = ('oak', 'spruce', 'fir', 'larch', 'pine')
+BALL_VIEWS = 48             # the camera turns an umbrella's ellipse is measured at (ball())
 ROOTS = 'short'             # p3d_tubes.build_tubes: the roots shorter and thicker at the trunk
 
 
@@ -77,9 +100,10 @@ def _frame(T):
     return e1, e2
 
 
-def tube_quads(pts, rs, sides, along0=0.0, hidden=None):
-    """Quads of a tube through points pts (n x 3) of radii rs, `sides` faces round: 4 corners x 8 floats; a stretch
-    whose two ends `hidden` says are hidden (inside the crown's dark core) left out."""
+def tube_quads(pts, rs, sides, along0=0.0, hidden=None, flag=0):
+    """Quads of a tube through points pts (n x 3) of radii rs, `sides` faces round: 4 corners x 10 numbers (the
+    position, the normal, the bark's around and along, the radius, `flag`: the tube's bits); a stretch whose two ends
+    `hidden` says are hidden (inside the crown's dark core) left out."""
     pts = np.asarray(pts, float); n = len(pts)
     if n < 2: return []
     T = np.gradient(pts, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
@@ -101,7 +125,7 @@ def tube_quads(pts, rs, sides, along0=0.0, hidden=None):
                 e1, e2 = frames[ii]
                 nv = math.cos(a) * e1 + math.sin(a) * e2
                 p = pts[ii] + rs[ii] * nv
-                q.append([*p, *nv, jj / sides, seg[ii], rs[ii]])
+                q.append([*p, *nv, jj / sides, seg[ii], rs[ii], flag])
             out.append(q)
     return out
 
@@ -120,19 +144,45 @@ def rings(C, r, step, widen):
     return np.array(out)
 
 
-def wood(t, limbs0, hidden=None):
+def rings_fit(C, r, tol=0.25, rtol=0.25):
+    """Which of a tube's dense points become its rings: as few as keep each stretch between two rings, a straight
+    cone, within tol px of the tube's middle line and rtol px of its radius (the bark's place along it and its normals
+    are exact on a straight stretch: a straight trunk needs rings only where its taper bends)."""
+    n = len(C)
+    out = [0]
+    i0 = 0
+    while i0 < n - 1:
+        best = i0 + 1
+        for j in range(i0 + 2, n):
+            seg = C[j] - C[i0]
+            P = C[i0 + 1:j] - C[i0]
+            u = np.clip(P @ seg / max(float(seg @ seg), 1e-9), 0.0, 1.0)
+            rr = r[i0] + (r[j] - r[i0]) * np.arange(1, j - i0) / (j - i0)
+            if np.linalg.norm(P - np.outer(u, seg), axis=1).max() > tol or np.abs(r[i0 + 1:j] - rr).max() > rtol:
+                break
+            best = j
+        out.append(best)
+        i0 = best
+    return np.array(out)
+
+
+def wood(t, limbs0, hidden=None, relief=False, fit=False):
     """The tree's trunk, limbs and roots as p3d_tubes.build_tubes lays them (the tree's true frame, x from the picture's
-    origin), as quads in the tree's own frame (the axis at x = 0); twigs thinner than TUBE_MIN_R left out."""
+    origin), as quads in the tree's own frame (the axis at x = 0); twigs thinner than TUBE_MIN_R left out. relief: the
+    trunk shows the bark's relief down to the shader's RELIEF_LOW (the pine's, pine_pr2.RELIEF_R). fit: the rings
+    as few as the tube's shape needs (rings_fit: the pine's ~150 crooked limbs and twigs and its straight trunk had
+    twice the spruce's quads), else every RING_STEP px."""
     import p3d_tubes as PT, render16 as G
     out = []
     for k, tb in enumerate(PT.build_tubes(t, limbs0, getattr(t, 'base', '122'), ROOTS)):
-        idx = rings(tb.C, tb.r, *RING_STEP[tb.kind])
+        idx = rings_fit(tb.C, tb.r) if fit else rings(tb.C, tb.r, *RING_STEP[tb.kind])
         idx = idx[tb.r[idx] >= TUBE_MIN_R]
         if len(idx) < 2: continue
         pts = tb.C[idx] - np.array([G.BX, 0.0, 0.0])
         # each tube's bark from its own row of the species' bark map (p3d_tubes gives each its own map)
         along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(BARK_ROWS)
-        out += tube_quads(pts, tb.r[idx], sides_of(float(tb.r[idx].max()), tb.kind), along0=along0, hidden=hidden)
+        out += tube_quads(pts, tb.r[idx], sides_of(float(tb.r[idx].max()), tb.kind), along0=along0, hidden=hidden,
+                          flag=1 if relief and tb.kind == 'trunk' else 0)
     return out
 
 
@@ -276,18 +326,31 @@ def _even_tiers(tiers, PS):
     return laid
 
 
-def spruce_build(s, v):
-    """p3d_spruce.job's tree for SPRUCE_JOB, at size s and variant v (the tree's seed 11 + 7 v, as export_pr2)."""
+_SPEC0 = {}                 # conifer21.CSPEC as the generator has it, a species' before its first build here
+
+
+def spec0(key):
+    import conifer21 as C
+    return _SPEC0.setdefault(key, C.CSPEC[key])
+
+
+def spruce_build(s, v, key='spruce'):
+    """p3d_spruce.job's tree for SPRUCE_JOB, at size s and variant v (the tree's seed 11 + 7 v, as export_pr2); the fir
+    and the larch (key) as p3d_conifers.py builds them: the spruce's job with their own generator data, CONES and
+    LOWER."""
     import p3d_spruce as PS
     import feet25 as F
     F.install()
     import conifer24 as C24, conifer21 as C, all23 as A, render7 as R
+    PS.KEY = key
     o = dict(PS.JOBS2[SPRUCE_JOB], seed=1 + v)
+    if key in CONES:
+        o.update(CONES[key], spacing=spec0(key)[6] * SPACING_K)
     PS._WIDEN = o.get('widen'); PS._BASE = o.get('base')
     PS.ZS_PLACES = C.ZS = float(o.get('zs', 0.45))
-    if PS._SPEC0 is None: PS._SPEC0 = C.CSPEC[PS.KEY]
+    PS._SPEC0 = spec0(key)
     sp_ = list(PS._SPEC0); sp_[6] = o.get('spacing', PS._SPEC0[6]); sp_[3] = o.get('hc', PS._SPEC0[3])
-    sp_[4] = PS._SPEC0[4] - o.get('drop', 0.0) - LOWER['spruce']; C.CSPEC[PS.KEY] = tuple(sp_)
+    sp_[4] = PS._SPEC0[4] - o.get('drop', 0.0) - LOWER[key]; C.CSPEC[PS.KEY] = tuple(sp_)
     for k_ in [k_ for k_ in R.SHAPES if k_.startswith('conifer:')]: del R.SHAPES[k_]
     C.VIEW = np.array([0.0, C.ZS, 1.0]) / math.hypot(C.ZS, 1.0); C.SUP = np.array([0.0, 1.0, -C.ZS]) / math.hypot(C.ZS, 1.0)
     import pine_pr2 as P2_
@@ -315,24 +378,31 @@ def spruce_build(s, v):
     return t, o
 
 
-def spruce_codes():
+def frond_codes(src, hatch, droop, k=1.0):
+    """The frond drawing (p3d_spruce.source: frond src of reference 124, needle strokes every `hatch` px) as codes,
+    and where it is: its rachis, half widths and the length it is laid in 3D (k x the drawing's length seen at the
+    camera when the frond points at it drooping by `droop`)."""
     import p3d_spruce as PS
-    S = PS.source(PS.JOBS2[SPRUCE_JOB].get('src', 6), PS.JOBS2[SPRUCE_JOB].get('hatch', 0))
+    S = PS.source(src, hatch)
     f = S['f']
     img = np.zeros((f.h, f.w, 4), np.uint8)
     img[..., 3] = 255
     img[..., 0] = np.where(S['kind'] >= 0, S['kind'] + 1, 0)
-    import conifer21 as C
-    droop = C.CSPEC[PS.KEY][10]
-    Lc = PS.JOBS2[SPRUCE_JOB].get('len', 1.0) * f.length / float(np.linalg.norm(PS.cam(PS.branch_dir(math.pi / 2, droop))))
+    Lc = k * f.length / float(np.linalg.norm(PS.cam(PS.branch_dir(math.pi / 2, droop))))
     return img, [0, 0, f.w, f.h, float(f.root[0]), float(f.root[1]), float(f.ax[0]), float(f.ax[1]), float(f.length),
                  S['wp'], S['wm'], Lc]
 
 
-def spruce_look(s, v, frond):
+def spruce_codes(key='spruce'):
+    import p3d_spruce as PS, conifer21 as C
+    o = PS.JOBS2[SPRUCE_JOB]
+    return frond_codes(o.get('src', 6), o.get('hatch', 0), C.CSPEC[key][10], o.get('len', 1.0))
+
+
+def spruce_look(s, v, frond, key='spruce'):
     import p3d_spruce as PS
     import conifer21 as C, render16 as G
-    t, o = spruce_build(s, v)
+    t, o = spruce_build(s, v, key)
     Lc = frond[11]
     UP = PS.UP
     bx = G.BX
@@ -409,6 +479,155 @@ def spruce_look(s, v, frond):
     return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=[mid, half, rad])
 
 
+# ------------------------------------------------------------------ the pine
+def pine_build(s, v):
+    """p3d_conifers.pine's tree for its job pineC (PINE_JOB), at size s and variant v (the tree's seed 11 + 7 v): pine_pr2's
+    whorls with no depth squash (its ZS_PINE 1), the crown raised, x nk the fronds a cap, the umbrellas round a whorl
+    closer (conifer21.UMB_GAP)."""
+    import p3d_spruce as PS
+    import feet25 as F
+    F.install()
+    import conifer24 as C24, conifer21 as C, all23 as A, render7 as R, pine_pr2 as P2
+    import shapes24 as S24, trees22 as TR, look24 as LK
+    PS.KEY = 'pine'
+    PS.ZS_PLACES = C.ZS = 1.0
+    P2.ZS_PINE = 1.0
+    for k_ in [k_ for k_ in R.SHAPES if k_.startswith('conifer:')]: del R.SHAPES[k_]
+    sp = list(spec0('pine')); sp[4] += PINE_JOB['raise']; C.CSPEC['pine'] = tuple(sp)     # the bare trunk under it
+    A._taller(); S24.use3d(True); P2.install(); P2.squash('pine')
+    C.UMB_GAP = PINE_JOB['umb_gap']
+    if not getattr(C.Conifer, '_tufts_patched', False):
+        def _tiers_k(self, _t0=C.Conifer._tiers):
+            out = _t0(self)
+            for tt in out:
+                if tt.get('spokes'): tt['n'] = int(round(tt['n'] * PINE_JOB['nk']))
+            return out
+        C.Conifer._tiers = _tiers_k; C.Conifer._tufts_patched = True
+    t = TR.conifer('pine', s, W=LK.W, H=LK.H, seed=11 + 7 * v)
+    snap = C24.snapshot(t)
+    t.limbs0 = list(snap['limbs'])                    # honest (zs 1): the tree's own true frame
+    C24.turn(t, 0, snap, deg=None)
+    return t
+
+
+def pine_codes():
+    import conifer21 as C
+    return frond_codes(6, PINE_JOB['hatch'], C.OUT_DROOP)
+
+
+def balls(cards, Lc):
+    """Each umbrella's ball (conifer21: an umbrella's fronds lit as one dome, each pixel by its place in the ellipse
+    its fronds cover on the screen; p3d_conifers.pine measures it in each view): the fronds' pixels laid in 3D as
+    p3d_spruce.card lays them (rolled, mirrored when growing to the right, left out seen edge-on), their box on the
+    screen at BALL_VIEWS turns of the camera; the ball's middle the 3D point whose place on the screen is the boxes'
+    middles at every turn (least squares), its half width and height (px) the turns' mean. {umbrella: (middle, half
+    width, half height, the middle's worst miss px)}."""
+    import p3d_spruce as PS
+    S = PS.source(6, PINE_JOB['hatch'])
+    f = S['f']
+    ys, xs = np.nonzero(S['kind'] >= 0)
+    q = np.stack([xs + 0.5, ys + 0.5], 1) - f.root
+    al = (q @ f.ax) / f.length
+    be = q @ S['nS']
+    roll = math.radians(PINE_JOB['roll'])
+    UP = np.array([0.0, 1.0, 0.0])
+    by = {}
+    for i, c in enumerate(cards):
+        by.setdefault(c['umbel'], []).append(i)
+    out = {}
+    for u, idx in by.items():
+        rows, rhs, hw, hh = [], [], [], []
+        for k in range(BALL_VIEWS):
+            a = math.tau * k / BALL_VIEWS
+            ca, sa = math.cos(a), math.sin(a)
+            def rot(P):
+                return np.array([ca * P[0] - sa * P[2], P[1], sa * P[0] + ca * P[2]])
+            pts = []
+            for i in idx:
+                c = cards[i]
+                d, r0 = rot(c['dir']), rot(c['root'])
+                e = np.cross(d, UP); e /= np.linalg.norm(e)
+                dn = np.cross(d, e)
+                ro = -roll * e[2]
+                er = e * math.cos(ro) + dn * math.sin(ro)
+                A = Lc * c['sc'] * PS.cam(d)
+                B = c['sc'] * PS.cam(er)
+                la = float(np.linalg.norm(A))
+                if la < 2.0 or abs(A[0] * B[1] - A[1] * B[0]) < 0.12 * la:
+                    continue
+                mg = -1.0 if d[0] > 0 else 1.0
+                P = r0 + np.outer(al * Lc * c['sc'], d) + np.outer(mg * be * c['sc'], er)
+                pts.append(np.stack([P[:, 0], P[:, 2] - P[:, 1]], 1))
+            if not pts:
+                continue
+            pts = np.concatenate(pts)
+            lo, hi = pts.min(0), pts.max(0)
+            hw.append((hi[0] - lo[0]) / 2 + 1); hh.append((hi[1] - lo[1]) / 2 + 1)
+            rows += [[ca, 0.0, -sa], [sa, -1.0, ca]]; rhs += [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2]
+        M, b = np.array(rows), np.array(rhs)
+        cen = np.linalg.lstsq(M, b, rcond=None)[0]
+        out[u] = (cen, float(np.mean(hw)), float(np.mean(hh)), float(np.abs(M @ cen - b).max()))
+    return out
+
+
+def tight_spheroid(P, grow=6.0):
+    """The smallest spheroid about the trunk's axis holding points P (n x 3, px) with `grow` px round each:
+    [its middle's height, half height, radius] (the shadow's casters sink to its far side, so it must hold the whole
+    crown, or what is left out takes the crown's shadow: export_p3d.spruce_look)."""
+    rho = np.hypot(P[:, 0], P[:, 2]) + grow
+    y = np.concatenate([P[:, 1] - grow, P[:, 1] + grow])
+    rho = np.concatenate([rho, rho])
+    lo, hi = float(y.min()), float(y.max())
+    best = None
+    for mid in np.linspace(lo, hi, 61):
+        h0 = max(hi - mid, mid - lo) + 0.5
+        for half in h0 * np.linspace(1.0, 2.5, 46):
+            e = (y - mid) / half
+            rad = float(np.max(rho / np.sqrt(np.maximum(1e-6, 1.0 - e * e))))
+            if best is None or rad * rad * half < best[0]:
+                best = (rad * rad * half, float(mid), float(half), rad)
+    return list(best[1:])
+
+
+def pine_look(s, v, frond):
+    """The pine's look: every frond of a cap a card from its twig's end, as long as its spoke x PINE_JOB len, lit by
+    its umbrella's ball (balls); no dark core; the trunk, limbs, twigs and roots tubes, the trunk's bark relief down to
+    pine_pr2.RELIEF_R; the spheroid the tightest holding every tuft."""
+    import p3d_spruce as PS
+    import render16 as G
+    t = pine_build(s, v)
+    Lc = frond[11]
+    bx = G.BX
+    cards = []
+    for ctr, up, m in t.mods:
+        root, tip = np.array(m['root'], float), np.array(m['tip'], float)
+        cards.append(dict(root=np.array([root[0] - bx, root[1], root[2]]), dir=PS.unit(tip - root),
+                          sc=float(np.linalg.norm(tip - root)) * PINE_JOB['len'] / Lc, deep=float(m['deep']),
+                          umbel=m['umbel']))
+    bl = balls(cards, Lc)
+    UP = np.array([0.0, 1.0, 0.0])
+    out = []
+    for c in cards:
+        cen, hw, hh, _ = bl[c['umbel']]
+        d = c['dir']
+        e = np.cross(d, UP); e /= np.linalg.norm(e)
+        abc = np.linalg.solve(np.stack([d, e, UP], 1), cen - c['root'])
+        o = [int(round(float(x))) for x in abc]
+        assert all(-128 <= x <= 127 for x in o), o
+        rx2, ry2 = int(round(2 * hw)), int(round(2 * hh))
+        assert rx2 <= 255 and ry2 <= 255 and c['sc'] * 64 < 255.5, (rx2, ry2, c['sc'])
+        out.append([*c['root'], *d, c['sc'], 1.0 if c['deep'] < 0 else 0.0, rx2, ry2, *o])
+    tubes = wood(t, t.limbs0, None, relief=True, fit=True)
+    pts = []
+    for c in cards:
+        for u in (0.0, 0.5, 1.0):
+            pts.append(c['root'] + c['dir'] * Lc * c['sc'] * u)
+    reach = tight_spheroid(np.array(pts))
+    miss = max(x[3] for x in bl.values())
+    print('pine', s, v, 'umbrellas', len(bl), 'ball middle off by at most %.1f px' % miss, flush=True)
+    return dict(size=s, variant=v, cards=out, core=[], tubes=tubes, reach=reach)
+
+
 # ------------------------------------------------------------------ writing
 TEX = 16.0                  # px a world unit
 CORNERS = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
@@ -430,6 +649,14 @@ def vertices(key, lk, seed):
             for u in CORNERS:
                 pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append(u)
                 cu.append((KIND_CLUMP + 8 * m, k, r, y / TEX))
+        elif key == 'pine':
+            # a tuft lit by its umbrella's ball: whole numbers packed into its two (see the docstring)
+            x, y, z, dx, dy, dz, sc, deep, rx2, ry2, oa, ob, oc = c
+            pk_s = int(round(sc * 64)) + 256 * rx2 + 65536 * ry2
+            pk_o = (oa + 128) + 256 * (ob + 128) + 65536 * (oc + 128)
+            for u in FROND_CORNERS:
+                pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((dx, dy, dz)); uv.append(u)
+                cu.append((KIND_FROND + 8 * (4 + 2 * deep), pk_s, pk_o, y / TEX))
         else:
             x, y, z, dx, dy, dz, sc, top, deep, a = c
             for u in FROND_CORNERS:
@@ -441,9 +668,9 @@ def vertices(key, lk, seed):
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((0.0, 0.0))
             cu.append((kind, 0.0, 0.0, y / TEX))
     for q in lk['tubes']:
-        for x, y, z, nx, ny, nz, ar, al, r in q:
+        for x, y, z, nx, ny, nz, ar, al, r, fl in q:
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((ar, al))
-            cu.append((KIND_TUBE, r, 0.0, y / TEX))
+            cu.append((KIND_TUBE + 8 * fl, r, 0.0, y / TEX))
     return pos, nrm, uv, cu
 
 
@@ -462,7 +689,8 @@ def with_bark(codes, key):
 
 def write(repo, key, codes, place, looks, name):
     d = os.path.join(repo, 'content', 'plants', key, 'tree')
-    L = ['# The %s drawn in 3D (pseudo-3D trees, plan step 2), generated by tools/art/trees/src/export_p3d.py from the' % key,
+    L = ['# The %s drawn in 3D (pseudo-3D trees, plan step %d), generated by tools/art/trees/src/export_p3d.py from the'
+         % (key, 2 if key in ('oak', 'spruce') else 4),
          '# approved mockup (%s); do not edit by hand. The format is in export_p3d.py.' % name,
          'codes: [%d, %d, "%s"]' % (codes.shape[1], codes.shape[0], b64(codes.astype(np.uint8)))]
     codes, bark = with_bark(codes, key)
@@ -494,17 +722,35 @@ def write(repo, key, codes, place, looks, name):
               'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
 
 
+NAMES = {'oak': 'p3d_ball.py, job %s' % OAK_JOB, 'spruce': 'p3d_spruce.py, job %s' % SPRUCE_JOB,
+         'fir': 'p3d_conifers.py, jobs fir_NN', 'larch': 'p3d_conifers.py, jobs larch_NN',
+         'pine': 'p3d_conifers.py, jobs pineC_NN'}
+
+
+def codes_of(key):
+    if key == 'oak':
+        return oak_codes()
+    return pine_codes() if key == 'pine' else spruce_codes(key)
+
+
+def look_of(a):
+    key, s, v, place = a
+    if key == 'oak':
+        return oak_look(s, v)
+    return pine_look(s, v, place) if key == 'pine' else spruce_look(s, v, place, key)
+
+
 def main():
+    from multiprocessing import Pool
     repo = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
-    keys = sys.argv[2].split(',') if len(sys.argv) > 2 else ['oak', 'spruce']
-    if 'oak' in keys:
-        codes, place = oak_codes()
-        looks = [oak_look(s, v) for s in SIZES for v in range(VARIANTS)]
-        write(repo, 'oak', codes, place, looks, 'p3d_ball.py, job %s' % OAK_JOB)
-    if 'spruce' in keys:
-        codes, place = spruce_codes()
-        looks = [spruce_look(s, v, place) for s in SIZES for v in range(VARIANTS)]
-        write(repo, 'spruce', codes, place, looks, 'p3d_spruce.py, job %s' % SPRUCE_JOB)
+    keys = sys.argv[2].split(',') if len(sys.argv) > 2 else list(KEYS)
+    for key in keys:
+        # a fresh process for the drawing and for each look: the generator's modules keep state (conifer21.CSPEC,
+        # its patched methods, R.SHAPES), and a species must not inherit another's
+        with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
+            codes, place = pool.apply(codes_of, (key,))
+            looks = pool.map(look_of, [(key, s, v, place) for s in SIZES for v in range(VARIANTS)], chunksize=1)
+        write(repo, key, codes, place, looks, NAMES[key])
 
 
 if __name__ == '__main__':
