@@ -22,6 +22,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   draws only where no wood marked it, `tree_volume.gdshader`); a trunk is cleared above the player, except
   the butt (the faces' vertex alpha says which cell of the trunk it is). A pass that reads what other things
   marked must come after them all: a transparent one (writing `ALPHA`), as the x-ray and the 3D trees' outline.
+  A transparent pass gets no sun shadow in Compatibility (Godot 4.5.1: its `light()` never sees `ATTENUATION`
+  under 1 from the sun, checked 2026-11-29), so what it draws cannot take a step darker in a shadow.
 - Light with shadows is drawn by a separate pass and added in sRGB, not in linear light: on top of other
   light it is brighter. Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,

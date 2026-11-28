@@ -118,16 +118,18 @@ const float SINK = 0.1;
 const float SINK_SHARE = 0.75;
 // The bark (p3d_tubes.py): a tube this thick (radius, px) or more shows the bark map, thinner ones a plain plate with
 // darker sides (none under BARK_PLAIN); its rim, where the camera looks this far across it, a step darker; its outline
-// (a tube OUTLINE_R thick or more) half a step over the darkest (tree.gdshader's OUTLINE_LOW), a pixel wide: the
-// tube drawn that much thinner, the outline where the whole one's surface is within OUTLINE_RIM px of its silhouette
-// (the stencil then keeps its last pixel); a side turned down on the screen within OUTLINE_DOWN (the cosine) is the
-// wood's bottom.
+// (a tube OUTLINE_R thick or more) in the bark's colour, half a step under a lit plate's rim (OUTLINE_TONE: the user
+// found the darkest steps' near black too stark, 2026-11-29) and darker by the light's bands as the bark is, so it
+// never rings a dark side with a lighter line (a cast shadow cannot darken it: Compatibility gives a transparent pass
+// no sun shadow); a pixel wide: the tube drawn that much thinner, the outline where the whole one's surface is
+// within OUTLINE_RIM px of its silhouette (the stencil then keeps its last pixel); a side turned down on the screen
+// within OUTLINE_DOWN (the cosine) is the wood's bottom.
 const float BARK_THICK = 3.5;
 const float BARK_PLAIN = 1.6;
 const float BARK_SIDE = 0.8;
 const float BARK_RIM = 0.86;
 const float OUTLINE_R = 1.25;
-const float OUTLINE_LOW = 0.5;
+const float OUTLINE_TONE = 1.5;
 const float OUTLINE_RIM = 1.5;
 const float OUTLINE_DOWN = 0.7071;
 
@@ -435,10 +437,12 @@ void fragment() {
 		float st = tube_step(nrm, src, r, L, to, map, 0.0);
 		float sh = tube_step(nrm, src, r, L, to, map, 1.0);
 		bool line = false;
+		float band = 0.0;
 #ifdef OUTLINE
 		// The whole tube's rim only (the stencil keeps where no tube is drawn: its last pixel), not through the
-		// holes of the window round the player; one even tone whatever the light, but where its side is turned
-		// down on the screen (the wood's bottom, on the ground) its bark.
+		// holes of the window round the player; in the bark's colour by the light alone (not its relief, so the
+		// line is even along a band), but where its side is turned down on the screen (the wood's bottom, on the
+		// ground) its bark.
 		vec3 n = normalize(nrm);
 		float nv = dot(n, to);
 		if (r < OUTLINE_R || sqrt(max(1.0 - nv * nv, 0.0)) < 1.0 - OUTLINE_RIM / r) {
@@ -446,10 +450,14 @@ void fragment() {
 		}
 		vec2 out2 = screen_plane(n);
 		line = out2.y < OUTLINE_DOWN * length(out2);
+		// The light's band of the bark beside it (its normal turned toward the camera: the silhouette's own is
+		// side-on to a sun behind the tree and would ring a dark trunk with a lit line).
+		float d = dot(normalize(n + to), L);
+		band = d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0);
 #endif
 		if (line) {
-			st = OUTLINE_LOW;
-			sh = OUTLINE_LOW;
+			st = clamp(OUTLINE_TONE + band, 0.0, 3.0);
+			sh = clamp(OUTLINE_TONE + band - 1.0, 0.0, 3.0);
 		} else {
 			// A halftone beside a darker step of its own (bark_look): its neighbours a screen pixel away.
 			bool darker = false;
