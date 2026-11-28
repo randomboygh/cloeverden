@@ -1628,6 +1628,28 @@ const SHOTS := {
 	# The grounds of the test world (TestGround), a run of their own: the player at
 	# `at` (cells). Named "ground-*", they switch the run to the test world.
 	"ground-spawn": {"time": 0.42, "season": 1, "at": [0, 0]},
+	# The grounds of what came with v0.3 and later (TestShowcase), the board by the start camp, the paths.
+	"ground-show-board": {"time": 0.42, "season": 1, "at": [7, -3]},
+	"ground-show-paths": {"time": 0.42, "season": 1, "at": [0, 10], "hide": ["chunks: grass"]},
+	"ground-show-felling": {"time": 0.42, "season": 1, "at": [-90, 2]},
+	"ground-show-dpond": {"time": 0.42, "season": 1, "at": [-74, 30], "hide": ["chunks: grass"]},
+	"ground-show-sealake": {"time": 0.42, "season": 1, "at": [-80, 113], "hide": ["chunks: grass"]},
+	"ground-show-caves": {"time": 0.42, "season": 1, "at": [-80, -56]},
+	"ground-show-cave-0": {"time": 0.42, "season": 1, "at": [-97, -83], "y": 23},
+	"ground-show-cave-1": {"time": 0.42, "season": 1, "at": [-81, -83], "y": 23},
+	"ground-show-cave-2": {"time": 0.42, "season": 1, "at": [-65, -83], "y": 23},
+	"ground-show-cave-3": {"time": 0.42, "season": 1, "at": [-97, -65], "y": 23},
+	"ground-show-cave-4": {"time": 0.42, "season": 1, "at": [-81, -65], "y": 23},
+	"ground-show-cave-5": {"time": 0.42, "season": 1, "at": [-65, -65], "y": 23},
+	"ground-show-volcano": {"time": 0.42, "season": 1, "at": [205, 82]},
+	"ground-show-oasis": {"time": 0.42, "season": 1, "at": [105, 122]},
+	"ground-show-curios": {"time": 0.42, "season": 1, "at": [120, -34]},
+	"ground-show-furnish": {"time": 0.42, "season": 1, "at": [112, -54]},
+	"ground-show-furnish-east": {"time": 0.42, "season": 1, "at": [132, -54]},
+	"ground-show-ruins": {"time": 0.42, "season": 1, "at": [117, -72]},
+	"ground-show-zoo": {"time": 0.42, "season": 1, "at": [208, -4]},
+	"ground-show-zoo-south": {"time": 0.42, "season": 1, "at": [208, 26]},
+	"ground-show-zoo-hunters": {"time": 0.42, "season": 1, "at": [278, 14]},
 	"ground-steps": {"time": 0.42, "season": 1, "at": [-28, -24]},
 	# The farm: dry beds, wet beds, each crop (wheat, turnip, carrot, peas, flax) at each stage; a hoe in hand.
 	"ground-farm": {"time": 0.42, "season": 1, "at": [69, 29], "hold": ["", "tools:stone_hoe"]},

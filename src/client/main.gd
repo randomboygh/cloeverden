@@ -30,7 +30,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 ## The test world's plan, compiled only for the test world (WorldStore.TEST_SEED).
-const TEST_GROUND := "res://src/shared/world/test_ground.gd"
+const TEST_GROUND := "res://src/shared/world/test_showcase.gd"
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")

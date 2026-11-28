@@ -272,6 +272,8 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		if gen != null and gen.has_method("plan_things"):
 			for t: Array in gen.plan_things():
 				placed.put_plan(t)
+		if gen != null and gen.has_method("plan_animals"):
+			wildlife.add_tamed(gen.plan_animals())
 
 ## Brings `who` (Character) into the world with their `workshop` (Workshop).
 func add_player(who, workshop) -> void:
