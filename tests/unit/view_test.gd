@@ -27,6 +27,8 @@ const BuildModeScript := preload("res://src/client/input/build_mode.gd")
 const PlansScript := preload("res://src/shared/game/plans.gd")
 const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
 const TreeShader := preload("res://shaders/tree.gdshader")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const TreeVolumeShader := preload("res://shaders/tree_volume.gdshader")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -71,6 +73,7 @@ class FakeGame:
 
 func run() -> void:
 	_test_tree_shaders()
+	_test_tree_volumes()
 	_test_plan_bodies()
 	_test_blueprint_need()
 	_test_pixel_view()
@@ -2425,3 +2428,59 @@ func _test_tree_shaders() -> void:
 	# Instance 0 of a falling tree is its trunk: (0 - 1) / 2 is 0, not -1, on the GPU.
 	_check(TreeShader.code.contains("fall >= 0 && INSTANCE_ID > 0 ? (INSTANCE_ID - 1) / 2 : -1"),
 		"a falling tree's instance 0 draws the trunk, not a module")
+
+
+## The trees drawn in 3D (TreeVolumes, the «Отладка» switch): their files are read only once the
+## switch is on; a chunk's oak is one mesh of its look's quads while it is on, none while off;
+## its picture is left out, but it stays among the standing (a felled one falls as its
+## picture); the shadows' copy defines CASTER; the custom channels are floats (as halves the
+## Compatibility renderer reads two values of four: the spruce went dark, 2026-11-28).
+func _test_tree_volumes() -> void:
+	var oak := -1
+	for i in Trees.SPECIES.size():
+		if Trees.SPECIES[i].id == "plants:oak":
+			oak = i
+	_check(oak >= 0, "the oak is a species")
+	if oak < 0:
+		return
+	if TreeSprites.places.is_empty():
+		TreeSprites.setup()
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	TreeVolumes.switch(false)
+	TreeVolumes.looks.clear()
+	TreeVolumes.use_materials([mat])
+	_check(TreeVolumes.looks.is_empty() and mat.get_shader_parameter("codes") == null,
+		"the 3D trees' files wait for the switch")
+	TreeVolumes.switch(true)
+	_check(TreeVolumes.takes(oak), "the switch on reads the oak's 3D looks")
+	_check(mat.get_shader_parameter("codes") != null, "the switch on gives the material the drawings")
+	var w := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	Growth.place(w, 8, 1, 8, oak, 1.0)
+	var col := Vector2i(8, 8)
+	var i := Growth.standing_look(w, col)
+	_check(i >= 0, "the oak stands")
+	var mesh := TreeVolumes.build(w, 0, 0)
+	_check(mesh != null and i >= 0 and mesh.surface_get_array_len(0) == TreeVolumes.looks[oak][i].quads * 4,
+		"a chunk's oak is its look's quads, 4 corners a quad")
+	if mesh != null:
+		var fmt := mesh.surface_get_format(0)
+		_check((fmt >> Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK == Mesh.ARRAY_CUSTOM_RGBA_FLOAT
+			and (fmt >> Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK == Mesh.ARRAY_CUSTOM_RGBA_FLOAT,
+			"the 3D trees' custom channels are floats")
+		var foot := Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL
+		_check(mesh.custom_aabb.grow(0.01).has_point(foot), "the chunk's 3D trees' box holds the oak's foot")
+	var pics: Array = TreeSprites.build(w, 0, 0, TreeVolumes.looks)
+	_check(pics[0] == 0 and pics[2].has(col), "the oak drawn in 3D has no picture but is among the standing")
+	TreeVolumes.switch(false)
+	_check(TreeVolumes.build(w, 0, 0) == null and not TreeVolumes.takes(oak), "the switch off draws no tree in 3D")
+	_check(TreeSprites.build(w, 0, 0, {})[0] == 1, "the switch off draws the oak as its picture")
+	var caster := TreeVolumes.caster(TreeVolumeShader)
+	_check(caster.code.contains("shader_type spatial;\n#define CASTER") and caster.code.count("#define CASTER") == 1,
+		"the 3D trees' shadows' copy defines CASTER")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
