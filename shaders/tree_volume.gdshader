@@ -101,6 +101,15 @@ const float FRONDS_SIDE = 0.12;
 const float ROLL = 0.349;
 // A pine's tuft: its umbrella's ball normal + this x up (conifer21.BALL_WRAP: lit softly from above).
 const float BALL_WRAP = 1.0;
+// A pine's wood (a tube's bits 2) in its own crown's shade where the crown stands between it and the sun, as the
+// mockup darkens it (p3d_tubes.shade_layer's crown_shade), where the casters sunk to the spheroid's far side leave
+// it lit: each corner knows it for a sun as high as the mockup's at CROWN_SHADE_AZ azimuths round the tree in its
+// own frame (export_p3d.crown_shades), and its own azimuth round the axis there, which tells the tree's turn.
+const float CROWN_SHADE_AZ = 16.0;
+// How much nearer the camera a frond stands than its place, along the view's ray (px): the mockup's fronds hide the
+// wood up to 2 of height + depth behind them (p3d_tubes.py, p3d_conifers.py), so a thin trunk's top or a twig at a
+// pine tuft's root does not peep through the fronds round it.
+const float FROND_LIFT = 1.414;
 // As tree.gdshader's: the drawings' colours are the ground's at noon (TONE), the wind (SWAY_*), a blow of the axe
 // (SHAKE_RISE), two trees at one depth (DEPTH_TIE).
 const float TONE = 0.8;
@@ -142,7 +151,8 @@ const float OUTLINE_DOWN = 0.7071;
 
 // The texel of `codes` the drawing shows (clumps, fronds) or the bark's place (around, along px).
 varying vec2 src;
-// A frond's place on its card: along the rachis (0..1) and across it (px, + on the side its edge axis points).
+// A frond's place on its card: along the rachis (0..1) and across it (px, + on the side its edge axis points); a
+// pine's wood: x 1 where its crown hides the sun (CROWN_SHADE_AZ).
 varying vec2 card;
 // kind, its bits (a clump's module, a frond's leader / inner ring), the drawing, and a clump's curvature or a tube's
 // radius.
@@ -249,6 +259,18 @@ void vertex() {
 #ifndef CASTER
 	lit_data = vec4(cu.z, 0.0, 0.0, 0.0);
 	nrm = NORMAL;
+	if (k == KIND_TUBE && mod(floor(bits / 2.0), 2.0) > 0.5) {
+		// A pine's wood: whether its crown hides the sun from this corner (card.x, its crown's shade; cu.z: the
+		// corner's azimuth round the axis in its tree's own frame, 256ths of a turn, + 256 x the bits of the
+		// azimuths of the sun hidden there). The tree's turn: the corner's azimuth now less its own, whole eighths.
+		int pk = int(round(cu.z));
+		vec2 q = VERTEX.xz - foot.xz;
+		float turned = atan(q.y, q.x) - float(pk & 255) * (TAU / 256.0);
+		turned = round(turned / (PI / 4.0)) * (PI / 4.0);
+		float az = (atan(L.z, L.x) - turned) / TAU * CROWN_SHADE_AZ;
+		int bin = int(mod(round(az), CROWN_SHADE_AZ));
+		card.x = float((pk >> (8 + bin)) & 1);
+	}
 #endif
 #ifndef TUBES
 	if (k == KIND_CLUMP) {
@@ -325,6 +347,8 @@ void vertex() {
 			float dl = dot(ncr, L);
 			lit_data = vec4(frond_band(dl) - inner, dl, dot(e, L), top ? 1.0 : 0.0);
 		}
+		// Nearer the camera along the view's ray: the same place on the screen.
+		at += toward * (FROND_LIFT / TEXELS);
 #endif
 	}
 #endif
@@ -504,6 +528,10 @@ void fragment() {
 				st = max(st - 0.5, 0.0);
 				sh = max(sh - 0.5, 0.0);
 			}
+		}
+		if (!line && mod(floor(kind.y / 2.0), 2.0) > 0.5 && card.x > 0.5) {
+			// A pine's wood in its crown's shade (CROWN_SHADE_AZ): a band darker.
+			st = min(sh, st);
 		}
 		col = bark_step(row, st);
 		shade = bark_step(row, min(sh, st));

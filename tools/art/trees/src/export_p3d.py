@@ -81,6 +81,8 @@ BARK_ROWS = 128             # rows of the bark map (p3d_tubes.bark_wrap: 1 a px 
 BARK_SEED = {'oak': 7, 'spruce': 11, 'fir': 13, 'larch': 17, 'pine': 19}
 KEYS = ('oak', 'spruce', 'fir', 'larch', 'pine')
 BALL_VIEWS = 48             # the camera turns an umbrella's ellipse is measured at (ball())
+SHADE_SUN = 0.40            # the pine's wood's crown shade: the sun this high (export_pr2.sun_at, the mockup's GIF_SUN:
+SHADE_AZ = 16               # 47 degrees) at this many azimuths round the tree (crown_shades)
 ROOTS = 'short'             # p3d_tubes.build_tubes: the roots shorter and thicker at the trunk
 
 
@@ -166,12 +168,13 @@ def rings_fit(C, r, tol=0.25, rtol=0.25):
     return np.array(out)
 
 
-def wood(t, limbs0, hidden=None, relief=False, fit=False):
+def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False):
     """The tree's trunk, limbs and roots as p3d_tubes.build_tubes lays them (the tree's true frame, x from the picture's
     origin), as quads in the tree's own frame (the axis at x = 0); twigs thinner than TUBE_MIN_R left out. relief: the
-    trunk shows the bark's relief down to the shader's RELIEF_LOW (the pine's, pine_pr2.RELIEF_R). fit: the rings
-    as few as the tube's shape needs (rings_fit: the pine's ~150 crooked limbs and twigs and its straight trunk had
-    twice the spruce's quads), else every RING_STEP px."""
+    trunk shows the bark's relief down to the shader's RELIEF_LOW (the pine's, pine_pr2.RELIEF_R; a tube's flag 1).
+    fit: the rings as few as the tube's shape needs (rings_fit: the pine's ~150 crooked limbs and twigs and its
+    straight trunk had twice the spruce's quads), else every RING_STEP px. shade: the wood takes its own crown's shade
+    (the shader's CROWN_SHADE, a tube's flag 2: the pine's limbs and twigs seen among its tufts)."""
     import p3d_tubes as PT, render16 as G
     out = []
     for k, tb in enumerate(PT.build_tubes(t, limbs0, getattr(t, 'base', '122'), ROOTS)):
@@ -182,7 +185,7 @@ def wood(t, limbs0, hidden=None, relief=False, fit=False):
         # each tube's bark from its own row of the species' bark map (p3d_tubes gives each its own map)
         along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(BARK_ROWS)
         out += tube_quads(pts, tb.r[idx], sides_of(float(tb.r[idx].max()), tb.kind), along0=along0, hidden=hidden,
-                          flag=1 if relief and tb.kind == 'trunk' else 0)
+                          flag=(1 if relief and tb.kind == 'trunk' else 0) + (2 if shade else 0))
     return out
 
 
@@ -456,12 +459,14 @@ def spruce_look(s, v, frond, key='spruce'):
                 nrm /= max(1e-9, np.linalg.norm(nrm))
                 q.append([x - bx, yy + t.cy, z, *nrm])
             core.append(q)
-    # a stretch of the trunk inside the dark core by more than its own radius is never seen (as the oak's)
+    # a stretch of the trunk inside the dark core is never seen: the mockup's core stands in front of it wherever it is
+    # wider than the trunk (p3d_tubes.spruce), and the game draws the core's far side alone; a margin of a pixel left
+    # the thin top of the trunk peeping between the top tiers' fronds
     ring_y, ring_r = zip(*sorted((yy + t.cy, k * rr * min(part.rx, part.rz)) for rr, yy in prof))
     def hidden(p, r):
         if p[1] <= ring_y[0] or p[1] >= ring_y[-1]: return False
         reach_r = float(np.interp(p[1], ring_y, ring_r))
-        return math.hypot(p[0] - (part.x0 - bx), p[2] - part.z0) + r + 1.0 < reach_r
+        return math.hypot(p[0] - (part.x0 - bx), p[2] - part.z0) + r < reach_r
     tubes = wood(t, t.limbs0, hidden)
     # The spheroid holds every frond (its root, middle and tip, 6 px more for its width) with its middle at the
     # lowest fronds' level: the cone's widest tiers are inside it as well as its top. The shadow's casters sink to its
@@ -589,6 +594,34 @@ def tight_spheroid(P, grow=6.0):
     return list(best[1:])
 
 
+def crown_shades(t, tubes):
+    """Each corner of the pine's wood with its crown's shade as the mockup has it (render14._crown_shade_px: the crown
+    between it and the sun), for a sun SHADE_SUN high at SHADE_AZ azimuths round the tree in its own frame, packed
+    whole for the shader (CROWN_SHADE): the corner's own azimuth round the axis in 256ths of a turn (the shader finds
+    the tree's turn from it and the corner's place) + 256 x the bits of the azimuths whose sun the crown hides."""
+    import export_pr2 as E2, render7 as R, render16 as G
+    L0 = R.norm(E2.sun_at(SHADE_SUN))
+    el = math.asin(L0[1])
+    P = np.array([[c[0] + G.BX, c[1], c[2]] for q in tubes for c in q])
+    bits = np.zeros(len(P), np.int64)
+    keep = getattr(t, 'L', None)
+    for i in range(SHADE_AZ):
+        a = math.tau * i / SHADE_AZ
+        t.L = np.array([math.cos(el) * math.cos(a), math.sin(el), math.cos(el) * math.sin(a)])
+        bits |= t._crown_shade_px(P).astype(np.int64) << i
+    t.L = keep
+    out, j = [], 0
+    for q in tubes:
+        qq = []
+        for c in q:
+            ref = int(round(math.atan2(c[2], c[0]) / math.tau * 256)) & 255
+            qq.append(list(c) + [float(ref + 256 * int(bits[j]))]); j += 1
+        out.append(qq)
+    print(t.key if hasattr(t, 'key') else 'pine', 'wood corners', len(P), 'in the crown\'s shade at the mockup\'s sun share %.2f'
+          % float(np.mean([(b >> int(round(math.atan2(L0[2], L0[0]) / math.tau * SHADE_AZ)) % SHADE_AZ) & 1 for b in bits])))
+    return out
+
+
 def pine_look(s, v, frond):
     """The pine's look: every frond of a cap a card from its twig's end, as long as its spoke x PINE_JOB len, lit by
     its umbrella's ball (balls); no dark core; the trunk, limbs, twigs and roots tubes, the trunk's bark relief down to
@@ -617,7 +650,7 @@ def pine_look(s, v, frond):
         rx2, ry2 = int(round(2 * hw)), int(round(2 * hh))
         assert rx2 <= 255 and ry2 <= 255 and c['sc'] * 64 < 255.5, (rx2, ry2, c['sc'])
         out.append([*c['root'], *d, c['sc'], 1.0 if c['deep'] < 0 else 0.0, rx2, ry2, *o])
-    tubes = wood(t, t.limbs0, None, relief=True, fit=True)
+    tubes = crown_shades(t, wood(t, t.limbs0, None, relief=True, fit=True, shade=True))
     pts = []
     for c in cards:
         for u in (0.0, 0.5, 1.0):
@@ -668,9 +701,9 @@ def vertices(key, lk, seed):
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((0.0, 0.0))
             cu.append((kind, 0.0, 0.0, y / TEX))
     for q in lk['tubes']:
-        for x, y, z, nx, ny, nz, ar, al, r, fl in q:
+        for x, y, z, nx, ny, nz, ar, al, r, fl, *shade in q:
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((ar, al))
-            cu.append((KIND_TUBE + 8 * fl, r, 0.0, y / TEX))
+            cu.append((KIND_TUBE + 8 * fl, r, shade[0] if shade else 0.0, y / TEX))
     return pos, nrm, uv, cu
 
 
