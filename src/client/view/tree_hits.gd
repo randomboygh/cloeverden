@@ -215,7 +215,8 @@ func _process_falls(delta: float) -> void:
 	if game.get("tree_fall_mat") != null and (not _falling.is_empty() or _fall_set):
 		# The chunks' trees leave a falling one out (tree.gdshader), the falling trees' copy
 		# draws it falling, and their shadows fall with it.
-		for mat: ShaderMaterial in [game.tree_mat, game.tree_fall_mat, game.get("tree_shadow_mat")]:
+		for mat: ShaderMaterial in [game.tree_mat, game.tree_fall_mat, game.get("tree_shadow_mat"),
+				game.get("volume_mat"), game.get("volume_caster_mat")]:
 			if mat != null:
 				mat.set_shader_parameter("falls", falls)
 				mat.set_shader_parameter("fall_ways", ways)
@@ -249,8 +250,10 @@ func _process(delta: float) -> void:
 		var lean: float = s[1] * SHAKE_PX * exp(-t * SHAKE_DAMP) * sin(t * SHAKE_HZ * TAU)
 		shakes[i] = Vector4(s[0].x, s[0].y, s[0].z, lean)
 	_set = not _shaking.is_empty()
-	# The crowns of cards and the trees drawn as pictures (tree.gdshader, standing or falling) alike.
-	for mat: ShaderMaterial in [game.leaves_mat, game.tree_mat, game.get("tree_fall_mat")]:
+	# The crowns of cards and the trees drawn as pictures (tree.gdshader, standing or falling) or in
+	# 3D (tree_volume.gdshader) alike.
+	for mat: ShaderMaterial in [game.leaves_mat, game.tree_mat, game.get("tree_fall_mat"), game.get("volume_mat"),
+			game.get("volume_caster_mat")]:
 		if mat != null:
 			mat.set_shader_parameter("shakes", shakes)
 			mat.set_shader_parameter("shake_count", _shaking.size())

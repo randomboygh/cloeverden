@@ -322,8 +322,10 @@ static func stand_box(box: AABB) -> AABB:
 
 ## The trees of the chunk at x0, z0 drawn as pictures: [count, buffer] for a MultiMesh
 ## with colours and custom data (see the top), then the standing trees' instances by
-## column (a felled one falls, TreeHits.fall).
-static func build(w, x0: int, z0: int) -> Array:
+## column (a felled one falls, TreeHits.fall). The standing trees of the species in `drawn`
+## (drawn in 3D instead, TreeVolumes) are only among the standing ones: a felled one falls as
+## its picture.
+static func build(w, x0: int, z0: int, drawn: Dictionary = {}) -> Array:
 	var buf := PackedFloat32Array()
 	var count := 0
 	var standing := {}
@@ -341,11 +343,14 @@ static func build(w, x0: int, z0: int) -> Array:
 		var look: Dictionary = s.pictures.looks[i]
 		var p := Vector3(col.x + 0.5, foot[0], col.y + 0.5) * CELL
 		var place: Vector2i = places[species]
-		buf.append_array([1.0, 0.0, 0.0, p.x, 0.0, 1.0, 0.0, p.y, 0.0, 0.0, 1.0, p.z])
-		buf.append_array([float(look.ax), float(look.ay), float(Growth.turn_of(col) + 8 * ramp_rows[species]),
-			_year_kind(s, col, species)])
-		buf.append_array([float(place.x + look.x), float(place.y + look.y), float(look.w), float(look.h)])
-		standing[col] = buf.slice(count * 20, count * 20 + 20)
+		var one := PackedFloat32Array([1.0, 0.0, 0.0, p.x, 0.0, 1.0, 0.0, p.y, 0.0, 0.0, 1.0, p.z,
+			float(look.ax), float(look.ay), float(Growth.turn_of(col) + 8 * ramp_rows[species]),
+			_year_kind(s, col, species),
+			float(place.x + look.x), float(place.y + look.y), float(look.w), float(look.h)])
+		standing[col] = one
+		if drawn.has(species):
+			continue
+		buf.append_array(one)
 		count += 1
 	# The stumps felled trees left (Growth.stump_look), drawn as the trees are.
 	for col: Vector2i in w.tree_chunks.get(WorldCells.chunk_key(x0, z0), {}):

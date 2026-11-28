@@ -55,7 +55,8 @@ static var hold_most := 0.0
 ## shows in winter and `blossom` the 7 of its spring blossom ([] none), `snow` and
 ## `snow_dry` the pictures of the snow on the tree in winter (the look it shows then: bare,
 ## or the evergreen crown) and on the crown of a tree that keeps its dry leaves ("" none),
-## `evergreen` true for a tree that keeps its summer leaves all year (the hot zones'); empty
+## `evergreen` true for a tree that keeps its summer leaves all year (the hot zones'),
+## `volume` the file of its looks in 3D (the client's TreeVolumes; "" none); empty
 ## when it has none or it cannot be read. The stump a felled tree leaves (Growth.stump_look):
 ## `stumps` its looks, one a size, {size, x, y, w, h, ax, ay, ring: its cut as drawn (ring_of), ring_top and
 ## narrow as a tree's (the same ring all the way up), hold, top: how high its cut stands over its foot as drawn,
@@ -92,6 +93,10 @@ static func read(s: Dictionary) -> Dictionary:
 		var f := str(data.get(k, ""))
 		out[k] = path.get_base_dir().path_join(f) if f != "" else ""
 	out.evergreen = data.get("evergreen", false) == true
+	# The species drawn in 3D where the client draws trees so (TreeVolumes): the file of its
+	# 3D looks, "" none.
+	var vf := str(data.get("volume", ""))
+	out.volume = path.get_base_dir().path_join(vf) if vf != "" else ""
 	out.wood = []
 	for c in data.get("wood", []):
 		out.wood.append(Color(str(c)))

@@ -11,6 +11,11 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   `floor(world_pos * TEXELS)` on non-axial faces needs a shift by a part of a texel; headless does not see it
   — render with ±eps and compare the shots.
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16, otherwise the shear culls them.
+- A mesh's custom channels in the Compatibility renderer (Godot 4.5.1) as halves (`ARRAY_CUSTOM_RGBA_HALF`) are read
+  with their first two values only (z 0, w 1), with no error: the 3D trees went dark (the spruce's fronds lost
+  their slope, the shadow pass sank the corners by a wrong spheroid and foot). Custom channels stay floats
+  (`tree_volumes.gd`, 2026-11-28); a byte channel was not checked alone. Compare shots before and after a change
+  of a vertex format.
 - Silhouettes behind geometry are `render_mode depth_test_inverted`; the player's silhouette is seen only
   where the stencil marks solid (1: the world, sprites) or nothing (0), not low (2: grass, shrubs, low
   things) and not crowns (3: they are cleared around the player); a trunk is cleared above the player, except

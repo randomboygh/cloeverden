@@ -1844,7 +1844,8 @@ const SHOTS := {
 ## [-b<eighths of a cell north of its axis they come from>][-p<walking past it instead, across that way,
 ## eighths of a cell off its axis>][-u (felled: their stumps)][-j (dropped onto the thick one's top)]
 ## [-x (what stops a body drawn)][-o]
-## [-d<1 trees that keep their dry leaves in winter, 0 trees that go bare>][-w<snow x 100>][-g (grass shown)]`, on
+## [-d<1 trees that keep their dry leaves in winter, 0 trees that go bare>][-w<snow x 100>][-g (grass shown)]
+## [-r<degrees the camera is turned, caught in a smooth turn>][-q<frames of a whole turn round after the shot>]`, on
 ## bare ground, the grass hidden (unless `-g`), no interface: `pics-oak-t2-h30` is the oaks' side 2 by the morning sun,
 ## `pics-maple-s2-f60` the maples late in autumn, `pics-pine-n8` the pines with the thick one's
 ## top in a phone's frame, `pics-oak-s3-d1` oaks in winter with dry leaves under the snow, `-o` the
@@ -1889,6 +1890,7 @@ static func pictured(name: String) -> Dictionary:
 				shot.xray = true
 			"o":
 				shot.hide.append("chunks: trees")
+				shot.hide.append("chunks: trees in 3D")
 			"g":
 				# The grass shown (round the trees' feet).
 				shot.hide.erase("chunks: grass")
@@ -1896,6 +1898,15 @@ static func pictured(name: String) -> Dictionary:
 				shot.dry = n
 			"w":
 				shot.snow = n / 100.0
+			"r":
+				# Caught in a smooth turn of the camera, that many degrees round.
+				shot.spin = n
+			"q":
+				# Then a whole turn round in that many frames (a GIF of the camera going round).
+				shot.spin = shot.get("spin", 0)
+				shot.frames_every = n
+				shot.frames_ms = 200
+				shot.spin_step = 360.0 / maxi(n, 1)
 	return shot
 
 

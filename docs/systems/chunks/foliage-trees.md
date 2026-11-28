@@ -115,6 +115,29 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   behind it across the camera's view (full from a knee row up, never more than `SINK_SHARE` of a point's height):
   its shadow on the ground stays where it falls, but the tree's own picture, standing behind it at any camera turn,
   does not take it (its shade is drawn), while the other trees' bark and leaves do.
+- `src/client/world/tree_volumes.gd`, `shaders/tree_volume.gdshader` — the trees drawn in 3D (the pseudo-3D trees,
+  step 2 of the library's `planning/trees-pseudo-3d/plan.md`), behind the switch «Trees in 3D» of «Testing» →
+  «Debug» (`Settings.volume_trees`, off by default; a playtest switch, kept in developer mode): a species whose
+  `look.yaml` names a `volume` file (`volume.yaml`, written by `tools/art/trees/src/export_p3d.py` from its approved
+  mockup: the oak and the spruce) is drawn as its tree laid out in 3D instead of its pictures, which leave it out
+  (`TreeSprites.build`'s `drawn`; a felled one still falls as its picture, `TreeHits`). The files are read the first
+  time the switch is on (`switch`, `use_materials`). Each look's mesh comes ready (its corners in the tree's own frame,
+  4 a quad): a chunk's trees are those turned by their turn and moved to their feet, appended into one mesh with no
+  loop over the corners in GDScript (`build`), as a step of its own after the chunk's other parts (the paint queue's
+  item 3, `ChunkStreamer._apply_volumes`; turning the switch draws every chunk's trees again a chunk a step, item
+  4). A corner is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid (CUSTOM1; floats, see
+  [pitfalls](../rendering/pitfalls.md)), the foot in UV2, the species' ramp row, drawing and bark map in COLOR.
+  The shader keeps each quad by its kind: a clump of leaves (the oak's card of a leaf module, facing the camera,
+  `LIFT` nearer than its place on the crown's body, lit leaf by leaf by the body's normal), a frond (the spruce's
+  one frond drawing laid along its branch), the dark core inside the crown, a tube (the trunk, a limb, a root, its
+  bark read from the species' bark map round and along it, its rim, halftones and even outline as the pictures'
+  bark). All by the sun where it stands in the world; the foot on the middle of a pixel (its level rounded to the
+  cells'); the cards sway whole by whole pixels; a blow leans the tree
+  and a falling one is left out (`shakes`, `falls`, as `tree.gdshader`); the window round the player, the cut and
+  the fog are the pictures'. Its shadows are the same mesh on a second node (`LAYER_SUN_CASTER`) drawn by the
+  `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light to the far side of the crown's spheroid
+  (at most `SINK_SHARE` of their height), so a crown takes the other trees' shadows but not its own. A dense wood's
+  chunk is ~10–13 thousand corners, 1–1.4 ms to build on a PC (the pictures' ~0.2 ms).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that

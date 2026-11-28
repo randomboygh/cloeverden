@@ -37,3 +37,18 @@ takes about a quarter of an hour for its frames on 4 cores, and as much again fo
 `decode_pr1.py`, `decode_pr2.py`, `decode_pr3.py` are the game's shader rules in numpy, and `chk_pr1.py`, `chk_pr2.py`
 compare an export against the drawing pixel for pixel. The labels in Russian in the modules are the captions of the
 review sheets the user read.
+
+## The trees in 3D (the pseudo-3D trees)
+
+`src/p3d_ball.py` (the oak's crown: one bumpy body, its leaf clumps, the dark core), `src/p3d_spruce.py` (the spruce:
+one frond drawing laid along every branch of the tiers) and `src/p3d_tubes.py` (the trunk, the limbs and the roots as
+tubes with the bark round them) are the mockups the user approved in the threads «Сделать деревья псевдотрёхмерными»
+and «Нарисовать стволы деревьев трубами» (2026-11-28; their review sheets and GIFs in the library's
+`survivium-builds/trees/pseudo-3d/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). `src/export_p3d.py`
+builds each look of a species from them at its size and writes what the game draws it from in 3D
+(`content/plants/<key>/tree/volume.yaml` and a `volume:` line in its `look.yaml`; the format is in its docstring,
+`src/client/world/tree_volumes.gd` and `shaders/tree_volume.gdshader` read it). From `tools/art/trees/src/`:
+
+```
+python3 export_p3d.py <repo> [oak,spruce]     # some 10 s
+```

@@ -28,8 +28,9 @@ var _caps_ready := -1
 var haze: EdgeHaze
 var haze_on := false
 ## Chunks just made whose columns the roof map (part 0) and the minimap (part 1, its new
-## crowns only: 2) still have to take, one a frame, nearest to the player first (see
-## _next_paint): Vector3i(key.x, key.y, part).
+## crowns only: 2) still have to take, and whose trees are still to be drawn in 3D (3) or
+## again (4), one a frame, nearest to the player first (see _next_paint):
+## Vector3i(key.x, key.y, part).
 var paint_queue: Array[Vector3i] = []
 ## Time spent in the budgeted loops (chunk steps, caps, and the session's generation
 ## given to run_jobs), for tests/frame_test.gd to tell it from what a frame does
@@ -94,13 +95,21 @@ func _next_paint() -> Vector3i:
 
 
 ## Paints chunk (item.x, item.y) into the roof map (item.z 0) or the minimap (1), or
-## adds to the minimap the crowns grown into it since it was painted (2).
+## adds to the minimap the crowns grown into it since it was painted (2); or draws its
+## trees in 3D (3, _apply_volumes), or all its trees again (4, refresh_trees).
 func _paint(item: Vector3i) -> void:
 	var key := Vector2i(item.x, item.y)
 	if not world.has_chunk(key):
 		return
 	if item.z == 0:
 		game.roof.fill_chunk(world, key)
+	elif item.z == 3:
+		_apply_volumes(key)
+	elif item.z == 4:
+		if chunk_nodes.has(key):
+			_apply_trees(key)
+			_fit_box(chunk_nodes[key][PARTS.size()])
+			_fit_box(chunk_nodes[key][PARTS.size() + 1])
 	elif game.hud != null and game.hud.minimap != null:
 		game.hud.minimap.paint_chunk(world, key, item.z == 2)
 
@@ -173,7 +182,17 @@ func _chunk_nodes(key: Vector2i) -> void:
 		tree_shade.material_override = game.tree_shadow_mat
 		tree_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		tree_shade.layers = PixelView.LAYER_SUN_CASTER
-		var parts: Array = [solid, water, tufts, crowns, shade, bushes, drifts, trees, tree_shade]
+		# The trees drawn in 3D (TreeVolumes, the «Отладка» switch) and their shadows, after them.
+		var volumes := MeshInstance3D.new()
+		volumes.material_override = game.volume_mat
+		volumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		volumes.set_meta("volume", true)
+		var volume_shade := MeshInstance3D.new()
+		volume_shade.material_override = game.volume_caster_mat
+		volume_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		volume_shade.layers = PixelView.LAYER_SUN_CASTER
+		volume_shade.set_meta("volume", true)
+		var parts: Array = [solid, water, tufts, crowns, shade, bushes, drifts, trees, tree_shade, volumes, volume_shade]
 		for n in parts:
 			if n == drifts:
 				game.drifts_root.add_child(n)
@@ -208,7 +227,25 @@ func _apply_plants(key: Vector2i, plants: Dictionary) -> void:
 		mm.instance_count = part[0]
 		if part[0] > 0:
 			mm.buffer = part[1]
-	var pics := TreeSprites.build(world, key.x * CHUNK, key.y * CHUNK)
+	_apply_trees(key)
+	for i in range(2, nodes.size()):
+		_fit_box(nodes[i])
+	var fx = game.get("effects")
+	if fx != null and fx.glows != null:
+		fx.glows.sea_top = (world.sea_level + 1) * CELL
+		fx.glows.set_spots(key, plants.get("glows", PackedVector3Array()))
+
+
+## The standing pictured trees of each chunk shown, as TreeSprites.build gives them.
+var _standing := {}
+
+
+## Shows the trees of chunk `key`: as pictures (TreeSprites), or in 3D those whose species has
+## a 3D look while the «Отладка» switch is on (TreeVolumes): those a step of their own, as
+## the next paint (_apply_volumes), their mesh taking some 1–2 ms a chunk of a wood on a PC.
+func _apply_trees(key: Vector2i) -> void:
+	var nodes: Array = chunk_nodes[key]
+	var pics := TreeSprites.build(world, key.x * CHUNK, key.y * CHUNK, TreeVolumes.looks if TreeVolumes.on else {})
 	# A standing tree gone to a stump was felled: it falls (TreeHits.fall).
 	var was: Dictionary = _standing.get(key, {})
 	if fx_trees() != null:
@@ -220,16 +257,26 @@ func _apply_plants(key: Vector2i, plants: Dictionary) -> void:
 	tm.instance_count = pics[0]
 	if pics[0] > 0:
 		tm.buffer = pics[1]
-	for i in range(2, nodes.size()):
+	if TreeVolumes.on or nodes[PARTS.size() + 2].mesh != null:
+		_queue_paint(Vector3i(key.x, key.y, 3))
+
+
+## Draws the trees of chunk `key` in 3D (TreeVolumes; none while the switch is off).
+func _apply_volumes(key: Vector2i) -> void:
+	if not chunk_nodes.has(key):
+		return
+	var nodes: Array = chunk_nodes[key]
+	var vol := TreeVolumes.build(world, key.x * CHUNK, key.y * CHUNK)
+	for i in [PARTS.size() + 2, PARTS.size() + 3]:
+		nodes[i].mesh = vol
 		_fit_box(nodes[i])
-	var fx = game.get("effects")
-	if fx != null and fx.glows != null:
-		fx.glows.sea_top = (world.sea_level + 1) * CELL
-		fx.glows.set_spots(key, plants.get("glows", PackedVector3Array()))
 
 
-## The standing pictured trees of each chunk shown, as TreeSprites.build gives them.
-var _standing := {}
+## Draws the trees of every chunk shown again (the «Отладка» switch of the 3D trees turned):
+## a chunk a paint, nearest the player first (paint_queue, item.z 4), not all in one frame.
+func refresh_trees() -> void:
+	for key: Vector2i in chunk_nodes:
+		_queue_paint(Vector3i(key.x, key.y, 4))
 
 
 ## Effects' trees (TreeHits), null without effects.
@@ -270,4 +317,10 @@ static func _fit_box(n: GeometryInstance3D) -> void:
 		return
 	if n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh.mesh == TreeSprites.quad:
 		box = TreeSprites.stand_box(box)
+	elif n.has_meta("volume"):
+		# The 3D trees' cards reach past their places (TreeVolumes.CARD_ROOM), their shadows sink behind
+		# their crowns (tree_volume.gdshader CASTER), as far down as the crowns are tall.
+		box = box.grow(TreeVolumes.CARD_ROOM)
+		if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			box = box.merge(AABB(box.position - Vector3(0.0, box.size.y, 0.0), box.size))
 	n.custom_aabb = PixelView.sheared_box(box, SWAY)
