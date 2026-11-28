@@ -20,14 +20,19 @@ What each species brings (species19.SPEC, the game's pictures now):
            Lumps) at the caps' places, each with a mild relief of its own. A Lump is p3d_ball.Ball with its height
            above and below its middle apart (ku, kd: an egg, a dome) and its section's exponent (p, pd: 2 an ellipse,
            more a flatter side: the poplar's column); with ku = kd = kh, p = 2 it is the Ball, bump for bump;
-  relief   the oak's bumps (lobes, kb, sepb) with the amplitude each crown's look asks (AMP: the smooth crowns milder);
+  relief   the oak's bumps (lobes, kb, sepb) with the amplitude each crown's look asks (AMP: the smooth crowns milder,
+           the acacia's flat crown the oak's: milder it shows no bumps at all);
   leaves   its own leaf modules (module123's dots, round, blades; module_maple's maple leaves; their tints, the red
            maple's red ramp), set as much closer as the modules are smaller (tree123.RATIO: dmin and LEAF_R x ratio),
            lit by the oak's rule with the style's own rules of the game now: a leaf's side of its clump by
            module123.facing (a dot near the clump's middle has no side), the hearts its own H pixels (module5's: the
-           body's inside), the maple's leaf outline half a step darker;
+           body's inside), the maple's leaf outline half a step darker; the acacia's leaves three quarters of a step
+           darker (DL: its flat top faces the sun all over and its ramp's light steps are pale yellow, so at the
+           oak's rule it was a pale plate);
   trunk    its own trunk, limbs, feet, bark (the generator's tree of the species: export_pr1.build), the limbs grown into
-           the body's parts.
+           the body's parts; the dead tree's outline reaches its twigs (TWIG_OUTLINE_R: all its wood is seen, and a
+           twig left plain melts into a pale haze; a twig a pixel or two wide is drawn in the outline's tone, as the
+           game's picture now rings its twigs).
 Sizes: each crown as wide as the game's picture now and its trunk seen under the crown as long as now (SIZE, measured
 by p3d_meas.py on now_<key>_00), as the conifers' round did; the honest depth makes every crown taller on the screen than
 the squashed picture (a round footprint W wide shows W tall).
@@ -35,7 +40,8 @@ Run from tools/art/trees/src:
   python3 <this> <out dir> [workers] [name,name,...]     -> <out>/<name>.npz
 Jobs (NN 00 .. 47: the camera round the tree in steps of 7.5 degrees, the sun staying put in the world, as p3d_tubes.py's
 oak_NN): <key>_NN (the 3D tree), now_<key>_NN (the game's picture of <key> now, turned by the same camera: the sheets'
-«сейчас»; the game shows it at 45 degree steps). Then p3d_scene8.py (the GIFs with the house), p3d_compose9.py (the
+«сейчас»; the game shows it at 45 degree steps), <key>_aNNN_00 (the relief at amplitude NNN/100: the round's question,
+the smooth crowns mild or as strong as the oak's). Then p3d_scene8.py (the GIFs with the house), p3d_compose9.py (the
 sheets), p3d_meas.py (sizes). Nothing is written into the repository."""
 import sys, os, math, time, random
 import numpy as np
@@ -81,11 +87,13 @@ def lumps_of(key, form=None):
 
 # the relief: the oak's bumps (p3d_ball HON: amp 1.10, kb 9, 7 lobes 55 degrees apart, 14 small ones); the crowns whose
 # look now is smooth (an egg, a column, a dome) milder, the caps apart a little relief each
-AMP = {'linden': 0.60, 'birch': 0.60, 'poplar': 0.45, 'apple': 0.75, 'cherry': 0.75, 'mangrove': 0.75, 'acacia': 0.55,
+AMP = {'linden': 0.60, 'birch': 0.60, 'poplar': 0.45, 'apple': 0.75, 'cherry': 0.75, 'mangrove': 0.75, 'acacia': 1.10,
        'maple': 0.45, 'ceiba': 0.45}
 LOBES = {'maple': 4, 'ceiba': 4}
 SMALL = {'maple': 8, 'ceiba': 8}
 SEPB = {'maple': 70.0, 'ceiba': 70.0}
+DL = {'acacia': -0.75}    # leaves this many ramp steps off the oak's rule: the acacia's flat top faces the sun all over
+                          # and its ramp's light steps are pale yellow (a pale plate at the oak's rule)
 
 # each species as the game's picture now at size 1, camera 0 (p3d_meas.py on now_<key>_00): crown width (px) and the trunk
 # seen under the crown (px); cy0: the crown body's lowest base point over the ground (px), set so that the 3D tree shows
@@ -95,7 +103,7 @@ SIZE = {
     'poplar': dict(width=69, seen=23, cy0=20.0), 'maple': dict(width=101, seen=30, cy0=44.0),
     'red_maple': dict(width=99, seen=16, cy0=31.0), 'apple': dict(width=93, seen=15, cy0=38.0),
     'cherry': dict(width=86, seen=20, cy0=41.0), 'bird_cherry': dict(width=86, seen=16, cy0=32.0),
-    'rowan': dict(width=68, seen=21, cy0=33.0), 'acacia': dict(width=105, seen=32, cy0=72.0),
+    'rowan': dict(width=68, seen=21, cy0=33.0), 'acacia': dict(width=105, seen=32, cy0=69.0),
     'ceiba': dict(width=120, seen=53, cy0=66.0), 'mangrove': dict(width=82, seen=19, cy0=42.0),
 }
 
@@ -296,9 +304,11 @@ def sized_body(key, seed, width, dmin, leaf_r, amp=None, form=None):
 OUTLINE_R = 1.25           # tree_volume.gdshader: a tube this thick (radius, px) or more has the outline
 OUTLINE_TONE = 1.5         # the outline's bark step on the lit side (the user, 2026-11-29: not near black)
 OUTLINE_DOWN = 0.7071      # a rim whose normal points down on the screen within this (the cosine) is the wood's bottom
+TWIG_OUTLINE_R = 0.5       # the bare tree's outline reaches its twigs too (all its wood is seen): a twig a pixel or two
+                           # wide is drawn in the outline's tone, as the game's picture now rings them
 
 
-def game_wood(layers, near, tid, L):
+def game_wood(layers, near, tid, L, outline_r=None):
     """The wood's bark steps as the game draws them (tree_volume.gdshader, the user's picks of step 2): the bark with
     its halftones (p3d_tubes.look_layer, bark_look), and ONE outline round all the wood together, on its last pixel (the
     game draws every tube a pixel thinner and the outline where no tube is): none inside (a limb over the trunk, a root
@@ -319,7 +329,7 @@ def game_wood(layers, near, tid, L):
     pu = np.pad(U, 1)
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         inner &= pu[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
-    rim = (tid >= 0) & ~inner & (rr >= OUTLINE_R)
+    rim = (tid >= 0) & ~inner & (rr >= (OUTLINE_R if outline_r is None else outline_r))
     sx, sy = N[..., 0], N[..., 2] - N[..., 1]                    # the normal on the screen (y down)
     bottom = sy >= OUTLINE_DOWN * np.hypot(sx, sy)
     to = np.array([0.0, 1.0, 1.0]) / math.sqrt(2.0)
@@ -411,6 +421,7 @@ def crown_tree(o):
     jd = o.get('jd', 0.05); jts = o.get('jts', (-0.25, 0.0, 0.0, 0.25))
     fn = PB.lin
     side_k, dh, heart_add = o.get('side', 0.5), o.get('dh', 0.75), o.get('heart_add', 0.5)
+    dl = o.get('dl', DL.get(key, 0.0))
     lift, lift_wood = PB.LIFT * ratio, PT.LIFT_WOOD * ratio
     clumps = []
     for j, (p, n, mod) in enumerate(t.mods):
@@ -422,7 +433,7 @@ def crown_tree(o):
         X0 = int(round(sx)) - cx; Y0 = int(round(sy)) - M.C[1]
         tone = np.full((S, S), -9.0)
         dm = float(body.normal(q) @ Lt)
-        tone[R.DISC[mod['flip']]] = max(1.0, round(fn(dm) - 1.0))
+        tone[R.DISC[mod['flip']]] = max(1.0, round(fn(dm) + dl - 1.0))
         lf, role = mod['leaf'], mod['role']
         styled = 'style' in mod
         for k in np.unique(lf[lf >= 0]):
@@ -431,7 +442,7 @@ def crown_tree(o):
             dx, dy = xs.mean() - cx, ys.mean() - M.C[1]
             ql = q + np.array([ca * dx + sa * 0.5 * dy, -0.5 * dy, -sa * dx + ca * 0.5 * dy])
             d = float(body.normal(ql) @ Lt)
-            b = fn(d + rng.uniform(-jd, jd)) + rng.choice(jts)
+            b = fn(d + rng.uniform(-jd, jd)) + rng.choice(jts) + dl
             if styled:                  # the style's side of its clump (a dot near the middle has none)
                 f = MM.facing(mod, k, t.light2)
             else:
@@ -511,7 +522,7 @@ def bare_tree(o):
     tubes = PT.build_tubes(t, limbs0, getattr(t, 'base', '122'), o.get('roots', 'short'))
     tv, layers, wnear, tid = PT.wood_render(tubes, deg, G.BX, t.ox, t.oy, H, W, L, None, None)
     gsh = PT.ground_shadow_tubes(tv, L, t.ox, t.oy, H, W)
-    step = game_wood(layers, wnear, tid, L)
+    step = game_wood(layers, wnear, tid, L, o.get('outline_r', TWIG_OUTLINE_R))
     img = np.zeros((H, W, 3), np.uint8); img[:] = PT.KEY_G
     img[gsh] = PT.KEY_S
     near = np.full((H, W), -1e18)
