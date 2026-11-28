@@ -58,10 +58,12 @@ const IDLE_FLOOR := 1.25
 const NIGHT_FLOOR := 2.0
 const NIGHT := "idle at night by the campfire"
 const LANDING := "landing in a cave"
+const BACK := "back to the surface"
 const MOWING := "mowing"
 const DIGGING := "digging with tools"
-## The frames of LANDING the jump into the cave takes (see there).
-const LANDING_EVENTS := 2
+## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
+## BACK out of it (see there).
+const JUMP_EVENTS := 2
 const IDLE := "idle"
 
 var main: Node
@@ -256,7 +258,7 @@ func _run() -> void:
 	main.player.position = ShotPlaces.cave(w, main.player.position)
 	main.player.body.on_ground = false
 	await _scenario(LANDING, 100000, func(_i: int) -> bool:
-		return main.player.body.on_ground and clock >= 1.0, LANDING_EVENTS)
+		return main.player.body.on_ground and clock >= 1.0, JUMP_EVENTS)
 	# Cut, or in layers (the default «Вид в пещере»).
 	_check(main.chunks.indoor and (main.chunks.cut_level < w.size_y or main.chunks.layers_on), "the view is cut in the cave")
 	var cut: int = main.chunks.cut_level
@@ -394,9 +396,14 @@ func _run() -> void:
 		all_dug = all_dug and w.get_cell(cell.x, cell.y, cell.z) == Mat.AIR
 	_check(all_dug, "the pickaxe digs the stone placed")
 	_check(inv.count("resources:stone") >= stone_before - placed + laid.size() - 2, "what is dug beside the player flies into the bag")
-	# Back on the surface, where the ground in front is soil.
+	# Back on the surface, where the ground in front is soil. The player is put back from
+	# afar, as into the cave, and the frames after the jump carry its one-off work past the
+	# budgets as the landing's do (the world, the chunks, the sky and the sun rays moved at
+	# once: 9.6 and 7.8 ms on an 18 ms chunk, PR #968's run of 2026-11-28, when the walk had
+	# gone far enough for the start's chunks to be unloaded): events, under a chunk.
 	main.player.position = start
-	await _scenario("back to the surface", 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5)
+	await _scenario(BACK, 100000, func(_i: int) -> bool:
+		return main.player.body.on_ground and clock >= 0.5, JUMP_EVENTS)
 	# Grass in front cut with the scythe held in the right hand: fibre falls and flies
 	# into the bag, dirt shows where the grass was.
 	c.put_in_hand("tools:stone_scythe", 1)
@@ -977,7 +984,7 @@ func _run() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] == LANDING or r[0] == MOWING or r[0] == DIGGING:
+		if r[0] == LANDING or r[0] == BACK or r[0] == MOWING or r[0] == DIGGING:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			_check(worst_free < chunk_ms, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
 				r[0], worst_free, chunk_ms])

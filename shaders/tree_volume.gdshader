@@ -4,14 +4,17 @@
 //     crown's body, lit leaf by leaf by the body's normal where the leaf lies (p3d_ball.py's light 'mix' with SM5: the
 //     facing's steps joined by straight lines, a leaf's own random a quarter step, half a step by the leaf's side of
 //     its clump, a soft heart), the dark disc under its leaves by the clump's own normal;
-//   a frond (the spruce's): the one frond drawing laid in 3D along its branch (p3d_spruce.py: the edge toward the
-//     camera rolled up, mirrored when it grows to the right, its contour drawn again where it ends on the screen), lit
-//     as conifer21's fronds are (the band of the crown's normal there, the half turned from the sun a step darker,
-//     its strokes and its root third darker, a lit tip lighter);
+//   a frond (the spruce's, the fir's, the larch's, the pine's): the one frond drawing laid in 3D along its branch
+//     (p3d_spruce.py: the edge toward the camera rolled up, mirrored when it grows to the right, its contour drawn
+//     again where it ends on the screen), lit as conifer21's fronds are (the band of the crown's normal there, the
+//     half turned from the sun a step darker, its strokes and its root third darker, a lit tip lighter); a pine's tuft
+//     by its umbrella's ball instead (conifer21: each pixel by its place in the ellipse the umbrella's fronds cover on
+//     the screen, lit softly from above, BALL_WRAP), its root third not darker (nothing over it);
 //   the dark core inside the crown: the oak's lit as the body two steps under its leaves, the spruce's one flat dark
 //     step behind all its fronds (its far side alone);
 //   a tube: the trunk, a limb, a root, its bark lying on it (p3d_tubes.py: the relief read from the species' bark
-//     map at its place round and along the tube, so it turns with the tree; the steps by its normal and the sun, a
+//     map at its place round and along the tube, so it turns with the tree, the pine's trunk down to RELIEF_LOW
+//     thick (pine_pr2.RELIEF_R); the steps by its normal and the sun, a
 //     step darker in a shadow, never darker than its turned-away side; its rim a step darker, a halftone beside a
 //     darker step), and the wood's outline one even tone round the trunk, limbs and roots together (OUTLINE).
 // The copies (TreeVolumes.variant): the crowns' (cards and core: this code as it is), the wood's (TUBES: the tubes a
@@ -96,6 +99,17 @@ const vec4 FRONDS_BANDS = vec4(0.8, 0.5, 0.2, -0.15);
 const float FRONDS_PALE = 0.92;
 const float FRONDS_SIDE = 0.12;
 const float ROLL = 0.349;
+// A pine's tuft: its umbrella's ball normal + this x up (conifer21.BALL_WRAP: lit softly from above).
+const float BALL_WRAP = 1.0;
+// A pine's wood (a tube's bits 2) in its own crown's shade where the crown stands between it and the sun, as the
+// mockup darkens it (p3d_tubes.shade_layer's crown_shade), where the casters sunk to the spheroid's far side leave
+// it lit: each corner knows it for a sun as high as the mockup's at CROWN_SHADE_AZ azimuths round the tree in its
+// own frame (export_p3d.crown_shades), and its own azimuth round the axis there, which tells the tree's turn.
+const float CROWN_SHADE_AZ = 16.0;
+// How much nearer the camera a frond stands than its place, along the view's ray (px): the mockup's fronds hide the
+// wood up to 2 of height + depth behind them (p3d_tubes.py, p3d_conifers.py), so a thin trunk's top or a twig at a
+// pine tuft's root does not peep through the fronds round it.
+const float FROND_LIFT = 1.414;
 // As tree.gdshader's: the drawings' colours are the ground's at noon (TONE), the wind (SWAY_*), a blow of the axe
 // (SHAKE_RISE), two trees at one depth (DEPTH_TIE).
 const float TONE = 0.8;
@@ -125,6 +139,8 @@ const float SINK_SHARE = 0.75;
 // within OUTLINE_RIM px of its silhouette (the stencil then keeps its last pixel); a side turned down on the screen
 // within OUTLINE_DOWN (the cosine) is the wood's bottom.
 const float BARK_THICK = 3.5;
+// The pine's trunk shows the bark map down to this radius (px; its rim then as a thick tube's: p3d_conifers.py).
+const float RELIEF_LOW = 1.5;
 const float BARK_PLAIN = 1.6;
 const float BARK_SIDE = 0.8;
 const float BARK_RIM = 0.86;
@@ -135,7 +151,8 @@ const float OUTLINE_DOWN = 0.7071;
 
 // The texel of `codes` the drawing shows (clumps, fronds) or the bark's place (around, along px).
 varying vec2 src;
-// A frond's place on its card: along the rachis (0..1) and across it (px, + on the side its edge axis points).
+// A frond's place on its card: along the rachis (0..1) and across it (px, + on the side its edge axis points); a
+// pine's wood: x 1 where its crown hides the sun (CROWN_SHADE_AZ).
 varying vec2 card;
 // kind, its bits (a clump's module, a frond's leader / inner ring), the drawing, and a clump's curvature or a tube's
 // radius.
@@ -212,6 +229,8 @@ void vertex() {
 	// A shaken tree leans in whole pixels, the more the higher.
 	shift += right * (round(lean * clamp(high / SHAKE_RISE, 0.0, 1.0)) / TEXELS);
 	vec3 p = VERTEX + shift;
+	// The wind's move of a card (a pine's tuft keeps its light: it moves with the card).
+	vec3 sway = vec3(0.0);
 #ifdef TUBES
 #ifndef OUTLINE
 	if (k == KIND_TUBE && cu.y >= OUTLINE_R) {
@@ -228,7 +247,8 @@ void vertex() {
 			+ hash12(VERTEX.xz * 3.1 + high) * SWAY_APART;
 		vec2 d = vec2(sin(ph) * gust + dot(wind, right2) * SWAY_LEAN, sin(ph * 1.7 + 1.3) * gust * SWAY_BOB);
 		d = round(clamp(d * bend * bend, -SWAY_ROOM, SWAY_ROOM));
-		p += (right * d.x + down * d.y) / TEXELS;
+		sway = (right * d.x + down * d.y) / TEXELS;
+		p += sway;
 	}
 #endif
 	vec3 at = p;
@@ -239,6 +259,18 @@ void vertex() {
 #ifndef CASTER
 	lit_data = vec4(cu.z, 0.0, 0.0, 0.0);
 	nrm = NORMAL;
+	if (k == KIND_TUBE && mod(floor(bits / 2.0), 2.0) > 0.5) {
+		// A pine's wood: whether its crown hides the sun from this corner (card.x, its crown's shade; cu.z: the
+		// corner's azimuth round the axis in its tree's own frame, 256ths of a turn, + 256 x the bits of the
+		// azimuths of the sun hidden there). The tree's turn: the corner's azimuth now less its own, whole eighths.
+		int pk = int(round(cu.z));
+		vec2 q = VERTEX.xz - foot.xz;
+		float turned = atan(q.y, q.x) - float(pk & 255) * (TAU / 256.0);
+		turned = round(turned / (PI / 4.0)) * (PI / 4.0);
+		float az = (atan(L.z, L.x) - turned) / TAU * CROWN_SHADE_AZ;
+		int bin = int(mod(round(az), CROWN_SHADE_AZ));
+		card.x = float((pk >> (8 + bin)) & 1);
+	}
 #endif
 #ifndef TUBES
 	if (k == KIND_CLUMP) {
@@ -266,6 +298,15 @@ void vertex() {
 		vec3 dir = normalize(NORMAL);
 		float sc = cu.y;
 		bool top = mod(bits, 2.0) > 0.5;
+		// A pine's tuft (bits 4) packs its scale x 64 and its umbrella's ellipse on the screen (half width, half
+		// height, px x 2) as whole numbers (export_p3d.py).
+		bool ball = mod(floor(bits / 4.0), 2.0) > 0.5;
+		vec2 radii = vec2(1.0);
+		if (ball) {
+			int pk = int(round(cu.y));
+			sc = float(pk & 255) / 64.0;
+			radii = vec2(float((pk >> 8) & 255), float((pk >> 16) & 255)) * 0.5;
+		}
 		vec4 fc = frond_cells[di];
 		vec4 fa = frond_axes[di];
 		vec4 fs = frond_sizes[di];
@@ -290,10 +331,24 @@ void vertex() {
 		src = fc.xy + fa.xy + fa.zw * (UV.x * fs.x) + vec2(-fa.w, fa.z) * (mg * across);
 		card = vec2(UV.x, across);
 #ifndef CASTER
-		vec3 ncr = top ? normalize(vec3(0.0, 1.0, 0.0) + toward_h * 0.6)
-			: normalize(normalize(vec3(dir.x, 0.0, dir.z)) * cos(cu.z) + vec3(0.0, sin(cu.z), 0.0));
-		float dl = dot(ncr, L);
-		lit_data = vec4(frond_band(dl) - (bits > 1.5 ? 1.0 : 0.0), dl, dot(e, L), top ? 1.0 : 0.0);
+		float inner = mod(floor(bits / 2.0), 2.0) > 0.5 ? 1.0 : 0.0;
+		if (ball) {
+			// The umbrella's middle from the root (cu.z: px along dir, e and up, each + 128, packed), and this
+			// corner's place in the ellipse the umbrella covers on the screen, the wind left out (nrm.xy: the
+			// fragment's, the light's band found there).
+			int po = int(round(cu.z));
+			vec3 o = vec3(float(po & 255), float((po >> 8) & 255), float((po >> 16) & 255)) - 128.0;
+			vec3 mid = p - sway + (dir * o.x + e * o.y + vec3(0.0, o.z, 0.0)) / TEXELS;
+			nrm = vec3((screen_plane(at - sway) - screen_plane(mid)) * TEXELS / radii, 0.0);
+			lit_data = vec4(-inner, 0.0, dot(e, L), 0.0);
+		} else {
+			vec3 ncr = top ? normalize(vec3(0.0, 1.0, 0.0) + toward_h * 0.6)
+				: normalize(normalize(vec3(dir.x, 0.0, dir.z)) * cos(cu.z) + vec3(0.0, sin(cu.z), 0.0));
+			float dl = dot(ncr, L);
+			lit_data = vec4(frond_band(dl) - inner, dl, dot(e, L), top ? 1.0 : 0.0);
+		}
+		// Nearer the camera along the view's ray: the same place on the screen.
+		at += toward * (FROND_LIFT / TEXELS);
 #endif
 	}
 #endif
@@ -338,9 +393,10 @@ vec3 bark_step(float k, float s) {
 }
 
 // A tube's step (0..3) where its normal is n and its bark's place uv (around 0..1, along px): the relief of bark map
-// `map` (a tube r px thick or more) or a plain plate, plus the band of n . L, `dark` steps darker (a shadow: 1) but
-// never under the turned-away side.
-float tube_step(vec3 n, vec2 uv, float r, vec3 L, vec3 toward, int map, float dark) {
+// `map` (a tube BARK_THICK px thick or more, or `relief` for the pine's trunk: as thick as BARK_THICK down to it) or
+// a plain plate, plus the band of n . L, `dark` steps darker (a shadow: 1) but never under the turned-away side.
+float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int map, float dark) {
+	r = r >= relief ? max(r, BARK_THICK) : r;
 	n = normalize(n);
 	float d = dot(n, L);
 	float band = max((d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0)) - dark, -2.0);
@@ -434,8 +490,9 @@ void fragment() {
 		float r = kind.w;
 		int map = int(di);
 		vec3 to = toward_camera();
-		float st = tube_step(nrm, src, r, L, to, map, 0.0);
-		float sh = tube_step(nrm, src, r, L, to, map, 1.0);
+		float relief = mod(kind.y, 2.0) > 0.5 ? RELIEF_LOW : BARK_THICK;
+		float st = tube_step(nrm, src, r, relief, L, to, map, 0.0);
+		float sh = tube_step(nrm, src, r, relief, L, to, map, 1.0);
 		bool line = false;
 		float band = 0.0;
 #ifdef OUTLINE
@@ -465,12 +522,16 @@ void fragment() {
 				float sg = i < 2 ? 1.0 : -1.0;
 				vec3 dn = (i % 2 == 0 ? dnx : dny) * sg;
 				vec2 du = (i % 2 == 0 ? dx : dy) * sg;
-				darker = darker || tube_step(nrm + dn, src + du, r, L, to, map, 0.0) < st;
+				darker = darker || tube_step(nrm + dn, src + du, r, relief, L, to, map, 0.0) < st;
 			}
 			if (darker) {
 				st = max(st - 0.5, 0.0);
 				sh = max(sh - 0.5, 0.0);
 			}
+		}
+		if (!line && mod(floor(kind.y / 2.0), 2.0) > 0.5 && card.x > 0.5) {
+			// A pine's wood in its crown's shade (CROWN_SHADE_AZ): a band darker.
+			st = min(sh, st);
 		}
 		col = bark_step(row, st);
 		shade = bark_step(row, min(sh, st));
@@ -556,10 +617,22 @@ void fragment() {
 			float b = lit_data.x;
 			float dl = lit_data.y;
 			bool top = lit_data.w > 0.5;
+			bool ball = mod(floor(kind.y / 4.0), 2.0) > 0.5;
+			if (ball) {
+				// A pine's tuft: the band of its umbrella's ball where this pixel is in its ellipse (conifer21:
+				// the front half of a ball facing the camera, + BALL_WRAP up), lit_data.x its inner ring's step.
+				vec2 q = nrm.xy / max(1.0, length(nrm.xy));
+				vec3 to = toward_camera();
+				vec3 rt = vec3(right2.x, 0.0, right2.y);
+				vec3 nb = rt * q.x - normalize(cross(to, rt)) * q.y + to * sqrt(max(1.0 - dot(q, q), 0.0))
+					+ vec3(0.0, BALL_WRAP, 0.0);
+				dl = dot(nb, L) / length(nb);
+				b = frond_band(dl) + lit_data.x;
+			}
 			bool lit = abs(lit_data.z) > FRONDS_SIDE ? ((lit_data.z > 0.0) == (card.y > 0.0)) : true;
 			float t = (lit ? b : b - 1.0) - (body ? 0.0 : 1.0);
 			float ts = (lit ? min(b, 2.0) : min(b, 2.0) - 1.0) - (body ? 0.0 : 1.0);
-			if (!top && u < 0.3) {
+			if (!top && !ball && u < 0.3) {
 				t -= 1.0;
 				ts -= 1.0;
 			}

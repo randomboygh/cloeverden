@@ -74,6 +74,7 @@ class FakeGame:
 func run() -> void:
 	_test_tree_shaders()
 	_test_tree_volumes()
+	_test_conifer_volumes()
 	_test_plan_bodies()
 	_test_blueprint_need()
 	_test_pixel_view()
@@ -2508,5 +2509,65 @@ func _test_tree_volumes() -> void:
 		"the 3D trees' shadows' copy defines CASTER")
 	_check(outline.shader.code.contains("shader_type spatial;\n#define TUBES\n#define OUTLINE"),
 		"the 3D trees' wood's outline copy defines TUBES and OUTLINE")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
+
+
+## The conifers drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): the fir, the larch and the pine read on the
+## switch, each with a frond drawing of its own; a pine's tufts carry their umbrella's ball (its scale and ellipse
+## packed whole) and its wood its flags (the trunk's bark relief, the crown's shade), no other conifer's; and every
+## look's spheroid holds its fronds' roots (the shadow's casters sink to its far side: a frond outside it took its
+## own crown's shadow and went dark).
+func _test_conifer_volumes() -> void:
+	var ids := {}
+	for i in Trees.SPECIES.size():
+		ids[Trees.SPECIES[i].id] = i
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.switch(false)
+	TreeVolumes.use_materials([mat, wood])
+	TreeVolumes.switch(true)
+	var drawings := {}
+	for id: String in ["plants:spruce", "plants:fir", "plants:larch", "plants:pine"]:
+		var sp: int = ids.get(id, -1)
+		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D on the switch" % id)
+		if sp < 0 or not TreeVolumes.takes(sp):
+			continue
+		drawings[TreeVolumes.drawing[sp]] = id
+		var pine := id == "plants:pine"
+		var balls := true
+		var flags := true
+		var held := true
+		for lk: Dictionary in TreeVolumes.looks[sp]:
+			var r: Vector3 = lk.reach
+			var crown: Dictionary = lk.parts[0]
+			var cu: PackedFloat32Array = crown.custom
+			for c in range(0, cu.size(), 4):
+				var kind := int(cu[c]) % 8
+				var bits := int(cu[c]) >> 3
+				if kind != 1:
+					continue
+				balls = balls and (bits & 4 != 0) == pine
+				if pine:
+					var pk := int(cu[c + 1])
+					var sc := float(pk & 255) / 64.0
+					balls = balls and sc > 0.2 and sc < 3.99 and (pk >> 8) & 255 >= 2 and (pk >> 16) & 255 >= 2
+				var at: Vector3 = crown.pos[c >> 2]
+				held = held and (at.x * at.x + at.z * at.z) / (r.z * r.z) + pow((at.y - r.x) / r.y, 2.0) <= 1.0
+			var wcu: PackedFloat32Array = lk.parts[1].custom
+			var relief := 0
+			for c in range(0, wcu.size(), 4):
+				var bits := int(wcu[c]) >> 3
+				flags = flags and (bits & 2 != 0) == pine and (bits & 1 == 0 or pine)
+				relief += 1 if bits & 1 != 0 else 0
+			flags = flags and (relief > 0) == pine
+		_check(balls, "%s: its fronds are lit by their umbrella's ball only if a pine's, packed in range" % id)
+		_check(flags, "%s: its wood flagged for the relief and the crown's shade only if a pine's" % id)
+		_check(held, "%s: every look's spheroid holds its fronds' roots" % id)
+	_check(drawings.size() == 4 and drawings.keys().max() < TreeVolumes.DRAWINGS,
+		"the four conifers draw their fronds each from a drawing of its own, within the shader's")
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)

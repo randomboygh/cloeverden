@@ -41,16 +41,21 @@ review sheets the user read.
 ## The trees in 3D (the pseudo-3D trees)
 
 `src/p3d_ball.py` (the oak's crown: one bumpy body, its leaf clumps, the dark core), `src/p3d_spruce.py` (the spruce:
-one frond drawing laid along every branch of the tiers) and `src/p3d_tubes.py` (the trunk, the limbs and the roots as
-tubes with the bark round them) are the mockups the user approved in the threads «Сделать деревья псевдотрёхмерными»
-and «Нарисовать стволы деревьев трубами» (2026-11-28; their review sheets and GIFs in the library's
-`survivium-builds/trees/pseudo-3d/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). `src/export_p3d.py`
-builds each look of a species from them at its size and writes what the game draws it from in 3D
+one frond drawing laid along every branch of the tiers), `src/p3d_tubes.py` (the trunk, the limbs and the roots as
+tubes with the bark round them) and `src/p3d_conifers.py` (the fir and the larch in tiers as the spruce, the pine with
+tufts of the same frond at its twigs' ends, variant Б «пышнее») are the mockups the user approved in the threads
+«Сделать деревья псевдотрёхмерными», «Нарисовать стволы деревьев трубами» and «Сделать объёмными хвойные деревья»
+(2026-11-28; their review sheets and GIFs in the library's `survivium-builds/trees/pseudo-3d/` and
+`pseudo-3d-conifers/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). `src/export_p3d.py` builds each
+look of a species from them at its size and writes what the game draws it from in 3D
 (`content/plants/<key>/tree/volume.yaml` and a `volume:` line in its `look.yaml`; the format is in its docstring,
 `src/client/world/tree_volumes.gd` and `shaders/tree_volume.gdshader` read it). It differs from the mockups where the
-user asked in the game: a spruce's tiers lie evenly (`_even_tiers`, 2026-11-28; the mockup's widened 2nd and 3rd
-tiers over a narrow 4th read as a missing tier). From `tools/art/trees/src/`:
+user asked in the game: a cone's tiers (the spruce's, the fir's, the larch's) lie evenly (`_even_tiers`, 2026-11-28;
+the mockup's widened 2nd and 3rd tiers over a narrow 4th read as a missing tier). What the mockups decide per pixel
+the export lays out for the shader: the stretch of a cone's trunk inside the dark core is left out (no margin, or its
+thin top peeps between the top tiers), and a pine's wood carries which suns its own crown hides from it
+(`crown_shades`). From `tools/art/trees/src/`:
 
 ```
-python3 export_p3d.py <repo> [oak,spruce]     # some 10 s
+python3 export_p3d.py <repo> [oak,spruce,fir,larch,pine]     # some 10 s a species
 ```
