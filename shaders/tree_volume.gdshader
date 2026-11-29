@@ -473,7 +473,9 @@ void vertex() {
 	// A ball of snow (a clump of BALL_BIT, p3d_seasons.py) shows once the snow comes; the winter's wood (WINTER_BIT: the
 	// twigs, the wood the crown hid) while the leaves are going or gone.
 	bool snowball = k == KIND_CLUMP && mod(floor(bits / BALL_BIT), 2.0) > 0.5;
-	if ((k == KIND_CLUMP && !snowball) || k == KIND_FROND || k == KIND_BUNCH) {
+	// A cushion of snow on a stump's cut (CUSHION_BIT, TreeVolumes._cushions): from the stumps' winter on.
+	bool cushion = k == KIND_CLUMP && mod(floor(bits / CUSHION_BIT), 2.0) > 0.5;
+	if ((k == KIND_CLUMP && !snowball && !cushion) || k == KIND_FROND || k == KIND_BUNCH) {
 		// Its own random: a clump's, a frond's or a willow's bunch's by its place (all its corners at its root or anchor).
 		float rnd = k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 3.1 + VERTEX.y * 1.7 + NORMAL.xz * 7.3);
 		float quarter = floor(CUSTOM1.w / RANK_UNIT);
@@ -481,6 +483,8 @@ void vertex() {
 		season_gone = card_fallen(rank, left);
 	} else if (snowball) {
 		season_gone = year == YEAR_HOT || snow_grown() <= 0.0;
+	} else if (cushion) {
+		season_gone = !stump_winter(year);
 	} else if (k == KIND_TUBE && mod(floor(bits / WINTER_BIT), 2.0) > 0.5) {
 		season_gone = left >= 0.999;
 	}
@@ -494,6 +498,11 @@ void vertex() {
 	// A shaken tree leans in whole pixels, the more the higher.
 	shift += right * (round(lean * clamp(high / SHAKE_RISE, 0.0, 1.0)) / TEXELS);
 	vec3 p = VERTEX + shift;
+	if (k == KIND_TUBE && mod(floor(bits / PIECE_BIT), 2.0) > 0.5 && stump_winter(year)) {
+		// A piece of wood's layer of snow (logs23.snow_pass): the wood as much thicker where it lies.
+		vec3 nw = normalize(NORMAL);
+		p += nw * (layer_t(nw.y, cu.y * own) / TEXELS);
+	}
 	if (k == KIND_CORE || k == KIND_FLAT_CORE) {
 		p = cmid + shift + (p - cmid - shift) * (one_deep ? one_deep_core(left) : core_left(left));
 	}
@@ -665,6 +674,29 @@ void vertex() {
 		float far = dot(p - foot, toward_h) < -6.0 / TEXELS ? 1.0 : 0.0;
 		lit_data = vec4(fract(cu.z), min(mod(fl, 2.0) + far, 2.0), mod(floor(fl / 2.0), 2.0), 0.0);
 #endif
+	} else if (cushion) {
+		// A cushion of snow (drawn with the wood, its corners at its cut's middle, its normal the cut's: cu.y its
+		// radius, cu.z its own random): a card facing the camera over all of it (card: the corner's place from the
+		// cut's middle, px, x right, y down), nearer the camera than the cut by its radius (over its near rim). Its
+		// thickness, the cut's slope on the screen (g: its rise a px right and toward the camera) and its own random,
+		// the stump's mixed in, for the fragment (stump23.snow_layer's columns).
+		float rc = cu.y * own;
+		vec3 nc = normalize(dir_n);
+		vec2 g = vec2(-dot(nc, right), -dot(nc, toward_h)) / max(nc.y, 0.2);
+		float t0 = clamp(CUSHION_T * rc * (mod(floor(bits / BREAK_BIT), 2.0) > 0.5 ? CUSHION_BREAK : 1.0),
+			CUSHION_T_LO, CUSHION_T_HI);
+		vec2 rw = cushion_radii(rc) * (1.0 + CUSHION_WOB);
+		float lean = view_slope * abs(g.x) * rw.x;
+		float deep = rw.y * max(view_squash - view_slope * g.y, 0.2);
+		vec2 off = vec2(mix(-1.0, 1.0, UV.x) * (ceil(rw.x) + 2.0),
+			UV.y < 0.5 ? -(deep + lean + view_slope * t0 * 3.4 + 2.0) : deep + lean + CUSHION_OVER + 2.0);
+		card = off;
+		kind.z = fract(cu.z + hash12(foot.xz * 1.37 + 5.0));
+		kind.w = rc;
+#ifndef CASTER
+		at = p + toward * (rc / TEXELS) + (right * off.x + down * off.y) / TEXELS;
+		lit_data = vec4(g, t0, 0.0);
+#endif
 #ifndef TUBES
 	} else if (k == KIND_CLUMP || k == KIND_BUNCH) {
 		// A clump's module (a sprout's, bit 8, on no crown lump).
@@ -797,12 +829,13 @@ void vertex() {
 #endif
 	// Gone to the foot: the crown of a falling tree's chunk's copy (its own copy falls), a standing tree's cut (bit 1)
 	// but while it falls, and what the season leaves out (a card fallen, a ball of snow before the snow, the winter's
-	// wood in summer).
+	// wood in summer, a stump's cushion of snow out of its winter).
 	bool gone = season_gone || (falling && !mine && k != KIND_TUBE && k != KIND_FACE)
 		|| (!falling && k == KIND_FACE && mod(bits, 2.0) > 0.5);
 #ifdef CASTER
-	// A felled tree's shadow goes as it fades out lying (halfway through its fade).
-	gone = gone || (mine && falling && fall_ways[fi].w > 0.5);
+	// A felled tree's shadow goes as it fades out lying (halfway through its fade); a cushion of snow casts none (as
+	// the pictures' stumps: their shadow is the wood's).
+	gone = gone || (mine && falling && fall_ways[fi].w > 0.5) || cushion;
 	VERTEX = gone ? foot : shear(at);
 #else
 	world_pos = at;
@@ -1071,6 +1104,40 @@ void fragment() {
 		shade = snow_tone(max(st - 1.0, 1.0));
 #endif
 #endif
+	} else if (k == KIND_CLUMP && mod(floor(kind.y / CUSHION_BIT), 2.0) > 0.5) {
+#if !defined(TUBES) || defined(OUTLINE)
+		discard;
+#else
+		// A cushion of snow on a stump's cut (stump23.snow_layer): its pixel covered by the nearest of its columns
+		// (cushion_hit), lit by that one's normal; its pixels with one of their four next ones outside it its soft
+		// outline (all of it in this pass: the wood's outline pass does not ring it).
+		if (bayer4(texel) < trunk_through(texel, world_pos)) {
+			discard;
+		}
+		float rc = kind.w;
+		float t0 = lit_data.z;
+		vec2 g = lit_data.xy;
+		vec2 rr = cushion_radii(rc);
+		float h = kind.z;
+		vec4 b0 = cushion_bump(0, h, rr, t0, rc);
+		vec4 b1 = cushion_bump(1, h, rr, t0, rc);
+		vec4 b2 = cushion_bump(2, h, rr, t0, rc);
+		vec2 w = vec2(season_hash(vec2(h * 97.0, 11.0)), season_hash(vec2(h * 97.0, 13.0))) * TAU;
+		float z = cushion_hit(card, rr, t0, g, w, b0, b1, b2);
+		if (z < -1e3) {
+			discard;
+		}
+		vec3 nb = cushion_normal(vec2(card.x, z), rr, t0, g, w, b0, b1, b2);
+		lamp_n = normalize(vec3(right2.x, 0.0, right2.y) * nb.x + vec3(0.0, nb.y, 0.0)
+			- vec3(view_up.x, 0.0, view_up.y) * nb.z);
+		float st = snow_band(dot(lamp_n, L) + CUSHION_LIT);
+		bool rim = cushion_hit(card + vec2(1.0, 0.0), rr, t0, g, w, b0, b1, b2) < -1e3
+			|| cushion_hit(card - vec2(1.0, 0.0), rr, t0, g, w, b0, b1, b2) < -1e3
+			|| cushion_hit(card + vec2(0.0, 1.0), rr, t0, g, w, b0, b1, b2) < -1e3
+			|| cushion_hit(card - vec2(0.0, 1.0), rr, t0, g, w, b0, b1, b2) < -1e3;
+		col = snow_tone(rim ? st + 5.0 : st);
+		shade = snow_tone(rim ? max(st - 1.0, 1.0) + 5.0 : max(st - 1.0, 1.0));
+#endif
 	} else if (k == KIND_TUBE) {
 #ifndef TUBES
 		discard;
@@ -1149,9 +1216,18 @@ void fragment() {
 		col = bark_step(row, st);
 		shade = bark_step(row, min(sh, st));
 		// Snow on what of the wood faces up, its top edge (the outline's pixel) its soft outline; none on a twig (the
-		// pictures' bare twigs hold balls of snow, not a layer).
+		// pictures' bare twigs hold balls of snow, not a layer). A piece of wood lying in the woods (PIECE_BIT) has its
+		// own layer (logs23.snow_pass, the vertex thickened it): its edge against the bark too its soft outline.
 		vec3 nn = normalize(nr);
-		if (grown > 0.0 && nn.y > 1.0 - TUBE_SNOW * grown && mod(floor(kind.y / 4.0), 2.0) < 0.5) {
+		if (mod(floor(kind.y / PIECE_BIT), 2.0) > 0.5) {
+			if (stump_winter(year) && layer_t(nn.y, r) > 0.0) {
+				float sb = snow_band(dot(normalize(nn + vec3(0.0, LAYER_TIP, 0.0)), L) + LAYER_LIT);
+				bool edge = line || layer_t(normalize(nr + dnx).y, r) <= 0.0 || layer_t(normalize(nr - dnx).y, r) <= 0.0
+					|| layer_t(normalize(nr + dny).y, r) <= 0.0 || layer_t(normalize(nr - dny).y, r) <= 0.0;
+				col = snow_tone(edge ? sb + 5.0 : sb);
+				shade = snow_tone(edge ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
+			}
+		} else if (grown > 0.0 && nn.y > 1.0 - TUBE_SNOW * grown && mod(floor(kind.y / 4.0), 2.0) < 0.5) {
 			float sb = snow_band(dot(nn, L) + 0.25);
 			col = snow_tone(line ? sb + 5.0 : sb);
 			shade = snow_tone(line ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));

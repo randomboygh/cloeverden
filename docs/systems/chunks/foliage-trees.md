@@ -244,14 +244,23 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   with its own `box`. A cut, a log's end and a break are a face (kind 5): one quad over its disc with its drawing under
   the bark maps in `codes` (rings, sapwood, rim; the caster casts only the disc). A piece's wood (tube bit 32) has no
   darker rim, which along a lying trunk's top read as a black stripe beside the outline (the user, 2026-11-29); its
-  twigs keep an outline as the dead tree's (bit 4); a root is bit 8. `TreeVolumes.look_at` gives a column its standing
+  twigs keep an outline as the dead tree's (bit 4); a root is bit 8. In winter (`snow_amount` from `STUMP_WINTER`, 0.3,
+  all at once, as the pictures' winter row; none in the hot zones) a stump's cut and a broken trunk's break hold a
+  cushion of snow and a log's and a fallen trunk's wood a layer of it, by the pictures' rules
+  (`tree_seasons.gdshaderinc`): a cushion is a card a face of the wood's cuts facing up (`TreeVolumes._cushions`: a
+  clump of bit 32, 64 more on a break, its corners at the face's middle, its normal the face's, after the wood) drawn
+  with the wood, the shader finding over each pixel the nearest of `stump23.snow_layer`'s columns (`cushion_hit`: its
+  thickness 0.14 x the cut's radius, its edge rounded, its outline wobbling, up to three bumps, its foot reaching 0.7 px
+  over the near rim and rising with a break), its rim the soft outline; a piece's tube is thickened where its normal is
+  up (`layer_t`, `logs23.snow_pass`), its edge against the bark the soft outline too. On a PC a cushion's pixel takes up
+  to ~150 samples of its thickness (a few hundred pixels a stump). `TreeVolumes.look_at` gives a column its standing
   tree, young tree, stump or piece; a stump grows its tree's own height, a piece lies as its look is. A felled 3D tree
   falls as its own copy (`TreeHits._fall_3d`, `TreeVolumes.falling_mesh`: COLOR's alpha + `FALLING` 128, over the turn
   and the own step) that the shader turns over the stump's cut (`falls` y, the cut grown as the tree) on one clock with
   its crown (`fall_angle`, `fall_q` undoing it for a clump's map and a face's facing); its wood over the cut but its
-  roots, its chunk keeping the part under it until rebuilt with the stump (`CUT_ROOM`); the crown crushed on the
-  ground (`CRUSH_LOW`, `CRUSH_HEAP`, `CRUSH_SPREAD`: what falls under the foot's level + 0.7 is pressed into a heap
-  and pushed aside from the trunk); it fades out lying, its shadow going once half faded. At most 4 fall at once
+  roots, its chunk keeping the part under it until rebuilt with the stump (`CUT_ROOM`); the crown crushed on the ground
+  (`CRUSH_LOW`, `CRUSH_HEAP`, `CRUSH_SPREAD`: what falls under the foot's level + 0.7 is pressed into a heap and pushed
+  aside from the trunk); it fades out lying, its shadow going once half faded. At most 4 fall at once
   (`TreeHits.FALLS`); more simply vanish. Shots: `stumps-g<n>[-f<frames>-v<way>-a<first>-n<rows>]`,
   `pieces-g<n>-k<kind>` (`tools/shot.gd`, `--volume`).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
