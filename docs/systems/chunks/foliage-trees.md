@@ -166,7 +166,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   cards sway whole by whole pixels; a blow leans the tree and a falling one is left out (`shakes`, `falls`, as
   `tree.gdshader`); the window round the player, the cut and the fog are the pictures'. A torch, a lantern or a fire
   lights each leaf, frond and tube by its own normal by where it stands in the world (the shear undone, as
-  `world.gdshader` does), in its rings by the distance in the world; the leaves let `LEAF_THROUGH` (0.4) of it through
+  `world.gdshader` does), in its rings by the distance in the world; the leaves let `LEAF_THROUGH` (0.3) of it through
   to what of the crown is turned away from it (by the pictures' rule the whole crown in reach was lit as if it faced
   the light, a flat disc over the wood; by its normals alone only the bits turned to the light, a dark wood round a
   fire). The normal goes to `light()` in `lamp_gain` (view space, its z's sign in the gain's), so the shader keeps

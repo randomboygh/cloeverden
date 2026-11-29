@@ -61,7 +61,7 @@ stencil_mode write, compare_always, 3;
 #include "res://shaders/common.gdshaderinc"
 
 // The share of a lamp's light that comes through the leaves to what of a crown is turned away from it (light()).
-const float LEAF_THROUGH = 0.4;
+const float LEAF_THROUGH = 0.3;
 
 // The ramps (TreeSprites' atlas: a row a species from ramps_at, the leaves' 7 steps first, the bark's 4 from 7).
 uniform sampler2D frames : filter_nearest;
