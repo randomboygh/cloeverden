@@ -2565,20 +2565,15 @@ func _test_young_volumes() -> void:
 			continue
 		var stems := TreeVolumes.young.has(sp) and (TreeVolumes.young[sp] as Array).size() == TreeLooks.VARIANTS
 		var palm: bool = s.shape == "palm"
-		var wide := true
+		var width := true
 		for lk: Dictionary in TreeVolumes.young.get(sp, []):
 			stems = stems and lk.parts[0].quads > 0 and lk.parts[1].quads > 0
-			if palm:
-				# A palm's trunk, a thick tube lit and outlined by its own radius, built 1.5 times as thick
-				# (export_p3d.YOUNG_PALM_STEM): thicker than its smallest grown palm's (unwidened, 0.7-0.9 of it).
-				wide = wide and stems and _lowest_ring(lk.parts[1], true).x \
-					> _lowest_ring(TreeVolumes.looks[sp][0].parts[1], true).x
-			else:
-				wide = wide and stems and _stem_grow(lk.parts[1]) > 1.9
+			# Its trunk drawn twice as wide as the mockup draws it (export_p3d.YOUNG_STEM, the user's ask of
+			# 2026-11-29); a palm's, a thick tube lit and outlined by its own radius, as the mockup draws it (the
+			# user's pick: as it was; its faces' chords 0.88-0.97 of the round tube's).
+			width = width and stems and (_stem_grow(lk.parts[1], true) < 1.1 if palm else _stem_grow(lk.parts[1]) > 1.9)
 		_check(stems, "%s has a young look a variant, each a crown and a stem" % s.id)
-		# Its trunk drawn wider than the mockup draws it (export_p3d.YOUNG_STEM, YOUNG_PALM_STEM: the user's ask of
-		# 2026-11-29).
-		_check(wide, "%s's young trunk is drawn %s as wide as the mockup's" % [s.id, "1.5 times" if palm else "twice"])
+		_check(width, "%s's young trunk is drawn %s the mockup's" % [s.id, "as wide as" if palm else "twice as wide as"])
 		_check(Trunks.young_3d.has(sp) == TreeVolumes.young.has(sp), "%s's young trees are left to the 3D view" % s.id)
 	var w := WorldData.new(40, Vector2i(32, 32))
 	for z in 32:
@@ -2633,15 +2628,14 @@ func _test_young_volumes() -> void:
 
 ## How many times as wide as the mockup draws it (export_p3d.wide_r: a round tube sqrt(r^2 + TWIG_KEEP 0.3) px in
 ## radius) a look's wood draws its lowest ring, its trunk's foot or a root's (the pine's limbs are as thick as its
-## trunk); 0 for no tube.
-func _stem_grow(wood: Dictionary) -> float:
-	var ring := _lowest_ring(wood)
+## trunk), or with `thickest` its thickest (a palm's trunk, its root nubs under it); 0 for no tube.
+func _stem_grow(wood: Dictionary, thickest := false) -> float:
+	var ring := _lowest_ring(wood, thickest)
 	return 0.0 if ring.x <= 0.0 else ring.y / (TAU * sqrt(ring.x * ring.x + 0.3))
 
 
-## A look's wood's lowest ring (or with `thickest` its thickest: a palm's trunk, under its root nubs) as (its radius,
-## px; the chords of the quads round it, px: each quad's corners 0 and 3 lie on one ring, the same radius and place
-## along); zero for no tube.
+## A look's wood's lowest ring (or with `thickest` its thickest) as (its radius, px; the chords of the quads round it,
+## px: each quad's corners 0 and 3 lie on one ring, the same radius and place along); zero for no tube.
 func _lowest_ring(wood: Dictionary, thickest := false) -> Vector2:
 	var pos: PackedVector3Array = wood.pos
 	var uv: PackedVector2Array = wood.uv

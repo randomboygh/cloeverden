@@ -118,8 +118,8 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
   pieces  {log, fallen, broken: as a stump with no cut} the wood lying in the woods (p3d_wood.pieces, broken; a palm's
           palm_pieces, palm_broken), a broken trunk's sprout cards as the species' looks' (a willow's bunches, a palm's
           leaf strips) or p3d_wood.card_vertices'
-  young   as `looks`, the young tree's 2 looks (variant 0, 1; the palms' at YOUNG_PALM, their trunks YOUNG_PALM_STEM
-          times as thick; the willow's crown raised on its stem: p3d_young_willow_palms.willow_up)
+  young   as `looks`, the young tree's 2 looks (variant 0, 1; the palms' at YOUNG_PALM, the willow's crown raised on
+          its stem: p3d_young_willow_palms.willow_up)
   sapling as `looks`, the sapling's 4 (stage 0, the sprout, variants 0 and 1, then stage 1, the shoot; sapling_look):
           a broadleaf's leaves one by one, clump cards of single leaf modules (8 + 8 x the leaf row + its place, + 4
           a mirror: leaf_rows, under the 8 modules in `codes`, `modules` counting them; the clump's bits LEAF_BIT 256
@@ -142,9 +142,8 @@ YOUNG_PALM = 0.25           # the palms' (p3d_young_willow_palms.py, the user's 
 YOUNG_CY0 = 24.0            # the young oak's crown body's lowest point over the ground, px (another species': p3d_young.cy0_of)
 YOUNG_STEM = 2.0            # a young tree's trunk and roots drawn this many times as wide (their corners only: the radius
                             # the shader lights them by kept, so a thin stem shows no outline or rim; the user asked for
-                            # wider young trunks, 2026-11-29)
-YOUNG_PALM_STEM = 1.5       # a young palm's trunk this many times as thick (palm_build: its own trunk, scales, spikes and
-                            # heart following; the palms' trunks are thick tubes, outlined and lit by their own radius)
+                            # wider young trunks, 2026-11-29); not a young palm's (palm_build), a thick tube already,
+                            # lit and outlined by its own radius: kept as it was, the user's pick
 YOUNG_MIN_R = 0.3           # a young tree keeps its stem down to this radius (px; the acacia's thins to 0.32 under its
                             # crown), drawn as wide as the mockup draws it (wide_r): all of it under TUBE_MIN_R on most
                             # species, which would leave the young acacia and mangrove no stem and cut the others' short
@@ -1177,16 +1176,12 @@ CORE_EVERGREEN = 2          # a core's bit: an evergreen's (the palm's heart), i
 HEART_ROUND = (8, 6)        # the heart's quads round it and up it
 
 
-def palm_build(key, s, v, stem=1.0):
+def palm_build(key, s, v):
     """The look's palm as the game's pictures build it (export_pr3.build_palm: seed 11 + 7 v), its depth not squashed
-    (p3d_willow_palms.palm_3d: ZS 1), in its own frame (the trunk's foot at the origin, its crown's middle C); its trunk
-    `stem` times as thick (a young palm's, YOUNG_PALM_STEM: as many more scales round it, the spikes, the nubs and
-    the crown's heart on the thicker trunk)."""
+    (p3d_willow_palms.palm_3d: ZS 1), in its own frame (the trunk's foot at the origin, its crown's middle C)."""
     import palmtree22 as PT2, palm22 as P
     PT2.ZS = P.ZS = 1.0
     p = PT2.Palm('feather' if key == 'palm' else 'fan', s, seed=11 + 7 * v)
-    tr = p.trunk
-    tr.r_foot, tr.r_top, tr.boot = tr.r_foot * stem, tr.r_top * stem, tr.boot * stem
     p.crown = P.Crown(p.leaves, W=p.W, H=p.H, ox=p.ox, oy=p.oy, C=p.trunk.top(), zs=1.0)
     return p
 
@@ -1341,15 +1336,14 @@ def ball_quads(c, r, nu=HEART_ROUND[0], nv=HEART_ROUND[1]):
     return out
 
 
-def palm_look(s, v, key, stem=1.0):
+def palm_look(s, v, key):
     """The palm's look as p3d_willow_palms.palm_3d builds it (the approved mockup, 2026-11-29): each leaf a strip of
     quads along its blade (palm_leaf_quads) with its words (palm_leaf_words), drawn by the shader by palm22's rules on
     its own (KIND_PALM); the heart a ball in the crown's middle (one flat step, an evergreen's: the flat core); the
     trunk a tube of the scales (palm_trunk) in its crown's shade (palm_shades), its spikes and root nubs thin tubes in
-    the outline's tone (PALM_BIT + TWIG_BIT, as wide as the mockup draws them: wide_r); the trunk `stem` times as thick
-    (palm_build)."""
+    the outline's tone (PALM_BIT + TWIG_BIT, as wide as the mockup draws them: wide_r)."""
     import p3d_willow_palms as WP
-    p = palm_build(key, s, v, stem)
+    p = palm_build(key, s, v)
     C = p.crown.C
     cards, pts = [], []
     for li, lf in enumerate(p.crown.leaves):
@@ -1906,7 +1900,7 @@ def look_of(a):
         import p3d_young_willow_palms as PYW
         lk = willow_look(s, v, PYW.willow_up(s) if young else 0.0)
     elif key in PALMS:
-        lk = palm_look(s, v, key, YOUNG_PALM_STEM if young else 1.0)
+        lk = palm_look(s, v, key)
     else:
         lk = pine_look(s, v, place) if key == 'pine' else spruce_look(s, v, place, key)
     # its stump cut where look.yaml's stump of its size stands (p3d_wood), the cut under it (the stump's top while it
