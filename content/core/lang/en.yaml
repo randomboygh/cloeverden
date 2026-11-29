@@ -974,6 +974,8 @@
 "[field.bushes.seed_reach.about]": "Cells away a new one grows"
 "[field.bushes.seed_tries]": "Seed tries"
 "[field.bushes.seed_tries.about]": "Tries to find a spot"
+"[field.bushes.volume]": "3D look"
+"[field.bushes.volume.about]": "The file of its 3D look (volume.yaml, drawn while «Trees in 3D» is on); empty: leaf clusters"
 "[field.biomes.where]": "Where"
 "[field.biomes.where.about]": "Where in the world it lies"
 "[field.biomes.zone]": "Zone"

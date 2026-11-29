@@ -974,6 +974,8 @@
 "[field.bushes.seed_reach.about]": "На сколько клеток рядом"
 "[field.bushes.seed_tries]": "Попытки"
 "[field.bushes.seed_tries.about]": "Попыток найти место"
+"[field.bushes.volume]": "Объёмный вид"
+"[field.bushes.volume.about]": "Файл объёмного вида (volume.yaml, рисуется при включённых «Объёмных деревьях»); пусто: кисти листьев"
 "[field.biomes.where]": "Где"
 "[field.biomes.where.about]": "Где в мире лежит"
 "[field.biomes.zone]": "Пояс"
