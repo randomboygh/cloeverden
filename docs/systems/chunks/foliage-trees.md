@@ -116,13 +116,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   its shadow on the ground stays where it falls, but the tree's own picture, standing behind it at any camera turn,
   does not take it (its shade is drawn), while the other trees' bark and leaves do.
 - `src/client/world/tree_volumes.gd`, `shaders/tree_volume.gdshader` — the trees drawn in 3D (the pseudo-3D trees, steps
-  2 and 4 of the library's `planning/trees-pseudo-3d/plan.md`), behind the switch «Trees in 3D» of «Testing» → «Debug»
-  (`Settings.volume_trees`, off by default; a playtest switch, kept in developer mode): a species whose `look.yaml`
+  2 and 4 of the library's `planning/trees-pseudo-3d/plan.md`), the way the game draws its trees since step 6
+  (`TreeVolumes.on`, true; tests turn it off with `switch` to compare the pictures): a species whose `look.yaml`
   names a `volume` file (`volume.yaml`, written by `tools/art/trees/src/export_p3d.py` from its approved mockup: the
   oak, the spruce, the fir, the larch, the pine, the broadleaf species from the linden to the mangrove, the dead tree,
   wood alone, the willow and the two palms) is drawn as its tree laid out in 3D instead of its pictures, which
   leave it out (`TreeSprites.build`'s `drawn`; its stumps, pieces and fall are 3D too, below). The files are read
-  the first time the switch is on (`switch`, `use_materials`). Each look's mesh comes ready (its corners in the tree's
+  at the game's start (`use_materials`); the build keeps them parsed with their base64 bytes decoded
+  (`TreeVolumes.baked`, `tools/content_cache.gd`: setup ~600 → ~210 ms on a PC). Each look's mesh comes ready (its corners in the tree's
   own frame, 4 a quad, its crown's quads before its wood's): a chunk's trees are those turned by their turn and moved to
   their feet, appended into one mesh of two surfaces, the crowns' and the wood's, with no loop over the corners in
   GDScript (`build`), as a step of its own after the chunk's other parts (the paint queue's item 3,

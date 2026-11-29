@@ -123,7 +123,7 @@ func regrow_cell(cell: Vector3i) -> void:
 	dirty_chunks = queue
 
 
-## Draws the trees of every chunk shown again (the «Отладка» switch of the 3D trees turned,
+## Draws the trees of every chunk shown again (TreeVolumes.on turned in tests,
 ## refresh_trees), and builds again the chunks holding young trees or saplings of a species
 ## with 3D looks of them: their crowns, stems and pictures are Foliage's and the trunk mesher's
 ## while the switch is off (Trunks.young_3d, sapling_3d).
