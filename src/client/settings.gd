@@ -393,8 +393,11 @@ func load() -> void:
 		return
 	_test_saved = {}
 	for k: String in TEST_SAVED:
-		var t: Variant = cfg.get_value("test", k, null)
-		if t != null and typeof(t) == typeof(_test_defaults[k]):
+		# Godot takes a null default as none given and logs an error for a missing key.
+		if not cfg.has_section_key("test", k):
+			continue
+		var t: Variant = cfg.get_value("test", k)
+		if typeof(t) == typeof(_test_defaults[k]):
 			_test_saved[k] = t
 	# Kept, but the game plays as it comes until the developer mode is on (set_testing).
 	if testing_unlocked:
@@ -494,6 +497,15 @@ func test_kept() -> bool:
 
 ## Puts the playtest switches of `d` (TEST_SAVED keys) into their places, the values
 ## the page's rows offer only.
+## The test settings that differ from their defaults, for «Данные для теста».
+func test_changed() -> Dictionary:
+	var d := {}
+	for k: String in TEST_SAVED:
+		if get(k) != _test_defaults[k]:
+			d[k] = get(k)
+	return d
+
+
 func _use_test(d: Dictionary) -> void:
 	for k: String in d:
 		var v: Variant = d[k]

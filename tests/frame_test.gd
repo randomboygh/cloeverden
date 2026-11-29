@@ -744,12 +744,12 @@ func _run() -> void:
 	log_page.show_section("critical")
 	_check(log_page._list.get_child(1).text.begins_with("0:10  250 ms"), "the critical tab shows the freeze of 250 ms")
 	# The report for a playtest: a line each for the build, the world, the place, the
-	# camera, the time, the weather, the light, the settings, the device, the frame, the
+	# camera, the time, the weather, the light, the settings, the test settings, the device, the frame, the
 	# start (its steps, the mods' records, read and loaded), the starts before (this one
 	# kept once the world was built) and the server (the requests through it).
 	log_page.open("report")
 	var report: String = log_page.report_text()
-	_check(report.split("\n").size() == 15 and report.contains("Mods: core ") and report.contains("World: ") and report.contains("Weather: ")
+	_check(report.split("\n").size() == 16 and report.contains("Mods: core ") and report.contains("World: ") and report.contains("Weather: ")
 		and report.contains("mod data ") and report.contains("(%d records: read " % Content.record_count())
 		and report.contains("scripts ") and report.contains(", world ") and report.contains("Earlier starts: ")
 		and report.contains("Server: in the game (loop), requests ") and main.net.requests > 0
