@@ -39,6 +39,9 @@ const float CAP_K1 = 0.36;
 const float CAP_BUMP = 8.0;
 const float CAP_LIFT = 0.3;
 const float CAP_LIT = 0.2;
+// A dry willow's cap lies on its bunch's leaves up to this many px under the cap's depth past its anchor's row (its
+// strands' tops, where the pictures' hanging modules take their caps).
+const float BUNCH_CAP_REACH = 3.0;
 // A frond's snow (winter23.frond_snow): over the half up on the screen past FSNOW_U0 along it, its lower edge in lumps
 // FSNOW_LUMP_W px apart hanging up to FSNOW_LUMP px under the rachis, its light lifted FSNOW_LIT; it comes from the
 // frond's top edge down, FSNOW_DEEP px of it at a time as the snow grows.
@@ -113,6 +116,16 @@ const float RANK_MIX = 0.5;
 
 float card_rank(float quarter, float own) {
 	return (1.0 - RANK_MIX) * clamp(quarter, 0.0, 3.0) / 3.0 + RANK_MIX * own;
+}
+
+// A willow's bunches (one deep on its bell, the whole of it in sight from above) fall each by its own random over
+// this share of their ranks, so that its bell thins all over as the pictures' does, not from its top; and its dark mass
+// is gone with this share of them left (it showed black through the holes).
+const float ONE_DEEP_MIX = 0.85;
+const float ONE_DEEP_CORE = 0.55;
+
+float one_deep_core(float left) {
+	return sqrt(clamp((left - ONE_DEEP_CORE) / (1.0 - ONE_DEEP_CORE), 0.0, 1.0));
 }
 
 // The dark core's share of its size as the leaves go: ahead of the cards over it, gone with a quarter of them left (the

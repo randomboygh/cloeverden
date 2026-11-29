@@ -1471,6 +1471,76 @@ func specimen(w, at: Vector3i, species: Array) -> void:
 	main.player.position = (Vector3(at.x + 11 * (species.size() % 2), h, at.z - 15) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## The young trees (Growth.place_young, their sapling's record under the foot: Growth.young_at) of the
+## species `keys` in a row west to east on flat bare ground at `at`, 10 cells apart, each in the column
+## nearest its place of `variant` turned `turn` eighths (Growth.variant_of, turn_of). Gives where the
+## player stands, south of the row's middle.
+func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0) -> Vector3:
+	var h: int = w.surface_y(at.x, at.z)
+	var half := keys.size() * 5 + 8
+	for z in range(at.z - 20, at.z + 16):
+		for x in range(at.x - half, at.x + half):
+			for y in w.size_y:
+				w.set_cell(x, y, z, (Mat.GRASS if y == h - 1 else Mat.DIRT) if y < h else Mat.AIR)
+				w.set_natural(x, y, z, true)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - at.x) < half + 8 and absi(key.y - at.z) < 26:
+			w.remove_tree(key.x, key.y)
+	for b: Vector3i in w.bushes.keys():
+		if absi(b.x - at.x) <= half and b.z - at.z >= -20 and b.z - at.z <= 16:
+			w.remove_bush(b)
+	for i in keys.size():
+		var id: String = "plants:" + keys[i]
+		var kind := Trees.index(id)
+		if kind < 0:
+			push_warning("young_row: no tree species %s" % id)
+			continue
+		var want := Vector2i((at.x + (i * 2 - keys.size() + 1) * 5) | 1, (at.z - 4) | 1)
+		var col := want
+		for dz in [0, -2, 2, -4, 4, -6, 6]:
+			for dx in [0, -2, 2, -4, 4]:
+				var c := want + Vector2i(dx, dz)
+				if col == want and Growth.variant_of(c) == variant and Growth.turn_of(c) == turn:
+					col = c
+		var sapling := "plants:spruce_sapling" if Trees.SPECIES[kind].tiers or Trees.SPECIES[kind].shape == "cone" \
+			else "plants:oak_sapling"
+		w.set_field(Vector3i(col.x, h - 1, col.y), [sapling, 0.0, 1.0, id])
+		Growth.place_young(w, col.x, h, col.y, kind)
+	for z in range(at.z - 24, at.z + 20, 8):
+		for x in range(at.x - half - 4, at.x + half + 4, 8):
+			main.chunks.on_cell_changed(Vector3i(x, h, z))
+	return (Vector3(at.x, h, at.z + 6) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## The bushes `ids` (Bushes, without the mod) in a row west to east on flat bare ground at `at`, 6 cells apart, for
+## setting them against their 3D mockup (tools/art/trees/src/p3d_bush.py). Gives where the player stands, south of
+## the row's middle.
+func bush_row(w, at: Vector3i, ids: Array) -> Vector3:
+	var h: int = w.surface_y(at.x, at.z)
+	var half := ids.size() * 3 + 8
+	for z in range(at.z - 16, at.z + 16):
+		for x in range(at.x - half, at.x + half):
+			for y in w.size_y:
+				w.set_cell(x, y, z, (Mat.GRASS if y == h - 1 else Mat.DIRT) if y < h else Mat.AIR)
+				w.set_natural(x, y, z, true)
+	for key: Vector2i in w.trees.keys():
+		if absi(key.x - at.x) < half + 8 and absi(key.y - at.z) < 22:
+			w.remove_tree(key.x, key.y)
+	for b: Vector3i in w.bushes.keys():
+		if absi(b.x - at.x) <= half + 4 and absi(b.z - at.z) <= 18:
+			w.remove_bush(b)
+	for i in ids.size():
+		var type := Bushes.index("plants:" + ids[i])
+		if type < 0:
+			push_warning("bush_row: no bush %s" % ids[i])
+			continue
+		Growth.place_bush(w, at.x + (i * 2 - ids.size() + 1) * 3, h, at.z - 4, type)
+	for z in range(at.z - 20, at.z + 20, 8):
+		for x in range(at.x - half - 4, at.x + half + 4, 8):
+			main.chunks.on_cell_changed(Vector3i(x, h, z))
+	return (Vector3(at.x, h, at.z + 6) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## Trees of a species drawn as pictures (TreeLooks) on flat bare ground at `at`: its
 ## thick, middle and thin look of `variant` (-1: either) one behind another north to
 ## south, the thick one in a column where it stands turned `turn` eighths (Growth.turn_of;

@@ -48,7 +48,12 @@ the linden to the mangrove: the oak's rule on each one's own crown body with its
 wood alone, its twigs outlined) are the mockups the user approved in the threads «Сделать деревья псевдотрёхмерными»,
 «Нарисовать стволы деревьев трубами», «Сделать объёмными хвойные деревья» and «Сделать объёмными лиственные деревья»
 (2026-11-28 and 29; their review sheets and GIFs in the library's `survivium-builds/trees/pseudo-3d/`,
-`pseudo-3d-conifers/` and `pseudo-3d-broadleaf/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). `src/export_p3d.py` builds each
+`pseudo-3d-conifers/` and `pseudo-3d-broadleaf/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). Step 5's
+mockups (thread «Сделать объёмными молодые деревья и кусты», 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-young/`):
+`src/p3d_young.py` (a young tree: its species' recipe, smaller), `src/p3d_sapling.py` (the sprout and the shoot: the
+species' own leaves one by one, a conifer's whorls of short fronds) and `src/p3d_bush.py` (a bush as a small tree: a
+body of lumps with clumps of a tree's leaves and its berries on them, the bare twigs in winter dark lines lit on their
+edge toward the sun, the juniper with short fronds; waiting for the user's «ок»). `src/export_p3d.py` builds each
 look of a species from them at its size and writes what the game draws it from in 3D
 (`content/plants/<key>/tree/volume.yaml` and a `volume:` line in its `look.yaml`; the format is in its docstring,
 `src/client/world/tree_volumes.gd` and `shaders/tree_volume.gdshader` read it). It differs from the mockups where the

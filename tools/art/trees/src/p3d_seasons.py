@@ -7,6 +7,8 @@ look's true frame (export_p3d.py's: x right, y up from the ground, z toward the 
          as many points as the picture has round its modules, shared out round the clumps, inside the crown's
          spheroid), the pipe rule from the tips; a twig is a ribbon (ribbon_quads: a quad a stretch facing the camera,
          as wide as the mockup draws it), outlined thinner (TWIG_BIT), in the pictures' twig colours;
+  willow as a tree going bare, its twigs grown toward its bunches, and its hanging twigs (bare23.weeping in 3D: from
+         a share of the upper tips a thin twig arcs out and hangs down, nearly to the ground for the long ones);
   larch  winter23.twig2 in 3D: each frond a drooping branch from the trunk's axis to its tip, a few short twigs hanging
          off it, the inner rings' mostly left out;
   balls  the snow on a bare crown (bare23.snow_balls): on the twigs' ends and where the clumps were (3 a clump), as far
@@ -23,6 +25,7 @@ BALLS = dict(gap=0.45, per_mod=3, every=2, size=1.4, keep=0.75, tiny=0.6)   # ba
 DEAD_BALLS = dict(BALLS, per_mod=0, every=3)                           # bare23.render_dead
 LARCH = dict(sag=0.2, tip_up=0.08, keep_inner=0.35, side=(1, 3), lumps=(2, 3), r_lump=(2.2, 3.6), keep=0.75)
                                         # winter23.LARCH
+WEEP = dict(share=0.55, k_len=(0.45, 0.8), out=3.0, above=0.25)       # bare23.weeping
 WINTER_BIT = 32                         # a tube's bit: the winter look's (drawn only while the leaves are going or gone)
 RIBBON_BIT = 64                         # a tube's bit: a twig as a ribbon (ribbon_quads)
 BALL_BIT = 16                           # a clump's bit: a snow ball
@@ -394,6 +397,48 @@ def bare_winter(key, t, limbs0, hidden, cards, reach, s, seed):
     A = attraction(cards, reach, rng, TWIG['per_mod'] * modules, TWIG['mod_r'], TWIG['out'])
     chains, info = colonise(starts, rads, A, s, seed, r_tip=TWIG['r_tip'], expo=TWIG['expo'])
     tubes = wood + twig_quads(chains, seed + 1, E.TWIG_BIT + WINTER_BIT)
+    return dict(tubes=tubes, balls=bare_balls(info, cards, s, seed + 2, modules))
+
+
+def weeping(info, c_lo, c_hi, rng, P=WEEP):
+    """bare23.weeping in 3D: from a share of the twigs' tips over the crown's lowest quarter (c_lo..c_hi: its bunches'
+    heights, px) a thin twig arcs out from the trunk's axis (P['out'] px) and hangs down, nearly to the ground for the
+    long ones. Its chains (points, radii)."""
+    N, n0, kids = info['nodes'], info['n0'], info['kids']
+    out = []
+    for i in range(n0, len(N)):
+        if kids[i]:
+            continue
+        p = np.asarray(N[i], float)
+        if (p[1] - c_lo) / max(1.0, c_hi - c_lo) < P['above'] or rng.random() > P['share']:
+            continue
+        o = np.array([p[0], 0.0, p[2]])
+        o = o / max(1e-6, float(np.linalg.norm(o)))
+        drop = (p[1] - 4.0) * rng.uniform(*P['k_len'])
+        n = max(4, int(drop / 2))
+        pts = [p]
+        for j in range(1, n + 1):
+            f = j / n
+            pts.append(p + o * (P['out'] * math.sin(min(1.0, f * 3) * math.pi / 2))
+                       + np.array([rng.normal(0, 0.15), -drop * f ** 1.15, rng.normal(0, 0.15)]))
+        out.append((np.array(pts), np.full(len(pts), 0.5)))
+    return out
+
+
+def willow_winter(t, limbs0, hidden, cards, reach, s, seed):
+    """The willow's winter going bare (bare23's bare willow): the wood the summer leaves out, the twigs colonised
+    toward its bunches (cards: their anchors and the bell's normals there, px) as many as the picture's, its hanging
+    twigs (weeping), the snow balls."""
+    import export_p3d as E, p3d_willow_palms as WP
+    wood = hidden_wood(t, limbs0, hidden, WINTER_BIT)
+    modules = picture_modules('willow', s)
+    rng = np.random.default_rng(seed)
+    ys = np.array([c[1] for c in cards])
+    starts, rads = start_nodes(limbs0, WP.BX, float(ys.min()))
+    A = attraction(cards, reach, rng, TWIG['per_mod'] * modules, TWIG['mod_r'], TWIG['out'])
+    chains, info = colonise(starts, rads, A, s, seed, r_tip=TWIG['r_tip'], expo=TWIG['expo'])
+    hang = weeping(info, float(ys.min()), float(ys.max()), rng)
+    tubes = wood + twig_quads(chains + hang, seed + 1, E.TWIG_BIT + WINTER_BIT)
     return dict(tubes=tubes, balls=bare_balls(info, cards, s, seed + 2, modules))
 
 

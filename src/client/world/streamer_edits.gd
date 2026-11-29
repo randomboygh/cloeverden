@@ -123,6 +123,19 @@ func regrow_cell(cell: Vector3i) -> void:
 	dirty_chunks = queue
 
 
+## Draws the trees of every chunk shown again (the «Отладка» switch of the 3D trees turned,
+## refresh_trees), and builds again the chunks holding young trees of a species with 3D young
+## looks: their crowns and stems are Foliage's and the trunk mesher's while the switch is off
+## (Trunks.young_3d).
+func refresh_trees() -> void:
+	super()
+	for key: Vector2i in chunk_nodes:
+		for c: Vector2i in world.tree_chunks.get(key, {}):
+			if TreeVolumes.young.has(world.trees.get(c, -1)) and Growth.young_look(world, c) >= 0:
+				remesh_chunk(key)
+				break
+
+
 ## Builds the mesh of chunk `key` again, by itself: what is drawn on it changed (the
 ## berries of a bush) but no cell did.
 func remesh_chunk(key: Vector2i) -> void:

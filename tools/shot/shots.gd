@@ -222,6 +222,10 @@ const SHOTS := {
 	"rays-forest-noon": {"time": 0.47, "season": 1, "forest": true},
 	"rays-forest-evening": {"time": 0.7, "season": 1, "forest": true},
 	"rays-trees": {"time": 0.33, "season": 1, "trees": true},
+	# A campfire and lanterns among the trees of a forest on a dark night (the trees lit from beside them).
+	"night-forest-fire": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true, "put_fire": [3, 3]},
+	"night-forest-lamps": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true,
+		"put": [["tools:lantern", [4, 2]], ["tools:lantern", [-6, -2]]]},
 	# Fog on the ground: a light morning one in the low places and over water, a thick
 	# morning one, the weather's fog and thick fog, and fog without the setting.
 	"fog-morning": {"time": 0.27, "season": 1, "morning_fog": 1},
@@ -1935,6 +1939,68 @@ static func pictured(name: String) -> Dictionary:
 	return shot
 
 
+## The young trees' rows (young): the species of each, as the 3D mockup's sheets group them.
+const YOUNG_GROUPS := [["oak", "linden", "birch", "poplar", "maple", "red_maple"],
+	["apple", "cherry", "bird_cherry", "rowan", "acacia", "ceiba", "mangrove"], ["spruce", "fir", "larch", "pine"]]
+
+
+## A shot of the young trees (Growth.place_young: a sapling grown its `young` share) named
+## `young-g<group 0..2: YOUNG_GROUPS>[-v<variant>][-t<their own turn>][-c<camera turn>][-h<time x 100>][-s<season>]
+## [-e (the player hidden)]`: the young tree of each species of the group in a row west to east, of that variant
+## (Growth.variant_of) and turned that many eighths (Growth.turn_of), on bare ground, the grass hidden, no
+## interface: for comparing them with the mockup (tools/art/trees/src/p3d_young.py). {} for another name.
+static func young(name: String) -> Dictionary:
+	if not name.begins_with("young-"):
+		return {}
+	var parts := name.substr(6).split("-")
+	var shot := {"time": 0.42, "season": 1, "young_row": 0, "weather": "clear", "clouds": 0.0, "rays": false,
+		"fog": false, "hud": false, "hide": ["chunks: grass"], "xray": false}
+	for p in parts:
+		var n := int(p.substr(1))
+		match p[0]:
+			"g":
+				shot.young_row = n
+			"v":
+				shot.variant = n
+			"t":
+				shot.own_turn = n
+			"c":
+				shot.turn = n
+			"h":
+				shot.time = n / 100.0
+			"s":
+				shot.season = n
+			"e":
+				shot.hide.append("player")
+	return shot
+
+
+## The bushes' row (bushes): every bush (tools/art/trees/src/p3d_bush.py KEYS and the banana).
+const BUSH_ROW := ["raspberry", "currant", "rosehip", "blueberry", "shrub", "juniper", "banana"]
+
+
+## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass hidden, no interface, named
+## `bushes[-c<camera turn>][-h<time x 100>][-s<season>][-e (the player hidden)]`: for comparing them with the 3D mockup.
+## {} for another name.
+static func bushes(name: String) -> Dictionary:
+	if name != "bushes" and not name.begins_with("bushes-"):
+		return {}
+	var shot := {"time": 0.42, "season": 1, "bush_row": BUSH_ROW, "weather": "clear", "clouds": 0.0, "rays": false,
+		"fog": false, "hud": false, "hide": ["chunks: grass"], "xray": false}
+	for p in name.substr(7).split("-", false):
+		var n := int(p.substr(1))
+		match p[0]:
+			"c":
+				shot.turn = n
+			"h":
+				shot.time = n / 100.0
+			"s":
+				shot.season = n
+			"e":
+				shot.hide.append("player")
+	return shot
+
+
 ## A shot of the stumps felled trees leave (TreeLooks `stumps`) named
 ## `stumps-g<group 0..2: 7 species each>[-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>]
 ## [-f<fell: the thick tree of each row standing, felled as the shot opens, shot after f ms>][-r (grass shown)]`:
@@ -1998,9 +2064,9 @@ static func pieces(name: String) -> Dictionary:
 
 
 ## A shot in a wood (the heart of a biome, places.place) named
-## `wood-<biome>[-h<time x 100>][-c<camera turn>][-s<season>][-f<autumn's leaf fall x 100>]`,
-## under a clear sky, the grass hidden, no interface: `wood-pine_wood-h30` a pine wood by the
-## morning sun, for the light and the shadows on the trees. {} for another name.
+## `wood-<biome>[-h<time x 100>][-c<camera turn>][-s<season>][-f<autumn's leaf fall x 100>][-x (the 3D trees as high
+## as their looks: Growth.own_scale left out)]`, under a clear sky, the grass hidden, no interface:
+## `wood-pine_wood-h30` a pine wood by the morning sun, for the light and the shadows on the trees. {} for another name.
 static func wood(name: String) -> Dictionary:
 	if not name.begins_with("wood-"):
 		return {}
@@ -2018,4 +2084,6 @@ static func wood(name: String) -> Dictionary:
 				shot.season = n
 			"f":
 				shot.leaf_fall = n / 100.0
+			"x":
+				shot.exact = true
 	return shot

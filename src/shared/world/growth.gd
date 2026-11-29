@@ -139,6 +139,33 @@ static func turn_of(col: Vector2i) -> int:
 	return posmod(hash(Vector3i(col.x, 29, col.y)), 8)
 
 
+## Each tree's own height off its look's: its look x (1 - OWN_SPREAD .. 1 + OWN_SPREAD) by its
+## column, in OWN_STEPS even steps (own_step: 0 the lowest), so a wood's trees of one look are
+## not copies (the user's pick 3Б, 2026-11-29). The 3D trees take it (TreeVolumes.build: the
+## tree's wood, crown body and places of its leaves that much larger, a leaf of the same pixels);
+## the pictures and the cells keep the look's own size until the 3D trees are the only ones.
+const OWN_SPREAD := 0.15
+## (14: the turn + 8 x the step stays under 128 in a byte, whose top bit marks a falling tree's copy)
+const OWN_STEPS := 14
+## The step of a tree as high as its look (own_of 1).
+const OWN_LOOK := 7
+
+
+## The step of the own height of the tree in column `col` (own_scale), 0 .. OWN_STEPS.
+static func own_step(col: Vector2i) -> int:
+	return posmod(hash(Vector3i(col.x, 31, col.y)), OWN_STEPS + 1)
+
+
+## How much larger than its look the tree in column `col` grows (OWN_SPREAD).
+static func own_scale(col: Vector2i) -> float:
+	return own_of(own_step(col))
+
+
+## How much larger than its look a tree of own height step `step` grows (own_step; OWN_LOOK: its look's size).
+static func own_of(step: int) -> float:
+	return 1.0 - OWN_SPREAD + step * (2.0 * OWN_SPREAD / OWN_STEPS)
+
+
 ## The look a standing pictured tree in column `col` has, -1 for none: a species drawn as
 ## pictures, its trunk of logs from its foot as many cells high as its look's (a felled
 ## tree's stump is lower, a young tree's is no look), and the foot's level in `foot`.
@@ -182,6 +209,26 @@ static func standing_look(w, col: Vector2i, foot: Array = []) -> int:
 			foot[0] = y0
 		return i
 	return -1
+
+
+## The look of the young tree (place_young) standing in column `col`, -1 for none: its variant
+## (variant_of), and its stem's foot level in `foot`. Drawn in 3D (TreeVolumes `young`): the
+## pictures draw no young tree.
+static func young_look(w, col: Vector2i, foot: Array = []) -> int:
+	var species: int = w.trees.get(col, -1)
+	if species < 0 or species >= Trees.SPECIES.size():
+		return -1
+	var bits: int = w.log_col(col.x, col.y)
+	if bits == 0:
+		return -1
+	var y0: int = w.level_of(bits & -bits)
+	if not young_at(w, col.x, y0, col.y):
+		return -1
+	if foot.size() == 0:
+		foot.append(y0)
+	else:
+		foot[0] = y0
+	return variant_of(col)
 
 
 ## The stump a felled pictured tree left in column `col` (TreeLooks `stumps`), -1 for none:
