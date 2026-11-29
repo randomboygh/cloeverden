@@ -1,6 +1,6 @@
 """Plan steps 2 and 4 of the pseudo-3D trees (the library's planning/trees-pseudo-3d/plan.md): the oak, the spruce, the fir,
-the larch and the pine as their approved mockups build them, written as the data the game draws them from in 3D
-(src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader):
+the larch, the pine, the broadleaf species and the dead tree as their approved mockups build them, written as the data
+the game draws them from in 3D (src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader):
   oak     p3d_ball.py's job gifc: the crown one bumpy body (Ball), the leaf clumps set over it (Ball.place), the dark
           core the same body x 0.92, lit leaf by leaf by the body's normal where the leaf lies (the game's shader keeps
           the rule: p3d_ball.job, light 'mix', fn 'lin', SM5);
@@ -15,50 +15,72 @@ the larch and the pine as their approved mockups build them, written as the data
           1.25 x its spoke), the umbrellas round a whorl one per 3.5 x their twigs, the crown raised 31 px so that the
           bare trunk under it stays as the game's; an umbrella's fronds lit together as one ball (conifer21's rule:
           each pixel by its place in the ellipse the umbrella covers on the screen, BALL_WRAP up), no dark core; its
-          trunk shows the bark's relief down to pine_pr2.RELIEF_R.
+          trunk shows the bark's relief down to pine_pr2.RELIEF_R;
+  linden, birch, poplar, maple, red_maple, apple, cherry, bird_cherry, rowan, acacia, ceiba, mangrove
+          p3d_broadleaf.py's <key>_NN (approved 2026-11-29 02:55 MSK, the mild relief): the oak's rule on the
+          species' own crown body (p3d_broadleaf.SHAPES: one lump or several, each a ball of its own), its clumps of
+          its leaf style's modules (dots, round, blades, maple; the species of a style share them in the game), lifted
+          over the body as much less as its leaves are smaller (tree123.RATIO), the acacia's leaves a step darker
+          (p3d_broadleaf.DL), the dark core each lump x 0.92; each lump's normal map (lump_maps), so that the game
+          lights a leaf by the lump's true normal where it lies, as the mockup does;
+  deadwood  p3d_broadleaf.py's deadwood_NN: no crown, its trunk, limbs and twigs down to TWIG_MIN_R as tubes as wide
+          as the mockup draws them (wide_r), the twigs outlined thinner (TWIG_BIT).
 The trunk, the limbs and the roots are tubes as p3d_tubes.py (plan step 1) lays them: the generator's limbs in the true
 frame, the trunk's foot carried down into the ground widening as the reference's foot, feet25's roots shorter and
 thicker at the trunk ('short'), the crowns lowered (LOWER) so that the trunk shows as tall as approved.
 Every look of look.yaml (3 sizes x 2 variants) is built at its size the way the generator builds the approved tree's
-(h = s^(2/3)): the oak's crown (x h, its clumps keep their pixel size: fewer on a smaller tree), the spruce's tiers
-(conifer21). Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its look.yaml.
+(h = s^(2/3)): the oak's crown and the broadleaf ones (x h, their clumps keep their pixel size: fewer on a smaller
+tree), the spruce's tiers (conifer21). Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its
+look.yaml.
 
 volume.yaml (the tree's own frame: x right, y up from the ground, z
 toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float32 little-endian or bytes):
   codes: [w, h, RGBA8 bytes]  the drawings as codes. A leaf module's texel (8 modules of 30 x 30 in a row, as
           render7.MODS: 4 layouts, then the same mirrored): red, green 128 + the leaf's middle from the module's
           middle (px, x right, y down), blue the leaf's angle about the middle (256ths of a turn, y down), alpha 128 +
-          role (bits 0..1: 0 outline, 1 body, 2 vein) + 4 its inside (1 px or more from its edge) + 8 a leaf on top
-          (in the middle) + 16 a leaf + 32 the dark disc under the leaves. A frond's texel: red 1 a stroke (needles,
-          the rachis), 2 its body (with its contour, drawn again after the turn); 0 nothing.
+          role (bits 0..1: 0 outline, 1 body, 2 vein, 3 the maple's outline, half a step darker) + 4 its inside (1 px
+          or more from its edge; a dots leaf's heart) + 8 a leaf on top (in the middle) + 16 a leaf + 32 the dark disc
+          under the leaves + 64 a dot (lit by where it lies off its clump's middle, none near it: module123.facing).
+          A broadleaf's modules are its style's (style_codes); the dead tree has none (its codes only its bark map).
+          A frond's texel: red 1 a stroke (needles, the rachis), 2 its body (with its contour, drawn again after the
+          turn); 0 nothing.
   modules: [x, y, size, middle x, middle y, count]       where the leaf modules are in `codes`
+  style, lift, light  a broadleaf's leaf style (its modules shared in the game by the species of the style), its
+          clumps' lift over the body as a part of the oak's LIFT and its leaves' light in steps off the oak's rule
   frond: [x, y, w, h, root x, root y, axis x, axis y, length, half width on the right, on the left, length in 3D]
           where the frond is in `codes`, its rachis (root -> tip, px of the drawing) and how long it is laid
   bark: [x, y, w, h]  where the bark map is in `codes` (p3d_tubes.bark_wrap: red the relief 0..4, 0..2 a crevice, 3 a
           plate, 4 a plate's raised edge; w columns round a tube, a row a px along it, wrapping)
+  maps: [x, y, cols, count, up, down]  a broadleaf's: where its crown lumps' normal maps are in `codes` (lump_maps:
+          MAP_N texels square each, cols a row; variant 0's lumps, then variant 1's): a lump's outward normal by the way
+          from its middle in its own frame (the way's height over the middle / up, under it / down: its lumps' heights
+          as parts of their radii), octahedral (y up), its x, y, z as (n + 1) x 127.5 in red, green, blue
   looks: one per size and variant, in look.yaml's order: size, variant; reach [y, half height, radius] (world
           units): a spheroid about the axis holding the whole crown (the shadow's casters sink to its far side);
           quads, cards, tubes: how many quads its mesh has, the first `cards` of them its clumps or fronds, the last
           `tubes` its trunk, limbs and roots (the game draws them apart, their outline round them all); then its
           corners (4 a quad, the game's mesh takes them as they are: tree_volume.gdshader), each array base64 float32:
     pos     x, y, z (world units): a clump's middle, a frond's root, the core's and the tubes' corners
-    nrm     x, y, z: a clump's body normal, a frond's direction, the core's and the tubes' normals
+    nrm     x, y, z: a clump's body normal (a broadleaf's: the way from its lump's middle), a frond's direction, the
+            core's and the tubes' normals
     uv      a clump's corner (0 / 1, 0 / 1), a frond's (along the rachis -0.08 / 1.08, across -1 / 1), a tube's bark
             (around 0..1; along px, from the tube's own row of the bark map)
-    custom  kind + 8 x its bits (0 a clump + 8 x its module, 1 a frond + 8 x (1 the leader + 2 a frond of an inner
-            ring + 4 a pine's tuft, lit as its umbrella's ball), 2 the oak's core, 3 the spruce's core (the fir's,
-            the larch's), 4 a tube + 8 x (1 its bark's relief down to RELIEF_LOW: the pine's trunk, + 2 in its own
-            crown's shade: the pine's wood)), then a clump's curvature (how fast the body's normal turns across it,
-            1 / px) and its own random, a frond's scale and slope (its crown normal's angle over the ground, radians),
-            a tube's radius (px) and its shade word (the pine's wood, crown_shades(): its azimuth round the axis in
-            256ths of a turn + 256 x a bit for each of SHADE_AZ suns round the tree its own crown hides; else 0);
-            last the height over the foot (world units, below 0 for a root in the ground; the shader finds the
-            foot's level from it). A pine's tuft packs whole numbers into its two (exact in a float32): its scale x
-            64 + 256 x its umbrella's ellipse half width on the screen (px x 2) + 65536 x its half height (px x 2);
-            and where the umbrella's middle is from the frond's root, (a, b, c) px along the frond's direction, its
-            side (direction x up) and up, each + 128: a + 256 b + 65536 c (ball()).
+    custom  kind + 8 x its bits (0 a clump + 8 x its module, 1 a frond + 8 x (1 the leader + 2 a frond of an inner ring
+            + 4 a pine's tuft, lit as its umbrella's ball), 2 the oak's core (a broadleaf's), 3 the spruce's core (the
+            fir's, the larch's), 4 a tube + 8 x (1 its bark's relief down to RELIEF_LOW: the pine's trunk, + 2 in its
+            own crown's shade: the pine's wood, + 4 a twig outlined thinner: the dead tree's)), then a clump's curvature
+            (the oak's: how fast the body's normal turns across it, 1 / px; a broadleaf's word: its lump's map, an index
+            of `maps`, x 4096 + its distance from the lump's middle in 1/16 px, its nrm the way from there) and its own
+            random, a frond's scale and slope (its
+            crown normal's angle over the ground, radians), a tube's radius (px) and its shade word (the pine's wood,
+            crown_shades(): its azimuth round the axis in 256ths of a turn + 256 x a bit for each of SHADE_AZ suns round
+            the tree its own crown hides; else 0); last the height over the foot (world units, below 0 for a root in the
+            ground; the shader finds the foot's level from it). A pine's tuft packs whole numbers into its two (exact in
+            a float32): its scale x 64 + 256 x its umbrella's ellipse half width on the screen (px x 2) + 65536 x its
+            half height (px x 2); and where the umbrella's middle is from the frond's root, (a, b, c) px along the
+            frond's direction, its side (direction x up) and up, each + 128: a + 256 b + 65536 c (ball()).
 
-Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,larch,pine]
+Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,...: KEYS]
 (each species in a process of its own: the generator's modules keep state, some of it only a fresh process resets)"""
 import sys, os, math, base64, random
 import numpy as np
@@ -80,8 +102,11 @@ CONES = {'fir': dict(wide=1.5, drop=0.0), 'larch': dict(wide=1.5, drop=0.0)}   #
 PINE_JOB = {'raise': 31.0, 'len': 1.25, 'nk': 1.5, 'umb_gap': 3.5, 'roll': 20.0, 'hatch': 4}   # p3d_conifers' pineC:
                             # the crown raised (px), a frond x its spoke, x the fronds a cap, conifer21.UMB_GAP
 BARK_ROWS = 128             # rows of the bark map (p3d_tubes.bark_wrap: 1 a px along a tube, W_TEX columns round it)
-BARK_SEED = {'oak': 7, 'spruce': 11, 'fir': 13, 'larch': 17, 'pine': 19}
-KEYS = ('oak', 'spruce', 'fir', 'larch', 'pine')
+BARK_SEED = {'oak': 7, 'spruce': 11, 'fir': 13, 'larch': 17, 'pine': 19, 'linden': 23, 'birch': 29, 'poplar': 31,
+             'maple': 37, 'red_maple': 41, 'apple': 43, 'cherry': 47, 'bird_cherry': 53, 'rowan': 59, 'acacia': 61,
+             'ceiba': 67, 'mangrove': 71, 'deadwood': 73}
+KEYS = ('oak', 'spruce', 'fir', 'larch', 'pine', 'linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry',
+        'bird_cherry', 'rowan', 'acacia', 'ceiba', 'mangrove', 'deadwood')
 BALL_VIEWS = 48             # the camera turns an umbrella's ellipse is measured at (ball())
 SHADE_SUN = 0.40            # the pine's wood's crown shade: the sun this high (export_pr2.sun_at, the mockup's GIF_SUN:
 SHADE_AZ = 16               # 47 degrees) at this many azimuths round the tree (crown_shades)
@@ -104,10 +129,11 @@ def _frame(T):
     return e1, e2
 
 
-def tube_quads(pts, rs, sides, along0=0.0, hidden=None, flag=0):
+def tube_quads(pts, rs, sides, along0=0.0, hidden=None, flag=0, wide=False):
     """Quads of a tube through points pts (n x 3) of radii rs, `sides` faces round: 4 corners x 10 numbers (the
     position, the normal, the bark's around and along, the radius, `flag`: the tube's bits); a stretch whose two ends
-    `hidden` says are hidden (inside the crown's dark core) left out."""
+    `hidden` says are hidden (inside the crown's dark core) left out. wide: the faces as wide as the mockup draws the
+    tube (wide_r), its radius as it is."""
     pts = np.asarray(pts, float); n = len(pts)
     if n < 2: return []
     T = np.gradient(pts, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
@@ -128,10 +154,20 @@ def tube_quads(pts, rs, sides, along0=0.0, hidden=None, flag=0):
                 a = math.tau * jj / sides
                 e1, e2 = frames[ii]
                 nv = math.cos(a) * e1 + math.sin(a) * e2
-                p = pts[ii] + rs[ii] * nv
+                p = pts[ii] + (wide_r(rs[ii], sides) if wide else rs[ii]) * nv
                 q.append([*p, *nv, jj / sides, seg[ii], rs[ii], flag])
             out.append(q)
     return out
+
+
+TWIG_KEEP = 0.3             # p3d_tubes.cast_view draws a tube sqrt(r^2 + this) thick: a twig keeps a pixel
+
+
+def wide_r(r, sides):
+    """How far from its middle line a tube of radius r px and `sides` faces puts its corners to look as wide as the
+    mockup draws it (p3d_tubes.cast_view: round, TWIG_KEEP added): a convex shape's mean width is its perimeter / pi,
+    a prism of 3 faces as wide on average as a round tube with corners 1.21 times as far."""
+    return math.sqrt(r * r + TWIG_KEEP) * math.pi / (sides * math.sin(math.pi / sides))
 
 
 def rings(C, r, step, widen):
@@ -170,24 +206,26 @@ def rings_fit(C, r, tol=0.25, rtol=0.25):
     return np.array(out)
 
 
-def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False):
+def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=None, flag=0, wide=False):
     """The tree's trunk, limbs and roots as p3d_tubes.build_tubes lays them (the tree's true frame, x from the picture's
     origin), as quads in the tree's own frame (the axis at x = 0); twigs thinner than TUBE_MIN_R left out. relief: the
     trunk shows the bark's relief down to the shader's RELIEF_LOW (the pine's, pine_pr2.RELIEF_R; a tube's flag 1).
     fit: the rings as few as the tube's shape needs (rings_fit: the pine's ~150 crooked limbs and twigs and its
     straight trunk had twice the spruce's quads), else every RING_STEP px. shade: the wood takes its own crown's shade
-    (the shader's CROWN_SHADE, a tube's flag 2: the pine's limbs and twigs seen among its tufts)."""
+    (the shader's CROWN_SHADE, a tube's flag 2: the pine's limbs and twigs seen among its tufts). min_r: the thinnest
+    kept (TUBE_MIN_R), flag: more bits every tube takes (TWIG_BIT: the dead tree's); wide: the faces as wide as the
+    mockup draws the wood (wide_r: the dead tree's twigs, all it has to show)."""
     import p3d_tubes as PT, render16 as G
     out = []
     for k, tb in enumerate(PT.build_tubes(t, limbs0, getattr(t, 'base', '122'), ROOTS)):
         idx = rings_fit(tb.C, tb.r) if fit else rings(tb.C, tb.r, *RING_STEP[tb.kind])
-        idx = idx[tb.r[idx] >= TUBE_MIN_R]
+        idx = idx[tb.r[idx] >= (TUBE_MIN_R if min_r is None else min_r)]
         if len(idx) < 2: continue
         pts = tb.C[idx] - np.array([G.BX, 0.0, 0.0])
         # each tube's bark from its own row of the species' bark map (p3d_tubes gives each its own map)
         along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(BARK_ROWS)
         out += tube_quads(pts, tb.r[idx], sides_of(float(tb.r[idx].max()), tb.kind), along0=along0, hidden=hidden,
-                          flag=(1 if relief and tb.kind == 'trunk' else 0) + (2 if shade else 0))
+                          flag=(1 if relief and tb.kind == 'trunk' else 0) + (2 if shade else 0) + flag, wide=wide)
     return out
 
 
@@ -663,6 +701,195 @@ def pine_look(s, v, frond):
     return dict(size=s, variant=v, cards=out, core=[], tubes=tubes, reach=reach)
 
 
+
+# ------------------------------------------------------------------ the broadleaf species and the dead tree (step 4)
+BROADLEAF = ('linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry', 'bird_cherry', 'rowan', 'acacia',
+             'ceiba', 'mangrove')
+BARE = ('deadwood',)
+TWIG_MIN_R = 0.35           # the dead tree keeps its twigs down to this radius (px): they are all it has to show
+TWIG_BIT = 4                # a tube's bit: outlined down to the shader's TWIG_OUTLINE_R (p3d_broadleaf.TWIG_OUTLINE_R)
+CORE_GRID = {1: (14, 9)}    # the dark core's quads round a lump (round it, up it): one lump as the oak's, more lumps
+CORE_GRID_MANY = (8, 6)     # (the caps apart, each a small ball) fewer each
+MAP_N = 64                  # a lump's normal map: MAP_N x MAP_N texels (the shader's MAP_N, which takes the nearest:
+                            # the acacia's leaves 98 % within half a step of the mockup's light)
+MAP_COLS = 4                # the maps a row under the bark in the codes
+MAP_DIST = 16.0             # a clump's distance from its lump's middle in its word: 1/16 px (the map's index x 4096)
+
+
+def oct_dirs(n):
+    """The unit directions of an n x n octahedral map's texels (a row a step in z, a column in x; y up, the lower
+    half folded out to the corners)."""
+    g = (np.arange(n) + 0.5) / n * 2 - 1
+    x, z = np.meshgrid(g, g, indexing='xy')
+    y = 1.0 - np.abs(x) - np.abs(z)
+    t = np.clip(-y, 0, None)
+    x = x + np.where(x >= 0, -t, t); z = z + np.where(z >= 0, -t, t)
+    v = np.stack([x, y, z], -1)
+    return v / np.linalg.norm(v, axis=-1)[..., None]
+
+
+def lump_maps(body):
+    """Each lump's outward normal by the way from its middle in its own frame (p3d_broadleaf.Lump.coords: its height
+    over the middle by ku, under it by kd; a flat lump's clumps all lie within a few degrees of its middle's level in
+    the world's, too few texels), taken where that way meets its surface as the mockup takes it at its clumps (Body's
+    normals), an octahedral map MAP_N texels square: the normal's x, y, z (the tree's frame) as (n + 1) x 127.5 in red,
+    green, blue. The game lights a leaf by its lump's normal where the leaf lies (the mockup's crown_tree: the body's
+    normal there), looked up in it; a lump's normal by the way from its middle is the same at every size."""
+    U = oct_dirs(MAP_N).reshape(-1, 3)
+    out = []
+    for l in body.lumps:
+        n = l.normals(l.point(U)).reshape(MAP_N, MAP_N, 3)
+        img = np.full((MAP_N, MAP_N, 4), 255, np.uint8)
+        img[..., :3] = np.clip(np.round((n + 1.0) * 127.5), 0, 255)
+        out.append(img)
+    return out
+
+
+def lump_heights(key):
+    """A species' crown lumps' heights over their middles and under them, parts of their radii (one for all its lumps:
+    the shader takes them a species): the frame its lumps' maps are by."""
+    import p3d_broadleaf as B
+    ks = {(float(ku), float(kd)) for (R, ku, kd, p, pd, x, y, z) in B.lumps_of(key, None)}
+    assert len(ks) == 1, (key, ks)
+    return ks.pop()
+
+
+def with_maps(codes, maps):
+    """The codes with the lumps' normal maps under them, MAP_COLS a row: (codes, [x, y, maps a row, count])."""
+    cols = min(len(maps), MAP_COLS)
+    h, w = codes.shape[:2]
+    out = np.zeros((h + -(-len(maps) // cols) * MAP_N, max(w, cols * MAP_N), 4), np.uint8)
+    out[:h, :w] = codes
+    for k, m in enumerate(maps):
+        y, x = h + (k // cols) * MAP_N, (k % cols) * MAP_N
+        out[y:y + MAP_N, x:x + MAP_N] = m
+    return out, [0, h, cols, len(maps)]
+
+
+def style_codes(style):
+    """A broadleaf style's 8 leaf modules (module123's dots, round, blades; module_maple's maple: p3d_broadleaf's
+    leaves) as oak_codes writes the oak's, the roles as the mockup tones them: 0 the outline, 1 the body (a heart pixel
+    the body + 4 its inside: module123's H, the brightest), 2 the vein, 3 the maple's outline (module_maple.OUT_EXTRA:
+    half a step darker still); + 64 a dot (module123.facing: a dot's side of its clump is where it lies, none near the
+    middle)."""
+    import render7 as R, module123 as MM, module_maple  # noqa: F401 (installs the maple style)
+    S, C = MM.S, MM.C
+    mods = MM.modules(style)
+    roles = {MM.OUT: 3 if style == 'maple' else 0, MM.BODY: 1, MM.VEIN: 2, MM.HEART: 1 | 4}
+    img = np.zeros((S, S * len(mods), 4), np.uint8)
+    for m, mod in enumerate(mods):
+        lf, role, flip = mod['leaf'], mod['role'], mod['flip']
+        dsk = R.DISC[flip]                     # the mockup's disc (p3d_broadleaf.crown_tree)
+        cx = cx_of(flip)
+        for y in range(S):
+            for x in range(S):
+                k = lf[y, x]
+                a = 128
+                px = img[y, m * S + x]
+                if k >= 0:
+                    ys, xs = np.nonzero(lf == k)
+                    dx, dy = xs.mean() - cx, ys.mean() - C[1]
+                    px[0] = int(np.clip(round(128 + dx), 0, 255)); px[1] = int(np.clip(round(128 + dy), 0, 255))
+                    px[2] = int(round(mod['ang'][k] / math.tau * 256)) % 256
+                    a += roles[int(role[y, x])] | (8 if mod['top'][k] else 0) | 16 | (64 if style == 'dots' else 0)
+                if dsk[y, x]: a |= 32
+                px[3] = a
+    return img, [0, 0, S, cx_of(False), C[1], len(mods)]
+
+
+def broadleaf_leaves(key):
+    """The species' leaf style and what the mockup sets by it: the clumps' lift over the body as a part of the oak's
+    (tree123.RATIO: the modules' leaves as much smaller), the leaves' light off the oak's rule (p3d_broadleaf.DL)."""
+    import p3d_broadleaf as B, tree123 as TT, module_maple  # noqa: F401 (the maple's ratio)
+    style = B.leaf_style(key)
+    return style, TT.RATIO.get(style, 1.0), B.DL.get(key, 0.0)
+
+
+def lump_core(body, l, nu, nv, local):
+    """A lump's share of the dark core: its surface x 0.92 about its middle (the level is of degree 1 along a ray
+    from it), the body's normals; quads wholly inside another lump's core left out (never seen)."""
+    others = [o for o in body.lumps if o is not l]
+    out = []
+    for j in range(nv):
+        for i in range(nu):
+            q, hid = [], True
+            for ii, jj in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)):
+                ph = -math.pi / 2 + math.pi * jj / nv; th = math.tau * ii / nu
+                u = np.array([math.cos(ph) * math.cos(th), math.sin(ph), math.cos(ph) * math.sin(th)])
+                P = l.mid + 0.92 * (l.point(u) - l.mid)
+                hid &= any(float(o.level(P)) < 0.92 for o in others)
+                q.append([*local(P), *body.normals(P[None, :])[0]])
+            if not hid: out.append(q)
+    return out
+
+
+def broadleaf_look(s, v, key):
+    """A broadleaf species' look as p3d_broadleaf.crown_tree builds it (the approved mockup, 2026-11-29 02:55 MSK): its
+    crown body at the look's size (h = s^(2/3), as the oak's: as wide as the game's picture's crown x h less the
+    leaves' reach, its clumps keep their pixel size), set over the generator's tree of the species (its trunk under the
+    crown as long as the game's picture's x h: SIZE's cy0), the clumps of its own leaf modules, the dark core (each
+    lump x 0.92), the trunk, the limbs and the roots as tubes."""
+    import p3d_ball as PB, p3d_broadleaf as B
+    import export_pr1 as E, feet25 as F, render7 as R, species19 as SP, turn24 as TU, render16 as G
+    F.install()
+    style, ratio, _ = broadleaf_leaves(key)
+    h = s ** (2 / 3)
+    seed = 1 + 7 * v
+    leaf_r = PB.LEAF_R * ratio
+    sz = B.SIZE[key]
+    width = (sz['width'] - 2 * leaf_r) * h + 2 * leaf_r
+    body, mods, _ = B.sized_body(key, seed, width, 11.0 * ratio, leaf_r)
+    cy0 = sz['cy0'] * h
+    shape = 'p3d:%s:%d:%.2f' % (key, seed, cy0)
+    R.SHAPES[shape] = dict(label='тело', parts=body.parts(R, PB.ZSQ), cy=cy0, cut=0)
+    spec = SP.SPEC[key]
+    SP.SPEC[key] = (spec[0], shape, 1.0 / h, 1.0 / h) + tuple(spec[4:])
+    try:
+        t = E.build(key, s, v, lower=False)
+    finally:
+        SP.SPEC[key] = spec
+    bx, cy = G.BX, float(t.cy)
+    # the body's frame (y from its lowest point, the axis 2 px right of the trunk's) -> the tree's
+    def local(p):
+        return np.array([p[0] - bx, p[1] + cy, p[2]])
+    # a clump: the way from its lump's middle (the lump it lies on: Body.normals') and its word (that lump's map, the
+    # look's variant's set, x 4096 + its distance from the middle in 1/MAP_DIST px)
+    cards = []
+    for i, (p, n) in enumerate(mods):
+        own = int(np.argmin([float(l.level(p[None, :])[0]) for l in body.lumps]))
+        d = p - body.lumps[own].mid
+        dist = float(np.linalg.norm(d))
+        word = (v * len(body.lumps) + own) * 4096 + min(round(dist * MAP_DIST), 4095)
+        cards.append([*local(p), *(d / max(dist, 1e-9)), (i * 5 + seed) % 8, word])
+    nu, nv = CORE_GRID.get(len(body.lumps), CORE_GRID_MANY)
+    core = []
+    for l in body.lumps:
+        core += lump_core(body, l, nu, nv, local)
+    pos0 = TU.maps(0, TU.ZSQ, 1.0, deg=0.0)[0]
+    limbs0 = [TU.XLimb(lb, pos0) for lb in TU.snapshot(t)['limbs']]
+    def hidden(p, r):     # inside the dark core (a lump x 0.92) by more than its own radius
+        q = np.array([p[0] + bx, p[1] - cy, p[2]])
+        return any(float(l.level(q)) < 0.92 - (r + 1.0) / l.R for l in body.lumps)
+    tubes = wood(t, limbs0, hidden)
+    reach = tight_spheroid(np.array([c[:3] for c in cards]), grow=leaf_r + 2.0)
+    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=lump_maps(body))
+
+
+def bare_look(s, v, key):
+    """The dead tree as p3d_broadleaf.bare_tree builds it: the generator's tree, its trunk, limbs, twigs and roots as
+    tubes as wide as the mockup's (wide_r), the twigs down to TWIG_MIN_R and outlined down to the shader's
+    TWIG_OUTLINE_R (TWIG_BIT); its spheroid round all its wood above the ground (the shadow's casters sink in it: no
+    wood shades its own tree, as in the mockup)."""
+    import export_pr1 as E, feet25 as F, turn24 as TU
+    F.install()
+    t = E.build(key, s, v)
+    pos0 = TU.maps(0, TU.ZSQ, 1.0, deg=0.0)[0]
+    limbs0 = [TU.XLimb(lb, pos0) for lb in TU.snapshot(t)['limbs']]
+    tubes = wood(t, limbs0, None, min_r=TWIG_MIN_R, flag=TWIG_BIT, wide=True)
+    P = np.array([c[:3] for q in tubes for c in q])
+    reach = tight_spheroid(P[P[:, 1] > 0], grow=2.0)
+    return dict(size=s, variant=v, cards=[], core=[], tubes=tubes, reach=reach)
+
 # ------------------------------------------------------------------ writing
 TEX = 16.0                  # px a world unit
 CORNERS = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
@@ -678,7 +905,7 @@ def vertices(key, lk, seed):
     pos, nrm, uv, cu = [], [], [], []
     rng = random.Random(seed)
     for c in lk['cards']:
-        if key == 'oak':
+        if key == 'oak' or key in BROADLEAF:
             x, y, z, nx, ny, nz, m, k = c
             r = rng.random()
             for u in CORNERS:
@@ -697,7 +924,7 @@ def vertices(key, lk, seed):
             for u in FROND_CORNERS:
                 pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((dx, dy, dz)); uv.append(u)
                 cu.append((KIND_FROND + 8 * (top + 2 * deep), sc, a, y / TEX))
-    kind = KIND_CORE if key == 'oak' else KIND_FLAT_CORE
+    kind = KIND_CORE if key == 'oak' or key in BROADLEAF else KIND_FLAT_CORE
     for q in lk['core']:
         for x, y, z, nx, ny, nz in q:
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((0.0, 0.0))
@@ -729,9 +956,23 @@ def write(repo, key, codes, place, looks, name):
          '# approved mockup (%s); do not edit by hand. The format is in export_p3d.py.' % name,
          'codes: [%d, %d, "%s"]' % (codes.shape[1], codes.shape[0], b64(codes.astype(np.uint8)))]
     codes, bark = with_bark(codes, key)
+    maps = None
+    if key in BROADLEAF:
+        # each variant's lumps' maps (the same at every size: the largest's), in the order the clumps' words count them
+        big = {lk['variant']: lk for lk in sorted(looks, key=lambda lk: lk['size'])}
+        codes, maps = with_maps(codes, [m for v in range(VARIANTS) for m in big[v]['maps']])
     L[-1] = 'codes: [%d, %d, "%s"]' % (codes.shape[1], codes.shape[0], b64(codes.astype(np.uint8)))
-    L.append('%s: [%s]' % ('modules' if key == 'oak' else 'frond', ', '.join('%g' % round(float(x), 4) for x in place)))
+    if key not in BARE:
+        L.append('%s: [%s]' % ('modules' if key == 'oak' or key in BROADLEAF else 'frond',
+                               ', '.join('%g' % round(float(x), 4) for x in place)))
+    if key in BROADLEAF:
+        # its leaves' style (the species of one style share its modules in the game), its clumps' lift over the body
+        # (a part of the oak's) and its leaves' light (steps off the oak's rule)
+        style, ratio, dl = broadleaf_leaves(key)
+        L += ['style: %s' % style, 'lift: %.4f' % ratio, 'light: %g' % dl]
     L.append('bark: [%s]' % ', '.join('%d' % x for x in bark))
+    if maps:
+        L.append('maps: [%s, %g, %g]' % (', '.join('%d' % x for x in maps), *(round(k, 4) for k in lump_heights(key))))
     L.append('looks:')
     for i, lk in enumerate(looks):
         pos, nrm, uv, cu = vertices(key, lk, 1000 * i + 7)
@@ -760,11 +1001,16 @@ def write(repo, key, codes, place, looks, name):
 NAMES = {'oak': 'p3d_ball.py, job %s' % OAK_JOB, 'spruce': 'p3d_spruce.py, job %s' % SPRUCE_JOB,
          'fir': 'p3d_conifers.py, jobs fir_NN', 'larch': 'p3d_conifers.py, jobs larch_NN',
          'pine': 'p3d_conifers.py, jobs pineC_NN'}
+NAMES.update({k: 'p3d_broadleaf.py, jobs %s_NN' % k for k in BROADLEAF + BARE})
 
 
 def codes_of(key):
     if key == 'oak':
         return oak_codes()
+    if key in BROADLEAF:
+        return style_codes(broadleaf_leaves(key)[0])
+    if key in BARE:
+        return np.zeros((0, 0, 4), np.uint8), []
     return pine_codes() if key == 'pine' else spruce_codes(key)
 
 
@@ -772,6 +1018,10 @@ def look_of(a):
     key, s, v, place = a
     if key == 'oak':
         return oak_look(s, v)
+    if key in BROADLEAF:
+        return broadleaf_look(s, v, key)
+    if key in BARE:
+        return bare_look(s, v, key)
     return pine_look(s, v, place) if key == 'pine' else spruce_look(s, v, place, key)
 
 

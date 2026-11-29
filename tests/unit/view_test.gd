@@ -75,6 +75,7 @@ func run() -> void:
 	_test_tree_shaders()
 	_test_tree_volumes()
 	_test_conifer_volumes()
+	_test_broadleaf_volumes()
 	_test_plan_bodies()
 	_test_blueprint_need()
 	_test_pixel_view()
@@ -2569,5 +2570,128 @@ func _test_conifer_volumes() -> void:
 		_check(held, "%s: every look's spheroid holds its fronds' roots" % id)
 	_check(drawings.size() == 4 and drawings.keys().max() < TreeVolumes.DRAWINGS,
 		"the four conifers draw their fronds each from a drawing of its own, within the shader's")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
+
+
+## The broadleaf species drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): each reads on the switch, its crown
+## its clumps and its dark core, its wood its tubes; its clumps drawn from its leaf style's set of modules (one set a
+## style, the oak's its own, all within the shader's); the acacia's leaves three quarters of a step under the oak's
+## rule and the smaller leaves' clumps lifted less (the leaves' word, CUSTOM1.w); every look's spheroid holds its
+## clumps; the dead tree has no crown, its wood outlined down to its twigs (bits 4), one surface in a chunk's mesh; and
+## the codes atlas stays within what a phone takes.
+func _test_broadleaf_volumes() -> void:
+	var ids := {}
+	for i in Trees.SPECIES.size():
+		ids[Trees.SPECIES[i].id] = i
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.switch(false)
+	TreeVolumes.use_materials([mat, wood])
+	TreeVolumes.switch(true)
+	var styles := {"plants:linden": "dots", "plants:birch": "dots", "plants:acacia": "dots", "plants:mangrove": "dots",
+		"plants:poplar": "round", "plants:apple": "round", "plants:cherry": "round", "plants:ceiba": "round",
+		"plants:bird_cherry": "blades", "plants:rowan": "blades", "plants:maple": "maple", "plants:red_maple": "maple"}
+	var sets := {}
+	var oak: int = ids.get("plants:oak", -1)
+	for id: String in styles:
+		var sp: int = ids.get(id, -1)
+		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D on the switch" % id)
+		if sp < 0 or not TreeVolumes.takes(sp):
+			continue
+		var d: int = TreeVolumes.drawing[sp]
+		_check(sets.get(styles[id], d) == d and d != TreeVolumes.drawing.get(oak, -1),
+			"%s draws its clumps from its style's modules, not the oak's" % id)
+		sets[styles[id]] = d
+		var parts := true
+		var held := true
+		var word := true
+		for lk: Dictionary in TreeVolumes.looks[sp]:
+			var r: Vector3 = lk.reach
+			var crown: Dictionary = lk.parts[0]
+			var cu: PackedFloat32Array = crown.custom
+			var kinds := {}
+			for c in range(0, cu.size(), 4):
+				var kind := int(cu[c]) % 8
+				kinds[kind] = true
+				if kind == 0:
+					var at: Vector3 = crown.pos[c >> 2]
+					held = held and (at.x * at.x + at.z * at.z) / (r.z * r.z) + pow((at.y - r.x) / r.y, 2.0) <= 1.0
+			parts = parts and kinds.keys().size() == 2 and kinds.has(0) and kinds.has(2)
+			var wcu: PackedFloat32Array = lk.parts[1].custom
+			for c in range(0, wcu.size(), 4):
+				parts = parts and int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 == 0
+			var w: float = (crown.spheroid as PackedFloat32Array)[3]
+			var light := floorf(w / 4096.0) / 4.0 - 4.0
+			var lift := (w - floorf(w / 4096.0) * 4096.0) / 1000.0
+			word = word and is_equal_approx(light, -0.75 if id == "plants:acacia" else 0.0)
+			word = word and lift > 0.8 and lift < (0.9 if styles[id] == "dots" else 1.0)
+		_check(parts, "%s: its crown its clumps and core, its wood plain tubes" % id)
+		_check(held, "%s: every look's spheroid holds its clumps" % id)
+		_check(word, "%s: its leaves' light and lift as the mockup's" % id)
+		# Its leaves lit by their lumps' true normals (export_p3d.lump_maps): each clump's word names one of its maps
+		# and how far it is from its lump's middle, its normal the way from there.
+		var mc: Vector4 = (mat.get_shader_parameter("map_cells") as PackedVector4Array)[TreeVolumes.bark[sp]]
+		var mapped := mc.z > 0.0 and mc.w >= 2.0
+		for lk: Dictionary in TreeVolumes.looks[sp]:
+			var crown: Dictionary = lk.parts[0]
+			var cu: PackedFloat32Array = crown.custom
+			for c in range(0, cu.size(), 4):
+				if int(cu[c]) % 8 == 0:
+					var tile := floorf(cu[c + 1] / 4096.0)
+					var dist := (cu[c + 1] - tile * 4096.0) / 16.0
+					var way: Vector3 = crown.nrm[c >> 2]
+					mapped = mapped and tile < mc.w and dist > 1.0 and absf(way.length() - 1.0) < 0.01
+		_check(mapped, "%s: its clumps light their leaves by their lumps' normal maps" % id)
+	_check(sets.size() == 4 and sets.values().max() < TreeVolumes.DRAWINGS,
+		"the broadleaf species draw from four sets of modules, one a style, within the shader's")
+	_check(oak >= 0 and TreeVolumes.takes(oak)
+		and (mat.get_shader_parameter("map_cells") as PackedVector4Array)[TreeVolumes.bark[oak]].z == 0.0,
+		"the oak keeps its own rule for its leaves' light (no normal maps)")
+	var lin: int = ids.get("plants:linden", -1)
+	if lin >= 0 and TreeVolumes.takes(lin):
+		# The shader undoes a tree's turn to look its leaves' normals up (COLOR's alpha, in eighths).
+		var w := WorldData.new(40, Vector2i(32, 32))
+		for z in 32:
+			for x in 32:
+				w.set_cell(x, 0, z, Mat.STONE)
+		var cols: Array[Vector2i] = [Vector2i(3, 12), Vector2i(12, 3)]
+		for col in cols:
+			Growth.place(w, col.x, 1, col.y, lin, 1.0)
+		var mesh := TreeVolumes.build(w, 0, 0)
+		var turned := mesh != null and mesh.get_surface_count() == 2
+		if turned:
+			var want := {}
+			for col in cols:
+				want[Growth.turn_of(col)] = true
+			var got := {}
+			for c: Color in mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+				got[roundi(c.a * 255.0)] = true
+			turned = got.keys().all(func(t: int) -> bool: return want.has(t)) and got.size() == want.size()
+		_check(turned, "a chunk's broadleaf trees carry their turns to the shader")
+	var dead: int = ids.get("plants:deadwood", -1)
+	_check(dead >= 0 and TreeVolumes.takes(dead), "the dead tree is drawn in 3D on the switch")
+	if dead >= 0 and TreeVolumes.takes(dead):
+		var bare := true
+		for lk: Dictionary in TreeVolumes.looks[dead]:
+			bare = bare and lk.parts[0].quads == 0 and lk.parts[1].quads == lk.quads
+			var wcu: PackedFloat32Array = lk.parts[1].custom
+			for c in range(0, wcu.size(), 4):
+				bare = bare and int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 != 0
+		_check(bare, "the dead tree has no crown, its wood outlined down to its twigs")
+		var w := WorldData.new(40, Vector2i(32, 32))
+		for z in 32:
+			for x in 32:
+				w.set_cell(x, 0, z, Mat.STONE)
+		Growth.place(w, 8, 1, 8, dead, 1.0)
+		var mesh := TreeVolumes.build(w, 0, 0)
+		_check(mesh != null and mesh.get_surface_count() == 1 and mesh.surface_get_material(0) == wood,
+			"a chunk's dead tree is its wood alone, drawn by the wood's material")
+	var tex: Texture2D = mat.get_shader_parameter("codes")
+	_check(tex != null and tex.get_width() <= TreeVolumes.ATLAS_W and tex.get_height() <= 2048,
+		"the drawings' atlas stays within what a phone takes")
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)

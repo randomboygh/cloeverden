@@ -119,17 +119,29 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   2 and 4 of the library's `planning/trees-pseudo-3d/plan.md`), behind the switch «Trees in 3D» of «Testing» → «Debug»
   (`Settings.volume_trees`, off by default; a playtest switch, kept in developer mode): a species whose `look.yaml`
   names a `volume` file (`volume.yaml`, written by `tools/art/trees/src/export_p3d.py` from its approved mockup: the
-  oak, the spruce, the fir, the larch and the pine) is drawn as its tree laid out in 3D instead of its pictures, which
+  oak, the spruce, the fir, the larch, the pine, the broadleaf species from the linden to the mangrove, and the dead
+  tree, wood alone) is drawn as its tree laid out in 3D instead of its pictures, which
   leave it out (`TreeSprites.build`'s `drawn`; a felled one still falls as its picture, `TreeHits`). The files are read
   the first time the switch is on (`switch`, `use_materials`). Each look's mesh comes ready (its corners in the tree's
   own frame, 4 a quad, its crown's quads before its wood's): a chunk's trees are those turned by their turn and moved to
   their feet, appended into one mesh of two surfaces, the crowns' and the wood's, with no loop over the corners in
   GDScript (`build`), as a step of its own after the chunk's other parts (the paint queue's item 3,
   `ChunkStreamer._apply_volumes`; turning the switch draws every chunk's trees again a chunk a step, item 4). A corner
-  is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid (CUSTOM1; floats, see
-  [pitfalls](../rendering/pitfalls.md)), the foot in UV2, the species' ramp row, drawing and bark map in COLOR. The
-  shader keeps each quad by its kind: a clump of leaves (the oak's card of a leaf module, facing the camera, `LIFT`
-  nearer than its place on the crown's body, lit leaf by leaf by the body's normal), a frond (a conifer's one frond
+  is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid and the look's leaves (CUSTOM1; floats, see
+  [pitfalls](../rendering/pitfalls.md)), the foot in UV2, the species' ramp row, drawing and bark map and the tree's
+  turn in COLOR. The shader keeps each quad by its kind: a clump of leaves (a broadleaf's card of a leaf module, facing
+  the camera, `LIFT` x the species' `lift` nearer than its place on the crown's body, lit leaf by leaf by the body's
+  normal, its `light` steps off the oak's: the acacia's leaves a step darker, its flat crown at the oak's light a pale
+  plate; both packed in the spheroid's 4th float, `TreeVolumes.leaf_word`; the oak turns its clump's normal by the
+  body's curvature toward the leaf, a broadleaf looks the leaf's true normal up in its lump's normal map, `map_cells`:
+  each crown lump's outward normal by the way from its middle in the lump's own frame (its height over the middle and
+  under it as parts of its radius, `map_heights`: by the world's way a flat acacia's clumps all lay within a few texels
+  of the middle's level), 64 texels square, octahedral, its nearest texel, the tree's turn undone; the curvature left
+  a fifth of the acacia's leaves and an eighth of the maple's and the ceiba's a step darker than the mockup, with the
+  maps the one-lump crowns' leaves are within half a step of it and 94 % of the maple's and the ceiba's (the rest where
+  two lumps meet); the modules are a leaf style's, dots, round, blades, maple or
+  the oak's own, one set shared by the species of the style, up to `DRAWINGS` sets and `BARKS` bark maps in the codes
+  atlas, its drawings side by side in rows at most `ATLAS_W` wide), a frond (a conifer's one frond
   drawing laid along its branch, `FROND_LIFT` nearer the camera along the view's ray than its place, as the mockup's
   fronds hide the wood up to 2 px of height + depth behind them, or a thin trunk's top and a pine's twigs peep through;
   a pine's fronds in tufts at its twigs' ends, a tuft lit as its umbrella's ball), the dark core inside the crown (the
@@ -137,7 +149,11 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   limb, a root, its bark read from the species' bark map round and along it, its rim and halftones as the pictures'
   bark; a pine's wood a band darker where its own crown stands between it and the sun, as the mockup shades it: the
   export finds it for 16 suns round the tree, `CROWN_SHADE_AZ`, since the casters sunk to the spheroid's far side leave
-  the wood inside the crown lit). The wood is drawn by the shader's `TUBES` copy a pixel thinner, marking 4 in the
+  the wood inside the crown lit; the dead tree's twigs, a tube's bit 4, keep an outline down to `TWIG_OUTLINE_R` of
+  radius instead of `OUTLINE_R`, or they read as a haze, as in the mockup; its tubes are exported as wide as the
+  mockup draws them, `export_p3d.wide_r`: a twig a pixel wider, so that it keeps a pale middle within its outline, and
+  a prism of 3 faces as wide on average as a round tube). The wood is drawn by the shader's `TUBES` copy a pixel
+  thinner, marking 4 in the
   stencil (over 2, as a crown's 3, for the player's silhouette), and its outline by its `TUBES` + `OUTLINE` copy as the
   next pass (`TreeVolumes.variant`), transparent so that it comes after everything opaque: the whole tubes' rim, only
   where no wood marked the stencil, so the line goes round the trunk, limbs and roots together and never across them
@@ -157,8 +173,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   larch's) evenly (`_even_tiers`: gaps within 12 % of the even one, radii narrowing evenly by the height within 4 %,
   each narrower than the one under it): the spruce mockup's 2nd and 3rd tiers widened to the lowest one's width over a
   narrow 4th read as a missing tier, its place in shade. A dense wood's chunk is ~10–13 thousand corners of oaks and
-  spruces, up to ~22 thousand in a pine wood (a thick pine is 1163 quads, a thick spruce 658), 1–3.4 ms to build on a PC
-  (the pictures' ~0.2 ms); a pine wood or a taiga in view is ~1.15 million corners, ~80 MB.
+  spruces, up to ~22 thousand in a pine wood (a thick pine is 1163 quads, a thick spruce 658, a thick maple ~1100, a
+  thick ceiba ~1200–1280, the other broadleaf species 370–670), 1–3.4 ms to build on a PC (the pictures' ~0.2 ms); a
+  pine wood or a taiga in view is ~1.15 million corners, ~80 MB. The 18 species' `volume.yaml` are ~15 MB of text.
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that

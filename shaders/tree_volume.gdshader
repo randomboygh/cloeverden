@@ -1,22 +1,28 @@
 // The trees drawn in 3D (TreeVolumes; the pseudo-3D trees, plan step 2): a chunk's trees as one mesh of quads, each
 // kept by its kind (CUSTOM0.x, see tools/art/trees/src/export_p3d.py, which wrote them from the approved mockups):
-//   a clump of leaves (the oak's): a card of one of the 8 leaf modules (codes), facing the camera at its place on the
-//     crown's body, lit leaf by leaf by the body's normal where the leaf lies (p3d_ball.py's light 'mix' with SM5: the
-//     facing's steps joined by straight lines, a leaf's own random a quarter step, half a step by the leaf's side of
-//     its clump, a soft heart), the dark disc under its leaves by the clump's own normal;
+//   a clump of leaves (the oak's, the broadleaf species'): a card of one of the 8 leaf modules of its species' style
+//     (codes), facing the camera at its place on the crown's body, lit leaf by leaf by the body's normal where the
+//     leaf lies (p3d_ball.py's light 'mix' with SM5: the facing's steps joined by straight lines, a leaf's own random
+//     a quarter step, half a step by the leaf's side of its clump, a soft heart), the dark disc under its leaves by the
+//     clump's own normal; a broadleaf species' leaves as p3d_broadleaf.py lights them: each by its lump's true normal
+//     where it lies (the lump's normal map, map_cells), a dot's side of its clump by where it lies (none near the
+//     middle), the maple's outline half a step darker, the leaves of a species some steps off the oak's rule (the
+//     acacia's flat top), its clumps' lift over the body a part of the oak's (smaller leaves);
 //   a frond (the spruce's, the fir's, the larch's, the pine's): the one frond drawing laid in 3D along its branch
 //     (p3d_spruce.py: the edge toward the camera rolled up, mirrored when it grows to the right, its contour drawn
 //     again where it ends on the screen), lit as conifer21's fronds are (the band of the crown's normal there, the
 //     half turned from the sun a step darker, its strokes and its root third darker, a lit tip lighter); a pine's tuft
 //     by its umbrella's ball instead (conifer21: each pixel by its place in the ellipse the umbrella's fronds cover on
 //     the screen, lit softly from above, BALL_WRAP), its root third not darker (nothing over it);
-//   the dark core inside the crown: the oak's lit as the body two steps under its leaves, the spruce's one flat dark
+//   the dark core inside the crown: the oak's (a broadleaf's, round each ball of its body) lit as the body two steps
+//     under its leaves, the spruce's one flat dark
 //     step behind all its fronds (its far side alone);
 //   a tube: the trunk, a limb, a root, its bark lying on it (p3d_tubes.py: the relief read from the species' bark
 //     map at its place round and along the tube, so it turns with the tree, the pine's trunk down to RELIEF_LOW
 //     thick (pine_pr2.RELIEF_R); the steps by its normal and the sun, a
 //     step darker in a shadow, never darker than its turned-away side; its rim a step darker, a halftone beside a
-//     darker step), and the wood's outline one even tone round the trunk, limbs and roots together (OUTLINE).
+//     darker step), and the wood's outline one even tone round the trunk, limbs and roots together (OUTLINE), the
+//     dead tree's down to its twigs (TWIG_OUTLINE_R: a twig a pixel or two wide all in the outline's tone).
 // The copies (TreeVolumes.variant): the crowns' (cards and core: this code as it is), the wood's (TUBES: the tubes a
 // pixel thinner, marking 4 in the stencil), the wood's outline (TUBES and OUTLINE, the wood's next pass: the tubes
 // whole, drawn after everything opaque only where no tube marked the stencil and only at a tube's own rim, so the
@@ -59,13 +65,18 @@ uniform ivec2 ramps_at;
 uniform sampler2D codes : filter_nearest;
 // A frond drawing (TreeVolumes.DRAWINGS): its cell in `codes` (x, y, w, h), its rachis (root x, y, axis x, y; px of
 // the drawing) and (its length, its half widths on the right and the left of the rachis, the length it is laid in 3D).
-uniform vec4 frond_cells[4];
-uniform vec4 frond_axes[4];
-uniform vec4 frond_sizes[4];
+uniform vec4 frond_cells[8];
+uniform vec4 frond_axes[8];
+uniform vec4 frond_sizes[8];
 // A set of leaf modules: where it begins in `codes` (x, y) and the middle of a module (x, y).
-uniform vec4 module_cells[4];
+uniform vec4 module_cells[8];
 // A bark map (TreeVolumes.bark): its cell in `codes` (x, y, its columns round a tube, its rows along it).
-uniform vec4 bark_cells[8];
+uniform vec4 bark_cells[32];
+// A broadleaf species' crown lumps' normal maps (by its bark map's index; export_p3d.lump_maps): where the first is
+// in `codes` (x, y), how many a row (0: none, the oak's rule) and how many; and its lumps' heights over their middles
+// and under them as parts of their radii (the maps are by the way from the middle in a lump's own frame).
+uniform vec4 map_cells[32];
+uniform vec2 map_heights[32];
 // Trees shaken, falling (TreeHits, as tree.gdshader's): a falling tree's mesh is left out until rebuilt (TreeHits
 // draws it falling as its picture).
 uniform vec4 shakes[4];
@@ -87,6 +98,8 @@ const float LEAF_JITTER = 0.05;
 const float LEAF_SIDE = 0.5;
 const float HEART_D = 0.75;
 const float HEART_ADD = 0.5;
+// The maple's leaf outline (a code's role 3) this much under the others' (module_maple.OUT_EXTRA).
+const float MAPLE_OUT = 0.5;
 // The oak's core: its bands (p3d_ball.BANDS), two steps under the leaves.
 const vec4 CORE_BANDS = vec4(0.62, 0.30, 0.0, -0.35);
 // How much nearer the camera a clump stands than its place, along the view's ray (px; p3d_ball.LIFT is 13 of
@@ -145,6 +158,10 @@ const float BARK_PLAIN = 1.6;
 const float BARK_SIDE = 0.8;
 const float BARK_RIM = 0.86;
 const float OUTLINE_R = 1.25;
+// The dead tree's (a tube's bits 4): its outline reaches its twigs (p3d_broadleaf.TWIG_OUTLINE_R), all its wood seen.
+const float TWIG_OUTLINE_R = 0.5;
+// A lump's normal map: its texels square (export_p3d.MAP_N).
+const float MAP_N = 64.0;
 const float OUTLINE_TONE = 1.5;
 const float OUTLINE_RIM = 1.5;
 const float OUTLINE_DOWN = 0.7071;
@@ -154,15 +171,16 @@ varying vec2 src;
 // A frond's place on its card: along the rachis (0..1) and across it (px, + on the side its edge axis points); a
 // pine's wood: x 1 where its crown hides the sun (CROWN_SHADE_AZ).
 varying vec2 card;
-// kind, its bits (a clump's module, a frond's leader / inner ring), the drawing, and a clump's curvature or a tube's
-// radius.
+// kind, its bits (a clump's module, a frond's leader / inner ring), the drawing, and a clump's curvature (a
+// broadleaf's: its middle's distance from its lump's, px) or a tube's radius.
 varying flat vec4 kind;
 #ifndef CASTER
 varying vec3 world_pos;
 varying vec3 foot_pos;
 varying vec2 light_xz;
 varying vec3 nrm;
-// A clump's own random; a frond's band, facing and its side axis' facing to the sun, 1 for the leader.
+// A clump's own random, its leaves' light off the oak's and its lump's map (x, y + 4096 x its tree's turn; x -1 for
+// none); a frond's band, facing and its side axis' facing to the sun, 1 for the leader.
 varying flat vec4 lit_data;
 varying flat float ramp_row;
 varying vec4 lamp_gain;
@@ -182,6 +200,42 @@ float lin(float d) {
 		return 3.0 + (d - LIN_D.y) / (LIN_D.z - LIN_D.y);
 	}
 	return min(4.0 + (d - LIN_D.z) / (LIN_D.w - LIN_D.z), 5.0);
+}
+
+// A look's leaves (CUSTOM1.w, TreeVolumes.leaf_word): its clumps' lift as a part of the oak's (thousandths) and its
+// leaves' light off the oak's rule (quarter steps + 16, x 4096).
+float leaf_lift(float w) {
+	return (w - floor(w / 4096.0) * 4096.0) / 1000.0;
+}
+
+float leaf_light(float w) {
+	return floor(w / 4096.0) / 4.0 - 4.0;
+}
+
+// A lump's normal map (export_p3d.lump_maps: MAP_N texels square at `at` in codes, octahedral, y up): its outward
+// normal the way `v` goes from its middle, both in its tree's own frame, its nearest texel (4 mixed came within half
+// a step of the mockup for 2 % more of the acacia's leaves, at 4 reads a leaf); the map is by the way in the lump's
+// own frame, its height over the middle / heights.x, under it / heights.y.
+vec3 lump_normal(vec2 at, vec3 v, vec2 heights) {
+	v.y /= v.y > 0.0 ? heights.x : heights.y;
+	vec3 a = v / max(abs(v.x) + abs(v.y) + abs(v.z), 1e-6);
+	vec2 f = a.y >= 0.0 ? a.xz
+		: (1.0 - abs(a.zx)) * vec2(a.x >= 0.0 ? 1.0 : -1.0, a.z >= 0.0 ? 1.0 : -1.0);
+	vec2 c = clamp(floor((f + 1.0) * (0.5 * MAP_N)), vec2(0.0), vec2(MAP_N - 1.0));
+	return normalize(texelFetch(codes, ivec2(at + c), 0).rgb * (255.0 / 127.5) - 1.0);
+}
+
+// A world direction in a tree's own frame: its turn (whole eighths, TreeVolumes.build) undone.
+vec3 untwist(vec3 v, float turn) {
+	float a = turn * (PI / 4.0);
+	float ca = cos(a);
+	float sa = sin(a);
+	return vec3(ca * v.x + sa * v.z, v.y, ca * v.z - sa * v.x);
+}
+
+// A tube's outline reaches down to this radius (px): the dead tree's twigs too (its bits 4).
+float outline_r(float bits) {
+	return mod(floor(bits / 4.0), 2.0) > 0.5 ? TWIG_OUTLINE_R : OUTLINE_R;
 }
 
 float frond_band(float d) {
@@ -233,9 +287,10 @@ void vertex() {
 	vec3 sway = vec3(0.0);
 #ifdef TUBES
 #ifndef OUTLINE
-	if (k == KIND_TUBE && cu.y >= OUTLINE_R) {
-		// A pixel thinner: the OUTLINE pass draws its last pixel round all the wood together.
-		p -= normalize(NORMAL) / TEXELS;
+	if (k == KIND_TUBE && cu.y >= outline_r(bits)) {
+		// A pixel thinner (a twig thinner than that, all of it): the OUTLINE pass draws its last pixel round all the
+		// wood together.
+		p -= normalize(NORMAL) * (min(cu.y, 1.0) / TEXELS);
 	}
 #endif
 #else
@@ -257,8 +312,20 @@ void vertex() {
 	card = vec2(0.0);
 	src = UV;
 #ifndef CASTER
-	lit_data = vec4(cu.z, 0.0, 0.0, 0.0);
+	lit_data = vec4(cu.z, leaf_light(CUSTOM1.w), -1.0, 0.0);
 	nrm = NORMAL;
+	float species = round(COLOR.b * 255.0);
+	vec4 lumps = map_cells[int(species)];
+	if (k == KIND_CLUMP && lumps.z > 0.5) {
+		// A broadleaf's clump: its word (cu.y) its lump's map x 4096 + how far its middle is from the lump's (1/16
+		// px), its normal the way from there; the map's place in `codes` (z, w + 4096 x the tree's turn: COLOR.a),
+		// its species (map_heights) for the drawing's index, which a clump's light does not need.
+		float tile = floor(cu.y / 4096.0);
+		kind.z = species;
+		kind.w = (cu.y - tile * 4096.0) / 16.0;
+		vec2 at0 = lumps.xy + vec2(mod(tile, lumps.z), floor(tile / lumps.z)) * MAP_N;
+		lit_data.zw = vec2(at0.x, at0.y + 4096.0 * round(COLOR.a * 255.0));
+	}
 	if (k == KIND_TUBE && mod(floor(bits / 2.0), 2.0) > 0.5) {
 		// A pine's wood: whether its crown hides the sun from this corner (card.x, its crown's shade; cu.z: the
 		// corner's azimuth round the axis in its tree's own frame, 256ths of a turn, + 256 x the bits of the
@@ -287,8 +354,9 @@ void vertex() {
 		vec3 e2 = cross(lw, e1);
 		at = p + (e1 * off.x - e2 * off.y) / TEXELS;
 #else
-		// Nearer the camera than its place (LIFT), its middle on the middle of a pixel, facing the camera.
-		vec3 c = p + toward * (LIFT / TEXELS);
+		// Nearer the camera than its place (LIFT, a part of it for smaller leaves: leaf_lift), its middle on the
+		// middle of a pixel, facing the camera.
+		vec3 c = p + toward * (LIFT * leaf_lift(CUSTOM1.w) / TEXELS);
 		vec2 cs = screen_plane(c) * TEXELS;
 		vec2 cf = floor(cs) + 0.5 - cs;
 		c += (right * cf.x + down * cf.y) / TEXELS;
@@ -502,7 +570,7 @@ void fragment() {
 		// ground) its bark.
 		vec3 n = normalize(nrm);
 		float nv = dot(n, to);
-		if (r < OUTLINE_R || sqrt(max(1.0 - nv * nv, 0.0)) < 1.0 - OUTLINE_RIM / r) {
+		if (r < outline_r(kind.y) || sqrt(max(1.0 - nv * nv, 0.0)) < 1.0 - OUTLINE_RIM / r) {
 			discard;
 		}
 		vec2 out2 = screen_plane(n);
@@ -553,9 +621,18 @@ void fragment() {
 			}
 			vec3 n = normalize(nrm);
 			float dm = dot(n, L);
+			// A broadleaf's: its lump's normal by the way from its middle (lit_data.zw: its map, the tree's turn).
+			bool mapped = lit_data.z >= 0.0;
+			float turn = floor(lit_data.w / 4096.0);
+			vec2 at0 = vec2(lit_data.z, lit_data.w - 4096.0 * turn);
+			vec2 heights = map_heights[di];
+			vec3 lt = untwist(L, turn);
+			if (mapped) {
+				dm = dot(lump_normal(at0, untwist(n, turn), heights), lt);
+			}
 			if ((a & 16) == 0) {
 				// The dark disc under the leaves.
-				tone = max(1.0, round(lin(dm) - 1.0));
+				tone = max(1.0, round(lin(dm) + lit_data.y - 1.0));
 				shade_tone = 1.0;
 			} else {
 				// The leaf's normal: the body's where the leaf lies on the card (its middle, px from the clump's).
@@ -565,8 +642,13 @@ void fragment() {
 				float den = view_squash * view_squash + view_slope * view_slope;
 				vec3 down = vec3(-view_up.x, 0.0, -view_up.y) * (view_squash / den) - vec3(0.0, view_slope / den, 0.0);
 				vec3 delta = right * lp.x + down * lp.y;
-				vec3 nl = normalize(n + (delta - n * dot(delta, n)) * kind.w);
-				float d = dot(nl, L);
+				float d;
+				if (mapped) {
+					d = dot(lump_normal(at0, untwist(n * kind.w + delta, turn), heights), lt);
+				} else {
+					// The oak's: the clump's normal turned by the body's curvature (kind.w) toward where the leaf lies.
+					d = dot(normalize(n + (delta - n * dot(delta, n)) * kind.w), L);
+				}
 				float own = lit_data.x * 97.0;
 				float jit = (hash12(lp + own) * 2.0 - 1.0) * LEAF_JITTER;
 				float r = hash12(lp.yx * 1.7 + own + 11.0);
@@ -575,15 +657,22 @@ void fragment() {
 				float ang = g.b * 255.0 / 256.0 * TAU;
 				vec2 light2 = normalize(screen_plane(L) + vec2(1e-5, 0.0));
 				float f = cos(ang) * light2.x + sin(ang) * light2.y;
-				if ((a & 8) != 0) {
+				if ((a & 64) != 0) {
+					// A dot: its side is where it lies, none near the middle (module123.facing).
+					f *= min(1.0, length(lp) / 4.0);
+				} else if ((a & 8) != 0) {
 					f = max(f, 0.5);
 				}
 				float side = LEAF_SIDE * (f > 0.2 ? 1.0 : (f > -0.5 ? 0.0 : -1.0));
-				float b = round((lin(d + jit) + jt + side) * 4.0) / 4.0;
-				float bs = round((lin(min(d, LIN_D.x) + jit) + jt + side) * 4.0) / 4.0;
-				bool body = (a & 3) == 1;
-				tone = body ? b : b - 1.0;
-				shade_tone = body ? bs : bs - 1.0;
+				// The species' leaves some steps off the oak's rule (lit_data.y, p3d_broadleaf.DL).
+				float b = round((lin(d + jit) + jt + lit_data.y + side) * 4.0) / 4.0;
+				float bs = round((lin(min(d, LIN_D.x) + jit) + jt + lit_data.y + side) * 4.0) / 4.0;
+				int role = a & 3;
+				bool body = role == 1;
+				// The outline and the vein a step under the body, the maple's outline (role 3) half a step more.
+				float drop = body ? 0.0 : (role == 3 ? 1.0 + MAPLE_OUT : 1.0);
+				tone = b - drop;
+				shade_tone = bs - drop;
 				if (d > HEART_D && body && (a & 4) != 0) {
 					tone = min(6.0, b + HEART_ADD);
 				}

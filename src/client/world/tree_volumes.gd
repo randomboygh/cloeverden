@@ -12,8 +12,9 @@ extends RefCounted
 ## Each look's mesh comes ready from the file (its corners in the tree's own frame, see export_p3d.py): a tree is it
 ## turned by its turn (Growth.turn_of) and moved to its foot, and the trees of a chunk are those appended, with no loop
 ## over the corners here (the arrays are turned and joined by the engine). A corner takes 68 bytes: its position,
-## normal, uv and foot (UV2) as the engine keeps them, its tree's (COLOR) a byte each, its own (CUSTOM0) and its
-## crown's spheroid (CUSTOM1) as floats (as halves the Compatibility renderer reads only their first two, see
+## normal, uv and foot (UV2) as the engine keeps them, its tree's (COLOR: its species' ramp row, drawing, bark map and
+## its turn, which a broadleaf's leaves undo to look their lump's normal up in its map) a byte each, its own (CUSTOM0)
+## and its crown's spheroid (CUSTOM1) as floats (as halves the Compatibility renderer reads only their first two, see
 ## docs/systems/rendering/pitfalls.md).
 ##
 ## The files are read the first time the switch is on (switch, use_materials): a player who never turns it on pays
@@ -27,8 +28,12 @@ const WorldCells := preload("res://src/shared/world/world_cells.gd")
 const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
 
 const CELL := WorldCells.CELL
-## How many frond drawings and sets of leaf modules the shader takes (its uniform arrays).
-const DRAWINGS := 4
+## How many frond drawings and sets of leaf modules the shader takes (its uniform arrays; the broadleaf species of
+## one leaf style share its set), and how many bark maps (one a species).
+const DRAWINGS := 8
+const BARKS := 32
+## The codes atlas's width at most (px): the species' drawings side by side in rows.
+const ATLAS_W := 1024
 ## The most quads a chunk's mesh may have (its index array is cut from one made once).
 const MAX_QUADS := 1 << 16
 ## World units the shader lays a card out past its place (a clump's half side and LIFT, the wind): the margin
@@ -39,12 +44,14 @@ const CARD_ROOM := 1.2
 static var on := false
 ## Species index -> its looks (as look.yaml's): {quads, reach: Vector3 (y of the middle, half height, radius: a
 ## spheroid about the trunk holding the crown, world units), parts: the crown's (cards and core) and the wood's
-## (tubes), each {quads, pos, nrm, uv, custom, col and spheroid (its corners' COLOR and CUSTOM1, the same for every
-## tree of the look)}}.
+## (tubes), each {quads, pos, nrm, uv, custom, tone and spheroid (its corners' COLOR but the turn and CUSTOM1, the
+## same for every tree of the look)}}.
 static var looks := {}
-## Species index -> the drawing its looks use (an index of the shader's arrays: a frond's or a set of modules').
+## Species index -> the drawing its looks use (an index of the shader's arrays: a frond's or a set of modules'; 0 for
+## a bare tree, which has none).
 static var drawing := {}
-## Species index -> its bark map (an index of the shader's bark_cells).
+## Species index -> its bark map (an index of the shader's bark_cells, and of map_cells: a broadleaf's crown lumps'
+## normal maps).
 static var bark := {}
 ## The drawings of all the species as codes (see export_p3d.py), one atlas.
 static var codes: ImageTexture
@@ -102,8 +109,10 @@ static func setup() -> bool:
 	codes = null
 	var pics := []
 	var modules := []
+	var styles := {}
 	var fronds := []
 	var barks := []
+	var maps := []
 	for i in Trees.SPECIES.size():
 		var p: Dictionary = Trees.SPECIES[i].pictures
 		if p.is_empty() or str(p.get("volume", "")) == "":
@@ -130,7 +139,7 @@ static func setup() -> bool:
 			# The wood's quads last (export_p3d.py): a tube's kind (CUSTOM0.x) is 4.
 			var cut := (quads - wood) * 4
 			if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or wood <= 0 \
-					or wood >= quads or int(custom[cut * 4]) % 8 != 4 or int(custom[cut * 4 - 4]) % 8 == 4:
+					or wood > quads or int(custom[cut * 4]) % 8 != 4 or (cut > 0 and int(custom[cut * 4 - 4]) % 8 == 4):
 				mine.clear()
 				break
 			var parts := []
@@ -141,67 +150,98 @@ static func setup() -> bool:
 		if mine.is_empty():
 			push_warning("tree volumes: the looks of %s do not match their quads" % p.volume)
 			continue
-		if data.has("modules") and modules.size() < DRAWINGS:
+		if barks.size() >= BARKS:
+			push_warning("tree volumes: no room for the bark of %s" % p.volume)
+			continue
+		# A broadleaf species' modules are its leaf style's (export_p3d.style_codes): one set a style; the oak's own.
+		var style := str(data.get("style", ""))
+		if data.has("modules") and styles.has(style):
+			drawing[i] = styles[style]
+		elif data.has("modules") and modules.size() < DRAWINGS:
 			drawing[i] = modules.size()
+			styles[style] = drawing[i]
 			modules.append([pics.size(), data.modules])
 		elif data.has("frond") and fronds.size() < DRAWINGS:
 			drawing[i] = fronds.size()
 			fronds.append([pics.size(), data.frond])
+		elif not data.has("modules") and not data.has("frond"):
+			drawing[i] = 0
 		else:
 			continue
 		looks[i] = mine
 		bark[i] = pics.size()
 		barks.append(data.bark)
+		# A broadleaf's crown lumps' normal maps: where in its codes, how many a row (none: 0, the oak's rule), how
+		# many, and its lumps' heights over their middles and under them (the frame the maps are by).
+		var m: Variant = data.get("maps")
+		maps.append(m if m is Array and m.size() == 6 and int(m[2]) > 0 and float(m[4]) > 0.0 and float(m[5]) > 0.0
+			else [0, 0, 0, 0, 1, 1])
 		pics.append(img)
-		# The look's own, the same for each of its trees: its species' ramp row, drawing and bark map (COLOR), its
-		# crown's spheroid (CUSTOM1: its middle's height over the foot, half height, radius).
+		# The look's own, the same for each of its trees: its species' ramp row, drawing and bark map (COLOR, the
+		# tree's turn added by build), its crown's spheroid (CUSTOM1: its middle's height over the foot, half height,
+		# radius) and its leaves.
 		var tone := Color(TreeSprites.ramp_rows.get(i, 0) / 255.0, drawing[i] / 255.0, bark[i] / 255.0, 0.0)
+		var leaves := leaf_word(data)
 		for lk: Dictionary in mine:
 			var r: Vector3 = lk.reach
-			var one := PackedFloat32Array([r.x, r.y, r.z, 0.0]).to_byte_array()
+			var one := PackedFloat32Array([r.x, r.y, r.z, leaves]).to_byte_array()
 			for part: Dictionary in lk.parts:
-				var n: int = part.pos.size()
-				var col := PackedColorArray()
-				col.resize(n)
-				col.fill(tone)
-				part.col = col
-				part.spheroid = _repeat(one, n).to_float32_array()
+				part.tone = tone
+				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 	if pics.is_empty():
 		return false
-	# The atlas: the drawings one under the other.
+	# The atlas: the drawings side by side in rows at most ATLAS_W wide (one under the other, it outgrew what a phone
+	# takes).
 	var w := 1
-	var h := 0
-	var at := []
+	var x := 0
+	var y := 0
+	var row_h := 0
+	var at: Array[Vector2i] = []
 	for img: Image in pics:
-		at.append(h)
-		w = maxi(w, img.get_width())
-		h += img.get_height()
-	var a := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+		if x > 0 and x + img.get_width() > ATLAS_W:
+			x = 0
+			y += row_h
+			row_h = 0
+		at.append(Vector2i(x, y))
+		x += img.get_width()
+		w = maxi(w, x)
+		row_h = maxi(row_h, img.get_height())
+	var a := Image.create_empty(w, y + row_h, false, Image.FORMAT_RGBA8)
 	for k in pics.size():
-		a.blit_rect(pics[k], Rect2i(Vector2i.ZERO, pics[k].get_size()), Vector2i(0, at[k]))
+		a.blit_rect(pics[k], Rect2i(Vector2i.ZERO, pics[k].get_size()), at[k])
 	codes = ImageTexture.create_from_image(a)
 	var cells := PackedVector4Array()
 	var axes := PackedVector4Array()
 	var sizes := PackedVector4Array()
 	var mods := PackedVector4Array()
 	var bks := PackedVector4Array()
+	var lumps := PackedVector4Array()
+	var heights := PackedVector2Array()
 	for v in [cells, axes, sizes, mods]:
 		v.resize(DRAWINGS)
-	bks.resize(DRAWINGS * 2)
+	bks.resize(BARKS)
+	lumps.resize(BARKS)
+	heights.resize(BARKS)
+	heights.fill(Vector2.ONE)
 	for k in barks.size():
 		var b: Array = barks[k]
-		bks[k] = Vector4(float(b[0]), float(b[1]) + float(at[k]), float(b[2]), float(b[3]))
+		bks[k] = Vector4(float(b[0]) + at[k].x, float(b[1]) + at[k].y, float(b[2]), float(b[3]))
+		var mp: Array = maps[k]
+		if int(mp[2]) > 0:
+			lumps[k] = Vector4(float(mp[0]) + at[k].x, float(mp[1]) + at[k].y, float(mp[2]), float(mp[3]))
+			heights[k] = Vector2(float(mp[4]), float(mp[5]))
 	for k in fronds.size():
 		var f: Array = fronds[k][1]
-		var y0 := float(at[fronds[k][0]])
-		cells[k] = Vector4(float(f[0]), float(f[1]) + y0, float(f[2]), float(f[3]))
+		var o: Vector2i = at[fronds[k][0]]
+		cells[k] = Vector4(float(f[0]) + o.x, float(f[1]) + o.y, float(f[2]), float(f[3]))
 		axes[k] = Vector4(float(f[4]), float(f[5]), float(f[6]), float(f[7]))
 		sizes[k] = Vector4(float(f[8]), float(f[9]), float(f[10]), float(f[11]))
 	for k in modules.size():
 		var m: Array = modules[k][1]
-		mods[k] = Vector4(float(m[0]), float(m[1]) + float(at[modules[k][0]]), float(m[3]), float(m[4]))
+		var o: Vector2i = at[modules[k][0]]
+		mods[k] = Vector4(float(m[0]) + o.x, float(m[1]) + o.y, float(m[3]), float(m[4]))
 	_uniforms = {"codes": codes, "frond_cells": cells, "frond_axes": axes, "frond_sizes": sizes, "module_cells": mods,
-		"bark_cells": bks}
+		"bark_cells": bks, "map_cells": lumps, "map_heights": heights}
 	if _quads.is_empty():
 		_quads.resize(MAX_QUADS * 6)
 		for q in MAX_QUADS:
@@ -213,6 +253,15 @@ static func setup() -> bool:
 			_quads[q * 6 + 4] = b + 2
 			_quads[q * 6 + 5] = b + 3
 	return true
+
+
+## A look's leaves for the shader (CUSTOM1.w, tree_volume.gdshader's leaf_lift and leaf_light): its clumps' lift as a
+## part of the oak's (volume.yaml's `lift`), in thousandths, + 4096 x (its leaves' light off the oak's rule, `light`,
+## in quarter steps + 16).
+static func leaf_word(data: Dictionary) -> float:
+	var lift := clampf(float(data.get("lift", 1.0)), 0.0, 4.0)
+	var light := clampf(float(data.get("light", 0.0)), -4.0, 3.75)
+	return roundf(lift * 1000.0) + 4096.0 * (roundf(light * 4.0) + 16.0)
 
 
 ## `one` repeated `n` times.
@@ -274,9 +323,10 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		if quads + lk.quads > MAX_QUADS:
 			break
 		var p := Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL
-		var t := Transform3D(Basis(Vector3.UP, -Growth.turn_of(c) * PI / 4.0), p)
+		var turn := Growth.turn_of(c)
+		var t := Transform3D(Basis(Vector3.UP, -turn * PI / 4.0), p)
 		for k in surfaces.size():
-			surfaces[k].add(lk.parts[k], t, Vector2(p.x, p.z))
+			surfaces[k].add(lk.parts[k], t, Vector2(p.x, p.z), turn)
 		var r: Vector3 = lk.reach
 		quads += lk.quads
 		lo = lo.min(p + Vector3(-r.z, 0.0, -r.z))
@@ -298,7 +348,7 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 
 
 ## A surface of a chunk's mesh as its trees' parts are appended to it (build): the part of a look turned and moved
-## to its tree's foot by `t`, the foot (UV2) its own.
+## to its tree's foot by `t`, the foot (UV2) and the turn (COLOR's alpha, in eighths: Growth.turn_of) its own.
 class _Surface:
 	var pos := PackedVector3Array()
 	var nrm := PackedVector3Array()
@@ -308,18 +358,23 @@ class _Surface:
 	var custom := PackedFloat32Array()
 	var spheroid := PackedFloat32Array()
 	var quads := 0
+	var _foot := PackedVector2Array()
+	var _tone := PackedColorArray()
 
-	func add(part: Dictionary, t: Transform3D, foot: Vector2) -> void:
+	func add(part: Dictionary, t: Transform3D, foot: Vector2, turn: int) -> void:
+		var n: int = part.pos.size()
 		pos.append_array(t * (part.pos as PackedVector3Array))
 		nrm.append_array(Transform3D(t.basis, Vector3.ZERO) * (part.nrm as PackedVector3Array))
 		uv.append_array(part.uv)
 		custom.append_array(part.custom)
-		col.append_array(part.col)
 		spheroid.append_array(part.spheroid)
-		var f := PackedVector2Array()
-		f.resize(part.pos.size())
-		f.fill(foot)
-		uv2.append_array(f)
+		var tone: Color = part.tone
+		_tone.resize(n)
+		_tone.fill(Color(tone.r, tone.g, tone.b, turn / 255.0))
+		col.append_array(_tone)
+		_foot.resize(n)
+		_foot.fill(foot)
+		uv2.append_array(_foot)
 		quads += part.quads
 
 	## Its arrays as a mesh takes them, its indices cut from `quads6` (six a quad).
