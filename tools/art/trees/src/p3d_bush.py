@@ -33,6 +33,8 @@ W, H, OX, OY = 80, 80, 40, 60
 CLUMP_R = {False: 3.5, True: 3.0}         # a clump's leaves within this (px) of its middle: a bush's, a small one's
 CLUMP_GAP = 0.8                           # the clumps' places this x CLUMP_R apart (Body.place)
 BERRIES_A_CLUMP = 3
+POOL = 16                                 # the clumps' drawings a bush (clumps_of): the game keeps as many a bush in its
+                                          # codes (tools/art/trees/src/export_bush.py), twice with berries
 JD, JTS, SIDE, DH, HEART_ADD = 0.05, (-0.25, 0.0, 0.0, 0.25), 0.5, 0.75, 0.5     # crown_tree's leaf light
 # a bush: its tint, berries and their share of the clumps (bushes.yaml), the tree leaf style its leaves are cut from,
 # the bark of its wood, small (bushes.yaml: small leaves), its width with its leaves at turn 0 (px: its cards' now,
@@ -119,7 +121,8 @@ def clumps_of(style, cr, n=40, seed=5):
     tries = 0
     while len(out) < n and tries < 2000:
         tries += 1
-        m = mods[rng.randrange(len(mods))]
+        mi = rng.randrange(len(mods))
+        m = mods[mi]
         lf = m['leaf']
         ks = [int(k) for k in np.unique(lf[lf >= 0])]
         mid = {k: np.argwhere(lf == k).mean(0)[::-1] for k in ks}
@@ -136,7 +139,7 @@ def clumps_of(style, cr, n=40, seed=5):
         sub['ang'] = np.array([ang.get(k, 0.0) for k in range(len(m['ang']))])
         sub['rad'] = np.array([rad.get(k, 0.0) for k in range(len(m['ang']))])
         sub['top'] = sub['rad'] < 0.45 * cr
-        out.append(dict(m=sub, ks=keep, ys=ys, xs=xs, c=cc))
+        out.append(dict(m=sub, ks=keep, ys=ys, xs=xs, c=cc, mi=mi))
     return out
 
 
@@ -243,7 +246,7 @@ def leafy(o):
             ckey[m] = y + (sy[m] + y); ytop[m] = y
     core = ckey > -1e8
     # the clumps
-    pool = clumps_of(o.get('style', spec['style']), cr)
+    pool = clumps_of(o.get('style', spec['style']), cr, POOL)
     rngb = random.Random(seed * 7 + 1)
     berried = set(i for i in range(len(places)) if rngb.random() < spec['share']) \
         if spec['berries'] and season == 's' else set()
