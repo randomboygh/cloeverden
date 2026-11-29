@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Посуда на стол"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Кувшин"
+"[tools.items.table_jug.about]": "Обожжённый глиняный кувшин. Ставится на стол."
+"[tools.items.table_cups]": "Кружки"
+"[tools.items.table_cups.about]": "Пара глазурованных кружек. Ставятся на стол."
+"[tools.items.table_bread]": "Хлеб в миске"
+"[tools.items.table_bread.about]": "Круглый каравай в деревянной миске. Ставится на стол."
+"[tools.items.table_vase]": "Ваза с цветами"
+"[tools.items.table_vase.about]": "Синяя ваза с полевыми цветами. Ставится на стол."
+"[tools.items.table_candle]": "Подсвечник"
+"[tools.items.table_candle.about]": "Железный подсвечник со свечой. Ставится на стол; нажатие зажигает или гасит свечу."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Кувшин"
+"[tools.recipes.table_cups]": "Кружки"
+"[tools.recipes.table_candle]": "Подсвечник"

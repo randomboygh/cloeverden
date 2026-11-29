@@ -65,6 +65,8 @@ func target_at(screen_pos: Vector2) -> Dictionary:
 				prop_d = d
 				best_d = d
 				best = {"prop": e, "at": at}
+				if Placed.is_tabletop(e):
+					best.top = _top_cell(e, vp_pos)
 	# A vessel is big too; one being sat in is not taken.
 	if game.character.vessel == 0:
 		for id in game.boats.vessels:
@@ -111,6 +113,28 @@ func _sat_in(id: int) -> bool:
 
 
 ## Distance on the world image between world point `p` and image point `vp_pos`.
+## The cell of table `e` whose thing (or empty place) on its top is nearest the screen point.
+func _top_cell(e: Dictionary, vp_pos: Vector2) -> Vector3i:
+	var best := e.cell as Vector3i
+	var best_d := INF
+	for slot in Placed.top_slots(e):
+		var p := Placed.top_point(e, slot)
+		var d := _screen_distance(p, vp_pos)
+		if d < best_d:
+			best_d = d
+			best = Vector3i(floori(p.x / CELL), e.cell.y, floori(p.z / CELL))
+	return best
+
+
+## What a tap on the top of table `e` at its cell `c` does: "put" (the thing for a table in the hand set
+## there), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
+func top_action(e: Dictionary, c: Vector3i) -> String:
+	var there := Placed.top_thing(e, Placed.top_slot_at(e, c))
+	if there == "":
+		return "put" if Items.get_item(game.character.held()).get("on_table", false) else ""
+	return "light" if Items.get_item(there).get("top_light", 0.0) > 0.0 else "take"
+
+
 func _screen_distance(p: Vector3, vp_pos: Vector2) -> float:
 	return game.view.image_of(p).distance_to(vp_pos)
 
@@ -133,6 +157,16 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb]", [title, "[go_to_sleep_n2]" if v.asleep or v.sleepy() else "[not_sleepy_n2]"])
 		if Placed.is_seat(e):
 			return Lang.f("[lmb]", [title, "[sit_down_n2]"])
+		if target.has("top"):
+			var slot := Placed.top_slot_at(e, target.top)
+			match top_action(e, target.top):
+				"put":
+					return Lang.f("[lmb]", [title, "[set_on_the_table_n2]"])
+				"light":
+					return Lang.f("[lmb]", [Lang.t(Items.title(Placed.top_thing(e, slot))),
+						"[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]"])
+				"take":
+					return Lang.f("[lmb_take]", [Lang.t(Items.title(Placed.top_thing(e, slot)))])
 		if Placed.is_part(e):
 			return title
 		if Placed.is_door(e):
@@ -189,6 +223,9 @@ func gather(target: Dictionary) -> bool:
 			game.player.facing = SpriteSheet.direction_of(Vector2(Placed.front_of(target.prop)))
 			return true
 		return false
+	if target.has("top") and top_action(target.prop, target.top) != "":
+		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.cell, target.top])
+		return tapped.done and tapped.value is bool and tapped.value
 	if target.has("prop") and Placed.is_part(target.prop):
 		# Parts of a house are taken up only in the build mode: a tap does nothing.
 		return false

@@ -250,6 +250,9 @@ func take_up(who, e: Dictionary) -> bool:
 		who.say(Lang.line("[1_with_things]", [Items.title(e.item)]))
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
+	for id: String in e.get("top", []):
+		if id != "":
+			Inventory.give_or_lay(who, id, 1)
 	# A door or a window taken out of a wall leaves ghost blocks of the wall's in its hole
 	# (the user's pick, 2026-11-26, 6А): built by the action button, the wall is whole again.
 	var hole := cut_of(e) if is_opening(e.item) else {}
@@ -295,7 +298,8 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		if world.is_solid(c.x, c.y - 1, c.z):
 			_level_ground(c + Vector3i.DOWN)
 		_remove_bush(c)
-	var moved := put(e.item, spot, items, e.lit, e.get("fuel", -1.0), e.get("by"), turn, false, e.get("text", ""), e.get("grave", {}))
+	var moved := put(e.item, spot, items, e.lit, e.get("fuel", -1.0), e.get("by"), turn, false, e.get("text", ""), e.get("grave", {}),
+		"", {}, e.get("top", []), e.get("top_lit", 0))
 	if e.has("water"):
 		moved.water = e.water
 	if plans != null:

@@ -326,7 +326,7 @@ static func beside(n: int) -> Array[Vector3i]:
 ## Thing `e` as plain data (one of to_list): {"item", "cell": [x, y, z], "items" what it
 ## holds (Inventory.to_dict) if it stores, "out" true for a fire put out, "fuel" the
 ## seconds a fire has left, "water" a rain catcher holds, "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
-## "open" for a door open, "wreath" the wreath hung on a door, "text" for a sign written, "grave" for a cross,
+## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "text" for a sign written, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
 static func record(e: Dictionary) -> Dictionary:
 	var c: Vector3i = e.cell
@@ -354,6 +354,10 @@ static func record(e: Dictionary) -> Dictionary:
 		d.open = true
 	if e.get("wreath", "") != "":
 		d.wreath = e.wreath
+	if e.has("top") and e.top.any(func(id: String) -> bool: return id != ""):
+		d.top = e.top.duplicate()
+		if int(e.get("top_lit", 0)) != 0:
+			d.top_lit = e.top_lit
 	if e.get("text", "") != "":
 		d.text = e.text
 	if e.has("grave"):

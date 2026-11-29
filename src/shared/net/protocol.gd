@@ -110,6 +110,10 @@ const PROP_OPEN := "prop_open"
 ## Drinks from a rain catcher, or fills the empty vessel in hand there: [cell]
 ## (Placed.draw_water).
 const PROP_DRINK := "prop_drink"
+## Taps a cell of a table: sets the thing for a table in the hand in use on it, lights or puts out the
+## candle there, or takes the thing there back into the bag: [the table's cell, the cell tapped]
+## (Placed.tap_top).
+const TOP_TAP := "top_tap"
 ## Writes on a sign: [cell, text] (lines joined by "\n", Placed.write).
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).

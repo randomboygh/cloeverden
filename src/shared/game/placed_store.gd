@@ -253,10 +253,13 @@ func stand_by(e: Dictionary) -> Vector3:
 ## `items` is what a thing that stores holds, as Inventory.to_dict() gave it; `lit` false
 ## puts a fire there cold; `fuel` is the seconds a fire has left (below 0: a new one's
 ## `fuel_start`); `grave` who died there for a cross (see put_grave); `cut` the blocks an
-## opening took out of a wall (see cut_of; null: not known, an old save's).
-func put(item: String, cell: Vector3i, items: Variant = null, lit := true, fuel := -1.0, by: Variant = null, turn := 0, open := false, text := "", grave := {}, wreath := "", cut: Variant = {}) -> Dictionary:
+## opening took out of a wall (see cut_of; null: not known, an old save's); `top` and `top_lit` the things
+## a table bears and which of them are lit (see Placed.tap_top).
+func put(item: String, cell: Vector3i, items: Variant = null, lit := true, fuel := -1.0, by: Variant = null, turn := 0, open := false, text := "", grave := {}, wreath := "", cut: Variant = {}, top: Variant = [], top_lit := 0) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := {"item": item, "cell": cell, "items": null, "lit": lit or not rec.fire, "turn": posmod(turn, 4)}
+	if rec.get("tabletop", 0) > 0:
+		_set_top(e, top, top_lit)
 	if rec.get("sign_lines", 0) > 0:
 		e.text = sign_text(item, text)
 	if rec.get("grave", false):
@@ -302,10 +305,29 @@ func put(item: String, cell: Vector3i, items: Variant = null, lit := true, fuel 
 	return e
 
 
+## Gives table `e` the things `top` (an item id or "" a slot; ids not of things for a table are dropped) and
+## the lit ones `top_lit` (a bit a slot, only those with `top_light`).
+func _set_top(e: Dictionary, top: Variant, top_lit: int) -> void:
+	var n := size_of(e.item)
+	var things: Array = []
+	var lit := 0
+	for slot in n * n:
+		var id := ""
+		if top is Array and slot < top.size() and top[slot] is String and Items.has(Items.canon(top[slot])):
+			var rec := Items.get_item(Items.canon(top[slot]))
+			if rec.get("on_table", false):
+				id = rec.id
+				if top_lit & (1 << slot) != 0 and rec.get("top_light", 0.0) > 0.0:
+					lit |= 1 << slot
+		things.append(id)
+	e.top = things
+	e.top_lit = lit
+
+
 ## Places what a world's plan sets down (TestGround.plan_things): [item, north-west cell,
 ## turn (0 when left out), the seconds a fire has to burn (its `fuel_start` when left
 ## out, -1), {text: a sign's words, wreath: a door's wreath, items: [[id, count]...] a
-## store's contents}], a light on its cell (see
+## store's contents, top: a table's things, top_lit}], a light on its cell (see
 ## put_light); a thing hung on a wall (`wall`) is turned with its back to the wall.
 func put_plan(t: Array) -> void:
 	if is_light_item(t[0]):
@@ -316,7 +338,7 @@ func put_plan(t: Array) -> void:
 		turn = wall_turn(t[1], turn)
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	var e := put(t[0], t[1], null, true, float(t[3]) if t.size() > 3 else -1.0, null, turn, false,
-		str(more.get("text", "")), {}, str(more.get("wreath", "")))
+		str(more.get("text", "")), {}, str(more.get("wreath", "")), {}, more.get("top", []), int(more.get("top_lit", 0)))
 	if e.items != null:
 		for s: Array in more.get("items", []):
 			if Items.has(s[0]):
@@ -336,7 +358,8 @@ func from_list(list: Array) -> void:
 				not d.get("out", false), float(d.get("fuel", -1.0)), int(d.by) if d.get("by") is float or d.get("by") is int else null,
 				int(d.get("turn", 0)), bool(d.get("open", false)), str(d.get("text", "")),
 				d.get("grave") if d.get("grave") is Dictionary else {}, str(d.get("wreath", "")),
-				cut_from_list(d.cut) if d.get("cut") is Array else null)
+				cut_from_list(d.cut) if d.get("cut") is Array else null, d.get("top", []),
+				int(d.top_lit) if d.get("top_lit") is float or d.get("top_lit") is int else 0)
 			if e.has("water") and (d.get("water") is float or d.get("water") is int):
 				e.water = clampf(float(d.water), 0.0, Items.get_item(id).rain_water)
 			if e.has("melt") and (d.get("melt") is float or d.get("melt") is int):

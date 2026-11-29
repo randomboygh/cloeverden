@@ -83,6 +83,8 @@ var _fires := {}
 ## The lights set down (Placed.lights): their records in Effects (Effects.add_lamp) by
 ## their cell; their models are in _nodes.
 var _lamps := {}
+## The candles lit on a table's top (Placed.top_lit): their records in Effects by the table's cell, a list.
+var _top_lamps := {}
 ## Meshes of the lights standing, by item.
 var _standing := {}
 var _heat_queued := false
@@ -172,8 +174,8 @@ func put_light(id: String) -> bool:
 	return r.done and r.value is bool and r.value
 
 
-func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := ""):
-	var key := "%s/%d/%s/%d/%d/%s" % [kind, turn, open, join, water, wreath]
+func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = []):
+	var key := "%s/%d/%s/%d/%d/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top)]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
 		if _campfire(Items.with_prop(kind)):
@@ -183,6 +185,8 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = _with_water(m, water)
 		if wreath != "":
 			m = _with_wreath(m, wreath)
+		if not top.is_empty():
+			m = _with_top(m, kind, top)
 		if not open and Placed.is_wall_door(Items.get_item(Items.with_prop(kind))):
 			# Shut, in the middle of the wall's depth (Placed.shut_voxels); open it swings
 			# from the north edge it is drawn at against the jamb.
@@ -249,6 +253,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	fit(node)
 	game.world_root.add_child(node)
 	_nodes[e.cell] = node
+	_add_top_lamps(e)
 	if Placed.lets_light(e):
 		game.effects.windows.add(e.cell, node, model)
 	_cut_model(node, e, model)
@@ -323,7 +328,56 @@ func _recut(cut: int) -> void:
 
 ## The model thing `e` is drawn with, turned `turn`.
 func _model_of(e: Dictionary, turn: int):
-	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""))
+	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
+		e.get("top", []))
+
+
+## Table model `m` (of prop `kind`) with the things `top` on its top (Placed.tap_top): each thing's model (as it
+## lies on the ground, centred) stood in the middle of its slot's cell on the table's `tabletop` level, before
+## the table is turned, so they turn with it.
+static func _with_top(m, kind: String, top: Array):
+	var level: int = Items.get_item(Items.with_prop(kind)).get("tabletop", 0)
+	var n: int = Placed.sizes.get(kind, 1)
+	var set = m.get_script().new()
+	for p: Vector3i in m.voxels:
+		set.set_voxel(p, m.voxels[p], m.foliage.has(p))
+	for slot in mini(top.size(), n * n):
+		if str(top[slot]) == "":
+			continue
+		var w = VoxelProps.drop(Items.get_item(top[slot]))
+		if w == null:
+			continue
+		var at := Vector3i((slot % n) * 8 + 4, level, (slot / n) * 8 + 4)
+		for p: Vector3i in w.voxels:
+			set.set_voxel(p + at, w.voxels[p], w.foliage.has(p))
+	return set
+
+
+## The candles lit on table `e`'s top: a flame and a light over each (Effects.add_lamp), as a candle set down.
+func _add_top_lamps(e: Dictionary) -> void:
+	for rec: Dictionary in _top_lamps.get(e.cell, []):
+		game.effects.remove_lamp(rec)
+	_top_lamps.erase(e.cell)
+	var recs: Array = []
+	for slot in Placed.top_slots(e):
+		if not Placed.top_lit(e, slot):
+			continue
+		var item := Items.get_item(Placed.top_thing(e, slot))
+		var top := 0
+		var w = VoxelProps.drop(item)
+		if w != null:
+			for p: Vector3i in w.voxels:
+				top = maxi(top, p.y + 1)
+		var at := Placed.top_point(e, slot) + Vector3(0.0, top / 16.0 + 0.03, 0.0)
+		recs.append(game.effects.add_lamp(at, float(item.get("top_light", 0.0))))
+	if not recs.is_empty():
+		_top_lamps[e.cell] = recs
+
+
+## Carries the candles lit on table `e` by `by` from where they stand (it is dragged), back with a zero `by`.
+func _shift_top_lamps(e: Dictionary, by: Vector3) -> void:
+	for rec: Dictionary in _top_lamps.get(e.cell, []):
+		game.effects.shift_lamp(rec, by)
 
 
 ## Door model `m` with the wreath `wreath` (an item's, Placed.hang_wreath) on its front: the
@@ -515,6 +569,9 @@ func _on_removed(e: Dictionary) -> void:
 	if _lamps.has(e.cell):
 		game.effects.remove_lamp(_lamps[e.cell])
 		_lamps.erase(e.cell)
+	for rec: Dictionary in _top_lamps.get(e.cell, []):
+		game.effects.remove_lamp(rec)
+	_top_lamps.erase(e.cell)
 	if _nodes.has(e.cell):
 		_nodes[e.cell].queue_free()
 		_nodes.erase(e.cell)
@@ -670,6 +727,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 		game.effects.shift_fire(_fires[e.cell], node.position - _rest(e))
 	if _lamps.has(e.cell):
 		game.effects.shift_lamp(_lamps[e.cell], node.position - _rest(e))
+	_shift_top_lamps(e, node.position - _rest(e))
 	return true
 
 
@@ -757,6 +815,7 @@ func settle(e: Dictionary) -> void:
 		game.effects.shift_fire(_fires[e.cell], Vector3.ZERO)
 	if _lamps.has(e.cell):
 		game.effects.shift_lamp(_lamps[e.cell], Vector3.ZERO)
+	_shift_top_lamps(e, Vector3.ZERO)
 	var node: Node3D = _nodes.get(e.cell)
 	if node == null or not is_instance_valid(node):
 		return

@@ -341,3 +341,133 @@ static func iron_safe() -> VoxelModel:
 	for p: Vector2i in [Vector2i(3, 6), Vector2i(4, 6), Vector2i(3, 9), Vector2i(4, 9), Vector2i(2, 7), Vector2i(2, 8), Vector2i(5, 7), Vector2i(5, 8)]:
 		m.set_voxel(Vector3i(p.x, p.y, 7), gold * 0.85)
 	return m
+
+
+## Things set on a table (the table's top is at level 5, so they stand from level 6, its `tabletop`): each on
+## one cell of the table, drawn in the cell's 8 by 8 voxels and given centred on the origin, standing on it
+## (as a thing lying on the ground: the item's model, VoxelProps.drop; Props stands it on the table).
+const CLAY := Color(0.72, 0.42, 0.26)
+const GLAZE := Color(0.86, 0.83, 0.74)
+const GLAZE_BLUE := Color(0.32, 0.45, 0.66)
+const BREAD := Color(0.74, 0.52, 0.28)
+const WAX := Color(0.92, 0.88, 0.72)
+
+
+static func table_thing(model: String) -> VoxelModel:
+	var m := _table_thing(model)
+	if m == null:
+		return null
+	var centred := VoxelModel.new()
+	for p: Vector3i in m.voxels:
+		centred.set_voxel(p - Vector3i(4, 0, 4), m.voxels[p], m.foliage.has(p))
+	return centred
+
+
+static func _table_thing(model: String) -> VoxelModel:
+	match model:
+		"table_jug":
+			return table_jug()
+		"table_cups":
+			return table_cups()
+		"table_bread":
+			return table_bread()
+		"table_vase":
+			return table_vase()
+		"table_candle":
+			return table_candle()
+	return null
+
+
+## A round layer of voxels round (cx, cz) of radius r at level y, lit from the north-west.
+static func _ring(m: VoxelModel, y: int, cx: float, cz: float, r: float, c: Color, hollow := 0.0) -> void:
+	for z in 8:
+		for x in 8:
+			var d := Vector2(x + 0.5 - cx, z + 0.5 - cz).length()
+			if d > r or d < hollow:
+				continue
+			var k := 1.1 if x + 0.5 < cx and z + 0.5 < cz else (0.86 if x + 0.5 > cx + 0.6 else 1.0)
+			m.set_voxel(Vector3i(x, y, z), c * k)
+
+
+## A clay jug: a round belly, a narrow neck, a lip with a spout to the west and a handle to the east.
+static func table_jug() -> VoxelModel:
+	var m := VoxelModel.new()
+	var radii := [1.4, 2.0, 2.2, 1.9, 1.2, 1.0, 1.3]
+	for y in radii.size():
+		_ring(m, y, 4.0, 4.0, radii[y], CLAY * (0.85 if y == 0 else 1.0), 0.0 if y < 5 else 0.6)
+	m.set_voxel(Vector3i(5, 6, 3), CLAY * 0.7)
+	m.set_voxel(Vector3i(2, 6, 4), CLAY * 1.1)
+	m.set_voxel(Vector3i(6, 5, 3), CLAY * 0.8)
+	m.set_voxel(Vector3i(6, 4, 3), CLAY * 0.8)
+	m.set_voxel(Vector3i(6, 3, 3), CLAY * 0.8)
+	m.set_voxel(Vector3i(6, 2, 3), CLAY * 0.8)
+	# A pale band round the belly.
+	for p: Vector3i in m.voxels.keys():
+		if p.y == 2:
+			m.voxels[p] = GLAZE * 0.9
+	return m
+
+
+## Two glazed mugs, one with a blue band, each with a handle.
+static func table_cups() -> VoxelModel:
+	var m := VoxelModel.new()
+	for cup: Array in [[Vector2i(1, 2), GLAZE], [Vector2i(4, 4), GLAZE_BLUE]]:
+		var at: Vector2i = cup[0]
+		for y in 3:
+			for dz in 2:
+				for dx in 2:
+					var c: Color = GLAZE if y != 1 else cup[1]
+					m.set_voxel(Vector3i(at.x + dx, y, at.y + dz), c * (1.1 if dx == 0 else 0.92))
+		m.set_voxel(Vector3i(at.x + 1, 2, at.y + 1), Color(0.3, 0.2, 0.12))
+		m.set_voxel(Vector3i(at.x + 2, 1, at.y), GLAZE * 0.85)
+	return m
+
+
+## A wooden bowl with a round loaf in it.
+static func table_bread() -> VoxelModel:
+	var m := VoxelModel.new()
+	_ring(m, 0, 4.0, 4.0, 2.2, WOOD_DARK)
+	_ring(m, 1, 4.0, 4.0, 3.2, WOOD, 2.3)
+	_ring(m, 1, 4.0, 4.0, 2.3, BREAD)
+	_ring(m, 2, 4.0, 4.0, 2.2, BREAD * 1.08)
+	_ring(m, 3, 4.0, 4.0, 1.4, BREAD * 1.15)
+	# Cuts across the crust.
+	m.set_voxel(Vector3i(3, 3, 3), BREAD * 0.8)
+	m.set_voxel(Vector3i(4, 3, 4), BREAD * 0.8)
+	return m
+
+
+## A blue vase with a few field flowers.
+static func table_vase() -> VoxelModel:
+	var m := VoxelModel.new()
+	var radii := [1.2, 1.6, 1.6, 1.0]
+	for y in radii.size():
+		_ring(m, y, 4.0, 4.0, radii[y], GLAZE_BLUE, 0.0)
+	var stem := Color(0.3, 0.5, 0.24)
+	for p: Vector3i in [Vector3i(3, 4, 3), Vector3i(4, 4, 4), Vector3i(4, 5, 4), Vector3i(3, 5, 3), Vector3i(5, 4, 3)]:
+		m.set_voxel(p, stem, true)
+	m.set_voxel(Vector3i(2, 6, 3), Color(0.86, 0.25, 0.22))
+	m.set_voxel(Vector3i(4, 6, 4), Color(0.95, 0.85, 0.3))
+	m.set_voxel(Vector3i(5, 5, 2), Color(0.95, 0.95, 0.92))
+	m.set_voxel(Vector3i(3, 6, 5), Color(0.62, 0.42, 0.8))
+	return m
+
+
+## An iron candlestick with a wax candle, the wick dark (lit, Effects draws its flame over it).
+static func table_candle() -> VoxelModel:
+	var m := VoxelModel.new()
+	_ring(m, 0, 4.0, 4.0, 2.0, IRON)
+	m.set_voxel(Vector3i(4, 1, 4), IRON_LIGHT)
+	m.set_voxel(Vector3i(3, 1, 3), IRON)
+	m.set_voxel(Vector3i(3, 2, 3), IRON_LIGHT)
+	_ring(m, 3, 4.0, 4.0, 1.2, IRON_LIGHT)
+	for y in range(4, 7):
+		m.set_voxel(Vector3i(3, y, 3), WAX * 1.05)
+		m.set_voxel(Vector3i(4, y, 3), WAX * 0.9)
+		m.set_voxel(Vector3i(3, y, 4), WAX)
+		m.set_voxel(Vector3i(4, y, 4), WAX * 0.85)
+	m.set_voxel(Vector3i(3, 7, 3), Color(0.2, 0.16, 0.12))
+	# The handle ring to the east.
+	m.set_voxel(Vector3i(6, 1, 4), IRON)
+	m.set_voxel(Vector3i(6, 0, 4), IRON)
+	return m

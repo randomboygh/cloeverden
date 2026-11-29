@@ -13,6 +13,7 @@
   model: table
   prop: table
   furniture: true
+  tabletop: 6
 - id: stool
   title: "[tools.items.stool]"
   description: "[tools.items.stool.about]"
@@ -125,6 +126,7 @@
   model: stone_table
   prop: stone_table
   furniture: true
+  tabletop: 6
 - id: stone_bed
   title: "[tools.items.stone_bed]"
   description: "[tools.items.stone_bed.about]"
