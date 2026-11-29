@@ -1,0 +1,20 @@
+# Roof tiles: red ones fired from clay in a kiln (the recipe is in "Tools"), green ones glazed with green dye
+# in the kiln (the recipe is in "Plants", by the dyes), slate split from stone at the workbench (here).
+- id: roof_tiles
+  title: "[materials.items.roof_tiles]"
+  description: "[materials.items.roof_tiles.about]"
+  weight: 1.5
+  stack: 20
+  place: roof_tiles
+- id: roof_slate
+  title: "[materials.items.roof_slate]"
+  description: "[materials.items.roof_slate.about]"
+  weight: 1.5
+  stack: 20
+  place: roof_slate
+- id: roof_green
+  title: "[materials.items.roof_green]"
+  description: "[materials.items.roof_green.about]"
+  weight: 1.5
+  stack: 20
+  place: roof_green
