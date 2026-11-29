@@ -1,0 +1,25 @@
+# Items of the "Well" bundle of the "Tools and crafting" mod (MOCKUP, not wired yet).
+- id: well
+  title: "[tools.items.well]"
+  description: "[tools.items.well.about]"
+  weight: 40.0
+  stack: 1
+  icon: well
+  model: well
+  prop: well
+- id: bucket
+  title: "[tools.items.bucket]"
+  description: "[tools.items.bucket.about]"
+  weight: 0.9
+  stack: 1
+  icon: bucket
+  fills_to: bucket_full
+- id: bucket_full
+  title: "[tools.items.bucket_full]"
+  description: "[tools.items.bucket_full.about]"
+  weight: 4.2
+  stack: 1
+  icon: bucket_full
+  drink: 200
+  holds: 200
+  empties_to: bucket
