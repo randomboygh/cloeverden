@@ -14,15 +14,29 @@
 //     half turned from the sun a step darker, its strokes and its root third darker, a lit tip lighter); a pine's tuft
 //     by its umbrella's ball instead (conifer21: each pixel by its place in the ellipse the umbrella's fronds cover on
 //     the screen, lit softly from above, BALL_WRAP), its root third not darker (nothing over it);
+//   a willow's bunch (p3d_willow_palms.py): one of its species' bunch drawings (bunch_cells: a cap of three blades over
+//     hanging strands, the dark backing between them) on a card facing the camera at its anchor on the bell, lit as
+//     the mockup lights it (hang_tones): its base step by the bell's normal there, a strand leaf lighter or darker by
+//     the sun's way across the view and its place down the strand, a cap's heart where its blade faces the sun on the
+//     screen; under its sector's void line (kind.w px under the anchor) no backing, and a bunch on the bell's far side
+//     shows its leaves' inner side there, in the shade;
+//   a palm's leaf (p3d_willow_palms.palm_leaf): a strip of quads along its blade (export_p3d.palm_leaf_quads, uv its
+//     place on the blade: s along, v across), each pixel lit by palm22's rules for the leaf by itself: its base step
+//     by its middle's normal and the sun, its distance from its own edge in pixels (by the screen's next pixels' place
+//     on the blade: its outline half way to the darkest step), a fan's rim, core and midrib, a frond's fall from its
+//     rachis to its toothed edges, the far half and the root darker; its light read where the pixel is nearest the
+//     camera, as the mockup's raster keeps each pixel's nearest sample;
 //   the dark core inside the crown: the oak's (a broadleaf's, round each ball of its body) lit as the body two steps
-//     under its leaves, the spruce's one flat dark
-//     step behind all its fronds (its far side alone);
+//     under its leaves, the willow's dark mass and the palm's heart (its bits 1) one flat step (its custom's), the
+//     spruce's one flat dark step behind all its fronds (its far side alone);
 //   a tube: the trunk, a limb, a root, its bark lying on it (p3d_tubes.py: the relief read from the species' bark
 //     map at its place round and along the tube, so it turns with the tree, the pine's trunk down to RELIEF_LOW
 //     thick (pine_pr2.RELIEF_R); the steps by its normal and the sun, a
 //     step darker in a shadow, never darker than its turned-away side; its rim a step darker, a halftone beside a
 //     darker step), and the wood's outline one even tone round the trunk, limbs and roots together (OUTLINE), the
-//     dead tree's down to its twigs (TWIG_OUTLINE_R: a twig a pixel or two wide all in the outline's tone).
+//     dead tree's down to its twigs (TWIG_OUTLINE_R: a twig a pixel or two wide all in the outline's tone); a palm's
+//     wood (its bits 16) its diamond scales at any thickness, lit 0 / -1 with no halftones, its spikes and root nubs
+//     all in the outline's tone off the trunk.
 // The copies (TreeVolumes.variant): the crowns' (cards and core: this code as it is), the wood's (TUBES: the tubes a
 // pixel thinner, marking 4 in the stencil), the wood's outline (TUBES and OUTLINE, the wood's next pass: the tubes
 // whole, drawn after everything opaque only where no tube marked the stencil and only at a tube's own rim, so the
@@ -75,6 +89,10 @@ uniform vec4 frond_axes[8];
 uniform vec4 frond_sizes[8];
 // A set of leaf modules: where it begins in `codes` (x, y) and the middle of a module (x, y).
 uniform vec4 module_cells[8];
+// A set of a willow's bunch drawings (TreeVolumes.BUNCHES): where it begins in `codes` (x, y), its drawings a row and
+// how many; and a drawing's size (w, h) and anchor (x, y; an odd drawing is mirrored: its anchor's x is w - 1 - x).
+uniform vec4 bunch_cells[2];
+uniform vec4 bunch_sizes[2];
 // A bark map (TreeVolumes.bark): its cell in `codes` (x, y, its columns round a tube, its rows along it).
 uniform vec4 bark_cells[32];
 // A broadleaf species' crown lumps' normal maps (by its bark map's index; export_p3d.lump_maps): where the first is
@@ -94,6 +112,8 @@ const int KIND_FROND = 1;
 const int KIND_CORE = 2;
 const int KIND_FLAT_CORE = 3;
 const int KIND_TUBE = 4;
+const int KIND_BUNCH = 6;
+const int KIND_PALM = 7;
 // Each tree's own height off its look's (Growth.OWN_SPREAD, OWN_STEPS; the step in COLOR's alpha).
 const float OWN_SPREAD = 0.15;
 const float OWN_STEPS = 14.0;
@@ -108,6 +128,36 @@ const float HEART_D = 0.75;
 const float HEART_ADD = 0.5;
 // The maple's leaf outline (a code's role 3) this much under the others' (module_maple.OUT_EXTRA).
 const float MAPLE_OUT = 0.5;
+// A willow's bunch (willow22's d1, d2, dp): its base step 4 where the bell's normal faces the sun over x, 3 over y,
+// else 2; the palest step only over z. A strand's halves lit as approved where the sun's x across the view is
+// BUNCH_SIDE_X (p3d_willow_palms.SIDE_X), alike where it is behind or in front of the camera; a cap's heart lit by
+// the sun's way on the screen as long as BUNCH_SCREEN (SIDE_SCREEN), less where it is shorter.
+const vec3 BUNCH_LIT = vec3(0.64, 0.36, 0.8);
+const float BUNCH_SIDE_X = 0.46;
+const float BUNCH_SCREEN = 0.51;
+// A palm's leaf (p3d_willow_palms.palm_leaf with palms22.FAN_DRAW, FEATHER_DRAW; palm22.leaf_base): a fan's base step
+// 4 / 3 / 2 where its middle faces the sun past PALM_FAN_LIT (a frond's by FRONDS_BANDS), a step down in the lower
+// layer; a fan's rim (the pixel inside its outline) a step darker unless it faces the sun more than its middle, its
+// core (deeper than PALM_FAN_RING px, 3 where it faces the sun more) PALM_FAN_CORE lighter, a whole step PALM_FAN_INNER
+// px further in, none of it on the half turned from the sun (past PALM_SPLIT of its width, the sun PALM_SPLIT_SUN
+// across it) near its rim, its midrib (PALM_FAN_MID along) at the base step, the palest step only where its middle
+// faces the sun past PALM_FAN_PALE; a frond's step falling PALM_FEATHER_DROP from its rachis to its edges, half a step
+// on its far half, a step past PALM_FEATHER_TIP, in half steps, its teeth (PALM_TEETH: how many along it, how deep, from
+// where) cut from its edges; both a step darker at the root and one more (PALM_*_BASE along).
+const vec2 PALM_FAN_LIT = vec2(0.64, 0.36);
+const float PALM_FAN_RING = 2.0;
+const float PALM_FAN_CORE = 0.5;
+const float PALM_FAN_INNER = 4.0;
+const vec2 PALM_FAN_MID = vec2(0.06, 0.88);
+const vec2 PALM_FAN_BASE = vec2(0.12, 0.3);
+const float PALM_FAN_PALE = 0.85;
+const float PALM_SPLIT = 0.1;
+const float PALM_SPLIT_SUN = 0.12;
+const float PALM_FEATHER_DROP = 3.5;
+const float PALM_FEATHER_TIP = 0.86;
+const vec2 PALM_FEATHER_BASE = vec2(0.2, 0.4);
+const float PALM_FEATHER_PALE = 0.92;
+const vec3 PALM_TEETH = vec3(5.0, 0.6, 0.55);
 // The oak's core: its bands (p3d_ball.BANDS), two steps under the leaves.
 const vec4 CORE_BANDS = vec4(0.62, 0.30, 0.0, -0.35);
 // How much nearer the camera a clump stands than its place, along the view's ray (px; p3d_ball.LIFT is 13 of
@@ -148,7 +198,8 @@ const float SHAKE_RISE = 4.0;
 const float DEPTH_TIE = 0.04;
 // The shadow's casters (CASTER): sunk along the light to the far side of the crown's spheroid (CUSTOM1), so the
 // crown takes no shadow of its own while the ground and the trees behind take it where it falls; at most SINK_SHARE
-// of a point's height over the foot (its shadow stays on the ground), and the tubes at least SINK (their own sides).
+// of a point's height over the foot (its shadow stays on the ground), and the tubes at least SINK (their own sides; a
+// palm's trunk its own width: it takes no shadow of its own).
 const float SINK = 0.1;
 const float SINK_SHARE = 0.75;
 // The bark (p3d_tubes.py): a tube this thick (radius, px) or more shows the bark map, thinner ones a plain plate with
@@ -260,6 +311,24 @@ int code_at(vec2 s) {
 	return int(round(texelFetch(codes, ivec2(floor(s)), 0).r * 255.0));
 }
 
+// How far a frond's side reaches at `s` along it (a part of its width): its teeth (palm22.Leaf.surface), that side's
+// phase `ph`.
+float palm_teeth(float s, float ph) {
+	float k = pow(clamp((s - PALM_TEETH.z) / (1.0 - PALM_TEETH.z), 0.0, 1.0), 0.7);
+	return 1.0 - k * PALM_TEETH.y * max(0.0, fract(s * PALM_TEETH.x + ph) - 0.3) / 0.7;
+}
+
+// A frond's teeth phase on the side of v (palm_leaf_words: 64ths, the side v < 0 first) from its word.
+float palm_phase(float word, float v) {
+	int w = int(round(word)) >> 10;
+	return float(v < 0.0 ? (w & 63) : ((w >> 6) & 63)) / 64.0;
+}
+
+// Whether a bunch's row at `y` (px of its drawing) hangs under its sector's void line, `deep` px under its anchor.
+bool in_void(float y, int set, float deep) {
+	return floor(y) - bunch_sizes[set].w > deep;
+}
+
 void vertex() {
 	vec4 cu = CUSTOM0;
 	float bits = floor((cu.x + 0.5) / 8.0);
@@ -313,12 +382,15 @@ void vertex() {
 	}
 #endif
 #else
-	if (k == KIND_CLUMP || k == KIND_FROND) {
-		// The wind: a card moves whole, by whole pixels (tree.gdshader's sway_texel).
-		float bend = clamp((high - SWAY_FROM) / SWAY_RISE, 0.0, 1.0);
+	if (k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH || k == KIND_PALM) {
+		// The wind: a card moves whole, by whole pixels (tree.gdshader's sway_texel); a palm's leaf too, as high as
+		// its crown (CUSTOM1.x), its own random by its words.
+		bool palm = k == KIND_PALM;
+		float h = palm ? CUSTOM1.x * own : high;
+		float bend = clamp((h - SWAY_FROM) / SWAY_RISE, 0.0, 1.0);
 		float gust = SWAY_PX + length(wind) * SWAY_WIND;
-		float ph = TIME * SWAY_SPEED + hash12(foot.xz * 1.7) * 6.2832 - high * SWAY_WAVE
-			+ hash12(VERTEX.xz * 3.1 + high) * SWAY_APART;
+		float ph = TIME * SWAY_SPEED + hash12(foot.xz * 1.7) * 6.2832 - h * SWAY_WAVE
+			+ (palm ? hash12(vec2(cu.z, cu.y) * 1e-4) : hash12(VERTEX.xz * 3.1 + high)) * SWAY_APART;
 		vec2 d = vec2(sin(ph) * gust + dot(wind, right2) * SWAY_LEAN, sin(ph * 1.7 + 1.3) * gust * SWAY_BOB);
 		d = round(clamp(d * bend * bend, -SWAY_ROOM, SWAY_ROOM));
 		sway = (right * d.x + down * d.y) / TEXELS;
@@ -326,10 +398,10 @@ void vertex() {
 	}
 #endif
 	vec3 at = p;
-	// A tube's drawing is its species' bark map.
-	// A tube's radius and an oak clump's curvature as its tree grew (a broadleaf's: below).
-	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : float(di),
-		k == KIND_TUBE ? cu.y * own : (k == KIND_CLUMP ? cu.y / own : cu.y));
+	// A tube's drawing is its species' bark map; a palm's leaf keeps its words. A tube's radius, an oak clump's
+	// curvature (a broadleaf's: below) and a bunch's void depth (px: its drawing keeps its pixels) as its tree grew.
+	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : (k == KIND_PALM ? cu.z : float(di)),
+		k == KIND_TUBE || k == KIND_BUNCH ? cu.y * own : (k == KIND_CLUMP ? cu.y / own : cu.y));
 	card = vec2(0.0);
 	src = UV;
 	if (k == KIND_TUBE) {
@@ -351,6 +423,26 @@ void vertex() {
 		vec2 at0 = lumps.xy + vec2(mod(tile, lumps.z), floor(tile / lumps.z)) * MAP_N;
 		lit_data.zw = vec2(at0.x, at0.y + 4096.0 * mod(word, 8.0));
 	}
+	if (k == KIND_BUNCH) {
+		// A willow's bunch: its base step by the bell's normal at its anchor, that normal's facing to the sun, and
+		// whether it is on the bell's far side (its leaves in the voids show their inner side, in the shade).
+		float d = dot(normalize(NORMAL), L);
+		lit_data = vec4(d > BUNCH_LIT.x ? 4.0 : (d > BUNCH_LIT.y ? 3.0 : 2.0), d,
+			dot(NORMAL, toward_h) < 0.0 ? 1.0 : 0.0, 0.0);
+	}
+	if (k == KIND_PALM) {
+		// A palm's leaf (export_p3d.palm_leaf_words): its middle's normal and its azimuth in its tree's own frame (the
+		// sun turned there: the tree's turn undone), so its base step by its middle's facing to the sun (and that
+		// facing, the palest step's) and the sun's way across it (its far half).
+		vec3 lt = untwist(L, mod(round(COLOR.a * 255.0), 8.0));
+		int nw = int(round(cu.y));
+		vec3 nm = normalize(vec3(float(nw & 255), float((nw >> 8) & 255), float((nw >> 16) & 255)) / 127.5 - 1.0);
+		float phi = float(int(round(cu.z)) & 1023) / 1024.0 * TAU;
+		float d = dot(nm, lt);
+		bool fan = mod(floor(bits / 2.0), 2.0) > 0.5;
+		float b = fan ? (d > PALM_FAN_LIT.x ? 4.0 : (d > PALM_FAN_LIT.y ? 3.0 : 2.0)) : frond_band(d);
+		lit_data = vec4(b - mod(bits, 2.0), d, dot(vec3(sin(phi), 0.0, cos(phi)), lt), 0.0);
+	}
 	if (k == KIND_TUBE && mod(floor(bits / 2.0), 2.0) > 0.5) {
 		// A pine's wood: whether its crown hides the sun from this corner (card.x, its crown's shade; cu.z: the
 		// corner's azimuth round the axis in its tree's own frame, 256ths of a turn, + 256 x the bits of the
@@ -365,13 +457,26 @@ void vertex() {
 	}
 #endif
 #ifndef TUBES
-	if (k == KIND_CLUMP) {
+	if (k == KIND_CLUMP || k == KIND_BUNCH) {
 		int m = int(bits);
-		vec4 mc = module_cells[di];
-		float mid_x = m >= 4 ? MODULE - 1.0 - mc.z : mc.z;
-		vec2 corner = UV * MODULE;
-		vec2 off = corner - vec2(mid_x + 0.5, mc.w + 0.5);
-		src = mc.xy + vec2(float(m) * MODULE, 0.0) + corner;
+		vec2 off;
+		if (k == KIND_CLUMP) {
+			vec4 mc = module_cells[di];
+			float mid_x = m >= 4 ? MODULE - 1.0 - mc.z : mc.z;
+			vec2 corner = UV * MODULE;
+			off = corner - vec2(mid_x + 0.5, mc.w + 0.5);
+			src = mc.xy + vec2(float(m) * MODULE, 0.0) + corner;
+		} else {
+			// A bunch hangs from its anchor; card is its place in the drawing (px), for the voids.
+			vec4 bc = bunch_cells[di];
+			vec4 bs = bunch_sizes[di];
+			int cols = max(int(bc.z), 1);
+			float ax = m % 2 == 1 ? bs.x - 1.0 - bs.z : bs.z;
+			vec2 corner = UV * bs.xy;
+			off = corner - vec2(ax + 0.5, bs.w + 0.5);
+			src = bc.xy + vec2(float(m % cols), float(m / cols)) * bs.xy + corner;
+			card = corner;
+		}
 #ifdef CASTER
 		// Facing the light, as the light sees the crown.
 		vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
@@ -460,7 +565,10 @@ void vertex() {
 	float disc = qb * qb - qa * (dot(q, q) - 1.0);
 	float t = disc > 0.0 ? max((-qb + sqrt(disc)) / qa, 0.0) : 0.0;
 	if (k == KIND_TUBE) {
-		t = max(t, SINK);
+		// A palm's wood (bits 16) sunk past its own far side: the mockup lights its trunk by n . L alone, while the
+		// shadow's light in the drawn world (PixelView.light_dir) is not L, so the trunk's own shadow darkened half of
+		// it seen side on.
+		t = max(t, mod(floor(bits / 16.0), 2.0) > 0.5 ? (2.0 * cu.y * own + 1.0) / TEXELS : SINK);
 	}
 	t = min(t, SINK_SHARE * max(at.y - foot.y, 0.0) / max(lw.y, 0.05));
 	at -= lw * t;
@@ -510,6 +618,66 @@ float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int
 	return clamp(rel + band, 0.0, 3.0);
 }
 
+// A bunch's leaf texel `g` (export_p3d.willow_codes: its role and cap bit in `code`) off its base step, as
+// p3d_willow_palms.hang_tones lights it: the outline and the vein a step under the body; a cap's leaf a step over,
+// its heart one more where its blade's way faces the sun's on the screen (l2); a strand leaf a step over where its
+// side of the strand (A, by the sun's way across the view: wx) and its place down the strand (B) put it in the sun,
+// its heart one more, a step under (in the shade 3/4) where they put it away.
+float bunch_tone(int code, vec4 g, float wx, vec2 l2, bool in_shade) {
+	int role = code & 7;
+	float v = role == 3 ? -1.0 : 0.0;
+	if ((code & 8) != 0) {
+		float a = g.b * 255.0 / 256.0 * TAU;
+		float f = max(0.3, cos(a) * l2.x + sin(a) * l2.y);
+		return v + (role == 4 && f > 0.45 ? 2.0 : 1.0);
+	}
+	int bi = int(round(g.b * 255.0)) & 3;
+	float f = (g.g * 255.0 - 128.0) / 64.0 * wx
+		+ (bi == 0 ? 0.45 : (bi == 1 ? 0.2 : (bi == 2 ? -0.15 : -0.35)));
+	if (f > 0.3) {
+		v += role == 4 && f > 0.55 ? 2.0 : 1.0;
+	} else if (f <= -0.4) {
+		v -= in_shade ? 0.75 : 1.0;
+	}
+	return v;
+}
+
+// A palm's wood step (its bits 16; p3d_willow_palms.palm_wood): its scales' relief at any thickness (its bark map holds
+// one scale round and two rows along: uv the scales round and the map's rows along, export_p3d.palm_trunk), lit 0 / -1
+// by n . L (its shaded side a step down, not two: the scales keep their pattern all round), `dark` steps darker but
+// never under -1; no rim, no halftones.
+float palm_step(vec3 n, vec2 uv, vec3 L, int map, float dark) {
+	float band = max((dot(normalize(n), L) > -0.05 ? 0.0 : -1.0) - dark, -1.0);
+	vec4 bc = bark_cells[map];
+	ivec2 t = ivec2(bc.xy + vec2(min(floor(fract(uv.x) * bc.z), bc.z - 1.0), mod(floor(uv.y), bc.w)));
+	return clamp(round(texelFetch(codes, t, 0).r * 255.0) + band, 0.0, 3.0);
+}
+
+// A palm's leaf pixel's step off its base b (p3d_willow_palms.palm_leaf, see PALM_*): de its distance from the leaf's
+// own edge (px, 1 on its last pixel), s and v its place on the blade (v a part of its width there, the teeth taken
+// out), lfac how much more it faces the sun than the leaf's middle, far on the half turned from the sun, rib on a fan's
+// midrib, pale whether the leaf's middle faces the sun enough for the palest step.
+float palm_tone(bool fan, float b, float de, float s, float v, float lfac, bool far, bool rib, bool pale) {
+	float t;
+	if (fan) {
+		t = de == 2.0 && lfac <= 0.04 ? b - 1.0 : b;
+		if ((lfac > 0.0 ? de >= 3.0 : de > PALM_FAN_RING) && s < 0.93 && !(far && de <= PALM_FAN_RING + 3.0)) {
+			t = b + (de >= PALM_FAN_RING + PALM_FAN_INNER && !far ? 1.0 : PALM_FAN_CORE);
+		}
+		if (far && de == 2.0) {
+			t = b - 1.0;
+		}
+		if (rib && s >= PALM_FAN_MID.x && s <= PALM_FAN_MID.y && de >= 2.0) {
+			t = b;
+		}
+		t -= (s < PALM_FAN_BASE.y ? 1.0 : 0.0) + (s < PALM_FAN_BASE.x ? 1.0 : 0.0);
+	} else {
+		t = b + 1.0 - PALM_FEATHER_DROP * abs(v) - (far ? 0.5 : 0.0) - (s > PALM_FEATHER_TIP ? 1.0 : 0.0);
+		t = round(t * 2.0) / 2.0 - (s < PALM_FEATHER_BASE.y ? 1.0 : 0.0) - (s < PALM_FEATHER_BASE.x ? 1.0 : 0.0);
+	}
+	return min(t, pale ? 6.0 : 5.0);
+}
+
 // Ramp row k's leaves at step c (0..6, quarters between two steps mixed).
 vec3 steps_colour(float k, float c) {
 	float lo = floor(c);
@@ -547,6 +715,10 @@ void fragment() {
 	// A tube's normal a screen pixel away (its halftones).
 	vec3 dnx = dFdx(nrm);
 	vec3 dny = dFdy(nrm);
+	// Toward the pixel's corner nearest the camera, by how the nearness grows across the screen: a palm's leaf is lit
+	// as it is there (the mockup's raster keeps each pixel's nearest sample of the leaf).
+	float near_d = dot(world_pos, toward_camera());
+	vec2 nearer = 0.5 * sign(vec2(dFdx(near_d), dFdy(near_d)));
 #endif
 #ifdef CASTER
 	if (k == KIND_CLUMP) {
@@ -557,6 +729,16 @@ void fragment() {
 	} else if (k == KIND_FROND) {
 		vec4 fc = frond_cells[di];
 		if (src.x < fc.x || src.y < fc.y || src.x >= fc.x + fc.z || src.y >= fc.y + fc.w || code_at(src) == 0) {
+			discard;
+		}
+	} else if (k == KIND_BUNCH) {
+		int role = code_at(src) & 7;
+		if (role == 0 || (role == 1 && in_void(card.y, di, kind.w))) {
+			discard;
+		}
+	} else if (k == KIND_PALM) {
+		// A frond's teeth.
+		if (mod(floor(kind.y / 2.0), 2.0) < 0.5 && abs(src.y) > palm_teeth(src.x, palm_phase(kind.z, src.y))) {
 			discard;
 		}
 	}
@@ -572,7 +754,9 @@ void fragment() {
 	float row = ramp_row;
 	// Autumn colours differ from tree to tree (as tree.gdshader's); the conifers' hardly change.
 	vec3 season = foliage_tint * (1.0 + (hash12(floor(foot_pos.xz / 3.0) + 5.0) - 0.5) * (foliage_tint - 1.0) * vec3(0.5, 0.8, 1.0));
-	season = k == KIND_FROND || k == KIND_FLAT_CORE ? mix(vec3(1.0), season, 0.15) : season;
+	bool evergreen = k == KIND_FROND || k == KIND_FLAT_CORE || k == KIND_PALM
+		|| (k == KIND_CORE && mod(floor(kind.y / 2.0), 2.0) > 0.5);
+	season = evergreen ? mix(vec3(1.0), season, 0.15) : season;
 	vec3 tint = season * (1.0 - 0.25 * wetness);
 	vec3 col;
 	vec3 shade;
@@ -588,9 +772,17 @@ void fragment() {
 		float r = kind.w;
 		int map = int(di);
 		vec3 to = toward_camera();
+		// A palm's wood (bits 16), its spikes and root nubs (and 4): all of a spike in the outline's pass, off the trunk.
+		bool palm = mod(floor(kind.y / 16.0), 2.0) > 0.5;
+		bool spike = palm && mod(floor(kind.y / 4.0), 2.0) > 0.5;
+#ifndef OUTLINE
+		if (spike) {
+			discard;
+		}
+#endif
 		float relief = mod(kind.y, 2.0) > 0.5 ? RELIEF_LOW : BARK_THICK;
-		float st = tube_step(nrm, src, r, relief, L, to, map, 0.0);
-		float sh = tube_step(nrm, src, r, relief, L, to, map, 1.0);
+		float st = palm ? palm_step(nrm, src, L, map, 0.0) : tube_step(nrm, src, r, relief, L, to, map, 0.0);
+		float sh = palm ? palm_step(nrm, src, L, map, 1.0) : tube_step(nrm, src, r, relief, L, to, map, 1.0);
 		bool line = false;
 		float band = 0.0;
 #ifdef OUTLINE
@@ -604,16 +796,16 @@ void fragment() {
 			discard;
 		}
 		vec2 out2 = screen_plane(n);
-		line = out2.y < OUTLINE_DOWN * length(out2);
+		line = spike || out2.y < OUTLINE_DOWN * length(out2);
 		// The light's band of the bark beside it (its normal turned toward the camera: the silhouette's own is
-		// side-on to a sun behind the tree and would ring a dark trunk with a lit line).
+		// side-on to a sun behind the tree and would ring a dark trunk with a lit line); a palm's 0 / -1.
 		float d = dot(normalize(n + to), L);
-		band = d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0);
+		band = d > -0.05 ? 0.0 : (palm || d > -0.36 ? -1.0 : -2.0);
 #endif
 		if (line) {
 			st = clamp(OUTLINE_TONE + band, 0.0, 3.0);
-			sh = clamp(OUTLINE_TONE + band - 1.0, 0.0, 3.0);
-		} else {
+			sh = clamp(OUTLINE_TONE + (palm ? max(band - 1.0, -1.0) : band - 1.0), 0.0, 3.0);
+		} else if (!palm) {
 			// A halftone beside a darker step of its own (bark_look): its neighbours a screen pixel away.
 			bool darker = false;
 			for (int i = 0; i < 4; i++) {
@@ -717,6 +909,70 @@ void fragment() {
 			shade_tone = clamp(min(shade_tone, tone), 1.0, 6.0);
 			col = steps_colour(row, tone);
 			shade = steps_colour(row, shade_tone);
+		} else if (k == KIND_BUNCH) {
+			vec4 g = texelFetch(codes, ivec2(floor(src)), 0);
+			int code = int(round(g.r * 255.0));
+			int role = code & 7;
+			bool hole = in_void(card.y, di, kind.w);
+			if (role == 0 || (role == 1 && hole)) {
+				discard;
+			}
+			// The sun in the camera's frame (x right, y up, z toward the camera), as the mockup's.
+			float lx = dot(L, vec3(right2.x, 0.0, right2.y));
+			float wx = clamp(lx / BUNCH_SIDE_X, -1.0, 1.0);
+			vec2 l2 = vec2(lx, dot(L, vec3(-view_up.x, 0.0, -view_up.y)) - L.y) / BUNCH_SCREEN;
+			l2 /= max(1.0, length(l2));
+			float b = lit_data.x;
+			float v = role == 1 ? -1.0 : bunch_tone(code, g, wx, l2, b < 2.5);
+			float vs = role == 1 ? -1.0 : bunch_tone(code, g, wx, l2, true);
+			tone = b + v;
+			if (lit_data.y < BUNCH_LIT.z) {
+				tone = min(tone, 5.0);
+			}
+			if (hole && lit_data.z > 0.5) {
+				// A far bunch's leaves under the void line: their inner side, in the shade.
+				tone = 2.0 + vs;
+			}
+			tone = clamp(tone, 0.0, 6.0);
+			shade_tone = clamp(min(2.0 + vs, tone), 0.0, 6.0);
+			col = steps_colour(row, tone);
+			shade = steps_colour(row, shade_tone);
+		} else if (k == KIND_PALM) {
+			// A palm's leaf: off it where a frond's teeth cut its side; its distance from its own edge (px) by the
+			// screen's next pixels' place on the blade (its sides, its root, its tip); its light read where the pixel
+			// is nearest the camera (nearer).
+			bool fan = mod(floor(kind.y / 2.0), 2.0) > 0.5;
+			float s = src.x;
+			float vu = src.y;
+			float ph = fan ? 0.0 : palm_phase(kind.z, vu);
+			float w0 = fan ? 1.0 : palm_teeth(s, ph);
+			float f = w0 - abs(vu);
+			if (f < 0.0) {
+				discard;
+			}
+			float sg = vu < 0.0 ? -1.0 : 1.0;
+			vec2 gw = fan ? vec2(0.0) : vec2(palm_teeth(s + dx.x, ph), palm_teeth(s + dy.x, ph)) - w0;
+			float gf = max(max(abs(gw.x - sg * dx.y), abs(gw.y - sg * dy.y)), 1e-6);
+			float gs = max(max(abs(dx.x), abs(dy.x)), 1e-6);
+			float de = min(floor(f / gf), min(floor(s / gs), floor((1.0 - s) / gs))) + 1.0;
+			vec2 sl = src + nearer.x * dx + nearer.y * dy;
+			float v = sl.y / (fan ? 1.0 : palm_teeth(sl.x, palm_phase(kind.z, sl.y)));
+			vec3 n = normalize(nrm + nearer.x * dnx + nearer.y * dny);
+			float b = lit_data.x;
+			float d = lit_data.y;
+			bool far = abs(lit_data.z) > PALM_SPLIT_SUN && v * sign(lit_data.z) < -PALM_SPLIT;
+			bool rib = abs(vu) < 0.5 * max(abs(dx.y), abs(dy.y));
+			tone = palm_tone(fan, b, de, sl.x, v, dot(n, L) - d, far, rib,
+				d > (fan ? PALM_FAN_PALE : PALM_FEATHER_PALE));
+			// In the sun's shadow: as if its middle faced away (at most the base step 2), nothing lit more than it.
+			shade_tone = min(tone, palm_tone(fan, min(b, 2.0 - mod(kind.y, 2.0)), de, sl.x, v, -1.0, far, rib, false));
+			col = steps_colour(row, clamp(tone, 0.0, 6.0));
+			shade = steps_colour(row, clamp(shade_tone, 0.0, 6.0));
+			if (de < 1.5) {
+				// Its last pixel: half way to the darkest step (the mockup's soft outline).
+				col = (col + ramp(row, 0.0)) * 0.5;
+				shade = (shade + ramp(row, 0.0)) * 0.5;
+			}
 		} else if (k == KIND_FROND) {
 			vec4 fc = frond_cells[di];
 			if (src.x < fc.x || src.y < fc.y || src.x >= fc.x + fc.z || src.y >= fc.y + fc.w) {
@@ -771,9 +1027,10 @@ void fragment() {
 		} else if (k == KIND_CORE) {
 			float d = dot(normalize(nrm), L);
 			float st = d > CORE_BANDS.x ? 5.0 : (d > CORE_BANDS.y ? 4.0 : (d > CORE_BANDS.z ? 3.0 : 2.0));
-			tone = clamp(st - 2.0, 1.0, 3.0);
+			// The willow's (bits 1): one flat step, its custom's (kind.w).
+			tone = mod(kind.y, 2.0) > 0.5 ? kind.w : clamp(st - 2.0, 1.0, 3.0);
 			col = ramp(row, tone);
-			shade = ramp(row, 1.0);
+			shade = ramp(row, min(tone, 1.0));
 		} else {
 			// The spruce's core: its far side alone, behind every frond.
 			if (dot(normalize(nrm), toward_camera()) > 0.0) {
