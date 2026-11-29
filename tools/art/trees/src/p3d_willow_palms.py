@@ -50,6 +50,10 @@ PALM_BAND_LOW = -1          # palmtree22.trunk_band: the trunk's shaded side one
 HEART_SINK = 1.5           # the trunk's top this many of its radii under the crown's middle (the leaves meet over it)
 HEART_K = 0.55              # the heart (a dark ball in the crown's middle) at least this part of the trunk's top radius
 SPIKE_R = 0.45              # a spike's and a nub's radius (px): a twig, drawn in the outline's tone
+SIDE_X = 0.46               # the sun's x across the view at which a strand's halves are lit as approved (sun_at(0.40)
+                            # at turn 0); nearer the view's axis the halves come alike (hang_tones)
+SIDE_SCREEN = 0.51          # the sun's way on the screen this long (turn 0: |(0.46, -0.23)|) lights a cap's heart
+                            # as approved; shorter (the sun behind or in front of the camera) less
 
 
 def rot(deg, bx):
@@ -100,6 +104,44 @@ def void_heights(t, n=None):
 
 def sector_of(th, n):
     return np.floor(np.mod(th, 2 * math.pi) / (2 * math.pi) * n).astype(int) % n
+
+
+def hang_tones(mod, L, shade):
+    """hangmod22.tones' 'leaf' rule (the willow's light), the sun's side taken smoothly: the approved rule lights the
+    half of each strand toward the sun on the screen by the sign of the sun's x there alone, so on a camera turn that
+    brings the sun past the screen's vertical (behind the camera or the tree) every strand swaps its lit half at once.
+    Here that sign is the sun's x across the view (L[0]) / SIDE_X, clamped to -1 .. 1: the approved rule where the
+    sun stands well to a side, the halves alike where it stands behind or in front of the camera; and a cap's heart
+    is lit by the sun's way on the screen as long as it is (SIDE_SCREEN: the approved length), not its direction."""
+    import hang22 as HG
+    wx = max(-1.0, min(1.0, float(L[0]) / SIDE_X))
+    l2 = np.array([L[0], L[2] - L[1]], float) / SIDE_SCREEN
+    l2 = l2 / max(1.0, float(np.linalg.norm(l2)))
+    leaf, role = mod['leaf'], mod['role']
+    t = np.full(leaf.shape, -9.0)
+    hw = mod.get('half_w', 12.0)
+    ox = mod['anchor'][0]
+    ys, xs = np.nonzero(leaf >= 0)
+    for y, x in zip(ys, xs):
+        k = leaf[y, x]
+        c = role[y, x]
+        v = -1.0 if c in 'OV' else 0.0
+        nm, x0, y0, ax, si, i, n = mod['leaves'][k]
+        if si < 0:                                  # the cap: lit, its heart where it faces the sun
+            b = HG.B[nm]
+            a = b.way if not mod['flip'] else math.pi - b.way
+            f = max(0.3, math.cos(a) * l2[0] + math.sin(a) * l2[1])
+            v += 1
+            if c == 'H' and f > 0.45: v += 1
+            t[y, x] = v
+            continue
+        f = (ax - ox) / hw * wx * 0.9 + (0.45 if i == 0 else (0.2 if i < n * 0.4 else (-0.15 if i < n - 1 else -0.35)))
+        s_ = 1 if f > 0.3 else (0 if f > -0.4 else -1)
+        if s_ > 0 and c == 'H' and f > 0.55: v += 1
+        if s_ > 0: v += 1
+        elif s_ < 0: v -= 0.75 if shade else 1
+        t[y, x] = v
+    return t
 
 
 def willow_3d(o):
@@ -153,7 +195,8 @@ def willow_3d(o):
     def tones(mod, shade):
         k = (id(mod), shade)
         if k not in tone_cache:
-            tone_cache[k] = HM.tones(mod, light2, shade=shade, light=t.light)
+            tone_cache[k] = (HM.tones(mod, light2, shade=shade, light=t.light) if o.get('side') == 'sign'
+                             else hang_tones(mod, L, shade))
         return tone_cache[k]
     items = []
     for j, (p, n, mod) in enumerate(t.mods):
