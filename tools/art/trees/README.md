@@ -66,8 +66,13 @@ thin top peeps between the top tiers), and a pine's wood carries which suns its 
 `look.yaml`'s stump top with a face over the cut (`stump`, `face_codes`: stump23's rings and rim), a log and a broken
 trunk cut from the middle look, the fallen trunk `logs23.Fallen`'s lying tree in 3D (its limbs laid on the ground:
 `up_max`, `limb_min`, limbs that go back along the trunk dropped, `along_min`, `part_min`, the broadleaf's main limbs
-turned toward the trunk's top, `fold_max`; the options are off for the pictures). The willow and the palms keep
-their picture stumps and pieces.
+turned toward the trunk's top, `fold_max`; the options are off for the pictures). The palms' are cut from their own
+trunk in `export_p3d.py` (`palm_stump`, `palm_pieces`, `palm_broken`: the scales of the standing palm, the fibres
+thin spikes, a broken trunk's seedling of young leaves); the willow's broken trunk sprouts small bunches of its own
+(`WILLOW_SMALL`, also its sapling's). The young willow and palms and their saplings have their own mockup,
+`src/p3d_young_willow_palms.py` (approved 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-young-willow-palms/`:
+the willow's crown raised on its stem, the palms at 0.25 of the grown, 1А; the willow's sapling capped one-strand
+bunches on its twigs' arches, 2А).
 The winter of a look of a species going bare (and the dead tree's) comes from `src/p3d_seasons.py`
 (thread «Сезоны объёмных деревьев», approved 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-seasons/`): the
 approved winter pictures' rules (`bare23.py`, `winter23.py`) laid in 3D, the wood the crown hid, the twigs grown

@@ -141,12 +141,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   maps the one-lump crowns' leaves are within half a step of it and 94 % of the maple's and the ceiba's (the rest where
   two lumps meet); the modules are a leaf style's, dots, round, blades, maple or
   the oak's own, one set shared by the species of the style, up to `DRAWINGS` sets and `BARKS` bark maps in the codes
-  atlas, its drawings side by side in rows at most `ATLAS_W` wide), a frond (a conifer's one frond
+  atlas, its drawings side by side in rows at most `ATLAS_W` wide, the tallest first: in the species' order it passed
+  a phone's 2048), a frond (a conifer's one frond
   drawing laid along its branch, `FROND_LIFT` nearer the camera along the view's ray than its place, as the mockup's
   fronds hide the wood up to 2 px of height + depth behind them, or a thin trunk's top and a pine's twigs peep through;
   a pine's fronds in tufts at its twigs' ends, a tuft lit as its umbrella's ball), a willow's hanging bunch (a card of
-  one of its 72 bunch drawings at its anchor on the bell, lit by the mockup's strands' rule; under its sector's void
-  line it has no backing and a far bunch shows its inner side there, the voids of the mockup), a palm's leaf (a strip of
+  one of its 72 bunch drawings at its anchor on the bell, 24 more of small bunches for its sprouts, `WILLOW_SMALL`;
+  lit by the mockup's strands' rule; under its sector's void line it has no backing and a far bunch shows its inner
+  side there, the voids of the mockup), a palm's leaf (a strip of
   quads along its blade at the mockup's surface, as wide as the mockup's raster covers it, `PALM_MARGIN` of the export,
   the frond's teeth cut by the shader; lit by the mockup's rule, `palm_tone`: a fan's lit rim, inner ribs and core, a
   frond's fall from its rachis, read at the pixel's corner nearest the camera as the mockup's raster keeps the nearest
@@ -198,14 +200,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   thick ceiba ~1200–1280, the other broadleaf species 370–670, a thick willow 865, a thick feather palm 986, a thick fan
   palm 462), 1–3.4 ms to build on a PC (the pictures' ~0.2 ms); a pine wood or a taiga in view is ~1.15 million
   corners, ~80 MB. The 21 species' `volume.yaml` are ~30 MB of text (~7 MB of it their winters).
-  The young tree (`Growth.place_young`, a sapling grown) of every species but the dead tree, the willow and the palms
-  (theirs stay pictures for now) has 3D looks too, one a
+  The young tree (`Growth.place_young`, a sapling grown) of every species but the dead tree has 3D looks too, one a
   variant (`volume.yaml`'s last block `young`, `export_p3d.py --young`: the species' recipe at size 0.16, its crown
   higher over the ground than the grown tree's scaled down, so its stem shows, the stem kept down to 0.3 px of radius
-  and as wide as the mockup draws it); `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
+  and as wide as the mockup draws it; the willow's bell raised on its stem the same way, `willow_up`; a palm at 0.25,
+  its own trunk and leaves whole: at 0.16 it came out smaller than its sapling's shoot, the user's pick 1А); `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
   mesher and Foliage leave its stem and crown out while the switch is on (`Trunks.young_3d`, `young_drawn`; turning
-  the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). So has its sapling (the
-  sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
+  the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). So has its sapling, but for
+  the willow's and the palms', pictures still (the sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
   `p3d_sapling.py` mockup): a stem and twigs as tubes, a broadleaf's leaves one by one (each a clump card of a module
   holding one leaf, the leaf rows under the style's 8 modules in the codes, the clump's bits `LEAF_BIT` 256 x (1 + its
   row) + its place, past every flag a clump takes; the shader turns the leaf's way, packed in its word, with the tree
@@ -246,11 +248,12 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   (`TreeVolumes.falling_mesh`: `crown_now`, `winter_now`, as `build`). The hot zones' trees and the palms take no snow and keep their colours. In
   spring the blossom comes as the pictures' (its ramp's steps, crosses of flowers). On a PC a bare winter tree is
   1.3–1.9 times its summer's quads (a larch 2.4), one in autumn up to ~2 (its cards and its winter's wood together).
-  Stumps, pieces of wood and the fall in 3D (all of them but the willow's and the palms', which stay pictures):
-  `export_p3d.py` cuts each look's tubes where `look.yaml`'s stump of its size stands (`p3d_wood.py`: `stump`, its
-  top at the picture's `top`), so `volume.yaml` has a stump a look (`stumps`, its `cut` over the foot) and three
-  pieces (`pieces`: `log`, `fallen` with its limbs laid on the ground, `broken` with sprouts on its stump), each a look
-  with its own `box`. A cut, a log's end and a break are a face (kind 5): one quad over its disc with its drawing under
+  Stumps, pieces of wood and the fall in 3D: `export_p3d.py` cuts each look's tubes where `look.yaml`'s stump of its
+  size stands (`p3d_wood.py`: `stump`, its top at the picture's `top`; a palm's trunk by `palm_stump`), so
+  `volume.yaml` has a stump a look (`stumps`, its `cut` over the foot) and three pieces (`pieces`: `log`, `fallen`
+  with its limbs laid on the ground, `broken` with sprouts on its stump: a willow's its own small bunches, a palm's a
+  seedling of young leaves on the ground by its foot), each a look with its own `box`; a palm's wood keeps its scales
+  (bit 16) and its fibres and stalks are spikes in the outline's tone. A cut, a log's end and a break are a face (kind 5): one quad over its disc with its drawing under
   the bark maps in `codes` (rings, sapwood, rim; the caster casts only the disc). A piece's wood (tube bit 32) has no
   darker rim, which along a lying trunk's top read as a black stripe beside the outline (the user, 2026-11-29); its
   twigs keep an outline as the dead tree's (bit 4); a root is bit 8. In winter (`snow_amount` from `STUMP_WINTER`, 0.3,

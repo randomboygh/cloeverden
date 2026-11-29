@@ -27,7 +27,8 @@ written as the data the game draws them from in 3D (src/client/world/tree_volume
           as the mockup draws them (wide_r), the twigs outlined thinner (TWIG_BIT).
   willow  p3d_willow_palms.py's willow_NN (approved 2026-11-29, pick A: honest depth): willow22's bell taken whole into
           the true frame, its hanging bunches set on it as willow22 sets them, each a card of its bunch drawing at its
-          anchor (hangmod22's, all 72 in the codes: willow_codes), lifted WILLOW_LIFT x the oak's clumps' lift; the
+          anchor (hangmod22's, all 72 in the codes and the small ones, WILLOW_SMALL: willow_codes), lifted
+          WILLOW_LIFT x the oak's clumps' lift; the
           dark mass the bell x 0.92 down to each sector's void line (willow22's voids, its own height a sector), one
           flat step; the trunk, limbs and roots as tubes in the bell's shade (willow_shades, as the pine's crown_shades).
   palm, fan_palm  p3d_willow_palms.py's palm_NN, fan_palm_NN (approved 2026-11-29 with the willow): palmtree22's palm
@@ -111,11 +112,14 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             dead one's): what it adds while its leaves are going or gone (p3d_seasons.py), as quads, cards and its
             corners: its balls of snow (clumps with BALL_BIT) first, then its winter's wood (tubes with WINTER_BIT, its
             twigs with RIBBON_BIT)
-  stumps  as `looks` (but the willow's and the palms'), a stump a look (p3d_wood.stump): + cut (its height over the
+  stumps  as `looks`, a stump a look (p3d_wood.stump, a palm's palm_stump): + cut (its height over the
           foot) and box [radius, lowest y, highest y] (world units), its wood (tubes, then the cut's face) last; a
           look's own wood ends with the face of its cut (drawn while the tree falls)
-  pieces  {log, fallen, broken: as a stump with no cut} the wood lying in the woods (p3d_wood.pieces, broken)
-  young   as `looks`, the young tree's 2 looks (variant 0, 1)
+  pieces  {log, fallen, broken: as a stump with no cut} the wood lying in the woods (p3d_wood.pieces, broken; a palm's
+          palm_pieces, palm_broken), a broken trunk's sprout cards as the species' looks' (a willow's bunches, a palm's
+          leaf strips) or p3d_wood.card_vertices'
+  young   as `looks`, the young tree's 2 looks (variant 0, 1; the palms' at YOUNG_PALM, the willow's crown raised on
+          its stem: p3d_young_willow_palms.willow_up)
   sapling as `looks`, the sapling's 4 (stage 0, the sprout, variants 0 and 1, then stage 1, the shoot; sapling_look):
           a broadleaf's leaves one by one, clump cards of single leaf modules (8 + 8 x the leaf row + its place, + 4
           a mirror: leaf_rows, under the 8 modules in `codes`, `modules` counting them; the clump's bits LEAF_BIT 256
@@ -134,6 +138,7 @@ import p3d_seasons as PS3
 SIZES = (0.42, 0.68, 1.0)
 VARIANTS = 2
 YOUNG = 0.16                # the young tree's size (p3d_young.SIZES 'a', the user's pick 4А)
+YOUNG_PALM = 0.25           # the palms' (p3d_young_willow_palms.py, the user's pick 1А: at 0.16 under their shoot)
 YOUNG_CY0 = 24.0            # the young oak's crown body's lowest point over the ground, px (another species': p3d_young.cy0_of)
 YOUNG_MIN_R = 0.3           # a young tree keeps its stem down to this radius (px; the acacia's thins to 0.32 under its
                             # crown), drawn as wide as the mockup draws it (wide_r): all of it under TUBE_MIN_R on most
@@ -972,11 +977,22 @@ CORE_SUB = 1                # the dark mass's columns a sector of the voids' rou
 CORE_ROWS = 10              # and its rows from a sector's void line up to the bell's top
 
 
+WILLOW_SMALL = ((14, True), (14, False), (20, False))  # the small bunches (one strand, capped or not: length, cap) of
+                            # the willow's sapling (p3d_young_willow_palms.py, pick 2A) and its broken trunk's sprout
+
+
 def willow_bunches():
     """The bunch drawings the willow's codes hold, in their order: hangmod22's every length x seed, each as drawn and
-    mirrored (an odd drawing is mirrored: its anchor's x is w - 1 - the drawn one's)."""
+    mirrored (an odd drawing is mirrored: its anchor's x is w - 1 - the drawn one's), then the small ones (WILLOW_SMALL
+    x seed x mirrored: (length, seed, mirrored, cap))."""
     import hangmod22 as HM
-    return [(ln, sd, fl) for ln in HM.LENGTHS for sd in HM.SEEDS for fl in (False, True)]
+    return [(ln, sd, fl) for ln in HM.LENGTHS for sd in HM.SEEDS for fl in (False, True)] \
+        + [(ln, sd, fl, cap) for ln, cap in WILLOW_SMALL for sd in HM.SEEDS for fl in (False, True)]
+
+
+def willow_small(ln, sd, fl, cap):
+    """The drawing number of a small bunch (WILLOW_SMALL) in the willow's codes."""
+    return willow_bunches().index((ln, sd, fl, cap))
 
 
 def willow_codes():
@@ -992,8 +1008,12 @@ def willow_codes():
     rows = (len(keys) + BUNCH_COLS - 1) // BUNCH_COLS
     out = np.zeros((rows * HM.HH, BUNCH_COLS * HM.HW, 4), np.uint8)
     roles = {'B': 2, 'O': 3, 'V': 3, 'H': 4}
-    for j, (ln, sd, fl) in enumerate(keys):
-        mod = HM.module(sd, flip=fl, length=ln, kind='mix', spread=10)
+    for j, key in enumerate(keys):
+        ln, sd, fl = key[:3]
+        if len(key) > 3:        # a small one: one strand under its cap or none
+            mod = HM.module(sd, flip=fl, length=ln, kind='mix', nstr=1, spread=5, cap=key[3])
+        else:
+            mod = HM.module(sd, flip=fl, length=ln, kind='mix', spread=10)
         assert mod['anchor'] == ((HM.HW - 1 - HM.AX) if fl else HM.AX, HM.AY) and 'half_w' not in mod
         ox = mod['anchor'][0]
         c = np.zeros((HM.HH, HM.HW, 4), np.uint8)
@@ -1016,17 +1036,27 @@ def willow_codes():
     return out, [0, 0, HM.HW, HM.HH, HM.AX, HM.AY, len(keys), BUNCH_COLS]
 
 
-def willow_look(s, v):
+def willow_look(s, v, up=0.0):
     """The willow's look as p3d_willow_palms.willow_3d builds it (the approved mockup, 2026-11-29, pick A): the bell taken
     whole into the true frame at the look's size, its bunches on it (each a card of its drawing at its anchor, its void
     depth: how far its anchor is over its sector's void line, px), the dark mass (the bell x 0.92 down to each sector's
     void line, no bottom: the camera's rays go down and never enter it from under), the trunk, the limbs and the roots
     as tubes in the bell's shade (willow_shades); the spheroid holding every strand as it hangs at any turn of the camera
-    (its card laid on the plane facing the camera: a strand of length l comes l / 2 down and l / 2 toward the camera)."""
+    (its card laid on the plane facing the camera: a strand of length l comes l / 2 down and l / 2 toward the camera).
+    up: the young willow's crown raised this many px on its stem, the trunk stretched under it (willow_3d's `up`,
+    p3d_young_willow_palms.willow_up: approved 2026-11-29)."""
     import p3d_willow_palms as WP, hangmod22 as HM
     import feet25 as F
     F.install()
     t, limbs0 = WP.willow_tree(s, v)
+    if up:
+        import turn24 as TU
+        t.cy += up
+        ya, yb = float(t.h0), float(limbs0[0].at(1.0)[1])
+
+        def lift_pt(p, ya=ya, yb=yb):
+            return p + np.array([0.0, up * min(1.0, max(0.0, (p[1] - ya) / (yb - ya))), 0.0])
+        limbs0 = [TU.XLimb(lb, lift_pt) for lb in limbs0]
     pt = t.parts[0]
     cy, bx = float(t.cy), WP.BX
     y_void, joff = WP.void_heights(t)
@@ -1079,7 +1109,7 @@ def willow_look(s, v):
     def hidden(p, r):      # inside the dark mass by more than its own radius
         q = np.array([p[0] + bx, p[1] - cy, p[2]])
         return bool(t.inside(q[0], q[1], q[2], k=0.92 - (r + 1.0) / pt.rx)) and q[1] > void_at(q) + r + 1.0
-    tubes = willow_shades(t, wood(t, limbs0, hidden, shade=True))
+    tubes = willow_shades(t, wood(t, limbs0, hidden, shade=True, **thin(s)))
     P = np.array(pts + [c[:3] for c in cards] + [c[:3] for q in core for c in q])
     reach = tight_spheroid(P, grow=3.0)
     winter = PS3.willow_winter(t, limbs0, hidden, [c[:6] for c in cards], reach, s, 1 + 7 * v)
@@ -1219,12 +1249,14 @@ def palm_scales():
     return out
 
 
-def palm_trunk(p, key, tb):
+def palm_trunk(p, key, tb, end=None, flag=PALM_BIT + 2):
     """The trunk (p3d_willow_palms.palm_tubes' tube) as quads every PALM_RING px along (closer under the crown, where
     its shade falls, and where it bends), its faces round it in the
     tube's own frame (p3d_tubes.Tube: carried along from x, as the mockup reads the bark's angle in), its bark's place
     as the scales round (palmtree22's count of them round this trunk and its phase) and the map's rows along (its rows
-    of scales PALM_PV px apart at the approved size, as the mockup's, the smaller trunks' as their own)."""
+    of scales PALM_PV px apart at the approved size, as the mockup's, the smaller trunks' as their own). end: (a point,
+    its normal) the plane its last ring is laid on (a stump's cut, palm_stump); flag: its bits (the standing palm's in
+    its crown's shade, 2)."""
     import palmtree22 as PT2, p3d_willow_palms as WP
     tr = p.trunk
     n_around = max(4, int(round(2 * math.pi * float(np.mean(tr.radius(np.linspace(0, 1, 50)))) / tr.pu)))
@@ -1245,8 +1277,11 @@ def palm_trunk(p, key, tb):
                 th = math.tau * jj / sides
                 nv = math.cos(th) * tb.E1[i] + math.sin(th) * tb.E2[i]
                 P_ = tb.C[i] + tb.r[i] * nv
+                if end is not None and i == idx[-1]:
+                    # on the cut's plane along the trunk (a lean or a slope would leave the ring off the face)
+                    P_ = P_ + tb.T[i] * float((end[0] - P_) @ end[1]) / float(tb.T[i] @ end[1])
                 q.append([*P_, *nv, jj / sides * n_around + tr.phase, float(tb.v[i]) / pv * PALM_ROWS, float(tb.r[i]),
-                          PALM_BIT + 2])
+                          flag])
             out.append(q)
     return out
 
@@ -1328,6 +1363,127 @@ def palm_look(s, v, key):
     return dict(size=s, variant=v, cards=cards, core=core, tubes=wood_q, reach=reach, heart=float(st_h))
 
 
+# ------------------------------------------------------------------ the palms' wood past a standing tree
+PALM_SPROUT_OFF = 3.5       # a broken palm's seedling (its sapling's sprout) this far out of the trunk's foot
+                            # (p3d_wood.SEEDLING's off)
+
+
+def palm_cut(tb, y):
+    """The palm's trunk tube tb (p3d_willow_palms.palm_tubes' first, a p3d_tubes.Tube; it always rises) up to height y
+    over its foot (px): its samples under y and one on it, its frame carried on."""
+    import copy
+    ys = tb.C[:, 1]
+    n = int(np.clip(np.searchsorted(ys, y), 1, len(ys) - 1))
+    f = float(np.clip((y - ys[n - 1]) / max(float(ys[n] - ys[n - 1]), 1e-9), 0.0, 1.0))
+    out = copy.copy(tb)
+    for name in ('C', 'r', 'v', 'T', 'E1'):
+        a = np.asarray(getattr(tb, name), float)
+        setattr(out, name, np.concatenate([a[:n], (a[n - 1] + (a[n] - a[n - 1]) * f)[None]], 0))
+    out.T[-1] /= np.linalg.norm(out.T[-1])
+    e = out.E1[-1] - out.T[-1] * float(out.E1[-1] @ out.T[-1])
+    out.E1[-1] = e / np.linalg.norm(e)
+    out.E2 = np.cross(out.T, out.E1)
+    return out
+
+
+def palm_spike_quads(tb, flag):
+    """A spike's or a root nub's quads as palm_look lays them (its outline's tone: PALM_BIT + TWIG_BIT in flag)."""
+    idx = np.arange(len(tb.C))
+    idx = np.unique(np.concatenate([idx[::4], [len(tb.C) - 1]]))
+    return [[c[:8] + [max(c[8], SPIKE_MIN_R), c[9]] for c in q]
+            for q in tube_quads(tb.C[idx], tb.r[idx], sides_of(float(tb.r.max()), 'spike'), flag=flag, wide=True)]
+
+
+def palm_stump(p, key, cut, how='cut', slope=None):
+    """The palm's stump as p3d_wood.stump cuts the other trees' (the palm's trunk is no export_p3d.wood tube): its
+    trunk (p3d_willow_palms.palm_tubes') up to height `cut` (px over the foot; slope: (rise a px, the way it rises) a
+    broken top aslant, the trunk on to the plane's highest point over its rim), its scales as the standing palm's but
+    for its crown's shade, the spikes and root nubs wholly under the cut, and the face there (palm fibres: logs23.wood_uv).
+    {tubes, face, cut, reach, box}"""
+    import p3d_willow_palms as WP, p3d_wood as WD
+    tubes = WP.palm_tubes(p, key)
+    at = palm_cut(tubes[0], cut)
+    c, r_c = at.C[-1].copy(), float(at.r[-1])
+    nc = np.array([0.0, 1.0, 0.0]) if slope is None else WD.unit([-slope[0] * slope[1][0], 1.0, -slope[0] * slope[1][1]])
+    trunk = palm_cut(tubes[0], cut + (slope[0] * r_c + 1.0 if slope is not None else 0.0))
+    quads = palm_trunk(p, key, trunk, end=(c, nc), flag=PALM_BIT)
+    for tb in tubes[1:]:
+        if float((tb.C[:, 1] + tb.r).max()) < cut:
+            quads += palm_spike_quads(tb, PALM_BIT + TWIG_BIT)
+    face = WD.face(c, at.T[-1], nc, r_c, int(p.trunk.seed) * 3 + 6, key, how)
+    P = np.array([q_[:3] for q in quads for q_ in q])
+    return dict(tubes=quads, face=face, cut=cut, reach=[WD.BELOW, 0.1, 0.1],
+                box=[float(np.hypot(P[:, 0], P[:, 2]).max()), float(P[:, 1].min()), float(P[:, 1].max())])
+
+
+def palm_leaf_cards(leaves, C):
+    """Palm leaves (palm22.Leaf from C) as the look's cards: each a strip (palm_leaf_quads) with its bits and words."""
+    cards = []
+    for lf in leaves:
+        nw, aw = palm_leaf_words(lf, C)
+        bits = (1 if lf.layer else 0) + (2 if lf.kind == 'fan' else 0)
+        cards += [[c + [bits, nw, aw] for c in q] for q in palm_leaf_quads(lf, C)]
+    return cards
+
+
+def palm_broken(key):
+    """The palm's broken trunk (p3d_wood.broken's for the palm, on the middle look's palm, variant 0): its stump
+    (palm_stump) cut at its pictures' height aslant (a stump's: stump23.HS_K x its width), the face torn, splinters up from the high side as thin spikes
+    in the outline's tone (the trunk's fibres), and a seedling on the ground beside the foot on the low side, as
+    sprout23 puts one: the approved sapling's sprout (p3d_young_willow_palms.palm_sapling_leaves, stage 0).
+    {tubes, faces, cards, reach, box}"""
+    import broken23 as BR, p3d_wood as WD, stump23 as S, p3d_young_willow_palms as PYW
+    p = palm_build(key, SIZES[1], 0)
+    B = BR.BROKEN
+    rng = random.Random(sum(ord(c) * (i + 1) for i, c in enumerate(key)) * 5 + 1)
+    r0 = float(p.trunk.r_foot)
+    # as low as the pictures break it: a palm's broken23.Broken takes its stump's height (stump23.Stump._palm)
+    hb = max(S.HS_MIN, int(round(S.HS_K * 2 * r0)))
+    side = rng.choice((-1, 1))
+    sl = rng.uniform(*B['slope'])
+    st = palm_stump(p, key, float(hb), how='fresh', slope=(sl, (side, 0.0)))
+    tubes, faces = list(st['tubes']), [st['face']]
+    c = np.mean([q[:3] for q in st['face']['quad']], axis=0)
+    rc = st['face']['r']
+    for k in range(B['spikes'] + 3):
+        # the fibres: thin and many, the longest on the high side
+        uk = side * rc * rng.uniform(0.2, 0.9) if k < 3 else rc * rng.uniform(-0.8, 0.8)
+        zk = -math.sqrt(max(0.0, (rc * 0.85) ** 2 - uk * uk)) * rng.uniform(-0.9, 0.9)
+        hk = rc * rng.uniform(*B['spike_h']) * (1.0 if k < 3 else 0.5)
+        y0 = c[1] + sl * side * uk - 0.5
+        base = np.array([c[0] + uk, y0, c[2] + zk])
+        tip = base + np.array([rng.uniform(-0.6, 0.6), hk + 0.5, rng.uniform(-0.6, 0.6)])
+        n = max(2, int(math.ceil(hk / 2.0)) + 1)
+        pts = np.array([base + (tip - base) * i / (n - 1) for i in range(n)])
+        tubes += [[c_[:8] + [max(c_[8], SPIKE_MIN_R), c_[9]] for c_ in q]
+                  for q in tube_quads(pts, np.linspace(0.45, 0.3, n), 3, flag=PALM_BIT + TWIG_BIT, wide=True)]
+    # the seedling: young leaves round a point on the ground beside the foot, on the low side
+    a = rng.uniform(-0.8, 0.8)
+    out = np.array([-side * math.cos(a), 0.0, math.sin(a)])
+    C = out * (r0 + PALM_SPROUT_OFF) + np.array([0.0, 0.6, 0.0])
+    leaves = PYW.palm_sapling_leaves(key, 0, 0)
+    cards = palm_leaf_cards(leaves, C)
+    pts = [q_[:3] for q in cards for q_ in q]
+    return dict(tubes=tubes, faces=faces, cards=cards, reach=[WD.BELOW, 0.1, 0.1], box=WD._box(tubes, faces, pts))
+
+
+def palm_pieces(key):
+    """The palm's log and fallen trunk (p3d_wood.pieces: logs23's palm at PIECE_S, its trunk in its scales as
+    palm_trunk lays them, its fibres and its leaf stalks' bases spikes in the outline's tone)."""
+    import p3d_wood as WD, logs23 as LG, palmtree22 as PT2, p3d_willow_palms as WP
+    out = {}
+    for kind, cls in (('log', LG.Log), ('fallen', LG.Fallen)):
+        pc = cls(key, WD.PIECE_S)
+        tr = pc.palm_obj.trunk
+        n_around = max(4, int(round(2 * math.pi * float(np.mean(tr.radius(np.linspace(0, 1, 50)))) / tr.pu)))
+        pv = tr.pv * WP.PALM_PV[key] / PT2.make_trunk(pc.palm_obj.kind, 1.0).pv
+        palm = dict(n=n_around, phase=tr.phase, pv=pv, rows=PALM_ROWS, bit=PALM_BIT, spike=TWIG_BIT,
+                    spike_r=SPIKE_MIN_R)
+        tubes, faces = WD.piece_tubes(pc.sc, key, flag=32, wide=True, palm=palm)
+        out[kind] = dict(tubes=tubes, faces=faces, cards=[], reach=[WD.BELOW, 0.1, 0.1], box=WD._box(tubes, faces))
+    return out
+
+
 # ------------------------------------------------------------------ writing
 TEX = 16.0                  # px a world unit
 CORNERS = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
@@ -1379,7 +1535,7 @@ def vertices(key, lk, seed, places=None):
     if key in WILLOW:       # the willow's dark mass: the ramp's step 1 all over (the mockup's)
         kind, flat = KIND_CORE + 8 * CORE_FLAT, 1.0
     if key in PALMS:        # the palm's heart: its flat step (palms22's), an evergreen's
-        kind, flat = KIND_CORE + 8 * (CORE_FLAT + CORE_EVERGREEN), lk['heart']
+        kind, flat = KIND_CORE + 8 * (CORE_FLAT + CORE_EVERGREEN), lk.get('heart', 0.0)
     for q in lk['core']:
         for x, y, z, nx, ny, nz in q:
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((0.0, 0.0))
@@ -1457,8 +1613,13 @@ def _wood_lines(L, ind, key, lk, places):
     sprout's cards first, its tubes and faces last."""
     import p3d_wood as WD
     cards = lk.get('cards', [])
-    c = WD.card_vertices(cards, TEX, CORNERS, FROND_CORNERS)
-    w = vertices(key, dict(cards=[], core=[], tubes=lk['tubes'], faces=lk['faces']), 0, places)
+    if key in WILLOW + PALMS:
+        # a sprout of the willow's bunches, a seedling of palm leaves: as their looks' cards
+        c = ([], [], [], [])
+        w = vertices(key, dict(cards=cards, core=[], tubes=lk['tubes'], faces=lk['faces']), 0, places)
+    else:
+        c = WD.card_vertices(cards, TEX, CORNERS, FROND_CORNERS)
+        w = vertices(key, dict(cards=[], core=[], tubes=lk['tubes'], faces=lk['faces']), 0, places)
     n = len(cards) + len(lk['tubes']) + len(lk['faces'])
     L.append('%sbox: [%s]' % (ind, ', '.join('%.3f' % (x / TEX) for x in lk['box'])))
     L.append('%sreach: [%s]' % (ind, ', '.join('%.3f' % (x / TEX) for x in lk['reach'])))
@@ -1726,7 +1887,8 @@ def look_of(a):
     elif key in BARE:
         lk = bare_look(s, v, key)
     elif key in WILLOW:
-        lk = willow_look(s, v)
+        import p3d_young_willow_palms as PYW
+        lk = willow_look(s, v, PYW.willow_up(s) if young else 0.0)
     elif key in PALMS:
         lk = palm_look(s, v, key)
     else:
@@ -1735,12 +1897,14 @@ def look_of(a):
     # falls), and on the middle look the broken trunk lying in the woods
     import p3d_wood as WD
     if tops:
-        st = WD.stump(key, tops[SIZES.index(s)])
+        st = palm_stump(palm_build(key, s, v), key, tops[SIZES.index(s)]) if key in PALMS \
+            else WD.stump(key, tops[SIZES.index(s)])
         lk['stump'] = st
         lk['faces'] = [dict(st['face'], bits=WD.CUT_BIT)]
         if s == SIZES[1] and v == 0:
-            lk['broken'] = WD.broken(key, None if key in BARE else ('clumps' if key == 'oak' or key in BROADLEAF
-                                                                      else 'fronds'))
+            lk['broken'] = palm_broken(key) if key in PALMS else \
+                WD.broken(key, None if key in BARE else ('clumps' if key == 'oak' or key in BROADLEAF
+                                                         else ('bunches' if key in WILLOW else 'fronds')))
     return lk
 
 
@@ -1755,7 +1919,7 @@ def tops_of(repo, key):
 
 def pieces_of(key):
     import p3d_wood as WD
-    return WD.pieces(key)
+    return palm_pieces(key) if key in PALMS else WD.pieces(key)
 
 
 def main():
@@ -1776,15 +1940,14 @@ def main():
     for key in keys:
         # a fresh process for the drawing and for each look: the generator's modules keep state (conifer21.CSPEC,
         # its patched methods, R.SHAPES), and a species must not inherit another's
-        # the dead tree grows from no sapling; the willow's and the palms' young trees have no mockup yet
-        # (p3d_young.py): they stay pictures
-        grows = key not in BARE + WILLOW + PALMS
-        # the willow's and the palms' stumps and pieces stay pictures (p3d_wood cuts the other trees' tubes)
-        tops = [] if only_young or key in WILLOW + PALMS else tops_of(repo, key)
+        # the dead tree grows from no sapling
+        grows = key not in BARE
+        tops = [] if only_young else tops_of(repo, key)
         with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
             codes, place = pool.apply(codes_of, (key,))
             todo = [] if only_young else [(key, s, v, place, False, tops) for s in SIZES for v in range(VARIANTS)]
-            todo += [(key, YOUNG, v, place, True) for v in range(VARIANTS)] if grows else []
+            todo += [(key, YOUNG_PALM if key in PALMS else YOUNG, v, place, True) for v in range(VARIANTS)] \
+                if grows else []
             got = pool.map(look_of, todo, chunksize=1)
             pieces = pool.apply(pieces_of, (key,)) if tops else {}
         looks, young = got[:len(got) - (VARIANTS if grows else 0)], got[len(got) - (VARIANTS if grows else 0):]

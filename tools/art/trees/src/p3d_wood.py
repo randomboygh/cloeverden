@@ -34,6 +34,7 @@ SPROUT_STEM = (5.0, 0.8)    # its stem out of the trunk: px long, radius at the 
 SEEDLING = dict(fronds=(4, 5), sc=(0.32, 0.42), lean=0.35, high=5.0, off=3.5)   # a conifer's seedling: fronds round
                             # its stem (and a leader), their scale, how far they droop, its height, px off the trunk
 SPLINTER_SIDES = 4
+SPIKE_THIN = 0.3            # a palm piece's fibres and stalks kept down to this radius (px; spikes: their outline's tone)
 PIECE_TUBE_BITS = 4 + 32    # a piece's tubes: the dead tree's outline reaching its twigs (TWIG_OUTLINE_R), no darker rim
 FALLEN_UP_MAX = 2.0         # a fallen trunk's limbs no higher than this x the trunk's radius over the ground (in 3D
                             # those standing up off it stood across it, user 2026-11-29)
@@ -198,10 +199,12 @@ def stump(key, cut, how='cut', slope=None):
 
 
 # ------------------------------------------------------------------ pieces lying in the woods
-def piece_tubes(sc, key, flag=0, wide=False):
+def piece_tubes(sc, key, flag=0, wide=False, palm=None):
     """A logs23 scene's tubes (Log, Fallen) in 3D as they are built: their dense points as logs23.Scene._points
     samples them (the rounded start cap0; its wobble left to the bark map), rings as export_p3d's (the first the trunk,
-    the rest limbs), their cut and broken ends faces on their planes. (tubes, faces)"""
+    the rest limbs), their cut and broken ends faces on their planes. palm: a palm's (export_p3d.palm_pieces: the
+    trunk's scales round (n, phase) and the map's rows along (pv px a row of scales, rows), its bits; the rest, its
+    fibres and stalks, spikes in the outline's tone down to SPIKE_THIN). (tubes, faces)"""
     import export_p3d as X
     tubes, faces = [], []
     for j, tb in enumerate(sc.tubes):
@@ -212,7 +215,7 @@ def piece_tubes(sc, key, flag=0, wide=False):
             r = r * np.where(x < 1, 0.5 + 0.5 * np.sqrt(np.clip(x, 0, 1)), 1.0)
         kind = 'trunk' if j == 0 else 'limb'
         idx = X.rings(C, r, *X.RING_STEP[kind])
-        idx = idx[r[idx] >= X.TUBE_MIN_R]
+        idx = idx[r[idx] >= (SPIKE_THIN if palm and j else X.TUBE_MIN_R)]
         if len(idx) < 2:
             continue
         ends = [None, None]
@@ -225,8 +228,14 @@ def piece_tubes(sc, key, flag=0, wide=False):
             faces.append(face(C[i_], out_n, nc_, float(r[i_]), tb.seed * 3 + e + 5, key,
                               'cut' if end == 'cut' else 'broken'))
         along0 = float(l[idx[0]]) + random.Random(int(tb.seed) * 7919 + j).randrange(X.BARK_ROWS)
-        tubes += tube_cut(C[idx], r[idx], X.sides_of(float(r[idx].max()), kind), along0=along0, flag=flag,
-                          wide=wide, start=ends[0], end=ends[1])
+        qs = tube_cut(C[idx], r[idx], X.sides_of(float(r[idx].max()), kind), along0=along0, flag=flag,
+                      wide=wide, start=ends[0], end=ends[1])
+        if palm and j == 0:
+            qs = [[c[:6] + [c[6] * palm['n'] + palm['phase'], c[7] / palm['pv'] * palm['rows'], c[8],
+                            c[9] + palm['bit']] for c in q] for q in qs]
+        elif palm:
+            qs = [[c[:8] + [max(c[8], palm['spike_r']), c[9] + palm['bit'] + palm['spike']] for c in q] for q in qs]
+        tubes += qs
     return tubes, faces
 
 
@@ -311,6 +320,21 @@ def broken(key, kind, frond=None):
             d = np.array([math.cos(g) * 3.0, rng.uniform(-1.0, 2.5), math.sin(g) * 3.0])
             nv = unit(d + out * 2.0 + np.array([0.0, 1.5, 0.0]))
             cards.append(['clump', *(p1 + d), *nv, rng.randrange(8), SPROUT_K])
+    elif kind == 'bunches':
+        # the willow's: a short stem out of the low side, small bunches of its own hanging from its end and its
+        # middle (export_p3d.WILLOW_SMALL: a capped one atop, a strand under the middle), lit by the way out
+        import export_p3d as X
+        a = rng.uniform(-0.6, 0.6)
+        out = np.array([low * math.cos(a), 0.0, math.sin(a)])
+        y = hb * rng.uniform(0.35, 0.55)
+        p0 = np.array([out[0] * (rc - 1.0), y, out[2] * (rc - 1.0)])
+        p1 = p0 + out * SPROUT_STEM[0] + np.array([0.0, SPROUT_STEM[0] * 0.6, 0.0])
+        tubes += X.tube_quads(np.array([p0, (p0 + p1) / 2, p1]), np.array([SPROUT_STEM[1], 0.6, 0.45]), 3,
+                              along0=rng.randrange(X.BARK_ROWS))
+        for at, (ln, cap) in ((p1 + np.array([0.0, 0.8, 0.0]), (14, True)), ((p0 + p1) / 2, (14, False))):
+            j = X.willow_small(ln, rng.choice((0, 1, 2, 3)), rng.random() < 0.5, cap)
+            nv = unit(out * 2.0 + np.array([0.0, 1.0, 0.0]))
+            cards.append([*at, *nv, j, 0.0])
     elif kind == 'fronds':
         # a seedling on the ground beside the foot, on the low side: a leader and a ring of small fronds
         a = rng.uniform(-0.8, 0.8)
@@ -328,7 +352,7 @@ def broken(key, kind, frond=None):
             dv = unit([math.cos(g), -f['lean'] * rng.uniform(0.6, 1.2), math.sin(g)])
             cards.append(['frond', *(root + [0, h, 0]), *dv, rng.uniform(*f['sc']), 0, 0, 0.5])
     return dict(tubes=tubes, faces=faces, cards=cards, reach=[BELOW, 0.1, 0.1],
-                box=_box(tubes, faces, [c_[1:4] for c_ in cards]))
+                box=_box(tubes, faces, [c_[0:3] if kind == 'bunches' else c_[1:4] for c_ in cards]))
 
 
 def card_vertices(cards, tex, corners, frond_corners):

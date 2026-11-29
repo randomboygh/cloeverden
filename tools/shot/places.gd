@@ -1502,12 +1502,13 @@ func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_st
 		if kind < 0:
 			push_warning("young_row: no tree species %s" % id)
 			continue
-		# The nearest column on the trees' lattice whose tree takes `variant` and `turn`.
+		# The nearest column on the trees' lattice whose tree takes `variant` and `turn`: along the row first (a
+		# neighbour shifted towards it hid one tree behind the other), then north or south of it.
 		var want := Vector2i((at.x + (i * 2 - keys.size() + 1) * 5) | 1, (at.z - 4) | 1)
 		var col := want
 		var found := false
-		for dz in [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12]:
-			for dx in [0, -2, 2, -4, 4]:
+		for dx in [0, -2, 2, -4, 4]:
+			for dz in [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12]:
 				var c := want + Vector2i(dx, dz)
 				if not found and Growth.variant_of(c) == variant and Growth.turn_of(c) == turn:
 					col = c
@@ -1633,7 +1634,7 @@ func pictured(w, at: Vector3i, species: String, variant := -1, turn := -1, dry :
 ## order of Trees.SPECIES) on flat bare ground at `at`: a species a row, north to south, its
 ## thick, middle and thin stump west to east (columns whose look's size is that, see
 ## Growth.stump_look). With `fell` the thick tree of each row stands (Shots: felled later).
-## Gives where the player stands, south of the middle of the rows.
+## Gives where the player stands, south of the middle of the rows (of the last of fewer).
 func stumps(w, at: Vector3i, group: int, fell := false) -> Vector3:
 	var h: int = w.surface_y(at.x, at.z)
 	for z in range(at.z - 50, at.z + 14):
@@ -1651,7 +1652,7 @@ func stumps(w, at: Vector3i, group: int, fell := false) -> Vector3:
 	for i in Trees.SPECIES.size():
 		if not Trees.SPECIES[i].pictures.get("stumps", []).is_empty():
 			kinds.append(i)
-	kinds = kinds.slice(group * 7, group * 7 + 7)
+	kinds = _group(kinds, group)
 	felling_at = []
 	for r in kinds.size():
 		var s: Dictionary = Trees.SPECIES[kinds[r]]
@@ -1673,7 +1674,16 @@ func stumps(w, at: Vector3i, group: int, fell := false) -> Vector3:
 	for z in range(at.z - 54, at.z + 18, 8):
 		for x in range(at.x - 24, at.x + 24, 8):
 			main.chunks.on_cell_changed(Vector3i(x, h, z))
-	return (Vector3(at.x - 1, h, at.z - 23) + Vector3(0.5, 0.0, 0.5)) * CELL
+	return (Vector3(at.x - 1, h, at.z + mini(-23, -41 + (kinds.size() - 1) * 6)) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## Group `group` of the species `kinds` (indexes of Trees.SPECIES, in its order): 7 each, the 4th (3) the willow and
+## the palms alone.
+func _group(kinds: Array, group: int) -> Array:
+	if group == 3:
+		return kinds.filter(func(i: int) -> bool:
+			return Trees.SPECIES[i].id in ["plants:willow", "plants:palm", "plants:fan_palm"])
+	return kinds.slice(group * 7, group * 7 + 7)
 
 
 ## The pieces of wood `kind` (Growth.PIECE_*) of 7 species (group `group` of the species
@@ -1698,7 +1708,7 @@ func pieces(w, at: Vector3i, group: int, kind: int, turn: int) -> Vector3:
 	for i in Trees.SPECIES.size():
 		if Trees.SPECIES[i].pictures.get("pieces", {}).has(TreeLooks.PIECES[kind]):
 			kinds.append(i)
-	kinds = kinds.slice(group * 7, group * 7 + 7)
+	kinds = _group(kinds, group)
 	var gap := 8 if kind == Growth.PIECE_FALLEN else 6
 	for r in kinds.size():
 		var want := Vector2i((at.x - 1) | 1, (at.z - 8 - (kinds.size() - 1 - r) * gap) | 1)
@@ -1720,7 +1730,7 @@ func pieces(w, at: Vector3i, group: int, kind: int, turn: int) -> Vector3:
 	for z in range(at.z - 64, at.z + 18, 8):
 		for x in range(at.x - 34, at.x + 34, 8):
 			main.chunks.on_cell_changed(Vector3i(x, h, z))
-	return (Vector3(at.x, h, at.z - 8 - 3 * gap) + Vector3(0.5, 0.0, 0.5)) * CELL
+	return (Vector3(at.x, h, at.z - 8 - (kinds.size() - 1) * gap / 2.0) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
 ## A flat clearing at `at` (level of the ground there) with an oak west of the player
