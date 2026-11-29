@@ -46,7 +46,7 @@ const REVIVE_NEAR := 1.0
 ## player may be ahead of the clock (a quick finger along a stroke, a reply late).
 const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
-	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PROP_DRINK, Protocol.MEND]
+	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP]
 const WORK_AHEAD := 2.0
 ## The requests of the build mode that change the blueprint: each one done is a step of the
 ## player's undo (`history`, PlanHistory).
@@ -271,6 +271,10 @@ func _rule(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.swing(who, e)
+		Protocol.TOP_TAP:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and Placed.is_tabletop(e) and placed.tap_top(who, e, args[1])
 		Protocol.SIGN_WRITE:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= SIGN_MAX:
 				var e: Dictionary = _near(args[0])

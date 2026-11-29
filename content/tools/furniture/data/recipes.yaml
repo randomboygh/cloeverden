@@ -122,3 +122,36 @@
   makes: door_wreath
   needs: {resources:branch: 3, materials:cord: 1}
   time: 3
+# The things for a table: the jug and the mugs are raw pots from the potter's wheel fired in the kiln, the vase a
+# fired pot with flowers, the bread a loaf in a bowl cut from a plank, the candlestick forged round a candle.
+- id: table_jug
+  title: "[tools.recipes.table_jug]"
+  makes: table_jug
+  needs: {raw_pot: 2}
+  at: kiln
+  process: smelt
+  time: 6
+- id: table_cups
+  title: "[tools.recipes.table_cups]"
+  makes: table_cups
+  needs: {raw_pot: 1}
+  at: kiln
+  process: smelt
+  time: 6
+- id: table_vase
+  title: "[tools.recipes.table_vase]"
+  makes: table_vase
+  needs: {pot: 1, plants:evening_primrose: 2}
+  time: 2
+- id: table_bread
+  title: "[tools.recipes.table_bread]"
+  makes: table_bread
+  needs: {materials:planks: 1, plants:flatbread: 2}
+  at: workbench
+  time: 3
+- id: table_candle
+  title: "[tools.recipes.table_candle]"
+  makes: table_candle
+  needs: {materials:iron_bar: 1, tallow_candle: 1}
+  at: anvil
+  time: 4

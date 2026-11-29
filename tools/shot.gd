@@ -524,10 +524,13 @@ func _run() -> void:
 		for put: Array in shot.get("put", []):
 			var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(put[1][0], 0.0, put[1][1]) * main.CELL)
 			if spot.y >= 0:
-				var e: Dictionary = main.session.placed.put(put[0], spot, null)
+				# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top).
+				var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
+				var e: Dictionary = main.session.placed.put(put[0], spot, null, true, -1.0, null, 0, false, "", {}, "", {},
+					more.get("top", []), int(more.get("top_lit", 0)))
 				added_fires.append(e)
 				# [item, offset, melt]: a thing of snow shown that far melted (Placed.melt_stage).
-				if put.size() > 2 and e.has("melt"):
+				if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):
 					e.melt = float(put[2])
 					main.session.placed.melt_changed.emit(e)
 		for i in 3:

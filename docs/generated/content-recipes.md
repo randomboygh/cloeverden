@@ -16,9 +16,9 @@
 
 | Процесс | Рецептов | Где делают |
 |---|---|---|
-| [crafting] (`craft`) | 168 | руки, [core.items.campfire], [tools.items.workbench], [tools.items.anvil], [tools.items.loom], [tools.items.potters_wheel] |
+| [crafting] (`craft`) | 171 | руки, [core.items.campfire], [tools.items.workbench], [tools.items.anvil], [tools.items.potters_wheel], [tools.items.loom] |
 | Переработка (`refine`) | 12 | руки, [tools.items.workbench], [tools.items.drying_rack], [tools.items.loom] |
-| Плавка и обжиг (`smelt`) | 15 | [tools.items.forge], [tools.items.bloomery], [tools.items.kiln] |
+| Плавка и обжиг (`smelt`) | 17 | [tools.items.forge], [tools.items.bloomery], [tools.items.kiln] |
 | Готовка (`cook`) | 29 | [core.items.campfire], [tools.items.kiln] |
 
 ## [crafting] (`craft`)
@@ -104,6 +104,21 @@
 | [tools.recipes.leather_sling] `tools:leather_sling` | [tools.items.leather_sling] ×1 | [materials.items.leather] ×1, [materials.items.cord] ×1 | — | руки | [tool.needle] (износ 1) | 5 с | 5 | 2. [core.eras.bone_leather] | — |
 | [tools.recipes.loom] `tools:loom` | [tools.items.loom] ×1 | [materials.items.planks] ×6, [resources.items.branch] ×4, [materials.items.cord] ×4 | — | [tools.items.workbench] | — | 10 с | 5 | 1. [core.eras.primitive] | — |
 | [animals.recipes.poncho] `animals:poncho` | [animals.items.poncho] ×1 | [animals.items.wool_yarn] ×8 | — | [tools.items.workbench] | [tool.needle] (износ 2) | 12 с | 4 | 1. [core.eras.primitive] | — |
+| [tools.recipes.potters_wheel] `tools:potters_wheel` | [tools.items.potters_wheel] ×1 | [materials.items.planks] ×4, [resources.items.stone] ×4, [resources.items.branch] ×2 | — | [tools.items.workbench] | — | 8 с | 5 | 1. [core.eras.primitive] | — |
+| [tools.recipes.raw_pot] `tools:raw_pot` | [tools.items.raw_pot] ×1 | [resources.items.clay] ×3 | — | [tools.items.potters_wheel] | — | 5 с | 6 | 1. [core.eras.primitive] | — |
+| [materials.recipes.raw_crucible] `materials:raw_crucible` | [materials.items.raw_crucible] ×1 | [resources.items.clay] ×3, [resources.items.sand] ×1 | — | [tools.items.potters_wheel] | — | 5 с | 6 | 1. [core.eras.primitive] | — |
+| [plants.recipes.flower_wreath] `plants:flower_wreath` | [plants.items.flower_wreath] ×1 | [plants.items.evening_primrose] ×6, [resources.items.fiber] ×1 | — | руки | — | 4 с | 1 | 0. [core.eras.foraging] | — |
+| [plants.recipes.flower_frame] `plants:flower_frame` | [plants.items.flower_frame] ×1 | [plants.items.evening_primrose] ×1, [materials.items.planks] ×1 | — | [tools.items.workbench] | — | 3 с | 5 | 1. [core.eras.primitive] | — |
+| [tools.recipes.stone_axe] `tools:stone_axe` | [tools.items.stone_axe] ×1 | [resources.items.flint] ×1, [resources.items.branch] ×2, [materials.items.cord] ×1 | — | [tools.items.workbench] | — | 5 с | 3 | 1. [core.eras.primitive] | — |
+| [tools.recipes.copper_axe] `tools:copper_axe` | [tools.items.copper_axe] ×1 | [materials.items.copper_bar] ×2, [materials.items.planks] ×1 | — | [tools.items.workbench] | — | 6 с | 7 | 3. [core.eras.bronze] | — |
+| [tools.recipes.bronze_axe] `tools:bronze_axe` | [tools.items.bronze_axe] ×1 | [materials.items.bronze_bar] ×2, [materials.items.planks] ×1 | — | [tools.items.workbench] | — | 6 с | 10 | 4. [core.eras.alloy] | — |
+| [tools.recipes.iron_axe] `tools:iron_axe` | [tools.items.iron_axe] ×1 | [materials.items.iron_bar] ×2, [materials.items.planks] ×1 | — | [tools.items.anvil] | — | 6 с | 14 | 5. [core.eras.iron] | — |
+| [tools.recipes.steel_axe] `tools:steel_axe` | [tools.items.steel_axe] ×1 | [materials.items.steel_bar] ×2, [materials.items.planks] ×1 | — | [tools.items.anvil] | — | 6 с | 14 | 6. [core.eras.steel] | — |
+| [tools.recipes.raft] `tools:raft` | [tools.items.raft] ×1 | [resources.items.log] ×6, [materials.items.cord] ×4 | — | руки | — | 10 с | 4 | 1. [core.eras.primitive] | — |
+| [tools.recipes.boat] `tools:boat` | [tools.items.boat] ×1 | [materials.items.planks] ×12, [materials.items.tar] ×2 | — | [tools.items.workbench] | — | 20 с | 9 | 3. [core.eras.bronze] | — |
+| [tools.recipes.oars] `tools:oars` | [tools.items.oars] ×1 | [materials.items.planks] ×3 | — | [tools.items.workbench] | — | 6 с | 5 | 1. [core.eras.primitive] | — |
+| [tools.recipes.composite_bow] `tools:composite_bow` | [tools.items.composite_bow] ×1 | [tools.items.wooden_bow] ×1, [animals.items.bone] ×2, [materials.items.bone_glue] ×1, [materials.items.leather] ×1 | — | [tools.items.workbench] | — | 10 с | 9 | 3. [core.eras.bronze] | — |
+| [tools.recipes.arrow_from_bone] `tools:arrow_from_bone` | [tools.items.arrow] ×4 | [resources.items.branch] ×1, [animals.items.bone] ×1, [resources.items.fiber] ×1 | — | [tools.items.workbench] | — | 4 с | 3 | 1. [core.eras.primitive] | [tools.recipes.arrow] `tools:arrow` |
 | [tools.recipes.table] `tools:table` | [tools.items.table] ×1 | [materials.items.planks] ×4 | — | [tools.items.workbench] | — | 6 с | 5 | 1. [core.eras.primitive] | — |
 | [tools.recipes.stool] `tools:stool` | [tools.items.stool] ×1 | [materials.items.planks] ×2 | — | [tools.items.workbench] | — | 3 с | 5 | 1. [core.eras.primitive] | — |
 | [tools.recipes.wooden_bed] `tools:wooden_bed` | [tools.items.wooden_bed] ×1 | [materials.items.planks] ×6, [materials.items.cloth] ×2 | — | [tools.items.workbench] | — | 8 с | 7 | 2. [core.eras.bone_leather] | — |
@@ -124,21 +139,9 @@
 | [tools.recipes.iron_safe] `tools:iron_safe` | [tools.items.iron_safe] ×1 | [materials.items.iron_bar] ×10 | — | [tools.items.anvil] | — | 16 с | 14 | 5. [core.eras.iron] | — |
 | [tools.recipes.brick_stove] `tools:brick_stove` | [tools.items.brick_stove] ×1 | [materials.items.brick] ×12, [materials.items.iron_bar] ×1, [resources.items.clay] ×2 | — | [tools.items.workbench] | — | 12 с | 13 | 5. [core.eras.iron] | — |
 | [tools.recipes.door_wreath] `tools:door_wreath` | [tools.items.door_wreath] ×1 | [resources.items.branch] ×3, [materials.items.cord] ×1 | — | руки | — | 3 с | 2 | 1. [core.eras.primitive] | — |
-| [tools.recipes.potters_wheel] `tools:potters_wheel` | [tools.items.potters_wheel] ×1 | [materials.items.planks] ×4, [resources.items.stone] ×4, [resources.items.branch] ×2 | — | [tools.items.workbench] | — | 8 с | 5 | 1. [core.eras.primitive] | — |
-| [tools.recipes.raw_pot] `tools:raw_pot` | [tools.items.raw_pot] ×1 | [resources.items.clay] ×3 | — | [tools.items.potters_wheel] | — | 5 с | 6 | 1. [core.eras.primitive] | — |
-| [materials.recipes.raw_crucible] `materials:raw_crucible` | [materials.items.raw_crucible] ×1 | [resources.items.clay] ×3, [resources.items.sand] ×1 | — | [tools.items.potters_wheel] | — | 5 с | 6 | 1. [core.eras.primitive] | — |
-| [plants.recipes.flower_wreath] `plants:flower_wreath` | [plants.items.flower_wreath] ×1 | [plants.items.evening_primrose] ×6, [resources.items.fiber] ×1 | — | руки | — | 4 с | 1 | 0. [core.eras.foraging] | — |
-| [plants.recipes.flower_frame] `plants:flower_frame` | [plants.items.flower_frame] ×1 | [plants.items.evening_primrose] ×1, [materials.items.planks] ×1 | — | [tools.items.workbench] | — | 3 с | 5 | 1. [core.eras.primitive] | — |
-| [tools.recipes.stone_axe] `tools:stone_axe` | [tools.items.stone_axe] ×1 | [resources.items.flint] ×1, [resources.items.branch] ×2, [materials.items.cord] ×1 | — | [tools.items.workbench] | — | 5 с | 3 | 1. [core.eras.primitive] | — |
-| [tools.recipes.copper_axe] `tools:copper_axe` | [tools.items.copper_axe] ×1 | [materials.items.copper_bar] ×2, [materials.items.planks] ×1 | — | [tools.items.workbench] | — | 6 с | 7 | 3. [core.eras.bronze] | — |
-| [tools.recipes.bronze_axe] `tools:bronze_axe` | [tools.items.bronze_axe] ×1 | [materials.items.bronze_bar] ×2, [materials.items.planks] ×1 | — | [tools.items.workbench] | — | 6 с | 10 | 4. [core.eras.alloy] | — |
-| [tools.recipes.iron_axe] `tools:iron_axe` | [tools.items.iron_axe] ×1 | [materials.items.iron_bar] ×2, [materials.items.planks] ×1 | — | [tools.items.anvil] | — | 6 с | 14 | 5. [core.eras.iron] | — |
-| [tools.recipes.steel_axe] `tools:steel_axe` | [tools.items.steel_axe] ×1 | [materials.items.steel_bar] ×2, [materials.items.planks] ×1 | — | [tools.items.anvil] | — | 6 с | 14 | 6. [core.eras.steel] | — |
-| [tools.recipes.raft] `tools:raft` | [tools.items.raft] ×1 | [resources.items.log] ×6, [materials.items.cord] ×4 | — | руки | — | 10 с | 4 | 1. [core.eras.primitive] | — |
-| [tools.recipes.boat] `tools:boat` | [tools.items.boat] ×1 | [materials.items.planks] ×12, [materials.items.tar] ×2 | — | [tools.items.workbench] | — | 20 с | 9 | 3. [core.eras.bronze] | — |
-| [tools.recipes.oars] `tools:oars` | [tools.items.oars] ×1 | [materials.items.planks] ×3 | — | [tools.items.workbench] | — | 6 с | 5 | 1. [core.eras.primitive] | — |
-| [tools.recipes.composite_bow] `tools:composite_bow` | [tools.items.composite_bow] ×1 | [tools.items.wooden_bow] ×1, [animals.items.bone] ×2, [materials.items.bone_glue] ×1, [materials.items.leather] ×1 | — | [tools.items.workbench] | — | 10 с | 9 | 3. [core.eras.bronze] | — |
-| [tools.recipes.arrow_from_bone] `tools:arrow_from_bone` | [tools.items.arrow] ×4 | [resources.items.branch] ×1, [animals.items.bone] ×1, [resources.items.fiber] ×1 | — | [tools.items.workbench] | — | 4 с | 3 | 1. [core.eras.primitive] | [tools.recipes.arrow] `tools:arrow` |
+| [tools.recipes.table_vase] `tools:table_vase` | [tools.items.table_vase] ×1 | [tools.items.pot] ×1, [plants.items.evening_primrose] ×2 | — | руки | — | 2 с | 8 | 3. [core.eras.bronze] | — |
+| [tools.recipes.table_bread] `tools:table_bread` | [tools.items.table_bread] ×1 | [materials.items.planks] ×1, [plants.items.flatbread] ×2 | — | [tools.items.workbench] | — | 3 с | 5 | 3. [core.eras.bronze] | — |
+| [tools.recipes.table_candle] `tools:table_candle` | [tools.items.table_candle] ×1 | [materials.items.iron_bar] ×1, [tools.items.tallow_candle] ×1 | — | [tools.items.anvil] | — | 4 с | 14 | 5. [core.eras.iron] | — |
 | [tools.recipes.flint_knife] `tools:flint_knife` | [tools.items.flint_knife] ×1 | [resources.items.flint] ×1, [resources.items.branch] ×1, [materials.items.cord] ×1 | — | руки | — | 4 с | 2 | 1. [core.eras.primitive] | — |
 | [tools.recipes.copper_knife] `tools:copper_knife` | [tools.items.copper_knife] ×1 | [materials.items.copper_bar] ×1, [materials.items.planks] ×1 | — | [tools.items.workbench] | — | 5 с | 7 | 3. [core.eras.bronze] | — |
 | [tools.recipes.bronze_knife] `tools:bronze_knife` | [tools.items.bronze_knife] ×1 | [materials.items.bronze_bar] ×1, [materials.items.planks] ×1 | — | [tools.items.workbench] | — | 5 с | 10 | 4. [core.eras.alloy] | — |
@@ -230,6 +233,8 @@
 | [materials.recipes.bronze_bar] `materials:bronze_bar` | [materials.items.bronze_bar] ×3 | [materials.items.copper_bar] ×3, [materials.items.tin_bar] ×1, [materials.items.charcoal] ×1 | [materials.items.crucible] ×1 | [tools.items.forge] | — | 8 с | 9 | 3. [core.eras.bronze] | — |
 | [materials.recipes.steel_bar] `materials:steel_bar` | [materials.items.steel_bar] ×1 | [materials.items.iron_bar] ×1, [materials.items.charcoal] ×1 | [materials.items.crucible] ×1 | [tools.items.bloomery] | — | 12 с | 13 | 5. [core.eras.iron] | — |
 | [materials.recipes.tar] `materials:tar` | [materials.items.tar] ×1; побочно: [materials.items.charcoal] ×1 (50%) | [resources.items.log] ×2 | [tools.items.pot] ×1 | [tools.items.kiln] | — | 8 с | 8 | 3. [core.eras.bronze] | — |
+| [tools.recipes.table_jug] `tools:table_jug` | [tools.items.table_jug] ×1 | [tools.items.raw_pot] ×2 | — | [tools.items.kiln] | — | 6 с | 7 | 3. [core.eras.bronze] | — |
+| [tools.recipes.table_cups] `tools:table_cups` | [tools.items.table_cups] ×1 | [tools.items.raw_pot] ×1 | — | [tools.items.kiln] | — | 6 с | 7 | 3. [core.eras.bronze] | — |
 
 ## Готовка (`cook`)
 

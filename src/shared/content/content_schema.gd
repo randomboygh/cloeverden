@@ -176,6 +176,13 @@ const SCHEMAS := {
 		"wall": {"type": "bool", "default": false},
 		# A wreath: held in the hand at a tap on a door it is hung on the door (Placed.hang_wreath).
 		"wreath": {"type": "bool", "default": false},
+		# Things on a table (2026-11-29): `tabletop` is the voxel level a table's top bears
+		# things at (0: none), one on each of its cells; `on_table`, held in the hand, a tap on
+		# such a table sets it on the cell tapped (Placed.tap_top); `top_light`, set on a table,
+		# a tap lights it or puts it out, lighting this far (world units) while lit (a candle).
+		"tabletop": {"type": "int", "min": 0, "max": 15, "default": 0},
+		"on_table": {"type": "bool", "default": false},
+		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
 		# A cross (core): set down by the world where a death's sack was once its days are up,
 		# telling who died there to those near, like a sign (Placed.put_grave); never in a bag.
 		"grave": {"type": "bool", "default": false},

@@ -343,8 +343,9 @@ static func iron_safe() -> VoxelModel:
 	return m
 
 
-## Things set on a table (the table's top is at level 5, so they stand from level 6): each on one cell of
-## the table, its foot in the cell's middle, origin at the cell's corner and the floor of the thing.
+## Things set on a table (the table's top is at level 5, so they stand from level 6, its `tabletop`): each on
+## one cell of the table, drawn in the cell's 8 by 8 voxels and given centred on the origin, standing on it
+## (as a thing lying on the ground: the item's model, VoxelProps.drop; Props stands it on the table).
 const CLAY := Color(0.72, 0.42, 0.26)
 const GLAZE := Color(0.86, 0.83, 0.74)
 const GLAZE_BLUE := Color(0.32, 0.45, 0.66)
@@ -353,6 +354,16 @@ const WAX := Color(0.92, 0.88, 0.72)
 
 
 static func table_thing(model: String) -> VoxelModel:
+	var m := _table_thing(model)
+	if m == null:
+		return null
+	var centred := VoxelModel.new()
+	for p: Vector3i in m.voxels:
+		centred.set_voxel(p - Vector3i(4, 0, 4), m.voxels[p], m.foliage.has(p))
+	return centred
+
+
+static func _table_thing(model: String) -> VoxelModel:
 	match model:
 		"table_jug":
 			return table_jug()
@@ -364,8 +375,6 @@ static func table_thing(model: String) -> VoxelModel:
 			return table_vase()
 		"table_candle":
 			return table_candle()
-		"table_books":
-			return table_books()
 	return null
 
 
@@ -444,7 +453,7 @@ static func table_vase() -> VoxelModel:
 	return m
 
 
-## An iron candlestick with a wax candle, the wick dark: a light for the look only.
+## An iron candlestick with a wax candle, the wick dark (lit, Effects draws its flame over it).
 static func table_candle() -> VoxelModel:
 	var m := VoxelModel.new()
 	_ring(m, 0, 4.0, 4.0, 2.0, IRON)
@@ -458,26 +467,7 @@ static func table_candle() -> VoxelModel:
 		m.set_voxel(Vector3i(3, y, 4), WAX)
 		m.set_voxel(Vector3i(4, y, 4), WAX * 0.85)
 	m.set_voxel(Vector3i(3, 7, 3), Color(0.2, 0.16, 0.12))
-	# A painted flame, no light of its own.
-	m.set_voxel(Vector3i(3, 8, 3), Color(1.0, 0.72, 0.25))
-	m.set_voxel(Vector3i(3, 9, 3), Color(1.0, 0.9, 0.5))
 	# The handle ring to the east.
 	m.set_voxel(Vector3i(6, 1, 4), IRON)
 	m.set_voxel(Vector3i(6, 0, 4), IRON)
-	return m
-
-
-## Three books lying in a stack, each a little turned, their page edges pale.
-static func table_books() -> VoxelModel:
-	var m := VoxelModel.new()
-	var covers := [Color(0.55, 0.2, 0.18), Color(0.24, 0.36, 0.28), Color(0.3, 0.32, 0.5)]
-	var at := [Vector2i(1, 2), Vector2i(2, 1), Vector2i(1, 2)]
-	var size := [Vector2i(6, 5), Vector2i(5, 5), Vector2i(5, 4)]
-	for i in 3:
-		var a: Vector2i = at[i]
-		var s: Vector2i = size[i]
-		for z in range(a.y, a.y + s.y):
-			for x in range(a.x, a.x + s.x):
-				var edge := x == a.x + s.x - 1 or z == a.y + s.y - 1
-				m.set_voxel(Vector3i(x, i, z), CANVAS if edge and x != a.x else covers[i] * (1.1 if x == a.x else 1.0))
 	return m
