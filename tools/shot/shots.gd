@@ -1965,15 +1965,16 @@ static func pictured(name: String) -> Dictionary:
 
 ## The young trees' rows (young): the species of each, as the 3D mockup's sheets group them.
 const YOUNG_GROUPS := [["oak", "linden", "birch", "poplar", "maple", "red_maple"],
-	["apple", "cherry", "bird_cherry", "rowan", "acacia", "ceiba", "mangrove"], ["spruce", "fir", "larch", "pine"]]
+	["apple", "cherry", "bird_cherry", "rowan", "acacia", "ceiba", "mangrove"], ["spruce", "fir", "larch", "pine"],
+	["willow", "palm", "fan_palm"]]
 
 
 ## A shot of the young trees (Growth.place_young: a sapling grown its `young` share) named
-## `young-g<group 0..2: YOUNG_GROUPS>[-v<variant>][-t<their own turn>][-c<camera turn>][-h<time x 100>][-s<season>]
+## `young-g<group 0..3: YOUNG_GROUPS>[-v<variant>][-t<their own turn>][-c<camera turn>][-h<time x 100>][-s<season>]
 ## [-p<a sapling's stage: 0 the sprout, 1 the shoot>][-e (the player hidden)]`: the young tree (or the sapling) of each
 ## species of the group in a row west to east, of that variant (Growth.variant_of) and turned that many eighths
 ## (Growth.turn_of), on bare ground, the grass hidden, no interface: for comparing them with the mockup
-## (tools/art/trees/src/p3d_young.py, p3d_sapling.py). {} for another name.
+## (tools/art/trees/src/p3d_young.py, p3d_sapling.py, p3d_young_willow_palms.py). {} for another name.
 static func young(name: String) -> Dictionary:
 	if not name.begins_with("young-"):
 		return {}
@@ -2029,7 +2030,7 @@ static func bushes(name: String) -> Dictionary:
 
 
 ## A shot of the stumps felled trees leave (TreeLooks `stumps`) named
-## `stumps-g<group 0..2: 7 species each>[-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>]
+## `stumps-g<group 0..2: 7 species each, 3: the willow and the palms>[-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>]
 ## [-f<fell: the thick tree of each row standing, felled as the shot opens, f frames 0.2 s apart>][-v<the way it
 ## falls: eighths of a turn, 0 east, 2 toward the camera; away from the player by default>][-a<first row felled>]
 ## [-n<rows felled: TreeHits.FALLS at most fall at once, the rest only vanish>][-r (grass shown)]`:
@@ -2069,7 +2070,7 @@ static func stumps(name: String) -> Dictionary:
 
 
 ## A shot of the pieces of wood lying in the woods (TreeLooks `pieces`) named
-## `pieces-g<group 0..2: 7 species each>-k<kind: 0 log, 1 fallen, 2 broken>[-t<own turn 0..7>]
+## `pieces-g<group 0..2: 7 species each, 3: the willow and the palms>-k<kind: 0 log, 1 fallen, 2 broken>[-t<own turn 0..7>]
 ## [-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>]`: each species a row of
 ## that piece, on bare ground, the grass hidden, no interface. {} for another name.
 static func pieces(name: String) -> Dictionary:
