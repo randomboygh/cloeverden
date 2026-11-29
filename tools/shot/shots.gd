@@ -1498,19 +1498,39 @@ const SHOTS := {
 	"ui-gallery-fields": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "fields"},
 	"ui-gallery-lists": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "lists"},
 	"ui-gallery-look": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "look"},
-	# The freezes' log and the playtest report, windows of the playtest page.
-	"ui-freezes": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "freezes", "freezes": true},
-	"ui-report": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "report"},
-	# Its other tabs: the build, the device and the frame; the settings a line each.
-	"ui-report-device": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "report", "section": "device"},
-	"ui-report-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "report", "section": "values"},
-	"ui-report-mods": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "report", "section": "mods"},
+	# «Конфиденциальность» in the settings' «Другое», the consent asked for «Помощь в улучшении»
+	# (ConsentWindow), the policy; «Другое» with the consents, its «Отладка», and the journal's
+	# windows on each tab.
+	"ui-privacy": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other"},
+	"ui-privacy-ask": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
+		"ask": "improve"},
+	"ui-privacy-ask-analytics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings",
+		"section": "other", "ask": "analytics"},
+	"ui-privacy-policy": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "privacy"},
+	"ui-privacy-debug": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
+		"consent": true},
+	"ui-analytics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "analytics", "consent": true},
+	"ui-analytics-freezes": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "analytics",
+		"section": "freezes", "freezes": true, "consent": true},
+	"ui-analytics-errors": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "analytics",
+		"section": "errors", "consent": true, "warnings": ["the server answered late: 2300 ms", "the server answered late: 2300 ms"]},
+	"ui-analytics-last": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "analytics", "section": "last",
+		"consent": true},
+	"ui-details": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "details", "consent": true},
+	"ui-details-journal": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "details", "section": "journal",
+		"consent": true},
+	"ui-details-marks": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "details", "section": "reports",
+		"consent": true, "mark": "the tree did not fall"},
+	"ui-details-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "details", "section": "values",
+		"consent": true},
+	"ui-details-mods": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "details", "section": "mods",
+		"consent": true},
 	# «Что рисуется» (RenderToggles), and the world with the crowns and their shadows hidden.
 	"ui-parts": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "parts"},
 	"parts-no-crowns": {"time": 0.45, "season": 1, "touch": true, "hide": ["chunks: crowns", "chunks: crown shadows"]},
 	# Two-figure counts on the tabs; «Скопировать» tapped (green), «Очистить журнал» once (red).
-	"ui-freezes-press": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "freezes", "freezes": true,
-		"many": 12, "press": ["_copy", "_clear"]},
+	"ui-freezes-press": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "analytics", "section": "freezes",
+		"freezes": true, "consent": true, "many": 12, "press": ["_copy_tab", "_clear"]},
 	"ui-defaults-ask": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "press": ["_defaults"]},
 	# The screen's answer to a hurt (red edges, the number over the head), and to a heal with food.
 	"ui-hurt": {"time": 0.45, "season": 1, "touch": true, "body": "hurt"},
@@ -1605,7 +1625,7 @@ const SHOTS := {
 	# the update's changes, those new since the build run before, «Обновить».
 	"ui-main-menu-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true},
 	"ui-main-menu-changes-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true},
-	# The settings over the main menu in the developer mode: the tab «Отладка».
+	# The settings over the main menu in the developer mode: «Другое» with its «Отладка».
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds"},
 	"ui-main-menu-worlds-dev": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true},

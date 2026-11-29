@@ -10,6 +10,7 @@ extends Control
 ## look's own are the interface's. When the character lives again it all fades out.
 ## The clock is the real one, so the slowing does not slow the look. `game` is the Main node.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SoundScript := preload("res://src/client/audio/sound.gd")
 
@@ -122,7 +123,7 @@ func start() -> void:
 	_make_bits()
 	game.sound.play("death")
 	_slowing = _alone()
-	print("death look: %s" % look)
+	Journal.info("game", "death look: %s" % look)
 
 
 ## Ends the look: the grade and the body as they were, the world at its pace.

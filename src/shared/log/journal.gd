@@ -1,0 +1,289 @@
+extends RefCounted
+## The game's journal (docs/systems/logs.md): what the game, the server and the engine
+## tell of their work, an entry each: when (milliseconds from the start), how much it
+## matters (ERROR, WARN, INFO, DEBUG), which part of the game tells it (a category: see
+## CATS) and the text, in English (internal text, decision 186). An entry about the player
+## (their place, their actions, the server they play on: `detail`) is shown only with
+## «Помощь в улучшении»; the rest is anonymous, for «Аналитика» (docs/PRIVACY.md).
+## The last KEEP entries stay in memory; every run writes its anonymous entries (never the
+## details) to its own file under DIR (the last RUNS of each role kept), every FLUSH_MS and
+## when the game goes away (flush, end); the engine's messages and errors come in through
+## JournalLogger. The journal stays on the device: nothing sends it anywhere, and the
+## windows of «Настройки → Другое → Отладка» show it only with the player's consent
+## (Settings.analytics). Everything is static: one journal a process, the server in it
+## (single player) writing into the same one.
+
+const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
+const DIR := "user://journal"
+## The runs whose files are kept for each role (this one and the ones before it).
+const RUNS := 3
+## The entries kept in memory.
+const KEEP := 4000
+## A run's file grows to this many bytes; after that only warnings and errors go in. In the
+## browser every write stores the whole file in IndexedDB again: smaller, less often.
+const FILE_MOST := 2 * 1024 * 1024
+const WEB_FILE_MOST := 512 * 1024
+## Milliseconds between writes of the file.
+const FLUSH_MS := 10000
+const WEB_FLUSH_MS := 60000
+const ERROR := "E"
+const WARN := "W"
+const INFO := "I"
+const DEBUG := "D"
+## The categories, for docs/systems/logs.md: who tells what.
+const CATS := {
+	"start": "the start: the engine, the scripts, the mods, the menu, the world's first frames",
+	"world": "the world: made, loaded, saved, its generation",
+	"net": "the link with the server: joining, leaving, the requests and their bytes",
+	"server": "the server's side: logins, commands, ticks, saving",
+	"save": "saves and settings on the disk",
+	"mods": "the mods: reading, checking, files from servers",
+	"perf": "the speed: freezes, the minute's frames, the quality chosen by itself",
+	"ui": "windows, pages, messages to the player",
+	"sound": "sound and music",
+	"input": "keys, touch, the back gesture",
+	"game": "the rules of play as the player meets them (death, sleep, level ups)",
+	"act": "the player's actions: the requests to the rules and what came back (detail)",
+	"report": "the player's own marks of a problem (detail)",
+	"view": "drawing: shaders, the picture's parts, the camera",
+	"engine": "the engine's own messages and errors (JournalLogger)",
+	"script": "the scripts' runtime errors (JournalLogger)",
+	"shader": "the shaders' errors (JournalLogger)",
+}
+
+## This run's entries, the oldest first: [ms, level, category, text, detail].
+static var _entries := []
+static var _mutex := Mutex.new()
+static var _file_mutex := Mutex.new()
+## Lines not yet written to the file.
+static var _pending := PackedStringArray()
+## This run's file, "" before begin.
+static var path := ""
+static var _role := "client"
+static var _written := 0
+static var _full := false
+static var _flushed_at := 0
+static var _logger: JournalLogger = null
+## Texts that would name the player's computer (its user's folders), written short.
+static var _scrub := []
+## 1 when the entries about the player are printed too (_echoes), -1 not yet known.
+static var _echo := -1
+## Errors and warnings of this run.
+static var errors := 0
+static var warnings := 0
+## When this run began, the device's clock ("2026-11-30 01:23:45").
+static var started_at := ""
+
+
+## Starts the journal of this process once (later calls do nothing): its file under DIR
+## (older runs of `role` beyond RUNS removed) with `header` on top, and the engine's
+## messages taken in. `role`: "client" or "server" (a server of its own).
+static func begin(role: String, header: String) -> void:
+	if path != "":
+		return
+	_role = role
+	_echo = -1
+	started_at = Time.get_datetime_string_from_system(false, true)
+	for p: String in [OS.get_user_data_dir(), OS.get_environment("HOME"), OS.get_environment("USERPROFILE")]:
+		if p.length() > 3:
+			_scrub.append(p)
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var stamp := started_at.replace("-", "").replace(":", "").replace(" ", "-")
+	prune()
+	path = DIR.path_join("%s-%s.log" % [stamp, role])
+	_mutex.lock()
+	_pending.insert(0, "# %s · %s · started %s · %s" % [role, header, started_at, OS.get_name()])
+	# What was told before the file was there (the mods' data read as the scripts load).
+	for e: Array in _entries:
+		if not e[4]:
+			_pending.append(line(e))
+	_mutex.unlock()
+	_logger = JournalLogger.new()
+	_logger.sink = Callable(load("res://src/shared/log/journal.gd"), "_from_engine")
+	OS.add_logger(_logger)
+	flush()
+
+
+static func error(cat: String, text: String, detail := false) -> void:
+	add(ERROR, cat, text, detail)
+
+
+static func warn(cat: String, text: String, detail := false) -> void:
+	add(WARN, cat, text, detail)
+
+
+static func info(cat: String, text: String, detail := false) -> void:
+	add(INFO, cat, text, detail)
+
+
+## An entry only for the journal: never printed (the browser's console is slow, the
+## engine's log would fill), seen in its windows and its file.
+static func debug(cat: String, text: String, detail := false) -> void:
+	add(DEBUG, cat, text, detail)
+
+
+## Adds an entry; ERROR, WARN and INFO are printed too, as before the journal (the engine's
+## log and the server's terminal show them), errors and warnings to stderr; an entry about
+## the player only where the print is not kept (_echoes).
+static func add(level: String, cat: String, text: String, detail := false) -> void:
+	text = scrub(text)
+	_put([Time.get_ticks_msec(), level, cat, text, detail])
+	if level != DEBUG and (not detail or _echoes()):
+		if _logger != null:
+			_logger.echo_thread = OS.get_thread_caller_id()
+		if level == INFO:
+			print(text)
+		else:
+			printerr("%s: %s: %s" % ["ERROR" if level == ERROR else "WARNING", cat, text])
+		if _logger != null:
+			_logger.echo_thread = -1
+	if path != "" and Time.get_ticks_msec() - _flushed_at >= (WEB_FLUSH_MS if OS.has_feature("web") else FLUSH_MS):
+		flush()
+
+
+## The entries about the player are printed in the browser (its console is not kept), by a
+## server of its own (its terminal is its owner's) and in a headless run (the tests); in the
+## player's game on a computer or a phone the engine's log file (user://logs) would keep
+## them past the run, and «Аналитика» shows its end (LastLog).
+static func _echoes() -> bool:
+	if _echo < 0:
+		_echo = 1 if _role == "server" or OS.has_feature("web") or DisplayServer.get_name() == "headless" else 0
+	return _echo == 1
+
+
+## `text` with the user's folders (they would name the player's computer) written "~"
+## (once begin found them).
+static func scrub(text: String) -> String:
+	for p: String in _scrub:
+		text = text.replace(p, "~")
+	return text
+
+
+## From JournalLogger: what the engine said, any thread; never prints or writes.
+static func _from_engine(level: String, cat: String, text: String) -> void:
+	_put([Time.get_ticks_msec(), level, cat, scrub(text), false])
+
+
+static func _put(e: Array) -> void:
+	_mutex.lock()
+	_entries.append(e)
+	if _entries.size() > KEEP + KEEP / 8:
+		_entries = _entries.slice(_entries.size() - KEEP)
+	if e[1] == ERROR:
+		errors += 1
+	elif e[1] == WARN:
+		warnings += 1
+	# The file keeps what «Прошлый запуск» shows: no entry about the player.
+	if path != "" and not e[4]:
+		_pending.append(line(e))
+	_mutex.unlock()
+
+
+## Entry `e` as a line: "   12.345 W net: the server is gone", a «*» after the level of an
+## entry about the player (detail).
+static func line(e: Array) -> String:
+	return "%9.3f %s%s %s: %s" % [e[0] / 1000.0, e[1], "*" if e[4] else "", e[2], e[3]]
+
+
+## The entries of this run, the oldest first: with `detail` those about the player too;
+## only those from `since_ms` (Time.get_ticks_msec), only those of `levels` ("EW": the
+## errors and warnings) when given.
+static func entries(detail := true, since_ms := 0, levels := "") -> Array:
+	_mutex.lock()
+	var out := []
+	for e: Array in _entries:
+		if e[0] >= since_ms and (detail or not e[4]) and (levels == "" or levels.contains(e[1])):
+			out.append(e)
+	_mutex.unlock()
+	return out
+
+
+## Writes the lines not written yet to this run's file (past FILE_MOST only warnings and
+## errors).
+static func flush() -> void:
+	if path == "" or not _file_mutex.try_lock():
+		return
+	_flushed_at = Time.get_ticks_msec()
+	_mutex.lock()
+	var lines := _pending
+	_pending = PackedStringArray()
+	_mutex.unlock()
+	if not lines.is_empty():
+		if _full:
+			lines = _serious(lines)
+		var text := "\n".join(lines) + "\n"
+		if not _full and _written + text.length() > (WEB_FILE_MOST if OS.has_feature("web") else FILE_MOST):
+			_full = true
+			text = "\n".join(_serious(lines)) + "\n# the file is full: only warnings and errors from here\n"
+		var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+		if f != null:
+			f.seek_end()
+			f.store_string(text)
+			f.close()
+			_written += text.length()
+	_file_mutex.unlock()
+
+
+static func _serious(lines: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for l in lines:
+		var level := level_of(l)
+		if level.begins_with(ERROR) or level.begins_with(WARN):
+			out.append(l)
+	return out
+
+
+## The level of a line of a journal's file (line): "E", "I*"…; "" for a line of the file's
+## own ("# …").
+static func level_of(l: String) -> String:
+	var parts := l.strip_edges().split(" ", false, 2)
+	return parts[1] if parts.size() > 1 and not l.begins_with("#") else ""
+
+
+## The game is closed: the file ends with a line saying so (a run's file without it
+## ended otherwise: a crash, the app killed, the page closed).
+static func end() -> void:
+	if path == "":
+		return
+	_mutex.lock()
+	_pending.append("# ended at %.3f" % (Time.get_ticks_msec() / 1000.0))
+	_mutex.unlock()
+	flush()
+
+
+## The files of the runs of this role kept, the newest first (this one too).
+static func runs() -> Array:
+	var out := []
+	if not DirAccess.dir_exists_absolute(DIR):
+		return out
+	for f in DirAccess.get_files_at(DIR):
+		if f.ends_with("-%s.log" % _role):
+			out.append(DIR.path_join(f))
+	out.sort()
+	out.reverse()
+	return out
+
+
+## Removes the oldest files of this role's runs, so that with the one about to begin
+## there are RUNS.
+static func prune() -> void:
+	var kept := runs()
+	for i in range(RUNS - 1, kept.size()):
+		DirAccess.remove_absolute(kept[i])
+
+
+## The file of the run before this one, "" when there is none.
+static func previous() -> String:
+	for p: String in runs():
+		if p != path:
+			return p
+	return ""
+
+
+## Forgets the entries of this run kept in memory (its file stays).
+static func clear() -> void:
+	_mutex.lock()
+	_entries.clear()
+	errors = 0
+	warnings = 0
+	_mutex.unlock()

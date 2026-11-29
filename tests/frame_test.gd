@@ -731,50 +731,77 @@ func _run() -> void:
 	hud.perf._mark_last_freeze("garbage")
 	_check(hud.perf.freeze_log[0][3].back() == "garbage 93 → 61 MB" and hud.perf.freeze_log[0][3].count("garbage") == 0,
 		"a late told collection is marked on the last freeze once: %s" % [hud.perf.freeze_log[0][3]])
-	# The log's window: the ordinary frame first, a tab for each band of length.
+	# The journal's windows are there only with the player's consent (docs/PRIVACY.md):
+	# «Отладка» comes into the settings' «Другое» with «Аналитика», «Подробные данные» with
+	# «Помощь в улучшении».
+	var log_page = hud.settings_menu()
+	main.settings.analytics = false
+	main.settings.improve = false
+	_check(_diag_buttons(log_page).is_empty(), "no consent, no «Отладка» in «Другое»: %s" % [_diag_buttons(log_page)])
+	main.settings.analytics = true
+	_check(_diag_buttons(log_page) == ["[analytics]"], "with «Аналитика» «Другое» opens its window: %s" % [_diag_buttons(log_page)])
+	main.settings.improve = true
+	_check(_diag_buttons(log_page) == ["[analytics]", "[detailed_data]"],
+		"with «Помощь в улучшении» the details' window too: %s" % [_diag_buttons(log_page)])
+	# «Аналитика» → «Фризы»: the ordinary frame first, then each band of length, the worst first.
 	hud.perf.freeze_log.append([10.0, 250.0, [], [], 1])
 	hud.perf.freeze_log.append([11.0, 70.0, [], [], 1])
-	hud.open_settings("freezes")
-	var log_page = hud._settings
-	_check(log_page._list.get_child(0).text.begins_with("Usual frame") and log_page._list.get_child_count() == 1 + 3,
-		"the freezes' log opens with the ordinary frame and every freeze kept")
+	log_page.sections["analytics"] = "freezes"
+	hud.open_settings("analytics")
+	_check(log_page._list.get_child(0).text.begins_with("Usual frame") and log_page._list.get_child_count() == 1 + 3 + 3
+		and log_page._clear.visible, "the freezes' tab opens with the ordinary frame, a strip a band and every freeze kept")
 	_check(main.freeze_log.lines("critical").size() == 2 and main.freeze_log.lines("big").size() == 0
-		and main.freeze_log.lines("small").size() == 1 and log_page._tab_buttons.critical.text == "from 200 2",
-		"the freezes' log splits the freezes by their length")
-	log_page.show_section("critical")
-	_check(log_page._list.get_child(1).text.begins_with("0:10  250 ms"), "the critical tab shows the freeze of 250 ms")
-	# The report for a playtest: a line each for the build, the world, the place, the
-	# camera, the time, the weather, the light, the settings, the test settings, the device, the frame, the
-	# start (its steps, the mods' records, read and loaded), the starts before (this one
-	# kept once the world was built) and the server (the requests through it).
-	log_page.open("report")
-	var report: String = log_page.report_text()
-	_check(report.split("\n").size() == 16 and report.contains("Mods: core ") and report.contains("World: ") and report.contains("Weather: ")
+		and main.freeze_log.lines("small").size() == 1 and log_page._tab_buttons.freezes.text == "Фризы 3",
+		"the freezes are split by their length and counted on the tab: %s" % log_page._tab_buttons.freezes.text)
+	_check(log_page._list.get_child(2).text.begins_with("0:10  250 ms"), "the critical band starts with the freeze of 250 ms")
+	# «Подробные данные»: what a playtest report needs for the moment to be played again: the
+	# build, the world, the place, the camera, the time, the weather, the light, the settings,
+	# the device, the frame, the start (its steps, the mods' records, read and loaded), the
+	# starts before and the server (the requests through it).
+	log_page.sections["details"] = "place"
+	log_page.open("details")
+	var report: String = log_page._shown_text
+	_check(report.begins_with("# Survivium ") and report.contains("full report") and report.contains("## Place\nWorld: ")
+		and report.contains("Mods on:\ncore ") and report.contains("Weather: ")
 		and report.contains("mod data ") and report.contains("(%d records: read " % Content.record_count())
-		and report.contains("scripts ") and report.contains(", world ") and report.contains("Earlier starts: ")
+		and report.contains("scripts ") and report.contains(", world ") and report.contains("Earlier starts:")
 		and report.contains("Server: in the game (loop), requests ") and main.net.requests > 0
-		and log_page._shown_text == report, "the playtest report tells the moment: %s" % report)
-	# Internal text: English whatever the game's language (here Russian), no keys, no Cyrillic.
+		and report.contains("## Journal\n") and report.contains(" D* act: "), "the full report tells the moment: %s" % report.left(3000))
+	# Internal text: English whatever the game's language (here Russian), no keys, no Cyrillic,
+	# up to the journal: it quotes the messages as the player saw them, and the marks hold
+	# the player's own words.
 	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
-	_check(cyrillic.search(report) == null and report.contains(", %s, " % main.clock.SEASON_IDS[main.clock.season])
+	var russian := []
+	for line: String in report.get_slice("## Journal\n", 0).split("\n"):
+		if cyrillic.search(line) != null:
+			russian.append(line)
+	_check(russian.is_empty() and report.contains(", %s, " % main.clock.SEASON_IDS[main.clock.season])
 		and report.contains("Weather: %s" % main.clock.WEATHERS[main.clock.weather].id),
-		"the playtest report is in English in a Russian game: %s" % report)
-	# Its tabs split it: Мир the world's lines, Загрузка the start's; «Скопировать всё» the whole.
+		"the full report is in English in a Russian game: %s" % [russian])
+	# «Аналитика» alone is anonymous: no world, no place, no server's address, no actions.
+	log_page.open("analytics")
+	var anon: String = log_page._shown_text
+	_check(not anon.contains("World: ") and not anon.contains("Player: x") and not anon.contains(" act: ")
+		and anon.contains("## System\n") and anon.contains("## Last run\n"), "the analytics tell nothing of the player")
+	# Its tabs split it: Место the world's lines; «Скопировать вкладку» takes only the tab shown.
+	log_page.open("details")
 	log_page.show_section("place")
 	var place_lines := []
 	for line_label in log_page._list.get_children():
 		place_lines.append(line_label.text)
-	log_page.show_section("start")
-	_check(log_page._tab_buttons.size() == 6 and place_lines.size() == 7 and place_lines[0].begins_with("World: ")
-		and log_page._list.get_child(0).text.begins_with("Loading, s: ") and log_page._shown_text == report
-		and log_page._copy_row.visible and not log_page._copy.visible,
-		"the playtest report's tabs split it: %s" % [place_lines])
-	# Моды: the mods on, core first; «Скопировать вкладку» takes only them.
 	log_page.show_section("mods")
 	log_page._copy_tab.pressed.emit()
-	_check(log_page._list.get_child(1).text.begins_with("core ") and log_page._tab_text.begins_with("Mods on:\ncore ")
+	_check(log_page._tab_buttons.size() == 5 and place_lines.size() == 8 and place_lines[0].begins_with("World: ")
+		and log_page._copy_row.visible and not log_page._copy.visible and log_page._tab_text.begins_with("Mods on:\ncore ")
 		and not log_page._tab_text.contains("World: ") and log_page._copy_tab.text == "[copied]",
-		"«Скопировать вкладку» copies the tab shown: %s" % log_page._tab_text)
+		"the details' tabs split them, «Скопировать вкладку» copies the tab shown: %s" % [place_lines])
+	# «Сообщить о проблеме»: the moment marked in the journal with the player's words.
+	log_page.show_section("reports")
+	log_page._mark_field.text = "the tree did not fall"
+	log_page._mark.pressed.emit()
+	await process_frame
+	_check(log_page._diag.text("reports").contains("report: the player marked a problem: \"the tree did not fall\" · at x "),
+		"«Сообщить о проблеме» marks the moment: %s" % log_page._diag.text("reports"))
 	log_page.close()
 	hud.perf.freeze_log.resize(1)
 	hud.perf.last_freeze = [1234.0, [["drawing", 1200.0], ["animals", 20.0], ["sky", 9.0]], ["fire shadow", "mesh"]]
@@ -1118,6 +1145,15 @@ func _mean(times: PackedFloat32Array) -> float:
 	for ms in times:
 		total += ms
 	return total / maxi(times.size(), 1)
+
+
+## The buttons of the journal's windows in the settings' «Другое» (SettingsMenu._diag_rows).
+func _diag_buttons(menu) -> Array:
+	var out := []
+	for r in menu._section_rows("other"):
+		if r is Dictionary and r.get("action", "") in ["[analytics]", "[detailed_data]"]:
+			out.append(r.action)
+	return out
 
 
 ## The build mode's palette is made as the hotbar (thread «Исправить дверь и палитру

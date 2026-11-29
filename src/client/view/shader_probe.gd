@@ -7,6 +7,8 @@ extends Node
 ## written to FILE before it is drawn: the next run marks it crashed and goes on with
 ## the steps not tried yet. report() lists them all, to copy and send.
 
+const Journal := preload("res://src/shared/log/journal.gd")
+
 const FILE := "user://shader_probe.cfg"
 ## Frames a step is shown: the first draw compiles its shaders.
 const FRAMES := 3
@@ -207,7 +209,7 @@ func _process(_delta: float) -> void:
 	var res := results()
 	res[STEPS[_step][0]] = "ok"
 	_save(res, "")
-	print("shader probe: %s ok" % STEPS[_step][0])
+	Journal.info("view", "shader probe: %s ok" % STEPS[_step][0])
 	stepped.emit()
 	_next()
 
@@ -223,13 +225,13 @@ func _next() -> void:
 		_step += 1
 	if _step >= STEPS.size():
 		_step = -1
-		print("shader probe: done")
+		Journal.info("view", "shader probe: done")
 		finished.emit()
 		queue_free()
 		return
 	var s: Array = STEPS[_step]
 	_save(res, s[0])
-	print("shader probe: %s ..." % s[0])
+	Journal.info("view", "shader probe: %s ..." % s[0])
 	_sun.visible = s[3] != "none"  # "sun", "omni", "shadow", "shadow_omni"
 	_sun.shadow_enabled = s[3].begins_with("shadow")
 	_omni.visible = s[3] == "omni" or s[3] == "shadow_omni"

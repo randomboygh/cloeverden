@@ -1,6 +1,6 @@
 extends RefCounted
-## The end of the log of the game's last run on this device, for «Данные для теста»
-## (SettingsMenu.report_text): an app on a phone that crashes shows no message, but the
+## The end of the log of the game's last run on this device, for «Аналитика» →
+## «Прошлый запуск» (DiagReport): an app on a phone that crashes shows no message, but the
 ## engine's file log (user://logs, on a computer and on Android; the browser keeps none)
 ## tells after the next start what it was doing last. The engine renames the last run's
 ## godot.log to godot<date and time>.log at the start, so the newest of those is it.

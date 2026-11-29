@@ -26,6 +26,7 @@ extends Node
 ## without filtering (see PixelView); the interface (Hud) is scaled by a whole number
 ## too.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -315,6 +316,8 @@ func _ready() -> void:
 	StartTimes.begin()
 	StartTimes.compiled_ms = _compiled_ms
 	LastLog.begin()
+	var info := Protocol.build_info()
+	Journal.begin("client", "%s %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?")])
 	link.start_hosting()
 	link.read_join()
 	controls = Controls.new(self)
@@ -450,7 +453,7 @@ func start_world() -> void:
 	# mods then: its chunks are translated as they are read (Numbering).
 	gen.number_by(Numbering.of_world(save.meta))
 	StartTimes.spawn_ms = Time.get_ticks_msec() - t0
-	print("world %d %s: spawn found in %d ms" % [world_seed, world_options, StartTimes.spawn_ms])
+	Journal.info("world", "world %d %s: spawn found in %d ms" % [world_seed, world_options, StartTimes.spawn_ms], true)
 	await _loading_stage("[map_and_materials]")
 	if not is_inside_tree():
 		return
@@ -520,7 +523,7 @@ func _join_world() -> void:
 		world_options[k] = int(welcome.settings.get(k, WorldGen.DEFAULT_SETTINGS[k]))
 	if Array(welcome.mods) != world_mods:
 		# The server's bundles: the scene starts again with them (decision 153, 5А).
-		print("the server plays with other bundles: starting again with them")
+		Journal.info("mods", "the server plays with other bundles: starting again with them")
 		ServerLink.pending_mods = Array(welcome.mods)
 		restart()
 		return
@@ -532,7 +535,7 @@ func _join_world() -> void:
 	if Array(welcome.materials) != Array(Mat.IDS):
 		# The server numbered its materials in its own order: translate.
 		gen.material_map = Mat.remap(PackedStringArray(welcome.materials))
-	print("world %d %s of %s: laid out in %d ms" % [world_seed, world_options, link.join_url, Time.get_ticks_msec() - t0])
+	Journal.info("world", "world %d %s of %s: laid out in %d ms" % [world_seed, world_options, link.join_url, Time.get_ticks_msec() - t0], true)
 	await _loading_stage("[map_and_materials]")
 	if not is_inside_tree():
 		return
@@ -807,9 +810,9 @@ func _process(delta: float) -> void:
 			StartTimes.mesh_ms = chunks.mesh_us / 1000
 			StartTimes.mark("world")
 			StartTimes.keep()
-			print(StartTimes.line())
-			print("near chunks generated in %d ms, meshed in %d ms" % [world_maker.gen_us / 1000, chunks.mesh_us / 1000])
-			print("world ready in %d ms" % (Time.get_ticks_msec() - start_ms))
+			Journal.info("start", StartTimes.line())
+			Journal.info("start", "near chunks generated in %d ms, meshed in %d ms" % [world_maker.gen_us / 1000, chunks.mesh_us / 1000])
+			Journal.info("start", "world ready in %d ms" % (Time.get_ticks_msec() - start_ms))
 		else:
 			hud.set_loading(Lang.line("%s… %d%%", [loading_phase(), roundi(100.0 * loading_progress())]))
 		t = perf.note("chunks", t)
@@ -935,12 +938,17 @@ func _notification(what: int) -> void:
 		save.flush()
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		LastLog.running(false)
+		# The journal's file holds what came so far; on closing it says the run ended so.
+		if what == NOTIFICATION_WM_CLOSE_REQUEST:
+			Journal.end()
+		else:
+			Journal.flush()
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		LastLog.running(true)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		# Marked: in the world with nothing open the menu waits for a second back (Hud),
 		# an edge swipe of a thumb on the stick is no ask for it (2026-11-20).
-		print("back: the system's back gesture or button")
+		Journal.info("input", "back: the system's back gesture or button")
 		for down in [true, false]:
 			var key := InputEventKey.new()
 			key.keycode = KEY_ESCAPE
@@ -977,22 +985,23 @@ func _leave_footprints() -> void:
 		last_print = player.position
 
 
-## Prints the frame statistics every 5 seconds to the log (the browser console on the web).
+## Tells the journal the frame statistics every minute (the browser's console on the web).
 func _report_fps(delta: float) -> void:
 	fps_clock += delta
-	if fps_clock >= 5.0:
+	if fps_clock >= 60.0:
 		fps_clock = 0.0
-		print("fps %d | %s" % [Engine.get_frames_per_second(), hud.perf.summary().replace("\n", " | ")])
+		Journal.info("perf", "fps %d | %s" % [Engine.get_frames_per_second(), hud.perf.summary().replace("\n", " | ")])
 
 
-## F3: prints the view and UI layout and the player state to the log.
+## F3: prints the view and UI layout and the player state to the log (the player's place:
+## an entry about the player, Journal's detail).
 func print_debug() -> void:
 	var r: Dictionary = hud.debug_rects()
 	var p: Vector3 = player.position if player != null else Vector3.ZERO
-	print("debug: screen %s, density %.2f, image %s x%.2f, ui %s, ui scale %.2f, stick %s, buttons %s, jump %s, hotbar %s, menu %s, test %s, season %s, player (%.2f, %.2f, %.2f), season now %s, touch %s, stick value (%.2f, %.2f)" % [
+	Journal.info("ui", "debug: screen %s, density %.2f, image %s x%.2f, ui %s, ui scale %.2f, stick %s, buttons %s, jump %s, hotbar %s, menu %s, test %s, season %s, player (%.2f, %.2f, %.2f), season now %s, touch %s, stick value (%.2f, %.2f)" % [
 		get_viewport().get_visible_rect().size, DisplayServer.screen_get_scale(), view.viewport.size,
 		view.view_scale, view.safe_rect, hud.scale.x, r.stick, r.buttons, r.jump, r.hotbar, r.menu, r.test, r.season,
-		p.x, p.y, p.z, Clock.SEASON_IDS[clock.season], controls.touch, hud.stick.value.x, hud.stick.value.y])
+		p.x, p.y, p.z, Clock.SEASON_IDS[clock.season], controls.touch, hud.stick.value.x, hud.stick.value.y], true)
 
 
 # --- Setup -----------------------------------------------------------------

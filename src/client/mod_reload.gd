@@ -14,6 +14,7 @@ extends RefCounted
 ## connection (ModFetch), plays with them (Content.serve) and reads the data again the
 ## same way, without leaving the world.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const ContentWatch := preload("res://src/shared/content/content_watch.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -105,7 +106,7 @@ func _too_much() -> void:
 	f.stop()
 	game.link.mods_allowed = f.digest
 	var why := Lang.line("[the_server_asks_to_download]", ["%.1f" % (f.want / 1048576.0)])
-	print("mods: the server's reload asks for %d KB: left the server to ask the player" % (f.want >> 10))
+	Journal.info("mods", "mods: the server's reload asks for %d KB: left the server to ask the player" % (f.want >> 10))
 	game.link.join_error = why
 	if game.link.socket != null:
 		game.link.socket.leave()
@@ -121,7 +122,7 @@ func _on_taken(ok: bool) -> void:
 	var f := fetch
 	fetch = null
 	if not ok:
-		printerr("mods: the server's reload could not be taken: ", f.error)
+		Journal.warn("mods", "the server's reload could not be taken: %s" % f.error)
 		if game.hud != null:
 			game.hud.toast("[the_servers_mod_data_could]")
 		return
@@ -131,7 +132,7 @@ func _on_taken(ok: bool) -> void:
 		game.world_mods = f.bundles.duplicate()
 	game.link.server_mods = {"url": game.link.join_url, "digest": f.digest, "table": f.table}
 	served += 1
-	print("mods: the server's reload: %d files taken (%d KB)" % [f.files, f.got >> 10])
+	Journal.info("mods", "mods: the server's reload: %d files taken (%d KB)" % [f.files, f.got >> 10])
 	Figure.forget()
 	reload()
 
@@ -142,7 +143,7 @@ func reload() -> void:
 	problems = Mods.rescan(true)
 	reloads += 1
 	for p in problems:
-		printerr("mods: ", p)
+		Journal.warn("mods", str(p))
 	Lang.reread()
 	VoxelProps.forget()
 	ItemIcons.forget()
@@ -164,7 +165,7 @@ func reload() -> void:
 		game.link.hosted.server.mods_reread()
 	if game.workshop != null:
 		game.workshop.changed.emit()
-	print("mods: read again in %d ms, %d problems" % [Time.get_ticks_msec() - t, problems.size()])
+	Journal.info("mods", "mods: read again in %d ms, %d problems" % [Time.get_ticks_msec() - t, problems.size()])
 	if game.hud == null:
 		return
 	if not problems.is_empty():

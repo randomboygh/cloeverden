@@ -8,6 +8,7 @@ extends Control
 ## <- menu_loading.gd <- menu_pages.gd <- main_menu.gd; each part extends the one before and
 ## calls only what it or an earlier part defines, and callers know only main_menu.gd.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Vibration := preload("res://src/client/ui/vibration.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const Content := preload("res://src/shared/content/content.gd")
@@ -407,7 +408,7 @@ func _on_sparrow_input(event: InputEvent) -> void:
 ## specks of down, and fade out; the sparrow comes back later (see _move_sparrow).
 func _explode() -> void:
 	_taps = 0
-	print("easter egg: the sparrow blew up")
+	Journal.info("ui", "easter egg: the sparrow blew up")
 	if not game.settings.testing_unlocked:
 		game.settings.set_testing(true)
 		game.hud.unlock_testing()

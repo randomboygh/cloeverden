@@ -15,6 +15,7 @@ src/shared/              the world and the rules of play; the server runs them; 
   world/                 cells and chunks, ground shapes, the layout and the generator, saves on disk, grass, the test world
   game/                  rules and the session: bag, strength, warmth, skills, character, body, the hands' actions, felling, blueprint, things on cells, crafting, clock, weather, storms, beasts, fishing, commands, territory, fights
   net/                   the client–server protocol: kinds of requests, messages to bytes; loads only content/
+  log/                   the game's journal: entries with levels and categories, the run's file, the engine's messages (journal.gd, journal_logger.gd); loads nothing
 src/server/              the server side: the node with the tick and generation under the tree's root (runner.gd), the player's character (player.gd), its link with events (player_link.gd), requests to the rules (requests.gd), the server over the network (server.gd: port, login, links, commands; server_main.gd — the root of the server scene, config.gd, console.gd, tunnel.gd — access from the internet through cloudflared, test_commands.gd — «/test»: bots and another world on any server; server_bot.gd — a bot the server plays itself (on a phone); playtest_host.gd — the term of a test server; cheats.gd — cheats; content_host.gd — the mods' files a server gives; real_weather.gd — the real weather; test_mod.gd — the test mod of a server); loads only src/shared/
 src/client/              the picture, input and sound of this device; main.gd, settings.gd, save_game.gd, mod_reload.gd, mod_import.gd
   world/                 chunks on screen: the streamer, meshes (cells, slopes, water, trunks), grass and crowns, snowdrifts, tracks, the roof map, the fog and clouds over the edge (edge_haze.gd)
@@ -23,7 +24,7 @@ src/client/              the picture, input and sound of this device; main.gd, s
   game/                  the client's parts of systems: the player's character, gathering, things and beasts on screen, map markers
   net/                   the connection to the server (connection.gd), the socket to a server over the network (socket.gd), joining, leaving and hosting a server (server_link.gd), the server inside the game (local_host.gd — the only one that loads src/server/), copies of the world (remote_gen.gd: chunks from the server), of the workshop, things on cells, the clock and beasts (mirror.gd, remote_*.gd), recent servers (server_list.gd), the mods' files taken from a server (mod_fetch.gd, mod_cache.gd), the playtest server (playtest.gd)
   audio/                 buses, the ear, nature, steps, voices, music
-  ui/                    HUD, menus, the bag and crafting windows, settings, maps, death, the freeze log, style;
+  ui/                    HUD, menus, the bag and crafting windows, settings, maps, death, the freeze log, the journal's windows and the consent, style;
                          editor/ — the content editor (stage 2)
     kit/                 the UI kit: ready parts of windows (window, buttons, fields, «‹ ›» rows, two taps, the strip of cells)
 shaders/                 3D shaders (the shared common.gdshaderinc), colour correction, the map, the interface
@@ -63,6 +64,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | A rule of the game (what the server decides) | `src/shared/game/` (world data — `src/shared/world/`, loading data — `src/shared/content/`) |
 | A new client request to a rule | the kind and args in `src/shared/net/protocol.gd`, a branch in `src/server/requests.gd`, a `game.net.request` call on the client ([systems/network.md](systems/network.md)) |
 | How to show, ask for or sound it | the layer's folder in `src/client/` |
+| A line for the log | `Journal.info/warn/error/debug(category, text, detail)` (`src/shared/log/journal.gd`), never `print` (lint): [systems/logs.md](systems/logs.md) |
 | A new system | a new module script; Main creates it and passes itself as `game`; a row in [SYSTEMS.md](SYSTEMS.md) |
 | Numbers and records of content | the mod's YAML and the schema in `content_schema.gd`, not code constants ([DATA_MODEL.md](DATA_MODEL.md)) |
 | A new creature, plant, tool, biome | a bundle folder in its mod (`content/animals/<name>/` …), see the mod's README |

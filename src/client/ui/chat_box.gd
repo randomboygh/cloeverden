@@ -12,6 +12,7 @@ extends VBoxContainer
 ## chat here). `typing` keeps the keys from walking the character. `game` is the
 ## Main node; the HUD places the box (place). Its buttons and field are the UI kit's.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/ui/ui_style.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -142,7 +143,7 @@ func submit() -> void:
 				game.others.speak(-1, text.left(MAX))
 		return
 	if game.net != null:
-		print("chat: say %s" % text)
+		Journal.info("net", "chat: said %d letters" % text.length(), true)
 		if _to_team and game.team.has_team() and not text.begins_with("/"):
 			game.team.say(text)
 		else:
@@ -180,7 +181,7 @@ func hear(id: int, who: String, text: String, team := false) -> void:
 	_heard += 1
 	while lines.size() > KEPT:
 		lines.pop_front()
-	print("chat: %s" % line)
+	Journal.info("net", "chat: a line came, %d letters" % line.length(), true)
 	_refresh()
 
 

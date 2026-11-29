@@ -14,13 +14,11 @@ extends PanelContainer
 ## see _server_rows). The playtest page also
 ## shows the version of the build and opens the list of recent changes ("changes" page,
 ## its legend of kinds above the buttons; the main menu opens it too), no taller than the
-## settings and scrolling, made CHANGES_STEP changes at a time as it is scrolled down,
-## and from «Отладка» the log of freezes ("freezes" page, FreezeLog): a tab for each
-## band of their length, the worst first after all of them; and what a playtest report
-## needs to be played again ("report" page, tabs Мир: the world, the place, the camera, the
-## time, the weather, the light; Моды: the mods on, their versions and bundles; Система: the build, the device, the frame, the server;
-## Запуск: the start and the starts before; Настройки, a line each; Журнал: the last run's
-## log), the tab shown or the whole report copied, the whole shared.
+## settings and scrolling, made CHANGES_STEP changes at a time as it is scrolled down.
+## With the player's consent («Другое» → «Конфиденциальность», ConsentWindow, the policy
+## on the "privacy" page) «Другое» has the section «Отладка» (_diag_rows) with the journal's
+## windows: «Аналитика» ("analytics" page) and «Подробные данные» ("details"), their tabs and
+## texts from DiagReport (docs/systems/logs.md), a tab or the whole copied, the whole shared.
 ## All the pages are as wide: one or two columns of rows (see fit) and room for the bar.
 
 const UiStyle := preload("res://src/client/ui/ui_style.gd")
@@ -38,7 +36,8 @@ const ModCache := preload("res://src/client/net/mod_cache.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModImport := preload("res://src/client/mod_import.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
-const LastLog := preload("res://src/client/ui/last_log.gd")
+const DiagReport := preload("res://src/client/ui/diag_report.gd")
+const ConsentWindow := preload("res://src/client/ui/consent_window.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -84,19 +83,18 @@ const WIND_DIR_NAMES := ["[by_itself]", "[wind_to_n]", "[wind_to_ne]", "[wind_to
 const PAGES := {
 	"settings": [["game", "[game]"], ["interface", "[interface]"], ["graphics", "[graphics]"], ["sound", "[sound]"], ["other", "[other_tab]"]],
 	"test": [["world", "[world_n3]"], ["server", "[server_name]"], ["player", "[player_n2]"], ["caves", "[caves]"], ["marks", "[markers]"], ["debug", "[debug]"]],
-	"freezes": [["all", "all"], ["critical", "from 200"], ["big", "100–200"], ["small", "50–100"]],
-	"report": [["place", "[world_n3]"], ["mods", "[mods_tab]"], ["device", "[device_tab]"], ["start", "[start_tab]"],
-		["values", "[settings_tab]"], ["log", "[log_tab]"]],
+	"analytics": DiagReport.TABS["analytics"],
+	"details": DiagReport.TABS["details"],
 }
-## The settings' tab of the developer mode (Settings.testing_unlocked): what is seen with
-## no world too (the last run's log, the freezes, the interface's gallery, wiping the data).
-const DEV_TAB := ["dev", "[debug]"]
 ## Sections with nothing to set yet: their tabs are dimmed, «скоро».
 const SOON := []
 ## Sections as long as there is something in them: no taller page for them, they scroll.
-const LISTS := ["marks", "all", "critical", "big", "small", "place", "mods", "device", "start", "values", "log"]
-## The pages whose tabs share the window's width and never widen it.
-const SHARED_TABS := ["freezes", "report"]
+const LISTS := ["marks", "system", "freezes", "errors", "last", "place", "mods", "values", "journal", "reports"]
+## The pages whose tabs share the window's width and never widen it: the journal's windows
+## (DiagReport), as tall as the settings, whatever their tab.
+const SHARED_TABS := ["analytics", "details"]
+## The pages opened from another, whose «Назад» goes back to it.
+const SUB_PAGES := ["changes", "analytics", "details", "privacy", "probe", "parts"]
 ## The room between the quality preset and the settings by hand, or the rows and a
 ## button.
 const GAP := 8
@@ -116,10 +114,11 @@ const SCALES := ["[volume]", "[nature]", "[interface]", "[how_often]", "[interfa
 signal closed
 
 var game
-## "settings", "test", "changes", "freezes" or "report": which page is shown.
+## "settings", "test", "changes", "analytics", "details", "privacy", "probe" or "parts":
+## which page is shown.
 var page := ""
 ## The section shown on each page with tabs (see PAGES); kept between openings.
-var sections := {"settings": "game", "test": "world", "freezes": "all", "report": "place"}
+var sections := {"settings": "game", "test": "world", "analytics": "system", "details": "place"}
 var _title: Label
 var _tabs: HBoxContainer
 var _tab_buttons := {}
@@ -142,6 +141,11 @@ var _copy_all: Button
 var _tab_text := ""
 ## Where «Назад» goes from the changes, freezes and report pages: a page, or "" to close.
 var _back_to := "test"
+## What the journal's windows show (made when first opened).
+var _diag: DiagReport = null
+## «Сообщить о проблеме» on «Отметки»: the player's words and the button.
+var _mark_field: LineEdit
+var _mark: Button
 ## The shader probe running (ShaderProbe), null when none.
 var _probe: Node = null
 ## The changes of the changes page not made yet (see CHANGES_STEP), and the PR made last.
@@ -277,7 +281,7 @@ func open_gallery() -> Control:
 ## `back`, or closes the window when it is "".
 func open(which: String, back := "test") -> void:
 	page = which
-	if which in ["changes", "freezes", "report", "crash", "probe", "parts"]:
+	if which in SUB_PAGES:
 		_back_to = back
 	_fill()
 
@@ -316,9 +320,9 @@ func _make_tabs(which: String) -> void:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.clip_text = true
 		_tabs.add_child(b)
-		if which == "report":
-			# Each takes a share of the row as its name and frame need (the report's six
-			# differ: «Мир», «Настройки»), so a short one is never cut first.
+		if which in SHARED_TABS:
+			# Each takes a share of the row as its name and frame need (their names differ:
+			# «Место», «Настройки»), so a short one is never cut first.
 			b.size_flags_stretch_ratio = UiStyle.text_width(sec[1], b.get_theme_font_size("font_size"),
 					b.get_theme_font("font")) + b.get_theme_stylebox("normal").get_minimum_size().x
 		_tab_buttons[key] = b
@@ -336,19 +340,19 @@ func _fill() -> void:
 	_version.text = Lang.f("[version]", [info.version, info.commit, info.date])
 	_version.visible = which != "settings"
 	_changes.visible = which == "test"
-	_clear.visible = which == "freezes"
+	_clear.visible = which == "analytics" and sections.analytics == "freezes"
 	_update.visible = which == "changes" and Updates.newer()
 	_update.disabled = false
 	_update.text = "[update]"
-	_copy.visible = which in ["freezes", "crash", "probe"]
-	_copy_row.visible = which == "report"
+	_copy.visible = which == "probe"
+	_copy_row.visible = which in SHARED_TABS
 	for b: Button in [_copy, _copy_tab, _copy_all]:
 		UiStyle.succeed(b, false)
 	_copy.text = "[copy]"
 	_copy_tab.text = "[copy_tab]"
 	_copy_all.text = "[copy_all]"
 	# The phone's sharing, where the browser has it.
-	_share.visible = which == "report" and OS.has_feature("web") \
+	_share.visible = which in SHARED_TABS and OS.has_feature("web") \
 			and int(JavaScriptBridge.eval("typeof navigator.share === 'function' ? 1 : 0", true)) == 1
 	_defaults.visible = which in ["settings", "test"]
 	_keep.visible = which == "test"
@@ -356,16 +360,21 @@ func _fill() -> void:
 	UiStyle.succeed(_keep, _kept_lit)
 	_tabs.visible = PAGES.has(which)
 	_legend.visible = which == "changes" and not info.changes.is_empty()
+	# A section gone since it was shown («Отладка» once the consent was taken back): the first.
+	var tabs := _tabs_of(which)
+	if not tabs.is_empty() and not tabs.any(func(t: Array) -> bool: return t[0] == sections.get(which, "")):
+		sections[which] = tabs[0][0]
 	_make_tabs(which)
 	if which == "changes":
 		_title.text = "[whats_new]"
 		_add_changes(info.changes)
-	elif which == "freezes":
-		_title.text = "[freeze_log]"
-		_add_freezes(sections[which])
-	elif which == "report":
-		_title.text = "[test_data]"
-		_add_report(sections[which])
+	elif which in SHARED_TABS:
+		_title.text = "[analytics]" if which == "analytics" else "[detailed_data]"
+		_add_diag(which, sections[which])
+	elif which == "privacy":
+		# The short name: the long one is wider than an upright phone in the title's font.
+		_title.text = "[privacy]"
+		_list.add_child(_paragraph("[privacy_policy_text]", UiStyle.INK))
 	elif which == "probe":
 		_title.text = "[shader_probe]"
 		_shown_text = ShaderProbe.report()
@@ -373,12 +382,6 @@ func _fill() -> void:
 	elif which == "parts":
 		_title.text = "[what_is_drawn]"
 		_add_parts()
-	elif which == "crash":
-		_title.text = "[crash_log]" if LastLog.crashed else "[last_run_log]"
-		_shown_text = LastLog.tail()
-		if _shown_text == "":
-			_shown_text = Lang.t("[no_log_yet]")
-		_list.add_child(_paragraph(_shown_text, UiStyle.INK))
 	else:
 		_title.text = "[settings]" if which == "settings" else "[testing]"
 		for k in _tab_buttons:
@@ -432,8 +435,6 @@ func _section_rows(key: String) -> Array:
 			return _cave_rows()
 		"marks":
 			return _marks_rows()
-		"dev":
-			return _dev_rows()
 		"debug":
 			return _debug_rows()
 		"game":
@@ -620,26 +621,45 @@ func _marks_rows() -> Array:
 	return marks
 
 
-## The `dev` tab (the developer's, in the main menu): the logs, the shader probe, the UI
-## gallery and wiping all data.
-func _dev_rows() -> Array:
+## The section «Отладка» of «Другое», there only with the player's consent
+## (Settings.analytics): the windows of the journal (DiagReport), «Подробные данные» only
+## with «Помощь в улучшении».
+func _diag_rows() -> Array:
 	var s = game.settings
-	var dev := []
-	if not OS.has_feature("web"):
-		dev.append({"action": "[last_run_log]", "do": func() -> void: open("crash", "settings")})
-	dev.append({"action": "[shader_probe]", "do": _run_probe})
-	dev.append({"action": "[freeze_log]", "do": func() -> void: open("freezes", "settings")})
-	dev.append({"action": "[ui_gallery]", "do": func() -> void: open_gallery()})
-	dev.append(_section("trash", "[danger]"))
-	dev.append({"action": "[shader_probe_again]", "do": func() -> void:
-		ShaderProbe.clear()
-		_run_probe(), "confirm": true})
-	dev.append({"action": "[clear_all_data]", "do": func() -> void: s.wipe_all(), "confirm": true})
-	return dev
+	if not s.analytics:
+		return []
+	var rows := [
+		_section("chart", "[debug]"),
+		{"action": "[analytics]", "do": func() -> void: open("analytics", "settings")},
+	]
+	if s.improve:
+		rows.append({"action": "[detailed_data]", "do": func() -> void: open("details", "settings")})
+	rows.append({"note": "[logs_stay_here]"})
+	return rows
 
 
-## The `debug` tab: what is shown on screen, the tools that look into the drawing, and
-## wiping all data.
+## A consent of «Конфиденциальность» turned on, asked first (ConsentWindow over this
+## window: nothing changes but on «Согласиться»), or off, at once; the section «Отладка»
+## comes and goes with «Аналитика» (_diag_rows).
+func _ask_consent(which: String, on: bool) -> void:
+	if not on:
+		game.settings.set_consent(which, false)
+		_fill.call_deferred()
+		return
+	var w := ConsentWindow.new(which)
+	w.answered.connect(_consent_answered.bind(which))
+	get_parent().add_child(w)
+
+
+func _consent_answered(yes: bool, which: String) -> void:
+	if yes:
+		game.settings.set_consent(which, true)
+	_fill()
+
+
+## The `debug` tab: what is shown on screen, the tools that look into the drawing (the
+## picture's parts, the draw calls, the shader probe, the interface's gallery), and what
+## cannot be undone (the probe from its start, wiping all data).
 func _debug_rows() -> Array:
 	var s = game.settings
 	return [
@@ -674,11 +694,13 @@ func _debug_rows() -> Array:
 				game.hud.toggle_menu()
 			game.draw_census.start()},
 		{"action": "[what_is_drawn]", "do": func() -> void: open("parts")},
-		{"action": "[freeze_log]", "do": func() -> void: open("freezes")},
-		{"action": "[test_data]", "do": func() -> void: open("report")},
+		{"action": "[shader_probe]", "do": _run_probe},
 		{"action": "[ui_gallery]", "do": func() -> void: open_gallery()},
 		{"action": "[reload_mod_data]", "do": func() -> void: s.reload_mods()},
 		_section("trash", "[danger]"),
+		{"action": "[shader_probe_again]", "do": func() -> void:
+			ShaderProbe.clear()
+			_run_probe(), "confirm": true},
 		{"action": "[clear_all_data]", "do": func() -> void: s.wipe_all(), "confirm": true},
 	]
 
@@ -740,9 +762,23 @@ func _game_rows() -> Array:
 	]
 
 
-## The `other` tab: the mods' files taken from servers, and one's own mods.
+## The `other` tab: the consents to the journal's windows («Конфиденциальность») and, with
+## them, the windows («Отладка», _diag_rows), the mods' files taken from servers, and one's
+## own mods.
 func _other_rows() -> Array:
+	var s = game.settings
 	return [
+		# The consents to the journal's windows (docs/PRIVACY.md): asked when turned on
+		# (ConsentWindow), taken back at a tap.
+		_section("shield", "[privacy]"),
+		["[analytics]", ["[off]", "[on]"],
+			func() -> int: return int(s.analytics),
+			func(i: int) -> void: _ask_consent("analytics", i == 1)],
+		["[help_improve]", ["[off]", "[on]"],
+			func() -> int: return int(s.improve),
+			func(i: int) -> void: _ask_consent("improve", i == 1)],
+		{"action": "[privacy_policy]", "do": func() -> void: open("privacy", "settings")},
+	] + _diag_rows() + [
 		# The mods' files taken from servers (decision 189, ModCache): how much is
 		# kept, and a button that empties it (but for the server played on now).
 		_section("server", "[server_data]"),
@@ -1099,7 +1135,7 @@ func _light_keep() -> void:
 
 
 func _go_back() -> void:
-	if page in ["changes", "freezes", "report", "crash", "probe", "parts"] and _back_to != "":
+	if page in SUB_PAGES and _back_to != "":
 		open(_back_to)
 	else:
 		close()
@@ -1150,7 +1186,7 @@ func fit(screen: Vector2) -> void:
 	# Every page takes the columns the settings need, so all are as wide.
 	var n := 2 if _page_height("settings", 1) > room \
 			and screen.x - 2 * 8 - 2 * UiStyle.PAD.x - BAR_ROOM >= 2 * ROW_WIDTH + COLUMN_GAP else 1
-	if n != _columns and page in ["changes", "freezes", "report", "crash", "probe", "parts"]:
+	if n != _columns and page in SUB_PAGES:
 		_columns = n
 		_fill()
 		return
@@ -1169,10 +1205,10 @@ func fit(screen: Vector2) -> void:
 	# (_page_height), and a tab whose rows stand taller (wrapped names and notes, a long
 	# list of markers) scrolls in it; the window never grows or shrinks on a tab.
 	var tall := _list.get_combined_minimum_size().y
-	if PAGES.has(page) and page != "freezes":
+	if PAGES.has(page):
 		tall = _tall
-	if page == "report":
-		# Its tabs are lists of any length: the window stands as tall as the settings', whatever
+	if page in SHARED_TABS:
+		# Their tabs are lists of any length: the window stands as tall as the settings', whatever
 		# the tab, so the tabs never move; a longer tab scrolls.
 		tall = _page_height("settings", _columns)
 	_scroll.custom_minimum_size = Vector2(content_width() + BAR_ROOM, minf(tall, room))
@@ -1196,15 +1232,9 @@ func _set_columns(n: int) -> void:
 	_tall = _page_height(page, n)
 
 
-## The tabs of page `which`: PAGES', and on the settings the developer mode's.
+## The tabs of page `which` (PAGES).
 func _tabs_of(which: String) -> Array:
-	var tabs: Array = PAGES.get(which, [])
-	if which == "settings" and game.settings.testing_unlocked:
-		tabs = tabs + [DEV_TAB]
-	if which == "report" and OS.has_feature("web"):
-		# The browser keeps no log of the last run (LastLog).
-		tabs = tabs.filter(func(t: Array) -> bool: return t[0] != "log")
-	return tabs
+	return PAGES.get(which, [])
 
 
 ## How tall the longest section of page `which` (see PAGES) stands in `n` columns.
@@ -1292,24 +1322,45 @@ func _on_scrolled(value: float) -> void:
 		_more_changes()
 
 
-## The freezes of band `key` (FreezeLog.BANDS) under an ordinary frame, a wrapped
-## paragraph each, the longest in red; each tab tells how many its band holds.
-func _add_freezes(key: String) -> void:
-	for sec in PAGES.freezes:
+## Tab `key` of a window of the journal (`which`: "analytics" or "details", DiagReport): its
+## paragraphs, the tabs with their counts («Фризы 3»), «Отметки» with the field and the
+## button of «Сообщить о проблеме». «Скопировать вкладку» takes the tab, «Скопировать всё»
+## and «Поделиться» the whole window (DiagReport.page_text).
+func _add_diag(which: String, key: String) -> void:
+	if _diag == null:
+		_diag = DiagReport.new(game)
+	for sec: Array in PAGES[which]:
 		var b: Button = _tab_buttons[sec[0]]
-		# No « · » before the count: four tabs of two-figure counts fit an upright phone.
-		b.text = "%s %d" % [sec[1], game.freeze_log.lines(sec[0]).size()]
+		var n := _diag.count(sec[0])
+		# No « · » before the count: the tabs fit an upright phone.
+		b.text = Lang.t(sec[1]) + (" %d" % n if n > 0 else "")
+		# The row's share follows the name with its count, so the count is never cut.
+		b.size_flags_stretch_ratio = UiStyle.text_width(b.text, b.get_theme_font_size("font_size"),
+				b.get_theme_font("font")) + b.get_theme_stylebox("normal").get_minimum_size().x
 		TabRow.light(b, sec[0] == key)
-	_list.add_child(_paragraph(game.freeze_log.usual_line(), UiStyle.MUTED))
-	var lines: Array = game.freeze_log.lines(key)
-	var shown := [game.freeze_log.usual_line()]
-	for l: Array in lines:
-		shown.append(l[1])
-	_shown_text = "\n".join(shown)
-	if lines.is_empty():
-		_list.add_child(_paragraph("[no_freezes]" if key == "all" else "[no_such_freezes]", UiStyle.MUTED))
-	for l: Array in lines:
-		_list.add_child(_paragraph(l[1], UiStyle.DANGER if l[0] >= 200.0 else (UiStyle.ACCENT if l[0] >= 100.0 else UiStyle.INK)))
+	_tab_text = _diag.text(key)
+	_shown_text = _diag.page_text(which)
+	if key == "reports":
+		_add_mark_field()
+	var looks := {"ink": UiStyle.INK, "muted": UiStyle.MUTED, "danger": UiStyle.DANGER, "accent": UiStyle.ACCENT}
+	for p: Array in _diag.paragraphs(key):
+		if p[1] == "strip":
+			_list.add_child(Kit.section("chart", p[0].trim_prefix("## "), p[0].trim_prefix("## ")))
+		else:
+			_list.add_child(_paragraph(p[0], looks[p[1]]))
+
+
+## «Сообщить о проблеме» on «Отметки»: a field for a few words and the button that marks the
+## moment in the journal (DiagReport.mark), the window showing the mark at once.
+func _add_mark_field() -> void:
+	_mark_field = Kit.field("[what_happened]", 0, 200)
+	_list.add_child(_mark_field)
+	_mark = _add_action("[report_a_problem]", _mark_moment)
+
+
+func _mark_moment() -> void:
+	_diag.mark(_mark_field.text)
+	_fill.call_deferred()
 
 
 ## «Что рисуется» (RenderToggles): a row for each part of the picture, shown or hidden,
@@ -1333,28 +1384,6 @@ func _clear_freezes() -> void:
 	_fill()
 
 
-## Tab `key` of the playtest report (PAGES.report): its lines, a wrapped paragraph each (the
-## settings a line each, the earlier starts each apart). The buttons under the page copy
-## or share the whole report (report_text), whatever the tab.
-func _add_report(key: String) -> void:
-	for k in _tab_buttons:
-		TabRow.light(_tab_buttons[k], k == key)
-	_shown_text = report_text()
-	var shown := []
-	for l: Array in report_lines():
-		if l[0] != key:
-			continue
-		if l.size() > 2:
-			shown.append_array(l[2])
-		else:
-			shown.append(l[1])
-	_tab_text = "\n".join(shown)
-	if shown.is_empty():
-		_list.add_child(_paragraph("[no_log_yet]", UiStyle.MUTED))
-	for t: String in shown:
-		_list.add_child(_paragraph(t, UiStyle.INK))
-
-
 ## «Проверка шейдеров»: draws the shaders one at a time (ShaderProbe), going on after
 ## the step the last run crashed on; its page shows each step as it ends.
 func _run_probe() -> void:
@@ -1364,7 +1393,7 @@ func _run_probe() -> void:
 		_probe.finished.connect(_probe_stepped)
 		_probe.tree_exited.connect(func() -> void: _probe = null)
 		game.add_child(_probe)
-	open("probe", "settings")
+	open("probe", "test")
 
 
 func _probe_stepped() -> void:
@@ -1387,83 +1416,6 @@ func _copy_text(b: Button, text: String) -> void:
 ## «Поделиться»: the text of the page shown to the phone's sharing.
 func _share_shown() -> void:
 	JavaScriptBridge.eval("navigator.share({text: %s}).catch(function () {})" % JSON.stringify(_shown_text), true)
-
-
-## What a playtest report needs for the moment to be played again, a line each: the
-## build, the world, where the player stands and looks, the time, the weather, the light,
-## the settings, the device, where the start went (StartTimes: the page's downloads, the
-## engine's graphics, the scripts compiled, the modules, the menu, the world, the mods'
-## data read and loaded) and the last starts kept on the device.
-func report_text() -> String:
-	var lines := []
-	for l: Array in report_lines():
-		lines.append(l[1])
-	return "\n".join(lines)
-
-
-## The lines of the report (report_text) in its order, each [tab of PAGES.report, line] and,
-## where its tab shows it otherwise, the paragraphs shown instead: the settings a line each,
-## the earlier starts each apart. The lines are internal texts, in English (decision 186).
-func report_lines() -> Array:
-	var info := build_info()
-	var s = game.settings
-	var clock = game.clock
-	var sky = game.sky
-	var p: Vector3 = game.player.position
-	var cell := Vector3i((p / game.CELL).floor())
-	var minutes := int(clock.time_of_day * 24.0 * 60.0)
-	var values := []
-	for k in s.values:
-		values.append("%s: %s" % [k, JSON.stringify(s.values[k])])
-	var past := StartTimes.past()
-	# The mods on (Content.BUNDLES): each with its version, and which of its bundles when not all.
-	var mods := []
-	for mod: String in Content.available():
-		var mine: Array = Content.bundles_of(mod)
-		var on := mine.filter(func(b: String) -> bool: return b in Content.BUNDLES)
-		if on.is_empty():
-			continue
-		var line := "%s %s" % [mod, str(Content.info(mod).get("version", "?"))]
-		if on.size() < mine.size():
-			line += " (%d of %d: %s)" % [on.size(), mine.size(), ", ".join(on.map(func(b: String) -> String: return b.get_file()))]
-		mods.append(line)
-	var lines := [
-		["device", "%s %s · %s · %s" % [Protocol.game_name(), info.version, info.commit, info.date]],
-		["place", Lang.f("World: %s, settings %s", ["test" if s.in_test_world() else Lang.f("seed %d", [game.world_seed]),
-			JSON.stringify(game.world_options)])],
-		["place", Lang.f("Player: x %d, y %d, level %d, cut %d", [cell.x, cell.z, cell.y, game.chunks.cut_level])],
-		["place", Lang.f("Camera: turn %d°, tilt %d, left alone %d s", [posmod(game.view.turn_steps * 45, 360), game.view.tilt_steps,
-			int(game.view.idle)])],
-		["place", Lang.f("Time: day %d, %s, %02d:%02d, speed ×%s%s%s", [clock.day, clock.SEASON_IDS[clock.season], minutes / 60, minutes % 60,
-			str(clock.time_speed * s.time_boost), ", real time" if clock.real_time else "",
-			", real season" if clock.real_season else ""])],
-		["place", Lang.f("Weather: %s%s, clouds %.2f, rain %.2f, snow %.2f, fog %.2f, wind %.2f to %d°, snow cover %.2f, puddles %.2f", [
-			clock.WEATHERS[clock.weather].id, "" if clock.weather_auto else " (picked)", clock.clouds, clock.rain,
-			clock.snowing, clock.fog, clock.storm_wind, roundi(rad_to_deg(clock.wind_angle)), clock.snow, clock.puddles])],
-		["place", Lang.f("Light: day %.2f, moon %.2f%s", [sky.daylight, sky.moon, " (picked)" if clock.moon_pin >= 0.0 or sky.moon_override >= 0.0 else ""])],
-		["place", Lang.f("Air: %.1f°%s", [game.hud.air(), " (picked)" if clock.air_pinned() else ""])],
-		["values", Lang.f("Settings: %s", [JSON.stringify(s.values)]), values],
-		["values", "Test settings: %s%s" % ["developer mode, " if s.testing_unlocked else "",
-			JSON.stringify(s.test_changed()) if not s.test_changed().is_empty() else "as they come"]],
-		["mods", "Mods: %s" % "; ".join(mods), ["Mods on:"] + mods + ["Files hash: %s" % Content.playing()]],
-		["device", Lang.f("Device: %s, screen %dx%d, window %dx%d, %s", [OS.get_name(), DisplayServer.screen_get_size().x,
-			DisplayServer.screen_get_size().y, get_viewport().get_visible_rect().size.x,
-			get_viewport().get_visible_rect().size.y, RenderingServer.get_video_adapter_name()])],
-		["device", Lang.f("Frame: usual %.1f ms, freezes in log %d", [game.hud.perf.usual[0], game.hud.perf.freeze_log.size()])],
-		["start", StartTimes.line()],
-		["start", Lang.f("Earlier starts: %s", [("; ".join(past.slice(0, 3)) if not past.is_empty() else "none")]),
-			["Earlier starts:"] + (past.slice(0, 3) if not past.is_empty() else ["none"])],
-	]
-	if OS.has_feature("web"):
-		lines.append(["device", "Browser draws with: %s%s" % [GlWatch.renderer(), " (software, no graphics card)" if GlWatch.software() else ""]])
-	var last_log := LastLog.tail()
-	if last_log != "":
-		lines.append(["log", "Last run's log, " + last_log])
-	if game.net != null:
-		lines.append(["device", Lang.f("Server: %s, requests %d, bytes out %d, in %d, coding %.1f ms, waiting %d", [
-			Lang.f("over the net %s", [game.link.join_url]) if game.link.socket != null else "in the game (loop)",
-			game.net.requests, game.net.sent_bytes, game.net.received_bytes, game.net.coding_us / 1000.0, game.net.pending()])])
-	return lines
 
 
 ## When change `c` was merged, in this device's time: "2026-10-23 18:32"; only the date
@@ -1537,7 +1489,7 @@ func _add_marker(i: int) -> void:
 
 ## The row of the typed place: "X [..] Y [..]" and a button that takes the player to that
 ## column, at the height of its ground (Character.travel_to_column), as a marker's does.
-## Pasting "x -2627, y -1974" (as «Данные для теста» shows it) into either field fills both.
+## Pasting "x -2627, y -1974" (as «Подробные данные» → «Место» shows it) into either field fills both.
 func _add_coords() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)

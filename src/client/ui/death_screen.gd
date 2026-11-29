@@ -15,6 +15,7 @@ extends Control
 const SLAVIC := ["ru", "uk", "pl"]
 ## The languages that write a decimal comma.
 const COMMA := ["ru", "uk", "pl", "de", "fr", "es", "pt", "it", "tr"]
+const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/ui/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
@@ -194,7 +195,7 @@ func update() -> void:
 		_fill()
 		visible = true
 		game.hud.visible = false
-		print("death screen shown: %s" % _title.text)
+		Journal.info("game", "death screen shown: %s" % _title.text)
 	elif not want and visible:
 		# Over a socket the screen may show again for the frames until the server's word
 		# that the character lives comes (after _revive): the interface comes back with it.

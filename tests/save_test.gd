@@ -573,8 +573,9 @@ func _every_window(main: Node) -> void:
 		for sec: Array in menu._tabs_of(page):
 			menu.show_section(sec[0])
 			await _sweep("%s, %s" % [page, sec[0]])
-	# «Данные для теста» (the report) is internal text quoting the logs, keys and all.
-	for page: String in ["changes", "freezes"]:
+	# The journal's windows («Аналитика», «Подробные данные») are internal text quoting the logs,
+	# keys and all; the policy is the player's.
+	for page: String in ["changes", "privacy"]:
 		menu.open(page)
 		await _sweep(page)
 	menu.close()

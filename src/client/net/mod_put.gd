@@ -8,6 +8,7 @@ extends RefCounted
 ## one always gets there. Of the game, not of the editor's window: closing the editor
 ## does not stop a put.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -90,4 +91,4 @@ static func _answered(v: Variant, id: String, bytes: PackedByteArray, i: int, n:
 static func _tell(text: String) -> void:
 	if told.is_valid():
 		told.call(text)
-	print("mod put: ", Lang.t(text) if text.begins_with("[") else text)
+	Journal.info("mods", "mod put: " + (Lang.t(text) if text.begins_with("[") else text))

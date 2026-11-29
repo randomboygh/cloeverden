@@ -18,6 +18,7 @@ extends RefCounted
 ## Later, in the game (update): a mix the settings asked for that was not built yet (the
 ## sun's shadow or the fires' switched), a kind at a time so each stop is short.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -370,7 +371,7 @@ func step() -> bool:
 		if one_by_one:
 			_show_kind(0)
 		return false
-	print("warm-up: done")
+	Journal.info("view", "warm-up: done")
 	for copy in copies:
 		copy.visible = false
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -414,14 +415,14 @@ func update() -> void:
 ## Prints the mix about to be drawn ahead: a phone app that crashes while the shaders are
 ## built leaves it as the last line of its log (LastLog).
 func _say() -> void:
-	print("warm-up: mix %d of %d %s, %d kinds" % [ahead_total - ahead.size() + 1, ahead_total, str(ahead[0]), copies.size()])
+	Journal.info("view", "warm-up: mix %d of %d %s, %d kinds" % [ahead_total - ahead.size() + 1, ahead_total, str(ahead[0]), copies.size()])
 
 
 ## Shows kind `i` alone (one_by_one) and names it in the log before it is drawn.
 func _show_kind(i: int) -> void:
 	ahead_kind = i
 	copies[i].visible = true
-	print("warm-up: kind %d: %s" % [i, _describe(copies[i])])
+	Journal.info("view", "warm-up: kind %d: %s" % [i, _describe(copies[i])])
 
 
 ## A copy's node, mesh and the shaders of its materials, for the log.

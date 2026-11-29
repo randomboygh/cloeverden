@@ -1,0 +1,49 @@
+# Privacy policy
+
+Status: ACTIVE, version 1 (`Settings.PRIVACY_VERSION`). The text the player reads is the key
+`[privacy_policy_text]` of `content/core/lang/` (English and Russian); this page says the same for whoever
+reads the repository, and must change together with it. A change of what is collected raises
+`PRIVACY_VERSION`: the consents are taken back and the player is asked again. How it works in the code:
+[systems/logs.md](systems/logs.md).
+
+**Who.** The developer of Survivium. Contact: the project's page github.com/randomboygh/survivium.
+
+**What the game always keeps.** For its own work and to sort out crashes the game keeps a technical log on the
+device: what it does, its errors and how fast it runs (`user://journal/`, the last 3 runs), and while the game is
+open also the player's actions in it (in memory only, gone when the game closes). It stays on the device and is
+sent nowhere by itself. Without consent nothing shows it.
+
+**Analytics (opt-in).** Anonymous data: the device's model, the system and the browser, the graphics card, the
+screen, the game's version, the language and the graphics settings, the frame rate and freezes, loading times,
+errors and crashes, network delays and traffic, the log of the last run without details about the player. Not
+included: the name, the world and the place in it, the server's address, the chat, anything the player writes.
+
+**Help improve the game (opt-in, with analytics).** Detailed data: the world and the place in it (seed,
+coordinates, camera, time, weather), the mods, all the settings, the log of the player's actions and the
+server's answers for the last 10 minutes, the server's address, the game's and the server's messages (they may
+hold players' names), the player's «Report a problem» marks with their words. The texts of the chat and of signs
+are not kept.
+
+**Why.** Only to find and fix errors and slowness and to make the game better. The data are not sold, not used
+for advertising and not passed on by the developer to anyone else.
+
+**How they leave the device.** Only by the player's own action: «Copy» puts the text into the clipboard, «Share»
+opens the system's menu and the player chooses the recipient. What is sent to the developer is used only to
+sort out the problem; what is posted in the open (on GitHub, for example) everyone can see.
+
+**How long.** The log on the device keeps the last 3 runs; older ones are removed by themselves. What the player
+sends to the developer is kept until the problem is solved.
+
+**Rights.** Consent is voluntary, nothing is ticked beforehand, refusing is as easy as agreeing, and it can be
+taken back at any time in «Settings → Other → Privacy»; the game plays the same without it. The player can ask
+the developer to delete what they sent. Removing the game or its data in the browser removes everything from
+the device.
+
+**Children.** Under 16 (or the age the player's country sets), these options are for turning on only with the
+parents' permission.
+
+**Changes.** If this policy changes, the options turn off and the game asks again. When a server collecting the
+data comes, this policy will be updated and sending will be asked for apart.
+
+Consent records: `Settings.consent` keeps when and by whom each consent was given or taken back (the player, or
+the developer mode), saved with the policy's version.

@@ -9,6 +9,7 @@ extends "res://src/shared/game/bot_brain.gd"
 ## place of the keys and the stick: `move` is the way it walks (Main sets the body's
 ## move_input from it), and it comes back to life by itself.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
@@ -42,7 +43,7 @@ func move(delta: float) -> Vector2:
 		_weapon = best_weapon()
 		_sign = Items.with_prop("sign")
 		_fire = Items.with_prop("campfire")
-		print("bot: axe %s, weapon %s, sign %s, campfire %s" % [_axe, _weapon, _sign, _fire])
+		Journal.info("game", "bot: axe %s, weapon %s, sign %s, campfire %s" % [_axe, _weapon, _sign, _fire])
 		_gear_up()
 	if game.character.is_dead():
 		_dead_for += delta
@@ -94,7 +95,7 @@ func _start(kind: String) -> void:
 	task = kind
 	_left = TASK_MOST
 	var p: Vector3 = game.player.position
-	print("bot %s: %s at (%d, %d)" % [game.link.player_name, kind, floori(p.x / CELL), floori(p.z / CELL)])
+	Journal.info("game", "bot %s: %s at (%d, %d)" % [game.link.player_name, kind, floori(p.x / CELL), floori(p.z / CELL)], true)
 	match kind:
 		"walk":
 			var turn := _rng.randf() * TAU
@@ -147,7 +148,7 @@ func _walk_to(to: Vector3, arrive: float, delta: float) -> Vector2:
 			_stuck += 1
 			if _stuck >= 3:
 				# At a wall or a cliff: on to another task.
-				print("bot %s: stuck on the way to %s" % [game.link.player_name, to / CELL])
+				Journal.info("game", "bot %s: stuck on the way to %s" % [game.link.player_name, to / CELL], true)
 				return _stop()
 		else:
 			_stuck = 0
@@ -180,10 +181,10 @@ func _work_at(at: Vector3, item: String) -> void:
 		# A swing at the air: nothing is left there (the tree is down, the animal away).
 		_missed = _missed + 1 if not done.at.is_finite() else 0
 		if _missed >= 2 and task != "":
-			print("bot %s: nothing left at the %s" % [game.link.player_name, task])
+			Journal.info("game", "bot %s: nothing left at the %s" % [game.link.player_name, task], true)
 			_stop()
 		if done.get("hit", false):
-			print("bot %s: hit" % game.link.player_name))
+			Journal.info("game", "bot %s: hit" % game.link.player_name, true))
 
 
 ## Puts `item` in the hand in use, getting one first if the bag has none.
@@ -217,14 +218,14 @@ func _put(item: String, then: Callable) -> void:
 		_obtain(item)
 	var before := _cells_of(item)
 	game.net.request(Protocol.PROP_PUT, [item, -1, game.chunks.cut_level]).then(func(ok: Variant) -> void:
-		print("bot %s: %s set down: %s" % [game.link.player_name, item, ok])
+		Journal.info("game", "bot %s: %s set down: %s" % [game.link.player_name, item, ok], true)
 		if not ok is bool or not ok:
 			return
 		# The thing's own event may come a little after the reply.
 		game.get_tree().create_timer(1.0).timeout.connect(func() -> void:
 			for cell: Vector3i in _cells_of(item):
 				if not before.has(cell):
-					print("bot %s: %s at %s" % [game.link.player_name, item, cell])
+					Journal.info("game", "bot %s: %s at %s" % [game.link.player_name, item, cell], true)
 					then.call(cell)
 					return))
 

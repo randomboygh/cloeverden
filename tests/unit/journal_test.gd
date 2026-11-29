@@ -1,0 +1,111 @@
+extends "res://tests/unit/test_case.gd"
+## The game's journal (src/shared/log/journal.gd, docs/systems/logs.md): entries with their
+## levels, categories and the player's details apart, the engine's messages taken in by
+## JournalLogger, the run's file and the runs kept; what the windows of «Отладка» show
+## (DiagReport, without a world: the tabs that need none).
+
+const Journal := preload("res://src/shared/log/journal.gd")
+const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
+
+
+func run() -> void:
+	_test_entries()
+	_test_engine()
+	_test_private()
+	_test_file()
+	_test_runs()
+
+
+func _test_entries() -> void:
+	var from := Time.get_ticks_msec()
+	var errors := Journal.errors
+	Journal.debug("act", "craft [axe] → true (0 ms)", true)
+	Journal.warn("net", "the server answered late")
+	Journal.error("save", "the world could not be saved")
+	var all := Journal.entries(true, from)
+	var anon := Journal.entries(false, from)
+	_check(all.size() == 3 and anon.size() == 2 and anon[0][2] == "net",
+		"the player's details are apart: the anonymous entries leave them out: %s" % [all])
+	_check(Journal.entries(true, from, "EW").size() == 2 and Journal.errors == errors + 1,
+		"errors and warnings are picked by their levels and counted")
+	_check(Journal.line(all[0]).ends_with("D* act: craft [axe] → true (0 ms)") and Journal.line(all[1]).contains(" W net: "),
+		"a line tells the time, the level (a star: about the player), the category and the text: %s" % Journal.line(all[0]))
+	_check(Journal.level_of(Journal.line(all[0])) == "D*" and Journal.level_of("# client · started") == "",
+		"a file's line gives its level back")
+
+
+## What the engine says reaches the journal once: a print, an error with the script's
+## place; the journal's own printed entries are not taken twice.
+func _test_engine() -> void:
+	var got := []
+	var logger := JournalLogger.new()
+	logger.sink = func(level: String, cat: String, text: String) -> void: got.append([level, cat, text])
+	OS.add_logger(logger)
+	print("a plain print")
+	push_warning("a warning pushed")
+	logger.echo_thread = OS.get_thread_caller_id()
+	print("the journal's own echo")
+	logger.echo_thread = -1
+	OS.remove_logger(logger)
+	_check(got.size() == 2 and got[0] == ["I", "engine", "a plain print"],
+		"a print comes in as the engine's message, the journal's echo does not: %s" % [got])
+	_check(got.size() == 2 and got[1][0] == "W" and got[1][2].begins_with("a warning pushed (at ")
+		and got[1][2].contains("journal_test.gd:"), "a pushed warning comes in with the script's place: %s" % [got])
+
+
+## The player's details reach no print that is kept: in a computer's or a phone's game (the
+## engine's log file) an entry about the player is not printed; the user's folders are cut out
+## of the entries.
+func _test_private() -> void:
+	var got := []
+	var logger := JournalLogger.new()
+	logger.sink = func(_level: String, _cat: String, text: String) -> void: got.append(text)
+	OS.add_logger(logger)
+	var echo: int = Journal._echo
+	Journal._echo = 0
+	Journal.info("net", "joining ws://10.0.0.1:7777 as someone", true)
+	Journal.info("net", "joined")
+	Journal._echo = echo
+	OS.remove_logger(logger)
+	_check(got == ["joined"], "where the print is kept an entry about the player is not printed: %s" % [got])
+	var scrub: Array = Journal._scrub
+	Journal._scrub = ["/home/someone"]
+	Journal.warn("save", "cannot open /home/someone/worlds/a.save")
+	Journal._scrub = scrub
+	var last: Array = Journal.entries(false, 0, "W")[-1]
+	_check(last[3] == "cannot open ~/worlds/a.save", "the user's folders are cut out of the entries: %s" % [last])
+
+
+## The run's file: each anonymous line written (the details never), the end said.
+func _test_file() -> void:
+	var was: String = Journal.path
+	Journal.path = "user://journal_test.log"
+	if FileAccess.file_exists(Journal.path):
+		DirAccess.remove_absolute(Journal.path)
+	Journal.info("start", "into the file")
+	Journal.warn("net", "about the player", true)
+	Journal.flush()
+	Journal.end()
+	var text := FileAccess.get_file_as_string(Journal.path)
+	_check(text.contains(" I start: into the file\n") and not text.contains("about the player")
+		and text.contains("# ended at "), "the run's file holds the anonymous lines and how the run ended: %s" % text)
+	DirAccess.remove_absolute(Journal.path)
+	Journal.path = was
+
+
+## Only the last RUNS runs of a role are kept: the oldest go before a new one begins.
+func _test_runs() -> void:
+	var role: String = Journal._role
+	Journal._role = "unit"
+	DirAccess.make_dir_recursive_absolute(Journal.DIR)
+	for stamp: String in ["20260101-000000", "20260102-000000", "20260103-000000", "20260104-000000"]:
+		var f := FileAccess.open(Journal.DIR.path_join("%s-unit.log" % stamp), FileAccess.WRITE)
+		f.store_string("# unit\n")
+		f.close()
+	Journal.prune()
+	var kept := Journal.runs()
+	_check(kept.size() == Journal.RUNS - 1 and kept[0].ends_with("20260104-000000-unit.log"),
+		"the newest runs are kept, room left for the one beginning: %s" % [kept])
+	for p: String in kept:
+		DirAccess.remove_absolute(p)
+	Journal._role = role

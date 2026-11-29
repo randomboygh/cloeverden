@@ -359,11 +359,11 @@ func _back_waits(event: InputEvent) -> bool:
 		return false
 	var now := Time.get_ticks_msec()
 	if now - _back_at <= BACK_AGAIN:
-		print("back: given again, the menu opens")
+		Journal.info("input", "back: given again, the menu opens")
 		_back_at = -BACK_AGAIN
 		return false
 	_back_at = now
-	print("back: the menu waits for a second back")
+	Journal.info("input", "back: the menu waits for a second back")
 	return true
 
 

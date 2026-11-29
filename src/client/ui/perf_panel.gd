@@ -6,6 +6,7 @@ extends PanelContainer
 ## The numbers are coloured like the graph's bars: green is fine, amber is below 60 FPS
 ## or a slow frame, red is below 30 FPS or a freeze.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/ui/ui_style.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -389,7 +390,7 @@ func _record_freeze(ms: float) -> void:
 		worst_freeze = last_freeze
 	if Time.get_ticks_msec() - _freeze_logged >= FREEZE_LOG_EVERY:
 		_freeze_logged = Time.get_ticks_msec()
-		print("freeze %s" % freeze_text(last_freeze))
+		Journal.info("perf", "freeze %s" % freeze_text(last_freeze))
 
 
 ## A freeze as "84 ms: drawing 52, chunks 30 · mesh", with its `parts` biggest
