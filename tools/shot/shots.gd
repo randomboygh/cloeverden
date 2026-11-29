@@ -1654,6 +1654,18 @@ const SHOTS := {
 	"ground-show-zoo": {"time": 0.42, "season": 1, "at": [208, -4]},
 	"ground-show-zoo-south": {"time": 0.42, "season": 1, "at": [208, 26]},
 	"ground-show-zoo-hunters": {"time": 0.42, "season": 1, "at": [278, 14]},
+	# The manor (TestManor): the house and its yard from the south (with its garden, and with
+	# the grass hidden), its floors cut open, its back yard, its gate, a night inside.
+	"ground-manor": {"time": 0.42, "season": 1, "at": [75, -72], "xray": false},
+	"ground-manor-ground-floor": {"time": 0.42, "season": 1, "at": [73, -80], "y": 23, "hide": ["chunks: grass"],
+		"build_mode": "draw", "stroke": false, "kind": "cube", "height": 4, "touch": true, "build_floor": 0},
+	"ground-manor-upper-floor": {"time": 0.42, "season": 1, "at": [73, -84], "y": 27, "hide": ["chunks: grass"], "cut": 2},
+	"ground-manor-back": {"time": 0.42, "season": 1, "at": [68, -92], "hide": ["chunks: grass"]},
+	"ground-manor-gate": {"time": 0.42, "season": 1, "at": [84, -58], "hide": ["chunks: grass"]},
+	"ground-manor-night": {"time": 0.95, "season": 1, "moon": 0.0, "at": [73, -80], "y": 23, "hide": ["chunks: grass"],
+		"build_mode": "draw", "stroke": false, "kind": "cube", "height": 4, "touch": true, "build_floor": 0},
+	"ground-manor-night-out": {"time": 0.95, "season": 1, "moon": 0.0, "at": [75, -72], "hide": ["chunks: grass"], "xray": false},
+	"ground-manor-bare": {"time": 0.42, "season": 1, "at": [75, -72], "hide": ["chunks: grass"], "xray": false},
 	"ground-steps": {"time": 0.42, "season": 1, "at": [-28, -24]},
 	# The farm: dry beds, wet beds, each crop (wheat, turnip, carrot, peas, flax) at each stage; a hoe in hand.
 	"ground-farm": {"time": 0.42, "season": 1, "at": [69, 29], "hold": ["", "tools:stone_hoe"]},

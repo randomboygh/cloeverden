@@ -1,6 +1,6 @@
 extends "res://src/shared/world/test_ground.gd"
 ## The test world's grounds of what came with v0.3 and later, and the way to every ground:
-## the last part of the test world (callers preload this one). Each ground stands on meadow
+## a part of the test world (test_manor.gd follows). Each ground stands on meadow
 ## TestGround leaves free, so the older grounds keep their places; scree paths two cells wide
 ## run from the spawn to every ground, a board on a wall beside the start camp tells what lies
 ## where, and a signpost stands at each fork and at each ground's way in.
