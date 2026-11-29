@@ -87,8 +87,10 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             its next number: the willow's dark mass), 3 the spruce's core (the
             fir's, the larch's; + 8 x 2 an evergreen's: the palm's heart), 4 a tube + 8 x (1 its bark's relief down to
             RELIEF_LOW: the pine's trunk, + 2 in its own crown's shade: the pine's wood, the willow's and the palm's, + 4
-            a twig outlined thinner: the dead tree's, with 16 a palm's spike or root nub, + 16 a palm's wood: its
-            scales), 6 a willow's bunch + 8 x its drawing, 7 a palm leaf + 8 x (1 a leaf of the lower layer, a step
+            a twig outlined thinner: the dead tree's and a piece's, with 16 a palm's spike or root nub, + 8 a root: a
+            falling tree leaves it in the ground, + 16 a palm's wood: its scales, + 32 a piece's wood: no darker rim),
+            5 a cut's face (p3d_wood: its radius, its drawing under the bark maps; + 8 x 1 a standing tree's cut,
+            drawn while it falls), 6 a willow's bunch + 8 x its drawing, 7 a palm leaf + 8 x (1 a leaf of the lower layer, a step
             darker, + 2 a fan's)), then a clump's curvature
             (the oak's: how fast the body's normal turns across it, 1 / px; a broadleaf's word: its lump's map, an index
             of `maps`, x 4096 + its distance from the lump's middle in 1/16 px, its nrm the way from there) and its own
@@ -105,6 +107,10 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             angle round the axis (1024ths of a turn) + 1024 x its teeth's phases (64ths, the left side's + 64 x the
             right's; 0 a fan's).
 
+  stumps  as `looks` (but the willow's and the palms'), a stump a look (p3d_wood.stump): + cut (its height over the
+          foot) and box [radius, lowest y, highest y] (world units), its wood (tubes, then the cut's face) last; a
+          look's own wood ends with the face of its cut (drawn while the tree falls)
+  pieces  {log, fallen, broken: as a stump with no cut} the wood lying in the woods (p3d_wood.pieces, broken)
   young   as `looks`, the young tree's 2 looks (variant 0, 1), the last block of the file
 Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,...: KEYS] [--young]
 (each species in a process of its own: the generator's modules keep state, some of it only a fresh process resets;
@@ -247,9 +253,12 @@ def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=Non
     (the shader's CROWN_SHADE, a tube's flag 2: the pine's limbs and twigs seen among its tufts). min_r: the thinnest
     kept (TUBE_MIN_R), flag: more bits every tube takes (TWIG_BIT: the dead tree's); wide: the faces as wide as the
     mockup draws the wood (wide_r: the dead tree's twigs, all it has to show)."""
-    import p3d_tubes as PT, render16 as G
+    import p3d_tubes as PT, render16 as G, p3d_wood as WD
     out = []
-    for k, tb in enumerate(PT.build_tubes(t, limbs0, getattr(t, 'base', '122'), ROOTS)):
+    built = PT.build_tubes(t, limbs0, getattr(t, 'base', '122'), ROOTS)
+    # the stump of the same tree is cut from these (p3d_wood.stump)
+    WD.keep(built, relief=relief, fit=fit, min_r=min_r, flag=flag, wide=wide)
+    for k, tb in enumerate(built):
         idx = rings_fit(tb.C, tb.r) if fit else rings(tb.C, tb.r, *RING_STEP[tb.kind])
         idx = idx[tb.r[idx] >= (TUBE_MIN_R if min_r is None else min_r)]
         if len(idx) < 2: continue
@@ -257,7 +266,8 @@ def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=Non
         # each tube's bark from its own row of the species' bark map (p3d_tubes gives each its own map)
         along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(BARK_ROWS)
         out += tube_quads(pts, tb.r[idx], sides_of(float(tb.r[idx].max()), tb.kind), along0=along0, hidden=hidden,
-                          flag=(1 if relief and tb.kind == 'trunk' else 0) + (2 if shade else 0) + flag, wide=wide)
+                          flag=(1 if relief and tb.kind == 'trunk' else 0) + (2 if shade else 0) + flag
+                          + (WD.ROOT_BIT if tb.kind == 'root' else 0), wide=wide)
     return out
 
 
@@ -1302,7 +1312,7 @@ KIND_CLUMP, KIND_FROND, KIND_CORE, KIND_FLAT_CORE, KIND_TUBE, KIND_BUNCH, KIND_P
 CORE_FLAT = 1               # a core's bit: one flat step of the ramp (its custom's first), whatever its normal
 
 
-def vertices(key, lk, seed):
+def vertices(key, lk, seed, places=None):
     """The look's quads as the game's mesh takes them, 4 corners a quad: position (world units, the clumps' and the
     fronds' at their place: the shader lays the card), normal (a frond's: its direction), uv (a card's corner, a
     tube's bark: around 0..1, along px), custom (kind + 8 x its own bits, then 3 floats of its own, the height over
@@ -1354,7 +1364,43 @@ def vertices(key, lk, seed):
         for x, y, z, nx, ny, nz, ar, al, r, fl, *shade in q:
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((ar, al))
             cu.append((KIND_TUBE + 8 * fl, r, shade[0] if shade else 0.0, y / TEX))
+    # the faces of its cuts (p3d_wood.face), their drawings where with_faces put them (from the bark map's origin)
+    for f in lk.get('faces', []):
+        ox, oy = places[id(f['codes'])]
+        for x, y, z, nx, ny, nz, u, v in f['quad']:
+            pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((ox + u, oy + v))
+            cu.append((WD_KIND_FACE + 8 * f['bits'], f['r'], 0.0, y / TEX))
     return pos, nrm, uv, cu
+
+
+WD_KIND_FACE = 5
+
+
+def with_faces(codes, bark, groups):
+    """The species' codes with its faces' drawings (p3d_wood.face_codes) under them, in shelves as wide as the codes:
+    (codes, {id of a drawing: its place from the bark map's origin}), a drawing shared by faces given it once."""
+    draws = {}
+    for g in groups:
+        for f in g:
+            draws.setdefault(id(f['codes']), f['codes'])
+    h0, w0 = codes.shape[:2]
+    x = y = row = 0
+    at = {}
+    for k, d in sorted(draws.items(), key=lambda kv: -kv[1].shape[0]):
+        hh, ww = d.shape[:2]
+        if x and x + ww > w0:
+            x, y, row = 0, y + row, 0
+        at[k] = (x, y)
+        x += ww
+        row = max(row, hh)
+    out = np.zeros((h0 + y + row, w0, 4), np.uint8)
+    out[:h0] = codes
+    places = {}
+    for k, (fx, fy) in at.items():
+        d = draws[k]
+        out[h0 + fy:h0 + fy + d.shape[0], fx:fx + d.shape[1]] = d
+        places[k] = (fx - bark[0], h0 + fy - bark[1])
+    return out, places
 
 
 def with_bark(codes, key):
@@ -1377,7 +1423,28 @@ def with_bark(codes, key):
     return out, [0, h, PT.W_TEX, BARK_ROWS]
 
 
-def write(repo, key, codes, place, looks, name):
+def _arrays(L, ind, pos, nrm, uv, cu):
+    for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
+        L.append('%s%s: "%s"' % (ind, k_, f32(a)))
+
+
+def _wood_lines(L, ind, key, lk, places):
+    """A stump's or a piece's lines (p3d_wood): its box and spheroid (world units), quads, then its corners: the
+    sprout's cards first, its tubes and faces last."""
+    import p3d_wood as WD
+    cards = lk.get('cards', [])
+    c = WD.card_vertices(cards, TEX, CORNERS, FROND_CORNERS)
+    w = vertices(key, dict(cards=[], core=[], tubes=lk['tubes'], faces=lk['faces']), 0, places)
+    n = len(cards) + len(lk['tubes']) + len(lk['faces'])
+    L.append('%sbox: [%s]' % (ind, ', '.join('%.3f' % (x / TEX) for x in lk['box'])))
+    L.append('%sreach: [%s]' % (ind, ', '.join('%.3f' % (x / TEX) for x in lk['reach'])))
+    L.append('%squads: %d' % (ind, n))
+    L.append('%scards: %d' % (ind, len(cards)))
+    L.append('%stubes: %d' % (ind, len(lk['tubes']) + len(lk['faces'])))
+    _arrays(L, ind, *(a + b for a, b in zip(c, w)))
+
+
+def write(repo, key, codes, place, looks, name, pieces=None):
     d = os.path.join(repo, 'content', 'plants', key, 'tree')
     L = ['# The %s drawn in 3D (pseudo-3D trees, plan step %d), generated by tools/art/trees/src/export_p3d.py from the'
          % (key, 2 if key in ('oak', 'spruce') else 4),
@@ -1389,6 +1456,11 @@ def write(repo, key, codes, place, looks, name):
         # each variant's lumps' maps (the same at every size: the largest's), in the order the clumps' words count them
         big = {lk['variant']: lk for lk in sorted(looks, key=lambda lk: lk['size'])}
         codes, maps = with_maps(codes, [m for v in range(VARIANTS) for m in big[v]['maps']])
+    # the faces of the cuts (p3d_wood): the looks' (their stumps' tops), the stumps', the pieces'
+    pieces = pieces or {}
+    groups = [lk.get('faces', []) for lk in looks] + [[lk['stump']['face']] for lk in looks if lk.get('stump')] \
+        + [pc['faces'] for pc in pieces.values()]
+    codes, places = with_faces(codes, bark, groups)
     L[-1] = 'codes: [%d, %d, "%s"]' % (codes.shape[1], codes.shape[0], b64(codes.astype(np.uint8)))
     if key not in BARE and key not in PALMS:
         L.append('%s: [%s]' % ('modules' if key == 'oak' or key in BROADLEAF else
@@ -1404,7 +1476,22 @@ def write(repo, key, codes, place, looks, name):
     L.append('bark: [%s]' % ', '.join('%d' % x for x in bark))
     if maps:
         L.append('maps: [%s, %g, %g]' % (', '.join('%d' % x for x in maps), *(round(k, 4) for k in lump_heights(key))))
-    L += looks_block('looks', key, looks)
+    L += looks_block('looks', key, looks, places=places)
+    # the stumps (p3d_wood.stump: one a look, in its order) and the pieces lying in the woods (log, fallen, broken)
+    if all(lk.get('stump') for lk in looks):
+        L.append('stumps:')
+        for lk in looks:
+            st = lk['stump']
+            L.append('  - size: %.2f' % lk['size'])
+            L.append('    variant: %d' % lk['variant'])
+            L.append('    cut: %.3f' % (st['cut'] / TEX))
+            _wood_lines(L, '    ', key, dict(st, faces=[st['face']]), places)
+    if pieces:
+        L.append('pieces:')
+        for kind in ('log', 'fallen', 'broken'):
+            if kind in pieces:
+                L.append('  %s:' % kind)
+                _wood_lines(L, '    ', key, pieces[kind], places)
     with open(os.path.join(d, 'volume.yaml'), 'w') as fh:
         fh.write('\n'.join(L) + '\n')
     look = os.path.join(d, 'look.yaml')
@@ -1418,20 +1505,19 @@ def write(repo, key, codes, place, looks, name):
               'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
 
 
-def looks_block(name, key, looks, seed0=0):
-    """The lines of volume.yaml's list `name` of these looks."""
+def looks_block(name, key, looks, seed0=0, places=None):
+    """The lines of volume.yaml's list `name` of these looks (places: where with_faces put the cuts' drawings)."""
     L = ['%s:' % name]
     for i, lk in enumerate(looks):
-        pos, nrm, uv, cu = vertices(key, lk, 1000 * (i + seed0) + 7)
-        n = len(lk['cards']) + len(lk['core']) + len(lk['tubes'])
+        pos, nrm, uv, cu = vertices(key, lk, 1000 * (i + seed0) + 7, places)
+        n = len(lk['cards']) + len(lk['core']) + len(lk['tubes']) + len(lk.get('faces', []))
         L.append('  - size: %.2f' % lk['size'])
         L.append('    variant: %d' % lk['variant'])
         L.append('    reach: [%s]' % ', '.join('%.3f' % (x / TEX) for x in lk['reach']))
         L.append('    quads: %d' % n)
         L.append('    cards: %d' % len(lk['cards']))
-        L.append('    tubes: %d' % len(lk['tubes']))
-        for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
-            L.append('    %s: "%s"' % (k_, f32(a)))
+        L.append('    tubes: %d' % (len(lk['tubes']) + len(lk.get('faces', []))))
+        _arrays(L, '    ', pos, nrm, uv, cu)
     return L
 
 
@@ -1478,18 +1564,45 @@ def codes_of(key):
 def look_of(a):
     key, s, v, place = a[:4]
     young = len(a) > 4 and a[4]
+    tops = a[5] if len(a) > 5 else []
     if key == 'oak':
-        return oak_look(s, v, YOUNG_CY0 if young else None)
-    if key in BROADLEAF:
+        lk = oak_look(s, v, YOUNG_CY0 if young else None)
+    elif key in BROADLEAF:
         import p3d_young as PY
-        return broadleaf_look(s, v, key, PY.cy0_of(key, YOUNG_CY0, s) if young else None)
-    if key in BARE:
-        return bare_look(s, v, key)
-    if key in WILLOW:
-        return willow_look(s, v)
-    if key in PALMS:
-        return palm_look(s, v, key)
-    return pine_look(s, v, place) if key == 'pine' else spruce_look(s, v, place, key)
+        lk = broadleaf_look(s, v, key, PY.cy0_of(key, YOUNG_CY0, s) if young else None)
+    elif key in BARE:
+        lk = bare_look(s, v, key)
+    elif key in WILLOW:
+        lk = willow_look(s, v)
+    elif key in PALMS:
+        lk = palm_look(s, v, key)
+    else:
+        lk = pine_look(s, v, place) if key == 'pine' else spruce_look(s, v, place, key)
+    # its stump cut where look.yaml's stump of its size stands (p3d_wood), the cut under it (the stump's top while it
+    # falls), and on the middle look the broken trunk lying in the woods
+    import p3d_wood as WD
+    if tops:
+        st = WD.stump(key, tops[SIZES.index(s)])
+        lk['stump'] = st
+        lk['faces'] = [dict(st['face'], bits=WD.CUT_BIT)]
+        if s == SIZES[1] and v == 0:
+            lk['broken'] = WD.broken(key, None if key in BARE else ('clumps' if key == 'oak' or key in BROADLEAF
+                                                                      else 'fronds'))
+    return lk
+
+
+def tops_of(repo, key):
+    """The heights its stumps' cuts stand at (look.yaml `stumps`' top, px; one a size), [] for none."""
+    import re
+    text = open(os.path.join(repo, 'content', 'plants', key, 'tree', 'look.yaml')).read()
+    i = text.find('\nstumps:')
+    tops = [float(x) for x in re.findall(r'top: ([0-9.]+)', text[i:]) if i >= 0][:len(SIZES)]
+    return tops if len(tops) == len(SIZES) else []
+
+
+def pieces_of(key):
+    import p3d_wood as WD
+    return WD.pieces(key)
 
 
 def main():
@@ -1504,14 +1617,20 @@ def main():
         # the dead tree grows from no sapling; the willow's and the palms' young trees have no mockup yet
         # (p3d_young.py): they stay pictures
         grows = key not in BARE + WILLOW + PALMS
+        # the willow's and the palms' stumps and pieces stay pictures (p3d_wood cuts the other trees' tubes)
+        tops = [] if only_young or key in WILLOW + PALMS else tops_of(repo, key)
         with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
             codes, place = pool.apply(codes_of, (key,))
-            todo = [] if only_young else [(key, s, v, place) for s in SIZES for v in range(VARIANTS)]
+            todo = [] if only_young else [(key, s, v, place, False, tops) for s in SIZES for v in range(VARIANTS)]
             todo += [(key, YOUNG, v, place, True) for v in range(VARIANTS)] if grows else []
             got = pool.map(look_of, todo, chunksize=1)
+            pieces = pool.apply(pieces_of, (key,)) if tops else {}
         looks, young = got[:len(got) - (VARIANTS if grows else 0)], got[len(got) - (VARIANTS if grows else 0):]
+        for lk in looks:
+            if lk.get('broken'):
+                pieces['broken'] = lk.pop('broken')
         if not only_young:
-            write(repo, key, codes, place, looks, NAMES[key])
+            write(repo, key, codes, place, looks, NAMES[key], pieces)
         if young:
             write_young(repo, key, young)
 

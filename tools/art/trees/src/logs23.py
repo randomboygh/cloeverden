@@ -738,6 +738,12 @@ class Fallen(Piece):
             sgn = np.where(b >= 0, 1.0, -1.0)
             b = np.where(low, b + sgn * (rr - h) * P['bend'], b)
             h = np.where(low, rr, h)
+            if P.get('up_max') is not None and not is_trunk:
+                # (3D pieces) those that would stand up off the trunk bend over onto the ground too, sideways
+                top = rt_ * P['up_max']
+                high = h > top
+                b = np.where(high, b + sgn * (h - top) * P['bend'], b)
+                h = np.where(high, top, h)
             # the trunk lies in a gentle arc (the reference's is bent), the limbs follow it
             b = b + arc_s * self.r0 * P['arc'] * np.sin(math.pi * np.clip(along / max(1e-6, len_tr), 0, 1))
             return along[:, None] * f[None, :] + (b * P['sq'])[:, None] * c[None, :] + h[:, None] * up[None, :]
@@ -759,10 +765,42 @@ class Fallen(Piece):
         Q[:, 1] = tr_t
         body = self.sc.add(PolyTube(Q, tr_t, seed=7, end0='broken', l0=P['brk'] * self.r0, wob=0.07))
         if self.key != 'birch': body.vein = P['vein']          # birch keeps its own white bark with black marks
+        dropped, turned = [], []
+        # the way the trunk's top lies (it arcs): main limbs are turned toward it (fold_max)
+        fe = (Q[-1] - Q[-max(2, len(Q) // 4)]) * np.array([1.0, 0.0, 1.0]); fe = fe / max(1e-6, float(np.linalg.norm(fe)))
         for pts, rr, lev, sd in sk[1:]:
             if pts[0, 1] < y_b: continue
-            rl = np.maximum(0.6, rr * P['limb_k'])
-            lb_ = self.sc.add(PolyTube(place(pts, rl), rl, seed=sd, l0=rng.uniform(20, 200)))
+            rl = np.maximum(P.get('limb_min', 0.6), rr * P['limb_k'])
+            Qs = place(pts, rl)
+            if P.get('along_min') is not None:
+                # (3D pieces) a limb lying across the trunk or back along it is left out, and what grows on it
+                if any(np.min(np.linalg.norm(D - pts[0], axis=1)) < 2.0 for D in dropped):
+                    dropped.append(pts); continue
+                way = Qs[-1] - Qs[0]
+                if float(way @ f) < P['along_min'] * float(np.linalg.norm(way)):
+                    dropped.append(pts); continue
+                # nor one bent back across it on the ground (its way over the ground, a third of it at a time)
+                cuts = np.linspace(0, len(Qs) - 1, 4).round().astype(int)
+                flat = Qs * np.array([1.0, 0.0, 1.0])
+                ways = [flat[b] - flat[a] for a, b in zip(cuts[:-1], cuts[1:]) if b > a]
+                if any(float(w @ f) < P.get('part_min', 0.0) * float(np.linalg.norm(w)) for w in ways):
+                    dropped.append(pts); continue
+            if P.get('fold_max') is not None:
+                # (3D pieces) a main limb more than fold_max off the trunk's way turned toward it about its foot over
+                # the ground, what grows on it turned with it (on the screen they stood across the trunk)
+                near = [(float(np.min(np.linalg.norm(D - pts[0], axis=1))), T) for D, T in turned]
+                turn = min(near, key=lambda x: x[0])[1] if lev > 1 and near and min(x[0] for x in near) < 2.0 else None
+                if turn is None:
+                    w = (Qs[-1] - Qs[0]) * np.array([1.0, 0.0, 1.0])
+                    a_ = math.atan2(float(fe[0] * w[2] - fe[2] * w[0]), float(fe[0] * w[0] + fe[2] * w[2]))
+                    lim = math.radians(P['fold_max'])
+                    turn = (Qs[0].copy(), a_ - math.copysign(lim, a_) if abs(a_) > lim else 0.0)
+                if turn[1] != 0.0:
+                    cs_, sn_ = math.cos(turn[1]), math.sin(turn[1])
+                    d_ = Qs - turn[0]
+                    Qs = turn[0] + np.stack([d_[:, 0] * cs_ + d_[:, 2] * sn_, d_[:, 1], -d_[:, 0] * sn_ + d_[:, 2] * cs_], -1)
+                turned.append((pts, turn))
+            lb_ = self.sc.add(PolyTube(Qs, rl, seed=sd, l0=rng.uniform(20, 200)))
             if self.key != 'birch' and rl.max() >= 2.2: lb_.vein = P['vein']
         # splinters at the snapped end: a long sliver along the ground and a shorter one up and back
         r = self.rb
