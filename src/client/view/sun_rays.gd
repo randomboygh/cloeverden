@@ -2,7 +2,9 @@ extends Node3D
 ## Sunlight among the trees by day (the «Солнечные лучи» setting): shafts of light
 ## that come out of the crowns along the sun's way to the ground (each starts on the
 ## tree's middle plane, the upright one through its trunk across the sun's way, inside
-## the crown's outline on that plane: a spruce's triangle, a broadleaf's round), the
+## the crown's outline on that plane: a spruce's triangle, a broadleaf's round; a tree drawn
+## in 3D's by its crown's rings, TreeVolumes.crown_rings, where its way comes out of the crown,
+## _out_of_crown), the
 ## sun's flecks where the shafts meet the ground in the crowns' shadows, and specks of dust
 ## glinting in the shafts. Each tree near the player gets a few of each, placed from
 ## its column (the same every time); every tree whose light can reach the picture gets
@@ -16,6 +18,7 @@ extends Node3D
 ## where the sun is (see Sky._update_rays). `game` is the Main node.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const SunRaysShader := preload("res://shaders/sun_rays.gdshader")
@@ -60,6 +63,12 @@ const CROWN_LEVELS := 24
 const CROWN_REACH := 8
 ## Cells of air in a row past which a crown's outline on its middle plane ends.
 const OUTLINE_GAP := 2
+## A shaft of a tree drawn in 3D starts where it comes out of the crown (_out_of_crown): looked along every OUT_STEP
+## world units, past the last of its rings with OUT_GAP units out of them after it, OUT_MOST at most (a pine's crown
+## across, a spruce's from top to bottom).
+const OUT_STEP := 0.25
+const OUT_GAP := 1.0
+const OUT_MOST := 16.0
 ## Crowns (and the light of trees) remembered before the memory is cleared.
 const MAX_CROWNS := 4096
 ## Microseconds a frame spends at most on working out the trees' light; while it goes
@@ -95,6 +104,8 @@ var _laid_trees := -1
 var _laid_view := []
 ## The view (up, squash, slope) the trees' light was worked out for.
 var _worked_view := []
+## Whether the trees of the species with a 3D look were drawn so when their light was worked out (TreeVolumes.on).
+var _worked_3d := false
 ## The sun's turns so far (each over TURN) and its way at the last: the shafts' way
 ## down, the way across it along the ground (the trees' middle planes run along it),
 ## and the shadows' way along the ground.
@@ -205,11 +216,13 @@ func _process(delta: float) -> void:
 	if _fade < 1.0:
 		_dissolve(minf(_fade + delta / FADE, 1.0))
 	var view := _view()
-	if to_sun.dot(_laid_sun) <= 1.0 - TURN or view.slice(0, 3) != _worked_view:
-		# The sun or the view (which shafts show depends on it, see _seen) has turned:
+	if to_sun.dot(_laid_sun) <= 1.0 - TURN or view.slice(0, 3) != _worked_view or TreeVolumes.on != _worked_3d:
+		# The sun or the view (which shafts show depends on it, see _seen) has turned, or
+		# the trees are drawn in 3D or as pictures now (where a shaft starts, _out_of_crown):
 		# every tree's light is worked out anew, a few a frame, and laid out once all
 		# are (the old light stays until then).
 		_worked_view = view.slice(0, 3)
+		_worked_3d = TreeVolumes.on
 		_laid_sun = to_sun
 		_down = down
 		var flat := Vector2(down.x, down.z)
@@ -399,6 +412,8 @@ class TreeJob:
 	## The sun's turn (_sun_turns) it is for.
 	var turn := 0
 	var foot := 0.0
+	## Its crown's rings when it is drawn in 3D (TreeVolumes.crown_rings): its shafts start where they come out of it.
+	var rings := PackedFloat32Array()
 	## The shafts still to be looked along: [top, look, where its specks of dust
 	## are along it and across it (0..1), the roll to keep it hidden (HIDDEN_KEPT)]
 	## each, and the next of them.
@@ -424,11 +439,12 @@ func _plan(w, col: Vector2i) -> TreeJob:
 	var job := TreeJob.new()
 	job.col = col
 	job.turn = _sun_turns
+	job.rings = TreeVolumes.crown_rings(w, col)
 	var foot := crown.x
 	job.foot = foot
 	var mid := Vector2((col.x + 0.5) * CELL, (col.y + 0.5) * CELL)
 	job.box = AABB(Vector3(mid.x, foot, mid.y), Vector3.ZERO)
-	var outline := _outline(w, col, crown)
+	var outline := _outline(w, col, crown) if job.rings.is_empty() else _ring_outline(job.rings)
 	var rng := _rng
 	rng.seed = hash(col)
 	# Each shaft draws all its numbers first, so the rest of the tree's stay
@@ -471,6 +487,8 @@ func _shaft_step(w, job: TreeJob) -> bool:
 	var shaft: Array = job.shafts[job.next]
 	job.next += 1
 	var top: Vector3 = shaft[0]
+	if not job.rings.is_empty():
+		top = _out_of_crown(w, job, top)
 	var length := _length(w, top, job.foot)
 	# Only where it shows in the picture: the ground it falls on (a glade) or its
 	# middle, and a few (HIDDEN_KEPT) where crowns nearer the camera hide it (a thick wood).
@@ -615,6 +633,44 @@ static func _in_outline(outline: PackedVector3Array, pick: float, side: float, w
 	var a := at.y + width * 0.5
 	var b := at.z - width * 0.5
 	return Vector4(lerpf(a, b, side) if a < b else (at.y + at.z) * 0.5, at.x, at.y, at.z)
+
+
+## The outline of a crown drawn in 3D on its middle plane, as _outline gives one, from its rings (see
+## TreeVolumes.crown_rings).
+static func _ring_outline(rings: PackedFloat32Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in rings.size() - 2:
+		var r := rings[i + 2]
+		if r > 0.0:
+			out.append(Vector3(rings[0] + (i + 0.5) * rings[1], -r, r))
+	return out
+
+
+## How far crown rings `rings` (TreeVolumes.crown_rings) reach from the trunk `height` over the foot: 0 above and
+## under the crown.
+static func _ring_reach(rings: PackedFloat32Array, height: float) -> float:
+	var i := floori((height - rings[0]) / rings[1])
+	return rings[i + 2] if i >= 0 and i < rings.size() - 2 else 0.0
+
+
+## Where a shaft from `top`, on the middle plane of `job`'s tree drawn in 3D inside its crown, comes out of the crown
+## along the light: past the last of its rings on its way with OUT_GAP units out of them after it, OUT_MOST at most,
+## never under the ground. The crown hides a shaft inside it behind the leaves in front of it, but near its top on the
+## screen they stand about as deep as the middle plane, and a shaft from there showed over them. (Its crown cells
+## would not do: a crown drawn in 3D stands where its look's does, a unit lower than the cells or wider.)
+func _out_of_crown(w, job: TreeJob, top: Vector3) -> Vector3:
+	var mid := Vector2((job.col.x + 0.5) * CELL, (job.col.y + 0.5) * CELL)
+	var last := 0.0
+	var t := 0.0
+	while t < OUT_MOST:
+		t += OUT_STEP
+		var p := top + _down * t
+		# (The ground looked at only out of the crown: a few times a shaft.)
+		if Vector2(p.x, p.z).distance_to(mid) < _ring_reach(job.rings, p.y - job.foot):
+			last = t
+		elif t - last >= OUT_GAP or _under(w, p):
+			break
+	return top + _down * last
 
 
 ## How far a shaft from `top` runs along the light before it meets the ground (or

@@ -34,8 +34,10 @@
 // clump LIFT nearer the camera than its place (it stands out of the body, p3d_ball.LIFT). The sun's shadow (of other
 // trees, hills) is taken at the true point, as on the crown's shaded side; the tree's own casts none on it (the CASTER
 // copy sinks it behind the crown, TreeVolumes.caster). The wind sways the cards whole by whole pixels as the pictures'
-// modules sway (tree.gdshader's SWAY_*), a blow of the axe leans the tree, and the window round the player, the cut,
-// the fog and the lamps are the pictures'.
+// modules sway (tree.gdshader's SWAY_*), a blow of the axe leans the tree, and the window round the player, the cut
+// and the fog are the pictures'. A torch, a lantern or a fire lights each leaf, frond and tube by its own normal by
+// where it stands in the world, in its rings by the distance in the world, as it lights the ground under the tree;
+// the leaves let LEAF_THROUGH of it through to what of the crown is turned away from it (light()).
 shader_type spatial;
 #ifdef CASTER
 render_mode world_vertex_coords, cull_disabled, unshaded;
@@ -57,6 +59,9 @@ stencil_mode write, compare_always, 3;
 #endif
 
 #include "res://shaders/common.gdshaderinc"
+
+// The share of a lamp's light that comes through the leaves to what of a crown is turned away from it (light()).
+const float LEAF_THROUGH = 0.3;
 
 // The ramps (TreeSprites' atlas: a row a species from ramps_at, the leaves' 7 steps first, the bark's 4 from 7).
 uniform sampler2D frames : filter_nearest;
@@ -234,6 +239,11 @@ vec3 untwist(vec3 v, float turn) {
 	float ca = cos(a);
 	float sa = sin(a);
 	return vec3(ca * v.x + sa * v.z, v.y, ca * v.z - sa * v.x);
+}
+
+// A direction in a tree's own frame back in the world's (untwist's way back).
+vec3 twist(vec3 v, float turn) {
+	return untwist(v, -turn);
 }
 
 // A tube's outline reaches down to this radius (px): the dead tree's twigs too (its bits 4).
@@ -429,6 +439,8 @@ void vertex() {
 				: normalize(normalize(vec3(dir.x, 0.0, dir.z)) * cos(cu.z) + vec3(0.0, sin(cu.z), 0.0));
 			float dl = dot(ncr, L);
 			lit_data = vec4(frond_band(dl) - inner, dl, dot(e, L), top ? 1.0 : 0.0);
+			// The crown's normal where the frond lies, for a lamp's light (the fragment reads no other nrm of it).
+			nrm = ncr;
 		}
 		// Nearer the camera along the view's ray: the same place on the screen.
 		at += toward * (FROND_LIFT / TEXELS);
@@ -564,6 +576,8 @@ void fragment() {
 	vec3 tint = season * (1.0 - 0.25 * wetness);
 	vec3 col;
 	vec3 shade;
+	// The normal a torch's or a fire's light falls on (light()): a leaf's, a frond's crown's, a tube's, the core's.
+	vec3 lamp_n = nrm;
 	if (k == KIND_TUBE) {
 #ifndef TUBES
 		discard;
@@ -643,8 +657,11 @@ void fragment() {
 			vec2 at0 = vec2(lit_data.z, lit_data.w - 4096.0 * turn);
 			vec2 heights = map_heights[di];
 			vec3 lt = untwist(L, turn);
+			lamp_n = n;
 			if (mapped) {
-				dm = dot(lump_normal(at0, untwist(n, turn), heights), lt);
+				vec3 ln = lump_normal(at0, untwist(n, turn), heights);
+				dm = dot(ln, lt);
+				lamp_n = twist(ln, turn);
 			}
 			if ((a & 16) == 0) {
 				// The dark disc under the leaves.
@@ -660,10 +677,13 @@ void fragment() {
 				vec3 delta = right * lp.x + down * lp.y;
 				float d;
 				if (mapped) {
-					d = dot(lump_normal(at0, untwist(n * kind.w + delta, turn), heights), lt);
+					vec3 ln = lump_normal(at0, untwist(n * kind.w + delta, turn), heights);
+					d = dot(ln, lt);
+					lamp_n = twist(ln, turn);
 				} else {
 					// The oak's: the clump's normal turned by the body's curvature (kind.w) toward where the leaf lies.
-					d = dot(normalize(n + (delta - n * dot(delta, n)) * kind.w), L);
+					lamp_n = normalize(n + (delta - n * dot(delta, n)) * kind.w);
+					d = dot(lamp_n, L);
 				}
 				float own = lit_data.x * 97.0;
 				float jit = (hash12(lp + own) * 2.0 - 1.0) * LEAF_JITTER;
@@ -729,8 +749,8 @@ void fragment() {
 				vec2 q = nrm.xy / max(1.0, length(nrm.xy));
 				vec3 to = toward_camera();
 				vec3 rt = vec3(right2.x, 0.0, right2.y);
-				vec3 nb = rt * q.x - normalize(cross(to, rt)) * q.y + to * sqrt(max(1.0 - dot(q, q), 0.0))
-					+ vec3(0.0, BALL_WRAP, 0.0);
+				lamp_n = rt * q.x - normalize(cross(to, rt)) * q.y + to * sqrt(max(1.0 - dot(q, q), 0.0));
+				vec3 nb = lamp_n + vec3(0.0, BALL_WRAP, 0.0);
 				dl = dot(nb, L) / length(nb);
 				b = frond_band(dl) + lit_data.x;
 			}
@@ -772,7 +792,12 @@ void fragment() {
 	float sun_part = sea_bright(world_pos.y);
 	vec3 lit_col = col * TONE * (1.0 - veiled.a);
 	ALBEDO = lit_col * sun_part;
-	lamp_gain = vec4(sea_undo(lit_col, sun_part), cloud_light(world_pos));
+	// For light(): the normal a lamp lights (view space, its z's sign that of the next), how much the lamps' light
+	// must be raised under the sea (sea_undo, one for all colours: a tree's parts stand over it but the mangrove's
+	// roots) and how much of the sun the clouds let through.
+	vec3 nv = normalize((VIEW_MATRIX * vec4(lamp_n, 0.0)).xyz);
+	float gain = dot(sea_undo(lit_col, sun_part), vec3(1.0 / 3.0));
+	lamp_gain = vec4(nv.xy, nv.z < 0.0 ? -gain : gain, cloud_light(world_pos));
 	shaded = shade != col ? shade * TONE * (1.0 - veiled.a) * sun_part : vec3(-1.0);
 	EMISSION = veiled.rgb;
 	// Lit as the pictures are: as if facing up and toward the viewer.
@@ -788,15 +813,29 @@ void fragment() {
 
 #ifndef CASTER
 void light() {
-	float stretch = light_reach;
-	vec3 lit = toon_light(LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT, LIGHT, LIGHT_COLOR,
-		LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION, LIGHT_IS_DIRECTIONAL, lamp_gain.a, light_texel(light_xz), stretch);
 	if (!LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += lit * lamp_gain.rgb;
-	} else if (shaded.r >= 0.0 && ATTENUATION < 0.5) {
-		DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded);
+		// A torch or a fire lights what of the tree is turned to where it stands in the world (world.gdshader's way:
+		// the light's way undone of the shear), each leaf, frond and tube by its own normal (lamp_gain), in its
+		// rings by the distance in the world, as the ground under the tree.
+		vec3 n = vec3(lamp_gain.xy, sign(lamp_gain.z) * sqrt(max(1.0 - dot(lamp_gain.xy, lamp_gain.xy), 0.0)));
+		vec3 to_light = normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
+		vec2 texel = light_texel(light_xz);
+		float stretch = light_stretch(INV_VIEW_MATRIX, LIGHT);
+		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, ATTENUATION, false, 1.0, texel, stretch);
+#ifndef TUBES
+		// Leaves let a lamp's light through: what of a crown is turned away from it gets a share of what it would
+		// if it faced it, in the same rings.
+		lit = max(lit, toon_light(to_light, to_light, LIGHT_COLOR, ATTENUATION, false, 1.0, texel, stretch)
+			* LEAF_THROUGH);
+#endif
+		DIFFUSE_LIGHT += lit * abs(lamp_gain.z);
 	} else {
-		DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
+		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
+		if (shaded.r >= 0.0 && ATTENUATION < 0.5) {
+			DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded);
+		} else {
+			DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
+		}
 	}
 }
 #endif
