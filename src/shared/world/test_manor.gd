@@ -13,7 +13,7 @@ extends "res://src/shared/world/test_showcase.gd"
 ## workshop. Upper floor: the master bedroom, the landing (a door out to the balcony over the
 ## porch), the children's room and the study. Round it the yard: a vegetable garden, flower
 ## beds under the windows, fruit trees, berry bushes, a smithy corner and a woodpile behind.
-## The cupboards, chests and barrels are filled (MANOR_STORES).
+## The cupboards, chests and barrels are filled (MANOR_STORES), the tables laid (MANOR_TABLES).
 
 ## The fence round the yard; its gate (two cells) in the south side, at MANOR_GATE; the
 ## scree path from it east to the path north (MANOR_WAY), the signpost there (MANOR_POST).
@@ -104,6 +104,15 @@ const ROOMS := [
 	["tools:stone_table", 19, 8, 0, 1], ["tools:iron_chair", 19, 10, 2, 1], ["tools:wide_cupboard", 21, 6, 1, 1],
 	["materials:amber", 17, 11, 0, 1], ["materials:geode", 17, 12, 0, 1], ["materials:ammonite", 18, 13, 0, 1],
 	["tools:stone_bench", 21, 12, 2, 1], ["tools:tallow_candle", 21, 9, 0, 1], ["tools:lantern", 17, 13, 0, 1]]
+## The things on the tables of ROOMS (Placed.tap_top), by the table's [x, z, floor]: [what stands on each
+## cell of the unturned table (north-west, north-east, south-west, south-east), the lit candles (a bit a cell)].
+const MANOR_TABLES := {
+	Vector3i(4, 10, 0): [["tools:table_candle", "tools:table_bread", "tools:table_jug", "tools:table_cups"], 1],
+	Vector3i(17, 4, 0): [["tools:table_jug", "tools:table_bread", "", "tools:table_cups"], 0],
+	Vector3i(19, 8, 0): [["tools:table_bread", "tools:table_cups", "tools:table_vase", "tools:table_jug"], 0],
+	Vector3i(5, 11, 1): [["tools:table_vase", "", "", "tools:table_candle"], 0],
+	Vector3i(19, 8, 1): [["tools:table_candle", "", "", "tools:table_vase"], 1],
+}
 ## The wing's workshop: rel to WING.
 const WORKSHOP_ROOM := [["tools:workbench", 1, 1, 0], ["tools:loom", 3, 1, 0], ["tools:potters_wheel", 6, 1, 0],
 	["plants:dye_vat", 1, 5, 3], ["tools:chest", 6, 7, 1], ["tools:lantern", 7, 9, 0], ["tools:drying_rack", 3, 6, 0]]
@@ -322,6 +331,9 @@ func plan_things() -> Array:
 		var key := Vector3i(t[1], t[2], t[4])
 		if stores.has(key):
 			more.items = stores[key]
+		if MANOR_TABLES.has(key):
+			more.top = MANOR_TABLES[key][0]
+			more.top_lit = MANOR_TABLES[key][1]
 		# The fires burn, full of fuel.
 		out.append([t[0], cell, t[3], float(rec.get("fuel_max", -1.0)), more])
 	var w := Vector3i(WING.position.x, g + 1, WING.position.y)
