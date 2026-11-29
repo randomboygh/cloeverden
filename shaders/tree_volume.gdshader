@@ -97,11 +97,11 @@ uniform ivec2 ramps_at;
 uniform sampler2D codes : filter_nearest;
 // A frond drawing (TreeVolumes.DRAWINGS): its cell in `codes` (x, y, w, h), its rachis (root x, y, axis x, y; px of
 // the drawing) and (its length, its half widths on the right and the left of the rachis, the length it is laid in 3D).
-uniform vec4 frond_cells[8];
-uniform vec4 frond_axes[8];
-uniform vec4 frond_sizes[8];
+uniform vec4 frond_cells[16];
+uniform vec4 frond_axes[16];
+uniform vec4 frond_sizes[16];
 // A set of leaf modules: where it begins in `codes` (x, y) and the middle of a module (x, y).
-uniform vec4 module_cells[8];
+uniform vec4 module_cells[16];
 // The row of `codes` under which each set of modules has its columns' tops (TreeVolumes.tops: a texel a column of a
 // module, its red the first row with a leaf, 255 none), a dry crown's cap of snow lying over them; -1 none.
 uniform int tops_at = -1;
@@ -443,7 +443,8 @@ void vertex() {
 	// The drawing and what the tree does over the year (TreeVolumes: COLOR.g, the drawing + 16 x the year).
 	int gw = int(round(COLOR.g * 255.0));
 	int di = gw & 15;
-	int year = gw >> 4;
+	// (A bush's: + 128 when picked, TreeVolumes.PICKED.)
+	int year = (gw >> 4) & 7;
 	// A falling tree's own copy (TreeVolumes.falling_mesh: the word's top bit).
 	bool mine = word >= FALLING;
 	float turn = mod(word, 8.0);

@@ -20,3 +20,4 @@
   twigs: 2
   twig: resources:branch
   item: raspberry_bush
+  volume: bush/volume.yaml

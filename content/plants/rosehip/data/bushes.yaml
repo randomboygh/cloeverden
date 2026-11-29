@@ -12,3 +12,4 @@
   twigs: 3
   twig: resources:branch
   item: rosehip_bush
+  volume: bush/volume.yaml

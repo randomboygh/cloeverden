@@ -1072,6 +1072,10 @@ static func finish(job: Job) -> Dictionary:
 const FINISH_PARTS := 2
 
 
+## The bush types drawn in 3D now (TreeVolumes.bush_looks while its switch is on): no leaf clusters, no shadow disc.
+static var bushes_3d := {}
+
+
 static func finish_part(job: Job, i: int, out: Dictionary) -> void:
 	var w = job.w
 	if i == 1:
@@ -1081,6 +1085,9 @@ static func finish_part(job: Job, i: int, out: Dictionary) -> void:
 	out.bushes = bushes(cells, w.bushes, w.bush_picked, w)
 	var s := BUSH_DISC / SHADOW_DISC
 	for cell in cells:
+		# A bush drawn in 3D casts its own shadow (TreeVolumes).
+		if bushes_3d.has(w.bushes.get(cell, 0)):
+			continue
 		# The disc is as high as the middle of the bush and faces the light (see
 		# leaf_shadow.gdshader), so its shadow starts at its foot at any height of the sun
 		# and the bush stands on the ground instead of hanging over its shadow.
@@ -1108,7 +1115,7 @@ static func bushes(cells: Array[Vector3i], types: Dictionary, picked := {}, w = 
 	var count := 0
 	for cell in cells:
 		var type: int = types.get(cell, 0)
-		if type >= Bushes.TYPES.size():
+		if type >= Bushes.TYPES.size() or bushes_3d.has(type):
 			continue
 		var b: Dictionary = Bushes.TYPES[type]
 		var spread: Vector3 = b.spread
