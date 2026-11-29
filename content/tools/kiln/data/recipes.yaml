@@ -15,6 +15,13 @@
   at: kiln
   process: smelt
   time: 4
+- id: roof_tiles
+  title: "[tools.recipes.roof_tiles]"
+  makes: materials:roof_tiles
+  needs: {resources:clay: 1}
+  at: kiln
+  process: smelt
+  time: 4
 - id: charcoal
   title: "[tools.recipes.charcoal]"
   makes: materials:charcoal

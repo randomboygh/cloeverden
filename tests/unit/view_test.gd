@@ -81,6 +81,7 @@ func run() -> void:
 	_test_willow_palm_volumes()
 	_test_young_volumes()
 	_test_sapling_volumes()
+	_test_volume_seasons()
 	_test_volume_regrow()
 	_test_plan_bodies()
 	_test_blueprint_need()
@@ -2483,14 +2484,18 @@ func _test_tree_volumes() -> void:
 				apart = apart and (int(cu[c]) % 8 in [4, 5]) == (k == 1)
 		apart = apart and lk.parts[0].quads + lk.parts[1].quads == lk.quads
 	_check(apart, "the 3D trees' looks are their crowns' quads and their wood's apart")
-	# Its stumps (one a look, each cut over its foot, its wood ending with the cut's face) and its pieces of wood
-	# (p3d_wood.py), and a look's wood ends with the face of its cut, drawn while the tree falls.
+	# Its stumps (one a look, each cut over its foot, its wood ending with the cut's face and the cushion of snow on
+	# it) and its pieces of wood (p3d_wood.py), and a look's wood ends with the face of its cut, drawn while the tree
+	# falls.
 	var cuts := TreeVolumes.stumps.get(oak, []) as Array
 	var stumped: bool = cuts.size() == TreeVolumes.looks[oak].size()
-	for lk: Dictionary in cuts + TreeVolumes.looks[oak]:
+	for lk: Dictionary in TreeVolumes.looks[oak]:
 		var wcu: PackedFloat32Array = lk.parts[1].custom
 		stumped = stumped and wcu.size() >= 4 and int(wcu[wcu.size() - 4]) % 8 == 5
 	for st: Dictionary in cuts:
+		var wcu: PackedFloat32Array = st.parts[1].custom
+		stumped = stumped and wcu.size() >= 20 and int(wcu[wcu.size() - 20]) % 8 == 5
+		stumped = stumped and int(wcu[wcu.size() - 4]) == 8 * TreeVolumes.CUSHION_BIT
 		stumped = stumped and float(st.get("cut", 0.0)) > 0.0 and st.parts[0].quads == 0
 	_check(stumped, "the oak's 3D stumps are cut over their feet, each look's wood ends with its cut's face")
 	_check((TreeVolumes.pieces.get(oak, {}) as Dictionary).size() == 3, "the oak's 3D pieces: a log, a fallen and a broken trunk")
@@ -2622,7 +2627,7 @@ func _test_young_volumes() -> void:
 ## The saplings drawn in 3D (step 5 of the pseudo-3D trees, export_p3d.py --sapling): every species whose young trees
 ## are drawn in 3D (and no other) has a sapling look a stage (Plants.stage: the sprout, the shoot) and a variant, each
 ## with its leaves (or fronds) and its stem; a broadleaf's leaves are cards of one leaf each, modules of its codes' leaf rows
-## (from the shader's LEAF_MODULES on), each drawn there. A bed's sapling not grown a young tree yet (its record's third
+## (a clump of the shader's LEAF_BIT x (1 + its row) + its place: the module 8 + 8 x the row + the place), each drawn there. A bed's sapling not grown a young tree yet (its record's third
 ## field) is the 3D view's while the switch is on: its species' (the record's fourth field, a wild seed's tree), its
 ## stage's look of its column's variant, standing on the bed's top as its column turns and grows it, Foliage drawing no
 ## card for it; the switch off gives it back to Foliage.
@@ -2641,7 +2646,7 @@ func _test_sapling_volumes() -> void:
 		TreeVolumes.use_materials([])
 		TreeVolumes.switch(was)
 		return
-	_check(TreeVolumeShader.code.contains("const float LEAF_MODULES = 8.0;"),
+	_check(TreeVolumeShader.code.contains("const float LEAF_BIT = 256.0;"),
 		"the shader reads a sapling's leaf from the leaf rows under a style's 8 modules")
 	for sp: int in TreeVolumes.looks:
 		var s: Dictionary = Trees.SPECIES[sp]
@@ -2669,7 +2674,10 @@ func _test_sapling_volumes() -> void:
 			for i in range(0, cu.size(), 16):
 				var k := int(cu[i])
 				if not seen.has(k):
-					seen[k] = k % 8 == 0 and k >> 3 >= 8 and k >> 3 < int(m[5]) and _module_drawn(img, m, k >> 3)
+					var bits := k >> 3
+					var mod_k := 8 * (bits >> 8) + (bits & 7)
+					seen[k] = (k % 8 == 0 and bits >= 256 and (bits & 248) == 0 and mod_k < int(m[5])
+						and _module_drawn(img, m, mod_k))
 				leaves = leaves and seen[k]
 		_check(leaves, "%s's sapling leaves are cards of one leaf each, drawn in its codes' leaf rows" % s.id)
 	var w := WorldData.new(40, Vector2i(32, 32))
@@ -2845,7 +2853,8 @@ func _test_broadleaf_volumes() -> void:
 			var wcu: PackedFloat32Array = lk.parts[1].custom
 			for c in range(0, wcu.size(), 4):
 				parts = parts and (int(wcu[c]) % 8 == 5 or (int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 == 0))
-			var w: float = (crown.spheroid as PackedFloat32Array)[3]
+			# The leaf word, its card's quarter in autumn (RANK_UNIT x it, TreeVolumes.ranked) left out.
+			var w: float = fmod((crown.spheroid as PackedFloat32Array)[3], TreeVolumes.RANK_UNIT)
 			var light := floorf(w / 4096.0) / 4.0 - 4.0
 			var lift := (w - floorf(w / 4096.0) * 4096.0) / 1000.0
 			word = word and is_equal_approx(light, -0.75 if id == "plants:acacia" else 0.0)
@@ -2990,6 +2999,204 @@ func _test_willow_palm_volumes() -> void:
 				"the willow's crown rings reach down to where its lowest bunches hang")
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)
+
+
+## The seasons of the 3D trees (tree_seasons.gdshaderinc; the library's planning/trees-pseudo-3d/seasons.md): a tree
+## does over the year as its pictures do (TreeVolumes.year_of: Foliage.year_kind), told the shader in COLOR's green;
+## every look of a species going bare (and the dead tree's) has its winter (p3d_seasons.py: its balls of snow, clumps
+## flagged BALL_BIT, then its wood, tubes flagged WINTER_BIT), an evergreen's none; a chunk draws a bare tree's winter
+## with its wood while the leaves go (Sky.leaf_amount under BARE_UNDER) and leaves its crown out once they are gone
+## (under GONE_UNDER), when no sun's shaft comes out of it; a tree keeping its dry leaves keeps its crown and has no
+## winter; the crown's cards that fall in autumn are ranked in four quarters as many each. The shader's numbers are
+## TreeVolumes'.
+func _test_volume_seasons() -> void:
+	var ids := {}
+	for i in Trees.SPECIES.size():
+		ids[Trees.SPECIES[i].id] = i
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.switch(false)
+	TreeVolumes.use_materials([mat, wood])
+	TreeVolumes.switch(true)
+	TreeVolumes.set_leaves(1.0)
+	for id: String in ["plants:oak", "plants:linden", "plants:larch", "plants:willow", "plants:deadwood", "plants:spruce",
+			"plants:acacia"]:
+		var sp: int = ids.get(id, -1)
+		if not TreeVolumes.takes(sp):
+			_check(false, "%s is drawn in 3D on the switch" % id)
+			continue
+		var wants := id != "plants:spruce" and id != "plants:acacia"
+		var ok := true
+		for lk: Dictionary in TreeVolumes.looks[sp] + TreeVolumes.young.get(sp, []):
+			if not wants or not lk.has("winter"):
+				ok = ok and not wants and not lk.has("winter")
+				continue
+			var balls: Dictionary = lk.winter[0]
+			var tubes: Dictionary = lk.winter[1]
+			ok = ok and lk.winter_quads == balls.quads + tubes.quads and lk.winter_quads > 0
+			var bc: PackedFloat32Array = balls.custom
+			for c in range(0, bc.size(), 4):
+				ok = ok and int(bc[c]) % 8 == 0 and (int(bc[c]) >> 3) & 16 != 0
+			var tc: PackedFloat32Array = tubes.custom
+			for c in range(0, tc.size(), 4):
+				ok = ok and int(tc[c]) % 8 == 4 and (int(tc[c]) >> 3) & 128 != 0
+		_check(ok, "%s: %s" % [id, "each look's winter, its balls of snow, then its wood" if wants else "no winter"])
+	_check(not TreeVolumes.set_leaves(1.0) and TreeVolumes.stage == TreeVolumes.LEAVES_WHOLE
+		and TreeVolumes.set_leaves(0.9) and TreeVolumes.stage == TreeVolumes.LEAVES_GOING
+		and not TreeVolumes.set_leaves(0.8) and TreeVolumes.set_leaves(0.5)
+		and TreeVolumes.stage == TreeVolumes.LEAVES_GONE,
+		"the 3D trees follow the leaves of the year by stages, drawn again on a change")
+	# An oak going bare and one keeping its dry leaves (as the pictures pick them by its column), each alone in a chunk.
+	var oak: int = ids.get("plants:oak", -1)
+	var cols := {}
+	for z in range(4, 13):
+		for x in range(4, 13):
+			var y := TreeVolumes.year_of(oak, Vector2i(x, z)) if oak >= 0 else -1
+			if not cols.has(y):
+				cols[y] = Vector2i(x, z)
+	_check(cols.has(TreeVolumes.YEAR_BARE) and cols.has(TreeVolumes.YEAR_DRY), "oaks go bare or keep dry leaves")
+	for y: int in [TreeVolumes.YEAR_BARE, TreeVolumes.YEAR_DRY]:
+		if not cols.has(y):
+			continue
+		var col: Vector2i = cols[y]
+		var w := WorldData.new(40, Vector2i(32, 32))
+		for z in 32:
+			for x in 32:
+				w.set_cell(x, 0, z, Mat.STONE)
+		Growth.place(w, col.x, 1, col.y, oak, 1.0)
+		var i := Growth.standing_look(w, col)
+		if i < 0:
+			_check(false, "the oak stands")
+			continue
+		var lk: Dictionary = TreeVolumes.looks[oak][i]
+		var bare := y == TreeVolumes.YEAR_BARE
+		var want := {TreeVolumes.LEAVES_WHOLE: [lk.parts[0].quads, lk.parts[1].quads],
+			TreeVolumes.LEAVES_GOING: [lk.parts[0].quads, lk.parts[1].quads + (lk.winter_quads if bare else 0)],
+			TreeVolumes.LEAVES_GONE: [0 if bare else lk.parts[0].quads,
+				lk.parts[1].quads + (lk.winter_quads if bare else 0)]}
+		var ok := true
+		for amount: float in [1.0, 0.9, 0.5]:
+			TreeVolumes.set_leaves(amount)
+			var mesh := TreeVolumes.build(w, 0, 0)
+			var got := []
+			var year_ok := true
+			for k in mesh.get_surface_count():
+				got.append(mesh.surface_get_array_len(k) / 4)
+				var cs: PackedColorArray = mesh.surface_get_arrays(k)[Mesh.ARRAY_COLOR]
+				year_ok = year_ok and roundi(cs[0].g * 255.0) >> 4 == y
+			if got.size() == 1:
+				got.push_front(0)
+			ok = ok and got == want[TreeVolumes.stage] and year_ok
+			if TreeVolumes.stage == TreeVolumes.LEAVES_GONE:
+				ok = ok and TreeVolumes.crown_rings(w, col).is_empty() == bare
+			# Felled, its own falling copy is of the same year and stage.
+			var fm := TreeVolumes.falling_mesh(oak, i, Vector3.ZERO, 0, Growth.OWN_LOOK, y)
+			var fell := []
+			for k in fm.get_surface_count():
+				fell.append(fm.surface_get_array_len(k) / 4)
+				var fc: PackedColorArray = fm.surface_get_arrays(k)[Mesh.ARRAY_COLOR]
+				ok = ok and roundi(fc[0].g * 255.0) >> 4 == y and roundi(fc[0].a * 255.0) >= TreeVolumes.FALLING
+			if fell.size() == 1:
+				fell.push_front(0)
+			ok = ok and fell == want[TreeVolumes.stage]
+		_check(ok, "an oak %s: its crown, its wood and its winter by the stage (falling too), its year told the shader"
+			% ("going bare" if bare else "keeping dry leaves"))
+	TreeVolumes.set_leaves(1.0)
+	# The cards that fall, in four quarters as many each.
+	var ranks_ok := true
+	for id: String in ["plants:oak", "plants:spruce", "plants:willow"]:
+		var sp: int = ids.get(id, -1)
+		for lk: Dictionary in TreeVolumes.looks.get(sp, []):
+			var counts := [0, 0, 0, 0]
+			var cu: PackedFloat32Array = lk.parts[0].custom
+			var sph: PackedFloat32Array = lk.parts[0].spheroid
+			for c in range(0, cu.size(), 16):
+				var kind := int(cu[c]) % 8
+				if kind == 0 or kind == 1 or kind == 6:
+					counts[clampi(int(sph[c + 3] / TreeVolumes.RANK_UNIT), 0, 3)] += 1
+			var n: int = counts[0] + counts[1] + counts[2] + counts[3]
+			ranks_ok = ranks_ok and n > 0 and counts.max() - counts.min() <= 1
+	_check(ranks_ok, "the 3D trees' falling cards in four quarters as many each")
+	# The seasons' bits only on a look's winter: a ball of snow a clump of 16 (a sprout's is 8), the winter's wood a tube
+	# of 128 and a ribbon of 64 (a piece's wood is 32, p3d_wood.PIECE_TUBE_BITS), never on what is drawn all the year.
+	var plain := true
+	for sp: int in TreeVolumes.looks:
+		var all: Array = TreeVolumes.looks[sp] + TreeVolumes.young.get(sp, []) + TreeVolumes.stumps.get(sp, [])
+		all.append_array(TreeVolumes.pieces.get(sp, {}).values())
+		all.append_array(TreeVolumes.sapling.get(sp, []))
+		for lk: Dictionary in all:
+			for part: Dictionary in lk.parts:
+				var pc: PackedFloat32Array = part.custom
+				for c in range(0, pc.size(), 16):
+					var kb := int(pc[c])
+					plain = plain and (kb % 8 != 4 or (kb >> 3) & 192 == 0) and (kb % 8 != 0 or (kb >> 3) & 16 == 0)
+	_check(plain, "the seasons' bits (a ball of snow, the winter's wood, a ribbon) only on the looks' winters")
+	# A stump's cushions of snow (TreeVolumes._cushions, stump23.snow_layer): one a face of its wood's cuts facing up,
+	# after its wood, a clump of CUSHION_BIT (with BREAK_BIT on a broken trunk's break), its corners at the face's middle,
+	# the face's normal and radius; a log and a fallen trunk have none (their wood's layer of snow is the shader's).
+	var cushioned := true
+	var stumps := 0
+	for sp: int in TreeVolumes.stumps:
+		for st: Dictionary in TreeVolumes.stumps[sp]:
+			cushioned = cushioned and _cushions_on(st, TreeVolumes.CUSHION_BIT) == 1
+			stumps += 1
+	for sp: int in TreeVolumes.pieces:
+		var lying: Dictionary = TreeVolumes.pieces[sp]
+		for kind: int in lying:
+			var broken: bool = TreeLooks.PIECES[kind] == "broken"
+			cushioned = cushioned and _cushions_on(lying[kind],
+				TreeVolumes.CUSHION_BIT + TreeVolumes.BREAK_BIT if broken else -1) == (1 if broken else 0)
+	_check(cushioned and stumps > 0, "a 3D stump's cut and a broken trunk's break hold a cushion of snow, a log none")
+	var code := TreeVolumeShader.code + FileAccess.get_file_as_string("res://shaders/tree_seasons.gdshaderinc")
+	var same := code.contains("const float RANK_UNIT = %.1f;" % TreeVolumes.RANK_UNIT)
+	for kv: Array in [["EVERGREEN", TreeVolumes.YEAR_EVERGREEN], ["BARE", TreeVolumes.YEAR_BARE],
+			["DRY", TreeVolumes.YEAR_DRY], ["DEAD", TreeVolumes.YEAR_DEAD], ["HOT", TreeVolumes.YEAR_HOT]]:
+		same = same and code.contains("const int YEAR_%s = %d;" % kv)
+	same = same and code.contains("const float BALL_BIT = 16.0;") and code.contains("const float WINTER_BIT = 128.0;") \
+		and code.contains("const float RIBBON_BIT = 64.0;") \
+		and code.contains("const float CUSHION_BIT = %.1f;" % TreeVolumes.CUSHION_BIT) \
+		and code.contains("const float BREAK_BIT = %.1f;" % TreeVolumes.BREAK_BIT)
+	_check(same, "the seasons' shader takes TreeVolumes' years and ranks, the winters' bits")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
+
+
+## How many cushions of snow look `lk` holds after its wood's other quads, each a clump of `bits` on a face of its
+## wood's cuts facing up (but a standing look's cut), at its middle, with its normal and radius, one a face; -1 for
+## one that is not so. `bits` -1: none wanted (0 for none).
+func _cushions_on(lk: Dictionary, bits: int) -> int:
+	var wood: Dictionary = lk.parts[1]
+	var cu: PackedFloat32Array = wood.custom
+	var pos: PackedVector3Array = wood.pos
+	var nrm: PackedVector3Array = wood.nrm
+	var faces := []
+	var count := 0
+	var seen_cushion := false
+	for q: int in wood.quads:
+		var kb := int(cu[q * 16])
+		if kb % 8 == 5 and (kb >> 3) & 1 == 0 and nrm[q * 4].normalized().y >= TreeVolumes.CUSHION_UP:
+			if seen_cushion:
+				return -1
+			faces.append(q)
+		elif kb % 8 == 0 and (kb >> 3) & TreeVolumes.CUSHION_BIT != 0:
+			seen_cushion = true
+			if bits < 0 or kb != 8 * bits or count >= faces.size():
+				return -1
+			var f: int = faces[count]
+			var mid := (pos[f * 4] + pos[f * 4 + 1] + pos[f * 4 + 2] + pos[f * 4 + 3]) / 4.0
+			for c in 4:
+				if not pos[q * 4 + c].is_equal_approx(mid) or not nrm[q * 4 + c].is_equal_approx(nrm[f * 4].normalized()) \
+						or not is_equal_approx(cu[q * 16 + c * 4 + 1], cu[f * 16 + 1]):
+					return -1
+			count += 1
+		elif seen_cushion:
+			return -1
+	if bits < 0:
+		return 0
+	return count if count == faces.size() else -1
 
 
 ## An old world's trees of every species drawn in 3D (grown before their species' pictures, a chunk saved at an

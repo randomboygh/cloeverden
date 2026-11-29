@@ -1,0 +1,9 @@
+# Slate: stone ("Resources") split into thin plates with a pickaxe at a workbench ("Tools").
+- id: roof_slate
+  title: "[materials.recipes.roof_slate]"
+  makes: roof_slate
+  needs: {resources:stone: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  time: 4

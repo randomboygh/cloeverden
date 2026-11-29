@@ -26,10 +26,21 @@ spoils inside (`Placed.spoil`). Since 2026-11-23 the bundle also has a chair (pl
 two cells long), a stone table, a stone and an iron bed (`bedding` 2.0 and 2.5), an iron safe (keeps like a
 cupboard), a hide rug, a brine tub (`keeps` 0.2) and a Dutch stove (`brick_stove`: a hearth one cell square, two
 high, its fire hidden inside, no `serves`); the hide for a wall and the framed flower (`plants:flower_frame`) hang
-on a wall like the notice board (`wall`, `Placed.ON_WALL`; models one voxel thick on the cell's north edge). A door
+on a wall like the notice board (`wall`, `Placed.ON_WALL`; models one voxel thick on the cell's north edge). Since 2026-11-29: a bookcase (one cell, two high) and a wide bookcase (2×2), open shelves of books drawn in the model that keep nothing (the user's pick), and a wall shelf (`wall`) with books and a jug. A door
 wreath (an item with `wreath`) held in the hand is hung on a door at a tap (`Placed.swing` → `hang_wreath`): the door
 keeps it (`wreath` in its record and save), Props draws it on the door's first leaf (`_with_wreath`) so it swings with
-the door, and the door taken up gives it back. Their models are drawn by
+the door, and the door taken up gives it back. **Things on a table** (2026-11-29, the manor's additions; the user's
+picks 1А–4Б): a table and a stone table have `tabletop` (the voxel level of their top) and bear one thing on each of
+their cells; a jug, mugs, bread in a bowl, a vase of flowers and a candlestick (the bundle `tools/tableware`; the vase and the
+bread are made by recipes of `plants/evening_primrose` and `plants/ears`) have `on_table`. Held in the hand, a
+tap on a table sets the thing on the cell tapped (`Protocol.TOP_TAP` [table's cell, cell tapped] → `Placed.tap_top`,
+`PACED`, land rights "build"); a tap on a thing there takes it back into the bag, but a thing with `top_light` (the
+candlestick) is lit or put out instead and comes back with the table taken up. The table keeps them as `top` (an id or
+"" per slot, slots by the cells of its unturned model) and `top_lit` (a bit per slot) in its record, save and `PROP`
+(`_set_top` drops what is not for a table), and is set down anew at each change, so they move and turn with it.
+`Gathering.target_at` adds the table cell whose thing is nearest the finger (`top`); `Props._with_top` stands each
+thing's model (its item's `model`, as it lies on the ground) on the top, `_add_top_lamps` gives a lit one a flame and
+a light (`Effects.add_lamp`, as far as its `top_light`). Their models are drawn by
 `tools/art/voxel_furniture_art.gd` (called by `VoxelArt.prop`), the stone and iron pictures are VARIANTS of the
 wooden ones in `icon_build_art.gd`.
 

@@ -16,3 +16,4 @@
 # content/plants/ears/data/recipes.yaml
 "[plants.recipes.flour]": "Мука"
 "[plants.recipes.flatbread]": "Лепёшка"
+"[plants.recipes.table_bread]": "Хлеб в миске"

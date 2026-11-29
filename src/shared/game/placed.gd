@@ -144,6 +144,87 @@ func hang_wreath(who, e: Dictionary) -> bool:
 	return true
 
 
+## Things on a table (2026-11-29, the manor's additions): a table (an item with `tabletop`) bears one thing (an
+## item with `on_table`) on each of its cells, kept in its record as `top` (an item id or "" a slot, slots by
+## the cells of its unturned model: west to east, then north to south) and `top_lit` (a bit a slot, a thing
+## with `top_light` lit). Props draws them on its top and lights the lit ones.
+
+## True for a table that bears things on its top (an item with `tabletop`).
+static func is_tabletop(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.get("item", "")).get("tabletop", 0) > 0
+
+
+## How many things table `e` bears: one on each of its cells.
+static func top_slots(e: Dictionary) -> int:
+	var n := size_of(e.item)
+	return n * n if is_tabletop(e) else 0
+
+
+## The middle of slot `slot` of table `e` as a voxel of its turned square (8 a cell, see turn_voxels).
+static func _top_voxel(e: Dictionary, slot: int) -> Vector3i:
+	var n := size_of(e.item)
+	var p := Vector3i((slot % n) * 8 + 4, 0, (slot / n) * 8 + 4)
+	return turn_voxels([p], n * 8, int(e.get("turn", 0)))[0]
+
+
+## The slot of table `e` on its cell `c` (any level), -1 for a cell not its own.
+static func top_slot_at(e: Dictionary, c: Vector3i) -> int:
+	for slot in top_slots(e):
+		var q := _top_voxel(e, slot)
+		if e.cell.x + q.x / 8 == c.x and e.cell.z + q.z / 8 == c.z:
+			return slot
+	return -1
+
+
+## Where a thing on slot `slot` of table `e` stands, in world units: the middle of its cell on the top.
+static func top_point(e: Dictionary, slot: int) -> Vector3:
+	var q := _top_voxel(e, slot)
+	var top: int = Items.get_item(e.item).get("tabletop", 0)
+	return (Vector3(e.cell) + Vector3(q.x / 8 + 0.5, top / 8.0, q.z / 8 + 0.5)) * CELL
+
+
+## The thing on slot `slot` of table `e`, "" for none.
+static func top_thing(e: Dictionary, slot: int) -> String:
+	var top: Array = e.get("top", [])
+	return str(top[slot]) if slot >= 0 and slot < top.size() else ""
+
+
+## Whether the thing on slot `slot` of table `e` is lit.
+static func top_lit(e: Dictionary, slot: int) -> bool:
+	return slot >= 0 and int(e.get("top_lit", 0)) & (1 << slot) != 0
+
+
+## `who` taps cell `c` of table `e`, where the land lets them build: with a thing for a table in the hand in
+## use and the slot there empty, it is set there; a thing there with `top_light` is lit or put out; another
+## goes back into the bag. The table is set down anew with it, so every copy hears of it (removed, added).
+## True if anything changed.
+func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
+	var slot := top_slot_at(e, c)
+	if slot < 0 or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	var top: Array = e.get("top", []).duplicate()
+	var lit := int(e.get("top_lit", 0))
+	var there := top_thing(e, slot)
+	if there == "":
+		var held: String = who.held() if who != null and who.has_method("held") else ""
+		if held == "" or not Items.get_item(held).get("on_table", false) or who.inventory.remove(held, 1) < 1:
+			return false
+		top[slot] = Items.get_item(held).id
+		lit &= ~(1 << slot)
+	elif Items.get_item(there).get("top_light", 0.0) > 0.0:
+		lit ^= 1 << slot
+	else:
+		if who.give(there, 1) < 1:
+			who.nag("full", "[the_bag_is_full]")
+			return false
+		top[slot] = ""
+		lit &= ~(1 << slot)
+	_forget(e)
+	put(e.item, e.cell, null, e.lit, e.get("fuel", -1.0), e.get("by"), e.turn, false, "", {}, "", {}, top, lit)
+	world.note_edit(e.cell.x, e.cell.z)
+	return true
+
+
 ## Sets a cross (the first item with `grave`; none without one) down where a death's sack
 ## lay at `at` (world units), saying who died there (`grave`, Character.grave_of): in the
 ## sack's cell, or the nearest free one within GRAVE_REACH (at its level, one up, one
@@ -195,7 +276,8 @@ func turn_sign(who, e: Dictionary) -> bool:
 ## Sets thing `e` down anew where it stands, turned `turn`, saying `text` (a sign changed).
 func _renew(e: Dictionary, turn: int, text: String) -> void:
 	_forget(e)
-	put(e.item, e.cell, null, e.lit, e.get("fuel", -1.0), e.get("by"), turn, e.get("open", false), text, {}, e.get("wreath", ""))
+	put(e.item, e.cell, null, e.lit, e.get("fuel", -1.0), e.get("by"), turn, e.get("open", false), text, {}, e.get("wreath", ""),
+		{}, e.get("top", []), e.get("top_lit", 0))
 	world.note_edit(e.cell.x, e.cell.z)
 
 

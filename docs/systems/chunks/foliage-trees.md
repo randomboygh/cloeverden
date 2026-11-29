@@ -197,7 +197,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   spruces, up to ~22 thousand in a pine wood (a thick pine is 1163 quads, a thick spruce 658, a thick maple ~1100, a
   thick ceiba ~1200–1280, the other broadleaf species 370–670, a thick willow 865, a thick feather palm 986, a thick fan
   palm 462), 1–3.4 ms to build on a PC (the pictures' ~0.2 ms); a pine wood or a taiga in view is ~1.15 million
-  corners, ~80 MB. The 21 species' `volume.yaml` are ~23 MB of text.
+  corners, ~80 MB. The 21 species' `volume.yaml` are ~30 MB of text (~7 MB of it their winters).
   The young tree (`Growth.place_young`, a sapling grown) of every species but the dead tree, the willow and the palms
   (theirs stay pictures for now) has 3D looks too, one a
   variant (`volume.yaml`'s last block `young`, `export_p3d.py --young`: the species' recipe at size 0.16, its crown
@@ -207,12 +207,13 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). So has its sapling (the
   sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
   `p3d_sapling.py` mockup): a stem and twigs as tubes, a broadleaf's leaves one by one (each a clump card of a module
-  holding one leaf, the leaf rows under the style's 8 modules in the codes; the shader turns the leaf's way, packed in
-  its word, with the tree and mirrors the drawing where the way has turned to the other side of the screen, and lifts
-  no leaf nor curves its light), a conifer's leader and whorls of short fronds (the pine's caps lit as balls);
-  `TreeVolumes.build` lays one on each bed of the chunk holding a sapling not grown a young tree yet
-  (`TreeVolumes.sapling_look`, the species `Growth.sapling_tree`), and Foliage leaves its picture out while the switch
-  is on (`Trunks.sapling_3d`, `sapling_drawn`). Each tree grows its own
+  holding one leaf, the leaf rows under the style's 8 modules in the codes, the clump's bits `LEAF_BIT` 256 x (1 + its
+  row) + its place, past every flag a clump takes; the shader turns the leaf's way, packed in its word, with the tree
+  and mirrors the drawing where the way has turned to the other side of the screen, and lifts no leaf nor curves its
+  light), a conifer's leader and whorls of short fronds (the pine's caps lit as balls); `TreeVolumes.build` lays one
+  on each bed of the chunk holding a sapling not grown a young tree yet (`TreeVolumes.sapling_look`, the species
+  `Growth.sapling_tree`), through the year as its tree but with no winter's wood and no cap of snow on its dry leaves,
+  and Foliage leaves its picture out while the switch is on (`Trunks.sapling_3d`, `sapling_drawn`). Each tree grows its own
   height (`Growth.own_scale`: its look x 0.85 .. 1.15 by its column in 15 steps, the user's pick 3Б, 2026-11-29): `build` lays its
   corners that much farther from its foot (its normals only turned) and tells the shader the step beside the turn in
   COLOR's alpha, and the shader grows with it what CUSTOM keeps in the look's sizes (a corner's height over the foot,
@@ -223,21 +224,52 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   crown's cells and the trunk's ring keep the look's own size until the 3D
   trees are the only ones (the plan's step 6). The shots that set the 3D trees against their mockups (`young-`,
   `young-…-p<stage>` for the saplings, `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
+  The 3D trees go through the year as their pictures (`shaders/tree_seasons.gdshaderinc`, the library's
+  `planning/trees-pseudo-3d/seasons.md`, approved by the user 2026-11-29): a tree does what the pictures'
+  `Foliage.year_kind` picks for its column (`TreeVolumes.year_of`: evergreen, going bare, keeping dry leaves, dead, of
+  the hot zones), told the shader in COLOR's green (the drawing + 16 x it). In autumn the leaves turn and a tree going
+  bare loses its crown's cards (clumps, fronds, a willow's bunches) from the outside in, by their quarter of the crown
+  (`TreeVolumes.ranked`: `RANK_UNIT` x it in the leaf word) and their own random, the pictures' share to the power 1.5
+  (the cards lie several deep; a willow's, one deep, keep the pictures' share, each by its own random over most of its
+  rank), the dark core shrinking ahead of them. While the leaves go (`Sky.leaf_amount` under `BARE_UNDER`, 0.995:
+  `TreeVolumes.set_leaves` sets `stage`, and the chunks' trees are drawn again on a change) a tree going bare and the
+  dead one draw their look's winter with the wood (`volume.yaml`'s `winter_*` from `tools/art/trees/src/p3d_seasons.py`:
+  the wood the crown hid, twigs grown toward its clumps as many as the picture's as camera-facing ribbons, a willow's
+  hanging twigs, the larch's drooping branches, the balls of snow by the pictures' rules); once they are gone (under
+  `GONE_UNDER`, 0.551) its crown is left out and no sun's shaft comes out of it (`crown_rings`). A tree keeping its dry
+  leaves turns them to its dry ramp's steps, a step darker, under caps of snow on each module's or bunch's top (a
+  module's columns' first leaf row and its leaf width in the atlas row `tops_at`; the caps 0.6 as deep as the pictures':
+  the 3D crown shows the top of every clump). The evergreens' fronds take snow from their upper edge, a pine's tufts on
+  their needle groups; the wood on what of it faces up; the balls of snow are drawn with the wood, so its outline pass
+  rings the balls that touch as one patch (a ball is a clump of bit 16, the winter's wood a tube of bit 128, a twig
+  drawn as a ribbon facing the camera bit 64). A falling tree's own copy is of its year and stage too
+  (`TreeVolumes.falling_mesh`: `crown_now`, `winter_now`, as `build`). The hot zones' trees and the palms take no snow and keep their colours. In
+  spring the blossom comes as the pictures' (its ramp's steps, crosses of flowers). On a PC a bare winter tree is
+  1.3–1.9 times its summer's quads (a larch 2.4), one in autumn up to ~2 (its cards and its winter's wood together).
   Stumps, pieces of wood and the fall in 3D (all of them but the willow's and the palms', which stay pictures):
   `export_p3d.py` cuts each look's tubes where `look.yaml`'s stump of its size stands (`p3d_wood.py`: `stump`, its
   top at the picture's `top`), so `volume.yaml` has a stump a look (`stumps`, its `cut` over the foot) and three
-  pieces (`pieces`: `log`, `fallen` with its limbs laid on the ground, `broken` with sprouts on its stump: clumps of `SPROUT_BIT` 64 + the module, past the saplings' leaf modules), each a look
+  pieces (`pieces`: `log`, `fallen` with its limbs laid on the ground, `broken` with sprouts on its stump), each a look
   with its own `box`. A cut, a log's end and a break are a face (kind 5): one quad over its disc with its drawing under
   the bark maps in `codes` (rings, sapwood, rim; the caster casts only the disc). A piece's wood (tube bit 32) has no
   darker rim, which along a lying trunk's top read as a black stripe beside the outline (the user, 2026-11-29); its
-  twigs keep an outline as the dead tree's (bit 4); a root is bit 8. `TreeVolumes.look_at` gives a column its standing
+  twigs keep an outline as the dead tree's (bit 4); a root is bit 8. In winter (`snow_amount` from `STUMP_WINTER`, 0.3,
+  all at once, as the pictures' winter row; none in the hot zones) a stump's cut and a broken trunk's break hold a
+  cushion of snow and a log's and a fallen trunk's wood a layer of it, by the pictures' rules
+  (`tree_seasons.gdshaderinc`): a cushion is a card a face of the wood's cuts facing up (`TreeVolumes._cushions`: a
+  clump of bit 32, 64 more on a break, its corners at the face's middle, its normal the face's, after the wood) drawn
+  with the wood, the shader finding over each pixel the nearest of `stump23.snow_layer`'s columns (`cushion_hit`: its
+  thickness 0.14 x the cut's radius, its edge rounded, its outline wobbling, up to three bumps, its foot reaching 0.7 px
+  over the near rim and rising with a break), its rim the soft outline; a piece's tube is thickened where its normal is
+  up (`layer_t`, `logs23.snow_pass`), its edge against the bark the soft outline too. On a PC a cushion's pixel takes up
+  to ~150 samples of its thickness (a few hundred pixels a stump). `TreeVolumes.look_at` gives a column its standing
   tree, young tree, stump or piece; a stump grows its tree's own height, a piece lies as its look is. A felled 3D tree
   falls as its own copy (`TreeHits._fall_3d`, `TreeVolumes.falling_mesh`: COLOR's alpha + `FALLING` 128, over the turn
   and the own step) that the shader turns over the stump's cut (`falls` y, the cut grown as the tree) on one clock with
   its crown (`fall_angle`, `fall_q` undoing it for a clump's map and a face's facing); its wood over the cut but its
-  roots, its chunk keeping the part under it until rebuilt with the stump (`CUT_ROOM`); the crown crushed on the
-  ground (`CRUSH_LOW`, `CRUSH_HEAP`, `CRUSH_SPREAD`: what falls under the foot's level + 0.7 is pressed into a heap
-  and pushed aside from the trunk); it fades out lying, its shadow going once half faded. At most 4 fall at once
+  roots, its chunk keeping the part under it until rebuilt with the stump (`CUT_ROOM`); the crown crushed on the ground
+  (`CRUSH_LOW`, `CRUSH_HEAP`, `CRUSH_SPREAD`: what falls under the foot's level + 0.7 is pressed into a heap and pushed
+  aside from the trunk); it fades out lying, its shadow going once half faded. At most 4 fall at once
   (`TreeHits.FALLS`); more simply vanish. Shots: `stumps-g<n>[-f<frames>-v<way>-a<first>-n<rows>]`,
   `pieces-g<n>-k<kind>` (`tools/shot.gd`, `--volume`).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).

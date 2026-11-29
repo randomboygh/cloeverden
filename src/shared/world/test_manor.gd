@@ -13,7 +13,7 @@ extends "res://src/shared/world/test_showcase.gd"
 ## workshop. Upper floor: the master bedroom, the landing (a door out to the balcony over the
 ## porch), the children's room and the study. Round it the yard: a vegetable garden, flower
 ## beds under the windows, fruit trees, berry bushes, a smithy corner and a woodpile behind.
-## The cupboards, chests and barrels are filled (MANOR_STORES).
+## The cupboards, chests and barrels are filled (MANOR_STORES), the tables laid (MANOR_TABLES).
 
 ## The fence round the yard; its gate (two cells) in the south side, at MANOR_GATE; the
 ## scree path from it east to the path north (MANOR_WAY), the signpost there (MANOR_POST).
@@ -77,7 +77,7 @@ const ROOMS := [
 	["tools:cupboard", 8, 1, 0, 0], ["tools:table", 4, 10, 0, 0], ["tools:wooden_chair", 3, 10, 3, 0],
 	["tools:wooden_chair", 3, 11, 3, 0], ["tools:wooden_chair", 6, 10, 1, 0], ["tools:wooden_chair", 6, 11, 1, 0],
 	["tools:rug", 1, 12, 0, 0], ["tools:lantern", 8, 13, 0, 0],
-	["tools:wall_hide", 1, 8, 0, 0], ["plants:flower_frame", 8, 4, 0, 0],
+	["tools:wall_hide", 1, 8, 0, 0], ["plants:flower_frame", 8, 4, 0, 0], ["tools:wall_shelf", 7, 1, 0, 0],
 	# The hall and the pantry.
 	["tools:rug", 12, 11, 0, 0], ["tools:cupboard", 15, 6, 1, 0], ["tools:stool", 14, 6, 0, 0],
 	["tools:lantern", 15, 13, 0, 0], ["tools:wall_hide", 15, 8, 0, 0],
@@ -100,10 +100,19 @@ const ROOMS := [
 	# The children's room.
 	["tools:wooden_bed", 17, 1, 0, 1], ["tools:wooden_bed", 21, 1, 0, 1], ["tools:rug", 19, 3, 0, 1],
 	["tools:stool", 20, 1, 0, 1], ["tools:lantern", 22, 4, 0, 1],
-	# The study: a stone table, the curiosities found, a safe.
-	["tools:stone_table", 19, 8, 0, 1], ["tools:iron_chair", 19, 10, 2, 1], ["tools:wide_cupboard", 21, 6, 1, 1],
+	# The study: a stone table, bookcases by the north and the west walls, the curiosities found, a safe.
+	["tools:wide_bookcase", 17, 6, 0, 1], ["tools:bookcase", 17, 8, 3, 1], ["tools:stone_table", 19, 8, 0, 1], ["tools:iron_chair", 19, 10, 2, 1], ["tools:wide_cupboard", 21, 6, 1, 1],
 	["materials:amber", 17, 11, 0, 1], ["materials:geode", 17, 12, 0, 1], ["materials:ammonite", 18, 13, 0, 1],
 	["tools:stone_bench", 21, 12, 2, 1], ["tools:tallow_candle", 21, 9, 0, 1], ["tools:lantern", 17, 13, 0, 1]]
+## The things on the tables of ROOMS (Placed.tap_top), by the table's [x, z, floor]: [what stands on each
+## cell of the unturned table (north-west, north-east, south-west, south-east), the lit candles (a bit a cell)].
+const MANOR_TABLES := {
+	Vector3i(4, 10, 0): [["tools:table_candle", "tools:table_bread", "tools:table_jug", "tools:table_cups"], 1],
+	Vector3i(17, 4, 0): [["tools:table_jug", "tools:table_bread", "", "tools:table_cups"], 0],
+	Vector3i(19, 8, 0): [["tools:table_bread", "tools:table_cups", "tools:table_vase", "tools:table_jug"], 0],
+	Vector3i(5, 11, 1): [["tools:table_vase", "", "", "tools:table_candle"], 0],
+	Vector3i(19, 8, 1): [["tools:table_candle", "", "", "tools:table_vase"], 1],
+}
 ## The wing's workshop: rel to WING.
 const WORKSHOP_ROOM := [["tools:workbench", 1, 1, 0], ["tools:loom", 3, 1, 0], ["tools:potters_wheel", 6, 1, 0],
 	["plants:dye_vat", 1, 5, 3], ["tools:chest", 6, 7, 1], ["tools:lantern", 7, 9, 0], ["tools:drying_rack", 3, 6, 0]]
@@ -210,23 +219,38 @@ func _manor_house(x: int, z: int, out: Array) -> void:
 	# walls, out on the east, north and south.
 	var base := g + 2 * MANOR_STOREY
 	if x >= MAIN.position.x - 1 and x <= MAIN.end.x:
-		_roof(z, MAIN, base, out)
+		_roof(x, z, MAIN, base, logs, true, out)
 	if x >= WING.position.x + 1 and x <= WING.end.x:
-		_roof(z, WING, g + MANOR_STOREY, out)
+		_roof(x, z, WING, g + MANOR_STOREY, stone, false, out)
 	# The chimney: brick from the ground up past the ridge.
 	if CHIMNEY.has_point(at):
 		out.append([g + 1, base + (MAIN.size.y + 2) / 2 + 1, brick, 0])
 
 
-## The roof over `r` in a column at z: a shell of planks two cells thick (hollow, so the
-## view under it opens as under a ceiling), from `base` over its walls, a cell out round
-## them, a cell up a cell in from the north and the south to a ridge along x.
-func _roof(z: int, r: Rect2i, base: int, out: Array) -> void:
-	var k := mini(z - (r.position.y - 1), r.end.y - z)
+## The roof over `r` in column x, z: a shell two cells thick (hollow, so the view under
+## it opens as under a ceiling), from `base` over its walls, a cell out round them, a cell
+## up a cell in from the north and the south to a flat ridge along x. Its top blocks are
+## ramps rising toward the ridge, so the roof is a smooth slope, not steps. Its east end
+## (and its west one where `west`) is a gable: the end wall goes up under the slope in
+## `wall`, and the eaves out past it are the ramps alone.
+func _roof(x: int, z: int, r: Rect2i, base: int, wall: int, west: bool, out: Array) -> void:
+	var north := z - (r.position.y - 1)
+	var south := r.end.y - z
+	var k := mini(north, south)
 	if k < 0:
 		return
+	var roof := _block("roof_slate" if r == WING else "roof_tiles")
+	# Each side a ramp rising toward the ridge; an odd span's middle row is a cube as
+	# high as the ramps beside it (one higher would put it over the snow line).
+	var form := WorldData.FORM_CUBE
+	if north != south:
+		form = WorldData.FORM_RAMP | (2 if north < south else 0) << 2
 	k = mini(k, (r.size.y + 2) / 2 - 1)
-	out.append([base + maxi(k - 1, 0), base + k, planks, 0])
+	var eaves := x == r.end.x or west and x == r.position.x - 1
+	var gable := x == r.end.x - 1 or west and x == r.position.x
+	if gable and z >= r.position.y and z < r.end.y and k > 1:
+		out.append([base, base + k - 2, wall, 0])
+	out.append([base + (k if eaves else maxi(k - 1, 0)), base + k, roof, 0, form])
 
 
 ## Whether rel cell `rel` of the house's floor `i` is on an inner wall (INNER).
@@ -322,6 +346,9 @@ func plan_things() -> Array:
 		var key := Vector3i(t[1], t[2], t[4])
 		if stores.has(key):
 			more.items = stores[key]
+		if MANOR_TABLES.has(key):
+			more.top = MANOR_TABLES[key][0]
+			more.top_lit = MANOR_TABLES[key][1]
 		# The fires burn, full of fuel.
 		out.append([t[0], cell, t[3], float(rec.get("fuel_max", -1.0)), more])
 	var w := Vector3i(WING.position.x, g + 1, WING.position.y)

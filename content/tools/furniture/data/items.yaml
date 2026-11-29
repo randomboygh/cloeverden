@@ -13,6 +13,7 @@
   model: table
   prop: table
   furniture: true
+  tabletop: 6
 - id: stool
   title: "[tools.items.stool]"
   description: "[tools.items.stool.about]"
@@ -125,6 +126,7 @@
   model: stone_table
   prop: stone_table
   furniture: true
+  tabletop: 6
 - id: stone_bed
   title: "[tools.items.stone_bed]"
   description: "[tools.items.stone_bed.about]"
@@ -209,3 +211,34 @@
   icon: door_wreath
   model: door_wreath
   wreath: true
+# A bookcase and a wall shelf (2026-11-29): open plank shelves with rows of books; books are not items, the spines
+# are drawn in the model. They store nothing (the user's pick, 2026-11-29): a touch picks them up; the wall shelf
+# hangs flat on a wall like the wall hide.
+- id: bookcase
+  title: "[tools.items.bookcase]"
+  description: "[tools.items.bookcase.about]"
+  weight: 12.0
+  stack: 1
+  icon: bookcase
+  model: bookcase
+  prop: bookcase
+  furniture: true
+- id: wide_bookcase
+  title: "[tools.items.wide_bookcase]"
+  description: "[tools.items.wide_bookcase.about]"
+  weight: 20.0
+  stack: 1
+  icon: wide_bookcase
+  model: wide_bookcase
+  prop: wide_bookcase
+  furniture: true
+- id: wall_shelf
+  title: "[tools.items.wall_shelf]"
+  description: "[tools.items.wall_shelf.about]"
+  weight: 2.0
+  stack: 4
+  icon: wall_shelf
+  model: wall_shelf
+  prop: wall_shelf
+  furniture: true
+  wall: true

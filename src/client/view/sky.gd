@@ -10,6 +10,7 @@ const Bushes := preload("res://src/shared/content/bushes.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const FOLIAGE := [Vector3(0.95, 1.1, 0.8), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
@@ -513,6 +514,9 @@ func _update_weather(delta: float) -> void:
 	if season == Clock.AUTUMN:
 		leaves = lerpf(leaves, LEAF_AMOUNT[Clock.WINTER], clock.leaf_fall)
 	leaf_amount = lerpf(leaf_amount, leaves, k2)
+	# The 3D trees going bare show their twigs and snow while the leaves go: the chunks' trees drawn again then.
+	if TreeVolumes.set_leaves(leaf_amount) and game.get("chunks") != null:
+		game.chunks.refresh_trees()
 	berry_amount = lerpf(berry_amount, BERRY_AMOUNT[season], k2)
 	blossom_amount = lerpf(blossom_amount, BLOSSOM_AMOUNT[season], k2)
 	wind_clock += delta

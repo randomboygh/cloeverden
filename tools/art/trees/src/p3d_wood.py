@@ -26,8 +26,7 @@ import numpy as np
 KIND_FACE = 5
 ROOT_BIT = 8                # a tube's bit: a root (it stays with the stump when the tree falls)
 CUT_BIT = 1                 # a face's bit: a standing look's cut (drawn only while the tree falls)
-SPROUT_BIT = 64             # a clump's bit: a sprout's (on no crown lump: lit by its own normal, the oak's rule), past
-                            # every sapling leaf's module (export_p3d.leaf_rows: 8 + 8 x its row + its place)
+SPROUT_BIT = 8              # a clump's bit: a sprout's (on no crown lump: lit by its own normal, the oak's rule)
 PIECE_S = 0.68              # export_pieces.S: the pieces' size
 SPROUT_K = 0.03             # a sprout's clump's curvature (1/px): its leaves lit nearly by its own normal
 SPROUT_CLUMPS = (3, 5)      # how many clumps a broadleaf's sprout has

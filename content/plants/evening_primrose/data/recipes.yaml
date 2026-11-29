@@ -19,3 +19,9 @@
   needs: {evening_primrose: 1, materials:planks: 1}
   at: tools:workbench
   time: 3
+# A vase of flowers for a table ("Tools", the "Tableware" bundle): a fired pot with the flowers.
+- id: table_vase
+  title: "[plants.recipes.table_vase]"
+  makes: tools:table_vase
+  needs: {tools:pot: 1, evening_primrose: 2}
+  time: 2

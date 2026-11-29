@@ -13,3 +13,10 @@
   at: tools:kiln
   process: cook
   time: 5
+# Bread in a bowl for a table ("Tools", the "Tableware" bundle): two flatbreads in a bowl cut from a plank.
+- id: table_bread
+  title: "[plants.recipes.table_bread]"
+  makes: tools:table_bread
+  needs: {materials:planks: 1, flatbread: 2}
+  at: tools:workbench
+  time: 3

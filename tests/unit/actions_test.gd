@@ -1256,6 +1256,62 @@ func _test_furniture() -> void:
 	placed.spoil(Items.get_item(food).spoils * 1.5, false)
 	_check(barrel.items.count(food) == 1 and chest.items.count(food) == 0,
 		"food in a barrel keeps when the same in a chest has gone off: %s" % food)
+	_test_table_things(w, placed)
+
+
+## Things on a table (Placed.tap_top): held in the hand a tap sets one on the cell tapped, one a cell; the
+## candlestick is lit and put out by a tap, another thing goes back into the bag; the table keeps them in its
+## record (and the save), moved or turned, and gives them back taken up.
+func _test_table_things(w: WorldData, placed: Placed) -> void:
+	var table := placed.put("tools:table", Vector3i(10, 1, 20))
+	_check(Placed.is_tabletop(table) and Placed.top_slots(table) == 4 and Placed.is_tabletop(placed.put("tools:stone_table", Vector3i(14, 1, 20)))
+		and not Placed.is_tabletop(placed.at(Vector3i(10, 1, 10))), "a table and a stone table bear four things, a stool none")
+	var who := Who.new()
+	who.position = Vector3(12.5, 1.0, 21.5) * WorldData.CELL
+	who.inventory.add("tools:table_jug", 1)
+	who.inventory.add("tools:table_candle", 1)
+	_check(not placed.tap_top(who, table, Vector3i(11, 1, 21)), "with nothing for a table in the hand, a tap on an empty place does nothing")
+	who.item = "tools:table_jug"
+	_check(placed.tap_top(who, table, Vector3i(11, 1, 21)) and who.inventory.count("tools:table_jug") == 0, "a tap sets the jug on the table")
+	table = placed.at(Vector3i(10, 1, 20))
+	var jug := Placed.top_slot_at(table, Vector3i(11, 1, 21))
+	_check(jug == 3 and Placed.top_thing(table, jug) == "tools:table_jug" and Placed.record(table).get("top", []) == ["", "", "", "tools:table_jug"],
+		"it stands on the south-east cell, kept in the table's record: %s" % [Placed.record(table)])
+	_check(not placed.tap_top(who, table, Vector3i(12, 1, 21)), "a cell not the table's takes nothing")
+	who.item = "tools:table_candle"
+	_check(placed.tap_top(who, table, Vector3i(10, 1, 20)), "the candlestick is set on the north-west cell")
+	table = placed.at(Vector3i(10, 1, 20))
+	who.inventory.add("tools:table_candle", 1)
+	_check(placed.tap_top(who, table, Vector3i(10, 1, 20)) and who.inventory.count("tools:table_candle") == 1, "a tap on it does not set a second one there")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check(Placed.top_lit(table, 0) and Placed.record(table).get("top_lit", 0) == 1, "it lights the candle")
+	who.item = ""
+	_check(placed.tap_top(who, table, Vector3i(10, 1, 20)), "a tap puts it out")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check(not Placed.top_lit(table, 0) and Placed.top_thing(table, 0) == "tools:table_candle", "out, it stays on the table")
+	placed.tap_top(who, table, Vector3i(10, 1, 20))
+	table = placed.at(Vector3i(10, 1, 20))
+	# The save: put back from its record, the table bears the same and the candle is still lit.
+	var copy := Placed.new()
+	copy.world = WorldData.new(40, Vector2i(48, 48))
+	copy.read_footprints()
+	copy.from_list([Placed.record(table)])
+	var back: Dictionary = copy.at(Vector3i(10, 1, 20))
+	_check(back.get("top", []) == ["tools:table_candle", "", "", "tools:table_jug"] and Placed.top_lit(back, 0),
+		"from the save the table bears the same, the candle lit: %s" % [back])
+	copy.from_list([{"item": "tools:table", "cell": [20, 1, 20], "top": ["tools:table_jug", "tools:table", 5, "tools:nope", "x"], "top_lit": 255}])
+	_check(copy.at(Vector3i(20, 1, 20)).get("top", []) == ["tools:table_jug", "", "", ""] and copy.at(Vector3i(20, 1, 20)).get("top_lit", 0) == 0,
+		"a save's things not for a table, and lights of things that do not burn, are dropped")
+	# Turned a quarter, the things turn with it: the jug's slot is now on another cell.
+	who.position = Vector3(11.0, 1.0, 22.5) * WorldData.CELL
+	_check(placed.move(who, table, table.cell, 1), "the table turns where it stands")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check(table.get("top", []) == ["tools:table_candle", "", "", "tools:table_jug"] and Placed.top_lit(table, 0)
+		and Placed.top_slot_at(table, Vector3i(10, 1, 21)) == 3, "it keeps its things, the jug now on the south-west cell: %s" % [table])
+	_check(placed.tap_top(who, table, Vector3i(10, 1, 21)) and who.inventory.count("tools:table_jug") == 1, "a tap on the jug takes it back into the bag")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check(placed.take_up(who, table) and who.inventory.count("tools:table") == 1 and who.inventory.count("tools:table_candle") == 2,
+		"the table taken up gives back the candlestick on it")
 
 
 ## Doors and windows of other sizes are set into gaps of their size, a double door swings

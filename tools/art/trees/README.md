@@ -67,7 +67,13 @@ thin top peeps between the top tiers), and a pine's wood carries which suns its 
 trunk cut from the middle look, the fallen trunk `logs23.Fallen`'s lying tree in 3D (its limbs laid on the ground:
 `up_max`, `limb_min`, limbs that go back along the trunk dropped, `along_min`, `part_min`, the broadleaf's main limbs
 turned toward the trunk's top, `fold_max`; the options are off for the pictures). The willow and the palms keep
-their picture stumps and pieces. From `tools/art/trees/src/`:
+their picture stumps and pieces.
+The winter of a look of a species going bare (and the dead tree's) comes from `src/p3d_seasons.py`
+(thread «Сезоны объёмных деревьев», approved 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-seasons/`): the
+approved winter pictures' rules (`bare23.py`, `winter23.py`) laid in 3D, the wood the crown hid, the twigs grown
+toward the look's clumps as many as the picture's (ribbons facing the camera), the willow's hanging twigs, the larch's
+drooping branches, the balls of snow; `export_p3d.py` writes them into each look's `winter_*`. From
+`tools/art/trees/src/`:
 
 ```
 python3 export_p3d.py <repo> [oak,spruce,fir,larch,pine,linden,...]     # some 10 s a species (KEYS: all 18)

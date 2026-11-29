@@ -1,0 +1,367 @@
+// The seasons of the trees drawn in 3D (tree_volume.gdshader, after common.gdshaderinc): the leaves a tree has left
+// (autumn takes them card by card), the dry leaves some keep, the blossom, the snow. The rules and numbers are the
+// pictures' (tree.gdshader, tree_pictures.gdshaderinc: round 23 of the redraw, PR 4) laid out in the volume: the
+// library's planning/trees-pseudo-3d/seasons.md.
+
+// How much of the trees' blossom is out (Sky): all of it in spring.
+global uniform float blossom_amount;
+
+// What a tree does over the year (TreeVolumes.YEAR_*: COLOR.g's high bits, as TreeSprites._year_kind picks it): an
+// evergreen (snow on it), one going bare, one keeping its dry leaves, a dead tree, a tree of the hot zones (no snow,
+// no dry leaves, as the pictures').
+const int YEAR_EVERGREEN = 0;
+const int YEAR_BARE = 1;
+const int YEAR_DRY = 2;
+const int YEAR_DEAD = 3;
+const int YEAR_HOT = 4;
+// Where a ramp row's dry leaves' 7 steps and its blossom's lie (TreeSprites.DRY_AT, BLOSSOM_AT: alpha 0 for none).
+const int SEASON_DRY_AT = 12;
+const int SEASON_BLOSSOM_AT = 19;
+// The snow on the trees comes as the snow cover grows (snow_amount): from SNOW_FIRST, all of it at SNOW_FULL.
+const float SEASON_SNOW_FIRST = 0.05;
+const float SEASON_SNOW_FULL = 0.6;
+// The snow's 6 steps, darkest (its outline) first (tree_pictures.gdshaderinc's SNOW_STEPS).
+const vec3 SEASON_SNOW[6] = vec3[](vec3(0.251, 0.329, 0.361), vec3(0.455, 0.533, 0.596),
+	vec3(0.533, 0.627, 0.659), vec3(0.659, 0.737, 0.769), vec3(0.816, 0.894, 0.894),
+	vec3(0.941, 0.988, 0.988));
+// Blossom (tree.gdshader's): this share of the leaves at full bloom, a cross of flowers in each block of the drawing.
+const float BLOSSOM_SHARE = 0.8;
+const float CROSS_BLOCK = 5.0;
+// A clump of a dry crown under its cap of snow (winter23.cap2 'crown'): how much by its normal's up (none under
+// CAP_UP0, all from CAP_UP1), how deep as a part of its module's width (its leaves' columns: CAP_K0..CAP_K1, 0.6 of the
+// pictures' 0.42..0.6: the 3D crown shows the top of every clump on its face, the pictures' bundles hide much of
+// theirs, and its caps came out twice theirs), its bumps CAP_BUMP px apart, the part of its depth it stands over the
+// leaves' top (CAP_LIFT), its light lifted CAP_LIT.
+const float CAP_UP0 = -0.15;
+const float CAP_UP1 = 0.45;
+const float CAP_K0 = 0.25;
+const float CAP_K1 = 0.36;
+const float CAP_BUMP = 8.0;
+const float CAP_LIFT = 0.3;
+const float CAP_LIT = 0.2;
+// A dry willow's cap lies on its bunch's leaves up to this many px under the cap's depth past its anchor's row (its
+// strands' tops, where the pictures' hanging modules take their caps).
+const float BUNCH_CAP_REACH = 3.0;
+// A frond's snow (winter23.frond_snow): over the half up on the screen past FSNOW_U0 along it, its lower edge in lumps
+// FSNOW_LUMP_W px apart hanging up to FSNOW_LUMP px under the rachis, its light lifted FSNOW_LIT; it comes from the
+// frond's top edge down, FSNOW_DEEP px of it at a time as the snow grows.
+const float FSNOW_U0 = 0.4;
+const float FSNOW_LUMP = 1.6;
+const float FSNOW_LUMP_W = 5.0;
+const float FSNOW_LIT = 0.2;
+const float FSNOW_DEEP = 4.0;
+// A pine's tuft's cap of snow (winter23.cap2 'ever': (d0 + d1 x the tree's scale) px deep x how level the tuft lies,
+// here the big look's for a tuft lying fairly level, its fronds fan out every way, its own way is not theirs): a px
+// deeper than the pictures' 5, the 3D tufts are bigger and the ones in front hide part of each.
+const float TUFT_DEEP = 6.0;
+// The caps lie on the needles up to this many px under the top of the umbrella's ellipse: the needles' own top (its
+// shoulders, up to ~8 px under it) and the needle groups inside it, each with its own cap as the pictures' bundles
+// have (with them the 3D pine is as snowy as the pictures', ~30 % of it).
+const float TUFT_REACH = 14.0;
+// The snow on the wood: on what of a tube faces up past 1 - TUBE_SNOW x the snow grown.
+const float TUBE_SNOW = 0.45;
+// A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT;
+// a tube's 32 is a piece's wood, PIECE_BIT, and a clump's 8 a sprout's: p3d_wood.py). A clump's 32: a cushion of snow
+// on a stump's cut, 64 with it on a broken trunk's (TreeVolumes.CUSHION_BIT, BREAK_BIT).
+const float BALL_BIT = 16.0;
+const float WINTER_BIT = 128.0;
+const float RIBBON_BIT = 64.0;
+const float PIECE_BIT = 32.0;
+const float CUSHION_BIT = 32.0;
+const float BREAK_BIT = 64.0;
+// A ribbon is as wide as the mockup draws a tube: sqrt(r^2 + this) px each side (export_p3d.TWIG_KEEP).
+const float TWIG_KEEP = 0.3;
+// A winter's twig this thick (px) or more shows its top lit and its bottom dark (bare23.twig_colours' wide twigs).
+const float TWIG_WIDE = 0.85;
+// A ball of snow (bare23.SNOWK): a pad its height this part of its width, lit this much more.
+const float BALL_FLAT = 0.92;
+const float BALL_LIT = 0.25;
+
+// How much of the trees' snow has come (0..1).
+float snow_grown() {
+	return clamp((snow_amount - SEASON_SNOW_FIRST) / (SEASON_SNOW_FULL - SEASON_SNOW_FIRST), 0.0, 1.0);
+}
+
+// The share of its leaves a tree of `year` has left (the pictures' picture_leaves): one going bare loses them as
+// leaf_amount goes from autumn's to winter's (common.gdshaderinc's leaves_left), the others keep them, a dead tree has
+// none.
+float year_leaves(int year) {
+	if (year == YEAR_DEAD) {
+		return 0.0;
+	}
+	if (year != YEAR_BARE) {
+		return 1.0;
+	}
+	return leaf_amount < 0.7 ? max(0.0, leaf_amount - 0.55) / 0.15 * 0.7 : leaf_amount;
+}
+
+// The 3D crown's cards lie several deep where the pictures' bundles lie one or two: it keeps this power of the
+// pictures' share of its leaves (year_leaves), so that it thins as theirs does (half way through autumn as open as
+// their 58 %, its twigs showing at its edges).
+const float FALL_POW = 1.5;
+
+float cards_left(float left) {
+	return left >= 1.0 ? 1.0 : pow(max(left, 0.0), FALL_POW);
+}
+
+// The dry leaves a step darker than the leaf's own (the 3D crown is lit a step over the pictures' on most of it: the
+// dry steps' pale top would wash it out).
+const float DRY_DROP = 1.0;
+
+// Whether a clump or a frond is gone, its rank in autumn (0..1: the outer ones first, each its own random within its
+// quarter, as the pictures' bundles by their rank from the crown's edge) over the leaves left.
+bool card_fallen(float rank, float left) {
+	return left < 1.0 && rank > left;
+}
+
+// The rank of a card in its crown's `quarter` by how far out it is (0..3, TreeVolumes.ranked: the outer go first) with
+// its own random over RANK_MIX of the ranks (the pictures' a quarter: in 3D the inner cards left made a smaller full
+// crown, holes all over it look as the pictures' thinning).
+const float RANK_MIX = 0.5;
+
+float card_rank(float quarter, float own) {
+	return (1.0 - RANK_MIX) * clamp(quarter, 0.0, 3.0) / 3.0 + RANK_MIX * own;
+}
+
+// A willow's bunches (one deep on its bell, the whole of it in sight from above) fall each by its own random over
+// this share of their ranks, so that its bell thins all over as the pictures' does, not from its top; and its dark mass
+// is gone with this share of them left (it showed black through the holes).
+const float ONE_DEEP_MIX = 0.85;
+const float ONE_DEEP_CORE = 0.55;
+
+float one_deep_core(float left) {
+	return sqrt(clamp((left - ONE_DEEP_CORE) / (1.0 - ONE_DEEP_CORE), 0.0, 1.0));
+}
+
+// The dark core's share of its size as the leaves go: ahead of the cards over it, gone with a quarter of them left (the
+// pictures' dark mass goes a little ahead of the bundles; a 3D core left as large showed through their holes).
+float core_left(float left) {
+	return sqrt(clamp((left - 0.25) / 0.75, 0.0, 1.0));
+}
+
+// The snow's colour at step s (1..5; + 5: its soft outline, half way to the darkest).
+vec3 snow_tone(float s) {
+	int i = int(clamp(s > 5.5 ? s - 5.0 : s, 0.0, 5.0));
+	return s > 5.5 ? mix(SEASON_SNOW[i], SEASON_SNOW[0], 0.5) : SEASON_SNOW[i];
+}
+
+// The snow's step for the light d (ball_parts' bands).
+float snow_band(float d) {
+	return d > 0.78 ? 5.0 : (d > 0.5 ? 4.0 : (d > 0.2 ? 3.0 : (d > -0.1 ? 2.0 : 1.0)));
+}
+
+float season_hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+// Whether the leaf at `lp` (its middle on its clump's card, px) of a clump with its own random `own` is in blossom.
+bool leaf_blossoms(vec2 lp, float own, int role) {
+	return role != 2 && season_hash(lp * 1.37 + own * 113.0 + 5.0) < blossom_amount * BLOSSOM_SHARE;
+}
+
+// Whether texel `p` of a clump's drawing is the middle of a cross of flowers (one place in each block).
+bool cross_middle(vec2 p, float own) {
+	vec2 block = floor(p / CROSS_BLOCK);
+	vec2 at = block * CROSS_BLOCK + floor(vec2(season_hash(block + own * 71.0 + 3.0),
+		season_hash(block + own * 71.0 + 7.0)) * CROSS_BLOCK);
+	return all(equal(at, floor(p)));
+}
+
+// The depth of a dry crown's cap of snow over column x of a clump's module (px from the column's top), the clump's
+// cap `deep` (its whole depth) and own random: CAP_BUMP-wide bumps across the module.
+float cap_depth(float x, float deep, float own) {
+	float span = 30.0 / 3.0;
+	float dep = 0.0;
+	for (int b = 0; b < 3; b++) {
+		float r1 = season_hash(vec2(float(b) * 3.1, own * 57.0 + 1.0));
+		float r2 = season_hash(vec2(float(b) * 5.7, own * 57.0 + 2.0));
+		float r3 = season_hash(vec2(float(b) * 7.3, own * 57.0 + 3.0));
+		float cx = span * (float(b) + 0.5) + (r1 - 0.5) * 0.5 * span;
+		float bw = span * (0.6 + 0.25 * r2) + 1.0;
+		float h = deep * (0.75 + 0.45 * r3);
+		float f = (x - cx) / bw;
+		dep = max(dep, h * sqrt(max(0.0, 1.0 - f * f)));
+	}
+	return dep;
+}
+
+// How far below the rachis a frond's snow reaches at `along` px (winter23.frond_snow's lumps: one every FSNOW_LUMP_W
+// px, its own random `own`).
+float frond_hang(float along, float len, float own) {
+	float n = max(1.0, round(len / FSNOW_LUMP_W));
+	float step = len / n;
+	float k = floor(along / step);
+	float hang = 0.0;
+	for (int i = -1; i <= 1; i++) {
+		float j = k + float(i);
+		if (j < 0.0 || j >= n) {
+			continue;
+		}
+		float c = step * (j + 0.5) + (season_hash(vec2(j, own * 31.0)) * 2.0 - 1.0);
+		float hw = step * 0.55 + 0.5;
+		float f = (along - c) / hw;
+		hang = max(hang, FSNOW_LUMP * (0.6 + 0.6 * season_hash(vec2(j * 1.7, own * 29.0 + 4.0)))
+			* sqrt(max(0.0, 1.0 - f * f)));
+	}
+	return hang;
+}
+
+// A ball of snow's normal at `e` (px from its middle, y down) of a ball of radius rb as flat as fl, in the view's frame
+// (x right, y up the screen, z toward the camera: bare23.ball_parts').
+vec3 ball_normal(vec2 e, float rb, float fl) {
+	vec2 q = vec2(e.x, -e.y / fl) / max(rb, 0.8);
+	return vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
+}
+
+// Whether the pixel at `e` of a ball of snow is drawn: inside it (ball_parts' rule) and come with the snow (its normal
+// up past th in the world: up_k the world's up in the view's frame).
+bool ball_shown(vec2 e, float rb, float fl, vec3 up_k, float th) {
+	vec2 f = vec2(e.x, e.y / fl);
+	return dot(f, f) <= rb * rb + 0.3 && dot(ball_normal(e, rb, fl), up_k) >= th;
+}
+
+// A stump's and a piece of wood's snow (the pictures': stump23.snow_layer, stumps24.snow_on_break24, logs23.snow_pass)
+// shows from STUMP_WINTER of snow cover on, all at once, as their pictures' winter row (tree.gdshader's); none on the
+// hot zones'.
+const float STUMP_WINTER = 0.3;
+// A cushion of snow on a stump's cut (stump23's LAYER; TreeVolumes._cushions lays its card): a layer CUSHION_T x the
+// cut's radius thick (CUSHION_T_LO..CUSHION_T_HI px), flat on top and its edge rounded (1 - u^8, u its place out to the
+// edge), its outline wobbling CUSHION_WOB; a bump on it (three on a cut 3.5 px across or more, two over its back half)
+// CUSHION_BUMP_H x its thickness high and CUSHION_BUMP_S x the cut's radius wide; its footprint the cut's disc reaching
+// CUSHION_OVER px over its near rim; lit by its own normal, CUSHION_LIT more. On a broken trunk's slanted break
+// (BREAK_BIT, stumps24.snow_on_break24) CUSHION_BREAK as thick, its foot rising with the break.
+const float CUSHION_T = 0.14;
+const float CUSHION_T_LO = 0.9;
+const float CUSHION_T_HI = 2.6;
+const vec2 CUSHION_BUMP_H = vec2(0.4, 0.8);
+const vec2 CUSHION_BUMP_S = vec2(0.2, 0.3);
+const float CUSHION_OVER = 0.7;
+const float CUSHION_WOB = 0.06;
+const float CUSHION_LIT = 0.2;
+const float CUSHION_BREAK = 0.85;
+// The columns a cushion's pixel is looked for in (cushion_hit): its footprint's depth in this many steps, the nearest
+// found to a sixteenth of one.
+const int CUSHION_STEPS = 24;
+// A piece of wood's layer of snow (logs23's SNOW_T): over its top where its normal is up past LAYER_N0, LAYER_K x its
+// radius thick (LAYER_LO..LAYER_HI px; LAYER_THIN_T at most on one thinner than LAYER_THIN px), thinning to nothing
+// (a square root) as its side turns down, none thinner than LAYER_MIN px; lit by its normal tipped LAYER_TIP up,
+// LAYER_LIT more.
+const float LAYER_N0 = 0.62;
+const float LAYER_K = 0.28;
+const float LAYER_LO = 0.8;
+const float LAYER_HI = 2.4;
+const float LAYER_THIN = 1.6;
+const float LAYER_THIN_T = 0.9;
+const float LAYER_MIN = 0.2;
+const float LAYER_TIP = 0.6;
+const float LAYER_LIT = 0.2;
+
+// Whether a stump's or a piece's snow shows on a tree of `year`.
+bool stump_winter(int year) {
+	return year != YEAR_HOT && snow_amount >= STUMP_WINTER;
+}
+
+// The thickness (px) of a piece of wood's layer of snow where its normal is up ny, its radius r px (0: none).
+float layer_t(float ny, float r) {
+	float th = clamp(LAYER_K * r, LAYER_LO, LAYER_HI);
+	th = r < LAYER_THIN ? min(th, LAYER_THIN_T) : th;
+	float q = clamp((ny - LAYER_N0) / (1.0 - LAYER_N0), 0.0, 1.0);
+	float t = th * sqrt(q);
+	return t > LAYER_MIN ? t : 0.0;
+}
+
+// A cushion's footprint's radii (px: right, toward the camera) over a cut of radius rc.
+vec2 cushion_radii(float rc) {
+	return vec2(rc, rc + CUSHION_OVER / view_squash);
+}
+
+// A cushion's bump i (its own random h, its footprint's radii rr, its thickness t0, its cut's radius rc): its middle
+// (px from the footprint's middle: x right, y toward the camera), height and width (px); none (its width 0) past the
+// bumps it has.
+vec4 cushion_bump(int i, float h, vec2 rr, float t0, float rc) {
+	if (i > 0 && rc < 3.5) {
+		return vec4(0.0);
+	}
+	float fi = float(i);
+	float a = season_hash(vec2(fi * 3.7 + 1.0, h * 131.0));
+	a = i < 2 ? PI * mix(1.1, 1.9, a) : TAU * a;
+	float q = mix(0.25, 0.65, season_hash(vec2(fi * 5.3 + 2.0, h * 131.0)));
+	return vec4(q * rr.x * cos(a), q * rr.y * sin(a),
+		t0 * mix(CUSHION_BUMP_H.x, CUSHION_BUMP_H.y, season_hash(vec2(fi * 7.1 + 3.0, h * 131.0))),
+		rc * mix(CUSHION_BUMP_S.x, CUSHION_BUMP_S.y, season_hash(vec2(fi * 9.9 + 4.0, h * 131.0))));
+}
+
+float cushion_bumped(vec2 p, vec4 b) {
+	if (b.w <= 0.0) {
+		return 0.0;
+	}
+	vec2 d = p - b.xy;
+	return b.z * exp(-dot(d, d) / (2.0 * b.w * b.w));
+}
+
+// A cushion's thickness (px) at p (px from its footprint's middle: x right, y toward the camera), -1 outside it: rr its
+// footprint's radii, t0 its thickness, w its outline's wobble's phases, b0..b2 its bumps.
+float cushion_t(vec2 p, vec2 rr, float t0, vec2 w, vec4 b0, vec4 b1, vec4 b2) {
+	vec2 e = p / rr;
+	float th = atan(e.y, abs(e.x) < 1e-5 ? 1e-5 : e.x);
+	float u = length(e) / (1.0 + CUSHION_WOB * (0.6 * sin(3.0 * th + w.x) + 0.4 * sin(5.0 * th + w.y)));
+	if (u >= 1.0) {
+		return -1.0;
+	}
+	float u4 = u * u;
+	u4 *= u4;
+	return t0 * sqrt(max(1.0 - u4 * u4, 0.0)) + cushion_bumped(p, b0) + cushion_bumped(p, b1) + cushion_bumped(p, b2);
+}
+
+// The nearest column (its place toward the camera from the footprint's middle, px) of a cushion over the pixel at s
+// (px from the cut's middle on the screen: x right, y down), -1e4 for none. Each column stands on the cut from a
+// quarter of a px over its top to half a px under its foot (stump23.snow_layer's), its foot `a` px down the screen a px
+// toward the camera, rising g.x a px right (the cut's slope, g.y toward the camera, in a).
+float cushion_hit(vec2 s, vec2 rr, float t0, vec2 g, vec2 w, vec4 b0, vec4 b1, vec4 b2) {
+	vec2 rw = rr * (1.0 + CUSHION_WOB);
+	float f = 1.0 - s.x * s.x / (rw.x * rw.x);
+	if (f <= 0.0) {
+		return -1e4;
+	}
+	float a = max(view_squash - view_slope * g.y, 0.2);
+	float c0 = CUSHION_OVER * 0.5 - view_slope * g.x * s.x;
+	float zm = rw.y * sqrt(f);
+	float dz = 2.0 * zm / float(CUSHION_STEPS);
+	for (int i = 0; i <= CUSHION_STEPS; i++) {
+		float z = zm - float(i) * dz;
+		// A column's foot over the pixel by more than half a px: so are those behind it.
+		if (s.y > c0 + z * a + 0.5) {
+			return -1e4;
+		}
+		float t = cushion_t(vec2(s.x, z), rr, t0, w, b0, b1, b2);
+		if (t >= 0.0 && s.y >= c0 + z * a - view_slope * t - 0.25) {
+			// The nearest: between it and the one in front of it.
+			float lo = z;
+			float hi = i == 0 ? z : z + dz;
+			for (int j = 0; j < 4; j++) {
+				float m = 0.5 * (lo + hi);
+				float tm = cushion_t(vec2(s.x, m), rr, t0, w, b0, b1, b2);
+				if (tm >= 0.0 && s.y >= c0 + m * a - view_slope * tm - 0.25) {
+					lo = m;
+				} else {
+					hi = m;
+				}
+			}
+			return lo;
+		}
+	}
+	return -1e4;
+}
+
+// A cushion's normal at p (px from its footprint's middle) in the view's frame (x right, y up, z toward the camera),
+// on a cut rising g: by its thickness's slope over 0.08 px (none where steeper than 40), as stump23.snow_layer's.
+vec3 cushion_normal(vec2 p, vec2 rr, float t0, vec2 g, vec2 w, vec4 b0, vec4 b1, vec4 b2) {
+	vec2 d = vec2(0.04, 0.0);
+	float tx = (cushion_t(p + d, rr, t0, w, b0, b1, b2) - cushion_t(p - d, rr, t0, w, b0, b1, b2)) / 0.08;
+	float tz = (cushion_t(p + d.yx, rr, t0, w, b0, b1, b2) - cushion_t(p - d.yx, rr, t0, w, b0, b1, b2)) / 0.08;
+	tx = abs(tx) < 40.0 ? tx : 0.0;
+	tz = abs(tz) < 40.0 ? tz : 0.0;
+	return normalize(vec3(-tx - g.x, 1.0, -tz - g.y));
+}

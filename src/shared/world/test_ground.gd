@@ -813,7 +813,7 @@ func _house(x: int, z: int, out: Array) -> void:
 
 
 ## What column x, z has over its plain fill: [from y, to y (inclusive), material,
-## natural flags] each, written in order.
+## natural flags, optionally the form of the top block (WorldData.forms)] each, written in order.
 func extras(x: int, z: int) -> Array:
 	var g := ground
 	var out := []
@@ -1052,6 +1052,13 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 			for y in range(e[0], e[1] + 1):
 				c.cells[y * layer + col] = e[2]
 				c.natural[y * layer + col] = e[3]
+			# A row's optional fifth field: the form (WorldData.forms) of its top block.
+			if e.size() > 4 and WorldData.form_kind(e[4]) != WorldData.FORM_CUBE:
+				var cell := Vector3i(key.x * CHUNK + lx, e[1], z)
+				world.forms[cell] = e[4]
+				if not world.form_chunks.has(key):
+					world.form_chunks[key] = {}
+				world.form_chunks[key][cell] = true
 		var bed: Array = farm_bed(key.x * CHUNK + lx, z)
 		if not bed.is_empty():
 			c.cells[ground * layer + col] = bed[0]

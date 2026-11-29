@@ -204,6 +204,13 @@ func _test_requests() -> void:
 	_check(req._rule(Protocol.SIGN_WRITE, [far_sign.cell, "too far"]) == false and req._rule(Protocol.SIGN_TURN, [far_sign.cell]) == false,
 		"a sign out of reach is neither written nor turned")
 	_check(req.PACED.has(Protocol.SIGN_WRITE) and req.PACED.has(Protocol.SIGN_TURN), "writing and turning take the hands' time")
+	# Things on a table (Protocol.TOP_TAP): only cells, only a table in reach, nothing for a table not held.
+	var far_table: Dictionary = p[0].placed.put("tools:table", Vector3i(28, 2, 24))
+	a.inventory.add("tools:table_jug", 1)
+	_check(req._rule(Protocol.TOP_TAP, [far_table.cell, far_table.cell]) == false and req._rule(Protocol.TOP_TAP, [far_table.cell]) == null
+		and req._rule(Protocol.TOP_TAP, [far_table.cell, "x"]) == null, "a table out of reach takes nothing, a tap with no cell is refused")
+	_check(req._rule(Protocol.TOP_TAP, [sign.cell, sign.cell]) == false, "a sign is no table")
+	_check(req.PACED.has(Protocol.TOP_TAP), "setting a thing on a table takes the hands' time")
 	_check(req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, 4]) == null and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, -1]) == null
 		and req._rule(Protocol.PROP_MOVE, [sign.cell, "x", 1]) == null and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell]) == null,
 		"a thing is not moved with a turn out of bounds or a place that is no cell")

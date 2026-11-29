@@ -715,7 +715,14 @@ const SHOTS := {
 	# The house from the south: a wreath on its doors, a hide and a framed flower hung on its wall.
 	"ground-house-wreath": {"time": 0.42, "season": 1, "at": [70, -43], "hide": ["chunks: grass"], "wreath": "tools:door_wreath",
 		"hang": [["tools:wall_hide", 68, -48], ["plants:flower_frame", 72, -48]]},
+	# Things on the tables (Placed.tap_top): a laid wooden table, a stone one with a candlestick lit; by day and at night.
+	"table-things": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_jug"], "top_lit": 1}], ["tools:stool", [-3.5, 0.0]]]},
+	"table-things-night": {"time": 0.95, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_candle"], "top_lit": 9}], ["tools:stool", [-3.5, 0.0]]]},
 	"furniture-new": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:wooden_chair", [-6.0, -3.0]], ["tools:iron_chair", [-4.0, -3.0]], ["tools:wooden_bench", [-1.0, -3.0]], ["tools:stone_bench", [3.0, -3.0]], ["tools:brine_tub", [6.0, -3.0]], ["tools:brick_stove", [8.0, -3.0]], ["tools:stone_table", [-7.0, 2.0]], ["tools:stone_bed", [-4.0, 2.0]], ["tools:iron_bed", [3.0, 2.0]], ["tools:iron_safe", [6.0, 2.0]], ["tools:hide_rug", [-6.0, 6.0]], ["tools:wall_hide", [-2.0, 6.0]], ["plants:flower_frame", [0.0, 6.0]]]},
+	# The bookcases (2026-11-29) beside a cupboard on a meadow, grass hidden; the wall shelf on the house's south wall.
+	"bookcases": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:cupboard", [-4.0, -2.0]], ["tools:bookcase", [-2.0, -2.0]], ["tools:wide_bookcase", [0.5, -2.0]], ["tools:wall_shelf", [3.5, -2.0]]]},
+	"ground-house-shelf": {"time": 0.42, "season": 1, "at": [70, -43], "hide": ["chunks: grass"],
+		"hang": [["tools:wall_shelf", 68, -48], ["tools:wall_hide", 72, -48]]},
 	# The snowman (2026-11-23) on two by two cells in a snowy meadow, grass hidden, and the stages it melts in.
 	"snowman": {"time": 0.42, "season": 3, "snow": 0.6, "find": "meadow", "hide": ["chunks: grass"], "put": [["plants:snowman", [-1.0, -3.0]]]},
 	"snowman-melting": {"time": 0.42, "season": 3, "snow": 0.6, "find": "meadow", "hide": ["chunks: grass"], "put": [["plants:snowman", [-3.0, -3.0], 0.0],
@@ -1655,12 +1662,16 @@ const SHOTS := {
 	"ground-show-zoo-south": {"time": 0.42, "season": 1, "at": [208, 26]},
 	"ground-show-zoo-hunters": {"time": 0.42, "season": 1, "at": [278, 14]},
 	# The manor (TestManor): the house and its yard from the south (with its garden, and with
-	# the grass hidden), its floors cut open, its back yard, its gate, a night inside.
+	# the grass hidden), its floors cut open, its back yard, its gate, a night inside; its roof of
+	# ramps and gables from the south-west.
 	"ground-manor": {"time": 0.42, "season": 1, "at": [75, -72], "xray": false},
 	"ground-manor-ground-floor": {"time": 0.42, "season": 1, "at": [73, -80], "y": 23, "hide": ["chunks: grass"],
 		"build_mode": "draw", "stroke": false, "kind": "cube", "height": 4, "touch": true, "build_floor": 0},
 	"ground-manor-upper-floor": {"time": 0.42, "season": 1, "at": [73, -84], "y": 27, "hide": ["chunks: grass"], "cut": 2},
+	# The manor's study with its bookcases (2026-11-29).
+	"ground-manor-study": {"time": 0.42, "season": 1, "at": [79, -81], "y": 27, "hide": ["chunks: grass"], "cut": 2},
 	"ground-manor-back": {"time": 0.42, "season": 1, "at": [68, -92], "hide": ["chunks: grass"]},
+	"ground-manor-roof": {"time": 0.42, "season": 1, "at": [75, -72], "xray": false, "turn": 1, "hide": ["chunks: grass"]},
 	"ground-manor-gate": {"time": 0.42, "season": 1, "at": [84, -58], "hide": ["chunks: grass"]},
 	"ground-manor-night": {"time": 0.95, "season": 1, "moon": 0.0, "at": [73, -80], "y": 23, "hide": ["chunks: grass"],
 		"build_mode": "draw", "stroke": false, "kind": "cube", "height": 4, "touch": true, "build_floor": 0},
