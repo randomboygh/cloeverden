@@ -416,6 +416,9 @@ const SCHEMAS := {
 		"rise": {"type": "float", "min": 0.0},
 		"spread": {"type": "vec3"},
 		"small": {"type": "bool", "default": false},
+		# The file of its looks in 3D in its bundle (the client's TreeVolumes, written by
+		# tools/art/trees/src/export_bush.py), "" none: drawn as leaf clusters (Foliage.bushes).
+		"volume": {"type": "string", "default": ""},
 		"fruit": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"fruit_count": {"type": "list", "of": "int", "len": 2, "min": 0, "default": [0, 0]},
 		"twigs": {"type": "int", "min": 0, "default": 0},
