@@ -1,0 +1,23 @@
+# Recipes of the "Tableware" bundle, things for a table: the jug and the mugs are raw pots from the potter's wheel
+# fired in the kiln, the candlestick forged round a candle; the vase and the bread are made in the plant bundles
+# of their flowers and grain (plants/evening_primrose, plants/ears).
+- id: table_jug
+  title: "[tools.recipes.table_jug]"
+  makes: table_jug
+  needs: {raw_pot: 2}
+  at: kiln
+  process: smelt
+  time: 6
+- id: table_cups
+  title: "[tools.recipes.table_cups]"
+  makes: table_cups
+  needs: {raw_pot: 1}
+  at: kiln
+  process: smelt
+  time: 6
+- id: table_candle
+  title: "[tools.recipes.table_candle]"
+  makes: table_candle
+  needs: {materials:iron_bar: 1, tallow_candle: 1}
+  at: anvil
+  time: 4

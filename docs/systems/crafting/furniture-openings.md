@@ -31,7 +31,8 @@ wreath (an item with `wreath`) held in the hand is hung on a door at a tap (`Pla
 keeps it (`wreath` in its record and save), Props draws it on the door's first leaf (`_with_wreath`) so it swings with
 the door, and the door taken up gives it back. **Things on a table** (2026-11-29, the manor's additions; the user's
 picks 1А–4Б): a table and a stone table have `tabletop` (the voxel level of their top) and bear one thing on each of
-their cells; a jug, mugs, bread in a bowl, a vase of flowers and a candlestick have `on_table`. Held in the hand, a
+their cells; a jug, mugs, bread in a bowl, a vase of flowers and a candlestick (the bundle `tools/tableware`; the vase and the
+bread are made by recipes of `plants/evening_primrose` and `plants/ears`) have `on_table`. Held in the hand, a
 tap on a table sets the thing on the cell tapped (`Protocol.TOP_TAP` [table's cell, cell tapped] → `Placed.tap_top`,
 `PACED`, land rights "build"); a tap on a thing there takes it back into the bag, but a thing with `top_light` (the
 candlestick) is lit or put out instead and comes back with the table taken up. The table keeps them as `top` (an id or

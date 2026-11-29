@@ -35,6 +35,7 @@ content/tools/
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)
   stairs/ door/ window/ furniture/ fireplace/   building: a staircase, doors 1×2, 2×2, 2×3, windows 1×1, 1×2, 2×1, 2×2, 3×2,
                                 furniture (a table, a stool, a bed, a cupboard, a wide cupboard, a barrel, a rug), a fireplace
+  tableware/                    things set on a table (a jug, mugs, bread, a vase, a candlestick lit by a tap: `on_table`, `top_light`)
                                 a bundle per item:
     bundle.yaml                 title
     data/items.yaml             the item(s): a tool (tool, power, swing, reach, durability, repair) or a station (prop)

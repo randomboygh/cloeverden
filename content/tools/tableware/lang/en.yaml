@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Tableware"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Jug"
+"[tools.items.table_jug.about]": "A fired clay jug. Set it on a table."
+"[tools.items.table_cups]": "Mugs"
+"[tools.items.table_cups.about]": "Two glazed mugs. Set them on a table."
+"[tools.items.table_bread]": "Bread in a bowl"
+"[tools.items.table_bread.about]": "A round loaf in a wooden bowl. Set it on a table."
+"[tools.items.table_vase]": "Vase of flowers"
+"[tools.items.table_vase.about]": "A blue vase with field flowers. Set it on a table."
+"[tools.items.table_candle]": "Candlestick"
+"[tools.items.table_candle.about]": "An iron candlestick with a candle. Set it on a table; a tap lights it or puts it out."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Jug"
+"[tools.recipes.table_cups]": "Mugs"
+"[tools.recipes.table_candle]": "Candlestick"
