@@ -1446,6 +1446,8 @@ func report_lines() -> Array:
 		["place", Lang.f("Light: day %.2f, moon %.2f%s", [sky.daylight, sky.moon, " (picked)" if clock.moon_pin >= 0.0 or sky.moon_override >= 0.0 else ""])],
 		["place", Lang.f("Air: %.1f°%s", [game.hud.air(), " (picked)" if clock.air_pinned() else ""])],
 		["values", Lang.f("Settings: %s", [JSON.stringify(s.values)]), values],
+		["values", "Test settings: %s%s" % ["developer mode, " if s.testing_unlocked else "",
+			JSON.stringify(s.test_changed()) if not s.test_changed().is_empty() else "as they come"]],
 		["mods", "Mods: %s" % "; ".join(mods), ["Mods on:"] + mods + ["Files hash: %s" % Content.playing()]],
 		["device", Lang.f("Device: %s, screen %dx%d, window %dx%d, %s", [OS.get_name(), DisplayServer.screen_get_size().x,
 			DisplayServer.screen_get_size().y, get_viewport().get_visible_rect().size.x,
