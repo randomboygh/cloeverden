@@ -28,12 +28,14 @@ const vec3 SEASON_SNOW[6] = vec3[](vec3(0.251, 0.329, 0.361), vec3(0.455, 0.533,
 const float BLOSSOM_SHARE = 0.8;
 const float CROSS_BLOCK = 5.0;
 // A clump of a dry crown under its cap of snow (winter23.cap2 'crown'): how much by its normal's up (none under
-// CAP_UP0, all from CAP_UP1), how deep as a part of the module (CAP_K0..CAP_K1), its bumps CAP_BUMP px apart, the part
-// of its depth it stands over the leaves' top (CAP_LIFT), its light lifted CAP_LIT.
+// CAP_UP0, all from CAP_UP1), how deep as a part of its module's width (its leaves' columns: CAP_K0..CAP_K1, 0.6 of the
+// pictures' 0.42..0.6: the 3D crown shows the top of every clump on its face, the pictures' bundles hide much of
+// theirs, and its caps came out twice theirs), its bumps CAP_BUMP px apart, the part of its depth it stands over the
+// leaves' top (CAP_LIFT), its light lifted CAP_LIT.
 const float CAP_UP0 = -0.15;
 const float CAP_UP1 = 0.45;
-const float CAP_K0 = 0.42;
-const float CAP_K1 = 0.6;
+const float CAP_K0 = 0.25;
+const float CAP_K1 = 0.36;
 const float CAP_BUMP = 8.0;
 const float CAP_LIFT = 0.3;
 const float CAP_LIT = 0.2;
@@ -45,6 +47,11 @@ const float FSNOW_LUMP = 1.6;
 const float FSNOW_LUMP_W = 5.0;
 const float FSNOW_LIT = 0.2;
 const float FSNOW_DEEP = 4.0;
+// A pine's tuft's cap of snow (winter23.cap2 'ever': (d0 + d1 x the tree's scale) px deep x how level the tuft lies,
+// here the big look's for a tuft lying fairly level: its fronds fan out every way, its own way is not theirs).
+const float TUFT_DEEP = 5.0;
+// Its needles' tops lie up to this many px under the top of the umbrella's ellipse (the tuft's shoulders).
+const float TUFT_REACH = 8.0;
 // The snow on the wood: on what of a tube faces up past 1 - TUBE_SNOW x the snow grown.
 const float TUBE_SNOW = 0.45;
 // A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT).
@@ -76,6 +83,19 @@ float year_leaves(int year) {
 	}
 	return leaf_amount < 0.7 ? max(0.0, leaf_amount - 0.55) / 0.15 * 0.7 : leaf_amount;
 }
+
+// The 3D crown's cards lie several deep where the pictures' bundles lie one or two: it keeps this power of the
+// pictures' share of its leaves (year_leaves), so that it thins as theirs does (half way through autumn as open as
+// their 58 %, its twigs showing at its edges).
+const float FALL_POW = 1.5;
+
+float cards_left(float left) {
+	return left >= 1.0 ? 1.0 : pow(max(left, 0.0), FALL_POW);
+}
+
+// The dry leaves a step darker than the leaf's own (the 3D crown is lit a step over the pictures' on most of it: the
+// dry steps' pale top would wash it out).
+const float DRY_DROP = 1.0;
 
 // Whether a clump or a frond is gone, its rank in autumn (0..1: the outer ones first, each its own random within its
 // quarter, as the pictures' bundles by their rank from the crown's edge) over the leaves left.

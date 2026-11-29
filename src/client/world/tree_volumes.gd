@@ -296,17 +296,22 @@ const MODULE := 30
 
 ## Writes into row `y` of the atlas `a` the tops of the columns of the 8 leaf modules at `at` (a module after another
 ## in a row, MODULE square): in a texel a column, red the first row with a leaf or the dark disc under them (the code's
-## alpha 16 or 32), 255 none; the shader lays a dry crown's cap of snow over them.
+## alpha 16 or 32), 255 none, green how many of the module's columns have one (its width: winter23.cap2 makes a cap
+## as deep as a part of it); the shader lays a dry crown's cap of snow over them.
 static func tops(a: Image, at: Vector2i, y: int) -> void:
 	for m in 8:
+		var top := PackedInt32Array()
+		var wide := 0
 		for x in MODULE:
-			var top := 255
+			top.append(255)
 			for r in MODULE:
 				var c := at + Vector2i(m * MODULE + x, r)
 				if c.x < a.get_width() and c.y < a.get_height() and int(round(a.get_pixelv(c).a * 255.0)) & 48 != 0:
-					top = r
+					top[x] = r
+					wide += 1
 					break
-			a.set_pixel(m * MODULE + x, y, Color(top / 255.0, 0.0, 0.0, 1.0))
+		for x in MODULE:
+			a.set_pixel(m * MODULE + x, y, Color(top[x] / 255.0, wide / 255.0, 0.0, 1.0))
 
 
 ## A look's leaves for the shader (CUSTOM1.w, tree_volume.gdshader's leaf_lift and leaf_light): its clumps' lift as a
@@ -464,8 +469,9 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		for k in surfaces.size():
 			if k > 0 or crown:
 				surfaces[k].add(lk.parts[k], t, Vector2(p.x, p.z), turn, year)
-			if not winter.is_empty():
-				surfaces[k].add(winter[k], t, Vector2(p.x, p.z), turn, year)
+		# The winter's balls of snow go with its wood: the wood's outline pass rings them (balls that touch as one).
+		for part: Dictionary in winter:
+			surfaces[1].add(part, t, Vector2(p.x, p.z), turn, year)
 		var r: Vector3 = lk.reach
 		quads += more
 		lo = lo.min(p + Vector3(-r.z, 0.0, -r.z))
