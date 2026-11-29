@@ -8,6 +8,16 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 
 
+## The species whose young trees (Growth.young_look) are drawn in 3D now (TreeVolumes `young`,
+## the «Отладка» switch on): their stems are not drawn here, nor their crowns by Foliage.
+static var young_3d := {}
+
+
+## Whether the young tree in column `col` is drawn in 3D now (young_3d).
+static func young_drawn(w, col: Vector2i) -> bool:
+	return young_3d.has(w.trees.get(col, -1)) and Growth.young_look(w, col) >= 0
+
+
 ## A log with open sides that continues up into a trunk or crown is a tree trunk. A log
 ## of a tree's own column (`tree`) is one with a side open too: a foot standing against
 ## a higher bank or step still shows its bark, not a block of wood; and whatever is above

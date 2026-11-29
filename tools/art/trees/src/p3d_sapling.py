@@ -39,13 +39,22 @@ STAGES = {
 CONIFERS = ('spruce', 'fir', 'larch', 'pine')
 KEYS = BROADLEAF + CONIFERS
 # a conifer's stage: the stem's height and radii (px; the bottom, the top), its whorls (height on the stem as a part,
-# fronds, their length px), the leader frond's length (px); the fronds droop as the species' tiers x CDROOP; the pine as
-# the others with its own data (its young tree is a little fir too, the user's pick 5Б)
+# fronds, their length px), the leader frond's length (px); the fronds droop as the species' tiers x CDROOP
 CSTAGES = {
-    0: dict(h=9.0, r=(0.6, 0.4), whorls=[(0.36, 5, 3.8), (0.7, 4, 2.8)], leader=3.5),
+    0: dict(h=9.0, r=(0.6, 0.4), whorls=[(0.3, 6, 4.8), (0.64, 5, 3.8)], leader=3.5),
     1: dict(h=16.0, r=(0.8, 0.45), whorls=[(0.22, 6, 7.0), (0.47, 5, 5.6), (0.72, 4, 4.2)], leader=4.0),
 }
 CDROOP = 0.6
+# the pine's, in tufts as its young tree and its grown one: a cap of fronds fanning out from the stem's top round a
+# leader, on the shoot also small caps at the ends of twigs (height on the stem as a part, way round in degrees from the
+# variant's, length px); a cap: (fronds, their length px, droop), lit as the pine's caps are (conifer21's ball: the
+# cap's fronds as one dome, softly from above), its twigs' caps fanning out away from the stem (CAP_FAN degrees)
+PINE_STAGES = {
+    0: dict(h=6.0, r=(0.6, 0.4), twigs=[], cap=(8, 4.5, 0.25), twig_cap=None, leader=3.5),
+    1: dict(h=11.0, r=(0.8, 0.45), twigs=[(0.42, 20.0, 3.5), (0.5, 140.0, 3.5), (0.58, 260.0, 3.5)],
+            cap=(8, 5.0, 0.2), twig_cap=(6, 4.2, 0.3), leader=4.0),
+}
+CAP_FAN = 75.0
 FROND_SRC = 6          # the reference's frond the cards are cut from (p3d_spruce.source: the grown trees' 6)
 SPRIG_R = 3.5          # a dots leaf: the dots within this (px) of one
 W, H, OX, OY = 72, 72, 36, 58
@@ -200,35 +209,48 @@ def conifer_species(key):
     return TR.conifer(key, 0.42, W=440, H=600, seed=11)
 
 
-def frond_steps(t, cd, top, dvec, hy, L):
-    """conifer21.Conifer.module_pixels's steps of a frond card cd (the honest camera: screen y = z - y): the band of
-    the crown's normal where it lies . sun (a whorl's side tilted up more near the top: 45 + 25 hy degrees; the
-    leader's up and toward the camera), the half turned away from the sun a step darker, its strokes and its root
-    darker, its lit tip lighter."""
+def frond_steps(t, cd, top, dvec, hy, L, ball=None, org=(0, 0)):
+    """conifer21.Conifer.module_pixels's steps of a frond card cd at screen org (the honest camera: screen y = z - y):
+    the band of the crown's normal where it lies . sun (a whorl's side tilted up more near the top: 45 + 25 hy degrees;
+    the leader's up and toward the camera; a cap's frond (ball: the cap's middle and radii on the screen) by the dome's
+    normal at each pixel, softly from above, and no darker root: a tuft has nothing above it), the half turned away
+    from the sun a step darker, its strokes and its root darker, its lit tip lighter."""
     UPV = np.array([0.0, 1.0, 0.0])
     if top:
         e = np.array([1.0, 0.0, 0.0]); ncr = unit([0.0, 1.0, 0.6])
     else:
         e = unit(np.cross(dvec, UPV)); out = unit([dvec[0], 0.0, dvec[2]])
         a = math.radians(min(85.0, 45.0 + 25.0 * hy)); ncr = unit(out * math.cos(a) + UPV * math.sin(a))
-    d = float(ncr @ L)
-    b = t.band(d)
+    if ball is not None:
+        import conifer21 as C
+        cx, cy, rx, ry = ball
+        rows, cols = np.mgrid[0:cd.role.shape[0], 0:cd.role.shape[1]]
+        sx = (org[0] + cols + 0.5 - cx) / rx; sy = (org[1] + rows + 0.5 - cy) / ry
+        q = np.maximum(1.0, np.hypot(sx, sy)); sx, sy = sx / q, sy / q
+        sz = np.sqrt(np.maximum(0.0, 1.0 - sx * sx - sy * sy))
+        RIGHT, SUP, VIEW = np.array([1.0, 0, 0]), unit([0.0, 1.0, -1.0]), unit([0.0, 1.0, 1.0])
+        nb = sx[..., None] * RIGHT + (-sy)[..., None] * SUP + sz[..., None] * VIEW + C.BALL_WRAP * UPV
+        d = (nb @ L) / np.linalg.norm(nb, axis=-1)
+        b = t.band_arr(d)
+    else:
+        d = float(ncr @ L)
+        b = t.band(d)
     es = np.array([e[0], e[2] - e[1]])
     nr = np.array([-cd.ax[1], cd.ax[0]])
     onpos = (cd.side > 0) == (float(es @ nr) >= 0)
     el = float(e @ L)
     lit = (onpos if el > 0 else ~onpos) if abs(el) > 0.12 else np.ones(cd.role.shape, bool)
     st = np.where(lit, b, b - 1).astype(float) - (cd.role == 0)
-    if not top: st = np.where(cd.u < 0.3, st - 1, st)
+    if not top and ball is None: st = np.where(cd.u < 0.3, st - 1, st)
     st = np.where((cd.u > 0.68) & lit & (b >= 4) & (cd.role == 1), st + 1, st)
-    st = np.minimum(st, 5 if d < 0.92 else 6)
+    st = np.minimum(st, np.where(d < 0.92, 5, 6))
     return np.clip(st, 0, len(t.ramp) - 1)
 
 
 def conifer_sapling(o):
     import p3d_tubes as PT, p3d_spruce as PS, p3d_broadleaf as B, conifer21 as C
     key, v = o['tree'], o.get('v', 0)
-    st = CSTAGES[o['stage']]
+    st = (PINE_STAGES if key == 'pine' else CSTAGES)[o['stage']]
     deg = float(o.get('deg', 0)); a = math.radians(deg); ca, sa = math.cos(a), math.sin(a)
     t = conifer_species(key)
     PS.ZS_PLACES = 1.0                                   # the honest camera: no depth squash
@@ -250,25 +272,48 @@ def conifer_sapling(o):
     f = S['f']
     droop = C.CSPEC[key][10] * CDROOP
     Lc = f.length / float(np.linalg.norm(PS.cam(PS.branch_dir(math.pi / 2, droop))))
-    fr = []                                              # (root, way, length, top, hy) in the tree's frame
-    hs = [w[0] for w in st['whorls']]
-    for k, (fh, n, ln) in enumerate(st['whorls']):
-        off = rng.uniform(0, math.tau)
-        hy = (fh - hs[0]) / max(1e-6, 1.0 - hs[0])
-        for i in range(n):
-            ph = off + math.tau * (i + rng.uniform(-0.2, 0.2)) / n
-            fr.append((on_stem(fh), PS.branch_dir(ph, droop), ln * rng.uniform(0.85, 1.05), False, hy))
+    fr = []                                  # (root, way, length, top, hy, cap: its middle and radius) in the tree's frame
     top = stem[-1]
-    fr.append((top - np.array([0.0, 0.55 * st['leader'], 0.0]), np.array([0.0, 1.0, 0.0]), st['leader'], True, 1.0))
+    if key == 'pine':
+        caps = [(top, None, st['cap'])]
+        for j, (fh, way, ln) in enumerate(st['twigs']):
+            b = math.radians(turn0 + way); u = unit([math.cos(b), 0.9, math.sin(b)])
+            p0 = on_stem(fh)
+            tw = np.array([p0 + u * ln * q + np.array([0, -0.4 * q * q, 0]) for q in np.linspace(0, 1, 8)])
+            tubes.append(PT.Tube(tw, np.linspace(st['r'][1], 0.42, 8), 'limb', 11 + j))
+            caps.append((tw[-1], math.atan2(tw[-1][2] - p0[2], tw[-1][0] - p0[0]), st['twig_cap']))
+        for P, fan, (n, ln, dr) in caps:
+            off = rng.uniform(0, math.tau)
+            ball = (P + np.array([0.0, 0.35 * ln, 0.0]), ln)
+            for i in range(n):
+                if fan is None:
+                    ph = off + math.tau * (i + rng.uniform(-0.2, 0.2)) / n
+                else:
+                    hw = math.radians(CAP_FAN)
+                    ph = fan + hw * (2 * (i + 0.5) / n - 1) + rng.uniform(-0.15, 0.15)
+                fr.append((P, PS.branch_dir(ph, dr), ln * rng.uniform(0.85, 1.05), False, 1.0, ball))
+    else:
+        hs = [w[0] for w in st['whorls']]
+        for k, (fh, n, ln) in enumerate(st['whorls']):
+            off = rng.uniform(0, math.tau)
+            hy = (fh - hs[0]) / max(1e-6, 1.0 - hs[0])
+            for i in range(n):
+                ph = off + math.tau * (i + rng.uniform(-0.2, 0.2)) / n
+                fr.append((on_stem(fh), PS.branch_dir(ph, droop), ln * rng.uniform(0.85, 1.05), False, hy, None))
+    fr.append((top - np.array([0.0, 0.55 * st['leader'], 0.0]), np.array([0.0, 1.0, 0.0]), st['leader'], True, 1.0,
+               None))
     cards = []
-    for root, way, ln, is_top, hy in fr:
+    for root, way, ln, is_top, hy, cap in fr:
         dv = view(way)
         c = PS.card(S, scr(root), dv, is_top, Lc, roll0=math.radians(o.get('roll', 20.0)), scale=ln / Lc,
                     strokes=o.get('strokes', True), mirror=(not is_top) and dv[0] > 0)
         if c is None: continue
         cd, (X0, Y0) = c
         ys, xs = np.nonzero(cd.role >= 0)
-        tone = frond_steps(t, cd, is_top, dv, hy, L)[ys, xs]
+        ball = None
+        if cap is not None:
+            cs = scr(cap[0]); ball = (cs[0], cs[1], cap[1], cap[1])
+        tone = frond_steps(t, cd, is_top, dv, hy, L, ball, (X0, Y0))[ys, xs]
         r3, t3 = view(root), view(root + ln * way)
         n0, n1 = float(r3[1] + r3[2]), float(t3[1] + t3[2])
         nr = n0 + np.nan_to_num(cd.u[ys, xs], nan=0.5) * (n1 - n0)

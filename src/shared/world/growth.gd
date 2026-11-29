@@ -184,6 +184,26 @@ static func standing_look(w, col: Vector2i, foot: Array = []) -> int:
 	return -1
 
 
+## The look of the young tree (place_young) standing in column `col`, -1 for none: its variant
+## (variant_of), and its stem's foot level in `foot`. Drawn in 3D (TreeVolumes `young`): the
+## pictures draw no young tree.
+static func young_look(w, col: Vector2i, foot: Array = []) -> int:
+	var species: int = w.trees.get(col, -1)
+	if species < 0 or species >= Trees.SPECIES.size():
+		return -1
+	var bits: int = w.log_col(col.x, col.y)
+	if bits == 0:
+		return -1
+	var y0: int = w.level_of(bits & -bits)
+	if not young_at(w, col.x, y0, col.y):
+		return -1
+	if foot.size() == 0:
+		foot.append(y0)
+	else:
+		foot[0] = y0
+	return variant_of(col)
+
+
 ## The stump a felled pictured tree left in column `col` (TreeLooks `stumps`), -1 for none:
 ## a species drawn as pictures with stumps, one cell of log on its foot with nothing over it
 ## (Felling leaves that much; a taller stump, cut before stumps were drawn, stays in cells),

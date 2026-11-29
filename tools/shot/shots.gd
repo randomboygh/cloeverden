@@ -1935,6 +1935,42 @@ static func pictured(name: String) -> Dictionary:
 	return shot
 
 
+## The young trees' rows (young): the species of each, as the 3D mockup's sheets group them.
+const YOUNG_GROUPS := [["oak", "linden", "birch", "poplar", "maple", "red_maple"],
+	["apple", "cherry", "bird_cherry", "rowan", "acacia", "ceiba", "mangrove"], ["spruce", "fir", "larch", "pine"]]
+
+
+## A shot of the young trees (Growth.place_young: a sapling grown its `young` share) named
+## `young-g<group 0..2: YOUNG_GROUPS>[-v<variant>][-t<their own turn>][-c<camera turn>][-h<time x 100>][-s<season>]
+## [-e (the player hidden)]`: the young tree of each species of the group in a row west to east, of that variant
+## (Growth.variant_of) and turned that many eighths (Growth.turn_of), on bare ground, the grass hidden, no
+## interface: for comparing them with the mockup (tools/art/trees/src/p3d_young.py). {} for another name.
+static func young(name: String) -> Dictionary:
+	if not name.begins_with("young-"):
+		return {}
+	var parts := name.substr(6).split("-")
+	var shot := {"time": 0.42, "season": 1, "young_row": 0, "weather": "clear", "clouds": 0.0, "rays": false,
+		"fog": false, "hud": false, "hide": ["chunks: grass"], "xray": false}
+	for p in parts:
+		var n := int(p.substr(1))
+		match p[0]:
+			"g":
+				shot.young_row = n
+			"v":
+				shot.variant = n
+			"t":
+				shot.own_turn = n
+			"c":
+				shot.turn = n
+			"h":
+				shot.time = n / 100.0
+			"s":
+				shot.season = n
+			"e":
+				shot.hide.append("player")
+	return shot
+
+
 ## A shot of the stumps felled trees leave (TreeLooks `stumps`) named
 ## `stumps-g<group 0..2: 7 species each>[-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>]
 ## [-f<fell: the thick tree of each row standing, felled as the shot opens, shot after f ms>][-r (grass shown)]`:

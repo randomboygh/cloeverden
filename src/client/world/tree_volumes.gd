@@ -24,8 +24,10 @@ const Content := preload("res://src/shared/content/content.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const WorldCells := preload("res://src/shared/world/world_cells.gd")
 const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
+const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 
 const CELL := WorldCells.CELL
 ## How many frond drawings and sets of leaf modules the shader takes (its uniform arrays; the broadleaf species of
@@ -47,6 +49,8 @@ static var on := false
 ## (tubes), each {quads, pos, nrm, uv, custom, tone and spheroid (its corners' COLOR but the turn and CUSTOM1, the
 ## same for every tree of the look)}}.
 static var looks := {}
+## The young trees' looks of each species that has them (volume.yaml `young`): species -> one a variant.
+static var young := {}
 ## Species index -> the drawing its looks use (an index of the shader's arrays: a frond's or a set of modules'; 0 for
 ## a bare tree, which has none).
 static var drawing := {}
@@ -70,6 +74,15 @@ static var _read := false
 static func switch(value: bool) -> void:
 	on = value
 	_read_once()
+	_share()
+
+
+## Tells the trunk mesher and Foliage which species' young trees are drawn here now (Trunks.young_3d).
+static func _share() -> void:
+	Trunks.young_3d.clear()
+	if on:
+		for k: int in young:
+			Trunks.young_3d[k] = true
 
 
 ## The materials of tree_volume.gdshader to give the drawings (the crowns', the wood's, the shadows', see _mats), the
@@ -78,6 +91,7 @@ static func use_materials(mats: Array) -> void:
 	_mats.assign(mats)
 	_read = false
 	_read_once()
+	_share()
 
 
 ## Every material the 3D trees are drawn with, the next passes too (TreeHits sets them the trees shaken and falling).
@@ -103,6 +117,7 @@ static func _read_once() -> void:
 ## Reads the 3D looks of every species that has them; false when none has.
 static func setup() -> bool:
 	looks.clear()
+	young.clear()
 	drawing.clear()
 	bark.clear()
 	_uniforms.clear()
@@ -126,30 +141,15 @@ static func setup() -> bool:
 		var c: Array = data.codes
 		var img := Image.create_from_data(int(c[0]), int(c[1]), false, Image.FORMAT_RGBA8,
 			Marshalls.base64_to_raw(str(c[2])))
-		var mine := []
-		for l: Dictionary in data.looks:
-			var r: Array = l.reach
-			var quads := int(l.quads)
-			var wood := int(l.get("tubes", -1))
-			var pos := Marshalls.base64_to_raw(str(l.pos)).to_vector3_array()
-			var nrm := Marshalls.base64_to_raw(str(l.nrm)).to_vector3_array()
-			var uv := Marshalls.base64_to_raw(str(l.uv)).to_vector2_array()
-			var custom := Marshalls.base64_to_raw(str(l.custom)).to_float32_array()
-			var n := pos.size()
-			# The wood's quads last (export_p3d.py): a tube's kind (CUSTOM0.x) is 4.
-			var cut := (quads - wood) * 4
-			if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or wood <= 0 \
-					or wood > quads or int(custom[cut * 4]) % 8 != 4 or (cut > 0 and int(custom[cut * 4 - 4]) % 8 == 4):
-				mine.clear()
-				break
-			var parts := []
-			for b: Vector3i in [Vector3i(0, cut, quads - wood), Vector3i(cut, n, wood)]:
-				parts.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y),
-					"uv": uv.slice(b.x, b.y), "custom": custom.slice(b.x * 4, b.y * 4)})
-			mine.append({"quads": quads, "reach": Vector3(float(r[0]), float(r[1]), float(r[2])), "parts": parts})
+		var mine := _looks(data.looks)
 		if mine.is_empty():
 			push_warning("tree volumes: the looks of %s do not match their quads" % p.volume)
 			continue
+		# The young tree's looks, one a variant (Growth.young_look), if the species has them.
+		var little := _looks(data.young) if data.get("young") is Array else []
+		if data.get("young") is Array and little.size() != TreeLooks.VARIANTS:
+			push_warning("tree volumes: the young looks of %s do not match their quads" % p.volume)
+			little = []
 		if barks.size() >= BARKS:
 			push_warning("tree volumes: no room for the bark of %s" % p.volume)
 			continue
@@ -169,6 +169,8 @@ static func setup() -> bool:
 		else:
 			continue
 		looks[i] = mine
+		if not little.is_empty():
+			young[i] = little
 		bark[i] = pics.size()
 		barks.append(data.bark)
 		# A broadleaf's crown lumps' normal maps: where in its codes, how many a row (none: 0, the oak's rule), how
@@ -182,7 +184,7 @@ static func setup() -> bool:
 		# radius) and its leaves.
 		var tone := Color(TreeSprites.ramp_rows.get(i, 0) / 255.0, drawing[i] / 255.0, bark[i] / 255.0, 0.0)
 		var leaves := leaf_word(data)
-		for lk: Dictionary in mine:
+		for lk: Dictionary in mine + little:
 			var r: Vector3 = lk.reach
 			var one := PackedFloat32Array([r.x, r.y, r.z, leaves]).to_byte_array()
 			for part: Dictionary in lk.parts:
@@ -255,6 +257,33 @@ static func setup() -> bool:
 	return true
 
 
+## The looks of a list of volume.yaml (`looks`, `young`) as `looks` keeps them, [] if one does not match its quads.
+static func _looks(list: Array) -> Array:
+	var mine := []
+	for l: Variant in list:
+		if not l is Dictionary or not l.get("reach") is Array or (l.reach as Array).size() != 3:
+			return []
+		var r: Array = l.reach
+		var quads := int(l.get("quads", 0))
+		var wood := int(l.get("tubes", -1))
+		var pos := Marshalls.base64_to_raw(str(l.get("pos", ""))).to_vector3_array()
+		var nrm := Marshalls.base64_to_raw(str(l.get("nrm", ""))).to_vector3_array()
+		var uv := Marshalls.base64_to_raw(str(l.get("uv", ""))).to_vector2_array()
+		var custom := Marshalls.base64_to_raw(str(l.get("custom", ""))).to_float32_array()
+		var n := pos.size()
+		# The wood's quads last (export_p3d.py): a tube's kind (CUSTOM0.x) is 4.
+		var cut := (quads - wood) * 4
+		if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or wood <= 0 \
+				or wood > quads or int(custom[cut * 4]) % 8 != 4 or (cut > 0 and int(custom[cut * 4 - 4]) % 8 == 4):
+			return []
+		var parts := []
+		for b: Vector3i in [Vector3i(0, cut, quads - wood), Vector3i(cut, n, wood)]:
+			parts.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y),
+				"uv": uv.slice(b.x, b.y), "custom": custom.slice(b.x * 4, b.y * 4)})
+		mine.append({"quads": quads, "reach": Vector3(float(r[0]), float(r[1]), float(r[2])), "parts": parts})
+	return mine
+
+
 ## A look's leaves for the shader (CUSTOM1.w, tree_volume.gdshader's leaf_lift and leaf_light): its clumps' lift as a
 ## part of the oak's (volume.yaml's `lift`), in thousandths, + 4096 x (its leaves' light off the oak's rule, `light`,
 ## in quarter steps + 16).
@@ -316,10 +345,17 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		var species: int = w.trees.get(c, -1)
 		if not looks.has(species):
 			continue
+		var lk: Dictionary
 		var i := Growth.standing_look(w, c, foot)
-		if i < 0:
+		if i >= 0:
+			lk = looks[species][i]
+		elif young.has(species):
+			i = Growth.young_look(w, c, foot)
+			if i < 0:
+				continue
+			lk = young[species][i]
+		else:
 			continue
-		var lk: Dictionary = looks[species][i]
 		if quads + lk.quads > MAX_QUADS:
 			break
 		var p := Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL
