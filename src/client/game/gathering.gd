@@ -175,6 +175,8 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb]", [title, "[close_n2]" if e.get("open", false) else "[open]"])
 		if e.items != null:
 			return Lang.f("[lmb_open]", [title])
+		if Placed.is_well(e):
+			return Lang.f("[lmb]", [title, "[draw_water_n2]"])
 		if Placed.is_catcher(e):
 			var held: String = game.character.held()
 			return Lang.f("[lmb]", [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]),
@@ -203,7 +205,7 @@ func describe(target: Dictionary) -> String:
 
 
 ## Gathers `target` (see target_at) with what is in the hand in use: a placed thing
-## opens (a door swings, a sign shows its text, a light is taken up, a bed is lain in to sleep: Protocol.LIE_IN; a stool is sat on: Protocol.SIT_ON; a rain catcher is drunk from or a vessel filled there: Protocol.PROP_DRINK; parts of a house are taken up only in the build mode, BuildMode), the rest is WorldActions.gather through the server. True if anything was done
+## opens (a door swings, a sign shows its text, a light is taken up, a bed is lain in to sleep: Protocol.LIE_IN; a stool is sat on: Protocol.SIT_ON; a rain catcher is drunk from or a vessel filled there, a well drawn from: Protocol.PROP_DRINK; parts of a house are taken up only in the build mode, BuildMode), the rest is WorldActions.gather through the server. True if anything was done
 ## (over the loop the reply is in at once; over a socket it is false until then).
 func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_door(target.prop):
@@ -231,6 +233,12 @@ func gather(target: Dictionary) -> bool:
 		return false
 	if target.has("prop") and Placed.is_light(target.prop):
 		# A light set down is taken, moved and turned only in the build mode, like furniture.
+		return false
+	if target.has("prop") and Placed.is_well(target.prop):
+		var up = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
+		if up.done and up.value is bool and up.value:
+			game.sound.play("splash", Placed.center(target.prop), 1.0, 0.6)
+			return true
 		return false
 	if target.has("prop") and Placed.is_catcher(target.prop):
 		var drawn = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])

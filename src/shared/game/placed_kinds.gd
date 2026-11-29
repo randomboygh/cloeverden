@@ -590,6 +590,11 @@ static func is_catcher(e: Dictionary) -> bool:
 	return e.has("water")
 
 
+## Whether `e` is a well (its item's `draws_with`).
+static func is_well(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("draws_with", "") != ""
+
+
 ## The share of its `rain_water` rain catcher `e` holds, 0..1.
 static func water_share(e: Dictionary) -> float:
 	var most: float = Items.get_item(e.item).get("rain_water", 0.0)

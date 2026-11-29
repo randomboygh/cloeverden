@@ -96,6 +96,7 @@ const NAMES := {
 	"items.fills_salty_to": ["[field.items.fills_salty_to]", "[field.items.fills_salty_to.about]"],
 	"items.holds": ["[field.items.holds]", "[field.items.holds.about]"],
 	"items.rain_water": ["[field.items.rain_water]", "[field.items.rain_water.about]"],
+	"items.draws_with": ["[field.items.draws_with]", "[field.items.draws_with.about]"],
 	"items.fuel_max": ["[field.items.fuel_max]", "[field.items.fuel_max.about]"],
 	"items.fuel_start": ["[field.items.fuel_start]", "[field.items.fuel_start.about]"],
 	"items.fuel": ["[field.items.fuel]", "[field.items.fuel.about]"],

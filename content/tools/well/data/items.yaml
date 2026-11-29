@@ -1,0 +1,30 @@
+# Items of the "Well" bundle of the "Tools and crafting" mod. The well (prop: well) stands on two by two cells: endless
+# fresh water, drawn up only with a bucket in the bag (`draws_with`): a tap there drinks one's fill and tops up every
+# vessel of fresh water in the bag (src/shared/game/placed_fires.gd, draw_from_well). The bucket is a vessel like the
+# waterskin ("Waterskin" bundle), filled at fresh water, at a well or by the rain and drunk from the bag, holding more
+# and heavy when full. Fields are as for the core items (content/core/data/items.yaml).
+- id: well
+  title: "[tools.items.well]"
+  description: "[tools.items.well.about]"
+  weight: 30.0
+  stack: 1
+  icon: well
+  model: well
+  prop: well
+  draws_with: bucket
+- id: bucket
+  title: "[tools.items.bucket]"
+  description: "[tools.items.bucket.about]"
+  weight: 0.9
+  stack: 1
+  icon: bucket
+  fills_to: bucket_full
+- id: bucket_full
+  title: "[tools.items.bucket_full]"
+  description: "[tools.items.bucket_full.about]"
+  weight: 4.2
+  stack: 1
+  icon: bucket_full
+  drink: 200
+  holds: 200
+  empties_to: bucket

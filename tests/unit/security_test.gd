@@ -287,6 +287,10 @@ func _test_requests() -> void:
 	_check(req._rule(Protocol.PROP_DRINK, [far_rain.cell]) == false and far_rain.water == 100.0 and req._rule(Protocol.PROP_DRINK, ["x"]) == null
 		and req._rule(Protocol.PROP_DRINK, [sign.cell]) == false and req.PACED.has(Protocol.PROP_DRINK),
 		"no drink from a rain catcher out of reach, of a cell that is none or of a thing that is no catcher; drinking takes the hands' time")
+	var far_well: Dictionary = p[0].placed.put("tools:well", Vector3i(34, 2, 34))
+	a.give("tools:bucket", 1)
+	_check(not far_well.is_empty() and req._rule(Protocol.PROP_DRINK, [far_well.cell]) == false and a.vitals.water == 10.0,
+		"no drawing from a well out of reach")
 	_check(req._rule(Protocol.GESTURE, ["dance_forever"]) == false and a.gesture == "" and req._rule(Protocol.GESTURE, [3]) == null,
 		"no gesture of a name that is none, or of no name")
 	var now := Time.get_ticks_msec() / 1000.0

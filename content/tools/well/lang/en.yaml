@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/well/bundle.yaml
+"[tools.well.bundle]": "Well"
+
+# content/tools/well/data/items.yaml
+"[tools.items.well]": "Well"
+"[tools.items.well.about]": "A stone well with a windlass. Never runs dry: with a bucket in the bag, drink your fill and top up every vessel."
+"[tools.items.bucket]": "Bucket"
+"[tools.items.bucket.about]": "A wooden bucket. Draw water at a well, or fill it at fresh water."
+"[tools.items.bucket_full]": "Bucket of water"
+"[tools.items.bucket_full.about]": "A full bucket: lots of water, but heavy."
+
+# content/tools/well/data/recipes.yaml
+"[tools.recipes.well]": "Well"
+"[tools.recipes.bucket]": "Bucket"

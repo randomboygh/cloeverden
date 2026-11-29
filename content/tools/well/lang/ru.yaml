@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/well/bundle.yaml
+"[tools.well.bundle]": "Колодец"
+
+# content/tools/well/data/items.yaml
+"[tools.items.well]": "Колодец"
+"[tools.items.well.about]": "Каменный колодец с воротом. Вода не кончается: с ведром в сумке напьёшься досыта и наполнишь все ёмкости."
+"[tools.items.bucket]": "Ведро"
+"[tools.items.bucket.about]": "Деревянное ведро. Набирай воду из колодца или в пресном водоёме."
+"[tools.items.bucket_full]": "Ведро воды"
+"[tools.items.bucket_full.about]": "Полное ведро: воды много, но оно тяжёлое."
+
+# content/tools/well/data/recipes.yaml
+"[tools.recipes.well]": "Колодец"
+"[tools.recipes.bucket]": "Ведро"

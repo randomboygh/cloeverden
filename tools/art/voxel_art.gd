@@ -74,6 +74,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return rain_catcher()
 		"rain_barrel":
 			return rain_barrel()
+		"well":
+			return well()
 		"dye_vat":
 			return dye_vat()
 		"post":
@@ -1781,6 +1783,86 @@ static func rain_barrel() -> VoxelModel:
 				if y == 7:
 					c = wood * (1.12 if (x + z) % 3 != 0 else 0.9)
 				m.set_voxel(Vector3i(x, y, z), c)
+	return m
+
+
+## A well on two by two cells: a ring of stones in courses with dark water deep in it, two
+## posts with a windlass between them (a crank to the east, rope wound round it), the
+## rope hanging down to a hook over the water and a gable roof of planks along the windlass.
+static func well() -> VoxelModel:
+	var m := VoxelModel.new()
+	var stone := Color(0.55, 0.54, 0.52)
+	var joint := Color(0.38, 0.37, 0.36)
+	var cap := Color(0.66, 0.65, 0.62)
+	var water := Color(0.12, 0.22, 0.34)
+	var shine := Color(0.3, 0.45, 0.6)
+	var wood := Color(0.6, 0.42, 0.24)
+	var dark := Color(0.42, 0.29, 0.17)
+	var roof := Color(0.5, 0.34, 0.2)
+	var cord := Color(0.78, 0.7, 0.52)
+	var hoop := Color(0.3, 0.3, 0.32)
+	# The ring: courses of stones two voxels high, their joints offset course by course.
+	for y in range(0, 7):
+		for z in 16:
+			for x in 16:
+				var v := Vector2(x + 0.5 - 8.0, z + 0.5 - 8.0)
+				var d := v.length()
+				if d > 7.6 or d < 5.0:
+					continue
+				var course := y / 2
+				var a := int(floor((v.angle() + PI) / TAU * 18.0 + course * 0.5))
+				var c := stone * (0.92 if (a + course) % 3 == 0 else (1.06 if (a + course) % 3 == 1 else 1.0))
+				if y == 6:
+					c = cap * (0.94 if a % 2 == 0 else 1.0)
+				elif y % 2 == 1:
+					c = joint
+				elif int(floor((v.angle() + PI) / TAU * 18.0 + course * 0.5 + 0.08)) != a:
+					c = joint
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The water, a few voxels down.
+	for z in 16:
+		for x in 16:
+			var d := Vector2(x + 0.5 - 8.0, z + 0.5 - 8.0).length()
+			if d < 5.0:
+				m.set_voxel(Vector3i(x, 2, z), shine if (x == 5 and z == 6) or (x == 6 and z == 5) else water)
+	# The posts, set in the ring on the east and the west, and the ridge beam on them.
+	for y in range(3, 24):
+		for x: int in [1, 2, 13, 14]:
+			for z in range(7, 9):
+				m.set_voxel(Vector3i(x, y, z), wood if (x + z + y / 3) % 2 == 0 else wood * 0.9)
+	# The windlass: a log between the posts, rope wound on its middle, a crank to the east.
+	for x in range(3, 13):
+		for y in range(16, 18):
+			for z in range(7, 9):
+				var rope := x >= 6 and x <= 9
+				m.set_voxel(Vector3i(x, y, z), cord * (0.9 if (x + y) % 2 == 0 else 1.0) if rope else dark)
+	for y in range(14, 18):
+		m.set_voxel(Vector3i(15, y, 8), dark)
+	m.set_voxel(Vector3i(15, 14, 9), wood)
+	m.set_voxel(Vector3i(15, 14, 10), wood)
+	# The rope down from the windlass, an iron hook at its end (the bucket is the drawer's own).
+	for y in range(11, 16):
+		m.set_voxel(Vector3i(8, y, 8), cord * (0.85 if y % 2 == 0 else 1.0))
+	m.set_voxel(Vector3i(8, 10, 8), hoop)
+	m.set_voxel(Vector3i(8, 9, 8), hoop)
+	m.set_voxel(Vector3i(9, 9, 8), hoop)
+	m.set_voxel(Vector3i(9, 10, 8), hoop)
+	# The roof: planks two voxels thick falling from the ridge to the north and the south.
+	for x in range(0, 16):
+		for z in range(2, 14):
+			var off := absi(z * 2 - 15) / 2
+			var top := 25 - int(off * 1.2)
+			for y in range(top - 1, top + 1):
+				var plank := (x / 2) % 2 == 0
+				var c := roof * (1.08 if plank else 0.92)
+				if y == top - 1:
+					c = roof * 0.7
+				if x == 0 or x == 15:
+					c = dark
+				m.set_voxel(Vector3i(x, y, z), c)
+	for x in range(0, 16):
+		for z in range(7, 9):
+			m.set_voxel(Vector3i(x, 26, z), dark)
 	return m
 
 
