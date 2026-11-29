@@ -12,7 +12,7 @@ extends SceneTree
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
-const TestGround := preload("res://src/shared/world/test_showcase.gd")
+const TestGround := preload("res://src/shared/world/test_manor.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")

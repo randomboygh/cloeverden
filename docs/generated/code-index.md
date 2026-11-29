@@ -361,7 +361,8 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/land_layout.gd`: The land laid out from noise, which WorldGen extends: for any window of columns, `lay_out` gives height, water, top material, biome and flags (see `_window` and `_layout_row`), the same wherever and…
 - `src/shared/world/numbering.gd`: The orders the content of a save was numbered in (audit DATA-1, DATA-2).
 - `src/shared/world/test_ground.gd`: The test world (opened from the «Тестирование» page): flat meadow without end and, around the spawn, grounds laid out by hand for the tests of the game, so nobody has to look for a ledge, a pit, a…
-- `src/shared/world/test_showcase.gd`: The test world's grounds of what came with v0.3 and later, and the way to every ground: the last part of the test world (callers preload this one).
+- `src/shared/world/test_manor.gd`: The manor of the test world: a big house laid out as one lives in it, built only of what a player can build and set down, the last part of the test world (callers preload this one).
+- `src/shared/world/test_showcase.gd`: The test world's grounds of what came with v0.3 and later, and the way to every ground: a part of the test world (test_manor.gd follows).
 - `src/shared/world/voxel_raycast.gd`: Ray cast through the cell grid (Amanatides & Woo).
 - `src/shared/world/world_cells.gd`: World grid: x and z are horizontal, y is the level.
 - `src/shared/world/world_data.gd`: The world with the shapes of its natural ground: slopes and diagonal corners worked out from the cells around (`update_shapes`, a column at a time, after edits), the curved surface of a slope…
