@@ -197,7 +197,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   spruces, up to ~22 thousand in a pine wood (a thick pine is 1163 quads, a thick spruce 658, a thick maple ~1100, a
   thick ceiba ~1200–1280, the other broadleaf species 370–670, a thick willow 865, a thick feather palm 986, a thick fan
   palm 462), 1–3.4 ms to build on a PC (the pictures' ~0.2 ms); a pine wood or a taiga in view is ~1.15 million
-  corners, ~80 MB. The 21 species' `volume.yaml` are ~23 MB of text.
+  corners, ~80 MB. The 21 species' `volume.yaml` are ~30 MB of text (~7 MB of it their winters).
   The young tree (`Growth.place_young`, a sapling grown) of every species but the dead tree, the willow and the palms
   (theirs stay pictures for now) has 3D looks too, one a
   variant (`volume.yaml`'s last block `young`, `export_p3d.py --young`: the species' recipe at size 0.16, its crown
@@ -215,6 +215,26 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   crown's cells and the trunk's ring keep the look's own size until the 3D
   trees are the only ones (the plan's step 6). The shots that set the 3D trees against their mockups (`young-`,
   `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
+  The 3D trees go through the year as their pictures (`shaders/tree_seasons.gdshaderinc`, the library's
+  `planning/trees-pseudo-3d/seasons.md`, approved by the user 2026-11-29): a tree does what the pictures'
+  `Foliage.year_kind` picks for its column (`TreeVolumes.year_of`: evergreen, going bare, keeping dry leaves, dead, of
+  the hot zones), told the shader in COLOR's green (the drawing + 16 x it). In autumn the leaves turn and a tree going
+  bare loses its crown's cards (clumps, fronds, a willow's bunches) from the outside in, by their quarter of the crown
+  (`TreeVolumes.ranked`: `RANK_UNIT` x it in the leaf word) and their own random, the pictures' share to the power 1.5
+  (the cards lie several deep; a willow's, one deep, keep the pictures' share, each by its own random over most of its
+  rank), the dark core shrinking ahead of them. While the leaves go (`Sky.leaf_amount` under `BARE_UNDER`, 0.995:
+  `TreeVolumes.set_leaves` sets `stage`, and the chunks' trees are drawn again on a change) a tree going bare and the
+  dead one draw their look's winter with the wood (`volume.yaml`'s `winter_*` from `tools/art/trees/src/p3d_seasons.py`:
+  the wood the crown hid, twigs grown toward its clumps as many as the picture's as camera-facing ribbons, a willow's
+  hanging twigs, the larch's drooping branches, the balls of snow by the pictures' rules); once they are gone (under
+  `GONE_UNDER`, 0.551) its crown is left out and no sun's shaft comes out of it (`crown_rings`). A tree keeping its dry
+  leaves turns them to its dry ramp's steps, a step darker, under caps of snow on each module's or bunch's top (a
+  module's columns' first leaf row and its leaf width in the atlas row `tops_at`; the caps 0.6 as deep as the pictures':
+  the 3D crown shows the top of every clump). The evergreens' fronds take snow from their upper edge, a pine's tufts on
+  their needle groups; the wood on what of it faces up; the balls of snow are drawn with the wood, so its outline pass
+  rings the balls that touch as one patch. The hot zones' trees and the palms take no snow and keep their colours. In
+  spring the blossom comes as the pictures' (its ramp's steps, crosses of flowers). On a PC a bare winter tree is
+  1.3–1.9 times its summer's quads (a larch 2.4), one in autumn up to ~2 (its cards and its winter's wood together).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that

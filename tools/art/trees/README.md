@@ -61,7 +61,12 @@ user asked in the game: a cone's tiers (the spruce's, the fir's, the larch's) li
 the mockup's widened 2nd and 3rd tiers over a narrow 4th read as a missing tier). What the mockups decide per pixel
 the export lays out for the shader: the stretch of a cone's trunk inside the dark core is left out (no margin, or its
 thin top peeps between the top tiers), and a pine's wood carries which suns its own crown hides from it
-(`crown_shades`). From `tools/art/trees/src/`:
+(`crown_shades`). The winter of a look of a species going bare (and the dead tree's) comes from `src/p3d_seasons.py`
+(thread «Сезоны объёмных деревьев», approved 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-seasons/`): the
+approved winter pictures' rules (`bare23.py`, `winter23.py`) laid in 3D, the wood the crown hid, the twigs grown
+toward the look's clumps as many as the picture's (ribbons facing the camera), the willow's hanging twigs, the larch's
+drooping branches, the balls of snow; `export_p3d.py` writes them into each look's `winter_*`. From
+`tools/art/trees/src/`:
 
 ```
 python3 export_p3d.py <repo> [oak,spruce,fir,larch,pine,linden,...]     # some 10 s a species (KEYS: all 18)
