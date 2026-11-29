@@ -16,8 +16,8 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const TREE_REACH := 8
 ## The pieces of wood lying in the woods (WorldData.tree_pieces, TreeLooks.PIECES): a log,
 ## a fallen trunk with its limbs, a broken trunk with a sprout. A piece is one log cell on
-## the ground in its column, noted as a tree of its species; its picture (TreeSprites) lies
-## along piece_dir from there.
+## the ground in its column, noted as a tree of its species; its look (drawn in 3D by the
+## client's TreeVolumes) lies along piece_dir from there.
 const PIECE_LOG := 0
 const PIECE_FALLEN := 1
 const PIECE_BROKEN := 2

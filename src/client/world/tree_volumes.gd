@@ -1,8 +1,7 @@
 extends RefCounted
-## The trees drawn in 3D (the pseudo-3D trees, plan step 2: the library's planning/trees-pseudo-3d/plan.md): a species
-## whose look.yaml names a `volume` file (tools/art/trees/src/export_p3d.py, from its approved mockup) is drawn, while
-## `on` (always but in tests that compare it with the pictures), as its tree laid out in 3D instead of its pictures
-## (TreeSprites): its crown's leaf clumps, fronds or hanging bunches (the willow's) as cards, a palm's leaves as strips
+## The trees drawn in 3D (the pseudo-3D trees: the library's planning/trees-pseudo-3d/plan.md): a species is drawn
+## from the `volume` file its look.yaml names (tools/art/trees/src/export_p3d.py, from its approved mockup), its tree
+## laid out in 3D: its crown's leaf clumps, fronds or hanging bunches (the willow's) as cards, a palm's leaves as strips
 ## along their blades, the dark core inside the crown (a palm's heart) and the trunk, the limbs and the roots as
 ## meshes, all of a chunk's trees one mesh (build) of two surfaces, the crowns' and the wood's, drawn
 ## by tree_volume.gdshader (its light, the sun's shadow, the wind, the window round the player, the fog): the crowns by
@@ -10,7 +9,7 @@ extends RefCounted
 ## the wood together, and their shadows by its CASTER copy into the sun's shadow map (variant). So are the stump a
 ## felled tree leaves (Growth.stump_look), the pieces of wood lying in the woods (Growth.piece_look) and a felled tree
 ## falling (falling_mesh, TreeHits.fall): its own copy turned over by the shader about its stump's cut. A species
-## without the file stays pictures.
+## without the file has no grown trees drawn (Trees.check says so).
 ##
 ## Each look's mesh comes ready from the file (its corners in the tree's own frame, see export_p3d.py): a tree is it
 ## turned by its turn (Growth.turn_of) and moved to its foot, and the trees of a chunk are those appended, with no loop
@@ -20,8 +19,9 @@ extends RefCounted
 ## and its crown's spheroid (CUSTOM1) as floats (as halves the Compatibility renderer reads only their first two, see
 ## docs/systems/rendering/pitfalls.md).
 ##
-## The files are read when the materials are given (use_materials, at the game's start) or `on` turns (switch): the
-## build keeps them parsed and their bytes decoded (baked, tools/content_cache.gd).
+## The files are read when the materials are given (use_materials, at the game's start): the build keeps them parsed
+## and their bytes decoded (baked, tools/content_cache.gd). The species' colours (their ramps, a row a species: RAMP_W)
+## lie in the drawings' atlas (codes) under the drawings, the bushes' after them.
 
 const Content := preload("res://src/shared/content/content.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
@@ -30,7 +30,6 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const WorldCells := preload("res://src/shared/world/world_cells.gd")
-const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 
@@ -40,7 +39,15 @@ const CELL := WorldCells.CELL
 ## many bark maps (one a species, one a bush). COLOR.g keeps the drawing in its 4 low bits: at most 16.
 const DRAWINGS := 16
 const BARKS := 32
-## Texels of a bush's ramp row (in `codes`, bush_ramps_y: COLOR.r 128 + its row), as TreeSprites.RAMP_W's: its leaves'
+## Texels of a species' ramp row (in `codes` from ramps_y, a row a species: ramp_rows, COLOR.r): its leaves' 7 steps,
+## its bark's 4 from 7, then (from DRY_AT) the 7 steps of the dry leaves kept in winter and (BLOSSOM_AT) of the
+## blossom (alpha 0 where it has none), then (WOOD_AT) the colours of its stumps' cut wood, 6 steps and the resin's
+## (look.yaml's leaves, bark, dry, blossom, wood; tree_volume.gdshader's ramp, tree_seasons.gdshaderinc's SEASON_*).
+const RAMP_W := 33
+const DRY_AT := 12
+const BLOSSOM_AT := 19
+const WOOD_AT := 26
+## Texels of a bush's ramp row (in `codes`, bush_ramps_y: COLOR.r 128 + its row), as a species': its leaves'
 ## 7 steps, its bark's 4, its berries' colour (export_bush.py's `ramp`).
 const BUSH_RAMP := 12
 ## Added to a picked bush's year in its corners (COLOR.g + 128: tree_volume.gdshader shows its berries gone).
@@ -56,7 +63,7 @@ const MAX_QUADS := 1 << 16
 const SAPLING_STAGES := 2
 ## What a tree does over the year, as the shader's seasons take it (tree_seasons.gdshaderinc: COLOR.g's high bits, the
 ## drawing + 16 x this): an evergreen (snow lies on it), one going bare, one keeping its dry leaves under the snow, a
-## dead tree, a tree of the hot zones (no snow, no dry leaves; TreeSprites._year_kind picks them as for the pictures).
+## dead tree, a tree of the hot zones (no snow, no dry leaves; year_of picks them).
 const YEAR_EVERGREEN := 0
 const YEAR_BARE := 1
 const YEAR_DRY := 2
@@ -83,8 +90,6 @@ const CLUMP_REACH := 0.75
 ## Pixels a world unit (common.gdshaderinc's TEXELS): a frond's sizes are in them.
 const TEXELS := 16.0
 
-## Species with a 3D look are drawn so (the way the game draws them; tests turn it off to see the pictures: switch).
-static var on := true
 ## Species index -> its looks (as look.yaml's): {quads, reach: Vector3 (y of the middle, half height, radius: a
 ## spheroid about the trunk holding the crown, world units), frond (its species' frond's sizes, px a scale: across
 ## to one side and the other, and long; the shader's frond_sizes), bunch (a willow's bunch drawings' width, height
@@ -118,24 +123,18 @@ static var bark := {}
 ## `looks` keeps them; and what it does over the year (YEAR_BARE, the juniper YEAR_EVERGREEN: a frond's look).
 static var bush_looks := {}
 static var bush_years := {}
-## The drawings of all the species as codes (see export_p3d.py), one atlas.
+## The drawings of all the species as codes (see export_p3d.py), one atlas, the ramps under them (RAMP_W).
 static var codes: ImageTexture
+## Species index -> its row of ramps (COLOR.r of its trees' corners).
+static var ramp_rows := {}
 ## The shader's uniforms for the drawings (dress).
 static var _uniforms := {}
 ## Six indices a quad, made once (build cuts each chunk's from it).
 static var _quads := PackedInt32Array()
 ## The materials given the drawings once the files are read (main.gd: the crowns', the wood's with its outline as its
-## next pass, the shadows'), and whether they were (setup, waiting for the switch). A chunk's mesh takes the first two
-## as its surfaces' (build).
+## next pass, the shadows'), and whether they were (setup). A chunk's mesh takes the first two as its surfaces' (build).
 static var _mats: Array[ShaderMaterial] = []
 static var _read := false
-
-
-## Turns the 3D trees on or off (tests); the first time on, the files are read.
-static func switch(value: bool) -> void:
-	on = value
-	_read_once()
-	_share()
 
 
 ## Tells the trunk mesher and Foliage which species' young trees and saplings are drawn here now (Trunks.young_3d,
@@ -144,17 +143,16 @@ static func _share() -> void:
 	Trunks.young_3d.clear()
 	Trunks.sapling_3d.clear()
 	Foliage.bushes_3d.clear()
-	if on:
-		for k: int in bush_looks:
-			Foliage.bushes_3d[k] = true
-		for k: int in young:
-			Trunks.young_3d[k] = true
-		for k: int in sapling:
-			Trunks.sapling_3d[k] = true
+	for k: int in bush_looks:
+		Foliage.bushes_3d[k] = true
+	for k: int in young:
+		Trunks.young_3d[k] = true
+	for k: int in sapling:
+		Trunks.sapling_3d[k] = true
 
 
 ## The materials of tree_volume.gdshader to give the drawings (the crowns', the wood's, the shadows', see _mats), the
-## files read again (now, if the switch is on): the mods may have changed.
+## files read again: the mods may have changed.
 static func use_materials(mats: Array) -> void:
 	_mats.assign(mats)
 	_read = false
@@ -174,7 +172,7 @@ static func materials() -> Array[ShaderMaterial]:
 
 
 static func _read_once() -> void:
-	if not on or _read or _mats.is_empty():
+	if _read or _mats.is_empty():
 		return
 	_read = true
 	setup()
@@ -193,6 +191,7 @@ static func setup() -> bool:
 	bark.clear()
 	bush_looks.clear()
 	bush_years.clear()
+	ramp_rows.clear()
 	_uniforms.clear()
 	codes = null
 	var pics := []
@@ -202,6 +201,7 @@ static func setup() -> bool:
 	var bunches := []
 	var barks := []
 	var maps := []
+	var ramps := []
 	for i in Trees.SPECIES.size():
 		var p: Dictionary = Trees.SPECIES[i].pictures
 		if p.is_empty() or str(p.get("volume", "")) == "":
@@ -273,6 +273,8 @@ static func setup() -> bool:
 		else:
 			continue
 		looks[i] = mine
+		ramp_rows[i] = ramps.size()
+		ramps.append(_ramp(p))
 		if not little.is_empty():
 			young[i] = little
 		if not sap.is_empty():
@@ -292,7 +294,7 @@ static func setup() -> bool:
 		# The look's own, the same for each of its trees: its species' ramp row, drawing and bark map (COLOR, the
 		# tree's turn added by build), its crown's spheroid (CUSTOM1: its middle's height over the foot, half height,
 		# radius) and its leaves, the crown's cards' quarters in autumn with them (ranked).
-		var tone := Color(TreeSprites.ramp_rows.get(i, 0) / 255.0, drawing[i] / 255.0, bark[i] / 255.0, 0.0)
+		var tone := Color(ramp_rows[i] / 255.0, drawing[i] / 255.0, bark[i] / 255.0, 0.0)
 		var leaves := leaf_word(data)
 		for lk: Dictionary in mine + little + sap + cuts + lying.values():
 			var r: Vector3 = lk.reach
@@ -330,16 +332,22 @@ static func setup() -> bool:
 		row_h = maxi(row_h, img.get_height())
 	# Under the drawings a row a set of leaf modules: each module's columns' tops (a dry crown's cap of snow, tops).
 	var tops_y := y + row_h
-	w = maxi(w, 8 * MODULE)
-	# Under the tops the bushes' ramp rows (bush_ramps_y).
+	w = maxi(w, maxi(8 * MODULE, RAMP_W))
+	# Under the tops the species' ramp rows (ramps_y), then the bushes' (bush_ramps_y).
 	var ramps_y := tops_y + DRAWINGS
-	var a := Image.create_empty(w, ramps_y + bush_ramps.size(), false, Image.FORMAT_RGBA8)
+	var bush_y := ramps_y + ramps.size()
+	var a := Image.create_empty(w, bush_y + bush_ramps.size(), false, Image.FORMAT_RGBA8)
 	for k in pics.size():
 		a.blit_rect(pics[k], Rect2i(Vector2i.ZERO, pics[k].get_size()), at[k])
+	for j in ramps.size():
+		var cs: Array = ramps[j]
+		for t in RAMP_W:
+			if cs[t] != null:
+				a.set_pixel(t, ramps_y + j, cs[t])
 	for j in bush_ramps.size():
 		var cs: Array = bush_ramps[j]
 		for t in mini(cs.size(), BUSH_RAMP):
-			a.set_pixel(t, ramps_y + j, Color(str(cs[t])))
+			a.set_pixel(t, bush_y + j, Color(str(cs[t])))
 	for k in modules.size():
 		var m: Array = modules[k][1]
 		tops(a, Vector2i(int(m[0]), int(m[1])) + at[modules[k][0]], tops_y + k)
@@ -386,7 +394,7 @@ static func setup() -> bool:
 		bunch_size[k] = Vector4(float(b[2]), float(b[3]), float(b[4]), float(b[5]))
 	_uniforms = {"codes": codes, "frond_cells": cells, "frond_axes": axes, "frond_sizes": sizes, "module_cells": mods,
 		"bunch_cells": bunch_at, "bunch_sizes": bunch_size, "bark_cells": bks, "map_cells": lumps, "map_heights": heights,
-		"tops_at": tops_y, "bush_ramps_y": ramps_y}
+		"tops_at": tops_y, "ramps_y": ramps_y, "bush_ramps_y": bush_y}
 	if _quads.is_empty():
 		_quads.resize(MAX_QUADS * 6)
 		for q in MAX_QUADS:
@@ -620,14 +628,14 @@ static func _cushions(lk: Dictionary, on_break: bool) -> void:
 	lk.quads += added
 
 
-## Follows the trees' leaves (Sky.leaf_amount: the stage). True when the stage changed with the switch on: the chunks'
-## trees are to be drawn again.
+## Follows the trees' leaves (Sky.leaf_amount: the stage). True when the stage changed: the chunks' trees are to be
+## drawn again.
 static func set_leaves(amount: float) -> bool:
 	var now := LEAVES_WHOLE if amount >= BARE_UNDER else (LEAVES_GONE if amount < GONE_UNDER else LEAVES_GOING)
 	if now == stage:
 		return false
 	stage = now
-	return on
+	return true
 
 
 ## A crown card's quarter in autumn adds this to its leaf word (CUSTOM1.w: tree_volume.gdshader's RANK_UNIT, a
@@ -680,13 +688,10 @@ static func _repeat(one: PackedByteArray, n: int) -> PackedByteArray:
 	return out
 
 
-## Gives a material of tree_volume.gdshader (or its CASTER copy) the drawings and the
-## ramps (TreeSprites' atlas).
+## Gives a material of tree_volume.gdshader (or its CASTER copy) the drawings and the ramps.
 static func dress(mat: ShaderMaterial) -> void:
 	for k in _uniforms:
 		mat.set_shader_parameter(k, _uniforms[k])
-	mat.set_shader_parameter("frames", TreeSprites.frames)
-	mat.set_shader_parameter("ramps_at", TreeSprites.ramps_at)
 
 
 ## The shader's copy that draws the trees' shadows into the sun's shadow map.
@@ -787,15 +792,15 @@ static func crown_rings(w, col: Vector2i) -> PackedFloat32Array:
 	return rings
 
 
-## Whether the trees of `species` are drawn in 3D now (TreeSprites leaves them out).
+## Whether the trees of `species` are drawn in 3D (it has a 3D look).
 static func takes(species: int) -> bool:
-	return on and looks.has(species)
+	return looks.has(species)
 
 
 ## The trees of the chunk at x0, z0 drawn in 3D, as one mesh: its crowns a surface, its wood the next (each with its
 ## material, _mats); null for none.
 static func build(w, x0: int, z0: int) -> ArrayMesh:
-	if not on or looks.is_empty():
+	if looks.is_empty():
 		return null
 	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new()]
 	var quads := 0
@@ -898,7 +903,8 @@ static func sapling_look(f: Array, col: Vector2i) -> Dictionary:
 	return sapling[species][st * TreeLooks.VARIANTS + Growth.variant_of(col)]
 
 
-## What the tree of `species` on column `col` does over the year (YEAR_*), as its pictures do (TreeSprites).
+## What the tree of `species` on column `col` does over the year (YEAR_*, Foliage.year_kind): one of look.yaml's
+## `evergreen` (the palms, the hot zones' trees) keeps all its leaves (user 2026-11-24).
 static func year_of(species: int, col: Vector2i) -> int:
 	var s: Dictionary = Trees.SPECIES[species]
 	if s.pictures.get("evergreen", false) and not s.dead:
@@ -967,17 +973,31 @@ static func stump_at(w, col: Vector2i) -> Dictionary:
 	return stumps[species][mini(i * TreeLooks.VARIANTS + Growth.variant_of(col), stumps[species].size() - 1)]
 
 
-## The look (an index of looks[species]) of the standing tree TreeSprites.build gave `data` (its instance: its place
-## in the pictures' atlas, data[16..17]), -1 for none.
-static func look_of(species: int, data: PackedFloat32Array) -> int:
-	if not looks.has(species) or not TreeSprites.places.has(species) or data.size() < 20:
-		return -1
-	var place: Vector2i = TreeSprites.places[species]
-	var all: Array = Trees.SPECIES[species].pictures.looks
-	for i in mini(all.size(), looks[species].size()):
-		if place.x + int(all[i].x) == int(data[16]) and place.y + int(all[i].y) == int(data[17]):
-			return i
-	return -1
+## The standing trees of the chunk at x0, z0 drawn in 3D: column -> [its look (an index of looks[its species]), its
+## foot (world units)]. A tree gone from it to a stump was felled: it falls (ChunkStreamer, TreeHits.fall).
+static func standing(w, x0: int, z0: int) -> Dictionary:
+	var out := {}
+	var foot := [0]
+	for col: Vector2i in w.tree_chunks.get(WorldCells.chunk_key(x0, z0), {}):
+		if not looks.has(w.trees[col]):
+			continue
+		var i := Growth.standing_look(w, col, foot)
+		if i >= 0 and i < looks[w.trees[col]].size():
+			out[col] = [i, Vector3(col.x + 0.5, foot[0], col.y + 0.5) * CELL]
+	return out
+
+
+## The ramp row of species looks `p` (TreeLooks.read: its look.yaml's colours), RAMP_W colours (null where it has none).
+static func _ramp(p: Dictionary) -> Array:
+	var out := []
+	out.resize(RAMP_W)
+	for d: Array in [[0, 7, p.get("leaves", [])], [7, 4, p.get("bark", [])], [DRY_AT, 7, p.get("dry", [])],
+			[BLOSSOM_AT, 7, p.get("blossom", [])], [WOOD_AT, 7, p.get("wood", [])]]:
+		var cs: Array = d[2]
+		for j in int(d[1]):
+			if not cs.is_empty():
+				out[int(d[0]) + j] = cs[mini(j, cs.size() - 1)]
+	return out
 
 
 ## One falling tree's mesh (TreeHits.fall): look `i` of `species` at `foot` turned `turn` eighths and grown to step

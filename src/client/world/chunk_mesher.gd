@@ -371,8 +371,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			if fills != 0:
 				_fill_faces(solid, c, sh, cov, i, dy, dz, base)
 		elif m == Mat.LOG and Trunks.is_trunk(nb, w.trees.has(Vector2i(x, z))):
-			# A tree drawn as a picture (TreeSprites) draws its trunk itself, its stump and
-			# the pieces of wood lying in the woods; so does a young tree drawn in 3D (TreeVolumes).
+			# A grown tree (its look, drawn in 3D: TreeVolumes) draws its trunk itself, its stump
+			# and the pieces of wood lying in the woods; so does a young tree drawn in 3D.
 			if Growth.standing_look(w, Vector2i(x, z)) < 0 and Growth.stump_look(w, Vector2i(x, z)) < 0 \
 					and Growth.piece_look(w, Vector2i(x, z)) < 0 and not Trunks.young_drawn(w, Vector2i(x, z)):
 				Trunks.trunk_faces(solid, w, x, y, z, nb, base, m)

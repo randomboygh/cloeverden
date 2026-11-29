@@ -1,30 +1,30 @@
 // The seasons of the trees drawn in 3D (tree_volume.gdshader, after common.gdshaderinc): the leaves a tree has left
 // (autumn takes them card by card), the dry leaves some keep, the blossom, the snow. The rules and numbers are the
-// pictures' (tree.gdshader, tree_pictures.gdshaderinc: round 23 of the redraw, PR 4) laid out in the volume: the
-// library's planning/trees-pseudo-3d/seasons.md.
+// approved winter pictures' (round 23 of the redraw, PR 4; the pictures are gone since the 3D trees took their place)
+// laid out in the volume: the library's planning/trees-pseudo-3d/seasons.md.
 
 // How much of the trees' blossom is out (Sky): all of it in spring.
 global uniform float blossom_amount;
 
-// What a tree does over the year (TreeVolumes.YEAR_*: COLOR.g's high bits, as TreeSprites._year_kind picks it): an
+// What a tree does over the year (TreeVolumes.YEAR_*: COLOR.g's high bits, as TreeVolumes.year_of picks it): an
 // evergreen (snow on it), one going bare, one keeping its dry leaves, a dead tree, a tree of the hot zones (no snow,
-// no dry leaves, as the pictures').
+// no dry leaves).
 const int YEAR_EVERGREEN = 0;
 const int YEAR_BARE = 1;
 const int YEAR_DRY = 2;
 const int YEAR_DEAD = 3;
 const int YEAR_HOT = 4;
-// Where a ramp row's dry leaves' 7 steps and its blossom's lie (TreeSprites.DRY_AT, BLOSSOM_AT: alpha 0 for none).
+// Where a ramp row's dry leaves' 7 steps and its blossom's lie (TreeVolumes.DRY_AT, BLOSSOM_AT: alpha 0 for none).
 const int SEASON_DRY_AT = 12;
 const int SEASON_BLOSSOM_AT = 19;
 // The snow on the trees comes as the snow cover grows (snow_amount): from SNOW_FIRST, all of it at SNOW_FULL.
 const float SEASON_SNOW_FIRST = 0.05;
 const float SEASON_SNOW_FULL = 0.6;
-// The snow's 6 steps, darkest (its outline) first (tree_pictures.gdshaderinc's SNOW_STEPS).
+// The snow's 6 steps, darkest (its outline) first (the winter pictures' SNOW_STEPS).
 const vec3 SEASON_SNOW[6] = vec3[](vec3(0.251, 0.329, 0.361), vec3(0.455, 0.533, 0.596),
 	vec3(0.533, 0.627, 0.659), vec3(0.659, 0.737, 0.769), vec3(0.816, 0.894, 0.894),
 	vec3(0.941, 0.988, 0.988));
-// Blossom (tree.gdshader's): this share of the leaves at full bloom, a cross of flowers in each block of the drawing.
+// Blossom (the pictures' rule, spring23): this share of the leaves at full bloom, a cross of flowers in each block of the drawing.
 const float BLOSSOM_SHARE = 0.8;
 const float CROSS_BLOCK = 5.0;
 // A clump of a dry crown under its cap of snow (winter23.cap2 'crown'): how much by its normal's up (none under
@@ -227,7 +227,7 @@ bool ball_shown(vec2 e, float rb, float fl, vec3 up_k, float th) {
 }
 
 // A stump's and a piece of wood's snow (the pictures': stump23.snow_layer, stumps24.snow_on_break24, logs23.snow_pass)
-// shows from STUMP_WINTER of snow cover on, all at once, as their pictures' winter row (tree.gdshader's); none on the
+// shows from STUMP_WINTER of snow cover on, all at once, as their pictures' winter row did; none on the
 // hot zones'.
 const float STUMP_WINTER = 0.3;
 // A cushion of snow on a stump's cut (stump23's LAYER; TreeVolumes._cushions lays its card): a layer CUSHION_T x the

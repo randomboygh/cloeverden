@@ -104,8 +104,6 @@ var _laid_trees := -1
 var _laid_view := []
 ## The view (up, squash, slope) the trees' light was worked out for.
 var _worked_view := []
-## Whether the trees of the species with a 3D look were drawn so when their light was worked out (TreeVolumes.on).
-var _worked_3d := false
 ## The sun's turns so far (each over TURN) and its way at the last: the shafts' way
 ## down, the way across it along the ground (the trees' middle planes run along it),
 ## and the shadows' way along the ground.
@@ -216,13 +214,11 @@ func _process(delta: float) -> void:
 	if _fade < 1.0:
 		_dissolve(minf(_fade + delta / FADE, 1.0))
 	var view := _view()
-	if to_sun.dot(_laid_sun) <= 1.0 - TURN or view.slice(0, 3) != _worked_view or TreeVolumes.on != _worked_3d:
-		# The sun or the view (which shafts show depends on it, see _seen) has turned, or
-		# the trees are drawn in 3D or as pictures now (where a shaft starts, _out_of_crown):
+	if to_sun.dot(_laid_sun) <= 1.0 - TURN or view.slice(0, 3) != _worked_view:
+		# The sun or the view (which shafts show depends on it, see _seen) has turned:
 		# every tree's light is worked out anew, a few a frame, and laid out once all
 		# are (the old light stays until then).
 		_worked_view = view.slice(0, 3)
-		_worked_3d = TreeVolumes.on
 		_laid_sun = to_sun
 		_down = down
 		var flat := Vector2(down.x, down.z)

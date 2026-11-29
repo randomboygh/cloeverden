@@ -2,7 +2,7 @@
 # round 25 feet) at the camera's 8 turns as "G-buffer" pictures the game lights live.
 # Run from tools/art/trees/src/ (README.md there):
 #   python3 export_pr1.py <out dir> [keys] [workers]  -> <out>/<key>/<s>_<v>.npz  (one per size and variant)
-# A pixel of a frame (RGBA8, see pack_pr1.py for the layout the game reads):
+# A pixel of a frame (RGBA8, the layout the game's pictures had: pack_pr1.py, removed with them):
 #   leaf : A = 128 | body | heart<<1 | rank<<2 | code<<4 (no leaf, the module's disc: body 0 and heart 1, which a
 #          leaf never has: a heart is body). code: the leaf's light share in 7ths (1, 4..7: the dots' small leaves
 #          light less; 7 whole), 0 a leaf on top (share whole: only 122 / blade / round / maple leaves are on top),

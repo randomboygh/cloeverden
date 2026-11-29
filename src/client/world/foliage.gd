@@ -1,7 +1,8 @@
 extends RefCounted
 ## Grass tufts and tree crowns for one chunk, as MultiMesh instance buffers.
-## Tufts stand on grass tops. A grown tree draws itself as pictures (TreeSprites); the
-## crowns here are the young trees' and leaves no standing tree holds. A crown is drawn the way t3ssel8r draws his trees: leaf
+## Tufts stand on grass tops. A tree of a species with 3D looks (all the game's) draws itself
+## in 3D (TreeVolumes); the crowns here are the young trees' of the others and leaves no
+## standing tree holds. A crown is drawn the way t3ssel8r draws his trees: leaf
 ## cluster cards cover its open faces, and each card is lit with the normal of the crown
 ## at that spot (away from the middle of the leaves around it), bent toward a few large
 ## bumps, so the light falls on the crown as one mass with some big lumps instead of on
@@ -275,7 +276,7 @@ static func step(job: Job, columns: int) -> bool:
 			job.x = job.x0
 			job.z += 1
 	# Trees whose trunks stand in this chunk cast one shadow per level of their crown; a
-	# tree drawn as a picture casts its picture's (tree_shadow.gdshader).
+	# tree drawn in 3D casts its own (TreeVolumes, tree_volume.gdshader's CASTER copy).
 	while columns > 0 and job.z >= job.z1 and job.tree < job.trunks.size():
 		var t: Array = job.trunks[job.tree]
 		job.tree += 1
@@ -416,8 +417,8 @@ static func _column(job: Job, x: int, z: int) -> void:
 	var tree := _tree_at(trunks, x, z)
 	if tree.is_empty():
 		return
-	# A tree drawn as a picture (TreeSprites) draws its crown and trunk itself, a young tree
-	# drawn in 3D (TreeVolumes) too.
+	# A grown tree (its look: TreeVolumes draws it) draws its crown and trunk itself, a young
+	# tree drawn in 3D too.
 	if Growth.standing_look(w, tree[0]) >= 0 or Trunks.young_drawn(w, tree[0]):
 		return
 	# Crowns of noted trees cast their shadow as a whole (see _tree_shadows),
@@ -548,8 +549,8 @@ static func _column(job: Job, x: int, z: int) -> void:
 			shadows.append_array([base.a, 0.0, 0.0, 0.0])
 			job.ns += 1
 
-## Grass and mushrooms along the foot of a tree or a stump drawn as a picture (TreeSprites),
-## so the picture's lower edge never meets the ground in a bare line: a row of tufts across
+## Grass and mushrooms along the foot of a grown tree or a stump (its look, TreeVolumes),
+## so its foot never meets the ground in a bare line: a row of tufts across
 ## the roots drawn (look.yaml `foot`: the bark's half width and the foot's front, pixels;
 ## FOOT_SIDE more to each side), FOOT_STEP pixels apart, a few pixels in front of the foot.
 ## The camera turns, so they stand at the axis and grass.gdshader puts them aside and in
@@ -1072,7 +1073,7 @@ static func finish(job: Job) -> Dictionary:
 const FINISH_PARTS := 2
 
 
-## The bush types drawn in 3D now (TreeVolumes.bush_looks while its switch is on): no leaf clusters, no shadow disc.
+## The bush types drawn in 3D (TreeVolumes.bush_looks): no leaf clusters, no shadow disc.
 static var bushes_3d := {}
 
 
@@ -1280,7 +1281,7 @@ static func _cone_shadow(at: Vector2i, looks: Dictionary, levels: Dictionary, lo
 
 ## What a tree of species `looks` (index `species`, its column's hash `h`) does over the
 ## year: the alpha of its cards' colour (KEEPS_LEAVES, GOES_BARE, EVERGREEN, DEAD), also
-## for the trees drawn as pictures (TreeSprites).
+## for the trees drawn in 3D (TreeVolumes.year_of).
 static func year_kind(looks: Dictionary, h: int, species: int) -> float:
 	return _year_kind(looks, h, species)
 

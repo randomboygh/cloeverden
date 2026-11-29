@@ -601,9 +601,9 @@ func _test_pieces() -> void:
 
 
 func _test_pictured_shadow() -> void:
-	# A grown tree, drawn as a picture, casts its picture's shadow (tree_shadow.gdshader),
-	# not Foliage's discs round its crown; a young tree, drawn in leaf clusters, still
-	# casts those.
+	# A grown tree, drawn in 3D, casts its own shadow (TreeVolumes, tree_volume.gdshader's
+	# CASTER copy), not Foliage's discs round its crown; a young tree drawn in leaf clusters
+	# (a species without 3D young looks: none are read here) still casts those.
 	var col := Vector2i(25, 25)
 	var key := Vector2i(col.x / 16, col.y / 16) * 16
 	var oak := Trees.index("plants:oak")
@@ -617,7 +617,7 @@ func _test_pictured_shadow() -> void:
 		else:
 			Growth.place(w, col.x, 1, col.y, oak, 1.0)
 		cast[young] = Foliage.build_chunk(w, key.x, key.y, 16).shadows[0]
-	_check(cast[false] == 0, "a grown tree, drawn as a picture, casts no crown discs: %d" % cast[false])
+	_check(cast[false] == 0, "a grown tree, drawn in 3D, casts no crown discs: %d" % cast[false])
 	_check(cast[true] > 0, "a young tree, drawn in leaf clusters, casts its crown discs: %d" % cast[true])
 
 
@@ -737,7 +737,7 @@ func _test_trees() -> void:
 		and kinds.keys().all(func(k: int) -> bool: return k in _named("trees", Trees.SPECIES, Biomes.IDS)),
 		"the generator grows every species the taiga and the forest name by a tenth or more, and only species some biome names: %s" % [kinds.keys()])
 	# The grown trees of the taiga and the forest, conifers and broadleaf, are drawn as
-	# their looks (TreeSprites): each stands as one (Growth.standing_look) but the young.
+	# their looks (in 3D, TreeVolumes): each stands as one (Growth.standing_look) but the young.
 	var drawn := 0
 	var pictured := 0
 	for at: Vector2i in w.trees:

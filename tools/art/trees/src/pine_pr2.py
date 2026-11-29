@@ -39,7 +39,7 @@ _ORIG = {}
 
 def squash(key):
     """conifer21's depth squash (ZS and the view vectors made of it) for conifer `key`: the pine's own, the
-    approved 0.45 for the others. Set before building a conifer; pack_pr2 reads C.ZS for its crown cells."""
+    approved 0.45 for the others. Set before building a conifer; pack_pr2 (removed with the pictures) read C.ZS for its crown cells."""
     zs = ZS_PINE if key == 'pine' else _ORIG.get('zs', C.ZS)
     _ORIG.setdefault('zs', C.ZS)
     C.ZS = zs

@@ -34,8 +34,6 @@ class FakeMain extends RefCounted:
 	var leaf_shadow_mat: Material = null
 	var bush_mat: Material = null
 	var low_mat: Material = null
-	var tree_mat: Material = null
-	var tree_shadow_mat: Material = null
 	var volume_mat: Material = null
 	var volume_caster_mat: Material = null
 	var grass_mesh: Mesh = null
@@ -43,7 +41,6 @@ class FakeMain extends RefCounted:
 	var disc_mesh: Mesh = null
 	var bush_mesh: Mesh = null
 	var drift_mesh: Mesh = null
-	var tree_mesh: Mesh = null
 
 	func free_nodes() -> void:
 		world_root.free()

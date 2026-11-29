@@ -123,33 +123,6 @@ func regrow_cell(cell: Vector3i) -> void:
 	dirty_chunks = queue
 
 
-## Draws the trees of every chunk shown again (TreeVolumes.on turned in tests,
-## refresh_trees), and builds again the chunks holding young trees or saplings of a species
-## with 3D looks of them: their crowns, stems and pictures are Foliage's and the trunk mesher's
-## while the switch is off (Trunks.young_3d, sapling_3d).
-func refresh_trees() -> void:
-	super()
-	for key: Vector2i in chunk_nodes:
-		if _holds_3d_young(key):
-			remesh_chunk(key)
-
-
-## Whether chunk `key` holds a young tree or a sapling of a species with 3D looks of them.
-func _holds_3d_young(key: Vector2i) -> bool:
-	for c: Vector2i in world.tree_chunks.get(key, {}):
-		if TreeVolumes.young.has(world.trees.get(c, -1)) and Growth.young_look(world, c) >= 0:
-			return true
-	var beds: Dictionary = world.fields.get(key, {})
-	for at: Vector3i in beds:
-		if not TreeVolumes.sapling_look(beds[at], Vector2i(at.x, at.z)).is_empty():
-			return true
-	# A bush drawn in 3D: its leaf clusters and shadow disc are Foliage's while the switch is off.
-	for cell: Vector3i in world.bushes_in(key.x * CHUNK, key.y * CHUNK):
-		if TreeVolumes.bush_looks.has(world.bushes.get(cell, -1)):
-			return true
-	return false
-
-
 ## Builds the mesh of chunk `key` again, by itself: what is drawn on it changed (the
 ## berries of a bush) but no cell did.
 func remesh_chunk(key: Vector2i) -> void:

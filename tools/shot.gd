@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders the game and saves screenshots, for looking at visual changes without a
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
-##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta] [--volume]
+##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta]
 ##     [name ...]
 ## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
@@ -67,8 +67,7 @@ func _initialize() -> void:
 	# `--magenta`: the background drawn magenta in every shot, to find holes in the ground.
 	magenta = "--magenta" in args
 	args.erase("--magenta")
-	# `--volume`: the trees of the species that have a 3D look drawn so (the «Отладка» switch, TreeVolumes).
-	TreeVolumes.switch("--volume" in args)
+	# `--volume` (the trees drawn in 3D, a switch while they came in): always so now, taken for old commands.
 	args.erase("--volume")
 	# `--lang en`: the shots in that language (else Russian, as the game is written).
 	SettingsScript.language_override = "ru"

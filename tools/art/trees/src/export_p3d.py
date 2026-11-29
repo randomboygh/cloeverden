@@ -1692,7 +1692,7 @@ def write(repo, key, codes, place, looks, name, pieces=None):
     text = open(look).read()
     if '\nvolume:' not in text:
         with open(look, 'a') as fh:
-            fh.write('# Drawn in 3D where the game draws trees so (tools/art/trees/src/export_p3d.py): what volume.yaml holds.\n'
+            fh.write('# Drawn in 3D (tools/art/trees/src/export_p3d.py): what volume.yaml holds.\n'
                      'volume: volume.yaml\n')
     for lk in looks:
         w = lk.get('winter') or dict(balls=[], tubes=[])
