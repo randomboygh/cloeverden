@@ -220,6 +220,7 @@ const NAMES := {
 	"bushes.seeding": ["[field.bushes.seeding]", "[field.bushes.seeding.about]"],
 	"bushes.seed_reach": ["[field.bushes.seed_reach]", "[field.bushes.seed_reach.about]"],
 	"bushes.seed_tries": ["[field.bushes.seed_tries]", "[field.bushes.seed_tries.about]"],
+	"bushes.volume": ["[field.bushes.volume]", "[field.bushes.volume.about]"],
 	"biomes.where": ["[field.biomes.where]", "[field.biomes.where.about]"],
 	"biomes.zone": ["[field.biomes.zone]", "[field.biomes.zone.about]"],
 	"biomes.warmth": ["[field.biomes.warmth]", "[field.biomes.warmth.about]"],

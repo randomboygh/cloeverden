@@ -53,7 +53,10 @@ mockups (thread «Сделать объёмными молодые деревь�
 `src/p3d_young.py` (a young tree: its species' recipe, smaller), `src/p3d_sapling.py` (the sprout and the shoot: the
 species' own leaves one by one, a conifer's whorls of short fronds) and `src/p3d_bush.py` (a bush as a small tree: a
 body of lumps with clumps of a tree's leaves and its berries on them, the bare twigs in winter dark lines lit on their
-edge toward the sun, the juniper with short fronds; waiting for the user's «ок»). `src/export_p3d.py` builds each
+edge toward the sun, the juniper with short fronds; approved, the user's answer 2А); `src/export_bush.py` writes the
+bushes' looks from it (`content/plants/<bush>/bush/volume.yaml`, named by the bush's `volume` in its `bushes.yaml`:
+the clumps' drawings, their berried copies, the lumps' maps, the bush's ramp; its docstring has the format; run
+`python3 export_bush.py <repo>` from `src/`, a minute a leafy bush). `src/export_p3d.py` builds each
 look of a species from them at its size and writes what the game draws it from in 3D
 (`content/plants/<key>/tree/volume.yaml` and a `volume:` line in its `look.yaml`; the format is in its docstring,
 `src/client/world/tree_volumes.gd` and `shaders/tree_volume.gdshader` read it). It differs from the mockups where the

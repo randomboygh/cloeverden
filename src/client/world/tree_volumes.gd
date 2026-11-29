@@ -33,16 +33,24 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const WorldCells := preload("res://src/shared/world/world_cells.gd")
 const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
+const Bushes := preload("res://src/shared/content/bushes.gd")
 
 const CELL := WorldCells.CELL
 ## How many frond drawings and sets of leaf modules the shader takes (its uniform arrays; the broadleaf species of
-## one leaf style share its set), and how many bark maps (one a species).
-const DRAWINGS := 8
+## one leaf style share its set; a leafy bush's clump drawings a set of its own, the juniper's frond its own), and how
+## many bark maps (one a species, one a bush). COLOR.g keeps the drawing in its 4 low bits: at most 16.
+const DRAWINGS := 16
 const BARKS := 32
+## Texels of a bush's ramp row (in `codes`, bush_ramps_y: COLOR.r 128 + its row), as TreeSprites.RAMP_W's: its leaves'
+## 7 steps, its bark's 4, its berries' colour (export_bush.py's `ramp`).
+const BUSH_RAMP := 12
+## Added to a picked bush's year in its corners (COLOR.g + 128: tree_volume.gdshader shows its berries gone).
+const PICKED := 8
 ## How many sets of a willow's bunch drawings the shader takes (its bunch_cells, bunch_sizes).
 const BUNCHES := 2
-## The codes atlas's width at most (px): the species' drawings side by side in rows.
-const ATLAS_W := 1024
+## The codes atlas's width at most (px): the species' drawings side by side in rows (1024 wide, the bushes took its
+## height past the 2048 a phone surely takes: as wide, it is some 1250 high).
+const ATLAS_W := 2048
 ## The most quads a chunk's mesh may have (its index array is cut from one made once).
 const MAX_QUADS := 1 << 16
 ## A sapling's stages (Plants.stage: the sprout, the shoot), each with its looks' variants (volume.yaml `sapling`).
@@ -107,6 +115,10 @@ static var drawing := {}
 ## Species index -> its bark map (an index of the shader's bark_cells, and of map_cells: a broadleaf's crown lumps'
 ## normal maps).
 static var bark := {}
+## Bush type (Bushes.TYPES) -> its looks drawn in 3D (volume, export_bush.py), one a variant (Growth.variant_of), as
+## `looks` keeps them; and what it does over the year (YEAR_BARE, the juniper YEAR_EVERGREEN: a frond's look).
+static var bush_looks := {}
+static var bush_years := {}
 ## The drawings of all the species as codes (see export_p3d.py), one atlas.
 static var codes: ImageTexture
 ## The shader's uniforms for the drawings (dress).
@@ -132,7 +144,10 @@ static func switch(value: bool) -> void:
 static func _share() -> void:
 	Trunks.young_3d.clear()
 	Trunks.sapling_3d.clear()
+	Foliage.bushes_3d.clear()
 	if on:
+		for k: int in bush_looks:
+			Foliage.bushes_3d[k] = true
 		for k: int in young:
 			Trunks.young_3d[k] = true
 		for k: int in sapling:
@@ -177,6 +192,8 @@ static func setup() -> bool:
 	pieces.clear()
 	drawing.clear()
 	bark.clear()
+	bush_looks.clear()
+	bush_years.clear()
 	_uniforms.clear()
 	codes = null
 	var pics := []
@@ -286,6 +303,7 @@ static func setup() -> bool:
 				part.tone = tone
 				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
+	var bush_ramps := _bushes(pics, modules, fronds, barks, maps)
 	if pics.is_empty():
 		return false
 	# The atlas: the drawings side by side in rows at most ATLAS_W wide (one under the other, it outgrew what a phone
@@ -315,9 +333,15 @@ static func setup() -> bool:
 	# Under the drawings a row a set of leaf modules: each module's columns' tops (a dry crown's cap of snow, tops).
 	var tops_y := y + row_h
 	w = maxi(w, 8 * MODULE)
-	var a := Image.create_empty(w, tops_y + DRAWINGS, false, Image.FORMAT_RGBA8)
+	# Under the tops the bushes' ramp rows (bush_ramps_y).
+	var ramps_y := tops_y + DRAWINGS
+	var a := Image.create_empty(w, ramps_y + bush_ramps.size(), false, Image.FORMAT_RGBA8)
 	for k in pics.size():
 		a.blit_rect(pics[k], Rect2i(Vector2i.ZERO, pics[k].get_size()), at[k])
+	for j in bush_ramps.size():
+		var cs: Array = bush_ramps[j]
+		for t in mini(cs.size(), BUSH_RAMP):
+			a.set_pixel(t, ramps_y + j, Color(str(cs[t])))
 	for k in modules.size():
 		var m: Array = modules[k][1]
 		tops(a, Vector2i(int(m[0]), int(m[1])) + at[modules[k][0]], tops_y + k)
@@ -364,7 +388,7 @@ static func setup() -> bool:
 		bunch_size[k] = Vector4(float(b[2]), float(b[3]), float(b[4]), float(b[5]))
 	_uniforms = {"codes": codes, "frond_cells": cells, "frond_axes": axes, "frond_sizes": sizes, "module_cells": mods,
 		"bunch_cells": bunch_at, "bunch_sizes": bunch_size, "bark_cells": bks, "map_cells": lumps, "map_heights": heights,
-		"tops_at": tops_y}
+		"tops_at": tops_y, "bush_ramps_y": ramps_y}
 	if _quads.is_empty():
 		_quads.resize(MAX_QUADS * 6)
 		for q in MAX_QUADS:
@@ -380,6 +404,60 @@ static func setup() -> bool:
 
 ## A leaf module's side (px; export_p3d.py's modules, the shader's MODULE).
 const MODULE := 30
+
+
+## Reads the 3D looks of every bush type that has them (a bushes.yaml record's `volume`: export_bush.py) into
+## bush_looks, their drawings, bark maps and lumps' maps appended to setup's lists as a species' (a leafy bush's clump
+## drawings a set of modules, the juniper's frond a frond drawing); their ramp rows (COLOR.r 128 + the row), [] none.
+static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, maps: Array) -> Array:
+	var rows := []
+	for i in Bushes.TYPES.size():
+		var b: Dictionary = Bushes.TYPES[i]
+		if str(b.get("volume", "")) == "":
+			continue
+		var path := Content.asset(b, str(b.volume))
+		var yaml := Yaml.new()
+		var data: Variant = yaml.parse(Content.text(path), path)
+		if yaml.error != "" or not data is Dictionary or not data.get("looks") is Array \
+				or not data.get("codes") is Array or not data.get("bark") is Array or not data.get("ramp") is Array:
+			push_warning("tree volumes: cannot read %s %s" % [path, yaml.error])
+			continue
+		var f: Variant = data.get("frond")
+		var frond := Vector3(float(f[9]), float(f[10]), float(f[11])) if f is Array and f.size() >= 12 else Vector3.ZERO
+		var mine := _looks(data.looks, frond)
+		if mine.size() != TreeLooks.VARIANTS or barks.size() >= BARKS:
+			push_warning("tree volumes: the looks of %s do not match their quads" % path)
+			continue
+		var d := -1
+		if data.has("modules") and modules.size() < DRAWINGS:
+			d = modules.size()
+			modules.append([pics.size(), data.modules])
+		elif data.has("frond") and fronds.size() < DRAWINGS:
+			d = fronds.size()
+			fronds.append([pics.size(), data.frond])
+		if d < 0:
+			push_warning("tree volumes: no room for the drawings of %s" % path)
+			continue
+		var c: Array = data.codes
+		pics.append(Image.create_from_data(int(c[0]), int(c[1]), false, Image.FORMAT_RGBA8,
+			Marshalls.base64_to_raw(str(c[2]))))
+		var m: Variant = data.get("maps")
+		maps.append(m if m is Array and m.size() == 6 and int(m[2]) > 0 and float(m[4]) > 0.0 and float(m[5]) > 0.0
+			else [0, 0, 0, 0, 1, 1])
+		barks.append(data.bark)
+		bush_looks[i] = mine
+		bush_years[i] = YEAR_EVERGREEN if data.has("frond") else YEAR_BARE
+		var tone := Color((128 + rows.size()) / 255.0, d / 255.0, (barks.size() - 1) / 255.0, 0.0)
+		rows.append(data.ramp)
+		var leaves := leaf_word(data)
+		for lk: Dictionary in mine:
+			var r: Vector3 = lk.reach
+			var one := PackedFloat32Array([r.x, r.y, r.z, leaves]).to_byte_array()
+			for part: Dictionary in lk.parts:
+				part.tone = tone
+				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
+			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
+	return rows
 
 
 ## Writes into row `y` of the atlas `a` the tops of the columns of the 8 leaf modules at `at` (a module after another
@@ -725,6 +803,22 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 			break
 		_lay(surfaces, lk, c, Vector3(at.x + 0.5, at.y + 1, at.z + 0.5) * CELL, own_step_at(c), year, crown, [],
 			bounds)
+		quads += more
+	# Its bushes drawn in 3D (bush_looks) on the ground under their middles (Foliage.bush_foot), their column's turn
+	# and variant, through the year as their kind (bush_years), a picked one's berries gone (PICKED).
+	for cell: Vector3i in w.bushes_in(x0, z0):
+		var type: int = w.bushes.get(cell, -1)
+		if not bush_looks.has(type):
+			continue
+		var c := Vector2i(cell.x, cell.z)
+		var lk: Dictionary = bush_looks[type][Growth.variant_of(c)]
+		var year: int = bush_years[type]
+		var crown := crown_now(year)
+		var more: int = lk.quads if crown else lk.parts[1].quads
+		if quads + more > MAX_QUADS:
+			break
+		_lay(surfaces, lk, c, Foliage.bush_foot(w, cell), Growth.OWN_LOOK,
+			year + (PICKED if w.bush_picked.has(cell) else 0), crown, [], bounds)
 		quads += more
 	if quads == 0:
 		return null

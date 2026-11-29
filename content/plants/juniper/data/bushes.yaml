@@ -12,3 +12,4 @@
   twigs: 2
   twig: resources:branch
   item: juniper_bush
+  volume: bush/volume.yaml

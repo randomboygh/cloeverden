@@ -279,6 +279,31 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   aside from the trunk); it fades out lying, its shadow going once half faded. At most 4 fall at once
   (`TreeHits.FALLS`); more simply vanish. Shots: `stumps-g<n>[-f<frames>-v<way>-a<first>-n<rows>]`,
   `pieces-g<n>-k<kind>` (`tools/shot.gd`, `--volume`).
+  The bushes in 3D (the library's `planning/trees-pseudo-3d/bushes-port.md`, the mockup the user approved, answer 2А):
+  a bush whose `bushes.yaml` record names a `volume` (`content/plants/<bush>/bush/volume.yaml`, written by
+  `tools/art/trees/src/export_bush.py`) is drawn by `TreeVolumes` as a small tree while the switch is on, and Foliage
+  leaves its leaf cards and shadow disc out (`Foliage.bushes_3d`). `TreeVolumes._bushes` reads its two looks (one a
+  variant, `Growth.variant_of`) into `bush_looks`, its drawings into the codes atlas as a species' (a leafy bush's clump
+  drawings a set of modules of its own, the juniper's frond a frond drawing) and its colours as a row under the tops
+  (`bush_ramps_y`: its leaves' 7 steps, its bark's 4, its berries'; COLOR.r 128 + the row); `build` lays each bush of
+  the chunk on the ground under its middle (`Foliage.bush_foot`), turned as its column (`Growth.turn_of`), a picked
+  one's year + `PICKED` (COLOR.g + 128). A leafy bush's clump (raspberry, currant, rosehip, blueberry, shrub) is one of
+  16 drawings cut from its tree leaf style (LEAF_BIT x (1 + its row) + its place), lit as a broadleaf's by its lump's
+  map, lifted as the mockup's; one of `BERRY_BIT` shows the same drawing with berries (16 modules on) while they are
+  ripe (`berry_amount`, by its own random) and the bush is not picked, a berry's pixel role 3 in the drawing (shine,
+  middle, shade, a step darker on the bush's shaded side, not tinted by the season). The juniper's fronds are tufts lit
+  by one ball over the whole bush (as the pine's), its own light a step up (its ramp keeps none under step 2), one
+  berry of 2 x 2 px on a frond of `BERRY_BIT` on its rachis, a dark dome behind by the fronds' bands. A bush going bare
+  loses its clumps in autumn as a tree its cards; its wood once the leaves go is the mockup's bare twigs: outlined down
+  to `BUSH_THICK` (0.45 px), thinner twigs dark lines a step lighter on the edge toward the sun on the screen
+  (`p3d_bush.bare_twigs`), no snow on them; the evergreen juniper keeps its fronds, small caps of snow on its top
+  (`BUSH_TUFT_DEEP`, `BUSH_TUFT_REACH`; the mockup has none). A bush takes no shadow of its own, as a crown, though
+  it is too low for its casters to sink to its spheroid's far side (`SINK_SHARE`): by day its leaves read the sun's
+  shadow where they would stand on the plane touching the spheroid on the side toward the sun (read at `VERTEX`,
+  drawn at `POSITION`, as `tree.gdshader`'s `CROWN_LEAN`), so a tree over it still shades it. The codes atlas
+  is laid out 2048 wide (`ATLAS_W`) to stay under 2048 high with the bushes. Shot:
+  `bushes[-v<variant>][-t<turn>][-c<camera>][-h<time>][-s<season>][-w<snow>][-p][-n][-e]` (the row of all bushes,
+  `FOOT` lines for setting them against `p3d_bush.py`'s frames).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that

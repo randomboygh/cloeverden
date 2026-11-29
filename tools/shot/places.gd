@@ -1533,10 +1533,13 @@ func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_st
 
 
 ## The bushes `ids` (Bushes, without the mod) in a row west to east on flat bare ground at `at`, 6 cells apart, for
-## setting them against their 3D mockup (tools/art/trees/src/p3d_bush.py). Gives where the player stands, south of
-## the row's middle.
-func bush_row(w, at: Vector3i, ids: Array) -> Vector3:
+## setting them against their 3D mockup (tools/art/trees/src/p3d_bush.py): each on the cell nearest its place (2
+## columns, 10 rows round it) of variant `variant` (Growth.variant_of) turned `turn` eighths (Growth.turn_of; -1
+## either: its place's), picked (its berries gone) when `picked`. Gives where the player stands, south of the row's
+## middle.
+func bush_row(w, at: Vector3i, ids: Array, variant := -1, turn := -1, picked := false) -> Vector3:
 	var h: int = w.surface_y(at.x, at.z)
+	row_feet.clear()
 	var half := ids.size() * 3 + 8
 	for z in range(at.z - 16, at.z + 16):
 		for x in range(at.x - half, at.x + half):
@@ -1554,7 +1557,23 @@ func bush_row(w, at: Vector3i, ids: Array) -> Vector3:
 		if type < 0:
 			push_warning("bush_row: no bush %s" % ids[i])
 			continue
-		Growth.place_bush(w, at.x + (i * 2 - ids.size() + 1) * 3, h, at.z - 4, type)
+		var col := Vector2i(at.x + (i * 2 - ids.size() + 1) * 3, at.z - 4)
+		var best := col
+		var near := 1 << 20
+		for dz in range(-10, 11):
+			for dx in range(-2, 3):
+				var c := col + Vector2i(dx, dz)
+				if (variant < 0 or Growth.variant_of(c) == variant) and (turn < 0 or Growth.turn_of(c) == turn) \
+						and dx * dx + dz * dz < near:
+					best = c
+					near = dx * dx + dz * dz
+		if near == 1 << 20:
+			push_warning("bush_row: no cell near %s for %s variant %d turn %d" % [col, ids[i], variant, turn])
+		Growth.place_bush(w, best.x, h, best.y, type)
+		if picked:
+			w.bush_picked[Vector3i(best.x, h, best.y)] = true
+		row_feet.append([ids[i], Vector3(best.x + 0.5, h, best.y + 0.5) * CELL, Growth.variant_of(best),
+			Growth.turn_of(best)])
 	for z in range(at.z - 20, at.z + 20, 8):
 		for x in range(at.x - half - 4, at.x + half + 4, 8):
 			main.chunks.on_cell_changed(Vector3i(x, h, z))

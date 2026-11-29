@@ -2007,23 +2007,34 @@ static func young(name: String) -> Dictionary:
 const BUSH_ROW := ["raspberry", "currant", "rosehip", "blueberry", "shrub", "juniper", "banana"]
 
 
-## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass hidden, no interface, named
-## `bushes[-c<camera turn>][-h<time x 100>][-s<season>][-e (the player hidden)]`: for comparing them with the 3D mockup.
-## {} for another name.
+## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass and the fluff hidden, no
+## interface, named `bushes[-v<variant>][-t<their turn: eighths>][-c<camera turn>][-h<time x 100>][-s<season>]
+## [-w<snow x 100>][-p (picked)][-n (no shadows)][-e (the player hidden)]`: for comparing them with the 3D mockup
+## (p3d_bush.py). {} for another name.
 static func bushes(name: String) -> Dictionary:
 	if name != "bushes" and not name.begins_with("bushes-"):
 		return {}
 	var shot := {"time": 0.42, "season": 1, "bush_row": BUSH_ROW, "weather": "clear", "clouds": 0.0, "rays": false,
-		"fog": false, "hud": false, "hide": ["chunks: grass"], "xray": false}
+		"fog": false, "hud": false, "hide": ["chunks: grass", "effects: fluff in the sun"], "xray": false}
 	for p in name.substr(7).split("-", false):
 		var n := int(p.substr(1))
 		match p[0]:
+			"v":
+				shot.variant = n
+			"t":
+				shot.own_turn = n
 			"c":
 				shot.turn = n
 			"h":
 				shot.time = n / 100.0
 			"s":
 				shot.season = n
+			"w":
+				shot.snow = n / 100.0
+			"p":
+				shot.picked = true
+			"n":
+				shot.shadows = false
 			"e":
 				shot.hide.append("player")
 	return shot

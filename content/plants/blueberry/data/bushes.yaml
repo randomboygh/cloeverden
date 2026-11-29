@@ -21,3 +21,4 @@
   twigs: 1
   twig: resources:branch
   item: blueberry_bush
+  volume: bush/volume.yaml

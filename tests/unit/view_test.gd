@@ -79,6 +79,7 @@ func run() -> void:
 	_test_conifer_volumes()
 	_test_broadleaf_volumes()
 	_test_willow_palm_volumes()
+	_test_bush_volumes()
 	_test_young_volumes()
 	_test_sapling_volumes()
 	_test_volume_seasons()
@@ -3055,6 +3056,107 @@ func _test_willow_palm_volumes() -> void:
 			_check(bunch.y > bunch.z and rings.size() > 2
 				and rings[0] <= low - (bunch.y - bunch.z) / TreeVolumes.TEXELS + 0.01,
 				"the willow's crown rings reach down to where its lowest bunches hang")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
+
+
+## The bushes drawn in 3D (TreeVolumes._bushes: tools/art/trees/src/export_bush.py's looks of the approved mockup): every
+## bush type with a `volume` has its two looks, a leafy one's crown its clumps of its own drawings (LEAF_BIT x (1 + a
+## row of 2) + a place, BERRY_BIT on some of a bush with berries) and its core, the juniper's its fronds as tufts (bit 4,
+## berries on some) and its core, all of them their wood as tubes; its ramp row (COLOR.r 128 and on) in the codes atlas
+## under the tops; a chunk draws each bush in 3D, a picked one's year + PICKED (its berries gone), Foliage leaves its
+## leaf cards and shadow disc out; once the leaves are gone a leafy bush keeps only its wood, the juniper all of it.
+func _test_bush_volumes() -> void:
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.switch(false)
+	TreeVolumes.use_materials([mat, wood])
+	TreeVolumes.switch(true)
+	var bad := []
+	var types := []
+	for i in Bushes.TYPES.size():
+		var b: Dictionary = Bushes.TYPES[i]
+		if str(b.get("volume", "")) == "":
+			continue
+		types.append(i)
+		var looks: Array = TreeVolumes.bush_looks.get(i, [])
+		if looks.size() != TreeLooks.VARIANTS:
+			bad.append("%s: %d looks" % [b.id, looks.size()])
+			continue
+		var juniper: bool = TreeVolumes.bush_years[i] == TreeVolumes.YEAR_EVERGREEN
+		var berries := 0
+		for lk: Dictionary in looks:
+			var cu: PackedFloat32Array = lk.parts[0].custom
+			var kinds := {}
+			for c in range(0, cu.size(), 4):
+				var kind := int(cu[c]) % 8
+				var bits := int(cu[c]) >> 3
+				kinds[kind] = true
+				if kind == 0 and (bits < 256 or bits >= 256 * 3 or bits & 120 != 0):
+					bad.append("%s: a clump of bits %d" % [b.id, bits])
+				elif kind == 1 and bits & ~128 != 4:
+					bad.append("%s: a frond of bits %d" % [b.id, bits])
+				berries += 1 if kind < 2 and bits & 128 != 0 else 0
+			if kinds.keys().size() != 2 or not kinds.has(2) or not kinds.has(1 if juniper else 0):
+				bad.append("%s: its crown of kinds %s" % [b.id, kinds.keys()])
+			var wc: PackedFloat32Array = lk.parts[1].custom
+			for c in range(0, wc.size(), 4):
+				if int(wc[c]) % 8 != 4:
+					bad.append("%s: its wood not tubes" % b.id)
+					break
+			if lk.parts[1].quads == 0:
+				bad.append("%s: no wood" % b.id)
+		if (berries > 0) != (b.berries != Color.BLACK):
+			bad.append("%s: %d berried cards" % [b.id, berries])
+	_check(types.size() >= 6 and bad.is_empty(), "every bush with a 3D look has its two looks as the mockup's: %s" % [bad])
+	# A chunk with one of each: drawn in 3D (its corners' ramp rows 128 and on), its leaf cards and shadow disc left
+	# out of Foliage's; picked, its year + PICKED.
+	var w := WorldData.new(48, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.GRASS)
+	var cells: Array[Vector3i] = []
+	for j in types.size():
+		# All in chunk (0, 0): WorldData.CHUNK cells square.
+		var cell := Vector3i(2 + 4 * (j % 3), 1, 2 + 4 * (j / 3))
+		w.add_bush(cell, types[j])
+		cells.append(cell)
+	var rows := func(mesh: ArrayMesh) -> Dictionary:
+		var out := {}
+		for k in (mesh.get_surface_count() if mesh != null else 0):
+			for c: Color in mesh.surface_get_arrays(k)[Mesh.ARRAY_COLOR]:
+				var row := roundi(c.r * 255.0)
+				if row >= 128:
+					out[row] = maxi(out.get(row, 0), roundi(c.g * 255.0) & 128)
+		return out
+	var drawn: Dictionary = rows.call(TreeVolumes.build(w, 0, 0))
+	_check(drawn.size() == types.size() and not drawn.values().has(128), "a chunk draws each bush in 3D, berries on")
+	_check(int(Foliage.bushes(cells, w.bushes, {}, w)[0]) == 0, "Foliage draws no leaf cards of a bush drawn in 3D")
+	w.bush_picked[cells[0]] = true
+	var picked: Dictionary = rows.call(TreeVolumes.build(w, 0, 0))
+	_check(picked.values().count(128) == 1, "a picked bush is drawn with its berries gone (PICKED)")
+	w.bush_picked.clear()
+	# Its leaves gone: a leafy bush its wood alone, the juniper all of it.
+	var quads := func(mesh: ArrayMesh) -> int:
+		var n := 0
+		for k in (mesh.get_surface_count() if mesh != null else 0):
+			n += mesh.surface_get_array_len(k) / 4
+		return n
+	var all := 0
+	var bare := 0
+	for j in types.size():
+		var lk: Dictionary = TreeVolumes.bush_looks[types[j]][Growth.variant_of(Vector2i(cells[j].x, cells[j].z))]
+		all += lk.quads
+		bare += lk.quads if TreeVolumes.bush_years[types[j]] == TreeVolumes.YEAR_EVERGREEN else lk.parts[1].quads
+	var full: int = quads.call(TreeVolumes.build(w, 0, 0))
+	TreeVolumes.set_leaves(0.0)
+	var winter: int = quads.call(TreeVolumes.build(w, 0, 0))
+	TreeVolumes.set_leaves(1.0)
+	_check(full == all and winter == bare, "the bushes' crowns go with their leaves, the juniper's stays: %d / %d, %d / %d"
+		% [full, all, winter, bare])
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)
 

@@ -143,6 +143,10 @@ func _holds_3d_young(key: Vector2i) -> bool:
 	for at: Vector3i in beds:
 		if not TreeVolumes.sapling_look(beds[at], Vector2i(at.x, at.z)).is_empty():
 			return true
+	# A bush drawn in 3D: its leaf clusters and shadow disc are Foliage's while the switch is off.
+	for cell: Vector3i in world.bushes_in(key.x * CHUNK, key.y * CHUNK):
+		if TreeVolumes.bush_looks.has(world.bushes.get(cell, -1)):
+			return true
 	return false
 
 

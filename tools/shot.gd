@@ -346,7 +346,7 @@ func _run() -> void:
 		if shot.has("bush_row"):
 			# North-west of the spawn, as the young trees.
 			main.player.position = places.bush_row(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
-				shot.bush_row)
+				shot.bush_row, shot.get("variant", -1), shot.get("own_turn", -1), shot.get("picked", false))
 		if shot.has("pictured"):
 			# North-west of the spawn, away from the others.
 			main.player.position = places.pictured(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
@@ -1911,8 +1911,8 @@ func _run() -> void:
 		else:
 			var img := root.get_texture().get_image()
 			img.save_png(out_dir.path_join(shot_name + ".png"))
-			# Where each young tree's (or sapling's) foot of a row is on the picture, to set it against its mockup.
-			for f: Array in places.row_feet if shot.has("young_row") else []:
+			# Where each young tree's (sapling's, bush's) foot of a row is on the picture, to set it against its mockup.
+			for f: Array in places.row_feet if shot.has("young_row") or shot.has("bush_row") else []:
 				var px: Vector2 = main.view.image_of(f[1]) * main.view.view_scale + main.view.container.global_position
 				print("FOOT %s %s %d %d v%d t%d" % [shot_name, f[0], roundi(px.x), roundi(px.y), f[2], f[3]])
 		if RenderingServer.frame_pre_draw.is_connected(no_xray):
