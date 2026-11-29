@@ -87,7 +87,8 @@ New top-level folders are not created without need.
 - `tools/art/icon_art.gd` with its parts `tools/art/icon_*_art.gd` (nature, materials, tools, wear, build): the items' icons, drawn by `tools/make_icons.gd`.
 - `tools/art/*.gd`, `tools/make_plant_art.py`, `tools/make_creatures.py` (+ `creature_kit.py`), `tools/make_frog.py`, `tools/make_fish.py`, `tools/make_wolf.py`, `tools/make_cat.py`, `tools/make_hedgehog.py`: asset drawing tools, big tables of pixels (the boar, the fox, the black grouse, the deer, the hare and the bear, drawn from the user's references, are `tools/art/boar_art.gd`, `tools/art/fox_art.gd`, `tools/art/grouse_art.gd`, `tools/art/deer_art.gd`, `tools/art/rabbit_art.gd` and `tools/art/bear_art.gd`, the sparrow, the crow, the owl, the duck and the squirrel, drawn by hand in their style, `tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd` and `tools/art/squirrel_art.gd`, all made by `tools/make_sprites.gd`).
 - `src/shared/world/test_ground.gd`: the test world's sites, needed only for them.
-- `src/shared/world/test_showcase.gd`: the test world's grounds of v0.3 and later, its paths and signs (the last part).
+- `src/shared/world/test_showcase.gd`: the test world's grounds of v0.3 and later, its paths and signs.
+- `src/shared/world/test_manor.gd`: the test world's manor, a big furnished house with a yard (the last part).
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: the places and the table of screenshots.
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: the font and its licence.
 - In the library: `plan/history/` (the history of closed topics), `survivium-builds/` (pictures), `uploads/`.
