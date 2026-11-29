@@ -2564,9 +2564,16 @@ func _test_young_volumes() -> void:
 			_check(not TreeVolumes.young.has(sp), "%s grows from no sapling: no young look" % s.id)
 			continue
 		var stems := TreeVolumes.young.has(sp) and (TreeVolumes.young[sp] as Array).size() == TreeLooks.VARIANTS
+		var palm: bool = s.shape == "palm"
+		var width := true
 		for lk: Dictionary in TreeVolumes.young.get(sp, []):
 			stems = stems and lk.parts[0].quads > 0 and lk.parts[1].quads > 0
+			# Its trunk drawn twice as wide as the mockup draws it (export_p3d.YOUNG_STEM, the user's ask of
+			# 2026-11-29); a palm's, a thick tube lit and outlined by its own radius, as the mockup draws it (the
+			# user's pick: as it was; its faces' chords 0.88-0.97 of the round tube's).
+			width = width and stems and (_stem_grow(lk.parts[1], true) < 1.1 if palm else _stem_grow(lk.parts[1]) > 1.9)
 		_check(stems, "%s has a young look a variant, each a crown and a stem" % s.id)
+		_check(width, "%s's young trunk is drawn %s the mockup's" % [s.id, "as wide as" if palm else "twice as wide as"])
 		_check(Trunks.young_3d.has(sp) == TreeVolumes.young.has(sp), "%s's young trees are left to the 3D view" % s.id)
 	var w := WorldData.new(40, Vector2i(32, 32))
 	for z in 32:
@@ -2617,6 +2624,36 @@ func _test_young_volumes() -> void:
 		"the switch off leaves the young oak to the trunk mesher and Foliage")
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)
+
+
+## How many times as wide as the mockup draws it (export_p3d.wide_r: a round tube sqrt(r^2 + TWIG_KEEP 0.3) px in
+## radius) a look's wood draws its lowest ring, its trunk's foot or a root's (the pine's limbs are as thick as its
+## trunk), or with `thickest` its thickest (a palm's trunk, its root nubs under it); 0 for no tube.
+func _stem_grow(wood: Dictionary, thickest := false) -> float:
+	var ring := _lowest_ring(wood, thickest)
+	return 0.0 if ring.x <= 0.0 else ring.y / (TAU * sqrt(ring.x * ring.x + 0.3))
+
+
+## A look's wood's lowest ring (or with `thickest` its thickest) as (its radius, px; the chords of the quads round it,
+## px: each quad's corners 0 and 3 lie on one ring, the same radius and place along); zero for no tube.
+func _lowest_ring(wood: Dictionary, thickest := false) -> Vector2:
+	var pos: PackedVector3Array = wood.pos
+	var uv: PackedVector2Array = wood.uv
+	var cu: PackedFloat32Array = wood.custom
+	var rings := {}
+	var low := {}
+	for q in int(wood.quads):
+		var c := q * 4
+		if int(cu[c * 4]) % 8 != 4:
+			continue
+		var at := Vector2(cu[c * 4 + 1], uv[c].y)
+		rings[at] = float(rings.get(at, 0.0)) + (pos[c] - pos[c + 3]).length() * TreeVolumes.TEXELS
+		low[at] = minf(float(low.get(at, INF)), pos[c].y)
+	var best := Vector2(-1.0, 0.0)
+	for at: Vector2 in rings:
+		if best.x < 0.0 or (at.x > best.x if thickest else float(low[at]) < float(low[best])):
+			best = at
+	return Vector2.ZERO if best.x <= 0.0 else Vector2(best.x, float(rings[best]))
 
 
 ## The saplings drawn in 3D (step 5 of the pseudo-3D trees, export_p3d.py --sapling): every species whose young trees

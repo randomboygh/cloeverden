@@ -45,7 +45,7 @@ Every look of look.yaml (3 sizes x 2 variants) is built at its size the way the 
 tree), the spruce's tiers (conifer21). So is the young tree (a sapling grown its `young` share, Growth.place_young),
 2 variants at size YOUNG as p3d_young.py's approved mockup (the user's pick 4А, 2026-11-29; the pine's at 05:47 MSK):
 a broadleaf crown's lowest point higher over the ground than the grown tree's scaled down (p3d_young.cy0_of), so its
-stem shows, the stem kept down to YOUNG_MIN_R and as wide as the mockup draws it (wide_r). Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its look.yaml.
+stem shows, the stem kept down to YOUNG_MIN_R and YOUNG_STEM times as wide as the mockup draws it (wide_r). Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its look.yaml.
 
 volume.yaml (the tree's own frame: x right, y up from the ground, z
 toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float32 little-endian or bytes):
@@ -140,6 +140,10 @@ VARIANTS = 2
 YOUNG = 0.16                # the young tree's size (p3d_young.SIZES 'a', the user's pick 4А)
 YOUNG_PALM = 0.25           # the palms' (p3d_young_willow_palms.py, the user's pick 1А: at 0.16 under their shoot)
 YOUNG_CY0 = 24.0            # the young oak's crown body's lowest point over the ground, px (another species': p3d_young.cy0_of)
+YOUNG_STEM = 2.0            # a young tree's trunk and roots drawn this many times as wide (their corners only: the radius
+                            # the shader lights them by kept, so a thin stem shows no outline or rim; the user asked for
+                            # wider young trunks, 2026-11-29); not a young palm's (palm_build), a thick tube already,
+                            # lit and outlined by its own radius: kept as it was, the user's pick
 YOUNG_MIN_R = 0.3           # a young tree keeps its stem down to this radius (px; the acacia's thins to 0.32 under its
                             # crown), drawn as wide as the mockup draws it (wide_r): all of it under TUBE_MIN_R on most
                             # species, which would leave the young acacia and mangrove no stem and cut the others' short
@@ -184,11 +188,12 @@ def _frame(T):
     return e1, e2
 
 
-def tube_quads(pts, rs, sides, along0=0.0, hidden=None, flag=0, wide=False):
+def tube_quads(pts, rs, sides, along0=0.0, hidden=None, flag=0, wide=False, grow=1.0):
     """Quads of a tube through points pts (n x 3) of radii rs, `sides` faces round: 4 corners x 10 numbers (the
     position, the normal, the bark's around and along, the radius, `flag`: the tube's bits); a stretch whose two ends
     `hidden` says are hidden (inside the crown's dark core) left out. wide: the faces as wide as the mockup draws the
-    tube (wide_r), its radius as it is."""
+    tube (wide_r), its radius as it is; grow: the corners that many times as far from its middle line (a young tree's
+    stem: YOUNG_STEM), the radius the shader takes as it is."""
     pts = np.asarray(pts, float); n = len(pts)
     if n < 2: return []
     T = np.gradient(pts, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
@@ -209,7 +214,7 @@ def tube_quads(pts, rs, sides, along0=0.0, hidden=None, flag=0, wide=False):
                 a = math.tau * jj / sides
                 e1, e2 = frames[ii]
                 nv = math.cos(a) * e1 + math.sin(a) * e2
-                p = pts[ii] + (wide_r(rs[ii], sides) if wide else rs[ii]) * nv
+                p = pts[ii] + (wide_r(rs[ii], sides) if wide else rs[ii]) * grow * nv
                 q.append([*p, *nv, jj / sides, seg[ii], rs[ii], flag])
             out.append(q)
     return out
@@ -261,7 +266,7 @@ def rings_fit(C, r, tol=0.25, rtol=0.25):
     return np.array(out)
 
 
-def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=None, flag=0, wide=False):
+def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=None, flag=0, wide=False, stem=1.0):
     """The tree's trunk, limbs and roots as p3d_tubes.build_tubes lays them (the tree's true frame, x from the picture's
     origin), as quads in the tree's own frame (the axis at x = 0); twigs thinner than TUBE_MIN_R left out. relief: the
     trunk shows the bark's relief down to the shader's RELIEF_LOW (the pine's, pine_pr2.RELIEF_R; a tube's flag 1).
@@ -269,7 +274,8 @@ def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=Non
     straight trunk had twice the spruce's quads), else every RING_STEP px. shade: the wood takes its own crown's shade
     (the shader's CROWN_SHADE, a tube's flag 2: the pine's limbs and twigs seen among its tufts). min_r: the thinnest
     kept (TUBE_MIN_R), flag: more bits every tube takes (TWIG_BIT: the dead tree's); wide: the faces as wide as the
-    mockup draws the wood (wide_r: the dead tree's twigs, all it has to show)."""
+    mockup draws the wood (wide_r: the dead tree's twigs, all it has to show); stem: the trunk and the roots drawn that
+    many times as wide (tube_quads' grow: a young tree's, YOUNG_STEM)."""
     import p3d_tubes as PT, render16 as G, p3d_wood as WD
     out = []
     built = PT.build_tubes(t, limbs0, getattr(t, 'base', '122'), ROOTS)
@@ -284,13 +290,15 @@ def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=Non
         along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(BARK_ROWS)
         out += tube_quads(pts, tb.r[idx], sides_of(float(tb.r[idx].max()), tb.kind), along0=along0, hidden=hidden,
                           flag=(1 if relief and tb.kind == 'trunk' else 0) + (2 if shade else 0) + flag
-                          + (WD.ROOT_BIT if tb.kind == 'root' else 0), wide=wide)
+                          + (WD.ROOT_BIT if tb.kind == 'root' else 0), wide=wide,
+                          grow=stem if tb.kind in ('trunk', 'root') else 1.0)
     return out
 
 
 def thin(s):
-    """wood()'s arguments for a look of size s: a young tree's (s YOUNG) keeps its thin stem (YOUNG_MIN_R, wide)."""
-    return dict(min_r=YOUNG_MIN_R, wide=True) if s <= YOUNG else {}
+    """wood()'s arguments for a look of size s: a young tree's (s YOUNG) keeps its thin stem (YOUNG_MIN_R, wide), drawn
+    YOUNG_STEM times as wide."""
+    return dict(min_r=YOUNG_MIN_R, wide=True, stem=YOUNG_STEM) if s <= YOUNG else {}
 
 
 def sides_of(r, kind):
@@ -1719,18 +1727,20 @@ def looks_block(name, key, looks, seed0=0, places=None):
 
 
 def write_young(repo, key, looks):
-    """The young looks put into the species' volume.yaml as it is: its block `young` (the last) replaced or added."""
+    """The young looks put into the species' volume.yaml as it is: its block `young` replaced where it is, or added."""
     path = os.path.join(repo, 'content', 'plants', key, 'tree', 'volume.yaml')
     lines = open(path).read().split('\n')
     if lines and lines[-1] == '':
         lines.pop()
+    block = looks_block('young', key, looks, 100)
     if 'young:' in lines:
         a = lines.index('young:')
         b = a + 1
         while b < len(lines) and lines[b].startswith(' '):
             b += 1
-        lines = lines[:a] + lines[b:]
-    lines += looks_block('young', key, looks, 100)
+        lines = lines[:a] + block + lines[b:]
+    else:
+        lines += block
     with open(path, 'w') as fh:
         fh.write('\n'.join(lines) + '\n')
     for lk in looks:
