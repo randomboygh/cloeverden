@@ -124,6 +124,9 @@
 | [tools.recipes.iron_safe] `tools:iron_safe` | [tools.items.iron_safe] ×1 | [materials.items.iron_bar] ×10 | — | [tools.items.anvil] | — | 16 с | 14 | 5. [core.eras.iron] | — |
 | [tools.recipes.brick_stove] `tools:brick_stove` | [tools.items.brick_stove] ×1 | [materials.items.brick] ×12, [materials.items.iron_bar] ×1, [resources.items.clay] ×2 | — | [tools.items.workbench] | — | 12 с | 13 | 5. [core.eras.iron] | — |
 | [tools.recipes.door_wreath] `tools:door_wreath` | [tools.items.door_wreath] ×1 | [resources.items.branch] ×3, [materials.items.cord] ×1 | — | руки | — | 3 с | 2 | 1. [core.eras.primitive] | — |
+| [tools.recipes.bookcase] `tools:bookcase` | [tools.items.bookcase] ×1 | [materials.items.planks] ×6 | — | [tools.items.workbench] | — | 8 с | 5 | 1. [core.eras.primitive] | — |
+| [tools.recipes.wide_bookcase] `tools:wide_bookcase` | [tools.items.wide_bookcase] ×1 | [materials.items.planks] ×10 | — | [tools.items.workbench] | — | 12 с | 5 | 1. [core.eras.primitive] | — |
+| [tools.recipes.wall_shelf] `tools:wall_shelf` | [tools.items.wall_shelf] ×1 | [materials.items.planks] ×2, [materials.items.cord] ×1 | — | [tools.items.workbench] | — | 3 с | 5 | 1. [core.eras.primitive] | — |
 | [tools.recipes.potters_wheel] `tools:potters_wheel` | [tools.items.potters_wheel] ×1 | [materials.items.planks] ×4, [resources.items.stone] ×4, [resources.items.branch] ×2 | — | [tools.items.workbench] | — | 8 с | 5 | 1. [core.eras.primitive] | — |
 | [tools.recipes.raw_pot] `tools:raw_pot` | [tools.items.raw_pot] ×1 | [resources.items.clay] ×3 | — | [tools.items.potters_wheel] | — | 5 с | 6 | 1. [core.eras.primitive] | — |
 | [materials.recipes.raw_crucible] `materials:raw_crucible` | [materials.items.raw_crucible] ×1 | [resources.items.clay] ×3, [resources.items.sand] ×1 | — | [tools.items.potters_wheel] | — | 5 с | 6 | 1. [core.eras.primitive] | — |

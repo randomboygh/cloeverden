@@ -212,8 +212,8 @@
   model: door_wreath
   wreath: true
 # A bookcase and a wall shelf (2026-11-29): open plank shelves with rows of books; books are not items, the spines
-# are drawn in the model. The bookcases store things on their shelves (fewer than a cupboard, no doors); the wall
-# shelf hangs flat on a wall like the wall hide.
+# are drawn in the model. They store nothing (the user's pick, 2026-11-29): a touch picks them up; the wall shelf
+# hangs flat on a wall like the wall hide.
 - id: bookcase
   title: "[tools.items.bookcase]"
   description: "[tools.items.bookcase.about]"
@@ -223,7 +223,6 @@
   model: bookcase
   prop: bookcase
   furniture: true
-  storage: 16
 - id: wide_bookcase
   title: "[tools.items.wide_bookcase]"
   description: "[tools.items.wide_bookcase.about]"
@@ -233,7 +232,6 @@
   model: wide_bookcase
   prop: wide_bookcase
   furniture: true
-  storage: 32
 - id: wall_shelf
   title: "[tools.items.wall_shelf]"
   description: "[tools.items.wall_shelf.about]"

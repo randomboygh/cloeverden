@@ -46,9 +46,9 @@
 "[tools.items.door_wreath]": "Door wreath"
 "[tools.items.door_wreath.about]": "A wreath of twigs with berries and a bow. Hold it and tap a door to hang it there."
 "[tools.items.bookcase]": "Bookcase"
-"[tools.items.bookcase.about]": "Open plank shelves full of books, two cells tall. Holds a few things between the books."
+"[tools.items.bookcase.about]": "Open plank shelves full of books, two cells tall."
 "[tools.items.wide_bookcase]": "Wide bookcase"
-"[tools.items.wide_bookcase.about]": "A bookcase two cells wide and two high. Holds twice as much as a narrow one."
+"[tools.items.wide_bookcase.about]": "A bookcase full of books, two cells wide and two high."
 "[tools.items.wall_shelf]": "Wall shelf"
 "[tools.items.wall_shelf.about]": "A plank shelf on brackets with books and a jug. Set it by a wall: it hangs there."
 
