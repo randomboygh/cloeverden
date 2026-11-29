@@ -1,5 +1,5 @@
 """Plan steps 2 and 4 of the pseudo-3D trees (the library's planning/trees-pseudo-3d/plan.md): the oak, the spruce, the fir,
-the larch, the pine, the broadleaf species and the dead tree as their approved mockups build them, written as the data
+the larch, the pine, the broadleaf species, the dead tree and the willow as their approved mockups build them, written as the data
 the game draws them from in 3D (src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader):
   oak     p3d_ball.py's job gifc: the crown one bumpy body (Ball), the leaf clumps set over it (Ball.place), the dark
           core the same body x 0.92, lit leaf by leaf by the body's normal where the leaf lies (the game's shader keeps
@@ -25,6 +25,11 @@ the game draws them from in 3D (src/client/world/tree_volumes.gd, shaders/tree_v
           lights a leaf by the lump's true normal where it lies, as the mockup does;
   deadwood  p3d_broadleaf.py's deadwood_NN: no crown, its trunk, limbs and twigs down to TWIG_MIN_R as tubes as wide
           as the mockup draws them (wide_r), the twigs outlined thinner (TWIG_BIT).
+  willow  p3d_willow_palms.py's willow_NN (approved 2026-11-29, pick A: honest depth): willow22's bell taken whole into
+          the true frame, its hanging bunches set on it as willow22 sets them, each a card of its bunch drawing at its
+          anchor (hangmod22's, all 72 in the codes: willow_codes), lifted WILLOW_LIFT x the oak's clumps' lift; the
+          dark mass the bell x 0.92 down to each sector's void line (willow22's voids, its own height a sector), one
+          flat step; the trunk, limbs and roots as tubes in the bell's shade (willow_shades, as the pine's crown_shades).
 The trunk, the limbs and the roots are tubes as p3d_tubes.py (plan step 1) lays them: the generator's limbs in the true
 frame, the trunk's foot carried down into the ground widening as the reference's foot, feet25's roots shorter and
 thicker at the trunk ('short'), the crowns lowered (LOWER) so that the trunk shows as tall as approved.
@@ -43,12 +48,15 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
           under the leaves + 64 a dot (lit by where it lies off its clump's middle, none near it: module123.facing).
           A broadleaf's modules are its style's (style_codes); the dead tree has none (its codes only its bark map).
           A frond's texel: red 1 a stroke (needles, the rachis), 2 its body (with its contour, drawn again after the
-          turn); 0 nothing.
+          turn); 0 nothing. A willow's bunch texel: see willow_codes.
   modules: [x, y, size, middle x, middle y, count]       where the leaf modules are in `codes`
   style, lift, light  a broadleaf's leaf style (its modules shared in the game by the species of the style), its
           clumps' lift over the body as a part of the oak's LIFT and its leaves' light in steps off the oak's rule
   frond: [x, y, w, h, root x, root y, axis x, axis y, length, half width on the right, on the left, length in 3D]
           where the frond is in `codes`, its rachis (root -> tip, px of the drawing) and how long it is laid
+  bunches: [x, y, w, h, anchor x, anchor y, count, a row]  the willow's: where its bunch drawings are in `codes`, a
+          drawing's size and anchor (an odd drawing is mirrored: its anchor's x is w - 1 - this), how many, how many a
+          row; with `lift` (its bunches' lift over the bell, a part of the oak's LIFT)
   bark: [x, y, w, h]  where the bark map is in `codes` (p3d_tubes.bark_wrap: red the relief 0..4, 0..2 a crevice, 3 a
           plate, 4 a plate's raised edge; w columns round a tube, a row a px along it, wrapping)
   maps: [x, y, cols, count, up, down]  a broadleaf's: where its crown lumps' normal maps are in `codes` (lump_maps:
@@ -60,18 +68,21 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
           quads, cards, tubes: how many quads its mesh has, the first `cards` of them its clumps or fronds, the last
           `tubes` its trunk, limbs and roots (the game draws them apart, their outline round them all); then its
           corners (4 a quad, the game's mesh takes them as they are: tree_volume.gdshader), each array base64 float32:
-    pos     x, y, z (world units): a clump's middle, a frond's root, the core's and the tubes' corners
-    nrm     x, y, z: a clump's body normal (a broadleaf's: the way from its lump's middle), a frond's direction, the
-            core's and the tubes' normals
+    pos     x, y, z (world units): a clump's middle, a frond's root, a bunch's anchor, the core's and the tubes' corners
+    nrm     x, y, z: a clump's body normal (a broadleaf's: the way from its lump's middle), a frond's direction, a
+            bunch's bell normal, the core's and the tubes' normals
     uv      a clump's corner (0 / 1, 0 / 1), a frond's (along the rachis -0.08 / 1.08, across -1 / 1), a tube's bark
             (around 0..1; along px, from the tube's own row of the bark map)
     custom  kind + 8 x its bits (0 a clump + 8 x its module, 1 a frond + 8 x (1 the leader + 2 a frond of an inner ring
-            + 4 a pine's tuft, lit as its umbrella's ball), 2 the oak's core (a broadleaf's), 3 the spruce's core (the
+            + 4 a pine's tuft, lit as its umbrella's ball), 2 the oak's core (a broadleaf's; + 8 x 1 one flat step,
+            its next number: the willow's dark mass), 3 the spruce's core (the
             fir's, the larch's), 4 a tube + 8 x (1 its bark's relief down to RELIEF_LOW: the pine's trunk, + 2 in its
-            own crown's shade: the pine's wood, + 4 a twig outlined thinner: the dead tree's)), then a clump's curvature
+            own crown's shade: the pine's wood and the willow's, + 4 a twig outlined thinner: the dead tree's), 6 a
+            willow's bunch + 8 x its drawing), then a clump's curvature
             (the oak's: how fast the body's normal turns across it, 1 / px; a broadleaf's word: its lump's map, an index
             of `maps`, x 4096 + its distance from the lump's middle in 1/16 px, its nrm the way from there) and its own
-            random, a frond's scale and slope (its
+            random, a bunch's void depth (px its anchor is over its sector's void line: its rows further under the
+            anchor hang in the voids) and 0, a frond's scale and slope (its
             crown normal's angle over the ground, radians), a tube's radius (px) and its shade word (the pine's wood,
             crown_shades(): its azimuth round the axis in 256ths of a turn + 256 x a bit for each of SHADE_AZ suns round
             the tree its own crown hides; else 0); last the height over the foot (world units, below 0 for a root in the
@@ -104,9 +115,9 @@ PINE_JOB = {'raise': 31.0, 'len': 1.25, 'nk': 1.5, 'umb_gap': 3.5, 'roll': 20.0,
 BARK_ROWS = 128             # rows of the bark map (p3d_tubes.bark_wrap: 1 a px along a tube, W_TEX columns round it)
 BARK_SEED = {'oak': 7, 'spruce': 11, 'fir': 13, 'larch': 17, 'pine': 19, 'linden': 23, 'birch': 29, 'poplar': 31,
              'maple': 37, 'red_maple': 41, 'apple': 43, 'cherry': 47, 'bird_cherry': 53, 'rowan': 59, 'acacia': 61,
-             'ceiba': 67, 'mangrove': 71, 'deadwood': 73}
+             'ceiba': 67, 'mangrove': 71, 'deadwood': 73, 'willow': 79}
 KEYS = ('oak', 'spruce', 'fir', 'larch', 'pine', 'linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry',
-        'bird_cherry', 'rowan', 'acacia', 'ceiba', 'mangrove', 'deadwood')
+        'bird_cherry', 'rowan', 'acacia', 'ceiba', 'mangrove', 'deadwood', 'willow')
 BALL_VIEWS = 48             # the camera turns an umbrella's ellipse is measured at (ball())
 SHADE_SUN = 0.40            # the pine's wood's crown shade: the sun this high (export_pr2.sun_at, the mockup's GIF_SUN:
 SHADE_AZ = 16               # 47 degrees) at this many azimuths round the tree (crown_shades)
@@ -890,11 +901,164 @@ def bare_look(s, v, key):
     reach = tight_spheroid(P[P[:, 1] > 0], grow=2.0)
     return dict(size=s, variant=v, cards=[], core=[], tubes=tubes, reach=reach)
 
+# ------------------------------------------------------------------ the willow (step 4, the last family)
+WILLOW = ('willow',)
+BUNCH_COLS = 25             # the bunch drawings a row in the codes (40 px each: 1000 px, under TreeVolumes.ATLAS_W)
+WILLOW_LIFT = 0.89          # p3d_willow_palms.LIFT_K: a bunch's lift over the bell, a part of the oak's clumps'
+CORE_SUB = 1                # the dark mass's columns a sector of the voids' round (each column's bottom its sector's)
+CORE_ROWS = 10              # and its rows from a sector's void line up to the bell's top
+
+
+def willow_bunches():
+    """The bunch drawings the willow's codes hold, in their order: hangmod22's every length x seed, each as drawn and
+    mirrored (an odd drawing is mirrored: its anchor's x is w - 1 - the drawn one's)."""
+    import hangmod22 as HM
+    return [(ln, sd, fl) for ln in HM.LENGTHS for sd in HM.SEEDS for fl in (False, True)]
+
+
+def willow_codes():
+    """The willow's bunch drawings (hangmod22.module as willow22 asks for them: kind 'mix', spread 10) as codes, BUNCH_COLS
+    a row, each texel what p3d_willow_palms.hang_tones lights it by: red its role (0 nothing, 1 the dark backing, 2 a
+    leaf's body (B), 3 its outline or vein (O, V), 4 its heart (H)) + 8 a cap's leaf; green 128 + 64 x a strand leaf's A (its x off
+    the anchor / the half width x 0.9: how much the sun's side lights it); blue a strand leaf's place down its strand
+    (0 the first, 1 to 0.4 of it, 2 further, 3 the last) or a cap leaf's blade way on the screen (256ths of a turn, y
+    down, mirrored with the drawing); alpha 255 where anything is. -> (codes, [x, y, w, h, anchor x, anchor y, count,
+    a row])"""
+    import hangmod22 as HM, hang22 as HG
+    keys = willow_bunches()
+    rows = (len(keys) + BUNCH_COLS - 1) // BUNCH_COLS
+    out = np.zeros((rows * HM.HH, BUNCH_COLS * HM.HW, 4), np.uint8)
+    roles = {'B': 2, 'O': 3, 'V': 3, 'H': 4}
+    for j, (ln, sd, fl) in enumerate(keys):
+        mod = HM.module(sd, flip=fl, length=ln, kind='mix', spread=10)
+        assert mod['anchor'] == ((HM.HW - 1 - HM.AX) if fl else HM.AX, HM.AY) and 'half_w' not in mod
+        ox = mod['anchor'][0]
+        c = np.zeros((HM.HH, HM.HW, 4), np.uint8)
+        for y, x in zip(*np.nonzero(mod['back'])):
+            c[y, x] = (1, 128, 0, 255)
+        leaf, role = mod['leaf'], mod['role']
+        for y, x in zip(*np.nonzero(leaf >= 0)):
+            nm, x0, y0, ax, si, i, n = mod['leaves'][leaf[y, x]]
+            r = roles[role[y, x]]
+            if si < 0:
+                way = HG.B[nm].way if not fl else math.pi - HG.B[nm].way
+                c[y, x] = (r + 8, 128, int(round(way / math.tau * 256)) & 255, 255)
+            else:
+                a = (ax - ox) / 12.0 * 0.9
+                assert abs(a) * 64 < 127, a
+                c[y, x] = (r, int(round(128 + 64 * a)), 0 if i == 0 else (1 if i < n * 0.4 else (2 if i < n - 1 else 3)),
+                           255)
+        oy, ox_ = (j // BUNCH_COLS) * HM.HH, (j % BUNCH_COLS) * HM.HW
+        out[oy:oy + HM.HH, ox_:ox_ + HM.HW] = c
+    return out, [0, 0, HM.HW, HM.HH, HM.AX, HM.AY, len(keys), BUNCH_COLS]
+
+
+def willow_look(s, v):
+    """The willow's look as p3d_willow_palms.willow_3d builds it (the approved mockup, 2026-11-29, pick A): the bell taken
+    whole into the true frame at the look's size, its bunches on it (each a card of its drawing at its anchor, its void
+    depth: how far its anchor is over its sector's void line, px), the dark mass (the bell x 0.92 down to each sector's
+    void line, no bottom: the camera's rays go down and never enter it from under), the trunk, the limbs and the roots
+    as tubes in the bell's shade (willow_shades); the spheroid holding every strand as it hangs at any turn of the camera
+    (its card laid on the plane facing the camera: a strand of length l comes l / 2 down and l / 2 toward the camera)."""
+    import p3d_willow_palms as WP, hangmod22 as HM
+    import feet25 as F
+    F.install()
+    t, limbs0 = WP.willow_tree(s, v)
+    pt = t.parts[0]
+    cy, bx = float(t.cy), WP.BX
+    y_void, joff = WP.void_heights(t)
+    nsec = len(joff)
+    index = {k: j for j, k in enumerate(willow_bunches())}
+
+    def local(p):
+        return np.array([p[0] - bx, p[1] + cy, p[2]])
+
+    def void_at(p):        # the void line's height (the crown's frame) in the sector p is in
+        cx, cz = pt.axis(p[1] - pt.y0)
+        return y_void + joff[int(WP.sector_of(np.array(math.atan2(p[2] - cz, p[0] - cx)), nsec))]
+    cards, pts = [], []
+    for p, n, mod in t.mods:
+        if mod.get('style') != 'hang': continue
+        j = index[(mod['length'], mod['seed'], mod['flip'])]
+        cards.append([*local(p), *n, j, float(p[1] - void_at(p))])
+        rows = np.nonzero(((mod['leaf'] >= 0) | mod['back']).any(axis=1))[0]
+        ln = float(rows.max() - HM.AY) if len(rows) else 0.0
+        q = local(p)
+        rho = math.hypot(q[0], q[2])
+        for k in range(8):
+            a = math.tau * k / 8
+            pts.append([(rho + HM.HW / 2) * math.cos(a), q[1], (rho + HM.HW / 2) * math.sin(a)])
+            pts.append([(rho + ln / 2) * math.cos(a), q[1] - ln / 2, (rho + ln / 2) * math.sin(a)])
+        pts.append([q[0], q[1] - ln, q[2]])
+    # the dark mass: each column of the bell's round from its sector's void line up to the top, the bell x 0.92
+    us = np.linspace(0.0, 1.0, 2001)
+    prof = np.array([pt.prof(u) for u in us])
+
+    def point(u, ph, k=0.92):
+        r, y = pt.prof(u)
+        cx, cz = pt.axis(y)
+        w = float(pt.wf(ph, pt.t_of(y)))
+        return np.array([cx + k * pt.rx * r * w * math.cos(ph), pt.y0 + y, cz + k * pt.rz * r * w * math.sin(ph)])
+    core = []
+    ncol = nsec * CORE_SUB
+    for c in range(ncol):
+        ph0, ph1 = math.tau * c / ncol, math.tau * (c + 1) / ncol
+        mid = point(0.5, (ph0 + ph1) / 2)
+        yv = void_at(mid) - pt.y0
+        u0 = float(np.interp(yv, prof[:, 1], us))
+        ur = np.linspace(u0, 1.0, CORE_ROWS + 1)
+        for i in range(CORE_ROWS):
+            q = []
+            for uu, ph in ((ur[i], ph0), (ur[i], ph1), (ur[i + 1], ph1), (ur[i + 1], ph0)):
+                q.append([*local(point(uu, ph)), *pt.normal(uu, ph)])
+            core.append(q)
+
+    def hidden(p, r):      # inside the dark mass by more than its own radius
+        q = np.array([p[0] + bx, p[1] - cy, p[2]])
+        return bool(t.inside(q[0], q[1], q[2], k=0.92 - (r + 1.0) / pt.rx)) and q[1] > void_at(q) + r + 1.0
+    tubes = willow_shades(t, wood(t, limbs0, hidden, shade=True))
+    P = np.array(pts + [c[:3] for c in cards] + [c[:3] for q in core for c in q])
+    reach = tight_spheroid(P, grow=3.0)
+    print('willow', s, v, 'bunches', len(cards), 'core', len(core), 'tubes', len(tubes), flush=True)
+    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=reach)
+
+
+def willow_shades(t, tubes):
+    """Each corner of the willow's wood with the bell's shade as the mockup has it (p3d_willow_palms.willow_3d's
+    crown_shade: the bell between it and the sun), for a sun SHADE_SUN high at SHADE_AZ azimuths round the tree in its
+    own frame, packed as crown_shades packs the pine's."""
+    import export_pr2 as E2, render7 as R, p3d_willow_palms as WP
+    L0 = R.norm(E2.sun_at(SHADE_SUN))
+    el = math.asin(L0[1])
+    cy = float(t.cy)
+    lo, hi = t.yrange()
+    P = np.array([[c[0] + WP.BX, c[1], c[2]] for q in tubes for c in q])
+    bits = np.zeros(len(P), np.int64)
+    for i in range(SHADE_AZ):
+        a = math.tau * i / SHADE_AZ
+        L = np.array([math.cos(el) * math.cos(a), math.sin(el), math.cos(el) * math.sin(a)])
+        res = np.zeros(len(P), bool)
+        for hh in np.arange(cy + lo, cy + hi + 1, 1.5):
+            tt = (hh - P[:, 1]) / L[1]
+            q = P + L[None, :] * tt[:, None]
+            res |= (tt > 0) & t.inside(q[:, 0], np.full(len(P), hh - cy), q[:, 2], lim=0.95)
+        bits |= res.astype(np.int64) << i
+    out, j = [], 0
+    for q in tubes:
+        qq = []
+        for c in q:
+            ref = int(round(math.atan2(c[2], c[0]) / math.tau * 256)) & 255
+            qq.append(list(c) + [float(ref + 256 * int(bits[j]))]); j += 1
+        out.append(qq)
+    return out
+
+
 # ------------------------------------------------------------------ writing
 TEX = 16.0                  # px a world unit
 CORNERS = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
 FROND_CORNERS = ((-0.08, -1.0), (1.08, -1.0), (1.08, 1.0), (-0.08, 1.0))
-KIND_CLUMP, KIND_FROND, KIND_CORE, KIND_FLAT_CORE, KIND_TUBE = 0, 1, 2, 3, 4
+KIND_CLUMP, KIND_FROND, KIND_CORE, KIND_FLAT_CORE, KIND_TUBE, KIND_BUNCH = 0, 1, 2, 3, 4, 6
+CORE_FLAT = 1               # a core's bit: one flat step of the ramp (its custom's first), whatever its normal
 
 
 def vertices(key, lk, seed):
@@ -919,16 +1083,25 @@ def vertices(key, lk, seed):
             for u in FROND_CORNERS:
                 pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((dx, dy, dz)); uv.append(u)
                 cu.append((KIND_FROND + 8 * (4 + 2 * deep), pk_s, pk_o, y / TEX))
+        elif key in WILLOW:
+            # a bunch: its anchor's place, the bell's normal there, its drawing and its void depth (px)
+            x, y, z, nx, ny, nz, j, vd = c
+            for u in CORNERS:
+                pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append(u)
+                cu.append((KIND_BUNCH + 8 * j, vd, 0.0, y / TEX))
         else:
             x, y, z, dx, dy, dz, sc, top, deep, a = c
             for u in FROND_CORNERS:
                 pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((dx, dy, dz)); uv.append(u)
                 cu.append((KIND_FROND + 8 * (top + 2 * deep), sc, a, y / TEX))
     kind = KIND_CORE if key == 'oak' or key in BROADLEAF else KIND_FLAT_CORE
+    flat = 0.0
+    if key in WILLOW:       # the willow's dark mass: the ramp's step 1 all over (the mockup's)
+        kind, flat = KIND_CORE + 8 * CORE_FLAT, 1.0
     for q in lk['core']:
         for x, y, z, nx, ny, nz in q:
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((0.0, 0.0))
-            cu.append((kind, 0.0, 0.0, y / TEX))
+            cu.append((kind, flat, 0.0, y / TEX))
     for q in lk['tubes']:
         for x, y, z, nx, ny, nz, ar, al, r, fl, *shade in q:
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((ar, al))
@@ -963,8 +1136,11 @@ def write(repo, key, codes, place, looks, name):
         codes, maps = with_maps(codes, [m for v in range(VARIANTS) for m in big[v]['maps']])
     L[-1] = 'codes: [%d, %d, "%s"]' % (codes.shape[1], codes.shape[0], b64(codes.astype(np.uint8)))
     if key not in BARE:
-        L.append('%s: [%s]' % ('modules' if key == 'oak' or key in BROADLEAF else 'frond',
+        L.append('%s: [%s]' % ('modules' if key == 'oak' or key in BROADLEAF else
+                               ('bunches' if key in WILLOW else 'frond'),
                                ', '.join('%g' % round(float(x), 4) for x in place)))
+    if key in WILLOW:
+        L.append('lift: %.4f' % WILLOW_LIFT)
     if key in BROADLEAF:
         # its leaves' style (the species of one style share its modules in the game), its clumps' lift over the body
         # (a part of the oak's) and its leaves' light (steps off the oak's rule)
@@ -1002,6 +1178,7 @@ NAMES = {'oak': 'p3d_ball.py, job %s' % OAK_JOB, 'spruce': 'p3d_spruce.py, job %
          'fir': 'p3d_conifers.py, jobs fir_NN', 'larch': 'p3d_conifers.py, jobs larch_NN',
          'pine': 'p3d_conifers.py, jobs pineC_NN'}
 NAMES.update({k: 'p3d_broadleaf.py, jobs %s_NN' % k for k in BROADLEAF + BARE})
+NAMES['willow'] = 'p3d_willow_palms.py, jobs willow_NN'
 
 
 def codes_of(key):
@@ -1011,6 +1188,8 @@ def codes_of(key):
         return style_codes(broadleaf_leaves(key)[0])
     if key in BARE:
         return np.zeros((0, 0, 4), np.uint8), []
+    if key in WILLOW:
+        return willow_codes()
     return pine_codes() if key == 'pine' else spruce_codes(key)
 
 
@@ -1022,6 +1201,8 @@ def look_of(a):
         return broadleaf_look(s, v, key)
     if key in BARE:
         return bare_look(s, v, key)
+    if key in WILLOW:
+        return willow_look(s, v)
     return pine_look(s, v, place) if key == 'pine' else spruce_look(s, v, place, key)
 
 

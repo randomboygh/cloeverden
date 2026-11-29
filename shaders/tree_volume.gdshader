@@ -14,8 +14,14 @@
 //     half turned from the sun a step darker, its strokes and its root third darker, a lit tip lighter); a pine's tuft
 //     by its umbrella's ball instead (conifer21: each pixel by its place in the ellipse the umbrella's fronds cover on
 //     the screen, lit softly from above, BALL_WRAP), its root third not darker (nothing over it);
+//   a willow's bunch (p3d_willow_palms.py): one of its species' bunch drawings (bunch_cells: a cap of three blades over
+//     hanging strands, the dark backing between them) on a card facing the camera at its anchor on the bell, lit as
+//     the mockup lights it (hang_tones): its base step by the bell's normal there, a strand leaf lighter or darker by
+//     the sun's way across the view and its place down the strand, a cap's heart where its blade faces the sun on the
+//     screen; under its sector's void line (kind.w px under the anchor) no backing, and a bunch on the bell's far side
+//     shows its leaves' inner side there, in the shade;
 //   the dark core inside the crown: the oak's (a broadleaf's, round each ball of its body) lit as the body two steps
-//     under its leaves, the spruce's one flat dark
+//     under its leaves, the willow's (its bits 1) one flat step (its custom's), the spruce's one flat dark
 //     step behind all its fronds (its far side alone);
 //   a tube: the trunk, a limb, a root, its bark lying on it (p3d_tubes.py: the relief read from the species' bark
 //     map at its place round and along the tube, so it turns with the tree, the pine's trunk down to RELIEF_LOW
@@ -70,6 +76,10 @@ uniform vec4 frond_axes[8];
 uniform vec4 frond_sizes[8];
 // A set of leaf modules: where it begins in `codes` (x, y) and the middle of a module (x, y).
 uniform vec4 module_cells[8];
+// A set of a willow's bunch drawings (TreeVolumes.BUNCHES): where it begins in `codes` (x, y), its drawings a row and
+// how many; and a drawing's size (w, h) and anchor (x, y; an odd drawing is mirrored: its anchor's x is w - 1 - x).
+uniform vec4 bunch_cells[2];
+uniform vec4 bunch_sizes[2];
 // A bark map (TreeVolumes.bark): its cell in `codes` (x, y, its columns round a tube, its rows along it).
 uniform vec4 bark_cells[32];
 // A broadleaf species' crown lumps' normal maps (by its bark map's index; export_p3d.lump_maps): where the first is
@@ -89,6 +99,7 @@ const int KIND_FROND = 1;
 const int KIND_CORE = 2;
 const int KIND_FLAT_CORE = 3;
 const int KIND_TUBE = 4;
+const int KIND_BUNCH = 6;
 // A leaf module's side (px).
 const float MODULE = 30.0;
 // The oak's light (p3d_ball.py, the approved gifc: fn 'lin', SM5): the facing's middles of the bands 2..5 (lin), a
@@ -100,6 +111,13 @@ const float HEART_D = 0.75;
 const float HEART_ADD = 0.5;
 // The maple's leaf outline (a code's role 3) this much under the others' (module_maple.OUT_EXTRA).
 const float MAPLE_OUT = 0.5;
+// A willow's bunch (willow22's d1, d2, dp): its base step 4 where the bell's normal faces the sun over x, 3 over y,
+// else 2; the palest step only over z. A strand's halves lit as approved where the sun's x across the view is
+// BUNCH_SIDE_X (p3d_willow_palms.SIDE_X), alike where it is behind or in front of the camera; a cap's heart lit by
+// the sun's way on the screen as long as BUNCH_SCREEN (SIDE_SCREEN), less where it is shorter.
+const vec3 BUNCH_LIT = vec3(0.64, 0.36, 0.8);
+const float BUNCH_SIDE_X = 0.46;
+const float BUNCH_SCREEN = 0.51;
 // The oak's core: its bands (p3d_ball.BANDS), two steps under the leaves.
 const vec4 CORE_BANDS = vec4(0.62, 0.30, 0.0, -0.35);
 // How much nearer the camera a clump stands than its place, along the view's ray (px; p3d_ball.LIFT is 13 of
@@ -247,6 +265,11 @@ int code_at(vec2 s) {
 	return int(round(texelFetch(codes, ivec2(floor(s)), 0).r * 255.0));
 }
 
+// Whether a bunch's row at `y` (px of its drawing) hangs under its sector's void line, `deep` px under its anchor.
+bool in_void(float y, int set, float deep) {
+	return floor(y) - bunch_sizes[set].w > deep;
+}
+
 void vertex() {
 	vec4 cu = CUSTOM0;
 	float bits = floor((cu.x + 0.5) / 8.0);
@@ -294,7 +317,7 @@ void vertex() {
 	}
 #endif
 #else
-	if (k == KIND_CLUMP || k == KIND_FROND) {
+	if (k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH) {
 		// The wind: a card moves whole, by whole pixels (tree.gdshader's sway_texel).
 		float bend = clamp((high - SWAY_FROM) / SWAY_RISE, 0.0, 1.0);
 		float gust = SWAY_PX + length(wind) * SWAY_WIND;
@@ -326,6 +349,13 @@ void vertex() {
 		vec2 at0 = lumps.xy + vec2(mod(tile, lumps.z), floor(tile / lumps.z)) * MAP_N;
 		lit_data.zw = vec2(at0.x, at0.y + 4096.0 * round(COLOR.a * 255.0));
 	}
+	if (k == KIND_BUNCH) {
+		// A willow's bunch: its base step by the bell's normal at its anchor, that normal's facing to the sun, and
+		// whether it is on the bell's far side (its leaves in the voids show their inner side, in the shade).
+		float d = dot(normalize(NORMAL), L);
+		lit_data = vec4(d > BUNCH_LIT.x ? 4.0 : (d > BUNCH_LIT.y ? 3.0 : 2.0), d,
+			dot(NORMAL, toward_h) < 0.0 ? 1.0 : 0.0, 0.0);
+	}
 	if (k == KIND_TUBE && mod(floor(bits / 2.0), 2.0) > 0.5) {
 		// A pine's wood: whether its crown hides the sun from this corner (card.x, its crown's shade; cu.z: the
 		// corner's azimuth round the axis in its tree's own frame, 256ths of a turn, + 256 x the bits of the
@@ -340,13 +370,26 @@ void vertex() {
 	}
 #endif
 #ifndef TUBES
-	if (k == KIND_CLUMP) {
+	if (k == KIND_CLUMP || k == KIND_BUNCH) {
 		int m = int(bits);
-		vec4 mc = module_cells[di];
-		float mid_x = m >= 4 ? MODULE - 1.0 - mc.z : mc.z;
-		vec2 corner = UV * MODULE;
-		vec2 off = corner - vec2(mid_x + 0.5, mc.w + 0.5);
-		src = mc.xy + vec2(float(m) * MODULE, 0.0) + corner;
+		vec2 off;
+		if (k == KIND_CLUMP) {
+			vec4 mc = module_cells[di];
+			float mid_x = m >= 4 ? MODULE - 1.0 - mc.z : mc.z;
+			vec2 corner = UV * MODULE;
+			off = corner - vec2(mid_x + 0.5, mc.w + 0.5);
+			src = mc.xy + vec2(float(m) * MODULE, 0.0) + corner;
+		} else {
+			// A bunch hangs from its anchor; card is its place in the drawing (px), for the voids.
+			vec4 bc = bunch_cells[di];
+			vec4 bs = bunch_sizes[di];
+			int cols = max(int(bc.z), 1);
+			float ax = m % 2 == 1 ? bs.x - 1.0 - bs.z : bs.z;
+			vec2 corner = UV * bs.xy;
+			off = corner - vec2(ax + 0.5, bs.w + 0.5);
+			src = bc.xy + vec2(float(m % cols), float(m / cols)) * bs.xy + corner;
+			card = corner;
+		}
 #ifdef CASTER
 		// Facing the light, as the light sees the crown.
 		vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
@@ -482,6 +525,30 @@ float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int
 	return clamp(rel + band, 0.0, 3.0);
 }
 
+// A bunch's leaf texel `g` (export_p3d.willow_codes: its role and cap bit in `code`) off its base step, as
+// p3d_willow_palms.hang_tones lights it: the outline and the vein a step under the body; a cap's leaf a step over,
+// its heart one more where its blade's way faces the sun's on the screen (l2); a strand leaf a step over where its
+// side of the strand (A, by the sun's way across the view: wx) and its place down the strand (B) put it in the sun,
+// its heart one more, a step under (in the shade 3/4) where they put it away.
+float bunch_tone(int code, vec4 g, float wx, vec2 l2, bool in_shade) {
+	int role = code & 7;
+	float v = role == 3 ? -1.0 : 0.0;
+	if ((code & 8) != 0) {
+		float a = g.b * 255.0 / 256.0 * TAU;
+		float f = max(0.3, cos(a) * l2.x + sin(a) * l2.y);
+		return v + (role == 4 && f > 0.45 ? 2.0 : 1.0);
+	}
+	int bi = int(round(g.b * 255.0)) & 3;
+	float f = (g.g * 255.0 - 128.0) / 64.0 * wx
+		+ (bi == 0 ? 0.45 : (bi == 1 ? 0.2 : (bi == 2 ? -0.15 : -0.35)));
+	if (f > 0.3) {
+		v += role == 4 && f > 0.55 ? 2.0 : 1.0;
+	} else if (f <= -0.4) {
+		v -= in_shade ? 0.75 : 1.0;
+	}
+	return v;
+}
+
 // Ramp row k's leaves at step c (0..6, quarters between two steps mixed).
 vec3 steps_colour(float k, float c) {
 	float lo = floor(c);
@@ -529,6 +596,11 @@ void fragment() {
 	} else if (k == KIND_FROND) {
 		vec4 fc = frond_cells[di];
 		if (src.x < fc.x || src.y < fc.y || src.x >= fc.x + fc.z || src.y >= fc.y + fc.w || code_at(src) == 0) {
+			discard;
+		}
+	} else if (k == KIND_BUNCH) {
+		int role = code_at(src) & 7;
+		if (role == 0 || (role == 1 && in_void(card.y, di, kind.w))) {
 			discard;
 		}
 	}
@@ -681,6 +753,34 @@ void fragment() {
 			shade_tone = clamp(min(shade_tone, tone), 1.0, 6.0);
 			col = steps_colour(row, tone);
 			shade = steps_colour(row, shade_tone);
+		} else if (k == KIND_BUNCH) {
+			vec4 g = texelFetch(codes, ivec2(floor(src)), 0);
+			int code = int(round(g.r * 255.0));
+			int role = code & 7;
+			bool hole = in_void(card.y, di, kind.w);
+			if (role == 0 || (role == 1 && hole)) {
+				discard;
+			}
+			// The sun in the camera's frame (x right, y up, z toward the camera), as the mockup's.
+			float lx = dot(L, vec3(right2.x, 0.0, right2.y));
+			float wx = clamp(lx / BUNCH_SIDE_X, -1.0, 1.0);
+			vec2 l2 = vec2(lx, dot(L, vec3(-view_up.x, 0.0, -view_up.y)) - L.y) / BUNCH_SCREEN;
+			l2 /= max(1.0, length(l2));
+			float b = lit_data.x;
+			float v = role == 1 ? -1.0 : bunch_tone(code, g, wx, l2, b < 2.5);
+			float vs = role == 1 ? -1.0 : bunch_tone(code, g, wx, l2, true);
+			tone = b + v;
+			if (lit_data.y < BUNCH_LIT.z) {
+				tone = min(tone, 5.0);
+			}
+			if (hole && lit_data.z > 0.5) {
+				// A far bunch's leaves under the void line: their inner side, in the shade.
+				tone = 2.0 + vs;
+			}
+			tone = clamp(tone, 0.0, 6.0);
+			shade_tone = clamp(min(2.0 + vs, tone), 0.0, 6.0);
+			col = steps_colour(row, tone);
+			shade = steps_colour(row, shade_tone);
 		} else if (k == KIND_FROND) {
 			vec4 fc = frond_cells[di];
 			if (src.x < fc.x || src.y < fc.y || src.x >= fc.x + fc.z || src.y >= fc.y + fc.w) {
@@ -735,9 +835,10 @@ void fragment() {
 		} else if (k == KIND_CORE) {
 			float d = dot(normalize(nrm), L);
 			float st = d > CORE_BANDS.x ? 5.0 : (d > CORE_BANDS.y ? 4.0 : (d > CORE_BANDS.z ? 3.0 : 2.0));
-			tone = clamp(st - 2.0, 1.0, 3.0);
+			// The willow's (bits 1): one flat step, its custom's (kind.w).
+			tone = mod(kind.y, 2.0) > 0.5 ? kind.w : clamp(st - 2.0, 1.0, 3.0);
 			col = ramp(row, tone);
-			shade = ramp(row, 1.0);
+			shade = ramp(row, min(tone, 1.0));
 		} else {
 			// The spruce's core: its far side alone, behind every frond.
 			if (dot(normalize(nrm), toward_camera()) > 0.0) {
