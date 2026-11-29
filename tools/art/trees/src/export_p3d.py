@@ -1501,7 +1501,9 @@ def main():
     for key in keys:
         # a fresh process for the drawing and for each look: the generator's modules keep state (conifer21.CSPEC,
         # its patched methods, R.SHAPES), and a species must not inherit another's
-        grows = key not in BARE           # the dead tree grows from no sapling
+        # the dead tree grows from no sapling; the willow's and the palms' young trees have no mockup yet
+        # (p3d_young.py): they stay pictures
+        grows = key not in BARE + WILLOW + PALMS
         with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
             codes, place = pool.apply(codes_of, (key,))
             todo = [] if only_young else [(key, s, v, place) for s in SIZES for v in range(VARIANTS)]

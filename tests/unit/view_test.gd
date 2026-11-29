@@ -78,6 +78,7 @@ func run() -> void:
 	_test_tree_volumes()
 	_test_conifer_volumes()
 	_test_broadleaf_volumes()
+	_test_willow_palm_volumes()
 	_test_young_volumes()
 	_test_volume_regrow()
 	_test_plan_bodies()
@@ -2540,10 +2541,15 @@ func _test_young_volumes() -> void:
 		TreeVolumes.use_materials([])
 		TreeVolumes.switch(was)
 		return
+	# The willow's and the palms' young trees have no mockup yet (p3d_young.py): they stay pictures.
+	var pictures := ["plants:willow", "plants:palm", "plants:fan_palm"]
 	for sp: int in TreeVolumes.looks:
 		var s: Dictionary = Trees.SPECIES[sp]
 		if s.get("dead", false):
 			_check(not TreeVolumes.young.has(sp), "%s grows from no sapling: no young look" % s.id)
+			continue
+		if s.id in pictures:
+			_check(not TreeVolumes.young.has(sp) and not Trunks.young_3d.has(sp), "%s's young trees stay pictures" % s.id)
 			continue
 		var stems := TreeVolumes.young.has(sp) and (TreeVolumes.young[sp] as Array).size() == TreeLooks.VARIANTS
 		for lk: Dictionary in TreeVolumes.young.get(sp, []):
@@ -2780,6 +2786,79 @@ func _test_broadleaf_volumes() -> void:
 	var tex: Texture2D = mat.get_shader_parameter("codes")
 	_check(tex != null and tex.get_width() <= TreeVolumes.ATLAS_W and tex.get_height() <= 2048,
 		"the drawings' atlas stays within what a phone takes")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
+
+
+## The willow and the palms drawn in 3D (the last family of step 4, export_p3d.py): each reads on the switch; the
+## willow's crown its hanging bunches (kind 6, a drawing each of its set, within the shader's) and its dark mass one flat
+## step (the core's bit 1), its wood in the bell's shade (bit 2); a palm's crown its leaves (kind 7, a fan palm's with
+## bit 2) and its heart (a flat core that keeps its colours through the seasons: bits 1 and 2), its wood its scaled
+## trunk in the crown's shade (bits 16 and 2) and its spikes (bits 16 and 4); every look's spheroid holds its leaves or
+## its bunches' anchors; and the willow's crown rings (the sun's shafts', crown_rings) reach down as its bunches hang.
+func _test_willow_palm_volumes() -> void:
+	var ids := {}
+	for i in Trees.SPECIES.size():
+		ids[Trees.SPECIES[i].id] = i
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.switch(false)
+	TreeVolumes.use_materials([mat, wood])
+	TreeVolumes.switch(true)
+	for id: String in ["plants:willow", "plants:palm", "plants:fan_palm"]:
+		var sp: int = ids.get(id, -1)
+		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D on the switch" % id)
+		if sp < 0 or not TreeVolumes.takes(sp):
+			continue
+		var willow := id == "plants:willow"
+		var leaf := 6 if willow else 7
+		var parts := true
+		var held := true
+		var spikes := 0
+		for lk: Dictionary in TreeVolumes.looks[sp]:
+			var r: Vector3 = lk.reach
+			var crown: Dictionary = lk.parts[0]
+			var cu: PackedFloat32Array = crown.custom
+			var kinds := {}
+			for c in range(0, cu.size(), 4):
+				var kind := int(cu[c]) % 8
+				var bits := int(cu[c]) >> 3
+				kinds[kind] = true
+				if kind == 2:
+					parts = parts and bits == (1 if willow else 3)
+				elif kind == 7:
+					parts = parts and (bits & 2 != 0) == (id == "plants:fan_palm")
+				var at: Vector3 = crown.pos[c >> 2]
+				if kind == leaf:
+					held = held and (at.x * at.x + at.z * at.z) / (r.z * r.z) + pow((at.y - r.x) / r.y, 2.0) <= 1.0
+			parts = parts and kinds.keys().size() == 2 and kinds.has(leaf) and kinds.has(2)
+			var wcu: PackedFloat32Array = lk.parts[1].custom
+			for c in range(0, wcu.size(), 4):
+				var bits := int(wcu[c]) >> 3
+				parts = parts and int(wcu[c]) % 8 == 4
+				if willow:
+					parts = parts and bits == 2
+				else:
+					parts = parts and (bits == 18 or bits == 20)
+					spikes += 1 if bits == 20 else 0
+		_check(parts and (spikes > 0) != willow, "%s: its crown its leaves and core, its wood flagged as the mockup's" % id)
+		_check(held, "%s: every look's spheroid holds its leaves" % id)
+		if willow:
+			_check(TreeVolumes.drawing[sp] < TreeVolumes.BUNCHES, "the willow draws its bunches from a set within the shader's")
+			var lk: Dictionary = TreeVolumes.looks[sp][TreeVolumes.looks[sp].size() - 1]
+			var bunch: Vector3 = lk.bunch
+			var rings: PackedFloat32Array = TreeVolumes._rings(lk.parts[0], lk.frond, bunch)
+			var low := INF
+			var cu: PackedFloat32Array = lk.parts[0].custom
+			for c in range(0, cu.size(), 4):
+				if int(cu[c]) % 8 == 6:
+					low = minf(low, (lk.parts[0].pos[c >> 2] as Vector3).y)
+			_check(bunch.y > bunch.z and rings.size() > 2
+				and rings[0] <= low - (bunch.y - bunch.z) / TreeVolumes.TEXELS + 0.01,
+				"the willow's crown rings reach down to where its lowest bunches hang")
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)
 

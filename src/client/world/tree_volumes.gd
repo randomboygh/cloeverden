@@ -55,8 +55,9 @@ const TEXELS := 16.0
 static var on := false
 ## Species index -> its looks (as look.yaml's): {quads, reach: Vector3 (y of the middle, half height, radius: a
 ## spheroid about the trunk holding the crown, world units), frond (its species' frond's sizes, px a scale: across
-## to one side and the other, and long; the shader's frond_sizes), rings (_rings, made the first time asked for:
-## crown_rings), parts: the crown's (cards and core) and the wood's (tubes), each {quads, pos, nrm, uv, custom, tone
+## to one side and the other, and long; the shader's frond_sizes), bunch (a willow's bunch drawings' width, height
+## and anchor's row, px), rings (_rings, made the first time asked for: crown_rings), parts: the crown's (cards, a
+## palm's leaves and the core) and the wood's (tubes), each {quads, pos, nrm, uv, custom, tone
 ## and spheroid (its corners' COLOR but the turn and CUSTOM1, the same for every tree of the look)}}.
 static var looks := {}
 ## The young trees' looks of each species that has them (volume.yaml `young`): species -> one a variant.
@@ -157,12 +158,14 @@ static func setup() -> bool:
 			Marshalls.base64_to_raw(str(c[2])))
 		var f: Variant = data.get("frond")
 		var frond := Vector3(float(f[9]), float(f[10]), float(f[11])) if f is Array and f.size() >= 12 else Vector3.ZERO
-		var mine := _looks(data.looks, frond)
+		var bs: Variant = data.get("bunches")
+		var bunch := Vector3(float(bs[2]), float(bs[3]), float(bs[5])) if bs is Array and bs.size() >= 8 else Vector3.ZERO
+		var mine := _looks(data.looks, frond, bunch)
 		if mine.is_empty():
 			push_warning("tree volumes: the looks of %s do not match their quads" % p.volume)
 			continue
 		# The young tree's looks, one a variant (Growth.young_look), if the species has them.
-		var little := _looks(data.young, frond) if data.get("young") is Array else []
+		var little := _looks(data.young, frond, bunch) if data.get("young") is Array else []
 		if data.get("young") is Array and little.size() != TreeLooks.VARIANTS:
 			push_warning("tree volumes: the young looks of %s do not match their quads" % p.volume)
 			little = []
@@ -287,7 +290,7 @@ static func setup() -> bool:
 
 
 ## The looks of a list of volume.yaml (`looks`, `young`) as `looks` keeps them, [] if one does not match its quads.
-static func _looks(list: Array, frond: Vector3) -> Array:
+static func _looks(list: Array, frond: Vector3, bunch := Vector3.ZERO) -> Array:
 	var mine := []
 	for l: Variant in list:
 		if not l is Dictionary or not l.get("reach") is Array or (l.reach as Array).size() != 3:
@@ -310,7 +313,7 @@ static func _looks(list: Array, frond: Vector3) -> Array:
 			parts.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y),
 				"uv": uv.slice(b.x, b.y), "custom": custom.slice(b.x * 4, b.y * 4)})
 		mine.append({"quads": quads, "reach": Vector3(float(r[0]), float(r[1]), float(r[2])), "parts": parts,
-			"frond": frond})
+			"frond": frond, "bunch": bunch})
 	return mine
 
 
@@ -360,9 +363,11 @@ static func variant(shader: Shader, names: Array) -> Shader:
 ## lowest ring's height over the foot, the rings' height step (RING_STEP), then how far the crown reaches from the axis
 ## in each step of height from there up, all in world units (so a tree drawn bigger or smaller has them all times its
 ## scale), the most of all its sides (a tree turns): its clumps' middles CLUMP_REACH round, its fronds
-## from root to tip as wide as they are drawn (`size`: the look's frond), its core's corners. Empty for a crown with
-## none (the dead tree). (All the looks' at once take 33 ms on a PC, 2026-11-29: each is made when first asked for.)
-static func _rings(crown: Dictionary, size: Vector3) -> PackedFloat32Array:
+## from root to tip as wide as they are drawn (`size`: the look's frond), a willow's bunches as they hang from their
+## anchors (`bunch`: its drawings' width, height and anchor's row, px), its core's and a palm's leaves' corners. Empty
+## for a crown with none (the dead tree). (All the looks' at once take 33 ms on a PC, 2026-11-29: each is made when
+## first asked for.)
+static func _rings(crown: Dictionary, size: Vector3, bunch := Vector3.ZERO) -> PackedFloat32Array:
 	var pos: PackedVector3Array = crown.pos
 	var nrm: PackedVector3Array = crown.nrm
 	var custom: PackedFloat32Array = crown.custom
@@ -386,6 +391,10 @@ static func _rings(crown: Dictionary, size: Vector3) -> PackedFloat32Array:
 				var c := p.lerp(tip, (k + 1) / 3.0)
 				spans.append(Vector3(minf(a.y, c.y) - half, maxf(a.y, c.y) + half,
 					maxf(Vector2(a.x, a.z).length(), Vector2(c.x, c.z).length()) + half))
+		elif kind % 8 == 6:
+			# A bunch's card stands on its anchor (all its corners there) and hangs from it as its drawing.
+			spans.append(Vector3(p.y - (bunch.y - bunch.z) / TEXELS, p.y + bunch.z / TEXELS,
+				Vector2(p.x, p.z).length() + bunch.x * 0.5 / TEXELS))
 		else:
 			var lo := INF
 			var hi := -INF
@@ -423,7 +432,7 @@ static func crown_rings(w, col: Vector2i) -> PackedFloat32Array:
 		return PackedFloat32Array()
 	var lk: Dictionary = looks[species][i]
 	if not lk.has("rings"):
-		lk.rings = _rings(lk.parts[0], lk.frond)
+		lk.rings = _rings(lk.parts[0], lk.frond, lk.bunch)
 	# The tree grows its own height (Growth.own_scale, as build lays it): its rings' heights, step and radii with it.
 	var grown := Growth.own_of(Growth.own_step(col) if own_heights else Growth.OWN_LOOK)
 	var rings: PackedFloat32Array = lk.rings.duplicate()

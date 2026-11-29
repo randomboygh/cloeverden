@@ -181,8 +181,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the light, a flat disc over the wood; by its normals alone only the bits turned to the light, a dark wood round a
   fire). The normal goes to `light()` in `lamp_gain` (view space, its z's sign in the gain's), so the shader keeps
   its 11 varyings. The sun's shafts (`SunRays`) start on a 3D crown's rings (`TreeVolumes.crown_rings`: how far it
-  reaches round the trunk at each `RING_STEP` of height, from its clumps, fronds and core, made the first time asked
-  for) and go out of it along the light (`_out_of_crown`): a 3D crown is not where its cells are (the oak's a unit
+  reaches round the trunk at each `RING_STEP` of height, from its clumps, fronds and core, a willow's bunches as they
+  hang from their anchors and a palm's leaves, made the first time asked for) and go out of it along the light
+  (`_out_of_crown`): a 3D crown is not where its cells are (the oak's a unit
   lower, the maple's wider and higher), and from the middle plane near a crown's top a shaft showed over the leaves in
   front of it. Its shadows are the same mesh on
   a second node (`LAYER_SUN_CASTER`) drawn by the `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light
@@ -208,7 +209,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   corners that much farther from its foot (its normals only turned) and tells the shader the step beside the turn in
   COLOR's alpha, and the shader grows with it what CUSTOM keeps in the look's sizes (a corner's height over the foot,
   a tube's radius and its bark's rows along it, an oak clump's curvature and a broadleaf clump's distance from its
-  lump's middle, a frond's scale, a pine tuft's ellipse and its umbrella's middle, the spheroid, never smaller), while
+  lump's middle, a frond's scale, a pine tuft's ellipse and its umbrella's middle, a willow bunch's void depth, the
+  spheroid, never smaller), while
   a leaf keeps its pixels; `crown_rings` gives the sun's shafts the look's rings grown as much. The pictures, the
   crown's cells and the trunk's ring keep the look's own size until the 3D
   trees are the only ones (the plan's step 6). The shots that set the 3D trees against their mockups (`young-`,
