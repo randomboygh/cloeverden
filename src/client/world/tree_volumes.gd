@@ -308,8 +308,9 @@ static func variant(shader: Shader, names: Array) -> Shader:
 
 
 ## A look's crown as rings round its trunk, the sun's shafts' (SunRays: where they start and come out of it): the
-## lowest ring's height over the foot, then how far the crown reaches from the axis in each RING_STEP of height from
-## there up (world units), the most of all its sides (a tree turns): its clumps' middles CLUMP_REACH round, its fronds
+## lowest ring's height over the foot, the rings' height step (RING_STEP), then how far the crown reaches from the axis
+## in each step of height from there up, all in world units (so a tree drawn bigger or smaller has them all times its
+## scale), the most of all its sides (a tree turns): its clumps' middles CLUMP_REACH round, its fronds
 ## from root to tip as wide as they are drawn (`size`: the look's frond), its core's corners. Empty for a crown with
 ## none (the dead tree). (All the looks' at once take 33 ms on a PC, 2026-11-29: each is made when first asked for.)
 static func _rings(crown: Dictionary, size: Vector3) -> PackedFloat32Array:
@@ -354,15 +355,16 @@ static func _rings(crown: Dictionary, size: Vector3) -> PackedFloat32Array:
 	for sp in spans:
 		bottom = minf(bottom, sp.x)
 		top = maxf(top, sp.y)
-	rings.resize(2 + floori((top - bottom) / RING_STEP))
+	rings.resize(3 + floori((top - bottom) / RING_STEP))
 	rings[0] = bottom
+	rings[1] = RING_STEP
 	for sp in spans:
 		for i in range(floori((sp.x - bottom) / RING_STEP), floori((sp.y - bottom) / RING_STEP) + 1):
-			rings[i + 1] = maxf(rings[i + 1], sp.z)
+			rings[i + 2] = maxf(rings[i + 2], sp.z)
 	return rings
 
 
-## The crown rings (_rings) of the tree standing in column `col` drawn in 3D now; empty when it is not.
+## The crown rings (_rings) of the tree standing in column `col` as it is drawn in 3D now; empty when it is not.
 static func crown_rings(w, col: Vector2i) -> PackedFloat32Array:
 	var species: int = w.trees.get(col, -1)
 	if not takes(species):

@@ -639,18 +639,18 @@ static func _in_outline(outline: PackedVector3Array, pick: float, side: float, w
 ## TreeVolumes.crown_rings).
 static func _ring_outline(rings: PackedFloat32Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	for i in rings.size() - 1:
-		var r := rings[i + 1]
+	for i in rings.size() - 2:
+		var r := rings[i + 2]
 		if r > 0.0:
-			out.append(Vector3(rings[0] + (i + 0.5) * TreeVolumes.RING_STEP, -r, r))
+			out.append(Vector3(rings[0] + (i + 0.5) * rings[1], -r, r))
 	return out
 
 
 ## How far crown rings `rings` (TreeVolumes.crown_rings) reach from the trunk `height` over the foot: 0 above and
 ## under the crown.
 static func _ring_reach(rings: PackedFloat32Array, height: float) -> float:
-	var i := floori((height - rings[0]) / TreeVolumes.RING_STEP)
-	return rings[i + 1] if i >= 0 and i < rings.size() - 1 else 0.0
+	var i := floori((height - rings[0]) / rings[1])
+	return rings[i + 2] if i >= 0 and i < rings.size() - 2 else 0.0
 
 
 ## Where a shaft from `top`, on the middle plane of `job`'s tree drawn in 3D inside its crown, comes out of the crown
