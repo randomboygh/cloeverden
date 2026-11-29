@@ -2558,15 +2558,10 @@ func _test_young_volumes() -> void:
 		TreeVolumes.use_materials([])
 		TreeVolumes.switch(was)
 		return
-	# The willow's and the palms' young trees have no mockup yet (p3d_young.py): they stay pictures.
-	var pictures := ["plants:willow", "plants:palm", "plants:fan_palm"]
 	for sp: int in TreeVolumes.looks:
 		var s: Dictionary = Trees.SPECIES[sp]
 		if s.get("dead", false):
 			_check(not TreeVolumes.young.has(sp), "%s grows from no sapling: no young look" % s.id)
-			continue
-		if s.id in pictures:
-			_check(not TreeVolumes.young.has(sp) and not Trunks.young_3d.has(sp), "%s's young trees stay pictures" % s.id)
 			continue
 		var stems := TreeVolumes.young.has(sp) and (TreeVolumes.young[sp] as Array).size() == TreeLooks.VARIANTS
 		var wide := true
@@ -2682,6 +2677,10 @@ func _test_sapling_volumes() -> void:
 		var s: Dictionary = Trees.SPECIES[sp]
 		if not TreeVolumes.young.has(sp):
 			_check(not TreeVolumes.sapling.has(sp), "%s's saplings are pictures as its young trees are" % s.id)
+			continue
+		# The willow's and the palms' young trees are 3D, their saplings still pictures (their 3D saplings come next).
+		if s.id in ["plants:willow", "plants:palm", "plants:fan_palm"]:
+			_check(not TreeVolumes.sapling.has(sp), "%s's saplings are pictures still" % s.id)
 			continue
 		var mine: Array = TreeVolumes.sapling.get(sp, [])
 		var whole := mine.size() == TreeVolumes.SAPLING_STAGES * TreeLooks.VARIANTS
@@ -3004,8 +3003,12 @@ func _test_willow_palm_volumes() -> void:
 			parts = parts and kinds.keys().size() == 2 and kinds.has(leaf) and kinds.has(2)
 			var wcu: PackedFloat32Array = lk.parts[1].custom
 			for c in range(0, wcu.size(), 4):
-				# A root's bit 8 (a falling tree leaves it in the ground) aside.
+				# A root's bit 8 (a falling tree leaves it in the ground) aside; the cut's face last (kind 5, bit 1:
+				# drawn while the tree falls).
 				var bits := (int(wcu[c]) >> 3) & ~8
+				if int(wcu[c]) % 8 == 5:
+					parts = parts and bits == 1
+					continue
 				parts = parts and int(wcu[c]) % 8 == 4
 				if willow:
 					parts = parts and bits == 2
@@ -3014,6 +3017,24 @@ func _test_willow_palm_volumes() -> void:
 					spikes += 1 if bits == 20 else 0
 		_check(parts and (spikes > 0) != willow, "%s: its crown its leaves and core, its wood flagged as the mockup's" % id)
 		_check(held, "%s: every look's spheroid holds its leaves" % id)
+		# Its stumps (one a look) and its pieces of wood (a log, a fallen and a broken trunk): a palm's wood its scales
+		# (bit 16) all through, the broken trunk's sprout its own leaves (the willow's small bunches, a palm's seedling
+		# of young leaves), nothing over a stump, a log or a fallen trunk but its wood.
+		var cuts := TreeVolumes.stumps.get(sp, []) as Array
+		var lying := TreeVolumes.pieces.get(sp, {}) as Dictionary
+		var cut_ok: bool = cuts.size() == TreeVolumes.looks[sp].size() and lying.size() == 3
+		for k: int in lying:
+			var broken: bool = TreeLooks.PIECES[k] == "broken"
+			var sprout: Dictionary = lying[k].parts[0]
+			cut_ok = cut_ok and (sprout.quads > 0) == broken
+			for c in range(0, (sprout.custom as PackedFloat32Array).size(), 4):
+				cut_ok = cut_ok and int(sprout.custom[c]) % 8 == leaf
+		for lk: Dictionary in cuts + lying.values():
+			var wc: PackedFloat32Array = lk.parts[1].custom
+			for c in range(0, wc.size(), 4):
+				if int(wc[c]) % 8 == 4 and not willow:
+					cut_ok = cut_ok and (int(wc[c]) >> 3) & 16 != 0
+		_check(cut_ok, "%s: its 3D stumps and pieces of wood, its own wood and sprout" % id)
 		if willow:
 			_check(TreeVolumes.drawing[sp] < TreeVolumes.BUNCHES, "the willow draws its bunches from a set within the shader's")
 			var lk: Dictionary = TreeVolumes.looks[sp][TreeVolumes.looks[sp].size() - 1]

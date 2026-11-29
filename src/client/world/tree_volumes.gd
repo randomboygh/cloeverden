@@ -289,18 +289,26 @@ static func setup() -> bool:
 	if pics.is_empty():
 		return false
 	# The atlas: the drawings side by side in rows at most ATLAS_W wide (one under the other, it outgrew what a phone
-	# takes).
+	# takes), the tallest first, so a row holds drawings of about one height (in the species' order short ones shared
+	# the tall ceiba's and maple's rows, and the willow's drawings of small bunches took it past 2048).
+	var order: Array = range(pics.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var ha: int = pics[a].get_height()
+		var hb: int = pics[b].get_height()
+		return ha > hb or (ha == hb and a < b))
 	var w := 1
 	var x := 0
 	var y := 0
 	var row_h := 0
 	var at: Array[Vector2i] = []
-	for img: Image in pics:
+	at.resize(pics.size())
+	for k: int in order:
+		var img: Image = pics[k]
 		if x > 0 and x + img.get_width() > ATLAS_W:
 			x = 0
 			y += row_h
 			row_h = 0
-		at.append(Vector2i(x, y))
+		at[k] = Vector2i(x, y)
 		x += img.get_width()
 		w = maxi(w, x)
 		row_h = maxi(row_h, img.get_height())
