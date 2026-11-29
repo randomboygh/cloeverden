@@ -1975,6 +1975,32 @@ static func young(name: String) -> Dictionary:
 	return shot
 
 
+## The bushes' row (bushes): every bush (tools/art/trees/src/p3d_bush.py KEYS and the banana).
+const BUSH_ROW := ["raspberry", "currant", "rosehip", "blueberry", "shrub", "juniper", "banana"]
+
+
+## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass hidden, no interface, named
+## `bushes[-c<camera turn>][-h<time x 100>][-s<season>][-e (the player hidden)]`: for comparing them with the 3D mockup.
+## {} for another name.
+static func bushes(name: String) -> Dictionary:
+	if name != "bushes" and not name.begins_with("bushes-"):
+		return {}
+	var shot := {"time": 0.42, "season": 1, "bush_row": BUSH_ROW, "weather": "clear", "clouds": 0.0, "rays": false,
+		"fog": false, "hud": false, "hide": ["chunks: grass"], "xray": false}
+	for p in name.substr(7).split("-", false):
+		var n := int(p.substr(1))
+		match p[0]:
+			"c":
+				shot.turn = n
+			"h":
+				shot.time = n / 100.0
+			"s":
+				shot.season = n
+			"e":
+				shot.hide.append("player")
+	return shot
+
+
 ## A shot of the stumps felled trees leave (TreeLooks `stumps`) named
 ## `stumps-g<group 0..2: 7 species each>[-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>]
 ## [-f<fell: the thick tree of each row standing, felled as the shot opens, shot after f ms>][-r (grass shown)]`:

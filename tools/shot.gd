@@ -160,6 +160,8 @@ func _run() -> void:
 			shot = Shots.young(shot_name)
 		if shot.is_empty():
 			shot = Shots.pieces(shot_name)
+		if shot.is_empty():
+			shot = Shots.bushes(shot_name)
 		main.session.clock.time_speed = 0.0
 		main.session.clock.season = shot.season
 		# The day, where it matters (the sea glows on some nights only, Sky.glowing_night).
@@ -336,6 +338,10 @@ func _run() -> void:
 			# North-west of the spawn, as the pictured trees.
 			main.player.position = places.young_row(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
 				Shots.YOUNG_GROUPS[shot.young_row], shot.get("variant", 0), shot.get("own_turn", 0))
+		if shot.has("bush_row"):
+			# North-west of the spawn, as the young trees.
+			main.player.position = places.bush_row(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
+				shot.bush_row)
 		if shot.has("pictured"):
 			# North-west of the spawn, away from the others.
 			main.player.position = places.pictured(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
