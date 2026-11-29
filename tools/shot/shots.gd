@@ -222,6 +222,12 @@ const SHOTS := {
 	"rays-forest-noon": {"time": 0.47, "season": 1, "forest": true},
 	"rays-forest-evening": {"time": 0.7, "season": 1, "forest": true},
 	"rays-trees": {"time": 0.33, "season": 1, "trees": true},
+	# A campfire and lanterns among the trees of a forest on a dark night (the trees lit from beside them).
+	"night-forest-fire": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true, "put_fire": [3, 3]},
+	"night-forest-lamps": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true,
+		"put": [["tools:lantern", [4, 2]], ["tools:lantern", [-6, -2]]]},
+	"tmp-rays-off": {"time": 0.32, "season": 1, "forest": true, "rays": false},
+	"tmp-rays-hide3d": {"time": 0.32, "season": 1, "forest": true, "hide": ["chunks: trees in 3D"]},
 	# Fog on the ground: a light morning one in the low places and over water, a thick
 	# morning one, the weather's fog and thick fog, and fog without the setting.
 	"fog-morning": {"time": 0.27, "season": 1, "morning_fog": 1},

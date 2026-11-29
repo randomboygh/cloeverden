@@ -76,6 +76,7 @@ func run() -> void:
 	_test_tree_volumes()
 	_test_conifer_volumes()
 	_test_broadleaf_volumes()
+	_test_volume_regrow()
 	_test_plan_bodies()
 	_test_blueprint_need()
 	_test_pixel_view()
@@ -2693,5 +2694,46 @@ func _test_broadleaf_volumes() -> void:
 	var tex: Texture2D = mat.get_shader_parameter("codes")
 	_check(tex != null and tex.get_width() <= TreeVolumes.ATLAS_W and tex.get_height() <= 2048,
 		"the drawings' atlas stays within what a phone takes")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
+
+
+## An old world's trees of every species drawn in 3D (grown before their species' pictures, a chunk saved at an
+## earlier WorldCells.TREE_LOOKS than its look.yaml's `since`) are grown again as their looks and drawn so: each is
+## found among its looks (standing_look) and its chunk is that look's quads. The 3D trees stand on their pictures'
+## cells; a change of those cells raises `since` with TREE_LOOKS, and the old worlds' trees grow again so.
+func _test_volume_regrow() -> void:
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.switch(false)
+	TreeVolumes.use_materials([mat, wood])
+	TreeVolumes.switch(true)
+	var bad := []
+	for sp: int in TreeVolumes.looks:
+		var s: Dictionary = Trees.SPECIES[sp]
+		var w := WorldData.new(48, Vector2i(32, 32))
+		for z in 32:
+			for x in 32:
+				w.set_cell(x, 0, z, Mat.GRASS)
+		var col := Vector2i(8, 8)
+		w.add_tree(col.x, col.y, sp)
+		var old: Array[Vector3i] = old_tree(w, col.x, 1, col.y, s)
+		Growth.fill(w, old, 0, old.size())
+		var crown := Growth.regrow(w, col, sp, 48)
+		Growth.fill(w, crown, 0, crown.size())
+		var i := Growth.standing_look(w, col)
+		var mesh := TreeVolumes.build(w, 0, 0)
+		var quads := 0
+		if mesh != null:
+			for k in mesh.get_surface_count():
+				quads += mesh.surface_get_array_len(k) / 4
+		var since: int = s.pictures.since
+		if i < 0 or Growth.outgrown([[col, sp]], since - 1).size() != 1 or quads != TreeVolumes.looks[sp][i].quads:
+			bad.append("%s (look %d, %d quads)" % [s.id, i, quads])
+	_check(not TreeVolumes.looks.is_empty() and bad.is_empty(),
+		"an old world's trees of the species drawn in 3D grow again as their looks and are drawn in 3D: %s" % [bad])
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)
