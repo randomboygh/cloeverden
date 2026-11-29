@@ -45,7 +45,7 @@
 //     where it faces away on the screen the way the face does, else lit bark (stump23's face_roles); a standing tree's
 //     cut (its bit 1) is drawn only while it falls: on what its chunk keeps (the stump) and on the falling trunk.
 // A felled tree falls as its own copy (TreeHits.fall, TreeVolumes.falling_mesh: COLOR.a its turn + FALLING) turned
-// over about its stump's cut (falls[i].y: the foot + the cut) as tree.gdshader's pictures fall (fall_angle), crown
+// over about its stump's cut (falls[i].y: the foot + the cut) as the pictured trees fell (fall_angle), crown
 // and wood on one clock, the crown crushed on the ground (CRUSH_*), its wood over the cut but its roots; what still
 // lies under the ground is drawn over it (its depth), spread toward the camera; it fades out lying. Its chunk keeps the wood under the cut (until it
 // is rebuilt with the stump) and drops its crown.
@@ -60,8 +60,8 @@
 // clump LIFT nearer the camera than its place (it stands out of the body, p3d_ball.LIFT). The sun's shadow (of other
 // trees, hills) is taken at the true point, as on the crown's shaded side; the tree's own casts none on it (the CASTER
 // copy sinks it behind the crown, TreeVolumes.caster; a bush's leaves read it off its spheroid's sun side, vertex()).
-// The wind sways the cards whole by whole pixels as the pictures' modules sway (tree.gdshader's SWAY_*), a blow of the
-// axe leans the tree, and the window round the player, the cut and the fog are the pictures'. A torch, a lantern or a
+// The wind sways the cards whole by whole pixels as the pictures' modules swayed (SWAY_*), a blow of the
+// axe leans the tree, and the window round the player, the cut and the fog are as the pictures' were. A torch, a lantern or a
 // fire lights each leaf, frond and tube by its own normal by where it stands in the world, in its rings by the distance
 // in the world, as it lights the ground under the tree; the leaves let LEAF_THROUGH of it through to what of the crown
 // is turned away from it (light()).
@@ -91,11 +91,11 @@ stencil_mode write, compare_always, 3;
 // The share of a lamp's light that comes through the leaves to what of a crown is turned away from it (light()).
 const float LEAF_THROUGH = 0.3;
 
-// The ramps (TreeSprites' atlas: a row a species from ramps_at, the leaves' 7 steps first, the bark's 4 from 7).
-uniform sampler2D frames : filter_nearest;
-uniform ivec2 ramps_at;
-// The drawings as codes (export_p3d.py): the leaf modules, the fronds.
+// The drawings as codes (export_p3d.py): the leaf modules, the fronds; under them the ramps.
 uniform sampler2D codes : filter_nearest;
+// The row of `codes` the species' ramps start at (TreeVolumes.RAMP_W texels a row, COLOR.r its row: the leaves' 7
+// steps first, the bark's 4 from 7, the dry leaves', the blossom's and the cut wood's further on).
+uniform int ramps_y = 0;
 // A frond drawing (TreeVolumes.DRAWINGS): its cell in `codes` (x, y, w, h), its rachis (root x, y, axis x, y; px of
 // the drawing) and (its length, its half widths on the right and the left of the rachis, the length it is laid in 3D).
 uniform vec4 frond_cells[16];
@@ -110,7 +110,7 @@ uniform int tops_at = -1;
 uniform int bush_ramps_y = 0;
 // How much of the bushes' berries is ripe (Sky, as leaves.gdshader's).
 global uniform float berry_amount;
-// How dark the night is for the lamps (Sky, as tree.gdshader's: a bush's leaves read the sun's shadow off their place
+// How dark the night is for the lamps (Sky, as grass.gdshader's: a bush's leaves read the sun's shadow off their place
 // by day only, the lamps' light where they stand).
 global uniform float night_glow;
 // A set of a willow's bunch drawings (TreeVolumes.BUNCHES): where it begins in `codes` (x, y), its drawings a row and
@@ -124,7 +124,7 @@ uniform vec4 bark_cells[32];
 // and under them as parts of their radii (the maps are by the way from the middle in a lump's own frame).
 uniform vec4 map_cells[32];
 uniform vec2 map_heights[32];
-// Trees shaken, falling (TreeHits, as tree.gdshader's): a falling tree's foot (xz; y its pivot: the foot + its stump's
+// Trees shaken, falling (TreeHits, as leaves.gdshader's shakes): a falling tree's foot (xz; y its pivot: the foot + its stump's
 // cut) and its turn, the way it falls (xz), the seconds since it began and its fade (0..1, once it lies).
 uniform vec4 shakes[4];
 uniform int shake_count = 0;
@@ -145,7 +145,7 @@ const float OWN_STEPS = 14.0;
 const int KIND_FACE = 5;
 // A falling tree's own corners: its turn + this in COLOR.a (TreeVolumes.FALLING).
 const float FALLING = 128.0;
-// The fall as tree.gdshader's (TreeHits.fall_at: keep the three alike): faster and faster to FALL_ANGLE in FALL_TIME,
+// The fall (TreeHits.fall_at: keep the two alike): faster and faster to FALL_ANGLE in FALL_TIME,
 // a bounce of FALL_BOUNCE in BOUNCE_TIME; crown and wood together.
 const float FALL_TIME = 1.0;
 const float FALL_ANGLE = PI / 2.0;
@@ -159,8 +159,8 @@ const float CRUSH_HEAP = 0.35;
 const float CRUSH_SPREAD = 0.9;
 // How far past a falling tree's cut its two copies may each draw its wood (world units), so no gap opens there.
 const float CUT_ROOM = 0.01;
-// The wood's colours in a ramp row (TreeSprites.WOOD_AT: its 6 steps, then the resin's).
-const float WOOD_AT = 28.0;
+// The wood's colours in a ramp row (TreeVolumes.WOOD_AT: its 6 steps, then the resin's).
+const float WOOD_AT = 26.0;
 // A leaf module's side (px). A sapling's leaves are modules from 8 on (export_p3d.leaf_rows: 8 a row under the style's
 // 8, each a leaf by itself, 4 and their mirrors), a leaf's clump of bits LEAF_BIT x (1 + its row) + its place: past
 // every flag a clump takes (a sprout's 8, a ball of snow's 16, a cushion's 32 and 64).
@@ -244,7 +244,7 @@ const float CROWN_SHADE_AZ = 16.0;
 // wood up to 2 of height + depth behind them (p3d_tubes.py, p3d_conifers.py), so a thin trunk's top or a twig at a
 // pine tuft's root does not peep through the fronds round it.
 const float FROND_LIFT = 1.414;
-// As tree.gdshader's: the drawings' colours are the ground's at noon (TONE), the wind (SWAY_*), a blow of the axe
+// As the pictures' were: the drawings' colours are the ground's at noon (TONE), the wind (SWAY_*), a blow of the axe
 // (SHAKE_RISE), two trees at one depth (DEPTH_TIE).
 const float TONE = 0.8;
 const float SWAY_PX = 0.5;
@@ -402,7 +402,7 @@ float frond_band(float d) {
 		: (d > FRONDS_BANDS.w ? 2.0 : 1.0)));
 }
 
-// How far a falling tree has turned over `t` seconds after it began (tree.gdshader's, TreeHits.fall_at).
+// How far a falling tree has turned over `t` seconds after it began (TreeHits.fall_at).
 float fall_angle(float t) {
 	if (t < FALL_TIME) {
 		float k = max(t, 0.0) / FALL_TIME;
@@ -569,7 +569,7 @@ void vertex() {
 #endif
 #else
 	if ((k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH || k == KIND_PALM) && !mine) {
-		// The wind: a card moves whole, by whole pixels (tree.gdshader's sway_texel); a palm's leaf too, as high as
+		// The wind: a card moves whole, by whole pixels (as the pictures' sway_texel did); a palm's leaf too, as high as
 		// its crown (CUSTOM1.x), its own random by its words.
 		bool palm = k == KIND_PALM;
 		float h = palm ? CUSTOM1.x * own : high;
@@ -923,7 +923,7 @@ void vertex() {
 	VERTEX = gone ? foot : shear(at);
 	if (mine && falling) {
 		// Lying, what sinks under the ground is drawn over it (its depth only), spread toward the camera as
-		// tree.gdshader's falling crowns.
+		// the pictured trees' falling crowns were.
 		VERTEX.y = max(VERTEX.y, foot.y + 0.05 + 0.01 * (at.y - foot.y));
 	}
 	light_xz = VERTEX.xz;
@@ -935,8 +935,8 @@ void vertex() {
 		// bush is too low for its casters to sink that far (SINK_SHARE), so the shadow is read where the point would
 		// be on the plane touching its spheroid on the side toward the sun, in front of all its own casters while a
 		// tree over it still shades it (Godot reads it at VERTEX, the picture drawn where POSITION puts it, as
-		// tree.gdshader's CROWN_LEAN). Along the light in the drawn world (PixelView.light_dir, as tree.gdshader finds
-		// it), as far as that plane: a straight measure, so a card's pixels between its corners reach it too. By day
+		// the pictures' CROWN_LEAN was). Along the light in the drawn world (PixelView.light_dir), as far as that
+		// plane: a straight measure, so a card's pixels between its corners reach it too. By day
 		// only (the lamps light it at VERTEX).
 		vec2 cast = vec2(0.0, -1.0) - sun_xz / max(sun_view.z, 0.05);
 		vec2 run = view_up * view_slope - cast - view_up * dot(cast, view_up) * (view_squash - 1.0);
@@ -954,7 +954,7 @@ vec3 ramp(float k, float i) {
 		// A bush's (TreeVolumes._bushes: its row in `codes`; its berries' colour at BUSH_RAMP_BERRY).
 		return texelFetch(codes, ivec2(int(i), bush_ramps_y + int(k) - 128), 0).rgb;
 	}
-	return texelFetch(frames, ramps_at + ivec2(int(i), int(k)), 0).rgb;
+	return texelFetch(codes, ivec2(int(i), ramps_y + int(k)), 0).rgb;
 }
 
 // Where a bush's ramp row keeps its berries' colour (export_bush.py's `ramp`: 7 leaves, 4 bark, the berries).
@@ -966,7 +966,7 @@ vec3 berry_colour(float k, float part, float facing) {
 	return min(ramp(k, BUSH_RAMP_BERRY) * part * (facing > BERRY_SIDE ? 1.0 : BERRY_SHADED), vec3(1.0));
 }
 
-// Ramp row k's bark at step s (0..3, halves mixed), as tree.gdshader's bark_step.
+// Ramp row k's bark at step s (0..3, halves mixed), as the pictures' bark_step was.
 vec3 bark_step(float k, float s) {
 	float lo = floor(s);
 	return mix(ramp(k, 7.0 + lo), ramp(k, 7.0 + min(lo + 1.0, 3.0)), s - lo);
@@ -1066,7 +1066,7 @@ vec3 steps_at(float k, float c, int at) {
 	return mix(ramp(k, float(at) + lo), ramp(k, float(at) + min(lo + 1.0, 6.0)), c - lo);
 }
 
-// As tree.gdshader's: what the sun's light must be for `albedo` to show as `shade` under the light `lit`.
+// As the pictures' was: what the sun's light must be for `albedo` to show as `shade` under the light `lit`.
 vec3 sun_as(vec3 lit, vec3 albedo, vec3 shade) {
 	vec3 s = shade * (shade * (shade * 0.305306011 + 0.682171111) + 0.012522878);
 	vec3 base = albedo * ambient_light;
@@ -1159,7 +1159,7 @@ void fragment() {
 	// What the tree does over the year (TreeVolumes.YEAR_*), how much snow has come to it (none to the hot zones').
 	int year = int(mod(floor(ramp_row / 256.0), 8.0));
 	float grown = year == YEAR_HOT ? 0.0 : snow_grown();
-	// Autumn colours differ from tree to tree (as tree.gdshader's); the evergreens' hardly change.
+	// Autumn colours differ from tree to tree (as the pictures' did); the evergreens' hardly change.
 	vec3 season = foliage_tint * (1.0 + (hash12(floor(foot_pos.xz / 3.0) + 5.0) - 0.5) * (foliage_tint - 1.0) * vec3(0.5, 0.8, 1.0));
 	// The evergreens' (and the hot zones', the palms' leaves and heart) colours hardly change over the year.
 	bool evergreen = year == YEAR_EVERGREEN || year == YEAR_HOT || k == KIND_PALM
@@ -1529,7 +1529,7 @@ void fragment() {
 				shade = snow_tone(cap > 5.5 ? max(cap - 6.0, 1.0) + 5.0 : max(cap - 1.0, 1.0));
 				tint_k = vec3(1.0);
 			} else if ((a & 16) != 0 && blossom_amount > 0.0 && row < 127.5
-					&& texelFetch(frames, ramps_at + ivec2(SEASON_BLOSSOM_AT, int(row)), 0).a > 0.5
+					&& texelFetch(codes, ivec2(SEASON_BLOSSOM_AT, ramps_y + int(row)), 0).a > 0.5
 					&& leaf_blossoms(round(g.rg * 255.0) - 128.0, lit_data.x, a & 3)) {
 				// In blossom (spring23): the blossom's own steps, not tinted by the season; little crosses of flowers
 				// on the lit blossom, the palest step at a cross's middle, the next on its arms.

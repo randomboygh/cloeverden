@@ -8,8 +8,8 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 
 
-## The species whose young trees (Growth.young_look) are drawn in 3D now (TreeVolumes `young`,
-## TreeVolumes.on): their stems are not drawn here, nor their crowns by Foliage.
+## The species whose young trees (Growth.young_look) are drawn in 3D (TreeVolumes `young`):
+## their stems are not drawn here, nor their crowns by Foliage.
 static var young_3d := {}
 
 

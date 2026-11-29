@@ -4,7 +4,8 @@
 # tools/art/trees/src/ (README.md there):
 #   python3 export_pr3.py <out dir> [keys] [workers] [sizes]  -> <out>/<key>/<s>_<v>.npz
 #
-# Willow (look.yaml `rule: hanging`, tree.gdshader hanging_steps): the wood (A = 2), the core (A = 1) and the bare
+# Willow (look.yaml `rule: hanging`, the pictures' tree.gdshader hanging_steps): the wood (A = 2), the core (A = 1)
+# and the bare
 # layer are export_pr1's. A leaf pixel (A >= 128) of a hanging module holds what willow22.Willow.module_pixels and
 # hangmod22.tones light it by:
 #   R, G  the module's normal (octahedral): base 4 / 3 / 2 over 0.64 / 0.36, as the leaf modules
@@ -263,7 +264,7 @@ def palm_frames(key, s, v):
         g[crown, 1] = c[2][crown] | (c[3][crown] << 4)
         g[crown, 2] = c[4][crown] | (c[5][crown] << 4)
         g[crown, 3] = 128 | couts[crown].astype(np.uint8)
-        # the bare layer under a palm's leaf: suns 6, 7 (bit 17 marks it for pack_pr3)
+        # the bare layer under a palm's leaf: suns 6, 7 (bit 17 marked it for pack_pr3, removed with the pictures)
         bare[crown] = (c[6][crown] | (c[7][crown] << 4) | (1 << 17)).astype(np.uint32)
         res.append(g); bares.append(bare)
     meta = dict(ox=float(p.ox), oy=float(p.oy), ramp=[[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in p.ramp],

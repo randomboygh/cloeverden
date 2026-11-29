@@ -25,8 +25,6 @@ const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
 const CursorScript := preload("res://src/client/input/cursor.gd")
 const BuildModeScript := preload("res://src/client/input/build_mode.gd")
 const PlansScript := preload("res://src/shared/game/plans.gd")
-const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
-const TreeShader := preload("res://shaders/tree.gdshader")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const TreeVolumeShader := preload("res://shaders/tree_volume.gdshader")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
@@ -74,7 +72,6 @@ class FakeGame:
 
 
 func run() -> void:
-	_test_tree_shaders()
 	_test_tree_volumes()
 	_test_conifer_volumes()
 	_test_broadleaf_volumes()
@@ -2394,57 +2391,11 @@ static func _bits(v: int) -> int:
 	return n
 
 
-## The chunks' pictured trees draw without the felling's code (tree.gdshader under
-## `#ifdef FALLING`): with it in their shader, the Adreno 840 drew no tree at all, its varyings
-## past the phone's (v0.5.912 to v0.5.919). The falling trees' copy (TreeSprites.falling)
-## defines FALLING.
-func _test_tree_shaders() -> void:
-	var standing := PackedStringArray()
-	# Each open #if: whether its lines are kept (FALLING is not defined; other #if blocks kept).
-	var kept: Array[bool] = []
-	var falling_blocks: Array[bool] = []
-	for line: String in TreeShader.code.split("\n"):
-		var t := line.strip_edges()
-		if t.begins_with("#ifdef FALLING"):
-			kept.append(false)
-			falling_blocks.append(true)
-			continue
-		if t.begins_with("#if"):
-			kept.append(true)
-			falling_blocks.append(false)
-		elif t.begins_with("#else") and not falling_blocks.is_empty() and falling_blocks[-1]:
-			kept[-1] = not kept[-1]
-			continue
-		elif t.begins_with("#endif"):
-			var mine: bool = falling_blocks.pop_back()
-			kept.pop_back()
-			if mine:
-				continue
-		if not kept.has(false):
-			standing.append(line)
-	var code := "\n".join(standing)
-	_check(kept.is_empty(), "tree.gdshader's #if blocks close")
-	for felling: String in ["INSTANCE_ID", "FALL_SEARCH * FALL_SEARCH", "fall_owner(i + 0.5)", "tile_mid", "fall_turned(", "fading"]:
-		_check(not code.contains(felling), "the chunks' tree shader leaves out the felling's %s" % felling)
-	_check(code.contains("sway_texel(at, cell"), "the chunks' trees still sway module by module")
-	var falling := TreeSprites.falling(TreeShader)
-	_check(falling.code.contains("shader_type spatial;\n#define FALLING") and falling.code.count("#define FALLING") == 1,
-		"the falling trees' copy of tree.gdshader defines FALLING")
-	# The crown's module search, 576 steps a vertex, is one loop counted in whole numbers that
-	# a compiler does not unroll.
-	_check(not TreeShader.code.contains("for (float"), "tree.gdshader's loops count in whole numbers")
-	_check(TreeShader.code.contains("FALL_SEARCH * FALL_SEARCH * min(fall_count, 1)"),
-		"the crown's module search is one loop whose length a uniform gives")
-	# Instance 0 of a falling tree is its trunk: (0 - 1) / 2 is 0, not -1, on the GPU.
-	_check(TreeShader.code.contains("fall >= 0 && INSTANCE_ID > 0 ? (INSTANCE_ID - 1) / 2 : -1"),
-		"a falling tree's instance 0 draws the trunk, not a module")
-
-
-## The trees drawn in 3D (TreeVolumes, the «Отладка» switch): their files are read only once the
-## switch is on; a chunk's oak is one mesh of its look's quads while it is on, none while off;
-## its picture is left out, but it stays among the standing (a felled one falls as its
-## picture); the shadows' copy defines CASTER; the custom channels are floats (as halves the
-## Compatibility renderer reads two values of four: the spruce went dark, 2026-11-28).
+## The trees drawn in 3D (TreeVolumes): their files are read when the materials are given; a
+## chunk's oak is one mesh of its look's quads and stands among the chunk's standing trees (a
+## felled one falls, TreeHits.fall); the species' ramps lie in the drawings' atlas; the shadows'
+## copy defines CASTER; the custom channels are floats (as halves the Compatibility renderer reads
+## two values of four: the spruce went dark, 2026-11-28).
 func _test_tree_volumes() -> void:
 	var oak := -1
 	for i in Trees.SPECIES.size():
@@ -2453,9 +2404,6 @@ func _test_tree_volumes() -> void:
 	_check(oak >= 0, "the oak is a species")
 	if oak < 0:
 		return
-	if TreeSprites.places.is_empty():
-		TreeSprites.setup()
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
@@ -2463,18 +2411,31 @@ func _test_tree_volumes() -> void:
 	var outline := ShaderMaterial.new()
 	outline.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES", "OUTLINE"])
 	wood.next_pass = outline
-	TreeVolumes.switch(false)
 	TreeVolumes.looks.clear()
 	TreeVolumes.use_materials([mat, wood])
-	_check(TreeVolumes.looks.is_empty() and mat.get_shader_parameter("codes") == null,
-		"the 3D trees' files wait for the switch")
 	var ms := TreeVolumes.materials()
 	_check(ms.size() == 3 and ms[0] == mat and ms[1] == wood and ms[2] == outline,
 		"the 3D trees' materials are theirs and the next passes")
-	TreeVolumes.switch(true)
-	_check(TreeVolumes.takes(oak), "the switch on reads the oak's 3D looks")
+	_check(TreeVolumes.takes(oak), "the materials given, the oak's 3D looks are read")
 	_check(mat.get_shader_parameter("codes") != null and outline.get_shader_parameter("codes") != null,
-		"the switch on gives the materials, next passes too, the drawings")
+		"the materials, next passes too, are given the drawings")
+	# Every species with 3D looks has its ramp row in the drawings' atlas under them (no other texture: the
+	# pictures' atlas, which held them, is gone): its leaves' steps, its bark's, its cut wood's from WOOD_AT.
+	var codes: Image = (mat.get_shader_parameter("codes") as Texture2D).get_image() \
+		if mat.get_shader_parameter("codes") != null else null
+	var ramps_y := int(mat.get_shader_parameter("ramps_y"))
+	var p: Dictionary = Trees.SPECIES[oak].pictures
+	_check(codes != null and TreeVolumes.ramp_rows.size() == TreeVolumes.looks.size()
+		and int(mat.get_shader_parameter("bush_ramps_y")) == ramps_y + TreeVolumes.ramp_rows.size()
+		and codes.get_height() >= ramps_y + TreeVolumes.ramp_rows.size(),
+		"each 3D species has a ramp row under the drawings, the bushes' after them")
+	if codes != null and TreeVolumes.ramp_rows.has(oak):
+		var row := ramps_y + int(TreeVolumes.ramp_rows[oak])
+		_check(codes.get_pixel(0, row).is_equal_approx(p.leaves[0]) and codes.get_pixel(7, row).is_equal_approx(p.bark[0])
+			and codes.get_pixel(TreeVolumes.WOOD_AT, row).is_equal_approx(p.wood[0])
+			and codes.get_pixel(TreeVolumes.BLOSSOM_AT, row).a == 0.0,
+			"the oak's ramp row: its leaves, its bark, its cut wood, no blossom")
+	_check(not TreeVolumeShader.code.contains("uniform sampler2D frames"), "the 3D trees' shader takes no pictures' atlas")
 	# A look's crown (cards, core) and wood (tubes) apart, as the file has them: the wood is drawn by its own
 	# material, its outline round all of it.
 	var apart := true
@@ -2523,41 +2484,35 @@ func _test_tree_volumes() -> void:
 				"the 3D trees' custom channels are floats")
 		var foot := Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL
 		_check(mesh.custom_aabb.grow(0.01).has_point(foot), "the chunk's 3D trees' box holds the oak's foot")
-	var pics: Array = TreeSprites.build(w, 0, 0, TreeVolumes.looks)
-	_check(pics[0] == 0 and pics[2].has(col), "the oak drawn in 3D has no picture but is among the standing")
-	TreeVolumes.switch(false)
-	_check(TreeVolumes.build(w, 0, 0) == null and not TreeVolumes.takes(oak), "the switch off draws no tree in 3D")
-	_check(TreeSprites.build(w, 0, 0, {})[0] == 1, "the switch off draws the oak as its picture")
+	var standing := TreeVolumes.standing(w, 0, 0)
+	_check(standing.size() == 1 and standing.has(col) and int(standing[col][0]) == i
+		and (standing[col][1] as Vector3).is_equal_approx(Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL),
+		"the oak is among the chunk's standing trees, its look and foot as drawn")
 	var caster := TreeVolumes.caster(TreeVolumeShader)
 	_check(caster.code.contains("shader_type spatial;\n#define CASTER") and caster.code.count("#define CASTER") == 1,
 		"the 3D trees' shadows' copy defines CASTER")
 	_check(outline.shader.code.contains("shader_type spatial;\n#define TUBES\n#define OUTLINE"),
 		"the 3D trees' wood's outline copy defines TUBES and OUTLINE")
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)
 
 
 ## The young trees drawn in 3D (step 5 of the pseudo-3D trees, export_p3d.py --young): every species with 3D looks
 ## that grows from a sapling has its young looks, one a variant, each with its stem (tubes: the young acacia's thinned
 ## under TUBE_MIN_R and was lost, 2026-11-29); a young tree (Growth.place_young over its sapling's record) is drawn by
-## its variant's young look while the switch is on, its stem and crown left out of the trunk mesher and Foliage
-## (Trunks.young_drawn), and by them while it is off. Each tree grows its own height (Growth.own_scale, the user's
+## its variant's young look, its stem and crown left out of the trunk mesher and Foliage (Trunks.young_drawn),
+## which draw those of a species without young looks (a mod's). Each tree grows its own height (Growth.own_scale, the user's
 ## pick 3Б): its corners that much farther from its foot, its normals only turned, the step told the shader in COLOR's
 ## alpha beside its turn, the shader's numbers Growth's.
 func _test_young_volumes() -> void:
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
-	TreeVolumes.switch(false)
 	TreeVolumes.use_materials([mat, wood])
-	TreeVolumes.switch(true)
 	var oak := Trees.index("plants:oak")
-	_check(oak >= 0 and TreeVolumes.takes(oak), "the oak is drawn in 3D on the switch")
+	_check(oak >= 0 and TreeVolumes.takes(oak), "the oak is drawn in 3D")
 	if oak < 0 or not TreeVolumes.takes(oak):
 		TreeVolumes.use_materials([])
-		TreeVolumes.switch(was)
 		return
 	for sp: int in TreeVolumes.looks:
 		var s: Dictionary = Trees.SPECIES[sp]
@@ -2620,11 +2575,10 @@ func _test_young_volumes() -> void:
 	_check(TreeVolumeShader.code.contains("const float OWN_SPREAD = %s;" % str(Growth.OWN_SPREAD))
 		and TreeVolumeShader.code.contains("const float OWN_STEPS = %s.0;" % str(Growth.OWN_STEPS))
 		and Growth.OWN_STEPS * 8 + 7 < 128, "the shader reads the own height as Growth gives it, under a byte's top bit")
-	TreeVolumes.switch(false)
-	_check(not Trunks.young_drawn(w, col) and TreeVolumes.build(w, 0, 0) == null,
-		"the switch off leaves the young oak to the trunk mesher and Foliage")
+	Trunks.young_3d.erase(oak)
+	_check(not Trunks.young_drawn(w, col), "a species without 3D young looks leaves its young tree to the trunk mesher and Foliage")
+	Trunks.young_3d[oak] = true
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)
 
 
 ## How many times as wide as the mockup draws it (export_p3d.wide_r: a round tube sqrt(r^2 + TWIG_KEEP 0.3) px in
@@ -2661,23 +2615,19 @@ func _lowest_ring(wood: Dictionary, thickest := false) -> Vector2:
 ## are drawn in 3D (and no other) has a sapling look a stage (Plants.stage: the sprout, the shoot) and a variant, each
 ## with its leaves (or fronds) and its stem; a broadleaf's leaves are cards of one leaf each, modules of its codes' leaf rows
 ## (a clump of the shader's LEAF_BIT x (1 + its row) + its place: the module 8 + 8 x the row + the place), each drawn there. A bed's sapling not grown a young tree yet (its record's third
-## field) is the 3D view's while the switch is on: its species' (the record's fourth field, a wild seed's tree), its
+## field) is the 3D view's: its species' (the record's fourth field, a wild seed's tree), its
 ## stage's look of its column's variant, standing on the bed's top as its column turns and grows it, Foliage drawing no
-## card for it; the switch off gives it back to Foliage.
+## card for it; Foliage draws the sapling of a species without 3D saplings (a mod's).
 func _test_sapling_volumes() -> void:
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
-	TreeVolumes.switch(false)
 	TreeVolumes.use_materials([mat, wood])
-	TreeVolumes.switch(true)
 	var birch := Trees.index("plants:birch")
-	_check(birch >= 0 and TreeVolumes.sapling.has(birch), "the birch's saplings are drawn in 3D on the switch")
+	_check(birch >= 0 and TreeVolumes.sapling.has(birch), "the birch's saplings are drawn in 3D")
 	if birch < 0 or not TreeVolumes.sapling.has(birch):
 		TreeVolumes.use_materials([])
-		TreeVolumes.switch(was)
 		return
 	_check(TreeVolumeShader.code.contains("const float LEAF_BIT = 256.0;"),
 		"the shader reads a sapling's leaf from the leaf rows under a style's 8 modules")
@@ -2765,12 +2715,11 @@ func _test_sapling_volumes() -> void:
 	var rng := RandomNumberGenerator.new()
 	_check(Foliage._crop(cards, col.x, 0, col.y, f, rng) == 0 and cards.is_empty(),
 		"Foliage draws no card for a sapling drawn in 3D")
-	TreeVolumes.switch(false)
-	_check(not Trunks.sapling_drawn(f) and TreeVolumes.build(w, 0, 0) == null
-		and Foliage._crop(cards, col.x, 0, col.y, f, rng) == int(plant.get("across", 1)),
-		"the switch off gives the sapling back to Foliage")
+	Trunks.sapling_3d.erase(birch)
+	_check(not Trunks.sapling_drawn(f) and Foliage._crop(cards, col.x, 0, col.y, f, rng) == int(plant.get("across", 1)),
+		"Foliage draws the sapling of a species without 3D saplings")
+	Trunks.sapling_3d[birch] = true
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)
 
 
 ## Whether leaf module `k` of a species' modules `m` (volume.yaml `modules`: x, y, a module's size, ...) holds a leaf's
@@ -2787,8 +2736,8 @@ func _module_drawn(img: Image, m: Array, k: int) -> bool:
 	return false
 
 
-## The conifers drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): the fir, the larch and the pine read on the
-## switch, each with a frond drawing of its own; a pine's tufts carry their umbrella's ball (its scale and ellipse
+## The conifers drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): the fir, the larch and the pine read their
+## 3D looks, each with a frond drawing of its own; a pine's tufts carry their umbrella's ball (its scale and ellipse
 ## packed whole) and its wood its flags (the trunk's bark relief, the crown's shade), no other conifer's; and every
 ## look's spheroid holds its fronds' roots (the shadow's casters sink to its far side: a frond outside it took its
 ## own crown's shadow and went dark).
@@ -2796,18 +2745,15 @@ func _test_conifer_volumes() -> void:
 	var ids := {}
 	for i in Trees.SPECIES.size():
 		ids[Trees.SPECIES[i].id] = i
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
-	TreeVolumes.switch(false)
 	TreeVolumes.use_materials([mat, wood])
-	TreeVolumes.switch(true)
 	var drawings := {}
 	for id: String in ["plants:spruce", "plants:fir", "plants:larch", "plants:pine"]:
 		var sp: int = ids.get(id, -1)
-		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D on the switch" % id)
+		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D" % id)
 		if sp < 0 or not TreeVolumes.takes(sp):
 			continue
 		drawings[TreeVolumes.drawing[sp]] = id
@@ -2846,10 +2792,9 @@ func _test_conifer_volumes() -> void:
 	_check(drawings.size() == 4 and drawings.keys().max() < TreeVolumes.DRAWINGS,
 		"the four conifers draw their fronds each from a drawing of its own, within the shader's")
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)
 
 
-## The broadleaf species drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): each reads on the switch, its crown
+## The broadleaf species drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): each reads its 3D looks, its crown
 ## its clumps and its dark core, its wood its tubes; its clumps drawn from its leaf style's set of modules (one set a
 ## style, the oak's its own, all within the shader's); the acacia's leaves three quarters of a step under the oak's
 ## rule and the smaller leaves' clumps lifted less (the leaves' word, CUSTOM1.w); every look's spheroid holds its
@@ -2859,14 +2804,11 @@ func _test_broadleaf_volumes() -> void:
 	var ids := {}
 	for i in Trees.SPECIES.size():
 		ids[Trees.SPECIES[i].id] = i
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
-	TreeVolumes.switch(false)
 	TreeVolumes.use_materials([mat, wood])
-	TreeVolumes.switch(true)
 	var styles := {"plants:linden": "dots", "plants:birch": "dots", "plants:acacia": "dots", "plants:mangrove": "dots",
 		"plants:poplar": "round", "plants:apple": "round", "plants:cherry": "round", "plants:ceiba": "round",
 		"plants:bird_cherry": "blades", "plants:rowan": "blades", "plants:maple": "maple", "plants:red_maple": "maple"}
@@ -2874,7 +2816,7 @@ func _test_broadleaf_volumes() -> void:
 	var oak: int = ids.get("plants:oak", -1)
 	for id: String in styles:
 		var sp: int = ids.get(id, -1)
-		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D on the switch" % id)
+		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D" % id)
 		if sp < 0 or not TreeVolumes.takes(sp):
 			continue
 		var d: int = TreeVolumes.drawing[sp]
@@ -2949,7 +2891,7 @@ func _test_broadleaf_volumes() -> void:
 			turned = got.keys().all(func(t: int) -> bool: return want.has(t)) and got.size() == want.size()
 		_check(turned, "a chunk's broadleaf trees carry their turns (and own heights' steps) to the shader")
 	var dead: int = ids.get("plants:deadwood", -1)
-	_check(dead >= 0 and TreeVolumes.takes(dead), "the dead tree is drawn in 3D on the switch")
+	_check(dead >= 0 and TreeVolumes.takes(dead), "the dead tree is drawn in 3D")
 	if dead >= 0 and TreeVolumes.takes(dead):
 		var bare := true
 		for lk: Dictionary in TreeVolumes.looks[dead]:
@@ -2970,10 +2912,9 @@ func _test_broadleaf_volumes() -> void:
 	_check(tex != null and tex.get_width() <= TreeVolumes.ATLAS_W and tex.get_height() <= 2048,
 		"the drawings' atlas stays within what a phone takes")
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)
 
 
-## The willow and the palms drawn in 3D (the last family of step 4, export_p3d.py): each reads on the switch; the
+## The willow and the palms drawn in 3D (the last family of step 4, export_p3d.py): each reads its 3D looks; the
 ## willow's crown its hanging bunches (kind 6, a drawing each of its set, within the shader's) and its dark mass one flat
 ## step (the core's bit 1), its wood in the bell's shade (bit 2); a palm's crown its leaves (kind 7, a fan palm's with
 ## bit 2) and its heart (a flat core that keeps its colours through the seasons: bits 1 and 2), its wood its scaled
@@ -2983,17 +2924,14 @@ func _test_willow_palm_volumes() -> void:
 	var ids := {}
 	for i in Trees.SPECIES.size():
 		ids[Trees.SPECIES[i].id] = i
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
-	TreeVolumes.switch(false)
 	TreeVolumes.use_materials([mat, wood])
-	TreeVolumes.switch(true)
 	for id: String in ["plants:willow", "plants:palm", "plants:fan_palm"]:
 		var sp: int = ids.get(id, -1)
-		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D on the switch" % id)
+		_check(sp >= 0 and TreeVolumes.takes(sp), "%s is drawn in 3D" % id)
 		if sp < 0 or not TreeVolumes.takes(sp):
 			continue
 		var willow := id == "plants:willow"
@@ -3066,7 +3004,6 @@ func _test_willow_palm_volumes() -> void:
 				and rings[0] <= low - (bunch.y - bunch.z) / TreeVolumes.TEXELS + 0.01,
 				"the willow's crown rings reach down to where its lowest bunches hang")
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)
 
 
 ## The bushes drawn in 3D (TreeVolumes._bushes: tools/art/trees/src/export_bush.py's looks of the approved mockup): every
@@ -3076,14 +3013,11 @@ func _test_willow_palm_volumes() -> void:
 ## under the tops; a chunk draws each bush in 3D, a picked one's year + PICKED (its berries gone), Foliage leaves its
 ## leaf cards and shadow disc out; once the leaves are gone a leafy bush keeps only its wood, the juniper all of it.
 func _test_bush_volumes() -> void:
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
-	TreeVolumes.switch(false)
 	TreeVolumes.use_materials([mat, wood])
-	TreeVolumes.switch(true)
 	var bad := []
 	var types := []
 	for i in Bushes.TYPES.size():
@@ -3167,7 +3101,6 @@ func _test_bush_volumes() -> void:
 	_check(full == all and winter == bare, "the bushes' crowns go with their leaves, the juniper's stays: %d / %d, %d / %d"
 		% [full, all, winter, bare])
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)
 
 
 ## The seasons of the 3D trees (tree_seasons.gdshaderinc; the library's planning/trees-pseudo-3d/seasons.md): a tree
@@ -3182,20 +3115,17 @@ func _test_volume_seasons() -> void:
 	var ids := {}
 	for i in Trees.SPECIES.size():
 		ids[Trees.SPECIES[i].id] = i
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
-	TreeVolumes.switch(false)
 	TreeVolumes.use_materials([mat, wood])
-	TreeVolumes.switch(true)
 	TreeVolumes.set_leaves(1.0)
 	for id: String in ["plants:oak", "plants:linden", "plants:larch", "plants:willow", "plants:deadwood", "plants:spruce",
 			"plants:acacia"]:
 		var sp: int = ids.get(id, -1)
 		if not TreeVolumes.takes(sp):
-			_check(false, "%s is drawn in 3D on the switch" % id)
+			_check(false, "%s is drawn in 3D" % id)
 			continue
 		var wants := id != "plants:spruce" and id != "plants:acacia"
 		var ok := true
@@ -3330,7 +3260,6 @@ func _test_volume_seasons() -> void:
 		and code.contains("const float BREAK_BIT = %.1f;" % TreeVolumes.BREAK_BIT)
 	_check(same, "the seasons' shader takes TreeVolumes' years and ranks, the winters' bits")
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)
 
 
 ## How many cushions of snow look `lk` holds after its wood's other quads, each a clump of `bits` on a face of its
@@ -3373,14 +3302,11 @@ func _cushions_on(lk: Dictionary, bits: int) -> int:
 ## found among its looks (standing_look) and its chunk is that look's quads. The 3D trees stand on their pictures'
 ## cells; a change of those cells raises `since` with TREE_LOOKS, and the old worlds' trees grow again so.
 func _test_volume_regrow() -> void:
-	var was := TreeVolumes.on
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
 	var wood := ShaderMaterial.new()
 	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
-	TreeVolumes.switch(false)
 	TreeVolumes.use_materials([mat, wood])
-	TreeVolumes.switch(true)
 	var bad := []
 	var inside := []
 	var unscaled := []
@@ -3450,4 +3376,3 @@ func _test_volume_regrow() -> void:
 	_check(unscaled.is_empty(), "a tree's crown rings grow with its own height: %s" % [unscaled])
 	rays.free()
 	TreeVolumes.use_materials([])
-	TreeVolumes.switch(was)

@@ -18,7 +18,8 @@ plates go round the trunk and narrow toward its edges. A tube under 3.5 px keeps
 2), under 1.6 px all 3; a rim (the normal turned more than 59 degrees from the camera) a step darker (as now).
 Light: the steps of the bark (render7.trunk_band: 0 / -1 / -2 by n . L of the tube's own normal) + its relief, 0..3;
 in the crown's or a tube's cast shadow a step darker, never darker than the turned-away side (as now). Then the game's
-bark_look (tree.gdshader): a pixel beside a darker step of its own tube half a step darker (the halftones); and the
+bark_look (the pictures' tree.gdshader, kept by tree_volume.gdshader): a pixel beside a darker step of its own tube
+half a step darker (the halftones); and the
 outline, one even tone (OUTLINE_LOW: half a step over the darkest) all round, by one of two ways (the plan leaves the
 pick to this mockup):
   'n'  by the neighbours a screen pixel away (as bark_look): the tube's own pixel whose neighbour is off the tube is its
@@ -47,7 +48,7 @@ V3 = np.array([0.0, 1.0, 1.0])          # the camera's ray (not normalised: y an
 VN = V3 / np.linalg.norm(V3)
 W_TEX = 100                             # bark columns all round a tube (2 pi x the reference's radius 16)
 STEP = 0.35                             # px between a tube's spheres along it
-OUTLINE_LOW = 0.5                       # the outline's step (tree.gdshader: OUTLINE_LOW = 1 half)
+OUTLINE_LOW = 0.5                       # the outline's step (the pictures' tree.gdshader had OUTLINE_LOW = 1 half)
 OUTLINE_R = 1.25                        # 'n': a tube thinner than this (px; under 2.5 px across) keeps its steps on its edge
 ROOT_REACH, ROOT_THICK = 0.75, 1.7      # roots 'short': their reach past the trunk x this, x this thicker at the trunk
 LIFT_WOOD = 6.0                         # a clump hides wood behind its middle up to this much nearer (its leaves stand out)

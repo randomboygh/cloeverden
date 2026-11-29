@@ -845,8 +845,8 @@ func _collides(p: Vector3) -> bool:
 	return not plant.is_empty() and plant[1] != _in_plant
 
 
-## Whether the middle of the feet at `p` (cells) is within TreeLooks.FEET of the ring of a pictured tree's trunk, or
-## of the stump it left (TreeLooks.ring_at: the stump's cut as it is drawn, as wide across the picture and as deep
+## Whether the middle of the feet at `p` (cells) is within TreeLooks.FEET of the ring of a grown tree's trunk, or
+## of the stump it left (TreeLooks.ring_at: the stump's cut as it is drawn, as wide across the screen and as deep
 ## along the way the camera looks, view_up; a tree's narrower over the cut where its trunk is drawn so), at the
 ## height of the feet (where a step began: it falls past a trunk narrowing up, not onto it), and the body is between
 ## the ground and the ring's top (a stump's cut, a tree's crown): the trunk as it is drawn, not the square cells it

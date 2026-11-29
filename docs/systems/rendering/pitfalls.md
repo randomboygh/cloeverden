@@ -122,8 +122,8 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   under 1 px; headless shows none of it.
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16 or the shear culls them.
 - A shader that stands a picture 1/slope taller (`stand_tall`) needs its culling box that much taller for the
-  steepest of `box_views` (`TreeSprites.stand_box`); a MultiMesh's box does not follow a later change of its
-  mesh's `custom_aabb`, so grow the node's box instead.
+  steepest of `box_views` (the trees' pictures had `stand_box`); a MultiMesh's box does not follow a later change
+  of its mesh's `custom_aabb`, so grow the node's box instead.
 - Silhouettes and the player's x-ray go by the stencil values.
 - Lights with shadows add in sRGB and cost a pass; Compatibility lights a mesh with at most 32 omni
   lights; `toon_light` returns 0 where ATTENUATION is 0.
@@ -139,8 +139,8 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   and refuses a shader past the GPU's limit, 28 on an Adreno 840 (`Too many varyings used in shader`, in the
   log only). Each varying is a slot (a float as a vec4), light()'s fragment-to-light ones too. `water.gdshader`
   with 16 compiled on the desktop and in the browser but drew the water plain grey on Android (#752; fixed by
-  packing it into `swash`); `tree.gdshader` with the felling's 16 drew no tree there (v0.5.912 to v0.5.919),
-  then its falling trees' copy no falling tree (to v0.5.929; packed into `fall_tile`). `tools/lint.py` holds
+  packing it into `swash`); the pictured trees' shader with the felling's 16 drew no tree there (v0.5.912 to
+  v0.5.919), then its falling trees' copy no falling tree (to v0.5.929; packed into `fall_tile`). `tools/lint.py` holds
   every 3D shader to `MAX_VARYINGS` (14), all its `#ifdef` variants counted together. Pack a new value into an
   existing varying of the same interpolation instead of adding one.
 - Samplers are few in the browser: every sampler a shader declares (its includes' too, used or
@@ -160,11 +160,11 @@ One-line forms of the rules; the detail is above and in the other pages of this 
 - To move where a picture takes the sun's shadow, move `VERTEX` in the vertex and draw it by `POSITION`:
   Compatibility works the shadow's coordinates out in the vertex stage, so `LIGHT_VERTEX` cannot move them
   (and its scene shader of 4.5.1 has no `light_vertex` at all). The lamps light the moved `VERTEX` too
-  (their rings by `light_xz`, set before the move): `tree.gdshader`'s crown lean (`CROWN_LEAN`) moves only by
-  day, and slides back along the light to the point's own depth, so nothing that stood behind it in the light
-  starts shading it.
+  (their rings by `light_xz`, set before the move): a bush's leaves in `tree_volume.gdshader` (as the pictured
+  trees' crown lean, `CROWN_LEAN`, did) move only by day, and slide back along the light to the point's own depth,
+  so nothing that stood behind it in the light starts shading it.
 - A picture that holds data, not colours, is imported with `process/fix_alpha_border` on (every `.import`, not
   committed): in an RGBA8 picture each texel under alpha 20 gets the colour of the nearest texel with more
   within 4 px, and the game (and an exported one) reads the import (`Content.picture`, `Content.live` off). The
-  trees' frames lost their bark steps by the leaves so (#881-#888); their codes under 128 are now stored 64
-  higher (`frame_code`). Keep a data texel's alpha 20 or more, or use LA8, which the import leaves alone.
+  trees' old frames lost their bark steps by the leaves so (#881-#888; their codes under 128 were stored 64
+  higher, `frame_code`, until the pictures were removed). Keep a data texel's alpha 20 or more, or use LA8, which the import leaves alone.

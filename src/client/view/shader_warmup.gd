@@ -25,7 +25,6 @@ const PlayerView := preload("res://src/client/view/player.gd")
 const UiStyle := preload("res://src/client/ui/ui_style.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
-const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 ## The mixes of lights: [the sun's shadow, a light without a shadow (the torch, the far
@@ -137,19 +136,10 @@ func _build() -> void:
 		else:
 			# Never in the tree: left, it outlives the game (leaks reported at exit).
 			face.free()
-	# A tree falling, felled (TreeHits): the trees' shader with the felling's code
-	# (TreeSprites.falling), and none falls at the start.
-	if game.get("tree_fall_mat") != null and game.get("tree_mesh") != null:
-		var falling := Node3D.new()
-		var tree := Foliage.multimesh(game.tree_mesh, game.tree_fall_mat, true, true)
-		tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		falling.add_child(tree)
-		_collect(falling, kinds)
-		falling.free()
 	# The trees drawn in 3D (TreeVolumes): their chunks' meshes are the paint queue's last step, so none is drawn yet
 	# when the warm-up looks; left, the phone's browser built their 25 shaders in the game (1.4 s stops, 2026-11-30).
 	# One tree's mesh as a felled tree's (the chunks' materials, crowns and wood), and its shadow.
-	if TreeVolumes.on and not TreeVolumes.looks.is_empty() and game.get("volume_caster_mat") != null:
+	if not TreeVolumes.looks.is_empty() and game.get("volume_caster_mat") != null:
 		var species: int = TreeVolumes.looks.keys()[0]
 		var standing := Node3D.new()
 		var tree := MeshInstance3D.new()

@@ -12,8 +12,7 @@
 - the Python tools compile, the shell scripts parse (`bash -n`), the browser test parses
   (`node --check`, when node is there), the JSON files and the workflows parse;
 - every file a `hand` list names (a bundle.yaml, a mod.yaml, assets/hand.yaml: the art made
-  by hand, tools/hand_art.py) exists, and the trees' look.yaml files hold what their pictures
-  measure (`tools/tree_feet.py --check`, which needs Pillow).
+  by hand, tools/hand_art.py) exists.
 
     python3 tools/lint.py          check, print each problem as path:line: what, fail on any
 """
@@ -49,9 +48,9 @@ INCLUDE = re.compile(r'^\s*#include\s+"res://([^"]+)"', re.M)
 # (scene_shader_forward_mobile.cpp base_varying_index) and refuses a shader past the GPU's
 # limit, min(vertex outputs, fragment inputs) / 4: 28 on an Adreno 840, whose fragment
 # inputs are 112. Counted over all of a shader's `#ifdef` variants at once (the falling
-# trees' copy of tree.gdshader, TreeSprites.falling): it took 30, failed to build there and
-# no falling tree was drawn (v0.5.912 to v0.5.929). The desktop's 32 and a WebGL's own
-# count (from 0) do not show it.
+# trees' copy of the pictured trees' shader took 30, failed to build there and no falling
+# tree was drawn, v0.5.912 to v0.5.929; tree_volume.gdshader's TUBES, OUTLINE and CASTER
+# copies now). The desktop's 32 and a WebGL's own count (from 0) do not show it.
 MAX_VARYINGS = 14
 VARYING = re.compile(r"^\s*varying\s+(?:(?:flat|smooth|lowp|mediump|highp)\s+)*(\w+)\s+\w+\s*(?:\[\s*(\d+)\s*\])?\s*;", re.M)
 VARYING_SLOTS = {"mat2": 2, "mat3": 3, "mat4": 4}
@@ -157,17 +156,6 @@ def main() -> int:
             for name in sorted(hand_art._names(rel)):
                 if not (path.parent / name).is_file():
                     bad(path, 1, f"`hand` names {name}, which is not a file of {path.parent.relative_to(ROOT).as_posix()}/")
-
-    # The trees' look.yaml against their pictures (tools/tree_feet.py, after a tree is packed again).
-    try:
-        import PIL  # noqa: F401
-    except ImportError:
-        bad(ROOT / "tools/tree_feet.py", 1, "needs Pillow to check the trees' look.yaml (pip install pillow)")
-    else:
-        r = subprocess.run([sys.executable, "tools/tree_feet.py", "--check"], cwd=ROOT, capture_output=True, text=True)
-        if r.returncode != 0:
-            for line in (r.stdout + r.stderr).strip().splitlines()[-10:]:
-                bad(ROOT / "tools/tree_feet.py", 1, f"--check: {line}")
 
     try:
         import yaml  # PyYAML is on GitHub's runners; the workflows are checked where it is.

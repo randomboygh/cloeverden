@@ -4,8 +4,8 @@ extends Node
 ## down, as the axe meets the trunk (frame 3 of the chop, STRIKE of the swing). Seen for
 ## one's own blows (Controls._did) and for other players' (Others, from the work their
 ## snapshots carry), so nothing new goes over the net.
-## The shake is drawn by leaves.gdshader (and tree.gdshader for the trees drawn as
-## pictures, the picture leaning the more the higher): `shakes` holds up to SHAKES trees, each the
+## The shake is drawn by leaves.gdshader (and tree_volume.gdshader for the trees drawn in
+## 3D, each card leaning the more the higher): `shakes` holds up to SHAKES trees, each the
 ## foot of its trunk (xyz) and how far its crown leans now in pixels (w); a card leans by
 ## its distance from the trunk and its height. The trunk itself stays put. Cheap: one
 ## array set on one material while a tree shakes, a pool of LEAF_EMITTERS small emitters.
@@ -67,23 +67,17 @@ const LEAF_SHAPES := [
 const LEAF_TONES := {"#": 0.9, "v": 0.7, "o": 1.0}
 ## How far round its trunk a crown is looked for (cells, each way).
 const CROWN_REACH := 6
-## A felled tree drawn as a picture falls (decision 4А of the trees' redraw: away from the
-## one who felled it, in about a second): turning over faster and faster to FALL_ANGLE in
-## FALL_TIME, a little bounce of FALL_BOUNCE back up and down in BOUNCE_TIME, then fading out
-## in FADE_TIME (the logs and twigs lie where it fell). FALLS at once (tree.gdshader `falls`,
-## whose `fall_angle` is fall_at's turn again: keep the two alike, for the crown's modules
-## falling each a little before or after the trunk, FALL_LAG).
+## A felled tree falls (decision 4А of the trees' redraw: away from the one who felled it,
+## in about a second): turning over faster and faster to FALL_ANGLE in FALL_TIME, a little
+## bounce of FALL_BOUNCE back up and down in BOUNCE_TIME, then fading out in FADE_TIME (the
+## logs and twigs lie where it fell). FALLS at once (tree_volume.gdshader `falls`, whose
+## `fall_angle` is fall_at's turn again: keep the two alike).
 const FALLS := 4
 const FALL_TIME := 1.0
 const FALL_ANGLE := PI / 2.0
 const FALL_BOUNCE := 0.06
 const BOUNCE_TIME := 0.25
 const FADE_TIME := 0.4
-## How far apart the modules the crown of a falling tree is cut into are (pixels,
-## tree.gdshader's FALL_MODULE).
-const FALL_MODULE := 24.0
-## Added to a falling tree's COLOR.b (tree.gdshader FALL_MINE).
-const FALL_MINE := 512.0
 ## Where a tree drawn in 3D turns over when its stump is not known (world units over its foot).
 const FALL_CUT_3D := 0.5
 
@@ -117,60 +111,22 @@ func hit(at: Vector3, delay: float, from: Vector3) -> void:
 	_waiting.append([delay, Vector3i((at / CELL).floor()), from])
 
 
-## The pictured tree of column `col` was felled: its picture (`data`, TreeSprites.build's
-## instance: 20 floats) falls away from where the last blow came (from the player's own
-## place when none was seen).
-func fall(col: Vector2i, data: PackedFloat32Array) -> void:
-	if game.get("tree_fall_mat") == null or data.size() < 20:
+## The tree of column `col` (its look `i`, its foot at `foot`: TreeVolumes.standing) was felled:
+## it falls away from where the last blow came (from the player's own place when none was seen)
+## as its own mesh (TreeVolumes.falling_mesh), which tree_volume.gdshader turns over about its
+## stump's cut (falls' y: the foot's + the cut; the chunk keeps the stump's part of the standing
+## tree until rebuilt), its shadow with it.
+func fall(col: Vector2i, i: int, foot: Vector3) -> void:
+	var species: int = game.world.trees.get(col, -1) if game.get("world") != null else -1
+	if not TreeVolumes.takes(species) or i < 0 or i >= TreeVolumes.looks[species].size():
 		return
 	if _falling.size() >= FALLS:
 		_end_fall(0)
-	var foot := Vector3(data[3], data[7], data[11])
 	var from: Vector3 = _struck.get(col, game.player.position if game.get("player") != null else foot)
 	_struck.erase(col)
 	var way := Vector2(foot.x - from.x, foot.z - from.z)
 	if way.length() < 0.01:
 		way = Vector2.from_angle(float(hash(col) % 628) / 100.0)
-	var species: int = game.world.trees.get(col, -1) if game.get("world") != null else -1
-	if TreeVolumes.takes(species) and _fall_3d(col, species, data, foot, way):
-		return
-	# Drawn by the falling trees' copy of tree.gdshader (TreeSprites.falling).
-	var node := Foliage.multimesh(game.tree_mesh, game.tree_fall_mat, true, true)
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# The trunk, then the crown's modules and their rings (tree.gdshader FALL_MODULE: a grid
-	# one module wider all round), all of the same picture.
-	var tiles := (ceili(data[18] / FALL_MODULE) + 2) * (ceili(data[19] / FALL_MODULE) + 2)
-	node.multimesh.instance_count = 1 + 2 * tiles
-	var all := PackedFloat32Array()
-	var mine := data.slice(0, 20)
-	mine[14] += FALL_MINE
-	for i in 1 + 2 * tiles:
-		all.append_array(mine)
-	node.multimesh.buffer = all
-	# Lying, it reaches as far as it stood high.
-	var r := 16.0
-	node.custom_aabb = AABB(foot + Vector3(-r, -1.0, -r), Vector3(2.0 * r, r, 2.0 * r))
-	game.world_root.add_child(node)
-	# Its shadow: the same instances drawn by tree_shadow.gdshader into the sun's and the
-	# moon's shadow map only (as a chunk's trees), the picture turned over as it falls.
-	if game.get("tree_shadow_mat") != null:
-		var shade := MultiMeshInstance3D.new()
-		shade.multimesh = node.multimesh
-		shade.material_override = game.tree_shadow_mat
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shade.layers = PixelView.LAYER_SUN_CASTER
-		shade.custom_aabb = node.custom_aabb
-		node.add_child(shade)
-	_falling.append([node, foot, way.normalized(), 0.0, false, col, 0.0])
-
-
-## A felled tree drawn in 3D (TreeVolumes) falls as its own mesh (TreeVolumes.falling_mesh), which
-## tree_volume.gdshader turns over about its stump's cut (falls' y: the foot's + the cut; the chunk keeps
-## the stump's part of the standing tree until rebuilt), its shadow with it. False when its look is not found.
-func _fall_3d(col: Vector2i, species: int, data: PackedFloat32Array, foot: Vector3, way: Vector2) -> bool:
-	var i := TreeVolumes.look_of(species, data)
-	if i < 0:
-		return false
 	var st := TreeVolumes.stump_at(game.world, col)
 	# The stump grew its tree's own height (TreeVolumes.build), its cut with it.
 	var cut: float = st.get("cut", FALL_CUT_3D) * TreeVolumes.grown_at(col)
@@ -191,7 +147,6 @@ func _fall_3d(col: Vector2i, species: int, data: PackedFloat32Array, foot: Vecto
 		shade.custom_aabb = node.custom_aabb
 		node.add_child(shade)
 	_falling.append([node, foot, way.normalized(), 0.0, false, col, cut])
-	return true
 
 
 ## The fall's turn (radians) and fade (0..1) `t` seconds after it began.
@@ -231,7 +186,7 @@ func _landed() -> void:
 
 
 func _process_falls(delta: float) -> void:
-	if _falling.is_empty() and game.get("tree_fall_mat") == null:
+	if _falling.is_empty() and not _fall_set:
 		return
 	var falls := PackedVector4Array()
 	var ways := PackedVector4Array()
@@ -249,15 +204,12 @@ func _process_falls(delta: float) -> void:
 		var at := fall_at(f[3])
 		falls[i] = Vector4(f[1].x, f[1].y + f[6], f[1].z, at.x)
 		ways[i] = Vector4(f[2].x, f[2].y, f[3], at.y)
-	if game.get("tree_fall_mat") != null and (not _falling.is_empty() or _fall_set):
-		# The chunks' trees leave a falling one out (tree.gdshader), the falling trees' copy
-		# draws it falling, and their shadows fall with it.
-		for mat: ShaderMaterial in [game.tree_mat, game.tree_fall_mat, game.get("tree_shadow_mat")] \
-				+ TreeVolumes.materials():
-			if mat != null:
-				mat.set_shader_parameter("falls", falls)
-				mat.set_shader_parameter("fall_ways", ways)
-				mat.set_shader_parameter("fall_count", _falling.size())
+	# The chunks' trees leave a falling one's crown and trunk out (tree_volume.gdshader), its own
+	# copy draws it falling, and their shadows fall with it.
+	for mat: ShaderMaterial in TreeVolumes.materials():
+		mat.set_shader_parameter("falls", falls)
+		mat.set_shader_parameter("fall_ways", ways)
+		mat.set_shader_parameter("fall_count", _falling.size())
 	_fall_set = not _falling.is_empty()
 
 
@@ -287,9 +239,8 @@ func _process(delta: float) -> void:
 		var lean: float = s[1] * SHAKE_PX * exp(-t * SHAKE_DAMP) * sin(t * SHAKE_HZ * TAU)
 		shakes[i] = Vector4(s[0].x, s[0].y, s[0].z, lean)
 	_set = not _shaking.is_empty()
-	# The crowns of cards and the trees drawn as pictures (tree.gdshader, standing or falling) or in
-	# 3D (tree_volume.gdshader) alike.
-	for mat: ShaderMaterial in [game.leaves_mat, game.tree_mat, game.get("tree_fall_mat")] + TreeVolumes.materials():
+	# The crowns of cards (leaves.gdshader) and the trees drawn in 3D (tree_volume.gdshader) alike.
+	for mat: ShaderMaterial in [game.leaves_mat] + TreeVolumes.materials():
 		if mat != null:
 			mat.set_shader_parameter("shakes", shakes)
 			mat.set_shader_parameter("shake_count", _shaking.size())
@@ -371,8 +322,8 @@ func _drop_leaves(col: Vector2i, species: int) -> void:
 	var n := roundi(LEAVES_MOST * amount)
 	if n < 1:
 		return
-	# The colours of the tree's own leaves (its pictures' leaf steps, the middle three; else
-	# its tint, Foliage), by the season as its crown (sky.foliage, tree.gdshader).
+	# The colours of the tree's own leaves (its look's leaf steps, the middle three; else
+	# its tint, Foliage), by the season as its crown (sky.foliage, tree_volume.gdshader).
 	var f: Vector3 = sky.foliage
 	var colours := []
 	var pics: Dictionary = looks.get("pictures", {})

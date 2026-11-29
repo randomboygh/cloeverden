@@ -96,24 +96,26 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   by relief (`where`: sea, beach, rock, plateau, swamp), its top, the shares of trees and shrubs, chances;
   `Biomes.NONE` — bare grass.
 - `src/shared/content/trees.gd`, `bushes.gd` — the registries of species of trees and kinds of shrubs (the
-  mods' data). Every species is drawn as pictures (`picture` is required, `Trees.check`; the generators of the
-  old leaf-cluster crowns left in trees PR 6): `src/shared/content/tree_looks.gd` reads them (`picture: tree/look.yaml` in
-  its `trees.yaml`, the approved drawings of the trees' redraw, made by `tools/art/trees/src/`
-  `export_pr1.py` + `pack_pr1.py` (the conifers `*_pr2.py`, the willow and the palms `*_pr3.py`, the seasons `*_pr4.py`,
-  the stumps `*_pr5.py`; `tools/art/trees/README.md`), then `python3 tools/tree_feet.py` writes each look's `foot`: the bark's half
-  width and the foot's front in pixels, by which the grass rows round the foot, and each look's `taper`, how high its
-  trunk goes up to the crown and how wide it is there; each stump's `cut`, the ellipse its cut wood is drawn as, and
-  `top`, how high: the ring a body is held off by, see character.md): its looks (3 sizes × 2 variants), each with its
-  frames for 8 sides, its trunk's height in cells and its crown's cells (`crown_has`, `to_own` for the tree's own
-  turn).
+  mods' data). Every species has its looks and is drawn from them in 3D (`picture` is required and its look.yaml
+  must name a `volume`, `Trees.check`; the generators of the old leaf-cluster crowns left in trees PR 6, the
+  pictures with step 6 of the pseudo-3D trees): `src/shared/content/tree_looks.gd` reads them (`picture:
+  tree/look.yaml` in its `trees.yaml`): its looks (3 sizes × 2 variants), each with its trunk's height in cells and
+  its crown's cells (`crown_has`, `to_own` for the tree's own turn), `foot` (the bark's half width and the foot's
+  front in pixels, by which the grass rows round the foot), `taper` (how high its trunk goes up to the crown and how
+  wide it is there), each stump's `cut` (the ellipse of its cut wood) and `top` (how high): the ring a body is held
+  off by, see character.md. These numbers were measured on the approved drawings of the trees' redraw (by the
+  picture exports and tree_feet.py, removed with the pictures) and are kept as data; the client draws each
+  look from `volume.yaml` (`tools/art/trees/src/export_p3d.py`, `tools/art/trees/README.md`;
+  [chunks/foliage-trees.md](chunks/foliage-trees.md)).
 - `src/shared/world/growth.gd` — how a tree and a shrub grow into the world's cells: the shape of the trunk
   and crown (`trunk_box`, `height` by the looks, `fit`), `place` / `grow` / `fill`, `place_young` (a young tree
-  grown from a sapling: a short stem under a crown of one or two lattice points, drawn in leaf clusters by Foliage), `bush_fits` / `place_bush`; the
+  grown from a sapling: a short stem under a crown of one or two lattice points, drawn in 3D by its species' young
+  looks, in leaf clusters by Foliage for a species without them), `bush_fits` / `place_bush`; the
   generator plants a shrub only where there is no drop down around (`bush_level`), otherwise on a lone mound
   or at the edge of a cliff it hangs over air. The client puts a shrub on the ground under its middle
   (`Foliage.bush_foot`): if beside it was dug and under it became a slope, the shrub goes down onto the slope.
   Felling is a rule of the game: `src/shared/game/felling.gd` (`fell`), see [interaction.md](interaction.md).
-  A species drawn as pictures grows by its look (`_pictured`): `look_index` (size by the scale and the column,
+  A species with looks grows by its look (`_pictured`): `look_index` (size by the scale and the column,
   `variant_of`, `turn_of` — the tree stands turned in the world), a trunk of logs exactly the look's height and
   crown points where the look's crown cells are (`_offsets`, kept in the look; a crown too small for the lattice
   gets one point over the trunk). A broadleaf look's trunk ends a cell into its crown; a conifer's goes up inside
@@ -122,12 +124,12 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   them); a palm's its drawn trunk's height, its crown the cells its leaves pass through. `standing_look` tells a standing tree from a young one (its sapling's record)
   and from a stump by the trunk's height and the leaves over its top round the crown points nearest the trunk
   (`_probes`): a stump cut as high as a smaller look's trunk lost them to Felling. A saved chunk packed at earlier trees' looks (`WorldCells.TREE_LOOKS`, «looks» in
-  `pack_chunk`) grows its old trees of the species drawn as pictures since (TreeLooks `since`, 1 unless look.yaml
+  `pack_chunk`) grows its old trees of the species given looks since (TreeLooks `since`, 1 unless look.yaml
   says: the broadleaf trees 1, the conifers 2, the willow and the palms 3) again as their looks in its last restore steps (`Growth.outgrown` / `regrow`, `WorldGen.Job.regrow`); stumps
   and young trees stay. Not by `standing_look`: an old tree's trunk may be as high as a look's, its crown over it.
   Pieces of wood lying in the woods (decision 5А of the trees' redraw): a log, a fallen trunk with its limbs, a broken
-  trunk with a sprout (`Growth.PIECE_LOG` / `PIECE_FALLEN` / `PIECE_BROKEN`, TreeLooks `pieces`, drawn by
-  `tools/art/trees/src/export_pieces.py` + `pack_pieces.py`). One place in each `Growth.PIECE_BLOCK` (8) square of
+  trunk with a sprout (`Growth.PIECE_LOG` / `PIECE_FALLEN` / `PIECE_BROKEN`, TreeLooks `pieces`, drawn in 3D from
+  the species' `volume.yaml`, `tools/art/trees/src/p3d_wood.py`). One place in each `Growth.PIECE_BLOCK` (8) square of
   cells (`WorldGen._piece_site`, a lattice column by the square's hash) has one by the biome's `pieces` chances
   (`_piece_kind`; the woods' biomes), of one of the biome's species, on ground a tree would take (`_ground_takes`);
   a log or a fallen trunk only on level dry ground as far as the layout reaches (`_level_way`), and no tree grows on

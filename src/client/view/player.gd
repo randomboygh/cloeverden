@@ -138,8 +138,8 @@ const LYING_ALONG_FORWARD := 1.0
 ## How far towards the viewer a sitting body is drawn, in cells: on a stool it shows in
 ## front of the seat, not behind it.
 const SITTING_FORWARD := 0.5
-## How much nearer the camera than a stump's picture a figure standing on the stump's top is drawn (world units of
-## depth, over the trees' DEPTH_TIE, tree.gdshader).
+## How much nearer the camera than a stump a figure standing on the stump's top is drawn (world units of
+## depth, over the trees' DEPTH_TIE, tree_volume.gdshader).
 const STUMP_LIFT := 0.06
 ## The depth the figure is drawn nearer by now (place_sprite).
 var _lift := 0.0

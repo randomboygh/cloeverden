@@ -16,8 +16,8 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const TREE_REACH := 8
 ## The pieces of wood lying in the woods (WorldData.tree_pieces, TreeLooks.PIECES): a log,
 ## a fallen trunk with its limbs, a broken trunk with a sprout. A piece is one log cell on
-## the ground in its column, noted as a tree of its species; its picture (TreeSprites) lies
-## along piece_dir from there.
+## the ground in its column, noted as a tree of its species; its look (drawn in 3D by the
+## client's TreeVolumes) lies along piece_dir from there.
 const PIECE_LOG := 0
 const PIECE_FALLEN := 1
 const PIECE_BROKEN := 2
@@ -131,17 +131,17 @@ static func look_index(s: Dictionary, col: Vector2i, scale: float) -> int:
 	return size * TreeLooks.VARIANTS + variant_of(col)
 
 
-## Which of its sizes (0 thin, 1 middle, 2 thick) a pictured tree grown at `scale` may reach.
+## Which of its sizes (0 thin, 1 middle, 2 thick) a tree with looks grown at `scale` may reach.
 static func _size_of(scale: float) -> int:
 	return 2 if scale > 0.95 else (1 if scale > 0.75 else 0)
 
 
-## The variant of a pictured tree in column `col`.
+## The variant of a tree with looks in column `col`.
 static func variant_of(col: Vector2i) -> int:
 	return posmod(hash(Vector3i(col.x, 23, col.y)), TreeLooks.VARIANTS)
 
 
-## How many eighths of a turn a pictured tree in column `col` stands turned in the world
+## How many eighths of a turn a tree with looks in column `col` stands turned in the world
 ## (TreeLooks.to_own).
 static func turn_of(col: Vector2i) -> int:
 	return posmod(hash(Vector3i(col.x, 29, col.y)), 8)
@@ -151,7 +151,7 @@ static func turn_of(col: Vector2i) -> int:
 ## column, in OWN_STEPS even steps (own_step: 0 the lowest), so a wood's trees of one look are
 ## not copies (the user's pick 3Б, 2026-11-29). The 3D trees take it (TreeVolumes.build: the
 ## tree's wood, crown body and places of its leaves that much larger, a leaf of the same pixels);
-## the pictures and the cells keep the look's own size until the 3D trees are the only ones.
+## its crown cells and its trunk's ring keep the look's own size (not yet taken from the 3D body).
 const OWN_SPREAD := 0.15
 ## (14: the turn + 8 x the step stays under 128 in a byte, whose top bit marks a falling tree's copy)
 const OWN_STEPS := 14
@@ -174,8 +174,8 @@ static func own_of(step: int) -> float:
 	return 1.0 - OWN_SPREAD + step * (2.0 * OWN_SPREAD / OWN_STEPS)
 
 
-## The look a standing pictured tree in column `col` has, -1 for none: a species drawn as
-## pictures, its trunk of logs from its foot as many cells high as its look's (a felled
+## The look a standing tree in column `col` has, -1 for none: a species with looks
+## (TreeLooks), its trunk of logs from its foot as many cells high as its look's (a felled
 ## tree's stump is lower, a young tree's is no look), and the foot's level in `foot`.
 static func standing_look(w, col: Vector2i, foot: Array = []) -> int:
 	var species: int = w.trees.get(col, -1)
@@ -239,8 +239,8 @@ static func young_look(w, col: Vector2i, foot: Array = []) -> int:
 	return variant_of(col)
 
 
-## The stump a felled pictured tree left in column `col` (TreeLooks `stumps`), -1 for none:
-## a species drawn as pictures with stumps, one cell of log on its foot with nothing over it
+## The stump a felled tree left in column `col` (TreeLooks `stumps`), -1 for none:
+## a species with looks and stumps, one cell of log on its foot with nothing over it
 ## (Felling leaves that much; a taller stump, cut before stumps were drawn, stays in cells),
 ## the foot's level in `foot`. Its size is the one the column's tree came to (look_index at
 ## the full scale: a stunted tree's stump may come out a size larger).

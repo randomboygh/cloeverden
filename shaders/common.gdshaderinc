@@ -1051,9 +1051,9 @@ vec3 fog_glow(vec3 p) {
 	return glow * FOG_GLOW;
 }
 
-// How far in front of a pictured tree the fog over it is taken from (world units, a
+// How far in front of a tree the fog over it is taken from (world units, a
 // cell and a half: past a trunk two cells wide). fog_at takes a trunk's column top for
-// ground, so on the trunk's own plane the fog would lie a trunk higher (tree.gdshader,
+// ground, so on the trunk's own plane the fog would lie a trunk higher (tree_volume.gdshader,
 // and the grass at the tree's foot, grass.gdshader).
 const float FOG_AHEAD = 0.75;
 

@@ -13,7 +13,8 @@
 #         root   the root third of a frond under the tier above (not the leader, not a pine cap's): a step darker
 #         tip    the tip's body (u > 0.68, role B): a step lighter where lit and the band is 4 or more
 #         deep   an inner ring's frond: its band a step darker
-# The game (tree.gdshader, `fronds`): d = n . L; band 5 / 4 / 3 / 2 / 1 over 0.8 / 0.5 / 0.2 / -0.15, + deep; the
+# The game as the pictures were drawn (their tree.gdshader, `fronds`): d = n . L; band 5 / 4 / 3 / 2 / 1 over
+# 0.8 / 0.5 / 0.2 / -0.15, + deep; the
 # half turned away -1 (lit: all when |e . L| <= 0.12), stroke -1, root -1, lit tip +1 (band >= 4), at most 5 unless
 # d > 0.92, clipped 0..6.
 # The bare layer of the larch (it drops its needles) is the approved winter larch (winter23.twig2) without its snow:

@@ -5,10 +5,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/shared/game/body.gd` — the body on the grid: `step(at, delta, jump)` (a longer `delta` is walked in
   steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`) and steps, water and
   swimming, the bark of a trunk thicker than its cell in the cells beside and across its corners
-  (`WorldData._bark_touched`, an octagon as drawn), the trunk of a standing tree drawn as pictures (its cells stop
+  (`WorldData._bark_touched`, an octagon as drawn), the trunk of a standing tree of a species with looks (its cells stop
   nothing: `_trunk_touched` holds the middle of the feet `TreeLooks.FEET` pixels off the ring of the stump the tree
-  leaves, its cut as drawn (look.yaml `cut`, measured by `tools/tree_feet.py`: an ellipse as wide across the picture
-  and as deep along the way the camera looks, `view_up`: the client's `PixelView.up`, on the server from the INPUT's
+  leaves, its cut (look.yaml `cut`, measured on the drawn stumps of the trees' redraw: an ellipse as wide across the
+  screen and as deep along the way the camera looks, `view_up`: the client's `PixelView.up`, on the server from the INPUT's
   view, `Player.take_input`; its front on the axis), from the ground up to the cut and on up the trunk's cells,
   narrowing from the cut to the crown where the trunk is drawn narrower (look.yaml `taper`, `TreeLooks.ring_at`; the
   ring at the height of the feet where a step began, so a body falls past a narrowing trunk, not onto it); a stump

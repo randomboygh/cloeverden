@@ -389,9 +389,9 @@ const SCHEMAS := {
 		"crown": {"type": "list", "of": "float", "len": 3, "min": 0.0},
 		"tints": {"type": "list", "of": "color", "least": 1},
 		"bark": {"type": "string", "default": ""},
-		# The tree drawn from the 8 sides the camera turns to: the bundle's file of its looks
-		# (tree/look.yaml, made from the approved drawings, see TreeLooks). Every species has
-		# one: a grown tree is drawn only so (a young one still in leaf clusters).
+		# The bundle's file of the species' looks (tree/look.yaml, see TreeLooks), which names
+		# the file it is drawn from in 3D (`volume`, TreeVolumes). Every species has both: a
+		# grown tree is drawn only so (a young one without 3D looks in leaf clusters).
 		"picture": {"type": "string"},
 		"bare": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"seed": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},

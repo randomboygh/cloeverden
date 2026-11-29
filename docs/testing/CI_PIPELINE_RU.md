@@ -25,7 +25,7 @@
 
 | Задание | Что делает | Время | Блокирует |
 |---|---|---|---|
-| `lint` | `tools/lint.py` (правила скриптов и текстов, Python, shell, JS, JSON, workflow, существуют файлы, которые перечисляет `hand`, look.yaml деревьев сверяется с их картинками: `tools/tree_feet.py --check`, предварительно ставится Pillow), `tools/doc_index.py --check` (пути в документах, свежесть индекса кода) и `tools/lang_check.py --strict en,ru` (каждый ключ есть по-английски и по-русски, русского текста в коде нет); без Godot | ~10 с | да |
+| `lint` | `tools/lint.py` (правила скриптов и текстов, Python, shell, JS, JSON, workflow, существуют файлы, которые перечисляет `hand`), `tools/doc_index.py --check` (пути в документах, свежесть индекса кода) и `tools/lang_check.py --strict en,ru` (каждый ключ есть по-английски и по-русски, русского текста в коде нет); без Godot | ~10 с | да |
 | `checks` | `parse` (каждый скрипт компилируется, `tools/parse_check.gd`), `validate` (данные модов и каждый бандл отдельно), `report` (свежесть `docs/generated/content-*.md`), `balance` (свежесть `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`) | ~1 мин | да |
 | `tests` | `run_tests` (юнит-тесты), `save_test`, `server_test` бок о бок | ~3 мин | да |
 | `progress (hunting)`, `progress (metal)`, `progress (other)` | три части `progress_test` на трёх машинах: рецепты, которым нужно добытое с животного (туша, рыба), те, которым нужна руда, и остальные; выбраны по измеренному времени (ниже) | ~4,5, ~8, ~12,5 мин | да |
