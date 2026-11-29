@@ -2483,14 +2483,18 @@ func _test_tree_volumes() -> void:
 				apart = apart and (int(cu[c]) % 8 in [4, 5]) == (k == 1)
 		apart = apart and lk.parts[0].quads + lk.parts[1].quads == lk.quads
 	_check(apart, "the 3D trees' looks are their crowns' quads and their wood's apart")
-	# Its stumps (one a look, each cut over its foot, its wood ending with the cut's face) and its pieces of wood
-	# (p3d_wood.py), and a look's wood ends with the face of its cut, drawn while the tree falls.
+	# Its stumps (one a look, each cut over its foot, its wood ending with the cut's face and the cushion of snow on
+	# it) and its pieces of wood (p3d_wood.py), and a look's wood ends with the face of its cut, drawn while the tree
+	# falls.
 	var cuts := TreeVolumes.stumps.get(oak, []) as Array
 	var stumped: bool = cuts.size() == TreeVolumes.looks[oak].size()
-	for lk: Dictionary in cuts + TreeVolumes.looks[oak]:
+	for lk: Dictionary in TreeVolumes.looks[oak]:
 		var wcu: PackedFloat32Array = lk.parts[1].custom
 		stumped = stumped and wcu.size() >= 4 and int(wcu[wcu.size() - 4]) % 8 == 5
 	for st: Dictionary in cuts:
+		var wcu: PackedFloat32Array = st.parts[1].custom
+		stumped = stumped and wcu.size() >= 20 and int(wcu[wcu.size() - 20]) % 8 == 5
+		stumped = stumped and int(wcu[wcu.size() - 4]) == 8 * TreeVolumes.CUSHION_BIT
 		stumped = stumped and float(st.get("cut", 0.0)) > 0.0 and st.parts[0].quads == 0
 	_check(stumped, "the oak's 3D stumps are cut over their feet, each look's wood ends with its cut's face")
 	_check((TreeVolumes.pieces.get(oak, {}) as Dictionary).size() == 3, "the oak's 3D pieces: a log, a fallen and a broken trunk")
@@ -3011,16 +3015,69 @@ func _test_volume_seasons() -> void:
 					var kb := int(pc[c])
 					plain = plain and (kb % 8 != 4 or (kb >> 3) & 192 == 0) and (kb % 8 != 0 or (kb >> 3) & 16 == 0)
 	_check(plain, "the seasons' bits (a ball of snow, the winter's wood, a ribbon) only on the looks' winters")
+	# A stump's cushions of snow (TreeVolumes._cushions, stump23.snow_layer): one a face of its wood's cuts facing up,
+	# after its wood, a clump of CUSHION_BIT (with BREAK_BIT on a broken trunk's break), its corners at the face's middle,
+	# the face's normal and radius; a log and a fallen trunk have none (their wood's layer of snow is the shader's).
+	var cushioned := true
+	var stumps := 0
+	for sp: int in TreeVolumes.stumps:
+		for st: Dictionary in TreeVolumes.stumps[sp]:
+			cushioned = cushioned and _cushions_on(st, TreeVolumes.CUSHION_BIT) == 1
+			stumps += 1
+	for sp: int in TreeVolumes.pieces:
+		var lying: Dictionary = TreeVolumes.pieces[sp]
+		for kind: int in lying:
+			var broken: bool = TreeLooks.PIECES[kind] == "broken"
+			cushioned = cushioned and _cushions_on(lying[kind],
+				TreeVolumes.CUSHION_BIT + TreeVolumes.BREAK_BIT if broken else -1) == (1 if broken else 0)
+	_check(cushioned and stumps > 0, "a 3D stump's cut and a broken trunk's break hold a cushion of snow, a log none")
 	var code := TreeVolumeShader.code + FileAccess.get_file_as_string("res://shaders/tree_seasons.gdshaderinc")
 	var same := code.contains("const float RANK_UNIT = %.1f;" % TreeVolumes.RANK_UNIT)
 	for kv: Array in [["EVERGREEN", TreeVolumes.YEAR_EVERGREEN], ["BARE", TreeVolumes.YEAR_BARE],
 			["DRY", TreeVolumes.YEAR_DRY], ["DEAD", TreeVolumes.YEAR_DEAD], ["HOT", TreeVolumes.YEAR_HOT]]:
 		same = same and code.contains("const int YEAR_%s = %d;" % kv)
 	same = same and code.contains("const float BALL_BIT = 16.0;") and code.contains("const float WINTER_BIT = 128.0;") \
-		and code.contains("const float RIBBON_BIT = 64.0;")
+		and code.contains("const float RIBBON_BIT = 64.0;") \
+		and code.contains("const float CUSHION_BIT = %.1f;" % TreeVolumes.CUSHION_BIT) \
+		and code.contains("const float BREAK_BIT = %.1f;" % TreeVolumes.BREAK_BIT)
 	_check(same, "the seasons' shader takes TreeVolumes' years and ranks, the winters' bits")
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)
+
+
+## How many cushions of snow look `lk` holds after its wood's other quads, each a clump of `bits` on a face of its
+## wood's cuts facing up (but a standing look's cut), at its middle, with its normal and radius, one a face; -1 for
+## one that is not so. `bits` -1: none wanted (0 for none).
+func _cushions_on(lk: Dictionary, bits: int) -> int:
+	var wood: Dictionary = lk.parts[1]
+	var cu: PackedFloat32Array = wood.custom
+	var pos: PackedVector3Array = wood.pos
+	var nrm: PackedVector3Array = wood.nrm
+	var faces := []
+	var count := 0
+	var seen_cushion := false
+	for q: int in wood.quads:
+		var kb := int(cu[q * 16])
+		if kb % 8 == 5 and (kb >> 3) & 1 == 0 and nrm[q * 4].normalized().y >= TreeVolumes.CUSHION_UP:
+			if seen_cushion:
+				return -1
+			faces.append(q)
+		elif kb % 8 == 0 and (kb >> 3) & TreeVolumes.CUSHION_BIT != 0:
+			seen_cushion = true
+			if bits < 0 or kb != 8 * bits or count >= faces.size():
+				return -1
+			var f: int = faces[count]
+			var mid := (pos[f * 4] + pos[f * 4 + 1] + pos[f * 4 + 2] + pos[f * 4 + 3]) / 4.0
+			for c in 4:
+				if not pos[q * 4 + c].is_equal_approx(mid) or not nrm[q * 4 + c].is_equal_approx(nrm[f * 4].normalized()) \
+						or not is_equal_approx(cu[q * 16 + c * 4 + 1], cu[f * 16 + 1]):
+					return -1
+			count += 1
+		elif seen_cushion:
+			return -1
+	if bits < 0:
+		return 0
+	return count if count == faces.size() else -1
 
 
 ## An old world's trees of every species drawn in 3D (grown before their species' pictures, a chunk saved at an

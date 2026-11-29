@@ -61,10 +61,14 @@ const float TUFT_REACH = 14.0;
 // The snow on the wood: on what of a tube faces up past 1 - TUBE_SNOW x the snow grown.
 const float TUBE_SNOW = 0.45;
 // A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT;
-// a tube's 32 is a piece's wood, a clump's 8 a sprout's: p3d_wood.py).
+// a tube's 32 is a piece's wood, PIECE_BIT, and a clump's 8 a sprout's: p3d_wood.py). A clump's 32: a cushion of snow
+// on a stump's cut, 64 with it on a broken trunk's (TreeVolumes.CUSHION_BIT, BREAK_BIT).
 const float BALL_BIT = 16.0;
 const float WINTER_BIT = 128.0;
 const float RIBBON_BIT = 64.0;
+const float PIECE_BIT = 32.0;
+const float CUSHION_BIT = 32.0;
+const float BREAK_BIT = 64.0;
 // A ribbon is as wide as the mockup draws a tube: sqrt(r^2 + this) px each side (export_p3d.TWIG_KEEP).
 const float TWIG_KEEP = 0.3;
 // A winter's twig this thick (px) or more shows its top lit and its bottom dark (bare23.twig_colours' wide twigs).
@@ -216,4 +220,148 @@ vec3 ball_normal(vec2 e, float rb, float fl) {
 bool ball_shown(vec2 e, float rb, float fl, vec3 up_k, float th) {
 	vec2 f = vec2(e.x, e.y / fl);
 	return dot(f, f) <= rb * rb + 0.3 && dot(ball_normal(e, rb, fl), up_k) >= th;
+}
+
+// A stump's and a piece of wood's snow (the pictures': stump23.snow_layer, stumps24.snow_on_break24, logs23.snow_pass)
+// shows from STUMP_WINTER of snow cover on, all at once, as their pictures' winter row (tree.gdshader's); none on the
+// hot zones'.
+const float STUMP_WINTER = 0.3;
+// A cushion of snow on a stump's cut (stump23's LAYER; TreeVolumes._cushions lays its card): a layer CUSHION_T x the
+// cut's radius thick (CUSHION_T_LO..CUSHION_T_HI px), flat on top and its edge rounded (1 - u^8, u its place out to the
+// edge), its outline wobbling CUSHION_WOB; a bump on it (three on a cut 3.5 px across or more, two over its back half)
+// CUSHION_BUMP_H x its thickness high and CUSHION_BUMP_S x the cut's radius wide; its footprint the cut's disc reaching
+// CUSHION_OVER px over its near rim; lit by its own normal, CUSHION_LIT more. On a broken trunk's slanted break
+// (BREAK_BIT, stumps24.snow_on_break24) CUSHION_BREAK as thick, its foot rising with the break.
+const float CUSHION_T = 0.14;
+const float CUSHION_T_LO = 0.9;
+const float CUSHION_T_HI = 2.6;
+const vec2 CUSHION_BUMP_H = vec2(0.4, 0.8);
+const vec2 CUSHION_BUMP_S = vec2(0.2, 0.3);
+const float CUSHION_OVER = 0.7;
+const float CUSHION_WOB = 0.06;
+const float CUSHION_LIT = 0.2;
+const float CUSHION_BREAK = 0.85;
+// The columns a cushion's pixel is looked for in (cushion_hit): its footprint's depth in this many steps, the nearest
+// found to a sixteenth of one.
+const int CUSHION_STEPS = 24;
+// A piece of wood's layer of snow (logs23's SNOW_T): over its top where its normal is up past LAYER_N0, LAYER_K x its
+// radius thick (LAYER_LO..LAYER_HI px; LAYER_THIN_T at most on one thinner than LAYER_THIN px), thinning to nothing
+// (a square root) as its side turns down, none thinner than LAYER_MIN px; lit by its normal tipped LAYER_TIP up,
+// LAYER_LIT more.
+const float LAYER_N0 = 0.62;
+const float LAYER_K = 0.28;
+const float LAYER_LO = 0.8;
+const float LAYER_HI = 2.4;
+const float LAYER_THIN = 1.6;
+const float LAYER_THIN_T = 0.9;
+const float LAYER_MIN = 0.2;
+const float LAYER_TIP = 0.6;
+const float LAYER_LIT = 0.2;
+
+// Whether a stump's or a piece's snow shows on a tree of `year`.
+bool stump_winter(int year) {
+	return year != YEAR_HOT && snow_amount >= STUMP_WINTER;
+}
+
+// The thickness (px) of a piece of wood's layer of snow where its normal is up ny, its radius r px (0: none).
+float layer_t(float ny, float r) {
+	float th = clamp(LAYER_K * r, LAYER_LO, LAYER_HI);
+	th = r < LAYER_THIN ? min(th, LAYER_THIN_T) : th;
+	float q = clamp((ny - LAYER_N0) / (1.0 - LAYER_N0), 0.0, 1.0);
+	float t = th * sqrt(q);
+	return t > LAYER_MIN ? t : 0.0;
+}
+
+// A cushion's footprint's radii (px: right, toward the camera) over a cut of radius rc.
+vec2 cushion_radii(float rc) {
+	return vec2(rc, rc + CUSHION_OVER / view_squash);
+}
+
+// A cushion's bump i (its own random h, its footprint's radii rr, its thickness t0, its cut's radius rc): its middle
+// (px from the footprint's middle: x right, y toward the camera), height and width (px); none (its width 0) past the
+// bumps it has.
+vec4 cushion_bump(int i, float h, vec2 rr, float t0, float rc) {
+	if (i > 0 && rc < 3.5) {
+		return vec4(0.0);
+	}
+	float fi = float(i);
+	float a = season_hash(vec2(fi * 3.7 + 1.0, h * 131.0));
+	a = i < 2 ? PI * mix(1.1, 1.9, a) : TAU * a;
+	float q = mix(0.25, 0.65, season_hash(vec2(fi * 5.3 + 2.0, h * 131.0)));
+	return vec4(q * rr.x * cos(a), q * rr.y * sin(a),
+		t0 * mix(CUSHION_BUMP_H.x, CUSHION_BUMP_H.y, season_hash(vec2(fi * 7.1 + 3.0, h * 131.0))),
+		rc * mix(CUSHION_BUMP_S.x, CUSHION_BUMP_S.y, season_hash(vec2(fi * 9.9 + 4.0, h * 131.0))));
+}
+
+float cushion_bumped(vec2 p, vec4 b) {
+	if (b.w <= 0.0) {
+		return 0.0;
+	}
+	vec2 d = p - b.xy;
+	return b.z * exp(-dot(d, d) / (2.0 * b.w * b.w));
+}
+
+// A cushion's thickness (px) at p (px from its footprint's middle: x right, y toward the camera), -1 outside it: rr its
+// footprint's radii, t0 its thickness, w its outline's wobble's phases, b0..b2 its bumps.
+float cushion_t(vec2 p, vec2 rr, float t0, vec2 w, vec4 b0, vec4 b1, vec4 b2) {
+	vec2 e = p / rr;
+	float th = atan(e.y, abs(e.x) < 1e-5 ? 1e-5 : e.x);
+	float u = length(e) / (1.0 + CUSHION_WOB * (0.6 * sin(3.0 * th + w.x) + 0.4 * sin(5.0 * th + w.y)));
+	if (u >= 1.0) {
+		return -1.0;
+	}
+	float u4 = u * u;
+	u4 *= u4;
+	return t0 * sqrt(max(1.0 - u4 * u4, 0.0)) + cushion_bumped(p, b0) + cushion_bumped(p, b1) + cushion_bumped(p, b2);
+}
+
+// The nearest column (its place toward the camera from the footprint's middle, px) of a cushion over the pixel at s
+// (px from the cut's middle on the screen: x right, y down), -1e4 for none. Each column stands on the cut from a
+// quarter of a px over its top to half a px under its foot (stump23.snow_layer's), its foot `a` px down the screen a px
+// toward the camera, rising g.x a px right (the cut's slope, g.y toward the camera, in a).
+float cushion_hit(vec2 s, vec2 rr, float t0, vec2 g, vec2 w, vec4 b0, vec4 b1, vec4 b2) {
+	vec2 rw = rr * (1.0 + CUSHION_WOB);
+	float f = 1.0 - s.x * s.x / (rw.x * rw.x);
+	if (f <= 0.0) {
+		return -1e4;
+	}
+	float a = max(view_squash - view_slope * g.y, 0.2);
+	float c0 = CUSHION_OVER * 0.5 - view_slope * g.x * s.x;
+	float zm = rw.y * sqrt(f);
+	float dz = 2.0 * zm / float(CUSHION_STEPS);
+	for (int i = 0; i <= CUSHION_STEPS; i++) {
+		float z = zm - float(i) * dz;
+		// A column's foot over the pixel by more than half a px: so are those behind it.
+		if (s.y > c0 + z * a + 0.5) {
+			return -1e4;
+		}
+		float t = cushion_t(vec2(s.x, z), rr, t0, w, b0, b1, b2);
+		if (t >= 0.0 && s.y >= c0 + z * a - view_slope * t - 0.25) {
+			// The nearest: between it and the one in front of it.
+			float lo = z;
+			float hi = i == 0 ? z : z + dz;
+			for (int j = 0; j < 4; j++) {
+				float m = 0.5 * (lo + hi);
+				float tm = cushion_t(vec2(s.x, m), rr, t0, w, b0, b1, b2);
+				if (tm >= 0.0 && s.y >= c0 + m * a - view_slope * tm - 0.25) {
+					lo = m;
+				} else {
+					hi = m;
+				}
+			}
+			return lo;
+		}
+	}
+	return -1e4;
+}
+
+// A cushion's normal at p (px from its footprint's middle) in the view's frame (x right, y up, z toward the camera),
+// on a cut rising g: by its thickness's slope over 0.08 px (none where steeper than 40), as stump23.snow_layer's.
+vec3 cushion_normal(vec2 p, vec2 rr, float t0, vec2 g, vec2 w, vec4 b0, vec4 b1, vec4 b2) {
+	vec2 d = vec2(0.04, 0.0);
+	float tx = (cushion_t(p + d, rr, t0, w, b0, b1, b2) - cushion_t(p - d, rr, t0, w, b0, b1, b2)) / 0.08;
+	float tz = (cushion_t(p + d.yx, rr, t0, w, b0, b1, b2) - cushion_t(p - d.yx, rr, t0, w, b0, b1, b2)) / 0.08;
+	tx = abs(tx) < 40.0 ? tx : 0.0;
+	tz = abs(tz) < 40.0 ? tz : 0.0;
+	return normalize(vec3(-tx - g.x, 1.0, -tz - g.y));
 }

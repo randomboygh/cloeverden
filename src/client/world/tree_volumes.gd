@@ -201,6 +201,7 @@ static func setup() -> bool:
 				cuts.clear()
 				break
 			lk.cut = float(l.get("cut", 0.0))
+			_cushions(lk, false)
 			cuts.append(lk)
 		var lying := {}
 		var pd: Variant = data.get("pieces", {})
@@ -208,6 +209,8 @@ static func setup() -> bool:
 			var l: Variant = pd.get(TreeLooks.PIECES[kind]) if pd is Dictionary else null
 			var lk := _look(l, frond, bunch) if l is Dictionary else {}
 			if not lk.is_empty():
+				if TreeLooks.PIECES[kind] == "broken":
+					_cushions(lk, true)
 				lying[kind] = lk
 		if mine.is_empty():
 			push_warning("tree volumes: the looks of %s do not match their quads" % p.volume)
@@ -446,6 +449,46 @@ static func _winter_of(l: Dictionary) -> Array:
 		out.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y), "uv": uv.slice(b.x, b.y),
 			"custom": custom.slice(b.x * 4, b.y * 4)})
 	return out
+
+
+## A clump's bits (CUSTOM0.x: its kind, 0, + 8 x them) for a cushion of snow on a stump's cut, and with it on a
+## broken trunk's break (tree_seasons.gdshaderinc's CUSHION_BIT, BREAK_BIT); a cut holds one when it faces up this much
+## at least (its normal's y).
+const CUSHION_BIT := 32
+const BREAK_BIT := 64
+const CUSHION_UP := 0.5
+
+
+## A stump's cushions of snow (or a broken trunk's: `on_break`; stump23.snow_layer, drawn by the shader in winter):
+## a card for each face of its wood's cuts that faces up (but a standing look's cut, bit 1), its corners at the face's
+## middle, its normal the face's, the cut's radius and an own random in its CUSTOM0, appended to the wood's quads.
+static func _cushions(lk: Dictionary, on_break: bool) -> void:
+	var wood: Dictionary = lk.parts[1]
+	var pos: PackedVector3Array = wood.pos
+	var nrm: PackedVector3Array = wood.nrm
+	var uv: PackedVector2Array = wood.uv
+	var custom: PackedFloat32Array = wood.custom
+	var bits := CUSHION_BIT + (BREAK_BIT if on_break else 0)
+	var added := 0
+	for q: int in wood.quads:
+		var kb := int(custom[q * 16])
+		var nc := nrm[q * 4].normalized()
+		if kb % 8 != 5 or (kb >> 3) & 1 != 0 or nc.y < CUSHION_UP:
+			continue
+		var mid := (pos[q * 4] + pos[q * 4 + 1] + pos[q * 4 + 2] + pos[q * 4 + 3]) / 4.0
+		var own := fposmod(q * 0.618034 + mid.x * 3.17 + mid.z * 7.31, 1.0)
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			pos.append(mid)
+			nrm.append(nc)
+			uv.append(c)
+			custom.append_array([8.0 * bits, custom[q * 16 + 1], own, mid.y])
+		added += 1
+	wood.pos = pos
+	wood.nrm = nrm
+	wood.uv = uv
+	wood.custom = custom
+	wood.quads += added
+	lk.quads += added
 
 
 ## Follows the trees' leaves (Sky.leaf_amount: the stage). True when the stage changed with the switch on: the chunks'
