@@ -732,14 +732,17 @@ func _run() -> void:
 	_check(hud.perf.freeze_log[0][3].back() == "garbage 93 → 61 MB" and hud.perf.freeze_log[0][3].count("garbage") == 0,
 		"a late told collection is marked on the last freeze once: %s" % [hud.perf.freeze_log[0][3]])
 	# The journal's windows are there only with the player's consent (docs/PRIVACY.md):
-	# «Отладка» comes into the settings with «Аналитика».
+	# «Отладка» comes into the settings' «Другое» with «Аналитика», «Подробные данные» with
+	# «Помощь в улучшении».
 	var log_page = hud.settings_menu()
 	main.settings.analytics = false
 	main.settings.improve = false
-	_check(not log_page._tabs_of("settings").has(log_page.DIAG_TAB), "no consent, no «Отладка» in the settings")
+	_check(_diag_buttons(log_page).is_empty(), "no consent, no «Отладка» in «Другое»: %s" % [_diag_buttons(log_page)])
 	main.settings.analytics = true
+	_check(_diag_buttons(log_page) == ["[analytics]"], "with «Аналитика» «Другое» opens its window: %s" % [_diag_buttons(log_page)])
 	main.settings.improve = true
-	_check(log_page._tabs_of("settings").has(log_page.DIAG_TAB), "with «Аналитика» the settings have «Отладка»")
+	_check(_diag_buttons(log_page) == ["[analytics]", "[detailed_data]"],
+		"with «Помощь в улучшении» the details' window too: %s" % [_diag_buttons(log_page)])
 	# «Аналитика» → «Фризы»: the ordinary frame first, then each band of length, the worst first.
 	hud.perf.freeze_log.append([10.0, 250.0, [], [], 1])
 	hud.perf.freeze_log.append([11.0, 70.0, [], [], 1])
@@ -1142,6 +1145,15 @@ func _mean(times: PackedFloat32Array) -> float:
 	for ms in times:
 		total += ms
 	return total / maxi(times.size(), 1)
+
+
+## The buttons of the journal's windows in the settings' «Другое» (SettingsMenu._diag_rows).
+func _diag_buttons(menu) -> Array:
+	var out := []
+	for r in menu._section_rows("other"):
+		if r is Dictionary and r.get("action", "") in ["[analytics]", "[detailed_data]"]:
+			out.append(r.action)
+	return out
 
 
 ## The build mode's palette is made as the hotbar (thread «Исправить дверь и палитру

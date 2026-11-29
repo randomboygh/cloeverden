@@ -7,11 +7,11 @@ extends RefCounted
 ## «Помощь в улучшении»; the rest is anonymous, for «Аналитика» (docs/PRIVACY.md).
 ## The last KEEP entries stay in memory; every run writes its anonymous entries (never the
 ## details) to its own file under DIR (the last RUNS of each role kept), every FLUSH_MS and
-## when the game goes away (flush, end); the
-## engine's messages and errors come in through JournalLogger. The journal stays on the
-## device: nothing sends it anywhere, and the windows of «Настройки → Отладка» show it only
-## with the player's consent (Settings.analytics). Everything is static: one journal a
-## process, the server in it (single player) writing into the same one.
+## when the game goes away (flush, end); the engine's messages and errors come in through
+## JournalLogger. The journal stays on the device: nothing sends it anywhere, and the
+## windows of «Настройки → Другое → Отладка» show it only with the player's consent
+## (Settings.analytics). Everything is static: one journal a process, the server in it
+## (single player) writing into the same one.
 
 const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
 const DIR := "user://journal"

@@ -1,5 +1,5 @@
 extends RefCounted
-## What the two windows of «Настройки → Отладка» show and copy (docs/systems/logs.md),
+## What the two windows of «Настройки → Другое → Отладка» show and copy (docs/systems/logs.md),
 ## each only with the player's consent (Settings.analytics, Settings.improve,
 ## docs/PRIVACY.md). «Аналитика», anonymous: Система (the build, the device, the frame,
 ## memory, the start and the starts before, the link without its address, the shader

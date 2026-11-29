@@ -16,9 +16,9 @@ extends PanelContainer
 ## its legend of kinds above the buttons; the main menu opens it too), no taller than the
 ## settings and scrolling, made CHANGES_STEP changes at a time as it is scrolled down.
 ## With the player's consent («Другое» → «Конфиденциальность», ConsentWindow, the policy
-## on the "privacy" page) the settings have «Отладка» (DIAG_TAB) and the journal's windows:
-## «Аналитика» ("analytics" page) and «Подробные данные» ("details"), their tabs and texts
-## from DiagReport (docs/systems/logs.md), a tab or the whole copied, the whole shared.
+## on the "privacy" page) «Другое» has the section «Отладка» (_diag_rows) with the journal's
+## windows: «Аналитика» ("analytics" page) and «Подробные данные» ("details"), their tabs and
+## texts from DiagReport (docs/systems/logs.md), a tab or the whole copied, the whole shared.
 ## All the pages are as wide: one or two columns of rows (see fit) and room for the bar.
 
 const UiStyle := preload("res://src/client/ui/ui_style.gd")
@@ -86,9 +86,6 @@ const PAGES := {
 	"analytics": DiagReport.TABS["analytics"],
 	"details": DiagReport.TABS["details"],
 }
-## The settings' tab of the journal's windows, there with the player's consent
-## (Settings.analytics, the settings' «Другое» → «Конфиденциальность»).
-const DIAG_TAB := ["diag", "[debug]"]
 ## Sections with nothing to set yet: their tabs are dimmed, «скоро».
 const SOON := []
 ## Sections as long as there is something in them: no taller page for them, they scroll.
@@ -438,8 +435,6 @@ func _section_rows(key: String) -> Array:
 			return _cave_rows()
 		"marks":
 			return _marks_rows()
-		"diag":
-			return _diag_rows()
 		"debug":
 			return _debug_rows()
 		"game":
@@ -626,12 +621,15 @@ func _marks_rows() -> Array:
 	return marks
 
 
-## The `diag` tab «Отладка» (with the player's consent, Settings.analytics): the windows
-## of the journal (DiagReport), «Подробные данные» only with «Помощь в улучшении».
+## The section «Отладка» of «Другое», there only with the player's consent
+## (Settings.analytics): the windows of the journal (DiagReport), «Подробные данные» only
+## with «Помощь в улучшении».
 func _diag_rows() -> Array:
 	var s = game.settings
+	if not s.analytics:
+		return []
 	var rows := [
-		_section("chart", "[logs]"),
+		_section("chart", "[debug]"),
 		{"action": "[analytics]", "do": func() -> void: open("analytics", "settings")},
 	]
 	if s.improve:
@@ -641,8 +639,8 @@ func _diag_rows() -> Array:
 
 
 ## A consent of «Конфиденциальность» turned on, asked first (ConsentWindow over this
-## window: nothing changes but on «Согласиться»), or off, at once; «Отладка» comes and goes
-## with «Аналитика» (_tabs_of).
+## window: nothing changes but on «Согласиться»), or off, at once; the section «Отладка»
+## comes and goes with «Аналитика» (_diag_rows).
 func _ask_consent(which: String, on: bool) -> void:
 	if not on:
 		game.settings.set_consent(which, false)
@@ -764,8 +762,9 @@ func _game_rows() -> Array:
 	]
 
 
-## The `other` tab: the consents to the journal's windows («Конфиденциальность»), the mods'
-## files taken from servers, and one's own mods.
+## The `other` tab: the consents to the journal's windows («Конфиденциальность») and, with
+## them, the windows («Отладка», _diag_rows), the mods' files taken from servers, and one's
+## own mods.
 func _other_rows() -> Array:
 	var s = game.settings
 	return [
@@ -779,6 +778,7 @@ func _other_rows() -> Array:
 			func() -> int: return int(s.improve),
 			func(i: int) -> void: _ask_consent("improve", i == 1)],
 		{"action": "[privacy_policy]", "do": func() -> void: open("privacy", "settings")},
+	] + _diag_rows() + [
 		# The mods' files taken from servers (decision 189, ModCache): how much is
 		# kept, and a button that empties it (but for the server played on now).
 		_section("server", "[server_data]"),
@@ -1232,13 +1232,9 @@ func _set_columns(n: int) -> void:
 	_tall = _page_height(page, n)
 
 
-## The tabs of page `which`: PAGES', and on the settings «Отладка» with the player's
-## consent to the journal's windows (Settings.analytics).
+## The tabs of page `which` (PAGES).
 func _tabs_of(which: String) -> Array:
-	var tabs: Array = PAGES.get(which, [])
-	if which == "settings" and game.settings.analytics:
-		tabs = tabs + [DIAG_TAB]
-	return tabs
+	return PAGES.get(which, [])
 
 
 ## How tall the longest section of page `which` (see PAGES) stands in `n` columns.

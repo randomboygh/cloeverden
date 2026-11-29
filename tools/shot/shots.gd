@@ -1499,14 +1499,15 @@ const SHOTS := {
 	"ui-gallery-lists": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "lists"},
 	"ui-gallery-look": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "look"},
 	# «Конфиденциальность» in the settings' «Другое», the consent asked for «Помощь в улучшении»
-	# (ConsentWindow), the policy; «Отладка» with the consents and the journal's windows on each tab.
+	# (ConsentWindow), the policy; «Другое» with the consents, its «Отладка», and the journal's
+	# windows on each tab.
 	"ui-privacy": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other"},
 	"ui-privacy-ask": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
 		"ask": "improve"},
 	"ui-privacy-ask-analytics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings",
 		"section": "other", "ask": "analytics"},
 	"ui-privacy-policy": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "privacy"},
-	"ui-diag-tab": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "diag",
+	"ui-privacy-debug": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
 		"consent": true},
 	"ui-analytics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "analytics", "consent": true},
 	"ui-analytics-freezes": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "analytics",
@@ -1624,7 +1625,7 @@ const SHOTS := {
 	# the update's changes, those new since the build run before, «Обновить».
 	"ui-main-menu-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true},
 	"ui-main-menu-changes-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true},
-	# The settings over the main menu in the developer mode: the tab «Отладка».
+	# The settings over the main menu in the developer mode: «Другое» with its «Отладка».
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds"},
 	"ui-main-menu-worlds-dev": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true},

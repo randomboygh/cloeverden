@@ -54,12 +54,13 @@ on opens `consent_window.gd` (a kit window: the short text of the option, «Priv
 in place, «Cancel» and «I agree» alike); nothing changes but on «I agree». Turning it off is at once.
 
 The journal is kept whatever the consent (it never leaves the device by itself); without consent nothing shows
-it: no «Debug» tab in the settings, no «Crash log» in the main menu.
+it: no «Debug» in the settings' «Other», no «Crash log» in the main menu.
 
 ## The windows
 
-With «Analytics» the settings get the tab «Debug» (`SettingsMenu.DIAG_TAB`, `_diag_rows`): «Analytics» and, with
-«Help improve the game», «Detailed data». Both are pages of the settings window (`analytics`, `details`) with the
+With «Analytics» the settings' «Other» gets the section «Debug» under «Privacy» (`SettingsMenu._diag_rows`, the
+owner's pick 2026-11-30: no tab of its own): «Analytics» and, with «Help improve the game», «Detailed data», and a
+note that the data stay on the device. Both are pages of the settings window (`analytics`, `details`) with the
 tabs of `DiagReport.TABS`, as tall as the settings, a long tab scrolling; their contents come from
 `src/client/ui/diag_report.gd`:
 
@@ -92,7 +93,7 @@ goes back to «Testing»), the interface's gallery, and under «Danger» the pro
 `tests/unit/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
 the runs kept), `tests/frame_test.gd` (no «Debug» without consent, the freezes' tab, the full report in English
 and its tabs, the analytics without the player, «Report a problem»). Shots: `ui-privacy`, `ui-privacy-ask`,
-`ui-privacy-ask-analytics`, `ui-privacy-policy`, `ui-diag-tab`, `ui-analytics`, `ui-analytics-freezes`,
+`ui-privacy-ask-analytics`, `ui-privacy-policy`, `ui-privacy-debug`, `ui-analytics`, `ui-analytics-freezes`,
 `ui-analytics-errors`, `ui-analytics-last`, `ui-details`, `ui-details-journal`, `ui-details-marks`,
 `ui-details-settings`, `ui-details-mods`, `ui-freezes-press` (`tools/shot/shots.gd`; the shot keys `consent`,
 `ask`, `mark`, `warnings`).

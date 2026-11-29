@@ -1823,11 +1823,11 @@ func _run() -> void:
 				for i in 3:
 					await process_frame
 			if shot.main_menu == "dev":
-				# The developer mode gives the consents (Settings.set_testing): «Отладка» is there.
+				# The developer mode gives the consents (Settings.set_testing): «Другое» has «Отладка».
 				main.settings.analytics = true
 				main.settings.improve = true
 				main.menu._open_settings()
-				main.menu.settings_menu().show_section("diag")
+				main.menu.settings_menu().show_section("other")
 				for i in 3:
 					await process_frame
 			if shot.get("egg", false):
