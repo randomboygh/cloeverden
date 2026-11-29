@@ -1024,7 +1024,7 @@ func _place_torn(view: Vector2, sky) -> void:
 		var sp: int = world.trees.get(col, -1)
 		if sp < 0 or sp >= Trees.SPECIES.size() or Trees.SPECIES[sp].dead:
 			continue
-		# The crown's cells round the trunk (a pictured tree's crown may leave its own column).
+		# The crown's cells round the trunk (a grown tree's crown may leave its own column).
 		var bits := 0
 		for dz in range(-2, 3, 2):
 			for dx in range(-2, 3, 2):

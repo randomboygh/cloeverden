@@ -439,7 +439,7 @@ func trunk_hold(col: Vector2i) -> float:
 	return look.hold if not look.is_empty() else 0.0
 
 
-## The look (TreeLooks) of the standing pictured tree in column `col`, or of the stump it left (its `stumps` look),
+## The look (TreeLooks) of the standing tree in column `col`, or of the stump it left (its `stumps` look),
 ## {} for none (see trunk_hold); the level of its foot in `foot`.
 func trunk_look(col: Vector2i, foot: Array = []) -> Dictionary:
 	var species: int = trees.get(col, -1)

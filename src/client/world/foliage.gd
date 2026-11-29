@@ -86,9 +86,9 @@ const STRAND_DROP := 0.8
 ## How far round its trunk a cone's crown is looked for, in cells (see _spruce).
 const SPRUCE_REACH := 8
 const CELL := WorldData.CELL
-## The grass along a pictured tree's foot (_foot_grass): pixels it reaches past the bark's
+## The grass along a grown tree's foot (_foot_grass): pixels it reaches past the bark's
 ## half width to each side, pixels between its plants, how far in front of the foot they
-## stand (pixels, toward the camera; the picture's own front `foot.y` added), the shares of
+## stand (pixels, toward the camera; the look's own front `foot.y` added), the shares of
 ## mushrooms and low tufts among them, and how much of an ordinary tuft's thinning draw it
 ## keeps (grass.gdshader thins those whose draw is high).
 const FOOT_SIDE := 2.0
