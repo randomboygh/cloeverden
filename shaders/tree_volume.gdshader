@@ -89,6 +89,9 @@ const int KIND_FROND = 1;
 const int KIND_CORE = 2;
 const int KIND_FLAT_CORE = 3;
 const int KIND_TUBE = 4;
+// Each tree's own height off its look's (Growth.OWN_SPREAD, OWN_STEPS; the step in COLOR's alpha).
+const float OWN_SPREAD = 0.15;
+const float OWN_STEPS = 30.0;
 // A leaf module's side (px).
 const float MODULE = 30.0;
 // The oak's light (p3d_ball.py, the approved gifc: fn 'lin', SM5): the facing's middles of the bands 2..5 (lin), a
@@ -251,7 +254,12 @@ void vertex() {
 	vec4 cu = CUSTOM0;
 	float bits = floor((cu.x + 0.5) / 8.0);
 	int k = int(round(cu.x - bits * 8.0));
-	float high = cu.w;
+	// The tree's turn (eighths) and the step of its own height (TreeVolumes.build: COLOR's alpha, the turn + 8 x the
+	// step, Growth.own_scale): its corners stand `own` times as far from its foot, so what CUSTOM keeps in the look's
+	// own sizes (heights, radii, a frond's scale) grows with them; a leaf keeps its pixels.
+	float word = round(COLOR.a * 255.0);
+	float own = 1.0 - OWN_SPREAD + floor(word / 8.0) * (2.0 * OWN_SPREAD / OWN_STEPS);
+	float high = cu.w * own;
 	int di = int(round(COLOR.g * 255.0));
 	// The foot stands on a cell's top: its level found again from the corner's height over it, whole.
 	vec3 foot = vec3(UV2.x, round((VERTEX.y - high) / CELL) * CELL, UV2.y);
@@ -287,10 +295,10 @@ void vertex() {
 	vec3 sway = vec3(0.0);
 #ifdef TUBES
 #ifndef OUTLINE
-	if (k == KIND_TUBE && cu.y >= outline_r(bits)) {
+	if (k == KIND_TUBE && cu.y * own >= outline_r(bits)) {
 		// A pixel thinner (a twig thinner than that, all of it): the OUTLINE pass draws its last pixel round all the
 		// wood together.
-		p -= normalize(NORMAL) * (min(cu.y, 1.0) / TEXELS);
+		p -= normalize(NORMAL) * (min(cu.y * own, 1.0) / TEXELS);
 	}
 #endif
 #else
@@ -308,9 +316,15 @@ void vertex() {
 #endif
 	vec3 at = p;
 	// A tube's drawing is its species' bark map.
-	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : float(di), cu.y);
+	// A tube's radius and an oak clump's curvature as its tree grew (a broadleaf's: below).
+	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : float(di),
+		k == KIND_TUBE ? cu.y * own : (k == KIND_CLUMP ? cu.y / own : cu.y));
 	card = vec2(0.0);
 	src = UV;
+	if (k == KIND_TUBE) {
+		// A row of the bark map a pixel along the tube, as long as it grew.
+		src.y *= own;
+	}
 #ifndef CASTER
 	lit_data = vec4(cu.z, leaf_light(CUSTOM1.w), -1.0, 0.0);
 	nrm = NORMAL;
@@ -322,9 +336,9 @@ void vertex() {
 		// its species (map_heights) for the drawing's index, which a clump's light does not need.
 		float tile = floor(cu.y / 4096.0);
 		kind.z = species;
-		kind.w = (cu.y - tile * 4096.0) / 16.0;
+		kind.w = (cu.y - tile * 4096.0) / 16.0 * own;
 		vec2 at0 = lumps.xy + vec2(mod(tile, lumps.z), floor(tile / lumps.z)) * MAP_N;
-		lit_data.zw = vec2(at0.x, at0.y + 4096.0 * round(COLOR.a * 255.0));
+		lit_data.zw = vec2(at0.x, at0.y + 4096.0 * mod(word, 8.0));
 	}
 	if (k == KIND_TUBE && mod(floor(bits / 2.0), 2.0) > 0.5) {
 		// A pine's wood: whether its crown hides the sun from this corner (card.x, its crown's shade; cu.z: the
@@ -364,7 +378,7 @@ void vertex() {
 #endif
 	} else if (k == KIND_FROND) {
 		vec3 dir = normalize(NORMAL);
-		float sc = cu.y;
+		float sc = cu.y * own;
 		bool top = mod(bits, 2.0) > 0.5;
 		// A pine's tuft (bits 4) packs its scale x 64 and its umbrella's ellipse on the screen (half width, half
 		// height, px x 2) as whole numbers (export_p3d.py).
@@ -372,8 +386,8 @@ void vertex() {
 		vec2 radii = vec2(1.0);
 		if (ball) {
 			int pk = int(round(cu.y));
-			sc = float(pk & 255) / 64.0;
-			radii = vec2(float((pk >> 8) & 255), float((pk >> 16) & 255)) * 0.5;
+			sc = float(pk & 255) / 64.0 * own;
+			radii = vec2(float((pk >> 8) & 255), float((pk >> 16) & 255)) * (0.5 * own);
 		}
 		vec4 fc = frond_cells[di];
 		vec4 fa = frond_axes[di];
@@ -406,7 +420,7 @@ void vertex() {
 			// fragment's, the light's band found there).
 			int po = int(round(cu.z));
 			vec3 o = vec3(float(po & 255), float((po >> 8) & 255), float((po >> 16) & 255)) - 128.0;
-			vec3 mid = p - sway + (dir * o.x + e * o.y + vec3(0.0, o.z, 0.0)) / TEXELS;
+			vec3 mid = p - sway + (dir * o.x + e * o.y + vec3(0.0, o.z, 0.0)) * own / TEXELS;
 			nrm = vec3((screen_plane(at - sway) - screen_plane(mid)) * TEXELS / radii, 0.0);
 			lit_data = vec4(-inner, 0.0, dot(e, L), 0.0);
 		} else {
@@ -424,8 +438,9 @@ void vertex() {
 	// Sunk along the light to the far side of the crown's spheroid (CUSTOM1: its middle's height over the foot,
 	// half height, radius).
 	vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
-	vec3 rad = max(vec3(CUSTOM1.z, CUSTOM1.y, CUSTOM1.z), vec3(0.1));
-	vec3 q = (at - (foot + shift + vec3(0.0, CUSTOM1.x, 0.0))) / rad;
+	// As the tree grew, never smaller: a lower tree's leaves keep their pixels, so reach as far past its body.
+	vec3 rad = max(vec3(CUSTOM1.z, CUSTOM1.y, CUSTOM1.z) * max(own, 1.0), vec3(0.1));
+	vec3 q = (at - (foot + shift + vec3(0.0, CUSTOM1.x * own, 0.0))) / rad;
 	vec3 dq = -lw / rad;
 	float qa = dot(dq, dq);
 	float qb = dot(q, dq);

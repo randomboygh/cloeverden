@@ -51,6 +51,9 @@ static var on := false
 static var looks := {}
 ## The young trees' looks of each species that has them (volume.yaml `young`): species -> one a variant.
 static var young := {}
+## Whether each tree grows its own height (Growth.own_scale); the shots that set the 3D trees against their mockups
+## turn it off (tools/shot.gd: a row of young trees, the pictured trees' looks).
+static var own_heights := true
 ## Species index -> the drawing its looks use (an index of the shader's arrays: a frond's or a set of modules'; 0 for
 ## a bare tree, which has none).
 static var drawing := {}
@@ -360,10 +363,15 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 			break
 		var p := Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL
 		var turn := Growth.turn_of(c)
-		var t := Transform3D(Basis(Vector3.UP, -turn * PI / 4.0), p)
+		# The tree's own height (Growth.own_scale): its corners that much farther from its foot, its normals only
+		# turned; the shader scales what CUSTOM keeps in the look's own sizes by the step in COLOR's alpha.
+		var step := Growth.own_step(c) if own_heights else Growth.OWN_LOOK
+		var grown := Growth.own_of(step)
+		var turned := Basis(Vector3.UP, -turn * PI / 4.0)
 		for k in surfaces.size():
-			surfaces[k].add(lk.parts[k], t, Vector2(p.x, p.z), turn)
-		var r: Vector3 = lk.reach
+			surfaces[k].add(lk.parts[k], Transform3D(turned * grown, p), turned, Vector2(p.x, p.z), turn + 8 * step)
+		# The box: the crown's spheroid as large, never smaller (a card keeps its pixels when its tree is lower).
+		var r: Vector3 = lk.reach * maxf(grown, 1.0)
 		quads += lk.quads
 		lo = lo.min(p + Vector3(-r.z, 0.0, -r.z))
 		hi = hi.max(p + Vector3(r.z, r.x + r.y, r.z))
@@ -383,8 +391,9 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 	return mesh
 
 
-## A surface of a chunk's mesh as its trees' parts are appended to it (build): the part of a look turned and moved
-## to its tree's foot by `t`, the foot (UV2) and the turn (COLOR's alpha, in eighths: Growth.turn_of) its own.
+## A surface of a chunk's mesh as its trees' parts are appended to it (build): the part of a look turned, grown and
+## moved to its tree's foot by `t`, its normals turned by `turned`, the foot (UV2) and `word` (COLOR's alpha: the turn
+## in eighths, Growth.turn_of, + 8 x the step of its own height, Growth.own_step) its own.
 class _Surface:
 	var pos := PackedVector3Array()
 	var nrm := PackedVector3Array()
@@ -397,16 +406,16 @@ class _Surface:
 	var _foot := PackedVector2Array()
 	var _tone := PackedColorArray()
 
-	func add(part: Dictionary, t: Transform3D, foot: Vector2, turn: int) -> void:
+	func add(part: Dictionary, t: Transform3D, turned: Basis, foot: Vector2, word: int) -> void:
 		var n: int = part.pos.size()
 		pos.append_array(t * (part.pos as PackedVector3Array))
-		nrm.append_array(Transform3D(t.basis, Vector3.ZERO) * (part.nrm as PackedVector3Array))
+		nrm.append_array(Transform3D(turned, Vector3.ZERO) * (part.nrm as PackedVector3Array))
 		uv.append_array(part.uv)
 		custom.append_array(part.custom)
 		spheroid.append_array(part.spheroid)
 		var tone: Color = part.tone
 		_tone.resize(n)
-		_tone.fill(Color(tone.r, tone.g, tone.b, turn / 255.0))
+		_tone.fill(Color(tone.r, tone.g, tone.b, word / 255.0))
 		col.append_array(_tone)
 		_foot.resize(n)
 		_foot.fill(foot)

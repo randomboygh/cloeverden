@@ -139,6 +139,32 @@ static func turn_of(col: Vector2i) -> int:
 	return posmod(hash(Vector3i(col.x, 29, col.y)), 8)
 
 
+## Each tree's own height off its look's: its look x (1 - OWN_SPREAD .. 1 + OWN_SPREAD) by its
+## column, in OWN_STEPS even steps (own_step: 0 the lowest), so a wood's trees of one look are
+## not copies (the user's pick 3Б, 2026-11-29). The 3D trees take it (TreeVolumes.build: the
+## tree's wood, crown body and places of its leaves that much larger, a leaf of the same pixels);
+## the pictures and the cells keep the look's own size until the 3D trees are the only ones.
+const OWN_SPREAD := 0.15
+const OWN_STEPS := 30
+## The step of a tree as high as its look (own_of 1).
+const OWN_LOOK := 15
+
+
+## The step of the own height of the tree in column `col` (own_scale), 0 .. OWN_STEPS.
+static func own_step(col: Vector2i) -> int:
+	return posmod(hash(Vector3i(col.x, 31, col.y)), OWN_STEPS + 1)
+
+
+## How much larger than its look the tree in column `col` grows (OWN_SPREAD).
+static func own_scale(col: Vector2i) -> float:
+	return own_of(own_step(col))
+
+
+## How much larger than its look a tree of own height step `step` grows (own_step; OWN_LOOK: its look's size).
+static func own_of(step: int) -> float:
+	return 1.0 - OWN_SPREAD + step * (2.0 * OWN_SPREAD / OWN_STEPS)
+
+
 ## The look a standing pictured tree in column `col` has, -1 for none: a species drawn as
 ## pictures, its trunk of logs from its foot as many cells high as its look's (a felled
 ## tree's stump is lower, a young tree's is no look), and the foot's level in `foot`.

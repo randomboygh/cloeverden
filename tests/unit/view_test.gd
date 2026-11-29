@@ -29,6 +29,8 @@ const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
 const TreeShader := preload("res://shaders/tree.gdshader")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const TreeVolumeShader := preload("res://shaders/tree_volume.gdshader")
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -76,6 +78,7 @@ func run() -> void:
 	_test_tree_volumes()
 	_test_conifer_volumes()
 	_test_broadleaf_volumes()
+	_test_young_volumes()
 	_test_plan_bodies()
 	_test_blueprint_need()
 	_test_pixel_view()
@@ -2514,6 +2517,89 @@ func _test_tree_volumes() -> void:
 	TreeVolumes.switch(was)
 
 
+## The young trees drawn in 3D (step 5 of the pseudo-3D trees, export_p3d.py --young): every species with 3D looks
+## that grows from a sapling has its young looks, one a variant, each with its stem (tubes: the young acacia's thinned
+## under TUBE_MIN_R and was lost, 2026-11-29); a young tree (Growth.place_young over its sapling's record) is drawn by
+## its variant's young look while the switch is on, its stem and crown left out of the trunk mesher and Foliage
+## (Trunks.young_drawn), and by them while it is off. Each tree grows its own height (Growth.own_scale, the user's
+## pick 3Б): its corners that much farther from its foot, its normals only turned, the step told the shader in COLOR's
+## alpha beside its turn, the shader's numbers Growth's.
+func _test_young_volumes() -> void:
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.switch(false)
+	TreeVolumes.use_materials([mat, wood])
+	TreeVolumes.switch(true)
+	var oak := Trees.index("plants:oak")
+	_check(oak >= 0 and TreeVolumes.takes(oak), "the oak is drawn in 3D on the switch")
+	if oak < 0 or not TreeVolumes.takes(oak):
+		TreeVolumes.use_materials([])
+		TreeVolumes.switch(was)
+		return
+	for sp: int in TreeVolumes.looks:
+		var s: Dictionary = Trees.SPECIES[sp]
+		if s.get("dead", false):
+			_check(not TreeVolumes.young.has(sp), "%s grows from no sapling: no young look" % s.id)
+			continue
+		var stems := TreeVolumes.young.has(sp) and (TreeVolumes.young[sp] as Array).size() == TreeLooks.VARIANTS
+		for lk: Dictionary in TreeVolumes.young.get(sp, []):
+			stems = stems and lk.parts[0].quads > 0 and lk.parts[1].quads > 0
+		_check(stems, "%s has a young look a variant, each a crown and a stem" % s.id)
+		_check(Trunks.young_3d.has(sp) == TreeVolumes.young.has(sp), "%s's young trees are left to the 3D view" % s.id)
+	var w := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var col := Vector2i(9, 9)
+	w.set_field(Vector3i(col.x, 0, col.y), ["plants:oak_sapling", 0.0, 1.0, "plants:oak"])
+	Growth.place_young(w, col.x, 1, col.y, oak)
+	var v := Growth.young_look(w, col)
+	_check(v == Growth.variant_of(col) and Growth.standing_look(w, col) < 0, "a young oak takes its variant's young look")
+	_check(Trunks.young_drawn(w, col), "the young oak is the 3D view's, not the trunk mesher's and Foliage's")
+	var mesh := TreeVolumes.build(w, 0, 0)
+	var lk: Dictionary = TreeVolumes.young[oak][maxi(v, 0)]
+	_check(mesh != null and mesh.get_surface_count() == 2
+		and mesh.surface_get_array_len(0) == lk.parts[0].quads * 4
+		and mesh.surface_get_array_len(1) == lk.parts[1].quads * 4, "a chunk's young oak is its young look's quads")
+	if mesh != null and mesh.get_surface_count() == 2:
+		# Its stem grown its own height off the foot, its normals not; its turn and step in COLOR's alpha.
+		var a := mesh.surface_get_arrays(1)
+		var foot := Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL
+		var grown := Growth.own_scale(col)
+		var turned := Basis(Vector3.UP, -Growth.turn_of(col) * PI / 4.0)
+		var src: PackedVector3Array = lk.parts[1].pos
+		var srn: PackedVector3Array = lk.parts[1].nrm
+		var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var off := 0.0
+		for i in src.size():
+			off = maxf(off, (foot + turned * src[i] * grown).distance_to(pos[i]) + (turned * srn[i]).distance_to(nrm[i]))
+		# (normals come back from the mesh packed to 16 bits a component)
+		_check(off < 0.01, "the young oak's stem grew its own height off its foot, its normals only turned")
+		var word := roundi((a[Mesh.ARRAY_COLOR][0] as Color).a * 255.0)
+		_check(word == Growth.turn_of(col) + 8 * Growth.own_step(col), "the shader is told the tree's turn and step")
+		_check(mesh.custom_aabb.grow(0.01).has_point(foot), "the chunk's 3D trees' box holds the young oak's foot")
+	var steps := {}
+	for z in range(1, 400, 2):
+		var k := Growth.own_scale(Vector2i(7, z))
+		_check(k >= 1.0 - Growth.OWN_SPREAD - 0.0001 and k <= 1.0 + Growth.OWN_SPREAD + 0.0001,
+			"a tree's own height is within its spread")
+		steps[Growth.own_step(Vector2i(7, z))] = true
+	_check(steps.size() > Growth.OWN_LOOK and is_equal_approx(Growth.own_of(Growth.OWN_LOOK), 1.0),
+		"the trees' own heights spread over the steps, the middle one the look's")
+	_check(TreeVolumeShader.code.contains("const float OWN_SPREAD = %s;" % str(Growth.OWN_SPREAD))
+		and TreeVolumeShader.code.contains("const float OWN_STEPS = %s.0;" % str(Growth.OWN_STEPS))
+		and Growth.OWN_STEPS * 8 + 7 <= 255, "the shader reads the own height as Growth gives it, within a byte")
+	TreeVolumes.switch(false)
+	_check(not Trunks.young_drawn(w, col) and TreeVolumes.build(w, 0, 0) == null,
+		"the switch off leaves the young oak to the trunk mesher and Foliage")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
+
+
 ## The conifers drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): the fir, the larch and the pine read on the
 ## switch, each with a frond drawing of its own; a pine's tufts carry their umbrella's ball (its scale and ellipse
 ## packed whole) and its wood its flags (the trunk's bark relief, the crown's shade), no other conifer's; and every
@@ -2666,12 +2752,12 @@ func _test_broadleaf_volumes() -> void:
 		if turned:
 			var want := {}
 			for col in cols:
-				want[Growth.turn_of(col)] = true
+				want[Growth.turn_of(col) + 8 * Growth.own_step(col)] = true
 			var got := {}
 			for c: Color in mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
 				got[roundi(c.a * 255.0)] = true
 			turned = got.keys().all(func(t: int) -> bool: return want.has(t)) and got.size() == want.size()
-		_check(turned, "a chunk's broadleaf trees carry their turns to the shader")
+		_check(turned, "a chunk's broadleaf trees carry their turns (and own heights' steps) to the shader")
 	var dead: int = ids.get("plants:deadwood", -1)
 	_check(dead >= 0 and TreeVolumes.takes(dead), "the dead tree is drawn in 3D on the switch")
 	if dead >= 0 and TreeVolumes.takes(dead):

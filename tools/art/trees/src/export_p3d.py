@@ -33,7 +33,7 @@ Every look of look.yaml (3 sizes x 2 variants) is built at its size the way the 
 tree), the spruce's tiers (conifer21). So is the young tree (a sapling grown its `young` share, Growth.place_young),
 2 variants at size YOUNG as p3d_young.py's approved mockup (the user's pick 4А, 2026-11-29; the pine's at 05:47 MSK):
 a broadleaf crown's lowest point higher over the ground than the grown tree's scaled down (p3d_young.cy0_of), so its
-stem shows. Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its look.yaml.
+stem shows, the stem kept down to YOUNG_MIN_R and as wide as the mockup draws it (wide_r). Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its look.yaml.
 
 volume.yaml (the tree's own frame: x right, y up from the ground, z
 toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float32 little-endian or bytes):
@@ -94,6 +94,9 @@ SIZES = (0.42, 0.68, 1.0)
 VARIANTS = 2
 YOUNG = 0.16                # the young tree's size (p3d_young.SIZES 'a', the user's pick 4А)
 YOUNG_CY0 = 24.0            # the young oak's crown body's lowest point over the ground, px (another species': p3d_young.cy0_of)
+YOUNG_MIN_R = 0.3           # a young tree keeps its stem down to this radius (px; the acacia's thins to 0.32 under its
+                            # crown), drawn as wide as the mockup draws it (wide_r): all of it under TUBE_MIN_R on most
+                            # species, which would leave the young acacia and mangrove no stem and cut the others' short
 OAK_JOB = 'gifc00'          # p3d_ball.JOBS2: the approved oak (its turn, deg, is the game's to make)
 SPRUCE_JOB = 'h6_d9'        # p3d_spruce.JOBS2: the approved spruce
 RING_STEP = {'trunk': (7.0, 0.75), 'limb': (6.0, 0.75), 'root': (4.0, 1.5)}   # px along a tube between its rings, and
@@ -235,6 +238,11 @@ def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=Non
     return out
 
 
+def thin(s):
+    """wood()'s arguments for a look of size s: a young tree's (s YOUNG) keeps its thin stem (YOUNG_MIN_R, wide)."""
+    return dict(min_r=YOUNG_MIN_R, wide=True) if s <= YOUNG else {}
+
+
 def sides_of(r, kind):
     """Faces round a tube of greatest radius r px: a trunk 12 (8 under 6 px), so that its outline is a circle's within a
     pixel from every side (with 6 it came up to 13 % narrower than the mockup's round trunk); limbs and roots 6, 4, 3."""
@@ -334,7 +342,7 @@ def oak_look(s, v, cy0=None):
     def hidden(p, r):     # inside the dark core (body x 0.92) by more than its own radius
         q = np.array([p[0] + bx, p[1] - cy, p[2]])
         return bool(body.level(q) < 0.92 - (r + 1.0) / body.R)
-    tubes = wood(t, limbs0, hidden)
+    tubes = wood(t, limbs0, hidden, **thin(s))
     lo = body.mid[1] - body.sc[1] * body.rmax + cy; hi = body.mid[1] + body.sc[1] * body.rmax + cy
     rad = max(math.hypot(c[0], c[2]) for c in cards) + PB.LEAF_R + 2
     reach = [(lo + hi) / 2, (hi - lo) / 2 + PB.LEAF_R + 2, rad]
@@ -515,7 +523,7 @@ def spruce_look(s, v, frond, key='spruce'):
         if p[1] <= ring_y[0] or p[1] >= ring_y[-1]: return False
         reach_r = float(np.interp(p[1], ring_y, ring_r))
         return math.hypot(p[0] - (part.x0 - bx), p[2] - part.z0) + r < reach_r
-    tubes = wood(t, t.limbs0, hidden)
+    tubes = wood(t, t.limbs0, hidden, **thin(s))
     # The spheroid holds every frond (its root, middle and tip, 6 px more for its width) with its middle at the
     # lowest fronds' level: the cone's widest tiers are inside it as well as its top. The shadow's casters sink to its
     # far side; a frond left outside it (the lowest tiers of a spheroid about the cone's middle) took the shadow of
@@ -698,7 +706,7 @@ def pine_look(s, v, frond):
         rx2, ry2 = int(round(2 * hw)), int(round(2 * hh))
         assert rx2 <= 255 and ry2 <= 255 and c['sc'] * 64 < 255.5, (rx2, ry2, c['sc'])
         out.append([*c['root'], *d, c['sc'], 1.0 if c['deep'] < 0 else 0.0, rx2, ry2, *o])
-    tubes = crown_shades(t, wood(t, t.limbs0, None, relief=True, fit=True, shade=True))
+    tubes = crown_shades(t, wood(t, t.limbs0, None, relief=True, fit=True, shade=True, **thin(s)))
     pts = []
     for c in cards:
         for u in (0.0, 0.5, 1.0):
@@ -880,7 +888,7 @@ def broadleaf_look(s, v, key, cy0=None):
     def hidden(p, r):     # inside the dark core (a lump x 0.92) by more than its own radius
         q = np.array([p[0] + bx, p[1] - cy, p[2]])
         return any(float(l.level(q)) < 0.92 - (r + 1.0) / l.R for l in body.lumps)
-    tubes = wood(t, limbs0, hidden)
+    tubes = wood(t, limbs0, hidden, **thin(s))
     reach = tight_spheroid(np.array([c[:3] for c in cards]), grow=leaf_r + 2.0)
     return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=lump_maps(body))
 

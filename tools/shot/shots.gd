@@ -2034,9 +2034,9 @@ static func pieces(name: String) -> Dictionary:
 
 
 ## A shot in a wood (the heart of a biome, places.place) named
-## `wood-<biome>[-h<time x 100>][-c<camera turn>][-s<season>][-f<autumn's leaf fall x 100>]`,
-## under a clear sky, the grass hidden, no interface: `wood-pine_wood-h30` a pine wood by the
-## morning sun, for the light and the shadows on the trees. {} for another name.
+## `wood-<biome>[-h<time x 100>][-c<camera turn>][-s<season>][-f<autumn's leaf fall x 100>][-x (the 3D trees as high
+## as their looks: Growth.own_scale left out)]`, under a clear sky, the grass hidden, no interface:
+## `wood-pine_wood-h30` a pine wood by the morning sun, for the light and the shadows on the trees. {} for another name.
 static func wood(name: String) -> Dictionary:
 	if not name.begins_with("wood-"):
 		return {}
@@ -2054,4 +2054,6 @@ static func wood(name: String) -> Dictionary:
 				shot.season = n
 			"f":
 				shot.leaf_fall = n / 100.0
+			"x":
+				shot.exact = true
 	return shot

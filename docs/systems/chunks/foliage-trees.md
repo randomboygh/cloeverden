@@ -176,6 +176,20 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   spruces, up to ~22 thousand in a pine wood (a thick pine is 1163 quads, a thick spruce 658, a thick maple ~1100, a
   thick ceiba ~1200–1280, the other broadleaf species 370–670), 1–3.4 ms to build on a PC (the pictures' ~0.2 ms); a
   pine wood or a taiga in view is ~1.15 million corners, ~80 MB. The 18 species' `volume.yaml` are ~15 MB of text.
+  The young tree (`Growth.place_young`, a sapling grown) of every species but the dead tree has 3D looks too, one a
+  variant (`volume.yaml`'s last block `young`, `export_p3d.py --young`: the species' recipe at size 0.16, its crown
+  higher over the ground than the grown tree's scaled down, so its stem shows, the stem kept down to 0.3 px of radius
+  and as wide as the mockup draws it); `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
+  mesher and Foliage leave its stem and crown out while the switch is on (`Trunks.young_3d`, `young_drawn`; turning
+  the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). Each tree grows its own
+  height (`Growth.own_scale`: its look x 0.85 .. 1.15 by its column, the user's pick 3Б, 2026-11-29): `build` lays its
+  corners that much farther from its foot (its normals only turned) and tells the shader the step beside the turn in
+  COLOR's alpha, and the shader grows with it what CUSTOM keeps in the look's sizes (a corner's height over the foot,
+  a tube's radius and its bark's rows along it, an oak clump's curvature and a broadleaf clump's distance from its
+  lump's middle, a frond's scale, a pine tuft's ellipse and its umbrella's middle, the spheroid, never smaller), while
+  a leaf keeps its pixels. The pictures, the crown's cells and the trunk's ring keep the look's own size until the 3D
+  trees are the only ones (the plan's step 6). The shots that set the 3D trees against their mockups (`young-`,
+  `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that

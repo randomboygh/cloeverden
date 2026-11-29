@@ -326,6 +326,12 @@ func _run() -> void:
 			# North-west of the spawn, as the stumps.
 			main.player.position = places.pieces(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
 				shot.pieces, shot.piece_kind, shot.piece_turn)
+		# The trees laid out as their looks (to set them against the mockups) keep their looks' own heights; the trees
+		# drawn already are drawn again when that changes.
+		var own_heights: bool = not (shot.has("young_row") or shot.has("pictured") or shot.get("exact", false))
+		if own_heights != TreeVolumes.own_heights:
+			TreeVolumes.own_heights = own_heights
+			main.chunks.refresh_trees()
 		if shot.has("young_row"):
 			# North-west of the spawn, as the pictured trees.
 			main.player.position = places.young_row(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
