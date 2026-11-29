@@ -50,6 +50,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   (`prop_drink`, paced, the land's «chests» right) drinks a gulp with an empty hand or fills the empty vessel in
   hand or tops one up (`draw_water`); the hint shows how full it is; `Props._with_water` draws the water in the
   hollow of the model (the voxels each layer shuts in), in `WATER_STEPS` steps.
+- Wells (`draws_with`: `tools:well`, 2×2, drawn with `tools:bucket`): no record of water, they never run dry. A tap
+  (the same `prop_drink`, the «chests» right) with the bucket, empty or full, in the bag drinks one's fill and tops up
+  every vessel of fresh water in the bag, the empty ones filled (`draw_from_well`); without it «a bucket is needed».
 - Signs (decision 183, the bundle `tools/signs`: a sign, a pointer, a board for a wall) — things with
   `sign_lines`: the text in the record (`text`, lines through `\n`; `Placed.sign_text` cleans each like
   `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters), `write` and `turn_sign` (a

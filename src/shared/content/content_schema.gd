@@ -206,6 +206,10 @@ const SCHEMAS := {
 		# (Vitals units; Placed.RAIN_CATCH), drunk from or drawn into an empty vessel there
 		# (Placed.draw_water).
 		"rain_water": {"type": "float", "min": 0.0, "default": 0.0},
+		# A well set down: endless fresh water, drawn up only with this item (empty or full)
+		# in the bag; a tap there drinks one's fill and tops up every vessel of the bag
+		# (Placed.draw_from_well).
+		"draws_with": {"type": "ref:items", "default": "", "rel": "drawn_with"},
 		# A fire (`fire`) burns on fuel: it holds at most `fuel_max` seconds of burning and
 		# a new one is set down with `fuel_start` of them (`fuel_max` 0 burns for ever;
 		# `fuel_start` 0 is set down cold, a fireplace). Fuel (`fuel`) lights a fire and

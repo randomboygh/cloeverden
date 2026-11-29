@@ -108,7 +108,7 @@ const PROP_FIRE := "prop_fire"
 ## Opens a door or shuts it: [cell] (Placed.swing).
 const PROP_OPEN := "prop_open"
 ## Drinks from a rain catcher, or fills the empty vessel in hand there: [cell]
-## (Placed.draw_water).
+## (Placed.draw_water); draws from a well (Placed.draw_from_well).
 const PROP_DRINK := "prop_drink"
 ## Taps a cell of a table: sets the thing for a table in the hand in use on it, lights or puts out the
 ## candle there, or takes the thing there back into the bag: [the table's cell, the cell tapped]

@@ -1,0 +1,14 @@
+# Recipes of the "Well" bundle: the well of "Resources" stone, logs and "Materials" planks and rope, and the bucket of
+# planks hooped with rope, both at the workbench. Fields are in docs/DATA_MODEL.md.
+- id: well
+  title: "[tools.recipes.well]"
+  makes: well
+  needs: {resources:stone: 16, resources:log: 2, materials:planks: 6, materials:cord: 3}
+  at: workbench
+  time: 16
+- id: bucket
+  title: "[tools.recipes.bucket]"
+  makes: bucket
+  needs: {materials:planks: 3, materials:cord: 1}
+  at: workbench
+  time: 5

@@ -125,6 +125,7 @@
 "[lmb_open]": "%s\nЛКМ открыть"
 "[catcher_water_share]": "%s: воды %d%%"
 "[fill_n2]": "набрать"
+"[draw_water_n2]": "набрать воды"
 "[drink_n2]": "выпить"
 "[go_to_sleep_n2]": "лечь спать"
 "[sit_down_n2]": "сесть"
@@ -725,6 +726,8 @@
 "[field.items.holds.about]": "Сколько воды в полной ёмкости"
 "[field.items.rain_water]": "Дождевая вода"
 "[field.items.rain_water.about]": "Поставленный под открытым небом, дождь наполняет его до стольких"
+"[field.items.draws_with]": "Чем черпают"
+"[field.items.draws_with.about]": "Колодец: вода не кончается, но набрать её можно только с этим предметом в сумке"
 "[field.items.fuel_max]": "Запас топлива"
 "[field.items.fuel_max.about]": "Секунд горения в костре; 0 — вечно"
 "[field.items.fuel_start]": "Начальное топливо"
@@ -2453,6 +2456,8 @@
 "[nowhere_to_place_it_needs]": "Некуда поставить: нужна свободная клетка на земле перед собой"
 "[too_little_rain_water_here]": "Здесь мало дождевой воды"
 "[empty_hand_or_vessel_for_rain_water]": "Пей пустой рукой или набирай в пустую ёмкость"
+"[a_bucket_in_the_bag_is_needed_to_draw_water]": "Чтобы набрать воды, нужно ведро в сумке"
+"[not_thirsty_and_every_vessel_is_full]": "Пить не хочется, и все ёмкости полны"
 
 # src/shared/game/plans.gd
 "[the_blueprint_is_too_big]": "Слишком большой чертёж"

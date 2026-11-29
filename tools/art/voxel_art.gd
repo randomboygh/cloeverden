@@ -1787,8 +1787,8 @@ static func rain_barrel() -> VoxelModel:
 
 
 ## A well on two by two cells: a ring of stones in courses with dark water deep in it, two
-## posts with a windlass between them (a crank to the east, rope wound round it), a bucket
-## hanging on the rope over the water and a gable roof of planks along the windlass.
+## posts with a windlass between them (a crank to the east, rope wound round it), the
+## rope hanging down to a hook over the water and a gable roof of planks along the windlass.
 static func well() -> VoxelModel:
 	var m := VoxelModel.new()
 	var stone := Color(0.55, 0.54, 0.52)
@@ -1840,17 +1840,12 @@ static func well() -> VoxelModel:
 		m.set_voxel(Vector3i(15, y, 8), dark)
 	m.set_voxel(Vector3i(15, 14, 9), wood)
 	m.set_voxel(Vector3i(15, 14, 10), wood)
-	# The rope down to a bucket hanging over the water.
-	for y in range(10, 16):
+	# The rope down from the windlass, an iron hook at its end (the bucket is the drawer's own).
+	for y in range(11, 16):
 		m.set_voxel(Vector3i(8, y, 8), cord * (0.85 if y % 2 == 0 else 1.0))
-	for y in range(6, 10):
-		for z in range(6, 11):
-			for x in range(6, 11):
-				var d := Vector2(x - 8.0, z - 8.0).length()
-				if d > 2.3 or y > 6 and d < 1.3:
-					continue
-				m.set_voxel(Vector3i(x, y, z), hoop if y == 7 or y == 9 else wood * (0.88 if (x + z) % 2 == 0 else 1.0))
-	m.set_voxel(Vector3i(7, 10, 8), hoop)
+	m.set_voxel(Vector3i(8, 10, 8), hoop)
+	m.set_voxel(Vector3i(8, 9, 8), hoop)
+	m.set_voxel(Vector3i(9, 9, 8), hoop)
 	m.set_voxel(Vector3i(9, 10, 8), hoop)
 	# The roof: planks two voxels thick falling from the ridge to the north and the south.
 	for x in range(0, 16):

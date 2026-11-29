@@ -5,6 +5,7 @@ extends "res://src/shared/game/placed_build.gd"
 
 const Body := preload("res://src/shared/game/body.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const Vitals := preload("res://src/shared/game/vitals.gd")
 ## How close (in cells) a body pushing into a burning campfire, or over it, comes to be
 ## burnt.
 const SINGE := 0.02
@@ -235,6 +236,35 @@ func draw_water(who, e: Dictionary) -> bool:
 	e.water = maxf(0.0, e.water - poured)
 	water_changed.emit(e)
 	return true
+
+
+## `who` draws from well `e` with its `draws_with` item (empty or filled: what it
+## `fills_to`) in the bag: drinks its fill and tops up every vessel of fresh water in the
+## bag, the empty ones filled (as the rain does, Character._rain_into_bag; a watering
+## can as at a lake). The well never runs dry. False, told why, when nothing was done.
+func draw_from_well(who, e: Dictionary) -> bool:
+	if not is_well(e) or not "vitals" in who:
+		return false
+	var bucket: String = Items.get_item(e.item).draws_with
+	if who.inventory.count(bucket) <= 0 and who.inventory.count(Items.get_item(bucket).get("fills_to", "")) <= 0:
+		who.nag("well", "[a_bucket_in_the_bag_is_needed_to_draw_water]")
+		return false
+	var done := false
+	if who.vitals.drink(Vitals.MAX):
+		who.note("drunk")
+		done = true
+	for i in who.inventory.slots.size():
+		var s = who.inventory.slots[i]
+		if s == null:
+			continue
+		var full: String = s[0] if Items.holds(s[0]) > 0 and Items.drink(s[0]) > 0.0 else Items.get_item(s[0]).get("fills_to", "")
+		if full == "" or full == s[0] and Inventory.water_left(s) >= Items.holds(full):
+			continue
+		if who.inventory.pour(i, full, 1 << 20) > 0:
+			done = true
+	if not done:
+		who.nag("not_thirsty", "[not_thirsty_and_every_vessel_is_full]")
+	return done
 
 
 func _burn_fire(e: Dictionary, delta: float, rain: float) -> void:

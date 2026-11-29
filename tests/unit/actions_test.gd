@@ -25,6 +25,7 @@ func run() -> void:
 	_test_sea_water()
 	_test_bush_by_water()
 	_test_rain_catcher()
+	_test_well()
 	_test_station_flags()
 	_test_recipe_fields()
 	_test_furniture()
@@ -1033,6 +1034,37 @@ func _test_rain_catcher() -> void:
 			w.set_cell(x, 6, z, Mat.STONE)
 	placed.step(10.0, 1.0)
 	_check(e.water == 0.0, "under a roof the rain does not fill it")
+
+
+func _test_well() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var e := placed.put("tools:well", Vector3i(20, 1, 20))
+	_check(Placed.is_well(e) and not Placed.is_catcher(e), "a well is set down, no rain catcher")
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(20.5, 1.0, 19.5) * WorldData.CELL
+	who.vitals.water = 30.0
+	who.give("tools:waterskin", 1)
+	_check(not placed.draw_from_well(who, e) and who.vitals.water == 30.0 and who.inventory.count("tools:waterskin") == 1,
+		"without a bucket in the bag nothing is drawn")
+	who.give("tools:bucket", 1)
+	who.give("tools:watering_can", 1)
+	_check(placed.draw_from_well(who, e) and who.vitals.water == Vitals.MAX, "with a bucket one drinks one's fill")
+	var full := func(id: String) -> bool:
+		return who.inventory.slots.any(func(st) -> bool: return st != null and st[0] == id and Inventory.water_left(st) == Items.holds(id))
+	_check(full.call("tools:bucket_full") and full.call("tools:waterskin_full") and who.inventory.count("tools:watering_can_full") == 1
+		and who.inventory.count("tools:bucket") == 0 and who.inventory.count("tools:waterskin") == 0,
+		"and the bucket, the waterskin and the watering can are filled")
+	_check(not placed.draw_from_well(who, e), "not thirsty with every vessel full, nothing is done")
+	var k: int = who.inventory.slots.find_custom(func(st) -> bool: return st != null and st[0] == "tools:bucket_full")
+	who.inventory.set_water(k, 50)
+	_check(placed.draw_from_well(who, e) and full.call("tools:bucket_full"), "a full bucket draws too and is topped up")
 
 
 func _test_station_flags() -> void:

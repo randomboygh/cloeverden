@@ -125,6 +125,7 @@
 "[lmb_open]": "%s\nLMB open"
 "[catcher_water_share]": "%s: water %d%%"
 "[fill_n2]": "fill"
+"[draw_water_n2]": "draw water"
 "[drink_n2]": "drink"
 "[go_to_sleep_n2]": "go to sleep"
 "[sit_down_n2]": "sit down"
@@ -725,6 +726,8 @@
 "[field.items.holds.about]": "How much water the vessel holds full"
 "[field.items.rain_water]": "Rain water"
 "[field.items.rain_water.about]": "Set down under the open sky, the rain fills it up to this much"
+"[field.items.draws_with]": "Drawn with"
+"[field.items.draws_with.about]": "A well: endless fresh water, drawn up only with this item in the bag"
 "[field.items.fuel_max]": "Most fuel"
 "[field.items.fuel_max.about]": "Seconds of burning a fire holds; 0 for ever"
 "[field.items.fuel_start]": "Starting fuel"
@@ -2453,6 +2456,8 @@
 "[nowhere_to_place_it_needs]": "Nowhere to place it: needs a free cell on the ground in front of you"
 "[too_little_rain_water_here]": "Too little rain water here"
 "[empty_hand_or_vessel_for_rain_water]": "Drink with an empty hand or fill an empty vessel"
+"[a_bucket_in_the_bag_is_needed_to_draw_water]": "You need a bucket in the bag to draw water"
+"[not_thirsty_and_every_vessel_is_full]": "Not thirsty, and every vessel is full"
 
 # src/shared/game/plans.gd
 "[the_blueprint_is_too_big]": "The blueprint is too big"

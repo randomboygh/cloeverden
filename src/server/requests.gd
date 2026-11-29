@@ -264,9 +264,12 @@ func _rule(kind: String, args: Array) -> Variant:
 		Protocol.PROP_DRINK:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
-				# Rain water caught in a claim is taken as from its chests.
-				return not e.is_empty() and Placed.is_catcher(e) and session.territory.may(who, e.cell, "chests") \
-					and placed.draw_water(who, e)
+				# Rain water caught in a claim, or a well's, is taken as from its chests.
+				if e.is_empty() or not session.territory.may(who, e.cell, "chests"):
+					return false
+				if Placed.is_well(e):
+					return placed.draw_from_well(who, e)
+				return Placed.is_catcher(e) and placed.draw_water(who, e)
 		Protocol.PROP_OPEN:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
