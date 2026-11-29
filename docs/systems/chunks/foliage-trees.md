@@ -141,12 +141,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   maps the one-lump crowns' leaves are within half a step of it and 94 % of the maple's and the ceiba's (the rest where
   two lumps meet); the modules are a leaf style's, dots, round, blades, maple or
   the oak's own, one set shared by the species of the style, up to `DRAWINGS` sets and `BARKS` bark maps in the codes
-  atlas, its drawings side by side in rows at most `ATLAS_W` wide), a frond (a conifer's one frond
+  atlas, its drawings side by side in rows at most `ATLAS_W` wide, the tallest first: in the species' order it passed
+  a phone's 2048), a frond (a conifer's one frond
   drawing laid along its branch, `FROND_LIFT` nearer the camera along the view's ray than its place, as the mockup's
   fronds hide the wood up to 2 px of height + depth behind them, or a thin trunk's top and a pine's twigs peep through;
   a pine's fronds in tufts at its twigs' ends, a tuft lit as its umbrella's ball), a willow's hanging bunch (a card of
-  one of its 72 bunch drawings at its anchor on the bell, lit by the mockup's strands' rule; under its sector's void
-  line it has no backing and a far bunch shows its inner side there, the voids of the mockup), a palm's leaf (a strip of
+  one of its 72 bunch drawings at its anchor on the bell, 24 more of small bunches for its sprouts, `WILLOW_SMALL`;
+  lit by the mockup's strands' rule; under its sector's void line it has no backing and a far bunch shows its inner
+  side there, the voids of the mockup), a palm's leaf (a strip of
   quads along its blade at the mockup's surface, as wide as the mockup's raster covers it, `PALM_MARGIN` of the export,
   the frond's teeth cut by the shader; lit by the mockup's rule, `palm_tone`: a fan's lit rim, inner ribs and core, a
   frond's fall from its rachis, read at the pixel's corner nearest the camera as the mockup's raster keeps the nearest
