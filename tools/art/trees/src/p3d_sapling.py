@@ -8,11 +8,17 @@ is a shapeless lump (tried: the spruce at s 0.005-0.06, fronds x 0.35-1). So:
              volume facing the camera, the drawing fixed per leaf and mirrored in a view where the leaf's way turns to
              the other side of the screen; lit by the oak's rule (p3d_broadleaf.crown_tree) by a small body round the
              leaves: lin of its normal . sun, a leaf's own random, the side of the leaf, the heart;
-  conifers   to do: a stem, a leader frond, a whorl of short fronds.
+  conifers   a stem as a tube with the species' bark, a leader frond up from its top and whorls of short fronds round
+             it (the sprout one or two, the shoot two or three), each frond the spruce's card (p3d_spruce.card, the
+             reference's small frond 7) at its own place and way in the volume, lit by the conifers' rule
+             (conifer21.Conifer.module_pixels: the band of the crown's normal there . sun, the half turned away from
+             the sun a step darker, the strokes and the root darker, the lit tip lighter); the pine's whorls further
+             apart and its fronds rising, as a young pine's are.
 Run from tools/art/trees/src:
   python3 <this> <out dir> [workers] [name,name,...]     -> <out>/<name>.npz (img_n, crown_n, ox, oy)
 Jobs: s<stage>_<key>_<v>_NN (stage 0 the sprout, 1 the shoot; v the variant; NN the camera round the sapling in steps
-of 7.5 degrees, the sun staying put in the world). Nothing is written into the repository."""
+of 7.5 degrees, the sun staying put in the world). Nothing is written into the repository. Sheets:
+survivium-builds/trees/pseudo-3d/p3d_compose12.py."""
 import sys, os, math, random
 import numpy as np
 sys.path.insert(0, '.')
@@ -30,6 +36,17 @@ STAGES = {
             leaves=[(-1, 0.0, 1.6), (-1, 120.0, 0.6), (0, 0.0, 0.5), (0, 70.0, 0.9), (1, 0.0, 0.5), (1, 280.0, 0.9),
                     ('h', 0.34, 300.0, 0.3)]),
 }
+CONIFERS = ('spruce', 'fir', 'larch', 'pine')
+KEYS = BROADLEAF + CONIFERS
+# a conifer's stage: the stem's height and radii (px; the bottom, the top), its whorls (height on the stem as a part,
+# fronds, their length px), the leader frond's length (px); the fronds droop as the species' tiers x CDROOP; the pine as
+# the others with its own data (its young tree is a little fir too, the user's pick 5Б)
+CSTAGES = {
+    0: dict(h=9.0, r=(0.6, 0.4), whorls=[(0.36, 5, 3.8), (0.7, 4, 2.8)], leader=3.5),
+    1: dict(h=16.0, r=(0.8, 0.45), whorls=[(0.22, 6, 7.0), (0.47, 5, 5.6), (0.72, 4, 4.2)], leader=4.0),
+}
+CDROOP = 0.6
+FROND_SRC = 6          # the reference's frond the cards are cut from (p3d_spruce.source: the grown trees' 6)
 SPRIG_R = 3.5          # a dots leaf: the dots within this (px) of one
 W, H, OX, OY = 72, 72, 36, 58
 JD, JTS, SIDE, DH, HEART_ADD = 0.05, (-0.25, 0.0, 0.0, 0.25), 0.5, 0.75, 0.5     # crown_tree's leaf light
@@ -73,6 +90,10 @@ def species(key):
 
 
 def sapling(o):
+    return conifer_sapling(o) if o['tree'] in CONIFERS else broadleaf_sapling(o)
+
+
+def broadleaf_sapling(o):
     import p3d_tubes as PT, p3d_broadleaf as B, p3d_ball as PB, module123 as MM, module5 as M, module_maple
     key, st, v = o['tree'], STAGES[o['stage']], o.get('v', 0)
     deg = float(o.get('deg', 0)); a = math.radians(deg); ca, sa = math.cos(a), math.sin(a)
@@ -164,14 +185,111 @@ def sapling(o):
         q = view(p)
         g = p - Lt * (p[1] / max(Lt[1], 1e-3))           # its shadow's middle on the ground
         gx, gy = scr(g)
-        cards.append((q[1] + q[2], X, Y, np.clip(tone, 1.0, len(t.ramp) - 1), int(round(gx - sx)), int(round(gy - sy))))
+        cards.append((q[1] + q[2], X, Y, np.clip(tone, 1.0, len(t.ramp) - 1), q[1] + q[2], int(round(gx - sx)),
+                      int(round(gy - sy))))
+    return compose(tubes, cards, deg, L, t.bark, t.colour)
+
+
+def conifer_species(key):
+    """The generator's conifer of the species at the thin size, built as p3d_tubes.spruce builds it: its ramp, its
+    bark, band(), colour()."""
+    import feet25 as F
+    F.install()
+    import all23 as A, shapes24 as S24, pine_pr2 as P2, trees22 as TR
+    A._taller(); S24.use3d(True); P2.install()
+    return TR.conifer(key, 0.42, W=440, H=600, seed=11)
+
+
+def frond_steps(t, cd, top, dvec, hy, L):
+    """conifer21.Conifer.module_pixels's steps of a frond card cd (the honest camera: screen y = z - y): the band of
+    the crown's normal where it lies . sun (a whorl's side tilted up more near the top: 45 + 25 hy degrees; the
+    leader's up and toward the camera), the half turned away from the sun a step darker, its strokes and its root
+    darker, its lit tip lighter."""
+    UPV = np.array([0.0, 1.0, 0.0])
+    if top:
+        e = np.array([1.0, 0.0, 0.0]); ncr = unit([0.0, 1.0, 0.6])
+    else:
+        e = unit(np.cross(dvec, UPV)); out = unit([dvec[0], 0.0, dvec[2]])
+        a = math.radians(min(85.0, 45.0 + 25.0 * hy)); ncr = unit(out * math.cos(a) + UPV * math.sin(a))
+    d = float(ncr @ L)
+    b = t.band(d)
+    es = np.array([e[0], e[2] - e[1]])
+    nr = np.array([-cd.ax[1], cd.ax[0]])
+    onpos = (cd.side > 0) == (float(es @ nr) >= 0)
+    el = float(e @ L)
+    lit = (onpos if el > 0 else ~onpos) if abs(el) > 0.12 else np.ones(cd.role.shape, bool)
+    st = np.where(lit, b, b - 1).astype(float) - (cd.role == 0)
+    if not top: st = np.where(cd.u < 0.3, st - 1, st)
+    st = np.where((cd.u > 0.68) & lit & (b >= 4) & (cd.role == 1), st + 1, st)
+    st = np.minimum(st, 5 if d < 0.92 else 6)
+    return np.clip(st, 0, len(t.ramp) - 1)
+
+
+def conifer_sapling(o):
+    import p3d_tubes as PT, p3d_spruce as PS, p3d_broadleaf as B, conifer21 as C
+    key, v = o['tree'], o.get('v', 0)
+    st = CSTAGES[o['stage']]
+    deg = float(o.get('deg', 0)); a = math.radians(deg); ca, sa = math.cos(a), math.sin(a)
+    t = conifer_species(key)
+    PS.ZS_PLACES = 1.0                                   # the honest camera: no depth squash
+    rng = random.Random(1009 * v + 7 * o['stage'] + sum(map(ord, key)))
+    turn0 = rng.uniform(0, 360)
+    lean = rng.uniform(0.3, 0.9); la = math.radians(rng.uniform(0, 360))
+    ts = np.linspace(0, 1, 24)
+    stem = np.stack([lean * ts ** 2 * math.cos(la), -2.0 + (st['h'] + 2.0) * ts, lean * ts ** 2 * math.sin(la)], 1)
+    rs = st['r'][0] + (st['r'][1] - st['r'][0]) * ts
+    tubes = [PT.Tube(stem, rs, 'limb', 3 + v)]
+    def on_stem(f):
+        return stem[int(round((2.0 + f * st['h']) / (st['h'] + 2.0) * (len(stem) - 1)))]
+    L = B.sun_world(o)
+    def view(p):
+        return np.array([ca * p[0] - sa * p[2], p[1], sa * p[0] + ca * p[2]])
+    def scr(p):
+        q = view(p); return np.array([OX + q[0], OY + q[2] - q[1]])
+    S = PS.source(o.get('src', FROND_SRC), o.get('hatch', 4))
+    f = S['f']
+    droop = C.CSPEC[key][10] * CDROOP
+    Lc = f.length / float(np.linalg.norm(PS.cam(PS.branch_dir(math.pi / 2, droop))))
+    fr = []                                              # (root, way, length, top, hy) in the tree's frame
+    hs = [w[0] for w in st['whorls']]
+    for k, (fh, n, ln) in enumerate(st['whorls']):
+        off = rng.uniform(0, math.tau)
+        hy = (fh - hs[0]) / max(1e-6, 1.0 - hs[0])
+        for i in range(n):
+            ph = off + math.tau * (i + rng.uniform(-0.2, 0.2)) / n
+            fr.append((on_stem(fh), PS.branch_dir(ph, droop), ln * rng.uniform(0.85, 1.05), False, hy))
+    top = stem[-1]
+    fr.append((top - np.array([0.0, 0.55 * st['leader'], 0.0]), np.array([0.0, 1.0, 0.0]), st['leader'], True, 1.0))
+    cards = []
+    for root, way, ln, is_top, hy in fr:
+        dv = view(way)
+        c = PS.card(S, scr(root), dv, is_top, Lc, roll0=math.radians(o.get('roll', 20.0)), scale=ln / Lc,
+                    strokes=o.get('strokes', True), mirror=(not is_top) and dv[0] > 0)
+        if c is None: continue
+        cd, (X0, Y0) = c
+        ys, xs = np.nonzero(cd.role >= 0)
+        tone = frond_steps(t, cd, is_top, dv, hy, L)[ys, xs]
+        r3, t3 = view(root), view(root + ln * way)
+        n0, n1 = float(r3[1] + r3[2]), float(t3[1] + t3[2])
+        nr = n0 + np.nan_to_num(cd.u[ys, xs], nan=0.5) * (n1 - n0)
+        g = root + 0.5 * ln * way; g = g - (np.array([ca * L[0] + sa * L[2], L[1], -sa * L[0] + ca * L[2]])
+                                            * (g[1] / max(L[1], 1e-3)))
+        sg, sm = scr(g), scr(root + 0.5 * ln * way)
+        cards.append((float(nr.mean()), xs + X0, ys + Y0, tone, nr, int(round(sg[0] - sm[0])), int(round(sg[1] - sm[1]))))
+    return compose(tubes, cards, deg, L, t.bark, t.colour)
+
+
+def compose(tubes, cards, deg, L, bark, colour):
+    """The sapling's picture: its wood (p3d_tubes.wood_render, the game's look) and its cards (mean nearness, X, Y,
+    steps, nearness per pixel, the shadow's offset) far to near over it, their shadows and the wood's on the ground."""
+    import p3d_tubes as PT, p3d_broadleaf as B
     front = np.full((H, W), -1e18)
-    for nr, X, Y, *_ in cards:
+    for _, X, Y, _, nr, _, _ in cards:
         ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
-        np.maximum.at(front, (Y[ok], X[ok]), nr + 2.0)
+        np.maximum.at(front, (Y[ok], X[ok]), np.broadcast_to(nr, X.shape)[ok] + 2.0)
     tv, layers, wnear, tid = PT.wood_render(tubes, deg, 0.0, OX, OY, H, W, L, None, front)
     gsh = PT.ground_shadow_tubes(tv, L, OX, OY, H, W)
-    for nr, X, Y, c, dx, dy in cards:
+    for _, X, Y, _, _, dx, dy in cards:
         ok = (X + dx >= 0) & (X + dx < W) & (Y + dy >= 0) & (Y + dy < H)
         gsh[Y[ok] + dy, X[ok] + dx] = True
     step = B.game_wood(layers, wnear, tid, L)
@@ -179,12 +297,13 @@ def sapling(o):
     img[gsh] = PT.KEY_S
     near = np.full((H, W), -1e18)
     wm = step >= 0
-    img[wm] = PT.bark_colour(t.bark, step[wm]); near[wm] = wnear[wm]
+    img[wm] = PT.bark_colour(bark, step[wm]); near[wm] = wnear[wm]
     leaf = np.zeros((H, W), bool)
-    for nr, X, Y, c, dx, dy in sorted(cards, key=lambda q: q[0]):
+    for _, X, Y, c, nr, _, _ in sorted(cards, key=lambda q: q[0]):
+        nr = np.broadcast_to(nr, X.shape)
         ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
         ok &= nr + 2.0 >= near[np.clip(Y, 0, H - 1), np.clip(X, 0, W - 1)]
-        img[Y[ok], X[ok]] = t.colour(c[ok]); near[Y[ok], X[ok]] = nr; leaf[Y[ok], X[ok]] = True
+        img[Y[ok], X[ok]] = colour(c[ok]); near[Y[ok], X[ok]] = nr[ok]; leaf[Y[ok], X[ok]] = True
     return dict(img=img, crown=leaf, ox=OX, oy=OY)
 
 
@@ -201,7 +320,7 @@ def job(a):
 
 def jobs():
     J = {}
-    for key in BROADLEAF:
+    for key in KEYS:
         for stage in STAGES:
             for v in (0, 1):
                 for i in range(48):
