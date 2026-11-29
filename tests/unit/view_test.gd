@@ -2712,6 +2712,10 @@ func _test_volume_regrow() -> void:
 	TreeVolumes.use_materials([mat, wood])
 	TreeVolumes.switch(true)
 	var bad := []
+	var inside := []
+	var rays = SunRays.new()
+	rays._down = Vector3(0.5, -1.0, 0.3).normalized()
+	rays._across = Vector2(-0.3, 0.5).normalized()
 	for sp: int in TreeVolumes.looks:
 		var s: Dictionary = Trees.SPECIES[sp]
 		var w := WorldData.new(48, Vector2i(32, 32))
@@ -2733,7 +2737,35 @@ func _test_volume_regrow() -> void:
 		var since: int = s.pictures.since
 		if i < 0 or Growth.outgrown([[col, sp]], since - 1).size() != 1 or quads != TreeVolumes.looks[sp][i].quads:
 			bad.append("%s (look %d, %d quads)" % [s.id, i, quads])
+			continue
+		# Its sun's shafts start where they come out of its crown drawn in 3D (its rings), not inside it.
+		var rings := TreeVolumes.crown_rings(w, col)
+		if TreeVolumes.looks[sp][i].parts[0].quads > 0 and rings.is_empty():
+			inside.append("%s: no rings" % s.id)
+			continue
+		if rings.is_empty():
+			continue
+		# From all over the crown's outline on its middle plane (where _plan starts them).
+		var job = SunRays.TreeJob.new()
+		job.col = col
+		rays._crowns.clear()
+		job.foot = rays._crown(w, col).x
+		job.rings = rings
+		var mid := Vector2(col.x + 0.5, col.y + 0.5) * WorldData.CELL
+		var across: Vector2 = rays._across
+		var down: Vector3 = rays._down
+		for o in SunRays._ring_outline(rings):
+			for side in [-0.9, 0.0, 0.9]:
+				var x: float = o.z * side
+				var top: Vector3 = rays._out_of_crown(w, job, Vector3(mid.x + across.x * x, job.foot + o.x,
+					mid.y + across.y * x))
+				var below := top + down * SunRays.OUT_STEP
+				if Vector2(below.x, below.z).distance_to(mid) < SunRays._ring_reach(rings, below.y - job.foot) \
+						and not rays._under(w, below):
+					inside.append("%s: from %.2f, %.2f" % [s.id, o.x, x])
 	_check(not TreeVolumes.looks.is_empty() and bad.is_empty(),
 		"an old world's trees of the species drawn in 3D grow again as their looks and are drawn in 3D: %s" % [bad])
+	_check(inside.is_empty(), "the sun's shafts of a tree drawn in 3D start where they come out of its crown: %s" % [inside])
+	rays.free()
 	TreeVolumes.use_materials([])
 	TreeVolumes.switch(was)

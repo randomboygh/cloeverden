@@ -164,7 +164,17 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   does not darken it (a transparent pass gets no sun shadow in Compatibility, see [pitfalls](../rendering/pitfalls.md)).
   All by the sun where it stands in the world; the foot on the middle of a pixel (its level rounded to the cells'); the
   cards sway whole by whole pixels; a blow leans the tree and a falling one is left out (`shakes`, `falls`, as
-  `tree.gdshader`); the window round the player, the cut and the fog are the pictures'. Its shadows are the same mesh on
+  `tree.gdshader`); the window round the player, the cut and the fog are the pictures'. A torch, a lantern or a fire
+  lights each leaf, frond and tube by its own normal by where it stands in the world (the shear undone, as
+  `world.gdshader` does), in its rings by the distance in the world; the leaves let `LEAF_THROUGH` (0.4) of it through
+  to what of the crown is turned away from it (by the pictures' rule the whole crown in reach was lit as if it faced
+  the light, a flat disc over the wood; by its normals alone only the bits turned to the light, a dark wood round a
+  fire). The normal goes to `light()` in `lamp_gain` (view space, its z's sign in the gain's), so the shader keeps
+  its 11 varyings. The sun's shafts (`SunRays`) start on a 3D crown's rings (`TreeVolumes.crown_rings`: how far it
+  reaches round the trunk at each `RING_STEP` of height, from its clumps, fronds and core, made the first time asked
+  for) and go out of it along the light (`_out_of_crown`): a 3D crown is not where its cells are (the oak's a unit
+  lower, the maple's wider and higher), and from the middle plane near a crown's top a shaft showed over the leaves in
+  front of it. Its shadows are the same mesh on
   a second node (`LAYER_SUN_CASTER`) drawn by the `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light
   to the far side of the crown's spheroid (at most `SINK_SHARE` of their height), so a crown takes the other trees'
   shadows but not its own. The spheroid (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left

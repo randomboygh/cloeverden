@@ -39,13 +39,20 @@ const MAX_QUADS := 1 << 16
 ## World units the shader lays a card out past its place (a clump's half side and LIFT, the wind): the margin
 ## of a chunk's culling box.
 const CARD_ROOM := 1.2
+## The crown rings' height step (crown_rings), world units, and how far round its middle a clump's leaves reach (its
+## card is tree_volume.gdshader's MODULE px across, its leaves less).
+const RING_STEP := 0.25
+const CLUMP_REACH := 0.75
+## Pixels a world unit (common.gdshaderinc's TEXELS): a frond's sizes are in them.
+const TEXELS := 16.0
 
 ## The «Отладка» switch: species with a 3D look are drawn so (Settings.volume_trees).
 static var on := false
 ## Species index -> its looks (as look.yaml's): {quads, reach: Vector3 (y of the middle, half height, radius: a
-## spheroid about the trunk holding the crown, world units), parts: the crown's (cards and core) and the wood's
-## (tubes), each {quads, pos, nrm, uv, custom, tone and spheroid (its corners' COLOR but the turn and CUSTOM1, the
-## same for every tree of the look)}}.
+## spheroid about the trunk holding the crown, world units), frond (its species' frond's sizes, px a scale: across
+## to one side and the other, and long; the shader's frond_sizes), rings (_rings, made the first time asked for:
+## crown_rings), parts: the crown's (cards and core) and the wood's (tubes), each {quads, pos, nrm, uv, custom, tone
+## and spheroid (its corners' COLOR but the turn and CUSTOM1, the same for every tree of the look)}}.
 static var looks := {}
 ## Species index -> the drawing its looks use (an index of the shader's arrays: a frond's or a set of modules'; 0 for
 ## a bare tree, which has none).
@@ -127,6 +134,8 @@ static func setup() -> bool:
 		var img := Image.create_from_data(int(c[0]), int(c[1]), false, Image.FORMAT_RGBA8,
 			Marshalls.base64_to_raw(str(c[2])))
 		var mine := []
+		var f: Variant = data.get("frond")
+		var frond := Vector3(float(f[9]), float(f[10]), float(f[11])) if f is Array and f.size() >= 12 else Vector3.ZERO
 		for l: Dictionary in data.looks:
 			var r: Array = l.reach
 			var quads := int(l.quads)
@@ -146,7 +155,8 @@ static func setup() -> bool:
 			for b: Vector3i in [Vector3i(0, cut, quads - wood), Vector3i(cut, n, wood)]:
 				parts.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y),
 					"uv": uv.slice(b.x, b.y), "custom": custom.slice(b.x * 4, b.y * 4)})
-			mine.append({"quads": quads, "reach": Vector3(float(r[0]), float(r[1]), float(r[2])), "parts": parts})
+			mine.append({"quads": quads, "reach": Vector3(float(r[0]), float(r[1]), float(r[2])), "parts": parts,
+				"frond": frond})
 		if mine.is_empty():
 			push_warning("tree volumes: the looks of %s do not match their quads" % p.volume)
 			continue
@@ -295,6 +305,75 @@ static func variant(shader: Shader, names: Array) -> Shader:
 		defines += "\n#define " + d
 	s.code = shader.code.replace("shader_type spatial;", "shader_type spatial;" + defines)
 	return s
+
+
+## A look's crown as rings round its trunk, the sun's shafts' (SunRays: where they start and come out of it): the
+## lowest ring's height over the foot, then how far the crown reaches from the axis in each RING_STEP of height from
+## there up (world units), the most of all its sides (a tree turns): its clumps' middles CLUMP_REACH round, its fronds
+## from root to tip as wide as they are drawn (`size`: the look's frond), its core's corners. Empty for a crown with
+## none (the dead tree). (All the looks' at once take 33 ms on a PC, 2026-11-29: each is made when first asked for.)
+static func _rings(crown: Dictionary, size: Vector3) -> PackedFloat32Array:
+	var pos: PackedVector3Array = crown.pos
+	var nrm: PackedVector3Array = crown.nrm
+	var custom: PackedFloat32Array = crown.custom
+	# Each piece's heights over the foot (from, to) and how far it reaches from the axis.
+	var spans := PackedVector3Array()
+	for q in int(crown.quads):
+		var b := q * 4
+		var p := pos[b]
+		var kind := int(custom[b * 4])
+		if kind % 8 == 0:
+			spans.append(Vector3(p.y - CLUMP_REACH, p.y + CLUMP_REACH, Vector2(p.x, p.z).length() + CLUMP_REACH))
+		elif kind % 8 == 1:
+			var sc := custom[b * 4 + 1]
+			# A pine's tuft packs its scale x 64 with more (export_p3d.py).
+			if (kind >> 3) & 4 != 0:
+				sc = float(int(roundf(sc)) & 255) / 64.0
+			var half := (maxf(size.x, size.y) + 1.0) * sc / TEXELS
+			var tip := p + nrm[b].normalized() * (1.08 * size.z * sc / TEXELS)
+			for k in 3:
+				var a := p.lerp(tip, k / 3.0)
+				var c := p.lerp(tip, (k + 1) / 3.0)
+				spans.append(Vector3(minf(a.y, c.y) - half, maxf(a.y, c.y) + half,
+					maxf(Vector2(a.x, a.z).length(), Vector2(c.x, c.z).length()) + half))
+		else:
+			var lo := INF
+			var hi := -INF
+			var far := 0.0
+			for k in 4:
+				var a := pos[b + k]
+				lo = minf(lo, a.y)
+				hi = maxf(hi, a.y)
+				far = maxf(far, Vector2(a.x, a.z).length())
+			spans.append(Vector3(lo, hi, far))
+	var rings := PackedFloat32Array()
+	if spans.is_empty():
+		return rings
+	var bottom := INF
+	var top := -INF
+	for sp in spans:
+		bottom = minf(bottom, sp.x)
+		top = maxf(top, sp.y)
+	rings.resize(2 + floori((top - bottom) / RING_STEP))
+	rings[0] = bottom
+	for sp in spans:
+		for i in range(floori((sp.x - bottom) / RING_STEP), floori((sp.y - bottom) / RING_STEP) + 1):
+			rings[i + 1] = maxf(rings[i + 1], sp.z)
+	return rings
+
+
+## The crown rings (_rings) of the tree standing in column `col` drawn in 3D now; empty when it is not.
+static func crown_rings(w, col: Vector2i) -> PackedFloat32Array:
+	var species: int = w.trees.get(col, -1)
+	if not takes(species):
+		return PackedFloat32Array()
+	var i := Growth.standing_look(w, col)
+	if i < 0:
+		return PackedFloat32Array()
+	var lk: Dictionary = looks[species][i]
+	if not lk.has("rings"):
+		lk.rings = _rings(lk.parts[0], lk.frond)
+	return lk.rings
 
 
 ## Whether the trees of `species` are drawn in 3D now (TreeSprites leaves them out).

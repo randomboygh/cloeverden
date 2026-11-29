@@ -34,8 +34,10 @@
 // clump LIFT nearer the camera than its place (it stands out of the body, p3d_ball.LIFT). The sun's shadow (of other
 // trees, hills) is taken at the true point, as on the crown's shaded side; the tree's own casts none on it (the CASTER
 // copy sinks it behind the crown, TreeVolumes.caster). The wind sways the cards whole by whole pixels as the pictures'
-// modules sway (tree.gdshader's SWAY_*), a blow of the axe leans the tree, and the window round the player, the cut,
-// the fog and the lamps are the pictures'.
+// modules sway (tree.gdshader's SWAY_*), a blow of the axe leans the tree, and the window round the player, the cut
+// and the fog are the pictures'. A torch, a lantern or a fire lights each leaf, frond and tube by its own normal by
+// where it stands in the world, in its rings by the distance in the world, as it lights the ground under the tree;
+// the leaves let LEAF_THROUGH of it through to what of the crown is turned away from it (light()).
 shader_type spatial;
 #ifdef CASTER
 render_mode world_vertex_coords, cull_disabled, unshaded;
@@ -57,6 +59,9 @@ stencil_mode write, compare_always, 3;
 #endif
 
 #include "res://shaders/common.gdshaderinc"
+
+// The share of a lamp's light that comes through the leaves to what of a crown is turned away from it (light()).
+const float LEAF_THROUGH = 0.4;
 
 // The ramps (TreeSprites' atlas: a row a species from ramps_at, the leaves' 7 steps first, the bark's 4 from 7).
 uniform sampler2D frames : filter_nearest;
@@ -798,8 +803,16 @@ void light() {
 		// rings by the distance in the world, as the ground under the tree.
 		vec3 n = vec3(lamp_gain.xy, sign(lamp_gain.z) * sqrt(max(1.0 - dot(lamp_gain.xy, lamp_gain.xy), 0.0)));
 		vec3 to_light = normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
-		DIFFUSE_LIGHT += toon_light(n, to_light, LIGHT_COLOR, ATTENUATION, false, 1.0, light_texel(light_xz),
-			light_stretch(INV_VIEW_MATRIX, LIGHT)) * abs(lamp_gain.z);
+		vec2 texel = light_texel(light_xz);
+		float stretch = light_stretch(INV_VIEW_MATRIX, LIGHT);
+		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, ATTENUATION, false, 1.0, texel, stretch);
+#ifndef TUBES
+		// Leaves let a lamp's light through: what of a crown is turned away from it gets a share of what it would
+		// if it faced it, in the same rings.
+		lit = max(lit, toon_light(to_light, to_light, LIGHT_COLOR, ATTENUATION, false, 1.0, texel, stretch)
+			* LEAF_THROUGH);
+#endif
+		DIFFUSE_LIGHT += lit * abs(lamp_gain.z);
 	} else {
 		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
 		if (shaded.r >= 0.0 && ATTENUATION < 0.5) {
