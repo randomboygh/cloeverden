@@ -24,6 +24,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
+const Foliage := preload("res://src/client/world/foliage.gd")
 const WorldCells := preload("res://src/shared/world/world_cells.gd")
 const TreeSprites := preload("res://src/client/world/tree_sprites.gd")
 
@@ -36,6 +37,14 @@ const BARKS := 32
 const ATLAS_W := 1024
 ## The most quads a chunk's mesh may have (its index array is cut from one made once).
 const MAX_QUADS := 1 << 16
+## What a tree does over the year, as the shader's seasons take it (tree_seasons.gdshaderinc: COLOR.g's high bits, the
+## drawing + 16 x this): an evergreen (snow lies on it), one going bare, one keeping its dry leaves under the snow, a
+## dead tree, a tree of the hot zones (no snow, no dry leaves; TreeSprites._year_kind picks them as for the pictures).
+const YEAR_EVERGREEN := 0
+const YEAR_BARE := 1
+const YEAR_DRY := 2
+const YEAR_DEAD := 3
+const YEAR_HOT := 4
 ## World units the shader lays a card out past its place (a clump's half side and LIFT, the wind): the margin
 ## of a chunk's culling box.
 const CARD_ROOM := 1.2
@@ -206,9 +215,15 @@ static func setup() -> bool:
 		x += img.get_width()
 		w = maxi(w, x)
 		row_h = maxi(row_h, img.get_height())
-	var a := Image.create_empty(w, y + row_h, false, Image.FORMAT_RGBA8)
+	# Under the drawings a row a set of leaf modules: each module's columns' tops (a dry crown's cap of snow, tops).
+	var tops_y := y + row_h
+	w = maxi(w, 8 * MODULE)
+	var a := Image.create_empty(w, tops_y + DRAWINGS, false, Image.FORMAT_RGBA8)
 	for k in pics.size():
 		a.blit_rect(pics[k], Rect2i(Vector2i.ZERO, pics[k].get_size()), at[k])
+	for k in modules.size():
+		var m: Array = modules[k][1]
+		tops(a, Vector2i(int(m[0]), int(m[1])) + at[modules[k][0]], tops_y + k)
 	codes = ImageTexture.create_from_image(a)
 	var cells := PackedVector4Array()
 	var axes := PackedVector4Array()
@@ -241,7 +256,7 @@ static func setup() -> bool:
 		var o: Vector2i = at[modules[k][0]]
 		mods[k] = Vector4(float(m[0]) + o.x, float(m[1]) + o.y, float(m[3]), float(m[4]))
 	_uniforms = {"codes": codes, "frond_cells": cells, "frond_axes": axes, "frond_sizes": sizes, "module_cells": mods,
-		"bark_cells": bks, "map_cells": lumps, "map_heights": heights}
+		"bark_cells": bks, "map_cells": lumps, "map_heights": heights, "tops_at": tops_y}
 	if _quads.is_empty():
 		_quads.resize(MAX_QUADS * 6)
 		for q in MAX_QUADS:
@@ -253,6 +268,25 @@ static func setup() -> bool:
 			_quads[q * 6 + 4] = b + 2
 			_quads[q * 6 + 5] = b + 3
 	return true
+
+
+## A leaf module's side (px; export_p3d.py's modules, the shader's MODULE).
+const MODULE := 30
+
+
+## Writes into row `y` of the atlas `a` the tops of the columns of the 8 leaf modules at `at` (a module after another
+## in a row, MODULE square): in a texel a column, red the first row with a leaf or the dark disc under them (the code's
+## alpha 16 or 32), 255 none; the shader lays a dry crown's cap of snow over them.
+static func tops(a: Image, at: Vector2i, y: int) -> void:
+	for m in 8:
+		for x in MODULE:
+			var top := 255
+			for r in MODULE:
+				var c := at + Vector2i(m * MODULE + x, r)
+				if c.x < a.get_width() and c.y < a.get_height() and int(round(a.get_pixelv(c).a * 255.0)) & 48 != 0:
+					top = r
+					break
+			a.set_pixel(m * MODULE + x, y, Color(top / 255.0, 0.0, 0.0, 1.0))
 
 
 ## A look's leaves for the shader (CUSTOM1.w, tree_volume.gdshader's leaf_lift and leaf_light): its clumps' lift as a
@@ -325,8 +359,9 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		var p := Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL
 		var turn := Growth.turn_of(c)
 		var t := Transform3D(Basis(Vector3.UP, -turn * PI / 4.0), p)
+		var year := year_of(species, c)
 		for k in surfaces.size():
-			surfaces[k].add(lk.parts[k], t, Vector2(p.x, p.z), turn)
+			surfaces[k].add(lk.parts[k], t, Vector2(p.x, p.z), turn, year)
 		var r: Vector3 = lk.reach
 		quads += lk.quads
 		lo = lo.min(p + Vector3(-r.z, 0.0, -r.z))
@@ -347,6 +382,19 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 	return mesh
 
 
+## What the tree of `species` on column `col` does over the year (YEAR_*), as its pictures do (TreeSprites).
+static func year_of(species: int, col: Vector2i) -> int:
+	var s: Dictionary = Trees.SPECIES[species]
+	if s.pictures.get("evergreen", false) and not s.dead:
+		return YEAR_HOT
+	var kind := Foliage.year_kind(s, hash(col), species)
+	if kind == Foliage.KEEPS_LEAVES:
+		return YEAR_DRY
+	if kind == Foliage.GOES_BARE:
+		return YEAR_BARE
+	return YEAR_EVERGREEN if kind == Foliage.EVERGREEN else YEAR_DEAD
+
+
 ## A surface of a chunk's mesh as its trees' parts are appended to it (build): the part of a look turned and moved
 ## to its tree's foot by `t`, the foot (UV2) and the turn (COLOR's alpha, in eighths: Growth.turn_of) its own.
 class _Surface:
@@ -361,7 +409,7 @@ class _Surface:
 	var _foot := PackedVector2Array()
 	var _tone := PackedColorArray()
 
-	func add(part: Dictionary, t: Transform3D, foot: Vector2, turn: int) -> void:
+	func add(part: Dictionary, t: Transform3D, foot: Vector2, turn: int, year: int) -> void:
 		var n: int = part.pos.size()
 		pos.append_array(t * (part.pos as PackedVector3Array))
 		nrm.append_array(Transform3D(t.basis, Vector3.ZERO) * (part.nrm as PackedVector3Array))
@@ -370,7 +418,7 @@ class _Surface:
 		spheroid.append_array(part.spheroid)
 		var tone: Color = part.tone
 		_tone.resize(n)
-		_tone.fill(Color(tone.r, tone.g, tone.b, turn / 255.0))
+		_tone.fill(Color(tone.r, (roundf(tone.g * 255.0) + 16.0 * year) / 255.0, tone.b, turn / 255.0))
 		col.append_array(_tone)
 		_foot.resize(n)
 		_foot.fill(foot)

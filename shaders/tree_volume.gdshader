@@ -57,6 +57,7 @@ stencil_mode write, compare_always, 3;
 #endif
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/tree_seasons.gdshaderinc"
 
 // The ramps (TreeSprites' atlas: a row a species from ramps_at, the leaves' 7 steps first, the bark's 4 from 7).
 uniform sampler2D frames : filter_nearest;
@@ -70,6 +71,9 @@ uniform vec4 frond_axes[8];
 uniform vec4 frond_sizes[8];
 // A set of leaf modules: where it begins in `codes` (x, y) and the middle of a module (x, y).
 uniform vec4 module_cells[8];
+// The row of `codes` under which each set of modules has its columns' tops (TreeVolumes.tops: a texel a column of a
+// module, its red the first row with a leaf, 255 none), a dry crown's cap of snow lying over them; -1 none.
+uniform int tops_at = -1;
 // A bark map (TreeVolumes.bark): its cell in `codes` (x, y, its columns round a tube, its rows along it).
 uniform vec4 bark_cells[32];
 // A broadleaf species' crown lumps' normal maps (by its bark map's index; export_p3d.lump_maps): where the first is
@@ -247,12 +251,20 @@ int code_at(vec2 s) {
 	return int(round(texelFetch(codes, ivec2(floor(s)), 0).r * 255.0));
 }
 
+// A frond drawing's code at `s`, 0 outside its cell `fc`.
+int frond_code(vec2 s, vec4 fc) {
+	return s.x < fc.x || s.y < fc.y || s.x >= fc.x + fc.z || s.y >= fc.y + fc.w ? 0 : code_at(s);
+}
+
 void vertex() {
 	vec4 cu = CUSTOM0;
 	float bits = floor((cu.x + 0.5) / 8.0);
 	int k = int(round(cu.x - bits * 8.0));
 	float high = cu.w;
-	int di = int(round(COLOR.g * 255.0));
+	// The drawing and what the tree does over the year (TreeVolumes: COLOR.g, the drawing + 16 x the year).
+	int gw = int(round(COLOR.g * 255.0));
+	int di = gw & 15;
+	int year = gw >> 4;
 	// The foot stands on a cell's top: its level found again from the corner's height over it, whole.
 	vec3 foot = vec3(UV2.x, round((VERTEX.y - high) / CELL) * CELL, UV2.y);
 	vec2 right2 = vec2(-view_up.y, view_up.x);
@@ -276,6 +288,16 @@ void vertex() {
 			falling = true;
 		}
 	}
+	// Autumn takes the leaves card by card, the outer first (card_rank: by its place in the crown's spheroid, in the
+	// tree's own frame, so a camera turn leaves the same ones), a card gone drawn nowhere; the dark core shrinks to the
+	// spheroid's middle a little ahead of them.
+	float left = year_leaves(year);
+	vec3 mid = foot + vec3(0.0, CUSTOM1.x, 0.0);
+	bool gone = false;
+	if ((k == KIND_CLUMP && mod(floor(bits / 16.0), 2.0) < 0.5) || k == KIND_FROND) {
+		vec3 qs = (VERTEX - mid) / max(vec3(CUSTOM1.z, CUSTOM1.y, CUSTOM1.z), vec3(0.1));
+		gone = card_fallen(card_rank(qs, k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 3.1 + VERTEX.y * 1.7)), left);
+	}
 	// The foot on the middle of a pixel (as the pictures'), the whole tree with it.
 	vec2 sp = screen_plane(foot) * TEXELS;
 	vec2 fix = (floor(sp) + 0.5 - sp) / TEXELS;
@@ -283,6 +305,9 @@ void vertex() {
 	// A shaken tree leans in whole pixels, the more the higher.
 	shift += right * (round(lean * clamp(high / SHAKE_RISE, 0.0, 1.0)) / TEXELS);
 	vec3 p = VERTEX + shift;
+	if (k == KIND_CORE || k == KIND_FLAT_CORE) {
+		p = mid + shift + (p - mid - shift) * core_left(left);
+	}
 	// The wind's move of a card (a pine's tuft keeps its light: it moves with the card).
 	vec3 sway = vec3(0.0);
 #ifdef TUBES
@@ -389,6 +414,13 @@ void vertex() {
 			mirror = dot(dir, right) > 0.0;
 		}
 		float mg = mirror ? -1.0 : 1.0;
+#ifndef CASTER
+		// For its snow (the fragment): how far its + side (er) is up on the screen (-1..1, + 1), its mirror (4) and
+		// its own random (8 x 64ths).
+		vec2 er2 = screen_plane(er);
+		kind.w = clamp(-er2.y / max(length(er2), 1e-4), -1.0, 1.0) + 1.0 + (mirror ? 4.0 : 0.0)
+			+ 8.0 * floor(hash12(VERTEX.xz * 5.3 + VERTEX.y * 2.9) * 64.0);
+#endif
 		float across = UV.y > 0.0 ? (mirror ? fs.z : fs.y) + 1.0 : -((mirror ? fs.y : fs.z) + 1.0);
 		vec2 A = screen_plane(dir) * (fs.w * sc);
 		vec2 B = screen_plane(er) * sc;
@@ -436,12 +468,13 @@ void vertex() {
 	}
 	t = min(t, SINK_SHARE * max(at.y - foot.y, 0.0) / max(lw.y, 0.05));
 	at -= lw * t;
-	VERTEX = falling ? foot : shear(at);
+	VERTEX = falling || gone ? foot : shear(at);
 #else
 	world_pos = at;
 	foot_pos = foot + shift;
-	ramp_row = round(COLOR.r * 255.0);
-	VERTEX = falling ? foot : shear(at);
+	// The species' ramp row + 256 x the year (the fragment's seasons).
+	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year);
+	VERTEX = falling || gone ? foot : shear(at);
 	light_xz = VERTEX.xz;
 	vec4 seen = VIEW_MATRIX * vec4(VERTEX, 1.0);
 	seen.z += DEPTH_TIE * (0.1 + 0.9 * hash12(foot.xz * 3.7 + 11.0));
@@ -486,6 +519,12 @@ float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int
 vec3 steps_colour(float k, float c) {
 	float lo = floor(c);
 	return mix(ramp(k, lo), ramp(k, min(lo + 1.0, 6.0)), c - lo);
+}
+
+// Ramp row k's steps from texel `at` of the row at step c (0..6, quarters mixed): the dry leaves', the blossom's.
+vec3 steps_at(float k, float c, int at) {
+	float lo = floor(c);
+	return mix(ramp(k, float(at) + lo), ramp(k, float(at) + min(lo + 1.0, 6.0)), c - lo);
 }
 
 // As tree.gdshader's: what the sun's light must be for `albedo` to show as `shade` under the light `lit`.
@@ -541,10 +580,13 @@ void fragment() {
 	vec2 right2 = vec2(-view_up.y, view_up.x);
 	vec2 sun_xz = right2 * sun_view.x + view_up * sun_view.y;
 	vec3 L = normalize(vec3(sun_xz.x, sun_view.z, sun_xz.y));
-	float row = ramp_row;
-	// Autumn colours differ from tree to tree (as tree.gdshader's); the conifers' hardly change.
+	float row = mod(ramp_row, 256.0);
+	// What the tree does over the year (TreeVolumes.YEAR_*), how much snow has come to it (none to the hot zones').
+	int year = int(floor(ramp_row / 256.0));
+	float grown = year == YEAR_HOT ? 0.0 : snow_grown();
+	// Autumn colours differ from tree to tree (as tree.gdshader's); the evergreens' hardly change.
 	vec3 season = foliage_tint * (1.0 + (hash12(floor(foot_pos.xz / 3.0) + 5.0) - 0.5) * (foliage_tint - 1.0) * vec3(0.5, 0.8, 1.0));
-	season = k == KIND_FROND || k == KIND_FLAT_CORE ? mix(vec3(1.0), season, 0.15) : season;
+	season = year == YEAR_EVERGREEN || year == YEAR_HOT ? mix(vec3(1.0), season, 0.15) : season;
 	vec3 tint = season * (1.0 - 0.25 * wetness);
 	vec3 col;
 	vec3 shade;
@@ -603,6 +645,13 @@ void fragment() {
 		}
 		col = bark_step(row, st);
 		shade = bark_step(row, min(sh, st));
+		// Snow on what of the wood faces up, its top edge (the outline's pixel) its soft outline.
+		vec3 nn = normalize(nrm);
+		if (grown > 0.0 && nn.y > 1.0 - TUBE_SNOW * grown) {
+			float sb = snow_band(dot(nn, L) + 0.25);
+			col = snow_tone(line ? sb + 5.0 : sb);
+			shade = snow_tone(line ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
+		}
 #endif
 	} else {
 #ifdef TUBES
@@ -613,13 +662,42 @@ void fragment() {
 		}
 		float tone;
 		float shade_tone;
+		// The season's tint on the leaves (the snow and the blossom have their own colours).
+		vec3 tint_k = tint;
 		if (k == KIND_CLUMP) {
 			vec4 g = texelFetch(codes, ivec2(floor(src)), 0);
 			int a = int(round(g.a * 255.0));
-			if ((a & 48) == 0) {
+			vec3 n = normalize(nrm);
+			// A dry crown's cap of snow over the clump's top (winter23.cap2 'crown'): as deep as its normal is up, in
+			// bumps across the module, standing a little over the leaves' top in each column, lit as a pad.
+			float cap = -1.0;
+			float under_cap = 0.0;
+			if (year == YEAR_DRY && grown > 0.0 && tops_at >= 0) {
+				int m = int(kind.y) & 7;
+				vec4 mc = module_cells[di];
+				vec2 c = floor(src - mc.xy - vec2(float(m) * MODULE, 0.0));
+				float top = round(texelFetch(codes, ivec2(m * int(MODULE) + int(c.x), tops_at + di), 0).r * 255.0);
+				float deep = MODULE * mix(CAP_K0, CAP_K1, fract(lit_data.x * 7.0))
+					* clamp((n.y - CAP_UP0) / (CAP_UP1 - CAP_UP0), 0.0, 1.0) * grown;
+				if (top < 254.5 && deep >= 0.8) {
+					float dep = cap_depth(c.x + 0.5, deep, lit_data.x);
+					float dd = round(dep);
+					float t0 = top - floor(dep * CAP_LIFT + 0.35);
+					if (dd >= 1.0 && c.y >= t0 && c.y < t0 + dd) {
+						float v = (c.y - t0 + 0.5) / dd;
+						float nx = 0.6 * (c.x - (MODULE - 1.0) * 0.5) / (MODULE * 0.5);
+						float nu = 1.0 - 2.0 * v;
+						float nz = sqrt(max(0.0, 1.0 - nx * nx - 0.6 * nu * nu));
+						cap = snow_band(nx * dot(L, vec3(right2.x, 0.0, right2.y)) + nu * 0.62 + nz * 0.48 + CAP_LIT);
+						cap = max(1.0, cap - (dot(n, toward_camera()) < -0.2 ? 1.0 : 0.0));
+						cap += c.y < t0 + 0.5 ? 5.0 : 0.0;
+					}
+					under_cap = dd >= 1.0 && abs(c.y - (t0 + dd)) < 0.5 ? 1.0 : 0.0;
+				}
+			}
+			if ((a & 48) == 0 && cap < 0.0) {
 				discard;
 			}
-			vec3 n = normalize(nrm);
 			float dm = dot(n, L);
 			// A broadleaf's: its lump's normal by the way from its middle (lit_data.zw: its map, the tree's turn).
 			bool mapped = lit_data.z >= 0.0;
@@ -677,17 +755,72 @@ void fragment() {
 					tone = min(6.0, b + HEART_ADD);
 				}
 			}
-			tone = clamp(tone, 1.0, 6.0);
+			tone = clamp(tone - under_cap, 1.0, 6.0);
 			shade_tone = clamp(min(shade_tone, tone), 1.0, 6.0);
 			col = steps_colour(row, tone);
 			shade = steps_colour(row, shade_tone);
+			vec3 wet = vec3(1.0 - 0.25 * wetness);
+			if (cap >= 0.0) {
+				col = snow_tone(cap);
+				shade = snow_tone(cap > 5.5 ? max(cap - 6.0, 1.0) + 5.0 : max(cap - 1.0, 1.0));
+				tint_k = vec3(1.0);
+			} else if ((a & 16) != 0 && blossom_amount > 0.0
+					&& texelFetch(frames, ramps_at + ivec2(SEASON_BLOSSOM_AT, int(row)), 0).a > 0.5
+					&& leaf_blossoms(round(g.rg * 255.0) - 128.0, lit_data.x, a & 3)) {
+				// In blossom (spring23): the blossom's own steps, not tinted by the season; little crosses of flowers
+				// on the lit blossom, the palest step at a cross's middle, the next on its arms.
+				vec2 dp = floor(src);
+				float cb = tone;
+				if (cross_middle(dp, lit_data.x)) {
+					cb = floor(tone) >= 3.0 && floor(tone) <= 4.0 ? 6.0 : tone;
+				} else if (floor(tone) >= 3.0 && (cross_middle(dp + vec2(1.0, 0.0), lit_data.x)
+						|| cross_middle(dp - vec2(1.0, 0.0), lit_data.x) || cross_middle(dp + vec2(0.0, 1.0), lit_data.x)
+						|| cross_middle(dp - vec2(0.0, 1.0), lit_data.x))) {
+					cb = max(tone, 5.0);
+				}
+				col = steps_at(row, cb, SEASON_BLOSSOM_AT);
+				shade = steps_at(row, shade_tone, SEASON_BLOSSOM_AT);
+				tint_k = wet;
+			} else if (year == YEAR_DRY && (a & 16) != 0 && leaf_amount < 0.8) {
+				// The dry leaves of a tree keeping them come as the others fall (leaf_amount from autumn's to
+				// winter's), in their own steps.
+				float dry = clamp((0.8 - leaf_amount) / 0.25, 0.0, 1.0);
+				col = mix(col * tint, steps_at(row, tone, SEASON_DRY_AT) * wet, dry);
+				shade = mix(shade * tint, steps_at(row, shade_tone, SEASON_DRY_AT) * wet, dry);
+				tint_k = vec3(1.0);
+			}
 		} else if (k == KIND_FROND) {
 			vec4 fc = frond_cells[di];
-			if (src.x < fc.x || src.y < fc.y || src.x >= fc.x + fc.z || src.y >= fc.y + fc.w) {
-				discard;
+			int v = frond_code(src, fc);
+			// An evergreen's frond under snow (winter23.frond_snow): its half up on the screen (kind.w: how far its +
+			// side is up, its mirror, its own random) past FSNOW_U0, from its lower edge in lumps round the rachis
+			// (`lo`, px over it) to a pixel over its top edge; the snow comes from that lower edge up.
+			bool snowy = false;
+			float off = 0.0;
+			float lo = 0.0;
+			float up_n = 0.0;
+			float fown = floor(kind.w / 8.0) / 64.0;
+			if (year == YEAR_EVERGREEN && grown > 0.0) {
+				float sw = mod(kind.w, 4.0) - 1.0;
+				float side = sw >= 0.0 ? 1.0 : -1.0;
+				vec4 fa = frond_axes[di];
+				// A texel of the drawing toward its side up on the screen.
+				vec2 sdir = vec2(-fa.w, fa.z) * (mod(floor(kind.w / 4.0), 2.0) > 0.5 ? -1.0 : 1.0) * side;
+				float len = max(4.0, frond_sizes[di].x);
+				float along = clamp(card.x, 0.0, 1.0) * len;
+				off = card.y * side;
+				lo = (1.0 - frond_hang(along, len, fown)) * (lit_data.w > 0.5 ? 0.6 : 1.0) * mix(0.5, 1.0, abs(sw));
+				if (card.x > FSNOW_U0 + season_hash(vec2(fown * 91.0, 3.0)) * 0.13 - 0.05 && off > lo
+						&& (grown >= 1.0 || off - lo < grown * FSNOW_DEEP)) {
+					for (int j = 1; j <= 4; j++) {
+						if (up_n > float(j) - 1.5 && frond_code(src + sdir * float(j), fc) != 0) {
+							up_n += 1.0;
+						}
+					}
+					snowy = v != 0 || frond_code(src - sdir, fc) != 0;
+				}
 			}
-			int v = code_at(src);
-			if (v == 0) {
+			if (v == 0 && !snowy) {
 				discard;
 			}
 			// Its contour drawn again where it ends on the screen: a texel by one outside the drawing.
@@ -728,10 +861,32 @@ void fragment() {
 			if (u > 0.68 && lit && b >= 4.0 && body) {
 				t += 1.0;
 			}
+			if (!snowy && year == YEAR_EVERGREEN && grown > 0.0 && off > lo - 1.0 && off <= lo) {
+				// A step of shadow on the frond under the snow's lower edge.
+				t -= 1.0;
+				ts -= 1.0;
+			}
 			tone = clamp(min(t, dl < FRONDS_PALE ? 5.0 : 6.0), 0.0, 6.0);
 			shade_tone = clamp(min(ts, tone), 0.0, 6.0);
 			col = ramp(row, tone);
 			shade = ramp(row, shade_tone);
+			if (snowy) {
+				// Lit from the snow's lower edge up to its top, out along the frond and by the side the sun is on; a
+				// pixel over the frond's top its soft outline, the frond's own top edge inside the snow.
+				float vv = clamp((off - lo) / max(1.0, off - lo + up_n), 0.0, 1.0);
+				float sun_side = dl > 0.0 ? 1.0 : -1.0;
+				float d = 0.75 * (vv - 0.35) + 0.25 * clamp(card.x, 0.0, 1.0) + 0.15 * sun_side + FSNOW_LIT;
+				float sn = d > 0.62 ? 5.0 : (d > 0.38 ? 4.0 : (d > 0.12 ? 3.0 : (d > -0.12 ? 2.0 : 1.0)));
+				sn = max(1.0, sn - (mod(floor(kind.y / 2.0), 2.0) > 0.5 ? 1.0 : 0.0));
+				if (v == 0) {
+					sn = (sun_side > 0.0 ? 5.0 : 4.0) + 5.0;
+				} else if (up_n < 0.5) {
+					sn = max(3.0, sn);
+				}
+				col = snow_tone(sn);
+				shade = snow_tone(sn > 5.5 ? max(sn - 6.0, 1.0) + 5.0 : max(sn - 1.0, 1.0));
+				tint_k = vec3(1.0);
+			}
 		} else if (k == KIND_CORE) {
 			float d = dot(normalize(nrm), L);
 			float st = d > CORE_BANDS.x ? 5.0 : (d > CORE_BANDS.y ? 4.0 : (d > CORE_BANDS.z ? 3.0 : 2.0));
@@ -746,8 +901,8 @@ void fragment() {
 			col = ramp(row, 1.0);
 			shade = col;
 		}
-		col *= tint;
-		shade *= tint;
+		col *= tint_k;
+		shade *= tint_k;
 #endif
 	}
 	// The fog as at a point FOG_AHEAD in front (as the pictures').
