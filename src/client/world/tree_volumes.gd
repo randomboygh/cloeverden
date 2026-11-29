@@ -48,8 +48,9 @@ const BUSH_RAMP := 12
 const PICKED := 8
 ## How many sets of a willow's bunch drawings the shader takes (its bunch_cells, bunch_sizes).
 const BUNCHES := 2
-## The codes atlas's width at most (px): the species' drawings side by side in rows.
-const ATLAS_W := 1024
+## The codes atlas's width at most (px): the species' drawings side by side in rows (1024 wide, the bushes took its
+## height past the 2048 a phone surely takes: as wide, it is some 1250 high).
+const ATLAS_W := 2048
 ## The most quads a chunk's mesh may have (its index array is cut from one made once).
 const MAX_QUADS := 1 << 16
 ## A sapling's stages (Plants.stage: the sprout, the shoot), each with its looks' variants (volume.yaml `sapling`).

@@ -59,11 +59,12 @@
 // lit and shaded sides as they are. What hides what is the depth buffer's: the cards stand at their true depth, a
 // clump LIFT nearer the camera than its place (it stands out of the body, p3d_ball.LIFT). The sun's shadow (of other
 // trees, hills) is taken at the true point, as on the crown's shaded side; the tree's own casts none on it (the CASTER
-// copy sinks it behind the crown, TreeVolumes.caster). The wind sways the cards whole by whole pixels as the pictures'
-// modules sway (tree.gdshader's SWAY_*), a blow of the axe leans the tree, and the window round the player, the cut
-// and the fog are the pictures'. A torch, a lantern or a fire lights each leaf, frond and tube by its own normal by
-// where it stands in the world, in its rings by the distance in the world, as it lights the ground under the tree;
-// the leaves let LEAF_THROUGH of it through to what of the crown is turned away from it (light()).
+// copy sinks it behind the crown, TreeVolumes.caster; a bush's leaves read it off its spheroid's sun side, vertex()).
+// The wind sways the cards whole by whole pixels as the pictures' modules sway (tree.gdshader's SWAY_*), a blow of the
+// axe leans the tree, and the window round the player, the cut and the fog are the pictures'. A torch, a lantern or a
+// fire lights each leaf, frond and tube by its own normal by where it stands in the world, in its rings by the distance
+// in the world, as it lights the ground under the tree; the leaves let LEAF_THROUGH of it through to what of the crown
+// is turned away from it (light()).
 shader_type spatial;
 #ifdef CASTER
 render_mode world_vertex_coords, cull_disabled, unshaded;
@@ -105,6 +106,13 @@ uniform vec4 module_cells[16];
 // The row of `codes` under which each set of modules has its columns' tops (TreeVolumes.tops: a texel a column of a
 // module, its red the first row with a leaf, 255 none), a dry crown's cap of snow lying over them; -1 none.
 uniform int tops_at = -1;
+// The row of `codes` the bushes' ramps start at (TreeVolumes.BUSH_RAMP texels a row: a bush's COLOR.r 128 + its row).
+uniform int bush_ramps_y = 0;
+// How much of the bushes' berries is ripe (Sky, as leaves.gdshader's).
+global uniform float berry_amount;
+// How dark the night is for the lamps (Sky, as tree.gdshader's: a bush's leaves read the sun's shadow off their place
+// by day only, the lamps' light where they stand).
+global uniform float night_glow;
 // A set of a willow's bunch drawings (TreeVolumes.BUNCHES): where it begins in `codes` (x, y), its drawings a row and
 // how many; and a drawing's size (w, h) and anchor (x, y; an odd drawing is mirrored: its anchor's x is w - 1 - x).
 uniform vec4 bunch_cells[2];
@@ -158,6 +166,19 @@ const float WOOD_AT = 28.0;
 // every flag a clump takes (a sprout's 8, a ball of snow's 16, a cushion's 32 and 64).
 const float MODULE = 30.0;
 const float LEAF_BIT = 256.0;
+// A bush's clump drawings (export_bush.py): a clump of LEAF_BIT x (1 + its row) + its place, the rows of its own set
+// of modules (TreeVolumes._bushes), its POOL plain ones first and the same again with berries BUSH_BERRIES further on:
+// a clump with BERRY_BIT shows those while its berries are ripe; a berry's pixel is a code's role 3 (a bush has no
+// maple outline), + 4 its shine, + 8 its shade (BERRY_LIT; p3d_bush.berry_dots), a step darker (BERRY_SHADED) on the
+// bush's side turned from the sun past BERRY_SIDE (the clump's normal there . the sun).
+const float BERRY_BIT = 128.0;
+const int BUSH_BERRIES = 16;
+const vec3 BERRY_LIT = vec3(1.45, 1.0, 0.72);
+const float BERRY_SHADED = 0.8;
+const float BERRY_SIDE = -0.1;
+// A juniper's berry (p3d_bush.juniper): one a frond with BERRY_BIT, 2 x 2 px (its shine, two middles, its shade) on
+// its rachis between JUNIPER_BERRY of its length, where its own random puts it.
+const vec2 JUNIPER_BERRY = vec2(0.35, 0.8);
 // The oak's light (p3d_ball.py, the approved gifc: fn 'lin', SM5): the facing's middles of the bands 2..5 (lin), a
 // leaf's own random (jd and jts), half a step by its side of its clump, a soft heart over HEART_D.
 const vec4 LIN_D = vec4(-0.175, 0.15, 0.46, 0.81);
@@ -263,6 +284,10 @@ const float BARK_RIM = 0.86;
 const float OUTLINE_R = 1.25;
 // The dead tree's (a tube's bits 4): its outline reaches its twigs (p3d_broadleaf.TWIG_OUTLINE_R), all its wood seen.
 const float TWIG_OUTLINE_R = 0.5;
+// A bare bush's wood (its leaves going or gone, p3d_bush.bare_twigs): thinner than this (px) a dark line half a step
+// under the outline's tone, its band of the light by half steps, a step lighter on its edge toward the sun on the
+// screen; as thick or more outlined (p3d_bush: every twig is, the thin ones all line).
+const float BUSH_THICK = 0.45;
 // A lump's normal map: its texels square (export_p3d.MAP_N).
 const float MAP_N = 64.0;
 const float OUTLINE_TONE = 1.5;
@@ -361,9 +386,15 @@ vec3 twist(vec3 v, float turn) {
 	return untwist(v, -turn);
 }
 
-// A tube's outline reaches down to this radius (px): the dead tree's twigs too (its bits 4).
-float outline_r(float bits) {
-	return mod(floor(bits / 4.0), 2.0) > 0.5 ? TWIG_OUTLINE_R : OUTLINE_R;
+// A tube's outline reaches down to this radius (px): the dead tree's twigs too (its bits 4), a bare bush's (`bare`)
+// all its wood but the thin twigs, which are lines of their own (BUSH_THICK).
+float outline_r(float bits, bool bare) {
+	return bare ? BUSH_THICK : (mod(floor(bits / 4.0), 2.0) > 0.5 ? TWIG_OUTLINE_R : OUTLINE_R);
+}
+
+// Whether a bush's wood is bare (its ramp row 128 or more, one going bare whose leaves have begun to fall).
+bool bush_bare(float row, int year) {
+	return row > 127.5 && year == YEAR_BARE && cards_left(year_leaves(year)) < 0.999;
 }
 
 float frond_band(float d) {
@@ -431,8 +462,11 @@ void vertex() {
 	vec4 cu = CUSTOM0;
 	float bits = floor((cu.x + 0.5) / 8.0);
 	int k = int(round(cu.x - bits * 8.0));
-	// A sapling's leaf: a clump of LEAF_BIT or more.
-	bool sap_leaf = k == KIND_CLUMP && bits > LEAF_BIT - 0.5;
+	// A bush's corner (TreeVolumes._bushes: COLOR.r 128 + its ramp row).
+	bool bush = COLOR.r * 255.0 > 127.5;
+	// A sapling's leaf: a clump of LEAF_BIT or more; a bush's such clump is one of its own clump drawings (BUSH_ROWS).
+	bool sap_leaf = k == KIND_CLUMP && bits > LEAF_BIT - 0.5 && !bush;
+	bool bush_clump = k == KIND_CLUMP && bits > LEAF_BIT - 0.5 && bush;
 	// The tree's turn (eighths) and the step of its own height (TreeVolumes.build: COLOR's alpha, the turn + 8 x the
 	// step, Growth.own_scale; its top bit left to other marks): its corners stand `own` times as far from its foot, so
 	// what CUSTOM keeps in the look's own sizes (heights, radii, a frond's scale) grows with them; a leaf keeps its
@@ -445,6 +479,11 @@ void vertex() {
 	int di = gw & 15;
 	// (A bush's: + 128 when picked, TreeVolumes.PICKED.)
 	int year = (gw >> 4) & 7;
+	// A bush's clump or juniper's frond with berries (BERRY_BIT) shows them while they are ripe (berry_amount: each by
+	// its own random, as leaves.gdshader's), none once the bush is picked; the fragment sees the bit only then.
+	bool berried = bush && (k == KIND_CLUMP || k == KIND_FROND) && mod(floor(bits / BERRY_BIT), 2.0) > 0.5;
+	bool berries = berried && (gw & 128) == 0
+		&& fract((k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 5.3 + VERTEX.y * 2.9)) * 3.7) < berry_amount;
 	// A falling tree's own copy (TreeVolumes.falling_mesh: the word's top bit).
 	bool mine = word >= FALLING;
 	float turn = mod(word, 8.0);
@@ -522,7 +561,7 @@ void vertex() {
 	bool ribbon = k == KIND_TUBE && mod(floor(bits / RIBBON_BIT), 2.0) > 0.5;
 #ifdef TUBES
 #ifndef OUTLINE
-	if (k == KIND_TUBE && !ribbon && cu.y * own >= outline_r(bits)) {
+	if (k == KIND_TUBE && !ribbon && cu.y * own >= outline_r(bits, bush_bare(COLOR.r * 255.0, year))) {
 		// A pixel thinner (a twig thinner than that, all of it): the OUTLINE pass draws its last pixel round all the
 		// wood together.
 		p -= normalize(NORMAL) * (min(cu.y * own, 1.0) / TEXELS);
@@ -583,7 +622,7 @@ void vertex() {
 		float hw = sqrt(rt * rt + TWIG_KEEP);
 #ifdef TUBES
 #ifndef OUTLINE
-		if (rt >= outline_r(bits)) {
+		if (rt >= outline_r(bits, false)) {
 			hw = max(hw - min(rt, 1.0), 0.3);
 		}
 #endif
@@ -593,7 +632,8 @@ void vertex() {
 	// A tube's drawing is its species' bark map, a face's too (its drawing is under it in `codes`); a palm's leaf
 	// keeps its words. A tube's radius, an oak clump's curvature (a broadleaf's: below; a sapling's leaf none) and a
 	// bunch's void depth (px: its drawing keeps its pixels) as its tree grew; a ball of snow keeps its pixels.
-	kind = vec4(float(k), bits,
+	// (A juniper's frond keeps its BERRY_BIT only while its berry shows.)
+	kind = vec4(float(k), berried && !berries ? bits - BERRY_BIT : bits,
 		k == KIND_TUBE || k == KIND_FACE ? round(COLOR.b * 255.0) : (k == KIND_PALM ? cu.z : float(di)),
 		k == KIND_TUBE || k == KIND_BUNCH ? cu.y * own
 			: (k == KIND_CLUMP && !snowball ? (sap_leaf ? 0.0 : cu.y / own) : cu.y));
@@ -618,10 +658,11 @@ void vertex() {
 	fall_q = vec4(fall_axis * sin(fall_a * 0.5), cos(fall_a * 0.5)) * (1.0 + (mine && falling ? fall_ways[fi].w : 0.0));
 	float species = round(COLOR.b * 255.0);
 	vec4 lumps = map_cells[int(species)];
-	if (k == KIND_CLUMP && !snowball && lumps.z > 0.5 && bits < 7.5) {
-		// A broadleaf's clump: its word (cu.y) its lump's map x 4096 + how far its middle is from the lump's (1/16
-		// px), its normal the way from there; the map's place in `codes` (z, w + 4096 x the tree's turn: COLOR.a),
-		// its species (map_heights) for the drawing's index, which a clump's light does not need.
+	if (k == KIND_CLUMP && !snowball && lumps.z > 0.5 && (bits < 7.5 || bush_clump)) {
+		// A broadleaf's clump (a bush's too: its lumps' maps in one frame for all of them, export_bush.py): its word
+		// (cu.y) its lump's map x 4096 + how far its middle is from the lump's (1/16 px), its normal the way from there;
+		// the map's place in `codes` (z, w + 4096 x the tree's turn: COLOR.a), its species (map_heights) for the
+		// drawing's index, which a clump's light does not need.
 		float tile = floor(cu.y / 4096.0);
 		kind.z = species;
 		kind.w = (cu.y - tile * 4096.0) / 16.0 * own;
@@ -713,8 +754,11 @@ void vertex() {
 #ifndef TUBES
 	} else if (k == KIND_CLUMP || k == KIND_BUNCH) {
 		// A clump's module: its style's (a sprout's: bit 8, on no crown lump), a sapling leaf's its own (8 + 8 x its
-		// leaf row + its place: LEAF_BIT).
-		int m = k == KIND_CLUMP ? (sap_leaf ? 8 * int(bits / LEAF_BIT) + int(mod(bits, 8.0)) : int(mod(bits, 8.0)))
+		// leaf row + its place: LEAF_BIT), a bush's clump its drawing in its bush's set (8 x its row + its place, the
+		// same with berries BUSH_BERRIES on while they show).
+		int m = k == KIND_CLUMP ? (sap_leaf ? 8 * int(bits / LEAF_BIT) + int(mod(bits, 8.0))
+				: (bush_clump ? 8 * (int(bits / LEAF_BIT) - 1) + int(mod(bits, 8.0)) + (berries ? BUSH_BERRIES : 0)
+				: int(mod(bits, 8.0))))
 			: int(bits);
 		vec2 off;
 		if (k == KIND_CLUMP) {
@@ -794,7 +838,7 @@ void vertex() {
 		// For its snow (the fragment): how far its + side (er) is up on the screen (-1..1, + 1), its mirror (4), its own
 		// random (8 x 64ths) and a pine's tuft's cap's depth (512 x quarter px: winter23.cap2 'ever').
 		vec2 er2 = screen_plane(er);
-		float tuft_d = ball ? TUFT_DEEP : 0.0;
+		float tuft_d = ball ? (bush ? BUSH_TUFT_DEEP : TUFT_DEEP) : 0.0;
 		kind.w = clamp(-er2.y / max(length(er2), 1e-4), -1.0, 1.0) + 1.0 + (mirror ? 4.0 : 0.0)
 			+ 8.0 * floor(hash12(VERTEX.xz * 5.3 + VERTEX.y * 2.9) * 64.0) + 512.0 * round(tuft_d * 4.0);
 #endif
@@ -817,7 +861,10 @@ void vertex() {
 			vec3 o = vec3(float(po & 255), float((po >> 8) & 255), float((po >> 16) & 255)) - 128.0;
 			vec3 mid = p - sway + (dir * o.x + e * o.y + vec3(0.0, o.z, 0.0)) * own / TEXELS;
 			nrm = vec3((screen_plane(at - sway) - screen_plane(mid)) * TEXELS / radii, 0.0);
-			lit_data = vec4(-inner, 0.0, dot(e, L), 0.0);
+			// Its leaves' light off the rule (a bush's: the juniper's 1) in quarter steps x 4 + its way's facing to the
+			// sun + 1 (a berry's side, p3d_bush.berry_dots): the fragment finds its band by its place in the ellipse.
+			lit_data = vec4(-inner, round(leaf_light(CUSTOM1.w) * 4.0) * 4.0 + clamp(dot(dir, L), -1.0, 1.0) + 1.0,
+				dot(e, L), 0.0);
 		} else {
 			vec3 d0 = normalize(NORMAL);
 			vec3 ncr = top ? normalize(vec3(0.0, 1.0, 0.0) + toward_h * 0.6)
@@ -883,12 +930,40 @@ void vertex() {
 	vec4 seen = VIEW_MATRIX * vec4(VERTEX, 1.0);
 	seen.z += DEPTH_TIE * (0.1 + 0.9 * hash12(foot.xz * 3.7 + 11.0));
 	POSITION = PROJECTION_MATRIX * seen;
+	if (bush && !gone && !snowball && !cushion && (k == KIND_CLUMP || k == KIND_FROND || k == KIND_CORE)) {
+		// A bush's leaves take no shadow of their own, as a crown's (its casters sunk to its spheroid's far side): a
+		// bush is too low for its casters to sink that far (SINK_SHARE), so the shadow is read where the point would
+		// be on the plane touching its spheroid on the side toward the sun, in front of all its own casters while a
+		// tree over it still shades it (Godot reads it at VERTEX, the picture drawn where POSITION puts it, as
+		// tree.gdshader's CROWN_LEAN). Along the light in the drawn world (PixelView.light_dir, as tree.gdshader finds
+		// it), as far as that plane: a straight measure, so a card's pixels between its corners reach it too. By day
+		// only (the lamps light it at VERTEX).
+		vec2 cast = vec2(0.0, -1.0) - sun_xz / max(sun_view.z, 0.05);
+		vec2 run = view_up * view_slope - cast - view_up * dot(cast, view_up) * (view_squash - 1.0);
+		vec3 lw = normalize(unshear_dir(normalize(vec3(run.x, 1.0, run.y))));
+		vec3 rad = max(vec3(CUSTOM1.z, CUSTOM1.y, CUSTOM1.z) * max(own, 1.0), vec3(0.1));
+		float t = length(rad * lw) - dot(at - foot - shift - vec3(0.0, CUSTOM1.x * own, 0.0), lw);
+		VERTEX = shear(at + lw * (t * (1.0 - night_glow)));
+	}
 #endif
 }
 
 #ifndef CASTER
 vec3 ramp(float k, float i) {
+	if (k > 127.5) {
+		// A bush's (TreeVolumes._bushes: its row in `codes`; its berries' colour at BUSH_RAMP_BERRY).
+		return texelFetch(codes, ivec2(int(i), bush_ramps_y + int(k) - 128), 0).rgb;
+	}
 	return texelFetch(frames, ramps_at + ivec2(int(i), int(k)), 0).rgb;
+}
+
+// Where a bush's ramp row keeps its berries' colour (export_bush.py's `ramp`: 7 leaves, 4 bark, the berries).
+const float BUSH_RAMP_BERRY = 11.0;
+
+// A bush's berry's pixel: its colour by its part (shine, middle or shade: BERRY_LIT), a step darker on the bush's side
+// turned from the sun (`facing` past BERRY_SIDE), as p3d_bush.berry_dots draws it (its 255 the most).
+vec3 berry_colour(float k, float part, float facing) {
+	return min(ramp(k, BUSH_RAMP_BERRY) * part * (facing > BERRY_SIDE ? 1.0 : BERRY_SHADED), vec3(1.0));
 }
 
 // Ramp row k's bark at step s (0..3, halves mixed), as tree.gdshader's bark_step.
@@ -1026,6 +1101,8 @@ void fragment() {
 	// as it is there (the mockup's raster keeps each pixel's nearest sample of the leaf).
 	float near_d = dot(world_pos, toward_camera());
 	vec2 nearer = 0.5 * sign(vec2(dFdx(near_d), dFdy(near_d)));
+	// Whether the window's rows run down the screen (1) or up it (-1): the texels' rows (light_texel).
+	float wdown = -dot(dFdy(light_xz), view_up) >= 0.0 ? 1.0 : -1.0;
 #endif
 	// A falling tree's wood cut away where its other copy draws it.
 	if ((k == KIND_TUBE || k == KIND_FACE) && card.y < -CUT_ROOM) {
@@ -1178,6 +1255,7 @@ void fragment() {
 		float r = kind.w;
 		int map = int(di);
 		vec3 to = toward_camera();
+		bool bare = bush_bare(row, year);
 		// A palm's wood (bits 16), its spikes and root nubs (and 4): all of a spike in the outline's pass, off the trunk.
 		bool palm = mod(floor(kind.y / 16.0), 2.0) > 0.5;
 		bool spike = palm && mod(floor(kind.y / 4.0), 2.0) > 0.5;
@@ -1204,7 +1282,7 @@ void fragment() {
 		// ground) its bark.
 		vec3 n = normalize(nr);
 		float nv = dot(n, to);
-		if (r < outline_r(kind.y) || sqrt(max(1.0 - nv * nv, 0.0)) < 1.0 - OUTLINE_RIM / r) {
+		if (r < outline_r(kind.y, bare) || sqrt(max(1.0 - nv * nv, 0.0)) < 1.0 - OUTLINE_RIM / r) {
 			discard;
 		}
 		vec2 out2 = screen_plane(n);
@@ -1230,6 +1308,22 @@ void fragment() {
 				st = max(st - 0.5, 0.0);
 				sh = max(sh - 0.5, 0.0);
 			}
+		}
+		if (!line && bare && r < BUSH_THICK) {
+			// A bare bush's thin twig (p3d_bush.bare_twigs): a dark line, lit a step more on its edge toward the sun on
+			// the screen, where the next pixel that way is off it (by the pixel's place across it: its normal, as wide
+			// as the mockup draws it; its way on the screen: its bark's rows along it).
+			vec3 n = normalize(nr);
+			float d = dot(normalize(n + to), L);
+			float body = clamp(OUTLINE_TONE - 0.5 + 0.5 * (d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0)), 0.0, 3.0);
+			vec2 s2 = screen_plane(L);
+			vec2 o = length(s2) > 0.2 ? round(normalize(s2)) : vec2(0.0, -1.0);
+			vec2 ax = vec2(dx.y, dy.y * wdown);
+			ax = length(ax) > 1e-6 ? normalize(ax) : vec2(1.0, 0.0);
+			vec2 ac = vec2(-ax.y, ax.x);
+			float wr = sqrt(r * r + TWIG_KEEP);
+			st = abs(dot(screen_plane(n), ac) * wr + dot(o, ac)) > wr ? min(body + 1.0, 3.0) : body;
+			sh = body;
 		}
 		if (!line && mod(floor(kind.y / 2.0), 2.0) > 0.5 && card.x > 0.5) {
 			// A pine's wood in its crown's shade (CROWN_SHADE_AZ): a band darker.
@@ -1257,7 +1351,8 @@ void fragment() {
 				col = snow_tone(edge ? sb + 5.0 : sb);
 				shade = snow_tone(edge ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
 			}
-		} else if (grown > 0.0 && nn.y > 1.0 - TUBE_SNOW * grown && mod(floor(kind.y / 4.0), 2.0) < 0.5) {
+		} else if (grown > 0.0 && nn.y > 1.0 - TUBE_SNOW * grown && mod(floor(kind.y / 4.0), 2.0) < 0.5
+				&& !(bare && r < BUSH_THICK)) {
 			float sb = snow_band(dot(nn, L) + 0.25);
 			col = snow_tone(line ? sb + 5.0 : sb);
 			shade = snow_tone(line ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
@@ -1350,6 +1445,7 @@ void fragment() {
 			if (((a & 48) == 0 && cap < 0.0) || sprout_cut(kind.y, di, src)) {
 				discard;
 			}
+			bool berry = false;
 			float dm = dot(n, L);
 			// A broadleaf's: its lump's normal by the way from its middle (lit_data.zw: its map, the tree's turn).
 			bool mapped = lit_data.z >= 0.0;
@@ -1407,6 +1503,8 @@ void fragment() {
 				float bs = round((lin(min(d, LIN_D.x) + jit) + jt + lit_data.y + side) * 4.0) / 4.0;
 				int role = a & 3;
 				bool body = role == 1;
+				// A bush's role 3 is a berry's pixel (it has no maple outline).
+				berry = row > 127.5 && role == 3;
 				// The outline and the vein a step under the body, the maple's outline (role 3) half a step more.
 				float drop = body ? 0.0 : (role == 3 ? 1.0 + MAPLE_OUT : 1.0);
 				tone = b - drop;
@@ -1420,11 +1518,17 @@ void fragment() {
 			col = steps_colour(row, tone);
 			shade = steps_colour(row, shade_tone);
 			vec3 wet = vec3(1.0 - 0.25 * wetness);
-			if (cap >= 0.0) {
+			if (berry) {
+				// Its berry (p3d_bush.berry_dots: shine, middle, shade) by the side of the bush its clump is on (its
+				// lump's normal at its middle), a step darker in a shadow, not tinted by the season.
+				col = berry_colour(row, (a & 4) != 0 ? BERRY_LIT.x : ((a & 8) != 0 ? BERRY_LIT.z : BERRY_LIT.y), dm);
+				shade = col * BERRY_SHADED;
+				tint_k = wet;
+			} else if (cap >= 0.0) {
 				col = snow_tone(cap);
 				shade = snow_tone(cap > 5.5 ? max(cap - 6.0, 1.0) + 5.0 : max(cap - 1.0, 1.0));
 				tint_k = vec3(1.0);
-			} else if ((a & 16) != 0 && blossom_amount > 0.0
+			} else if ((a & 16) != 0 && blossom_amount > 0.0 && row < 127.5
 					&& texelFetch(frames, ramps_at + ivec2(SEASON_BLOSSOM_AT, int(row)), 0).a > 0.5
 					&& leaf_blossoms(round(g.rg * 255.0) - 128.0, lit_data.x, a & 3)) {
 				// In blossom (spring23): the blossom's own steps, not tinted by the season; little crosses of flowers
@@ -1591,7 +1695,7 @@ void fragment() {
 							up_n += 1.0;
 						}
 					}
-					bool at_top = cd >= 1.0 && below < cd + TUFT_REACH;
+					bool at_top = cd >= 1.0 && below < cd + (row > 127.5 ? BUSH_TUFT_REACH : TUFT_REACH);
 					if (at_top && up_n < cd && (v != 0 || frond_code(src - up_t, fc) != 0)) {
 						snowy = true;
 						vv = 1.0 - up_n / cd;
@@ -1637,6 +1741,10 @@ void fragment() {
 			float b = lit_data.x;
 			float dl = lit_data.y;
 			bool top = lit_data.w > 0.5;
+			// A tuft's own light off the rule (quarter steps: a bush's, the juniper's 1) and its way's facing to the sun
+			// (packed in lit_data.y, which its band does not take).
+			float own_l = ball ? floor(lit_data.y / 4.0) / 4.0 : 0.0;
+			float way_l = lit_data.y - 4.0 * floor(lit_data.y / 4.0) - 1.0;
 			if (ball) {
 				// A pine's tuft: the band of its umbrella's ball where this pixel is in its ellipse (conifer21:
 				// the front half of a ball facing the camera, + BALL_WRAP up), lit_data.x its inner ring's step.
@@ -1663,10 +1771,30 @@ void fragment() {
 				t -= 1.0;
 				ts -= 1.0;
 			}
-			tone = clamp(min(t, dl < FRONDS_PALE ? 5.0 : 6.0), 0.0, 6.0);
-			shade_tone = clamp(min(ts, tone), 0.0, 6.0);
+			// Its own light on top of the rule's steps (p3d_bush.juniper: none under its floor, which its ramp keeps).
+			tone = clamp(clamp(min(t, dl < FRONDS_PALE ? 5.0 : 6.0), 0.0, 6.0) + own_l, 0.0, 6.0);
+			shade_tone = clamp(min(clamp(ts, 0.0, 6.0) + own_l, tone), 0.0, 6.0);
 			col = ramp(row, tone);
 			shade = ramp(row, shade_tone);
+			if (ball && !snowy && mod(floor(kind.y / BERRY_BIT), 2.0) > 0.5) {
+				// A juniper's berry (one a frond: p3d_bush.juniper's berry_dots), its top left pixel where its rachis
+				// is JUNIPER_BERRY along it by its own random, found on the screen by the drawing's next texels (dx, dy:
+				// the card is flat, they hold all over it); this pixel's part of it its place from there.
+				vec4 fa = frond_axes[di];
+				float ub = mix(JUNIPER_BERRY.x, JUNIPER_BERRY.y, fract(fown * 13.7 + 0.31));
+				vec2 dd = fc.xy + fa.xy + fa.zw * (ub * frond_sizes[di].x) - src;
+				float det = dx.x * dy.y - dx.y * dy.x;
+				// The screen pixels from this one to there (x right, y down the screen: nrm.y grows down it).
+				vec2 o = vec2(dd.x * dy.y - dd.y * dy.x, dx.x * dd.y - dx.y * dd.x) / (abs(det) > 1e-6 ? det : 1e-6);
+				o.y *= dny.y > 0.0 ? 1.0 : -1.0;
+				vec2 ij = -floor(o + 0.5);
+				if (abs(det) > 1e-6 && ij.x >= 0.0 && ij.x <= 1.0 && ij.y >= 0.0 && ij.y <= 1.0) {
+					col = berry_colour(row, ij.x + ij.y < 0.5 ? BERRY_LIT.x : (ij.x + ij.y > 1.5 ? BERRY_LIT.z
+						: BERRY_LIT.y), way_l);
+					shade = col * BERRY_SHADED;
+					tint_k = vec3(1.0 - 0.25 * wetness);
+				}
+			}
 			if (snowy) {
 				// Lit from the snow's lower edge up to its top, out along the frond and by the side the sun is on; a
 				// pixel over the frond's top its soft outline, the frond's own top edge inside the snow.
@@ -1686,8 +1814,13 @@ void fragment() {
 		} else if (k == KIND_CORE) {
 			float d = dot(normalize(nrm), L);
 			float st = d > CORE_BANDS.x ? 5.0 : (d > CORE_BANDS.y ? 4.0 : (d > CORE_BANDS.z ? 3.0 : 2.0));
+			// A bush's by its own light (lit_data.y) up to its leaves' third step, the evergreen juniper's by the fronds'
+			// bands (p3d_bush.juniper's dome).
+			bool bush = row > 127.5;
+			float own_l = bush ? lit_data.y : 0.0;
+			st = bush && year == YEAR_EVERGREEN ? frond_band(d) : st;
 			// The willow's (bits 1): one flat step, its custom's (kind.w).
-			tone = mod(kind.y, 2.0) > 0.5 ? kind.w : clamp(st - 2.0, 1.0, 3.0);
+			tone = mod(kind.y, 2.0) > 0.5 ? kind.w : clamp(st - 2.0 + own_l, 1.0, 2.0 + max(own_l, 1.0));
 			col = ramp(row, tone);
 			shade = ramp(row, min(tone, 1.0));
 		} else {

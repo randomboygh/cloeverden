@@ -58,6 +58,10 @@ const float TUFT_DEEP = 6.0;
 // shoulders, up to ~8 px under it) and the needle groups inside it, each with its own cap as the pictures' bundles
 // have (with them the 3D pine is as snowy as the pictures', ~30 % of it).
 const float TUFT_REACH = 14.0;
+// A juniper's (a bush's tufts: its one ball is the whole bush, its fronds short): its caps this deep, on the needles up
+// to this many px under the top of its ball (the mockup has none: the snow kept to the bush's top).
+const float BUSH_TUFT_DEEP = 3.0;
+const float BUSH_TUFT_REACH = 4.0;
 // The snow on the wood: on what of a tube faces up past 1 - TUBE_SNOW x the snow grown.
 const float TUBE_SNOW = 0.45;
 // A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT;
