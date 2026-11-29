@@ -290,7 +290,8 @@ static func step(job: Job, columns: int) -> bool:
 ## The crop growing on bed x, y, z (WorldData.fields record `f`), added to `grass` as the
 ## frame of its stage (Plants.stage) in two rows of two across the bed, a sapling one in
 ## the middle of its cell (a frame `across` columns wide is that many cards on one root,
-## each shifted aside by the 4th custom float: grass.gdshader); how many cards.
+## each shifted aside by the 4th custom float: grass.gdshader), none when it is drawn in 3D
+## (Trunks.sapling_drawn); how many cards.
 static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, rng: RandomNumberGenerator) -> int:
 	var c: Dictionary = Plants.custom(f[0]) if f[0] != "" else {}
 	if c.is_empty():
@@ -298,6 +299,8 @@ static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, r
 	var across: int = c.get("across", 1)
 	var kind: int = Grass.CUSTOM + c.first + Plants.stage(f[0], f[1]) * across
 	if c.kind == Plants.KINDS.SAPLING:
+		if Trunks.sapling_drawn(f):
+			return 0
 		var phase := rng.randf()
 		for i in across:
 			put(grass, Vector3(x + 0.5, y + 1.0, z + 0.5) * CELL)

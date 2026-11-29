@@ -72,7 +72,7 @@ def leaves_of(style):
     import render7 as R, module123 as MM, module_maple  # noqa: F401
     mods = R.MODS if style == '122' else MM.modules(style)
     out = []
-    for m in mods[:4]:                       # the 4 layouts (the other 4 their mirrors)
+    for mi, m in enumerate(mods[:4]):        # the 4 layouts (the other 4 their mirrors)
         lf = m['leaf']
         ks = [int(k) for k in np.unique(lf[lf >= 0])]
         mid = {k: np.argwhere(lf == k).mean(0)[::-1] for k in ks}
@@ -87,7 +87,30 @@ def leaves_of(style):
             ys, xs = np.nonzero(mask)
             c = np.array([xs.mean(), ys.mean()])
             ang = math.atan2(c[1] - mid[k][1], c[0] - mid[k][0]) if style == 'dots' else m['ang'][k]
-            out.append(dict(m=m, ks=group, ys=ys, xs=xs, c=c, ang=ang))
+            out.append(dict(m=m, mi=mi, ks=group, ys=ys, xs=xs, c=c, ang=ang))
+    return out
+
+
+GAME_DOTS = 8          # the dots style's sprigs the game holds (game_leaves)
+
+
+def game_leaves(style):
+    """The leaves a style's saplings are drawn with, in the mockup as in the game (export_p3d.leaf_rows: 4 a row of its
+    codes, each beside its mirror): a style's whole leaves (leaves_of: the oak's 9, round's 2, blades' and maple's 4),
+    the dots style's GAME_DOTS sprigs of its 93, one nearest each of GAME_DOTS ways evenly round the screen's right
+    half (a mirror is the left half's), the larger of two as near."""
+    pool = leaves_of(style)
+    if style != 'dots':
+        return pool
+    out = []
+    for i in range(GAME_DOTS):
+        aim = math.radians(-90.0 + 180.0 * (i + 0.5) / GAME_DOTS)
+        def miss(d):
+            return min(abs((d['ang'] - aim + math.pi) % math.tau - math.pi),
+                       abs((math.pi - d['ang'] - aim + math.pi) % math.tau - math.pi))
+        best = min((d for d in pool if not any(d is o for o in out)),
+                   key=lambda d: (round(math.degrees(miss(d)) / 6.0), -len(d['xs'])))
+        out.append(best)
     return out
 
 
@@ -102,13 +125,14 @@ def sapling(o):
     return conifer_sapling(o) if o['tree'] in CONIFERS else broadleaf_sapling(o)
 
 
-def broadleaf_sapling(o):
-    import p3d_tubes as PT, p3d_broadleaf as B, p3d_ball as PB, module123 as MM, module5 as M, module_maple
-    key, st, v = o['tree'], STAGES[o['stage']], o.get('v', 0)
-    deg = float(o.get('deg', 0)); a = math.radians(deg); ca, sa = math.cos(a), math.sin(a)
-    t = species(key)
+def broadleaf_parts(key, stage, v):
+    """A broadleaf sapling as the mockup and the game lay it (export_p3d.sapling_look): its wood (p3d_tubes.Tube), its
+    leaves (the middle and the way in the tree's frame, the drawing: an index of game_leaves(style) and whether it is
+    mirrored at turn 0) and the small body round them it is lit by (its middle, its radii)."""
+    import p3d_tubes as PT, p3d_broadleaf as B
+    st = STAGES[stage]
     style = B.leaf_style(key)
-    rng = random.Random(1009 * v + 7 * o['stage'] + sum(map(ord, key)))
+    rng = random.Random(1009 * v + 7 * stage + sum(map(ord, key)))
     turn0 = rng.uniform(0, 360)
     # the stem: a gentle lean, its foot in the ground
     lean = rng.uniform(0.6, 1.4); la = math.radians(rng.uniform(0, 360))
@@ -139,6 +163,35 @@ def broadleaf_sapling(o):
         lv.append((A + u * 3.0, u))
     cb = np.mean([p for p, _ in lv], 0)
     rad = np.maximum(np.max(np.abs([p - cb for p, _ in lv]), 0) + 2.0, 3.0)
+    pool = game_leaves(style)
+    leaves = []
+    for p, u in lv:
+        th0 = math.atan2(u[2] - u[1], u[0])              # its way on the screen at turn 0 (y down)
+        def miss(d, flip):
+            ang = math.pi - d['ang'] if flip else d['ang']
+            return abs((ang - th0 + math.pi) % (2 * math.pi) - math.pi)
+        best = sorted([(miss(d, fl), j, fl) for j, d in enumerate(pool) for fl in (False, True)])[:3]
+        _, j, flip0 = best[rng.randrange(len(best))]
+        leaves.append((p, u, j, flip0))
+    return dict(tubes=tubes, leaves=leaves, pool=pool, middle=cb, radii=rad)
+
+
+def turned_mirror(u, flip0, ca, sa):
+    """Whether a leaf of way u (the tree's frame) drawn mirrored at turn 0 or not (flip0) is mirrored in the view turned
+    by (cos, sin): the other way when its way has turned to the other side of the screen (the shader's rule)."""
+    x0, x1 = u[0], ca * u[0] - sa * u[2]
+    if abs(x0) > 0.2 and abs(x1) > 0.2 and (x1 > 0) != (x0 > 0):
+        return not flip0
+    return flip0
+
+
+def broadleaf_sapling(o):
+    import p3d_broadleaf as B, p3d_ball as PB, module123 as MM, module5 as M, module_maple
+    key, v = o['tree'], o.get('v', 0)
+    deg = float(o.get('deg', 0)); a = math.radians(deg); ca, sa = math.cos(a), math.sin(a)
+    t = species(key)
+    parts = broadleaf_parts(key, o['stage'], v)
+    cb, rad, pool = parts['middle'], parts['radii'], parts['pool']
     def body_normal(q):
         return unit((q - cb) / rad ** 2)
     L = B.sun_world(o)                                  # the sun in the view; Lt in the tree's frame
@@ -148,20 +201,10 @@ def broadleaf_sapling(o):
         return np.array([ca * p[0] - sa * p[2], p[1], sa * p[0] + ca * p[2]])
     def scr(p):
         q = view(p); return OX + q[0], OY + q[2] - q[1]
-    pool = leaves_of(style)
     cards = []
-    for i, (p, u) in enumerate(lv):
-        u0 = np.array([u[0], u[2] - u[1]])              # its way on the screen at turn 0 (y down)
-        th0 = math.atan2(u0[1], u0[0])
-        def miss(d, flip):
-            ang = math.pi - d['ang'] if flip else d['ang']
-            return abs((ang - th0 + math.pi) % (2 * math.pi) - math.pi)
-        best = sorted([(miss(d, fl), j, fl) for j, d in enumerate(pool) for fl in (False, True)])[:3]
-        _, j, flip0 = best[rng.randrange(len(best))]
+    for i, (p, u, j, flip0) in enumerate(parts['leaves']):
         d = pool[j]
-        uv = view(u); flip = flip0
-        if abs(u0[0]) > 0.2 and abs(uv[0]) > 0.2 and (uv[0] > 0) != (u0[0] > 0):
-            flip = not flip0                             # the way turned to the other side of the screen
+        flip = turned_mirror(u, flip0, ca, sa)
         sx, sy = scr(p)
         xs = (d['c'][0] - d['xs']) if flip else (d['xs'] - d['c'][0])
         X = np.round(sx + xs).astype(int); Y = np.round(sy + d['ys'] - d['c'][1]).astype(int)
@@ -196,7 +239,7 @@ def broadleaf_sapling(o):
         gx, gy = scr(g)
         cards.append((q[1] + q[2], X, Y, np.clip(tone, 1.0, len(t.ramp) - 1), q[1] + q[2], int(round(gx - sx)),
                       int(round(gy - sy))))
-    return compose(tubes, cards, deg, L, t.bark, t.colour)
+    return compose(parts['tubes'], cards, deg, L, t.bark, t.colour)
 
 
 def conifer_species(key):
@@ -247,14 +290,15 @@ def frond_steps(t, cd, top, dvec, hy, L, ball=None, org=(0, 0)):
     return np.clip(st, 0, len(t.ramp) - 1)
 
 
-def conifer_sapling(o):
-    import p3d_tubes as PT, p3d_spruce as PS, p3d_broadleaf as B, conifer21 as C
-    key, v = o['tree'], o.get('v', 0)
-    st = (PINE_STAGES if key == 'pine' else CSTAGES)[o['stage']]
-    deg = float(o.get('deg', 0)); a = math.radians(deg); ca, sa = math.cos(a), math.sin(a)
-    t = conifer_species(key)
+def conifer_parts(key, stage, v):
+    """A conifer sapling as the mockup and the game lay it (export_p3d.sapling_look): its wood (p3d_tubes.Tube), its
+    fronds (the root and the way in the tree's frame, the length px, the leader or not, its whorl's height on the
+    whorls as a part, a pine cap's ball: its middle and radius) and the length Lc of the frond drawing at the camera
+    (p3d_spruce.card's scale is a frond's length / Lc). The species' generator installed (conifer_species) first."""
+    import p3d_tubes as PT, p3d_spruce as PS, conifer21 as C
+    st = (PINE_STAGES if key == 'pine' else CSTAGES)[stage]
     PS.ZS_PLACES = 1.0                                   # the honest camera: no depth squash
-    rng = random.Random(1009 * v + 7 * o['stage'] + sum(map(ord, key)))
+    rng = random.Random(1009 * v + 7 * stage + sum(map(ord, key)))
     turn0 = rng.uniform(0, 360)
     lean = rng.uniform(0.3, 0.9); la = math.radians(rng.uniform(0, 360))
     ts = np.linspace(0, 1, 24)
@@ -263,13 +307,7 @@ def conifer_sapling(o):
     tubes = [PT.Tube(stem, rs, 'limb', 3 + v)]
     def on_stem(f):
         return stem[int(round((2.0 + f * st['h']) / (st['h'] + 2.0) * (len(stem) - 1)))]
-    L = B.sun_world(o)
-    def view(p):
-        return np.array([ca * p[0] - sa * p[2], p[1], sa * p[0] + ca * p[2]])
-    def scr(p):
-        q = view(p); return np.array([OX + q[0], OY + q[2] - q[1]])
-    S = PS.source(o.get('src', FROND_SRC), o.get('hatch', 4))
-    f = S['f']
+    f = PS.source(FROND_SRC, 4)['f']
     droop = C.CSPEC[key][10] * CDROOP
     Lc = f.length / float(np.linalg.norm(PS.cam(PS.branch_dir(math.pi / 2, droop))))
     fr = []                                  # (root, way, length, top, hy, cap: its middle and radius) in the tree's frame
@@ -302,8 +340,24 @@ def conifer_sapling(o):
                 fr.append((on_stem(fh), PS.branch_dir(ph, droop), ln * rng.uniform(0.85, 1.05), False, hy, None))
     fr.append((top - np.array([0.0, 0.55 * st['leader'], 0.0]), np.array([0.0, 1.0, 0.0]), st['leader'], True, 1.0,
                None))
+    return dict(tubes=tubes, fronds=fr, Lc=Lc)
+
+
+def conifer_sapling(o):
+    import p3d_spruce as PS, p3d_broadleaf as B
+    key, v = o['tree'], o.get('v', 0)
+    deg = float(o.get('deg', 0)); a = math.radians(deg); ca, sa = math.cos(a), math.sin(a)
+    t = conifer_species(key)
+    parts = conifer_parts(key, o['stage'], v)
+    L = B.sun_world(o)
+    def view(p):
+        return np.array([ca * p[0] - sa * p[2], p[1], sa * p[0] + ca * p[2]])
+    def scr(p):
+        q = view(p); return np.array([OX + q[0], OY + q[2] - q[1]])
+    S = PS.source(o.get('src', FROND_SRC), o.get('hatch', 4))
+    Lc = parts['Lc']
     cards = []
-    for root, way, ln, is_top, hy, cap in fr:
+    for root, way, ln, is_top, hy, cap in parts['fronds']:
         dv = view(way)
         c = PS.card(S, scr(root), dv, is_top, Lc, roll0=math.radians(o.get('roll', 20.0)), scale=ln / Lc,
                     strokes=o.get('strokes', True), mirror=(not is_top) and dv[0] > 0)
@@ -321,7 +375,7 @@ def conifer_sapling(o):
                                             * (g[1] / max(L[1], 1e-3)))
         sg, sm = scr(g), scr(root + 0.5 * ln * way)
         cards.append((float(nr.mean()), xs + X0, ys + Y0, tone, nr, int(round(sg[0] - sm[0])), int(round(sg[1] - sm[1]))))
-    return compose(tubes, cards, deg, L, t.bark, t.colour)
+    return compose(parts['tubes'], cards, deg, L, t.bark, t.colour)
 
 
 def compose(tubes, cards, deg, L, bark, colour):

@@ -1471,12 +1471,19 @@ func specimen(w, at: Vector3i, species: Array) -> void:
 	main.player.position = (Vector3(at.x + 11 * (species.size() % 2), h, at.z - 15) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## The feet of the last young_row's trees (or saplings): [key, the foot's place, its variant, its turn], for the shot
+## to tell where they are and which mockup frame each is.
+var row_feet := []
+
+
 ## The young trees (Growth.place_young, their sapling's record under the foot: Growth.young_at) of the
 ## species `keys` in a row west to east on flat bare ground at `at`, 10 cells apart, each in the column
-## nearest its place of `variant` turned `turn` eighths (Growth.variant_of, turn_of). Gives where the
-## player stands, south of the row's middle.
-func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0) -> Vector3:
+## nearest its place of `variant` turned `turn` eighths (Growth.variant_of, turn_of); with
+## `sapling_stage` 0 or 1 their saplings at that stage instead. Gives where the player stands, south of
+## the row's middle.
+func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_stage := -1) -> Vector3:
 	var h: int = w.surface_y(at.x, at.z)
+	row_feet.clear()
 	var half := keys.size() * 5 + 8
 	for z in range(at.z - 20, at.z + 16):
 		for x in range(at.x - half, at.x + half):
@@ -1495,15 +1502,27 @@ func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0) -> Vector3
 		if kind < 0:
 			push_warning("young_row: no tree species %s" % id)
 			continue
+		# The nearest column on the trees' lattice whose tree takes `variant` and `turn`.
 		var want := Vector2i((at.x + (i * 2 - keys.size() + 1) * 5) | 1, (at.z - 4) | 1)
 		var col := want
-		for dz in [0, -2, 2, -4, 4, -6, 6]:
+		var found := false
+		for dz in [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12]:
 			for dx in [0, -2, 2, -4, 4]:
 				var c := want + Vector2i(dx, dz)
-				if col == want and Growth.variant_of(c) == variant and Growth.turn_of(c) == turn:
+				if not found and Growth.variant_of(c) == variant and Growth.turn_of(c) == turn:
 					col = c
+					found = true
+		if not found:
+			push_warning("young_row: no column near %s takes variant %d, turn %d" % [want, variant, turn])
 		var sapling := "plants:spruce_sapling" if Trees.SPECIES[kind].tiers or Trees.SPECIES[kind].shape == "cone" \
 			else "plants:oak_sapling"
+		row_feet.append([keys[i], Vector3(col.x + 0.5, h, col.y + 0.5) * CELL, Growth.variant_of(col), Growth.turn_of(col)])
+		if sapling_stage >= 0:
+			# The sapling itself at that stage (Plants.stage: half its span to the young tree a stage).
+			var c: Dictionary = Plants.BY_ID.get(sapling, {})
+			var span: float = c.get("grow_days", 1.0) * (c.young if c.get("young", 0.0) > 0.0 else 1.0)
+			w.set_field(Vector3i(col.x, h - 1, col.y), [sapling, span * (0.25 + 0.5 * sapling_stage), 0.0, id])
+			continue
 		w.set_field(Vector3i(col.x, h - 1, col.y), [sapling, 0.0, 1.0, id])
 		Growth.place_young(w, col.x, h, col.y, kind)
 	for z in range(at.z - 24, at.z + 20, 8):

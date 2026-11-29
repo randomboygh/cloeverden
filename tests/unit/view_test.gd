@@ -80,6 +80,7 @@ func run() -> void:
 	_test_broadleaf_volumes()
 	_test_willow_palm_volumes()
 	_test_young_volumes()
+	_test_sapling_volumes()
 	_test_volume_seasons()
 	_test_volume_regrow()
 	_test_plan_bodies()
@@ -2623,6 +2624,123 @@ func _test_young_volumes() -> void:
 	TreeVolumes.switch(was)
 
 
+## The saplings drawn in 3D (step 5 of the pseudo-3D trees, export_p3d.py --sapling): every species whose young trees
+## are drawn in 3D (and no other) has a sapling look a stage (Plants.stage: the sprout, the shoot) and a variant, each
+## with its leaves (or fronds) and its stem; a broadleaf's leaves are cards of one leaf each, modules of its codes' leaf rows
+## (a clump of the shader's LEAF_BIT x (1 + its row) + its place: the module 8 + 8 x the row + the place), each drawn there. A bed's sapling not grown a young tree yet (its record's third
+## field) is the 3D view's while the switch is on: its species' (the record's fourth field, a wild seed's tree), its
+## stage's look of its column's variant, standing on the bed's top as its column turns and grows it, Foliage drawing no
+## card for it; the switch off gives it back to Foliage.
+func _test_sapling_volumes() -> void:
+	var was := TreeVolumes.on
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.switch(false)
+	TreeVolumes.use_materials([mat, wood])
+	TreeVolumes.switch(true)
+	var birch := Trees.index("plants:birch")
+	_check(birch >= 0 and TreeVolumes.sapling.has(birch), "the birch's saplings are drawn in 3D on the switch")
+	if birch < 0 or not TreeVolumes.sapling.has(birch):
+		TreeVolumes.use_materials([])
+		TreeVolumes.switch(was)
+		return
+	_check(TreeVolumeShader.code.contains("const float LEAF_BIT = 256.0;"),
+		"the shader reads a sapling's leaf from the leaf rows under a style's 8 modules")
+	for sp: int in TreeVolumes.looks:
+		var s: Dictionary = Trees.SPECIES[sp]
+		if not TreeVolumes.young.has(sp):
+			_check(not TreeVolumes.sapling.has(sp), "%s's saplings are pictures as its young trees are" % s.id)
+			continue
+		var mine: Array = TreeVolumes.sapling.get(sp, [])
+		var whole := mine.size() == TreeVolumes.SAPLING_STAGES * TreeLooks.VARIANTS
+		for lk: Dictionary in mine:
+			whole = whole and lk.parts[0].quads > 0 and lk.parts[1].quads > 0
+		_check(whole, "%s has a sapling look a stage and a variant, each its leaves and its stem" % s.id)
+		_check(Trunks.sapling_3d.has(sp) == TreeVolumes.sapling.has(sp), "%s's saplings are left to the 3D view" % s.id)
+		var yaml := Yaml.new()
+		var data: Variant = yaml.parse(Content.text(s.pictures.volume), s.pictures.volume)
+		if not data is Dictionary or not data.has("modules"):
+			continue
+		var m: Array = data.modules
+		var c: Array = data.codes
+		var img := Image.create_from_data(int(c[0]), int(c[1]), false, Image.FORMAT_RGBA8,
+			Marshalls.base64_to_raw(str(c[2])))
+		var seen := {}
+		var leaves := true
+		for lk: Dictionary in mine:
+			var cu: PackedFloat32Array = lk.parts[0].custom
+			for i in range(0, cu.size(), 16):
+				var k := int(cu[i])
+				if not seen.has(k):
+					var bits := k >> 3
+					var mod_k := 8 * (bits >> 8) + (bits & 7)
+					seen[k] = (k % 8 == 0 and bits >= 256 and (bits & 248) == 0 and mod_k < int(m[5])
+						and _module_drawn(img, m, mod_k))
+				leaves = leaves and seen[k]
+		_check(leaves, "%s's sapling leaves are cards of one leaf each, drawn in its codes' leaf rows" % s.id)
+	var w := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var col := Vector2i(9, 9)
+	var plant := Plants.custom("plants:oak_sapling")
+	var span: float = plant.grow_days * plant.young
+	# A wild birch seed's shoot (its record names its tree) on a bed.
+	var f := ["plants:oak_sapling", span * 0.75, 0.0, "plants:birch"]
+	w.set_field(Vector3i(col.x, 0, col.y), f)
+	var v := Growth.variant_of(col)
+	var lk := TreeVolumes.sapling_look(f, col)
+	_check(Growth.sapling_tree(f) == birch and Growth.sapling_tree(["plants:oak_sapling", 0.0, 0.0]) == Trees.index(
+		"plants:oak") and Trunks.sapling_drawn(f), "a sapling grows the tree its record names, else its plant's")
+	_check(is_same(lk, TreeVolumes.sapling[birch][TreeLooks.VARIANTS + v])
+		and is_same(TreeVolumes.sapling_look(["plants:oak_sapling", span * 0.25, 0.0, "plants:birch"], col),
+			TreeVolumes.sapling[birch][v]), "a shoot and a sprout take their stage's look of their column's variant")
+	_check(TreeVolumes.sapling_look(["plants:oak_sapling", span, 1.0, "plants:birch"], col).is_empty(),
+		"a sapling grown a young tree is drawn as the young tree")
+	var mesh := TreeVolumes.build(w, 0, 0)
+	_check(mesh != null and mesh.get_surface_count() == 2 and not lk.is_empty()
+		and mesh.surface_get_array_len(0) == lk.parts[0].quads * 4
+		and mesh.surface_get_array_len(1) == lk.parts[1].quads * 4, "a chunk's sapling is its look's quads")
+	if mesh != null and mesh.get_surface_count() == 2 and not lk.is_empty():
+		var foot := Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL
+		var grown := Growth.own_scale(col)
+		var turned := Basis(Vector3.UP, -Growth.turn_of(col) * PI / 4.0)
+		var off := 0.0
+		for k in 2:
+			var src: PackedVector3Array = lk.parts[k].pos
+			var pos: PackedVector3Array = mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]
+			for i in src.size():
+				off = maxf(off, (foot + turned * src[i] * grown).distance_to(pos[i]))
+		_check(off < 0.01, "the sapling stands on its bed's top, turned and grown as its column")
+		_check(mesh.custom_aabb.grow(0.01).has_point(foot), "the chunk's 3D trees' box holds the sapling's foot")
+	var cards := PackedFloat32Array()
+	var rng := RandomNumberGenerator.new()
+	_check(Foliage._crop(cards, col.x, 0, col.y, f, rng) == 0 and cards.is_empty(),
+		"Foliage draws no card for a sapling drawn in 3D")
+	TreeVolumes.switch(false)
+	_check(not Trunks.sapling_drawn(f) and TreeVolumes.build(w, 0, 0) == null
+		and Foliage._crop(cards, col.x, 0, col.y, f, rng) == int(plant.get("across", 1)),
+		"the switch off gives the sapling back to Foliage")
+	TreeVolumes.use_materials([])
+	TreeVolumes.switch(was)
+
+
+## Whether leaf module `k` of a species' modules `m` (volume.yaml `modules`: x, y, a module's size, ...) holds a leaf's
+## texels in its codes `img` (alpha bit 16; a module k & 7 across, k >> 3 down, as the shader reads it).
+func _module_drawn(img: Image, m: Array, k: int) -> bool:
+	var size := int(m[2])
+	var o := Vector2i(int(m[0]) + (k & 7) * size, int(m[1]) + (k >> 3) * size)
+	if o.x + size > img.get_width() or o.y + size > img.get_height():
+		return false
+	for y in size:
+		for x in size:
+			if (img.get_pixel(o.x + x, o.y + y).a8 & 16) != 0:
+				return true
+	return false
+
+
 ## The conifers drawn in 3D (step 4 of the pseudo-3D trees, export_p3d.py): the fir, the larch and the pine read on the
 ## switch, each with a frond drawing of its own; a pine's tufts carry their umbrella's ball (its scale and ellipse
 ## packed whole) and its wood its flags (the trunk's bark relief, the crown's shade), no other conifer's; and every
@@ -3008,6 +3126,7 @@ func _test_volume_seasons() -> void:
 	for sp: int in TreeVolumes.looks:
 		var all: Array = TreeVolumes.looks[sp] + TreeVolumes.young.get(sp, []) + TreeVolumes.stumps.get(sp, [])
 		all.append_array(TreeVolumes.pieces.get(sp, {}).values())
+		all.append_array(TreeVolumes.sapling.get(sp, []))
 		for lk: Dictionary in all:
 			for part: Dictionary in lk.parts:
 				var pc: PackedFloat32Array = part.custom

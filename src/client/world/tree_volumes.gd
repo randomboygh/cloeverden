@@ -26,6 +26,7 @@ extends RefCounted
 const Content := preload("res://src/shared/content/content.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
@@ -44,6 +45,8 @@ const BUNCHES := 2
 const ATLAS_W := 1024
 ## The most quads a chunk's mesh may have (its index array is cut from one made once).
 const MAX_QUADS := 1 << 16
+## A sapling's stages (Plants.stage: the sprout, the shoot), each with its looks' variants (volume.yaml `sapling`).
+const SAPLING_STAGES := 2
 ## What a tree does over the year, as the shader's seasons take it (tree_seasons.gdshaderinc: COLOR.g's high bits, the
 ## drawing + 16 x this): an evergreen (snow lies on it), one going bare, one keeping its dry leaves under the snow, a
 ## dead tree, a tree of the hot zones (no snow, no dry leaves; TreeSprites._year_kind picks them as for the pictures).
@@ -85,6 +88,9 @@ static var on := false
 static var looks := {}
 ## The young trees' looks of each species that has them (volume.yaml `young`): species -> one a variant.
 static var young := {}
+## The saplings' looks of each species that has them (volume.yaml `sapling`): species -> stage 0's variants, then
+## stage 1's (Plants.stage: the sprout, the shoot).
+static var sapling := {}
 ## Whether each tree grows its own height (Growth.own_scale); the shots that set the 3D trees against their mockups
 ## turn it off (tools/shot.gd: a row of young trees, the pictured trees' looks).
 static var own_heights := true
@@ -121,12 +127,16 @@ static func switch(value: bool) -> void:
 	_share()
 
 
-## Tells the trunk mesher and Foliage which species' young trees are drawn here now (Trunks.young_3d).
+## Tells the trunk mesher and Foliage which species' young trees and saplings are drawn here now (Trunks.young_3d,
+## sapling_3d).
 static func _share() -> void:
 	Trunks.young_3d.clear()
+	Trunks.sapling_3d.clear()
 	if on:
 		for k: int in young:
 			Trunks.young_3d[k] = true
+		for k: int in sapling:
+			Trunks.sapling_3d[k] = true
 
 
 ## The materials of tree_volume.gdshader to give the drawings (the crowns', the wood's, the shadows', see _mats), the
@@ -162,6 +172,7 @@ static func _read_once() -> void:
 static func setup() -> bool:
 	looks.clear()
 	young.clear()
+	sapling.clear()
 	stumps.clear()
 	pieces.clear()
 	drawing.clear()
@@ -220,6 +231,11 @@ static func setup() -> bool:
 		if data.get("young") is Array and little.size() != TreeLooks.VARIANTS:
 			push_warning("tree volumes: the young looks of %s do not match their quads" % p.volume)
 			little = []
+		# The sapling's looks, its stages' variants (sapling_look), if the species has them.
+		var sap := _looks(data.sapling, frond) if data.get("sapling") is Array else []
+		if data.get("sapling") is Array and sap.size() != SAPLING_STAGES * TreeLooks.VARIANTS:
+			push_warning("tree volumes: the sapling looks of %s do not match their quads" % p.volume)
+			sap = []
 		if barks.size() >= BARKS:
 			push_warning("tree volumes: no room for the bark of %s" % p.volume)
 			continue
@@ -244,6 +260,8 @@ static func setup() -> bool:
 		looks[i] = mine
 		if not little.is_empty():
 			young[i] = little
+		if not sap.is_empty():
+			sapling[i] = sap
 		if cuts.size() == mine.size():
 			stumps[i] = cuts
 		if not lying.is_empty():
@@ -261,7 +279,7 @@ static func setup() -> bool:
 		# radius) and its leaves, the crown's cards' quarters in autumn with them (ranked).
 		var tone := Color(TreeSprites.ramp_rows.get(i, 0) / 255.0, drawing[i] / 255.0, bark[i] / 255.0, 0.0)
 		var leaves := leaf_word(data)
-		for lk: Dictionary in mine + little + cuts + lying.values():
+		for lk: Dictionary in mine + little + sap + cuts + lying.values():
 			var r: Vector3 = lk.reach
 			var one := PackedFloat32Array([r.x, r.y, r.z, leaves]).to_byte_array()
 			for part: Dictionary in lk.parts + lk.get("winter", []):
@@ -671,8 +689,7 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new()]
 	var quads := 0
 	var foot := [0, true]
-	var lo := Vector3.INF
-	var hi := -Vector3.INF
+	var bounds := [Vector3.INF, -Vector3.INF]
 	for c: Vector2i in w.tree_chunks.get(WorldCells.chunk_key(x0, z0), {}):
 		var lk := look_at(w, c, foot)
 		if lk.is_empty():
@@ -683,27 +700,24 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0)
 		if quads + more > MAX_QUADS:
 			break
-		var p := Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL
-		var turn := Growth.turn_of(c)
-		# The tree's own height (Growth.own_scale): its corners that much farther from its foot, its normals only
-		# turned; the shader scales what CUSTOM keeps in the look's own sizes by the step in COLOR's alpha.
-		var step := own_step_at(c) if foot[1] else Growth.OWN_LOOK
-		var grown := Growth.own_of(step)
-		var turned := Basis(Vector3.UP, -turn * PI / 4.0)
-		var t := Transform3D(turned * grown, p)
-		for k in surfaces.size():
-			if k > 0 or crown:
-				surfaces[k].add(lk.parts[k], t, turned, Vector2(p.x, p.z), turn + 8 * step, year)
-		# The winter's balls of snow go with its wood: the wood's outline pass rings them (balls that touch as one).
-		for part: Dictionary in winter:
-			surfaces[1].add(part, t, turned, Vector2(p.x, p.z), turn + 8 * step, year)
-		# The box: the crown's spheroid as large, never smaller (a card keeps its pixels when its tree is lower), and
-		# the stump's or the piece's own box.
-		var r: Vector3 = lk.reach * maxf(grown, 1.0)
-		var b: Vector3 = lk.box * grown
+		_lay(surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL,
+			own_step_at(c) if foot[1] else Growth.OWN_LOOK, year, crown, winter, bounds)
 		quads += more
-		lo = lo.min(p + Vector3(-maxf(r.z, b.x), minf(0.0, b.y), -maxf(r.z, b.x)))
-		hi = hi.max(p + Vector3(maxf(r.z, b.x), maxf(r.x + r.y, b.z), maxf(r.z, b.x)))
+	# The saplings on its beds (WorldData.fields) standing on a bed's top, through the year as their trees.
+	var beds: Dictionary = w.fields.get(WorldCells.chunk_key(x0, z0), {})
+	for at: Vector3i in beds:
+		var c := Vector2i(at.x, at.z)
+		var lk := sapling_look(beds[at], c)
+		if lk.is_empty():
+			continue
+		var year := year_of(Growth.sapling_tree(beds[at]), c)
+		var crown := crown_now(year)
+		var more: int = lk.quads if crown else lk.parts[1].quads
+		if quads + more > MAX_QUADS:
+			break
+		_lay(surfaces, lk, c, Vector3(at.x + 0.5, at.y + 1, at.z + 0.5) * CELL, own_step_at(c), year, crown, [],
+			bounds)
+		quads += more
 	if quads == 0:
 		return null
 	var mesh := ArrayMesh.new()
@@ -716,8 +730,45 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		if k < _mats.size():
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _mats[k])
 	# What the shader lays round the corners (the cards, the wind) stays inside the crowns' spheroids.
-	mesh.custom_aabb = AABB(lo, hi - lo)
+	mesh.custom_aabb = AABB(bounds[0], bounds[1] - bounds[0])
 	return mesh
+
+
+## Lays look `lk` of the tree, its stump, the piece of wood or the sapling in column `c`, its foot at `p`, into a chunk's
+## surfaces, turned its turn (Growth.turn_of) and grown to `step` of its own height (Growth.own_scale: its corners that
+## much farther from its foot, its normals only turned; the shader scales what CUSTOM keeps in the look's own sizes by
+## the step in COLOR's alpha), as a tree of `year` (YEAR_*) does now: its crown only if `crown` (crown_now), its
+## `winter` parts (winter_now) with its wood. The mesh's box `bounds` [lo, hi] takes in the crown's spheroid, as large,
+## never smaller (a card keeps its pixels when its tree is lower), and the stump's or the piece's own box.
+static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vector3, step: int, year: int,
+		crown: bool, winter: Array, bounds: Array) -> void:
+	var turn := Growth.turn_of(c)
+	var grown := Growth.own_of(step)
+	var turned := Basis(Vector3.UP, -turn * PI / 4.0)
+	var t := Transform3D(turned * grown, p)
+	for k in surfaces.size():
+		if k > 0 or crown:
+			surfaces[k].add(lk.parts[k], t, turned, Vector2(p.x, p.z), turn + 8 * step, year)
+	# The winter's balls of snow go with its wood: the wood's outline pass rings them (balls that touch as one).
+	for part: Dictionary in winter:
+		surfaces[1].add(part, t, turned, Vector2(p.x, p.z), turn + 8 * step, year)
+	var r: Vector3 = lk.reach * maxf(grown, 1.0)
+	var b: Vector3 = lk.box * grown
+	bounds[0] = (bounds[0] as Vector3).min(p + Vector3(-maxf(r.z, b.x), minf(0.0, b.y), -maxf(r.z, b.x)))
+	bounds[1] = (bounds[1] as Vector3).max(p + Vector3(maxf(r.z, b.x), maxf(r.x + r.y, b.z), maxf(r.z, b.x)))
+
+
+## The look of sapling record `f` (WorldData.fields) in column `col` drawn in 3D, {} for none: a sapling not grown a
+## young tree yet (its third field), of a species with sapling looks, its stage's (Plants.stage), its column's variant
+## (Growth.variant_of).
+static func sapling_look(f: Array, col: Vector2i) -> Dictionary:
+	if f.size() < 3 or not Plants.is_sapling(str(f[0])) or float(f[2]) >= 1.0:
+		return {}
+	var species := Growth.sapling_tree(f)
+	if not sapling.has(species):
+		return {}
+	var st := clampi(Plants.stage(str(f[0]), float(f[1])), 0, SAPLING_STAGES - 1)
+	return sapling[species][st * TreeLooks.VARIANTS + Growth.variant_of(col)]
 
 
 ## What the tree of `species` on column `col` does over the year (YEAR_*), as its pictures do (TreeSprites).
