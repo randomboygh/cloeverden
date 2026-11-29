@@ -182,7 +182,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   and as wide as the mockup draws it); `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
   mesher and Foliage leave its stem and crown out while the switch is on (`Trunks.young_3d`, `young_drawn`; turning
   the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). Each tree grows its own
-  height (`Growth.own_scale`: its look x 0.85 .. 1.15 by its column, the user's pick 3Б, 2026-11-29): `build` lays its
+  height (`Growth.own_scale`: its look x 0.85 .. 1.15 by its column in 15 steps, the user's pick 3Б, 2026-11-29): `build` lays its
   corners that much farther from its foot (its normals only turned) and tells the shader the step beside the turn in
   COLOR's alpha, and the shader grows with it what CUSTOM keeps in the look's sizes (a corner's height over the foot,
   a tube's radius and its bark's rows along it, an oak clump's curvature and a broadleaf clump's distance from its

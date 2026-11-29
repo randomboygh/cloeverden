@@ -2592,7 +2592,7 @@ func _test_young_volumes() -> void:
 		"the trees' own heights spread over the steps, the middle one the look's")
 	_check(TreeVolumeShader.code.contains("const float OWN_SPREAD = %s;" % str(Growth.OWN_SPREAD))
 		and TreeVolumeShader.code.contains("const float OWN_STEPS = %s.0;" % str(Growth.OWN_STEPS))
-		and Growth.OWN_STEPS * 8 + 7 <= 255, "the shader reads the own height as Growth gives it, within a byte")
+		and Growth.OWN_STEPS * 8 + 7 < 128, "the shader reads the own height as Growth gives it, under a byte's top bit")
 	TreeVolumes.switch(false)
 	_check(not Trunks.young_drawn(w, col) and TreeVolumes.build(w, 0, 0) == null,
 		"the switch off leaves the young oak to the trunk mesher and Foliage")

@@ -91,7 +91,7 @@ const int KIND_FLAT_CORE = 3;
 const int KIND_TUBE = 4;
 // Each tree's own height off its look's (Growth.OWN_SPREAD, OWN_STEPS; the step in COLOR's alpha).
 const float OWN_SPREAD = 0.15;
-const float OWN_STEPS = 30.0;
+const float OWN_STEPS = 14.0;
 // A leaf module's side (px).
 const float MODULE = 30.0;
 // The oak's light (p3d_ball.py, the approved gifc: fn 'lin', SM5): the facing's middles of the bands 2..5 (lin), a
@@ -255,10 +255,11 @@ void vertex() {
 	float bits = floor((cu.x + 0.5) / 8.0);
 	int k = int(round(cu.x - bits * 8.0));
 	// The tree's turn (eighths) and the step of its own height (TreeVolumes.build: COLOR's alpha, the turn + 8 x the
-	// step, Growth.own_scale): its corners stand `own` times as far from its foot, so what CUSTOM keeps in the look's
-	// own sizes (heights, radii, a frond's scale) grows with them; a leaf keeps its pixels.
+	// step, Growth.own_scale; its top bit left to other marks): its corners stand `own` times as far from its foot, so
+	// what CUSTOM keeps in the look's own sizes (heights, radii, a frond's scale) grows with them; a leaf keeps its
+	// pixels.
 	float word = round(COLOR.a * 255.0);
-	float own = 1.0 - OWN_SPREAD + floor(word / 8.0) * (2.0 * OWN_SPREAD / OWN_STEPS);
+	float own = 1.0 - OWN_SPREAD + floor(mod(word, 128.0) / 8.0) * (2.0 * OWN_SPREAD / OWN_STEPS);
 	float high = cu.w * own;
 	int di = int(round(COLOR.g * 255.0));
 	// The foot stands on a cell's top: its level found again from the corner's height over it, whole.

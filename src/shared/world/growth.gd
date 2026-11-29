@@ -145,9 +145,10 @@ static func turn_of(col: Vector2i) -> int:
 ## tree's wood, crown body and places of its leaves that much larger, a leaf of the same pixels);
 ## the pictures and the cells keep the look's own size until the 3D trees are the only ones.
 const OWN_SPREAD := 0.15
-const OWN_STEPS := 30
+## (14: the turn + 8 x the step stays under 128 in a byte, whose top bit marks a falling tree's copy)
+const OWN_STEPS := 14
 ## The step of a tree as high as its look (own_of 1).
-const OWN_LOOK := 15
+const OWN_LOOK := 7
 
 
 ## The step of the own height of the tree in column `col` (own_scale), 0 .. OWN_STEPS.
