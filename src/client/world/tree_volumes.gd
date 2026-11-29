@@ -2,7 +2,8 @@ extends RefCounted
 ## The trees drawn in 3D (the pseudo-3D trees, plan step 2: the library's planning/trees-pseudo-3d/plan.md): a species
 ## whose look.yaml names a `volume` file (tools/art/trees/src/export_p3d.py, from its approved mockup) is drawn, while
 ## the «Отладка» switch is on (`on`, Settings.volume_trees), as its tree laid out in 3D instead of its pictures
-## (TreeSprites): its crown's leaf clumps or fronds as cards, the dark core inside the crown and the trunk, the limbs
+## (TreeSprites): its crown's leaf clumps, fronds or hanging bunches (the willow's) as cards, the dark core inside the
+## crown and the trunk, the limbs
 ## and the roots as meshes, all of a chunk's trees one mesh (build) of two surfaces, the crowns' and the wood's, drawn
 ## by tree_volume.gdshader (its light, the sun's shadow, the wind, the window round the player, the fog): the crowns by
 ## the shader as it is, the wood by its TUBES copy, whose next pass (TUBES and OUTLINE) draws the outline round all
@@ -34,6 +35,8 @@ const CELL := WorldCells.CELL
 ## one leaf style share its set), and how many bark maps (one a species).
 const DRAWINGS := 8
 const BARKS := 32
+## How many sets of a willow's bunch drawings the shader takes (its bunch_cells, bunch_sizes).
+const BUNCHES := 2
 ## The codes atlas's width at most (px): the species' drawings side by side in rows.
 const ATLAS_W := 1024
 ## The most quads a chunk's mesh may have (its index array is cut from one made once).
@@ -136,6 +139,7 @@ static func setup() -> bool:
 	var modules := []
 	var styles := {}
 	var fronds := []
+	var bunches := []
 	var barks := []
 	var maps := []
 	for i in Trees.SPECIES.size():
@@ -176,7 +180,10 @@ static func setup() -> bool:
 		elif data.has("frond") and fronds.size() < DRAWINGS:
 			drawing[i] = fronds.size()
 			fronds.append([pics.size(), data.frond])
-		elif not data.has("modules") and not data.has("frond"):
+		elif data.has("bunches") and bunches.size() < BUNCHES:
+			drawing[i] = bunches.size()
+			bunches.append([pics.size(), data.bunches])
+		elif not data.has("modules") and not data.has("frond") and not data.has("bunches"):
 			drawing[i] = 0
 		else:
 			continue
@@ -228,11 +235,15 @@ static func setup() -> bool:
 	var axes := PackedVector4Array()
 	var sizes := PackedVector4Array()
 	var mods := PackedVector4Array()
+	var bunch_at := PackedVector4Array()
+	var bunch_size := PackedVector4Array()
 	var bks := PackedVector4Array()
 	var lumps := PackedVector4Array()
 	var heights := PackedVector2Array()
 	for v in [cells, axes, sizes, mods]:
 		v.resize(DRAWINGS)
+	bunch_at.resize(BUNCHES)
+	bunch_size.resize(BUNCHES)
 	bks.resize(BARKS)
 	lumps.resize(BARKS)
 	heights.resize(BARKS)
@@ -254,8 +265,14 @@ static func setup() -> bool:
 		var m: Array = modules[k][1]
 		var o: Vector2i = at[modules[k][0]]
 		mods[k] = Vector4(float(m[0]) + o.x, float(m[1]) + o.y, float(m[3]), float(m[4]))
+	for k in bunches.size():
+		# A willow's: [x, y, w, h, anchor x, anchor y, count, a row] (export_p3d.willow_codes).
+		var b: Array = bunches[k][1]
+		var o: Vector2i = at[bunches[k][0]]
+		bunch_at[k] = Vector4(float(b[0]) + o.x, float(b[1]) + o.y, float(b[7]), float(b[6]))
+		bunch_size[k] = Vector4(float(b[2]), float(b[3]), float(b[4]), float(b[5]))
 	_uniforms = {"codes": codes, "frond_cells": cells, "frond_axes": axes, "frond_sizes": sizes, "module_cells": mods,
-		"bark_cells": bks, "map_cells": lumps, "map_heights": heights}
+		"bunch_cells": bunch_at, "bunch_sizes": bunch_size, "bark_cells": bks, "map_cells": lumps, "map_heights": heights}
 	if _quads.is_empty():
 		_quads.resize(MAX_QUADS * 6)
 		for q in MAX_QUADS:
