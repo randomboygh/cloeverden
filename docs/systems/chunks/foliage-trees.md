@@ -202,7 +202,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   (theirs stay pictures for now) has 3D looks too, one a
   variant (`volume.yaml`'s last block `young`, `export_p3d.py --young`: the species' recipe at size 0.16, its crown
   higher over the ground than the grown tree's scaled down, so its stem shows, the stem kept down to 0.3 px of radius
-  and as wide as the mockup draws it); `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
+  and its trunk and roots `YOUNG_STEM` (2) times as wide as the mockup draws them, the user's ask of 2026-11-29: only
+  their corners, the radius the shader lights and outlines them by kept, so a thin stem shows no outline or rim); `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
   mesher and Foliage leave its stem and crown out while the switch is on (`Trunks.young_3d`, `young_drawn`; turning
   the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). So has its sapling (the
   sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
