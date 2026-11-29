@@ -1676,6 +1676,7 @@ const SHOTS := {
 	"ground-manor-night": {"time": 0.95, "season": 1, "moon": 0.0, "at": [73, -80], "y": 23, "hide": ["chunks: grass"],
 		"build_mode": "draw", "stroke": false, "kind": "cube", "height": 4, "touch": true, "build_floor": 0},
 	"ground-manor-night-out": {"time": 0.95, "season": 1, "moon": 0.0, "at": [75, -72], "hide": ["chunks: grass"], "xray": false},
+	"ground-manor-well": {"time": 0.42, "season": 1, "at": [73, -66], "hide": ["chunks: grass"], "xray": false},
 	"ground-manor-bare": {"time": 0.42, "season": 1, "at": [75, -72], "hide": ["chunks: grass"], "xray": false},
 	"ground-steps": {"time": 0.42, "season": 1, "at": [-28, -24]},
 	# The farm: dry beds, wet beds, each crop (wheat, turnip, carrot, peas, flax) at each stage; a hoe in hand.

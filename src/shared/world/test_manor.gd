@@ -117,12 +117,13 @@ const MANOR_TABLES := {
 const WORKSHOP_ROOM := [["tools:workbench", 1, 1, 0], ["tools:loom", 3, 1, 0], ["tools:potters_wheel", 6, 1, 0],
 	["plants:dye_vat", 1, 5, 3], ["tools:chest", 6, 7, 1], ["tools:lantern", 7, 9, 0], ["tools:drying_rack", 3, 6, 0]]
 ## The yard (world cells): the porch, the smithy corner and the woodpile behind the house,
-## the rain barrel, the benches under the fruit trees, the signpost at the gate.
+## the rain barrel, the well by the path to the porch, the benches under the fruit trees, the
+## signpost at the gate.
 const YARD := [["tools:wooden_bench", 69, -74, 2], ["tools:lantern", 77, -75, 0], ["tools:lantern", 68, -75, 0],
 	["tools:forge", 57, -95, 0], ["tools:anvil", 60, -95, 0], ["tools:bloomery", 63, -95, 0], ["tools:kiln", 66, -95, 0],
 	["tools:drying_rack", 77, -95, 0], ["tools:rain_catcher", 81, -95, 0], ["tools:rain_barrel", 92, -77, 0],
 	["tools:rain_barrel", 59, -77, 0], ["tools:stone_bench", 80, -65, 2], ["tools:stone_bench", 86, -65, 2],
-	["tools:big_chest", 70, -95, 0]]
+	["tools:big_chest", 70, -95, 0], ["tools:well", 70, -71, 0]]
 ## The fruit trees and the berry bushes: [species id, x, z].
 const ORCHARD := [["plants:apple", 81, -63], ["plants:cherry", 86, -63], ["plants:apple", 91, -64],
 	["plants:cherry", 56, -92]]
@@ -140,7 +141,7 @@ const MANOR_STORES := [
 		["materials:cloth", 10], ["materials:leather", 6], ["resources:clay", 15]]],
 	[Vector3i(14, 1, 0), [["tools:pot", 3], ["plants:flatbread", 6], ["plants:peas", 10], ["materials:tar", 4]]],
 	[Vector3i(1, 1, 0), [["materials:cloth", 6], ["plants:linen_thread", 10], ["animals:wool_yarn", 8]]],
-	[Vector3i(21, 1, 0), [["plants:flatbread", 8], ["animals:roasted_meat", 4], ["tools:pot", 2]]],
+	[Vector3i(21, 1, 0), [["plants:flatbread", 8], ["animals:roasted_meat", 4], ["tools:pot", 2], ["tools:bucket", 2]]],
 	[Vector3i(22, 1, 0), [["plants:apple", 10], ["plants:cherry", 10], ["plants:primrose_tea", 3]]],
 	[Vector3i(22, 4, 0), [["animals:raw_meat", 6], ["animals:fat", 4]]],
 	[Vector3i(1, 12, 1), [["materials:gold_bar", 3], ["materials:silver_bar", 5], ["materials:amber", 2]]],
