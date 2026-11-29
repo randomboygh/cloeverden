@@ -2479,9 +2479,20 @@ func _test_tree_volumes() -> void:
 		for k in 2:
 			var cu: PackedFloat32Array = lk.parts[k].custom
 			for c in range(0, cu.size(), 4):
-				apart = apart and (int(cu[c]) % 8 == 4) == (k == 1)
+				apart = apart and (int(cu[c]) % 8 in [4, 5]) == (k == 1)
 		apart = apart and lk.parts[0].quads + lk.parts[1].quads == lk.quads
 	_check(apart, "the 3D trees' looks are their crowns' quads and their wood's apart")
+	# Its stumps (one a look, each cut over its foot, its wood ending with the cut's face) and its pieces of wood
+	# (p3d_wood.py), and a look's wood ends with the face of its cut, drawn while the tree falls.
+	var cuts := TreeVolumes.stumps.get(oak, []) as Array
+	var stumped: bool = cuts.size() == TreeVolumes.looks[oak].size()
+	for lk: Dictionary in cuts + TreeVolumes.looks[oak]:
+		var wcu: PackedFloat32Array = lk.parts[1].custom
+		stumped = stumped and wcu.size() >= 4 and int(wcu[wcu.size() - 4]) % 8 == 5
+	for st: Dictionary in cuts:
+		stumped = stumped and float(st.get("cut", 0.0)) > 0.0 and st.parts[0].quads == 0
+	_check(stumped, "the oak's 3D stumps are cut over their feet, each look's wood ends with its cut's face")
+	_check((TreeVolumes.pieces.get(oak, {}) as Dictionary).size() == 3, "the oak's 3D pieces: a log, a fallen and a broken trunk")
 	var w := WorldData.new(40, Vector2i(32, 32))
 	for z in 32:
 		for x in 32:
@@ -2655,6 +2666,8 @@ func _test_conifer_volumes() -> void:
 			var relief := 0
 			for c in range(0, wcu.size(), 4):
 				var bits := int(wcu[c]) >> 3
+				if int(wcu[c]) % 8 == 5:
+					continue
 				flags = flags and (bits & 2 != 0) == pine and (bits & 1 == 0 or pine)
 				relief += 1 if bits & 1 != 0 else 0
 			flags = flags and (relief > 0) == pine
@@ -2716,7 +2729,7 @@ func _test_broadleaf_volumes() -> void:
 			parts = parts and kinds.keys().size() == 2 and kinds.has(0) and kinds.has(2)
 			var wcu: PackedFloat32Array = lk.parts[1].custom
 			for c in range(0, wcu.size(), 4):
-				parts = parts and int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 == 0
+				parts = parts and (int(wcu[c]) % 8 == 5 or (int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 == 0))
 			var w: float = (crown.spheroid as PackedFloat32Array)[3]
 			var light := floorf(w / 4096.0) / 4.0 - 4.0
 			var lift := (w - floorf(w / 4096.0) * 4096.0) / 1000.0
@@ -2773,7 +2786,7 @@ func _test_broadleaf_volumes() -> void:
 			bare = bare and lk.parts[0].quads == 0 and lk.parts[1].quads == lk.quads
 			var wcu: PackedFloat32Array = lk.parts[1].custom
 			for c in range(0, wcu.size(), 4):
-				bare = bare and int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 != 0
+				bare = bare and (int(wcu[c]) % 8 == 5 or (int(wcu[c]) % 8 == 4 and (int(wcu[c]) >> 3) & 4 != 0))
 		_check(bare, "the dead tree has no crown, its wood outlined down to its twigs")
 		var w := WorldData.new(40, Vector2i(32, 32))
 		for z in 32:
@@ -2837,7 +2850,8 @@ func _test_willow_palm_volumes() -> void:
 			parts = parts and kinds.keys().size() == 2 and kinds.has(leaf) and kinds.has(2)
 			var wcu: PackedFloat32Array = lk.parts[1].custom
 			for c in range(0, wcu.size(), 4):
-				var bits := int(wcu[c]) >> 3
+				# A root's bit 8 (a falling tree leaves it in the ground) aside.
+				var bits := (int(wcu[c]) >> 3) & ~8
 				parts = parts and int(wcu[c]) % 8 == 4
 				if willow:
 					parts = parts and bits == 2

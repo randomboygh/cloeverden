@@ -121,7 +121,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   names a `volume` file (`volume.yaml`, written by `tools/art/trees/src/export_p3d.py` from its approved mockup: the
   oak, the spruce, the fir, the larch, the pine, the broadleaf species from the linden to the mangrove, the dead tree,
   wood alone, the willow and the two palms) is drawn as its tree laid out in 3D instead of its pictures, which
-  leave it out (`TreeSprites.build`'s `drawn`; a felled one still falls as its picture, `TreeHits`). The files are read
+  leave it out (`TreeSprites.build`'s `drawn`; its stumps, pieces and fall are 3D too, below). The files are read
   the first time the switch is on (`switch`, `use_materials`). Each look's mesh comes ready (its corners in the tree's
   own frame, 4 a quad, its crown's quads before its wood's): a chunk's trees are those turned by their turn and moved to
   their feet, appended into one mesh of two surfaces, the crowns' and the wood's, with no loop over the corners in
@@ -215,6 +215,23 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   crown's cells and the trunk's ring keep the look's own size until the 3D
   trees are the only ones (the plan's step 6). The shots that set the 3D trees against their mockups (`young-`,
   `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
+  Stumps, pieces of wood and the fall in 3D (all of them but the willow's and the palms', which stay pictures):
+  `export_p3d.py` cuts each look's tubes where `look.yaml`'s stump of its size stands (`p3d_wood.py`: `stump`, its
+  top at the picture's `top`), so `volume.yaml` has a stump a look (`stumps`, its `cut` over the foot) and three
+  pieces (`pieces`: `log`, `fallen` with its limbs laid on the ground, `broken` with sprouts on its stump), each a look
+  with its own `box`. A cut, a log's end and a break are a face (kind 5): one quad over its disc with its drawing under
+  the bark maps in `codes` (rings, sapwood, rim; the caster casts only the disc). A piece's wood (tube bit 32) has no
+  darker rim, which along a lying trunk's top read as a black stripe beside the outline (the user, 2026-11-29); its
+  twigs keep an outline as the dead tree's (bit 4); a root is bit 8. `TreeVolumes.look_at` gives a column its standing
+  tree, young tree, stump or piece; a stump grows its tree's own height, a piece lies as its look is. A felled 3D tree
+  falls as its own copy (`TreeHits._fall_3d`, `TreeVolumes.falling_mesh`: COLOR's alpha + `FALLING` 128, over the turn
+  and the own step) that the shader turns over the stump's cut (`falls` y, the cut grown as the tree) on one clock with
+  its crown (`fall_angle`, `fall_q` undoing it for a clump's map and a face's facing); its wood over the cut but its
+  roots, its chunk keeping the part under it until rebuilt with the stump (`CUT_ROOM`); the crown crushed on the
+  ground (`CRUSH_LOW`, `CRUSH_HEAP`, `CRUSH_SPREAD`: what falls under the foot's level + 0.7 is pressed into a heap
+  and pushed aside from the trunk); it fades out lying, its shadow going once half faded. At most 4 fall at once
+  (`TreeHits.FALLS`); more simply vanish. Shots: `stumps-g<n>[-f<frames>-v<way>-a<first>-n<rows>]`,
+  `pieces-g<n>-k<kind>` (`tools/shot.gd`, `--volume`).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that
