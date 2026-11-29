@@ -42,11 +42,13 @@ review sheets the user read.
 
 `src/p3d_ball.py` (the oak's crown: one bumpy body, its leaf clumps, the dark core), `src/p3d_spruce.py` (the spruce:
 one frond drawing laid along every branch of the tiers), `src/p3d_tubes.py` (the trunk, the limbs and the roots as
-tubes with the bark round them) and `src/p3d_conifers.py` (the fir and the larch in tiers as the spruce, the pine with
-tufts of the same frond at its twigs' ends, variant Б «пышнее») are the mockups the user approved in the threads
-«Сделать деревья псевдотрёхмерными», «Нарисовать стволы деревьев трубами» and «Сделать объёмными хвойные деревья»
-(2026-11-28; their review sheets and GIFs in the library's `survivium-builds/trees/pseudo-3d/` and
-`pseudo-3d-conifers/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). `src/export_p3d.py` builds each
+tubes with the bark round them), `src/p3d_conifers.py` (the fir and the larch in tiers as the spruce, the pine with
+tufts of the same frond at its twigs' ends, variant Б «пышнее») and `src/p3d_broadleaf.py` (the broadleaf species from
+the linden to the mangrove: the oak's rule on each one's own crown body with its leaf style's clumps; the dead tree's
+wood alone, its twigs outlined) are the mockups the user approved in the threads «Сделать деревья псевдотрёхмерными»,
+«Нарисовать стволы деревьев трубами», «Сделать объёмными хвойные деревья» and «Сделать объёмными лиственные деревья»
+(2026-11-28 and 29; their review sheets and GIFs in the library's `survivium-builds/trees/pseudo-3d/`,
+`pseudo-3d-conifers/` and `pseudo-3d-broadleaf/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). `src/export_p3d.py` builds each
 look of a species from them at its size and writes what the game draws it from in 3D
 (`content/plants/<key>/tree/volume.yaml` and a `volume:` line in its `look.yaml`; the format is in its docstring,
 `src/client/world/tree_volumes.gd` and `shaders/tree_volume.gdshader` read it). It differs from the mockups where the
@@ -57,5 +59,5 @@ thin top peeps between the top tiers), and a pine's wood carries which suns its 
 (`crown_shades`). From `tools/art/trees/src/`:
 
 ```
-python3 export_p3d.py <repo> [oak,spruce,fir,larch,pine]     # some 10 s a species
+python3 export_p3d.py <repo> [oak,spruce,fir,larch,pine,linden,...]     # some 10 s a species (KEYS: all 18)
 ```
