@@ -125,7 +125,8 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
           a mirror: leaf_rows, under the 8 modules in `codes`, `modules` counting them; the clump's bits LEAF_BIT 256
           x (1 + the row) + the place), the word in place of the
           curvature the leaf's way (x, z of the unit way in the tree's frame, each (v + 1) x 127.5 rounded, x + 256 z);
-          `young` and `sapling` the last blocks of the file
+          the willow's bunches of its small drawings (willow_sapling_look), a palm's leaf strips and no wood
+          (palm_sapling_look); `young` and `sapling` the last blocks of the file
 Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,...: KEYS] [--young | --sapling]
 (each species in a process of its own: the generator's modules keep state, some of it only a fresh process resets;
 --young builds only the young looks and puts them into the species' volume.yaml as it is, the rest kept; --sapling
@@ -1794,6 +1795,10 @@ def sapling_look(key, stage, v, place):
     where the way turns to the other side of the screen) packed in place of the curvature; a conifer's fronds (the
     leader, the whorls' with the light's slope, a pine cap's lit as its ball) scaled as the mockup draws them."""
     import p3d_sapling as SAP
+    if key in WILLOW:
+        return willow_sapling_look(stage, v)
+    if key in PALMS:
+        return palm_sapling_look(key, stage, v)
     out = []
     reach = []
     if key == 'oak' or key in BROADLEAF:
@@ -1823,16 +1828,53 @@ def sapling_look(key, stage, v, place):
                 out.append([*root, *way, sc, 1.0 if top else 0.0, 0.0, a])
             for q in (0.0, 0.5, 1.0):
                 reach.append(root + way * ln * q)
+    tubes = sapling_tubes(parts['tubes'], reach)
+    return dict(size=0.0, stage=stage, variant=v, cards=out, core=[], tubes=tubes,
+                reach=tight_spheroid(np.array(reach), 4.0))
+
+
+def sapling_tubes(tbs, reach):
+    """A sapling's stem and twigs (p3d_tubes.Tube) as tubes, kept down to YOUNG_MIN_R, as wide as the mockup draws them;
+    their rings' middles added to reach."""
     tubes = []
-    for k, tb in enumerate(parts['tubes']):
+    for k, tb in enumerate(tbs):
         idx = rings(tb.C, tb.r, *RING_STEP['limb'])
         idx = idx[tb.r[idx] >= YOUNG_MIN_R]
         if len(idx) < 2: continue
         along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(BARK_ROWS)
         tubes += tube_quads(tb.C[idx], tb.r[idx], sides_of(float(tb.r[idx].max()), 'limb'), along0=along0, wide=True)
         reach += list(tb.C[idx])
-    return dict(size=0.0, stage=stage, variant=v, cards=out, core=[], tubes=tubes,
+    return tubes
+
+
+SAPLING_VOID = 99.0         # a willow sapling's bunch keeps its dark backing all down (no void line: its mockup draws it)
+
+
+def willow_sapling_look(stage, v):
+    """The willow's sapling as its approved mockup lays it (p3d_young_willow_palms.willow_parts, plan A: the user's pick
+    2А, 2026-11-29): its stem and twig arches as tubes (sapling_tubes), each bunch a card of its small drawing
+    (WILLOW_SMALL: one strand, the top one capped) at its anchor, its normal the way out from the sapling's middle (the
+    mockup lights it by that), its backing all down (SAPLING_VOID)."""
+    import p3d_young_willow_palms as PYW
+    parts = PYW.willow_parts(stage, v)
+    cards, reach = [], []
+    for p, n, mod, cap in parts['bunches']:
+        cards.append([*p, *n, willow_small(mod['length'], mod['seed'], mod['flip'], cap), SAPLING_VOID])
+        reach += [p, p - np.array([0.0, float(mod['length']), 0.0])]
+    tubes = sapling_tubes(parts['tubes'], reach)
+    return dict(size=0.0, stage=stage, variant=v, cards=cards, core=[], tubes=tubes,
                 reach=tight_spheroid(np.array(reach), 4.0))
+
+
+def palm_sapling_look(key, stage, v):
+    """A palm's sapling as its approved mockup lays it (p3d_young_willow_palms.palm_sapling_leaves): its young leaves
+    from the ground, each a strip as a grown palm's (palm_leaf_cards), no wood."""
+    import p3d_young_willow_palms as PYW, palmtree22 as PT2, palm22 as P
+    PT2.ZS = P.ZS = 1.0
+    cards = palm_leaf_cards(PYW.palm_sapling_leaves(key, stage, v), np.array([0.0, 1.0, 0.0]))
+    pts = [c_[:3] for q in cards for c_ in q]
+    return dict(size=0.0, stage=stage, variant=v, cards=cards, core=[], tubes=[], heart=0.0,
+                reach=tight_spheroid(np.array(pts), 4.0))
 
 
 def with_leaf_rows(codes, place, rows):
@@ -1940,7 +1982,7 @@ def main():
     keys = args[0].split(',') if args else list(KEYS)
     if '--sapling' in sys.argv:
         for key in keys:
-            if key in BARE + WILLOW + PALMS:     # no sapling of the dead tree; the willow's and the palms' none yet
+            if key in BARE:     # no sapling of the dead tree
                 continue
             with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
                 looks = pool.starmap(sapling_look, [(key, st, v, None) for st in range(SAPLING_STAGES)

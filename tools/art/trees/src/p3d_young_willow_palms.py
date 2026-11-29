@@ -138,7 +138,7 @@ def willow_species():
 def willow_parts(stage, v, plan='a'):
     """The willow's sapling (WILLOW_STAGES) in its own frame: its wood (p3d_tubes.Tube: the stem as
     p3d_sapling.broadleaf_parts leans it, the twigs arching), its bunches (anchor, the way out from the sapling's middle
-    lighting it, hangmod22's module)."""
+    lighting it, hangmod22's module, whether it is capped)."""
     import p3d_tubes as PT, hangmod22 as HM
     st = (WILLOW_STAGES_B if plan == 'b' else WILLOW_STAGES)[stage]
     rng = random.Random(1009 * v + 7 * stage + sum(map(ord, 'willow')))
@@ -170,7 +170,7 @@ def willow_parts(stage, v, plan='a'):
     for i, (p, length, strands, cap) in enumerate(anchors):
         mod = HM.module(rng.choice(HM.SEEDS), flip=rng.random() < 0.5, length=length, kind='mix', nstr=strands,
                         spread=BUNCH_SPREAD, cap=cap)
-        bunches.append((p, unit(p - mid), mod))
+        bunches.append((p, unit(p - mid), mod, cap))
     return dict(tubes=tubes, bunches=bunches)
 
 
@@ -193,7 +193,7 @@ def willow_sapling(o):
         q = view(p); return SAP_OX + q[0], SAP_OY + q[2] - q[1]
     lift = PB.LIFT * WP.LIFT_K
     cards = []
-    for p, n, mod in parts['bunches']:
+    for p, n, mod, _cap in parts['bunches']:
         d = float(view(n) @ L)
         base = 4 if d > t.d1 else (3 if d > t.d2 else 2)
         tt = WP.hang_tones(mod, L, base == 2)

@@ -2686,18 +2686,27 @@ func _test_sapling_volumes() -> void:
 		if not TreeVolumes.young.has(sp):
 			_check(not TreeVolumes.sapling.has(sp), "%s's saplings are pictures as its young trees are" % s.id)
 			continue
-		# The willow's and the palms' young trees are 3D, their saplings still pictures (their 3D saplings come next).
-		if s.id in ["plants:willow", "plants:palm", "plants:fan_palm"]:
-			_check(not TreeVolumes.sapling.has(sp), "%s's saplings are pictures still" % s.id)
-			continue
+		# A palm's sapling is its young leaves from the ground alone, no stem.
+		var palm: bool = s.id in ["plants:palm", "plants:fan_palm"]
 		var mine: Array = TreeVolumes.sapling.get(sp, [])
 		var whole := mine.size() == TreeVolumes.SAPLING_STAGES * TreeLooks.VARIANTS
 		for lk: Dictionary in mine:
-			whole = whole and lk.parts[0].quads > 0 and lk.parts[1].quads > 0
-		_check(whole, "%s has a sapling look a stage and a variant, each its leaves and its stem" % s.id)
+			whole = whole and lk.parts[0].quads > 0 and (lk.parts[1].quads > 0) != palm
+		_check(whole, "%s has a sapling look a stage and a variant, each its leaves and its stem (a palm's no stem)" % s.id)
 		_check(Trunks.sapling_3d.has(sp) == TreeVolumes.sapling.has(sp), "%s's saplings are left to the 3D view" % s.id)
 		var yaml := Yaml.new()
 		var data: Variant = yaml.parse(Content.text(s.pictures.volume), s.pictures.volume)
+		if data is Dictionary and (palm or data.has("bunches")):
+			# The willow's bunches are cards of its own drawings (its small ones: export_p3d.WILLOW_SMALL), a palm's
+			# leaves strips as its grown leaves'.
+			var own := true
+			for lk: Dictionary in mine:
+				var cu: PackedFloat32Array = lk.parts[0].custom
+				for i in range(0, cu.size(), 4):
+					var k := int(cu[i])
+					own = own and k % 8 == (7 if palm else 6) and (palm or (k >> 3) < int(data.bunches[6]))
+			_check(own, "%s's sapling leaves are cards of its own kind, drawn in its codes" % s.id)
+			continue
 		if not data is Dictionary or not data.has("modules"):
 			continue
 		var m: Array = data.modules
