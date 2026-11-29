@@ -580,6 +580,10 @@ func _run() -> void:
 			# (<name>-s01.png and on) 0.2 s of the fall apart, however slowly the frames are drawn here.
 			var hits = main.effects.trees
 			for c: Vector3i in places.felling_at:
+				if shot.has("fall_way"):
+					# Struck from the other side of `fall_way` eighths of a turn (0 east, 2 south: toward the camera).
+					var way := Vector2.from_angle(int(shot.fall_way) * PI / 4.0)
+					hits._struck[Vector2i(c.x, c.z)] = (Vector3(c) + Vector3(0.5 - way.x, 0.0, 0.5 - way.y)) * CELL
 				Felling.fell(main.world, c + Vector3i(0, 1, 0), Vector2(0.3, -1.0))
 				main.chunks.on_cell_changed(c)
 			hits.set_process(false)

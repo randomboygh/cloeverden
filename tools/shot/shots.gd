@@ -1937,7 +1937,8 @@ static func pictured(name: String) -> Dictionary:
 
 ## A shot of the stumps felled trees leave (TreeLooks `stumps`) named
 ## `stumps-g<group 0..2: 7 species each>[-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>]
-## [-f<fell: the thick tree of each row standing, felled as the shot opens, shot after f ms>][-r (grass shown)]`:
+## [-f<fell: the thick tree of each row standing, felled as the shot opens, f frames 0.2 s apart>][-v<the way it
+## falls: eighths of a turn, 0 east, 2 toward the camera; away from the player by default>][-r (grass shown)]`:
 ## each species a row, its thick, middle and thin stump west to east, on bare ground, the grass hidden (unless `-r`),
 ## no interface. {} for another name.
 static func stumps(name: String) -> Dictionary:
@@ -1961,6 +1962,8 @@ static func stumps(name: String) -> Dictionary:
 				shot.snow = n / 100.0
 			"f":
 				shot.fell_after = n
+			"v":
+				shot.fall_way = n
 			"r":
 				# The grass shown (round the stumps' feet).
 				shot.hide.erase("chunks: grass")

@@ -323,9 +323,11 @@ static func stand_box(box: AABB) -> AABB:
 ## The trees of the chunk at x0, z0 drawn as pictures: [count, buffer] for a MultiMesh
 ## with colours and custom data (see the top), then the standing trees' instances by
 ## column (a felled one falls, TreeHits.fall). The standing trees of the species in `drawn`
-## (drawn in 3D instead, TreeVolumes) are only among the standing ones: a felled one falls as
-## its picture.
-static func build(w, x0: int, z0: int, drawn: Dictionary = {}) -> Array:
+## (drawn in 3D instead, TreeVolumes) are only among the standing ones (TreeHits.fall drops
+## them in 3D), and so are the stumps of the species in `stumps` and the pieces in `pieces`
+## ({species: {kind: ...}}, TreeVolumes' own).
+static func build(w, x0: int, z0: int, drawn: Dictionary = {}, stumps: Dictionary = {},
+		pieces: Dictionary = {}) -> Array:
 	var buf := PackedFloat32Array()
 	var count := 0
 	var standing := {}
@@ -358,7 +360,7 @@ static func build(w, x0: int, z0: int, drawn: Dictionary = {}) -> Array:
 		if i < 0:
 			continue
 		var species: int = w.trees[col]
-		if not stump_places.has(species):
+		if not stump_places.has(species) or stumps.has(species):
 			continue
 		var s: Dictionary = Trees.SPECIES[species]
 		var st: Dictionary = s.pictures.stumps[i]
@@ -375,7 +377,8 @@ static func build(w, x0: int, z0: int, drawn: Dictionary = {}) -> Array:
 		if kind < 0:
 			continue
 		var species: int = w.trees[col]
-		if not piece_tables.has(species) or not piece_tables[species].has(kind):
+		if not piece_tables.has(species) or not piece_tables[species].has(kind) \
+				or (pieces.has(species) and pieces[species].has(kind)):
 			continue
 		var p := Vector3(col.x + 0.5, foot[0], col.y + 0.5) * CELL
 		buf.append_array([1.0, 0.0, 0.0, p.x, 0.0, 1.0, 0.0, p.y, 0.0, 0.0, 1.0, p.z])
