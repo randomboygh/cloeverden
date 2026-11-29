@@ -476,6 +476,8 @@ static func table_candle() -> VoxelModel:
 	# The handle ring to the east.
 	m.set_voxel(Vector3i(6, 1, 4), IRON)
 	m.set_voxel(Vector3i(6, 0, 4), IRON)
+	return m
+
 
 ## Colours of book spines: muted cloth and leather.
 const SPINES := [Color(0.55, 0.22, 0.18), Color(0.25, 0.32, 0.5), Color(0.3, 0.42, 0.25), Color(0.7, 0.55, 0.25),
