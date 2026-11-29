@@ -7,8 +7,10 @@ extends RefCounted
 ## meshes, all of a chunk's trees one mesh (build) of two surfaces, the crowns' and the wood's, drawn
 ## by tree_volume.gdshader (its light, the sun's shadow, the wind, the window round the player, the fog): the crowns by
 ## the shader as it is, the wood by its TUBES copy, whose next pass (TUBES and OUTLINE) draws the outline round all
-## the wood together, and their shadows by its CASTER copy into the sun's shadow map (variant). A species without the
-## file, a stump, a piece of wood and a falling tree stay pictures.
+## the wood together, and their shadows by its CASTER copy into the sun's shadow map (variant). So are the stump a
+## felled tree leaves (Growth.stump_look), the pieces of wood lying in the woods (Growth.piece_look) and a felled tree
+## falling (falling_mesh, TreeHits.fall): its own copy turned over by the shader about its stump's cut. A species
+## without the file stays pictures.
 ##
 ## Each look's mesh comes ready from the file (its corners in the tree's own frame, see export_p3d.py): a tree is it
 ## turned by its turn (Growth.turn_of) and moved to its foot, and the trees of a chunk are those appended, with no loop
@@ -44,6 +46,8 @@ const ATLAS_W := 1024
 const MAX_QUADS := 1 << 16
 ## A sapling's stages (Plants.stage: the sprout, the shoot), each with its looks' variants (volume.yaml `sapling`).
 const SAPLING_STAGES := 2
+## Added to a falling tree's turn in its corners' COLOR.a (falling_mesh; tree_volume.gdshader's FALLING).
+const FALLING := 128
 ## World units the shader lays a card out past its place (a clump's half side and LIFT, the wind): the margin
 ## of a chunk's culling box.
 const CARD_ROOM := 1.2
@@ -71,6 +75,11 @@ static var sapling := {}
 ## Whether each tree grows its own height (Growth.own_scale); the shots that set the 3D trees against their mockups
 ## turn it off (tools/shot.gd: a row of young trees, the pictured trees' looks).
 static var own_heights := true
+## Species index -> its stumps (one a look, in their order: a size's two variants, export_p3d.py), each a look as
+## looks' with `cut` (its height over the foot, world units) and `box` (radius, lowest, highest y: its corners' reach).
+static var stumps := {}
+## Species index -> {piece kind (Growth.PIECE_*) -> its look, as stumps' without `cut`}.
+static var pieces := {}
 ## Species index -> the drawing its looks use (an index of the shader's arrays: a frond's or a set of modules'; 0 for
 ## a bare tree, which has none).
 static var drawing := {}
@@ -143,6 +152,8 @@ static func setup() -> bool:
 	looks.clear()
 	young.clear()
 	sapling.clear()
+	stumps.clear()
+	pieces.clear()
 	drawing.clear()
 	bark.clear()
 	_uniforms.clear()
@@ -172,6 +183,22 @@ static func setup() -> bool:
 		var bs: Variant = data.get("bunches")
 		var bunch := Vector3(float(bs[2]), float(bs[3]), float(bs[5])) if bs is Array and bs.size() >= 8 else Vector3.ZERO
 		var mine := _looks(data.looks, frond, bunch)
+		# Its stumps and its pieces of wood (p3d_wood.py), all or none.
+		var cuts := []
+		for l: Variant in data.get("stumps", []):
+			var lk := _look(l, frond, bunch) if l is Dictionary else {}
+			if lk.is_empty():
+				cuts.clear()
+				break
+			lk.cut = float(l.get("cut", 0.0))
+			cuts.append(lk)
+		var lying := {}
+		var pd: Variant = data.get("pieces", {})
+		for kind in TreeLooks.PIECES.size():
+			var l: Variant = pd.get(TreeLooks.PIECES[kind]) if pd is Dictionary else null
+			var lk := _look(l, frond, bunch) if l is Dictionary else {}
+			if not lk.is_empty():
+				lying[kind] = lk
 		if mine.is_empty():
 			push_warning("tree volumes: the looks of %s do not match their quads" % p.volume)
 			continue
@@ -211,6 +238,10 @@ static func setup() -> bool:
 			young[i] = little
 		if not sap.is_empty():
 			sapling[i] = sap
+		if cuts.size() == mine.size():
+			stumps[i] = cuts
+		if not lying.is_empty():
+			pieces[i] = lying
 		bark[i] = pics.size()
 		barks.append(data.bark)
 		# A broadleaf's crown lumps' normal maps: where in its codes, how many a row (none: 0, the oak's rule), how
@@ -224,7 +255,7 @@ static func setup() -> bool:
 		# radius) and its leaves.
 		var tone := Color(TreeSprites.ramp_rows.get(i, 0) / 255.0, drawing[i] / 255.0, bark[i] / 255.0, 0.0)
 		var leaves := leaf_word(data)
-		for lk: Dictionary in mine + little + sap:
+		for lk: Dictionary in mine + little + sap + cuts + lying.values():
 			var r: Vector3 = lk.reach
 			var one := PackedFloat32Array([r.x, r.y, r.z, leaves]).to_byte_array()
 			for part: Dictionary in lk.parts:
@@ -311,28 +342,40 @@ static func setup() -> bool:
 static func _looks(list: Array, frond: Vector3, bunch := Vector3.ZERO) -> Array:
 	var mine := []
 	for l: Variant in list:
-		if not l is Dictionary or not l.get("reach") is Array or (l.reach as Array).size() != 3:
+		var lk := _look(l, frond, bunch) if l is Dictionary else {}
+		if lk.is_empty():
 			return []
-		var r: Array = l.reach
-		var quads := int(l.get("quads", 0))
-		var wood := int(l.get("tubes", -1))
-		var pos := Marshalls.base64_to_raw(str(l.get("pos", ""))).to_vector3_array()
-		var nrm := Marshalls.base64_to_raw(str(l.get("nrm", ""))).to_vector3_array()
-		var uv := Marshalls.base64_to_raw(str(l.get("uv", ""))).to_vector2_array()
-		var custom := Marshalls.base64_to_raw(str(l.get("custom", ""))).to_float32_array()
-		var n := pos.size()
-		# The wood's quads last (export_p3d.py): a tube's kind (CUSTOM0.x) is 4.
-		var cut := (quads - wood) * 4
-		if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or wood <= 0 \
-				or wood > quads or int(custom[cut * 4]) % 8 != 4 or (cut > 0 and int(custom[cut * 4 - 4]) % 8 == 4):
-			return []
-		var parts := []
-		for b: Vector3i in [Vector3i(0, cut, quads - wood), Vector3i(cut, n, wood)]:
-			parts.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y),
-				"uv": uv.slice(b.x, b.y), "custom": custom.slice(b.x * 4, b.y * 4)})
-		mine.append({"quads": quads, "reach": Vector3(float(r[0]), float(r[1]), float(r[2])), "parts": parts,
-			"frond": frond, "bunch": bunch})
+		mine.append(lk)
 	return mine
+
+
+## A look of volume.yaml (a tree's, a stump's, a piece's: export_p3d.py) as `looks` keeps it, {} when it cannot be
+## read: its crown's quads (cards, core) first, the wood's (tubes, then the faces of its cuts) last.
+static func _look(l: Dictionary, frond: Vector3, bunch := Vector3.ZERO) -> Dictionary:
+	var r: Variant = l.get("reach")
+	var quads := int(l.get("quads", 0))
+	var wood := int(l.get("tubes", -1))
+	if not r is Array or r.size() != 3:
+		return {}
+	var pos := Marshalls.base64_to_raw(str(l.get("pos", ""))).to_vector3_array()
+	var nrm := Marshalls.base64_to_raw(str(l.get("nrm", ""))).to_vector3_array()
+	var uv := Marshalls.base64_to_raw(str(l.get("uv", ""))).to_vector2_array()
+	var custom := Marshalls.base64_to_raw(str(l.get("custom", ""))).to_float32_array()
+	var n := pos.size()
+	# The wood's quads last (export_p3d.py): its first a tube's (CUSTOM0.x: kind 4 + 8 x its bits).
+	var cut := (quads - wood) * 4
+	if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or wood <= 0 \
+			or wood > quads or int(custom[cut * 4]) % 8 != 4 or (cut > 0 and int(custom[cut * 4 - 4]) % 8 == 4):
+		return {}
+	var parts := []
+	for b: Vector3i in [Vector3i(0, cut, quads - wood), Vector3i(cut, n, wood)]:
+		parts.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y),
+			"uv": uv.slice(b.x, b.y), "custom": custom.slice(b.x * 4, b.y * 4)})
+	var box: Variant = l.get("box")
+	var reach := Vector3(float(r[0]), float(r[1]), float(r[2]))
+	return {"quads": quads, "reach": reach, "parts": parts, "frond": frond, "bunch": bunch,
+		"box": Vector3(float(box[0]), float(box[1]), float(box[2])) if box is Array and box.size() == 3
+			else Vector3(reach.z, 0.0, reach.x + reach.y)}
 
 
 ## A look's leaves for the shader (CUSTOM1.w, tree_volume.gdshader's leaf_lift and leaf_light): its clumps' lift as a
@@ -471,26 +514,16 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		return null
 	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new()]
 	var quads := 0
-	var foot := [0]
-	var box := [Vector3.INF, -Vector3.INF]
+	var foot := [0, true]
+	var bounds := [Vector3.INF, -Vector3.INF]
 	for c: Vector2i in w.tree_chunks.get(WorldCells.chunk_key(x0, z0), {}):
-		var species: int = w.trees.get(c, -1)
-		if not looks.has(species):
-			continue
-		var lk: Dictionary
-		var i := Growth.standing_look(w, c, foot)
-		if i >= 0:
-			lk = looks[species][i]
-		elif young.has(species):
-			i = Growth.young_look(w, c, foot)
-			if i < 0:
-				continue
-			lk = young[species][i]
-		else:
+		var lk := look_at(w, c, foot)
+		if lk.is_empty():
 			continue
 		if quads + lk.quads > MAX_QUADS:
 			break
-		_lay(surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL, box)
+		_lay(surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL,
+			own_step_at(c) if foot[1] else Growth.OWN_LOOK, bounds)
 		quads += lk.quads
 	# The saplings on its beds (WorldData.fields) standing on a bed's top.
 	var beds: Dictionary = w.fields.get(WorldCells.chunk_key(x0, z0), {})
@@ -501,7 +534,7 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 			continue
 		if quads + lk.quads > MAX_QUADS:
 			break
-		_lay(surfaces, lk, c, Vector3(at.x + 0.5, at.y + 1, at.z + 0.5) * CELL, box)
+		_lay(surfaces, lk, c, Vector3(at.x + 0.5, at.y + 1, at.z + 0.5) * CELL, own_step_at(c), bounds)
 		quads += lk.quads
 	if quads == 0:
 		return null
@@ -515,24 +548,25 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		if k < _mats.size():
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _mats[k])
 	# What the shader lays round the corners (the cards, the wind) stays inside the crowns' spheroids.
-	mesh.custom_aabb = AABB(box[0], box[1] - box[0])
+	mesh.custom_aabb = AABB(bounds[0], bounds[1] - bounds[0])
 	return mesh
 
 
-## Lays look `lk` of the tree (or the sapling) in column `c`, its foot at `p`, into a chunk's surfaces, turned its turn
-## (Growth.turn_of) and grown its own height (Growth.own_scale: its corners that much farther from its foot, its
-## normals only turned; the shader scales what CUSTOM keeps in the look's own sizes by the step in COLOR's alpha); the
-## mesh's box [lo, hi] takes in its spheroid, as large, never smaller (a card keeps its pixels when its tree is lower).
-static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vector3, box: Array) -> void:
+## Lays look `lk` of the tree, its stump, the piece of wood or the sapling in column `c`, its foot at `p`, into a chunk's
+## surfaces, turned its turn (Growth.turn_of) and grown to `step` of its own height (Growth.own_scale: its corners that
+## much farther from its foot, its normals only turned; the shader scales what CUSTOM keeps in the look's own sizes by
+## the step in COLOR's alpha); the mesh's box `bounds` [lo, hi] takes in the crown's spheroid, as large, never smaller
+## (a card keeps its pixels when its tree is lower), and the stump's or the piece's own box.
+static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vector3, step: int, bounds: Array) -> void:
 	var turn := Growth.turn_of(c)
-	var step := Growth.own_step(c) if own_heights else Growth.OWN_LOOK
 	var grown := Growth.own_of(step)
 	var turned := Basis(Vector3.UP, -turn * PI / 4.0)
 	for k in surfaces.size():
 		surfaces[k].add(lk.parts[k], Transform3D(turned * grown, p), turned, Vector2(p.x, p.z), turn + 8 * step)
 	var r: Vector3 = lk.reach * maxf(grown, 1.0)
-	box[0] = (box[0] as Vector3).min(p + Vector3(-r.z, 0.0, -r.z))
-	box[1] = (box[1] as Vector3).max(p + Vector3(r.z, r.x + r.y, r.z))
+	var b: Vector3 = lk.box * grown
+	bounds[0] = (bounds[0] as Vector3).min(p + Vector3(-maxf(r.z, b.x), minf(0.0, b.y), -maxf(r.z, b.x)))
+	bounds[1] = (bounds[1] as Vector3).max(p + Vector3(maxf(r.z, b.x), maxf(r.x + r.y, b.z), maxf(r.z, b.x)))
 
 
 ## The look of sapling record `f` (WorldData.fields) in column `col` drawn in 3D, {} for none: a sapling not grown a
@@ -546,6 +580,85 @@ static func sapling_look(f: Array, col: Vector2i) -> Dictionary:
 		return {}
 	var st := clampi(Plants.stage(str(f[0]), float(f[1])), 0, SAPLING_STAGES - 1)
 	return sapling[species][st * TreeLooks.VARIANTS + Growth.variant_of(col)]
+
+
+## What column `col` shows in 3D, {} for nothing: its standing tree's look, else its young tree's, else its stump,
+## else the piece of wood lying there, of a species drawn in 3D; the foot's level in foot[0], and in foot[1] whether
+## it grows its tree's own height (a tree, a stump; a piece lies as its look is).
+static func look_at(w, col: Vector2i, foot: Array) -> Dictionary:
+	var species: int = w.trees.get(col, -1)
+	if not looks.has(species):
+		return {}
+	foot[1] = true
+	var i := Growth.standing_look(w, col, foot)
+	if i >= 0:
+		return looks[species][i]
+	if young.has(species):
+		i = Growth.young_look(w, col, foot)
+		if i >= 0:
+			return young[species][i]
+	i = Growth.stump_look(w, col, foot)
+	if i >= 0 and stumps.has(species):
+		return stumps[species][mini(i * TreeLooks.VARIANTS + Growth.variant_of(col), stumps[species].size() - 1)]
+	foot[1] = false
+	i = Growth.piece_look(w, col, foot)
+	if i >= 0 and pieces.has(species) and pieces[species].has(i):
+		return pieces[species][i]
+	return {}
+
+
+## How many times its look's height the tree of column `col` grew (Growth.own_scale; 1 while own_heights is off),
+## its stump's too.
+static func grown_at(col: Vector2i) -> float:
+	return Growth.own_of(own_step_at(col))
+
+
+## The step of its own height the tree of column `col` is drawn at (build).
+static func own_step_at(col: Vector2i) -> int:
+	return Growth.own_step(col) if own_heights else Growth.OWN_LOOK
+
+
+## The stump column `col` shows, {} for none (look_at).
+static func stump_at(w, col: Vector2i) -> Dictionary:
+	var species: int = w.trees.get(col, -1)
+	var i := Growth.stump_look(w, col)
+	if i < 0 or not stumps.has(species):
+		return {}
+	return stumps[species][mini(i * TreeLooks.VARIANTS + Growth.variant_of(col), stumps[species].size() - 1)]
+
+
+## The look (an index of looks[species]) of the standing tree TreeSprites.build gave `data` (its instance: its place
+## in the pictures' atlas, data[16..17]), -1 for none.
+static func look_of(species: int, data: PackedFloat32Array) -> int:
+	if not looks.has(species) or not TreeSprites.places.has(species) or data.size() < 20:
+		return -1
+	var place: Vector2i = TreeSprites.places[species]
+	var all: Array = Trees.SPECIES[species].pictures.looks
+	for i in mini(all.size(), looks[species].size()):
+		if place.x + int(all[i].x) == int(data[16]) and place.y + int(all[i].y) == int(data[17]):
+			return i
+	return -1
+
+
+## One falling tree's mesh (TreeHits.fall): look `i` of `species` at `foot` turned `turn` eighths and grown to step
+## `step` of its own height (as build draws it), its corners marked its own (COLOR.a: + FALLING, tree_volume.gdshader's
+## `mine`), so the shader turns it over its stump's cut.
+static func falling_mesh(species: int, i: int, foot: Vector3, turn: int, step: int) -> ArrayMesh:
+	var lk: Dictionary = looks[species][i]
+	var turned := Basis(Vector3.UP, -turn * PI / 4.0)
+	var t := Transform3D(turned * Growth.own_of(step), foot)
+	var mesh := ArrayMesh.new()
+	for k in 2:
+		var s := _Surface.new()
+		s.add(lk.parts[k], t, turned, Vector2(foot.x, foot.z), turn + 8 * step + FALLING)
+		if s.quads == 0:
+			continue
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s.arrays(_quads), [], {},
+			(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+			| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+		if k < _mats.size():
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _mats[k])
+	return mesh
 
 
 ## A surface of a chunk's mesh as its trees' parts are appended to it (build): the part of a look turned, grown and
