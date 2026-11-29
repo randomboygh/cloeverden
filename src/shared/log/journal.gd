@@ -66,6 +66,8 @@ static var _flushed_at := 0
 static var _logger: JournalLogger = null
 ## Texts that would name the player's computer (its user's folders), written short.
 static var _scrub := []
+## 1 when the entries about the player are printed too (_echoes), -1 not yet known.
+static var _echo := -1
 ## Errors and warnings of this run.
 static var errors := 0
 static var warnings := 0
@@ -80,6 +82,7 @@ static func begin(role: String, header: String) -> void:
 	if path != "":
 		return
 	_role = role
+	_echo = -1
 	started_at = Time.get_datetime_string_from_system(false, true)
 	for p: String in [OS.get_user_data_dir(), OS.get_environment("HOME"), OS.get_environment("USERPROFILE")]:
 		if p.length() > 3:
@@ -120,10 +123,12 @@ static func debug(cat: String, text: String, detail := false) -> void:
 
 
 ## Adds an entry; ERROR, WARN and INFO are printed too, as before the journal (the engine's
-## log and the server's terminal show them), errors and warnings to stderr.
+## log and the server's terminal show them), errors and warnings to stderr; an entry about
+## the player only where the print is not kept (_echoes).
 static func add(level: String, cat: String, text: String, detail := false) -> void:
+	text = scrub(text)
 	_put([Time.get_ticks_msec(), level, cat, text, detail])
-	if level != DEBUG:
+	if level != DEBUG and (not detail or _echoes()):
 		if _logger != null:
 			_logger.echo_thread = OS.get_thread_caller_id()
 		if level == INFO:
@@ -136,11 +141,27 @@ static func add(level: String, cat: String, text: String, detail := false) -> vo
 		flush()
 
 
-## From JournalLogger: what the engine said, any thread; never prints or writes.
-static func _from_engine(level: String, cat: String, text: String) -> void:
+## The entries about the player are printed in the browser (its console is not kept), by a
+## server of its own (its terminal is its owner's) and in a headless run (the tests); in the
+## player's game on a computer or a phone the engine's log file (user://logs) would keep
+## them past the run, and «Аналитика» shows its end (LastLog).
+static func _echoes() -> bool:
+	if _echo < 0:
+		_echo = 1 if _role == "server" or OS.has_feature("web") or DisplayServer.get_name() == "headless" else 0
+	return _echo == 1
+
+
+## `text` with the user's folders (they would name the player's computer) written "~"
+## (once begin found them).
+static func scrub(text: String) -> String:
 	for p: String in _scrub:
 		text = text.replace(p, "~")
-	_put([Time.get_ticks_msec(), level, cat, text, false])
+	return text
+
+
+## From JournalLogger: what the engine said, any thread; never prints or writes.
+static func _from_engine(level: String, cat: String, text: String) -> void:
+	_put([Time.get_ticks_msec(), level, cat, scrub(text), false])
 
 
 static func _put(e: Array) -> void:

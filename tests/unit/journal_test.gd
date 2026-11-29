@@ -11,6 +11,7 @@ const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
 func run() -> void:
 	_test_entries()
 	_test_engine()
+	_test_private()
 	_test_file()
 	_test_runs()
 
@@ -50,6 +51,29 @@ func _test_engine() -> void:
 		"a print comes in as the engine's message, the journal's echo does not: %s" % [got])
 	_check(got.size() == 2 and got[1][0] == "W" and got[1][2].begins_with("a warning pushed (at ")
 		and got[1][2].contains("journal_test.gd:"), "a pushed warning comes in with the script's place: %s" % [got])
+
+
+## The player's details reach no print that is kept: in a computer's or a phone's game (the
+## engine's log file) an entry about the player is not printed; the user's folders are cut out
+## of the entries.
+func _test_private() -> void:
+	var got := []
+	var logger := JournalLogger.new()
+	logger.sink = func(_level: String, _cat: String, text: String) -> void: got.append(text)
+	OS.add_logger(logger)
+	var echo: int = Journal._echo
+	Journal._echo = 0
+	Journal.info("net", "joining ws://10.0.0.1:7777 as someone", true)
+	Journal.info("net", "joined")
+	Journal._echo = echo
+	OS.remove_logger(logger)
+	_check(got == ["joined"], "where the print is kept an entry about the player is not printed: %s" % [got])
+	var scrub: Array = Journal._scrub
+	Journal._scrub = ["/home/someone"]
+	Journal.warn("save", "cannot open /home/someone/worlds/a.save")
+	Journal._scrub = scrub
+	var last: Array = Journal.entries(false, 0, "W")[-1]
+	_check(last[3] == "cannot open ~/worlds/a.save", "the user's folders are cut out of the entries: %s" % [last])
 
 
 ## The run's file: each anonymous line written (the details never), the end said.

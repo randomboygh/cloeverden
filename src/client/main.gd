@@ -993,14 +993,15 @@ func _report_fps(delta: float) -> void:
 		Journal.info("perf", "fps %d | %s" % [Engine.get_frames_per_second(), hud.perf.summary().replace("\n", " | ")])
 
 
-## F3: prints the view and UI layout and the player state to the log.
+## F3: prints the view and UI layout and the player state to the log (the player's place:
+## an entry about the player, Journal's detail).
 func print_debug() -> void:
 	var r: Dictionary = hud.debug_rects()
 	var p: Vector3 = player.position if player != null else Vector3.ZERO
 	Journal.info("ui", "debug: screen %s, density %.2f, image %s x%.2f, ui %s, ui scale %.2f, stick %s, buttons %s, jump %s, hotbar %s, menu %s, test %s, season %s, player (%.2f, %.2f, %.2f), season now %s, touch %s, stick value (%.2f, %.2f)" % [
 		get_viewport().get_visible_rect().size, DisplayServer.screen_get_scale(), view.viewport.size,
 		view.view_scale, view.safe_rect, hud.scale.x, r.stick, r.buttons, r.jump, r.hotbar, r.menu, r.test, r.season,
-		p.x, p.y, p.z, Clock.SEASON_IDS[clock.season], controls.touch, hud.stick.value.x, hud.stick.value.y])
+		p.x, p.y, p.z, Clock.SEASON_IDS[clock.season], controls.touch, hud.stick.value.x, hud.stick.value.y], true)
 
 
 # --- Setup -----------------------------------------------------------------

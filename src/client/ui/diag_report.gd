@@ -304,7 +304,7 @@ func _last_run(tail: Array) -> Array:
 		out.append_array(serious.values())
 		out.append(LAST_LINES_HEAD)
 		tail.append_array(anon.slice(maxi(0, anon.size() - LAST_LINES)))
-	var engine := LastLog.tail()
+	var engine := Journal.scrub(LastLog.tail())
 	if engine != "":
 		out.append("The engine's log of it%s, %s" % [" (it crashed)" if LastLog.crashed else "", engine])
 	return out if not out.is_empty() else ["[no_log_yet]"]

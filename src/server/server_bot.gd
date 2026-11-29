@@ -189,7 +189,7 @@ func _start(kind: String) -> void:
 				_hold(_weapon)
 	if task != "":
 		var p: Vector3 = who.position
-		Journal.info("game", "bot %s: %s at (%d, %d)" % [who.player_name, kind, floori(p.x / CELL), floori(p.z / CELL)])
+		Journal.info("game", "bot %s: %s at (%d, %d)" % [who.player_name, kind, floori(p.x / CELL), floori(p.z / CELL)], true)
 
 
 ## The way to `to` (world units), and a new task when the body has not moved for a while.

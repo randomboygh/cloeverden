@@ -15,12 +15,15 @@ an entry is `[ms from the start, level, category, text, detail]`.
   `perf`, `ui`, `sound`, `input`, `game`, `act`, `report`, `view`, and from the engine `engine`, `script`,
   `shader`).
 - `detail`: the entry tells of the player (the world's seed, the place, the server's address, the actions, the
-  messages with names). Only «Help improve the game» shows such entries; the rest is anonymous.
+  messages with names). Only «Help improve the game» shows such entries; the rest is anonymous. Such an entry is
+  printed only where the print is not kept (`Journal._echoes`: the browser's console, a server of its own, a
+  headless run); in the player's game on a computer or a phone the engine's log file would keep it past the run.
+  A password is never told.
 - The engine's messages come in through `journal_logger.gd` (Godot 4.5's `Logger`, `OS.add_logger`): every
   `print` that is not the journal's own echo, the engine's errors and warnings, the scripts' runtime errors and the
   shaders' failures, with the script's frames (`push_error` names the GDScript line, not `variant_utility.cpp`).
-  The user's folders are cut out of their texts (`~`). It may be called from any thread: it only appends, under a
-  mutex.
+  The user's folders are cut out of their texts and of every entry (`Journal.scrub`, `~`). It may be called from
+  any thread: it only appends, under a mutex.
 - Memory: the last `KEEP` (4000) entries. File: `user://journal/<date>-<time>-<role>.log`, only the anonymous
   entries (never `detail`), the last `RUNS` (3) of each role (`client`, `server` for a server of its own), the
   oldest removed at `begin`. Written every `FLUSH_MS` (10 s; 60 s in the browser, where each write stores the
@@ -65,7 +68,7 @@ tabs of `DiagReport.TABS`, as tall as the settings, a long tab scrolling; their 
 | Analytics | System | the build, the device (model, screen, window, GPU, driver), the language and graphics settings, the usual frame and its parts, draw calls, objects, memory, chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count |
 | | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first; «Clear the log» |
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
-| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail), then the end of the engine's log of it (`LastLog`, PC and Android) |
+| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out) |
 | Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address |
 | | Mods | the mods on, their versions and bundles, the files' hash |
 | | Settings | every setting a line, the test settings changed |

@@ -595,7 +595,10 @@ func _start() -> void:
 	if not _worlds.is_empty() and _worlds[_world].get("fresh", false):
 		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
 		game.save.replace_world(s.seed_value, s.settings)
-	Journal.info("server", "host: %s" % [s])
+	# The journal never keeps the password; the rest names the host and the world (detail).
+	var told := s.duplicate()
+	told.password = "(set)" if str(s.password) != "" else ""
+	Journal.info("server", "host: %s" % [told], true)
 	game.link.host_server(s)
 
 
