@@ -26,7 +26,7 @@ spoils inside (`Placed.spoil`). Since 2026-11-23 the bundle also has a chair (pl
 two cells long), a stone table, a stone and an iron bed (`bedding` 2.0 and 2.5), an iron safe (keeps like a
 cupboard), a hide rug, a brine tub (`keeps` 0.2) and a Dutch stove (`brick_stove`: a hearth one cell square, two
 high, its fire hidden inside, no `serves`); the hide for a wall and the framed flower (`plants:flower_frame`) hang
-on a wall like the notice board (`wall`, `Placed.ON_WALL`; models one voxel thick on the cell's north edge). A door
+on a wall like the notice board (`wall`, `Placed.ON_WALL`; models one voxel thick on the cell's north edge). Since 2026-11-29: a bookcase (one cell, two high) and a wide bookcase (2×2), open shelves of books drawn in the model that keep nothing (the user's pick), and a wall shelf (`wall`) with books and a jug. A door
 wreath (an item with `wreath`) held in the hand is hung on a door at a tap (`Placed.swing` → `hang_wreath`): the door
 keeps it (`wreath` in its record and save), Props draws it on the door's first leaf (`_with_wreath`) so it swings with
 the door, and the door taken up gives it back. **Things on a table** (2026-11-29, the manor's additions; the user's

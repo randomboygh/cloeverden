@@ -122,3 +122,22 @@
   makes: door_wreath
   needs: {resources:branch: 3, materials:cord: 1}
   time: 3
+# The bookcases and the wall shelf from planks at the workbench; the books on them come with the furniture.
+- id: bookcase
+  title: "[tools.recipes.bookcase]"
+  makes: bookcase
+  needs: {materials:planks: 6}
+  at: workbench
+  time: 8
+- id: wide_bookcase
+  title: "[tools.recipes.wide_bookcase]"
+  makes: wide_bookcase
+  needs: {materials:planks: 10}
+  at: workbench
+  time: 12
+- id: wall_shelf
+  title: "[tools.recipes.wall_shelf]"
+  makes: wall_shelf
+  needs: {materials:planks: 2, materials:cord: 1}
+  at: workbench
+  time: 3

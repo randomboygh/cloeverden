@@ -47,6 +47,12 @@ static func prop(model: String):
 			return stone_table()
 		"iron_safe":
 			return iron_safe()
+		"bookcase":
+			return bookcase(1)
+		"wide_bookcase":
+			return bookcase(2)
+		"wall_shelf":
+			return wall_shelf()
 	return null
 
 
@@ -470,4 +476,70 @@ static func table_candle() -> VoxelModel:
 	# The handle ring to the east.
 	m.set_voxel(Vector3i(6, 1, 4), IRON)
 	m.set_voxel(Vector3i(6, 0, 4), IRON)
+	return m
+
+
+## Colours of book spines: muted cloth and leather.
+const SPINES := [Color(0.55, 0.22, 0.18), Color(0.25, 0.32, 0.5), Color(0.3, 0.42, 0.25), Color(0.7, 0.55, 0.25),
+	Color(0.45, 0.3, 0.2), Color(0.26, 0.22, 0.24), Color(0.78, 0.72, 0.58), Color(0.42, 0.24, 0.36)]
+
+
+## A row of books standing on a shelf from voxel `x0` to `x1` (not counting it), their feet at `y`, their spines
+## facing south at `front`, at most `tall` voxels high; `seed` varies the colours, heights and gaps of the row.
+static func _books(m: VoxelModel, x0: int, x1: int, y: int, front: int, tall: int, seed: int) -> void:
+	for x in range(x0, x1):
+		var h := (x * 7 + seed * 13 + x * x * 3) % 11
+		if h == 0:
+			continue
+		var c: Color = SPINES[(x * 5 + seed * 3 + h) % SPINES.size()]
+		var top := y + tall - (h % 3 if tall > 2 else 0)
+		for yy in range(y, top):
+			for z in range(front - 2, front + 1):
+				var k := 1.0 if z == front else 0.8
+				if z == front and yy == top - 2 and top - y >= 3:
+					k = 1.35
+				m.set_voxel(Vector3i(x, yy, z), c * k)
+
+
+## A bookcase `w` cells wide, two cells tall, facing south: plank sides and back, three shelves of books with
+## coloured spines set a voxel in from the front, a cornice on top; the wide one has a post down the middle.
+static func bookcase(w: int) -> VoxelModel:
+	var m := VoxelModel.new()
+	var n := w * 8
+	# The cupboard's wood and shade (VoxelArt.cupboard, FURNITURE_SHADE): the two stand side by side.
+	var wood := Color(0.58, 0.41, 0.25) * 0.85
+	_box(m, Vector3i(0, 0, 1), Vector3i(n, 15, 2), Color(0.36, 0.24, 0.14) * 0.8, false)
+	for x in [0, n - 1]:
+		_box(m, Vector3i(x, 0, 1), Vector3i(x + 1, 15, 7), wood)
+	if w > 1:
+		_box(m, Vector3i(n / 2 - 1, 0, 1), Vector3i(n / 2 + 1, 15, 7), wood)
+	for y in [0, 5, 10]:
+		_box(m, Vector3i(0, y, 1), Vector3i(n, y + 1, 7), wood * (0.85 if y == 0 else 1.0), false)
+	_box(m, Vector3i(0, 15, 0), Vector3i(n, 16, 8), wood * 1.18, false)
+	for x in n:
+		m.set_voxel(Vector3i(x, 15, 0), Color(0.36, 0.24, 0.14) * 0.9)
+	for s in 3:
+		var y: int = [1, 6, 11][s]
+		if w > 1:
+			_books(m, 1, n / 2 - 1, y, 5, 4, s)
+			_books(m, n / 2 + 1, n - 1, y, 5, 4, s + 5)
+		else:
+			_books(m, 1, n - 1, y, 5, 4, s)
+	return m
+
+
+## A shelf on a wall: a plank on two brackets on the cell's north edge at the height of the chest, books leaning
+## on it and a clay jug.
+static func wall_shelf() -> VoxelModel:
+	var m := VoxelModel.new()
+	_box(m, Vector3i(0, 9, 0), Vector3i(8, 10, 4), WOOD, false)
+	for x in [1, 6]:
+		m.set_voxel(Vector3i(x, 8, 0), WOOD_DARK)
+		m.set_voxel(Vector3i(x, 8, 1), WOOD_DARK)
+		m.set_voxel(Vector3i(x, 7, 0), WOOD_DARK)
+	_books(m, 0, 5, 10, 2, 3, 4)
+	var clay := Color(0.68, 0.42, 0.28)
+	_box(m, Vector3i(6, 10, 1), Vector3i(8, 12, 3), clay, false)
+	m.set_voxel(Vector3i(6, 12, 2), clay * 0.8)
+	m.set_voxel(Vector3i(7, 12, 1), clay * 1.1)
 	return m

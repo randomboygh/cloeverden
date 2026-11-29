@@ -77,7 +77,7 @@ const ROOMS := [
 	["tools:cupboard", 8, 1, 0, 0], ["tools:table", 4, 10, 0, 0], ["tools:wooden_chair", 3, 10, 3, 0],
 	["tools:wooden_chair", 3, 11, 3, 0], ["tools:wooden_chair", 6, 10, 1, 0], ["tools:wooden_chair", 6, 11, 1, 0],
 	["tools:rug", 1, 12, 0, 0], ["tools:lantern", 8, 13, 0, 0],
-	["tools:wall_hide", 1, 8, 0, 0], ["plants:flower_frame", 8, 4, 0, 0],
+	["tools:wall_hide", 1, 8, 0, 0], ["plants:flower_frame", 8, 4, 0, 0], ["tools:wall_shelf", 7, 1, 0, 0],
 	# The hall and the pantry.
 	["tools:rug", 12, 11, 0, 0], ["tools:cupboard", 15, 6, 1, 0], ["tools:stool", 14, 6, 0, 0],
 	["tools:lantern", 15, 13, 0, 0], ["tools:wall_hide", 15, 8, 0, 0],
@@ -100,8 +100,8 @@ const ROOMS := [
 	# The children's room.
 	["tools:wooden_bed", 17, 1, 0, 1], ["tools:wooden_bed", 21, 1, 0, 1], ["tools:rug", 19, 3, 0, 1],
 	["tools:stool", 20, 1, 0, 1], ["tools:lantern", 22, 4, 0, 1],
-	# The study: a stone table, the curiosities found, a safe.
-	["tools:stone_table", 19, 8, 0, 1], ["tools:iron_chair", 19, 10, 2, 1], ["tools:wide_cupboard", 21, 6, 1, 1],
+	# The study: a stone table, bookcases by the north and the west walls, the curiosities found, a safe.
+	["tools:wide_bookcase", 17, 6, 0, 1], ["tools:bookcase", 17, 8, 3, 1], ["tools:stone_table", 19, 8, 0, 1], ["tools:iron_chair", 19, 10, 2, 1], ["tools:wide_cupboard", 21, 6, 1, 1],
 	["materials:amber", 17, 11, 0, 1], ["materials:geode", 17, 12, 0, 1], ["materials:ammonite", 18, 13, 0, 1],
 	["tools:stone_bench", 21, 12, 2, 1], ["tools:tallow_candle", 21, 9, 0, 1], ["tools:lantern", 17, 13, 0, 1]]
 ## The things on the tables of ROOMS (Placed.tap_top), by the table's [x, z, floor]: [what stands on each
