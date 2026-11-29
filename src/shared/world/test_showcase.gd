@@ -1,6 +1,6 @@
 extends "res://src/shared/world/test_ground.gd"
 ## The test world's grounds of what came with v0.3 and later, and the way to every ground:
-## the last part of the test world (callers preload this one). Each ground stands on meadow
+## a part of the test world (test_manor.gd follows). Each ground stands on meadow
 ## TestGround leaves free, so the older grounds keep their places; scree paths two cells wide
 ## run from the spawn to every ground, a board on a wall beside the start camp tells what lies
 ## where, and a signpost stands at each fork and at each ground's way in.
@@ -94,7 +94,7 @@ const WORKSHOP := ["plants:dye_vat", "tools:rain_barrel", "tools:rain_catcher", 
 	"tools:potters_wheel", "tools:anvil", "tools:bloomery", "tools:big_chest", "tools:trap", "tools:grass_mat",
 	"tools:fur_bedroll"]
 ## The lights (the lanterns are in the house).
-const LIGHTS := ["tools:torch", "tools:tar_torch", "tools:candle"]
+const LIGHTS := ["tools:torch", "tools:tar_torch", "tools:tallow_candle"]
 const FIRES := ["tools:fireplace", "tools:brick_stove"]
 const RUINS_X := 102
 const RUINS_Z := -84

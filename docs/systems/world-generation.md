@@ -142,13 +142,21 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   test world), «Descent» and «Descent at 45°» (`DESCENT*`: steps 5×1 to the world's bottom, an entrance
   10×10×10) and «Beach» (`BEACH*`: gentle sand into a sea as deep as the bottom); it replaces `WorldGen` at
   `TestGround.SEED`.
-- `src/shared/world/test_showcase.gd` — the last part of the test world (callers preload it): the grounds of what
+- `src/shared/world/test_showcase.gd` — a part of the test world: the grounds of what
   came with v0.3 and later — «Felling» (stumps and lying pieces: a plan tree's fifth field, `STUMP` or a
   `Growth.PIECE_*`), «Diagonal pond», «Lake by the sea», «Caves» (a hall per cave kind, dressed from its
   record), «Volcano», «Oasis», «Meadow of curiosities», «Furniture» and «Workshop» (every `furniture` item,
   the lights, the fires, the stations), «Ruins» (cracks laid in `_init`), «Zoo» (tamed animals of
   `plan_animals`, brought in by `Session.from_saved` in a new test world) — and the scree `PATHS` from the
   spawn to every ground, a board on a wall by the start camp and signposts (`BOARD`, `POSTS`: one key a line).
+- `src/shared/world/test_manor.gd` — the last part of the test world (callers preload it): «Manor» (`MANOR`,
+  x 54..95, z -96..-62), a big furnished house built only of what a player builds and sets down: two floors
+  (`MAIN`: cut stone below, wattle between log posts above, a hollow stepped plank roof two cells thick so the
+  view under it opens like under a ceiling, a brick chimney), a one-storey wing (`WING`), a porch with a balcony
+  (`PORCH`), inner walls and doors (`INNER`, `OPENINGS`), rooms dressed from `ROOMS` with their stores filled
+  (`MANOR_STORES`, `Placed.put_plan`'s `items`), and a yard: a vegetable garden (`farm_bed`), flower beds
+  (`growth`), fruit trees, berry bushes, a smithy corner, a woodpile (`plan_drops`), the fence with its gate and
+  a scree path (`MANOR_WAY`) to the path north with a signpost.
 
 **Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `find_place(what, near)`,
 `column_color(lay, j)` (maps), `start(key, stage)` / `step(job, n)`, `stage_of(key)`, `missing(key, reach,
