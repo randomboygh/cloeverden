@@ -19,6 +19,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
+const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 
 ## Ground plants (see Grass, PixelTextures.build_plants and grass.gdshader): the size
 ## of their cards.
@@ -281,7 +282,7 @@ static func step(job: Job, columns: int) -> bool:
 		columns -= 1
 		var at: Vector2i = t[0]
 		if at.x >= job.x0 and at.x < job.x1 and at.y >= job.z0 and at.y < job.z1 \
-				and Growth.standing_look(job.w, at) < 0:
+				and Growth.standing_look(job.w, at) < 0 and not Trunks.young_drawn(job.w, at):
 			job.ns += _tree_shadows(job.w, t, job.wide, job.shadows)
 	return job.z >= job.z1 and job.tree >= job.trunks.size()
 
@@ -412,8 +413,9 @@ static func _column(job: Job, x: int, z: int) -> void:
 	var tree := _tree_at(trunks, x, z)
 	if tree.is_empty():
 		return
-	# A tree drawn as a picture (TreeSprites) draws its crown and trunk itself.
-	if Growth.standing_look(w, tree[0]) >= 0:
+	# A tree drawn as a picture (TreeSprites) draws its crown and trunk itself, a young tree
+	# drawn in 3D (TreeVolumes) too.
+	if Growth.standing_look(w, tree[0]) >= 0 or Trunks.young_drawn(w, tree[0]):
 		return
 	# Crowns of noted trees cast their shadow as a whole (see _tree_shadows),
 	# others one disc per point.

@@ -30,8 +30,10 @@ frame, the trunk's foot carried down into the ground widening as the reference's
 thicker at the trunk ('short'), the crowns lowered (LOWER) so that the trunk shows as tall as approved.
 Every look of look.yaml (3 sizes x 2 variants) is built at its size the way the generator builds the approved tree's
 (h = s^(2/3)): the oak's crown and the broadleaf ones (x h, their clumps keep their pixel size: fewer on a smaller
-tree), the spruce's tiers (conifer21). Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its
-look.yaml.
+tree), the spruce's tiers (conifer21). So is the young tree (a sapling grown its `young` share, Growth.place_young),
+2 variants at size YOUNG as p3d_young.py's approved mockup (the user's pick 4А, 2026-11-29; the pine's at 05:47 MSK):
+a broadleaf crown's lowest point higher over the ground than the grown tree's scaled down (p3d_young.cy0_of), so its
+stem shows, the stem kept down to YOUNG_MIN_R and as wide as the mockup draws it (wide_r). Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its look.yaml.
 
 volume.yaml (the tree's own frame: x right, y up from the ground, z
 toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float32 little-endian or bytes):
@@ -80,14 +82,21 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             half height (px x 2); and where the umbrella's middle is from the frond's root, (a, b, c) px along the
             frond's direction, its side (direction x up) and up, each + 128: a + 256 b + 65536 c (ball()).
 
-Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,...: KEYS]
-(each species in a process of its own: the generator's modules keep state, some of it only a fresh process resets)"""
+  young   as `looks`, the young tree's 2 looks (variant 0, 1), the last block of the file
+Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,...: KEYS] [--young]
+(each species in a process of its own: the generator's modules keep state, some of it only a fresh process resets;
+--young builds only the young looks and puts them into the species' volume.yaml as it is, the rest kept)"""
 import sys, os, math, base64, random
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 SIZES = (0.42, 0.68, 1.0)
 VARIANTS = 2
+YOUNG = 0.16                # the young tree's size (p3d_young.SIZES 'a', the user's pick 4А)
+YOUNG_CY0 = 24.0            # the young oak's crown body's lowest point over the ground, px (another species': p3d_young.cy0_of)
+YOUNG_MIN_R = 0.3           # a young tree keeps its stem down to this radius (px; the acacia's thins to 0.32 under its
+                            # crown), drawn as wide as the mockup draws it (wide_r): all of it under TUBE_MIN_R on most
+                            # species, which would leave the young acacia and mangrove no stem and cut the others' short
 OAK_JOB = 'gifc00'          # p3d_ball.JOBS2: the approved oak (its turn, deg, is the game's to make)
 SPRUCE_JOB = 'h6_d9'        # p3d_spruce.JOBS2: the approved spruce
 RING_STEP = {'trunk': (7.0, 0.75), 'limb': (6.0, 0.75), 'root': (4.0, 1.5)}   # px along a tube between its rings, and
@@ -229,6 +238,11 @@ def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=Non
     return out
 
 
+def thin(s):
+    """wood()'s arguments for a look of size s: a young tree's (s YOUNG) keeps its thin stem (YOUNG_MIN_R, wide)."""
+    return dict(min_r=YOUNG_MIN_R, wide=True) if s <= YOUNG else {}
+
+
 def sides_of(r, kind):
     """Faces round a tube of greatest radius r px: a trunk 12 (8 under 6 px), so that its outline is a circle's within a
     pixel from every side (with 6 it came up to 13 % narrower than the mockup's round trunk); limbs and roots 6, 4, 3."""
@@ -280,7 +294,9 @@ def curvature(body, q, n):
     return float(np.mean(ks))
 
 
-def oak_look(s, v):
+def oak_look(s, v, cy0=None):
+    """The oak's look at size s; cy0: its crown body's lowest point over the ground (px), the young tree's, else the
+    approved crown's lowered by LOWER, x h."""
     import p3d_ball as PB
     import export_pr1 as E, feet25 as F, render7 as R, species19 as SP, turn24 as TU, render16 as G
     F.install()
@@ -290,8 +306,8 @@ def oak_look(s, v):
     width = (o['width'] - 2 * PB.LEAF_R) * h + 2 * PB.LEAF_R
     body, mods = PB.sized(o['R0'] * h, o['kh'], o['amp'], seed, width, o['dmin'],
                           **{k: o[k] for k in ('lobes', 'small', 'kb', 'sepb') if k in o})
-    hc = (o['hc'] - LOWER['oak']) * h
-    cy0 = hc - body.kh * body.R
+    if cy0 is None:
+        cy0 = (o['hc'] - LOWER['oak']) * h - body.kh * body.R
     shape = 'ball:%.2f:%.3f:%.1f:%d' % (body.R, body.kh, cy0, seed)
     R.SHAPES[shape] = dict(label='шар', parts=[R.Part(R.ellipsoid(body.kh * body.R), body.R, PB.ZSQ * body.R)], cy=cy0, cut=0)
     spec = SP.SPEC['oak']
@@ -326,7 +342,7 @@ def oak_look(s, v):
     def hidden(p, r):     # inside the dark core (body x 0.92) by more than its own radius
         q = np.array([p[0] + bx, p[1] - cy, p[2]])
         return bool(body.level(q) < 0.92 - (r + 1.0) / body.R)
-    tubes = wood(t, limbs0, hidden)
+    tubes = wood(t, limbs0, hidden, **thin(s))
     lo = body.mid[1] - body.sc[1] * body.rmax + cy; hi = body.mid[1] + body.sc[1] * body.rmax + cy
     rad = max(math.hypot(c[0], c[2]) for c in cards) + PB.LEAF_R + 2
     reach = [(lo + hi) / 2, (hi - lo) / 2 + PB.LEAF_R + 2, rad]
@@ -507,7 +523,7 @@ def spruce_look(s, v, frond, key='spruce'):
         if p[1] <= ring_y[0] or p[1] >= ring_y[-1]: return False
         reach_r = float(np.interp(p[1], ring_y, ring_r))
         return math.hypot(p[0] - (part.x0 - bx), p[2] - part.z0) + r < reach_r
-    tubes = wood(t, t.limbs0, hidden)
+    tubes = wood(t, t.limbs0, hidden, **thin(s))
     # The spheroid holds every frond (its root, middle and tip, 6 px more for its width) with its middle at the
     # lowest fronds' level: the cone's widest tiers are inside it as well as its top. The shadow's casters sink to its
     # far side; a frond left outside it (the lowest tiers of a spheroid about the cone's middle) took the shadow of
@@ -690,7 +706,7 @@ def pine_look(s, v, frond):
         rx2, ry2 = int(round(2 * hw)), int(round(2 * hh))
         assert rx2 <= 255 and ry2 <= 255 and c['sc'] * 64 < 255.5, (rx2, ry2, c['sc'])
         out.append([*c['root'], *d, c['sc'], 1.0 if c['deep'] < 0 else 0.0, rx2, ry2, *o])
-    tubes = crown_shades(t, wood(t, t.limbs0, None, relief=True, fit=True, shade=True))
+    tubes = crown_shades(t, wood(t, t.limbs0, None, relief=True, fit=True, shade=True, **thin(s)))
     pts = []
     for c in cards:
         for u in (0.0, 0.5, 1.0):
@@ -823,12 +839,13 @@ def lump_core(body, l, nu, nv, local):
     return out
 
 
-def broadleaf_look(s, v, key):
+def broadleaf_look(s, v, key, cy0=None):
     """A broadleaf species' look as p3d_broadleaf.crown_tree builds it (the approved mockup, 2026-11-29 02:55 MSK): its
     crown body at the look's size (h = s^(2/3), as the oak's: as wide as the game's picture's crown x h less the
     leaves' reach, its clumps keep their pixel size), set over the generator's tree of the species (its trunk under the
     crown as long as the game's picture's x h: SIZE's cy0), the clumps of its own leaf modules, the dark core (each
-    lump x 0.92), the trunk, the limbs and the roots as tubes."""
+    lump x 0.92), the trunk, the limbs and the roots as tubes. cy0: the crown body's lowest point over the ground (px),
+    the young tree's (p3d_young.cy0_of), else SIZE's x h."""
     import p3d_ball as PB, p3d_broadleaf as B
     import export_pr1 as E, feet25 as F, render7 as R, species19 as SP, turn24 as TU, render16 as G
     F.install()
@@ -839,7 +856,8 @@ def broadleaf_look(s, v, key):
     sz = B.SIZE[key]
     width = (sz['width'] - 2 * leaf_r) * h + 2 * leaf_r
     body, mods, _ = B.sized_body(key, seed, width, 11.0 * ratio, leaf_r)
-    cy0 = sz['cy0'] * h
+    if cy0 is None:
+        cy0 = sz['cy0'] * h
     shape = 'p3d:%s:%d:%.2f' % (key, seed, cy0)
     R.SHAPES[shape] = dict(label='тело', parts=body.parts(R, PB.ZSQ), cy=cy0, cut=0)
     spec = SP.SPEC[key]
@@ -870,7 +888,7 @@ def broadleaf_look(s, v, key):
     def hidden(p, r):     # inside the dark core (a lump x 0.92) by more than its own radius
         q = np.array([p[0] + bx, p[1] - cy, p[2]])
         return any(float(l.level(q)) < 0.92 - (r + 1.0) / l.R for l in body.lumps)
-    tubes = wood(t, limbs0, hidden)
+    tubes = wood(t, limbs0, hidden, **thin(s))
     reach = tight_spheroid(np.array([c[:3] for c in cards]), grow=leaf_r + 2.0)
     return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=lump_maps(body))
 
@@ -973,18 +991,7 @@ def write(repo, key, codes, place, looks, name):
     L.append('bark: [%s]' % ', '.join('%d' % x for x in bark))
     if maps:
         L.append('maps: [%s, %g, %g]' % (', '.join('%d' % x for x in maps), *(round(k, 4) for k in lump_heights(key))))
-    L.append('looks:')
-    for i, lk in enumerate(looks):
-        pos, nrm, uv, cu = vertices(key, lk, 1000 * i + 7)
-        n = len(lk['cards']) + len(lk['core']) + len(lk['tubes'])
-        L.append('  - size: %.2f' % lk['size'])
-        L.append('    variant: %d' % lk['variant'])
-        L.append('    reach: [%s]' % ', '.join('%.3f' % (x / TEX) for x in lk['reach']))
-        L.append('    quads: %d' % n)
-        L.append('    cards: %d' % len(lk['cards']))
-        L.append('    tubes: %d' % len(lk['tubes']))
-        for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
-            L.append('    %s: "%s"' % (k_, f32(a)))
+    L += looks_block('looks', key, looks)
     with open(os.path.join(d, 'volume.yaml'), 'w') as fh:
         fh.write('\n'.join(L) + '\n')
     look = os.path.join(d, 'look.yaml')
@@ -996,6 +1003,43 @@ def write(repo, key, codes, place, looks, name):
     for lk in looks:
         print(key, lk['size'], lk['variant'], 'cards', len(lk['cards']), 'core', len(lk['core']), 'tubes', len(lk['tubes']),
               'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
+
+
+def looks_block(name, key, looks, seed0=0):
+    """The lines of volume.yaml's list `name` of these looks."""
+    L = ['%s:' % name]
+    for i, lk in enumerate(looks):
+        pos, nrm, uv, cu = vertices(key, lk, 1000 * (i + seed0) + 7)
+        n = len(lk['cards']) + len(lk['core']) + len(lk['tubes'])
+        L.append('  - size: %.2f' % lk['size'])
+        L.append('    variant: %d' % lk['variant'])
+        L.append('    reach: [%s]' % ', '.join('%.3f' % (x / TEX) for x in lk['reach']))
+        L.append('    quads: %d' % n)
+        L.append('    cards: %d' % len(lk['cards']))
+        L.append('    tubes: %d' % len(lk['tubes']))
+        for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
+            L.append('    %s: "%s"' % (k_, f32(a)))
+    return L
+
+
+def write_young(repo, key, looks):
+    """The young looks put into the species' volume.yaml as it is: its block `young` (the last) replaced or added."""
+    path = os.path.join(repo, 'content', 'plants', key, 'tree', 'volume.yaml')
+    lines = open(path).read().split('\n')
+    if lines and lines[-1] == '':
+        lines.pop()
+    if 'young:' in lines:
+        a = lines.index('young:')
+        b = a + 1
+        while b < len(lines) and lines[b].startswith(' '):
+            b += 1
+        lines = lines[:a] + lines[b:]
+    lines += looks_block('young', key, looks, 100)
+    with open(path, 'w') as fh:
+        fh.write('\n'.join(lines) + '\n')
+    for lk in looks:
+        print(key, 'young', lk['variant'], 'cards', len(lk['cards']), 'core', len(lk['core']), 'tubes',
+              len(lk['tubes']), 'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
 
 
 NAMES = {'oak': 'p3d_ball.py, job %s' % OAK_JOB, 'spruce': 'p3d_spruce.py, job %s' % SPRUCE_JOB,
@@ -1015,11 +1059,13 @@ def codes_of(key):
 
 
 def look_of(a):
-    key, s, v, place = a
+    key, s, v, place = a[:4]
+    young = len(a) > 4 and a[4]
     if key == 'oak':
-        return oak_look(s, v)
+        return oak_look(s, v, YOUNG_CY0 if young else None)
     if key in BROADLEAF:
-        return broadleaf_look(s, v, key)
+        import p3d_young as PY
+        return broadleaf_look(s, v, key, PY.cy0_of(key, YOUNG_CY0, s) if young else None)
     if key in BARE:
         return bare_look(s, v, key)
     return pine_look(s, v, place) if key == 'pine' else spruce_look(s, v, place, key)
@@ -1028,14 +1074,23 @@ def look_of(a):
 def main():
     from multiprocessing import Pool
     repo = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
-    keys = sys.argv[2].split(',') if len(sys.argv) > 2 else list(KEYS)
+    args = [a for a in sys.argv[2:] if not a.startswith('--')]
+    only_young = '--young' in sys.argv
+    keys = args[0].split(',') if args else list(KEYS)
     for key in keys:
         # a fresh process for the drawing and for each look: the generator's modules keep state (conifer21.CSPEC,
         # its patched methods, R.SHAPES), and a species must not inherit another's
+        grows = key not in BARE           # the dead tree grows from no sapling
         with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
             codes, place = pool.apply(codes_of, (key,))
-            looks = pool.map(look_of, [(key, s, v, place) for s in SIZES for v in range(VARIANTS)], chunksize=1)
-        write(repo, key, codes, place, looks, NAMES[key])
+            todo = [] if only_young else [(key, s, v, place) for s in SIZES for v in range(VARIANTS)]
+            todo += [(key, YOUNG, v, place, True) for v in range(VARIANTS)] if grows else []
+            got = pool.map(look_of, todo, chunksize=1)
+        looks, young = got[:len(got) - (VARIANTS if grows else 0)], got[len(got) - (VARIANTS if grows else 0):]
+        if not only_young:
+            write(repo, key, codes, place, looks, NAMES[key])
+        if young:
+            write_young(repo, key, young)
 
 
 if __name__ == '__main__':
