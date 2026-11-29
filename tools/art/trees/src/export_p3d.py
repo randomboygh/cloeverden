@@ -85,6 +85,7 @@ Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir
 import sys, os, math, base64, random
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import p3d_seasons as PS3
 
 SIZES = (0.42, 0.68, 1.0)
 VARIANTS = 2
@@ -330,7 +331,8 @@ def oak_look(s, v):
     lo = body.mid[1] - body.sc[1] * body.rmax + cy; hi = body.mid[1] + body.sc[1] * body.rmax + cy
     rad = max(math.hypot(c[0], c[2]) for c in cards) + PB.LEAF_R + 2
     reach = [(lo + hi) / 2, (hi - lo) / 2 + PB.LEAF_R + 2, rad]
-    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=reach)
+    winter = PS3.bare_winter('oak', t, limbs0, hidden, [c[:6] for c in cards], reach, s, seed)
+    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, winter=winter)
 
 
 # ------------------------------------------------------------------ the spruce
@@ -454,6 +456,7 @@ def spruce_look(s, v, frond, key='spruce'):
     ys_ = [m['ctr'][1] for _, _, m in t.mods if not m['top']]
     ylo, yhi = min(ys_), max(ys_)
     cards = []
+    fronds = []
     for ctr, up, m in t.mods:
         if m['top']:
             dvec = dbr = UP.copy(); tip = m['tip']
@@ -476,6 +479,9 @@ def spruce_look(s, v, frond, key='spruce'):
         hyl = (m['ctr'][1] - (t.top - t.Hc)) / max(1.0, t.Hc)
         a = math.radians(min(85.0, m['slope'] + (25 * hyl if t.form == 'cone' else 0.0)))
         cards.append([*local(root3), *dvec, sc, 1.0 if m['top'] else 0.0, 1.0 if m['deep'] < 0 else 0.0, a])
+        # the larch's winter branch: from its root on the trunk (a leader's: its frond's) to the frond's tip as laid
+        fronds.append((local(root3 if m['top'] else m['root']), local(root3) + np.asarray(dvec) * (Lc * sc), m['top'],
+                       m['deep'] < 0, m['ctr']))
     # the dark core: the tiers' shape (conifer21._register: a surface of revolution) x core_k
     part = t.parts[0]
     nu, nv = 12, 14
@@ -521,7 +527,8 @@ def spruce_look(s, v, frond, key='spruce'):
             x, y, z = (c[i] + c[3 + i] * Lc * c[6] * u for i in range(3))
             e = (y - mid) / half
             rad = max(rad, (math.hypot(x, z) + 6) / math.sqrt(max(0.05, 1.0 - e * e)))
-    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=[mid, half, rad])
+    winter = PS3.larch_winter(t, t.limbs0, hidden, fronds, s, 1 + 7 * v) if key == 'larch' else None
+    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=[mid, half, rad], winter=winter)
 
 
 # ------------------------------------------------------------------ the pine
@@ -706,6 +713,7 @@ def pine_look(s, v, frond):
 BROADLEAF = ('linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry', 'bird_cherry', 'rowan', 'acacia',
              'ceiba', 'mangrove')
 BARE = ('deadwood',)
+EVERGREEN = ('acacia', 'ceiba', 'mangrove')   # look.yaml's evergreen (the hot zones'): no winter look
 TWIG_MIN_R = 0.35           # the dead tree keeps its twigs down to this radius (px): they are all it has to show
 TWIG_BIT = 4                # a tube's bit: outlined down to the shader's TWIG_OUTLINE_R (p3d_broadleaf.TWIG_OUTLINE_R)
 CORE_GRID = {1: (14, 9)}    # the dark core's quads round a lump (round it, up it): one lump as the oak's, more lumps
@@ -872,7 +880,10 @@ def broadleaf_look(s, v, key):
         return any(float(l.level(q)) < 0.92 - (r + 1.0) / l.R for l in body.lumps)
     tubes = wood(t, limbs0, hidden)
     reach = tight_spheroid(np.array([c[:3] for c in cards]), grow=leaf_r + 2.0)
-    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=lump_maps(body))
+    winter = None if key in EVERGREEN else PS3.bare_winter(key, t, limbs0, hidden, [c[:6] for c in cards], reach, s,
+                                                             seed)
+    return dict(size=s, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=lump_maps(body),
+                winter=winter)
 
 
 def bare_look(s, v, key):
@@ -888,7 +899,8 @@ def bare_look(s, v, key):
     tubes = wood(t, limbs0, None, min_r=TWIG_MIN_R, flag=TWIG_BIT, wide=True)
     P = np.array([c[:3] for q in tubes for c in q])
     reach = tight_spheroid(P[P[:, 1] > 0], grow=2.0)
-    return dict(size=s, variant=v, cards=[], core=[], tubes=tubes, reach=reach)
+    return dict(size=s, variant=v, cards=[], core=[], tubes=tubes, reach=reach,
+                winter=PS3.dead_winter(limbs0, s, 1 + 7 * v))
 
 # ------------------------------------------------------------------ writing
 TEX = 16.0                  # px a world unit
@@ -985,6 +997,15 @@ def write(repo, key, codes, place, looks, name):
         L.append('    tubes: %d' % len(lk['tubes']))
         for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
             L.append('    %s: "%s"' % (k_, f32(a)))
+        w = lk.get('winter')
+        if w and (w['balls'] or w['tubes']):
+            # what a tree going bare (or dead) adds while its leaves are going or gone (p3d_seasons.py): its balls of
+            # snow first, then its wood
+            pos, nrm, uv, cu = PS3.vertices(w, TEX, (KIND_CLUMP, KIND_TUBE))
+            L.append('    winter_quads: %d' % (len(w['balls']) + len(w['tubes'])))
+            L.append('    winter_cards: %d' % len(w['balls']))
+            for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
+                L.append('    winter_%s: "%s"' % (k_, f32(a)))
     with open(os.path.join(d, 'volume.yaml'), 'w') as fh:
         fh.write('\n'.join(L) + '\n')
     look = os.path.join(d, 'look.yaml')
@@ -994,8 +1015,10 @@ def write(repo, key, codes, place, looks, name):
             fh.write('# Drawn in 3D where the game draws trees so (tools/art/trees/src/export_p3d.py): what volume.yaml holds.\n'
                      'volume: volume.yaml\n')
     for lk in looks:
+        w = lk.get('winter') or dict(balls=[], tubes=[])
         print(key, lk['size'], lk['variant'], 'cards', len(lk['cards']), 'core', len(lk['core']), 'tubes', len(lk['tubes']),
-              'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
+              'reach', [round(float(x), 1) for x in lk['reach']], 'winter balls', len(w['balls']), 'tubes',
+              len(w['tubes']), flush=True)
 
 
 NAMES = {'oak': 'p3d_ball.py, job %s' % OAK_JOB, 'spruce': 'p3d_spruce.py, job %s' % SPRUCE_JOB,

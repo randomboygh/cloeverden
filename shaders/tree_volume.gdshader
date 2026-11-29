@@ -207,13 +207,16 @@ float lin(float d) {
 }
 
 // A look's leaves (CUSTOM1.w, TreeVolumes.leaf_word): its clumps' lift as a part of the oak's (thousandths) and its
-// leaves' light off the oak's rule (quarter steps + 16, x 4096).
+// leaves' light off the oak's rule (quarter steps + 16, x 4096); + RANK_UNIT x a crown card's quarter in autumn
+// (TreeVolumes.ranked).
+const float RANK_UNIT = 262144.0;
+
 float leaf_lift(float w) {
 	return (w - floor(w / 4096.0) * 4096.0) / 1000.0;
 }
 
 float leaf_light(float w) {
-	return floor(w / 4096.0) / 4.0 - 4.0;
+	return floor(mod(w, RANK_UNIT) / 4096.0) / 4.0 - 4.0;
 }
 
 // A lump's normal map (export_p3d.lump_maps: MAP_N texels square at `at` in codes, octahedral, y up): its outward
@@ -288,15 +291,22 @@ void vertex() {
 			falling = true;
 		}
 	}
-	// Autumn takes the leaves card by card, the outer first (card_rank: by its place in the crown's spheroid, in the
-	// tree's own frame, so a camera turn leaves the same ones), a card gone drawn nowhere; the dark core shrinks to the
-	// spheroid's middle a little ahead of them.
+	// Autumn takes the leaves card by card, the outer quarters first (TreeVolumes.ranked: by its place in the crown, the
+	// same whichever way the camera looks), a card gone drawn nowhere; the dark core shrinks to the spheroid's middle a
+	// little ahead of them.
 	float left = year_leaves(year);
 	vec3 mid = foot + vec3(0.0, CUSTOM1.x, 0.0);
 	bool gone = false;
-	if ((k == KIND_CLUMP && mod(floor(bits / 16.0), 2.0) < 0.5) || k == KIND_FROND) {
-		vec3 qs = (VERTEX - mid) / max(vec3(CUSTOM1.z, CUSTOM1.y, CUSTOM1.z), vec3(0.1));
-		gone = card_fallen(card_rank(qs, k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 3.1 + VERTEX.y * 1.7)), left);
+	// A ball of snow (a clump of BALL_BIT, p3d_seasons.py) shows once the snow comes; the winter's wood (WINTER_BIT: the
+	// twigs, the wood the crown hid) while the leaves are going or gone.
+	bool snowball = k == KIND_CLUMP && mod(floor(bits / BALL_BIT), 2.0) > 0.5;
+	if ((k == KIND_CLUMP && !snowball) || k == KIND_FROND) {
+		float own = k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 3.1 + VERTEX.y * 1.7 + NORMAL.xz * 7.3);
+		gone = card_fallen(card_rank(floor(CUSTOM1.w / RANK_UNIT), own), left);
+	} else if (snowball) {
+		gone = year == YEAR_HOT || snow_grown() <= 0.0;
+	} else if (k == KIND_TUBE && mod(floor(bits / WINTER_BIT), 2.0) > 0.5) {
+		gone = left >= 0.999;
 	}
 	// The foot on the middle of a pixel (as the pictures'), the whole tree with it.
 	vec2 sp = screen_plane(foot) * TEXELS;
@@ -310,9 +320,10 @@ void vertex() {
 	}
 	// The wind's move of a card (a pine's tuft keeps its light: it moves with the card).
 	vec3 sway = vec3(0.0);
+	bool ribbon = k == KIND_TUBE && mod(floor(bits / RIBBON_BIT), 2.0) > 0.5;
 #ifdef TUBES
 #ifndef OUTLINE
-	if (k == KIND_TUBE && cu.y >= outline_r(bits)) {
+	if (k == KIND_TUBE && !ribbon && cu.y >= outline_r(bits)) {
 		// A pixel thinner (a twig thinner than that, all of it): the OUTLINE pass draws its last pixel round all the
 		// wood together.
 		p -= normalize(NORMAL) * (min(cu.y, 1.0) / TEXELS);
@@ -332,16 +343,39 @@ void vertex() {
 	}
 #endif
 	vec3 at = p;
+	// A twig as a ribbon (p3d_seasons.ribbon_quads: a quad a stretch, not a tube's faces): its corners on its middle line
+	// (NORMAL the way along it), laid out across it (UV.x: -1, 1) facing the camera (the light, for its shadow) as wide
+	// as the mockup draws it, a pixel narrower where the outline pass draws its last pixel (as a tube); `side` gives its
+	// normal across it (the fragment rounds it).
+	vec3 side = vec3(0.0);
+	if (ribbon) {
+#ifdef CASTER
+		vec3 face = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
+#else
+		vec3 face = toward;
+#endif
+		side = cross(normalize(NORMAL), face);
+		side = length(side) > 1e-4 ? normalize(side) : right;
+		float hw = sqrt(cu.y * cu.y + TWIG_KEEP);
+#ifdef TUBES
+#ifndef OUTLINE
+		if (cu.y >= outline_r(bits)) {
+			hw = max(hw - min(cu.y, 1.0), 0.3);
+		}
+#endif
+#endif
+		at = p + side * (UV.x * hw / TEXELS);
+	}
 	// A tube's drawing is its species' bark map.
 	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : float(di), cu.y);
 	card = vec2(0.0);
 	src = UV;
 #ifndef CASTER
 	lit_data = vec4(cu.z, leaf_light(CUSTOM1.w), -1.0, 0.0);
-	nrm = NORMAL;
+	nrm = ribbon ? side * UV.x : NORMAL;
 	float species = round(COLOR.b * 255.0);
 	vec4 lumps = map_cells[int(species)];
-	if (k == KIND_CLUMP && lumps.z > 0.5) {
+	if (k == KIND_CLUMP && !snowball && lumps.z > 0.5) {
 		// A broadleaf's clump: its word (cu.y) its lump's map x 4096 + how far its middle is from the lump's (1/16
 		// px), its normal the way from there; the map's place in `codes` (z, w + 4096 x the tree's turn: COLOR.a),
 		// its species (map_heights) for the drawing's index, which a clump's light does not need.
@@ -365,7 +399,31 @@ void vertex() {
 	}
 #endif
 #ifndef TUBES
-	if (k == KIND_CLUMP) {
+	if (snowball) {
+		// A ball of snow: a card as wide as it with its outline and a pixel round it (its radius cu.y px), its middle
+		// on a pixel's middle, nearer the camera by its radius (in front of the twig it lies on); card: the corner's
+		// place from its middle (px, x right, y down).
+		float rb = cu.y;
+		vec2 off = (UV * 2.0 - 1.0) * (ceil(rb) + 2.0);
+		card = off;
+#ifdef CASTER
+		vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
+		vec3 e1 = normalize(abs(lw.y) > 0.99 ? right : cross(vec3(0.0, 1.0, 0.0), lw));
+		vec3 e2 = cross(lw, e1);
+		at = p + (e1 * off.x - e2 * off.y) / TEXELS;
+#else
+		vec3 c = p + toward * (rb / TEXELS);
+		vec2 cs = screen_plane(c) * TEXELS;
+		vec2 cf = floor(cs) + 0.5 - cs;
+		c += (right * cf.x + down * cf.y) / TEXELS;
+		at = c + (right * off.x + down * off.y) / TEXELS;
+		// Its own random, its shade (a step in the crown's low quarter: its flags' BALL_LOW; one more on the far
+		// side of its tree, 6 px past the trunk's middle) and whether it is round (BALL_ROUND).
+		float fl = floor(cu.z);
+		float far = dot(p - foot, toward_h) < -6.0 / TEXELS ? 1.0 : 0.0;
+		lit_data = vec4(fract(cu.z), min(mod(fl, 2.0) + far, 2.0), mod(floor(fl / 2.0), 2.0), 0.0);
+#endif
+	} else if (k == KIND_CLUMP) {
 		int m = int(bits);
 		vec4 mc = module_cells[di];
 		float mid_x = m >= 4 ? MODULE - 1.0 - mc.z : mc.z;
@@ -560,7 +618,12 @@ void fragment() {
 	vec3 dny = dFdy(nrm);
 #endif
 #ifdef CASTER
-	if (k == KIND_CLUMP) {
+	if (k == KIND_CLUMP && mod(floor(kind.y / BALL_BIT), 2.0) > 0.5) {
+		vec2 e = round(card);
+		if (dot(e, e) > kind.w * kind.w + 0.3) {
+			discard;
+		}
+	} else if (k == KIND_CLUMP) {
 		int a = int(round(texelFetch(codes, ivec2(floor(src)), 0).a * 255.0));
 		if ((a & 48) == 0) {
 			discard;
@@ -600,9 +663,11 @@ void fragment() {
 		float r = kind.w;
 		int map = int(di);
 		vec3 to = toward_camera();
+		// A ribbon's normal: across it on the screen (nrm, -1..1 its side), toward the camera in its middle, round.
+		vec3 nr = mod(floor(kind.y / RIBBON_BIT), 2.0) > 0.5 ? nrm + to * sqrt(max(0.0, 1.0 - dot(nrm, nrm))) : nrm;
 		float relief = mod(kind.y, 2.0) > 0.5 ? RELIEF_LOW : BARK_THICK;
-		float st = tube_step(nrm, src, r, relief, L, to, map, 0.0);
-		float sh = tube_step(nrm, src, r, relief, L, to, map, 1.0);
+		float st = tube_step(nr, src, r, relief, L, to, map, 0.0);
+		float sh = tube_step(nr, src, r, relief, L, to, map, 1.0);
 		bool line = false;
 		float band = 0.0;
 #ifdef OUTLINE
@@ -610,7 +675,7 @@ void fragment() {
 		// holes of the window round the player; in the bark's colour by the light alone (not its relief, so the
 		// line is even along a band), but where its side is turned down on the screen (the wood's bottom, on the
 		// ground) its bark.
-		vec3 n = normalize(nrm);
+		vec3 n = normalize(nr);
 		float nv = dot(n, to);
 		if (r < outline_r(kind.y) || sqrt(max(1.0 - nv * nv, 0.0)) < 1.0 - OUTLINE_RIM / r) {
 			discard;
@@ -632,7 +697,7 @@ void fragment() {
 				float sg = i < 2 ? 1.0 : -1.0;
 				vec3 dn = (i % 2 == 0 ? dnx : dny) * sg;
 				vec2 du = (i % 2 == 0 ? dx : dy) * sg;
-				darker = darker || tube_step(nrm + dn, src + du, r, relief, L, to, map, 0.0) < st;
+				darker = darker || tube_step(nr + dn, src + du, r, relief, L, to, map, 0.0) < st;
 			}
 			if (darker) {
 				st = max(st - 0.5, 0.0);
@@ -643,11 +708,20 @@ void fragment() {
 			// A pine's wood in its crown's shade (CROWN_SHADE_AZ): a band darker.
 			st = min(sh, st);
 		}
+		if (mod(floor(kind.y / WINTER_BIT), 2.0) > 0.5 && mod(floor(kind.y / 4.0), 2.0) > 0.5) {
+			// A winter's twig in the pictures' twig colours (bare23.twig_colours): a step darker than the bark's
+			// middle, a wider one's top a step lighter and its bottom a step darker, whatever the light.
+			vec3 rt = vec3(right2.x, 0.0, right2.y);
+			float up_s = dot(normalize(nr), normalize(cross(to, rt)));
+			st = up_s > 0.45 && r >= TWIG_WIDE ? 2.0 : (up_s < -0.45 && r >= TWIG_WIDE ? 0.0 : 1.0);
+			sh = min(st, 1.0);
+		}
 		col = bark_step(row, st);
 		shade = bark_step(row, min(sh, st));
-		// Snow on what of the wood faces up, its top edge (the outline's pixel) its soft outline.
-		vec3 nn = normalize(nrm);
-		if (grown > 0.0 && nn.y > 1.0 - TUBE_SNOW * grown) {
+		// Snow on what of the wood faces up, its top edge (the outline's pixel) its soft outline; none on a twig (the
+		// pictures' bare twigs hold balls of snow, not a layer).
+		vec3 nn = normalize(nr);
+		if (grown > 0.0 && nn.y > 1.0 - TUBE_SNOW * grown && mod(floor(kind.y / 4.0), 2.0) < 0.5) {
 			float sb = snow_band(dot(nn, L) + 0.25);
 			col = snow_tone(line ? sb + 5.0 : sb);
 			shade = snow_tone(line ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
@@ -664,7 +738,31 @@ void fragment() {
 		float shade_tone;
 		// The season's tint on the leaves (the snow and the blossom have their own colours).
 		vec3 tint_k = tint;
-		if (k == KIND_CLUMP) {
+		if (k == KIND_CLUMP && mod(floor(kind.y / BALL_BIT), 2.0) > 0.5) {
+			// A ball of snow (bare23.snow_balls' ball_parts): a pad a little flatter than wide (the larch's lumps round,
+			// lit_data.z), lit as a ball facing the camera, a step darker low in the crown and on its far side
+			// (lit_data.y), its soft outline round it; it comes from its top as the snow grows (as the pictures'
+			// snow_fallen: where its normal is up enough).
+			vec2 e = round(card);
+			float rb = kind.w;
+			float fl = lit_data.z > 0.5 || rb <= 2.2 ? 1.0 : BALL_FLAT;
+			vec3 to = toward_camera();
+			vec3 rt = vec3(right2.x, 0.0, right2.y);
+			vec3 su = normalize(cross(to, rt));
+			vec3 up_k = vec3(rt.y, su.y, to.y);
+			float th = grown >= 1.0 ? -2.0 : sqrt(max(0.0, 1.0 - grown * grown));
+			if (!ball_shown(e, rb, fl, up_k, th)) {
+				discard;
+			}
+			bool rim = !ball_shown(e + vec2(1.0, 0.0), rb, fl, up_k, th) || !ball_shown(e - vec2(1.0, 0.0), rb, fl, up_k, th)
+				|| !ball_shown(e + vec2(0.0, 1.0), rb, fl, up_k, th) || !ball_shown(e - vec2(0.0, 1.0), rb, fl, up_k, th);
+			vec3 nb = ball_normal(e, rb, fl);
+			float d = nb.x * dot(rt, L) + nb.y * dot(su, L) + nb.z * dot(to, L) + BALL_LIT;
+			float st = max(snow_band(d) - lit_data.y, 1.0);
+			col = snow_tone(rim ? st + 5.0 : st);
+			shade = snow_tone(rim ? max(st - 1.0, 1.0) + 5.0 : max(st - 1.0, 1.0));
+			tint_k = vec3(1.0);
+		} else if (k == KIND_CLUMP) {
 			vec4 g = texelFetch(codes, ivec2(floor(src)), 0);
 			int a = int(round(g.a * 255.0));
 			vec3 n = normalize(nrm);

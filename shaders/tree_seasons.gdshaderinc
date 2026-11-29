@@ -47,6 +47,17 @@ const float FSNOW_LIT = 0.2;
 const float FSNOW_DEEP = 4.0;
 // The snow on the wood: on what of a tube faces up past 1 - TUBE_SNOW x the snow grown.
 const float TUBE_SNOW = 0.45;
+// A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT).
+const float BALL_BIT = 16.0;
+const float WINTER_BIT = 32.0;
+const float RIBBON_BIT = 64.0;
+// A ribbon is as wide as the mockup draws a tube: sqrt(r^2 + this) px each side (export_p3d.TWIG_KEEP).
+const float TWIG_KEEP = 0.3;
+// A winter's twig this thick (px) or more shows its top lit and its bottom dark (bare23.twig_colours' wide twigs).
+const float TWIG_WIDE = 0.85;
+// A ball of snow (bare23.SNOWK): a pad its height this part of its width, lit this much more.
+const float BALL_FLAT = 0.92;
+const float BALL_LIT = 0.25;
 
 // How much of the trees' snow has come (0..1).
 float snow_grown() {
@@ -66,22 +77,25 @@ float year_leaves(int year) {
 	return leaf_amount < 0.7 ? max(0.0, leaf_amount - 0.55) / 0.15 * 0.7 : leaf_amount;
 }
 
-// Whether a clump or a frond is gone, its rank in autumn (0..1: the outer ones first, each its own random within a
+// Whether a clump or a frond is gone, its rank in autumn (0..1: the outer ones first, each its own random within its
 // quarter, as the pictures' bundles by their rank from the crown's edge) over the leaves left.
 bool card_fallen(float rank, float left) {
 	return left < 1.0 && rank > left;
 }
 
-// The rank of a card at `q` (its place from its crown's spheroid's middle over the spheroid's radii, in the tree's own
-// frame: a camera turn leaves the same leaves) with its own random: four ranks by how far out it is, the outer first.
-float card_rank(vec3 q, float own) {
-	float outer = clamp(dot(q, q) / 0.6, 0.0, 0.999);
-	return (floor(outer * 4.0) + own) / 4.0;
+// The rank of a card in its crown's `quarter` by how far out it is (0..3, TreeVolumes.ranked: the outer go first) with
+// its own random over RANK_MIX of the ranks (the pictures' a quarter: in 3D the inner cards left made a smaller full
+// crown, holes all over it look as the pictures' thinning).
+const float RANK_MIX = 0.5;
+
+float card_rank(float quarter, float own) {
+	return (1.0 - RANK_MIX) * clamp(quarter, 0.0, 3.0) / 3.0 + RANK_MIX * own;
 }
 
-// The dark core's share of its size as the leaves go: a little ahead of the cards over it.
+// The dark core's share of its size as the leaves go: ahead of the cards over it, gone with a quarter of them left (the
+// pictures' dark mass goes a little ahead of the bundles; a 3D core left as large showed through their holes).
 float core_left(float left) {
-	return sqrt(clamp((left - 0.08) / 0.92, 0.0, 1.0));
+	return sqrt(clamp((left - 0.25) / 0.75, 0.0, 1.0));
 }
 
 // The snow's colour at step s (1..5; + 5: its soft outline, half way to the darkest).
@@ -151,4 +165,18 @@ float frond_hang(float along, float len, float own) {
 			* sqrt(max(0.0, 1.0 - f * f)));
 	}
 	return hang;
+}
+
+// A ball of snow's normal at `e` (px from its middle, y down) of a ball of radius rb as flat as fl, in the view's frame
+// (x right, y up the screen, z toward the camera: bare23.ball_parts').
+vec3 ball_normal(vec2 e, float rb, float fl) {
+	vec2 q = vec2(e.x, -e.y / fl) / max(rb, 0.8);
+	return vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
+}
+
+// Whether the pixel at `e` of a ball of snow is drawn: inside it (ball_parts' rule) and come with the snow (its normal
+// up past th in the world: up_k the world's up in the view's frame).
+bool ball_shown(vec2 e, float rb, float fl, vec3 up_k, float th) {
+	vec2 f = vec2(e.x, e.y / fl);
+	return dot(f, f) <= rb * rb + 0.3 && dot(ball_normal(e, rb, fl), up_k) >= th;
 }
