@@ -10,5 +10,4 @@
 # content/tools/kiln/data/recipes.yaml
 "[tools.recipes.kiln]": "Печь для обжига"
 "[tools.recipes.brick]": "Кирпич"
-"[tools.recipes.roof_tiles]": "Черепица"
 "[tools.recipes.charcoal]": "Уголь"

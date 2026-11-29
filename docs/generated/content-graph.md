@@ -27,13 +27,13 @@
 | 0 | [core.items.rot], [core.items.grave], [plants.items.blueberry], [plants.items.cactus_fruit], [plants.items.cranberry], [plants.items.currant], [plants.items.grass_seeds], [plants.items.carrot_seeds], [plants.items.carrot], [plants.items.mushroom], [plants.items.glow_mushroom], [plants.items.nettle_leaves], [plants.items.peas], [plants.items.puffball], [plants.items.raspberry], [plants.items.rosehip], [plants.items.turnip_seeds], [plants.items.turnip], [plants.items.woad_leaves], [resources.items.fiber], [plants.items.moss], [resources.items.peat], [resources.items.salt], [resources.items.snow], [resources.items.dirt], [resources.items.sand], [resources.items.clay], [materials.items.amber], [materials.items.seashell], [materials.items.feather], [materials.items.ochre], [materials.items.murex], [resources.items.stone], [resources.items.flint], [resources.items.branch], [plants.items.apple], [plants.items.banana], [plants.items.acorn], [plants.items.coconut], [plants.items.rowan], [plants.items.cone], [tools.items.stairs], [tools.items.live_rabbit], [animals.items.small_carcass], [animals.items.carcass], [animals.items.rabbit_fluff], [plants.items.flax_seeds], [plants.items.flax_stalks], [plants.items.sundew], [plants.items.grain], [plants.items.evening_primrose] |
 | 1 | [core.items.campfire], [plants.items.fried_mushrooms], [materials.items.cord], [plants.items.bandage], [materials.items.wattle], [tools.items.fiber_hat], [tools.items.bait], [tools.items.sling_stone], [tools.items.torch], [animals.items.raw_meat], [animals.items.hide], [animals.items.bone], [animals.items.wool_yarn], [plants.items.linen_thread], [plants.items.flour], [plants.items.flower_wreath], [plants.items.ash] |
 | 2 | [materials.items.copper_ore], [resources.items.crystal], [plants.items.poultice], [resources.items.ice], [materials.items.ammonite], [materials.items.geode], [materials.items.chalk], [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [animals.items.perch], [tools.items.fence], [tools.items.wicket], [tools.items.gate], [tools.items.grass_cape], [tools.items.leg_wraps], [tools.items.bast_shoes], [tools.items.fiber_tunic], [tools.items.fishing_rod], [tools.items.ladder], [tools.items.cord_sling], [tools.items.trap], [tools.items.wicker_bag], [tools.items.workbench], [animals.items.roasted_meat], [tools.items.grass_mat], [tools.items.stone_hoe], [tools.items.ice_pick], [tools.items.winter_rod], [tools.items.bracelet], [tools.items.hair_feather], [tools.items.door_wreath], [tools.items.flint_knife], [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.wooden_sword] |
-| 3 | [resources.items.log], [animals.items.roasted_fish], [materials.items.cut_stone], [materials.items.roof_slate], [tools.items.arrow], [tools.items.drying_rack], [animals.items.fat], [animals.items.tooth], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.kiln], [tools.items.hide_rug], [tools.items.wall_hide], [tools.items.stone_axe], [tools.items.bone_needle], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword] |
-| 4 | [materials.items.brick], [materials.items.charcoal], [materials.items.planks], [materials.items.log_wall], [tools.items.boundary_post], [materials.items.roof_tiles], [animals.items.jerky], [materials.items.leather], [tools.items.fur_bedroll], [tools.items.tallow_candle], [tools.items.fur_hat], [tools.items.tooth_necklace], [animals.items.poncho], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.raft], [plants.items.flatbread] |
+| 3 | [resources.items.log], [animals.items.roasted_fish], [materials.items.cut_stone], [tools.items.arrow], [tools.items.drying_rack], [animals.items.fat], [animals.items.tooth], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.kiln], [tools.items.hide_rug], [tools.items.wall_hide], [tools.items.stone_axe], [tools.items.bone_needle], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [materials.items.roof_slate] |
+| 4 | [materials.items.brick], [materials.items.charcoal], [materials.items.planks], [materials.items.log_wall], [tools.items.boundary_post], [animals.items.jerky], [materials.items.leather], [tools.items.fur_bedroll], [tools.items.tallow_candle], [tools.items.fur_hat], [tools.items.tooth_necklace], [animals.items.poncho], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.raft], [plants.items.flatbread], [materials.items.roof_tiles] |
 | 5 | [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.madder_root], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.snowman], [plants.items.banana_bush], [tools.items.big_chest], [tools.items.bloomery], [tools.items.wooden_bow], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.fireplace], [tools.items.forge], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.fur_coat], [tools.items.leather_trousers], [tools.items.fur_boots], [tools.items.leather_hat], [tools.items.leather_vest], [tools.items.apron], [tools.items.sandals], [tools.items.moccasins], [tools.items.high_boots], [tools.items.leather_bag], [tools.items.leather_sling], [tools.items.loom], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.barrel], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.brine_tub], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.wall_shelf], [tools.items.potters_wheel], [tools.items.oars], [tools.items.rain_barrel], [tools.items.rain_catcher], [tools.items.wooden_shovel], [tools.items.sign], [tools.items.signpost], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.watering_can], [tools.items.watering_can_full], [tools.items.waterskin], [tools.items.waterskin_full], [tools.items.waterskin_sea], [tools.items.well], [tools.items.bucket], [tools.items.bucket_full] |
 | 6 | [materials.items.cloth], [materials.items.copper_bar], [materials.items.glass], [tools.items.raw_pot], [materials.items.raw_crucible], [plants.items.dye_vat] |
 | 7 | [tools.items.bandana], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [materials.items.tin_ore], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.wooden_bed], [tools.items.rug], [tools.items.stone_bed], [tools.items.pot], [materials.items.crucible], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.table_jug], [tools.items.table_cups], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2] |
 | 8 | [materials.items.tin_bar], [materials.items.bone_glue], [materials.items.tar], [plants.items.roasted_acorns], [tools.items.table_vase], [plants.items.primrose_tea], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple] |
-| 9 | [materials.items.roof_green], [materials.items.bronze_bar], [tools.items.boat], [tools.items.composite_bow], [tools.items.lantern], [tools.items.tar_torch] |
+| 9 | [materials.items.bronze_bar], [tools.items.boat], [tools.items.composite_bow], [tools.items.lantern], [tools.items.tar_torch], [materials.items.roof_green] |
 | 10 | [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword] |
 | 11 | [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar] |
 | 12 | [materials.items.iron_bar] |
@@ -93,7 +93,7 @@
 | [resources.items.ice] `resources:ice` | 2 | копать: [resources.materials.ice] | [block]: [resources.materials.ice] |
 | [resources.items.dirt] `resources:dirt` | 0 | копать: [core.materials.grass], [core.materials.dirt], [resources.materials.mycelium], [resources.materials.bed], [resources.materials.bed_wet], [resources.materials.ash] | в рецепты: [tools.recipes.bait]; [block]: [core.materials.dirt] |
 | [resources.items.sand] `resources:sand` | 0 | копать: [resources.materials.sand], [resources.materials.black_sand] | в рецепты: [materials.recipes.glass], [materials.recipes.raw_crucible]; [block]: [resources.materials.sand] |
-| [resources.items.clay] `resources:clay` | 0 | копать: [resources.materials.clay] | в рецепты: [tools.recipes.bloomery], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.kiln], [tools.recipes.brick], [tools.recipes.roof_tiles], [tools.recipes.brick_stove], [tools.recipes.raw_pot], [materials.recipes.raw_crucible]; [block]: [resources.materials.clay] |
+| [resources.items.clay] `resources:clay` | 0 | копать: [resources.materials.clay] | в рецепты: [tools.recipes.bloomery], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.kiln], [tools.recipes.brick], [tools.recipes.brick_stove], [tools.recipes.raw_pot], [materials.recipes.raw_crucible], [materials.recipes.roof_tiles]; [block]: [resources.materials.clay] |
 | [materials.items.ammonite] `materials:ammonite` | 2 | копать: [core.materials.stone] | станок |
 | [materials.items.geode] `materials:geode` | 2 | копать: [core.materials.stone] | станок |
 | [materials.items.amber] `materials:amber` | 0 | копать: [resources.materials.peat], [resources.materials.sand], [resources.materials.clay] | станок |
@@ -102,7 +102,7 @@
 | [materials.items.chalk] `materials:chalk` | 2 | копать: [core.materials.stone] | в рецепты: [plants.recipes.dye_white] |
 | [materials.items.ochre] `materials:ochre` | 0 | копать: [resources.materials.sand], [resources.materials.clay] | в рецепты: [plants.recipes.dye_ochre] |
 | [materials.items.murex] `materials:murex` | 0 | копать: [resources.materials.sand] | в рецепты: [plants.recipes.dye_purple] |
-| [resources.items.stone] `resources:stone` | 0 | копать: [resources.materials.scree], [core.materials.stone], [resources.materials.deepstone], [resources.materials.basalt] | чинит: [tools.items.ice_pick]; в рецепты: [tools.recipes.sling_stone], [materials.recipes.cut_stone], [materials.recipes.roof_slate], [tools.recipes.bloomery], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.ice_pick], [tools.recipes.kiln], [tools.recipes.brine_tub], [tools.recipes.potters_wheel], [tools.recipes.well]; [block]: [core.materials.stone] |
+| [resources.items.stone] `resources:stone` | 0 | копать: [resources.materials.scree], [core.materials.stone], [resources.materials.deepstone], [resources.materials.basalt] | чинит: [tools.items.ice_pick]; в рецепты: [tools.recipes.sling_stone], [materials.recipes.cut_stone], [tools.recipes.bloomery], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.ice_pick], [tools.recipes.kiln], [tools.recipes.brine_tub], [tools.recipes.potters_wheel], [materials.recipes.roof_slate], [tools.recipes.well]; [block]: [core.materials.stone] |
 | [resources.items.flint] `resources:flint` | 0 | копать: [core.materials.dirt], [resources.materials.sand], [resources.materials.scree] | чинит: [tools.items.stone_hoe], [tools.items.stone_axe], [tools.items.flint_knife], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.stone_sword]; в рецепты: [tools.recipes.fishing_rod], [tools.recipes.arrow], [tools.recipes.stone_hoe], [tools.recipes.winter_rod], [tools.recipes.stone_axe], [tools.recipes.flint_knife], [tools.recipes.stone_pickaxe], [tools.recipes.stone_scythe], [tools.recipes.stone_sickle], [tools.recipes.flint_spear], [tools.recipes.stone_sword] |
 | [resources.items.branch] `resources:branch` | 0 | собирать: [plants.trees.acacia], [plants.trees.apple], [plants.trees.birch], [plants.trees.bird_cherry], [plants.trees.ceiba], [plants.trees.cherry], [plants.trees.deadwood], [plants.trees.fan_palm], [plants.trees.fir], [plants.trees.larch], [plants.trees.linden], [plants.trees.mangrove], [plants.trees.maple], [plants.trees.oak], [plants.trees.palm], [plants.trees.pine], [plants.trees.poplar], [plants.trees.red_maple], [plants.trees.rowan], [plants.trees.spruce], [plants.trees.willow], [plants.bushes.blueberry], [plants.bushes.currant], [plants.bushes.juniper], [plants.bushes.raspberry], [plants.bushes.rosehip], [plants.bushes.shrub], [plants.bushes.banana]; melt: [plants.items.snowman] | чинит: [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.wooden_sword]; в рецепты: [resources.recipes.campfire], [animals.recipes.roasted_fish_from_roach], [animals.recipes.roasted_fish_from_pike], [animals.recipes.roasted_fish_from_salmon], [animals.recipes.roasted_fish_from_cod], [animals.recipes.roasted_fish_from_parrotfish], [animals.recipes.roasted_fish_from_catfish], [animals.recipes.roasted_fish_from_perch], [materials.recipes.wattle], [plants.recipes.snowman], [tools.recipes.boundary_post], [tools.recipes.fence], [tools.recipes.wicket], [tools.recipes.gate], [tools.recipes.fishing_rod], [tools.recipes.ladder], [tools.recipes.torch], [tools.recipes.trap], [tools.recipes.workbench], [tools.recipes.arrow], [tools.recipes.drying_rack], [animals.recipes.roasted_meat], [tools.recipes.stone_hoe], [tools.recipes.ice_pick], [tools.recipes.winter_rod], [tools.recipes.loom], [tools.recipes.wall_hide], [tools.recipes.door_wreath], [tools.recipes.potters_wheel], [materials.recipes.bone_glue], [plants.recipes.bone_glue_from_sundew], [tools.recipes.stone_axe], [tools.recipes.arrow_from_bone], [tools.recipes.flint_knife], [tools.recipes.stone_pickaxe], [tools.recipes.wooden_pickaxe], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.wooden_scythe], [tools.recipes.wooden_shovel], [tools.recipes.stone_sickle], [tools.recipes.copper_sickle], [tools.recipes.iron_sickle], [tools.recipes.sign], [tools.recipes.signpost], [tools.recipes.flint_spear], [tools.recipes.wooden_sword], [tools.recipes.stone_sword], [tools.recipes.tar_torch]; топливо |
 | [resources.items.log] `resources:log` | 3 | [chop_n2]: [plants.trees.acacia], [plants.trees.apple], [plants.trees.birch], [plants.trees.bird_cherry], [plants.trees.ceiba], [plants.trees.cherry], [plants.trees.deadwood], [plants.trees.fan_palm], [plants.trees.fir], [plants.trees.larch], [plants.trees.linden], [plants.trees.mangrove], [plants.trees.maple], [plants.trees.oak], [plants.trees.palm], [plants.trees.pine], [plants.trees.poplar], [plants.trees.red_maple], [plants.trees.rowan], [plants.trees.spruce], [plants.trees.willow]; копать: [plants.materials.log] | в рецепты: [materials.recipes.log_wall], [tools.recipes.boundary_post], [tools.recipes.anvil], [tools.recipes.charcoal], [materials.recipes.tar], [tools.recipes.planks], [tools.recipes.raft], [tools.recipes.well]; [block]: [plants.materials.log]; топливо |
@@ -143,11 +143,8 @@
 | [tools.items.trap] `tools:trap` | 2 | рецепт: [tools.recipes.trap] | хранит вещи: 2 мест |
 | [tools.items.live_rabbit] `tools:live_rabbit` | 0 | trap: [animals.creatures.rabbit] | — |
 | [tools.items.wicker_bag] `tools:wicker_bag` | 2 | рецепт: [tools.recipes.wicker_bag] | — |
-| [tools.items.workbench] `tools:workbench` | 2 | рецепт: [tools.recipes.workbench] | станок рецептов: [materials.recipes.cut_stone], [materials.recipes.roof_slate], [tools.recipes.big_chest], [tools.recipes.bloomery], [tools.recipes.wooden_bow], [tools.recipes.arrow], [tools.recipes.chest], [tools.recipes.bandana], [tools.recipes.hood], [tools.recipes.linen_shirt], [tools.recipes.kilt], [tools.recipes.linen_trousers], [tools.recipes.door], [tools.recipes.door_2x2], [tools.recipes.door_2x3], [tools.recipes.door_3x3], [tools.recipes.drying_rack], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.anvil], [tools.recipes.hatch], [tools.recipes.hatch_2x2], [tools.recipes.fur_hat], [tools.recipes.fur_coat], [tools.recipes.leather_trousers], [tools.recipes.fur_boots], [tools.recipes.leather_hat], [tools.recipes.leather_vest], [tools.recipes.apron], [tools.recipes.sandals], [tools.recipes.moccasins], [tools.recipes.high_boots], [tools.recipes.copper_hoe], [tools.recipes.ice_auger], [tools.recipes.copper_ring], [tools.recipes.kiln], [tools.recipes.loom], [animals.recipes.poncho], [tools.recipes.table], [tools.recipes.stool], [tools.recipes.wooden_bed], [tools.recipes.cupboard], [tools.recipes.wide_cupboard], [tools.recipes.barrel], [tools.recipes.wooden_chair], [tools.recipes.wooden_bench], [tools.recipes.hide_rug], [tools.recipes.wall_hide], [tools.recipes.brine_tub], [tools.recipes.stone_bench], [tools.recipes.stone_table], [tools.recipes.stone_bed], [tools.recipes.brick_stove], [tools.recipes.bookcase], [tools.recipes.wide_bookcase], [tools.recipes.wall_shelf], [tools.recipes.potters_wheel], [tools.recipes.stone_axe], [tools.recipes.planks], [tools.recipes.copper_axe], [tools.recipes.bronze_axe], [tools.recipes.boat], [tools.recipes.oars], [tools.recipes.composite_bow], [tools.recipes.arrow_from_bone], [tools.recipes.copper_knife], [tools.recipes.bronze_knife], [tools.recipes.lantern], [tools.recipes.copper_needle], [tools.recipes.bronze_needle], [tools.recipes.stone_pickaxe], [tools.recipes.copper_pickaxe], [tools.recipes.bronze_pickaxe], [tools.recipes.rain_barrel], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.copper_scythe], [tools.recipes.bronze_scythe], [tools.recipes.wooden_shovel], [tools.recipes.copper_shovel], [tools.recipes.bronze_shovel], [tools.recipes.copper_sickle], [tools.recipes.notice_board], [tools.recipes.bronze_spear], [tools.recipes.stone_sword], [tools.recipes.copper_sword], [tools.recipes.bronze_sword], [plants.recipes.table_bread], [plants.recipes.flower_frame], [tools.recipes.watering_can], [plants.recipes.dye_vat], [tools.recipes.well], [tools.recipes.bucket], [tools.recipes.window], [tools.recipes.window_1x2], [tools.recipes.window_2x1], [tools.recipes.window_2x2], [tools.recipes.window_3x2]; здесь чинят инструменты |
+| [tools.items.workbench] `tools:workbench` | 2 | рецепт: [tools.recipes.workbench] | станок рецептов: [materials.recipes.cut_stone], [tools.recipes.big_chest], [tools.recipes.bloomery], [tools.recipes.wooden_bow], [tools.recipes.arrow], [tools.recipes.chest], [tools.recipes.bandana], [tools.recipes.hood], [tools.recipes.linen_shirt], [tools.recipes.kilt], [tools.recipes.linen_trousers], [tools.recipes.door], [tools.recipes.door_2x2], [tools.recipes.door_2x3], [tools.recipes.door_3x3], [tools.recipes.drying_rack], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.anvil], [tools.recipes.hatch], [tools.recipes.hatch_2x2], [tools.recipes.fur_hat], [tools.recipes.fur_coat], [tools.recipes.leather_trousers], [tools.recipes.fur_boots], [tools.recipes.leather_hat], [tools.recipes.leather_vest], [tools.recipes.apron], [tools.recipes.sandals], [tools.recipes.moccasins], [tools.recipes.high_boots], [tools.recipes.copper_hoe], [tools.recipes.ice_auger], [tools.recipes.copper_ring], [tools.recipes.kiln], [tools.recipes.loom], [animals.recipes.poncho], [tools.recipes.table], [tools.recipes.stool], [tools.recipes.wooden_bed], [tools.recipes.cupboard], [tools.recipes.wide_cupboard], [tools.recipes.barrel], [tools.recipes.wooden_chair], [tools.recipes.wooden_bench], [tools.recipes.hide_rug], [tools.recipes.wall_hide], [tools.recipes.brine_tub], [tools.recipes.stone_bench], [tools.recipes.stone_table], [tools.recipes.stone_bed], [tools.recipes.brick_stove], [tools.recipes.bookcase], [tools.recipes.wide_bookcase], [tools.recipes.wall_shelf], [tools.recipes.potters_wheel], [tools.recipes.stone_axe], [tools.recipes.planks], [tools.recipes.copper_axe], [tools.recipes.bronze_axe], [tools.recipes.boat], [tools.recipes.oars], [tools.recipes.composite_bow], [tools.recipes.arrow_from_bone], [tools.recipes.copper_knife], [tools.recipes.bronze_knife], [tools.recipes.lantern], [tools.recipes.copper_needle], [tools.recipes.bronze_needle], [tools.recipes.stone_pickaxe], [tools.recipes.copper_pickaxe], [tools.recipes.bronze_pickaxe], [tools.recipes.rain_barrel], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.copper_scythe], [tools.recipes.bronze_scythe], [tools.recipes.wooden_shovel], [tools.recipes.copper_shovel], [tools.recipes.bronze_shovel], [tools.recipes.copper_sickle], [tools.recipes.notice_board], [tools.recipes.bronze_spear], [tools.recipes.stone_sword], [tools.recipes.copper_sword], [tools.recipes.bronze_sword], [plants.recipes.table_bread], [plants.recipes.flower_frame], [tools.recipes.watering_can], [plants.recipes.dye_vat], [materials.recipes.roof_slate], [tools.recipes.well], [tools.recipes.bucket], [tools.recipes.window], [tools.recipes.window_1x2], [tools.recipes.window_2x1], [tools.recipes.window_2x2], [tools.recipes.window_3x2]; здесь чинят инструменты |
 | [materials.items.cut_stone] `materials:cut_stone` | 3 | рецепт: [materials.recipes.cut_stone]; копать: [materials.materials.cut_stone] | в рецепты: [tools.recipes.stone_bench], [tools.recipes.stone_table], [tools.recipes.stone_bed]; [block]: [materials.materials.cut_stone] |
-| [materials.items.roof_tiles] `materials:roof_tiles` | 4 | рецепт: [tools.recipes.roof_tiles]; копать: [materials.materials.roof_tiles] | в рецепты: [plants.recipes.roof_green]; [block]: [materials.materials.roof_tiles] |
-| [materials.items.roof_slate] `materials:roof_slate` | 3 | рецепт: [materials.recipes.roof_slate]; копать: [materials.materials.roof_slate] | [block]: [materials.materials.roof_slate] |
-| [materials.items.roof_green] `materials:roof_green` | 9 | рецепт: [plants.recipes.roof_green]; копать: [materials.materials.roof_green] | [block]: [materials.materials.roof_green] |
 | [tools.items.big_chest] `tools:big_chest` | 5 | рецепт: [tools.recipes.big_chest] | хранит вещи: 40 мест |
 | [tools.items.bloomery] `tools:bloomery` | 5 | рецепт: [tools.recipes.bloomery] | станок рецептов: [materials.recipes.iron_bloom], [materials.recipes.steel_bar] |
 | [tools.items.wooden_bow] `tools:wooden_bow` | 5 | рецепт: [tools.recipes.wooden_bow] | в рецепты: [tools.recipes.composite_bow]; инструмент: [tool.bow] |
@@ -219,7 +216,7 @@
 | [tools.items.bracelet] `tools:bracelet` | 2 | рецепт: [tools.recipes.bracelet] | — |
 | [tools.items.copper_ring] `tools:copper_ring` | 7 | рецепт: [tools.recipes.copper_ring] | — |
 | [tools.items.hair_feather] `tools:hair_feather` | 2 | рецепт: [tools.recipes.hair_feather] | — |
-| [tools.items.kiln] `tools:kiln` | 3 | рецепт: [tools.recipes.kiln] | станок рецептов: [tools.recipes.brick], [tools.recipes.roof_tiles], [tools.recipes.charcoal], [tools.recipes.pot], [materials.recipes.crucible], [materials.recipes.tar], [tools.recipes.table_jug], [tools.recipes.table_cups], [plants.recipes.flatbread], [plants.recipes.roof_green] |
+| [tools.items.kiln] `tools:kiln` | 3 | рецепт: [tools.recipes.kiln] | станок рецептов: [tools.recipes.brick], [tools.recipes.charcoal], [tools.recipes.pot], [materials.recipes.crucible], [materials.recipes.tar], [tools.recipes.table_jug], [tools.recipes.table_cups], [plants.recipes.flatbread], [materials.recipes.roof_tiles], [materials.recipes.roof_green] |
 | [tools.items.leather_bag] `tools:leather_bag` | 5 | рецепт: [tools.recipes.leather_bag] | — |
 | [tools.items.leather_sling] `tools:leather_sling` | 5 | рецепт: [tools.recipes.leather_sling] | инструмент: [tool.sling] |
 | [tools.items.loom] `tools:loom` | 5 | рецепт: [tools.recipes.loom] | станок рецептов: [tools.recipes.cloth_from_cord], [animals.recipes.cloth_from_wool_yarn], [plants.recipes.cloth], [tools.recipes.rug] |
@@ -342,13 +339,16 @@
 | [plants.items.dye_brown] `plants:dye_brown` | 8 | рецепт: [plants.recipes.dye_brown] | — |
 | [plants.items.dye_white] `plants:dye_white` | 8 | рецепт: [plants.recipes.dye_white] | — |
 | [plants.items.dye_grey] `plants:dye_grey` | 8 | рецепт: [plants.recipes.dye_grey] | — |
-| [plants.items.dye_green] `plants:dye_green` | 8 | рецепт: [plants.recipes.dye_green] | в рецепты: [plants.recipes.roof_green] |
+| [plants.items.dye_green] `plants:dye_green` | 8 | рецепт: [plants.recipes.dye_green] | в рецепты: [materials.recipes.roof_green] |
 | [plants.items.dye_ochre] `plants:dye_ochre` | 8 | рецепт: [plants.recipes.dye_ochre] | — |
 | [plants.items.dye_red] `plants:dye_red` | 8 | рецепт: [plants.recipes.dye_red] | — |
 | [plants.items.dye_blue] `plants:dye_blue` | 8 | рецепт: [plants.recipes.dye_blue] | — |
 | [plants.items.dye_purple] `plants:dye_purple` | 8 | рецепт: [plants.recipes.dye_purple] | — |
 | [plants.items.ash] `plants:ash` | 1 | остаётся от огня: [core.items.campfire], [tools.items.fireplace] | нужен в сумке рецептам: [plants.items.dye_vat]; в рецепты: [plants.recipes.dye_grey] |
 | [plants.items.dye_vat] `plants:dye_vat` | 6 | рецепт: [plants.recipes.dye_vat] | станок |
+| [materials.items.roof_tiles] `materials:roof_tiles` | 4 | рецепт: [materials.recipes.roof_tiles]; копать: [materials.materials.roof_tiles] | в рецепты: [materials.recipes.roof_green]; [block]: [materials.materials.roof_tiles] |
+| [materials.items.roof_slate] `materials:roof_slate` | 3 | рецепт: [materials.recipes.roof_slate]; копать: [materials.materials.roof_slate] | [block]: [materials.materials.roof_slate] |
+| [materials.items.roof_green] `materials:roof_green` | 9 | рецепт: [materials.recipes.roof_green]; копать: [materials.materials.roof_green] | [block]: [materials.materials.roof_green] |
 | [tools.items.well] `tools:well` | 5 | рецепт: [tools.recipes.well] | станок |
 | [tools.items.bucket] `tools:bucket` | 5 | рецепт: [tools.recipes.bucket]; empty: [tools.items.bucket_full] | нужен в сумке рецептам: [tools.items.well] |
 | [tools.items.bucket_full] `tools:bucket_full` | 5 | fill: [tools.items.bucket] | — |
@@ -370,14 +370,14 @@
 | [materials.items.cloth] `materials:cloth` | [tools.recipes.bandana], [tools.recipes.hood], [tools.recipes.linen_shirt], [tools.recipes.kilt], [tools.recipes.linen_trousers], [tools.recipes.canvas_backpack], [tools.recipes.wooden_bed], [tools.recipes.rug], [tools.recipes.stone_bed], [tools.recipes.iron_chair], [tools.recipes.iron_bed], [tools.recipes.tar_torch] | [tools.items.bandana], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [tools.items.wooden_bed], [tools.items.rug], [tools.items.stone_bed], [tools.items.tar_torch], [tools.items.iron_chair], [tools.items.iron_bed] |
 | [materials.items.copper_bar] `materials:copper_bar` | [tools.recipes.copper_hoe], [tools.recipes.ice_auger], [tools.recipes.copper_ring], [materials.recipes.bronze_bar], [tools.recipes.copper_axe], [tools.recipes.copper_knife], [tools.recipes.lantern], [tools.recipes.copper_needle], [tools.recipes.copper_pickaxe], [tools.recipes.copper_scythe], [tools.recipes.copper_shovel], [tools.recipes.copper_sickle], [tools.recipes.copper_sword] | [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [materials.items.bronze_bar], [tools.items.lantern], [materials.items.tin_ore], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [materials.items.tin_bar], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.anvil], [tools.items.brick_stove], [materials.items.steel_bar], [tools.items.iron_hoe], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe], [tools.items.iron_axe], [tools.items.iron_knife], [tools.items.iron_needle], [tools.items.iron_pickaxe], [tools.items.iron_scythe], [tools.items.iron_shovel], [tools.items.iron_sickle], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.table_candle], [tools.items.steel_axe], [tools.items.steel_knife], [tools.items.steel_needle], [tools.items.steel_pickaxe], [tools.items.steel_scythe], [tools.items.steel_shovel], [tools.items.steel_sword] |
 | [materials.items.planks] `materials:planks` | [tools.recipes.big_chest], [tools.recipes.wooden_bow], [tools.recipes.chest], [tools.recipes.door], [tools.recipes.door_2x2], [tools.recipes.door_2x3], [tools.recipes.door_3x3], [tools.recipes.hatch], [tools.recipes.hatch_2x2], [tools.recipes.copper_hoe], [tools.recipes.iron_hoe], [tools.recipes.ice_auger], [tools.recipes.loom], [tools.recipes.table], [tools.recipes.stool], [tools.recipes.wooden_bed], [tools.recipes.cupboard], [tools.recipes.wide_cupboard], [tools.recipes.barrel], [tools.recipes.wooden_chair], [tools.recipes.wooden_bench], [tools.recipes.brine_tub], [tools.recipes.bookcase], [tools.recipes.wide_bookcase], [tools.recipes.wall_shelf], [tools.recipes.potters_wheel], [tools.recipes.copper_axe], [tools.recipes.bronze_axe], [tools.recipes.iron_axe], [tools.recipes.steel_axe], [tools.recipes.boat], [tools.recipes.oars], [tools.recipes.copper_knife], [tools.recipes.bronze_knife], [tools.recipes.iron_knife], [tools.recipes.steel_knife], [tools.recipes.copper_pickaxe], [tools.recipes.bronze_pickaxe], [tools.recipes.iron_pickaxe], [tools.recipes.steel_pickaxe], [tools.recipes.rain_barrel], [tools.recipes.copper_scythe], [tools.recipes.bronze_scythe], [tools.recipes.iron_scythe], [tools.recipes.steel_scythe], [tools.recipes.wooden_shovel], [tools.recipes.copper_shovel], [tools.recipes.bronze_shovel], [tools.recipes.iron_shovel], [tools.recipes.steel_shovel], [tools.recipes.sign], [tools.recipes.signpost], [tools.recipes.notice_board], [tools.recipes.bronze_spear], [tools.recipes.iron_spear], [tools.recipes.copper_sword], [tools.recipes.bronze_sword], [tools.recipes.iron_sword], [tools.recipes.steel_sword], [plants.recipes.table_bread], [plants.recipes.flower_frame], [tools.recipes.watering_can], [plants.recipes.dye_vat], [tools.recipes.well], [tools.recipes.bucket], [tools.recipes.window], [tools.recipes.window_1x2], [tools.recipes.window_2x1], [tools.recipes.window_2x2], [tools.recipes.window_3x2] | [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.loom], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.barrel], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.brine_tub], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.wall_shelf], [tools.items.potters_wheel], [tools.items.oars], [tools.items.rain_barrel], [tools.items.wooden_shovel], [tools.items.sign], [tools.items.signpost], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.watering_can], [tools.items.well], [tools.items.bucket], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sword], [plants.items.dye_vat], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.wooden_bed], [tools.items.boat], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [tools.items.watering_can_full], [tools.items.bucket_full], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.composite_bow], [materials.items.cloth], [tools.items.rug], [tools.items.raw_pot], [materials.items.raw_crucible], [plants.items.dye_red], [materials.items.tin_bar], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [tools.items.bandana], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [tools.items.stone_bed], [tools.items.tar_torch], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.pot], [tools.items.table_jug], [tools.items.table_cups], [materials.items.crucible], [materials.items.bronze_bar], [materials.items.iron_bar], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [materials.items.bone_glue], [materials.items.tar], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_blue], [plants.items.dye_purple], [materials.items.steel_bar], [tools.items.bronze_needle], [tools.items.anvil], [tools.items.brick_stove], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.iron_sickle], [tools.items.table_candle], [tools.items.lantern], [materials.items.roof_green], [tools.items.steel_needle] |
-| [resources.items.fiber] `resources:fiber` | [materials.recipes.cord], [plants.recipes.bandage], [resources.recipes.campfire], [tools.recipes.fiber_hat], [tools.recipes.grass_cape], [tools.recipes.leg_wraps], [tools.recipes.bast_shoes], [tools.recipes.fiber_tunic], [tools.recipes.cord_sling], [tools.recipes.torch], [tools.recipes.wicker_bag], [tools.recipes.arrow], [tools.recipes.grass_mat], [tools.recipes.tallow_candle], [tools.recipes.arrow_from_bone], [plants.recipes.flower_wreath] | [materials.items.cord], [plants.items.bandage], [tools.items.fiber_hat], [plants.items.flower_wreath], [core.items.campfire], [tools.items.grass_cape], [tools.items.leg_wraps], [tools.items.bast_shoes], [tools.items.fiber_tunic], [tools.items.cord_sling], [tools.items.torch], [tools.items.wicker_bag], [tools.items.grass_mat], [tools.items.arrow], [tools.items.tallow_candle], [plants.items.ash], [tools.items.fence], [tools.items.wicket], [tools.items.gate], [tools.items.fishing_rod], [tools.items.ladder], [tools.items.trap], [tools.items.workbench], [tools.items.stone_hoe], [tools.items.ice_pick], [tools.items.winter_rod], [tools.items.bracelet], [tools.items.hair_feather], [tools.items.door_wreath], [tools.items.flint_knife], [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.wooden_sword], [tools.items.drying_rack], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.wall_hide], [tools.items.stone_axe], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [tools.items.fur_bedroll], [tools.items.fur_hat], [tools.items.tooth_necklace], [tools.items.boundary_post], [tools.items.fur_coat], [tools.items.leather_trousers], [tools.items.fur_boots], [tools.items.leather_hat], [tools.items.leather_vest], [tools.items.apron], [tools.items.sandals], [tools.items.moccasins], [tools.items.high_boots], [tools.items.leather_bag], [tools.items.leather_sling], [tools.items.raft], [tools.items.rain_catcher], [tools.items.waterskin], [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.loom], [tools.items.barrel], [tools.items.brine_tub], [tools.items.wall_shelf], [tools.items.rain_barrel], [tools.items.watering_can], [tools.items.well], [tools.items.bucket], [materials.items.cloth], [plants.items.dye_vat], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [plants.items.poultice], [tools.items.table_candle], [animals.items.perch], [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [materials.items.copper_ore], [resources.items.crystal], [resources.items.ice], [materials.items.ammonite], [materials.items.geode], [materials.items.chalk], [resources.items.log], [tools.items.waterskin_full], [tools.items.waterskin_sea], [tools.items.watering_can_full], [tools.items.bucket_full], [plants.items.dye_grey], [tools.items.composite_bow], [tools.items.bandana], [tools.items.wooden_bed], [tools.items.rug], [tools.items.stone_bed], [tools.items.tar_torch], [tools.items.iron_chair], [tools.items.iron_bed], [animals.items.roasted_fish], [materials.items.cut_stone], [materials.items.roof_slate], [tools.items.kiln], [tools.items.hide_rug], [animals.items.poncho], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [materials.items.planks], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.potters_wheel], [tools.items.oars], [tools.items.wooden_shovel], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.boat], [tools.items.lantern], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.anvil], [tools.items.brick_stove], [animals.items.fat], [animals.items.tooth], [tools.items.bone_needle], [materials.items.copper_bar], [plants.items.dye_white], [animals.items.jerky], [materials.items.leather], [materials.items.log_wall], [materials.items.charcoal], [materials.items.tar], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.sign], [tools.items.signpost], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [materials.items.bronze_bar], [plants.items.snowman], [materials.items.glass], [materials.items.tin_bar], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.steel_bar], [materials.items.roof_green], [materials.items.brick], [materials.items.roof_tiles], [plants.items.flatbread], [tools.items.pot], [materials.items.crucible], [tools.items.table_jug], [tools.items.table_cups], [tools.items.raw_pot], [materials.items.raw_crucible], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.steel_needle], [tools.items.iron_sickle], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase] |
-| [materials.items.cord] `materials:cord` | [tools.recipes.boundary_post], [tools.recipes.fence], [tools.recipes.wicket], [tools.recipes.gate], [tools.recipes.grass_cape], [tools.recipes.leg_wraps], [tools.recipes.bast_shoes], [tools.recipes.fiber_tunic], [tools.recipes.fishing_rod], [tools.recipes.ladder], [tools.recipes.cord_sling], [tools.recipes.trap], [tools.recipes.wicker_bag], [tools.recipes.workbench], [tools.recipes.big_chest], [tools.recipes.wooden_bow], [tools.recipes.hood], [tools.recipes.linen_shirt], [tools.recipes.kilt], [tools.recipes.linen_trousers], [tools.recipes.drying_rack], [tools.recipes.grass_mat], [tools.recipes.fur_bedroll], [tools.recipes.canvas_backpack], [tools.recipes.fur_hat], [tools.recipes.fur_coat], [tools.recipes.leather_trousers], [tools.recipes.fur_boots], [tools.recipes.leather_hat], [tools.recipes.leather_vest], [tools.recipes.apron], [tools.recipes.sandals], [tools.recipes.moccasins], [tools.recipes.high_boots], [tools.recipes.stone_hoe], [tools.recipes.ice_pick], [tools.recipes.winter_rod], [tools.recipes.shell_beads], [tools.recipes.tooth_necklace], [tools.recipes.bone_amulet], [tools.recipes.bracelet], [tools.recipes.hair_feather], [tools.recipes.leather_bag], [tools.recipes.leather_sling], [tools.recipes.loom], [tools.recipes.cloth_from_cord], [tools.recipes.barrel], [tools.recipes.wall_hide], [tools.recipes.brine_tub], [tools.recipes.door_wreath], [tools.recipes.wall_shelf], [tools.recipes.stone_axe], [tools.recipes.raft], [tools.recipes.flint_knife], [tools.recipes.stone_pickaxe], [tools.recipes.wooden_pickaxe], [tools.recipes.rain_barrel], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.wooden_scythe], [tools.recipes.stone_sickle], [tools.recipes.flint_spear], [tools.recipes.wooden_sword], [tools.recipes.stone_sword], [tools.recipes.watering_can], [tools.recipes.waterskin], [plants.recipes.dye_vat], [tools.recipes.well], [tools.recipes.bucket] | [tools.items.fence], [tools.items.wicket], [tools.items.gate], [tools.items.grass_cape], [tools.items.leg_wraps], [tools.items.bast_shoes], [tools.items.fiber_tunic], [tools.items.fishing_rod], [tools.items.ladder], [tools.items.cord_sling], [tools.items.trap], [tools.items.wicker_bag], [tools.items.workbench], [tools.items.grass_mat], [tools.items.stone_hoe], [tools.items.ice_pick], [tools.items.winter_rod], [tools.items.bracelet], [tools.items.hair_feather], [tools.items.door_wreath], [tools.items.flint_knife], [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.wooden_sword], [tools.items.drying_rack], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.wall_hide], [tools.items.stone_axe], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [tools.items.fur_bedroll], [tools.items.fur_hat], [tools.items.tooth_necklace], [tools.items.boundary_post], [tools.items.fur_coat], [tools.items.leather_trousers], [tools.items.fur_boots], [tools.items.leather_hat], [tools.items.leather_vest], [tools.items.apron], [tools.items.sandals], [tools.items.moccasins], [tools.items.high_boots], [tools.items.leather_bag], [tools.items.leather_sling], [tools.items.raft], [tools.items.rain_catcher], [tools.items.waterskin], [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.loom], [tools.items.barrel], [tools.items.brine_tub], [tools.items.wall_shelf], [tools.items.rain_barrel], [tools.items.watering_can], [tools.items.well], [tools.items.bucket], [materials.items.cloth], [plants.items.dye_vat], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [animals.items.perch], [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [materials.items.copper_ore], [resources.items.crystal], [resources.items.ice], [materials.items.ammonite], [materials.items.geode], [materials.items.chalk], [resources.items.log], [tools.items.waterskin_full], [tools.items.waterskin_sea], [tools.items.watering_can_full], [tools.items.bucket_full], [tools.items.composite_bow], [tools.items.bandana], [tools.items.wooden_bed], [tools.items.rug], [tools.items.stone_bed], [tools.items.tar_torch], [tools.items.iron_chair], [tools.items.iron_bed], [animals.items.roasted_fish], [materials.items.cut_stone], [materials.items.roof_slate], [tools.items.arrow], [tools.items.kiln], [tools.items.hide_rug], [animals.items.poncho], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [materials.items.planks], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.potters_wheel], [tools.items.oars], [tools.items.wooden_shovel], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.boat], [tools.items.lantern], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.anvil], [tools.items.brick_stove], [animals.items.fat], [animals.items.tooth], [tools.items.bone_needle], [materials.items.copper_bar], [plants.items.dye_white], [animals.items.jerky], [materials.items.leather], [materials.items.log_wall], [materials.items.charcoal], [materials.items.tar], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.sign], [tools.items.signpost], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [tools.items.tallow_candle], [materials.items.bronze_bar], [plants.items.snowman], [materials.items.glass], [materials.items.tin_bar], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.steel_bar], [materials.items.roof_green], [materials.items.brick], [materials.items.roof_tiles], [plants.items.flatbread], [tools.items.pot], [materials.items.crucible], [tools.items.table_jug], [tools.items.table_cups], [tools.items.raw_pot], [materials.items.raw_crucible], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.steel_needle], [tools.items.iron_sickle], [tools.items.table_candle], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase] |
+| [resources.items.fiber] `resources:fiber` | [materials.recipes.cord], [plants.recipes.bandage], [resources.recipes.campfire], [tools.recipes.fiber_hat], [tools.recipes.grass_cape], [tools.recipes.leg_wraps], [tools.recipes.bast_shoes], [tools.recipes.fiber_tunic], [tools.recipes.cord_sling], [tools.recipes.torch], [tools.recipes.wicker_bag], [tools.recipes.arrow], [tools.recipes.grass_mat], [tools.recipes.tallow_candle], [tools.recipes.arrow_from_bone], [plants.recipes.flower_wreath] | [materials.items.cord], [plants.items.bandage], [tools.items.fiber_hat], [plants.items.flower_wreath], [core.items.campfire], [tools.items.grass_cape], [tools.items.leg_wraps], [tools.items.bast_shoes], [tools.items.fiber_tunic], [tools.items.cord_sling], [tools.items.torch], [tools.items.wicker_bag], [tools.items.grass_mat], [tools.items.arrow], [tools.items.tallow_candle], [plants.items.ash], [tools.items.fence], [tools.items.wicket], [tools.items.gate], [tools.items.fishing_rod], [tools.items.ladder], [tools.items.trap], [tools.items.workbench], [tools.items.stone_hoe], [tools.items.ice_pick], [tools.items.winter_rod], [tools.items.bracelet], [tools.items.hair_feather], [tools.items.door_wreath], [tools.items.flint_knife], [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.wooden_sword], [tools.items.drying_rack], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.wall_hide], [tools.items.stone_axe], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [tools.items.fur_bedroll], [tools.items.fur_hat], [tools.items.tooth_necklace], [tools.items.boundary_post], [tools.items.fur_coat], [tools.items.leather_trousers], [tools.items.fur_boots], [tools.items.leather_hat], [tools.items.leather_vest], [tools.items.apron], [tools.items.sandals], [tools.items.moccasins], [tools.items.high_boots], [tools.items.leather_bag], [tools.items.leather_sling], [tools.items.raft], [tools.items.rain_catcher], [tools.items.waterskin], [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.loom], [tools.items.barrel], [tools.items.brine_tub], [tools.items.wall_shelf], [tools.items.rain_barrel], [tools.items.watering_can], [tools.items.well], [tools.items.bucket], [materials.items.cloth], [plants.items.dye_vat], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [plants.items.poultice], [tools.items.table_candle], [animals.items.perch], [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [materials.items.copper_ore], [resources.items.crystal], [resources.items.ice], [materials.items.ammonite], [materials.items.geode], [materials.items.chalk], [resources.items.log], [tools.items.waterskin_full], [tools.items.waterskin_sea], [tools.items.watering_can_full], [tools.items.bucket_full], [plants.items.dye_grey], [tools.items.composite_bow], [tools.items.bandana], [tools.items.wooden_bed], [tools.items.rug], [tools.items.stone_bed], [tools.items.tar_torch], [tools.items.iron_chair], [tools.items.iron_bed], [animals.items.roasted_fish], [materials.items.cut_stone], [tools.items.kiln], [tools.items.hide_rug], [materials.items.roof_slate], [animals.items.poncho], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [materials.items.planks], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.potters_wheel], [tools.items.oars], [tools.items.wooden_shovel], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.boat], [tools.items.lantern], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.anvil], [tools.items.brick_stove], [animals.items.fat], [animals.items.tooth], [tools.items.bone_needle], [materials.items.copper_bar], [plants.items.dye_white], [animals.items.jerky], [materials.items.leather], [materials.items.log_wall], [materials.items.charcoal], [materials.items.tar], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.sign], [tools.items.signpost], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [materials.items.bronze_bar], [plants.items.snowman], [materials.items.glass], [materials.items.tin_bar], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.steel_bar], [materials.items.roof_green], [materials.items.brick], [plants.items.flatbread], [materials.items.roof_tiles], [tools.items.pot], [materials.items.crucible], [tools.items.table_jug], [tools.items.table_cups], [tools.items.raw_pot], [materials.items.raw_crucible], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.steel_needle], [tools.items.iron_sickle], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase] |
+| [materials.items.cord] `materials:cord` | [tools.recipes.boundary_post], [tools.recipes.fence], [tools.recipes.wicket], [tools.recipes.gate], [tools.recipes.grass_cape], [tools.recipes.leg_wraps], [tools.recipes.bast_shoes], [tools.recipes.fiber_tunic], [tools.recipes.fishing_rod], [tools.recipes.ladder], [tools.recipes.cord_sling], [tools.recipes.trap], [tools.recipes.wicker_bag], [tools.recipes.workbench], [tools.recipes.big_chest], [tools.recipes.wooden_bow], [tools.recipes.hood], [tools.recipes.linen_shirt], [tools.recipes.kilt], [tools.recipes.linen_trousers], [tools.recipes.drying_rack], [tools.recipes.grass_mat], [tools.recipes.fur_bedroll], [tools.recipes.canvas_backpack], [tools.recipes.fur_hat], [tools.recipes.fur_coat], [tools.recipes.leather_trousers], [tools.recipes.fur_boots], [tools.recipes.leather_hat], [tools.recipes.leather_vest], [tools.recipes.apron], [tools.recipes.sandals], [tools.recipes.moccasins], [tools.recipes.high_boots], [tools.recipes.stone_hoe], [tools.recipes.ice_pick], [tools.recipes.winter_rod], [tools.recipes.shell_beads], [tools.recipes.tooth_necklace], [tools.recipes.bone_amulet], [tools.recipes.bracelet], [tools.recipes.hair_feather], [tools.recipes.leather_bag], [tools.recipes.leather_sling], [tools.recipes.loom], [tools.recipes.cloth_from_cord], [tools.recipes.barrel], [tools.recipes.wall_hide], [tools.recipes.brine_tub], [tools.recipes.door_wreath], [tools.recipes.wall_shelf], [tools.recipes.stone_axe], [tools.recipes.raft], [tools.recipes.flint_knife], [tools.recipes.stone_pickaxe], [tools.recipes.wooden_pickaxe], [tools.recipes.rain_barrel], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.wooden_scythe], [tools.recipes.stone_sickle], [tools.recipes.flint_spear], [tools.recipes.wooden_sword], [tools.recipes.stone_sword], [tools.recipes.watering_can], [tools.recipes.waterskin], [plants.recipes.dye_vat], [tools.recipes.well], [tools.recipes.bucket] | [tools.items.fence], [tools.items.wicket], [tools.items.gate], [tools.items.grass_cape], [tools.items.leg_wraps], [tools.items.bast_shoes], [tools.items.fiber_tunic], [tools.items.fishing_rod], [tools.items.ladder], [tools.items.cord_sling], [tools.items.trap], [tools.items.wicker_bag], [tools.items.workbench], [tools.items.grass_mat], [tools.items.stone_hoe], [tools.items.ice_pick], [tools.items.winter_rod], [tools.items.bracelet], [tools.items.hair_feather], [tools.items.door_wreath], [tools.items.flint_knife], [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.wooden_sword], [tools.items.drying_rack], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.wall_hide], [tools.items.stone_axe], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [tools.items.fur_bedroll], [tools.items.fur_hat], [tools.items.tooth_necklace], [tools.items.boundary_post], [tools.items.fur_coat], [tools.items.leather_trousers], [tools.items.fur_boots], [tools.items.leather_hat], [tools.items.leather_vest], [tools.items.apron], [tools.items.sandals], [tools.items.moccasins], [tools.items.high_boots], [tools.items.leather_bag], [tools.items.leather_sling], [tools.items.raft], [tools.items.rain_catcher], [tools.items.waterskin], [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.loom], [tools.items.barrel], [tools.items.brine_tub], [tools.items.wall_shelf], [tools.items.rain_barrel], [tools.items.watering_can], [tools.items.well], [tools.items.bucket], [materials.items.cloth], [plants.items.dye_vat], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [animals.items.perch], [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [materials.items.copper_ore], [resources.items.crystal], [resources.items.ice], [materials.items.ammonite], [materials.items.geode], [materials.items.chalk], [resources.items.log], [tools.items.waterskin_full], [tools.items.waterskin_sea], [tools.items.watering_can_full], [tools.items.bucket_full], [tools.items.composite_bow], [tools.items.bandana], [tools.items.wooden_bed], [tools.items.rug], [tools.items.stone_bed], [tools.items.tar_torch], [tools.items.iron_chair], [tools.items.iron_bed], [animals.items.roasted_fish], [materials.items.cut_stone], [tools.items.arrow], [tools.items.kiln], [tools.items.hide_rug], [materials.items.roof_slate], [animals.items.poncho], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [materials.items.planks], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.potters_wheel], [tools.items.oars], [tools.items.wooden_shovel], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.boat], [tools.items.lantern], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.anvil], [tools.items.brick_stove], [animals.items.fat], [animals.items.tooth], [tools.items.bone_needle], [materials.items.copper_bar], [plants.items.dye_white], [animals.items.jerky], [materials.items.leather], [materials.items.log_wall], [materials.items.charcoal], [materials.items.tar], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.sign], [tools.items.signpost], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [tools.items.tallow_candle], [materials.items.bronze_bar], [plants.items.snowman], [materials.items.glass], [materials.items.tin_bar], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.steel_bar], [materials.items.roof_green], [materials.items.brick], [plants.items.flatbread], [materials.items.roof_tiles], [tools.items.pot], [materials.items.crucible], [tools.items.table_jug], [tools.items.table_cups], [tools.items.raw_pot], [materials.items.raw_crucible], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.steel_needle], [tools.items.iron_sickle], [tools.items.table_candle], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase] |
 | [plants.items.moss] `plants:moss` | [plants.recipes.bandage], [plants.recipes.poultice] | [plants.items.bandage], [plants.items.poultice] |
 | [resources.items.sand] `resources:sand` | [materials.recipes.glass], [materials.recipes.raw_crucible] | [materials.items.glass], [materials.items.raw_crucible], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.lantern], [materials.items.crucible], [materials.items.bronze_bar], [materials.items.steel_bar], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.steel_axe], [tools.items.steel_knife], [tools.items.steel_needle], [tools.items.steel_pickaxe], [tools.items.steel_scythe], [tools.items.steel_shovel], [tools.items.steel_sword], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.anvil], [tools.items.brick_stove], [tools.items.iron_hoe], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe], [tools.items.iron_axe], [tools.items.iron_knife], [tools.items.iron_needle], [tools.items.iron_pickaxe], [tools.items.iron_scythe], [tools.items.iron_shovel], [tools.items.iron_sickle], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.table_candle] |
-| [resources.items.clay] `resources:clay` | [tools.recipes.bloomery], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.kiln], [tools.recipes.brick], [tools.recipes.roof_tiles], [tools.recipes.brick_stove], [tools.recipes.raw_pot], [materials.recipes.raw_crucible] | [tools.items.kiln], [materials.items.brick], [materials.items.roof_tiles], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [tools.items.raw_pot], [materials.items.raw_crucible], [tools.items.brick_stove], [materials.items.roof_green], [tools.items.pot], [tools.items.table_jug], [tools.items.table_cups], [materials.items.crucible], [plants.items.flatbread], [materials.items.charcoal], [materials.items.tar], [materials.items.iron_bloom], [materials.items.steel_bar], [materials.items.copper_bar], [materials.items.glass], [materials.items.tin_bar], [materials.items.bronze_bar], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], [tools.items.table_bread], [plants.items.snowman], [tools.items.boat], [tools.items.lantern], [tools.items.tar_torch], [tools.items.steel_axe], [tools.items.steel_knife], [tools.items.steel_needle], [tools.items.steel_pickaxe], [tools.items.steel_scythe], [tools.items.steel_shovel], [tools.items.steel_sword], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.anvil], [tools.items.iron_hoe], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe], [tools.items.iron_axe], [tools.items.iron_knife], [tools.items.iron_needle], [tools.items.iron_pickaxe], [tools.items.iron_scythe], [tools.items.iron_shovel], [tools.items.iron_sickle], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.table_candle], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.composite_bow] |
-| [resources.items.stone] `resources:stone` | [tools.recipes.sling_stone], [materials.recipes.cut_stone], [materials.recipes.roof_slate], [tools.recipes.bloomery], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.ice_pick], [tools.recipes.kiln], [tools.recipes.brine_tub], [tools.recipes.potters_wheel], [tools.recipes.well] | [tools.items.sling_stone], [tools.items.ice_pick], [materials.items.cut_stone], [materials.items.roof_slate], [tools.items.kiln], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [tools.items.brine_tub], [tools.items.potters_wheel], [tools.items.well], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.stone_bed], [materials.items.brick], [materials.items.roof_tiles], [plants.items.flatbread], [materials.items.charcoal], [tools.items.pot], [materials.items.crucible], [tools.items.table_jug], [tools.items.table_cups], [materials.items.tar], [materials.items.roof_green], [materials.items.iron_bloom], [materials.items.steel_bar], [materials.items.copper_bar], [materials.items.glass], [materials.items.tin_bar], [materials.items.bronze_bar], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [tools.items.raw_pot], [materials.items.raw_crucible], [tools.items.brick_stove], [tools.items.table_bread], [plants.items.snowman], [plants.items.dye_black], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], [tools.items.boat], [tools.items.lantern], [tools.items.tar_torch], [tools.items.steel_axe], [tools.items.steel_knife], [tools.items.steel_needle], [tools.items.steel_pickaxe], [tools.items.steel_scythe], [tools.items.steel_shovel], [tools.items.steel_sword], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.anvil], [tools.items.iron_hoe], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe], [tools.items.iron_axe], [tools.items.iron_knife], [tools.items.iron_needle], [tools.items.iron_pickaxe], [tools.items.iron_scythe], [tools.items.iron_shovel], [tools.items.iron_sickle], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.table_candle], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.composite_bow] |
+| [resources.items.clay] `resources:clay` | [tools.recipes.bloomery], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.kiln], [tools.recipes.brick], [tools.recipes.brick_stove], [tools.recipes.raw_pot], [materials.recipes.raw_crucible], [materials.recipes.roof_tiles] | [tools.items.kiln], [materials.items.brick], [materials.items.roof_tiles], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [tools.items.raw_pot], [materials.items.raw_crucible], [tools.items.brick_stove], [materials.items.roof_green], [tools.items.pot], [tools.items.table_jug], [tools.items.table_cups], [materials.items.crucible], [plants.items.flatbread], [materials.items.charcoal], [materials.items.tar], [materials.items.iron_bloom], [materials.items.steel_bar], [materials.items.copper_bar], [materials.items.glass], [materials.items.tin_bar], [materials.items.bronze_bar], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], [tools.items.table_bread], [plants.items.snowman], [tools.items.boat], [tools.items.lantern], [tools.items.tar_torch], [tools.items.steel_axe], [tools.items.steel_knife], [tools.items.steel_needle], [tools.items.steel_pickaxe], [tools.items.steel_scythe], [tools.items.steel_shovel], [tools.items.steel_sword], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.anvil], [tools.items.iron_hoe], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe], [tools.items.iron_axe], [tools.items.iron_knife], [tools.items.iron_needle], [tools.items.iron_pickaxe], [tools.items.iron_scythe], [tools.items.iron_shovel], [tools.items.iron_sickle], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.table_candle], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.composite_bow] |
+| [resources.items.stone] `resources:stone` | [tools.recipes.sling_stone], [materials.recipes.cut_stone], [tools.recipes.bloomery], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.ice_pick], [tools.recipes.kiln], [tools.recipes.brine_tub], [tools.recipes.potters_wheel], [materials.recipes.roof_slate], [tools.recipes.well] | [tools.items.sling_stone], [tools.items.ice_pick], [materials.items.cut_stone], [tools.items.kiln], [materials.items.roof_slate], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [tools.items.brine_tub], [tools.items.potters_wheel], [tools.items.well], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.stone_bed], [materials.items.brick], [plants.items.flatbread], [materials.items.roof_tiles], [materials.items.charcoal], [tools.items.pot], [materials.items.crucible], [tools.items.table_jug], [tools.items.table_cups], [materials.items.tar], [materials.items.roof_green], [materials.items.iron_bloom], [materials.items.steel_bar], [materials.items.copper_bar], [materials.items.glass], [materials.items.tin_bar], [materials.items.bronze_bar], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [tools.items.raw_pot], [materials.items.raw_crucible], [tools.items.brick_stove], [tools.items.table_bread], [plants.items.snowman], [plants.items.dye_black], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], [tools.items.boat], [tools.items.lantern], [tools.items.tar_torch], [tools.items.steel_axe], [tools.items.steel_knife], [tools.items.steel_needle], [tools.items.steel_pickaxe], [tools.items.steel_scythe], [tools.items.steel_shovel], [tools.items.steel_sword], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.anvil], [tools.items.iron_hoe], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe], [tools.items.iron_axe], [tools.items.iron_knife], [tools.items.iron_needle], [tools.items.iron_pickaxe], [tools.items.iron_scythe], [tools.items.iron_shovel], [tools.items.iron_sickle], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.table_candle], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.composite_bow] |
 | [resources.items.flint] `resources:flint` | [tools.recipes.fishing_rod], [tools.recipes.arrow], [tools.recipes.stone_hoe], [tools.recipes.winter_rod], [tools.recipes.stone_axe], [tools.recipes.flint_knife], [tools.recipes.stone_pickaxe], [tools.recipes.stone_scythe], [tools.recipes.stone_sickle], [tools.recipes.flint_spear], [tools.recipes.stone_sword] | [tools.items.fishing_rod], [tools.items.stone_hoe], [tools.items.winter_rod], [tools.items.flint_knife], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.arrow], [tools.items.stone_axe], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [animals.items.perch], [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [resources.items.log], [animals.items.roasted_fish], [animals.items.fat], [animals.items.tooth], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.bone_needle], [tools.items.tooth_necklace], [materials.items.log_wall], [materials.items.planks], [tools.items.boundary_post], [materials.items.charcoal], [tools.items.raft], [tools.items.well], [materials.items.tar], [tools.items.anvil], [materials.items.leather], [tools.items.tallow_candle], [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.loom], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.barrel], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.brine_tub], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.wall_shelf], [tools.items.potters_wheel], [tools.items.oars], [tools.items.rain_barrel], [tools.items.wooden_shovel], [tools.items.sign], [tools.items.signpost], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.watering_can], [tools.items.bucket], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sword], [plants.items.dye_vat], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.wooden_bed], [tools.items.boat], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [plants.items.snowman], [materials.items.copper_bar], [materials.items.glass], [materials.items.tin_bar], [plants.items.dye_black], [materials.items.bronze_bar], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.steel_bar], [tools.items.lantern], [tools.items.tar_torch], [tools.items.fur_bedroll], [tools.items.fur_hat], [animals.items.poncho], [tools.items.fur_coat], [tools.items.leather_trousers], [tools.items.fur_boots], [tools.items.leather_hat], [tools.items.leather_vest], [tools.items.apron], [tools.items.sandals], [tools.items.moccasins], [tools.items.high_boots], [tools.items.leather_bag], [tools.items.leather_sling], [tools.items.waterskin], [tools.items.bandana], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [tools.items.watering_can_full], [tools.items.bucket_full], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.steel_needle], [tools.items.iron_sickle], [tools.items.table_candle], [tools.items.rain_catcher], [tools.items.composite_bow], [tools.items.waterskin_full], [tools.items.waterskin_sea], [tools.items.copper_ring], [tools.items.copper_needle], [tools.items.copper_sickle], [tools.items.bronze_needle], [tools.items.brick_stove], [materials.items.cloth], [tools.items.rug], [tools.items.raw_pot], [materials.items.raw_crucible], [plants.items.dye_red], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_blue], [plants.items.dye_purple], [tools.items.stone_bed], [tools.items.pot], [tools.items.table_jug], [tools.items.table_cups], [materials.items.crucible], [materials.items.roof_green], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase] |
-| [resources.items.branch] `resources:branch` | [resources.recipes.campfire], [animals.recipes.roasted_fish_from_roach], [animals.recipes.roasted_fish_from_pike], [animals.recipes.roasted_fish_from_salmon], [animals.recipes.roasted_fish_from_cod], [animals.recipes.roasted_fish_from_parrotfish], [animals.recipes.roasted_fish_from_catfish], [animals.recipes.roasted_fish_from_perch], [materials.recipes.wattle], [plants.recipes.snowman], [tools.recipes.boundary_post], [tools.recipes.fence], [tools.recipes.wicket], [tools.recipes.gate], [tools.recipes.fishing_rod], [tools.recipes.ladder], [tools.recipes.torch], [tools.recipes.trap], [tools.recipes.workbench], [tools.recipes.arrow], [tools.recipes.drying_rack], [animals.recipes.roasted_meat], [tools.recipes.stone_hoe], [tools.recipes.ice_pick], [tools.recipes.winter_rod], [tools.recipes.loom], [tools.recipes.wall_hide], [tools.recipes.door_wreath], [tools.recipes.potters_wheel], [materials.recipes.bone_glue], [plants.recipes.bone_glue_from_sundew], [tools.recipes.stone_axe], [tools.recipes.arrow_from_bone], [tools.recipes.flint_knife], [tools.recipes.stone_pickaxe], [tools.recipes.wooden_pickaxe], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.wooden_scythe], [tools.recipes.wooden_shovel], [tools.recipes.stone_sickle], [tools.recipes.copper_sickle], [tools.recipes.iron_sickle], [tools.recipes.sign], [tools.recipes.signpost], [tools.recipes.flint_spear], [tools.recipes.wooden_sword], [tools.recipes.stone_sword], [tools.recipes.tar_torch] | [core.items.campfire], [materials.items.wattle], [tools.items.fence], [tools.items.wicket], [tools.items.gate], [tools.items.fishing_rod], [tools.items.ladder], [tools.items.torch], [tools.items.trap], [tools.items.workbench], [animals.items.roasted_meat], [tools.items.stone_hoe], [tools.items.ice_pick], [tools.items.winter_rod], [tools.items.door_wreath], [tools.items.flint_knife], [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.wooden_sword], [tools.items.arrow], [tools.items.drying_rack], [tools.items.wall_hide], [tools.items.stone_axe], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [animals.items.roasted_fish], [tools.items.boundary_post], [tools.items.rain_catcher], [plants.items.snowman], [tools.items.loom], [tools.items.potters_wheel], [tools.items.wooden_shovel], [tools.items.sign], [tools.items.signpost], [tools.items.copper_sickle], [materials.items.bone_glue], [tools.items.tar_torch], [tools.items.iron_sickle], [plants.items.ash], [animals.items.perch], [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [materials.items.copper_ore], [resources.items.crystal], [resources.items.ice], [materials.items.ammonite], [materials.items.geode], [materials.items.chalk], [resources.items.log], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [tools.items.composite_bow], [plants.items.dye_grey], [materials.items.cut_stone], [materials.items.roof_slate], [tools.items.kiln], [tools.items.hide_rug], [tools.items.fur_hat], [animals.items.poncho], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [tools.items.fur_coat], [tools.items.leather_trousers], [tools.items.fur_boots], [tools.items.leather_hat], [tools.items.leather_vest], [tools.items.apron], [tools.items.sandals], [tools.items.moccasins], [tools.items.high_boots], [materials.items.planks], [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.barrel], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.brine_tub], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.wall_shelf], [tools.items.oars], [tools.items.rain_barrel], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.watering_can], [tools.items.well], [tools.items.bucket], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sword], [plants.items.dye_vat], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.bandana], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.wooden_bed], [tools.items.stone_bed], [tools.items.boat], [tools.items.lantern], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.anvil], [tools.items.brick_stove], [animals.items.fat], [animals.items.tooth], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.bone_needle], [tools.items.tooth_necklace], [materials.items.copper_bar], [plants.items.dye_white], [animals.items.jerky], [materials.items.leather], [materials.items.log_wall], [materials.items.charcoal], [tools.items.raft], [materials.items.tar], [materials.items.cloth], [tools.items.rug], [tools.items.raw_pot], [materials.items.raw_crucible], [plants.items.dye_red], [tools.items.watering_can_full], [tools.items.bucket_full], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [tools.items.tallow_candle], [materials.items.bronze_bar], [tools.items.leather_bag], [tools.items.leather_sling], [tools.items.waterskin], [tools.items.canvas_backpack], [materials.items.glass], [materials.items.tin_bar], [plants.items.dye_black], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.steel_bar], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.pot], [tools.items.table_jug], [tools.items.table_cups], [materials.items.crucible], [materials.items.brick], [materials.items.roof_tiles], [plants.items.flatbread], [materials.items.roof_green], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.steel_needle], [tools.items.table_candle], [tools.items.fur_bedroll], [tools.items.waterskin_full], [tools.items.waterskin_sea], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_blue], [plants.items.dye_purple] |
+| [resources.items.branch] `resources:branch` | [resources.recipes.campfire], [animals.recipes.roasted_fish_from_roach], [animals.recipes.roasted_fish_from_pike], [animals.recipes.roasted_fish_from_salmon], [animals.recipes.roasted_fish_from_cod], [animals.recipes.roasted_fish_from_parrotfish], [animals.recipes.roasted_fish_from_catfish], [animals.recipes.roasted_fish_from_perch], [materials.recipes.wattle], [plants.recipes.snowman], [tools.recipes.boundary_post], [tools.recipes.fence], [tools.recipes.wicket], [tools.recipes.gate], [tools.recipes.fishing_rod], [tools.recipes.ladder], [tools.recipes.torch], [tools.recipes.trap], [tools.recipes.workbench], [tools.recipes.arrow], [tools.recipes.drying_rack], [animals.recipes.roasted_meat], [tools.recipes.stone_hoe], [tools.recipes.ice_pick], [tools.recipes.winter_rod], [tools.recipes.loom], [tools.recipes.wall_hide], [tools.recipes.door_wreath], [tools.recipes.potters_wheel], [materials.recipes.bone_glue], [plants.recipes.bone_glue_from_sundew], [tools.recipes.stone_axe], [tools.recipes.arrow_from_bone], [tools.recipes.flint_knife], [tools.recipes.stone_pickaxe], [tools.recipes.wooden_pickaxe], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.wooden_scythe], [tools.recipes.wooden_shovel], [tools.recipes.stone_sickle], [tools.recipes.copper_sickle], [tools.recipes.iron_sickle], [tools.recipes.sign], [tools.recipes.signpost], [tools.recipes.flint_spear], [tools.recipes.wooden_sword], [tools.recipes.stone_sword], [tools.recipes.tar_torch] | [core.items.campfire], [materials.items.wattle], [tools.items.fence], [tools.items.wicket], [tools.items.gate], [tools.items.fishing_rod], [tools.items.ladder], [tools.items.torch], [tools.items.trap], [tools.items.workbench], [animals.items.roasted_meat], [tools.items.stone_hoe], [tools.items.ice_pick], [tools.items.winter_rod], [tools.items.door_wreath], [tools.items.flint_knife], [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.wooden_sword], [tools.items.arrow], [tools.items.drying_rack], [tools.items.wall_hide], [tools.items.stone_axe], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [animals.items.roasted_fish], [tools.items.boundary_post], [tools.items.rain_catcher], [plants.items.snowman], [tools.items.loom], [tools.items.potters_wheel], [tools.items.wooden_shovel], [tools.items.sign], [tools.items.signpost], [tools.items.copper_sickle], [materials.items.bone_glue], [tools.items.tar_torch], [tools.items.iron_sickle], [plants.items.ash], [animals.items.perch], [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [materials.items.copper_ore], [resources.items.crystal], [resources.items.ice], [materials.items.ammonite], [materials.items.geode], [materials.items.chalk], [resources.items.log], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [tools.items.composite_bow], [plants.items.dye_grey], [materials.items.cut_stone], [tools.items.kiln], [tools.items.hide_rug], [materials.items.roof_slate], [tools.items.fur_hat], [animals.items.poncho], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.bloomery], [tools.items.fireplace], [tools.items.forge], [tools.items.fur_coat], [tools.items.leather_trousers], [tools.items.fur_boots], [tools.items.leather_hat], [tools.items.leather_vest], [tools.items.apron], [tools.items.sandals], [tools.items.moccasins], [tools.items.high_boots], [materials.items.planks], [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.barrel], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.brine_tub], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.wall_shelf], [tools.items.oars], [tools.items.rain_barrel], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.watering_can], [tools.items.well], [tools.items.bucket], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_ring], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sword], [plants.items.dye_vat], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.bandana], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.wooden_bed], [tools.items.stone_bed], [tools.items.boat], [tools.items.lantern], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_needle], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.anvil], [tools.items.brick_stove], [animals.items.fat], [animals.items.tooth], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.bone_needle], [tools.items.tooth_necklace], [materials.items.copper_bar], [plants.items.dye_white], [animals.items.jerky], [materials.items.leather], [materials.items.log_wall], [materials.items.charcoal], [tools.items.raft], [materials.items.tar], [materials.items.cloth], [tools.items.rug], [tools.items.raw_pot], [materials.items.raw_crucible], [plants.items.dye_red], [tools.items.watering_can_full], [tools.items.bucket_full], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [tools.items.tallow_candle], [materials.items.bronze_bar], [tools.items.leather_bag], [tools.items.leather_sling], [tools.items.waterskin], [tools.items.canvas_backpack], [materials.items.glass], [materials.items.tin_bar], [plants.items.dye_black], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.steel_bar], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.pot], [tools.items.table_jug], [tools.items.table_cups], [materials.items.crucible], [materials.items.brick], [plants.items.flatbread], [materials.items.roof_tiles], [materials.items.roof_green], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.steel_needle], [tools.items.table_candle], [tools.items.fur_bedroll], [tools.items.waterskin_full], [tools.items.waterskin_sea], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_blue], [plants.items.dye_purple] |
 | [resources.items.log] `resources:log` | [materials.recipes.log_wall], [tools.recipes.boundary_post], [tools.recipes.anvil], [tools.recipes.charcoal], [materials.recipes.tar], [tools.recipes.planks], [tools.recipes.raft], [tools.recipes.well] | [materials.items.log_wall], [tools.items.boundary_post], [materials.items.charcoal], [materials.items.planks], [tools.items.raft], [tools.items.well], [materials.items.tar], [tools.items.anvil], [plants.items.snowman], [materials.items.copper_bar], [materials.items.glass], [materials.items.tin_bar], [plants.items.dye_black], [materials.items.bronze_bar], [materials.items.iron_bloom], [materials.items.gold_bar], [materials.items.platinum_bar], [materials.items.silver_bar], [materials.items.iron_bar], [materials.items.steel_bar], [tools.items.big_chest], [tools.items.wooden_bow], [tools.items.chest], [tools.items.door], [tools.items.door_2x2], [tools.items.door_2x3], [tools.items.door_3x3], [tools.items.hatch], [tools.items.hatch_2x2], [tools.items.loom], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.barrel], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.brine_tub], [tools.items.bookcase], [tools.items.wide_bookcase], [tools.items.wall_shelf], [tools.items.potters_wheel], [tools.items.oars], [tools.items.rain_barrel], [tools.items.wooden_shovel], [tools.items.sign], [tools.items.signpost], [tools.items.notice_board], [tools.items.table_bread], [plants.items.flower_frame], [tools.items.watering_can], [tools.items.bucket], [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sword], [plants.items.dye_vat], [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2], [tools.items.wooden_bed], [tools.items.boat], [tools.items.bronze_axe], [tools.items.bronze_knife], [tools.items.bronze_pickaxe], [tools.items.bronze_scythe], [tools.items.bronze_shovel], [tools.items.bronze_spear], [tools.items.bronze_sword], [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.steel_axe], [tools.items.iron_knife], [tools.items.steel_knife], [tools.items.iron_pickaxe], [tools.items.steel_pickaxe], [tools.items.iron_scythe], [tools.items.steel_scythe], [tools.items.iron_shovel], [tools.items.steel_shovel], [tools.items.iron_spear], [tools.items.iron_sword], [tools.items.steel_sword], [tools.items.lantern], [tools.items.tar_torch], [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush], [plants.items.madder_root], [tools.items.watering_can_full], [tools.items.bucket_full], [materials.items.tin_ore], [materials.items.iron_ore], [materials.items.gold_ore], [materials.items.platinum_ore], [materials.items.silver_ore], [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block], [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe], [tools.items.iron_needle], [tools.items.steel_needle], [tools.items.iron_sickle], [tools.items.table_candle], [tools.items.copper_ring], [tools.items.copper_needle], [tools.items.copper_sickle], [tools.items.bronze_needle], [tools.items.brick_stove], [tools.items.composite_bow], [materials.items.cloth], [tools.items.rug], [tools.items.raw_pot], [materials.items.raw_crucible], [plants.items.dye_red], [tools.items.bandana], [tools.items.hood], [tools.items.linen_shirt], [tools.items.kilt], [tools.items.linen_trousers], [tools.items.canvas_backpack], [tools.items.stone_bed], [tools.items.pot], [tools.items.table_jug], [tools.items.table_cups], [materials.items.crucible], [materials.items.bone_glue], [plants.items.roasted_acorns], [plants.items.primrose_tea], [tools.items.table_vase], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_blue], [plants.items.dye_purple], [materials.items.roof_green] |
 | [plants.items.acorn] `plants:acorn` | [plants.recipes.roasted_acorns], [plants.recipes.dye_brown] | [plants.items.roasted_acorns], [plants.items.dye_brown] |
 | [tools.items.bait] `tools:bait` | [tools.items.fishing_rod], [tools.items.winter_rod] | — |
@@ -507,13 +507,13 @@
 |---|---|---|---|---|
 | Руки, без станка | — | 0 | [materials.recipes.cord], [plants.recipes.bandage], [resources.recipes.campfire], [materials.recipes.log_wall], [materials.recipes.wattle], [plants.recipes.snowman], [tools.recipes.boundary_post], [tools.recipes.fence], [tools.recipes.wicket], [tools.recipes.gate], [tools.recipes.fiber_hat], [tools.recipes.grass_cape], [tools.recipes.leg_wraps], [tools.recipes.bast_shoes], [tools.recipes.fiber_tunic], [tools.recipes.fishing_rod], [tools.recipes.bait], [tools.recipes.ladder], [tools.recipes.cord_sling], [tools.recipes.sling_stone], [tools.recipes.torch], [tools.recipes.trap], [tools.recipes.wicker_bag], [tools.recipes.workbench], [animals.recipes.raw_meat_from_small_carcass], [animals.recipes.raw_meat_from_carcass], [tools.recipes.grass_mat], [tools.recipes.fur_bedroll], [tools.recipes.tallow_candle], [tools.recipes.canvas_backpack], [tools.recipes.stone_hoe], [tools.recipes.ice_pick], [tools.recipes.winter_rod], [tools.recipes.shell_beads], [tools.recipes.tooth_necklace], [tools.recipes.bone_amulet], [tools.recipes.bracelet], [tools.recipes.hair_feather], [tools.recipes.leather_bag], [tools.recipes.leather_sling], [animals.recipes.wool_yarn], [plants.recipes.linen_thread], [tools.recipes.door_wreath], [tools.recipes.raft], [tools.recipes.flint_knife], [tools.recipes.bone_needle], [tools.recipes.wooden_pickaxe], [tools.recipes.wooden_scythe], [tools.recipes.stone_sickle], [tools.recipes.sign], [tools.recipes.signpost], [tools.recipes.flint_spear], [tools.recipes.wooden_sword], [plants.recipes.flour], [plants.recipes.flower_wreath], [plants.recipes.table_vase], [tools.recipes.tar_torch], [tools.recipes.waterskin] | — |
 | [core.items.campfire] `core:campfire` | `campfire` | 0 | [plants.recipes.fried_mushrooms], [plants.recipes.poultice], [animals.recipes.roasted_fish_from_roach], [animals.recipes.roasted_fish_from_pike], [animals.recipes.roasted_fish_from_salmon], [animals.recipes.roasted_fish_from_cod], [animals.recipes.roasted_fish_from_parrotfish], [animals.recipes.roasted_fish_from_catfish], [animals.recipes.roasted_fish_from_perch], [animals.recipes.roasted_meat], [materials.recipes.bone_glue], [plants.recipes.roasted_acorns], [plants.recipes.bone_glue_from_sundew], [plants.recipes.primrose_tea], [tools.recipes.waterskin_full_from_waterskin_sea], [plants.recipes.dye_black], [plants.recipes.dye_yellow], [plants.recipes.dye_pink], [plants.recipes.dye_pink_from_raspberry], [plants.recipes.dye_violet], [plants.recipes.dye_brown], [plants.recipes.dye_white], [plants.recipes.dye_grey], [plants.recipes.dye_green], [plants.recipes.dye_ochre], [plants.recipes.dye_red], [plants.recipes.dye_blue], [plants.recipes.dye_purple], [tools.recipes.waterskin_full_from_pot] | горит: тушится и разжигается топливом |
-| [tools.items.workbench] `tools:workbench` | `workbench` | 2 | [materials.recipes.cut_stone], [materials.recipes.roof_slate], [tools.recipes.big_chest], [tools.recipes.bloomery], [tools.recipes.wooden_bow], [tools.recipes.arrow], [tools.recipes.chest], [tools.recipes.bandana], [tools.recipes.hood], [tools.recipes.linen_shirt], [tools.recipes.kilt], [tools.recipes.linen_trousers], [tools.recipes.door], [tools.recipes.door_2x2], [tools.recipes.door_2x3], [tools.recipes.door_3x3], [tools.recipes.drying_rack], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.anvil], [tools.recipes.hatch], [tools.recipes.hatch_2x2], [tools.recipes.fur_hat], [tools.recipes.fur_coat], [tools.recipes.leather_trousers], [tools.recipes.fur_boots], [tools.recipes.leather_hat], [tools.recipes.leather_vest], [tools.recipes.apron], [tools.recipes.sandals], [tools.recipes.moccasins], [tools.recipes.high_boots], [tools.recipes.copper_hoe], [tools.recipes.ice_auger], [tools.recipes.copper_ring], [tools.recipes.kiln], [tools.recipes.loom], [animals.recipes.poncho], [tools.recipes.table], [tools.recipes.stool], [tools.recipes.wooden_bed], [tools.recipes.cupboard], [tools.recipes.wide_cupboard], [tools.recipes.barrel], [tools.recipes.wooden_chair], [tools.recipes.wooden_bench], [tools.recipes.hide_rug], [tools.recipes.wall_hide], [tools.recipes.brine_tub], [tools.recipes.stone_bench], [tools.recipes.stone_table], [tools.recipes.stone_bed], [tools.recipes.brick_stove], [tools.recipes.bookcase], [tools.recipes.wide_bookcase], [tools.recipes.wall_shelf], [tools.recipes.potters_wheel], [tools.recipes.stone_axe], [tools.recipes.planks], [tools.recipes.copper_axe], [tools.recipes.bronze_axe], [tools.recipes.boat], [tools.recipes.oars], [tools.recipes.composite_bow], [tools.recipes.arrow_from_bone], [tools.recipes.copper_knife], [tools.recipes.bronze_knife], [tools.recipes.lantern], [tools.recipes.copper_needle], [tools.recipes.bronze_needle], [tools.recipes.stone_pickaxe], [tools.recipes.copper_pickaxe], [tools.recipes.bronze_pickaxe], [tools.recipes.rain_barrel], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.copper_scythe], [tools.recipes.bronze_scythe], [tools.recipes.wooden_shovel], [tools.recipes.copper_shovel], [tools.recipes.bronze_shovel], [tools.recipes.copper_sickle], [tools.recipes.notice_board], [tools.recipes.bronze_spear], [tools.recipes.stone_sword], [tools.recipes.copper_sword], [tools.recipes.bronze_sword], [plants.recipes.table_bread], [plants.recipes.flower_frame], [tools.recipes.watering_can], [plants.recipes.dye_vat], [tools.recipes.well], [tools.recipes.bucket], [tools.recipes.window], [tools.recipes.window_1x2], [tools.recipes.window_2x1], [tools.recipes.window_2x2], [tools.recipes.window_3x2] | здесь чинят инструменты |
+| [tools.items.workbench] `tools:workbench` | `workbench` | 2 | [materials.recipes.cut_stone], [tools.recipes.big_chest], [tools.recipes.bloomery], [tools.recipes.wooden_bow], [tools.recipes.arrow], [tools.recipes.chest], [tools.recipes.bandana], [tools.recipes.hood], [tools.recipes.linen_shirt], [tools.recipes.kilt], [tools.recipes.linen_trousers], [tools.recipes.door], [tools.recipes.door_2x2], [tools.recipes.door_2x3], [tools.recipes.door_3x3], [tools.recipes.drying_rack], [tools.recipes.fireplace], [tools.recipes.forge], [tools.recipes.anvil], [tools.recipes.hatch], [tools.recipes.hatch_2x2], [tools.recipes.fur_hat], [tools.recipes.fur_coat], [tools.recipes.leather_trousers], [tools.recipes.fur_boots], [tools.recipes.leather_hat], [tools.recipes.leather_vest], [tools.recipes.apron], [tools.recipes.sandals], [tools.recipes.moccasins], [tools.recipes.high_boots], [tools.recipes.copper_hoe], [tools.recipes.ice_auger], [tools.recipes.copper_ring], [tools.recipes.kiln], [tools.recipes.loom], [animals.recipes.poncho], [tools.recipes.table], [tools.recipes.stool], [tools.recipes.wooden_bed], [tools.recipes.cupboard], [tools.recipes.wide_cupboard], [tools.recipes.barrel], [tools.recipes.wooden_chair], [tools.recipes.wooden_bench], [tools.recipes.hide_rug], [tools.recipes.wall_hide], [tools.recipes.brine_tub], [tools.recipes.stone_bench], [tools.recipes.stone_table], [tools.recipes.stone_bed], [tools.recipes.brick_stove], [tools.recipes.bookcase], [tools.recipes.wide_bookcase], [tools.recipes.wall_shelf], [tools.recipes.potters_wheel], [tools.recipes.stone_axe], [tools.recipes.planks], [tools.recipes.copper_axe], [tools.recipes.bronze_axe], [tools.recipes.boat], [tools.recipes.oars], [tools.recipes.composite_bow], [tools.recipes.arrow_from_bone], [tools.recipes.copper_knife], [tools.recipes.bronze_knife], [tools.recipes.lantern], [tools.recipes.copper_needle], [tools.recipes.bronze_needle], [tools.recipes.stone_pickaxe], [tools.recipes.copper_pickaxe], [tools.recipes.bronze_pickaxe], [tools.recipes.rain_barrel], [tools.recipes.rain_catcher], [tools.recipes.stone_scythe], [tools.recipes.copper_scythe], [tools.recipes.bronze_scythe], [tools.recipes.wooden_shovel], [tools.recipes.copper_shovel], [tools.recipes.bronze_shovel], [tools.recipes.copper_sickle], [tools.recipes.notice_board], [tools.recipes.bronze_spear], [tools.recipes.stone_sword], [tools.recipes.copper_sword], [tools.recipes.bronze_sword], [plants.recipes.table_bread], [plants.recipes.flower_frame], [tools.recipes.watering_can], [plants.recipes.dye_vat], [materials.recipes.roof_slate], [tools.recipes.well], [tools.recipes.bucket], [tools.recipes.window], [tools.recipes.window_1x2], [tools.recipes.window_2x1], [tools.recipes.window_2x2], [tools.recipes.window_3x2] | здесь чинят инструменты |
 | [tools.items.bloomery] `tools:bloomery` | `bloomery` | 5 | [materials.recipes.iron_bloom], [materials.recipes.steel_bar] | — |
 | [tools.items.drying_rack] `tools:drying_rack` | `drying_rack` | 3 | [animals.recipes.jerky], [materials.recipes.leather] | — |
 | [tools.items.fireplace] `tools:fireplace` | `fireplace` | 5 | — | горит: тушится и разжигается топливом; заменяет: [core.items.campfire] |
 | [tools.items.forge] `tools:forge` | `forge` | 5 | [tools.recipes.copper_bar], [materials.recipes.glass], [materials.recipes.iron_bar], [materials.recipes.tin_bar], [materials.recipes.gold_bar], [materials.recipes.platinum_bar], [materials.recipes.silver_bar], [materials.recipes.bronze_bar] | — |
 | [tools.items.anvil] `tools:anvil` | `anvil` | 13 | [materials.recipes.gold_block], [materials.recipes.platinum_block], [materials.recipes.silver_block], [tools.recipes.iron_hoe], [tools.recipes.iron_chair], [tools.recipes.iron_bed], [tools.recipes.iron_safe], [tools.recipes.iron_axe], [tools.recipes.steel_axe], [tools.recipes.iron_knife], [tools.recipes.steel_knife], [tools.recipes.iron_needle], [tools.recipes.steel_needle], [tools.recipes.iron_pickaxe], [tools.recipes.steel_pickaxe], [tools.recipes.iron_scythe], [tools.recipes.steel_scythe], [tools.recipes.iron_shovel], [tools.recipes.steel_shovel], [tools.recipes.iron_sickle], [tools.recipes.iron_spear], [tools.recipes.iron_sword], [tools.recipes.steel_sword], [tools.recipes.table_candle] | — |
-| [tools.items.kiln] `tools:kiln` | `kiln` | 3 | [tools.recipes.brick], [tools.recipes.roof_tiles], [tools.recipes.charcoal], [tools.recipes.pot], [materials.recipes.crucible], [materials.recipes.tar], [tools.recipes.table_jug], [tools.recipes.table_cups], [plants.recipes.flatbread], [plants.recipes.roof_green] | — |
+| [tools.items.kiln] `tools:kiln` | `kiln` | 3 | [tools.recipes.brick], [tools.recipes.charcoal], [tools.recipes.pot], [materials.recipes.crucible], [materials.recipes.tar], [tools.recipes.table_jug], [tools.recipes.table_cups], [plants.recipes.flatbread], [materials.recipes.roof_tiles], [materials.recipes.roof_green] | — |
 | [tools.items.loom] `tools:loom` | `loom` | 5 | [tools.recipes.cloth_from_cord], [animals.recipes.cloth_from_wool_yarn], [plants.recipes.cloth], [tools.recipes.rug] | — |
 | [tools.items.brick_stove] `tools:brick_stove` | `brick_stove` | 13 | — | горит: тушится и разжигается топливом |
 | [tools.items.potters_wheel] `tools:potters_wheel` | `potters_wheel` | 5 | [tools.recipes.raw_pot], [materials.recipes.raw_crucible] | — |
@@ -1258,869 +1258,869 @@ flowchart LR
   n45 -.-> n46
   n47{{"[tool.pickaxe] (любой)"}}
   n47 -.-> n46
-  n48["[materials.items.roof_slate]"]
-  n41 --> n48
+  n48[["[tools.items.big_chest]"]]
+  n49["[materials.items.planks]"]
+  n49 --> n48
+  n3 --> n48
   n45 -.-> n48
-  n47 -.-> n48
-  n49[["[tools.items.big_chest]"]]
-  n50["[materials.items.planks]"]
-  n50 --> n49
-  n3 --> n49
-  n45 -.-> n49
-  n51[["[tools.items.bloomery]"]]
-  n52(["[resources.items.clay]"])
-  n52 --> n51
-  n41 --> n51
-  n53["[materials.items.brick]"]
-  n53 --> n51
-  n45 -.-> n51
-  n54["[tools.items.wooden_bow]"]
-  n50 --> n54
-  n3 --> n54
+  n50[["[tools.items.bloomery]"]]
+  n51(["[resources.items.clay]"])
+  n51 --> n50
+  n41 --> n50
+  n52["[materials.items.brick]"]
+  n52 --> n50
+  n45 -.-> n50
+  n53["[tools.items.wooden_bow]"]
+  n49 --> n53
+  n3 --> n53
+  n45 -.-> n53
+  n54["[tools.items.arrow]"]
+  n8 --> n54
+  n35 --> n54
+  n4 --> n54
   n45 -.-> n54
-  n55["[tools.items.arrow]"]
-  n8 --> n55
-  n35 --> n55
-  n4 --> n55
+  n55[["[tools.items.chest]"]]
+  n49 --> n55
   n45 -.-> n55
-  n56[["[tools.items.chest]"]]
-  n50 --> n56
+  n56["[tools.items.bandana]"]
+  n57["[materials.items.cloth]"]
+  n57 --> n56
   n45 -.-> n56
-  n57["[tools.items.bandana]"]
-  n58["[materials.items.cloth]"]
-  n58 --> n57
-  n45 -.-> n57
-  n59{{"[tool.needle] (любой)"}}
-  n59 -.-> n57
-  n60["[tools.items.hood]"]
-  n58 --> n60
+  n58{{"[tool.needle] (любой)"}}
+  n58 -.-> n56
+  n59["[tools.items.hood]"]
+  n57 --> n59
+  n3 --> n59
+  n45 -.-> n59
+  n58 -.-> n59
+  n60["[tools.items.linen_shirt]"]
+  n57 --> n60
   n3 --> n60
   n45 -.-> n60
-  n59 -.-> n60
-  n61["[tools.items.linen_shirt]"]
-  n58 --> n61
+  n58 -.-> n60
+  n61["[tools.items.kilt]"]
+  n57 --> n61
   n3 --> n61
   n45 -.-> n61
-  n59 -.-> n61
-  n62["[tools.items.kilt]"]
-  n58 --> n62
+  n58 -.-> n61
+  n62["[tools.items.linen_trousers]"]
+  n57 --> n62
   n3 --> n62
   n45 -.-> n62
-  n59 -.-> n62
-  n63["[tools.items.linen_trousers]"]
-  n58 --> n63
-  n3 --> n63
+  n58 -.-> n62
+  n63[["[tools.items.door]"]]
+  n49 --> n63
   n45 -.-> n63
-  n59 -.-> n63
-  n64[["[tools.items.door]"]]
-  n50 --> n64
+  n64[["[tools.items.door_2x2]"]]
+  n49 --> n64
   n45 -.-> n64
-  n65[["[tools.items.door_2x2]"]]
-  n50 --> n65
+  n65[["[tools.items.door_2x3]"]]
+  n49 --> n65
   n45 -.-> n65
-  n66[["[tools.items.door_2x3]"]]
-  n50 --> n66
+  n66[["[tools.items.door_3x3]"]]
+  n49 --> n66
   n45 -.-> n66
-  n67[["[tools.items.door_3x3]"]]
-  n50 --> n67
+  n67[["[tools.items.drying_rack]"]]
+  n8 --> n67
+  n3 --> n67
   n45 -.-> n67
-  n68[["[tools.items.drying_rack]"]]
-  n8 --> n68
-  n3 --> n68
-  n45 -.-> n68
-  n69["[animals.items.raw_meat]"]
-  n70(["[animals.items.small_carcass]"])
-  n70 --> n69
-  n71["[animals.items.bone]"]
-  n70 --> n71
-  n72["[animals.items.hide]"]
-  n70 --> n72
-  n73(["[animals.items.carcass]"])
-  n73 --> n69
-  n73 --> n72
-  n73 --> n71
-  n74["[animals.items.fat]"]
-  n73 --> n74
-  n75["[animals.items.tooth]"]
-  n73 --> n75
-  n76{{"[tool.knife] (любой)"}}
-  n76 -.-> n69
-  n77["[animals.items.roasted_meat]"]
-  n69 --> n77
-  n8 --> n77
-  n2 -.-> n77
-  n78["[animals.items.jerky]"]
-  n69 --> n78
-  n68 -.-> n78
-  n79["[materials.items.leather]"]
-  n72 --> n79
-  n74 --> n79
-  n68 -.-> n79
-  n80[["[tools.items.grass_mat]"]]
-  n4 --> n80
+  n68["[animals.items.raw_meat]"]
+  n69(["[animals.items.small_carcass]"])
+  n69 --> n68
+  n70["[animals.items.bone]"]
+  n69 --> n70
+  n71["[animals.items.hide]"]
+  n69 --> n71
+  n72(["[animals.items.carcass]"])
+  n72 --> n68
+  n72 --> n71
+  n72 --> n70
+  n73["[animals.items.fat]"]
+  n72 --> n73
+  n74["[animals.items.tooth]"]
+  n72 --> n74
+  n75{{"[tool.knife] (любой)"}}
+  n75 -.-> n68
+  n76["[animals.items.roasted_meat]"]
+  n68 --> n76
+  n8 --> n76
+  n2 -.-> n76
+  n77["[animals.items.jerky]"]
+  n68 --> n77
+  n67 -.-> n77
+  n78["[materials.items.leather]"]
+  n71 --> n78
+  n73 --> n78
+  n67 -.-> n78
+  n79[["[tools.items.grass_mat]"]]
+  n4 --> n79
+  n3 --> n79
+  n80[["[tools.items.fur_bedroll]"]]
+  n71 --> n80
   n3 --> n80
-  n81[["[tools.items.fur_bedroll]"]]
-  n72 --> n81
-  n3 --> n81
-  n59 -.-> n81
-  n82["[tools.items.tallow_candle]"]
-  n74 --> n82
-  n4 --> n82
-  n83["[tools.items.canvas_backpack]"]
-  n58 --> n83
-  n79 --> n83
-  n3 --> n83
-  n59 -.-> n83
-  n84[["[tools.items.fireplace]"]]
-  n53 --> n84
-  n41 --> n84
+  n58 -.-> n80
+  n81["[tools.items.tallow_candle]"]
+  n73 --> n81
+  n4 --> n81
+  n82["[tools.items.canvas_backpack]"]
+  n57 --> n82
+  n78 --> n82
+  n3 --> n82
+  n58 -.-> n82
+  n83[["[tools.items.fireplace]"]]
+  n52 --> n83
+  n41 --> n83
+  n51 --> n83
+  n45 -.-> n83
+  n84[["[tools.items.forge]"]]
   n52 --> n84
+  n41 --> n84
+  n51 --> n84
   n45 -.-> n84
-  n85[["[tools.items.forge]"]]
-  n53 --> n85
-  n41 --> n85
-  n52 --> n85
-  n45 -.-> n85
-  n86["[materials.items.copper_bar]"]
-  n87(["[materials.items.copper_ore]"])
-  n87 --> n86
-  n23 --> n86
-  n85 -.-> n86
-  n88["[materials.items.glass]"]
-  n89(["[resources.items.sand]"])
-  n89 --> n88
-  n23 --> n88
-  n85 -.-> n88
-  n90["[materials.items.iron_bloom]"]
-  n91(["[materials.items.iron_ore]"])
-  n91 --> n90
-  n23 --> n90
-  n51 -.-> n90
-  n92["[materials.items.iron_bar]"]
-  n90 --> n92
+  n85["[materials.items.copper_bar]"]
+  n86(["[materials.items.copper_ore]"])
+  n86 --> n85
+  n23 --> n85
+  n84 -.-> n85
+  n87["[materials.items.glass]"]
+  n88(["[resources.items.sand]"])
+  n88 --> n87
+  n23 --> n87
+  n84 -.-> n87
+  n89["[materials.items.iron_bloom]"]
+  n90(["[materials.items.iron_ore]"])
+  n90 --> n89
+  n23 --> n89
+  n50 -.-> n89
+  n91["[materials.items.iron_bar]"]
+  n89 --> n91
+  n23 --> n91
+  n84 -.-> n91
+  n92["[materials.items.tin_bar]"]
+  n93(["[materials.items.tin_ore]"])
+  n93 --> n92
   n23 --> n92
-  n85 -.-> n92
-  n93["[materials.items.tin_bar]"]
-  n94(["[materials.items.tin_ore]"])
-  n94 --> n93
-  n23 --> n93
-  n85 -.-> n93
-  n95[["[tools.items.anvil]"]]
-  n92 --> n95
-  n18 --> n95
-  n45 -.-> n95
-  n96["[materials.items.gold_bar]"]
-  n97(["[materials.items.gold_ore]"])
-  n97 --> n96
-  n23 --> n96
-  n85 -.-> n96
-  n98["[materials.items.gold_block]"]
-  n96 --> n98
-  n95 -.-> n98
-  n99["[materials.items.platinum_bar]"]
-  n100(["[materials.items.platinum_ore]"])
-  n100 --> n99
-  n23 --> n99
-  n85 -.-> n99
-  n101["[materials.items.platinum_block]"]
-  n99 --> n101
-  n95 -.-> n101
-  n102["[materials.items.silver_bar]"]
-  n103(["[materials.items.silver_ore]"])
-  n103 --> n102
-  n23 --> n102
-  n85 -.-> n102
-  n104["[materials.items.silver_block]"]
-  n102 --> n104
-  n95 -.-> n104
-  n105[["[tools.items.hatch]"]]
-  n50 --> n105
+  n84 -.-> n92
+  n94[["[tools.items.anvil]"]]
+  n91 --> n94
+  n18 --> n94
+  n45 -.-> n94
+  n95["[materials.items.gold_bar]"]
+  n96(["[materials.items.gold_ore]"])
+  n96 --> n95
+  n23 --> n95
+  n84 -.-> n95
+  n97["[materials.items.gold_block]"]
+  n95 --> n97
+  n94 -.-> n97
+  n98["[materials.items.platinum_bar]"]
+  n99(["[materials.items.platinum_ore]"])
+  n99 --> n98
+  n23 --> n98
+  n84 -.-> n98
+  n100["[materials.items.platinum_block]"]
+  n98 --> n100
+  n94 -.-> n100
+  n101["[materials.items.silver_bar]"]
+  n102(["[materials.items.silver_ore]"])
+  n102 --> n101
+  n23 --> n101
+  n84 -.-> n101
+  n103["[materials.items.silver_block]"]
+  n101 --> n103
+  n94 -.-> n103
+  n104[["[tools.items.hatch]"]]
+  n49 --> n104
+  n45 -.-> n104
+  n105[["[tools.items.hatch_2x2]"]]
+  n49 --> n105
   n45 -.-> n105
-  n106[["[tools.items.hatch_2x2]"]]
-  n50 --> n106
+  n106["[tools.items.fur_hat]"]
+  n71 --> n106
+  n3 --> n106
   n45 -.-> n106
-  n107["[tools.items.fur_hat]"]
-  n72 --> n107
+  n58 -.-> n106
+  n107["[tools.items.fur_coat]"]
+  n71 --> n107
+  n78 --> n107
   n3 --> n107
   n45 -.-> n107
-  n59 -.-> n107
-  n108["[tools.items.fur_coat]"]
-  n72 --> n108
-  n79 --> n108
+  n58 -.-> n107
+  n108["[tools.items.leather_trousers]"]
+  n78 --> n108
   n3 --> n108
   n45 -.-> n108
-  n59 -.-> n108
-  n109["[tools.items.leather_trousers]"]
-  n79 --> n109
+  n58 -.-> n108
+  n109["[tools.items.fur_boots]"]
+  n71 --> n109
+  n78 --> n109
   n3 --> n109
   n45 -.-> n109
-  n59 -.-> n109
-  n110["[tools.items.fur_boots]"]
-  n72 --> n110
-  n79 --> n110
+  n58 -.-> n109
+  n110["[tools.items.leather_hat]"]
+  n78 --> n110
   n3 --> n110
   n45 -.-> n110
-  n59 -.-> n110
-  n111["[tools.items.leather_hat]"]
-  n79 --> n111
+  n58 -.-> n110
+  n111["[tools.items.leather_vest]"]
+  n78 --> n111
   n3 --> n111
   n45 -.-> n111
-  n59 -.-> n111
-  n112["[tools.items.leather_vest]"]
-  n79 --> n112
+  n58 -.-> n111
+  n112["[tools.items.apron]"]
+  n78 --> n112
   n3 --> n112
   n45 -.-> n112
-  n59 -.-> n112
-  n113["[tools.items.apron]"]
-  n79 --> n113
+  n58 -.-> n112
+  n113["[tools.items.sandals]"]
+  n78 --> n113
   n3 --> n113
   n45 -.-> n113
-  n59 -.-> n113
-  n114["[tools.items.sandals]"]
-  n79 --> n114
+  n58 -.-> n113
+  n114["[tools.items.moccasins]"]
+  n78 --> n114
   n3 --> n114
   n45 -.-> n114
-  n59 -.-> n114
-  n115["[tools.items.moccasins]"]
-  n79 --> n115
+  n58 -.-> n114
+  n115["[tools.items.high_boots]"]
+  n78 --> n115
   n3 --> n115
   n45 -.-> n115
-  n59 -.-> n115
-  n116["[tools.items.high_boots]"]
-  n79 --> n116
+  n58 -.-> n115
+  n116["[tools.items.stone_hoe]"]
+  n35 --> n116
+  n8 --> n116
   n3 --> n116
-  n45 -.-> n116
-  n59 -.-> n116
-  n117["[tools.items.stone_hoe]"]
-  n35 --> n117
-  n8 --> n117
-  n3 --> n117
-  n118["[tools.items.copper_hoe]"]
-  n86 --> n118
-  n50 --> n118
-  n45 -.-> n118
-  n119["[tools.items.iron_hoe]"]
-  n92 --> n119
-  n50 --> n119
-  n95 -.-> n119
-  n120["[tools.items.ice_pick]"]
-  n8 --> n120
-  n41 --> n120
-  n3 --> n120
-  n121["[tools.items.ice_auger]"]
-  n86 --> n121
-  n50 --> n121
-  n45 -.-> n121
-  n122["[tools.items.winter_rod]"]
-  n8 --> n122
+  n117["[tools.items.copper_hoe]"]
+  n85 --> n117
+  n49 --> n117
+  n45 -.-> n117
+  n118["[tools.items.iron_hoe]"]
+  n91 --> n118
+  n49 --> n118
+  n94 -.-> n118
+  n119["[tools.items.ice_pick]"]
+  n8 --> n119
+  n41 --> n119
+  n3 --> n119
+  n120["[tools.items.ice_auger]"]
+  n85 --> n120
+  n49 --> n120
+  n45 -.-> n120
+  n121["[tools.items.winter_rod]"]
+  n8 --> n121
+  n3 --> n121
+  n35 --> n121
+  n122["[tools.items.shell_beads]"]
+  n123(["[materials.items.seashell]"])
+  n123 --> n122
   n3 --> n122
-  n35 --> n122
-  n123["[tools.items.shell_beads]"]
-  n124(["[materials.items.seashell]"])
-  n124 --> n123
-  n3 --> n123
-  n76 -.-> n123
-  n125["[tools.items.tooth_necklace]"]
-  n75 --> n125
+  n75 -.-> n122
+  n124["[tools.items.tooth_necklace]"]
+  n74 --> n124
+  n3 --> n124
+  n75 -.-> n124
+  n125["[tools.items.bone_amulet]"]
+  n70 --> n125
   n3 --> n125
-  n76 -.-> n125
-  n126["[tools.items.bone_amulet]"]
-  n71 --> n126
+  n75 -.-> n125
+  n126["[tools.items.bracelet]"]
   n3 --> n126
-  n76 -.-> n126
-  n127["[tools.items.bracelet]"]
-  n3 --> n127
-  n128["[tools.items.copper_ring]"]
-  n86 --> n128
-  n45 -.-> n128
-  n129["[tools.items.hair_feather]"]
-  n130(["[materials.items.feather]"])
-  n130 --> n129
-  n3 --> n129
-  n131[["[tools.items.kiln]"]]
-  n41 --> n131
-  n52 --> n131
-  n45 -.-> n131
-  n52 --> n53
-  n131 -.-> n53
-  n132["[materials.items.roof_tiles]"]
-  n52 --> n132
-  n131 -.-> n132
+  n127["[tools.items.copper_ring]"]
+  n85 --> n127
+  n45 -.-> n127
+  n128["[tools.items.hair_feather]"]
+  n129(["[materials.items.feather]"])
+  n129 --> n128
+  n3 --> n128
+  n130[["[tools.items.kiln]"]]
+  n41 --> n130
+  n51 --> n130
+  n45 -.-> n130
+  n51 --> n52
+  n130 -.-> n52
   n18 --> n23
-  n131 -.-> n23
-  n133["[tools.items.leather_bag]"]
-  n79 --> n133
+  n130 -.-> n23
+  n131["[tools.items.leather_bag]"]
+  n78 --> n131
+  n3 --> n131
+  n58 -.-> n131
+  n132["[tools.items.leather_sling]"]
+  n78 --> n132
+  n3 --> n132
+  n58 -.-> n132
+  n133[["[tools.items.loom]"]]
+  n49 --> n133
+  n8 --> n133
   n3 --> n133
-  n59 -.-> n133
-  n134["[tools.items.leather_sling]"]
-  n79 --> n134
-  n3 --> n134
-  n59 -.-> n134
-  n135[["[tools.items.loom]"]]
-  n50 --> n135
-  n8 --> n135
-  n3 --> n135
-  n45 -.-> n135
-  n3 --> n58
-  n135 -.-> n58
-  n136["[animals.items.wool_yarn]"]
-  n137(["[animals.items.rabbit_fluff]"])
-  n137 --> n136
-  n136 --> n58
-  n135 -.-> n58
-  n138["[animals.items.poncho]"]
-  n136 --> n138
-  n45 -.-> n138
-  n59 -.-> n138
-  n139["[plants.items.linen_thread]"]
-  n140(["[plants.items.flax_stalks]"])
-  n140 --> n139
-  n139 --> n58
-  n135 -.-> n58
-  n141[["[tools.items.table]"]]
-  n50 --> n141
+  n45 -.-> n133
+  n3 --> n57
+  n133 -.-> n57
+  n134["[animals.items.wool_yarn]"]
+  n135(["[animals.items.rabbit_fluff]"])
+  n135 --> n134
+  n134 --> n57
+  n133 -.-> n57
+  n136["[animals.items.poncho]"]
+  n134 --> n136
+  n45 -.-> n136
+  n58 -.-> n136
+  n137["[plants.items.linen_thread]"]
+  n138(["[plants.items.flax_stalks]"])
+  n138 --> n137
+  n137 --> n57
+  n133 -.-> n57
+  n139[["[tools.items.table]"]]
+  n49 --> n139
+  n45 -.-> n139
+  n140[["[tools.items.stool]"]]
+  n49 --> n140
+  n45 -.-> n140
+  n141[["[tools.items.wooden_bed]"]]
+  n49 --> n141
+  n57 --> n141
   n45 -.-> n141
-  n142[["[tools.items.stool]"]]
-  n50 --> n142
+  n142[["[tools.items.cupboard]"]]
+  n49 --> n142
   n45 -.-> n142
-  n143[["[tools.items.wooden_bed]"]]
-  n50 --> n143
-  n58 --> n143
+  n143[["[tools.items.wide_cupboard]"]]
+  n49 --> n143
   n45 -.-> n143
-  n144[["[tools.items.cupboard]"]]
-  n50 --> n144
+  n144[["[tools.items.barrel]"]]
+  n49 --> n144
+  n3 --> n144
   n45 -.-> n144
-  n145[["[tools.items.wide_cupboard]"]]
-  n50 --> n145
-  n45 -.-> n145
-  n146[["[tools.items.barrel]"]]
-  n50 --> n146
-  n3 --> n146
+  n145[["[tools.items.rug]"]]
+  n57 --> n145
+  n133 -.-> n145
+  n146[["[tools.items.wooden_chair]"]]
+  n49 --> n146
   n45 -.-> n146
-  n147[["[tools.items.rug]"]]
-  n58 --> n147
-  n135 -.-> n147
-  n148[["[tools.items.wooden_chair]"]]
-  n50 --> n148
+  n147[["[tools.items.wooden_bench]"]]
+  n49 --> n147
+  n45 -.-> n147
+  n148[["[tools.items.hide_rug]"]]
+  n71 --> n148
   n45 -.-> n148
-  n149[["[tools.items.wooden_bench]"]]
-  n50 --> n149
+  n149[["[tools.items.wall_hide]"]]
+  n71 --> n149
+  n8 --> n149
+  n3 --> n149
   n45 -.-> n149
-  n150[["[tools.items.hide_rug]"]]
-  n72 --> n150
+  n150[["[tools.items.brine_tub]"]]
+  n49 --> n150
+  n3 --> n150
+  n41 --> n150
   n45 -.-> n150
-  n151[["[tools.items.wall_hide]"]]
-  n72 --> n151
-  n8 --> n151
-  n3 --> n151
+  n151[["[tools.items.stone_bench]"]]
+  n46 --> n151
   n45 -.-> n151
-  n152[["[tools.items.brine_tub]"]]
-  n50 --> n152
-  n3 --> n152
-  n41 --> n152
+  n152[["[tools.items.stone_table]"]]
+  n46 --> n152
   n45 -.-> n152
-  n153[["[tools.items.stone_bench]"]]
+  n153[["[tools.items.stone_bed]"]]
   n46 --> n153
+  n57 --> n153
   n45 -.-> n153
-  n154[["[tools.items.stone_table]"]]
-  n46 --> n154
-  n45 -.-> n154
-  n155[["[tools.items.stone_bed]"]]
-  n46 --> n155
-  n58 --> n155
-  n45 -.-> n155
-  n156[["[tools.items.iron_chair]"]]
-  n92 --> n156
-  n58 --> n156
-  n95 -.-> n156
-  n157[["[tools.items.iron_bed]"]]
-  n92 --> n157
-  n58 --> n157
-  n95 -.-> n157
-  n158[["[tools.items.iron_safe]"]]
-  n92 --> n158
-  n95 -.-> n158
-  n159[["[tools.items.brick_stove]"]]
-  n53 --> n159
-  n92 --> n159
-  n52 --> n159
+  n154[["[tools.items.iron_chair]"]]
+  n91 --> n154
+  n57 --> n154
+  n94 -.-> n154
+  n155[["[tools.items.iron_bed]"]]
+  n91 --> n155
+  n57 --> n155
+  n94 -.-> n155
+  n156[["[tools.items.iron_safe]"]]
+  n91 --> n156
+  n94 -.-> n156
+  n157[["[tools.items.brick_stove]"]]
+  n52 --> n157
+  n91 --> n157
+  n51 --> n157
+  n45 -.-> n157
+  n158["[tools.items.door_wreath]"]
+  n8 --> n158
+  n3 --> n158
+  n159[["[tools.items.bookcase]"]]
+  n49 --> n159
   n45 -.-> n159
-  n160["[tools.items.door_wreath]"]
-  n8 --> n160
-  n3 --> n160
-  n161[["[tools.items.bookcase]"]]
-  n50 --> n161
+  n160[["[tools.items.wide_bookcase]"]]
+  n49 --> n160
+  n45 -.-> n160
+  n161[["[tools.items.wall_shelf]"]]
+  n49 --> n161
+  n3 --> n161
   n45 -.-> n161
-  n162[["[tools.items.wide_bookcase]"]]
-  n50 --> n162
+  n162[["[tools.items.potters_wheel]"]]
+  n49 --> n162
+  n41 --> n162
+  n8 --> n162
   n45 -.-> n162
-  n163[["[tools.items.wall_shelf]"]]
-  n50 --> n163
-  n3 --> n163
-  n45 -.-> n163
-  n164[["[tools.items.potters_wheel]"]]
-  n50 --> n164
-  n41 --> n164
-  n8 --> n164
-  n45 -.-> n164
-  n165["[tools.items.raw_pot]"]
-  n52 --> n165
+  n163["[tools.items.raw_pot]"]
+  n51 --> n163
+  n162 -.-> n163
+  n164["[tools.items.pot]"]
+  n163 --> n164
+  n130 -.-> n164
+  n165["[materials.items.bone_glue]"]
+  n70 --> n165
+  n8 --> n165
+  n2 -.-> n165
   n164 -.-> n165
-  n166["[tools.items.pot]"]
-  n165 --> n166
-  n131 -.-> n166
-  n167["[materials.items.bone_glue]"]
-  n71 --> n167
-  n8 --> n167
-  n2 -.-> n167
-  n166 -.-> n167
-  n168["[materials.items.raw_crucible]"]
-  n52 --> n168
-  n89 --> n168
-  n164 -.-> n168
-  n169["[materials.items.crucible]"]
-  n168 --> n169
-  n131 -.-> n169
-  n170["[materials.items.bronze_bar]"]
-  n86 --> n170
-  n93 --> n170
-  n23 --> n170
-  n85 -.-> n170
-  n169 -.-> n170
-  n171["[materials.items.steel_bar]"]
-  n92 --> n171
-  n23 --> n171
-  n51 -.-> n171
-  n169 -.-> n171
-  n172["[materials.items.tar]"]
-  n18 --> n172
+  n166["[materials.items.raw_crucible]"]
+  n51 --> n166
+  n88 --> n166
+  n162 -.-> n166
+  n167["[materials.items.crucible]"]
+  n166 --> n167
+  n130 -.-> n167
+  n168["[materials.items.bronze_bar]"]
+  n85 --> n168
+  n92 --> n168
+  n23 --> n168
+  n84 -.-> n168
+  n167 -.-> n168
+  n169["[materials.items.steel_bar]"]
+  n91 --> n169
+  n23 --> n169
+  n50 -.-> n169
+  n167 -.-> n169
+  n170["[materials.items.tar]"]
+  n18 --> n170
   n18 --> n23
-  n131 -.-> n172
-  n166 -.-> n172
-  n173["[plants.items.roasted_acorns]"]
-  n174(["[plants.items.acorn]"])
-  n174 --> n173
-  n2 -.-> n173
-  n166 -.-> n173
-  n175(["[plants.items.sundew]"])
-  n175 --> n167
-  n8 --> n167
-  n2 -.-> n167
-  n166 -.-> n167
-  n176["[tools.items.stone_axe]"]
-  n35 --> n176
-  n8 --> n176
-  n3 --> n176
+  n130 -.-> n170
+  n164 -.-> n170
+  n171["[plants.items.roasted_acorns]"]
+  n172(["[plants.items.acorn]"])
+  n172 --> n171
+  n2 -.-> n171
+  n164 -.-> n171
+  n173(["[plants.items.sundew]"])
+  n173 --> n165
+  n8 --> n165
+  n2 -.-> n165
+  n164 -.-> n165
+  n174["[tools.items.stone_axe]"]
+  n35 --> n174
+  n8 --> n174
+  n3 --> n174
+  n45 -.-> n174
+  n18 --> n49
+  n45 -.-> n49
+  n19 -.-> n49
+  n175["[tools.items.copper_axe]"]
+  n85 --> n175
+  n49 --> n175
+  n45 -.-> n175
+  n176["[tools.items.bronze_axe]"]
+  n168 --> n176
+  n49 --> n176
   n45 -.-> n176
-  n18 --> n50
-  n45 -.-> n50
-  n19 -.-> n50
-  n177["[tools.items.copper_axe]"]
-  n86 --> n177
-  n50 --> n177
-  n45 -.-> n177
-  n178["[tools.items.bronze_axe]"]
-  n170 --> n178
-  n50 --> n178
-  n45 -.-> n178
-  n179["[tools.items.iron_axe]"]
-  n92 --> n179
-  n50 --> n179
-  n95 -.-> n179
-  n180["[tools.items.steel_axe]"]
-  n171 --> n180
-  n50 --> n180
-  n95 -.-> n180
-  n181["[tools.items.raft]"]
-  n18 --> n181
-  n3 --> n181
-  n182["[tools.items.boat]"]
-  n50 --> n182
-  n172 --> n182
+  n177["[tools.items.iron_axe]"]
+  n91 --> n177
+  n49 --> n177
+  n94 -.-> n177
+  n178["[tools.items.steel_axe]"]
+  n169 --> n178
+  n49 --> n178
+  n94 -.-> n178
+  n179["[tools.items.raft]"]
+  n18 --> n179
+  n3 --> n179
+  n180["[tools.items.boat]"]
+  n49 --> n180
+  n170 --> n180
+  n45 -.-> n180
+  n181["[tools.items.oars]"]
+  n49 --> n181
+  n45 -.-> n181
+  n182["[tools.items.composite_bow]"]
+  n53 --> n182
+  n70 --> n182
+  n165 --> n182
+  n78 --> n182
   n45 -.-> n182
-  n183["[tools.items.oars]"]
-  n50 --> n183
-  n45 -.-> n183
-  n184["[tools.items.composite_bow]"]
-  n54 --> n184
-  n71 --> n184
-  n167 --> n184
-  n79 --> n184
+  n8 --> n54
+  n70 --> n54
+  n4 --> n54
+  n45 -.-> n54
+  n183["[tools.items.flint_knife]"]
+  n35 --> n183
+  n8 --> n183
+  n3 --> n183
+  n184["[tools.items.copper_knife]"]
+  n85 --> n184
+  n49 --> n184
   n45 -.-> n184
-  n8 --> n55
-  n71 --> n55
-  n4 --> n55
-  n45 -.-> n55
-  n185["[tools.items.flint_knife]"]
-  n35 --> n185
-  n8 --> n185
-  n3 --> n185
-  n186["[tools.items.copper_knife]"]
-  n86 --> n186
-  n50 --> n186
-  n45 -.-> n186
-  n187["[tools.items.bronze_knife]"]
-  n170 --> n187
-  n50 --> n187
-  n45 -.-> n187
-  n188["[tools.items.iron_knife]"]
-  n92 --> n188
-  n50 --> n188
-  n95 -.-> n188
-  n189["[tools.items.steel_knife]"]
-  n171 --> n189
-  n50 --> n189
-  n95 -.-> n189
-  n190["[tools.items.lantern]"]
-  n88 --> n190
-  n86 --> n190
-  n172 --> n190
+  n185["[tools.items.bronze_knife]"]
+  n168 --> n185
+  n49 --> n185
+  n45 -.-> n185
+  n186["[tools.items.iron_knife]"]
+  n91 --> n186
+  n49 --> n186
+  n94 -.-> n186
+  n187["[tools.items.steel_knife]"]
+  n169 --> n187
+  n49 --> n187
+  n94 -.-> n187
+  n188["[tools.items.lantern]"]
+  n87 --> n188
+  n85 --> n188
+  n170 --> n188
+  n45 -.-> n188
+  n189["[tools.items.bone_needle]"]
+  n70 --> n189
+  n75 -.-> n189
+  n190["[tools.items.copper_needle]"]
+  n85 --> n190
   n45 -.-> n190
-  n191["[tools.items.bone_needle]"]
-  n71 --> n191
-  n76 -.-> n191
-  n192["[tools.items.copper_needle]"]
-  n86 --> n192
-  n45 -.-> n192
-  n193["[tools.items.bronze_needle]"]
-  n170 --> n193
-  n45 -.-> n193
-  n194["[tools.items.iron_needle]"]
-  n92 --> n194
-  n95 -.-> n194
-  n195["[tools.items.steel_needle]"]
-  n171 --> n195
-  n95 -.-> n195
-  n196["[tools.items.stone_pickaxe]"]
-  n35 --> n196
-  n8 --> n196
-  n3 --> n196
+  n191["[tools.items.bronze_needle]"]
+  n168 --> n191
+  n45 -.-> n191
+  n192["[tools.items.iron_needle]"]
+  n91 --> n192
+  n94 -.-> n192
+  n193["[tools.items.steel_needle]"]
+  n169 --> n193
+  n94 -.-> n193
+  n194["[tools.items.stone_pickaxe]"]
+  n35 --> n194
+  n8 --> n194
+  n3 --> n194
+  n45 -.-> n194
+  n195["[tools.items.wooden_pickaxe]"]
+  n8 --> n195
+  n3 --> n195
+  n196["[tools.items.copper_pickaxe]"]
+  n85 --> n196
+  n49 --> n196
   n45 -.-> n196
-  n197["[tools.items.wooden_pickaxe]"]
-  n8 --> n197
-  n3 --> n197
-  n198["[tools.items.copper_pickaxe]"]
-  n86 --> n198
-  n50 --> n198
-  n45 -.-> n198
-  n199["[tools.items.bronze_pickaxe]"]
-  n170 --> n199
-  n50 --> n199
-  n45 -.-> n199
-  n200["[tools.items.iron_pickaxe]"]
-  n92 --> n200
-  n50 --> n200
-  n95 -.-> n200
-  n201["[tools.items.steel_pickaxe]"]
-  n171 --> n201
-  n50 --> n201
-  n95 -.-> n201
-  n202[["[tools.items.rain_barrel]"]]
-  n50 --> n202
+  n197["[tools.items.bronze_pickaxe]"]
+  n168 --> n197
+  n49 --> n197
+  n45 -.-> n197
+  n198["[tools.items.iron_pickaxe]"]
+  n91 --> n198
+  n49 --> n198
+  n94 -.-> n198
+  n199["[tools.items.steel_pickaxe]"]
+  n169 --> n199
+  n49 --> n199
+  n94 -.-> n199
+  n200[["[tools.items.rain_barrel]"]]
+  n49 --> n200
+  n3 --> n200
+  n45 -.-> n200
+  n201[["[tools.items.rain_catcher]"]]
+  n8 --> n201
+  n78 --> n201
+  n3 --> n201
+  n45 -.-> n201
+  n202["[tools.items.stone_scythe]"]
+  n35 --> n202
+  n8 --> n202
   n3 --> n202
   n45 -.-> n202
-  n203[["[tools.items.rain_catcher]"]]
+  n203["[tools.items.wooden_scythe]"]
   n8 --> n203
-  n79 --> n203
   n3 --> n203
-  n45 -.-> n203
-  n204["[tools.items.stone_scythe]"]
-  n35 --> n204
-  n8 --> n204
-  n3 --> n204
+  n204["[tools.items.copper_scythe]"]
+  n85 --> n204
+  n49 --> n204
   n45 -.-> n204
-  n205["[tools.items.wooden_scythe]"]
-  n8 --> n205
-  n3 --> n205
-  n206["[tools.items.copper_scythe]"]
-  n86 --> n206
-  n50 --> n206
-  n45 -.-> n206
-  n207["[tools.items.bronze_scythe]"]
-  n170 --> n207
-  n50 --> n207
-  n45 -.-> n207
-  n208["[tools.items.iron_scythe]"]
-  n92 --> n208
-  n50 --> n208
-  n95 -.-> n208
-  n209["[tools.items.steel_scythe]"]
-  n171 --> n209
-  n50 --> n209
-  n95 -.-> n209
-  n210["[tools.items.wooden_shovel]"]
-  n50 --> n210
-  n8 --> n210
+  n205["[tools.items.bronze_scythe]"]
+  n168 --> n205
+  n49 --> n205
+  n45 -.-> n205
+  n206["[tools.items.iron_scythe]"]
+  n91 --> n206
+  n49 --> n206
+  n94 -.-> n206
+  n207["[tools.items.steel_scythe]"]
+  n169 --> n207
+  n49 --> n207
+  n94 -.-> n207
+  n208["[tools.items.wooden_shovel]"]
+  n49 --> n208
+  n8 --> n208
+  n45 -.-> n208
+  n209["[tools.items.copper_shovel]"]
+  n85 --> n209
+  n49 --> n209
+  n45 -.-> n209
+  n210["[tools.items.bronze_shovel]"]
+  n168 --> n210
+  n49 --> n210
   n45 -.-> n210
-  n211["[tools.items.copper_shovel]"]
-  n86 --> n211
-  n50 --> n211
-  n45 -.-> n211
-  n212["[tools.items.bronze_shovel]"]
-  n170 --> n212
-  n50 --> n212
-  n45 -.-> n212
-  n213["[tools.items.iron_shovel]"]
-  n92 --> n213
-  n50 --> n213
-  n95 -.-> n213
-  n214["[tools.items.steel_shovel]"]
-  n171 --> n214
-  n50 --> n214
-  n95 -.-> n214
-  n215["[tools.items.stone_sickle]"]
-  n35 --> n215
+  n211["[tools.items.iron_shovel]"]
+  n91 --> n211
+  n49 --> n211
+  n94 -.-> n211
+  n212["[tools.items.steel_shovel]"]
+  n169 --> n212
+  n49 --> n212
+  n94 -.-> n212
+  n213["[tools.items.stone_sickle]"]
+  n35 --> n213
+  n8 --> n213
+  n3 --> n213
+  n214["[tools.items.copper_sickle]"]
+  n85 --> n214
+  n8 --> n214
+  n45 -.-> n214
+  n215["[tools.items.iron_sickle]"]
+  n91 --> n215
   n8 --> n215
-  n3 --> n215
-  n216["[tools.items.copper_sickle]"]
-  n86 --> n216
+  n94 -.-> n215
+  n216[["[tools.items.sign]"]]
+  n49 --> n216
   n8 --> n216
-  n45 -.-> n216
-  n217["[tools.items.iron_sickle]"]
-  n92 --> n217
+  n217[["[tools.items.signpost]"]]
+  n49 --> n217
   n8 --> n217
-  n95 -.-> n217
-  n218[["[tools.items.sign]"]]
-  n50 --> n218
-  n8 --> n218
-  n219[["[tools.items.signpost]"]]
-  n50 --> n219
+  n218[["[tools.items.notice_board]"]]
+  n49 --> n218
+  n45 -.-> n218
+  n219["[tools.items.flint_spear]"]
   n8 --> n219
-  n220[["[tools.items.notice_board]"]]
-  n50 --> n220
+  n35 --> n219
+  n3 --> n219
+  n220["[tools.items.bronze_spear]"]
+  n168 --> n220
+  n49 --> n220
   n45 -.-> n220
-  n221["[tools.items.flint_spear]"]
-  n8 --> n221
-  n35 --> n221
-  n3 --> n221
-  n222["[tools.items.bronze_spear]"]
-  n170 --> n222
-  n50 --> n222
-  n45 -.-> n222
-  n223["[tools.items.iron_spear]"]
-  n92 --> n223
-  n50 --> n223
-  n95 -.-> n223
-  n224["[tools.items.wooden_sword]"]
-  n8 --> n224
-  n3 --> n224
-  n225["[tools.items.stone_sword]"]
-  n35 --> n225
-  n8 --> n225
-  n3 --> n225
+  n221["[tools.items.iron_spear]"]
+  n91 --> n221
+  n49 --> n221
+  n94 -.-> n221
+  n222["[tools.items.wooden_sword]"]
+  n8 --> n222
+  n3 --> n222
+  n223["[tools.items.stone_sword]"]
+  n35 --> n223
+  n8 --> n223
+  n3 --> n223
+  n45 -.-> n223
+  n224["[tools.items.copper_sword]"]
+  n85 --> n224
+  n49 --> n224
+  n45 -.-> n224
+  n225["[tools.items.bronze_sword]"]
+  n168 --> n225
+  n49 --> n225
   n45 -.-> n225
-  n226["[tools.items.copper_sword]"]
-  n86 --> n226
-  n50 --> n226
-  n45 -.-> n226
-  n227["[tools.items.bronze_sword]"]
-  n170 --> n227
-  n50 --> n227
-  n45 -.-> n227
-  n228["[tools.items.iron_sword]"]
-  n92 --> n228
-  n50 --> n228
-  n95 -.-> n228
-  n229["[tools.items.steel_sword]"]
-  n171 --> n229
-  n50 --> n229
-  n95 -.-> n229
-  n230["[tools.items.table_jug]"]
-  n165 --> n230
-  n131 -.-> n230
-  n231["[tools.items.table_cups]"]
-  n165 --> n231
-  n131 -.-> n231
-  n232["[tools.items.table_candle]"]
-  n92 --> n232
-  n82 --> n232
-  n95 -.-> n232
-  n233["[plants.items.flour]"]
-  n234(["[plants.items.grain]"])
-  n234 --> n233
-  n235["[plants.items.flatbread]"]
-  n233 --> n235
-  n131 -.-> n235
-  n236["[tools.items.table_bread]"]
-  n50 --> n236
-  n235 --> n236
-  n45 -.-> n236
-  n237["[plants.items.primrose_tea]"]
-  n238(["[plants.items.evening_primrose]"])
-  n238 --> n237
-  n2 -.-> n237
-  n166 -.-> n237
-  n239["[plants.items.flower_wreath]"]
-  n238 --> n239
-  n4 --> n239
-  n240[["[plants.items.flower_frame]"]]
-  n238 --> n240
-  n50 --> n240
-  n45 -.-> n240
-  n241["[tools.items.table_vase]"]
-  n166 --> n241
-  n238 --> n241
-  n242["[tools.items.tar_torch]"]
-  n8 --> n242
-  n58 --> n242
-  n172 --> n242
-  n243["[tools.items.watering_can]"]
-  n50 --> n243
-  n3 --> n243
-  n45 -.-> n243
-  n244["[tools.items.waterskin]"]
-  n79 --> n244
-  n3 --> n244
-  n59 -.-> n244
-  n245["[tools.items.waterskin_full]"]
-  n246(["[tools.items.waterskin_sea]"])
-  n246 --> n245
+  n226["[tools.items.iron_sword]"]
+  n91 --> n226
+  n49 --> n226
+  n94 -.-> n226
+  n227["[tools.items.steel_sword]"]
+  n169 --> n227
+  n49 --> n227
+  n94 -.-> n227
+  n228["[tools.items.table_jug]"]
+  n163 --> n228
+  n130 -.-> n228
+  n229["[tools.items.table_cups]"]
+  n163 --> n229
+  n130 -.-> n229
+  n230["[tools.items.table_candle]"]
+  n91 --> n230
+  n81 --> n230
+  n94 -.-> n230
+  n231["[plants.items.flour]"]
+  n232(["[plants.items.grain]"])
+  n232 --> n231
+  n233["[plants.items.flatbread]"]
+  n231 --> n233
+  n130 -.-> n233
+  n234["[tools.items.table_bread]"]
+  n49 --> n234
+  n233 --> n234
+  n45 -.-> n234
+  n235["[plants.items.primrose_tea]"]
+  n236(["[plants.items.evening_primrose]"])
+  n236 --> n235
+  n2 -.-> n235
+  n164 -.-> n235
+  n237["[plants.items.flower_wreath]"]
+  n236 --> n237
+  n4 --> n237
+  n238[["[plants.items.flower_frame]"]]
+  n236 --> n238
+  n49 --> n238
+  n45 -.-> n238
+  n239["[tools.items.table_vase]"]
+  n164 --> n239
+  n236 --> n239
+  n240["[tools.items.tar_torch]"]
+  n8 --> n240
+  n57 --> n240
+  n170 --> n240
+  n241["[tools.items.watering_can]"]
+  n49 --> n241
+  n3 --> n241
+  n45 -.-> n241
+  n242["[tools.items.waterskin]"]
+  n78 --> n242
+  n3 --> n242
+  n58 -.-> n242
+  n243["[tools.items.waterskin_full]"]
+  n244(["[tools.items.waterskin_sea]"])
+  n244 --> n243
+  n2 -.-> n243
+  n245["[plants.items.dye_black]"]
+  n23 --> n245
+  n243 --> n245
+  n23 --> n242
+  n243 --> n242
   n2 -.-> n245
-  n247["[plants.items.dye_black]"]
-  n23 --> n247
-  n245 --> n247
-  n23 --> n244
-  n245 --> n244
+  n164 -.-> n245
+  n246["[plants.items.dye_yellow]"]
+  n236 --> n246
+  n243 --> n246
+  n236 --> n242
+  n243 --> n242
+  n2 -.-> n246
+  n164 -.-> n246
+  n247["[plants.items.dye_pink]"]
+  n248(["[plants.items.cranberry]"])
+  n248 --> n247
+  n243 --> n247
+  n248 --> n242
+  n243 --> n242
   n2 -.-> n247
-  n166 -.-> n247
-  n248["[plants.items.dye_yellow]"]
-  n238 --> n248
-  n245 --> n248
-  n238 --> n244
-  n245 --> n244
-  n2 -.-> n248
-  n166 -.-> n248
-  n249["[plants.items.dye_pink]"]
-  n250(["[plants.items.cranberry]"])
-  n250 --> n249
-  n245 --> n249
-  n250 --> n244
-  n245 --> n244
-  n2 -.-> n249
-  n166 -.-> n249
-  n251(["[plants.items.raspberry]"])
-  n251 --> n249
-  n245 --> n249
-  n251 --> n244
-  n245 --> n244
-  n2 -.-> n249
-  n166 -.-> n249
-  n252["[plants.items.dye_violet]"]
-  n253(["[plants.items.blueberry]"])
-  n253 --> n252
-  n245 --> n252
-  n253 --> n244
-  n245 --> n244
+  n164 -.-> n247
+  n249(["[plants.items.raspberry]"])
+  n249 --> n247
+  n243 --> n247
+  n249 --> n242
+  n243 --> n242
+  n2 -.-> n247
+  n164 -.-> n247
+  n250["[plants.items.dye_violet]"]
+  n251(["[plants.items.blueberry]"])
+  n251 --> n250
+  n243 --> n250
+  n251 --> n242
+  n243 --> n242
+  n2 -.-> n250
+  n164 -.-> n250
+  n252["[plants.items.dye_brown]"]
+  n172 --> n252
+  n243 --> n252
+  n172 --> n242
+  n243 --> n242
   n2 -.-> n252
-  n166 -.-> n252
-  n254["[plants.items.dye_brown]"]
-  n174 --> n254
-  n245 --> n254
-  n174 --> n244
-  n245 --> n244
-  n2 -.-> n254
-  n166 -.-> n254
-  n255["[plants.items.dye_white]"]
-  n256(["[materials.items.chalk]"])
+  n164 -.-> n252
+  n253["[plants.items.dye_white]"]
+  n254(["[materials.items.chalk]"])
+  n254 --> n253
+  n243 --> n253
+  n254 --> n242
+  n243 --> n242
+  n2 -.-> n253
+  n164 -.-> n253
+  n255["[plants.items.dye_grey]"]
+  n256(["[plants.items.ash]"])
   n256 --> n255
-  n245 --> n255
-  n256 --> n244
-  n245 --> n244
+  n243 --> n255
+  n256 --> n242
+  n243 --> n242
   n2 -.-> n255
-  n166 -.-> n255
-  n257["[plants.items.dye_grey]"]
-  n258(["[plants.items.ash]"])
+  n164 -.-> n255
+  n257["[plants.items.dye_green]"]
+  n258(["[plants.items.nettle_leaves]"])
   n258 --> n257
-  n245 --> n257
-  n258 --> n244
-  n245 --> n244
+  n243 --> n257
+  n258 --> n242
+  n243 --> n242
   n2 -.-> n257
-  n166 -.-> n257
-  n259["[plants.items.dye_green]"]
-  n260(["[plants.items.nettle_leaves]"])
+  n164 -.-> n257
+  n259["[plants.items.dye_ochre]"]
+  n260(["[materials.items.ochre]"])
   n260 --> n259
-  n245 --> n259
-  n260 --> n244
-  n245 --> n244
+  n243 --> n259
+  n260 --> n242
+  n243 --> n242
   n2 -.-> n259
-  n166 -.-> n259
-  n261["[plants.items.dye_ochre]"]
-  n262(["[materials.items.ochre]"])
+  n164 -.-> n259
+  n261["[plants.items.dye_red]"]
+  n262(["[plants.items.madder_root]"])
   n262 --> n261
-  n245 --> n261
-  n262 --> n244
-  n245 --> n244
+  n243 --> n261
+  n262 --> n242
+  n243 --> n242
   n2 -.-> n261
-  n166 -.-> n261
-  n263["[plants.items.dye_red]"]
-  n264(["[plants.items.madder_root]"])
+  n164 -.-> n261
+  n263["[plants.items.dye_blue]"]
+  n264(["[plants.items.woad_leaves]"])
   n264 --> n263
-  n245 --> n263
-  n264 --> n244
-  n245 --> n244
+  n243 --> n263
+  n264 --> n242
+  n243 --> n242
   n2 -.-> n263
-  n166 -.-> n263
-  n265["[plants.items.dye_blue]"]
-  n266(["[plants.items.woad_leaves]"])
+  n164 -.-> n263
+  n265["[plants.items.dye_purple]"]
+  n266(["[materials.items.murex]"])
   n266 --> n265
-  n245 --> n265
-  n266 --> n244
-  n245 --> n244
+  n243 --> n265
+  n266 --> n242
+  n243 --> n242
   n2 -.-> n265
-  n166 -.-> n265
-  n267["[plants.items.dye_purple]"]
-  n268(["[materials.items.murex]"])
-  n268 --> n267
-  n245 --> n267
-  n268 --> n244
-  n245 --> n244
-  n2 -.-> n267
-  n166 -.-> n267
+  n164 -.-> n265
+  n267[["[plants.items.dye_vat]"]]
+  n49 --> n267
+  n3 --> n267
+  n243 --> n267
+  n49 --> n242
+  n3 --> n242
+  n243 --> n242
+  n45 -.-> n267
+  n268["[materials.items.roof_tiles]"]
+  n51 --> n268
+  n130 -.-> n268
   n269["[materials.items.roof_green]"]
-  n132 --> n269
-  n259 --> n269
-  n131 -.-> n269
-  n270[["[plants.items.dye_vat]"]]
-  n50 --> n270
-  n3 --> n270
-  n245 --> n270
-  n50 --> n244
-  n3 --> n244
-  n245 --> n244
+  n268 --> n269
+  n257 --> n269
+  n130 -.-> n269
+  n270["[materials.items.roof_slate]"]
+  n41 --> n270
   n45 -.-> n270
-  n246 --> n245
+  n47 -.-> n270
+  n244 --> n243
   n271["[resources.items.salt]"]
-  n246 --> n271
-  n2 -.-> n245
-  n166 -.-> n245
+  n244 --> n271
+  n2 -.-> n243
+  n164 -.-> n243
   n272[["[tools.items.well]"]]
   n41 --> n272
   n18 --> n272
-  n50 --> n272
+  n49 --> n272
   n3 --> n272
   n45 -.-> n272
   n273["[tools.items.bucket]"]
-  n50 --> n273
+  n49 --> n273
   n3 --> n273
   n45 -.-> n273
   n274[["[tools.items.window]"]]
-  n50 --> n274
-  n88 --> n274
+  n49 --> n274
+  n87 --> n274
   n45 -.-> n274
   n275[["[tools.items.window_1x2]"]]
-  n50 --> n275
-  n88 --> n275
+  n49 --> n275
+  n87 --> n275
   n45 -.-> n275
   n276[["[tools.items.window_2x1]"]]
-  n50 --> n276
-  n88 --> n276
+  n49 --> n276
+  n87 --> n276
   n45 -.-> n276
   n277[["[tools.items.window_2x2]"]]
-  n50 --> n277
-  n88 --> n277
+  n49 --> n277
+  n87 --> n277
   n45 -.-> n277
   n278[["[tools.items.window_3x2]"]]
-  n50 --> n278
-  n88 --> n278
+  n49 --> n278
+  n87 --> n278
   n45 -.-> n278
 ```

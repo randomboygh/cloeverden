@@ -1,3 +1,20 @@
+# Red roof tiles: clay ("Resources") fired in the kiln ("Tools").
+- id: roof_tiles
+  title: "[materials.recipes.roof_tiles]"
+  makes: roof_tiles
+  needs: {resources:clay: 1}
+  at: tools:kiln
+  process: smelt
+  time: 4
+# Green glazed roof tiles: red tiles ("Materials") brushed with green dye and fired again in the kiln ("Tools").
+- id: roof_green
+  title: "[materials.recipes.roof_green]"
+  makes: roof_green
+  count: 4
+  needs: {roof_tiles: 4, plants:dye_green: 1}
+  at: tools:kiln
+  process: smelt
+  time: 6
 # Slate: stone ("Resources") split into thin plates with a pickaxe at a workbench ("Tools").
 - id: roof_slate
   title: "[materials.recipes.roof_slate]"

@@ -27,8 +27,9 @@ content/materials/
   wattle/                  "Wattle": an early wall block made of branches by hand, taken apart by hand
   cut_stone/               "Cut stone": a wall and floor block, two stones with a pickaxe at the workbench of "Tools"
   roof_tiles/              "Roof tiles": three roof blocks, items and cells with textures, laid best as the build mode's
-                           slopes: red tiles (clay in the kiln, recipe in "Tools"), slate (a stone with a pickaxe at the
-                           workbench, here), green glazed tiles (red tiles with green dye in the kiln, recipe in "Plants")
+                           slopes: red tiles (clay in the kiln), slate (a stone with a pickaxe at the workbench), green glazed
+                           tiles (red tiles with green dye in the kiln); all three recipes are here, so the kiln and the
+                           dyes never need this bundle (it never joins an old world, having cells)
   cloth/                   "Cloth": an item; recipes at the loom: coarse from cord is in "Tools", at the loom,
                            linen from thread is in "Plants", at the flax; the tar torch is made from it
   tar/                     "Tar": an item (fuel) and a recipe: logs in the burning kiln, in a clay pot, charcoal as a by-product

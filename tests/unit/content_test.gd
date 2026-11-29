@@ -220,7 +220,7 @@ func _test_mods() -> void:
 	_check(found.size() == 3, "the loader reports a missing requirement, a patch of nothing and a bad `+` (%d of 3): %s" % [found.size(), Content.problems])
 	_check(not Array(Content.problems).any(func(p: String) -> bool: return "deer" in p or "likes" in p or "cone" in p),
 		"a patch of a record not loaded and a soft reference dropped are no problems: %s" % [Content.problems])
-	var with_d := Mods.expand(["core", "plants/ears", "plants/spruce", "plants/wood", "tools", "materials", "resources", "animals/game"]) + ["_d"]
+	var with_d := Mods.expand(["core", "plants", "tools", "materials", "resources", "animals/game"]) + ["_d"]
 	Mods.activate(with_d)
 	_check(Content.dropped.is_empty() and Content.problems.is_empty() and Crafting.get_recipe("_d:porridge").needs == {"plants:grain": 2}
 		and Trees.SPECIES[Trees.index("_d:fir")].seed == "plants:cone" and Bushes.TYPES[Bushes.index("_d:thorn")].fruit == "",
@@ -339,6 +339,16 @@ func _test_old_worlds() -> void:
 	_check(later == without.call(["tools/chest", "tools/workbench", "animals/wolf"]),
 		"a bundle of things to make that came later joins; one with creatures does not, nor one that needs a bundle the world left out: %s"
 			% [all.filter(func(b: String) -> bool: return not b in later)])
+	# Bundles with cells, trees or creatures that came later never join an old world, so no
+	# bundle such a world has may need one: the kiln once made the roof tiles and left the
+	# old worlds without it and the 25 bundles behind it (#982). Add each new one here.
+	var land_since := ["materials/roof_tiles"]
+	for b: String in land_since:
+		var old: Array = without.call([b])
+		var opened := Mods.of_world({"content": 9, "mods": old, "known": old})
+		var lost: Dictionary = Mods.resolve(opened).dropped
+		_check(not Mods.additive(b) and opened == old and lost.is_empty(),
+			"an old world without %s keeps every other bundle: left out %s" % [b, lost])
 	var bare := Mods.of_world({"content": 9, "mods": ["core", "animals/wolf"], "known": ["core"]})
 	_check(bare == ["core", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
 	# A world of each mark had every mod there was then (bundles from 6 on, the torch from 9).
