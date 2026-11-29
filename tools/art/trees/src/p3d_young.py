@@ -25,6 +25,20 @@ THIN = 0.42
 # the young sizes tried: s, and the crown body's lowest point over the ground (px) of a round crown (the oak's; another
 # body's: cy0_of)
 SIZES = {'a': (0.16, 24.0), 'b': (0.25, 26.0)}
+# the young pine like a little fir (the user's pick 5Б, 2026-11-29 05:28 MSK: its fronds half as long, narrower and
+# taller): the grown pine's recipe at a young size stays a sparse ring of umbrellas whatever its fronds' length, so the
+# young pine is a cone of whorls, conifer21's cone form with the pine's own tints, bark, frond spacing and droop, its
+# whorls further apart than the spruce's tiers (PINE_CONE: crown radius at the base, crown height, trunk seen, tier
+# spacing at full size, px)
+PINE_CONE = dict(Rb=30, Hc=106, bare=9, gap=24)
+
+
+def pine_cone():
+    """conifer21.CSPEC['pine'] as a cone of whorls (PINE_CONE), for the young pine and the pine's saplings."""
+    import conifer21 as C
+    sp = C.CSPEC['pine']
+    p = PINE_CONE
+    C.CSPEC['pine'] = (sp[0], 'cone', p['Rb'], p['Hc'], p['bare'], p['gap']) + tuple(sp[6:])
 OAK_CY0 = 46.0 - 0.6 * 27.0        # the approved oak's body's lowest point over the ground (hc - lower - kh R0)
 
 
@@ -50,7 +64,9 @@ def young(o):
     key, s = o['tree'], o['s']
     if key in CONES or key == 'pine':
         import p3d_conifers as PC
-        r = PC.pine(o) if key == 'pine' else PC.cone(o)
+        if key == 'pine' and o.get('cone'):
+            pine_cone()
+        r = PC.pine(o) if key == 'pine' and not o.get('cone') else PC.cone(o)
         return dict(img=r['out']['n'][0], crown=r['out']['n'][2], ox=r['ox'], oy=r['oy'])
     _sized_build(s)
     h = s ** (2 / 3)
@@ -121,6 +137,8 @@ def jobs():
                 o = dict(base(key, i), s=s)
                 if key not in CONES and key != 'pine':
                     o['cy0'] = cy0_of(key, c, s)
+                if key == 'pine':       # the young pine a cone (pick 5Б), the spruce's job with the pine's data
+                    o = dict(base('spruce', i), tree='pine', s=s, cone=True)
                 J['y%s_%s_%02d' % (tag, key, i)] = o
     return J
 
