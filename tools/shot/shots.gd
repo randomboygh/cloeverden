@@ -1667,6 +1667,8 @@ const SHOTS := {
 	"ground-manor-ground-floor": {"time": 0.42, "season": 1, "at": [73, -80], "y": 23, "hide": ["chunks: grass"],
 		"build_mode": "draw", "stroke": false, "kind": "cube", "height": 4, "touch": true, "build_floor": 0},
 	"ground-manor-upper-floor": {"time": 0.42, "season": 1, "at": [73, -84], "y": 27, "hide": ["chunks: grass"], "cut": 2},
+	# The manor's study with its bookcases (2026-11-29).
+	"ground-manor-study": {"time": 0.42, "season": 1, "at": [79, -81], "y": 27, "hide": ["chunks: grass"], "cut": 2},
 	"ground-manor-back": {"time": 0.42, "season": 1, "at": [68, -92], "hide": ["chunks: grass"]},
 	"ground-manor-gate": {"time": 0.42, "season": 1, "at": [84, -58], "hide": ["chunks: grass"]},
 	"ground-manor-night": {"time": 0.95, "season": 1, "moon": 0.0, "at": [73, -80], "y": 23, "hide": ["chunks: grass"],
