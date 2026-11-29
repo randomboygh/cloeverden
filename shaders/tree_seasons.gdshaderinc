@@ -48,10 +48,13 @@ const float FSNOW_LUMP_W = 5.0;
 const float FSNOW_LIT = 0.2;
 const float FSNOW_DEEP = 4.0;
 // A pine's tuft's cap of snow (winter23.cap2 'ever': (d0 + d1 x the tree's scale) px deep x how level the tuft lies,
-// here the big look's for a tuft lying fairly level: its fronds fan out every way, its own way is not theirs).
-const float TUFT_DEEP = 5.0;
-// Its needles' tops lie up to this many px under the top of the umbrella's ellipse (the tuft's shoulders).
-const float TUFT_REACH = 8.0;
+// here the big look's for a tuft lying fairly level, its fronds fan out every way, its own way is not theirs): a px
+// deeper than the pictures' 5, the 3D tufts are bigger and the ones in front hide part of each.
+const float TUFT_DEEP = 6.0;
+// The caps lie on the needles up to this many px under the top of the umbrella's ellipse: the needles' own top (its
+// shoulders, up to ~8 px under it) and the needle groups inside it, each with its own cap as the pictures' bundles
+// have (with them the 3D pine is as snowy as the pictures', ~30 % of it).
+const float TUFT_REACH = 14.0;
 // The snow on the wood: on what of a tube faces up past 1 - TUBE_SNOW x the snow grown.
 const float TUBE_SNOW = 0.45;
 // A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT).
