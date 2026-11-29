@@ -265,7 +265,7 @@ var tree_mat: ShaderMaterial
 var tree_fall_mat: ShaderMaterial
 var tree_shadow_mat: ShaderMaterial
 var tree_mesh: ArrayMesh
-## The trees drawn in 3D (TreeVolumes, tree_volume.gdshader; the «Отладка» switch): their crowns,
+## The trees drawn in 3D (TreeVolumes, tree_volume.gdshader): their crowns,
 ## their wood (its TUBES copy, its outline the next pass) and their shadows (its CASTER copy).
 var volume_mat: ShaderMaterial
 var volume_wood_mat: ShaderMaterial
@@ -1141,7 +1141,7 @@ func _build_materials() -> void:
 	volume_wood_mat = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES"]))
 	volume_wood_mat.next_pass = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES", "OUTLINE"]))
 	volume_caster_mat = _material(TreeVolumes.caster(TreeVolumeShader))
-	# Their drawings are read the first time the «Отладка» switch is on (TreeVolumes.switch).
+	# Their drawings are read now (TreeVolumes.on).
 	TreeVolumes.use_materials([volume_mat, volume_wood_mat, volume_caster_mat])
 
 

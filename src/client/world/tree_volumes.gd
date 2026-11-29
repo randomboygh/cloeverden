@@ -1,7 +1,7 @@
 extends RefCounted
 ## The trees drawn in 3D (the pseudo-3D trees, plan step 2: the library's planning/trees-pseudo-3d/plan.md): a species
 ## whose look.yaml names a `volume` file (tools/art/trees/src/export_p3d.py, from its approved mockup) is drawn, while
-## the «Отладка» switch is on (`on`, Settings.volume_trees), as its tree laid out in 3D instead of its pictures
+## `on` (always but in tests that compare it with the pictures), as its tree laid out in 3D instead of its pictures
 ## (TreeSprites): its crown's leaf clumps, fronds or hanging bunches (the willow's) as cards, a palm's leaves as strips
 ## along their blades, the dark core inside the crown (a palm's heart) and the trunk, the limbs and the roots as
 ## meshes, all of a chunk's trees one mesh (build) of two surfaces, the crowns' and the wood's, drawn
@@ -20,11 +20,10 @@ extends RefCounted
 ## and its crown's spheroid (CUSTOM1) as floats (as halves the Compatibility renderer reads only their first two, see
 ## docs/systems/rendering/pitfalls.md).
 ##
-## The files are read the first time the switch is on (switch, use_materials): a player who never turns it on pays
-## nothing for them.
+## The files are read when the materials are given (use_materials, at the game's start) or `on` turns (switch): the
+## build keeps them parsed and their bytes decoded (baked, tools/content_cache.gd).
 
 const Content := preload("res://src/shared/content/content.gd")
-const Yaml := preload("res://src/shared/content/yaml.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -84,8 +83,8 @@ const CLUMP_REACH := 0.75
 ## Pixels a world unit (common.gdshaderinc's TEXELS): a frond's sizes are in them.
 const TEXELS := 16.0
 
-## The «Отладка» switch: species with a 3D look are drawn so (Settings.volume_trees).
-static var on := false
+## Species with a 3D look are drawn so (the way the game draws them; tests turn it off to see the pictures: switch).
+static var on := true
 ## Species index -> its looks (as look.yaml's): {quads, reach: Vector3 (y of the middle, half height, radius: a
 ## spheroid about the trunk holding the crown, world units), frond (its species' frond's sizes, px a scale: across
 ## to one side and the other, and long; the shader's frond_sizes), bunch (a willow's bunch drawings' width, height
@@ -132,7 +131,7 @@ static var _mats: Array[ShaderMaterial] = []
 static var _read := false
 
 
-## Turns the «Отладка» switch (Settings.volume_trees); the first time on, the files are read.
+## Turns the 3D trees on or off (tests); the first time on, the files are read.
 static func switch(value: bool) -> void:
 	on = value
 	_read_once()
@@ -207,15 +206,14 @@ static func setup() -> bool:
 		var p: Dictionary = Trees.SPECIES[i].pictures
 		if p.is_empty() or str(p.get("volume", "")) == "":
 			continue
-		var yaml := Yaml.new()
-		var data: Variant = yaml.parse(Content.text(p.volume), p.volume)
-		if yaml.error != "" or not data is Dictionary or not data.get("looks") is Array \
+		var data: Variant = Content.parsed(p.volume)
+		if not data is Dictionary or not data.get("looks") is Array \
 				or data.looks.size() != p.looks.size() or not data.get("codes") is Array or not data.get("bark") is Array:
-			push_warning("tree volumes: cannot read %s %s" % [p.volume, yaml.error])
+			push_warning("tree volumes: cannot read %s" % p.volume)
 			continue
 		var c: Array = data.codes
 		var img := Image.create_from_data(int(c[0]), int(c[1]), false, Image.FORMAT_RGBA8,
-			Marshalls.base64_to_raw(str(c[2])))
+			_raw(c[2]))
 		var f: Variant = data.get("frond")
 		var frond := Vector3(float(f[9]), float(f[10]), float(f[11])) if f is Array and f.size() >= 12 else Vector3.ZERO
 		var bs: Variant = data.get("bunches")
@@ -416,11 +414,10 @@ static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, ma
 		if str(b.get("volume", "")) == "":
 			continue
 		var path := Content.asset(b, str(b.volume))
-		var yaml := Yaml.new()
-		var data: Variant = yaml.parse(Content.text(path), path)
-		if yaml.error != "" or not data is Dictionary or not data.get("looks") is Array \
+		var data: Variant = Content.parsed(path)
+		if not data is Dictionary or not data.get("looks") is Array \
 				or not data.get("codes") is Array or not data.get("bark") is Array or not data.get("ramp") is Array:
-			push_warning("tree volumes: cannot read %s %s" % [path, yaml.error])
+			push_warning("tree volumes: cannot read %s" % path)
 			continue
 		var f: Variant = data.get("frond")
 		var frond := Vector3(float(f[9]), float(f[10]), float(f[11])) if f is Array and f.size() >= 12 else Vector3.ZERO
@@ -440,7 +437,7 @@ static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, ma
 			continue
 		var c: Array = data.codes
 		pics.append(Image.create_from_data(int(c[0]), int(c[1]), false, Image.FORMAT_RGBA8,
-			Marshalls.base64_to_raw(str(c[2]))))
+			_raw(c[2])))
 		var m: Variant = data.get("maps")
 		maps.append(m if m is Array and m.size() == 6 and int(m[2]) > 0 and float(m[4]) > 0.0 and float(m[5]) > 0.0
 			else [0, 0, 0, 0, 1, 1])
@@ -497,16 +494,43 @@ static func _looks(list: Array, frond: Vector3, bunch := Vector3.ZERO) -> Array:
 
 ## A look of volume.yaml (a tree's, a stump's, a piece's: export_p3d.py) as `looks` keeps it, {} when it cannot be
 ## read: its crown's quads (cards, core) first, the wood's (tubes, then the faces of its cuts) last.
+## The keys of a volume.yaml (export_p3d.py) whose values are base64 bytes, and `codes`' third: tools/content_cache.gd
+## stores them decoded in the build's parsed files (baked), so a start does not decode ~30 MB of them (_raw takes
+## either: on a phone that was seconds).
+const BYTES := ["pos", "nrm", "uv", "custom", "winter_pos", "winter_nrm", "winter_uv", "winter_custom"]
+
+
+## Parsed volume.yaml `v` with its base64 values decoded (BYTES), for tools/content_cache.gd.
+static func baked(v: Variant) -> Variant:
+	if v is Dictionary:
+		for k: Variant in v.keys():
+			if BYTES.has(k) and v[k] is String:
+				v[k] = Marshalls.base64_to_raw(v[k])
+			elif k == "codes" and v[k] is Array and v[k].size() >= 3 and v[k][2] is String:
+				v[k][2] = Marshalls.base64_to_raw(v[k][2])
+			else:
+				baked(v[k])
+	elif v is Array:
+		for x: Variant in v:
+			baked(x)
+	return v
+
+
+## The bytes of a BYTES value: decoded already (baked) or base64.
+static func _raw(v: Variant) -> PackedByteArray:
+	return v if v is PackedByteArray else Marshalls.base64_to_raw(str(v))
+
+
 static func _look(l: Dictionary, frond: Vector3, bunch := Vector3.ZERO) -> Dictionary:
 	var r: Variant = l.get("reach")
 	var quads := int(l.get("quads", 0))
 	var wood := int(l.get("tubes", -1))
 	if not r is Array or r.size() != 3:
 		return {}
-	var pos := Marshalls.base64_to_raw(str(l.get("pos", ""))).to_vector3_array()
-	var nrm := Marshalls.base64_to_raw(str(l.get("nrm", ""))).to_vector3_array()
-	var uv := Marshalls.base64_to_raw(str(l.get("uv", ""))).to_vector2_array()
-	var custom := Marshalls.base64_to_raw(str(l.get("custom", ""))).to_float32_array()
+	var pos := _raw(l.get("pos", "")).to_vector3_array()
+	var nrm := _raw(l.get("nrm", "")).to_vector3_array()
+	var uv := _raw(l.get("uv", "")).to_vector2_array()
+	var custom := _raw(l.get("custom", "")).to_float32_array()
 	var n := pos.size()
 	# The wood's quads last (export_p3d.py): its first a tube's (CUSTOM0.x: kind 4 + 8 x its bits). A palm's sapling has
 	# none (its young leaves from the ground).
@@ -541,10 +565,10 @@ static func _winter_of(l: Dictionary) -> Array:
 		return []
 	var quads := int(l.winter_quads)
 	var cards := int(l.get("winter_cards", 0))
-	var pos := Marshalls.base64_to_raw(str(l.get("winter_pos", ""))).to_vector3_array()
-	var nrm := Marshalls.base64_to_raw(str(l.get("winter_nrm", ""))).to_vector3_array()
-	var uv := Marshalls.base64_to_raw(str(l.get("winter_uv", ""))).to_vector2_array()
-	var custom := Marshalls.base64_to_raw(str(l.get("winter_custom", ""))).to_float32_array()
+	var pos := _raw(l.get("winter_pos", "")).to_vector3_array()
+	var nrm := _raw(l.get("winter_nrm", "")).to_vector3_array()
+	var uv := _raw(l.get("winter_uv", "")).to_vector2_array()
+	var custom := _raw(l.get("winter_custom", "")).to_float32_array()
 	var n := pos.size()
 	if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or cards < 0 or cards > quads:
 		push_warning("tree volumes: a look's winter does not match its quads")

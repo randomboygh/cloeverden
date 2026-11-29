@@ -9,7 +9,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 
 
 ## The species whose young trees (Growth.young_look) are drawn in 3D now (TreeVolumes `young`,
-## the «Отладка» switch on): their stems are not drawn here, nor their crowns by Foliage.
+## TreeVolumes.on): their stems are not drawn here, nor their crowns by Foliage.
 static var young_3d := {}
 
 

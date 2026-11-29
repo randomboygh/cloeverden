@@ -367,6 +367,12 @@ static func _broken(r: Dictionary, kind: String, key: String, of: String, ref: S
 		problems.append("%s/data/%s.yaml: %s.%s: no %s `%s`" % [r.bundle, kind, r.id, key, of, ref])
 
 
+## The value of YAML file `path` of the mods, from PARSED when the build has it there (a big file, the 3D trees'
+## volume.yaml, costs seconds on a phone to parse): null with a problem when it is missing or malformed.
+static func parsed(path: String) -> Variant:
+	return _read(path)
+
+
 static func _read(path: String) -> Variant:
 	var at := real(path)
 	var f := FileAccess.open(at, FileAccess.READ) if at != "" else null

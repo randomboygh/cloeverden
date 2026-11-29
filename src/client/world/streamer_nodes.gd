@@ -182,7 +182,7 @@ func _chunk_nodes(key: Vector2i) -> void:
 		tree_shade.material_override = game.tree_shadow_mat
 		tree_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		tree_shade.layers = PixelView.LAYER_SUN_CASTER
-		# The trees drawn in 3D (TreeVolumes, the «Отладка» switch) and their shadows, after them.
+		# The trees drawn in 3D (TreeVolumes.on) and their shadows, after them.
 		# Its surfaces' own materials (TreeVolumes.build: the crowns', the wood's).
 		var volumes := MeshInstance3D.new()
 		volumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -241,7 +241,7 @@ var _standing := {}
 
 
 ## Shows the trees of chunk `key`: as pictures (TreeSprites), or in 3D those whose species has
-## a 3D look while the «Отладка» switch is on (TreeVolumes): those a step of their own, as
+## a 3D look while TreeVolumes.on: those a step of their own, as
 ## the next paint (_apply_volumes), their mesh taking some 1–2 ms a chunk of a wood on a PC.
 func _apply_trees(key: Vector2i) -> void:
 	var nodes: Array = chunk_nodes[key]
@@ -274,7 +274,7 @@ func _apply_volumes(key: Vector2i) -> void:
 		_fit_box(nodes[i])
 
 
-## Draws the trees of every chunk shown again (the «Отладка» switch of the 3D trees turned):
+## Draws the trees of every chunk shown again (TreeVolumes.on turned, tests):
 ## a chunk a paint, nearest the player first (paint_queue, item.z 4), not all in one frame.
 func refresh_trees() -> void:
 	for key: Vector2i in chunk_nodes:
