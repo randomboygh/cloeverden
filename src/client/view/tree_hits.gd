@@ -15,6 +15,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const Growth := preload("res://src/shared/world/growth.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -83,6 +84,8 @@ const FADE_TIME := 0.4
 const FALL_MODULE := 24.0
 ## Added to a falling tree's COLOR.b (tree.gdshader FALL_MINE).
 const FALL_MINE := 512.0
+## Where a tree drawn in 3D turns over when its stump is not known (world units over its foot).
+const FALL_CUT_3D := 0.5
 
 var game
 var fx
@@ -128,6 +131,9 @@ func fall(col: Vector2i, data: PackedFloat32Array) -> void:
 	var way := Vector2(foot.x - from.x, foot.z - from.z)
 	if way.length() < 0.01:
 		way = Vector2.from_angle(float(hash(col) % 628) / 100.0)
+	var species: int = game.world.trees.get(col, -1) if game.get("world") != null else -1
+	if TreeVolumes.takes(species) and _fall_3d(col, species, data, foot, way):
+		return
 	# Drawn by the falling trees' copy of tree.gdshader (TreeSprites.falling).
 	var node := Foliage.multimesh(game.tree_mesh, game.tree_fall_mat, true, true)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -155,7 +161,37 @@ func fall(col: Vector2i, data: PackedFloat32Array) -> void:
 		shade.layers = PixelView.LAYER_SUN_CASTER
 		shade.custom_aabb = node.custom_aabb
 		node.add_child(shade)
-	_falling.append([node, foot, way.normalized(), 0.0, false, col])
+	_falling.append([node, foot, way.normalized(), 0.0, false, col, 0.0])
+
+
+## A felled tree drawn in 3D (TreeVolumes) falls as its own mesh (TreeVolumes.falling_mesh), which
+## tree_volume.gdshader turns over about its stump's cut (falls' y: the foot's + the cut; the chunk keeps
+## the stump's part of the standing tree until rebuilt), its shadow with it. False when its look is not found.
+func _fall_3d(col: Vector2i, species: int, data: PackedFloat32Array, foot: Vector3, way: Vector2) -> bool:
+	var i := TreeVolumes.look_of(species, data)
+	if i < 0:
+		return false
+	var st := TreeVolumes.stump_at(game.world, col)
+	# The stump grew its tree's own height (TreeVolumes.build), its cut with it.
+	var cut: float = st.get("cut", FALL_CUT_3D) * TreeVolumes.grown_at(col)
+	var node := MeshInstance3D.new()
+	node.mesh = TreeVolumes.falling_mesh(species, i, foot, Growth.turn_of(col), TreeVolumes.own_step_at(col),
+		TreeVolumes.year_of(species, col))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Lying, it reaches as far as it stood high; the shader lays it out sheared.
+	var r := 20.0
+	node.custom_aabb = AABB(foot + Vector3(-r, -2.0, -r), Vector3(2.0 * r, r + 2.0, 2.0 * r))
+	game.world_root.add_child(node)
+	if game.get("volume_caster_mat") != null:
+		var shade := MeshInstance3D.new()
+		shade.mesh = node.mesh
+		shade.material_override = game.volume_caster_mat
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.layers = PixelView.LAYER_SUN_CASTER
+		shade.custom_aabb = node.custom_aabb
+		node.add_child(shade)
+	_falling.append([node, foot, way.normalized(), 0.0, false, col, cut])
+	return true
 
 
 ## The fall's turn (radians) and fade (0..1) `t` seconds after it began.
@@ -211,7 +247,7 @@ func _process_falls(delta: float) -> void:
 	for i in _falling.size():
 		var f: Array = _falling[i]
 		var at := fall_at(f[3])
-		falls[i] = Vector4(f[1].x, f[1].y, f[1].z, at.x)
+		falls[i] = Vector4(f[1].x, f[1].y + f[6], f[1].z, at.x)
 		ways[i] = Vector4(f[2].x, f[2].y, f[3], at.y)
 	if game.get("tree_fall_mat") != null and (not _falling.is_empty() or _fall_set):
 		# The chunks' trees leave a falling one out (tree.gdshader), the falling trees' copy

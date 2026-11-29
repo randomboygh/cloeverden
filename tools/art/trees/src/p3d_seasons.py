@@ -26,7 +26,8 @@ DEAD_BALLS = dict(BALLS, per_mod=0, every=3)                           # bare23.
 LARCH = dict(sag=0.2, tip_up=0.08, keep_inner=0.35, side=(1, 3), lumps=(2, 3), r_lump=(2.2, 3.6), keep=0.75)
                                         # winter23.LARCH
 WEEP = dict(share=0.55, k_len=(0.45, 0.8), out=3.0, above=0.25)       # bare23.weeping
-WINTER_BIT = 32                         # a tube's bit: the winter look's (drawn only while the leaves are going or gone)
+WINTER_BIT = 128                        # a tube's bit: the winter look's (drawn only while the leaves are going or gone;
+                                        # 32 is a piece's wood, p3d_wood.PIECE_TUBE_BITS)
 RIBBON_BIT = 64                         # a tube's bit: a twig as a ribbon (ribbon_quads)
 BALL_BIT = 16                           # a clump's bit: a snow ball
 TINY_R = 2.1                            # the little balls on some of the other tips (bare23.snow_balls' diamonds)

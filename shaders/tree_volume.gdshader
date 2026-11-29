@@ -37,6 +37,16 @@
 //     dead tree's down to its twigs (TWIG_OUTLINE_R: a twig a pixel or two wide all in the outline's tone); a palm's
 //     wood (its bits 16) its diamond scales at any thickness, lit 0 / -1 with no halftones, its spikes and root nubs
 //     all in the outline's tone off the trunk.
+//   a face (export_p3d.py's p3d_wood): the cut of a stump, of a log's end, a break, one quad over its disc in its
+//     plane, its drawing in `codes` (each texel's role and facing, face_facing): the wood's rings by its steps a band
+//     darker by the face's turn from the sun, the sapwood by its facing to the sun, the rim in the outline's tone
+//     where it faces away on the screen the way the face does, else lit bark (stump23's face_roles); a standing tree's
+//     cut (its bit 1) is drawn only while it falls: on what its chunk keeps (the stump) and on the falling trunk.
+// A felled tree falls as its own copy (TreeHits.fall, TreeVolumes.falling_mesh: COLOR.a its turn + FALLING) turned
+// over about its stump's cut (falls[i].y: the foot + the cut) as tree.gdshader's pictures fall (fall_angle), crown
+// and wood on one clock, the crown crushed on the ground (CRUSH_*), its wood over the cut but its roots; what still
+// lies under the ground is drawn over it (its depth), spread toward the camera; it fades out lying. Its chunk keeps the wood under the cut (until it
+// is rebuilt with the stump) and drops its crown.
 // The copies (TreeVolumes.variant): the crowns' (cards and core: this code as it is), the wood's (TUBES: the tubes a
 // pixel thinner, marking 4 in the stencil), the wood's outline (TUBES and OUTLINE, the wood's next pass: the tubes
 // whole, drawn after everything opaque only where no tube marked the stencil and only at a tube's own rim, so the
@@ -104,11 +114,12 @@ uniform vec4 bark_cells[32];
 // and under them as parts of their radii (the maps are by the way from the middle in a lump's own frame).
 uniform vec4 map_cells[32];
 uniform vec2 map_heights[32];
-// Trees shaken, falling (TreeHits, as tree.gdshader's): a falling tree's mesh is left out until rebuilt (TreeHits
-// draws it falling as its picture).
+// Trees shaken, falling (TreeHits, as tree.gdshader's): a falling tree's foot (xz; y its pivot: the foot + its stump's
+// cut) and its turn, the way it falls (xz), the seconds since it began and its fade (0..1, once it lies).
 uniform vec4 shakes[4];
 uniform int shake_count = 0;
 uniform vec4 falls[4];
+uniform vec4 fall_ways[4];
 uniform int fall_count = 0;
 
 const int KIND_CLUMP = 0;
@@ -121,6 +132,25 @@ const int KIND_PALM = 7;
 // Each tree's own height off its look's (Growth.OWN_SPREAD, OWN_STEPS; the step in COLOR's alpha).
 const float OWN_SPREAD = 0.15;
 const float OWN_STEPS = 14.0;
+const int KIND_FACE = 5;
+// A falling tree's own corners: its turn + this in COLOR.a (TreeVolumes.FALLING).
+const float FALLING = 128.0;
+// The fall as tree.gdshader's (TreeHits.fall_at: keep the three alike): faster and faster to FALL_ANGLE in FALL_TIME,
+// a bounce of FALL_BOUNCE in BOUNCE_TIME; crown and wood together.
+const float FALL_TIME = 1.0;
+const float FALL_ANGLE = PI / 2.0;
+const float FALL_BOUNCE = 0.06;
+const float BOUNCE_TIME = 0.25;
+// A felled crown crushed on the ground (world units): its clumps, fronds and core that fall under CRUSH_LOW over the
+// foot are pressed into a heap there at most CRUSH_HEAP deep under it, pushed aside from the trunk by CRUSH_SPREAD of
+// the way they rose (the wood lies as it fell).
+const float CRUSH_LOW = 0.7;
+const float CRUSH_HEAP = 0.35;
+const float CRUSH_SPREAD = 0.9;
+// How far past a falling tree's cut its two copies may each draw its wood (world units), so no gap opens there.
+const float CUT_ROOM = 0.01;
+// The wood's colours in a ramp row (TreeSprites.WOOD_AT: its 6 steps, then the resin's).
+const float WOOD_AT = 28.0;
 // A leaf module's side (px).
 const float MODULE = 30.0;
 // The oak's light (p3d_ball.py, the approved gifc: fn 'lin', SM5): the facing's middles of the bands 2..5 (lin), a
@@ -167,6 +197,9 @@ const vec4 CORE_BANDS = vec4(0.62, 0.30, 0.0, -0.35);
 // How much nearer the camera a clump stands than its place, along the view's ray (px; p3d_ball.LIFT is 13 of
 // height + depth at the default view).
 const float LIFT = 9.19;
+// A sprout's clump (bit 8): only its drawing's middle, this many px round its hang point, the edge ragged (a whole
+// module is a crown lump's part, larger than a sprout on a broken trunk).
+const float SPROUT_R = 3.5;
 // The fronds' light (conifer21.Conifer.module_pixels): the bands of the crown normal, the palest step only over
 // FRONDS_PALE, the side of the frond facing the sun told only past FRONDS_SIDE; the roll of a side frond (its
 // edge toward the camera up, p3d_spruce's roll 20 degrees).
@@ -230,9 +263,23 @@ const float OUTLINE_RIM = 1.5;
 const float OUTLINE_DOWN = 0.7071;
 
 // The texel of `codes` the drawing shows (clumps, fronds) or the bark's place (around, along px).
+// Whether a sprout's clump (bits >= 8) leaves out this texel of its module: outside SPROUT_R round its middle.
+bool sprout_cut(float bits, int di, vec2 at) {
+	if (bits < 7.5) {
+		return false;
+	}
+	int m = int(mod(bits, 8.0));
+	vec4 mc = module_cells[di];
+	float mid_x = m >= 4 ? MODULE - 1.0 - mc.z : mc.z;
+	vec2 mid = mc.xy + vec2(float(m) * MODULE + mid_x + 0.5, mc.w + 0.5);
+	vec2 t = floor(at);
+	return length(t + 0.5 - mid) > SPROUT_R + 1.5 * fract(sin(dot(t, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
 varying vec2 src;
 // A frond's place on its card: along the rachis (0..1) and across it (px, + on the side its edge axis points); a
-// pine's wood: x 1 where its crown hides the sun (CROWN_SHADE_AZ).
+// pine's wood: x 1 where its crown hides the sun (CROWN_SHADE_AZ); a tube's and a face's y: below 0 cut away (a
+// falling tree's copies: CUT_ROOM).
 varying vec2 card;
 // kind, its bits (a clump's module, a frond's leader / inner ring), the drawing, and a clump's curvature (a
 // broadleaf's: its middle's distance from its lump's, px) or a tube's radius.
@@ -246,6 +293,8 @@ varying vec3 nrm;
 // none); a frond's band, facing and its side axis' facing to the sun, 1 for the leader.
 varying flat vec4 lit_data;
 varying flat float ramp_row;
+// A falling tree's turn now (a quaternion) x (1 + its fade): its clumps' maps and its faces' facings are in its own frame.
+varying flat vec4 fall_q;
 varying vec4 lamp_gain;
 // The colour in the sun's shadow (-1 none), for light().
 varying vec3 shaded;
@@ -314,6 +363,35 @@ float frond_band(float d) {
 		: (d > FRONDS_BANDS.w ? 2.0 : 1.0)));
 }
 
+// How far a falling tree has turned over `t` seconds after it began (tree.gdshader's, TreeHits.fall_at).
+float fall_angle(float t) {
+	if (t < FALL_TIME) {
+		float k = max(t, 0.0) / FALL_TIME;
+		return FALL_ANGLE * k * k;
+	}
+	return FALL_ANGLE - FALL_BOUNCE * sin(PI * min(t - FALL_TIME, BOUNCE_TIME) / BOUNCE_TIME);
+}
+
+// `v` turned by `a` about `axis` (Rodrigues).
+vec3 turned_by(vec3 v, vec3 axis, float a) {
+	return v * cos(a) + cross(axis, v) * sin(a) + axis * dot(axis, v) * (1.0 - cos(a));
+}
+
+// `v` turned by the unit quaternion `q`.
+vec3 quat_turn(vec4 q, vec3 v) {
+	return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+
+// A face's texel's facing (its green and blue: octahedral, y up; p3d_wood.oct_code), in its tree's own frame.
+vec3 face_facing(vec2 gb) {
+	vec2 f = gb * (255.0 / 127.5) - 1.0;
+	vec3 v = vec3(f.x, 1.0 - abs(f.x) - abs(f.y), f.y);
+	if (v.y < 0.0) {
+		v.xz = (1.0 - abs(v.zx)) * vec2(v.x >= 0.0 ? 1.0 : -1.0, v.z >= 0.0 ? 1.0 : -1.0);
+	}
+	return normalize(v);
+}
+
 int code_at(vec2 s) {
 	return int(round(texelFetch(codes, ivec2(floor(s)), 0).r * 255.0));
 }
@@ -356,6 +434,9 @@ void vertex() {
 	int gw = int(round(COLOR.g * 255.0));
 	int di = gw & 15;
 	int year = gw >> 4;
+	// A falling tree's own copy (TreeVolumes.falling_mesh: the word's top bit).
+	bool mine = word >= FALLING;
+	float turn = mod(word, 8.0);
 	// The foot stands on a cell's top: its level found again from the corner's height over it, whole.
 	vec3 foot = vec3(UV2.x, round((VERTEX.y - high) / CELL) * CELL, UV2.y);
 	vec2 right2 = vec2(-view_up.y, view_up.x);
@@ -369,14 +450,14 @@ void vertex() {
 	vec3 L = normalize(vec3(sun_xz.x, sun_view.z, sun_xz.y));
 	float lean = 0.0;
 	for (int i = 0; i < shake_count; i++) {
-		if (length(shakes[i].xz - foot.xz) < 0.1) {
+		if (length(shakes[i].xz - foot.xz) < 0.1 && !mine) {
 			lean += shakes[i].w;
 		}
 	}
-	bool falling = false;
+	int fi = -1;
 	for (int i = 0; i < fall_count; i++) {
 		if (length(falls[i].xz - foot.xz) < 0.1) {
-			falling = true;
+			fi = i;
 		}
 	}
 	// Autumn takes the leaves card by card, the outer quarters first (TreeVolumes.ranked: by its place in the crown, the
@@ -386,8 +467,9 @@ void vertex() {
 	// pictures' share, not cards_left's.
 	bool one_deep = k == KIND_BUNCH || (k == KIND_CORE && mod(bits, 2.0) > 0.5);
 	float left = one_deep ? year_leaves(year) : cards_left(year_leaves(year));
-	vec3 mid = foot + vec3(0.0, CUSTOM1.x, 0.0);
-	bool gone = false;
+	// The crown's middle (CUSTOM1.x over the foot, as the tree grew): the core shrinks to it.
+	vec3 cmid = foot + vec3(0.0, CUSTOM1.x * own, 0.0);
+	bool season_gone = false;
 	// A ball of snow (a clump of BALL_BIT, p3d_seasons.py) shows once the snow comes; the winter's wood (WINTER_BIT: the
 	// twigs, the wood the crown hid) while the leaves are going or gone.
 	bool snowball = k == KIND_CLUMP && mod(floor(bits / BALL_BIT), 2.0) > 0.5;
@@ -396,12 +478,15 @@ void vertex() {
 		float rnd = k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 3.1 + VERTEX.y * 1.7 + NORMAL.xz * 7.3);
 		float quarter = floor(CUSTOM1.w / RANK_UNIT);
 		float rank = one_deep ? mix(clamp(quarter, 0.0, 3.0) / 3.0, rnd, ONE_DEEP_MIX) : card_rank(quarter, rnd);
-		gone = card_fallen(rank, left);
+		season_gone = card_fallen(rank, left);
 	} else if (snowball) {
-		gone = year == YEAR_HOT || snow_grown() <= 0.0;
+		season_gone = year == YEAR_HOT || snow_grown() <= 0.0;
 	} else if (k == KIND_TUBE && mod(floor(bits / WINTER_BIT), 2.0) > 0.5) {
-		gone = left >= 0.999;
+		season_gone = left >= 0.999;
 	}
+	bool falling = fi >= 0;
+	// Where a falling tree turns over: its stump's cut over the foot (TreeHits: falls' y).
+	float cut = falling ? falls[fi].y - foot.y : 0.0;
 	// The foot on the middle of a pixel (as the pictures'), the whole tree with it.
 	vec2 sp = screen_plane(foot) * TEXELS;
 	vec2 fix = (floor(sp) + 0.5 - sp) / TEXELS;
@@ -410,7 +495,7 @@ void vertex() {
 	shift += right * (round(lean * clamp(high / SHAKE_RISE, 0.0, 1.0)) / TEXELS);
 	vec3 p = VERTEX + shift;
 	if (k == KIND_CORE || k == KIND_FLAT_CORE) {
-		p = mid + shift + (p - mid - shift) * (one_deep ? one_deep_core(left) : core_left(left));
+		p = cmid + shift + (p - cmid - shift) * (one_deep ? one_deep_core(left) : core_left(left));
 	}
 	// The wind's move of a card (a pine's tuft keeps its light: it moves with the card).
 	vec3 sway = vec3(0.0);
@@ -424,7 +509,7 @@ void vertex() {
 	}
 #endif
 #else
-	if (k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH || k == KIND_PALM) {
+	if ((k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH || k == KIND_PALM) && !mine) {
 		// The wind: a card moves whole, by whole pixels (tree.gdshader's sway_texel); a palm's leaf too, as high as
 		// its crown (CUSTOM1.x), its own random by its words.
 		bool palm = k == KIND_PALM;
@@ -439,6 +524,27 @@ void vertex() {
 		p += sway;
 	}
 #endif
+	// A falling tree turned over about its cut, the whole tree on one clock, a point and its normal (a cut's
+	// face down: the trunk's bottom).
+	vec3 dir_n = k == KIND_FACE && mine ? -NORMAL : NORMAL;
+	vec3 fall_axis = vec3(1.0, 0.0, 0.0);
+	float fall_a = 0.0;
+	vec3 pivot = foot + shift + vec3(0.0, cut, 0.0);
+	if (mine && falling) {
+		// The whole tree on one clock: its crown and its wood together (user 2026-11-29: the wood fell first).
+		fall_a = fall_angle(fall_ways[fi].z);
+		fall_axis = normalize(cross(vec3(0.0, 1.0, 0.0), vec3(fall_ways[fi].x, 0.0, fall_ways[fi].y)));
+		p = pivot + turned_by(p - pivot, fall_axis, fall_a);
+		dir_n = turned_by(dir_n, fall_axis, fall_a);
+		// Crushed on the ground: what would go under it is pressed up into a low heap over it, spread aside from
+		// the trunk (user 2026-11-29: the crown crumples on the ground).
+		float under = foot.y + CRUSH_LOW - p.y;
+		if (under > 0.0 && k != KIND_TUBE && k != KIND_FACE) {
+			float lift = under - CRUSH_HEAP * (1.0 - exp(-under / CRUSH_HEAP));
+			float side = dot(p - pivot, fall_axis) >= 0.0 ? 1.0 : -1.0;
+			p += vec3(0.0, lift, 0.0) + fall_axis * side * lift * CRUSH_SPREAD;
+		}
+	}
 	vec3 at = p;
 	// A twig as a ribbon (p3d_seasons.ribbon_quads: a quad a stretch, not a tube's faces): its corners on its middle line
 	// (NORMAL the way along it), laid out across it (UV.x: -1, 1) facing the camera (the light, for its shadow) as wide
@@ -451,7 +557,7 @@ void vertex() {
 #else
 		vec3 face = toward;
 #endif
-		side = cross(normalize(NORMAL), face);
+		side = cross(normalize(dir_n), face);
 		side = length(side) > 1e-4 ? normalize(side) : right;
 		float rt = cu.y * own;
 		float hw = sqrt(rt * rt + TWIG_KEEP);
@@ -464,23 +570,33 @@ void vertex() {
 #endif
 		at = p + side * (UV.x * hw / TEXELS);
 	}
-	// A tube's drawing is its species' bark map; a palm's leaf keeps its words. A tube's radius, an oak clump's
-	// curvature (a broadleaf's: below) and a bunch's void depth (px: its drawing keeps its pixels) as its tree grew; a
-	// ball of snow keeps its pixels.
-	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : (k == KIND_PALM ? cu.z : float(di)),
+	// A tube's drawing is its species' bark map, a face's too (its drawing is under it in `codes`); a palm's leaf
+	// keeps its words. A tube's radius, an oak clump's curvature (a broadleaf's: below) and a bunch's void depth (px:
+	// its drawing keeps its pixels) as its tree grew; a ball of snow keeps its pixels.
+	kind = vec4(float(k), bits, k == KIND_TUBE || k == KIND_FACE ? round(COLOR.b * 255.0) : (k == KIND_PALM ? cu.z : float(di)),
 		k == KIND_TUBE || k == KIND_BUNCH ? cu.y * own : (k == KIND_CLUMP && !snowball ? cu.y / own : cu.y));
 	card = vec2(0.0);
 	src = UV;
+	if (k == KIND_FACE) {
+		src = bark_cells[int(round(COLOR.b * 255.0))].xy + UV;
+	}
 	if (k == KIND_TUBE) {
 		// A row of the bark map a pixel along the tube, as long as it grew.
 		src.y *= own;
 	}
+	if (k == KIND_TUBE || k == KIND_FACE) {
+		// What a falling tree's copies keep of its wood: the falling one over the cut but its roots (bit 8), its chunk's
+		// the stump's part under it until rebuilt; a standing tree keeps all.
+		bool root = k == KIND_TUBE && mod(floor(bits / 8.0), 2.0) > 0.5;
+		card.y = !falling ? 1e4 : (mine ? (root ? -1.0 : high - cut) : cut - high);
+	}
 #ifndef CASTER
-	lit_data = vec4(cu.z, leaf_light(CUSTOM1.w), -1.0, 0.0);
-	nrm = ribbon ? side * UV.x : NORMAL;
+	lit_data = vec4(cu.z, leaf_light(CUSTOM1.w), -1.0, k == KIND_FACE ? turn : 0.0);
+	nrm = ribbon ? side * UV.x : dir_n;
+	fall_q = vec4(fall_axis * sin(fall_a * 0.5), cos(fall_a * 0.5)) * (1.0 + (mine && falling ? fall_ways[fi].w : 0.0));
 	float species = round(COLOR.b * 255.0);
 	vec4 lumps = map_cells[int(species)];
-	if (k == KIND_CLUMP && !snowball && lumps.z > 0.5) {
+	if (k == KIND_CLUMP && !snowball && lumps.z > 0.5 && bits < 7.5) {
 		// A broadleaf's clump: its word (cu.y) its lump's map x 4096 + how far its middle is from the lump's (1/16
 		// px), its normal the way from there; the map's place in `codes` (z, w + 4096 x the tree's turn: COLOR.a),
 		// its species (map_heights) for the drawing's index, which a clump's light does not need.
@@ -488,7 +604,7 @@ void vertex() {
 		kind.z = species;
 		kind.w = (cu.y - tile * 4096.0) / 16.0 * own;
 		vec2 at0 = lumps.xy + vec2(mod(tile, lumps.z), floor(tile / lumps.z)) * MAP_N;
-		lit_data.zw = vec2(at0.x, at0.y + 4096.0 * mod(word, 8.0));
+		lit_data.zw = vec2(at0.x, at0.y + 4096.0 * turn);
 	}
 	if (k == KIND_BUNCH) {
 		// A willow's bunch: its base step by the bell's normal at its anchor, that normal's facing to the sun, and
@@ -502,7 +618,7 @@ void vertex() {
 		// A palm's leaf (export_p3d.palm_leaf_words): its middle's normal and its azimuth in its tree's own frame (the
 		// sun turned there: the tree's turn undone), so its base step by its middle's facing to the sun (and that
 		// facing, the palest step's) and the sun's way across it (its far half).
-		vec3 lt = untwist(L, mod(round(COLOR.a * 255.0), 8.0));
+		vec3 lt = untwist(L, turn);
 		int nw = int(round(cu.y));
 		vec3 nm = normalize(vec3(float(nw & 255), float((nw >> 8) & 255), float((nw >> 16) & 255)) / 127.5 - 1.0);
 		float phi = float(int(round(cu.z)) & 1023) / 1024.0 * TAU;
@@ -521,7 +637,7 @@ void vertex() {
 		turned = round(turned / (PI / 4.0)) * (PI / 4.0);
 		float az = (atan(L.z, L.x) - turned) / TAU * CROWN_SHADE_AZ;
 		int bin = int(mod(round(az), CROWN_SHADE_AZ));
-		card.x = float((pk >> (8 + bin)) & 1);
+		card.x = mine ? 0.0 : float((pk >> (8 + bin)) & 1);
 	}
 #endif
 	if (snowball) {
@@ -551,7 +667,8 @@ void vertex() {
 #endif
 #ifndef TUBES
 	} else if (k == KIND_CLUMP || k == KIND_BUNCH) {
-		int m = int(bits);
+		// A clump's module (a sprout's, bit 8, on no crown lump).
+		int m = k == KIND_CLUMP ? int(mod(bits, 8.0)) : int(bits);
 		vec2 off;
 		if (k == KIND_CLUMP) {
 			vec4 mc = module_cells[di];
@@ -586,7 +703,7 @@ void vertex() {
 		at = c + (right * off.x + down * off.y) / TEXELS;
 #endif
 	} else if (k == KIND_FROND) {
-		vec3 dir = normalize(NORMAL);
+		vec3 dir = normalize(dir_n);
 		float sc = cu.y * own;
 		bool top = mod(bits, 2.0) > 0.5;
 		// A pine's tuft (bits 4) packs its scale x 64 and its umbrella's ellipse on the screen (half width, half
@@ -641,8 +758,10 @@ void vertex() {
 			nrm = vec3((screen_plane(at - sway) - screen_plane(mid)) * TEXELS / radii, 0.0);
 			lit_data = vec4(-inner, 0.0, dot(e, L), 0.0);
 		} else {
+			vec3 d0 = normalize(NORMAL);
 			vec3 ncr = top ? normalize(vec3(0.0, 1.0, 0.0) + toward_h * 0.6)
-				: normalize(normalize(vec3(dir.x, 0.0, dir.z)) * cos(cu.z) + vec3(0.0, sin(cu.z), 0.0));
+				: normalize(normalize(vec3(d0.x, 0.0, d0.z)) * cos(cu.z) + vec3(0.0, sin(cu.z), 0.0));
+			ncr = turned_by(ncr, fall_axis, fall_a);
 			float dl = dot(ncr, L);
 			lit_data = vec4(frond_band(dl) - inner, dl, dot(e, L), top ? 1.0 : 0.0);
 			// The crown's normal where the frond lies, for a lamp's light (the fragment reads no other nrm of it).
@@ -657,30 +776,46 @@ void vertex() {
 	// Sunk along the light to the far side of the crown's spheroid (CUSTOM1: its middle's height over the foot,
 	// half height, radius).
 	vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
-	// As the tree grew, never smaller: a lower tree's leaves keep their pixels, so reach as far past its body.
+	// As the tree grew, never smaller: a lower tree's leaves keep their pixels, so reach as far past its body; a
+	// falling tree's spheroid turned with it (the ray taken in its own frame).
 	vec3 rad = max(vec3(CUSTOM1.z, CUSTOM1.y, CUSTOM1.z) * max(own, 1.0), vec3(0.1));
-	vec3 q = (at - (foot + shift + vec3(0.0, CUSTOM1.x * own, 0.0))) / rad;
-	vec3 dq = -lw / rad;
+	vec3 mid = pivot + turned_by(foot + shift + vec3(0.0, CUSTOM1.x * own, 0.0) - pivot, fall_axis, fall_a);
+	vec3 q = turned_by(at - mid, fall_axis, -fall_a) / rad;
+	vec3 dq = -turned_by(lw, fall_axis, -fall_a) / rad;
 	float qa = dot(dq, dq);
 	float qb = dot(q, dq);
 	float disc = qb * qb - qa * (dot(q, q) - 1.0);
 	float t = disc > 0.0 ? max((-qb + sqrt(disc)) / qa, 0.0) : 0.0;
-	if (k == KIND_TUBE) {
+	if (k == KIND_TUBE || k == KIND_FACE) {
 		// A palm's wood (bits 16) sunk past its own far side: the mockup lights its trunk by n . L alone, while the
 		// shadow's light in the drawn world (PixelView.light_dir) is not L, so the trunk's own shadow darkened half of
 		// it seen side on.
-		t = max(t, mod(floor(bits / 16.0), 2.0) > 0.5 ? (2.0 * cu.y * own + 1.0) / TEXELS : SINK);
+		t = max(t, k == KIND_TUBE && mod(floor(bits / 16.0), 2.0) > 0.5 ? (2.0 * cu.y * own + 1.0) / TEXELS : SINK);
 	}
 	t = min(t, SINK_SHARE * max(at.y - foot.y, 0.0) / max(lw.y, 0.05));
 	at -= lw * t;
-	VERTEX = falling || gone ? foot : shear(at);
+#endif
+	// Gone to the foot: the crown of a falling tree's chunk's copy (its own copy falls), a standing tree's cut (bit 1)
+	// but while it falls, and what the season leaves out (a card fallen, a ball of snow before the snow, the winter's
+	// wood in summer).
+	bool gone = season_gone || (falling && !mine && k != KIND_TUBE && k != KIND_FACE)
+		|| (!falling && k == KIND_FACE && mod(bits, 2.0) > 0.5);
+#ifdef CASTER
+	// A felled tree's shadow goes as it fades out lying (halfway through its fade).
+	gone = gone || (mine && falling && fall_ways[fi].w > 0.5);
+	VERTEX = gone ? foot : shear(at);
 #else
 	world_pos = at;
 	foot_pos = foot + shift;
 	// The species' ramp row + 256 x the year (the fragment's seasons) + 2048 x its drawing (a broadleaf's clump
 	// keeps its species in kind.z: a dry crown's cap reads its modules' tops by the drawing).
 	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year) + 2048.0 * float(di);
-	VERTEX = falling || gone ? foot : shear(at);
+	VERTEX = gone ? foot : shear(at);
+	if (mine && falling) {
+		// Lying, what sinks under the ground is drawn over it (its depth only), spread toward the camera as
+		// tree.gdshader's falling crowns.
+		VERTEX.y = max(VERTEX.y, foot.y + 0.05 + 0.01 * (at.y - foot.y));
+	}
 	light_xz = VERTEX.xz;
 	vec4 seen = VIEW_MATRIX * vec4(VERTEX, 1.0);
 	seen.z += DEPTH_TIE * (0.1 + 0.9 * hash12(foot.xz * 3.7 + 11.0));
@@ -702,7 +837,7 @@ vec3 bark_step(float k, float s) {
 // A tube's step (0..3) where its normal is n and its bark's place uv (around 0..1, along px): the relief of bark map
 // `map` (a tube BARK_THICK px thick or more, or `relief` for the pine's trunk: as thick as BARK_THICK down to it) or
 // a plain plate, plus the band of n . L, `dark` steps darker (a shadow: 1) but never under the turned-away side.
-float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int map, float dark) {
+float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int map, float dark, bool rim) {
 	r = r >= relief ? max(r, BARK_THICK) : r;
 	n = normalize(n);
 	float d = dot(n, L);
@@ -715,7 +850,7 @@ float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int
 		ivec2 t = ivec2(bc.xy + vec2(min(floor(fract(uv.x) * bc.z), bc.z - 1.0), mod(floor(uv.y), bc.w)));
 		rel = round(texelFetch(codes, t, 0).r * 255.0);
 	}
-	if (r >= BARK_PLAIN && across > BARK_RIM) {
+	if (rim && r >= BARK_PLAIN && across > BARK_RIM) {
 		rel -= 1.0;
 	}
 	return clamp(rel + band, 0.0, 3.0);
@@ -829,6 +964,10 @@ void fragment() {
 	float near_d = dot(world_pos, toward_camera());
 	vec2 nearer = 0.5 * sign(vec2(dFdx(near_d), dFdy(near_d)));
 #endif
+	// A falling tree's wood cut away where its other copy draws it.
+	if ((k == KIND_TUBE || k == KIND_FACE) && card.y < -CUT_ROOM) {
+		discard;
+	}
 #ifdef CASTER
 	if (k == KIND_CLUMP && mod(floor(kind.y / BALL_BIT), 2.0) > 0.5) {
 		vec2 e = round(card);
@@ -837,7 +976,7 @@ void fragment() {
 		}
 	} else if (k == KIND_CLUMP) {
 		int a = int(round(texelFetch(codes, ivec2(floor(src)), 0).a * 255.0));
-		if ((a & 48) == 0) {
+		if ((a & 48) == 0 || sprout_cut(kind.y, di, src)) {
 			discard;
 		}
 	} else if (k == KIND_FROND) {
@@ -855,6 +994,11 @@ void fragment() {
 		if (mod(floor(kind.y / 2.0), 2.0) < 0.5 && abs(src.y) > palm_teeth(src.x, palm_phase(kind.z, src.y))) {
 			discard;
 		}
+	} else if (k == KIND_FACE) {
+		// A cut face's quad casts only its disc (role 0 outside it).
+		if (texelFetch(codes, ivec2(floor(src)), 0).r < 0.5 / 255.0) {
+			discard;
+		}
 	}
 	ALBEDO = vec3(0.0);
 #else
@@ -862,6 +1006,12 @@ void fragment() {
 	if (cut_hides(world_pos, texel)) {
 		discard;
 	}
+	// A felled tree lying fades out (fall_q's length: 1 + its fade), dithered.
+	float fq_len = length(fall_q);
+	if (fq_len > 1.001 && bayer4(texel) < fq_len - 1.0) {
+		discard;
+	}
+	vec4 fq = fall_q / max(fq_len, 1e-4);
 	vec2 right2 = vec2(-view_up.y, view_up.x);
 	vec2 sun_xz = right2 * sun_view.x + view_up * sun_view.y;
 	vec3 L = normalize(vec3(sun_xz.x, sun_view.z, sun_xz.y));
@@ -943,8 +1093,11 @@ void fragment() {
 		vec3 nr = mod(floor(kind.y / RIBBON_BIT), 2.0) > 0.5 ? nrm + to * sqrt(max(0.0, 1.0 - dot(nrm, nrm))) : nrm;
 		lamp_n = nr;
 		float relief = mod(kind.y, 2.0) > 0.5 ? RELIEF_LOW : BARK_THICK;
-		float st = palm ? palm_step(nrm, src, L, map, 0.0) : tube_step(nr, src, r, relief, L, to, map, 0.0);
-		float sh = palm ? palm_step(nrm, src, L, map, 1.0) : tube_step(nr, src, r, relief, L, to, map, 1.0);
+		// A piece's wood lying on the ground (bits 32) has no darker rim: along a lying trunk's top it read as a
+		// black stripe beside the outline (user 2026-11-29).
+		bool rim = mod(floor(kind.y / 32.0), 2.0) < 0.5;
+		float st = palm ? palm_step(nrm, src, L, map, 0.0) : tube_step(nr, src, r, relief, L, to, map, 0.0, rim);
+		float sh = palm ? palm_step(nrm, src, L, map, 1.0) : tube_step(nr, src, r, relief, L, to, map, 1.0, rim);
 		bool line = false;
 		float band = 0.0;
 #ifdef OUTLINE
@@ -974,7 +1127,7 @@ void fragment() {
 				float sg = i < 2 ? 1.0 : -1.0;
 				vec3 dn = (i % 2 == 0 ? dnx : dny) * sg;
 				vec2 du = (i % 2 == 0 ? dx : dy) * sg;
-				darker = darker || tube_step(nr + dn, src + du, r, relief, L, to, map, 0.0) < st;
+				darker = darker || tube_step(nr + dn, src + du, r, relief, L, to, map, 0.0, rim) < st;
 			}
 			if (darker) {
 				st = max(st - 0.5, 0.0);
@@ -1002,6 +1155,45 @@ void fragment() {
 			float sb = snow_band(dot(nn, L) + 0.25);
 			col = snow_tone(line ? sb + 5.0 : sb);
 			shade = snow_tone(line ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
+		}
+#endif
+	} else if (k == KIND_FACE) {
+#if !defined(TUBES) || defined(OUTLINE)
+		discard;
+#else
+		// A cut's face: its texel's role and facing (turned with its tree, falling too), the face a band darker by its
+		// turn from the sun (stump23's face light).
+		if (bayer4(texel) < trunk_through(texel, world_pos)) {
+			discard;
+		}
+		vec4 g = texelFetch(codes, ivec2(floor(src)), 0);
+		int role = int(round(g.r * 255.0));
+		if (role == 0) {
+			discard;
+		}
+		vec3 n = normalize(nrm);
+		vec3 f = quat_turn(fq, untwist(face_facing(g.gb), -lit_data.w));
+		float fd = dot(n, L);
+		float fb = fd > 0.1 ? 0.0 : (fd > -0.3 ? -1.0 : -2.0);
+		vec3 lp = L - n * dot(n, L);
+		float nl = dot(f, lp) / max(length(lp), 1e-4);
+		if (role == 8) {
+			// The rim: the outline where it faces away on the screen as the face does (the far side), else bark.
+			float d = dot(f, L);
+			float band = d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0);
+			bool far_side = dot(screen_plane(f), screen_plane(n)) > 0.0;
+			float b = far_side ? clamp(OUTLINE_TONE + band, 0.0, 3.0)
+				: (kind.w >= 3.0 ? clamp(2.0 + band, 1.0, 3.0) : 1.0);
+			col = bark_step(row, b);
+			shade = bark_step(row, max(b - 1.0, 0.0));
+		} else if (role == 9) {
+			col = ramp(row, WOOD_AT + 6.0);
+			shade = ramp(row, WOOD_AT + 2.0);
+		} else {
+			// The wood's steps; the sapwood by its facing to the sun.
+			float w = role == 7 ? (nl > 0.3 ? 5.0 : (nl < -0.3 ? 3.0 : 4.0)) : float(role - 1);
+			col = ramp(row, WOOD_AT + max(w + fb, 0.0));
+			shade = ramp(row, WOOD_AT + max(w + fb - 1.0, 0.0));
 		}
 #endif
 	} else {
@@ -1048,7 +1240,7 @@ void fragment() {
 					under_cap = dd >= 1.0 && abs(c.y - (t0 + dd)) < 0.5 ? 1.0 : 0.0;
 				}
 			}
-			if ((a & 48) == 0 && cap < 0.0) {
+			if (((a & 48) == 0 && cap < 0.0) || sprout_cut(kind.y, di, src)) {
 				discard;
 			}
 			float dm = dot(n, L);
@@ -1057,12 +1249,14 @@ void fragment() {
 			float turn = floor(lit_data.w / 4096.0);
 			vec2 at0 = vec2(lit_data.z, lit_data.w - 4096.0 * turn);
 			vec2 heights = map_heights[di];
-			vec3 lt = untwist(L, turn);
+			// A falling tree's in its own frame (fall_q undone).
+			vec4 qi = vec4(-fq.xyz, fq.w);
+			vec3 lt = untwist(quat_turn(qi, L), turn);
 			lamp_n = n;
 			if (mapped) {
-				vec3 ln = lump_normal(at0, untwist(n, turn), heights);
+				vec3 ln = lump_normal(at0, untwist(quat_turn(qi, n), turn), heights);
 				dm = dot(ln, lt);
-				lamp_n = twist(ln, turn);
+				lamp_n = quat_turn(fq, twist(ln, turn));
 			}
 			if ((a & 16) == 0) {
 				// The dark disc under the leaves.
@@ -1078,9 +1272,9 @@ void fragment() {
 				vec3 delta = right * lp.x + down * lp.y;
 				float d;
 				if (mapped) {
-					vec3 ln = lump_normal(at0, untwist(n * kind.w + delta, turn), heights);
+					vec3 ln = lump_normal(at0, untwist(quat_turn(qi, n * kind.w + delta), turn), heights);
 					d = dot(ln, lt);
-					lamp_n = twist(ln, turn);
+					lamp_n = quat_turn(fq, twist(ln, turn));
 				} else {
 					// The oak's: the clump's normal turned by the body's curvature (kind.w) toward where the leaf lies.
 					lamp_n = normalize(n + (delta - n * dot(delta, n)) * kind.w);

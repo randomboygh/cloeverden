@@ -61,7 +61,14 @@ user asked in the game: a cone's tiers (the spruce's, the fir's, the larch's) li
 the mockup's widened 2nd and 3rd tiers over a narrow 4th read as a missing tier). What the mockups decide per pixel
 the export lays out for the shader: the stretch of a cone's trunk inside the dark core is left out (no margin, or its
 thin top peeps between the top tiers), and a pine's wood carries which suns its own crown hides from it
-(`crown_shades`). The winter of a look of a species going bare (and the dead tree's) comes from `src/p3d_seasons.py`
+(`crown_shades`). Their stumps and pieces of wood (thread «Сделать объёмными пни и рубку», 2026-11-29, sheets in
+`survivium-builds/trees/pseudo-3d-felling/`) are `src/p3d_wood.py`: a stump is the look's own tubes cut at
+`look.yaml`'s stump top with a face over the cut (`stump`, `face_codes`: stump23's rings and rim), a log and a broken
+trunk cut from the middle look, the fallen trunk `logs23.Fallen`'s lying tree in 3D (its limbs laid on the ground:
+`up_max`, `limb_min`, limbs that go back along the trunk dropped, `along_min`, `part_min`, the broadleaf's main limbs
+turned toward the trunk's top, `fold_max`; the options are off for the pictures). The willow and the palms keep
+their picture stumps and pieces.
+The winter of a look of a species going bare (and the dead tree's) comes from `src/p3d_seasons.py`
 (thread «Сезоны объёмных деревьев», approved 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-seasons/`): the
 approved winter pictures' rules (`bare23.py`, `winter23.py`) laid in 3D, the wood the crown hid, the twigs grown
 toward the look's clumps as many as the picture's (ribbons facing the camera), the willow's hanging twigs, the larch's

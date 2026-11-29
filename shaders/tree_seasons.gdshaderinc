@@ -60,9 +60,10 @@ const float TUFT_DEEP = 6.0;
 const float TUFT_REACH = 14.0;
 // The snow on the wood: on what of a tube faces up past 1 - TUBE_SNOW x the snow grown.
 const float TUBE_SNOW = 0.45;
-// A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT).
+// A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT;
+// a tube's 32 is a piece's wood, a clump's 8 a sprout's: p3d_wood.py).
 const float BALL_BIT = 16.0;
-const float WINTER_BIT = 32.0;
+const float WINTER_BIT = 128.0;
 const float RIBBON_BIT = 64.0;
 // A ribbon is as wide as the mockup draws a tube: sqrt(r^2 + this) px each side (export_p3d.TWIG_KEEP).
 const float TWIG_KEEP = 0.3;

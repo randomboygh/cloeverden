@@ -245,7 +245,9 @@ var _standing := {}
 ## the next paint (_apply_volumes), their mesh taking some 1–2 ms a chunk of a wood on a PC.
 func _apply_trees(key: Vector2i) -> void:
 	var nodes: Array = chunk_nodes[key]
-	var pics := TreeSprites.build(world, key.x * CHUNK, key.y * CHUNK, TreeVolumes.looks if TreeVolumes.on else {})
+	var on := TreeVolumes.on
+	var pics := TreeSprites.build(world, key.x * CHUNK, key.y * CHUNK, TreeVolumes.looks if on else {},
+		TreeVolumes.stumps if on else {}, TreeVolumes.pieces if on else {})
 	# A standing tree gone to a stump was felled: it falls (TreeHits.fall).
 	var was: Dictionary = _standing.get(key, {})
 	if fx_trees() != null:
