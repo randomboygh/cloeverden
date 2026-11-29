@@ -90,6 +90,10 @@ static func begin(role: String, header: String) -> void:
 	path = DIR.path_join("%s-%s.log" % [stamp, role])
 	_mutex.lock()
 	_pending.insert(0, "# %s · %s · started %s · %s" % [role, header, started_at, OS.get_name()])
+	# What was told before the file was there (the mods' data read as the scripts load).
+	for e: Array in _entries:
+		if not e[4]:
+			_pending.append(line(e))
 	_mutex.unlock()
 	_logger = JournalLogger.new()
 	_logger.sink = Callable(load("res://src/shared/log/journal.gd"), "_from_engine")
