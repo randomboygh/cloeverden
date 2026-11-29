@@ -3,8 +3,8 @@ extends Node
 ## marks what the game did in each frame (a jump, cells dug or built, the torch lit,
 ## the sun gone, the weather turned...) on the statistics (PerfPanel.mark), which keeps
 ## them with every freeze, and tells the freezes kept as lines, the newest first, for
-## the window of the playtest page («Отладка» → «Журнал фризов», SettingsMenu), each
-## band of length (BANDS) on a tab of its own, so the worst can be fixed first. A line
+## «Аналитика» → «Фризы» (DiagReport, with the player's consent), each band of length
+## (BANDS) under a strip of its own, so the worst can be fixed first. A line
 ## also says what was around the player (scene), where that changed from the line before.
 
 

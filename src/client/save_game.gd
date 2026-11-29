@@ -12,6 +12,7 @@ extends RefCounted
 ## (Numbering.of_world, Mods.of_world), the same way for the server. Off for tests
 ## and tools (`enabled`). `game` is the Main node.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
@@ -135,7 +136,7 @@ func choose_world() -> void:
 	game.world_mods = Mods.of_world(meta)
 	player_record = store.read_json(PLAYER)
 	played = meta.get("played", 0.0)
-	print("save %s: %d chunks, %.0f s played" % [store.dir, store.chunk_count(), played])
+	Journal.info("save", "save %s: %d chunks, %.0f s played" % [store.dir, store.chunk_count(), played], true)
 
 
 ## Makes `seed_value` and `options` the world to start next time; the world being
@@ -164,7 +165,7 @@ func replace_world(seed_value: int, options: Dictionary) -> void:
 	WorldStore.new(dir).erase()
 	if not access.is_empty():
 		WorldStore.write_json_at(dir + "/" + WorldStore.ACCESS, access)
-	print("world %s made anew" % dir)
+	Journal.info("save", "world %s made anew" % dir, true)
 	if enabled or game.link.join_url != "":
 		WorldStore.write_current(seed_value, options)
 

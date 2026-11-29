@@ -9,6 +9,11 @@ extends RefCounted
 ## with the time spent coding them, for the stats panel to tell what the protocol costs.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
+## The requests whose arguments are the player's own words: the journal tells them without.
+const OWN_WORDS := [Protocol.CHAT, Protocol.SIGN_WRITE]
+## Milliseconds in which the same request again is only counted (request).
+const REPEAT_MS := 5000
 
 
 ## The answer to a request: `value` once `done`.
@@ -52,6 +57,10 @@ var sent_bytes := 0
 var received_bytes := 0
 ## Microseconds spent encoding requests and decoding replies.
 var coding_us := 0
+## The last request told to the journal, when, and how many times it came again since.
+var _last_asked := ""
+var _last_at := 0
+var _repeats := 0
 
 
 func _init(t: Callable) -> void:
@@ -70,7 +79,36 @@ func request(kind: String, args: Array) -> Reply:
 	coding_us += Time.get_ticks_usec() - t
 	sent_bytes += bytes.size()
 	_send(bytes)
+	# The journal's line of the player's actions (detail): what was asked, what came back
+	# and when; the same request again within REPEAT_MS (the pickup's, each step) only
+	# counted, told once another comes.
+	var at := Time.get_ticks_msec()
+	var asked := kind if kind in OWN_WORDS else "%s %s" % [kind, _short(args)]
+	if asked == _last_asked and at - _last_at < REPEAT_MS:
+		_repeats += 1
+		_last_at = at
+		return reply
+	if _repeats > 0:
+		Journal.debug("act", "%s again ×%d" % [_last_asked, _repeats], true)
+	_repeats = 0
+	_last_asked = asked
+	_last_at = at
+	reply.then(func(v: Variant) -> void:
+		Journal.debug("act", "%s → %s (%d ms)" % [asked, _short(v), Time.get_ticks_msec() - at], true))
 	return reply
+
+
+## `v` in a few words for the journal: a list or a table by its size.
+static func _short(v: Variant) -> String:
+	if v is Array:
+		if v.size() > 6:
+			return "[%d]" % v.size()
+		return "[%s]" % ", ".join(v.map(func(x: Variant) -> String: return _short(x)))
+	if v is Dictionary:
+		return "{%d}" % v.size()
+	if typeof(v) >= TYPE_PACKED_BYTE_ARRAY:
+		return "<%d>" % v.size()
+	return str(v).left(40)
 
 
 ## Tells the server `kind` with `args` (an event, Protocol): no reply.

@@ -8,6 +8,7 @@ extends "res://src/shared/game/bot_brain.gd"
 ## invitations to a team and comes back to life by itself. What it works with it is given
 ## (a test's bot, whatever the rules of free items say).
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -188,7 +189,7 @@ func _start(kind: String) -> void:
 				_hold(_weapon)
 	if task != "":
 		var p: Vector3 = who.position
-		print("bot %s: %s at (%d, %d)" % [who.player_name, kind, floori(p.x / CELL), floori(p.z / CELL)])
+		Journal.info("game", "bot %s: %s at (%d, %d)" % [who.player_name, kind, floori(p.x / CELL), floori(p.z / CELL)])
 
 
 ## The way to `to` (world units), and a new task when the body has not moved for a while.

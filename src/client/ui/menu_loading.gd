@@ -393,7 +393,7 @@ func _next_tip() -> void:
 func cancel_loading() -> void:
 	if not loading:
 		return
-	print("loading cancelled")
+	Journal.info("start", "loading cancelled")
 	game.cancel_loading()
 
 

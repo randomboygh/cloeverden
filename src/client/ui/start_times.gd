@@ -1,6 +1,6 @@
 extends RefCounted
-## Where the start of the game goes, for the line «Загрузка» of «Данные для теста»
-## (SettingsMenu.report_text) and the last starts kept on the device (FILE): on the web
+## Where the start of the game goes, for the line «Loading» of «Аналитика» → «Система»
+## (DiagReport) and the last starts kept on the device (FILE): on the web
 ## the page and its two downloads (the engine's wasm and the game's pck, from the network
 ## or the browser's cache), then in the engine the graphics, the game's scripts compiled,
 ## the modules built, the main menu, and the world near the player built. Each step is

@@ -19,7 +19,7 @@ the build of `main` into its GitHub release `v<stage>.<PR>` (and the rolling `an
 - `src/client/main.gd` `_notification`: the back button (`NOTIFICATION_WM_GO_BACK_REQUEST`) is the Escape key,
   marked `back`: it closes any open window at once, but in the world with nothing open the pause menu waits for a
   second back within 2 s (`Hud._back_waits`, a toast asks), since a thumb on the stick by the screen's edge starts
-  the back swipe by chance. Each back is logged (`back: …`), for «Данные для теста».
+  the back swipe by chance. Each back is logged (`back: …`, the journal's `input`).
 - `src/client/view/camera_rig.gd` `_safe_rect`: the HUD keeps off the camera cutout
   (`DisplayServer.get_display_safe_area`) and above the keyboard (`DisplayServer.virtual_keyboard_get_height`,
   read ten times a second by `poll_safe_rect`): the app's window keeps its size under the keyboard, so the
@@ -52,12 +52,14 @@ paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`
 `godot --headless --path . --export-release "Android" build/android/survivium-android.apk`.
 
 **A crash** leaves no message on a phone: the engine's file log is on for Android
-(`debug/file_logging/enable_file_logging.android`), and «Data for the test» shows the end of the last run's log
+(`debug/file_logging/enable_file_logging.android`), and «Analytics» → «Last run» shows the end of the last run's log
 (`src/client/ui/last_log.gd`), after the errors logged before it (`LastLog.errors`, at most `ERRORS`: a driver
-refusing a shader logs it as the world loads, long before the end); a run that ended with no close, pause or «Quit» (the file `user://running` left) is a crash,
-and the main menu then offers «Crash log» with that log to copy; in the developer mode the settings have the tab
-«Debug» with what needs no world: the last run's log, the freeze log, the interface gallery, wiping the data, and «Shader check» (`src/client/view/shader_probe.gd`: each 3D
-shader drawn alone, with and without lights; a step the app crashed on is marked so at the next run); the shader warm-up prints each mix it draws.
+refusing a shader logs it as the world loads, long before the end), under the game's own journal of that run
+([logs.md](logs.md)); a run that ended with no close, pause or «Quit» (the file `user://running` left) is a crash,
+and the main menu then offers «Crash log» (with the player's consent to analytics) on that tab; «Testing» → «Debug» has
+«Shader check» (`src/client/view/shader_probe.gd`: each 3D
+shader drawn alone, with and without lights; a step the app crashed on is marked so at the next run; its results
+are in «Analytics» → «System»); the shader warm-up tells each mix it draws.
 
 **The renderer: Vulkan (Mobile).** The Adreno 840's OpenGL ES driver (the user's phone, 2026-11-12) crashed the app
 building any big shader of ours, at random from run to run («Shader check»: stencil, int arrays, varyings and the disk

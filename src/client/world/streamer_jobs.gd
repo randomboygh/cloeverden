@@ -3,6 +3,8 @@ extends "res://src/client/world/streamer_nodes.gd"
 ## within the frame's budgets (run_jobs), the job set aside while an edit is rebuilt
 ## (stash), the chunks near the player kept for patching (kept), and unloading.
 
+const Journal := preload("res://src/shared/log/journal.gd")
+
 ## Chunks this close to the player (in chunks) are built with the edit budget, so the
 ## ground the player walks onto is there before the far chunks (the session makes them
 ## with its near budget too).
@@ -521,7 +523,7 @@ func run_jobs(spent := 0) -> void:
 				game.hud.perf.chunks = chunk_nodes.size()
 			if not built.edit and pending_chunks.is_empty() and not map_done:
 				map_done = true
-				print("chunks around built in %d ms (generation %d ms, meshes %d ms)" % [Time.get_ticks_msec(), game.world_maker.gen_us / 1000, mesh_us / 1000])
+				Journal.info("start", "chunks around built in %d ms (generation %d ms, meshes %d ms)" % [Time.get_ticks_msec(), game.world_maker.gen_us / 1000, mesh_us / 1000])
 	if lagging and not paint_queue.is_empty() and Time.get_ticks_usec() - t0 < job_budget:
 		# Behind the player's walk or a jump the maps are painted with what is left of the
 		# frame: first, a chunk a frame, they held the screen's ground back (a paint and a

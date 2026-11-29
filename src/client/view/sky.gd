@@ -5,6 +5,7 @@ extends RefCounted
 ## on the ground, puddles after rain, how strong the sunlight among the trees is (SunRays) and the fog on the ground. Everything the shaders need goes out as global shader parameters.
 ## `game` is the Main node that owns the scene.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
@@ -468,7 +469,7 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 ## A new season began on the server (see Clock.next_season): the player is told. The
 ## rule of the season (bushes, twigs, grass) is the session's (Session._init).
 func on_season(season: int) -> void:
-	print("season: %s" % Clock.SEASON_IDS[season])
+	Journal.debug("game", "season: %s" % Clock.SEASON_IDS[season])
 	game.hud.toast(["[spring_has_come]", "[summer_has_come]", "[autumn_has_come]", "[winter_has_come]"][season])
 
 

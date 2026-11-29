@@ -1,0 +1,93 @@
+# The journal, consent and the «Debug» windows
+
+Status: ACTIVE. How the game, the server and the engine tell of their work, where it is kept, and who may see
+it. The player's side (what is collected, the consent) is in [../PRIVACY.md](../PRIVACY.md).
+
+## The journal
+
+`src/shared/log/journal.gd` (static, one journal a process; a single game's server writes into the client's):
+an entry is `[ms from the start, level, category, text, detail]`.
+
+- Levels: `Journal.error`, `warn`, `info` (printed too: the engine's log, the browser's console, the server's
+  terminal; errors and warnings to stderr as `ERROR: <category>: <text>`), `debug` (only the journal: never
+  printed, the console of a phone's browser is slow).
+- Categories: `Journal.CATS` lists them with who tells what (`start`, `world`, `net`, `server`, `save`, `mods`,
+  `perf`, `ui`, `sound`, `input`, `game`, `act`, `report`, `view`, and from the engine `engine`, `script`,
+  `shader`).
+- `detail`: the entry tells of the player (the world's seed, the place, the server's address, the actions, the
+  messages with names). Only «Help improve the game» shows such entries; the rest is anonymous.
+- The engine's messages come in through `journal_logger.gd` (Godot 4.5's `Logger`, `OS.add_logger`): every
+  `print` that is not the journal's own echo, the engine's errors and warnings, the scripts' runtime errors and the
+  shaders' failures, with the script's frames (`push_error` names the GDScript line, not `variant_utility.cpp`).
+  The user's folders are cut out of their texts (`~`). It may be called from any thread: it only appends, under a
+  mutex.
+- Memory: the last `KEEP` (4000) entries. File: `user://journal/<date>-<time>-<role>.log`, only the anonymous
+  entries (never `detail`), the last `RUNS` (3) of each role (`client`, `server` for a server of its own), the
+  oldest removed at `begin`. Written every `FLUSH_MS` (10 s; 60 s in the browser, where each write stores the
+  whole file in IndexedDB again), when the app goes to the background (`flush`) and on closing (`end`, which
+  writes `# ended at …`: a file without it ended by a crash, a killed app or a closed page). Past `FILE_MOST`
+  (2 MB; 512 KB in the browser) only warnings and errors go in. «Clear all data» leaves the journal (like the
+  engine's `logs`).
+- A line: `   12.345 W* net: text` (seconds, level, `*` for detail, category). The file starts with
+  `# <role> · <build> · started <time> · <OS>`.
+- The code never prints by hand: `tools/lint.py` fails a `print(` / `printerr(` in `src/` outside `src/shared/log/`.
+  Each part tells its category; an entry about the player passes `detail = true`.
+
+What is told: the start's steps and the world's readiness (`main.gd`, `StartTimes`), the minute's frame
+statistics (`main._report_fps`, `fps … | <PerfPanel.summary>`), freezes at most once a second (`PerfPanel`),
+auto quality, saves, mods, joining and leaving servers, the server's terminal lines, every request to the rules
+with its answer and time (`Connection.request`, `act`, detail; the chat's and signs' texts are not kept), the
+messages shown to the player (`HudMessages.toast`, detail), consent changes, «Report a problem» marks.
+
+## Consent
+
+`Settings.analytics`, `Settings.improve` (only with analytics), `Settings.consent` (when and by whom each was
+given or taken back), saved in the section `privacy` of `settings.cfg` with `PRIVACY_VERSION` (a newer policy
+takes them back), apart from the settings: «Defaults» never touches them. `Settings.set_consent(which, on, by)`.
+The developer mode (`set_testing(true)`) gives both (the owner's pick, 2026-11-30).
+
+The settings' «Other» → «Privacy» has the two switches and «Privacy policy» (page `privacy`). Turning a switch
+on opens `consent_window.gd` (a kit window: the short text of the option, «Privacy policy» shows the whole text
+in place, «Cancel» and «I agree» alike); nothing changes but on «I agree». Turning it off is at once.
+
+The journal is kept whatever the consent (it never leaves the device by itself); without consent nothing shows
+it: no «Debug» tab in the settings, no «Crash log» in the main menu.
+
+## The windows
+
+With «Analytics» the settings get the tab «Debug» (`SettingsMenu.DIAG_TAB`, `_diag_rows`): «Analytics» and, with
+«Help improve the game», «Detailed data». Both are pages of the settings window (`analytics`, `details`) with the
+tabs of `DiagReport.TABS`, as tall as the settings, a long tab scrolling; their contents come from
+`src/client/ui/diag_report.gd`:
+
+| Window | Tab | What |
+|---|---|---|
+| Analytics | System | the build, the device (model, screen, window, GPU, driver), the language and graphics settings, the usual frame and its parts, draw calls, objects, memory, chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count |
+| | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first; «Clear the log» |
+| | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
+| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail), then the end of the engine's log of it (`LastLog`, PC and Android) |
+| Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address |
+| | Mods | the mods on, their versions and bundles, the files' hash |
+| | Settings | every setting a line, the test settings changed |
+| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied) |
+| | Marks | «Report a problem»: a field for a few words and the button; the mark is an `info` entry of `report` with the words, the cell and the usual frame (`DiagReport.mark`) |
+
+Under the tabs: «Copy tab» (the tab), «Copy all» (`DiagReport.page_text`: a header `# Survivium <version> ·
+<commit> · <date>: analytics|full report, <now> (started …)`, then each tab under `## <Heading>`; «Detailed data»
+copies the analytics' tabs too, so one paste tells everything), «Share» (the browser's `navigator.share`). The
+copied text is in English (internal text) and reads whole in a chat with Claude or an issue.
+
+After a crash (`LastLog.crashed`) the main menu offers «Crash log», with consent only: «Analytics» on «Last run».
+
+The developer's tools live in «Testing» → «Debug»: «What is drawn», the draw calls, «Shader probe» (its page
+goes back to «Testing»), the interface's gallery, and under «Danger» the probe from its start and «Clear all data».
+
+## Tests and shots
+
+`tests/unit/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
+the runs kept), `tests/frame_test.gd` (no «Debug» without consent, the freezes' tab, the full report in English
+and its tabs, the analytics without the player, «Report a problem»). Shots: `ui-privacy`, `ui-privacy-ask`,
+`ui-privacy-ask-analytics`, `ui-privacy-policy`, `ui-diag-tab`, `ui-analytics`, `ui-analytics-freezes`,
+`ui-analytics-errors`, `ui-analytics-last`, `ui-details`, `ui-details-journal`, `ui-details-marks`,
+`ui-details-settings`, `ui-details-mods`, `ui-freezes-press` (`tools/shot/shots.gd`; the shot keys `consent`,
+`ask`, `mark`, `warnings`).

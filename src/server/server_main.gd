@@ -21,6 +21,7 @@ extends Node
 ## cap the frames nor read the terminal, goes on while the game is paused, and keeps
 ## the last lines of its log for the window; once stopped it says `stopped`.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Config := preload("res://src/server/config.gd")
 const Console := preload("res://src/server/console.gd")
 const Server := preload("res://src/server/server.gd")
@@ -126,6 +127,8 @@ func start() -> bool:
 		Engine.max_fps = FPS
 		config.read()
 		config.take_args(OS.get_cmdline_user_args())
+		# A server of its own keeps its journal (a game's server writes into the game's).
+		Journal.begin("server", "%s %s" % [Protocol.game_name(), Protocol.build_version()])
 	say("%s, build %s, protocol %d" % [Protocol.game_name(), Protocol.build_version(), Protocol.VERSION])
 	if not _open_world():
 		failed = _refusal if _refusal != "" else Lang.line("[the_world_could_not_be_opened]",
@@ -362,7 +365,7 @@ func _process(delta: float) -> void:
 		for line in console.lines():
 			var out := server.command(line)
 			if out != "":
-				print(Lang.t(out))
+				Journal.info("server", Lang.t(out), true)
 	server.poll()
 	server.flush()
 	_note_load(delta)
@@ -415,14 +418,14 @@ func _quit() -> void:
 func command(line: String) -> String:
 	var out := server.command(line)
 	if out != "":
-		print(Lang.t(out))
+		Journal.info("server", Lang.t(out), true)
 	return out
 
 
 ## A line of the server's log, with the time.
 func say(text: String) -> void:
 	var line := "[%s] %s" % [Time.get_time_string_from_system(), text]
-	print(line)
+	Journal.info("server", line, true)
 	log_lines.append(line)
 	if log_lines.size() > LOG_LINES:
 		log_lines.pop_front()

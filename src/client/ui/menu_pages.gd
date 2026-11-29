@@ -91,7 +91,8 @@ func _fill_page(page: String) -> void:
 			_add_button(_box, "editor", "[editor]", _open_editor)
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
 			_update_dot()
-			if LastLog.crashed:
+			# Only with the player's consent to the journal's windows (docs/PRIVACY.md).
+			if LastLog.crashed and game.settings.analytics:
 				_add_button(_box, "crash", "[crash_log]", _open_crash_log)
 			_add_button(_box, "settings", "[settings]", _open_settings)
 			if OS.has_feature("web"):
@@ -102,6 +103,7 @@ func _fill_page(page: String) -> void:
 					game.save.flush()
 					# Quit, not crashed: the next start offers no «Журнал вылета».
 					LastLog.running(false)
+					Journal.end()
 					get_tree().quit())
 			lit = "multi" if joined or game.link.hosted != null else "single"
 			if resume:
@@ -295,7 +297,7 @@ func open() -> void:
 func close() -> void:
 	if is_open:
 		# The browser test waits for this line before it looks at the game's screen.
-		print("main menu closed")
+		Journal.info("ui", "main menu closed")
 		StartTimes.mark("play")
 	is_open = false
 	_want_play = false
@@ -485,10 +487,11 @@ func _open_changes() -> void:
 	_settings.fit(_screen.size)
 
 
-## The end of the log of the last run, which crashed (LastLog): to copy and send.
+## The last run, which crashed (LastLog): «Аналитика» on «Прошлый запуск», to copy and send.
 func _open_crash_log() -> void:
 	_column.visible = false
-	settings_menu().open("crash", "")
+	settings_menu().sections["analytics"] = "last"
+	settings_menu().open("analytics", "")
 	_settings.fit(_screen.size)
 
 

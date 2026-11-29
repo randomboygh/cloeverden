@@ -62,6 +62,7 @@ One line each; the full text is in `docs/CONTRIBUTOR_RULES.md` (read it before a
 - Nothing map- or chunk-sized runs in one frame (`frame_test`); the phone browser is ~10× slower than a desktop.
 - 3D shaders, lights, picking: `docs/systems/rendering/rules.md` first.
 - Nothing sounds before the first tap or key; keep the loops few.
+- Logs: `Journal.info/warn/error/debug(cat, text, detail)`, never `print`; the player's data with `detail` (`docs/systems/logs.md`).
 - Never delete or move a file only because nothing names it (paths are conventions); moving content needs rename maps.
 
 ## Bundles

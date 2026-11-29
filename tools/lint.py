@@ -32,6 +32,8 @@ TRAILING_EXEMPT = {".md", ".import", ".svg", ".html", ".txt"}
 LOAD = re.compile(r'\b(?:ResourceLoader\.)?load\("(res://[^"%{}]+)"')
 ## A text measured by the font itself, which sees a key in brackets, not the words shown.
 MEASURE = re.compile(r"\.get_(?:multiline_)?string_size\(")
+# A line printed by hand in the game's code: the journal does it (docs/systems/logs.md).
+PRINT = re.compile(r"(?<![\w.])(print|printerr|print_rich|printraw)\(")
 RESOURCE = re.compile(r'path="(res://[^"]+)"')
 # The samplers a shader may declare, its includes' (common.gdshaderinc) counted, used or
 # not: Godot gives each declared sampler a texture unit from 0, and the Compatibility
@@ -86,6 +88,9 @@ def main() -> int:
                 if MEASURE.search(line) and path.as_posix().startswith(str(ROOT / "src")) \
                         and path.name != "ui_style.gd":
                     bad(path, n, "measures a text by hand: UiStyle.text_width / text_lines measure its words, not its key")
+                if PRINT.search(line) and path.as_posix().startswith(str(ROOT / "src")) \
+                        and path.parent.name != "log" and not line.lstrip().startswith("#"):
+                    bad(path, n, "prints by hand: the journal (src/shared/log/journal.gd) keeps and prints the game's lines")
                 if re.match(r"\s*class_name\s", line):
                     bad(path, n, "class_name: scripts are found by preload paths, not global names")
                 for m in LOAD.finditer(line):

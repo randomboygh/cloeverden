@@ -14,6 +14,7 @@ extends Node
 ## played longest taken over when all are busy, and a sound asked for again within
 ## MIN_GAP is not doubled.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -128,7 +129,7 @@ func read_records() -> void:
 func _ready() -> void:
 	# Every button of the interface clicks (the touch controls do not).
 	get_tree().node_added.connect(_on_node_added)
-	print("sound: driver %s, %d Hz, %d sounds%s" % [AudioServer.get_driver_name(), AudioServer.get_mix_rate(),
+	Journal.info("sound", "sound: driver %s, %d Hz, %d sounds%s" % [AudioServer.get_driver_name(), AudioServer.get_mix_rate(),
 		records.size(), ", muted" if mute else ""])
 
 
@@ -233,7 +234,7 @@ func input(event: InputEvent) -> void:
 	if (event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey) \
 			and event.is_pressed():
 		unlocked = true
-		print("sound: on after the first tap")
+		Journal.info("sound", "sound: on after the first tap")
 
 
 ## The record id of sound `name`: a full id (`sounds:click`) as it is, a bare name (`chop`,

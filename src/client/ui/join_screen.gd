@@ -13,6 +13,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## the fields stay in sight. It covers the whole screen over a shade of the world
 ## behind (a window of the UI kit). `game` is the Main node.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -132,7 +133,7 @@ func _announce() -> void:
 
 
 func _print_rects() -> void:
-	print("join screen shown: url %s, name %s, go %s, back %s" % [_url.get_global_rect(), _name.get_global_rect(),
+	Journal.info("ui", "join screen shown: url %s, name %s, go %s, back %s" % [_url.get_global_rect(), _name.get_global_rect(),
 		_go.get_global_rect(), _back.get_global_rect()])
 
 
@@ -202,7 +203,7 @@ func _fill_recent(recent: Array[Dictionary]) -> void:
 ## fits the panel to them.
 func _forget(url: String) -> void:
 	ServerList.forget(url)
-	print("server forgotten: %s" % url)
+	Journal.info("net", "server forgotten: %s" % url, true)
 	_fill_recent(ServerList.recent())
 	# The panel shrinks to the rows left.
 	fit.call_deferred()
@@ -226,7 +227,7 @@ func submit() -> void:
 		return
 	_url.text = url
 	ServerList.set_player_name(name)
-	print("joining %s as %s" % [url, name])
+	Journal.info("net", "joining %s as %s" % [url, name], true)
 	chosen.emit(url, name, _password.text)
 
 

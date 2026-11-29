@@ -6,6 +6,7 @@ extends Node
 ## the screen, the most costly first, until it is tapped. A tool for the developer: the
 ## picture blinks while it counts.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/ui/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
@@ -75,7 +76,7 @@ func start() -> void:
 		if r[1] >= 1 or r[2] >= 10:
 			lines.append("%s: %d · %d" % [r[0], r[1], r[2]])
 	var text := "\n".join(lines)
-	print("draw census\n" + text)
+	Journal.info("view", "draw census\n" + text)
 	_show(text)
 	set_meta("running", false)
 

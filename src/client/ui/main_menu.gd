@@ -186,7 +186,7 @@ func _process(delta: float) -> void:
 			var rects := []
 			for k: String in _order:
 				rects.append("%s %s" % [k, _buttons[k].get_global_rect()])
-			print("menu page %s: %s" % [_page, ", ".join(rects)])
+			Journal.info("ui", "menu page %s: %s" % [_page, ", ".join(rects)])
 	if not _shown and _column.is_visible_in_tree():
 		# Laid out by now; the browser test taps the buttons from this line.
 		_shown = true
@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
 		# menu opened from the game) is not a step of the loading.
 		if not game.world_started:
 			StartTimes.mark("menu")
-		print("main menu shown: single %s, multi %s, sparrow %s" % [_buttons.single.get_global_rect(),
+		Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s" % [_buttons.single.get_global_rect(),
 			_buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect()])
 	_screen.queue_redraw()
 

@@ -28,6 +28,7 @@ const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const PATH := "user://settings.cfg"
 ## The playtest switches «Сохранить» of «Тестирование» keeps (save_test), in section
 ## "test" of the same file: loaded with the settings, they are used only in the developer
@@ -282,6 +283,18 @@ var values := {}
 ## key of settings.cfg is no longer read, and the next save drops it); kept over the
 ## restarts of the scene (another world, a server joined or made), so static.
 static var testing_unlocked := false
+## The policy's version the consents were given to (docs/PRIVACY.md): a newer text of the
+## policy takes them back, the player is asked again.
+const PRIVACY_VERSION := 1
+## The player's consents of «Конфиденциальность» (the settings' «Другое», docs/PRIVACY.md):
+## «Аналитика» shows the anonymous part of the journal (src/shared/log/journal.gd) in the
+## settings' «Отладка», «Помощь в улучшении» (only with it) the details too. Saved apart from
+## the settings (section "privacy"), so «По умолчанию» never takes them back; the developer
+## mode gives both (set_testing).
+var analytics := false
+var improve := false
+## When and by whom each was given: {"analytics": "2026-11-30 01:23:45 by player", …}.
+var consent := {}
 ## Playtest switch: how many times faster the clock runs (0 stops it). Not saved.
 var time_boost := 1.0
 ## Playtest switch: the air everywhere, an index into AIR_TEMPS (0: the world's own).
@@ -392,6 +405,11 @@ func load() -> void:
 	# Kept, but the game plays as it comes until the developer mode is on (set_testing).
 	if testing_unlocked:
 		_use_test(_test_saved)
+	if int(cfg.get_value("privacy", "version", 0)) == PRIVACY_VERSION:
+		analytics = cfg.get_value("privacy", "analytics", false) == true
+		improve = analytics and cfg.get_value("privacy", "improve", false) == true
+		var given: Variant = cfg.get_value("privacy", "given", {})
+		consent = given if given is Dictionary else {}
 	var limits := _index_limits()
 	for k in DEFAULTS:
 		var v: Variant = cfg.get_value("game", k, DEFAULTS[k])
@@ -437,13 +455,43 @@ func save() -> void:
 		cfg.set_value("game", k, values[k])
 	for k: String in _test_saved:
 		cfg.set_value("test", k, _test_saved[k])
+	if analytics or not consent.is_empty():
+		cfg.set_value("privacy", "version", PRIVACY_VERSION)
+		cfg.set_value("privacy", "analytics", analytics)
+		cfg.set_value("privacy", "improve", improve)
+		cfg.set_value("privacy", "given", consent)
 	cfg.save(path)
+
+
+## Gives (`on`) or takes back a consent of «Конфиденциальность» and saves it: "analytics",
+## or "improve", which comes with «Аналитика» (and goes when it goes). `by`: who gave it, the
+## player or the developer mode. Told to the journal.
+func set_consent(which: String, on: bool, by := "player") -> void:
+	var at := Time.get_datetime_string_from_system(false, true)
+	if which == "improve":
+		improve = on
+		if on and not analytics:
+			analytics = true
+			consent["analytics"] = "%s by %s" % [at, by]
+	else:
+		analytics = on
+		if not on:
+			improve = false
+	consent[which] = ("%s by %s" if on else "taken back %s by %s") % [at, by]
+	if not improve and consent.has("improve") and not consent.improve.begins_with("taken"):
+		consent["improve"] = "taken back %s by %s" % [at, by]
+	Journal.info("ui", "consent: analytics %s, help improving %s (%s)" % ["on" if analytics else "off", "on" if improve else "off", by])
+	save()
 
 
 ## The developer mode turned on or off: on, the playtest switches saved (save_test) take
 ## their places at once; off, they go back as they come (the saved ones are kept).
 func set_testing(on: bool) -> void:
 	testing_unlocked = on
+	# The developer reads the journal: both consents come with the mode (the user's pick,
+	# 2026-11-30) and stay after it.
+	if on and not improve:
+		set_consent("improve", true, "developer mode")
 	_use_test(_test_defaults)
 	if on:
 		_use_test(_test_saved)
@@ -926,7 +974,7 @@ func set_season(s: int) -> void:
 	var clock = game.session.clock
 	clock.season = posmod(s, 4)
 	clock.season_clock = 0.0
-	print("season: %s" % clock.SEASON_IDS[clock.season])
+	Journal.info("game", "season: %s" % clock.SEASON_IDS[clock.season])
 	if game.actions != null:
 		game.actions.on_season(clock.season)
 
@@ -1250,7 +1298,7 @@ func _note(text: String) -> void:
 	if game.hud != null:
 		game.hud.toast(text)
 	else:
-		print(text)
+		Journal.info("ui", text)
 
 
 func in_test_world() -> bool:
@@ -1289,7 +1337,8 @@ static func wipe_data(root := "user://") -> void:
 	for f in DirAccess.get_files_at(root):
 		DirAccess.remove_absolute(root.path_join(f))
 	for d in DirAccess.get_directories_at(root):
-		if d != "logs" and not d.contains("cache") and d != "vulkan":
+		# The game's journal (Journal) stays with the engine's logs: the run goes on writing it.
+		if not d in ["logs", "journal", "vulkan"] and not d.contains("cache"):
 			WorldStore.erase_dir(root.path_join(d))
 	var mark := root.path_join(".wiped")
 	var f := FileAccess.open(mark, FileAccess.WRITE)

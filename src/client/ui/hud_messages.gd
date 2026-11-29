@@ -4,6 +4,8 @@ extends "res://src/client/ui/hud_parts.gd"
 ## (server_note) that come, rise and fade (the UI kit's FadingList), and the hint by the
 ## mouse pointer.
 
+const Journal := preload("res://src/shared/log/journal.gd")
+
 ## The room round the buttons and panels on the screen, in UI pixels, where a tap
 ## that just misses one does not reach the world (see covers).
 const SAFE_ZONE := 8
@@ -37,6 +39,7 @@ func set_loading(text: String) -> void:
 ## panel laid out and a fade, some 4 ms a pickup on a PC, 2026-11-15).
 func toast(text: String) -> void:
 	Lang.seen(text)
+	Journal.debug("ui", "message: %s" % text, true)
 	_toasts_due.append(text)
 	if _toasts_due.size() == 1:
 		_show_toasts_due.call_deferred()
@@ -99,7 +102,7 @@ func server_note(line: String) -> void:
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
-	print("server note: %s" % label.text)
+	Journal.info("net", "server note: %s" % label.text, true)
 	var holder := _server_notes.add(p)
 	_fit_toast(p)
 	var life := holder.create_tween()

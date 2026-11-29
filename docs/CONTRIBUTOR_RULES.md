@@ -39,6 +39,11 @@ Status: ACTIVE. The full text of the rules and gotchas that `CLAUDE.md` keeps in
   `source_color`, and fragment() ends with `COMPAT_ALBEDO` (Android draws with Vulkan; `docs/systems/rendering/rules.md`).
 - Nothing sounds before the first tap or key (`Sound.unlocked`); sounds are asked for by bare name;
   keep the loops few (`docs/systems/audio.md`).
+- The game's lines go to the journal, never `print` (`tools/lint.py`): `Journal.info/warn/error/debug(category,
+  text, detail)` (`src/shared/log/journal.gd`, categories in `Journal.CATS`), in English; an entry that tells of
+  the player (the seed, the place, the server's address, the actions, names) passes `detail = true`, so only
+  «Help improve the game» shows it; the player's own words (chat, signs) are never written. What the windows
+  show without the player's consent: nothing ([systems/logs.md](systems/logs.md), [PRIVACY.md](PRIVACY.md)).
 - Never delete or move a file only because nothing names it: data, assets and unit tests are found by
   path conventions (`content/<mod>/<bundle>/data/<kind>.yaml`, `sprites/`, `models/`, `tests/unit/`).
   Moving a script means changing every `preload` path; moving content changes ids and needs the

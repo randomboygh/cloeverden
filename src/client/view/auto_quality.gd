@@ -10,6 +10,7 @@ extends RefCounted
 ## tests and the tools run (Main not the current scene: they keep the settings they set).
 ## `game` is the Main node; Main calls update() every frame of the game.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Settings := preload("res://src/client/settings.gd")
 
@@ -195,7 +196,7 @@ func _move(to: int, rate: float) -> void:
 	s.apply()
 	s.save()
 	last_change = "%s to step %d at %d FPS" % ["down" if down else "up", to, roundi(rate)]
-	print("auto quality: " + last_change)
+	Journal.info("perf", "auto quality: " + last_change)
 	_restart()
 	if game.hud != null:
 		game.hud.toast(Lang.line("[graphics_lowered_fps]" if down else "[graphics_raised_fps]", [roundi(rate)]))

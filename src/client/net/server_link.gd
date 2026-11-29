@@ -10,6 +10,7 @@ extends RefCounted
 ## built, world_mods and use_mods for the bundles, open for the socket, wait_welcome
 ## while the loading screen shows.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
@@ -167,7 +168,7 @@ func start_hosting() -> void:
 	hosted = node
 	join = {"url": "ws://127.0.0.1:%d" % node.config.port, "name": player, "password": node.config.password}
 	pending_mods = node.mods.duplicate()
-	print("hosting: port %d, world %s" % [node.config.port, node.store.dir])
+	Journal.info("server", "hosting: port %d, world %s" % [node.config.port, node.store.dir], true)
 
 
 ## Stops the server made here: it saves the world and closes the connections, then the
@@ -309,7 +310,7 @@ func _take_mods(v: Dictionary) -> bool:
 	if mods_tries > MODS_TRIES:
 		join_error = "[the_servers_mod_data_keeps]"
 		return true
-	print("the server plays with other mod files (%s, %d KB)" % [digest, int(v.get("size", 0)) >> 10])
+	Journal.info("mods", "the server plays with other mod files (%s, %d KB)" % [digest, int(v.get("size", 0)) >> 10])
 	pending_mods = Array(list)
 	server_mods = {}
 	Content.serve({})
@@ -331,7 +332,7 @@ func _on_mods_taken(ok: bool) -> void:
 		join_error = mod_fetch.error
 		pending_mods = []
 		return
-	print("the server's mod files: %d taken (%d KB), %d in all" % [mod_fetch.files, mod_fetch.got >> 10, mod_fetch.table.size()])
+	Journal.info("mods", "the server's mod files: %d taken (%d KB), %d in all" % [mod_fetch.files, mod_fetch.got >> 10, mod_fetch.table.size()])
 	server_mods = {"url": join_url, "digest": mod_fetch.digest, "table": mod_fetch.table}
 	game.restart.call_deferred()
 
@@ -341,7 +342,7 @@ func _on_socket_closed(code: int, reason: String) -> void:
 		return
 	if code == Protocol.CLOSE_RENEW and not welcome.is_empty():
 		# The server goes over to another world: in again once it is up.
-		print("the server goes over to another world: joining again")
+		Journal.info("net", "the server goes over to another world: joining again")
 		rejoin_until = Time.get_ticks_msec() + int(REJOIN_WAIT * 1000.0)
 		if game.hud != null:
 			game.hud.set_loading("[the_server_is_moving_to_n2]")
@@ -396,7 +397,7 @@ func wait_welcome() -> bool:
 		return false
 	if join_error != "":
 		game.hud.set_loading(join_error)
-		print("join %s failed: %s" % [join_url, join_error])
+		Journal.warn("net", "join %s failed: %s" % [join_url, join_error], true)
 		if game.menu != null:
 			game.menu.join_failed(join_error)
 		return false

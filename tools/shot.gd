@@ -19,6 +19,8 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Shots := preload("res://tools/shot/shots.gd")
+const DiagReport := preload("res://src/client/ui/diag_report.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Places := preload("res://tools/shot/places.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
@@ -845,11 +847,27 @@ func _run() -> void:
 					editor._scroll.ensure_control_visible(editor.form.fields[shot.scroll_to][2])
 				await process_frame
 			if shot.has("page"):
+				# A consent asked by an earlier shot is not answered: it goes.
+				for c in main.hud.get_children():
+					if c.get_script() != null and (c.get_script() as Script).resource_path.ends_with("consent_window.gd"):
+						c.free()
+				# The player's consents to the journal's windows (Settings.analytics), not saved.
+				main.settings.analytics = shot.get("consent", false)
+				main.settings.improve = shot.get("consent", false)
+				if shot.has("mark"):
+					DiagReport.new(main).mark(shot.mark)
+				for w: String in shot.get("warnings", []):
+					Journal.warn("net", w)
 				main.hud.open_settings(shot.page)
 				# The window keeps the section shown last: an earlier shot may have left another.
-				if shot.page in ["settings", "test", "report"]:
+				if shot.page in ["settings", "test", "analytics", "details"]:
 					main.hud.settings_menu().show_section(shot.get("section",
-							{"settings": "game", "test": "world", "report": "place"}[shot.page]))
+							{"settings": "game", "test": "world", "analytics": "system", "details": "place"}[shot.page]))
+				# The consent asked as a tap on its row asks it (ConsentWindow over the settings).
+				if shot.has("ask"):
+					main.hud.settings_menu()._ask_consent(shot.ask, true)
+					await process_frame
+					await process_frame
 					if shot.get("menu_end", false):
 						# The bottom of the section.
 						await process_frame
@@ -1805,8 +1823,11 @@ func _run() -> void:
 				for i in 3:
 					await process_frame
 			if shot.main_menu == "dev":
+				# The developer mode gives the consents (Settings.set_testing): «Отладка» is there.
+				main.settings.analytics = true
+				main.settings.improve = true
 				main.menu._open_settings()
-				main.menu.settings_menu().show_section("dev")
+				main.menu.settings_menu().show_section("diag")
 				for i in 3:
 					await process_frame
 			if shot.get("egg", false):

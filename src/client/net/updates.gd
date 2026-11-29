@@ -11,6 +11,7 @@ extends Node
 ## A build is newer when its PR was merged later than this one's: the version's number is the
 ## PR's, which can go down when a smaller PR merges later.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 
@@ -163,8 +164,8 @@ func _ready() -> void:
 func _on_answer(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, req: HTTPRequest) -> void:
 	req.queue_free()
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		print("updates: no answer from %s (result %d, code %d)" % [LATEST, result, code])
+		Journal.info("net", "updates: no answer from %s (result %d, code %d)" % [LATEST, result, code])
 		return
 	if take(JSON.parse_string(body.get_string_from_utf8())):
-		print("updates: a newer build %s" % latest.get("version", "?"))
+		Journal.info("net", "updates: a newer build %s" % latest.get("version", "?"))
 		found.emit()

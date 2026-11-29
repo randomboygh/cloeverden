@@ -17,6 +17,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## is «Новый мир», the world's rows only: the host's character is on that window's own
 ## tab. `game` is the Main node.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
@@ -602,7 +603,7 @@ func _process(_delta: float) -> void:
 	if not _shown:
 		# Laid out by now; the browser test taps the button from this line.
 		_shown = true
-		print("world setup shown: start %s" % _start_button.get_global_rect())
+		Journal.info("ui", "world setup shown: start %s" % _start_button.get_global_rect())
 	var t0 := Time.get_ticks_usec()
 	if _gen != null and _todo.is_empty() and not _gen.seeking:
 		return

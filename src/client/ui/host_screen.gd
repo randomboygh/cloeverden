@@ -31,6 +31,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## running. It covers the whole screen over a shade of the world behind (a window of the
 ## UI kit, its choices ChoiceRows, «Остановить сервер» a TwoTap). `game` is the Main node.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -594,7 +595,7 @@ func _start() -> void:
 	if not _worlds.is_empty() and _worlds[_world].get("fresh", false):
 		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
 		game.save.replace_world(s.seed_value, s.settings)
-	print("host: %s" % [s])
+	Journal.info("server", "host: %s" % [s])
 	game.link.host_server(s)
 
 

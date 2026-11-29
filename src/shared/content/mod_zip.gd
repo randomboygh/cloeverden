@@ -8,6 +8,7 @@ extends RefCounted
 ## place of what that mod had (a host putting their mod on a server, Server.put_mod).
 ## The game's side (the system's file picker, the browser's download) is ModImport.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
 
@@ -81,7 +82,7 @@ static func unpack_bytes(bytes: PackedByteArray, path: String, into: String, ref
 	if out.files == 0 and out.error == "":
 		out.error = "[no_mod_files_in_the_zip]"
 	ModFiles.read_extra()
-	print("mods imported from %s: %d files, %d left out" % [path, out.files, out.skipped])
+	Journal.info("mods", "mods imported from %s: %d files, %d left out" % [path, out.files, out.skipped], true)
 	return out
 
 

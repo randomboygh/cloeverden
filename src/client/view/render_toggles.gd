@@ -10,6 +10,7 @@ extends Node
 ## chunks, a new animal) is hidden as it comes, and a node the game shows again by itself
 ## (the fire shadows by night) is hidden again the next frame. A tool for the developer.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const DrawCensus := preload("res://src/client/view/draw_census.gd")
 
 ## Seconds between two searches of the world for new nodes of a hidden part.
@@ -122,10 +123,10 @@ func set_hidden(name: String, hide: bool) -> void:
 		return
 	if hide:
 		hidden[key] = true
-		print("render toggles: hidden %s" % key)
+		Journal.info("view", "render toggles: hidden %s" % key)
 	else:
 		hidden.erase(key)
-		print("render toggles: shown %s" % key)
+		Journal.info("view", "render toggles: shown %s" % key)
 	_apply()
 
 

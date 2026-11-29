@@ -9,6 +9,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## screen over a shade of the world behind, the panel in the middle. `game` is the
 ## Main node.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
@@ -111,14 +112,14 @@ func _fill() -> void:
 ## Deletes the world (on the trash's second tap).
 func _delete(dir: String) -> void:
 	WorldStore.new(dir).erase()
-	print("world deleted: %s" % dir)
+	Journal.info("save", "world deleted: %s" % dir, true)
 	_fill()
 	fit.call_deferred()
 
 
 ## Forgets the test world's save (Settings.reset_test_world), on the second tap.
 func _reset(options: Dictionary) -> void:
-	print("test world reset")
+	Journal.info("save", "test world reset")
 	game.settings.reset_test_world(options)
 	_fill()
 	fit.call_deferred()

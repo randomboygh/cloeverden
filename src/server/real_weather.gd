@@ -8,6 +8,8 @@ extends Node
 ## the server inside the game, for single player, when the game's setting does
 ## (LocalHost.real_weather), so there it is the weather where the device is.
 
+const Journal := preload("res://src/shared/log/journal.gd")
+
 const IP_SERVICES := ["https://ipapi.co/json/", "https://ipwho.is/"]
 const FORECAST := "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&current=weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms"
 const REFRESH := 1800.0
@@ -103,4 +105,4 @@ func _say(line: String) -> void:
 	if report.is_valid():
 		report.call(line)
 	else:
-		print(line)
+		Journal.info("server", line)

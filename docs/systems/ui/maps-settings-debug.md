@@ -28,7 +28,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   by «Testing» → «Debug» → «Statistics»), `freeze_log.gd` and `gl_watch.gd` (`GlWatch.software()` — the
   browser draws without a video card: a fresh WebGL2 context with `failIfMajorPerformanceCaveat` is refused or
   the renderer is software — SwiftShader, WARP, llvmpipe; then under the buttons of the menu's first page — how
-  to switch on graphics acceleration, decision 186, and in «Test data» — the line `Browser draws with`;
+  to switch on graphics acceleration, decision 186, and in «Analytics» → «System» — the line `Browser: … draws with`;
   `StartTimes.slow_code()` — the computer's browser runs code without compiling (scripts were built for more
   than 10 s: Edge with «Enhanced Security on the Web» does so, 27 s instead of 1.3 and a world in 387 s,
   2026-11-11), then under the buttons — how to switch this mode off; the «menu» mark in «Loading» is set only
@@ -39,15 +39,19 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   browser's page and garbage collection, compiled shaders, data in the GPU; a line also tells in brackets what
   was around the player where that changed from the line below, `FreezeLog.scene`: daylight, weather, water,
   roof, cut view, fires, animals drawn, screen effects), `src/client/view/draw_census.gd`;
-  «Test data» (`SettingsMenu.report_text`, tabs World · Mods (the mods on, their versions and bundles, the files' hash) · Device · Loading · Settings · Log by `report_lines`; «Copy tab» takes the tab shown, «Copy all» the whole report): the build, world, place, time, weather, settings, device,
-  «Loading» (`start_times.gd`: in the browser the page, the download of wasm and pck — from the network or
+  The journal's windows «Analytics» and «Detailed data» (pages `analytics`, `details` of the settings window,
+  their tabs and texts from `diag_report.gd`), the settings' tab «Debug» that opens them and the consent of
+  «Other» → «Privacy» (`consent_window.gd`): [../logs.md](../logs.md). «Loading» (`start_times.gd`, in
+  «Analytics» → «System»: in the browser the page, the download of wasm and pck — from the network or
   cache, the start of the engine; then graphics up to the engine's line «OpenGL API», which the page catches —
   `svStart` in the `head_include` of `export_presets.cfg`, compiling the scripts up to the static var of
   `main.gd`, the mods' data inside it — read by the static init of `materials.gd`, `Content.read_ms`,
   `load_ms`, the scene, the modules' `_ready`, the menu, the world from the choice in the menu — place, chunks,
   meshes and the first frames (the shader warm-up and calm frames); everything before the menu from opening
-  the page), «Past runs» (the last ones in `user://starts.txt`); «Server» — requests to the rules through the
+  the page), «Earlier starts» (the last ones in `user://starts.txt`); «Server» — requests to the rules through the
   protocol and their bytes, the encoding time (`Connection`, [network.md](../network.md)).
+  «Testing» → «Debug» holds the developer's tools: «What is drawn», the draw calls, «Shader probe» (`shader_probe.gd`,
+  its page goes back to «Testing»), and under «Danger» the probe from its start and «Clear all data».
   The «Interface gallery» (`ui_gallery.gd`, «Testing» → «Debug», loaded only on opening; the settings window
   hides for that time so that its rows do not scroll under a finger): all kinds of window elements on the tabs
   «Buttons», «Rows», «Cells», «Fields», «Lists», «Look» — window buttons (plain, amber, unavailable, two-touch,

@@ -17,6 +17,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## reload (Server.mods_reread). One column on every screen (12А). Opened from the main
 ## menu and the pause menu («Editor»); «Close» or Escape closes it. `game` is the Main node.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const RecordForm := preload("res://src/client/ui/editor/record_form.gd")
 const Content := preload("res://src/shared/content/content.gd")
@@ -169,7 +170,7 @@ func _make_mod() -> void:
 		return
 	var error := OwnMods.make(id, id.capitalize())
 	if error != "":
-		printerr("editor: ", error)
+		Journal.warn("mods", "editor: %s" % error)
 		say("[editor_bad_mod_id]")
 		return
 	mod = id
@@ -273,7 +274,7 @@ func save() -> void:
 		return
 	var error := edits.save(mod, kind, record, fields, texts)
 	if error != "":
-		printerr("editor: ", error)
+		Journal.warn("mods", "editor: %s" % error)
 		say("[editor_not_saved]")
 		return
 	_apply()
@@ -359,7 +360,7 @@ func set_picture(bytes: PackedByteArray, file: String, field: String) -> bool:
 		return false
 	var error := edits.picture(mod, kind, record, field, bytes)
 	if error != "":
-		printerr("editor: ", error)
+		Journal.warn("mods", "editor: %s" % error)
 		say("[editor_not_saved]")
 		return false
 	_apply()
@@ -411,7 +412,7 @@ func copy_record() -> void:
 		return
 	var error := edits.copy(mod, kind, record, name)
 	if error != "":
-		printerr("editor: ", error)
+		Journal.warn("mods", "editor: %s" % error)
 		say("[editor_bad_record_id]")
 		return
 	record = id
@@ -425,7 +426,7 @@ func delete() -> void:
 	var own := ContentEdits.owns(mod, kind, record)
 	var error := edits.delete(mod, kind, record)
 	if error != "":
-		printerr("editor: ", error)
+		Journal.warn("mods", "editor: %s" % error)
 		say("[editor_not_saved]")
 		return
 	if own:
@@ -442,7 +443,7 @@ func undo() -> void:
 		return
 	var error := edits.undo()
 	if error != "":
-		printerr("editor: ", error)
+		Journal.warn("mods", "editor: %s" % error)
 	_apply()
 	say("[editor_undone]")
 
