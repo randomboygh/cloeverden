@@ -724,7 +724,7 @@ func _test_ground() -> void:
 	_check(w.get_cell(50, g + 2, 0) == Mat.index("materials:planks") and w.get_cell(53, g + 1, 3) == Mat.AIR
 		and w.get_cell(54, g + 4, 0) == Mat.STONE, "the hut has walls, a door and a roof")
 	# The chunks of the area and the ring round it, which is planted for the area's shapes.
-	_check(w.trees.size() == gen.plan_trees().filter(func(t: Array) -> bool: return t[0] >= -64 and t[0] < 80 and t[1] < 64).size(),
+	_check(w.trees.size() == gen.plan_trees().filter(func(t: Array) -> bool: return t[0] >= -64 and t[0] < 80 and t[1] >= -64 and t[1] < 64).size(),
 		"every tree of the plan grows")
 	# The plant garden (east of the field of ears): every species, bush type and ground
 	# plant in a walled pen of its own, the ground plant alone in its pen.
@@ -758,7 +758,9 @@ func _test_ground() -> void:
 	_check(apart, "the trees of the plant garden stand a pen apart")
 	# The bush garden lies east, beyond the area above.
 	gen.generate_area(Vector2i(3, -1), Vector2i(8, 2))
-	_check(w.bushes.size() == gen.plan_bushes().size(), "every bush of the plan grows")
+	# (The manor's bushes lie north, out of these chunks.)
+	_check(w.bushes.size() == gen.plan_bushes().filter(func(b: Array) -> bool:
+		return not TestGround.MANOR.has_point(Vector2i(b[0], b[1]))).size(), "every bush of the plan grows")
 	# The stream falls from terrace to terrace into its pool (it lies east of the grove);
 	# the field and the grove grow what the plan sets, whatever the noises say.
 	gen.generate_area(Vector2i(8, 1), Vector2i(11, 2))
@@ -784,7 +786,7 @@ func _test_ground() -> void:
 			if gen.CAMP.has_point(Vector2i(floori(d[1].x / WorldData.CELL), floori(d[1].z / WorldData.CELL))):
 				lying += 1
 				sacks += 1 if d[0] == Items.SACK else 0
-	_check(lying == gen.plan_drops().size() and sacks >= 10 and gen.plan_things().size() >= 15,
+	_check(lying == gen.plan_drops().filter(func(d: Array) -> bool: return gen.CAMP.has_point(Vector2i(d[1], d[2]))).size() and sacks >= 10 and gen.plan_things().size() >= 15,
 		"the camp of the test world has its things on the ground (%d), sacks (%d) and placed things" % [lying, sacks])
 	_check(w.surface_y(TestGround.PEAK.x, TestGround.PEAK.y) == g + TestGround.PEAK_RISE + 1
 		and w.peak_snow(g + TestGround.PEAK_RISE + 1, TestGround.PEAK.x, TestGround.PEAK.y) == 1.0, "the mountain of the test world rises into the snow")
@@ -886,7 +888,7 @@ func _test_ground() -> void:
 		_ensure_stage(other, keys[i], WorldGen.SHAPED)
 	var near := {}
 	for t: Vector2i in w.trees:
-		if t.x < 80 and t.y < 64:
+		if t.x < 80 and t.y >= -64 and t.y < 64:
 			near[t] = w.trees[t]
 	_check(_same(other.world, w, keys) and other.world.trees == near,
 		"the test world is the same made in another order")
@@ -913,12 +915,21 @@ func _test_ground_sites(gen) -> void:
 		and w.get_cell(70, g + 2 * storey, -54) == planks and w.get_cell(70, g + 2 * storey + 5, -54) == planks
 		and w.get_cell(70, g + 2 * storey + 5, -56) == Mat.AIR,
 		"the house of the test world has walls, two floors, a door, windows, a stair hole and a roof")
-	var things: Array = gen.plan_things().map(func(t: Array) -> String: return t[0])
+	var things: Array = gen.plan_things().filter(func(t: Array) -> bool:
+		return h.grow(1).has_point(Vector2i(t[1].x, t[1].z))).map(func(t: Array) -> String: return t[0])
 	_check(things.count("tools:window") == TestGround.HOUSE_WINDOWS.size() and things.count("tools:stairs") == storey
 		and things.has("tools:door") and things.has("tools:door_2x3") and things.count("tools:window_1x2") == 2
 		and things.has("tools:window_3x2") and things.has("tools:fireplace") and things.has("tools:wide_cupboard")
 		and things.has("tools:wooden_bed") and things.count("tools:lantern") == 4,
 		"the house of the test world has its windows and doors of every size, stairs, a fireplace, furniture and lanterns")
+	# The manor: its rooms dressed, its stores filled, its gate and its signpost.
+	var manor: Array = gen.plan_things().filter(func(t: Array) -> bool:
+		return TestGround.MANOR.has_point(Vector2i(t[1].x, t[1].z)))
+	var held := manor.filter(func(t: Array) -> bool: return t.size() > 4 and t[4] is Dictionary and not t[4].get("items", []).is_empty())
+	var kinds: Array = manor.map(func(t: Array) -> String: return t[0])
+	_check(kinds.has("tools:iron_bed") and kinds.has("tools:gate") and kinds.count("tools:stairs") == TestGround.MANOR_STOREY
+		and kinds.has("tools:brick_stove") and held.size() >= 10,
+		"the manor of the test world has its rooms dressed (%d things), its stores filled (%d)" % [manor.size(), held.size()])
 	# The straight descent: the entrance on the meadow's level, ten high, under its
 	# mound; a level lower each five cells; the bottom level at its end.
 	var d: Vector2 = TestGround.DESCENT

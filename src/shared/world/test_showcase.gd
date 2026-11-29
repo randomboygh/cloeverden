@@ -94,7 +94,7 @@ const WORKSHOP := ["plants:dye_vat", "tools:rain_barrel", "tools:rain_catcher", 
 	"tools:potters_wheel", "tools:anvil", "tools:bloomery", "tools:big_chest", "tools:trap", "tools:grass_mat",
 	"tools:fur_bedroll"]
 ## The lights (the lanterns are in the house).
-const LIGHTS := ["tools:torch", "tools:tar_torch", "tools:candle"]
+const LIGHTS := ["tools:torch", "tools:tar_torch", "tools:tallow_candle"]
 const FIRES := ["tools:fireplace", "tools:brick_stove"]
 const RUINS_X := 102
 const RUINS_Z := -84

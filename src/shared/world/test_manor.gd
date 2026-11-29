@@ -115,7 +115,7 @@ const YARD := [["tools:wooden_bench", 69, -74, 2], ["tools:lantern", 77, -75, 0]
 	["tools:rain_barrel", 59, -77, 0], ["tools:stone_bench", 80, -65, 2], ["tools:stone_bench", 86, -65, 2],
 	["tools:big_chest", 70, -95, 0]]
 ## The fruit trees and the berry bushes: [species id, x, z].
-const ORCHARD := [["plants:apple", 79, -63], ["plants:cherry", 85, -63], ["plants:apple", 91, -64],
+const ORCHARD := [["plants:apple", 81, -63], ["plants:cherry", 86, -63], ["plants:apple", 91, -64],
 	["plants:cherry", 56, -92]]
 const BERRIES := [["plants:raspberry", 56, -88], ["plants:raspberry", 56, -85], ["plants:currant", 56, -82],
 	["plants:currant", 56, -79], ["plants:blueberry", 93, -92], ["plants:rosehip", 93, -89]]
