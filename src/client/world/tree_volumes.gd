@@ -249,7 +249,7 @@ static func setup() -> bool:
 			push_warning("tree volumes: the young looks of %s do not match their quads" % p.volume)
 			little = []
 		# The sapling's looks, its stages' variants (sapling_look), if the species has them.
-		var sap := _looks(data.sapling, frond) if data.get("sapling") is Array else []
+		var sap := _looks(data.sapling, frond, bunch) if data.get("sapling") is Array else []
 		if data.get("sapling") is Array and sap.size() != SAPLING_STAGES * TreeLooks.VARIANTS:
 			push_warning("tree volumes: the sapling looks of %s do not match their quads" % p.volume)
 			sap = []
@@ -508,10 +508,11 @@ static func _look(l: Dictionary, frond: Vector3, bunch := Vector3.ZERO) -> Dicti
 	var uv := Marshalls.base64_to_raw(str(l.get("uv", ""))).to_vector2_array()
 	var custom := Marshalls.base64_to_raw(str(l.get("custom", ""))).to_float32_array()
 	var n := pos.size()
-	# The wood's quads last (export_p3d.py): its first a tube's (CUSTOM0.x: kind 4 + 8 x its bits).
+	# The wood's quads last (export_p3d.py): its first a tube's (CUSTOM0.x: kind 4 + 8 x its bits). A palm's sapling has
+	# none (its young leaves from the ground).
 	var cut := (quads - wood) * 4
-	if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or wood <= 0 \
-			or wood > quads or int(custom[cut * 4]) % 8 != 4 or (cut > 0 and int(custom[cut * 4 - 4]) % 8 == 4):
+	if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or wood < 0 or wood > quads \
+			or (wood > 0 and int(custom[cut * 4]) % 8 != 4) or (cut > 0 and int(custom[cut * 4 - 4]) % 8 == 4):
 		return {}
 	var parts := []
 	for b: Vector3i in [Vector3i(0, cut, quads - wood), Vector3i(cut, n, wood)]:

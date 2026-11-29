@@ -1490,8 +1490,10 @@ func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_st
 			for y in w.size_y:
 				w.set_cell(x, y, z, (Mat.GRASS if y == h - 1 else Mat.DIRT) if y < h else Mat.AIR)
 				w.set_natural(x, y, z, true)
+	# The other trees taken far enough north and south that none stands in front of the row seen from either side (a
+	# tall one north of it hid a sapling seen from the north).
 	for key: Vector2i in w.trees.keys():
-		if absi(key.x - at.x) < half + 8 and absi(key.y - at.z) < 26:
+		if absi(key.x - at.x) < half + 8 and absi(key.y - at.z) < 40:
 			w.remove_tree(key.x, key.y)
 	for b: Vector3i in w.bushes.keys():
 		if absi(b.x - at.x) <= half and b.z - at.z >= -20 and b.z - at.z <= 16:
@@ -1502,17 +1504,20 @@ func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_st
 		if kind < 0:
 			push_warning("young_row: no tree species %s" % id)
 			continue
-		# The nearest column on the trees' lattice whose tree takes `variant` and `turn`: along the row first (a
-		# neighbour shifted towards it hid one tree behind the other), then north or south of it.
+		# The nearest column on the trees' lattice whose tree takes `variant` and `turn`, a step along the row costing
+		# three across it (a neighbour shifted towards it hid one tree behind the other; one far north or south stood
+		# at the picture's edge).
 		var want := Vector2i((at.x + (i * 2 - keys.size() + 1) * 5) | 1, (at.z - 4) | 1)
 		var col := want
-		var found := false
+		var best := -1
 		for dx in [0, -2, 2, -4, 4]:
 			for dz in [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12]:
 				var c := want + Vector2i(dx, dz)
-				if not found and Growth.variant_of(c) == variant and Growth.turn_of(c) == turn:
+				var cost := 3 * absi(dx) + absi(dz)
+				if (best < 0 or cost < best) and Growth.variant_of(c) == variant and Growth.turn_of(c) == turn:
 					col = c
-					found = true
+					best = cost
+		var found := best >= 0
 		if not found:
 			push_warning("young_row: no column near %s takes variant %d, turn %d" % [want, variant, turn])
 		var sapling := "plants:spruce_sapling" if Trees.SPECIES[kind].tiers or Trees.SPECIES[kind].shape == "cone" \

@@ -210,13 +210,17 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   outlined by its own radius already, the user's pick);
   `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
   mesher and Foliage leave its stem and crown out while the switch is on (`Trunks.young_3d`, `young_drawn`; turning
-  the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). So has its sapling, but for
-  the willow's and the palms', pictures still (the sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
-  `p3d_sapling.py` mockup): a stem and twigs as tubes, a broadleaf's leaves one by one (each a clump card of a module
+  the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). So has its sapling (the
+  sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
+  `p3d_sapling.py` mockup, the willow's and the palms' `p3d_young_willow_palms.py`): a stem and twigs as tubes, a
+  broadleaf's leaves one by one (each a clump card of a module
   holding one leaf, the leaf rows under the style's 8 modules in the codes, the clump's bits `LEAF_BIT` 256 x (1 + its
   row) + its place, past every flag a clump takes; the shader turns the leaf's way, packed in its word, with the tree
   and mirrors the drawing where the way has turned to the other side of the screen, and lifts no leaf nor curves its
-  light), a conifer's leader and whorls of short fronds (the pine's caps lit as balls); `TreeVolumes.build` lays one
+  light), a conifer's leader and whorls of short fronds (the pine's caps lit as balls), the willow's twig arches hung
+  with bunches of one strand (its small drawings, `WILLOW_SMALL`, the top one capped: the user's pick 2А; their backing
+  all down), a palm's young leaves from the ground as strips of its grown leaves' kind, with no wood (`TreeVolumes._look`
+  takes a look with no tubes); `TreeVolumes.build` lays one
   on each bed of the chunk holding a sapling not grown a young tree yet (`TreeVolumes.sapling_look`, the species
   `Growth.sapling_tree`), through the year as its tree but with no winter's wood and no cap of snow on its dry leaves,
   and Foliage leaves its picture out while the switch is on (`Trunks.sapling_3d`, `sapling_drawn`). Each tree grows its own

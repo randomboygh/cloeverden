@@ -75,7 +75,8 @@ thin spikes, a broken trunk's seedling of young leaves); the willow's broken tru
 (`WILLOW_SMALL`, also its sapling's). The young willow and palms and their saplings have their own mockup,
 `src/p3d_young_willow_palms.py` (approved 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-young-willow-palms/`:
 the willow's crown raised on its stem, the palms at 0.25 of the grown, 1А; the willow's sapling capped one-strand
-bunches on its twigs' arches, 2А).
+bunches on its twigs' arches, 2А); `export_p3d.py` lays them in the game from its own parts (`willow_up`,
+`willow_sapling_look`, `palm_sapling_look`).
 The winter of a look of a species going bare (and the dead tree's) comes from `src/p3d_seasons.py`
 (thread «Сезоны объёмных деревьев», approved 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-seasons/`): the
 approved winter pictures' rules (`bare23.py`, `winter23.py`) laid in 3D, the wood the crown hid, the twigs grown
