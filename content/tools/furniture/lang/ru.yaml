@@ -45,6 +45,12 @@
 "[tools.items.brick_stove.about]": "Высокая кирпичная печь с железной дверцей. Греет комнату как очаг, огонь спрятан внутри."
 "[tools.items.door_wreath]": "Венок на дверь"
 "[tools.items.door_wreath.about]": "Венок из веток с ягодами и бантом. Возьми в руку и нажми на дверь, чтобы повесить."
+"[tools.items.bookcase]": "Книжный шкаф"
+"[tools.items.bookcase.about]": "Открытые дощатые полки с книгами, высотой в две клетки. Между книгами помещается немного вещей."
+"[tools.items.wide_bookcase]": "Широкий книжный шкаф"
+"[tools.items.wide_bookcase.about]": "Книжный шкаф шириной и высотой в две клетки. Вмещает вдвое больше узкого."
+"[tools.items.wall_shelf]": "Полка на стену"
+"[tools.items.wall_shelf.about]": "Дощатая полка на кронштейнах с книгами и кувшином. Поставьте у стены: она повиснет на ней."
 
 # content/tools/furniture/data/recipes.yaml
 "[tools.recipes.table]": "Стол"
@@ -67,3 +73,6 @@
 "[tools.recipes.iron_safe]": "Сейф"
 "[tools.recipes.brick_stove]": "Печка-голландка"
 "[tools.recipes.door_wreath]": "Венок на дверь"
+"[tools.recipes.bookcase]": "Книжный шкаф"
+"[tools.recipes.wide_bookcase]": "Широкий книжный шкаф"
+"[tools.recipes.wall_shelf]": "Полка на стену"
