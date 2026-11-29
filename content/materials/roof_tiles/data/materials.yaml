@@ -1,0 +1,30 @@
+# Roof tiles as cells: red clay tiles, grey slate, green glazed tiles. Laid as blocks, best as the build
+# mode's slopes (a roof of ramps); hard as brick, broken with a pickaxe. Fields as for the core's materials.
+- id: roof_tiles
+  title: "[materials.materials.roof_tiles]"
+  hotbar: 11
+  item: roof_tiles
+  hardness: 2
+  toughness: 3
+  step: step_stone
+  hit: hit_stone
+  # Stages of decay per Rules.building_decay_days nobody tends it (Decay).
+  decay: 0.5
+- id: roof_slate
+  title: "[materials.materials.roof_slate]"
+  hotbar: 12
+  item: roof_slate
+  hardness: 2
+  toughness: 3
+  step: step_stone
+  hit: hit_stone
+  decay: 0.5
+- id: roof_green
+  title: "[materials.materials.roof_green]"
+  hotbar: 13
+  item: roof_green
+  hardness: 2
+  toughness: 3
+  step: step_stone
+  hit: hit_stone
+  decay: 0.5

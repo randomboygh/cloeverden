@@ -219,23 +219,38 @@ func _manor_house(x: int, z: int, out: Array) -> void:
 	# walls, out on the east, north and south.
 	var base := g + 2 * MANOR_STOREY
 	if x >= MAIN.position.x - 1 and x <= MAIN.end.x:
-		_roof(z, MAIN, base, out)
+		_roof(x, z, MAIN, base, logs, true, out)
 	if x >= WING.position.x + 1 and x <= WING.end.x:
-		_roof(z, WING, g + MANOR_STOREY, out)
+		_roof(x, z, WING, g + MANOR_STOREY, stone, false, out)
 	# The chimney: brick from the ground up past the ridge.
 	if CHIMNEY.has_point(at):
 		out.append([g + 1, base + (MAIN.size.y + 2) / 2 + 1, brick, 0])
 
 
-## The roof over `r` in a column at z: a shell of planks two cells thick (hollow, so the
-## view under it opens as under a ceiling), from `base` over its walls, a cell out round
-## them, a cell up a cell in from the north and the south to a ridge along x.
-func _roof(z: int, r: Rect2i, base: int, out: Array) -> void:
-	var k := mini(z - (r.position.y - 1), r.end.y - z)
+## The roof over `r` in column x, z: a shell two cells thick (hollow, so the view under
+## it opens as under a ceiling), from `base` over its walls, a cell out round them, a cell
+## up a cell in from the north and the south to a flat ridge along x. Its top blocks are
+## ramps rising toward the ridge, so the roof is a smooth slope, not steps. Its east end
+## (and its west one where `west`) is a gable: the end wall goes up under the slope in
+## `wall`, and the eaves out past it are the ramps alone.
+func _roof(x: int, z: int, r: Rect2i, base: int, wall: int, west: bool, out: Array) -> void:
+	var north := z - (r.position.y - 1)
+	var south := r.end.y - z
+	var k := mini(north, south)
 	if k < 0:
 		return
+	var roof := _block("roof_slate" if r == WING else "roof_tiles")
+	# Each side a ramp rising toward the ridge; an odd span's middle row is a cube as
+	# high as the ramps beside it (one higher would put it over the snow line).
+	var form := WorldData.FORM_CUBE
+	if north != south:
+		form = WorldData.FORM_RAMP | (2 if north < south else 0) << 2
 	k = mini(k, (r.size.y + 2) / 2 - 1)
-	out.append([base + maxi(k - 1, 0), base + k, planks, 0])
+	var eaves := x == r.end.x or west and x == r.position.x - 1
+	var gable := x == r.end.x - 1 or west and x == r.position.x
+	if gable and z >= r.position.y and z < r.end.y and k > 1:
+		out.append([base, base + k - 2, wall, 0])
+	out.append([base + (k if eaves else maxi(k - 1, 0)), base + k, roof, 0, form])
 
 
 ## Whether rel cell `rel` of the house's floor `i` is on an inner wall (INNER).

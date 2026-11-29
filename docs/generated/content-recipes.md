@@ -17,8 +17,8 @@
 | Процесс | Рецептов | Где делают |
 |---|---|---|
 | [crafting] (`craft`) | 174 | руки, [core.items.campfire], [tools.items.workbench], [tools.items.anvil], [tools.items.loom], [tools.items.potters_wheel] |
-| Переработка (`refine`) | 12 | руки, [tools.items.workbench], [tools.items.drying_rack], [tools.items.loom] |
-| Плавка и обжиг (`smelt`) | 17 | [tools.items.forge], [tools.items.bloomery], [tools.items.kiln] |
+| Переработка (`refine`) | 13 | руки, [tools.items.workbench], [tools.items.drying_rack], [tools.items.loom] |
+| Плавка и обжиг (`smelt`) | 19 | [tools.items.forge], [tools.items.bloomery], [tools.items.kiln] |
 | Готовка (`cook`) | 29 | [core.items.campfire], [tools.items.kiln] |
 
 ## [crafting] (`craft`)
@@ -207,6 +207,7 @@
 | [materials.recipes.cord] `materials:cord` | [materials.items.cord] ×1 | [resources.items.fiber] ×3 | — | руки | — | 2 с | 1 | 0. [core.eras.foraging] | — |
 | [materials.recipes.log_wall] `materials:log_wall` | [materials.items.log_wall] ×2 | [resources.items.log] ×1 | — | руки | [tool.axe] | 3 с | 4 | 1. [core.eras.primitive] | — |
 | [materials.recipes.cut_stone] `materials:cut_stone` | [materials.items.cut_stone] ×1 | [resources.items.stone] ×2 | — | [tools.items.workbench] | [tool.pickaxe] | 4 с | 3 | 1. [core.eras.primitive] | — |
+| [materials.recipes.roof_slate] `materials:roof_slate` | [materials.items.roof_slate] ×1 | [resources.items.stone] ×1 | — | [tools.items.workbench] | [tool.pickaxe] | 4 с | 3 | 1. [core.eras.primitive] | — |
 | [animals.recipes.jerky] `animals:jerky` | [animals.items.jerky] ×1 | [animals.items.raw_meat] ×1 | — | [tools.items.drying_rack] | — | 10 с | 4 | 2. [core.eras.bone_leather] | — |
 | [materials.recipes.leather] `materials:leather` | [materials.items.leather] ×1 | [animals.items.hide] ×1, [animals.items.fat] ×1 | — | [tools.items.drying_rack] | — | 12 с | 4 | 2. [core.eras.bone_leather] | — |
 | [tools.recipes.cloth_from_cord] `tools:cloth_from_cord` | [materials.items.cloth] ×1 | [materials.items.cord] ×4 | — | [tools.items.loom] | — | 6 с | 6 | 2. [core.eras.bone_leather] | [animals.recipes.cloth_from_wool_yarn] `animals:cloth_from_wool_yarn`, [plants.recipes.cloth] `plants:cloth` |
@@ -230,6 +231,7 @@
 | [materials.recipes.platinum_bar] `materials:platinum_bar` | [materials.items.platinum_bar] ×1 | [materials.items.platinum_ore] ×3, [materials.items.charcoal] ×2 | — | [tools.items.forge] | — | 12 с | 11 | 4. [core.eras.alloy] | — |
 | [materials.recipes.silver_bar] `materials:silver_bar` | [materials.items.silver_bar] ×1 | [materials.items.silver_ore] ×2, [materials.items.charcoal] ×1 | — | [tools.items.forge] | — | 7 с | 11 | 4. [core.eras.alloy] | — |
 | [tools.recipes.brick] `tools:brick` | [materials.items.brick] ×1 | [resources.items.clay] ×1 | — | [tools.items.kiln] | — | 4 с | 4 | 3. [core.eras.bronze] | — |
+| [tools.recipes.roof_tiles] `tools:roof_tiles` | [materials.items.roof_tiles] ×1 | [resources.items.clay] ×1 | — | [tools.items.kiln] | — | 4 с | 4 | 3. [core.eras.bronze] | — |
 | [tools.recipes.charcoal] `tools:charcoal` | [materials.items.charcoal] ×2 | [resources.items.log] ×1 | — | [tools.items.kiln] | — | 6 с | 4 | 3. [core.eras.bronze] | — |
 | [tools.recipes.pot] `tools:pot` | [tools.items.pot] ×1 | [tools.items.raw_pot] ×1 | — | [tools.items.kiln] | — | 6 с | 7 | 3. [core.eras.bronze] | — |
 | [materials.recipes.crucible] `materials:crucible` | [materials.items.crucible] ×1 | [materials.items.raw_crucible] ×1 | — | [tools.items.kiln] | — | 8 с | 7 | 3. [core.eras.bronze] | — |
@@ -238,6 +240,7 @@
 | [materials.recipes.tar] `materials:tar` | [materials.items.tar] ×1; побочно: [materials.items.charcoal] ×1 (50%) | [resources.items.log] ×2 | [tools.items.pot] ×1 | [tools.items.kiln] | — | 8 с | 8 | 3. [core.eras.bronze] | — |
 | [tools.recipes.table_jug] `tools:table_jug` | [tools.items.table_jug] ×1 | [tools.items.raw_pot] ×2 | — | [tools.items.kiln] | — | 6 с | 7 | 3. [core.eras.bronze] | — |
 | [tools.recipes.table_cups] `tools:table_cups` | [tools.items.table_cups] ×1 | [tools.items.raw_pot] ×1 | — | [tools.items.kiln] | — | 6 с | 7 | 3. [core.eras.bronze] | — |
+| [plants.recipes.roof_green] `plants:roof_green` | [materials.items.roof_green] ×4 | [materials.items.roof_tiles] ×4, [plants.items.dye_green] ×1 | — | [tools.items.kiln] | — | 6 с | 9 | 3. [core.eras.bronze] | — |
 
 ## Готовка (`cook`)
 

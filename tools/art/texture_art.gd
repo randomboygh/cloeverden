@@ -18,7 +18,7 @@ static func picture(name: String) -> Image:
 	if not name in ["grass", "dirt", "stone", "sand", "water", "log", "leaves", "planks", "clay", "copper_ore", "tin_ore", "iron_ore", "scree", "brick", "snow", "peat", "salt", "ice",
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
-			"basalt", "black_sand", "ash"]:
+			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -165,6 +165,12 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			var row := py / 4
 			var mortar := py % 4 == 3 or (px + (row % 2) * 4) % 8 == 7
 			return _vary(Color(0.74, 0.7, 0.64) if mortar else Color(0.58, 0.32, 0.25), rng, 0.04)
+		"roof_tiles":
+			return _pantile(Color(0.66, 0.31, 0.21), kind, px, py, rng)
+		"roof_green":
+			return _pantile(Color(0.33, 0.47, 0.33), kind, px, py, rng)
+		"roof_slate":
+			return _slate(kind, px, py, rng)
 		"log_wall":
 			return _log_wall(kind, px, py, rng)
 		"wattle":
@@ -352,3 +358,50 @@ static func _cut_stone(kind: int, px: int, py: int, rng: RandomNumberGenerator) 
 	if rng.randf() < 0.04:
 		k *= 0.9
 	return _vary(base * k, rng, 0.02)
+
+
+## Clay roof tiles (pantiles) of colour `base`: rows four texels high, each tile four
+## wide and rounded, lit on its left, dark down its right, a shadow under each row where
+## the next row down lies under it; rows staggered by half a tile. The underside: bare
+## battens over the tiles' backs.
+static func _pantile(base: Color, kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	if kind == 2:
+		var batten := py % 4 == 0
+		return _vary(Color(0.45, 0.34, 0.24) if batten else base * 0.62, rng, 0.03)
+	var row := py / 4
+	var lx := posmod(px + (row % 2) * 2, 4)
+	var ly := py % 4
+	var k := 1.0
+	if ly == 3:
+		k = 0.55
+	elif lx == 0:
+		k = 1.2
+	elif lx == 3:
+		k = 0.78
+	elif ly == 0:
+		k = 1.08
+	# Weathering: a tile here and there lighter or darker.
+	var tile := (px + (row % 2) * 2) / 4 * 7 + row * 13
+	k *= [1.0, 0.92, 1.0, 1.07, 1.0, 0.95, 1.0][tile % 7]
+	return _vary(base * k, rng, 0.03)
+
+
+## Slate roof: flat grey-blue slates four texels wide and four high, staggered by half,
+## each edged by a thin dark seam below and on its right, its top edge a shade lighter.
+static func _slate(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	var base := Color(0.36, 0.39, 0.45)
+	if kind == 2:
+		return _vary(Color(0.45, 0.34, 0.24) if py % 4 == 0 else base * 0.6, rng, 0.03)
+	var row := py / 4
+	var lx := posmod(px + (row % 2) * 2, 4)
+	var ly := py % 4
+	var k := 1.0
+	if ly == 3:
+		k = 0.6
+	elif lx == 3:
+		k = 0.8
+	elif ly == 0:
+		k = 1.12
+	var tile := (px + (row % 2) * 2) / 4 * 5 + row * 11
+	k *= [1.0, 0.9, 1.05, 0.96, 1.1][tile % 5]
+	return _vary(base * k, rng, 0.025)

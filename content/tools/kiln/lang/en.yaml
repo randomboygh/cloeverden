@@ -10,4 +10,5 @@
 # content/tools/kiln/data/recipes.yaml
 "[tools.recipes.kiln]": "Kiln"
 "[tools.recipes.brick]": "Brick"
+"[tools.recipes.roof_tiles]": "Roof tiles"
 "[tools.recipes.charcoal]": "Charcoal"
