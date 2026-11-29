@@ -1946,9 +1946,10 @@ const YOUNG_GROUPS := [["oak", "linden", "birch", "poplar", "maple", "red_maple"
 
 ## A shot of the young trees (Growth.place_young: a sapling grown its `young` share) named
 ## `young-g<group 0..2: YOUNG_GROUPS>[-v<variant>][-t<their own turn>][-c<camera turn>][-h<time x 100>][-s<season>]
-## [-e (the player hidden)]`: the young tree of each species of the group in a row west to east, of that variant
-## (Growth.variant_of) and turned that many eighths (Growth.turn_of), on bare ground, the grass hidden, no
-## interface: for comparing them with the mockup (tools/art/trees/src/p3d_young.py). {} for another name.
+## [-p<a sapling's stage: 0 the sprout, 1 the shoot>][-e (the player hidden)]`: the young tree (or the sapling) of each
+## species of the group in a row west to east, of that variant (Growth.variant_of) and turned that many eighths
+## (Growth.turn_of), on bare ground, the grass hidden, no interface: for comparing them with the mockup
+## (tools/art/trees/src/p3d_young.py, p3d_sapling.py). {} for another name.
 static func young(name: String) -> Dictionary:
 	if not name.begins_with("young-"):
 		return {}
@@ -1970,6 +1971,8 @@ static func young(name: String) -> Dictionary:
 				shot.time = n / 100.0
 			"s":
 				shot.season = n
+			"p":
+				shot.sapling = n
 			"e":
 				shot.hide.append("player")
 	return shot

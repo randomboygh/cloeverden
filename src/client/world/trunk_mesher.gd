@@ -13,9 +13,20 @@ const Growth := preload("res://src/shared/world/growth.gd")
 static var young_3d := {}
 
 
+## The species whose saplings (TreeVolumes `sapling`) are drawn in 3D now: Foliage leaves out
+## their pictures.
+static var sapling_3d := {}
+
+
 ## Whether the young tree in column `col` is drawn in 3D now (young_3d).
 static func young_drawn(w, col: Vector2i) -> bool:
 	return young_3d.has(w.trees.get(col, -1)) and Growth.young_look(w, col) >= 0
+
+
+## Whether the sapling of bed record `f` (WorldData.fields; not a young tree yet) is drawn in 3D
+## now (sapling_3d).
+static func sapling_drawn(f: Array) -> bool:
+	return f.size() > 2 and float(f[2]) < 1.0 and sapling_3d.has(Growth.sapling_tree(f))
 
 
 ## A log with open sides that continues up into a trunk or crown is a tree trunk. A log

@@ -7,7 +7,9 @@
 //     clump's own normal; a broadleaf species' leaves as p3d_broadleaf.py lights them: each by its lump's true normal
 //     where it lies (the lump's normal map, map_cells), a dot's side of its clump by where it lies (none near the
 //     middle), the maple's outline half a step darker, the leaves of a species some steps off the oak's rule (the
-//     acacia's flat top), its clumps' lift over the body a part of the oak's (smaller leaves);
+//     acacia's flat top), its clumps' lift over the body a part of the oak's (smaller leaves); a sapling's leaf (a
+//     module of 8 and more: one leaf, under the style's 8 in codes) a card of its own at its place, not lifted, lit by
+//     the oak's rule with no curvature, its drawing mirrored where its way turns to the other side of the screen;
 //   a frond (the spruce's, the fir's, the larch's, the pine's): the one frond drawing laid in 3D along its branch
 //     (p3d_spruce.py: the edge toward the camera rolled up, mirrored when it grows to the right, its contour drawn
 //     again where it ends on the screen), lit as conifer21's fronds are (the band of the crown's normal there, the
@@ -117,8 +119,10 @@ const int KIND_PALM = 7;
 // Each tree's own height off its look's (Growth.OWN_SPREAD, OWN_STEPS; the step in COLOR's alpha).
 const float OWN_SPREAD = 0.15;
 const float OWN_STEPS = 14.0;
-// A leaf module's side (px).
+// A leaf module's side (px); a sapling's leaves are modules from this on (export_p3d.leaf_rows: 8 a row under the
+// style's 8, each a leaf by itself, 4 and their mirrors).
 const float MODULE = 30.0;
+const float LEAF_MODULES = 8.0;
 // The oak's light (p3d_ball.py, the approved gifc: fn 'lin', SM5): the facing's middles of the bands 2..5 (lin), a
 // leaf's own random (jd and jts), half a step by its side of its clump, a soft heart over HEART_D.
 const vec4 LIN_D = vec4(-0.175, 0.15, 0.46, 0.81);
@@ -199,7 +203,9 @@ const float DEPTH_TIE = 0.04;
 // The shadow's casters (CASTER): sunk along the light to the far side of the crown's spheroid (CUSTOM1), so the
 // crown takes no shadow of its own while the ground and the trees behind take it where it falls; at most SINK_SHARE
 // of a point's height over the foot (its shadow stays on the ground), and the tubes at least SINK (their own sides; a
-// palm's trunk its own width: it takes no shadow of its own).
+// palm's trunk its own width: it takes no shadow of its own). A sapling's leaves, all low over the ground, as far as
+// that whatever its spheroid: they would shade each other where the sun stands behind it, which its mockup does not
+// draw (p3d_sapling.py: their shadows on the ground only).
 const float SINK = 0.1;
 const float SINK_SHARE = 0.75;
 // The bark (p3d_tubes.py): a tube this thick (radius, px) or more shows the bark map, thinner ones a plain plate with
@@ -399,9 +405,11 @@ void vertex() {
 #endif
 	vec3 at = p;
 	// A tube's drawing is its species' bark map; a palm's leaf keeps its words. A tube's radius, an oak clump's
-	// curvature (a broadleaf's: below) and a bunch's void depth (px: its drawing keeps its pixels) as its tree grew.
+	// curvature (a broadleaf's: below; a sapling's leaf none) and a bunch's void depth (px: its drawing keeps its
+	// pixels) as its tree grew.
 	kind = vec4(float(k), bits, k == KIND_TUBE ? round(COLOR.b * 255.0) : (k == KIND_PALM ? cu.z : float(di)),
-		k == KIND_TUBE || k == KIND_BUNCH ? cu.y * own : (k == KIND_CLUMP ? cu.y / own : cu.y));
+		k == KIND_TUBE || k == KIND_BUNCH ? cu.y * own
+			: (k == KIND_CLUMP ? (bits < LEAF_MODULES ? cu.y / own : 0.0) : cu.y));
 	card = vec2(0.0);
 	src = UV;
 	if (k == KIND_TUBE) {
@@ -413,7 +421,7 @@ void vertex() {
 	nrm = NORMAL;
 	float species = round(COLOR.b * 255.0);
 	vec4 lumps = map_cells[int(species)];
-	if (k == KIND_CLUMP && lumps.z > 0.5) {
+	if (k == KIND_CLUMP && lumps.z > 0.5 && bits < LEAF_MODULES) {
 		// A broadleaf's clump: its word (cu.y) its lump's map x 4096 + how far its middle is from the lump's (1/16
 		// px), its normal the way from there; the map's place in `codes` (z, w + 4096 x the tree's turn: COLOR.a),
 		// its species (map_heights) for the drawing's index, which a clump's light does not need.
@@ -460,12 +468,27 @@ void vertex() {
 	if (k == KIND_CLUMP || k == KIND_BUNCH) {
 		int m = int(bits);
 		vec2 off;
+		bool leaf = k == KIND_CLUMP && bits >= LEAF_MODULES;
 		if (k == KIND_CLUMP) {
+			if (leaf) {
+				// A sapling's leaf: its way (x, z in the tree's own frame, packed in its word) turned with the tree
+				// (COLOR's alpha: eighths); drawn mirrored the other way where it has turned to the other side of the
+				// screen.
+				int pw = int(round(cu.y));
+				vec2 w0 = vec2(float(pw & 255), float((pw >> 8) & 255)) / 127.5 - 1.0;
+				float tt = -mod(word, 8.0) * (PI / 4.0);
+				vec2 wt = vec2(cos(tt) * w0.x + sin(tt) * w0.y, -sin(tt) * w0.x + cos(tt) * w0.y);
+				float sx = dot(wt, right2);
+				if (abs(w0.x) > 0.2 && abs(sx) > 0.2 && (sx > 0.0) != (w0.x > 0.0)) {
+					m ^= 4;
+				}
+			}
 			vec4 mc = module_cells[di];
-			float mid_x = m >= 4 ? MODULE - 1.0 - mc.z : mc.z;
+			float mid_x = (m & 4) != 0 ? MODULE - 1.0 - mc.z : mc.z;
 			vec2 corner = UV * MODULE;
 			off = corner - vec2(mid_x + 0.5, mc.w + 0.5);
-			src = mc.xy + vec2(float(m) * MODULE, 0.0) + corner;
+			// 8 modules a row: the style's 8, then its sapling leaves' rows.
+			src = mc.xy + vec2(float(m & 7), float(m >> 3)) * MODULE + corner;
 		} else {
 			// A bunch hangs from its anchor; card is its place in the drawing (px), for the voids.
 			vec4 bc = bunch_cells[di];
@@ -486,7 +509,7 @@ void vertex() {
 #else
 		// Nearer the camera than its place (LIFT, a part of it for smaller leaves: leaf_lift), its middle on the
 		// middle of a pixel, facing the camera.
-		vec3 c = p + toward * (LIFT * leaf_lift(CUSTOM1.w) / TEXELS);
+		vec3 c = p + toward * (leaf ? 0.0 : LIFT * leaf_lift(CUSTOM1.w) / TEXELS);
 		vec2 cs = screen_plane(c) * TEXELS;
 		vec2 cf = floor(cs) + 0.5 - cs;
 		c += (right * cf.x + down * cf.y) / TEXELS;
@@ -570,7 +593,8 @@ void vertex() {
 		// it seen side on.
 		t = max(t, mod(floor(bits / 16.0), 2.0) > 0.5 ? (2.0 * cu.y * own + 1.0) / TEXELS : SINK);
 	}
-	t = min(t, SINK_SHARE * max(at.y - foot.y, 0.0) / max(lw.y, 0.05));
+	float low = max(at.y - foot.y, 0.0) / max(lw.y, 0.05);
+	t = k == KIND_CLUMP && bits >= LEAF_MODULES ? SINK_SHARE * low : min(t, SINK_SHARE * low);
 	at -= lw * t;
 	VERTEX = falling ? foot : shear(at);
 #else

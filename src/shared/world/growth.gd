@@ -27,6 +27,14 @@ const PIECE_BLOCK := 8
 const YOUNG_GIRTH := 2
 
 
+## The species (Trees) sapling record `f` (WorldData.fields) grows into: its fourth field (a
+## wild seed's tree, ActionsNature), else its plant's `tree`; -1 for none.
+static func sapling_tree(f: Array) -> int:
+	if f.size() > 3 and f[3] is String:
+		return Trees.index(f[3])
+	return Trees.index(Plants.BY_ID.get(f[0], {}).get("tree", "")) if f.size() > 0 else -1
+
+
 ## Whether the trunk whose foot is the log at x, `foot`, z is a young tree's: its sapling's
 ## record on the ground under it says so (WorldData.fields: a sapling, third field 1).
 static func young_at(w, x: int, foot: int, z: int) -> bool:

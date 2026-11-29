@@ -410,12 +410,9 @@ func grow_young(cell: Vector3i) -> bool:
 	return true
 
 
-## The species (Trees) sapling record `f` grows into: its fourth field (a wild seed's tree,
-## ActionsNature), else its plant's `tree`; -1 for none.
+## The species (Trees) sapling record `f` grows into (Growth.sapling_tree).
 static func sapling_tree(f: Array) -> int:
-	if f.size() > 3 and f[3] is String:
-		return Trees.index(f[3])
-	return Trees.index(Plants.BY_ID.get(f[0], {}).get("tree", ""))
+	return Growth.sapling_tree(f)
 
 
 ## The grown sapling on ground cell `cell` becomes its tree (the young one it was, if

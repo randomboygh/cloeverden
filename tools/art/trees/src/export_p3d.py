@@ -105,10 +105,16 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             angle round the axis (1024ths of a turn) + 1024 x its teeth's phases (64ths, the left side's + 64 x the
             right's; 0 a fan's).
 
-  young   as `looks`, the young tree's 2 looks (variant 0, 1), the last block of the file
-Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,...: KEYS] [--young]
+  young   as `looks`, the young tree's 2 looks (variant 0, 1)
+  sapling as `looks`, the sapling's 4 (stage 0, the sprout, variants 0 and 1, then stage 1, the shoot; sapling_look):
+          a broadleaf's leaves one by one, clump cards of single leaf modules (8 + 8 x the leaf row + its place, + 4
+          a mirror: leaf_rows, under the 8 modules in `codes`, `modules` counting them), the word in place of the
+          curvature the leaf's way (x, z of the unit way in the tree's frame, each (v + 1) x 127.5 rounded, x + 256 z);
+          `young` and `sapling` the last blocks of the file
+Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,...: KEYS] [--young | --sapling]
 (each species in a process of its own: the generator's modules keep state, some of it only a fresh process resets;
---young builds only the young looks and puts them into the species' volume.yaml as it is, the rest kept)"""
+--young builds only the young looks and puts them into the species' volume.yaml as it is, the rest kept; --sapling
+the saplings' looks and a broadleaf's leaf rows the same way)"""
 import sys, os, math, base64, random
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1321,7 +1327,7 @@ def vertices(key, lk, seed):
             for u in CORNERS:
                 pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append(u)
                 cu.append((KIND_CLUMP + 8 * m, k, r, y / TEX))
-        elif key == 'pine':
+        elif key == 'pine' and len(c) == 13:
             # a tuft lit by its umbrella's ball: whole numbers packed into its two (see the docstring)
             x, y, z, dx, dy, dz, sc, deep, rx2, ry2, oa, ob, oc = c
             pk_s = int(round(sc * 64)) + 256 * rx2 + 65536 * ry2
@@ -1426,6 +1432,8 @@ def looks_block(name, key, looks, seed0=0):
         n = len(lk['cards']) + len(lk['core']) + len(lk['tubes'])
         L.append('  - size: %.2f' % lk['size'])
         L.append('    variant: %d' % lk['variant'])
+        if 'stage' in lk:
+            L.append('    stage: %d' % lk['stage'])
         L.append('    reach: [%s]' % ', '.join('%.3f' % (x / TEX) for x in lk['reach']))
         L.append('    quads: %d' % n)
         L.append('    cards: %d' % len(lk['cards']))
@@ -1453,6 +1461,141 @@ def write_young(repo, key, looks):
     for lk in looks:
         print(key, 'young', lk['variant'], 'cards', len(lk['cards']), 'core', len(lk['core']), 'tubes',
               len(lk['tubes']), 'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
+
+
+# ------------------------------------------------------------------ the saplings (step 5)
+SAPLING_STAGES = 2          # a sapling's stages (Plants: its frames), the sprout and the shoot (p3d_sapling.STAGES)
+LEAF_ROW = 4                # a leaf row of the codes: this many sapling leaves of the style, then their mirrors
+
+
+def leaf_rows(style):
+    """A style's sapling leaves (p3d_sapling.game_leaves) as rows of codes to go under its 8 modules: each leaf alone in a
+    module of its own, its middle (the mean of its pixels) on the module's middle, LEAF_ROW a row and their mirrors
+    after them (as the modules' 4 layouts and their mirrors); its texels its module's (oak_codes, style_codes: the
+    leaf's middle off its module's, its angle, its roles), the dark disc left out; a mirror's middle and angle
+    mirrored, as p3d_sapling lights a mirrored leaf. (rows x S, 8 S, 4) uint8."""
+    import p3d_sapling as SAP, module5 as M
+    S, C = M.S, M.C
+    codes = oak_codes()[0] if style == '122' else style_codes(style)[0]
+    pool = SAP.game_leaves(style)
+    n = (len(pool) + LEAF_ROW - 1) // LEAF_ROW
+    out = np.zeros((n * S, 2 * LEAF_ROW * S, 4), np.uint8)
+    cx = cx_of(False)
+    for j, d in enumerate(pool):
+        r, k = divmod(j, LEAF_ROW)
+        # Moved whole by one shift (each pixel rounded alone, a middle on a half pixel folds pairs of them together).
+        X = np.clip(cx + d['xs'] - int(math.floor(d['c'][0] + 0.5)), 0, S - 1)
+        Y = np.clip(C[1] + d['ys'] - int(math.floor(d['c'][1] + 0.5)), 0, S - 1)
+        px = codes[d['ys'], d['mi'] * S + d['xs']].copy()
+        px[:, 3] &= ~np.uint8(32)
+        out[r * S + Y, k * S + X] = px
+        mir = px.copy()
+        mir[:, 0] = (256 - mir[:, 0].astype(int)) % 256
+        mir[:, 2] = (128 - mir[:, 2].astype(int)) % 256
+        out[r * S + Y, (k + LEAF_ROW) * S + S - 1 - X] = mir
+    return out
+
+
+def sapling_look(key, stage, v, place):
+    """A sapling of the species (Plants kind sapling: the sprout, stage 0, the shoot, 1) as p3d_sapling's approved mockup
+    lays it (the user's «ок», 2026-11-29 14:39 MSK): its stem and twigs as tubes (kept down to YOUNG_MIN_R, as wide as
+    the mockup draws them); a broadleaf's leaves one by one, each a clump card of one leaf module (leaf_rows: the module
+    8 + 8 x its row + its place in the row, + 4 mirrored at turn 0) at its middle, its normal the small body's round the
+    leaves (the oak's rule lights it, no curvature), its way (x, z in the tree's frame: the shader mirrors the drawing
+    where the way turns to the other side of the screen) packed in place of the curvature; a conifer's fronds (the
+    leader, the whorls' with the light's slope, a pine cap's lit as its ball) scaled as the mockup draws them."""
+    import p3d_sapling as SAP
+    out = []
+    reach = []
+    if key == 'oak' or key in BROADLEAF:
+        parts = SAP.broadleaf_parts(key, stage, v)
+        cb, rad = parts['middle'], parts['radii']
+        for p, u, j, flip0 in parts['leaves']:
+            n = SAP.unit((p - cb) / rad ** 2)
+            r, k = divmod(j, LEAF_ROW)
+            m = 8 + 8 * r + k + (LEAF_ROW if flip0 else 0)
+            way = int(round((u[0] + 1.0) * 127.5)) + 256 * int(round((u[2] + 1.0) * 127.5))
+            out.append([*p, *n, m, float(way)])
+            reach.append(p)
+    else:
+        SAP.conifer_species(key)
+        parts = SAP.conifer_parts(key, stage, v)
+        Lm = parts['Lc']
+        UP = np.array([0.0, 1.0, 0.0])
+        for root, way, ln, top, hy, cap in parts['fronds']:
+            sc = ln / Lm
+            if cap is not None:
+                e = np.cross(way, UP); e /= np.linalg.norm(e)
+                o = [int(round(float(x))) for x in np.linalg.solve(np.stack([way, e, UP], 1), cap[0] - root)]
+                r2 = int(round(2 * cap[1]))
+                out.append([*root, *way, sc, 0.0, r2, r2, *o])
+            else:
+                a = math.radians(min(85.0, 45.0 + 25.0 * hy))
+                out.append([*root, *way, sc, 1.0 if top else 0.0, 0.0, a])
+            for q in (0.0, 0.5, 1.0):
+                reach.append(root + way * ln * q)
+    tubes = []
+    for k, tb in enumerate(parts['tubes']):
+        idx = rings(tb.C, tb.r, *RING_STEP['limb'])
+        idx = idx[tb.r[idx] >= YOUNG_MIN_R]
+        if len(idx) < 2: continue
+        along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(BARK_ROWS)
+        tubes += tube_quads(tb.C[idx], tb.r[idx], sides_of(float(tb.r[idx].max()), 'limb'), along0=along0, wide=True)
+        reach += list(tb.C[idx])
+    return dict(size=0.0, stage=stage, variant=v, cards=out, core=[], tubes=tubes,
+                reach=tight_spheroid(np.array(reach), 4.0))
+
+
+def with_leaf_rows(lines, rows):
+    """volume.yaml's lines with the sapling leaf rows under its 8 leaf modules in its codes (the rows there before
+    replaced): its bark map and its lumps' maps lower as many rows, `modules` counting the rows' modules."""
+    S = rows.shape[1] // (2 * LEAF_ROW)
+    i = next(k for k, l in enumerate(lines) if l.startswith('codes: '))
+    w, h, data = lines[i][len('codes: ['):-1].split(', ')
+    img = np.frombuffer(base64.b64decode(data.strip('"')), np.uint8).reshape(int(h), int(w), 4)
+    mi = next(k for k, l in enumerate(lines) if l.startswith('modules: '))
+    mod = [float(x) for x in lines[mi][len('modules: ['):-1].split(', ')]
+    before = (int(mod[5]) // 8 - 1) * S if mod[5] > 8 else 0
+    width = max(img.shape[1], rows.shape[1])
+    out = np.zeros((img.shape[0] - before + rows.shape[0], width, 4), np.uint8)
+    out[:S, :img.shape[1]] = img[:S]
+    out[S:S + rows.shape[0], :rows.shape[1]] = rows
+    out[S + rows.shape[0]:, :img.shape[1]] = img[S + before:]
+    shift = rows.shape[0] - before
+    lines = list(lines)
+    lines[i] = 'codes: [%d, %d, "%s"]' % (out.shape[1], out.shape[0], b64(out))
+    mod[5] = 8 + 8 * (rows.shape[0] // S)
+    lines[mi] = 'modules: [%s]' % ', '.join('%g' % round(x, 4) for x in mod)
+    for name in ('bark', 'maps'):
+        k = next((k for k, l in enumerate(lines) if l.startswith(name + ': ')), None)
+        if k is None: continue
+        xs = lines[k][len(name) + 3:-1].split(', ')
+        xs[1] = '%d' % (int(xs[1]) + shift)
+        lines[k] = '%s: [%s]' % (name, ', '.join(xs))
+    return lines
+
+
+def write_sapling(repo, key, looks):
+    """The saplings' looks put into the species' volume.yaml as it is (its block `sapling` replaced or added: stage 0's
+    variants, then stage 1's), a broadleaf's leaf rows into its codes (with_leaf_rows)."""
+    path = os.path.join(repo, 'content', 'plants', key, 'tree', 'volume.yaml')
+    lines = open(path).read().split('\n')
+    if lines and lines[-1] == '':
+        lines.pop()
+    if key == 'oak' or key in BROADLEAF:
+        lines = with_leaf_rows(lines, leaf_rows('122' if key == 'oak' else broadleaf_leaves(key)[0]))
+    if 'sapling:' in lines:
+        a = lines.index('sapling:')
+        b = a + 1
+        while b < len(lines) and lines[b].startswith(' '):
+            b += 1
+        lines = lines[:a] + lines[b:]
+    lines += looks_block('sapling', key, looks, 200)
+    with open(path, 'w') as fh:
+        fh.write('\n'.join(lines) + '\n')
+    for lk in looks:
+        print(key, 'sapling', lk['stage'], lk['variant'], 'cards', len(lk['cards']), 'tubes', len(lk['tubes']),
+              'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
 
 
 NAMES = {'oak': 'p3d_ball.py, job %s' % OAK_JOB, 'spruce': 'p3d_spruce.py, job %s' % SPRUCE_JOB,
@@ -1498,6 +1641,15 @@ def main():
     args = [a for a in sys.argv[2:] if not a.startswith('--')]
     only_young = '--young' in sys.argv
     keys = args[0].split(',') if args else list(KEYS)
+    if '--sapling' in sys.argv:
+        for key in keys:
+            if key in BARE + WILLOW + PALMS:     # no sapling of the dead tree; the willow's and the palms' none yet
+                continue
+            with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
+                looks = pool.starmap(sapling_look, [(key, st, v, None) for st in range(SAPLING_STAGES)
+                                                    for v in range(VARIANTS)], chunksize=1)
+            write_sapling(repo, key, looks)
+        return
     for key in keys:
         # a fresh process for the drawing and for each look: the generator's modules keep state (conifer21.CSPEC,
         # its patched methods, R.SHAPES), and a species must not inherit another's

@@ -204,7 +204,15 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   higher over the ground than the grown tree's scaled down, so its stem shows, the stem kept down to 0.3 px of radius
   and as wide as the mockup draws it); `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk
   mesher and Foliage leave its stem and crown out while the switch is on (`Trunks.young_3d`, `young_drawn`; turning
-  the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). Each tree grows its own
+  the switch builds the chunks holding young trees again, `ChunkStreamer.refresh_trees`). So has its sapling (the
+  sprout and the shoot, `Plants.stage`; `volume.yaml`'s block `sapling`, `export_p3d.py --sapling`, the approved
+  `p3d_sapling.py` mockup): a stem and twigs as tubes, a broadleaf's leaves one by one (each a clump card of a module
+  holding one leaf, the leaf rows under the style's 8 modules in the codes; the shader turns the leaf's way, packed in
+  its word, with the tree and mirrors the drawing where the way has turned to the other side of the screen, and lifts
+  no leaf nor curves its light), a conifer's leader and whorls of short fronds (the pine's caps lit as balls);
+  `TreeVolumes.build` lays one on each bed of the chunk holding a sapling not grown a young tree yet
+  (`TreeVolumes.sapling_look`, the species `Growth.sapling_tree`), and Foliage leaves its picture out while the switch
+  is on (`Trunks.sapling_3d`, `sapling_drawn`). Each tree grows its own
   height (`Growth.own_scale`: its look x 0.85 .. 1.15 by its column in 15 steps, the user's pick 3Б, 2026-11-29): `build` lays its
   corners that much farther from its foot (its normals only turned) and tells the shader the step beside the turn in
   COLOR's alpha, and the shader grows with it what CUSTOM keeps in the look's sizes (a corner's height over the foot,
@@ -214,7 +222,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   a leaf keeps its pixels; `crown_rings` gives the sun's shafts the look's rings grown as much. The pictures, the
   crown's cells and the trunk's ring keep the look's own size until the 3D
   trees are the only ones (the plan's step 6). The shots that set the 3D trees against their mockups (`young-`,
-  `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
+  `young-…-p<stage>` for the saplings, `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts; `tracks.gd` —
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that
