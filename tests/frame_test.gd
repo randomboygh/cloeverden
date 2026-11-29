@@ -764,11 +764,17 @@ func _run() -> void:
 		and report.contains("scripts ") and report.contains(", world ") and report.contains("Earlier starts:")
 		and report.contains("Server: in the game (loop), requests ") and main.net.requests > 0
 		and report.contains("## Journal\n") and report.contains(" D* act: "), "the full report tells the moment: %s" % report.left(3000))
-	# Internal text: English whatever the game's language (here Russian), no keys, no Cyrillic.
+	# Internal text: English whatever the game's language (here Russian), no keys, no Cyrillic,
+	# up to the journal: it quotes the messages as the player saw them, and the marks hold
+	# the player's own words.
 	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
-	_check(cyrillic.search(report) == null and report.contains(", %s, " % main.clock.SEASON_IDS[main.clock.season])
+	var russian := []
+	for line: String in report.get_slice("## Journal\n", 0).split("\n"):
+		if cyrillic.search(line) != null:
+			russian.append(line)
+	_check(russian.is_empty() and report.contains(", %s, " % main.clock.SEASON_IDS[main.clock.season])
 		and report.contains("Weather: %s" % main.clock.WEATHERS[main.clock.weather].id),
-		"the full report is in English in a Russian game: %s" % cyrillic.search(report).get_string() if cyrillic.search(report) != null else "")
+		"the full report is in English in a Russian game: %s" % [russian])
 	# «Аналитика» alone is anonymous: no world, no place, no server's address, no actions.
 	log_page.open("analytics")
 	var anon: String = log_page._shown_text

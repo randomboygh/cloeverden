@@ -75,7 +75,9 @@ tabs of `DiagReport.TABS`, as tall as the settings, a long tab scrolling; their 
 Under the tabs: «Copy tab» (the tab), «Copy all» (`DiagReport.page_text`: a header `# Survivium <version> ·
 <commit> · <date>: analytics|full report, <now> (started …)`, then each tab under `## <Heading>`; «Detailed data»
 copies the analytics' tabs too, so one paste tells everything), «Share» (the browser's `navigator.share`). The
-copied text is in English (internal text) and reads whole in a chat with Claude or an issue.
+copied text is in English (internal text) and reads whole in a chat with Claude or an issue; only the journal's
+quotes of the messages shown (a key, or the line as the player read it) and the marks' words keep the player's
+language.
 
 After a crash (`LastLog.crashed`) the main menu offers «Crash log», with consent only: «Analytics» on «Last run».
 
