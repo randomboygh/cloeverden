@@ -2,9 +2,9 @@ extends RefCounted
 ## The trees drawn in 3D (the pseudo-3D trees, plan step 2: the library's planning/trees-pseudo-3d/plan.md): a species
 ## whose look.yaml names a `volume` file (tools/art/trees/src/export_p3d.py, from its approved mockup) is drawn, while
 ## the «Отладка» switch is on (`on`, Settings.volume_trees), as its tree laid out in 3D instead of its pictures
-## (TreeSprites): its crown's leaf clumps, fronds or hanging bunches (the willow's) as cards, the dark core inside the
-## crown and the trunk, the limbs
-## and the roots as meshes, all of a chunk's trees one mesh (build) of two surfaces, the crowns' and the wood's, drawn
+## (TreeSprites): its crown's leaf clumps, fronds or hanging bunches (the willow's) as cards, a palm's leaves as strips
+## along their blades, the dark core inside the crown (a palm's heart) and the trunk, the limbs and the roots as
+## meshes, all of a chunk's trees one mesh (build) of two surfaces, the crowns' and the wood's, drawn
 ## by tree_volume.gdshader (its light, the sun's shadow, the wind, the window round the player, the fog): the crowns by
 ## the shader as it is, the wood by its TUBES copy, whose next pass (TUBES and OUTLINE) draws the outline round all
 ## the wood together, and their shadows by its CASTER copy into the sun's shadow map (variant). A species without the

@@ -119,8 +119,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   2 and 4 of the library's `planning/trees-pseudo-3d/plan.md`), behind the switch «Trees in 3D» of «Testing» → «Debug»
   (`Settings.volume_trees`, off by default; a playtest switch, kept in developer mode): a species whose `look.yaml`
   names a `volume` file (`volume.yaml`, written by `tools/art/trees/src/export_p3d.py` from its approved mockup: the
-  oak, the spruce, the fir, the larch, the pine, the broadleaf species from the linden to the mangrove, and the dead
-  tree, wood alone) is drawn as its tree laid out in 3D instead of its pictures, which
+  oak, the spruce, the fir, the larch, the pine, the broadleaf species from the linden to the mangrove, the dead tree,
+  wood alone, the willow and the two palms) is drawn as its tree laid out in 3D instead of its pictures, which
   leave it out (`TreeSprites.build`'s `drawn`; a felled one still falls as its picture, `TreeHits`). The files are read
   the first time the switch is on (`switch`, `use_materials`). Each look's mesh comes ready (its corners in the tree's
   own frame, 4 a quad, its crown's quads before its wood's): a chunk's trees are those turned by their turn and moved to
@@ -144,12 +144,22 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   atlas, its drawings side by side in rows at most `ATLAS_W` wide), a frond (a conifer's one frond
   drawing laid along its branch, `FROND_LIFT` nearer the camera along the view's ray than its place, as the mockup's
   fronds hide the wood up to 2 px of height + depth behind them, or a thin trunk's top and a pine's twigs peep through;
-  a pine's fronds in tufts at its twigs' ends, a tuft lit as its umbrella's ball), the dark core inside the crown (the
-  export leaves out the stretch of a cone's trunk inside it, which the core hides in the mockup), a tube (the trunk, a
+  a pine's fronds in tufts at its twigs' ends, a tuft lit as its umbrella's ball), a willow's hanging bunch (a card of
+  one of its 72 bunch drawings at its anchor on the bell, lit by the mockup's strands' rule; under its sector's void
+  line it has no backing and a far bunch shows its inner side there, the voids of the mockup), a palm's leaf (a strip of
+  quads along its blade at the mockup's surface, as wide as the mockup's raster covers it, `PALM_MARGIN` of the export,
+  the frond's teeth cut by the shader; lit by the mockup's rule, `palm_tone`: a fan's lit rim, inner ribs and core, a
+  frond's fall from its rachis, read at the pixel's corner nearest the camera as the mockup's raster keeps the nearest
+  sample: 89–91 % of the mockup's pixels within half a step), the dark core inside the crown (the export leaves out the
+  stretch of a cone's trunk inside it, which the core hides in the mockup; the willow's dark mass one flat step down to
+  the void lines, a palm's heart a flat dark ball that keeps its colour through the seasons), a tube (the trunk, a
   limb, a root, its bark read from the species' bark map round and along it, its rim and halftones as the pictures'
   bark; a pine's wood a band darker where its own crown stands between it and the sun, as the mockup shades it: the
   export finds it for 16 suns round the tree, `CROWN_SHADE_AZ`, since the casters sunk to the spheroid's far side leave
-  the wood inside the crown lit; the dead tree's twigs, a tube's bit 4, keep an outline down to `TWIG_OUTLINE_R` of
+  the wood inside the crown lit; the willow's and the palms' wood the same; a palm's trunk, a tube's bit 16, is its
+  scales' map at any thickness, lit 0 or a band darker with no halftones, its spikes and root nubs short tubes drawn
+  wholly in the outline's tone off the trunk, left out of the wood's own pass; the dead tree's twigs, a tube's bit 4,
+  keep an outline down to `TWIG_OUTLINE_R` of
   radius instead of `OUTLINE_R`, or they read as a haze, as in the mockup; its tubes are exported as wide as the
   mockup draws them, `export_p3d.wide_r`: a twig a pixel wider, so that it keeps a pale middle within its outline, and
   a prism of 3 faces as wide on average as a round tube). The wood is drawn by the shader's `TUBES` copy a pixel
@@ -184,9 +194,11 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   each narrower than the one under it): the spruce mockup's 2nd and 3rd tiers widened to the lowest one's width over a
   narrow 4th read as a missing tier, its place in shade. A dense wood's chunk is ~10–13 thousand corners of oaks and
   spruces, up to ~22 thousand in a pine wood (a thick pine is 1163 quads, a thick spruce 658, a thick maple ~1100, a
-  thick ceiba ~1200–1280, the other broadleaf species 370–670), 1–3.4 ms to build on a PC (the pictures' ~0.2 ms); a
-  pine wood or a taiga in view is ~1.15 million corners, ~80 MB. The 18 species' `volume.yaml` are ~15 MB of text.
-  The young tree (`Growth.place_young`, a sapling grown) of every species but the dead tree has 3D looks too, one a
+  thick ceiba ~1200–1280, the other broadleaf species 370–670, a thick willow 865, a thick feather palm 986, a thick fan
+  palm 462), 1–3.4 ms to build on a PC (the pictures' ~0.2 ms); a pine wood or a taiga in view is ~1.15 million
+  corners, ~80 MB. The 21 species' `volume.yaml` are ~23 MB of text.
+  The young tree (`Growth.place_young`, a sapling grown) of every species but the dead tree, the willow and the palms
+  (theirs stay pictures for now) has 3D looks too, one a
   variant (`volume.yaml`'s last block `young`, `export_p3d.py --young`: the species' recipe at size 0.16, its crown
   higher over the ground than the grown tree's scaled down, so its stem shows, the stem kept down to 0.3 px of radius
   and as wide as the mockup draws it); `TreeVolumes.young` draws one where `Growth.young_look` finds it, and the trunk

@@ -1,6 +1,6 @@
 """Plan steps 2 and 4 of the pseudo-3D trees (the library's planning/trees-pseudo-3d/plan.md): the oak, the spruce, the fir,
-the larch, the pine, the broadleaf species, the dead tree and the willow as their approved mockups build them, written as the data
-the game draws them from in 3D (src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader):
+the larch, the pine, the broadleaf species, the dead tree, the willow and the palms as their approved mockups build them,
+written as the data the game draws them from in 3D (src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader):
   oak     p3d_ball.py's job gifc: the crown one bumpy body (Ball), the leaf clumps set over it (Ball.place), the dark
           core the same body x 0.92, lit leaf by leaf by the body's normal where the leaf lies (the game's shader keeps
           the rule: p3d_ball.job, light 'mix', fn 'lin', SM5);
@@ -30,6 +30,12 @@ the game draws them from in 3D (src/client/world/tree_volumes.gd, shaders/tree_v
           anchor (hangmod22's, all 72 in the codes: willow_codes), lifted WILLOW_LIFT x the oak's clumps' lift; the
           dark mass the bell x 0.92 down to each sector's void line (willow22's voids, its own height a sector), one
           flat step; the trunk, limbs and roots as tubes in the bell's shade (willow_shades, as the pine's crown_shades).
+  palm, fan_palm  p3d_willow_palms.py's palm_NN, fan_palm_NN (approved 2026-11-29 with the willow): palmtree22's palm
+          (the game's pictures' seed) with no depth squash, each leaf (palm22.Leaf) a strip of quads along its blade
+          (palm_leaf_quads), its light the mockup's rule (the shader's palm_tone: a fan's lit rim, inner ribs and core,
+          a frond's fall from its rachis, its teeth cut by the shader); the heart a flat dark ball; the trunk one tube
+          of palmtree22's scales (palm_scales) in the crown's shade (palm_shades), its spikes and root nubs short tubes
+          drawn in the outline's tone.
 The trunk, the limbs and the roots are tubes as p3d_tubes.py (plan step 1) lays them: the generator's limbs in the true
 frame, the trunk's foot carried down into the ground widening as the reference's foot, feet25's roots shorter and
 thicker at the trunk ('short'), the crowns lowered (LOWER) so that the trunk shows as tall as approved.
@@ -60,7 +66,8 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
           drawing's size and anchor (an odd drawing is mirrored: its anchor's x is w - 1 - this), how many, how many a
           row; with `lift` (its bunches' lift over the bell, a part of the oak's LIFT)
   bark: [x, y, w, h]  where the bark map is in `codes` (p3d_tubes.bark_wrap: red the relief 0..4, 0..2 a crevice, 3 a
-          plate, 4 a plate's raised edge; w columns round a tube, a row a px along it, wrapping)
+          plate, 4 a plate's raised edge; w columns round a tube, a row a px along it, wrapping; a palm's: its scales,
+          palm_scales, red palmtree22's relief, one scale round in its columns, PALM_ROWS rows a row of scales)
   maps: [x, y, cols, count, up, down]  a broadleaf's: where its crown lumps' normal maps are in `codes` (lump_maps:
           MAP_N texels square each, cols a row; variant 0's lumps, then variant 1's): a lump's outward normal by the way
           from its middle in its own frame (the way's height over the middle / up, under it / down: its lumps' heights
@@ -74,13 +81,15 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
     nrm     x, y, z: a clump's body normal (a broadleaf's: the way from its lump's middle), a frond's direction, a
             bunch's bell normal, the core's and the tubes' normals
     uv      a clump's corner (0 / 1, 0 / 1), a frond's (along the rachis -0.08 / 1.08, across -1 / 1), a tube's bark
-            (around 0..1; along px, from the tube's own row of the bark map)
+            (around 0..1; along px, from the tube's own row of the bark map), a palm leaf's (along it 0..1, across -1..1)
     custom  kind + 8 x its bits (0 a clump + 8 x its module, 1 a frond + 8 x (1 the leader + 2 a frond of an inner ring
             + 4 a pine's tuft, lit as its umbrella's ball), 2 the oak's core (a broadleaf's; + 8 x 1 one flat step,
             its next number: the willow's dark mass), 3 the spruce's core (the
-            fir's, the larch's), 4 a tube + 8 x (1 its bark's relief down to RELIEF_LOW: the pine's trunk, + 2 in its
-            own crown's shade: the pine's wood and the willow's, + 4 a twig outlined thinner: the dead tree's), 6 a
-            willow's bunch + 8 x its drawing), then a clump's curvature
+            fir's, the larch's; + 8 x 2 an evergreen's: the palm's heart), 4 a tube + 8 x (1 its bark's relief down to
+            RELIEF_LOW: the pine's trunk, + 2 in its own crown's shade: the pine's wood, the willow's and the palm's, + 4
+            a twig outlined thinner: the dead tree's, with 16 a palm's spike or root nub, + 16 a palm's wood: its
+            scales), 6 a willow's bunch + 8 x its drawing, 7 a palm leaf + 8 x (1 a leaf of the lower layer, a step
+            darker, + 2 a fan's)), then a clump's curvature
             (the oak's: how fast the body's normal turns across it, 1 / px; a broadleaf's word: its lump's map, an index
             of `maps`, x 4096 + its distance from the lump's middle in 1/16 px, its nrm the way from there) and its own
             random, a bunch's void depth (px its anchor is over its sector's void line: its rows further under the
@@ -91,7 +100,10 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             ground; the shader finds the foot's level from it). A pine's tuft packs whole numbers into its two (exact in
             a float32): its scale x 64 + 256 x its umbrella's ellipse half width on the screen (px x 2) + 65536 x its
             half height (px x 2); and where the umbrella's middle is from the frond's root, (a, b, c) px along the
-            frond's direction, its side (direction x up) and up, each + 128: a + 256 b + 65536 c (ball()).
+            frond's direction, its side (direction x up) and up, each + 128: a + 256 b + 65536 c (ball()). A palm
+            leaf's two: its normal at its middle (palm_leaf_words: (n + 1) x 127.5 as x + 256 y + 65536 z) and its
+            angle round the axis (1024ths of a turn) + 1024 x its teeth's phases (64ths, the left side's + 64 x the
+            right's; 0 a fan's).
 
   young   as `looks`, the young tree's 2 looks (variant 0, 1), the last block of the file
 Run from tools/art/trees/src:  python3 export_p3d.py [repo root] [oak,spruce,fir,...: KEYS] [--young]
@@ -126,7 +138,7 @@ BARK_SEED = {'oak': 7, 'spruce': 11, 'fir': 13, 'larch': 17, 'pine': 19, 'linden
              'maple': 37, 'red_maple': 41, 'apple': 43, 'cherry': 47, 'bird_cherry': 53, 'rowan': 59, 'acacia': 61,
              'ceiba': 67, 'mangrove': 71, 'deadwood': 73, 'willow': 79}
 KEYS = ('oak', 'spruce', 'fir', 'larch', 'pine', 'linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry',
-        'bird_cherry', 'rowan', 'acacia', 'ceiba', 'mangrove', 'deadwood', 'willow')
+        'bird_cherry', 'rowan', 'acacia', 'ceiba', 'mangrove', 'deadwood', 'willow', 'palm', 'fan_palm')
 BALL_VIEWS = 48             # the camera turns an umbrella's ellipse is measured at (ball())
 SHADE_SUN = 0.40            # the pine's wood's crown shade: the sun this high (export_pr2.sun_at, the mockup's GIF_SUN:
 SHADE_AZ = 16               # 47 degrees) at this many azimuths round the tree (crown_shades)
@@ -1071,11 +1083,222 @@ def willow_shades(t, tubes):
     return out
 
 
+# ------------------------------------------------------------------ the palms (step 4, the last family)
+PALMS = ('palm', 'fan_palm')
+PALM_SEG = 3.0              # a leaf's strip: a quad along its blade about this many px long, at least PALM_SEGS_MIN
+PALM_SEGS_MIN = 8           # (palm_s: closer toward its end, the n-th of m at s = 1 - (1 - n / m) ^ PALM_TIP; from 16
+PALM_TIP = 1.5              # a frond down to 10, the mockup's light held within half a step on 89 % of the pixels)
+PALM_ACROSS = {'fan': (-1.0, 0.0, 1.0), 'feather': (-1.0, -0.5, 0.0, 0.5, 1.0)}   # and its corners across the blade
+                            # (v): a frond's arch is steep (palm22.Leaf.arch 0.6), its light falls from its rachis
+PALM_MARGIN = {'fan': 0.15, 'feather': 0.25}   # px a leaf's strip is wider each side than its blade: the mockup's
+                            # raster counts a pixel a quarter covered by its samples (palm22.Crown.raster), a frond's
+                            # at 0.42 of it (palm_leaf), so its leaves come about this much wider than their geometry
+PALM_COLS = 32              # the scales' map (palm_scales): one scale round in its columns, two rows of scales along
+PALM_ROWS = 16              # (every other row half a scale aside), PALM_ROWS rows a row of scales
+PALM_RING = (3.0, 7.0)      # px along the trunk between its rings: under its crown (PALM_RING_TOP px from its top:
+PALM_RING_TOP = 24.0        # its crown's shade), below it
+PALM_BIT = 16               # a tube's bit: the palm's wood (its scales at any thickness, lit 0 / -1, no halftones;
+                            # with TWIG_BIT a spike or a root nub, all of it in the outline's tone off the trunk)
+SPIKE_MIN_R = 0.5           # a spike's radius as the shader reads it: its outline reaches down to TWIG_OUTLINE_R
+CORE_EVERGREEN = 2          # a core's bit: an evergreen's (the palm's heart), its colours hardly change with the seasons
+HEART_ROUND = (8, 6)        # the heart's quads round it and up it
+
+
+def palm_build(key, s, v):
+    """The look's palm as the game's pictures build it (export_pr3.build_palm: seed 11 + 7 v), its depth not squashed
+    (p3d_willow_palms.palm_3d: ZS 1), in its own frame (the trunk's foot at the origin, its crown's middle C)."""
+    import palmtree22 as PT2, palm22 as P
+    PT2.ZS = P.ZS = 1.0
+    p = PT2.Palm('feather' if key == 'palm' else 'fan', s, seed=11 + 7 * v)
+    p.crown = P.Crown(p.leaves, W=p.W, H=p.H, ox=p.ox, oy=p.oy, C=p.trunk.top(), zs=1.0)
+    return p
+
+
+def palm_s(segs, tip=PALM_TIP):
+    """The places along a leaf (s 0..1) its strip's rings are at: closer toward its end, where its width falls."""
+    return 1.0 - (1.0 - np.arange(segs + 1) / segs) ** tip
+
+
+def palm_leaf_quads(lf, C, ss=None, vs=None, margin=None):
+    """A palm leaf (palm22.Leaf from the crown's middle C) as a strip of quads along its blade: its corners at (s, v) of
+    its surface as palm22.Crown.raster samples it (as finely: the blade's middle line is summed along it), the frond's
+    teeth left out (the shader cuts them: palm_teeth), as wide as the mockup's raster covers it (`margin` px more each
+    side: PALM_MARGIN, a pixel the leaf covers at the mockup's share or more is drawn), each with the surface's normal
+    there (palm22.normals: the upper side) -> quads of 4 corners [x, y, z, nx, ny, nz, s, v] (px, the palm's own
+    frame; v +-1 at the widened edges)."""
+    import palm22 as P
+    ss = palm_s(max(PALM_SEGS_MIN, int(round(lf.L / PALM_SEG)))) if ss is None else ss
+    vs = PALM_ACROSS[lf.kind] if vs is None else vs
+    margin = PALM_MARGIN[lf.kind] if margin is None else margin
+    teeth = lf.teeth
+    lf.teeth = 0
+    ns = int(lf.L * 2.2 * P.SS) + 8
+    nv = int(lf.W * 2 * 2.2 * P.SS) + 8
+    C = np.asarray(C, float)
+    sf, vf, Q = lf.surface(C, ns, nv)
+    N = P.normals(Q)
+    lf.teeth = teeth
+    Pa, _, n0, _ = lf.axis(C, sf)
+    cs = np.array([math.sin(math.radians(lf.phi)), 0.0, math.cos(math.radians(lf.phi))])
+    assert not lf.roll and not lf.fold
+    w = lf.W * lf.width(sf)
+    si = np.round(np.asarray(ss) * (ns - 1)).astype(int)
+    vi = np.round((np.asarray(vs) + 1.0) / 2.0 * (nv - 1)).astype(int)
+
+    def corner(i, j):
+        v = vf[j]
+        x = Pa[i] + v * (w[i] + margin) * cs - lf.arch * v * v * w[i] * n0[i]
+        return [*x, *N[i, j], sf[i], v]
+    quads = []
+    for a in range(len(si) - 1):
+        for b in range(len(vi) - 1):
+            quads.append([corner(i, j) for i, j in ((si[a], vi[b]), (si[a + 1], vi[b]), (si[a + 1], vi[b + 1]),
+                                                     (si[a], vi[b + 1]))])
+    return quads
+
+
+def palm_leaf_words(lf, C):
+    """What the shader lights a leaf by, whole numbers exact in a float: its middle's normal (palm22.leaf_base's:
+    palm22.normals of its 3 x 3 surface, at its middle) as (n + 1) x 127.5 in three bytes; its azimuth (1024ths of a
+    turn) + 1024 x its teeth's two phases (the frond's sides, 64ths: palm22.Leaf.surface's random)."""
+    import palm22 as P
+    _, _, Q = lf.surface(np.asarray(C, float), 3, 3)
+    n = P.normals(Q)[1, 1]
+    b = np.clip(np.round((n + 1.0) * 127.5), 0, 255).astype(int)
+    nw = int(b[0]) + 256 * int(b[1]) + 65536 * int(b[2])
+    ph = np.random.default_rng(lf.seed).uniform(0, 1, 2) if lf.teeth else np.zeros(2)
+    pq = np.round(ph * 64).astype(int) % 64
+    aw = (int(round(lf.phi / 360.0 * 1024)) % 1024) + 1024 * (int(pq[0]) + 64 * int(pq[1]))
+    return float(nw), float(aw)
+
+
+def palm_scales():
+    """The palm's bark: palmtree22.relief's diamond scales (1 the crevice, 2 the body, 3 its lifted upper rim) as a
+    map of one scale round (PALM_COLS columns) and two rows of scales along (PALM_ROWS rows each): a tube of the
+    palm's wood (PALM_BIT) gives its bark's place as scales round and the map's rows along (palm_trunk)."""
+    import palmtree22 as PT2
+    U, V = np.meshgrid((np.arange(PALM_COLS) + 0.5) / PALM_COLS, (np.arange(2 * PALM_ROWS) + 0.5) / PALM_ROWS)
+    rel, _, _, _ = PT2.relief(U, V)
+    out = np.zeros((2 * PALM_ROWS, PALM_COLS, 4), np.uint8)
+    out[..., 0] = rel
+    out[..., 3] = 255
+    return out
+
+
+def palm_trunk(p, key, tb):
+    """The trunk (p3d_willow_palms.palm_tubes' tube) as quads every PALM_RING px along (closer under the crown, where
+    its shade falls, and where it bends), its faces round it in the
+    tube's own frame (p3d_tubes.Tube: carried along from x, as the mockup reads the bark's angle in), its bark's place
+    as the scales round (palmtree22's count of them round this trunk and its phase) and the map's rows along (its rows
+    of scales PALM_PV px apart at the approved size, as the mockup's, the smaller trunks' as their own)."""
+    import palmtree22 as PT2, p3d_willow_palms as WP
+    tr = p.trunk
+    n_around = max(4, int(round(2 * math.pi * float(np.mean(tr.radius(np.linspace(0, 1, 50)))) / tr.pu)))
+    pv = tr.pv * WP.PALM_PV[key] / PT2.make_trunk(p.kind, 1.0).pv
+    arc = tb.v - tb.v[0]
+    idx = [0]
+    for i in range(1, len(tb.C) - 1):
+        if arc[i] - arc[idx[-1]] >= PALM_RING[int(arc[-1] - arc[i] > PALM_RING_TOP)] \
+                or float(tb.T[i] @ tb.T[idx[-1]]) < TUBE_BEND:
+            idx.append(i)
+    idx.append(len(tb.C) - 1)
+    sides = sides_of(float(tb.r.max()), 'trunk')
+    out = []
+    for a in range(len(idx) - 1):
+        for j in range(sides):
+            q = []
+            for i, jj in ((idx[a], j), (idx[a + 1], j), (idx[a + 1], j + 1), (idx[a], j + 1)):
+                th = math.tau * jj / sides
+                nv = math.cos(th) * tb.E1[i] + math.sin(th) * tb.E2[i]
+                P_ = tb.C[i] + tb.r[i] * nv
+                q.append([*P_, *nv, jj / sides * n_around + tr.phase, float(tb.v[i]) / pv * PALM_ROWS, float(tb.r[i]),
+                          PALM_BIT + 2])
+            out.append(q)
+    return out
+
+
+def palm_shades(p, quads):
+    """Each corner of the palm's trunk with its crown's shade as the mockup has it (palmtree22.ShadowMap of the leaves,
+    as far as 14 x k px from the trunk: palm leaves let the light through, only the crown right over the trunk shades
+    it), for a sun SHADE_SUN high at SHADE_AZ azimuths round the tree in its own frame, packed as crown_shades packs
+    the pine's."""
+    import export_pr2 as E2, render7 as R, palmtree22 as PT2
+    L0 = R.norm(E2.sun_at(SHADE_SUN))
+    el = math.asin(L0[1])
+    lp = PT2.leaf_points(p.crown)
+    P = np.array([c[:3] for q in quads for c in q])
+    bits = np.zeros(len(P), np.int64)
+    for i in range(SHADE_AZ):
+        a = math.tau * i / SHADE_AZ
+        L = np.array([math.cos(el) * math.cos(a), math.sin(el), math.cos(el) * math.sin(a)])
+        bits |= PT2.ShadowMap(lp, L).shaded(P, reach=14 * p.k).astype(np.int64) << i
+    out, j = [], 0
+    for q in quads:
+        qq = []
+        for c in q:
+            ref = int(round(math.atan2(c[2], c[0]) / math.tau * 256)) & 255
+            qq.append(list(c) + [float(ref + 256 * int(bits[j]))]); j += 1
+        out.append(qq)
+    i0 = int(round(math.atan2(L0[2], L0[0]) / math.tau * SHADE_AZ)) % SHADE_AZ
+    print('palm wood corners', len(P), 'in the crown\'s shade at the mockup\'s sun share %.2f'
+          % float(np.mean((bits >> i0) & 1)), flush=True)
+    return out
+
+
+def ball_quads(c, r, nu=HEART_ROUND[0], nv=HEART_ROUND[1]):
+    """A ball of radius r round c as quads, corners [x, y, z, nx, ny, nz]."""
+    out = []
+    for i in range(nv):
+        for j in range(nu):
+            q = []
+            for ii, jj in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
+                th, ph = math.pi * ii / nv - math.pi / 2, math.tau * jj / nu
+                n = np.array([math.cos(th) * math.cos(ph), math.sin(th), math.cos(th) * math.sin(ph)])
+                q.append([*(np.asarray(c, float) + r * n), *n])
+            out.append(q)
+    return out
+
+
+def palm_look(s, v, key):
+    """The palm's look as p3d_willow_palms.palm_3d builds it (the approved mockup, 2026-11-29): each leaf a strip of
+    quads along its blade (palm_leaf_quads) with its words (palm_leaf_words), drawn by the shader by palm22's rules on
+    its own (KIND_PALM); the heart a ball in the crown's middle (one flat step, an evergreen's: the flat core); the
+    trunk a tube of the scales (palm_trunk) in its crown's shade (palm_shades), its spikes and root nubs thin tubes in
+    the outline's tone (PALM_BIT + TWIG_BIT, as wide as the mockup draws them: wide_r)."""
+    import p3d_willow_palms as WP
+    p = palm_build(key, s, v)
+    C = p.crown.C
+    cards, pts = [], []
+    for li, lf in enumerate(p.crown.leaves):
+        nw, aw = palm_leaf_words(lf, C)
+        bits = (1 if lf.layer else 0) + (2 if lf.kind == 'fan' else 0)
+        for q in palm_leaf_quads(lf, C):
+            cards.append([c + [bits, nw, aw] for c in q])
+            pts += [c[:3] for c in q]
+    kw = WP.palm_draw_kw(p)
+    r_h, st_h = kw['heart']
+    r_h = max(r_h * 0.8, WP.HEART_K * float(p.trunk.radius(np.array([1.0]))[0]))
+    core = ball_quads(C, r_h)
+    pts += [c[:3] for q in core for c in q]
+    tubes = WP.palm_tubes(p, key)
+    wood_q = palm_shades(p, palm_trunk(p, key, tubes[0]))
+    for tb in tubes[1:]:
+        idx = np.arange(len(tb.C))
+        idx = np.unique(np.concatenate([idx[::4], [len(tb.C) - 1]]))
+        for q in tube_quads(tb.C[idx], tb.r[idx], sides_of(float(tb.r.max()), 'spike'), flag=PALM_BIT + TWIG_BIT,
+                            wide=True):
+            wood_q.append([c[:8] + [max(c[8], SPIKE_MIN_R), c[9]] for c in q])
+    reach = tight_spheroid(np.array(pts), grow=2.0)
+    print(key, s, v, 'leaves', len(p.crown.leaves), 'strips', len(cards), 'heart', round(r_h, 2), 'tone', st_h,
+          'wood', len(wood_q), flush=True)
+    return dict(size=s, variant=v, cards=cards, core=core, tubes=wood_q, reach=reach, heart=float(st_h))
+
+
 # ------------------------------------------------------------------ writing
 TEX = 16.0                  # px a world unit
 CORNERS = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
 FROND_CORNERS = ((-0.08, -1.0), (1.08, -1.0), (1.08, 1.0), (-0.08, 1.0))
-KIND_CLUMP, KIND_FROND, KIND_CORE, KIND_FLAT_CORE, KIND_TUBE, KIND_BUNCH = 0, 1, 2, 3, 4, 6
+KIND_CLUMP, KIND_FROND, KIND_CORE, KIND_FLAT_CORE, KIND_TUBE, KIND_BUNCH, KIND_PALM = 0, 1, 2, 3, 4, 6, 7
 CORE_FLAT = 1               # a core's bit: one flat step of the ramp (its custom's first), whatever its normal
 
 
@@ -1087,7 +1310,12 @@ def vertices(key, lk, seed):
     pos, nrm, uv, cu = [], [], [], []
     rng = random.Random(seed)
     for c in lk['cards']:
-        if key == 'oak' or key in BROADLEAF:
+        if key in PALMS:
+            # a leaf's strip: its corners as they are, its place on the blade (s, v), its bits and words
+            for x, y, z, nx, ny, nz, s_, v_, bits, nw, aw in c:
+                pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((s_, v_))
+                cu.append((KIND_PALM + 8 * bits, nw, aw, y / TEX))
+        elif key == 'oak' or key in BROADLEAF:
             x, y, z, nx, ny, nz, m, k = c
             r = rng.random()
             for u in CORNERS:
@@ -1116,6 +1344,8 @@ def vertices(key, lk, seed):
     flat = 0.0
     if key in WILLOW:       # the willow's dark mass: the ramp's step 1 all over (the mockup's)
         kind, flat = KIND_CORE + 8 * CORE_FLAT, 1.0
+    if key in PALMS:        # the palm's heart: its flat step (palms22's), an evergreen's
+        kind, flat = KIND_CORE + 8 * (CORE_FLAT + CORE_EVERGREEN), lk['heart']
     for q in lk['core']:
         for x, y, z, nx, ny, nz in q:
             pos.append((x / TEX, y / TEX, z / TEX)); nrm.append((nx, ny, nz)); uv.append((0.0, 0.0))
@@ -1131,6 +1361,13 @@ def with_bark(codes, key):
     """The species' drawing codes with its bark map under them (p3d_tubes.bark_wrap: the relief 0..4 in red, a row a px
     along a tube, W_TEX columns round it): (codes, [x, y, w, h] of the map)."""
     import p3d_tubes as PT
+    if key in PALMS:        # the palm's scales (palm_scales), one scale round and two rows along
+        rel = palm_scales()
+        h, w = codes.shape[:2]
+        out = np.zeros((h + rel.shape[0], max(w, rel.shape[1]), 4), np.uint8)
+        out[:h, :w] = codes
+        out[h:, :rel.shape[1]] = rel
+        return out, [0, h, rel.shape[1], rel.shape[0]]
     rel = PT.bark_wrap(BARK_ROWS, BARK_SEED[key])
     h, w = codes.shape[:2]
     out = np.zeros((h + BARK_ROWS, max(w, PT.W_TEX), 4), np.uint8)
@@ -1153,7 +1390,7 @@ def write(repo, key, codes, place, looks, name):
         big = {lk['variant']: lk for lk in sorted(looks, key=lambda lk: lk['size'])}
         codes, maps = with_maps(codes, [m for v in range(VARIANTS) for m in big[v]['maps']])
     L[-1] = 'codes: [%d, %d, "%s"]' % (codes.shape[1], codes.shape[0], b64(codes.astype(np.uint8)))
-    if key not in BARE:
+    if key not in BARE and key not in PALMS:
         L.append('%s: [%s]' % ('modules' if key == 'oak' or key in BROADLEAF else
                                ('bunches' if key in WILLOW else 'frond'),
                                ', '.join('%g' % round(float(x), 4) for x in place)))
@@ -1223,6 +1460,7 @@ NAMES = {'oak': 'p3d_ball.py, job %s' % OAK_JOB, 'spruce': 'p3d_spruce.py, job %
          'pine': 'p3d_conifers.py, jobs pineC_NN'}
 NAMES.update({k: 'p3d_broadleaf.py, jobs %s_NN' % k for k in BROADLEAF + BARE})
 NAMES['willow'] = 'p3d_willow_palms.py, jobs willow_NN'
+NAMES.update({k: 'p3d_willow_palms.py, jobs %s_NN' % k for k in PALMS})
 
 
 def codes_of(key):
@@ -1230,7 +1468,7 @@ def codes_of(key):
         return oak_codes()
     if key in BROADLEAF:
         return style_codes(broadleaf_leaves(key)[0])
-    if key in BARE:
+    if key in BARE or key in PALMS:
         return np.zeros((0, 0, 4), np.uint8), []
     if key in WILLOW:
         return willow_codes()
@@ -1249,6 +1487,8 @@ def look_of(a):
         return bare_look(s, v, key)
     if key in WILLOW:
         return willow_look(s, v)
+    if key in PALMS:
+        return palm_look(s, v, key)
     return pine_look(s, v, place) if key == 'pine' else spruce_look(s, v, place, key)
 
 
