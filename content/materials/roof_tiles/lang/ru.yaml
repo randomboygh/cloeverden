@@ -18,4 +18,6 @@
 "[materials.materials.roof_green]": "Зелёная черепица"
 
 # content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Черепица"
+"[materials.recipes.roof_green]": "Зелёная черепица"
 "[materials.recipes.roof_slate]": "Сланец"

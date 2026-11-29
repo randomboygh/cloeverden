@@ -125,9 +125,6 @@
 | `tools:wicker_bag` | [tools.items.wicker_bag] | [clothes_and_bags] | [tools.items.wicker_bag.about] | `tools/wicker_bag` | 1. [core.eras.primitive] | 0 / 1 | ок |
 | `tools:workbench` | [tools.items.workbench] | [stations] |  | `tools/workbench` | 1. [core.eras.primitive] | 1 / 99 | ок |
 | `materials:cut_stone` | [materials.items.cut_stone] | [blocks] | [materials.items.cut_stone.about] | `materials/cut_stone` | 1. [core.eras.primitive] | 1 / 5 | ок |
-| `materials:roof_tiles` | [materials.items.roof_tiles] | [blocks] | [materials.items.roof_tiles.about] | `materials/roof_tiles` | 3. [core.eras.bronze] | 1 / 3 | ок |
-| `materials:roof_slate` | [materials.items.roof_slate] | [blocks] | [materials.items.roof_slate.about] | `materials/roof_tiles` | 1. [core.eras.primitive] | 1 / 2 | ок |
-| `materials:roof_green` | [materials.items.roof_green] | [blocks] | [materials.items.roof_green.about] | `materials/roof_tiles` | 3. [core.eras.bronze] | 1 / 2 | ок |
 | `tools:big_chest` | [tools.items.big_chest] | [stations] |  | `tools/big_chest` | 1. [core.eras.primitive] | 0 / 1 | ок |
 | `tools:bloomery` | [tools.items.bloomery] | [stations] |  | `tools/bloomery` | 5. [core.eras.iron] | 1 / 3 | ок |
 | `tools:wooden_bow` | [tools.items.wooden_bow] | [tools] | [tools.items.wooden_bow.about] | `tools/bow` | 1. [core.eras.primitive] | 2 / 2 | ок |
@@ -329,6 +326,9 @@
 | `plants:dye_purple` | [plants.items.dye_purple] | [materials] | [plants.items.dye_purple.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
 | `plants:ash` | [plants.items.ash] | [materials] | [plants.items.ash.about] | `plants/dyes` | 1. [core.eras.primitive] | 0 / 4 | ок |
 | `plants:dye_vat` | [plants.items.dye_vat] | [stations] | [plants.items.dye_vat.about] | `plants/dyes` | 2. [core.eras.bone_leather] | 1 / 1 | предупреждения: 1 |
+| `materials:roof_tiles` | [materials.items.roof_tiles] | [blocks] | [materials.items.roof_tiles.about] | `materials/roof_tiles` | 3. [core.eras.bronze] | 1 / 3 | ок |
+| `materials:roof_slate` | [materials.items.roof_slate] | [blocks] | [materials.items.roof_slate.about] | `materials/roof_tiles` | 1. [core.eras.primitive] | 1 / 2 | ок |
+| `materials:roof_green` | [materials.items.roof_green] | [blocks] | [materials.items.roof_green.about] | `materials/roof_tiles` | 3. [core.eras.bronze] | 1 / 2 | ок |
 | `tools:well` | [tools.items.well] | [stations] | [tools.items.well.about] | `tools/well` | 1. [core.eras.primitive] | 1 / 1 | предупреждения: 1 |
 | `tools:bucket` | [tools.items.bucket] | [materials] | [tools.items.bucket.about] | `tools/well` | 1. [core.eras.primitive] | 1 / 3 | ок |
 | `tools:bucket_full` | [tools.items.bucket_full] | [materials] | [tools.items.bucket_full.about] | `tools/well` | 1. [core.eras.primitive] | 1 / 1 | ок |
@@ -376,7 +376,6 @@
 | `tools:wicker_bag` | [tools.recipes.wicker_bag] | [clothes_and_bags] |  | `tools/wicker_bag` | 1. [core.eras.primitive] | 3 / 0 | ок |
 | `tools:workbench` | [tools.recipes.workbench] | [stations] |  | `tools/workbench` | 1. [core.eras.primitive] | 3 / 0 | ок |
 | `materials:cut_stone` | [materials.recipes.cut_stone] | [blocks] |  | `materials/cut_stone` | 1. [core.eras.primitive] | 3 / 0 | ок |
-| `materials:roof_slate` | [materials.recipes.roof_slate] | [blocks] |  | `materials/roof_tiles` | 1. [core.eras.primitive] | 3 / 0 | ок |
 | `tools:big_chest` | [tools.recipes.big_chest] | [stations] |  | `tools/big_chest` | 1. [core.eras.primitive] | 4 / 0 | ок |
 | `tools:bloomery` | [tools.recipes.bloomery] | [stations] |  | `tools/bloomery` | 3. [core.eras.bronze] | 5 / 0 | ок |
 | `tools:wooden_bow` | [tools.recipes.wooden_bow] | [tools] |  | `tools/bow` | 1. [core.eras.primitive] | 4 / 0 | ок |
@@ -441,7 +440,6 @@
 | `tools:hair_feather` | [tools.recipes.hair_feather] | [clothes_and_bags] |  | `tools/jewellery` | 1. [core.eras.primitive] | 3 / 0 | ок |
 | `tools:kiln` | [tools.recipes.kiln] | [stations] |  | `tools/kiln` | 1. [core.eras.primitive] | 4 / 0 | ок |
 | `tools:brick` | [tools.recipes.brick] | [blocks] |  | `tools/kiln` | 3. [core.eras.bronze] | 3 / 0 | ок |
-| `tools:roof_tiles` | [tools.recipes.roof_tiles] | [blocks] |  | `tools/kiln` | 3. [core.eras.bronze] | 3 / 0 | ок |
 | `tools:charcoal` | [tools.recipes.charcoal] | [materials] |  | `tools/kiln` | 3. [core.eras.bronze] | 3 / 0 | ок |
 | `tools:leather_bag` | [tools.recipes.leather_bag] | [clothes_and_bags] |  | `tools/leather_bag` | 2. [core.eras.bone_leather] | 3 / 0 | ок |
 | `tools:leather_sling` | [tools.recipes.leather_sling] | [tools] |  | `tools/leather_sling` | 2. [core.eras.bone_leather] | 3 / 0 | ок |
@@ -569,8 +567,10 @@
 | `plants:dye_red` | [plants.recipes.dye_red] | [materials] |  | `plants/dyes` | 3. [core.eras.bronze] | 6 / 0 | ок |
 | `plants:dye_blue` | [plants.recipes.dye_blue] | [materials] |  | `plants/dyes` | 3. [core.eras.bronze] | 6 / 0 | ок |
 | `plants:dye_purple` | [plants.recipes.dye_purple] | [materials] |  | `plants/dyes` | 3. [core.eras.bronze] | 6 / 0 | ок |
-| `plants:roof_green` | [plants.recipes.roof_green] | [blocks] |  | `plants/dyes` | 3. [core.eras.bronze] | 4 / 0 | ок |
 | `plants:dye_vat` | [plants.recipes.dye_vat] | [stations] |  | `plants/dyes` | 2. [core.eras.bone_leather] | 6 / 0 | ок |
+| `materials:roof_tiles` | [materials.recipes.roof_tiles] | [blocks] |  | `materials/roof_tiles` | 3. [core.eras.bronze] | 3 / 0 | ок |
+| `materials:roof_green` | [materials.recipes.roof_green] | [blocks] |  | `materials/roof_tiles` | 3. [core.eras.bronze] | 4 / 0 | ок |
+| `materials:roof_slate` | [materials.recipes.roof_slate] | [blocks] |  | `materials/roof_tiles` | 1. [core.eras.primitive] | 3 / 0 | ок |
 | `tools:waterskin_full_from_pot` | [tools.recipes.waterskin_full_from_pot] | [materials] |  | `tools/boiled_water` | 3. [core.eras.bronze] | 5 / 0 | ок |
 | `tools:well` | [tools.recipes.well] | [stations] |  | `tools/well` | 1. [core.eras.primitive] | 6 / 0 | ок |
 | `tools:bucket` | [tools.recipes.bucket] | [materials] |  | `tools/well` | 1. [core.eras.primitive] | 4 / 0 | ок |
@@ -613,9 +613,6 @@
 | `plants:log` | [plants.materials.log] | trunk |  | `plants/wood` | 1 / 1 | ок |
 | `plants:leaves` | [plants.materials.leaves] | crown |  | `plants/wood` | 0 / 0 | ок |
 | `materials:cut_stone` | [materials.materials.cut_stone] |  |  | `materials/cut_stone` | 1 / 1 | ок |
-| `materials:roof_tiles` | [materials.materials.roof_tiles] |  |  | `materials/roof_tiles` | 1 / 1 | ок |
-| `materials:roof_slate` | [materials.materials.roof_slate] |  |  | `materials/roof_tiles` | 1 / 1 | ок |
-| `materials:roof_green` | [materials.materials.roof_green] |  |  | `materials/roof_tiles` | 1 / 1 | ок |
 | `materials:iron_ore` | [materials.materials.iron_ore] | ore |  | `materials/iron` | 1 / 0 | ок |
 | `materials:tin_ore` | [materials.materials.tin_ore] | ore |  | `materials/tin` | 1 / 0 | ок |
 | `materials:gold_ore` | [materials.materials.gold_ore] | ore |  | `materials/gold` | 1 / 0 | ок |
@@ -624,6 +621,9 @@
 | `materials:platinum_block` | [materials.materials.platinum_block] |  |  | `materials/platinum` | 1 / 1 | ок |
 | `materials:silver_ore` | [materials.materials.silver_ore] | ore |  | `materials/silver` | 1 / 0 | ок |
 | `materials:silver_block` | [materials.materials.silver_block] |  |  | `materials/silver` | 1 / 1 | ок |
+| `materials:roof_tiles` | [materials.materials.roof_tiles] |  |  | `materials/roof_tiles` | 1 / 1 | ок |
+| `materials:roof_slate` | [materials.materials.roof_slate] |  |  | `materials/roof_tiles` | 1 / 1 | ок |
+| `materials:roof_green` | [materials.materials.roof_green] |  |  | `materials/roof_tiles` | 1 / 1 | ок |
 
 ## Деревья (`trees`, 21)
 
