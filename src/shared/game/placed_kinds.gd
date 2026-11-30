@@ -195,6 +195,37 @@ static func _middle(boxes: Array, n: int) -> Vector2:
 	return sum / count if count > 0 else Vector2(n, n) * 0.5
 
 
+## Where a body sits on a seat of the voxels `voxels` (a square `n` cells across, see
+## footprint), in each of its cells: the middle of the columns there as high as the seat's
+## most columns stand (its seat, not a chair's back or legs) across the ground, and that
+## height (y), in cells from the cell's corner; Vector3.INF where the cell has none.
+static func seat_spots(voxels, n: int) -> Array:
+	var tops := {}
+	for p: Vector3i in voxels:
+		var key := Vector2i(p.x, p.z)
+		tops[key] = maxi(tops.get(key, 0), p.y + 1)
+	var counts := {}
+	for top: int in tops.values():
+		counts[top] = counts.get(top, 0) + 1
+	var seat := 0
+	for top: int in counts:
+		if counts[top] > counts.get(seat, 0) or counts[top] == counts.get(seat, 0) and top < seat:
+			seat = top
+	var sums := []
+	sums.resize(n * n)
+	sums.fill(Vector3.ZERO)
+	for key: Vector2i in tops:
+		if tops[key] != seat or key.x < 0 or key.y < 0 or key.x >= n * 8 or key.y >= n * 8:
+			continue
+		var i := (key.y >> 3) * n + (key.x >> 3)
+		sums[i] += Vector3(key.x & 7, 1.0, key.y & 7)
+	var out := []
+	for i in n * n:
+		var s: Vector3 = sums[i]
+		out.append(Vector3((s.x / s.y + 0.5) / 8.0, seat / 8.0, (s.z / s.y + 0.5) / 8.0) if s.y > 0.0 else Vector3.INF)
+	return out
+
+
 ## The turn of a thing set down by one looking along `step` (a facing step): its front
 ## to them.
 static func turn_facing(step: Vector2i) -> int:

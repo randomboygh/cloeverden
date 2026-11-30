@@ -534,6 +534,9 @@ const SHOTS := {
 	# Furniture on a floor of planks: a table with stools, a bed, a cupboard, a barrel, a rug.
 	"build-furniture": {"time": 0.4, "season": 1, "furniture": true},
 	# The same, a stool tapped: sat on (the gesture "sit"); the bed tapped: lain in asleep.
+	# Sitting (2026-11-30): chairs, stools and benches in every turn, a figure on each and one on
+	# the ground, the grass hidden; the player sits on the ground too (the gesture).
+	"seats": {"time": 0.4, "season": 1, "seats": true, "gesture": "sit", "hide": ["chunks: grass"]},
 	"sit-stool": {"time": 0.4, "season": 1, "furniture": true, "tap_prop": "tools:stool"},
 	"sleep-bed": {"time": 0.4, "season": 1, "furniture": true, "tap_prop": "tools:wooden_bed"},
 	"sleep-bed-1": {"time": 0.4, "season": 1, "furniture": true, "tap_prop": "tools:wooden_bed", "prop_turn": 1},
