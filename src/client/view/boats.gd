@@ -3,15 +3,18 @@ extends Node3D
 ## VESSEL, VESSEL_GONE): each its item's voxel model on the water, turned the way it last
 ## went, sliding to where the server last put it. The one the player sits in is drawn at
 ## the player's own body (its rower's place, or before the one carried, see
-## ActionsBoat.seat_at), so it never lags behind them. A vessel that names `oars` has two
-## at its oarlocks, swung in time with its rower's strokes (the `row` animation, see
-## stroke) while it goes. `game` is the Main node.
+## ActionsBoat.seat_at), so it never lags behind them. A vessel of `oars` 2 has two at its
+## oarlocks, swung in time with its rower's strokes (the `row` animation, see stroke)
+## while it goes; one of `oars` 1 (a raft) is paddled with one short oar the rower holds
+## (drawn in the figure's `paddle` frames, see paddle_stroke), its blade splashing on one
+## side and then the other. `game` is the Main node.
 
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ActionsBoat := preload("res://src/shared/game/actions_boat.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 
@@ -41,6 +44,10 @@ const AT_OARS := 0.3
 const STERN := 1.3
 const OAR_BLADE := 12.0
 const OAR_PLASH := 0.35
+## Where one oar paddled splashes: this far to the side of the vessel's middle and ahead
+## of it (cells).
+const PADDLE_SIDE := 0.7
+const PADDLE_AHEAD := 0.2
 
 var game
 ## By vessel id: {"node": MeshInstance3D, "item", "at", "turn"} as last told.
@@ -58,6 +65,19 @@ var _oar_mesh: Mesh
 ## tools/art/player_row_art.gd: the catch, pushed, the blades lifted, back).
 static func stroke() -> float:
 	return fmod(Time.get_ticks_msec() / 1000.0, ROW_PERIOD) / ROW_PERIOD
+
+
+## Where the strokes of one oar paddled are now, 0 to 1: the first half a stroke on the
+## rower's right side, the second on the left (the `paddle` frames,
+## tools/art/player_paddle_art.gd), each as long as a stroke of a pair of oars.
+static func paddle_stroke() -> float:
+	return fmod(Time.get_ticks_msec() / 1000.0, 2.0 * ROW_PERIOD) / (2.0 * ROW_PERIOD)
+
+
+## How a vessel of item `item` is rowed (its `oars`): 2 a pair at its oarlocks, 1 one oar
+## paddled, 0 none.
+static func oars_of(item: String) -> int:
+	return int(Items.get_item(item).get("oars", 0)) if item != "" and Items.has(item) else 0
 
 
 ## Whether a body at `at` (world units) sits at the oars of a vessel: at its middle.
@@ -93,7 +113,7 @@ func take(r: Array) -> void:
 		node.layers = PixelView.LAYER_THINGS
 		_fit(node)
 		add_child(node)
-		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0,
+		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0, "paddle": oars_of(r[1]) == 1,
 			"wake": game.effects.wake() if game.effects != null else null}
 		vessels[r[0]] = one
 	one.item = r[1]
@@ -171,11 +191,18 @@ func _process(delta: float) -> void:
 			one.wake.position = node.position + Vector3(0.0, 2.0 * SINK, 0.0) \
 				+ Vector3(sin(node.rotation.y), 0.0, cos(node.rotation.y)) * -STERN * CELL
 			one.wake.emitting = going
-		if not one.oars.is_empty():
+		if not one.oars.is_empty() or one.paddle:
 			var rowed := going
 			if id == mine:
 				# The player rows while pushing the stick, not while it coasts on.
 				rowed = game.character.seat == 0 and game.player.body.move_input.length() > 0.1
+			if one.paddle:
+				# A stroke a side: the blade goes in at each half's start.
+				var h := fmod(paddle_stroke() * 2.0, 1.0)
+				if rowed and h < one.stroke:
+					_dip_paddle(node, paddle_stroke() < 0.5)
+				one.stroke = h
+				continue
 			_swing(one.oars, rowed)
 			var t := stroke()
 			if rowed and t < one.stroke:
@@ -193,11 +220,38 @@ func _dip(one: Dictionary, node: MeshInstance3D) -> void:
 	game.sound.play("swim", node.position, OAR_PLASH)
 
 
-## The two oars of a vessel of `item` that names `oars`, at its oarlocks (the ends of its
+## The blade of one oar paddled from vessel `node` goes in (each stroke): a splash at its
+## rower's right side (`right`) or left, a little ahead, and the plash of it. The figure
+## faces the way the vessel points; drawn turned to the west the paddling is the east's
+## mirrored, so its first stroke is on the left there.
+func _dip_paddle(node: MeshInstance3D, right: bool) -> void:
+	var turn := node.rotation.y
+	var ahead := Vector3(sin(turn), 0.0, cos(turn))
+	# Facing south (turn 0) the right hand is to the west.
+	var side := Vector3(-cos(turn), 0.0, sin(turn))
+	if _drawn_west(turn):
+		right = not right
+	var at := node.position + Vector3(0.0, 2.0 * SINK, 0.0) + (side if right else -side) * PADDLE_SIDE * CELL \
+		+ ahead * PADDLE_AHEAD * CELL
+	if game.effects != null:
+		game.effects.burst(at, Mat.WATER)
+	game.sound.play("swim", node.position, OAR_PLASH)
+
+
+## Whether a figure facing world way `turn` (radians, 0 south) is drawn as one of the
+## west directions, the east ones mirrored (Player.drawn_facing).
+static func _drawn_west(turn: float) -> bool:
+	var way := Vector2(sin(turn), cos(turn))
+	if PixelView.up != Vector2(0.0, -1.0):
+		way = PixelView.screen_dir(way)
+	return SpriteSheet.direction_of(way) in ["sw", "w", "nw"]
+
+
+## The two oars of a vessel of `item` of `oars` 2, at its oarlocks (the ends of its
 ## widest row, a voxel under its top, a voxel and a half before its middle), children of
 ## its `node`: [right pivot, left pivot], or [] for a vessel without.
 func _oars(node: MeshInstance3D, item: String) -> Array:
-	if not Items.has(item) or str(Items.get_item(item).get("oars", "")) == "":
+	if oars_of(item) != 2:
 		return []
 	if _oar_mesh == null:
 		_oar_mesh = _oar().build_mesh()

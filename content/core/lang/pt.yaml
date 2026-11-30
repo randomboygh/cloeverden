@@ -1343,7 +1343,6 @@
 "[dug_by_hand_with_a]": "%s: cava-se à mão, com pá ou picareta"
 
 # src/shared/game/actions_boat.gd
-"[is_on_the_water_but]": "%s está na água, mas sem remos mal se move"
 "[now_you_are_rowing]": "Agora você está remando"
 
 # src/shared/game/actions_build.gd

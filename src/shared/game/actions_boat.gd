@@ -3,15 +3,17 @@ extends "res://src/shared/game/actions_tame.gd"
 ## in the hand is launched by the action button facing open water near the feet: it
 ## leaves the bag and floats there (Vessels), and the one who held it sits in it and rows
 ## (Character.riding, vessel, seat 0; Body.vessel: afloat at the item's share of the
-## walking pace, a boat whose `oars` are not in the rower's bag at Character.OARLESS of
-## it). The action button facing a vessel with a seat free boards it: the first aboard
+## walking pace, its oars come with it). The action button facing a vessel with a seat free boards it: the first aboard
 ## rows, a second is carried (seat 1) wherever the rower takes it. The action button
 ## facing the shore steps ashore and leaves the vessel moored where it floats (a rower
 ## leaving hands the oars to the one carried); a tap on a moored vessel no one sits in
 ## takes it back up into the bag (take_vessel). Water freezing under a vessel puts its
 ## riders on the nearest shore (step_boats); a death leaves the vessel where it floats.
+## The jump button afloat leaps off (jump_off, plan/backlog.md answer 3): onto the shore
+## near, else into the open water beside, the vessel left moored where it floats; the
+## action button facing it from the water boards it again.
 ## A river's current (Currents, answer 5А) carries a body in its water or afloat
-## (Character.flow, Body.flow: a raft rows up it slowly, a boat with oars well), and the
+## (Character.flow, Body.flow: a raft rows up it slowly, a boat well), and the
 ## things lying in its water near the players (step_drift).
 
 const Body := preload("res://src/shared/game/body.gd")
@@ -31,6 +33,12 @@ const BACK_SEAT := 0.6
 ## the vessel no longer floats.
 const ASHORE_AHEAD := [1.0, 1.5]
 const ASHORE_ROUND := 3
+## How far round the vessel (cells) a jump off it finds the shore, and how far off it a
+## jump into open water lands.
+const JUMP_SHORE := 2
+const JUMP_OUT := 1.5
+## A spot in the shallows counts this much farther (cells) than one on dry ground.
+const WADE_FARTHER := 1.0
 ## Seconds between two looks at whether the vessels still float (step_boats), and
 ## between two moves of the things the rivers carry (step_drift).
 const BOATS_EVERY := 0.5
@@ -199,6 +207,79 @@ func _stand_at(x: int, z: int, y: float) -> Vector3:
 	return at
 
 
+## Where `who` afloat leaps by the jump button (feet, world units): the shore in front
+## (ashore_spot), else the nearest ground a body stands on, dry or in the shallows,
+## within JUMP_SHORE columns round, else open water JUMP_OUT cells off the way they face (or any way round); INF
+## for none.
+func jump_spot(who) -> Vector3:
+	if vessel_id(who) == 0:
+		return Vector3.INF
+	var at := ashore_spot(who)
+	if at.is_finite():
+		return at
+	var p: Vector3 = who.position / CELL
+	var best := INF
+	for dz in range(-JUMP_SHORE, JUMP_SHORE + 1):
+		for dx in range(-JUMP_SHORE, JUMP_SHORE + 1):
+			var spot := _wade_at(floori(p.x) + dx, floori(p.z) + dz, p.y)
+			if not spot.is_finite():
+				continue
+			# Dry ground before the shallows a little farther.
+			var far: float = spot.distance_to(who.position) / CELL + (WADE_FARTHER if _probe().depth_at(spot) > 0.0 else 0.0)
+			if far < best:
+				best = far
+				at = spot
+	if at.is_finite():
+		return at
+	var ways: Array[Vector2] = [_way(who)]
+	for i in 8:
+		ways.append(Vector2.from_angle(i * PI / 4.0))
+	for w: Vector2 in ways:
+		if w == Vector2.ZERO:
+			continue
+		var c := Vector2(p.x, p.z) + w * JUMP_OUT
+		var x := floori(c.x)
+		var z := floori(c.y)
+		var bits: int = world.water_col(x, z)
+		if bits == 0 or world.frozen_at(x, z):
+			continue
+		var top := WorldData.top_level(bits)
+		var surface: float = top + world.water_top(top)
+		if absf(surface - p.y) > LAUNCH_DROP or world.get_cell(x, top + 1, z) != Mat.AIR:
+			continue
+		var spot := Vector3(c.x, p.y, c.y) * CELL
+		if not _probe().blocked(spot):
+			return spot
+	return Vector3.INF
+
+
+## Where a body lands in column x, z (feet, world units) leaping off a vessel whose deck
+## is at `y` (cells): on ground from a level under it to two over it, in water no deeper
+## than wading (Body.WADE: the shallows count as the shore); INF for none.
+func _wade_at(x: int, z: int, y: float) -> Vector3:
+	var probe = _probe()
+	var mid := Vector3(x + 0.5, y, z + 0.5)
+	var top: float = probe._ground_top(mid, y - 0.5, y + 2.5)
+	if top == -INF:
+		return Vector3.INF
+	var at := Vector3(mid.x, top, mid.z) * CELL
+	if probe.blocked(at) or not probe.standing(at) or probe.depth_at(at) > Body.WADE:
+		return Vector3.INF
+	return at
+
+
+## The jump button afloat: `who` leaps off the vessel they sit in to jump_spot, which
+## stays moored where it floats (leave_boat); false when not afloat or nowhere to land.
+func jump_off(who) -> bool:
+	if vessel_id(who) == 0 or who.is_dead():
+		return false
+	var at := jump_spot(who)
+	if not at.is_finite():
+		return false
+	leave_boat(who, at)
+	return true
+
+
 ## The action button about a vessel (see boat_kind): launches the one in the hand and
 ## sits `who` in it, boards the one in front, or puts them ashore. {} for nothing.
 func boat(who) -> Dictionary:
@@ -239,10 +320,6 @@ func _launch(who, item: String, at: Vector3, dir: Vector2) -> bool:
 		return false
 	var v: Dictionary = vessels.launch(item, at, atan2(dir.x, dir.y))
 	_sit(who, v, 0)
-	var it := Items.get_item(item)
-	var oars: String = it.get("oars", "")
-	if oars != "" and who.inventory.count(oars) == 0:
-		who.say(Lang.line("[is_on_the_water_but]", [it.title]))
 	return true
 
 

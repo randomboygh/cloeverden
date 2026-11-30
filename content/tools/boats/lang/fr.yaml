@@ -7,12 +7,9 @@
 # content/tools/boats/data/items.yaml
 "[tools.items.raft]": "Radeau"
 "[tools.items.raft.about]": "Des rondins liés par une corde. Prenez-le en main et faites l'action au bord de l'eau pour le mettre à l'eau et monter dessus."
-"[tools.items.boat]": "Barque"
-"[tools.items.boat.about]": "Une barque légère en planches goudronnées. Plus rapide que le radeau, mais on ne rame qu'avec des rames dans le sac."
-"[tools.items.oars]": "Rames"
-"[tools.items.oars.about]": "Une paire de rames. Tant qu'elles sont dans le sac, la barque va vite."
+"[tools.items.boat]": "Barque à rames"
+"[tools.items.boat.about]": "Une barque légère en planches goudronnées, avec deux rames. Plus rapide que le radeau."
 
 # content/tools/boats/data/recipes.yaml
 "[tools.recipes.raft]": "Radeau"
-"[tools.recipes.boat]": "Barque"
-"[tools.recipes.oars]": "Rames"
+"[tools.recipes.boat]": "Barque à rames"

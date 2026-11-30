@@ -609,6 +609,8 @@
 "[field.items.weight.about]": "Kilograms of one"
 "[field.items.stack]": "Stack"
 "[field.items.stack.about]": "How many fit in one slot"
+"[field.items.was_count]": "Each old one is"
+"[field.items.was_count.about]": "How many of it each thing of an old id in «Was» becomes in an old save"
 "[field.items.food]": "Food"
 "[field.items.food.about]": "Hunger it takes away when eaten"
 "[field.items.heal]": "Heal"
@@ -758,7 +760,7 @@
 "[field.items.windage]": "Windage"
 "[field.items.windage.about]": "How much the wind pushes it"
 "[field.items.oars]": "Oars"
-"[field.items.oars.about]": "The item needed to row it"
+"[field.items.oars.about]": "How it is rowed: 2 a pair of oars, 1 one short oar, 0 none"
 "[field.items.trap]": "Trap"
 "[field.items.trap.about]": "Cells a baited trap lures from"
 "[field.items.alive]": "Alive"
@@ -2268,7 +2270,6 @@
 "[dug_by_hand_with_a]": "%s: dug by hand, with a shovel or a pickaxe"
 
 # src/shared/game/actions_boat.gd
-"[is_on_the_water_but]": "%s is on the water, but without oars it barely moves"
 "[now_you_are_rowing]": "Now you are rowing"
 
 # src/shared/game/actions_build.gd

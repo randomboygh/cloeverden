@@ -942,7 +942,11 @@ static func _read(id: String, s: Array) -> Array:
 		text = ""
 	elif text != "" and Items.dyeable(id):
 		text = Items.get_item(Items.canon(text)).id
-	return stack(id, 1 if inside != null else int(s[1]), w, inside, q, text)
+	# An id the game no longer has, paid back in what it was made of (Items.canon_count).
+	# (A stack grown so is never more than one slot holds.)
+	var n := 1 if inside != null else int(s[1])
+	var paid := Items.canon_count(str(s[0]), n)
+	return stack(id, mini(paid, maxi(n, Items.stack_size(id))), w, inside, q, text)
 
 
 ## The bag as plain data for a save or the network: {"slots": [[id, count] or null...]},

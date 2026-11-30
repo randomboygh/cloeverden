@@ -44,6 +44,7 @@ const ReachArt := preload("res://tools/art/player_reach_art.gd")
 const MowArt := preload("res://tools/art/player_mow_art.gd")
 const GestureArt := preload("res://tools/art/player_gesture_art.gd")
 const RowArt := preload("res://tools/art/player_row_art.gd")
+const PaddleArt := preload("res://tools/art/player_paddle_art.gd")
 const WearArt := preload("res://tools/art/player_wear_art.gd")
 
 ## Directions drawn as another one flipped, with the hands swapped.
@@ -75,6 +76,9 @@ const INK := {
 	"o": ["f7f1e6", "trail"], "+": ["e2d8c6", "trail"], "-": ["c9bda9", "trail"],
 	# A dark line in a hair style (LooksArt): a ponytail's tie, a bun's band.
 	"#": ["1f1a14", "hair"],
+	# The raft's oar (PaddleArt): its shaft, its blade, its grip, in its own layer over the
+	# body or behind it (player.yaml `oar`, `oar_back`).
+	"=": ["a8804f", "oar"], "%": ["8f6845", "oar"], "@": ["c09a66", "oar"],
 	# The shapes of clothes (see SHAPES): the light, middle and dark tone, painted in
 	# the colours of the thing worn (see painted), then the trim's light and dark: a band, a
 	# hem, laces, which keep the thing's own colours whatever it is dyed.
@@ -591,6 +595,8 @@ static func _whole_drawn(dir: String, c: Array) -> Dictionary:
 			return MowArt.frame(dir, c[1])
 		"row":
 			return RowArt.frame(dir, c[1])
+		"paddle":
+			return PaddleArt.frame(dir, c[1])
 	return {}
 
 
@@ -690,6 +696,12 @@ static func shortened(f: Dictionary) -> Dictionary:
 		if hands[0][1] + out.bob + bw.at[1] + bw.rows.size() - 1 >= 17:
 			bw.at = [bw.at[0], bw.at[1] - 1]
 		out.bow = bw
+	for key: String in ["oar", "oar_back"]:
+		if f.has(key):
+			# The raft's oar goes down with the fists that hold it.
+			var o: Dictionary = f[key].duplicate()
+			o.at = [o.at[0], o.at[1] + 1]
+			out[key] = o
 	if f.has("trail") and not f.has("scythe"):
 		# A sword's trail goes with the arm; a scythe's stays on the ground in front of the
 		# feet, with its blade.
@@ -906,7 +918,8 @@ static func _low(dir: String, kind: String, rows: Array, hips: int) -> Array:
 ## The letters of every layer in one frame: {layer: {pixel in the box: letter}}.
 static func frame_letters(dir: String, active: String, col: int, real := "") -> Dictionary:
 	var p := pose(dir, active, col)
-	var out := {"body": {}, "shirt": {}, "trousers": {}, "boots": {}, "hair": {}, "fists": {}, "loincloth": {}, "trail": {}}
+	var out := {"body": {}, "shirt": {}, "trousers": {}, "boots": {}, "hair": {}, "fists": {}, "loincloth": {}, "trail": {},
+		"oar": {}, "oar_back": {}}
 	var up := Vector2i(p.lean, p.bob)
 	var parts := []
 	var c := column(col)
@@ -940,11 +953,12 @@ static func frame_letters(dir: String, active: String, col: int, real := "") -> 
 				rows = ReachArt.rows(whole, dir, build, figure)
 			"mow":
 				rows = MowArt.rows(whole, dir, build, figure)
-			"row":
-				rows = RowArt.rows(whole, dir, build, figure)
+			"row", "paddle":
+				rows = RowArt.rows(whole, dir, build, figure) if c[0] == "row" else PaddleArt.rows(whole, dir, build, figure)
 				# The legs are the sit's, so the two follow each other without a jump in
 				# every form; the body drawn whole goes over them.
 				_stamp(parts, _seated(dir), BODY[dir].hips + 1, Vector2i.ZERO)
+				_oar(out, whole, dir)
 			_:
 				if GestureArt.FRAMES.has(c[0]):
 					rows = GestureArt.rows(whole, dir, build, figure)
@@ -1269,6 +1283,26 @@ static func _stamp(parts: Array, rows: Array, y0: int, shift: Vector2i) -> void:
 		for x in r.length():
 			if r[x] != ".":
 				parts.append([Vector2i(x, y0 + y) + shift, r[x]])
+
+
+## The raft's oar of a paddling frame `f` (PaddleArt) drawn in direction `dir`, in its
+## layers (`oar` over the body, `oar_back` behind it), in the box's pixels: a stocky body
+## takes its fists under the neck a pixel out to their side (FormsArt.body), and the oar
+## goes with the one on its grip (the higher).
+static func _oar(out: Dictionary, f: Dictionary, dir: String) -> void:
+	var grip: Array = f.hands[0] if f.hands[0][1] <= f.hands[1][1] else f.hands[1]
+	for key: String in ["oar", "oar_back"]:
+		if not f.has(key):
+			continue
+		var o: Dictionary = f[key]
+		var at := Vector2i(o.at[0], o.at[1]) - ORIGIN
+		if build == "stocky" and dir != "e" and grip[1] + f.bob >= f.neck:
+			at.x += -1 if grip[0] < 7 else 1
+		for y in o.rows.size():
+			var r: String = o.rows[y]
+			for x in r.length():
+				if r[x] != ".":
+					out[key][at + Vector2i(x, y)] = r[x]
 
 
 ## A letter in its layer, with skin under it in the body layer where it is clothes.

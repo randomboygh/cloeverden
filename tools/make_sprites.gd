@@ -139,7 +139,7 @@ func _init() -> void:
 		only = PackedStringArray()
 	var dir := Figure.SPRITES
 	var pictures := {}
-	for name in Figure.data().layers + [Figure.data().fists, Figure.data().trail]:
+	for name in Figure.data().layers + [Figure.data().fists, Figure.data().trail, Figure.data().oar, Figure.data().oar_back]:
 		pictures["player/" + name] = PlayerArt.layer(name)
 	# The looks to pick (player.yaml `looks`): a picture each but for bald.
 	for style in PlayerArt.LooksArt.HAIRS:
@@ -178,7 +178,7 @@ func _init() -> void:
 ## clothes worn drawn again in each, kept only where they differ from what the game
 ## takes instead (Figure._form_path: the build straight, else the plain picture).
 func _forms(pictures: Dictionary) -> void:
-	var names: Array = Figure.data().layers + [Figure.data().fists, Figure.data().hands]
+	var names: Array = Figure.data().layers + [Figure.data().fists, Figure.data().hands, Figure.data().oar, Figure.data().oar_back]
 	for form: String in FormsArt.all().slice(1):
 		var parts := form.split("_")
 		PlayerArt.use_form(parts[0], parts[1])
