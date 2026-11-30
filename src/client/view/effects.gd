@@ -70,6 +70,9 @@ const SHADOW_FIRE_REACH := 10.0
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
 ## bushes (see PixelView.LAYER_SUN_CASTER).
 const FIRE_CASTERS := 0xFFFFF & ~PixelView.LAYER_SUN_CASTER
+## What it falls from on "mixed" (player_only): the player and the trees drawn in 3D, whose trunks and low
+## boughs FireShadows' flat wedges drew too thin and whose crowns it drew not at all.
+const MIXED_CASTERS := PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER
 ## A light with shadows is added to the picture in a pass of its own, in screen colours
 ## rather than in light, and comes out brighter over the ambient light and the moon
 ## than the same light drawn with the rest: such a fire or torch burns lower, by the
@@ -158,7 +161,7 @@ var enabled := true
 ## SHADOW_FIRE_REACH).
 var shadows := true
 ## The fire shadows setting is on "mixed": the fire's real shadow falls from the player
-## alone, FireShadows draws the rest, and the torch casts none.
+## and the trees alone (MIXED_CASTERS), FireShadows draws the rest, and the torch casts none.
 var player_only := false
 ## True while a fire casts shadows, and the torch then casts none.
 var fire_shadowing := false
@@ -802,7 +805,7 @@ func pick_shadow_fires(view: Vector2) -> void:
 		if f.light.shadow_enabled != (f == best):
 			PixelView.real_shadow(f.light, f == best)
 	if best != null:
-		var mask: int = PixelView.LAYER_PLAYER if player_only else FIRE_CASTERS
+		var mask: int = MIXED_CASTERS if player_only else FIRE_CASTERS
 		if best.light.shadow_caster_mask != mask:
 			best.light.shadow_caster_mask = mask
 	fire_shadowing = best != null

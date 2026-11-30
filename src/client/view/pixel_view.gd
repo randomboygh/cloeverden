@@ -25,6 +25,10 @@ const CAMERA_HEIGHT := 48.0
 const LAYER_SUN_CASTER := 4
 ## The player's sprite, which the torch in the player's hand does not shade.
 const LAYER_PLAYER := 8
+## The shadows of the trees drawn in 3D (TreeVolumes, their CASTER copy), on LAYER_SUN_CASTER as well: they cast
+## from the sun and the moon, and from a fire or a torch with a real shadow (Effects.pick_shadow_fires), whose
+## light the shader takes from where it stands.
+const LAYER_TREE_CASTER := 128
 ## What is drawn unshaded (particles, the cursor, the fishing line, tracks, labels...),
 ## put there by `unlit` as it enters the tree. The fires and torches (omni lights) leave
 ## it out (LIT_BY_FIRES): light does not change how it looks, but the renderer builds

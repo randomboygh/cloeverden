@@ -255,13 +255,14 @@ func _fire_trunks(lights: Array) -> int:
 				trees += cols.size()
 				for col: Vector2i in cols:
 					logs = (logs * 31 + w.log_col(col.x, col.y)) & 0x3fffffff
-		key += "%s %.2f %d %d %d;" % [l.at, l.strength, l.index, trees, logs]
+		key += "%s %.2f %d %d %d %s;" % [l.at, l.strength, l.index, trees, logs, l.real]
 	if key == _trunks_for:
 		return _trunks_count
 	var n := 0
 	_wedges = []
 	for l: Dictionary in lights:
-		if not l.torch:
+		# A fire with a real shadow (the "mixed" setting) throws the trees' itself (Effects.MIXED_CASTERS).
+		if not l.torch and not l.real:
 			n = _cast_trunks(l, n)
 	_trunks_for = key
 	_trunks_count = n

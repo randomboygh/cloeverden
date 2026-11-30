@@ -267,6 +267,9 @@ const float DEPTH_TIE = 0.04;
 // draw (p3d_sapling.py: their shadows on the ground only).
 const float SINK = 0.1;
 const float SINK_SHARE = 0.75;
+// How far over a fire's or a torch's light its casters reach (world units, CASTER): the parts higher up are laid at
+// this height (see the sinking in vertex()).
+const float OMNI_ROOF = 0.02;
 // The bark (p3d_tubes.py): a tube this thick (radius, px) or more shows the bark map, thinner ones a plain plate with
 // darker sides (none under BARK_PLAIN); its rim, where the camera looks this far across it, a step darker; its outline
 // (a tube OUTLINE_R thick or more) in the bark's colour, half a step under a lit plate's rim (OUTLINE_TONE: the user
@@ -293,6 +296,18 @@ const float MAP_N = 64.0;
 const float OUTLINE_TONE = 1.5;
 const float OUTLINE_RIM = 1.5;
 const float OUTLINE_DOWN = 0.7071;
+
+#ifdef CASTER
+// The way toward the light that draws this shadow map, from world point `p` (shear undone): the sun's the same
+// everywhere (its orthogonal map's own way back); a fire's or a torch's (a perspective face of its cube map) from `p`
+// to where the light stands, sheared (PixelView.shear).
+vec3 toward_light(vec3 p, mat4 inv_view, mat4 proj) {
+	if (proj[3][3] > 0.5) {
+		return normalize(unshear_dir(normalize(inv_view[2].xyz)));
+	}
+	return normalize(unshear_dir(inv_view[3].xyz - shear(p)));
+}
+#endif
 
 // The texel of `codes` the drawing shows (clumps, fronds) or the bark's place (around, along px).
 // Whether a sprout's clump (bit 8, short of a sapling's leaf) leaves out this texel of its module: outside SPROUT_R
@@ -612,7 +627,7 @@ void vertex() {
 	vec3 side = vec3(0.0);
 	if (ribbon) {
 #ifdef CASTER
-		vec3 face = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
+		vec3 face = toward_light(p, INV_VIEW_MATRIX, PROJECTION_MATRIX);
 #else
 		vec3 face = toward;
 #endif
@@ -712,7 +727,7 @@ void vertex() {
 		vec2 off = (UV * 2.0 - 1.0) * (ceil(rb) + 2.0);
 		card = off;
 #ifdef CASTER
-		vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
+		vec3 lw = toward_light(p, INV_VIEW_MATRIX, PROJECTION_MATRIX);
 		vec3 e1 = normalize(abs(lw.y) > 0.99 ? right : cross(vec3(0.0, 1.0, 0.0), lw));
 		vec3 e2 = cross(lw, e1);
 		at = p + (e1 * off.x - e2 * off.y) / TEXELS;
@@ -794,7 +809,7 @@ void vertex() {
 		}
 #ifdef CASTER
 		// Facing the light, as the light sees the crown.
-		vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
+		vec3 lw = toward_light(p, INV_VIEW_MATRIX, PROJECTION_MATRIX);
 		vec3 e1 = normalize(abs(lw.y) > 0.99 ? right : cross(vec3(0.0, 1.0, 0.0), lw));
 		vec3 e2 = cross(lw, e1);
 		at = p + (e1 * off.x - e2 * off.y) / TEXELS;
@@ -892,8 +907,10 @@ void vertex() {
 	}
 #ifdef CASTER
 	// Sunk along the light to the far side of the crown's spheroid (CUSTOM1: its middle's height over the foot,
-	// half height, radius).
-	vec3 lw = normalize(unshear_dir(normalize(INV_VIEW_MATRIX[2].xyz)));
+	// half height, radius): the sun's. A fire's or a torch's real shadow (Effects.pick_shadow_fires) falls only on the
+	// ground and the things (PixelView.real_shadow: the trees are lit by its twin, unshaded), so nothing sinks there.
+	bool omni = PROJECTION_MATRIX[3][3] < 0.5;
+	vec3 lw = toward_light(at, INV_VIEW_MATRIX, PROJECTION_MATRIX);
 	// As the tree grew, never smaller: a lower tree's leaves keep their pixels, so reach as far past its body; a
 	// falling tree's spheroid turned with it (the ray taken in its own frame).
 	vec3 rad = max(vec3(CUSTOM1.z, CUSTOM1.y, CUSTOM1.z) * max(own, 1.0), vec3(0.1));
@@ -912,7 +929,12 @@ void vertex() {
 	}
 	float low = max(at.y - foot.y, 0.0) / max(lw.y, 0.05);
 	t = sap_leaf ? SINK_SHARE * low : min(t, SINK_SHARE * low);
-	at -= lw * t;
+	at -= lw * (omni ? 0.0 : t);
+	if (omni) {
+		// What stands higher than the fire or the torch throws its shadow up, onto nothing: laid flat at the light's
+		// height, seen edge-on from it, it draws nothing into its map (a crown over a campfire filled a face of it).
+		at.y = min(at.y, INV_VIEW_MATRIX[3].y + OMNI_ROOF);
+	}
 #endif
 	// Gone to the foot: the crown of a falling tree's chunk's copy (its own copy falls), a standing tree's cut (bit 1)
 	// but while it falls, and what the season leaves out (a card fallen, a ball of snow before the snow, the winter's

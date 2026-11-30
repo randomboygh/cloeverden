@@ -83,7 +83,7 @@ func wanted() -> Array:
 	var shadow: bool = game.sky.sun.shadow_enabled
 	var mixes: Array = [[shadow, true, 0, false], [shadow, false, 0, false]]
 	if game.effects.shadows:
-		var casters: int = PixelView.LAYER_PLAYER if game.effects.player_only else Effects.FIRE_CASTERS
+		var casters: int = Effects.MIXED_CASTERS if game.effects.player_only else Effects.FIRE_CASTERS
 		var things: bool = PixelView.shadow_on_things
 		mixes.append([shadow, true, casters, things])
 		mixes.append([shadow, false, casters, things])
@@ -151,7 +151,7 @@ func _build() -> void:
 		shade.mesh = tree.mesh
 		shade.material_override = game.volume_caster_mat
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shade.layers = PixelView.LAYER_SUN_CASTER
+		shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
 		standing.add_child(shade)
 		_collect(standing, kinds)
 		standing.free()
