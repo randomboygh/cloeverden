@@ -179,6 +179,8 @@ static func _read_once() -> void:
 		return
 	_read = true
 	setup()
+	# The volumes are the last of the start to read the mods' parsed files (Content.PARSED): let them go.
+	Content.release_parsed()
 	for m in materials():
 		dress(m)
 

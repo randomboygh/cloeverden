@@ -52,7 +52,11 @@ exported game (`Content.built_parsed`: its pack is read-only) a built-in file (`
 path without reading its text: the 3D trees' `volume.yaml` are some 35 MB of text, and reading and hashing it
 was more than half of the trees' setup (0.35 → 0.15 s on a PC, a phone's browser about ten times slower; since
 2026-11-30); a file beside the game on a PC, one's own mod and a server's files are
-still checked by their text. The bundle's `data/` files are learned by one listing of
+still checked by their text. The read file is some 55 MB in memory, so it is let go once the start has read
+everything from it (`Content.release_parsed`: after the 3D trees' volumes, `TreeVolumes._read_once`; on a server
+of its own once its world is open): memory 343 → 288 MB in a headless run on a PC, the start no slower. A later
+read (a hot reload of the mods, another language) reads it from disk again (about 0.1 s on a PC, 0.5 s with the
+whole reload) and lets it go at the end of that frame (`Content.parsed_reads` counts the reads). The bundle's `data/` files are learned by one listing of
 the folder. In the container's browser on 2026-11-01 on 419 records the reading became 64 ms instead of 774
 (`cached_files` / `parsed_files` — in «Loading»).
 

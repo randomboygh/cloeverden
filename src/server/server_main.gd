@@ -44,6 +44,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 ## The test world's plan, compiled only for the test world (WorldStore.TEST_SEED).
 const TEST_GROUND := "res://src/shared/world/test_manor.gd"
 const Mods := preload("res://src/shared/content/mods.gd")
+const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 
 ## Frames a second: the tick's steps, and the time the world is made in (Runner).
@@ -136,6 +137,9 @@ func start() -> bool:
 		return false
 	_make_server()
 	_open_saves()
+	# A server of its own draws no trees (TreeVolumes): its mods' parsed files are read, let them go.
+	if not hosted:
+		Content.release_parsed()
 	if config.console and not hosted and OS.get_stdin_type() != OS.STD_HANDLE_INVALID:
 		console = Console.new()
 		console.start()

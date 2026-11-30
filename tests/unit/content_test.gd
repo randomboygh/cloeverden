@@ -9,6 +9,7 @@ func run() -> void:
 	_test_yaml()
 	_test_content()
 	_test_parsed_cache()
+	_test_parsed_released()
 	_test_schemas()
 	_test_mods()
 	_test_old_worlds()
@@ -405,6 +406,27 @@ func _test_parsed_cache() -> void:
 	Content.built_parsed = OS.has_feature("template")
 	Content._parsed = kept
 	Mods.rescan()
+
+
+## The parsed files let go after the start (release_parsed) are read again from disk by a later read, which lets them
+## go at the end of its frame: the same values, no file parsed anew.
+func _test_parsed_released() -> void:
+	var kept: Variant = Content._parsed
+	var probe := Content.ROOT.path_join("core/mod.yaml")
+	var held: Variant = Content.parsed(probe)
+	Content.release_parsed()
+	var reads := Content.parsed_reads
+	var parsed := Content.parsed_files
+	var again: Variant = Content.parsed(probe)
+	_check(held is Dictionary and again == held and Content.parsed_reads == reads + 1 and Content.parsed_files - parsed <= 1,
+		"the parsed files are read again after they are let go: %s, %d parsed" % [again, Content.parsed_files - parsed])
+	# Let go at the end of the frame when there is one (the tests run before the first).
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		_check(tree.process_frame.is_connected(Content.release_parsed), "a read after the start lets them go at the end of its frame")
+		tree.process_frame.disconnect(Content.release_parsed)
+	Content._keep_parsed = true
+	Content._parsed = kept
 
 
 func _test_schemas() -> void:
