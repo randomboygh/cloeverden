@@ -857,7 +857,7 @@ func _add_lamp(e: Dictionary) -> void:
 	node.material_override = game.low_mat
 	node.scale = Vector3.ONE / 16.0
 	node.position = (Vector3(e.cell) + Vector3(0.5, 0.0, 0.5)) * CELL
-	node.layers = PixelView.LAYER_THINGS
+	node.layers = PixelView.LAYER_LAMP
 	fit(node)
 	game.world_root.add_child(node)
 	_nodes[e.cell] = node

@@ -51,6 +51,11 @@ const LIT_BY_SHADOW := LAYER_GROUND
 ## (shadow_on_things), so the player's shadow falls on them; that builds their shaders
 ## of the shadow's pass as well, a few more, behind the loading screen (ShaderWarmup).
 const LAYER_THINGS := 64
+## The lights set down (lanterns, candles, torches: Props._add_lamp), whose flame burns just over their top: from
+## their own light with a real shadow (Effects.pick_shadow_fires) the top threw a dark ring metres round them and the
+## model drew black, so a lamp's shadow leaves them out (Effects.LAMP_CASTERS) and its twin lights them; a fire's
+## shadow falls from them as from the other things.
+const LAYER_LAMP := 256
 ## Whether a fire's or a torch's real shadow lights LAYER_THINGS (Settings: «Тень на вещах»).
 static var shadow_on_things := true
 ## Direction of view rays in the unsheared world in the default view: down and north

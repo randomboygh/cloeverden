@@ -2,7 +2,8 @@ extends MultiMeshInstance3D
 ## Drawn shadows from every fire on the screen and the torch, as dark as the fire's ring
 ## they lie in (fire_shadow.gdshader multiplies them into the ground):
 ## - a flat wedge on the ground behind the player, each animal, each campfire and each
-##   tree trunk in a light, pointing away from it;
+##   tree trunk in a light, pointing away from it (the trunks' but from a fire with a
+##   real shadow, which throws them itself: Effects.MIXED_CASTERS);
 ## - the shadows of the blocks and of the things placed (chests, stations): each light
 ##   keeps a map of the cells around it (see _maps), and the shaders of the world and
 ##   the plants look along the way from each point they draw to the light for a block
@@ -375,7 +376,7 @@ func _lights() -> Array:
 		if p.distance_to(rec.at) < r + VIEW_REACH:
 			var ground := Vector3(rec.at.x, e.cell.y * CELL, rec.at.z)
 			out.append({"id": e.cell + LAMP_ID, "at": ground, "height": rec.at.y - ground.y, "range": r,
-				"strength": lamp.shadow_opacity, "torch": false, "real": false,
+				"strength": lamp.shadow_opacity, "torch": false, "real": lamp.shadow_enabled,
 				"glow": _glow(lamp, effects.LAMP_ENERGY, rec.at)})
 	var torch: OmniLight3D = game.player.torch
 	if torch.light_energy > 0.01 and game.player.torch_lit:

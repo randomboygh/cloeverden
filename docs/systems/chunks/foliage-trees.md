@@ -101,7 +101,11 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   front of it. Its shadows are the same mesh on
   a second node (`LAYER_SUN_CASTER`) drawn by the `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light
   to the far side of the crown's spheroid (at most `SINK_SHARE` of their height), so a crown takes the other trees'
-  shadows but not its own. The spheroid (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left
+  shadows but not its own. The node is on `LAYER_TREE_CASTER` too: a fire's, a torch's or a lamp's real shadow falls
+  from it («mixed» and «real», `Effects.pick_shadow_fires`). There the copy takes the light's way from where the light
+  stands (a perspective face of its cube map, `toward_light`), sinks nothing (that shadow lights only the ground and the
+  things, `PixelView.real_shadow`) and lays what stands higher than the light at its height (`OMNI_ROOF`): its shadow
+  goes up, onto nothing, so by a campfire only the trunk, the roots, the low boughs and the bushes throw one. The spheroid (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left
   outside one about the cone's middle took their own crown's shadow and went dark, so a cone's has its middle at the
   lowest fronds' level, and a pine's reaches every tuft. The export lays a cone's tiers (the spruce's, the fir's, the
   larch's) evenly (`_even_tiers`: gaps within 12 % of the even one, radii narrowing evenly by the height within 4 %,
