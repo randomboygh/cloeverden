@@ -44,7 +44,7 @@ godot --headless --path . --import
 | руки, сбор, крафт, `world_actions.gd`, `workshop.gd`, `placed.gd` | 1, 2, `run_tests` | `progress_*`, `save_test` |
 | стройка: чертёж, двери, окна, лестницы, мебель (`plans.gd`, флаги вещей в `placed.gd`) | 1, 2, `run_tests -- actions plans` | `save_test`, скриншоты `build-*` |
 | шейдеры, свет, вид в пещере (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view` | `frame_test`; скриншоты под xvfb или `smoke` в CI: headless шейдеры не компилирует |
-| генератор, мир, чанки, меши, стример | 1, 2, `run_tests -- generation mesher shapes store` | `frame_test` (один, без других процессов), `save_test` |
+| генератор, мир, чанки, меши, стример | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` (один, без других процессов), `save_test` |
 | сохранения (`save_game.gd`, `world_store.gd`) | 1, 2, `run_tests -- store` | `save_test` |
 | сеть, сервер, протокол, права, анти-чит | 1, 2, `run_tests -- net session security` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING_RU.md)) |
 | звери, погода, часы, территории, навыки | 1, 2, `run_tests -- wildlife clock territory skills` | `progress_*` для охоты |
