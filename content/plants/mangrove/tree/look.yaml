@@ -1,45 +1,52 @@
 # The species' looks: the data the server grows its trees by and the client draws them from (in 3D: volume.yaml,
-# made by tools/art/trees/src/export_p3d.py). The numbers were measured on the approved drawings of the trees' redraw
-# (2026-11; the pictures were removed once the 3D trees took their place) and are kept as they are: a look its size
-# and variant (Growth.look_of), foot ([the bark's half width, the foot's front], px), taper ([the height over the foot
-# its trunk narrows to, its half width there], px), trunk (cells of log up from the foot), crown (its cells in the
-# tree's own frame: x0, z0, nx, ny, nz, bits). leaves, bark, dry, blossom, wood: the colours of the steps of its
-# leaves, bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); evergreen: it
-# keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) it came with.
+# made by tools/art/trees/src/export_p3d.py); the numbers fitted to the 3D looks by tools/tree_fit.gd (TreeLooks).
+# A look: its size and variant (Growth.look_index), trunk (cells of log up from the foot), ring (its trunk's bark
+# by height: [height over the foot, x, z, radius], px, the axis in the tree's own frame: x east, z south), crown
+# (its cells, column by column of the tree's own frame: x0, z0, nx, nz, base64 of the lowest cell over the foot's
+# and how many cells up, x fastest). leaves, bark, dry, blossom, wood: the colours of the steps of its leaves,
+# bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); evergreen: it
+# keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its
+# looks came with.
 leaves: ["#0e2124", "#193334", "#344d37", "#43624b", "#5e8265", "#8caf69", "#b0d574"]
 bark: ["#1b130f", "#3d2a1e", "#62452f", "#946b4b"]
 evergreen: true
+since: 4
 looks:
-  - {size: 0.42, variant: 0, foot: [1.5, 2], taper: [12, 1.5], trunk: 4, crown: [-1, -1, 3, 5, 3, "AHAAOAAc"]}
-  - {size: 0.42, variant: 1, foot: [1.5, 2], taper: [14, 1.5], trunk: 4, crown: [-1, -1, 3, 5, 3, "AHAAOAAc"]}
-  - {size: 0.68, variant: 0, foot: [2.5, 2], taper: [11.5, 2.5], trunk: 5, crown: [-2, -2, 6, 6, 5, "AAAAHwAAAPA5AAAAvwMAAPA7AAAAHwA="]}
-  - {size: 0.68, variant: 1, foot: [2.5, 2], taper: [14.5, 2.5], trunk: 5, crown: [-2, -2, 6, 6, 6, "AAAAHgAAAPA5AAAAvwMAAPA5AAAAHgAAAMAA"]}
-  - {size: 1.00, variant: 0, foot: [7, 1], taper: [18, 5.5], trunk: 6, crown: [-3, -3, 7, 7, 7, "AAAAAPBBAAAAAPD3AQAAAODvBwAAAMD/DwAAAID/HwAAAAB/HwAAAAB+BA=="]}
-  - {size: 1.00, variant: 1, foot: [7, 1], taper: [18, 7], trunk: 6, crown: [-3, -3, 7, 7, 8, "AAAAAOBhAAAAAODnAQAAAODvBwAAAMD/DwAAAIC/DwAAAAB/HwAAAAB8HAAAAABwAA=="]}
-# The stump a felled tree leaves, one a size: top (px its cut stands over its foot), cut (its cut's ellipse: half
-# width, half depth, across; px), which hold a body off (TreeLooks.ring_of).
+  - {size: 0.42, variant: 0, trunk: 4, ring: [[0, 0, 0, 1.7], [11, -0.2, -0.4, 1.5], [25, 0.2, -1.3, 1.3], [26.1, 0.3, -1.4, 1]], crown: [-3, -3, 7, 7, "AAAAAAAAAwIDAgAAAAAAAAMBAwIDAgMCAwIAAAMBAwEDAgMDAwIDAgMBAwEDAgIEAwMCAwMCAwEDAQMCAwMDAwIDAwIDAQAAAwEDAQMCAwIDAQMBAAAAAAAAAwEDAQAAAAA="]}
+  - {size: 0.42, variant: 1, trunk: 3, ring: [[0, 0, 0, 1.7], [11, -0.6, -0.3, 1.5], [18.1, -0.5, -0.5, 1.4], [24, 0.1, -0.8, 1.3]], crown: [-3, -3, 7, 7, "AAAAAAAAAAADAQMBAAAAAAAAAwIDAgMCAwEDAQAAAwIDAgIDAwIDAQMBAAADAgMCAwIDAgMCAwEDAQMCAwIDAgIDAwEDAQMBAwEDAgMCAwIDAQAAAAAAAAMBAwEDAQAAAAA="]}
+  - {size: 0.68, variant: 0, trunk: 5, ring: [[0, 0, 0, 3.1], [18.1, -0.2, -0.6, 2.5], [32.1, 0.3, -1.2, 2.3], [35.9, 0.5, -1.4, 1.6]], crown: [-4, -4, 9, 9, "AAAAAAAAAAAAAAUBAAAAAAAAAAAAAAQBBAIEAwQDBQIAAAAAAAAEAQQCBAMEAwQDBAIAAAAABAEEAgQCBAMEAwQDBAMEAQAAAAAEAgQDBAMEBAQDBAMEAwQBAAAEAgQDBAMEAwQDBAMEAgQBAAAEAgQCBAMEAwQCBAIEAgQBAAAAAAQBBAIEAgQCBAIAAAAAAAAAAAAAAAAEAQAAAAAAAAAA"]}
+  - {size: 0.68, variant: 1, trunk: 5, ring: [[0, 0, 0, 3.1], [18, -0.6, -0.3, 2.5], [32, 0.1, -0.7, 2.3], [35.5, 0.5, -0.8, 1.6]], crown: [-4, -3, 9, 8, "AAAAAAAABQEEAgQCBAIEAQAAAAAAAAUBBAMEAwQCBAIEAQQBAAAFAQQDBAMEAwQDBAIEAgAAAAAEAgQCBAMEAwQDBAIEAgQBBAEEAgQCBAMEAwQDBAIEAgQBBAEEAgQCBAMEAwQDBAIEAQAAAAAEAgQCBAIEAgQCBAEAAAAAAAAAAAAAAAAEAQQBAAAAAAAA"]}
+  - {size: 1.00, variant: 0, trunk: 6, ring: [[0, 0, 0, 6.9], [18.1, 0, -0.1, 5.9], [30, -0.1, -0.6, 4.5], [44, 0.6, -1.3, 3.4], [46.5, 0.8, -1.4, 2.6]], crown: [-4, -5, 10, 11, "AAAAAAAAAAAAAAcBAAAAAAAAAAAAAAAAAAAHAQYDBgMHAQAAAAAAAAYBBQIFAwUDBQQFBAUEBwEAAAAABQIFAwUDBQQFBAUEBQQGAgAAAAAFAgUDBQQFBAUEBQQFBAUDBgEAAAUCBQMFBAUFBQUFBAUEBQQFAwAABgEFAwUEBQQFBAUEBQQFAwUDBgEFAgUDBQQFBAUEBQMFAwUDBQIAAAYBBgEFAwUDBQMFAwUCBQIGAQAAAAAGAQAABgEFAgUCBQIAAAAAAAAAAAAAAAAAAAAABgEAAAAAAAAAAA=="]}
+  - {size: 1.00, variant: 1, trunk: 6, ring: [[0, 0, 0, 6.9], [11, 0, 0, 6.5], [29.9, -0.5, -0.4, 4.5], [43.9, 0.5, -0.8, 3.3], [45.9, 0.7, -0.8, 2.6]], crown: [-5, -4, 11, 9, "AAAAAAAAAAAGAgYCBgIFAgUCBQEAAAAAAAAAAAYCBgIFBAUDBQMFAgUCAAAAAAAABgIFAwUDBQMFAwUDBQMFAgAAAAAGAgYCBQMFAwUDBQQFAwUDBQIAAAAABgIFAwUDBQMFBAUEBQMFAwUCAAAAAAUDBQMFAwUEBQQFBAUEBQMFAgYBBgEFAgUDBQMFBAUEBQQFBAUDBQIAAAYBBQIFAwUDBQMFBAUEBQMAAAAAAAAAAAYBBgEGAQYBBQIFAgYBAAAAAAAA"]}
 wood: ["#562b26", "#703c35", "#844d45", "#976457", "#b47f68", "#ca9a80", "#e0a040"]
+# The stump a felled tree leaves, one a look: top (px its cut stands over its foot, where the exporter
+# cuts it), ring (its bark as a tree's), which hold a body off (Body).
 stumps:
-  - {size: 0.42, top: 3.5, cut: [1.5, 0.5, -2]}
-  - {size: 0.68, top: 4.5, cut: [2.5, 1.5, -3]}
-  - {size: 1.00, top: 6.5, cut: [5, 3, -2.5]}
-# The pieces lying in the woods (Growth.place_piece): logs and twigs, what the axe makes of it; reach, cells it lies
-# out from its column at most; along, px it lies behind and ahead of its column along its way (Body._piece_touched).
+  - {size: 0.42, variant: 0, top: 3.5, ring: [[0, 0, 0, 1.7], [3.5, 0, 0, 1.6]]}
+  - {size: 0.42, variant: 1, top: 3.5, ring: [[0, 0, 0, 1.7], [3.5, 0, 0, 1.6]]}
+  - {size: 0.68, variant: 0, top: 4.5, ring: [[0, 0, 0, 3.1], [4.5, 0, 0, 2.9]]}
+  - {size: 0.68, variant: 1, top: 4.5, ring: [[0, 0, 0, 3.1], [4.5, 0, 0, 2.9]]}
+  - {size: 1.00, variant: 0, top: 6.5, ring: [[0, 0, 0, 6.9], [6.5, 0, 0, 6.9]]}
+  - {size: 1.00, variant: 1, top: 6.5, ring: [[0, 0, 0, 6.9], [6.5, 0, 0, 6.9]]}
+# The pieces lying in the woods (Growth.place_piece): logs and twigs, what the axe makes of it; reach, cells
+# it lies out from its column at most; axis, the line a log's and a fallen trunk's bark lies along ([x, y,
+# z, radius], px, its own frame: x along its way); a broken trunk's top and ring, as a stump's (Body).
 pieces:
   log:
     logs: 2
     twigs: 1
     reach: 1.5
-    along: [12, 10]
+    axis: [[-7.2, 2.8, -1.3, 1.4], [-6.3, 2.8, -1.1, 2.3], [7.2, 2.8, 1.3, 2.6]]
   fallen:
     logs: 3
     twigs: 4
     reach: 6.5
-    along: [4, 52]
+    axis: [[0, 1.3, 0, 1.3], [1.6, 2, -0.4, 2], [8.6, 2.5, -2.1, 2.5], [22.3, 2.4, -6.4, 2.4], [35.6, 2.3, -11.9, 2.3], [42.4, 1.6, -15.1, 1.6]]
   broken:
     logs: 1
     twigs: 1
-    reach: 2.0
-    along: [16, 1]
+    reach: 2
+    top: 11
+    ring: [[0, 0, 0, 3.1], [11, -0.2, -0.3, 2.6]]
 # Drawn in 3D (tools/art/trees/src/export_p3d.py): what volume.yaml holds.
 volume: volume.yaml

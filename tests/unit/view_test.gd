@@ -28,6 +28,7 @@ const PlansScript := preload("res://src/shared/game/plans.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const TreeVolumeShader := preload("res://shaders/tree_volume.gdshader")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+const TreeFit := preload("res://tools/tree_fit.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 
 
@@ -81,6 +82,7 @@ func run() -> void:
 	_test_sapling_volumes()
 	_test_volume_seasons()
 	_test_volume_regrow()
+	_test_tree_fit()
 	_test_plan_bodies()
 	_test_blueprint_need()
 	_test_pixel_view()
@@ -3295,6 +3297,94 @@ func _cushions_on(lk: Dictionary, bits: int) -> int:
 	if bits < 0:
 		return 0
 	return count if count == faces.size() else -1
+
+
+## Every species' look.yaml is as tools/tree_fit.gd fits it to its looks in 3D (the crown cells the server grows its
+## trees by and the rings and axes it holds a body off by: run it after export_p3d.py). A tree of each look grown its
+## own height, turned as it stands, has leaves in the cells its 3D crown's cards hang from (clumps, fronds' roots,
+## bunches' anchors over the crown's lowest cells); grown any own height, turned any way, on a foot of either parity,
+## each look has crown points over its trunk's top, by which Growth.standing_look tells it from a stump cut as high,
+## and takes no more cells than Growth.height gives (the room a tree is grown in); each variant's looks have trunks of
+## heights of their own (a look is told by its trunk's).
+func _test_tree_fit() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	var wood := ShaderMaterial.new()
+	wood.shader = TreeVolumes.variant(TreeVolumeShader, ["TUBES"])
+	TreeVolumes.use_materials([mat, wood])
+	var stale := []
+	var bare := []
+	var alike := []
+	var tall := []
+	var missed := []
+	var cards := 0
+	for sp: int in TreeVolumes.looks:
+		var s: Dictionary = Trees.SPECIES[sp]
+		var text := TreeFit.fit_text(sp)
+		if text == "" or text != Content.text(Content.asset(s, str(s.picture))):
+			stale.append(s.id)
+		var looks: Array = s.pictures.looks
+		for i in looks.size():
+			var look: Dictionary = looks[i]
+			var ways := 0
+			if look.crown[2] > 0:
+				for step in Growth.OWN_STEPS + 1:
+					for turn in 8:
+						for odd in 2:
+							if Growth._probes(look, turn, odd, step).is_empty():
+								ways += 1
+			if ways > 0:
+				bare.append("%s %d (%d ways)" % [s.id, i, ways])
+			# Grown its tallest, it takes no more cells than a tree of its size may (Growth.height: the room it needs).
+			var most: int = look.trunk + 2
+			for turn in 8:
+				for odd in 2:
+					for p in Growth._offsets(look, turn, odd, Growth.OWN_STEPS):
+						most = maxi(most, p.y + 2)
+			if most > Growth.height(sp, [0.7, 0.9, 1.0][i / TreeLooks.VARIANTS]):
+				tall.append("%s %d (%d cells)" % [s.id, i, most])
+			for j in range(i + 1, looks.size()):
+				if looks[j].variant == look.variant and looks[j].trunk <= look.trunk:
+					alike.append("%s %d, %d" % [s.id, i, j])
+			# Grown in a world, turned an odd eighth, not its look's height.
+			var col := Vector2i(15, 15)
+			while Growth.turn_of(col) % 2 == 0 or Growth.own_step(col) == Growth.OWN_LOOK:
+				col.x += 2
+			var w := WorldData.new(60, Vector2i(col.x + 12, 28))
+			var foot := 2
+			var turn := Growth.turn_of(col)
+			var points: Array[Vector3i] = []
+			for p in Growth._offsets(look, turn, foot & 1, Growth.own_step(col)):
+				points.append(Vector3i(col.x + p.x, foot + p.y, col.y + p.z))
+			Growth.fill(w, points, 0, points.size())
+			var grown := Growth.own_scale(col)
+			var crown: Dictionary = TreeVolumes.looks[sp][i].parts[0]
+			var pos: PackedVector3Array = crown.pos
+			var custom: PackedFloat32Array = crown.custom
+			for q in int(crown.quads):
+				if not int(custom[q * 16]) % 8 in [0, 1, 6]:
+					continue
+				var at: Vector3 = pos[q * 4] * TreeFit.TEX / TreeFit.CELL
+				if at.y < TreeFit.CROWN_LOW + 1:
+					continue
+				var off := TreeLooks.to_world(Vector2(at.x, at.z) * grown, turn)
+				var p := Vector3(col.x + 0.5 + off.x, foot + at.y * grown, col.y + 0.5 + off.y)
+				cards += 1
+				# Within half a cell (the cells grown are the look's, resampled).
+				var leafy := false
+				for k in 8:
+					var c := Vector3i((p + Vector3(k & 1, (k >> 1) & 1, k >> 2) - Vector3(0.5, 0.5, 0.5)).floor())
+					leafy = leafy or w.get_cell(c.x, c.y, c.z) == Mat.LEAVES
+				if not leafy:
+					missed.append("%s %d %s" % [s.id, i, p - Vector3(col.x, foot, col.y)])
+	TreeVolumes.use_materials([])
+	_check(not TreeVolumes.looks.is_empty() and stale.is_empty(),
+		"every look.yaml is as tools/tree_fit.gd fits it to its 3D looks: %s" % [stale])
+	_check(bare.is_empty(), "every look has crown points over its trunk's top, grown and turned any way: %s" % [bare])
+	_check(alike.is_empty(), "each variant's looks have trunks of their own heights: %s" % [alike])
+	_check(tall.is_empty(), "a tree grown its tallest takes no more cells than Growth.height gives: %s" % [tall])
+	_check(cards > 0 and missed.is_empty(), "a tree grown of a look has leaves where its 3D crown's cards hang from, "
+		+ "within half a cell (%d of %d missed): %s" % [missed.size(), cards, missed.slice(0, 12)])
 
 
 ## An old world's trees of every species drawn in 3D (grown before their species' pictures, a chunk saved at an

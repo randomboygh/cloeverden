@@ -64,14 +64,14 @@ static func trunk_box(species: int, col: Vector2i, k: int, young := false) -> Re
 ## Most cells a tree of `species` grown at `scale` takes above the ground it stands on.
 static func height(species: int, scale := 1.0) -> int:
 	var s: Dictionary = Trees.SPECIES[species]
-	# Its largest look the scale allows, the crown's top level filled a cell over (a crown
-	# of no point gets one over the trunk, see _offsets).
+	# Its largest look the scale allows grown its largest own height (own_of), the crown's top point's leaves a cell
+	# over it (a crown of no point gets one over the trunk, see _offsets).
 	var top := 0
 	var size := _size_of(scale)
 	var looks: Array = s.pictures.get("looks", [])
 	for i in looks.size():
 		if i / TreeLooks.VARIANTS == size:
-			top = maxi(top, maxi(looks[i].trunk + 2, looks[i].crown[3] + 1))
+			top = maxi(top, maxi(looks[i].trunk + 2, ceili((looks[i].crown_top + 1) * own_of(OWN_STEPS) - 0.5) + 1))
 	return top
 
 
@@ -150,9 +150,9 @@ static func turn_of(col: Vector2i) -> int:
 ## Each tree's own height off its look's: its look x (1 - OWN_SPREAD .. 1 + OWN_SPREAD) by its
 ## column, in OWN_STEPS even steps (own_step: 0 the lowest), so a wood's trees of one look are
 ## not copies (the user's pick 3Б, 2026-11-29). The 3D trees take it (TreeVolumes.build: the
-## tree's wood, crown body and places of its leaves that much larger, a leaf of the same pixels);
-## its crown cells and its trunk's ring keep the look's own size (not yet taken from the 3D body).
-const OWN_SPREAD := 0.15
+## tree's wood, crown body and places of its leaves that much larger, a leaf of the same pixels),
+## its crown cells (_offsets) and the rings of its trunk and of its stump (Body) with them.
+const OWN_SPREAD := TreeLooks.OWN_SPREAD
 ## (14: the turn + 8 x the step stays under 128 in a byte, whose top bit marks a falling tree's copy)
 const OWN_STEPS := 14
 ## The step of a tree as high as its look (own_of 1).
@@ -202,7 +202,7 @@ static func standing_look(w, col: Vector2i, foot: Array = []) -> int:
 		# A stump cut as high as this look's trunk lost the crown over it (Felling takes
 		# the leaves nearest its trunk from the cut up): the leaves over the trunk's top
 		# round a few points of the look's crown nearest the trunk tell (see _probes).
-		var probes := _probes(looks[i], turn_of(col), y0 & 1)
+		var probes := _probes(looks[i], turn_of(col), y0 & 1, own_step(col))
 		var crowned := probes.is_empty()
 		var over: int = ~((1 << (y0 + k)) - 1)
 		for p in probes:
@@ -239,11 +239,12 @@ static func young_look(w, col: Vector2i, foot: Array = []) -> int:
 	return variant_of(col)
 
 
-## The stump a felled tree left in column `col` (TreeLooks `stumps`), -1 for none:
-## a species with looks and stumps, one cell of log on its foot with nothing over it
-## (Felling leaves that much; a taller stump, cut before stumps were drawn, stays in cells),
-## the foot's level in `foot`. Its size is the one the column's tree came to (look_index at
-## the full scale: a stunted tree's stump may come out a size larger).
+## The size (0 thin .. 2 thick) of the stump a felled tree left in column `col` (its look:
+## TreeLooks.stump_of, by the column's variant), -1 for none: a species with looks and
+## stumps, one cell of log on its foot with nothing over it (Felling leaves that much; a
+## taller stump, cut before stumps were drawn, stays in cells), the foot's level in `foot`.
+## Its size is the one the column's tree came to (look_index at the full scale: a stunted
+## tree's stump may come out a size larger).
 static func stump_look(w, col: Vector2i, foot: Array = []) -> int:
 	var species: int = w.trees.get(col, -1)
 	if species < 0 or species >= Trees.SPECIES.size():
@@ -261,7 +262,7 @@ static func stump_look(w, col: Vector2i, foot: Array = []) -> int:
 		foot.append(y0)
 	else:
 		foot[0] = y0
-	return mini(look_index(Trees.SPECIES[species], col, 1.0) / TreeLooks.VARIANTS, p.stumps.size() - 1)
+	return look_index(Trees.SPECIES[species], col, 1.0) / TreeLooks.VARIANTS
 
 
 ## The piece of wood lying in column `col` (PIECE_LOG, PIECE_FALLEN, PIECE_BROKEN), -1 for
@@ -391,42 +392,65 @@ static func _crowned(w, col: Vector2i, low: int, k: int) -> bool:
 
 ## A tree drawn as pictures: the trunk of its look's cells of logs, and the points of its
 ## crown (filled 3x3x3 as any crown's) on the crowns' lattice where its look has crown,
-## its own frame turned as the tree stands (turn_of).
+## its own frame turned as the tree stands (turn_of), grown its own height (own_step).
 static func _pictured(w, x: int, y: int, z: int, s: Dictionary, scale: float) -> Array[Vector3i]:
 	var col := Vector2i(x, z)
 	var look: Dictionary = s.pictures.looks[look_index(s, col, scale)]
 	for i in look.trunk:
 		w.set_cell(x, y + i, z, Mat.LOG)
 	var points: Array[Vector3i] = []
-	for p in _offsets(look, turn_of(col), y & 1):
+	for p in _offsets(look, turn_of(col), y & 1, own_step(col)):
 		points.append(Vector3i(x + p.x, y + p.y, z + p.z))
 	return points
 
 
 ## The points of the crown of `look` as offsets from its trunk's foot, the tree standing
 ## turned `turn` eighths (TreeLooks.to_own) on a foot of parity `odd` (the points sit on
-## even levels): worked out once for each and kept in the look ("points").
-static func _offsets(look: Dictionary, turn: int, odd: int) -> Array[Vector3i]:
-	var kept: Dictionary = look.get_or_add("points", {})
-	var key := turn * 2 + odd
-	if kept.has(key):
-		return kept[key]
+## even levels), grown to `step` of its own height (own_of: its crown's columns and their
+## heights that much larger): the crowns' lattice (every other cell across, every other
+## level) where its own frame, shrunk back, has crown (TreeLooks.crown_of: a column's span
+## of cells), within TREE_REACH of the trunk. Worked out each time: a tree grown asks once,
+## the ~240 ways a look stands kept would take hundreds of MB.
+static func _offsets(look: Dictionary, turn: int, odd: int, step: int) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	var c: Array = look.crown
-	if c[2] > 0:
-		var reach := ceili(maxf(maxf(absf(c[0]), absf(c[0] + c[2])), maxf(absf(c[1]), absf(c[1] + c[4]))) * 1.42) + 1
-		for dy in range(odd, int(c[3]), 2):
-			for dz in range(-reach - (reach & 1), reach + 1, 2):
-				for dx in range(-reach - (reach & 1), reach + 1, 2):
-					var own := TreeLooks.to_own(dx, dz, turn)
-					if TreeLooks.crown_has(look, roundi(own.x), dy, roundi(own.y)):
-						out.append(Vector3i(dx, dy, dz))
+	var spans: PackedByteArray = look.spans
+	var nx: int = c[2]
+	var nz: int = c[3]
+	if nx > 0:
+		var grown := own_of(step)
+		var a := -turn * PI / 4.0
+		var ca := cos(a)
+		var sa := sin(a)
+		var reach := mini(ceili(float(look.wide) * grown) + 1, TREE_REACH)
+		for dz in range(-reach - (reach & 1), reach + 1, 2):
+			for dx in range(-reach - (reach & 1), reach + 1, 2):
+				if dx * dx + dz * dz > TREE_REACH * TREE_REACH:
+					continue
+				var ox := roundi((dx * ca - dz * sa) / grown) - int(c[0])
+				var oz := roundi((dx * sa + dz * ca) / grown) - int(c[1])
+				if ox < 0 or oz < 0 or ox >= nx or oz >= nz:
+					continue
+				var i := (oz * nx + ox) * 2
+				var n := spans[i + 1]
+				if n == 0:
+					continue
+				# The levels whose middles, shrunk back, are in the column's span (the level its
+				# middle is in when none is), its points on those of the lattice's parity; a span
+				# of one level of the other parity has its point under it, its block filling it.
+				var lo := ceili(spans[i] * grown - 0.5)
+				var hi := ceili((spans[i] + n) * grown - 0.5) - 1
+				if hi < lo:
+					lo = floori((spans[i] + n * 0.5) * grown)
+					hi = lo
+				var first := lo + ((lo ^ odd) & 1)
+				for dy in range(first if first <= hi else lo - 1, hi + 1, 2):
+					out.append(Vector3i(dx, dy, dz))
 	if out.is_empty():
 		# A crown too small for the points' lattice: one point over the trunk, as a young
 		# tree's (place_young).
 		var t: int = look.trunk
 		out.append(Vector3i(0, t - 1 if (t - 1) & 1 == odd else t, 0))
-	kept[key] = out
 	return out
 
 
@@ -434,14 +458,15 @@ static func _offsets(look: Dictionary, turn: int, odd: int) -> Array[Vector3i]:
 const PROBES := 4
 
 ## The points of the crown of `look` (offsets, see _offsets) that tell a standing tree from
-## a stump: the PROBES nearest its trunk whose leaves reach over its top.
-static func _probes(look: Dictionary, turn: int, odd: int) -> Array[Vector3i]:
+## a stump: the PROBES nearest its trunk whose leaves reach over its top; kept in the look
+## for each way it stands ("probes").
+static func _probes(look: Dictionary, turn: int, odd: int, step: int) -> Array[Vector3i]:
 	var kept: Dictionary = look.get_or_add("probes", {})
-	var key := turn * 2 + odd
+	var key := (step * 8 + turn) * 2 + odd
 	if kept.has(key):
 		return kept[key]
 	var over: Array[Vector3i] = []
-	for p in _offsets(look, turn, odd):
+	for p in _offsets(look, turn, odd, step):
 		if p.y + 1 >= look.trunk:
 			over.append(p)
 	over.sort_custom(_nearer)

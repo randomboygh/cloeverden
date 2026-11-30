@@ -1,45 +1,51 @@
 # The species' looks: the data the server grows its trees by and the client draws them from (in 3D: volume.yaml,
-# made by tools/art/trees/src/export_p3d.py). The numbers were measured on the approved drawings of the trees' redraw
-# (2026-11; the pictures were removed once the 3D trees took their place) and are kept as they are: a look its size
-# and variant (Growth.look_of), foot ([the bark's half width, the foot's front], px), taper ([the height over the foot
-# its trunk narrows to, its half width there], px), trunk (cells of log up from the foot), crown (its cells in the
-# tree's own frame: x0, z0, nx, ny, nz, bits). leaves, bark, dry, blossom, wood: the colours of the steps of its
-# leaves, bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); evergreen: it
-# keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) it came with.
-since: 2
+# made by tools/art/trees/src/export_p3d.py); the numbers fitted to the 3D looks by tools/tree_fit.gd (TreeLooks).
+# A look: its size and variant (Growth.look_index), trunk (cells of log up from the foot), ring (its trunk's bark
+# by height: [height over the foot, x, z, radius], px, the axis in the tree's own frame: x east, z south), crown
+# (its cells, column by column of the tree's own frame: x0, z0, nx, nz, base64 of the lowest cell over the foot's
+# and how many cells up, x fastest). leaves, bark, dry, blossom, wood: the colours of the steps of its leaves,
+# bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); evergreen: it
+# keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its
+# looks came with.
 leaves: ["#0d1d25", "#162d36", "#2b4436", "#38574b", "#4e7363", "#729965", "#8fbb6e"]
 bark: ["#1b130f", "#3d2a1e", "#62452f", "#946b4b"]
+since: 4
 looks:
-  - {size: 0.42, variant: 0, foot: [1.5, 1.5], taper: [9, 2.5], trunk: 9, crown: [-3, -4, 8, 11, 9, "AAAcAAAAAAAAAAAAAH4YABgAAAAAAAAAfz4APgAcAAAAAAD/fgB+AD4cCAAAAP9+CH4IPjwYCAAA/34AfgA+HAgAAAB/PgA+ABwAAAAAAH4YABgAAAAAAAAAHAAAAAAAAAAA"]}
-  - {size: 0.42, variant: 1, foot: [2, 1.5], taper: [11.5, 2.5], trunk: 9, crown: [-3, -4, 8, 11, 9, "AAAcAAAAAAAAAAAAAH4AAAAAAAAAAAAAfzwAPAAcAAAAAAD/fgA+ADwcCAAAAP9+AD4APjwYCAAA/34APgA8HAgAAAB/PAA8ABwAAAAAAH4AAAAAAAAAAAAAHAAAAAAAAAAA"]}
-  - {size: 0.68, variant: 0, foot: [3, 2], taper: [13, 3.5], trunk: 14, crown: [-5, -5, 12, 15, 11, "AAAAAIAfAAAAAAAAAAAAAAAAAAAAAAAAAAAA/IMPAAAPAAAHAAAAAAAAAAAAAAAAAOB//AEA/AEA+AEAAAAAAAAAAAAAAAAA/8c/AMA/AMA/AAAPAAAAAAAAAAAAAPB//gMH/gMG/AMC+AAAcAAAAAAAAAAA/+8/8OA/cOA/YIAfAAAPYAAGAAAAAPB//gMH/gMG/AMC+AAAcAAAAAAAAAAA/8c/AMA/AMA/AAAPAAAAAAAAAAAAAOB//AEA/AEA+AEAAAAAAAAAAAAAAAAA/IMPAAAPAAAHAAAAAAAAAAAAAAAAAIAfAAAAAAAAAAAAAAAAAAAAAAA="]}
-  - {size: 0.68, variant: 1, foot: [2.5, 2], taper: [13.5, 4], trunk: 14, crown: [-5, -5, 12, 15, 11, "AAAAAIAfAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AMPAAAHAAAAAAAAAAAAAAAAAAAAAOB//AEA+AEA8AAAAAAAAAAAAAAAAAAA/8c/AMA/AIAfAAAP8AAAAAAAAAAAAPB//gMG/AMG/AEA+IEPcAACAAAAAAAA/+8/cOA/cMAfYIAf+AEPYAAGAAAAAPB//gMG/AMG/AEA+IEPcAACAAAAAAAA/8c/AMA/AIAfAAAP8AAAAAAAAAAAAOB//AEA+AEA8AAAAAAAAAAAAAAAAAAA/AMPAAAHAAAAAAAAAAAAAAAAAAAAAIAfAAAAAAAAAAAAAAAAAAAAAAA="]}
-  - {size: 1.00, variant: 0, foot: [8.5, 1], taper: [17, 7.5], trunk: 18, crown: [-7, -7, 15, 20, 15, "AAAAAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+A/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD/gT8AAMAPAADgAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/D/8BwAA/gEAgD8AAIAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD/4/8ABvA/gAH8BwAA/gAAAB8AAAAAAAAAAAAAAAAAAAAAAAAA/n/+H/iA/wM+wP8AB+AfAAD4AwAAOAA8AAAAAAAAAAAAAAAAAPD/5/+BH/g/4Af8D/gA/wEcgH8AAMAH4AMAAAAAAAAAAAAAAAAA/3/+H/iB/wd+4P+AD/AfwAH4B2AAfAB+AAwABgABAAAAAAAAAPD/5/+BH/g/4Af8D/gA/wEcgH8AAMAH4AMAAAAAAAAAAAAAAAAA/n/+H/iA/wM+wP8AB+AfAAD4AwAAOAA8AAAAAAAAAAAAAAAAAOD/4/8ABvA/gAH8BwAA/gAAAB8AAAAAAAAAAAAAAAAAAAAAAAAA/D/8BwAA/gEAgD8AAIAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD/gT8AAMAPAADgAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+A/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="]}
-  - {size: 1.00, variant: 1, foot: [10.5, 1], taper: [16, 8.5], trunk: 18, crown: [-7, -7, 15, 20, 15, "AAAAAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+A/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMD/gT8AAMAPAADwAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/D/8BwAA/wEAwH8AAIAHAADgAQAAAAAAAAAAAAAAAAAAAAAAAOD/4/8ABvA/wAH8DyAA/gAAgD8AAAABAAAAAAAAAAAAAAAAAAAA/n/+H/iA/wN+4P+AD+AfAAD4BwAAfAA8AAAAAAAAAAAAAAAAAPD/5/+BH/h/8Af+H/gB/wEcwH8ABsAP4AMAACAAAAAAAAAAAAAA/3/+H/iB/wd/4P+BH/AfwAP8B3AA/AB+AAQABgABAAAAAAAAAPD/5/+BH/h/8Af+H/gB/wEcwH8ABsAP4AMAACAAAAAAAAAAAAAA/n/+H/iA/wN+4P+AD+AfAAD4BwAAfAA8AAAAAAAAAAAAAAAAAOD/4/8ABvA/wAH8DyAA/gAAgD8AAAABAAAAAAAAAAAAAAAAAAAA/D/8BwAA/wEAwH8AAIAHAADgAQAAAAAAAAAAAAAAAAAAAAAAAMD/gT8AAMAPAADwAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+A/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="]}
-# The stump a felled tree leaves, one a size: top (px its cut stands over its foot), cut (its cut's ellipse: half
-# width, half depth, across; px), which hold a body off (TreeLooks.ring_of).
+  - {size: 0.42, variant: 0, trunk: 9, ring: [[0, 0, 0, 2.9], [32.1, -0.2, 0, 1.8]], crown: [-4, -5, 10, 11, "AAAAAAAAAwEAAAMBAAAAAAAAAAAAAAAAAwEDAQMBAwMDAQMBAAAAAAAAAwEDAwMEAwQDBgMFAwEAAAAAAgECAgMFAwYDBgMGAwYDBAMBAwECAgIFAwUDCAMIAwgDBgMFAwMDAQMDAwUDBgMIBAkDCgMHAwYDAwMBAwECBgMGAwYDCAMIAwYDBgMDAwEAAAMDAwUDBgMGAwYDBgMFAwMDAQAAAwEDBQMFAgUDBAMDAwMDAQAAAAAAAAMBAwECBAMEAwEAAAAAAAAAAAAAAAADAQMBAAAAAAAAAAAAAA=="]}
+  - {size: 0.42, variant: 1, trunk: 9, ring: [[0, 0, 0, 2.9], [25.1, -0.1, 0, 2]], crown: [-4, -5, 10, 11, "AAAAAAAAAAAAAAMBAAAAAAAAAAAAAAAAAwEDAwMDAwMDAQMBAAAAAAAAAwEDAwMEAwQDBgMDAwEAAAAAAgECBAMGAwYDBgMHAwYDAwMBAAACAgIGAwYDBwMIAwgDBgMFAgQAAAMDAwUDBgMIBAkDCgMGAwUCBAICAwEDBAMGAwcDCAMIAwYDBAMDAAADAQMDAwYDBgMGAwYDBgMEAwEAAAAAAwEDBQMFAwUCBgIGAwEAAAAAAAAAAAMBAwEDAQICAgEAAAAAAAAAAAAAAAADAQAAAAAAAAAAAAAAAA=="]}
+  - {size: 0.68, variant: 0, trunk: 13, ring: [[0, 0, 0, 5.2], [18, -0.1, 0, 3.9], [39, -0.1, 0, 3.1]], crown: [-6, -6, 13, 12, "AAAAAAAAAAAAAAMBAwQAAAAAAAAAAAAAAAAAAAAAAAAAAAQBAwYDBgUCBAEEAQAAAAAAAAAAAAAEAQMGBAUEBQQHBAUEBQQFBQEEAQAAAAAEAQQDBAYEBgQIBAgECAQIBQYEAwQDAAAEAQQBBAMEBgQJBAoFCgUJBQgECAQFBAMAAAQBBAMEBQQIBQgFCgUKBQoFCQQJBAcEAwYBAAAEBQQHBAgFCQUKBQwFDAUJBAkEBwQEBAMEAQQDBAUECAQJBQoFCgUKBQkECQQGBAMEAQQBBAMEBQQGBAgFCAUJBQgFCAQJBAYEBAQBAAAEAQQDBAYECAQIBQgEBwQHBAcEBQQBAAAAAAAABAEEAwQFBAUEBgQGBAUEAwQDBAEAAAAAAAAEAQQDBAMEAwQDBAMEAwQBAAAAAAAA"]}
+  - {size: 0.68, variant: 1, trunk: 13, ring: [[0, 0, 0, 5.2], [18, -0.1, 0, 3.9], [39, -0.1, 0, 3.1]], crown: [-6, -6, 13, 13, "AAAAAAAAAAAAAAQBBAEEAQQBAAAAAAAAAAAAAAAAAAAEAQQDBAMEAwQDAwQGAQAAAAAAAAAAAAAAAAQDBAUEBgQGBAYEAwUCBAMEAwAAAAAEAQQDBAUEBwQIBQcECAQIBQUEAwQDAAAAAAQDBAMEBwQIBQkFCQUJBQgECAQFBAMEAQQBBAMEBQQIBAkFCQULBQsFCQQIBAYEAwQDBAEEAwQGBAgECQUKBQwFDAUJBAkEBgMEAwIAAAQDBAUECAUJBQoFCgUKBAsECQQIBAQGAQAABAEEBQQIBAgFCAUJBQkECQQIBAYEBAAAAAAEAQQDBAUECAQIBAgECAQIBAYEBAQDAAAAAAAABAEEAwQEBAYEBwQHBAYEAwQDAAAAAAAAAAAAAAQBBAMEAgQEBAQEAwQDAAAAAAAAAAAAAAAAAAAAAAQBBAEEAQAAAAAAAAAAAAA="]}
+  - {size: 1.00, variant: 0, trunk: 18, ring: [[0, 0, 0, 10.9], [11, 0, 0, 10.3], [17.7, 0, 0, 9.5], [27.1, 0, 0, 7.2], [46.4, -0.1, 0, 5.2]], crown: [-7, -7, 16, 15, "AAAAAAAAAAAAAAAAAAAFAgYCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYBBQMFBgUGBgUFAwUCBgEAAAAAAAAAAAAAAAAAAAUCBQUGBQYFBQgGBwUGBgUGBAYBAAAAAAAAAAAFAgUDBgUGBwUKBgkGCQYJBggFCAYFBQMFAQAAAAAFAQUCBQQFCAYJBgkGCwYMBgoGCgYJBQgFBgUDBgEAAAUBBQQFBQUIBgkGCgYMBg0GDQYNBgsFCQUIBgQGAQAABQEFAgUGBgkGCgcLBw0HDQYOBw0GDQYKBgcFBgUCAAAAAAUGBQYFCgYKBg0HDQcPBw8HDAYNBgkFCAUGBQIFAQUBBQMFBwYJBgoGDQYOBg8HDQcNBg0GCwUIBQYFAQUBBQEFAwUGBQoGCQYMBg0GDQYNBgwGCwUJBQYFBgUBAAAAAAYCBgIFBgYIBggGDAYMBgsGCwYJBQkFBgUDBQEAAAAABQEFAwUDBQYFCAYIBggGCQYJBQgGBQUGBQIFAQAAAAAFAQUBBQMFBQUFBgUFCAYHBgYFBgUGBgEAAAAAAAAAAAAAAAAAAAUBBQQFBgUGBgMGAQUCBQEAAAAAAAAAAAAAAAAAAAAABQEFAQAAAAAFAwYBAAAAAAAAAAAAAAAA"]}
+  - {size: 1.00, variant: 1, trunk: 18, ring: [[0, 0, 0, 10.9], [11, 0, 0, 10.3], [17.7, 0, 0, 9.5], [27.1, 0, 0, 7.2], [46.4, -0.1, 0, 5.2]], crown: [-7, -8, 15, 16, "AAAAAAAAAAAAAAAAAAAFAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQIFAgAAAAAAAAAAAAAAAAAAAAAAAAAABQEFAgYBBgQFBQUDBQUGAgUBBQEAAAAAAAAFAQAABQMFBQYFBgUFCAUIBgQGBAUCBQIFAQAABQEFAQUDBQYFCAUIBgkGCQYJBgkFBwUGBQUFAQUBAAAFAgUGBgcGCQYJBgsGCwYMBgsGCgYHBQcFAgUBAAAFAQUHBQgGCQYMBwsGDAYNBgwGCgUKBQgFAwAAAAAFBQUHBgkGCwYMBwsHDQcMBg0GDAYJBggFAwUDBQEFBQUIBQoGCwYMBw0HDwcPBg4GDAULBQgFBgUDBQEFBQUIBgkGCwcLBg4GDwcNBwsGDAYLBQoFBQUDBQEFAwUDBQoGCQcKBgwGDQcMBgwGCgUKBQYFBgUBAAAAAAUDBQgGCQYLBgwGDAYMBgsGCQUHBQUFBAAAAAAFAQUDBQgGBwUIBgkGCQYJBgkFCAUHBQUFAQAAAAAFAQUBBQIFBQUFBQgFBgUIBgUGBAUDBQMAAAAAAAAAAAAAAAAFAwUFBQUFAwUEBQMFAwUDBQEAAAAAAAAAAAAAAAAAAAUBBQEFAwUDAAAAAAAAAAAAAAAA"]}
 wood: ["#66513f", "#846c55", "#9c8269", "#b19b7f", "#d4bf97", "#eedcb3", "#e0a040"]
+# The stump a felled tree leaves, one a look: top (px its cut stands over its foot, where the exporter
+# cuts it), ring (its bark as a tree's), which hold a body off (Body).
 stumps:
-  - {size: 0.42, top: 3.5, cut: [3, 1.5, -2.5]}
-  - {size: 0.68, top: 5.5, cut: [4.5, 2.5, -2]}
-  - {size: 1.00, top: 9.5, cut: [10, 6, -2.5]}
-# The pieces lying in the woods (Growth.place_piece): logs and twigs, what the axe makes of it; reach, cells it lies
-# out from its column at most; along, px it lies behind and ahead of its column along its way (Body._piece_touched).
+  - {size: 0.42, variant: 0, top: 3.5, ring: [[0, 0, 0, 2.9], [3.5, 0, 0, 2.7]]}
+  - {size: 0.42, variant: 1, top: 3.5, ring: [[0, 0, 0, 2.9], [3.5, 0, 0, 2.7]]}
+  - {size: 0.68, variant: 0, top: 5.5, ring: [[0, 0, 0, 5.2], [5.5, 0, 0, 4.9]]}
+  - {size: 0.68, variant: 1, top: 5.5, ring: [[0, 0, 0, 5.2], [5.5, 0, 0, 4.9]]}
+  - {size: 1.00, variant: 0, top: 9.5, ring: [[0, 0, 0, 10.9], [9.5, 0, 0, 10.6]]}
+  - {size: 1.00, variant: 1, top: 9.5, ring: [[0, 0, 0, 10.9], [9.5, 0, 0, 10.6]]}
+# The pieces lying in the woods (Growth.place_piece): logs and twigs, what the axe makes of it; reach, cells
+# it lies out from its column at most; axis, the line a log's and a fallen trunk's bark lies along ([x, y,
+# z, radius], px, its own frame: x along its way); a broken trunk's top and ring, as a stump's (Body).
 pieces:
   log:
     logs: 2
     twigs: 1
     reach: 2.5
-    along: [20, 15]
+    axis: [[-11.7, 4.6, -2.1, 2.3], [-11.1, 4.6, -1.9, 3.2], [-9.6, 4.6, -1.7, 4], [-2.4, 4.6, -0.3, 4.4], [11.7, 4.6, 2.1, 4.2]]
   fallen:
     logs: 3
     twigs: 4
     reach: 12.5
-    along: [7, 100]
+    axis: [[0, 2.1, 0, 2.1], [3.2, 3.2, -0.9, 3.2], [10.2, 3.8, -2.8, 3.8], [30.9, 3, -8.8, 3], [44.6, 2.5, -13.3, 2.5], [58.2, 2, -18.3, 2], [71.5, 1.6, -23.8, 1.6], [98, 0.8, -35.9, 0.8]]
   broken:
     logs: 1
     twigs: 1
     reach: 1.5
-    along: [7, 12]
+    top: 18
+    ring: [[0, 0, 0, 5.2], [18, -0.1, 0, 3.9]]
 # Drawn in 3D (tools/art/trees/src/export_p3d.py): what volume.yaml holds.
 volume: volume.yaml
