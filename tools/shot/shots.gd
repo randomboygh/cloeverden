@@ -1622,6 +1622,8 @@ const SHOTS := {
 	# world open over it.
 	"ui-main-menu": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live"},
 	"ui-main-menu-pc": {"time": 0.42, "season": 1, "main_menu": "live"},
+	"ui-main-menu-glint": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "frames_every": 18, "frames_ms": 100, "hud": false},
+	"ui-main-menu-hat": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "menu_hat": true},
 	"ui-main-menu-sky": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 12.0},
 	"ui-main-menu-loading": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5},
 	"ui-main-menu-loading-pc": {"time": 0.42, "season": 1, "main_menu": "loading"},

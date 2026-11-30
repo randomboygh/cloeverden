@@ -19,7 +19,11 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   (`MainMenu._settle`). The logo stands at its own height of the screen (`TITLE_AT`), the menu under it; a page
   that does not fit (landscape, a large interface) stands beside the logo if the width allows, or the logo
   rises to the top and the buttons scroll in the panel (`MenuPages._fit`); a flock of birds flies at one speed
-  on any screen (`FLOCK_SPEED`); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
+  on any screen (`FLOCK_SPEED`); a glint crosses the logo every 4 s (`menu_glint.gd`: a slanted band, narrow
+  beyond the name's edges and 4–5 letters wide over its middle, never over half the name; a soft bloom round the
+  lit letters from a mask of the name drawn once in a SubViewport; its own clock, so it never stops when the
+  landscape fades); from 15 December to 15 January the logo's last letter wears a New Year hat on its upper right
+  corner (`assets/ui/santa_hat.png`, drawn by `tools/art/santa_hat.py`; the sparrow keeps off that letter); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
   «Load world». An Easter egg: 10 touches in a row on the sparrow on the logo — a burst of feathers, a flash,
   the «Testing» buttons (a flask icon and a pause-menu line, `Settings.testing_unlocked`, static: it holds on
   a move to another world, to a server and on creating a server; before that they are not there, and it is not

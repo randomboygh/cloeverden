@@ -114,6 +114,9 @@ var _sparrow_views := 1
 ## read from the bundles on disk (_sparrow_on_disk).
 static var _sparrow_kept: Array = []
 var _bird_x := 40.0
+## The x in the name's pixels the sparrow keeps left of (the letter wearing the New Year
+## hat, main_menu.gd sets it from MenuGlint.hat_left); INF for the whole name.
+var _perch_end := INF
 var _bird_dir := 1.0
 var _bird_do := "sit"
 var _bird_left := 1.0
@@ -290,7 +293,7 @@ func _move_sparrow(delta: float) -> void:
 		var roll := randf()
 		# Still while it is being tapped, so the taps keep finding it.
 		if _bird_do not in ["hop", "fly"] and roll < 0.45 and _taps == 0:
-			var room := _title.size.x - _sparrow_size().x - 6.0
+			var room := minf(_title.size.x, _perch_end) - _sparrow_size().x - 6.0
 			if _bird_x + _bird_dir * HOP_STEP < 6.0 or _bird_x + _bird_dir * HOP_STEP > room or randf() < 0.15:
 				_bird_dir = -_bird_dir
 			_bird_do = "hop"

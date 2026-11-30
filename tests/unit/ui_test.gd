@@ -17,6 +17,7 @@ const MapView := preload("res://src/client/ui/map_view.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const UiStyle := preload("res://src/client/ui/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
+const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Vibration := preload("res://src/client/ui/vibration.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
@@ -38,6 +39,7 @@ func run() -> void:
 	_test_saved_size()
 	_test_kept_test_switches()
 	_test_menu_sparrow()
+	_test_menu_glint()
 	_test_map_fit()
 	_test_map_crowns()
 	_test_vibration()
@@ -519,6 +521,27 @@ func _drag(c: Control, index: int, at: Vector2) -> void:
 	e.relative = at - (_at.get(index, at) as Vector2)
 	_at[index] = at
 	c._gui_input(e)
+
+
+## The glint over the menu's name keeps going on its own clock with no landscape behind
+## (it froze once the landscape faded), and the New Year hat is worn 15 December to 15 January.
+func _test_menu_glint() -> void:
+	var title := Label.new()
+	title.text = "SURVIVIUM"
+	title.size = Vector2(300, 48)
+	MenuGlint.hat_override = 0
+	var glint = MenuGlint.new(title)
+	var seen := {}
+	for i in 40:
+		glint.advance(0.1)
+		seen[glint.name_material.get_shader_parameter("sweep") >= 0.0] = true
+	_check(seen.has(true) and seen.has(false), "the glint crosses the name and rests, frame after frame")
+	_check(glint.hat_left() == INF, "no hat out of its season: the sparrow has the whole name")
+	for d: Array in [[12, 14, false], [12, 15, true], [12, 31, true], [1, 1, true], [1, 15, true], [1, 16, false], [7, 1, false]]:
+		_check(MenuGlint.hat_season({"month": d[0], "day": d[1]}) == d[2], "the hat on %d.%d: %s" % [d[1], d[0], d[2]])
+	MenuGlint.hat_override = -1
+	glint.free()
+	title.free()
 
 
 ## The sparrow on the menu's name (the way into the playtest switches) stays when the world

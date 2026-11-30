@@ -1826,6 +1826,8 @@ func _run() -> void:
 		if shot.has("main_menu"):
 			# The painted landscape at the hour asked (the device's clock otherwise).
 			main.MainMenu.hour_override = shot.get("menu_hour", -1.0)
+			# The New Year hat on the name's last letter whatever the date (`menu_hat`).
+			main.MainMenu.MenuGlint.hat_override = 1 if shot.get("menu_hat", false) else -1
 			# A larger interface, as a landscape phone's (the menu must still fit).
 			if shot.has("ui_size"):
 				main.settings.set_value("ui_size", shot.ui_size)
