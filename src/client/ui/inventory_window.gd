@@ -134,6 +134,9 @@ var _facts: FactChips
 ## «Взять» into the hand in use, «Съесть» for food, «Поставить» for what is set down,
 ## «Посадить» for a bush.
 var _use: Button
+## When the launch button last looked for water (msec; -1: it is not the launch button now).
+var _launch_look := -1
+const LAUNCH_LOOK_MSEC := 250
 var _repair: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
@@ -1052,9 +1055,9 @@ func _show_info(inv) -> void:
 	_show_use("off" if off else "wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else ("build" if build else ("farm" if farm else ("place" if put else ("plant" if plant else "take"))))))))
 	_use.disabled = not mine or not wear and not food and not put and not plant and not build and not farm and not vessel \
 		and game.controls.held() == s[0]
+	_launch_look = -1
 	if vessel and mine:
-		# A raft or a boat goes on the water near, and only where there is some.
-		_use.disabled = game.character.vessel != 0 or game.actions.launch_near(game.character).is_empty()
+		_check_launch()
 	_throw.get_child(0).disabled = not mine
 	_throw.get_child(1).disabled = not mine or s[1] < 2
 	_destroy.disabled = s == null
@@ -1111,9 +1114,20 @@ func _fit_name() -> void:
 	_info.custom_minimum_size.x = maxi(room, 40)
 
 
+## A raft or a boat goes on the water near, and only where there is some: the button
+## «launch» is lit or not by that now.
+func _check_launch() -> void:
+	_use.disabled = game.character.vessel != 0 or game.actions.launch_near(game.character).is_empty()
+	_launch_look = Time.get_ticks_msec()
+
+
 ## What changes while the window is open: the chests within reach (walking up to one
 ## adds its tab, walking away takes it off), the craft tab's queue.
 func refresh_state() -> void:
+	# The launch button follows the player walking up to the water without reopening the
+	# window (a few times a second: looking for the water is not free).
+	if _launch_look >= 0 and _worn == "" and _use.visible and Time.get_ticks_msec() - _launch_look >= LAUNCH_LOOK_MSEC:
+		_check_launch()
 	var near := []
 	var here: Vector3 = game.player.position
 	for e: Dictionary in game.placed.things:

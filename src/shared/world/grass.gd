@@ -645,7 +645,7 @@ static func _forest_floor(x: int, z: int, out: Array[int], rng: RandomNumberGene
 	if moss_noise.get_noise_2d(x, z) > -0.05 and rng.randf() < 0.6:
 		out.append(MOSS + rng.randi_range(0, 1))
 	if glow_noise.get_noise_2d(x, z) > 0.5:
-		if rng.randf() < 0.55:
+		if rng.randf() < Plants.GLOW_WOOD:
 			out.append(GLOW + rng.randi_range(0, 1))
 	elif mushroom_noise.get_noise_2d(x, z) > 0.4 and rng.randf() < 0.5:
 		out.append(MUSHROOM + rng.randi_range(0, 1))

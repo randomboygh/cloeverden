@@ -10,6 +10,8 @@ extends RefCounted
 ## Shared, so the server can check the same rules.
 
 const Content := preload("res://src/shared/content/content.gd")
+## The names of the seasons by index, as Clock.SEASON_IDS.
+const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -90,12 +92,21 @@ static func lacks_tool(r: Dictionary, inv) -> String:
 
 ## Whether recipe `r` can be started now with bag `inv` and the stations near
 ## (`stations`: station item id -> true); cheaper than why_not, for the craft grid.
-static func can_make(r: Dictionary, inv, stations: Dictionary) -> bool:
-	return (r.at == "" or stations.has(r.at)) and lacks_tool(r, inv) == "" and missing(r, inv).is_empty()
+static func can_make(r: Dictionary, inv, stations: Dictionary, season := -1) -> bool:
+	return in_season(r, season) and (r.at == "" or stations.has(r.at)) and lacks_tool(r, inv) == "" and missing(r, inv).is_empty()
+
+
+## Whether recipe `r` may be made in season `season` (an index of Clock.SEASON_IDS; -1 any):
+## a recipe with `seasons` only in those.
+static func in_season(r: Dictionary, season: int) -> bool:
+	var only: Array = r.get("seasons", [])
+	return season < 0 or only.is_empty() or only.has(SEASON_IDS[season])
 
 
 ## Why recipe `r` cannot be started now (a line, for the window); "" when it can.
-static func why_not(r: Dictionary, inv, stations: Dictionary) -> String:
+static func why_not(r: Dictionary, inv, stations: Dictionary, season := -1) -> String:
+	if not in_season(r, season):
+		return Lang.line("[not_in_this_season]", [])
 	if r.at != "" and not stations.has(r.at):
 		return Lang.line("[needs_a_station]", [Items.title(r.at)])
 	var kind := lacks_tool(r, inv)

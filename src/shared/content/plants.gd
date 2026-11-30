@@ -48,6 +48,8 @@ static var ACROSS := PackedByteArray()
 static var RING := ""
 static var RING_INDEX := -1
 static var RING_SHARE := 0.0
+## The share of the forest cells with a high glow noise that grow glowing mushrooms (`forest_chance`).
+static var GLOW_WOOD := 0.55
 ## The custom plants that stop a body (`solid`: a cactus), id -> record; empty when no
 ## loaded plant does (Grass.solid_plant, Body), and whether all of them grow on `bare`
 ## ground (then none stands on grass).
@@ -97,6 +99,7 @@ static func refresh() -> void:
 	MOSS = of_kind(KINDS.MOSS)
 	MUSHROOMS = of_kind(KINDS.MUSHROOMS)
 	GLOW = of_kind(KINDS.GLOW)
+	GLOW_WOOD = BY_ID.get(GLOW, {}).get("forest_chance", 0.55)
 
 
 ## The id of the plant of `kind`, "" when none is loaded.

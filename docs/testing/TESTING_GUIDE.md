@@ -105,7 +105,8 @@ fail. What was found, with an explanation and how to fix it — `docs/generated/
   blaming the code.
 - `progress_test` failed — the first `FAIL:` is the cause; after it come `made: …` of all the unfinished
   recipes. A message about the camp draws a map around (`#` — a thing, `T` — a tree), about hunting — where
-  the beast fell and where the nearest carcass is at the client and at the host.
+  the beast fell and where the nearest carcass is at the client and at the host. A recipe of some seasons
+  only (`seasons`, the snowman's winter) is started with the clock set to the first of them, then set back.
 - It hangs — an error in a script with `await`: everything in `run_all.sh` is under `timeout`.
 - The pitfalls of the engine and tests — `CLAUDE.md`, the Gotchas section, and
   [../systems/testing.md](../systems/testing.md).

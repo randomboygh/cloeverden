@@ -3,7 +3,8 @@
 Part of [Crafting, stations and things on cells](../crafting.md). One character's crafting, recipes known, quality, the queue, the registry of recipes.
 
 - `src/shared/game/workshop.gd` — one character's crafting (`game.workshop`): `stations()`, `recipes()`,
-  `why_not(r)`, `redye(i, dye)` (a thing of the bag dyed anew or washed at a dye vat near, see character.md), `start(r, times, dye)` (a dye picked in the «Краситель» row: `dye_why_not` — in the bag, a
+  `why_not(r)` (also out of season: a recipe's `seasons`, `Crafting.in_season` with `season()` of the
+  character's clock; a snowman only in winter), `redye(i, dye)` (a thing of the bag dyed anew or washed at a dye vat near, see character.md), `start(r, times, dye)` (a dye picked in the «Краситель» row, not shown with no dye in the bag (only «own colours»), at a vat always: `dye_why_not` — in the bag, a
   dye, the thing has `cloth`; one portion goes with each job's materials, `CraftQueue` job `dye`, and what is
   made is dyed, `Inventory.dye_of`), `cancel`, `update(delta)` (the finished and the by-product — into the bag,
   the wear of the recipe's tools by `wear`), `waits_for(r)` (what the work waits for: a station, a tool, a

@@ -129,7 +129,13 @@ func take_back_all() -> int:
 
 ## Why recipe `r` cannot be started now; "" when it can.
 func why_not(r: Dictionary) -> String:
-	return Crafting.why_not(r, who.inventory, stations())
+	return Crafting.why_not(r, who.inventory, stations(), season())
+
+
+## The season of the clock (an index of Clock.SEASON_IDS), -1 with no clock.
+func season() -> int:
+	var clock = who.get("clock")
+	return clock.season if clock != null else -1
 
 
 ## Queues recipe `r` `times` times, as many as the materials allow, what it makes dyed

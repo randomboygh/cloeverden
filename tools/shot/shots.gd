@@ -223,6 +223,11 @@ const SHOTS := {
 	"rays-forest-evening": {"time": 0.7, "season": 1, "forest": true},
 	"rays-trees": {"time": 0.33, "season": 1, "trees": true},
 	# A campfire and lanterns among the trees of a forest on a dark night (the trees lit from beside them).
+	# The floor of a forest with its trees hidden, by day and on a dark night: the moss, the
+	# mushrooms and how many glowing ones grow in the woods (Plants.GLOW_WOOD).
+	"forest-floor": {"time": 0.42, "season": 1, "forest": true, "hide": ["chunks: crowns", "chunks: crown shadows", "chunks: trees"]},
+	"forest-floor-night": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true,
+		"hide": ["chunks: crowns", "chunks: crown shadows", "chunks: trees"]},
 	"night-forest-fire": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true, "put_fire": [3, 3]},
 	"night-forest-lamps": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true,
 		"put": [["tools:lantern", [4, 2]], ["tools:lantern", [-6, -2]]]},
@@ -1264,6 +1269,8 @@ const SHOTS := {
 	# A fibre tunic chosen with dyes in the bag: the «Краситель» row, its own colours and each dye's, black picked.
 	"craft-dye": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:fiber_tunic",
 		"dyes": ["plants:dye_black", "plants:dye_yellow", "plants:dye_pink", "plants:dye_violet", "plants:dye_brown"], "dye": "plants:dye_pink"},
+	# The same with no dye in the bag: no «Краситель» row (only its own colours to pick).
+	"craft-dye-none": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:fiber_tunic"},
 	# All twelve dyes in the bag: the «Краситель» squares wrap onto a second line.
 	"craft-dye-all": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:fiber_tunic",
 		"dyes": ["plants:dye_white", "plants:dye_grey", "plants:dye_black", "plants:dye_yellow", "plants:dye_green",

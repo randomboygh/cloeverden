@@ -1093,6 +1093,8 @@
 "[field.recipes.time.about]": "Seconds it takes"
 "[field.recipes.quality_cap]": "Best quality"
 "[field.recipes.quality_cap.about]": "The best quality it makes, 1..100"
+"[field.recipes.seasons]": "Seasons"
+"[field.recipes.seasons.about]": "Seasons it can be made in; empty — all year"
 "[field.sounds.variants]": "Variants"
 "[field.sounds.variants.about]": "Files of it played at random"
 "[field.sounds.volume]": "Volume"
@@ -1191,6 +1193,8 @@
 "[field.plants.pricks.about]": "Health it takes from one who touches it; 0 never"
 "[field.plants.rings]": "Rings"
 "[field.plants.rings.about]": "Share of meadow spots in fairy rings"
+"[field.plants.forest_chance]": "In the forest"
+"[field.plants.forest_chance.about]": "Share of shaded forest cells where it grows, 0..1"
 "[field.plants.grow_days]": "Grow days"
 "[field.plants.grow_days.about]": "Days it grows to ripe"
 "[field.plants.mown]": "Mown"
@@ -1863,6 +1867,7 @@
 "[actions]": "Actions"
 "[give_tools]": "Give tools"
 "[to_the_place_of_the]": "To the place of the last death"
+"[gentle_death]": "Gentle death"
 "[clear_territory]": "Clear territory"
 "[0_feet]": "0 (feet)"
 "[depth]": "Depth"
@@ -2223,6 +2228,7 @@
 
 # src/shared/content/crafting.gd
 "[needs_a_station]": "Needs a station: %s"
+"[not_in_this_season]": "Not in this season"
 "[needs_a_tool]": "Needs a tool: %s"
 
 # src/shared/content/items.gd

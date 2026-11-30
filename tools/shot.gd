@@ -881,8 +881,11 @@ func _run() -> void:
 					await process_frame
 					await process_frame
 					if shot.get("menu_end", false):
-						# The bottom of the section.
+						# The bottom of the section (again once the rows below are laid out).
 						await process_frame
+						main.hud.settings_menu()._scroll.scroll_vertical = 100000
+						for i in 3:
+							await process_frame
 						main.hud.settings_menu()._scroll.scroll_vertical = 100000
 				# «Витрина интерфейса» on tab `gallery` (UiGallery.SECTIONS).
 				if shot.has("gallery"):
@@ -1378,8 +1381,9 @@ func _run() -> void:
 						bag.take_slot(i, int(bag.slots[i][1]))
 				for dye: String in shot.get("dyes", []):
 					main.host.player.inventory.add(dye, 3)
-					main.host.workshop.knowledge._known[shot.recipe] = true
-					main.workshop.knowledge._known[shot.recipe] = true
+				# Known even with no dye in the bag (craft-dye-none).
+				main.host.workshop.knowledge._known[shot.recipe] = true
+				main.workshop.knowledge._known[shot.recipe] = true
 				main.hud.bag.craft._choose(shot.recipe)
 				if shot.has("dye"):
 					await process_frame

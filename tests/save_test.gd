@@ -942,6 +942,14 @@ func _run() -> void:
 	main.settings.set_no_overload(true)
 	_check(not ch.inventory.heavy, "the playtest switch turns overload off")
 	main.settings.set_no_overload(false)
+	# «Плавная смерть» of the playtest page: health 1 and the rest at its least, every window closed.
+	var vitals = main.host.player.vitals
+	var own_vitals: Dictionary = vitals.to_dict()
+	main.hud.toggle_bag()
+	main.settings.slow_death()
+	_check(vitals.health == 1.0 and vitals.satiety == 0.0 and vitals.water == 0.0 and vitals.warmth == 0.0
+		and not main.hud.bag.visible, "the playtest's gentle death leaves health 1, the rest at its least, the windows closed")
+	vitals.from_dict(own_vitals)
 	var test_save := WorldStore.new(WorldStore.world_dir(TestGround.SEED, {}))
 	test_save.write_json(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": TestGround.SEED})
 	main.settings.reset_test_world()
