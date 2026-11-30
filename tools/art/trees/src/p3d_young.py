@@ -1,4 +1,4 @@
-"""Step 5 of the pseudo-3D trees (library planning/trees-pseudo-3d/plan.md), the young trees' mockup round: the young tree
+"""Step 5 of the pseudo-3D trees (library plan/design/trees-requirements.md), the young trees' mockup round: the young tree
 of every species drawn in 3D (a sapling grown its `young` share, Growth.place_young: a short trunk under a small crown)
 by the species' own approved recipe, only smaller (the user's answer 4А, 2026-11-28): the oak as p3d_tubes.oak, the
 broadleaf species as p3d_broadleaf.crown_tree, the spruce, the fir and the larch as p3d_conifers.cone, the pine as

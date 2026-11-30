@@ -1,4 +1,4 @@
-"""Step 4 of the pseudo-3D trees (library planning/trees-pseudo-3d/plan.md), the broadleaf family's mockup round: the
+"""Step 4 of the pseudo-3D trees (library plan/design/trees-requirements.md), the broadleaf family's mockup round: the
 linden, the birch, the poplar, the maple, the red maple, the apple, the cherry, the bird cherry, the rowan, the acacia,
 the ceiba and the mangrove built as the approved oak (p3d_tubes.py oak_NN: p3d_ball.py's sixth round with its trunk,
 limbs and roots as tubes, outline by the neighbours, short thick roots), each with a crown body of its own shape, and the

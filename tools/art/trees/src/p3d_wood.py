@@ -1,4 +1,4 @@
-"""The wood of the pseudo-3D trees past a standing tree (the library's planning/trees-pseudo-3d/plan.md, thread «Сделать
+"""The wood of the pseudo-3D trees past a standing tree (the library's plan/design/trees-requirements.md, thread «Сделать
 объёмными пни и рубку»), built for export_p3d.py, which writes it into each species' volume.yaml for the game
 (src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader):
   stump   a look's trunk as export_p3d.wood lays it (the same rings, faces round and bark) cut across at its stump's

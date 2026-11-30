@@ -1,4 +1,4 @@
-"""Step 1 of the pseudo-3D trees (library planning/trees-pseudo-3d/plan.md, accepted 2026-11-28 20:45 MSK): the approved
+"""Step 1 of the pseudo-3D trees (the port's plan accepted 2026-11-28 20:45 MSK; library plan/design/trees-requirements.md): the approved
 oak (p3d_ball.py, the sixth round's gifc*) and spruce (p3d_spruce.py, gifc*) with their trunk, limbs and roots as tubes
 standing in the world's volume, the bark lying on the tubes' surface, lit by the sun of the world.
 

@@ -1,4 +1,4 @@
-"""Step 5 of the pseudo-3D trees, the bushes (the library's planning/trees-pseudo-3d/bushes-port.md): the bushes of
+"""Step 5 of the pseudo-3D trees, the bushes (the library's plan/design/trees-requirements.md): the bushes of
 p3d_bush.py's approved mockup (the user's answer 2А, «ок» 2026-11-29) written as the data the game draws them from in
 3D (src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader), as export_p3d.py writes the trees':
   leafy   raspberry, currant, rosehip, blueberry, shrub: the body's lumps (p3d_bush.sized), its clumps of leaves on it,

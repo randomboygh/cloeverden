@@ -1,4 +1,4 @@
-"""The seasons of the trees drawn in 3D (the library's planning/trees-pseudo-3d/seasons.md): what a look adds while its
+"""The seasons of the trees drawn in 3D (the library's plan/design/trees-requirements.md): what a look adds while its
 leaves are going or gone, as the approved winter pictures have it (round 23 step 2 of the redraw, its PR 4), laid in the
 look's true frame (export_p3d.py's: x right, y up from the ground, z toward the camera at turn 0, px):
   wood   the stretches of the trunk and the limbs the summer look leaves out (inside the crown's dark core, which goes

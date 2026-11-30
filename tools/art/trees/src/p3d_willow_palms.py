@@ -1,4 +1,4 @@
-"""Step 4 of the pseudo-3D trees (library planning/trees-pseudo-3d/plan.md), the last family's mockup round: the willow,
+"""Step 4 of the pseudo-3D trees (library plan/design/trees-requirements.md), the last family's mockup round: the willow,
 the feather palm (palm) and the fan palm (fan_palm) built in the world's volume, as the approved oak and the broadleaf
 species were (p3d_broadleaf.py), each from its own approved drawing of round 22 (export_pr3.py: the game's pictures now).
 

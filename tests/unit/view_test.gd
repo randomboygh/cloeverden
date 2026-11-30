@@ -3150,7 +3150,7 @@ func _test_bush_volumes() -> void:
 	TreeVolumes.use_materials([])
 
 
-## The seasons of the 3D trees (tree_seasons.gdshaderinc; the library's planning/trees-pseudo-3d/seasons.md): a tree
+## The seasons of the 3D trees (tree_seasons.gdshaderinc; the library's plan/design/trees-requirements.md): a tree
 ## does over the year as its pictures do (TreeVolumes.year_of: Foliage.year_kind), told the shader in COLOR's green;
 ## every look of a species going bare (and the dead tree's) has its winter (p3d_seasons.py: its balls of snow, clumps
 ## flagged BALL_BIT, then its wood, tubes flagged WINTER_BIT), an evergreen's none; a chunk draws a bare tree's winter
