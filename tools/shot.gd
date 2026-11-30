@@ -46,6 +46,8 @@ const WORLD_SAVES := "user://shot_world"
 var main: Node
 ## What stops a body, drawn for the shot (`collide`, _draw_collision).
 var _collision: MeshInstance3D
+## The crowns' cells, drawn for the shot (`crown_cells`, _draw_crown_cells).
+var _crowns: MeshInstance3D
 var out_dir := "user://shots"
 var names: Array = []
 var phone := false
@@ -327,11 +329,16 @@ func _run() -> void:
 				shot.stumps, shot.has("fell_after"))
 		if shot.has("pieces"):
 			# North-west of the spawn, as the stumps.
-			main.player.position = places.pieces(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
-				shot.pieces, shot.piece_kind, shot.piece_turn)
+			var at := Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10)
+			main.player.position = places.pieces(main.world, at, shot.pieces, shot.piece_kind, shot.piece_turn)
+			if shot.has("pieces_from"):
+				# Three cells south of the nearest row's middle (places.pieces), that many eighths east, to walk north.
+				main.player.position = Vector3(at.x - 0.5 + shot.pieces_from / 8.0, main.player.position.y / CELL,
+					at.z - 8 + 3.5) * CELL
 		# The trees laid out as their looks (to set them against the mockups) keep their looks' own heights; the trees
 		# drawn already are drawn again when that changes.
-		var own_heights: bool = not (shot.has("young_row") or shot.has("pictured") or shot.get("exact", false))
+		var own_heights: bool = shot.get("own_heights", false) \
+			or not (shot.has("young_row") or shot.has("pictured") or shot.get("exact", false))
 		if own_heights != TreeVolumes.own_heights:
 			TreeVolumes.own_heights = own_heights
 			main.chunks.refresh_trees()
@@ -429,8 +436,6 @@ func _run() -> void:
 			# The player walks into what stands that way (x east, y south) until it stops them.
 			var body = main.player.body
 			body.move_input = Vector2(shot.walk_into[0], shot.walk_into[1])
-			if "view_up" in body:
-				body.view_up = PixelView.up
 			for i in 90:
 				var was: Vector3 = main.player.position
 				main.player.position = body.step(main.player.position, 1.0 / 60.0, false)
@@ -443,6 +448,8 @@ func _run() -> void:
 			main.player.facing = shot.get("facing", "s")
 		if shot.get("collide", false):
 			_draw_collision()
+		if shot.get("crown_cells", false):
+			_draw_crown_cells()
 		if shot.get("face_water", false):
 			# Thirsty and turned to the water beside: the action button says «Попить».
 			main.host.player.vitals.water = 20.0
@@ -2414,10 +2421,8 @@ func _draw_collision() -> void:
 						continue
 					var o := Vector3(x + u, 0.0, z + v) * CELL + Vector3(0.0, lift, 0.0)
 					_quad(st, o, CELL / n, CELL / n, Color(1.0, 0.1, 0.1, 0.9))
-	# The trunks drawn as pictures, and their stumps, hold the middle of the feet off the ring of the stump's cut as
-	# it is drawn (TreeLooks.ring_at, Body._trunk_touched; before it a circle round the axis, trunk_hold): drawn in
-	# 3D, up the trunk.
-	_draw_trunks(st, w, p)
+	# The wood: where the middle of the feet cannot be (Body._trunk_touched, _piece_touched).
+	_draw_wood(st, w, body, p, lift)
 	# The middle of the feet.
 	_quad(st, Vector3(main.player.position.x - 0.5 * CELL / n, lift + 0.01, main.player.position.z - 0.5 * CELL / n),
 		CELL / n, CELL / n, Color(0.2, 0.5, 1.0, 1.0))
@@ -2442,102 +2447,85 @@ func _draw_collision() -> void:
 	_collision = mi
 
 
-## The trunks and stumps round `p` (cells) for _draw_collision: for each, the ring the middle of the feet is held off
-## (red: TreeLooks.ring_at grown by FEET, at the foot, at the stump's cut, where a tree's crown begins and at its top,
-## the sides the camera faces filled faintly, the outermost edges drawn up; fainter inside the crown), and the stump's
-## cut as drawn (yellow: the ring itself, at the foot and at the cut). Before the rings (no WorldData.trunk_look): the
-## circle round the axis a body was held off (trunk_hold), up the trunk's cells.
-func _draw_trunks(st: SurfaceTool, w, p: Vector3) -> void:
-	var looks = load("res://src/shared/content/tree_looks.gd")
-	var ringed: bool = w.has_method("trunk_look")
-	var up: Vector2 = PixelView.up
-	var right := Vector2(-up.y, up.x)
-	var yellow := Color(1.0, 0.85, 0.1, 1.0)
-	for z in range(floori(p.z) - 40, floori(p.z) + 12):
-		for x in range(floori(p.x) - 8, floori(p.x) + 9):
-			var col := Vector2i(x, z)
-			var hold: float = w.trunk_hold(col)
-			if hold <= 0.0:
+## Where the middle of the feet at the level of `p` (cells) cannot be for the wood round it, for _draw_collision: the
+## edge of those texels (orange; the pictures' texels, sampled), by a tree's trunk, a stump or a broken trunk
+## (Body._trunk_touched) and by a log or a fallen trunk (Body._piece_touched), so the wood shows alike whichever way
+## Body holds a body off it.
+func _draw_wood(st: SurfaceTool, w, body, p: Vector3, lift: float) -> void:
+	var n := 8
+	var x0 := floori(p.x) - 12
+	var z0 := floori(p.z) - 40
+	var nx := 25 * n
+	var nz := 48 * n
+	# The cells near wood: a trunk's round its column, a lying piece's as far as it lies.
+	var near := {}
+	for col: Vector2i in w.trees:
+		if col.x < x0 - 10 or col.x > x0 + 35 or col.y < z0 - 10 or col.y > z0 + 58:
+			continue
+		var r := 9 if w.tree_pieces.has(col) else 3
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				near[col + Vector2i(dx, dz)] = true
+	var held := PackedByteArray()
+	held.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			if not near.has(Vector2i(x0 + i / n, z0 + j / n)):
 				continue
-			var axis := Vector3(x + 0.5, 0.0, z + 0.5)
-			var world_of := func(q: Vector2, y: float) -> Vector3:
-				var g := right * q.x + up * q.y
-				return (axis + Vector3(g.x, y, g.y)) * CELL
-			# The heights the ring is drawn at (cells), the ring there, and whether that is in the crown.
-			var heights: Array[float] = []
-			var rings: Array = []
-			var crown := INF
-			if ringed:
-				var foot := [0]
-				var look: Dictionary = w.trunk_look(col, foot)
-				var y0 := float(foot[0])
-				var narrow: Vector2 = look.narrow
-				var top := float(look.top)
-				if narrow.y > narrow.x:
-					crown = y0 + narrow.y
-				for h: float in [0.0, narrow.x, narrow.y, top]:
-					if h <= top and (heights.is_empty() or y0 + h > heights[-1] + 0.01):
-						heights.append(y0 + h)
-						rings.append(_ellipse(looks.ring_at(look, h), looks.FEET / looks.TEXELS_CELL))
-				# The stump's cut as drawn, at the foot and at its height.
-				for h: float in [0.0, minf(narrow.x, top)]:
-					var cut := _ellipse(looks.ring_at(look, h), 0.0)
-					for k in cut.size():
-						_line(st, world_of.call(cut[k], y0 + h + 0.02), world_of.call(cut[(k + 1) % cut.size()],
-							y0 + h + 0.02), yellow)
-			else:
-				var y0 := -1
-				for y in w.size_y:
-					if w.get_cell(x, y, z) == Mat.LOG:
-						y0 = y
-						break
-				if y0 < 0:
-					continue
-				var y1 := y0
-				while w.get_cell(x, y1, z) == Mat.LOG:
-					y1 += 1
-				var circle := _ellipse(Vector3(hold, hold, 0.0), 0.0)
-				for k in circle.size():
-					circle[k].y -= hold
-				heights = [float(y0), float(y1)]
-				rings = [circle, circle]
-			for i in heights.size():
-				var ring: Array[Vector2] = rings[i]
-				var red := Color(1.0, 0.15, 0.1, 0.95 if heights[i] <= crown + 0.01 else 0.45)
-				for k in ring.size():
-					_line(st, world_of.call(ring[k], heights[i]), world_of.call(ring[(k + 1) % ring.size()], heights[i]),
-						red)
-				if i == 0:
-					continue
-				# Up from the ring under it: the sides the camera faces (the screen's down is toward it) faintly, the
-				# outermost edges across the screen and the nearest and farthest as lines.
-				var under: Array[Vector2] = rings[i - 1]
-				var fill := Color(1.0, 0.15, 0.1, 0.16 if heights[i] <= crown + 0.01 else 0.06)
-				for k in ring.size():
-					var a := under[k]
-					var b := under[(k + 1) % under.size()]
-					var e := b - a
-					# Outward of a ring turning counterclockwise (a right, b up) is to its right; it faces the camera
-					# when that is down the screen (b decreasing).
-					if Vector2(e.y, -e.x).y < 0.0:
-						var a0: Vector3 = world_of.call(a, heights[i - 1])
-						var b0: Vector3 = world_of.call(b, heights[i - 1])
-						var a1: Vector3 = world_of.call(ring[k], heights[i])
-						var b1: Vector3 = world_of.call(ring[(k + 1) % ring.size()], heights[i])
-						_tri(st, a0, b0, b1, fill)
-						_tri(st, a0, b1, a1, fill)
-				for k in [0, ring.size() / 4, ring.size() / 2, ring.size() * 3 / 4]:
-					_line(st, world_of.call(under[k], heights[i - 1]), world_of.call(ring[k], heights[i]), red)
+			var q := Vector3(x0 + (i + 0.5) / n, p.y, z0 + (j + 0.5) / n)
+			if body._trunk_touched(q) or (not w.tree_pieces.is_empty() and body._piece_touched(q)):
+				held[j * nx + i] = 1
+	var orange := Color(1.0, 0.55, 0.05, 0.95)
+	for j in range(1, nz - 1):
+		for i in range(1, nx - 1):
+			var k := j * nx + i
+			if held[k] == 0 or held[k - 1] + held[k + 1] + held[k - nx] + held[k + nx] == 4:
+				continue
+			_quad(st, Vector3(x0 + float(i) / n, 0.0, z0 + float(j) / n) * CELL + Vector3(0.0, lift, 0.0), CELL / n,
+				CELL / n, orange)
 
 
-## The ring `ring` (TreeLooks.ring_of: half width, half depth, across, cells; its front on the axis) grown by `grow`
-## cells, as 96 points [across the screen, behind the axis] counterclockwise from its right.
-func _ellipse(ring: Vector3, grow: float) -> Array[Vector2]:
-	var out: Array[Vector2] = []
-	for k in 96:
-		var a := TAU * k / 96.0
-		out.append(Vector2(ring.z + (ring.x + grow) * cos(a), ring.y + (ring.y + grow) * sin(a)))
-	return out
+## The cells of the crowns round `p` (cells) drawn over everything (`crown_cells`): each leaf cell's faces toward the
+## sky and the camera where no leaf cell is beside them, a faint green, so the cells the server grows a crown in
+## (Growth: what shelters, what the cursor and the birds find) show against the crown drawn in 3D.
+func _draw_crown_cells() -> void:
+	if is_instance_valid(_crowns):
+		_crowns.queue_free()
+	var w = main.world
+	var p: Vector3 = main.player.position / CELL
+	var up: Vector2 = PixelView.up
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var green := Color(0.2, 1.0, 0.35, 0.22)
+	var c := CELL
+	for z in range(floori(p.z) - 44, floori(p.z) + 10):
+		for x in range(floori(p.x) - 14, floori(p.x) + 15):
+			var bits: int = w.leaf_col(x, z)
+			while bits != 0:
+				var bit := bits & -bits
+				bits ^= bit
+				var y: int = w.level_of(bit)
+				var o := Vector3(x, y, z) * c
+				if w.get_cell(x, y + 1, z) != Mat.LEAVES:
+					_tri(st, o + Vector3(0, c, 0), o + Vector3(c, c, 0), o + Vector3(c, c, c), green)
+					_tri(st, o + Vector3(0, c, 0), o + Vector3(c, c, c), o + Vector3(0, c, c), green)
+				for side: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if Vector2(side).dot(up) >= 0.0 or w.get_cell(x + side.x, y, z + side.y) == Mat.LEAVES:
+						continue
+					# The face on that side, upright.
+					var a := o + Vector3(0.5 + 0.5 * side.x - 0.5 * side.y, 0.0, 0.5 + 0.5 * side.y + 0.5 * side.x) * c
+					var b := o + Vector3(0.5 + 0.5 * side.x + 0.5 * side.y, 0.0, 0.5 + 0.5 * side.y - 0.5 * side.x) * c
+					_tri(st, a, b, b + Vector3(0, c, 0), green)
+					_tri(st, a, b + Vector3(0, c, 0), a + Vector3(0, c, 0), green)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/cursor.gdshader")
+	mat.render_priority = 99
+	mi.material_override = mat
+	mi.extra_cull_margin = 16384.0
+	main.world_root.add_child(mi)
+	_crowns = mi
 
 
 ## A line from `a` to `b` (world units) one texel of the pictures wide, of texel squares.

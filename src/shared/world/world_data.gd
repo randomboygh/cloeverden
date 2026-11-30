@@ -5,6 +5,8 @@ extends "res://src/shared/world/world_cells.gd"
 ## corners a body walks around, and what a body meets in a cell (`blocks_body`,
 ## `blocks_part`, `ground_part`). The cells themselves are kept by world_cells.gd.
 
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+
 
 ## Surfaces of sloping tops looked at lately (see surface_patch), by cell; emptied
 ## whenever shapes change.
@@ -405,9 +407,9 @@ func is_solid(x: int, y: int, z: int) -> bool:
 ## True when a walking body cannot be in this cell: solid, frozen water, a thing
 ## standing in it (see blockers) or where no chunk is kept. Open water is waded and
 ## swum through, a crown's leaves walked through (only the trunk stops a body: a crown
-## hangs its cells lower than its drawn leaves show, and a forest would be a wall). The
-## trunk of a tree drawn as pictures stops it as the picture's trunk is round, not as
-## its cells are (trunk_hold, Body).
+## hangs its cells lower than its drawn leaves show, and a forest would be a wall). Wood
+## drawn in 3D (a tree's trunk, a stump, a piece lying in the woods) stops it as its bark
+## is drawn, not as its cells are (drawn_wood, Body).
 func blocks_body(x: int, y: int, z: int) -> bool:
 	if chunk_at(x, z) == null:
 		return true
@@ -426,21 +428,30 @@ func _cell_blocks(x: int, y: int, z: int) -> bool:
 	var m := get_cell(x, y, z)
 	if m == Mat.WATER:
 		return frozen_at(x, z)
-	if m == Mat.LOG and trunk_hold(Vector2i(x, z)) > 0.0:
+	if m == Mat.LOG and drawn_wood(Vector2i(x, z)):
 		return false
 	return m != Mat.LEAVES and Mat.is_solid(m)
 
 
-## How far from the axis of the trunk in column `col` a body's feet may be held at most (cells: TreeLooks `hold`, its
-## ring's reach) when a standing tree drawn as pictures, or the stump it left (Growth.stump_look), has it; 0 for any
-## other (a young tree, a species drawn in cells, a piece of wood lying: their cells stop a body).
+## How far from the middle of column `col` a body's feet may be held at most by the rings of the trunk standing there
+## (cells: TreeLooks `hold`) when a grown tree, the stump it left (Growth.stump_look) or a broken trunk lying in the
+## woods (Growth.piece_look) has them; 0 for any other (a young tree, a species with no looks, a log or a fallen trunk
+## lying: its bark holds a body off along its axis, Body._piece_touched).
 func trunk_hold(col: Vector2i) -> float:
 	var look := trunk_look(col)
 	return look.hold if not look.is_empty() else 0.0
 
 
-## The look (TreeLooks) of the standing tree in column `col`, or of the stump it left (its `stumps` look),
-## {} for none (see trunk_hold); the level of its foot in `foot`.
+## Whether the log in column `col` is wood drawn in 3D round its own shape: a grown tree's trunk, the stump it left or
+## a broken trunk (trunk_hold), or the log of a log or a fallen trunk lying in the woods (Growth.piece_look). Its cells
+## stop nothing and are not stood on (Body holds a body off the bark as it is drawn and stands it on its top).
+func drawn_wood(col: Vector2i) -> bool:
+	return trunk_hold(col) > 0.0 or not tree_pieces.is_empty() and Growth.piece_look(self, col) >= 0
+
+
+## The look (TreeLooks) of the standing tree in column `col`, of the stump it left (its `stumps` look,
+## TreeLooks.stump_of) or of the broken trunk standing there (its `pieces` broken), {} for none (see trunk_hold); the
+## level of its foot in `foot`.
 func trunk_look(col: Vector2i, foot: Array = []) -> Dictionary:
 	var species: int = trees.get(col, -1)
 	if species < 0 or species >= Trees.SPECIES.size() or Trees.SPECIES[species].pictures.is_empty():
@@ -450,7 +461,12 @@ func trunk_look(col: Vector2i, foot: Array = []) -> Dictionary:
 	if i >= 0:
 		return pictures.looks[i]
 	var stump := Growth.stump_look(self, col, foot)
-	return pictures.stumps[stump] if stump >= 0 else {}
+	if stump >= 0:
+		var j := TreeLooks.stump_of(pictures, stump, Growth.variant_of(col))
+		return pictures.stumps[j] if j >= 0 else {}
+	if not tree_pieces.is_empty() and Growth.piece_look(self, col, foot) == Growth.PIECE_BROKEN:
+		return pictures.pieces.get("broken", {})
+	return {}
 
 
 ## True when a body taking the part ax..bx, az..bz (0..1) of the cell at (x, y, z) is
@@ -487,7 +503,7 @@ func _bark_touched(x: int, y: int, z: int, ax: float, bx: float, az: float, bz: 
 		var col := Vector2i(x + o.x, z + o.y)
 		var species: int = trees.get(col, -1)
 		if species < 0 or species >= Trees.SPECIES.size() or get_cell(col.x, y, col.y) != Mat.LOG \
-				or trunk_hold(col) > 0.0:
+				or drawn_wood(col):
 			continue
 		var k := 0
 		while k < 64 and get_cell(col.x, y - k - 1, col.y) == Mat.LOG:
@@ -547,7 +563,7 @@ func ground_part(x: int, y: int, z: int, ax: float, bx: float, az: float, bz: fl
 				return false
 		return true
 	var m := get_cell(x, y, z)
-	if m == Mat.LOG and trunk_hold(Vector2i(x, z)) > 0.0:
+	if m == Mat.LOG and drawn_wood(Vector2i(x, z)):
 		return false
 	return m != Mat.LEAVES and Mat.is_solid(m) or m == Mat.WATER and frozen_at(x, z) \
 		or _fill_touched(x, y, z, ax, bx, az, bz) or not blockers.is_empty() and blocker_part(x, y, z, ax, bx, az, bz) > 0.0

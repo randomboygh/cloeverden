@@ -1961,11 +1961,14 @@ def look_of(a):
 
 
 def tops_of(repo, key):
-    """The heights its stumps' cuts stand at (look.yaml `stumps`' top, px; one a size), [] for none."""
+    """The heights its stumps' cuts stand at (look.yaml `stumps`' top, px; one a size: its stumps are one a look,
+    tools/tree_fit.gd's, a size's variants cut alike), [] for none."""
     import re
     text = open(os.path.join(repo, 'content', 'plants', key, 'tree', 'look.yaml')).read()
-    i = text.find('\nstumps:')
-    tops = [float(x) for x in re.findall(r'top: ([0-9.]+)', text[i:]) if i >= 0][:len(SIZES)]
+    m = re.search(r'\nstumps:\n((?:  .*\n)*)', text)
+    tops = [float(x) for x in re.findall(r'top: ([0-9.]+)', m.group(1))] if m else []
+    if len(tops) == len(SIZES) * VARIANTS:
+        tops = tops[::VARIANTS]
     return tops if len(tops) == len(SIZES) else []
 
 

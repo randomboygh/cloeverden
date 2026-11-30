@@ -1913,7 +1913,8 @@ const SHOTS := {
 ## south the player comes to the thick trunk from, walking up to it, stopped where it stops them or turns them aside>]
 ## [-b<eighths of a cell north of its axis they come from>][-p<walking past it instead, across that way,
 ## eighths of a cell off its axis>][-u (felled: their stumps)][-j (dropped onto the thick one's top)]
-## [-x (what stops a body drawn)][-o][-e (the player hidden: with -n5 the camera on the thick trunk's foot)]
+## [-x (what stops a body drawn)][-k (each its own height, as in the game)][-l (the crowns' cells drawn)][-o]
+## [-e (the player hidden: with -n5 the camera on the thick trunk's foot)]
 ## [-d<1 trees that keep their dry leaves in winter, 0 trees that go bare>][-w<snow x 100>][-g (grass shown)]
 ## [-r<degrees the camera is turned, caught in a smooth turn>][-q<frames of a whole turn round after the shot>]`, on
 ## bare ground, the grass hidden (unless `-g`), no interface: `pics-oak-t2-h30` is the oaks' side 2 by the morning sun,
@@ -1958,6 +1959,12 @@ static func pictured(name: String) -> Dictionary:
 				# The x-ray on, as in the game (the player behind a trunk seen through it).
 				shot.collide = true
 				shot.xray = true
+			"k":
+				# Each tree its own height, as in the game (Growth.own_scale).
+				shot.own_heights = true
+			"l":
+				# The crowns' cells drawn over them.
+				shot.crown_cells = true
 			"o":
 				shot.hide.append("chunks: trees")
 				shot.hide.append("chunks: trees in 3D")
@@ -2102,7 +2109,8 @@ static func stumps(name: String) -> Dictionary:
 
 ## A shot of the pieces of wood lying in the woods (TreeLooks `pieces`) named
 ## `pieces-g<group 0..2: 7 species each, 3: the willow and the palms>-k<kind: 0 log, 1 fallen, 2 broken>[-t<own turn 0..7>]
-## [-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>]`: each species a row of
+## [-h<time x 100>][-c<camera turn>][-s<season>][-w<snow x 100>][-x (what stops a body drawn)][-a<the player walks
+## north into the nearest row from that many eighths of a cell east of its middle>]`: each species a row of
 ## that piece, on bare ground, the grass hidden, no interface. {} for another name.
 static func pieces(name: String) -> Dictionary:
 	if not name.begins_with("pieces-"):
@@ -2119,6 +2127,13 @@ static func pieces(name: String) -> Dictionary:
 				shot.piece_kind = n
 			"t":
 				shot.piece_turn = n
+			"x":
+				# What stops a body drawn; the player walking up to the nearest row from the south.
+				shot.collide = true
+			"a":
+				# Walking north into the pieces that many eighths of a cell east of the middle, until they stop them.
+				shot.walk_into = [0.0, -1.0]
+				shot.pieces_from = n
 			"c":
 				shot.turn = n
 			"h":

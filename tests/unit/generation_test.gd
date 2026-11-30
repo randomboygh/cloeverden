@@ -664,8 +664,8 @@ func _test_regrow() -> void:
 
 func _test_regrow_conifer() -> void:
 	# An old conifer (the tiers or lobes of the leaf clusters) is grown again as its look,
-	# a cone's trunk up inside its crown as the old one's; a chunk saved at the broadleaf
-	# trees' looks grows its conifers again, not its broadleaf trees.
+	# a cone's trunk up inside its crown as the old one's; a chunk saved before its looks
+	# grows it again, one saved at them not.
 	var oak := Trees.index("plants:oak")
 	for key in ["plants:spruce", "plants:fir", "plants:larch", "plants:pine"]:
 		var species := Trees.index(key)
@@ -693,9 +693,9 @@ func _test_regrow_conifer() -> void:
 				top = maxi(top, p.y)
 			_check(trunk > top / 2, "a %s's trunk goes up inside its crown (%d logs, crown to %d)" % [key, trunk, top])
 		var since: int = s.pictures.since
-		var broad: int = Trees.SPECIES[oak].pictures.since
-		_check(since > broad and Growth.outgrown([[col, species], [Vector2i(5, 5), oak]], broad) == [[col, species]],
-			"a chunk saved at the broadleaf trees' looks grows its %s again, not its broadleaf trees" % key)
+		_check(Growth.outgrown([[col, species], [Vector2i(5, 5), oak]], since - 1).size() == 2
+			and Growth.outgrown([[col, species]], since).is_empty(),
+			"a chunk saved before the %s's looks grows it again (the broadleaf trees too: their crown cells were all fitted to the 3D looks at once), one saved at them not" % key)
 
 
 ## The leaves of the columns of `r`, a column after another.

@@ -426,8 +426,6 @@ func _animate(dir: Vector2, speed: float, delta: float) -> void:
 ## picks its animation for the pace it went at.
 func step(delta: float, jump: bool) -> void:
 	var from := position
-	# The pictured trunks hold the feet off the side of them the camera shows.
-	body.view_up = PixelView.up
 	position = body.step(position, delta, jump)
 	var went := Vector2(position.x - from.x, position.z - from.z) / CELL
 	_animate(body.move_input.limit_length(1.0), went.length() / maxf(delta, 0.001), delta)
@@ -453,14 +451,9 @@ func place_sprite() -> void:
 			forward = LYING_ALONG_FORWARD if way == "n" or way == "s" else LYING_FORWARD
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * forward * CELL
 	sprite.global_position = PixelView.snap(drawn_at)
-	# On a stump's top the figure is drawn in front of the stump's picture, which stands upright at its axis: its
-	# depth only is brought nearer, as far as its feet stand behind that axis (Body.on_trunk).
-	var lift := 0.0
-	if body.world != null:
-		body.view_up = PixelView.up
-		var behind := body.on_trunk(position)
-		if not is_nan(behind):
-			lift = maxf(0.0, behind * CELL / maxf(PixelView.slope, 0.1) + STUMP_LIFT)
+	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the
+	# cut under them.
+	var lift := STUMP_LIFT if body.world != null and body.on_trunk(position) else 0.0
 	if lift != _lift:
 		_lift = lift
 		sprite.material_override.set_shader_parameter("depth_lift", lift)

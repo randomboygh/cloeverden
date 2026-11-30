@@ -14,7 +14,7 @@ func run() -> void:
 	_test_steps()
 	_test_long_step()
 	_test_wide_trunk()
-	_test_pictured_trunk()
+	_test_round_trunk()
 	_test_piece_holds()
 	_test_cactus()
 	_test_ground()
@@ -465,170 +465,266 @@ func _test_wide_trunk() -> void:
 		"a body stands two cells off a thick trunk")
 
 
-## The trunk of a tree drawn as pictures holds a body's feet off the ring of the stump it leaves as that stump's cut is
-## drawn (TreeLooks.ring_at): as wide across the picture and as deep along the way the camera looks, whichever way that
-## is, its front on the axis, from the ground up to the cut, narrowing over it to the crown where the trunk is drawn
-## narrower; its cells stop nothing; a body in it walks out of it and goes no deeper; one walking past it slides round
-## it (Body._round_trunk). The stump holds a body off the same ring, and one jumping onto it stands on its cut.
-func _test_pictured_trunk() -> void:
+## The trunk of a tree drawn in 3D holds a body's feet TreeLooks.FEET off its bark (WorldData.trunk_look: its look's
+## rings, round its axis whichever way the camera looks; Body.trunk_of: turned as the tree stands, grown its own height)
+## at the height of the feet or of the head, from its foot up to its crown; its cells stop nothing; a body in it walks
+## out of it and goes no deeper; one walking past it slides round it (Body._round_trunk). The stump it leaves holds a
+## body off its own rings, and one coming down on it stands on its cut, as high as drawn, grown with the tree.
+func _test_round_trunk() -> void:
 	var species := -1
 	var look := -1
+	var thickest := 0.0
 	for i in Trees.SPECIES.size():
 		var s: Dictionary = Trees.SPECIES[i]
 		if s.pictures.is_empty() or s.pictures.get("stumps", []).is_empty():
 			continue
 		for j in s.pictures.looks.size():
-			if look < 0 or s.pictures.looks[j].hold > Trees.SPECIES[species].pictures.looks[look].hold:
+			var r := TreeLooks.ring_at(s.pictures.looks[j].rings, 0.0).z
+			if r > thickest:
+				thickest = r
 				species = i
 				look = j
 	if species < 0:
-		_check(false, "a tree species drawn as pictures")
+		_check(false, "a tree species with looks")
 		return
 	var s: Dictionary = Trees.SPECIES[species]
-	var col := Vector2i(31, 31)
-	while Growth.look_index(s, col, 1.0) != look:
-		col.x += 2
-	var w := WorldData.new(48, Vector2i(col.x + 32, 64))
+	# A column of that look whose tree grows taller than its look, turned off the drawing's own frame.
+	var col := Vector2i(-1, -1)
+	for i in 400:
+		var c := Vector2i(31 + 2 * (i % 20), 31 + 2 * (i / 20))
+		if Growth.look_index(s, c, 1.0) == look and Growth.own_step(c) > Growth.OWN_LOOK and Growth.turn_of(c) % 2 == 1:
+			col = c
+			break
+	if col.x < 0:
+		_check(false, "a column of the thickest look, grown taller, turned")
+		return
+	var w := WorldData.new(48, Vector2i(col.x + 32, col.y + 32))
 	for z in range(col.y - 14, col.y + 15):
 		for x in range(col.x - 14, col.x + 15):
 			w.set_cell(x, 0, z, Mat.STONE)
 	Growth.place(w, col.x, 1, col.y, species, 1.0)
 	var tree: Dictionary = s.pictures.looks[look]
-	var its_stump: Dictionary = s.pictures.stumps[mini(look / TreeLooks.VARIANTS, s.pictures.stumps.size() - 1)]
-	var ring: Vector3 = tree.ring
-	_check(w.trunk_hold(col) == tree.hold and ring.x > 0.5,
-		"a standing pictured tree holds a body off its look's ring: %s" % ring)
-	_check(ring == Vector3(its_stump.ring.x, its_stump.ring.y, 0.0) and tree.narrow.x == its_stump.top,
-		"its ring is the cut of the stump it leaves, on its axis, up to the cut")
+	var foot := [0]
+	_check(w.trunk_look(col, foot) == tree and foot[0] == 1 and w.trunk_hold(col) == tree.hold,
+		"a grown tree holds a body off its look's rings")
+	var grown := Growth.own_scale(col)
+	var turn := Growth.turn_of(col)
+	var trunk := Body.trunk_of(tree, col, 1.0)
+	var rings: PackedFloat32Array = trunk[6]
+	var mid := Vector2(col.x + 0.5, col.y + 0.5)
+	var wrong := 0
+	for i in range(0, rings.size(), 4):
+		var own := Vector3(tree.rings[i + 1], tree.rings[i + 2], tree.rings[i + 3])
+		var at := mid + TreeLooks.to_world(Vector2(own.x, own.y), turn) * grown
+		if not is_equal_approx(rings[i], 1.0 + tree.rings[i] * grown) or not is_equal_approx(rings[i + 3], own.z * grown) \
+				or Vector2(rings[i + 1], rings[i + 2]).distance_to(at) > 0.0001:
+			wrong += 1
+	_check(grown > 1.0 and wrong == 0 and trunk[3] == 1.0 + tree.trunk and trunk[5] <= tree.hold + 0.0001,
+		"its rings are its look's turned as it stands and grown its own height, up to its cells of log (%d wrong)" % wrong)
 	var cell := WorldData.CELL
-	var axis := Vector3(col.x + 0.5, 1.0, col.y + 0.5)
+	var gap: float = TreeLooks.FEET / TreeLooks.TEXELS_CELL
 	var body := Body.new()
 	body.world = w
-	var gap: float = TreeLooks.FEET / TreeLooks.TEXELS_CELL
-	# Looking north (a: across, east; b: behind, north): held off the ring as ring_depth says, all round.
-	var wrong := 0
-	for k in 64:
-		var d := Vector2.from_angle(TAU * k / 64.0)
-		for t: float in [0.2, 0.5, 0.8, 1.2, 1.6, 2.2, 3.0]:
-			var q := d * t
-			var depth := TreeLooks.ring_depth(ring, q, gap)
-			if absf(depth - 1.0) < 0.02:
-				continue
-			if body.blocked((axis + Vector3(q.x, 0.0, -q.y)) * cell) != (depth < 1.0):
-				wrong += 1
-	_check(wrong == 0, "feet are held FEET off the ring of the stump's cut, no nearer, no farther (%d wrong)" % wrong)
-	# In front (toward the camera) the ring's front is on the axis: a body walks up to FEET off it, nearer than its
-	# square cell; at the sides it is held off the ring's half width.
-	var front := 0.0
-	while body.blocked((axis + Vector3(0.0, 0.0, front)) * cell):
-		front += 0.01
-	_check(absf(front - gap) < 0.02, "a body walks up to FEET off the trunk's axis in front: %s cells" % front)
-	var side := 0.0
-	while body.blocked((axis + Vector3(side, 0.0, -ring.y)) * cell):
-		side += 0.01
-	_check(absf(side - ring.x - gap) < 0.02, "at the sides FEET off the ring's half width: %s cells" % side)
-	# The camera turned a quarter (looking west: across is north, behind west): the ring lies along that view.
-	body.view_up = Vector2(-1.0, 0.0)
-	var east := 0.0
-	while body.blocked((axis + Vector3(east, 0.0, 0.0)) * cell):
-		east += 0.01
-	var north := 0.0
-	while body.blocked((axis + Vector3(-ring.y, 0.0, -north)) * cell):
-		north += 0.01
-	_check(absf(east - gap) < 0.02 and absf(north - ring.x - gap) < 0.02,
-		"looking west the ring's front is east of the axis and its width across north to south: %s, %s" % [east, north])
-	body.view_up = Vector2(0.0, -1.0)
-	# Over the stump's cut the ring narrows to the crown as the trunk is drawn (`taper`): a body up there (on a floor
-	# beside it) is held off that.
-	var narrow: Vector2 = tree.narrow
-	if narrow.y > narrow.x:
-		var high := TreeLooks.ring_at(tree, narrow.y)
-		_check(high.is_equal_approx(tree.ring_top) and high.x < ring.x and TreeLooks.ring_at(tree, narrow.x) == ring,
-			"the ring narrows from the cut to the crown: %s to %s" % [ring, high])
-		var side_high := 0.0
-		while body.blocked((axis + Vector3(side_high, narrow.y, -high.y)) * cell):
-			side_high += 0.01
-		_check(absf(side_high - high.x - gap) < 0.02, "by the crown the feet are held off the narrower ring")
+	# Feet on the ground: held off the deeper of the rings at the feet and at the head, all round, not by its cells.
+	var ring := TreeLooks.ring_at(rings, 1.0)
+	var c := Vector2(ring.x, ring.y)
+	_check(_ring_wrong(body, rings, c, 1.0, trunk[3], 64, [0.1, 0.3, 0.6, 0.9, 1.2, 1.6, 2.2, 3.0]) == 0,
+		"feet are held FEET off the trunk's bark at the feet or the head, no nearer, no farther")
+	# Up the trunk (a body on a floor beside it) the rings there hold it.
+	var up: float = maxf(1.0, trunk[3] - Body.HEIGHT - 0.5)
+	var high := TreeLooks.ring_at(rings, up)
+	_check(_ring_wrong(body, rings, Vector2(high.x, high.y), up, trunk[3], 32,
+		[0.2, 0.6, 1.0, 1.5, 2.2]) == 0, "up the trunk the rings there hold the feet")
+	_check(not body.blocked(Vector3(c.x, trunk[3] + 0.01, c.y) * cell),
+		"over its cells of log (in the crown) the trunk holds nothing")
 	# A body put in the ring walks out of it and goes no deeper.
+	var reach := ring.z + gap
 	body.on_ground = true
-	var at := (axis + Vector3(0.0, 0.0, gap * 0.5)) * cell
+	var inside := Vector3(c.x, 1.0, c.y + reach * 0.5) * cell
 	body.move_input = Vector2(0.0, -1.0)
-	var deeper := body.step(at, 1.0 / 60.0, false)
-	_check(deeper.z >= at.z - 0.0001, "a body in the ring does not go deeper in")
+	var deeper := body.step(inside, 1.0 / 60.0, false)
+	_check(deeper.z >= inside.z - 0.0001, "a body in the ring does not go deeper in")
 	body.move_input = Vector2(0.0, 1.0)
-	var out := at
+	var out := inside
 	for i in 30:
 		out = body.step(out, 1.0 / 60.0, false)
-	_check(out.z > at.z + 0.5 * cell, "a body in the ring walks out of it")
-	# Walking east past its front, a little into the ring's reach: slid round it, not caught on it.
-	var walker := Vector3(axis.x - 4.0, 1.0, axis.z + front - 0.15) * cell
+	_check(out.z > inside.z + 0.5 * cell, "a body in the ring walks out of it")
+	# Walking east past it, a little into the ring's reach: slid round it, not caught on it.
+	var walker := Vector3(c.x - 4.0, 1.0, c.y + reach - 0.15) * cell
 	body.move_input = Vector2(1.0, 0.0)
 	for i in 90:
 		walker = body.step(walker, 1.0 / 60.0, false)
-	_check(walker.x > (axis.x + 2.0) * cell, "a body walking past the trunk slides round it: %s" % (walker / cell - axis))
+	_check(walker.x > (c.x + 2.0) * cell, "a body walking past the trunk slides round it: %s" % (walker / cell))
 	body.move_input = Vector2.ZERO
-	# Felled: the stump holds a body off the ring of its cut as drawn, and is stood on from above.
+	# Felled: the stump of its look holds a body off its own rings, grown with the tree, and is stood on from above.
 	Felling.fell(w, Vector3i(col.x, 2, col.y), Vector2(1.0, 0.0))
-	var stump_i := Growth.stump_look(w, col)
-	_check(stump_i >= 0, "the felled tree left a stump")
+	var stump_i := TreeLooks.stump_of(s.pictures, Growth.stump_look(w, col), Growth.variant_of(col))
+	_check(stump_i == look, "the felled tree left the stump of its look")
 	var stump: Dictionary = s.pictures.stumps[maxi(stump_i, 0)]
-	_check(w.trunk_hold(col) == stump.hold and stump == its_stump, "the stump holds a body off its cut's ring")
-	wrong = 0
-	for k in 32:
-		var d := Vector2.from_angle(TAU * k / 32.0)
-		for t: float in [0.2, 0.6, 1.0, 1.5, 2.0, 2.6]:
-			var q := d * t
-			var depth := TreeLooks.ring_depth(stump.ring, q, gap)
-			if absf(depth - 1.0) < 0.02:
-				continue
-			if body.blocked((axis + Vector3(q.x, 0.0, -q.y)) * cell) != (depth < 1.0):
-				wrong += 1
-	_check(wrong == 0, "the stump stops a body by its drawn cut, not its square cell (%d wrong)" % wrong)
-	var top := (axis + Vector3(0.0, stump.top + 1.0, 0.0)) * cell
+	var st := Body.trunk_of(stump, col, 1.0)
+	_check(w.trunk_look(col) == stump and w.trunk_hold(col) == stump.hold and is_equal_approx(st[3], 1.0 + stump.top * grown),
+		"the stump holds a body off its rings, its cut as high as drawn, grown with the tree")
+	var cut := TreeLooks.ring_at(st[6], 1.0)
+	_check(_ring_wrong(body, st[6], Vector2(cut.x, cut.y), 1.0, st[3], 32, [0.1, 0.4, 0.8, 1.2, 1.6, 2.2, 2.8]) == 0,
+		"the stump stops a body by its drawn bark, not its square cell")
+	var top := Vector3(cut.x, st[3] + 1.0, cut.y) * cell
 	body.on_ground = false
 	body.velocity_y = 0.0
 	for i in 60:
 		top = body.step(top, 1.0 / 60.0, false)
-	_check(absf(top.y - (1.0 + stump.top) * cell) < 0.01 and body.on_ground,
-		"a body come down on the stump stands on its cut as drawn (%s cells): %s" % [stump.top, top / cell])
-	_check(is_equal_approx(body.on_trunk(top), body.in_view(top / cell, col).y),
-		"a body on the stump's cut knows how far behind its axis it stands (its figure is drawn in front)")
+	_check(absf(top.y - st[3] * cell) < 0.01 and body.on_ground and body.on_trunk(top),
+		"a body come down on the stump stands on its cut as drawn (%s cells): %s" % [st[3], top / cell])
 	# A stump lower than a step up is walked up onto; a higher one stops the walker.
-	var low: float = stump.top
-	var walker2 := (axis + Vector3(-2.5, 0.0, 0.0)) * cell
+	var low: float = st[3] - 1.0
+	var walker2 := Vector3(cut.x - 2.5, 1.0, cut.y) * cell
 	body.on_ground = true
 	body.move_input = Vector2(1.0, 0.0)
 	for i in 40:
 		walker2 = body.step(walker2, 1.0 / 60.0, false)
 	body.move_input = Vector2.ZERO
 	if low <= Body.STEP_UP:
-		_check(absf(walker2.y - (1.0 + low) * cell) < 0.01 or walker2.x > (axis.x + 1.0) * cell,
+		_check(absf(walker2.y - st[3] * cell) < 0.01 or walker2.x > (cut.x + 1.0) * cell,
 			"a stump lower than a step is walked up onto")
 	else:
 		_check(walker2.y < 1.01 * cell, "a stump higher than a step stops the walker: %s" % (walker2 / cell))
 
 
-## A fallen trunk lying in the woods (Growth.place_piece) holds a body off its whole trunk,
-## not only its one log cell; a broken trunk holds off only its cell (the user's pick 2Б).
+## How many of the points round `c` (cells, x and z: `n` ways, at the distances `far`) a body with its feet at height
+## `y` is blocked at otherwise than the rings `rings` (Body.trunk_of's, up to `top`) say: within TreeLooks.FEET of the
+## deeper of the rings at its feet and at its head (points on that edge not counted).
+func _ring_wrong(body: Body, rings: PackedFloat32Array, c: Vector2, y: float, top: float, n: int, far: Array) -> int:
+	var gap: float = TreeLooks.FEET / TreeLooks.TEXELS_CELL
+	var wrong := 0
+	for k in n:
+		var d := Vector2.from_angle(TAU * k / n)
+		for t: float in far:
+			var q := c + d * t
+			var depth := INF
+			for h: float in [y, y + Body.HEIGHT]:
+				var ring := TreeLooks.ring_at(rings, clampf(h, rings[0], top))
+				depth = minf(depth, q.distance_to(Vector2(ring.x, ring.y)) / (ring.z + gap))
+			if absf(depth - 1.0) < 0.02:
+				continue
+			if body.blocked(Vector3(q.x, y, q.y) * WorldData.CELL) != (depth < 1.0):
+				wrong += 1
+	return wrong
+
+
+## A log and a fallen trunk lying in the woods (Growth.place_piece) hold a body's feet TreeLooks.FEET off their bark
+## along the line it lies along as it is drawn in 3D (TreeLooks `axis`, turned as the tree would stand: its whole
+## trunk, not only its one log cell, which stops nothing as a cell), not beside it nor past its cut ends; one walks
+## round it, and one coming down on it stands on its bark; chopped up, it stops nothing (the user's pick 2Б). A broken
+## trunk standing holds a body off its rings as a stump does, not grown.
 func _test_piece_holds() -> void:
 	var oak := Trees.index("plants:oak")
 	if oak < 0 or not Trees.SPECIES[oak].pictures.get("pieces", {}).has("fallen"):
 		return
-	var col := Vector2i(31, 31)
-	var w := WorldData.new(48, Vector2i(col.x + 32, 64))
-	for z in range(col.y - 16, col.y + 17):
-		for x in range(col.x - 16, col.x + 17):
+	var pieces: Dictionary = Trees.SPECIES[oak].pictures.pieces
+	var cell := WorldData.CELL
+	var gap: float = TreeLooks.FEET / TreeLooks.TEXELS_CELL
+	for kind: int in [Growth.PIECE_LOG, Growth.PIECE_FALLEN]:
+		var what: String = TreeLooks.PIECES[kind]
+		var axis: PackedFloat32Array = pieces[what].axis
+		if axis.size() < 8:
+			_check(false, "the oak's %s lies along an axis" % what)
+			continue
+		# A column whose piece lies turned across the cells (an odd eighth).
+		var col := Vector2i(31, 31)
+		while Growth.turn_of(col) % 2 == 0:
+			col.x += 2
+		var w := WorldData.new(48, Vector2i(col.x + 32, col.y + 32))
+		for z in range(col.y - 16, col.y + 17):
+			for x in range(col.x - 16, col.x + 17):
+				w.set_cell(x, 0, z, Mat.STONE)
+		Growth.place_piece(w, col.x, 1, col.y, oak, kind)
+		_check(not w.blocks_part(col.x, 1, col.y, 0.0, 1.0, 0.0, 1.0) and not w.ground_part(col.x, 1, col.y, 0.0, 1.0, 0.0, 1.0),
+			"the %s's log cell stops nothing as a cell" % what)
+		var turn := Growth.turn_of(col)
+		var mid := Vector2(col) + Vector2(0.5, 0.5)
+		var world_of := func(own: Vector2) -> Vector3:
+			var at := mid + TreeLooks.to_world(own, turn)
+			return Vector3(at.x, 1.0, at.y) * cell
+		var body := Body.new()
+		body.world = w
+		# Halfway along each stretch, beside it: stopped within its radius and FEET, not past them.
+		var wrong := 0
+		var n := axis.size() / 4
+		for i in range(1, n):
+			var a := Vector2(axis[i * 4 - 4], axis[i * 4 - 2])
+			var b := Vector2(axis[i * 4], axis[i * 4 + 2])
+			if a.distance_to(b) < 0.25:
+				continue
+			var m := (a + b) * 0.5
+			var side := (b - a).normalized().orthogonal()
+			var r := (axis[i * 4 - 1] + axis[i * 4 + 3]) * 0.5
+			for way: float in [-1.0, 1.0]:
+				if not body.blocked(world_of.call(m + side * way * (r + gap - 0.08))) \
+						or body.blocked(world_of.call(m + side * way * (r + gap + 0.08))):
+					wrong += 1
+		_check(wrong == 0, "the %s stops a body beside its bark along its whole line, not farther (%d wrong)" % [what, wrong])
+		# Past its ends, along its line: its bark ends flat where it is cut.
+		var first := Vector2(axis[0], axis[2])
+		var last := Vector2(axis[n * 4 - 4], axis[n * 4 - 2])
+		var way0 := (first - Vector2(axis[4], axis[6])).normalized()
+		var way1 := (last - Vector2(axis[n * 4 - 8], axis[n * 4 - 6])).normalized()
+		_check(body.blocked(world_of.call(first + way0 * (gap - 0.08))) and body.blocked(world_of.call(last + way1 * (gap - 0.08)))
+			and not body.blocked(world_of.call(first + way0 * (gap + 0.08)))
+			and not body.blocked(world_of.call(last + way1 * (gap + 0.08))),
+			"past the %s's cut ends a body is held FEET off them, no farther" % what)
+		# Walking at it from the side: it is walked round, not stepped over (its bark is higher than a step).
+		var i_mid := n / 2
+		var a0 := Vector2(axis[i_mid * 4 - 4], axis[i_mid * 4 - 2])
+		var b0 := Vector2(axis[i_mid * 4], axis[i_mid * 4 + 2])
+		var at := (a0 + b0) * 0.5
+		var height := (axis[i_mid * 4 - 3] + axis[i_mid * 4 - 1] + axis[i_mid * 4 + 1] + axis[i_mid * 4 + 3]) * 0.5
+		var walker: Vector3 = world_of.call(at - (b0 - a0).normalized().orthogonal() * 2.5)
+		var to: Vector3 = (world_of.call(at) - walker).normalized()
+		body.on_ground = true
+		body.move_input = Vector2(to.x, to.z)
+		for k in 40:
+			walker = body.step(walker, 1.0 / 60.0, false)
+		body.move_input = Vector2.ZERO
+		if height > Body.STEP_UP:
+			_check(walker.y < 1.01 * cell, "a %s higher than a step stops the walker: %s" % [what, walker / cell])
+		# Come down on it: it stands on its bark, as high as it lies there.
+		var top: Vector3 = world_of.call(at) + Vector3(0.0, 3.0 * cell, 0.0)
+		body.on_ground = false
+		body.velocity_y = 0.0
+		for k in 60:
+			top = body.step(top, 1.0 / 60.0, false)
+		var lowest := INF
+		var highest := -INF
+		for k in n:
+			lowest = minf(lowest, axis[k * 4 + 1] + axis[k * 4 + 3])
+			highest = maxf(highest, axis[k * 4 + 1] + axis[k * 4 + 3])
+		_check(body.on_ground and top.y >= (1.0 + lowest - 0.01) * cell and top.y <= (1.0 + highest + 0.01) * cell
+			and body.on_trunk(top), "a body come down on the %s stands on its bark: %s cells" % [what, top.y / cell - 1.0])
+		Felling.fell(w, Vector3i(col.x, 1, col.y), Vector2(1, 0))
+		_check(not body.blocked(world_of.call(m_of(axis))), "chopped up, the %s stops nothing" % what)
+	# A broken trunk: its rings, not grown.
+	if not pieces.has("broken"):
+		return
+	var col := Vector2i(33, 33)
+	var w := WorldData.new(48, Vector2i(64, 64))
+	for z in range(col.y - 8, col.y + 9):
+		for x in range(col.x - 8, col.x + 9):
 			w.set_cell(x, 0, z, Mat.STONE)
-	Growth.place_piece(w, col.x, 1, col.y, oak, Growth.PIECE_FALLEN)
-	var dir := Growth.piece_dir(col)
+	Growth.place_piece(w, col.x, 1, col.y, oak, Growth.PIECE_BROKEN)
+	var broken: Dictionary = pieces.broken
+	_check(w.trunk_look(col) == broken and w.drawn_wood(col), "a broken trunk standing holds a body off its rings")
+	var t := Body.trunk_of(broken, col, 1.0)
+	var foot_ring := TreeLooks.ring_at(t[6], 1.0)
 	var body := Body.new()
 	body.world = w
-	var on := Vector2(col) + Vector2(0.5, 0.5) + dir * 5.0
-	var off := on + Vector2(-dir.y, dir.x) * 2.0
-	_check(body.blocked(Vector3(on.x, 1.0, on.y) * WorldData.CELL), "a fallen trunk stops a body along its length")
-	_check(not body.blocked(Vector3(off.x, 1.0, off.y) * WorldData.CELL), "and not two cells beside it")
-	Felling.fell(w, Vector3i(col.x, 1, col.y), Vector2(1, 0))
-	_check(not body.blocked(Vector3(on.x, 1.0, on.y) * WorldData.CELL), "chopped up, it stops nothing")
+	_check(is_equal_approx(t[3], 1.0 + broken.top) and is_equal_approx(foot_ring.z, TreeLooks.ring_at(broken.rings, 0.0).z)
+		and _ring_wrong(body, t[6], Vector2(foot_ring.x, foot_ring.y), 1.0, t[3], 32, [0.1, 0.4, 0.8, 1.2, 1.8, 2.4]) == 0,
+		"a broken trunk stops a body by its drawn bark, as high as it is broken, not grown")
+
+
+## The middle of the line `axis` (TreeLooks.axis_of) lies along, in its own frame (x, z).
+static func m_of(axis: PackedFloat32Array) -> Vector2:
+	var i := (axis.size() / 8) * 4
+	return Vector2(axis[i], axis[i + 2])
 
 
 ## A cactus (a plant with `solid` and `pricks`) on the desert's sand stops a body round

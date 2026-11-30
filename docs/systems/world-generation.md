@@ -99,14 +99,15 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   mods' data). Every species has its looks and is drawn from them in 3D (`picture` is required and its look.yaml
   must name a `volume`, `Trees.check`; the generators of the old leaf-cluster crowns left in trees PR 6, the
   pictures with step 6 of the pseudo-3D trees): `src/shared/content/tree_looks.gd` reads them (`picture:
-  tree/look.yaml` in its `trees.yaml`): its looks (3 sizes × 2 variants), each with its trunk's height in cells and
-  its crown's cells (`crown_has`, `to_own` for the tree's own turn), `foot` (the bark's half width and the foot's
-  front in pixels, by which the grass rows round the foot), `taper` (how high its trunk goes up to the crown and how
-  wide it is there), each stump's `cut` (the ellipse of its cut wood) and `top` (how high): the ring a body is held
-  off by, see character.md. These numbers were measured on the approved drawings of the trees' redraw (by the
-  picture exports and tree_feet.py, removed with the pictures) and are kept as data; the client draws each
-  look from `volume.yaml` (`tools/art/trees/src/export_p3d.py`, `tools/art/trees/README.md`;
-  [chunks/foliage-trees.md](chunks/foliage-trees.md)).
+  tree/look.yaml` in its `trees.yaml`): its looks (3 sizes × 2 variants), each with its trunk's height in cells, its
+  crown's cells (`crown`: a span of cells up for each column of the tree's own frame, `crown_of`; `to_own` for the
+  tree's own turn) and its trunk's rings (`ring`: the axis and radius of its bark by height, `rings_of`, `ring_at`),
+  a stump a look (`stumps`: how high its cut stands, `top`, and its rings), the pieces (`pieces`: a log's and a fallen
+  trunk's `axis`, the line its bark lies along, a broken trunk's `top` and rings) and its colours: what the server grows
+  its trees by and holds a body off them by (see character.md; the grass round a trunk's foot follows its ring too).
+  They are fitted to the looks in 3D (`volume.yaml`) by `tools/tree_fit.gd`, run after
+  `tools/art/trees/src/export_p3d.py` (view_test `_test_tree_fit` checks each file is as it writes it); the client
+  draws each look from `volume.yaml` (`tools/art/trees/README.md`; [chunks/foliage-trees.md](chunks/foliage-trees.md)).
 - `src/shared/world/growth.gd` — how a tree and a shrub grow into the world's cells: the shape of the trunk
   and crown (`trunk_box`, `height` by the looks, `fit`), `place` / `grow` / `fill`, `place_young` (a young tree
   grown from a sapling: a short stem under a crown of one or two lattice points, drawn in 3D by its species' young
@@ -117,15 +118,20 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   Felling is a rule of the game: `src/shared/game/felling.gd` (`fell`), see [interaction.md](interaction.md).
   A species with looks grows by its look (`_pictured`): `look_index` (size by the scale and the column,
   `variant_of`, `turn_of` — the tree stands turned in the world), a trunk of logs exactly the look's height and
-  crown points where the look's crown cells are (`_offsets`, kept in the look; a crown too small for the lattice
-  gets one point over the trunk). A broadleaf look's trunk ends a cell into its crown; a conifer's goes up inside
-  its crown as far as its drawn trunk, so felled it gives logs for all of it; the
-  willow's up to its dome's rim, its hanging strands' cells beginning two cells over the foot (one walks in under
-  them); a palm's its drawn trunk's height, its crown the cells its leaves pass through. `standing_look` tells a standing tree from a young one (its sapling's record)
-  and from a stump by the trunk's height and the leaves over its top round the crown points nearest the trunk
-  (`_probes`): a stump cut as high as a smaller look's trunk lost them to Felling. A saved chunk packed at earlier trees' looks (`WorldCells.TREE_LOOKS`, «looks» in
+  crown points where the look's crown cells are, grown the tree's own height (`_offsets`, worked out each time: the
+  lattice's columns whose middles, turned and shrunk back, fall in a crown column, at the levels whose middles fall
+  in its span, a span of one level of the other parity getting its point under it; a crown too small for the lattice
+  gets one point over the trunk). The crown's cells are those its 3D crown's clumps, fronds and bunches reach (the
+  core's corners, a palm's leaves; the dead tree's limbs), from two cells over the foot up; a look's cells of log are
+  the pictures' (a broadleaf look's trunk ending a cell into its crown, a conifer's up inside it as far as its drawn
+  trunk, the willow's up to its dome's rim, a palm's its trunk's height), lowered by `tree_fit.gd` where its crown,
+  grown some own height and turned some way, would have no leaves over them. `standing_look` tells a standing tree
+  from a young one (its sapling's record) and from a stump by the trunk's height and the leaves over its top round the
+  crown points nearest the trunk (`_probes`, kept in the look for each way it stands): a stump cut as high as a smaller
+  look's trunk lost them to Felling. A saved chunk packed at earlier trees' looks (`WorldCells.TREE_LOOKS`, «looks» in
   `pack_chunk`) grows its old trees of the species given looks since (TreeLooks `since`, 1 unless look.yaml
-  says: the broadleaf trees 1, the conifers 2, the willow and the palms 3) again as their looks in its last restore steps (`Growth.outgrown` / `regrow`, `WorldGen.Job.regrow`); stumps
+  says: 4 for every species since its crown cells were fitted to the 3D looks and grown to each tree's own height)
+  again as their looks in its last restore steps (`Growth.outgrown` / `regrow`, `WorldGen.Job.regrow`); stumps
   and young trees stay. Not by `standing_look`: an old tree's trunk may be as high as a look's, its crown over it.
   Pieces of wood lying in the woods (decision 5А of the trees' redraw): a log, a fallen trunk with its limbs, a broken
   trunk with a sprout (`Growth.PIECE_LOG` / `PIECE_FALLEN` / `PIECE_BROKEN`, TreeLooks `pieces`, drawn in 3D from

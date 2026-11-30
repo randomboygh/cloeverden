@@ -87,10 +87,10 @@ const STRAND_DROP := 0.8
 const SPRUCE_REACH := 8
 const CELL := WorldData.CELL
 ## The grass along a grown tree's foot (_foot_grass): pixels it reaches past the bark's
-## half width to each side, pixels between its plants, how far in front of the foot they
-## stand (pixels, toward the camera; the look's own front `foot.y` added), the shares of
-## mushrooms and low tufts among them, and how much of an ordinary tuft's thinning draw it
-## keeps (grass.gdshader thins those whose draw is high).
+## radius to each side, pixels between its plants, how far in front of the foot they
+## stand (pixels, toward the camera; the round bark's front where each stands across it
+## added), the shares of mushrooms and low tufts among them, and how much of an ordinary
+## tuft's thinning draw it keeps (grass.gdshader thins those whose draw is high).
 const FOOT_SIDE := 2.0
 const FOOT_STEP := 1.5
 const FOOT_FRONT := [0, 3]
@@ -549,35 +549,26 @@ static func _column(job: Job, x: int, z: int) -> void:
 			shadows.append_array([base.a, 0.0, 0.0, 0.0])
 			job.ns += 1
 
-## Grass and mushrooms along the foot of a grown tree or a stump (its look, TreeVolumes),
-## so its foot never meets the ground in a bare line: a row of tufts across
-## the roots drawn (look.yaml `foot`: the bark's half width and the foot's front, pixels;
-## FOOT_SIDE more to each side), FOOT_STEP pixels apart, a few pixels in front of the foot.
-## The camera turns, so they stand at the axis and grass.gdshader puts them aside and in
-## front in its view (FOOT_MARK). Only where the foot stands on grass, a mushroom now and then.
+## Grass and mushrooms along the foot of a grown tree, its stump or a broken trunk (its look, TreeVolumes draws it in
+## 3D), so its foot never meets the ground in a bare line: a row of tufts across the trunk (its ring at the ground,
+## WorldData.trunk_look, grown its tree's own height; FOOT_SIDE pixels more to each side), FOOT_STEP pixels apart, each
+## a few pixels in front of the round bark where it stands across it. The camera turns, so they stand at the axis and
+## grass.gdshader puts them aside and in front in its view (FOOT_MARK). Only where the foot stands on grass, a
+## mushroom now and then.
 static func _foot_grass(job: Job, x: int, z: int) -> void:
 	var w = job.w
 	var at := Vector2i(x, z)
-	var species: int = w.trees[at]
-	if species < 0 or species >= Trees.SPECIES.size():
-		return
-	var looks: Array = Trees.SPECIES[species].pictures.get("looks", [])
 	var foot := [0]
-	var i := Growth.standing_look(w, at, foot)
-	if i < 0:
-		var size := Growth.stump_look(w, at, foot)
-		if size < 0:
-			return
-		# A stump's roots are its tree's (the look of its size and the column's variant).
-		i = size * TreeLooks.VARIANTS + Growth.variant_of(at)
-	if i >= looks.size():
+	var look: Dictionary = w.trunk_look(at, foot)
+	if look.is_empty():
 		return
 	var y0: int = foot[0]
 	var ch: WorldData.Chunk = w.chunk_at(x, z)
 	if y0 < 1 or ch.cells[(y0 - 1) * WorldData.LAYER + WorldData.col_of(x, z)] != Mat.GRASS:
 		return
-	var half: float = looks[i].foot.x + FOOT_SIDE
-	var front: int = roundi(looks[i].foot.y)
+	var radius: float = TreeLooks.ring_at(look.rings, 0.0).z * TreeLooks.TEXELS_CELL \
+		* (Growth.own_scale(at) if look.get("grows", false) else 1.0)
+	var half := radius + FOOT_SIDE
 	var n := maxi(2, roundi(2.0 * half / FOOT_STEP))
 	var rng := job.rng
 	rng.seed = hash(Vector3i(x, y0, z) + Vector3i(0, 7919, 0))
@@ -597,7 +588,7 @@ static func _foot_grass(job: Job, x: int, z: int) -> void:
 			phase *= FOOT_KEEP
 		if Grass.plant_of(kind) == "":
 			continue
-		var ahead := front + rng.randi_range(FOOT_FRONT[0], FOOT_FRONT[1])
+		var ahead := roundi(sqrt(maxf(0.0, radius * radius - px * px))) + rng.randi_range(FOOT_FRONT[0], FOOT_FRONT[1])
 		put(grass, root)
 		grass.append_array([float(kind), rng.randf_range(0.88, 1.06), phase,
 			FOOT_MARK * (1 + ahead) + FOOT_ASIDE + px / PixelView.PIXELS_PER_UNIT])

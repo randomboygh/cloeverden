@@ -212,21 +212,19 @@ var _col := Vector2i(1 << 30, 0)
 var _in_plant := Vector3.INF
 ## Where the step being taken began (cells), INF out of a step.
 var _from := Vector3.INF
-## The pictured trunks round the cell `_trunks_at` that a body in it, or a step from it, may meet (_find_trunks):
-## found again once the body is in another cell, or TRUNKS_FRESH steps after (a tree felled, grown or dug out
-## beside it is seen then). Each [its column, its look (TreeLooks: a tree's or a stump's), the level of its foot,
-## its top, the middle of its axis (cells), how far from that the feet are held at most (TreeLooks `hold`)].
+## The trunks round the cell `_trunks_at` that a body in it, or a step from it, may meet (_find_trunks): found again
+## once the body is in another cell, or TRUNKS_FRESH steps after (a tree felled, grown or dug out beside it is seen
+## then). Each as trunk_of gives it.
 var _trunks_found: Array = []
 var _trunks_at := Vector3i(1 << 30, 0, 0)
 var _trunks_age := 0
 ## Those of them the step being taken may meet, within TRUNK_STEP of where it began, while it is taken.
 var _trunks: Array = []
 var _trunks_step := false
-## The way of the world up the screen of the player this body is (PixelView.up: away from the camera; x east, y
-## south): a pictured trunk holds the feet off its ring as it is drawn, as wide as its cut across the picture and as
-## deep along the way the camera looks (_trunk_touched). The server sets it from what the client says
-## (Player.take_input); (0, -1) looks north.
-var view_up := Vector2(0.0, -1.0)
+## The pieces lying in the woods round the cell _pieces_at, found _pieces_age steps ago (_pieces_round).
+var _pieces_found: Array = []
+var _pieces_at := Vector3i(1 << 30, 0, 0)
+var _pieces_age := 0
 ## The posts of the plants that stop a body near it (_find_posts), in cells, their ids,
 ## the cell they were found round and the steps since.
 var _posts: Array[AABB] = []
@@ -275,6 +273,7 @@ func _step(at: Vector3, delta: float, jump: bool) -> Vector3:
 	_from = p
 	# The trunks it may meet in the step: those within TRUNK_STEP of where it begins.
 	_trunks.clear()
+	_pieces_age += 1
 	if TreeLooks.hold_most > 0.0 and not world.trees.is_empty():
 		_trunks_age += 1
 		var here := Vector2(p.x, p.z)
@@ -807,8 +806,8 @@ func water_under(at: Vector3, most := 2) -> int:
 
 
 ## True if the body standing at `at` (world units) would be inside something solid. Coming from `from` (world
-## units), a pictured trunk's foot it was in already holds it only where it would be deeper in (the camera turned
-## shows another side of the trunk, whose foot may take where the body stands, _trunk_touched).
+## units), a trunk's foot it was in already holds it only where it would be deeper in (a tree grown round it, a trunk
+## narrowing up it came down beside, _trunk_touched).
 func blocked(at: Vector3, from := Vector3.INF) -> bool:
 	if not Plants.SOLID.is_empty():
 		_find_posts(at / CELL, false)
@@ -845,44 +844,65 @@ func _collides(p: Vector3) -> bool:
 	return not plant.is_empty() and plant[1] != _in_plant
 
 
-## Whether the middle of the feet at `p` (cells) is within TreeLooks.FEET of the ring of a grown tree's trunk, or
-## of the stump it left (TreeLooks.ring_at: the stump's cut as it is drawn, as wide across the screen and as deep
-## along the way the camera looks, view_up; a tree's narrower over the cut where its trunk is drawn so), at the
-## height of the feet (where a step began: it falls past a trunk narrowing up, not onto it), and the body is between
-## the ground and the ring's top (a stump's cut, a tree's crown): the trunk as it is drawn, not the square cells it
-## takes. A body there already (one grown or uprooted there, the camera turned, come down beside a narrower trunk) is
-## only kept from going deeper in; one coming down from over it (onto a stump) stands on its top (_trunk_top).
+## Whether the middle of the feet at `p` (cells) is within TreeLooks.FEET of the bark of a grown tree's trunk, of the
+## stump it left or of a broken trunk standing in the woods (WorldData.trunk_look: its rings, round its axis as the
+## trunk is drawn in 3D, grown its tree's own height), at the height of the feet or of the head where a step began (a
+## leaning trunk: it falls past a trunk narrowing up, not onto it), and the body is between the ground and the rings'
+## top (a stump's cut, a tree's crown): the trunk as it is drawn, not the square cells it takes. A body there already
+## (one grown or uprooted there, come down beside a narrower trunk) is only kept from going deeper in; one coming down
+## from over it (onto a stump) stands on its top (_trunk_top).
 func _trunk_touched(p: Vector3) -> bool:
 	return not _trunk_near(p).is_empty()
 
 
-## The trunk _trunk_touched finds at `p`: [its column, its ring there (TreeLooks.ring_at)], [] for none.
+## The trunk _trunk_touched finds at `p`: [its column, the ring that holds the feet (_trunk_depth: its middle x, z and
+## its radius with the feet's gap, cells)], [] for none.
 func _trunk_near(p: Vector3) -> Array:
-	var grow := TreeLooks.FEET / TreeLooks.TEXELS_CELL
 	var here := Vector2(p.x, p.z)
+	var y := _from.y if _from.is_finite() else p.y
 	for t: Array in _trunks_round(p):
 		var top: float = t[3]
 		var y0: float = t[2]
 		var r: float = t[5]
 		if p.y + 0.001 >= top or p.y + HEIGHT <= y0 or here.distance_squared_to(t[4]) >= r * r:
 			continue
-		var col: Vector2i = t[0]
-		var ring := TreeLooks.ring_at(t[1], maxf(0.0, (_from.y if _from.is_finite() else p.y) - y0))
-		var depth := TreeLooks.ring_depth(ring, in_view(p, col), grow)
-		if depth >= 1.0:
+		var near := _trunk_depth(t, here, y)
+		if near.x >= 1.0:
 			continue
 		if not _from.is_finite() or _from.y + 0.001 >= top or _from.y + HEIGHT <= y0 \
-				or depth < TreeLooks.ring_depth(ring, in_view(_from, col), grow) - 0.0001:
-			return [col, ring]
+				or near.x < _trunk_depth(t, Vector2(_from.x, _from.z), y).x - 0.0001:
+			return [t[0], Vector3(near.y, near.z, near.w)]
 	return []
 
 
-## The top of the highest pictured trunk (_trunk_touched: a stump's cut, as drawn) the feet at `p` (cells) stand on
-## between heights `lo` and `hi`, -INF for none.
+## Where the feet's middle `q` (cells, x and z) is from the bark of trunk `t` (_find_trunks) for a body with its feet at
+## height `y` (cells): the deeper of its rings at the feet and at the head (TreeLooks.ring_at, between its foot and its
+## top), as Vector4(depth: under 1 inside it, 1 on its edge; its middle x, z; its radius with the feet's gap).
+func _trunk_depth(t: Array, q: Vector2, y: float) -> Vector4:
+	var rings: PackedFloat32Array = t[6]
+	var best := Vector4(INF, 0.0, 0.0, 0.0)
+	for h: float in [y, y + HEIGHT]:
+		var ring := TreeLooks.ring_at(rings, clampf(h, t[2], t[3]))
+		var reach := ring.z + TreeLooks.FEET / TreeLooks.TEXELS_CELL
+		var depth := Vector2(q.x - ring.x, q.y - ring.y).length() / reach
+		if depth < best.x:
+			best = Vector4(depth, ring.x, ring.y, reach)
+	return best
+
+
+## Point `q` (cells, x and z) put on the edge of the ring `ring` (_trunk_near's: its middle and radius) a hair out,
+## straight away from its middle (Body slides a body round a trunk so).
+static func _off_ring(ring: Vector3, q: Vector2) -> Vector2:
+	var off := q - Vector2(ring.x, ring.y)
+	var reach := ring.z + 0.002
+	return Vector2(ring.x, ring.y) + (off * (reach / off.length()) if off.length() > 0.000001 else Vector2(0.0, -reach))
+
+
+## The top of the highest trunk (_trunk_touched: a stump's cut, as drawn) the feet at `p` (cells) stand on between
+## heights `lo` and `hi`, -INF for none: within its ring there.
 func _trunk_top(p: Vector3, lo: float, hi: float) -> float:
 	if TreeLooks.hold_most <= 0.0 or world.trees.is_empty():
 		return -INF
-	var grow := TreeLooks.FEET / TreeLooks.TEXELS_CELL
 	var best := -INF
 	var here := Vector2(p.x, p.z)
 	for t: Array in _trunks_round(p):
@@ -890,33 +910,40 @@ func _trunk_top(p: Vector3, lo: float, hi: float) -> float:
 		var r: float = t[5]
 		if top < lo - 0.001 or top > hi + 0.001 or top <= best or here.distance_squared_to(t[4]) >= r * r:
 			continue
-		if TreeLooks.ring_depth(TreeLooks.ring_at(t[1], top - t[2]), in_view(p, t[0]), grow) < 1.0:
+		if _on_top(t, here):
 			best = top
 	return best
 
 
-## How far behind its axis (cells, along view_up) the feet at `at` (world units) stand on the top of a pictured
-## trunk (a stump's cut), NAN when they stand on none: the player's figure is drawn in front of the stump's picture
-## while it stands on it (Player.place_sprite), the picture standing upright at its axis.
-func on_trunk(at: Vector3) -> float:
-	if world == null or TreeLooks.hold_most <= 0.0 or world.trees.is_empty() or not on_ground:
-		return NAN
+## Whether the feet's middle `q` (cells, x and z) is within the ring of trunk `t` (_find_trunks) at its top.
+func _on_top(t: Array, q: Vector2) -> bool:
+	var ring := TreeLooks.ring_at(t[6], t[3])
+	return Vector2(q.x - ring.x, q.y - ring.y).length() < ring.z + TreeLooks.FEET / TreeLooks.TEXELS_CELL
+
+
+## Whether the feet at `at` (world units) stand on the top of a trunk (a stump's cut) or on the bark of a piece lying
+## in the woods: the player's figure is drawn a hair nearer then (Player.place_sprite), so the wood under its feet does
+## not cover them.
+func on_trunk(at: Vector3) -> bool:
+	if world == null or world.trees.is_empty() or not on_ground:
+		return false
 	var p := at / CELL
-	var grow := TreeLooks.FEET / TreeLooks.TEXELS_CELL
 	var here := Vector2(p.x, p.z)
-	# Asked each frame of a body not stepped (another player's): the trunks found round it age by the frames.
-	_trunks_age += 1
-	for t: Array in _trunks_round(p):
-		var r: float = t[5]
-		if absf(p.y - t[3]) < 0.01 and here.distance_squared_to(t[4]) < r * r:
-			var q := in_view(p, t[0])
-			if TreeLooks.ring_depth(TreeLooks.ring_at(t[1], t[3] - t[2]), q, grow) < 1.0:
-				return q.y
-	return NAN
+	if TreeLooks.hold_most > 0.0:
+		# Asked each frame of a body not stepped (another player's): the trunks found round it age by the frames.
+		_trunks_age += 1
+		for t: Array in _trunks_round(p):
+			var r: float = t[5]
+			if absf(p.y - t[3]) < 0.01 and here.distance_squared_to(t[4]) < r * r and _on_top(t, here):
+				return true
+	if world.tree_pieces.is_empty():
+		return false
+	_pieces_age += 1
+	return absf(_lying_top(p, p.y - 0.01, p.y + 0.01) - p.y) < 0.01
 
 
-## The pictured trunks a body at `p` (cells) may meet (_trunks_found): in a step, near where it began, those it
-## found then; else those round the cell of `p`.
+## The trunks a body at `p` (cells) may meet (_trunks_found): in a step, near where it began, those it found then;
+## else those round the cell of `p`.
 func _trunks_round(p: Vector3) -> Array:
 	if TreeLooks.hold_most <= 0.0 or world.trees.is_empty():
 		return []
@@ -925,10 +952,10 @@ func _trunks_round(p: Vector3) -> Array:
 	return _find_trunks(p)
 
 
-## The pictured trunks round the cell of `p` (cells), _trunks_found: those whose feet may come within TRUNK_STEP of
-## it (TreeLooks.hold_most) with a log at the levels a body there, or a step from there, may meet or stand on. They
-## are found again when `p` is in another cell than they were found round, or TRUNKS_FRESH steps after, among the
-## trees of the chunks round (WorldData.tree_chunks), so a step pays for them only as it comes into a cell.
+## The trunks round the cell of `p` (cells), _trunks_found: those whose bark may come within TRUNK_STEP of it
+## (TreeLooks.hold_most) with a log at the levels a body there, or a step from there, may meet or stand on. They are
+## found again when `p` is in another cell than they were found round, or TRUNKS_FRESH steps after, among the trees of
+## the chunks round (WorldData.tree_chunks), so a step pays for them only as it comes into a cell.
 func _find_trunks(p: Vector3) -> Array:
 	var c := Vector3i(floori(p.x), floori(p.y + 0.001), floori(p.z))
 	if c == _trunks_at and _trunks_age < TRUNKS_FRESH:
@@ -954,95 +981,170 @@ func _find_trunks(p: Vector3) -> Array:
 					continue
 				var look: Dictionary = world.trunk_look(col, foot)
 				if not look.is_empty():
-					_trunks_found.append([col, look, float(foot[0]), float(foot[0]) + float(look.top),
-						Vector2(col.x + 0.5, col.y + 0.5), float(look.hold)])
+					_trunks_found.append(trunk_of(look, col, float(foot[0])))
 	return _trunks_found
 
 
-## Where `p` (cells) is from the axis of the trunk in column `col`, as TreeLooks.ring_depth measures: across the
-## screen (the camera's right) and up it (behind the axis).
-func in_view(p: Vector3, col: Vector2i) -> Vector2:
-	var d := Vector2(p.x - col.x - 0.5, p.z - col.y - 0.5)
-	return Vector2(d.dot(Vector2(-view_up.y, view_up.x)), d.dot(view_up))
+## The trunk of `look` (WorldData.trunk_look: a tree's, a stump's or a broken trunk's) standing in column `col` with its
+## foot at level `y0`, as _find_trunks keeps it: [its column, its look, its foot's level, its top (cells: a tree's cells
+## of log, a stump's cut grown its own height), its column's middle, how far from that its rings hold the feet at most,
+## its rings in the world (TreeLooks.rings_of's four a ring: the height, the middle x, z, the radius; cells), the look's
+## own turned as the tree stands (Growth.turn_of) and grown its own height (Growth.own_scale) when it grows so].
+static func trunk_of(look: Dictionary, col: Vector2i, y0: float) -> Array:
+	var grown := Growth.own_scale(col) if look.get("grows", false) else 1.0
+	var mid := Vector2(col.x + 0.5, col.y + 0.5)
+	var turn := Growth.turn_of(col)
+	var own: PackedFloat32Array = look.rings
+	var rings := PackedFloat32Array()
+	rings.resize(own.size())
+	var hold := 0.0
+	for i in range(0, own.size(), 4):
+		var at := mid + TreeLooks.to_world(Vector2(own[i + 1], own[i + 2]), turn) * grown
+		rings[i] = y0 + own[i] * grown
+		rings[i + 1] = at.x
+		rings[i + 2] = at.y
+		rings[i + 3] = own[i + 3] * grown
+		hold = maxf(hold, at.distance_to(mid) + rings[i + 3])
+	var top := y0 + float(look.top) * (grown if look.get("cut", false) else 1.0)
+	return [col, look, y0, top, mid, hold + TreeLooks.FEET / TreeLooks.TEXELS_CELL, rings]
 
 
-## The body at `p` stopped moving to `np` by the foot of a pictured trunk (_trunk_near) and nothing else: moved
-## round it instead, to a hair off its edge the nearest way from `np` (it slides along the trunk, not catching on
-## it), when that is no farther than the step and nothing stops it there; `p` otherwise.
+## The body at `p` stopped moving to `np` by the foot of a trunk (_trunk_near) and nothing else: moved round it
+## instead, to a hair off its edge the nearest way from `np` (it slides along the trunk, not catching on it), when that
+## is no farther than the step and nothing stops it there; `p` otherwise.
 func _round_trunk(p: Vector3, np: Vector3) -> Vector3:
 	if TreeLooks.hold_most <= 0.0 or world.trees.is_empty():
 		return p
-	var grow := TreeLooks.FEET / TreeLooks.TEXELS_CELL + 0.002
 	var at := np
 	# A second trunk beside the first may take the step's end in turn.
 	for k in 2:
 		var near := _trunk_near(at)
 		if near.is_empty():
 			break
-		var col: Vector2i = near[0]
-		var q := TreeLooks.ring_out(near[1], in_view(at, col), grow)
-		var right := Vector2(-view_up.y, view_up.x)
-		var d := right * q.x + view_up * q.y
-		at = Vector3(col.x + 0.5 + d.x, at.y, col.y + 0.5 + d.y)
+		var q := _off_ring(near[1], Vector2(at.x, at.z))
+		at = Vector3(q.x, at.y, q.y)
 	if at == np or Vector2(at.x - p.x, at.z - p.z).length() > Vector2(np.x - p.x, np.z - p.z).length() * 1.5 + 0.001:
 		return p
 	return p if _collides(at) else at
 
 
-## The body at `p` (cells), come down in a step beside a pictured trunk that narrows up (TreeLooks.ring_at: a step
-## keeps the ring of the height it began at, so it falls past the trunk's side, not onto it), inside the wider ring
-## there and not where the step began: put a hair off that ring's edge, when that is within CONE_PUSH and nothing
-## stops it there, so it slides down the trunk's side; `p` otherwise.
+## The body at `p` (cells), come down in a step beside a trunk that narrows up or leans (a step keeps the rings of the
+## height it began at, so it falls past the trunk's side, not onto it), inside the rings at its height now and not
+## where the step began: put a hair off that ring's edge, when that is within CONE_PUSH and nothing stops it there, so
+## it slides down the trunk's side; `p` otherwise.
 func _off_cone(p: Vector3) -> Vector3:
-	var grow := TreeLooks.FEET / TreeLooks.TEXELS_CELL
 	var at := p
 	for t: Array in _trunks:
-		var look: Dictionary = t[1]
-		var narrow: Vector2 = look.narrow
-		var y0: float = t[2]
-		if narrow.y <= narrow.x or at.y + 0.001 >= t[3] or at.y + HEIGHT <= y0:
+		if at.y + 0.001 >= t[3] or at.y + HEIGHT <= t[2]:
 			continue
-		var col: Vector2i = t[0]
-		var ring := TreeLooks.ring_at(look, maxf(0.0, at.y - y0))
-		var q := in_view(at, col)
-		if TreeLooks.ring_depth(ring, q, grow) >= 1.0 \
-				or TreeLooks.ring_depth(TreeLooks.ring_at(look, maxf(0.0, _from.y - y0)), in_view(_from, col), grow) < 1.0:
+		var q := Vector2(at.x, at.z)
+		var now := _trunk_depth(t, q, at.y)
+		if now.x >= 1.0 or _trunk_depth(t, Vector2(_from.x, _from.z), _from.y).x < 1.0:
 			continue
-		q = TreeLooks.ring_out(ring, q, grow + 0.002)
-		var d := Vector2(-view_up.y, view_up.x) * q.x + view_up * q.y
-		at = Vector3(col.x + 0.5 + d.x, at.y, col.y + 0.5 + d.y)
+		q = _off_ring(Vector3(now.y, now.z, now.w), q)
+		at = Vector3(q.x, at.y, q.y)
 	if at == p or Vector2(at.x - p.x, at.z - p.z).length() > CONE_PUSH or _collides(at):
 		return p
 	return at
 
 
-## Whether the middle of the feet at `p` (cells) is within PIECE_HOLD of the line a log or
-## a fallen trunk lying in the woods lies along (Growth.piece_look, piece_dir; TreeLooks
-## `pieces` back and ahead), at the level of its log: one walks round it (the user's pick
-## 2Б, 2026-11-26). A body on it already is only kept from going nearer its line.
+## Whether the middle of the feet at `p` (cells) is within TreeLooks.FEET of the bark of a log or a fallen trunk lying
+## in the woods (_pieces_round: its first tube as it is drawn in 3D), the body's height meeting the bark there: one
+## walks round it or steps up onto it as onto a stump (the user's pick 2Б, 2026-11-26), the limbs of a fallen crown
+## walked through; one coming down on it stands on its top (_lying_top). A body in it already is only kept from going
+## deeper in.
 func _piece_touched(p: Vector3) -> bool:
-	var lo := floori(p.y + 0.001)
-	var far := PIECE_HOLD + 14.0
-	var c := Vector2(p.x, p.z)
-	for kz in range(floori(p.z - far) >> WorldData.SHIFT, (floori(p.z + far) >> WorldData.SHIFT) + 1):
-		for kx in range(floori(p.x - far) >> WorldData.SHIFT, (floori(p.x + far) >> WorldData.SHIFT) + 1):
+	var q := Vector2(p.x, p.z)
+	for piece: Array in _pieces_round(p):
+		var near := _lying_depth(piece, q, p.y)
+		if near < 0.0 and (not _from.is_finite() \
+				or near < _lying_depth(piece, Vector2(_from.x, _from.z), _from.y) - 0.0001):
+			return true
+	return false
+
+
+## The logs and fallen trunks lying in the woods (Growth.piece_look) whose bark may come within TreeLooks.FEET of the
+## feet anywhere in the cell of `p` (cells; TreeLooks.lying_most): each [its axis (TreeLooks `axis`: the line its bark
+## lies along in its own frame and its radius there, cells), its column's middle, its turn (Growth.turn_of: it lies as
+## the tree would stand), its foot's level]. A piece is not grown its own height. Found again when `p` is in another
+## cell than they were found round, or TRUNKS_FRESH steps after (_pieces_found).
+func _pieces_round(p: Vector3) -> Array:
+	var c := Vector3i(floori(p.x), floori(p.y + 0.001), floori(p.z))
+	if c == _pieces_at and _pieces_age < TRUNKS_FRESH:
+		return _pieces_found
+	_pieces_at = c
+	_pieces_age = 0
+	_pieces_found = []
+	var far := TreeLooks.lying_most + 0.75
+	var here := Vector2(c.x + 0.5, c.z + 0.5)
+	for kz in range(floori(here.y - far) >> WorldData.SHIFT, (floori(here.y + far) >> WorldData.SHIFT) + 1):
+		for kx in range(floori(here.x - far) >> WorldData.SHIFT, (floori(here.x + far) >> WorldData.SHIFT) + 1):
 			for col: Vector2i in world.tree_chunks.get(Vector2i(kx, kz), {}):
-				if not world.tree_pieces.has(col):
+				var mid := Vector2(col.x + 0.5, col.y + 0.5)
+				if not world.tree_pieces.has(col) or here.distance_squared_to(mid) > far * far:
 					continue
 				var foot := [0]
 				var kind := Growth.piece_look(world, col, foot)
-				if kind < 0 or kind == Growth.PIECE_BROKEN or foot[0] < lo - 1 or foot[0] > floori(p.y + HEIGHT):
+				if kind < 0 or kind == Growth.PIECE_BROKEN:
 					continue
 				var d: Dictionary = Trees.SPECIES[world.trees[col]].pictures.pieces[TreeLooks.PIECES[kind]]
-				var dir := Growth.piece_dir(col)
-				var o := Vector2(col) + Vector2(0.5, 0.5)
-				var a: Vector2 = o - dir * minf(float(d.back), 1.0 if kind == Growth.PIECE_FALLEN else float(d.back))
-				var b: Vector2 = o + dir * (float(d.ahead) * (PIECE_TRUNK if kind == Growth.PIECE_FALLEN else 1.0))
-				var near := Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c)
-				if near < PIECE_HOLD and (not _from.is_finite() or near < Geometry2D.get_closest_point_to_segment(
-						Vector2(_from.x, _from.z), a, b).distance_to(Vector2(_from.x, _from.z)) - 0.0001):
-					return true
-	return false
+				var axis: PackedFloat32Array = d.get("axis", PackedFloat32Array())
+				if axis.size() >= 8:
+					_pieces_found.append([axis, mid, Growth.turn_of(col), float(foot[0])])
+	return _pieces_found
+
+
+## How far the feet's middle `q` (cells, x and z) of a body with its feet at height `y` is out of the reach of the bark
+## of `piece` (_pieces_round): the least of its stretches' the body's height meets there (_stretch: cells, under 0
+## within TreeLooks.FEET of the bark); INF when it meets none.
+func _lying_depth(piece: Array, q: Vector2, y: float) -> float:
+	var best := INF
+	var axis: PackedFloat32Array = piece[0]
+	var y0: float = piece[3]
+	for i in range(4, axis.size(), 4):
+		var s := _stretch(piece, i, q)
+		if s.x < best and y + 0.001 < y0 + s.y + s.z and y + HEIGHT > y0 + s.y - s.z:
+			best = s.x
+	return best
+
+
+## The top of the bark of the highest piece lying in the woods (_pieces_round) the feet at `p` (cells) are within
+## TreeLooks.FEET of, between heights `lo` and `hi`, -INF for none: the highest its bark is over them (a body stands on
+## it there, _ground_top).
+func _lying_top(p: Vector3, lo: float, hi: float) -> float:
+	if world.tree_pieces.is_empty():
+		return -INF
+	var best := -INF
+	var q := Vector2(p.x, p.z)
+	for piece: Array in _pieces_round(p):
+		var axis: PackedFloat32Array = piece[0]
+		var y0: float = piece[3]
+		for i in range(4, axis.size(), 4):
+			var s := _stretch(piece, i, q)
+			var top := y0 + s.y + s.z
+			if s.x < 0.0 and top >= lo - 0.001 and top <= hi + 0.001:
+				best = maxf(best, top)
+	return best
+
+
+## Stretch `i` of the axis of `piece` (_pieces_round: from its point i / 4 - 1 to point i / 4) against the feet's middle
+## `q` (cells, x and z): Vector3(how far `q` is out of the reach of its bark, cells, under 0 within TreeLooks.FEET of
+## it; the height of its axis over the foot and its radius at the point of it nearest `q`). Each stretch ends flat, as
+## a piece's cut end is drawn; where two meet, the next goes on from there.
+static func _stretch(piece: Array, i: int, q: Vector2) -> Vector3:
+	var axis: PackedFloat32Array = piece[0]
+	var mid: Vector2 = piece[1]
+	var a := mid + TreeLooks.to_world(Vector2(axis[i - 4], axis[i - 2]), piece[2])
+	var b := mid + TreeLooks.to_world(Vector2(axis[i], axis[i + 2]), piece[2])
+	var l := a.distance_to(b)
+	var way := (b - a) / l if l > 0.000001 else Vector2.RIGHT
+	var along := (q - a).dot(way)
+	var u := clampf(along / l, 0.0, 1.0) if l > 0.000001 else 0.0
+	var r := lerpf(axis[i - 1], axis[i + 3], u)
+	var past := maxf(-along, along - l)
+	var side := absf((q - a).cross(way)) - r
+	var out := Vector2(maxf(past, 0.0), maxf(side, 0.0)).length() if past > 0.0 or side > 0.0 else maxf(past, side)
+	return Vector3(out - TreeLooks.FEET / TreeLooks.TEXELS_CELL, lerpf(axis[i - 3], axis[i + 1], u), r)
 
 
 ## How far from where a step began (cells) the trunks found then are the ones it may meet (_trunks_round): a step
@@ -1057,12 +1159,6 @@ const TRUNKS_FRESH := 30
 ## (_off_cone): more than a fall's step slides it.
 const CONE_PUSH := 0.25
 
-
-## How near (cells) the feet's middle comes to the line of a log or fallen trunk
-## (_piece_touched), and the share of a fallen trunk's length that is its trunk (the
-## limbs of its crown beyond it are walked through).
-const PIECE_HOLD := 0.9
-const PIECE_TRUNK := 0.75
 
 
 ## The plant that stops a body (Grass.solid_plant: a cactus) the body with its feet at
@@ -1140,9 +1236,10 @@ func _find_posts(p: Vector3, moved: bool) -> void:
 
 
 ## Height of the highest ground the feet at `p` would stand on, among surfaces between
-## `lo` and `hi`; -INF when there is none.
+## `lo` and `hi` (a stump's cut and the bark of a piece lying in the woods among them,
+## _trunk_top, _lying_top); -INF when there is none.
 func _ground_top(p: Vector3, lo: float, hi: float) -> float:
-	var best := _trunk_top(p, lo, hi)
+	var best := maxf(_trunk_top(p, lo, hi), _lying_top(p, lo, hi))
 	for y in range(floori(lo), floori(hi) + 1):
 		for z in range(floori(p.z - HALF_DEPTH), floori(p.z + HALF_DEPTH) + 1):
 			for x in range(floori(p.x - HALF_WIDTH), floori(p.x + HALF_WIDTH) + 1):

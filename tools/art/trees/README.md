@@ -19,9 +19,11 @@ and the pieces' pictures), which the exports `export_pr1.py` … `export_pr5.py`
 made. The pictures, their packs and their own exports were removed once every species was drawn in 3D (step 6 of the
 pseudo-3D trees, 2026-11-30); `export_pr1.py`, `export_pr2.py` and `export_pr3.py` stay for the trees they build
 (`build`: the trunk, the limbs, the feet and the bark of each species, which the 3D export and its mockups start
-from). What the server grows a tree by is kept from those packs in each `look.yaml` as data: its looks' crown cells
-and trunks, `foot`, `taper`, the stumps' `top` and `cut` and the pieces' `along` (measured on the pictures by the
-packs and `tools/tree_feet.py`, removed with them), and its colours.
+from). What the server grows a tree by is in each `look.yaml`: its looks' crown cells, their trunks' cells of log and
+rings, the stumps' cuts and rings, the pieces' axes and a broken trunk's rings, fitted to the looks in 3D by
+`tools/tree_fit.gd` (run it after `export_p3d.py`, below), and its colours; the cells of log and the stumps' `top`
+were measured on the pictures by those packs and are kept (`tree_fit.gd` lowers a trunk its crown would not reach
+over).
 
 ## The trees in 3D (the pseudo-3D trees)
 
@@ -71,4 +73,12 @@ drooping branches, the balls of snow; `export_p3d.py` writes them into each look
 
 ```
 python3 export_p3d.py <repo> [oak,spruce,fir,larch,pine,linden,...]     # some 10 s a species (KEYS: all 18)
+```
+
+Then, from the repository, fit each species' `look.yaml` to its new looks (`tools/tree_fit.gd`: the crown cells, the
+trunks' cells of log and rings, the stumps' and the pieces'; view_test `_test_tree_fit` fails until it is run; a
+change of the crown cells also raises `since` with `WorldCells.TREE_LOOKS`, so old worlds grow their trees again):
+
+```
+godot --headless --path . --script res://tools/tree_fit.gd [-- oak,spruce,... [--since N]]
 ```

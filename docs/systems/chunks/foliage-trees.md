@@ -3,11 +3,12 @@
 Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing trees, the fog at the edge, buffers.
 
 - `src/client/world/foliage.gd` — the chunk's grass, plants and crowns as a MultiMesh, also by column. Along
-  the foot of a grown tree or stump standing on grass (`_foot_grass`) a row of tufts, now and then a
-  mushroom, covers where it meets the ground: as wide as its roots (look.yaml `foot`, `FOOT_SIDE` more),
-  `FOOT_STEP` pixels apart; each stands on the tree's axis and carries its place in its 4th custom float
-  (`FOOT_MARK`), and `grass.gdshader` puts it aside and a few pixels in front of the foot in the camera's
-  view, so the row is in front from every side the camera turns to. Its fog is taken `FOG_AHEAD` in front of
+  the foot of a grown tree, a stump or a broken trunk standing on grass (`_foot_grass`) a row of tufts, now and then
+  a mushroom, covers where it meets the ground: as wide as its bark there (its ring at the ground,
+  `WorldData.trunk_look`, grown its own height; `FOOT_SIDE` more), `FOOT_STEP` pixels apart, each a few pixels in
+  front of the round bark where it stands across it; each stands on the tree's axis and carries its place in its 4th
+  custom float (`FOOT_MARK`), and `grass.gdshader` puts it aside and in front of the foot in the camera's view, so the
+  row is in front from every side the camera turns to. Its fog is taken `FOG_AHEAD` in front of
   the tree, as the tree's own (`fog_root`): on the axis `fog_at` takes the trunk's column top for ground, and the
   row stood bright over a fog.
 - Stumps and the fall (trees PR 5): a felled tree always leaves its foot's log (`Felling.fell`; struck again,
@@ -140,8 +141,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   lump's middle, a frond's scale, a pine tuft's ellipse and its umbrella's middle, a willow bunch's void depth, the
   spheroid, never smaller), while
   a leaf keeps its pixels; `crown_rings` gives the sun's shafts the look's rings grown as much. The crown's cells
-  and the trunk's ring keep the look's own size (look.yaml's, measured on the old pictures) until they are worked
-  out from the 3D body (the plan's step 6, a later part). The shots that set the 3D trees against their mockups (`young-`,
+  and the trunk's rings the server grows and holds a body off by are the 3D look's (look.yaml, fitted by
+  `tools/tree_fit.gd`) grown as much (`Growth._offsets`, `Body.trunk_of`), its stump's too. The shots that set the 3D trees against their mockups (`young-`,
   `young-…-p<stage>` for the saplings, `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
   The 3D trees go through the year as their pictures (`shaders/tree_seasons.gdshaderinc`, the library's
   `planning/trees-pseudo-3d/seasons.md`, approved by the user 2026-11-29): a tree does what the pictures'
@@ -165,8 +166,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   (`TreeVolumes.falling_mesh`: `crown_now`, `winter_now`, as `build`). The hot zones' trees and the palms take no snow and keep their colours. In
   spring the blossom comes as the pictures' (its ramp's steps, crosses of flowers). On a PC a bare winter tree is
   1.3–1.9 times its summer's quads (a larch 2.4), one in autumn up to ~2 (its cards and its winter's wood together).
-  Stumps, pieces of wood and the fall in 3D: `export_p3d.py` cuts each look's tubes where `look.yaml`'s stump of its
-  size stands (`p3d_wood.py`: `stump`, its top at the picture's `top`; a palm's trunk by `palm_stump`), so
+  Stumps, pieces of wood and the fall in 3D: `export_p3d.py` cuts each look's tubes where `look.yaml`'s stumps of its
+  size stand (`p3d_wood.py`: `stump`, its top at the picture's `top`; a palm's trunk by `palm_stump`), so
   `volume.yaml` has a stump a look (`stumps`, its `cut` over the foot) and three pieces (`pieces`: `log`, `fallen`
   with its limbs laid on the ground, `broken` with sprouts on its stump: a willow's its own small bunches, a palm's a
   seedling of young leaves on the ground by its foot), each a look with its own `box`; a palm's wood keeps its scales
