@@ -843,8 +843,7 @@ func _process(delta: float) -> void:
 		player.asleep = character.vitals.asleep and not character.is_dead()
 		player.dead = character.is_dead()
 		player.bed_head = Placed.head_of(placed.bed_under(player.position)) if player.asleep else Vector2i.ZERO
-		player.sit_high = BoatsScript.bench_high(character.riding, character.seat) if character.riding != "" \
-			else -placed.seat_drop(player.position)
+		player.sit_high = BoatsScript.bench_high(character.riding, character.seat) if character.riding != "" else 0.0
 		player.line_at = character.line
 		player.line_bite = character.bite
 		if character.vessel != 0 and character.seat == 1 and boats.vessels.has(character.vessel):

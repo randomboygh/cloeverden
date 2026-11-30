@@ -8,7 +8,8 @@ shapes of natural ground (curved slopes, corners cut along a curve) and to answe
 **Files**
 - `src/shared/world/world_cells.gd` — the cells in a `Chunk` by key (`chunk_at`, `chunk_key`; `>>` and `&`
   for negative coordinates); a missing chunk is read as air (below 0 — stone) and lets no bodies in. On the
-  cells: trees, shrubs, `blockers` (the solid parts of things), `drops` (what lies), `grows` (what grows), the
+  cells: trees, shrubs, `blockers` (the solid parts of things; `seats` — the seats among them as the one sitting
+  meets them, see `docs/systems/character/body.md`), `drops` (what lies), `grows` (what grows), the
   beds `fields` (chunk → the bed's cell → [the crop, days of growth, wet until] and for a wild sprout a fourth
   — the kind of tree; `field_at` / `set_field`; `set_cell` removes the entry, they are saved in `pack_chunk`
   «fields»), trails; `track_edits` / `note_edit`, `pack_chunk` / `unpack_chunk` for saving.

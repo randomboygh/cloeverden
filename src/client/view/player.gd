@@ -139,9 +139,9 @@ var bed_head := Vector2i.ZERO
 ## screen, and lying along it (head up or down, its frame taller).
 const LYING_FORWARD := 0.8
 const LYING_ALONG_FORWARD := 1.0
-## How far over its feet a sitting body is drawn, in cells: down onto the seat from the
-## block of a chair it sits on (Placed.seat_drop, below 0), up onto the bench of its vessel
-## (Boats.bench_high); set by its owner (Main, Others). It sits where it is, not nearer the
+## How far over its feet a sitting body is drawn, in cells: afloat, up onto the bench of its
+## vessel (Boats.bench_high, the feet are on the water); set by its owner (Main, Others). On
+## the ground and on a seat (Placed.sit_spot) it sits where its feet are, never nearer the
 ## viewer: what is drawn in front of it is by depth alone.
 var sit_high := 0.0
 ## How much nearer the camera than a stump a figure standing on the stump's top is drawn (world units of

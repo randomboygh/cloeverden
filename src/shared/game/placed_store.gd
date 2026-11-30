@@ -56,7 +56,8 @@ var _fences := {}
 static var seats := {}
 ## Where a body sits on a seat, for each turn: kind -> [turn 0, 1, 2, 3], each one per cell
 ## of its square as seat_spots gives them. A seat's boxes are a cell high (SEAT_HIGH), so
-## no one walks over it: the body sits on that block, drawn down onto the seat (seat_drop).
+## no one walks over it; the body sits in that block on the seat, at the seat's height
+## (WorldData.seats).
 static var sit_spots := {}
 const SEAT_HIGH := 1.0
 ## The index of the things and lights set down, kept as they come and go (put, put_light,
@@ -232,9 +233,15 @@ func _block(e: Dictionary) -> void:
 		e.join = joins(e)
 	var boxes := boxes_of(e)
 	var n := size_of(e.item)
+	var spots: Array = sit_spots.get(Items.get_item(e.item).get("prop", ""), [[], [], [], []])[e.get("turn", 0)]
 	for i in boxes.size():
 		if boxes[i] is Array or boxes[i].has_volume():
-			world.blockers[e.cell + Vector3i(i % n, 0, i / n)] = boxes[i]
+			var c: Vector3i = e.cell + Vector3i(i % n, 0, i / n)
+			world.blockers[c] = boxes[i]
+			if i < spots.size() and spots[i] != Vector3.INF and boxes[i] is AABB:
+				# The seat there, as the one sitting on it meets it (WorldData.seats).
+				var b: AABB = boxes[i]
+				world.seats[c] = AABB(Vector3(b.position.x, 0.0, b.position.z), Vector3(b.size.x, spots[i].y, b.size.z))
 
 
 ## Lets go of the cells thing `e` fills.
@@ -244,6 +251,7 @@ func _unblock(e: Dictionary) -> void:
 		return
 	for c: Vector3i in cells_of(e):
 		world.blockers.erase(c)
+		world.seats.erase(c)
 
 
 ## The cells thing `e` fills (its boxes there), from its north-west cell.

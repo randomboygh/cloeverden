@@ -51,6 +51,8 @@ const STEPS_MOST := 20
 const LAND_EPS := 0.002
 ## How far under the feet `standing` looks for ground, in cells.
 const STAND_PROBE := 0.1
+## How far under the top of a seat the feet count as on it (_seat_top), in cells.
+const SEAT_EPS := 0.01
 ## Walking into a wall with the middle of the body this close to the middle of a gap of
 ## one cell beside it slides the body sideways into line with the gap.
 const ASSIST := 0.35
@@ -840,6 +842,12 @@ func _collides(p: Vector3) -> bool:
 		for z in range(z0, z1 + 1):
 			for x in range(x0, x1 + 1):
 				var f := _footprint(x, z, p)
+				if not world.seats.is_empty():
+					var seat := _seat_top(x, y, z, p, f)
+					if seat >= 0.0:
+						if p.y + 0.001 < y + seat:
+							return true
+						continue
 				if not world.blocks_part(x, y, z, f.position.x, f.end.x, f.position.y, f.end.y):
 					continue
 				# A sloping cell only blocks below its surface under the feet, which may
@@ -1257,12 +1265,31 @@ func _ground_top(p: Vector3, lo: float, hi: float) -> float:
 		for z in range(floori(p.z - HALF_DEPTH), floori(p.z + HALF_DEPTH) + 1):
 			for x in range(floori(p.x - HALF_WIDTH), floori(p.x + HALF_WIDTH) + 1):
 				var f := _footprint(x, z, p)
+				if not world.seats.is_empty():
+					var seat := _seat_top(x, y, z, p, f)
+					if seat >= 0.0:
+						if seat > 0.0 and y + seat >= lo - 0.001 and y + seat <= hi + 0.001:
+							best = maxf(best, y + seat)
+						continue
 				if not world.ground_part(x, y, z, f.position.x, f.end.x, f.position.y, f.end.y):
 					continue
 				var top := y + _cell_top(x, y, z, p)
 				if top >= lo - 0.001 and top <= hi + 0.001:
 					best = maxf(best, top)
 	return best
+
+
+## The top of the seat in cell (x, y, z) (WorldData.seats) under the part `f` of the cell, for a body with its feet at
+## `p` (cells), above the cell's floor: one sitting on it (its feet in the cell at the seat's height, up to SEAT_EPS
+## under it, or over it, under the block's top) meets the seat there, 0 where the seat is in another part of the cell;
+## -1 for any other body (the block of WorldData.blockers stops it, so no one steps up onto a chair) and any other cell.
+func _seat_top(x: int, y: int, z: int, p: Vector3, f: Rect2) -> float:
+	var b = world.seats.get(Vector3i(x, y, z))
+	if b == null or p.y + SEAT_EPS < y + b.end.y or p.y > y + 1.0 - SEAT_EPS:
+		return -1.0
+	if f.position.x >= b.end.x or f.end.x <= b.position.x or f.position.y >= b.end.z or f.end.y <= b.position.z:
+		return 0.0
+	return b.end.y
 
 
 ## Whether the feet at `p` stand on a slope: the cell under their middle, at their height

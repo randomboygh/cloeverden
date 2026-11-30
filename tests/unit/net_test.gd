@@ -489,12 +489,12 @@ func _test_requests() -> void:
 	_check(net.request(Protocol.SIT_ON, [bed_cell]).value == true and a.position == placed.sit_spot(stool, stood)
 		and a.gesture == "sit" and placed.things.has(stool),
 		"a player tapping a stool sits on it, and leaves it where it stands")
-	# A seat is a block high (no one steps over it): the body sits on that block, drawn down onto
-	# the seat its model has (half a cell up for the stool).
+	# A seat is a block high (no one steps over it): the body sits in that block on the seat its
+	# model has (half a cell up for the stool).
 	var block: AABB = placed.world.blockers.get(bed_cell, AABB())
-	_check(is_equal_approx(block.end.y, Placed.SEAT_HIGH) and is_equal_approx(a.position.y, (bed_cell.y + Placed.SEAT_HIGH) * WorldData.CELL)
-		and is_equal_approx(placed.seat_drop(a.position), 0.5) and placed.seat_drop(stood) == 0.0,
-		"a stool's block is a cell high, the body sits on it and is drawn half a cell down onto its seat")
+	_check(is_equal_approx(block.end.y, Placed.SEAT_HIGH) and is_equal_approx(a.position.y, (bed_cell.y + 0.5) * WorldData.CELL)
+		and is_equal_approx(placed.world.seats.get(bed_cell, AABB()).end.y, 0.5),
+		"a stool's block is a cell high, the body sits in it on its seat, half a cell up")
 	placed._remove(stool)
 	# A bench seats on its place nearest the one sitting; a chair in front of its back.
 	var bench := placed.put("tools:wooden_bench", bed_cell)

@@ -13,6 +13,7 @@ func run() -> void:
 	_test_slopes()
 	_test_steps()
 	_test_long_step()
+	_test_seat()
 	_test_wide_trunk()
 	_test_round_trunk()
 	_test_piece_holds()
@@ -413,6 +414,42 @@ func _walk_to_thing(jump: bool, z: float) -> Vector3:
 	var p: Vector3 = player.position / WorldData.CELL
 	player.free()
 	return p
+
+
+## A seat (Placed.is_seat: a stool) is a block no one steps up onto from the floor; the one put
+## on it (Placed.sit_spot) sits on its seat inside the block, stays there, and walks off it down
+## onto the floor (WorldData.seats, Body._seat_top).
+func _test_seat() -> void:
+	var w := WorldData.new(6, Vector2i(16, 16))
+	for cz in 16:
+		for cx in 16:
+			w.set_cell(cx, 0, cz, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var stool := placed.put("tools:stool", Vector3i(5, 1, 5))
+	var player = PlayerScript.new()
+	player.body.world = w
+	player.position = Vector3(3.5, 1.0, 5.5) * WorldData.CELL
+	player.body.on_ground = true
+	player.body.move_input = Vector2(1, 0)
+	for i in 40:
+		player.step(1.0 / 60.0, false)
+	var p: Vector3 = player.position / WorldData.CELL
+	_check(p.x < 4.8 and is_equal_approx(p.y, 1.0), "walking at a stool stops at it, not up onto it: %s" % p)
+	player.body.move_input = Vector2.ZERO
+	player.position = placed.sit_spot(stool, player.position)
+	for i in 30:
+		player.step(1.0 / 60.0, false)
+	p = player.position / WorldData.CELL
+	_check(is_equal_approx(p.y, 1.5) and is_equal_approx(p.x, 5.5) and is_equal_approx(p.z, 5.5) and not player.body.blocked(player.position),
+		"the one put on it sits on its seat half a cell up inside the block, and stays there: %s" % p)
+	player.body.move_input = Vector2(1, 0)
+	for i in 60:
+		player.step(1.0 / 60.0, false)
+	p = player.position / WorldData.CELL
+	_check(p.x > 6.5 and is_equal_approx(p.y, 1.0), "and walks off it down onto the floor: %s" % p)
+	player.free()
 
 
 ## A long step (the server catching up with a game that was away) does not fall through
