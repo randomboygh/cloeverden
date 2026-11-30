@@ -3,7 +3,6 @@ extends "res://src/shared/game/placed_spots.gd"
 ## them up, moving them in the build mode; the openings cut into walls and the blocks they took
 ## out (cut_of, _move_opening, _mend).
 
-const Lang := preload("res://src/shared/content/lang.gd")
 ## The cells round an opening whose blocks tell what its wall is made of (cut_of): its
 ## sides and the one over it, not the floor under it.
 const AROUND: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 1, 0)]

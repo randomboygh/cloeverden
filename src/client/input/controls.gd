@@ -31,13 +31,10 @@ const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
-const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LookSwipe := preload("res://src/client/input/look_swipe.gd")
 
 const CELL := WorldData.CELL
-## In the view in layers, a cell drawn by less than this share is picked through.
-const PICK_SHARE := 0.5
 ## How often the hint under the mouse pointer is updated, in seconds.
 const TIP_INTERVAL := 0.1
 ## How long the cursor frame stays after a touch, in seconds.
@@ -735,23 +732,8 @@ func pick(screen_pos: Vector2) -> Dictionary:
 		return {}
 	var ray := _ray(screen_pos)
 	var max_level: int = mini(game.chunks.cut_level, game.world.size_y - 1)
-	var chunks = game.chunks
-	if chunks.build_cut >= 0:
-		# The build cut of the floors: what is built above it is not there, natural ground is.
-		var top: int = chunks.build_cut
-		var w = game.world
-		var built_over := func(c: Vector3i) -> bool: return c.y > top and not w.is_natural(c.x, c.y, c.z)
-		return VoxelRaycast.cast(game.world, ray[0], ray[1], 500.0, max_level, built_over)
-	if chunks.layers_on:
-		# The view in layers: a cell mostly dithered away lets the finger through to
-		# what shows behind it.
-		var fade: Vector4i = game.settings.layer_fade()
-		var density: float = game.settings.layer_density()
-		var base: Vector3i = chunks.layer_base
-		var line: int = game.settings.layer_line()
-		var skip := func(c: Vector3i) -> bool: return CaveLayers.share(c, base, fade, density, line) < PICK_SHARE
-		return VoxelRaycast.cast(game.world, ray[0], ray[1], 500.0, max_level, skip)
-	return VoxelRaycast.cast(game.world, ray[0], ray[1], 500.0, max_level)
+	# What the cut or the layers leave out lets the finger through to what shows behind it.
+	return VoxelRaycast.cast(game.world, ray[0], ray[1], 500.0, max_level, game.chunks.seen_through())
 
 
 ## The cell under a screen point in the layer of cells across `normal` that holds

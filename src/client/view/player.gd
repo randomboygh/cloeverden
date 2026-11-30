@@ -18,6 +18,10 @@ const Boats := preload("res://src/client/view/boats.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 
 const CELL := WorldData.CELL
+## The culling margin of the body's pictures over the shear of its height (see _fit_cull),
+## in world units, and the steps it grows by.
+const CULL_MARGIN := 8.0
+const CULL_STEP := 8.0
 ## The body's height in cells (see Body).
 const HEIGHT := Body.HEIGHT
 ## Colour of the line of ripples round the body where it goes into water, and into the
@@ -208,7 +212,7 @@ func _ready() -> void:
 	sprite = MeshInstance3D.new()
 	sprite.mesh = mesh
 	sprite.material_override = sprite_material(SpriteShader, tex)
-	sprite.extra_cull_margin = 24.0
+	sprite.extra_cull_margin = CULL_MARGIN
 	# Placed by place_sprite() on whole pixels, not by the body's position.
 	sprite.top_level = true
 	sprite.layers = PixelView.LAYER_PLAYER
@@ -217,7 +221,7 @@ func _ready() -> void:
 	xray.mesh = mesh
 	xray.material_override = sprite_material(XrayShader, tex)
 	xray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	xray.extra_cull_margin = 24.0
+	xray.extra_cull_margin = CULL_MARGIN
 	xray.top_level = true
 	add_child(xray)
 	underwater = MeshInstance3D.new()
@@ -228,7 +232,7 @@ func _ready() -> void:
 	Figure.paint(sprite.material_override, looks, _gear, _dyes)
 	Figure.paint(underwater.material_override, looks, _gear, _dyes)
 	underwater.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	underwater.extra_cull_margin = 24.0
+	underwater.extra_cull_margin = CULL_MARGIN
 	underwater.top_level = true
 	add_child(underwater)
 	torch = OmniLight3D.new()
@@ -434,6 +438,19 @@ func step(delta: float, jump: bool) -> void:
 ## Puts the sprite on the body, snapped to whole pixels, and the torch in its hand (lights
 ## live where the shaders draw, so its position is sheared); first a step of building
 ## a new sheet if one is being built.
+## The culling margin of the body's pictures for a body `y` world units high: the
+## shaders draw it PixelView.slope times y north of where it stands, so a fixed margin
+## lost it high up in a low view (tilt -4 is slope 2: gone from level ~24 up). Grown by
+## whole CULL_STEPs, so it is set seldom.
+func _fit_cull(y: float) -> void:
+	var margin := CULL_MARGIN + ceilf(absf(y) * maxf(PixelView.slope, 1.0) / CULL_STEP) * CULL_STEP
+	if margin == sprite.extra_cull_margin:
+		return
+	for node: MeshInstance3D in [sprite, xray, underwater]:
+		if node != null:
+			node.extra_cull_margin = margin
+
+
 func place_sprite() -> void:
 	if _build != null and _build.step():
 		if perf != null:
@@ -451,6 +468,7 @@ func place_sprite() -> void:
 			forward = LYING_ALONG_FORWARD if way == "n" or way == "s" else LYING_FORWARD
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * forward * CELL
 	sprite.global_position = PixelView.snap(drawn_at)
+	_fit_cull(drawn_at.y)
 	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the
 	# cut under them.
 	var lift := STUMP_LIFT if body.world != null and body.on_trunk(position) else 0.0
