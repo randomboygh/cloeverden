@@ -143,7 +143,7 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 		shade.mesh = node.mesh
 		shade.material_override = game.volume_caster_mat
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shade.layers = PixelView.LAYER_SUN_CASTER
+		shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
 		shade.custom_aabb = node.custom_aabb
 		node.add_child(shade)
 	_falling.append([node, foot, way.normalized(), 0.0, false, col, cut])

@@ -175,7 +175,7 @@ func _chunk_nodes(key: Vector2i) -> void:
 		var volume_shade := MeshInstance3D.new()
 		volume_shade.material_override = game.volume_caster_mat
 		volume_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		volume_shade.layers = PixelView.LAYER_SUN_CASTER
+		volume_shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
 		volume_shade.set_meta("volume", true)
 		var parts: Array = [solid, water, tufts, crowns, shade, bushes, drifts, volumes, volume_shade]
 		for n in parts:

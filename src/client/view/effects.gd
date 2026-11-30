@@ -63,13 +63,18 @@ const STAR := [
 ## World units around a fire where snow melts and the ground stays dry.
 const HEAT_RADIUS := 3.0
 ## One light at a time casts shadows: the fire nearest to the view within this many
-## world units of it, else the torch. Each light with shadows draws what is around it
+## world units of it (on "real" a light set down too), else the torch. Each light with shadows draws what is around it
 ## into a shadow map whenever something there moves, and lights it again in a pass
 ## of its own; on the phone two of them took the frame from 60 to about 30 FPS.
 const SHADOW_FIRE_REACH := 10.0
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
 ## bushes (see PixelView.LAYER_SUN_CASTER).
 const FIRE_CASTERS := 0xFFFFF & ~PixelView.LAYER_SUN_CASTER
+## What it falls from on "mixed" (player_only): the player and the trees drawn in 3D, whose trunks and low
+## boughs FireShadows' flat wedges drew too thin and whose crowns it drew not at all.
+const MIXED_CASTERS := PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER
+## What a light set down's real shadow falls from ("real"): not the lights set down (PixelView.LAYER_LAMP).
+const LAMP_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_LAMP
 ## A light with shadows is added to the picture in a pass of its own, in screen colours
 ## rather than in light, and comes out brighter over the ambient light and the moon
 ## than the same light drawn with the rest: such a fire or torch burns lower, by the
@@ -158,7 +163,7 @@ var enabled := true
 ## SHADOW_FIRE_REACH).
 var shadows := true
 ## The fire shadows setting is on "mixed": the fire's real shadow falls from the player
-## alone, FireShadows draws the rest, and the torch casts none.
+## and the trees alone (MIXED_CASTERS), FireShadows draws the rest, and the torch casts none.
 var player_only := false
 ## True while a fire casts shadows, and the torch then casts none.
 var fire_shadowing := false
@@ -532,12 +537,7 @@ func remove_lamp(rec: Dictionary) -> void:
 func _light_lamps(view: Vector2, sky) -> void:
 	if lamps.is_empty():
 		return
-	var near: Array = lamps
-	if lamps.size() > LAMP_LIGHTS:
-		near = lamps.duplicate()
-		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return PixelView.screen_plane(a.at).distance_squared_to(view) < PixelView.screen_plane(b.at).distance_squared_to(view))
-		near = near.slice(0, LAMP_LIGHTS)
+	var near := _near_lamps(view)
 	for rec: Dictionary in lamps:
 		var on: bool = near.has(rec)
 		var flame: CPUParticles3D = rec.flame
@@ -552,8 +552,23 @@ func _light_lamps(view: Vector2, sky) -> void:
 			var left := 1.0
 			if not e.is_empty() and Items.burns(e.item) > 0.0:
 				left = 1.0 - float(e.burnt) / Items.burns(e.item)
-			light.light_energy = LAMP_ENERGY * sky.lamp_gain(rec.at.y, roofed(rec.at), DAY_LAMP) \
+			var energy: float = LAMP_ENERGY * sky.lamp_gain(rec.at.y, roofed(rec.at), DAY_LAMP) \
 					* sky.charge_gain(left) * rng.randf_range(0.85, 1.05)
+			# With a real shadow (pick_shadow_fires) it burns lower, its twin lighting the rest.
+			light.light_energy = energy * (shadow_energy if light.shadow_enabled else 1.0)
+			if light.shadow_enabled:
+				PixelView.twin_follow(light, energy)
+
+
+## The lights set down that light the world now: the LAMP_LIGHTS nearest the screen-plane
+## point `view` (see _light_lamps).
+func _near_lamps(view: Vector2) -> Array:
+	if lamps.size() <= LAMP_LIGHTS:
+		return lamps
+	var near: Array = lamps.duplicate()
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return PixelView.screen_plane(a.at).distance_squared_to(view) < PixelView.screen_plane(b.at).distance_squared_to(view))
+	return near.slice(0, LAMP_LIGHTS)
 
 
 ## Puts out campfire `rec` (see add_campfire): the flames, smoke and light go, its warmth
@@ -693,7 +708,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	var opacity := clampf((SHADOW_SKY - sky.sun_light) / 0.08, 0.0, 1.0)
 	for f in fires:
 		f.light.shadow_opacity = opacity
-	# The lights set down cast no real shadow; the drawn ones (FireShadows) go by it too.
+	# The lights set down: their real shadow (pick_shadow_fires) and the drawn ones (FireShadows).
 	for rec: Dictionary in lamps:
 		rec.light.shadow_opacity = opacity
 	flicker_clock += delta
@@ -785,9 +800,12 @@ func torch_off(p: Vector3) -> float:
 
 
 ## Lets the fire nearest to the screen-plane point `view`, if within SHADOW_FIRE_REACH,
-## cast shadows.
+## cast shadows; on "real" (not player_only) a light set down that lights the world now
+## (_light_lamps) is in the running too, its shadow falling from all but the lights set
+## down (LAMP_CASTERS).
 func pick_shadow_fires(view: Vector2) -> void:
 	var best = null
+	var lamp := false
 	if shadows and dark:
 		var best_d := SHADOW_FIRE_REACH * SHADOW_FIRE_REACH
 		for f in fires:
@@ -795,14 +813,28 @@ func pick_shadow_fires(view: Vector2) -> void:
 			if d < best_d:
 				best_d = d
 				best = f
+		if not player_only:
+			for rec: Dictionary in _near_lamps(view):
+				# A candle lit on a table (Props._add_top_lamps) is drawn by the table's model, whose candle would
+				# throw its top's dark ring round it (PixelView.LAYER_LAMP): only a light set down with its own.
+				if rec.placed.is_empty():
+					continue
+				var d := PixelView.screen_plane(rec.at).distance_squared_to(view)
+				if d < best_d:
+					best_d = d
+					best = rec
+					lamp = true
 	if best != null and not best.light.shadow_enabled and perf != null:
 		perf.mark("fire shadow")
 	# Written only on a change: each write marks the light's cube shadow dirty.
 	for f in fires:
 		if f.light.shadow_enabled != (f == best):
 			PixelView.real_shadow(f.light, f == best)
+	for rec: Dictionary in lamps:
+		if rec.light.shadow_enabled != (rec == best):
+			PixelView.real_shadow(rec.light, rec == best)
 	if best != null:
-		var mask: int = PixelView.LAYER_PLAYER if player_only else FIRE_CASTERS
+		var mask: int = MIXED_CASTERS if player_only else (LAMP_CASTERS if lamp else FIRE_CASTERS)
 		if best.light.shadow_caster_mask != mask:
 			best.light.shadow_caster_mask = mask
 	fire_shadowing = best != null

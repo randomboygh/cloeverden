@@ -104,6 +104,7 @@ func run() -> void:
 	_test_own_balloon()
 	_test_global_textures()
 	_test_fire_shadows_blank()
+	_test_shadow_lights()
 	_test_glow_lights()
 	_test_window_glow()
 	_test_two_faced_and_cut()
@@ -1576,6 +1577,37 @@ func _test_glow_lights() -> void:
 
 ## A new scene's fire shadows draw nothing until there are shadows: hidden, every
 ## instance zeroed (a phone drew an unwritten buffer as long coloured wedges).
+## Which light throws the real shadow (Effects.pick_shadow_fires): on "real" a light set down nearer the view than
+## the campfire, its shadow falling from all but the lights set down (their tops threw a dark ring round them); a candle
+## on a table never; on "mixed" only the fire, from the player and the trees drawn in 3D; none by day.
+func _test_shadow_lights() -> void:
+	var e = Effects.new()
+	e.shadows = true
+	e.dark = true
+	var fire := {"unit": Vector3i(6, 0, 0), "at": Vector3(6.5, 0.0, 0.5), "light": OmniLight3D.new()}
+	e.fires.append(fire)
+	var lamp: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 0.0), 4.0, {"cell": Vector3i(2, 1, 0), "item": "tools:lantern"})
+	var candle: Dictionary = e.add_lamp(Vector3(0.0, 0.5, 0.0), 4.0)
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(lamp.light.shadow_enabled and not candle.light.shadow_enabled and not fire.light.shadow_enabled
+		and e.fire_shadowing, "on real the light set down nearest the view throws the shadow, not a candle on a table")
+	_check(lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS
+		and Effects.LAMP_CASTERS & PixelView.LAYER_LAMP == 0 and Effects.LAMP_CASTERS & PixelView.LAYER_TREE_CASTER != 0,
+		"its shadow falls from the trees, not from the lights set down")
+	e.player_only = true
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(fire.light.shadow_enabled and not lamp.light.shadow_enabled
+		and fire.light.shadow_caster_mask == Effects.MIXED_CASTERS
+		and Effects.MIXED_CASTERS == PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER,
+		"on mixed the fire throws it, from the player and the trees")
+	e.dark = false
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(not fire.light.shadow_enabled and not lamp.light.shadow_enabled and not e.fire_shadowing,
+		"and none by day")
+	fire.light.free()
+	e.free()
+
+
 func _test_fire_shadows_blank() -> void:
 	var f = FireShadows.new()
 	f._ready()

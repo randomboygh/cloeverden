@@ -29,13 +29,18 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,
   `shadow_caster_mask`). The shadow of a point light dual-paraboloid does not work in Compatibility; a cube
   shadow with a pass costs ~+400 draw calls, so by default («mixed») a real shadow is given by the nearest
-  fire and only from the player, the others are drawn on the ground (`fire_shadows.gd`). The drawn shadows
+  fire and only from the player and the trees drawn in 3D (`Effects.MIXED_CASTERS`; their trunks and low boughs,
+  ~+250 draw calls by a fire in a wood), the others are drawn on the ground (`fire_shadows.gd`). The drawn shadows
   are counted by the map of cells around each fire (`FireShadows._maps`): blocks and placed things
   (`WorldData.blockers`) hold the light for the thing's whole height (a door of two or three cells), windows
   (`Placed.lets_light`, an item with `window`) let it through; an open door is not solid and lets light
   through, and the maps are redone when it opens and closes (`Placed.opened`). So the campfires, the torch in
   the hand and the placed fires (lanterns, candles, `Effects.lamps`, those that shine now) are counted: they
-  never have a real shadow, and without a map their light went through walls. The fire's shadows from trunks
+  have no real shadow there, and without a map their light went through walls. On «real» the light nearest the
+  view may be a light set down with a model of its own (`Effects.pick_shadow_fires`; a candle on a table never):
+  its flame burns just over the model's top, which threw a dark ring metres round it and drew black in its own
+  shadow, so the models of the lights set down stand on `PixelView.LAYER_LAMP`, left out of a lamp's casters
+  (`Effects.LAMP_CASTERS`) and lit by the twin. The fire's shadows from trunks
   are remembered by chunk and dropped when a trunk is felled: a felled tree stays in `WorldData.trees` (a
   stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A window casts no
   shadow either from the sun and moon or from fires with a real shadow (`Props`, `cast_shadow` off).
@@ -55,7 +60,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   and for each kind of thing the renderer assembled the shaders under it anew: on a phone ~50 programs of
   150–600 ms stopped the game at dusk (2026-11-08). Now there are a few, only for ground, walls and grass (in
   software GL 21.7 → 5.6 s); the fire's shadow does not fall on foliage and trees. Things on the ground
-  (placed, lamps, what lies, boats) and beasts stand on the layer `PixelView.LAYER_THINGS`: with the setting
+  (placed, what lies, boats) and beasts stand on the layer `PixelView.LAYER_THINGS`: with the setting
   «Shadow on things» (on by default, `PixelView.shadow_on_things`) light with a shadow lights them too, and
   the player's shadow falls on them; their shaders of the shadow pass are assembled by the warm-up at loading
   (`ShaderWarmup`: the faces `world_mat`/`low_mat` and the player's figure on this layer).
