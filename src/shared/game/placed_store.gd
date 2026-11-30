@@ -55,11 +55,9 @@ var _fences := {}
 ## further when there are none, every body every step.
 static var seats := {}
 ## Where a body sits on a seat, for each turn: kind -> [turn 0, 1, 2, 3], each one per cell
-## of its square as seat_spots gives them. A seat's boxes are a cell high (SEAT_HIGH), so
-## no one walks over it; the body sits in that block on the seat, at the seat's height
-## (WorldData.seats).
+## of its square as seat_spots gives them. A seat's boxes are as high as its seat
+## (_seat_boxes): the body sits on their top.
 static var sit_spots := {}
-const SEAT_HIGH := 1.0
 ## The index of the things and lights set down, kept as they come and go (put, put_light,
 ## _forget; anew in read_footprints), so the rules that ask what stands at a cell or near a
 ## point look only there and not over every thing of the world each tick (GAME-2): the
@@ -145,7 +143,7 @@ func read_footprints() -> void:
 					boxes = _fenced(boxes)
 				if rec.get("seat", 1.0) > 1.0:
 					spots.append(seat_spots(turned_voxels, n))
-					boxes = _seat_boxes(boxes)
+					boxes = _seat_boxes(boxes, spots[-1])
 				all.append(boxes)
 			if not spots.is_empty():
 				sit_spots[kind] = spots
@@ -172,12 +170,14 @@ func read_footprints() -> void:
 	_reindex()
 
 
-## The boxes of a seat `boxes` (footprint) raised to SEAT_HIGH: a block no one steps up onto.
-static func _seat_boxes(boxes: Array) -> Array:
+## The boxes of a seat `boxes` (footprint) as high as its seat in each cell (`spots`, as
+## seat_spots gives them): a chair's back is not solid, the body sits on the seat's top.
+static func _seat_boxes(boxes: Array, spots: Array) -> Array:
 	var out := []
-	for box in boxes:
-		if box is AABB and box.has_volume():
-			box = AABB(Vector3(box.position.x, 0.0, box.position.z), Vector3(box.size.x, SEAT_HIGH, box.size.z))
+	for i in boxes.size():
+		var box = boxes[i]
+		if box is AABB and box.has_volume() and i < spots.size() and spots[i] != Vector3.INF:
+			box = AABB(Vector3(box.position.x, 0.0, box.position.z), Vector3(box.size.x, spots[i].y, box.size.z))
 		out.append(box)
 	return out
 
@@ -233,15 +233,9 @@ func _block(e: Dictionary) -> void:
 		e.join = joins(e)
 	var boxes := boxes_of(e)
 	var n := size_of(e.item)
-	var spots: Array = sit_spots.get(Items.get_item(e.item).get("prop", ""), [[], [], [], []])[e.get("turn", 0)]
 	for i in boxes.size():
 		if boxes[i] is Array or boxes[i].has_volume():
-			var c: Vector3i = e.cell + Vector3i(i % n, 0, i / n)
-			world.blockers[c] = boxes[i]
-			if i < spots.size() and spots[i] != Vector3.INF and boxes[i] is AABB:
-				# The seat there, as the one sitting on it meets it (WorldData.seats).
-				var b: AABB = boxes[i]
-				world.seats[c] = AABB(Vector3(b.position.x, 0.0, b.position.z), Vector3(b.size.x, spots[i].y, b.size.z))
+			world.blockers[e.cell + Vector3i(i % n, 0, i / n)] = boxes[i]
 
 
 ## Lets go of the cells thing `e` fills.
@@ -251,7 +245,6 @@ func _unblock(e: Dictionary) -> void:
 		return
 	for c: Vector3i in cells_of(e):
 		world.blockers.erase(c)
-		world.seats.erase(c)
 
 
 ## The cells thing `e` fills (its boxes there), from its north-west cell.

@@ -328,9 +328,9 @@ func lying_spot(e: Dictionary) -> Vector3:
 
 
 ## Where a body sits on seat `e` (world units): in the cell nearest `near` that has a seat (a
-## bench's nearest place), over the middle of the seat there (in front of a chair's back), at
-## the seat's height, inside the block others meet (WorldData.seats). Its middle, as a bed's,
-## for a kind not read (lying_spot).
+## bench's nearest place), over the middle of the seat there (in front of a chair's back), on
+## its top (the seat's boxes are as high as it, _seat_boxes). Its middle, as a bed's, for a
+## kind not read (lying_spot).
 func sit_spot(e: Dictionary, near: Vector3) -> Vector3:
 	var kind: String = Items.get_item(e.item).get("prop", "")
 	if not sit_spots.has(kind):

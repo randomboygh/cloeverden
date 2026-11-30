@@ -158,11 +158,6 @@ var grows := Callable()
 ## corner, or an Array of boxes for the steps of stairs (Placed.footprint); a box higher
 ## than 1 fills the same part of the cell over it too.
 var blockers := {}
-## The seats among them (Placed.is_seat): cell -> the box of the seat there as the one sitting
-## on it meets it (Body._seat_top), as high as its seat, under the block of `blockers` the
-## others meet: a body whose feet are in the cell at the seat's height or over it sits on it
-## and gets off it walking; one coming from the floor is stopped by the block.
-var seats := {}
 ## Ladders set down (Placed): cell -> the ladder's turn (Placed.turn_facing: its back, the
 ## side it leans on, away from its front). Not solid: a body in a ladder's cell climbs
 ## (Body.climbing).

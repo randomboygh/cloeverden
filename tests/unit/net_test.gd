@@ -482,19 +482,21 @@ func _test_requests() -> void:
 	a.teleport(stood)
 	placed._remove(bed)
 	events.clear()
-	# A stool (a seat) is sat on at a tap: the body put on it, sitting until it moves.
+	# A stool (a seat) is sat on at a tap: the body put on it, sitting until it moves. The seats'
+	# shapes are their models' (read when the mods are, as the game does; the client's copy
+	# blocks the same world here).
+	placed.read_footprints()
+	copy.read_footprints()
 	var stool := placed.put("tools:stool", bed_cell)
 	_check(net.request(Protocol.SIT_ON, [Vector3i(bed_cell.x + 5, bed_cell.y, bed_cell.z)]).value == false
 		and a.gesture == "", "no one sits on a stool that is not there")
 	_check(net.request(Protocol.SIT_ON, [bed_cell]).value == true and a.position == placed.sit_spot(stool, stood)
 		and a.gesture == "sit" and placed.things.has(stool),
 		"a player tapping a stool sits on it, and leaves it where it stands")
-	# A seat is a block high (no one steps over it): the body sits in that block on the seat its
-	# model has (half a cell up for the stool).
+	# A seat is solid as high as its seat (half a cell for the stool): the body sits on its top.
 	var block: AABB = placed.world.blockers.get(bed_cell, AABB())
-	_check(is_equal_approx(block.end.y, Placed.SEAT_HIGH) and is_equal_approx(a.position.y, (bed_cell.y + 0.5) * WorldData.CELL)
-		and is_equal_approx(placed.world.seats.get(bed_cell, AABB()).end.y, 0.5),
-		"a stool's block is a cell high, the body sits in it on its seat, half a cell up")
+	_check(is_equal_approx(block.end.y, 0.5) and is_equal_approx(a.position.y, (bed_cell.y + 0.5) * WorldData.CELL),
+		"a stool is solid as high as its seat, the body sits on its top")
 	placed._remove(stool)
 	# A bench seats on its place nearest the one sitting; a chair in front of its back.
 	var bench := placed.put("tools:wooden_bench", bed_cell)
@@ -505,7 +507,9 @@ func _test_requests() -> void:
 	placed._remove(bench)
 	var chair := placed.put("tools:wooden_chair", bed_cell)
 	var seat := placed.sit_spot(chair, stood) / WorldData.CELL - Vector3(bed_cell)
-	_check(seat.z > 0.5 and absf(seat.x - 0.5) < 0.01, "a chair turned south is sat on in front of its back")
+	_check(seat.z > 0.5 and absf(seat.x - 0.5) < 0.01 and is_equal_approx(seat.y, 0.5)
+		and is_equal_approx(placed.world.blocker_top(bed_cell.x, bed_cell.y, bed_cell.z), 0.5),
+		"a chair turned south is sat on in front of its back, on its seat; its back is not solid")
 	placed._remove(chair)
 	stool = placed.put("tools:stool", bed_cell)
 	_check(Placed.front_of({"turn": 0}) == Vector2i(0, 1) and Placed.front_of({"turn": 1}) == Vector2i(-1, 0)

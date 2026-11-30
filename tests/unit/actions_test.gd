@@ -1260,9 +1260,7 @@ func _test_furniture() -> void:
 	_check(Placed.size_of("tools:table") == 2 and Placed.size_of("tools:stool") == 1 and Placed.size_of("tools:cupboard") == 1
 		and Placed.size_of("tools:rug") == 2 and Placed.size_of("tools:wooden_bed") == 2, "furniture takes the cells of its model")
 	var stool := placed.put("tools:stool", Vector3i(10, 1, 10))
-	_check(Placed.is_part(stool) and is_equal_approx(w.blocker_top(10, 1, 10), Placed.SEAT_HIGH)
-		and is_equal_approx(w.seats.get(Vector3i(10, 1, 10), AABB()).end.y, 0.5),
-		"a stool is a block high (no one steps over it), its seat half a cell up, taken up at a tap")
+	_check(Placed.is_part(stool) and is_equal_approx(w.blocker_top(10, 1, 10), 0.5), "a stool is half a cell high, taken up at a tap")
 	_check(placed.seat_near(Vector3(11.3, 1.0, 10.5) * WorldData.CELL) == 2.0 and placed.seat_near(Vector3(13.5, 1.0, 10.5) * WorldData.CELL) == 1.0,
 		"by a stool the body rests twice as fast, a few cells off it does not")
 	var v := Vitals.new()
