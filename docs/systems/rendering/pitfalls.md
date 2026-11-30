@@ -11,6 +11,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   `floor(world_pos * TEXELS)` on non-axial faces needs a shift by a part of a texel; headless does not see it
   — render with ±eps and compare the shots.
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16, otherwise the shear culls them.
+- The shear draws a node y units up `PixelView.slope` × y north (slope 2 at tilt -4): a fixed `extra_cull_margin` loses it high up in a low view (the player on a roof at level 36). Grow the margin with height × slope (`Player._fit_cull`, `Cursor.show_cells`) or fit a sheared box.
 - A mesh's custom channels in the Compatibility renderer (Godot 4.5.1) as halves (`ARRAY_CUSTOM_RGBA_HALF`) are read
   with their first two values only (z 0, w 1), with no error: the 3D trees went dark (the spruce's fronds lost
   their slope, the shadow pass sank the corners by a wrong spheroid and foot). Custom channels stay floats
