@@ -504,8 +504,9 @@ func _test_cheats() -> void:
 	var host: LocalHost = p[1]
 	var a = p[2]
 	var req: Requests = host.link.requests
-	_check(req.handle(["cheats", 1, [{"speed": 8.0, "hunger": false, "free_items": true}]]) == [1, false]
-		and a.haste == 1.0 and a.vitals.hunger and not s.rules.free_items, "a server that is not a playtest one takes none")
+	_check(req.handle(["cheats", 1, [{"speed": 8.0, "hunger": false, "free_items": true, "slow_death": true}]]) == [1, false]
+		and a.haste == 1.0 and a.vitals.hunger and not s.rules.free_items and a.vitals.health > 1.0 and a.vitals.satiety > 0.0,
+		"a server that is not a playtest one takes none (no gentle death either)")
 	req.may_cheat = true
 	req.log_cheats = true
 	var logged: Array = []
@@ -553,6 +554,12 @@ func _test_cheats() -> void:
 	_check(s.rules.building_decay_days == Requests.Cheats.LEAST_DECAY_DAYS, "a pace of a wrong type leaves it")
 	req.handle(["cheats", 18, [{"decay_days": 0.0}]])
 	_check(s.rules.building_decay_days == own_decay, "and 0 gives the server's own back")
+	req.handle(["cheats", 19, [{"slow_death": "yes"}]])
+	_check(a.vitals.health > 1.0, "a gentle death asked for with a wrong type is left")
+	req.handle(["cheats", 20, [{"slow_death": true}]])
+	_check(a.vitals.health == 1.0 and a.vitals.satiety == 0.0 and a.vitals.water == 0.0 and a.vitals.warmth == 0.0
+		and a.vitals.stamina == 0.0, "on a playtest one a gentle death leaves health 1 and all the rest at its least")
+	a.vitals.revive(1.0)
 	a.vitals.harm = true
 	a.teleport(to)
 	var cfg := Config.new()

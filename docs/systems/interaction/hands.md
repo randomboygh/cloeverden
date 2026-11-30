@@ -75,7 +75,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   within `TAKE_REACH` — back into the bag (`take_vessel`, the request `vessel_take`); death leaves the vessel
   on the water; the button «Launch» in the bag window (the request `vessel_launch`, `launch_from_bag`) looks
   for water facing, then in eight directions (`launch_near`; the client greys the button out by its own copy
-  when there is no water); every change of seat (sat down, got out, moved) at once sends the client
+  when there is no water, and looks again every `LAUNCH_LOOK_MSEC` while the window is open, so it lights up
+  as the player walks up to the water); every change of seat (sat down, got out, moved) at once sends the client
   `state_changed` (`_told`), otherwise the client for a moment still drew the character in the vessel on the
   shore; on screen one sitting in a vessel is the frame `sit`, a rower on the move — `row` (`player.gd`; its
   frames drawn whole, the fists on the oars' handles: `tools/art/player_row_art.gd`), the

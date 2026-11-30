@@ -1093,6 +1093,8 @@
 "[field.recipes.time.about]": "Сколько секунд"
 "[field.recipes.quality_cap]": "Предел качества"
 "[field.recipes.quality_cap.about]": "Лучшее качество результата, 1..100"
+"[field.recipes.seasons]": "Времена года"
+"[field.recipes.seasons.about]": "Когда можно сделать; пусто — круглый год"
 "[field.sounds.variants]": "Варианты"
 "[field.sounds.variants.about]": "Сколько файлов играется вперемешку"
 "[field.sounds.volume]": "Громкость"
@@ -1191,6 +1193,8 @@
 "[field.plants.pricks.about]": "Сколько здоровья отнимает касание; 0 — нет"
 "[field.plants.rings]": "Кольца"
 "[field.plants.rings.about]": "Доля мест с ведьмиными кольцами"
+"[field.plants.forest_chance]": "В лесу"
+"[field.plants.forest_chance.about]": "Доля клеток в тени крон, где растёт, 0..1"
 "[field.plants.grow_days]": "Дней роста"
 "[field.plants.grow_days.about]": "Сколько дней растёт до спелости"
 "[field.plants.mown]": "Косится"
@@ -1863,6 +1867,7 @@
 "[actions]": "Действия"
 "[give_tools]": "Выдать инструменты"
 "[to_the_place_of_the]": "К месту последней смерти"
+"[gentle_death]": "Плавная смерть"
 "[clear_territory]": "Очистка территории"
 "[0_feet]": "0 (ноги)"
 "[depth]": "Глубина"
@@ -2223,6 +2228,7 @@
 
 # src/shared/content/crafting.gd
 "[needs_a_station]": "Нужен станок: %s"
+"[not_in_this_season]": "Не в это время года"
 "[needs_a_tool]": "Нужен инструмент: %s"
 
 # src/shared/content/items.gd

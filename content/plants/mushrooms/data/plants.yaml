@@ -18,5 +18,7 @@
   kind: glow_mushrooms
   title: "[plants.plants.glow_mushrooms]"
   gives: {glow_mushroom: 2}
+  # In the woods about seven times fewer than before (0.55); mushroom caves keep their own count.
+  forest_chance: 0.08
   pick: true
   winter: false

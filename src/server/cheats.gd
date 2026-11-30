@@ -8,7 +8,7 @@ extends RefCounted
 ## everyone on it: free building, tool wear, instant crafting, free items, animal
 ## attacks, the pace of building decay, and on the clock the season, the weather, the moon, the air's warmth, the hour and the
 ## pace of time; once, a teleport of the body to a point («at»: a marker or a respawn point
-## of the page, the place one died at). Every value is checked for its type and
+## of the page, the place one died at) and a gentle death («slow_death»). Every value is checked for its type and
 ## clamped; a key not known is left.
 
 ## Bounds of the numbers (the page offers at most 8, 200 and 100).
@@ -88,6 +88,8 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 	var hour := _number(d, "hour", 0.0, 24.0)
 	if is_finite(hour):
 		clock.time_of_day = fposmod(hour / 24.0, 1.0)
+	if d.get("slow_death") is bool and d.slow_death and not who.is_dead():
+		who.vitals.slow_death()
 	var at: Variant = d.get("at")
 	if at is Vector3 and at.is_finite() and not who.is_dead():
 		who.teleport(at.clamp(-Vector3.ONE * MOST_FAR, Vector3.ONE * MOST_FAR))

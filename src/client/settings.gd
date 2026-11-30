@@ -1170,6 +1170,17 @@ func set_invulnerable(on: bool) -> void:
 
 ## Puts the living character where they last fell; says so when they have not died
 ## in this world yet.
+## Brings a gentle death (Vitals.slow_death): health 1 and everything else at its least,
+## dead in a few seconds. The windows close, so the dying is seen.
+func slow_death() -> void:
+	var c = game.character
+	if c.is_dead() or not may_cheat():
+		return
+	if not send_cheats({"slow_death": true}) and game.host != null:
+		game.host.player.vitals.slow_death()
+	game.hud.close_windows()
+
+
 func go_to_death() -> void:
 	var c = game.character
 	if c.is_dead() or not may_cheat():

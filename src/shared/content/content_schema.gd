@@ -540,6 +540,8 @@ const SCHEMAS := {
 		"tools": {"type": "list", "of": "word", "default": []},
 		"wear": {"type": "int", "min": 0, "default": 0},
 		"process": {"type": "enum", "values": ["craft", "refine", "smelt", "cook"], "default": "craft"},
+		# The seasons it can be made in (Crafting.in_season); none listed: all year.
+		"seasons": {"type": "list", "of": "enum", "values": ["spring", "summer", "autumn", "winter"], "default": []},
 		"time": {"type": "float", "min": 0.0, "default": 2.0},
 		# The best quality (1..100) what it makes can be, whatever its materials (Quality.made).
 		"quality_cap": {"type": "int", "min": 1, "max": 100, "default": 100},
@@ -659,6 +661,9 @@ const SCHEMAS := {
 		# The share of the places on the open meadows (Grass.RING_GRID cells apart) where
 		# it grows in a fairy ring (Grass.fairy_ring); 0 never.
 		"rings": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Of the cells in the shade of the crowns where the plant's noise is high, the share it
+		# grows on (Grass._forest_floor; glowing mushrooms; a mushroom cave has its own count).
+		"forest_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.55},
 		# A crop (kind crop, sown on a bed from an item with `crop`): the days it grows in
 		# the warm seasons on a wet bed until it is ripe (its last frame), and whether a
 		# scythe cuts it (grain, flax), not only hands and a sickle.

@@ -447,7 +447,7 @@ func refresh_now() -> void:
 		if cell.get_index() != at:
 			_grid.move_child(cell, at)
 		cell.visible = _tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen
-		cell.modulate = Color.WHITE if Crafting.can_make(r, inv, stations) else Color(1, 1, 1, 0.45)
+		cell.modulate = Color.WHITE if Crafting.can_make(r, inv, stations, game.workshop.season()) else Color(1, 1, 1, 0.45)
 		if cell.visible:
 			shown.append(r.id)
 	# Cells of recipes no longer listed (the playtest's free items turned off) hide.
@@ -550,6 +550,11 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 	for id: String in Items.IDS:
 		if Items.is_dye(id) and inv.count(id) > 0 and id != had:
 			dyes.append(id)
+	# No dye in the bag (only «own colours» to pick): the row is not shown (at a vat as it was).
+	if had == "-" and dyes.size() <= 1:
+		_dye = ""
+		_dye_row.visible = false
+		return
 	if not dyes.has(_dye):
 		_dye = "" if had == "-" or dyes.is_empty() else dyes[0]
 	var cells := _dye_cells.get_children()
@@ -796,7 +801,7 @@ func _show_details(near: Dictionary) -> void:
 		needs.append(_dye_chip(1))
 	_facts.show_groups([["[materials]", needs], ["[not_used_up_n2]", keeps], ["[where]", at],
 		["[with]", tools], ["[time]", time], ["[product]", made], ["[byproduct_n2]", also]])
-	var can := Crafting.can_make(r, inv, near)
+	var can := Crafting.can_make(r, inv, near, game.workshop.season())
 	var times := _times(r, inv) if can else 0
 	_make_one.disabled = not can
 	_make_five.visible = times >= 5

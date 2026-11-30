@@ -380,6 +380,22 @@ func is_dead() -> bool:
 	return health <= 0.0
 
 
+## A gentle death for the test of dying: health 1, and food, water, warmth, energy and
+## stamina at their least, so the body is dead in a few seconds of hunger, thirst and
+## cold (a body that cannot be harmed, `harm` off, does not die).
+func slow_death() -> void:
+	health = 1.0
+	extra = 0.0
+	extra_time = 0.0
+	mending = 0.0
+	satiety = 0.0
+	water = 0.0
+	energy = 0.0
+	stamina = 0.0
+	warmth = 0.0
+	asleep = false
+
+
 ## A fresh body after death, at `share` of full health.
 func revive(share: float) -> void:
 	health = most * share
