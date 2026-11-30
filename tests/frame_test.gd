@@ -567,14 +567,16 @@ func _run() -> void:
 			break
 	_check(main.fire_shadows.multimesh.visible_instance_count > 0, "the campfire throws shadows at night")
 	# Mixed fire shadows, the default: the nearest fire's real shadow falls from the
-	# player alone, the rest stays drawn, and the torch casts none.
+	# player and the trees drawn in 3D (Effects.MIXED_CASTERS), the rest stays drawn, and
+	# the torch casts none.
 	main.settings.values.fire_shadows = 3
 	main.settings.apply()
 	await create_timer(0.3).timeout
 	var real_fires: Array = main.effects.fires.filter(func(f: Dictionary) -> bool: return f.light.shadow_enabled)
-	_check(real_fires.size() == 1 and real_fires[0].light.shadow_caster_mask == PixelView.LAYER_PLAYER
+	_check(real_fires.size() == 1
+		and real_fires[0].light.shadow_caster_mask == PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER
 		and main.fire_shadows.enabled and not main.player.torch.shadow_enabled,
-		"mixed fire shadows: the fire's real shadow is the player's, the rest drawn")
+		"mixed fire shadows: the fire's real shadow is the player's and the trees', the rest drawn")
 	var kept_at := Time.get_ticks_msec()
 	while (not streamer.keep_queue.is_empty() or (streamer.job != null and streamer.job.keep)) and Time.get_ticks_msec() - kept_at < 20000:
 		await process_frame
