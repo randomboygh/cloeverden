@@ -8,8 +8,15 @@ extends RefCounted
 const Content := preload("res://src/shared/content/content.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
 
-## How many variants each size has (the looks are size by size, a variant each in turn).
+## How many variants each size has (the looks are size by size, a variant each in turn): export_p3d.py's. A species'
+## file may hold another count (`variants`, read).
 const VARIANTS := 2
+## The young tree's and the sapling's variants (volume.yaml `young`, `sapling`: export_p3d.py's YOUNG_VARIANTS).
+const YOUNG_VARIANTS := 2
+## How many ways round a tree may stand (Growth.turn_of: a turn is TURNS-ths of a full one, turn_angle): as many as
+## the 3D trees' shader is told (tree_volume.gdshader: the low 3 bits in COLOR.a, the high 3 over the bark map in
+## COLOR.b), 5.6 degrees apart; until 2026-11-30 eight.
+const TURNS := 64
 
 ## The kinds of pieces of wood lying in the woods (look.yaml `pieces`), in the order of
 ## Growth.PIECE_LOG, PIECE_FALLEN, PIECE_BROKEN.
@@ -35,8 +42,9 @@ static var lying_most := 0.0
 
 
 ## The looks of species record `s`, from its `picture` file (a path in its bundle): a Dictionary {since, leaves:
-## [Color], bark: [Color], looks: [look]}, `since` the trees' looks (WorldCells.TREE_LOOKS) its looks came with, 1
-## unless the file says (a chunk saved at an earlier one grows the species' trees again). Each look {size, variant,
+## [Color], bark: [Color], looks: [look], variants}, `since` the trees' looks (WorldCells.TREE_LOOKS) its looks came
+## with, 1 unless the file says (a chunk saved at an earlier one grows the species' trees again), `variants` how many
+## each size has (its looks size by size, a variant each in turn: Growth.look_index). Each look {size, variant,
 ## trunk (cells of log up from its foot), crown: [x0, z0, nx, nz] and spans (crown_of), rings (rings_of: its trunk's,
 ## from its foot up to `top`, its cells of log), top, hold (how far from its column's middle the rings hold the feet at
 ## most, FEET with it, the tree grown OWN_MOST: cells)}. For the seasons (TreeVolumes' ramps) `dry` the 7 steps of the
@@ -106,6 +114,7 @@ static func read(s: Dictionary) -> Dictionary:
 				var a: PackedFloat32Array = piece.axis
 				lying_most = maxf(lying_most, Vector2(a[i], a[i + 2]).length() + a[i + 3] + FEET / TEXELS_CELL)
 		out.pieces[kind] = piece
+	var most := 0
 	for l: Dictionary in data.looks:
 		var look := {}
 		for k in ["trunk", "variant"]:
@@ -117,7 +126,9 @@ static func read(s: Dictionary) -> Dictionary:
 		look.rings = rings_of(l.get("ring"), look.top)
 		look.hold = _hold(look.rings, OWN_MOST)
 		hold_most = maxf(hold_most, look.hold)
+		most = maxi(most, look.variant)
 		out.looks.append(look)
+	out.variants = most + 1
 	return out
 
 
@@ -201,22 +212,27 @@ static func ring_at(rings: PackedFloat32Array, h: float) -> Vector3:
 
 
 ## The stump of species looks `p` (read) for a tree of look size `size` (0 thin .. 2 thick) and variant `variant`: an
-## index of `stumps` (one a look; the last when the file has fewer), -1 none.
+## index of `stumps` (one a look, in their order; the last when the file has fewer), -1 none.
 static func stump_of(p: Dictionary, size: int, variant: int) -> int:
 	var n: int = p.get("stumps", []).size()
-	return mini(size * VARIANTS + variant, n - 1) if n > 0 else -1
+	return mini(size * int(p.get("variants", VARIANTS)) + variant, n - 1) if n > 0 else -1
+
+
+## The angle (radians) of turn `turn` (TURNS-ths of a full one, Growth.turn_of).
+static func turn_angle(turn: int) -> float:
+	return turn * TAU / TURNS
 
 
 ## Where the point `own` of the tree's own frame (x east, z south, the trunk at 0, 0) lies off its trunk in the world,
-## the tree standing turned `turn` eighths (to_own undone).
+## the tree standing turned `turn` (TURNS-ths, to_own undone).
 static func to_world(own: Vector2, turn: int) -> Vector2:
-	var a := turn * PI / 4.0
+	var a := turn_angle(turn)
 	return Vector2(own.x * cos(a) - own.y * sin(a), own.x * sin(a) + own.y * cos(a))
 
 
-## The tree's own frame turned by `turn` eighths: where a world offset (dx, dz) from the
-## trunk lies in it. The camera turned `c` eighths shows the tree's own drawing of turn
-## c + turn (PixelView.view_of: a turn `a` looks with right = (cos a, -sin a)).
+## The tree's own frame turned by `turn` (TURNS-ths of a full turn): where a world offset (dx, dz) from the trunk lies
+## in it. The camera turned by an angle `c` shows the tree as its own frame seen turned by c + turn_angle(turn)
+## (PixelView.view_of: a turn `a` looks with right = (cos a, -sin a)).
 static func to_own(dx: float, dz: float, turn: int) -> Vector2:
-	var a := -turn * PI / 4.0
+	var a := -turn_angle(turn)
 	return Vector2(dx * cos(a) - dz * sin(a), dx * sin(a) + dz * cos(a))

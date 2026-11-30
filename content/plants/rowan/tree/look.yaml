@@ -10,7 +10,7 @@
 leaves: ["#112628", "#1d3b39", "#3d5b3c", "#517453", "#709a6f", "#a8cd75", "#d3fc85"]
 bark: ["#282323", "#524640", "#7d6d5e", "#baa794"]
 blossom: ["#45402c", "#6b6448", "#978e6c", "#c3b994", "#e2d9b6", "#f2ecd2", "#fdfaea"]
-since: 4
+since: 5
 looks:
   - {size: 0.42, variant: 0, trunk: 3, ring: [[0, 0, 0, 1.8], [11.1, -0.2, -0.6, 1.6], [18.2, 0.1, -1.2, 1.6], [21, 0.4, -1.4, 1.1]], crown: [-2, -2, 5, 5, "AAADAQICAwEAAAICAgICAwICAwECAgIDAgMCAgICAgICAgIDAgICAgMBAgICAgICAAA="]}
   - {size: 0.42, variant: 1, trunk: 2, ring: [[0, 0, 0, 1.8], [4, 0, 0, 1.7], [11, -0.6, -0.3, 1.6], [16, -0.3, -0.6, 1.6]], crown: [-2, -2, 5, 5, "AAADAQMBAgICAgMBAwECAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAAA="]}

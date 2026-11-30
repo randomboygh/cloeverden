@@ -9,7 +9,7 @@
 # looks came with.
 leaves: ["#101e30", "#1d2e45", "#3e4843", "#525c5f", "#747a7e", "#afa37e", "#dcc88b"]
 bark: ["#1d1919", "#524840", "#827664", "#c3b69f"]
-since: 4
+since: 5
 looks:
   - {size: 0.42, variant: 0, trunk: 3, ring: [[0, 0, 0, 2.5], [4.1, 0, 0, 2.3], [11.1, 0.8, -0.4, 2.2], [18.1, 0.3, -0.9, 2.1], [21.6, -0.4, -1.1, 1.5]], crown: [-1, -2, 4, 5, "AAAEAgAAAAADAQMDBAIEAQMCAgMCAwMCAwECAgMCBAEDAQMBAAAAAA=="]}
   - {size: 0.42, variant: 1, trunk: 4, ring: [[0, 0, 0, 2.5], [4, 0, 0, 2.3], [11, 0.2, -0.7, 2.2], [18, 0.2, -1.4, 2.1], [25.7, -0.2, -2.1, 1.5]], crown: [-1, -2, 4, 5, "AAADAgQBAAAEAQMCAwIEAQMCAgQDAgQBAwIDAQMCAwEDAgMBAAAAAA=="]}

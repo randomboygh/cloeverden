@@ -69,8 +69,9 @@ static func height(species: int, scale := 1.0) -> int:
 	var top := 0
 	var size := _size_of(scale)
 	var looks: Array = s.pictures.get("looks", [])
+	var variants: int = s.pictures.get("variants", TreeLooks.VARIANTS)
 	for i in looks.size():
-		if i / TreeLooks.VARIANTS == size:
+		if i / variants == size:
 			top = maxi(top, maxi(looks[i].trunk + 2, ceili((looks[i].crown_top + 1) * own_of(OWN_STEPS) - 0.5) + 1))
 	return top
 
@@ -122,13 +123,14 @@ static func grow(w, x: int, y: int, z: int, species: int, scale := 1.0) -> Array
 
 
 ## A species drawn as pictures (Trees: `pictures`): the index of the look (TreeLooks) a tree
-## in column `col` grown at `scale` (see fit) takes: its variant and its turn in the world
-## by the column, its size the largest the scale lets it reach, and smaller for some, so a
-## wood has trees of three ages.
+## in column `col` grown at `scale` (see fit) takes: its variant (of the species' `variants`)
+## and its turn in the world by the column, its size the largest the scale lets it reach, and
+## smaller for some, so a wood has trees of three ages.
 static func look_index(s: Dictionary, col: Vector2i, scale: float) -> int:
 	var roll := posmod(hash(Vector3i(col.x, 17, col.y)), 100)
 	var size := mini(_size_of(scale), 0 if roll < 20 else (1 if roll < 55 else 2))
-	return size * TreeLooks.VARIANTS + variant_of(col)
+	var variants: int = s.pictures.get("variants", TreeLooks.VARIANTS)
+	return size * variants + variant_of(col, variants)
 
 
 ## Which of its sizes (0 thin, 1 middle, 2 thick) a tree with looks grown at `scale` may reach.
@@ -136,15 +138,28 @@ static func _size_of(scale: float) -> int:
 	return 2 if scale > 0.95 else (1 if scale > 0.75 else 0)
 
 
-## The variant of a tree with looks in column `col`.
-static func variant_of(col: Vector2i) -> int:
-	return posmod(hash(Vector3i(col.x, 23, col.y)), TreeLooks.VARIANTS)
+## The variant of a tree with looks in column `col`, of `variants` (a species' TreeLooks `variants`; a young tree's,
+## a sapling's, a bush's their own count: the same hash, so with 2 of 4 a tree's variant less 2 where it is 2 or 3).
+static func variant_of(col: Vector2i, variants := TreeLooks.VARIANTS) -> int:
+	if not forced_variants.is_empty() and forced_variants.has(col):
+		return posmod(forced_variants[col], variants)
+	return posmod(hash(Vector3i(col.x, 23, col.y)), variants)
 
 
-## How many eighths of a turn a tree with looks in column `col` stands turned in the world
-## (TreeLooks.to_own).
+## Columns whose variant the tools set (tools/shot: a species' looks side by side, each on its line); empty in a game.
+static var forced_variants := {}
+## Columns whose turn the tools set (tools/shot: a tree set against its mockup stands turned as the mockup's frame);
+## empty in a game.
+static var forced_turns := {}
+
+
+## How far a tree with looks in column `col` stands turned in the world: TreeLooks.TURNS-ths of a full turn
+## (TreeLooks.to_own, turn_angle), any of them since 2026-11-30 (eighths before), and so its stump, the piece of wood
+## lying there, its young tree, its sapling and a bush on its cell.
 static func turn_of(col: Vector2i) -> int:
-	return posmod(hash(Vector3i(col.x, 29, col.y)), 8)
+	if not forced_turns.is_empty() and forced_turns.has(col):
+		return forced_turns[col]
+	return posmod(hash(Vector3i(col.x, 29, col.y)), TreeLooks.TURNS)
 
 
 ## Each tree's own height off its look's: its look x (1 - OWN_SPREAD .. 1 + OWN_SPREAD) by its
@@ -153,7 +168,7 @@ static func turn_of(col: Vector2i) -> int:
 ## tree's wood, crown body and places of its leaves that much larger, a leaf of the same pixels),
 ## its crown cells (_offsets) and the rings of its trunk and of its stump (Body) with them.
 const OWN_SPREAD := TreeLooks.OWN_SPREAD
-## (14: the turn + 8 x the step stays under 128 in a byte, whose top bit marks a falling tree's copy)
+## (14: the turn's low 3 bits + 8 x the step stays under 128 in a byte, whose top bit marks a falling tree's copy)
 const OWN_STEPS := 14
 ## The step of a tree as high as its look (own_of 1).
 const OWN_LOOK := 7
@@ -194,7 +209,7 @@ static func standing_look(w, col: Vector2i, foot: Array = []) -> int:
 		k += 1
 	if young_at(w, col.x, y0, col.y):
 		return -1
-	var v := variant_of(col)
+	var v := variant_of(col, s.pictures.get("variants", TreeLooks.VARIANTS))
 	var looks: Array = s.pictures.looks
 	for i in looks.size():
 		if looks[i].variant != v or looks[i].trunk != k:
@@ -220,8 +235,8 @@ static func standing_look(w, col: Vector2i, foot: Array = []) -> int:
 
 
 ## The look of the young tree (place_young) standing in column `col`, -1 for none: its variant
-## (variant_of), and its stem's foot level in `foot`. Drawn in 3D (TreeVolumes `young`): the
-## pictures draw no young tree.
+## (variant_of, of TreeLooks.YOUNG_VARIANTS), and its stem's foot level in `foot`. Drawn in 3D
+## (TreeVolumes `young`): the pictures draw no young tree.
 static func young_look(w, col: Vector2i, foot: Array = []) -> int:
 	var species: int = w.trees.get(col, -1)
 	if species < 0 or species >= Trees.SPECIES.size():
@@ -236,7 +251,7 @@ static func young_look(w, col: Vector2i, foot: Array = []) -> int:
 		foot.append(y0)
 	else:
 		foot[0] = y0
-	return variant_of(col)
+	return variant_of(col, TreeLooks.YOUNG_VARIANTS)
 
 
 ## The size (0 thin .. 2 thick) of the stump a felled tree left in column `col` (its look:
@@ -262,7 +277,7 @@ static func stump_look(w, col: Vector2i, foot: Array = []) -> int:
 		foot.append(y0)
 	else:
 		foot[0] = y0
-	return look_index(Trees.SPECIES[species], col, 1.0) / TreeLooks.VARIANTS
+	return look_index(Trees.SPECIES[species], col, 1.0) / int(p.get("variants", TreeLooks.VARIANTS))
 
 
 ## The piece of wood lying in column `col` (PIECE_LOG, PIECE_FALLEN, PIECE_BROKEN), -1 for
@@ -295,7 +310,7 @@ static func place_piece(w, x: int, y: int, z: int, species: int, kind: int) -> v
 ## The way (x, z) a piece lying in column `col` lies out from it: its drawing of turn 0
 ## lies along its own x (east), turned in the world as a tree is (turn_of, TreeLooks.to_own).
 static func piece_dir(col: Vector2i) -> Vector2:
-	return Vector2.from_angle(turn_of(col) * PI / 4.0)
+	return Vector2.from_angle(TreeLooks.turn_angle(turn_of(col)))
 
 
 ## How far (cells) the pieces of `kind` of any species lie out from their column at most
@@ -405,12 +420,12 @@ static func _pictured(w, x: int, y: int, z: int, s: Dictionary, scale: float) ->
 
 
 ## The points of the crown of `look` as offsets from its trunk's foot, the tree standing
-## turned `turn` eighths (TreeLooks.to_own) on a foot of parity `odd` (the points sit on
+## turned `turn` (TreeLooks.TURNS-ths, TreeLooks.to_own) on a foot of parity `odd` (the points sit on
 ## even levels), grown to `step` of its own height (own_of: its crown's columns and their
 ## heights that much larger): the crowns' lattice (every other cell across, every other
 ## level) where its own frame, shrunk back, has crown (TreeLooks.crown_of: a column's span
 ## of cells), within TREE_REACH of the trunk. Worked out each time: a tree grown asks once,
-## the ~240 ways a look stands kept would take hundreds of MB.
+## the ~1900 ways a look stands kept would take GBs.
 static func _offsets(look: Dictionary, turn: int, odd: int, step: int) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	var c: Array = look.crown
@@ -419,7 +434,7 @@ static func _offsets(look: Dictionary, turn: int, odd: int, step: int) -> Array[
 	var nz: int = c[3]
 	if nx > 0:
 		var grown := own_of(step)
-		var a := -turn * PI / 4.0
+		var a := -TreeLooks.turn_angle(turn)
 		var ca := cos(a)
 		var sa := sin(a)
 		var reach := mini(ceili(float(look.wide) * grown) + 1, TREE_REACH)
@@ -462,7 +477,7 @@ const PROBES := 4
 ## for each way it stands ("probes").
 static func _probes(look: Dictionary, turn: int, odd: int, step: int) -> Array[Vector3i]:
 	var kept: Dictionary = look.get_or_add("probes", {})
-	var key := (step * 8 + turn) * 2 + odd
+	var key := (step * TreeLooks.TURNS + turn) * 2 + odd
 	if kept.has(key):
 		return kept[key]
 	var over: Array[Vector3i] = []

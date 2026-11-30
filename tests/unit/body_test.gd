@@ -488,7 +488,8 @@ func _test_round_trunk() -> void:
 		_check(false, "a tree species with looks")
 		return
 	var s: Dictionary = Trees.SPECIES[species]
-	# A column of that look whose tree grows taller than its look, turned off the drawing's own frame.
+	# A column of that look whose tree grows taller than its look, turned off the drawing's own frame (and off every
+	# eighth: an odd TreeLooks.TURNS-th).
 	var col := Vector2i(-1, -1)
 	for i in 400:
 		var c := Vector2i(31 + 2 * (i % 20), 31 + 2 * (i / 20))
@@ -558,7 +559,7 @@ func _test_round_trunk() -> void:
 	body.move_input = Vector2.ZERO
 	# Felled: the stump of its look holds a body off its own rings, grown with the tree, and is stood on from above.
 	Felling.fell(w, Vector3i(col.x, 2, col.y), Vector2(1.0, 0.0))
-	var stump_i := TreeLooks.stump_of(s.pictures, Growth.stump_look(w, col), Growth.variant_of(col))
+	var stump_i := TreeLooks.stump_of(s.pictures, Growth.stump_look(w, col), Growth.variant_of(col, s.pictures.variants))
 	_check(stump_i == look, "the felled tree left the stump of its look")
 	var stump: Dictionary = s.pictures.stumps[maxi(stump_i, 0)]
 	var st := Body.trunk_of(stump, col, 1.0)
@@ -628,7 +629,7 @@ func _test_piece_holds() -> void:
 		if axis.size() < 8:
 			_check(false, "the oak's %s lies along an axis" % what)
 			continue
-		# A column whose piece lies turned across the cells (an odd eighth).
+		# A column whose piece lies turned across the cells (an odd TreeLooks.TURNS-th: off every eighth).
 		var col := Vector2i(31, 31)
 		while Growth.turn_of(col) % 2 == 0:
 			col.x += 2

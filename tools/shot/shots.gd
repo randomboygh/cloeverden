@@ -1911,7 +1911,8 @@ const SHOTS := {
 
 
 ## A shot of a species drawn as pictures (places.pictured) named
-## `pics-<tree>[-v<variant>][-t<its own turn>][-c<camera turn>][-h<time x 100>][-s<season>]
+## `pics-<tree>[-v<variant>][-t<its own turn, eighths>][-y<its own turn, TreeLooks.TURNS-ths>][-z<one size alone: 0
+## thick, 1 middle, 2 thin>][-c<camera turn>][-h<time x 100>][-s<season>]
 ## [-f<autumn's leaf fall x 100>][-n<cells the player stands further north>][-a<eighths round from the
 ## south the player comes to the thick trunk from, walking up to it, stopped where it stops them or turns them aside>]
 ## [-b<eighths of a cell north of its axis they come from>][-p<walking past it instead, across that way,
@@ -1937,6 +1938,12 @@ static func pictured(name: String) -> Dictionary:
 				shot.variant = n
 			"t":
 				shot.own_turn = n
+			"y":
+				# Its own turn between the eighths (64ths: -y8 is -t1).
+				shot.own_turn_fine = n
+			"z":
+				# One size alone (0 thick, 1 middle, 2 thin), the player south of it.
+				shot.only_size = n
 			"c":
 				shot.turn = n
 			"h":

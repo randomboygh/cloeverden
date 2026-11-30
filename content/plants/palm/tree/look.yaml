@@ -10,7 +10,7 @@
 leaves: ["#0e2922", "#1b473e", "#266943", "#2d7b44", "#3b9441", "#43a83b", "#4ab835"]
 bark: ["#411f1f", "#664038", "#945a3e", "#c88a40"]
 evergreen: true
-since: 4
+since: 5
 looks:
   - {size: 0.42, variant: 0, trunk: 6, ring: [[0, 0.1, 0, 3.1], [14, 3.9, 0.4, 3], [26.8, 6.5, 0.7, 2.9], [36.2, 7.8, 0.8, 2.8], [48, 8.8, 0.9, 2.7]], crown: [-1, -2, 5, 5, "AAAGAQYCBgEAAAYCBgIGAgYCBgEGAQYCBgIGAgYCBgEGAgYCBgIGAgAABgIGAgYBBgE="]}
   - {size: 0.42, variant: 1, trunk: 6, ring: [[0, -0.1, 0, 3.1], [14, -3.9, -0.6, 3], [26.8, -6.5, -1, 2.9], [36.2, -7.8, -1.2, 2.8], [48, -8.8, -1.4, 2.7]], crown: [-3, -2, 5, 5, "AAAGAQYCBgIAAAYCBgIGAgYCBgEGAgYCBgIGAgYCBgIGAgYCBgIGAgAAAAAGAQYBAAA="]}

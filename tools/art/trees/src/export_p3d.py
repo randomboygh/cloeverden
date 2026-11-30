@@ -40,10 +40,10 @@ written as the data the game draws them from in 3D (src/client/world/tree_volume
 The trunk, the limbs and the roots are tubes as p3d_tubes.py (plan step 1) lays them: the generator's limbs in the true
 frame, the trunk's foot carried down into the ground widening as the reference's foot, feet25's roots shorter and
 thicker at the trunk ('short'), the crowns lowered (LOWER) so that the trunk shows as tall as approved.
-Every look of look.yaml (3 sizes x 2 variants) is built at its size the way the generator builds the approved tree's
+Every look of look.yaml (3 sizes x VARIANTS variants) is built at its size the way the generator builds the approved tree's
 (h = s^(2/3)): the oak's crown and the broadleaf ones (x h, their clumps keep their pixel size: fewer on a smaller
 tree), the spruce's tiers (conifer21). So is the young tree (a sapling grown its `young` share, Growth.place_young),
-2 variants at size YOUNG as p3d_young.py's approved mockup (the user's pick 4А, 2026-11-29; the pine's at 05:47 MSK):
+YOUNG_VARIANTS variants at size YOUNG as p3d_young.py's approved mockup (the user's pick 4А, 2026-11-29; the pine's at 05:47 MSK):
 a broadleaf crown's lowest point higher over the ground than the grown tree's scaled down (p3d_young.cy0_of), so its
 stem shows, the stem kept down to YOUNG_MIN_R and YOUNG_STEM times as wide as the mockup draws it (wide_r). Writes content/plants/<key>/tree/volume.yaml and a `volume:` line in its look.yaml.
 
@@ -70,7 +70,7 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
           plate, 4 a plate's raised edge; w columns round a tube, a row a px along it, wrapping; a palm's: its scales,
           palm_scales, red palmtree22's relief, one scale round in its columns, PALM_ROWS rows a row of scales)
   maps: [x, y, cols, count, up, down]  a broadleaf's: where its crown lumps' normal maps are in `codes` (lump_maps:
-          MAP_N texels square each, cols a row; variant 0's lumps, then variant 1's): a lump's outward normal by the way
+          MAP_N texels square each, cols a row; variant 0's lumps, then variant 1's and so on): a lump's outward normal by the way
           from its middle in its own frame (the way's height over the middle / up, under it / down: its lumps' heights
           as parts of their radii), octahedral (y up), its x, y, z as (n + 1) x 127.5 in red, green, blue
   looks: one per size and variant, in look.yaml's order: size, variant; reach [y, half height, radius] (world
@@ -120,7 +120,7 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
           leaf strips) or p3d_wood.card_vertices'
   young   as `looks`, the young tree's 2 looks (variant 0, 1; the palms' at YOUNG_PALM, the willow's crown raised on
           its stem: p3d_young_willow_palms.willow_up)
-  sapling as `looks`, the sapling's 4 (stage 0, the sprout, variants 0 and 1, then stage 1, the shoot; sapling_look):
+  sapling as `looks`, the sapling's 4 (stage 0, the sprout, YOUNG_VARIANTS variants, then stage 1, the shoot; sapling_look):
           a broadleaf's leaves one by one, clump cards of single leaf modules (8 + 8 x the leaf row + its place, + 4
           a mirror: leaf_rows, under the 8 modules in `codes`, `modules` counting them; the clump's bits LEAF_BIT 256
           x (1 + the row) + the place), the word in place of the
@@ -137,7 +137,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import p3d_seasons as PS3
 
 SIZES = (0.42, 0.68, 1.0)
-VARIANTS = 2
+VARIANTS = 2                # a size's variants: each a seed of the species' recipe (1 + 7 v and the like). 4 were tried
+                            # with the trees turned any way (2026-11-30) and dropped for their cost: the game's data
+                            # file 80 -> 121 MB, its memory +61 MB (more: look_seed, export_pr3.WILLOW_WARP)
+YOUNG_VARIANTS = 2          # the young tree's and the sapling's
 YOUNG = 0.16                # the young tree's size (p3d_young.SIZES 'a', the user's pick 4А)
 YOUNG_PALM = 0.25           # the palms' (p3d_young_willow_palms.py, the user's pick 1А: at 0.16 under their shoot)
 YOUNG_CY0 = 24.0            # the young oak's crown body's lowest point over the ground, px (another species': p3d_young.cy0_of)
@@ -1701,11 +1704,20 @@ def write(repo, key, codes, place, looks, name, pieces=None):
               len(w['tubes']), flush=True)
 
 
+def look_seed(i, lk, name):
+    """The seed of the corners' own randoms of the `i`th look of list `name`: a grown look's by its size and variant as
+    when a size had 2 variants (their looks unchanged by the ones added since), the added variants' after them."""
+    if name != 'looks' or lk['size'] not in SIZES:
+        return i
+    si, v = SIZES.index(lk['size']), int(lk['variant'])
+    return si * 2 + v if v < 2 else 2 * len(SIZES) + si * (VARIANTS - 2) + v - 2
+
+
 def looks_block(name, key, looks, seed0=0, places=None):
     """The lines of volume.yaml's list `name` of these looks (places: where with_faces put the cuts' drawings)."""
     L = ['%s:' % name]
     for i, lk in enumerate(looks):
-        pos, nrm, uv, cu = vertices(key, lk, 1000 * (i + seed0) + 7, places)
+        pos, nrm, uv, cu = vertices(key, lk, 1000 * (look_seed(i, lk, name) + seed0) + 7, places)
         n = len(lk['cards']) + len(lk['core']) + len(lk['tubes']) + len(lk.get('faces', []))
         L.append('  - size: %.2f' % lk['size'])
         L.append('    variant: %d' % lk['variant'])
@@ -1967,8 +1979,8 @@ def tops_of(repo, key):
     text = open(os.path.join(repo, 'content', 'plants', key, 'tree', 'look.yaml')).read()
     m = re.search(r'\nstumps:\n((?:  .*\n)*)', text)
     tops = [float(x) for x in re.findall(r'top: ([0-9.]+)', m.group(1))] if m else []
-    if len(tops) == len(SIZES) * VARIANTS:
-        tops = tops[::VARIANTS]
+    if tops and len(tops) % len(SIZES) == 0:
+        tops = tops[::len(tops) // len(SIZES)]
     return tops if len(tops) == len(SIZES) else []
 
 
@@ -1989,7 +2001,7 @@ def main():
                 continue
             with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
                 looks = pool.starmap(sapling_look, [(key, st, v, None) for st in range(SAPLING_STAGES)
-                                                    for v in range(VARIANTS)], chunksize=1)
+                                                    for v in range(YOUNG_VARIANTS)], chunksize=1)
             write_sapling(repo, key, looks)
         return
     for key in keys:
@@ -2001,11 +2013,12 @@ def main():
         with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
             codes, place = pool.apply(codes_of, (key,))
             todo = [] if only_young else [(key, s, v, place, False, tops) for s in SIZES for v in range(VARIANTS)]
-            todo += [(key, YOUNG_PALM if key in PALMS else YOUNG, v, place, True) for v in range(VARIANTS)] \
+            todo += [(key, YOUNG_PALM if key in PALMS else YOUNG, v, place, True) for v in range(YOUNG_VARIANTS)] \
                 if grows else []
             got = pool.map(look_of, todo, chunksize=1)
             pieces = pool.apply(pieces_of, (key,)) if tops else {}
-        looks, young = got[:len(got) - (VARIANTS if grows else 0)], got[len(got) - (VARIANTS if grows else 0):]
+        nyoung = YOUNG_VARIANTS if grows else 0
+        looks, young = got[:len(got) - nyoung], got[len(got) - nyoung:]
         for lk in looks:
             if lk.get('broken'):
                 pieces['broken'] = lk.pop('broken')

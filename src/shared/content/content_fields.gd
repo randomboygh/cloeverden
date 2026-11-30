@@ -149,6 +149,13 @@ static var strict := false
 static var problems: PackedStringArray = []
 ## PARSED, read on the first file (null until then, {} without one).
 static var _parsed: Variant = null
+## The key of PARSED that holds the md5 of each built-in file's text by its path (res://content/...): the files the
+## build parsed, as they are in its pack.
+const PATHS := "paths"
+## Whether the built-in files are the build's own, unchanged since it parsed them (an exported game: its pack is
+## read-only), so a file's value is looked up by its path (PATHS) without reading its text, which costs: the 3D
+## trees' volume.yaml are some 60 MB of text, read and hashed in about a second on a phone.
+static var built_parsed := OS.has_feature("template")
 ## How many files _read took from PARSED and how many it parsed, for the report.
 static var cached_files := 0
 static var parsed_files := 0
@@ -375,32 +382,41 @@ static func parsed(path: String) -> Variant:
 
 static func _read(path: String) -> Variant:
 	var at := real(path)
-	var f := FileAccess.open(at, FileAccess.READ) if at != "" else null
-	if f == null:
-		problems.append("%s: cannot read" % path.trim_prefix(ROOT + "/"))
-		return null
-	var text := f.get_as_text()
 	if _parsed == null:
 		_parsed = {}
 		var c := FileAccess.open(PARSED, FileAccess.READ)
 		var got: Variant = c.get_var() if c != null else null
 		if got is Dictionary:
 			_parsed = got
+	if built_parsed and at.begins_with(BUILT_IN + "/"):
+		var known: String = _parsed.get(PATHS, {}).get(at, "")
+		if known != "" and _parsed.has(known):
+			return _cached(known)
+	var f := FileAccess.open(at, FileAccess.READ) if at != "" else null
+	if f == null:
+		problems.append("%s: cannot read" % path.trim_prefix(ROOT + "/"))
+		return null
+	var text := f.get_as_text()
 	if not _parsed.is_empty():
 		var key := text.md5_text()
 		if _parsed.has(key):
-			cached_files += 1
-			# Its records are changed by who reads them (ids qualified...): a copy each time.
-			var v: Variant = _parsed[key]
-			return v.duplicate(true) if v is Dictionary or v is Array else v
+			return _cached(key)
 	parsed_files += 1
 	return parse_text(text, path.trim_prefix(ROOT + "/"))
 
 
-## Every YAML file under content/ parsed, for PARSED: md5 of its text → its value; a
-## malformed file is left out (the game parses it and reports it).
+## The value PARSED holds under `key`: a copy, as its records are changed by who reads them (ids qualified...).
+static func _cached(key: String) -> Variant:
+	cached_files += 1
+	var v: Variant = _parsed[key]
+	return v.duplicate(true) if v is Dictionary or v is Array else v
+
+
+## Every YAML file under content/ parsed, for PARSED: md5 of its text → its value, and under PATHS each file's path
+## → that md5; a malformed file is left out (the game parses it and reports it).
 static func parsed_cache() -> Dictionary:
 	var out := {}
+	var paths := {}
 	var files := []
 	_yaml_files(ROOT, files)
 	for path: String in files:
@@ -411,6 +427,8 @@ static func parsed_cache() -> Dictionary:
 			problems.resize(had)
 			continue
 		out[text.md5_text()] = value
+		paths[path] = text.md5_text()
+	out[PATHS] = paths
 	return out
 
 

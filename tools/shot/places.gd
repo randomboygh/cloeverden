@@ -20,6 +20,7 @@ const Grass := preload("res://src/shared/world/grass.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const CELL := 0.5
 ## How far around the player (in cells) the shore, water and lone tree searches look:
 ## the world has no edge, only the chunks generated around.
@@ -1471,14 +1472,15 @@ func specimen(w, at: Vector3i, species: Array) -> void:
 	main.player.position = (Vector3(at.x + 11 * (species.size() % 2), h, at.z - 15) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
-## The feet of the last young_row's trees (or saplings): [key, the foot's place, its variant, its turn], for the shot
-## to tell where they are and which mockup frame each is.
+## The feet of the last young_row's trees (or saplings): [key, the foot's place, its variant, its turn in eighths], for
+## the shot to tell where they are and which mockup frame each is.
 var row_feet := []
 
 
 ## The young trees (Growth.place_young, their sapling's record under the foot: Growth.young_at) of the
 ## species `keys` in a row west to east on flat bare ground at `at`, 10 cells apart, each in the column
-## nearest its place of `variant` turned `turn` eighths (Growth.variant_of, turn_of); with
+## nearest its place of `variant` (Growth.variant_of of TreeLooks.YOUNG_VARIANTS), set turned `turn` eighths
+## (Growth.forced_turns: the mockups' frames are turned so); with
 ## `sapling_stage` 0 or 1 their saplings at that stage instead. Gives where the player stands, south of
 ## the row's middle.
 func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_stage := -1) -> Vector3:
@@ -1504,9 +1506,9 @@ func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_st
 		if kind < 0:
 			push_warning("young_row: no tree species %s" % id)
 			continue
-		# The nearest column on the trees' lattice whose tree takes `variant` and `turn`, a step along the row costing
-		# three across it (a neighbour shifted towards it hid one tree behind the other; one far north or south stood
-		# at the picture's edge).
+		# The nearest column on the trees' lattice whose tree takes `variant`, a step along the row costing three
+		# across it (a neighbour shifted towards it hid one tree behind the other; one far north or south stood at the
+		# picture's edge).
 		var want := Vector2i((at.x + (i * 2 - keys.size() + 1) * 5) | 1, (at.z - 4) | 1)
 		var col := want
 		var best := -1
@@ -1514,15 +1516,17 @@ func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_st
 			for dz in [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12]:
 				var c := want + Vector2i(dx, dz)
 				var cost := 3 * absi(dx) + absi(dz)
-				if (best < 0 or cost < best) and Growth.variant_of(c) == variant and Growth.turn_of(c) == turn:
+				if (best < 0 or cost < best) and Growth.variant_of(c, TreeLooks.YOUNG_VARIANTS) == variant:
 					col = c
 					best = cost
 		var found := best >= 0
 		if not found:
-			push_warning("young_row: no column near %s takes variant %d, turn %d" % [want, variant, turn])
+			push_warning("young_row: no column near %s takes variant %d" % [want, variant])
+		Growth.forced_turns[col] = posmod(turn, 8) * (TreeLooks.TURNS / 8)
 		var sapling := "plants:spruce_sapling" if Trees.SPECIES[kind].tiers or Trees.SPECIES[kind].shape == "cone" \
 			else "plants:oak_sapling"
-		row_feet.append([keys[i], Vector3(col.x + 0.5, h, col.y + 0.5) * CELL, Growth.variant_of(col), Growth.turn_of(col)])
+		row_feet.append([keys[i], Vector3(col.x + 0.5, h, col.y + 0.5) * CELL,
+			Growth.variant_of(col, TreeLooks.YOUNG_VARIANTS), Growth.turn_of(col) * 8.0 / TreeLooks.TURNS])
 		if sapling_stage >= 0:
 			# The sapling itself at that stage (Plants.stage: half its span to the young tree a stage).
 			var c: Dictionary = Plants.BY_ID.get(sapling, {})
@@ -1539,9 +1543,9 @@ func young_row(w, at: Vector3i, keys: Array, variant := 0, turn := 0, sapling_st
 
 ## The bushes `ids` (Bushes, without the mod) in a row west to east on flat bare ground at `at`, 6 cells apart, for
 ## setting them against their 3D mockup (tools/art/trees/src/p3d_bush.py): each on the cell nearest its place (2
-## columns, 10 rows round it) of variant `variant` (Growth.variant_of) turned `turn` eighths (Growth.turn_of; -1
-## either: its place's), picked (its berries gone) when `picked`. Gives where the player stands, south of the row's
-## middle.
+## columns, 10 rows round it) of variant `variant` (Growth.variant_of of its looks; -1 either), set turned `turn`
+## eighths (Growth.forced_turns; -1: its cell's own turn), picked (its berries gone) when `picked`. Gives where the player
+## stands, south of the row's middle.
 func bush_row(w, at: Vector3i, ids: Array, variant := -1, turn := -1, picked := false) -> Vector3:
 	var h: int = w.surface_y(at.x, at.z)
 	row_feet.clear()
@@ -1565,20 +1569,22 @@ func bush_row(w, at: Vector3i, ids: Array, variant := -1, turn := -1, picked := 
 		var col := Vector2i(at.x + (i * 2 - ids.size() + 1) * 3, at.z - 4)
 		var best := col
 		var near := 1 << 20
+		var variants: int = maxi(TreeVolumes.bush_looks.get(type, [{}, {}]).size(), 1)
 		for dz in range(-10, 11):
 			for dx in range(-2, 3):
 				var c := col + Vector2i(dx, dz)
-				if (variant < 0 or Growth.variant_of(c) == variant) and (turn < 0 or Growth.turn_of(c) == turn) \
-						and dx * dx + dz * dz < near:
+				if (variant < 0 or Growth.variant_of(c, variants) == variant) and dx * dx + dz * dz < near:
 					best = c
 					near = dx * dx + dz * dz
 		if near == 1 << 20:
-			push_warning("bush_row: no cell near %s for %s variant %d turn %d" % [col, ids[i], variant, turn])
+			push_warning("bush_row: no cell near %s for %s variant %d" % [col, ids[i], variant])
+		if turn >= 0:
+			Growth.forced_turns[best] = turn * (TreeLooks.TURNS / 8)
 		Growth.place_bush(w, best.x, h, best.y, type)
 		if picked:
 			w.bush_picked[Vector3i(best.x, h, best.y)] = true
-		row_feet.append([ids[i], Vector3(best.x + 0.5, h, best.y + 0.5) * CELL, Growth.variant_of(best),
-			Growth.turn_of(best)])
+		row_feet.append([ids[i], Vector3(best.x + 0.5, h, best.y + 0.5) * CELL, Growth.variant_of(best, variants),
+			Growth.turn_of(best) * 8.0 / TreeLooks.TURNS])
 	for z in range(at.z - 20, at.z + 20, 8):
 		for x in range(at.x - half - 4, at.x + half + 4, 8):
 			main.chunks.on_cell_changed(Vector3i(x, h, z))
@@ -1587,11 +1593,13 @@ func bush_row(w, at: Vector3i, ids: Array, variant := -1, turn := -1, picked := 
 
 ## Trees of a species drawn as pictures (TreeLooks) on flat bare ground at `at`: its
 ## thick, middle and thin look of `variant` (-1: either) one behind another north to
-## south, the thick one in a column where it stands turned `turn` eighths (Growth.turn_of;
-## -1: whichever the nearest column has), so the camera at turn 0 shows the drawing of side
-## `turn`: for comparing them with the approved sheets.
-## Gives where the player stands, south of the thick one, the three in the middle of the view.
-func pictured(w, at: Vector3i, species: String, variant := -1, turn := -1, dry := -1, felled := false) -> Vector3:
+## south, the thick one set turned `turn` (TreeLooks.TURNS-ths: 8 an eighth; Growth.forced_turns; -1: as its column stands),
+## so the camera at turn 0 shows the drawing of side `turn`: for comparing them with the
+## approved sheets.
+## Gives where the player stands, south of the thick one, the three in the middle of the view. With `only` (0 thick,
+## 1 middle, 2 thin) that one alone, the player south of it (a tall species' sizes one at a time).
+func pictured(w, at: Vector3i, species: String, variant := -1, turn := -1, dry := -1, felled := false,
+		only := -1) -> Vector3:
 	var h: int = w.surface_y(at.x, at.z)
 	for z in range(at.z - 60, at.z + 24):
 		for x in range(at.x - 24, at.x + 24):
@@ -1606,14 +1614,16 @@ func pictured(w, at: Vector3i, species: String, variant := -1, turn := -1, dry :
 			w.remove_bush(b)
 	var kind := Trees.index(species)
 	# Thick to the north, thin to the south (scales that let each size, see Growth.look_index),
-	# each on the column nearest its place of the variant and size asked (the thick one turned
-	# `turn` eighths when that is asked, -1: as the column has it; `dry` 1: trees that keep
+	# each on the column nearest its place of the variant and size asked (`dry` 1: trees that keep
 	# their dry leaves in winter, 0: trees that go bare, -1: either). 15 and 11 cells apart: a
 	# tree's crown stays clear of the trunk of the one behind it, and the three of the tallest
 	# species (a ceiba) still fit a phone's frame; a column off the line only a little.
 	var s: Dictionary = Trees.SPECIES[kind]
+	var variants: int = s.pictures.get("variants", TreeLooks.VARIANTS)
 	var thick := Vector2i(at.x, at.z)
 	for k in 3:
+		if only >= 0 and k != only:
+			continue
 		var want := Vector2i(at.x | 1, (at.z - [34, 19, 8][k]) | 1)
 		var scale: float = [1.0, 0.8, 0.6][k]
 		var col := want
@@ -1630,20 +1640,22 @@ func pictured(w, at: Vector3i, species: String, variant := -1, turn := -1, dry :
 			for dx in range(16, -17, -2):
 				for dz in [0, -2, -4, -6, -8]:
 					tries.append(Vector2i(dx, dz))
+		# A variant asked for is set on the column (Growth.forced_variants): one of 4 is seldom near the line.
 		for o in tries:
 			var c := want + o
-			var v := Growth.variant_of(c)
-			if not found and (variant < 0 or v == variant) \
-					and Growth.look_index(s, c, scale) == (2 - k) * TreeLooks.VARIANTS + v \
-					and (turn < 0 or k > 0 or Growth.turn_of(c) == turn) \
+			if not found and Growth.look_index(s, c, scale) / variants == 2 - k \
 					and (dry < 0 or Foliage.goes_bare(c, kind) == (dry == 0)):
 				col = c
 				found = true
+		if variant >= 0:
+			Growth.forced_variants[col] = variant
+		if k == 0 and turn >= 0:
+			Growth.forced_turns[col] = turn
 		Growth.place(w, col.x, h, col.y, kind, scale)
 		if felled:
 			# Felled: the stump each leaves.
 			Felling.clear(w, Vector3i(col.x, h + 1, col.y))
-		if k == 0:
+		if k == maxi(only, 0):
 			thick = col
 	for z in range(at.z - 64, at.z + 28, 8):
 		for x in range(at.x - 28, at.x + 28, 8):
@@ -1687,7 +1699,7 @@ func stumps(w, at: Vector3i, group: int, fell := false) -> Vector3:
 			for c in [want, want + Vector2i(2, 0), want + Vector2i(-2, 0), want + Vector2i(0, 2),
 					want + Vector2i(0, -2), want + Vector2i(2, 2), want + Vector2i(-2, 2), want + Vector2i(2, -2),
 					want + Vector2i(-2, -2)]:
-				if not found and Growth.look_index(s, c, 1.0) / TreeLooks.VARIANTS == 2 - k:
+				if not found and Growth.look_index(s, c, 1.0) / int(s.pictures.get("variants", TreeLooks.VARIANTS)) == 2 - k:
 					col = c
 					found = true
 			Growth.place(w, col.x, h, col.y, kinds[r], 1.0)
@@ -1712,9 +1724,8 @@ func _group(kinds: Array, group: int) -> Array:
 
 ## The pieces of wood `kind` (Growth.PIECE_*) of 7 species (group `group` of the species
 ## with that piece drawn, in the order of Trees.SPECIES) on flat bare ground at `at`: a
-## species a row, north to south, each lying turned `turn` eighths in the world (the
-## column nearest its place with that Growth.turn_of). Gives where the player stands,
-## south of the middle of the rows.
+## species a row, north to south, each set lying turned `turn` eighths in the world
+## (Growth.forced_turns). Gives where the player stands, south of the middle of the rows.
 func pieces(w, at: Vector3i, group: int, kind: int, turn: int) -> Vector3:
 	var h: int = w.surface_y(at.x, at.z)
 	for z in range(at.z - 60, at.z + 14):
@@ -1738,19 +1749,10 @@ func pieces(w, at: Vector3i, group: int, kind: int, turn: int) -> Vector3:
 		var want := Vector2i((at.x - 1) | 1, (at.z - 8 - (kinds.size() - 1 - r) * gap) | 1)
 		if kind != Growth.PIECE_BROKEN:
 			# Lying from its column: its middle where the others' are.
-			var off := Growth.piece_dir(Vector2i.ZERO).rotated(turn * PI / 4.0 - Growth.turn_of(Vector2i.ZERO) * PI / 4.0) \
-					* (Growth.piece_reach(kind) * 0.4)
+			var off := Vector2.from_angle(turn * PI / 4.0) * (Growth.piece_reach(kind) * 0.4)
 			want -= Vector2i(roundi(off.x / 2.0) * 2, roundi(off.y / 2.0) * 2)
-		# The nearest column with that turn.
-		var col := want
-		var best := 1 << 30
-		for dz in range(-8, 9, 2):
-			for dx in range(-8, 9, 2):
-				var c := want + Vector2i(dx, dz)
-				if Growth.turn_of(c) == turn and dx * dx + 4 * dz * dz < best:
-					best = dx * dx + 4 * dz * dz
-					col = c
-		Growth.place_piece(w, col.x, h, col.y, kinds[r], kind)
+		Growth.forced_turns[want] = posmod(turn, 8) * (TreeLooks.TURNS / 8)
+		Growth.place_piece(w, want.x, h, want.y, kinds[r], kind)
 	for z in range(at.z - 64, at.z + 18, 8):
 		for x in range(at.x - 34, at.x + 34, 8):
 			main.chunks.on_cell_changed(Vector3i(x, h, z))

@@ -389,6 +389,20 @@ func _test_parsed_cache() -> void:
 		and Content.cached_files > 300 and Content.parsed_files == 1,
 		"the mods' YAML parsed at the build reads as parsed at the start: %d files from it, %d parsed" % [
 			Content.cached_files, Content.parsed_files])
+	# An exported game takes a built-in file's value by its path (Content.PATHS), its text not read.
+	var probe: String = cache[Content.PATHS].keys()[0]
+	var its: String = cache[Content.PATHS][probe]
+	cache["probe"] = {"probe": true}
+	cache[Content.PATHS][probe] = "probe"
+	var by_text: Variant = Content.parsed(probe)
+	Content.built_parsed = true
+	var by_path: Variant = Content.parsed(probe)
+	cache[Content.PATHS][probe] = its
+	Content.refresh()
+	_check(by_path == {"probe": true} and by_text != by_path and Content.parsed_files == 1
+		and var_to_str(Content.universe()) == plain,
+		"an exported game takes the built-in files by their paths: %s, %d parsed" % [by_path, Content.parsed_files])
+	Content.built_parsed = OS.has_feature("template")
 	Content._parsed = kept
 	Mods.rescan()
 

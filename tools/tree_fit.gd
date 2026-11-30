@@ -10,7 +10,9 @@ extends SceneTree
 ##   twigs to gather, the cursor), as the dead trees' crowns always were.
 ## - trunk: its cells of log, kept from the file, lowered where its crown would not reach over them on some side for
 ##   some own height (Growth._probes tells a standing tree from a stump cut as high by the leaves over its top), the
-##   smaller looks' of its variant with it (a look is told by its height: Growth.standing_look).
+##   smaller looks' of its variant with it (a look is told by its height: Growth.standing_look). The looks are
+##   volume.yaml's (its sizes and variants, in its order): a variant the file has not yet (export_p3d.py's VARIANTS
+##   raised) starts from the trunk of its size's variant that many less (the file's count: 2 and 3 from 0 and 1).
 ## - ring: its trunk's bark (the first tube of its wood) as rings by height, from its foot up to its cells of log, as
 ##   few as keep the bark within RING_TOL px; its stumps' up to their cuts (`top`, kept: export_p3d cuts its stumps
 ##   there), a broken trunk's up to its top.
@@ -59,6 +61,7 @@ func _initialize() -> void:
 		elif not args[i].begins_with("--"):
 			only = args[i].split(",")
 		i += 1
+	_match_volumes()
 	TreeVolumes.setup()
 	var wrote := 0
 	for sp in Trees.SPECIES.size():
@@ -81,6 +84,39 @@ func _initialize() -> void:
 	quit()
 
 
+## Each species' looks (TreeLooks.read) as many as its volume.yaml's, in their order, so TreeVolumes takes it: a look
+## the file has not is its size's of the variant the file's count less (_from_file), with the volume's variant.
+static func _match_volumes() -> void:
+	for sp in Trees.SPECIES.size():
+		var p: Dictionary = Trees.SPECIES[sp].pictures
+		if p.is_empty() or str(p.get("volume", "")) == "":
+			continue
+		var data: Variant = Content.parsed(p.volume)
+		if not data is Dictionary or not data.get("looks") is Array or data.looks.size() == p.looks.size():
+			continue
+		var mine := []
+		var most := 0
+		for l: Variant in data.looks:
+			var look: Dictionary = _from_file(p.looks, float(l.size), int(l.variant)).duplicate()
+			look.variant = int(l.variant)
+			most = maxi(most, look.variant)
+			mine.append(look)
+		p.looks = mine
+		p.variants = most + 1
+
+
+## The look of `looks` (a look.yaml's: dictionaries with size, variant) of size `size` and variant `variant`, else of
+## that size and the variant the file's count less (its variants 0, 1: 2 takes 0's, 3 takes 1's), {} none.
+static func _from_file(looks: Array, size: float, variant: int) -> Dictionary:
+	var have := 0
+	for l: Dictionary in looks:
+		have = maxi(have, int(l.variant) + 1)
+	for l: Dictionary in looks:
+		if absf(float(l.size) - size) < 0.005 and int(l.variant) == variant % maxi(have, 1):
+			return l
+	return {}
+
+
 ## The text of species `sp`'s look.yaml fitted to its looks in 3D (TreeVolumes, set up), its `since` raised to
 ## `since` if that is higher; "" when it has no file or no 3D looks.
 static func fit_text(sp: int, since := 0) -> String:
@@ -94,10 +130,14 @@ static func fit_text(sp: int, since := 0) -> String:
 		return ""
 	var vols: Array = TreeVolumes.looks[sp]
 	var looks := []
-	for i in data.looks.size():
-		var l: Dictionary = data.looks[i]
+	var file_looks: Array = data.looks
+	for i in s.pictures.looks.size():
+		# The volume's looks (_match_volumes), the trunk the file gives that size and variant (or its first two's).
+		var l: Dictionary = s.pictures.looks[i]
 		var lk: Dictionary = vols[i] if i < vols.size() else {}
-		looks.append({"size": float(l.size), "variant": int(l.variant), "trunk": int(l.trunk), "crown": crown_cells(lk)})
+		var had := _from_file(file_looks, float(l.size), int(l.variant))
+		looks.append({"size": float(l.size), "variant": int(l.variant), "trunk": int(had.get("trunk", l.trunk)),
+			"crown": crown_cells(lk)})
 	_fit_trunks(looks)
 	# Its trunk's rings up to its cells of log, as fitted.
 	for i in looks.size():
@@ -110,8 +150,11 @@ static func fit_text(sp: int, since := 0) -> String:
 			tops.append([float(st.get("size", 0.0)), float(st.get("top", CELL))])
 	if not tops.is_empty():
 		for i in looks.size():
-			# One a look (as volume.yaml's), cut where the file's stump of its size is (one a size before 3D stumps).
-			var top: float = tops[mini(i if tops.size() == looks.size() else i / TreeLooks.VARIANTS, tops.size() - 1)][1]
+			# One a look (as volume.yaml's), cut where the file's stump of its size is (its variants cut alike).
+			var top: float = tops[0][1]
+			for t: Array in tops:
+				if absf(t[0] - looks[i].size) < 0.005:
+					top = t[1]
 			var lk: Dictionary = cuts[i] if i < cuts.size() else {}
 			stumps.append({"size": looks[i].size, "variant": looks[i].variant, "top": top,
 				"ring": _rings(lk, 0.0, top)})
@@ -251,25 +294,27 @@ static func _take(cols: Dictionary, x: int, y: int, z: int) -> void:
 
 
 ## The cells of log of `looks` (fit_text's, their crowns fitted) lowered where a crown grown at some own height
-## (Growth.own_of), turned any way, on a foot of either parity, has no point whose leaves reach over its trunk's top
-## (Growth._probes would find none), and so each variant's looks stay as many cells apart as they were, each at least 2
-## (a look is told by its trunk's height).
+## (Growth.own_of), turned any way (TreeLooks.TURNS), on a foot of either parity, has no point whose leaves reach over
+## its trunk's top (Growth._probes would find none), and so each variant's looks stay as many cells apart as they were,
+## each at least 2 (a look is told by its trunk's height).
 static func _fit_trunks(looks: Array) -> void:
+	var variants := 0
 	for l: Dictionary in looks:
+		variants = maxi(variants, int(l.variant) + 1)
 		var look := {"trunk": l.trunk}
 		TreeLooks.crown_of(look, l.crown if not l.crown.is_empty() else null)
 		if look.crown[2] == 0:
 			continue
 		var cap: int = l.trunk
 		for step in Growth.OWN_STEPS + 1:
-			for turn in 8:
+			for turn in TreeLooks.TURNS:
 				for odd in 2:
 					var top := -1
 					for p: Vector3i in Growth._offsets(look, turn, odd, step):
 						top = maxi(top, p.y)
 					cap = mini(cap, top + 1)
 		l.trunk = maxi(2, cap)
-	for v in TreeLooks.VARIANTS:
+	for v in variants:
 		var above := 1 << 20
 		for i in range(looks.size() - 1, -1, -1):
 			if looks[i].variant == v:

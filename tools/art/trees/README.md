@@ -72,8 +72,16 @@ drooping branches, the balls of snow; `export_p3d.py` writes them into each look
 `tools/art/trees/src/`:
 
 ```
-python3 export_p3d.py <repo> [oak,spruce,fir,larch,pine,linden,...]     # some 10 s a species (KEYS: all 18)
+python3 export_p3d.py <repo> [oak,spruce,fir,larch,pine,linden,...]     # some 10-25 s a species (KEYS: all 18)
+python3 export_p3d.py <repo> [keys] --sapling                         # then the saplings' block again
 ```
+
+A species has 3 sizes x `VARIANTS` (2) looks, its young tree and sapling `YOUNG_VARIANTS` (2). 4 variants were
+tried on 2026-11-30 and dropped for their cost (about 0.5 MB of `volume.yaml` a variant of a species: the game's
+data file 80 → 121 MB, its memory +61 MB); should they come back, `look_seed` keeps variants 0 and 1 on the seeds
+they were approved with, and the willow's 2 and 3 take a smooth bell's warp (`export_pr3.WILLOW_WARP`: on a dented
+bell its bunches leave the dark mass bare between them). A run without `--sapling` writes no saplings' block: run it
+after.
 
 Then, from the repository, fit each species' `look.yaml` to its new looks (`tools/tree_fit.gd`: the crown cells, the
 trunks' cells of log and rings, the stumps' and the pieces'; view_test `_test_tree_fit` fails until it is run; a
