@@ -1,5 +1,5 @@
 extends RefCounted
-## The trees drawn in 3D (the pseudo-3D trees: the library's planning/trees-pseudo-3d/plan.md): a species is drawn
+## The trees drawn in 3D (the pseudo-3D trees: the library's plan/design/trees-requirements.md): a species is drawn
 ## from the `volume` file its look.yaml names (tools/art/trees/src/export_p3d.py, from its approved mockup), its tree
 ## laid out in 3D: its crown's leaf clumps, fronds or hanging bunches (the willow's) as cards, a palm's leaves as strips
 ## along their blades, the dark core inside the crown (a palm's heart) and the trunk, the limbs and the roots as

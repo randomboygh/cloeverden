@@ -1,4 +1,4 @@
-"""Step 4 of the pseudo-3D trees (library planning/trees-pseudo-3d/plan.md), the conifers' mockup round: the fir and the
+"""Step 4 of the pseudo-3D trees (library plan/design/trees-requirements.md), the conifers' mockup round: the fir and the
 larch in tiers of frond cards as the approved spruce (p3d_tubes.py spruce_NN: p3d_spruce.py's sixth round with its trunk
 and roots as tubes, outline by the neighbours, crown lowered, short thick roots), the pine with tufts of the same frond
 card at the ends of its limbs and twigs, its trunk, limbs, twigs and roots as tubes.

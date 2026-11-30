@@ -1,4 +1,4 @@
-"""Step 5 of the pseudo-3D trees (library planning/trees-pseudo-3d/plan.md, «Шаг 5»), the saplings' mockup round: a
+"""Step 5 of the pseudo-3D trees (library plan/design/trees-requirements.md), the saplings' mockup round: a
 sapling (Plants kind sapling, 2 stages: the sprout and the shoot) drawn in 3D by its species' own parts. The tree's
 recipe does not reach down to it: a clump of leaves is wider than a whole sapling, and a cone of fronds at a tiny size
 is a shapeless lump (tried: the spruce at s 0.005-0.06, fronds x 0.35-1). So:

@@ -35,7 +35,7 @@ the linden to the mangrove: the oak's rule on each one's own crown body with its
 wood alone, its twigs outlined) are the mockups the user approved in the threads «Сделать деревья псевдотрёхмерными»,
 «Нарисовать стволы деревьев трубами», «Сделать объёмными хвойные деревья» and «Сделать объёмными лиственные деревья»
 (2026-11-28 and 29; their review sheets and GIFs in the library's `survivium-builds/trees/pseudo-3d/`,
-`pseudo-3d-conifers/` and `pseudo-3d-broadleaf/`, the plan of the port in `planning/trees-pseudo-3d/plan.md`). Step 5's
+`pseudo-3d-conifers/` and `pseudo-3d-broadleaf/`; what the trees hold to now: `plan/design/trees-requirements.md`). Step 5's
 mockups (thread «Сделать объёмными молодые деревья и кусты», 2026-11-29, sheets in `survivium-builds/trees/pseudo-3d-young/`):
 `src/p3d_young.py` (a young tree: its species' recipe, smaller), `src/p3d_sapling.py` (the sprout and the shoot: the
 species' own leaves one by one, a conifer's whorls of short fronds) and `src/p3d_bush.py` (a bush as a small tree: a

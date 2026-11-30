@@ -1,4 +1,4 @@
-"""Step 5 of the pseudo-3D trees for the willow and the palms (library planning/trees-pseudo-3d/plan.md), the mockup
+"""Step 5 of the pseudo-3D trees for the willow and the palms (library plan/design/trees-requirements.md), the mockup
 round of thread «Сделать объёмными молодые ивы и пальмы, их пни и стволы» (2026-11-29): their young trees and their
 saplings in 3D, as the other species' (p3d_young.py, p3d_sapling.py: the user's answers 4А and «ок» 2026-11-29).
   young willow  p3d_willow_palms.willow_3d's willow (the approved bell, its hanging bunches, the dark mass down to the

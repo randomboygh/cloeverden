@@ -24,7 +24,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   `tree_pictures.gdshaderinc` and the atlases of frames, bare trees and snow, about 113 MB of video memory: removed
   with them; their rules are in git's history and the library's `plan/design/trees-requirements.md`).
 - `src/client/world/tree_volumes.gd`, `shaders/tree_volume.gdshader` — the trees drawn in 3D (the pseudo-3D trees, steps
-  2 and 4 of the library's `planning/trees-pseudo-3d/plan.md`), the only way the game draws its trees since step 6:
+  2 and 4 of their port; what they hold to: the library's `plan/design/trees-requirements.md`), the only way the game draws its trees since step 6:
   a species whose `look.yaml` names a `volume` file (`volume.yaml`, written by `tools/art/trees/src/export_p3d.py` from its approved mockup: the
   oak, the spruce, the fir, the larch, the pine, the broadleaf species from the linden to the mangrove, the dead tree,
   wood alone, the willow and the two palms; every species must have one, `Trees.check`) is drawn as its tree laid
@@ -153,8 +153,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   and the trunk's rings the server grows and holds a body off by are the 3D look's (look.yaml, fitted by
   `tools/tree_fit.gd`) grown as much (`Growth._offsets`, `Body.trunk_of`), its stump's too. The shots that set the 3D trees against their mockups (`young-`,
   `young-…-p<stage>` for the saplings, `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
-  The 3D trees go through the year as their pictures (`shaders/tree_seasons.gdshaderinc`, the library's
-  `planning/trees-pseudo-3d/seasons.md`, approved by the user 2026-11-29): a tree does what the pictures'
+  The 3D trees go through the year as their pictures (`shaders/tree_seasons.gdshaderinc`, approved by the
+  user 2026-11-29; the library's `plan/design/trees-requirements.md`, «Сезоны»): a tree does what the pictures'
   `Foliage.year_kind` picks for its column (`TreeVolumes.year_of`: evergreen, going bare, keeping dry leaves, dead, of
   the hot zones), told the shader in COLOR's green (the drawing + 16 x it). In autumn the leaves turn and a tree going
   bare loses its crown's cards (clumps, fronds, a willow's bunches) from the outside in, by their quarter of the crown
@@ -202,7 +202,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   aside from the trunk); it fades out lying, its shadow going once half faded. At most 4 fall at once
   (`TreeHits.FALLS`); more simply vanish. Shots: `stumps-g<n>[-f<frames>-v<way>-a<first>-n<rows>]`,
   `pieces-g<n>-k<kind>` (`tools/shot.gd`).
-  The bushes in 3D (the library's `planning/trees-pseudo-3d/bushes-port.md`, the mockup the user approved, answer 2А):
+  The bushes in 3D (the mockup the user approved, answer 2А; the library's `plan/design/trees-requirements.md`):
   a bush whose `bushes.yaml` record names a `volume` (`content/plants/<bush>/bush/volume.yaml`, written by
   `tools/art/trees/src/export_bush.py`) is drawn by `TreeVolumes` as a small tree, and Foliage
   leaves its leaf cards and shadow disc out (`Foliage.bushes_3d`). `TreeVolumes._bushes` reads its two looks (one a

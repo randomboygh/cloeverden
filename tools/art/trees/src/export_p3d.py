@@ -1,4 +1,4 @@
-"""Plan steps 2 and 4 of the pseudo-3D trees (the library's planning/trees-pseudo-3d/plan.md): the oak, the spruce, the fir,
+"""Steps 2 and 4 of the pseudo-3D trees (the library's plan/design/trees-requirements.md): the oak, the spruce, the fir,
 the larch, the pine, the broadleaf species, the dead tree, the willow and the palms as their approved mockups build them,
 written as the data the game draws them from in 3D (src/client/world/tree_volumes.gd, shaders/tree_volume.gdshader):
   oak     p3d_ball.py's job gifc: the crown one bumpy body (Ball), the leaf clumps set over it (Ball.place), the dark

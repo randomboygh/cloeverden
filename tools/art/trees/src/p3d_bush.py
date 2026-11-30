@@ -1,4 +1,4 @@
-"""Step 5 of the pseudo-3D trees (library planning/trees-pseudo-3d/plan.md, «Шаг 5»), the bushes' mockup round (the user's
+"""Step 5 of the pseudo-3D trees (library plan/design/trees-requirements.md), the bushes' mockup round (the user's
 answer 2А, 2026-11-29: a body with clumps of leaves, berries on the clumps, bare twigs in winter, the juniper with
 fronds, the banana after the palms): a bush of content/plants/<key>/data/bushes.yaml drawn in 3D as the trees are.
   body     a few bumpy lumps (p3d_broadleaf.Lump, Body: the trees' crown body at the bush's size), its foot on the ground

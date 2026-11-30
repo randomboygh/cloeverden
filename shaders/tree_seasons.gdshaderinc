@@ -1,7 +1,7 @@
 // The seasons of the trees drawn in 3D (tree_volume.gdshader, after common.gdshaderinc): the leaves a tree has left
 // (autumn takes them card by card), the dry leaves some keep, the blossom, the snow. The rules and numbers are the
 // approved winter pictures' (round 23 of the redraw, PR 4; the pictures are gone since the 3D trees took their place)
-// laid out in the volume: the library's planning/trees-pseudo-3d/seasons.md.
+// laid out in the volume: the seasons of the library's plan/design/trees-requirements.md.
 
 // How much of the trees' blossom is out (Sky): all of it in spring.
 global uniform float blossom_amount;
