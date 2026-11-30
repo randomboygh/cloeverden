@@ -49,7 +49,7 @@ only when there is no finger and more than 1 s has passed since the touch. The j
 follow their own touch index so that two fingers work.
 
 **Tests.** `tests/unit/boat_test.gd` (launching, also on the sea's flush water, moving on water, two in a boat, the shore, a vessel at the
-shore and into the bag, oars, saving, ice, death),
+shore and into the bag, the boat's oars and old oars as planks, the leap off, saving, ice, death),
 `tests/unit/farming_test.gd` (a bed, sowing, watering, rain, growth, winter, harvest, saving),
 `tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `stairs_placed`, `placed`,
 `start_camp`, `lights`, `drinking`, `furniture`, `openings`),

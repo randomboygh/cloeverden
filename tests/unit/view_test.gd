@@ -227,7 +227,7 @@ func _test_sprite_sheet() -> void:
 	var cols := s.columns
 	var fw := s.frame_size.x
 	var fh := s.frame_size.y
-	_check(cols == 60 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures; 32 by 32 frames")
+	_check(cols == 68 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures, eight of paddling; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	var img := s.texture.get_image()
 	var drawn := 0
@@ -348,6 +348,23 @@ func _test_sprite_sheet() -> void:
 	_check(raised == 4 * rowed.size(), "rowing, from the front and from behind both fists are up on the oars: %d of %d" % [raised, 4 * rowed.size()])
 	_check(img.get_region(Rect2i(int(rowed[0]) * fw, 0, fw, fh)).get_data() != img.get_region(Rect2i(int(rowed[1]) * fw, 0, fw, fh)).get_data(),
 		"the stroke moves the rower")
+	# Paddling (PaddleArt) the feet stay as sat too, and the raft's oar is drawn in every
+	# frame of it (player.yaml `oar` over the body, `oar_back` behind), in none other.
+	var paddled: Array = Figure.data().animations.paddle.frames
+	var oar := Figure.layer(Figure.data().oar)
+	var oar_back := Figure.layer(Figure.data().oar_back)
+	var oared := 0
+	moved = 0
+	for r in 8:
+		var sat := boots.get_region(Rect2i(seated * fw, r * fh, fw, fh)).get_data()
+		for f: Variant in paddled:
+			if boots.get_region(Rect2i(int(f) * fw, r * fh, fw, fh)).get_data() != sat:
+				moved += 1
+			var at := Rect2i(int(f) * fw, r * fh, fw, fh)
+			if oar.get_region(at).get_used_rect().has_area() or oar_back.get_region(at).get_used_rect().has_area():
+				oared += 1
+	_check(moved == 0 and oared == 8 * paddled.size(), "paddling, the feet stay where they sit and the oar shows in every frame: %d moved, %d of %d" % [moved, oared, 8 * paddled.size()])
+	_check(not oar.get_region(Rect2i(0, 0, int(rowed[0]) * fw + fw, img.get_height())).get_used_rect().has_area(), "no oar in the frames before the paddling")
 	_check(anchors[0][works.mow.columns[1]].left.is_empty(), "in a two-handed work the left hand holds the same thing")
 	_check(Figure.opposite("se") == "sw" and Figure.opposite("w") == "e" and Figure.opposite("n") == "n", "opposite directions")
 	# Things held have sheets of their own, put at the hands.

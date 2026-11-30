@@ -80,8 +80,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `state_changed` (`_told`), otherwise the client for a moment still drew the character in the vessel on the
   shore; on screen one sitting in a vessel is the frame `sit`, a rower on the move — `row` (`player.gd`; its
   frames drawn whole, the fists on the oars' handles: `tools/art/player_row_art.gd`), the
-  boat's oars (`oars` of the item) swing in time in `boats.gd` (`stroke`, `ROW_PERIOD`), at each stroke
-  splashes at the blades and a plash (`_dip`), behind the stern of a moving vessel a wake (`Effects.wake`);
+  boat's oars (`oars` 2 of the item: they come with the boat, no item of their own) swing in time in
+  `boats.gd` (`stroke`, `ROW_PERIOD`), at each stroke splashes at the blades and a plash (`_dip`); a raft
+  (`oars` 1) is paddled with one short oar drawn in the figure's frames (`paddle`, a stroke on each side by
+  turns, `Boats.paddle_stroke`, splashes at the side `_dip_paddle`), behind the stern of a moving vessel a
+  wake (`Effects.wake`); the jump button afloat (`Character.jump_off` on the client, the request
+  `vessel_jump`, `jump_off`, answer 3 of the backlog) leaps off onto the shore near (`jump_spot`: ahead as
+  `ashore_spot`, else dry ground or the shallows within `JUMP_SHORE` columns, `_wade_at`) or into open water
+  `JUMP_OUT` cells off, the vessel left moored; the client draws the move as a leap (`Player.leap_from`);
   currents, answer 5А: `_feel_flow` in `step_boats` gives a body in water or on a vessel the river's current
   there (the water looked up where the player is, `Body.depth_at`: the host's own body is never stepped on the server; `Character.flow`, `Body.flow`, `currents` — the session's `Currents`; to the client by the event
   `flow`); `step_drift` once per `DRIFT_EVERY` carries piles on a river's bed within `DRIFT_CHUNKS` chunks of
