@@ -883,6 +883,9 @@ const SHOTS := {
 	# clears over them but for its foot, the crown round them, no silhouette there.
 	"behind-trunk": {"time": 0.42, "season": 1, "clearing": true, "offset": Vector3(-3.5, 0.0, -2.0)},
 	"behind-spruce": {"time": 0.42, "season": 1, "clearing": true, "offset": Vector3(3.5, 0.0, -2.0)},
+	# The clearing's oak and spruce felled east (0) and west (4), 8 frames 0.2 s apart: a lying crown's light.
+	"fall-shade-0": {"time": 0.42, "season": 1, "clearing": true, "fell_after": 8, "fall_way": 0, "hud": false, "hide": ["chunks: grass", "player"], "xray": false, "weather": "clear", "clouds": 0.0},
+	"fall-shade-4": {"time": 0.42, "season": 1, "clearing": true, "fell_after": 8, "fall_way": 4, "hud": false, "hide": ["chunks: grass", "player"], "xray": false, "weather": "clear", "clouds": 0.0},
 	"felled": {"time": 0.42, "season": 1, "clearing": true, "fell": true},
 	# The oak and the spruce of the clearing by the full moon and by a low sun: the shape
 	# of their shadows.

@@ -1791,6 +1791,8 @@ func clearing(w, at: Vector3i, fell: bool, species: Array = [], bank := false) -
 		for x in range(at.x - 34, at.x + 34, 8):
 			main.chunks.on_cell_changed(Vector3i(x, h, z))
 	main.player.position = (Vector3(at.x, h, at.z) + Vector3(0.5, 0.0, 0.5)) * CELL
+	# For a shot's `fell_after` (its two trees fall then).
+	felling_at = [Vector3i(oak.x, h, oak.y), Vector3i(spruce.x, h, spruce.y)]
 	if fell:
 		for t in [oak, spruce]:
 			main.actions.fell(main.host.player, Vector3i(t.x, h + 1, t.y))

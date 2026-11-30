@@ -870,6 +870,16 @@ void vertex() {
 			vec3 ncr = top ? normalize(vec3(0.0, 1.0, 0.0) + toward_h * 0.6)
 				: normalize(normalize(vec3(d0.x, 0.0, d0.z)) * cos(cu.z) + vec3(0.0, sin(cu.z), 0.0));
 			ncr = turned_by(ncr, fall_axis, fall_a);
+			if (mine && falling && !top) {
+				// Lying, the fronds seen from over it are the ones going aside (those going up are edge-on), their crown
+				// normals turned level: tilted up again by the crown's angle there (cu.z), as the crown's top over them
+				// faces the sun, or the whole crown went dark as it fell (user 2026-11-30). Its way round stays the
+				// turned one: the side away from the sun stays in the shade.
+				vec2 h = ncr.xz;
+				float hl = length(h);
+				vec3 up_n = normalize(vec3(h.x / max(hl, 1e-4) * cos(cu.z), sin(cu.z), h.y / max(hl, 1e-4) * cos(cu.z)));
+				ncr = normalize(mix(ncr, up_n, smoothstep(0.05, 0.3, hl) * clamp(fall_a / FALL_ANGLE, 0.0, 1.0)));
+			}
 			float dl = dot(ncr, L);
 			lit_data = vec4(frond_band(dl) - inner, dl, dot(e, L), top ? 1.0 : 0.0);
 			// The crown's normal where the frond lies, for a lamp's light (the fragment reads no other nrm of it).
