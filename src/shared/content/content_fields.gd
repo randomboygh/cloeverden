@@ -147,8 +147,13 @@ static var strict := false
 
 ## Problems found by the last load, "file: id.field: what".
 static var problems: PackedStringArray = []
-## PARSED, read on the first file (null until then, {} without one).
+## PARSED, read on the first file (null until then, {} without one) and let go by release_parsed.
 static var _parsed: Variant = null
+## How many times PARSED was read from disk (_read), for the report and the tests.
+static var parsed_reads := 0
+## Whether PARSED is kept once read: so through the start, until release_parsed; after it a read (a hot reload,
+## another language) lets it go again at the end of its frame.
+static var _keep_parsed := true
 ## The key of PARSED that holds the md5 of each built-in file's text by its path (res://content/...): the files the
 ## build parsed, as they are in its pack.
 const PATHS := "paths"
@@ -385,6 +390,9 @@ static func _read(path: String) -> Variant:
 	if _parsed == null:
 		_parsed = {}
 		var c := FileAccess.open(PARSED, FileAccess.READ)
+		parsed_reads += 1
+		if not _keep_parsed:
+			_release_later()
 		var got: Variant = c.get_var() if c != null else null
 		if got is Dictionary:
 			_parsed = got
@@ -403,6 +411,21 @@ static func _read(path: String) -> Variant:
 			return _cached(key)
 	parsed_files += 1
 	return parse_text(text, path.trim_prefix(ROOT + "/"))
+
+
+## Lets PARSED go: some 55 MB of memory held for nothing once the start has read the records, the phrases and the
+## 3D trees' volumes (TreeVolumes, a server of its own once its world is open). A later read (a hot reload, another
+## language) reads it from disk again, about 0.1 s on a desktop (a second on a phone), and lets it go at the end of
+## that frame.
+static func release_parsed() -> void:
+	_keep_parsed = false
+	_parsed = null
+
+
+static func _release_later() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and not tree.process_frame.is_connected(release_parsed):
+		tree.process_frame.connect(release_parsed, CONNECT_ONE_SHOT)
 
 
 ## The value PARSED holds under `key`: a copy, as its records are changed by who reads them (ids qualified...).
