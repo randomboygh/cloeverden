@@ -26,6 +26,17 @@ const CELL := WorldData.CELL
 const HALF_WIDTH := 0.47
 const HALF_DEPTH := 0.47
 const HEIGHT := 1.8
+## The half-size of the feet on a slope, in cells: a body stands on a slope (a ramp of a
+## roof, a hill's curved top) at its height under the feet, not at its highest point under
+## the whole body, which held it up to HALF_DEPTH over a roof's ramp (the user's report,
+## 2026-11-29: standing on a roof the player hangs above it). Steps and things keep the
+## whole footprint; a cube beside the feet on a slope is eased (_soft).
+const FEET := 0.05
+## Whether the feet looked at stand on a slope (_on_slope): then ground under the body
+## but off the feet (a cube, the next ramp) counts as lower by how far it is from them (a
+## slope of one, as a ramp's), so the body goes from a ramp onto the cube at its top (a
+## roof's ridge, a hill's flat top) and off it smoothly, not by a step of up to HALF_DEPTH.
+var _soft := false
 const SPEED := 8.0
 const GRAVITY := 44.0
 ## A jump rises about 1.45 cells: onto a block of one cell, not of two.
@@ -818,6 +829,7 @@ func blocked(at: Vector3, from := Vector3.INF) -> bool:
 
 
 func _collides(p: Vector3) -> bool:
+	_soft = _on_slope(p)
 	var x0 := floori(p.x - HALF_WIDTH)
 	var x1 := floori(p.x + HALF_WIDTH)
 	var z0 := floori(p.z - HALF_DEPTH)
@@ -1239,6 +1251,7 @@ func _find_posts(p: Vector3, moved: bool) -> void:
 ## `lo` and `hi` (a stump's cut and the bark of a piece lying in the woods among them,
 ## _trunk_top, _lying_top); -INF when there is none.
 func _ground_top(p: Vector3, lo: float, hi: float) -> float:
+	_soft = _on_slope(p)
 	var best := maxf(_trunk_top(p, lo, hi), _lying_top(p, lo, hi))
 	for y in range(floori(lo), floori(hi) + 1):
 		for z in range(floori(p.z - HALF_DEPTH), floori(p.z + HALF_DEPTH) + 1):
@@ -1250,6 +1263,45 @@ func _ground_top(p: Vector3, lo: float, hi: float) -> float:
 				if top >= lo - 0.001 and top <= hi + 0.001:
 					best = maxf(best, top)
 	return best
+
+
+## Whether the feet at `p` stand on a slope: the cell under their middle, at their height
+## or the one below it (the top of a ramp), is a ramp or loose ground that slopes.
+func _on_slope(p: Vector3) -> bool:
+	var x := floori(p.x)
+	var z := floori(p.z)
+	var y0 := floori(p.y - 0.001)
+	var y1 := floori(p.y)
+	for y in ([y0] if y0 == y1 else [y0, y1]):
+		if not world.forms.is_empty():
+			var form: int = world.form_at(x, y, z)
+			if form != WorldData.FORM_CUBE:
+				if WorldData.form_kind(form) == WorldData.FORM_RAMP:
+					return true
+				continue
+		var m: int = world.get_cell(x, y, z)
+		if m != Mat.AIR and Mat.can_slope(m) and world.slope_mask(x, y, z) != WorldData.FULL:
+			return true
+	return false
+
+
+## How much lower the top of the ground in cell (x, z) counts for a body at `p` (see
+## _soft): how far the cell is from the feet when they stand on a slope, 0 otherwise.
+func _off_feet(x: int, z: int, p: Vector3) -> float:
+	if not _soft:
+		return 0.0
+	var dx := maxf(0.0, maxf(x - (p.x + FEET), (p.x - FEET) - (x + 1)))
+	var dz := maxf(0.0, maxf(z - (p.z + FEET), (p.z - FEET) - (z + 1)))
+	return maxf(dx, dz)
+
+
+## The part of the cell (x, z) under the feet of a body at `p` (FEET round its middle),
+## in 0..1 cell coordinates; where the feet are off the cell, its edge or corner nearest
+## them, so the slopes of the cells round meet the feet's as one surface.
+static func _feet(x: int, z: int, p: Vector3) -> Rect2:
+	var a := Vector2(clampf(p.x - FEET - x, 0.0, 1.0), clampf(p.z - FEET - z, 0.0, 1.0))
+	var b := Vector2(clampf(p.x + FEET - x, 0.0, 1.0), clampf(p.z + FEET - z, 0.0, 1.0))
+	return Rect2(a, b - a)
 
 
 ## The part of the cell (x, z) under the footprint of a body at `p`, in 0..1 cell
@@ -1273,26 +1325,26 @@ func _cell_top(x: int, y: int, z: int, p: Vector3) -> float:
 	if not world.forms.is_empty():
 		var form: int = world.form_at(x, y, z)
 		if form != WorldData.FORM_CUBE:
+			if WorldData.form_kind(form) == WorldData.FORM_RAMP:
+				var r := _feet(x, z, p)
+				return WorldData.form_top(form, r.position.x, r.end.x, r.position.y, r.end.y) - _off_feet(x, z, p)
 			var g := _footprint(x, z, p)
 			return WorldData.form_top(form, g.position.x, g.end.x, g.position.y, g.end.y)
 	var m: int = world.get_cell(x, y, z)
 	if m == Mat.WATER:
 		return world.ice_top(x, y, z)
 	if not Mat.can_slope(m):
-		return 1.0
+		return 1.0 - _off_feet(x, z, p)
 	var mask: int = world.slope_mask(x, y, z)
 	if mask == WorldData.FULL:
-		return 1.0
+		return 1.0 - _off_feet(x, z, p)
 	# The curved patch of the top (WorldData.surface_patch).
 	var patch: PackedFloat32Array = world.surface_patch(x, y, z)
-	var ax := clampf(p.x - HALF_WIDTH - x, 0.0, 1.0)
-	var bx := clampf(p.x + HALF_WIDTH - x, 0.0, 1.0)
-	var az := clampf(p.z - HALF_DEPTH - z, 0.0, 1.0)
-	var bz := clampf(p.z + HALF_DEPTH - z, 0.0, 1.0)
+	var g := _feet(x, z, p)
 	var top := -INF
 	for i in 3:
 		for k in 3:
-			var u := lerpf(ax, bx, i * 0.5)
-			var v := lerpf(az, bz, k * 0.5)
+			var u := lerpf(g.position.x, g.end.x, i * 0.5)
+			var v := lerpf(g.position.y, g.end.y, k * 0.5)
 			top = maxf(top, WorldData.patch_height(patch, u, v))
-	return top
+	return top - _off_feet(x, z, p)

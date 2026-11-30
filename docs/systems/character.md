@@ -36,7 +36,8 @@ row: a square of each dye of the bag in its colour, wrapping onto more lines, th
 picture in its colours and the dye a chip of «Материалы»; `CRAFT` with a third argument; `Workshop.start` checks the dye is in the bag, is a dye and the thing can be
 dyed, and one portion of it goes with the job's materials, a cancel gives it back), or dyed anew at a dye vat
 (an item with `washes`, `plants:dye_vat`; the craft tab opened at it lists the bag's things that can be dyed,
-`CraftPanel._show_vat`): `REDYE [slot, dye]` → `Workshop.redye` (a vat near, a dye of the bag other than the
+`CraftPanel._show_vat`, in place of the kinds' tabs a column of where they are worn, «Все» first, `_wear_tabs`,
+`wear_kinds`): `REDYE [slot, dye]` → `Workshop.redye` (a vat near, a dye of the bag other than the
 thing's, a portion a thing; dye "" washes it back to its own colours with the vat's `washes`, ash) →
 `Inventory.set_dye`, which keeps a worn thing worn in its new colour (`gear_dye`). On the figure
 `make_sprites.gd` draws the cloth of a dyeable look (its `WORN` colours must be its `cloth`) in key colours

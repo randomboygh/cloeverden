@@ -1330,7 +1330,8 @@ func _run() -> void:
 			# A dye vat by the player, opened: things of the bag to dye anew (the tunic dyed
 			# pink), dyes and ash.
 			var inv = main.host.player.inventory
-			for id: String in ["tools:fiber_tunic", "tools:linen_shirt", "tools:shell_beads", "tools:bandana"]:
+			for id: String in ["tools:fiber_tunic", "tools:linen_shirt", "tools:shell_beads", "tools:bandana"] \
+					+ shot.get("vat_more", []):
 				inv.add(id, 1)
 			for i in inv.slots.size():
 				if inv.slots[i] != null and inv.slots[i][0] == "tools:fiber_tunic":
@@ -1346,6 +1347,11 @@ func _run() -> void:
 				if e.item == "plants:dye_vat" and not shot.get("shut", false):
 					main.hud.open_prop(e)
 					break
+			if shot.has("vat_tab"):
+				# A tab of where the things are worn chosen (CraftPanel._wear_tabs).
+				main.hud.bag.craft._wear_tabs.pick(shot.vat_tab)
+				for i in 5:
+					await process_frame
 			if shot.get("shut", false) and main.hud.bag.visible:
 				main.hud.toggle_bag()
 			if shot.get("shut", false):

@@ -186,7 +186,9 @@ func _test_slopes() -> void:
 			steep = maxf(steep, p.distance_to(prev))
 		prev = p
 		if p.x > 4.2 and p.x < 4.45:
-			climbed = climbed and p.y > 1.3 and p.y < 1.995
+			# On the ramp the feet stand on it, not over it (the user's report of 2026-11-29: on a
+			# roof the player hung over it, Body.FEET).
+			climbed = climbed and absf(p.y - w.ground_height(p.x, p.z)) < 0.1 and p.y < 1.995
 	_check(climbed and is_equal_approx(player.position.y / WorldData.CELL, 2.0), "walking up a ramp needs no jump")
 	_check(flat > 0.0 and steep <= flat * 1.1, "up a ramp the body goes no faster along the ground than on the flat")
 	_check(player.position.x / WorldData.CELL < 5.6, "a two-cell cliff stops the walker")

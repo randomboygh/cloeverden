@@ -33,6 +33,7 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 
 const COLUMNS := 8
 ## The most cells of recipes made in one refresh (see refresh_now).
@@ -66,6 +67,9 @@ var _take_up: Button
 var _fire: Button
 var _destroy: Button
 var _tabs: IconTabs
+## At a dye vat, in place of the kinds: tabs of where the things are worn (head, body...),
+## «Все» first (the user's ask, 2026-11-29).
+var _wear_tabs: IconTabs
 var _stations: HBoxContainer
 ## How many stations fit the line of «Сделать» (see fit_width).
 var _stations_fit := 6
@@ -179,6 +183,10 @@ func _ready() -> void:
 	_tabs = IconTabs.new()
 	_tabs.picked.connect(func(_k: String) -> void: refresh_now())
 	middle.add_child(_tabs)
+	_wear_tabs = IconTabs.new()
+	_wear_tabs.picked.connect(func(_k: String) -> void: refresh_now())
+	_wear_tabs.visible = false
+	middle.add_child(_wear_tabs)
 	var cells := VBoxContainer.new()
 	cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.add_child(cells)
@@ -385,6 +393,7 @@ func refresh_now() -> void:
 	_show_head()
 	var vat := _at_vat()
 	_tabs.visible = not vat
+	_wear_tabs.visible = vat
 	_make.visible = not vat
 	_vat_line.visible = vat
 	for cell in _vat_cells:
@@ -459,6 +468,28 @@ func refresh_now() -> void:
 	_fit_list()
 	if on_layout.is_valid():
 		on_layout.call()
+
+
+## The tabs of a dye vat (_wear_tabs): «Все» ("") first, then where the things of the bag
+## that can be dyed are worn, of those in `worn` (slot -> true), in the order of the
+## person panel's slots; each with the picture of the first thing worn there that can be
+## dyed. The keys, pictures and names for IconTabs.set_tabs.
+static func wear_kinds(worn: Dictionary) -> Array:
+	var keys := [""]
+	var icons := {"": UiStyle.icon("all")}
+	var names := {"": "[all]"}
+	for k: String in PersonPanel.LEFT + PersonPanel.RIGHT:
+		if not worn.has(k) or not PersonPanel.TITLES.has(k):
+			continue
+		keys.append(k)
+		names[k] = PersonPanel.TITLES[k]
+		icons[k] = UiStyle.icon("all")
+		for id: String in Items.IDS:
+			if Items.dyeable(id) and Items.wear_on(id) == k:
+				icons[k] = ItemIcons.of_item(id)
+				break
+	# A thing that can be dyed and is worn nowhere has no tab of its own: «Все» shows it.
+	return [keys, icons, names]
 
 
 ## Recipes `known` by the kind of what they make, in the order of Items.CATEGORIES
@@ -571,8 +602,15 @@ func _at_vat() -> bool:
 func _show_vat() -> void:
 	var inv = game.character.inventory
 	var slots := []
+	var worn := {}
 	for i in inv.slots.size():
 		if inv.slots[i] != null and Items.dyeable(inv.slots[i][0]):
+			worn[Items.wear_on(inv.slots[i][0])] = true
+	var tabs := wear_kinds(worn)
+	_wear_tabs.set_tabs(tabs[0], tabs[1], tabs[2])
+	for i in inv.slots.size():
+		if inv.slots[i] != null and Items.dyeable(inv.slots[i][0]) \
+				and (_wear_tabs.chosen == "" or Items.wear_on(inv.slots[i][0]) == _wear_tabs.chosen):
 			slots.append(i)
 	_empty.text = "[nothing_in_the_bag_can_be]"
 	_empty.visible = slots.is_empty()
@@ -868,6 +906,7 @@ func _fit_list() -> bool:
 		h = rows * row - 4
 	# As many kinds on the left as fit beside ROWS rows of cells.
 	_tabs.fit_height(ROWS * row - 4)
+	_wear_tabs.fit_height(ROWS * row - 4)
 	if h == _scroll.custom_minimum_size.y:
 		return false
 	_scroll.custom_minimum_size.y = h
