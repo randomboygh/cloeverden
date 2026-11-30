@@ -564,7 +564,12 @@ func brush_record() -> Dictionary:
 ## with a torch in hand, dig once all round is gathered), else what the hand's tool is for.
 func action_name() -> String:
 	if game.build.on:
-		return "[stop]" if game.build.auto else ("[level]" if game.build.kind == "flatten" else "[build]")
+		if game.build.auto:
+			return "[stop]"
+		# Blocks the eraser marked are taken down first (Plans.build): «Разобрать».
+		if game.plans.taking_down(game.actions, game.character):
+			return "[take_down]"
+		return "[level]" if game.build.kind == "flatten" else "[build]"
 	if game.farm.on:
 		return game.farm.button_name()
 	match use_of():
@@ -970,7 +975,12 @@ func placed_at(pos: Vector2) -> Dictionary:
 	for e: Dictionary in game.placed.things + game.placed.lights:
 		if game.placed.center(e).distance_to(me) > WorldActions.HAND_REACH:
 			continue
-		var cells: Array[Vector3i] = [e.cell] if Placed.is_light(e) else game.placed.volume_of(e.item, e.cell, int(e.get("turn", 0)))
+		# Never `typed = [..] if c else typed`: the untyped literal aborts the function, so a
+		# light within reach left every thing untouchable in the build mode (the user's report,
+		# 2026-11-29: nothing is taken up or moved).
+		var cells: Array[Vector3i] = [e.cell]
+		if not Placed.is_light(e):
+			cells = game.placed.volume_of(e.item, e.cell, int(e.get("turn", 0)))
 		for c: Vector3i in cells:
 			if c.y > top:
 				continue

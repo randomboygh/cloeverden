@@ -399,6 +399,13 @@ func _test_requests() -> void:
 	_check(net.request(Protocol.PROP_MOVE, [cell, Vector3i(30, 2, 30), 1]).value == false and not placed.at(cell).is_empty(),
 		"not out of reach")
 	placed.at(cell).items.remove("resources:stone", 1)
+	# The eraser's stroke over it takes it into the bag (Requests._take_things_in, 2026-11-30).
+	var chests: int = a.inventory.count("tools:chest")
+	_check(net.request(Protocol.PLAN, ["plane", cell, cell + Vector3i(1, 0, 1), 1, 1, true, 0]).value == 1
+		and placed.at(cell).is_empty() and a.inventory.count("tools:chest") == chests + 1,
+		"the eraser takes a thing set down in its box into the bag")
+	a.inventory.remove("tools:chest", 1)
+	placed.put("tools:chest", cell, null, true, -1.0, null, 1)
 	events.clear()
 	_check(net.request(Protocol.BAG_MOVE, [null, 0, Vector3i(20, 2, 20)]).value == null, "a chest at an empty cell is nobody's")
 	# A bag lying in the bag is named by its slot: things go in and out of it there.

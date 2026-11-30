@@ -46,7 +46,9 @@ func _process(delta: float) -> void:
 		thaw = _near_fires(game.player.position)
 	holes.resize(HOLES)
 	thaw.resize(THAWS)
-	var fish: Array[ShaderMaterial] = game.creatures.fish_materials() if game.creatures != null else []
+	var fish: Array[ShaderMaterial] = []
+	if game.creatures != null:
+		fish = game.creatures.fish_materials()
 	var fresh := fish.size() != _fish.size() or (not fish.is_empty() and fish[0] != _fish[0])
 	ice = snappedf(ice, 0.02)
 	if not fresh and holes == _holes and thaw == _thaw and ice == _ice:

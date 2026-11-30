@@ -160,6 +160,7 @@
 # src/client/input/controls.gd
 "[stop]": "Стоп"
 "[level]": "Выровнять"
+"[take_down]": "Разобрать"
 "[build]": "Строить"
 "[work]": "Работать"
 "[plant]": "Сажать"

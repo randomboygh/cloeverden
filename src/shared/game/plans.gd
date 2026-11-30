@@ -340,17 +340,33 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 		# takes only the ghost of the earth (soil): a floor drawn below stays.
 		var figure := erase_box(kind, a, b, height, near, thick)
 		var ys := Vector2i(figure[0].y, figure[-1].y) if not figure.is_empty() else Vector2i.ZERO
+		# Blocks players built in the box with no ghost on them are marked to be taken down
+		# (CUT: the action button digs them out into the bag, from the top; the user's ask,
+		# 2026-11-30: the eraser takes off the blueprint and what is built alike).
+		var down: Array = []
 		for c in erase_box(kind, a, b, height, near, thick, level):
 			var over := c.y < ys.x or c.y > ys.y
 			if cells.has(c) and not is_mark(cells[c]) and (not over or is_earth(cells[c])):
 				box.append(c)
 			if over:
 				continue
+			if not cells.has(c) and takes_down(actions, who, c):
+				down.append(c)
 			var t := thing_at(c)
 			if not t.is_empty() and (actions == null or actions.territory_allows(who, t.cell, "build")):
 				drop_thing(t)
 				things_gone += 1
-		return erase(actions, who, box) + things_gone
+		var gone := erase(actions, who, box) + things_gone
+		var room := MAX_CELLS - cells.size()
+		if down.size() > room:
+			who.nag("plan_full", "[too_many_blueprints]")
+			down = down.slice(0, maxi(0, room))
+		for c: Vector3i in down:
+			cells[c] = CUT
+			forms.erase(c)
+		if not down.is_empty():
+			changed.emit(down, CUT)
+		return gone + down.size()
 	if kind == "flatten":
 		return _flatten(actions, who, a, b)
 	var block := Mat.index(Items.get_item(item).get("place", ""))
@@ -597,6 +613,28 @@ func _built(actions, c: Vector3i) -> bool:
 	var m: int = w.get_cell(c.x, c.y, c.z)
 	return m != Mat.AIR and m != Mat.WATER and m != Mat.LEAVES and not Mat.can_slope(m) \
 			and not w.is_natural(c.x, c.y, c.z) and actions.tree_of(c) == null
+
+
+## Whether the eraser marks the block in cell `c` to be taken down (draw with `erase_it`): a
+## block players built (_built: not loose ground, not natural, not a tree's) with no ghost
+## on it, not a thing's cell (a door's, a ladder's: things are left), where `who` may build.
+func takes_down(actions, who, c: Vector3i) -> bool:
+	if actions == null or cells.has(c) or c.y < 1 or not actions.world.in_bounds(c.x, c.y, c.z):
+		return false
+	var w = actions.world
+	if w.blockers.has(c) or w.ladders.has(c) or not _built(actions, c):
+		return false
+	return actions.territory_allows(who, c, "build")
+
+
+## Whether the action button of `who` takes a block down now (the eraser's mark on a block
+## players built within reach, takes_down; build digs those first): its label «Разобрать».
+func taking_down(actions, who) -> bool:
+	for c: Vector3i in near(who):
+		if cells[c] == CUT and actions != null and not actions.world.is_natural(c.x, c.y, c.z) \
+				and actions.world.get_cell(c.x, c.y, c.z) != Mat.AIR:
+			return true
+	return false
 
 
 ## Whether cell `c` is ground: natural ground, loose ground players put (a dip filled), or
@@ -1078,7 +1116,8 @@ func _dig_out(actions, who, c: Vector3i, keep := false) -> Dictionary:
 	if not actions.territory_allows(who, c, "build"):
 		return {}
 	var swing: float = actions.cell_swing(Tools.of(tool), c)
-	var done: Dictionary = actions.dig(who, [c] as Array[Vector3i], swing, tool)
+	# A block players built (marked by the eraser) goes into the bag; the ground dug falls.
+	var done: Dictionary = actions.dig(who, [c] as Array[Vector3i], swing, tool, not w.is_natural(c.x, c.y, c.z))
 	if done.is_empty():
 		return {"swing": actions.IDLE_SWING}
 	if not keep:

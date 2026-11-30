@@ -3,7 +3,10 @@
 Part of [The character: bag, strengths, skills, body, death, sprite](../character.md). The body on the grid, the server's and the client's character, the player and other players on screen.
 
 - `src/shared/game/body.gd` — the body on the grid: `step(at, delta, jump)` (a longer `delta` is walked in
-  steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`) and steps, water and
+  steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
+  slope the body stands at the slope's height under its feet, `FEET` round its middle, not at its highest point under
+  the whole body, and with the feet on a slope the ground round counts lower by how far it is from them, `_soft`,
+  `_off_feet`, so it walks onto a ridge or a hill's flat top smoothly; 2026-11-30, it hung over a roof) and steps, water and
   swimming, the bark of a trunk thicker than its cell in the cells beside and across its corners
   (`WorldData._bark_touched`, an octagon as drawn), the wood of the trees drawn in 3D (its cells stop nothing and are
   not stood on, `WorldData.drawn_wood`): the trunk of a standing tree of a species with looks, the stump it leaves and

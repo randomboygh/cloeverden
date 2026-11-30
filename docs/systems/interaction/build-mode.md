@@ -48,7 +48,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   stroke begins at the block or ghost under the finger, `_replace_stroke`, takes the box of the figure (a plane
   for «flatten»), lights the blocks it will mark, `replaced_cells`, and sends `PLAN` with the 9th flag;
   the stroke (`start_stroke`, `show_stroke` — light cells will stand, red ones are inside blocks or over a
-  void, when erasing a red box and the ghost in it above blueprints; `end_stroke` — `PLAN`);
+  void, when erasing a box of the figure as high as set, red over the ghost in it and the blocks built it will mark
+  to be taken down, `Plans.takes_down`; the earthwork's levels under it are erased too but not framed; `end_stroke` — `PLAN`);
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of

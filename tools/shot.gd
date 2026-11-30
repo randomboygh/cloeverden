@@ -1330,7 +1330,8 @@ func _run() -> void:
 			# A dye vat by the player, opened: things of the bag to dye anew (the tunic dyed
 			# pink), dyes and ash.
 			var inv = main.host.player.inventory
-			for id: String in ["tools:fiber_tunic", "tools:linen_shirt", "tools:shell_beads", "tools:bandana"]:
+			for id: String in ["tools:fiber_tunic", "tools:linen_shirt", "tools:shell_beads", "tools:bandana"] \
+					+ shot.get("vat_more", []):
 				inv.add(id, 1)
 			for i in inv.slots.size():
 				if inv.slots[i] != null and inv.slots[i][0] == "tools:fiber_tunic":
@@ -1346,6 +1347,11 @@ func _run() -> void:
 				if e.item == "plants:dye_vat" and not shot.get("shut", false):
 					main.hud.open_prop(e)
 					break
+			if shot.has("vat_tab"):
+				# A tab of where the things are worn chosen (CraftPanel._wear_tabs).
+				main.hud.bag.craft._wear_tabs.pick(shot.vat_tab)
+				for i in 5:
+					await process_frame
 			if shot.get("shut", false) and main.hud.bag.visible:
 				main.hud.toggle_bag()
 			if shot.get("shut", false):
@@ -1433,7 +1439,10 @@ func _run() -> void:
 				main.build.next_mode()
 			var feet := Vector3i((main.player.position / CELL).floor())
 			var s := {"plan": main.build.kind, "first": feet + Vector3i(-6, 0, -9), "last": feet + Vector3i(-6, 0, -1)}
-			if shot.build_mode == "erase":
+			if shot.build_mode == "erase" and shot.get("erase_wall", false):
+				# Along the room's brick wall, as replacing does: the blocks built marked to be taken down.
+				s = {"plan": "line", "first": feet + Vector3i(-8, 0, -7), "last": feet + Vector3i(-2, 0, -7)}
+			elif shot.build_mode == "erase":
 				s = {"plan": "line", "first": feet + Vector3i(-5, 0, -9), "last": feet + Vector3i(0, 0, -9)}
 			elif shot.build_mode == "replace":
 				# Along the brick wall north of the room's corner (places.build_room).
@@ -1530,6 +1539,11 @@ func _run() -> void:
 					print("pick: chosen %s, picking %s" % [main.build.chosen(), main.build.picking])
 			if shot.has("replace"):
 				await _replace_wall(shot.replace, s)
+			if shot.get("erase_send", false):
+				# The eraser's stroke sent (Plans.draw with erase_it): the wall's blocks marked.
+				main.net.request(load("res://src/shared/net/protocol.gd").PLAN, [s.plan, s.first, s.last,
+					main.build.height, 1, true, 0, main.build.levels()])
+				await _wait_ms(1200)
 			if shot.has("tap_thing"):
 				await _tap_thing(shot.tap_thing, feet)
 			if shot.has("press"):
@@ -1564,7 +1578,7 @@ func _run() -> void:
 			if shot.has("opening"):
 				await _move_opening(shot.opening, feet)
 			if shot.has("press") or shot.has("lone") or shot.has("opening") or shot.has("ghosts") or shot.has("undo") or shot.has("need") \
-					or shot.has("pick") or shot.has("replace") or shot.has("tap_thing"):
+					or shot.has("pick") or shot.has("replace") or shot.has("tap_thing") or shot.has("erase_wall"):
 				# The toasts of the recipes the things put into the bag taught, off the view.
 				main.hud._toasts.clear()
 				for i in 3:

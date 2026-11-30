@@ -451,6 +451,12 @@ const SHOTS := {
 		"touch": true, "hide": ["chunks: grass"], "replace": "marked"},
 	"build-replace-built": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "replace", "stroke": false,
 		"touch": true, "hide": ["chunks: grass"], "replace": "built"},
+	# The eraser along the brick wall (2026-11-30): the frame as high as set, the blocks built in it red,
+	# then marked to be taken down by the action button.
+	"build-erase-built-stroke": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "erase", "erase_wall": true,
+		"touch": true, "hide": ["chunks: grass"], "height": 2},
+	"build-erase-built-marked": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "erase", "erase_wall": true,
+		"stroke": false, "erase_send": true, "touch": true, "hide": ["chunks: grass"], "height": 2},
 	"build-lone-stairs": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "draw", "stroke": false,
 		"touch": true, "hide": ["chunks: grass"], "form": 3, "lone": [3, Vector3i(-3, 0, -3), 2]},
 	"build-lone-stairs-turned": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "draw", "stroke": false,
@@ -1265,6 +1271,11 @@ const SHOTS := {
 		"plants:dye_blue", "plants:dye_purple"], "dye": "plants:dye_blue", "room": 9},
 	# A dye vat opened with things to dye anew, dyes and ash in the bag (the tunic dyed pink).
 	"vat": {"time": 0.42, "season": 1, "touch": true, "vat": true},
+	# The vat's tabs of where the things are worn (2026-11-30): all of them, and the legs alone.
+	"vat-tabs": {"time": 0.42, "season": 1, "touch": true, "vat": true,
+		"vat_more": ["tools:leg_wraps", "tools:bast_shoes", "tools:bracelet", "tools:leather_hat", "tools:kilt"]},
+	"vat-tabs-legs": {"time": 0.42, "season": 1, "touch": true, "vat": true,
+		"vat_more": ["tools:leg_wraps", "tools:bast_shoes", "tools:bracelet", "tools:leather_hat", "tools:kilt"], "vat_tab": "legs"},
 	"vat-world": {"time": 0.42, "season": 1, "touch": true, "vat": true, "shut": true},
 	"craft-unknown": {"time": 0.42, "season": 1, "touch": true, "craft": true, "unknown": true},
 	"craft-free": {"time": 0.42, "season": 1, "touch": true, "craft": true, "unknown": true, "free": true},
@@ -1701,6 +1712,8 @@ const SHOTS := {
 	"ground-manor-upper-floor": {"time": 0.42, "season": 1, "at": [73, -84], "y": 27, "hide": ["chunks: grass"], "cut": 2},
 	# The manor's study with its bookcases (2026-11-29).
 	"ground-manor-study": {"time": 0.42, "season": 1, "at": [79, -81], "y": 27, "hide": ["chunks: grass"], "cut": 2},
+	# The player dropped onto the manor's roof: the feet on its ramps, not over them (Body.FEET, 2026-11-30).
+	"ground-manor-roof-stand": {"time": 0.42, "season": 1, "at": [70, -85], "y": 40, "xray": false, "hide": ["chunks: grass"], "turn": 1},
 	"ground-manor-back": {"time": 0.42, "season": 1, "at": [68, -92], "hide": ["chunks: grass"]},
 	"ground-manor-roof": {"time": 0.42, "season": 1, "at": [75, -72], "xray": false, "turn": 1, "hide": ["chunks: grass"]},
 	"ground-manor-gate": {"time": 0.42, "season": 1, "at": [84, -58], "hide": ["chunks: grass"]},
