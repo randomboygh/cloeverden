@@ -435,8 +435,16 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 					await _go(camp)
 	var inv = main.host.player.inventory
 	var before: int = inv.count(r.makes)
+	# A recipe of some seasons only (a snowman in winter, Crafting.in_season) is started in
+	# the first of them, as a player waits for it: the clock is set to it for the start.
+	var clock = main.session.clock
+	var own_season: int = clock.season
+	if not Crafting.in_season(r, own_season):
+		clock.season = Crafting.SEASON_IDS.find(r.seasons[0])
 	var why: String = main.host.workshop.why_not(r)
-	if main.host.workshop.start(r, times) < times:
+	var started: int = main.host.workshop.start(r, times)
+	clock.season = own_season
+	if started < times:
 		return _fail("%s cannot be started at the camp: %s" % [r.title, why])
 	var frames := 0
 	while not main.host.workshop.queue.jobs.is_empty() and frames < 600:
