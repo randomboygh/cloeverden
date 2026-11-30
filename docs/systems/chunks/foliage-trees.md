@@ -16,7 +16,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the chunk mesher leaves its log cell undrawn, and so the pieces of wood lying in the woods (`Growth.piece_look`).
   A standing tree that is a stump after a chunk's rebuild falls: `ChunkStreamer._apply_trees` keeps each chunk's
   standing trees (`TreeVolumes.standing`: a column's look and foot) and hands the ones gone to `TreeHits.fall`
-  (below). The wood it leaves (`Props.show_drops`) waits until it lands (`TreeHits.landing`, `DROPS_HOLD_MS` at
+  (below); its light is worked out anew as it turns over (a lying conifer's fronds by the crown's tilt up again over
+  their way round, else the whole crown went dark). The wood it leaves (`Props.show_drops`) waits until it lands (`TreeHits.landing`, `DROPS_HOLD_MS` at
   most). A struck tree sheds leaves of its own shape and colours (`TreeHits.LEAF_SHAPES`, `particle.gdshader`
   `frames`/`rows`). Until step 6 of the pseudo-3D trees (2026-11-30) the trees, their stumps and the pieces were
   drawn as pictures from 8 sides (`tree_sprites.gd`, `tree.gdshader`, `tree_shadow.gdshader`,
