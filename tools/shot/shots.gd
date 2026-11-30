@@ -451,6 +451,12 @@ const SHOTS := {
 		"touch": true, "hide": ["chunks: grass"], "replace": "marked"},
 	"build-replace-built": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "replace", "stroke": false,
 		"touch": true, "hide": ["chunks: grass"], "replace": "built"},
+	# The eraser along the brick wall (2026-11-30): the frame as high as set, the blocks built in it red,
+	# then marked to be taken down by the action button.
+	"build-erase-built-stroke": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "erase", "erase_wall": true,
+		"touch": true, "hide": ["chunks: grass"], "height": 2},
+	"build-erase-built-marked": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "erase", "erase_wall": true,
+		"stroke": false, "erase_send": true, "touch": true, "hide": ["chunks: grass"], "height": 2},
 	"build-lone-stairs": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "draw", "stroke": false,
 		"touch": true, "hide": ["chunks: grass"], "form": 3, "lone": [3, Vector3i(-3, 0, -3), 2]},
 	"build-lone-stairs-turned": {"time": 0.4, "season": 1, "build_room": true, "build_mode": "draw", "stroke": false,

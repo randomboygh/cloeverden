@@ -22,6 +22,7 @@ func run() -> void:
 	_test_flatten()
 	_test_earthwork()
 	_test_replace()
+	_test_take_down()
 	_test_ghost_things()
 	_test_ghost_campfire()
 	_test_undo()
@@ -573,6 +574,48 @@ func _test_replace() -> void:
 	_check(who.inventory.count("materials:brick") == 7 and plans.cells.is_empty(),
 		"the old blocks went to the bag, the ghost over the wall built too: %d %s"
 		% [who.inventory.count("materials:brick"), plans.cells])
+
+
+## The eraser takes off the ghost and marks the blocks built in its box to be taken down
+## (the user's ask, 2026-11-30): natural ground is left, the action button digs them out
+## into the bag, and erasing the marks takes them off again.
+func _test_take_down() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+			w.set_natural(x, 1, z, true)
+	var planks := Mat.index(PLANKS)
+	# A planks wall two high along z 10, x 10..12; a natural stone at x 13; a ghost at x 14.
+	for x in range(10, 13):
+		for y in [2, 3]:
+			w.set_cell(x, y, 10, planks)
+	w.set_cell(13, 2, 10, Mat.STONE)
+	w.set_natural(13, 2, 10, true)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var plans := Plans.new()
+	actions.plans = plans
+	var who := Who.new()
+	who.position = Vector3(12.5, 2.0, 12.5) * WorldData.CELL
+	who.item = PLANKS
+	plans.cells[Vector3i(14, 2, 10)] = PLANKS
+	var n := plans.draw(actions, who, "line", Vector3i(10, 2, 10), Vector3i(14, 2, 10), 2, 1, true)
+	var marked := plans.cells.keys().filter(func(c: Vector3i) -> bool: return plans.cells[c] == Plans.CUT)
+	_check(marked.size() == 6 and not plans.cells.has(Vector3i(14, 2, 10)) and not plans.cells.has(Vector3i(13, 2, 10))
+		and not plans.cells.has(Vector3i(10, 1, 10)) and n == 7,
+		"the eraser takes the ghost off and marks the built blocks, not the natural stone: %d %s" % [n, plans.cells])
+	who.inventory.add("tools:stone_axe", 1)
+	who.inventory.add("tools:stone_pickaxe", 1)
+	for i in 20:
+		plans.build(actions, who)
+	_check(w.get_cell(10, 2, 10) == Mat.AIR and w.get_cell(12, 3, 10) == Mat.AIR and w.get_cell(13, 2, 10) == Mat.STONE
+		and plans.cells.is_empty() and who.inventory.count(PLANKS) == 6,
+		"the action button takes the marked blocks down into the bag: %d %s" % [who.inventory.count(PLANKS), who.inventory.slots])
+	w.set_cell(10, 2, 10, planks)
+	plans.draw(actions, who, "line", Vector3i(10, 2, 10), Vector3i(10, 2, 10), 1, 1, true)
+	plans.draw(actions, who, "line", Vector3i(10, 2, 10), Vector3i(10, 2, 10), 1, 1, true)
+	_check(plans.cells.is_empty() and w.get_cell(10, 2, 10) == planks, "erased again, the mark goes and the block stays")
 
 
 ## Doors, windows and furniture set down by the blueprint (the user's picks, 2026-11-26,

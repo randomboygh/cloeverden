@@ -34,6 +34,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   has its dips filled, a fence takes the ground as it lies; `sort` takes it so the cells in the ground fit and
   those over soil do not hang), `draw` (draws or, with `erase`, erases the ghost in the whole box of the figure,
   `erase_box`; with `level` the box reaches `FLAT_DOWN` under the figure but takes only the earth's ghost there, `is_earth`;
+  in the figure's box the blocks players built with no ghost on them are marked `CUT`, `takes_down` (not natural
+  ground, not a thing's cell), and `build` digs them out from the top into the bag, `WorldActions.dig` `to_bag`
+  (2026-11-30: the eraser takes off the blueprint and what is built alike; erased again, the mark goes);
   with `replace_it` — `replace`, idea 6 of 2026-11-26: in the box every block players built of another material,
   `replaceable` — not natural, not a tree's, no thing in it, becomes a ghost of the block in the hand keeping its
   form, and ghost blocks of another material there are repainted; `build` swaps such a block in one work, from

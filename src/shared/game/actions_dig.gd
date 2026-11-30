@@ -103,8 +103,10 @@ func dig_targets(who, order: Array[Vector3i], t: Dictionary, n := -1) -> Array[V
 
 ## Digs `cells` in one swing of `swing` seconds; what they give (their item, now and
 ## then their bonus) falls under them. The tool in hand wears, or tool `wear` of the bag
-## when given (flattening digs with the best tool there, Plans.best_tool).
-func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null) -> Dictionary:
+## when given (flattening digs with the best tool there, Plans.best_tool). With `to_bag` the
+## cells' item goes into the bag of `who` (laid down when it is full) instead: a block the
+## eraser marked taken down (Plans.build).
+func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag := false) -> Dictionary:
 	var dry: Array[Vector3i] = []
 	for c in _allowed(who, cells, "build"):
 		if not water_holds(c):
@@ -140,7 +142,9 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null) -> Dic
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 		var rec: Dictionary = Mat.RECORDS[was]
 		for id in ["" if rubble else Items.dug[was], rec.bonus if randf() < rec.bonus_chance else ""]:
-			if id != "":
+			if id != "" and to_bag:
+				Inventory.give_or_lay(who, id, 1, 0, Inventory.NORMAL, "", true)
+			elif id != "":
 				world.heap_drop(id, at, 1, randf() * TAU, q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
 		# A find now and then in a cell the world grew (an ammonite in stone), never in

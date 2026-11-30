@@ -96,10 +96,15 @@ func show_stroke(s: Dictionary) -> void:
 			game.player.position.z), thick)
 		var ys := Vector2i(figure[0].y, figure[-1].y) if not figure.is_empty() else Vector2i.ZERO
 		for c in cells:
-			# Over and under the figure only the ghost of its earth goes (Plans.draw).
-			if game.plans.cells.has(c) and (c.y >= ys.x and c.y <= ys.y or Plans.is_earth(game.plans.cells[c])):
+			var inside := c.y >= ys.x and c.y <= ys.y
+			# Over and under the figure only the ghost of its earth goes (Plans.draw); in it
+			# the blocks built are marked to be taken down (Plans.takes_down).
+			if game.plans.cells.has(c) and (inside or Plans.is_earth(game.plans.cells[c])) \
+					or inside and game.plans.takes_down(game.actions, game.character, c):
 				gone.append(c)
-		game.cursor.show_boxes([], gone, cells)
+		# The frame is the figure's box, as high as set (the user's report, 2026-11-30: it
+		# reached the earthwork's levels under it too and stood much taller).
+		game.cursor.show_boxes([], gone, figure)
 		return
 	if kind == "flatten":
 		# The level the ground is brought to.

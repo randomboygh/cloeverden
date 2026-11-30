@@ -58,6 +58,28 @@ VARYING = re.compile(r"^\s*varying\s+(?:(?:flat|smooth|lowp|mediump|highp)\s+)*(
 VARYING_SLOTS = {"mat2": 2, "mat3": 3, "mat4": 4}
 
 
+# `var a: Array[T] = x if c else []` (or `a = ... if ... else ...` into a typed array): the
+# untyped side aborts the function silently in the game (CLAUDE.md gotchas; 2026-11-30 it
+# made every placed thing untouchable in the build mode).
+TYPED_TERNARY = re.compile(r"\bvar\s+\w+\s*:\s*Array\[\w+\]\s*=(.*)")
+
+
+def typed_ternary(line: str) -> bool:
+    """Whether `line` sets a typed array from a top-level `x if c else y` (TYPED_TERNARY)."""
+    m = TYPED_TERNARY.search(line)
+    if not m:
+        return False
+    depth = 0
+    rest = m.group(1).split("#")[0]
+    for i, ch in enumerate(rest):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif depth == 0 and rest.startswith(" if ", i):
+            return True
+    return False
+
 def tracked() -> list[pathlib.Path]:
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, check=True).stdout
     return [ROOT / p for p in out.decode().split("\0") if p]
@@ -91,6 +113,8 @@ def main() -> int:
                 if PRINT.search(line) and path.as_posix().startswith(str(ROOT / "src")) \
                         and path.parent.name != "log" and not line.lstrip().startswith("#"):
                     bad(path, n, "prints by hand: the journal (src/shared/log/journal.gd) keeps and prints the game's lines")
+                if typed_ternary(line) and not line.lstrip().startswith("#"):
+                    bad(path, n, "a typed array set from `x if c else y`: an untyped side aborts the function at run time; set it, then change it under `if`")
                 if re.match(r"\s*class_name\s", line):
                     bad(path, n, "class_name: scripts are found by preload paths, not global names")
                 for m in LOAD.finditer(line):

@@ -472,8 +472,8 @@ func refresh_now() -> void:
 
 ## The tabs of a dye vat (_wear_tabs): «Все» ("") first, then where the things of the bag
 ## that can be dyed are worn, of those in `worn` (slot -> true), in the order of the
-## person panel's slots; each with the picture of the first thing worn there that can be
-## dyed. The keys, pictures and names for IconTabs.set_tabs.
+## person panel's slots; each with the picture of that slot when empty. The keys, pictures and
+## names for IconTabs.set_tabs.
 static func wear_kinds(worn: Dictionary) -> Array:
 	var keys := [""]
 	var icons := {"": UiStyle.icon("all")}
@@ -483,11 +483,8 @@ static func wear_kinds(worn: Dictionary) -> Array:
 			continue
 		keys.append(k)
 		names[k] = PersonPanel.TITLES[k]
-		icons[k] = UiStyle.icon("all")
-		for id: String in Items.IDS:
-			if Items.dyeable(id) and Items.wear_on(id) == k:
-				icons[k] = ItemIcons.of_item(id)
-				break
+		# The picture of the person panel's empty slot, at full brightness (the user's pick, 2026-11-30).
+		icons[k] = ItemIcons.picture("slot_" + k)
 	# A thing that can be dyed and is worn nowhere has no tab of its own: «Все» shows it.
 	return [keys, icons, names]
 
