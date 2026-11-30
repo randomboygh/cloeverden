@@ -33,7 +33,7 @@ publishing, which waits for everything). The fast ones fail first.
 | `pc` | the Windows and Linux export; the artifacts `survivium-windows`, `survivium-linux` | ~1 min | yes (for publishing) |
 | `android` | the Android APK (arm64), signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `survivium-android` | ~2 min | yes (for publishing) |
 | `smoke (desktop / phone / upright)` | the web build in headless Chrome (`tests/browser_smoke.mjs`); the phones draw the lightest preset (`?quality=0`, `Settings.use_page_quality`), the desktop the default picture | 1–4 min | yes, when it runs |
-| `release` | only `main`: the GitHub release `v<stage>.<PR>` with the notes of `tools/release_notes.py` (the «What's new» lines since the last release) and the APK and PC builds; the same files into the prereleases `android-latest`, `pc-latest`; no release for docs only; deletes all but the 50 newest and each stage's last ([Releases](#releases)) | seconds | — |
+| `release` | only `main`: the GitHub release `v<stage>.<PR>` with the notes of `tools/release_notes.py` (the «What's new» lines since the last release) and the APK and PC builds; no release for docs only; deletes all but the 50 newest and each stage's last ([Releases](#releases)) | seconds | — |
 | `deploy` | only `main`: the web build to GitHub Pages, one deploy at a time (`concurrency: pages`) and only of `main`'s newest build: its newest commit, or one followed only by docs merges (they build nothing); an older run finishing late or rerun leaves Pages alone | seconds | — |
 
 «Blocks» here means: `release` and `deploy` wait for its success, and by the project's rule a PR is merged
@@ -64,10 +64,8 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 - **Latest.** The release of the newest merge into main is marked "Latest" explicitly (`--latest=true`), whatever
   its number: a PR opened early and merged late (#603 after #623) has the smaller number but is the newest
   build. "Newer" goes by the history (`git tag --contains HEAD`); a run finishing after the run of a later
-  merge (main's runs are never cancelled) makes its release without the mark and leaves the rolling
-  prereleases alone. The notes go from the release tag nearest in the history, not the highest number.
-- **Rolling prereleases.** `android-latest` and `pc-latest` keep older links working: the same files as the
-  newest release, their tags moved to its commit.
+  merge (main's runs are never cancelled) makes its release without the mark. The notes go from the release tag nearest in the history, not the highest number.
+- **No rolling prereleases.** `android-latest` and `pc-latest` are gone (user pick 2026-11-30); the newest build is `releases/latest`.
 - A rerun of a main run edits its release (notes and files) instead of failing.
 - **No release for docs only.** A merge into `main` that changed only docs since the release marked Latest builds
   nothing and makes no release ([When it runs](#when-it-runs)); its «What's new» lines go into the next

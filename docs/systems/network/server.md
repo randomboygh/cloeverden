@@ -121,7 +121,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   --path . -- --server [--port N] [--world <folder>] [--seed N] [--players N] [--password <word>]
   [--config <file>] [--tunnel] [--real-weather]` (from a PC build — `Survivium.console.exe --headless --
   --server` on Windows, a wrapper shows the log in the terminal, or `./Survivium.x86_64 --headless -- --server`
-  on Linux; the builds are the release `pc-latest`, [testing.md](../testing.md)); `main.gd` on `--server` first
+  on Linux; the builds are the newest release, [testing.md](../testing.md)); `main.gd` on `--server` first
   thing goes to this scene by a string path (`change_scene_to_file`, deferred: in `_ready` the tree is busy),
   having built nothing of the client. It opens the world like the game: a save under `user://saves` (bundles
   `Mods.of_world`, materials `Mat.remap`, the clock `sky`, things `placed`; a save whose bundles are not all
