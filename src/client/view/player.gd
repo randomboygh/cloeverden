@@ -139,9 +139,11 @@ var bed_head := Vector2i.ZERO
 ## screen, and lying along it (head up or down, its frame taller).
 const LYING_FORWARD := 0.8
 const LYING_ALONG_FORWARD := 1.0
-## How far towards the viewer a sitting body is drawn, in cells: on a stool it shows in
-## front of the seat, not behind it.
-const SITTING_FORWARD := 0.5
+## How far over its feet a sitting body is drawn, in cells: down onto the seat from the
+## block of a chair it sits on (Placed.seat_drop, below 0), up onto the bench of its vessel
+## (Boats.bench_high); set by its owner (Main, Others). It sits where it is, not nearer the
+## viewer: what is drawn in front of it is by depth alone.
+var sit_high := 0.0
 ## How much nearer the camera than a stump a figure standing on the stump's top is drawn (world units of
 ## depth, over the trees' DEPTH_TIE, tree_volume.gdshader).
 const STUMP_LIFT := 0.06
@@ -461,12 +463,12 @@ func place_sprite() -> void:
 		_use(_build.target)
 		_build = null
 	var drawn_at := position
-	if anim == "sleep" or anim == "sit":
-		var forward := SITTING_FORWARD
-		if anim == "sleep":
-			var way := drawn_facing()
-			forward = LYING_ALONG_FORWARD if way == "n" or way == "s" else LYING_FORWARD
+	if anim == "sleep":
+		var way := drawn_facing()
+		var forward := LYING_ALONG_FORWARD if way == "n" or way == "s" else LYING_FORWARD
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * forward * CELL
+	elif anim == "sit":
+		drawn_at.y += sit_high * CELL
 	sprite.global_position = PixelView.snap(drawn_at)
 	_fit_cull(drawn_at.y)
 	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the

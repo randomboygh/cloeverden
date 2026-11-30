@@ -46,6 +46,10 @@ var game
 ## By vessel id: {"node": MeshInstance3D, "item", "at", "turn"} as last told.
 var vessels := {}
 var _meshes := {}
+## bench_high by item and seat.
+static var _benches := {}
+## The voxels of a drop's model (VoxelProps.drop) a cell long.
+const DROP_VOXELS := 16
 var _oar_mesh: Mesh
 
 
@@ -105,6 +109,27 @@ func take_gone(id: int) -> void:
 	one.node.queue_free()
 	if one.wake != null:
 		one.wake.queue_free()
+
+
+## How far over the feet (the water's surface, Body.DECK) one on seat `seat` of a vessel of
+## `item` sits, in cells: on the top of its model there (a boat's bench, a raft's deck), the
+## model sunk by SINK. Read once an item and seat.
+static func bench_high(item: String, seat: int) -> float:
+	var key := "%s|%d" % [item, seat]
+	if _benches.has(key):
+		return _benches[key]
+	var model = VoxelProps.drop(Items.get_item(item)) if Items.has(item) else null
+	var high := 0.0
+	if model != null:
+		# The voxels are a sixteenth of a cell (a drop's model); the seat's row along it.
+		var row := floori((0.0 if seat == 0 else -ActionsBoat.BACK_SEAT) * DROP_VOXELS)
+		var top := 0
+		for p: Vector3i in model.voxels:
+			if p.z == row and p.x >= -1 and p.x <= 0:
+				top = maxi(top, p.y + 1)
+		high = maxf(0.0, top / float(DROP_VOXELS) - SINK / CELL)
+	_benches[key] = high
+	return high
 
 
 func _mesh(item: String) -> Mesh:

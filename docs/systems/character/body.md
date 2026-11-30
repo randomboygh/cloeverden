@@ -83,9 +83,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   request `gesture`, the name is checked against the list, "" — stop), `now_of` (a gesture ends by time, on
   movement, in water, in a boat, in sleep). The character stores `gesture`, `gesture_until`; the server sends
   the gesture in the `people` record (field 17). A tap on a seat (`Placed.is_seat`, an item with `seat`: the
-  stool) is the request `sit_on` (`Character.sit_on`: the body put on it, `Placed.lying_spot`, and the gesture
-  «sit» until it moves, facing the way the seat faces, `Placed.front_of`, its back to the seat's back; drawn
-  `SITTING_FORWARD` towards the viewer so it shows in front of the seat). Other
+  stool, chairs, benches) is the request `sit_on` (`Character.sit_on`: the body put on the seat's block,
+  `Placed.sit_spot` — a seat's boxes are `Placed.SEAT_HIGH` = one cell high, so no one steps over it, and the body
+  stands on that block over the middle of the seat in front of a chair's back, on a bench at the place nearest it,
+  `Placed.sit_spots` read from the model by `seat_spots` — and the gesture «sit» until it moves, facing the way the
+  seat faces, `Placed.front_of`, its back to the seat's back). A sitting figure is drawn where its feet are, never
+  nearer the viewer (what shows in front of it is by depth alone), raised by `Player.sit_high`: down onto the seat
+  from its block (`Placed.seat_drop`), up onto the bench of a boat or the deck of a raft (`Boats.bench_high`, the
+  top of the vessel's model at the seat); on the ground it sits where its feet were. Other
   furniture that stores nothing does nothing at a tap; it is taken up in the build mode. The figure (`player.gd`, `set_gesture`) plays its animation
   standing, above the head — the icon `UiStyle.icon("g_<name>")` for the first `Gestures.ICON_TIME` 2.5 s
   (for others — above the name); movement or work interrupt it. The gestures' frames are columns 48–59 of the

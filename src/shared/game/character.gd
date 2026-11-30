@@ -776,12 +776,12 @@ func lie_in(e: Dictionary) -> bool:
 
 
 ## Sits down on seat `e` (Placed: a thing with `seat`, a stool) at `now` (seconds): the
-## body is put on it (_came_back) and makes the gesture "sit" (Gestures) until it moves.
+## body is put on its block (Placed.sit_spot, a bench's place nearest it) and makes the gesture "sit" (Gestures) until it moves.
 ## False if it did not sit down (asleep, afloat).
 func sit_on(e: Dictionary, now: float) -> bool:
 	if vitals.asleep or riding != "":
 		return false
-	_came_back(placed.lying_spot(e))
+	_came_back(placed.sit_spot(e, position))
 	return Gestures.make(self, "sit", now)
 
 

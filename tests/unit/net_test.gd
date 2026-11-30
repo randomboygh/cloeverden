@@ -486,9 +486,28 @@ func _test_requests() -> void:
 	var stool := placed.put("tools:stool", bed_cell)
 	_check(net.request(Protocol.SIT_ON, [Vector3i(bed_cell.x + 5, bed_cell.y, bed_cell.z)]).value == false
 		and a.gesture == "", "no one sits on a stool that is not there")
-	_check(net.request(Protocol.SIT_ON, [bed_cell]).value == true and a.position == placed.lying_spot(stool)
+	_check(net.request(Protocol.SIT_ON, [bed_cell]).value == true and a.position == placed.sit_spot(stool, stood)
 		and a.gesture == "sit" and placed.things.has(stool),
 		"a player tapping a stool sits on it, and leaves it where it stands")
+	# A seat is a block high (no one steps over it): the body sits on that block, drawn down onto
+	# the seat its model has (half a cell up for the stool).
+	var block: AABB = placed.world.blockers.get(bed_cell, AABB())
+	_check(is_equal_approx(block.end.y, Placed.SEAT_HIGH) and is_equal_approx(a.position.y, (bed_cell.y + Placed.SEAT_HIGH) * WorldData.CELL)
+		and is_equal_approx(placed.seat_drop(a.position), 0.5) and placed.seat_drop(stood) == 0.0,
+		"a stool's block is a cell high, the body sits on it and is drawn half a cell down onto its seat")
+	placed._remove(stool)
+	# A bench seats on its place nearest the one sitting; a chair in front of its back.
+	var bench := placed.put("tools:wooden_bench", bed_cell)
+	var west := placed.sit_spot(bench, (Vector3(bed_cell) + Vector3(-1.0, 0.0, 0.5)) * WorldData.CELL)
+	var east := placed.sit_spot(bench, (Vector3(bed_cell) + Vector3(3.0, 0.0, 0.5)) * WorldData.CELL)
+	_check(floori(west.x / WorldData.CELL) == bed_cell.x and floori(east.x / WorldData.CELL) == bed_cell.x + 1,
+		"a bench is sat on at its place nearest the one sitting")
+	placed._remove(bench)
+	var chair := placed.put("tools:wooden_chair", bed_cell)
+	var seat := placed.sit_spot(chair, stood) / WorldData.CELL - Vector3(bed_cell)
+	_check(seat.z > 0.5 and absf(seat.x - 0.5) < 0.01, "a chair turned south is sat on in front of its back")
+	placed._remove(chair)
+	stool = placed.put("tools:stool", bed_cell)
 	_check(Placed.front_of({"turn": 0}) == Vector2i(0, 1) and Placed.front_of({"turn": 1}) == Vector2i(-1, 0)
 		and Placed.front_of({"turn": Placed.turn_facing(Vector2i(0, 1))}) == Vector2i(0, -1)
 		and Placed.head_of({"turn": 0}) == Vector2i(-1, 0) and Placed.head_of({"turn": 1}) == Vector2i(0, -1)

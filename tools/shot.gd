@@ -225,6 +225,8 @@ func _run() -> void:
 				shot.get("lamps", false), shot.get("door_first", false))
 		if shot.get("furniture", false):
 			main.player.position = places.furniture(main.world, main.player.position)
+		if shot.get("seats", false):
+			main.player.position = places.seats(main.world, main.player.position)
 		if shot.get("build_room", false):
 			main.player.position = places.build_room(main.world, main.player.position)
 		if shot.get("two_floors", false):
@@ -293,6 +295,10 @@ func _run() -> void:
 		# rises onto the water in its first step.
 		if shot.has("ride"):
 			var hp = main.host.player
+			# On the water's surface, not at the bottom where in_water found the spot.
+			var surface: float = main.player.body._hull_surface(main.player.position / CELL)
+			if is_finite(surface):
+				main.player.position.y = surface * CELL
 			hp.teleport(main.player.position)
 			var turn := 0.6
 			var v: Dictionary = main.session.actions.vessels.launch(shot.ride, main.player.position, turn)
@@ -1071,6 +1077,16 @@ func _run() -> void:
 			await process_frame
 			for h in 2:
 				main.controls.put_in_hand(shot.hold[h], h)
+		if shot.get("seats", false):
+			# A figure sitting on each seat (places.seat_people) and on the ground.
+			var people := []
+			for i in places.seat_people.size():
+				var one: Array = places.seat_people[i]
+				people.append([20 + i, "", one[0], one[1], ["", ""], 0, false, false, true, "", 0.0, 0, Vector3.INF, {}, false,
+					Vector3.INF, "", "sit", {}])
+			main.others.take_people(people)
+			for i in 30:
+				await process_frame
 		if shot.has("team"):
 			_fake_team(main, shot.team)
 			# The figures take a few frames to come in.

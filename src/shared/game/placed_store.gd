@@ -54,6 +54,11 @@ var _fences := {}
 ## The items that are seats (`seat` over 1) by id, with their `seat`: seat_near looks no
 ## further when there are none, every body every step.
 static var seats := {}
+## Where a body sits on a seat, for each turn: kind -> [turn 0, 1, 2, 3], each one per cell
+## of its square as seat_spots gives them. A seat's boxes are a cell high (SEAT_HIGH), so
+## no one walks over it: the body sits on that block, drawn down onto the seat (seat_drop).
+static var sit_spots := {}
+const SEAT_HIGH := 1.0
 ## The index of the things and lights set down, kept as they come and go (put, put_light,
 ## _forget; anew in read_footprints), so the rules that ask what stands at a cell or near a
 ## point look only there and not over every thing of the world each tick (GAME-2): the
@@ -103,6 +108,7 @@ func read_footprints() -> void:
 	sizes = {}
 	middles = {}
 	seats = {}
+	sit_spots = {}
 	for id in Items.IDS:
 		var rec := Items.get_item(id)
 		var kind: String = rec.get("prop", "none")
@@ -130,11 +136,18 @@ func read_footprints() -> void:
 			var voxels := shut_voxels(rec, voxels_of_image(img))
 			sizes[kind] = n
 			var all := []
+			var spots := []
 			for t in 4:
-				var boxes := footprint(turn_voxels(voxels, n * 8, t), n, rec.get("steps", false))
+				var turned_voxels := turn_voxels(voxels, n * 8, t)
+				var boxes := footprint(turned_voxels, n, rec.get("steps", false))
 				if rec.get("fence", false):
 					boxes = _fenced(boxes)
+				if rec.get("seat", 1.0) > 1.0:
+					spots.append(seat_spots(turned_voxels, n))
+					boxes = _seat_boxes(boxes)
 				all.append(boxes)
+			if not spots.is_empty():
+				sit_spots[kind] = spots
 			footprints[kind] = all[0]
 			turned[kind] = all
 			var mids := []
@@ -156,6 +169,16 @@ func read_footprints() -> void:
 	for n: int in sizes.values():
 		widest = maxi(widest, n)
 	_reindex()
+
+
+## The boxes of a seat `boxes` (footprint) raised to SEAT_HIGH: a block no one steps up onto.
+static func _seat_boxes(boxes: Array) -> Array:
+	var out := []
+	for box in boxes:
+		if box is AABB and box.has_volume():
+			box = AABB(Vector3(box.position.x, 0.0, box.position.z), Vector3(box.size.x, SEAT_HIGH, box.size.z))
+		out.append(box)
+	return out
 
 
 ## The sides fence `e` joins (bits of SIDES): each beside it on its level where a fence, a

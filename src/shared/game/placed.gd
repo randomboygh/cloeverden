@@ -327,6 +327,48 @@ func lying_spot(e: Dictionary) -> Vector3:
 	return (Vector3(e.cell) + Vector3(half, top, half)) * CELL
 
 
+## Where a body sits on seat `e` (world units): on the block of its cell nearest `near` that
+## has a seat (a bench's nearest place), over the middle of the seat there (in front of a
+## chair's back), on the top of the block (SEAT_HIGH). Its middle, as a bed's, for a kind
+## not read (lying_spot).
+func sit_spot(e: Dictionary, near: Vector3) -> Vector3:
+	var kind: String = Items.get_item(e.item).get("prop", "")
+	if not sit_spots.has(kind):
+		return lying_spot(e)
+	var spots: Array = sit_spots[kind][e.get("turn", 0)]
+	var n := size_of(e.item)
+	var best := Vector3.INF
+	for i in spots.size():
+		var s: Vector3 = spots[i]
+		if s == Vector3.INF:
+			continue
+		var at := (Vector3(e.cell) + Vector3(i % n + s.x, SEAT_HIGH, i / n + s.z)) * CELL
+		if best == Vector3.INF or Vector2(at.x - near.x, at.z - near.z).length() < Vector2(best.x - near.x, best.z - near.z).length():
+			best = at
+	return best if best != Vector3.INF else lying_spot(e)
+
+
+## How far below the feet at `p` (world units) a body sitting there is drawn, in cells: on
+## the block of a seat (sit_spot) down onto the seat as its model has it (SEAT_HIGH less the
+## seat's height); 0 off a seat.
+func seat_drop(p: Vector3) -> float:
+	if seated.is_empty():
+		return 0.0
+	var c := p / CELL
+	var cell := Vector3i(floori(c.x), floori(c.y + 0.01) - 1, floori(c.z))
+	for e: Dictionary in seated:
+		var at: Vector3i = e.cell
+		var n := size_of(e.item)
+		if at.y != cell.y or cell.x < at.x or cell.x >= at.x + n or cell.z < at.z or cell.z >= at.z + n:
+			continue
+		var kind: String = Items.get_item(e.item).get("prop", "")
+		if not sit_spots.has(kind):
+			return 0.0
+		var s: Vector3 = sit_spots[kind][e.get("turn", 0)][(cell.z - at.z) * n + (cell.x - at.x)]
+		return SEAT_HIGH - s.y if s != Vector3.INF else 0.0
+	return 0.0
+
+
 ## How much faster a body with its feet at `p` (world units) gets its stamina back by the
 ## seats round it: the best `seat` of a thing it stands on or within SEAT_REACH cells of,
 ## on its level; 1 for none.

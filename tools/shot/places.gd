@@ -1040,6 +1040,49 @@ func furniture(w, at: Vector3) -> Vector3:
 	return (Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
+## Where the figures of the seats' shot sit (seats): [feet (world units), facing step], the
+## last on the ground.
+var seat_people := []
+
+
+## The seats on flat ground near `at` (2026-11-30, sitting): a wooden chair, an iron chair
+## and a stool in each of the four turns in three rows, the benches turned south and east
+## beside them; a figure sits on each (seat_people: Placed.sit_spot from south of it), one
+## more on the ground. Returns where the player stands: south of the rows.
+func seats(w, at: Vector3) -> Vector3:
+	var spot := Vector3i((flat_near(w, at) / CELL).floor())
+	var a := spot + Vector3i(-6, 0, -9)
+	for x in range(a.x - 2, a.x + 14):
+		for z in range(a.z - 2, a.z + 12):
+			var ground: int = w.surface_y(x, z)
+			for y in range(a.y, a.y + 4):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+			for y in range(ground + 1, a.y):
+				w.set_cell(x, y, z, Mat.DIRT)
+	var p = main.session.placed
+	seat_people = []
+	var row := 0
+	for item: String in ["tools:wooden_chair", "tools:iron_chair", "tools:stool"]:
+		for turn in 4:
+			var e: Dictionary = p.put(item, a + Vector3i(turn * 3, 0, row * 3), null, true, -1.0, null, turn)
+			seat_people.append([p.sit_spot(e, p.center(e) + Vector3(0.0, 0.0, CELL)), p.front_of(e)])
+		row += 1
+	for turn: int in [0, 1]:
+		var e: Dictionary = p.put("tools:wooden_bench", a + Vector3i(turn * 4, 0, 9), null, true, -1.0, null, turn)
+		seat_people.append([p.sit_spot(e, p.center(e) + Vector3(-CELL, 0.0, CELL)), p.front_of(e)])
+	var stone: Dictionary = p.put("tools:stone_bench", a + Vector3i(9, 0, 9), null, true, -1.0, null, 0)
+	seat_people.append([p.sit_spot(stone, p.center(stone) + Vector3(CELL, 0.0, CELL)), p.front_of(stone)])
+	seat_people.append([(Vector3(a + Vector3i(13, 0, 4)) + Vector3(0.5, 0.0, 0.5)) * CELL, Vector2i(0, 1)])
+	for c: Vector3i in w.bushes.keys():
+		if c.x >= a.x - 4 and c.x <= a.x + 16 and c.z >= a.z - 4 and c.z <= a.z + 14:
+			w.remove_bush(c)
+	for dx in range(-8, 17, 8):
+		for dz in range(-8, 17, 8):
+			main.chunks.on_cell_changed(a + Vector3i(dx, 0, dz))
+	return (Vector3(a + Vector3i(6, 0, 13)) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
 ## A room's corner for the build mode's touch shots (2026-11-26) on flat ground near `at`:
 ## a floor of planks 9×7 with the air over it cleared, a brick wall three high along its
 ## north side and another along its west side, no trees or bushes round. Returns where
