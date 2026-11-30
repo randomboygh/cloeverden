@@ -296,8 +296,12 @@ func _rule(kind: String, args: Array) -> Variant:
 			for i in range(7, mini(args.size(), 9)):
 				plan_types.append(TYPE_BOOL)
 			if _fit(args, plan_types) and args[0] in Plans.KINDS and args[6] >= 0 and args[6] < 64:
-				return session.plans.draw(actions, who, args[0], args[1], args[2], args[3], args[4], args[5], args[6],
-					args.size() >= 8 and args[7], args.size() == 9 and args[8])
+				var drawn: int = session.plans.draw(actions, who, args[0], args[1], args[2], args[3], args[4], args[5],
+					args[6], args.size() >= 8 and args[7], args.size() == 9 and args[8])
+				if args[5] and not (args.size() == 9 and args[8]) and Plans.within_reach(who, args[1]) \
+						and Plans.within_reach(who, args[2]):
+					drawn += _take_things_in(args[0], args[1], args[2], args[3], args[4])
+				return drawn
 		Protocol.MEND:
 			if _fit(args, [TYPE_VECTOR3I]):
 				return session.decay.mend(who, args[0])
@@ -567,6 +571,38 @@ func _bag(where: Variant):
 
 
 ## The thing placed at `cell` when it is within the hand's reach, else {}.
+## The eraser's stroke (Protocol.PLAN with the erase flag): the things set down in the box
+## of the figure (Plans.erase_box, as high as set) go into the bag, as a tap takes each
+## (Placed.take_up: a door or a window leaves its hole's ghost; a grave and a fire are
+## left; the user's pick, 2026-11-30). How many were taken.
+func _take_things_in(kind: String, a: Vector3i, b: Vector3i, height: int, thick: int) -> int:
+	var p: Vector3 = who.position
+	var box := {}
+	for c: Vector3i in Plans.erase_box(kind, a, b, height, Vector2(p.x, p.z), thick):
+		box[c] = true
+	if box.is_empty():
+		return 0
+	var placed = session.placed
+	var lo := Vector2i(mini(a.x, b.x) - Plans.MAX_THICK, mini(a.z, b.z) - Plans.MAX_THICK)
+	var hi := Vector2i(maxi(a.x, b.x) + Plans.MAX_THICK, maxi(a.z, b.z) + Plans.MAX_THICK)
+	var found := []
+	for e: Dictionary in placed.near(lo, hi) + placed.lights:
+		if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e):
+			continue
+		var cells: Array[Vector3i] = [e.cell]
+		if not Placed.is_light(e):
+			cells = placed.cells_of(e)
+		for c: Vector3i in cells:
+			if box.has(c):
+				found.append(e)
+				break
+	var taken := 0
+	for e: Dictionary in found:
+		if placed.take_up(who, e):
+			taken += 1
+	return taken
+
+
 func _near(cell: Vector3i) -> Dictionary:
 	var e: Dictionary = session.placed.at(cell)
 	if e.is_empty() or not WorldActions.within_hand(who, session.placed.center(e)):

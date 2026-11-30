@@ -102,6 +102,18 @@ func show_stroke(s: Dictionary) -> void:
 			if game.plans.cells.has(c) and (inside or Plans.is_earth(game.plans.cells[c])) \
 					or inside and game.plans.takes_down(game.actions, game.character, c):
 				gone.append(c)
+		# The things set down in it go into the bag (Requests._take_things_in): their cells red.
+		var box := {}
+		for c in figure:
+			box[c] = true
+		var lo := Vector2i(mini(s.first.x, s.last.x) - Plans.MAX_THICK, mini(s.first.z, s.last.z) - Plans.MAX_THICK)
+		var hi := Vector2i(maxi(s.first.x, s.last.x) + Plans.MAX_THICK, maxi(s.first.z, s.last.z) + Plans.MAX_THICK)
+		for e: Dictionary in game.placed.near(lo, hi):
+			if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e):
+				continue
+			var mine: Array[Vector3i] = game.placed.cells_of(e)
+			if mine.any(func(c: Vector3i) -> bool: return box.has(c)):
+				gone.append_array(mine)
 		# The frame is the figure's box, as high as set (the user's report, 2026-11-30: it
 		# reached the earthwork's levels under it too and stood much taller).
 		game.cursor.show_boxes([], gone, figure)

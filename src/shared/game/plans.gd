@@ -627,6 +627,16 @@ func takes_down(actions, who, c: Vector3i) -> bool:
 	return actions.territory_allows(who, c, "build")
 
 
+## Whether the action button of `who` takes a block down now (the eraser's mark on a block
+## players built within reach, takes_down; build digs those first): its label «Разобрать».
+func taking_down(actions, who) -> bool:
+	for c: Vector3i in near(who):
+		if cells[c] == CUT and actions != null and not actions.world.is_natural(c.x, c.y, c.z) \
+				and actions.world.get_cell(c.x, c.y, c.z) != Mat.AIR:
+			return true
+	return false
+
+
 ## Whether cell `c` is ground: natural ground, loose ground players put (a dip filled), or
 ## the ghost of the soil filling a dip.
 func _ground(actions, c: Vector3i) -> bool:

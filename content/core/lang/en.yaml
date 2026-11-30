@@ -160,6 +160,7 @@
 # src/client/input/controls.gd
 "[stop]": "Stop"
 "[level]": "Level"
+"[take_down]": "Take down"
 "[build]": "Build"
 "[work]": "Work"
 "[plant]": "Plant"

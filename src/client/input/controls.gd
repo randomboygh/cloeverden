@@ -564,7 +564,12 @@ func brush_record() -> Dictionary:
 ## with a torch in hand, dig once all round is gathered), else what the hand's tool is for.
 func action_name() -> String:
 	if game.build.on:
-		return "[stop]" if game.build.auto else ("[level]" if game.build.kind == "flatten" else "[build]")
+		if game.build.auto:
+			return "[stop]"
+		# Blocks the eraser marked are taken down first (Plans.build): «Разобрать».
+		if game.plans.taking_down(game.actions, game.character):
+			return "[take_down]"
+		return "[level]" if game.build.kind == "flatten" else "[build]"
 	if game.farm.on:
 		return game.farm.button_name()
 	match use_of():
