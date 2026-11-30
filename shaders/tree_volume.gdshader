@@ -44,7 +44,7 @@
 //     darker by the face's turn from the sun, the sapwood by its facing to the sun, the rim in the outline's tone
 //     where it faces away on the screen the way the face does, else lit bark (stump23's face_roles); a standing tree's
 //     cut (its bit 1) is drawn only while it falls: on what its chunk keeps (the stump) and on the falling trunk.
-// A felled tree falls as its own copy (TreeHits.fall, TreeVolumes.falling_mesh: COLOR.a its turn + FALLING) turned
+// A felled tree falls as its own copy (TreeHits.fall, TreeVolumes.falling_mesh: COLOR.a + FALLING) turned
 // over about its stump's cut (falls[i].y: the foot + the cut) as the pictured trees fell (fall_angle), crown
 // and wood on one clock, the crown crushed on the ground (CRUSH_*), its wood over the cut but its roots; what still
 // lies under the ground is drawn over it (its depth), spread toward the camera; it fades out lying. Its chunk keeps the wood under the cut (until it
@@ -143,8 +143,12 @@ const int KIND_PALM = 7;
 const float OWN_SPREAD = 0.15;
 const float OWN_STEPS = 14.0;
 const int KIND_FACE = 5;
-// A falling tree's own corners: its turn + this in COLOR.a (TreeVolumes.FALLING).
+// A falling tree's own corners: this added to COLOR.a (TreeVolumes.FALLING).
 const float FALLING = 128.0;
+// A tree's turn (Growth.turn_of): TURNS-ths of a full one (TreeLooks.TURNS), its low 3 bits in COLOR.a (under the step
+// of its own height), its high ones in COLOR.b over the bark map x TURN_HIGH (TreeVolumes.TURN_HIGH, BARKS).
+const float TURNS = 64.0;
+const float TURN_HIGH = 32.0;
 // The fall (TreeHits.fall_at: keep the two alike): faster and faster to FALL_ANGLE in FALL_TIME,
 // a bounce of FALL_BOUNCE in BOUNCE_TIME; crown and wood together.
 const float FALL_TIME = 1.0;
@@ -238,7 +242,8 @@ const float BALL_WRAP = 1.0;
 // A pine's wood (a tube's bits 2) in its own crown's shade where the crown stands between it and the sun, as the
 // mockup darkens it (p3d_tubes.shade_layer's crown_shade), where the casters sunk to the spheroid's far side leave
 // it lit: each corner knows it for a sun as high as the mockup's at CROWN_SHADE_AZ azimuths round the tree in its
-// own frame (export_p3d.crown_shades), and its own azimuth round the axis there, which tells the tree's turn.
+// own frame (export_p3d.crown_shades), and its own azimuth round the axis there, which tells the tree's turn (to the
+// nearest of TURNS: its own azimuth is in 256ths).
 const float CROWN_SHADE_AZ = 16.0;
 // How much nearer the camera a frond stands than its place, along the view's ray (px): the mockup's fronds hide the
 // wood up to 2 of height + depth behind them (p3d_tubes.py, p3d_conifers.py), so a thin trunk's top or a twig at a
@@ -388,9 +393,9 @@ vec3 lump_normal(vec2 at, vec3 v, vec2 heights) {
 	return normalize(texelFetch(codes, ivec2(at + c), 0).rgb * (255.0 / 127.5) - 1.0);
 }
 
-// A world direction in a tree's own frame: its turn (whole eighths, TreeVolumes.build) undone.
+// A world direction in a tree's own frame: its turn (TURNS-ths of a full one, TreeVolumes.build) undone.
 vec3 untwist(vec3 v, float turn) {
-	float a = turn * (PI / 4.0);
+	float a = turn * (TAU / TURNS);
 	float ca = cos(a);
 	float sa = sin(a);
 	return vec3(ca * v.x + sa * v.z, v.y, ca * v.z - sa * v.x);
@@ -482,11 +487,13 @@ void vertex() {
 	// A sapling's leaf: a clump of LEAF_BIT or more; a bush's such clump is one of its own clump drawings (BUSH_ROWS).
 	bool sap_leaf = k == KIND_CLUMP && bits > LEAF_BIT - 0.5 && !bush;
 	bool bush_clump = k == KIND_CLUMP && bits > LEAF_BIT - 0.5 && bush;
-	// The tree's turn (eighths) and the step of its own height (TreeVolumes.build: COLOR's alpha, the turn + 8 x the
+	// The tree's turn's low 3 bits and the step of its own height (TreeVolumes.build: COLOR's alpha, them + 8 x the
 	// step, Growth.own_scale; its top bit left to other marks): its corners stand `own` times as far from its foot, so
 	// what CUSTOM keeps in the look's own sizes (heights, radii, a frond's scale) grows with them; a leaf keeps its
-	// pixels.
+	// pixels. COLOR's blue: its bark map, + TURN_HIGH x the turn's high bits.
 	float word = round(COLOR.a * 255.0);
+	float blue = round(COLOR.b * 255.0);
+	float bark_map = mod(blue, TURN_HIGH);
 	float own = 1.0 - OWN_SPREAD + floor(mod(word, 128.0) / 8.0) * (2.0 * OWN_SPREAD / OWN_STEPS);
 	float high = cu.w * own;
 	// The drawing and what the tree does over the year (TreeVolumes: COLOR.g, the drawing + 16 x the year).
@@ -501,7 +508,7 @@ void vertex() {
 		&& fract((k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 5.3 + VERTEX.y * 2.9)) * 3.7) < berry_amount;
 	// A falling tree's own copy (TreeVolumes.falling_mesh: the word's top bit).
 	bool mine = word >= FALLING;
-	float turn = mod(word, 8.0);
+	float turn = mod(word, 8.0) + 8.0 * floor(blue / TURN_HIGH);
 	// The foot stands on a cell's top: its level found again from the corner's height over it, whole.
 	vec3 foot = vec3(UV2.x, round((VERTEX.y - high) / CELL) * CELL, UV2.y);
 	vec2 right2 = vec2(-view_up.y, view_up.x);
@@ -649,13 +656,13 @@ void vertex() {
 	// bunch's void depth (px: its drawing keeps its pixels) as its tree grew; a ball of snow keeps its pixels.
 	// (A juniper's frond keeps its BERRY_BIT only while its berry shows.)
 	kind = vec4(float(k), berried && !berries ? bits - BERRY_BIT : bits,
-		k == KIND_TUBE || k == KIND_FACE ? round(COLOR.b * 255.0) : (k == KIND_PALM ? cu.z : float(di)),
+		k == KIND_TUBE || k == KIND_FACE ? bark_map : (k == KIND_PALM ? cu.z : float(di)),
 		k == KIND_TUBE || k == KIND_BUNCH ? cu.y * own
 			: (k == KIND_CLUMP && !snowball ? (sap_leaf ? 0.0 : cu.y / own) : cu.y));
 	card = vec2(0.0);
 	src = UV;
 	if (k == KIND_FACE) {
-		src = bark_cells[int(round(COLOR.b * 255.0))].xy + UV;
+		src = bark_cells[int(bark_map)].xy + UV;
 	}
 	if (k == KIND_TUBE) {
 		// A row of the bark map a pixel along the tube, as long as it grew.
@@ -671,12 +678,12 @@ void vertex() {
 	lit_data = vec4(cu.z, leaf_light(CUSTOM1.w), -1.0, k == KIND_FACE ? turn : 0.0);
 	nrm = ribbon ? side * UV.x : dir_n;
 	fall_q = vec4(fall_axis * sin(fall_a * 0.5), cos(fall_a * 0.5)) * (1.0 + (mine && falling ? fall_ways[fi].w : 0.0));
-	float species = round(COLOR.b * 255.0);
+	float species = bark_map;
 	vec4 lumps = map_cells[int(species)];
 	if (k == KIND_CLUMP && !snowball && lumps.z > 0.5 && (bits < 7.5 || bush_clump)) {
 		// A broadleaf's clump (a bush's too: its lumps' maps in one frame for all of them, export_bush.py): its word
 		// (cu.y) its lump's map x 4096 + how far its middle is from the lump's (1/16 px), its normal the way from there;
-		// the map's place in `codes` (z, w + 4096 x the tree's turn: COLOR.a), its species (map_heights) for the
+		// the map's place in `codes` (z, w + 4096 x the tree's turn), its species (map_heights) for the
 		// drawing's index, which a clump's light does not need.
 		float tile = floor(cu.y / 4096.0);
 		kind.z = species;
@@ -708,11 +715,12 @@ void vertex() {
 	if (k == KIND_TUBE && mod(floor(bits / 2.0), 2.0) > 0.5) {
 		// A pine's wood: whether its crown hides the sun from this corner (card.x, its crown's shade; cu.z: the
 		// corner's azimuth round the axis in its tree's own frame, 256ths of a turn, + 256 x the bits of the
-		// azimuths of the sun hidden there). The tree's turn: the corner's azimuth now less its own, whole eighths.
+		// azimuths of the sun hidden there). The tree's turn: the corner's azimuth now less its own, to the nearest
+		// TURNS-th.
 		int pk = int(round(cu.z));
 		vec2 q = VERTEX.xz - foot.xz;
 		float turned = atan(q.y, q.x) - float(pk & 255) * (TAU / 256.0);
-		turned = round(turned / (PI / 4.0)) * (PI / 4.0);
+		turned = round(turned / (TAU / TURNS)) * (TAU / TURNS);
 		float az = (atan(L.z, L.x) - turned) / TAU * CROWN_SHADE_AZ;
 		int bin = int(mod(round(az), CROWN_SHADE_AZ));
 		card.x = mine ? 0.0 : float((pk >> (8 + bin)) & 1);
@@ -779,11 +787,10 @@ void vertex() {
 		if (k == KIND_CLUMP) {
 			if (sap_leaf) {
 				// A sapling's leaf: its way (x, z in the tree's own frame, packed in its word) turned with the tree
-				// (COLOR's alpha: eighths); drawn mirrored the other way where it has turned to the other side of the
-				// screen.
+				// (its turn); drawn mirrored the other way where it has turned to the other side of the screen.
 				int pw = int(round(cu.y));
 				vec2 w0 = vec2(float(pw & 255), float((pw >> 8) & 255)) / 127.5 - 1.0;
-				float tt = -mod(word, 8.0) * (PI / 4.0);
+				float tt = -turn * (TAU / TURNS);
 				vec2 wt = vec2(cos(tt) * w0.x + sin(tt) * w0.y, -sin(tt) * w0.x + cos(tt) * w0.y);
 				float sx = dot(wt, right2);
 				if (abs(w0.x) > 0.2 && abs(sx) > 0.2 && (sx > 0.0) != (w0.x > 0.0)) {

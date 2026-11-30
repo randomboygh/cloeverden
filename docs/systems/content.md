@@ -46,8 +46,13 @@ about ten times slower; what comes out on a phone is seen in «Data for the test
 goes by a pointer: by search the loading of a thousand records took 105 ms. The parsed YAML is collected
 beforehand: before every export CI runs `tools/content_cache.gd`, it puts into `res://content_cache.bin`
 (`Content.PARSED`, not in git, into the export by `include_filter`) the values of all the files by the md5 of
-their text; `Content._read` takes a file from there if its text has not changed, otherwise parses it as
-before (in the editor and tests the file is absent). The bundle's `data/` files are learned by one listing of
+their text, and under `Content.PATHS` each file's path with that md5; `Content._read` takes a file from there if
+its text has not changed, otherwise parses it as before (in the editor and tests the file is absent). In an
+exported game (`Content.built_parsed`: its pack is read-only) a built-in file (`res://content/…`) is taken by its
+path without reading its text: the 3D trees' `volume.yaml` are some 35 MB of text, and reading and hashing it
+was more than half of the trees' setup (0.35 → 0.15 s on a PC, a phone's browser about ten times slower; since
+2026-11-30); a file beside the game on a PC, one's own mod and a server's files are
+still checked by their text. The bundle's `data/` files are learned by one listing of
 the folder. In the container's browser on 2026-11-01 on 419 records the reading became 64 ms instead of 774
 (`cached_files` / `parsed_files` — in «Loading»).
 

@@ -84,7 +84,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   exe in the PC archives (`.github/workflows/build.yml`, the job `pc`); one's own mods — separate folders in
   the same place, an update replaces only the built-in ones. From there pictures and sounds are read from
   files (`Content.picture`, `Content.sound`, `Content.exists`; the player's drawings — `Figure.SPRITES`), the
-  parsed YAML is taken from `content_cache.bin` while the file's text has not changed, and hot reload works in
+  parsed YAML is taken from `content_cache.bin` while the file's text has not changed (only the built-in copy is
+  looked up there by its path, `Content.built_parsed`), and hot reload works in
   the built game too. The check is `content_test.gd` `_test_content_beside` (a copy of the mods in `user://`).
 - One's own mods on a phone (decision 189, 4В): the game's mods are sealed inside the APK there, so one's own
   go into a folder of the app, `ModFiles.extra_dir` (`find_extra`: on Android

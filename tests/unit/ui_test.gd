@@ -398,9 +398,39 @@ func _test_map_crowns() -> void:
 	var mm := Minimap.new()
 	mm.sea = w.sea_level
 	mm.top = w.size_y
-	var key := Vector2i(1, 1)
+	# The middle chunk, else the first other one with columns both under a crown and in the open where the map
+	# samples them (which ones those are is up to how the trees happen to stand).
+	var key := Vector2i(-1, -1)
+	var leafy := Vector2i(-1, -1)
+	var bare := Vector2i(-1, -1)
+	for k: Vector2i in [Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(2, 1),
+			Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2)]:
+		var cols := _map_columns(w, k)
+		if cols[0].x >= 0 and cols[1].x >= 0:
+			key = k
+			leafy = cols[0]
+			bare = cols[1]
+			break
+	_check(key.x >= 0, "the chunk has columns under a crown and in the open")
+	if key.x < 0:
+		mm.free()
+		return
 	mm.paint_chunk(w, key)
 	var img: Image = mm.regions[Vector2i.ZERO].image
+	var crown := img.get_pixelv(leafy)
+	img.set_pixelv(bare, Color.RED)
+	img.set_pixelv(leafy, Color.BLUE)
+	mm.paint_chunk(w, key, true)
+	var drawn := img.get_pixelv(leafy)
+	_check(Vector3(drawn.r - crown.r, drawn.g - crown.g, drawn.b - crown.b).length() < 0.02,
+		"a crown grown in is drawn on the map: %s, %s" % [drawn, crown])
+	_check(img.get_pixelv(bare) == Color.RED, "a column in the open keeps what the map showed")
+	mm.free()
+
+
+## The map's pixels of chunk `key` of `w` (its columns Minimap.STEP apart): [the last under a crown, the last in the
+## open], (-1, -1) for none.
+func _map_columns(w: WorldData, key: Vector2i) -> Array:
 	var leafy := Vector2i(-1, -1)
 	var bare := Vector2i(-1, -1)
 	var ch = w.chunk_at(key.x * WorldData.CHUNK, key.y * WorldData.CHUNK)
@@ -411,17 +441,7 @@ func _test_map_crowns() -> void:
 				leafy = px
 			else:
 				bare = px
-	var crown := img.get_pixelv(leafy) if leafy.x >= 0 else Color.BLACK
-	img.set_pixelv(bare, Color.RED)
-	if leafy.x >= 0:
-		img.set_pixelv(leafy, Color.BLUE)
-	mm.paint_chunk(w, key, true)
-	_check(leafy.x >= 0 and bare.x >= 0, "the chunk has columns under a crown and in the open")
-	var drawn := img.get_pixelv(leafy)
-	_check(Vector3(drawn.r - crown.r, drawn.g - crown.g, drawn.b - crown.b).length() < 0.02,
-		"a crown grown in is drawn on the map: %s, %s" % [drawn, crown])
-	_check(img.get_pixelv(bare) == Color.RED, "a column in the open keeps what the map showed")
-	mm.free()
+	return [leafy, bare]
 
 
 ## The whole map fills a phone held upright, whatever size it was laid out at before,

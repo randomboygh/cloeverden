@@ -462,7 +462,7 @@ func trunk_look(col: Vector2i, foot: Array = []) -> Dictionary:
 		return pictures.looks[i]
 	var stump := Growth.stump_look(self, col, foot)
 	if stump >= 0:
-		var j := TreeLooks.stump_of(pictures, stump, Growth.variant_of(col))
+		var j := TreeLooks.stump_of(pictures, stump, Growth.variant_of(col, pictures.get("variants", TreeLooks.VARIANTS)))
 		return pictures.stumps[j] if j >= 0 else {}
 	if not tree_pieces.is_empty() and Growth.piece_look(self, col, foot) == Growth.PIECE_BROKEN:
 		return pictures.pieces.get("broken", {})

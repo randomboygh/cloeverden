@@ -40,7 +40,10 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   atlas under the drawings and the tops (`codes`, `ramps_y`, a row a species, `ramp_rows`), the bushes' after them. A corner
   is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid and the look's leaves (CUSTOM1; floats, see
   [pitfalls](../rendering/pitfalls.md)), the foot in UV2, the species' ramp row, drawing and bark map and the tree's
-  turn in COLOR. The shader keeps each quad by its kind: a clump of leaves (a broadleaf's card of a leaf module, facing
+  turn in COLOR (one of `TreeLooks.TURNS` 64 ways, 5.6° apart, since 2026-11-30, eighths before: its low 3 bits in
+  alpha beside the own height's step, its high 3 in blue over the bark map, `TURN_HIGH`; a species has 2 variants a
+  size, `TreeLooks.VARIANTS`, its young tree and sapling 2, `YOUNG_VARIANTS`: 4 were tried on 2026-11-30 and dropped,
+  the data file 80 → 121 MB and the memory +61 MB). The shader keeps each quad by its kind: a clump of leaves (a broadleaf's card of a leaf module, facing
   the camera, `LIFT` x the species' `lift` nearer than its place on the crown's body, lit leaf by leaf by the body's
   normal, its `light` steps off the oak's: the acacia's leaves a step darker, its flat crown at the oak's light a pale
   plate; both packed in the spheroid's 4th float, `TreeVolumes.leaf_word`; the oak turns its clump's normal by the
@@ -114,7 +117,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   spruces, up to ~22 thousand in a pine wood (a thick pine is 1163 quads, a thick spruce 658, a thick maple ~1100, a
   thick ceiba ~1200–1280, the other broadleaf species 370–670, a thick willow 865, a thick feather palm 986, a thick fan
   palm 462), 1–3.4 ms to build on a PC (the pictures' ~0.2 ms); a pine wood or a taiga in view is ~1.15 million
-  corners, ~80 MB. The 21 species' `volume.yaml` are ~30 MB of text (~7 MB of it their winters).
+  corners, ~80 MB. The 21 species' `volume.yaml` are ~35 MB of text (~7 MB of it their winters); an exported game
+  takes them parsed from `content_cache.bin` by their paths without reading the text (`Content.built_parsed`).
   The young tree (`Growth.place_young`, a sapling grown) of every species but the dead tree has 3D looks too, one a
   variant (`volume.yaml`'s last block `young`, `export_p3d.py --young`: the species' recipe at size 0.16, its crown
   higher over the ground than the grown tree's scaled down, so its stem shows, the stem kept down to 0.3 px of radius

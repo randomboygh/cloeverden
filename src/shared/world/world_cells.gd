@@ -25,8 +25,9 @@ const CELL := 0.5
 ## Growth.outgrown, regrow). One up with each group of species brought to pictures, whose
 ## look.yaml then says `since` (TreeLooks): 1 the broadleaf trees, 2 the conifers, 3 the
 ## willow and the palms, 4 every species' crown cells and trunks fitted to its 3D looks and
-## grown its own height (tools/tree_fit.gd, Growth.own_scale).
-const TREE_LOOKS := 4
+## grown its own height (tools/tree_fit.gd, Growth.own_scale), 5 every tree turned any of
+## TreeLooks.TURNS ways (Growth.turn_of).
+const TREE_LOOKS := 5
 ## Chunk size in cells: the unit the world is generated, kept, meshed and streamed in.
 const CHUNK := 16
 const SHIFT := 4

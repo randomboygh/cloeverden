@@ -2553,7 +2553,7 @@ func _test_young_volumes() -> void:
 		if s.get("dead", false):
 			_check(not TreeVolumes.young.has(sp), "%s grows from no sapling: no young look" % s.id)
 			continue
-		var stems := TreeVolumes.young.has(sp) and (TreeVolumes.young[sp] as Array).size() == TreeLooks.VARIANTS
+		var stems := TreeVolumes.young.has(sp) and (TreeVolumes.young[sp] as Array).size() == TreeLooks.YOUNG_VARIANTS
 		var palm: bool = s.shape == "palm"
 		var width := true
 		for lk: Dictionary in TreeVolumes.young.get(sp, []):
@@ -2573,7 +2573,8 @@ func _test_young_volumes() -> void:
 	w.set_field(Vector3i(col.x, 0, col.y), ["plants:oak_sapling", 0.0, 1.0, "plants:oak"])
 	Growth.place_young(w, col.x, 1, col.y, oak)
 	var v := Growth.young_look(w, col)
-	_check(v == Growth.variant_of(col) and Growth.standing_look(w, col) < 0, "a young oak takes its variant's young look")
+	_check(v == Growth.variant_of(col, TreeLooks.YOUNG_VARIANTS) and Growth.standing_look(w, col) < 0,
+		"a young oak takes its variant's young look")
 	_check(Trunks.young_drawn(w, col), "the young oak is the 3D view's, not the trunk mesher's and Foliage's")
 	var mesh := TreeVolumes.build(w, 0, 0)
 	var lk: Dictionary = TreeVolumes.young[oak][maxi(v, 0)]
@@ -2581,11 +2582,11 @@ func _test_young_volumes() -> void:
 		and mesh.surface_get_array_len(0) == lk.parts[0].quads * 4
 		and mesh.surface_get_array_len(1) == lk.parts[1].quads * 4, "a chunk's young oak is its young look's quads")
 	if mesh != null and mesh.get_surface_count() == 2:
-		# Its stem grown its own height off the foot, its normals not; its turn and step in COLOR's alpha.
+		# Its stem grown its own height off the foot, its normals not; its turn and step in COLOR (_turn_step).
 		var a := mesh.surface_get_arrays(1)
 		var foot := Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL
 		var grown := Growth.own_scale(col)
-		var turned := Basis(Vector3.UP, -Growth.turn_of(col) * PI / 4.0)
+		var turned := Basis(Vector3.UP, -TreeLooks.turn_angle(Growth.turn_of(col)))
 		var src: PackedVector3Array = lk.parts[1].pos
 		var srn: PackedVector3Array = lk.parts[1].nrm
 		var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -2595,8 +2596,8 @@ func _test_young_volumes() -> void:
 			off = maxf(off, (foot + turned * src[i] * grown).distance_to(pos[i]) + (turned * srn[i]).distance_to(nrm[i]))
 		# (normals come back from the mesh packed to 16 bits a component)
 		_check(off < 0.01, "the young oak's stem grew its own height off its foot, its normals only turned")
-		var word := roundi((a[Mesh.ARRAY_COLOR][0] as Color).a * 255.0)
-		_check(word == Growth.turn_of(col) + 8 * Growth.own_step(col), "the shader is told the tree's turn and step")
+		_check(_turn_step(a[Mesh.ARRAY_COLOR][0]) == Vector2i(Growth.turn_of(col), Growth.own_step(col)),
+			"the shader is told the tree's turn and step")
 		_check(mesh.custom_aabb.grow(0.01).has_point(foot), "the chunk's 3D trees' box holds the young oak's foot")
 	var steps := {}
 	for z in range(1, 400, 2):
@@ -2609,10 +2610,21 @@ func _test_young_volumes() -> void:
 	_check(TreeVolumeShader.code.contains("const float OWN_SPREAD = %s;" % str(Growth.OWN_SPREAD))
 		and TreeVolumeShader.code.contains("const float OWN_STEPS = %s.0;" % str(Growth.OWN_STEPS))
 		and Growth.OWN_STEPS * 8 + 7 < 128, "the shader reads the own height as Growth gives it, under a byte's top bit")
+	_check(TreeVolumeShader.code.contains("const float TURNS = %d.0;" % TreeLooks.TURNS)
+		and TreeVolumeShader.code.contains("const float TURN_HIGH = %d.0;" % TreeVolumes.TURN_HIGH)
+		and TreeLooks.TURNS <= 8 * (256 / TreeVolumes.TURN_HIGH) and TreeVolumes.BARKS <= TreeVolumes.TURN_HIGH,
+		"the shader reads a tree's turn as TreeLooks gives it, its high bits in blue over the bark maps")
 	Trunks.young_3d.erase(oak)
 	_check(not Trunks.young_drawn(w, col), "a species without 3D young looks leaves its young tree to the trunk mesher and Foliage")
 	Trunks.young_3d[oak] = true
 	TreeVolumes.use_materials([])
+
+
+## A 3D tree's turn and own height's step as a corner's COLOR tells them to the shader (TreeVolumes._Surface.add):
+## the turn's low 3 bits and 8 x the step in alpha (under FALLING), its high bits in blue over the bark map (TURN_HIGH).
+func _turn_step(c: Color) -> Vector2i:
+	var word := roundi(c.a * 255.0) % TreeVolumes.FALLING
+	return Vector2i(word % 8 + 8 * (roundi(c.b * 255.0) / TreeVolumes.TURN_HIGH), word / 8)
 
 
 ## How many times as wide as the mockup draws it (export_p3d.wide_r: a round tube sqrt(r^2 + TWIG_KEEP 0.3) px in
@@ -2673,7 +2685,7 @@ func _test_sapling_volumes() -> void:
 		# A palm's sapling is its young leaves from the ground alone, no stem.
 		var palm: bool = s.id in ["plants:palm", "plants:fan_palm"]
 		var mine: Array = TreeVolumes.sapling.get(sp, [])
-		var whole := mine.size() == TreeVolumes.SAPLING_STAGES * TreeLooks.VARIANTS
+		var whole := mine.size() == TreeVolumes.SAPLING_STAGES * TreeLooks.YOUNG_VARIANTS
 		for lk: Dictionary in mine:
 			whole = whole and lk.parts[0].quads > 0 and (lk.parts[1].quads > 0) != palm
 		_check(whole, "%s has a sapling look a stage and a variant, each its leaves and its stem (a palm's no stem)" % s.id)
@@ -2720,11 +2732,11 @@ func _test_sapling_volumes() -> void:
 	# A wild birch seed's shoot (its record names its tree) on a bed.
 	var f := ["plants:oak_sapling", span * 0.75, 0.0, "plants:birch"]
 	w.set_field(Vector3i(col.x, 0, col.y), f)
-	var v := Growth.variant_of(col)
+	var v := Growth.variant_of(col, TreeLooks.YOUNG_VARIANTS)
 	var lk := TreeVolumes.sapling_look(f, col)
 	_check(Growth.sapling_tree(f) == birch and Growth.sapling_tree(["plants:oak_sapling", 0.0, 0.0]) == Trees.index(
 		"plants:oak") and Trunks.sapling_drawn(f), "a sapling grows the tree its record names, else its plant's")
-	_check(is_same(lk, TreeVolumes.sapling[birch][TreeLooks.VARIANTS + v])
+	_check(is_same(lk, TreeVolumes.sapling[birch][TreeLooks.YOUNG_VARIANTS + v])
 		and is_same(TreeVolumes.sapling_look(["plants:oak_sapling", span * 0.25, 0.0, "plants:birch"], col),
 			TreeVolumes.sapling[birch][v]), "a shoot and a sprout take their stage's look of their column's variant")
 	_check(TreeVolumes.sapling_look(["plants:oak_sapling", span, 1.0, "plants:birch"], col).is_empty(),
@@ -2736,7 +2748,7 @@ func _test_sapling_volumes() -> void:
 	if mesh != null and mesh.get_surface_count() == 2 and not lk.is_empty():
 		var foot := Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL
 		var grown := Growth.own_scale(col)
-		var turned := Basis(Vector3.UP, -Growth.turn_of(col) * PI / 4.0)
+		var turned := Basis(Vector3.UP, -TreeLooks.turn_angle(Growth.turn_of(col)))
 		var off := 0.0
 		for k in 2:
 			var src: PackedVector3Array = lk.parts[k].pos
@@ -2905,7 +2917,7 @@ func _test_broadleaf_volumes() -> void:
 		"the oak keeps its own rule for its leaves' light (no normal maps)")
 	var lin: int = ids.get("plants:linden", -1)
 	if lin >= 0 and TreeVolumes.takes(lin):
-		# The shader undoes a tree's turn to look its leaves' normals up (COLOR's alpha, in eighths).
+		# The shader undoes a tree's turn to look its leaves' normals up (COLOR's alpha and blue: _turn_step).
 		var w := WorldData.new(40, Vector2i(32, 32))
 		for z in 32:
 			for x in 32:
@@ -2918,11 +2930,11 @@ func _test_broadleaf_volumes() -> void:
 		if turned:
 			var want := {}
 			for col in cols:
-				want[Growth.turn_of(col) + 8 * Growth.own_step(col)] = true
+				want[Vector2i(Growth.turn_of(col), Growth.own_step(col))] = true
 			var got := {}
 			for c: Color in mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
-				got[roundi(c.a * 255.0)] = true
-			turned = got.keys().all(func(t: int) -> bool: return want.has(t)) and got.size() == want.size()
+				got[_turn_step(c)] = true
+			turned = got.keys().all(func(t: Vector2i) -> bool: return want.has(t)) and got.size() == want.size()
 		_check(turned, "a chunk's broadleaf trees carry their turns (and own heights' steps) to the shader")
 	var dead: int = ids.get("plants:deadwood", -1)
 	_check(dead >= 0 and TreeVolumes.takes(dead), "the dead tree is drawn in 3D")
@@ -3060,7 +3072,7 @@ func _test_bush_volumes() -> void:
 			continue
 		types.append(i)
 		var looks: Array = TreeVolumes.bush_looks.get(i, [])
-		if looks.size() != TreeLooks.VARIANTS:
+		if looks.size() < 2:
 			bad.append("%s: %d looks" % [b.id, looks.size()])
 			continue
 		var juniper: bool = TreeVolumes.bush_years[i] == TreeVolumes.YEAR_EVERGREEN
@@ -3125,7 +3137,8 @@ func _test_bush_volumes() -> void:
 	var all := 0
 	var bare := 0
 	for j in types.size():
-		var lk: Dictionary = TreeVolumes.bush_looks[types[j]][Growth.variant_of(Vector2i(cells[j].x, cells[j].z))]
+		var mine: Array = TreeVolumes.bush_looks[types[j]]
+		var lk: Dictionary = mine[Growth.variant_of(Vector2i(cells[j].x, cells[j].z), mine.size())]
 		all += lk.quads
 		bare += lk.quads if TreeVolumes.bush_years[types[j]] == TreeVolumes.YEAR_EVERGREEN else lk.parts[1].quads
 	var full: int = quads.call(TreeVolumes.build(w, 0, 0))
@@ -3356,12 +3369,13 @@ func _test_tree_fit() -> void:
 		if text == "" or text != Content.text(Content.asset(s, str(s.picture))):
 			stale.append(s.id)
 		var looks: Array = s.pictures.looks
+		var variants: int = s.pictures.variants
 		for i in looks.size():
 			var look: Dictionary = looks[i]
 			var ways := 0
 			if look.crown[2] > 0:
 				for step in Growth.OWN_STEPS + 1:
-					for turn in 8:
+					for turn in TreeLooks.TURNS:
 						for odd in 2:
 							if Growth._probes(look, turn, odd, step).is_empty():
 								ways += 1
@@ -3369,16 +3383,16 @@ func _test_tree_fit() -> void:
 				bare.append("%s %d (%d ways)" % [s.id, i, ways])
 			# Grown its tallest, it takes no more cells than a tree of its size may (Growth.height: the room it needs).
 			var most: int = look.trunk + 2
-			for turn in 8:
+			for turn in TreeLooks.TURNS:
 				for odd in 2:
 					for p in Growth._offsets(look, turn, odd, Growth.OWN_STEPS):
 						most = maxi(most, p.y + 2)
-			if most > Growth.height(sp, [0.7, 0.9, 1.0][i / TreeLooks.VARIANTS]):
+			if most > Growth.height(sp, [0.7, 0.9, 1.0][i / variants]):
 				tall.append("%s %d (%d cells)" % [s.id, i, most])
 			for j in range(i + 1, looks.size()):
 				if looks[j].variant == look.variant and looks[j].trunk <= look.trunk:
 					alike.append("%s %d, %d" % [s.id, i, j])
-			# Grown in a world, turned an odd eighth, not its look's height.
+			# Grown in a world, turned off every eighth (an odd TreeLooks.TURNS-th), not its look's height.
 			var col := Vector2i(15, 15)
 			while Growth.turn_of(col) % 2 == 0 or Growth.own_step(col) == Growth.OWN_LOOK:
 				col.x += 2

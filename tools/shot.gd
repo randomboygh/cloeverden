@@ -154,6 +154,9 @@ func _run() -> void:
 	var added_fires := []
 	for shot_name in names:
 		main.player.position = spawn
+		# A tree's variant and turn the last shot set (places.pictured, young_row...) are its column's own again.
+		Places.Growth.forced_variants.clear()
+		Places.Growth.forced_turns.clear()
 		var shot: Dictionary = Shots.SHOTS[shot_name] if Shots.SHOTS.has(shot_name) else Shots.pictured(shot_name)
 		if shot.is_empty():
 			shot = Shots.wood(shot_name)
@@ -358,7 +361,9 @@ func _run() -> void:
 		if shot.has("pictured"):
 			# North-west of the spawn, away from the others.
 			main.player.position = places.pictured(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
-				shot.pictured, shot.get("variant", -1), shot.get("own_turn", -1), shot.get("dry", -1), shot.get("felled", false))
+				shot.pictured, shot.get("variant", -1), shot.get("own_turn_fine", shot.get("own_turn", -1)
+					* (Places.TreeLooks.TURNS / 8) if shot.has("own_turn") else -1), shot.get("dry", -1),
+				shot.get("felled", false), shot.get("only_size", -1))
 			if shot.has("approach"):
 				# Three cells off the thick trunk that way, walking up to it until it stops them.
 				var a: float = shot.approach * PI / 4.0
@@ -1941,7 +1946,7 @@ func _run() -> void:
 			# Where each young tree's (sapling's, bush's) foot of a row is on the picture, to set it against its mockup.
 			for f: Array in places.row_feet if shot.has("young_row") or shot.has("bush_row") else []:
 				var px: Vector2 = main.view.image_of(f[1]) * main.view.view_scale + main.view.container.global_position
-				print("FOOT %s %s %d %d v%d t%d" % [shot_name, f[0], roundi(px.x), roundi(px.y), f[2], f[3]])
+				print("FOOT %s %s %d %d v%d t%s" % [shot_name, f[0], roundi(px.x), roundi(px.y), f[2], f[3]])
 		if RenderingServer.frame_pre_draw.is_connected(no_xray):
 			RenderingServer.frame_pre_draw.disconnect(no_xray)
 		if _finger_down:

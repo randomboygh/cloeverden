@@ -99,7 +99,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   mods' data). Every species has its looks and is drawn from them in 3D (`picture` is required and its look.yaml
   must name a `volume`, `Trees.check`; the generators of the old leaf-cluster crowns left in trees PR 6, the
   pictures with step 6 of the pseudo-3D trees): `src/shared/content/tree_looks.gd` reads them (`picture:
-  tree/look.yaml` in its `trees.yaml`): its looks (3 sizes × 2 variants), each with its trunk's height in cells, its
+  tree/look.yaml` in its `trees.yaml`): its looks (3 sizes × 2 variants, `variants`), each with its trunk's height in cells, its
   crown's cells (`crown`: a span of cells up for each column of the tree's own frame, `crown_of`; `to_own` for the
   tree's own turn) and its trunk's rings (`ring`: the axis and radius of its bark by height, `rings_of`, `ring_at`),
   a stump a look (`stumps`: how high its cut stands, `top`, and its rings), the pieces (`pieces`: a log's and a fallen
@@ -117,7 +117,8 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   (`Foliage.bush_foot`): if beside it was dug and under it became a slope, the shrub goes down onto the slope.
   Felling is a rule of the game: `src/shared/game/felling.gd` (`fell`), see [interaction.md](interaction.md).
   A species with looks grows by its look (`_pictured`): `look_index` (size by the scale and the column,
-  `variant_of`, `turn_of` — the tree stands turned in the world), a trunk of logs exactly the look's height and
+  `variant_of`; `turn_of` — the tree stands turned in the world, one of `TreeLooks.TURNS` 64 ways, 5.6° apart, since
+  2026-11-30, eighths before), a trunk of logs exactly the look's height and
   crown points where the look's crown cells are, grown the tree's own height (`_offsets`, worked out each time: the
   lattice's columns whose middles, turned and shrunk back, fall in a crown column, at the levels whose middles fall
   in its span, a span of one level of the other parity getting its point under it; a crown too small for the lattice
@@ -130,7 +131,8 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   crown points nearest the trunk (`_probes`, kept in the look for each way it stands): a stump cut as high as a smaller
   look's trunk lost them to Felling. A saved chunk packed at earlier trees' looks (`WorldCells.TREE_LOOKS`, «looks» in
   `pack_chunk`) grows its old trees of the species given looks since (TreeLooks `since`, 1 unless look.yaml
-  says: 4 for every species since its crown cells were fitted to the 3D looks and grown to each tree's own height)
+  says: 5 for every species since its trees stand any of 64 ways, 4 since its crown cells were fitted to the 3D
+  looks and grown to each tree's own height)
   again as their looks in its last restore steps (`Growth.outgrown` / `regrow`, `WorldGen.Job.regrow`); stumps
   and young trees stay. Not by `standing_look`: an old tree's trunk may be as high as a look's, its crown over it.
   Pieces of wood lying in the woods (decision 5А of the trees' redraw): a log, a fallen trunk with its limbs, a broken

@@ -42,11 +42,19 @@ def _sun(t, k):
 
 
 # ------------------------------------------------------------------ willow
+# The bell's warp of variants 2 and 3, should export_p3d.VARIANTS be 4 again (tried on 2026-11-30): the warp seeds how
+# deep the bell's dents go (render14: 0.10 .. 0.30), and 11 + 5 v gave variant 2 dents 0.29 deep (variant 3 0.21) that
+# the bunches did not cover, the dark mass bare between them (the user saw something stick out). These keep as little
+# of it in sight as the approved variants 0 and 1 (the mockup round the tree at all three sizes); the bunches' seed
+# stays 1 + 7 v.
+WILLOW_WARP = {2: 62, 3: 47}
+
+
 def build_willow(s, v):
     import all23 as A, shapes24 as S24, willow22 as W22, look24 as L
     A._taller()
     S24.use3d(True)
-    extra = {} if v == 0 else dict(seed=1 + 7 * v, warp=11 + 5 * v)
+    extra = {} if v == 0 else dict(seed=1 + 7 * v, warp=WILLOW_WARP.get(v, 11 + 5 * v))
     return W22.willow(s, W=L.W, H=L.H, **extra)
 
 
