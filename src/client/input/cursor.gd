@@ -17,6 +17,8 @@ const CELL := WorldData.CELL
 ## Lines run half a pixel inside the cell's edges, through the middle of its border
 ## pixels (16 pixels per world unit).
 const INSET := 0.5 / 16.0
+## Each line runs this many pixels past its corners (see _past).
+const PAST := 0.4
 ## The faces a frame goes round.
 enum { TOP, SIDE, FLOOR }
 
@@ -92,9 +94,27 @@ func show_cells(cells: Array, ok: bool) -> void:
 			_:
 				corners = [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(a.x, a.y, b.z)]
 		for i in 4:
-			_lines.surface_add_vertex(corners[i])
-			_lines.surface_add_vertex(corners[(i + 1) % 4])
+			var from: Vector3 = corners[i]
+			var to: Vector3 = corners[(i + 1) % 4]
+			var run := (to - from).normalized() * _past(to - from)
+			_lines.surface_add_vertex(from - run)
+			_lines.surface_add_vertex(to + run)
 	_lines.surface_end()
+	# The shaders draw the frame its height times PixelView.slope north: the margin covers
+	# that, or high up in a low view the frame went.
+	var top := 0.0
+	for f: Array in faces:
+		top = maxf(top, absf(f[0].y + 1) * CELL)
+	extra_cull_margin = 16.0 + top * maxf(PixelView.slope, 1.0)
+
+
+## How far a line along `d` runs on past its corners, in world units: PAST pixels of
+## the picture (a unit across is 16 of them, upright PixelView.slope times that). GL
+## leaves out a line's last pixel, and a corner whose end fell a hair off a pixel's
+## middle (the phone's GPU) lost its first too: overlapping, every corner shows.
+static func _past(d: Vector3) -> float:
+	var upright := absf(d.y) > absf(d.x) + absf(d.z)
+	return PAST / (16.0 * (maxf(PixelView.slope, 0.25) if upright else 1.0))
 
 
 ## Which face of `c` the frame goes round: one square on the screen, the one that shows.

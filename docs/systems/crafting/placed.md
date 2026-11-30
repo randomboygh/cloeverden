@@ -55,7 +55,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   every vessel of fresh water in the bag, the empty ones filled (`draw_from_well`); without it «a bucket is needed».
 - Signs (decision 183, the bundle `tools/signs`: a sign, a pointer, a board for a wall) — things with
   `sign_lines`: the text in the record (`text`, lines through `\n`; `Placed.sign_text` cleans each like
-  `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters), `write` and `turn_sign` (a
+  `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken), `write` and `turn_sign` (a
   quarter turn; a board on a wall is not turned) — by the right «build», the requests `sign_write`,
   `sign_turn`; a changed sign is placed anew (`_renew`: `removed`, `added`), so the copies and the save get it
   as an ordinary thing. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the

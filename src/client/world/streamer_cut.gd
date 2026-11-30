@@ -1,4 +1,7 @@
 extends "res://src/client/world/streamer_edits.gd"
+
+const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
+const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 ## The chunk streamer's level cut (see chunk_streamer.gd): the automatic cut under a roof
 ## or in a cave, the level buttons, the build mode's floors, the view in layers and its
 ## solid map, and the caps over the cut on the chunks around the player.
@@ -37,6 +40,8 @@ var _natural_only := false
 
 ## Added to cap_level() for caps over built cells only (the build cut's).
 const BUILT_CAPS := 1 << 16
+## In the view in layers, a cell drawn by less than this share is seen (and picked) through.
+const SEEN_SHARE := 0.5
 
 var _depth_steps := Vector4.ZERO
 var manual_level := -1
@@ -441,3 +446,36 @@ func update_caps() -> void:
 	if all_built:
 		_caps_ready = want
 	budget_us += Time.get_ticks_usec() - t0
+
+
+## The cells the eye looks through though they are solid, for VoxelRaycast.cast's
+## `skip` (an invalid Callable for none): what is built above the build cut of the
+## floors, or in the view in layers the cells mostly dithered away (SEEN_SHARE).
+func seen_through() -> Callable:
+	if build_cut >= 0:
+		var top: int = build_cut
+		var w = world
+		return func(c: Vector3i) -> bool: return c.y > top and not w.is_natural(c.x, c.y, c.z)
+	if layers_on:
+		var fade: Vector4i = game.settings.layer_fade()
+		var density: float = game.settings.layer_density()
+		var base: Vector3i = layer_base
+		var line: int = game.settings.layer_line()
+		return func(c: Vector3i) -> bool: return CaveLayers.share(c, base, fade, density, line) < SEEN_SHARE
+	return Callable()
+
+
+## True when a drawn solid cell stands between world point `at` and the eye (a roof
+## over a fire, the wall in front of it), with the cut of the view and the layers as
+## they are drawn. The cell `at` is in is not counted. Top-down view only.
+func covered(at: Vector3) -> bool:
+	if world == null:
+		return false
+	var from := at / CELL
+	var own := Vector3i(from.floor())
+	var run: Vector2 = PixelView.up * PixelView.slope / PixelView.squash
+	var to_eye := -Vector3(run.x, -1.0, run.y).normalized()
+	var skip := seen_through()
+	var through := func(c: Vector3i) -> bool: return c == own or skip.is_valid() and skip.call(c)
+	var reach := float(world.size_y) * 2.0
+	return not VoxelRaycast.cast(world, from, to_eye, reach, mini(cut_level, world.size_y - 1), through).is_empty()

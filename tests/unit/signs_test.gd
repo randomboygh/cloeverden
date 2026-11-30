@@ -29,6 +29,8 @@ func _placed(w: WorldData) -> Placed:
 func _test_text() -> void:
 	_check(Placed.sign_text("tools:sign", "раз\nдва\nтри\nчетыре") == "раз\nдва\nтри", "a sign keeps its three lines, no more")
 	_check(Placed.sign_text("tools:sign", "x".repeat(50)) == "x".repeat(20), "a line is cut to the sign's width")
+	_check(Placed.sign_text("tools:signpost", "[tg.workshop.what]\nК озеру, 120 шагов на север") == "[tg.workshop.what]\nК озеру, 120 шаг",
+		"a line that is a key longer than the sign's width stays whole, a written one is cut")
 	_check(Placed.sign_text("tools:sign", "a\u202eb\tc\n\n\n") == "ab c", "marks that turn text around go, a tab is a space, empty lines at the end go")
 	_check(Placed.sign_text("tools:notice_board", "1\n2\n3\n4\n5\n6\n7").split("\n").size() == 6, "a board keeps six")
 	_check(Placed.sign_text("tools:sign", "\n\nниз") == "\n\nниз", "empty lines before text stay")

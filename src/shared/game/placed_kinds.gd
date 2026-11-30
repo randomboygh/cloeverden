@@ -10,6 +10,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const CELL := WorldData.CELL
 ## The campfire of the camp by the spawn of a new world (see Starts), the place to come
 ## back to after death.
@@ -18,6 +19,8 @@ const MELT_STAGES := 4
 ## How high a fence, a wicket or a gate is solid, in cells over its floor: over the
 ## jump of a body (Body.JUMP_SPEED, about 1.45 cells), so nothing jumps it.
 const FENCE_TOP := 2.0
+## The longest key a sign's line keeps whole (see sign_text).
+const SIGN_KEY_MOST := 40
 ## How a thing set down rests (see _fits): on solid ground; anywhere, over air too, as
 ## blocks are laid (stairs); on the ground or on a ladder under it (a ladder); in a floor,
 ## a solid cell beside it (a hatch); against a wall, a solid cell beside it at its level
@@ -429,16 +432,19 @@ static func is_sign(e: Dictionary) -> bool:
 
 ## Text `text` as sign `item` holds it: each line a player typed made safe
 ## (Protocol.clean_text's rules: no control or hiding marks) and cut to its `sign_width`
-## letters, at most `sign_lines` lines, the empty lines at the end dropped.
+## letters, at most `sign_lines` lines, the empty lines at the end dropped. A line that
+## is a whole key (Lang.is_key, the test world's signs, a bot's) of up to SIGN_KEY_MOST
+## letters stays whole: cut, it would show as a broken key.
 static func sign_text(item: String, text: String) -> String:
 	var rec := Items.get_item(item)
 	var most: int = rec.get("sign_lines", 0)
 	var width: int = rec.get("sign_width", 20)
 	var lines: Array[String] = []
-	for line in text.left(most * (width * 4 + 1)).split("\n"):
+	for line in text.left(most * (maxi(width, SIGN_KEY_MOST) * 4 + 1)).split("\n"):
 		if lines.size() >= most:
 			break
-		lines.append(Protocol.clean_text(line, width))
+		var clean := Protocol.clean_text(line, maxi(width, SIGN_KEY_MOST))
+		lines.append(clean if Lang.is_key(clean) else clean.left(width))
 	while not lines.is_empty() and lines[-1] == "":
 		lines.pop_back()
 	return "\n".join(lines)

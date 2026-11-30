@@ -270,8 +270,14 @@ func _heat(on: bool, sky, clock, indoor: bool) -> void:
 				near.append([d, f])
 		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		var cam: Camera3D = view.camera
-		for n: Array in near.slice(0, HEAT_FIRES):
+		for n: Array in near:
+			if spots.size() >= HEAT_FIRES:
+				break
 			var f: Dictionary = n[1]
+			# A fire the eye does not see (a hearth under its roof) makes no trembling
+			# over what covers it.
+			if not view.first_person and game.chunks.covered(f.at + Vector3(0.0, 0.25, 0.0)):
+				continue
 			# The flames' base and the top of the trembling air, as pixels of the picture
 			# (a world unit is PIXELS_PER_UNIT of them across).
 			# The more wood in it, the stronger, higher and wider the air trembles over it

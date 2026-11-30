@@ -668,6 +668,14 @@ const SHOTS := {
 	"shore-flat-tropic": {"time": 0.42, "season": 1, "place": "tropical_beach", "hide": ["chunks: grass"]},
 	# The test world's beach: the flat sand at the sea's level, flush with the sea, the surf
 	# over it (thread «Сделать воду вровень с песком»); -edge: where the old beach met the sea.
+	# The test world: the manor's fireplace under its roof, seen from the yard (no trembling
+	# air over the roof), and the signposts by the workshop and the furniture (whole keys).
+	"ground-manor-hearth": {"time": 0.85, "season": 1, "at": [62, -73], "hide": ["chunks: grass"]},
+	# On the manor's roof (level 36) at the lowest tilt: the body was culled away there.
+	"ground-roof-low": {"time": 0.45, "season": 1, "at": [70, -85], "y": 36, "tilt": -4, "hide": ["chunks: grass"]},
+	"ground-manor-inside": {"time": 0.85, "season": 1, "at": [64, -83], "y": 24, "hide": ["chunks: grass"]},
+	"ground-posts": {"time": 0.45, "season": 1, "at": [98, -54], "hide": ["chunks: grass"]},
+	"ground-posts-zoo": {"time": 0.45, "season": 1, "at": [183, 40], "hide": ["chunks: grass"]},
 	"ground-beach-flat": {"time": 0.42, "season": 1, "at": [-150, 112], "hide": ["chunks: grass"]},
 	"ground-beach-flat-turn": {"time": 0.42, "season": 1, "at": [-150, 112], "turn": 2, "hide": ["chunks: grass"]},
 	"ground-beach-flat-waves": {"time": 0.42, "season": 1, "at": [-150, 112], "turn": 2, "hide": ["chunks: grass"],
