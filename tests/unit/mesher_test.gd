@@ -1,6 +1,8 @@
 extends "res://tests/unit/test_case.gd"
 ## The chunk meshes: cells, slopes and cut caps.
 
+const Water := preload("res://src/client/world/water_mesher.gd")
+
 
 func run() -> void:
 	_test_mesher()
@@ -11,6 +13,7 @@ func run() -> void:
 	_test_diagonal_step()
 	_test_patch()
 	_test_way_order()
+	_test_surf_out()
 
 
 func _test_mesher() -> void:
@@ -435,3 +438,65 @@ func _test_way_order() -> void:
 		Vector2i(2, -1)], "chunks along the way first, then the rows beside it: %s" % [order])
 	_check(CS._way_score(Vector2i(1, 1), at, Vector2.ZERO) < CS._way_score(Vector2i(0, 2), at, Vector2.ZERO),
 		"standing, ring by ring round the player")
+
+
+## The sea's water near sand level with it carries how far out from the waterline it
+## lies (WaterMesher.swash_map below 0; surf_corners over SURF_OUT in its top's vertex
+## green), for the surf's waves coming in over it: a beach along x 0..7 at the sea's level,
+## the sea from x 8 on, but a lake's water by the sand at z 0 and 1. The sand's distances
+## stay as they were, the lake's water by the sand takes none, and the sea past SURF_OUT
+## lies in plain rows again.
+func _test_surf_out() -> void:
+	var w := WorldData.new(8, Vector2i(48, 32))
+	w.sea_level = 2
+	for z in 32:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.STONE)
+			w.set_cell(x, 2, z, Mat.STONE if x < 8 else Mat.WATER)
+			if x >= 8 and z >= 2:
+				w.chunk_at(x, z).natural[(2 << 8) | ((z & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)] \
+					|= WorldData.SEA_WATER
+	var sw := Water.swash_map(w, 0, 0, 48, 16)
+	var sw_w := 50
+	var row := 8
+	var wrong := []
+	for x in 48:
+		var v := sw[(row + 1) * sw_w + x + 1]
+		var want := INF
+		if x < 8 and 7.5 - x <= Water.SWASH_REACH + 1.0:
+			want = 7.5 - x
+		elif x >= 8 and x - 7.5 <= Water.SURF_OUT + 1.0:
+			want = 7.5 - x
+		if absf(v - want) > 0.01 and not (is_inf(v) and is_inf(want)):
+			wrong.append([x, v, want])
+	_check(wrong.is_empty(), "the surf's map runs up the sand and out over the sea from the waterline: %s" % [wrong])
+	_check(is_inf(sw[(0 + 1) * sw_w + 8 + 1]) and is_inf(sw[(1 + 1) * sw_w + 8 + 1]),
+		"a lake's water by the sand takes no distance out (%s, %s)" % [sw[sw_w + 9], sw[2 * sw_w + 9]])
+	# The water of the chunk x 16..31, z 0..15 (the sea goes on past it): its sea's top
+	# carries the distance out at each corner up to SURF_OUT (x 20 from the waterline
+	# at 8), and beyond lies in plain rows, one quad from x 21 to the chunk's edge.
+	var arrays: Array = (ChunkMesher.build_chunk(w, 16, 0, 16)[1] as ArrayMesh).surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var near := 0
+	var off := []
+	var row_ends := 0
+	var inside := 0
+	for i in verts.size():
+		var p := verts[i] / WorldData.CELL
+		if p.z < 3.0 or absf(p.y - 3.0) > 0.01 or normals[i].y < 0.9:
+			continue
+		if p.x <= 20.0:
+			near += 1
+			var want := clampf((p.x - 8.0) / Water.SURF_OUT, 0.0, 1.0)
+			if absf(colors[i].g - want) > 0.01 or absf(colors[i].a - Water.SURF_ALPHA) > 0.01:
+				off.append([p, colors[i]])
+		elif p.x > 31.5:
+			row_ends += int(colors[i].g > 0.99)
+		elif p.x > 21.5:
+			inside += 1
+	_check(near > 0 and off.is_empty(), "the sea's top near the surf carries its distance out (%d, %s)" % [near, off])
+	_check(row_ends > 0 and inside == 0,
+		"the sea farther out lies in plain rows (%d row ends, %d corners inside them)" % [row_ends, inside])

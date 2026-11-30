@@ -348,6 +348,25 @@ float sun_reaches(vec3 p) {
 	return lit;
 }
 
+// The waves coming in to the surf at `s` cells from the waterline (surf_crest), over the
+// colour `col` and clearness `alpha` of the water here; `surf` how much of the surf's
+// foam is on it (the plankton lights it).
+void surf_crests(vec2 tex, float s, float time, float bayer, vec3 foam_c, inout vec3 col, inout float alpha,
+		inout float surf) {
+	float white, lift;
+	surf_crest(tex, s, time, bayer, white, lift);
+	col = lift > 0.0 ? mix(col, col * 1.35 + 0.07, lift) : mix(col, col * 0.78, -lift);
+	if (white > 0.9) {
+		col = foam_c;
+		alpha = 0.95;
+		surf = 1.0;
+	} else if (white > 0.0) {
+		col = mix(col, foam_c, white);
+		alpha = max(alpha, 0.85);
+		surf = max(surf, 0.6);
+	}
+}
+
 void fragment() {
 	if (above_cut(world_pos)) {
 		discard;
@@ -428,6 +447,8 @@ void fragment() {
 			float on = clamp(far / max(front, 0.1), 0.0, 1.0);
 			col = mix(shallow, mix(shallow, foam_color, 0.2), on) * tint;
 			alpha = mix(0.45, 0.25, on);
+			// The waves coming in over the band of the sand the sea always covers.
+			surf_crests(tex, far, TIME, bayer, foam_c, col, alpha, surf);
 			if (edge < (3.5 + 2.5 * wind_rough()) / CELL_TEXELS) {
 				// The foam line round the water's edge (a few texels wide, user 2026-11-18).
 				col = foam_c;
@@ -586,6 +607,14 @@ void fragment() {
 			} else if (streak > 0.0 && murk < 0.5) {
 				col = mix(col, foam_c, 0.3);
 			}
+		}
+		// The waves coming in to the surf: over the sea's water near it, which carries how
+		// far out it lies in its green (WaterMesher.surf_corners), and over the sheet of a
+		// slope under the water behind the waterline (from its distance, see the top).
+		float out_s = swash > 1.5 && shore_under < 0.99 ? -shore_under * SURF_OUT
+			: (sw > 1.5 && swash < 1.5 ? depth_here - 0.5 : 1.0);
+		if (out_s < 0.0 && ice <= 0.0 && murk < 0.5) {
+			surf_crests(tex, out_s, TIME, bayer, foam_c, col, alpha, surf);
 		}
 		// Sparkles, none on a bog.
 		float s = step(0.993, hash12(tex + floor(TIME * 3.0) * 17.0)) * step(murk, 0.75);
