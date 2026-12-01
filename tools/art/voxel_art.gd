@@ -696,15 +696,44 @@ static func grave_cross() -> VoxelModel:
 ## The marks the world sets where someone died (Placed.put_grave), by the item's `model`: the
 ## wooden cross (`grave`), the stone cross, the headstone, the cairn; the wooden cross for
 ## another name.
+## Each is closed by a thin dark outline, as their icons are (user 2026-12-01; the wooden
+## cross's hand-painted file was given the same once, by grave_outline over it).
 static func grave(model: String) -> VoxelModel:
 	match model:
 		"grave_stone_cross":
-			return grave_stone_cross()
+			return grave_outline(grave_stone_cross())
 		"grave_headstone":
-			return grave_headstone()
+			return grave_outline(grave_headstone())
 		"grave_cairn":
-			return grave_cairn()
-	return grave_cross()
+			return grave_outline(grave_cairn())
+	return grave_outline(grave_cross())
+
+
+## How dark a grave's outline is against its own colour.
+const GRAVE_OUTLINE := 0.45
+
+
+## Model `m` closed by a dark outline a voxel thick as seen from the front, as an icon is:
+## beside every voxel above the ground's layer whose neighbour across, above or below in
+## the front view (x, y) is empty in every row, a voxel of its colour times GRAVE_OUTLINE
+## there, at its depth (within the cell's 8 voxels across, above the ground's layer).
+static func grave_outline(m: VoxelModel) -> VoxelModel:
+	var front := {}
+	for p: Vector3i in m.voxels:
+		front[Vector2i(p.x, p.y)] = true
+	var add := {}
+	for p: Vector3i in m.voxels:
+		if p.y == 0:
+			continue
+		var c: Color = m.voxels[p]
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q := Vector2i(p.x, p.y) + d
+			if q.x < 0 or q.x > 7 or q.y < 1 or front.has(q):
+				continue
+			add[Vector3i(q.x, q.y, p.z)] = Color(c.r * GRAVE_OUTLINE, c.g * GRAVE_OUTLINE, c.b * GRAVE_OUTLINE, c.a)
+	for p: Vector3i in add:
+		m.set_voxel(p, add[p])
+	return m
 
 
 ## The grey of a grave's stones, a little different voxel by voxel (`p`), lighter at
