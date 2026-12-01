@@ -12,6 +12,9 @@ extends "res://src/shared/world/world_gen.gd"
 ## the streamer to build its mesh again.
 
 const Session := preload("res://src/shared/game/session.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
+## The most bytes a chunk's record may unpack to (a chunk is a few hundred KB at most).
+const CHUNK_MOST := 8 << 20
 
 ## The chunk's cells and records are in again (sent again by the server).
 signal changed(key: Vector2i)
@@ -54,9 +57,13 @@ func read_chunk(key: Vector2i) -> Dictionary:
 
 # --- The server's chunks ------------------------------------------------------------
 
-## Takes a chunk's record (CHUNK: `size` bytes before zstd); a chunk held already is
-## put in again at once.
+## Takes a chunk's record (CHUNK: `size` bytes before zstd, at most CHUNK_MOST: a server
+## does not make the game take all the memory it names, 2026-11-27 audit NET-16); a
+## chunk held already is put in again at once.
 func take_chunk(key: Vector2i, size: int, bytes: PackedByteArray) -> bool:
+	if size <= 0 or size > CHUNK_MOST:
+		Journal.warn("net", "chunk %s from the server says it is %d bytes: not taken" % [key, size])
+		return false
 	var v: Variant = bytes_to_var(bytes.decompress(size, FileAccess.COMPRESSION_ZSTD))
 	if not v is Dictionary or not world.can_unpack(v):
 		push_error("chunk %s from the server does not fit this world" % key)

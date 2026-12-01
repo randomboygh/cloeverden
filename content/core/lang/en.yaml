@@ -1511,7 +1511,7 @@
 "[save_every]": "Save every"
 "[day_length]": "Day length"
 "[real_weather_outside]": "Real weather outside"
-"[the_weather_in_the_world]": "The weather in the world is the real one, where this computer is"
+"[the_weather_in_the_world]": "The weather in the world is the real one, where this computer is: its address goes to ipapi.co or ipwho.is to find the place, the weather comes from Open-Meteo"
 "[animals_attack]": "Animals attack"
 "[predators_guard_their_ground_and]": "Predators guard their ground and hunt people in packs"
 "[tool_wear]": "Tool wear"

@@ -127,10 +127,13 @@ func update(delta: float, server) -> void:
 
 ## The character of account `a` leaves the world: its record as it is now goes into the
 ## next save, which comes soon (see above); a rejoin before it gets it back (read_player).
-func leave(a) -> void:
+## Not `kept` (a newcomer who made nothing their own, Server.keeps): no record, the world
+## is saved all the same.
+func leave(a, kept := true) -> void:
 	if a.bot:
 		return
-	_leaving[player_file(a.key)] = record_of(a)
+	if kept:
+		_leaving[player_file(a.key)] = record_of(a)
 	_soon = true
 
 
@@ -150,8 +153,9 @@ func save(server) -> bool:
 		ok = store.write_chunk(key, session.gen.pack(key), true) and ok
 	var players := _leaving.duplicate()
 	for a in server.accounts.values():
-		# The server's own bots (Server.add_bot) come new each time: not saved.
-		if not a.bot:
+		# The server's own bots (Server.add_bot) come new each time, and a newcomer who
+		# made nothing their own is not kept yet (Server.keeps): not saved.
+		if server.keeps(a):
 			players[player_file(a.key)] = record_of(a)
 	var changed := {}
 	for name: String in players:

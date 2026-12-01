@@ -39,6 +39,10 @@ const CATCH_UP := 2.0
 const CATCH_UP_MAX := 2.5
 ## Half the screen a client may say it has, at most (world units; Wildlife.NEAR is 28).
 const VIEW_MAX := 64.0
+## The longest item id an INPUT's hands may name, and the longest work it may say the
+## hands do, in seconds (the rest is cut: audit NET-7).
+const ID_MOST := 64
+const WORK_MOST := 600.0
 
 ## The player's number and name on the server (the account's), told to the others.
 var id := 0
@@ -110,7 +114,9 @@ func take_input(args: Array) -> void:
 	facing = args[2]
 	if check_moves:
 		facing = facing.clamp(-Vector2i.ONE, Vector2i.ONE)
-	hands = [str(args[3][0]), str(args[3][1])]
+	# An item's id is short: a longer one is nobody's, and would go to every player near
+	# 20 times a second (2026-11-27 audit NET-7).
+	hands = [str(args[3][0]).left(ID_MOST), str(args[3][1]).left(ID_MOST)]
 	active = clampi(args[4], 0, 1)
 	brush_i = clampi(args[5], 0, Tools.BRUSHES.size() - 1)
 	is_moving = bool(args[6])
@@ -123,7 +129,7 @@ func take_input(args: Array) -> void:
 	view_half = args[12].abs().min(Vector2(VIEW_MAX, VIEW_MAX)) if check_moves else args[12].abs()
 	on_ground = bool(args[13])
 	var length: float = float(args[15])
-	work = [str(args[14]).left(32), length if is_finite(length) else 0.0, args[16],
+	work = [str(args[14]).left(32), clampf(length, 0.0, WORK_MOST) if is_finite(length) else 0.0, clampi(args[16], 0, 1 << 30),
 		args[17] if args[17] is Vector3 and args[17].is_finite() else Vector3.INF]
 	if check_moves and body.world != null:
 		_take_claim(claim, bool(args[8]))
@@ -153,9 +159,12 @@ func _take_claim(claim: Vector3, jumped_told: bool) -> void:
 	var rise: float = BodyScript.CLIMB_SPEED * body.speed_scale * body.load_scale * dt
 	body.climb = clampf((claim.y - _sim.y) / CELL / rise, -1.0, 1.0) if on_ladder and rise > 0.0 else NAN
 	var jump: bool = jumped_told or (claim.y > _sim.y + 0.01 * CELL and body.on_ground and not on_ladder)
+	# A rise no walk makes (higher than a step up a slope) is a jump, told or not.
+	var leap: bool = claim.y > _sim.y + BodyScript.STEP_UP * CELL and body.on_ground and not on_ladder
 	var got: Vector3 = body.step(_sim, dt, jump) if dt > 0.0 else _sim
-	# The jumps counted and paid for are the client's (Character.update).
-	body.jumped = jumped_told
+	# The jumps counted and paid for (Character.update) are the client's, and those its
+	# body made without saying so (2026-11-27 audit NET-18).
+	body.jumped = jumped_told or leap and body.jumped
 	var err := got.distance_to(claim)
 	if err <= MOVE_TOLERANCE * CELL and not body.blocked(claim, at):
 		at = claim

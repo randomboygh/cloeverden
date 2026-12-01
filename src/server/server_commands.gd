@@ -2,6 +2,8 @@ extends "res://src/server/server_mods.gd"
 ## The server over the network, part 5 (see server.gd): the host's commands, the chat and the
 ## server's bots.
 
+const Cheats := preload("res://src/server/cheats.gd")
+
 
 ## Does the host's command `line` (who, say, kick, stop, help) for one of `role` (the
 ## terminal's by default; a player's by role_of, looked at anew each time); the words to
@@ -12,10 +14,9 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 	if parts.is_empty():
 		return ""
 	var rest := parts[1].strip_edges() if parts.size() > 1 else ""
-	if not COMMANDS.has(parts[0]):
-		return "unknown command «%s»; help lists them" % parts[0].left(32)
-	if role < COMMANDS[parts[0]]:
-		return "«%s» is for the server's owner only" % parts[0]
+	var no := refusal(parts[0], rest, role)
+	if no != "":
+		return no
 	match parts[0]:
 		"who":
 			var out: Array[String] = ["Players online: %d of %d" % [online(), config.max_players]]
@@ -109,8 +110,6 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 		"reload":
 			return reload_mods()
 		"test":
-			if not config.playtest and role < ROLE_HOST:
-				return "[test_is_only_for_the]"
 			if not test_command.is_valid():
 				return "[test_does_not_work_here]"
 			return test_command.call(rest, role)
@@ -133,12 +132,14 @@ func _on_chat(text: String, key: String) -> void:
 	if a == null:
 		return
 	if text.begins_with("/"):
-		if not is_host(key) and not (config.playtest and text.get_slice(" ", 0) == "/test"):
+		var role := role_of(key)
+		var parts := text.trim_prefix("/").split(" ", false, 1)
+		if role < ROLE_HOST and refusal(parts[0] if not parts.is_empty() else "", parts[1] if parts.size() > 1 else "", role) != "":
 			flag(a, "command", "command without the right: " + text.left(40), 1)
 			a.link.hear(0, "", "[commands_with_are_for_the]")
 			return
 		_say("%s (%d): %s" % [a.name, a.id, text])
-		for line in command(text, role_of(key)).split("\n"):
+		for line in command(text, role).split("\n"):
 			a.link.hear(0, "", line)
 		return
 	_say("%s (%d): %s" % [a.name, a.id, text])
@@ -196,6 +197,9 @@ func _tp(rest: String) -> String:
 			if not args[k].is_valid_int():
 				return "cells are whole numbers: " + rest
 		to = (Vector3(int(args[1]), int(args[2]), int(args[3])) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+	# No farther than the playtest's teleport goes (Cheats.MOST_FAR: a typo would make
+	# the world there, 2026-11-27 audit NET-20).
+	to = to.clamp(-Vector3.ONE * Cheats.MOST_FAR, Vector3.ONE * Cheats.MOST_FAR)
 	a.link.who.teleport(to)
 	var c := (to / WorldData.CELL).floor()
 	return "%s moved to %d, %d, %d" % [a.name, c.x, c.y, c.z]

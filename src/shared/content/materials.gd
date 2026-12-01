@@ -111,8 +111,20 @@ static func _static_init() -> void:
 	refresh()
 
 
+## The most materials a cell (a byte) can tell apart, and how many past it the last
+## refresh left out.
+const MOST := 255
+static var left_out := 0
+
+
 static func refresh() -> void:
 	RECORDS = Content.records("materials")
+	# A cell is a byte: a material past MOST would be another one in every cell (a
+	# server's mods, an import), so it is left out and said (engine_problems, 2026-11-27
+	# audit DATA-7).
+	left_out = maxi(0, RECORDS.size() - MOST)
+	if left_out > 0:
+		RECORDS = RECORDS.slice(0, MOST)
 	COUNT = RECORDS.size()
 	IDS = []
 	NAMES = []
@@ -241,20 +253,28 @@ static func remap(saved: PackedStringArray) -> PackedByteArray:
 
 ## What is wrong with the loaded materials for the engine, if anything.
 static func check() -> PackedStringArray:
-	var out: PackedStringArray = []
-	if COUNT == 0 or IDS[0] != KNOWN.AIR:
-		out.append("materials: `%s` must be the first material (an empty cell is 0)" % KNOWN.AIR)
-	for name in KNOWN:
-		if index(KNOWN[name]) < 0:
-			out.append("materials: the engine needs `%s`" % KNOWN[name])
-	if COUNT > 255:
-		out.append("materials: at most 255 materials fit in a cell")
+	var out := engine_problems()
 	var places := {}
 	for i in COUNT:
 		var h: int = RECORDS[i].hotbar
 		if h > 0 and places.has(h):
 			out.append("materials: `%s` and `%s` share hotbar slot %d" % [IDS[places[h]], IDS[i], h])
 		places[h] = i
+	return out
+
+
+## What makes the loaded materials unfit for the cells: air not first, a material the
+## engine needs missing, more than MOST (those were left out). Mods.activate and rescan
+## say them at run time, not only the validator (2026-11-27 audit DATA-7).
+static func engine_problems() -> PackedStringArray:
+	var out: PackedStringArray = []
+	if COUNT == 0 or IDS[0] != KNOWN.AIR:
+		out.append("materials: `%s` must be the first material (an empty cell is 0)" % KNOWN.AIR)
+	for name in KNOWN:
+		if index(KNOWN[name]) < 0:
+			out.append("materials: the engine needs `%s`" % KNOWN[name])
+	if left_out > 0:
+		out.append("materials: at most %d materials fit in a cell; %d more were left out" % [MOST, left_out])
 	return out
 
 

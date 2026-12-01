@@ -41,10 +41,20 @@ static func kept(key: String) -> String:
 static func _kept_once(key: String) -> String:
 	return key if key.begins_with(KEPT) else kept(key)
 
+## kept(`key`), remembered for the players here: the roles are looked up on every
+## message, a hash each time would be wasted (2026-11-27 audit NET-8).
+func _kept_of(key: String) -> String:
+	var h: Variant = _hashes.get(key)
+	if h == null:
+		h = kept(key)
+		if accounts.has(key):
+			_hashes[key] = h
+	return h
+
 ## The player here whose key is kept as `h`, null when none is.
 func _kept_account(h: String) -> Account:
 	for key in accounts:
-		if kept(key) == h:
+		if _kept_of(key) == h:
 			return accounts[key]
 	return null
 
@@ -57,7 +67,7 @@ func make_host(key: String) -> void:
 ## Whether the player of `key` may put their own mod on the server (Protocol.MOD_PUT): the
 ## owner, and the authors the owner named (`author`); a host by `op` alone may not.
 func may_author(key: String) -> bool:
-	return role_of(key) == ROLE_OWNER or access.authors.has(kept(key))
+	return role_of(key) == ROLE_OWNER or access.authors.has(_kept_of(key))
 
 func is_host(key: String) -> bool:
 	return role_of(key) >= ROLE_HOST
@@ -65,12 +75,29 @@ func is_host(key: String) -> bool:
 ## What the player of `key` may command (COMMANDS), by the server's lists, never by
 ## anything the client says.
 func role_of(key: String) -> int:
-	var h := kept(key)
+	var h := _kept_of(key)
 	if access.owners.has(h):
 		return ROLE_OWNER
 	if access.hosts.has(h):
 		return ROLE_HOST
 	return ROLE_PLAYER
+
+## Why one of `role` may not give command `name` with `rest` after it ("" when they may):
+## the one table of who may do what (COMMANDS, and TEST_ROLES for «test» by its first
+## word, which any player may give on a playtest server; audit NET-8).
+func refusal(name: String, rest: String, role: int) -> String:
+	if not COMMANDS.has(name):
+		return "unknown command «%s»; help lists them" % name.left(32)
+	if name != "test":
+		return "«%s» is for the server's owner only" % name if role < COMMANDS[name] else ""
+	if config.playtest:
+		return ""
+	if role < ROLE_HOST:
+		return "[test_is_only_for_the]"
+	var sub := rest.strip_edges().get_slice(" ", 0)
+	if role < TEST_ROLES.get(sub, ROLE_HOST):
+		return "Only the server's owner can stop it" if sub == "stop" else "Only the server's owner can change its world or mods"
+	return ""
 
 func _save_access() -> void:
 	if store != null:

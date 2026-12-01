@@ -84,7 +84,11 @@ By the socket (`check_moves`):
   `STRIKES` 10 refusals in a row — `teleport`;
 - the feet — the cell of the accepted place, the gaze — one of 8 steps, jumps in the air of the test page are
   not taken, the screen's size up to `VIEW_MAX`, non-numeric values (NaN, infinity) — the message is skipped;
-- the hands — `in_hands`: only what is in the bag; one thing — in one hand.
+- the hands — `in_hands`: only what is in the bag; one thing — in one hand; the others see the same `in_hands` in
+  `people`, never the claimed names, which are cut to `ID_MOST` 64 characters (a work's length to `WORK_MOST` 600 s;
+  audit NET-7);
+- a jump — a rise no walk makes (more than `Body.STEP_UP` while on the ground) is counted and paid for in
+  stamina whether the client says it jumped or not (audit NET-18).
 
 By the loop (single player) everything is taken as it is: the player is the server.
 
@@ -141,6 +145,23 @@ The content editor of an author sends its own mod's zip in pieces; the server di
 
 What comes is data only, as the files a server gives (YAML, pictures, sounds); the players take it as any
 reload (`MODS`, `ASK_ABOVE` asks them above 50 MB). The log names who put which mod.
+
+## What a server cannot make the client do (audit NET-16, DATA-7, DATA-8)
+
+A `chunk` says it unpacks to at most `RemoteGen.CHUNK_MOST` 8 MB, else it is not unpacked; `teleport`, `knock` and
+`push` with NaN or infinity are skipped. A mod set of more than `Mat.MOST` 255 materials keeps the first 255 and
+says the rest were left out (`Mat.engine_problems`, returned by `Mods.activate` / `rescan` with the loader's
+problems); YAML nested deeper than `Yaml.MAX_DEPTH` 64 is an error of its file.
+
+## The host's commands
+
+Who may give which is one table (`Server.refusal`): `COMMANDS`, and for `test` by its first word `TEST_ROLES`
+(`world`, `new`, `mod`, `stop` the owner's, the rest a host's; anyone on a playtest server); `TestCommands` only
+does the work. A key's hash (`kept`) is computed once per player here (`_kept_of`), not on every message (audit
+NET-8). `tp` goes no farther than `Cheats.MOST_FAR`; the real weather's answers are read up to 64 KB, and the
+setting's hint names the services the server's address goes to (audit NET-20). A new player's record is written
+only after `NEWCOMER_KEPT` 120 s in the world, or once they are in a team or claimed land (`Server.keeps`, audit
+NET-17).
 
 ## What the client sees
 

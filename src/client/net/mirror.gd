@@ -69,6 +69,11 @@ func send_input() -> void:
 	game.net.send(Protocol.INPUT, now)
 
 
+## Whether `v` is a number and not NaN or infinite (a server's word is checked: audit NET-16).
+static func _finite(v: Variant) -> bool:
+	return (v is float or v is int) and is_finite(float(v))
+
+
 ## Who the other players are (Protocol.PERSON) and how they last moved (PEOPLE), by id: the
 ## two make the whole entry Others takes.
 var _persons := {}
@@ -220,7 +225,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 2 and args[0] is String and args[1] is Vector3 and game.host == null:
 				game.actions.taken.emit(args[0], args[1])
 		Protocol.TELEPORT:
-			if args is Array and args.size() == 1 and args[0] is Vector3:
+			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite():
 				who.teleport(args[0])
 		Protocol.LINE:
 			if args is Array and args.size() == 2 and args[0] is Vector3:
@@ -232,10 +237,11 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Vector2 and args[0].is_finite():
 				who.flow = args[0].limit_length(10.0)
 		Protocol.KNOCK:
-			if args is Array and args.size() == 3 and args[0] is Vector2:
+			if args is Array and args.size() == 3 and args[0] is Vector2 and args[0].is_finite() \
+					and _finite(args[1]) and _finite(args[2]):
 				game.player.body.knock(args[0], float(args[1]), float(args[2]))
 		Protocol.PUSH:
-			if args is Array and args.size() == 1 and args[0] is Vector3:
+			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite():
 				var push: Vector3 = args[0]
 				game.player.body.nudge += Vector2(push.x, push.z) / CELL
 		Protocol.PROPS:

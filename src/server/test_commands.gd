@@ -76,18 +76,13 @@ func _process(delta: float) -> void:
 			b[2].step(delta)
 
 
-## «/test `rest`» from one of `role`: the answer to the one who sent it.
-func command(rest: String, role: int) -> String:
+## «/test `rest`» from one of `role`, who may give it (Server.refusal, the one table of
+## who may do what): the answer to the one who sent it.
+func command(rest: String, _role: int) -> String:
 	var playtest: bool = main.config.playtest
-	if not playtest and role < Server.ROLE_HOST:
-		return "«test» is only for the server's host, or on a test server"
 	var words := rest.strip_edges().split(" ", false)
 	var first := words[0] if words.size() > 0 else ""
 	var arg := words[1] if words.size() > 1 else ""
-	# Another world or other mods change the server under everyone, as stopping it does:
-	# off a playtest server they are the owner's.
-	if first in ["world", "new", "mod"] and not playtest and role < Server.ROLE_OWNER:
-		return "Only the server's owner can change its world or mods"
 	match first:
 		"bot+":
 			if bots.size() >= MOST_BOTS:
@@ -107,8 +102,6 @@ func command(rest: String, role: int) -> String:
 				return "The server has no time limit"
 			return host.extend()
 		"stop":
-			if not playtest and role < Server.ROLE_OWNER:
-				return "Only the server's owner can stop it"
 			main.say("server stopped by a player")
 			main.server.stop()
 			return "The server is stopping"

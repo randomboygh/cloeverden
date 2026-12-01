@@ -9,8 +9,14 @@ extends RefCounted
 ##   var data = yaml.parse(text, "materials.yaml")
 ##   if yaml.error != "": push_error(yaml.error)
 
+## How deep lists and mappings may nest: a file a server sends could nest a hundred
+## thousand deep and run the reader's recursion out (2026-11-27 audit DATA-8).
+const MAX_DEPTH := 64
+
 ## "file:line: what went wrong" after a failed parse, empty after a good one.
 var error := ""
+## How deep the reader is now (MAX_DEPTH).
+var _depth := 0
 
 var _source := ""
 ## Lines with content: [indent, text, line number].
@@ -25,6 +31,7 @@ func parse(text: String, source := "") -> Variant:
 	_source = source
 	_lines = []
 	_at = 0
+	_depth = 0
 	var number := 0
 	for raw in text.split("\n"):
 		number += 1
@@ -46,6 +53,15 @@ func parse(text: String, source := "") -> Variant:
 
 ## A block node whose lines are indented by `indent`.
 func _block(indent: int) -> Variant:
+	if _depth >= MAX_DEPTH:
+		return _fail(_lines[_at][2], "nested more than %d deep" % MAX_DEPTH)
+	_depth += 1
+	var value: Variant = _block_node(indent)
+	_depth -= 1
+	return value
+
+
+func _block_node(indent: int) -> Variant:
 	var first: Array = _lines[_at]
 	if first[0] != indent:
 		return _fail(first[2], "bad indent")
@@ -153,6 +169,15 @@ func _scalar(text: String, number: int) -> Variant:
 
 
 func _flow(text: String, pos: Array, number: int) -> Variant:
+	if _depth >= MAX_DEPTH:
+		return _fail(number, "nested more than %d deep" % MAX_DEPTH)
+	_depth += 1
+	var value: Variant = _flow_node(text, pos, number)
+	_depth -= 1
+	return value
+
+
+func _flow_node(text: String, pos: Array, number: int) -> Variant:
 	_skip_spaces(text, pos)
 	if pos[0] >= text.length():
 		return _fail(number, "unterminated flow collection")

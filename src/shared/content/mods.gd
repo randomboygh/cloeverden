@@ -70,11 +70,11 @@ static var _built := -1
 ## found. Does nothing when `bundles` is the set already loaded.
 static func activate(bundles: Array) -> PackedStringArray:
 	if bundles == Content.BUNDLES and _built == Content.generation and Content.records("materials").size() > 0:
-		return Content.problems.duplicate()
+		return _problems()
 	Content.BUNDLES = bundles.duplicate()
 	Content.load_all()
 	_refresh_registries()
-	return Content.problems.duplicate()
+	return _problems()
 
 
 ## Reads everything under content/ again and refreshes the registries; returns a copy of the
@@ -94,7 +94,14 @@ static func rescan(live := false) -> PackedStringArray:
 		ids.append(r.id)
 	cells_kept = live and Mat.IDS.size() > 0 and ids != Array(Mat.IDS)
 	_refresh_registries(cells_kept)
-	return Content.problems.duplicate()
+	return _problems()
+
+
+## The loader's problems, and what makes the materials unfit for the cells (Mat.engine_problems).
+static func _problems() -> PackedStringArray:
+	var out := Content.problems.duplicate()
+	out.append_array(Mat.engine_problems())
+	return out
 
 
 ## The last `rescan(true)` found the materials of the cells changed and kept the old ones.

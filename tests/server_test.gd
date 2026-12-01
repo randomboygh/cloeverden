@@ -178,6 +178,8 @@ func _run_ready() -> void:
 	# The scene is readied with the first frame.
 	await _until(func() -> bool: return server.server != null)
 	net = server.server
+	# Every player of the test is kept at once (a newcomer's record waits otherwise: keeps).
+	net.newcomer_kept = 0.0
 	_check(net != null and net.listening and server.session != null and server.runner.playing and not server.had_save,
 		"the server opens a new world, makes the ground round the spawn and listens")
 	_check(server.session.players.is_empty() and server.session.wildlife.animals.is_empty(),
@@ -319,6 +321,12 @@ func _run_rejoin_copy() -> void:
 
 
 func _run_slow_and_silent() -> void:
+	# A newcomer who made nothing their own is not kept yet; one met before is (audit NET-17).
+	net.newcomer_kept = Server.NEWCOMER_KEPT
+	var newcomer = net.accounts.values().filter(func(x) -> bool: return x.came_at >= 0.0)
+	_check(newcomer.size() == 2 and not net.keeps(newcomer[0]), "a newcomer's record is not kept in their first minutes")
+	net.newcomer_kept = 0.0
+	_check(net.keeps(newcomer[0]), "and is once they stayed")
 	# A player who sends nothing only pings and stays; one heard nothing from is put out,
 	# the character waiting for the key (2026-11-27 audit NET-14).
 	for b: Bot in [borya, back]:
