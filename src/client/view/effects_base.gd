@@ -1,0 +1,143 @@
+extends Node3D
+## Effects, part 1 (see effects.gd): the scripts they use, the fields every later part
+## reads (enabled, rng, the anchored lights), and the helpers that make the particles
+## (_emitter, _ramp, _curve, _star, _fogged, _brightness) and keep lights over their
+## places of the world as the view turns (anchor, reanchor).
+
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+const ParticleShader := preload("res://shaders/particle.gdshader")
+const Mat := preload("res://src/shared/content/materials.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const GlowLights := preload("res://src/client/view/glow_lights.gd")
+const Wisps := preload("res://src/client/view/wisps.gd")
+const WindowGlow := preload("res://src/client/view/window_glow.gd")
+
+const PX := 1.0 / 16.0
+const CELL := WorldData.CELL
+## The pixels of a star sparkle (see _star).
+const STAR := [
+	"..x..",
+	"..x..",
+	"xxoxx",
+	"..x..",
+	"..x..",
+]
+
+## Lights that stay over a place of the world, with that place: [light, world point].
+## Lights live where the shaders draw (PixelView.shear), so they move when the
+## camera turns (see reanchor).
+var _anchored := []
+## The effects setting: off stops the weather and the ambient particles.
+var enabled := true
+var rng := RandomNumberGenerator.new()
+
+
+## How much the fog on the ground veils a fire's flames and sparks (particle.gdshader
+## `fogged`; smoke takes it fully): half, so a fire's own light still shows through it.
+const FLAME_FOG := 0.5
+
+
+## Lets the fog on the ground veil `p` by `share` (particle.gdshader `fogged`), as it veils
+## the campfire's stones and the player beside it.
+static func _fogged(p: CPUParticles3D, share := FLAME_FOG) -> void:
+	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("fogged", share)
+
+
+## Sets how bright emitter `p` (made by _emitter) draws its particles.
+static func _brightness(p: CPUParticles3D, b: float) -> void:
+	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("brightness", b)
+
+
+func _emitter(amount: int, lifetime: float, size: Vector2, brightness: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = lifetime
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emitting = false
+	var quad := QuadMesh.new()
+	quad.size = size
+	var mat := ShaderMaterial.new()
+	mat.shader = ParticleShader
+	mat.set_shader_parameter("brightness", brightness)
+	mat.set_shader_parameter("sky_only", 1.0)
+	quad.material = mat
+	p.mesh = quad
+	p.extra_cull_margin = 32.0
+	# Pixel specks throw no shadow worth a pass of the sun's or a fire's.
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	PixelView.blank_particles(p)
+	return p
+
+
+## A star sparkle: a cross of pixels, its middle white (see sack_glow).
+static func _star() -> ImageTexture:
+	var n := STAR.size()
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in n:
+		for x in n:
+			match STAR[y][x]:
+				"o":
+					img.set_pixel(x, y, Color(1, 1, 1, 1))
+				"x":
+					img.set_pixel(x, y, Color(0.8, 0.8, 0.8, 1))
+	return ImageTexture.create_from_image(img)
+
+
+func _ramp(colors: Array) -> Gradient:
+	var g := Gradient.new()
+	var offsets := PackedFloat32Array()
+	for i in colors.size():
+		offsets.append(float(i) / (colors.size() - 1))
+	g.offsets = offsets
+	g.colors = PackedColorArray(colors)
+	return g
+
+
+func _curve(values: Array) -> Curve:
+	var c := Curve.new()
+	for i in values.size():
+		c.add_point(Vector2(float(i) / (values.size() - 1), values[i]))
+	return c
+
+
+## Puts omni `light` over world point `p` as the shaders draw it, lighting as far round
+## it as its range is now (PixelView.light_range), and keeps it so when the view changes.
+func anchor(light: OmniLight3D, p: Vector3) -> void:
+	_anchored.append([light, p, light.omni_range])
+	light.position = PixelView.shear(p)
+	light.omni_range = PixelView.light_range(light.omni_range)
+
+
+## Moves anchored `light` to the place `p` (see anchor), the view's shear applied.
+func move_anchor(light: OmniLight3D, p: Vector3) -> void:
+	for a: Array in _anchored:
+		if a[0] == light:
+			a[1] = p
+	light.position = PixelView.shear(p)
+
+
+## Changes how far round its place anchored `light` lights (world units before
+## PixelView.light_range), now and when the view changes.
+func set_reach(light: OmniLight3D, reach: float) -> void:
+	for a: Array in _anchored:
+		if a[0] == light:
+			a[2] = reach
+	light.omni_range = PixelView.light_range(reach)
+
+
+## Puts the anchored lights where the view now draws their places; forgets the freed.
+func reanchor() -> void:
+	var kept := []
+	for a: Array in _anchored:
+		if is_instance_valid(a[0]):
+			a[0].position = PixelView.shear(a[1])
+			a[0].omni_range = PixelView.light_range(a[2])
+			kept.append(a)
+	_anchored = kept
