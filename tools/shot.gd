@@ -505,6 +505,8 @@ func _run() -> void:
 			main.sky.berry_amount = main.sky.BERRY_AMOUNT[main.session.clock.season]
 			main.sky.blossom_amount = main.sky.BLOSSOM_AMOUNT[main.session.clock.season]
 			main.sky.leaf_amount = lerpf(main.sky.LEAF_AMOUNT[main.session.clock.season], main.sky.LEAF_AMOUNT[3], main.session.clock.leaf_fall)
+			# The sea gets rough with the wind slowly (Sky.update_surf): at once here.
+			main.sky.sea_rough = clampf(main.session.clock.storm_wind / main.sky.SEA_STORM_WIND, 0.0, 1.0)
 		if shot.get("windfall", false):
 			# A long storm: the wind breaks branches off the trees around.
 			main.session.clock.time_speed = 20.0

@@ -631,102 +631,255 @@ const SWASH_UNDER := 0.0
 ## The sheet's vertex green over such a slope: the water.gdshader draws the sea where
 ## it is behind the waterline (shore_water leaves the slope out).
 const SWASH_UNDER_G := 0.5
+## How far out over the sea's water from the waterline its waves are seen coming in to
+## the surf, in cells (surf_crest in common.gdshaderinc): the sea's water in its top
+## level this near land level with it carries how far out it lies (surf_corners) in its
+## vertex green, a cell at a time, not in plain rows.
+const SURF_OUT := 12.0
 
 
 ## How far each column of x0 - 1..x1 + 1, z0 - 1..z1 + 1 (ends exclusive, row by row)
 ## lies from the sea's waterline, in cells, going only over land whose top is at the
 ## sea's level: from the middle of the column, -0.5 on the sea's water at its edge, INF
-## where it is farther than SWASH_REACH or not level; empty when the surf reaches none
-## of them. A chamfer distance (two passes) over a window SWASH_REACH + 2 wider all
-## round, from its column masks; the sea is told only for the water next to land.
+## where it is farther than SWASH_REACH or not level; and out over the sea's water in its
+## top level, below 0, up to SURF_OUT (INF beyond); empty when the surf and its waves
+## reach none of them. Chamfer distances (a pass each way) over a window SURF_OUT + 2
+## wider all round, from its column masks; the sea is told only for the water next to
+## land, the rest of the water at its level taken as the sea's but water by the land
+## that is not. Made at once here; a chunk's job makes it a part a step (swash_step).
 static func swash_map(w, x0: int, z0: int, x1: int, z1: int) -> PackedFloat32Array:
+	var s := Swash.new(w, x0, z0, x1, z1)
+	for part in SWASH_STEPS:
+		swash_step(s, part)
+	return s.map
+
+
+## The parts swash_map is made in (swash_step): on a beach the whole took up to 2.3 ms
+## on a desktop, ten times that on a phone, a part up to some 0.6 ms.
+const SWASH_STEPS := 4
+
+
+## swash_map being made, between its parts.
+class Swash:
+	var w
+	var x0: int
+	var z0: int
+	var x1: int
+	var z1: int
+	## The window: its first column and its size, m columns wider all round.
+	var m := 0
+	var gx0 := 0
+	var gz0 := 0
+	var gw := 0
+	var gh := 0
+	## What each column of the window is (see _swash_kinds), those of its land that slope
+	## at the sea's level, and its distance up the land (d) and out over the sea (e).
+	var kind := PackedByteArray()
+	var slopes := PackedInt32Array()
+	## The first and the last column of land in each row of the window (gw and -1 where none).
+	var spans := PackedInt32Array()
+	var d := PackedFloat32Array()
+	var e := PackedFloat32Array()
+	## False once the surf can reach none of the columns: the map stays empty.
+	var live := true
+	## The map, once the last part is done.
+	var map := PackedFloat32Array()
+
+	func _init(world, ax0: int, az0: int, ax1: int, az1: int) -> void:
+		w = world
+		x0 = ax0
+		z0 = az0
+		x1 = ax1
+		z1 = az1
+
+
+## Part `part` (0 to SWASH_STEPS - 1) of making swash_map `s`: the columns' kinds, the
+## waterline, the pass forward, the pass back and the map.
+static func swash_step(s: Swash, part: int) -> void:
+	if not s.live:
+		return
+	match part:
+		0:
+			_swash_kinds(s)
+		1:
+			_swash_seeds(s)
+		2:
+			_swash_pass(s, true)
+		3:
+			_swash_pass(s, false)
+			_swash_out(s)
+
+
+static func _swash_kinds(s: Swash) -> void:
+	var w = s.w
 	var lv: int = w.sea_level
 	if lv < 0 or lv + 1 >= w.size_y:
-		return PackedFloat32Array()
-	var m := int(SWASH_REACH) + 2
-	var gx0 := x0 - m
-	var gz0 := z0 - m
-	var gw := x1 - x0 + 2 * m
-	var gh := z1 - z0 + 2 * m
-	var masks: Dictionary = w.column_masks(gx0, gz0, gx0 + gw, gz0 + gh)
-	var air: PackedInt64Array = masks.air
-	var water: PackedInt64Array = masks.water
-	var leaf: PackedInt64Array = masks.leaf
+		s.live = false
+		return
+	var m := int(maxf(SWASH_REACH, SURF_OUT)) + 2
+	var gw := s.x1 - s.x0 + 2 * m
+	var gh := s.z1 - s.z0 + 2 * m
+	s.m = m
+	s.gx0 = s.x0 - m
+	s.gz0 = s.z0 - m
+	s.gw = gw
+	s.gh = gh
 	var wet := 1 << lv
 	var above: int = w.all_bits & ~((1 << (lv + 1)) - 1)
+	var mask: int = w.MASK
+	var shift: int = w.SHIFT
 	# 1 land with its top at the sea's level, 2 water with open air over it there, 3 a
-	# slope of that land under the water (below).
+	# slope of that land under the water (_swash_seeds), 4 water by that land not the
+	# sea's. Read from the chunks' column masks a run of a row in a chunk at a time;
+	# where no chunk is kept every cell is air.
 	var kind := PackedByteArray()
 	kind.resize(gw * gh)
+	var slopes := PackedInt32Array()
+	var spans := PackedInt32Array()
+	spans.resize(gh * 2)
 	var lands := false
 	var waters := false
-	for k in gw * gh:
-		var open: int = air[k] | leaf[k]
-		if open & above != above or open & wet != 0:
-			continue
-		if water[k] & wet != 0:
-			kind[k] = 2
-			waters = true
-		else:
-			kind[k] = 1
-			lands = true
-	if not lands or not waters:
-		return PackedFloat32Array()
+	var k := 0
+	var gx1 := s.gx0 + gw
+	for gz in range(s.gz0, s.gz0 + gh):
+		var row := (gz & mask) << shift
+		var start := k
+		var first := gw
+		var last := -1
+		var gx := s.gx0
+		while gx < gx1:
+			var b := mini(gx1, (gx | mask) + 1)
+			var c = w.chunk_at(gx, gz)
+			if c == null:
+				k += b - gx
+				gx = b
+				continue
+			var air: PackedInt64Array = c.air
+			var leaf: PackedInt64Array = c.leaf
+			var water: PackedInt64Array = c.water
+			var sloped: PackedInt64Array = c.sloped
+			for col in range(row + (gx & mask), row + ((b - 1) & mask) + 1):
+				var open: int = air[col] | leaf[col]
+				if open & above == above and open & wet == 0:
+					if water[col] & wet != 0:
+						kind[k] = 2
+						waters = true
+					else:
+						kind[k] = 1
+						lands = true
+						first = mini(first, k - start)
+						last = k - start
+						if sloped[col] & wet != 0:
+							slopes.append(k)
+				k += 1
+			gx = b
+		spans[(gz - s.gz0) * 2] = first
+		spans[(gz - s.gz0) * 2 + 1] = last
+	s.kind = kind
+	s.slopes = slopes
+	s.spans = spans
+	s.live = lands and waters
+
+
+static func _swash_seeds(s: Swash) -> void:
+	var w = s.w
+	var lv: int = w.sea_level
+	var gw := s.gw
+	var gh := s.gh
+	var kind := s.kind
 	var d := PackedFloat32Array()
 	d.resize(gw * gh)
 	d.fill(INF)
+	# Out over the sea's water from its water by the land (0.5 out), kept apart so the
+	# land's distances never take it.
+	var e := d.duplicate()
 	var any := false
+	# Only between the first and the last land of the rows round each row.
+	var spans := s.spans
 	for z in range(1, gh - 1):
-		for x in range(1, gw - 1):
+		var a := mini(spans[z * 2 - 2], mini(spans[z * 2], spans[z * 2 + 2])) - 1
+		var b := maxi(spans[z * 2 - 1], maxi(spans[z * 2 + 1], spans[z * 2 + 3])) + 1
+		for x in range(maxi(a, 1), mini(b, gw - 2) + 1):
 			var k := z * gw + x
 			if kind[k] != 2:
 				continue
-			if (kind[k - 1] == 1 or kind[k + 1] == 1 or kind[k - gw] == 1 or kind[k + gw] == 1
-					or kind[k - gw - 1] == 1 or kind[k - gw + 1] == 1 or kind[k + gw - 1] == 1 or kind[k + gw + 1] == 1) \
-					and w.sea(gx0 + x, lv, gz0 + z):
-				d[k] = -0.5
-				any = true
+			if kind[k - 1] == 1 or kind[k + 1] == 1 or kind[k - gw] == 1 or kind[k + gw] == 1 \
+					or kind[k - gw - 1] == 1 or kind[k - gw + 1] == 1 or kind[k + gw - 1] == 1 or kind[k + gw + 1] == 1:
+				if w.sea(s.gx0 + x, lv, s.gz0 + z):
+					d[k] = -0.5
+					e[k] = 0.5
+					any = true
+				else:
+					kind[k] = 4
 	# A beach's slope down into the sea (one beside the sea's water, also across a corner)
 	# lies under its flush water: SWASH_UNDER, the waterline running through it, so on a
 	# diagonal shore it runs straight along the diagonal (see swash).
-	var sloped: PackedInt64Array = masks.sloped
 	var under := PackedInt32Array()
-	for z in range(1, gh - 1):
-		for x in range(1, gw - 1):
-			var k := z * gw + x
-			if kind[k] == 1 and sloped[k] & wet != 0:
-				for n: int in [k - 1, k + 1, k - gw, k + gw, k - gw - 1, k - gw + 1, k + gw - 1, k + gw + 1]:
-					if kind[n] == 2 and d[n] < 0.0:
-						under.append(k)
-						break
+	for k in s.slopes:
+		var x := k % gw
+		if x < 1 or x > gw - 2 or k < gw or k >= gw * (gh - 1):
+			continue
+		for n: int in [k - 1, k + 1, k - gw, k + gw, k - gw - 1, k - gw + 1, k + gw - 1, k + gw + 1]:
+			if kind[n] == 2 and d[n] < 0.0:
+				under.append(k)
+				break
 	for k in under:
 		kind[k] = 3
 		d[k] = SWASH_UNDER
 		any = true
-	if not any:
-		return PackedFloat32Array()
+	s.d = d
+	s.e = e
+	s.live = any
+
+
+## A pass of the chamfer distances of swash_map, forward or back: up the land in d, out
+## over the sea's water in e.
+static func _swash_pass(s: Swash, forward: bool) -> void:
 	const DIAG := 1.4142
-	for z in range(1, gh - 1):
-		for x in range(1, gw - 1):
-			var k := z * gw + x
-			if kind[k] == 1:
-				d[k] = minf(d[k], minf(minf(d[k - 1] + 1.0, d[k - gw] + 1.0), minf(d[k - gw - 1] + DIAG, d[k - gw + 1] + DIAG)))
+	var gw := s.gw
+	var gh := s.gh
+	var kind := s.kind
+	var d := s.d
+	var e := s.e
+	if forward:
+		for z in range(1, gh - 1):
+			for x in range(1, gw - 1):
+				var k := z * gw + x
+				var t := kind[k]
+				if t == 1:
+					d[k] = minf(d[k], minf(minf(d[k - 1] + 1.0, d[k - gw] + 1.0), minf(d[k - gw - 1] + DIAG, d[k - gw + 1] + DIAG)))
+				elif t == 2:
+					e[k] = minf(e[k], minf(minf(e[k - 1] + 1.0, e[k - gw] + 1.0), minf(e[k - gw - 1] + DIAG, e[k - gw + 1] + DIAG)))
+		return
 	for z in range(gh - 2, 0, -1):
 		for x in range(gw - 2, 0, -1):
 			var k := z * gw + x
-			if kind[k] == 1:
+			var t := kind[k]
+			if t == 1:
 				d[k] = minf(d[k], minf(minf(d[k + 1] + 1.0, d[k + gw] + 1.0), minf(d[k + gw + 1] + DIAG, d[k + gw - 1] + DIAG)))
+			elif t == 2:
+				e[k] = minf(e[k], minf(minf(e[k + 1] + 1.0, e[k + gw] + 1.0), minf(e[k + gw + 1] + DIAG, e[k + gw - 1] + DIAG)))
+
+
+static func _swash_out(s: Swash) -> void:
+	var m := s.m
+	var gw := s.gw
+	var gh := s.gh
+	var kind := s.kind
+	var d := s.d
+	var e := s.e
 	var out := PackedFloat32Array()
 	var reached := false
 	for z in range(m - 1, gh - m + 1):
 		for x in range(m - 1, gw - m + 1):
-			var v := d[z * gw + x]
+			var k := z * gw + x
+			var v := d[k]
 			if v > SWASH_REACH + 1.0:
-				v = INF
-			elif v > 0.0:
-				reached = true
+				v = -e[k] if kind[k] == 2 and e[k] <= SURF_OUT + 1.0 else INF
+			reached = reached or v < INF
 			out.append(v)
-	return out if reached else PackedFloat32Array()
+	if reached:
+		s.map = out
 
 
 ## The surf's sheet over the filled corners `fills` of the sea's water cell at `base` in
@@ -788,6 +941,42 @@ static func _swash_under(buf, sw: PackedFloat32Array, sw_w: int, g: int, base: V
 		buf.colors.append(Color(clampf((corners[k] + 0.5) / 8.0, 0.0, 1.0), SWASH_UNDER_G, 0.0, SWASH_ALPHA))
 	for j: int in [0, 1, 2, 0, 2, 3]:
 		buf.indices.append(start + j)
+
+
+## How far out over the sea's water from the waterline the corners NW, NE, SE, SW of
+## column `gx`, `gz` of the map `sw` (swash_map, `sw_w` a row) lie, over SURF_OUT (0 at
+## the waterline, 1 that far or farther): the vertex green of the sea's water in its top
+## level, for its waves coming in (surf_crest in common.gdshaderinc); empty where the
+## column is not the sea's water that near land level with it.
+static func surf_corners(sw: PackedFloat32Array, sw_w: int, gx: int, gz: int) -> PackedFloat32Array:
+	if sw.is_empty():
+		return PackedFloat32Array()
+	var g := gz * sw_w + gx
+	if not sw[g] < 0.0:
+		return PackedFloat32Array()
+	var corners := _swash_corners(sw, sw_w, g)
+	for k in 4:
+		corners[k] = clampf(-corners[k] / SURF_OUT, 0.0, 1.0)
+	return corners
+
+
+## The top of the sea's plain water cell at `base` (`depth` cells deep over a level bed)
+## near the surf, a cell on its own with `out` (surf_corners) in the green of its
+## corners, where it lies in a plain row elsewhere (ChunkMesher._plain_rows).
+static func surf_top(buf, base: Vector3, depth: int, out: PackedFloat32Array) -> void:
+	var h := water_top(int(base.y))
+	var color := water_color(depth - 1.0 + h, 1.0, 0.0, true, true)
+	var pts := []
+	var uvs := []
+	var cols := []
+	for v: Vector3 in face_table()[FACE_TOP].corners:
+		pts.append(base + Vector3(v.x, v.y * h, v.z))
+		uvs.append(Vector2(v.x, v.z))
+		var c := color
+		# Corners NW, NE, SE, SW at (0, 0), (1, 0), (1, 1), (0, 1).
+		c.g = out[(0 if v.x < 0.5 else 1) if v.z < 0.5 else (3 if v.x < 0.5 else 2)]
+		cols.append(c)
+	buf.quad(pts, Vector3.UP, uvs, color, Vector2(0.0, depth), cols)
 
 
 ## Whether column `gx`, `gz` of the map `sw` (see swash_map) is a slope under the sea's

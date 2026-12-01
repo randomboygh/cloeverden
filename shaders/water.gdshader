@@ -348,6 +348,25 @@ float sun_reaches(vec3 p) {
 	return lit;
 }
 
+// The waves coming in to the surf at `s` cells from the waterline (surf_crest), over the
+// colour `col` and clearness `alpha` of the water here; `surf` how much of the surf's
+// foam is on it (the plankton lights it).
+void surf_crests(vec2 tex, float s, float time, float bayer, vec3 foam_c, inout vec3 col, inout float alpha,
+		inout float surf) {
+	float white, lift;
+	surf_crest(tex, s, time, bayer, white, lift);
+	col = lift > 0.0 ? mix(col, col * 1.35 + 0.07, lift) : mix(col, col * 0.78, -lift);
+	if (white > 0.9) {
+		col = foam_c;
+		alpha = 0.95;
+		surf = 1.0;
+	} else if (white > 0.0) {
+		col = mix(col, foam_c, white);
+		alpha = max(alpha, 0.85);
+		surf = max(surf, 0.6);
+	}
+}
+
 void fragment() {
 	if (above_cut(world_pos)) {
 		discard;
@@ -407,9 +426,10 @@ void fragment() {
 		// shore (that water leaves it out here, see ChunkMesher), so the line runs up and
 		// back with the waves and lies at the waterline while the sea is still. Going back
 		// slower, the wave leaves its foam behind: a white line where it reached and lace
-		// between, dissolving over the rest of its time; and the sand dark and wet behind
-		// it. Along the shore the waves come in at their own times and reach as far as a
-		// slow noise says, on the texel grid. None under ice.
+		// between, dissolving over the rest of its time; and the sand dark and wet as far
+		// as the waves ran, drying from the top down. Along the shore the waves come in at
+		// their own times and reach as far as a slow noise says, on the texel grid. None
+		// under ice.
 		if (ice > 0.0) {
 			discard;
 		}
@@ -420,15 +440,17 @@ void fragment() {
 			discard;
 		}
 		far = max(far, 0.0);
-		float front, peak, p, left, lace, fizz, wave;
-		surf_wave(tex, TIME, front, peak, p, left, lace, fizz, wave);
+		float front, peak, base, p, left, lace, fizz, wave;
+		surf_wave(tex, TIME, front, peak, base, p, left, lace, fizz, wave);
 		float edge = front - far;
 		if (edge >= 0.0) {
 			// The sheet: the shallows' colour at the waterline, thinning to clear water.
 			float on = clamp(far / max(front, 0.1), 0.0, 1.0);
 			col = mix(shallow, mix(shallow, foam_color, 0.2), on) * tint;
 			alpha = mix(0.45, 0.25, on);
-			if (edge < (3.5 + 2.5 * wind_rough()) / CELL_TEXELS) {
+			// The waves coming in over the band of the sand the sea always covers.
+			surf_crests(tex, far, TIME, bayer, foam_c, col, alpha, surf);
+			if (edge < (3.5 + 2.5 * surf_sea.y) / CELL_TEXELS) {
 				// The foam line round the water's edge (a few texels wide, user 2026-11-18).
 				col = foam_c;
 				alpha = 0.95;
@@ -446,23 +468,21 @@ void fragment() {
 			}
 			// Sparkles.
 			col += vec3(0.3) * step(0.992, hash12(tex + floor(TIME * 3.0) * 17.0));
-		} else if (far < peak && left > 0.0) {
-			// The sand the wave ran over: wet and dark, and the foam it left there, a line
-			// along where it reached and lace between, breaking up into fewer and fewer
-			// bubbles as it dissolves.
-			if (surf_left_foam(far, peak, left, lace, fizz)) {
-				col = foam_c;
-				alpha = 0.6 + 0.35 * left;
-				surf = 0.7 * left;
-			} else {
-				col = vec3(0.12, 0.09, 0.05);
-				alpha = 0.22 * (1.0 - smoothstep(0.4, 1.0, p));
-				if (alpha < 0.02) {
-					discard;
-				}
-			}
+		} else if (far < peak && left > 0.0 && surf_left_foam(far, peak, left, lace, fizz)) {
+			// The foam the wave left on the sand, a line along where it reached and lace
+			// between, breaking up into fewer and fewer bubbles as it dissolves.
+			col = foam_c;
+			alpha = 0.6 + 0.35 * left;
+			surf = 0.7 * left;
 		} else {
-			discard;
+			// The sand the waves ran over: dark and wet, drying from the top down
+			// (surf_wet), in dithered steps.
+			float wet = floor(surf_wet(tex, far, wave, p, base, TIME) * 3.0 + bayer) / 3.0;
+			if (wet <= 0.0) {
+				discard;
+			}
+			col = vec3(0.12, 0.09, 0.05);
+			alpha = 0.3 * wet;
 		}
 	} else if (falls > 2.5) {
 		// Spray and mist over a fall's foot, on the texels of the quad (x across from its
@@ -586,6 +606,14 @@ void fragment() {
 			} else if (streak > 0.0 && murk < 0.5) {
 				col = mix(col, foam_c, 0.3);
 			}
+		}
+		// The waves coming in to the surf: over the sea's water near it, which carries how
+		// far out it lies in its green (WaterMesher.surf_corners), and over the sheet of a
+		// slope under the water behind the waterline (from its distance, see the top).
+		float out_s = swash > 1.5 && shore_under < 0.99 ? -shore_under * SURF_OUT
+			: (sw > 1.5 && swash < 1.5 ? depth_here - 0.5 : 1.0);
+		if (out_s < 0.0 && ice <= 0.0 && murk < 0.5) {
+			surf_crests(tex, out_s, TIME, bayer, foam_c, col, alpha, surf);
 		}
 		// Sparkles, none on a bog.
 		float s = step(0.993, hash12(tex + floor(TIME * 3.0) * 17.0)) * step(murk, 0.75);

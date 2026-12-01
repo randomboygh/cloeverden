@@ -90,6 +90,10 @@ wind={
 "type": "vec2",
 "value": Vector2(0.3, 0)
 }
+surf_sea={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 cloud_offset={
 "type": "vec2",
 "value": Vector2(0, 0)

@@ -35,6 +35,12 @@ const SHOTS := {
 	# frames as the waves run; and in the puddles after rain (grass hidden, and with it).
 	"fx-reflect-surf": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"],
 		"step": Vector3(1.0, 0.0, 1.0), "frames_every": 6, "frames_ms": 1100},
+	# The surf's waves coming in from the sea and running up the sand, the sand wet behind
+	# them, on a calm sea, in a fresh wind and in a storm (Sky.update_surf): a wave's time
+	# in frames 0.125 s apart (more for a GIF of a whole set).
+	"surf-calm": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "gust": 0.0, "wind": PI / 4, "hide": ["chunks: grass"], "frames_every": 64, "frames_ms": 125},
+	"surf-wind": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "gust": 0.9, "wind": PI / 4, "hide": ["chunks: grass"], "frames_every": 48, "frames_ms": 125},
+	"surf-storm": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "gust": 1.8, "wind": PI / 4, "hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 125},
 	# The wind on the water (water.gdshader wind_waves): still, a breeze, a fresh wind and a
 	# gale on the sea's beach and on a lake, frames about 0.2 s apart for a GIF.
 	"water-wind-calm": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "gust": 0.0, "wind": PI / 4, "hide": ["chunks: grass"], "frames_every": 12, "frames_ms": 100},

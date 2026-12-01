@@ -215,6 +215,28 @@ func _test_pixel_view() -> void:
 		sky._light_side(azimuth)
 		sides.append(sky.light_side)
 	_check(sides == [0, 0, 7, 7, 0, 1, 5], "the lit edges of the cells turn with the light without flicker")
+	# The surf's waves come oftener the rougher the sea, which follows the weather's wind
+	# slowly, and their clock never jumps.
+	var calm = SkyScript.new(null)
+	var storm = SkyScript.new(null)
+	calm.update_surf(0.0, 0.0)
+	storm.update_surf(0.0, SkyScript.SEA_STORM_WIND)
+	for i in 100:
+		calm.update_surf(0.1, 0.0)
+		storm.update_surf(0.1, SkyScript.SEA_STORM_WIND)
+	_check(is_equal_approx(calm.surf_clock, 10.0 / SkyScript.SURF_PERIOD)
+		and is_equal_approx(storm.surf_clock, 10.0 / SkyScript.SURF_PERIOD_STORM)
+		and calm.sea_rough == 0.0 and storm.sea_rough == 1.0,
+		"the surf's waves come every %.1f s on a calm sea, every %.1f s in a storm (%.2f, %.2f waves)" % [
+		SkyScript.SURF_PERIOD, SkyScript.SURF_PERIOD_STORM, calm.surf_clock, storm.surf_clock])
+	var was: float = calm.surf_clock
+	calm.update_surf(1.0, SkyScript.SEA_STORM_WIND)
+	var step: float = calm.surf_clock - was
+	_check(calm.sea_rough > 0.0 and calm.sea_rough < 0.1 and step > 0.0 and step < 0.2,
+		"a wind rising makes the sea rougher only slowly, its waves never jump (%.3f, %.3f)" % [calm.sea_rough, step])
+	calm.surf_clock = SkyScript.SURF_WRAP - 0.01
+	calm.update_surf(0.5, 0.0)
+	_check(calm.surf_clock >= 0.0 and calm.surf_clock < 0.1, "the surf's clock goes back round long before a float blurs it")
 
 
 func _test_sprite_sheet() -> void:

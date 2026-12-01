@@ -78,6 +78,8 @@ class Job extends RefCounted:
 	## How far each column (and one round them) lies from the sea's waterline over land
 	## level with it, for the surf (WaterMesher.swash_map); empty where it reaches none.
 	var swash := PackedFloat32Array()
+	## That map while it is made, a part a step (see PREP_STEPS).
+	var surf: Water.Swash
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -92,10 +94,11 @@ static func build_chunk(w, x0: int, z0: int, size: int) -> Array:
 
 
 ## Steps a job takes to copy the cells of the chunk and a border around it before
-## the columns: the cells and their shapes, each in two halves of the levels, then the
-## cells that may show a face. A whole copy takes about 0.9 ms on a desktop, some ten
-## times that on a phone, three times the streamer's budget, so it goes half a step.
-const PREP_STEPS := 5
+## the columns: the surf's map in its parts (Water.SWASH_STEPS), the cells and their
+## shapes, each in two halves of the levels, then the cells that may show a face. A
+## whole copy takes about 0.9 ms on a desktop, some ten times that on a phone, three
+## times the streamer's budget, so it goes half a step.
+const PREP_STEPS := Water.SWASH_STEPS + 5
 ## Added to a plain water cell's depth in its key (the depth is 8 at most) on the sea's
 ## water (WorldData.SEA_WATER), so the rows of the sea and of other water stay apart.
 const SEA_TILE := 16
@@ -140,10 +143,18 @@ static func start_rect(w, x0: int, z0: int, x1: int, z1: int, part := false) -> 
 
 
 ## Copies the cells of the chunk and its border into the job, part `i` of PREP_STEPS
-## (counting down): the cells and their shapes, the lower levels and then the upper
-## ones, then the cells that may show a face.
+## (counting down): the surf's map, the cells and their shapes, the lower levels and
+## then the upper ones, then the cells that may show a face.
 static func _prepare(job: Job, i: int) -> void:
 	var w = job.w
+	if i > 5:
+		if job.surf == null:
+			job.surf = Water.Swash.new(w, job.x0, job.z0, job.x1, job.z1)
+		Water.swash_step(job.surf, PREP_STEPS - i)
+		if i == 6:
+			job.swash = job.surf.map
+			job.surf = null
+		return
 	var x0 := job.x0 - PAD
 	var z0 := job.z0 - PAD
 	var x1 := job.x1 + PAD
@@ -164,7 +175,6 @@ static func _prepare(job: Job, i: int) -> void:
 			_open_holes(job, job.sh, 0)
 		1:
 			job.cands = _candidates(w, job.x0, job.z0, job.x1, job.z1)
-			job.swash = Water.swash_map(w, job.x0, job.z0, job.x1, job.z1)
 			_take_forms(job)
 			_hole_cands(job)
 
@@ -351,7 +361,15 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			while depth < 8 and c[i - depth * dy] == WATER:
 				depth += 1
 			var level := nb[2] == AIR and Water.level_bed(c, sh, cov, i, dy, dz, depth)
-			if foam == 0 and level and murk == 0 and nb[0] != AIR and nb[1] != AIR and nb[4] != AIR and nb[5] != AIR:
+			# How far out from the surf the sea's water lies, at its corners (its waves come
+			# in over it); empty farther out.
+			var out := Water.surf_corners(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1) if surf \
+				else PackedFloat32Array()
+			var plain_top := foam == 0 and level and murk == 0 and nb[0] != AIR and nb[1] != AIR and nb[4] != AIR \
+				and nb[5] != AIR
+			if plain_top and not out.is_empty():
+				Water.surf_top(water, base, depth, out)
+			elif plain_top:
 				# The sea's plain water is told by SEA_TILE over its depth (see _plain_rows).
 				water_plain.append(((y * 64 + depth + (SEA_TILE if sea else 0)) * 64 + z - z0) * 64 + x - x0)
 			else:
@@ -363,6 +381,9 @@ static func _column(job: Job, x: int, z: int) -> bool:
 							surf))
 				else:
 					corners = Water.water_corners(c, sh, cov, i, dy, dz, depth, murks, sea, water_top(y), surf)
+				if not out.is_empty():
+					for k in 4:
+						corners[k].g = out[k]
 				if surf and fills != 0 and not job.swash.is_empty():
 					Water.swash_fills(water, base, fills, foam, job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1)
 				var lips := Water.lip_cuts(c, i, dy, dz) if nb[2] == AIR else 0

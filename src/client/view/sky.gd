@@ -68,6 +68,21 @@ const AFTER_RAIN_DAYS := 0.08
 ## Where the wind blows now and how hard (its length: about 0.3 calm, gusting, up to 3 and
 ## more in a storm), as the grass sways by it (the shader global `wind`).
 var wind_now := Vector2.ZERO
+## The surf's waves (common.gdshaderinc surf_*, global `surf_sea`): how rough the sea is,
+## 0 calm .. 1 a storm, follows the weather's wind (Clock.storm_wind, not its gusts) up to
+## SEA_STORM_WIND, over some SEA_SETTLE seconds; the waves come every SURF_PERIOD seconds
+## on a calm sea, down to SURF_PERIOD_STORM in a storm (the shader's SWASH_PERIOD,
+## SURF_PERIOD_STORM), counted on surf_clock, so a change of their pace never makes them
+## jump. The clock goes back by SURF_WRAP waves (a whole number of sets) long before a
+## float stops telling a texel of them apart.
+const SEA_STORM_WIND := 1.8
+const SEA_SETTLE := 20.0
+const SURF_PERIOD := 7.5
+const SURF_PERIOD_STORM := 4.5
+const SURF_WRAP := 7000.0
+var sea_rough := 0.0
+var surf_clock := 0.0
+var _sea_known := false
 var game
 ## How far a cloud's shadow may move across the land per unit of height at most
 ## (cloud_slant): about a sun 20° up.
@@ -561,6 +576,8 @@ func _update_weather(delta: float) -> void:
 	g.global_shader_parameter_set("cloud_cover", clock.clouds)
 	g.global_shader_parameter_set("cloud_offset", cloud_pos)
 	g.global_shader_parameter_set("wind", wind)
+	update_surf(delta, storm_wind)
+	g.global_shader_parameter_set("surf_sea", Vector2(surf_clock, sea_rough))
 	game.water_mat.set_shader_parameter("ice_amount", clock.ice())
 	if game.player != null:
 		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor)
@@ -576,6 +593,15 @@ func _update_weather(delta: float) -> void:
 	if game.drifts_root != null:
 		# The terrain shader shrinks them as the snow melts (drift_size).
 		game.drifts_root.visible = clock.snow > 0.3
+
+
+## Moves the surf's clock and the sea's roughness `delta` seconds on, the weather's wind
+## being `storm_wind` (see SURF_PERIOD): at once the first time.
+func update_surf(delta: float, storm_wind: float) -> void:
+	var rough := clampf(storm_wind / SEA_STORM_WIND, 0.0, 1.0)
+	sea_rough = lerpf(sea_rough, rough, minf(1.0, delta / SEA_SETTLE)) if _sea_known else rough
+	_sea_known = true
+	surf_clock = fmod(surf_clock + delta / lerpf(SURF_PERIOD, SURF_PERIOD_STORM, sea_rough), SURF_WRAP)
 
 
 ## Lightning in a storm: every few seconds a flash, sometimes twice, and a bolt

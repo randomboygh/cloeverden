@@ -104,6 +104,10 @@ global uniform vec3 grass_tint;
 // How withered the grass is by the season, 0 green .. 1 pale straw (Sky.wither_target).
 global uniform float grass_wither;
 global uniform vec2 wind;
+// The surf's waves (Sky.update_surf, surf_wave): x their clock, in waves since the game
+// began (it goes faster the rougher the sea), y how rough the sea is, 0 calm .. 1 a storm
+// (from the weather's wind, without its gusts, slowly).
+global uniform vec2 surf_sea;
 global uniform vec2 cloud_offset;
 global uniform float cloud_cover;
 // How far a cloud's shadow moves across the land for each unit of height: along the
@@ -1099,41 +1103,189 @@ float wind_rough() {
 }
 
 // The surf (WaterMesher.SWASH_REACH): the farthest a wave runs up from the waterline, in
-// cells, and the seconds from one wave to the next; SWASH_BASE how far up the sand the
-// sea always lies, in cells at most (a ragged band the waves start from and never go
-// back behind, so they never meet the sea's own water in a straight line).
+// cells; SWASH_PERIOD the seconds from one wave to the next on a calm sea, down to
+// SURF_PERIOD_STORM in a storm (Sky.SURF_PERIOD, SURF_PERIOD_STORM: the clock surf_sea.x
+// goes by them); SWASH_BASE how far up the sand the sea always lies, in cells at most (a
+// ragged band the waves start from and never go back behind, so they never meet the
+// sea's own water in a straight line).
 const float SWASH_REACH = 8.0;
-const float SWASH_PERIOD = 7.0;
+const float SWASH_PERIOD = 7.5;
+const float SURF_PERIOD_STORM = 4.5;
 const float SWASH_BASE = 2.0;
+// How far out over the sea the waves are seen coming in, in cells (WaterMesher.SURF_OUT:
+// the sea's water this near the surf carries how far out it lies), and how fast they
+// come, in cells a second (the rougher the sea, the oftener, so the closer together);
+// the waves of a set, the middle ones the biggest; and how many waves' time the sand a
+// wave ran over takes to dry at the waterline (surf_wet; less higher up).
+const float SURF_OUT = 12.0;
+const float SURF_SPEED = 2.5;
+const float SURF_SET = 7.0;
+const float SURF_DRY = 3.0;
+
+// The seconds from one wave of the surf to the next now (see SWASH_PERIOD).
+float surf_period() {
+	return mix(SWASH_PERIOD, SURF_PERIOD_STORM, surf_sea.y);
+}
+
+// When the waves reach the sand at world point `xz`, in waves: a noise so slow that a
+// wave's crest comes in as one long line, a little aslant (far less than across the way
+// the waves come, 1 / (SURF_SPEED * surf_period()) a cell), and breaks along the beach.
+float surf_offset(vec2 xz) {
+	return texture(cloud_noise, xz / 90.0).r;
+}
+
+// The band of the sand the sea always covers at `xz` (SWASH_BASE): ragged along the
+// shore, slowly breathing.
+float surf_base(vec2 xz, float time) {
+	return SWASH_BASE * (0.45 + 0.55 * texture(cloud_noise, xz / 4.0 + vec2(time * 0.004, 0.0)).r);
+}
+
+// How big wave number `wave` is, 0..1: they come in sets of SURF_SET, the middle ones of
+// a set the biggest and a few small ones between sets; a rough sea makes them all bigger,
+// in a storm nearly all of them as big as they get.
+float surf_size(float wave) {
+	float group = floor(wave / SURF_SET);
+	float s = sin(3.14159 * (wave - group * SURF_SET + 0.5) / SURF_SET);
+	float size = 0.2 + 0.8 * s * s * s * (0.75 + 0.25 * hash12(vec2(group, 3.7))) + (hash12(vec2(wave, 8.3)) - 0.5) * 0.15;
+	return clamp(size * (0.85 + 0.45 * surf_sea.y) + 0.2 * surf_sea.y, 0.1, 1.0);
+}
+
+// How far up the sand from the waterline wave number `wave` runs at world texel `tex`,
+// in cells (`base` the band the sea always covers there, surf_base): a big wave of a set
+// far up, a small one hardly past the band, along the shore as far as a slow noise says,
+// its line ragged; never past the sheet (SWASH_REACH).
+float surf_peak(vec2 tex, float wave, float base, float time) {
+	vec2 xz = tex / TEXELS;
+	float far = texture(cloud_noise, xz / 11.0 + wave * 0.29).r;
+	float reach = (SWASH_REACH - SWASH_BASE - 0.5) * surf_size(wave) * (0.7 + 0.3 * far);
+	float rag = (texture(cloud_noise, xz / 2.5 + vec2(wave * 0.41, time * 0.02)).r - 0.5) * 0.9
+		+ (hash12(vec2(floor(tex.x / 2.0) + floor(tex.y / 2.0), wave)) - 0.5) * 0.25;
+	return base + max(reach + rag, 0.0);
+}
 
 // The surf's wave at world texel `tex` at `time` (drawn by water.gdshader over the sheet,
 // mirrored in by sprite_mirror.gdshader): how far from the waterline its front is and
-// the farthest this wave got, in cells; `p` how far through its time the wave is (0..1);
-// `left` how much of the foam it leaves behind is still there; `lace`, `fizz` the noise
-// that foam is laid by; `wave` which wave it is. Along the shore the waves come in at their own times and reach
-// as far as a slow noise says.
-void surf_wave(vec2 tex, float time, out float front, out float peak, out float p, out float left, out float lace, out float fizz, out float wave) {
+// the farthest this wave got (surf_peak), in cells, and the band the sea always covers
+// there (`base`); `p` how far through its time the wave is (0..1); `left` how much of the
+// foam it leaves behind is still there; `lace`, `fizz` the noise that foam is laid by;
+// `wave` which wave it is. Each comes in over the sea first (surf_crest) and reaches the
+// band at the start of its time.
+void surf_wave(vec2 tex, float time, out float front, out float peak, out float base, out float p, out float left, out float lace, out float fizz, out float wave) {
 	vec2 xz = tex / TEXELS;
-	float t = time / SWASH_PERIOD + texture(cloud_noise, xz / 18.0).r * 2.3;
+	float t = surf_sea.x + surf_offset(xz);
 	wave = floor(t);
 	p = fract(t);
-	// The band the sea always covers: ragged along the shore, slowly breathing.
-	float base = SWASH_BASE * (0.45 + 0.55 * texture(cloud_noise, xz / 4.0 + vec2(time * 0.004, 0.0)).r);
-	// A strong wind drives every wave far up the sand (never past the sheet, SWASH_REACH).
-	float far = texture(cloud_noise, xz / 11.0 + wave * 0.29).r;
-	float reach = (SWASH_REACH - SWASH_BASE - 0.5) * mix(0.35 + 0.65 * far, 0.8 + 0.2 * far, wind_rough() * 0.85);
+	base = surf_base(xz, time);
+	peak = surf_peak(tex, wave, base, time);
 	// Up fast over the first quarter, easing out; back over the rest, easing in.
 	float run = p < 0.25 ? 1.0 - (1.0 - p / 0.25) * (1.0 - p / 0.25) : 1.0 - smoothstep(0.25, 1.0, p);
-	float rag = (texture(cloud_noise, xz / 2.5 + vec2(wave * 0.41, time * 0.02)).r - 0.5) * 0.9
-		+ (hash12(vec2(floor(tex.x / 2.0) + floor(tex.y / 2.0), wave)) - 0.5) * 0.25;
-	// The front, never behind the band; and how far this wave got.
-	front = base + max(reach * run + rag * run, 0.0);
-	peak = base + max(reach + rag, 0.0);
+	front = base + (peak - base) * run;
 	// How much of the foam the wave leaves behind is still there: all of it as the
 	// wave turns, none by the time the next one comes.
 	left = p > 0.25 ? 1.0 - smoothstep(0.25, 0.95, p) : 0.0;
 	lace = texture(cloud_noise, xz / 1.6 + vec2(wave * 0.37, 0.0)).r;
 	fizz = hash12(tex + wave * 13.0);
+}
+
+// How wet the sand is `far` cells up from the waterline at world texel `tex`, 0 dry .. 1
+// just run over (surf_wave's `wave`, `p`, `base`): wet as far as this wave (once it has
+// turned) and the few before it ran up, each drying over SURF_DRY waves' time after it
+// turned, from the top down (the sand low down, which the small waves keep wetting,
+// the slowest), so the big waves of a set leave a wet band high up that dries before
+// the next set comes.
+float surf_wet(vec2 tex, float far, float wave, float p, float base, float time) {
+	float wet = 0.0;
+	for (int k = 0; k < 4; k++) {
+		float age = p - 0.25 + float(k);
+		if (age < 0.0) {
+			continue;
+		}
+		if (age > SURF_DRY) {
+			break;
+		}
+		float w = wave - float(k);
+		// Too small to have got this far: no need to look closer.
+		if (far > base + (SWASH_REACH - SWASH_BASE - 0.5) * surf_size(w) + 0.6) {
+			continue;
+		}
+		float top = surf_peak(tex, w, base, time);
+		if (far < top) {
+			float dry = SURF_DRY * (0.3 + 0.7 * (1.0 - far / max(top, 0.1)));
+			wet = max(wet, 1.0 - smoothstep(0.3 * dry, dry, age));
+		}
+	}
+	return wet;
+}
+
+// The waves coming in over the sea to the surf at world texel `tex`, `s` cells from the
+// waterline (below 0 out at sea, from SURF_OUT in, up to the band of the sand the sea
+// always covers): each comes in as a white comb, a line of white texels from far out,
+// thicker and whiter as it nears, its back a little lighter and its face in front darker;
+// breaks where the water gets shallow (a big wave of a set farther out, the more so in a
+// storm) into a band of white water that rolls on in to the sand and runs up it
+// (surf_wave: the same wave), and leaves lace behind on the water that dissolves before
+// the next. `white`: 1 the white water, below it the thinner foam of its lace (0 none);
+// `lift`: how much lighter (above 0) or darker (below) the water is. `bayer` dithers
+// between the shades.
+void surf_crest(vec2 tex, float s, float time, float bayer, out float white, out float lift) {
+	white = 0.0;
+	lift = 0.0;
+	vec2 xz = tex / TEXELS;
+	// The band's ragged edge shapes the crests only near it: farther out they come in as
+	// long lines.
+	float base = s > -4.0 ? surf_base(xz, time) : SWASH_BASE * 0.72;
+	if (s > base) {
+		return;
+	}
+	float rough = surf_sea.y;
+	float run = SURF_SPEED * surf_period();
+	float b = mix(SWASH_BASE * 0.72, base, smoothstep(-4.0, -0.5, s));
+	float q = surf_sea.x + surf_offset(xz) + (b - s) / run;
+	float wave = floor(q);
+	// How far behind the crest of the wave that passed last this lies, and in front of
+	// the next one's, in texels; where each crest is now, in cells from the waterline.
+	float u = fract(q) * run * CELL_TEXELS;
+	float a = (1.0 - fract(q)) * run * CELL_TEXELS;
+	float size = surf_size(wave);
+	float next = surf_size(wave + 1.0);
+	float crest = s + u / CELL_TEXELS;
+	float came = s - a / CELL_TEXELS;
+	// Where each breaks: the bigger, the farther out.
+	float br = b - 0.8 - (3.2 + 2.5 * rough) * size;
+	float br_next = b - 0.8 - (3.2 + 2.5 * rough) * next;
+	// How far each has stood up while it has not broken yet: hardly at all far out,
+	// the most just before it breaks.
+	float rise = size * smoothstep(-SURF_OUT, br, crest) * step(crest, br);
+	float rise_next = next * smoothstep(-SURF_OUT, br_next, came) * step(came, br_next);
+	float fizz = hash12(tex + wave * 17.0);
+	if (u < 1.0 + floor(rise * (1.5 + rough)) && rise > 0.05) {
+		white = fizz < rise * 1.3 - 0.05 ? 1.0 : 0.0;
+		lift = 0.9 * rise;
+	} else if (u < 6.0 && rise > 0.05) {
+		lift = 0.4 * rise * step(bayer, 1.0 - u / 6.0);
+	}
+	if (a < 2.0 && rise_next > 0.05) {
+		lift = -0.5 * rise_next;
+	}
+	if (crest >= br && s >= br - 0.1) {
+		// The last wave broke: white water, wider in a burst as it breaks, the bigger the
+		// wave and the rougher the sea, its back torn; lace behind it, thinning as it
+		// gets older.
+		float since = crest - br;
+		float band = (2.0 + 3.0 * size) * (1.0 + rough) + 4.0 * size * (1.0 - smoothstep(0.0, 1.5, since));
+		float rag = texture(cloud_noise, xz / 1.3 + vec2(wave * 0.53, 0.0)).r;
+		float edge = band + (rag - 0.5) * 5.0;
+		if (u < edge) {
+			white = max(white, u < edge - 1.5 || fizz > 0.3 ? 1.0 : 0.6);
+		} else {
+			float age = u / (run * CELL_TEXELS);
+			float lace = texture(cloud_noise, xz / 1.7 + vec2(wave * 0.37, 0.0)).r;
+			float thin = (0.1 + 0.06 * rough) * size * (1.0 - smoothstep(0.1, 0.7, age));
+			if (abs(lace - 0.5) < thin && fizz < 0.5 + 0.5 * thin / 0.16) {
+				white = max(white, 0.8);
+			}
+		}
+	}
 }
 
 // Whether the foam a wave left on the sand behind it is at `far` cells from the

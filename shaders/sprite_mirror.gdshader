@@ -76,23 +76,33 @@ float sea_distance(vec2 xz) {
 }
 
 // How clearly the sand level with the sea at `xz` mirrors now, 0..1: under the surf's
-// sheet behind its foam, and, fainter and drying, where the wave ran back from (the
-// same waves as water.gdshader, surf_wave); not under the foam.
+// sheet behind its foam, and, fainter and drying, where the waves ran back from (the
+// same waves as water.gdshader, surf_wave, surf_wet); not under the foam, nor under the white
+// water of a wave rolling in over the band of the sand the sea always covers
+// (surf_crest).
 float surf_mirror(vec2 xz) {
 	float d = sea_distance(xz);
 	if (d > SWASH_REACH) {
 		return 0.0;
 	}
 	float far = floor(d * CELL_TEXELS) / CELL_TEXELS;
-	float front, peak, p, left, lace, fizz, wave;
-	surf_wave(floor(xz * TEXELS), TIME, front, peak, p, left, lace, fizz, wave);
+	if (far < SWASH_BASE) {
+		float white, lift;
+		surf_crest(floor(xz * TEXELS), far, TIME, 0.0, white, lift);
+		if (white > 0.0) {
+			return 0.0;
+		}
+	}
+	float front, peak, base, p, left, lace, fizz, wave;
+	vec2 tex = floor(xz * TEXELS);
+	surf_wave(tex, TIME, front, peak, base, p, left, lace, fizz, wave);
 	float edge = front - far;
 	// Past the foam line and its broken edge (water.gdshader, 7 texels).
 	if (edge >= 7.0 / CELL_TEXELS) {
 		return SURF_SHEET;
 	}
-	if (edge < 0.0 && far < peak && left > 0.0 && !surf_left_foam(far, peak, left, lace, fizz)) {
-		return SURF_WET * (1.0 - smoothstep(0.4, 1.0, p));
+	if (edge < 0.0 && !(far < peak && left > 0.0 && surf_left_foam(far, peak, left, lace, fizz))) {
+		return SURF_WET * surf_wet(tex, far, wave, p, base, TIME);
 	}
 	return 0.0;
 }
