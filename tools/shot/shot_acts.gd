@@ -1,0 +1,249 @@
+extends "res://tools/shot/shot_scene.gd"
+## What the player does in a shot and what the screen shows over the world.
+## A part of tools/shot.gd (its chain of parts is told there).
+
+
+## What the player does in a shot: walking, hands, chopping, hunting, keys and messages.
+func _act(shot_name: String, shot: Dictionary) -> void:
+	await process_frame
+	if shot.get("walk", false):
+		# A walk in a hook south-east, then west, over a flat open spot, leaving
+		# footprints.
+		main.player.position = places.flat_near(main.world, main.player.position)
+		for i in 100:
+			main.player.body.move_input = Vector2(0.6, 0.8) if i < 50 else Vector2(-1.0, 0.0)
+			main.player.step(1.0 / 30.0, false)
+			main._leave_footprints()
+			await process_frame
+		main.player.body.move_input = Vector2.ZERO
+		for i in 10:
+			await process_frame
+	if shot.has("stride_frames"):
+		# A walk east over a flat open spot at the game's pace, a picture each frame
+		# (<name>-s01.png and on): when each new footprint shows (tracks.gd).
+		main.player.position = places.flat_near(main.world, main.player.position + Vector3(-4.0, 0.0, -6.0))
+		for i in 10:
+			await process_frame
+		for i in int(shot.stride_frames):
+			main.player.body.move_input = Vector2(1.0, 0.0)
+			main.player.step(1.0 / 30.0, false)
+			main._leave_footprints()
+			await process_frame
+			if not keys_only:
+				root.get_texture().get_image().save_png(out_dir.path_join("%s-s%02d.png" % [shot_name, i + 1]))
+		main.player.body.move_input = Vector2.ZERO
+	if shot.has("tread"):
+		# A walk where the player stands, in legs [x east, y south, frames], leaving
+		# footprints and trodden grass (tracks.gd, trample.gd), at the game's pace
+		# however slowly the frames are drawn here.
+		var trample = main.tracks.trample
+		trample.set_process(false)
+		for leg: Array in shot.tread:
+			for i in int(leg[2]):
+				main.player.body.move_input = Vector2(leg[0], leg[1])
+				main.player.step(1.0 / 30.0, false)
+				main._leave_footprints()
+				trample.step(1.0 / 30.0)
+				await process_frame
+		trample.set_process(true)
+		main.player.body.move_input = Vector2.ZERO
+		main.player.facing = shot.get("facing", "s")
+		for i in 3:
+			await process_frame
+	if shot.has("hands"):
+		await _hands(shot.hands)
+		if shot.has("burnt"):
+			# The light in hand burned this share of its time (Character.burning).
+			var held: String = main.character.light_held()
+			for who in [main.character, main.host.player]:
+				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
+	if shot.has("chop_tree"):
+		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
+	if shot.has("fell_after"):
+		# The thick trees fall now, felled from the south (TreeHits.fall): `fell_after` pictures
+		# (<name>-s01.png and on) 0.2 s of the fall apart, however slowly the frames are drawn here.
+		var hits = main.effects.trees
+		var rows: Array = places.felling_at.slice(int(shot.get("fell_from", 0)),
+			int(shot.get("fell_from", 0)) + int(shot.get("fell_rows", 1000)))
+		for c: Vector3i in rows:
+			if shot.has("fall_way"):
+				# Struck from the other side of `fall_way` eighths of a turn (0 east, 2 south: toward the camera).
+				var way := Vector2.from_angle(int(shot.fall_way) * PI / 4.0)
+				hits._struck[Vector2i(c.x, c.z)] = (Vector3(c) + Vector3(0.5 - way.x, 0.0, 0.5 - way.y)) * CELL
+			Felling.fell(main.world, c + Vector3i(0, 1, 0), Vector2(0.3, -1.0))
+			main.chunks.on_cell_changed(c)
+		hits.set_process(false)
+		for i in 600:
+			if not hits._falling.is_empty():
+				break
+			await process_frame
+		for i in int(shot.fell_after):
+			for j in 3:
+				for f: Array in hits._falling:
+					f[3] = 0.2 * i
+				hits._process_falls(0.0)
+				await process_frame
+			if not keys_only:
+				root.get_texture().get_image().save_png(out_dir.path_join("%s-s%02d.png" % [shot_name, i + 1]))
+		hits.set_process(true)
+	if shot.has("strike_animal"):
+		await _strike_animal(str(shot.strike_animal), shot.get("kill", false))
+	if shot.has("cast"):
+		await _cast(shot.cast == "bite")
+	if shot.has("pit"):
+		places.pit_round(main.world, Vector3i((main.player.position / CELL).floor()), int(shot.pit))
+		for i in 30:
+			await process_frame
+	if shot.get("wall", "") is String and shot.get("wall", "") == "north":
+		# Right behind the player where they stand now.
+		places.wall(main.world, Vector3i((main.player.position / CELL).floor()), true)
+		main.roof.build(main.world)
+		for i in 20:
+			await process_frame
+	if shot.has("prey"):
+		# One animal [kind, east, south] of the player, standing still.
+		var life = main.session.wildlife
+		for c in life.animals:
+			c.pos = main.player.position + Vector3(60.0, 0.0, 60.0)
+			c.target = c.pos
+			c.think = 100.0
+		var at: Vector3 = main.player.position + Vector3(shot.prey[1], 0.0, shot.prey[2]) * CELL
+		at.y = life.ground(at.x, at.z)
+		var one = life._add(shot.prey[0], at)
+		one.think = 100.0
+		one.facing = -1.0
+		if shot.has("flight"):
+			# Something shot on its way to the animal, caught halfway.
+			var from: Vector3 = main.player.position + Vector3(0.0, 0.6, 0.0)
+			main.props.fly_shot([shot.flight, from, at + Vector3(0.0, 0.3, 0.0), 12.0])
+			for i in 30:
+				await process_frame
+	if shot.has("beasts"):
+		# Animals [kind, east, south, state] of the player, standing still in that state
+		# (a warning, a bite) and turned toward the player.
+		var life = main.session.wildlife
+		for c in life.animals:
+			c.pos = main.player.position + Vector3(60.0, 0.0, 60.0)
+			c.target = c.pos
+			c.think = 100.0
+		for b: Array in shot.beasts:
+			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
+			at.y = life.ground(at.x, at.z)
+			var one = life._add(b[0], at)
+			one.think = 100.0
+			one.facing = -signf(b[1])
+			one.state = b[3]
+		for i in 10:
+			await process_frame
+	if shot.has("drops"):
+		# Things lying in a row in front of the player, not picked up (WorldActions.PICKUP_NONE).
+		main.settings.set_value("pickup", 3)
+		var w = main.world
+		var p: Vector3 = main.player.position
+		for i in shot.drops.size():
+			var at := p + Vector3(-1.5 + i * 0.6, 0.0, 1.0)
+			var h: float = w.ground_height(at.x / CELL, at.z / CELL)
+			w.add_drop(shot.drops[i], Vector3(at.x, h * CELL if h >= 0.0 else at.y, at.z), i * 0.7)
+			main.props.show_drops(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
+	if shot.has("keys"):
+		# Holds the keys while the shot is taken, so the walk animation shows.
+		if not shot.has("ride"):
+			main.player.position = places.flat_near(main.world, main.player.position)
+		_hold(shot.keys, true)
+		for i in int(shot.get("key_frames", 12)):
+			await process_frame
+	# Messages fade after a few seconds, longer than the settling above takes here.
+	if shot.has("burst"):
+		main.effects.burst(main.player.position + Vector3(0.6, 0.4, 0.0), main.Mat.index(shot.burst))
+		for i in 3:
+			await process_frame
+	if shot.get("breathe", false):
+		# Everyone breathes out at once, and the puffs are let rise a little.
+		main.effects.air.breathe_now()
+		await create_timer(0.5).timeout
+	if shot.has("fuel"):
+		# A campfire just north of the player, every fire this full, its flames given a
+		# while to follow.
+		var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(-0.5, 0.0, -3.0) * CELL)
+		if spot.y >= 0:
+			main.session.placed.put(main.session.placed.CAMPFIRE, spot)
+		for e: Dictionary in main.session.placed.things:
+			if main.session.placed.is_fire(e):
+				e.fuel = Items.get_item(e.item).fuel_max * float(shot.fuel)
+				main.session.placed.fuel_changed.emit(e)
+		await create_timer(1.5).timeout
+	if shot.get("toast", false):
+		main.hud.toast("[summer_has_come]")
+		await process_frame
+		await process_frame
+	if shot.get("chat_lines", false):
+		# The chat's lines come up as notifications do, and the host is told of the
+		# server's comings and goings in a list of its own under the toasts.
+		for l: Array in [[2, "Боря", "Привет! Пойдём к реке?"], [3, "Вова", "Я за вами, только дрова соберу"],
+				[2, "Боря", "Жду у моста"]]:
+			main.hud.chat.hear(l[0], l[1], l[2])
+		main.hud.server_note(Lang.line("[s_joined_the_server_for]", ["Гена"]))
+		main.hud.server_note(Lang.line("[s_lost_the_connection_the]", ["Вова", 30]))
+		await create_timer(1.0).timeout
+	main.settings.set_value("ui_size", shot.get("ui_size", 2))
+	main.settings.set_value("control_size", shot.get("control_size", 2))
+	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "cut_depth", "solo_social", "crt", "palette", "retro_pixel", "second_hand", "pixel_scale"]:
+		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
+	await process_frame
+	await process_frame
+
+
+## What the screen shows over the world: the body's state, markers, test pages, parts hidden.
+func _show_overlays(shot: Dictionary) -> void:
+	if shot.has("body"):
+		# What the screen shows when the body is hurt, or healed and fed.
+		var v = main.host.player.vitals
+		if shot.body == "fed":
+			v.health = 60.0
+			v.satiety = 30.0
+			for i in 3:
+				await process_frame
+			v.health = 75.0
+			v.satiety = 55.0
+		else:
+			v.health -= 12.0
+		for i in 4:
+			await process_frame
+	for m: Array in shot.get("markers", []):
+		main.markers.add(Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z) \
+				+ Vector2i(m[0], m[1]), m[2])
+	if shot.has("markers"):
+		await process_frame
+	if shot.get("test", false):
+		main.hud.toggle_test()
+		main.hud.settings_menu().show_section(shot.get("section", "world"))
+	if shot.get("freezes", false):
+		# A few made-up freezes of every band for the log's window.
+		main.hud.perf.freeze_log = [
+			[62.0, 74.0, [["browser", 40.0], ["drawing", 20.0]], ["mesh"], 310],
+			[95.0, 128.0, [["drawing", 90.0], ["game", 25.0]], ["torch", "shader 2"], 420],
+			[140.0, 312.0, [["engine", 250.0], ["game", 40.0]], ["save", "garbage 93 → 61 MB"], 380],
+			[171.0, 58.0, [["browser", 45.0]], [], 300],
+		]
+		# `many` times as many, for two-figure counts on the tabs.
+		var one: Array = main.hud.perf.freeze_log.duplicate(true)
+		for i in shot.get("many", 1) - 1:
+			main.hud.perf.freeze_log.append_array(one.duplicate(true))
+	if shot.has("own_mods"):
+		# As on a phone: the settings name the folder of one's own mods (nothing is read from it).
+		ModFiles.extra_dir = shot.own_mods
+		ModFiles._extra = {}
+	if shot.get("playtest", false):
+		# As if on a server for checking: the «Тестирование» page shows such a server's rows.
+		main.link.join_url = "ws://shot"
+		main.link.welcome = {"playtest": true}
+	# Parts of the picture hidden (RenderToggles, «Что рисуется»).
+	var hide: Array = shot.get("hide", []).duplicate()
+	if magenta:
+		hide.append("environment: background magenta")
+	for part: String in hide:
+		main.render_toggles.set_hidden(part, true)
+	if not hide.is_empty():
+		for i in 5:
+			await process_frame

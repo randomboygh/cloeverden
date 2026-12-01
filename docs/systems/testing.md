@@ -48,7 +48,12 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   without a GPU: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3
   --resolution 1280x720 --script res://tools/shot.gd -- <folder> [--phone] [names]` (slow, in the background;
   the shots share one world, a shot with an edit of cells returns them; `ground-*` — in the test world;
-  `place` with a biome's name puts the player in its middle, not on the near edge, `places.inland`).
+  `place` with a biome's name puts the player in its middle, not on the near edge, `places.inland`). The tool is a
+  chain of parts (`shot/shot_base.gd` ← `shot_draw` ← `shot_hands` ← `shot_touch` ← `shot_scene` ← `shot_acts` ←
+  `shot_screens` ← `shot_bag` ← `shot_build` ← `shot_menus` ← `shot.gd`, TEST-3): `_run` takes each shot as a row
+  of steps (`_set_sky`, `_go_to_place`, `_lay_out_ground`, `_set_view`, `_settle`, `_act`, `_show_overlays`,
+  `_open_screens`, `_open_bag`, `_build_and_farm`, `_gesture_and_death`, `_open_setup_and_menus`,
+  `_take_pictures`, `_clear_after`); a new shot key goes into the step of its family.
 - `map.gd` — the map of the terrain round the spawn from above; `profile.gd` — the time of each module of
   the frame headless and the draw calls under xvfb (`-- spikes` — one-off actions); `bench_gen.gd`,
   `bench_mesh.gd`, `bench_edit.gd`, `bench_turn.gd` — measurements; `bench_content.gd [bundles]` — reading and

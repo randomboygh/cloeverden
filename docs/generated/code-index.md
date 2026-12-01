@@ -400,7 +400,12 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/currents.gd`: The currents of the rivers (decision 178, answer 5А): the water of a river column runs along the river (across the slope of its distance from the river's middle, `side` of the layout) one way from…
 - `src/shared/world/grass.gd`: What grows on the top of a ground cell: the plants drawn there (Foliage) are the ones cutting the grass gives (WorldActions), so both read them from here, from a hash of the cell and slow noises over…
 - `src/shared/world/growth.gd`: Trees and bushes growing in the world: the shape a tree of a species takes (Trees has the species) and the cells it fills.
+- `src/shared/world/land_base.gd`: The land's layout, part 1 (see land_layout.gd): the world settings' tables and the constants, the fields, the noises made from the seed and the hashes.
+- `src/shared/world/land_caves.gd`: The land's layout, part 5 (see land_layout.gd): hollows filled, cave mouths and banks over a whole window.
+- `src/shared/world/land_cover.gd`: The land's layout, part 4 (see land_layout.gd): a row laid out, and what covers it (ravines, bare rock, swamps, the climate's biome, woods, sheer tops).
 - `src/shared/world/land_layout.gd`: The land laid out from noise, which WorldGen extends: for any window of columns, `lay_out` gives height, water, top material, biome and flags (see `_window` and `_layout_row`), the same wherever and…
+- `src/shared/world/land_relief.gd`: The land's layout, part 2 (see land_layout.gd): the window of columns and its noises sampled on the lattice, and the relief of a column (plains, mountains, ranges, mesas).
+- `src/shared/world/land_water.gd`: The land's layout, part 3 (see land_layout.gd): a row's heights and water (the sea, lakes, rivers stepping down, canyons, volcano cones).
 - `src/shared/world/numbering.gd`: The orders the content of a save was numbered in (audit DATA-1, DATA-2).
 - `src/shared/world/test_ground.gd`: The test world (opened from the «Тестирование» page): flat meadow without end and, around the spawn, grounds laid out by hand for the tests of the game, so nobody has to look for a ledge, a pit, a…
 - `src/shared/world/test_manor.gd`: The manor of the test world: a big house laid out as one lives in it, built only of what a player can build and set down, the last part of the test world (callers preload this one).
@@ -555,6 +560,16 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 ## tools/shot
 
 - `tools/shot/places.gd`: Where tools/shot.gd puts the player: spots searched in the world around them (a shore, deep water, hills, corners, a cave, a forest, lone trees, dry ground by the sea or a waterfall) and scenes built…
+- `tools/shot/shot_acts.gd`: What the player does in a shot and what the screen shows over the world.
+- `tools/shot/shot_bag.gd`: The bag, chests, fires, vats and the craft window in a shot.
+- `tools/shot/shot_base.gd`: The shots' constants and state, made-up saves, servers, teams and land, animals and things round the player.
+- `tools/shot/shot_build.gd`: The build and farming modes, gestures and the death screen in a shot.
+- `tools/shot/shot_draw.gd`: What stops a body and the crowns' cells, drawn for a shot (`collide`, `crown_cells`).
+- `tools/shot/shot_hands.gd`: The player's hands in a shot: crafting, chopping, striking, fishing, working the ground and gathering.
+- `tools/shot/shot_menus.gd`: The world setup, the main menu, the map and the HUD in a shot.
+- `tools/shot/shot_scene.gd`: The first steps of a shot: the sky and settings, the spot, the ground, the view, the settling.
+- `tools/shot/shot_screens.gd`: The menus, the body's needs, teams and land in a shot.
+- `tools/shot/shot_touch.gd`: A finger on the screen and the build mode's walls, openings and ghosts it works on.
 - `tools/shot/shots.gd`: The shots tools/shot.gd takes, by name: the time of day (the sun's, Clock.sun_time, so the light is the same in any season; or `clock`, the time on the clock), season, weather and moon, where the…
 
 ## tools/sound

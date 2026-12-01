@@ -20,6 +20,12 @@ same.
   `LOOK` cells up and down the river falls). The way is kept by squares of `BLOCK` cells along the line, and a
   trace that comes to a kept square takes its way, so a river never turns back. The search runs `BUDGET_US`
   a frame, one river at a time; till it ends the river stands still (`budget_us` — more in tests and tools).
+- `src/shared/world/land_layout.gd` — a chain of parts (each calls only itself and the parts before it;
+  callers preload `land_layout.gd`, `WorldGen` extends it): `land_base.gd` (the settings' tables, the
+  constants, the fields, the noises and hashes) ← `land_relief.gd` (`_window`, the lattice, `_relief`, ranges
+  and mesas) ← `land_water.gd` (`_water_row`, volcano cones) ← `land_cover.gd` (`_layout_row`, `_cover_row`,
+  ravines, biomes) ← `land_caves.gd` (`_fill_pits`, `_entrances`, `_banks`) ← `land_layout.gd` (`_tunnels`,
+  descents, `lay_out`, `find_place`, `column_color`). The text below names the layout as a whole.
 - `src/shared/world/land_layout.gd` — the layout from noises: slow noises on a lattice through `LATTICE`
   cells, the distances to the shore and a river; each row of a window in two passes, `_water_row` (relief, sea,
   lakes, rivers, deltas) then `_cover_row` (climate, ground, biome); continents, mountains with scree and snow above

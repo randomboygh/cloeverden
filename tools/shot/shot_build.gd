@@ -1,0 +1,379 @@
+extends "res://tools/shot/shot_bag.gd"
+## The build and farming modes, gestures and the death screen in a shot.
+## A part of tools/shot.gd (its chain of parts is told there).
+
+
+## The build mode, the saplings and the farming mode.
+func _build_and_farm(shot: Dictionary) -> void:
+	if shot.has("build_mode"):
+		# The build mode with blocks and parts of a house in the bag, planks chosen, and
+		# a stroke held: drawing a wall over the ghost's room, or taking the ghost off.
+		var inv = main.host.player.inventory
+		for st in [["materials:planks", 60], ["materials:brick", 40], ["materials:log_wall", 30], ["materials:cut_stone", 30],
+				["materials:wattle", 20], ["materials:glass", 12], ["tools:door", 2], ["tools:window", 3], ["tools:wooden_bed", 1],
+				["tools:chest", 1], ["tools:table", 1], ["tools:stool", 2], ["tools:fireplace", 1], ["tools:stairs", 2]]:
+			# Topped up to the count: a run of shots does not fill the bag with more of them.
+			if Items.has(st[0]) and inv.count(st[0]) < st[1]:
+				inv.add(st[0], st[1] - inv.count(st[0]))
+		for i in 3:
+			await process_frame
+		main.build.filter = shot.get("filter", "all")
+		main.build.set_kind(shot.get("kind", "line"))
+		if shot.has("height"):
+			main.build.set_height(shot.height)
+		main.build.thick = shot.get("thick", 1)
+		main.build.form = shot.get("form", 0)
+		main.build.enter("materials:planks")
+		main.build.set_erasing(shot.build_mode == "erase")
+		if shot.build_mode == "replace":
+			# Drawing → erasing → replacing (the panel's button pressed twice).
+			main.build.next_mode()
+			main.build.next_mode()
+		var feet := Vector3i((main.player.position / CELL).floor())
+		var s := {"plan": main.build.kind, "first": feet + Vector3i(-6, 0, -9), "last": feet + Vector3i(-6, 0, -1)}
+		if shot.build_mode == "erase" and shot.get("erase_wall", false):
+			# Along the room's brick wall, as replacing does: the blocks built marked to be taken down.
+			s = {"plan": "line", "first": feet + Vector3i(-8, 0, -7), "last": feet + Vector3i(-2, 0, -7)}
+		elif shot.build_mode == "erase":
+			s = {"plan": "line", "first": feet + Vector3i(-5, 0, -9), "last": feet + Vector3i(0, 0, -9)}
+		elif shot.build_mode == "replace":
+			# Along the brick wall north of the room's corner (places.build_room).
+			s = {"plan": "line", "first": feet + Vector3i(-8, 0, -7), "last": feet + Vector3i(-2, 0, -7)}
+		elif main.build.kind in ["plane", "cube", "flatten"]:
+			# On the ground (a floor or a room stand on it), or the ground itself flattened.
+			var y := -1 if main.build.kind == "flatten" else 0
+			s = {"plan": main.build.kind, "first": feet + Vector3i(2, y, -3), "last": feet + Vector3i(6, y, 1)}
+		if shot.has("flights"):
+			# Flights drawn by the server and built at once: [form, kind, first, last, height]
+			# from the feet, no stroke held; the panel shows the last.
+			var hp = main.host.player
+			hp.hands = ["materials:planks", ""]
+			hp.active = 0
+			var block := Mat.index(Items.get_item("materials:planks").get("place", ""))
+			for fl: Array in shot.flights:
+				main.session.plans.draw(main.session.actions, hp, fl[1], feet + fl[2], feet + fl[3], fl[4], 1, false, fl[0])
+			if not shot.get("ghost", false):
+				for c: Vector3i in main.session.plans.cells.keys():
+					main.session.actions.build_cell(c, block, main.session.plans.forms.get(c, 0))
+				main.session.plans.erase(main.session.actions, hp, main.session.plans.cells.keys())
+			main.build.set_form(shot.flights[-1][0] & 3, shot.flights[-1][0] & 32 != 0)
+			main.build.set_kind(shot.flights[-1][1])
+			main.build.set_height(shot.flights[-1][4])
+			for i in 30:
+				await process_frame
+		for i in 3:
+			await process_frame
+		if shot.has("build_floor"):
+			# The level buttons stepped by floors (ChunkStreamer.build_floor).
+			main.chunks.floors_on = true
+			main.chunks.build_floor = shot.build_floor
+			for i in 30:
+				await process_frame
+		if not shot.has("flights") and shot.get("stroke", true):
+			main.build.show_stroke(s)
+			# On a touch screen the cursor goes CURSOR_TIME after the last touch: kept here,
+			# as a finger held on would.
+			main.controls._cursor_clock = 1e9
+		if shot.has("hold_new"):
+			# A thing new from the bag held up where it goes (a stroke with "put", its finger
+			# off the screen): [item, from the feet, fits]; not fitting, its cells shown red.
+			var at: Vector3i = feet + shot.hold_new[1]
+			main.controls._stroke = {"button": MOUSE_BUTTON_LEFT, "dig": false, "pos": Vector2(-100, -100),
+				"held": true, "pending": false, "put": shot.hold_new[0], "from": Vector2(-100, -100), "ms": 0,
+				"up": true, "aim": at, "turn": 0, "kept": false, "spot": null, "shown": null}
+			for i in 3:
+				await process_frame
+			if not shot.hold_new[2]:
+				main.build._frame(shot.hold_new[0], at, 0, false)
+		if shot.has("lone"):
+			# The ghost of a lone column drawn by the server: [form, from the feet, height];
+			# `double_tap`: then tapped twice on the screen, as a player turns it
+			# (BuildMode._second_ghost_tap, Protocol.PLAN_TURN).
+			var hp = main.host.player
+			hp.hands = ["materials:planks", ""]
+			hp.active = 0
+			var c: Vector3i = feet + shot.lone[1]
+			main.session.plans.erase(main.session.actions, hp, main.session.plans.cells.keys())
+			main.session.plans.draw(main.session.actions, hp, "line", c, c, shot.lone[2], 1, false, shot.lone[0])
+			for i in 30:
+				await process_frame
+			print("lone forms before: ", _forms_over(c))
+			if shot.get("double_tap", false):
+				var on: Vector2 = main.view.screen_of((Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL)
+				for i in 2:
+					_finger(true, on)
+					for f in 3:
+						await process_frame
+					_finger(false, on)
+					for f in 3:
+						await process_frame
+				for i in 30:
+					await process_frame
+				print("lone forms after: ", _forms_over(c))
+		if shot.has("ghosts"):
+			await _ghost_things(shot.ghosts, feet)
+		if shot.has("undo"):
+			await _undo_wall(shot.undo, feet)
+		if shot.has("need"):
+			await _need_wall(feet)
+		if shot.has("pick"):
+			# The eyedropper on (BuildMode.picking); with a point from the feet in cells, a
+			# finger then taps there and takes what is there into the hand (pick_at).
+			main.build.set_picking(true)
+			if shot.pick is Vector3:
+				var on: Vector2 = main.view.screen_of((Vector3(feet) + shot.pick) * CELL)
+				_finger(true, on)
+				for f in 3:
+					await process_frame
+				_finger(false, on)
+				for f in 30:
+					await process_frame
+				print("pick: chosen %s, picking %s" % [main.build.chosen(), main.build.picking])
+		if shot.has("replace"):
+			await _replace_wall(shot.replace, s)
+		if shot.get("erase_send", false):
+			# The eraser's stroke sent (Plans.draw with erase_it): the wall's blocks marked.
+			main.net.request(load("res://src/shared/net/protocol.gd").PLAN, [s.plan, s.first, s.last,
+				main.build.height, 1, true, 0, main.build.levels()])
+			await _wait_ms(1200)
+		if shot.has("tap_thing"):
+			await _tap_thing(shot.tap_thing, feet)
+		if shot.has("press"):
+			# A finger pressed on a touch screen with a thing of the bag chosen (2026-11-26):
+			# [item, the world point aimed at from the feet, in cells]. The finger presses
+			# there and the thing shows there (BuildMode.start_stroke, _drag_new); it is
+			# let go after the shot without setting it down.
+			if inv.count(shot.press[0]) == 0:
+				if inv.room_for(shot.press[0]) == 0:
+					# A slot for it: the bag of a run of shots is full by now.
+					inv.take_slot(inv.slots.size() - 1, 9999)
+				inv.add(shot.press[0], 1)
+				# Until the client's copy of the bag has it too.
+				for i in 30:
+					await process_frame
+			main.build.choose(shot.press[0])
+			for i in 3:
+				await process_frame
+			var aim: Vector2 = main.view.screen_of((Vector3(feet) + shot.press[1]) * CELL)
+			_finger(true, aim)
+			for i in 20:
+				await process_frame
+			var held: Dictionary = main.controls._stroke
+			print("press: chosen %s, stroke %s, aim %s, spot %s, turn %s, face %s" % [main.build.chosen(), held.keys(),
+				held.get("aim"), held.get("spot"), held.get("shown"), held.get("face")])
+		if shot.has("second_turn"):
+			# A second finger turns the thing pressed `second_turn` quarters (BuildMode.turn_carried).
+			for k in absi(shot.second_turn):
+				main.build.turn_carried(main.controls._stroke, signi(shot.second_turn))
+			for i in 10:
+				await process_frame
+		if shot.has("opening"):
+			await _move_opening(shot.opening, feet)
+		if shot.has("press") or shot.has("lone") or shot.has("opening") or shot.has("ghosts") or shot.has("undo") or shot.has("need") \
+				or shot.has("pick") or shot.has("replace") or shot.has("tap_thing") or shot.has("erase_wall"):
+			# The toasts of the recipes the things put into the bag taught, off the view.
+			main.hud._toasts.clear()
+			for i in 3:
+				await process_frame
+	if shot.has("sapling_tree"):
+		# The oak sapling at its last stage east of the farm (TestGround.SAPLINGS) grown
+		# by the server into a young tree ("young") or a tree ("grown", "felled"), and
+		# then, for "felled", felled.
+		var sa = main.session.actions
+		var cell := Vector3i(TestGround.SAPLINGS.position.x, 0, TestGround.SAPLINGS.position.y + 4)
+		for i in 120:
+			var y: int = main.session.world.surface_y(cell.x, cell.z) - 1
+			if y > 0 and main.session.world.field_at(Vector3i(cell.x, y, cell.z)) != null:
+				cell.y = y
+				break
+			await process_frame
+		var f: Array = main.session.world.field_at(cell)
+		if shot.sapling_tree == "young":
+			# Both saplings' last stages: the oak and, 4 cells east, the spruce.
+			for c in [cell, cell + Vector3i(4, 0, 0)]:
+				var g: Array = main.session.world.field_at(c)
+				g[1] = Plants.BY_ID[g[0]].grow_days * Plants.BY_ID[g[0]].young
+				sa.grow_young(c)
+		else:
+			f[1] = Plants.BY_ID[f[0]].grow_days
+			sa.grow_tree(cell)
+		for i in 150:
+			await process_frame
+		if shot.sapling_tree == "felled":
+			sa.fell(main.host.player, cell + Vector3i.UP)
+		for i in 30:
+			await process_frame
+	if shot.has("farm_mode"):
+		# The farming mode by the test world's farm: seeds, a bush, a hoe, a can of water
+		# and a sickle in the bag, marks of every work drawn by the server (to till and
+		# sow on the grass west, to water the dry beds, to reap the ripe row), and a
+		# stroke of the work chosen held over the grass.
+		var who = main.host.player
+		var inv = who.inventory
+		for st in [["plants:grain", 30], ["plants:raspberry_bush", 2], ["plants:currant_bush", 2], ["plants:grass_seeds", 8],
+				["tools:stone_hoe", 1], ["tools:watering_can_full", 1], ["tools:copper_sickle", 1]]:
+			if Items.has(st[0]):
+				inv.add(st[0], st[1])
+		for i in 3:
+			await process_frame
+		var plans = main.session.plans
+		var sa = main.session.actions
+		# On the ground, once its chunk is made.
+		var col := Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z)
+		for i in 60:
+			if main.world.surface_y(col.x, col.y) > 0:
+				break
+			await process_frame
+		main.player.position.y = main.world.surface_y(col.x, col.y) * CELL
+		who.position = main.player.position
+		var feet := Vector3i((main.player.position / CELL).floor())
+		plans.mark(sa, who, "till", feet + Vector3i(-9, 0, 1), feet + Vector3i(-4, 0, 1), false)
+		who.hands = ["plants:grain", ""]
+		who.active = 0
+		plans.mark(sa, who, "sow", feet + Vector3i(-9, 0, 3), feet + Vector3i(-6, 0, 5), true)
+		who.hands = ["", ""]
+		plans.mark(sa, who, "water", Vector3i(64, feet.y, 16), Vector3i(75, feet.y, 18), true)
+		plans.mark(sa, who, "reap", Vector3i(64, feet.y, 26), Vector3i(75, feet.y, 26), false)
+		for i in 3:
+			await process_frame
+		main.farm.filter = shot.get("filter", "all")
+		main.farm.shape = shot.get("shape", "square")
+		main.farm.enter("plants:grain")
+		if shot.has("work"):
+			main.farm.set_work(shot.work)
+		main.farm.set_erasing(shot.farm_mode == "erase")
+		for i in 3:
+			await process_frame
+		main.farm.show_stroke({"plan": "farm", "first": feet + Vector3i(-3, 0, 3), "last": feet + Vector3i(-1, 0, 6)})
+		if shot.has("farm_button"):
+			# Only marks of one work right by the player, for the action button's word
+			# (FarmMode.button_name); «sow» with no hoe in the bag sows wild.
+			main.farm.show_stroke({"plan": "farm", "first": feet, "last": feet})
+			plans.clear(sa, who, true)
+			match shot.farm_button:
+				"till":
+					plans.mark(sa, who, "till", feet + Vector3i(-3, 0, 1), feet + Vector3i(-1, 0, 1), false)
+				"sow":
+					inv.remove("tools:stone_hoe", inv.count("tools:stone_hoe"))
+					who.hands = ["plants:grain", ""]
+					plans.mark(sa, who, "sow", feet + Vector3i(-3, 0, 1), feet + Vector3i(-1, 0, 2), true)
+					who.hands = ["", ""]
+				"water":
+					plans.mark(sa, who, "water", Vector3i(64, feet.y, 26), Vector3i(75, feet.y, 26), false)
+				"reap":
+					plans.mark(sa, who, "reap", Vector3i(64, feet.y, 26), Vector3i(75, feet.y, 26), false)
+			main.farm.auto = false
+			for i in 3:
+				await process_frame
+			main.hud.refresh_action()
+	if shot.has("farm_wild"):
+		# Crops sown wild on the grass south-west of the player (a row each, its stages
+		# west to east), beside a row of the same on beds.
+		var who = main.host.player
+		var sa = main.session.actions
+		var col := Vector2i((main.player.position / CELL).floor().x, (main.player.position / CELL).floor().z)
+		for i in 60:
+			if main.world.surface_y(col.x, col.y) > 0:
+				break
+			await process_frame
+		var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+		# A 4x3 patch of wheat on beds west, the same sown wild on the grass east; both
+		# watered and grown by the rules (FarmActions.grow_fields): of the wild one only
+		# about WILD_SPROUTS come up.
+		var item: Dictionary = Items.get_item("plants:grain")
+		var c: Dictionary = Plants.BY_ID.get(item.get("crop", ""), {})
+		who.inventory.add("plants:grain", 30)
+		for dz in 3:
+			for dx in 4:
+				for wild in [false, true]:
+					var cell := feet + Vector3i(dx + (1 if wild else -5), 0, 2 + dz)
+					cell.y = main.world.surface_y(cell.x, cell.z) - 1
+					if not wild:
+						sa.till(who, [cell] as Array[Vector3i], "tools:stone_hoe")
+					if sa.can_sow(item, cell):
+						sa.sow(who, item, cell)
+						sa.wet(cell, sa.clock.now() + 100.0)
+		sa.grow_fields(c.get("grow_days", 1.0) * shot.get("grown", 1.0), 0.0)
+		var up := 0
+		for dz in 3:
+			for dx in 4:
+				var cell := feet + Vector3i(dx + 1, 0, 2 + dz)
+				cell.y = main.world.surface_y(cell.x, cell.z) - 1
+				up += 1 if sa.crop_on(cell) != "" else 0
+		print("farm_wild: %d of 12 wild came up" % up)
+		for i in 30:
+			await process_frame
+
+
+## Gestures, the windows of signs and the death screen.
+func _gesture_and_death(shot: Dictionary) -> void:
+	if shot.has("gesture"):
+		main.hud.make_gesture(shot.gesture)
+		for i in 6:
+			await process_frame
+	if shot.get("gesture_wheel", false):
+		main.hud.toggle_gestures()
+		for i in 3:
+			await process_frame
+	if shot.get("sign_window", false):
+		for i in 3:
+			await process_frame
+		main.hud.open_sign(main.placed.at(places.sign_cell))
+	if shot.get("test", false) or shot.get("menu", false) or shot.get("bag", false) or shot.get("chest", false) \
+			or shot.get("craft", false) or shot.get("chests", false) or shot.get("campfire", false):
+		# The window settles its height a frame after it opens (see InventoryWindow.refresh).
+		for i in 3:
+			await process_frame
+	if main.hud.system_menu_open():
+		# The world behind a system window blurs in over a few frames (CameraRig.ease_menu_blur).
+		var since := Time.get_ticks_msec()
+		while main.view.menu_blur < 1.0 and Time.get_ticks_msec() - since < 3000:
+			await process_frame
+	if shot.get("death", false):
+		# The things lost: a few, or the shot's `lose` ([id, count]…).
+		for st in shot.get("lose", [["resources:branch", 12], ["resources:fiber", 9], ["plants:raspberry", 23], ["tools:stone_axe", 1], ["resources:flint", 3]]):
+			main.host.player.inventory.add(st[0], st[1])
+		main.player.position += Vector3(14.0, 0.0, 9.0)
+		main.player.position = places.flat_near(main.world, main.player.position)
+		# A life of two and a half days, the second in this world.
+		var ch = main.host.player
+		ch.life = {"walked": 1840.0, "dug": 64.0, "built": 23.0, "trees": 3.0, "got": 212.0, "eaten": 17.0,
+			"crafted": 6.0, "jumps": 148.0}
+		main.session.clock.day += 2
+		ch.born = main.session.clock.day + main.session.clock.time_of_day - 2.4
+		ch.deaths = 1
+		ch.best_days = 1.2
+		if shot.get("fires", false):
+			# One's own fire and a teammate's (player 7, «Аня») next to the spawn's.
+			var camp = main.session.placed
+			var teams = main.session.teams
+			teams.seen(7, "Аня")
+			teams.invite(7, "Аня", 0, 0.0)
+			teams.accept(0, "[player_n2]", 7, 0.0)
+			for f: Array in [[7, Vector3(6.0, 0.0, 4.0)], [0, Vector3(-5.0, 0.0, 6.0)]]:
+				var spot: Vector3i = camp.spot_near(main.player.position + f[1])
+				if spot.y >= 0:
+					camp.put(camp.CAMPFIRE, spot, null, true, -1.0, f[0])
+		if shot.get("own_bed", false):
+			# One's own bed a little way off: the first place to come back at.
+			var beds = main.session.placed
+			var at: Vector3i = beds.spot_near(main.player.position + Vector3(-6.0, 0.0, -4.0))
+			if at.y >= 0:
+				beds.put("tools:fur_bedroll", at, null, true, -1.0, 0)
+		# A death's look (DeathFx.LOOKS) named, and its clock taken on by `death_step` a frame.
+		main.death_fx.force = shot.get("death_look", "")
+		# The fall played (Player.DEATHS) named.
+		main.player.death_force = shot.get("death_anim", "")
+		main.death_fx.fixed_step = float(shot.get("death_step", 0.0))
+		main.host.player.vitals.health = 0.0
+		main.host.player.vitals.satiety = 0.0
+		main.host.player.vitals.hurt_by = "hunger"
+		for i in 10:
+			await process_frame
+		if shot.get("revive", false):
+			# Beside the sack: the place is made a respawn point (the server takes no other).
+			var fell: Array = main.host.player.death.at
+			main.host.player.home = Vector3(fell[0] - 1.5, fell[1], fell[2] + 1.0)
+			main.death_screen._revive(main.host.player.home)
+			for i in 30:
+				await process_frame
