@@ -14,7 +14,7 @@ there are no veins in the stone and nothing to cast ingots from, without "Charco
 
 ```
 content/materials/
-  mod.yaml                 id: materials, name, version, api
+  mod.yaml                 id: materials, title, version, api
   README.md                this file
   copper/                  "Copper": ore as a cell (role: ore) with a texture and as an item with a picture; ingot
                            (item and model); the ingot recipe (ore and charcoal in the forge) is in "Tools", at the forge

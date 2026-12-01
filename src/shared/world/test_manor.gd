@@ -388,5 +388,5 @@ func plan_things() -> Array:
 		out.append(["tools:fence", Vector3i(MANOR.end.x - 1, g + 1, z), 0])
 	out.append(["tools:gate", Vector3i(MANOR_GATE.x, g + 1, MANOR_GATE.y), 0])
 	out.append(["tools:signpost", Vector3i(MANOR_POST.x, g + 1, MANOR_POST.y), 0, -1.0,
-		{"text": "[tg.manor]\n[tg.manor.what]"}])
+		{"text": "\n".join(["[tg.manor]", "[tg.manor.what]"])}])
 	return out.filter(func(t: Array) -> bool: return Items.has(t[0]))

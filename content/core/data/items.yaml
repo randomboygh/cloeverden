@@ -40,6 +40,10 @@
 # Any record may also have common fields: description — text for the player; tags — labels for
 # reports and search (they do not change the game); provisional — which of its numbers are provisional, by the names
 # of the fields. A record with the id of another record replaces it only with replaces: true, otherwise it is an error.
+# category — the kind the bag and the craft tab sort it by (tools, stations, materials, food, heal, light, gear,
+# building, blocks, furniture, plants, decor): no field — derived from what the item does (Items.category);
+# tab_icon: true — its picture stands for its kind on the tabs. The full list of the fields with their
+# limits is SCHEMAS.items in src/shared/content/content_schema.gd.
 - id: campfire
   title: "[core.items.campfire]"
   era: primitive

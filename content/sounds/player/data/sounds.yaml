@@ -1,6 +1,7 @@
 # Player sounds: steps on grass, earth, stone, snow and water (core materials name them in step and
 # hit), a stroke, a jump, a landing (also in snow), a splash, digging, a hit on stone, a block placed, picking up,
-# done, eating, fire lit. Files sounds/<id>_N.wav (tools/make_sounds.gd).
+# done, eating, fire lit, death (and death_<look>: one per look of the death screen, DeathFx). Files
+# sounds/<id>_N.wav (tools/make_sounds.gd).
 - id: step_grass
   title: "[sounds.sounds.step_grass]"
   variants: 4

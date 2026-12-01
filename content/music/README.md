@@ -11,7 +11,7 @@ mode and tempo). Turn the mod off on the "New world" screen, and the game keeps 
 
 ```
 content/music/
-  mod.yaml            id: music, name, version, api
+  mod.yaml            id: music, title, version, api
   data/sounds.yaml    records of the notes (id, title, loop for the long tone)
   sounds/<id>.wav     the notes themselves, built by tools/make_sounds.gd from tones
   README.md           this file

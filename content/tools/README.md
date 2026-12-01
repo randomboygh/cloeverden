@@ -6,18 +6,20 @@ Bags for the back (a wicker satchel +8 cells, a leather bag +16, a canvas backpa
 `bag_slots`). Clothes of fiber made by hand (a straw hat, a grass cape, a fiber tunic, leg wraps, bast shoes: `wear_on`
 head/body/legs/feet and `warmth`, how many degrees warmer one is in it) and warm clothes of hides and leather, sewn
 with a needle at the workbench (a fur hat, a fur coat, leather trousers, mukluks, a leather hat, a leather vest, a
-leather apron); light clothes of cloth sewn the same way (`cloth_clothes`: a bandana, a hood, a linen shirt). A waterskin of leather: an empty one (`fills_to`)
+leather apron, sandals, moccasins, high boots); light clothes of cloth sewn the same way (`cloth_clothes`: a bandana, a hood,
+a linen shirt, a kilt, linen trousers); jewellery worn only for its looks, no warmth (`jewellery`: shell beads, a string
+of teeth, a bone amulet, a bracelet, a copper ring, a feather in the hair). A waterskin of leather: an empty one (`fills_to`)
 is filled at fresh water, a full one (`drink`, `empties_to`, `holds` 60, drunk in gulps) is drunk from; at the sea it
 fills with sea water (`fills_salty_to`), boiled fresh at a campfire (half boils off; in a clay pot, the `boiled_water`
 bundle, a tenth, and salt is left). Rain catchers set down under the open sky fill with rain (`rain_water`): a hide
 on posts (`rain_catcher`, holds more) and a barrel (`rain_barrel`, one cell). A well (`well`, 2×2) never runs dry: with a
 bucket in the bag (`draws_with`) a tap there drinks one's fill and tops up every vessel; the bucket holds 200. Bedding (a grass mat, a fur
-sleeping bag: placed on the ground like stations, `prop: bed`; a touch lies down in it and sleeps, and then
+sleeping bag: placed on the ground like stations, `prop: bed`, `bedroll`; a touch lies down in it and sleeps, and then
 `bedding` — in sleep one rests that many times faster). Farming: a hoe (stone, copper, iron;
 `tool: hoe`, `area` cells per swing) digs grass and earth into a bed, a watering can (an empty one is filled at fresh
 water, a full one is `tool: can`, `durability` waterings, `empties_to`) waters a bed, a sickle (`tool: sickle`) reaps
 ripe crops from several beds per swing. Stone, wooden, copper, bronze, iron and steel axe, pickaxe, shovel, sword and scythe, torch and tar
-torch, lantern, stations (workbench, kiln, forge, loom, potter's wheel, bloomery, anvil, chest), a clay pot and their recipes, a bundle per item: turn off the sword on the "New world" screen and there will be no swords in the world,
+torch, lantern, stations (workbench, kiln, forge, loom, potter's wheel, bloomery, anvil), chests, a clay pot and their recipes, a bundle per item: turn off the sword on the "New world" screen and there will be no swords in the world,
 turn off the whole mod and the world is left with bare hands: one can dig soft ground, break branches and twist
 a rope, but not chop trees or put things into a chest. Before, all this lay in core
 (`content/core`), and the models of things on the ground and of stations were drawn by the client's code.
@@ -26,16 +28,23 @@ a rope, but not chop trees or put things into a chest. Before, all this lay in c
 
 ```
 content/tools/
-  mod.yaml                      id: tools, name, version, api
+  mod.yaml                      id: tools, title, version, api
   axe/ pickaxe/ shovel/ sword/ knife/ spear/ sling/ leather_sling/ bow/ composite_bow/ needle/ scythe/ fishing_rod/ ice_fishing/ torch/ tar_torch/ lantern/
   candle/ workbench/ kiln/ forge/ loom/ potters_wheel/ drying_rack/ bloomery/ anvil/ chest/ big_chest/
   wicker_bag/ leather_bag/ canvas_backpack/
+  fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/
+  bedding/                      a grass mat and a fur sleeping bag (`bedding`)
+  waterskin/                    an empty, a full and a salty waterskin (`fills_to`, `drink`, `fills_salty_to`)
   hoe/ sickle/ watering_can/    farming: hoe, sickle, watering can
   boiled_water/ rain_catcher/ rain_barrel/ well/   water: sea water boiled in a pot, rain catchers, a well and a bucket
   boats/                        a raft (by hand from logs and rope) and a boat with oars (at the workbench): `vessel`, `oars`
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)
-  stairs/ door/ window/ furniture/ fireplace/   building: a staircase, doors 1×2, 2×2, 2×3, windows 1×1, 1×2, 2×1, 2×2, 3×2,
-                                furniture (a table, a stool, a bed, a cupboard, a wide cupboard, a barrel, a rug), a fireplace
+  stairs/ door/ window/ hatch/ ladder/ fence/   building: a staircase, doors 1×2, 2×2, 2×3, 3×3, windows 1×1, 1×2, 2×1, 2×2, 3×2,
+                                hatches 1×1 and 2×2, a ladder, a fence with a wicket and a gate
+  furniture/ fireplace/         furniture (tables, stools, chairs, benches, beds, cupboards, bookcases, shelves, a safe, a barrel, a brine
+                                tub, rugs and hides, a brick stove, a wreath for a door), a fireplace
+  signs/                        a sign, a signpost and a notice board (their text is written by a touch)
+  boundary_post/                the post that claims land for its owner and their team (`claims`)
   tableware/                    things set on a table (a jug, mugs, bread, a vase, a candlestick lit by a tap: `on_table`, `top_light`)
                                 a bundle per item:
     bundle.yaml                 title
@@ -44,10 +53,14 @@ content/tools/
                                 the potter's wheel a raw pot and its firing in the kiln, the tar torch its own bundle (the plain torch
                                 does not depend on cloth and tar)
     data/sounds.yaml            the sword has a swing (swish), the scythe has mowing (mow)
+    sounds/<name>.wav           those sounds (<name>_1.wav, _2.wav... for variants)
     data/starts.yaml            the chest has: a patch of core's start (camp+) — a chest at the spawn point of a new world
     sprites/held/<sprite>.png   how the tool lies in the character's hands (a sheet of frames, see the README of core)
+    sprites/worn/<look>.png     how a thing worn looks on the figure (`look`; <look>/<build>_<figure>.png for other bodies)
     models/<model>.png          the voxel model of the item on the ground or of the station
     icons/<icon>.png            the picture in the bag
+    lang/<code>.yaml            the bundle's phrases (titles and descriptions of its records), a file per language
+  lang/                         the mod's own phrases (its title)
   README.md                     this file
 ```
 
@@ -66,7 +79,7 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
 
 ## How it works
 
-- The engine knows the work in the world of seven `tool` classes (axe, pickaxe, shovel, sword, scythe, rod — a fishing rod, ice — an ice pick or auger that cuts holes in frozen water for winter fishing, its own `lure` making a winter rod bite better: what is
+- The engine knows the work in the world of ten `tool` classes (axe, pickaxe, shovel, sword, scythe, hoe, sickle, can — a watering can, rod — a fishing rod, ice — an ice pick or auger that cuts holes in frozen water for winter fishing, its own `lure` making a winter rod bite better: what is
   dug, chopped and fished with what is in `src/shared/content/tools.gd`); any other class (hammer) is for recipes and stations, in the world
   it is like hands. A knife (knife) in the world is also like hands, but, like a sword, it first strikes the animal in front of one (`Tools.hunts`; other hands only an animal at point-blank range),
   and in the bag it butchers carcasses (the "Butcher a carcass" recipe of the "Animals" mod asks for the class knife). A needle (needle) in the world
@@ -96,11 +109,12 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
 - Chains as in Terraria: raw material → material → item. Log → planks → wooden pickaxe, shovel, sword,
   scythe; flint and branch with rope → stone ones; clay → brick → forge; log → charcoal (kiln); copper
   ore (pickaxe) and charcoal → copper ingot (forge) → copper axe, pickaxe, shovel, sword and scythe from ingots
-  and planks at the workbench (power 3, a faster swing, durability 300, repaired with an ingot); tin ore (copper
+  and planks at the workbench (power 3, a faster swing, durability 900, the pickaxe 1050, repaired with an ingot); tin ore (copper
   pickaxe) → tin ingot, copper + tin in a crucible → bronze → bronze tools (power 4 — for iron
-  ore, durability 500–550); iron ore (bronze pickaxe) → bloom (bloomery) → iron ingot
-  (forge) → anvil (workbench) → iron tools at the anvil (power 5, durability 800); iron with
-  charcoal in a crucible (bloomery) → steel → steel tools at the anvil (power 6, durability 1200);
+  ore, durability 1500, the pickaxe 1650); iron ore (bronze pickaxe) → bloom (bloomery) → iron ingot
+  (forge) → anvil (workbench) → iron tools at the anvil (power 5, durability 2400); iron with
+  charcoal in a crucible (bloomery) → steel → steel tools at the anvil (power 6, durability 3600; the powers are the
+  axe's, pickaxe's and sword's, a shovel and a scythe take less);
   the recipes of tin, bronze, iron and steel are in "Materials", with the ingots themselves.
 - A torch (`torch/`) is tied by hand from a branch and two fibers. In either hand it shines in the dark (the field
   `light` — by how many world units), keeps away animals that fear fire (`scares` — by how many
@@ -123,13 +137,21 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
   ```yaml
   - id: loom
     title: "[tools.items.loom]"   # a key; "Loom" is in lang/en.yaml, the Russian one in lang/ru.yaml
-    weight: 12
+    era: core:bone_leather
+    weight: 14.0
     stack: 1
     model: loom
     icon: loom
     prop: loom
-    serves: [tools:workbench]   # optional: everything that is done at the workbench is done at it too
+    # serves: [tools:workbench]   # optional: everything that is done at the workbench is done at it too
   ```
+- The kind an item is sorted by in the bag and the craft tab (tools, stations, materials, food, healing, light,
+  clothes and bags, construction, blocks, furniture, planting, decor) is derived from what it does (`Items.category`):
+  a thing set down is a part of a building (a door, window, fence, hatch, ladder, stairs, the boundary post),
+  furniture (what stores, is sat or slept on or bears things: chests, beds, tables), decor (other `furniture: true`
+  things, what is set on a table or hung on a door) or else a station. Where the fields do not tell, `category`
+  says it (the trap is a station, the bookcases furniture); `tab_icon: true` makes the item's picture stand for its
+  kind on the tabs.
 - A new recipe or a second way to the same item is one more entry of `data/recipes.yaml` (this is how
   alternatives are made, rather than exceptions in the code):
 

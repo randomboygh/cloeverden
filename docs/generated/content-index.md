@@ -227,8 +227,8 @@
 | `tools:hide_rug` | [tools.items.hide_rug] | [decor] | [tools.items.hide_rug.about] | `tools/furniture` | 1. [core.eras.primitive] | 0 / 1 | ок |
 | `tools:wall_hide` | [tools.items.wall_hide] | [decor] | [tools.items.wall_hide.about] | `tools/furniture` | 1. [core.eras.primitive] | 0 / 1 | ок |
 | `tools:brine_tub` | [tools.items.brine_tub] | [furniture] | [tools.items.brine_tub.about] | `tools/furniture` | 1. [core.eras.primitive] | 0 / 1 | ок |
-| `tools:brick_stove` | [tools.items.brick_stove] | [stations] | [tools.items.brick_stove.about] | `tools/furniture` | 5. [core.eras.iron] | 0 / 1 | предупреждения: 1 |
-| `tools:door_wreath` | [tools.items.door_wreath] | [materials] | [tools.items.door_wreath.about] | `tools/furniture` | 1. [core.eras.primitive] | 0 / 1 | предупреждения: 1 |
+| `tools:brick_stove` | [tools.items.brick_stove] | [stations] | [tools.items.brick_stove.about] | `tools/furniture` | 5. [core.eras.iron] | 0 / 1 | ок |
+| `tools:door_wreath` | [tools.items.door_wreath] | [decor] | [tools.items.door_wreath.about] | `tools/furniture` | 1. [core.eras.primitive] | 0 / 1 | ок |
 | `tools:bookcase` | [tools.items.bookcase] | [furniture] | [tools.items.bookcase.about] | `tools/furniture` | 1. [core.eras.primitive] | 0 / 1 | ок |
 | `tools:wide_bookcase` | [tools.items.wide_bookcase] | [furniture] | [tools.items.wide_bookcase.about] | `tools/furniture` | 1. [core.eras.primitive] | 0 / 1 | ок |
 | `tools:wall_shelf` | [tools.items.wall_shelf] | [decor] | [tools.items.wall_shelf.about] | `tools/furniture` | 1. [core.eras.primitive] | 0 / 1 | ок |
@@ -268,8 +268,8 @@
 | `tools:bronze_pickaxe` | [tools.items.bronze_pickaxe] | [tools] |  | `tools/pickaxe` | 4. [core.eras.alloy] | 1 / 1 | ок |
 | `tools:iron_pickaxe` | [tools.items.iron_pickaxe] | [tools] |  | `tools/pickaxe` | 5. [core.eras.iron] | 1 / 1 | ок |
 | `tools:steel_pickaxe` | [tools.items.steel_pickaxe] | [tools] |  | `tools/pickaxe` | 6. [core.eras.steel] | 1 / 1 | ок |
-| `tools:rain_barrel` | [tools.items.rain_barrel] | [stations] | [tools.items.rain_barrel.about] | `tools/rain_barrel` | 1. [core.eras.primitive] | 0 / 1 | предупреждения: 1 |
-| `tools:rain_catcher` | [tools.items.rain_catcher] | [stations] | [tools.items.rain_catcher.about] | `tools/rain_catcher` | 2. [core.eras.bone_leather] | 1 / 1 | предупреждения: 1 |
+| `tools:rain_barrel` | [tools.items.rain_barrel] | [stations] | [tools.items.rain_barrel.about] | `tools/rain_barrel` | 1. [core.eras.primitive] | 0 / 1 | ок |
+| `tools:rain_catcher` | [tools.items.rain_catcher] | [stations] | [tools.items.rain_catcher.about] | `tools/rain_catcher` | 2. [core.eras.bone_leather] | 1 / 1 | ок |
 | `tools:stone_scythe` | [tools.items.stone_scythe] | [tools] |  | `tools/scythe` | 1. [core.eras.primitive] | 2 / 1 | ок |
 | `tools:wooden_scythe` | [tools.items.wooden_scythe] | [tools] |  | `tools/scythe` | 1. [core.eras.primitive] | 1 / 1 | ок |
 | `tools:copper_scythe` | [tools.items.copper_scythe] | [tools] |  | `tools/scythe` | 3. [core.eras.bronze] | 1 / 1 | ок |
@@ -296,11 +296,11 @@
 | `tools:bronze_sword` | [tools.items.bronze_sword] | [tools] |  | `tools/sword` | 4. [core.eras.alloy] | 1 / 1 | ок |
 | `tools:iron_sword` | [tools.items.iron_sword] | [tools] |  | `tools/sword` | 5. [core.eras.iron] | 1 / 1 | ок |
 | `tools:steel_sword` | [tools.items.steel_sword] | [tools] |  | `tools/sword` | 6. [core.eras.steel] | 1 / 1 | ок |
-| `tools:table_jug` | [tools.items.table_jug] | [materials] | [tools.items.table_jug.about] | `tools/tableware` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `tools:table_cups` | [tools.items.table_cups] | [materials] | [tools.items.table_cups.about] | `tools/tableware` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `tools:table_bread` | [tools.items.table_bread] | [materials] | [tools.items.table_bread.about] | `tools/tableware` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `tools:table_vase` | [tools.items.table_vase] | [materials] | [tools.items.table_vase.about] | `tools/tableware` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `tools:table_candle` | [tools.items.table_candle] | [materials] | [tools.items.table_candle.about] | `tools/tableware` | 5. [core.eras.iron] | 0 / 1 | предупреждения: 1 |
+| `tools:table_jug` | [tools.items.table_jug] | [decor] | [tools.items.table_jug.about] | `tools/tableware` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `tools:table_cups` | [tools.items.table_cups] | [decor] | [tools.items.table_cups.about] | `tools/tableware` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `tools:table_bread` | [tools.items.table_bread] | [decor] | [tools.items.table_bread.about] | `tools/tableware` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `tools:table_vase` | [tools.items.table_vase] | [decor] | [tools.items.table_vase.about] | `tools/tableware` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `tools:table_candle` | [tools.items.table_candle] | [decor] | [tools.items.table_candle.about] | `tools/tableware` | 5. [core.eras.iron] | 0 / 1 | ок |
 | `plants:grain` | [plants.items.grain] | [planting] |  | `plants/ears` | 0. [core.eras.foraging] | 1 / 3 | ок |
 | `plants:flour` | [plants.items.flour] | [materials] |  | `plants/ears` | 0. [core.eras.foraging] | 0 / 2 | ок |
 | `plants:flatbread` | [plants.items.flatbread] | [food] |  | `plants/ears` | 3. [core.eras.bronze] | 0 / 2 | ок |
@@ -314,24 +314,24 @@
 | `tools:waterskin` | [tools.items.waterskin] | [materials] | [tools.items.waterskin.about] | `tools/waterskin` | 2. [core.eras.bone_leather] | 3 / 16 | ок |
 | `tools:waterskin_full` | [tools.items.waterskin_full] | [materials] | [tools.items.waterskin_full.about] | `tools/waterskin` | 2. [core.eras.bone_leather] | 2 / 17 | ок |
 | `tools:waterskin_sea` | [tools.items.waterskin_sea] | [materials] | [tools.items.waterskin_sea.about] | `tools/waterskin` | 2. [core.eras.bone_leather] | 1 / 3 | ок |
-| `plants:dye_black` | [plants.items.dye_black] | [materials] | [plants.items.dye_black.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `plants:dye_yellow` | [plants.items.dye_yellow] | [materials] | [plants.items.dye_yellow.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `plants:dye_pink` | [plants.items.dye_pink] | [materials] | [plants.items.dye_pink.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 2 | предупреждения: 1 |
-| `plants:dye_violet` | [plants.items.dye_violet] | [materials] | [plants.items.dye_violet.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `plants:dye_brown` | [plants.items.dye_brown] | [materials] | [plants.items.dye_brown.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `plants:dye_white` | [plants.items.dye_white] | [materials] | [plants.items.dye_white.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `plants:dye_grey` | [plants.items.dye_grey] | [materials] | [plants.items.dye_grey.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
+| `plants:dye_black` | [plants.items.dye_black] | [materials] | [plants.items.dye_black.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `plants:dye_yellow` | [plants.items.dye_yellow] | [materials] | [plants.items.dye_yellow.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `plants:dye_pink` | [plants.items.dye_pink] | [materials] | [plants.items.dye_pink.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 2 | ок |
+| `plants:dye_violet` | [plants.items.dye_violet] | [materials] | [plants.items.dye_violet.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `plants:dye_brown` | [plants.items.dye_brown] | [materials] | [plants.items.dye_brown.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `plants:dye_white` | [plants.items.dye_white] | [materials] | [plants.items.dye_white.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `plants:dye_grey` | [plants.items.dye_grey] | [materials] | [plants.items.dye_grey.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
 | `plants:dye_green` | [plants.items.dye_green] | [materials] | [plants.items.dye_green.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 2 | ок |
-| `plants:dye_ochre` | [plants.items.dye_ochre] | [materials] | [plants.items.dye_ochre.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `plants:dye_red` | [plants.items.dye_red] | [materials] | [plants.items.dye_red.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `plants:dye_blue` | [plants.items.dye_blue] | [materials] | [plants.items.dye_blue.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
-| `plants:dye_purple` | [plants.items.dye_purple] | [materials] | [plants.items.dye_purple.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | предупреждения: 1 |
+| `plants:dye_ochre` | [plants.items.dye_ochre] | [materials] | [plants.items.dye_ochre.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `plants:dye_red` | [plants.items.dye_red] | [materials] | [plants.items.dye_red.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `plants:dye_blue` | [plants.items.dye_blue] | [materials] | [plants.items.dye_blue.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
+| `plants:dye_purple` | [plants.items.dye_purple] | [materials] | [plants.items.dye_purple.about] | `plants/dyes` | 3. [core.eras.bronze] | 0 / 1 | ок |
 | `plants:ash` | [plants.items.ash] | [materials] | [plants.items.ash.about] | `plants/dyes` | 1. [core.eras.primitive] | 0 / 4 | ок |
-| `plants:dye_vat` | [plants.items.dye_vat] | [stations] | [plants.items.dye_vat.about] | `plants/dyes` | 2. [core.eras.bone_leather] | 1 / 1 | предупреждения: 1 |
+| `plants:dye_vat` | [plants.items.dye_vat] | [stations] | [plants.items.dye_vat.about] | `plants/dyes` | 2. [core.eras.bone_leather] | 1 / 1 | ок |
 | `materials:roof_tiles` | [materials.items.roof_tiles] | [blocks] | [materials.items.roof_tiles.about] | `materials/roof_tiles` | 3. [core.eras.bronze] | 1 / 3 | ок |
 | `materials:roof_slate` | [materials.items.roof_slate] | [blocks] | [materials.items.roof_slate.about] | `materials/roof_tiles` | 1. [core.eras.primitive] | 1 / 2 | ок |
 | `materials:roof_green` | [materials.items.roof_green] | [blocks] | [materials.items.roof_green.about] | `materials/roof_tiles` | 3. [core.eras.bronze] | 1 / 2 | ок |
-| `tools:well` | [tools.items.well] | [stations] | [tools.items.well.about] | `tools/well` | 1. [core.eras.primitive] | 1 / 1 | предупреждения: 1 |
+| `tools:well` | [tools.items.well] | [stations] | [tools.items.well.about] | `tools/well` | 1. [core.eras.primitive] | 1 / 1 | ок |
 | `tools:bucket` | [tools.items.bucket] | [materials] | [tools.items.bucket.about] | `tools/well` | 1. [core.eras.primitive] | 1 / 3 | ок |
 | `tools:bucket_full` | [tools.items.bucket_full] | [materials] | [tools.items.bucket_full.about] | `tools/well` | 1. [core.eras.primitive] | 1 / 1 | ок |
 | `tools:window` | [tools.items.window] | [construction] | [tools.items.window.about] | `tools/window` | 3. [core.eras.bronze] | 0 / 1 | ок |
@@ -471,7 +471,7 @@
 | `tools:iron_bed` | [tools.recipes.iron_bed] | [furniture] |  | `tools/furniture` | 5. [core.eras.iron] | 4 / 0 | ок |
 | `tools:iron_safe` | [tools.recipes.iron_safe] | [furniture] |  | `tools/furniture` | 5. [core.eras.iron] | 3 / 0 | ок |
 | `tools:brick_stove` | [tools.recipes.brick_stove] | [stations] |  | `tools/furniture` | 5. [core.eras.iron] | 5 / 0 | ок |
-| `tools:door_wreath` | [tools.recipes.door_wreath] | [materials] |  | `tools/furniture` | 1. [core.eras.primitive] | 3 / 0 | ок |
+| `tools:door_wreath` | [tools.recipes.door_wreath] | [decor] |  | `tools/furniture` | 1. [core.eras.primitive] | 3 / 0 | ок |
 | `tools:bookcase` | [tools.recipes.bookcase] | [furniture] |  | `tools/furniture` | 1. [core.eras.primitive] | 3 / 0 | ок |
 | `tools:wide_bookcase` | [tools.recipes.wide_bookcase] | [furniture] |  | `tools/furniture` | 1. [core.eras.primitive] | 3 / 0 | ок |
 | `tools:wall_shelf` | [tools.recipes.wall_shelf] | [decor] |  | `tools/furniture` | 1. [core.eras.primitive] | 4 / 0 | ок |
@@ -541,16 +541,16 @@
 | `tools:bronze_sword` | [tools.recipes.bronze_sword] | [tools] |  | `tools/sword` | 4. [core.eras.alloy] | 4 / 0 | ок |
 | `tools:iron_sword` | [tools.recipes.iron_sword] | [tools] |  | `tools/sword` | 5. [core.eras.iron] | 4 / 0 | ок |
 | `tools:steel_sword` | [tools.recipes.steel_sword] | [tools] |  | `tools/sword` | 6. [core.eras.steel] | 4 / 0 | ок |
-| `tools:table_jug` | [tools.recipes.table_jug] | [materials] |  | `tools/tableware` | 3. [core.eras.bronze] | 3 / 0 | ок |
-| `tools:table_cups` | [tools.recipes.table_cups] | [materials] |  | `tools/tableware` | 3. [core.eras.bronze] | 3 / 0 | ок |
-| `tools:table_candle` | [tools.recipes.table_candle] | [materials] |  | `tools/tableware` | 5. [core.eras.iron] | 4 / 0 | ок |
+| `tools:table_jug` | [tools.recipes.table_jug] | [decor] |  | `tools/tableware` | 3. [core.eras.bronze] | 3 / 0 | ок |
+| `tools:table_cups` | [tools.recipes.table_cups] | [decor] |  | `tools/tableware` | 3. [core.eras.bronze] | 3 / 0 | ок |
+| `tools:table_candle` | [tools.recipes.table_candle] | [decor] |  | `tools/tableware` | 5. [core.eras.iron] | 4 / 0 | ок |
 | `plants:flour` | [plants.recipes.flour] | [materials] |  | `plants/ears` | 0. [core.eras.foraging] | 2 / 0 | ок |
 | `plants:flatbread` | [plants.recipes.flatbread] | [food] |  | `plants/ears` | 3. [core.eras.bronze] | 3 / 0 | ок |
-| `plants:table_bread` | [plants.recipes.table_bread] | [materials] |  | `plants/ears` | 3. [core.eras.bronze] | 4 / 0 | ок |
+| `plants:table_bread` | [plants.recipes.table_bread] | [decor] |  | `plants/ears` | 3. [core.eras.bronze] | 4 / 0 | ок |
 | `plants:primrose_tea` | [plants.recipes.primrose_tea] | [materials] |  | `plants/evening_primrose` | 3. [core.eras.bronze] | 4 / 0 | ок |
 | `plants:flower_wreath` | [plants.recipes.flower_wreath] | [clothes_and_bags] |  | `plants/evening_primrose` | 0. [core.eras.foraging] | 3 / 0 | ок |
 | `plants:flower_frame` | [plants.recipes.flower_frame] | [decor] |  | `plants/evening_primrose` | 1. [core.eras.primitive] | 4 / 0 | ок |
-| `plants:table_vase` | [plants.recipes.table_vase] | [materials] |  | `plants/evening_primrose` | 3. [core.eras.bronze] | 3 / 0 | ок |
+| `plants:table_vase` | [plants.recipes.table_vase] | [decor] |  | `plants/evening_primrose` | 3. [core.eras.bronze] | 3 / 0 | ок |
 | `tools:tar_torch` | [tools.recipes.tar_torch] | [light] |  | `tools/tar_torch` | 3. [core.eras.bronze] | 4 / 0 | ок |
 | `tools:watering_can` | [tools.recipes.watering_can] | [materials] |  | `tools/watering_can` | 1. [core.eras.primitive] | 4 / 0 | ок |
 | `tools:waterskin` | [tools.recipes.waterskin] | [materials] |  | `tools/waterskin` | 2. [core.eras.bone_leather] | 3 / 0 | ок |

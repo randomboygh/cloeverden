@@ -317,7 +317,8 @@ static func visions(id: String) -> float:
 
 ## The kind of item `id` (a key of CATEGORIES): its `category` field if it has one, else
 ## what it does says: something worn, a tool, a light, a thing set down in the world (see
-## prop_category), food, something planted or sown, a block, else a material. The one place
+## prop_category), a thing only for its looks (set on a table, hung on a door: decor),
+## food, something planted or sown, a block, else a material. The one place
 ## that decides it (decided with the user: derived, the field overrides).
 static func category(id: String) -> String:
 	var item := get_item(id)
@@ -331,6 +332,8 @@ static func category(id: String) -> String:
 		return "light"
 	if item.get("prop", "none") != "none":
 		return prop_category(item)
+	if item.get("on_table", false) or item.get("wreath", false):
+		return "decor"
 	if item.get("food", 0.0) > 0.0:
 		return "food"
 	if item.get("heal", 0.0) > 0.0:
