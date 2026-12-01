@@ -207,11 +207,11 @@ func button_name() -> String:
 		var c: Vector3i = near[0]
 		var v: String = game.plans.cells[c]
 		w = "sow"
-		item = v
+		item = Plans.sown(v)
 		for k: String in Plans.WORK_MARKS:
 			if Plans.WORK_MARKS[k] == v:
 				w = k
-		if w == "sow" and Plants.is_crop(Items.get_item(v).get("crop", "")) and game.actions != null \
+		if w == "sow" and Plants.is_crop(Items.get_item(item).get("crop", "")) and game.actions != null \
 				and not Mat.is_bed(game.actions.world.get_cell(c.x, c.y, c.z)) \
 				and _best(func(t: Dictionary) -> bool: return Tools.can_till(t)) != "":
 			w = "till"

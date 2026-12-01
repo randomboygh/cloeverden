@@ -29,7 +29,7 @@ func run() -> void:
 		for dz in n:
 			for dx in n:
 				taken[cell + Vector3i(dx, 0, dz)] = true
-		placed.put(item, cell, null, true, -1.0, null, rng.randi_range(0, 3), Items.get_item(item).get("door", false) and rng.randf() < 0.5)
+		placed.put(item, cell, {"turn": rng.randi_range(0, 3), "open": Items.get_item(item).get("door", false) and rng.randf() < 0.5})
 	for i in 20:
 		var cell := Vector3i(rng.randi_range(0, 63), 1, rng.randi_range(0, 63))
 		if not taken.has(cell):
@@ -54,6 +54,9 @@ func run() -> void:
 	_check(copy.things.size() == placed.things.size() and copy.fires.size() == placed.fires.size()
 		and copy.beds.size() == placed.beds.size(), "a save read back has the same index")
 	_compare(copy, rng, "read back")
+	# Every field of a thing's record comes back the same (put, record and more_of share their names, GAME-9).
+	_check(JSON.stringify(copy.to_list(), "", true) == JSON.stringify(placed.to_list(), "", true),
+		"every thing's record comes back as it was saved")
 
 	# The mods read anew: the index is built again from the things.
 	copy.read_footprints()

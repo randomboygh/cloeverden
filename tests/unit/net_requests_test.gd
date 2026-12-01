@@ -276,7 +276,7 @@ func _test_requests_chest_erased() -> void:
 		and placed.at(cell).is_empty() and a.inventory.count("tools:chest") == chests + 1,
 		"the eraser takes a thing set down in its box into the bag")
 	a.inventory.remove("tools:chest", 1)
-	placed.put("tools:chest", cell, null, true, -1.0, null, 1)
+	placed.put("tools:chest", cell, {"turn": 1})
 	events.clear()
 	_check(net.request(Protocol.BAG_MOVE, [null, 0, Vector3i(20, 2, 20)]).value == null, "a chest at an empty cell is nobody's")
 
@@ -435,7 +435,7 @@ func _test_requests_fire() -> void:
 func _test_requests_door() -> void:
 	# A door by the player is opened through the server, and the copy opens it too.
 	var door_cell := Vector3i(a.feet().x + 1, a.feet().y, a.feet().z + 1)
-	placed.put("tools:door", door_cell, null, true, -1.0, null, 1)
+	placed.put("tools:door", door_cell, {"turn": 1})
 	host.flush(net)
 	_check(net.request(Protocol.PROP_OPEN, [door_cell]).value == true and placed.at(door_cell).open,
 		"a tap on a door opens it")

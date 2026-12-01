@@ -607,7 +607,37 @@ func builds(who) -> bool:
 ## rules over the world `actions` (see draw). The swing of the work, {"swing"} alone
 ## when nothing could be built.
 func build(actions, who) -> Dictionary:
-	var w = actions.world
+	var pick := _pick_ready(actions, who)
+	var missing: String = pick.missing
+	var missing_tool := -1
+	for c: Vector3i in pick.ready:
+		var done := _build_cell(actions, who, c, pick)
+		if done.has("tool"):
+			missing_tool = done.tool if missing_tool < 0 else missing_tool
+		elif not done.is_empty():
+			return done
+	# Then the ghost things whose cells and ground are ready now (the user's pick,
+	# 2026-11-26, 1А: the blocks first, then the things).
+	for t in near_things(who):
+		if who.inventory.count(t.item) == 0:
+			missing = t.item if missing == "" else missing
+			continue
+		var set_down := _build_thing(actions, who, t)
+		if not set_down.is_empty():
+			return set_down
+	if missing != "":
+		who.nag("no_block", Lang.line("[not_in_the_bag]", [Items.title(missing)]))
+	elif missing_tool >= 0:
+		who.nag("tool", Tools.why_not(Tools.of(""), missing_tool))
+	else:
+		who.nag("plan_wait", "[blueprint_first_what_to_stand]")
+	return {"swing": actions.IDLE_SWING}
+
+
+## The ghost cells within reach of `who` the action button may build now (see build), in the
+## order it builds them: {"ready": [cell], "to_dig": {cell: true} those to dig out first,
+## "swap": {cell: true} blocks to replace, "missing": the first block the bag lacks}.
+func _pick_ready(actions, who) -> Dictionary:
 	var free: bool = actions.rules.free_build
 	var held: String = who.held()
 	var missing := ""
@@ -616,7 +646,6 @@ func build(actions, who) -> Dictionary:
 	# cannot take the place of at once (see earthwork; soft ground it can, as a floor's).
 	var to_dig := {}
 	var swap := {}
-	var missing_tool := -1
 	for c in near(who):
 		var item: String = cells[c]
 		if item == CUT:
@@ -666,80 +695,65 @@ func build(actions, who) -> Dictionary:
 		if dx != dy:
 			return dx < dy
 		return x < y)
-	for c in ready:
-		var item: String = cells[c]
-		if to_dig.has(c):
-			var dug := _dig_out(actions, who, c, item != CUT)
-			if dug.is_empty():
-				continue
-			return dug
-		var block := Mat.index(Items.get_item(item).get("place", ""))
-		var m: int = w.get_cell(c.x, c.y, c.z)
-		var form: int = forms.get(c, 0)
-		if block < 0 and is_fence(item):
-			var fenced := _put_fence(actions, who, c, item, free)
-			if fenced.is_empty():
-				continue
-			return fenced
-		if block < 0 or m == block:
-			cells.erase(c)
-			forms.erase(c)
-			changed.emit([c], "")
-			continue
-		var ground := _soft(m)
-		var swapped: bool = swap.has(c) and _replaced(actions, c, item)
-		if not ground and not swapped and m != Mat.AIR and m != Mat.WATER:
-			continue
-		if not ground and not swapped and not actions.can_place(who, c, w.size_y):
-			continue
-		# The old block of one replaced is knocked out with the bag's best tool for it.
-		var tool: Variant = best_tool(who, m) if swapped else null
-		if swapped and tool == null:
-			missing_tool = m if missing_tool < 0 else missing_tool
-			continue
-		if not actions.territory_allows(who, c, "build"):
-			continue
-		if not who.act("place", "build"):
-			return {"swing": actions.IDLE_SWING}
-		if not free:
-			who.inventory.remove(item, 1)
-		if ground or swapped:
-			var back: String = Mat.RECORDS[m].item if ground else Items.dug[m]
-			# The ground taken out is dug, so it is given back even when building is free;
-			# the block replaced goes into the bag as dug.
-			if back != "":
-				Inventory.give_or_lay(who, back, 1, 0, Inventory.NORMAL, "", true)
-		var seconds := BUILD_SWING
-		if swapped:
-			seconds += actions.cell_swing(Tools.of(tool), c)
-			if tool != "" and actions.rules.tool_wear \
-					and who.inventory.wear_tool(tool, Items.get_item(tool).get("durability", 0)):
-				who.say(Lang.line("[broke]", [Items.title(tool)]))
-		var fresh: bool = actions.build_cell(c, block, form)
+	return {"ready": ready, "to_dig": to_dig, "swap": swap, "missing": missing}
+
+
+## Builds (or digs out) ghost cell `c` of `pick` (_pick_ready) for `who`: the work done,
+## {"swing"} when the hands are busy, {"tool": the material} when the bag has no tool to
+## knock out the block it replaces, {} when it cannot be built yet.
+func _build_cell(actions, who, c: Vector3i, pick: Dictionary) -> Dictionary:
+	var w = actions.world
+	var free: bool = actions.rules.free_build
+	var item: String = cells[c]
+	if pick.to_dig.has(c):
+		return _dig_out(actions, who, c, item != CUT)
+	var block := Mat.index(Items.get_item(item).get("place", ""))
+	var m: int = w.get_cell(c.x, c.y, c.z)
+	var form: int = forms.get(c, 0)
+	if block < 0 and is_fence(item):
+		return _put_fence(actions, who, c, item, free)
+	if block < 0 or m == block:
 		cells.erase(c)
 		forms.erase(c)
-		_last_built[who.get_instance_id()] = c
 		changed.emit([c], "")
-		var done: Dictionary = actions.work(actions.skilled(who, "build", seconds, 1.0 if fresh else 0.0), "reach",
-			(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
-		done.placed = 1
-		return done
-	# Then the ghost things whose cells and ground are ready now (the user's pick,
-	# 2026-11-26, 1А: the blocks first, then the things).
-	for t in near_things(who):
-		if who.inventory.count(t.item) == 0:
-			missing = t.item if missing == "" else missing
-			continue
-		var set_down := _build_thing(actions, who, t)
-		if not set_down.is_empty():
-			return set_down
-	if missing != "":
-		who.nag("no_block", Lang.line("[not_in_the_bag]", [Items.title(missing)]))
-	elif missing_tool >= 0:
-		who.nag("tool", Tools.why_not(Tools.of(""), missing_tool))
-	else:
-		who.nag("plan_wait", "[blueprint_first_what_to_stand]")
-	return {"swing": actions.IDLE_SWING}
+		return {}
+	var ground := _soft(m)
+	var swapped: bool = pick.swap.has(c) and _replaced(actions, c, item)
+	if not ground and not swapped and m != Mat.AIR and m != Mat.WATER:
+		return {}
+	if not ground and not swapped and not actions.can_place(who, c, w.size_y):
+		return {}
+	# The old block of one replaced is knocked out with the bag's best tool for it.
+	var tool: Variant = best_tool(who, m) if swapped else null
+	if swapped and tool == null:
+		return {"tool": m}
+	if not actions.territory_allows(who, c, "build"):
+		return {}
+	if not who.act("place", "build"):
+		return {"swing": actions.IDLE_SWING}
+	if not free:
+		who.inventory.remove(item, 1)
+	if ground or swapped:
+		var back: String = Mat.RECORDS[m].item if ground else Items.dug[m]
+		# The ground taken out is dug, so it is given back even when building is free;
+		# the block replaced goes into the bag as dug.
+		if back != "":
+			Inventory.give_or_lay(who, back, 1, 0, Inventory.NORMAL, "", true)
+	var seconds := BUILD_SWING
+	if swapped:
+		seconds += actions.cell_swing(Tools.of(tool), c)
+		if tool != "" and actions.rules.tool_wear \
+				and who.inventory.wear_tool(tool, Items.get_item(tool).get("durability", 0)):
+			who.say(Lang.line("[broke]", [Items.title(tool)]))
+	var fresh: bool = actions.build_cell(c, block, form)
+	cells.erase(c)
+	forms.erase(c)
+	_last_built[who.get_instance_id()] = c
+	changed.emit([c], "")
+	var done: Dictionary = actions.work(actions.skilled(who, "build", seconds, 1.0 if fresh else 0.0), "reach",
+		(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
+	done.placed = 1
+	return done
 
 
 ## Sets fence `item` from the bag of `who` (none when building is `free`) down in ghost
@@ -759,7 +773,7 @@ func _put_fence(actions, who, c: Vector3i, item: String, free: bool) -> Dictiona
 	if not free:
 		who.inventory.remove(item, 1)
 	var by: Variant = who.get("id")
-	placed.put(item, c, null, true, -1.0, by if by is int else 0, placed.turn_facing(who.facing_step()))
+	placed.put(item, c, {"by": by if by is int else 0, "turn": placed.turn_facing(who.facing_step())})
 	w.note_edit(c.x, c.z)
 	cells.erase(c)
 	forms.erase(c)

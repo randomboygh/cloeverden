@@ -363,6 +363,11 @@ static func beside(n: int) -> Array[Vector3i]:
 ## seconds a fire has left, "water" a rain catcher holds, "melt" how far a thing of snow has melted (0..1), "by" who put it from their bag, "turn" when it is turned,
 ## "open" for a door open, "wreath" the wreath hung on a door, "top" and "top_lit" a table's things (Placed.tap_top), "text" for a sign written, "grave" for a cross,
 ## "cut" for an opening: the blocks it took out, see cut_from_list}.
+## The numbers of a thing's record a save keeps (record, more_of): field -> the step it is
+## rounded to, 0 for a whole number. Each is kept when the thing has it, `turn` and `top_lit` when not 0.
+const SAVED_NUMBERS := {"fuel": 0.1, "water": 0.1, "melt": 0.001, "by": 0.0, "turn": 0.0, "top_lit": 0.0}
+
+
 static func record(e: Dictionary) -> Dictionary:
 	var c: Vector3i = e.cell
 	var d := {"item": e.item, "cell": [c.x, c.y, c.z]}
@@ -375,24 +380,17 @@ static func record(e: Dictionary) -> Dictionary:
 		d.items = e.items.to_dict()
 	if not e.lit:
 		d.out = true
-	if e.has("fuel"):
-		d.fuel = snappedf(e.fuel, 0.1)
-	if e.has("water"):
-		d.water = snappedf(e.water, 0.1)
-	if e.has("melt"):
-		d.melt = snappedf(e.melt, 0.001)
-	if e.has("by"):
-		d.by = e.by
-	if e.get("turn", 0) != 0:
-		d.turn = e.turn
+	for k: String in SAVED_NUMBERS:
+		if e.has(k) and (not k in ["turn", "top_lit"] or e[k] != 0):
+			d[k] = e[k] if SAVED_NUMBERS[k] == 0.0 else snappedf(e[k], SAVED_NUMBERS[k])
 	if e.get("open", false):
 		d.open = true
 	if e.get("wreath", "") != "":
 		d.wreath = e.wreath
 	if e.has("top") and e.top.any(func(id: String) -> bool: return id != ""):
 		d.top = e.top.duplicate()
-		if int(e.get("top_lit", 0)) != 0:
-			d.top_lit = e.top_lit
+	else:
+		d.erase("top_lit")
 	if e.get("text", "") != "":
 		d.text = e.text
 	if e.has("grave"):

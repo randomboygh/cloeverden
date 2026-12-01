@@ -220,7 +220,7 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 		top[slot] = ""
 		lit &= ~(1 << slot)
 	_forget(e)
-	put(e.item, e.cell, null, e.lit, e.get("fuel", -1.0), e.get("by"), e.turn, false, "", {}, "", {}, top, lit)
+	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top, "top_lit": lit})
 	world.note_edit(e.cell.x, e.cell.z)
 	return true
 
@@ -246,7 +246,7 @@ func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary
 						continue
 					var c := home + Vector3i(dx, dy, dz)
 					if _grave_fits(c, people):
-						var e := put(item, c, null, true, -1.0, null, 0, false, "", grave)
+						var e := put(item, c, {"grave": grave})
 						world.note_edit(c.x, c.z)
 						return e
 	return {}
@@ -279,8 +279,8 @@ func turn_sign(who, e: Dictionary) -> bool:
 ## Sets thing `e` down anew where it stands, turned `turn`, saying `text` (a sign changed).
 func _renew(e: Dictionary, turn: int, text: String) -> void:
 	_forget(e)
-	put(e.item, e.cell, null, e.lit, e.get("fuel", -1.0), e.get("by"), turn, e.get("open", false), text, {}, e.get("wreath", ""),
-		{}, e.get("top", []), e.get("top_lit", 0))
+	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn, "open": e.get("open", false),
+		"text": text, "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0)})
 	world.note_edit(e.cell.x, e.cell.z)
 
 
