@@ -25,9 +25,8 @@ const Lang := preload("res://src/shared/content/lang.gd")
 ## The tabs: key and name.
 const SECTIONS := [["buttons", "[buttons]"], ["rows", "[rows]"], ["slots", "[slots]"],
 	["fields", "[fields]"], ["lists", "[lists]"], ["look", "[look]"]]
-## The widest and tallest the panel's page grows on a big screen.
+## The widest the panel's page grows on a big screen (its height: Kit.window_tall).
 const MOST_WIDTH := 480
-const MOST_HEIGHT := 560
 ## The height of the window's buttons and tabs (as the settings').
 const BUTTON_H := Kit.BUTTON_H
 ## The settings' rows: a name, arrows and the value between (SettingsMenu).
@@ -567,4 +566,4 @@ func layout(screen: Vector2) -> void:
 	_scroll.custom_minimum_size = Vector2(width, 0)
 	panel.reset_size()
 	var rest := panel.get_combined_minimum_size().y
-	_scroll.custom_minimum_size.y = clampf(screen.y - 2 * MARGIN - rest, 80.0, MOST_HEIGHT)
+	_scroll.custom_minimum_size.y = maxf(screen.y - 2 * MARGIN - rest, 80.0)

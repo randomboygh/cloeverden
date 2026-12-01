@@ -84,7 +84,8 @@ func fit() -> void:
 	var screen: Vector2 = get_parent().size
 	position = Vector2.ZERO
 	size = screen
-	layout(screen)
+	# Laid out for a screen no taller than the windows' common height (Kit.window_tall).
+	layout(Kit.window_screen(screen, MARGIN))
 	panel.reset_size()
 	var s := panel.size
 	_fitted = s
@@ -94,7 +95,7 @@ func fit() -> void:
 
 
 ## Sizes the window's parts for a screen `screen` UI pixels large (a list's height); the
-## panel is placed after.
+## panel is placed after. `screen` is no taller than Kit.window_tall and the margins.
 func layout(_screen: Vector2) -> void:
 	pass
 

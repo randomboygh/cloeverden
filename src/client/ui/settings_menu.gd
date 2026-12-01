@@ -1183,7 +1183,8 @@ func fit(screen: Vector2) -> void:
 	if _copy_row.visible:
 		rest += _back.size.y + 6
 	# As on the settings page, whose tabs the changes page has not.
-	var room := screen.y - 2 * 8 - rest - TAB_HEIGHT - 6
+	# No taller than every other window (Kit.window_tall).
+	var room := Kit.window_screen(screen, 8).y - 2 * 8 - rest - TAB_HEIGHT - 6
 	# Every page takes the columns the settings need, so all are as wide.
 	var n := 2 if _page_height("settings", 1) > room \
 			and screen.x - 2 * 8 - 2 * UiStyle.PAD.x - BAR_ROOM >= 2 * ROW_WIDTH + COLUMN_GAP else 1

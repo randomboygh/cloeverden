@@ -59,7 +59,7 @@ func _toggle_full() -> void:
 
 func layout(screen: Vector2) -> void:
 	# The text scrolls in what the screen leaves after the title and the buttons.
-	_scroll.custom_minimum_size.y = clampf(screen.y - 2 * MARGIN - 3 * ROW_H - 40 - 4 * 6, 80.0, 320.0)
+	_scroll.custom_minimum_size.y = maxf(screen.y - 2 * MARGIN - 3 * ROW_H - 40 - 4 * 6, 80.0)
 
 
 func _agree() -> void:

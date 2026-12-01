@@ -707,7 +707,7 @@ func fit(screen: Vector2) -> void:
 	# The rest of the craft tab (tabs, the station's line, the panels at the bottom or
 	# only the head beside them) takes about 250 or 90 UI pixels; _place takes more off
 	# the cells if the window still does not fit.
-	craft.list_height = clampi(int(screen.y) - HOTBAR - (90 if side else 266), slot, 300)
+	craft.list_height = clampi(int(minf(screen.y - HOTBAR, Kit.window_tall(screen) + 2 * EDGE)) - (90 if side else 266), slot, 300)
 	craft.refresh()
 	_place()
 
@@ -724,6 +724,9 @@ func _place() -> void:
 	_place_queued = false
 	var screen := get_parent_area_size()
 	var room := Vector2(screen.x, screen.y - HOTBAR)
+	# The most the window stands: the room above the hotbar, no more than every other
+	# window (Kit.window_tall).
+	var high := minf(room.y - 2 * EDGE, Kit.window_tall(screen))
 	var full := _list.get_combined_minimum_size()
 	var row := slot + 4
 	# Up to ROWS whole rows; the rest scrolls (its bar a gap right of the slots).
@@ -737,7 +740,7 @@ func _place() -> void:
 	if _person_scroll.visible:
 		_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
 	reset_size()
-	var over := size.y - (room.y - 2 * EDGE)
+	var over := size.y - high
 	if page != null and over > 0.0:
 		# It scrolls in the room there is.
 		page.custom_minimum_size.y = maxf(90.0, page.full_height() - over)
@@ -751,7 +754,7 @@ func _place() -> void:
 		while over > 0.0 and person.shrink():
 			_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
 			reset_size()
-			over = size.y - (room.y - 2 * EDGE)
+			over = size.y - high
 		if over > 0.0:
 			_person_scroll.custom_minimum_size.y = maxf(slot, person.get_combined_minimum_size().y - over)
 			reset_size()
