@@ -25,6 +25,9 @@
 "[core.items.rot]": "Fäulnis"
 "[core.items.grave]": "Kreuz"
 "[core.items.grave.about]": "Steht dort, wo der Sack eines toten Spielers lag. Komm näher, um zu lesen, wer hier starb."
+"[core.items.grave_stone_cross]": "Steinkreuz"
+"[core.items.grave_headstone]": "Grabstein"
+"[core.items.grave_cairn]": "Steinhügel"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Luft"

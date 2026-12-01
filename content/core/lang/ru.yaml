@@ -25,6 +25,9 @@
 "[core.items.rot]": "Гниль"
 "[core.items.grave]": "Крест"
 "[core.items.grave.about]": "Стоит там, где пропал мешок умершего. Подойди — прочтёшь, кто здесь погиб."
+"[core.items.grave_stone_cross]": "Каменный крест"
+"[core.items.grave_headstone]": "Надгробный камень"
+"[core.items.grave_cairn]": "Груда камней"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Воздух"

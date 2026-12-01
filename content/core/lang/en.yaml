@@ -25,6 +25,9 @@
 "[core.items.rot]": "Rot"
 "[core.items.grave]": "Cross"
 "[core.items.grave.about]": "Stands where a dead player's sack used to lie. Come close to read who died here."
+"[core.items.grave_stone_cross]": "Stone cross"
+"[core.items.grave_headstone]": "Headstone"
+"[core.items.grave_cairn]": "Cairn"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Air"

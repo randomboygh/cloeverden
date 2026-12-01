@@ -25,6 +25,9 @@
 "[core.items.rot]": "Pourriture"
 "[core.items.grave]": "Croix"
 "[core.items.grave.about]": "Se dresse là où gisait le sac d'un joueur mort. Approchez pour lire qui est mort ici."
+"[core.items.grave_stone_cross]": "Croix de pierre"
+"[core.items.grave_headstone]": "Pierre tombale"
+"[core.items.grave_cairn]": "Cairn"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Air"

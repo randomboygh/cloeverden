@@ -25,6 +25,9 @@
 "[core.items.rot]": "Podridão"
 "[core.items.grave]": "Cruz"
 "[core.items.grave.about]": "Fica onde estava o saco de um jogador morto. Chegue perto para ler quem morreu aqui."
+"[core.items.grave_stone_cross]": "Cruz de pedra"
+"[core.items.grave_headstone]": "Lápide"
+"[core.items.grave_cairn]": "Monte de pedras"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Ar"

@@ -25,6 +25,9 @@
 "[core.items.rot]": "Zgnilizna"
 "[core.items.grave]": "Krzyż"
 "[core.items.grave.about]": "Stoi tam, gdzie leżał worek zmarłego gracza. Podejdź, aby przeczytać, kto tu zginął."
+"[core.items.grave_stone_cross]": "Kamienny krzyż"
+"[core.items.grave_headstone]": "Nagrobek"
+"[core.items.grave_cairn]": "Kopiec kamieni"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Powietrze"

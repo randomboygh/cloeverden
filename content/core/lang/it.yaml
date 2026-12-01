@@ -25,6 +25,9 @@
 "[core.items.rot]": "Marciume"
 "[core.items.grave]": "Croce"
 "[core.items.grave.about]": "Sta dove giaceva il sacco di un giocatore morto. Avvicinati per leggere chi è morto qui."
+"[core.items.grave_stone_cross]": "Croce di pietra"
+"[core.items.grave_headstone]": "Lapide"
+"[core.items.grave_cairn]": "Cumulo di pietre"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Aria"
