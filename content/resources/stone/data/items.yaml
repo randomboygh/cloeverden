@@ -1,10 +1,14 @@
 # Stone (placed as the core stone cell) and flint. Fields are as for the core items.
 - id: stone
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:stone]
   title: "[resources.items.stone]"
   weight: 2.0
   stack: 20
   place: core:stone
 - id: flint
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:flint]
   title: "[resources.items.flint]"
   weight: 0.3
   stack: 20

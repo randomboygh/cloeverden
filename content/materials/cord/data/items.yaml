@@ -1,4 +1,6 @@
 - id: cord
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:cord]
   title: "[materials.items.cord]"
   era: core:primitive
   weight: 0.1

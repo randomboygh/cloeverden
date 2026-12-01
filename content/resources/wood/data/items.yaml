@@ -3,6 +3,8 @@
 # (content/core/data/items.yaml). fuel - this lights and feeds a campfire, fuel_time - how many seconds
 # a campfire burns on one piece (branch 5 minutes, log 20).
 - id: branch
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:branch]
   title: "[resources.items.branch]"
   weight: 0.3
   stack: 20
@@ -11,6 +13,8 @@
   fuel: true
   fuel_time: 300
 - id: log
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:log]
   title: "[resources.items.log]"
   weight: 5.0
   stack: 4

@@ -141,9 +141,9 @@ func choose_world() -> void:
 	WorldStore.remove_beside(store.dir)
 	# The bundles it was saved with, the mods split out of the base game since and the
 	# bundles new to it that only add things to make (Mods.of_world); its items and cells
-	# are renamed as they load (Items.canon, Mat.RENAMED).
+	# are renamed as they load (Items.canon, Mat.remap: the records' `was`).
 	game.world_mods = Mods.of_world(meta)
-	player_record = store.read_json(PLAYER)
+	player_record = store.read_player(PLAYER)
 	played = meta.get("played", 0.0)
 	Journal.info("save", "save %s: %d chunks, %.0f s played" % [store.dir, store.chunk_count(), played], true)
 

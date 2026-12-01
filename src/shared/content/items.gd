@@ -11,14 +11,6 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const SACK := "sack"
 ## The quality (1..100) of a thing nothing has said otherwise of (Inventory.quality).
 const NORMAL_QUALITY := 50
-## Ids of items and recipes a save from before 2026-10-25 (`content` below 7) may hold, by
-## what they are called now: the base items went to the resources and materials mods.
-const RENAMED := {
-	"core:log": "resources:log", "core:branch": "resources:branch", "core:stone": "resources:stone",
-	"core:dirt": "resources:dirt", "core:fiber": "resources:fiber", "core:flint": "resources:flint",
-	"core:cord": "materials:cord", "materials:sand": "resources:sand",
-	"materials:clay": "resources:clay", "tools:planks": "materials:planks", "tools:brick": "materials:brick",
-}
 
 ## id -> record from the data files: id, title, weight (kg), stack, food, heal, place (a
 ## material id or ""), model, icon, sprite, anim, hands.
@@ -79,19 +71,21 @@ static func get_item(id: String) -> Dictionary:
 	return BY_ID.get(Content.qualify(id, "core"), {})
 
 
-## Item id `id` as it is called now: an id from an old save by RENAMED, then by the
-## `was` of the items (see Content.canon), any other as it is.
+## Item id `id` as it is called now: an id from an old save by the `was` of the items
+## (see Content.canon), any other as it is.
 static func canon(id: String) -> String:
-	return Content.canon("items", RENAMED.get(id, id))
+	return Content.canon("items", id)
 
 
 ## How many of the item an old save's `n` of item `id` become now: the `was_count` of
-## the item whose `was` names it (old oars are planks: 3 each), else `n` itself.
+## the item whose `was` names it (old oars are planks: 3 each), else `n` itself. An old id
+## of the same name (`tools:planks` for `materials:planks`, a thing moved to another mod)
+## is the same thing: one for one.
 static func canon_count(id: String, n: int) -> int:
-	var old: String = RENAMED.get(id, id)
 	var now := canon(id)
-	# Content.canon renames only an id a record's `was` names (Content._check_renames).
-	return n if now == old else n * int(get_item(now).get("was_count", 1))
+	if now == id or now.get_slice(":", 1) == id.get_slice(":", 1):
+		return n
+	return n * int(get_item(now).get("was_count", 1))
 
 
 ## The id of the first item in bag `inv` that lights a fire (`fuel`), "" when it has none.

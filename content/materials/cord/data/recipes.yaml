@@ -1,5 +1,7 @@
 # Cord is twisted from fiber by hand (the "Fiber" bundle of "Resources").
 - id: cord
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:cord]
   title: "[materials.recipes.cord]"
   makes: cord
   needs: {resources:fiber: 3}

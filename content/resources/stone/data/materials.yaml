@@ -2,6 +2,8 @@
 # with a shovel and gives stone, sometimes flint. Fields are as for the core materials
 # (content/core/data/materials.yaml); sounds by name, from the "Sounds" mod.
 - id: scree
+  # Its id in saves from before the mods were split (2026-10).
+  was: [materials:scree]
   title: "[resources.materials.scree]"
   edge: round
   edge_size: 0.3

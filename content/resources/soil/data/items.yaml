@@ -1,15 +1,21 @@
 # Earth, sand and clay in the bag; earth is placed as the core soil cell, sand and clay as their own.
 - id: dirt
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:dirt]
   title: "[resources.items.dirt]"
   weight: 1.5
   stack: 20
   place: core:dirt
 - id: sand
+  # Its id in saves from before the mods were split (2026-10).
+  was: [materials:sand]
   title: "[resources.items.sand]"
   weight: 1.5
   stack: 20
   place: sand
 - id: clay
+  # Its id in saves from before the mods were split (2026-10).
+  was: [materials:clay]
   title: "[resources.items.clay]"
   weight: 1.5
   stack: 20

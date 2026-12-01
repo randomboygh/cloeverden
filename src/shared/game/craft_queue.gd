@@ -95,17 +95,16 @@ func to_dict() -> Dictionary:
 	return {"jobs": jobs.duplicate(true), "serial": serial}
 
 
-## Fills the queue from to_dict() data; jobs of recipes that are gone are left out, and a
-## job saved before jobs had serials gets the next one.
+## Fills the queue from to_dict() data; jobs of recipes that are gone, or with no serial,
+## are left out (a save from before serials got them: SaveMigrations._player_1).
 func from_dict(d: Dictionary) -> void:
 	jobs = []
 	serial = int(d.get("serial", 0))
 	for j in d.get("jobs", []):
 		if j is Dictionary and j.get("recipe") is String and not Crafting.get_recipe(Crafting.canon(j.recipe)).is_empty():
-			var n := int(j.get("n", -1))
-			if n < 0:
-				n = serial
-				serial += 1
+			if not (j.get("n") is float or j.get("n") is int) or int(j.n) < 0:
+				continue
+			var n := int(j.n)
 			var job := {"recipe": Crafting.canon(j.recipe), "left": float(j.get("left", 0.0)), "n": n}
 			var took: Variant = _stacks(j.get("took"))
 			if took != null:

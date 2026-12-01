@@ -1,5 +1,7 @@
 # Fiber: given by core grass (cut or dug up) and the tall grasses of "Plants".
 - id: fiber
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:fiber]
   title: "[resources.items.fiber]"
   weight: 0.05
   stack: 50

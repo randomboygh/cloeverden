@@ -19,9 +19,12 @@ extends RefCounted
 ## The test world's seed (TestGround.SEED): named here, so what only asks whether a
 ## world is the test one does not compile the test ground's plan.
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const SaveMigrations := preload("res://src/shared/world/save_migrations.gd")
 const TEST_SEED := -1
 
-const FORMAT := 1
+## The format of world.json and the players' records written now; older ones are made
+## into it as they are read (SaveMigrations).
+const FORMAT := SaveMigrations.FORMAT
 const WORLD := "world.json"
 ## The world.json before the last save (move_world).
 const BACKUP := "world.json.bak"
@@ -150,28 +153,29 @@ func exists() -> bool:
 	return FileAccess.file_exists(dir + "/" + WORLD) or FileAccess.file_exists(dir + "/" + BACKUP)
 
 
-## Whether `meta`, a world.json as read, is one this game opens: its format and a seed.
+## Whether `meta`, a world.json as read, is one this game opens: a format it reads (not
+## one of a newer game) and a seed.
 static func usable(meta: Dictionary) -> bool:
-	return meta.get("format") == float(FORMAT) and meta.get("seed") is float
+	return SaveMigrations.readable(meta) and meta.get("seed") is float
 
 
 ## The world.json of the world in folder `path`: {"meta", "backup", "error"}. `meta` is
 ## world.json, or world.json.bak when world.json cannot be read or is gone (`backup`
-## true: a save cut off, a browser's store written in part); empty for a world never
-## saved. When there is a save but neither file can be read, `meta` is empty and
+## true: a save cut off, a browser's store written in part), made into the format of now
+## (SaveMigrations.world); empty for a world never saved. When there is a save but neither file can be read, `meta` is empty and
 ## `error` says why: such a world is not opened and its folder is not written to (the
 ## same for single player and the server, audit DATA-4).
 static func read_world(path: String) -> Dictionary:
 	var main := read_json_at(path + "/" + WORLD)
 	if usable(main):
-		return {"meta": main, "backup": false, "error": ""}
+		return {"meta": SaveMigrations.world(main), "backup": false, "error": ""}
 	var main_there := FileAccess.file_exists(path + "/" + WORLD)
 	var bak := read_json_at(path + "/" + BACKUP)
 	if usable(bak):
-		return {"meta": bak, "backup": true, "error": ""}
+		return {"meta": SaveMigrations.world(bak), "backup": true, "error": ""}
 	if not main_there and not FileAccess.file_exists(path + "/" + BACKUP):
 		return {"meta": {}, "backup": false, "error": ""}
-	var why := "format %s, %d needed" % [main.get("format"), FORMAT] if main.has("format") else "not readable"
+	var why := "format %s, 1 to %d read here" % [main.get("format"), FORMAT] if main.has("format") else "not readable"
 	return {"meta": {}, "backup": false, "error": "%s/%s: %s, and no readable %s" % [path, WORLD, why, BACKUP]}
 
 
@@ -181,6 +185,13 @@ func open_world() -> Dictionary:
 	var got := read_world(dir)
 	_world_good = not got.backup and not got.meta.is_empty()
 	return got
+
+
+## The record of a player, `name` its file under the world's folder, made into the format
+## of now (SaveMigrations.player); {} when there is none or it is of a format not read here.
+func read_player(name: String) -> Dictionary:
+	var d := read_json(name)
+	return SaveMigrations.player(d) if SaveMigrations.readable(d) else {}
 
 
 func read_json(name: String) -> Dictionary:
