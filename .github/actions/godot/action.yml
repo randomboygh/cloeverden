@@ -40,6 +40,18 @@ runs:
         dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
         mkdir -p "$dest" && cp ~/godot/templates/* "$dest/"
 
+    # The import of the last run (.godot/ and the *.import beside the pictures and sounds,
+    # ~15 MB): the import then redoes only what changed (audit TEST-12). Keyed by the files
+    # imported; a near key is taken when they changed.
+    - name: Cache the import
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          .godot
+          **/*.import
+        key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'content/**/*.png', 'content/**/*.wav', 'content/**/*.ogg', 'content/**/*.mp3', 'shaders/**', 'project.godot', 'icon.png') }}
+        restore-keys: import-${{ env.GODOT_VERSION }}-
+
     - name: Import project
       shell: bash
       run: timeout 300 ~/godot/godot --headless --path . --import

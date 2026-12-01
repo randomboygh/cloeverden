@@ -26,9 +26,11 @@ permissions:
   contents: read
 
 # A newer push to a pull request cancels its older run; on main every merge's run goes
-# to the end, so a merge that broke something is never hidden behind the next one.
+# to the end, so a merge that broke something is never hidden behind the next one: each
+# push has a group of its own (one group keeps only one pending run, and a third merge in a
+# burst cancelled the second's, audit TEST-12). Pages and releases take the newest build.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}${{ github.event_name == 'push' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -49,6 +51,7 @@ jobs:
       build: ${{ steps.check.outputs.build }}
       smoke: ${{ steps.check.outputs.smoke }}
       progress: ${{ steps.check.outputs.progress }}
+      packages: ${{ steps.check.outputs.packages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,15 +72,20 @@ jobs:
           # the craft queue, the bag, felling, fishing, craft quality — the test itself or CI.
           # A rule elsewhere that cuts the way is caught by main's run after the merge
           # (main runs everything and is never cancelled, so the first red run names the merge).
+          # The Windows, Linux and Android packages: nothing on a PR uses them, so only when it
+          # touches how they are made (audit TEST-12); main always builds them for the release.
+          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|tools/build_info\.py|tools/content_cache\.gd|\.github/)'
           recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed|craft_queue|inventory|felling|fishing|quality)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
           if [ -z "$PR" ] || [ "$FULL" = true ]; then
             smoke=true
             progress=true
+            packages=true
           else
             files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
             echo "$files"
             if [ "$SMOKE" = true ] || grep -Eq "$web" <<<"$files"; then smoke=true; else smoke=false; fi
             if grep -Eq "$recipes" <<<"$files"; then progress=true; else progress=false; fi
+            if grep -Eq "$packages_re" <<<"$files"; then packages=true; else packages=false; fi
           fi
           # A merge into main that changed only docs since the release marked Latest builds nothing:
           # its PR's run checked them, and nothing of them goes into a build (tools/docs_only.py).
@@ -87,9 +95,11 @@ jobs:
             build=false
             smoke=false
             progress=false
+            packages=false
             echo "Only docs changed since the latest release: nothing is built or released." >> "$GITHUB_STEP_SUMMARY"
           fi
-          echo "build: $build, smoke test: $smoke, the way to every recipe: $progress"
+          echo "build: $build, smoke test: $smoke, the way to every recipe: $progress, PC and Android packages: $packages"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "smoke=$smoke" >> "$GITHUB_OUTPUT"
           echo "progress=$progress" >> "$GITHUB_OUTPUT"
@@ -274,8 +284,9 @@ jobs:
   # the terminal) and Linux; the same files run the server with `--headless -- --server`.
   pc:
     needs: changes
-    # A failed `changes` still runs it (a skipped required check would pass).
-    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+    # A failed `changes` still runs it; a PR builds the packages only with the label `full` or
+    # when it touches their export (`changes`).
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' && needs.changes.outputs.packages != 'false' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     # tools/build_info.py reads the merged pull requests for «Что нового».
@@ -331,8 +342,9 @@ jobs:
   # which a phone will not install over the last APK (docs/systems/android.md).
   android:
     needs: changes
-    # A failed `changes` still runs it (a skipped required check would pass).
-    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+    # A failed `changes` still runs it; a PR builds the packages only with the label `full` or
+    # when it touches their export (`changes`).
+    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' && needs.changes.outputs.packages != 'false' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     # tools/build_info.py reads the merged pull requests for «Что нового».
