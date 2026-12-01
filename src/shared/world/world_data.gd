@@ -99,7 +99,7 @@ func update_slopes(x0: int, z0: int, x1: int, z1: int) -> void:
 					while m != 0:
 						var bit := m & -m
 						m ^= bit
-						shapes[(level_of(bit) << 8) | col] = 0
+						shapes[(level_of(bit) << LAYER_SHIFT) | col] = 0
 					sloped[col] = 0
 					corner[col] = 0
 					col += 1
@@ -136,7 +136,7 @@ func update_slopes(x0: int, z0: int, x1: int, z1: int) -> void:
 				var bit := cand & -cand
 				cand ^= bit
 				var y := level_of(bit)
-				var i := (y << 8) | col
+				var i := (y << LAYER_SHIFT) | col
 				if natural[i] != WILD or not Mat.can_slope(cells[i]):
 					continue
 				var lows := (1 if low_n & bit else 0) | (2 if low_s & bit else 0) | (4 if low_w & bit else 0) \
@@ -159,7 +159,7 @@ func _shape(x: int, y: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	if c == null:
 		return 0
-	return c.shapes[(y << 8) | ((z & MASK) << SHIFT) | (x & MASK)]
+	return c.shapes[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)]
 
 
 ## Level of the single bit set in `bit`.
@@ -190,7 +190,7 @@ func _mark(c: Chunk, col: int, bits: int, value: int) -> void:
 	while bits != 0:
 		var bit := bits & -bits
 		bits ^= bit
-		var i := (level_of(bit) << 8) | col
+		var i := (level_of(bit) << LAYER_SHIFT) | col
 		shapes[i] = shapes[i] | value
 
 
@@ -207,7 +207,7 @@ func slope_mask(x: int, y: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	if c == null:
 		return FULL
-	return FULL & ~(c.shapes[(y << 8) | ((z & MASK) << SHIFT) | (x & MASK)] & 15)
+	return FULL & ~(c.shapes[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] & 15)
 
 
 ## The corner of a top with one corner unlike the other three, by its low corners; -1
@@ -270,7 +270,7 @@ func ground_height(x: float, z: float) -> float:
 	var shapes := c.shapes
 	var corner := 1 << (k + 4)
 	for y in range(top, -1, -1):
-		var i := (y << 8) | col
+		var i := (y << LAYER_SHIFT) | col
 		var m := cells[i]
 		if m == Mat.AIR or m == Mat.LEAVES or m == Mat.WATER:
 			if inside and m != Mat.LEAVES and shapes[i] & corner:
@@ -355,7 +355,7 @@ func corner_cuts(x: int, y: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	if c == null:
 		return 0
-	var i := (y << 8) | ((z & MASK) << SHIFT) | (x & MASK)
+	var i := (y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)
 	var m := c.cells[i]
 	return c.shapes[i] >> 4 if m != Mat.AIR and m != Mat.WATER and m != Mat.LEAVES else 0
 
@@ -375,7 +375,7 @@ func corner_fills(x: int, y: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	if c == null:
 		return 0
-	var i := (y << 8) | ((z & MASK) << SHIFT) | (x & MASK)
+	var i := (y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)
 	var m := c.cells[i]
 	return c.shapes[i] >> 4 if m == Mat.AIR or m == Mat.WATER else 0
 
@@ -390,7 +390,7 @@ func _can_slope(x: int, y: int, z: int) -> bool:
 	if y < 0 or y >= size_y:
 		return false
 	var c := chunk_at(x, z)
-	if c == null or c.natural[(y << 8) | ((z & MASK) << SHIFT) | (x & MASK)] != WILD \
+	if c == null or c.natural[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] != WILD \
 			or not Mat.can_slope(get_cell(x, y, z)):
 		return false
 	var above := get_cell(x, y + 1, z)
@@ -675,7 +675,7 @@ func update_corners(x0: int, z0: int, x1: int, z1: int) -> void:
 					while sl != 0:
 						var bit := sl & -sl
 						sl ^= bit
-						var i := (level_of(bit) << 8) | col
+						var i := (level_of(bit) << LAYER_SHIFT) | col
 						if c.shapes[i] & (1 << k) == 0 or i >= LAYER and c.shapes[i - LAYER] & (1 << k):
 							cut &= ~bit
 					# The runs of such cells whose top has an open cell above.
@@ -713,7 +713,7 @@ func _update_deep(x0: int, z0: int, x1: int, z1: int) -> void:
 				var bit := m & -m
 				m ^= bit
 				var y := level_of(bit)
-				var i := (y << 8) | col
+				var i := (y << LAYER_SHIFT) | col
 				var deep := 0
 				for k in 4:
 					if c.shapes[i] & (1 << k) and _deep_corner(x, y, z, k):
@@ -772,7 +772,7 @@ func _deepable(x: int, y: int, z: int) -> bool:
 	var c := chunk_at(x, z)
 	if c == null:
 		return false
-	var i := (y << 8) | ((z & MASK) << SHIFT) | (x & MASK)
+	var i := (y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)
 	# Any wild ground, also one that does not lie in slopes itself (scree over stone):
 	# else a slope's corner over it was cut, a sharp wall where a ramp of sand or earth
 	# goes down round (the user, 2026-11-18).

@@ -8,6 +8,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 
 
 func run() -> void:
+	_test_golden()
 	_test_generation()
 	_test_mountains()
 	_test_caves()
@@ -30,6 +31,14 @@ func run() -> void:
 	_test_tropics()
 	_test_biome_bytes()
 	_test_sea_water()
+
+
+## The generator leans on the engine's `hash()` of Variants (cells, columns, groups): the same
+## input must give the same number in every engine version, or every world changes (DATA-13).
+## A failure here after an engine upgrade means the seeds of the world need a migration.
+func _test_golden() -> void:
+	_check(hash(Vector3i(3, 4, 5)) == 3974360167 and hash(Vector2i(7, 9)) == 2097619511 and hash([1, "ring"]) == 3188703695,
+		"the engine's hash() of a cell, a column and a list is the one the worlds were made with")
 
 
 func _test_generation() -> void:

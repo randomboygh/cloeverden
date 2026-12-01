@@ -16,6 +16,7 @@ extends RefCounted
 ## and the factors each biome's tints multiply each material by (biome_tints, a texel
 ## for material m and biome b at m, b), for biome_tint in common.gdshaderinc.
 
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
@@ -149,7 +150,7 @@ func fill_chunk(w, key: Vector2i) -> void:
 		for col in n * n:
 			var top: int = w.top_level(~(air[col] | leaf[col]) & all)
 			data[col * 4] = w.top_level(~(air[col] | water[col] | leaf[col]) & all) + 1
-			data[col * 4 + 1] = (CROWN if leaf[col] != 0 else 0) | (top_bits(cells[(top << 8) | col], sloped[col], top) if top >= 0 else 0)
+			data[col * 4 + 1] = (CROWN if leaf[col] != 0 else 0) | (top_bits(cells[(top << WorldData.LAYER_SHIFT) | col], sloped[col], top) if top >= 0 else 0)
 			data[col * 4 + 2] = top + 1
 			data[col * 4 + 3] = 255 if top >= 0 and water[col] & (1 << top) else 0
 	image.blit_rect(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, data),
@@ -245,7 +246,7 @@ func _water_tints(w, key: Vector2i, c, data: PackedByteArray, lows: PackedByteAr
 			biomes[block] = b
 			if data[col * 4 + 3] == 0:
 				continue
-			var natural: int = c.natural[((data[col * 4 + 2] - 1) << 8) | col]
+			var natural: int = c.natural[((data[col * 4 + 2] - 1) << WorldData.LAYER_SHIFT) | col]
 			var body := SEA_TINT if natural & w.SEA_WATER else (RIVER_TINT if natural & w.RIVER_WATER else LAKE_TINT)
 			sums[block] += water_factors[b] * body
 			counts[block] += 1

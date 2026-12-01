@@ -647,7 +647,7 @@ func _map_row(w, m: Dictionary, row: int) -> void:
 				var bit := shaped & -shaped
 				shaped ^= bit
 				var y := WorldData.level_of(bit)
-				data[(2 + y) * layer + i] = c.shapes[((base + y) << 8) | col]
+				data[(2 + y) * layer + i] = c.shapes[((base + y) << WorldData.LAYER_SHIFT) | col]
 			i += 1
 			x += 1
 
