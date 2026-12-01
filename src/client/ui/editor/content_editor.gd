@@ -41,9 +41,8 @@ const KINDS := [["items", "[editor_items]"], ["materials", "[editor_materials]"]
 	["sounds", "[editor_sounds]"]]
 ## The most records listed at once: a search narrows the rest.
 const MOST_LISTED := 120
-## The widest and tallest the window's list grows on a big screen.
+## The widest the window's list grows on a big screen (its height: Kit.window_tall).
 const MOST_WIDTH := 480
-const MOST_HEIGHT := 600
 const NAME_WIDTH := 112
 const VALUE_WIDTH := 150
 
@@ -518,4 +517,4 @@ func layout(screen: Vector2) -> void:
 	_said.custom_minimum_size.x = width
 	panel.reset_size()
 	var rest := panel.get_combined_minimum_size().y
-	_scroll.custom_minimum_size.y = clampf(screen.y - 2 * MARGIN - rest, 80.0, MOST_HEIGHT)
+	_scroll.custom_minimum_size.y = maxf(screen.y - 2 * MARGIN - rest, 80.0)

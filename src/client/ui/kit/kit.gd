@@ -22,6 +22,24 @@ const BUTTON_H := 30
 const FIELD_H := 26
 ## A square button's side (the rows' arrows, the trash).
 const SQUARE := 32
+## The share of a portrait screen's height a window's panel stands at most (user
+## 2026-12-01: two thirds): a window that is longer scrolls inside that height, so the
+## windows do not jump in height from one to the next. A landscape screen gives its whole
+## height.
+const WINDOW_SHARE := 2.0 / 3.0
+
+
+## The tallest any window's panel stands on a screen `screen` UI pixels large (the room
+## kept round it aside).
+static func window_tall(screen: Vector2) -> float:
+	return floorf(screen.y * WINDOW_SHARE) if screen.y > screen.x else screen.y
+
+
+## The screen `screen` as a window lays itself out for it: as tall as the panel may stand
+## (window_tall) and the window's `margin` above and below it, so every window sized by the
+## screen's height stops at the same height. The panel is centred on the real screen.
+static func window_screen(screen: Vector2, margin := 8.0) -> Vector2:
+	return Vector2(screen.x, minf(screen.y, window_tall(screen) + 2 * margin))
 
 
 ## A window's title: big, amber, centred.
