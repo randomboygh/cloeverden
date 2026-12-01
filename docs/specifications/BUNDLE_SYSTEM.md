@@ -385,11 +385,12 @@ and `tests/progress_test.gd` stays the check by playing.
 
 The order is as before: `Content` reads the bundles, `resolve` orders them and switches off the ones lacking
 dependencies, the records are checked by the schema, patches are applied, references are checked, the
-registries are filled in `Mods._refresh_registries` (since stage 4 the start's registry `Starts` too). The
+registries are filled in the order of `Mods.REGISTRIES` (since stage 4 the start's registry `Starts` too). The
 graph is built only by the validator, the reports and the tests: the game on a phone does not need it, and
 loading a world does not get dearer. The eras are needed only by the graph and the reports, they have no
 registry in the game. A new kind of data is added as now: a schema in `SCHEMAS`, a registry with `refresh()`
-(if the game needs the kind), a line in `_refresh_registries`, a check in `tools/validate.gd`.
+(if the game needs the kind) and its place in `Mods.REGISTRIES` (its `check()` then runs in `tools/validate.gd`
+through `Mods.check_registries`, unless it is in `Mods.UNCHECKED`).
 
 What it costs (stage 8, `tools/bench_content.gd`, a PC with no screen): the 219 records of the present mods are
 read in 41 ms and loaded in 14 ms; with an invented mod of 800 records (1019 in all) — 122 and 64 ms, that is,

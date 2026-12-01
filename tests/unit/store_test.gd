@@ -107,6 +107,12 @@ func _test_save() -> void:
 	var c := WorldGen.new(42)
 	c.saved = again
 	c.number_by([{"materials": swapped, "trees": backwards}])
+	# The cells of such a chunk are put in order a few levels a step, not all at once (DATA-16).
+	var first := c.start(home, WorldGen.TERRAIN)
+	_check(first != null and first.remaps > 1 and first.rows > first.remaps, "a saved chunk's cells are renumbered over several steps")
+	c = WorldGen.new(42)
+	c.saved = again
+	c.number_by([{"materials": swapped, "trees": backwards}])
 	for i in range(area.size() - 1, -1, -1):
 		_ensure_stage(c, area[i], WorldGen.SHAPED)
 	_check(b.world.get_cell(stone.x, stone.y, stone.z) == Mat.STONE and c.world.get_cell(stone.x, stone.y, stone.z) == Mat.DIRT,

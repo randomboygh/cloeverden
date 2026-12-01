@@ -108,38 +108,36 @@ static func _problems() -> PackedStringArray:
 static var cells_kept := false
 
 
+## Every registry of the content (their `refresh` fills them from the records loaded), in
+## the order they are filled: materials first, the others name their cells. A new registry
+## is added here only: activate, rescan and the validator (check_registries) go by it.
+const REGISTRIES := [Mat, Items, Trees, Bushes, Biomes, Plants, AiRules, Crafting, Starts, Tools, Eras, Skills]
+## The registries that have no `check` of their records.
+const UNCHECKED := [Tools, Skills]
+
+
 ## The problems every registry finds in its records (their `check`), in one list for the
-## validator and the tests: a new registry is added here and in `_refresh_registries`.
+## validator and the tests.
 static func check_registries() -> PackedStringArray:
 	var out := PackedStringArray()
-	out.append_array(Mat.check())
-	out.append_array(AiRules.check())
-	out.append_array(Trees.check())
-	out.append_array(Bushes.check())
-	out.append_array(Biomes.check())
-	out.append_array(Items.check())
-	out.append_array(Crafting.check())
-	out.append_array(Plants.check())
-	out.append_array(Starts.check())
-	out.append_array(Eras.check())
+	for r: Script in REGISTRIES:
+		if not r in UNCHECKED:
+			out.append_array(r.check())
 	return out
 
 
 static func _refresh_registries(keep_cells := false) -> void:
 	_built = Content.generation
-	if not keep_cells:
-		Mat.refresh()
-	Items.refresh()
-	Trees.refresh()
-	Bushes.refresh()
-	Biomes.refresh()
-	Plants.refresh()
-	AiRules.refresh()
-	Crafting.refresh()
-	Starts.refresh()
-	Tools.refresh()
-	Eras.refresh()
-	Skills.refresh()
+	for r: Script in REGISTRIES:
+		if r != Mat or not keep_cells:
+			r.refresh()
+
+
+## Makes `bundles` the set the next `rescan` (or `activate`) loads, without loading it: the
+## server and the client that take another set read the files again first (Content.refresh,
+## a mod put or fetched). The one place outside `activate` that sets Content.BUNDLES.
+static func choose(bundles: Array) -> void:
+	Content.BUNDLES = bundles.duplicate()
 
 
 ## `bundle` with everything it cannot do without, in load order, out of `all` (every

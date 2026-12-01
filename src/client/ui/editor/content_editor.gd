@@ -518,7 +518,7 @@ func join(id: String) -> void:
 	Content.refresh()
 	var have: Array = Content.BUNDLES
 	var on := Mods.all().filter(func(b: String) -> bool: return b in have or Mods.mod_of(b) == id)
-	Content.BUNDLES = on
+	Mods.choose(on)
 	if game != null and not game.world_mods.is_empty():
 		game.world_mods = Mods.all().filter(func(b: String) -> bool: return b in game.world_mods or Mods.mod_of(b) == id)
 

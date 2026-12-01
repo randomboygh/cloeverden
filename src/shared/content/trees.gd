@@ -45,6 +45,9 @@ const BLOSSOMS := 7
 
 static func refresh() -> void:
 	SPECIES = []
+	# Raised by every species' looks read below: a set without the widest trunks holds less.
+	TreeLooks.hold_most = 0.0
+	TreeLooks.lying_most = 0.0
 	var blossoms := 0
 	for r in Content.records("trees"):
 		var s: Dictionary = r.duplicate()
