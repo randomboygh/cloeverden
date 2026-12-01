@@ -552,6 +552,16 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 ## tools/shot
 
 - `tools/shot/places.gd`: Where tools/shot.gd puts the player: spots searched in the world around them (a shore, deep water, hills, corners, a cave, a forest, lone trees, dry ground by the sea or a waterfall) and scenes built…
+- `tools/shot/shot_acts.gd`: What the player does in a shot and what the screen shows over the world.
+- `tools/shot/shot_bag.gd`: The bag, chests, fires, vats and the craft window in a shot.
+- `tools/shot/shot_base.gd`: The shots' constants and state, made-up saves, servers, teams and land, animals and things round the player.
+- `tools/shot/shot_build.gd`: The build and farming modes, gestures and the death screen in a shot.
+- `tools/shot/shot_draw.gd`: What stops a body and the crowns' cells, drawn for a shot (`collide`, `crown_cells`).
+- `tools/shot/shot_hands.gd`: The player's hands in a shot: crafting, chopping, striking, fishing, working the ground and gathering.
+- `tools/shot/shot_menus.gd`: The world setup, the main menu, the map and the HUD in a shot.
+- `tools/shot/shot_scene.gd`: The first steps of a shot: the sky and settings, the spot, the ground, the view, the settling.
+- `tools/shot/shot_screens.gd`: The menus, the body's needs, teams and land in a shot.
+- `tools/shot/shot_touch.gd`: A finger on the screen and the build mode's walls, openings and ghosts it works on.
 - `tools/shot/shots.gd`: The shots tools/shot.gd takes, by name: the time of day (the sun's, Clock.sun_time, so the light is the same in any season; or `clock`, the time on the clock), season, weather and moon, where the…
 
 ## tools/sound

@@ -1,0 +1,340 @@
+extends "res://tools/shot/shot_acts.gd"
+## The menus, the body's needs, teams and land in a shot.
+## A part of tools/shot.gd (its chain of parts is told there).
+
+
+## The menus, the body's needs and moods, teams and land.
+func _open_screens(shot: Dictionary) -> void:
+	if shot.get("menu", false):
+		main.hud.toggle_menu()
+		# The content editor on kind `editor`, record `record` open when given.
+		# `editor_mod`: an own mod made in a folder of the shots (nothing of the player's).
+		if shot.has("editor"):
+			if shot.has("editor_mod"):
+				ModFiles.extra_dir = "user://shot_content"
+				_remove_dir(ModFiles.extra_dir.path_join(shot.editor_mod))
+				OwnMods.make(shot.editor_mod)
+			var editor: Control = main.hud.open_editor()
+			await process_frame
+			editor._set_kind(editor.KINDS.map(func(k: Array) -> String: return k[0]).find(shot.editor))
+			# `zips`: «Export zip» and «Import zip» shown, as where the system has a file dialog.
+			if shot.get("zips", false):
+				for b: Control in editor._export.get_parent().get_children():
+					b.visible = true
+			if shot.has("record"):
+				editor.open(shot.record)
+			# `copy`: the id typed into «Copy»'s row; `copy_make`: the copy made (and opened).
+			if shot.has("copy"):
+				editor._toggle_copy()
+				editor._copy_field.text = shot.copy
+				if shot.get("copy_make", false):
+					editor.copy_record()
+			# `texts`: the title or description typed in the game's language.
+			for field: String in shot.get("texts", {}):
+				(editor.form.texts[field][1] as LineEdit).text = shot.texts[field]
+				(editor.form.texts[field][1] as LineEdit).text_changed.emit(shot.texts[field])
+			# `edit`: field -> text typed into the form.
+			for field: String in shot.get("edit", {}):
+				var f: Array = editor.form.fields[field]
+				(f[2] as LineEdit).text = shot.edit[field]
+				editor.form._mark(field)
+			if shot.get("edit_check", false):
+				editor.save()
+			# `picture`: [field, a PNG of the game] taken in as if picked on the device.
+			if shot.has("picture"):
+				editor.set_picture(FileAccess.get_file_as_bytes(shot.picture[1]), shot.picture[1].get_file(), shot.picture[0])
+			# `voxel`: the voxel editor opened on that model field, on level `voxel_level`,
+			# with `voxel_paint` ([x, z] each) painted there in amber, turned `voxel_turn`.
+			if shot.has("voxel"):
+				await process_frame
+				var v: Control = editor.edit_model(shot.voxel)
+				await process_frame
+				v._set_level(shot.get("voxel_level", 0))
+				v.set_colour(Color("#e9b44c"))
+				for at: Array in shot.get("voxel_paint", []):
+					v.grid.use(Vector2i(at[0], at[1]), at == shot.voxel_paint[0])
+				v._changed()
+				v.preview.turn_to(shot.get("voxel_turn", 0.6))
+				v.preview._rest = 1000.0
+				# `voxel_save`: «Save» tapped (the model written into the shots' own mod).
+				if shot.get("voxel_save", false):
+					v.save()
+			# `scroll_to`: the form scrolled to that field.
+			if shot.has("scroll_to"):
+				await process_frame
+				await process_frame
+				editor._scroll.ensure_control_visible(editor.form.fields[shot.scroll_to][2])
+			await process_frame
+		if shot.has("page"):
+			# A consent asked by an earlier shot is not answered: it goes.
+			for c in main.hud.get_children():
+				if c.get_script() != null and (c.get_script() as Script).resource_path.ends_with("consent_window.gd"):
+					c.free()
+			# The player's consents to the journal's windows (Settings.analytics), not saved.
+			main.settings.analytics = shot.get("consent", false)
+			main.settings.improve = shot.get("consent", false)
+			if shot.has("mark"):
+				DiagReport.new(main).mark(shot.mark)
+			for w: String in shot.get("warnings", []):
+				Journal.warn("net", w)
+			main.hud.open_settings(shot.page)
+			# The window keeps the section shown last: an earlier shot may have left another.
+			if shot.page in ["settings", "test", "analytics", "details"]:
+				main.hud.settings_menu().show_section(shot.get("section",
+						{"settings": "game", "test": "world", "analytics": "system", "details": "place"}[shot.page]))
+			# The consent asked as a tap on its row asks it (ConsentWindow over the settings).
+			if shot.has("ask"):
+				main.hud.settings_menu()._ask_consent(shot.ask, true)
+				await process_frame
+				await process_frame
+				if shot.get("menu_end", false):
+					# The bottom of the section (again once the rows below are laid out).
+					await process_frame
+					main.hud.settings_menu()._scroll.scroll_vertical = 100000
+					for i in 3:
+						await process_frame
+					main.hud.settings_menu()._scroll.scroll_vertical = 100000
+			# «Витрина интерфейса» on tab `gallery` (UiGallery.SECTIONS).
+			if shot.has("gallery"):
+				# The one an earlier shot opened goes first (it would show through the shade).
+				for c in main.hud.get_children():
+					if c.get_script() != null and (c.get_script() as Script).resource_path.ends_with("ui_gallery.gd"):
+						c.close()
+				var gallery: Control = main.hud.settings_menu().open_gallery()
+				await process_frame
+				gallery.show_section(shot.gallery)
+				await process_frame
+			# Buttons of the window tapped once, by their vars (a two-tap one turns red).
+			for b: String in shot.get("press", []):
+				(main.hud.settings_menu().get(b) as Button).pressed.emit()
+	if shot.get("kit", false):
+		main.settings.give_tools()
+		await process_frame
+		await process_frame
+	if shot.has("wear"):
+		for worn: String in (shot.wear if shot.wear is Array else [shot.wear]):
+			main.host.player.give(worn, 1)
+			main.host.player.wear(main.host.player.inventory.slots.find_custom(
+				func(st) -> bool: return st != null and st[0] == worn))
+		main.host.player.inventory.add("resources:fiber", 30)
+		main.host.player.inventory.add("resources:stone", 40)
+		await process_frame
+		await process_frame
+	if shot.get("sleepy", false):
+		main.host.player.vitals.energy = 0.0
+		main.view.sway = 1.0
+		for i in 4:
+			await process_frame
+	if shot.get("visions", false):
+		main.host.player.vitals.see_visions(200.0)
+		main.view.trip = 1.0
+		for i in int(shot.get("frames", 4)):
+			await process_frame
+	if shot.get("asleep", false):
+		# Asleep by the campfire: the dimmed screen, the moon on the clock.
+		main.host.player.vitals.energy = 40.0
+		main.host.player.vitals.asleep = true
+		main.hud.vitals.pinned = true
+		for i in 4:
+			await process_frame
+	if shot.has("bed"):
+		# A mat (and a bedroll) set down in front, tapped: the player lies in it asleep.
+		main.player.position = places.flat_near(main.world, main.player.position + Vector3(14.0, 0.0, 9.0))
+		for i in 3:
+			await process_frame
+		for bed: String in shot.bed:
+			main.host.player.inventory.add(bed, 1)
+			main.player.facing = "e" if bed == shot.bed[0] else "s"
+			main.props.put_from_bag(bed)
+			for i in 3:
+				await process_frame
+		main.host.player.vitals.energy = 10.0
+		for e in main.placed.things:
+			if e.item == shot.bed[0]:
+				main.gathering.gather({"prop": e})
+		# Long enough for the letters "z" over the sleeper to be in the air together.
+		var since := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - since < 3500:
+			await process_frame
+	if shot.has("tap_prop"):
+		# A thing of the furniture tapped out of the build mode (a stool sat on, a bed
+		# lain in, sleepy).
+		main.host.player.vitals.energy = 10.0
+		var near := {}
+		for e in main.placed.things:
+			if e.item == shot.tap_prop and (near.is_empty() or main.player.position.distance_to(main.placed.center(e))
+					< main.player.position.distance_to(main.placed.center(near))):
+				near = e
+		if not near.is_empty() and shot.has("prop_turn"):
+			# Turned first (a bed's head another way, a stool facing elsewhere).
+			var turned: Dictionary = main.session.placed.at(near.cell)
+			main.session.placed._renew(turned, shot.prop_turn, "")
+			for i in 5:
+				await process_frame
+			near = main.placed.at(near.cell)
+		if not near.is_empty():
+			main.player.position = main.placed.center(near) + Vector3(0.0, 0.0, 1.5 * CELL)
+			main.player.facing = shot.get("facing", "s")
+			# Until the server has the body there too.
+			var since_walk := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - since_walk < 1500 \
+					and main.host.player.position.distance_to(main.player.position) > 0.05:
+				await process_frame
+			print("shot: tapped %s: %s (%.2f away, energy %.0f)" % [near.item, main.gathering.gather({"prop": near}),
+				main.host.player.position.distance_to(main.placed.center(near)), main.host.player.vitals.energy])
+		# Long enough for the dream to come on whole (CameraRig.DREAM_IN).
+		var since_tap := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - since_tap < 3500:
+			main.view.idle = 0.0
+			await process_frame
+		print("shot: lies on %s, head %s, at %s" % [main.placed.bed_under(main.player.position), main.player.bed_head,
+			main.player.position / CELL])
+	if shot.has("skills"):
+		# Skills learned: {role: level}, a little on the way to the next.
+		var reg = load("res://src/shared/content/skills.gd")
+		for role: String in shot.skills:
+			var sk: Dictionary = reg.of_role(role)
+			main.host.player.skills.gain(role, lerpf(reg.need(sk, shot.skills[role]), reg.need(sk, shot.skills[role] + 1), 0.4))
+		for i in 8:
+			await process_frame
+	if shot.has("level_up"):
+		# A skill rose to a new level: the gold edges, the stars, the notice; caught mid-way.
+		var reg2 = load("res://src/shared/content/skills.gd")
+		main.character.skills.leveled.emit(reg2.of_role(shot.level_up).id, 3)
+		var since2 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - since2 < 450:
+			await process_frame
+	if shot.has("thirst"):
+		# A thirsty body: the water bar low and red.
+		main.host.player.vitals.water = shot.thirst
+		main.hud.vitals.pinned = true
+		for i in 4:
+			await process_frame
+	if shot.has("gold"):
+		# More health from hardiness and golden health over it: [gold, health].
+		var hv = main.host.player.vitals
+		for i in 2:
+			await process_frame
+		hv.fortify(shot.gold[0], 600.0)
+		hv.health = shot.gold[1]
+		main.hud.vitals.pinned = true
+		for i in 4:
+			await process_frame
+	if shot.has("chill"):
+		# A body chilled and wet: the warmth bar low and blue, the drop by it.
+		var v = main.host.player.vitals
+		v.warmth = shot.chill[0]
+		v.wet = shot.chill[1]
+		main.hud.vitals.pinned = true
+		for i in 4:
+			await process_frame
+	if shot.has("health"):
+		# A weak body: the heart beats red round the screen, caught on a beat.
+		main.host.player.vitals.health = shot.health
+		for i in 4:
+			await process_frame
+		main.hud.feedback._beat = 0.045
+		main.hud.feedback.queue_redraw()
+		await process_frame
+	if shot.has("wake"):
+		# A swimmer's glowing wake: the way swum laid down behind the player, as if they
+		# had come from `wake` (a direction on the ground), freshest nearest.
+		var fx = main.effects.water
+		var dir := Vector2(shot.wake[0], shot.wake[1]).normalized()
+		var at: Vector3 = main.player.position
+		fx._trail.clear()
+		for i in fx.WAKE_POINTS:
+			var back: Vector2 = dir * float(fx.WAKE_STEP) * (i + 0.6)
+			fx._trail.append(Vector4(at.x + back.x, at.z + back.y, 1.0 - (i + 1.0) / (fx.WAKE_POINTS + 1.0), at.y + 0.25))
+		fx._wake_k = 1.0
+		for i in 3:
+			await process_frame
+	if shot.has("screen_snow"):
+		# Snow on the screen as after a while of it: flakes, frost, snow on the hotbar.
+		var air = main.effects.air
+		air._flakes = shot.screen_snow[0]
+		air._frost = shot.screen_snow[1]
+		air.hotbar_snow = shot.screen_snow[2]
+		# The cold's frame at once, not eased in.
+		main.hud.feedback._chill = 1.0
+		for i in 4:
+			await process_frame
+	if shot.has("glass_wind"):
+		# The wind across the screen at once, not eased in: drops aslant, flakes aside.
+		main.effects.air._wind = shot.glass_wind
+		for i in 4:
+			await process_frame
+	if shot.has("tired"):
+		# Out of breath: the stamina bar red, the bolt in the last column.
+		main.host.player.vitals.stamina = 3.0
+		main.hud.vitals.pinned = true
+		for i in 2:
+			await process_frame
+	if shot.has("hold"):
+		# Things in the hands: [left, right].
+		for h in 2:
+			main.host.player.give(shot.hold[h], 1)
+		await process_frame
+		await process_frame
+		for h in 2:
+			main.controls.put_in_hand(shot.hold[h], h)
+	if shot.get("seats", false):
+		# A figure sitting on each seat (places.seat_people) and on the ground.
+		var people := []
+		for i in places.seat_people.size():
+			var one: Array = places.seat_people[i]
+			people.append([20 + i, "", one[0], one[1], ["", ""], 0, false, false, true, "", 0.0, 0, Vector3.INF, {}, false,
+				Vector3.INF, "", "sit", {}])
+		main.others.take_people(people)
+		for i in 30:
+			await process_frame
+	if shot.has("team"):
+		_fake_team(main, shot.team)
+		# The figures take a few frames to come in.
+		for i in 10:
+			await process_frame
+		if shot.team == "looks":
+			# Their sheets in their looks are built a part a frame.
+			for i in 80:
+				await process_frame
+		if shot.team == "person":
+			var screen: Vector2 = main.view.camera.unproject_position(main.others.people[3].figure.global_position)
+			main.hud.person.show_person(3, "Вова", screen * main.view.view_scale + main.view.container.global_position)
+		if shot.get("team_panel", false):
+			main.hud.open_team()
+		for i in 3:
+			await process_frame
+	if shot.has("land"):
+		_fake_land(main, shot.land)
+		for i in 6:
+			await process_frame
+		if shot.get("rights", false):
+			# Others may also gather the harvest here; the land in blue.
+			main.session.territory.set_rights(0, 255 & ~8, 1 | 16)
+			main.session.territory.set_color(0, 1)
+			for i in 6:
+				await process_frame
+			main.hud.toggle_bag()
+			main.hud.bag.show_tab("land")
+			for i in 6:
+				await process_frame
+			if shot.get("land_end", false):
+				# The bottom of the tab: the colours of the land.
+				main.hud.bag.land_page.scroll_vertical = 100000
+				for i in 3:
+					await process_frame
+		if shot.get("decay", false):
+			# The land is another's, left long ago: the next tick weakens it and lets
+			# its farther squares go; the player stands in it and looks at the tab.
+			var t = main.session.territory
+			var claim: Dictionary = t.claims.values()[0]
+			claim.by = 7
+			claim.name = "Вова"
+			claim.seen = t.time - main.session.rules.territory_abandon_hours * 3600.0 - 1.0
+			for i in 10:
+				await process_frame
+			main.hud._on_land_entered(main.land.here(), false)
+			main.hud.toggle_bag()
+			main.hud.bag.show_tab("land")
+			for i in 6:
+				await process_frame

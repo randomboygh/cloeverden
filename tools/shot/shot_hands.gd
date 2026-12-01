@@ -1,0 +1,282 @@
+extends "res://tools/shot/shot_draw.gd"
+## The player's hands in a shot: crafting, chopping, striking, fishing, working the ground and gathering.
+## A part of tools/shot.gd (its chain of parts is told there).
+
+
+func _craft(forge := false, weave := false, smith := false, dry := false) -> void:
+	var inv = main.host.player.inventory
+	for st in [["resources:fiber", 14], ["resources:branch", 16], ["resources:flint", 3], ["resources:log", 2], ["resources:clay", 6],
+			["tools:workbench", 1], ["tools:kiln", 1], ["tools:chest", 1]]:
+		inv.add(st[0], st[1])
+	main.player.facing = "s"
+	main.props.put_from_bag("tools:workbench")
+	main.player.facing = "e"
+	main.props.put_from_bag("tools:kiln")
+	main.player.facing = "w"
+	if weave:
+		for st in [["tools:loom", 1], ["tools:potters_wheel", 1], ["plants:linen_thread", 12], ["materials:cord", 8], ["tools:pot", 1]]:
+			inv.add(st[0], st[1])
+		main.props.put_from_bag("tools:potters_wheel")
+		main.player.facing = "n"
+		main.props.put_from_bag("tools:loom")
+	elif smith:
+		for st in [["tools:bloomery", 1], ["tools:anvil", 1], ["materials:iron_bar", 6], ["materials:steel_bar", 6], ["materials:planks", 4]]:
+			inv.add(st[0], st[1])
+		main.props.put_from_bag("tools:bloomery")
+		main.player.facing = "n"
+		main.props.put_from_bag("tools:anvil")
+	else:
+		main.props.put_from_bag("tools:chest")
+	if dry:
+		for st in [["tools:drying_rack", 1], ["animals:hide", 4], ["animals:fat", 4], ["animals:raw_meat", 6]]:
+			inv.add(st[0], st[1])
+		main.player.facing = "n"
+		main.props.put_from_bag("tools:drying_rack")
+	var station := "tools:workbench"
+	var recipe := "materials:cord"
+	if forge:
+		for st in [["tools:forge", 1], ["materials:copper_ore", 6], ["materials:charcoal", 3], ["materials:copper_bar", 6], ["materials:planks", 2]]:
+			inv.add(st[0], st[1])
+		main.player.facing = "n"
+		main.props.put_from_bag("tools:forge")
+		station = "tools:forge"
+		recipe = "tools:copper_bar"
+	if weave:
+		station = "tools:loom"
+		recipe = "plants:cloth"
+	if smith:
+		station = "tools:anvil"
+		recipe = "tools:steel_axe"
+	if dry:
+		station = "tools:drying_rack"
+		recipe = "materials:leather"
+	main.player.facing = "s"
+	var shop = main.host.workshop
+	shop.start(Crafting.get_recipe(recipe), 2)
+	shop.queue.jobs[0].left = 0.5
+	shop.queue.step(0.25, func(_r: Dictionary) -> bool: return true)
+	for e in main.session.placed.things:
+		if e.item == station:
+			main.hud.open_prop(e)
+
+
+## Puts the tool `h.tool` in the left hand and a stone block (or `h.other`) in the
+## right, the right one in use if `h.right`, turns the player to `h.facing` and holds the work `h.work`
+## still at its wind-up, or at its strike if `h.strike`.
+func _hands(h: Dictionary) -> void:
+	# On flat grass nearby, unless the shot keeps its spot (`h.stay`).
+	if not h.get("stay", false):
+		main.player.position = places.flat_near(main.world, main.player.position)
+	var inv = main.host.player.inventory
+	var other: String = h.get("other", "resources:stone")
+	inv.add(h.tool, 1)
+	inv.add(other, 10 if other == "resources:stone" else 1)
+	# The tool in the left hand, a stone block in the right one; the tool's hand in use
+	# unless the shot says the right one.
+	main.controls.put_in_hand(other, 1, false)
+	main.controls.put_in_hand(h.tool, 0, false)
+	if h.get("right", false):
+		main.controls.set_active(1)
+	await process_frame
+	# The sheet with the new things in hand is built over a few frames.
+	while main.player._build != null:
+		await process_frame
+	main.player.facing = h.facing
+	if h.has("work"):
+		main.player.work(h.work, 1000.0)
+		if h.get("strike", false):
+			main.player._work_time = 600.0
+	await process_frame
+	await process_frame
+
+
+## The player beside the nearest tree on side `side` of them (-1 west, 1 east), south of
+## its trunk, strikes it with the axe in hand (TreeHits: the crown shudders, leaves
+## fall); the game runs at `slow` of its pace so the frames that follow (`frames_every`)
+## catch the shake.
+func _chop_tree(side: int, slow: float) -> void:
+	var w = main.world
+	var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+	var best := Vector2i.ZERO
+	var best_d := 1 << 30
+	for col: Vector2i in w.trees:
+		var d := (col - from).length_squared()
+		if d < best_d and w.log_col(col.x, col.y) != 0 and signi(col.x - from.x) == side:
+			best_d = d
+			best = col
+	var logs: int = w.log_col(best.x, best.y)
+	var foot := WorldData.level_of(logs & -logs)
+	main.player.position = Vector3(best.x + 0.5, foot, best.y + 2 + 0.5) * CELL
+	main.player.position.y = w.surface_y(best.x, best.y + 2) * CELL
+	main.host.player.position = main.player.position
+	# The grass hidden, so the leaves show where they fall.
+	main.render_toggles.set_hidden("chunks: grass", true)
+	for i in 20:
+		await process_frame
+	main.player.facing = "n"
+	Engine.time_scale = slow
+	main.controls._cooldown = 0.0
+	main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(0, 0, 1))
+	await process_frame
+
+
+## An animal of `kind` put a step west of the player, standing still and facing them (one
+## come into the world faces east till it moves: Protocol.ANIMAL carries no facing), the
+## others sent away, to be struck (_strike; `kill`: one blow kills it).
+func _strike_animal(kind: String, kill := false) -> void:
+	var life = main.session.wildlife
+	var p: Vector3 = main.player.position
+	for c in life.animals:
+		c.pos = p + Vector3(60.0, 0.0, 60.0)
+		c.target = c.pos
+		c.think = 100.0
+	var at := p - Vector3(0.45 + life.radius(AiRules.SPECIES[kind]), 0.0, 0.0)
+	var a = life._add(kind, Vector3(at.x, life.ground(at.x, at.z), at.z))
+	a.think = 100.0
+	a.target = a.pos
+	a.facing = 1.0
+	if kill:
+		a.health = 1
+	# The grass hidden, so the animal shows whole. The client's copy draws the animal a
+	# moment later (by time, not frames: under software GL it was still unseen as the
+	# blow landed, and its flash went unseen).
+	main.render_toggles.set_hidden("chunks: grass", true)
+	var since := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - since < 2500:
+		await process_frame
+	main.player.facing = "w"
+
+
+## The player strikes the animal put before them (_strike_animal) with the thing in hand
+## (Creatures.flinch: it flinches as the blow lands; one killed falls, Creatures.show_bodies);
+## the game runs at `slow` of its pace so the frames that follow (`frames_every`) catch it.
+func _strike(slow: float) -> void:
+	main.player.facing = "w"
+	Engine.time_scale = slow
+	main.controls._cooldown = 0.0
+	main.controls.act_in_front()
+	await process_frame
+
+
+## The rod in hand cast into the water nearest ahead of the player (the four ways tried),
+## a roach let into the water by the float: swimming up to it, or biting at it (`bite`).
+func _cast(bite: bool) -> void:
+	var who = main.host.player
+	var actions = main.session.actions
+	var at: Vector3 = main.player.position
+	var water := Vector3.INF
+	var way := Vector2(0, 1)
+	for d: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1)]:
+		water = actions.water_ahead(at, d, 6)
+		if water != Vector3.INF:
+			way = d
+			break
+	if water == Vector3.INF:
+		print("no water ahead to cast into at %v" % at)
+		return
+	main.player.facing = SpriteSheet.direction_of(way)
+	await process_frame
+	await process_frame
+	who.inventory.add("tools:bait", 4)
+	if main.session.fishing.has_line(who):
+		main.session.fishing.pull(who)
+	var life = main.session.wildlife
+	main.controls._cooldown = 0.0
+	actions.fish(who, water)
+	var line: Vector3 = who.line
+	if not line.is_finite():
+		print("the rod was not cast at %v" % water)
+		return
+	# Swimming up from farther out, or at the float.
+	var spot: Vector3 = line + Vector3(way.x, 0.0, way.y) * (0.0 if bite else 1.0) + Vector3(way.y, 0.0, way.x) * (0.0 if bite else 0.6)
+	spot.y = life.water_top(spot.x, spot.z) - life.DIP * CELL
+	var fish = life._add("animals:roach", spot)
+	fish.think = 1000.0
+	# No other fish lured to the float meanwhile.
+	main.session.fishing.lines[who].wait = 1000.0
+	if bite:
+		var l = main.session.fishing.lines[who]
+		l.fish = fish
+		l.bite = 1000.0
+		fish.bait = line
+		who.bite = true
+	else:
+		fish.facing = -signf(way.x) if way.x != 0.0 else 1.0
+	for i in 10:
+		await process_frame
+
+
+## By the spawn: a floor painted, a pit dug, berries knocked down, the tools taken but
+## for those by the chest left lying, and the frame on what the action button digs.
+func _work() -> void:
+	var c = main.controls
+	var w = main.world
+	main.settings.set_value("pickup", 3)
+	# The first tools of the game (the playtest button gives the best ones, Items.best_kit).
+	for id in ["tools:stone_axe", "tools:stone_pickaxe", "tools:wooden_shovel", "tools:wooden_sword", "tools:stone_scythe", "tools:torch"]:
+		main.host.player.inventory.add(id, 1)
+	main.host.player.inventory.add("resources:stone", 20)
+	var f: Vector3i = c.feet()
+	c.put_in_hand("resources:stone")
+	c.brush = 2
+	var spot := f + Vector3i(-4, 0, -4)
+	spot.y = w.surface_y(spot.x, spot.z)
+	c.place_at(spot, Vector3i.UP)
+	c.brush = 0
+	c.hold("tools:wooden_shovel")
+	for i in 3:
+		var cell := f + Vector3i(2 + i, 0, -5)
+		cell.y = w.surface_y(cell.x, cell.z) - 1
+		c._cooldown = 0.0
+		c.dig_at(cell, Vector3i.UP)
+	var bush := f + Vector3i(0, 0, -7)
+	bush.y = w.surface_y(bush.x, bush.z)
+	if not w.bushes.has(bush):
+		w.add_bush(bush, Bushes.first(true))
+		main.chunks.remesh_chunk(WorldData.chunk_key(bush.x, bush.z))
+	c.hold("tools:wooden_sword")
+	main.gathering.gather({"bush": bush})
+	# A patch of grass cut by the scythe west of the player: the near row cut once (short
+	# grass), the next cut twice (dirt with fibre on it), the far row cut twice and sown
+	# with grain (ears).
+	c.put_in_hand("tools:stone_scythe", 1, false)
+	main.host.player.inventory.add("plants:grain", 5)
+	var mown := 0
+	for i in 15:
+		var cell := f + Vector3i(-7 + i % 5, 0, 1 + i / 5)
+		cell.y = w.surface_y(cell.x, cell.z) - 1
+		var one: Array[Vector3i] = [cell]
+		for k in 1 if i < 5 else 2:
+			if main.actions.can_mow(cell) and main.actions.mow(main.host.player, one):
+				mown += 1
+		if i >= 10:
+			main.actions.plant_at(main.host.player, "plants:grain", cell)
+	print("grass cut %d times" % mown)
+	c.put_in_hand("tools:wooden_shovel", 0, false)
+	c.set_active(1)
+	main.player.facing = "s"
+	main.cursor.show_cells(c._front_preview(), true)
+	c._cursor_clock = 1000.0
+
+
+func _gather() -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	for i in 3:
+		var cell := at + Vector3i(-6 + i * 3, 0, 5)
+		w.add_bush(cell, [Bushes.first(true), Bushes.first(true, 1), Bushes.first(false)][i])
+		main.chunks.remesh_chunk(WorldData.chunk_key(cell.x, cell.z))
+	var a = main.actions
+	var who = main.host.player
+	a._from_bush(who, at + Vector3i(-6, 0, 5))
+	a._from_bush(who, at + Vector3i(0, 0, 5))
+	for key: Vector2i in w.drops.keys():
+		var list: Array = w.drops[key]
+		for i in range(list.size() - 1, -1, -1):
+			if i < list.size() and list[i][1].x < main.player.position.x - 1.0:
+				a.pick_up(who, key, i)
+	main.host.player.inventory.add("resources:dirt", 4)
+	main.host.player.inventory.add("resources:stone", 5)
+	main.host.player.vitals.stamina = 45.0
+	main.host.player.vitals.satiety = 35.0
+	main.hud.refresh_counts()
