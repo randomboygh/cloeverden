@@ -33,6 +33,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LookSwipe := preload("res://src/client/input/look_swipe.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 
 const CELL := WorldData.CELL
 ## How often the hint under the mouse pointer is updated, in seconds.
@@ -169,65 +170,66 @@ func unhandled_input(event: InputEvent) -> void:
 		return
 	# The turn keys, like the buttons, turn the camera on smoothly while held.
 	if event is InputEventKey and not event.pressed:
-		match event.physical_keycode:
-			KEY_BRACKETLEFT:
-				game.view.release_turn(-1)
-			KEY_BRACKETRIGHT:
-				game.view.release_turn(1)
+		if Keys.hit(event, "turn_left"):
+			game.view.release_turn(-1)
+		elif Keys.hit(event, "turn_right"):
+			game.view.release_turn(1)
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.physical_keycode
-		if key >= KEY_1 and key < KEY_1 + Inventory.HOTBAR:
-			select_slot(key - KEY_1)
-		# Undo and redo of the blueprint in the build mode (Ctrl+Z; Ctrl+Y, Ctrl+Shift+Z); the
-		# plain keys keep their own work.
+		# Undo and redo of the blueprint in the build mode (Ctrl+Z; Ctrl+Y, Ctrl+Shift+Z), fixed
+		# keys (Keys.FIXED); the plain keys keep their own work.
 		if game.build.on and event.is_command_or_control_pressed() and key in [KEY_Z, KEY_Y]:
 			if key == KEY_Z and not event.shift_pressed:
 				game.build.undo()
 			else:
 				game.build.redo()
 			return
-		match key:
-			KEY_Q, KEY_PAGEDOWN:
+		var slot := Keys.slot_of(event)
+		if slot >= 0 and slot < Inventory.HOTBAR:
+			select_slot(slot)
+		# The game's keys, as bound in «Клавиши» (Keys).
+		match Keys.action_of(key):
+			"cut_down":
 				game.chunks.shift_cut(-1)
-			KEY_E, KEY_PAGEUP:
+			"cut_up":
 				game.chunks.shift_cut(1)
-			KEY_R:
+			"cut_reset":
 				game.chunks.reset_view_level()
-			KEY_BRACKETLEFT:
+			"turn_left":
 				game.view.hold_turn(-1)
-			KEY_BRACKETRIGHT:
+			"turn_right":
 				game.view.hold_turn(1)
-			KEY_MINUS:
+			"tilt_down":
 				game.view.tilt_by(-1)
-			KEY_EQUAL:
+			"tilt_up":
 				game.view.tilt_by(1)
-			KEY_BACKSLASH:
+			"turn_reset":
 				game.view.reset_turn()
-			KEY_I, KEY_TAB:
+			"bag":
 				game.hud.toggle_bag()
-			KEY_V:
+			"tool":
 				cycle_tool()
-			KEY_B:
+			"leave_mode":
 				mode().leave()
-			KEY_Y:
+			"build_turn":
 				# Turns the next lone slope or stairs drawn (the farming mode has none).
 				if game.build.on:
 					game.build.turn()
 			# The playtest keys: only in developer mode where the switches work (2026-11-27
 			# audit UI-5), so a stray key does not turn a player's season or clock.
-			KEY_Z:
+			"next_season":
 				if _playtest_keys() and game.session != null:
 					game.session.clock.next_season()
-			KEY_X:
+			"rain":
 				if _playtest_keys():
 					game.settings.set_raining(not game.clock.raining)
-			KEY_T:
+			"fast_time":
 				if _playtest_keys():
 					var s = game.settings
 					s.set_time_boost(1.0 if s.time_boost > 1.0 else s.FAST_FORWARD)
-			KEY_G:
+			"shadows":
 				game.settings.set_value("shadows", not game.settings.values.shadows)
-			KEY_H:
+			"help":
 				game.settings.set_value("show_help", not show_help)
 	elif event is InputEventMouseMotion:
 		# While a finger is down only its own motion moves the stroke: a browser also sends
@@ -404,12 +406,12 @@ func update(delta: float) -> void:
 	elif mode().on:
 		# The action button of the build or the farming mode is pressed once: it works
 		# until the last cell.
-		var down: bool = action_held or (Input.is_physical_key_pressed(KEY_F) and not _typing())
+		var down: bool = action_held or (Keys.held("act") and not _typing())
 		if down and not _action_was:
 			mode().toggle_auto()
 		_action_was = down
 		_held_on = down
-	elif not covered and (action_held or (Input.is_physical_key_pressed(KEY_F) and not _typing())):
+	elif not covered and (action_held or (Keys.held("act") and not _typing())):
 		# A beast's body before the feet is taken only once it lies, and by a press, not by
 		# the button held on from what it did (the blow that killed it): a press made while
 		# it still falls waits for it (Creatures.falling).
@@ -679,7 +681,7 @@ func _eat_held() -> void:
 
 ## Whether the jump key or the jump button is held.
 func jump() -> bool:
-	return (Input.is_physical_key_pressed(KEY_SPACE) and not _typing()) or jump_held
+	return (Keys.held("jump") and not _typing()) or jump_held
 
 
 ## The chat's field or a sign's has the keys: they do not walk, jump or work.
@@ -692,13 +694,13 @@ func read_move() -> Vector2:
 	var v := Vector2.ZERO
 	if _typing():
 		return PixelView.world_dir(game.hud.stick.value if touch else v)
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+	if Keys.held("walk_left"):
 		v.x -= 1.0
-	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+	if Keys.held("walk_right"):
 		v.x += 1.0
-	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+	if Keys.held("walk_up"):
 		v.y -= 1.0
-	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+	if Keys.held("walk_down"):
 		v.y += 1.0
 	if touch:
 		v += game.hud.stick.value

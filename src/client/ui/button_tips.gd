@@ -4,11 +4,14 @@ extends Control
 ## seconds beside the pointer in the same panel and at the same scale as the hint over
 ## the ground (Hud.show_tip), over every window and the main menu. Godot's own tooltips
 ## are off (`gui/timers/tooltip_delay_sec` in project.godot): they came at the screen's
-## own pixel size, unlike the rest of the interface. Nothing shows on a touch screen, nor
+## own pixel size, unlike the rest of the interface. A hint naming a key (Keys.tip) names
+## it as bound now. Nothing shows on a touch screen, nor
 ## for a button whose hint says only what its label already says («Назад»). `game` is the
 ## Main node.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Keys := preload("res://src/client/input/keys.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 
 ## Seconds the pointer rests on a control before its hint shows.
 const DELAY := 0.45
@@ -75,6 +78,9 @@ func _tip_of(c: Control) -> String:
 	var text := c.get_tooltip(c.get_local_mouse_position()).strip_edges()
 	if c is Button and text == (c as Button).text.strip_edges():
 		return ""
+	# A hint naming a key (Keys.tip): the key as bound now.
+	if text != "" and c.has_meta(Keys.TIP):
+		return Lang.f(text, [Keys.names(c.get_meta(Keys.TIP))])
 	return text
 
 

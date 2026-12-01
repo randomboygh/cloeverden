@@ -11,6 +11,7 @@ extends VBoxContainer
 ## `game` is the Main node, `mode` the mode the bar is of (BuildMode; FarmBar, which
 ## extends it, is the farming mode's bar with its own panel).
 
+const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
@@ -146,7 +147,8 @@ func _make_panel(panel: HBoxContainer) -> void:
 	_clear = marks.get_child(2)
 	panel.add_child(marks)
 	_add_go(panel)
-	var leave := TabRow.icon_button(UiStyle.icon("close"), "[leave_build_mode_b]", func() -> void: game.build.leave())
+	var leave := TabRow.icon_button(UiStyle.icon("close"), "[leave_build_mode_key]", func() -> void: game.build.leave())
+	Keys.tip(leave, "[leave_build_mode_key]", "leave_mode")
 	panel.add_child(leave)
 	for b: Button in [_shape, _flatten, _form, _undo, _redo, _pick, _mode, _clear, leave]:
 		b.custom_minimum_size = Vector2(BUTTON, BUTTON)
@@ -155,6 +157,8 @@ func _make_panel(panel: HBoxContainer) -> void:
 ## The action button of the panel (`_go`) into row `panel`: shown on a PC only (`_show_go`).
 func _add_go(panel: HBoxContainer) -> void:
 	_go = TabRow.icon_button(UiStyle.icon("go"), "", func() -> void: mode.toggle_auto())
+	# Its tips name the action key (Keys.tip).
+	_go.set_meta(Keys.TIP, "act")
 	_go.custom_minimum_size = Vector2(BUTTON, BUTTON)
 	panel.add_child(_go)
 
@@ -170,7 +174,7 @@ func _show_go() -> void:
 	_go.visible = not game.hud.touch
 	var working: bool = mode.auto
 	_go.icon = UiStyle.centred(UiStyle.icon("halt" if working else "go"))
-	_go.tooltip_text = "[stop_f]" if working else _go_tip()
+	_go.tooltip_text = "[stop_key]" if working else _go_tip()
 	TabRow.light(_go, working)
 
 
@@ -301,7 +305,7 @@ func _show_panel() -> void:
 	var formed: bool = b.forms_drawn()
 	_form.icon = UiStyle.centred(UiStyle.icon(FORMS[b.form_index() if formed else 0][0]))
 	_form.tooltip_text = Lang.f("[press_for_the_next_form]", [FORMS[b.form_index()][1]]) \
-		+ ("\n" + Lang.t("[double_tap_a_slopes_blueprint_to]") if b.form != 0 else "") if formed \
+		+ ("\n" + Lang.f("[double_tap_a_slopes_blueprint_to]", [Keys.names("build_turn")]) if b.form != 0 else "") if formed \
 		else "[slopes_and_stairs_are_drawn_by]"
 	_form.disabled = not formed
 	# A plane is as many levels as its height and has no walls to thicken.

@@ -308,9 +308,9 @@
 "[height]": "Altura"
 "[wall_thickness]": "Espessura da parede"
 "[remove_all_blueprints_nearby_press]": "Remover todas as plantas por perto (tocar duas vezes)"
-"[leave_build_mode_b]": "Sair do modo construção (B)"
-"[build_the_whole_blueprint_nearby]": "Construir toda a planta por perto (F)"
-"[stop_f]": "Parar (F)"
+"[leave_build_mode_key]": "Sair do modo construção (%s)"
+"[build_the_whole_blueprint_nearby]": "Construir toda a planta por perto (%s)"
+"[stop_key]": "Parar (%s)"
 "[press_again_to_remove_all]": "Toque de novo para remover todas as plantas por perto"
 "[press_for_the_next_shape]": "%s (toque para a próxima figura)"
 "[press_for_the_next_form]": "%s (toque para a próxima forma)"
@@ -496,12 +496,12 @@
 "[line_n2]": "Linha"
 "[square_the_whole_area]": "Quadrado: a área toda"
 "[remove_all_marking_nearby_press]": "Remover toda a marcação por perto (tocar duas vezes)"
-"[leave_farming_mode_b]": "Sair do modo cultivo (B)"
+"[leave_farming_mode_key]": "Sair do modo cultivo (%s)"
 "[press_for_the_next_job]": "%s (toque para o próximo trabalho)"
 "[press_for_another_shape]": "%s (toque para outra figura)"
 "[erasing_the_marking_press_to]": "Apagando a marcação (toque para desenhar)"
 "[drawing_the_marking_press_to]": "Desenhando a marcação (toque para apagar)"
-"[do_all_the_marked_work]": "Fazer todo o trabalho marcado por perto (F)"
+"[do_all_the_marked_work]": "Fazer todo o trabalho marcado por perto (%s)"
 "[nothing_to_plant_no_seeds]": "Nada para plantar: sem sementes nem arbustos"
 "[press_again_to_remove_all_n2]": "Toque de novo para remover toda a marcação por perto"
 
@@ -598,8 +598,8 @@
 "[go_to_sleep]": "Ir dormir"
 "[statistics]": "Estatísticas"
 "[testing]": "Testes"
-"[chat_enter]": "Chat (Enter)"
-"[gestures_c]": "Gestos (C)"
+"[chat_key]": "Chat (%s)"
+"[gestures_key]": "Gestos (%s)"
 "[character_bag_and_crafting]": "Personagem, bolsa e fabricação"
 "[menu]": "Menu"
 "[level_up]": "Subir nível"
@@ -734,7 +734,7 @@
 "[a_new_level]": "%s: novo nível"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Fechar (M)"
+"[close_key]": "Fechar (%s)"
 "[larger]": "Maior"
 "[smaller]": "Menor"
 "[to_the_player]": "Ao jogador"
@@ -835,7 +835,7 @@
 "[a_server_is_run_on]": "Um servidor roda num computador: %s para Windows ou Linux. Celulares e navegadores entram nele."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Mapa (M)"
+"[map_key]": "Mapa (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Tirar da equipe"
@@ -981,7 +981,7 @@
 "[layers]": "Camadas"
 "[only_what_is_in_front]": "Só fica transparente o que está à frente do jogador e não abaixo da linha: 0 — nos pés, +1 — na cintura, +2 — na cabeça. Os cortes à frente são camadas verticais de uma célula, os níveis acima contam a partir da linha, vence o mais transparente. As primeiras camadas são desenhadas com a densidade das primeiras, as seguintes somem ao longo do “estiramento”."
 "[teleport_to_a_respawn_point]": "Teleportar a um ponto de renascimento"
-"[no_markers_put_them_on]": "Sem marcadores: coloque-os no mapa (M)."
+"[no_markers_put_them_on]": "Sem marcadores: coloque-os no mapa (%s)."
 "[ui_gallery]": "Galeria da interface"
 "[danger]": "Perigo"
 "[shader_probe_again]": "Testar os shaders de novo"

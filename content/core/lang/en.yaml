@@ -280,6 +280,65 @@
 "[all_marked_work_is_done]": "All marked work is done"
 "[nothing_to_plant_no_seeds_n2]": "Nothing to plant: no seeds in the bag"
 
+# src/client/input/keys.gd
+"[keys_moving]": "Moving"
+"[keys_hands]": "Hands"
+"[keys_windows]": "Windows"
+"[keys_camera]": "Camera"
+"[keys_building]": "Building"
+"[keys_testing]": "Testing"
+"[key_walk_up]": "Walk up"
+"[key_walk_down]": "Walk down"
+"[key_walk_left]": "Walk left"
+"[key_walk_right]": "Walk right"
+"[key_jump]": "Jump"
+"[key_act]": "Hand in front"
+"[key_tool]": "Tool to hand"
+"[key_slot_1]": "Slot 1"
+"[key_slot_2]": "Slot 2"
+"[key_slot_3]": "Slot 3"
+"[key_slot_4]": "Slot 4"
+"[key_slot_5]": "Slot 5"
+"[key_slot_6]": "Slot 6"
+"[key_slot_7]": "Slot 7"
+"[key_slot_8]": "Slot 8"
+"[key_bag]": "Bag and crafting"
+"[key_map]": "Map"
+"[key_chat]": "Chat"
+"[key_gestures]": "Gestures"
+"[key_help]": "Key hints"
+"[key_stats]": "Statistics"
+"[key_cut_down]": "Cut lower"
+"[key_cut_up]": "Cut higher"
+"[key_cut_reset]": "Cut to the player"
+"[key_turn_left]": "Turn left"
+"[key_turn_right]": "Turn right"
+"[key_tilt_down]": "Tilt lower"
+"[key_tilt_up]": "Tilt higher"
+"[key_turn_reset]": "Camera back"
+"[key_shadows]": "Shadows"
+"[key_leave_mode]": "Leave the mode"
+"[key_build_turn]": "Turn a slope"
+"[key_next_season]": "Next season"
+"[key_rain]": "Rain"
+"[key_fast_time]": "Fast time"
+"[key_ai_debug]": "AI debug"
+"[key_name_space]": "Space"
+"[key_name_up]": "Up"
+"[key_name_down]": "Down"
+"[key_name_left]": "Left"
+"[key_name_right]": "Right"
+"[key_help_walk]": "%s — walk, %s — jump"
+"[key_help_mouse]": "LMB — left hand, RMB — right hand (hold — sweep)"
+"[key_help_act]": "%s — active hand in front"
+"[key_help_tool]": "%s — tool to hand"
+"[key_help_slots]": "%s, wheel — hotbar slot to hand"
+"[key_help_bag]": "%s — bag and crafting, “To hand” — anything"
+"[key_help_cut]": "%s / %s — cut lower / higher, %s — to the player"
+"[key_help_camera]": "%s %s — turn the camera, %s %s — tilt, %s — reset"
+"[key_help_stats]": "%s — statistics, Esc — menu"
+"[key_help_hide]": "%s — hide this help"
+
 # src/client/main_loading.gd
 "[hills_rivers_caves]": "Hills, rivers, caves"
 "[saved_places]": "Saved places"
@@ -354,12 +413,6 @@
 "[world_n2]": "world"
 
 # src/client/settings.gd
-"[ai_debug_only_in_your]": "AI debug — only in your own world or for the server host"
-"[the_browser_didnt_give_the]": "The browser didn't give the game the full screen: open it in Chrome"
-"[cheats_off]": "Cheats off"
-"[the_server_takes_no_cheats]": "The server takes no cheats: it is not a test server, and you are not its host"
-"[you_havent_died_in_this]": "You haven't died in this world yet"
-"[getting_the_place_ready]": "Getting the place ready…"
 "[territory_can_be_cleared_only]": "Territory can be cleared only in your own world"
 "[marking_removed_plots]": "Marking removed: %d plots"
 "[no_marking]": "No marking"
@@ -369,6 +422,18 @@
 "[player_n2]": "Player"
 "[host]": "Host"
 "[sent_to_the_test_server]": "Sent to the test server, the answer comes in the chat"
+
+# src/client/settings_apply.gd
+"[the_server_takes_no_cheats]": "The server takes no cheats: it is not a test server, and you are not its host"
+
+# src/client/settings_fullscreen.gd
+"[the_browser_didnt_give_the]": "The browser didn't give the game the full screen: open it in Chrome"
+
+# src/client/settings_playtest.gd
+"[ai_debug_only_in_your]": "AI debug — only in your own world or for the server host"
+"[cheats_off]": "Cheats off"
+"[you_havent_died_in_this]": "You haven't died in this world yet"
+"[getting_the_place_ready]": "Getting the place ready…"
 
 # src/client/ui/build_bar.gd
 "[line_wall]": "Line: wall"
@@ -387,13 +452,13 @@
 "[undo_ctrl_z]": "Undo (Ctrl+Z)"
 "[redo_ctrl_y]": "Redo (Ctrl+Y)"
 "[remove_all_blueprints_nearby_press]": "Remove all blueprints nearby (press twice)"
-"[leave_build_mode_b]": "Leave build mode (B)"
-"[build_the_whole_blueprint_nearby]": "Build the whole blueprint nearby (F)"
-"[stop_f]": "Stop (F)"
+"[leave_build_mode_key]": "Leave build mode (%s)"
+"[build_the_whole_blueprint_nearby]": "Build the whole blueprint nearby (%s)"
+"[stop_key]": "Stop (%s)"
 "[press_again_to_remove_all]": "Press again to remove all blueprints nearby"
 "[press_for_the_next_shape]": "%s (press for the next shape)"
 "[press_for_the_next_form]": "%s (press for the next form)"
-"[double_tap_a_slopes_blueprint_to]": "Double-tap the blueprint of a lone slope or stairs to turn it (Y)"
+"[double_tap_a_slopes_blueprint_to]": "Double-tap the blueprint of a lone slope or stairs to turn it (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Slopes and stairs are drawn by a line, a plane or a square"
 "[height_floor_walls_cube_with]": "Height: floor %s, walls %s, cube %s (with floor and ceiling)"
 "[replacing_the_material_press_to]": "Replacing the material: a stroke marks built blocks to rebuild of the block in hand (press to draw)"
@@ -1467,12 +1532,12 @@
 "[line_n2]": "Line"
 "[square_the_whole_area]": "Square: the whole area"
 "[remove_all_marking_nearby_press]": "Remove all marking nearby (press twice)"
-"[leave_farming_mode_b]": "Leave farming mode (B)"
+"[leave_farming_mode_key]": "Leave farming mode (%s)"
 "[press_for_the_next_job]": "%s (press for the next job)"
 "[press_for_another_shape]": "%s (press for another shape)"
 "[erasing_the_marking_press_to]": "Erasing the marking (press to draw)"
 "[drawing_the_marking_press_to]": "Drawing the marking (press to erase)"
-"[do_all_the_marked_work]": "Do all the marked work nearby (F)"
+"[do_all_the_marked_work]": "Do all the marked work nearby (%s)"
 "[nothing_to_plant_no_seeds]": "Nothing to plant: no seeds or bushes"
 "[press_again_to_remove_all_n2]": "Press again to remove all marking nearby"
 
@@ -1579,8 +1644,8 @@
 "[go_to_sleep]": "Go to sleep"
 "[statistics]": "Statistics"
 "[testing]": "Testing"
-"[chat_enter]": "Chat (Enter)"
-"[gestures_c]": "Gestures (C)"
+"[chat_key]": "Chat (%s)"
+"[gestures_key]": "Gestures (%s)"
 "[character_bag_and_crafting]": "Character, bag and crafting"
 "[menu]": "Menu"
 "[level_up]": "Level up"
@@ -1618,9 +1683,6 @@
 "[territory]": "Territory “%s”: %s"
 "[editor]": "Editor"
 "[season]": "Season"
-
-# src/client/ui/hud_messages.gd
-"[wasd_walk_space_jump_lmb]": "WASD — walk, Space — jump\nLMB — left hand, RMB — right hand (hold — sweep)\nF — active hand in front\nV — tool to hand, C — brush\n1–8, wheel — hotbar slot to hand\nI — bag and crafting, “To hand” — anything\nQ / E — cut lower / higher, R — to the player\n[ ] — turn the camera, - = — tilt, \\ — reset\nF3 — statistics, Esc — menu\nH — hide this help"
 
 # src/client/ui/hud_parts.gd
 "[bag_of_slots_taken_of]": "Bag: %d of %d slots taken, %.1f of %d kg"
@@ -1681,6 +1743,11 @@
 "[remove_the_server_from_the]": "Remove the server from the list (tap twice)"
 "[enter_a_name]": "Enter a name"
 
+# src/client/ui/keys_page.gd
+"[keys_how]": "Tap a key to change it, then press the new one."
+"[keys_press_new]": "Press the new key for “%s”. Esc — cancel, Backspace — remove."
+"[keys_taken_from]": "%s was taken from “%s”."
+
 # src/client/ui/kit/choice_rows.gd
 "[whats_included]": "What's included"
 
@@ -1720,7 +1787,7 @@
 "[a_new_level]": "%s: a new level"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Close (M)"
+"[close_key]": "Close (%s)"
 "[larger]": "Larger"
 "[smaller]": "Smaller"
 "[to_the_player]": "To the player"
@@ -1821,7 +1888,7 @@
 "[a_server_is_run_on]": "A server is run on a computer (%s for Windows or Linux) or in the Android app. Browsers join it."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Map (M)"
+"[map_key]": "Map (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Remove from the team"
@@ -1938,6 +2005,7 @@
 "[detailed_data]": "Detailed data"
 "[privacy]": "Privacy"
 "[shader_probe]": "Shader check"
+"[keys_title]": "Keys"
 "[what_is_drawn]": "What is drawn"
 "[time_of_day]": "Time of day"
 "[hour]": "Hour"
@@ -1986,7 +2054,7 @@
 "[layers]": "Layers"
 "[only_what_is_in_front]": "Only what is in front of the player and not below the line becomes see-through: 0 — at the feet, +1 — at the waist, +2 — at the head. Cuts ahead are vertical layers a cell each, levels above are counted from the line, the more see-through one wins. The first layers are drawn at the density of the first, the ones after them fade over the layers' “stretch”."
 "[teleport_to_a_respawn_point]": "Teleport to a respawn point"
-"[no_markers_put_them_on]": "No markers: put them on the map (M)."
+"[no_markers_put_them_on]": "No markers: put them on the map (%s)."
 "[logs_stay_here]": "These data stay on this device. They leave it only when you copy or share them yourself."
 "[on_screen]": "On screen"
 "[debug_hints]": "Debug hints"
@@ -2043,6 +2111,7 @@
 "[hidden]": "hidden"
 "[shown]": "shown"
 "[second_hand_upright]": "Second hand in portrait"
+"[keyboard]": "Keyboard"
 "[key_hints]": "Key hints"
 "[music]": "Music"
 "[rarely]": "rarely"
@@ -2288,7 +2357,7 @@
 # src/server/playtest_host.gd
 "[the_test_server_stops_in]": "The test server stops in %d min"
 
-# src/server/requests.gd
+# src/server/requests_social.gd
 "[is_already_in_a_team]": "%s is already in a team"
 "[editor_server_authors_only]": "Saved on this device only: the server's owner lets players put mods with /author"
 "[not_so_often_wait_a]": "Not so often: wait a little"
@@ -2476,25 +2545,8 @@
 "[do_not_cut]": "Do not cut!"
 
 # src/shared/game/character.gd
-"[is_burning_out]": "%s is burning out"
-"[burned_out]": "Burned out: %s"
 "[you_woke_up]": "You woke up"
 "[you_slept_well]": "You slept well"
-"[fall_from_a_height_health]": "Fall from a height: −%d health"
-"[no_strength_you_need_to]": "No strength, you need to catch your breath"
-"[overload_of_kg]": "Overload: %.1f of %d kg"
-"[the_bag_is_full]": "The bag is full"
-"[the_poultice_is_still_healing]": "The poultice is still healing"
-"[health_is_already_full]": "Health is already full"
-"[health_over_s]": "+%d health over %d s"
-"[health]": "+%d health"
-"[you_dont_want_any_more]": "You don't want any more"
-"[you_cant_fall_asleep_in]": "You can't fall asleep in water"
-"[not_sleepy]": "Not sleepy"
-"[not_sleepy_yet]": "Not sleepy yet"
-"[a_bag_cant_be_worn]": "A bag can't be worn from its own slots: move it higher"
-"[no_free_slot_in_the]": "No free slot in the bag"
-"[a_chest_with_things_cant]": "A chest with things can't be dropped: place it"
 "[at_the_starting_campfire]": "At the starting campfire"
 "[at_your_bed]": "At your bed"
 "[at_your_campfire]": "At your campfire"
@@ -2516,6 +2568,29 @@
 "[you_crashed]": "You crashed"
 "[fell_from_a_great_height]": "fell from a great height"
 "[you_perished]": "You perished"
+
+# src/shared/game/character_hazards.gd
+"[fall_from_a_height_health]": "Fall from a height: −%d health"
+
+# src/shared/game/character_lights.gd
+"[is_burning_out]": "%s is burning out"
+"[burned_out]": "Burned out: %s"
+
+# src/shared/game/character_needs.gd
+"[no_strength_you_need_to]": "No strength, you need to catch your breath"
+"[overload_of_kg]": "Overload: %.1f of %d kg"
+"[the_bag_is_full]": "The bag is full"
+"[the_poultice_is_still_healing]": "The poultice is still healing"
+"[health_is_already_full]": "Health is already full"
+"[health_over_s]": "+%d health over %d s"
+"[health]": "+%d health"
+"[you_dont_want_any_more]": "You don't want any more"
+"[you_cant_fall_asleep_in]": "You can't fall asleep in water"
+"[not_sleepy]": "Not sleepy"
+"[not_sleepy_yet]": "Not sleepy yet"
+"[a_bag_cant_be_worn]": "A bag can't be worn from its own slots: move it higher"
+"[no_free_slot_in_the]": "No free slot in the bag"
+"[a_chest_with_things_cant]": "A chest with things can't be dropped: place it"
 
 # src/shared/game/clock.gd
 "[spring]": "Spring"

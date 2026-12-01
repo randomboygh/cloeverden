@@ -308,9 +308,9 @@
 "[height]": "Altura"
 "[wall_thickness]": "Grosor de pared"
 "[remove_all_blueprints_nearby_press]": "Quitar todos los planos cercanos (pulsar dos veces)"
-"[leave_build_mode_b]": "Salir del modo construcción (B)"
-"[build_the_whole_blueprint_nearby]": "Construir todo el plano cercano (F)"
-"[stop_f]": "Detener (F)"
+"[leave_build_mode_key]": "Salir del modo construcción (%s)"
+"[build_the_whole_blueprint_nearby]": "Construir todo el plano cercano (%s)"
+"[stop_key]": "Detener (%s)"
 "[press_again_to_remove_all]": "Pulsa otra vez para quitar todos los planos cercanos"
 "[press_for_the_next_shape]": "%s (pulsa para la siguiente figura)"
 "[press_for_the_next_form]": "%s (pulsa para la siguiente forma)"
@@ -496,12 +496,12 @@
 "[line_n2]": "Línea"
 "[square_the_whole_area]": "Cuadrado: toda el área"
 "[remove_all_marking_nearby_press]": "Quitar todas las marcas cercanas (pulsar dos veces)"
-"[leave_farming_mode_b]": "Salir del modo cultivo (B)"
+"[leave_farming_mode_key]": "Salir del modo cultivo (%s)"
 "[press_for_the_next_job]": "%s (pulsa para el siguiente trabajo)"
 "[press_for_another_shape]": "%s (pulsa para otra figura)"
 "[erasing_the_marking_press_to]": "Borrando las marcas (pulsa para dibujar)"
 "[drawing_the_marking_press_to]": "Dibujando las marcas (pulsa para borrar)"
-"[do_all_the_marked_work]": "Hacer todo el trabajo marcado cercano (F)"
+"[do_all_the_marked_work]": "Hacer todo el trabajo marcado cercano (%s)"
 "[nothing_to_plant_no_seeds]": "Nada que plantar: no hay semillas ni arbustos"
 "[press_again_to_remove_all_n2]": "Pulsa otra vez para quitar todas las marcas cercanas"
 
@@ -598,8 +598,8 @@
 "[go_to_sleep]": "Ir a dormir"
 "[statistics]": "Estadísticas"
 "[testing]": "Pruebas"
-"[chat_enter]": "Chat (Enter)"
-"[gestures_c]": "Gestos (C)"
+"[chat_key]": "Chat (%s)"
+"[gestures_key]": "Gestos (%s)"
 "[character_bag_and_crafting]": "Personaje, bolsa y fabricación"
 "[menu]": "Menú"
 "[level_up]": "Subir nivel"
@@ -734,7 +734,7 @@
 "[a_new_level]": "%s: nuevo nivel"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Cerrar (M)"
+"[close_key]": "Cerrar (%s)"
 "[larger]": "Más grande"
 "[smaller]": "Más pequeño"
 "[to_the_player]": "Al jugador"
@@ -835,7 +835,7 @@
 "[a_server_is_run_on]": "Un servidor se ejecuta en un ordenador: %s para Windows o Linux. Teléfonos y navegadores se unen a él."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Mapa (M)"
+"[map_key]": "Mapa (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Quitar del equipo"
@@ -981,7 +981,7 @@
 "[layers]": "Capas"
 "[only_what_is_in_front]": "Solo se vuelve transparente lo que está delante del jugador y no por debajo de la línea: 0 — a los pies, +1 — a la cintura, +2 — a la cabeza. Los cortes delante son capas verticales de una celda, los niveles de arriba se cuentan desde la línea, gana el más transparente. Las primeras capas se dibujan con la densidad de las primeras, las siguientes se desvanecen a lo largo del «estiramiento»."
 "[teleport_to_a_respawn_point]": "Teletransporte a un punto de reaparición"
-"[no_markers_put_them_on]": "No hay marcadores: ponlos en el mapa (M)."
+"[no_markers_put_them_on]": "No hay marcadores: ponlos en el mapa (%s)."
 "[ui_gallery]": "Galería de la interfaz"
 "[danger]": "Peligro"
 "[shader_probe_again]": "Probar los shaders de nuevo"

@@ -1532,6 +1532,14 @@ const SHOTS := {
 	# The graphics section of the settings: the quality preset over the settings by hand.
 	"ui-settings-graphics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics"},
 	"ui-settings-graphics-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "graphics"},
+	# «Клавиши» (KeysPage): the interface tab's way there, the page, a key waited for, a key taken
+	# from another action; the help in the corner as bound.
+	"ui-keys-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface", "key_page": []},
+	"ui-keys-wait-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface",
+		"key_page": [["jump", 0, 0]]},
+	"ui-keys-taken-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface",
+		"key_page": [["jump", 0, KEY_F]]},
+	"ui-keys-help-pc": {"time": 0.45, "season": 1, "help": true},
 	# Its bottom: the effects by kind, then fog and haze.
 	# The game page's end: «Стройка», things from the bag by blueprint or at once (2026-11-26).
 	"ui-settings-game-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game", "menu_end": true},

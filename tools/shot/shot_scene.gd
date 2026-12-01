@@ -281,7 +281,11 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 	main.hud.perf.visible = shot.get("stats", false)
 	# The animals' minds over them (F4, AiDebug).
 	main.settings.set_ai_debug(shot.get("ai", false))
-	main.hud.show_keys(shot_name == "ui")
+	# `help`: the key hints in the corner, as a player sees them (Keys.help).
+	main.settings.set_value("show_help", shot.get("help", false))
+	if shot.get("help", false):
+		preload("res://src/client/input/keys.gd").reset()
+	main.hud.show_keys(shot_name == "ui" or shot.get("help", false))
 	if shot.get("lab", false):
 		places.lab(main.world, Vector3i((main.player.position / CELL).floor()))
 		main.roof.build(main.world)

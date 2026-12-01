@@ -23,8 +23,24 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   changes under the strip «Update <version>», then the ones that came since the build run before on this device
   under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; «Update» beside
   «Back» reloads the web page or downloads the latest release's APK or PC archive (shot `ui-main-menu-changes-update`).
-- Playtest keys (`Controls._playtest_keys`): Z — the next season, X — rain on/off, T — the clock ×100; only in
-  developer mode (`Settings.testing_unlocked`) where the switches work (`Settings.may_cheat`), else nothing.
+- Keys (audit UI-10): `src/client/input/keys.gd` is the one table of the game's keys (`Keys.ACTIONS`: action, group,
+  name, default keys, physical keycodes). Every game key handler asks it (`Keys.action_of`, `hit`, `held`, `slot_of`)
+  instead of naming a keycode: `controls.gd` (walking, the hands, the camera, the build mode, the playtest keys),
+  `hud.gd` (statistics, AI debug, gestures, chat), `map_view.gd` (map), `gesture_wheel.gd` (the hotbar keys pick a
+  gesture). Fixed, never in the table: Esc, Ctrl+Z / Ctrl+Y in the build mode, the mouse, and the arrows, Enter and
+  Space in the menus' lists. A key does one action: `Keys.bind` takes it from another that had it. The player's own
+  bindings (only those that differ) live in section `keys` of `settings.cfg` (`Keys.load_from`, `save_to`, called by
+  `settings_store.gd`), apart from the settings so «Defaults» of the settings leaves them. Every hint naming a key
+  follows the bindings: the help in the corner (`Keys.help`, `Hud.keys_changed`), the hotbar's numbers, and the
+  buttons' tips set with `Keys.tip(control, "[chat_key]", "chat")` (a template with `%s`, filled by `ButtonTips`).
+  The page «Interface» → «Keyboard» → «Keys» (on a computer; `keys_page.gd`, the sub-page `keys` of
+  `settings_menu.gd`): a strip a group, a row an action with two key buttons; a tap waits for the next key (lit),
+  Backspace / Delete empties the place, Esc gives up, «Defaults» puts every key back; the testing group only in
+  developer mode. Shots `ui-keys-pc`, `ui-keys-wait-pc`, `ui-keys-taken-pc`; test `ui_test._test_keys`. A gamepad
+  later adds its own column to the same table.
+- Playtest keys (`Controls._playtest_keys`, in the table's group `test`): Z — the next season, X — rain on/off, T —
+  the clock ×100; only in developer mode (`Settings.testing_unlocked`) where the switches work (`Settings.may_cheat`),
+  else nothing.
 - Debugging: `perf_panel.gd` (F3; the graph button in the top row only with the setting «Interface» →
   «Statistics button», hidden by default, decision 186, `Hud.show_stats_button`; the panel is opened by F3 and
   by «Testing» → «Debug» → «Statistics»), `freeze_log.gd` and `gl_watch.gd` (`GlWatch.software()` — the

@@ -29,6 +29,7 @@ const PersonCard := preload("res://src/client/ui/person_card.gd")
 const BuildBar := preload("res://src/client/ui/build_bar.gd")
 const FarmBar := preload("res://src/client/ui/farm_bar.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 const MARGIN := 8.0
 const GAP := 4.0
 const SLOT := 40

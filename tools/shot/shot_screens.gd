@@ -94,6 +94,22 @@ func _open_screens(shot: Dictionary) -> void:
 					for i in 3:
 						await process_frame
 					main.hud.settings_menu()._scroll.scroll_vertical = 100000
+			# «Клавиши» (KeysPage), from the game's own keys: `key_page` lists [action, place, key]
+			# tapped in turn, a key 0 left waiting for (lit), any other pressed there.
+			if shot.has("key_page"):
+				const Keys := preload("res://src/client/input/keys.gd")
+				Keys.reset()
+				var m: Control = main.hud.settings_menu()
+				m.open("keys", "settings")
+				await process_frame
+				for k: Array in shot["key_page"]:
+					m._keys_page._wait(k[0], k[1])
+					if k[2] != 0:
+						var ev := InputEventKey.new()
+						ev.pressed = true
+						ev.physical_keycode = k[2]
+						m._keys_page.take(ev)
+				await process_frame
 			# «Витрина интерфейса» on tab `gallery` (UiGallery.SECTIONS).
 			if shot.has("gallery"):
 				# The one an earlier shot opened goes first (it would show through the shade).

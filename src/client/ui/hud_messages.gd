@@ -17,7 +17,6 @@ const TOAST_FADE := FadingList.TIME
 const SERVER_NOTE_TIME := 6.0
 const MAX_SERVER_NOTES := 3
 const SERVER_MARK_GAP := 4
-const KEYS := "[wasd_walk_space_jump_lmb]"
 
 ## The toasts said this frame, not shown yet (see toast).
 var _toasts_due: Array[String] = []

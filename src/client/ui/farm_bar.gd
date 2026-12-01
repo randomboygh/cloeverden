@@ -35,7 +35,8 @@ func _make_panel(panel: HBoxContainer) -> void:
 	_clear = marks.get_child(1)
 	panel.add_child(marks)
 	_add_go(panel)
-	var leave := TabRow.icon_button(UiStyle.icon("close"), "[leave_farming_mode_b]", func() -> void: mode.leave())
+	var leave := TabRow.icon_button(UiStyle.icon("close"), "[leave_farming_mode_key]", func() -> void: mode.leave())
+	Keys.tip(leave, "[leave_farming_mode_key]", "leave_mode")
 	panel.add_child(leave)
 	for b: Button in [_work, _farm_shape, _mode, _clear, leave]:
 		b.custom_minimum_size = Vector2(BUTTON, BUTTON)

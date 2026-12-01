@@ -9,6 +9,7 @@ extends Control
 ## marker there (Markers): a small window by it picks the colour, says where it is and
 ## how far; a tap on a marker opens the same window to recolour it or take it off.
 
+const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
@@ -97,7 +98,7 @@ func _ready() -> void:
 	_buttons = VBoxContainer.new()
 	_buttons.add_theme_constant_override("separation", GAP)
 	add_child(_buttons)
-	_button("close", "[close_m]", close)
+	Keys.tip(_button("close", "[close_key]", close), "[close_key]", "map")
 	_plus = _button("plus", "[larger]", func() -> void: zoom_by(1))
 	_minus = _button("minus", "[smaller]", func() -> void: zoom_by(-1))
 	zoom_by(0)
@@ -477,7 +478,7 @@ func _remove_marker() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if event.physical_keycode == KEY_M and not get_tree().paused:
+	if Keys.hit(event, "map") and not get_tree().paused:
 		if visible:
 			close()
 		else:
