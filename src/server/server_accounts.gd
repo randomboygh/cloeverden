@@ -1,0 +1,97 @@
+extends "res://src/server/server_access.gd"
+## The server over the network, part 3 (see server.gd): a player leaving: kicked, the server
+## stopping, a connection lost and the character lingering, too many messages.
+
+
+## Puts `a` out with `why` (words for the player) and takes the character out of the world;
+## the hosts are told `note` (a template with the name in it, see note).
+func kick(a: Account, why: String, code := CLOSE_KICKED, note := "[the_host_disconnected_s]") -> void:
+	flag(a, "kick", why, 2)
+	_note(a.id, note, [a.name])
+	if a.peer != null:
+		a.peer.ws.put_packet(Protocol.encode(Protocol.event(Protocol.KICK, [why])))
+		a.peer.close_after(code, why)
+		a.peer.account = null
+		a.peer = null
+	_forget(a)
+
+## Closes every connection, telling the players `why`; the characters leave the world.
+func stop(why := "[server_stopped]", code := CLOSE_STOP) -> void:
+	if store != null and not stopping:
+		if store.save(self):
+			_say("world saved")
+		else:
+			_say("the world could not be saved: see the errors above")
+	stopping = true
+	for peer in peers:
+		if peer.ws.get_ready_state() in [WebSocketPeer.STATE_OPEN, WebSocketPeer.STATE_CONNECTING]:
+			peer.ws.close(code, why)
+	for key in accounts.keys():
+		_forget(accounts[key], "")
+	if listening:
+		tcp.stop()
+		listening = false
+
+## Whether one more message of `peer` may be read now (MSG_RATE); one that keeps sending
+## past it is put out.
+func _within_rate(peer: Peer, now: float) -> bool:
+	if peer.tokens_at >= 0.0:
+		var dt := now - peer.tokens_at
+		peer.tokens = minf(MSG_BURST, peer.tokens + dt * MSG_RATE)
+		peer.refused = maxf(0.0, peer.refused - dt * MSG_RATE)
+	peer.tokens_at = now
+	if peer.tokens >= 1.0:
+		peer.tokens -= 1.0
+		return true
+	peer.refused += 1.0
+	if peer.refused > FLOOD_KICK * MSG_RATE and peer.close_code == 0:
+		flag(peer.account, "flood", "too many messages: put out", 2)
+		if peer.account != null:
+			kick(peer.account, "[too_many_messages]", CLOSE_FLOOD, "[s_was_disconnected_too_many]")
+		else:
+			peer.close_after(CLOSE_FLOOD, "[too_many_messages]")
+	elif int(peer.refused) % int(MSG_RATE) == 1:
+		flag(peer.account, "flood", "messages more often than %d a second are not read" % int(MSG_RATE), 1)
+	return false
+
+## The connection `peer` is closed: its player waits for them to come back.
+func _dropped(peer: Peer) -> void:
+	peers.erase(peer)
+	var a := peer.account
+	if a == null:
+		return
+	peer.account = null
+	if a.peer != peer:
+		return
+	a.peer = null
+	a.left_at = _now()
+	a.linger = minf(a.linger, linger_of(a))
+	if a.linger > 0.0:
+		_say("%s (%d): connection lost, the character waits %d s" % [a.name, a.id, int(a.linger)])
+		_note(a.id, "[s_lost_the_connection_the]", [a.name, int(a.linger)])
+	else:
+		_say("%s (%d): left on their own land" % [a.name, a.id])
+		_note(a.id, "[s_left_the_server]", [a.name])
+
+## Seconds the character of `a` stays in the world once they leave: none in their own
+## or their team's land, else LINGER (decision on leaving, plan/design/territory-pvp.md).
+func linger_of(a: Account) -> float:
+	return 0.0 if session.territory.at_home(a.link.who) else LINGER
+
+## The character of `a` leaves the world, saved first (on stop the snapshot has it); the
+## hosts are told `note` (none: "").
+func _forget(a: Account, note := "") -> void:
+	if not accounts.has(a.key):
+		return
+	if store != null and not stopping:
+		# The whole snapshot, the player still in it: a thing moved between a chest and
+		# the bag is saved in one of them, never both or neither.
+		store.save(self)
+	accounts.erase(a.key)
+	if a.peer != null:
+		a.peer.account = null
+		a.peer = null
+	a.link.leave()
+	_say("%s (%d): the character left the world" % [a.name, a.id])
+	if note != "" and not stopping:
+		_note(a.id, note, [a.name])

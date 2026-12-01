@@ -1,0 +1,296 @@
+extends RefCounted
+## The server over the network, part 1 (see server.gd): the scripts it uses, its limits, a
+## connection (Peer) and a player's account (Account), its fields, and the small helpers
+## every later part uses.
+
+
+const Lang := preload("res://src/shared/content/lang.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const PlayerLink := preload("res://src/server/player_link.gd")
+const ServerStore := preload("res://src/server/server_store.gd")
+const Config := preload("res://src/server/config.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Mods := preload("res://src/shared/content/mods.gd")
+const Content := preload("res://src/shared/content/content.gd")
+const Looks := preload("res://src/shared/content/looks.gd")
+const ContentHost := preload("res://src/server/content_host.gd")
+const ModFiles := preload("res://src/shared/content/mod_files.gd")
+const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const OwnMods := preload("res://src/shared/content/own_mods.gd")
+
+## Seconds a character stays in the world after its connection is lost or a goodbye,
+## out of their land (see linger_of).
+const LINGER := 30.0
+## How far a line of chat is heard, in world units (sixty cells: about a screen and a half).
+const CHAT_RANGE := 30.0
+## Seconds a connection has to say hello, and to finish the WebSocket handshake before it.
+const HELLO_WAIT := 10.0
+const HANDSHAKE_WAIT := 3.0
+## Seconds one told its mods' files are not the server's (Protocol.WHY_MODS) has to take
+## the server's and say hello again, seconds it may ask for nothing meanwhile, and such
+## connections at most (they are not counted with those that have not said hello: a
+## tunnel's all come from one address).
+const FETCH_WAIT := 900.0
+const FETCH_IDLE := 30.0
+const FETCHING_MAX := 32
+## Such connections from one address at most, so one player cannot keep the others
+## waiting (this machine's, a tunnel's, count only towards FETCHING_MAX).
+const FETCHING_PER_ADDRESS := 4
+## Seconds between the animals' snapshots over a socket (PlayerLink.snap_every).
+const SNAP_EVERY := 0.1
+## Seconds between the other players' snapshots to a player (PlayerLink.people_every).
+const PEOPLE_EVERY := 0.05
+## Seconds between the teammates' columns on the map (Protocol.MATES).
+const MATES_EVERY := 0.5
+## Bytes a frame may hold going out (the chunks of С3.2 are large), and coming in (a
+## client sends only small messages: a bigger one is not taken).
+const BUFFER := 4 << 20
+const INBOUND := 256 << 10
+## Connections that have not said hello yet, at most, and from one address at most. All
+## of a tunnel's come from this machine, so its own address has no limit of its own (a few
+## silent sockets would shut every newcomer out: 2026-11-27 audit NET-2); once PENDING_MAX
+## wait, the oldest of them is put out to make room for the new one.
+const PENDING_MAX := 16
+const PENDING_PER_ADDRESS := 4
+## Messages a connection may send a second, and in a burst: more are not read, and one
+## that keeps sending past it (FLOOD_KICK seconds' worth refused) is put out.
+const MSG_RATE := 300.0
+const MSG_BURST := 600.0
+const FLOOD_KICK := 3.0
+## Wrong passwords from one address in PASSWORD_WINDOW seconds before a new player from
+## it waits that long (one with a key the server knows comes in all the same); new
+## players (no key the server knows) in NEW_WINDOW seconds at most.
+const PASSWORD_TRIES := 8
+const PASSWORD_WINDOW := 60.0
+## How often the records of wrong passwords and of flags are rid of the old (_prune), seconds.
+const PRUNE_EVERY := 60.0
+const NEW_PLAYERS := 10
+const NEW_WINDOW := 60.0
+## Names only the server goes by (lower case): a player may not take them.
+const RESERVED_NAMES := ["сервер", "server", "admin", "админ", "система", "system"]
+## How the keys of the server's own bots begin (add_bot): made of their numbers, not
+## secrets, so a hello may not come with one.
+const BOT_KEY := "bot:"
+## What begins a key kept as its hash in `access` (kept).
+const KEPT := "h:"
+## Why one was not let in (Protocol.WHY_*), as the hosts are told it (_note).
+const WHY_NOTES := {Protocol.WHY_VERSION: "[another_version_of_the_game]", Protocol.WHY_PASSWORD: "[wrong_password]",
+	Protocol.WHY_FULL: "[server_is_full]", Protocol.WHY_NAME: "[a_name_is_required]",
+	Protocol.WHY_BANNED: "[on_the_ban_list]", Protocol.WHY_LIST: "[not_on_the_list_of]",
+	Protocol.WHY_TAKEN: "[the_name_is_taken]"}
+## What may give a command (command): a host (`op`), an owner (the player who made the
+## server in the game) and the terminal or the host's window, each able to do all the
+## one before can; and the commands each needs (COMMANDS, the one place they are named).
+enum { ROLE_PLAYER, ROLE_HOST, ROLE_OWNER, ROLE_CONSOLE }
+const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "kick": ROLE_HOST, "give": ROLE_HOST,
+	"tp": ROLE_HOST, "ban": ROLE_HOST, "unban": ROLE_HOST, "bans": ROLE_HOST, "whitelist": ROLE_HOST,
+	"hosts": ROLE_HOST, "help": ROLE_HOST, "?": ROLE_HOST, "security": ROLE_HOST, "reload": ROLE_HOST,
+	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER,
+	# Who may put their own mods on the server from the editor (may_author).
+	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
+	# Any player on a playtest server (Config.playtest), a host elsewhere (TestCommands).
+	"test": ROLE_PLAYER}
+## Lines the security log keeps (security), and seconds between two lines of one kind
+## about one player (the others are counted into the next).
+const SECURITY_KEPT := 500
+const SECURITY_EVERY := 10.0
+## Letters a name may have.
+const NAME_MAX := 24
+## The codes a connection is closed with: 1000 the client's own goodbye, 1001 the
+## server stopping, 4000 refused at hello (or no hello), 4001 kicked by the host, 4002
+## the same player came in again elsewhere.
+const CLOSE_STOP := 1001
+const CLOSE_REFUSED := 4000
+const CLOSE_KICKED := 4001
+const CLOSE_ELSEWHERE := 4002
+## 4003: put out for sending far more than a client does.
+const CLOSE_FLOOD := 4003
+
+## Polls a close waits after the last message sent, so the message goes first: a close
+## frame goes before the data queued (wslay sends control frames first).
+const CLOSE_AFTER := 2
+
+
+## A connection: a socket, and the player on it once welcomed.
+class Peer extends RefCounted:
+	var ws: WebSocketPeer
+	var since: float
+	var address := ""
+	var account: Account
+	## A close asked for (see close_after), in this many polls.
+	var close_code := 0
+	var close_reason := ""
+	var close_in := 0
+	## Messages it may still send now (MSG_RATE), when that was counted, and how many
+	## past it were not read lately.
+	var tokens := MSG_BURST
+	var tokens_at := -1.0
+	var refused := 0.0
+	## Its HELLO was right but for the mods' files (Protocol.WHY_MODS): it may ask for them
+	## before it says hello again.
+	var fetching := false
+	## When it last asked for some, or was sent some.
+	var fetched_at := 0.0
+	## The mods' files it asked for (ContentHost.Feed), null until it asks.
+	var feed: ContentHost.Feed
+
+	## Closes the socket after what was sent went out.
+	func close_after(code: int, reason: String) -> void:
+		if close_code == 0:
+			close_code = code
+			close_reason = reason
+			close_in = CLOSE_AFTER
+
+
+## A player known to the server: their key, their character (the link) and the
+## connection they are on, if any.
+class Account extends RefCounted:
+	var id := 0
+	var name := ""
+	var key := ""
+	var link: PlayerLink
+	var peer: Peer
+	## When the connection was lost, and how long the character waits.
+	var left_at := -1.0
+	var linger := LINGER
+	## A bot played by the server itself (ServerBot, add_bot): no connection, never left
+	## to linger and go.
+	var bot := false
+
+
+var session
+var config: Config
+## The save (ServerStore), null for a world not saved.
+var store
+## What the welcome tells of the world: seed, settings, mods, materials, spawn.
+var world_info := {}
+## The mods' files the world plays with, for the games that lack them (decision 189).
+var content: ContentHost
+var tcp := TCPServer.new()
+var peers: Array[Peer] = []
+## The accounts by key.
+var accounts := {}
+var next_id := 1
+var listening := false
+## The animals were let into the world (with the first player: they come around people).
+var wild := false
+## Stop was asked: the connections are being closed (done tells when they are).
+var stopping := false
+## Lines for the terminal (the server's scene prints them).
+var lines: Array[String] = []
+## Who may come in, kept in the world's save (ServerStore.ACCESS): the keys blocked
+## (with the name each had), the names blocked (lower case), whether only the names on
+## the list are let in, the list (lower case), and the keys of the hosts (who may give
+## commands in the chat) with the name each had.
+## The owners (keys → names) may also op and deop and stop the server (COMMANDS); the
+## names on the list come in with the key they first came with (`listed_keys`, name →
+## key), so nobody else gets in by typing a name on it. A key is kept as its hash
+## (kept), never itself: whoever reads the world's folder learns nobody's key.
+## The authors (keys → names, `author` of the owner) may put their own mods on the server
+## from the content editor (may_author), with no command of a host.
+var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "listed": [], "hosts": {},
+	"owners": {}, "listed_keys": {}, "authors": {}}
+## What looked wrong, newest last ({"at", "id", "name", "what", "detail", "level"}), and
+## when each kind about each player was last written (SECURITY_EVERY) with how many since.
+var security_log: Array = []
+## Does «/test <rest>» for one of a role (TestCommands.command), its answer.
+var test_command: Callable
+var _flag_at := {}
+## Wrong passwords by address: the times of the last ones; the times new players came.
+var _wrong := {}
+## When _flag_at and _wrong were last rid of what is past their windows (_prune).
+var _pruned_at := -INF
+var _new_at: Array[float] = []
+## The rules of play the players were last told (flush).
+var _rules_sent := {}
+
+
+func _init(s, cfg: Config, info: Dictionary) -> void:
+	session = s
+	config = cfg
+	world_info = info
+	content = ContentHost.new(Content.ROOT, info.get("mods", []))
+
+## The players in the world: their accounts, by id.
+func players() -> Array:
+	var out: Array = accounts.values()
+	out.sort_custom(func(a: Account, b: Account) -> bool: return a.id < b.id)
+	return out
+
+## Players connected now.
+func online() -> int:
+	var n := 0
+	for key in accounts:
+		if accounts[key].peer != null:
+			n += 1
+	return n
+
+## The item meant by `what`: its id, the part after the colon, or its name.
+static func _item(what: String) -> String:
+	var id := Items.canon(what)
+	if Items.has(id):
+		return id
+	for i: String in Items.IDS:
+		if i.get_slice(":", 1) == what or Lang.t(Items.title(i)).to_lower() == what.to_lower().replace("_", " "):
+			return i
+	return ""
+
+## Every connection is closed (after stop, over a few polls).
+func done() -> bool:
+	for peer in peers:
+		if peer.ws.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+			return false
+	return true
+
+## Whether two words are the same, compared in a time that does not tell how much of
+## them matched.
+static func _same(a: String, b: String) -> bool:
+	var x := a.sha256_buffer()
+	var y := b.sha256_buffer()
+	var d := 0
+	for i in x.size():
+		d |= x[i] ^ y[i]
+	return d == 0
+
+## Connections that have not said hello (from `address`; "" any).
+func _pending(address := "") -> int:
+	var n := 0
+	for p in peers:
+		if p.account == null and p.close_code == 0 and not p.fetching and (address == "" or p.address == address):
+			n += 1
+	return n
+
+## The connection that has waited longest without a hello (one is, see _pending).
+func _oldest_pending() -> Peer:
+	var oldest: Peer = null
+	for p in peers:
+		if p.account == null and p.close_code == 0 and not p.fetching and (oldest == null or p.since < oldest.since):
+			oldest = p
+	return oldest
+
+## The connections taking the mods' files before a hello (Peer.fetching), from `address`
+## ("" any).
+func _fetching(address := "") -> int:
+	var n := 0
+	for p in peers:
+		if p.account == null and p.close_code == 0 and p.fetching and (address == "" or p.address == address):
+			n += 1
+	return n
+
+## Whether `address` is this machine's (a tunnel's connections all come from it).
+static func _local(address: String) -> bool:
+	return address in ["127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"]
+
+func _find(what: String) -> Account:
+	for key in accounts:
+		var a: Account = accounts[key]
+		if a.name == what or str(a.id) == what:
+			return a
+	return null
+
+func _say(text: String) -> void:
+	lines.append(text)
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
