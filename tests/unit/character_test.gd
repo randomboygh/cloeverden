@@ -866,13 +866,14 @@ func _test_graves() -> void:
 	var camp := Placed.new()
 	camp.world = w
 	camp.read_footprints()
-	_check(Items.grave() != "", "core has a cross")
+	_check(Items.graves().size() >= 4, "core has four kinds of graves")
 	var g := {"name": "Ёж\u202e", "cause": "cold", "day": 7, "days": 2.25, "life": {"walked": 3200.0, "trees": 14.0, "dug": 3.0, "jumps": 40.0}}
 	var at := Vector3(5.5, 1.0, 5.5) * WorldData.CELL
 	var e: Dictionary = camp.put_grave(at, g)
 	_check(not e.is_empty() and e.cell == Vector3i(5, 1, 5) and Placed.is_grave(e) and not Placed.is_sign(e),
 		"a cross stands in the sack's cell")
 	_check(e.grave.name == "Ёж" and e.grave.day == 7 and e.grave.life.trees == 14.0, "it keeps who died, the name made safe (%s)" % [e.grave])
+	_check(e.item in Items.graves() and e.turn == 0, "a grave of one of the kinds, facing the camera (%s, %s)" % [e.item, e.turn])
 	var other: Dictionary = camp.put_grave(at, {})
 	_check(not other.is_empty() and other.cell != e.cell and absi(other.cell.x - 5) <= 1 and absi(other.cell.z - 5) <= 1
 		and other.cell.y == 1, "a second one stands beside it (%s)" % [other.get("cell")])

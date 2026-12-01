@@ -225,15 +225,18 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 	return true
 
 
-## Sets a cross (the first item with `grave`; none without one) down where a death's sack
+## Sets a grave (one of the items with `grave` by chance: a cross, a headstone, a cairn;
+## none without one) facing the camera's first turn (south) down where a death's sack
 ## lay at `at` (world units), saying who died there (`grave`, Character.grave_of): in the
 ## sack's cell, or the nearest free one within GRAVE_REACH (at its level, one up, one
 ## down) that is air on solid ground, no other thing or light there and none of the bodies
-## of `people` in it; nowhere when there is none. Returns the cross, or {}.
+## of `people` in it; nowhere when there is none. Returns the grave, or {}. The ones
+## already standing keep their look.
 func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary:
-	var item := Items.grave()
-	if item == "":
+	var kinds := Items.graves()
+	if kinds.is_empty():
 		return {}
+	var item: String = kinds[randi() % kinds.size()]
 	var home := Vector3i((at / CELL).floor())
 	for r in GRAVE_REACH + 1:
 		for dy: int in [0, 1, -1]:
@@ -243,7 +246,7 @@ func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary
 						continue
 					var c := home + Vector3i(dx, dy, dz)
 					if _grave_fits(c, people):
-						var e := put(item, c, null, true, -1.0, null, randi() % 4, false, "", grave)
+						var e := put(item, c, null, true, -1.0, null, 0, false, "", grave)
 						world.note_edit(c.x, c.z)
 						return e
 	return {}

@@ -25,6 +25,9 @@
 "[core.items.rot]": "Гниль"
 "[core.items.grave]": "Хрест"
 "[core.items.grave.about]": "Стоїть там, де лежав мішок померлого гравця. Підійди — прочитаєш, хто тут загинув."
+"[core.items.grave_stone_cross]": "Кам’яний хрест"
+"[core.items.grave_headstone]": "Надгробний камінь"
+"[core.items.grave_cairn]": "Купа каміння"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Повітря"

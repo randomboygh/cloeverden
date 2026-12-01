@@ -752,6 +752,7 @@ const SHOTS := {
 	"ground-house-shelf": {"time": 0.42, "season": 1, "at": [70, -43], "hide": ["chunks: grass"],
 		"hang": [["tools:wall_shelf", 68, -48], ["tools:wall_hide", 72, -48]]},
 	# The snowman (2026-11-23) on two by two cells in a snowy meadow, grass hidden, and the stages it melts in.
+	"graves": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["core:grave", [-3.0, -5.0]], ["core:grave_stone_cross", [-1.0, -5.0]], ["core:grave_headstone", [1.0, -5.0]], ["core:grave_cairn", [3.0, -5.0]]]},
 	"snowman": {"time": 0.42, "season": 3, "snow": 0.6, "find": "meadow", "hide": ["chunks: grass"], "put": [["plants:snowman", [-1.0, -3.0]]]},
 	"snowman-melting": {"time": 0.42, "season": 3, "snow": 0.6, "find": "meadow", "hide": ["chunks: grass"], "put": [["plants:snowman", [-3.0, -3.0], 0.0],
 		["plants:snowman", [3.0, -3.0], 0.3], ["plants:snowman", [3.0, 3.0], 0.55], ["plants:snowman", [-3.0, 3.0], 0.8]]},

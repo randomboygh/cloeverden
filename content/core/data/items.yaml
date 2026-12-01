@@ -76,3 +76,36 @@
   furniture: true
   grave: true
   source: special
+- id: grave_stone_cross
+  title: "[core.items.grave_stone_cross]"
+  description: "[core.items.grave.about]"
+  weight: 2.0
+  stack: 1
+  icon: grave_stone_cross
+  model: grave_stone_cross
+  prop: grave_stone_cross
+  furniture: true
+  grave: true
+  source: special
+- id: grave_headstone
+  title: "[core.items.grave_headstone]"
+  description: "[core.items.grave.about]"
+  weight: 2.0
+  stack: 1
+  icon: grave_headstone
+  model: grave_headstone
+  prop: grave_headstone
+  furniture: true
+  grave: true
+  source: special
+- id: grave_cairn
+  title: "[core.items.grave_cairn]"
+  description: "[core.items.grave.about]"
+  weight: 2.0
+  stack: 1
+  icon: grave_cairn
+  model: grave_cairn
+  prop: grave_cairn
+  furniture: true
+  grave: true
+  source: special

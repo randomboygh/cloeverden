@@ -25,6 +25,9 @@
 "[core.items.rot]": "Çürük"
 "[core.items.grave]": "Haç"
 "[core.items.grave.about]": "Ölen bir oyuncunun çuvalının durduğu yerde durur. Burada kimin öldüğünü okumak için yaklaş."
+"[core.items.grave_stone_cross]": "Taş haç"
+"[core.items.grave_headstone]": "Mezar taşı"
+"[core.items.grave_cairn]": "Taş yığını"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Hava"

@@ -110,13 +110,14 @@ static func with_prop(kind: String) -> String:
 	return _first("prop", kind)
 
 
-## The id of the first item with `grave` (the cross set where a death's sack was,
-## Placed.put_grave), "" for none.
-static func grave() -> String:
+## The ids of the items with `grave` (the marks set where a death's sack was: crosses,
+## headstones, cairns, Placed.put_grave), in load order; empty for none.
+static func graves() -> Array[String]:
+	var out: Array[String] = []
 	for id in IDS:
 		if BY_ID[id].get("grave", false):
-			return id
-	return ""
+			out.append(id)
+	return out
 
 
 ## The id of the first item used as a `tool` of `kind` (an axe, a pickaxe), "" for none.

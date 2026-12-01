@@ -118,8 +118,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return signpost()
 		"notice_board":
 			return notice_board()
-		"grave":
-			return grave_cross()
+		"grave", "grave_stone_cross", "grave_headstone", "grave_cairn":
+			return grave(model)
 	return FurnitureArt.prop(kind)
 
 
@@ -690,6 +690,107 @@ static func grave_cross() -> VoxelModel:
 		for y in [8, 9]:
 			m.set_voxel(Vector3i(x, y, 4), wood * (1.08 if y == 9 else 0.92))
 			m.set_voxel(Vector3i(x, y, 3), dark)
+	return m
+
+
+## The marks the world sets where someone died (Placed.put_grave), by the item's `model`: the
+## wooden cross (`grave`), the stone cross, the headstone, the cairn; the wooden cross for
+## another name.
+static func grave(model: String) -> VoxelModel:
+	match model:
+		"grave_stone_cross":
+			return grave_stone_cross()
+		"grave_headstone":
+			return grave_headstone()
+		"grave_cairn":
+			return grave_cairn()
+	return grave_cross()
+
+
+## The grey of a grave's stones, a little different voxel by voxel (`p`), lighter at
+## `lift` and with a voxel of moss now and then where `moss` is true.
+static func _grave_stone(p: Vector3i, lift := 1.0, moss := false) -> Color:
+	var stone := Color(0.47, 0.47, 0.46)
+	var h := (p.x * 7 + p.y * 13 + p.z * 5) % 11
+	if moss and h == 3:
+		return Color(0.42, 0.5, 0.3)
+	return stone * lift * (0.92 if h % 3 == 0 else (1.05 if h % 3 == 1 else 1.0))
+
+
+## A stone cross on one cell, facing south: a two-step plinth, a square shaft a cell and a
+## quarter high, thick arms near its top, a little moss low down.
+static func grave_stone_cross() -> VoxelModel:
+	var m := VoxelModel.new()
+	for z in range(1, 7):
+		for x in range(1, 7):
+			m.set_voxel(Vector3i(x, 0, z), _grave_stone(Vector3i(x, 0, z), 0.85, true))
+	for z in range(2, 6):
+		for x in range(2, 6):
+			m.set_voxel(Vector3i(x, 1, z), _grave_stone(Vector3i(x, 1, z), 0.95, true))
+	for y in range(2, 11):
+		for z in [3, 4]:
+			for x in [3, 4]:
+				var p := Vector3i(x, y, z)
+				m.set_voxel(p, _grave_stone(p, 1.08 if z == 4 else 0.9, y < 4))
+	for x in [1, 2, 5, 6]:
+		for y in [7, 8]:
+			for z in [3, 4]:
+				var p := Vector3i(x, y, z)
+				m.set_voxel(p, _grave_stone(p, (1.12 if y == 8 else 1.0) * (1.0 if z == 4 else 0.85)))
+	return m
+
+
+## A headstone on one cell, facing south: a rounded slab two voxels thick at the back of
+## the cell with a cross cut into its face, a low mound of earth before it.
+static func grave_headstone() -> VoxelModel:
+	var m := VoxelModel.new()
+	var earth := Color(0.38, 0.29, 0.2)
+	var cut := Color(0.24, 0.24, 0.26)
+	for z in range(4, 8):
+		for x in range(2, 6):
+			m.set_voxel(Vector3i(x, 0, z), earth * (0.9 if (x + z) % 3 == 0 else 1.0))
+	for y in range(0, 10):
+		for x in range(1, 7):
+			# The top rounded: the corners cut away on the last row.
+			if y == 9 and (x == 1 or x == 6):
+				continue
+			for z in [2, 3]:
+				var p := Vector3i(x, y, z)
+				m.set_voxel(p, _grave_stone(p, (1.08 if z == 3 else 0.88) * (1.06 if y >= 8 else 1.0), y < 2))
+	# The cross cut into the face.
+	for y in range(3, 8):
+		m.set_voxel(Vector3i(3, y, 3), cut)
+		m.set_voxel(Vector3i(4, y, 3), cut)
+	m.set_voxel(Vector3i(2, 6, 3), cut)
+	m.set_voxel(Vector3i(5, 6, 3), cut)
+	return m
+
+
+## A cairn on one cell: a heap of stones of a few greys and browns, wide at the foot,
+## each stone two voxels square, a long flat one on top.
+static func grave_cairn() -> VoxelModel:
+	var m := VoxelModel.new()
+	var greys := [Color(0.5, 0.5, 0.48), Color(0.41, 0.41, 0.41), Color(0.52, 0.47, 0.41), Color(0.37, 0.36, 0.35),
+			Color(0.46, 0.44, 0.4)]
+	# Each layer: [height, the first and last voxel across both ways, the offset of its stones].
+	var layers := [[0, 0, 7, 0], [1, 1, 6, 1], [2, 1, 6, 0], [3, 2, 5, 1], [4, 2, 5, 0], [5, 3, 4, 1]]
+	for l: Array in layers:
+		var y: int = l[0]
+		var lo: int = l[1]
+		var hi: int = l[2]
+		var off: int = l[3]
+		for z in range(lo, hi + 1):
+			for x in range(lo, hi + 1):
+				# The corners of the lowest layers left out: a round heap.
+				if y < 2 and (x == lo or x == hi) and (z == lo or z == hi):
+					continue
+				var i := ((x + off) / 2 * 3 + (z + off) / 2 * 7 + y * 2) % greys.size()
+				var edge := (x + off) % 2 == 0 and (z + off) % 2 == 0
+				var grey: Color = greys[i]
+				m.set_voxel(Vector3i(x, y, z), grey * (0.9 if edge else 1.0) * (1.0 + y * 0.03))
+	for x in range(2, 6):
+		m.set_voxel(Vector3i(x, 6, 4), Color(0.5, 0.49, 0.47) * (1.05 if x % 2 == 0 else 1.0))
+		m.set_voxel(Vector3i(x, 6, 3), Color(0.5, 0.49, 0.47) * 0.95)
 	return m
 
 

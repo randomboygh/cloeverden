@@ -25,6 +25,9 @@
 "[core.items.rot]": "Podredumbre"
 "[core.items.grave]": "Cruz"
 "[core.items.grave.about]": "Está donde yacía el saco de un jugador muerto. Acércate para leer quién murió aquí."
+"[core.items.grave_stone_cross]": "Cruz de piedra"
+"[core.items.grave_headstone]": "Lápida"
+"[core.items.grave_cairn]": "Montón de piedras"
 
 # content/core/data/materials.yaml
 "[core.materials.air]": "Aire"

@@ -14,15 +14,15 @@ content/core/
   mod.yaml               id: core, name, version, api
   README.md              this file
   data/materials.yaml    the engine's five cells; the order sets the cell numbers, air first
-  data/items.yaml        the campfire (prop: campfire, fire: true), rot, the cross in place of a vanished death bag
-                         (grave: true); the header here also describes all the item fields
+  data/items.yaml        the campfire (prop: campfire, fire: true), rot, the graves in place of a vanished death bag
+                         (grave: true: wooden and stone crosses, a headstone, a cairn); the header here also describes all the item fields
   data/creatures.yaml    the human (the player)
   data/starts.yaml       the start of a new world: the skills of the hands, the bag, the camp at the spawn point
   data/eras.yaml         the eras of progress 0–3
   data/skills.yaml       the character's nine skills (decision 164)
   sprites/               the character (player.yaml: layout of the sheets, the hands' work), the bundle in the hand
-  icons/, textures/      icons of the campfire, rot and cross, textures of core's cells
-  models/                the cross's model (grave.png, tools/make_models.gd -- grave)
+  icons/, textures/      icons of the campfire, rot and graves, textures of core's cells
+  models/                the graves' models (grave.png painted by hand; grave_*.png by tools/make_models.gd -- <model>)
 ```
 
 Core has no bundle folders: it is a single entry in the world's set (`core`).
