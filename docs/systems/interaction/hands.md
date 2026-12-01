@@ -81,10 +81,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   shore; on screen one sitting in a vessel is the frame `sit`, a rower on the move — `row` (`player.gd`; its
   frames drawn whole, the fists on the oars' handles: `tools/art/player_row_art.gd`), the
   boat's oars (`oars` 2 of the item: they come with the boat, no item of their own) swing in time in
-  `boats.gd` (`stroke`, `ROW_PERIOD`), at each stroke splashes at the blades and a plash (`_dip`); a raft
+  `boats.gd` (`stroke`, `ROW_PERIOD`), at each stroke rings and a few drops at the blades (`WaterEffects.splash` `DROPS`) and a plash (`_dip`); a raft
   (`oars` 1) is paddled with one short oar drawn in the figure's frames (`paddle`, a stroke on each side by
-  turns, `Boats.paddle_stroke`, splashes at the side `_dip_paddle`), behind the stern of a moving vessel a
-  wake (`Effects.wake`); the jump button afloat (`Character.jump_off` on the client, the request
+  turns, `Boats.paddle_stroke`, splashes at the side `_dip_paddle`), from the bow of a moving vessel
+  waves spread in a wedge along the way it went (`Boats._trail`, `WaterEffects.boat_wakes`, `water.gdshader`
+  `boat_waves`); the jump button afloat (`Character.jump_off` on the client, the request
   `vessel_jump`, `jump_off`, answer 3 of the backlog) leaps off onto the shore near (`jump_spot`: ahead as
   `ashore_spot`, else dry ground or the shallows within `JUMP_SHORE` columns, `_wade_at`) or into open water
   `JUMP_OUT` cells off, the vessel left moored; the client draws the move as a leap (`Player.leap_from`);

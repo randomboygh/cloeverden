@@ -879,6 +879,10 @@ const SHOTS := {
 	"raft-paddle": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "keys": [KEY_D], "key_frames": 40, "frames_every": 16, "frames_ms": 125, "hide": ["chunks: grass"]},
 	# Paddled out south, the jump button leaps off the raft into the water, the game at a quarter of its pace.
 	"raft-jump": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "keys": [KEY_S], "key_frames": 90, "press": [KEY_SPACE], "slow": 0.25, "frames_every": 14, "frames_ms": 120, "hide": ["chunks: grass"]},
+	# Rowing the boat south, then west: the waves spreading in a wedge behind it, the oars' rings and drops.
+	"boat-wake": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "keys": [KEY_S], "key_frames": 60, "frames_every": 16, "frames_ms": 150, "hide": ["chunks: grass"]},
+	# A jump in a puddle after rain: drops thrown out low to the sides, the game at half its pace.
+	"puddle-jump": {"time": 0.42, "season": 1, "weather": "clear", "puddles": 1.0, "after_rain": 1.0, "puddle": true, "press": [KEY_SPACE], "slow": 0.25, "frames_every": 24, "frames_ms": 100, "hide": ["chunks: grass"]},
 	"boat-row-e": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "keys": [KEY_D]},
 	"grove": {"time": 0.42, "season": 1, "grove": true},
 	"grove-autumn": {"time": 0.42, "season": 2, "grove": true},

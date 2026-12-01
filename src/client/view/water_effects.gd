@@ -21,11 +21,30 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
+const Grass := preload("res://src/shared/world/grass.gd")
+const RoofMap := preload("res://src/client/world/roof_map.gd")
 
 const PX := 1.0 / 16.0
 const CELL := WorldData.CELL
-## Rings and splashes at once (emitters used in turn).
-const RINGS := 6
+## Rings and splashes at once (emitters used in turn): enough for a boat's two oars a
+## stroke and the bodies round them.
+const RINGS := 10
+## The splashes (splash): RING rings only (one wading, swimming); DROPS a few drops
+## besides (an oar's blade going in); BIG drops thrown up (a fish, a thing landing, a
+## fall); DEEP a jump into deep water, the drops more, higher and wider; SIDE drops
+## thrown out low to the sides (landing in shallow water or a puddle after rain).
+enum {RING, DROPS, BIG, DEEP, SIDE}
+## Each splash's [slowest and fastest throw (world units a second), spread (degrees),
+## how long they fly (seconds)], by kind (RING none).
+const SPLASHES := {
+	DROPS: [0.6, 1.0, 30.0, 0.4],
+	BIG: [1.0, 2.0, 35.0, 0.55],
+	DEEP: [1.8, 3.0, 28.0, 0.8],
+	SIDE: [1.1, 1.7, 80.0, 0.45],
+}
+## How many drops a splash throws: DROPS few, the others many.
+const SMALL_DROPS := 7
+const SPLASH_DROPS := 20
 ## How far from the middle of the view (screen-plane units) a fish may jump, and the
 ## seconds between two jumps.
 const FISH_REACH := 12.0
@@ -41,8 +60,15 @@ const SWIM_RING := 1.1
 const WAKE_STEP := 0.4
 const WAKE_POINTS := 8
 const WAKE_LIFE := 2.2
-## Falling this fast (world units a second) into the water splashes.
+## The wakes of this many vessels at once (water.gdshader `boat_wake`, WAKE_POINTS each).
+const BOAT_WAKES := 2
+## Falling this fast (world units a second) into the water splashes, or onto the bed of
+## shallow water or a puddle; water deeper than SPLASH_DEEP (world units) takes the
+## bigger splash of a jump into deep water.
 const SPLASH_FALL := 3.0
+const SPLASH_DEEP := 0.6
+## The points round the feet (world units) any of which in a puddle splashes it.
+const PUDDLE_FEET: Array[Vector2] = [Vector2.ZERO, Vector2(0.12, 0.0), Vector2(-0.12, 0.0), Vector2(0.0, 0.12), Vector2(0.0, -0.12)]
 ## The steam: emitter spots looked for again when the view moved this far, from this many
 ## columns; it rises at this many degrees and below in full, none over STEAM_MILD.
 const STEAM_MOVE := 4.0
@@ -82,6 +108,7 @@ const STEAM_PART := "effects: steam over water"
 const GLINTS_PART := "effects: lights glittering on water"
 const MIRRORS_PART := "effects: reflections in water"
 const WAVES_PART := "effects: waves on water"
+const BOAT_WAKES_PART := "effects: waves behind boats"
 var hidden := {}
 
 var game
@@ -90,6 +117,7 @@ var fx
 var level := 2
 var _rings: Array[CPUParticles3D] = []
 var _splashes: Array[CPUParticles3D] = []
+var _small: Array[CPUParticles3D] = []
 var _ring_next := 0
 var _fish_in := 2.0
 ## Each one watched (by key): {"was": [in water, swimming], "fall": the speed it fell,
@@ -142,7 +170,7 @@ func _ready() -> void:
 ## The parts of the picture this draws, for «Что рисуется»: [name, Callable(hide)].
 func parts() -> Array:
 	var out := []
-	for name: String in [RINGS_PART, STEAM_PART, GLINTS_PART, MIRRORS_PART, WAVES_PART]:
+	for name: String in [RINGS_PART, STEAM_PART, GLINTS_PART, MIRRORS_PART, WAVES_PART, BOAT_WAKES_PART]:
 		out.append([name, func(hide: bool) -> void:
 			if hide:
 				hidden[name] = true
@@ -157,7 +185,7 @@ func _on(part: String) -> bool:
 
 ## Steps the effects by `delta` seconds (`sky` Sky, `clock` Clock).
 func update(delta: float, sky, clock, indoor: bool) -> void:
-	_puddles = 0.0 if clock == null or clock.season == Clock.WINTER else clock.puddles
+	_puddles = 0.0 if clock == null or clock.season == Clock.WINTER or clock.snow > 0.0 else clock.puddles
 	_watch_bodies(delta)
 	_fish(delta)
 	# The steam and the glints change slowly: looked at a few times a second.
@@ -222,9 +250,17 @@ func water_top(x: int, z: int, y := 1 << 20) -> float:
 ## `big` with a splash of drops thrown up (a fall, a jump of a fish, a thing landing).
 ## Nothing where there is no open water.
 func ring(at: Vector3, big := false) -> void:
+	splash(at, BIG if big else RING)
+
+
+## A splash of kind `kind` (RING, DROPS, BIG, DEEP, SIDE) at world point `at` on the
+## water's surface, its height found; or on a puddle whose top is `top` (world units).
+## Nothing where there is no open water and no `top`.
+func splash(at: Vector3, kind: int, top := -INF) -> void:
 	if not _on(RINGS_PART):
 		return
-	var top := water_top(floori(at.x / CELL), floori(at.z / CELL), floori(at.y / CELL))
+	if top == -INF:
+		top = water_top(floori(at.x / CELL), floori(at.z / CELL), floori(at.y / CELL))
 	if top == -INF:
 		return
 	if _rings.size() < RINGS:
@@ -243,35 +279,72 @@ func ring(at: Vector3, big := false) -> void:
 		r.color_ramp = fx._ramp([Color(0.86, 0.94, 0.96, 0.85), Color(0.8, 0.9, 0.94, 0.5), Color(0.8, 0.9, 0.94, 0.0)])
 		(r.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
 		_rings.append(r)
-		var s: CPUParticles3D = fx._emitter(12, 0.55, Vector2(PX, PX), 1.0)
-		fx.remove_child(s)
-		add_child(s)
-		s.one_shot = true
-		s.explosiveness = 0.9
-		s.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		s.emission_sphere_radius = 0.08
-		s.direction = Vector3.UP
-		s.spread = 35.0
-		s.initial_velocity_min = 1.0
-		s.initial_velocity_max = 2.0
-		s.gravity = Vector3(0.0, -9.0, 0.0)
-		s.color_ramp = fx._ramp([Color(0.95, 0.98, 1.0), Color(0.82, 0.92, 0.97), Color(0.7, 0.84, 0.92, 0.6)])
-		(s.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
-		_splashes.append(s)
+		_splashes.append(_drops_emitter(SPLASH_DROPS))
+		_small.append(_drops_emitter(SMALL_DROPS))
 	var r := _rings[_ring_next]
-	var s := _splashes[_ring_next]
+	var s := _small[_ring_next] if kind == DROPS else _splashes[_ring_next]
 	_ring_next = (_ring_next + 1) % RINGS
 	var light := _light()
 	var surface := Vector3(at.x, top + 0.02, at.z)
-	r.initial_velocity_min = 0.75 if big else 0.45
+	r.initial_velocity_min = 0.75 if kind == BIG or kind == DEEP else (0.6 if kind == SIDE else 0.45)
 	r.initial_velocity_max = r.initial_velocity_min
 	(r.mesh as QuadMesh).material.set_shader_parameter("light", light)
 	r.position = surface
 	r.restart()
-	if big:
+	if SPLASHES.has(kind):
+		var k: Array = SPLASHES[kind]
+		s.initial_velocity_min = k[0]
+		s.initial_velocity_max = k[1]
+		s.spread = k[2]
+		s.lifetime = k[3]
+		# Thrown to the sides: from a little ring round the feet, none straight up.
+		s.emission_sphere_radius = 0.18 if kind == SIDE else (0.14 if kind == DEEP else 0.08)
+		s.flatness = 0.0
 		(s.mesh as QuadMesh).material.set_shader_parameter("light", light)
 		s.position = surface
 		s.restart()
+
+
+## Whether a puddle after rain stands under feet at world point `at`: the patches
+## world.gdshader draws (its noise, a little deeper in the low cells), on open level
+## ground that keeps water (the roof map's NO_PUDDLE), looked at round the feet.
+func puddle_at(at: Vector3) -> bool:
+	if _puddles <= 0.0 or game.world == null:
+		return false
+	var c := Vector3i((at / CELL).floor())
+	var land := _land_top(c.x, c.z, c.y)
+	if land == -INF or absf(land - at.y) > 0.3 or game.world.roof_level(c.x, c.z) > c.y:
+		return false
+	var roof = game.roof
+	if roof != null and roof.image != null \
+			and roundi(roof.image.get_pixel(c.x & RoofMap.MASK, c.z & RoofMap.MASK).g * 255.0) & RoofMap.NO_PUDDLE != 0:
+		return false
+	var around := 0.0
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var t := _land_top(c.x + d.x, c.z + d.y, c.y + 1)
+		around += (t if t != -INF else land) * 0.25
+	var low := clampf((around - land) / CELL, 0.0, 1.0) * 0.1
+	var edge := 1.0 - 0.24 * sqrt(_puddles)
+	for off: Vector2 in PUDDLE_FEET:
+		if Grass.ground_patch((Vector2(at.x, at.z) + off) * 2.2, 17.0) + low > edge:
+			return true
+	return false
+
+
+## An emitter of `amount` drops thrown up from the water (splash).
+func _drops_emitter(amount: int) -> CPUParticles3D:
+	var s: CPUParticles3D = fx._emitter(amount, 0.55, Vector2(PX, PX), 1.0)
+	fx.remove_child(s)
+	add_child(s)
+	s.one_shot = true
+	s.explosiveness = 0.9
+	s.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	s.emission_sphere_radius = 0.08
+	s.direction = Vector3.UP
+	s.gravity = Vector3(0.0, -9.0, 0.0)
+	s.color_ramp = fx._ramp([Color(0.95, 0.98, 1.0), Color(0.82, 0.92, 0.97), Color(0.7, 0.84, 0.92, 0.6)])
+	(s.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
+	return s
 
 
 func _light() -> float:
@@ -297,9 +370,19 @@ func _watch_bodies(delta: float) -> void:
 		var at: Vector3 = fig.position
 		var st: Dictionary = _bodies.get(key, {"was": false, "walked": 0.0, "last": at, "fall": 0.0})
 		var wet: bool = b.water_depth > 0.0 or b.swimming
+		var deep: bool = b.swimming or b.water_depth > SPLASH_DEEP
 		var fall: float = (st.last.y - at.y) / maxf(delta, 0.001)
-		if wet and not st.was and maxf(fall, st.fall) > SPLASH_FALL:
-			ring(at + Vector3(0.0, 0.5, 0.0), true)
+		if fig == game.player:
+			# The player's own body knows how fast it falls (others are only seen moving).
+			fall = -b.velocity_y
+		if deep and not st.was and maxf(fall, st.fall) > SPLASH_FALL:
+			splash(at + Vector3(0.0, 0.5, 0.0), DEEP)
+		elif not deep and st.fall > SPLASH_FALL and fall < 0.5:
+			# Landed from a jump or a fall: in shallow water, or in a puddle after rain.
+			if wet:
+				splash(at + Vector3(0.0, 0.5, 0.0), SIDE)
+			elif puddle_at(at):
+				splash(at, SIDE, at.y)
 		if wet:
 			st.walked += Vector2(at.x - st.last.x, at.z - st.last.z).length()
 			if st.walked > (WADE_STEP if not b.swimming else SWIM_RING * 0.8):
@@ -314,6 +397,26 @@ func _watch_bodies(delta: float) -> void:
 	for key in _bodies.keys():
 		if not seen.has(key):
 			_bodies.erase(key)
+
+
+## The waves spreading behind the vessels going (Boats): for each of at most BOAT_WAKES,
+## the points of the way its bow went, newest (the bow now) first, [x, z, how strong,
+## the water's height] (water.gdshader `boat_wake`). An empty `list` clears them.
+func boat_wakes(list: Array) -> void:
+	var mat: ShaderMaterial = game.water_mat
+	if mat == null:
+		return
+	if not _on(BOAT_WAKES_PART):
+		list = []
+	if list.is_empty() and _set.get("boat_wake", false) == false:
+		return
+	_set["boat_wake"] = not list.is_empty()
+	var points := PackedVector4Array()
+	for i in BOAT_WAKES:
+		var trail: Array = list[i] if i < list.size() else []
+		for k in WAKE_POINTS:
+			points.append(trail[k] if k < trail.size() else Vector4(0.0, 0.0, 0.0, -1000.0))
+	mat.set_shader_parameter("boat_wake", points)
 
 
 ## The glowing plankton's wake along the way the player swam (water.gdshader

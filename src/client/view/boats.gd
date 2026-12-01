@@ -3,11 +3,14 @@ extends Node3D
 ## VESSEL, VESSEL_GONE): each its item's voxel model on the water, turned the way it last
 ## went, sliding to where the server last put it. The one the player sits in is drawn at
 ## the player's own body (its rower's place, or before the one carried, see
-## ActionsBoat.seat_at), so it never lags behind them. A vessel of `oars` 2 has two at its
+## ActionsBoat.seat_at), so it never lags behind them. One going leaves waves spreading
+## in a wedge from its bow (water.gdshader `boat_wake`, WaterEffects.boat_wakes) along
+## the way it went. A vessel of `oars` 2 has two at its
 ## oarlocks, swung in time with its rower's strokes (the `row` animation, see stroke)
 ## while it goes; one of `oars` 1 (a raft) is paddled with one short oar the rower holds
 ## (drawn in the figure's `paddle` frames, see paddle_stroke), its blade splashing on one
-## side and then the other. `game` is the Main node.
+## side and then the other, each blade going in with rings and a few drops
+## (WaterEffects.splash). `game` is the Main node.
 
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -16,7 +19,7 @@ const ActionsBoat := preload("res://src/shared/game/actions_boat.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
-const Mat := preload("res://src/shared/content/materials.gd")
+const WaterEffects := preload("res://src/client/view/water_effects.gd")
 
 const CELL := WorldData.CELL
 ## The model of a vessel sits this far under the feet of those in it (world units): its
@@ -39,9 +42,16 @@ const OAR_REST := 0.3
 ## a body sits to be its rower (world units).
 const GOING := 0.25
 const AT_OARS := 0.3
-## How far behind its middle a vessel's wake starts (cells), where along an oar its blade
-## splashes (voxels from the oarlock), and how loud the oars plash (Sound.play).
-const STERN := 1.3
+## How far before its middle a vessel's bow is (cells), where its wake starts; a point
+## of the wake's way is left every WAKE_STEP world units the bow goes, at most
+## WaterEffects.WAKE_POINTS, each fading out over WAKE_LIFE seconds; how strong the
+## wake at the bow is goes up and down with the vessel's going over WAKE_EASE seconds.
+const BOW := 0.9
+const WAKE_STEP := 0.8
+const WAKE_LIFE := 5.0
+const WAKE_EASE := 0.6
+## Where along an oar its blade splashes (voxels from the oarlock), and how loud the
+## oars plash (Sound.play).
 const OAR_BLADE := 12.0
 const OAR_PLASH := 0.35
 ## Where one oar paddled splashes: this far to the side of the vessel's middle and ahead
@@ -58,6 +68,8 @@ static var _benches := {}
 ## The voxels of a drop's model (VoxelProps.drop) a cell long.
 const DROP_VOXELS := 16
 var _oar_mesh: Mesh
+## Whether a wake was sent last (so the last one is cleared once).
+var _wakes_sent := false
 
 
 ## Where the stroke of the oars is now, 0 to 1: caught forward at 0, pulled through the
@@ -113,8 +125,9 @@ func take(r: Array) -> void:
 		node.layers = PixelView.LAYER_THINGS
 		_fit(node)
 		add_child(node)
+		var trail: Array[Vector4] = []
 		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0, "paddle": oars_of(r[1]) == 1,
-			"wake": game.effects.wake() if game.effects != null else null}
+			"trail": trail, "going": 0.0}
 		vessels[r[0]] = one
 	one.item = r[1]
 	one.at = r[2]
@@ -127,8 +140,6 @@ func take_gone(id: int) -> void:
 		return
 	vessels.erase(id)
 	one.node.queue_free()
-	if one.wake != null:
-		one.wake.queue_free()
 
 
 ## How far over the feet (the water's surface, Body.DECK) one on seat `seat` of a vessel of
@@ -161,6 +172,9 @@ func _mesh(item: String) -> Mesh:
 
 func _process(delta: float) -> void:
 	if vessels.is_empty():
+		if not _wakes_sent:
+			return
+		_send_wakes([])
 		return
 	var mine: int = game.character.vessel
 	for id in vessels:
@@ -185,12 +199,7 @@ func _process(delta: float) -> void:
 		var going: bool = (node.position - was).length() > GOING * delta
 		if id == mine:
 			going = Vector2(game.player.body.glide).length() > GOING
-		if one.wake != null:
-			# The wake trails from the stern while it goes.
-			# (On the water, not under it where the model's bottom is.)
-			one.wake.position = node.position + Vector3(0.0, 2.0 * SINK, 0.0) \
-				+ Vector3(sin(node.rotation.y), 0.0, cos(node.rotation.y)) * -STERN * CELL
-			one.wake.emitting = going
+		_trail(one, node, going, delta)
 		if not one.oars.is_empty() or one.paddle:
 			var rowed := going
 			if id == mine:
@@ -208,6 +217,61 @@ func _process(delta: float) -> void:
 			if rowed and t < one.stroke:
 				_dip(one, node)
 			one.stroke = t
+	_wakes()
+
+
+## The wakes of the WaterEffects.BOAT_WAKES vessels nearest the player that leave one.
+func _wakes() -> void:
+	var near := []
+	var p: Vector3 = game.player.position
+	for id in vessels:
+		var trail: Array[Vector4] = vessels[id].trail
+		if not trail.is_empty():
+			near.append([Vector2(trail[0].x - p.x, trail[0].y - p.z).length(), trail])
+	if near.is_empty() and not _wakes_sent:
+		return
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var list := []
+	for n: Array in near.slice(0, WaterEffects.BOAT_WAKES):
+		list.append(n[1])
+	_send_wakes(list)
+
+
+## Steps the way the bow of vessel `one` (drawn by `node`) went for its wake: the points
+## fade, a new one is left every WAKE_STEP, the first is where the bow is now (x, z
+## along the ground, how strong the wake there is, 0..1, the water's height).
+func _trail(one: Dictionary, node: MeshInstance3D, going: bool, delta: float) -> void:
+	one.going = move_toward(one.going, 1.0 if going else 0.0, delta / WAKE_EASE)
+	var trail: Array[Vector4] = one.trail
+	for i in range(trail.size() - 1, 0, -1):
+		var p := trail[i]
+		p.z -= delta / WAKE_LIFE
+		if p.z <= 0.0:
+			trail.remove_at(i)
+		else:
+			trail[i] = p
+	var turn := node.rotation.y
+	var bow := node.position + Vector3(sin(turn), 0.0, cos(turn)) * BOW * CELL
+	var head := Vector4(bow.x, bow.z, one.going, node.position.y + SINK)
+	if trail.is_empty():
+		if one.going <= 0.0:
+			return
+		trail.append(head)
+	trail[0] = head
+	if trail.size() == 1 or Vector2(trail[1].x, trail[1].y).distance_to(Vector2(head.x, head.y)) >= WAKE_STEP:
+		if one.going > 0.0:
+			trail.insert(1, head)
+			if trail.size() > WaterEffects.WAKE_POINTS:
+				trail.resize(WaterEffects.WAKE_POINTS)
+	if one.going <= 0.0 and trail.size() == 1:
+		trail.clear()
+
+
+## Sends the wakes of the vessels going nearest the player (WaterEffects.boat_wakes).
+func _send_wakes(list: Array) -> void:
+	_wakes_sent = not list.is_empty()
+	if game.effects != null and game.effects.water != null:
+		game.effects.water.boat_wakes(list)
 
 
 ## The blades of vessel `one`'s oars catch the water (each stroke): a splash at each
@@ -215,8 +279,8 @@ func _process(delta: float) -> void:
 func _dip(one: Dictionary, node: MeshInstance3D) -> void:
 	for pivot: Node3D in one.oars:
 		var blade: Vector3 = pivot.global_transform * Vector3(OAR_BLADE, 0.0, 0.0)
-		if game.effects != null:
-			game.effects.burst(blade, Mat.WATER)
+		if game.effects != null and game.effects.water != null:
+			game.effects.water.splash(blade, WaterEffects.DROPS)
 	game.sound.play("swim", node.position, OAR_PLASH)
 
 
@@ -233,8 +297,8 @@ func _dip_paddle(node: MeshInstance3D, right: bool) -> void:
 		right = not right
 	var at := node.position + Vector3(0.0, 2.0 * SINK, 0.0) + (side if right else -side) * PADDLE_SIDE * CELL \
 		+ ahead * PADDLE_AHEAD * CELL
-	if game.effects != null:
-		game.effects.burst(at, Mat.WATER)
+	if game.effects != null and game.effects.water != null:
+		game.effects.water.splash(at, WaterEffects.DROPS)
 	game.sound.play("swim", node.position, OAR_PLASH)
 
 
