@@ -460,6 +460,13 @@ jobs:
     needs: [changes, lint, checks, tests, progress, frames, export, pc, android, smoke]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    # One release at a time: main's runs go side by side, and two releases made at the same
+    # moment each saw no newer tag and both took Latest (v0.5.1038 over v0.5.1039, 2026-12-01).
+    # In turn, the later one sees the other's tag (tools/release_notes.py newer_tags). A third one
+    # waiting replaces the second (one pending a group): its lines go into the next release's notes.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: read
