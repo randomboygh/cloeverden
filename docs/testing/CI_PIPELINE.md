@@ -8,12 +8,14 @@ run the same locally — [TESTING_GUIDE.md](TESTING_GUIDE.md). A Russian copy:
 
 | Event | What goes |
 |---|---|
-| A PR (opened, a new push, reopened, a label set) | everything except, by the job `changes`: the check in a browser, if the PR does not touch what the browser shows differently (the label `smoke` turns it on); the way to every recipe (`progress`), if the PR touches neither the content nor crafting: the mods' `data/`, `bundle.yaml`, `mod.yaml`, `src/shared/content/`, the hands' `actions_*.gd`, `world_actions`, `workshop`, `placed`, `craft_queue`, `inventory`, `felling`, `fishing`, `quality`, the test itself, `run_all.sh`, `.github/` (the jobs `progress (…)` then pass at once with their steps skipped; a rule elsewhere that cuts the way shows in `main`'s run, and the first red run names the merge). The label `full` turns everything on |
+| A PR (opened, a new push, reopened, a label set) | everything except, by the job `changes`: the check in a browser, if the PR does not touch what the browser shows differently (the label `smoke` turns it on); the way to every recipe (`progress`), if the PR touches neither the content nor crafting: the mods' `data/`, `bundle.yaml`, `mod.yaml`, `src/shared/content/`, the hands' `actions_*.gd`, `world_actions`, `workshop`, `placed`, `craft_queue`, `inventory`, `felling`, `fishing`, `quality`, the test itself, `run_all.sh`, `.github/` (the jobs `progress (…)` then pass at once with their steps skipped; a rule elsewhere that cuts the way shows in `main`'s run, and the first red run names the merge); the Windows, Linux and Android packages (`pc`, `android`), which nothing on a PR uses, if the PR does not touch their export: `export_presets.cfg`, `project.godot`, `icon.png`, `tools/build_info.py`, `tools/content_cache.gd`, `.github/` (the jobs are skipped, which a required check counts as passed). The label `full` turns everything on |
 | A push to `main` (a PR's merge) | everything, always: `main` is the safety net for what a PR skipped and for two PRs green apart that break together (#513 + #514); if all jobs succeed — publishing. The one exception: when every file changed since the release marked Latest is docs (`docs/`, a Markdown file at the root, the PR template: none goes into a build, `tools/docs_only.py`), the job `changes` says `build=false` and only `lint` runs — no tests, builds, release or deploy (the PR's run checked the docs; #949 alone took 13 minutes and made a 169 MB release) |
 | By hand: Actions → Test and build → Run workflow | everything, as in `main`, with no publishing (it is only for `main`) |
 | By hand: Actions → Playtest server → Run workflow | not a check: `.github/workflows/playtest.yml` runs the game's server from `main` behind a Cloudflare tunnel for the given minutes (up to 300) with bots (`--join … --bot`, `src/client/input/bot.gd`; by default the test world, 3 bots, 120 minutes, free items), the link for a phone is in the step «Link for the phone: open this step» and in the status `playtest-link`, the game finds it itself («Testing» → «Join the test server»); the world is not saved |
 
-A new push to the same PR cancels its previous run. On `main` runs are not cancelled: every merge is checked
+A new push to the same PR cancels its previous run. On `main` runs are not cancelled, and each push has a
+concurrency group of its own (one group keeps only one pending run, so a third merge in a burst cancelled the
+second's): every merge is checked
 to the end, and a breakage does not hide behind the next merge (before, the run of a merged PR could turn out
 «cancelled»).
 
@@ -155,3 +157,10 @@ saved nothing: the first brick station a part makes pays for the clay and stone 
    allowed only if the numbers show a failure of the machine, not of the code; otherwise — fix the code. Every
    such case is a row in [TEST_COVERAGE.md](TEST_COVERAGE.md), the section «Flaky checks».
 4. After a merge follow the run of `main` to the end (the project's rule) and fix red at once.
+
+## The import cache
+
+`.github/actions/godot` keeps the import of the last run (`.godot/` and the `*.import` files beside the pictures
+and sounds) in the Actions cache, keyed by a hash of the imported files (`assets/`, the pictures and sounds of
+`content/`, `shaders/`, `project.godot`); a run whose files changed takes the nearest key, and the import redoes
+only what changed.
