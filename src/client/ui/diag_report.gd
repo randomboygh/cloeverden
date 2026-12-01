@@ -43,6 +43,13 @@ const SHOWN_MOST := 300
 const LAST_ERRORS := 30
 const LAST_LINES := 40
 const LAST_LINES_HEAD := "Its last lines:"
+## The tabs with «Очистить» (user 2026-12-01): the logs that grow while the game runs.
+## «Фризы» forgets its freezes (FreezeLog.clear); the others show and copy only what came
+## after the tap (`cleared`), the journal itself keeps it all.
+const CLEARS := ["freezes", "errors", "journal", "reports"]
+
+## When each tab of CLEARS was last cleared (Time.get_ticks_msec), for this run.
+static var cleared := {}
 
 var game
 
@@ -66,7 +73,7 @@ func paragraphs(tab: String) -> Array:
 			return out
 		"errors":
 			var out := []
-			for l: Array in _counted(Journal.entries(false, 0, "EW")):
+			for l: Array in _counted(Journal.entries(false, _from("errors"), "EW")):
 				out.append([l[1], "danger" if l[0] == Journal.ERROR else "accent"])
 			out.reverse()
 			return out.slice(0, SHOWN_MOST) if not out.is_empty() else [["[no_errors]", "muted"]]
@@ -78,7 +85,7 @@ func paragraphs(tab: String) -> Array:
 			return out.slice(0, SHOWN_MOST)
 		"reports":
 			var out := []
-			for e: Array in Journal.entries(true, 0, Journal.INFO):
+			for e: Array in Journal.entries(true, _from("reports"), Journal.INFO):
 				if e[2] == "report":
 					out.append([Journal.line(e), "ink"])
 			out.reverse()
@@ -117,7 +124,7 @@ func lines(tab: String) -> Array:
 			return out
 		"errors":
 			var out := []
-			for l: Array in _counted(Journal.entries(false, 0, "EW")):
+			for l: Array in _counted(Journal.entries(false, _from("errors"), "EW")):
 				out.append(l[1])
 			return out if not out.is_empty() else ["none"]
 		"last":
@@ -144,7 +151,7 @@ func lines(tab: String) -> Array:
 			return out
 		"reports":
 			var out := []
-			for e: Array in Journal.entries(true, 0, Journal.INFO):
+			for e: Array in Journal.entries(true, _from("reports"), Journal.INFO):
 				if e[2] == "report":
 					out.append(Journal.line(e))
 			return out if not out.is_empty() else ["none"]
@@ -176,7 +183,7 @@ func count(tab: String) -> int:
 		"freezes":
 			return game.freeze_log.lines("all").size()
 		"errors":
-			return Journal.entries(false, 0, "EW").size()
+			return Journal.entries(false, _from("errors"), "EW").size()
 		"reports":
 			return lines("reports").size() if lines("reports") != ["none"] else 0
 	return -1
@@ -219,7 +226,21 @@ func _counted(entries: Array) -> Array:
 
 
 func _journal_from() -> int:
-	return maxi(0, Time.get_ticks_msec() - JOURNAL_MINUTES * 60000)
+	return maxi(_from("journal"), Time.get_ticks_msec() - JOURNAL_MINUTES * 60000)
+
+
+## «Очистить» on tab `tab` (CLEARS).
+func clear(tab: String) -> void:
+	if tab == "freezes":
+		game.freeze_log.clear()
+	elif tab in CLEARS:
+		# After the entries of this very moment too.
+		cleared[tab] = Time.get_ticks_msec() + 1
+
+
+## The first moment tab `tab` shows: after its last «Очистить».
+static func _from(tab: String) -> int:
+	return int(cleared.get(tab, 0))
 
 
 static func _look(level: String) -> String:

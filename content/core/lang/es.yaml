@@ -928,7 +928,7 @@
 "[copy_all]": "Copiar todo"
 "[copy]": "Copiar"
 "[share]": "Compartir"
-"[clear_the_log]": "Limpiar el registro"
+"[clear_the_tab]": "Vaciar pestaña"
 "[soon_n2]": "Pronto"
 "[version]": "Versión %s · %s · %s"
 "[shader_probe]": "Prueba de shaders"

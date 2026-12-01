@@ -1,21 +1,20 @@
 extends "res://src/client/ui/kit/window.gd"
 ## «Создать сервер» (plan/architecture/server.md, «Меню и экраны»; a computer, the Android app): the
 ## window of the server made in the game (ServerLink.hosted, LocalHost.host). Before it runs:
-## four tabs joined as one (TabRow.tabs). «Персонаж»: the host's character (CharacterPage:
+## four tabs joined as one (TabRow.tabs), the window as tall on each (its longest). «Персонаж»: the host's character (CharacterPage:
 ## the figure big, turned by a drag or left and right, and its name). «Мир»: «Новый мир…» (WorldSetup over this
 ## window, as in single play: the seed, the kind, the map, the mods; the world set up
 ## there comes first in the list, chosen, and is made when the server starts) over the
 ## saved worlds, a button each (the one played last first; the test world always among
 ## them, a new one of the last seed when none of the player's own is saved), the chosen
-## one lit; up and down choose too. «Сервер»: the server's name, a password and
-## «Доступ из интернета» (a Cloudflare quick tunnel, Tunnel; needs cloudflared).
-## «Настройки»: everything else a server takes (Config and its rules, Rules): the port,
+## one lit; up and down choose too. «Настройки»: everything else a server takes (Config and its rules, Rules): the port,
 ## how many players, how often the world is saved, how long a day lasts, «Погода с
 ## улицы» (RealWeather), animal attacks, tool wear, where players may fight players
 ## («PvP»: выключен, по правам территорий, везде) and the fights' numbers, the land's
 ## numbers and its decay, «По умолчанию» (two taps); all from the server's settings file
-## (LocalHost.server_settings), which the server writes back. «Запустить
-## сервер» (under either tab) starts the game again with the server made and joined (ServerLink.host_server),
+## (LocalHost.server_settings), which the server writes back. «Сервер», the last: the
+## server's name, a password and «Доступ из интернета» (a Cloudflare quick tunnel, Tunnel;
+## needs cloudflared), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
 ## «Назад» (or Escape) says `cancelled`. While it runs: the port and the players, the
 ## addresses for friends in the home network (one is copied by «Скопировать адрес»), the
 ## address from the internet once the tunnel gives it («Скопировать ссылку»: the game's
@@ -95,6 +94,11 @@ const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newc
 	"territory_start", "territory_per_level", "territory_radius", "territory_levels",
 	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days"]
 
+## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
+## «Запустить сервер» (user 2026-12-01: the server's tab last).
+const SETUP_SETTINGS := 2
+const SETUP_SERVER := 3
+
 signal cancelled
 signal play
 
@@ -139,6 +143,8 @@ var _state: Label
 var _people: VBoxContainer
 var _log: Label
 var _stop: Button
+## «Запустить сервер» before it runs, shown on «Сервер» only.
+var _start_button: Button = null
 ## «Остановить сервер» asks first.
 var _asks := TwoTap.new()
 var _clock := 0.0
@@ -210,20 +216,22 @@ func _build_setup() -> void:
 	for i in _worlds.size():
 		if _worlds[i].seed == game.world_seed and _worlds[i].settings == game.world_options:
 			_world = i
-	_make_tabs(["[character]", "[world_n3]", "[server_name]", "[settings]"])
-	_rows = [ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW), _choices, ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW),
-		ChoiceRows.new(SET_NAME, SET_VALUE, ARROW)]
+	_make_tabs(["[character]", "[world_n3]", "[settings]", "[server_name]"])
+	_rows = [ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW), _choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW),
+		ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
 	# The host's own character (CharacterPage), the figure over its rows.
 	_character = CharacterPage.new(WIDTH, false)
 	_character.vertical = true
 	_pages[0].add_child(_character)
 	_build_worlds(_pages[1])
-	_build_making(_pages[2], _rows[2])
-	_build_settings(_pages[3], _rows[3])
+	_build_settings(_pages[SETUP_SETTINGS], _rows[SETUP_SETTINGS])
+	_build_making(_pages[SETUP_SERVER], _rows[SETUP_SERVER])
 	_error = Kit.note(game.link.host_error, 0.0, UiStyle.DANGER)
 	_error.visible = game.link.host_error != ""
 	box.add_child(_error)
-	box.add_child(_button("[start_the_server]", _start, true, false))
+	# Only on «Сервер», the last tab: the server is started once all is set (user 2026-12-01).
+	_start_button = _button("[start_the_server]", _start, true, false)
+	box.add_child(_start_button)
 	box.add_child(_button("[back]", back, false, false))
 	show_tab(0)
 
@@ -443,7 +451,7 @@ func _defaults() -> void:
 	_live()
 	for k: String in _checks:
 		_checks[k].show_value(bool(_value(k)))
-	_rows[1 if running() else 2].refresh()
+	_rows[1 if running() else SETUP_SETTINGS].refresh()
 
 
 ## The tabs `names` joined as one, a button tall, over the rows (TabRow.tabs), and a
@@ -463,10 +471,12 @@ func _make_tabs(names: Array) -> void:
 		_box.add_child(_pages[i])
 
 
-## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Сервер», 3 «Настройки»; while it runs: 0 «Сервер»,
+## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
 ## 1 «Настройки», 2 «Доступ»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
 	_tab = i
+	if _start_button != null:
+		_start_button.visible = i == SETUP_SERVER
 	for j in _pages.size():
 		_pages[j].visible = j == i
 		TabRow.light(_tabs.get_child(j), j == i)
@@ -582,10 +592,10 @@ func _start() -> void:
 	var s := settings()
 	if s.why != "":
 		if not s.port in range(1024, 65536):
-			show_tab(3)
+			show_tab(SETUP_SETTINGS)
 			_port.grab_focus()
 		elif s.title == "":
-			show_tab(2)
+			show_tab(SETUP_SERVER)
 			_title.grab_focus()
 		_error.text = s.why
 		_error.visible = true
@@ -838,22 +848,38 @@ func _to_newest() -> void:
 
 # --- Common ----------------------------------------------------------------------
 
-## As tall as its rows, or as the screen lets it: then the rows scroll, the bar's room
-## beside them (none, and no bar, unless the rows need it).
+## As tall as its longest tab, whichever is shown, so the window never changes its height
+## on a tab (user 2026-12-01), or as the screen lets it: then every tab scrolls, the bar's
+## room beside them (none, and no bar, unless the rows need it).
 func layout(screen: Vector2) -> void:
 	if _character != null:
 		# The figure as big as the inventory draws it on this screen.
 		_character.set_wide(screen.x > screen.y)
 	UiStyle.bar_room(_room, false)
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.custom_minimum_size.y = 0.0
-	var rows := _box.get_combined_minimum_size().y
+	var rows := _tallest_page()
+	if _start_button != null and not _start_button.visible:
+		# The room «Запустить сервер» takes on «Сервер» stays with the rows on the others.
+		rows += _start_button.get_combined_minimum_size().y + box.get_theme_constant("separation")
+	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
 	var s := panel.size
 	if s.y + 2 * MARGIN > screen.y:
 		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		_scroll.custom_minimum_size.y = maxf(rows - (s.y + 2 * MARGIN - screen.y), 60.0)
 		UiStyle.bar_room(_room, true, _scroll)
+
+
+## The height of the tallest tab's rows. A hidden page is never laid out, so a wrapped
+## text straight in it is given the page's width first (its height follows from it).
+func _tallest_page() -> float:
+	var tallest := 0.0
+	for page in _pages:
+		for c in page.get_children():
+			if c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF and c.custom_minimum_size.x <= 0.0:
+				c.custom_minimum_size.x = WIDTH
+		tallest = maxf(tallest, page.get_combined_minimum_size().y)
+	return tallest
 
 
 func _unhandled_input(event: InputEvent) -> void:

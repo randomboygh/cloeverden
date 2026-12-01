@@ -928,7 +928,7 @@
 "[copy_all]": "Tout copier"
 "[copy]": "Copier"
 "[share]": "Partager"
-"[clear_the_log]": "Vider le journal"
+"[clear_the_tab]": "Vider l’onglet"
 "[soon_n2]": "Bientôt"
 "[version]": "Version %s · %s · %s"
 "[shader_probe]": "Test des shaders"

@@ -48,13 +48,14 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   reason), `host_screen.gd` («Create a server» on PC, four tabs `TabRow.tabs`: «Character» — the host's `character_page.gd`; «World» — «New world…» (opens
   `world_setup.gd` over it without «Character» (`with_character` false, titled «New world»), its button «Choose this world»; the world set up comes first in
   the list and the server makes it with its mods on start, over a save of its seed only after the setup's
-  second tap) over the saved worlds, a button each; «Server» — a name, a password, «Access from the internet» (С7, the cloudflared tunnel); «Settings» —
+  second tap) over the saved worlds, a button each; «Settings» —
   everything else the server takes (`Config` and its `rules`): the port, players, how often to save, the length
   of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», PvP, damage in
   combat, the newcomer's shield, how long combat lasts, land (lands first, per level, reach, levels, when
   abandoned, the step and kind of decay), «Defaults» (two touches); the values from `user://server.cfg`
-  (`LocalHost.server_settings`), a file value not in the list is put into the list; «Start the server» under
-  both tabs → `ServerLink.host_server`; while it runs — the port and players, the home network's addresses, the tabs
+  (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
+  password, «Access from the internet» (С7, the cloudflared tunnel) and «Start the server» (on this tab only) →
+  `ServerLink.host_server`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
   «Server», «Settings» and «Access»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
   starting…» or why not) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
