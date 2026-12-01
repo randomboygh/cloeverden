@@ -848,8 +848,8 @@ func apply() -> void:
 	Sound.set_volume("Nature", values.nature_volume)
 	Sound.set_volume("UI", values.ui_volume)
 	Engine.max_fps = FPS_LIMITS[values.fps_limit]
-	# Sixteen-bit depth, as the engine's own default map.
-	RenderingServer.directional_shadow_atlas_set_size(SHADOW_MAPS[shadow_map], true)
+	if sky != null:
+		sky.set_shadow_map(SHADOW_MAPS[shadow_map])
 	game.controls.show_help = values.show_help
 	RenderingServer.global_shader_parameter_set("layer_fade", Vector4(layer_fade()))
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())

@@ -321,7 +321,7 @@ void light() {
 		// leaves, which a convex crown would not cast on its sunny side) or a cloud
 		// takes one step off.
 		float ndl = dot(NORMAL, sun_view);
-		float shadow = min(step(0.5, ATTENUATION), step(0.99, clouds));
+		float shadow = min(sun_reach(ATTENUATION, light_texel(light_xz)), step(0.99, clouds));
 		float step_n = (ndl > 0.6 ? 3.0 : (ndl > 0.38 ? 2.0 : (ndl > 0.08 ? 1.0 : 0.0))) - (1.0 - shadow);
 		// Steps a notch of the ramp apart (the dark, middle and light variants of a
 		// bundle, SLYNYRD), the half light and the shade cooler.
