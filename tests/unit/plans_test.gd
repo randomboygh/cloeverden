@@ -8,10 +8,6 @@ const PLANKS := "materials:planks"
 
 
 ## One drawing and building with the things it sets down (Plans.put_thing: Placed.ghost_spot).
-class Builder extends "res://tests/unit/test_case.gd".Who:
-	var placed
-
-
 func run() -> void:
 	_test_shapes()
 	_test_build()

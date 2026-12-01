@@ -1,6 +1,8 @@
 extends "res://tests/unit/test_case.gd"
 ## Time of day, seasons, the moon and the weather.
 
+const RealWeather := preload("res://src/server/real_weather.gd")
+
 
 func run() -> void:
 	_test_clock()

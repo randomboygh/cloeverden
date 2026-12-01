@@ -6,31 +6,12 @@ extends "res://tests/unit/test_case.gd"
 const Plans := preload("res://src/shared/game/plans.gd")
 
 
-class Builder extends "res://tests/unit/test_case.gd".Who:
-	var placed
-
-
 func run() -> void:
 	_test_fence_joins()
 	_test_fence_line()
 	_test_gate_in_fence()
 	_test_hatch()
 	_test_ladder()
-
-
-func _flat() -> WorldData:
-	var w := WorldData.new(40, Vector2i(48, 48))
-	for z in 48:
-		for x in 48:
-			w.set_cell(x, 0, z, Mat.STONE)
-	return w
-
-
-func _placed(w: WorldData) -> Placed:
-	var placed := Placed.new()
-	placed.world = w
-	placed.read_footprints()
-	return placed
 
 
 func _test_fence_joins() -> void:
@@ -231,6 +212,3 @@ func _who(placed: Placed) -> Builder:
 	return who
 
 
-func _with(who, id: String):
-	who.inventory.add(id, 1)
-	return who

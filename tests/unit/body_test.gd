@@ -3,6 +3,10 @@ extends "res://tests/unit/test_case.gd"
 
 
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const PlayerScript := preload("res://src/client/view/player.gd")
+const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 
 
 func run() -> void:

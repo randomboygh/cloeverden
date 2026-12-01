@@ -2,6 +2,9 @@ extends "res://tests/unit/test_case.gd"
 ## The character's sprite sheet: its layers, looks and dyes, eating, reach and gestures.
 
 const Looks := preload("res://src/shared/content/looks.gd")
+const PlayerScript := preload("res://src/client/view/player.gd")
+const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const Figure := preload("res://src/client/view/figure.gd")
 ## Adds to `found` the colours of `keys` that `img` has in its first COLOURS_SEEN
 ## pixels across (the stand, the walk: every part of the figure shows there; the whole
 ## of a sheet is too slow to read here).

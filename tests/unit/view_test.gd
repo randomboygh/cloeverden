@@ -12,6 +12,11 @@ const SettingsScript := preload("res://src/client/settings.gd")
 const Others := preload("res://src/client/view/others.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const Trample := preload("res://src/client/world/trample.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const SkyScript := preload("res://src/client/view/sky.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const Tracks := preload("res://src/client/world/tracks.gd")
+const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 
 
 ## Settings that keep values alone, for AutoQuality.

@@ -10,6 +10,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 
 const WHEAT := "plants:wheat"
 const GRAIN := "plants:grain"
+const Foliage := preload("res://src/client/world/foliage.gd")
 
 
 func run() -> void:

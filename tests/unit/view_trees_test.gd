@@ -7,6 +7,7 @@ const TreeVolumeShader := preload("res://shaders/tree_volume.gdshader")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const TreeFit := preload("res://tools/tree_fit.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
+const Foliage := preload("res://src/client/world/foliage.gd")
 
 
 func run() -> void:

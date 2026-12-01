@@ -475,7 +475,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/sound_test.gd`: Sound and music on the client.
 - `tests/unit/store_test.gd`: Saving and loading a world and its chunks.
 - `tests/unit/territory_test.gd`: Teams and territory (plan/design/territory-pvp.md): who is in a team, how one joins, leaves and is put out, what the save keeps, and the requests of two players on one server.
-- `tests/unit/test_case.gd`: What every unit test file under tests/unit/ extends: the scripts under test as consts, `_check`, and the helpers more than one file needs.
+- `tests/unit/test_case.gd`: What every unit test file under tests/unit/ extends: the shared scripts under test as consts (a file preloads the client and server scripts it tests itself, so a script that does not compile fails…
 - `tests/unit/ui_test.gd`: The interface's own pieces, built headless: the UI kit (src/client/ui/kit/: a button that asks first, rows «name ‹ value ›», a window, a strip of cells), and «Витрина интерфейса» (ui_gallery.gd),…
 - `tests/unit/view_build_test.gd`: The build view: the plan ghost's bodies and what a blueprint still needs.
 - `tests/unit/view_camera_test.gd`: The camera: its smooth turn, the first-person view and its drift.

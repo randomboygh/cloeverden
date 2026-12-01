@@ -5,6 +5,8 @@ extends "res://tests/unit/test_case.gd"
 const OldSlopeMesher := preload("res://src/client/world/old_slope_mesher.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const PlayerScript := preload("res://src/client/view/player.gd")
 
 
 func run() -> void:

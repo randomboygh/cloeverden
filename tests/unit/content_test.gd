@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## and the hot reload.
 
 const ContentWatch := preload("res://src/shared/content/content_watch.gd")
+const Music := preload("res://src/client/audio/music.gd")
 
 
 func run() -> void:

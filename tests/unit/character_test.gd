@@ -27,6 +27,7 @@ func run() -> void:
 	_test_calm()
 	_test_looks()
 	_test_dyed()
+	_test_fakes()
 
 
 func _test_inventory() -> void:
@@ -1076,3 +1077,26 @@ func _test_dyed() -> void:
 	var old := Inventory.new(2)
 	old.from_dict({"slots": [[shirt, 1, 0, null, 0, "plants:no_such_dye"], ["resources:branch", 1, 0, null, 0, dye]]})
 	_check(Inventory.dye_of(old.slots[0]) == "" and Inventory.dye_of(old.slots[1]) == "", "a dye there is not, or a thing not dyed, shows no dye")
+
+
+## The tests' light fake of the one acting (test_case.gd's Who) follows the real character:
+## each of its methods is one the character has (or the client's player, which Survivor
+## stands in for), with as many arguments. The rules probe the one acting by has_method, so
+## a fake gone out of date takes another branch instead of failing (audit TEST-6).
+func _test_fakes() -> void:
+	var real := {}
+	var s: Script = Survivor
+	while s != null:
+		for m: Dictionary in s.get_script_method_list():
+			if not real.has(m.name):
+				real[m.name] = m.args.size()
+		s = s.get_base_script()
+	var drift: Array[String] = []
+	for m: Dictionary in (Who as Script).get_script_method_list():
+		if m.name.begins_with("_"):
+			continue
+		if not real.has(m.name):
+			drift.append("%s (no such method)" % m.name)
+		elif real[m.name] != m.args.size():
+			drift.append("%s (%d arguments, the character's %d)" % [m.name, m.args.size(), real[m.name]])
+	_check(drift.is_empty(), "the fake of the one acting has the character's methods: %s" % [drift])

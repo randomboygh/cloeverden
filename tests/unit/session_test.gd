@@ -3,6 +3,8 @@ extends "res://tests/unit/test_case.gd"
 ## the clock, every character with their workshop, the animals around all the players
 ## and the wind around each of them.
 
+const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+
 
 func run() -> void:
 	_test_rules()

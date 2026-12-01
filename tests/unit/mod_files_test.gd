@@ -19,6 +19,7 @@ const WOLF_PICTURE := "animals/wolf/sprites/creatures/wolf.png"
 const GROWL := "animals/wolf/sounds/wolf_growl_2.wav"
 const NEW_PICTURE := "core/icons/mod_files_test.png"
 const MARK := Color(1.0, 0.0, 1.0)
+const Figure := preload("res://src/client/view/figure.gd")
 
 
 ## A connection to a ContentHost without a socket: the game's messages reach the host at

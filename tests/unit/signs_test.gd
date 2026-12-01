@@ -11,21 +11,6 @@ func run() -> void:
 	_test_taken_up()
 
 
-func _flat() -> WorldData:
-	var w := WorldData.new(40, Vector2i(32, 32))
-	for z in 32:
-		for x in 32:
-			w.set_cell(x, 0, z, Mat.STONE)
-	return w
-
-
-func _placed(w: WorldData) -> Placed:
-	var placed := Placed.new()
-	placed.world = w
-	placed.read_footprints()
-	return placed
-
-
 func _test_text() -> void:
 	_check(Placed.sign_text("tools:sign", "раз\nдва\nтри\nчетыре") == "раз\nдва\nтри", "a sign keeps its three lines, no more")
 	_check(Placed.sign_text("tools:sign", "x".repeat(50)) == "x".repeat(20), "a line is cut to the sign's width")
@@ -37,7 +22,7 @@ func _test_text() -> void:
 
 
 func _test_write_and_turn() -> void:
-	var w := _flat()
+	var w := _flat(32)
 	var placed := _placed(w)
 	var who := Who.new()
 	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
@@ -60,7 +45,7 @@ func _test_write_and_turn() -> void:
 
 
 func _test_wall() -> void:
-	var w := _flat()
+	var w := _flat(32)
 	for x in range(8, 13):
 		for y in range(1, 4):
 			w.set_cell(x, y, 9, Mat.STONE)
@@ -77,7 +62,7 @@ func _test_wall() -> void:
 
 
 func _test_taken_up() -> void:
-	var w := _flat()
+	var w := _flat(32)
 	var placed := _placed(w)
 	var who := Who.new()
 	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
