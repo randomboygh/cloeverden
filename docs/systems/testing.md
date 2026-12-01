@@ -34,6 +34,13 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   it: `run_tests.gd` and the scene tests count each such error as a failure (the `Logger` of
   `tests/script_errors.gd`), so the exit code and the last line show it also in a run by hand; `run_all.sh`
   also fails a check whose log has `SCRIPT ERROR`.
+- The unit files share one process. After each file `run_tests.gd` puts back the static settings it left
+  changed (`KEPT`: `Content.strict/live/…`, `Lang.code/watching`, `Settings.path/testing_unlocked`,
+  `PixelView.up/…/box_views`, `Journal.path/…`), prints `<file>: left … changed, put back` and reads the mods
+  again if they were touched; a file still restores what it changes itself. Temporary mods go to
+  `content/_<name>/` (git ignores `content/_*/`); the runner removes leftovers at its start, after each file and
+  at its end, and only it (`Content.test_mods`) lets the scan read `_` folders, so `validate` or `report`
+  running beside it never sees them.
 - The four scene tests extend `tests/scene_case.gd`: `checks`, `failures`, `_check`, the error count and a
   watchdog (quits with 1 when no check comes for 30 s after a script error, where the awaited `_run` died).
   A scene test ends with `_finish()`, never a bare `quit()`.

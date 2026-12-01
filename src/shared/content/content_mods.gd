@@ -19,6 +19,10 @@ static var _mods := {}
 static var _order: Array = []
 static var _owners := {}
 static var _scan_problems := {}
+## Whether the scan reads the folders starting with `_`: the temporary mods the unit tests
+## write under content/. Only run_tests.gd and tools/bench_content.gd turn it on, so another
+## check reading content/ at the same time (validate, the reports) never sees them (audit TEST-2).
+static var test_mods := false
 ## How long the last reading of everything under content/ took (_scan: the files read and
 ## their records parsed), and the last load of a set after it (load_all), in ms: what the
 ## mods' data costs a start of the game, shown in the playtest report.
@@ -135,7 +139,7 @@ static func _scan() -> void:
 	_order = []
 	_owners = {}
 	_scan_problems = {}
-	for mod in _folders(true):
+	for mod in _folders(test_mods):
 		problems = []
 		var mod_info := _manifest("%s/%s/mod.yaml" % [ROOT, mod], MOD_SCHEMA, mod, "%s/mod.yaml" % mod)
 		var mod_problems := problems

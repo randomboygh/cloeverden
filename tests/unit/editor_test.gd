@@ -15,6 +15,7 @@ const DIR := "user://test_editor"
 
 
 func run() -> void:
+	var live := Content.live
 	_test_yaml_write()
 	_test_every_file()
 	_test_own_mods()
@@ -25,6 +26,8 @@ func run() -> void:
 	_test_voxels()
 	_test_zips()
 	_test_server_put()
+	# The editor's save reads the mods again as in a game (Mods.rescan(true)): not for the next files.
+	Content.live = live
 
 
 ## Writing YAML that the reader reads back as the same value.

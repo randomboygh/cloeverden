@@ -5,12 +5,20 @@ extends "res://tests/unit/test_case.gd"
 
 
 func run() -> void:
+	var was := Lang.code
 	_test_lines()
 	_test_languages()
 	_test_keys()
 	_test_seen()
 	_test_keys_shown()
 	_test_written()
+	# The language the other files run with, as it was before.
+	if was != "":
+		Lang.use(was)
+	else:
+		TranslationServer.remove_translation(Lang._table)
+		Lang._table = null
+		Lang.code = ""
 
 
 ## A line keeps its template and values apart and is put together where it is shown;

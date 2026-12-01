@@ -18,6 +18,7 @@ const CHAIN := 10
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var bundles: int = int(args[0]) if args.size() > 0 else 40
+	Content.test_mods = true
 	var base := Mods.all()
 	_time("the mods as they are", base)
 	_time("with %d made-up bundles" % bundles, base + _write_mod(bundles))
