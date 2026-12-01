@@ -55,6 +55,8 @@ var people_every := 0.0
 var _people_sent := -1.0
 ## The last PEOPLE entry sent of each other player, by id.
 var _people := {}
+## Who each of them is, as last told (PERSON).
+var _persons := {}
 ## Seconds between the teammates' columns on the map (MATES); 0 every flush. The list
 ## last sent, null when it is to be sent whatever it holds (joining).
 var mates_every := 0.0
@@ -76,6 +78,9 @@ var _holes := true
 var _cracks := {}
 
 var _you := true
+var _bag := true
+## The parts of the state YOU last told ("state", "home", "respawns").
+var _told := {}
 var _team := true
 var _invites := true
 ## The claims are told again (made, gone, a team changed); squares changed since the last
@@ -127,7 +132,7 @@ func _init(s) -> void:
 	# The server's body walks the world when the client's claims are checked (3А).
 	who.body.world = session.world
 	who.body.clock = session.clock
-	who.inventory.changed.connect(_mark_you)
+	who.inventory.changed.connect(_mark_bag)
 	who.state_changed.connect(_mark_you)
 	workshop.knowledge.learned.connect(_on_learned)
 	who.skills.changed.connect(_on_skills)
@@ -220,6 +225,8 @@ func rejoin() -> void:
 	requests.last_seq = -1
 	requests.last_reply = []
 	_you = true
+	_bag = true
+	_told.clear()
 	_team = true
 	_invites = true
 	_claims = true
@@ -238,6 +245,7 @@ func rejoin() -> void:
 	_snap_sent = -1.0
 	_people_sent = -1.0
 	_people.clear()
+	_persons.clear()
 	_mates_sent = -1.0
 	_mates = null
 	_sent.clear()
@@ -316,15 +324,30 @@ func drop_events() -> void:
 func flush(room := -1) -> Array[PackedByteArray]:
 	_room = room
 	var out: Array[PackedByteArray] = []
-	if _you:
+	if _you or _bag:
+		# The bag goes only when it changed, the body's state only when that did
+		# (2026-11-27 audit NET-12).
+		var you := {"held_back": Array(who.held_back)}
+		if _bag:
+			you.inventory = who.inventory.to_dict()
+		if _you:
+			if who.is_dead():
+				# Where to come back is asked of the dead only (the death screen shows it).
+				who.find_respawns(session.placed, session.teams)
+			# A bag changed says the state changed too (Character._on_bag_changed): then
+			# only the parts that did change go, else all of them.
+			var state := {"state": who.to_dict(), "home": who.home, "respawns": who.respawns}
+			for k: String in state:
+				if not _bag or _told.get(k) != state[k]:
+					_told[k] = state[k].duplicate(true) if state[k] is Dictionary or state[k] is Array else state[k]
+					you[k] = state[k]
+			if _vitals_changed() or you.has("state"):
+				_vitals = _vitals_now()
+				you.vitals = _vitals
 		_you = false
-		_vitals = _vitals_now()
-		if who.is_dead():
-			# Where to come back is asked of the dead only (the death screen shows it).
-			who.find_respawns(session.placed, session.teams)
-		out.append(_event(Protocol.YOU, {"inventory": who.inventory.to_dict(), "vitals": _vitals, "state": who.to_dict(),
-			"home": who.home, "respawns": who.respawns, "held_back": Array(who.held_back)}))
-	elif _vitals_changed():
+		_bag = false
+		out.append(_event(Protocol.YOU, you))
+	if _vitals_changed():
 		_vitals = _vitals_now()
 		out.append(_event(Protocol.VITALS, _vitals))
 	if _team:
@@ -527,13 +550,16 @@ func _respawn_ahead() -> Vector3:
 	return points[0][1] if not points.is_empty() else Vector3.INF
 
 
-## The other players within Session.ZONE chunks of the body, those whose entry changed
-## since last told (PEOPLE), and those gone out of it or out of the world, or dead
-## (PERSON_GONE).
+## The other players within Session.ZONE chunks of the body: who they are when that
+## changed or they came into it (PERSON: name, worn gear, team, looks, dyes), how they
+## move when that changed (PEOPLE, a compact entry), and those gone out of it or out of
+## the world, or dead (PERSON_GONE). Who one is goes before how one moves (2026-11-27
+## audit NET-12).
 func _people_events(out: Array[PackedByteArray]) -> void:
 	var at: Vector3 = who.position
 	var home := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
 	var here := {}
+	var persons := []
 	var changed := []
 	var now := Time.get_ticks_msec() / 1000.0
 	for p in session.players:
@@ -543,18 +569,26 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var key := WorldData.chunk_key(floori(pp.x / WorldData.CELL), floori(pp.z / WorldData.CELL))
 		if maxi(absi(key.x - home.x), absi(key.y - home.y)) > Session.ZONE:
 			continue
-		var e := [p.id, p.player_name, pp, p.facing, p.hands.duplicate(), p.active, p.is_moving, p.body.swimming,
-			p.on_ground, p.work[0], p.work[1], p.work[2], p.work[3], p.inventory.gear.duplicate(),
-			session.teams.together(who.id, p.id), p.line, p.riding, Gestures.now_of(p, now), p.looks.duplicate(),
-			p.inventory.gear_dye.duplicate()]
 		here[p.id] = true
+		var person := [p.id, p.player_name, p.inventory.gear, session.teams.together(who.id, p.id), p.looks,
+			p.inventory.gear_dye]
+		if _persons.get(p.id) != person:
+			_persons[p.id] = person.duplicate(true)
+			persons.append(person)
+		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
+			| (Protocol.ON_GROUND if p.on_ground else 0)
+		var e := [p.id, pp, p.facing, p.hands.duplicate(), p.active, flags, p.work[0], p.work[1], p.work[2], p.work[3],
+			p.line, p.riding, Gestures.now_of(p, now)]
 		if _people.get(p.id) != e:
 			_people[p.id] = e
 			changed.append(e)
 	for id in _people.keys():
 		if not here.has(id):
 			_people.erase(id)
+			_persons.erase(id)
 			out.append(_event(Protocol.PERSON_GONE, [id]))
+	if not persons.is_empty():
+		out.append(_event(Protocol.PERSON, persons))
 	if not changed.is_empty():
 		out.append(_event(Protocol.PEOPLE, changed))
 
@@ -681,6 +715,10 @@ static func _event(kind: String, args: Variant) -> PackedByteArray:
 
 func _mark_you() -> void:
 	_you = true
+
+
+func _mark_bag() -> void:
+	_bag = true
 
 
 func _mark_shop() -> void:

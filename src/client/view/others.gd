@@ -83,7 +83,8 @@ var _layer: Control
 var _own := {}
 
 
-## Takes a PEOPLE event: the entries of those that changed.
+## Takes the whole entries of the players that changed (Mirror makes them of PERSON and
+## PEOPLE: the fields of the protocol's version 3).
 func take_people(list: Array) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	for e in list:

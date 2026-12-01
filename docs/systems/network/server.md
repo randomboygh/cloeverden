@@ -25,8 +25,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
 - `src/server/player_link.gd` — one player on the server: makes `Player`, `Workshop`, `Requests`, enters the
   session (`add_player`, `leave` — and disconnects from the session's signals); `handle(bytes)` — a request →
   the reply's bytes, the event `input` → the body; the rules' signals set flags, `flush()` gives the events at
-  once: `you` (the bag, strength, the state `to_dict` — with it the raft or boat one sits in, `riding`, the
-  home, where one was thrown from), `vitals` only when changed, `line` (the player's line float and a bite,
+  once: `you` (the bag only when it changed; the state `to_dict` — with it the raft or boat one sits in, `riding` —,
+  the home and the respawns when a state signal came, after a bag change only the parts that differ from the last
+  told (`_told`); where one was thrown from always; 2026-11-27 audit NET-12), `vitals` only when changed, `line` (the player's line float and a bite,
   `Character.line` / `bite`, when changed), `knowledge` when a recipe is learned, `skills` (the skill points,
   no more than once a second, at once on a new level), `shop` (the queue, pause), `clock` (the clock's snapshot
   `Clock.snapshot`) on entry and then once per `CLOCK_EVERY` 0.25 s, on entry `props` (all things
@@ -38,8 +39,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
   those born since the last snapshot, after a full `flush` — at all), and `push` (what the animals pushed the
-  body with, `Session.push_on` is taken once), and `people` / `person_gone` — other players in the zone whose
-  record changed (`_people` by number; a dead one — left), through a socket once per `people_every` 0.05 s. The
+  body with, `Session.push_on` is taken once), and `person` / `people` / `person_gone` — other players in the zone: who they
+  are (`person`, `_persons`) when that changed or they came in, before how they move (`people`, a compact entry, `_people`)
+  when that changed (a dead one — left), through a socket once per `people_every` 0.05 s. The
   host calls `flush` after every request (the events come before the reply) and after every tick. `snap_every`
   — seconds between snapshots of the animals (0 — every `flush`, the loop; the server over the network sets
   `Server.SNAP_EVERY` 0.1); an animal more than `Session.reach_for(view_half) + 1` chunks from the player is

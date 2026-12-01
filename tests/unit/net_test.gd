@@ -18,6 +18,7 @@ const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const Bot := preload("res://src/client/input/bot.gd")
 const Socket := preload("res://src/client/net/socket.gd")
+const PlayerLinkScript := preload("res://src/server/player_link.gd")
 
 
 func run() -> void:
@@ -30,6 +31,7 @@ func run() -> void:
 	_test_playtest()
 	_test_glide()
 	_test_socket_silence()
+	_test_people_split()
 
 
 ## A client welcomed says PING when it has sent nothing for a while, and takes a server it
@@ -70,6 +72,51 @@ func _test_socket_silence() -> void:
 	if peer != null:
 		peer.close()
 	tcp.stop()
+
+
+## Who another player is (PERSON) goes when it changes, how they move (PEOPLE, a compact
+## entry) while they move; the game puts the two together into the whole entry the
+## figures read. The bag goes in YOU only when it changed (2026-11-27 audit NET-12).
+func _test_people_split() -> void:
+	var w := WorldData.new(8, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var a := PlayerLinkScript.new(s)
+	var b := PlayerLinkScript.new(s)
+	a.who.id = 1
+	a.who.player_name = "Аня"
+	b.who.id = 2
+	b.who.player_name = "Боря"
+	a.who.teleport(Vector3(4.0, 1.0, 4.0))
+	b.who.teleport(Vector3(5.0, 1.0, 4.0))
+	var first := _events(a.flush())
+	var persons: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
+	var moves: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
+	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye]]
+		and moves.size() == 1 and moves[0][1][0].size() == 13 and first.find(persons[0]) < first.find(moves[0]),
+		"a player is told who another is, then how they move: %s" % [persons])
+	var you: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.YOU)
+	_check(you.size() == 1 and you[0][1].has("inventory") and you[0][1].has("state"), "joining brings the bag and the state")
+	b.who.teleport(Vector3(6.0, 1.0, 4.0))
+	var walked := _events(a.flush())
+	_check(walked.any(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE and e[1][0][1] == Vector3(6.0, 1.0, 4.0))
+		and not walked.any(func(e: Array) -> bool: return e[0] == Protocol.PERSON), "a step tells only the move")
+	a.who.inventory.add("resources:branch", 1)
+	you = _events(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.YOU)
+	_check(you.size() == 1 and you[0][1].has("inventory") and not you[0][1].has("state"), "a bag changed sends the bag alone: %s" % [you])
+	var m := Mirror.new(null)
+	_check(m.take_moves(moves[0][1]).is_empty(), "a move of one not known yet waits for who they are")
+	var whole: Array = m.take_persons(persons[0][1])
+	_check(whole.size() == 1 and whole[0].size() == 20 and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
+		and whole[0][8] == (moves[0][1][0][5] & Protocol.ON_GROUND != 0), "the game puts who and how together: %s" % [whole])
+	a.leave()
+	b.leave()
+
+
+static func _events(list: Array) -> Array:
+	return list.map(func(b: PackedByteArray) -> Array: return Protocol.decode(b))
 
 
 ## Over a socket the animals glide between the server's snapshots; a far one is put

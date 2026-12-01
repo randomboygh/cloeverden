@@ -14,7 +14,9 @@ extends RefCounted
 
 ## The protocol's version: a client and a server of different versions do not play.
 ## 3: the client says PING when it has said nothing for a while (2026-11-27 audit NET-14).
-const VERSION := 3
+## 4: who another player is (PERSON) apart from how they move (PEOPLE), the bag in YOU
+## only when it changed (audit NET-12).
+const VERSION := 4
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "SURVIVIUM_PASSWORD"
@@ -386,14 +388,20 @@ const SNAP := "snap"
 const MINDS := "minds"
 ## A paw of an animal came down: [id, at, dir, left, size] (Wildlife.stepped).
 const STEP := "step"
-## The other players in the zone, those that changed since last told (С3.3; 20 a second
-## over a socket): [[id, name, position, facing step, hands, active hand, moving,
-## swimming, on the ground, work kind, work length, work count, work at, what is worn
-## (Inventory.gear), in the player's team, where the float of their fishing line lies (INF
-## none), the vessel they sit in ("" none), the gesture they make ("" none, Gestures),
-## their looks (Character.looks: {} the default's, Looks), the dyes of what is worn
+## Who the other players in the zone are, when that changed or they came into it (before
+## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
+## looks (Character.looks: {} the default's, Looks), the dyes of what is worn
 ## (Inventory.gear_dye: {slot: dye id})], …].
+const PERSON := "person"
+## How the other players in the zone move, those that changed since last told (С3.3; 20 a
+## second over a socket): [[id, position, facing step, hands, active hand, flags (MOVING,
+## SWIMMING, ON_GROUND), work kind, work length, work count, work at, where the float of
+## their fishing line lies (INF none), the vessel they sit in ("" none), the gesture they
+## make ("" none, Gestures)], …].
 const PEOPLE := "people"
+const MOVING := 1
+const SWIMMING := 2
+const ON_GROUND := 4
 ## Another player went out of the zone or the world: [id].
 const PERSON_GONE := "person_gone"
 ## A line of chat heard: [id of who said it (0 the server), their name, the text, said
