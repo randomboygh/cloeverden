@@ -3,7 +3,7 @@ extends RefCounted
 ## vertex for the world shader (see world.gdshader), the constants of edges, flags and
 ## corner curves, and the primitives every mesh is drawn with: a quad or a polygon
 ## wound clockwise (`_wound`), a piece of a cell's top (`_piece`), a curved diagonal
-## wall (`_diag_wall`), a cell face (`_add`). ChunkMesher, OldSlopeMesher, WaterMesher and
+## wall (`_diag_wall`), a cell face (`_add`). ChunkMesher, SlopeMesher, WaterMesher and
 ## TrunkMesher extend it and keep its static tables between them.
 
 

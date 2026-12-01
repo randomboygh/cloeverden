@@ -67,6 +67,7 @@ TYPED_TERNARY = re.compile(r"\bvar\s+\w+\s*:\s*Array\[\w+\]\s*=(.*)")
 
 
 # A roll of the global generator, which a test cannot repeat (src/shared/game/dice.gd).
+CONTENT_ROOT = re.compile(r"FileAccess\.[a-z_]+\([^)]*Content\.ROOT")
 GLOBAL_ROLL = re.compile(r"(?<![.\w])(randf|randi|randf_range|randi_range)\(")
 NEW_RNG = re.compile(r"RandomNumberGenerator\.new\(\)")
 
@@ -129,6 +130,8 @@ def main() -> int:
                     bad(path, n, "prints by hand: the journal (src/shared/log/journal.gd) keeps and prints the game's lines")
                 if typed_ternary(line) and not line.lstrip().startswith("#"):
                     bad(path, n, "a typed array set from `x if c else y`: an untyped side aborts the function at run time; set it, then change it under `if`")
+                if CONTENT_ROOT.search(line) and "src/shared/content/" not in path.as_posix() and not line.lstrip().startswith("#"):
+                    bad(path, n, "a mod's file is read through Content (Content.read_file...), never FileAccess at Content.ROOT")
                 if re.match(r"\s*class_name\s", line):
                     bad(path, n, "class_name: scripts are found by preload paths, not global names")
                 for m in LOAD.finditer(line):

@@ -1,5 +1,5 @@
 extends "res://src/client/world/mesh_faces.gd"
-## The slopes of natural ground (the "old" slopes, every world's since the blocky
+## The slopes of natural ground (every world's since the blocky
 ## relief was taken out, 2026-11-20): a smooth curved surface over the corner heights
 ## WorldData shaped (`patch`), shared with the slopes beside it, its sides and the cuts
 ## where the surface meets a wall; the deep faces under a slope. Called by ChunkMesher a

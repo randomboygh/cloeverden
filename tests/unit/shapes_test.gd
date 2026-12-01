@@ -2,7 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## The slopes of natural ground (curved patches, corners going down two levels, corners
 ## cut half a cell along each side) against the rules written out one cell at a time.
 
-const OldSlopeMesher := preload("res://src/client/world/old_slope_mesher.gd")
+const SlopeMesher := preload("res://src/client/world/slope_mesher.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
@@ -153,7 +153,7 @@ func _test_diagonal_shore() -> void:
 		for x in range(3, 10):
 			if w.slope_mask(x, 1, z) == WorldData.FULL:
 				continue
-			var a: PackedFloat32Array = OldSlopeMesher.patch(c, sh, 2 * dy + (z + 2) * dz + x + 2, dy, dz)
+			var a: PackedFloat32Array = SlopeMesher.patch(c, sh, 2 * dy + (z + 2) * dz + x + 2, dy, dz)
 			same = same and a == w.surface_patch(x, 1, z)
 	_check(same, "the mesher draws a shore's corners as the walkers stand on them")
 	_test_flush_shore()
@@ -302,7 +302,7 @@ func _test_deep_shore() -> void:
 			for x in range(3, 10):
 				if w.slope_mask(x, 2, z) == WorldData.FULL or w.get_cell(x, 2, z) != Mat.DIRT:
 					continue
-				var a: PackedFloat32Array = OldSlopeMesher.patch(cp, sh, 3 * dy + (z + 2) * dz + x + 2, dy, dz)
+				var a: PackedFloat32Array = SlopeMesher.patch(cp, sh, 3 * dy + (z + 2) * dz + x + 2, dy, dz)
 				same = same and a == w.surface_patch(x, 2, z)
 		_check(same, "the mesher draws a bank's corners as the walkers stand on them (%s)" % name)
 		var meshes: Array = ChunkMesher.build_chunk(w, 0, 0, 16)
@@ -377,7 +377,7 @@ func _test_underwater_bed() -> void:
 		for x in range(3, 10):
 			if w.slope_mask(x, 1, z) == WorldData.FULL or w.get_cell(x, 1, z) != Mat.DIRT:
 				continue
-			var a: PackedFloat32Array = OldSlopeMesher.patch(cp, sh, 2 * dy + (z + 2) * dz + x + 2, dy, dz)
+			var a: PackedFloat32Array = SlopeMesher.patch(cp, sh, 2 * dy + (z + 2) * dz + x + 2, dy, dz)
 			same = same and a == w.surface_patch(x, 1, z)
 	_check(same, "the mesher draws a bank under water as the walkers stand on it")
 	# Triangles of the outer corner (6, 6): past its diagonal (u + v under 1) and level with
@@ -401,7 +401,7 @@ func _test_underwater_bed() -> void:
 			var material := packed % 64
 			if cell and level:
 				count[0 if material == Mat.STONE else 1] += 1
-			elif cell and (packed >> 14) & OldSlopeMesher.SLOPE != 0:
+			elif cell and (packed >> 14) & SlopeMesher.SLOPE != 0:
 				count[2 if material == Mat.DIRT else 3] += 1
 		counts.append(count)
 	_check(counts[0][0] > 0 and counts[0][1] == 0 and counts[0][2] > 0 and counts[0][3] == 0,
@@ -526,7 +526,7 @@ func _patches_match(w: WorldData, from: Vector2i, to: Vector2i) -> bool:
 				if w.slope_mask(x, y, z) == WorldData.FULL or not w.get_cell(x, y + 1, z) in [Mat.AIR, Mat.WATER]:
 					continue
 				var i := (y + 1) * dy + (z - from.y + 2) * dz + x - from.x + 2
-				var a: PackedFloat32Array = OldSlopeMesher.patch(c, sh, i, dy, dz)
+				var a: PackedFloat32Array = SlopeMesher.patch(c, sh, i, dy, dz)
 				var b: PackedFloat32Array = w.surface_patch(x, y, z)
 				if a.size() != b.size():
 					printerr("patch differs at %s: %s / %s" % [Vector3i(x, y, z), a, b])
