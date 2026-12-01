@@ -129,7 +129,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   thing goes to this scene by a string path (`change_scene_to_file`, deferred: in `_ready` the tree is busy),
   having built nothing of the client. It opens the world like the game: a save under `user://saves` (bundles
   `Mods.of_world`, materials `Mat.remap`, the clock `sky`, things `placed`; a save whose bundles are not all
-  here, `Mods.missing`, is refused) or a new world by seed and
+  here, `Mods.missing`, is refused; an unreadable `world.json` opens `world.json.bak`, and with neither readable
+  the world is refused and its folder left untouched, `WorldStore.open_world`) or a new world by seed and
   settings (the config's bundles or all, `Mods.resolve`); makes the ground within `SPAWN_REACH` 2 chunks around
   the guess of the start (`Session.make_chunk`), finds the start (`WorldGen.find_spawn`), in a new world puts
   a camp (`Placed.start_camp`, the test world's things), hangs the server node `runner.gd` (`pausable = false`,
@@ -143,15 +144,17 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `_exit_tree`.
 - `src/server/server_store.gd` — the server's saving (С4) in the world's folder, like the game's (`WorldStore`:
   a single-player world is opened by the server and vice versa; the game's `players/local.json` the server does
-  not read). Every `every` seconds (`Config.autosave`, 10 s), on `stop` and in `save()`: first the changed
-  chunks (`WorldData.unsaved`, each to its own place), then a snapshot in one frame — `world.json` (the seed,
+  not read). Every `every` seconds (`Config.autosave`, 10 s), on `stop` and in `save()`: a snapshot in one
+  frame — the changed chunks (`WorldData.unsaved`), `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
   each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,
   bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first
-  beside (`WorldStore.write_json_beside`, `.tmp`), then by moving into place (`move_over`), `world.json` last;
-  there is no gap between the parts of a tick, so a thing from a chest is in a bag or in a chest, not in both.
-  If writing fails — the `.tmp` are removed, the old files are whole; an interrupted save leaves `.tmp`, which
-  `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
+  beside (`store.write_chunk(key, d, true)`, `store.put_beside`, `.tmp`), then, only when every write went
+  well, moved into place together (`store.commit`), `world.json` last and the one before it kept as
+  `world.json.bak` (audit NET-15); there is no gap between the parts of a tick, so a thing from a chest is in a
+  bag or in a chest, not in both. If writing fails — the `.tmp` are removed (`store.discard`), the old files are
+  whole, the chunks stay unsaved for the next save, the failure is logged and counted (`failed`, shown by
+  `who`); an interrupted save leaves `.tmp`, which `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
   sections, `workshop.settle`, `teleport`). Ctrl+C on Linux ends the process at once (the engine does not tell
   the script): the time since the last save is lost, the save itself is whole; the right way is `stop`.
 - `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the rules; at once and into `server.cfg`.

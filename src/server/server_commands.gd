@@ -23,6 +23,8 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 				var at: Vector3 = a.link.who.position / WorldData.CELL
 				out.append("  %s (%d)%s: %d, %d, %d" % [a.name, a.id, "" if a.peer != null else ", offline",
 					floori(at.x), floori(at.y), floori(at.z)])
+			if store != null and store.failed > 0:
+				out.append("Saves failed: %d of %d (see the log)" % [store.failed, store.saves])
 			return "\n".join(out)
 		"say":
 			if rest == "":

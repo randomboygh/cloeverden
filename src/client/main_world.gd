@@ -8,12 +8,12 @@ static var play_at_once := false
 
 
 ## Starts loading the world chosen (see start_world), once; never a world whose bundles
-## are not all here (SaveGame.missing: the menu says why).
+## are not all here or whose save cannot be read (SaveGame.refused: the menu says why).
 func begin_world() -> void:
 	if world_started:
 		return
-	if not save.missing.is_empty():
-		push_warning("the world needs bundles that are not here: %s" % [", ".join(save.missing)])
+	if save.refused():
+		push_warning("the world cannot be opened: bundles not here %s, save %s" % [", ".join(save.missing), save.broken])
 		return
 	world_started = true
 	StartTimes.mark("load")

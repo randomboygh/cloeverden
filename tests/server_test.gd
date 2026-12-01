@@ -555,9 +555,14 @@ func _run_goodbye() -> void:
 ## lost "next_player".
 func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	# Saved in single player before WA-020 was fixed: the next player's number was lost.
+	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP), "a save keeps the world.json before it (world.json.bak)")
 	var meta := WorldStore.read_json_at(dir + "/" + WorldStore.WORLD)
 	meta.erase("next_player")
-	WorldStore.write_json_at(dir + "/" + WorldStore.WORLD, meta)
+	# world.json cut off, its backup good (audit DATA-4): the world opens from the backup.
+	WorldStore.write_json_at(dir + "/" + WorldStore.BACKUP, meta)
+	var cut := FileAccess.open(dir + "/" + WorldStore.WORLD, FileAccess.WRITE)
+	cut.store_string("{\"format\": 1, \"seed")
+	cut.close()
 	WorldStore.write_json_beside(dir + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 99})
 	WorldStore.write_json_beside(dir + "/" + ServerStore.player_file(w.key), {"format": 1, "id": 7, "name": "ложь"})
 	server = load("res://scenes/server.tscn").instantiate()
@@ -571,7 +576,7 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 	await _until(func() -> bool: return server.server != null)
 	var net = server.server
 	_check(server.had_save and server.seed_value == 5 and not FileAccess.file_exists(dir + "/" + WorldStore.WORLD + ".tmp"),
-		"the server opens the world it saved; what a save cut off left is cleaned away")
+		"the server opens the world it saved, from world.json.bak when world.json is cut off; what a save cut off left is cleaned away")
 	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() == things,
 		"the cell dug and the things placed are as they were (%d things)" % server.session.placed.things.size())
 	var p: Array = WorldStore.read_json_at(dir + "/" + ServerStore.player_file(w.key)).get("position", [0, 0, 0])

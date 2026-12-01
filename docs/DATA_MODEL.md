@@ -169,7 +169,8 @@ numbers), `levels`, `created`, `saved`, `played`, `sky` (the clock), `placed` (t
 cracks); a server's world also has `teams`, `fights` and `next_player`.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
 `knowledge`, `crafting`, `skills`, `hands`, `markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
-`map/<rx>_<rz>.bin`. Conversions of old versions: [systems/saving.md](systems/saving.md).
+`map/<rx>_<rz>.bin`. `world.json.bak` is the `world.json` before the last save, opened when `world.json`
+cannot be read. Conversions of old versions: [systems/saving.md](systems/saving.md).
 
 **In more detail.** `plan/architecture/modding.md` (how mods are built; the history of the steps —
 `plan/history/modding.md`), the mods' READMEs.

@@ -1,20 +1,23 @@
 extends RefCounted
 ## The server's save (plan/architecture/server.md, С4): the world it plays and every
 ## player who came, in the folder of a world as the game keeps it (WorldStore), so a
-## world saved in the game opens on the server and the other way round. The chunks the
-## players changed (WorldData.unsaved) are written first, each in its place; then the
-## snapshot: world.json (seed, settings, bundles, materials, the clock, the things
-## placed with what chests hold, the teams, the land claimed, the next player's number) and the record of each
-## player in the world, players/<hash of their key>.json (number, name, where the body
-## is, the bag, the body's state, the character, what they know, their queue), all
-## written beside their files first and then moved over them, world.json last, all in
-## one frame (no tick between: an item moved from a chest into a bag is in one of
-## them). A save cut off leaves the old files whole and its own *.tmp, which the next
-## start removes. The server saves every `every` seconds (Config.autosave), when a
-## character leaves the world (that player's record alone) and on stop. Ctrl+C ends
-## the process at once (Godot does not tell the script): what happened since the last
-## save is lost, the save itself is whole.
+## world saved in the game opens on the server and the other way round. A save is one
+## snapshot, all in one frame (no tick between: an item moved from a chest into a bag
+## is in one of them): the chunks the players changed (WorldData.unsaved), the record
+## of each player in the world, players/<hash of their key>.json (number, name, where
+## the body is, the bag, the body's state, the character, what they know, their queue)
+## and world.json (seed, settings, bundles, materials, the clock, the things placed
+## with what chests hold, the teams, the land claimed, the next player's number) are
+## all written beside their files first, and moved over them only when every write
+## went well, world.json last and the one before kept as world.json.bak (WorldStore.commit,
+## audit NET-15). A save cut off leaves the old files whole and its own *.tmp, which the
+## next start removes. A failed save is logged and counted (`failed`, the `who` command)
+## and its chunks stay unsaved for the next one. The server saves every `every` seconds
+## (Config.autosave), when a character leaves the world and on stop. Ctrl+C ends the
+## process at once (Godot does not tell the script): what happened since the last save
+## is lost, the save itself is whole.
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 
 const PLAYERS := WorldStore.PLAYERS
@@ -31,8 +34,9 @@ var meta := {}
 var every := 10.0
 ## Seconds played in this world, over all runs.
 var played := 0.0
-## Saves done.
+## Saves done, and those that failed (a file could not be written or moved).
 var saves := 0
+var failed := 0
 var _clock := 0.0
 
 
@@ -99,36 +103,41 @@ func update(delta: float, server) -> void:
 		save(server)
 
 
-## Saves the chunks changed, then world.json and every player in the world as one
-## snapshot (see above); false when a file could not be written (the old ones stay).
+## Saves the chunks changed, world.json and every player in the world as one snapshot
+## (see above); false when a file could not be written (the old ones stay).
 func save(server) -> bool:
 	_clock = 0.0
 	var ok := true
 	var world = session.world
+	var chunks: Array[Vector2i] = []
 	for key: Vector2i in world.unsaved.keys():
+		world.unsaved.erase(key)
 		if not world.has_chunk(key):
-			world.unsaved.erase(key)
 			continue
-		if store.write_chunk(key, session.gen.pack(key)):
-			world.unsaved.erase(key)
-		else:
-			ok = false
+		chunks.append(key)
+		ok = store.write_chunk(key, session.gen.pack(key), true) and ok
 	var files := {}
 	for a in server.accounts.values():
 		# The server's own bots (Server.add_bot) come new each time: not saved.
 		if not a.bot:
 			files[player_file(a.key)] = record_of(a)
-	files[WorldStore.WORLD] = _world_meta(server.next_id)
+	var world_meta := _world_meta(server.next_id)
+	files[WorldStore.WORLD] = world_meta
 	for name: String in files:
-		if not WorldStore.write_json_beside(store.dir + "/" + name, files[name]):
-			ok = false
+		ok = ok and store.put_beside(name, files[name])
 	if ok:
-		for name: String in files:
-			ok = WorldStore.move_over(store.dir + "/" + name) and ok
-		meta = files[WorldStore.WORLD]
+		ok = store.commit()
+		if ok:
+			meta = world_meta
 	else:
-		clean()
+		store.discard()
 	saves += 1
+	if not ok:
+		# Its chunks are written again by the next save.
+		for key in chunks:
+			world.unsaved[key] = true
+		failed += 1
+		Journal.error("save", "the save of %s failed (%d of %d saves): the files before it are kept" % [store.dir, failed, saves])
 	return ok
 
 
