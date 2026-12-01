@@ -203,8 +203,8 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 		_remove_bush(spot + o)
 	var by: Variant = who.get("id")
 	# A sign taken up with words on it says them again (Inventory.text_of).
-	var e := put(item.id, spot, taken[3] if taken.size() > 3 else null, true, -1.0, by if by is int else 0, turn, false,
-		Inventory.text_of(taken), {}, "", cut)
+	var e := put(item.id, spot, {"items": taken[3] if taken.size() > 3 else null, "by": by if by is int else 0, "turn": turn,
+		"text": Inventory.text_of(taken), "cut": cut})
 	if plans != null:
 		# Set into a hole the blueprint was to wall up (one left by an opening taken out),
 		# it takes the ghost blocks' place; where ghost things stood it takes theirs.
@@ -298,10 +298,9 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		if world.is_solid(c.x, c.y - 1, c.z):
 			_level_ground(c + Vector3i.DOWN)
 		_remove_bush(c)
-	var moved := put(e.item, spot, items, e.lit, e.get("fuel", -1.0), e.get("by"), turn, false, e.get("text", ""), e.get("grave", {}),
-		"", {}, e.get("top", []), e.get("top_lit", 0))
-	if e.has("water"):
-		moved.water = e.water
+	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
+		"text": e.get("text", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
+		"water": e.get("water", 0.0)})
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
 	world.note_edit(spot.x, spot.z)
@@ -414,7 +413,7 @@ func _move_opening(who, e: Dictionary, aim: Vector3i, turn: int, face: int) -> b
 			_mend(c, m)
 		else:
 			ghosts[c] = id
-	put(e.item, spot, null, true, -1.0, e.get("by"), turn, false, "", {}, e.get("wreath", ""), cut)
+	put(e.item, spot, {"by": e.get("by"), "turn": turn, "wreath": e.get("wreath", ""), "cut": cut})
 	if plans != null:
 		plans.drop_ghosts(cells)
 		plans.drop_things_in(cells)

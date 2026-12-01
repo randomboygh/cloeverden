@@ -49,7 +49,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `replaceable` — not natural, not a tree's, no thing in it, becomes a ghost of the block in the hand keeping its
   form, and ghost blocks of another material there are repainted; `build` swaps such a block in one work, from
   the bottom, only with the new block in the bag and a tool for the old one, `best_tool` and its wear, the old
-  block into the bag as dug, so no hole is left; soft built ground is taken in place as a floor's), `clear` (erases the ghost nearby), `build` (one cell: the
+  block into the bag as dug, so no hole is left; soft built ground is taken in place as a floor's), `clear` (erases the ghost nearby), `build` (`_pick_ready` sorts the cells, `_build_cell` builds one; one cell: the
   lowest, then on a level one after another, 2026-11-26: the end of a row first, the fewest ghost cells beside it,
   then the nearest the cell this builder built last, `_last_built`, else the builder; on any level — the view's slice does not stop one building a ceiling from
   inside a house; a block from the bag — first the one in the hand; a floor replaces soft earth and gives it
@@ -89,8 +89,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   build; a step with nothing within reach stays, with a line to the player (answer -1). The link tells the
   client the counts (`PLAN_HISTORY` [undo, redo], `BuildMode.take_history`) to dim the bar's ↶ ↷. Kept while
   the player is in the world (a reload keeps it), not saved.
-  The same holds the farm mode's marking: the values of `cells` that are `is_mark` (`TILL`, `WATER`, `REAP`
-  or the id of what is sown and planted) lie on the top ground cell (`surface` looks for it in the column ±
+  The same holds the farm mode's marking: the values of `cells` that are `is_mark` (every mark begins with `~`:
+  `TILL`, `WATER`, `REAP`, or `SOW` and the id of what is sown and planted, `sown`; a save from before 2026-12 kept
+  the seed id alone, `from_list` reads it as a mark to sow, audit GAME-8) lie on the top ground cell (`surface` looks for it in the column ±
   `FARM_UP` / `FARM_DOWN` from the level of the touch); `farm_columns` — a line along the main direction or a
   whole rectangle (`MAX_LINE`, `MAX_FLAT`), `mark_fits` / `farm_sort` — where the work is possible, `mark`
   (draws, replaces other marking, with `erase` erases it in the columns), `farm` — the mode's action button:

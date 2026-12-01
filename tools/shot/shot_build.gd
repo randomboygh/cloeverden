@@ -359,13 +359,13 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			for f: Array in [[7, Vector3(6.0, 0.0, 4.0)], [0, Vector3(-5.0, 0.0, 6.0)]]:
 				var spot: Vector3i = camp.spot_near(main.player.position + f[1])
 				if spot.y >= 0:
-					camp.put(camp.CAMPFIRE, spot, null, true, -1.0, f[0])
+					camp.put(camp.CAMPFIRE, spot, {"by": f[0]})
 		if shot.get("own_bed", false):
 			# One's own bed a little way off: the first place to come back at.
 			var beds = main.session.placed
 			var at: Vector3i = beds.spot_near(main.player.position + Vector3(-6.0, 0.0, -4.0))
 			if at.y >= 0:
-				beds.put("tools:fur_bedroll", at, null, true, -1.0, 0)
+				beds.put("tools:fur_bedroll", at, {"by": 0})
 		# A death's look (DeathFx.LOOKS) named, and its clock taken on by `death_step` a frame.
 		main.death_fx.force = shot.get("death_look", "")
 		# The fall played (Player.DEATHS) named.

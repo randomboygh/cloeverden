@@ -7,10 +7,12 @@ extends "res://src/shared/game/plans_shapes.gd"
 ## The farming mode's works (FarmMode): till a bed, sow or plant what is chosen on the
 ## palette, water a bed, reap a ripe crop.
 const WORKS := ["till", "sow", "water", "reap"]
-## The marks of the works in `cells` (a mark to sow is the item sown).
+## The marks of the works in `cells`: every mark begins with `~`, which no item id does;
+## a mark to sow is SOW and the item sown (sown).
 const TILL := "~till"
 const WATER := "~water"
 const REAP := "~reap"
+const SOW := "~sow:"
 const WORK_MARKS := {"till": TILL, "water": WATER, "reap": REAP}
 ## How far over and under the cell a stroke starts on the ground of each column is
 ## looked for, in levels.
@@ -22,7 +24,17 @@ const MAX_LINE := 2 * PLAN_REACH
 
 ## Whether `v` (a value of `cells`) is a mark of the farming mode, not the blueprint's.
 static func is_mark(v: String) -> bool:
-	return v.begins_with("~") or Tools.use_of(v) in ["plant", "sow"]
+	return v.begins_with("~")
+
+
+## The item mark `v` sows ("" when it is no mark to sow).
+static func sown(v: String) -> String:
+	return v.substr(SOW.length()) if v.begins_with(SOW) else ""
+
+
+## Whether item `item` is sown or planted by the farming mode (seeds, saplings).
+static func is_seed(item: String) -> bool:
+	return Tools.use_of(item) in ["plant", "sow"]
 
 
 ## Takes the marks off `of`.

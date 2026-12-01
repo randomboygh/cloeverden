@@ -4,7 +4,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
 
 - The code is a chain of parts (each calls only itself and the parts before it; callers preload `placed.gd`):
   `placed_kinds.gd` (constants, signals, what a kind is: `is_fire`, `is_door`, `is_opening`…, the models'
-  shapes, the saved record) ← `placed_store.gd` (the things and lights set down and the cells they block,
+  shapes, the saved record: `record`, `SAVED_NUMBERS`) ← `placed_store.gd` (the things and lights set down and the
+  cells they block; `put(item, cell, more)` takes the rest by the record's own field names, and `more_of` turns a
+  saved record into that `more`, audit GAME-9;
   the index, saving, the start's camp, free ground) ← `placed_spots.gd` (where a thing fits: `put_spot`,
   walls, ghosts of the blueprint, a light's cell) ← `placed_build.gd` (set down, take up, move, openings cut
   into walls) ← `placed_fires.gd` (fires and fuel, rain, rain catchers, melting, spoiling, `step`) ←

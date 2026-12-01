@@ -39,9 +39,9 @@ static func surface(w, col: Vector2i, y: int) -> Variant:
 	return null
 
 
-## The mark work `work` leaves (WORK_MARKS; a mark to sow is `item`).
+## The mark work `work` leaves (WORK_MARKS; a mark to sow is SOW and `item`).
 static func mark_of(work: String, item: String) -> String:
-	return item if work == "sow" else WORK_MARKS.get(work, "")
+	return SOW + item if work == "sow" else WORK_MARKS.get(work, "")
 
 
 ## Whether work `work` (sowing `item`) could be done some day on ground cell `c`, by the
@@ -102,7 +102,7 @@ func mark(actions, who, work: String, a: Vector3i, b: Vector3i, square: bool, er
 					gone.append(c)
 		return erase(actions, who, gone)
 	var item: String = who.held() if work == "sow" else ""
-	if work == "sow" and not is_mark(item):
+	if work == "sow" and not is_seed(item):
 		who.nag("no_seed", "[choose_what_to_plant]")
 		return 0
 	var value := mark_of(work, item)
@@ -189,20 +189,27 @@ func _farm_cell(actions, who, c: Vector3i, v: String, mine: Dictionary) -> Varia
 			var cs := _around(c, v, t, mine, func(x: Vector3i) -> bool: return actions.can_reap(x, t))
 			return _done(actions, actions.reap(who, cs, tool), cs)
 	# A mark to sow: the item sown.
-	if not actions.plantable(v, c):
+	var seed := sown(v)
+	if seed == "" or not actions.plantable(seed, c):
 		_drop([c])
 		return null
-	if who.inventory.count(v) == 0:
-		return Lang.line("[not_in_the_bag]", [Items.title(v)])
-	if Plants.is_crop(Items.get_item(v).get("crop", "")):
+	return _sow(actions, who, c, v, seed, bed, mine)
+
+
+## Sows or plants `seed` on cell `c` marked `v` (see _farm_cell), tilling it first when
+## it takes a bed and the bag holds a hoe.
+func _sow(actions, who, c: Vector3i, v: String, seed: String, bed: bool, mine: Dictionary) -> Variant:
+	if who.inventory.count(seed) == 0:
+		return Lang.line("[not_in_the_bag]", [Items.title(seed)])
+	if Plants.is_crop(Items.get_item(seed).get("crop", "")):
 		if actions.clock.season == actions.WINTER:
 			return "[no_sowing_in_winter_wait]"
 		# Ground not tilled is tilled first with a hoe of the bag, else sown wild.
 		if not bed and _best(who, func(t: Dictionary) -> bool: return Tools.can_till(t)) != "":
 			return _till(actions, who, c, v, mine)
-	if not actions._can_plant(who, v, c):
+	if not actions._can_plant(who, seed, c):
 		return null
-	if not actions.plant_at(who, v, c):
+	if not actions.plant_at(who, seed, c):
 		return {"swing": actions.IDLE_SWING}
 	_drop([c])
 	return actions.work(actions.FRONT_PLACE_SWING, "reach", (Vector3(c) + Vector3(0.5, 1.0, 0.5)) * CELL)

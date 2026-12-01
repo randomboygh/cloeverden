@@ -11,7 +11,8 @@ extends "res://src/shared/game/plans_farm.gd"
 ## server's are the session's (`plans`, saved with the world); the client keeps a copy
 ## fed by Protocol.PLANS and PLAN_CELLS (take, take_all) for the view and the build mode.
 ## The farming mode's marks (FarmMode: work to do on the ground, WORKS) are kept here
-## too, told apart by their values (is_mark), and done by its action button (farm).
+## too, told apart by their values (is_mark: a mark begins with `~`, a mark to sow is
+## SOW and the seed), and done by its action button (farm).
 ##
 ## A chain of parts (plans_shapes ← plans_cells ← plans_things ← plans_blueprint ← plans_farm ←
 ## plans): this last one holds the save (to_list, from_list) and the client's copy on joining.
@@ -46,7 +47,14 @@ func from_list(list: Array) -> void:
 		var c: Variant = cell_of(e[0])
 		if not c is Vector3i:
 			continue
-		var item: String = Items.canon(e[1]) if e[1] != CUT and not e[1] in WORK_MARKS else e[1]
+		var item: String = e[1]
+		if item.begins_with(SOW) or not is_mark(item) and item != CUT and is_seed(Items.canon(item)):
+			# A mark to sow; saved before marks began with `~` (audit GAME-8) as the seed alone.
+			item = SOW + Items.canon(sown(item) if item.begins_with(SOW) else item)
+			if not is_seed(sown(item)):
+				continue
+		elif item != CUT and not is_mark(item):
+			item = Items.canon(item)
 		if item == CUT or is_mark(item) or Mat.index(Items.get_item(item).get("place", "")) >= 0:
 			cells[c] = item
 			var form: int = int(e[2]) if e.size() == 3 and (e[2] is int or e[2] is float and is_finite(e[2])) else 0

@@ -117,13 +117,13 @@ func _go_to_place(shot: Dictionary) -> void:
 				for off: Vector3 in shot.get("more_fires", []):
 					var spot: Vector3i = main.session.placed.spot_near(main.session.placed.center(e) + off)
 					if spot.y >= 0:
-						added_fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, spot, null))
+						added_fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, spot))
 				if shot.get("fire_blocks", false):
 					places.fire_blocks(main.world, e.cell)
 					for put: Array in [["tools:chest", Vector3(2.6, 0.0, 2.2)], ["tools:workbench", Vector3(-3.2, 0.0, 1.0)]]:
 						var spot: Vector3i = main.session.placed.spot_near(main.session.placed.center(e) + put[1])
 						if spot.y >= 0:
-							added_fires.append(main.session.placed.put(put[0], spot, null))
+							added_fires.append(main.session.placed.put(put[0], spot))
 				if shot.get("fire_out", false):
 					places.out_fire = e
 					main.session.placed.put_out(e)
@@ -392,12 +392,12 @@ func _settle(shot: Dictionary) -> void:
 	if shot.has("put_fire"):
 		var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(shot.put_fire[0], 0.0, shot.put_fire[1]) * main.CELL)
 		if spot.y >= 0:
-			added_fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, spot, null))
+			added_fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, spot))
 	# Things hung on a wall at the cells named ([item, x, z], on the player's level), and a
 	# wreath hung on every door within 12 cells (Placed.hang_wreath's record).
 	for hang: Array in shot.get("hang", []):
 		var at := Vector3i(hang[1], floori(main.player.position.y / main.CELL), hang[2])
-		main.session.placed.put(hang[0], at, null, true, -1.0, null, main.session.placed.wall_turn(at, 0))
+		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(at, 0)})
 	if shot.has("wreath"):
 		for e: Dictionary in main.session.placed.things.duplicate():
 			if Placed.is_door(e) and Vector3(e.cell).distance_to(main.player.position / main.CELL) < 12.0:
@@ -409,8 +409,7 @@ func _settle(shot: Dictionary) -> void:
 		if spot.y >= 0:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top).
 			var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
-			var e: Dictionary = main.session.placed.put(put[0], spot, null, true, -1.0, null, 0, false, "", {}, "", {},
-				more.get("top", []), int(more.get("top_lit", 0)))
+			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0))})
 			added_fires.append(e)
 			# [item, offset, melt]: a thing of snow shown that far melted (Placed.melt_stage).
 			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):
