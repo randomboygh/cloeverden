@@ -224,6 +224,18 @@ static func cloth(id: String) -> Array:
 
 
 ## Whether item `id` can be dyed.
+## Whether `item` (an item record) is set into a wall's blocks or a fence: a door or a window,
+## a hatch, a wicket and a gate too. The one rule of "opening-like" for the server and the build preview.
+static func cuts_wall(item: Dictionary) -> bool:
+	return item.get("door", false) or item.get("window", false)
+
+
+## Whether `item` is cut into a building's wall: a door or a window, not a hatch (into a floor)
+## nor a wicket or a gate (into a fence).
+static func in_wall(item: Dictionary) -> bool:
+	return cuts_wall(item) and not item.get("hatch", false) and not item.get("fence", false)
+
+
 static func dyeable(id: String) -> bool:
 	return cloth(id).size() == 3
 

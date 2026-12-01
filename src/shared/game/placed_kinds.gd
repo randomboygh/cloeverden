@@ -574,7 +574,7 @@ static func faces_view(id: String) -> bool:
 ## a wicket or a gate (set into a fence).
 static func is_opening(id: String) -> bool:
 	var item := Items.get_item(id)
-	return (item.get("door", false) or item.get("window", false)) and not item.get("fence", false)
+	return Items.cuts_wall(item) and not item.get("fence", false)
 
 
 ## The item that builds material `id` (the material's `item`, when that places it), ""

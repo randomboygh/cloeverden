@@ -376,7 +376,7 @@ func _keep_scroll(at: int) -> void:
 ## large as the figure's, both tabs as tall as the taller. When the panel is taller than
 ## the screen the rows of either tab scroll in less, so the buttons stay in sight.
 func layout(screen: Vector2) -> void:
-	_box.vertical = screen.x < screen.y
+	_box.vertical = UiStyle.portrait(screen)
 	if _rows_height <= 0.0 or _page == "world":
 		_list.reset_size()
 		_rows_height = _list.get_combined_minimum_size().y

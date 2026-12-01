@@ -214,7 +214,7 @@ func _drag_opening(s: Dictionary, e: Dictionary) -> void:
 func cut_cells(id: String, at: Vector3i, turn: int) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	var item := Items.get_item(id)
-	if not (item.get("door", false) or item.get("window", false)) or item.get("hatch", false):
+	if not Items.in_wall(item):
 		return out
 	for c: Vector3i in game.placed.volume_of(id, at, turn):
 		if game.world.is_solid(c.x, c.y, c.z):
@@ -242,7 +242,7 @@ func _spot_new(s: Dictionary, ghost: bool) -> Array:
 ## or a hatch, a wicket or a gate. Another thing shows its cells red there (_frame).
 static func shown_where_fits(id: String) -> bool:
 	var item := Items.get_item(id)
-	return item.get("door", false) or item.get("window", false)
+	return Items.cuts_wall(item)
 
 ## The thing stroke `s` carries (a door, a window: shown_where_fits) held over no place it can
 ## go: shown held up in its own place, as it will stay when let go there (release).

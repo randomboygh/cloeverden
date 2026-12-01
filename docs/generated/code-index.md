@@ -42,6 +42,10 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/audio/steps.gd`: What the player's body sounds like: a step every stride on what the feet stand on (the material's `step`, snow when it lies on the open ground, a splash in shallow water), strokes when swimming, a…
 - `src/client/audio/voices.gd`: The animals' voices: each species says its `calls` now and then while it is up and about (by day, by night or always, as it is `active`), and cries its `alarm` when it starts to flee or to hunt.
 
+## src/client
+
+- `src/client/caches.gd`: The client's static caches that outlive a scene and must be dropped together (UI-15): one place to add a new cache to, so a restart with other bundles, a server's mods or a hot reload cannot forget…
+
 ## src/client/common
 
 - `src/client/common/sound_marks.gd`: Faint marks at the edge of the screen on the side an important sound came from (decision 89: a predator's voice off the screen), fading in a moment.

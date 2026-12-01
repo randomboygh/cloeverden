@@ -86,9 +86,9 @@ func _put_spot(who, id: String, aim: Vector3i, top: int, view := -1, kept := fal
 			if world.ladders.has(aim - Vector3i(0, dy, 0)) and not world.ladders.has(aim - Vector3i(0, dy - 1, 0)):
 				turn = world.ladders[aim - Vector3i(0, dy, 0)]
 				stacked = true
-	var cuts: bool = item.get("door", false) or item.get("window", false)
+	var cuts: bool = Items.cuts_wall(item)
 	var hatch: bool = item.get("hatch", false)
-	var into_wall: bool = cuts and not hatch and not item.get("fence", false)
+	var into_wall: bool = Items.in_wall(item)
 	if into_wall:
 		# It sticks to the wall nearest the cell aimed at (over its top, before it, by it),
 		# a door down to the floor (user 2026-11-26).

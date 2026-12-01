@@ -61,6 +61,12 @@ static var _outlined := {}
 static var _images := {}
 
 
+## Whether a screen of `size` is taller than it is wide: the one rule every screen lays itself out
+## by for portrait (UI-16), so no size between two screens' own rules lays one out for each.
+static func portrait(size: Vector2) -> bool:
+	return size.x < size.y
+
+
 static func font() -> FontFile:
 	if _font == null:
 		_font = load(FONT_PATH)

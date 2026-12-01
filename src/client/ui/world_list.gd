@@ -112,7 +112,7 @@ func play() -> void:
 ## Upright: the figure and the map over the list; wide: beside it. The map's frame as
 ## large as the figure's.
 func layout(screen: Vector2) -> void:
-	_body.vertical = screen.x < screen.y
+	_body.vertical = UiStyle.portrait(screen)
 	land.fit_to(stage.get_combined_minimum_size())
 
 
