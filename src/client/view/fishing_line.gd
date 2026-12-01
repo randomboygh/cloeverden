@@ -11,7 +11,7 @@ const LineShader := preload("res://shaders/fishing_line.gdshader")
 const CORD := Color(1.0, 1.0, 1.0, 1.0)
 ## The dark edge round the line, a pixel off it on one side (right and below), a little see-through, so it reads over water of any
 ## colour: pale shallows by day, dark water at night.
-const EDGE := Color(0.1, 0.09, 0.13, 0.72)
+const EDGE := Color(0.1, 0.09, 0.13, 0.22)
 const TOP := Color(0.85, 0.16, 0.14)
 const BOTTOM := Color(0.95, 0.95, 0.9)
 ## How far the line sags at its middle, in world units, and the pieces it is drawn in.
