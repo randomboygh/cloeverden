@@ -246,8 +246,8 @@ func _ready() -> void:
 	_changes = _bottom(buttons, "[whats_new]", open.bind("changes", "test"))
 	_copy = _bottom(buttons, "[copy]", _copy_shown)
 	_share = _bottom(buttons, "[share]", _share_shown)
-	_clear = _bottom(buttons, "[clear_the_log]", Callable())
-	_asks.guard(_clear, _clear_freezes)
+	_clear = _bottom(buttons, "[clear_the_tab]", Callable())
+	_asks.guard(_clear, _clear_tab)
 	_update = _bottom(buttons, "[update]", _update_game)
 	UiStyle.accent(_update)
 	_back = _bottom(buttons, "[back]", _go_back)
@@ -345,7 +345,7 @@ func _fill() -> void:
 	_version.text = Lang.f("[version]", [info.version, info.commit, info.date])
 	_version.visible = which != "settings" and which != "keys"
 	_changes.visible = which == "test"
-	_clear.visible = which == "analytics" and sections.analytics == "freezes"
+	_clear.visible = which in SHARED_TABS and sections[which] in DiagReport.CLEARS
 	_update.visible = which == "changes" and Updates.newer()
 	_update.disabled = false
 	_update.text = "[update]"
@@ -1227,7 +1227,15 @@ func fit(screen: Vector2) -> void:
 		# Their tabs are lists of any length: the window stands as tall as the settings', whatever
 		# the tab, so the tabs never move; a longer tab scrolls.
 		tall = _page_height("settings", _columns)
-	_scroll.custom_minimum_size = Vector2(content_width() + BAR_ROOM, minf(tall, room))
+	var high := minf(tall, room)
+	_scroll.custom_minimum_size = Vector2(content_width() + BAR_ROOM, high)
+	# `rest` above is the parts' sizes as last laid out (a line shown anew has none yet), so
+	# the panel is measured too: a list cut by the common height makes up the difference,
+	# and every such page («Настройки», «Что нового», «Аналитика», «Подробные данные»…)
+	# stands exactly Kit.window_tall high (user 2026-12-01).
+	var over := get_combined_minimum_size().y - (Kit.window_screen(screen, 8).y - 2 * 8)
+	if over > 0.0 or (over < 0.0 and tall > high):
+		_scroll.custom_minimum_size.y = clampf(high - over, minf(60.0, high), maxf(tall, high))
 	reset_size()
 	position = ((screen - size) * 0.5).floor()
 
@@ -1394,8 +1402,11 @@ func _add_parts() -> void:
 			func(i: int) -> void: toggles.set_hidden(name, i == 1))
 
 
-func _clear_freezes() -> void:
-	game.freeze_log.clear()
+## «Очистить» on a tab of the journal's windows (DiagReport.CLEARS).
+func _clear_tab() -> void:
+	if _diag == null:
+		_diag = DiagReport.new(game)
+	_diag.clear(sections[page])
 	_asks.disarm()
 	_fill()
 

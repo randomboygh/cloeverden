@@ -928,7 +928,7 @@
 "[copy_all]": "Kopiuj wszystko"
 "[copy]": "Kopiuj"
 "[share]": "Udostępnij"
-"[clear_the_log]": "Wyczyść dziennik"
+"[clear_the_tab]": "Wyczyść kartę"
 "[soon_n2]": "Wkrótce"
 "[version]": "Wersja %s · %s · %s"
 "[shader_probe]": "Test shaderów"

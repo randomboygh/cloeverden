@@ -61,13 +61,13 @@ it: no «Debug» in the settings' «Other», no «Crash log» in the main menu.
 With «Analytics» the settings' «Other» gets the section «Debug» under «Privacy» (`SettingsMenu._diag_rows`, the
 owner's pick 2026-11-30: no tab of its own): «Analytics» and, with «Help improve the game», «Detailed data», and a
 note that the data stay on the device. Both are pages of the settings window (`analytics`, `details`) with the
-tabs of `DiagReport.TABS`, as tall as the settings, a long tab scrolling; their contents come from
+tabs of `DiagReport.TABS`, as tall as the settings, a long tab scrolling; «Clear tab» (two taps) on Freezes (`FreezeLog.clear`), Errors, Journal and Marks (`DiagReport.CLEARS`: these show and copy only what came after the tap, the journal keeps it all); their contents come from
 `src/client/ui/diag_report.gd`:
 
 | Window | Tab | What |
 |---|---|---|
 | Analytics | System | the build, the device (model, screen, window, GPU, driver), the language and graphics settings, the usual frame and its parts, draw calls, objects, memory, chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count |
-| | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first; «Clear the log» |
+| | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first |
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
 | | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out) |
 | Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address |

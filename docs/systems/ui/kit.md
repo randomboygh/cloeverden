@@ -16,7 +16,7 @@ and a new shared part is added to the kit and to the «Interface gallery».
   `show_fitted()` lays out at every change of the screen; the panel is centred, and taller than the screen (the
   keyboard is up) — at the top. Every window is laid out for a screen no taller than the windows' common height (`Kit.window_tall`: two
   thirds of a portrait screen, the whole height of a landscape one), so long windows all stand as tall and scroll
-  inside it; the settings and the inventory take the same limit. A window sets `layout(screen)` (the heights of lists) and `back()` (what Escape
+  inside it; the settings and the inventory take the same limit, and the settings' pages cut by it measure their panel, so «Settings», «What's new», «Analytics» and «Detailed data» stand exactly as tall. A window with tabs stands as tall as its longest tab on each («Create a server»). A window sets `layout(screen)` (the heights of lists) and `back()` (what Escape
   does too). «New world», «Load world», «Join», «Create a server», the sign and the gallery are made so.
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
