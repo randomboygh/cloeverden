@@ -10,7 +10,7 @@ extends RefCounted
 const Territory := preload("res://src/shared/game/territory.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Items := preload("res://src/shared/content/items.gd")
 
 ## How long after asking to set a post down its claim still starts painting.

@@ -10,7 +10,7 @@ extends PanelContainer
 ## only while something changes noticeably or is low (plan/design/ui.md: "indicator
 ## appears only on significant change or in a critical state"), or while pinned.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 

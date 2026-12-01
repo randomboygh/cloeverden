@@ -13,12 +13,12 @@ extends VBoxContainer
 ## Main node; the HUD places the box (place). Its buttons and field are the UI kit's.
 
 const Journal := preload("res://src/shared/log/journal.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 
 ## Lines kept, lines shown while closed and while open, seconds a line shows.
 const KEPT := 30

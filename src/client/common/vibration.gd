@@ -13,7 +13,7 @@ extends RefCounted
 ## Nature (thunder), LevelUp, Voices (a beast warns), Sound (buttons).
 
 ## The setting's steps (`vibration`).
-const ThunderShape := preload("res://src/client/audio/thunder_shape.gd")
+const ThunderShape := preload("res://src/client/common/thunder_shape.gd")
 
 const OFF := 0
 const IMPORTANT := 1

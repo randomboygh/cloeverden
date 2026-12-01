@@ -17,7 +17,7 @@ extends VBoxContainer
 ## can be dyed, and the panel under them dyes the one chosen anew («Перекрасить» with the
 ## dye picked in its «Краситель» row) or washes its dye out («Отмыть», with ash).
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")

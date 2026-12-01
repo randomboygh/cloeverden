@@ -8,7 +8,7 @@ extends RefCounted
 ## each frame.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 
 ## Seconds between two calls of one animal, about (a flock shares one voice, see
 ## FLOCK_SHARE).

@@ -6,7 +6,7 @@ extends Control
 ## it lays its parts out for the screen in `layout` and does in `back` what its «Назад»
 ## does (Escape too). The parent is the screen: its size, in UI pixels, is the window's.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 

@@ -3,7 +3,7 @@ extends Control
 ## (decision 89: a predator's voice off the screen), fading in a moment. Over the whole
 ## interface rect, under the rest of it. `game` is the Main node; Voices calls show_at.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## Seconds a mark lasts, and how strong it starts.
 const LIFE := 2.5

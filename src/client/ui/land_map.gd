@@ -10,7 +10,7 @@ extends PanelContainer
 ## the edge, showing which way it is. The land of the bundles given: their biomes are used
 ## for the rows drawn only, the game's own put back after each frame's rows.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")

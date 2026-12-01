@@ -46,7 +46,7 @@ only `content/`).
 ## The nodes most depend on
 
 Over 40 files load `src/shared/world/world_data.gd`, `src/shared/content/materials.gd`,
-`src/shared/content/items.gd`, `src/shared/content/lang.gd`, `src/client/ui/ui_style.gd`; over 20 —
+`src/shared/content/items.gd`, `src/shared/content/lang.gd`, `src/client/common/ui_style.gd`; over 20 —
 `src/client/view/pixel_view.gd`, `src/shared/content/content.gd`, `src/shared/content/trees.gd`,
 `src/shared/world/world_gen.gd` (2026-11-09; `uses` gives the exact lists).
 Editing their interface touches the generator, meshes, rules, UI and tests: before editing run

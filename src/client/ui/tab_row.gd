@@ -3,7 +3,7 @@ extends RefCounted
 ## picture, buttons joined side by side (`split`), a block of them at a panel's corner,
 ## and lighting one amber (`light`). All static; the kinds row itself is IconTabs.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 
 ## A small square button with a picture (`texture`, an icon) and a tooltip.

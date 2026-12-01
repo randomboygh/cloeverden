@@ -4,7 +4,7 @@ extends Control
 ## on), lines between the cells and a stronger one every 8 (a cell of the world is 16
 ## voxels, a placed thing's squares are 8). A press and a drag use the tool chosen.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 
 enum Tool { PAINT, ERASE, FILL, TAKE }

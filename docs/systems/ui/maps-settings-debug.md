@@ -63,7 +63,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   scrolled lists; text colours, the large font, frames and all `UiStyle.ICONS` icons. Everything is pressable,
   the line under the page says what was pressed; the gallery does not change the game. A new shared element is
   added here too. The shots `ui-gallery-<tab>` in `tools/shot/shots.gd`.
-- Shared: `ui_style.gd` (it extends `ui_icons.gd`, the drawings of the icons, `ICONS`; panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
+- Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the drawings of the icons, `ICONS`; panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
   `succeed` — red and green, `well()` — the shared sunken frame of text), `item_icons.gd` (item pictures
   `icons/<icon>.png` 12×12 and the icons of `assets/ui/`, among them the bare hands, `hand` (the right one) and
   `hand_left`, and the grey pictures of the character's empty slots, `slot_<place>`, shown faint; the path of an item's picture is looked up on disk

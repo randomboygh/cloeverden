@@ -12,7 +12,7 @@ extends Node3D
 const Placed := preload("res://src/shared/game/placed.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 
 const CELL := WorldData.CELL

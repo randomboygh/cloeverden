@@ -12,7 +12,7 @@ extends MeshInstance3D
 ## (2026-11-07: hidden out of them).
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const CursorShader := preload("res://shaders/cursor.gdshader")
 const Plans := preload("res://src/shared/game/plans.gd")
 const PlanGhost := preload("res://src/client/view/plan_ghost.gd")

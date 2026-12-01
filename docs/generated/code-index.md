@@ -40,8 +40,15 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/audio/nature.gd`: The sounds of the world around the player, always there (decision 89): the wind by its strength, rain, hail and the blizzard's whistle, thunder after the lightning, the water near (a river, a lake,…
 - `src/client/audio/sound.gd`: The sound of the game on this device: the buses and their volumes from the settings, the ear that hears the world, one-off sounds from a place in the world or from the interface, the loops that go on…
 - `src/client/audio/steps.gd`: What the player's body sounds like: a step every stride on what the feet stand on (the material's `step`, snow when it lies on the open ground, a splash in shallow water), strokes when swimming, a…
-- `src/client/audio/thunder_shape.gd`: The shape of each thunder in time, shared by the tool that makes the sounds (tools/make_sounds.gd builds them from tools/sound/thunder_bands.gd) and the phone's vibration that follows the one heard…
 - `src/client/audio/voices.gd`: The animals' voices: each species says its `calls` now and then while it is up and about (by day, by night or always, as it is `active`), and cries its `alarm` when it starts to flee or to hunt.
+
+## src/client/common
+
+- `src/client/common/sound_marks.gd`: Faint marks at the edge of the screen on the side an important sound came from (decision 89: a predator's voice off the screen), fading in a moment.
+- `src/client/common/thunder_shape.gd`: The shape of each thunder in time, shared by the tool that makes the sounds (tools/make_sounds.gd builds them from tools/sound/thunder_bands.gd) and the phone's vibration that follows the one heard…
+- `src/client/common/ui_icons.gd`: The drawings of the interface's icons, the first part of UiStyle (ui_style.gd extends this and draws them: `UiStyle.icon(name)`, `UiStyle.ICONS`).
+- `src/client/common/ui_style.gd`: Pixel-art look of the interface (see plan/design/ui.md): dark wooden panels with a two-pixel outline, square corners, a pixel font and icons drawn from text.
+- `src/client/common/vibration.gd`: The phone's vibration, as the setting «Вибрация» allows: «выкл», «только важное» (IMPORTANT: a hurt, death, a bite on the line, a full bag, a tool broken), «обычно» (USUAL: what happens now and then…
 
 ## src/client/game
 
@@ -177,7 +184,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/ui/settings_menu.gd`: The settings window and the playtest window, opened from the pause menu.
 - `src/client/ui/sign_window.gd`: The window a tap on a sign opens (decision 183): its name and its text, a field for each of its lines (its item's `sign_lines`, `sign_width` letters each) when the player may build where it stands…
 - `src/client/ui/sleep_screen.gd`: The screen while the character sleeps (Vitals.asleep): clear, over the picture the camera dreams (CameraRig.dream).
-- `src/client/ui/sound_marks.gd`: Faint marks at the edge of the screen on the side an important sound came from (decision 89: a predator's voice off the screen), fading in a moment.
 - `src/client/ui/start_times.gd`: Where the start of the game goes, for the line «Loading» of «Аналитика» → «Система» (DiagReport) and the last starts kept on the device (FILE): on the web the page and its two downloads (the engine's…
 - `src/client/ui/system_file_dialog.gd`: The system's own file dialog (DisplayServer.file_dialog_show: open or save one file), with a callback that is safe when the game quits.
 - `src/client/ui/tab_row.gd`: Small buttons for the windows' rows of tabs and choices: a small button, one with a picture, buttons joined side by side (`split`), a block of them at a panel's corner, and lighting one amber…
@@ -185,9 +191,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/ui/text_field.gd`: What every text field of the game's interface gets (TextField.fit), as the sign's lines first did on the phone (2026-11-09/11): - the caret goes after the text written when the field takes the keys…
 - `src/client/ui/touch_guard.gd`: Keeps the engine's GUI from touching a control taken out of the tree while a finger is still on it.
 - `src/client/ui/ui_gallery.gd`: «Витрина интерфейса»: every kind of element the game's windows are made of, on tabs, each working when tapped (the user's ask 2026-11-11), so a change to a shared piece (the UI kit in…
-- `src/client/ui/ui_icons.gd`: The drawings of the interface's icons, the first part of UiStyle (ui_style.gd extends this and draws them: `UiStyle.icon(name)`, `UiStyle.ICONS`).
-- `src/client/ui/ui_style.gd`: Pixel-art look of the interface (see plan/design/ui.md): dark wooden panels with a two-pixel outline, square corners, a pixel font and icons drawn from text.
-- `src/client/ui/vibration.gd`: The phone's vibration, as the setting «Вибрация» allows: «выкл», «только важное» (IMPORTANT: a hurt, death, a bite on the line, a full bag, a tool broken), «обычно» (USUAL: what happens now and then…
 - `src/client/ui/vitals_panel.gd`: The character's state in the top left corner, as tall as a button: health as a row of cells after a big heart, with stamina as a thinner bar under it (the load is on the bag button), and beside them…
 - `src/client/ui/world_list.gd`: «Загрузить игру»: the saved worlds (see WorldStore.list_worlds), a row each with its seed, kind and day (and when it was saved, in the tooltip), the starred ones first, then the one saved last first.
 - `src/client/ui/world_setup.gd`: «Новая игра»: two tabs joined as one (TabRow.tabs), «Персонаж» (CharacterPage: the character drawn big, turned by a drag, and its name; a character belongs to the world it is made in, plan/mvp.md…
@@ -609,12 +612,13 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 | Folder | Loads scripts from |
 |---|---|
 | `src/client` | `src/client/audio`, `src/client/game`, `src/client/input`, `src/client/net`, `src/client/ui`, `src/client/view`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
-| `src/client/audio` | `src/client/input`, `src/client/ui`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
-| `src/client/game` | `src/client/ui`, `src/client/view`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/net`, `src/shared/world` |
-| `src/client/input` | `src/client/game`, `src/client/ui`, `src/client/view`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
+| `src/client/audio` | `src/client/common`, `src/client/input`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
+| `src/client/common` | `src/shared/content` |
+| `src/client/game` | `src/client/common`, `src/client/view`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/net`, `src/shared/world` |
+| `src/client/input` | `src/client/common`, `src/client/game`, `src/client/view`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/client/net` | `src/client/view`, `src/server`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
-| `src/client/ui` | `src/client`, `src/client/audio`, `src/client/game`, `src/client/input`, `src/client/net`, `src/client/view`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
-| `src/client/view` | `src/client`, `src/client/audio`, `src/client/game`, `src/client/ui`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
+| `src/client/ui` | `src/client`, `src/client/audio`, `src/client/common`, `src/client/game`, `src/client/input`, `src/client/net`, `src/client/view`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
+| `src/client/view` | `src/client`, `src/client/audio`, `src/client/common`, `src/client/game`, `src/client/ui`, `src/client/world`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
 | `src/client/world` | `src/client/view`, `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/world` |
 | `src/server` | `src/shared/content`, `src/shared/game`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/shared/content` | `src/shared/log` |

@@ -6,7 +6,7 @@ extends PanelContainer
 ## «Отказаться». It closes by itself after SHOW_TIME seconds, or by its buttons. `game`
 ## is the Main node (game.team asks the server); the HUD holds it.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 

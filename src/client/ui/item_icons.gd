@@ -7,7 +7,7 @@ extends RefCounted
 ## tiles in the atlas the HUD is given (see use_atlas, block_image). The interface's
 ## pictures are `assets/ui/<name>.png`.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Content := preload("res://src/shared/content/content.gd")

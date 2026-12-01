@@ -13,7 +13,7 @@ extends BoxContainer
 ## name is (ServerList.player_looks). A new character takes them; one met again in its
 ## world keeps its own.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const FigureStage := preload("res://src/client/ui/figure_stage.gd")

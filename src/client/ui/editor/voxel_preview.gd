@@ -5,7 +5,7 @@ extends SubViewportContainer
 ## world, so nothing of the game's scene lights it or shows in it; drawn at a low
 ## resolution and blown up with sharp pixels, like the game.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 
 ## Turns a second on its own, and how long it rests after a drag.

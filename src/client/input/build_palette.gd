@@ -11,7 +11,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Props := preload("res://src/client/game/props.gd")
 
 ## The palette's filters: everything, blocks (Tools.use_of "place"), parts of a house

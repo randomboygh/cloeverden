@@ -6,7 +6,7 @@ extends HFlowContainer
 ## chosen in the bag (item_groups: weight, food, the tool's work, how long it lasts).
 ## Short ones read red.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Workshop := preload("res://src/shared/game/workshop.gd")

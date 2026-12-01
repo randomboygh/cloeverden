@@ -8,7 +8,7 @@ extends MeshInstance3D
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const CursorShader := preload("res://shaders/cursor.gdshader")
 const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
 const ThroughShader := preload("res://shaders/plan_through.gdshader")

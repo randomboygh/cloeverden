@@ -9,7 +9,7 @@ extends Control
 ## calls only what it or an earlier part defines, and callers know only main_menu.gd.
 
 const Journal := preload("res://src/shared/log/journal.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const Content := preload("res://src/shared/content/content.gd")
 

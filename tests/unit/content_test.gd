@@ -893,6 +893,68 @@ func _test_layers() -> void:
 		if FileAccess.get_file_as_string(path).contains("res://src/client/"):
 			bad.append(path)
 	_check(bad.is_empty(), "src/server loads nothing from src/client: %s" % [bad])
+	_test_client_layers()
+
+
+## The folders of src/client/ in their order (ARCH-1): a folder loads only from itself and the folders
+## before it; "" is the root (main.gd, settings.gd, ...). common/ holds the helpers every folder takes.
+const CLIENT_LAYERS := ["common", "world", "view", "net", "game", "input", "audio", "ui", ""]
+## The back edges that were there when the order was set, each to go in its own fix; a new one fails,
+## and one that is gone must leave this list.
+const CLIENT_BACK_EDGES := [
+	"ui/editor/content_editor.gd -> mod_import.gd",
+	"ui/settings_menu.gd -> mod_import.gd",
+	"ui/settings_menu.gd -> settings.gd",
+	"view/auto_quality.gd -> settings.gd",
+	"view/death_fx.gd -> audio/sound.gd",
+	"view/hands.gd -> ui/item_icons.gd",
+	"view/plan_things.gd -> game/props.gd",
+	"view/sign_labels.gd -> ui/death_screen.gd",
+	"world/drifts.gd -> view/pixel_view.gd",
+	"world/edge_haze.gd -> view/pixel_view.gd",
+	"world/foliage.gd -> view/pixel_textures.gd",
+	"world/foliage.gd -> view/pixel_view.gd",
+	"world/roof_map.gd -> view/pixel_textures.gd",
+	"world/solid_map.gd -> view/pixel_textures.gd",
+	"world/streamer_cut.gd -> view/cave_layers.gd",
+	"world/streamer_order.gd -> view/pixel_view.gd",
+	"world/tracks.gd -> view/pixel_textures.gd",
+	"world/tracks.gd -> view/pixel_view.gd",
+	"world/trample.gd -> view/pixel_textures.gd",
+	"world/trunk_mesher.gd -> view/pixel_textures.gd",
+]
+
+
+func _test_client_layers() -> void:
+	const ROOT := "res://src/client/"
+	var re := RegEx.create_from_string("res://src/client/([\\w/]+\\.gd)")
+	var back: Array = []
+	var unknown: Array = []
+	for path: String in _scripts(ROOT.trim_suffix("/")):
+		var from := path.trim_prefix(ROOT)
+		var from_layer := CLIENT_LAYERS.find(_client_folder(from))
+		if from_layer < 0:
+			unknown.append(from)
+			continue
+		var seen := {}
+		for m in re.search_all(FileAccess.get_file_as_string(path)):
+			var to := m.get_string(1)
+			if seen.has(to):
+				continue
+			seen[to] = true
+			var to_layer := CLIENT_LAYERS.find(_client_folder(to))
+			if to_layer > from_layer:
+				back.append("%s -> %s" % [from, to])
+	_check(unknown.is_empty(), "every folder of src/client has its place in CLIENT_LAYERS: %s" % [unknown])
+	var added := back.filter(func(e: String) -> bool: return not CLIENT_BACK_EDGES.has(e))
+	var gone := CLIENT_BACK_EDGES.filter(func(e: String) -> bool: return not back.has(e))
+	_check(added.is_empty(), "a src/client folder loads only from itself and folders before it %s: %s" % [CLIENT_LAYERS, added])
+	_check(gone.is_empty(), "a back edge that is gone leaves CLIENT_BACK_EDGES: %s" % [gone])
+
+
+static func _client_folder(rel: String) -> String:
+	var cut := rel.find("/")
+	return "" if cut < 0 else rel.left(cut)
 
 
 func _scripts(dir: String) -> Array:

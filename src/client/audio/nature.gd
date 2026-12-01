@@ -10,8 +10,8 @@ extends RefCounted
 ## Sound runs it each frame.
 
 const Clock := preload("res://src/shared/game/clock.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
-const ThunderShape := preload("res://src/client/audio/thunder_shape.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
+const ThunderShape := preload("res://src/client/common/thunder_shape.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 

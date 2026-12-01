@@ -40,9 +40,13 @@ graph TD
   client asks of the rules goes as protocol requests through `game.net`; the player's character and
   workshop live on the server, the client holds their copies by the server's events
   ([systems/network.md](systems/network.md)).
-- The folders of `src/client/` refer to each other freely (with no `preload` cycles): the shared UI style
-  (`ui/ui_style.gd`) is needed by input and the picture, the projection (`view/pixel_view.gd`) — by the
-  meshes.
+- The folders of `src/client/` load in one order: `common` ← `world` ← `view` ← `net` ← `game` ← `input` ←
+  `audio` ← `ui` ← the root (`main.gd`, `settings.gd`); a folder loads only from itself and the folders before
+  it. `common/` holds the helpers every folder takes: the UI style and the icons' drawings (`ui_style.gd`,
+  `ui_icons.gd`), the phone's buzz (`vibration.gd`, `thunder_shape.gd`), the marks of sounds' directions
+  (`sound_marks.gd`); it loads nothing else from the client. The back edges left when the order was set
+  (`world/` taking `view/pixel_view.gd`, `pixel_textures.gd`, `cave_layers.gd`, and a few more) are listed in
+  `CLIENT_BACK_EDGES` of `tests/unit/content_test.gd`: a new one fails the test, a removed one leaves the list.
 - Scripts are connected by a `preload("res://…")` constant with the full path, with no `class_name`; a base
   script is extended by `extends "res://…"`. When a file is moved only the paths change.
 - Everything `main.gd` loads through `preload` is compiled at every start before the menu (this is most of
@@ -168,7 +172,7 @@ by hash in `user://mod_cache/` (`mod_cache.gd`, the oldest go past the limit) an
 
 Windows are assembled from the kit (`src/client/ui/kit/`: `kit.gd` static parts, `window.gd`, `switch.gd`,
 `choice_rows.gd`, `slot_strip.gd`, `fading_list.gd`, `two_tap.gd`, `shade.gd`) with the shared style
-`ui/ui_style.gd`; a new window is made from the kit, and a new shared part goes into the kit and the
+`common/ui_style.gd`; a new window is made from the kit, and a new shared part goes into the kit and the
 «Interface gallery» («Testing → Debug», `tests/unit/ui_test.gd`). Details: [systems/ui.md](systems/ui.md).
 
 ## Testing on a server

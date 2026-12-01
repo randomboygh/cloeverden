@@ -8,7 +8,7 @@ extends Control
 ## for a button whose hint says only what its label already says («Назад»). `game` is the
 ## Main node.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## Seconds the pointer rests on a control before its hint shows.
 const DELAY := 0.45

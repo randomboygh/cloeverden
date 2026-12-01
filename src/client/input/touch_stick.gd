@@ -3,7 +3,7 @@ extends Control
 ## It follows its own finger, so the other thumb can press buttons at the same time
 ## (Godot turns only the first finger into mouse events).
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 const RADIUS := 56.0
 
