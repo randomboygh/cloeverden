@@ -426,9 +426,10 @@ void fragment() {
 		// shore (that water leaves it out here, see ChunkMesher), so the line runs up and
 		// back with the waves and lies at the waterline while the sea is still. Going back
 		// slower, the wave leaves its foam behind: a white line where it reached and lace
-		// between, dissolving over the rest of its time; and the sand dark and wet behind
-		// it. Along the shore the waves come in at their own times and reach as far as a
-		// slow noise says, on the texel grid. None under ice.
+		// between, dissolving over the rest of its time; and the sand dark and wet as far
+		// as the waves ran, drying from the top down. Along the shore the waves come in at
+		// their own times and reach as far as a slow noise says, on the texel grid. None
+		// under ice.
 		if (ice > 0.0) {
 			discard;
 		}
@@ -439,8 +440,8 @@ void fragment() {
 			discard;
 		}
 		far = max(far, 0.0);
-		float front, peak, p, left, lace, fizz, wave;
-		surf_wave(tex, TIME, front, peak, p, left, lace, fizz, wave);
+		float front, peak, base, p, left, lace, fizz, wave;
+		surf_wave(tex, TIME, front, peak, base, p, left, lace, fizz, wave);
 		float edge = front - far;
 		if (edge >= 0.0) {
 			// The sheet: the shallows' colour at the waterline, thinning to clear water.
@@ -449,7 +450,7 @@ void fragment() {
 			alpha = mix(0.45, 0.25, on);
 			// The waves coming in over the band of the sand the sea always covers.
 			surf_crests(tex, far, TIME, bayer, foam_c, col, alpha, surf);
-			if (edge < (3.5 + 2.5 * wind_rough()) / CELL_TEXELS) {
+			if (edge < (3.5 + 2.5 * surf_sea.y) / CELL_TEXELS) {
 				// The foam line round the water's edge (a few texels wide, user 2026-11-18).
 				col = foam_c;
 				alpha = 0.95;
@@ -467,23 +468,21 @@ void fragment() {
 			}
 			// Sparkles.
 			col += vec3(0.3) * step(0.992, hash12(tex + floor(TIME * 3.0) * 17.0));
-		} else if (far < peak && left > 0.0) {
-			// The sand the wave ran over: wet and dark, and the foam it left there, a line
-			// along where it reached and lace between, breaking up into fewer and fewer
-			// bubbles as it dissolves.
-			if (surf_left_foam(far, peak, left, lace, fizz)) {
-				col = foam_c;
-				alpha = 0.6 + 0.35 * left;
-				surf = 0.7 * left;
-			} else {
-				col = vec3(0.12, 0.09, 0.05);
-				alpha = 0.22 * (1.0 - smoothstep(0.4, 1.0, p));
-				if (alpha < 0.02) {
-					discard;
-				}
-			}
+		} else if (far < peak && left > 0.0 && surf_left_foam(far, peak, left, lace, fizz)) {
+			// The foam the wave left on the sand, a line along where it reached and lace
+			// between, breaking up into fewer and fewer bubbles as it dissolves.
+			col = foam_c;
+			alpha = 0.6 + 0.35 * left;
+			surf = 0.7 * left;
 		} else {
-			discard;
+			// The sand the waves ran over: dark and wet, drying from the top down
+			// (surf_wet), in dithered steps.
+			float wet = floor(surf_wet(tex, far, wave, p, base, TIME) * 3.0 + bayer) / 3.0;
+			if (wet <= 0.0) {
+				discard;
+			}
+			col = vec3(0.12, 0.09, 0.05);
+			alpha = 0.3 * wet;
 		}
 	} else if (falls > 2.5) {
 		// Spray and mist over a fall's foot, on the texels of the quad (x across from its
