@@ -220,9 +220,55 @@ def content_phrases():
     return out
 
 
+SCHEMA = os.path.join("src", "shared", "content", "content_schema.gd")
+FORM = os.path.join("src", "client", "ui", "editor", "record_form.gd")
+
+
+def _schema_fields(text, const):
+    """{name: [field]} of the mapping `const` of content_schema.gd: the keys at one tab are
+    the names, those at two tabs their fields (a flat mapping gives {"": [field]})."""
+    start = text.index("const %s := {" % const)
+    out, name = {}, ""
+    for line in text[start:].split("\n")[1:]:
+        if line.startswith("}"):
+            break
+        top = re.match(r'^\t"([a-z_]+)": \{\s*$', line)
+        if top and const == "SCHEMAS":
+            name = top.group(1)
+            out[name] = []
+            continue
+        depth = 2 if const == "SCHEMAS" else 1
+        m = re.match(r'^%s"([a-z_]+)":' % ("\t" * depth), line)
+        if m:
+            out.setdefault(name, []).append(m.group(1))
+    return out
+
+
+def field_phrases():
+    """{phrase: where} of the content editor's field names (FieldNames.of): for every field of
+    every kind of the schema, its COMMON ones too, but the ones RecordForm.HIDDEN leaves out,
+    `[field.<kind>.<field>]` and its `.about` line."""
+    with open(os.path.join(ROOT, SCHEMA), encoding="utf-8") as fh:
+        text = fh.read()
+    with open(os.path.join(ROOT, FORM), encoding="utf-8") as fh:
+        hidden = re.search(r"^const HIDDEN := \[(.*)\]", fh.read(), re.M).group(1)
+    hidden = re.findall(r'"([a-z_]+)"', hidden)
+    common = _schema_fields(text, "COMMON")[""]
+    out = {}
+    for kind, fields in _schema_fields(text, "SCHEMAS").items():
+        for f in fields + common:
+            if f not in hidden:
+                key = "[field.%s.%s" % (kind, f)
+                out.setdefault(key + "]", SCHEMA)
+                out.setdefault(key + ".about]", SCHEMA)
+    return out
+
+
 def wanted():
     """{lang file dir: {phrase: where}}: every phrase and the folder whose lang/ holds it."""
     out = {"core": code_phrases()}
+    for k, v in field_phrases().items():
+        out["core"].setdefault(k, v)
     for owner, phrases in content_phrases().items():
         out.setdefault(owner, {})
         for k, v in phrases.items():

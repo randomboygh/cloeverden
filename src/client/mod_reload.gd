@@ -123,7 +123,7 @@ func _on_taken(ok: bool) -> void:
 		return
 	Content.serve(f.table, f.digest)
 	if f.bundles != Content.BUNDLES:
-		Content.BUNDLES = f.bundles.duplicate()
+		Mods.choose(f.bundles)
 		game.world_mods = f.bundles.duplicate()
 	game.link.server_mods = {"url": game.link.join_url, "digest": f.digest, "table": f.table}
 	served += 1

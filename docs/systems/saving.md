@@ -85,7 +85,8 @@ by the `content` mark (below), the numbers in chunks by `numberings`.
   were written in (`numberings`: a list of `{materials, trees, bushes, biomes}` id lists) and each chunk file
   names its own (`order`, an index; a chunk without it is of the first). At the start the loaded order is
   added to the list when it is new (`WorldGen.number_by`, `numbering.gd`); a chunk of another order is
-  translated as it is read (`Numbering.translate`), a chunk written names the loaded one. Nothing is rewritten
+  translated as it is read (`Numbering.translate`; its cells by the chunk's job, `REMAP_LEVELS` levels a step, not in
+  one frame, audit DATA-16), a chunk written names the loaded one. Nothing is rewritten
   in the background, and an unvisited chunk keeps its meaning however many saves follow (audit DATA-1/2).
   A save without `numberings` has one order: before 5 the old list `OLD_MATERIALS`, otherwise `materials`
   from `world.json` (`Numbering.of_world`, `WorldStore.materials_of`); an id no longer loaded becomes stone,

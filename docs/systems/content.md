@@ -27,8 +27,9 @@ the fields is a comment at the start of each YAML and the schema in `content.gd`
   reference — the kind of link `rel` from `RELATIONS` and, if the link gives an action, `via` from `ACTIONS`,
   otherwise the test will not pass), reading in the registry, a comment in YAML, a check in
   `tests/unit/content_test.gd`.
-- A kind of data: a schema in `SCHEMAS`, a new registry with `refresh()`, its call in
-  `Mods._refresh_registries`, a check in `tools/validate.gd`; every reference field is a row in
+- A kind of data: a schema in `SCHEMAS`, a new registry with `refresh()` and `check()`, its place in
+  `Mods.REGISTRIES` (refreshed and checked from that one list; the set to load is set by `Mods.activate`, or
+  `Mods.choose` before a `rescan`, never by writing `Content.BUNDLES`); every reference field is a row in
   `ContentGraph.LINKS` (what this link means for the graph), otherwise `graph_test` will not pass.
 - An item that a quest or trade gives, not the world or a recipe: `source: special`, otherwise the graph will
   say «no source».

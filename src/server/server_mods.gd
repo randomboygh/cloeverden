@@ -72,7 +72,7 @@ func put_mod(mod: String, bytes: PackedByteArray, key: String) -> Dictionary:
 		return out
 	Content.refresh()
 	_join_bundles(Mods.bundles(mod))
-	Content.BUNDLES = world_info.mods.duplicate()
+	Mods.choose(world_info.mods)
 	_reloaded(Mods.rescan(true), content.read(world_info.mods))
 	return out
 
