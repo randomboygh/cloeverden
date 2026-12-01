@@ -1,0 +1,160 @@
+extends RefCounted
+## A player's requests on the server, part 1 (see requests.gd): the scripts it uses, its limits,
+## signals and fields, and the helpers every later part uses: args of the right types, a slot,
+## another player, the clock, a bag, a thing within reach.
+
+
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
+const PlanHistory := preload("res://src/shared/game/plan_history.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Cheats := preload("res://src/server/cheats.gd")
+
+## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
+const SIGN_MAX := 600
+## Letters a line of chat keeps at most; lines in a while at most.
+const CHAT_MAX := 160
+const CHAT_LINES := 5
+const CHAT_WINDOW := 8.0
+
+## How near another player must be to be invited to a team, in world units (as far as
+## the chat is heard, Server.CHAT_RANGE).
+const TEAM_REACH := 30.0
+## How near (world units) to where they fell a dead one asking to come back there must ask.
+const REVIVE_NEAR := 1.0
+## The requests whose work takes the hands' time (see `paced`), and the seconds of it a
+## player may be ahead of the clock (a quick finger along a stroke, a reply late).
+const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.GATHER, Protocol.PLANT,
+	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
+	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP]
+const WORK_AHEAD := 2.0
+## The requests of the build mode that change the blueprint: each one done is a step of the
+## player's undo (`history`, PlanHistory).
+const RECORDED := [Protocol.PLAN, Protocol.PLAN_TURN, Protocol.PLAN_CLEAR, Protocol.PLAN_THING,
+	Protocol.PLAN_THING_MOVE, Protocol.PLAN_THING_TAKE]
+## The seconds a paced request that tells no swing costs (one set down, one sown).
+const WORK_STEP := 0.25
+## Seconds between two mods put on the server by one player (Protocol.MOD_PUT): each is
+## unpacked, read and sent to every player, so it is not done faster.
+const MOD_PUT_EVERY := 5.0
+
+## The player said `text` in the chat (trimmed and cut; "/…" a command).
+signal chatted(text: String)
+## The player said `text` to their team.
+signal team_chatted(text: String)
+## Something the player asked looked wrong (`what`: "pace", "malformed"), for the server's log.
+signal flagged(what: String, detail: String)
+
+var session
+## The character playing (Character) and their workshop (Workshop).
+var who
+var workshop
+## The last request answered and its reply, for a request sent twice.
+var last_seq := -1
+var last_reply: Array = []
+## When the last lines of chat were said (seconds).
+var _chat_times: Array[float] = []
+## The bags and chests lying in the player's bag a request opened, by slot (see _bag).
+var _opened := {}
+## Whether the hands' work is paced (over a socket, see above), the seconds of it owed
+## and when they were last counted.
+var paced := false
+## Whether the player may see what the animals have in mind (Protocol.AI_DEBUG): in a
+## single game always (LocalHost), on a server only a host (Server.role_of, looked at
+## with each message); and whether they asked to (PlayerLink sends Protocol.MINDS).
+var may_debug := false
+## Whether the player's playtest switches are taken (Protocol.CHEATS): anyone's on a
+## playtest server (Config.playtest), elsewhere a host's only (Server, with each message).
+var may_cheat := false
+## Whether the switches taken go to the server's log (`flagged`): a host's on a server
+## that is not a playtest one, where they change the world for everyone.
+var log_cheats := false
+## The clock's own pace on this server (Config.day_speed): the playtest's «Ход времени»
+## multiplies it.
+var day_speed := 1.0
+var ai_debug := false
+## Whether the player may put their own mod on the server (Protocol.MOD_PUT): the owner's
+## and the authors' (Server.may_author, with each message; never in a single game); and what takes the whole zip
+## (Server.put_mod: (mod, bytes) -> {"files", "skipped", "error"}).
+var may_author := false
+var author := Callable()
+## The mod being put (Protocol.MOD_PUT): its id, the pieces it has in all, the bytes so
+## far and how many came; when the last was taken (seconds).
+var _put_mod := ""
+var _put_pieces := 0
+var _put_bytes := PackedByteArray()
+var _put_got := 0
+var _put_at := -INF
+## The player's undo and redo of the blueprint (PlanHistory), while they are in the world.
+var history
+var _owed := 0.0
+var _owed_at := -1.0
+
+
+func _init(s, w, shop) -> void:
+	session = s
+	who = w
+	workshop = shop
+	history = PlanHistory.new(s.plans)
+
+
+
+## True when `args` are of `types`, one each.
+static func _fit(args: Array, types: Array) -> bool:
+	if args.size() != types.size():
+		return false
+	for i in types.size():
+		if typeof(args[i]) != types[i]:
+			return false
+	return true
+
+
+static func _slot(inv, i: int) -> bool:
+	return i >= 0 and i < inv.slots.size()
+
+
+## The player numbered `id` in the world, alive, other than this one; null for none.
+func _player(id: int):
+	for p in session.players:
+		if p != who and p.get("id") == id and not p.is_dead():
+			return p
+	return null
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## The bag `where` names: the player's for null, a chest's for the cell of the thing
+## that holds it, a bag or chest lying in the player's bag for its slot (opened, see
+## Inventory.open; its things go back after the request); null for a cell with no such
+## thing within reach, or a slot without one.
+func _bag(where: Variant):
+	if where == null:
+		return who.inventory
+	if where is int:
+		if not _opened.has(where):
+			var bag = who.inventory.open(where)
+			if bag == null:
+				return null
+			_opened[where] = bag
+		return _opened[where]
+	if where is Vector3i:
+		var e: Dictionary = _near(where)
+		if e.is_empty() or not session.territory.may(who, e.cell, "chests"):
+			return null
+		return e.get("items")
+	return null
+
+
+## The thing placed at `cell` when it is within the hand's reach, else {}.
+func _near(cell: Vector3i) -> Dictionary:
+	var e: Dictionary = session.placed.at(cell)
+	if e.is_empty() or not WorldActions.within_hand(who, session.placed.center(e)):
+		return {}
+	return e

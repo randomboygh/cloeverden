@@ -60,7 +60,7 @@ client (browser, PC) ──WebSocket──▶ Server.poll ──▶ PlayerLink.h
 All the client's messages are in `src/shared/net/protocol.gd`: `hello`, `input`, `bye` and the requests (dig,
 place, act, gather, pick up, plant, eat, throw out, things on cells, doors, blueprint, crafting and the
 queue, repair, the bag and chests, clothes, sleep, revive, chat, commands, land, PvP). Each goes through
-`Requests._rule`; the table of checks — [NETWORK_SECURITY.md](NETWORK_SECURITY.md).
+`Requests._rule` (which hands it to the `_rule_*` of the part it belongs to); the table of checks — [NETWORK_SECURITY.md](NETWORK_SECURITY.md).
 
 ## Attack scenarios (in general)
 

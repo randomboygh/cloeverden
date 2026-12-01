@@ -1,0 +1,115 @@
+extends "res://src/server/requests_base.gd"
+## A player's requests on the server, part 2 (see requests.gd): things done by the hands and the body:
+## digging, setting, gathering, vessels, sowing, eating, gestures, mending, gear, sleep and seats,
+## fights and coming back.
+
+
+## Does request `kind` with `args` when it is one of this part's; what the rule gave
+## back, null for another kind or args that do not fit.
+func _rule_hands(kind: String, args: Array) -> Variant:
+	var actions = session.actions
+	match kind:
+		Protocol.DIG:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
+				return actions.dig_at(who, args[0], args[1])
+		Protocol.PLACE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT]):
+				return actions.place_at(who, args[0], args[1], args[2])
+		Protocol.FRONT:
+			if _fit(args, [TYPE_INT]):
+				return actions.act_in_front(who, args[0])
+		Protocol.GATHER:
+			if _fit(args, [TYPE_DICTIONARY]):
+				return actions.gather(who, args[0])
+		Protocol.PICKUP:
+			if _fit(args, [TYPE_INT, TYPE_BOOL]):
+				actions.pick_up_near(who, args[0], args[1])
+				return true
+		Protocol.VESSEL_TAKE:
+			if _fit(args, [TYPE_INT]):
+				return actions.take_vessel(who, args[0])
+		Protocol.VESSEL_JUMP:
+			if _fit(args, []):
+				return actions.jump_off(who)
+		Protocol.VESSEL_LAUNCH:
+			if _fit(args, [TYPE_STRING]):
+				return actions.launch_from_bag(who, args[0])
+		Protocol.PLANT:
+			if _fit(args, [TYPE_STRING]):
+				return actions.plant(who, args[0])
+		Protocol.PLANT_AT:
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I]):
+				return actions.plant_at(who, args[0], args[1])
+		Protocol.EAT:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return who.eat(args[0])
+		Protocol.THROW:
+			if _fit(args, [TYPE_INT, TYPE_INT]) and _slot(who.inventory, args[0]):
+				who.throw_away(args[0], args[1])
+				return true
+		Protocol.GESTURE:
+			if _fit(args, [TYPE_STRING]):
+				return Gestures.make(who, args[0], _now())
+		Protocol.MEND:
+			if _fit(args, [TYPE_VECTOR3I]):
+				return session.decay.mend(who, args[0])
+		Protocol.WEAR:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return who.wear(args[0])
+		Protocol.TAKE_OFF:
+			if _fit(args, [TYPE_STRING]):
+				return who.take_off(args[0])
+		Protocol.SLEEP:
+			if _fit(args, [TYPE_BOOL]):
+				return who.sleep(args[0])
+		Protocol.LIE_IN:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and Placed.is_bed(e) and who.lie_in(e)
+		Protocol.SIT_ON:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and Placed.is_seat(e) and who.sit_on(e, _now())
+		Protocol.FIGHT_BRAVE:
+			if _fit(args, []):
+				return session.fights.give_up(who.id)
+		Protocol.REVIVE:
+			# Only the dead come back, at one of their places (the nearest to the one
+			# asked for: the fires are looked at anew), or where they fell with the
+			# playtest switches or in one's own game (see _revive_at).
+			if _fit(args, [TYPE_VECTOR3]) and who.is_dead():
+				who.revive(_revive_at(args[0]))
+				return true
+		Protocol.PREPARE:
+			# Where the player is about to go: as REVIVE would take it while dead, a
+			# teleport's place (Cheats «at», within its bounds) only with the switches or
+			# in one's own game (not over a socket: `paced`).
+			if _fit(args, [TYPE_VECTOR3]) and args[0].is_finite():
+				var at: Vector3 = args[0]
+				if who.is_dead():
+					at = _revive_at(at)
+				elif may_cheat or not paced:
+					at = at.clamp(-Vector3.ONE * Cheats.MOST_FAR, Vector3.ONE * Cheats.MOST_FAR)
+				else:
+					return false
+				who.going = at
+				who.going_ms = Time.get_ticks_msec()
+				return true
+			return false
+	return null
+
+
+## Where the dead `who` comes back when asking for `at`: the respawn point nearest to it,
+## or `at` itself when it is where they fell (the test page's «и где упали») and the
+## playtest switches allow it, or in one's own game (not over a socket: `paced`); else a
+## crafted client would come back beside its sack (2026-11-27 audit NET-6).
+func _revive_at(at: Vector3) -> Vector3:
+	who.find_respawns(session.placed, session.teams)
+	var fell: Array = who.death.get("at", [])
+	if (may_cheat or not paced) and fell.size() == 3 and at.distance_to(Vector3(fell[0], fell[1], fell[2])) < REVIVE_NEAR:
+		return at
+	var best: Vector3 = who.home
+	for p: Array in who.respawn_points():
+		if at.distance_to(p[1]) < at.distance_to(best):
+			best = p[1]
+	return best

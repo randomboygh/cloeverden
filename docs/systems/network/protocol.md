@@ -74,7 +74,9 @@ length up to `CHAT_MAX` 160.
   those who changed since last time, in the zone of `Session.ZONE` chunks, through a socket 20 times a second;
   `person_gone` [number] — left the zone or the world. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
-- `src/server/requests.gd` — one player's requests on the server's side: `handle(msg)` → a reply; a request's
+- `src/server/requests.gd` — one player's requests on the server's side (a chain of parts: `requests_base` (fields,
+  helpers `_fit`, `_bag`, `_near`) ← `requests_hands` ← `requests_things` ← `requests_plans` ← `requests_bags` ←
+  `requests_social` ← `requests`; each part's `_rule_<part>` does its kinds, `_rule` asks them in turn): `handle(msg)` → a reply; a request's
   number grows by one, a repeat of the same number is answered as the first time and is not done again, a
   number below the last is refused (`null`); the args are checked by types (`_fit`), a request that does not
   fit is answered `null`; through a socket (`paced`) the hands' work goes at its pace: a request from `PACED`
