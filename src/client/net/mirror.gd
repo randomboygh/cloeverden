@@ -69,6 +69,44 @@ func send_input() -> void:
 	game.net.send(Protocol.INPUT, now)
 
 
+## Who the other players are (Protocol.PERSON) and how they last moved (PEOPLE), by id: the
+## two make the whole entry Others takes.
+var _persons := {}
+var _moves := {}
+
+
+## Takes who other players are (Protocol.PERSON): the whole entries of those whose moves
+## are known (Others.take_people).
+func take_persons(list: Array) -> Array:
+	var out := []
+	for p: Variant in list:
+		if p is Array and p.size() == 6 and p[0] is int and p[2] is Dictionary and p[4] is Dictionary and p[5] is Dictionary:
+			_persons[p[0]] = p
+			if _moves.has(p[0]):
+				out.append(_entry(_moves[p[0]]))
+	return out
+
+
+## Takes how other players move (Protocol.PEOPLE): the whole entries of those known.
+func take_moves(list: Array) -> Array:
+	var out := []
+	for m: Variant in list:
+		if m is Array and m.size() == 13 and m[0] is int and m[5] is int:
+			_moves[m[0]] = m
+			if _persons.has(m[0]):
+				out.append(_entry(m))
+	return out
+
+
+## The whole entry of a player (as Others.take_people reads it) from their move `m` and
+## who they are.
+func _entry(m: Array) -> Array:
+	var p: Array = _persons[m[0]]
+	var flags: int = m[5]
+	return [m[0], p[1], m[1], m[2], m[3], m[4], flags & Protocol.MOVING != 0, flags & Protocol.SWIMMING != 0,
+		flags & Protocol.ON_GROUND != 0, m[6], m[7], m[8], m[9], p[2], p[3], m[10], m[11], m[12], p[4], p[5]]
+
+
 ## Events that came before the world was made (over a socket the server speaks right
 ## after the welcome), replayed by `replay` once it is.
 var _pending: Array = []
@@ -269,11 +307,16 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.MINDS:
 			if args is Array:
 				game.wildlife.take_minds(args)
+		Protocol.PERSON:
+			if args is Array:
+				game.others.take_people(take_persons(args))
 		Protocol.PEOPLE:
 			if args is Array:
-				game.others.take_people(args)
+				game.others.take_people(take_moves(args))
 		Protocol.PERSON_GONE:
 			if args is Array and args.size() == 1 and args[0] is int:
+				_persons.erase(args[0])
+				_moves.erase(args[0])
 				game.others.take_gone(args[0])
 		Protocol.HEARD:
 			if args is Array and args.size() == 4 and args[0] is int:

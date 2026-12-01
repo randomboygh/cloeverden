@@ -95,8 +95,8 @@ func _test_team_requests() -> void:
 	var to_a := _decoded(a.flush())
 	var team: Array = to_a.filter(func(e: Array) -> bool: return e[0] == Protocol.TEAM)
 	_check(team.size() == 1 and team[0][1][0].members == [[1, "Аня"], [2, "Боря"]], "the lead is told the team")
-	var people: Array = to_a.filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
-	_check(not people.is_empty() and people.back()[1].any(func(p: Array) -> bool: return p[0] == 2 and p[14] == true),
+	var people: Array = to_a.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
+	_check(not people.is_empty() and people.back()[1].any(func(p: Array) -> bool: return p[0] == 2 and p[3] == true),
 		"and sees the other marked as one of theirs")
 	var mates: Array = to_a.filter(func(e: Array) -> bool: return e[0] == Protocol.MATES)
 	_check(not mates.is_empty() and mates.back()[1][0] == [[2, "Боря", Vector2i(floori(5.0 / WorldData.CELL), floori(4.0 / WorldData.CELL))]],
@@ -488,7 +488,7 @@ func _test_respawn() -> void:
 	for link: PlayerLink in links:
 		for m: Array in _decoded(link.flush()):
 			if m[0] == Protocol.YOU:
-				told[link.who.id] = m[1].respawns
+				told[link.who.id] = m[1].get("respawns", [])
 	_check(told.get(1, []).size() == 1 and Lang.t(told[1][0][0]) == "At your campfire", "its maker is told their own fire: %s" % [told.get(1)])
 	_check(told.get(2, []).size() == 1 and Lang.t(told[2][0][0]) == "At “Аня”'s campfire", "the team the maker's: %s" % [told.get(2)])
 	_check(told.get(3, [null]).is_empty() and c.who.respawn_points().size() == 1, "another player none: %s" % [told.get(3)])

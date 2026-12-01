@@ -439,7 +439,7 @@ func _run_game_joins() -> void:
 			"another player's figure stands where the server says (%s)" % [main.others.people.get(2, {}).get("figure", null)])
 		_check(main.others.people.has(2) and main.others.people[2].label.text == "Боря" and main.others.people.has(1)
 			and not main.others.people.has(3), "with his name over his head; the game itself is not among the others (%s)" % [main.others.people.keys()])
-		_check(back.of(Protocol.PEOPLE).any(func(e: Array) -> bool: return e[1].any(func(p: Array) -> bool: return p[0] == 3 and p[1] == "Клиент")),
+		_check(back.of(Protocol.PERSON).any(func(e: Array) -> bool: return e[1].any(func(p: Array) -> bool: return p[0] == 3 and p[1] == "Клиент")),
 			"the game's player is told to the others")
 		# His looks (the hello's, made sound) go to the others, and his figure wears them.
 		var borya_looks: Dictionary = main.others.people[2].figure.looks if main.others.people.has(2) else {}
@@ -970,7 +970,7 @@ func _server_bot(node: Node, seen_by: Bot) -> void:
 	var bot = entry[2]
 	_check(n == 1 and bot != null and node.session.players.size() == before + 1 and bot.account.bot
 		and node.server.online() == before, "a bot of the server comes in without a connection: %d" % n)
-	_check(await _until(func() -> bool: return seen_by.of(Protocol.PEOPLE).any(func(e: Array) -> bool:
+	_check(await _until(func() -> bool: return seen_by.of(Protocol.PERSON).any(func(e: Array) -> bool:
 			return e[1].any(func(p: Array) -> bool: return p[1] == "Bot1"))), "a player sees it")
 	_check(await _until(func() -> bool: return bot.tasks > 0), "it takes tasks by itself")
 	var from: Vector3 = bot.account.link.who.position

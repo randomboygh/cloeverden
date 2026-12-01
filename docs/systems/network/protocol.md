@@ -33,7 +33,7 @@ goings by the event `noted` [line] (`Server._note`, a `Lang.line`: joined for th
 connection, left, the character left the world, disconnected or banned by a host, too many messages, not let
 in with the reason `Server.WHY_NOTES`), never about themselves; the HUD shows them apart (`Hud.server_note`). Teams (Т1, [territory.md](../territory.md)): the
 requests `team_*`, the events `team`, `invites`, a line to the team (`team_chat`) — to all its members in the
-world; in `heard` the fourth field is «said to the team», in `people` the last is «in my team». Land (Т2, Т3):
+world; in `heard` the fourth field is «said to the team», in `person` the fourth is «in my team». Land (Т2, Т3):
 the requests `land_paint`, `land_rights`, `land_color`, the events `claims`, `squares`, `land`. PvP (Т5): the
 request `fight_brave`, the event `fight`. AI debugging (decision 184): the request `ai_debug` [on] — only with
 `Requests.may_debug` (single player — `LocalHost.join`; on a server the host, `Server` sets it before every
@@ -70,9 +70,11 @@ length up to `CHAT_MAX` 160.
   (decision 153, 5А: the code must be the same; the data may differ since decision 189). The world through a socket: `chunk` [key, size, bytes] — a chunk's record `WorldGen.pack` in
   `var_to_bytes` and zstd (the same as in the save), `forget` [key], `cells` [[cell, material]…], `drops`
   [key, list] (through the loop — only [key]: the world is one), `taken` [id, from where]. Other players:
-  `people` [[number, name, place, gaze step, hands, the hand at work, walking, swimming, on the ground, work:
-  kind, length, count, where to, what is worn, in the team, the line's float, the raft or boat under them, the gesture, the looks
-  (`Character.looks`)]…] —
+  `person` [[number, name, what is worn, in the team, the looks (`Character.looks`), the dyes]…] — who they are, when
+  that changed or they came into the zone, before their `people` [[number, place, gaze step, hands, the hand at work,
+  flags (`MOVING` 1, `SWIMMING` 2, `ON_GROUND` 4), work: kind, length, count, where to, the line's float, the raft or
+  boat under them, the gesture]…] (protocol version 4, audit NET-12; `Mirror` puts the two together into the
+  20-field entry `Others.take_people` reads) —
   those who changed since last time, in the zone of `Session.ZONE` chunks, through a socket 20 times a second;
   `person_gone` [number] — left the zone or the world. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
