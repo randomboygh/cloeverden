@@ -33,7 +33,9 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 	link.requests.may_author = may_author(peer.account.key)
 	var reply: Variant = link.handle_msg(msg)
 	if reply is PackedByteArray and open:
-		for b in link.flush():
+		# What the request changed goes before its reply; the zone's chunks wait for the
+		# frame's flush (audit NET-3).
+		for b in link.flush(false):
 			peer.ws.put_packet(b)
 		peer.ws.put_packet(reply)
 

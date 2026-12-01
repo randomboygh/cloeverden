@@ -238,10 +238,10 @@ func write_chunk(key: Vector2i, d: Dictionary, beside := false) -> bool:
 
 
 ## Writes the JSON file `name` (world.json, a player's record) beside its place for
-## `commit`.
-func put_beside(name: String, d: Dictionary) -> bool:
+## `commit`; with `pretty` indented to read (the server's saves are not, audit NET-4).
+func put_beside(name: String, d: Dictionary, pretty := true) -> bool:
 	var path := dir + "/" + name
-	if not write_json_beside(path, d):
+	if not write_json_beside(path, d, pretty):
 		return false
 	if not path in _beside:
 		_beside.append(path)
@@ -366,13 +366,13 @@ static func write_json_at(path: String, d: Dictionary) -> bool:
 ## Writes `d` beside `path` (path.tmp), for a move to put in its place: several files
 ## written first and moved after are a save that is all old or all new but for the
 ## moves (put_beside, commit).
-static func write_json_beside(path: String, d: Dictionary) -> bool:
+static func write_json_beside(path: String, d: Dictionary, pretty := true) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
 		return false
-	return _written(f, path, f.store_string(JSON.stringify(d, "\t")))
+	return _written(f, path, f.store_string(JSON.stringify(d, "\t" if pretty else "")))
 
 
 ## Closes `f`, the file written beside `path`, and tells whether the write went well

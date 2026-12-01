@@ -513,6 +513,10 @@ func _run_goodbye() -> void:
 		"a kicked player is told, closed with 4001 and out of the world (code %d, kicks %d, players %d)"
 		% [back.socket.close_code, back.of(Protocol.KICK).size(), server.session.players.size()])
 	_check(server.command("nothing").contains("help"), "an unknown command says where the list is")
+	# A leave is not a save of its own: the record waits for the next one, soon (NET-4).
+	var saves_then: int = server.saves.saves
+	_check(server.saves.read_player(w.key).get("name") == "Аня", "a player who left is kept as they left until the next save")
+	_check(await _until(func() -> bool: return server.saves.saves > saves_then), "which comes soon after the leave")
 	_check(server.saves != null and server.saves.saves > 0, "the world is saved as it goes (%d saves)" % (server.saves.saves if server.saves != null else 0))
 	var anya_file := ServerStore.player_file(w.key)
 	_check(server.store.read_json(anya_file).get("name") == "Аня" and not FileAccess.get_file_as_string(server.store.dir + "/" + anya_file).contains(w.key),

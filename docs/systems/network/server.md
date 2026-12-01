@@ -52,7 +52,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
   berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, then the
   missing chunks of the zone around the body by its screen (`Session.reach_for(who.view_half)`, not less than
-  `Session.ZONE`), the nearest first, `CHUNKS_PER_FLUSH` 2 per `flush` and only ready ones (`SHAPED`: the
+  `Session.ZONE`; each ring walked by its border only, audit NET-3), the nearest first, `CHUNKS_PER_FLUSH` 2 per
+  `flush` and only ready ones (`SHAPED`: the
   cells of a ready chunk are no longer changed by generation — the neighbours' trees have already grown into
   it), and `forget` for chunks farther than this zone + 4; `drops` — by `actions.drops_changed` and `who.laid`,
   through a socket with the list `world.drops[key]`; `taken` — only through a socket (through the loop the
@@ -76,11 +77,15 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the start point `teleport` → the event `teleport`, home) or finds it by the key (the same link from another
   device — the old one is closed with code 4002); the reply to `hello` goes **before** the entry events (the
   client learns who it is before the copies fill), to any other request the events go before the reply, as
-  through the loop; `input` and requests — to the link; `flush()` after the tick — events to everyone. If the
+  through the loop (`link.flush(false)`: what the request changed, without searching the zone for chunks to send or
+  forget, which only the frame's flush does, audit NET-3); `input` and requests — to the link; `flush()` after the
+  tick — events to everyone. If the
   link breaks, the character waits `LINGER` 30 s (also after `bye`; on one's own land or one's team's — not at
-  all: `linger_of`, `Territory.at_home`, the step Т4), then `leave()` from the session, saving the whole world
-  with it (`store.save(server)`: a thing between a chest and a bag is not doubled); a key that is not among
-  the characters in the world is looked up in the save (`store.read_player`) — the player returns to their
+  all: `linger_of`, `Territory.at_home`, the step Т4), then `leave()` from the session; its record as it left is
+  kept for the next snapshot (`store.leave(a)`), which comes `ServerStore.SOON` 3 s after the save before at the
+  earliest, with the world in the same frame (a thing between a chest and a bag is not doubled; no save per leave,
+  audit NET-4); a key that is not among the characters in the world is looked up in the records kept and then in
+  the save (`store.read_player`) — the player returns to their
   character with the same number even after a restart; `next_id` — from the save. The animals come with the
   first player (`session.start_wildlife`: they settle around people, without people they do not come,
   `Wildlife._spawn`). The host's commands `command(line)` → words to print: `who`, `say <words>` (into the chat
@@ -144,8 +149,10 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `_exit_tree`.
 - `src/server/server_store.gd` — the server's saving (С4) in the world's folder, like the game's (`WorldStore`:
   a single-player world is opened by the server and vice versa; the game's `players/local.json` the server does
-  not read). Every `every` seconds (`Config.autosave`, 10 s), on `stop` and in `save()`: a snapshot in one
-  frame — the changed chunks (`WorldData.unsaved`), `world.json` (the seed,
+  not read). Every `every` seconds (`Config.autosave`, 10 s), soon after a leave (`leave`, `SOON`), on `stop`
+  and in `save()`: a snapshot in one frame of what changed — the changed chunks (`WorldData.unsaved`), `world.json`
+  (every save: it keeps the clock; without indents), the records of the players that changed since the save
+  before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
   each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,
   bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first

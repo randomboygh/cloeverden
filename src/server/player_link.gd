@@ -306,8 +306,10 @@ func drop_events() -> void:
 
 ## The events for the client since the last flush: the state noted as changed first,
 ## then what the rules told meanwhile (a teleport after a death undone, a line after
-## the bag it speaks of).
-func flush() -> Array[PackedByteArray]:
+## the bag it speaks of). Without `stream` (after a request, before its reply: what the
+## request changed goes first) the zone is not searched for chunks to send or forget:
+## the frame's flush does that (audit NET-3).
+func flush(stream := true) -> Array[PackedByteArray]:
 	var out: Array[PackedByteArray] = []
 	if _you:
 		_you = false
@@ -377,7 +379,7 @@ func flush() -> Array[PackedByteArray]:
 		_snapped.clear()
 		_snap_all = true
 	if send_world:
-		_world_events(out)
+		_world_events(out, stream)
 	# Over the loop the client's world is the server's: only which chunks to draw again.
 	for key: Vector2i in _cracks:
 		if not send_world:
@@ -426,7 +428,7 @@ func _cracks_after(out: Array[PackedByteArray], key: Vector2i) -> void:
 ## The client's copy of the world: the cells changed in the chunks it holds, the chunks
 ## within the zone its screen needs (Session.reach_for) of the body it lacks (nearest first, CHUNKS_PER_FLUSH a flush)
 ## or whose looks changed, and the chunks it holds beyond its drop range.
-func _world_events(out: Array[PackedByteArray]) -> void:
+func _world_events(out: Array[PackedByteArray], stream := true) -> void:
 	var cells := []
 	for cell: Vector3i in _cells:
 		if _sent.has(WorldData.chunk_key(cell.x, cell.z)):
@@ -455,6 +457,8 @@ func _world_events(out: Array[PackedByteArray]) -> void:
 			_cracks_after(out, key)
 			n += 1
 	_again.clear()
+	if not stream:
+		return
 	# As far as this player's screen needs (Session.reach_for), not every player's.
 	var reach := Session.reach_for(who.view_half)
 	var drop := reach + Session.DROP - Session.ZONE
@@ -471,9 +475,12 @@ func _world_events(out: Array[PackedByteArray]) -> void:
 			if n >= CHUNKS_PER_FLUSH:
 				break
 			for dz in range(-r, r + 1):
-				for dx in range(-r, r + 1):
-					if maxi(absi(dx), absi(dz)) != r or n >= CHUNKS_PER_FLUSH:
-						continue
+				# Only the ring's border: its whole rows at the top and bottom, its two
+				# ends in between (8r cells, not the (2r+1)² square, audit NET-3).
+				var dxs: Array = range(-r, r + 1) if absi(dz) == r else [-r, r]
+				for dx: int in dxs:
+					if n >= CHUNKS_PER_FLUSH:
+						break
 					var key := Vector2i(h.x + dx, h.y + dz)
 					if _sent.has(key) or gen.stage_of(key) < WorldGen.SHAPED:
 						continue

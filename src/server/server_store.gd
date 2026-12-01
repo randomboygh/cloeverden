@@ -13,7 +13,12 @@ extends RefCounted
 ## audit NET-15). A save cut off leaves the old files whole and its own *.tmp, which the
 ## next start removes. A failed save is logged and counted (`failed`, the `who` command)
 ## and its chunks stay unsaved for the next one. The server saves every `every` seconds
-## (Config.autosave), when a character leaves the world and on stop. Ctrl+C ends the
+## (Config.autosave) and on stop; a character leaving the world is kept as it left
+## (`leave`: its record, read back by a rejoin) and saved soon, by the next save SOON
+## seconds after the one before at the earliest, in the same snapshot as the world, so
+## no number of leaves makes more saves (audit NET-4). Only what changed is written: the
+## chunks changed and the records of the players that changed since the save before;
+## world.json each time (it keeps the clock), without indents. Ctrl+C ends the
 ## process at once (Godot does not tell the script): what happened since the last save
 ## is lost, the save itself is whole.
 
@@ -37,7 +42,16 @@ var played := 0.0
 ## Saves done, and those that failed (a file could not be written or moved).
 var saves := 0
 var failed := 0
+## The soonest a save follows the one before when a player left (`leave`).
+const SOON := 3.0
 var _clock := 0.0
+## Players who left since the last save: their records as they left, by file.
+var _leaving := {}
+## A player left: the next save comes SOON.
+var _soon := false
+## The records written by the last saves, by file (without `saved`): an unchanged one is
+## not written again.
+var _written := {}
 
 
 func _init(s: WorldStore, sess, world_info: Dictionary, old_meta := {}) -> void:
@@ -75,6 +89,8 @@ func known_players() -> Array:
 				var d := store.read_json(PLAYERS + "/" + f)
 				if d.get("id") is float:
 					ids[int(d.id)] = true
+	for d: Dictionary in _leaving.values():
+		ids[int(d.id)] = true
 	for id in session.teams.names:
 		ids[int(id)] = true
 	for claim: Dictionary in session.territory.claims.values():
@@ -84,9 +100,14 @@ func known_players() -> Array:
 	return ids.keys()
 
 
-## The record of the player with `key`, {} for one who never came.
+## The record of the player with `key`, {} for one who never came: as they left when
+## that is not saved yet, else from the save.
 func read_player(key: String) -> Dictionary:
-	var d := store.read_player(player_file(key))
+	var file := player_file(key)
+	if _leaving.has(file):
+		# As it would come back from the file (JSON numbers are floats).
+		return JSON.parse_string(JSON.stringify(_leaving[file]))
+	var d := store.read_player(file)
 	return d if d.get("id") is float else {}
 
 
@@ -95,18 +116,29 @@ func clean() -> int:
 	return WorldStore.remove_beside(store.dir)
 
 
-## Counts the time; saves every `every` seconds.
+## Counts the time; saves every `every` seconds, and SOON after the last save when a
+## player left.
 func update(delta: float, server) -> void:
 	played += delta
 	_clock += delta
-	if _clock >= every:
+	if _clock >= every or _soon and _clock >= SOON:
 		save(server)
+
+
+## The character of account `a` leaves the world: its record as it is now goes into the
+## next save, which comes soon (see above); a rejoin before it gets it back (read_player).
+func leave(a) -> void:
+	if a.bot:
+		return
+	_leaving[player_file(a.key)] = record_of(a)
+	_soon = true
 
 
 ## Saves the chunks changed, world.json and every player in the world as one snapshot
 ## (see above); false when a file could not be written (the old ones stay).
 func save(server) -> bool:
 	_clock = 0.0
+	_soon = false
 	var ok := true
 	var world = session.world
 	var chunks: Array[Vector2i] = []
@@ -116,21 +148,28 @@ func save(server) -> bool:
 			continue
 		chunks.append(key)
 		ok = store.write_chunk(key, session.gen.pack(key), true) and ok
-	var files := {}
+	var players := _leaving.duplicate()
 	for a in server.accounts.values():
 		# The server's own bots (Server.add_bot) come new each time: not saved.
 		if not a.bot:
-			files[player_file(a.key)] = record_of(a)
+			players[player_file(a.key)] = record_of(a)
+	var changed := {}
+	for name: String in players:
+		var rec: Dictionary = players[name].duplicate()
+		rec.erase("saved")
+		if rec != _written.get(name, {}):
+			changed[name] = rec
+			ok = ok and store.put_beside(name, players[name], false)
 	var world_meta := _world_meta(server.next_id)
-	files[WorldStore.WORLD] = world_meta
-	for name: String in files:
-		ok = ok and store.put_beside(name, files[name])
+	ok = ok and store.put_beside(WorldStore.WORLD, world_meta, false)
 	if ok:
 		ok = store.commit()
-		if ok:
-			meta = world_meta
 	else:
 		store.discard()
+	if ok:
+		meta = world_meta
+		_written.merge(changed, true)
+		_leaving.clear()
 	saves += 1
 	if not ok:
 		# Its chunks are written again by the next save.
