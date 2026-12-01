@@ -187,7 +187,13 @@ func _build_and_farm(shot: Dictionary) -> void:
 				cell.y = y
 				break
 			await process_frame
-		var f: Array = main.session.world.field_at(cell)
+		var found: Variant = main.session.world.field_at(cell)
+		if not found is Array:
+			# An earlier shot of this run grew the sapling into a tree, and the world is not made anew
+			# between shots: its record is gone. Each `sapling_tree` shot is taken in a run of its own.
+			push_warning("the sapling at %s is gone (an earlier sapling_tree shot grew it); run this shot alone" % [cell])
+			return
+		var f: Array = found
 		if shot.sapling_tree == "young":
 			# Both saplings' last stages: the oak and, 4 cells east, the spruce.
 			for c in [cell, cell + Vector3i(4, 0, 0)]:

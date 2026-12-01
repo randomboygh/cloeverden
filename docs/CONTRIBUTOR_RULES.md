@@ -10,7 +10,7 @@ Status: ACTIVE. The full text of the rules and gotchas that `CLAUDE.md` keeps in
   decide) goes into `src/shared/game/`; how it is drawn or asked for goes into `src/client/`; what the
   client asks of a rule is a request of `src/shared/net/protocol.gd` done by `src/server/requests.gd`
   (`docs/systems/network.md`). `src/shared/` loads nothing from `src/client/` or `src/server/`
-  (`run_tests.gd` fails otherwise); inside it, `content/` loads nothing else, `world/` and `net/` only
+  (`content_test.gd` `_test_layers` fails otherwise); inside it, `content/` loads nothing else, `world/` and `net/` only
   `content/`; `src/server/` loads only `src/shared/`; the client loads `src/server/` only from
   `src/client/net/local_host.gd` (tested too). Inside `src/client/` the folders load in the order `common` ←
   `world` ← `view` ← `net` ← `game` ← `input` ← `audio` ← `ui` ← the root: a folder loads only from itself and

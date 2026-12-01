@@ -86,7 +86,7 @@ Context is paid for at every later step: read only what the change reaches.
 
 - A file over ~30 KB is not read whole: `grep -n` first, then a range of lines. Links between scripts:
   `python3 tools/doc_index.py uses <path>`.
-- `docs/generated/*` only through `grep`, never whole (`content-graph.md` alone is 218 KB).
+- `docs/generated/*` only through `grep`, never whole (`content-graph.md` alone is 300 KB).
 - A system's doc: `docs/systems/<x>.md` is a short overview, its pages are in `docs/systems/<x>/`; read the
   page the change reaches, by `grep -n '^#'` first.
 - A search over more than ~5 files goes to the Explore subagent; only its answer comes back.

@@ -63,6 +63,7 @@ counted by a number has three keys, for one, two and five: `[block_1]`, `[block_
    `"` inside a value.
 4. Check: `python3 tools/lang_check.py` (exit 1 on a broken file or a wrong `%`). See it in the game:
    `tools/shot.gd -- --lang de` takes screenshots in that language.
+   `python3 tools/lang_check.py --unused` lists English keys nothing asks for any more (`--write` drops them).
 
 ## Adding a new language
 

@@ -141,7 +141,7 @@ func update_slopes(x0: int, z0: int, x1: int, z1: int) -> void:
 					continue
 				var lows := (1 if low_n & bit else 0) | (2 if low_s & bit else 0) | (4 if low_w & bit else 0) \
 					| (8 if low_e & bit else 0)
-				var old := _old_slope(lows, j, bit, low, diag, x, y, z)
+				var old := _slope_cell(lows, j, bit, low, diag, x, y, z)
 				if old != 0:
 					shapes[i] = old
 					c.sloped[col] |= bit
@@ -588,7 +588,7 @@ func _fill_touched(x: int, y: int, z: int, ax: float, bx: float, az: float, bz: 
 ## the diagonal, two cells wide) stays a cube: its tops would each rise to a sharp peak
 ## at that corner; cut at its corners instead, it is a straight wall on the diagonal, as
 ## stone is.
-func _old_slope(lows: int, j: int, bit: int, low: PackedInt64Array, diag: PackedInt32Array, x: int, y: int,
+func _slope_cell(lows: int, j: int, bit: int, low: PackedInt64Array, diag: PackedInt32Array, x: int, y: int,
 		z: int) -> int:
 	var mask: int = RAMPS[lows]
 	var one: int = ODD_CORNER[mask] if mask & (mask - 1) == 0 and mask != 0 else -1
@@ -787,7 +787,7 @@ func _deepable(x: int, y: int, z: int) -> bool:
 ## meet there at the same height and slope. The patch is 12 numbers: the heights of the
 ## corners NW, NE, SE, SW above the cell's level, then their slopes along x, then
 ## along z. The mesher builds the same patch from its copy of the cells
-## (OldSlopeMesher.patch); tests check that both agree.
+## (SlopeMesher.patch); tests check that both agree.
 const PATCH_CI := [0, 1, 1, 0]
 const PATCH_CJ := [0, 0, 1, 1]
 
@@ -915,7 +915,7 @@ static func diag_reach(p: PackedFloat32Array, u: float, v: float) -> float:
 
 ## True when the top of ground cell (x, y, z) lies at the shore of water on its level:
 ## water with open air above beside it (also across a corner), nothing else open around
-## it on its level (see WaterMesher.shore, OldSlopeMesher.shore_top). Also the shore of
+## it on its level (see WaterMesher.shore, SlopeMesher.shore_top). Also the shore of
 ## water a level lower that the slope goes on down into (its corners going down into
 ## the cell below, _update_deep: air beside over the water; WaterMesher.deep_shore), a
 ## bank a level over a river or lake flush with the sea: its line along a diagonal ran

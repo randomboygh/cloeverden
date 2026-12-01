@@ -4,7 +4,7 @@ extends "res://src/client/world/mesh_faces.gd"
 ## shore that follows the slope under it, and the surf washing up over the land level
 ## with the sea (swash). Called by ChunkMesher a column at a time.
 
-const OldSlopes := preload("res://src/client/world/old_slope_mesher.gd")
+const Slopes := preload("res://src/client/world/slope_mesher.gd")
 
 
 ## Water standing in the cut corners of padded cell `i` beside water with air above,
@@ -408,7 +408,7 @@ static func _ground_at(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteA
 			return 0.0
 		if not cov[m] or cov[c[n + dy]]:
 			return NAN
-		var h := OldSlopes.corner_height(sh, n, dy, k)
+		var h := Slopes.corner_height(sh, n, dy, k)
 		return float(h) if h < 1 else NAN
 	var d := 1
 	while d < 8 and c[n - d * dy] == WATER:
@@ -416,7 +416,7 @@ static func _ground_at(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteA
 	var b := n - d * dy
 	if not cov[c[b]]:
 		return 1.0 - d
-	return float(OldSlopes.corner_height(sh, b, dy, k) - d)
+	return float(Slopes.corner_height(sh, b, dy, k) - d)
 
 
 ## Colours at the corners NW, NE, SE, SW of the top of water cell `i`: the depth over
@@ -512,7 +512,7 @@ static func deep_diag(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteAr
 		return -1
 	var h := PackedInt32Array()
 	for k in 4:
-		h.append(OldSlopes.corner_height(sh, i, dy, k))
+		h.append(Slopes.corner_height(sh, i, dy, k))
 	var diag := WorldData.diag_corner(h)
 	return diag if diag >= 0 and deep_shore(c, sh, cov, i, dy, dz) else -1
 
@@ -562,9 +562,9 @@ static func shore_water(buf, w, c: PackedByteArray, sh: PackedByteArray, i: int,
 	var surf := surf_here(sea, wy) and not deep
 	if surf:
 		foam = 0
-	var steps := Vector2i(OldSlopes.PATCH_STEPS, OldSlopes.PATCH_STEPS)
-	var p := OldSlopes.patch(c, sh, i, dy, dz)
-	var hs: PackedFloat32Array = OldSlopes.patch_grid(p, 0.0, steps)[0]
+	var steps := Vector2i(Slopes.PATCH_STEPS, Slopes.PATCH_STEPS)
+	var p := Slopes.patch(c, sh, i, dy, dz)
+	var hs: PackedFloat32Array = Slopes.patch_grid(p, 0.0, steps)[0]
 	var start: int = buf.verts.size()
 	var nu := steps.x + 1
 	# The points past the diagonal of an inner corner flush with the water (see above).
@@ -600,10 +600,10 @@ static func shore_water(buf, w, c: PackedByteArray, sh: PackedByteArray, i: int,
 			# Under a bank its foam is at the foot (see above), not where the ground comes up.
 			buf.colors.append(water_color(maxf(under, 0.0), 1.0 if deep else under, kind(true, murk), sea, surf))
 			if not level.is_empty():
-				level[b * nu + a] = 1 if WorldData.diag_reach(p, x, z) > 1.0 + OldSlopes.DIAG_EPS else 0
-	# A square's two triangles, split as the ground's grid is (OldSlopes.crease_flip), so
+				level[b * nu + a] = 1 if WorldData.diag_reach(p, x, z) > 1.0 + Slopes.DIAG_EPS else 0
+	# A square's two triangles, split as the ground's grid is (Slopes.crease_flip), so
 	# the water's edge on an inner corner's diagonal is the ground's.
-	var tris := PackedInt32Array([0, 1, nu, 1, nu + 1, nu]) if OldSlopes.crease_flip(p) \
+	var tris := PackedInt32Array([0, 1, nu, 1, nu + 1, nu]) if Slopes.crease_flip(p) \
 		else PackedInt32Array([0, 1, nu + 1, 0, nu + 1, nu])
 	for b in steps.y:
 		for a in steps.x:
@@ -1003,10 +1003,10 @@ static func swash(buf, sw: PackedFloat32Array, sw_w: int, c: PackedByteArray, sh
 	for k in 4:
 		corners[k] = maxf(corners[k], 0.0)
 	var sloped := sh[i] & 15 != 0
-	var steps := Vector2i(OldSlopes.PATCH_STEPS, OldSlopes.PATCH_STEPS) if sloped else Vector2i(1, 1)
+	var steps := Vector2i(Slopes.PATCH_STEPS, Slopes.PATCH_STEPS) if sloped else Vector2i(1, 1)
 	var hs := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
 	if sloped:
-		hs = OldSlopes.patch_grid(OldSlopes.patch(c, sh, i, dy, dz), 0.0, steps)[0]
+		hs = Slopes.patch_grid(Slopes.patch(c, sh, i, dy, dz), 0.0, steps)[0]
 	var start: int = buf.verts.size()
 	var nu := steps.x + 1
 	for b in steps.y + 1:

@@ -20,7 +20,7 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
 ## What is in the game
 
 A world without an edge: continents, mountains, caves, rivers, swamps, deserts and two dozen more biomes;
-20 species of trees, shrubs and grasses that follow the seasons; 22 kinds of beasts, birds and fish, hunting
+about 60 species of trees, shrubs and plants that follow the seasons; about 35 kinds of beasts, birds and fish, hunting
 and fishing. Day and night, seasons, weather, light from a campfire, a torch, a candle and a lantern. Dig,
 chop, mow, gather, craft at stations; build walls, floors and rooms by blocks or by blueprint, place doors,
 windows, stairs, furniture and a fireplace. Hunger, thirst, sleep, warmth and health, clothes and worn bags,

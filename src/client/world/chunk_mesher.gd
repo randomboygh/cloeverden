@@ -13,7 +13,7 @@ extends "res://src/client/world/mesh_faces.gd"
 ## The vertex colour of the faces of a cracked built cell (building decay, WorldData.cracks):
 ## green at half marks it, world.gdshader draws the cracks and keeps the tile's colours.
 const CRACKED := Color(1, 0.5, 1)
-const OldSlopes := preload("res://src/client/world/old_slope_mesher.gd")
+const Slopes := preload("res://src/client/world/slope_mesher.gd")
 const Water := preload("res://src/client/world/water_mesher.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
@@ -399,7 +399,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				Trunks.trunk_faces(solid, w, x, y, z, nb, base, m)
 		elif sh[i] & 15 != 0 and not cov[nb[2]]:
 			var cuts := sh[i] >> 4
-			OldSlopes.slope_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m,
+			Slopes.slope_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m,
 				float(_around_tiles(c, cov, i, dy, dz, sh)), cuts)
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
@@ -411,7 +411,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				Water.cut_water(w, water, c, i, dy, base, cuts)
 		elif sh[i] & 15 != 0 and sh[i] < 16:
 			# A covered cell that the slope above goes on down into.
-			OldSlopes.deep_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m)
+			Slopes.deep_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m)
 			# The ground under a cut corner of the slope above shows there (without it the
 			# corner was a hole through the ground, 2026-11-18), going down with the slope.
 			var exposed := sh[i + dy] >> 4 if cov[c[i + dy]] else 0
@@ -421,7 +421,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				var tops := []
 				for k in 4:
 					tops.append(_exposed_tile(c, cov, i, dz, m, k, edges, halves, false, c[i + dy]))
-				OldSlopes.cut_floor(solid, c, sh, i, dy, dz, base + Vector3.UP, exposed, tops)
+				Slopes.cut_floor(solid, c, sh, i, dy, dz, base + Vector3.UP, exposed, tops)
 		else:
 			var cuts := sh[i] >> 4
 			# Corner shapes of the cuts, 2 bits a corner (see _diag_shapes).
@@ -495,8 +495,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			if exposed != 0:
 				var edges := _top_edges(c, cov, i, dy, dz, y == sea_level)
 				# Under a bank's corner on the diagonal in the water, the bed's material
-				# as its level part's (OldSlopes.level_bed_material).
-				var bed := OldSlopes.level_bed_under(c, sh, i, dy, dz)
+				# as its level part's (Slopes.level_bed_material).
+				var bed := Slopes.level_bed_under(c, sh, i, dy, dz)
 				_exposed_tops(solid, c, cov, i, dz, base, m, exposed, edges,
 					_covered_halves(c, sh, cov, i, dy, dz, edges), sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed)
 	if built_from >= 0:

@@ -288,6 +288,20 @@ def main(argv):
                     out[k] = os.path.relpath(lang_path(owner, code), ROOT)
         print(json.dumps(out, ensure_ascii=False, indent=1))
         return 0
+    if "--unused" in argv:
+        # The keys of the English files that nothing in the code or the mods' data asks for (`--write` drops them).
+        count = 0
+        for owner, phrases in want.items():
+            try:
+                have = read_lang(lang_path(owner, SOURCE))
+            except ValueError:
+                continue
+            for k in have:
+                if k not in phrases:
+                    print("unused: %s (%s)" % (quote(k), os.path.relpath(lang_path(owner, SOURCE), ROOT)))
+                    count += 1
+        print("lang: %d unused keys" % count)
+        return 0
     if "--write" in argv:
         code = argv[argv.index("--write") + 1]
         for owner, phrases in want.items():
