@@ -84,7 +84,7 @@ bell its bunches leave the dark mass bare between them). A run without `--saplin
 after.
 
 Then, from the repository, fit each species' `look.yaml` to its new looks (`tools/tree_fit.gd`: the crown cells, the
-trunks' cells of log and rings, the stumps' and the pieces'; view_test `_test_tree_fit` fails until it is run; a
+trunks' cells of log and rings, the stumps' and the pieces'; view_trees_test `_test_tree_fit` fails until it is run; a
 change of the crown cells also raises `since` with `WorldCells.TREE_LOOKS`, so old worlds grow their trees again):
 
 ```

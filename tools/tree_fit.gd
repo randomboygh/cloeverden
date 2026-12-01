@@ -20,7 +20,7 @@ extends SceneTree
 ## Colours, `since`, the pieces' logs, twigs and reach are kept; the file is written whole in this layout.
 ## godot --headless --path . --script res://tools/tree_fit.gd [-- oak,spruce,... [--since N]]
 ## (--since N: `since` raised to N, WorldCells.TREE_LOOKS once the crown cells changed: old worlds grow their trees
-## again.) view_test._test_tree_fit checks every look.yaml is as this writes it.
+## again.) view_trees_test._test_tree_fit checks every look.yaml is as this writes it.
 
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Trees := preload("res://src/shared/content/trees.gd")

@@ -57,7 +57,7 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
   and finds the names of voices and of the browser's functions among those read earlier, making no new
   strings.
 
-**Tests.** `tests/unit/view_test.gd` (`sound`), `tools/validate.gd` (every sound has files for all variants).
+**Tests.** `tests/unit/sound_test.gd`, `tools/validate.gd` (every sound has files for all variants).
 
 **In more detail.** The READMEs of the mods `content/sounds/` and `content/music/`, decisions 89 and 143 in
 `plan/decisions.md`.

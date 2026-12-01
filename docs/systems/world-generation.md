@@ -112,7 +112,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   trunk's `axis`, the line its bark lies along, a broken trunk's `top` and rings) and its colours: what the server grows
   its trees by and holds a body off them by (see character.md; the grass round a trunk's foot follows its ring too).
   They are fitted to the looks in 3D (`volume.yaml`) by `tools/tree_fit.gd`, run after
-  `tools/art/trees/src/export_p3d.py` (view_test `_test_tree_fit` checks each file is as it writes it); the client
+  `tools/art/trees/src/export_p3d.py` (view_trees_test `_test_tree_fit` checks each file is as it writes it); the client
   draws each look from `volume.yaml` (`tools/art/trees/README.md`; [chunks/foliage-trees.md](chunks/foliage-trees.md)).
 - `src/shared/world/growth.gd` — how a tree and a shrub grow into the world's cells: the shape of the trunk
   and crown (`trunk_box`, `height` by the looks, `fit`), `place` / `grow` / `fill`, `place_young` (a young tree

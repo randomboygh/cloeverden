@@ -1,0 +1,407 @@
+extends "res://tests/unit/test_case.gd"
+## The view's effects: fire shadows, glow and window lights, two-faced cut walls, small effects,
+## hot ground and the sun rays.
+
+const FireShadows := preload("res://src/client/view/fire_shadows.gd")
+const AirEffects := preload("res://src/client/view/air_effects.gd")
+const WaterEffects := preload("res://src/client/view/water_effects.gd")
+const NatureEffects := preload("res://src/client/view/nature_effects.gd")
+const SettingsScript := preload("res://src/client/settings.gd")
+const Effects := preload("res://src/client/view/effects.gd")
+const GlowLights := preload("res://src/client/view/glow_lights.gd")
+const WindowGlow := preload("res://src/client/view/window_glow.gd")
+const SunRays := preload("res://src/client/view/sun_rays.gd")
+
+
+## Ground all of one material (or all sea), for AirEffects.hot_ground.
+class FakeGround:
+	var sea_level := 10
+	var top := 0
+	var water := false
+
+	func surface_y(_x: int, _z: int) -> int:
+		return -1 if water else 11
+
+	func get_cell(_x: int, _y: int, _z: int) -> int:
+		return top
+
+	func sea(_x: int, _y: int, _z: int) -> bool:
+		return water
+
+
+## Night and snow for GlowLights.
+class FakeSky:
+	var daylight := 0.0
+
+
+class FakeClock:
+	var snow := 0.0
+
+
+## How light it is round a window, for WindowGlow.
+class WindowSky:
+	var sky_light := 0.0
+
+	func charge_gain(_left: float) -> float:
+		return 1.0
+
+
+## A game with only the water's material and a player, and a sky with only its wind, for
+## WaterEffects._waves.
+class WaveGame:
+	var water_mat := ShaderMaterial.new()
+	var player = 1
+
+
+class WindSky:
+	var wind_now := Vector2.ZERO
+
+
+func run() -> void:
+	_test_fire_shadows_blank()
+	_test_shadow_lights()
+	_test_glow_lights()
+	_test_window_glow()
+	_test_two_faced_and_cut()
+	_test_small_effects()
+	_test_hot_ground()
+	_test_rays_dissolve()
+
+
+## The glowing mushrooms nearest the view get a light at night, one a group; none by
+## day or under snow, and none once their chunk is gone.
+func _test_glow_lights() -> void:
+	var g = GlowLights.new()
+	g._ready()
+	var sky := FakeSky.new()
+	var clock := FakeClock.new()
+	# A group of three mushrooms close together, two lone ones, one far off.
+	g.set_spots(Vector2i(0, 0), PackedVector3Array([Vector3(1.0, 0.0, 1.0), Vector3(1.5, 0.0, 1.2),
+		Vector3(1.2, 0.0, 1.8), Vector3(5.0, 0.0, 1.0), Vector3(1.0, 0.0, 6.0)]))
+	g.set_spots(Vector2i(5, 0), PackedVector3Array([Vector3(45.0, 0.0, 1.0)]))
+	g.update(0.1, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	var lit: Array = g.lights.filter(func(l: OmniLight3D) -> bool: return l.visible)
+	_check(lit.size() == 3 and lit.all(func(l: OmniLight3D) -> bool: return l.light_energy > 0.0),
+		"three groups of glowing mushrooms near the view are lit at night, the far one not (%d)" % lit.size())
+	sky.daylight = 1.0
+	g.update(0.1, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	_check(g.lights.all(func(l: OmniLight3D) -> bool: return not l.visible), "no mushroom lights by day")
+	sky.daylight = 0.0
+	clock.snow = 1.0
+	g.update(0.1, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	_check(g.lights.all(func(l: OmniLight3D) -> bool: return not l.visible), "no mushroom lights under snow")
+	clock.snow = 0.0
+	g.set_spots(Vector2i(0, 0), PackedVector3Array())
+	g.update(0.1, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	_check(g.lights.all(func(l: OmniLight3D) -> bool: return not l.visible), "no lights once the chunk is gone")
+	g.free()
+
+
+## A new scene's fire shadows draw nothing until there are shadows: hidden, every
+## instance zeroed (a phone drew an unwritten buffer as long coloured wedges).
+## Which light throws the real shadow (Effects.pick_shadow_fires): on "real" a light set down nearer the view than
+## the campfire, its shadow falling from all but the lights set down (their tops threw a dark ring round them); a candle
+## on a table never; on "mixed" only the fire, from the player and the trees drawn in 3D; none by day.
+func _test_shadow_lights() -> void:
+	var e = Effects.new()
+	e.shadows = true
+	e.dark = true
+	var fire := {"unit": Vector3i(6, 0, 0), "at": Vector3(6.5, 0.0, 0.5), "light": OmniLight3D.new()}
+	e.fires.append(fire)
+	var lamp: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 0.0), 4.0, {"cell": Vector3i(2, 1, 0), "item": "tools:lantern"})
+	var candle: Dictionary = e.add_lamp(Vector3(0.0, 0.5, 0.0), 4.0)
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(lamp.light.shadow_enabled and not candle.light.shadow_enabled and not fire.light.shadow_enabled
+		and e.fire_shadowing, "on real the light set down nearest the view throws the shadow, not a candle on a table")
+	_check(lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS
+		and Effects.LAMP_CASTERS & PixelView.LAYER_LAMP == 0 and Effects.LAMP_CASTERS & PixelView.LAYER_TREE_CASTER != 0,
+		"its shadow falls from the trees, not from the lights set down")
+	e.player_only = true
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(fire.light.shadow_enabled and not lamp.light.shadow_enabled
+		and fire.light.shadow_caster_mask == Effects.MIXED_CASTERS
+		and Effects.MIXED_CASTERS == PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER,
+		"on mixed the fire throws it, from the player and the trees")
+	e.dark = false
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(not fire.light.shadow_enabled and not lamp.light.shadow_enabled and not e.fire_shadowing,
+		"and none by day")
+	fire.light.free()
+	e.free()
+
+
+func _test_fire_shadows_blank() -> void:
+	var f = FireShadows.new()
+	f._ready()
+	var b: PackedFloat32Array = f.multimesh.buffer
+	_check(not f.visible and b.size() == FireShadows.MAX_SHADOWS * 20 and b.count(0.0) == b.size(),
+		"fire shadows start hidden with every instance zeroed")
+	f.free()
+
+
+## A door and a window look alike from both sides (user 2026-11-27: the back had no handle),
+## and a thing cut by the build mode's cut of the floors is closed by dark caps, not hollow.
+func _test_two_faced_and_cut() -> void:
+	var door = VoxelProps.prop("door")
+	var drawn = VoxelProps.of_item(Items.get_item("tools:door"), false)
+	var back := 0
+	var same := true
+	for p: Vector3i in door.voxels:
+		var twin := Vector3i(p.x, p.y, 1 - p.z)
+		if not door.voxels.has(twin) or door.voxels[twin] != door.voxels[p]:
+			same = false
+		if p.z < 0:
+			back += 1
+	var handles := 0
+	for p: Vector3i in drawn.voxels:
+		if p.z > 1:
+			handles += 1
+	_check(same and back == handles and back > 0, "a door's back is its front mirrored, its handle too: %d, %d" % [back, handles])
+	var window = VoxelProps.prop("window_1x2")
+	var mirrored := true
+	for p: Vector3i in window.voxels:
+		var twin := Vector3i(p.x, p.y, 7 - p.z)
+		if not window.voxels.has(twin) or window.voxels[twin] != window.voxels[p]:
+			mirrored = false
+	_check(mirrored, "a window's two faces are alike")
+	var cut = door.cut_below(8)
+	var over := 0
+	for p: Vector3i in cut.voxels:
+		if p.y >= 8:
+			over += 1
+	var capped := 0
+	for p: Vector3i in door.voxels:
+		if p.y == 7 and door.voxels.has(p + Vector3i.UP):
+			capped += 1
+	_check(over == 0 and cut.top() == 8 and door.top() == 16 and cut.capped.size() == capped and capped > 0,
+		"cut at a cell's height it keeps its voxels below, each cut over capped: %d of %d" % [cut.capped.size(), capped])
+	var colours := {}
+	for v in door.cut_below(8).build_mesh().surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+		colours[v] = true
+	var dark := 0
+	for v: Color in colours:
+		if v.r < 0.2 and v.g < 0.2:
+			dark += 1
+	_check(dark > 0, "the caps are darker than the wood")
+
+
+## A window glows at night with a light lit under the roof of its room, from the side
+## away from the light; not by day, not for a light out in the open, not for one far off,
+## and not once it is taken away; its glass alone (not the frame) is drawn.
+func _test_window_glow() -> void:
+	var g = WindowGlow.new()
+	var model = VoxelProps.prop("window_1x2")
+	var node := MeshInstance3D.new()
+	node.mesh = model.build_mesh()
+	node.scale = Vector3.ONE / 16.0
+	var cell := Vector3i(10, 4, 10)
+	g.add(cell, node, model)
+	var sky := WindowSky.new()
+	var mid: Vector3 = g.windows[cell].mid
+	var inside := mid + Vector3(0.0, -0.3, -2.0)
+	var lamps: Array = [{"at": inside, "placed": {}, "reach": 7.0}]
+	var roofed := func(p: Vector3) -> bool: return p.z < mid.z
+	for i in 20:
+		g.update(0.1, sky, [], lamps, roofed)
+	var w: Dictionary = g.windows[cell]
+	_check(w.amount > 0.3 and w.glow != null and w.glow.visible, "a window glows at night with a lamp in its room (%.2f)" % w.amount)
+	var mat: ShaderMaterial = w.glow.material_override
+	_check((mat.get_shader_parameter("source") as Vector3).is_equal_approx(inside), "its glass glows away from the lamp")
+	var glass: ArrayMesh = w.glow.mesh
+	_check(glass.get_aabb().size.z < 4.0 and glass.get_aabb().size.x < node.mesh.get_aabb().size.x,
+		"only the glass glows, not the frame")
+	sky.sky_light = 1.0
+	g._wait = 0.0
+	for i in 40:
+		g.update(0.1, sky, [], lamps, roofed)
+	_check(w.amount == 0.0 and not w.glow.visible, "no glow by day")
+	sky.sky_light = 0.0
+	lamps[0].at = mid + Vector3(0.0, -0.3, 2.0)
+	g._wait = 0.0
+	g.update(0.1, sky, [], lamps, roofed)
+	_check(w.target == 0.0, "a lamp out in the open does not light the glass")
+	lamps[0].at = mid + Vector3(0.0, -0.3, -9.0)
+	g._wait = 0.0
+	g.update(0.1, sky, [], lamps, roofed)
+	_check(w.target == 0.0, "a lamp beyond its reach does not either")
+	g.remove(cell)
+	_check(g.windows.is_empty(), "a window taken away is forgotten")
+	node.free()
+	# Windows whose nodes were freed before `remove` (a thing taken away and freed in
+	# the same frame) are let go while glowing, and the others still glow (REND-9).
+	var nodes: Array[MeshInstance3D] = []
+	for i in 6:
+		var n := MeshInstance3D.new()
+		n.mesh = model.build_mesh()
+		nodes.append(n)
+		g.add(cell + Vector3i(i, 0, 0), n, model)
+	lamps[0].at = mid + Vector3(2.0, -0.3, -2.0)
+	g._wait = 0.0
+	g.update(0.1, sky, [], lamps, roofed)
+	for i in [0, 2, 3]:
+		nodes[i].free()
+	for i in 5:
+		g.update(0.1, sky, [], lamps, roofed)
+	_check(g.windows.size() == 3 and g.windows.keys().all(func(c: Vector3i) -> bool: return c.x - cell.x in [1, 4, 5])
+		and g.windows.values().all(func(v: Dictionary) -> bool: return v.amount > 0.0),
+		"windows freed before they were taken away are let go, the others glow on: %s" % [g.windows.keys()])
+	for i in [1, 4, 5]:
+		nodes[i].free()
+
+
+## The rainbow (AirEffects._rainbow): it comes after rain with the sun out by day, and
+## not in the rain, under thick clouds, at night, under a roof or long after the rain.
+func _test_rainbow() -> void:
+	var air = AirEffects.new({"view": null}, null)
+	var sky := {"sun_height": 0.2, "to_sun": Vector3(0.6, 0.4, 0.5), "after_rain": 1.0}
+	var clock := {"rain": 0.0, "hail": 0.0, "snowing": 0.0, "clouds": 0.3, "fog": 0.0}
+	var after := func(changes: Dictionary, indoor := false) -> float:
+		var s := sky.duplicate()
+		var c := clock.duplicate()
+		for k: String in changes:
+			if s.has(k):
+				s[k] = changes[k]
+			else:
+				c[k] = changes[k]
+		air.rainbow = 0.0
+		for i in 100:
+			air._rainbow(1.0, true, s, c, indoor)
+		return air.rainbow
+	_check(after.call({}) > 0.9, "rainbow: after rain with the sun out")
+	_check(after.call({"rain": 0.5}) == 0.0, "rainbow: none in the rain")
+	_check(after.call({"clouds": 0.8}) == 0.0, "rainbow: none under thick clouds")
+	_check(after.call({"sun_height": -0.3}) == 0.0, "rainbow: none at night")
+	_check(after.call({"after_rain": 0.0}) == 0.0, "rainbow: none long after the rain")
+	_check(after.call({}, true) == 0.0, "rainbow: none under a roof")
+	_check(after.call({"sun_height": 1.0}) < after.call({"sun_height": 0.2}), "rainbow: fainter at noon")
+	air.free()
+
+
+## The wind's waves run the nearest of 8 ways to the wind at once at first; later they
+## turn only once it is well off their way (not back and forth for a wind between two),
+## dithered over WAVE_TURN seconds; hidden with their part.
+func _test_wave_ways() -> void:
+	var water = WaterEffects.new(WaveGame.new(), null)
+	var sky := WindSky.new()
+	sky.wind_now = Vector2(0.0, 2.0)
+	water._waves(0.1, sky)
+	var v: Vector4 = water.game.water_mat.get_shader_parameter("waves")
+	_check(v == Vector4(2.0, 2.0, 1.0, 1.0), "a wind to the south runs the waves south at once (%s)" % v)
+	sky.wind_now = Vector2(1.0, 1.4)
+	water._waves(0.1, sky)
+	v = water.game.water_mat.get_shader_parameter("waves")
+	_check(v.x == 2.0 and v.y == 1.0 and v.z < 0.1, "a wind turned well to the south-east starts turning them (%s)" % v)
+	for i in 40:
+		water._waves(0.1, sky)
+	v = water.game.water_mat.get_shader_parameter("waves")
+	_check(v.y == 1.0 and v.z == 1.0, "and they have turned after WAVE_TURN seconds (%s)" % v)
+	sky.wind_now = Vector2(cos(deg_to_rad(70.0)), sin(deg_to_rad(70.0))) * 2.0
+	water._waves(0.1, sky)
+	v = water.game.water_mat.get_shader_parameter("waves")
+	_check(v.y == 1.0 and v.z == 1.0, "a wind nearer south but not well off keeps them (%s)" % v)
+	water.hidden[WaterEffects.WAVES_PART] = true
+	water._waves(0.1, sky)
+	v = water.game.water_mat.get_shader_parameter("waves")
+	_check(v.w == 0.0, "hidden, the shader is told so (%s)" % v)
+	water.free()
+
+
+## The wakes of the vessels going (WaterEffects.boat_wakes): each its WAKE_POINTS points
+## in its own half of `boat_wake`, the rest marked past the last; cleared once when none
+## goes, and when their part is hidden.
+func _test_boat_wakes() -> void:
+	var water = WaterEffects.new(WaveGame.new(), null)
+	var mat: ShaderMaterial = water.game.water_mat
+	var trail: Array[Vector4] = [Vector4(1.0, 2.0, 1.0, 5.0), Vector4(1.0, 1.5, 0.8, 5.0)]
+	water.boat_wakes([trail])
+	var p: PackedVector4Array = mat.get_shader_parameter("boat_wake")
+	_check(p.size() == WaterEffects.BOAT_WAKES * WaterEffects.WAKE_POINTS, "a point for each of the wakes' places (%d)" % p.size())
+	_check(p[0] == trail[0] and p[1] == trail[1] and p[2].w < -999.0 and p[WaterEffects.WAKE_POINTS].w < -999.0,
+		"the one wake first, its end and the second wake marked empty (%s)" % [p.slice(0, 3)])
+	water.boat_wakes([])
+	p = mat.get_shader_parameter("boat_wake")
+	_check(p[0].w < -999.0, "none going clears it (%s)" % p[0])
+	water.hidden[WaterEffects.BOAT_WAKES_PART] = true
+	water.boat_wakes([trail])
+	p = mat.get_shader_parameter("boat_wake")
+	_check(p[0].w < -999.0, "hidden, none is drawn (%s)" % p[0])
+	water.free()
+
+
+## The small effects (AirEffects, WaterEffects, NatureEffects): each part can be hidden
+## in «Что рисуется» on its own by a name of its own, the low preset turns them all off
+## and the medium one the costliest (the mirroring and the heat), and a dragonfly's
+## picture is its pixels.
+func _test_small_effects() -> void:
+	var names := {}
+	var all := []
+	for script in [AirEffects, WaterEffects, NatureEffects]:
+		var part = script.new(null, null)
+		for p: Array in part.parts():
+			all.append(p[0])
+			names[p[0]] = part
+			p[1].call(true)
+		_check(part.hidden.size() == part.parts().size(), "%s: each part hides" % script.resource_path.get_file())
+		for p: Array in part.parts():
+			p[1].call(false)
+		_check(part.hidden.is_empty(), "%s: and shows again" % script.resource_path.get_file())
+		if part is Node:
+			part.free()
+	_check(names.size() == all.size() and all.size() == 17, "seventeen parts, each named once: %s" % [all])
+	_test_rainbow()
+	_test_wave_ways()
+	_test_boat_wakes()
+	var low: Dictionary = SettingsScript.QUALITIES[0]
+	var medium: Dictionary = SettingsScript.QUALITIES[1]
+	_check(low.water_fx == 0 and not low.nature_fx and not low.body_fx and not low.heat_fx and not low.drops_fx,
+		"the low preset draws none of the small effects")
+	_check(medium.water_fx == 1 and not medium.heat_fx and medium.drops_fx, "the medium one leaves out the mirroring and the heat")
+	var fly: ImageTexture = NatureEffects._shape(NatureEffects.FLY_UP)
+	_check(fly.get_width() == 5 and fly.get_height() == 3 and fly.get_image().get_pixel(0, 0).a > 0.5,
+		"a dragonfly is five pixels long with its wings up")
+
+
+## The air trembles over the ground only over sand and the sea.
+func _test_hot_ground() -> void:
+	var sand := -1
+	for i in Mat.RECORDS.size():
+		if Mat.RECORDS[i].get("ground", "") == "sand":
+			sand = i
+			break
+	var w := FakeGround.new()
+	w.top = Mat.GRASS
+	_check(AirEffects.hot_ground(w, Vector3.ZERO) == 0.0, "no heat haze over grass")
+	w.top = sand
+	_check(sand < 0 or AirEffects.hot_ground(w, Vector3.ZERO) == 1.0, "heat haze over sand")
+	w.water = true
+	_check(AirEffects.hot_ground(w, Vector3.ZERO) == 1.0, "heat haze over the sea")
+
+
+## New sun light dissolves in while the old dissolves out, one change at a time; the
+## same light again changes nothing; a screenshot's light is shown at once.
+func _test_rays_dissolve() -> void:
+	var r = SunRays.new()
+	r._ready()
+	var one := PackedFloat32Array()
+	SunRays._put(one, Vector3(1, 2, 3), Color(0.5, 4.0, 0.1, 1.0))
+	var two := PackedFloat32Array()
+	SunRays._put(two, Vector3(5, 2, 3), Color(0.5, 4.0, 0.1, 1.0))
+	r._show(one, PackedFloat32Array())
+	var front: int = r._front
+	_check(r._fade == 0.0 and r.shafts[front].multimesh.visible_instance_count == 1,
+		"new light starts dissolving in")
+	_check(r._mats[(1 - front) * 2].get_shader_parameter("fade_out") == true, "and the old dissolving out")
+	r._show(two, PackedFloat32Array())
+	_check(r._front == front and r._waiting.size() == 2, "the next change waits for this one")
+	r._dissolve(1.0)
+	_check(r._front != front and r._fade == 0.0 and r.shafts[r._front].multimesh.visible_instance_count == 1,
+		"then dissolves in in its turn")
+	r._dissolve(1.0)
+	_check(r.shafts[front].multimesh.visible_instance_count == 0, "the old light is gone when done")
+	var now: int = r._front
+	r._show(two, PackedFloat32Array())
+	_check(r._front == now and r._fade == 1.0, "the same light again changes nothing")
+	r._show(one, PackedFloat32Array(), true)
+	_check(r._front == now and r._fade == 1.0 and r.shafts[now].multimesh.visible_instance_count == 1,
+		"a screenshot's light is shown at once")
+	r.free()

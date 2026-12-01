@@ -85,7 +85,7 @@ was dug lies on the ground as a list; `bye` and a short wait; `who`, `say`, `kic
 port is closed, nobody enters; one's own server from the menu `LocalHost.host` and the host's commands give /
 tp / ban / unban / whitelist with refusals by key and name; the С7 tunnel with a fake cloudflared — a script
 that prints an address: the address, the link in the log, the process killed on `stop`; `url_in`,
-`--tunnel`). `tests/unit/net_test.gd` (messages there and back; through the loop: entry with `clock` and
+`--tunnel`). `tests/unit/net_test.gd` (messages there and back), `net_requests_test.gd` (through the loop: entry with `clock` and
 `props`, `input`, digging, crafting and a tick with the events `you`/`shop`/`made` before the reply, `vitals`
 only on a change, a chest by a cell and its `chest`, a thing by a cell into the copy and out of it, a campfire
 put out, an animal born / running / pushed / left in the copy (`snap` only when it moved), a drop and `drops`,

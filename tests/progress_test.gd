@@ -498,7 +498,7 @@ func _obtain_more(id: String, n: int) -> bool:
 		var r := _recipe_for(id)
 		var vessel := _vessel_of(id)
 		if vessel != "":
-			# Filled at water (fresh or the sea's, WorldActions.drink: actions_test walks
+			# Filled at water (fresh or the sea's, WorldActions.drink: actions_water_test walks
 			# to the water for it); here the empty vessel is filled where it lies.
 			if not await _obtain(vessel, 1):
 				return false

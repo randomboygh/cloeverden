@@ -1,0 +1,507 @@
+extends "res://tests/unit/test_case.gd"
+## The creatures' view: the drawn animals' states, a flinch when hit.
+
+const CreaturesView := preload("res://src/client/game/creatures.gd")
+const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
+
+
+func run() -> void:
+	_test_animal_flinch()
+	_test_boar_states()
+	_test_bear_states()
+	_test_drawn_states("animals:fox", "the fox")
+	_test_drawn_states("animals:rabbit", "the hare")
+	_test_grouse_states()
+	for bird: Array in [["animals:sparrow", "the sparrow", false], ["animals:crow", "the crow", true],
+			["animals:duck", "the duck", true], ["animals:owl", "the owl", false]]:
+		_test_hand_bird_states(bird[0], bird[1], bird[2])
+	_test_squirrel_states()
+	_test_deer_states()
+
+
+## An animal struck flinches as the blow lands, not before: its picture jerks up and away
+## from the one who struck, flashes red, shakes back and stands where it was again; another player's
+## blow is found by its point, only on an animal there within the striker's reach.
+func _test_animal_flinch() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = "animals:deer"
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var sprite := c.sprite_of(a)
+	var rest := PixelView.snap(a.pos)
+	var west := a.pos - Vector3(1.0, 0.0, 0.0)
+	c.flinch(a, 0.1, west)
+	c._process(0.05)
+	_check(sprite != null and sprite.position == rest, "a struck animal stands still till the blow lands")
+	c._process(0.051)
+	var off := (sprite.position - rest) * PixelView.PIXELS_PER_UNIT
+	var away := signf(PixelView.screen_dir(Vector2(1.0, 0.0)).x)
+	var along := Vector2(off.x, off.z).dot(PixelView.right) * away
+	_check(roundf(off.y) == CreaturesView.FLINCH_UP and roundf(along) == CreaturesView.FLINCH_PX,
+		"as the blow lands it jerks up and away from the blow (%s)" % off)
+	_check(PixelView.sprite_flash(sprite) == PixelView.FLASH_STEPS, "and flashes wholly red")
+	# A fire's shadow on it meanwhile keeps the flash, and the flash the shade.
+	PixelView.shade_sprite(sprite, 0.3)
+	_check(PixelView.sprite_flash(sprite) == PixelView.FLASH_STEPS and absf(PixelView.sprite_shade(sprite) - 0.3) < 1e-4,
+		"a fire's shadow on a flashing animal keeps the flash")
+	c._process(0.15)
+	var fading := PixelView.sprite_flash(sprite)
+	_check(fading > 0 and fading < PixelView.FLASH_STEPS, "the red fades (%d)" % fading)
+	for i in 10:
+		c._process(0.05)
+	_check(sprite.position == rest and c._flinching.is_empty(), "the flinch is over: it stands where it was")
+	_check(PixelView.sprite_flash(sprite) == 0 and absf(PixelView.sprite_shade(sprite) - 0.3) < 1e-4, "red no more, the shade kept (%s)" % sprite.scale.z)
+	PixelView.shade_sprite(sprite, 1.0)
+	_check(sprite.scale.z == 1.0, "a sprite out of shadow and flash has its scale along z 1 (%s)" % sprite.scale.z)
+	var cull := sprite.custom_aabb
+	_check(cull.position.z <= 0.0 and is_equal_approx(cull.end.z, -cull.position.z),
+		"its culling box is even about z, so a shade or a flash only grows it (%s)" % cull)
+	# Another player's blow, by its point.
+	var other := a.pos + Vector3(0.6, 0.0, 0.0)
+	c.struck_at(a.pos + Vector3(0.0, CreaturesView.BLOW_HEIGHT, 0.0), 0.0, other)
+	c.struck_at(a.pos + Vector3(2.0, CreaturesView.BLOW_HEIGHT, 0.0), 0.0, other)
+	c.struck_at(a.pos + Vector3(0.0, CreaturesView.BLOW_HEIGHT, 0.0), 0.0, a.pos + Vector3(6.0, 0.0, 0.0))
+	_check(c._blows.size() == 1, "another's blow lands on the animal at its point, within their reach (%d)" % c._blows.size())
+	c._process(0.01)
+	_check(c._flinching.size() == 1, "and it flinches")
+	c._on_gone(a)
+	c._process(0.05)
+	_check(c._flinching.is_empty(), "one gone flinches no more")
+	c.free()
+
+
+## The boar (tools/art/boar_art.gd, from the user's reference): a row of 24 frames, the
+## walk, attack, run, hurt and death four each; it gallops as it flees, walks about,
+## plays its hurt frames as a blow lands and its idle as one animation. Killed, its carcass
+## comes before its going and waits for it, takes its sprite and falls as the blow lands,
+## then lies on its last frame of death till taken; one in a chunk coming in view lies dead
+## at once.
+func _test_boar_states() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var kind := "animals:boar"
+	var k: Array = c.looks.get(kind, [])
+	_check(k.size() > 12 and k[3] == 24 and k[4] == 4 and k[7] == 4 and k[9] == 4 and k[10] == 4 and k[11] == 4 and k[12],
+		"the boar's row: 24 frames, the walk, attack, run, hurt and death four each, the idle one animation")
+	if k.size() <= 12:
+		c.free()
+		return
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = kind
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	var now := Time.get_ticks_msec() * 0.001
+	var seen := {}
+	a.moving = true
+	a.state = "flee"
+	for i in 12:
+		look.walked = i * 0.25
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 12 and f < 16),
+		"it gallops through its run frames as it flees (%s)" % [seen.keys()])
+	seen.clear()
+	a.state = "wander"
+	for i in 12:
+		look.walked = i * 0.15
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 5),
+		"it walks about in its walk frames (%s)" % [seen.keys()])
+	a.moving = false
+	a.state = "bite"
+	var bite: Array[int] = []
+	look.bite_at = now
+	for i in 4:
+		bite.append(c._frame(a, look, 0.0, now + (i + 0.5) * Wildlife.BITE_TIME / 4.0))
+	_check(bite == [8, 9, 10, 11], "it leaps to bite through its four attack frames (%s)" % [bite])
+	a.state = "warn"
+	_check(c._frame(a, look, 0.0, now) == 8, "warning one off, it shows the first")
+	a.state = "wander"
+	look.hurt_at = now
+	_check(c._frame(a, look, 0.0, now) == 16 and c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 2.5) == 18,
+		"a blow landed: its hurt frames one after another")
+	_check(c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 4.5) == 0 and look.hurt_at < 0.0, "then it stands again")
+	var idle: Array[int] = []
+	var t: float = look.change_at
+	for i in 4:
+		idle.append(c._frame(a, look, 0.0, t + i * (CreaturesView.IDLE_FRAME + 0.01) + 0.01))
+	_check(idle == [5, 6, 7, 0], "its idle plays through and it stands again (%s)" % [idle])
+	# Killed: the carcass, naming it, comes first (with the things on the ground).
+	var key := Vector2i(0, 0)
+	var drop := ["animals:carcass", a.pos + Vector3(0.2, 0.0, 0.0), 0.0, {"n": 1, "body": kind}]
+	c._lay_bodies(key, [drop], false, now)
+	var lying: Array = c._bodies.get(key, {}).values()
+	_check(lying.size() == 1 and lying[0].dies_at == INF and lying[0].sprite == null and look.body == lying[0],
+		"its body waits for the beast drawn there to go")
+	var waits_falling := c.falling(key, drop)
+	var b = lying[0]
+	c.flinch(a, 0.3, a.pos - Vector3(1.0, 0.0, 0.0))
+	var sprite: MeshInstance3D = look.sprite
+	c._on_gone(a)
+	_check(b.sprite == sprite and b.dies_at > now + 0.2 and c._dying.has(b), "it takes the beast's sprite, to fall as the blow lands")
+	var was_falling := waits_falling and c.falling(key, drop)
+	c._bodies_step(b.dies_at + CreaturesView.FLASH_HOLD * 0.5)
+	_check(b.frame == 0 and PixelView.sprite_flash(sprite) == PixelView.FLASH_STEPS,
+		"it flashes red as the blow that kills it lands, as a flinch does")
+	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 1.5)
+	_check(b.frame == 1 and c._dying.has(b) and PixelView.sprite_flash(sprite) == 0, "it falls through its frames of death, the red gone")
+	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
+	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind][1][0][b.view * 24 + 23],
+		"and lies on its last")
+	_check(was_falling and not c.falling(key, drop) and not c.falling(key, ["animals:carcass", drop[1], 0.0, 1]),
+		"the action button waits while it is to fall or falls, and takes it lying (Controls._front_body)")
+	c._lay_bodies(key, [drop], false, now + 5.0)
+	_check(c._bodies[key].values()[0] == b, "it lies on while the carcass does")
+	c._lay_bodies(key, [], false, now + 6.0)
+	_check(not c._bodies.has(key) and b.sprite == null, "taken up, it is gone")
+	c._lay_bodies(key, [drop], true, now + 7.0)
+	var old = c._bodies[key].values()[0]
+	_check(old.frame == 3 and old.sprite != null and c._dying.is_empty(), "one that lay there before its chunk came in view lies dead at once")
+	c.hide_bodies(key)
+	_check(not c._bodies.has(key), "out of view, it is put away")
+	# Killed by one's own blow, the beast goes before the reply naming the blow comes
+	# (Controls._did): its body waits a moment, then falls as the reply says the blade lands.
+	var other := RemoteWildlife.Animal.new()
+	other.kind = kind
+	other.id = 7
+	other.pos = Vector3(20.0, 3.0, 10.0)
+	w.animals.append(other)
+	c._on_born(other)
+	var there := Vector2i(1, 0)
+	c._lay_bodies(there, [["animals:carcass", other.pos, 0.0, {"n": 1, "body": kind}]], false, now)
+	var felled = c._bodies[there].values()[0]
+	var gone_at := Time.get_ticks_msec() * 0.001
+	c._on_gone(other)
+	_check(felled.beast == 7 and felled.dies_at >= gone_at and felled.dies_at <= Time.get_ticks_msec() * 0.001 + CreaturesView.BLOW_WAIT,
+		"gone with no blow on it known, its body waits a moment for the reply")
+	c.felled(7, 0.25)
+	_check(felled.dies_at >= Time.get_ticks_msec() * 0.001 + 0.2, "the reply tells when the blade meets it, and it falls then")
+	c.hide_bodies(there)
+	_check(c._dying.is_empty(), "put away, it dies no more")
+	c.free()
+
+
+## The bear (tools/art/bear_art.gd, the user's reference at x1): a row of 24 frames as the boar's, the
+## walk (the reference's run played slower), attack, run, hurt and death four each; it strikes
+## through its four attack frames and, killed, lies on its last frame of death.
+func _test_bear_states() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var kind := "animals:bear"
+	var k: Array = c.looks.get(kind, [])
+	_check(k.size() > 12 and k[3] == 24 and k[4] == 4 and k[7] == 4 and k[9] == 4 and k[10] == 4 and k[11] == 4 and k[12],
+		"the bear's row: 24 frames, the walk, attack, run, hurt and death four each, the idle one animation")
+	if k.size() <= 12:
+		c.free()
+		return
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = kind
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	var now := Time.get_ticks_msec() * 0.001
+	a.state = "bite"
+	var bite: Array[int] = []
+	look.bite_at = now
+	for i in 4:
+		bite.append(c._frame(a, look, 0.0, now + (i + 0.5) * Wildlife.BITE_TIME / 4.0))
+	_check(bite == [8, 9, 10, 11], "the bear strikes through its four attack frames (%s)" % [bite])
+	a.state = "wander"
+	look.hurt_at = now
+	_check(c._frame(a, look, 0.0, now) == 16, "a blow landed: the bear flinches")
+	var key := Vector2i(0, 0)
+	var drop := ["animals:carcass", a.pos + Vector3(0.2, 0.0, 0.0), 0.0, {"n": 1, "body": kind}]
+	c._lay_bodies(key, [drop], false, now)
+	var lying: Array = c._bodies.get(key, {}).values()
+	_check(lying.size() == 1, "the bear's body waits for it to go")
+	if lying.size() != 1:
+		c.free()
+		return
+	var b = lying[0]
+	c.flinch(a, 0.3, a.pos - Vector3(1.0, 0.0, 0.0))
+	var sprite: MeshInstance3D = look.sprite
+	c._on_gone(a)
+	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
+	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind][1][0][b.view * 24 + 23],
+		"killed, the bear lies on its last frame of death")
+	c.hide_bodies(key)
+	c.free()
+
+
+## A beast drawn from the user's reference with no attack (the fox, tools/art/fox_art.gd; the hare,
+## tools/art/rabbit_art.gd): a row of 20 frames, the walk, run, hurt and death four each and no
+## attack (so the run follows the idle); it gallops as it flees, walks about, plays its hurt frames
+## as a blow lands and its idle as one animation; killed, it falls through its frames of death and
+## lies on the last.
+func _test_drawn_states(kind: String, name: String) -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var k: Array = c.looks.get(kind, [])
+	_check(k.size() > 12 and k[3] == 20 and k[4] == 4 and k[7] == 0 and k[9] == 4 and k[10] == 4 and k[11] == 4 and k[12],
+		"%s's row: 20 frames, the walk, run, hurt and death four each, no attack, the idle one animation" % name)
+	if k.size() <= 12:
+		c.free()
+		return
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = kind
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	var now := Time.get_ticks_msec() * 0.001
+	var seen := {}
+	a.moving = true
+	a.state = "flee"
+	for i in 12:
+		look.walked = i * 0.25
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 8 and f < 12),
+		"%s gallops through its run frames as it flees (%s)" % [name, seen.keys()])
+	seen.clear()
+	a.state = "wander"
+	for i in 12:
+		look.walked = i * 0.15
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 5),
+		"%s walks about in its walk frames (%s)" % [name, seen.keys()])
+	a.moving = false
+	look.hurt_at = now
+	_check(c._frame(a, look, 0.0, now) == 12 and c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 2.5) == 14,
+		"a blow landed: %s's hurt frames one after another" % name)
+	_check(c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 4.5) == 0 and look.hurt_at < 0.0, "then %s stands again" % name)
+	var idle: Array[int] = []
+	var t: float = look.change_at
+	for i in 4:
+		idle.append(c._frame(a, look, 0.0, t + i * (CreaturesView.IDLE_FRAME + 0.01) + 0.01))
+	_check(idle == [5, 6, 7, 0], "%s's idle plays through and it stands again (%s)" % [name, idle])
+	var key := Vector2i(0, 0)
+	var drop := ["animals:small_carcass", a.pos + Vector3(0.2, 0.0, 0.0), 0.0, {"n": 1, "body": kind}]
+	c._lay_bodies(key, [drop], false, now)
+	var lying: Array = c._bodies.get(key, {}).values()
+	_check(lying.size() == 1 and look.body == lying[0], "%s's body waits for it to go" % name)
+	if lying.size() != 1:
+		c.free()
+		return
+	var b = lying[0]
+	c.flinch(a, 0.3, a.pos - Vector3(1.0, 0.0, 0.0))
+	var sprite: MeshInstance3D = look.sprite
+	c._on_gone(a)
+	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 1.5)
+	_check(b.sprite == sprite and b.frame == 1 and c._dying.has(b), "killed, %s falls through its frames of death" % name)
+	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
+	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind][1][0][b.view * 20 + 19],
+		"and lies on its last")
+	c.hide_bodies(key)
+	c.free()
+
+
+## The black grouse (tools/art/grouse_art.gd): a flyer whose wing beats are its walk frames and
+## whose steps on the ground are its hop frames (`walks`), played by the path as a walker's.
+func _test_grouse_states() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var kind := "animals:grouse"
+	var k: Array = c.looks.get(kind, [])
+	_check(k.size() > 12 and k[3] == 20 and k[4] == 4 and k[6] == 4 and k[7] == 0 and k[9] == 0 and k[10] == 4 and k[11] == 4 and k[12],
+		"the grouse's row: 20 frames, the wing beat, the steps, hurt and death four each, the idle one animation")
+	if k.size() <= 12:
+		c.free()
+		return
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = kind
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	var now := Time.get_ticks_msec() * 0.001
+	var seen := {}
+	a.flying = true
+	for i in 8:
+		seen[c._frame(a, look, float(i), now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 5),
+		"the grouse beats its wings in the air (%s)" % [seen.keys()])
+	seen.clear()
+	a.flying = false
+	a.moving = true
+	for i in 12:
+		look.walked = i * 0.12
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 8 and f < 12),
+		"the grouse walks on the ground in its steps, never sitting between them (%s)" % [seen.keys()])
+	a.moving = false
+	look.hurt_at = now
+	_check(c._frame(a, look, 0.0, now) == 12, "a blow landed: the grouse flinches")
+	c.free()
+
+
+## The birds drawn by hand (tools/art/<bird>_art.gd): a row of 13 frames, the wing beat and the
+## steps or hops on the ground four each, no hurt (a struck one flashes red on its own frame) and
+## one frame of death; the wing beats play in the air, the ground frames as it goes about.
+func _test_hand_bird_states(kind: String, name: String, walks: bool) -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var k: Array = c.looks.get(kind, [])
+	_check(k.size() > 12 and k[3] == 13 and k[4] == 4 and k[6] == 4 and k[7] == 0 and k[9] == 0 and k[10] == 0 and k[11] == 1 and k[12],
+		"%s's row: 13 frames, the wing beat and the ground frames four each, no hurt, one of death, the idle one animation" % name)
+	if k.size() <= 12:
+		c.free()
+		return
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = kind
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	var now := Time.get_ticks_msec() * 0.001
+	var seen := {}
+	a.flying = true
+	for i in 8:
+		seen[c._frame(a, look, float(i), now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 5),
+		"%s beats its wings in the air (%s)" % [name, seen.keys()])
+	seen.clear()
+	a.flying = false
+	a.moving = true
+	for i in 24:
+		look.walked = i * 0.06
+		seen[c._frame(a, look, 0.0, now)] = true
+	var ground: Array = seen.keys().filter(func(f: int) -> bool: return f >= 8 and f < 12)
+	_check(ground.size() == 4 and seen.size() == (4 if walks else 5) and seen.keys().all(func(f: int) -> bool: return f == 0 or f >= 8 and f < 12),
+		"%s goes about on the ground in its %s (%s)" % [name, "steps" if walks else "hops", seen.keys()])
+	a.moving = false
+	look.hurt_at = now
+	_check(c._frame(a, look, 0.0, now) < 8, "a blow landed: %s keeps its own frame (no hurt frames)" % name)
+	c.free()
+
+
+## The squirrel (tools/art/squirrel_art.gd, drawn by hand): a row of 13 frames, the walk and the
+## run four each, no hurt and one frame of death; it bounds through its run as it flees, hops
+## about in its walk, plays its idle as one animation.
+func _test_squirrel_states() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var kind := "animals:squirrel"
+	var k: Array = c.looks.get(kind, [])
+	_check(k.size() > 12 and k[3] == 13 and k[4] == 4 and k[7] == 0 and k[9] == 4 and k[10] == 0 and k[11] == 1 and k[12],
+		"the squirrel's row: 13 frames, the walk and the run four each, no hurt, one of death, the idle one animation")
+	if k.size() <= 12:
+		c.free()
+		return
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = kind
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	var now := Time.get_ticks_msec() * 0.001
+	var seen := {}
+	a.moving = true
+	a.state = "flee"
+	for i in 12:
+		look.walked = i * 0.25
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 8 and f < 12),
+		"the squirrel bounds through its run frames as it flees (%s)" % [seen.keys()])
+	seen.clear()
+	a.state = "wander"
+	for i in 12:
+		look.walked = i * 0.15
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 5),
+		"the squirrel hops about in its walk frames (%s)" % [seen.keys()])
+	a.moving = false
+	var idle: Array[int] = []
+	look.change_at = now
+	var t: float = now
+	for i in 4:
+		idle.append(c._frame(a, look, 0.0, t + i * (CreaturesView.IDLE_FRAME + 0.01) + 0.01))
+	_check(idle == [5, 6, 7, 0], "the squirrel's idle plays through and it sits again (%s)" % [idle])
+	c.free()
+
+
+## The deer (tools/art/deer_art.gd, from the user's reference): a row of 20 frames, the walk,
+## run, hurt and death four each and no attack (so the run follows the idle); it gallops as
+## it flees, walks about, plays its hurt frames as a blow lands and its idle as one
+## animation; killed, it falls through its frames of death and lies on the last.
+func _test_deer_states() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var kind := "animals:deer"
+	var k: Array = c.looks.get(kind, [])
+	_check(k.size() > 12 and k[3] == 20 and k[4] == 4 and k[7] == 0 and k[9] == 4 and k[10] == 4 and k[11] == 4 and k[12],
+		"the deer's row: 20 frames, the walk, run, hurt and death four each, no attack, the idle one animation")
+	if k.size() <= 12:
+		c.free()
+		return
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = kind
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	var now := Time.get_ticks_msec() * 0.001
+	var seen := {}
+	a.moving = true
+	a.state = "flee"
+	for i in 12:
+		look.walked = i * 0.25
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 8 and f < 12),
+		"the deer gallops through its run frames as it flees (%s)" % [seen.keys()])
+	seen.clear()
+	a.state = "wander"
+	for i in 12:
+		look.walked = i * 0.15
+		seen[c._frame(a, look, 0.0, now)] = true
+	_check(seen.size() == 4 and seen.keys().all(func(f: int) -> bool: return f >= 1 and f < 5),
+		"the deer walks about in its walk frames (%s)" % [seen.keys()])
+	a.moving = false
+	look.hurt_at = now
+	_check(c._frame(a, look, 0.0, now) == 12 and c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 2.5) == 14,
+		"a blow landed: the deer's hurt frames one after another")
+	_check(c._frame(a, look, 0.0, now + CreaturesView.HURT_FRAME * 4.5) == 0 and look.hurt_at < 0.0, "then the deer stands again")
+	var idle: Array[int] = []
+	var t: float = look.change_at
+	for i in 4:
+		idle.append(c._frame(a, look, 0.0, t + i * (CreaturesView.IDLE_FRAME + 0.01) + 0.01))
+	_check(idle == [5, 6, 7, 0], "the deer's idle plays through and it stands again (%s)" % [idle])
+	var key := Vector2i(0, 0)
+	var drop := ["animals:carcass", a.pos + Vector3(0.2, 0.0, 0.0), 0.0, {"n": 1, "body": kind}]
+	c._lay_bodies(key, [drop], false, now)
+	var lying: Array = c._bodies.get(key, {}).values()
+	_check(lying.size() == 1 and look.body == lying[0], "the deer's body waits for it to go")
+	if lying.size() != 1:
+		c.free()
+		return
+	var b = lying[0]
+	c.flinch(a, 0.3, a.pos - Vector3(1.0, 0.0, 0.0))
+	var sprite: MeshInstance3D = look.sprite
+	c._on_gone(a)
+	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 1.5)
+	_check(b.sprite == sprite and b.frame == 1 and c._dying.has(b), "killed, the deer falls through its frames of death")
+	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
+	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind][1][0][b.view * 20 + 19],
+		"and lies on its last")
+	c.hide_bodies(key)
+	c.free()

@@ -1,0 +1,68 @@
+extends "res://tests/unit/test_case.gd"
+## The build view: the plan ghost's bodies and what a blueprint still needs.
+
+const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
+const CursorScript := preload("res://src/client/input/cursor.gd")
+const BuildModeScript := preload("res://src/client/input/build_mode.gd")
+const PlansScript := preload("res://src/shared/game/plans.gd")
+
+
+func run() -> void:
+	_test_plan_bodies()
+	_test_blueprint_need()
+
+
+## The build mode's strokes (PlanGhost.bodies): a wall of five cells is one body, no
+## faces between its cells and a rim only along its outer edges.
+## What the blueprint near needs (BuildMode.count_need, the palette's need): a block for each
+## ghost cell within PLAN_REACH, none for digging out or a farm mark, one for each ghost thing.
+func _test_blueprint_need() -> void:
+	var plans = PlansScript.new()
+	for x in 3:
+		plans.cells[Vector3i(x, 1, 0)] = "materials:planks"
+	plans.cells[Vector3i(0, 1, 1)] = "materials:cut_stone"
+	plans.cells[Vector3i(1, 0, 1)] = PlansScript.CUT
+	plans.cells[Vector3i(2, 0, 1)] = PlansScript.TILL
+	plans.cells[Vector3i(PlansScript.PLAN_REACH + 5, 1, 0)] = "materials:planks"
+	plans.things.append({"item": "tools:table", "cell": Vector3i(1, 1, 2), "turn": 0})
+	var need: Dictionary = BuildModeScript.count_need(plans, Vector3(0.5, 1.0, 0.5))
+	_check(need == {"materials:planks": 3, "materials:cut_stone": 1, "tools:table": 1},
+		"the blueprint near needs a block a ghost cell and a thing a ghost thing: %s" % need)
+
+
+func _test_plan_bodies() -> void:
+	var wall: Array = []
+	for x in 5:
+		wall.append(Vector3i(x, 1, 0))
+	var mesh := PlanGhost.bodies([[wall, Color.WHITE]], StandardMaterial3D.new())
+	var arrays := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	# Two long sides, the top and the bottom five faces each, and the two ends: 22 quads.
+	_check(verts.size() == 22 * 6, "a wall of five cells is one body with no faces inside: %d" % verts.size())
+	var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var middle_top := -1
+	for i in verts.size() / 6:
+		var mid := Vector3.ZERO
+		for k in 6:
+			mid += verts[i * 6 + k] / 6.0
+		if is_equal_approx(mid.y, 2.0 * WorldData.CELL) and is_equal_approx(mid.x, 2.5 * WorldData.CELL):
+			middle_top = int(marks[i * 6].x)
+	# The top of the middle cell: rims only toward north and south, the long edges.
+	_check(middle_top >= 0 and _bits(middle_top) == 2, "the middle cell's top has a rim on its two long edges only: %d" % middle_top)
+	_check(PlanGhost.bodies([[[], Color.WHITE]], StandardMaterial3D.new()) == null, "no cells, no body")
+	# A stroke let go ends with the frame cleared (BuildMode.end_stroke): its body goes too.
+	var cursor := CursorScript.new()
+	cursor.show_boxes(wall, [])
+	_check(cursor._bodies.visible, "a stroke's cells show as a body")
+	cursor.show_cells([], true)
+	_check(not cursor._bodies.visible, "the stroke's body goes once the frame is cleared (user 2026-11-23)")
+	cursor._bodies.free()
+	cursor.free()
+
+
+static func _bits(v: int) -> int:
+	var n := 0
+	while v > 0:
+		n += v & 1
+		v >>= 1
+	return n

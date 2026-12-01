@@ -30,9 +30,9 @@ campfire's fuel — by `fuel` (`Items.fuel_in`, how long it burns — `Items.fue
 at loading the mods, without the client; a thing without a model is solid as a crate (`CRATE_BOX`).
 
 **Tests.** `tests/unit/content_test.gd` (`crafting`: the queue and the works' numbers),
-`tests/unit/actions_test.gd` (`placed`, `stairs_placed`, `furniture` — furniture, a seat and keeping,
-`snowman_melts` — melting, a save, what a snowman leaves,
-`openings` — windows, doors 2×2 and 2×3, `move_openings` — a door and a window moved along a wall, the
+`tests/unit/actions_placed_test.gd` (`placed`, `stairs_placed`, `furniture` — furniture, a seat and keeping),
+`actions_test.gd` (`snowman_melts` — melting, a save, what a snowman leaves),
+`actions_doors_test.gd` (`openings` — windows, doors 2×2 and 2×3, `move_openings` — a door and a window moved along a wall, the
 remembered blocks, the bag and ghost blocks, turned where it stands, taken back, an old save's door,
 and `tests/unit/fences_test.gd` — a fence, a wicket and gates, a
 hatch, a ladder; a fireplace, `station_flags` — a station of another class that replaces a workbench and is

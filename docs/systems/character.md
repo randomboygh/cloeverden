@@ -44,7 +44,7 @@ thing's, a portion a thing; dye "" washes it back to its own colours with the va
 (`Figure.dye_key`: red 254, blue 1, green the slot's number in `Figure.DYE_SLOTS` × 3 + the shade; a look of
 three colours has no trim, so all of it takes the dye), and the shader shows `dye_to` at that number
 (`Figure.dye_colours`: the dye's shades, else the cloth's own; one array of 21, no texture). A mod's hand-drawn
-worn picture of a thing with `cloth` must use those key colours for its cloth (`view_test` checks each such
+worn picture of a thing with `cloth` must use those key colours for its cloth (`view_sprites_test` checks each such
 picture uses only its slot's keys and no other picture uses any). Icons are recoloured on the CPU
 (`ItemIcons.dyed`: the icon's pixels of the cloth's three colours to the dye's, made once per thing and dye),
 so an icon of a dyeable thing is drawn in its `cloth` colours. The dyes of what others wear come as the 20th
@@ -64,7 +64,7 @@ expr if c else []` is a runtime error that silently cuts off the function.
 **Tests.** `tests/unit/skills_test.gd` (levels, experience for work, crafting, land),
 `tests/unit/character_test.gd` (`inventory`, `wear`, `gear` (bags on the back), `torch`, `spoil`, `vitals`,
 `warmth`, `thirst`, `sleep`, `changes`, `death`, `fall`, `sack_ends`, `graves`, `bed_respawn`, `poultice`),
-`actions_test.gd` (`drinking`), `tests/unit/body_test.gd` (`walking_rules`, `water`, `bog`, `slopes`, `steps`,
+`actions_water_test.gd` (`drinking`), `tests/unit/body_test.gd` (`walking_rules`, `water`, `bog`, `slopes`, `steps`,
 `ground`), `tests/save_test.gd`, `tools/sheet.gd` (the sheet of frames to PNG).
 
 **In more detail.** `plan/design/character.md`, `plan/design/ui.md` (the bag, death).

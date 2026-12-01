@@ -1,0 +1,173 @@
+extends "res://tests/unit/test_case.gd"
+## The camera: its smooth turn, the first-person view and its drift.
+
+const CameraRig := preload("res://src/client/view/camera_rig.gd")
+
+
+class _FakeSettings:
+	var values := {"camera_turn": 0, "camera_tilt": 0}
+	func save() -> void:
+		pass
+
+
+class _FakeCharacter:
+	var vitals := Vitals.new()
+	var vessel := 0
+	var riding := ""
+
+
+class _FakeGame:
+	var settings := _FakeSettings.new()
+	var player := Node3D.new()
+	var chunks = null
+	var effects = null
+	var character := _FakeCharacter.new()
+
+
+class _FakeFigure:
+	extends Node3D
+	var drawn := true
+	var look_way := Vector2.ZERO
+
+	func set_drawn(on: bool) -> void:
+		drawn = on
+
+
+func run() -> void:
+	_test_camera_spin()
+	_test_first_person()
+	_test_camera_drift()
+
+
+## The first-person view: a perspective camera with no shear, turned by swipes (look_by)
+## within PITCH_MAX, the figure not drawn; off, the view from above as it was set.
+func _test_first_person() -> void:
+	var game := _FakeGame.new()
+	game.player.free()
+	game.player = _FakeFigure.new()
+	var rig = CameraRig.new(game)
+	rig.camera = Camera3D.new()
+	rig.look_at_player()
+	rig.set_first_person(true)
+	_check(rig.camera.projection == Camera3D.PROJECTION_PERSPECTIVE and PixelView.slope == 0.0
+		and PixelView.squash == 1.0, "first person: a perspective camera and no shear")
+	_check(PixelView.shear(Vector3(1.0, 3.0, 2.0)).is_equal_approx(Vector3(1.0, 3.0, 2.0)), "nothing is moved by its height")
+	_check(not game.player.drawn and game.player.look_way.is_equal_approx(PixelView.up), "the figure is not drawn and faces the look")
+	rig.look_by(Vector2(PI / 2.0, 0.0))
+	_check(PixelView.up.is_equal_approx(Vector2(1.0, 0.0)), "a swipe to the left of a quarter turn looks east: %s" % PixelView.up)
+	rig.look_by(Vector2(0.0, -10.0))
+	_check(is_equal_approx(rig.look_pitch, CameraRig.PITCH_MAX), "looking up stops at PITCH_MAX")
+	rig.turn_by(2)
+	_check(PixelView.up.is_equal_approx(Vector2(0.0, -1.0)), "the turn buttons turn the look: %s" % PixelView.up)
+	var ahead: Vector2 = PixelView.world_dir(Vector2(0.0, -1.0))
+	_check(ahead.is_equal_approx(PixelView.up), "the stick pushed up walks the way the eyes look")
+	rig.set_first_person(false)
+	_check(rig.camera.projection == Camera3D.PROJECTION_ORTHOGONAL and PixelView.slope == 1.0 and game.player.drawn,
+		"off, the view from above again")
+	rig.camera.free()
+	game.player.free()
+	PixelView.set_view(0.0, 0.0)
+	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
+
+
+## Left alone a minute the view drifts round the player by itself; any input stops it
+## and it settles on a step. Short of sleep it does not turn: the picture swims instead.
+func _test_camera_drift() -> void:
+	var game := _FakeGame.new()
+	var rig = CameraRig.new(game)
+	rig.look_at_player()
+	game.character.vitals.energy = 0.0
+	for i in 90:
+		rig._tire(1.0 / 30.0)
+		rig._glide(1.0 / 30.0)
+	_check(rig.turn == 0.0, "short of sleep the view stays as it was set")
+	_check(rig.sway > 0.0 and rig.drowsiness() == 1.0, "and the picture swims: %.3f" % rig.sway)
+	game.character.vitals.energy = Vitals.MAX
+	for i in 300:
+		rig._tire(1.0 / 30.0)
+	_check(rig.sway == 0.0, "rested, the picture is still again")
+	rig.idle = CameraRig.IDLE_TIME - 1.0
+	for i in 30:
+		rig._tire(1.0 / 30.0)
+		rig._glide(1.0 / 30.0)
+	_check(rig.turn == 0.0, "a second short of a minute alone, the view still stays")
+	for i in 150:
+		rig._tire(1.0 / 30.0)
+		rig._glide(1.0 / 30.0)
+	_check(rig.turn > 0.05 and rig.turn < CameraRig.DRIFT_RATE * 5.1, "left alone a minute it drifts round, slowly: %.3f" % rig.turn)
+	var first: Vector2 = PixelView.box_views[0][0]
+	var last: Vector2 = PixelView.box_views[-1][0]
+	_check(PixelView.box_views.size() > 1 and absf(first.angle_to(last)) >= CameraRig.SPIN_AHEAD - 0.001
+		and absf(first.angle_to(last)) <= CameraRig.SPIN_AHEAD + 0.001, "drifting, the culling boxes hold the views a way ahead")
+	game.player.position.x += 1.0
+	rig._tire(1.0 / 30.0)
+	_check(rig.idle == 0.0, "the player walking is not being left alone")
+	rig.idle = CameraRig.IDLE_TIME + 10.0
+	rig._glide(1.0 / 30.0)
+	rig.wake()
+	for i in 120:
+		rig._glide(1.0 / 30.0)
+	_check(rig.turn == posmod(rig.turn_steps, CameraRig.TURNS) * CameraRig.TURN_STEP, "on any input it settles on a step: %.3f" % rig.turn)
+	# Stopped, it starts again after the next minute alone, though the body bobs a hair
+	# at a time and the mouse twitches a pixel.
+	var settled: float = rig.turn
+	var twitch := InputEventMouseMotion.new()
+	twitch.relative = Vector2(1.0, 0.0)
+	var t := 0.0
+	while t < CameraRig.IDLE_TIME + 3.0:
+		rig._tire(1.0 / 30.0)
+		rig._glide(1.0 / 30.0)
+		game.player.position += Vector3(0.002 * sin(t * 7.0), 0.01 * sin(t * 3.0), 0.0)
+		rig.wake(twitch)
+		t += 1.0 / 30.0
+	_check(rig.is_drifting() and rig.turn != settled, "after the next minute alone it drifts again: idle %.1f" % rig.idle)
+	var shove := InputEventMouseMotion.new()
+	shove.relative = Vector2(20.0, 0.0)
+	rig.wake(shove)
+	rig._glide(1.0 / 30.0)
+	_check(not rig.is_drifting(), "a real move of the mouse stops it again")
+	game.player.free()
+
+
+## A turn button held turns the camera on smoothly; let go, it settles on the nearest step.
+func _test_camera_spin() -> void:
+	var game := _FakeGame.new()
+	var rig = CameraRig.new(game)
+	rig.look_at_player()
+	rig.hold_turn(1)
+	_check(rig.turn_steps == 1 and not rig.is_spinning(), "a tap turns the camera a step")
+	rig.release_turn(1)
+	for i in 60:
+		rig._glide(1.0 / 30.0)
+	_check(rig.turn == CameraRig.TURN_STEP, "a tap glides to the step and stops there")
+	rig.hold_turn(1)
+	var t := 0.0
+	while t < 1.5:
+		rig._glide(1.0 / 30.0)
+		t += 1.0 / 30.0
+	_check(rig.is_spinning() and rig.turn > 2.0 * CameraRig.TURN_STEP + 0.3, "held, the camera turns on past the step")
+	# Turning on, the culling boxes hold the views from here SPIN_AHEAD on, not all round
+	# (that drew twice the chunks), and are fitted again as the view gets past them.
+	var ahead := func() -> bool:
+		var first: Vector2 = PixelView.box_views[0][0]
+		var last: Vector2 = PixelView.box_views[-1][0]
+		var now: Vector2 = PixelView.view_of(rig.turn, rig.tilt)[0]
+		var ends := now.angle_to(first) >= -0.001 and now.angle_to(last) <= 0.001
+		return PixelView.box_views.size() <= ceili(CameraRig.SPIN_AHEAD / CameraRig.BOX_STEP) + 1 and ends \
+			and absf(first.angle_to(last)) <= CameraRig.SPIN_AHEAD + 0.001
+	_check(ahead.call(), "turning on, the culling boxes hold the views a little way ahead")
+	var boxes: Array = PixelView.box_views
+	while t < 3.0:
+		rig._glide(1.0 / 30.0)
+		t += 1.0 / 30.0
+	_check(not is_same(boxes, PixelView.box_views) and ahead.call(), "turning on past them, the boxes are fitted again ahead")
+	var nearest := roundi(rig.turn / CameraRig.TURN_STEP)
+	rig.release_turn(1)
+	for i in 90:
+		rig._glide(1.0 / 30.0)
+	_check(not rig.is_spinning() and rig.turn == posmod(nearest, CameraRig.TURNS) * CameraRig.TURN_STEP
+		and PixelView.box_views.size() == 1, "let go, the camera settles on the nearest step")
+	_check(game.settings.values.camera_turn == posmod(nearest, CameraRig.TURNS), "the step settled on is kept")
+	game.player.free()
+	PixelView.set_view(0.0, 0.0)
+	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
