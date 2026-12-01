@@ -46,8 +46,8 @@ that the rules read as is.
   moves; `gen_us`, `work_us` / `take_work()` by kinds («terrain», «saved», «trees», «shapes»);
   `stages_left(reach)` — how many stages are still to do (the loading progress).
 - `src/shared/game/rules.gd` — the rules of play: `free_build`, `tool_wear`, `instant_craft`, `free_items`;
-  `of(dict)`, `to_dict` / `from_dict`. On the client they are set by the «Testing» page (`Settings.apply`),
-  the server will take them from the config.
+  `of(dict)`, `to_dict` / `from_dict`. The «Testing» page sets them through `Protocol.CHEATS`
+  (`Settings.send_cheats`, `src/server/cheats.gd`), in one's own world as on a server; a server reads them from its config.
 - `src/server/runner.gd` — the server node («ServerRunner», `PROCESS_MODE_ALWAYS`, `process_priority` −10:
   goes before Main) under the tree's root, not under the client's scene: it survives the scene's `restart()`
   (a server from the menu, С5). In `_process`: the session's steps (the things of the world, `step_things`,
@@ -103,4 +103,4 @@ than `DROP` after leaving, no players — nothing to do; `saved`: a session save
 one, the teams only on a server, a pre-placing save gets its chest back on both, a new world its camp);
 `tests/save_test.gd` (the server node under the root
 and leaves with the scene); `tests/unit/body_test.gd` (the things' shapes read by the session from models
-match the models); `tests/unit/net_test.gd` (copies through the loop).
+match the models); `tests/unit/net_requests_test.gd` (copies through the loop).

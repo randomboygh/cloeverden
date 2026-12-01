@@ -142,7 +142,39 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+## What the parts of _run() share, set as they run.
+var net
+var anya: Bot
+var w: Dictionary
+var borya: Bot
+var ground: Vector3i
+var order: Array
+var back: Bot
+var main: Node
+
+
 func _run() -> void:
+	_run_clean()
+	await _run_ready()
+	_run_missing_bundle()
+	await _run_hello()
+	await _run_refusals()
+	await _run_request()
+	await _run_late_events()
+	await _run_rejoin()
+	await _run_rejoin_copy()
+	await _run_game_joins()
+	await _run_game_leaves()
+	await _run_goodbye()
+	# The parts' state let go, as a local would be (lambdas on signals hold this file).
+	net = null
+	anya = null
+	borya = null
+	back = null
+	main = null
+
+
+func _run_clean() -> void:
 	WorldStore.root = ROOT
 	# Every world of an earlier run goes, whatever its folder is called.
 	WorldStore.erase_dir(ROOT)
@@ -156,13 +188,19 @@ func _run() -> void:
 	server.quit_on_stop = false
 	server.config.autosave = 2.0
 	root.add_child(server)
+
+
+func _run_ready() -> void:
 	# The scene is readied with the first frame.
 	await _until(func() -> bool: return server.server != null)
-	var net = server.server
+	net = server.server
 	_check(net != null and net.listening and server.session != null and server.runner.playing and not server.had_save,
 		"the server opens a new world, makes the ground round the spawn and listens")
 	_check(server.session.players.is_empty() and server.session.wildlife.animals.is_empty(),
 		"nobody is in the world yet, and no animals: they come with the first player")
+
+
+func _run_missing_bundle() -> void:
 	# A world whose bundle is gone is not opened (audit DATA-3): the server names it and
 	# leaves the save alone; nor does it move to such a world.
 	var gone_dir := ROOT + "/gone"
@@ -178,10 +216,12 @@ func _run() -> void:
 	_check(not server.renew(0, "gone") and server.server.listening, "the server does not move to a world whose bundle is gone")
 	_check(FileAccess.get_file_as_string(gone_dir + "/" + WorldStore.WORLD) == gone_text, "its save is left as it was")
 
+
+func _run_hello() -> void:
 	# Hello and the welcome; the events of joining follow it.
-	var anya := _bot("Аня")
+	anya = _bot("Аня")
 	_check(await _until(func() -> bool: return anya.reply.done), "the hello is answered over the socket")
-	var w: Dictionary = anya.reply.value if anya.reply.value is Dictionary else {}
+	w = anya.reply.value if anya.reply.value is Dictionary else {}
 	_check(w.get("ok") == true and w.get("id") == 1 and w.get("name") == "Аня" and str(w.get("key", "")).length() == 32,
 		"the welcome names the player and gives a key: %s" % [w.keys()])
 	_check(w.get("seed") == 5 and w.get("settings") is Dictionary and w.get("mods") is Array and not w.mods.is_empty()
@@ -201,6 +241,8 @@ func _run() -> void:
 		"every animal is told once (%d)" % animal_ids.size())
 	_check(anya.of(Protocol.PROPS)[0][1][0].size() > 0, "the camp of a new world is placed at the spawn")
 
+
+func _run_refusals() -> void:
 	# Refusals: another version, the wrong password, a full server, no hello.
 	var old = Socket.new()
 	sockets.append(old)
@@ -213,7 +255,7 @@ func _run() -> void:
 	var wrong := _bot("Боря", "", "не тот")
 	_check(await _until(func() -> bool: return wrong.reply.done and wrong.socket.ended)
 		and wrong.reply.value.get("why") == Protocol.WHY_PASSWORD, "the wrong password is refused")
-	var borya := _bot("Боря", "", PASSWORD, PORT, {"hair": "mohawk", "skin": 7, "face": "nope"})
+	borya = _bot("Боря", "", PASSWORD, PORT, {"hair": "mohawk", "skin": 7, "face": "nope"})
 	_check(await _until(func() -> bool: return borya.reply.done) and borya.reply.value.get("ok") == true
 		and borya.reply.value.get("id") == 2, "the right password lets the second player in")
 	var third := _bot("Вася")
@@ -230,27 +272,34 @@ func _run() -> void:
 		return mute.get_ready_state() == WebSocketPeer.STATE_CLOSED) and mute.get_close_code() == 4000,
 		"a connection that speaks before its hello is closed")
 
+
+func _run_request() -> void:
 	# The body and a request: the events of what changed come before the reply.
 	_input_at(anya, w.spawn)
 	var feet := Vector3i((w.spawn / WorldData.CELL).floor())
 	_check(await _until(func() -> bool: return server.session.players[0].feet() == feet),
 		"the server's character takes the body from the input")
-	var ground := feet + Vector3i(0, -1, 1)
+	ground = feet + Vector3i(0, -1, 1)
 	var was: int = server.session.world.get_cell(ground.x, ground.y, ground.z)
 	var dig = anya.socket.net.request(Protocol.DIG, [ground, Vector3i.UP])
 	_check(await _until(func() -> bool: return dig.done), "a dig request is answered over the socket")
 	_check(dig.value is Dictionary and dig.value.has("swing") and was != Mat.AIR
 		and server.session.world.get_cell(ground.x, ground.y, ground.z) != was, "and the cell is dug on the server")
-	var order: Array = []
+	order = []
 	anya.socket.net.event.connect(func(kind: String, _args: Variant) -> void: order.append(kind))
 	var pause = anya.socket.net.request(Protocol.CRAFT_PAUSE, [true]).then(func(_v: Variant) -> void: order.append("reply"))
 	_check(await _until(func() -> bool: return pause.done) and pause.value == true, "the queue is paused over the socket")
+
+
+func _run_late_events() -> void:
 	# Events the server sends later (the clock's) may come after the reply before the test looks.
 	_check(order.has(Protocol.SHOP) and order.find(Protocol.SHOP) < order.find("reply"),
 		"the state changed comes before the reply: %s" % [order])
 	_check(await _until(func() -> bool: return anya.of(Protocol.SNAP).size() > 2), "the animals' snapshots keep coming")
 	_check(await _until(func() -> bool: return anya.of(Protocol.CLOCK).size() > 2), "and the clock's")
 
+
+func _run_rejoin() -> void:
 	# The connection lost: the character waits for the key; the player comes back to it.
 	var who: String = server.command("who")
 	_check(who.contains("Аня (1)") and who.contains("Боря (2)") and who.contains("2 of 2"), "who lists the players: %s" % who)
@@ -259,7 +308,7 @@ func _run() -> void:
 	anya.socket.ws.close()
 	_check(await _until(func() -> bool: return net.online() == 1), "the server sees the connection lost")
 	_check(server.session.players.size() == 2 and net.accounts.has(w.key), "the character waits in the world")
-	var back := _bot("Аня", w.key)
+	back = _bot("Аня", w.key)
 	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("ok") == true
 		and back.reply.value.get("id") == 1, "the key brings the player back as the same one")
 	_check(await _until(func() -> bool: return back.of(Protocol.YOU).size() > 0)
@@ -267,6 +316,9 @@ func _run() -> void:
 		and back.of(Protocol.YOU)[0][1].inventory.slots.any(func(s: Variant) -> bool: return s is Array and s[0] == "resources:branch"),
 		"with the character as it was, the branches in the bag")
 	_check(server.session.players.size() == 2 and net.online() == 2, "and nobody new in the world")
+
+
+func _run_rejoin_copy() -> void:
 	# Its world copy starts empty: a rejoin is told all a join is (2026-11-27 audit NET-5).
 	var join_kinds := [Protocol.YOU, Protocol.TEAM, Protocol.INVITES, Protocol.CLAIMS, Protocol.SQUARES, Protocol.KNOWLEDGE,
 		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS, Protocol.ICE_HOLES]
@@ -281,9 +333,11 @@ func _run() -> void:
 	_check(record is Dictionary and record.get("key") == chunk_events[0][1][0] and server.session.world.can_unpack(record),
 		"the chunks round the body come to a player over a socket, each a record of the world (%d)" % chunk_events.size())
 
+
+func _run_game_joins() -> void:
 	# The game itself joins: the world comes from the server.
 	server.config.max_players = 3
-	var main: Node = load("res://scenes/main.tscn").instantiate()
+	main = load("res://scenes/main.tscn").instantiate()
 	main.skip_setup = true
 	main.link.join_url = "ws://127.0.0.1:%d" % PORT
 	main.link.player_name = "Клиент"
@@ -435,6 +489,9 @@ func _run() -> void:
 		_check(fixes.count(Protocol.TELEPORT) == 0, "the game's own body is not put back")
 	if main.ready_to_play:
 		await _reload_reaches(main)
+
+
+func _run_game_leaves() -> void:
 	# The game leaves as the menu's exit does: a goodbye, then the scene goes.
 	main.link.socket.leave()
 	_check(await _until(func() -> bool: return main.link.socket.ended and net.online() == 2), "the game's goodbye closes its connection")
@@ -447,6 +504,8 @@ func _run() -> void:
 	root.remove_child(main)
 	main.free()
 
+
+func _run_goodbye() -> void:
 	# A goodbye: out of their land the character waits; the host's say, kick and stop.
 	borya.socket.leave()
 	_check(await _until(func() -> bool: return net.online() == 1), "a goodbye closes the connection")

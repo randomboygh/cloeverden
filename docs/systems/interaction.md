@@ -51,8 +51,9 @@ follow their own touch index so that two fingers work.
 **Tests.** `tests/unit/boat_test.gd` (launching, also on the sea's flush water, moving on water, two in a boat, the shore, a vessel at the
 shore and into the bag, the boat's oars and old oars as planks, the leap off, saving, ice, death),
 `tests/unit/farming_test.gd` (a bed, sowing, watering, rain, growth, winter, harvest, saving),
-`tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `stairs_placed`, `placed`,
-`start_camp`, `lights`, `drinking`, `furniture`, `openings`),
+`tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `start_camp`),
+`actions_placed_test.gd` (`stairs_placed`, `placed`, `lights`, `furniture`), `actions_water_test.gd` (`drinking`),
+`actions_doors_test.gd` (`openings`),
 `tests/unit/plans_test.gd` (the blueprint's shapes, building by cells from the bag, erasing, saving, ghost
 things: set, moved, turned, taken off, saved, built after the blocks, `_test_ghost_things`),
 `tests/unit/content_test.gd` (`tools`), `tests/progress_test.gd` (the whole way of the game from bare hands to

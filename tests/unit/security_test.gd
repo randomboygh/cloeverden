@@ -18,6 +18,7 @@ const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
+const Settings := preload("res://src/client/settings.gd")
 
 
 func run() -> void:
@@ -31,6 +32,7 @@ func run() -> void:
 	_test_door()
 	_test_commands()
 	_test_cheats()
+	_test_cheats_off()
 	_test_prepare()
 	_test_mod_put()
 	_test_mend()
@@ -54,6 +56,8 @@ func _socket_player() -> Array:
 	var a = host.player
 	a.check_moves = true
 	host.link.requests.paced = true
+	# A socket's player: the playtest switches only where the server allows (Server).
+	host.link.requests.may_cheat = false
 	return [s, host, a]
 
 
@@ -146,20 +150,53 @@ func _test_trunk_claims() -> void:
 	_check(a.position.is_equal_approx(back), "a claim out of a trunk's ring it stood in is taken")
 
 
+## What the parts of _test_requests() share, set as they run.
+var p: Array
+var host
+var a
+var req
+var sign: Dictionary
+var far_sign: Dictionary
+var far_ghost: Vector3i
+
+
 ## The hands' work is paced: requests sent at once do as much as the time allows.
 func _test_requests() -> void:
-	var p := _socket_player()
-	var host = p[1]
-	var a = p[2]
+	_test_requests_paced()
+	_test_requests_far_plan()
+	_test_requests_free_items()
+	_test_requests_far_raft()
+	_test_requests_signs()
+	_test_requests_table()
+	_test_requests_far_door()
+	_test_requests_far_ghost()
+	_test_requests_ghost_things()
+	_test_requests_undo()
+	_test_requests_far_water()
+	_test_requests_gesture()
+	_test_requests_debug()
+	# The parts' state let go, as a local would be (lambdas on signals hold this file).
+	host = null
+	a = null
+	req = null
+
+
+func _test_requests_paced() -> void:
+	p = _socket_player()
+	host = p[1]
+	a = p[2]
 	a.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
 	a.take_input(_input(a.position, Vector3i(8, 2, 8)))
-	var req = host.link.requests
+	req = host.link.requests
 	var done := 0
 	for i in 40:
 		var r: Array = req.handle(Protocol.request(Protocol.FRONT, i + 1, [99]))
 		if r[1] is Dictionary and not r[1].is_empty():
 			done += 1
 	_check(done >= 1 and done < 15, "forty swings asked at once: only those the time allows are done (%d)" % done)
+
+
+func _test_requests_far_plan() -> void:
 	var r2: Array = req.handle(Protocol.request(Protocol.PLAN, 100, ["plane", Vector3i(-1000000000, 2, -1000000000), Vector3i(1000000000, 2, 1000000000), 1, 1, false, 0]))
 	_check(r2[1] == 0, "a blueprint of corners far apart is refused at once, not made")
 	var r3: Array = req.handle(Protocol.request(Protocol.SORT, 101, [null, "kind", -16]))
@@ -170,6 +207,9 @@ func _test_requests() -> void:
 		"a blueprint whose «erase» is no bool is refused")
 	_check(req.handle(Protocol.request(Protocol.PLAN, 106, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, false, 99]))[1] == null,
 		"and one of a form out of bounds")
+
+
+func _test_requests_free_items() -> void:
 	var free := ["tools:torch"]
 	_check(req.handle(Protocol.request(Protocol.CRAFT_FREE, 107, free))[1] == 0 and a.inventory.count("tools:torch") == 0,
 		"a recipe's thing is not given for nothing while the rules do not allow it")
@@ -187,6 +227,9 @@ func _test_requests() -> void:
 	_check(req.handle(Protocol.request(Protocol.FARM, 112, ["build", Vector3i.ZERO, Vector3i.ZERO, false, false]))[1] == null,
 		"and marks of no known work")
 	_check(req.PACED.has(Protocol.FARM_WORK), "the farming mode's work takes the hands' time")
+
+
+func _test_requests_far_raft() -> void:
 	var far: Dictionary = p[0].actions.vessels.launch("tools:raft", a.position + Vector3(40.0, 0.0, 0.0), 0.0)
 	_check(req.handle(Protocol.request(Protocol.VESSEL_TAKE, 113, [far.id]))[1] == false and a.inventory.count("tools:raft") == 0,
 		"a raft out of reach is not taken up")
@@ -196,18 +239,24 @@ func _test_requests() -> void:
 	_check(req.handle(Protocol.request(Protocol.VESSEL_JUMP, 116, []))[1] == false and a.vessel == 0,
 		"no leap off a vessel by one on foot")
 	_check(req._rule(Protocol.VESSEL_JUMP, [1]) == null, "nor a leap asked with anything")
+
+
+func _test_requests_signs() -> void:
 	# (The rule itself: the hands may still owe work from the requests above.)
 	_check(req._rule(Protocol.VESSEL_LAUNCH, [7]) == null and req.PACED.has(Protocol.VESSEL_LAUNCH),
 		"nor for an id that is no text; a launch takes the hands' time")
-	var sign: Dictionary = p[0].placed.put("tools:sign", Vector3i(9, 2, 8))
+	sign = p[0].placed.put("tools:sign", Vector3i(9, 2, 8))
 	_check(req._rule(Protocol.SIGN_WRITE, [sign.cell, "x".repeat(Requests.SIGN_MAX + 1)]) == null
 		and req._rule(Protocol.SIGN_WRITE, [sign.cell, 7]) == null, "a sign is not written with text too long or no text")
 	_check(req._rule(Protocol.SIGN_WRITE, [sign.cell, "Привет\u202e\n" + "y".repeat(40)]) == true
 		and p[0].placed.at(sign.cell).text == "Привет\n" + "y".repeat(20), "what is written is made safe and cut to the sign")
-	var far_sign: Dictionary = p[0].placed.put("tools:sign", Vector3i(28, 2, 28))
+	far_sign = p[0].placed.put("tools:sign", Vector3i(28, 2, 28))
 	_check(req._rule(Protocol.SIGN_WRITE, [far_sign.cell, "too far"]) == false and req._rule(Protocol.SIGN_TURN, [far_sign.cell]) == false,
 		"a sign out of reach is neither written nor turned")
 	_check(req.PACED.has(Protocol.SIGN_WRITE) and req.PACED.has(Protocol.SIGN_TURN), "writing and turning take the hands' time")
+
+
+func _test_requests_table() -> void:
 	# Things on a table (Protocol.TOP_TAP): only cells, only a table in reach, nothing for a table not held.
 	var far_table: Dictionary = p[0].placed.put("tools:table", Vector3i(28, 2, 24))
 	a.inventory.add("tools:table_jug", 1)
@@ -225,6 +274,9 @@ func _test_requests() -> void:
 	_check(req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, 0, 4]) == null and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, 0, -2]) == null
 		and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, 0, "x"]) == null and req._rule(Protocol.PROP_MOVE, [sign.cell, sign.cell, 0, 1, 1]) == null,
 		"a door is not moved along a wall by a face's side out of bounds or no number")
+
+
+func _test_requests_far_door() -> void:
 	var far_door: Dictionary = p[0].placed.put("tools:door", Vector3i(28, 2, 26))
 	_check(req._rule(Protocol.PROP_MOVE, [far_door.cell, Vector3i(9, 2, 9), 0, 2]) == false and not p[0].placed.at(far_door.cell).is_empty(),
 		"nor one out of reach moved near")
@@ -239,7 +291,10 @@ func _test_requests() -> void:
 		and req._rule(Protocol.PROP_PUT_AT, ["tools:chest", Vector3i(9, 2, 9), 1, false, -2]) == null
 		and req._rule(Protocol.PROP_PUT_AT, ["tools:chest", Vector3i(9, 2, 9), 1, false, "2"]) == null,
 		"nor by the face of a wall that is out of bounds or no number")
-	var far_ghost := Vector3i(200, 2, 200)
+
+
+func _test_requests_far_ghost() -> void:
+	far_ghost = Vector3i(200, 2, 200)
 	p[0].plans.cells[far_ghost] = "materials:planks"
 	p[0].plans.forms[far_ghost] = WorldData.FORM_RAMP
 	_check(req._rule(Protocol.PLAN, ["line", Vector3i.ZERO, Vector3i.ZERO, 1, 1, false, 0, 1]) == null
@@ -251,6 +306,9 @@ func _test_requests() -> void:
 		"a ghost slope is turned only by a cell, and only within reach")
 	p[0].plans.cells.erase(far_ghost)
 	p[0].plans.forms.erase(far_ghost)
+
+
+func _test_requests_ghost_things() -> void:
 	# Ghost things of the blueprint (Plans.put_thing, move_thing, erase_thing).
 	_check(req._rule(Protocol.PLAN_THING, ["tools:chest", Vector3i(9, 2, 9), 4, false, -1]) == null
 		and req._rule(Protocol.PLAN_THING, ["tools:chest", Vector3i(9, 2, 9), 0, false, 4]) == null
@@ -272,6 +330,9 @@ func _test_requests() -> void:
 		and req._rule(Protocol.PLAN_THING_TAKE, ["x"]) == null and req._rule(Protocol.PLAN_THING_TAKE, []) == null,
 		"nor moved turned or by a face out of bounds, nor by a cell that is none")
 	p[0].plans.drop_thing(ghost)
+
+
+func _test_requests_undo() -> void:
 	# Undo and redo (PlanHistory): no args, not of another player, not far off.
 	_check(req._rule(Protocol.PLAN_UNDO, [0]) == null and req._rule(Protocol.PLAN_REDO, ["x"]) == null
 		and req._rule(Protocol.PLAN_UNDO, []) == 0 and not req.PACED.has(Protocol.PLAN_UNDO),
@@ -285,6 +346,9 @@ func _test_requests() -> void:
 		"a step out of reach is not undone")
 	other.cells.erase(far_ghost)
 	req.history.undos.clear()
+
+
+func _test_requests_far_water() -> void:
 	var far_rain: Dictionary = p[0].placed.put("tools:rain_catcher", Vector3i(30, 2, 30))
 	far_rain.water = 100.0
 	a.vitals.water = 10.0
@@ -297,6 +361,9 @@ func _test_requests() -> void:
 		"no drawing from a well out of reach")
 	_check(req._rule(Protocol.GESTURE, ["dance_forever"]) == false and a.gesture == "" and req._rule(Protocol.GESTURE, [3]) == null,
 		"no gesture of a name that is none, or of no name")
+
+
+func _test_requests_gesture() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	_check(req._rule(Protocol.GESTURE, ["wave"]) == true and Gestures.now_of(a, now) == "wave", "a wave is made and lasts")
 	_check(Gestures.now_of(a, now + 10.0) == "", "and is over after its time")
@@ -305,6 +372,9 @@ func _test_requests() -> void:
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
 	a.is_moving = false
+
+
+func _test_requests_debug() -> void:
 	req.may_debug = false
 	_check(req._rule(Protocol.AI_DEBUG, [true]) == false and not req.ai_debug, "a player of a server does not see the animals' minds")
 	_check(req._rule(Protocol.AI_DEBUG, ["yes"]) == null, "nor asks with no bool")
@@ -497,6 +567,56 @@ func _test_commands() -> void:
 		and net.access.listed_keys["аня"] == Server.kept("k2"), "an old save's keys are kept as their hashes, and still work")
 	_check(not net.take_access(net.access.duplicate(true)) and net.role_of("o2") == Server.ROLE_OWNER,
 		"a save already hashed is taken as it is")
+
+
+## The playtest page's switches go by one table (Settings.CHEAT_SWITCHES), in one's own
+## world as on a server: «off» sends every key «on» sends, as the game comes, and the
+## server is as it was; a season picked begins as one come by itself.
+func _test_cheats_off() -> void:
+	var p := _socket_player()
+	var s: Session = p[0]
+	var a = p[2]
+	var req: Requests = p[1].link.requests
+	req.may_cheat = true
+	var state := func() -> Dictionary:
+		var d := {"haste": a.haste, "speed": a.body.speed_scale, "air": a.cheat_air, "skill": a.skills.rate,
+			"heavy": a.inventory.heavy, "decay": s.rules.building_decay_days, "time": s.clock.time_speed,
+			"air_pin": s.clock.air_pin, "wind": s.clock.wind_pin, "wind_dir": s.clock.wind_dir_pin}
+		for k: String in Requests.Cheats.VITALS:
+			d[k] = a.vitals.get(k)
+		for k: String in Requests.Cheats.RULES:
+			d[k] = s.rules.get(k)
+		return d
+	var before: Dictionary = state.call()
+	var st := Settings.new(null)
+	var untested: Array = []
+	for row: Array in Settings.CHEAT_SWITCHES:
+		var f: String = row[1]
+		if not f in Settings.TEST_SAVED:
+			untested.append(f)
+		var v: Variant = st.get(f)
+		st.set(f, not v if v is bool else (row[2].size() - 1 if row.size() > 2 else 4.0))
+	_check(untested.is_empty(), "every switch sent is one the page keeps as it comes: %s" % [untested])
+	var on: Dictionary = st.cheats_of()
+	var off: Dictionary = st.cheats_of(st._test_defaults)
+	var same: Array = on.keys().filter(func(k: String) -> bool: return on[k] == off[k])
+	_check(on.keys() == off.keys() and same.is_empty(), "«off» sends every key «on» does, each changed back: %s" % [same])
+	req.handle(["cheats", 1, [on]])
+	var changed: Dictionary = state.call()
+	var kept: Array = before.keys().filter(func(k: String) -> bool: return before[k] == changed[k])
+	_check(kept.is_empty() and a.inventory.count(Items.placed_by[Mat.PLACEABLE[0]]) > 0,
+		"every switch on changes the server, and free building gives the blocks: %s" % [kept])
+	req.handle(["cheats", 2, [off]])
+	var after: Dictionary = state.call()
+	var left: Array = before.keys().filter(func(k: String) -> bool: return before[k] != after[k])
+	_check(left.is_empty(), "turned off, the server is as it was (the air and the wind too): %s" % [left])
+	var told: Array[int] = []
+	s.clock.season_changed.connect(func(n: int) -> void: told.append(n))
+	s.clock.season = Clock.AUTUMN
+	s.clock.leaf_fall = 0.5
+	req.handle(["cheats", 3, [{"season": Clock.SPRING}]])
+	_check(s.clock.season == Clock.SPRING and s.clock.leaf_fall == 0.0 and told == [Clock.SPRING],
+		"a spring picked has the leaves back and is told, as one come by itself")
 
 
 ## The playtest page's switches (Protocol.CHEATS) are taken on a playtest server only,

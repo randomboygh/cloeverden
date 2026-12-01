@@ -41,11 +41,11 @@ runs two files. Each file prints its checks and seconds.
 | the mods' files a server sends, the mod cache, zip import (`mod_files.gd`, `content_host.gd`, `mod_fetch.gd`, `mod_cache.gd`, `mod_import.gd`) | 1, 2, `run_tests -- mod_files content net` | `server_test` |
 | a mod's data, recipes, stations, tools, materials | 1, 2 (`validate`, `report` — after an edit run `tools/content_report.gd` without `--check`), `run_tests -- content graph bundle_system properties` | `progress_hunting progress_metal progress_other` |
 | hands, gathering, crafting, `world_actions.gd`, `workshop.gd`, `placed.gd` | 1, 2, `run_tests` | `progress_*`, `save_test` |
-| building: blueprint, doors, windows, stairs, furniture (`plans.gd`, the things' flags in `placed.gd`) | 1, 2, `run_tests -- actions plans` | `save_test`, screenshots `build-*` |
-| shaders, light, the cave view (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view` | `frame_test`; screenshots under xvfb or `smoke` in CI: headless does not compile shaders |
+| building: blueprint, doors, windows, stairs, furniture (`plans.gd`, the things' flags in `placed.gd`) | 1, 2, `run_tests -- actions actions_water actions_placed actions_doors plans` | `save_test`, screenshots `build-*` |
+| shaders, light, the cave view (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view view_effects view_camera view_sprites view_trees` | `frame_test`; screenshots under xvfb or `smoke` in CI: headless does not compile shaders |
 | the generator, the world, chunks, meshes, the streamer | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` (alone, with no other processes), `save_test` |
 | saves (`save_game.gd`, `world_store.gd`) | 1, 2, `run_tests -- store` | `save_test` |
-| network, server, protocol, rights, anti-cheat | 1, 2, `run_tests -- net session security` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) |
+| network, server, protocol, rights, anti-cheat | 1, 2, `run_tests -- net net_requests session security` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING.md)) |
 | beasts, weather, clock, territories, skills | 1, 2, `run_tests -- wildlife clock territory skills` | `progress_*` for hunting |
 | what goes every frame (light, fires, shadows, beasts on screen) | 1, 2, `run_tests` | `frame_test` |
 | CI, `tests/run_all.sh`, `tools/*.py` | 1 | a run in CI |
@@ -70,6 +70,11 @@ CI runs everything all the same; the table is so as not to wait for the extra lo
   a world `_land(seed)`), a call in its `run()`. A new file — the topic's name in `FILES` in
   `tests/run_tests.gd` (otherwise `run_tests` fails). A test does not depend on order: it returns the active
   set of bundles and deletes its temporary mods (`content/_<name>/`).
+- **A long scenario** (one world, steps that build on each other) — not one function of hundreds of lines:
+  a list function calling named parts in order (`_test_requests` → `_test_requests_dig`, `_test_requests_chest`,
+  …; a scene test's `_run` → `_run_<part>`), with what the parts share as the file's members declared above
+  it. A runtime error then skips only its part, and the failure names it. A topic past ~1,000 lines gets
+  files of its own named `<topic>_<subtopic>_test.gd` (`view_trees_test`, `actions_doors_test`).
 - **A generative test** — `tests/unit/properties_test.gd`: random cases from pinned seeds, a check of what is
   always true; on a failure the seed and the step are printed.
 - **A regression of a bug** — a test that fails on the old code, in the topic's file; in the description —

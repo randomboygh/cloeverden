@@ -40,15 +40,20 @@ pitch and number: a reload the games in the world take), «/test mod off» takes
 the bags). Only a server that is its own process (not one made in a game: that one reads what the game reads); a
 build without raw pictures (a phone's) paints no animals. On the page it is the section «Test mod»: the switch
 «With the test mod» (`Settings.test_mod`: the mod's icon `ModFiles.TEST_MARK` is among the server's files the
-game plays with) and «Change the mod and reload». The switch «Cheats on the server» sends the page's settings
-(`Protocol.CHEATS`, `Settings.send_cheats` on every `apply` and once the season, weather, moon, hour) — on a
-server for checking and from the host of any server `src/server/cheats.gd` takes them like its own game: speed
+game plays with) and «Change the mod and reload». The page's switches take effect one way only: they go to the
+world's server as `Protocol.CHEATS` (`Settings.send_cheats` on every `apply` and once the season, weather, moon,
+hour), in a world of this device too (its `LocalHost` sets `Requests.may_cheat`, and `LocalHost.set_world` gives
+the game's own day speed and real weather as a server's `Config`); one table `Settings.CHEAT_SWITCHES` names each
+switch's field and key on the wire, and «off» sends `cheats_of(_test_defaults)`, every key as the game comes
+(`security_test` `_test_cheats_off`). Over a socket the switch «Cheats on the server» sends them — on a
+server for checking and from the host of any server `src/server/cheats.gd` takes them: speed
 and pace of work, jumps in the air (`Player.cheat_air`), skills' growth, overload, hunger, thirst, tiredness,
 cold — one's own; building, wear, making, free items, animals' attacks, the clock — the whole world's
 (`Requests.may_cheat` = `Config.playtest` or a host; on a server for checking AI debugging is for everyone
 too); once, `at` puts the body at a point (`Player.teleport`): the «Go» of the «Markers» tab
 (`Character.go_to_column`, again when it lands) and «To the place of death»; once, `slow_death` («Gentle death» on
-«Player», `Settings.slow_death`, alone straight on the host's player): `Vitals.slow_death` leaves health 1 and food,
+«Player», `Settings.slow_death`); a season picked begins by `Clock.set_season` (a spring has the leaves back, the
+change is told); free building turned on gives the one asking a block of each kind their bag lacks: `Vitals.slow_death` leaves health 1 and food,
 water, warmth, energy and stamina at their least, dead in a few seconds, and every window closes
 (`Hud.close_windows`). With the switch off (or refused by the
 server, which turns it off) the tabs «World», «Player» and «Markers» show their switches and «Go» faded with a line
@@ -85,7 +90,7 @@ was dug lies on the ground as a list; `bye` and a short wait; `who`, `say`, `kic
 port is closed, nobody enters; one's own server from the menu `LocalHost.host` and the host's commands give /
 tp / ban / unban / whitelist with refusals by key and name; the С7 tunnel with a fake cloudflared — a script
 that prints an address: the address, the link in the log, the process killed on `stop`; `url_in`,
-`--tunnel`). `tests/unit/net_test.gd` (messages there and back; through the loop: entry with `clock` and
+`--tunnel`). `tests/unit/net_test.gd` (messages there and back), `net_requests_test.gd` (through the loop: entry with `clock` and
 `props`, `input`, digging, crafting and a tick with the events `you`/`shop`/`made` before the reply, `vitals`
 only on a change, a chest by a cell and its `chest`, a thing by a cell into the copy and out of it, a campfire
 put out, an animal born / running / pushed / left in the copy (`snap` only when it moved), a drop and `drops`,

@@ -332,6 +332,12 @@ func next_season() -> void:
 	_begin_season((season + 1) % 4)
 
 
+## Begins season `s` (0 spring .. 3 winter, any number wraps) at once: the playtest's pick
+## (Cheats). As a season come by itself, a spring has the leaves back and the change is told.
+func set_season(s: int) -> void:
+	_begin_season(posmod(s, 4))
+
+
 func _begin_season(s: int) -> void:
 	season = s
 	season_clock = 0.0

@@ -1,11 +1,13 @@
 extends RefCounted
 ## The playtest page's switches on a playtest server (Config.playtest): a player who
 ## turned on «Читы на тестовом сервере» sends them (Protocol.CHEATS, Requests.may_cheat,
-## src/client/settings.gd `send_cheats`), and the server takes them as the game in one's
-## own world does (Settings.apply). Their own: the pace of walking and work, jumps in the
+## src/client/settings_apply.gd `send_cheats`); the game in one's own world sends them the
+## same way to its server in the game (LocalHost), so this is the one place they take
+## effect. Their own: the pace of walking and work, jumps in the
 ## air, the rate of skills, overload, hunger, thirst, fatigue, cold, fall damage, harm
 ## (invulnerability). The world's, for
-## everyone on it: free building, tool wear, instant crafting, free items, animal
+## everyone on it: free building (turned on, the one asking gets a block of each kind
+## their bag lacks, to take in the hand), tool wear, instant crafting, free items, animal
 ## attacks, the pace of building decay, and on the clock the season, the weather, the moon, the air's warmth, the hour and the
 ## pace of time; once, a teleport of the body to a point («at»: a marker or a respawn point
 ## of the page, the place one died at) and a gentle death («slow_death»). Every value is checked for its type and
@@ -25,6 +27,9 @@ const LEAST_DECAY_DAYS := 0.01
 const MOST_DECAY_DAYS := 1000.0
 ## The farthest from the world's middle a teleport («at») goes, in world units on each axis.
 const MOST_FAR := 1.0e6
+const Mat := preload("res://src/shared/content/materials.gd")
+const Items := preload("res://src/shared/content/items.gd")
+
 ## Switches of the character (vitals and the bag) and of the world's rules.
 const VITALS := ["hunger", "thirst", "fatigue", "cold", "falls", "harm"]
 const RULES := ["free_build", "tool_wear", "instant_craft", "free_items", "animal_attacks"]
@@ -49,9 +54,12 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 	for k: String in VITALS:
 		if d.get(k) is bool:
 			who.vitals.set(k, d[k])
+	var built_free: bool = session.rules.free_build
 	for k: String in RULES:
 		if d.get(k) is bool:
 			session.rules.set(k, d[k])
+	if session.rules.free_build and not built_free:
+		_give_blocks(who)
 	var decay_days := _number(d, "decay_days", 0.0, MOST_DECAY_DAYS)
 	if is_finite(decay_days):
 		var rules = session.rules
@@ -64,9 +72,7 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 		clock.time_speed = day_speed * boost
 	var season := _number(d, "season", 0.0, 3.0)
 	if is_finite(season):
-		clock.season = int(season)
-		clock.season_clock = 0.0
-		session.actions.on_season(clock.season)
+		clock.set_season(int(season))
 	var weather := _number(d, "weather", -1.0, clock.WEATHERS.size() - 1.0)
 	if is_finite(weather):
 		if weather < 0.0:
@@ -94,6 +100,15 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 	if at is Vector3 and at.is_finite() and not who.is_dead():
 		who.teleport(at.clamp(-Vector3.ONE * MOST_FAR, Vector3.ONE * MOST_FAR))
 	return true
+
+
+## One of each block whose kind `who`'s bag lacks (free building takes a block in the hand
+## from the bag, without spending it).
+static func _give_blocks(who) -> void:
+	for m in Mat.PLACEABLE:
+		var id: String = Items.placed_by[m]
+		if id != "" and who.inventory.count(id) == 0:
+			who.give(id, 1)
 
 
 ## `d[key]` clamped to `low`..`high`, INF when it is not there or not a finite number.

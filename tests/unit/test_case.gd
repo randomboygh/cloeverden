@@ -282,3 +282,16 @@ static func old_tree(w, x: int, y: int, z: int, s: Dictionary) -> Array[Vector3i
 				if dx * dx + dz * dz + 2 * dy * dy <= 16:
 					points.append(Vector3i(x + dx, mid + dy, z + dz))
 	return points
+
+
+## True when a body standing at `from` (in cells) walking north for two seconds gets north
+## of z `past`.
+func _walks_north(w: WorldData, from: Vector3, past: float) -> bool:
+	var body := Body.new()
+	body.world = w
+	body.on_ground = true
+	body.move_input = Vector2(0.0, -1.0)
+	var at := from * WorldData.CELL
+	for i in 120:
+		at = body.step(at, 1.0 / 60.0, false)
+	return at.z / WorldData.CELL < past

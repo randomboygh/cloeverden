@@ -153,9 +153,25 @@ func _ordered(order: Array) -> bool:
 	return true
 
 
+## What the parts of _test_mods() share, set as they run.
+var all: Array
+var before: Array
+var bare_gen: WorldGen
+
+
 func _test_mods() -> void:
+	_test_mods_closure()
+	_test_mods_test_mods()
+	_test_mods_bare_world()
+	_test_mods_biomes()
+	_test_mods_dropped()
+	# The parts' state let go, as a local would be (lambdas on signals hold this file).
+	bare_gen = null
+
+
+func _test_mods_closure() -> void:
 	var mods := Content.available()
-	var all := Content.all_bundles()
+	all = Content.all_bundles()
 	_check(mods.size() >= 3 and mods[0] == "core" and "animals" in mods and not "birds" in mods, "the mods under content/ are found, core first: %s" % [mods])
 	_check(all[0] == "core" and "animals/wolf" in all and "animals/sparrow" in all and "plants/oak" in all and "music" in all and "tools/axe" in all and "sounds/ui" in all
 		and Content.mod_of("animals/wolf") == "animals" and Content.mod_of("music") == "music" and not "sounds" in all,
@@ -182,7 +198,10 @@ func _test_mods() -> void:
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
 	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 20), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
 		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 54)", "a set is summed up by mods")
-	var before := Content.BUNDLES.duplicate()
+
+
+func _test_mods_test_mods() -> void:
+	before = Content.BUNDLES.duplicate()
 	for m in ["_a", "_b", "_c", "_d"]:
 		DirAccess.make_dir_recursive_absolute("res://content/%s/data" % m)
 	_write_file("res://content/_a/mod.yaml", "id: _a\ntitle: A\nversion: \"1\"\napi: 1\nrequires: [_b]\n")
@@ -241,6 +260,9 @@ func _test_mods() -> void:
 		DirAccess.remove_absolute("res://content/%s/mod.yaml" % m)
 		DirAccess.remove_absolute("res://content/%s" % m)
 	Content.refresh()
+
+
+func _test_mods_bare_world() -> void:
 	# Without the plants mod the world knows no tree, bush or plant and grows nothing.
 	Mods.activate(["core"])
 	var bare := WorldData.new(8, Vector2i(8, 8))
@@ -252,9 +274,12 @@ func _test_mods() -> void:
 		and Grass.kinds(bare, 3, 0, 3, Mat.GRASS, true, bare_rng).is_empty() and Grass.plants_on(bare, 3, 0, 3).is_empty(),
 		"with core alone no tree, bush or plant is picked and grass grows nothing")
 	# Nor any material but the engine's five: the generator lays dirt and stone for the roles.
-	var bare_gen := WorldGen.new(20261018, 48)
+	bare_gen = WorldGen.new(20261018, 48)
 	_check(Mat.COUNT == 5 and Mat.BEACH == -1 and Mat.LOG == -1 and bare_gen.beach == Mat.DIRT and bare_gen.scree == Mat.STONE
 		and Mat.check().is_empty() and Trees.check().is_empty(), "with core alone the landscape roles fall back to dirt and stone")
+
+
+func _test_mods_biomes() -> void:
 	Mods.activate(before)
 	var forest := Biomes.named("forest")
 	var taiga := Biomes.named("taiga")
@@ -302,6 +327,9 @@ func _test_mods() -> void:
 		"a biome grows its trees and bushes by their shares, nothing where the roll misses; plants are picked by kind")
 	_check(Content.problems.is_empty() and AiRules.SPECIES.has("animals:sparrow") and AiRules.SPECIES["animals:wolf"].speed != 1.5,
 		"the full set loads clean again")
+
+
+func _test_mods_dropped() -> void:
 	# Without fibre the wood of the resources is left out, the workbench for want of it,
 	# and the chest for want of the workbench.
 	var dropped: Dictionary = Mods.resolve(all.filter(func(b: String) -> bool: return b != "resources/fiber")).dropped

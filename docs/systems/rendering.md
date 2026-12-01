@@ -18,7 +18,8 @@ voxel models of things.
 | Rules a change of the picture keeps (new shaders, the shear, the cave view, the slice) | [rendering/rules.md](rendering/rules.md) | `shaders/common.gdshaderinc`, `cave_layers.gd` |
 | Pitfalls: GPUs, the web, lights, the material atlas, and the gotchas moved from CLAUDE.md | [rendering/pitfalls.md](rendering/pitfalls.md) | `world.gdshader`, `chunk_mesher.gd` |
 
-**Tests.** `tests/unit/view_test.gd` (`pixel_view`, `sprite_sheet`, `tracks`, `hidden`, `camera_spin`, `auto_quality`),
+**Tests.** `tests/unit/view_test.gd` (`pixel_view`, `tracks`, `hidden`, `auto_quality`), `view_sprites_test.gd`
+(`sprite_sheet`), `view_camera_test.gd` (`camera_spin`), `view_effects_test.gd`, `view_trees_test.gd`, `view_creatures_test.gd`,
 the screenshots `tools/shot.gd` (the table `tools/shot/shots.gd`, the places `tools/shot/places.gd`),
 `tools/profile.gd` (draw calls under xvfb), `tests/browser_smoke.mjs`.
 

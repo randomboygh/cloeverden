@@ -733,9 +733,61 @@ func _body_by_button(main: Node) -> void:
 		"a press of the action button takes it into the bag")
 
 
+## What the parts of _run() share, set as they run.
+var main: Node
+var mm
+var far: Vector2i
+var explored: Array
+var w
+var pit: Vector3i
+var top: int
+var frames: int
+var stood: Vector3
+var props: Array
+var seed_value: int
+var store
+var old_meta: Dictionary
+var gen
+var seen: Vector2i
+var unseen: Vector2i
+var seen_px: Vector2i
+var seen_region: Vector2i
+var ch
+var fell: Vector3
+var place: Dictionary
+
+
 func _run() -> void:
+	await _run_start()
+	_run_craft()
+	_run_marker()
+	await _run_pit()
+	await _run_save()
+	await _run_old_world()
+	await _run_server_store()
+	_run_map_repaint()
+	_run_whole()
+	await _run_death()
+	await _run_falls()
+	await _run_lay_down()
+	await _run_teleport()
+	_run_places()
+	await _run_trip()
+	await _run_respawn()
+	_run_smooth_death()
+	await _run_clear_data()
+	# The parts' state let go, as a local would be (lambdas on signals hold this file).
+	main = null
+	mm = null
+	w = null
+	store = null
+	gen = null
+	ch = null
+
+
+func _run_start() -> void:
 	WorldStore.new(ROOT).erase()
-	var main: Node = await _start()
+	main = await _start()
 	_check(not main.save.has_save, "a new world has no save")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
@@ -743,6 +795,9 @@ func _run() -> void:
 	main.host.player.inventory.add("resources:branch", 7)
 	main.host.player.inventory.add("resources:fiber", 9)
 	main.host.player.vitals.satiety = 42.0
+
+
+func _run_craft() -> void:
 	# A cord being made, a worn axe, a workbench placed and a log in the spawn chest.
 	var shop = main.host.workshop
 	_check(shop.start(shop.knowledge.recipes().filter(func(r: Dictionary) -> bool: return r.id == "materials:cord")[0], 2) == 2,
@@ -751,19 +806,25 @@ func _run() -> void:
 	main.host.player.inventory.add("tools:workbench", 1)
 	_check(main.props.put_from_bag("tools:workbench"), "a workbench is placed in front of the player")
 	main.session.placed.chest_items.add("resources:log", 2)
+
+
+func _run_marker() -> void:
 	# A marker, and a far region of the map as if explored, one pixel painted red.
 	main.markers.add(Vector2i(120, -40), 4)
-	var mm = main.hud.minimap
-	var far := Vector2i(40, -40)
+	mm = main.hud.minimap
+	far = Vector2i(40, -40)
 	mm._region(far).image.set_pixel(3, 5, Color.RED)
 	mm.unsaved[far] = true
-	var explored: Array = mm.regions.keys()
+	explored = mm.regions.keys()
 	main.save.begin()
+
+
+func _run_pit() -> void:
 	# A pit dug three cells deep beside the player, who then steps aside.
-	var w = main.world
+	w = main.world
 	var p := Vector3i((main.player.position / main.CELL).floor())
-	var pit := Vector3i(p.x + 3, 0, p.z)
-	var top: int = w.surface_y(pit.x, pit.z)
+	pit = Vector3i(p.x + 3, 0, p.z)
+	top = w.surface_y(pit.x, pit.z)
 	for y in range(top - 3, top):
 		w.set_cell(pit.x, y, pit.z, Mat.AIR)
 		main.chunks.on_cell_changed(Vector3i(pit.x, y, pit.z))
@@ -772,9 +833,12 @@ func _run() -> void:
 	main.session.clock.time_of_day = 0.6
 	for i in 10:
 		await process_frame
+
+
+func _run_save() -> void:
 	# A save while playing goes a few chunks a frame.
 	main.save._clock = main.save.INTERVAL
-	var frames := 0
+	frames = 0
 	await process_frame
 	while main.save._writing and frames < 100:
 		await process_frame
@@ -783,25 +847,31 @@ func _run() -> void:
 	main.save.flush()
 	var listed := WorldStore.list_worlds()
 	_check(listed.size() == 1 and listed[0].seed == main.world_seed and listed[0].day == 5, "the world list shows the save")
-	var stood: Vector3 = main.player.position
-	var props: Array = main.session.placed.to_list()
-	var seed_value: int = main.world_seed
+	stood = main.player.position
+	props = main.session.placed.to_list()
+	seed_value = main.world_seed
 	_check(main.host.workshop.knowledge.recipes().any(func(r: Dictionary) -> bool: return r.id == "tools:torch"),
 		"the torch is known with branches and fibre in the bag")
 	_check(main.save.meta.get("known", []) == Mods.all(), "a world keeps the bundles there were when it was saved")
+
+
+func _run_old_world() -> void:
 	# Saved as a world from before the torch, and before worlds kept the bundles they knew,
 	# with the sword left out: it gets the torch's bundle when it loads, not the sword's.
-	var store = main.save.store
+	store = main.save.store
 	var runner: Node = main.host.runner
 	_check(runner.get_parent() == root and runner.is_processing(), "the server's loop runs under the tree's root while the game is played")
 	main.queue_free()
 	await process_frame
 	await process_frame
 	_check(not is_instance_valid(runner) and root.get_node_or_null("ServerRunner") == null, "the server's loop goes with the scene")
-	var old_meta: Dictionary = store.read_json(WorldStore.WORLD)
+	old_meta = store.read_json(WorldStore.WORLD)
 	old_meta.content = 8
 	old_meta.erase("known")
 	old_meta.mods = Array(old_meta.mods).filter(func(b: String) -> bool: return not b in ["tools/torch", "tools/sword"])
+
+
+func _run_server_store() -> void:
 	# Hosted as a server since (ServerStore): its teams, fights and next player's number.
 	var hosted := {"teams": {"teams": [{"id": 1, "name": "Лиса", "lead": 2, "members": [2, 3]}], "names": {"2": "Аня", "3": "Боря"},
 		"next": 2}, "fights": {"wars": []}, "next_player": 4}
@@ -841,16 +911,22 @@ func _run() -> void:
 	_check(explored.all(func(k: Vector2i) -> bool: return mm.regions.has(k)), "the explored map comes back")
 	_check(mm.regions.has(far) and mm.regions[far].image.get_pixel(3, 5).is_equal_approx(Color.RED),
 		"a region explored far away comes back as it was painted")
+
+
+func _run_map_repaint() -> void:
 	# A chunk the map already shows is not painted again when it is planted again (the
 	# crowns of its neighbours not planted again would go from the map until it is
 	# shaped); one not shown yet is painted once planted, with its trees, not bare with
 	# its terrain (user 2026-11-21: the rings at the map's edge had no trees).
-	var gen = main.gen
-	var seen := Vector2i(main.chunks.load_home.x + 20, main.chunks.load_home.y)
-	var unseen := seen + Vector2i(0, 3)
-	var seen_px := Vector2i((seen.x & (mm.REGION - 1)) * mm.CHUNK_PX, (seen.y & (mm.REGION - 1)) * mm.CHUNK_PX)
-	var seen_region := Vector2i(seen.x >> mm.REGION_SHIFT, seen.y >> mm.REGION_SHIFT)
+	gen = main.gen
+	seen = Vector2i(main.chunks.load_home.x + 20, main.chunks.load_home.y)
+	unseen = seen + Vector2i(0, 3)
+	seen_px = Vector2i((seen.x & (mm.REGION - 1)) * mm.CHUNK_PX, (seen.y & (mm.REGION - 1)) * mm.CHUNK_PX)
+	seen_region = Vector2i(seen.x >> mm.REGION_SHIFT, seen.y >> mm.REGION_SHIFT)
 	mm._region(seen_region).image.set_pixel(seen_px.x, seen_px.y, Color.RED)
+
+
+func _run_whole() -> void:
 	# Made whole, as the loading screen does: the maps take the chunk at once.
 	main.chunks._whole = true
 	for key: Vector2i in [seen, unseen]:
@@ -866,14 +942,19 @@ func _run() -> void:
 		"a chunk already on the map keeps its picture when it is planted again")
 	_check(not bare_painted and mm.has_chunk(unseen), "a chunk not on the map yet is painted once planted, not bare")
 
+
+func _run_death() -> void:
 	# Death: the bag goes into a sack, the character lies dead until brought back, and a
 	# world left dead is entered dead.
 	main.save.begin()
-	var ch = main.character
+	ch = main.character
 	main.host.player.vitals.health = 0.0
 	main.host.player.vitals.hurt_by = "hunger"
 	await process_frame
 	await process_frame
+
+
+func _run_falls() -> void:
 	# The falls are built first (Player._falls_wanted), a frame a row.
 	var waited := 0
 	while not (main.player.anim in main.player.DEATHS or main.player.anim == "sleep") and waited < 120:
@@ -889,7 +970,7 @@ func _run() -> void:
 	_check(main.death_screen.visible and not main.hud.visible, "the death screen is shown")
 	_check(ch.death.lost.any(func(st: Array) -> bool: return st[0] == "resources:branch" and st[1] == 7),
 		"the death screen knows what was lost")
-	var fell: Vector3 = main.player.position
+	fell = main.player.position
 	main.queue_free()
 	await process_frame
 	await process_frame
@@ -907,12 +988,18 @@ func _run() -> void:
 	main.settings.revive_at_death = false
 	main.death_screen._revive(ch.respawn_points()[0][1])
 	await process_frame
+
+
+func _run_lay_down() -> void:
 	# Main lays the body down or stands it up in its frame, the next one after the word.
 	await process_frame
 	_check(not ch.is_dead() and not main.death_screen.visible and main.hud.visible and not main.player.dead,
 		"the character comes back at the campfire")
 	_check(ch.vitals.health > 0.0 and main.player.position.distance_to(ch.home) < 0.01, "brought back with health, at home")
 	_check(not main.props._own_sack.is_finite(), "brought back, they see their sack")
+
+
+func _run_teleport() -> void:
 	# The playtest page's teleport: held over the column until its chunk is made, then
 	# put down on the ground near it.
 	var to := Vector2i((ch.home / main.CELL).floor().x, (ch.home / main.CELL).floor().z) + Vector2i(150, -90)
@@ -928,20 +1015,29 @@ func _run() -> void:
 		"the teleport puts the player near the column (%d frames, at %s)" % [frames, at])
 	_check(absf(at.y - main.world.surface_y(floori(at.x), floori(at.z))) < 1.5 or main.player.body.swimming,
 		"the teleport puts the player on the ground (y %.1f, ground %d)" % [at.y, main.world.surface_y(floori(at.x), floori(at.z))])
+
+
+func _run_places() -> void:
 	# The typed-coordinates row comes first (it has no «place»); the first place is the respawn point.
-	var place: Dictionary = main.hud.settings_menu()._section_rows("marks").filter(
+	place = main.hud.settings_menu()._section_rows("marks").filter(
 		func(r: Variant) -> bool: return r is Dictionary and r.has("place"))[0]
 	main.player.position += Vector3(40.0, 0.0, 40.0)
 	main.character.go_to_column(place.cell)
 	_check(place.get("place") == ch.respawn_points()[0][0]
 		and Vector2(main.player.position.x, main.player.position.z).distance_to(Vector2(ch.home.x, ch.home.z)) < 1.0,
 		"the playtest page takes the player back to the respawn point")
+
+
+func _run_trip() -> void:
 	# Once the world there is built (Trip).
 	main.settings.go_to_death()
 	var trip_from := Time.get_ticks_msec()
 	while main.trip.going() and Time.get_ticks_msec() - trip_from < 30000:
 		await process_frame
 	_check(main.player.position.distance_to(fell) < 0.01 and not ch.is_dead(), "the playtest button goes back where they fell")
+
+
+func _run_respawn() -> void:
 	# Back by the respawn point, where the things are set down next.
 	ch.go_to_column(place.cell)
 	frames = 0
@@ -951,6 +1047,9 @@ func _run() -> void:
 	main.settings.set_no_overload(true)
 	_check(not ch.inventory.heavy, "the playtest switch turns overload off")
 	main.settings.set_no_overload(false)
+
+
+func _run_smooth_death() -> void:
 	# «Плавная смерть» of the playtest page: health 1 and the rest at its least, every window closed.
 	var vitals = main.host.player.vitals
 	var own_vitals: Dictionary = vitals.to_dict()
@@ -963,6 +1062,9 @@ func _run() -> void:
 	test_save.write_json(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": TestGround.SEED})
 	main.settings.reset_test_world()
 	_check(not test_save.exists() and main.world_seed != TestGround.SEED, "the test world's save is reset from another world")
+
+
+func _run_clear_data() -> void:
 	# «Очистить все данные» removes everything under its root but the engine's logs.
 	var wipe := "user://test_saves/wipe"
 	DirAccess.make_dir_recursive_absolute(wipe + "/saves/a/chunks")

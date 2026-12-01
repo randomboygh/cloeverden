@@ -115,7 +115,86 @@ func _check(cond: bool, what: String) -> void:
 		printerr("FAIL: " + what)
 
 
+## What the parts of _run() share, set as they run.
+var w
+var home: Vector2i
+var start: Vector3
+var streamer
+var c
+var inv
+var spot: Vector3i
+var stone_before: int
+var placed: int
+var laid: Array[Vector3i]
+var picks: int
+var first_dug: Vector3i
+var dug_key: Vector2i
+var lying: int
+var bag
+var fire_e: Dictionary
+var day: float
+var fire_setting: int
+var menu
+var room: Array
+var hud
+var button: float
+var square: bool
+var level_tall: bool
+var cross: bool
+var clock_under: bool
+var vitals_tall: bool
+var log_page
+var across: bool
+
+
 func _run() -> void:
+	await _run_loading()
+	_run_chunk_cost()
+	await _run_streaming()
+	await _run_paused()
+	await _run_standing()
+	await _run_digging()
+	await _run_cut_moving()
+	await _run_cave_jump()
+	await _run_working()
+	await _run_build_mode()
+	_run_rested()
+	_run_falls()
+	await _run_far_edit()
+	await _run_pickup()
+	await _run_surface()
+	await _run_mowing()
+	await _run_bare_hand()
+	_run_chest()
+	await _run_crafting()
+	_run_chest_moved()
+	_run_campfire()
+	await _run_night_fire()
+	await _run_mixed_shadows()
+	await _run_quality()
+	await _run_phone_ui()
+	await _run_toasts()
+	_run_statistics()
+	_run_journal()
+	await _run_report()
+	await _run_ui_size()
+	await _run_defaults()
+	await _run_levels()
+	_run_map_zoom()
+	await _run_hurt()
+	_run_idle()
+	# The parts' state let go, as a local would be (lambdas on signals hold this file).
+	w = null
+	streamer = null
+	c = null
+	inv = null
+	bag = null
+	menu = null
+	hud = null
+	log_page = null
+
+
+func _run_loading() -> void:
 	# Loading as in the game: the near chunks, 40 ms a frame; the loading screen says
 	# what is being done all the way.
 	var told := {}
@@ -126,8 +205,11 @@ func _run() -> void:
 		await process_frame
 	_check(main.loading_stage == "" and told.size() >= 3 and told.keys().all(func(t: String) -> bool: return t.strip_edges() != ""),
 		"the loading screen tells what is being built: %s" % [told.keys()])
-	var w = main.world
-	var home := Vector2i((Vector2(main.player.position.x, main.player.position.z) / (CHUNK * CELL)).floor())
+	w = main.world
+	home = Vector2i((Vector2(main.player.position.x, main.player.position.z) / (CHUNK * CELL)).floor())
+
+
+func _run_chunk_cost() -> void:
 	# What a whole chunk costs on this machine (see _chunk_cost).
 	chunk_ms = _chunk_cost()
 	var t := 0
@@ -152,10 +234,12 @@ func _run() -> void:
 	print("longest step of a job %.2f ms" % (worst_step / 1000.0))
 	_check(worst_step / 1000.0 < chunk_ms / 4.0, "a step of a job is under a quarter of a chunk")
 
+
+func _run_streaming() -> void:
 	# Streaming the chunks around while walking east and west, four seconds each
 	# way (the keys, as the game reads them), so the chunks ahead of the player are
 	# generated and built as urgent and the caps' home moves.
-	var start: Vector3 = main.player.position
+	start = main.player.position
 	await _scenario("streaming while walking", 100000, func(_i: int) -> bool:
 		var east := int(clock / 4.0) % 2 == 0
 		_key(KEY_D, east)
@@ -167,9 +251,11 @@ func _run() -> void:
 	_check(main.chunks.map_done, "the chunks around stream in")
 	_check(moved > 4.0, "the player walked while the map streamed (%.1f units away at most)" % moved)
 
+
+func _run_paused() -> void:
 	# While the game is paused (its menu open) the world is built farther round the
 	# player, a budgeted step a frame; on going on, the farther chunks stay.
-	var streamer = main.chunks
+	streamer = main.chunks
 	var paused_home: Vector2i = streamer._player_chunk()
 	var far_built := func() -> bool:
 		for cz in range(paused_home.y - streamer.PAUSE_RANGE, paused_home.y + streamer.PAUSE_RANGE + 1):
@@ -193,6 +279,8 @@ func _run() -> void:
 	_check(not far_before and far_built.call(), "the chunks farther round are built while the game is paused, and stay")
 	_check(paused_worst / 1000.0 < streamer.LOAD_MAX_US / 1000.0 + chunk_ms / 4.0, "building while paused keeps to its budget")
 
+
+func _run_standing() -> void:
 	# Standing still on the finished map. The chunks around the player built before it
 	# came are built again to keep their jobs (ChunkStreamer.keep_queue) first: part of
 	# finishing the map, not of an idle frame. The chunk it is judged by is measured again
@@ -206,6 +294,8 @@ func _run() -> void:
 	await _settle()
 	await _scenario(IDLE, 120, func(_i: int) -> bool: return false)
 
+
+func _run_digging() -> void:
 	# Digging a ring around the feet and the ground under the nearest bush, then
 	# filling it all back, a cell every tenth frame: each edit remeshes the chunk and
 	# its neighbours, and the bush goes.
@@ -240,6 +330,8 @@ func _run() -> void:
 	_check(main.chunks.dirty_chunks.is_empty() and (main.chunks.job == null or main.chunks.job.keep), "edits are all built")
 	_check(w.bushes.size() == bushes_before - 1 and not w.bushes.has(bush), "the bush dug under is gone")
 
+
+func _run_cut_moving() -> void:
 	# The cut moving up and down four times a second, as when walking in and out of
 	# a cave: the caps of the chunks around are rebuilt each time.
 	var level: int = main.player.level()
@@ -248,6 +340,8 @@ func _run() -> void:
 		return clock >= 4.0)
 	main.chunks.manual_level = -1
 
+
+func _run_cave_jump() -> void:
 	# Jumping in a cave: the view stays cut at the floor level the whole time. The
 	# player lands first, and the automatic cut follows the floor at once. The player
 	# is put there from afar, as on coming back to life: the first two frames carry the
@@ -271,11 +365,13 @@ func _run() -> void:
 	main.controls.jump_held = false
 	_check(flips == 0, "jumping in a cave does not move the cut (%d flips)" % flips)
 
+
+func _run_working() -> void:
 	# Working as a player does: a 3x3 floor of stone painted with the brush beside the
 	# player, dug out again with the pickaxe a cell every tenth frame, what falls taken
 	# up by itself, then digging in front with the action button held.
-	var c = main.controls
-	var inv = main.host.player.inventory
+	c = main.controls
+	inv = main.host.player.inventory
 	# The first tools of the game (the playtest button gives the best ones, Items.best_kit).
 	for id in ["tools:stone_axe", "tools:stone_pickaxe", "tools:wooden_shovel", "tools:wooden_sword", "tools:stone_scythe", "tools:torch"]:
 		inv.add(id, 1)
@@ -285,7 +381,7 @@ func _run() -> void:
 	# The cave found depends on the chunks loaded by then, so the column two cells east
 	# may be its wall (the floor found on it is then above the cut): the first column
 	# two cells away whose floor takes a block.
-	var spot: Vector3i = c.feet() + Vector3i(2, 0, 0)
+	spot = c.feet() + Vector3i(2, 0, 0)
 	for d: Vector3i in [Vector3i(2, 0, 0), Vector3i(-2, 0, 0), Vector3i(0, 0, 2), Vector3i(0, 0, -2),
 			Vector3i(2, 0, 2), Vector3i(-2, 0, 2), Vector3i(2, 0, -2), Vector3i(-2, 0, -2)]:
 		var s: Vector3i = c.feet() + d
@@ -299,30 +395,42 @@ func _run() -> void:
 	var slot0 = inv.slots[0]
 	c.select_slot(0)
 	_check(slot0 != null and c.held() == slot0[0], "a hotbar slot is the bag's first row")
+
+
+func _run_build_mode() -> void:
 	# A block or a thing to set down there enters the build mode: out of it again.
 	main.build.leave()
 	await _portrait_hotbar()
 	c.put_in_hand("resources:stone")
 	c.brush = 2
-	var stone_before: int = inv.count("resources:stone")
-	var placed: int = c.place_at(spot, Vector3i.UP)
+	stone_before = inv.count("resources:stone")
+	placed = c.place_at(spot, Vector3i.UP)
 	_check(placed > 0 and inv.count("resources:stone") == stone_before - placed,
 		"the brush places blocks from the bag (at %s, feet %s, cut %d)" % [spot, c.feet(), main.chunks.cut_level])
-	var laid: Array[Vector3i] = []
+	laid = []
 	for cell in Tools.brush_cells(spot, Vector3i.UP, 3):
 		if w.get_cell(cell.x, cell.y, cell.z) == Mat.STONE:
 			laid.append(cell)
 	c.hold("tools:stone_pickaxe")
+
+
+func _run_rested() -> void:
 	# Rested, whatever the jumps and climbs before (which depend on the cave and the
 	# trees found) left of the stamina digging costs.
 	main.host.player.vitals.stamina = main.host.player.vitals.stamina_cap()
+
+
+func _run_falls() -> void:
 	# What falls is drawn as the ground it came from is drawn changed (a felled tree's
 	# logs as it goes): not while the chunk waits to be rebuilt.
-	var picks: int = main.settings.values.pickup
+	picks = main.settings.values.pickup
 	main.settings.values.pickup = WorldActions.PICKUP_NONE
-	var first_dug: Vector3i = laid.pop_front()
-	var dug_key := WorldData.chunk_key(first_dug.x, first_dug.z)
-	var lying: int = w.drops.get(dug_key, []).size()
+	first_dug = laid.pop_front()
+	dug_key = WorldData.chunk_key(first_dug.x, first_dug.z)
+	lying = w.drops.get(dug_key, []).size()
+
+
+func _run_far_edit() -> void:
 	# A far chunk being streamed is set aside for the edit, not waited for
 	# (ChunkStreamer.stashed): a felled tree stood for seconds on a phone at a new place.
 	var far_key: Vector2i = WorldData.chunk_key(first_dug.x, first_dug.z) + Vector2i(ChunkStreamer.LOAD_RANGE - 1, 0)
@@ -386,6 +494,9 @@ func _run() -> void:
 			c._cooldown = 0.0
 			c.dig_at(laid[i / 10], Vector3i.UP)
 		return false, laid.size())
+
+
+func _run_pickup() -> void:
 	# What lies at the feet is taken up a few times a second (Gathering.PICKUP_INTERVAL),
 	# by time, not frames: wait for it however fast the frames go here.
 	var waited := Time.get_ticks_msec()
@@ -396,6 +507,9 @@ func _run() -> void:
 		all_dug = all_dug and w.get_cell(cell.x, cell.y, cell.z) == Mat.AIR
 	_check(all_dug, "the pickaxe digs the stone placed")
 	_check(inv.count("resources:stone") >= stone_before - placed + laid.size() - 2, "what is dug beside the player flies into the bag")
+
+
+func _run_surface() -> void:
 	# Back on the surface, where the ground in front is soil. The player is put back from
 	# afar, as into the cave, and the frames after the jump carry its one-off work past the
 	# budgets as the landing's do (the world, the chunks, the sky and the sun rays moved at
@@ -404,6 +518,9 @@ func _run() -> void:
 	main.player.position = start
 	await _scenario(BACK, 100000, func(_i: int) -> bool:
 		return main.player.body.on_ground and clock >= 0.5, JUMP_EVENTS)
+
+
+func _run_mowing() -> void:
 	# Grass in front cut with the scythe held in the right hand: fibre falls and flies
 	# into the bag, dirt shows where the grass was.
 	c.put_in_hand("tools:stone_scythe", 1)
@@ -436,6 +553,9 @@ func _run() -> void:
 	c.put_in_hand("", 0)
 	c.from_dict(hands_saved)
 	_check(c.held() == "tools:wooden_shovel", "the hands are saved with the player")
+
+
+func _run_bare_hand() -> void:
 	# The last of what the hand in use holds leaves the bag: the hand is bare.
 	inv.add("resources:sand", 1)
 	c.put_in_hand("resources:sand", 1, false)
@@ -443,9 +563,12 @@ func _run() -> void:
 	await process_frame
 	_check(c.held() == "" and c.hands[0] == "tools:wooden_shovel", "a hand whose last item is gone is bare")
 	c.put_in_hand("tools:wooden_shovel", 0, false)
+
+
+func _run_chest() -> void:
 	# A stack into the chest by the spawn and back, sorting by hand: a tap on it, a tap
 	# on a free slot.
-	var bag = main.hud.bag
+	bag = main.hud.bag
 	# The bag lists the chests within reach: stand by the spawn's chest.
 	var stood_at: Vector3 = main.player.position
 	for e: Dictionary in main.placed.things:
@@ -481,6 +604,8 @@ func _run() -> void:
 	bag.close()
 	main.player.position = stood_at
 
+
+func _run_crafting() -> void:
 	# Crafting as a player does, with the jobs cut short: cord and a workbench by hand,
 	# the workbench placed in front, a stone axe made at it, with the craft tab open.
 	var shop = main.host.workshop
@@ -524,6 +649,8 @@ func _run() -> void:
 	# After the crafting: the things it puts in the bag teach recipes, a longer craft tab.
 	await _portrait_palette()
 
+
+func _run_chest_moved() -> void:
 	# The chest by the spawn taken up with a stone in it, and set down again with it.
 	main.session.placed.chest_items.add("resources:stone", 1)
 	var chest_e := {}
@@ -539,18 +666,23 @@ func _run() -> void:
 		chest_back = chest_back or main.props.put_from_bag("tools:chest")
 	_check(chest_back and main.session.placed.chest_items != null and main.session.placed.chest_items.count("resources:stone") == 1,
 		"and set down again with it")
+
+
+func _run_campfire() -> void:
 	# The campfire by the spawn put out (no station then), lit again for a branch, put
 	# out and destroyed.
-	var fire_e := {}
+	fire_e = {}
 	for e in main.session.placed.things:
 		if e.item == "core:campfire":
 			fire_e = e
 
+
+func _run_night_fire() -> void:
 	# Standing by the campfire on a moonless night with the fire shadows drawn: the
 	# shadows the fire throws from the player, the animals and the trees are drawn every
 	# frame.
-	var day: float = main.session.clock.time_of_day
-	var fire_setting: int = main.settings.values.fire_shadows
+	day = main.session.clock.time_of_day
+	fire_setting = main.settings.values.fire_shadows
 	main.settings.values.fire_shadows = 1
 	main.settings.apply()
 	main.session.clock.time_of_day = 0.95
@@ -566,6 +698,9 @@ func _run() -> void:
 		if quiet >= 30:
 			break
 	_check(main.fire_shadows.multimesh.visible_instance_count > 0, "the campfire throws shadows at night")
+
+
+func _run_mixed_shadows() -> void:
 	# Mixed fire shadows, the default: the nearest fire's real shadow falls from the
 	# player and the trees drawn in 3D (Effects.MIXED_CASTERS), the rest stays drawn, and
 	# the torch casts none.
@@ -585,6 +720,9 @@ func _run() -> void:
 	await _scenario(NIGHT, 120, func(_i: int) -> bool: return false)
 	main.settings.values.fire_shadows = fire_setting
 	main.settings.apply()
+
+
+func _run_quality() -> void:
 	# Graphics quality: a preset is matched by its settings, a change by hand is «своё».
 	var graphics: Dictionary = main.settings.values.duplicate()
 	# Not «Авто» (AutoQuality), which the quality is when it is on.
@@ -596,7 +734,7 @@ func _run() -> void:
 	main.settings.values = graphics
 	main.settings.apply()
 	main.hud.open_settings("settings")
-	var menu = main.hud._settings
+	menu = main.hud._settings
 	menu.show_section("graphics")
 	await process_frame
 	var tall: float = menu.get_combined_minimum_size().y
@@ -616,9 +754,12 @@ func _run() -> void:
 	await process_frame
 	_check(is_equal_approx(test_wide, wide) and is_equal_approx(menu.size.x, wide),
 		"the settings, playtest and changes windows are as wide")
+
+
+func _run_phone_ui() -> void:
 	# A narrower phone than the reference one has the same room in its interface, so the
 	# windows fit it as well.
-	var room := []
+	room = []
 	for screen in [Vector2(1200, 2608), Vector2(1080, 2400), Vector2(720, 1560)]:
 		main.hud.fit(Rect2(Vector2.ZERO, screen), true)
 		await process_frame
@@ -661,17 +802,20 @@ func _run() -> void:
 	# The top of a phone held upright: the minimap two buttons square, the level
 	# buttons as tall, the camera cross under it, the clock under the hotbar, and the
 	# statistics across the top with the rest moved down under them.
-	var hud = main.hud
+	hud = main.hud
 	hud.fit(Rect2(Vector2.ZERO, Vector2(1200, 2608)), true)
 	await process_frame
-	var button: float = hud._stats_button.size.x
-	var square := is_equal_approx(hud.minimap.size.x, 2 * button + 6) and is_equal_approx(hud.minimap.size.y, 2 * button + 6)
-	var level_tall := is_equal_approx(hud._level.size.y, hud.minimap.size.y) and is_equal_approx(hud._level.size.x, button)
-	var cross: bool = hud._camera.get_child_count() == 9 and hud._camera.position.y >= hud.minimap.position.y + hud.minimap.size.y
+	button = hud._stats_button.size.x
+	square = is_equal_approx(hud.minimap.size.x, 2 * button + 6) and is_equal_approx(hud.minimap.size.y, 2 * button + 6)
+	level_tall = is_equal_approx(hud._level.size.y, hud.minimap.size.y) and is_equal_approx(hud._level.size.x, button)
+	cross = hud._camera.get_child_count() == 9 and hud._camera.position.y >= hud.minimap.position.y + hud.minimap.size.y
 	hud.update_state(true)
-	var clock_under: bool = hud._clock_panel.position.y >= hud._bar.position.y + hud._bar.size.y - 2 \
+	clock_under = hud._clock_panel.position.y >= hud._bar.position.y + hud._bar.size.y - 2 \
 		and is_equal_approx(hud._clock_panel.position.x + hud._clock_panel.size.x, hud._bar.position.x + hud._bar.size.x)
-	var vitals_tall: bool = is_equal_approx(hud.vitals.get_combined_minimum_size().y, button)
+	vitals_tall = is_equal_approx(hud.vitals.get_combined_minimum_size().y, button)
+
+
+func _run_toasts() -> void:
 	# A long toast wraps before the buttons on the right (made-up texts: not watched).
 	Lang.watching = false
 	hud.toast("Длинная подсказка, которая никак не помещается в одну строку до кнопок справа")
@@ -706,6 +850,9 @@ func _run() -> void:
 		"a fourth toast pushes the oldest out: %s, the list at %.1f" % [left.map(func(h: Node) -> String: return h.get_child(0).get_child(0).text), hud._toasts.position.y])
 	_check(hud.vitals.mouse_filter == Control.MOUSE_FILTER_STOP and hud._clock_panel.mouse_filter == Control.MOUSE_FILTER_STOP,
 		"a tap on the state or the clock does not reach the world")
+
+
+func _run_statistics() -> void:
 	# The statistics with their longest lines, two freezes told, do not wrap and stay low.
 	hud.perf.reset()
 	hud.perf.mark("fire shadow")
@@ -733,10 +880,13 @@ func _run() -> void:
 	hud.perf._mark_last_freeze("garbage")
 	_check(hud.perf.freeze_log[0][3].back() == "garbage 93 → 61 MB" and hud.perf.freeze_log[0][3].count("garbage") == 0,
 		"a late told collection is marked on the last freeze once: %s" % [hud.perf.freeze_log[0][3]])
+
+
+func _run_journal() -> void:
 	# The journal's windows are there only with the player's consent (docs/PRIVACY.md):
 	# «Отладка» comes into the settings' «Другое» with «Аналитика», «Подробные данные» with
 	# «Помощь в улучшении».
-	var log_page = hud.settings_menu()
+	log_page = hud.settings_menu()
 	main.settings.analytics = false
 	main.settings.improve = false
 	_check(_diag_buttons(log_page).is_empty(), "no consent, no «Отладка» in «Другое»: %s" % [_diag_buttons(log_page)])
@@ -797,6 +947,9 @@ func _run() -> void:
 		and log_page._copy_row.visible and not log_page._copy.visible and log_page._tab_text.begins_with("Mods on:\ncore ")
 		and not log_page._tab_text.contains("World: ") and log_page._copy_tab.text == "[copied]",
 		"the details' tabs split them, «Скопировать вкладку» copies the tab shown: %s" % [place_lines])
+
+
+func _run_report() -> void:
 	# «Сообщить о проблеме»: the moment marked in the journal with the player's words.
 	log_page.show_section("reports")
 	log_page._mark_field.text = "the tree did not fall"
@@ -815,7 +968,7 @@ func _run() -> void:
 	hud.perf.refresh()
 	await process_frame
 	var stats := Rect2(hud.perf.position, hud.perf.size)
-	var across: bool = stats.end.x <= hud.size.x and hud._top.position.y >= stats.end.y \
+	across = stats.end.x <= hud.size.x and hud._top.position.y >= stats.end.y \
 		and hud.perf.size.x >= hud.size.x - 2 * hud.MARGIN - 1
 	var stats_lines: int = hud.perf.summary(true).split("\n").size()
 	_check(hud.perf._text.get_line_count() == stats_lines and stats.size.y <= 110.0,
@@ -823,6 +976,9 @@ func _run() -> void:
 			hud.perf._text.get_line_count(), stats_lines, stats.size.y])
 	hud.toggle_stats()
 	hud.perf.reset()
+
+
+func _run_ui_size() -> void:
 	# The interface size leaves the touch controls as they are.
 	var stick_at: Vector2 = hud.stick.get_global_transform().get_scale()
 	hud.ui_size = 4
@@ -870,6 +1026,9 @@ func _run() -> void:
 	main.view.layout_ui(main.view.safe_rect)
 	_check(room[0] == room[2] and room[0] == room[4] and room[1] and room[3] and room[5],
 		"every phone's interface is as wide as the reference phone's, the windows fit: %s" % [room])
+
+
+func _run_defaults() -> void:
 	# «По умолчанию» asks first, then puts the settings back.
 	menu.open("settings")
 	menu.show_section("game")
@@ -893,6 +1052,9 @@ func _run() -> void:
 		still = still and menu._rows[0].name.global_position == row_at
 	_check(still, "the rows stay put while values change")
 	menu.close()
+
+
+func _run_levels() -> void:
 	# The level buttons look a few levels down from the player's, no further.
 	for i in 10:
 		streamer.shift_cut(-1)
@@ -932,6 +1094,9 @@ func _run() -> void:
 	await process_frame
 	_check(floors_ok and streamer.build_floor == 0 and streamer.build_cut == -1,
 		"the build mode's level buttons cut the floors over what is built, the cut goes on leaving it (%d, %d)" % [own_cut, floor_cut])
+
+
+func _run_map_zoom() -> void:
 	# The map's zoom buttons are dimmed at the ends of the zoom.
 	var map = main.hud.map_view
 	var zoom_was: int = map.zoom_index
@@ -940,6 +1105,9 @@ func _run() -> void:
 	map.zoom_by(-100)
 	_check(top_dim and map._minus.disabled and not map._plus.disabled, "the zoom buttons are dimmed at the ends")
 	map.zoom_by(zoom_was)
+
+
+func _run_hurt() -> void:
 	# A hurt reddens the screen's edges and puts its number over the player's head.
 	var feedback = main.hud.feedback
 	var health: float = main.host.player.vitals.health
@@ -960,6 +1128,8 @@ func _run() -> void:
 	main.session.placed.put_out(fire_e)
 	_check(main.session.placed.destroy(fire_e) and not main.session.placed.things.has(fire_e), "a campfire put out is destroyed without a trace")
 
+
+func _run_idle() -> void:
 	# An idle frame of the finished map is the engine's own share: it grows with the
 	# chunks on the map and the machine, not with the game's work.
 	var idle_ms := 0.0
