@@ -31,8 +31,8 @@ const Lang := preload("res://src/shared/content/lang.gd")
 
 const OUT := "res://docs/balance/GAME_BALANCE_TABLES.md"
 ## The classes of tools the tables go through, in this order, and what they are called.
-const CLASSES := {"axe": "Топоры", "pickaxe": "Кирки", "shovel": "Лопаты", "scythe": "Косы", "sickle": "Серпы",
-	"hoe": "Тяпки", "sword": "Мечи", "knife": "Ножи", "spear": "Копья", "sling": "Пращи", "bow": "Луки", "rod": "Удочки"}
+const CLASSES := {"axe": "Axes", "pickaxe": "Pickaxes", "shovel": "Shovels", "scythe": "Scythes", "sickle": "Sickles",
+	"hoe": "Hoes", "sword": "Swords", "knife": "Knives", "spear": "Spears", "sling": "Slings", "bow": "Bows", "rod": "Fishing rods"}
 ## What the hands do at each stamina cost (Vitals.COSTS) in the tables of stamina.
 const WORK_OF := {"chop": ["chop", "axe"], "dig": ["dig", "pickaxe"], "swing": ["hunt", "sword"]}
 
@@ -43,8 +43,8 @@ func _init() -> void:
 	var check := "--check" in OS.get_cmdline_user_args()
 	graph = ContentGraph.new()
 	# Titles are keys (`[tools.items.stone_axe]`, docs/systems/lang.md); the tables are
-	# written in Russian, so the names are put into Russian words.
-	Lang.use("ru")
+	# written in English (docs are, audit TEST-17), so the names are put into English words.
+	Lang.use("en")
 	var text := _report()
 	# A scripted table left in the TranslationServer crashes the engine on the way out.
 	Lang.drop()
@@ -65,12 +65,12 @@ func _init() -> void:
 
 func _report() -> String:
 	var out: Array = []
-	out.append("# Таблицы баланса")
+	out.append("# Balance tables")
 	out.append("")
-	out.append("Создаёт `tools/balance_report.gd` из данных всех модов теми же формулами, что и правила игры; руками не")
-	out.append("править (`-- --check` проверяет свежесть). Формулы и их смысл — [GAME_BALANCE_DESIGN.md](GAME_BALANCE_DESIGN.md),")
-	out.append("пределы, в которых таблицы должны держаться, — `tests/unit/balance_test.gd`. Время — секунды реального времени,")
-	out.append("«Н0» — без навыка, «Н5» и «Н10» — на пятом и последнем уровне навыка этой работы; выносливость — из %d." % roundi(Vitals.MAX))
+	out.append("Written by `tools/balance_report.gd` from the data of every mod by the same formulas as the game's rules; do not")
+	out.append("edit by hand (`-- --check` checks it is fresh). The formulas and what they mean: [GAME_BALANCE_DESIGN.md](GAME_BALANCE_DESIGN.md);")
+	out.append("the bounds the tables must keep within: `tests/unit/balance_test.gd`. Time is seconds of real time,")
+	out.append("«S0» no skill, «S5» and «S10» the fifth and the last level of the skill of the work; stamina out of %d." % roundi(Vitals.MAX))
 	out.append("")
 	out.append_array(_tools())
 	out.append_array(_chopping())
@@ -120,18 +120,18 @@ func _at(n: int) -> SkillSet:
 
 
 func _tools() -> Array:
-	var out: Array = ["## Инструменты по классам", "",
-		"Сила — сколько прочности снимает удар (дерево, камень, зверь); у копающих удар по ячейке прочнее силы длится",
-		"в прочность/сила раз дольше. Эпоха — ступень прогресса по графу контента (0 — руки, 1 — камень, 3 — медь, 4 — бронза, 5 — железо, 6 — сталь).", ""]
-	out.append("| Класс | Предмет | Сила | Удар, с | Клеток | Дальность | Прочность, ударов | Эпоха | Вес |")
+	var out: Array = ["## Tools by class", "",
+		"Power: how much toughness a blow takes off (a tree, stone, a beast); for digging tools a blow on a cell tougher than",
+		"the power lasts toughness/power times longer. Era: the step of progress by the content graph (0 hands, 1 stone, 3 copper, 4 bronze, 5 iron, 6 steel).", ""]
+	out.append("| Class | Item | Power | Blow, s | Cells | Reach | Durability, blows | Era | Weight |")
 	out.append("|---|---|---|---|---|---|---|---|---|")
 	var hand: Dictionary = Tools.HAND
-	out.append("| руки | %s | %d | %s | %d | %d | — | 0 | — |" % [Lang.t(hand.title), hand.power, _f(hand.swing, 2), hand.area, hand.reach])
+	out.append("| hands | %s | %d | %s | %d | %d | — | 0 | — |" % [Lang.t(hand.title), hand.power, _f(hand.swing, 2), hand.area, hand.reach])
 	for kind: String in CLASSES:
 		for it: Dictionary in _of_class(kind):
 			var extra := ""
 			if it.get("range", 0) > 0:
-				extra = " (бросок %d)" % it.range
+				extra = " (throw %d)" % it.range
 			out.append("| %s | %s | %d | %s | %d | %d%s | %s | %s | %s |" % [CLASSES[kind], Lang.t(it.title), it.power, _f(it.swing, 2),
 				it.area, it.reach, extra, str(it.durability) if it.durability > 0 else "—", _era(it.id), _f(it.weight, 1)])
 	out.append("")
@@ -142,17 +142,17 @@ func _tools() -> Array:
 
 
 func _chopping() -> Array:
-	var out: Array = ["## Рубка: дерево × топор × навык", "",
-		"Ударов = ⌈прочность дерева / сила топора⌉; время = ударов × удар топора × темп навыка (Н10 — вдвое быстрее);",
-		"силы = ударов × цена взмаха (%d) × доля навыка (Н10 — на %d%% дешевле). Навык Рубки не меняет число ударов:" % [roundi(Vitals.COSTS.chop), roundi(Skills.of_role("chop").effort * 100.0)],
-		"разница топоров держится на любом уровне, а разница навыка — с любым топором.", ""]
+	var out: Array = ["## Felling: tree × axe × skill", "",
+		"Blows = ⌈the tree's toughness / the axe's power⌉; time = blows × the axe's blow × the skill's pace (S10 twice as fast);",
+		"stamina = blows × the swing's cost (%d) × the skill's share (S10 %d%% cheaper). The felling skill does not change the blows:" % [roundi(Vitals.COSTS.chop), roundi(Skills.of_role("chop").effort * 100.0)],
+		"the axes differ the same at any level, and the levels the same with any axe.", ""]
 	var axes := _of_class("axe")
 	var s0 := _at(0)
 	var s10 := _at(Skills.of_role("chop").levels)
-	var head := "| Дерево | Прочность |"
+	var head := "| Tree | Toughness |"
 	var line := "|---|---|"
 	for a: Dictionary in axes:
-		head += " %s: ударов / с Н0 / с Н10 / силы Н0 / силы Н10 |" % Lang.t(a.title).replace(" топор", "")
+		head += " %s: blows / s S0 / s S10 / stamina S0 / stamina S10 |" % Lang.t(a.title).replace(" axe", "")
 		line += "---|"
 	out.append(head)
 	out.append(line)
@@ -168,16 +168,16 @@ func _chopping() -> Array:
 	out.append("")
 	# The matrix the task asks for (section 14): one tree, every axe, every level.
 	var oak: Dictionary = Trees.SPECIES[Trees.first(Trees.BROAD)]
-	out.append("### Контрольная таблица: %s (прочность %d), каждый топор на каждом уровне Рубки" % [Lang.t(oak.title), oak.hits])
+	out.append("### Control table: %s (toughness %d), every axe at every level of felling" % [Lang.t(oak.title), oak.hits])
 	out.append("")
-	out.append("Секунд на дерево (ударов). Условная проверка ТЗ — дерево прочности 8 с топорами 2/4/6 — дала бы 4/2/2 удара:")
-	out.append("прочность в 8 слишком мала против лучшего топора, поэтому у деревьев она от %d до %d." % [species[0].hits, species[-1].hits])
+	out.append("Seconds a tree (blows). The spec's sample check, a tree of toughness 8 with axes of 2/4/6, would give 4/2/2 blows:")
+	out.append("a toughness of 8 is too small against the best axe, so the trees' goes from %d to %d." % [species[0].hits, species[-1].hits])
 	out.append("")
 	var chop := Skills.of_role("chop")
-	head = "| Уровень | Темп |"
+	head = "| Level | Pace |"
 	line = "|---|---|"
 	for a: Dictionary in axes:
-		head += " %s (сила %d) |" % [Lang.t(a.title).replace(" топор", ""), a.power]
+		head += " %s (power %d) |" % [Lang.t(a.title).replace(" axe", ""), a.power]
 		line += "---|"
 	out.append(head)
 	out.append(line)
@@ -196,21 +196,21 @@ func _chopping() -> Array:
 
 
 func _digging() -> Array:
-	var out: Array = ["## Копание: ячейка × инструмент × навык", "",
-		"Секунд на ячейку = удар × max(1, прочность / сила) × темп навыка; «—» — инструмент её не берёт (твёрдость выше",
-		"силы или не тот класс). Руки копают мягкий грунт в %s раза медленнее своего взмаха." % _f(Tools.HAND.slow, 1), ""]
+	var out: Array = ["## Digging: cell × tool × skill", "",
+		"Seconds a cell = blow × max(1, toughness / power) × the skill's pace; «—» the tool does not take it (hardness above",
+		"the power, or not the class). Hands dig soft ground %s times slower than their swing." % _f(Tools.HAND.slow, 1), ""]
 	for kind in ["pickaxe", "shovel"]:
 		var tools: Array = _of_class(kind)
 		if kind == "shovel":
 			tools.push_front(Tools.HAND)
 		var s0 := _at(0)
 		var s10 := _at(Skills.of_role("dig").levels)
-		var head := "| Ячейка | Твёрдость | Прочность |"
+		var head := "| Cell | Hardness | Toughness |"
 		var line := "|---|---|---|"
 		for t: Dictionary in tools:
-			head += " %s: с Н0 / с Н10 |" % Lang.t(t.title)
+			head += " %s: s S0 / s S10 |" % Lang.t(t.title)
 			line += "---|"
-		out.append("### %s" % ("Киркой" if kind == "pickaxe" else "Лопатой и руками"))
+		out.append("### %s" % ("With a pickaxe" if kind == "pickaxe" else "With a shovel and the hands"))
 		out.append("")
 		out.append(head)
 		out.append(line)
@@ -234,19 +234,19 @@ func _digging() -> Array:
 
 func _hunting() -> Array:
 	var hunt := Skills.of_role("hunt")
-	var out: Array = ["## Охота: зверь × оружие × навык", "",
-		"Удар = сила оружия, с навыком Охоты × (1 + %s × доля уровней), округлённый; ударов = ⌈здоровье / удар⌉; время — удары" % _f(hunt.might, 2),
-		"подряд × взмах × темп (без погони: раненый зверь убегает %s с). Звери игрока не бьют: бой с ними — время и погоня." % _f(8.0, 0), ""]
+	var out: Array = ["## Hunting: beast × weapon × skill", "",
+		"Blow = the weapon's power, with the hunting skill × (1 + %s × the share of levels), rounded; blows = ⌈health / blow⌉; time: blows" % _f(hunt.might, 2),
+		"in a row × swing × pace (no chase: a wounded beast flees %s s). Beasts do not hit the player: a fight with them is time and a chase." % _f(8.0, 0), ""]
 	var weapons: Array = []
 	for kind in ["sword", "knife", "spear", "sling", "bow"]:
 		weapons.append_array(_of_class(kind))
 	weapons.push_front(Tools.HAND)
 	var s0 := _at(0)
 	var s10 := _at(hunt.levels)
-	var head := "| Зверь | Здоровье |"
+	var head := "| Beast | Health |"
 	var line := "|---|---|"
 	for w: Dictionary in weapons:
-		head += " %s: ударов Н0 (с) / ударов Н10 (с) |" % Lang.t(w.title)
+		head += " %s: blows S0 (s) / blows S10 (s) |" % Lang.t(w.title)
 		line += "---|"
 	out.append(head)
 	out.append(line)
@@ -271,10 +271,10 @@ func _hunting() -> Array:
 
 func _pvp() -> Array:
 	var rules := Rules.new()
-	var out: Array = ["## Игрок против игрока", "",
-		"Урон = сила оружия × `pvp_damage` (%d) из %d здоровья; навыки удар по игроку не меняют, брони нет. Ударов до смерти и" % [rules.pvp_damage, roundi(Vitals.MAX)],
-		"секунд ударов подряд (каждый попал).", ""]
-	out.append("| Оружие | Сила | Урон | Ударов | Секунд |")
+	var out: Array = ["## Player against player", "",
+		"Damage = the weapon's power × `pvp_damage` (%d) of %d health; skills do not change a blow on a player, there is no armour. Blows to death and" % [rules.pvp_damage, roundi(Vitals.MAX)],
+		"seconds of blows in a row (each one hit).", ""]
+	out.append("| Weapon | Power | Damage | Blows | Seconds |")
 	out.append("|---|---|---|---|---|")
 	var weapons: Array = [Tools.HAND]
 	for kind in ["sword", "knife", "spear", "sling", "bow"]:
@@ -291,11 +291,11 @@ func _pvp() -> Array:
 
 
 func _skills() -> Array:
-	var out: Array = ["## Навыки: уровни и их цена", "",
-		"Очки — секунды полезной работы без навыка (взмах, который что-то сделал; время рецепта, тот же подряд — меньше;",
-		"целая вещь — `each`). Первый уровень — `first` очков, каждый следующий в `growth` раза дороже. Что даёт уровень — доля",
-		"уровней от предела навыка: темп (×), дешевле по силам, шанс лишней штуки, удар сильнее, очки качества (добытому или потолку сделанного), бережность к инструменту.", ""]
-	out.append("| Навык | Работа | Уровней | first | growth | Очков до 1 / 5 / 10 | Часов работы до 5 / 10 | На последнем: темп | силы | лишняя | удар | качество | бережность |")
+	var out: Array = ["## Skills: levels and their cost", "",
+		"Points: seconds of useful work without the skill (a swing that did something; a recipe's time, the same one in a row less;",
+		"a whole thing `each`). The first level is `first` points, each next `growth` times dearer. What a level gives, as the share",
+		"of levels of the skill's most: pace (×), cheaper in stamina, the chance of one more, a stronger blow, quality points (of what is got or the ceiling of what is made), care of the tool.", ""]
+	out.append("| Skill | Work | Levels | first | growth | Points to 1 / 5 / 10 | Hours of work to 5 / 10 | At the last: pace | stamina | one more | blow | quality | care |")
 	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	for sk: Dictionary in Skills.ALL:
 		out.append("| %s | %s | %d | %d | %s | %d / %d / %d | %s / %s | ×%s | −%d%% | %d%% | +%d%% | +%d | %d%% |" % [Lang.t(sk.title), sk.role, sk.levels,
@@ -304,9 +304,9 @@ func _skills() -> Array:
 			roundi(sk.yield * 100.0), roundi(sk.might * 100.0), roundi(sk.quality), roundi(sk.care * 100.0)])
 	out.append("")
 	var chop := Skills.of_role("chop")
-	out.append("### Кривая одного навыка (%s)" % Lang.t(chop.title))
+	out.append("### The curve of one skill (%s)" % Lang.t(chop.title))
 	out.append("")
-	out.append("| Уровень | Очков всего | Минут работы | Темп | Сил на взмах | Шанс лишней | Бережность |")
+	out.append("| Level | Points in all | Minutes of work | Pace | Stamina a swing | Chance of one more | Care |")
 	out.append("|---|---|---|---|---|---|---|")
 	for n in chop.levels + 1:
 		var s := _at(n)
@@ -320,11 +320,11 @@ func _skills() -> Array:
 
 
 func _stamina() -> Array:
-	var out: Array = ["## Выносливость непрерывной работы", "",
-		"Отдых %s/с, во время работы (%s с после оплаченного взмаха) — %s/с. Расход в секунду = цена взмаха × доля навыка /" % [_f(Vitals.REST, 0), _f(Vitals.BUSY, 1), _f(Vitals.REST * Vitals.WORK_REST, 0)],
-		"время взмаха; работа, что тратит меньше отдыха, не утомляет вовсе («∞»). Секунд до нуля — с полных %d сил. Инструмент" % roundi(Vitals.MAX),
-		"лучше делает больше за взмах, а не тратит меньше: цена одного дерева или ячейки падает с инструментом (меньше ударов) и с навыком (дешевле взмах).", ""]
-	out.append("| Работа | Инструмент | Цена взмаха Н0 / Н10 | Удар, с | Расход в с Н0 / Н10 | Секунд до нуля Н0 / Н10 |")
+	var out: Array = ["## Stamina of work without a break", "",
+		"Rest %s/s, while working (%s s after a paid swing) %s/s. Spent a second = the swing's cost × the skill's share /" % [_f(Vitals.REST, 0), _f(Vitals.BUSY, 1), _f(Vitals.REST * Vitals.WORK_REST, 0)],
+		"the swing's time; work that spends less than the rest gives does not tire at all («∞»). Seconds to zero: from a full %d. A better" % roundi(Vitals.MAX),
+		"tool does more a swing, it does not spend less: the cost of one tree or cell falls with the tool (fewer blows) and the skill (a cheaper swing).", ""]
+	out.append("| Work | Tool | Swing cost S0 / S10 | Blow, s | Spent a s S0 / S10 | Seconds to zero S0 / S10 |")
 	out.append("|---|---|---|---|---|---|")
 	for action: String in WORK_OF:
 		var role: String = WORK_OF[action][0]
@@ -351,10 +351,10 @@ func _stamina() -> Array:
 
 
 func _economy() -> Array:
-	var out: Array = ["## Цена инструмента против его срока", "",
-		"Первый рецепт каждого инструмента: что берёт, где и сколько секунд; глубина — шагов изготовления от старта (граф);",
-		"ударов на единицу материала — прочность / число взятых вещей (сколько работы покупает каждая вещь рецепта).", ""]
-	out.append("| Предмет | Рецепт берёт | Станок | Время, с | Глубина | Прочность | Ударов на вещь рецепта | Чинят |")
+	var out: Array = ["## A tool's cost against its life", "",
+		"The first recipe of each tool: what it takes, where and how many seconds; depth: steps of making from the start (the graph);",
+		"blows a thing of the recipe: durability / the number of things taken (how much work each thing of the recipe buys).", ""]
+	out.append("| Item | The recipe takes | Station | Time, s | Depth | Durability | Blows a thing of the recipe | Mended |")
 	out.append("|---|---|---|---|---|---|---|---|")
 	for kind: String in CLASSES:
 		for it: Dictionary in _of_class(kind):
@@ -374,7 +374,7 @@ func _economy() -> Array:
 			for id: String in it.repair:
 				repair.append("%s ×%d" % [_title(id), it.repair[id]])
 			var depth: Variant = graph.reached.get("items/" + it.id)
-			out.append("| %s | %s | %s | %s | %s | %d | %d | %s |" % [Lang.t(it.title), ", ".join(needs), _title(r.at) if r.at != "" else "руки",
+			out.append("| %s | %s | %s | %s | %s | %d | %d | %s |" % [Lang.t(it.title), ", ".join(needs), _title(r.at) if r.at != "" else "hands",
 				_f(r.time, 0), str(depth) if depth != null else "—", it.durability, it.durability / maxi(1, n), ", ".join(repair) if not repair.is_empty() else "—"])
 	out.append("")
 	return out
@@ -384,10 +384,10 @@ func _economy() -> Array:
 
 
 func _food() -> Array:
-	var out: Array = ["## Еда против голода", "",
-		"Сытость уходит на %d в игровые сутки (%d мин реального времени при обычном ходе часов, 10 раз медленнее 4-минутных)," % [roundi(Vitals.HUNGER_PER_DAY), roundi(Clock.DAY_LENGTH * 10.0 / 60.0)],
-		"вода — на %d, лечение — %d в сутки при сытости выше %d. Штук в сутки — сколько съесть за игровые сутки, чтобы не голодать." % [roundi(Vitals.THIRST_PER_DAY), roundi(Vitals.HEAL_PER_DAY), roundi(Vitals.WELL_FED)], ""]
-	out.append("| Еда | Сытость | Лечит | Поит | Вес | Портится, суток | Штук в сутки | Сытости на кг |")
+	var out: Array = ["## Food against hunger", "",
+		"Satiety goes down by %d a game day (%d min of real time at the usual pace of the clock, 10 times slower than the 4-minute one)," % [roundi(Vitals.HUNGER_PER_DAY), roundi(Clock.DAY_LENGTH * 10.0 / 60.0)],
+		"water by %d, healing %d a day with satiety above %d. A day: how many to eat in a game day so as not to go hungry." % [roundi(Vitals.THIRST_PER_DAY), roundi(Vitals.HEAL_PER_DAY), roundi(Vitals.WELL_FED)], ""]
+	out.append("| Food | Satiety | Heals | Quenches | Weight | Spoils, days | A day | Satiety a kg |")
 	out.append("|---|---|---|---|---|---|---|---|")
 	var foods: Array = []
 	for id in Items.IDS:
@@ -398,7 +398,7 @@ func _food() -> Array:
 	for it: Dictionary in foods:
 		var spoils: float = it.get("spoils", 0.0)
 		out.append("| %s | %d | %d | %d | %s | %s | %s | %d |" % [Lang.t(it.title), roundi(it.food), roundi(it.heal), roundi(it.get("drink", 0.0)),
-			_f(it.weight, 2), _f(spoils, 1) if spoils > 0.0 else "не портится", _f(Vitals.HUNGER_PER_DAY / it.food, 1), roundi(it.food / maxf(0.01, it.weight))])
+			_f(it.weight, 2), _f(spoils, 1) if spoils > 0.0 else "never", _f(Vitals.HUNGER_PER_DAY / it.food, 1), roundi(it.food / maxf(0.01, it.weight))])
 	out.append("")
 	return out
 
