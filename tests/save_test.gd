@@ -513,6 +513,29 @@ func _sweep(what: String) -> void:
 	await _frames(3)
 	var left := Lang.keys_shown(root)
 	_check(left.is_empty(), "%s: no key left untranslated: %s" % [what, left])
+	var off := _off_screen()
+	var at := "%s at %s" % [what, root.size]
+	_check(off.is_empty() or at in OFF_SCREEN_KNOWN, "%s: every window's panel on the screen: %s" % [at, off])
+
+
+## Windows known to reach past a screen, left for their own fix (2026-12-01: «Присоединиться» is 639 px
+## tall on a phone lying down, 360 px).
+const OFF_SCREEN_KNOWN := ["joining a server at (800, 360)"]
+
+
+## The panels of the windows shown (a visible node's visible `panel`, as the UI kit's windows and
+## the bag have) that reach past the screen: "<window>: <its rect>" each (audit UI-9).
+func _off_screen() -> Array[String]:
+	var out: Array[String] = []
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
+	for n: Node in root.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree() or not "panel" in c:
+			continue
+		var p: Variant = c.get("panel")
+		if p is Control and p.is_visible_in_tree() and not screen.encloses(p.get_global_rect()):
+			out.append("%s: %s" % [c.name, p.get_global_rect()])
+	return out
 
 
 ## Every window of the game and every tab of it, in Russian: the bag's tabs, the map,
@@ -1054,7 +1077,10 @@ func _run_clear_data() -> void:
 	WorldStore.erase_dir(wipe)
 	await _sign_window(main)
 	await _chest_by_touch(main)
-	await _every_window(main)
+	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
+		root.size = size
+		await _every_window(main)
 	await _held_props(main)
 	await _body_by_button(main)
 	_playtest_keys(main)
