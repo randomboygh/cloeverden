@@ -322,11 +322,6 @@ func _test_move_openings() -> void:
 
 
 ## `who` with one more `id` in the bag.
-func _with(who, id: String):
-	who.inventory.add(id, 1)
-	return who
-
-
 ## A door moved along the wall of a small room (user 2026-11-27): wherever it is held near a
 ## corner or inside the room it goes into a wall, in that wall's plane, never across it or
 ## out in the room.

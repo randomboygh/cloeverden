@@ -12,8 +12,6 @@ extends "res://tests/scene_case.gd"
 
 const Looks := preload("res://src/shared/content/looks.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const SettingsFile := preload("res://src/client/settings.gd")
-const Lang := preload("res://src/shared/content/lang.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -72,13 +70,7 @@ class Bot extends RefCounted:
 
 
 func _initialize() -> void:
-	OS.low_processor_usage_mode_sleep_usec = 0
-	# The settings of this test, apart from the game's and the tools' (shot.gd saves some).
-	SettingsFile.path = "user://test_settings.cfg"
-	SettingsFile.language_override = "ru"
-	# Every text shown to the player must have its English (Lang.seen).
-	Lang.watching = true
-	DirAccess.remove_absolute(SettingsFile.path)
+	_test_settings()
 	Config.file = "user://test_server.cfg"
 	ModCache.dir = "user://test_saves/mod_cache"
 	WorldStore.erase_dir(ModCache.dir)

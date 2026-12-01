@@ -11,6 +11,7 @@ const Territory := preload("res://src/shared/game/territory.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 
 
 func run() -> void:

@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 
 const CreaturesView := preload("res://src/client/game/creatures.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 
 func run() -> void:

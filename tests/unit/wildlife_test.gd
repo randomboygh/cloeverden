@@ -1,6 +1,8 @@
 extends "res://tests/unit/test_case.gd"
 ## The animals: who fears whom, how they come, wander, flee and hunt, flocks and birds.
 
+const PlayerScript := preload("res://src/client/view/player.gd")
+
 
 func run() -> void:
 	_test_ai_relations()

@@ -8,6 +8,8 @@ extends "res://tests/unit/test_case.gd"
 ## exactly one step (a column of the chunk, or one finishing part).
 
 const ChunkJob := preload("res://src/client/world/chunk_job.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 
 ## What run_jobs is told the frame spent already: over any budget, so it takes one step.
 const ONE_STEP := 1 << 30

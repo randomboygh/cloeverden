@@ -11,6 +11,8 @@ const Effects := preload("res://src/client/view/effects.gd")
 const GlowLights := preload("res://src/client/view/glow_lights.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const SunRays := preload("res://src/client/view/sun_rays.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.

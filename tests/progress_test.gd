@@ -18,8 +18,6 @@ extends "res://tests/scene_case.gd"
 ## what is tested here.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const SettingsFile := preload("res://src/client/settings.gd")
-const Lang := preload("res://src/shared/content/lang.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -89,13 +87,7 @@ var part := ""
 
 
 func _initialize() -> void:
-	OS.low_processor_usage_mode_sleep_usec = 0
-	# The settings of this test, apart from the game's and the tools' (shot.gd saves some).
-	SettingsFile.path = "user://test_settings.cfg"
-	SettingsFile.language_override = "ru"
-	# Every text shown to the player must have its English (Lang.seen).
-	Lang.watching = true
-	DirAccess.remove_absolute(SettingsFile.path)
+	_test_settings()
 	main = load("res://scenes/main.tscn").instantiate()
 	main.skip_setup = true
 	root.add_child(main)

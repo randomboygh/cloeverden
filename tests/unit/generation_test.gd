@@ -3,6 +3,8 @@ extends "res://tests/unit/test_case.gd"
 
 const EscapeMap := preload("res://tools/escape_map.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+const Foliage := preload("res://src/client/world/foliage.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 
 
 func run() -> void:

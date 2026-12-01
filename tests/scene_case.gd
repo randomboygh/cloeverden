@@ -10,6 +10,8 @@ extends SceneTree
 ## by hand (`timeout 300 godot … | tail -30`) shows it in the exit code and the last line.
 
 const ScriptErrors := preload("res://tests/script_errors.gd")
+const SettingsFile := preload("res://src/client/settings.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 ## Seconds without a new check after a script error before the run is given up.
 const STALL := 30.0
 
@@ -32,6 +34,29 @@ func _check(cond: bool, what: String) -> void:
 	if not cond:
 		failures += 1
 		printerr("FAIL: " + what)
+
+
+## What every scene test starts with: no sleep between frames (without a screen the engine
+## sleeps 6.9 ms a frame), its own settings file apart from the game's and the tools'
+## (shot.gd saves some), in Russian, and every text shown checked for its English (Lang.seen).
+func _test_settings() -> void:
+	OS.low_processor_usage_mode_sleep_usec = 0
+	SettingsFile.path = "user://test_settings.cfg"
+	SettingsFile.language_override = "ru"
+	Lang.watching = true
+	DirAccess.remove_absolute(SettingsFile.path)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+## Waits `ms` by the clock (not by frames: in CI the frames are very fast).
+func _wait_ms(ms: int) -> void:
+	var end := Time.get_ticks_msec() + ms
+	while Time.get_ticks_msec() < end:
+		await process_frame
 
 
 ## The watchdog: called by the engine every frame of the run.

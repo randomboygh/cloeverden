@@ -9,8 +9,6 @@ extends "res://tests/scene_case.gd"
 const Mat := preload("res://src/shared/content/materials.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const SettingsFile := preload("res://src/client/settings.gd")
-const Lang := preload("res://src/shared/content/lang.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -32,13 +30,7 @@ class Bag extends RefCounted:
 
 
 func _initialize() -> void:
-	OS.low_processor_usage_mode_sleep_usec = 0
-	# The settings of this test, apart from the game's and the tools' (shot.gd saves some).
-	SettingsFile.path = "user://test_settings.cfg"
-	SettingsFile.language_override = "ru"
-	# Every text shown to the player must have its English (Lang.seen).
-	Lang.watching = true
-	DirAccess.remove_absolute(SettingsFile.path)
+	_test_settings()
 	_run()
 
 
@@ -99,10 +91,6 @@ func _touch(pos: Vector2, down: bool) -> void:
 	t.pressed = down
 	Input.parse_input_event(t)
 
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
 
 
 ## A thing the build mode holds up (BuildMode.drag) never stays in the air: dropped when
@@ -461,11 +449,6 @@ func _hold_to_put(main: Node) -> void:
 	press.pressed = false
 	Input.parse_input_event(press)
 
-
-func _wait_ms(ms: int) -> void:
-	var end := Time.get_ticks_msec() + ms
-	while Time.get_ticks_msec() < end:
-		await process_frame
 
 
 ## A sign's window on a touch screen: its buttons act as the finger lifts, and the field keeps

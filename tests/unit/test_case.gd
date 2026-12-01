@@ -1,5 +1,7 @@
 extends RefCounted
-## What every unit test file under tests/unit/ extends: the scripts under test as consts,
+## What every unit test file under tests/unit/ extends: the shared scripts under test as consts
+## (a file preloads the client and server scripts it tests itself, so a script that does not
+## compile fails only the files that use it, audit TEST-16),
 ## `_check`, and the helpers more than one file needs. A file groups the tests of one topic
 ## and lists them in `run`; run_tests.gd runs the files and adds up the counts.
 
@@ -10,23 +12,13 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
 const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
-const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
-const SkyScript := preload("res://src/client/view/sky.gd")
-const PlayerScript := preload("res://src/client/view/player.gd")
 const Body := preload("res://src/shared/game/body.gd")
-const VoxelProps := preload("res://src/client/view/voxel_props.gd")
-const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
-const Foliage := preload("res://src/client/world/foliage.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
-const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
-const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
-const Figure := preload("res://src/client/view/figure.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
@@ -39,7 +31,6 @@ const Storms := preload("res://src/shared/game/storms.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Workshop := preload("res://src/shared/game/workshop.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
-const RealWeather := preload("res://src/server/real_weather.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Session := preload("res://src/shared/game/session.gd")
@@ -50,10 +41,6 @@ const Plants := preload("res://src/shared/content/plants.gd")
 const CraftQueue := preload("res://src/shared/game/craft_queue.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
-const Tracks := preload("res://src/client/world/tracks.gd")
-const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
-const SoundScript := preload("res://src/client/audio/sound.gd")
-const Music := preload("res://src/client/audio/music.gd")
 
 var checks := 0
 var failures := 0
@@ -251,7 +238,7 @@ class Who extends RefCounted:
 	## What was laid at the feet ([kind, data]).
 	var laid: Array = []
 
-	func lay(kind: String, data: Variant) -> Vector3:
+	func lay(kind: String, data: Variant, _until := -1.0, _grave := {}) -> Vector3:
 		laid.append([kind, data])
 		return position
 
@@ -265,6 +252,34 @@ class Who extends RefCounted:
 	func move_to(at: Vector3) -> void:
 		position = at
 
+
+
+## The one acting with a Placed of its own (the build rules reach it as `who.placed`).
+class Builder extends Who:
+	var placed
+
+
+## `who` with one `id` in its bag.
+func _with(who, id: String):
+	who.inventory.add(id, 1)
+	return who
+
+
+## A world `size` cells square with a floor of stone at y 0 (the cells above are air).
+func _flat(size := 48) -> WorldData:
+	var w := WorldData.new(40, Vector2i(size, size))
+	for z in size:
+		for x in size:
+			w.set_cell(x, 0, z, Mat.STONE)
+	return w
+
+
+## The things set in world `w`, with the footprints read.
+func _placed(w: WorldData) -> Placed:
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	return placed
 
 ## Grows a tree of species record `s` with its trunk on cell x, y, z in the shape trees had
 ## before they were drawn as pictures (a trunk of its most logs under a ball of crown

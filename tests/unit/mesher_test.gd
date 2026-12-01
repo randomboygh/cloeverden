@@ -2,6 +2,10 @@ extends "res://tests/unit/test_case.gd"
 ## The chunk meshes: cells, slopes and cut caps.
 
 const Water := preload("res://src/client/world/water_mesher.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const Foliage := preload("res://src/client/world/foliage.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 
 
 func run() -> void:

@@ -1,6 +1,9 @@
 extends "res://tests/unit/test_case.gd"
 ## Sound and music on the client.
 
+const SoundScript := preload("res://src/client/audio/sound.gd")
+const Music := preload("res://src/client/audio/music.gd")
+
 
 func run() -> void:
 	_test_sound()

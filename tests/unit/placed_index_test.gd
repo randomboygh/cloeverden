@@ -13,7 +13,7 @@ const KINDS := ["tools:fence", "core:campfire", "tools:workbench", "tools:stool"
 
 
 func run() -> void:
-	var w := _flat()
+	var w := _flat(80)
 	var placed := Placed.new()
 	placed.world = w
 	placed.read_footprints()
@@ -48,7 +48,7 @@ func run() -> void:
 
 	# Read back from the save, into a new copy.
 	var copy := Placed.new()
-	copy.world = _flat()
+	copy.world = _flat(80)
 	copy.read_footprints()
 	copy.from_list(placed.to_list())
 	_check(copy.things.size() == placed.things.size() and copy.fires.size() == placed.fires.size()
@@ -69,14 +69,6 @@ func run() -> void:
 	_compare(copy, rng, "moved")
 	_check(copy.at(Vector3i(79, 1, 79)).is_empty() and copy.near(Vector2i(78, 78), Vector2i(79, 79)).is_empty(),
 		"nothing is found where nothing stands")
-
-
-func _flat() -> WorldData:
-	var w := WorldData.new(40, Vector2i(80, 80))
-	for z in 80:
-		for x in 80:
-			w.set_cell(x, 0, z, Mat.STONE)
-	return w
 
 
 func _overlaps(taken: Dictionary, cell: Vector3i, n: int) -> bool:
