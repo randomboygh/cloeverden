@@ -185,6 +185,11 @@ const float LIGHT_RING_DITHER = 0.05;
 const float LIGHT_GRAZE = 0.05;
 // The least a face gets of the sun or the moon: what level ground gets in a shadow.
 const float SHADOW_FLOOR = 0.14;
+// What of the sun a shadow lets through under a clear sky and under an overcast one (see toon_light).
+const float SHADOW_DEEP = 0.2;
+const float SHADOW_DEEP_OVERCAST = 0.45;
+// How much of the shadow map's soft rim an overcast sky dithers the shadow's edge over (see sun_reach).
+const float SHADOW_SOFT = 0.9;
 
 // The view (see PixelView.set_view): the way of the world (x, z) that is up on the
 // image, how much the tops stretch along it and how long a wall of one unit is drawn.
@@ -852,11 +857,27 @@ float light_stretch(mat4 inv_view, vec3 light) {
 	return light_reach * length(unshear_dir(normalize((inv_view * vec4(light, 0.0)).xyz)));
 }
 
+// How far clouds close the sky, 0 (a clear or patchy sky) .. 1 (overcast, rain, a storm): as Sky's
+// `overcast`, from the share of the sky under clouds.
+float overcast() {
+	return clamp((cloud_cover - 0.3) / 0.6, 0.0, 1.0);
+}
+
+// What of the sun or the moon reaches a texel, 0 in a shadow .. 1, from Godot's shadow attenuation. Under a
+// clear sky the shadow's edge is cut hard at half; the more clouds close the sky, the wider the edge is
+// dithered on the picture's texels over the shadow map's own soft rim (PCF and the map's linear filter: two
+// or three texels of the map), so a shadow under an overcast sky fades out over a few pixels.
+float sun_reach(float attenuation, vec2 texel) {
+	return step(0.5 + (bayer4(texel + vec2(1.0, 3.0)) - 0.5) * SHADOW_SOFT * overcast(), attenuation);
+}
+
 vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, bool directional, float clouds,
 		vec2 texel, float stretch) {
 	float ndl = clamp(dot(normal, directional ? sun_view : light), 0.0, 1.0);
 	if (directional) {
-		float shadow = min(mix(0.2, 1.0, step(0.5, attenuation)), clouds);
+		// The thicker the clouds, the more light the sky's own glow puts into a shadow.
+		float sun_deep = mix(SHADOW_DEEP, SHADOW_DEEP_OVERCAST, overcast());
+		float shadow = min(mix(sun_deep, 1.0, sun_reach(attenuation, texel)), clouds);
 		// The top band is only reached by slopes facing the sun, never by flat ground.
 		float lit = ndl > 0.9 ? 1.12 : (ndl > 0.55 ? 1.0 : (ndl > 0.2 ? 0.7 : (ndl > 0.02 ? 0.4 : 0.0)));
 		// A face turned away from a low sun is no darker than ground in a shadow, so

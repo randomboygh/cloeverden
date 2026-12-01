@@ -159,6 +159,18 @@ var light_side := 0
 ## The background drawn magenta, to see the holes in the ground through it
 ## (RenderToggles «environment: background magenta», a tool for the developer).
 var magenta := false
+## How much coarser than the settings ask the sun's shadow map is drawn under thick clouds: twice at an overcast
+## (see _update_light) of SOFT_MAPS.x and four times at SOFT_MAPS.y. The soft rim of a shadow (the shadow map's
+## filter, which sun_reach in common.gdshaderinc dithers) is a couple of the map's texels wide, about a pixel of the
+## picture at the full map, so a coarser map widens it to the few pixels an overcast sky's soft shadows have; the
+## map is also cheaper to draw. Crossed with SOFT_MARGIN to spare either way, so clouds hovering at a bound do not
+## redraw the map back and forth.
+const SOFT_MAPS := Vector2(0.25, 0.6)
+const SOFT_MARGIN := 0.05
+## The side of the sun's shadow map the settings ask for (Settings.SHADOW_MAPS), and how many times coarser it is
+## drawn now (1, 2 or 4).
+var shadow_map := 2048
+var shadow_soft := 1
 
 
 ## Where the first-person view's fog begins and is whole, in world units (see
@@ -188,6 +200,33 @@ func build(parent: Node3D) -> void:
 	parent.add_child(sun)
 
 
+## Draws the sun's shadows on a map of side `side` (Settings.SHADOW_MAPS), coarser under thick clouds.
+func set_shadow_map(side: int) -> void:
+	shadow_map = side
+	_draw_shadow_map()
+
+
+## Coarsens the sun's shadow map as clouds close the sky, `overcast` 0..1 (see SOFT_MAPS).
+func _soften_shadows(overcast: float) -> void:
+	var soft := shadow_soft
+	if soft < 2 and overcast > SOFT_MAPS.x + SOFT_MARGIN:
+		soft = 2
+	if soft < 4 and overcast > SOFT_MAPS.y + SOFT_MARGIN:
+		soft = 4
+	if soft > 2 and overcast < SOFT_MAPS.y - SOFT_MARGIN:
+		soft = 2
+	if soft > 1 and overcast < SOFT_MAPS.x - SOFT_MARGIN:
+		soft = 1
+	if soft != shadow_soft:
+		shadow_soft = soft
+		_draw_shadow_map()
+
+
+func _draw_shadow_map() -> void:
+	# Sixteen-bit depth, as the engine's own default map.
+	RenderingServer.directional_shadow_atlas_set_size(shadow_map / shadow_soft, true)
+
+
 ## Draws the sky of the clock now, `delta` seconds after the last frame.
 func update(delta: float) -> void:
 	_update_light(delta)
@@ -206,6 +245,7 @@ func _update_light(delta: float) -> void:
 	moon = pin if pin >= 0.0 else Clock.moon_phase_light(clock.day + clock.time_of_day)
 	# Clouds hide the moon; snow on the ground gives its light back.
 	var overcast := clampf((clock.clouds - 0.3) / 0.6, 0.0, 1.0)
+	_soften_shadows(overcast)
 	var moonlight := moon * (1.0 - 0.75 * overcast) * (1.0 + 0.5 * snow)
 	# Low warm light near sunrise and sunset, full light at midday.
 	var golden := clampf(1.0 - absf(h) * 3.0, 0.0, 1.0) if h > -0.25 else 0.0

@@ -219,6 +219,16 @@ const SHOTS := {
 	"rays-evening": {"time": 0.72, "season": 1},
 	"rays-after-rain": {"time": 0.4, "season": 1, "weather": "cloudy", "after_rain": 1.0},
 	# Shafts and flecks among the trees of a forest, in the morning, at noon and in the evening.
+	# Shadows of lone trees in the afternoon as clouds close the sky: hard under a clear sky,
+	# lighter and dithered softer at the edge the thicker the clouds (sun_reach in common.gdshaderinc).
+	"overcast-shadows-0": {"time": 0.6, "season": 1, "weather": "clear", "trees": true, "clouds": 0.28, "cloud_pos": [0, 0], "hide": ["chunks: grass"]},
+	"overcast-shadows-1": {"time": 0.6, "season": 1, "weather": "clear", "trees": true, "clouds": 0.6, "cloud_pos": [0, 0], "hide": ["chunks: grass"]},
+	"overcast-shadows-2": {"time": 0.6, "season": 1, "weather": "clear", "trees": true, "clouds": 0.75, "cloud_pos": [0, 0], "hide": ["chunks: grass"]},
+	"overcast-shadows-3": {"time": 0.6, "season": 1, "weather": "clear", "trees": true, "clouds": 0.95, "cloud_pos": [0, 0], "hide": ["chunks: grass"]},
+	# The same on the slopes and walls of cliffs (no speckles where the coarser map meets a slope).
+	"overcast-cliffs-0": {"time": 0.6, "season": 1, "weather": "clear", "place": "cliffs", "clouds": 0.28, "cloud_pos": [0, 0], "hide": ["chunks: grass"]},
+	"overcast-cliffs-2": {"time": 0.6, "season": 1, "weather": "clear", "place": "cliffs", "clouds": 0.75, "cloud_pos": [0, 0], "hide": ["chunks: grass"]},
+	"overcast-cliffs-3": {"time": 0.6, "season": 1, "weather": "clear", "place": "cliffs", "clouds": 0.95, "cloud_pos": [0, 0], "hide": ["chunks: grass"]},
 	"rays-forest-morning": {"time": 0.32, "season": 1, "forest": true},
 	# The sun at about 23 degrees and at about 45: the rays half faded in, half out.
 	"rays-forest-rising": {"time": 0.285, "season": 1, "forest": true},

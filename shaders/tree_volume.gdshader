@@ -1919,7 +1919,7 @@ void light() {
 		DIFFUSE_LIGHT += lit * abs(lamp_gain.z);
 	} else {
 		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
-		if (shaded.r >= 0.0 && ATTENUATION < 0.5) {
+		if (shaded.r >= 0.0 && sun_reach(ATTENUATION, light_texel(light_xz)) < 0.5) {
 			DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded);
 		} else {
 			DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
