@@ -15,7 +15,9 @@ extends "res://src/client/ui/kit/window.gd"
 ## Protocol.MOD_PUT: it reads it and sends it to every player, this game too) when this
 ## player is its owner or an author the owner named (`/author`); another's stay on the device. A server made in this game takes the mod with the game's
 ## reload (Server.mods_reread). One column on every screen (12А). Opened from the main
-## menu and the pause menu («Editor»); «Close» or Escape closes it. `game` is the Main node.
+## menu and the pause menu («Editor»), over them with no shade of its own; the cross in
+## the corner or Escape closes it, a record's «Back» under the list goes back to the kind's
+## list. `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
@@ -31,6 +33,7 @@ const VoxelSheet := preload("res://src/client/ui/editor/voxel_sheet.gd")
 const ModImport := preload("res://src/client/mod_import.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const ModPut := preload("res://src/client/net/mod_put.gd")
+const TabRow := preload("res://src/client/ui/tab_row.gd")
 const VOXEL_EDITOR := "res://src/client/ui/editor/voxel_editor.gd"
 
 ## The kinds in the order shown, each with its name.
@@ -45,6 +48,8 @@ const MOST_LISTED := 120
 const MOST_WIDTH := 480
 const NAME_WIDTH := 112
 const VALUE_WIDTH := 150
+## The side of the cross in the corner (the inventory's).
+const CROSS := 30
 
 signal closed
 
@@ -73,6 +78,7 @@ var _copy_row: HBoxContainer
 var _copy_field: LineEdit
 var _said: Label
 var _export: Button
+var _back: Button
 
 
 func _init(g) -> void:
@@ -80,7 +86,21 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
-	build("[editor]", 4)
+	# The menu behind is already shaded: no second shade over it.
+	backdrop = Color(0, 0, 0, 0)
+	build("", 4)
+	# The title in the middle, the cross in the corner as the inventory's.
+	var head := Kit.row(0)
+	var room := Control.new()
+	room.custom_minimum_size.x = CROSS
+	head.add_child(room)
+	var heading := Kit.title("[editor]")
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(heading)
+	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
+	cross.custom_minimum_size = Vector2(CROSS, CROSS)
+	head.add_child(cross)
+	box.add_child(head)
 	if not mod in OwnMods.list():
 		mod = OwnMods.list()[0] if not OwnMods.list().is_empty() else ""
 	_top = Kit.column(4)
@@ -127,7 +147,8 @@ func _ready() -> void:
 	_undo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions.add_child(_undo)
 	box.add_child(_actions)
-	box.add_child(Kit.button("[close]", close))
+	_back = Kit.button("[back]", _show_list)
+	box.add_child(_back)
 	_show_list()
 	show_fitted()
 
@@ -231,17 +252,19 @@ func _show_list() -> void:
 	elif all.size() > MOST_LISTED:
 		_list.add_child(Kit.note(Lang.line("[editor_more_records]", [all.size() - MOST_LISTED])))
 	_scroll.scroll_vertical = 0
+	_back.visible = false
 	_update_actions()
 	fit()
 
 
-## Opens record `id` of the kind shown as a form, with where it comes from.
-func open(id: String) -> void:
+## Opens record `id` of the kind shown as a form, with where it comes from; scrolled to
+## its top unless `keep_scroll` (the same record shown anew after a save).
+func open(id: String, keep_scroll := false) -> void:
 	record = id
 	_top.visible = false
 	_clear()
 	var rec := Content.find(kind, id)
-	_list.add_child(Kit.button("[back]", _show_list))
+	_back.visible = true
 	_list.add_child(Kit.title(Lang.t(str(rec.get("title", id)))))
 	_list.add_child(Kit.note(id))
 	_record_actions(id)
@@ -254,6 +277,9 @@ func open(id: String) -> void:
 	form.picture_wanted.connect(_pick_picture)
 	form.model_wanted.connect(edit_model)
 	_list.add_child(form)
+	# Every record is shown from its top, not where the last one was left.
+	if not keep_scroll:
+		_scroll.scroll_vertical = 0
 	_update_actions()
 	fit()
 
@@ -480,7 +506,7 @@ func _apply() -> void:
 	if record != "" and Content.find(kind, record).is_empty():
 		_show_list()
 	elif record != "":
-		open(record)
+		open(record, true)
 	if not problems.is_empty():
 		say(Lang.line("[editor_mod_problems]", [problems[0]]))
 

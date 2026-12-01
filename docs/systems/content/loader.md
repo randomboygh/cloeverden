@@ -34,11 +34,12 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   loaded record), `save` (into the record itself when it is the mod's own — `owns` — else a patch of the
   other's: the game's files are never written, 2А) and `undo` (the file as it was; `history`, at most
   `MOST_UNDO`). `src/client/ui/editor/content_editor.gd` — the editor's window («Editor» in the main menu and
-  the pause menu): the own mod saves go into (several, 3Б; «+» makes one by its id), the kind (`KINDS`), a
+  the pause menu, over them with no shade of its own; a cross in the corner closes it, «Back» under a record's
+  form goes back to the list, a record opens scrolled to its top): the own mod saves go into (several, 3Б; «+» makes one by its id), the kind (`KINDS`), a
   search by name or id, the list of records; a record opens as a form (`record_form.gd`, `RecordForm`: a
   switch for a bool, a row of values for an enum or a whole number of a short range, a text field for the
-  rest, lists and mappings as one line of YAML; changed names amber, default ones faded, wrong ones red; each
-  field named in the game's language with a line under it on what it does and its YAML name,
+  rest, lists and mappings as one line of YAML; names light, changed ones amber, wrong ones red; each
+  field named in the game's language with a paler line under it, its YAML name and what it does,
   `src/client/ui/editor/field_names.gd`, keys `[field.<kind>.<field>]`, `….about`).
   «Save» writes the changed fields, the mod's bundles join the loaded set and the world played
   (`join`: `Content.BUNDLES`, `game.world_mods`, kept with the save), and the mods are read again at once
