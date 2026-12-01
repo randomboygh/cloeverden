@@ -24,6 +24,7 @@ const Crafting := preload("res://src/shared/content/crafting.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Eras := preload("res://src/shared/content/eras.gd")
 const ContentGraph := preload("res://src/shared/content/content_graph.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 
 const INDEX := "res://docs/generated/content-index.md"
 const GRAPH := "res://docs/generated/content-graph.md"
@@ -31,45 +32,45 @@ const RECIPES := "res://docs/generated/content-recipes.md"
 const CHECKS := "res://docs/generated/content-checks.md"
 ## The kinds by their names in the register, in its order; a kind not here comes after
 ## them under its own name.
-const KINDS := {"items": "Предметы", "recipes": "Рецепты", "materials": "Материалы ячеек", "trees": "Деревья",
-	"bushes": "[bushes]", "plants": "[plants]", "creatures": "Существа", "biomes": "[biomes]", "starts": "Старт", "eras": "Эпохи",
-	"sounds": "Звуки"}
+const KINDS := {"items": "Items", "recipes": "Recipes", "materials": "Cell materials", "trees": "Trees",
+	"bushes": "Bushes", "plants": "Plants", "creatures": "Creatures", "biomes": "Biomes", "starts": "Start", "eras": "Eras",
+	"sounds": "Sounds"}
 ## How the ways of the graph are said (ContentGraph.ways: the `via` of each).
-const VIA := {"world": "[world_n2]", "start": "старт", "special": "особый источник", "recipe": "рецепт", "also": "побочно", "craft": "сделать",
-	"spawns": "растёт в биоме", "lives": "живёт в биоме", "is": "это", "place": "[place_n2]", "plant": "[plant_n2]",
-	"sow": "посеять", "dig": "копать", "mow": "[mow_n2]", "fell": "[chop_n2]", "gather": "собирать", "dig_out": "выкопать", "burn": "остаётся от огня"}
+const VIA := {"world": "world", "start": "start", "special": "special source", "recipe": "recipe", "also": "by-product", "craft": "make",
+	"spawns": "grows in biome", "lives": "lives in biome", "is": "is", "place": "place", "plant": "plant",
+	"sow": "sow", "dig": "dig", "mow": "mow", "fell": "fell", "gather": "gather", "dig_out": "dig out", "burn": "left by fire"}
 ## The kinds of work of recipes (`process`), in the order of the register of recipes.
-const PROCESS := {"craft": "[crafting]", "refine": "Переработка", "smelt": "Плавка и обжиг", "cook": "Готовка"}
+const PROCESS := {"craft": "Crafting", "refine": "Refining", "smelt": "Smelting and firing", "cook": "Cooking"}
 ## The checks of the graph (ContentGraph.CHECKS): name, what they find, how to fix it.
 const CHECK_TEXT := {
-	"no_source": ["Нет источника", "предмет не делает ни один рецепт, его не даёт мир и его нет в старте",
-		"рецепт или источник в мире (`item` клетки, `log`, `seed`, `fruit` дерева или куста, `gives` растения); то, что дают квест или торговля, помечается `source: special`"],
-	"never_had": ["Не достать", "пути к предмету есть, но каждый требует того, чего не достать",
-		"по причине в сообщении: дать недостающее раньше, другой станок или инструмент, ещё один путь"],
-	"no_tool_item": ["Нет инструмента", "рецепт требует класс инструмента, которым не является ни один предмет",
-		"предмет этого класса или другой класс в рецепте"],
-	"never_made": ["Рецепт не сделать", "не достать материала, станка или инструмента рецепта",
-		"по причине в сообщении, как для «Не достать»"],
-	"never_grows": ["Не растёт", "растение, куст или дерево не растёт ни в одном биоме, и его не сажают и не сеют",
-		"вписать в биом (`trees`, `bushes`) или дать предмет, который его сажает или сеет, и путь к этому предмету"],
-	"no_food": ["Нет корма", "ничто из того, что ест животное (`likes`), в мире не растёт",
-		"дать растению место в мире или поправить `likes`"],
-	"cycle": ["Замкнутый круг", "каждая вещь круга требует следующую, и войти в круг извне нельзя",
-		"путь к одной из вещей круга без остальных: другой рецепт, источник в мире, инструмент раньше"],
-	"early_era": ["Эпоха раньше пути", "у предмета записана эпоха (`era`) раньше той, в которой его можно получить: рецепт требует вещь более поздней эпохи, или добыть его может только инструмент более поздней эпохи",
-		"поднять `era` предмета, дать ему путь раньше или поправить эпоху того, что он требует"],
-	"dead_end": ["Тупик", "вещь достаётся, но её не тратит ни один рецепт, ею ничего не чинят, и сама она ни для чего: не инструмент, не станок, не блок, не семя, не еда, не лекарство, не топливо, не свет",
-		"рецепт, который её тратит, или назначение; или убрать её из источника"],
-	"station": ["Станок одного рецепта", "на станке делают один рецепт или ни одного",
-		"ещё рецепты на этом станке или перенести рецепт на другой"],
-	"twins": ["Двойники", "вещи одинаковы во всём, что делают, и в том, кому нужны",
-		"развести свойства или назначение, или оставить одну"],
-	"loop": ["Прибыльный круг", "круг рецептов возвращает вещи больше, чем взял (прочие материалы рецептов круга не считаются): бесконечный источник",
-		"уравнять количества в рецептах круга"],
-	"never_appears": ["Материал не встречается", "генератор не кладёт его ни для одной роли, и его не ставит ни один предмет",
-		"роль в биоме или предмет с `place`"],
-	"long_chain": ["Длинная цепочка", "вещь дальше от старта, чем ждёт её эпоха (`depth` эпохи): длинная цепочка для ранней ступени",
-		"короче цепочка, позже эпоха у вещи (`era`) или больше `depth` у эпохи"],
+	"no_source": ["No source", "no recipe makes the item, the world does not give it and the start has none",
+		"a recipe or a source in the world (a cell's `item`, a tree's or bush's `log`, `seed`, `fruit`, a plant's `gives`); what a quest or trade gives is marked `source: special`"],
+	"never_had": ["Out of reach", "there are ways to the item, but each needs something out of reach",
+		"by the reason in the message: give what is missing earlier, another station or tool, one more way"],
+	"no_tool_item": ["No tool", "a recipe needs a tool class no item belongs to",
+		"an item of that class or another class in the recipe"],
+	"never_made": ["Recipe never made", "a material, station or tool of the recipe is out of reach",
+		"by the reason in the message, as for «Out of reach»"],
+	"never_grows": ["Never grows", "a plant, bush or tree grows in no biome, and nothing plants or sows it",
+		"put it in a biome (`trees`, `bushes`) or give an item that plants or sows it, and a way to that item"],
+	"no_food": ["No food", "nothing an animal eats (`likes`) grows in the world",
+		"give the plant a place in the world or fix `likes`"],
+	"cycle": ["Closed circle", "each thing of the circle needs the next, and the circle cannot be entered from outside",
+		"a way to one thing of the circle without the others: another recipe, a source in the world, a tool earlier"],
+	"early_era": ["Era before its way", "the item's `era` is earlier than the one it can be had in: a recipe needs a thing of a later era, or only a tool of a later era gets it",
+		"raise the item's `era`, give it an earlier way or fix the era of what it needs"],
+	"dead_end": ["Dead end", "the thing can be had, but no recipe uses it up, nothing is mended with it, and it is for nothing itself: no tool, station, block, seed, food, cure, fuel or light",
+		"a recipe that uses it up, or a use; or take it out of its source"],
+	"station": ["Station of one recipe", "the station makes one recipe or none",
+		"more recipes at the station, or move the recipe to another"],
+	"twins": ["Twins", "the things are alike in all they do and in what needs them",
+		"tell their properties or uses apart, or keep one"],
+	"loop": ["Profitable circle", "a circle of recipes gives back more of a thing than it took (the other materials of its recipes not counted): an endless source",
+		"even out the amounts in the circle's recipes"],
+	"never_appears": ["Material never appears", "the generator lays it for no role, and no item places it",
+		"a role in a biome or an item with `place`"],
+	"long_chain": ["Long chain", "the thing is farther from the start than its era expects (the era's `depth`): a long chain for an early step",
+		"a shorter chain, a later `era` for the thing or a larger `depth` for the era"],
 }
 
 ## The graph of the full set, and the problems of the loader and the registries in it.
@@ -84,6 +85,8 @@ func _init() -> void:
 	graph = ContentGraph.new()
 	loader_errors = Content.problems + Crafting.check() + Starts.check() + Eras.check()
 	var wanted := {INDEX: _index(), GRAPH: _graph(), RECIPES: _recipes(), CHECKS: _checks()}
+	for path: String in wanted:
+		wanted[path] = _english(wanted[path])
 	Content.strict = false
 	var stale := []
 	var check := "--check" in OS.get_cmdline_user_args()
@@ -106,17 +109,17 @@ func _init() -> void:
 ## The register of records (result 2 of the spec): the mods and their bundles, then a
 ## table per kind.
 func _index() -> String:
-	var out := ["# Реестр сущностей", "",
-		"Создаёт `tools/content_report.gd` из данных всех модов, как их грузит игра; руками не править. После",
-		"правки данных: `godot --headless --path . --script res://tools/content_report.gd`; CI проверяет, что",
-		"реестр свежий. Правила системы — [BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md).", "",
-		"Категория — у предметов та, что выводит игра (у рецепта — его предмета), у остальных их роль или вид.",
-		"Бандл — где запись определена; «→» — кто её заменил (`replaces`), «патчи» — кто поправил.",
-		"Эпоха — у предметов и рецептов та, что выводит граф (карта эпох — в [content-graph.md](content-graph.md)).",
-		"Связи — сколько записей называет эта и сколько называют её (поля-ссылки с типом связи `rel`).",
-		"Проверка — что говорят о записи проверки загрузки и графа: «ок», ошибки или предупреждения. Граф —",
-		"[content-graph.md](content-graph.md), что нашли проверки — [content-checks.md](content-checks.md).", "",
-		"## Моды и бандлы", ""]
+	var out := ["# Register of records", "",
+		"Written by `tools/content_report.gd` from the data of every mod as the game loads it; do not edit by hand.",
+		"After changing the data: `godot --headless --path . --script res://tools/content_report.gd`; CI checks that",
+		"the register is fresh. The rules of the system: [BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md).", "",
+		"Category: for items the one the game works out (for a recipe, its item's), for the rest their role or kind.",
+		"Bundle: where the record is defined; «→» who replaced it (`replaces`), «patches» who changed it.",
+		"Era: for items and recipes the one the graph works out (the map of the eras is in [content-graph.md](content-graph.md)).",
+		"Links: how many records this one names and how many name it (the reference fields with a link type `rel`).",
+		"Check: what the loader's and the graph's checks say of the record: «ok», errors or warnings. The graph:",
+		"[content-graph.md](content-graph.md), what the checks found: [content-checks.md](content-checks.md).", "",
+		"## Mods and bundles", ""]
 	for mod: String in Content.available():
 		var bundles := Content.bundles_of(mod)
 		var line := "- `%s` %s" % [mod, Mods.mod_title(mod)]
@@ -135,7 +138,7 @@ func _index() -> String:
 		var recs := Content.records(kind)
 		var dated: bool = kind in ["items", "recipes"]
 		out += ["", "## %s (`%s`, %d)" % [KINDS.get(kind, kind), kind, recs.size()], "",
-			"| Id | Название | Категория | Описание | Бандл |%s Связи из / в | Проверка |" % (" Эпоха |" if dated else ""),
+			"| Id | Title | Category | Description | Bundle |%s Links out / in | Check |" % (" Era |" if dated else ""),
 			"|---|---|---|---|---|%s---|---|" % ("---|" if dated else "")]
 		for r: Dictionary in recs:
 			var key := "%s/%s" % [kind, r.id]
@@ -175,7 +178,7 @@ func _category(kind: String, r: Dictionary) -> String:
 		"trees":
 			return r.leaves
 		"eras":
-			return "порядок %d" % r.order
+			return "order %d" % r.order
 	return ""
 
 
@@ -185,11 +188,11 @@ func _origin(kind: String, id: String) -> String:
 	for b: String in o.replaced:
 		text += " → `%s`" % b
 	if not o.patched.is_empty():
-		text += "; патчи: " + ", ".join(o.patched.map(func(b: String) -> String: return "`%s`" % b))
+		text += "; patches: " + ", ".join(o.patched.map(func(b: String) -> String: return "`%s`" % b))
 	return text
 
 
-## What the checks say of record `id` of `kind`: "ок", or how many errors and warnings
+## What the checks say of record `id` of `kind`: "ok", or how many errors and warnings
 ## name it (the loader's by the id in their text, the graph's by the records they are about).
 func _status(kind: String, id: String) -> String:
 	var said := func(lines: PackedStringArray) -> int:
@@ -205,10 +208,10 @@ func _status(kind: String, id: String) -> String:
 				warnings += 1
 	var parts := []
 	if errors > 0:
-		parts.append("ошибки: %d" % errors)
+		parts.append("errors: %d" % errors)
 	if warnings > 0:
-		parts.append("предупреждения: %d" % warnings)
-	return "ок" if parts.is_empty() else ", ".join(parts)
+		parts.append("warnings: %d" % warnings)
+	return "ok" if parts.is_empty() else ", ".join(parts)
 
 
 ## Text for a table cell: one line, no column bar.
@@ -220,17 +223,17 @@ func _cell(text: String) -> String:
 
 ## The content graph (results 4–8 of the spec, section 13 of BUNDLE_SYSTEM.md).
 func _graph() -> String:
-	var out := ["# Граф контента", "",
-		"Создаёт `tools/content_report.gd` из данных всех модов по графу `src/shared/content/content_graph.gd`;",
-		"руками не править, CI проверяет, что граф свежий. Правила — раздел 11",
-		"[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), что нашли проверки — [content-checks.md](content-checks.md),",
-		"все записи — [content-index.md](content-index.md).", "",
-		"Граф идёт от старта по правилам рук (`Tools`, тем же, что в игре): мир даёт биомы, клетки, растения, деревья",
-		"и кусты; действие над ними инструментом, что уже есть, даёт вещи; рецепты делают из них новые на",
-		"поставленных станках; поставленное, посаженное и посеянное даёт своё, пока не перестаёт прибавляться новое.",
-		"Глубина — сколько шагов изготовления отделяет вещь от старта: что мир и старт дают голыми руками — 0,",
-		"добытое инструментом — глубина самого раннего инструмента, который это может, изделие — на 1 больше",
-		"самого глубокого из материалов, станка и инструмента своего рецепта."]
+	var out := ["# Content graph", "",
+		"Written by `tools/content_report.gd` from the data of every mod by the graph `src/shared/content/content_graph.gd`;",
+		"do not edit by hand, CI checks that the graph is fresh. The rules: section 11 of",
+		"[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), what the checks found: [content-checks.md](content-checks.md),",
+		"every record: [content-index.md](content-index.md).", "",
+		"The graph goes from the start by the rules of the hands (`Tools`, the same as in the game): the world gives biomes,",
+		"cells, plants, trees and bushes; an action on them with a tool already had gives things; recipes make new ones of",
+		"them at the stations set down; what is set down, planted and sown gives its own, until nothing new is added.",
+		"Depth: how many steps of making stand between a thing and the start: what the world and the start give to bare",
+		"hands is 0, what a tool gets has the depth of the earliest tool that can, a thing made is 1 more than the deepest",
+		"of the materials, station and tools of its recipe."]
 	out += _start()
 	out += _depths()
 	out += _items()
@@ -248,33 +251,28 @@ func _start() -> Array:
 	var bag := []
 	for id: String in s.bag:
 		bag.append("%s ×%d" % [_title("items/" + id), s.bag[id]])
-	var out := ["", "## Старт", "", "Новый мир начинается по записи `%s` «%s»." % [s.id, s.title], "",
-		"- Сумка: %s." % (", ".join(bag) if not bag.is_empty() else "[empty_n2]")]
+	var out := ["", "## Start", "", "A new world starts by record `%s` «%s»." % [s.id, s.title], "",
+		"- Bag: %s." % (", ".join(bag) if not bag.is_empty() else "empty")]
 	for e: Dictionary in s.camp:
-		out.append("- У точки появления: %s, %s." % [_title("items/" + e.item), _offset(e.at)])
+		out.append("- By the spawn: %s, %s." % [_title("items/" + e.item), _offset(e.at)])
 	return out
 
 
-## Where a thing of the camp stands from the spawn: "на 4 клетки к западу и на 4 к югу".
+## Where a thing of the camp stands from the spawn: "4 cells west and 4 south".
 static func _offset(at: Array) -> String:
 	var parts := []
 	if at[0] != 0:
-		parts.append("%s к %s" % [_cells(absi(at[0]), true), "востоку" if at[0] > 0 else "западу"])
+		parts.append("%s %s" % [_cells(absi(at[0]), true), "east" if at[0] > 0 else "west"])
 	if at[1] != 0:
-		parts.append("%s к %s" % [_cells(absi(at[1]), parts.is_empty()), "югу" if at[1] > 0 else "северу"])
-	return "на " + " и на ".join(parts) if not parts.is_empty() else "на ней самой"
+		parts.append("%s %s" % [_cells(absi(at[1]), parts.is_empty()), "south" if at[1] > 0 else "north"])
+	return " and ".join(parts) if not parts.is_empty() else "on it"
 
 
-## `n` cells after «на»: "1 клетку", "3 клетки", "5 клеток"; the number alone without `noun`.
+## `n` cells: "1 cell", "3 cells"; the number alone without `noun`.
 static func _cells(n: int, noun: bool) -> String:
 	if not noun:
 		return str(n)
-	var form := "клеток"
-	if n % 10 == 1 and n % 100 != 11:
-		form = "клетку"
-	elif n % 10 in [2, 3, 4] and not n % 100 in [12, 13, 14]:
-		form = "клетки"
-	return "%d %s" % [n, form]
+	return "%d %s" % [n, "cell" if n == 1 else "cells"]
 
 
 ## The items by depth, the branches of progress side by side (result 8, until the eras).
@@ -290,25 +288,25 @@ func _depths() -> Array:
 	if depths.has(-1):
 		depths.erase(-1)
 		depths.append(-1)
-	var out := ["", "## Предметы по глубине", "", "| Глубина | Предметы |", "|---|---|"]
+	var out := ["", "## Items by depth", "", "| Depth | Items |", "|---|---|"]
 	for d: int in depths:
-		out.append("| %s | %s |" % [str(d) if d >= 0 else "не достать", ", ".join(by[d])])
+		out.append("| %s | %s |" % [str(d) if d >= 0 else "out of reach", ", ".join(by[d])])
 	return out
 
 
 ## Where each item comes from and where it goes (result 4).
 func _items() -> Array:
-	var out := ["", "## Откуда и куда", "",
-		"Откуда — все пути к предмету, первым тот, что даёт ему глубину. Куда — рецепты, которые его тратят,",
-		"рецепты на нём как на станке, что им чинят, и для чего он сам.", "",
-		"| Предмет | Глубина | Откуда | Куда |", "|---|---|---|---|"]
+	var out := ["", "## Where from and where to", "",
+		"Where from: every way to the item, first the one that gives it its depth. Where to: the recipes that use it up,",
+		"the recipes made at it as a station, what is mended with it, and what it is for itself.", "",
+		"| Item | Depth | Where from | Where to |", "|---|---|---|---|"]
 	for id: String in Items.IDS:
 		var key := "items/" + id
 		out.append("| %s | %s | %s | %s |" % [_named(key), _depth(key), _from(key), _to(id)])
 	return out
 
 
-## The ways to `key` by how they go ("рубить: Дуб, Сосна; рецепт: Доски"), the one of its
+## The ways to `key` by how they go ("fell: Oak, Pine; recipe: Planks"), the one of its
 ## depth first.
 func _from(key: String) -> String:
 	var ways: Array = graph.sources.get(key, []).duplicate()
@@ -334,8 +332,8 @@ func _to(id: String) -> String:
 	var item := Items.get_item(id)
 	var by := {}
 	for u: Array in graph.uses.get("items/" + id, []):
-		var what: String = {"consumes": "в рецепты", "requires": "нужен в сумке рецептам", "requires_station": "станок рецептов",
-			"repaired_with": "чинит"}.get(u[0], u[0])
+		var what: String = {"consumes": "into recipes", "requires": "kept in the bag by recipes", "requires_station": "station of recipes",
+			"repaired_with": "mends"}.get(u[0], u[0])
 		if not by.has(what):
 			by[what] = []
 		by[what].append(_title(u[1]))
@@ -343,20 +341,20 @@ func _to(id: String) -> String:
 	for what: String in by:
 		parts.append("%s: %s" % [what, ", ".join(by[what])])
 	if item.tool != "none":
-		parts.append("инструмент: %s" % Items.tool_title(item.tool))
+		parts.append("tool: %s" % Items.tool_title(item.tool))
 	if item.storage > 0:
-		parts.append("хранит вещи: %d мест" % item.storage)
-	elif item.prop != "none" and not by.has("станок рецептов"):
-		parts.append("станок")
+		parts.append("stores things: %d slots" % item.storage)
+	elif item.prop != "none" and not by.has("station of recipes"):
+		parts.append("station")
 	parts += _flags(item)
 	for f: String in ["place", "plant", "sow", "crop"]:
 		if item[f] != "":
 			var of := {"place": "materials", "plant": "bushes", "sow": "materials", "crop": "plants"}[f] as String
-			parts.append("%s: %s" % [{"place": "[block]", "plant": "сажает", "sow": "засевает", "crop": "растит"}[f], _title("%s/%s" % [of, item[f]])])
+			parts.append("%s: %s" % [{"place": "block", "plant": "plants", "sow": "sows", "crop": "grows"}[f], _title("%s/%s" % [of, item[f]])])
 	for f: String in ["food", "heal", "fuel", "light"]:
 		var v: Variant = item[f]
 		if v is bool and v or (v is float or v is int) and v > 0:
-			parts.append({"food": "еда", "heal": "лечит", "fuel": "топливо", "light": "свет"}[f])
+			parts.append({"food": "food", "heal": "cures", "fuel": "fuel", "light": "light"}[f])
 	return "; ".join(parts) if not parts.is_empty() else "—"
 
 
@@ -369,10 +367,10 @@ func _shared() -> Array:
 			if not on.has(b):
 				on[b] = []
 			on[b].append(key)
-	var out := ["", "## Общие ресурсы", "",
-		"Предметы, которые тратят два рецепта и больше. На нём держится — всё, что делается из него прямо или",
-		"дальше по цепочкам (по путям, которые дают глубину), через станки и инструменты тоже.", "",
-		"| Ресурс | Тратят рецепты | На нём держится |", "|---|---|---|"]
+	var out := ["", "## Shared resources", "",
+		"Items that two recipes or more use up. Stands on it: everything made of it directly or further along the",
+		"chains (by the ways that give the depths), through stations and tools too.", "",
+		"| Resource | Used up by recipes | Stands on it |", "|---|---|---|"]
 	for id: String in Items.IDS:
 		var key := "items/" + id
 		var users := Array(graph.uses.get(key, [])).filter(func(u: Array) -> bool: return u[0] == "consumes")
@@ -405,18 +403,18 @@ func _harvest() -> Array:
 	var lines := {}
 	for k: String in keys:
 		var r: Dictionary = rows[k]
-		var by := ["руки"] if graph.by_hand(r.way) else []
+		var by := ["hands"] if graph.by_hand(r.way) else []
 		by += graph.able(r.way).map(func(id: String) -> String: return _title("items/" + id))
-		var line := [r.from.get_slice("/", 0), VIA.get(r.act, r.act), ", ".join(r.gives), ", ".join(by) if not by.is_empty() else "ничем"]
+		var line := [r.from.get_slice("/", 0), VIA.get(r.act, r.act), ", ".join(r.gives), ", ".join(by) if not by.is_empty() else "nothing"]
 		if not lines.has(line):
 			lines[line] = []
 		lines[line].append(_title(r.from))
-	var out := ["", "## Инструменты и добыча", "",
-		"Что даёт мир каждым действием и чем это сделать: руками или предметом-инструментом (по правилам `Tools`,",
-		"тем же, что в игре). Одинаковое у нескольких записей — одной строкой."]
+	var out := ["", "## Tools and harvest", "",
+		"What the world gives by each action and what does it: the hands or a tool item (by the rules of `Tools`, the",
+		"same as in the game). What is the same for several records is one line."]
 	for kind: String in ["materials", "trees", "bushes", "plants"]:
-		out += ["", "### %s" % {"materials": "Клетки", "trees": "Деревья", "bushes": "[bushes]", "plants": "[plants]"}[kind], "",
-			"| Что | Действие | Даёт | Чем |", "|---|---|---|---|"]
+		out += ["", "### %s" % {"materials": "Cells", "trees": "Trees", "bushes": "Bushes", "plants": "Plants"}[kind], "",
+			"| What | Action | Gives | By |", "|---|---|---|---|"]
 		for line: Array in lines:
 			if line[0] == kind:
 				out.append("| %s | %s | %s | %s |" % [", ".join(lines[line]), line[1], line[2], line[3]])
@@ -425,11 +423,11 @@ func _harvest() -> Array:
 
 ## The stations, the recipes made at each and what else each does, the hands' first.
 func _stations() -> Array:
-	var out := ["", "## Станки", "", "| Станок | Класс | Глубина | Рецепты | Ещё |", "|---|---|---|---|---|"]
+	var out := ["", "## Stations", "", "| Station | Class | Depth | Recipes | Also |", "|---|---|---|---|---|"]
 	var of := func(at: String) -> String:
 		return ", ".join(Array(Crafting.RECIPES).filter(func(r: Dictionary) -> bool: return r.at == at)
 			.map(func(r: Dictionary) -> String: return _title("recipes/" + r.id)))
-	out.append("| Руки, без станка | — | 0 | %s | — |" % of.call(""))
+	out.append("| Hands, no station | — | 0 | %s | — |" % of.call(""))
 	for id: String in Items.IDS:
 		if Items.is_station(id):
 			var item := Items.get_item(id)
@@ -445,13 +443,13 @@ func _stations() -> Array:
 func _flags(item: Dictionary) -> Array:
 	var out := []
 	if item.fire:
-		out.append("горит: тушится и разжигается топливом")
+		out.append("burns: put out and lit with fuel")
 	if item.repairs:
-		out.append("здесь чинят инструменты")
+		out.append("tools are mended here")
 	if not item.serves.is_empty():
-		out.append("заменяет: " + ", ".join(item.serves.map(func(id: String) -> String: return _title("items/" + id))))
+		out.append("stands in for: " + ", ".join(item.serves.map(func(id: String) -> String: return _title("items/" + id))))
 	if item.place_tool != "none":
-		out.append("ставится, если в сумке есть: %s" % Items.tool_title(item.place_tool))
+		out.append("set down with in the bag: %s" % Items.tool_title(item.place_tool))
 	return out
 
 
@@ -467,10 +465,10 @@ func _chains() -> Array:
 		var da: int = graph.reached["items/" + a]
 		var db: int = graph.reached["items/" + b]
 		return da < db if da != db else a < b)
-	var out := ["", "## Цепочки", "",
-		"Из чего складывается каждое изделие по путям, которые дают ему глубину: сырьё — что даёт мир и старт,",
-		"промежуточное — изделия по дороге, станки и инструменты — те, без которых на этом пути не обойтись.", "",
-		"| Изделие | Глубина | Сырьё | Промежуточное | Станки | Инструменты |", "|---|---|---|---|---|---|"]
+	var out := ["", "## Chains", "",
+		"What each thing made comes of, by the ways that give it its depth: raw, what the world and the start give;",
+		"intermediate, things made on the way; stations and tools, those this way cannot do without.", "",
+		"| Thing made | Depth | Raw | Intermediate | Stations | Tools |", "|---|---|---|---|---|---|"]
 	for id: String in made:
 		var parts := [[], [], [], []]
 		for k: String in _closure("items/" + id, back):
@@ -488,10 +486,10 @@ func _chains() -> Array:
 ## its by-products, a dotted one from the station, the tools and what is kept; what no
 ## recipe makes is rounded, stations are framed, a tool of a kind is a hexagon.
 func _diagram() -> Array:
-	var out := ["", "## Схема рецептов", "",
-		"Сплошная стрелка — материал рецепта (к изделию и побочному), пунктир — то, что не тратится: станок,",
-		"инструмент, вещь в сумке. Скруглено то, что не делает ни один рецепт (его даёт мир или старт), в рамке —",
-		"станки, в шестиугольнике — инструмент любого вида.", "", "```mermaid", "flowchart LR"]
+	var out := ["", "## Diagram of the recipes", "",
+		"A solid arrow: a material of a recipe (to the thing made and the by-products); dotted: what is not used up, a",
+		"station, a tool, a thing kept in the bag. Rounded: what no recipe makes (the world or the start gives it);",
+		"framed: stations; a hexagon: a tool of any kind.", "", "```mermaid", "flowchart LR"]
 	var nodes := {}
 	var node := func(key: String) -> String:
 		if not nodes.has(key):
@@ -525,15 +523,15 @@ func _diagram() -> Array:
 ## era what it opens (the items that name it, `era`) and what comes in it by the kinds of
 ## items, then the branches of progress (see _branches).
 func _era_map() -> Array:
-	var out := ["", "## Карта эпох", "",
-		"Эпоха — ступень прогресса (`core/data/eras.yaml`, раздел 9 [BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md));",
-		"в игре она ничего не запрещает. Эпоха вещи — самая ранняя, в которой её можно получить: изделие — самая",
-		"поздняя эпоха того, что требует рецепт (материалы, вещь в сумке, станок, инструменты), добытое — эпоха",
-		"самого раннего инструмента, который это может, поставленное по старту — первая; но не раньше эпохи,",
-		"записанной у предмета (`era`). Жирным — предметы, у которых эпоха записана: они открывают ступень. В",
-		"каждой эпохе вещи по видам, от меньшей глубины к большей."]
+	var out := ["", "## Map of the eras", "",
+		"An era is a step of progress (`core/data/eras.yaml`, section 9 of [BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md));",
+		"in the game it forbids nothing. A thing's era is the earliest it can be had in: for a thing made, the latest",
+		"era of what its recipe needs (materials, a thing in the bag, a station, tools); for one got out of the world,",
+		"the era of the earliest tool that can; for one the start sets down, the first; but not before the era the item",
+		"names (`era`). In bold: the items that name their era, they open the step. In each era the things by kind,",
+		"from the smaller depth to the larger."]
 	if Eras.ERAS.is_empty():
-		return out + ["", "Эпох нет: ни один мод их не задаёт."]
+		return out + ["", "No eras: no mod sets them."]
 	var by := {}
 	var ids := Array(Items.IDS).filter(func(id: String) -> bool: return graph.era.has("items/" + id))
 	var order := {}
@@ -554,11 +552,11 @@ func _era_map() -> Array:
 		out += ["", "### %s `%s`" % [Eras.title(n), e.id], ""]
 		var about: String = e.description
 		if e.depth > 0:
-			about += (" " if about != "" else "") + "Цепочки — до %d шагов от старта." % e.depth
+			about += (" " if about != "" else "") + "Chains of up to %d steps from the start." % e.depth
 		if about != "":
 			out += [about, ""]
 		if not by.has(n):
-			out.append("Вещей этой эпохи пока нет.")
+			out.append("No things of this era yet.")
 			continue
 		for kind: String in Items.CATEGORIES:
 			if by[n].has(kind):
@@ -581,9 +579,9 @@ func _branches() -> Array:
 	for id: String in nodes:
 		var seen := _closure("items/" + id, back)
 		under[id] = nodes.filter(func(o: String) -> bool: return o != id and seen.has("items/" + o))
-	var out := ["", "### Ветки", "",
-		"Инструменты, станки и то, что открывает эпоху, по эпохам; стрелка — из чего вещь выходит прямо (через",
-		"материалы и прочее, что не показано). Ветки, что идут рядом, не зависят друг от друга.", "", "```mermaid",
+	var out := ["", "### Branches", "",
+		"Tools, stations and what opens an era, by era; an arrow: what a thing comes of directly (through materials",
+		"and the rest not shown). Branches side by side do not depend on each other.", "", "```mermaid",
 		"flowchart LR"]
 	for n in Eras.ERAS.size():
 		var here := nodes.filter(func(id: String) -> bool: return graph.era["items/" + id] == n)
@@ -633,20 +631,20 @@ func _title(key: String) -> String:
 	if kind == "placed":
 		return _title("items/" + id)
 	if kind == "tool":
-		return "%s (любой)" % Items.tool_title(id)
+		return "%s (any)" % Items.tool_title(id)
 	return graph.records.get(key, {}).get("title", id)
 
 
-## The title of the record of `key` with its id: "Бревно `resources:log`".
+## The title of the record of `key` with its id: "Log `resources:log`".
 func _named(key: String) -> String:
 	return "%s `%s`" % [_title(key), key.substr(key.find("/") + 1)]
 
 
 func _depth(key: String) -> String:
-	return str(graph.reached[key]) if graph.reached.has(key) else "не достать"
+	return str(graph.reached[key]) if graph.reached.has(key) else "out of reach"
 
 
-## The era of `key` by the graph ("1. Примитивные инструменты"), "—" for what is never reached.
+## The era of `key` by the graph ("1. Primitive tools"), "—" for what is never reached.
 func _era(key: String) -> String:
 	return Eras.title(graph.era[key]) if graph.era.has(key) else "—"
 
@@ -658,18 +656,18 @@ func _era(key: String) -> String:
 ## tools and their wear, its time, the depth and the era of its thing by it and the other
 ## recipes of it.
 func _recipes() -> String:
-	var out := ["# Реестр рецептов", "",
-		"Создаёт `tools/content_report.gd` из данных всех модов; руками не править, CI проверяет, что реестр свежий.",
-		"Поля рецепта — [DATA_MODEL.md](../DATA_MODEL.md), правила — раздел 6",
-		"[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), что из чего по цепочкам — [content-graph.md](content-graph.md).", "",
-		"Рецепт узнаётся, когда в сумке побывало всё, что он тратит. Тратит — забирается из сумки, когда работа",
-		"встаёт в очередь (отмена возвращает); в сумке — нужно, пока идёт работа, и не тратится. Станок — где",
-		"делают; годится и тот, что его заменяет (`serves`). Инструменты — классы, по одному каждого в сумке;",
-		"износ — сколько ударов снимает с инструмента каждое изделие, когда износ включён. Побочно — что выходит",
-		"вместе с изделием, с шансом, который решает номер работы, а не случай. Глубина — шагов изготовления",
-		"от старта до изделия по этому рецепту, эпоха — самая поздняя эпоха того, что рецепт требует (карта эпох —",
-		"в [content-graph.md](content-graph.md)). Альтернативы — другие рецепты той же вещи.", "",
-		"## Сводка", "", "| Процесс | Рецептов | Где делают |", "|---|---|---|"]
+	var out := ["# Register of recipes", "",
+		"Written by `tools/content_report.gd` from the data of every mod; do not edit by hand, CI checks that the register is fresh.",
+		"The fields of a recipe: [DATA_MODEL.md](../DATA_MODEL.md), the rules: section 6 of",
+		"[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), what comes of what along the chains: [content-graph.md](content-graph.md).", "",
+		"A recipe is learnt once everything it uses up has been in the bag. Uses up: taken from the bag when the work",
+		"joins the queue (cancelling gives it back); in the bag: needed while the work goes on, not used up. Station:",
+		"where it is made; one that stands in for it (`serves`) does too. Tools: classes, one of each in the bag; wear:",
+		"how many blows each thing made takes off the tool when wear is on. By-product: what comes out with the thing",
+		"made, by a chance the number of the work decides, not luck. Depth: steps of making from the start to the thing",
+		"by this recipe; era: the latest era of what the recipe needs (the map of the eras is in",
+		"[content-graph.md](content-graph.md)). Alternatives: the other recipes of the same thing.", "",
+		"## Summary", "", "| Process | Recipes | Made at |", "|---|---|---|"]
 	var by := {}
 	for r: Dictionary in Crafting.RECIPES:
 		by[r.process] = by.get(r.process, []) + [r]
@@ -677,7 +675,7 @@ func _recipes() -> String:
 		if by.has(p):
 			var at := []
 			for r: Dictionary in by[p]:
-				var where := _title("items/" + r.at) if r.at != "" else "руки"
+				var where := _title("items/" + r.at) if r.at != "" else "hands"
 				if not where in at:
 					at.append(where)
 			out.append("| %s (`%s`) | %d | %s |" % [PROCESS[p], p, by[p].size(), ", ".join(at)])
@@ -685,24 +683,24 @@ func _recipes() -> String:
 		if not by.has(p):
 			continue
 		out += ["", "## %s (`%s`)" % [PROCESS[p], p], "",
-			"| Рецепт | Делает | Тратит | В сумке | Станок | Инструменты | Время | Глубина | Эпоха | Альтернативы |",
+			"| Recipe | Makes | Uses up | In the bag | Station | Tools | Time | Depth | Era | Alternatives |",
 			"|---|---|---|---|---|---|---|---|---|---|"]
 		for r: Dictionary in by[p]:
 			var key: String = "recipes/" + r.id
 			var makes := "%s ×%d" % [_title("items/" + r.makes), r.count]
 			for e: Dictionary in r.also:
-				makes += "; побочно: %s ×%d%s" % [_title("items/" + e.item), e.count,
+				makes += "; by-product: %s ×%d%s" % [_title("items/" + e.item), e.count,
 					" (%d%%)" % roundi(e.chance * 100.0) if e.chance < 1.0 else ""]
 			var tools: Array = r.tools.map(func(kind: String) -> String: return Items.tool_title(kind))
 			var others := Array(Crafting.RECIPES).filter(func(o: Dictionary) -> bool: return o.makes == r.makes and o.id != r.id)
-			out.append("| %s | %s | %s | %s | %s | %s | %d с | %s | %s | %s |" % [_named(key), makes, _amounts(r.needs), _amounts(r.keeps),
-				_station(r.at), (", ".join(tools) + (" (износ %d)" % r.wear if r.wear > 0 else "")) if not tools.is_empty() else "—",
-				roundi(r.time), str(graph.reached[key] + 1) if graph.reached.has(key) else "не сделать", _era(key),
+			out.append("| %s | %s | %s | %s | %s | %s | %d s | %s | %s | %s |" % [_named(key), makes, _amounts(r.needs), _amounts(r.keeps),
+				_station(r.at), (", ".join(tools) + (" (wear %d)" % r.wear if r.wear > 0 else "")) if not tools.is_empty() else "—",
+				roundi(r.time), str(graph.reached[key] + 1) if graph.reached.has(key) else "never made", _era(key),
 				", ".join(others.map(func(o: Dictionary) -> String: return _named("recipes/" + o.id))) if not others.is_empty() else "—"])
 	return "\n".join(out) + "\n"
 
 
-## "Бревно ×1, Ветка ×2" for a mapping of item ids to how many, "—" for none.
+## "Log ×1, Branch ×2" for a mapping of item ids to how many, "—" for none.
 func _amounts(amounts: Dictionary) -> String:
 	var parts := []
 	for id: String in amounts:
@@ -710,12 +708,12 @@ func _amounts(amounts: Dictionary) -> String:
 	return ", ".join(parts) if not parts.is_empty() else "—"
 
 
-## Station `at` of a recipe with those that serve it: "Верстак (или Стойка)"; "руки" for none.
+## Station `at` of a recipe with those that serve it: "Workbench (or Rack)"; "hands" for none.
 func _station(at: String) -> String:
 	if at == "":
-		return "руки"
+		return "hands"
 	var servers := Array(Items.IDS).filter(func(id: String) -> bool: return Items.get_item(id).serves.has(at))
-	return _title("items/" + at) + (" (или %s)" % ", ".join(servers.map(func(id: String) -> String: return _title("items/" + id)))
+	return _title("items/" + at) + (" (or %s)" % ", ".join(servers.map(func(id: String) -> String: return _title("items/" + id)))
 		if not servers.is_empty() else "")
 
 
@@ -729,23 +727,23 @@ func _checks() -> String:
 		if not found.has(f.check):
 			found[f.check] = []
 		found[f.check].append(f)
-	var out := ["# Проверки контента", "",
-		"Создаёт `tools/content_report.gd` из данных всех модов; руками не править, CI проверяет, что отчёт свежий.",
-		"Ошибки валят CI: их же находит валидатор `tools/validate.gd`, который проверяет ещё картинки, звуки, модели",
-		"и каждый бандл отдельно. Предупреждения CI не валят. Правила — раздел 11",
-		"[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), граф — [content-graph.md](content-graph.md).", "",
-		"## Сводка", "", "| Проверка | Вид | Найдено | Что находит | Как исправить |", "|---|---|---|---|---|",
-		"| Загрузка и схемы | ошибка | %d | битые ссылки, поля не по схеме, повтор id, станок рецепта не станок, износ без инструмента, лагерь старта, две эпохи одного порядка | по сообщению |" % loader_errors.size()]
+	var out := ["# Content checks", "",
+		"Written by `tools/content_report.gd` from the data of every mod; do not edit by hand, CI checks that the report is fresh.",
+		"Errors fail CI: the validator `tools/validate.gd` finds them too, and also checks the pictures, sounds, models and",
+		"each bundle on its own. Warnings do not fail CI. The rules: section 11 of",
+		"[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), the graph: [content-graph.md](content-graph.md).", "",
+		"## Summary", "", "| Check | Kind | Found | What it finds | How to fix |", "|---|---|---|---|---|",
+		"| Loading and schemas | error | %d | broken references, fields against the schema, a repeated id, a recipe's station that is no station, wear without a tool, the start's camp, two eras of one order | by the message |" % loader_errors.size()]
 	for check: String in ContentGraph.CHECKS:
 		var t: Array = CHECK_TEXT[check]
-		out.append("| %s | %s | %d | %s | %s |" % [t[0], "ошибка" if ContentGraph.CHECKS[check] else "предупреждение",
+		out.append("| %s | %s | %d | %s | %s |" % [t[0], "error" if ContentGraph.CHECKS[check] else "warning",
 			found.get(check, []).size(), t[1], t[2]])
-	out.append("| Имена | предупреждение | %d | имя рецепта, инструмента, руды или метки не по правилам (раздел 3) | переименовать, старое имя — в `was` |" % Content.warnings.size())
-	out += ["", "## Найдено", ""]
+	out.append("| Names | warning | %d | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |" % Content.warnings.size())
+	out += ["", "## Found", ""]
 	var any := false
 	if not loader_errors.is_empty():
 		any = true
-		out += ["### Загрузка и схемы (%d)" % loader_errors.size(), ""]
+		out += ["### Loading and schemas (%d)" % loader_errors.size(), ""]
 		for e: String in loader_errors:
 			out.append("- " + _cell(e))
 		out.append("")
@@ -759,12 +757,12 @@ func _checks() -> String:
 		out.append("")
 	if not Content.warnings.is_empty():
 		any = true
-		out += ["### Имена (%d)" % Content.warnings.size(), ""]
+		out += ["### Names (%d)" % Content.warnings.size(), ""]
 		for w: String in Content.warnings:
 			out.append("- " + _cell(w))
 		out.append("")
 	if not any:
-		out += ["Ничего.", ""]
+		out += ["Nothing.", ""]
 	return "\n".join(out)
 
 
@@ -775,12 +773,27 @@ func _finding(f: Dictionary) -> String:
 	match f.check:
 		"station":
 			return "%s: %s" % [names, ", ".join(f.of.map(func(id: String) -> String: return _title("recipes/" + id)))
-				if not f.of.is_empty() else "ни одного рецепта"]
+				if not f.of.is_empty() else "no recipe"]
 		"loop":
 			return "%s: ×%.2f" % [names, f.of]
 		"long_chain":
 			var n: int = graph.era[f.keys[0]]
-			return "%s: глубина %d, эпоха «%s» ждёт до %d" % [names, f.of, Eras.ERAS[n].title, Eras.ERAS[n].depth]
+			return "%s: depth %d, era «%s» expects up to %d" % [names, f.of, Eras.ERAS[n].title, Eras.ERAS[n].depth]
 	if ContentGraph.CHECKS[f.check]:
 		return "%s: %s" % [names, _cell(f.text)]
 	return names
+
+
+## `text` with every translation key in it (`[core.items.log]`, a title or a description of
+## the content) put as its English text, as the docs are read in English (audit DATA-14).
+static func _english(text: String) -> String:
+	var table := Lang.english()
+	var key := RegEx.create_from_string("\\[[a-z0-9_.]+\\]")
+	var parts := PackedStringArray()
+	var at := 0
+	for m in key.search_all(text):
+		parts.append(text.substr(at, m.get_start() - at))
+		parts.append(table.text_of(m.get_string()))
+		at = m.get_end()
+	parts.append(text.substr(at))
+	return "".join(parts)

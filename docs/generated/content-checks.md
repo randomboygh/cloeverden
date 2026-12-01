@@ -1,37 +1,37 @@
-# Проверки контента
+# Content checks
 
-Создаёт `tools/content_report.gd` из данных всех модов; руками не править, CI проверяет, что отчёт свежий.
-Ошибки валят CI: их же находит валидатор `tools/validate.gd`, который проверяет ещё картинки, звуки, модели
-и каждый бандл отдельно. Предупреждения CI не валят. Правила — раздел 11
-[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), граф — [content-graph.md](content-graph.md).
+Written by `tools/content_report.gd` from the data of every mod; do not edit by hand, CI checks that the report is fresh.
+Errors fail CI: the validator `tools/validate.gd` finds them too, and also checks the pictures, sounds, models and
+each bundle on its own. Warnings do not fail CI. The rules: section 11 of
+[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), the graph: [content-graph.md](content-graph.md).
 
-## Сводка
+## Summary
 
-| Проверка | Вид | Найдено | Что находит | Как исправить |
+| Check | Kind | Found | What it finds | How to fix |
 |---|---|---|---|---|
-| Загрузка и схемы | ошибка | 0 | битые ссылки, поля не по схеме, повтор id, станок рецепта не станок, износ без инструмента, лагерь старта, две эпохи одного порядка | по сообщению |
-| Нет источника | ошибка | 0 | предмет не делает ни один рецепт, его не даёт мир и его нет в старте | рецепт или источник в мире (`item` клетки, `log`, `seed`, `fruit` дерева или куста, `gives` растения); то, что дают квест или торговля, помечается `source: special` |
-| Не достать | ошибка | 0 | пути к предмету есть, но каждый требует того, чего не достать | по причине в сообщении: дать недостающее раньше, другой станок или инструмент, ещё один путь |
-| Нет инструмента | ошибка | 0 | рецепт требует класс инструмента, которым не является ни один предмет | предмет этого класса или другой класс в рецепте |
-| Рецепт не сделать | ошибка | 0 | не достать материала, станка или инструмента рецепта | по причине в сообщении, как для «Не достать» |
-| Не растёт | ошибка | 0 | растение, куст или дерево не растёт ни в одном биоме, и его не сажают и не сеют | вписать в биом (`trees`, `bushes`) или дать предмет, который его сажает или сеет, и путь к этому предмету |
-| Нет корма | ошибка | 0 | ничто из того, что ест животное (`likes`), в мире не растёт | дать растению место в мире или поправить `likes` |
-| Замкнутый круг | ошибка | 0 | каждая вещь круга требует следующую, и войти в круг извне нельзя | путь к одной из вещей круга без остальных: другой рецепт, источник в мире, инструмент раньше |
-| Эпоха раньше пути | ошибка | 0 | у предмета записана эпоха (`era`) раньше той, в которой его можно получить: рецепт требует вещь более поздней эпохи, или добыть его может только инструмент более поздней эпохи | поднять `era` предмета, дать ему путь раньше или поправить эпоху того, что он требует |
-| Тупик | предупреждение | 1 | вещь достаётся, но её не тратит ни один рецепт, ею ничего не чинят, и сама она ни для чего: не инструмент, не станок, не блок, не семя, не еда, не лекарство, не топливо, не свет | рецепт, который её тратит, или назначение; или убрать её из источника |
-| Станок одного рецепта | предупреждение | 0 | на станке делают один рецепт или ни одного | ещё рецепты на этом станке или перенести рецепт на другой |
-| Двойники | предупреждение | 1 | вещи одинаковы во всём, что делают, и в том, кому нужны | развести свойства или назначение, или оставить одну |
-| Прибыльный круг | предупреждение | 0 | круг рецептов возвращает вещи больше, чем взял (прочие материалы рецептов круга не считаются): бесконечный источник | уравнять количества в рецептах круга |
-| Материал не встречается | предупреждение | 0 | генератор не кладёт его ни для одной роли, и его не ставит ни один предмет | роль в биоме или предмет с `place` |
-| Длинная цепочка | предупреждение | 0 | вещь дальше от старта, чем ждёт её эпоха (`depth` эпохи): длинная цепочка для ранней ступени | короче цепочка, позже эпоха у вещи (`era`) или больше `depth` у эпохи |
-| Имена | предупреждение | 0 | имя рецепта, инструмента, руды или метки не по правилам (раздел 3) | переименовать, старое имя — в `was` |
+| Loading and schemas | error | 0 | broken references, fields against the schema, a repeated id, a recipe's station that is no station, wear without a tool, the start's camp, two eras of one order | by the message |
+| No source | error | 0 | no recipe makes the item, the world does not give it and the start has none | a recipe or a source in the world (a cell's `item`, a tree's or bush's `log`, `seed`, `fruit`, a plant's `gives`); what a quest or trade gives is marked `source: special` |
+| Out of reach | error | 0 | there are ways to the item, but each needs something out of reach | by the reason in the message: give what is missing earlier, another station or tool, one more way |
+| No tool | error | 0 | a recipe needs a tool class no item belongs to | an item of that class or another class in the recipe |
+| Recipe never made | error | 0 | a material, station or tool of the recipe is out of reach | by the reason in the message, as for «Out of reach» |
+| Never grows | error | 0 | a plant, bush or tree grows in no biome, and nothing plants or sows it | put it in a biome (`trees`, `bushes`) or give an item that plants or sows it, and a way to that item |
+| No food | error | 0 | nothing an animal eats (`likes`) grows in the world | give the plant a place in the world or fix `likes` |
+| Closed circle | error | 0 | each thing of the circle needs the next, and the circle cannot be entered from outside | a way to one thing of the circle without the others: another recipe, a source in the world, a tool earlier |
+| Era before its way | error | 0 | the item's `era` is earlier than the one it can be had in: a recipe needs a thing of a later era, or only a tool of a later era gets it | raise the item's `era`, give it an earlier way or fix the era of what it needs |
+| Dead end | warning | 1 | the thing can be had, but no recipe uses it up, nothing is mended with it, and it is for nothing itself: no tool, station, block, seed, food, cure, fuel or light | a recipe that uses it up, or a use; or take it out of its source |
+| Station of one recipe | warning | 0 | the station makes one recipe or none | more recipes at the station, or move the recipe to another |
+| Twins | warning | 1 | the things are alike in all they do and in what needs them | tell their properties or uses apart, or keep one |
+| Profitable circle | warning | 0 | a circle of recipes gives back more of a thing than it took (the other materials of its recipes not counted): an endless source | even out the amounts in the circle's recipes |
+| Material never appears | warning | 0 | the generator lays it for no role, and no item places it | a role in a biome or an item with `place` |
+| Long chain | warning | 0 | the thing is farther from the start than its era expects (the era's `depth`): a long chain for an early step | a shorter chain, a later `era` for the thing or a larger `depth` for the era |
+| Names | warning | 0 | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |
 
-## Найдено
+## Found
 
-### Тупик (1)
+### Dead end (1)
 
-- [core.items.rot] `core:rot`
+- Rot `core:rot`
 
-### Двойники (1)
+### Twins (1)
 
-- [tools.items.bracelet] `tools:bracelet`, [tools.items.copper_ring] `tools:copper_ring`
+- Braided bracelet `tools:bracelet`, Copper ring `tools:copper_ring`
