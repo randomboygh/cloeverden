@@ -85,8 +85,8 @@ func _init(worn: Array, hands: Dictionary) -> void:
 	target = SpriteSheet.new(data())
 
 
-## The sheet built at once.
-static func sheet(worn: Array, hands := {}, with_falls := true) -> SpriteSheet:
+## The sheet built at once; `with_falls`: with the deaths' columns (see falls).
+static func sheet(worn: Array, hands := {}, with_falls := false) -> SpriteSheet:
 	var f = load("res://src/client/view/figure.gd").new(worn, hands)
 	f.falls = with_falls
 	while not f.step():

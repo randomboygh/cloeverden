@@ -245,7 +245,7 @@ func _test_sprite_sheet() -> void:
 	_check(SpriteSheet.direction_of(Vector2(-1, -1)) == "nw", "pushing north-west faces north-west")
 	_check(SpriteSheet.direction_of(Vector2(0.3, -1)) == "n", "a push mostly north faces north")
 	var look := ["body", "hair", "shirt", "trousers", "boots"]
-	var s := Figure.sheet(look)
+	var s := Figure.sheet(look, {}, true)
 	var cols := s.columns
 	var fw := s.frame_size.x
 	var fh := s.frame_size.y
@@ -429,7 +429,7 @@ func _test_sprite_sheet() -> void:
 	var count := 0
 	while not steps.step():
 		count += 1
-	_check(count == 8 * ceili(cols / float(Figure.PART)) + 8 and steps.target.texture.get_image().get_data() == Figure.sheet(look, steps.held).texture.get_image().get_data(),
+	_check(count == 8 * ceili(cols / float(Figure.PART)) + 8 and steps.target.texture.get_image().get_data() == Figure.sheet(look, steps.held, true).texture.get_image().get_data(),
 		"a sheet built a part of a row a step is the one built at once")
 	_check(Figure.icon_turns("test:nothing", null)[0].get_used_rect().has_area(), "a thing without a picture is a lump")
 	# A thing without a sheet is its icon, made small and turned with the hand.
