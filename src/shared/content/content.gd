@@ -119,7 +119,7 @@ static func find(kind: String, id: String) -> Dictionary:
 
 
 ## Id `id` of `kind` as it is called now: the id of the record whose `was` names it, any
-## other as it is. The registries' own tables of older renames (Items.RENAMED...) go first.
+## other as it is (every rename of a record is its `was`, audit DATA-11).
 static func canon(kind: String, id: String) -> String:
 	if not _loaded:
 		load_all()

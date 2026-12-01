@@ -1,5 +1,7 @@
 # A campfire is laid from branches and fiber by hand; the campfire itself is a core thing.
 - id: campfire
+  # Its id in saves from before the mods were split (2026-10).
+  was: [core:campfire]
   title: "[resources.recipes.campfire]"
   makes: core:campfire
   needs: {branch: 5, fiber: 5}

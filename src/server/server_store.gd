@@ -86,8 +86,8 @@ func known_players() -> Array:
 
 ## The record of the player with `key`, {} for one who never came.
 func read_player(key: String) -> Dictionary:
-	var d := store.read_json(player_file(key))
-	return d if d.get("format") == float(WorldStore.FORMAT) and d.get("id") is float else {}
+	var d := store.read_player(player_file(key))
+	return d if d.get("id") is float else {}
 
 
 ## Removes what a save cut off left beside its files; how many.

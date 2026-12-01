@@ -3,7 +3,9 @@
   title: "[materials.items.planks]"
   weight: 1.0
   stack: 20
-  # The oars of the boat came with it from 2026-12 (the rowing boat): old ones are 3 planks.
-  was: [tools:oars]
+  # Its id in saves from before the mods were split (2026-10), and the oars of the boat,
+  # which came with it from 2026-12 (the rowing boat): old ones are 3 planks (was_count
+  # counts only an old id of another name).
+  was: [tools:planks, tools:oars]
   was_count: 3
   place: planks

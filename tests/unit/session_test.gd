@@ -304,8 +304,9 @@ func _test_saved() -> void:
 	var c := [spot.x, spot.y, spot.z]
 	for server in [true, false]:
 		var old := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
-		old.from_saved({"props": {"chest": c}, "chest": {"slots": []}}, Vector3.ZERO, server)
-		_check(old.placed.things.size() == 1 and old.placed.things[0].item == Items.with_prop("chest"),
+		var format_1 := {"format": 1, "seed": 1.0, "props": {"chest": c}, "chest": {"slots": []}}
+		old.from_saved(WorldStore.SaveMigrations.world(format_1), Vector3.ZERO, server)
+		_check(old.placed.things.size() == 1 and old.placed.things[0].item == WorldStore.SaveMigrations.OLD_CHEST,
 			"a save from before things could be placed gets its chest back (%s)" % ("server" if server else "single player"))
 	var fresh := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
 	fresh.from_saved({}, (Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL, true)

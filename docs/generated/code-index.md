@@ -411,6 +411,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/land_relief.gd`: The land's layout, part 2 (see land_layout.gd): the window of columns and its noises sampled on the lattice, and the relief of a column (plains, mountains, ranges, mesas).
 - `src/shared/world/land_water.gd`: The land's layout, part 3 (see land_layout.gd): a row's heights and water (the sea, lakes, rivers stepping down, canyons, volcano cones).
 - `src/shared/world/numbering.gd`: The orders the content of a save was numbered in (audit DATA-1, DATA-2).
+- `src/shared/world/save_migrations.gd`: The one place where saves of older formats are made into the format of now (audit DATA-11, GAME-15; docs/systems/saving.md «Formats and migrations»).
 - `src/shared/world/test_ground.gd`: The test world (opened from the «Тестирование» page): flat meadow without end and, around the spawn, grounds laid out by hand for the tests of the game, so nobody has to look for a ledge, a pit, a…
 - `src/shared/world/test_manor.gd`: The manor of the test world: a big house laid out as one lives in it, built only of what a player can build and set down, the last part of the test world (callers preload this one).
 - `src/shared/world/test_showcase.gd`: The test world's grounds of what came with v0.3 and later, and the way to every ground: a part of the test world (test_manor.gd follows).

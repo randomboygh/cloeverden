@@ -146,7 +146,7 @@ static func _of(map: PackedInt32Array, i: int) -> int:
 static func _index(kind: String, id: String) -> int:
 	match kind:
 		"materials":
-			var m := Mat.index(Content.canon("materials", Mat.RENAMED.get(id, id)))
+			var m := Mat.index(Content.canon("materials", id))
 			return m if m >= 0 else Mat.STONE
 		"trees":
 			var t := Trees.index(Content.canon("trees", id))

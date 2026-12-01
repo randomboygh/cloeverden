@@ -75,7 +75,8 @@ recipe lies with the station or tool it is made with). Nothing is moved. The new
 - Someone else's record can be replaced only explicitly: `replaces: true` (the whole record) or `patch: true`
   (some fields). A repeated id without that is a check error (stage 2).
 - A rename is the field `was: [old ids]` in the record itself: old saves are converted with no code edit (stage
-  3). The tables `Items.RENAMED`, `Crafting.RENAMED`, `Mat.RENAMED` stay for the conversions already made.
+  3). The old tables `Items.RENAMED`, `Crafting.RENAMED`, `Mat.RENAMED` became `was` lines of their records
+  (audit DATA-11); only bundles keep `Mods.RENAMED`.
 
 | What | The rule of the name | Examples |
 |---|---|---|

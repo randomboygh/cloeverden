@@ -8,6 +8,7 @@ func run() -> void:
 	_test_regrow_saved()
 	_test_backup()
 	_test_commit()
+	_test_migrations()
 
 
 func _test_save() -> void:
@@ -279,3 +280,37 @@ func _test_commit() -> void:
 	_check(store.read_chunk(key).get("order") == 0 and store.open_world().meta.get("seed") == 5.0
 		and WorldStore.remove_beside(path) == 0, "a discarded save leaves the files before it and nothing beside")
 	WorldStore.erase_dir(path)
+
+
+## Saves of older formats are made into the format of now as they are read, one step
+## after another (SaveMigrations); a newer one is not opened (audit DATA-11, GAME-15).
+func _test_migrations() -> void:
+	var M := WorldStore.SaveMigrations
+	_check(M.FORMAT == WorldStore.FORMAT and M.FORMAT >= 2, "saves are written in the format of now (%d)" % M.FORMAT)
+	_check(M.readable({"format": 1.0}) and M.readable({"format": float(M.FORMAT)}) and not M.readable({"format": float(M.FORMAT + 1)})
+		and not M.readable({}) and not M.readable({"format": "1"}) and not M.readable({"format": 1.5}),
+		"every format up to now is read, a newer one or none is not")
+	var path := "user://test_saves/migrations"
+	WorldStore.erase_dir(path)
+	WorldStore.write_json_at(path + "/" + WorldStore.WORLD, {"format": 1, "seed": 3.0,
+		"props": {"chest": [1, 2, 3], "campfire": [4, 5, 6]}, "chest": {"slots": [["core:log", 2]]}})
+	var meta: Dictionary = WorldStore.read_world(path).meta
+	_check(M.format_of(meta) == M.FORMAT and not meta.has("props") and not meta.has("chest") and meta.get("placed") is Array
+		and meta.placed.size() == 2 and meta.placed[0].item == M.OLD_CHEST and meta.placed[0].items == {"slots": [["core:log", 2.0]]}
+		and meta.placed[1].item == M.OLD_CAMPFIRE, "a format 1 world's chest and campfire by name become things placed (%s)" % [meta.get("placed")])
+	WorldStore.write_json_at(path + "/players/a.json", {"format": 1, "crafting": {"jobs": [{"recipe": "x:y"}, {"recipe": "x:z", "n": 9}], "serial": 4}})
+	var rec := WorldStore.new(path).read_player("players/a.json")
+	_check(M.format_of(rec) == M.FORMAT and rec.crafting.jobs[0].n == 4 and rec.crafting.jobs[1].n == 9.0 and rec.crafting.serial == 5,
+		"a format 1 player's jobs from before serials get the next ones")
+	WorldStore.write_json_at(path + "/players/b.json", {"format": float(M.FORMAT + 1), "id": 1.0})
+	_check(WorldStore.new(path).read_player("players/b.json").is_empty(), "a player's record of a newer format is not read")
+	WorldStore.write_json_at(path + "/" + WorldStore.WORLD, {"format": float(M.FORMAT + 1), "seed": 3.0})
+	DirAccess.remove_absolute(path + "/" + WorldStore.BACKUP)
+	_check(WorldStore.read_world(path).error.contains("format"), "nor is a world of a newer format")
+	WorldStore.erase_dir(path)
+	# Renamed records are found by their `was`, with no table in code.
+	_check(Items.canon("core:log") == "resources:log" and Items.canon("tools:planks") == "materials:planks"
+		and Crafting.canon("core:campfire") == "resources:campfire" and Mat.index(Content.canon("materials", "materials:sand")) == Mat.index("resources:sand"),
+		"old ids of items, recipes and materials are found by `was`")
+	_check(Items.canon_count("tools:planks", 4) == 4 and Items.canon_count("tools:oars", 1) == 3,
+		"a thing moved to another mod is one for one; an old thing of another name counts by was_count")

@@ -161,7 +161,7 @@ The interface's pictures are `assets/ui/`. The assets are drawn by `tools/make_*
 
 ## Saves
 
-`world.json`: `format` (1), `seed`, `settings` (the generator), `mods` (the world's bundles), `known` (all
+`world.json`: `format` (2; older ones are migrated as read, `SaveMigrations`), `seed`, `settings` (the generator), `mods` (the world's bundles), `known` (all
 the bundles there were at saving: a supplementing bundle the world did not know enters it,
 `Mods.of_world`), `content` (the mark of the content's version, now 9), `materials` (ids in the order of
 numbers), `levels`, `created`, `saved`, `played`, `sky` (the clock), `placed` (things on cells),

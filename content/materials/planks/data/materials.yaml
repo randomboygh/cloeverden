@@ -1,5 +1,7 @@
 # Planks as a cell: chopped with an axe. Fields as for the core's materials.
 - id: planks
+  # Its id in saves from before the mods were split (2026-10).
+  was: [tools:planks]
   title: "[materials.materials.planks]"
   hotbar: 3
   item: planks
