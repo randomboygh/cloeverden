@@ -6,7 +6,9 @@ and which checks are flaky. How to run — [TESTING_GUIDE.md](TESTING_GUIDE.md).
 
 The percentage of lines is not measured: GDScript has no coverage tool in Godot 4.5 without plugins, and
 plugins are forbidden in the project. Coverage is judged by scenarios: which rules and paths of the game are
-checked by calls of the game itself.
+checked by calls of the game itself. The nearest map of what no test touches: `python3 tools/doc_index.py
+untested [lines]` lists the scripts of `src/` over 300 lines that no file under `tests/` names, each with the
+nearest script loading it that a test does name, or «no test reaches it».
 
 ## Layers of checks
 

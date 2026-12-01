@@ -4,6 +4,7 @@ repository:
     python3 tools/doc_index.py            writes docs/generated/code-index.md
     python3 tools/doc_index.py --check    fails when it is stale or a doc names a missing file
     python3 tools/doc_index.py uses PATH  prints what loads the script PATH and what it loads
+    python3 tools/doc_index.py untested [N]  the scripts of src/ over N lines (300) no test names
 
 The code index lists every script, shader and tool with the first sentence of its own
 description (the first `##` block of a .gd, the first comment of a shader, the docstring of
@@ -181,10 +182,51 @@ def uses(path: str, files: list) -> None:
             print("  " + a)
 
 
+def untested(files: list, least: int) -> None:
+    """The map of coverage there is without line coverage (no plugins, audit TEST-9): each
+    script of src/ over `least` lines that no file under tests/ names, with the nearest
+    script loading it that a test does name (how a test reaches it, if at all)."""
+    tests = "\n".join(read(f) for f in files if f.startswith("tests/"))
+    edges = loads(files)
+    by = {}
+    for a, bs in edges.items():
+        for b in bs:
+            by.setdefault(b, []).append(a)
+
+    def reached(path: str) -> str:
+        seen, todo = {path}, [path]
+        while todo:
+            nxt = []
+            for p in todo:
+                for a in sorted(by.get(p, [])):
+                    if a in seen:
+                        continue
+                    if a in tests:
+                        return a
+                    seen.add(a)
+                    nxt.append(a)
+            todo = nxt
+        return ""
+
+    rows = []
+    for f in files:
+        if f.startswith("src/") and f.endswith(".gd") and f not in tests:
+            n = read(f).count("\n")
+            if n > least:
+                rows.append((n, f))
+    for n, f in sorted(rows, reverse=True):
+        via = reached(f)
+        print("%5d  %s%s" % (n, f, "  (via %s)" % via if via else "  (no test reaches it)"))
+    print("%d scripts over %d lines that no test names" % (len(rows), least))
+
+
 def main() -> None:
     files = tracked()
     if len(sys.argv) > 2 and sys.argv[1] == "uses":
         uses(sys.argv[2], files)
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "untested":
+        untested(files, int(sys.argv[2]) if len(sys.argv) > 2 else 300)
         return
     wanted = {CODE_INDEX: code_index(files)}
     if len(sys.argv) > 1 and sys.argv[1] == "--check":

@@ -23,6 +23,8 @@ const Settings := preload("res://src/client/settings.gd")
 
 func run() -> void:
 	_test_text()
+	_test_server_args()
+	_test_every_request_junk()
 	_test_body()
 	_test_trunk_claims()
 	_test_requests()
@@ -998,3 +1000,76 @@ func _test_revive_where_fell() -> void:
 	req.may_cheat = true
 	req.handle([Protocol.REVIVE, 3, [fell]])
 	_check(not a.is_dead() and Vector2(a.position.x - fell.x, a.position.z - fell.z).length() < 0.01, "with the playtest switches it may")
+
+
+## The command line of a server from the terminal (Config.take_args, read by server_main.gd,
+## audit TEST-9): numbers kept in bounds, junk taken as nothing, a flag with no value at the
+## end, unknown flags and a missing --config file change nothing they should not.
+func _test_server_args() -> void:
+	var cfg := Config.new()
+	var before := cfg.port
+	cfg.take_args(PackedStringArray(["--port"]))
+	_check(cfg.port == 1, "a --port with nothing after it is the lowest port, not a crash: %d" % cfg.port)
+	cfg.take_args(PackedStringArray(["--port", "99999"]))
+	_check(cfg.port == 65535, "a port past the last is the last")
+	cfg.take_args(PackedStringArray(["--port", "-7"]))
+	_check(cfg.port == 1, "a port below 1 is 1")
+	cfg = Config.new()
+	cfg.take_args(PackedStringArray(["--port", "abc", "--players", "-3", "--autosave", "0", "--pvp", "everyone"]))
+	_check(cfg.port == 1 and cfg.max_players == 1 and cfg.autosave == 1.0 and cfg.pvp == "land",
+		"junk numbers fall to their bounds, an unknown pvp mode is «land»: %d %d %.1f %s" % [cfg.port, cfg.max_players, cfg.autosave, cfg.pvp])
+	cfg = Config.new()
+	cfg.take_args(PackedStringArray(["--world", "mine", "--seed", "42"]))
+	_check(cfg.seed_value == 42 and cfg.world == "", "--seed after --world starts a new world of the seed")
+	cfg = Config.new()
+	cfg.take_args(PackedStringArray(["--unknown", "--port", "8000", "--config", "user://no_such_server.cfg", "--what"]))
+	_check(cfg.port == 8000 and cfg.max_players == Config.PLAYERS and cfg.password == "",
+		"unknown flags and a missing config file change nothing else")
+	cfg = Config.new()
+	cfg.take_args(PackedStringArray(["--password"]))
+	_check(cfg.password == "" and before == Config.PORT, "a --password with nothing after it leaves the server open, as without it")
+
+
+## Every kind of request the server answers, sent with junk arguments as a hostile socket
+## could (audit NET-19, NET-10): none may stop a rule with a runtime error (the runner
+## counts each SCRIPT ERROR as a failure) or leave the bag or the session broken. The kinds
+## are read from the requests' own scripts, so a new one is covered as it comes.
+func _test_every_request_junk() -> void:
+	var kinds := {}
+	var names: Dictionary = (Protocol as Script).get_script_constant_map()
+	var found := RegEx.create_from_string("Protocol\\.([A-Z_]+)\\b")
+	for part in ["requests_hands", "requests_things", "requests_plans", "requests_bags", "requests_social"]:
+		var text := FileAccess.get_file_as_string("res://src/server/%s.gd" % part)
+		for m in found.search_all(text):
+			var v: Variant = names.get(m.get_string(1))
+			if v is String and m.get_string(1) == m.get_string(1).to_upper():
+				kinds[v] = true
+	_check(kinds.size() > 60, "the kinds of requests are found in the requests' scripts: %d" % kinds.size())
+	var junk: Array = [[], [null], [1], ["x"], [true, true], [{}], [[]], [Vector3i.ZERO], [Vector3.INF],
+		[Vector3(NAN, NAN, NAN), Vector3i(1 << 30, -(1 << 30), 1 << 30)], [1 << 62, -(1 << 62), 1 << 62],
+		["x".repeat(5000)], [{"a": [1, {"b": null}]}], [-1, -1, -1, -1], [Vector3i(4, 2, 4), Vector3i.UP, 1],
+		[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
+	var p := _socket_player()
+	var s: Session = p[0]
+	var host: LocalHost = p[1]
+	var r: Requests = host.link.requests
+	r.paced = false
+	var seq := 1000
+	var odd: Array[String] = []
+	var t0 := Time.get_ticks_msec()
+	for kind: String in kinds:
+		for args: Array in junk:
+			seq += 1
+			var reply: Variant = r.handle([kind, seq, args.duplicate(true)])
+			if not reply is Array:
+				odd.append(kind)
+	_check(odd.is_empty(), "every request with junk gets a reply: %s" % [odd])
+	_check(Time.get_ticks_msec() - t0 < 60000, "junk makes no rule work for long: %d ms" % (Time.get_ticks_msec() - t0))
+	var slots_ok := true
+	for slot: Variant in host.player.inventory.slots:
+		slots_ok = slots_ok and (slot == null or (slot is Array and slot.size() >= 2 and slot[0] is String
+			and Items.BY_ID.has(slot[0]) and slot[1] is int and slot[1] > 0))
+	_check(slots_ok, "the bag holds only real stacks after the junk")
+	s.tick(0.1)
+	_check(r.handle([Protocol.EAT, seq + 1, ["x"]]) is Array, "the session goes on after it")
+	host.stop()
