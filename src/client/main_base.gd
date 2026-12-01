@@ -1,0 +1,222 @@
+extends Node
+## The game's scene, part 1 (see main.gd): the scripts it builds the modules from and the
+## modules' fields, the world played and its settings.
+
+
+const Journal := preload("res://src/shared/log/journal.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
+const Mods := preload("res://src/shared/content/mods.gd")
+const WorldGen := preload("res://src/shared/world/world_gen.gd")
+## The test world's plan, compiled only for the test world (WorldStore.TEST_SEED).
+const TEST_GROUND := "res://src/shared/world/test_manor.gd"
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+const SkyScript := preload("res://src/client/view/sky.gd")
+const Clock := preload("res://src/shared/game/clock.gd")
+const Controls := preload("res://src/client/input/controls.gd")
+const Bot := preload("res://src/client/input/bot.gd")
+const BuildMode := preload("res://src/client/input/build_mode.gd")
+const FarmMode := preload("res://src/client/input/farm_mode.gd")
+const CameraRig := preload("res://src/client/view/camera_rig.gd")
+const Props := preload("res://src/client/game/props.gd")
+const CharacterScript := preload("res://src/client/game/character.gd")
+const Trip := preload("res://src/client/game/trip.gd")
+const Gathering := preload("res://src/client/game/gathering.gd")
+const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Storms := preload("res://src/shared/game/storms.gd")
+const Workshop := preload("res://src/shared/game/workshop.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const Session := preload("res://src/shared/game/session.gd")
+const LocalHost := preload("res://src/client/net/local_host.gd")
+const Connection := preload("res://src/client/net/connection.gd")
+const ServerLink := preload("res://src/client/net/server_link.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const RemoteGen := preload("res://src/client/net/remote_gen.gd")
+const Mirror := preload("res://src/client/net/mirror.gd")
+const RemoteWorkshop := preload("res://src/client/net/remote_workshop.gd")
+const RemotePlaced := preload("res://src/client/net/remote_placed.gd")
+const RemoteClock := preload("res://src/client/net/remote_clock.gd")
+const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
+const HandsScript := preload("res://src/client/view/hands.gd")
+const CursorScript := preload("res://src/client/input/cursor.gd")
+const SettingsScript := preload("res://src/client/settings.gd")
+const AutoQuality := preload("res://src/client/view/auto_quality.gd")
+const ModReload := preload("res://src/client/mod_reload.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
+const PlayerScript := preload("res://src/client/view/player.gd")
+const OthersScript := preload("res://src/client/view/others.gd")
+const SignLabelsScript := preload("res://src/client/view/sign_labels.gd")
+const BoatsScript := preload("res://src/client/view/boats.gd")
+const CreaturesScript := preload("res://src/client/game/creatures.gd")
+const IceViewScript := preload("res://src/client/view/ice_view.gd")
+const AiDebugScript := preload("res://src/client/view/ai_debug.gd")
+const Hud := preload("res://src/client/ui/hud.gd")
+const Foliage := preload("res://src/client/world/foliage.gd")
+const Bushes := preload("res://src/shared/content/bushes.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
+const Drifts := preload("res://src/client/world/drifts.gd")
+const EffectsScript := preload("res://src/client/view/effects.gd")
+const AirEffectsScript := preload("res://src/client/view/air_effects.gd")
+const WaterEffectsScript := preload("res://src/client/view/water_effects.gd")
+const NatureEffectsScript := preload("res://src/client/view/nature_effects.gd")
+const TreeHitsScript := preload("res://src/client/view/tree_hits.gd")
+const FireShadowsScript := preload("res://src/client/view/fire_shadows.gd")
+const SunRaysScript := preload("res://src/client/view/sun_rays.gd")
+const TracksScript := preload("res://src/client/world/tracks.gd")
+const RoofMap := preload("res://src/client/world/roof_map.gd")
+const MainMenu := preload("res://src/client/ui/main_menu.gd")
+const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const DeathFx := preload("res://src/client/view/death_fx.gd")
+const ButtonTips := preload("res://src/client/ui/button_tips.gd")
+const SaveGame := preload("res://src/client/save_game.gd")
+const SoundScript := preload("res://src/client/audio/sound.gd")
+const Markers := preload("res://src/client/game/markers.gd")
+const Team := preload("res://src/client/game/team.gd")
+const Land := preload("res://src/client/game/land.gd")
+const LandView := preload("res://src/client/view/land_view.gd")
+const PlanView := preload("res://src/client/view/plan_view.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
+const DrawCensus := preload("res://src/client/view/draw_census.gd")
+const RenderToggles := preload("res://src/client/view/render_toggles.gd")
+const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
+const StartTimes := preload("res://src/client/ui/start_times.gd")
+const LastLog := preload("res://src/client/ui/last_log.gd")
+const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
+const Numbering := preload("res://src/shared/world/numbering.gd")
+const WorldShader := preload("res://shaders/world.gdshader")
+const WaterShader := preload("res://shaders/water.gdshader")
+const GrassShader := preload("res://shaders/grass.gdshader")
+const LeavesShader := preload("res://shaders/leaves.gdshader")
+const LeafShadowShader := preload("res://shaders/leaf_shadow.gdshader")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const TreeVolumeShader := preload("res://shaders/tree_volume.gdshader")
+
+const CELL := WorldData.CELL
+
+var world
+var gen: WorldGen
+var player
+var creatures
+## What the animals near have in mind, drawn over them while the playtest switch is on.
+var ai_debug
+## The ice's holes and thawed spots for the shaders (IceView).
+var ice_view
+## The other players on the screen (С3.3).
+var others
+## The text of the signs near, over them (SignLabels).
+var sign_labels
+## The rafts and boats on the water (Boats).
+var boats
+var effects
+var fire_shadows
+## Shafts of sunlight among the trees, flecks of sun and dust in them (SunRays).
+var sun_rays
+var tracks
+var roof: RoofMap
+var hud
+## The hidden view that builds the shaders before they are needed (see shader_warmup.gd):
+## `shaders` for the whole game, `warmup` the same while it builds them ahead, behind the
+## loading screen.
+var shaders: ShaderWarmup
+var warmup: ShaderWarmup
+var chunks: ChunkStreamer
+var sky: SkyScript
+## The client's copy of the clock (the server's is `session.clock`).
+var clock: RemoteClock
+var controls: Controls
+## Plays by itself when the command line asks (`--bot`, a playtest's bots), else null.
+var bot: Bot
+## The build mode (palette, shapes, the blueprint's strokes and its building).
+var build: BuildMode
+## The farming mode (its palette, the marks of the work on the ground and their work).
+var farm: FarmMode
+var view: CameraRig
+var props: Props
+var character: CharacterScript
+## Going somewhere far: the place is built first (Trip).
+var trip: Trip
+var gathering: Gathering
+## The markers the player set on the map.
+var markers: Markers
+## The player's team and the invitations to one, as the server tells them.
+var team := Team.new()
+## The land claimed and the painting of it, as the server tells them.
+var land := Land.new()
+## The rules of play the playtest page sets (free building, tool wear, instant crafting).
+var rules: Rules
+## The world being played and the rules run over it, once the world is made, on the
+## server inside the game; `actions` and `storms` are its (the client still reads them
+## for the cells changed and the wind: С2.3), and so are the clock and the things placed
+## the saves and the playtest page write to (until С4 and С5).
+var session: Session
+## The server inside the game (single player) and the client's connection to it: what
+## the player asks of the rules goes through `net` (Protocol); `character` and `workshop`
+## are the client's copies of the player's, kept by `mirror` from the server's events.
+var host: LocalHost
+var net: Connection
+var mirror: Mirror
+## The way onto a server: the socket to one far away (`link.socket`, null in a world of
+## this device), the address joined, its welcome, the server made here from the menu
+## and the server's mods' files (ServerLink). Over a socket `host` and `session` are null:
+## the world comes from the server through `world_maker` (RemoteGen). Made with the node,
+## so a test can set the address before the scene starts.
+var link := ServerLink.new(self)
+## What orders the world made around the player: the session over the loop, the
+## generator copy over a socket (make_chunk, make_chunks, forget_far, take_work).
+var world_maker
+## The rules of what the hands do to the world (dig, build, chop, gather).
+var actions: WorldActions
+## What strong wind does to the trees and bushes around the player.
+var storms: Storms
+var workshop: RemoteWorkshop
+## The client's copies of the things placed and the animals (the server's are
+## `session.placed` and `session.wildlife`).
+var placed: RemotePlaced
+## The client's copy of the blueprint's ghost cells (the server's is `session.plans`).
+var plans := Plans.new()
+## The blueprint drawn (PlanView): the build mode carries its ghost things (PlanView.things).
+var plan_view: PlanView
+var wildlife: RemoteWildlife
+var hands: HandsScript
+var cursor: CursorScript
+var settings: SettingsScript
+## The graphics quality the game picks itself («Качество → Авто»).
+var auto_quality: AutoQuality
+## The hot reload of the mods' data (the files watched on a computer, «Перечитать данные модов»).
+var mod_reload: ModReload
+## The buses, the ear, one-off sounds and the loops of nature.
+var sound: SoundScript
+var save: SaveGame
+var menu: MainMenu
+var death_screen: DeathScreen
+var death_fx: DeathFx
+## Counts the frame's draw calls by what is drawn (the playtest page, «Отладка»).
+var draw_census: DrawCensus
+## Parts of the picture hidden from «Тестирование» to find a fault (RenderToggles).
+var render_toggles: RenderToggles
+## Marks what the game did for the freezes' log, and shows the log («Отладка»).
+var freeze_log: FreezeLog
+## Keeps the GUI from a control removed under a finger (TouchGuard).
+var touch_guard := TouchGuard.new()
+var ready_to_play := false
+## Tests and tools start the world from the saved settings without the main menu,
+## and nothing is saved unless they give a `save_root` (see WorldStore.root).
+var skip_setup := false
+var save_root := ""
+## The seed and WorldGen settings of the world being played.
+var world_seed := 0
+var world_options := {}
+## The bundles of the mods the world is played with (see Mods).
+var world_mods: Array = []
+## When the scene started, for the load time.
+var start_ms := 0
+## The world's loading was started (begin_world): only once the player asks for it
+## behind the main menu, at once for tests, tools and a server joined.
+var world_started := false

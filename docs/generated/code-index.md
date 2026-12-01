@@ -74,6 +74,11 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 ## src/client
 
 - `src/client/main.gd`: Technical prototype entry point: shows the main menu and loads the world of the saved settings once the player asks for it (MainMenu; another world restarts the scene, which loads it at once), builds…
+- `src/client/main_base.gd`: The game's scene, part 1 (see main.gd): the scripts it builds the modules from and the modules' fields, the world played and its settings.
+- `src/client/main_frame.gd`: The game's scene, part 5 (see main.gd): the frame's helpers: the world made while paused and the server's budget, the body set off in a vessel, footprints, frame statistics.
+- `src/client/main_loading.gd`: The game's scene, part 3 (see main.gd): how far the loading has gone and what it is doing, in a few words for the loading screens.
+- `src/client/main_scene.gd`: The game's scene, part 2 (see main.gd): the interface, the materials and meshes the views draw with, and the 3D scene built around the world.
+- `src/client/main_world.gd`: The game's scene, part 4 (see main.gd): the main menu and the ways into a world: one of this device made or loaded, or a server's joined; leaving it and starting again.
 - `src/client/mod_import.gd`: One's own mods brought into the game on a phone (decision 189, 4В): the folder of the app they are read from (ModFiles.extra_dir, Android/data/<the app>/files/content) is out of reach of the file…
 - `src/client/mod_reload.gd`: Hot reload of the mods' data (decision 184): on a computer running the game from the project's folder (ContentWatch.can_watch) the files under content/ are watched a few at a time each frame, and a…
 
