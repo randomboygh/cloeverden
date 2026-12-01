@@ -15,7 +15,8 @@ run the same locally — [TESTING_GUIDE.md](TESTING_GUIDE.md). A Russian copy:
 
 A new push to the same PR cancels its previous run. On `main` runs are not cancelled, and each push has a
 concurrency group of its own (one group keeps only one pending run, so a third merge in a burst cancelled the
-second's): every merge is checked
+second's); the job `release` runs one at a time (`concurrency: release`), so of two releases the later
+one sees the other's tag and takes Latest only when it is the newer: every merge is checked
 to the end, and a breakage does not hide behind the next merge (before, the run of a merged PR could turn out
 «cancelled»).
 
