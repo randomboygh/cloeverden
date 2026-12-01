@@ -1,0 +1,307 @@
+extends RefCounted
+## The blueprint, part 1 of a chain (plans_shapes ← plans_cells ← plans_things ← plans_blueprint ←
+## plans_farm ← plans; callers preload plans.gd, see it for the whole): the limits, the state kept
+## (the ghost cells, their forms, the ghost things) and the shapes drawn (shape, flight, erase_box),
+## static. A part calls only itself and the parts before it.
+
+const Items := preload("res://src/shared/content/items.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
+const Tools := preload("res://src/shared/content/tools.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
+
+
+const CELL := WorldData.CELL
+## Cells one shape may have at most, and the ghost cells in the world at most.
+const MAX_SHAPE := 1000
+const MAX_CELLS := 4000
+## How far (cells, across the ground and up or down) from the one drawing a shape's
+## corners may lie: about the screen the shape is drawn on, so nobody draws ghosts far
+## off where they cannot see.
+const PLAN_REACH := 64
+## How high a wall, a floor or a room (with its floor and ceiling) is drawn, in levels;
+## a room is at least a floor, one level of walls and a ceiling.
+const MIN_HEIGHT := 1
+const MAX_HEIGHT := 6
+const MIN_ROOM := 3
+## How thick a wall (and how deep a floor) is drawn, in cells.
+const MIN_THICK := 1
+const MAX_THICK := 4
+## The time a ghost cell takes to build, in seconds.
+const BUILD_SWING := 0.3
+## Ghost things in the world at most, and how far from its north-west cell one's cells
+## lie at most (one of a save or of the server's copy is read no further).
+const MAX_THINGS := 200
+const THING_REACH := 4
+
+
+## Ghost cells were added (`item` the block of each) or taken off (`item` ""); none and ""
+## when the whole blueprint was read anew (from_list).
+signal changed(cells: Array, item: String)
+## Ghost thing `t` (things) was set down (`came`) or taken off.
+signal thing_changed(t: Dictionary, came: bool)
+
+
+## The ghost cells: Vector3i → the item id of the block that goes there.
+var cells := {}
+## The form of the block that goes in a ghost cell when it is not a cube (a slope,
+## stairs: WorldData.forms), by cell.
+var forms := {}
+## The ghost things (the user's picks, 2026-11-26, 1А, 2А): doors, windows, furniture set
+## down in the blueprint to be built after its blocks (build), seen as their models,
+## see-through and blue (PlanThings). Each {"item", "cell" (its north-west cell), "turn",
+## "cells" (every cell it fills, as high as it stands: Placed.volume_of), "wall" (an
+## opening's: the ghost blocks it took the place of, offset from "cell" -> the block's
+## item; they come back when it goes, as a door's place is walled up again)}.
+var things: Array = []
+## The ghost things by each cell they fill.
+var _thing_cells := {}
+## The ghost cell each builder built last (by the instance id of `who`): the next one built is
+## the nearest to it, so a blueprint fills one cell after another along its rows (the user's
+## ask, 2026-11-26), not jumping about as the builder moves.
+var _last_built := {}
+## The four cells beside one on its level.
+const ROW_SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+
+
+## The kinds of shape (the build mode's panel): a wall along a line, a floor in a
+## plane, walls round a square, a box with walls, a floor and a ceiling.
+const KINDS := ["line", "plane", "square", "cube", "flatten"]
+## The shapes drawn as a flight of slopes or stairs when a form is chosen (flight); the
+## others are drawn of cubes whatever the form.
+const FLIGHTS := ["line", "plane", "square"]
+## In the form of a stroke (draw, flight), beside WorldData's form in bits 0..3: the
+## flight is a band one block thick along its slope, not filled down to the ground.
+const BAND := 32
+## The ghost of a cell to dig out (flattening): in `cells` in place of a block's item.
+const CUT := "-"
+## How far over and under the level a flattening reaches, in levels, and how many
+## columns it may take at most.
+const FLAT_UP := 8
+const FLAT_DOWN := 4
+const MAX_FLAT := 400
+
+
+## Whether item `id` is drawn as a blueprint in the build mode: a block (a `place`
+## tool), or a fence, built segment by segment like a wall.
+static func drawn_with(id: String) -> bool:
+	return id != "" and (Tools.use_of(id) == "place" or is_fence(id))
+
+
+## Whether item `id` is a fence (`fence`, not a wicket or a gate, which are doors).
+static func is_fence(id: String) -> bool:
+	var item := Items.get_item(id)
+	return item.get("fence", false) and not item.get("door", false)
+
+
+## The cells of shape `kind` (one of KINDS) from cell `a` to cell `b` (the level of
+## `a`): «line» a wall along the way the stroke went farthest, `height` levels high and
+## `thick` cells thick (the rows past the first on the side away from `near`, a column
+## in world units; INF: toward +x or +z); «plane» the rectangle, `height` levels from the
+## level of `a` up (a floor laid on the ground, as walls are); «square» walls round the
+## rectangle, `height` high and `thick` thick inward; «cube» `height` levels in all
+## (MIN_ROOM at least): a floor on the level of `a`, walls on it and a ceiling over them.
+## In no order.
+## With slopes or stairs (`form`, see flight) a line or a square is a flight of them.
+static func shape(kind: String, a: Vector3i, b: Vector3i, height: int, near := Vector2.INF, thick := 1,
+		form := 0) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	# Counted before it is made: corners far apart would make millions of cells.
+	if too_big(kind, a, b, height, thick):
+		return out
+	if form & 3 != 0 and kind in FLIGHTS:
+		out.assign(flight(kind, a, b, height, near, thick, form).keys())
+		return out
+	height = clampi(height, MIN_HEIGHT, MAX_HEIGHT)
+	thick = clampi(thick, MIN_THICK, MAX_THICK)
+	var lo := Vector2i(mini(a.x, b.x), mini(a.z, b.z))
+	var hi := Vector2i(maxi(a.x, b.x), maxi(a.z, b.z))
+	match kind:
+		"flatten":
+			for x in range(lo.x, hi.x + 1):
+				for z in range(lo.y, hi.y + 1):
+					out.append(Vector3i(x, a.y, z))
+		"line":
+			var d := b - a
+			var along_x := absi(d.x) >= absi(d.z)
+			var end := Vector3i(b.x, a.y, a.z) if along_x else Vector3i(a.x, a.y, b.z)
+			# The rows of a thick wall go away from the one drawing.
+			var side := 1
+			if near.is_finite():
+				var c := near / CELL
+				side = 1 if (c.y if along_x else c.x) < (a.z if along_x else a.x) + 0.5 else -1
+			for x in range(mini(a.x, end.x), maxi(a.x, end.x) + 1):
+				for z in range(mini(a.z, end.z), maxi(a.z, end.z) + 1):
+					for t in thick:
+						var o := Vector3i(0, 0, t * side) if along_x else Vector3i(t * side, 0, 0)
+						for y in height:
+							out.append(Vector3i(x, a.y + y, z) + o)
+		"plane":
+			for x in range(lo.x, hi.x + 1):
+				for z in range(lo.y, hi.y + 1):
+					for y in height:
+						out.append(Vector3i(x, a.y + y, z))
+		"square":
+			for x in range(lo.x, hi.x + 1):
+				for z in range(lo.y, hi.y + 1):
+					if _in_ring(x, z, lo, hi, thick):
+						for y in height:
+							out.append(Vector3i(x, a.y + y, z))
+		"cube":
+			var walls := maxi(height, MIN_ROOM) - 2
+			for x in range(lo.x, hi.x + 1):
+				for z in range(lo.y, hi.y + 1):
+					out.append(Vector3i(x, a.y, z))
+					out.append(Vector3i(x, a.y + walls + 1, z))
+					if _in_ring(x, z, lo, hi, thick):
+						for y in walls:
+							out.append(Vector3i(x, a.y + 1 + y, z))
+	return out
+
+
+## The cells of a flight of slopes or stairs (`form`, WorldData.forms: its kind in bits
+## 0..1, the side a lone column rises to in bits 2..3, BAND) drawn as shape `kind` (a
+## line, a plane or a square, FLIGHTS) from `a` to `b`, by cell → its form (0 a cube). It
+## climbs from the first corner, one level high, to the last, `height` levels high: a line
+## and a plane along the way the stroke went (a plane all across its width), a square
+## along both its sides to the far corner (each row of a thick wall the same). A column is
+## filled with cubes under its top, which is a slope or a step rising toward `b` where the
+## column is higher than the one before it. An upturned slope mirrors that from the top:
+## every column reaches `height` levels, the first hangs one level high at the top, the
+## last goes down to the ground, and the lowest cell of each column that reaches lower
+## than the one before it is the upturned slope. With BAND a column holds only the cells
+## from its top down to the level of the one before it, and the lowest of them, where the
+## column rises, is the slope turned the other way (an upturned one under a slope, a
+## slope over an upturned one) or, under stairs, a notch (WorldData.FORM_NOTCH), so the
+## underside steps as the top does: a band one block thick that hangs by its shape.
+static func flight(kind: String, a: Vector3i, b: Vector3i, height: int, near := Vector2.INF, thick := 1,
+		form := 0) -> Dictionary:
+	var out := {}
+	if kind not in FLIGHTS or form & 3 == 0 or too_big(kind, a, b, height, thick):
+		return out
+	height = clampi(height, MIN_HEIGHT, MAX_HEIGHT)
+	thick = clampi(thick, MIN_THICK, MAX_THICK)
+	var f := form & 3
+	var band := form & BAND != 0
+	var d := b - a
+	var along_x := absi(d.x) >= absi(d.z)
+	var lo := Vector2i(mini(a.x, b.x), mini(a.z, b.z))
+	var hi := Vector2i(maxi(a.x, b.x), maxi(a.z, b.z))
+	var straight := kind != "square"
+	# How many steps along the way from the first corner to the last.
+	var span := (absi(d.x) if along_x else absi(d.z)) if straight else absi(d.x) + absi(d.z)
+	for c in shape(kind, a, b, 1, near, thick):
+		var t := absi(c.x - a.x) + absi(c.z - a.z)
+		var by_x := along_x
+		if straight:
+			t = absi(c.x - a.x) if along_x else absi(c.z - a.z)
+		elif d.x == 0 or d.z == 0:
+			by_x = d.x != 0
+		else:
+			# Along the side it lies on; a corner along the side the way comes into it by.
+			var row := c.z - lo.y < thick or hi.y - c.z < thick
+			var col := c.x - lo.x < thick or hi.x - c.x < thick
+			by_x = row and not (col and absi(c.x - a.x) < thick and absi(c.z - a.z) >= thick)
+		var side := form >> 2 & 3
+		if span > 0:
+			side = (1 if d.x > 0 else 3) if by_x else (2 if d.z > 0 else 0)
+		var h := _rise(t, span, height)
+		var before := _rise(t - 1, span, height) if t > 0 else h
+		var formed := t == 0 or h > before
+		# The cell that takes the form: the top, or the bottom of an upturned flight.
+		var edge := Vector3i(c.x, a.y + height - h, c.z) if f == WorldData.FORM_UPPER else Vector3i(c.x, a.y + h - 1, c.z)
+		var up := 1 if f == WorldData.FORM_UPPER else -1
+		var cells := h - before + 1 if band else h
+		for y in cells:
+			out[edge + Vector3i(0, y * up, 0)] = 0
+		if formed:
+			out[edge] = f | side << 2
+			if band and cells > 1:
+				var low := edge + Vector3i(0, (cells - 1) * up, 0)
+				if f == WorldData.FORM_STAIRS:
+					# Under stairs a notch, so the underside steps as the top does.
+					out[low] = WorldData.FORM_NOTCH | side << 2
+				else:
+					var under := WorldData.FORM_RAMP if f == WorldData.FORM_UPPER else WorldData.FORM_UPPER
+					out[low] = under | ((side + 2) % 4) << 2
+	return out
+
+
+## Whether a flight of form `form` (see flight) hangs by its shape, so its cells over a
+## void are not told as hanging (sort): an upturned one, or a band.
+static func hangs_by_shape(form: int) -> bool:
+	return form & 3 == WorldData.FORM_UPPER or form & BAND != 0
+
+
+## How many levels high the column `t` steps along a flight `span` steps long is: one at
+## the first, `height` at the last, evenly between.
+static func _rise(t: int, span: int, height: int) -> int:
+	if span <= 0:
+		return height
+	return 1 + ((height - 1) * 2 * t + span) / (2 * span)
+
+
+## Whether column x, z lies in the walls `thick` cells thick round the rectangle lo..hi.
+static func _in_ring(x: int, z: int, lo: Vector2i, hi: Vector2i, thick: int) -> bool:
+	return x - lo.x < thick or hi.x - x < thick or z - lo.y < thick or hi.y - z < thick
+
+
+## The cells a stroke from `a` to `b` takes the ghost off: every cell of the box round
+## shape `kind` (see shape), whatever ghost lies there.
+## With `level` (a figure drawn with its earthwork) it reaches as far as that would:
+## FLAT_DOWN levels under the figure's bottom.
+static func erase_box(kind: String, a: Vector3i, b: Vector3i, height: int, near := Vector2.INF, thick := 1,
+		level := false) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var cells := shape(kind, a, b, height, near, thick)
+	if cells.is_empty():
+		return out
+	var lo: Vector3i = cells[0]
+	var hi: Vector3i = cells[0]
+	for c in cells:
+		lo = lo.min(c)
+		hi = hi.max(c)
+	if kind == "flatten":
+		lo.y -= FLAT_DOWN - 1
+		hi.y += FLAT_UP
+	elif level:
+		lo.y -= FLAT_DOWN
+	for x in range(lo.x, hi.x + 1):
+		for z in range(lo.z, hi.z + 1):
+			for y in range(lo.y, hi.y + 1):
+				out.append(Vector3i(x, y, z))
+	return out
+
+
+## Whether shape `kind` from `a` to `b`, `height` levels high and `thick` cells thick,
+## would have more than MAX_SHAPE cells (counted from its corners, not made), or is of
+## no known kind.
+static func too_big(kind: String, a: Vector3i, b: Vector3i, height: int, thick := 1) -> bool:
+	var w := absi(b.x - a.x) + 1
+	var d := absi(b.z - a.z) + 1
+	if w > MAX_SHAPE or d > MAX_SHAPE:
+		return true
+	var h := clampi(height, MIN_HEIGHT, MAX_HEIGHT)
+	var t := clampi(thick, MIN_THICK, MAX_THICK)
+	var ring := w * d - maxi(0, w - 2 * t) * maxi(0, d - 2 * t)
+	match kind:
+		"line":
+			return maxi(w, d) * h * t > MAX_SHAPE
+		"plane":
+			return w * d * h > MAX_SHAPE
+		"flatten":
+			return w * d > MAX_FLAT
+		"square":
+			return ring * h > MAX_SHAPE
+		"cube":
+			return 2 * w * d + ring * (maxi(h, MIN_ROOM) - 2) > MAX_SHAPE
+	return true
+
+
+## Whether cell `c` is near enough to `who` for a shape's corner (PLAN_REACH).
+static func within_reach(who, c: Vector3i) -> bool:
+	var p: Vector3 = who.position / CELL
+	return Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() <= PLAN_REACH and absf(c.y - p.y) <= PLAN_REACH
