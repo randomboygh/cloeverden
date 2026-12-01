@@ -6,21 +6,8 @@ extends SceneTree
 const FILES := ["generation", "decay", "mesher", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "store", "content", "graph", "bundle_system", "character", "session", "net", "net_requests", "security", "territory", "plans", "skills", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "placed_index", "chunk_job", "lang", "mod_files", "ui", "editor", "journal"]
 
 
-## Counts the runtime errors of scripts: one aborts the function it is in and the test
-## goes on without the checks after it, so each is a failure.
-class ScriptErrors extends Logger:
-	var count := 0
-	var _mutex := Mutex.new()
-
-	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
-			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
-		if error_type == ERROR_TYPE_SCRIPT:
-			_mutex.lock()
-			count += 1
-			_mutex.unlock()
-
-	func _log_message(_message: String, _error: bool) -> void:
-		pass
+## Counts the runtime errors of scripts as failures (audit TEST-8).
+const ScriptErrors := preload("res://tests/script_errors.gd")
 
 
 func _init() -> void:
