@@ -2,6 +2,13 @@
 
 Part of [The character: bag, strengths, skills, body, death, sprite](../character.md). The character's rules, the death screen's look, going far.
 
+- The character is a chain of parts (each calls only itself and the parts before it; callers preload
+  `character.gd`): `character_base.gd` (the limits, the state kept, what the owner fills in: `_where`, `say`,
+  `_came_back`; `nag`, `note`, `lay`) ← `character_lights.gd` (`in_hands`, the lights held burning) ←
+  `character_hazards.gd` (fire, hot cells, spines, falls, hardiness, `can_jump`, a vessel's pace) ←
+  `character_needs.gd` (warmth, rain, spoiling, `act`, `give`, `eat`, sleep, beds, seats, `wear`, `throw_away`) ←
+  `character.gd` (`update`, death, the sack and grave, respawning, `to_dict`/`from_dict`). The text below names
+  the character as a whole.
 - `src/shared/game/character.gd` — the character's rules (`in_hands`, `act`, `give`, `eat`, `wear`,
   `take_off`, `throw_away`, `die`, `revive`, `respawn_points` (with `find_respawns`: the last own bed —
   respawning lying in it, `Placed.lying_spot`, — then own and the team's campfires, `docs/systems/territory.md`),

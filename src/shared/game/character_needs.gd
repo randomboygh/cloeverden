@@ -1,0 +1,267 @@
+extends "res://src/shared/game/character_hazards.gd"
+## The character, part 4 (see character.gd): warmth, rain into the bag and spoiling under the
+## weather, paying for actions, things given, eating and drinking, sleep, beds and seats,
+## clothes worn, and throwing things away.
+
+## The body warms or cools towards what the air feels like where it stands (Warmth):
+## the biome, season, time and weather, a campfire near, a roof, the clothes worn, how
+## wet it is; rain and snow wet it under the open sky.
+func _warm(p: Vector3, days: float) -> void:
+	var roofed := _roofed(p)
+	var fire := Warmth.fire_heat(placed, p)
+	var feel := Warmth.feel(Warmth.air(world, clock, p, roofed), fire, Warmth.clothes(inventory.gear, inventory.gear_quality()), vitals.wet,
+		roofed, body.swimming)
+	var rain := 0.0
+	var snow := 0.0
+	if not roofed and clock != null:
+		var w: Dictionary = clock.WEATHERS[clock.weather]
+		rain = w.get("rain", 0.0) + w.get("hail", 0.0) * 0.5
+		snow = w.get("snow", 0.0)
+	vitals.warm(days, feel, rain, snow, body.swimming, roofed, fire)
+	if vitals.asleep and fire > 0.0:
+		vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME)
+
+
+## The rain falls into the bag's vessels for `seconds` while the body at `p` is under the
+## open sky: into the first empty one (its `fills_to`) or one of fresh water not full
+## (Inventory.pour), a whole unit at a time; not into one that keeps no amount.
+func _rain_into_bag(p: Vector3, seconds: float) -> void:
+	if clock == null or _roofed(p):
+		return
+	var rain: float = clock.WEATHERS[clock.weather].get("rain", 0.0)
+	if rain <= 0.0:
+		return
+	_bag_rain += BAG_RAIN * rain * seconds
+	var n := floori(_bag_rain)
+	if n <= 0:
+		return
+	_bag_rain -= n
+	for i in inventory.slots.size():
+		var s = inventory.slots[i]
+		if s == null:
+			continue
+		var full: String = s[0] if Items.holds(s[0]) > 0 and Items.drink(s[0]) > 0.0 else Items.get_item(s[0]).get("fills_to", "")
+		if full == "" or Items.holds(full) <= 0 or full == s[0] and Inventory.water_left(s) >= Items.holds(full):
+			continue
+		inventory.pour(i, full, n)
+		return
+
+
+## Whether a roof (a cave, a house: anything over the head that keeps the rain off,
+## WorldData.roof_level) is over the body at `p`.
+func _roofed(p: Vector3) -> bool:
+	if world == null:
+		return false
+	var c := (p / WorldData.CELL).floor()
+	return world.roof_level(int(c.x), int(c.z)) > int(c.y) + 1
+
+
+## The food in the bag spoils, slower in winter and under a roof (Inventory.spoil_rate).
+func _spoil(p: Vector3, days: float) -> void:
+	var roofed := _roofed(p)
+	inventory.spoil(days, Inventory.spoil_rate(clock.season == clock.WINTER, roofed))
+
+
+## Pays the stamina for `action` (see Vitals.COSTS), less of it by the skill of work
+## `role` (SkillSet.effort) when given; says so and returns false when the character is
+## too tired.
+func act(action: String, role := "") -> bool:
+	if vitals.spend(action, skills.effort(role) if role != "" else 1.0):
+		if COUNTED.has(action):
+			note(COUNTED[action])
+		return true
+	nag("tired", "[no_strength_you_need_to]")
+	return false
+
+
+## Puts `n` of item `id` (a tool worn by `worn` swings) of quality `q` into the bag and
+## says what came in; returns how many fit.
+func give(id: String, n: int, worn := 0, q := Inventory.NORMAL, text := "") -> int:
+	var got := inventory.add(id, n, worn, null, q, text)
+	note("got", got)
+	if got > 0:
+		say(Lang.line("+%d %s", [got, Items.title(id)]))
+		if inventory.overloaded():
+			nag("heavy", Lang.line("[overload_of_kg]", [inventory.weight(), inventory.weight_limit]))
+	if got < n:
+		nag("full", "[the_bag_is_full]")
+	return got
+
+
+## Drinks from the vessel of water in bag slot `i` (Items.holds) as much as the thirst
+## takes, of what it holds: emptied, it becomes its `empties_to`.
+func _drink_vessel(i: int) -> bool:
+	var s: Array = inventory.slots[i]
+	var left := Inventory.water_left(s)
+	var gulp := minf(float(left), Vitals.MAX - vitals.water)
+	if left <= 0 or not vitals.drink(gulp):
+		nag("not_thirsty", "[not_thirsty]")
+		return false
+	note("drunk")
+	if left - roundi(gulp) > 0:
+		inventory.set_water(i, left - roundi(gulp))
+		return true
+	var empty := Items.get_item(s[0]).get("empties_to", "") as String
+	inventory.take_slot(i, 1)
+	if empty != "" and give(empty, 1) == 0:
+		nag("full", "[the_bag_is_full]")
+	return true
+
+
+## Eats one item from bag slot `i`, drinks it (a full waterskin, which becomes its
+## `empties_to`), or puts it on the wounds when it heals (a bandage); false if it is
+## none of these, the character is full, not thirsty or not hurt.
+func eat(i: int) -> bool:
+	var s = inventory.slots[i]
+	if s == null:
+		return false
+	# Better food fills, heals and quenches more (Quality.lasts).
+	var k := Quality.lasts(Inventory.quality(s))
+	var heal := Items.heal(s[0]) * k
+	if Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0 and Items.heal_time(s[0]) > 0.0:
+		if vitals.mending > 0.0:
+			nag("mending", "[the_poultice_is_still_healing]")
+			return false
+		if not vitals.mend(heal, Items.heal_time(s[0])):
+			nag("not_hurt", "[health_is_already_full]")
+			return false
+		inventory.take_slot(i, 1)
+		note("healed")
+		say(Lang.line("[health_over_s]", [roundi(heal), roundi(Items.heal_time(s[0]))]))
+		return true
+	if Items.heal(s[0]) > 0.0 and Items.food(s[0]) <= 0.0:
+		if not vitals.heal(heal):
+			nag("not_hurt", "[health_is_already_full]")
+			return false
+		inventory.take_slot(i, 1)
+		note("healed")
+		say(Lang.line("[health]", [roundi(heal)]))
+		return true
+	if Items.holds(s[0]) > 0 and Items.drink(s[0]) > 0.0 and Items.calm(s[0]) <= 0.0 and Items.fortify(s[0]) <= 0.0:
+		return _drink_vessel(i)
+	if Items.drink(s[0]) > 0.0 and Items.food(s[0]) <= 0.0:
+		# A tea that calms is drunk thirsty or not.
+		var calm := Items.calm(s[0])
+		var gold := Items.fortify(s[0]) > 0.0 and vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
+		if not vitals.drink(Items.drink(s[0]) * k) and calm <= 0.0 and not gold:
+			nag("not_thirsty", "[not_thirsty]")
+			return false
+		if calm > 0.0:
+			vitals.calm_down(calm)
+		var empty := Items.get_item(s[0]).get("empties_to", "") as String
+		inventory.take_slot(i, 1)
+		if empty != "" and give(empty, 1) == 0:
+			nag("full", "[the_bag_is_full]")
+		note("drunk")
+		return true
+	if Items.food(s[0]) <= 0.0:
+		return false
+	# What brings visions is eaten full or not: it is not eaten for the satiety.
+	var visions := Items.visions(s[0])
+	if not vitals.eat(Items.food(s[0]) * k) and visions <= 0.0:
+		nag("full_belly", "[you_dont_want_any_more]")
+		return false
+	if visions > 0.0:
+		vitals.see_visions(visions)
+	# Good food also heals a little and quenches thirst (its `heal` and `drink`).
+	if Items.heal(s[0]) > 0.0:
+		vitals.heal(heal)
+	if Items.drink(s[0]) > 0.0:
+		vitals.drink(Items.drink(s[0]) * k)
+	# A hearty meal gives golden health over the most for a while (Vitals.fortify).
+	if Items.fortify(s[0]) > 0.0:
+		vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
+	inventory.take_slot(i, 1)
+	note("eaten")
+	return true
+
+
+## Lies down to sleep (`on`), or wakes; false, and says why, if not. Off a bed, the body
+## goes to lie in the nearest one within BED_REACH cells (`to_bed`), else sleeps where it
+## is. Asleep the body stays put, rests faster, and with every player asleep the night
+## goes by fast (Session.sleep_speed).
+func sleep(on: bool, to_bed := true) -> bool:
+	if on and body.swimming:
+		nag("sleep", "[you_cant_fall_asleep_in]")
+		return false
+	var why := vitals.sleep(on)
+	if why == "rested":
+		nag("sleep", "[not_sleepy]")
+		return false
+	if on and to_bed and placed != null and placed.bed_under(position).is_empty():
+		var bed: Dictionary = placed.nearest_bed(position, BED_REACH)
+		if not bed.is_empty():
+			_came_back(placed.lying_spot(bed))
+	return true
+
+
+## How fast sleep at `p` rests the body: ROOF_SLEEP under a roof, RING_SLEEP in a fairy
+## ring, times the `bedding` of the bed lain on (Placed.bed_under: a mat, a bedroll set down).
+func sleep_rate(p: Vector3) -> float:
+	var rate := ROOF_SLEEP if _roofed(p) else 1.0
+	if in_fairy_ring(p):
+		rate *= RING_SLEEP
+	var bed: Dictionary = placed.bed_under(p) if placed != null else {}
+	if not bed.is_empty():
+		rate *= Items.get_item(bed.item).get("bedding", 1.0)
+	return rate
+
+
+## True when world point `p` lies inside a fairy ring (Grass.fairy_ring) on the open
+## ground: not under a roof.
+func in_fairy_ring(p: Vector3) -> bool:
+	var c := (p / CELL).floor()
+	return Grass.in_ring(int(c.x), int(c.z)) < 1.0 and not _roofed(p)
+
+
+## Lies down in bed `e` (Placed: a thing with `bedding`) to sleep: the body is put on it
+## (_came_back) and falls asleep; not sleepy (Vitals.sleepy), it is told so (a bed is
+## taken up only in the build mode). False if it did not lie down.
+func lie_in(e: Dictionary) -> bool:
+	if not vitals.asleep and not vitals.sleepy():
+		nag("sleep", "[not_sleepy_yet]")
+		return false
+	if not sleep(true, false):
+		return false
+	_came_back(placed.lying_spot(e))
+	return true
+
+
+## Sits down on seat `e` (Placed: a thing with `seat`, a stool) at `now` (seconds): the
+## body is put on its block (Placed.sit_spot, a bench's place nearest it) and makes the gesture "sit" (Gestures) until it moves.
+## False if it did not sit down (asleep, afloat).
+func sit_on(e: Dictionary, now: float) -> bool:
+	if vitals.asleep or riding != "":
+		return false
+	_came_back(placed.sit_spot(e, position))
+	return Gestures.make(self, "sit", now)
+
+
+## Puts on what lies in bag slot `i` (see Inventory.wear); false, and says why, if not.
+func wear(i: int) -> bool:
+	var why := inventory.wear(i)
+	if why == "inside":
+		nag("wear", "[a_bag_cant_be_worn]")
+	return why == ""
+
+
+## Takes off what is worn in body slot `on` (see Inventory.take_off); false, and says
+## why, if not.
+func take_off(on: String) -> bool:
+	var why := inventory.take_off(on)
+	if why == "full":
+		nag("take_off", "[no_free_slot_in_the]")
+	return why == ""
+
+
+## Throws `n` items of bag slot `i` on the ground at the feet; not a chest with
+## things in it (it is put down instead).
+func throw_away(i: int, n: int) -> void:
+	if inventory.contents(i) != null:
+		nag("throw", "[a_chest_with_things_cant]")
+		return
+	var taken = inventory.take_slot(i, n)
+	if taken == null:
+		return
+	held_back.append(position)
+	lay(taken[0], Inventory.drop_data(taken))
