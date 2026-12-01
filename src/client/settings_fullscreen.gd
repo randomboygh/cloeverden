@@ -1,0 +1,98 @@
+extends "res://src/client/settings_apply.gd"
+## Game settings, part 4 (see settings.gd): the full screen, on a computer and through
+## the browser's JavaScript.
+
+
+## Whether to offer the full screen here: a computer's window, or a browser (all but
+## Safari on an iPhone, which has no way for a page to hide its bars). Some phone
+## browsers keep the way to it hidden, so in a browser the row is always there and a
+## refusal is told when it is tried (see set_fullscreen).
+func can_fullscreen() -> bool:
+	if OS.has_feature("web"):
+		return not OS.has_feature("web_ios") or _fullscreen_api()
+	return not OS.has_feature("mobile")
+
+
+## Whether the browser has a way for the page to fill the screen; some phone browsers
+## have only the older webkit names.
+func _fullscreen_api() -> bool:
+	# The browser hands a JS boolean back as an int; int == bool is a runtime error.
+	return int(JavaScriptBridge.eval("""(function () {
+		var e = document.documentElement;
+		return document.fullscreenEnabled || document.webkitFullscreenEnabled
+			|| e.requestFullscreen || e.webkitRequestFullscreen ? 1 : 0;
+	})()""", true)) == 1
+
+
+func fullscreen() -> bool:
+	if OS.has_feature("web"):
+		# The browser goes full screen a moment after it is asked.
+		if Time.get_ticks_msec() - _fullscreen_asked < 1500:
+			return _fullscreen_wanted
+		return int(JavaScriptBridge.eval("document.fullscreenElement || document.webkitFullscreenElement ? 1 : 0", true)) == 1
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,
+		DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+
+## Not saved: a browser lets a page take the whole screen only right after a tap. The
+## game reads the tap a frame after the browser has passed it on, which a strict
+## browser does not count, so the page also asks again when the finger is lifted (or
+## at the next tap, when it was lifted already). Some phone browsers turn the screen to
+## landscape for a page that fills it, so the screen is kept the way it was held.
+## A toast tells when the browser has no full screen or refused it inside a tap.
+func set_fullscreen(on: bool) -> void:
+	if OS.has_feature("web"):
+		_fullscreen_wanted = on
+		_fullscreen_asked = Time.get_ticks_msec()
+		JavaScriptBridge.eval("""(function (on) {
+			var e = document.documentElement;
+			var full = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+			var o = screen.orientation;
+			if (!window.svFullscreen) {
+				window.svFullscreen = {state: '', held: ''};
+				var changed = function () {
+					var f = window.svFullscreen;
+					if (full() && o && o.lock && f.held) {
+						try { var p = o.lock(f.held); if (p && p.catch) p.catch(function () {}); } catch (x) {}
+					}
+				};
+				document.addEventListener('fullscreenchange', changed);
+				document.addEventListener('webkitfullscreenchange', changed);
+			}
+			var f = window.svFullscreen;
+			if (on) {
+				var ask = e.requestFullscreen || e.webkitRequestFullscreen;
+				f.state = ask ? 'asked' : 'none';
+				f.held = o && o.type ? (o.type.indexOf('portrait') == 0 ? 'portrait' : 'landscape') : '';
+				var go = function (tap) {
+					if (!ask || full()) return;
+					try {
+						var p = ask.call(e);
+						if (p && p.catch) p.catch(function () { if (tap && !full()) f.state = 'refused'; });
+					} catch (x) { if (tap) f.state = 'refused'; }
+				};
+				go(false);
+				['pointerup', 'touchend', 'mouseup'].forEach(function (k) {
+					document.addEventListener(k, function () { go(true); }, {once: true, capture: true});
+				});
+			} else {
+				f.state = '';
+				if (o && o.unlock) { try { o.unlock(); } catch (x) {} }
+				var back = document.exitFullscreen || document.webkitExitFullscreen;
+				if (back && full()) back.call(document);
+			}
+		})(%s)""" % ("true" if on else "false"), true)
+		if on:
+			game.get_tree().create_timer(FULLSCREEN_WAIT).timeout.connect(_check_fullscreen)
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+## Tells the player when the browser has no full screen or refused it after a tap;
+## a request still waiting for the next tap is not a refusal.
+func _check_fullscreen() -> void:
+	if not _fullscreen_wanted or fullscreen() or game.hud == null:
+		return
+	var state = JavaScriptBridge.eval("window.svFullscreen ? window.svFullscreen.state : ''", true)
+	if state in ["none", "refused"]:
+		game.hud.toast("[the_browser_didnt_give_the]")

@@ -1,0 +1,490 @@
+extends RefCounted
+## Game settings, part 1 (see settings.gd): the scripts they use, the saved settings with
+## their defaults and tables, the playtest switches' fields, and the readers of the values
+## every later part uses.
+
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const Crt := preload("res://src/client/view/crt.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
+const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const Mods := preload("res://src/shared/content/mods.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const Content := preload("res://src/shared/content/content.gd")
+const ModFiles := preload("res://src/shared/content/mod_files.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Sound := preload("res://src/client/audio/sound.gd")
+const Hud := preload("res://src/client/ui/hud.gd")
+const Minimap := preload("res://src/client/ui/minimap.gd")
+const Music := preload("res://src/client/audio/music.gd")
+const CaveLayers := preload("res://src/client/view/cave_layers.gd")
+const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Clock := preload("res://src/shared/game/clock.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const Playtest := preload("res://src/client/net/playtest.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
+
+const Journal := preload("res://src/shared/log/journal.gd")
+const PATH := "user://settings.cfg"
+## The playtest switches «Сохранить» of «Тестирование» keeps (save_test), in section
+## "test" of the same file: loaded with the settings, they are used only in the developer
+## mode (testing_unlocked, set_testing), so a start begins with them once it is on;
+## «По умолчанию» there puts them back as they come and forgets them (reset_test). The
+## rest (the clock, the weather, «Читы на сервере») is the world's or the moment's.
+const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "revive_at_death", "free_build", "tool_wear",
+	"no_overload", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_fatigue", "no_cold",
+	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
+	"free_view", "first_person", "air_temp", "wind_strength", "wind_dir", "decay_days"]
+## The switches of the survival section, each with its value that means «survival on»
+## (set_survival turns them all at once).
+const SURVIVAL := {"no_hunger": false, "no_thirst": false, "no_fatigue": false, "no_cold": false,
+	"no_fall_damage": false, "invulnerable": false, "animal_attacks": true}
+## The language the tools and the scene tests play in, whatever the settings say ("" none):
+## the tests read the Russian they are written in, the screenshots ask for one.
+static var language_override := ""
+## Where the settings are read and saved: PATH, but the scene tests keep theirs apart
+## (a tool that saves settings, shot.gd, would change what they play).
+static var path := PATH
+## How fast the clock runs: 1.0 is a 4 minute day (Sky.DAY_LENGTH); the default 0.1 is
+## a 40 minute day, slow enough for the meditative pace.
+const TIME_SPEEDS := [0.05, 0.1, 0.2, 0.5, 1.0]
+## How much larger than normal the world pixel is, «очень мелкий» to «крупный»; the
+## image gets that much smaller (a smaller pixel shows more of the world, and costs more
+## to draw).
+const PIXEL_SIZES := [0.75, 0.875, 1.0, 1.25, 1.5]
+const FPS_LIMITS := [0, 30, 60]
+## The settings that are saved, with their defaults.
+const DEFAULTS := {
+	# The language of the game (Lang.LANGS); "" until the first launch puts the
+	# device's there (Lang.of_device).
+	"language": "",
+	"time_speed": 1,
+	# The time of day follows the device's clock (Clock.real_time).
+	"real_time": false,
+	# The season follows the device's calendar (Clock.real_season).
+	"real_season": false,
+	# The weather is the real one where the device is: the server inside the game asks
+	# for it (LocalHost.real_weather); a server far away has its own setting.
+	"real_weather": false,
+	# The graphics settings are moved by the game itself to keep the frames between 30 and
+	# 60 a second (AutoQuality); any of them changed by hand turns it off (set_value).
+	"auto_quality": true,
+	# The highest step of AutoQuality.STEPS the game may go up to (0 the best): a try up
+	# that slowed the game down sets it, picking «Авто» again clears it.
+	"auto_ceiling": 0,
+	"shadows": true,
+	# Shadows of fires and the torch: 0 none, 1 drawn on the ground (FireShadows), 2
+	# real ones from the nearest fire or the torch (see Effects.SHADOW_FIRE_REACH), the
+	# slowest thing to draw at night, 3 mixed: the nearest fire's real shadow of the
+	# player alone and the rest drawn (Effects.player_only; 74 FPS on the phone by a
+	# campfire against 83 drawn and 63 real).
+	"fire_shadows": 3,
+	# A fire's or the torch's real shadow falls on the things set down and the animals
+	# too, not on the ground alone (PixelView.shadow_on_things): a few shaders more to
+	# build while loading.
+	"shadow_on_things": true,
+	# The weather's particles, the fires' sparks and smoke, the fireflies and the pollen.
+	"effects": true,
+	# The small effects (the user's ask 2026-11-15, «Эффекты» in the settings): on the
+	# water 0 none, 1 rings, splashes, steam, glints and the sun's path, 2 those and the
+	# figures mirrored (WaterEffects, AirEffects.path_on); the fluff, midges and dragonflies
+	# (NatureEffects.on); breath and dust under the feet (AirEffects.breath_on,
+	# NatureEffects.dust_on); the air trembling over fires and hot ground
+	# (AirEffects.heat_on); drops of rain on the screen (AirEffects.drops_on).
+	"water_fx": 2,
+	"nature_fx": true,
+	"body_fx": true,
+	"heat_fx": true,
+	"drops_fx": true,
+	# Sunlight among the trees in clear weather and after rain: shafts, flecks, dust (SunRays).
+	"sun_rays": true,
+	# Fog drawn on the ground, deep in the low places (Sky._update_fog); off, a plain haze.
+	"fog": true,
+	# A haze over the chunks on the screen not built yet and the edge of the ones built
+	# (ChunkStreamer.set_haze, EdgeHaze), instead of the empty background. On by default;
+	# it was off by default under the key `edge_haze`, which saved files still hold and
+	# load ignores, so every player gets it on once.
+	"edge_mist": true,
+	# The retro palette of the world (Crt.PALETTES: none, NES, 1 bit, CGA) and the size of
+	# its pixels (Crt.PIXELS: 1×, 2×, 4×). Not part of the quality presets.
+	"palette": 0,
+	"retro_pixel": 0,
+	# The screen effect over the world (Crt.LOOKS): 0 off, 1..3 the old screens (soft,
+	# old, tape). Not part of
+	# the quality presets.
+	"crt": 0,
+	"pixel_scale": 2,
+	"fps_limit": 0,
+	# The interface and the touch controls size, «очень мелкий» to «крупный» (see
+	# Hud.UI_SIZES, Hud.CONTROL_SIZES).
+	"ui_size": 2,
+	"control_size": 2,
+	"show_help": true,
+	# The chat and the gestures in single player too (Hud.show_social); on a server
+	# they always show.
+	"solo_social": false,
+	# The statistics button in the top row (Hud.show_stats_button); hidden by default
+	# (decision 186). F3 opens the panel on a computer either way.
+	"stats_button": false,
+	# The right hand's slot on the hotbar of a phone held upright (Hud.show_second_hand);
+	# hidden by default, its room goes to one more slot of the bag.
+	"second_hand": false,
+	# The corner of the screen (see Hud._place_top): the minimap small, as it comes or
+	# large (Minimap.SIDES), the level buttons beside it and the camera cross under it.
+	"minimap_size": 1,
+	"level_buttons": true,
+	"camera_buttons": true,
+	# The camera, in steps from the default view: turned left by CameraRig.TURN_STEP
+	# each (0..7), tilted steeper by CameraRig.TILT_STEP each (-LOWER..STEEPER).
+	# A cave (or a ravine, or a hill over the player) is shown in layers (see
+	# ChunkStreamer update_cut): what stands in front of the player and over their head
+	# dithered away more with each layer (CaveLayers, layer_alpha in common.gdshaderinc).
+	# The other views, chosen by «cave_mode» (and «cave_view» before it), are gone
+	# (decision 168): the keys are no longer read, so everyone has the layers.
+	# The layers (test settings «Пещеры», indices of CaveLayers.FIRSTS, STRETCHES,
+	# DENSITIES): how many slices in front of the player and levels over their head
+	# count as the first, over how many the rest fades out, how much of a first is drawn.
+	# The keys of the first ones replaced «layer_*_first» when they took values below 0.
+	# The defaults (the user's pick, 2026-11-06): in front the first 2 over a stretch of
+	# 2, above -2 over 4, the first ones drawn whole.
+	"layer_front_from": 6,
+	"layer_front_stretch": 1,
+	"layer_above_from": 2,
+	"layer_above_stretch": 3,
+	"layer_density": 3,
+	# Where the quarter that thins out starts (CaveLayers.LINES, index 10 = the feet;
+	# by default two levels over them).
+	"layer_line": 12,
+	# For the whole world (test settings «Пещеры»), how much darker each level under the
+	# sea's surface gets (CaveLayers.DEPTH_STEPS, 12 %).
+	"cut_depth": 2,
+	"camera_turn": 0,
+	"camera_tilt": 0,
+	# Which things lying near the player fly into the bag by themselves (see Gathering):
+	# WorldActions.PICKUP_ALL, _KNOWN (what the bag has), _FOOD or _NONE.
+	"pickup": 0,
+	# They do so past the bag's weight limit too.
+	"pickup_heavy": false,
+	# The camera shakes when the body is hurt (see BodyFeedback).
+	"shake": true,
+	# How much the phone buzzes (Vibration): off, only the important, the usual, all.
+	"vibration": 3,
+	# What the build mode does with a thing new from the bag let go or tapped (BuildMode,
+	# the user's picks of 2026-11-26, 2А): 0 sets its ghost into the blueprint, built after
+	# its blocks; 1 sets it down at once.
+	"build_things": 0,
+	# Whether a figure drawn in the build mode levels the uneven ground under it (BuildMode
+	# levels, Plans.earthwork; the user's picks of 2026-11-26): 0 levels it, 1 takes it as
+	# it lies.
+	"build_level": 0,
+	# Volumes in steps of Sound.STEPS (0 is off): the music, all the sounds, nature
+	# (wind, rain, water, birds) and the interface among them.
+	"music_volume": 3,
+	"sound_volume": 4,
+	"nature_volume": 5,
+	"ui_volume": 3,
+	# How often the music comes (Music.GAPS): rarely, sometimes, often.
+	"music_often": 1,
+	# The world made at the start (see WorldSetup and WorldGen.DEFAULT_SETTINGS).
+	"world_seed": 20261018,
+	"world_size": 1,
+	"world_water": 1,
+	"world_mountains": 1,
+	"world_rivers": 1,
+	"world_biomes": 1,
+	# New worlds have few caves; worlds made before the setting keep theirs (1).
+	"world_caves": 0,
+	# New worlds have ranges, gorges, mesas and canyons (WorldGen relief 1); worlds made
+	# before keep their domes and terraces (0). Not on «Новый мир».
+	"world_relief": 1,
+	# New worlds have climate zones (WorldGen climate 1); worlds made before keep one
+	# warmth noise (0). Not on «Новый мир».
+	"world_climate": 1,
+	# New worlds have roomy smooth caves (WorldGen cave_shape 1); worlds made before keep
+	# the old ones (0). Not on «Новый мир».
+	"world_cave_shape": 1,
+	# New worlds have the stage 2 landscape, wide biomes and big rivers (WorldGen
+	# landscape 1); worlds made before keep theirs (0). Not on «Новый мир».
+	"world_landscape": 1,
+	# The slopes setting no longer counts (every world has the curved slopes, see
+	# LandLayout.DEFAULT_SETTINGS); new worlds keep 1 so their folders are named as
+	# before (WorldStore.world_dir). Not on «Новый мир».
+	"world_slopes": 1,
+	# New worlds have flat shores level with the water (WorldGen shores 1); worlds made
+	# before keep theirs (0). Not on «Новый мир».
+	"world_shores": 1,
+	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
+	"world_decay": 1,
+	# Saved once the curved slopes became the default for new worlds, so a pick of the
+	# blocky ones saved before that is taken back once (see load).
+	"old_slopes_default": true,
+	## The bundles (or whole mods) a new world is made without, comma-separated ids
+	## (everything found is on).
+	"world_mods_off": "",
+	# The saved worlds marked with a star in «Загрузить игру» (WorldList), the names of
+	# their folders, comma-separated: shown first, and not deleted until the star is taken off.
+	"favorite_worlds": "",
+}
+## How many values each setting that picks from a table has: one saved by a later build
+## with more steps, or written by hand, falls back to the default instead of stopping
+## apply() on an index out of range.
+static func _index_limits() -> Dictionary:
+	var volumes := Sound.STEPS + 1
+	return {"time_speed": TIME_SPEEDS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(),
+		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(),
+		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "fire_shadows": 4, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
+		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),
+		"layer_above_from": CaveLayers.FIRSTS.size(), "layer_above_stretch": CaveLayers.STRETCHES.size(),
+		"layer_density": CaveLayers.DENSITIES.size(), "layer_line": CaveLayers.LINES.size(),
+		"cut_depth": CaveLayers.DEPTH_STEPS.size(),
+		"music_volume": volumes, "sound_volume": volumes, "nature_volume": volumes, "ui_volume": volumes}
+
+
+## Graphics quality presets, from the lightest to draw: the graphics settings each sets.
+## Any other mix of them is «своё» (see quality). The FPS limit is not part of them.
+const QUALITIES := [
+	{"pixel_scale": 4, "shadows": false, "fire_shadows": 0, "shadow_on_things": false, "effects": false, "sun_rays": false,
+		"fog": false, "water_fx": 0, "nature_fx": false, "body_fx": false, "heat_fx": false, "drops_fx": false},
+	{"pixel_scale": 2, "shadows": true, "fire_shadows": 1, "shadow_on_things": false, "effects": true, "sun_rays": false,
+		"fog": true, "water_fx": 1, "nature_fx": true, "body_fx": true, "heat_fx": false, "drops_fx": true},
+	{"pixel_scale": 2, "shadows": true, "fire_shadows": 3, "shadow_on_things": true, "effects": true, "sun_rays": true,
+		"fog": true, "water_fx": 2, "nature_fx": true, "body_fx": true, "heat_fx": true, "drops_fx": true},
+]
+## Playtest clock: stopped, normal, or faster on top of the time speed setting.
+const TIME_BOOSTS := [0.0, 1.0, 10.0, 100.0]
+## What the T key switches to: a whole day in about 24 seconds.
+const FAST_FORWARD := 100.0
+## Playtest air, degrees (Clock.air_pin): the first, by itself, is the world's own; then
+## frost and freezing, breath steam (AirEffects.BREATH_MILD), mild, warm, and the heat
+## the haze over sand and the sea begins at (AirEffects.HAZE_FROM) and beyond.
+## Playtest: the game days a stage of building decay takes (Rules.building_decay_days),
+## 0 the world's or the server's own.
+const DECAY_DAYS := [0.0, 1.0, 0.1]
+const AIR_TEMPS := [Clock.FREE_AIR, -30.0, -15.0, 0.0, 5.0, 15.0, 25.0, 30.0, 35.0, 45.0]
+## Playtest wind (Clock.wind_pin): the first, by itself, is the weather's own; then calm, a
+## breeze, a fresh wind, a gale and a blizzard's (the scale of Clock.WEATHERS' "wind").
+const WIND_STRENGTHS := [-1.0, 0.0, 0.3, 0.8, 1.5, 2.5]
+## Playtest wind direction (Clock.wind_dir_pin, where it blows to: 0 east, PI / 2 south): by
+## itself, then the eight sides, clockwise from the north.
+const WIND_DIRS := [Clock.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 3 * PI / 4, PI, -3 * PI / 4]
+## Playtest multipliers of the player's walking speed, for looking around the map.
+const PLAYER_SPEEDS := [1.0, 2.0, 4.0, 8.0]
+## Playtest multipliers of how fast the skills grow.
+const SKILL_RATES := [1.0, 2.0, 20.0, 200.0]
+
+var game
+## Current values of the saved settings, by name (see DEFAULTS).
+var values := {}
+## The «Тестирование» buttons (the flask on the screen, the pause menu's row) are there:
+## the easter egg of the main menu opens them (ten taps on the sparrow of the name).
+## Not saved: every start of the game has them hidden again (an old «testing_unlocked»
+## key of settings.cfg is no longer read, and the next save drops it); kept over the
+## restarts of the scene (another world, a server joined or made), so static.
+static var testing_unlocked := false
+## The policy's version the consents were given to (docs/PRIVACY.md): a newer text of the
+## policy takes them back, the player is asked again.
+const PRIVACY_VERSION := 1
+## The player's consents of «Конфиденциальность» (the settings' «Другое», docs/PRIVACY.md):
+## «Аналитика» shows the anonymous part of the journal (src/shared/log/journal.gd) in the
+## settings' «Отладка», «Помощь в улучшении» (only with it) the details too. Saved apart from
+## the settings (section "privacy"), so «По умолчанию» never takes them back; the developer
+## mode gives both (set_testing).
+var analytics := false
+var improve := false
+## When and by whom each was given: {"analytics": "2026-11-30 01:23:45 by player", …}.
+var consent := {}
+## Playtest switch: how many times faster the clock runs (0 stops it). Not saved.
+var time_boost := 1.0
+## Playtest switch: the air everywhere, an index into AIR_TEMPS (0: the world's own).
+var air_temp := 0
+## Playtest switch: an index into DECAY_DAYS (0: the world's own pace of building decay).
+var decay_days := 0
+var wind_strength := 0
+var wind_dir := 0
+## Playtest switch: the player's speed multiplier. Not saved.
+var player_speed := 1.0
+## Playtest switch: how many times faster the skills grow (SkillSet.rate). Not saved.
+var skill_rate := 1.0
+## Playtest switch: blocks are placed without taking them from the bag (digging still
+## gives what it digs). Not saved.
+var free_build := false
+## Playtest: the stone and wooden tools the game has before crafting, into the bag.
+## Playtest switch: jumps in the air too and for free, to climb out of deep caves. Not saved.
+var air_jumps := false
+## Playtest switch: tools wear with use and break (decision 105; on by default since the
+## balance pass, docs/balance/GAME_BALANCE_DESIGN.md; off to play without). Not saved.
+var tool_wear := true
+## Playtest switch: the hint under the pointer (on a touch screen, at a tap, for a few
+## seconds) tells what the cell is and why the hand in use does or does not work it. Not
+## saved.
+var debug_tips := false
+## Playtest switch: what the animals near have in mind, drawn over them (AiDebug; F4). Only
+## in a single game and for a host of a server (Protocol.AI_DEBUG). Not saved.
+var ai_debug := false
+## Playtest switch: under a sign's window, what the page did with the keys (SignWindow
+## KEYS_LOG: the element that has them, the last keys, input and focus). Not saved.
+var keys_log := false
+## Playtest switch: the level buttons look at any level, not only a few around the
+## player (see ChunkStreamer.view_range). Not saved.
+var free_view := false
+## Playtest switch: the first-person view, turned by swipes (CameraRig.first_person,
+## LookSwipe). Not saved.
+var first_person := false
+## Playtest switch: weight past the bag's limit does not slow the character, stop
+## their jumps or their recovery (Inventory.heavy off). Not saved.
+var no_overload := false
+## Playtest switch: crafting takes no time (Workshop: a job a frame). Not saved.
+var instant_craft := false
+## Playtest switch: the craft tab shows every recipe, and «получить» gives the chosen
+## one's thing for nothing (Rules.free_items, Workshop.give_free); turned on, the bag
+## gets one of every thing (Workshop.give_all). Not saved.
+var free_items := false
+## Playtest switch: the animals that bite go for the people (Rules.animal_attacks,
+## Wildlife._fights). Not saved.
+var animal_attacks := true
+## Playtest switch: satiety does not fall (Vitals.hunger off). Not saved.
+var no_hunger := false
+## Playtest switch: the body does not tire (Vitals.fatigue off: energy stays, work and swimming cost no stamina). Not saved.
+var no_fatigue := false
+## Playtest switch: water does not fall (Vitals.thirst off). Not saved.
+var no_thirst := false
+## Playtest switch: the body feels no cold or heat (Vitals.cold off). Not saved.
+var no_cold := false
+## Playtest switch: falls do not hurt (Vitals.falls off). Not saved.
+var no_fall_damage := false
+## Playtest switch: health never goes down (Vitals.harm off). Not saved.
+var invulnerable := false
+## Playtest switch: on a playtest server the switches of this page go to the server
+## (send_cheats, src/server/cheats.gd), as they work in one's own world. Not saved.
+var cheats := false
+## The test mod asked of the server and not come yet: 1 on, 0 off, -1 nothing asked; when.
+const TEST_MOD_WAIT := 10.0
+var _test_mod_asked := -1
+var _test_mod_asked_at := 0
+## Playtest switch: the death screen also offers to come back where the character
+## fell. Not saved.
+var revive_at_death := false
+## Sides of the sun's shadow map to compare on a phone (the map is drawn again every
+## frame the sun casts shadows). The engine's default is 4096; at 16 pixels a world unit
+## 2048 shows the same shadows with a quarter of its texels.
+const SHADOW_MAPS := [1024, 2048, 4096]
+## Playtest switch: the side of the sun's shadow map, an index into SHADOW_MAPS. Not saved.
+var shadow_map := 1
+## The playtest switches as they come (TEST_SAVED), and as last saved ({} when never).
+var _test_defaults := {}
+var _test_saved := {}
+## The full screen last asked for in the browser, and when (see fullscreen).
+var _fullscreen_wanted := false
+var _fullscreen_asked := -100000
+## How long the browser is given to fill the screen before a refusal is told, in seconds;
+## past the 1.5 s fullscreen() trusts the wish for.
+const FULLSCREEN_WAIT := 2.0
+
+
+func _init(g) -> void:
+	game = g
+	values = DEFAULTS.duplicate()
+	for k: String in TEST_SAVED:
+		_test_defaults[k] = get(k)
+
+
+func time_speed() -> float:
+	return TIME_SPEEDS[values.time_speed]
+
+
+func pixel_size() -> float:
+	return PIXEL_SIZES[values.pixel_scale]
+
+
+## The layers' steps in cells (see CaveLayers): front first, front stretch, above
+## first, above stretch.
+func layer_fade() -> Vector4i:
+	return Vector4i(CaveLayers.FIRSTS[values.layer_front_from], CaveLayers.STRETCHES[values.layer_front_stretch],
+		CaveLayers.FIRSTS[values.layer_above_from], CaveLayers.STRETCHES[values.layer_above_stretch])
+
+
+func layer_density() -> float:
+	return CaveLayers.DENSITIES[values.layer_density]
+
+
+func layer_line() -> int:
+	return CaveLayers.LINES[values.layer_line]
+
+
+## How much darker each level under the sea's surface gets, down to black.
+func cut_depth() -> float:
+	return CaveLayers.DEPTH_STEPS[values.cut_depth]
+
+
+## The graphics quality preset the settings match (an index into QUALITIES), the one
+## past them for «Авто», or -1 when they were set by hand to a mix of their own.
+func quality() -> int:
+	if values.auto_quality:
+		return QUALITIES.size()
+	for i in QUALITIES.size():
+		var q: Dictionary = QUALITIES[i]
+		if q.keys().all(func(k: String) -> bool: return values[k] == q[k]):
+			return i
+	return -1
+
+
+## Whether every survival switch is as the game comes (SURVIVAL).
+func survival_on() -> bool:
+	for k: String in SURVIVAL:
+		if get(k) != SURVIVAL[k]:
+			return false
+	return true
+
+
+## The folders' names of the worlds starred in «Загрузить игру» (see favorite_worlds).
+func favorite_worlds() -> Array:
+	return Array(str(values.favorite_worlds).split(",", false))
+
+
+## The bundles switched off for new worlds (a mod's id in the settings stands for all
+## its bundles).
+func mods_off() -> Array:
+	return Mods.expand(Array(str(values.world_mods_off).split(",", false)))
+
+
+## The bundles switched on for new worlds, before their needs are looked at.
+func world_mods_on() -> Array:
+	var off := mods_off()
+	return Mods.all().filter(func(b: String) -> bool: return Mods.mod_of(b) == "core" or not b in off)
+
+
+## The bundles a new world is made with: every bundle found, less the ones switched off
+## on «Новый мир» and the ones left without what they need (see Mods.resolve), in load
+## order.
+func world_mods() -> Array:
+	return Mods.resolve(world_mods_on()).order
+
+
+## The world settings for WorldGen: size, water, mountains, rivers, biomes, caves, relief,
+## climate, cave_shape, landscape, slopes, shores.
+func world_options() -> Dictionary:
+	var out := {}
+	for k in LandLayout.SETTING_KEYS:
+		out[k] = values["world_" + k]
+	return out
+
+
+## Gives `hud` the interface and touch controls sizes of `settings`; whether they changed
+## (the HUD is then to be fitted again). Main calls it as soon as the HUD is made, before
+## the first fit: the main menu takes the HUD's scale, and apply() runs only once a world
+## starts, so the menu came up at «обычный» after every start and every exit from a world.
+static func size_hud(hud: Node, settings: Dictionary) -> bool:
+	if hud.ui_size == settings.ui_size and hud.control_size == settings.control_size:
+		return false
+	hud.ui_size = settings.ui_size
+	hud.control_size = settings.control_size
+	return true
+
+
+func _note(text: String) -> void:
+	if game.hud != null:
+		game.hud.toast(text)
+	else:
+		Journal.info("ui", text)

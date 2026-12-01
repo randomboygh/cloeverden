@@ -11,7 +11,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   fingers and scales around it, the wheel — around the cursor; a finger released over another button is
   forgotten too — `_input`), `src/client/game/markers.gd` (the player's markers; teleport from the «Testing»
   page).
-- Settings: `src/client/settings.gd` (the saved settings and the switches of «Testing»: each module reads its
+- Settings: `src/client/settings.gd`, a chain of parts `settings_base` (tables, fields, readers) ← `settings_store`
+  (load, save, old keys, consents) ← `settings_apply` (`apply`) ← `settings_fullscreen` ← `settings_playtest` (the
+  switches) ← `settings` (the developer's actions); callers preload `settings.gd` (the saved settings and the switches of «Testing»: each module reads its
   values there; «Save» on «Testing» keeps the switches of `TEST_SAVED` in section `test` of `settings.cfg`, loaded
   at the next start, «Defaults» there puts them back and forgets them; «All survival» turns the `SURVIVAL` ones
   at once), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Interface», «Graphics», «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» (the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» ends with the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — level it (a figure drawn on uneven ground digs out

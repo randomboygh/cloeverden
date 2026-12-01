@@ -105,6 +105,11 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 - `src/client/save_game.gd`: Saving the game on this device (see WorldStore for the files).
 - `src/client/settings.gd`: Game settings: what the player can change and keep between runs (time speed, graphics, interface, the world made at the start) and the playtest switches that are not saved (season, weather, time of…
+- `src/client/settings_apply.gd`: Game settings, part 3 (see settings.gd): apply, which pushes every setting into the modules (and the playtest switches to a server), and the changes that apply and save.
+- `src/client/settings_base.gd`: Game settings, part 1 (see settings.gd): the scripts they use, the saved settings with their defaults and tables, the playtest switches' fields, and the readers of the values every later part uses.
+- `src/client/settings_fullscreen.gd`: Game settings, part 4 (see settings.gd): the full screen, on a computer and through the browser's JavaScript.
+- `src/client/settings_playtest.gd`: Game settings, part 5 (see settings.gd): the developer mode and the playtest switches of «Тестирование» (the clock, the weather, the survival switches, cheats on a server).
+- `src/client/settings_store.gd`: Game settings, part 2 (see settings.gd): reading and saving user://settings.cfg (the old keys taken over), the consents, the playtest switches kept by «Сохранить», the language, and the choices for…
 
 ## src/client/ui
 
