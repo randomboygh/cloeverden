@@ -305,7 +305,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		var i := (y + 1) * dy + column
 		var m := c[i]
 		var built := m != AIR and m != WATER and m != LEAVES and not natural.is_empty() \
-				and natural[(y << 8) | col] & WorldData.WILD == 0
+				and natural[(y << WorldData.LAYER_SHIFT) | col] & WorldData.WILD == 0
 		if built:
 			built_from = solid.colors.size()
 		if m == AIR or m == LEAVES:

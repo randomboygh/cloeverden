@@ -34,6 +34,8 @@ const SHIFT := 4
 const MASK := CHUNK - 1
 ## Columns in a chunk: a level of a chunk is this many cells.
 const LAYER := CHUNK * CHUNK
+## log2 of LAYER: the level `y` of a cell's index is `y << LAYER_SHIFT`, then the column `(z & MASK) << SHIFT | (x & MASK)`.
+const LAYER_SHIFT := SHIFT * 2
 ## A column's biome not known (Biomes.NONE; world/ loads no content but materials and
 ## trees, so the number is kept here too).
 const NO_BIOME := 255
@@ -344,7 +346,7 @@ func get_cell(x: int, y: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	if c == null:
 		return Mat.AIR
-	return c.cells[(y << 8) | ((z & MASK) << SHIFT) | (x & MASK)]
+	return c.cells[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)]
 
 
 func set_cell(x: int, y: int, z: int, m: int) -> void:
@@ -354,7 +356,7 @@ func set_cell(x: int, y: int, z: int, m: int) -> void:
 	if c == null or c.final and not track_edits:
 		return
 	var col := ((z & MASK) << SHIFT) | (x & MASK)
-	var i := (y << 8) | col
+	var i := (y << LAYER_SHIFT) | col
 	c.cells[i] = m
 	c.natural[i] = 0
 	var bit := 1 << y
@@ -385,7 +387,7 @@ func set_material(x: int, y: int, z: int, m: int) -> void:
 	var c := chunk_at(x, z)
 	if c == null:
 		return
-	c.cells[(y << 8) | ((z & MASK) << SHIFT) | (x & MASK)] = m
+	c.cells[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] = m
 	_touch(c, x, z)
 
 
@@ -432,7 +434,7 @@ func set_natural(x: int, y: int, z: int, on: bool) -> void:
 	if c == null:
 		return
 	var col := ((z & MASK) << SHIFT) | (x & MASK)
-	c.natural[(y << 8) | col] = WILD if on else 0
+	c.natural[(y << LAYER_SHIFT) | col] = WILD if on else 0
 	c.wild[col] = c.wild[col] & ~(1 << y) | ((1 << y) if on else 0)
 	_touch(c, x, z)
 
@@ -441,7 +443,7 @@ func is_natural(x: int, y: int, z: int) -> bool:
 	if y < 0 or y >= size_y:
 		return false
 	var c := chunk_at(x, z)
-	return c != null and c.natural[(y << 8) | ((z & MASK) << SHIFT) | (x & MASK)] & WILD != 0
+	return c != null and c.natural[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] & WILD != 0
 
 
 ## True when cell x, y, z is the water of a bog (see BOG).
@@ -456,7 +458,7 @@ func murk(x: int, y: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	if c == null:
 		return 0
-	var n := c.natural[(y << 8) | ((z & MASK) << SHIFT) | (x & MASK)]
+	var n := c.natural[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)]
 	return 2 if n & BOG else (1 if n & SWAMP else 0)
 
 
@@ -476,7 +478,7 @@ func sea(x: int, y: int, z: int) -> bool:
 	var c := chunk_at(x, z)
 	if c == null:
 		return false
-	return c.natural[(y << 8) | ((z & MASK) << SHIFT) | (x & MASK)] & SEA_WATER != 0
+	return c.natural[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)] & SEA_WATER != 0
 
 
 ## The masks of column (x, z): air (all levels where no chunk is kept), water, leaves
@@ -567,7 +569,7 @@ func padded(shapes: bool, below: int, x0: int, z0: int, x1: int, z1: int, y0 := 
 				((z & MASK) << SHIFT) | (x & MASK), b - x])
 			x = b
 	for y in range(maxi(y0, 0), mini(y1, size_y)):
-		var base := y << 8
+		var base := y << LAYER_SHIFT
 		for p: Array in parts:
 			var n: int = p[2]
 			if p[0] == null:
@@ -593,7 +595,7 @@ func rebuild_columns() -> void:
 			var lg := 0
 			var wd := 0
 			for y in size_y:
-				var i := (y << 8) | col
+				var i := (y << LAYER_SHIFT) | col
 				var m := c.cells[i]
 				var bit := 1 << y
 				a |= bit if m == Mat.AIR else 0

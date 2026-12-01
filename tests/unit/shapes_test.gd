@@ -10,6 +10,8 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 
 
 func run() -> void:
+	_check(WorldData.LAYER == 1 << WorldData.LAYER_SHIFT and WorldData.MASK == (1 << WorldData.SHIFT) - 1,
+		"the cell index layout (level << LAYER_SHIFT | z << SHIFT | x) matches the chunk size")
 	_test_corners()
 	_test_diagonal_ridge()
 	_test_diagonal_shore()

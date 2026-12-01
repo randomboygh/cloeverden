@@ -108,6 +108,23 @@ static func _problems() -> PackedStringArray:
 static var cells_kept := false
 
 
+## The problems every registry finds in its records (their `check`), in one list for the
+## validator and the tests: a new registry is added here and in `_refresh_registries`.
+static func check_registries() -> PackedStringArray:
+	var out := PackedStringArray()
+	out.append_array(Mat.check())
+	out.append_array(AiRules.check())
+	out.append_array(Trees.check())
+	out.append_array(Bushes.check())
+	out.append_array(Biomes.check())
+	out.append_array(Items.check())
+	out.append_array(Crafting.check())
+	out.append_array(Plants.check())
+	out.append_array(Starts.check())
+	out.append_array(Eras.check())
+	return out
+
+
 static func _refresh_registries(keep_cells := false) -> void:
 	_built = Content.generation
 	if not keep_cells:

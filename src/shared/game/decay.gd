@@ -217,7 +217,7 @@ func _scan() -> void:
 		for j in range(levels.size() - 1, -1, -1):
 			var y := levels[j]
 			var falls_now := false
-			var m: int = c.cells[(y << 8) | col]
+			var m: int = c.cells[(y << WorldData.LAYER_SHIFT) | col]
 			if m < Mat.decays.size() and Mat.decays[m] > 0.0:
 				_job.some = true
 				var n := stages(Mat.decays[m], age, prev)
@@ -267,7 +267,7 @@ func _scan() -> void:
 func _below_lets_fall(c, col: int, y: int) -> bool:
 	if y == 0:
 		return false
-	var under: int = c.cells[((y - 1) << 8) | col]
+	var under: int = c.cells[((y - 1) << WorldData.LAYER_SHIFT) | col]
 	return not Mat.is_solid(under) or _decaying(c, col, y - 1)
 
 
@@ -276,7 +276,7 @@ func _below_lets_fall(c, col: int, y: int) -> bool:
 static func _decaying(c, col: int, y: int) -> bool:
 	if c.wild[col] & (1 << y):
 		return false
-	var m: int = c.cells[(y << 8) | col]
+	var m: int = c.cells[(y << WorldData.LAYER_SHIFT) | col]
 	return m < Mat.decays.size() and Mat.decays[m] > 0.0
 
 
