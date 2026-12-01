@@ -72,7 +72,10 @@ world» menu) and, when needed, `save_root` (their own saves).
 
 ## Main and the modules
 
-`main.gd` only builds the scene and runs the frame; the work lives in modules. A client module gets the Main
+`main.gd` only builds the scene and runs the frame; the work lives in modules. It is a chain of parts
+(`main_base.gd` the scripts and fields ← `main_scene.gd` the interface, materials and 3D scene ← `main_loading.gd`
+the loading's progress ← `main_world.gd` the menu and the ways into a world ← `main_frame.gd` the frame's helpers ←
+`main.gd` `_ready`, the frame, input); callers preload `main.gd`. A client module gets the Main
 node as `game` (`Controls.new(self)`, `ChunkStreamer.new(self)`…) and through it sees its neighbours
 (`game.world`, `game.clock`, `game.settings`). Main does not know the shared modules: they are handed only
 what they need (`Workshop.new(character, placed, rules)`). The rules over the world are held by the session

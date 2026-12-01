@@ -44,7 +44,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 
 | File | Why it matters |
 |---|---|
-| `src/client/main.gd` | builds the scene and all modules, runs the frame; modules get Main as `game` |
+| `src/client/main.gd` (← `main_base`, `main_scene`, `main_loading`, `main_world`, `main_frame`) | builds the scene and all modules, runs the frame; modules get Main as `game` |
 | `src/shared/content/content.gd` | the mods' data: the schemas of all kinds (`content_schema.gd`), reading and checking fields (`content_fields.gd`), mods and bundles on disk, dependencies (`content_mods.gd`), loading a set and patches |
 | `src/shared/content/materials.gd`, `items.gd` | the most used registries (over 40 dependent files, `python3 tools/doc_index.py uses <path>`) |
 | `src/shared/world/world_data.gd` | the world, its cells and shapes (over 50 dependents) |

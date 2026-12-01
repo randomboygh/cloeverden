@@ -1,0 +1,221 @@
+extends "res://src/client/main_base.gd"
+## The game's scene, part 2 (see main.gd): the interface, the materials and meshes the
+## views draw with, and the 3D scene built around the world.
+
+
+## The 3D scene, inside the view's SubViewport, and the snowdrifts of every chunk,
+## shown with the snow cover.
+var world_root: Node3D
+var drifts_root: Node3D
+var atlas: Texture2D
+var world_mat: ShaderMaterial
+## The world shader for low things (chests, workbenches, campfires, things on the
+## ground, snow drifts): the player's silhouette does not show behind them.
+var low_mat: ShaderMaterial
+var water_mat: ShaderMaterial
+var grass_mat: ShaderMaterial
+var leaves_mat: ShaderMaterial
+var leaf_shadow_mat: ShaderMaterial
+var bush_mat: ShaderMaterial
+var grass_mesh: ArrayMesh
+var clump_mesh: ArrayMesh
+var disc_mesh: ArrayMesh
+var bush_mesh: ArrayMesh
+var drift_mesh: ArrayMesh
+## The trees drawn in 3D (TreeVolumes, tree_volume.gdshader): their crowns,
+## their wood (its TUBES copy, its outline the next pass) and their shadows (its CASTER copy).
+var volume_mat: ShaderMaterial
+var volume_wood_mat: ShaderMaterial
+var volume_caster_mat: ShaderMaterial
+
+
+# --- Setup -----------------------------------------------------------------
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	# The interface keeps running while the pause menu stops the game.
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	hud = Hud.new()
+	hud.game = self
+	layer.add_child(hud)
+	hud.set_touch(controls.touch)
+	SettingsScript.size_hud(hud, settings.values)
+	var over := CanvasLayer.new()
+	over.layer = layer.layer
+	over.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(over)
+	death_screen = DeathScreen.new(self)
+	over.add_child(death_screen)
+	draw_census = DrawCensus.new(self)
+	add_child(draw_census)
+	render_toggles = RenderToggles.new(self)
+	add_child(render_toggles)
+	freeze_log = FreezeLog.new(self)
+	add_child(freeze_log)
+	# The buttons' hints over everything, the main menu too (with a mouse).
+	var tips := CanvasLayer.new()
+	tips.layer = 3
+	tips.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(tips)
+	tips.add_child(ButtonTips.new(self))
+
+
+func _build_materials() -> void:
+	atlas = PixelTextures.build_atlas()
+	PixelTextures.set_global("terrain_atlas", atlas)
+	hud.set_block_icons(atlas, PixelTextures.TILE, PixelTextures.TILES)
+	PixelTextures.set_global("cloud_noise", PixelTextures.build_cloud_noise())
+	world_mat = _material(WorldShader)
+	var shapes := PackedInt32Array()
+	var bits := PackedInt32Array()
+	var most := PixelTextures.MOST_MATERIALS
+	shapes.resize(most)
+	bits.resize(most)
+	for m in mini(Mat.COUNT, most):
+		shapes[m] = Mat.corner_shape[m]
+		bits[m] = Mat.shader_bits[m]
+	# The barks of the trees are materials to the shader too, like the log; both clear
+	# round the player like crowns (TRUNK in world.gdshader).
+	if Mat.LOG >= 0 and Mat.LOG < most:
+		bits[Mat.LOG] |= Mat.TRUNK
+	for m in range(Mat.COUNT, mini(PixelTextures.material_count(), most)):
+		shapes[m] = Mat.corner_shape[Mat.LOG] if Mat.LOG >= 0 else 0
+		bits[m] = Mat.shader_bits[Mat.LOG] | Mat.TRUNK if Mat.LOG >= 0 else 0
+	world_mat.set_shader_parameter("corner_shapes", shapes)
+	world_mat.set_shader_parameter("material_bits", bits)
+	low_mat = _material(low_variant(WorldShader))
+	low_mat.set_shader_parameter("corner_shapes", shapes)
+	low_mat.set_shader_parameter("material_bits", bits)
+	water_mat = _material(WaterShader)
+	grass_mat = _material(GrassShader)
+	grass_mat.set_shader_parameter("plant_texture", PixelTextures.build_plants())
+	grass_mat.set_shader_parameter("plant_count", float(PixelTextures.PLANTS + Plants.custom_frames()))
+	leaves_mat = _material(LeavesShader)
+	var clumps := PixelTextures.build_clumps()
+	leaves_mat.set_shader_parameter("clump_texture", clumps)
+	leaves_mat.set_shader_parameter("row_reach", PixelTextures.row_reach(clumps.get_image(), PixelTextures.CLUMP))
+	leaves_mat.set_shader_parameter("clump_size", Foliage.CLUMP_SIZE)
+	leaves_mat.set_shader_parameter("clump_rows", PixelTextures.CLUMP_ROWS)
+	leaves_mat.set_shader_parameter("branch_row", PixelTextures.BRANCH_ROW)
+	var blossoms := PackedVector3Array()
+	blossoms.resize(Trees.BLOSSOMS + 1)
+	for s: Dictionary in Trees.SPECIES:
+		if s.blossom_slot > 0:
+			var c: Color = s.blossom
+			blossoms[s.blossom_slot] = Vector3(c.r, c.g, c.b)
+	leaves_mat.set_shader_parameter("blossom_colors", blossoms)
+	leaf_shadow_mat = _material(LeafShadowShader)
+	# Bushes take the shade of their own shadow at their foot, which sets them on the
+	# ground; the crowns skip that pass (see leaves.gdshader).
+	var bush_shader := low_variant(LeavesShader)
+	bush_shader.code = bush_shader.code.replace(", shadows_disabled", "") \
+		.replace("const bool LOW_PLANT = false;", "const bool LOW_PLANT = true;")
+	bush_mat = _material(bush_shader)
+	bush_mat.set_shader_parameter("clump_texture", PixelTextures.build_bush_clumps(Foliage.BUSH_CLUMP))
+	bush_mat.set_shader_parameter("clump_size", Foliage.BUSH_CLUMP / 16.0)
+	bush_mat.set_shader_parameter("clump_rows", PixelTextures.BUSH_ROWS)
+	bush_mat.set_shader_parameter("branch_row", PixelTextures.BUSH_TWIG_ROW)
+	var berry_colors := PackedVector3Array()
+	for b: Dictionary in Bushes.TYPES:
+		var c: Color = b.berries
+		berry_colors.append(Vector3(c.r, c.g, c.b))
+	bush_mat.set_shader_parameter("berry_colors", berry_colors)
+	grass_mesh = Foliage.plant_mesh(Foliage.PLANT_W, Foliage.PLANT_H)
+	clump_mesh = Foliage.quad_mesh(Foliage.CLUMP_SIZE, true)
+	disc_mesh = Foliage.disc_mesh(Foliage.SHADOW_DISC)
+	bush_mesh = Foliage.quad_mesh(Foliage.BUSH_CLUMP / 16.0, true)
+	drift_mesh = Drifts.mound_mesh()
+	volume_mat = _material(TreeVolumeShader)
+	volume_wood_mat = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES"]))
+	volume_wood_mat.next_pass = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES", "OUTLINE"]))
+	volume_caster_mat = _material(TreeVolumes.caster(TreeVolumeShader))
+	# Their drawings are read now.
+	TreeVolumes.use_materials([volume_mat, volume_wood_mat, volume_caster_mat])
+
+
+## A copy of `shader` (world or leaves, which mark what they draw as solid or as a
+## crown in the stencil buffer) that marks it low (2), so the player's silhouette
+## (sprite_xray) does not show behind it.
+static func low_variant(shader: Shader) -> Shader:
+	var low := Shader.new()
+	low.code = shader.code.replace("stencil_mode write, compare_always, 1;", "stencil_mode write, compare_always, 2;") \
+		.replace("stencil_mode write, compare_always, 3;", "stencil_mode write, compare_always, 2;")
+	return low
+
+
+func _material(shader: Shader) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	return m
+
+
+func _build_scene() -> void:
+	sky.build(world_root)
+	view.build_camera()
+	sound.build(world_root)
+
+	drifts_root = Node3D.new()
+	drifts_root.visible = false
+	world_root.add_child(drifts_root)
+	player = PlayerScript.new()
+	player.body.world = world
+	player.body.clock = clock
+	character.body = player.body
+	world_root.add_child(player)
+	# A guess from the laid-out columns; the exact spot is found once the ground is made.
+	player.position = (Vector3(gen.spawn_guess) + Vector3(0.5, 0.0, 0.5)) * CELL
+	view.look_at_player()
+
+	tracks = TracksScript.new()
+	tracks.world = world
+	world_root.add_child(tracks)
+
+	creatures = CreaturesScript.new()
+	creatures.tracks = tracks
+	creatures.world = world
+	creatures.perf = hud.perf
+	world_root.add_child(creatures)
+	ice_view = IceViewScript.new()
+	ice_view.game = self
+	world_root.add_child(ice_view)
+	ai_debug = AiDebugScript.new()
+	ai_debug.game = self
+	world_root.add_child(ai_debug)
+	others = OthersScript.new()
+	others.game = self
+	others.perf = hud.perf
+	world_root.add_child(others)
+	sign_labels = SignLabelsScript.new()
+	sign_labels.game = self
+	world_root.add_child(sign_labels)
+	sign_labels.watch(placed)
+	boats = BoatsScript.new()
+	boats.game = self
+	world_root.add_child(boats)
+	player.perf = hud.perf
+
+	effects = EffectsScript.new()
+	effects.world = world
+	effects.perf = hud.perf
+	world_root.add_child(effects)
+	effects.air = AirEffectsScript.new(self, effects)
+	effects.add_child(effects.air)
+	effects.water = WaterEffectsScript.new(self, effects)
+	effects.add_child(effects.water)
+	effects.nature = NatureEffectsScript.new(self, effects)
+	effects.add_child(effects.nature)
+	effects.trees = TreeHitsScript.new(self, effects)
+	effects.add_child(effects.trees)
+	fire_shadows = FireShadowsScript.new()
+	fire_shadows.game = self
+	world_root.add_child(fire_shadows)
+	sun_rays = SunRaysScript.new()
+	sun_rays.game = self
+	world_root.add_child(sun_rays)
+	cursor = CursorScript.new()
+	cursor.world = world
+	world_root.add_child(cursor)
+	world_root.add_child(LandView.new(self))
+	plan_view = PlanView.new(self)
+	world_root.add_child(plan_view)
