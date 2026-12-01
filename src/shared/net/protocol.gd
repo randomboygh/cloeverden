@@ -13,7 +13,8 @@ extends RefCounted
 ## it is HELLO, and nothing else is read until the server has welcomed the player.
 
 ## The protocol's version: a client and a server of different versions do not play.
-const VERSION := 2
+## 3: the client says PING when it has said nothing for a while (2026-11-27 audit NET-14).
+const VERSION := 3
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "SURVIVIUM_PASSWORD"
@@ -23,6 +24,16 @@ const PORT := 7777
 ## The close code of a server going over to another world (server_main.renew): the game
 ## joins it again by itself.
 const CLOSE_RENEW := 4010
+## The close codes of a connection the server heard nothing from for DEAD_AFTER seconds,
+## and of one too slow to take what the server sends (its buffer full, audit NET-1): the
+## game joins again by itself, as after a connection lost.
+const CLOSE_SILENT := 4004
+const CLOSE_SLOW := 4005
+## Seconds of silence after which either side takes a connection for dead (a phone gone
+## off the network, a page hidden), and seconds a client says nothing before it says
+## PING: the server sends its clock four times a second, so it is never this quiet.
+const DEAD_AFTER := 20.0
+const PING_EVERY := 5.0
 ## The file CI writes the build's version into (tools/build_info.py); "dev" without it.
 const BUILD_INFO := "res://build_info.json"
 
@@ -451,6 +462,8 @@ const MODS := "mods"
 const RULES := "rules"
 ## The client leaves on purpose: [] (the server lets the character linger a while less).
 const BYE := "bye"
+## The client is still there: [], when it has sent nothing for PING_EVERY seconds.
+const PING := "ping"
 ## The server puts the player out: [why] (words for the player); then it closes.
 const KICK := "kick"
 

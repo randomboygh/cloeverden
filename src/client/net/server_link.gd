@@ -30,6 +30,9 @@ const JOIN_WAIT := 15.0
 ## back, and between two tries to join it again.
 const REJOIN_WAIT := 60.0
 const REJOIN_EVERY := 2.0
+## Seconds a game whose connection was lost tries to join again (the character waits
+## Server.LINGER for its key).
+const REJOIN_LOST := 30.0
 
 ## The bundles a server far away plays with, when they are not the ones loaded: the
 ## scene is started again with them (decision 153, 5А).
@@ -62,6 +65,8 @@ static var host_error := ""
 static var show_host := false
 ## Until when (msec) a server going over to another world is tried again.
 static var rejoin_until := 0
+## What the loading screen says meanwhile.
+static var rejoin_text := "[the_server_is_moving_to_n2]"
 
 ## The Main node.
 var game
@@ -283,6 +288,7 @@ func _on_welcome(v: Variant) -> void:
 		return
 	welcome = v
 	rejoin_until = 0
+	socket.watch()
 	mods_tries = 0
 	if game.bot == null:
 		ServerList.remember(join_url, str(v.get("key", "")), str(v.get("title", "")))
@@ -344,11 +350,23 @@ func _on_socket_closed(code: int, reason: String) -> void:
 		# The server goes over to another world: in again once it is up.
 		Journal.info("net", "the server goes over to another world: joining again")
 		rejoin_until = Time.get_ticks_msec() + int(REJOIN_WAIT * 1000.0)
+		rejoin_text = "[the_server_is_moving_to_n2]"
 		if game.hud != null:
 			game.hud.set_loading("[the_server_is_moving_to_n2]")
 		game.restart.call_deferred()
 		return
 	if server_stopping():
+		return
+	if not welcome.is_empty() and hosted == null and lost(code):
+		# The connection dropped while playing (a phone between networks, a page hidden
+		# too long, a link too slow): in again with the key, while the character waits
+		# for it (2026-11-27 audit NET-14).
+		Journal.info("net", "the connection to the server was lost (%d): joining again" % code)
+		rejoin_until = Time.get_ticks_msec() + int(REJOIN_LOST * 1000.0)
+		rejoin_text = "[connection_lost_reconnecting]"
+		if game.hud != null:
+			game.hud.set_loading("[connection_lost_reconnecting]")
+		game.restart.call_deferred()
 		return
 	if mod_fetch != null and mod_fetch.state in ["list", "ask", "files"]:
 		mod_fetch.stop()
@@ -361,6 +379,13 @@ func _on_socket_closed(code: int, reason: String) -> void:
 			game.hud.set_loading(join_error)
 		if game.menu != null:
 			game.menu.join_failed(join_error)
+
+
+## Whether a socket closed with `code` was lost rather than closed on purpose: no code
+## (gone, or given up by Socket), a browser's "abnormal closure", or the server's
+## closes for silence and slowness.
+static func lost(code: int) -> bool:
+	return code < 0 or code == 1006 or code in [Protocol.CLOSE_SILENT, Protocol.CLOSE_SLOW]
 
 
 ## Waits for the server's welcome under the loading screen, taking the server's mods'
@@ -389,8 +414,9 @@ func wait_welcome() -> bool:
 		if not game.is_inside_tree():
 			return false
 	if join_error != "" and Time.get_ticks_msec() < rejoin_until:
-		# The server is making its other world: tried again a little later.
-		game.hud.set_loading("[the_server_is_moving_to_n2]")
+		# The server is making its other world, or the connection was lost: tried again
+		# a little later.
+		game.hud.set_loading(rejoin_text)
 		await game.get_tree().create_timer(REJOIN_EVERY).timeout
 		if game.is_inside_tree():
 			game.restart()

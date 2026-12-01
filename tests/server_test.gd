@@ -154,6 +154,7 @@ func _run() -> void:
 	await _run_late_events()
 	await _run_rejoin()
 	await _run_rejoin_copy()
+	await _run_slow_and_silent()
 	await _run_game_joins()
 	await _run_game_leaves()
 	await _run_goodbye()
@@ -323,6 +324,48 @@ func _run_rejoin_copy() -> void:
 		record = bytes_to_var(chunk_events[0][1][2].decompress(chunk_events[0][1][1], FileAccess.COMPRESSION_ZSTD))
 	_check(record is Dictionary and record.get("key") == chunk_events[0][1][0] and server.session.world.can_unpack(record),
 		"the chunks round the body come to a player over a socket, each a record of the world (%d)" % chunk_events.size())
+
+
+func _run_slow_and_silent() -> void:
+	# A player who sends nothing only pings and stays; one heard nothing from is put out,
+	# the character waiting for the key (2026-11-27 audit NET-14).
+	for b: Bot in [borya, back]:
+		b.socket.ping_every = 0.3
+		b.socket.watch()
+	await _wait(0.6)
+	net.dead_after = 2.0
+	await _wait(4.0)
+	_check(net.online() == 2, "players who only ping stay (%d online)" % net.online())
+	sockets.erase(back.socket)
+	_check(await _until(func() -> bool: return net.online() == 1, 8.0) and net.accounts.has(w.key)
+		and net.accounts[w.key].peer == null and server.session.players.size() == 2,
+		"one heard nothing from is put out, the character waits for the key")
+	_check(net.security_log.any(func(e: Dictionary) -> bool: return e.what == "silent"), "the host's security log says why")
+	net.dead_after = Protocol.DEAD_AFTER
+	# A slow link: while much waits to go out, only what changed goes, the world's
+	# stream (chunks, snapshots) waits (audit NET-1).
+	net.stream_room = 0
+	back = _bot("Аня", w.key)
+	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("ok") == true, "the player comes back")
+	await _wait(1.0)
+	_check(back.of(Protocol.CLOCK).size() > 1 and back.of(Protocol.YOU).size() >= 1 and back.of(Protocol.CHUNK).is_empty()
+		and back.of(Protocol.SNAP).is_empty() and back.of(Protocol.PEOPLE).is_empty(),
+		"a connection with no room gets the clock and what changed, not the world's stream: %d chunks, %d snapshots"
+		% [back.of(Protocol.CHUNK).size(), back.of(Protocol.SNAP).size()])
+	net.stream_room = Server.STREAM_ROOM
+	_check(await _until(func() -> bool: return back.of(Protocol.CHUNK).size() > 2 and back.of(Protocol.SNAP).size() > 0),
+		"with room again the stream goes on")
+	# A frame the connection cannot take: closed as too slow (the game joins again).
+	var a = net.accounts[w.key]
+	a.peer.room = 1
+	_check(await _until(func() -> bool: return back.socket.ended) and back.socket.close_code == Protocol.CLOSE_SLOW
+		and ServerLink.lost(back.socket.close_code),
+		"a connection that cannot take a frame is closed as too slow (%d)" % back.socket.close_code)
+	_check(await _until(func() -> bool: return net.online() == 1) and net.accounts.has(w.key), "and the character waits")
+	back = _bot("Аня", w.key)
+	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("ok") == true
+		and await _until(func() -> bool: return back.of(Protocol.CHUNK).size() > 2), "and comes back with the world")
+	back.socket.watch()
 
 
 func _run_game_joins() -> void:

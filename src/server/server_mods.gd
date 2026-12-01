@@ -111,7 +111,7 @@ func _mods_asked(peer: Peer, msg: Array) -> bool:
 	if msg[0] == Protocol.MOD_LIST:
 		var list := content.list_msg(peer.feed)
 		if not list.is_empty():
-			peer.ws.put_packet(list)
+			_put(peer, list)
 	elif not msg[1] is Array or msg[1].size() != 1 or not content.ask(peer.feed, msg[1][0]):
 		flag(peer.account, "malformed", "mod files asked for the wrong way", 1)
 	return true

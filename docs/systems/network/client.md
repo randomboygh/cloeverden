@@ -24,8 +24,12 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `Connection`'s transport (`net`; the replies come later, through `Reply.then`), `open(ws://…)`, `hello(name,
   key, password)` — the first request (what is sent before opening waits in a queue), `poll()` every frame
   (`opened`, incoming into `net.receive`, `closed(code, reason)` and `ended` / `close_code` / `close_reason`:
-  −1 and "" — the link is lost or there is no server), `leave()` — `bye` and closing. The game itself plays
-  through it (`game.link.join_url`) and the `server_test` bots enter by it.
+  −1 and "" — the link is lost or there is no server), `leave()` — `bye` and closing. Once `watch()`ed (the welcome
+  came, `ServerLink._on_welcome`) it sends `ping` after `Protocol.PING_EVERY` 5 s of its own silence and takes the
+  link for lost (`closed(-1)`) after `DEAD_AFTER` 20 s of the server's. A link lost while playing (`ServerLink.lost`:
+  no code, 1006, the server's 4004 silent or 4005 too slow) is joined again by itself with the key for `REJOIN_LOST`
+  30 s under «Связь потеряна, подключаемся снова…», the way a server's world move (`CLOSE_RENEW`) is (2026-11-27
+  audit NET-14). The game itself plays through it (`game.link.join_url`) and the `server_test` bots enter by it.
 - `src/client/net/updates.gd` — a newer build for «What's new»: a build of main (not `dev`, not a PR's `+pr`)
   asks for `latest.json` beside the web build (`tools/build_info.py --latest`) `WAIT` 3 s after the menu shows,
   once a run, quietly offline; a build whose PR merged later than this one's is newer (`latest`, signal `found`:

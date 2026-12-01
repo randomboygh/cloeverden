@@ -50,8 +50,9 @@ func poll() -> void:
 		peer.ws = WebSocketPeer.new()
 		peer.ws.inbound_buffer_size = INBOUND
 		peer.ws.outbound_buffer_size = BUFFER
-		peer.ws.max_queued_packets = 1024
+		peer.ws.max_queued_packets = QUEUED_MAX
 		peer.since = now
+		peer.heard_at = now
 		if peer.ws.accept_stream(stream) == OK:
 			peers.append(peer)
 	for peer in peers.duplicate():
@@ -61,13 +62,15 @@ func poll() -> void:
 		# What came before a close (a goodbye) is read still.
 		while ws.get_available_packet_count() > 0:
 			var bytes := ws.get_packet()
+			peer.heard_at = now
 			if _within_rate(peer, now):
 				_take(peer, bytes)
 		if peer.feed != null and state == WebSocketPeer.STATE_OPEN and peer.close_code == 0:
 			if not peer.feed.queue.is_empty():
 				peer.fetched_at = now
 			for b in content.pieces(peer.feed, now, ws.get_current_outbound_buffered_amount()):
-				ws.put_packet(b)
+				if not _put(peer, b):
+					break
 			if content.changed != "":
 				_say("mods: %s is not the file it was at the last reload: `reload` reads the mods' data again" % content.changed)
 				content.changed = ""
@@ -82,6 +85,20 @@ func poll() -> void:
 				if peer.account == null and peer.close_code == 0 and (now - peer.since > (FETCH_WAIT if peer.fetching else HELLO_WAIT)
 						or peer.fetching and now - peer.fetched_at > FETCH_IDLE):
 					ws.close(CLOSE_REFUSED, "hello first")
+				# A player heard nothing from for so long is gone (a phone off the network,
+				# a page hidden): the character starts to linger now, not when the OS
+				# gives up on the socket minutes later (2026-11-27 audit NET-14).
+				elif peer.account != null and peer.close_code == 0 and now - peer.heard_at > dead_after:
+					var a: Account = peer.account
+					flag(a, "silent", "nothing heard for %d s: closed" % int(now - peer.heard_at), 1)
+					_say("%s (%d): nothing heard for %d s, connection closed" % [a.name, a.id, int(now - peer.heard_at)])
+					peer.close_now(CLOSE_SILENT, "[connection_silent]")
+			WebSocketPeer.STATE_CLOSING:
+				# A peer that reads nothing never answers the close: dropped without one.
+				if peer.closing_at < 0.0:
+					peer.closing_at = now
+				elif now - peer.closing_at > CLOSE_GRACE:
+					ws.close(-1)
 			WebSocketPeer.STATE_CONNECTING:
 				if now - peer.since > HANDSHAKE_WAIT:
 					ws.close(CLOSE_REFUSED, "hello first")
@@ -93,7 +110,8 @@ func poll() -> void:
 			_forget(a, "[the_character_of_s_left]")
 
 ## Sends each player the events of the tick; the rules of play to all when they changed
-## (Protocol.RULES).
+## (Protocol.RULES). The world is streamed to a player only while little waits to go out
+## to them (stream_room, 2026-11-27 audit NET-1).
 func flush() -> void:
 	if session != null and session.rules != null:
 		var d: Dictionary = session.rules.to_dict()
@@ -104,8 +122,10 @@ func flush() -> void:
 	for key in accounts:
 		var a: Account = accounts[key]
 		if a.peer != null and a.peer.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
-			for b in a.link.flush():
-				a.peer.ws.put_packet(b)
+			var room := maxi(0, stream_room - a.peer.ws.get_current_outbound_buffered_amount())
+			for b in a.link.flush(room):
+				if not _put(a.peer, b):
+					break
 		elif a.peer == null:
 			# Lingering without a connection, or a bot: nothing piles up (rejoin sends it all).
 			a.link.drop_events()

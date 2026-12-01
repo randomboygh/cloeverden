@@ -17,6 +17,7 @@ const RemoteGen := preload("res://src/client/net/remote_gen.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const Bot := preload("res://src/client/input/bot.gd")
+const Socket := preload("res://src/client/net/socket.gd")
 
 
 func run() -> void:
@@ -28,6 +29,47 @@ func run() -> void:
 	_test_felled_tree()
 	_test_playtest()
 	_test_glide()
+	_test_socket_silence()
+
+
+## A client welcomed says PING when it has sent nothing for a while, and takes a server it
+## hears nothing from for a while for lost: `closed` with -1, which the game joins again
+## after (2026-11-27 audit NET-14).
+func _test_socket_silence() -> void:
+	var tcp := TCPServer.new()
+	if tcp.listen(7796, "127.0.0.1") != OK:
+		_check(false, "the test's quiet server listens")
+		return
+	var sock := Socket.new()
+	sock.ping_every = 0.2
+	sock.dead_after = 0.8
+	var codes: Array = []
+	sock.closed.connect(func(code: int, _why: String) -> void: codes.append(code))
+	sock.open("ws://127.0.0.1:7796")
+	var peer: WebSocketPeer = null
+	var heard: Array = []
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 4000 and not sock.ended:
+		if peer == null and tcp.is_connection_available():
+			peer = WebSocketPeer.new()
+			peer.accept_stream(tcp.take_connection())
+		if peer != null:
+			peer.poll()
+			while peer.get_available_packet_count() > 0:
+				heard.append(Protocol.decode(peer.get_packet()))
+		sock.poll()
+		if sock._open and not sock.watching:
+			sock.watch()
+		OS.delay_msec(10)
+	_check(heard.any(func(m: Array) -> bool: return m == [Protocol.PING, []]), "a quiet client pings: %s" % [heard])
+	_check(sock.ended and codes == [-1] and sock.close_code == -1 and Time.get_ticks_msec() - t0 < 3000,
+		"a server heard nothing from is taken for lost: %s" % [codes])
+	_check(ServerLink.lost(-1) and ServerLink.lost(1006) and ServerLink.lost(Protocol.CLOSE_SILENT)
+		and ServerLink.lost(Protocol.CLOSE_SLOW) and not ServerLink.lost(1000) and not ServerLink.lost(4001),
+		"the game joins again after a connection lost, not after a goodbye or a kick")
+	if peer != null:
+		peer.close()
+	tcp.stop()
 
 
 ## Over a socket the animals glide between the server's snapshots; a far one is put

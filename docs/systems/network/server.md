@@ -77,9 +77,18 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the start point `teleport` → the event `teleport`, home) or finds it by the key (the same link from another
   device — the old one is closed with code 4002); the reply to `hello` goes **before** the entry events (the
   client learns who it is before the copies fill), to any other request the events go before the reply, as
-  through the loop (`link.flush(false)`: what the request changed, without searching the zone for chunks to send or
-  forget, which only the frame's flush does, audit NET-3); `input` and requests — to the link; `flush()` after the
-  tick — events to everyone. If the
+  through the loop (`link.flush(0)`: what the request changed, without the world's stream and without searching the
+  zone for chunks to send or forget, which only the frame's flush does, audit NET-3); `input` and requests — to the
+  link; `flush()` after the tick — events to everyone. Every frame
+  goes out through `_put`, which checks the buffer and `put_packet`: a frame the link cannot take (its 4 MB full)
+  means a part of the world is lost for good, so the link is closed with `CLOSE_SLOW` 4005 and the game joins
+  again (a log entry `slow`). While more than `STREAM_ROOM` 256 KB wait to go out to a player, `flush` gives
+  `PlayerLink.flush(room)` no room: new chunks, the animals' and the people's snapshots wait, what changed (the bag,
+  cells, props, the clock) goes; the chunks take the room by their bytes, so a phone on mobile data gets them at
+  its link's pace (2026-11-27 audit NET-1). A player heard nothing from for `Protocol.DEAD_AFTER` 20 s (the
+  client sends `ping` after `PING_EVERY` 5 s of its own silence) is closed with `CLOSE_SILENT` 4004 (a log entry
+  `silent`), so a phone gone off the network starts its `LINGER` now, not minutes later; a link that does not
+  answer a close within `CLOSE_GRACE` 3 s is dropped without one (audit NET-14). If the
   link breaks, the character waits `LINGER` 30 s (also after `bye`; on one's own land or one's team's — not at
   all: `linger_of`, `Territory.at_home`, the step Т4), then `leave()` from the session; its record as it left is
   kept for the next snapshot (`store.leave(a)`), which comes `ServerStore.SOON` 3 s after the save before at the
