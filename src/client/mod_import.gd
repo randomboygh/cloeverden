@@ -15,6 +15,7 @@ extends RefCounted
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 
 
 ## Whether a zip of mods can be picked here: a phone with a folder for its own mods and
@@ -26,11 +27,8 @@ static func can_pick() -> bool:
 ## Opens the system's file picker for a zip; `done` gets what unpack made of the one picked
 ## (nothing is called when the picker is left).
 static func pick(done: Callable) -> void:
-	DisplayServer.file_dialog_show(Lang.t("[import_mods_from_a_zip]"), "", "", false,
-		DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, PackedStringArray(["*.zip;ZIP;application/zip"]),
-		func(ok: bool, paths: PackedStringArray, _filter: int) -> void:
-			if ok and not paths.is_empty():
-				done.call(unpack(paths[0], ModFiles.extra_dir)))
+	SystemFileDialog.show(Lang.t("[import_mods_from_a_zip]"), "", false, PackedStringArray(["*.zip;ZIP;application/zip"]),
+		func(path: String) -> void: done.call(unpack(path, ModFiles.extra_dir)))
 
 
 ## Unpacks the zip at `path` into the mods' folder `into` (see the top, ModZip.unpack_bytes):
@@ -63,15 +61,12 @@ static func offer(bytes: PackedByteArray, name: String, done: Callable) -> void:
 		JavaScriptBridge.download_buffer(bytes, name, "application/zip")
 		done.call(name)
 		return
-	DisplayServer.file_dialog_show(Lang.t("[editor_export_zip]"), "", name, false,
-		DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, PackedStringArray(["*.zip;ZIP;application/zip"]),
-		func(ok: bool, paths: PackedStringArray, _filter: int) -> void:
-			if not ok or paths.is_empty():
-				return
-			var f := FileAccess.open(paths[0], FileAccess.WRITE)
+	SystemFileDialog.show(Lang.t("[editor_export_zip]"), name, true, PackedStringArray(["*.zip;ZIP;application/zip"]),
+		func(path: String) -> void:
+			var f := FileAccess.open(path, FileAccess.WRITE)
 			if f == null:
 				done.call("")
 				return
 			f.store_buffer(bytes)
 			f.close()
-			done.call(paths[0].uri_decode().get_file()))
+			done.call(path.uri_decode().get_file()))

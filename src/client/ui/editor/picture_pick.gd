@@ -6,6 +6,7 @@ extends RefCounted
 ## when the picker is left. What the bytes are is the caller's to check (ModFiles.may_be).
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 
 ## The page's part in the browser: a hidden file input opened at a tap, the file read as
 ## base64 and given back to `done` (a callback of the game).
@@ -51,12 +52,9 @@ static func pick(done: Callable, zip := false) -> void:
 			JavaScriptBridge.get_interface("survivium_pick").done = _callback
 		JavaScriptBridge.eval("window.survivium_pick.open('%s');" % (".zip,application/zip" if zip else "image/png"), true)
 		return
-	DisplayServer.file_dialog_show(Lang.t("[editor_import_zip]" if zip else "[editor_pick_png]"), "", "", false,
-		DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+	SystemFileDialog.show(Lang.t("[editor_import_zip]" if zip else "[editor_pick_png]"), "", false,
 		PackedStringArray(["*.zip;ZIP;application/zip"] if zip else ["*.png;PNG;image/png"]),
-		func(ok: bool, paths: PackedStringArray, _filter: int) -> void:
-			if ok and not paths.is_empty():
-				done.call(FileAccess.get_file_as_bytes(paths[0]), paths[0].uri_decode().get_file()))
+		func(path: String) -> void: done.call(FileAccess.get_file_as_bytes(path), path.uri_decode().get_file()))
 
 
 ## The page read a file: [name, base64 of its bytes].

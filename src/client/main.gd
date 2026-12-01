@@ -110,6 +110,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
+const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")
 const WorldShader := preload("res://shaders/world.gdshader")
@@ -237,6 +238,8 @@ var draw_census: DrawCensus
 var render_toggles: RenderToggles
 ## Marks what the game did for the freezes' log, and shows the log («Отладка»).
 var freeze_log: FreezeLog
+## Keeps the GUI from a control removed under a finger (TouchGuard).
+var touch_guard := TouchGuard.new()
 ## The 3D scene, inside the view's SubViewport, and the snowdrifts of every chunk,
 ## shown with the snow cover.
 var world_root: Node3D
@@ -961,12 +964,12 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if sound == null:
-		return
-	sound.input(event)
-	if view != null:
-		view.wake(event)
-	controls.input(event)
+	if sound != null:
+		sound.input(event)
+		if view != null:
+			view.wake(event)
+		controls.input(event)
+	touch_guard.input(event, get_viewport())
 
 
 func _unhandled_input(event: InputEvent) -> void:
