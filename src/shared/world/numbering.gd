@@ -81,16 +81,12 @@ static func maps(numbering: Dictionary) -> Dictionary:
 
 
 ## Puts chunk record `d` (WorldGen.pack) numbered by `maps` (see maps) into the
-## loaded order, in place.
-static func translate(d: Dictionary, m: Dictionary) -> void:
+## loaded order, in place; with `cells` false all but its cells, which are chunk-sized
+## work (16·16·48 cells): the generator does them a few levels a step (translate_cells).
+static func translate(d: Dictionary, m: Dictionary, cells := true) -> void:
 	var mats: PackedInt32Array = m.get("materials", PackedInt32Array())
-	if not mats.is_empty() and d.get("cells") is PackedByteArray:
-		var cells: PackedByteArray = d.cells
-		var n := mats.size()
-		for i in cells.size():
-			var c := cells[i]
-			cells[i] = mats[c] if c < n else Mat.STONE
-		d.cells = cells
+	if cells and not mats.is_empty() and d.get("cells") is PackedByteArray:
+		translate_cells(d, mats, 0, d.cells.size())
 	var biomes: PackedInt32Array = m.get("biomes", PackedInt32Array())
 	if not biomes.is_empty() and d.get("biome") is PackedByteArray:
 		var cols: PackedByteArray = d.biome
@@ -180,3 +176,14 @@ static func _same(a: Dictionary, b: Dictionary) -> bool:
 		if a.get(kind) != b.get(kind):
 			return false
 	return true
+
+
+## Puts cells `from`..`to` of chunk record `d` into the loaded order by material map
+## `mats` (saved number -> loaded one; one past its end becomes stone), in place.
+static func translate_cells(d: Dictionary, mats: PackedInt32Array, from: int, to: int) -> void:
+	var cells: PackedByteArray = d.cells
+	var n := mats.size()
+	for i in range(from, mini(to, cells.size())):
+		var c := cells[i]
+		cells[i] = mats[c] if c < n else Mat.STONE
+	d.cells = cells

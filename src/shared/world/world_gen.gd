@@ -132,6 +132,11 @@ class Job extends RefCounted:
 	## The trees of a saved chunk grown before their species were drawn as they are now
 	## (WorldCells.TREE_LOOKS, see pack_chunk), grown again its last steps: [column, species].
 	var regrow: Array = []
+	## The map of a saved chunk's materials into the loaded order (empty when they agree)
+	## and the first steps it takes, REMAP_LEVELS levels of cells a step, before the chunk
+	## is unpacked.
+	var cell_map := PackedInt32Array()
+	var remaps := 0
 
 
 ## A world made at once over the chunks 0..area (all SHAPED), for tests and tools.
@@ -275,23 +280,27 @@ func number_by(saved: Array) -> void:
 	_maps.clear()
 
 
-## Puts saved chunk record `d` into the loaded order (see numberings, material_map).
-func _translate(d: Dictionary) -> void:
+## Puts saved chunk record `d` into the loaded order (see numberings, material_map), all
+## but its cells: gives the map of its materials (saved -> loaded, empty when they agree),
+## by which the job puts the cells in order a few levels a step (REMAP_LEVELS).
+func _translate(d: Dictionary) -> PackedInt32Array:
 	if numberings.is_empty():
-		if not material_map.is_empty():
-			var cells: PackedByteArray = d.cells
-			for i in cells.size():
-				cells[i] = material_map[cells[i]] if cells[i] < material_map.size() else Mat.STONE
-			d.cells = cells
-		return
+		if material_map.is_empty():
+			return PackedInt32Array()
+		var map := PackedInt32Array()
+		for m in material_map:
+			map.append(m)
+		return map
 	var at: Variant = d.get("order", 0)
 	var order: int = int(at) if (at is int or at is float) and int(at) >= 0 and int(at) < numberings.size() else 0
 	if order == numbering:
-		return
+		return PackedInt32Array()
 	if not _maps.has(order):
 		_maps[order] = Numbering.maps(numberings[order])
-	if not Numbering.same(_maps[order]):
-		Numbering.translate(d, _maps[order])
+	if Numbering.same(_maps[order]):
+		return PackedInt32Array()
+	Numbering.translate(d, _maps[order], false)
+	return _maps[order].get("materials", PackedInt32Array())
 
 
 # --- Jobs ------------------------------------------------------------------------
@@ -310,10 +319,12 @@ func start(key: Vector2i, stage: int) -> Job:
 	if stage == TERRAIN and kept != null and kept.has_chunk(key):
 		var d: Dictionary = kept.read_chunk(key)
 		if world.can_unpack(d):
-			_translate(d)
+			job.cell_map = _translate(d)
+			if not job.cell_map.is_empty():
+				job.remaps = ceili(d.cells.size() / float(CHUNK * CHUNK * REMAP_LEVELS))
 			job.restore = d
 			job.trees = d.get("planted", [])
-			job.rows = 1 + job.trees.size()
+			job.rows = job.remaps + 1 + job.trees.size()
 			if not d.get("biome") is PackedByteArray or not d.get("frost") is PackedByteArray:
 				# Saved before chunks kept their columns' biomes (or frost): laid out
 				# again, a row a step.
@@ -339,6 +350,9 @@ func start(key: Vector2i, stage: int) -> Job:
 ## Points of a crown filled in one step: a big oak has some 150, and a whole tree was
 ## the longest step of the generator (2026-10-24).
 const CROWN_STEP := 8
+## Levels of a saved chunk's cells put into the loaded order a step (Job.cell_map): a
+## whole chunk at once is 12 288 cells, chunk-sized work in one frame.
+const REMAP_LEVELS := 4
 
 
 ## Does the next `n` steps of the job; true when the stage is done.
@@ -353,12 +367,16 @@ func step(job: Job, n: int) -> bool:
 		if job.crown_at < job.crown.size():
 			job.crown_at = Growth.fill(world, job.crown, job.crown_at, CROWN_STEP)
 		elif not job.restore.is_empty():
-			if job.row == 0:
+			var r := job.row - job.remaps
+			if r < 0:
+				var per := CHUNK * CHUNK * REMAP_LEVELS
+				Numbering.translate_cells(job.restore, job.cell_map, job.row * per, (job.row + 1) * per)
+			elif r == 0:
 				world.unpack_chunk(job.restore)
-			elif job.row <= job.trees.size():
-				_plant(job, job.trees[job.row - 1], true)
+			elif r <= job.trees.size():
+				_plant(job, job.trees[r - 1], true)
 			elif job.row < job.rows - job.regrow.size():
-				_biome_row(job.key, job.row - 1 - job.trees.size())
+				_biome_row(job.key, r - 1 - job.trees.size())
 			else:
 				if opened == null:
 					opened = world.chunks[job.key]

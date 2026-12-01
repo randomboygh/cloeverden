@@ -40,7 +40,9 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   switch for a bool, a row of values for an enum or a whole number of a short range, a text field for the
   rest, lists and mappings as one line of YAML; names light, changed ones amber, wrong ones red; each
   field named in the game's language with a paler line under it, its YAML name and what it does,
-  `src/client/ui/editor/field_names.gd`, keys `[field.<kind>.<field>]`, `….about`).
+  `src/client/ui/editor/field_names.gd`, keys `[field.<kind>.<field>]`, `….about`, worked out from the field's
+  name; `tools/lang_check.py` derives the same keys from `content_schema.gd`, so a new field needs only its two lines
+  in `lang/`).
   «Save» writes the changed fields, the mod's bundles join the loaded set and the world played
   (`join`: `Content.BUNDLES`, `game.world_mods`, kept with the save), and the mods are read again at once
   (`ModReload.reload`); «Undo» takes the last save back. A record's title and description are fields on top of
