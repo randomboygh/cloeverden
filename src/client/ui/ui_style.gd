@@ -485,6 +485,11 @@ static func accent(b: Button) -> void:
 	_paint(b, "accent")
 
 
+## Button `b` in the theme's own colours again (after accent, arm or succeed).
+static func plain(b: Button) -> void:
+	_paint(b, "")
+
+
 static func _paint(b: Button, kind: String) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		if kind == "":

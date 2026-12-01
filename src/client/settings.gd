@@ -225,6 +225,9 @@ const DEFAULTS := {
 	## The bundles (or whole mods) a new world is made without, comma-separated ids
 	## (everything found is on).
 	"world_mods_off": "",
+	# The saved worlds marked with a star in «Загрузить игру» (WorldList), the names of
+	# their folders, comma-separated: shown first, and not deleted until the star is taken off.
+	"favorite_worlds": "",
 }
 ## How many values each setting that picks from a table has: one saved by a later build
 ## with more steps, or written by hand, falls back to the default instead of stopping
@@ -673,6 +676,22 @@ func world_mods() -> Array:
 func world_mods_on() -> Array:
 	var off := mods_off()
 	return Mods.all().filter(func(b: String) -> bool: return Mods.mod_of(b) == "core" or not b in off)
+
+
+## The folders' names of the worlds starred in «Загрузить игру» (see favorite_worlds).
+func favorite_worlds() -> Array:
+	return Array(str(values.favorite_worlds).split(",", false))
+
+
+## Stars the world in folder `dir` (its name) or takes its star off, and keeps that.
+func set_favorite(dir: String, on: bool) -> void:
+	var name := dir.get_file()
+	var list := favorite_worlds()
+	list.erase(name)
+	if on:
+		list.append(name)
+	values.favorite_worlds = ",".join(list)
+	save()
 
 
 ## The bundles switched off for new worlds (a mod's id in the settings stands for all

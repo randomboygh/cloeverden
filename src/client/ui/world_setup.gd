@@ -19,35 +19,23 @@ extends "res://src/client/ui/kit/window.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
-const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
-const Biomes := preload("res://src/shared/content/biomes.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
 const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
+const LandMap := preload("res://src/client/ui/land_map.gd")
 
 ## The names of the rows, as wide on every page (the mods' are the longest), so the
 ## panel keeps its size from page to page.
 const NAME_WIDTH := 168
 const VALUE_WIDTH := 84
 const ARROW := 32
-## The map: cells per pixel of it, and screen pixels a pixel of it where its frame is
-## wide enough (MAP_WIDE_FROM), else one.
+## The map: cells per pixel of it (LandMap).
 const MAP_STEP := 32
-const MAP_PIXELS := 2
-const MAP_WIDE_FROM := 200
-## The side of the arrows that move the map, at the middles of its frame's sides.
-const MAP_ARROW := 22
-## The part of the map an arrow moves it by.
-const MAP_MOVE := 2.0 / 3.0
-## The map where it is not drawn yet.
-const MAP_BLANK := Color(0.1, 0.1, 0.12)
-## Time the map may take a frame, in microseconds.
-const MAP_BUDGET_US := 4000
 const LEVELS := ["[few]", "[medium_amount]", "[many]"]
 ## The land's amounts are scales: they stop at their ends, the arrow there off.
 const STOP := {"stop": true}
@@ -77,29 +65,10 @@ var _list: VBoxContainer
 ## The rows scroll when the panel is taller than the screen (a phone in landscape).
 var _scroll: ScrollContainer
 var _seed: LineEdit
-## The map, in a frame as large as the figure's of «Персонаж» (layout), centred in its room.
+## The map (LandMap) of the land round the middle of the world, the start a dot on it,
+## in a frame as large as the figure's of «Персонаж» (layout), centred in its room.
 var _map_room: CenterContainer
-var _map_frame: PanelContainer
-var _map: TextureRect
-var _image: Image
-var _texture: ImageTexture
-## The map's size in its pixels, and screen pixels a pixel of it.
-var _map_size := Vector2i(112, 112)
-var _map_pixels := MAP_PIXELS
-## The cell at the middle of the map (the middle of the world until an arrow moves it).
-var _map_mid := Vector2i.ZERO
-## The world the map is drawn from, and the parts of the map (in its pixels) still to draw,
-## the first drawn first.
-var _gen: WorldGen
-var _todo: Array[Rect2i] = []
-## The start, in cells, once it is found.
-var _spawn_at := Vector2i.ZERO
-var _spawn_found := false
-var _marker: Control
-## The biomes of the bundles chosen (Biomes.tables), which the map is laid out with, and
-## the bundles they are of.
-var _biomes: Array = []
-var _biomes_of: Array = []
+var land: LandMap
 var _start_button: Button
 ## Asks a second tap of «Создать мир» when it would make a saved world anew.
 var _replace := TwoTap.new()
@@ -141,36 +110,9 @@ func _ready() -> void:
 	outer.add_child(_box)
 	_map_room = CenterContainer.new()
 	_box.add_child(_map_room)
-	# The frame of the character's figure (UiStyle.stage), the map in its middle.
-	_map_frame = PanelContainer.new()
-	_map_frame.add_theme_stylebox_override("panel", UiStyle.stage())
-	_map_room.add_child(_map_frame)
-	var middle := CenterContainer.new()
-	_map_frame.add_child(middle)
-	_map = TextureRect.new()
-	_map.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_map.stretch_mode = TextureRect.STRETCH_SCALE
-	_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	middle.add_child(_map)
-	_size_map(_map_size, _map_pixels)
-	_marker = Control.new()
-	_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_marker.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_marker.draw.connect(_draw_marker)
-	_map.add_child(_marker)
-	# The arrows at the middles of the frame's sides, pinned there with zero offsets and
-	# growing inward (sized by the theme only in the tree).
-	for a: Array in [["up", "[move_the_map_north]", Vector2i(0, -1), Control.PRESET_CENTER_TOP],
-			["down", "[move_the_map_south]", Vector2i(0, 1), Control.PRESET_CENTER_BOTTOM],
-			["prev", "[move_the_map_west]", Vector2i(-1, 0), Control.PRESET_CENTER_LEFT],
-			["next", "[move_the_map_east]", Vector2i(1, 0), Control.PRESET_CENTER_RIGHT]]:
-		var b := Kit.icon_button(a[0], a[1], _move_map.bind(a[2]), MAP_ARROW)
-		b.focus_mode = Control.FOCUS_NONE
-		_map.add_child(b)
-		b.set_anchors_preset(a[3], true)
-		var d: Vector2i = a[2]
-		b.grow_horizontal = Control.GROW_DIRECTION_BOTH if d.x == 0 else (Control.GROW_DIRECTION_END if d.x < 0 else Control.GROW_DIRECTION_BEGIN)
-		b.grow_vertical = Control.GROW_DIRECTION_BOTH if d.y == 0 else (Control.GROW_DIRECTION_END if d.y < 0 else Control.GROW_DIRECTION_BEGIN)
+	land = LandMap.new()
+	land.step = MAP_STEP
+	_map_room.add_child(land)
 	_list = Kit.column(4)
 	# Inset as the settings' rows (the kit's rule): BAR_GAP from the frame's sides.
 	_scroll = Kit.scroll(_list)
@@ -188,7 +130,7 @@ func _ready() -> void:
 	_start_button = Kit.accent_button(finish, _start, 0, 36)
 	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(_start_button)
-	_check_saved()
+	_restart_map(true)
 	show_tab(0 if with_character else 1)
 	show_fitted()
 
@@ -510,8 +452,7 @@ func _check_saved() -> void:
 # --- The map ----------------------------------------------------------------------
 
 ## The map's frame as large as the character's (FigureStage, as large on either tab; as
-## drawn for an upright or a wide screen without «Персонаж»), the map filling it in whole
-## pixels of MAP_PIXELS screen pixels (one in a narrow frame): drawn anew when its size changes.
+## drawn for an upright or a wide screen without «Персонаж»): LandMap.fit_to.
 func _fit_map() -> void:
 	var outer: Vector2
 	if _character != null:
@@ -520,83 +461,22 @@ func _fit_map() -> void:
 		var px: int = FigureStage.PIXELS if _box.vertical else FigureStage.PIXELS_WIDE
 		outer = Vector2(FigureStage.CROP.size.x, FigureStage.CROP.size.y + FigurePreview.STAND_BELOW) * px \
 			+ UiStyle.stage().get_minimum_size()
-	_map_frame.custom_minimum_size = outer
-	var inner := outer - _map_frame.get_theme_stylebox("panel").get_minimum_size()
-	var pixels := MAP_PIXELS if inner.x >= MAP_WIDE_FROM else 1
-	var size := Vector2i(inner / pixels)
-	if size != _map_size or pixels != _map_pixels:
-		_size_map(size, pixels)
-		_restart_map()
-
-
-## A map `size` of its pixels, each `pixels` screen pixels, blank.
-func _size_map(size: Vector2i, pixels: int) -> void:
-	_map_size = size
-	_map_pixels = pixels
-	_image = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGB8)
-	_image.fill(MAP_BLANK)
-	_texture = ImageTexture.create_from_image(_image)
-	_map.texture = _texture
-	_map.custom_minimum_size = Vector2(size * pixels)
-	_map.tooltip_text = Lang.f("[the_land_round_the_middle]", [size.x * MAP_STEP])
+	land.fit_to(outer)
 
 
 ## The map drawn anew round its middle (another seed takes it back to the world's middle).
+## Round the middle of the world, where the search for the start begins, not round the
+## start: the start moves with the biomes chosen (a meadow nearer or farther), the land
+## does not, and a map round it seemed to move the world. The arrows move it on.
 func _restart_map(to_middle := false) -> void:
-	_gen = null
-	_todo.clear()
-	if to_middle:
-		_map_mid = Vector2i.ZERO
-	_spawn_found = false
-	if _marker != null:
-		_marker.queue_redraw()
+	land.show_land(int(game.settings.values.world_seed), game.settings.world_options(), game.settings.world_mods(),
+		Vector2i.ZERO if to_middle else land.middle)
 	_check_saved()
 
 
-## The map moved MAP_MOVE of its size towards `dir` (x east, y south): what stays in sight
-## is moved over, the strip come into sight is drawn (and the parts not drawn yet go along).
+## The map moved by an arrow (LandMap.move), as the shots ask.
 func _move_map(dir: Vector2i) -> void:
-	var by := Vector2i(roundi(_map_size.x * MAP_MOVE) * dir.x, roundi(_map_size.y * MAP_MOVE) * dir.y)
-	_map_mid += by * MAP_STEP
-	var old := _image.duplicate() as Image
-	_image.fill(MAP_BLANK)
-	_image.blit_rect(old, Rect2i(Vector2i.ZERO, _map_size), -by)
-	_texture.update(_image)
-	var whole := Rect2i(Vector2i.ZERO, _map_size)
-	var todo: Array[Rect2i] = []
-	for r in _todo:
-		var moved := Rect2i(r.position - by, r.size).intersection(whole)
-		if moved.has_area():
-			todo.append(moved)
-	# The strip come into sight, on the side moved towards.
-	var strip := whole
-	if dir.x > 0:
-		strip = Rect2i(_map_size.x - by.x, 0, by.x, _map_size.y)
-	elif dir.x < 0:
-		strip = Rect2i(0, 0, -by.x, _map_size.y)
-	elif dir.y > 0:
-		strip = Rect2i(0, _map_size.y - by.y, _map_size.x, by.y)
-	elif dir.y < 0:
-		strip = Rect2i(0, 0, _map_size.x, -by.y)
-	todo.push_front(strip)
-	_todo = todo
-	_marker.queue_redraw()
-
-
-## The cell at the map's top left corner.
-func _map_corner() -> Vector2i:
-	return _map_mid - _map_size / 2 * MAP_STEP
-
-
-## The start, clamped to the map's edge when it is out of sight (it shows which way it is).
-func _draw_marker() -> void:
-	if not _spawn_found:
-		return
-	var px := Vector2(_spawn_at - _map_corner()) / MAP_STEP
-	px = px.clamp(Vector2(1, 1), Vector2(_map_size) - Vector2(2, 2)).floor()
-	var at := (px + Vector2(0.5, 0.5)) * _map_pixels
-	_marker.draw_rect(Rect2(at - Vector2(3, 3), Vector2(6, 6)), UiStyle.DARK_INK)
-	_marker.draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), UiStyle.ACCENT)
+	land.move(dir)
 
 
 func _process(_delta: float) -> void:
@@ -604,52 +484,6 @@ func _process(_delta: float) -> void:
 		# Laid out by now; the browser test taps the button from this line.
 		_shown = true
 		Journal.info("ui", "world setup shown: start %s" % _start_button.get_global_rect())
-	var t0 := Time.get_ticks_usec()
-	if _gen != null and _todo.is_empty() and not _gen.seeking:
-		return
-	# The land of the bundles chosen: their biomes in place of those the world behind
-	# plays with, for this frame's rows only.
-	var own := Biomes.tables()
-	if _gen == null:
-		var bundles: Array = game.settings.world_mods()
-		if bundles != _biomes_of:
-			_biomes_of = bundles
-			Biomes.refresh(bundles)
-			_biomes = Biomes.tables()
-	Biomes.use(_biomes)
-	if _gen == null:
-		# Its spawn is looked for a little each frame once the map is drawn (a seed far
-		# from good land took seconds on a phone).
-		_gen = WorldGen.new(game.settings.values.world_seed, 48, game.settings.world_options(), false)
-		_todo = [Rect2i(Vector2i.ZERO, _map_size)]
-	# Round the middle of the world, where the search for the start begins, not round the
-	# start: the start moves with the biomes chosen (a meadow nearer or farther), the land
-	# does not, and a map round it seemed to move the world. The arrows move it on.
-	var corner := _map_corner()
-	var drew := false
-	while not _todo.is_empty() and Time.get_ticks_usec() - t0 < MAP_BUDGET_US:
-		# A few rows of the first part at once, about a map's width of columns (a narrow
-		# strip of a move sideways would take many small windows).
-		var r: Rect2i = _todo[0]
-		var rows := clampi(_map_size.x / r.size.x, 1, r.size.y)
-		var lay := _gen.lay_out(corner.x + r.position.x * MAP_STEP, corner.y + r.position.y * MAP_STEP,
-			r.size.x, rows, MAP_STEP)
-		for j in rows:
-			for i in r.size.x:
-				_image.set_pixel(r.position.x + i, r.position.y + j, _gen.column_color(lay, j * r.size.x + i))
-		drew = true
-		if rows < r.size.y:
-			_todo[0] = Rect2i(r.position.x, r.position.y + rows, r.size.x, r.size.y - rows)
-		else:
-			_todo.pop_front()
-	if drew:
-		_texture.update(_image)
-	if _todo.is_empty() and _gen.seeking and _gen.seek_spawn(maxi(MAP_BUDGET_US - (Time.get_ticks_usec() - t0), 0)):
-		var at: Vector3i = _gen.spawn_guess
-		_spawn_at = Vector2i(at.x, at.z)
-		_spawn_found = true
-		_marker.queue_redraw()
-	Biomes.use(own)
 
 
 ## On «Мир» up and down pick a row, left and right change it (right opens the mods from

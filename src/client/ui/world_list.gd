@@ -1,35 +1,63 @@
 extends "res://src/client/ui/kit/window.gd"
-## The saved worlds (see WorldStore.list_worlds), the one saved last first: a row each
-## with its seed, kind and day (and when it was saved, in the tooltip). Tapping a row picks that world
-## (`chosen`); the square trash button beside it turns red on the first tap and deletes
-## the world from the device on the second. The world being played cannot be deleted
-## (its button is greyed). In developer mode (Settings.testing_unlocked) the test
-## world comes first, saved or not (the one with slopes 1, shores 0); otherwise it is not shown. A test world's trash button resets it
-## instead: two taps forget its save, so it is laid out anew (played, at once). "Назад" (or Escape) leaves. It covers the whole
-## screen over a shade of the world behind, the panel in the middle. `game` is the
-## Main node.
+## «Загрузить игру»: the saved worlds (see WorldStore.list_worlds), a row each with its seed,
+## kind and day (and when it was saved, in the tooltip), the starred ones first, then the
+## one saved last first. Tapping a row picks that world (lit); beside the list its
+## character (FigureStage: the looks and the clothes of its save, players/local.json) and
+## the map of the land round where it stood (LandMap, drawn by the generator as on «Новая
+## игра»), its place a dot. «Играть» (or Enter, or a second tap on the row picked) plays the
+## world picked (`chosen`). The star at a row's start marks the world a favourite
+## (Settings.favorite_worlds): it goes to the top, and its trash button is greyed until the
+## star is taken off. The square trash button at a row's end turns red on the first tap and
+## deletes the world from the device on the second. The world being played cannot be deleted
+## (its button is greyed). In developer mode (Settings.testing_unlocked) the test world comes
+## first, saved or not (the one with slopes 1, shores 0); otherwise it is not shown. A test
+## world's trash button resets it instead: two taps forget its save, so it is laid out anew
+## (played, at once). "Назад" (or Escape) leaves. It covers the whole screen over a shade of
+## the world behind, the panel in the middle: on an upright screen the figure and the map
+## side by side over the list, on a wide one beside it. `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const WorldSetup := preload("res://src/client/ui/world_setup.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const Looks := preload("res://src/shared/content/looks.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
+const Figure := preload("res://src/client/view/figure.gd")
+const FigureStage := preload("res://src/client/ui/figure_stage.gd")
+const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
+const LandMap := preload("res://src/client/ui/land_map.gd")
 
 const ROW_WIDTH := 226
 const ROW_H := 36
-## The trash button is square.
+## The trash and star buttons are square.
 const DELETE_WIDTH := ROW_H
 ## Rows shown before the list scrolls.
 const VISIBLE_ROWS := 5
+## Screen pixels a pixel of the figure, and the map's frame as large as its.
+const FIGURE_PIXELS := 4
+## Cells of the world a pixel of the map: closer than «Новая игра»'s, the land round one place.
+const MAP_STEP := 8
+## The single player's record in a world's folder (SaveGame.PLAYER).
+const PLAYER := "players/local.json"
 
 signal chosen(seed_value: int, options: Dictionary)
 signal cancelled
 
 var game
+var _body: BoxContainer
 var _rows: VBoxContainer
 var _scroll: ScrollContainer
+var stage: FigureStage
+var land: LandMap
+var _play: Button
+## The worlds listed (as list_worlds gives them), the row of each, and the one picked.
+var worlds: Array = []
+var _picks: Array[Button] = []
+var picked := -1
 ## The trash buttons: two taps each.
 var _bins := TwoTap.new()
 
@@ -40,12 +68,31 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	build("[load_game]", 8)
+	_body = BoxContainer.new()
+	_body.add_theme_constant_override("separation", 8)
+	box.add_child(_body)
+	var looks := Kit.row(8)
+	looks.alignment = BoxContainer.ALIGNMENT_CENTER
+	_body.add_child(looks)
+	stage = FigureStage.new()
+	stage.preview.set_pixels(FIGURE_PIXELS)
+	looks.add_child(stage)
+	land = LandMap.new()
+	land.step = MAP_STEP
+	land.seek = false
+	land.tip = "[the_land_round_your_character]"
+	looks.add_child(land)
 	_rows = Kit.column(4)
 	# A finger dragged over the world buttons scrolls them too.
 	_scroll = Kit.scroll(_rows, false)
-	box.add_child(_scroll)
-	# Across the panel, as wide as the rows over it.
-	box.add_child(Kit.button("[back]", back, 0, ROW_H))
+	_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_body.add_child(_scroll)
+	var buttons := Kit.row(6)
+	box.add_child(buttons)
+	buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
+	_play = Kit.accent_button("[play]", play, 0, ROW_H)
+	_play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buttons.add_child(_play)
 	_fill()
 	show_fitted()
 
@@ -54,52 +101,84 @@ func back() -> void:
 	cancelled.emit()
 
 
-## One row per saved world.
+## Plays the world picked.
+func play() -> void:
+	if picked < 0 or picked >= worlds.size():
+		return
+	var w: Dictionary = worlds[picked]
+	chosen.emit(int(w.seed), w.settings)
+
+
+## Upright: the figure and the map over the list; wide: beside it. The map's frame as
+## large as the figure's.
+func layout(screen: Vector2) -> void:
+	_body.vertical = screen.x < screen.y
+	land.fit_to(stage.get_combined_minimum_size())
+
+
+## One row per saved world: the test world first (developer mode), then the starred ones,
+## then the rest, each part the one saved last first.
 func _fill() -> void:
+	var was: Dictionary = worlds[picked] if picked >= 0 and picked < worlds.size() else {}
 	for c in _rows.get_children():
 		c.queue_free()
 		_rows.remove_child(c)
 	_bins.disarm()
-	var worlds := WorldStore.list_worlds().filter(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED)
-	if game.settings.testing_unlocked:
-		worlds = test_worlds() + worlds
+	_picks.clear()
+	var stars: Array = game.settings.favorite_worlds()
+	var saved := WorldStore.list_worlds().filter(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED)
+	var starred := saved.filter(func(w: Dictionary) -> bool: return w.dir.get_file() in stars)
+	var rest := saved.filter(func(w: Dictionary) -> bool: return not w.dir.get_file() in stars)
+	worlds = (test_worlds() if game.settings.testing_unlocked else []) + starred + rest
 	if worlds.is_empty():
 		var none := Kit.caption("[no_saved_worlds_yet]")
-		none.custom_minimum_size = Vector2(ROW_WIDTH + DELETE_WIDTH + 4, ROW_H)
+		none.custom_minimum_size = Vector2(ROW_WIDTH + 2 * (DELETE_WIDTH + 4), ROW_H)
 		none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		Kit.text_room(none)
 		_rows.add_child(none)
-	for w: Dictionary in worlds:
-		var current: bool = w.seed == game.world_seed and w.settings == game.world_options and game.link.join_url == ""
+	for i in worlds.size():
+		var w: Dictionary = worlds[i]
+		var current := _is_current(w)
+		var test: bool = w.seed == WorldStore.TEST_SEED
+		var star: bool = not test and w.dir.get_file() in stars
 		var row := Kit.row(4)
 		_rows.add_child(row)
-		var seed_value: int = w.seed
-		var options: Dictionary = w.settings
-		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, _kind(w.settings), w.day]),
-			func() -> void: chosen.emit(seed_value, options), ROW_WIDTH, ROW_H)
-		if w.seed == WorldStore.TEST_SEED:
+		var fav := Kit.icon_button("star" if star else "star_off",
+			"[take_the_star_off]" if star else "[star_the_world]", _star.bind(w.dir, not star), DELETE_WIDTH)
+		if test:
+			# The test world is first anyway.
+			fav.disabled = true
+			fav.icon = null
+		row.add_child(fav)
+		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, _kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
+		if test:
 			pick.text = Lang.f("[test_world_day]", [w.day])
 		if w.saved != "":
 			pick.tooltip_text = Lang.f("[saved_played_min]", [w.saved.replace("T", " "), int(w.played / 60.0)])
+		if current:
+			pick.tooltip_text += "\n" + Lang.t("[this_world_is_being_played]")
 		if not w.mods.is_empty():
 			pick.tooltip_text += Lang.f("[mods]", [Mods.summary(Mods.expand(w.mods))])
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Every row as wide as the widest, its delete button at the same place.
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if current:
-			UiStyle.accent(pick)
 		row.add_child(pick)
+		_picks.append(pick)
 		var del := Kit.icon_button("trash", "[delete_the_world_tap_twice]", Callable(), DELETE_WIDTH)
-		if w.seed == WorldStore.TEST_SEED:
+		if test:
 			del.tooltip_text = "[reset_the_test_world_tap]"
 			if w.dir == "":
 				# Not made yet: nothing to reset.
 				del.disabled = true
 			else:
-				_bins.guard(del, _reset.bind(options))
+				_bins.guard(del, _reset.bind(w.settings))
 		elif current:
 			# The world being played stays.
 			del.tooltip_text = "[this_world_is_being_played]"
+			del.disabled = true
+		elif star:
+			# A favourite stays until its star is taken off.
+			del.tooltip_text = "[take_the_star_off_to]"
 			del.disabled = true
 		else:
 			_bins.guard(del, _delete.bind(w.dir))
@@ -107,6 +186,72 @@ func _fill() -> void:
 	var shown := mini(maxi(worlds.size(), 1), VISIBLE_ROWS)
 	# As wide as its rows and the bar's room (Kit.scroll), however many there are.
 	_scroll.custom_minimum_size.y = shown * (ROW_H + 4) - 4
+	# The same world picked again, else the one being played, else the first.
+	var at := -1
+	for i in worlds.size():
+		if not was.is_empty() and worlds[i].dir == was.dir and worlds[i].seed == was.seed:
+			at = i
+	if at < 0:
+		for i in worlds.size():
+			if at < 0 and _is_current(worlds[i]):
+				at = i
+	picked = -1
+	_pick(maxi(at, 0) if not worlds.is_empty() else -1)
+
+
+## Whether world `w` is the one being played on this device.
+func _is_current(w: Dictionary) -> bool:
+	return w.seed == game.world_seed and w.settings == game.world_options and game.link.join_url == ""
+
+
+## Picks world `i` (lit; -1: none): its character and its land shown. A second tap on the
+## world picked plays it.
+func _pick(i: int) -> void:
+	if i == picked and i >= 0:
+		play()
+		return
+	picked = i
+	for j in _picks.size():
+		if j == i:
+			UiStyle.accent(_picks[j])
+		else:
+			UiStyle.plain(_picks[j])
+	_play.disabled = i < 0
+	if i < 0:
+		stage.visible = false
+		land.clear()
+		return
+	var w: Dictionary = worlds[i]
+	var record := WorldStore.read_json_at(w.dir + "/" + PLAYER) if w.dir != "" else {}
+	# Its looks and clothes as saved (the world's own items: one a mod switched off since
+	# has gone, Inventory.from_dict).
+	var character: Variant = record.get("character")
+	var looks: Dictionary = {}
+	if character is Dictionary and character.get("looks") is Dictionary:
+		looks = Looks.clean(character.looks)
+	var inv := Inventory.new()
+	if record.get("inventory") is Dictionary:
+		inv.from_dict(record.inventory)
+	stage.visible = true
+	stage.preview.dress(Figure.dressed(inv.gear, looks))
+	stage.preview.paint(looks, inv.gear, inv.gear_dye)
+	# The land round where it stood; a world never entered (the test world not made) round
+	# its start, looked for.
+	var p: Variant = record.get("position")
+	var bundles: Variant = w.mods if not w.mods.is_empty() else null
+	if p is Array and p.size() == 3 and (p[0] is float or p[0] is int) and (p[2] is float or p[2] is int):
+		var cell := Vector2i(floori(float(p[0]) / WorldData.CELL), floori(float(p[2]) / WorldData.CELL))
+		land.seek = false
+		land.show_land(int(w.seed), w.settings, bundles, cell, cell)
+	else:
+		land.seek = true
+		land.show_land(int(w.seed), w.settings, bundles, Vector2i.ZERO)
+
+
+## Stars world `dir` or takes its star off; the list made anew, the same world picked.
+func _star(dir: String, on: bool) -> void:
+	game.settings.set_favorite(dir, on)
+	_fill()
 
 
 ## Deletes the world (on the trash's second tap).
@@ -123,6 +268,23 @@ func _reset(options: Dictionary) -> void:
 	game.settings.reset_test_world(options)
 	_fill()
 	fit.call_deferred()
+
+
+## Up and down pick a world, Enter plays it.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not worlds.is_empty():
+		var k: int = event.physical_keycode
+		if k == KEY_UP or k == KEY_DOWN:
+			get_viewport().set_input_as_handled()
+			_pick(clampi(picked + (1 if k == KEY_DOWN else -1), 0, worlds.size() - 1))
+			if picked >= 0:
+				_scroll.ensure_control_visible(_picks[picked])
+			return
+		if (k == KEY_ENTER or k == KEY_KP_ENTER) and not event.echo:
+			get_viewport().set_input_as_handled()
+			play()
+			return
+	super(event)
 
 
 ## The test world (slopes 1): its save where it has one, else a
