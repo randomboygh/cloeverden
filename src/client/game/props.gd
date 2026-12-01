@@ -110,6 +110,9 @@ var _drops_shown := {}
 var _drop_spans := {}
 ## The longest things newly fallen wait for their chunk to be rebuilt, ms.
 const DROPS_HOLD_MS := 4000
+## Where the player's own sack of their death lies while they are dead, INF none: it is
+## not drawn for them until they come back (others see it at once).
+var _own_sack := Vector3.INF
 
 
 func _init(g) -> void:
@@ -129,10 +132,39 @@ func watch(placed) -> void:
 	placed.melt_changed.connect(_on_opened)
 
 
+## The player died or came back: the sack of their death is hidden from them while
+## they lie dead and shown once they come back (the user's pick, 2026-11-30).
+func own_death_changed() -> void:
+	var c = game.character
+	var now := Vector3.INF
+	var at: Variant = c.death.get("sack") if c.is_dead() else null
+	if at is Array and at.size() == 3:
+		now = Vector3(float(at[0]), float(at[1]), float(at[2]))
+	if now == _own_sack:
+		return
+	var keys := {}
+	for p: Vector3 in [_own_sack, now]:
+		if p.is_finite():
+			keys[Vector2i(floori(p.x / CELL) >> WorldData.SHIFT, floori(p.z / CELL) >> WorldData.SHIFT)] = true
+	_own_sack = now
+	if game.world == null:
+		return
+	for key: Vector2i in keys:
+		show_drops(key, true)
+
+
+## Whether thing `d` lying on the ground is the player's own sack, hidden while they lie dead.
+func _hidden(d: Array) -> bool:
+	return d[0] == Items.SACK and _own_sack.is_finite() and d[1] is Vector3 and (d[1] as Vector3).distance_to(_own_sack) < 0.05 * CELL
+
+
 ## The things placed are in the world (SaveGame.restore_world put the save into the
 ## server's session, or a server far away sent them: Protocol.PROPS); the copy drawn here
 ## got them by events. What burns starts warming the player.
 func place() -> void:
+	if game.character != null and not game.character.state_changed.is_connected(own_death_changed):
+		game.character.state_changed.connect(own_death_changed)
+		own_death_changed()
 	_heat_later()
 
 
@@ -945,7 +977,7 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		PackedVector2Array(), PackedColorArray()]
 	for d: Array in game.world.drops.get(key, []):
 		var arrays := _arrays_of(d[0])
-		if arrays.is_empty() or Creatures.is_body(d):
+		if arrays.is_empty() or Creatures.is_body(d) or _hidden(d):
 			continue
 		var span := [d[0], parts[0].size(), (arrays[0] as PackedVector3Array).size(), null]
 		if not spans.has(d[1]):
@@ -994,7 +1026,7 @@ func _fold_taken(key: Vector2i) -> bool:
 	for at: Vector3 in spans:
 		left[at] = (spans[at] as Array).duplicate()
 	for d: Array in game.world.drops.get(key, []):
-		if _arrays_of(d[0]).is_empty() or Creatures.is_body(d):
+		if _arrays_of(d[0]).is_empty() or Creatures.is_body(d) or _hidden(d):
 			continue
 		var here: Array = left.get(d[1], [])
 		var found := -1

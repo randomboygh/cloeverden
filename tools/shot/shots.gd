@@ -1402,6 +1402,20 @@ const SHOTS := {
 	# The death screen: dead of hunger by the spawn with a few things in the bag.
 	"death": {"time": 0.42, "season": 1, "touch": true, "death": true},
 	"death-pc": {"time": 0.42, "season": 1, "death": true},
+	# A full bag lost: its things scroll on the death screen.
+	"death-full": {"time": 0.42, "season": 1, "touch": true, "death": true, "wear": "tools:canvas_backpack", "lose": [["resources:branch", 20],
+		["resources:fiber", 9], ["plants:apple", 5], ["resources:flint", 3], ["materials:planks", 8],
+		["animals:roasted_meat", 2], ["tools:wooden_shovel", 1], ["resources:stone", 14], ["resources:clay", 7],
+		["materials:charcoal", 4], ["materials:cord", 2], ["materials:leather", 2], ["animals:bone", 3],
+		["animals:hide", 1], ["animals:fat", 2], ["plants:moss", 6], ["plants:acorn", 11], ["resources:salt", 3],
+		["materials:cloth", 2], ["materials:brick", 9], ["plants:currant", 12]]},
+	# The falls of death (Player.DEATHS), the frames that follow the shot a tenth of a second apart.
+	"death-fall-sit": {"time": 0.42, "season": 1, "death": true, "death_anim": "die_sit", "hud": false,
+		"frames_every": 16, "frames_ms": 120},
+	"death-fall-back": {"time": 0.42, "season": 1, "death": true, "death_anim": "die_back", "hud": false,
+		"frames_every": 16, "frames_ms": 120},
+	"death-fall-face": {"time": 0.42, "season": 1, "death": true, "death_anim": "die_face", "hud": false,
+		"frames_every": 16, "frames_ms": 120},
 	# A death's looks (DeathFx), each with its frames a twelfth of a second apart.
 	"death-light": {"time": 0.42, "season": 1, "touch": true, "death": true, "death_look": "light", "death_step": 0.0833,
 		"frames_every": 66, "frames_ms": 1},

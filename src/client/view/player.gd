@@ -124,6 +124,19 @@ var asleep := false
 ## The body lies dead (Character.is_dead, set by Main each frame): it lies as asleep,
 ## without the letters "z", until the player comes back (DeathScreen).
 var dead := false
+## The deaths' animations (player.yaml), one picked at random at each death: sat down,
+## lay down and died; fell on the back; fell face down (the user's pick, 2026-11-30). Played
+## once, the last frame held; in water the body lies as asleep.
+const DEATHS := ["die_sit", "die_back", "die_face"]
+## Whether this figure plays them (its sheet has their columns, Figure.falls): the
+## player's own; others are gone at death.
+var may_die := true
+## The death animation played at the next death instead of one at random ("" none): the
+## shots and the tests.
+var death_force := ""
+## Whether the body was seen alive: one already dead when first drawn (a world left dead)
+## lies at once, without the fall.
+var _seen_alive := false
 ## How much of the dead body is gone, 0..1 (DeathFx: the dust and the flowers take it;
 ## sprite.gdshader `dissolve`).
 var dissolve := 0.0
@@ -214,7 +227,7 @@ func set_drawn(on: bool) -> void:
 
 func _ready() -> void:
 	Figure.prepare(look)
-	sheet = Figure.sheet(look, held)
+	sheet = Figure.sheet(look, held, may_die)
 	_sheets[str(look) + str(held)] = sheet
 	var tex := sheet.texture
 	var mesh := PixelView.sprite_mesh(sheet.frame_size.x, sheet.frame_size.y)
@@ -317,6 +330,7 @@ func _redraw() -> void:
 		_use(_sheets[key])
 		return
 	_build = Figure.new(look, held)
+	_build.falls = may_die
 	_build_key = key
 
 
@@ -365,6 +379,17 @@ func _animate(dir: Vector2, speed: float, delta: float) -> void:
 	if dir.length() > 0.1:
 		speed = clampf(speed, GAIT_LEAST * Body.SPEED, GAIT_MOST * Body.SPEED)
 	gait = lerpf(gait, speed, 1.0 - exp(-delta / GAIT_EASE))
+	if dead and anim in DEATHS:
+		anim_time = minf(anim_time + delta, lying_time(anim))
+		return
+	if dead and may_die and not body.swimming and riding == "" and sheet.animations.has(DEATHS[0]):
+		work_kind = ""
+		gesture = ""
+		anim = death_force if death_force in DEATHS else DEATHS[randi() % DEATHS.size()]
+		anim_time = 0.0 if _seen_alive else lying_time(anim)
+		return
+	if not dead:
+		_seen_alive = true
 	if asleep or dead:
 		work_kind = ""
 		if anim != "sleep":
@@ -445,6 +470,30 @@ func _animate(dir: Vector2, speed: float, delta: float) -> void:
 		anim_time += delta * gait / Body.SPEED
 
 
+## The time into death animation `name` at which its last frame shows, held from then on.
+func lying_time(name: String) -> float:
+	var a: Dictionary = sheet.animations[name]
+	return (a.frames.size() - 0.5) / a.fps
+
+
+## Where the sprite is drawn once the body lies at the end of its death animation (DeathFx).
+func lying_position() -> Vector3:
+	if not anim in DEATHS:
+		return sprite.global_position
+	return PixelView.snap(position - Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LYING_FORWARD * CELL)
+
+
+## How far the body has gone over in its death animation, 0 standing to 1 lying.
+func _fallen() -> float:
+	if not anim in DEATHS:
+		return 1.0 if anim == "sleep" else 0.0
+	var a: Dictionary = sheet.animations[anim]
+	var last := float(a.frames.size() - 1)
+	var k := clampf(anim_time * a.fps / last, 0.0, 1.0) if last > 0.0 else 1.0
+	# The sitter goes down slowly, the others drop.
+	return k * k
+
+
 ## Moves the body for `delta` seconds (see Body.step), jumping when `jump` is held, and
 ## picks its animation for the pace it went at.
 ## Draws the figure leaping to where the body is from `at` (world units): off a vessel
@@ -495,11 +544,21 @@ func place_sprite() -> void:
 		var way := drawn_facing()
 		var forward := LYING_ALONG_FORWARD if way == "n" or way == "s" else LYING_FORWARD
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * forward * CELL
+	elif anim in DEATHS:
+		# Lying across the screen as a sleeper does, nearer the viewer as it goes over.
+		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LYING_FORWARD * _fallen() * CELL
 	elif anim == "sit":
 		drawn_at.y += sit_high * CELL
 	if _leap_from.is_finite():
 		var t := clampf(_leap_time / LEAP_TIME, 0.0, 1.0)
 		drawn_at = _leap_from.lerp(position, t) + Vector3(0.0, 4.0 * t * (1.0 - t) * LEAP_HIGH * CELL, 0.0)
+	if anim in DEATHS:
+		# A body longer than its frame has room for beside its feet lies further aside
+		# (SpriteSheet.shifts).
+		var f := sheet.frame_at(drawn_facing(), anim, anim_time)
+		var px: int = sheet.shifts.get(Vector2i(f.x, f.y), 0) * (-1 if f.z == 1 else 1)
+		if px != 0:
+			drawn_at += Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px / PixelView.PIXELS_PER_UNIT
 	sprite.global_position = PixelView.snap(drawn_at)
 	_fit_cull(drawn_at.y)
 	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the

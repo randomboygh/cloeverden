@@ -11,11 +11,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   from the loaded chunks (in a forgotten chunk — when it loads), and the character's `sack_ends` (beside
   `sacks`, in the save; for old sacks — for ever) remove the mark from maps even with no chunk
   (`_forget_old_sacks`, `forget_sack`). A sack taken not whole keeps its day. The death screen writes how long
-  it will lie (`death.sack_days`). A cross at the sack's place: the sixth field of the sack's record is who
+  it will lie (`death.sack_days`); its things scroll there past two rows (`LOST_ROWS`). The player does not see
+  their own sack while dead (`Props.own_death_changed`, user's pick 2026-11-30), others see it at once. A cross at the sack's place: the sixth field of the sack's record is who
   died (`grave_of`: the player's name, the cause, the day, how long they lived, the `life` counters above 0).
   `going` — where the character is about to go (`Session.zones` makes the world there; request `prepare`).
 - `src/client/view/death_fx.gd` — a death's look behind the death screen (user's picks 2026-11-23): the body
-  lies where it fell as asleep (`Player.dead`, no letters «z»), and one look of `DeathFx.LOOKS` is picked at
+  falls (`Player.DEATHS`, one at random, user's pick 2026-11-30: sat down, lay down and died; fell on the back;
+  fell face down; the feet keep their place and the body goes over to the side; in water it lies as asleep;
+  a world left dead shows it lying at once) and stays on the last frame (`Player.dead`), and one look of `DeathFx.LOOKS` is picked at
   random at each death, never the one before: a light rising over the body, dust blown off it (the body goes,
   `Player.dissolve` → `sprite.gdshader` `dissolve`), sepia with a closing vignette, flowers coming up round it,
   a ghost rising, rings running out over the ground, night falling but for a warm patch, moths, falling leaves,

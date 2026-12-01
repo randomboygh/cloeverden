@@ -1766,7 +1766,8 @@ func _run() -> void:
 			while main.view.menu_blur < 1.0 and Time.get_ticks_msec() - since < 3000:
 				await process_frame
 		if shot.get("death", false):
-			for st in [["resources:branch", 12], ["resources:fiber", 9], ["plants:raspberry", 23], ["tools:stone_axe", 1], ["resources:flint", 3]]:
+			# The things lost: a few, or the shot's `lose` ([id, count]…).
+			for st in shot.get("lose", [["resources:branch", 12], ["resources:fiber", 9], ["plants:raspberry", 23], ["tools:stone_axe", 1], ["resources:flint", 3]]):
 				main.host.player.inventory.add(st[0], st[1])
 			main.player.position += Vector3(14.0, 0.0, 9.0)
 			main.player.position = places.flat_near(main.world, main.player.position)
@@ -1797,6 +1798,8 @@ func _run() -> void:
 					beds.put("tools:fur_bedroll", at, null, true, -1.0, 0)
 			# A death's look (DeathFx.LOOKS) named, and its clock taken on by `death_step` a frame.
 			main.death_fx.force = shot.get("death_look", "")
+			# The fall played (Player.DEATHS) named.
+			main.player.death_force = shot.get("death_anim", "")
 			main.death_fx.fixed_step = float(shot.get("death_step", 0.0))
 			main.host.player.vitals.health = 0.0
 			main.host.player.vitals.satiety = 0.0

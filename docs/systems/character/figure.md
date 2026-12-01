@@ -142,6 +142,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   side of a body turned away; player.yaml `oar`, `oar_back`, `Figure._compose`), not cut to the figure's
   box; under the feet's row it is under the deck. A stocky body's fists go a pixel out, and the oar with the
   one on its grip (`PlayerArt._oar`).
+- The deaths (`die_sit`, `die_back`, `die_face`, columns 68-79) are not drawn in the layers: `Figure._fall_down`
+  (a row a build step, after `_lay_down`) makes each column of player.yaml `falls` from another column of the
+  dressed figure (standing with the eyes shut, sitting, the sleeper), taken facing the row's way or from the
+  front (`view: s`, lying on the back) or the back (`view: n`, face down), turned `turn` degrees round its
+  feet (`Figure.fallen`: through a picture grown 4x by EPX, so no colour is made up; 90 is an exact turn),
+  the head backwards or `ahead` to the screen's left or right (`fall_left`), the feet keeping their place,
+  then outlined. A body longer than the frame's room is kept inside it and moved by `SpriteSheet.shifts`.
+  Only the player's own figure gets them (`Figure.falls`, `Player.may_die`): others are gone at death.
 - Looks (stage 3, PR 3 of the character editor): `src/shared/content/looks.gd` reads `player.yaml` `looks`
   (10 skin tones, 12 hair colours, 6 eye colours by place in their lists; 10 hair styles, 8 face options
   under the hair, 5 on the face, by id) and makes any look sound (`Looks.clean`: the server's check of a

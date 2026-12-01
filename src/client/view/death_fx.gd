@@ -79,6 +79,9 @@ func update(_delta: float) -> void:
 	_clock = now
 	var dead: bool = game.character.is_dead()
 	if dead and look == "":
+		# Once the body lies or falls (Player._animate), so the look knows how it will lie.
+		if game.player.anim != "sleep" and not game.player.anim in game.player.DEATHS:
+			return
 		start()
 	elif dead and _since >= 0.0:
 		_since = -1.0
@@ -172,7 +175,7 @@ func _read_body() -> void:
 	turns.clear()
 	edge.clear()
 	var player = game.player
-	var foot: Vector2 = PixelView.screen_plane(player.sprite.global_position) * PixelView.PIXELS_PER_UNIT
+	var foot: Vector2 = PixelView.screen_plane(player.lying_position()) * PixelView.PIXELS_PER_UNIT
 	at = foot + Vector2(0.0, -4.0)
 	var sheet = player.sheet
 	if sheet == null or sheet.texture == null:
@@ -181,7 +184,10 @@ func _read_body() -> void:
 	if img == null:
 		return
 	var size: Vector2i = sheet.frame_size
-	var f: Vector4 = sheet.frame_uv(player.drawn_facing(), "sleep", player.anim_time)
+	# The body as it will lie: the last frame of its fall (Player.DEATHS), or asleep.
+	var lying: String = player.anim if player.anim in player.DEATHS else "sleep"
+	var f: Vector4 = sheet.frame_uv(player.drawn_facing(), lying,
+		player.lying_time(lying) if lying != "sleep" else player.anim_time)
 	var flip := f.z < 0.0
 	var x0 := roundi((f.x + f.z if flip else f.x) * img.get_width())
 	var y0 := roundi(f.y * img.get_height())
