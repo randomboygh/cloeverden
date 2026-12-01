@@ -178,6 +178,20 @@ var shadow_soft := 1
 const FIRST_PERSON_FOG := Vector2(14.0, 30.0)
 
 
+## The last value of each global shader parameter this sky set: a global set dirties the global
+## uniform buffer, which is uploaded again every frame, so a value that did not change is not set
+## (REND-14).
+var _sent := {}
+
+
+## Sets global shader parameter `name` to `value` unless it already has it.
+func _global(name: String, value: Variant) -> void:
+	if _sent.has(name) and typeof(_sent[name]) == typeof(value) and _sent[name] == value:
+		return
+	_sent[name] = value
+	RenderingServer.global_shader_parameter_set(name, value)
+
+
 func _init(g) -> void:
 	game = g
 
@@ -278,18 +292,18 @@ func _update_light(delta: float) -> void:
 	# For the Mobile renderer (Android) to light as Compatibility does (compat_sun in
 	# common.gdshaderinc): the ambient light in linear, and whether the sun has a shadow.
 	var ambient := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
-	RenderingServer.global_shader_parameter_set("ambient_light", Vector3(ambient.r, ambient.g, ambient.b))
-	RenderingServer.global_shader_parameter_set("sun_shadowed", 1.0 if sun.shadow_enabled and sun.visible else 0.0)
+	_global("ambient_light", Vector3(ambient.r, ambient.g, ambient.b))
+	_global("sun_shadowed", 1.0 if sun.shadow_enabled and sun.visible else 0.0)
 	env.background_color = Color(0.2, 0.32, 0.38).lerp(Color(0.04, 0.06, 0.12).lerp(Color(0.01, 0.012, 0.02), 1.0 - minf(moonlight, 1.0)), night)
 	sun_light = daylight * (1.0 - 0.35 * overcast)
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
-	RenderingServer.global_shader_parameter_set("snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
+	_global("snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
 	sky_light = clampf(daylight + 0.45 * moonlight * night, 0.0, 1.0) * (1.0 - 0.35 * overcast)
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
 	var haze := (Color(0.02, 0.02, 0.03) if cut_on else env.background_color).srgb_to_linear()
-	RenderingServer.global_shader_parameter_set("depth_haze", Vector3(haze.r, haze.g, haze.b))
+	_global("depth_haze", Vector3(haze.r, haze.g, haze.b))
 	# Under any cut the background shows only through rock opened with no face behind
 	# it: inside the rock the layers thin out past the map of solid cells, and for a
 	# frame or two where the caps of a new cut level
@@ -381,7 +395,7 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 	# where they fall in the default view, while faces are lit as in it (sun_view).
 	sun.global_transform.basis = Basis.looking_at(-PixelView.light_dir(to_sun), Vector3.UP)
 	var view := PixelView.camera_transform(Vector2.ZERO).basis
-	RenderingServer.global_shader_parameter_set("sun_view", view.transposed() * to_sun)
+	_global("sun_view", view.transposed() * to_sun)
 	# Cloud shadows fall along the light (cloud_light in common.gdshaderinc): how far
 	# across the land a shadow moves for each unit of height, no more than CLOUD_SLANT,
 	# so a low sun does not smear them over a whole hillside.
@@ -389,7 +403,7 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 	var slant := (Vector2(to_sun.x, to_sun.z) / maxf(to_sun.y, 0.05)).limit_length(CLOUD_SLANT)
 	if slant != cloud_slant:
 		cloud_slant = slant
-		RenderingServer.global_shader_parameter_set("cloud_slant", slant)
+		_global("cloud_slant", slant)
 	_light_side(azimuth)
 
 
@@ -402,7 +416,7 @@ func _light_side(azimuth: float) -> void:
 		return
 	light_side = posmod(roundi(azimuth / 45.0), 8)
 	var a := deg_to_rad(light_side * 45.0)
-	RenderingServer.global_shader_parameter_set("light_side", Vector2(-sin(a), cos(a)))
+	_global("light_side", Vector2(-sin(a), cos(a)))
 
 
 ## Sunlight among the trees (SunRays): shafts, flecks and dust only in clear weather
@@ -460,18 +474,17 @@ func _update_fog(golden: float, delta: float) -> void:
 		f = Vector2(marsh, lerpf(0.7, 1.4, low_sun))
 	if not fog_on or game.chunks.indoor or game.player == null:
 		f.x = 0.0
-	var g := RenderingServer
-	g.global_shader_parameter_set("fog", f.x)
+	_global("fog", f.x)
 	ground_fog = f.x
 	if f.x <= 0.0:
 		return
 	var col := Color(0.9, 0.92, 0.96).lerp(Color(1.0, 0.9, 0.8), golden * 0.6)
 	col = (col * lerpf(0.6, 1.1, sky_light)).srgb_to_linear()
-	g.global_shader_parameter_set("fog_color", Vector3(col.r, col.g, col.b))
-	g.global_shader_parameter_set("fog_depth", f.y)
+	_global("fog_color", Vector3(col.r, col.g, col.b))
+	_global("fog_depth", f.y)
 	fog_drift -= clock.wind_dir() * delta * (0.15 + 0.3 * clock.storm_wind)
-	g.global_shader_parameter_set("fog_drift", fog_drift)
-	g.global_shader_parameter_set("fog_sea", (game.gen.sea + 1) * WorldData.CELL if game.gen != null else 0.0)
+	_global("fog_drift", fog_drift)
+	_global("fog_sea", (game.gen.sea + 1) * WorldData.CELL if game.gen != null else 0.0)
 
 
 ## The colour grade sets the mood: warm at sunrise and sunset, blue and muted under
@@ -591,33 +604,32 @@ func _update_weather(delta: float) -> void:
 	# A storm's haze streams faster than the clouds, the stronger the wind.
 	haze_drift -= cloud_step * Vector2(1.5, 0.6) * (1.0 + 3.0 * storm_wind)
 	haze_drift = Vector2(fposmod(haze_drift.x, HAZE_WRAP), fposmod(haze_drift.y, HAZE_WRAP))
-	var g := RenderingServer
-	g.global_shader_parameter_set("snow_amount", clock.snow)
-	g.global_shader_parameter_set("snow_line", (game.world.sea_level + WorldData.SNOW_LINE) * WorldData.CELL)
-	g.global_shader_parameter_set("wetness", clock.wet)
-	g.global_shader_parameter_set("puddles", Vector2(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain))
-	g.global_shader_parameter_set("foliage_tint", foliage)
-	g.global_shader_parameter_set("grass_tint", grass)
-	g.global_shader_parameter_set("grass_wither", grass_wither)
-	g.global_shader_parameter_set("leaf_amount", leaf_amount)
+	_global("snow_amount", clock.snow)
+	_global("snow_line", (game.world.sea_level + WorldData.SNOW_LINE) * WorldData.CELL)
+	_global("wetness", clock.wet)
+	_global("puddles", Vector2(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain))
+	_global("foliage_tint", foliage)
+	_global("grass_tint", grass)
+	_global("grass_wither", grass_wither)
+	_global("leaf_amount", leaf_amount)
 	# Fallen leaves lie under the crowns as the trees lose them, under the snow in
 	# winter, and are gone as the trees leaf out again.
-	g.global_shader_parameter_set("leaf_litter", clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0))
-	g.global_shader_parameter_set("berry_amount", berry_amount)
-	g.global_shader_parameter_set("blossom_amount", blossom_amount)
-	g.global_shader_parameter_set("night_glow", smoothstep(0.6, 0.15, daylight))
+	_global("leaf_litter", clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0))
+	_global("berry_amount", berry_amount)
+	_global("blossom_amount", blossom_amount)
+	_global("night_glow", smoothstep(0.6, 0.15, daylight))
 	# The sea glows where the surf breaks on warm nights (plankton, water.gdshader):
 	# in summer, a little at the ends of spring and autumn, never on ice.
 	var warm_sea: float = [SEA_GLOW_SPRING, 1.0, SEA_GLOW_AUTUMN, 0.0][clock.season]
 	if not glowing_night(clock.day, clock.time_of_day):
 		warm_sea = 0.0
-	g.global_shader_parameter_set("shrooms", clock.shrooms)
-	g.global_shader_parameter_set("sea_glow", smoothstep(0.5, 0.1, daylight) * warm_sea * (1.0 - clock.ice()))
-	g.global_shader_parameter_set("cloud_cover", clock.clouds)
-	g.global_shader_parameter_set("cloud_offset", cloud_pos)
-	g.global_shader_parameter_set("wind", wind)
+	_global("shrooms", clock.shrooms)
+	_global("sea_glow", smoothstep(0.5, 0.1, daylight) * warm_sea * (1.0 - clock.ice()))
+	_global("cloud_cover", clock.clouds)
+	_global("cloud_offset", cloud_pos)
+	_global("wind", wind)
 	update_surf(delta, storm_wind)
-	g.global_shader_parameter_set("surf_sea", Vector2(surf_clock, sea_rough))
+	_global("surf_sea", Vector2(surf_clock, sea_rough))
 	game.water_mat.set_shader_parameter("ice_amount", clock.ice())
 	if game.player != null:
 		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor)
