@@ -63,8 +63,16 @@ colours by the clock — `MainMenu.SKIES`.
   takes focus on a touch; right in the touch handler; a frame later without the canvas's focus) and by the
   height of the visible area writes whether the keyboard rose. It is used to check what the phone's browser lets
   through before and after leaving it.
+- A control removed while a finger is still on it (a button that rebuilds its page at a tap: the menu, a list)
+  stays the engine's control of that touch (`Viewport` `gui.touch_focus`, Godot 4.5.1): the emulated click comes
+  before the touch, so the touch's release and drags then ask the removed control `can_process()` and the log gets
+  `Condition "!is_inside_tree()" is true … can_process` at each such tap. `touch_guard.gd` (from `Main._input`,
+  before the GUI) keeps those events from the GUI (v0.5.1005's log).
+- The system's file dialog goes through `system_file_dialog.gd`, never `DisplayServer.file_dialog_show` with a
+  lambda: Android's display server keeps the last callback till it is freed after the scripts, and a lambda there
+  crashed the game on quitting (`pthread_mutex_lock` under `GodotLib_step`, v0.5.1005).
 
-**Tests.** There are no unit tests of the interface; `tests/browser_smoke.mjs` opens the build in Chrome as a PC,
+**Tests.** `tests/unit/ui_test.gd` builds the kit, the gallery and the touch guard headless; `tests/browser_smoke.mjs` opens the build in Chrome as a PC,
 as a phone (DPR 3, touches) and as a phone held upright by the link `?server=` (the «Join» screen is on
 screen, the name typed, a login to a nonexistent server returns the screen with the reason) and fails on SCRIPT
 ERROR, SHADER ERROR, Parse Error and the errors `Invalid call/access/get/set`; the screenshots of

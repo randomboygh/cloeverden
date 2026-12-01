@@ -24,6 +24,7 @@ const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
+const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 
 
 func run() -> void:
@@ -47,6 +48,7 @@ func run() -> void:
 	_test_updates()
 	_test_typed_coords()
 	_test_last_log_errors()
+	_test_touch_guard()
 
 
 func _test_two_tap() -> void:
@@ -785,3 +787,33 @@ func _test_last_log_errors() -> void:
 		many.append("ERROR: error %d" % i)
 	_check(LastLog.errors(many).size() == LastLog.ERRORS, "at most ERRORS of the last run's errors are shown")
 	_check(LastLog.errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
+
+
+## A button that removes itself at a tap (a page rebuilt) is still the GUI's control of
+## that finger: the touch's drags and release are kept from the GUI, so the engine does not
+## ask the removed control `can_process()` («!is_inside_tree()», v0.5.1005), and only till
+## the finger is up; a finger that went down on no control, or on one already freed, is
+## the GUI's. (The tests run before the tree: a control kept in it is not tried here.)
+func _test_touch_guard() -> void:
+	var guard := TouchGuard.new()
+	var box := VBoxContainer.new()
+	var b := Button.new()
+	box.add_child(b)
+	var t := InputEventScreenTouch.new()
+	t.index = 1
+	t.pressed = true
+	var pressed := guard.held(t, b)
+	box.remove_child(b)
+	var d := InputEventScreenDrag.new()
+	d.index = 1
+	var dragged := guard.held(d, null)
+	var up := t.duplicate() as InputEventScreenTouch
+	up.pressed = false
+	_check(not pressed and dragged and guard.held(up, null) and not guard.held(up, null),
+		"a touch on a control removed under the finger is kept from the GUI till it is up")
+	guard.held(t, null)
+	_check(not guard.held(d, null) and not guard.held(up, null), "a touch on no control is the GUI's")
+	guard.held(t, b)
+	b.free()
+	_check(not guard.held(d, null) and not guard.held(up, null), "a touch on a control freed is the GUI's")
+	box.free()
