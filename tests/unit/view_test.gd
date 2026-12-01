@@ -249,9 +249,26 @@ func _test_sprite_sheet() -> void:
 	var cols := s.columns
 	var fw := s.frame_size.x
 	var fh := s.frame_size.y
-	_check(cols == 68 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures, eight of paddling; 32 by 32 frames")
+	_check(cols == 80 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures, eight of paddling, twelve of the deaths' falls; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	var img := s.texture.get_image()
+	# The deaths: each falls over and ends lying across the frame, on its bottom, outlined
+	# (Figure._fall_down); the figures of others have no falls.
+	var lies := true
+	var falls_over := true
+	for death: String in ["die_sit", "die_back", "die_face"]:
+		var frames: Array = s.animations[death].frames
+		for r in 8:
+			var last := img.get_region(Rect2i(int(frames[-1]) * fw, r * fh, fw, fh)).get_used_rect()
+			lies = lies and last.size.x > last.size.y and last.end.y == fh and last.position.x > 0
+			var first := img.get_region(Rect2i(int(frames[0]) * fw, r * fh, fw, fh)).get_used_rect()
+			falls_over = falls_over and first.size.y > first.size.x
+	_check(lies, "every death ends lying across the frame on its bottom, in every direction")
+	_check(falls_over, "every death starts upright")
+	_check(Figure.fall_left("e", false) and not Figure.fall_left("e", true) and not Figure.fall_left("w", false),
+		"from the side the body falls backwards, or forwards face down")
+	var no_falls := Figure.sheet(look, {}, false).texture.get_image()
+	_check(not no_falls.get_region(Rect2i(75 * fw, 2 * fh, fw, fh)).get_used_rect().has_area(), "others' sheets leave the falls out")
 	var drawn := 0
 	for y in fh:
 		for x in fw:
@@ -412,7 +429,7 @@ func _test_sprite_sheet() -> void:
 	var count := 0
 	while not steps.step():
 		count += 1
-	_check(count == 8 * ceili(cols / float(Figure.PART)) and steps.target.texture.get_image().get_data() == Figure.sheet(look, steps.held).texture.get_image().get_data(),
+	_check(count == 8 * ceili(cols / float(Figure.PART)) + 8 and steps.target.texture.get_image().get_data() == Figure.sheet(look, steps.held).texture.get_image().get_data(),
 		"a sheet built a part of a row a step is the one built at once")
 	_check(Figure.icon_turns("test:nothing", null)[0].get_used_rect().has_area(), "a thing without a picture is a lump")
 	# A thing without a sheet is its icon, made small and turned with the hand.

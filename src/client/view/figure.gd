@@ -54,6 +54,9 @@ var held: Dictionary
 ## Whether the picture of the sheet is kept once it is built (`image`), for whoever reads
 ## its pixels (FigurePreview's shadow); the sheet's texture alone is kept otherwise.
 var keep_image := false
+## Whether the columns of the deaths are made (player.yaml `falls`): only the player's own
+## figure lies dead (others' are gone at death).
+var falls := true
 var image: Image
 ## The body's form the look is drawn in (form_of).
 var _form: String
@@ -83,8 +86,9 @@ func _init(worn: Array, hands: Dictionary) -> void:
 
 
 ## The sheet built at once.
-static func sheet(worn: Array, hands := {}) -> SpriteSheet:
+static func sheet(worn: Array, hands := {}, with_falls := true) -> SpriteSheet:
 	var f = load("res://src/client/view/figure.gd").new(worn, hands)
+	f.falls = with_falls
 	while not f.step():
 		pass
 	return f.target
@@ -491,11 +495,24 @@ func step() -> bool:
 		return false
 	var parts := ceili(target.columns / float(PART))
 	var c0 := (_part % parts) * PART
-	_put_row(_part / parts, c0, mini(c0 + PART, target.columns))
-	_part += 1
 	if _part < parts * target.directions.size():
-		return false
-	_lay_down()
+		_put_row(_part / parts, c0, mini(c0 + PART, target.columns))
+		_part += 1
+		if _part < parts * target.directions.size():
+			return false
+	# Then the sleeper laid down, then the deaths' falls a row a step.
+	var rows := parts * target.directions.size()
+	var dying: bool = falls and not data().get("falls", {}).is_empty()
+	if _part == rows:
+		_lay_down()
+		_part += 1
+		if dying:
+			return false
+	if dying and _part <= rows + target.directions.size():
+		_fall_down(_part - rows - 1)
+		_part += 1
+		if _part <= rows + target.directions.size():
+			return false
 	target.show(_img)
 	if keep_image:
 		image = _img
@@ -544,6 +561,136 @@ func _lay_down() -> void:
 		var dir: String = target.directions[r]
 		var way := dir if dir == "n" or dir == "s" else ("e" if dir.contains("e") else "w")
 		_img.blit_rect(ways[way], Rect2i(Vector2i.ZERO, size), Vector2i(col * size.x, r * size.y))
+
+
+## Puts the columns of the deaths (player.yaml `falls`) into row `row`: each a column of
+## the figure facing the row's way (or its `view`) turned `turn` degrees round the feet, the
+## head falling backwards (`ahead`: forwards) to the screen's left or right (fall_left). A
+## body turned keeps its feet's place at first and comes to lie in the middle of the frame,
+## on its bottom, as `_lay_down` lays a sleeper; then it is outlined.
+func _fall_down(row: int) -> void:
+	var falls: Dictionary = data().get("falls", {})
+	var size := target.frame_size
+	var swap: bool = held.get("active", "right") == "left"
+	var dir: String = target.directions[row]
+	for key: Variant in falls:
+		var col := int(key)
+		var f: Dictionary = falls[key]
+		var way: String = f.get("view", dir)
+		var src := target.directions.find(opposite(way) if swap else way)
+		var from := int(f.from)
+		var standing := _compose(maxi(0, src), from, from + 1)
+		if swap:
+			standing.flip_x()
+		var turn := float(f.get("turn", 0.0))
+		var out := standing
+		if turn > 0.0:
+			var fell := fallen(standing, turn, fall_left(dir, bool(f.get("ahead", false))))
+			out = fell[0]
+			if fell[1] != 0:
+				target.shifts[Vector2i(col, row)] = fell[1]
+		if target.outline:
+			SpriteSheet.outline_rect(out, Rect2i(Vector2i.ZERO, size))
+		_img.blit_rect(out, Rect2i(Vector2i.ZERO, size), Vector2i(col * size.x, row * size.y))
+
+
+## Whether a body facing `dir` on the screen falls with its head to the left: backwards
+## (or forwards when `ahead`) from the side; seen from the front (s) backwards to the left,
+## from the back (n) to the right.
+static func fall_left(dir: String, ahead: bool) -> bool:
+	var back_left := dir.contains("e") or dir == "s"
+	return back_left != ahead
+
+
+## Figure `standing` (a frame, the feet on its bottom) turned `degrees` round the middle of
+## its feet, the head to the left or right: the feet keep their place and the body goes
+## over to that side (the user's pick, 2026-12-01), its lowest pixel resting a pixel over
+## the bottom for its outline. Turned through a picture four times as big, each pixel
+## grown smoothly (EPX), so the slanted edges keep whole pixels and no colour is made up.
+## Returns [the frame, how many pixels further right the body truly lies than drawn]: a
+## body longer than the frame has room for beside its feet is kept inside it, and whoever
+## draws it moves the frame by that much (Player.place_sprite).
+static func fallen(standing: Image, degrees: float, left: bool) -> Array:
+	var size := standing.get_size()
+	var was := standing.get_used_rect()
+	var out := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0, 0, 0, 0))
+	if was.size.x == 0:
+		return [out, 0]
+	var region := standing.get_region(was)
+	var a := deg_to_rad(degrees if left else -degrees)
+	var lying: Image
+	if degrees >= 90.0:
+		lying = region
+		lying.rotate_90(COUNTERCLOCKWISE if left else CLOCKWISE)
+	else:
+		lying = _turned_smooth(region, degrees if left else -degrees)
+	var now := lying.get_used_rect()
+	# Where the middle of the feet went in the turned picture: it stays where it stood.
+	var mid := Vector2(was.size) / 2.0
+	var foot := Vector2(was.size.x / 2.0, was.size.y - 0.5) - mid
+	var turned := Vector2(foot.x * cos(a) + foot.y * sin(a), -foot.x * sin(a) + foot.y * cos(a))
+	var at := turned + Vector2(lying.get_size()) / 2.0 - Vector2(now.position)
+	var x := roundi(was.position.x + was.size.x / 2.0 - at.x)
+	var drawn := clampi(x, 1, size.x - 1 - now.size.x)
+	var to := Vector2i(drawn, was.end.y - 1 - now.size.y)
+	to.y = clampi(to.y, 1, size.y - now.size.y)
+	out.blit_rect(lying, now, to)
+	return [out, x - drawn]
+
+
+## Picture `img` turned `degrees` round its middle (to the left when above 0) into a
+## picture big enough for any turn: grown four times by EPX, read back at each pixel's
+## middle.
+static func _turned_smooth(img: Image, degrees: float) -> Image:
+	var big := _epx(_epx(img))
+	var w := img.get_width()
+	var h := img.get_height()
+	var side := ceili(Vector2(w, h).length()) + 2
+	var out := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0, 0, 0, 0))
+	var a := deg_to_rad(degrees)
+	var c := cos(a)
+	var s := sin(a)
+	var mid := Vector2(side, side) / 2.0
+	var from := Vector2(w, h) / 2.0
+	var bw := big.get_width()
+	var bh := big.get_height()
+	for y in side:
+		for x in side:
+			# The output pixel's middle turned back into the picture.
+			var d := Vector2(x + 0.5, y + 0.5) - mid
+			var p := Vector2(d.x * c - d.y * s, d.x * s + d.y * c) + from
+			var q := Vector2i(floori(p.x * 4.0), floori(p.y * 4.0))
+			if q.x >= 0 and q.y >= 0 and q.x < bw and q.y < bh:
+				var col := big.get_pixelv(q)
+				if col.a > 0.0:
+					out.set_pixel(x, y, col)
+	return out
+
+
+## `img` twice as big, each pixel into four, the corners taking a neighbour's colour where
+## two neighbours meet across them (EPX, Scale2x): diagonals stay whole pixels.
+static func _epx(img: Image) -> Image:
+	var w := img.get_width()
+	var h := img.get_height()
+	var src := img.get_data().to_int32_array()
+	var out := PackedInt32Array()
+	out.resize(w * h * 4)
+	var w2 := w * 2
+	for y in h:
+		for x in w:
+			var p := src[y * w + x]
+			var a := src[(y - 1) * w + x] if y > 0 else p
+			var b := src[y * w + x + 1] if x < w - 1 else p
+			var c := src[y * w + x - 1] if x > 0 else p
+			var d := src[(y + 1) * w + x] if y < h - 1 else p
+			var o := (y * 2) * w2 + x * 2
+			out[o] = a if c == a and c != d and a != b else p
+			out[o + 1] = b if a == b and a != c and b != d else p
+			out[o + w2] = c if d == c and d != b and c != a else p
+			out[o + w2 + 1] = d if b == d and b != a and d != c else p
+	return Image.create_from_data(w2, h * 2, false, Image.FORMAT_RGBA8, out.to_byte_array())
 
 
 ## The brightest pixel of `picture`, the highest of equals.

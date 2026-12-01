@@ -37,6 +37,10 @@ var spots := {}
 ## Where the tip of a rod held is, by frame (Vector2i(column, row)): the pixel of it
 ## farthest from the hand (see Figure), for the fishing line to hang from.
 var tips := {}
+## How many pixels to the right of where its frame is drawn a body that fell lies, by frame
+## (Vector2i(column, row)): one longer than the frame has room for beside its feet is drawn
+## inside it and moved by this much (Figure.fallen).
+var shifts := {}
 ## Images filled with OUTLINE, by size.
 static var _dark := {}
 

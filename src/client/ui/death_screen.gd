@@ -34,6 +34,8 @@ const SLOT := 32
 const COLUMNS := 8
 const MARGIN := 16
 const STATS_WIDTH := 200
+## At most this many rows of the things lost show at once; more scroll.
+const LOST_ROWS := 2
 ## The statistics shown, in order, as [name in Character.life, caption, the forms of
 ## the noun counted (one, two, five), the cross's phrase with the value as %s]; "days"
 ## and "walked" always, the rest when there are any.
@@ -59,6 +61,7 @@ var _title: Label
 var _cause: Label
 var _when: Label
 var _lost: GridContainer
+var _lost_scroll: ScrollContainer
 var _sack: Label
 var _sack_row: HBoxContainer
 var _note: Label
@@ -104,7 +107,10 @@ func _ready() -> void:
 	_lost.add_theme_constant_override("h_separation", 2)
 	_lost.add_theme_constant_override("v_separation", 2)
 	_lost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(_lost)
+	# A full bag is more rows than the screen has room for: the things scroll (Kit.scroll).
+	_lost_scroll = Kit.scroll(_lost, false)
+	_lost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(_lost_scroll)
 	_sack_row = HBoxContainer.new()
 	_sack_row.add_theme_constant_override("separation", 6)
 	box.add_child(_sack_row)
@@ -276,7 +282,10 @@ func _fill() -> void:
 		s.number = str(st[1]) if int(st[1]) > 1 else ""
 		s.tooltip_text = Lang.t(Items.title(st[0]))
 		_lost.add_child(s)
-	_lost.visible = not lost.is_empty()
+	_lost_scroll.visible = not lost.is_empty()
+	var rows := mini(ceili(lost.size() / float(COLUMNS)), LOST_ROWS)
+	_lost_scroll.custom_minimum_size.y = rows * SLOT + maxi(0, rows - 1) * _lost.get_theme_constant("v_separation")
+	_lost_scroll.scroll_vertical = 0
 	var points: Array = character.respawn_points()
 	_sack_row.visible = not lost.is_empty()
 	if lost.is_empty():

@@ -114,6 +114,36 @@ animations:
   clap:
     frames: [58, 59]
     fps: 6.0
+  # Death: one of the three at random (Player.DEATHS), played once and its last frame held while the
+  # body lies dead: sat down, lay down and died; fell on the back; fell face down. In water the body
+  # lies as asleep. Their columns are not drawn: Figure makes them from others (`falls`).
+  die_sit:
+    frames: [68, 69, 69, 69, 70, 71]
+    fps: 5.0
+  die_back:
+    frames: [72, 73, 74, 75]
+    fps: 8.0
+  die_face:
+    frames: [76, 77, 78, 79]
+    fps: 8.0
+# falls — the columns of the deaths, made from others (Figure._fall_down): column `from` as drawn
+# facing the row's way (or `view`: the way it is taken from, s the front, n the back) turned `turn`
+# degrees round the feet, the head falling backwards (`ahead`: forwards); from the side the body
+# falls to the screen's left or right. Lying (90) it lies as asleep does, on the frame's bottom, in
+# the middle of it.
+falls:
+  68: {from: 0}
+  69: {from: 43}
+  70: {from: 43, turn: 35}
+  71: {from: 42, view: s, turn: 90}
+  72: {from: 1}
+  73: {from: 1, turn: 30}
+  74: {from: 1, turn: 65}
+  75: {from: 1, view: s, turn: 90}
+  76: {from: 1}
+  77: {from: 1, turn: 30, ahead: true}
+  78: {from: 1, turn: 65, ahead: true}
+  79: {from: 1, view: n, turn: 90, ahead: true}
 # blink — the column of the idle animation with the eyes shut.
 blink: 1
 works:

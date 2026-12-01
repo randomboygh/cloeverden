@@ -183,6 +183,8 @@ func person_at(origin: Vector3, dir: Vector3) -> Array:
 
 func _make(at: Vector3) -> Dictionary:
 	var f = PlayerScript.new()
+	# Others are gone at death: their sheets need no falls (Figure.falls).
+	f.may_die = false
 	f.position = at
 	# Their body on the world, for the stumps they stand on (Player.place_sprite).
 	f.body.world = game.world
