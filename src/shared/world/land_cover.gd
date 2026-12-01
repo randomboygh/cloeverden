@@ -1,0 +1,297 @@
+extends "res://src/shared/world/land_water.gd"
+## The land's layout, part 4 (see land_layout.gd): a row laid out, and what covers it (ravines,
+## bare rock, swamps, the climate's biome, woods, sheer tops).
+
+
+## Lays out one row of the window: height, top, flags and biome of each column, with
+## the sea, the lakes and the rivers cut in (_water_row), then its climate, ground and
+## biome laid over (_cover_row).
+func _layout_row(lay: Dictionary, lz: int) -> void:
+	_lattice_row(lay, lz)
+	var temp: PackedByteArray = lay.grids[12]
+	if zone_grid >= 0:
+		temp = _zoned(lay.grids[zone_grid], temp, lz * lay.w, lay.w)
+	_water_row(lay, lz, temp)
+	_cover_row(lay, lz, temp)
+
+
+## The climate, the ground and the biome of each column of row `lz` laid out by
+## _water_row: ravines, bare rock, swamps and their pools, the climate's biomes, the
+## mountains' woods, sheer tops and cave mouths; it finishes the row's heights, water,
+## tops, flags and biomes.
+func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
+	var grids: Array = lay.grids
+	var shape: PackedByteArray = grids[3]
+	var steep: PackedByteArray = grids[6]
+	var soil: PackedByteArray = grids[7]
+	var forest: PackedByteArray = grids[8]
+	var gully: PackedByteArray = grids[9]
+	var mouths: PackedByteArray = grids[10]
+	var pools: PackedByteArray = grids[11]
+	var moist: PackedByteArray = grids[13]
+	var swamp: PackedByteArray = grids[14]
+	var flow: PackedByteArray = grids[15]
+	var dunes: PackedByteArray = grids[16]
+	var roll: PackedByteArray = grids[17]
+	# How much colder a level up is: in zones, half as much, so the hills of a hot zone
+	# are not tundra.
+	var zoned := zone_grid >= 0
+	var cooling := 0.003 if zoned else 0.006
+	var coast: PackedFloat32Array = lay.coast
+	var river: PackedFloat32Array = lay.river
+	var lake: PackedFloat32Array = lay.lake
+	var heights: PackedInt32Array = lay.heights
+	var water: PackedInt32Array = lay.water
+	var tops: PackedByteArray = lay.tops
+	var flags: PackedByteArray = lay.flags
+	var biome: PackedByteArray = lay.biome
+	var kinds: PackedByteArray = lay.kind
+	var features: PackedByteArray = lay.feature
+	var cuts: PackedByteArray = lay.cut
+	var w: int = lay.w
+	var soil_t := _byte(0.25)
+	var steep_t := _byte(0.4)
+	var mouth_t := _byte(MOUTH_FROM[settings.caves])
+	var rough_t := _byte(0.3)
+	var pool_t := _byte(0.12)
+	var mud_t := _byte(0.0)
+	var swamp_t := _byte(0.35)
+	var mire_reach := 36
+	var mire_t := _byte(-0.2)
+	var river_from: float = RIVER_FROM[settings.rivers]
+	var wide: bool = settings.get("landscape", 0) >= 1
+	var wet_fade := WET_FADE_WIDE if wide else 0.04
+	# Volcanic land: its region noise, the level over which it lies and the soil noise's
+	# level under which a hot spring lies.
+	var volcanic_rec := Biomes.of(Biomes.VOLCANIC) if volcano_grid >= 0 else {}
+	var region: PackedByteArray = grids[volcano_grid] if not volcanic_rec.is_empty() else PackedByteArray()
+	var region_t := _byte(volcanic_rec.get("region_from", 1.0))
+	var spring_t := _byte(volcanic_rec.get("springs_below", -1.0))
+	var x0: int = lay.x0
+	var z0: int = lay.z0 + lz * lay.step
+	for lx in w:
+		var j := lz * w + lx
+		var height: int = heights[j]
+		var kind: int = kinds[j]
+		var wt: int = water[j]
+		var watery := wt >= 0
+		var feature: int = features[j]
+		var top: int = tops[j]
+		var sheer := flags[j] != 0
+		var cut: int = cuts[j]
+		var f := 0
+		var b := Biomes.NONE
+		# How near water is, in steps of 16 cells: the coast, a lake or a river.
+		var near := minf(coast[j], -lake[j])
+		var flows := flow[j] / 127.5 - 1.0 - river_from
+		if flows > 0.07:
+			near = minf(near, river[j])
+		# How far fresh water is that a desert greens by (an oasis): a lake (only low in
+		# the plains, away from the sea, as _water_row lays them), or a river that carries
+		# water (a dry bed does not), from its bank.
+		var fresh := INF
+		if kind == PLAIN and height <= sea + 8:
+			fresh = -minf(lake[j], coast[j] - LAKE_SHORE)
+		if flows > OASIS_FLOW:
+			fresh = minf(fresh, river[j] - 2.0)
+		var wet := clampi(int(near / 16.0), 0, 15)
+		# Climate: warmth from the slow noise, colder up the hills; wetter near water.
+		var warmth := clampf(0.5 + (temp[j] / 255.0 - 0.5) * 1.6, 0.0, 1.0)
+		var t := warmth - (height - sea) * cooling
+		# The snow of the heights lies where the land is cold enough, none where it is
+		# as warm as a desert (see Chunk.frost), thinning out over SNOWLESS_FADE.
+		lay.frost[j] = 255 - int(smoothstep(Biomes.SNOWLESS_FROM, Biomes.SNOWLESS_FROM + SNOWLESS_FADE, warmth) * 255.0)
+		var m := (moist[j] / 255.0) * 0.6 + 0.4 - mini(wet, 5) * wet_fade
+		# Ravines: narrow winding cuts along a noise's zero line, RAVINE_DEPTH cells
+		# deep, through the dry hot lowland and the rolling hills only (see _ravine).
+		# They grow shallow towards where the land is no longer rough or dry or lies
+		# near water or the sea, a level a cell at most, so a ravine ends in a slope.
+		var g := absi(gully[j] - 128)
+		var rough := maxf(minf(t - 0.6, 0.6 - m) * 20.0, (roll[j] - rough_t) * 0.8)
+		var most := mini(floori(minf(rough, near - 32.0)), height - sea - 1)
+		if kind == PLAIN and most > 0 and wt < 0 and g < 64 and feature == DRY:
+			height -= mini(_ravine(x0 + lx * lay.step, z0), most)
+		# Bare rock: mountains above their rock line, which wavers a little, high
+		# plateaus and cliff coasts.
+		var rocky := (height > sea + 12 and cut != CANYON_FLOOR and cut != MESA) or (kind == CLIFFS and height >= sea) \
+			or cut == TOR
+		if kind == MOUNTAIN:
+			rocky = height >= sea + ROCK_LINE + (shape[j] - 128) / 48
+		var climate := false
+		var x: int = x0 + lx * lay.step
+		var volcanic := not watery and (cut == CONE or cut == CRATER
+			or (not region.is_empty() and region[j] + int(_chance(x, z0, 45) * 6.0) > region_t + 3 + _calm(x, z0) * 127.5))
+		if volcanic:
+			b = Biomes.VOLCANIC
+			# Hot springs lie in the deepest hollows of the low patches' ground.
+			var spring := cut == 0 and kind == PLAIN and not sheer and height > sea + 1 and soil[j] < spring_t
+			if cut == CRATER:
+				top = volcanic_rec.crater_mat if volcanic_rec.crater_mat >= 0 else Mat.STONE
+			elif spring:
+				# A hot spring: a pool sunk a level or two into the ground (its banks are
+				# raised round it, see _banks), floored with the low patches' ground.
+				wt = height
+				height -= 1 if soil[j] > spring_t - 8 else 2
+				watery = true
+				feature = LAKE
+				features[j] = LAKE
+				top = Biomes.stone_as(b)
+			elif height <= sea + 2 and wet <= 1:
+				# By the sea: the low patches' ground (black sand).
+				top = Biomes.stone_as(b)
+			else:
+				top = _patches(b, Biomes.top(b, grounds), soil[j])
+			if cut != 0:
+				sheer = false
+		elif rocky and wt < 0:
+			top = Mat.STONE
+			b = _biome(Biomes.ROCK)
+			if kind == MOUNTAIN:
+				# Loose scree lies in slopes, stone juts out of it in sheer outcrops.
+				sheer = steep[j] >= steep_t
+				if not sheer:
+					top = scree
+				# With climate 1 the rock of cold mountains is a glacier: its ground on
+				# the slopes, ice in the outcrops.
+				if zoned and Biomes.GLACIER >= 0 and _in_window(Biomes.GLACIER, t, m):
+					b = Biomes.GLACIER
+					top = grounds.get("ice", Mat.STONE) if sheer else Biomes.top(b, grounds)
+			elif cut == TOR:
+				sheer = true
+		elif watery:
+			# The open sea of a warm zone may be a biome of its own (the tropics'
+			# turquoise shallows); lakes and rivers are the sea's.
+			b = _biome(Biomes.relief(Biomes.SEA, t, m) if zoned and feature == OCEAN else Biomes.SEA)
+			if feature != RIVER:
+				top = beach if soil[j] < soil_t else bank
+		elif feature == CANYON:
+			b = _biome(Biomes.BEACH)
+		elif cut == CANYON_FLOOR:
+			# The floor of a canyon through mesas: sand.
+			b = _biome(Biomes.BEACH)
+			top = beach
+			sheer = false
+		elif cut == MESA:
+			# A mesa: banded walls, its top sand or clay in the heat, grass else.
+			b = _biome(Biomes.PLATEAU)
+			f |= STRATA
+			var hot := t > 0.55 and m < 0.62
+			top = (beach if soil[j] < _byte(0.0) else bank) if hot else Mat.GRASS
+			if hot and Biomes.pick(t, m) != Biomes.NONE:
+				b = Biomes.pick(t, m)
+		elif kind == HIGHLAND:
+			b = _biome(Biomes.PLATEAU)
+			top = Mat.STONE if height >= sea + 14 else Mat.GRASS
+			if wide and top == Mat.GRASS:
+				# New worlds: the plateau's own ground, with stone and scree showing through.
+				top = _patches(b, Biomes.top(b, grounds), soil[j])
+		elif height <= sea + 2 and wet <= 1:
+			# With climate 1 the beach of a warm coast may be a biome of its own (palms).
+			b = _biome(Biomes.relief(Biomes.BEACH, t, m) if zoned else Biomes.BEACH)
+			top = beach if soil[j] < soil_t else bank
+		elif kind == PLAIN and height <= sea + 4 and swamp[j] > swamp_t and wet <= 4 and t > 0.3:
+			# A swamp: wet ground a level or two above the sea, with pools (with climate
+			# 1 a hot one may be a biome of its own: mangroves). Ground higher than that
+			# keeps its height, and pools lie only where it is that low, so the ground
+			# round a swamp and round a pool is never a wall (a body pulls itself out of
+			# water onto ground one level over it, see Body).
+			b = _biome(Biomes.relief(Biomes.SWAMP, t, m) if zoned else Biomes.SWAMP)
+			var low := height <= sea + 1
+			height = maxi(height, sea + 1 + int(soil[j] > _byte(0.4))) if low else height
+			var p := pools[j]
+			if low and near >= POOL_SHORE and (p > pool_t or (p > pool_t - mire_reach and soil[j] > mire_t)):
+				# Pools, and mires along part of their shores and in hollows of their
+				# own, all at one level, so the murky water of a pool runs into the
+				# murkier, shallow water of a mire with no step.
+				wt = sea + 1
+				height = wt - (2 if p > pool_t + 20 else 1)
+				top = bank
+				f |= MARSH if p > pool_t else MIRE
+			else:
+				top = bank if p > mud_t else Mat.GRASS
+				if wide and top == Mat.GRASS and low and _chance(x0 + lx * lay.step, z0, 41) < Biomes.of(b).get("hummocks", 0.0):
+					# New worlds: a grassy hummock a level over the wet ground.
+					height += 1
+			sheer = false
+		else:
+			# The climate's say: the loaded biome whose windows hold the warmth and the
+			# moisture, with its ground (sand in dunes, stone and clay showing through).
+			climate = true
+			b = Biomes.pick(t, m)
+			# New worlds: by a lake or a river a desert turns green (an oasis).
+			if wide and Biomes.by_water(b) >= 0 and fresh < Biomes.of(b).by_water_reach + _chance(x0 + lx * lay.step, z0, 43) * 4.0:
+				b = Biomes.by_water(b)
+			var rec := Biomes.of(b)
+			top = Biomes.top(b, grounds)
+			if not rec.is_empty():
+				top = _patches(b, top, soil[j])
+				if rec.dunes > 0.0 and kind == PLAIN and not sheer:
+					height += int(dunes[j] / 255.0 * rec.dunes)
+		# Some mountains are wooded between the foot and the rock, whatever grows below.
+		if kind == MOUNTAIN and wt < 0 and climate and height >= sea + MOUNT_WOODS and forest[j] > _byte(-0.15):
+			f |= WOODS
+			top = Mat.GRASS
+		elif kind == MOUNTAIN and wt < 0 and climate and zoned and Biomes.ALPINE >= 0 and height >= sea + ROCK_LINE - ALPINE_BELOW \
+				and _in_window(Biomes.ALPINE, t, m):
+			# With climate 1 the open upper slopes are an alpine meadow (in new worlds
+			# with stone and scree showing through).
+			b = Biomes.ALPINE
+			top = Biomes.top(b, grounds)
+			if wide:
+				top = _patches(b, top, soil[j])
+		# A dry bed through land that lies under snow (a canyon in the ice waste) is
+		# snow too, not sand.
+		if zoned and top == beach and wt < 0 and not watery and Biomes.top(Biomes.pick(t, m), grounds) == snow:
+			top = snow
+		if cut == GORGE and wt < 0:
+			# The floor of a gorge: scree between sheer walls.
+			top = scree
+			b = _biome(Biomes.ROCK)
+			sheer = false
+		if sheer:
+			f |= SHEER_TOP
+		# Cave mouths here and there in the hills, more often in the mountains.
+		if height > sea + 3 and mouths[j] > (mouth_t - 20 if rocky else mouth_t) and cut != CONE and cut != CRATER and not watery:
+			f |= ENTRANCE
+		heights[j] = height
+		water[j] = wt
+		tops[j] = top
+		flags[j] = f
+		biome[j] = b
+
+
+## The ground `top` of biome `b` with its patches by the soil noise `soil` (a byte):
+## stone (or its `ground_below`) below its `stone_below`, its `clay_as` (or its
+## `ground_above`) above its `clay_above`.
+func _patches(b: int, top: int, soil: int) -> int:
+	var rec := Biomes.of(b)
+	if rec.is_empty():
+		return top
+	if soil < _byte(rec.stone_below):
+		return Biomes.stone_as(b)
+	if soil > _byte(rec.clay_above):
+		return Biomes.clay_as(b, grounds)
+	return top
+
+
+## How deep a ravine cuts column x, z, 0 outside one. Its floor runs along the zero
+## line of the gully noise, RAVINE_FLOOR cells either way of it; the wall on the
+## noise's low side is sheer, the one on its high side goes up in terraces of a level
+## (RAVINE_TERRACES), so whoever falls in walks out (the slopes round them off). The distance
+## to the line in cells is the noise over the length of its slope.
+func _ravine(x: int, z: int) -> int:
+	var across := _across(n_gully, x, z)
+	if across <= -RAVINE_FLOOR:
+		return 0
+	return clampi(RAVINE_DEPTH - floori((across - RAVINE_FLOOR) * RAVINE_TERRACES), 0, RAVINE_DEPTH)
+
+
+## The biome byte of a relief biome the loaded bundles may not give (-1): NONE then.
+static func _biome(i: int) -> int:
+	return i if i >= 0 else Biomes.NONE
+
+
+## Biome `b`'s warmth and moisture windows hold `t` and `m`.
+static func _in_window(b: int, t: float, m: float) -> bool:
+	var r: Dictionary = Biomes.of(b)
+	return t >= r.warmth[0] and t <= r.warmth[1] and m >= r.moisture[0] and m <= r.moisture[1]
