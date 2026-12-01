@@ -30,7 +30,7 @@ extends PanelContainer
 ## tab (CraftPanel) has its own cells and panels; opened at a station it starts there.
 ## Opens over the running world, which goes on; taps inside it do not reach the world.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")

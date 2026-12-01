@@ -5,7 +5,7 @@ extends PanelContainer
 ## PIXELS screen pixels a pixel on an upright screen and PIXELS_WIDE on a wide one
 ## (set_wide), the arrows that turn it in the frame's bottom corners.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 

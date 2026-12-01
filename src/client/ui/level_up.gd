@@ -8,7 +8,7 @@ extends Node
 
 const Skills := preload("res://src/shared/content/skills.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 
 ## The gold of the glow and how long it fades, seconds.
 const GOLD := Color("#f2c75c")

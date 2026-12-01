@@ -20,7 +20,7 @@ const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 
 const CELL := WorldData.CELL

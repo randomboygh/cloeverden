@@ -15,7 +15,7 @@ extends Control
 ## the explored land and of the frame are rounded. The regions are kept in the save
 ## (see save_region, load_regions), so the explored map comes back with the world.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")

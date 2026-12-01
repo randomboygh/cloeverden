@@ -16,7 +16,7 @@ const SLAVIC := ["ru", "uk", "pl"]
 ## The languages that write a decimal comma.
 const COMMA := ["ru", "uk", "pl", "de", "fr", "es", "pt", "it", "tr"]
 const Journal := preload("res://src/shared/log/journal.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")

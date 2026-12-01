@@ -7,7 +7,7 @@ extends Node
 ## picture blinks while it counts.
 
 const Journal := preload("res://src/shared/log/journal.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## Frames a group stays hidden; the calls are read in the last of them.

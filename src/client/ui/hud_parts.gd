@@ -8,7 +8,7 @@ extends Control
 ## <- hud_messages.gd <- hud_layout.gd <- hud_menus.gd <- hud.gd; each part extends the one
 ## before and calls only what it or an earlier part defines, and callers know only hud.gd.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")

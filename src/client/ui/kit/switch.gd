@@ -8,7 +8,7 @@ extends Button
 ## right end of the switch, or where `track_at` (0 the left, 0.5 the middle) puts it.
 ## `toggled` tells the change; `show_value` shows a value at once without telling.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## The track's size, in UI pixels.
 const TRACK := Vector2(44, 24)

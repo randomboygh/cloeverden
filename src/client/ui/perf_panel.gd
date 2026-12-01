@@ -7,7 +7,7 @@ extends PanelContainer
 ## or a slow frame, red is below 30 FPS or a freeze.
 
 const Journal := preload("res://src/shared/log/journal.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 

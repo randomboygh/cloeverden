@@ -11,7 +11,7 @@ extends ScrollContainer
 ## the screen is lower than it (InventoryWindow sets its height), its rows inset as the
 ## settings' (UiStyle.inset). `game` is the Main node.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")

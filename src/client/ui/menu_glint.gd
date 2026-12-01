@@ -17,7 +17,7 @@ extends TextureRect
 ## assets/ui/santa_hat.png, drawn by tools/art/santa_hat.py), placed from the name's own
 ## width so any name wears it; the sparrow keeps off that letter (`hat_left`).
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 
 ## Seconds between the starts of two glints.

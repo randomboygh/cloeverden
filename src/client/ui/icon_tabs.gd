@@ -6,7 +6,7 @@ extends VBoxContainer
 ## (ScrollColumn).
 
 const TabRow := preload("res://src/client/ui/tab_row.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")

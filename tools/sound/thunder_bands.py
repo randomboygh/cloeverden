@@ -2,7 +2,7 @@
 """Measures recorded thunder peals and writes how loud each band of frequencies is
 every FRAME seconds: tools/sound/thunder_bands.gd (what tools/make_sounds.gd builds the
 thunders from) and the whole peal's loudness every 0.1 s into
-src/client/audio/thunder_shape.gd's ENVELOPES (what the phone's vibration follows).
+src/client/common/thunder_shape.gd's ENVELOPES (what the phone's vibration follows).
 Only these measurements go into the repository, not the recordings.
 
   python3 tools/sound/thunder_bands.py <file.wav>:<from s>:<to s>[:<stretch>] ...
@@ -71,7 +71,7 @@ def main():
     for _bands, whole in variants:
         env.append("\t[%s]," % ", ".join("%.2f" % v for v in whole))
     env.append("]")
-    path = "src/client/audio/thunder_shape.gd"
+    path = "src/client/common/thunder_shape.gd"
     text = open(path).read()
     start = text.index("const ENVELOPES := [")
     end = text.index("\n]\n", start) + 3

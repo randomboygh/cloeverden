@@ -21,10 +21,10 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Nature := preload("res://src/client/audio/nature.gd")
 const Steps := preload("res://src/client/audio/steps.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Voices := preload("res://src/client/audio/voices.gd")
 const Music := preload("res://src/client/audio/music.gd")
-const SoundMarks := preload("res://src/client/ui/sound_marks.gd")
+const SoundMarks := preload("res://src/client/common/sound_marks.gd")
 const TouchButton := preload("res://src/client/input/touch_button.gd")
 
 ## The buses under Master: music, and the sounds with nature and the interface under

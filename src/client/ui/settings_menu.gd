@@ -21,7 +21,7 @@ extends PanelContainer
 ## texts from DiagReport (docs/systems/logs.md), a tab or the whole copied, the whole shared.
 ## All the pages are as wide: one or two columns of rows (see fit) and room for the bar.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
@@ -30,7 +30,7 @@ const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Sound := preload("res://src/client/audio/sound.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModCache := preload("res://src/client/net/mod_cache.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")

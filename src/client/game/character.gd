@@ -8,7 +8,7 @@ extends "res://src/shared/game/character.gd"
 ## any column (go_to_column). `game` is the Main node.
 
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 
 ## What the server says that is felt too (Vibration): its template, and the pattern.

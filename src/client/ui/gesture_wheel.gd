@@ -6,7 +6,7 @@ extends Control
 ## screen, so a tap on it does not reach the world, but shades only a disc under the
 ## buttons and their words, the world round it seen as it is. `game` is the Main node.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 

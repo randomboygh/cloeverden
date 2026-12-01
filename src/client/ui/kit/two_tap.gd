@@ -5,7 +5,7 @@ extends RefCounted
 ## seconds. The trash of a saved world or server and of the build and farming modes'
 ## marks, «Очистить все данные».
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 
 ## Seconds a button stays red waiting for its second tap; 0: until another is tapped.
 var wait := 0.0

@@ -19,7 +19,7 @@ extends RefCounted
 ## right on.
 ## The arrows of a row that stops at its ends ("stop", "direct") are off at that end.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 

@@ -11,7 +11,7 @@ extends VBoxContainer
 ## `game` is the Main node, `mode` the mode the bar is of (BuildMode; FarmBar, which
 ## extends it, is the farming mode's bar with its own panel).
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")

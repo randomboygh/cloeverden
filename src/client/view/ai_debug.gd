@@ -14,7 +14,7 @@ extends Node3D
 ## a shader. `game` is the Main node.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 

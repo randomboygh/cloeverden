@@ -52,7 +52,8 @@ One line each; the full text is in `docs/CONTRIBUTOR_RULES.md` (read it before a
 
 - Layers: rules the server decides in `src/shared/game/`; drawing and asking in `src/client/`; a client's ask is a
   request of `protocol.gd` done by `src/server/requests.gd`. `src/shared/` loads nothing from client or server;
-  `src/server/` only `src/shared/`; the client loads `src/server/` only in `src/client/net/local_host.gd`.
+  `src/server/` only `src/shared/`; the client loads `src/server/` only in `src/client/net/local_host.gd`; client
+  folders load downwards: `common` ← `world` ← `view` ← `net` ← `game` ← `input` ← `audio` ← `ui` ← root.
 - A rule takes the one acting as `who` and reports changes by signals.
 - The server trusts nothing a socket sends (`docs/security/`): check types, bounds, reach and land rights; a
   request taking the hands' time goes into `Requests.PACED`; each fix gets a test in `security_test.gd`.

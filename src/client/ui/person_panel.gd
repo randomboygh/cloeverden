@@ -20,7 +20,7 @@ extends PanelContainer
 ## (the tab may scroll, InventoryWindow): a slot of Inventory.WEAR_SLOTS, or "hand0" /
 ## "hand1".
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")

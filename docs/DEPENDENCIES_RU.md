@@ -47,7 +47,7 @@ graph LR
 ## Узлы, от которых зависит больше всего
 
 Больше 40 файлов грузят `src/shared/world/world_data.gd`, `src/shared/content/materials.gd`,
-`src/shared/content/items.gd`, `src/shared/content/lang.gd`, `src/client/ui/ui_style.gd`; больше 20 — `src/client/view/pixel_view.gd`,
+`src/shared/content/items.gd`, `src/shared/content/lang.gd`, `src/client/common/ui_style.gd`; больше 20 — `src/client/view/pixel_view.gd`,
 `src/shared/content/content.gd`, `src/shared/content/trees.gd`, `src/shared/world/world_gen.gd`
 (2026-11-09; точные списки даёт `uses`).
 Правка их интерфейса затрагивает генератор, меши, правила, UI и тесты: перед правкой

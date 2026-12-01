@@ -12,7 +12,7 @@ extends RefCounted
 ## ItemIcons.UI) are drawn in PALETTE's letters, but for the bare hands and the empty slots
 ## of the character, drawn as the items are (in the wear part).
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const NatureArt := preload("res://tools/art/icon_nature_art.gd")
 const MaterialArt := preload("res://tools/art/icon_material_art.gd")
 const ToolArt := preload("res://tools/art/icon_tool_art.gd")

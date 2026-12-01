@@ -6,7 +6,7 @@ extends Node
 ## thing made, something picked up near, a fire catching near. The other buzzes are where
 ## what they answer happens (see Vibration). A child of the HUD; `game` is the Main node.
 
-const Vibration := preload("res://src/client/ui/vibration.gd")
+const Vibration := preload("res://src/client/common/vibration.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 
 ## Seconds between two tap-taps while a fish bites.

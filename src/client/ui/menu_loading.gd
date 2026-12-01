@@ -4,7 +4,7 @@ extends "res://src/client/ui/menu_backdrop.gd"
 ## start with their times (StartTimes), the tips, the cancel button, and the wait for the
 ## first calm frames of the world before the menu goes.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")

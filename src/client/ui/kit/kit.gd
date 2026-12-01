@@ -11,7 +11,7 @@ extends RefCounted
 ## FadingList (fading_list.gd, lines that come and go: the toasts, the chat, the server's notices). «Тестирование» → «Отладка» → «Витрина интерфейса» shows them all;
 ## a new piece goes there too (docs/systems/ui.md).
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")

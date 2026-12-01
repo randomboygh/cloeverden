@@ -11,7 +11,7 @@ extends VBoxContainer
 ## as the player reads them, in the game's language (`texts_changed`: they are written as
 ## phrases of the mod, ContentEdits.save).
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Content := preload("res://src/shared/content/content.gd")

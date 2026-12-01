@@ -1,4 +1,4 @@
-extends "res://src/client/ui/ui_icons.gd"
+extends "res://src/client/common/ui_icons.gd"
 ## Pixel-art look of the interface (see plan/design/ui.md): dark wooden panels with a
 ## two-pixel outline, square corners, a pixel font and icons drawn from text. Every
 ## size is in UI pixels; the UI root is scaled by a whole number so one UI pixel is

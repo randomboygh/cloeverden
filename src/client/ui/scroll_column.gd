@@ -5,7 +5,7 @@ extends VBoxContainer
 ## the column a button at a time, as the hotbar's slots do. Its buttons are given with
 ## set_items and are children of `box`.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 
 ## How many buttons show at once, unless the owner gives a height (fit_height).

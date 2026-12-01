@@ -7,7 +7,7 @@ extends Control
 ## the better the thing (Quality);
 ## the picture faint when the thing cannot be used now (`inactive`).
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 signal pressed

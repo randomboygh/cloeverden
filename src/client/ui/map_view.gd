@@ -9,7 +9,7 @@ extends Control
 ## marker there (Markers): a small window by it picks the colour, says where it is and
 ## how far; a tap on a marker opens the same window to recolour it or take it off.
 
-const UiStyle := preload("res://src/client/ui/ui_style.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")

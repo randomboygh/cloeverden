@@ -6,7 +6,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   «Character» tab of a new game,
   with what it holds and its shadow, the slots of what is worn and of the hands round it, an empty one with a faint grey
   picture of what goes there, `slot_<place>`, an empty hand bare, `hand_left` / `hand`, the skills' strips under it); `src/client/ui/level_up.gd` — the effect of a skill's new level;
-  `src/client/ui/death_screen.gd`, `vitals_panel.gd`, `body_feedback.gd`, `vibration.gd` — the death screen,
+  `src/client/ui/death_screen.gd`, `vitals_panel.gd`, `body_feedback.gd`, `src/client/common/vibration.gd` — the death screen,
   the strengths' strips, the screen's response to damage (and an icy blue frame growing while the body is cold, from
   `Vitals.COLD` to `CHILL_FULL` below `FREEZING`, breathing while it freezes; and below `LOW_HEALTH` a crimson vignette, heavy in the corners, and a red wash beating
   like a slow heart, faster the weaker: each beat the vignette jumps in `HEART_REACH` of the screen and eases back, and the
@@ -17,7 +17,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   waking up), the season, team invitations, things made, picked up and fires lit near; the rest buzz where
   they happen (a strike, a felled tree, a shot that hits, a catch in `Controls._did`, a landing and water in
   `Steps`, thunder in `Nature` (the one heard is felt as a sharp pulse and a fading boom, at most once in 8 s, by its envelope in
-  `src/client/audio/thunder_shape.gd`; the six variants are built by `tools/make_sounds.gd` from band loudness measured off
+  `src/client/common/thunder_shape.gd`; the six variants are built by `tools/make_sounds.gd` from band loudness measured off
   recorded peals, `tools/sound/thunder_bands.py` → `thunder_bands.gd`, then held by a limiter so they are loud; `Vibration.rumble`; a flash whose bolt is on the screen is heard at once from the peal's peak, `ThunderShape.peak`, with the strike's pulse, so flash, roar and buzz come together), a thing set down in `Props._land`, a thing taken up in the build mode in `BuildMode` (`lift`), a figure of the blueprint laid or taken off or a ghost thing set in it there (`lay`, «usual», on the request's answer, `BuildMode._laid`), a block set by the blueprint or the brush in `Controls._did` (`block`, «all» only; the user's picks 2026-11-27), a warning beast in `Voices`, buttons in
   `Sound`, a full bag and a broken tool in the client's `Character.say`, chat lines in `ChatBox.hear`).
 
