@@ -53,44 +53,31 @@ func _ai_debug_told(v: Variant, on: bool) -> void:
 			game.hud.toast("[ai_debug_only_in_your]")
 
 
+## The clock's playtest switches go to the world's server once (send_cheats; Cheats.apply
+## sets them): in a world of this device as on a server with «Читы на сервере» on.
 func set_season(s: int) -> void:
-	if game.session == null or send_cheats({"season": posmod(s, 4)}):
-		return
-	var clock = game.session.clock
-	clock.season = posmod(s, 4)
-	clock.season_clock = 0.0
-	Journal.info("game", "season: %s" % clock.SEASON_IDS[clock.season])
-	if game.actions != null:
-		game.actions.on_season(clock.season)
+	if send_cheats({"season": posmod(s, 4)}):
+		Journal.info("game", "season: %s" % Clock.SEASON_IDS[posmod(s, 4)])
 
 
 func set_raining(on: bool) -> void:
-	set_weather(game.clock.RAIN if on else game.clock.CLEAR)
+	set_weather(Clock.RAIN if on else Clock.CLEAR)
 
 
 ## Pins the weather to Clock.WEATHERS[`index`]; -1 lets it change by itself again.
 func set_weather(index: int) -> void:
-	if game.session == null or send_cheats({"weather": index}):
-		return
-	if index < 0:
-		game.session.clock.weather_auto = true
-	else:
-		game.session.clock.set_weather(index)
+	send_cheats({"weather": index})
 
 
 ## Pins the moonlight (0 new moon .. 1 full moon); -1 follows the phase of the moon. On
 ## the server's clock (Clock.moon_pin), so the players on it see the same moon.
 func set_moon(light: float) -> void:
-	if game.session == null or send_cheats({"moon": light}):
-		return
-	game.session.clock.moon_pin = light
+	send_cheats({"moon": light})
 
 
 ## Moves the clock to `hour` (0-24) of the current day.
 func set_hour(hour: float) -> void:
-	if game.session == null or send_cheats({"hour": hour}):
-		return
-	game.session.clock.time_of_day = fposmod(hour / 24.0, 1.0)
+	send_cheats({"hour": hour})
 
 
 ## Playtest: building decay at pace DECAY_DAYS[i].
@@ -139,14 +126,10 @@ func set_air_jumps(on: bool) -> void:
 
 
 ## Free building places blocks without spending them, but a block is taken in the hand
-## from the bag, so turning it on puts one of each block the bag lacks into it.
+## from the bag, so turning it on puts one of each block the bag lacks into it (Cheats).
 func set_free_build(on: bool) -> void:
 	free_build = on
 	apply()
-	if on and game.host != null:
-		for m in Mat.PLACEABLE:
-			if Items.placed_by[m] != "" and game.host.player.inventory.count(Items.placed_by[m]) == 0:
-				game.host.player.give(Items.placed_by[m], 1)
 	if game.hud != null:
 		game.hud.refresh_counts()
 
@@ -162,7 +145,7 @@ func set_instant_craft(on: bool) -> void:
 
 
 ## Turns the playtest switches on a playtest server on or off: on sends them all, off
-## sends the game's own values back.
+## sends every one back as the game comes (cheats_of the defaults, so none is missed).
 func set_cheats(on: bool) -> void:
 	if game.link.socket == null or game.net == null:
 		return
@@ -170,9 +153,7 @@ func set_cheats(on: bool) -> void:
 	if on:
 		send_cheats()
 	else:
-		game.net.request(Protocol.CHEATS, [{"speed": 1.0, "air": false, "skill": 1.0, "heavy": true,
-			"hunger": true, "thirst": true, "fatigue": true, "cold": true, "falls": true, "harm": true, "free_build": false, "tool_wear": true,
-			"instant_craft": false, "free_items": false, "animal_attacks": true, "boost": 1.0, "decay_days": 0.0}])
+		game.net.request(Protocol.CHEATS, [cheats_of(_test_defaults)])
 		_note("[cheats_off]")
 
 
@@ -233,8 +214,7 @@ func slow_death() -> void:
 	var c = game.character
 	if c.is_dead() or not may_cheat():
 		return
-	if not send_cheats({"slow_death": true}) and game.host != null:
-		game.host.player.vitals.slow_death()
+	send_cheats({"slow_death": true})
 	game.hud.close_windows()
 
 

@@ -18,6 +18,7 @@ const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
+const Settings := preload("res://src/client/settings.gd")
 
 
 func run() -> void:
@@ -31,6 +32,7 @@ func run() -> void:
 	_test_door()
 	_test_commands()
 	_test_cheats()
+	_test_cheats_off()
 	_test_prepare()
 	_test_mod_put()
 	_test_mend()
@@ -54,6 +56,8 @@ func _socket_player() -> Array:
 	var a = host.player
 	a.check_moves = true
 	host.link.requests.paced = true
+	# A socket's player: the playtest switches only where the server allows (Server).
+	host.link.requests.may_cheat = false
 	return [s, host, a]
 
 
@@ -563,6 +567,56 @@ func _test_commands() -> void:
 		and net.access.listed_keys["аня"] == Server.kept("k2"), "an old save's keys are kept as their hashes, and still work")
 	_check(not net.take_access(net.access.duplicate(true)) and net.role_of("o2") == Server.ROLE_OWNER,
 		"a save already hashed is taken as it is")
+
+
+## The playtest page's switches go by one table (Settings.CHEAT_SWITCHES), in one's own
+## world as on a server: «off» sends every key «on» sends, as the game comes, and the
+## server is as it was; a season picked begins as one come by itself.
+func _test_cheats_off() -> void:
+	var p := _socket_player()
+	var s: Session = p[0]
+	var a = p[2]
+	var req: Requests = p[1].link.requests
+	req.may_cheat = true
+	var state := func() -> Dictionary:
+		var d := {"haste": a.haste, "speed": a.body.speed_scale, "air": a.cheat_air, "skill": a.skills.rate,
+			"heavy": a.inventory.heavy, "decay": s.rules.building_decay_days, "time": s.clock.time_speed,
+			"air_pin": s.clock.air_pin, "wind": s.clock.wind_pin, "wind_dir": s.clock.wind_dir_pin}
+		for k: String in Requests.Cheats.VITALS:
+			d[k] = a.vitals.get(k)
+		for k: String in Requests.Cheats.RULES:
+			d[k] = s.rules.get(k)
+		return d
+	var before: Dictionary = state.call()
+	var st := Settings.new(null)
+	var untested: Array = []
+	for row: Array in Settings.CHEAT_SWITCHES:
+		var f: String = row[1]
+		if not f in Settings.TEST_SAVED:
+			untested.append(f)
+		var v: Variant = st.get(f)
+		st.set(f, not v if v is bool else (row[2].size() - 1 if row.size() > 2 else 4.0))
+	_check(untested.is_empty(), "every switch sent is one the page keeps as it comes: %s" % [untested])
+	var on: Dictionary = st.cheats_of()
+	var off: Dictionary = st.cheats_of(st._test_defaults)
+	var same: Array = on.keys().filter(func(k: String) -> bool: return on[k] == off[k])
+	_check(on.keys() == off.keys() and same.is_empty(), "«off» sends every key «on» does, each changed back: %s" % [same])
+	req.handle(["cheats", 1, [on]])
+	var changed: Dictionary = state.call()
+	var kept: Array = before.keys().filter(func(k: String) -> bool: return before[k] == changed[k])
+	_check(kept.is_empty() and a.inventory.count(Items.placed_by[Mat.PLACEABLE[0]]) > 0,
+		"every switch on changes the server, and free building gives the blocks: %s" % [kept])
+	req.handle(["cheats", 2, [off]])
+	var after: Dictionary = state.call()
+	var left: Array = before.keys().filter(func(k: String) -> bool: return before[k] != after[k])
+	_check(left.is_empty(), "turned off, the server is as it was (the air and the wind too): %s" % [left])
+	var told: Array[int] = []
+	s.clock.season_changed.connect(func(n: int) -> void: told.append(n))
+	s.clock.season = Clock.AUTUMN
+	s.clock.leaf_fall = 0.5
+	req.handle(["cheats", 3, [{"season": Clock.SPRING}]])
+	_check(s.clock.season == Clock.SPRING and s.clock.leaf_fall == 0.0 and told == [Clock.SPRING],
+		"a spring picked has the leaves back and is told, as one come by itself")
 
 
 ## The playtest page's switches (Protocol.CHEATS) are taken on a playtest server only,
