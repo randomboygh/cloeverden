@@ -874,6 +874,11 @@ func _run() -> void:
 	main.host.player.vitals.hurt_by = "hunger"
 	await process_frame
 	await process_frame
+	# The falls are built first (Player._falls_wanted), a frame a row.
+	var waited := 0
+	while not (main.player.anim in main.player.DEATHS or main.player.anim == "sleep") and waited < 120:
+		await process_frame
+		waited += 1
 	_check(ch.is_dead() and ch.inventory.is_empty() and main.player.dead
 		and (main.player.anim in main.player.DEATHS or main.player.anim == "sleep"),
 		"a death empties the bag and lays the body down (one of the falls, or as asleep in water)")

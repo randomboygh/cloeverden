@@ -41,6 +41,8 @@ var tips := {}
 ## (Vector2i(column, row)): one longer than the frame has room for beside its feet is drawn
 ## inside it and moved by this much (Figure.fallen).
 var shifts := {}
+## Whether the deaths' columns are drawn (Figure.falls).
+var falls_made := false
 ## Images filled with OUTLINE, by size.
 static var _dark := {}
 

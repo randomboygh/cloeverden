@@ -227,7 +227,7 @@ func set_drawn(on: bool) -> void:
 
 func _ready() -> void:
 	Figure.prepare(look)
-	sheet = Figure.sheet(look, held, may_die)
+	sheet = Figure.sheet(look, held)
 	_sheets[str(look) + str(held)] = sheet
 	var tex := sheet.texture
 	var mesh := PixelView.sprite_mesh(sheet.frame_size.x, sheet.frame_size.y)
@@ -323,15 +323,23 @@ func paint(l: Dictionary, gear := {}, dyes := {}) -> void:
 
 ## Builds the sheet of the look and what is held over the next frames (see
 ## place_sprite), or takes it from the ones built before.
+## The deaths' columns are built only while the body lies dead (_falls_wanted): building
+## them with every sheet cost the frames after each change of what is held (frame_test).
 func _redraw() -> void:
-	var key := str(look) + str(held)
+	var falls := _falls_wanted()
+	var key := str(look) + str(held) + ("|falls" if falls else "")
 	_build = null
 	if _sheets.has(key):
 		_use(_sheets[key])
 		return
 	_build = Figure.new(look, held)
-	_build.falls = may_die
+	_build.falls = falls
 	_build_key = key
+
+
+## Whether the sheet needs the deaths' columns: the player's own body, dead.
+func _falls_wanted() -> bool:
+	return may_die and dead
 
 
 func _use(s: SpriteSheet) -> void:
@@ -385,6 +393,12 @@ func _animate(dir: Vector2, speed: float, delta: float) -> void:
 	if dead and may_die and not body.swimming and riding == "" and sheet.animations.has(DEATHS[0]):
 		work_kind = ""
 		gesture = ""
+		if not sheet.falls_made:
+			# The falls are built first, a few frames, the body standing meanwhile.
+			if _build == null or not _build.falls:
+				_redraw()
+			anim = "idle"
+			return
 		anim = death_force if death_force in DEATHS else DEATHS[randi() % DEATHS.size()]
 		anim_time = 0.0 if _seen_alive else lying_time(anim)
 		return

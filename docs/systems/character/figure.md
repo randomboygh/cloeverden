@@ -149,7 +149,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   feet (`Figure.fallen`: through a picture grown 4x by EPX, so no colour is made up; 90 is an exact turn),
   the head backwards or `ahead` to the screen's left or right (`fall_left`), the feet keeping their place,
   then outlined. A body longer than the frame's room is kept inside it and moved by `SpriteSheet.shifts`.
-  Only the player's own figure gets them (`Figure.falls`, `Player.may_die`): others are gone at death.
+  Only the player's own figure gets them, and only while it lies dead (`Figure.falls`, `Player._falls_wanted`,
+  `SpriteSheet.falls_made`; the body stands the few frames they take): built with every sheet they cost
+  8-10 ms a frame on CI after each change of what is held (frame_test «action button», #1010). Others are gone at death.
 - Looks (stage 3, PR 3 of the character editor): `src/shared/content/looks.gd` reads `player.yaml` `looks`
   (10 skin tones, 12 hair colours, 6 eye colours by place in their lists; 10 hair styles, 8 face options
   under the hair, 5 on the face, by id) and makes any look sound (`Looks.clean`: the server's check of a
