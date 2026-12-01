@@ -54,7 +54,7 @@ func fit(rect: Rect2, turning := false, screen := Vector2.ZERO) -> void:
 	scale = Vector2(s, s)
 	position = rect.position
 	size = (rect.size / s).floor()
-	portrait = size.x < size.y
+	portrait = UiStyle.portrait(size)
 	_place()
 
 

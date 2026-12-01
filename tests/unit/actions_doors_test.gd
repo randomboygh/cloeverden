@@ -6,6 +6,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 
 
 func run() -> void:
+	_test_wall_rules()
 	_test_openings()
 	_test_best_turn()
 	_test_move_openings()
@@ -17,6 +18,14 @@ func run() -> void:
 ## both its leaves; a wide cupboard stores; a fireplace is set down cold, lit for fuel,
 ## warms, burns nobody pressing against it, cooks what a campfire does and is taken up
 ## only put out.
+## One rule of what is cut into a wall (UI-8): a door and a window; not a hatch, a wicket or a gate.
+func _test_wall_rules() -> void:
+	var door := Items.get_item("tools:door")
+	var gate := Items.get_item("tools:gate")
+	_check(Items.in_wall(door) and Items.cuts_wall(door) and not Items.in_wall(gate) and Items.cuts_wall(gate),
+		"a door is cut into a wall, a gate only goes into a fence")
+
+
 func _test_openings() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
 	for z in 48:

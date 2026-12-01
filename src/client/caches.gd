@@ -1,0 +1,26 @@
+extends RefCounted
+## The client's static caches that outlive a scene and must be dropped together (UI-15): one place
+## to add a new cache to, so a restart with other bundles, a server's mods or a hot reload cannot
+## forget one. Nothing here is state: each call only asks the owner to forget.
+
+const Lang := preload("res://src/shared/content/lang.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
+const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const Figure := preload("res://src/client/view/figure.gd")
+const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+
+
+## What a scene worked out of its materials: another world's bundles may number them otherwise.
+static func forget_materials() -> void:
+	PixelTextures.forget()
+	MeshFaces.forget()
+
+
+## What was read of the mods' files (the server's instead of the game's own, or back; a reload):
+## read anew.
+static func forget_files() -> void:
+	Lang.reread()
+	VoxelProps.forget()
+	ItemIcons.forget()
+	Figure.forget()

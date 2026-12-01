@@ -22,7 +22,7 @@ static func prop(kind: String) -> VoxelModel:
 	var m := of_item(item, false)
 	if m == null:
 		return crate()
-	if (item.get("door", false) or item.get("window", false)) and not item.get("hatch", false) and not item.get("fence", false):
+	if Items.in_wall(item):
 		var key := "two-faced|" + kind
 		if not _read.has(key):
 			_read[key] = two_faced(m)

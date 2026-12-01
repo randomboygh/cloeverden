@@ -18,9 +18,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const ContentWatch := preload("res://src/shared/content/content_watch.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const VoxelProps := preload("res://src/client/view/voxel_props.gd")
-const ItemIcons := preload("res://src/client/ui/item_icons.gd")
-const Figure := preload("res://src/client/view/figure.gd")
+const Caches := preload("res://src/client/caches.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModFetch := preload("res://src/client/net/mod_fetch.gd")
@@ -70,10 +68,7 @@ func watch_server(net) -> void:
 ## The mods' files are others than a moment ago (a server's instead of the game's own, or
 ## back): what was read of them and kept is read anew.
 func forget_files() -> void:
-	Lang.reread()
-	VoxelProps.forget()
-	ItemIcons.forget()
-	Figure.forget()
+	Caches.forget_files()
 
 
 func _on_event(kind: String, args: Variant, net) -> void:
@@ -133,7 +128,6 @@ func _on_taken(ok: bool) -> void:
 	game.link.server_mods = {"url": game.link.join_url, "digest": f.digest, "table": f.table}
 	served += 1
 	Journal.info("mods", "mods: the server's reload: %d files taken (%d KB)" % [f.files, f.got >> 10])
-	Figure.forget()
 	reload()
 
 
@@ -144,9 +138,7 @@ func reload() -> void:
 	reloads += 1
 	for p in problems:
 		Journal.warn("mods", str(p))
-	Lang.reread()
-	VoxelProps.forget()
-	ItemIcons.forget()
+	Caches.forget_files()
 	if game.session != null:
 		game.session.reread()
 	if game.placed != null:

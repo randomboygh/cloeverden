@@ -75,7 +75,7 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	var turn: int = found[1]
 	var rest := rest_of(item.id)
 	var shape := _shape_of(item.id, turn)
-	var cuts: bool = item.get("door", false) or item.get("window", false)
+	var cuts: bool = Items.cuts_wall(item)
 	if spot == null:
 		who.nag("put", Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
@@ -131,7 +131,7 @@ func put_ghost(who, t: Dictionary) -> int:
 	var spot: Vector3i = t.cell
 	var turn: int = posmod(int(t.turn), 4)
 	var shape := _shape_of(item.id, turn)
-	var cuts: bool = item.get("door", false) or item.get("window", false)
+	var cuts: bool = Items.cuts_wall(item)
 	# Its own cells are cut, never the floor under it (a hatch: the floor it goes into).
 	_reset_search()
 	_swap_fences = item.get("door", false) and item.get("fence", false)

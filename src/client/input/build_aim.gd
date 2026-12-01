@@ -41,7 +41,7 @@ func _grab(e: Dictionary, pos: Vector2) -> Vector3i:
 func _aim(hit: Dictionary, item: Dictionary) -> Vector3i:
 	var cell: Vector3i = hit.cell
 	var built: bool = not game.world.is_natural(cell.x, cell.y, cell.z)
-	var into_wall: bool = (item.get("door", false) or item.get("window", false)) and not item.get("hatch", false) \
+	var into_wall: bool = Items.cuts_wall(item) and not item.get("hatch", false) \
 		and hit.normal.y == 0 and built
 	var into_floor: bool = item.get("hatch", false) and hit.normal.y != 0 and built
 	return cell if into_wall or into_floor else cell + hit.normal

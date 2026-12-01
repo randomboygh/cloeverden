@@ -84,8 +84,7 @@ func _ready() -> void:
 	link.use_mods()
 	# What the last scene worked out of its materials goes with them: this world's bundles
 	# may number them otherwise.
-	PixelTextures.forget()
-	MeshFaces.forget()
+	Caches.forget_materials()
 	if link.join_url != "":
 		link.open()
 	rules = Rules.new()
