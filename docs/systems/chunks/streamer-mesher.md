@@ -94,7 +94,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   decided by the shaders, see rendering.md), the caps (`update_caps`, the level — `cap_level`), `solid`
   (`solid_map.gd`, the map of solid cells for the slice of rock in layers), `refit_boxes` for the camera's
   turn and tilt (a chunk's 3D trees' box grown by `TreeVolumes.CARD_ROOM`, their shadows' sunk under it; it also
-  refits the blueprint's ghost things, `PlanThings.refit_boxes`), `on_cell_changed` /
+  refits the props and the blueprint's ghost things through `boxes_refit`; at the end of a turn `refit_boxes(true)`
+  only queues the chunks, whose boxes held every view on the way, and `tighten_boxes` (from `update_caps`) narrows
+  them nearest first within `TIGHTEN_BUDGET_US`), `on_cell_changed` /
   `remesh_chunk`; `set_holes` draws cells as air though they are solid (`ChunkMesher.holes`, copied into each job's
   cells with the faces round them made candidates, `_open_holes`, `_hole_cands`): the openings the doors and windows
   of the blueprint, or one held up, will cut into a wall, shown cut in the build mode (`PlanThings._show_holes`,

@@ -86,10 +86,10 @@ func _test_boar_states() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var kind := "animals:boar"
-	var k: Array = c.looks.get(kind, [])
-	_check(k.size() > 12 and k[3] == 24 and k[4] == 4 and k[7] == 4 and k[9] == 4 and k[10] == 4 and k[11] == 4 and k[12],
+	var k = c.looks.get(kind)
+	_check(k != null and k.frames == 24 and k.walk == 4 and k.attack == 4 and k.run == 4 and k.hurt == 4 and k.death == 4 and k.idle_anim,
 		"the boar's row: 24 frames, the walk, attack, run, hurt and death four each, the idle one animation")
-	if k.size() <= 12:
+	if k == null:
 		c.free()
 		return
 	var w := RemoteWildlife.new()
@@ -155,7 +155,7 @@ func _test_boar_states() -> void:
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 1.5)
 	_check(b.frame == 1 and c._dying.has(b) and PixelView.sprite_flash(sprite) == 0, "it falls through its frames of death, the red gone")
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
-	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind][1][0][b.view * 24 + 23],
+	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 24 + 23),
 		"and lies on its last")
 	_check(was_falling and not c.falling(key, drop) and not c.falling(key, ["animals:carcass", drop[1], 0.0, 1]),
 		"the action button waits while it is to fall or falls, and takes it lying (Controls._front_body)")
@@ -197,10 +197,10 @@ func _test_bear_states() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var kind := "animals:bear"
-	var k: Array = c.looks.get(kind, [])
-	_check(k.size() > 12 and k[3] == 24 and k[4] == 4 and k[7] == 4 and k[9] == 4 and k[10] == 4 and k[11] == 4 and k[12],
+	var k = c.looks.get(kind)
+	_check(k != null and k.frames == 24 and k.walk == 4 and k.attack == 4 and k.run == 4 and k.hurt == 4 and k.death == 4 and k.idle_anim,
 		"the bear's row: 24 frames, the walk, attack, run, hurt and death four each, the idle one animation")
-	if k.size() <= 12:
+	if k == null:
 		c.free()
 		return
 	var w := RemoteWildlife.new()
@@ -234,7 +234,7 @@ func _test_bear_states() -> void:
 	var sprite: MeshInstance3D = look.sprite
 	c._on_gone(a)
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
-	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind][1][0][b.view * 24 + 23],
+	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 24 + 23),
 		"killed, the bear lies on its last frame of death")
 	c.hide_bodies(key)
 	c.free()
@@ -248,10 +248,10 @@ func _test_bear_states() -> void:
 func _test_drawn_states(kind: String, name: String) -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
-	var k: Array = c.looks.get(kind, [])
-	_check(k.size() > 12 and k[3] == 20 and k[4] == 4 and k[7] == 0 and k[9] == 4 and k[10] == 4 and k[11] == 4 and k[12],
+	var k = c.looks.get(kind)
+	_check(k != null and k.frames == 20 and k.walk == 4 and k.attack == 0 and k.run == 4 and k.hurt == 4 and k.death == 4 and k.idle_anim,
 		"%s's row: 20 frames, the walk, run, hurt and death four each, no attack, the idle one animation" % name)
-	if k.size() <= 12:
+	if k == null:
 		c.free()
 		return
 	var w := RemoteWildlife.new()
@@ -303,7 +303,7 @@ func _test_drawn_states(kind: String, name: String) -> void:
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 1.5)
 	_check(b.sprite == sprite and b.frame == 1 and c._dying.has(b), "killed, %s falls through its frames of death" % name)
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
-	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind][1][0][b.view * 20 + 19],
+	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 20 + 19),
 		"and lies on its last")
 	c.hide_bodies(key)
 	c.free()
@@ -315,10 +315,10 @@ func _test_grouse_states() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var kind := "animals:grouse"
-	var k: Array = c.looks.get(kind, [])
-	_check(k.size() > 12 and k[3] == 20 and k[4] == 4 and k[6] == 4 and k[7] == 0 and k[9] == 0 and k[10] == 4 and k[11] == 4 and k[12],
+	var k = c.looks.get(kind)
+	_check(k != null and k.frames == 20 and k.walk == 4 and k.hop == 4 and k.attack == 0 and k.run == 0 and k.hurt == 4 and k.death == 4 and k.idle_anim,
 		"the grouse's row: 20 frames, the wing beat, the steps, hurt and death four each, the idle one animation")
-	if k.size() <= 12:
+	if k == null:
 		c.free()
 		return
 	var w := RemoteWildlife.new()
@@ -356,10 +356,10 @@ func _test_grouse_states() -> void:
 func _test_hand_bird_states(kind: String, name: String, walks: bool) -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
-	var k: Array = c.looks.get(kind, [])
-	_check(k.size() > 12 and k[3] == 13 and k[4] == 4 and k[6] == 4 and k[7] == 0 and k[9] == 0 and k[10] == 0 and k[11] == 1 and k[12],
+	var k = c.looks.get(kind)
+	_check(k != null and k.frames == 13 and k.walk == 4 and k.hop == 4 and k.attack == 0 and k.run == 0 and k.hurt == 0 and k.death == 1 and k.idle_anim,
 		"%s's row: 13 frames, the wing beat and the ground frames four each, no hurt, one of death, the idle one animation" % name)
-	if k.size() <= 12:
+	if k == null:
 		c.free()
 		return
 	var w := RemoteWildlife.new()
@@ -399,10 +399,10 @@ func _test_squirrel_states() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var kind := "animals:squirrel"
-	var k: Array = c.looks.get(kind, [])
-	_check(k.size() > 12 and k[3] == 13 and k[4] == 4 and k[7] == 0 and k[9] == 4 and k[10] == 0 and k[11] == 1 and k[12],
+	var k = c.looks.get(kind)
+	_check(k != null and k.frames == 13 and k.walk == 4 and k.attack == 0 and k.run == 4 and k.hurt == 0 and k.death == 1 and k.idle_anim,
 		"the squirrel's row: 13 frames, the walk and the run four each, no hurt, one of death, the idle one animation")
-	if k.size() <= 12:
+	if k == null:
 		c.free()
 		return
 	var w := RemoteWildlife.new()
@@ -447,10 +447,10 @@ func _test_deer_states() -> void:
 	var c := CreaturesView.new()
 	c._build_looks()
 	var kind := "animals:deer"
-	var k: Array = c.looks.get(kind, [])
-	_check(k.size() > 12 and k[3] == 20 and k[4] == 4 and k[7] == 0 and k[9] == 4 and k[10] == 4 and k[11] == 4 and k[12],
+	var k = c.looks.get(kind)
+	_check(k != null and k.frames == 20 and k.walk == 4 and k.attack == 0 and k.run == 4 and k.hurt == 4 and k.death == 4 and k.idle_anim,
 		"the deer's row: 20 frames, the walk, run, hurt and death four each, no attack, the idle one animation")
-	if k.size() <= 12:
+	if k == null:
 		c.free()
 		return
 	var w := RemoteWildlife.new()
@@ -502,7 +502,7 @@ func _test_deer_states() -> void:
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 1.5)
 	_check(b.sprite == sprite and b.frame == 1 and c._dying.has(b), "killed, the deer falls through its frames of death")
 	c._bodies_step(b.dies_at + CreaturesView.DEATH_FRAME * 10.0)
-	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind][1][0][b.view * 20 + 19],
+	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 20 + 19),
 		"and lies on its last")
 	c.hide_bodies(key)
 	c.free()

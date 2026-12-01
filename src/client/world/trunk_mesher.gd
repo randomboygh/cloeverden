@@ -19,7 +19,7 @@ static var sapling_3d := {}
 
 
 ## Whether the young tree in column `col` is drawn in 3D now (young_3d).
-static func young_drawn(w, col: Vector2i) -> bool:
+static func young_drawn(w: WorldData, col: Vector2i) -> bool:
 	return young_3d.has(w.trees.get(col, -1)) and Growth.young_look(w, col) >= 0
 
 
@@ -41,7 +41,7 @@ static func is_trunk(nb: PackedByteArray, tree := false) -> bool:
 	return covered == 0 or tree and covered < 4
 
 
-static func trunk_at(w, x: int, y: int, z: int) -> bool:
+static func trunk_at(w: WorldData, x: int, y: int, z: int) -> bool:
 	var nb := PackedByteArray([w.get_cell(x + 1, y, z), w.get_cell(x - 1, y, z), w.get_cell(x, y + 1, z),
 		w.get_cell(x, y - 1, z), w.get_cell(x, y, z + 1), w.get_cell(x, y, z - 1)])
 	return w.get_cell(x, y, z) == Mat.LOG and is_trunk(nb, w.trees.has(Vector2i(x, z)))
@@ -52,7 +52,7 @@ static func trunk_at(w, x: int, y: int, z: int) -> bool:
 ## lit and a shaded side from every side, with a dark outline where it turns away. Its sides slant
 ## from cell to cell as it thins and bends; at the foot it flares out and sends out a
 ## few roots (on stilts for a species with `stilts`).
-static func trunk_faces(buf, w, x: int, y: int, z: int, nb: PackedByteArray, base: Vector3, m: int) -> void:
+static func trunk_faces(buf: MeshBuffers, w: WorldData, x: int, y: int, z: int, nb: PackedByteArray, base: Vector3, m: int) -> void:
 	var col := Vector2i(x, z)
 	var species: int = w.trees.get(col, -1)
 	if species >= Trees.SPECIES.size():
@@ -146,7 +146,7 @@ static func _bark_tone(col: Vector2i) -> Color:
 ## quarter of its width (see _ring); with its bottom when asked and its top as `top`
 ## says: CAP_NONE, CAP_CUT (the end grain of a stump) or CAP_BARK (a root, or a trunk
 ## ending in its crown), its colour times `shade`.
-static func _bark(buf, base: Vector3, r0: Rect2i, r1: Rect2i, y0: int, y1: int, top: int, bottom: bool, m: int, color: Color, shade := 1.0) -> void:
+static func _bark(buf: MeshBuffers, base: Vector3, r0: Rect2i, r1: Rect2i, y0: int, y1: int, top: int, bottom: bool, m: int, color: Color, shade := 1.0) -> void:
 	var c := mini(r0.size.x, r1.size.x) / 4
 	var low := _ring(r0, c)
 	var high := _ring(r1, c)
@@ -229,7 +229,7 @@ static func _texel(base: Vector3, p: Vector2, up: float) -> Vector3:
 
 
 ## A quad with its corners turned clockwise as seen from the side `n` faces.
-static func _facing(buf, pts: Array, n: Vector3, uvs: Array, color: Color, packed: Vector2) -> void:
+static func _facing(buf: MeshBuffers, pts: Array, n: Vector3, uvs: Array, color: Color, packed: Vector2) -> void:
 	if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(n) > 0.0:
 		pts.reverse()
 		uvs.reverse()

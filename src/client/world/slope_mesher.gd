@@ -210,7 +210,7 @@ static func crease_flip(p: PackedFloat32Array) -> bool:
 ## A cell with a sloping top: the smooth surface of its patch, cut where its corners
 ## are cut (with a wall up to the surface there), side walls up to the surface where
 ## nothing covers them, and the bottom if open.
-static func slope_faces(buf, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
+static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
 		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int) -> void:
 	var p := patch(c, sh, i, dy, side_offsets[4])
 	var steps := _patch_steps(p, cuts)
@@ -306,7 +306,7 @@ static func _level_points(p: PackedFloat32Array, steps: Vector2i) -> PackedByteA
 ## its squares split as `flip` says (see crease_flip). `level` (see _level_points): the
 ## triangles all of whose points are level take `level_packed` (the bed's material, see
 ## level_bed_material) on their own copies of the points.
-static func _surface(buf, base: Vector3, hs: PackedFloat32Array, ns: PackedVector3Array, steps: Vector2i,
+static func _surface(buf: MeshBuffers, base: Vector3, hs: PackedFloat32Array, ns: PackedVector3Array, steps: Vector2i,
 		packed: Vector2, flip := false, level := PackedByteArray(), level_packed := Vector2.ZERO) -> void:
 	var start: int = buf.verts.size()
 	var nu := steps.x + 1
@@ -351,7 +351,7 @@ const LOW_CUT := 0.125
 ## The surface of a sloping top with cut corners: each triangle of the grid clipped to
 ## the cuts, with a wall at each cut as high as the slope there; its squares split as
 ## `flip` says and the level part in `level_packed` as in _surface.
-static func _cut_surface(buf, base: Vector3, hs: PackedFloat32Array, ns: PackedVector3Array,
+static func _cut_surface(buf: MeshBuffers, base: Vector3, hs: PackedFloat32Array, ns: PackedVector3Array,
 		cuts: int, top: Vector2, wall: Vector2, flip := false, level := PackedByteArray(),
 		level_packed := Vector2.ZERO) -> void:
 	var white := Color(1, 1, 1)
@@ -436,7 +436,7 @@ static func _normal_in(t: Array, q: Vector3) -> Vector3:
 
 ## A covered cell that the slope above goes down into: its sides up to that slope's
 ## surface where nothing covers them.
-static func deep_faces(buf, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
+static func deep_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
 		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int) -> void:
 	var p := patch(c, sh, i + dy, dy, side_offsets[4])
 	var steps := _patch_steps(p, 0)
@@ -453,7 +453,7 @@ static func deep_faces(buf, faces: Array, c: PackedByteArray, sh: PackedByteArra
 ## are `hs` (cut at 0 and 1), a piece per step of the grid along it; none where the
 ## column beside has a surface meeting this one at both ends of the side, halves next
 ## to cut corners left out.
-static func _patch_side(buf, faces: Array, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, off: int,
+static func _patch_side(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, off: int,
 		d: int, base: Vector3, m: int, hs: PackedFloat32Array, steps: Vector2i, own: PackedInt32Array,
 		cuts: int) -> void:
 	var ks: Array = SIDE_CORNERS[d]
@@ -501,7 +501,7 @@ static func _grid_at(hs: PackedFloat32Array, steps: Vector2i, q: Vector2) -> flo
 ## cut wall rises from there), the slope's own surface where it goes on down into cell
 ## `i`, so it meets the cut edge of the slope and the ground beside without a gap
 ## (2026-11-18: a hole showed there). `tops[k]`: the packed tile of corner k.
-static func cut_floor(buf, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int, base: Vector3,
+static func cut_floor(buf: MeshBuffers, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int, base: Vector3,
 		cuts: int, tops: Array) -> void:
 	var p := patch(c, sh, i + dy, dy, dz)
 	var hs: PackedFloat32Array = patch_grid(p, 0.0, Vector2i(PATCH_STEPS, PATCH_STEPS))[0]

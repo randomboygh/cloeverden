@@ -13,8 +13,7 @@ func on_cell_changed(cell: Vector3i) -> void:
 	solid.touch(world, cell)
 	# The ground around the player may have risen or gone: look again.
 	hidden_at.y = -1000
-	if game.hud != null and game.hud.minimap != null:
-		game.hud.minimap.touch(world, cell)
+	touched.emit(world, cell)
 	# Slopes and corners look at the neighbours, edges of a top at theirs, and the
 	# surface of a slope at the slopes beside it (three columns in all). The chunk of
 	# the cell goes first in the queue, then the chunks of the earlier changes not
@@ -24,7 +23,7 @@ func on_cell_changed(cell: Vector3i) -> void:
 	# A cell up in the air (a crown's) changes only the columns beside it, unless its
 	# column lost its last leaf or got its first (ChunkMesher.reach).
 	_remesh_around(cell)
-	game.props.on_cell_changed(cell)
+	cell_changed.emit(cell)
 
 
 ## Draws the cells of `cells` (cell -> true) as air in the build mode though they are

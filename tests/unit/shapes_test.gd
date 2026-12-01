@@ -80,7 +80,7 @@ func _test_diagonal_ridge() -> void:
 	w.refresh_shapes()
 	var peaks := 0
 	for k in range(3, 7):
-		peaks += int(w._shape(k, 1, k) & 15 != 0) + int(w._shape(k, 1, k + 1) & 15 != 0)
+		peaks += int(w.shape_now(k, 1, k) & 15 != 0) + int(w.shape_now(k, 1, k + 1) & 15 != 0)
 	_check(peaks == 0, "a ridge two cells wide on the diagonal stays cubes, no peak at each cell")
 	_check(w.corner_cut(4, 1, 4, 1) and w.corner_fill(5, 1, 4, 3) and w.corner_cut(4, 1, 5, 3),
 		"its sides are cut and filled on the diagonal")
@@ -291,7 +291,7 @@ func _test_deep_shore() -> void:
 		for z in 16:
 			for x in 16:
 				if x + z < 12:
-					no_fills = no_fills and w._shape(x, 1, z) >> 4 == 0
+					no_fills = no_fills and w.shape_now(x, 1, z) >> 4 == 0
 		_check(no_fills, "the water under a bank has no filled corners (%s)" % name)
 		var cp := w.padded(false, Mat.STONE, -2, -2, 18, 18)
 		var sh := w.padded(true, 0, -2, -2, 18, 18)

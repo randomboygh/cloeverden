@@ -359,7 +359,7 @@ func _process(delta: float) -> void:
 			dir = Vector2(e[3]) * 0.2
 		elif dir.length() < 0.1:
 			f.facing = SpriteSheet.direction_of(Vector2(e[3]))
-		f._animate(dir.limit_length(1.0), dir.length(), delta)
+		f.animate(dir.limit_length(1.0), dir.length(), delta)
 		f.place_sprite()
 		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "")
 		one.head = at + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)

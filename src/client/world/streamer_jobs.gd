@@ -520,7 +520,7 @@ func run_jobs(spent := 0) -> void:
 			if not game.ready_to_play and not built.edit and _is_near(built.key, _player_chunk()):
 				near_pending = maxi(0, near_pending - 1)
 			if not built.edit:
-				game.hud.perf.chunks = chunk_nodes.size()
+				counted.emit(chunk_nodes.size())
 			if not built.edit and pending_chunks.is_empty() and not map_done:
 				map_done = true
 				Journal.info("start", "chunks around built in %d ms (generation %d ms, meshes %d ms)" % [Time.get_ticks_msec(), game.world_maker.gen_us / 1000, mesh_us / 1000])
@@ -562,7 +562,7 @@ func unload_chunk(key: Vector2i) -> void:
 	if not chunk_nodes.has(key):
 		return
 	_free_chunk(key)
-	game.hud.perf.chunks = chunk_nodes.size()
+	counted.emit(chunk_nodes.size())
 
 
 ## Frees the meshes of a couple of far chunks a frame.
@@ -578,7 +578,7 @@ func _unload_some() -> void:
 		_free_chunk(key)
 		n += 1
 	if n > 0:
-		game.hud.perf.chunks = chunk_nodes.size()
+		counted.emit(chunk_nodes.size())
 
 
 ## Frees the nodes of shown chunk `key`: its meshes, its drops and its cap.
@@ -595,11 +595,9 @@ func _free_chunk(key: Vector2i) -> void:
 	bare.erase(key)
 	plants_wait.erase(key)
 	_unstash(key)
-	game.props.hide_drops(key)
-	var fx = game.get("effects")
-	if fx != null and fx.glows != null:
-		fx.glows.set_spots(key, PackedVector3Array())
-		fx.lit.set_spots(key, PackedVector3Array())
+	chunk_freed.emit(key)
+	glows_found.emit(key, PackedVector3Array())
+	lights_found.emit(key, PackedVector3Array(), PackedByteArray())
 	dirty_chunks.erase(key)
 	dirty_rects.erase(key)
 	edited.erase(key)

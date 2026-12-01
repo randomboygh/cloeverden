@@ -126,6 +126,80 @@ const BLOWS_MOST := 16
 
 ## How an animal is drawn now: its view, which way it goes, how far it has walked (for
 ## its steps) and its idle frame.
+## A species as drawn (Creatures.looks): its sprite's mesh and picture, how its frames
+## fall, and the materials of its frames, each made the first time it is shown (REND-8:
+## some 1050 for the 23 species, most never shown in a game).
+class Kind:
+	var spec: Dictionary
+	var tex: Texture2D
+	var mesh: Mesh
+	var tints: Array
+	## The size of the body its first frame shows (world units, see body_size).
+	var body := Vector2.ZERO
+	## Frames a row (a view each), of them its walk (or wing beat), views (1 or 3).
+	var frames := 1
+	var walk := 0
+	var views := 1
+	## The frames after the walk: of a hop, an attack, a run, being hurt, death.
+	var hop := 0
+	var attack := 0
+	var run := 0
+	var hurt := 0
+	var death := 0
+	## Whether its idle frames are one animation.
+	var idle_anim := false
+	## A fish: its own picture only casts the shadow on the bed, it is drawn over it after
+	## the water (overs).
+	var fish := false
+	## For each tint, a material a view and frame (view * frames + frame), null till shown;
+	## a fish's drawn over the water likewise (empty for the others), made all at once (IceView
+	## sets them all).
+	var mats: Array = []
+	var overs: Array = []
+
+	## The material of frame `shown` (view * frames + frame) in tint `tint` (any number).
+	func material(tint: int, shown: int) -> ShaderMaterial:
+		var list: Array = mats[tint % mats.size()]
+		if list[shown] == null:
+			list[shown] = _make(tint % mats.size(), shown)
+		return list[shown]
+
+	## The material frame `shown` is drawn with over the water, null but for a fish.
+	func over(tint: int, shown: int) -> ShaderMaterial:
+		return overs[tint % overs.size()][shown] if fish else null
+
+	func _make(t: int, shown: int) -> ShaderMaterial:
+		var tint: Color = tints[t]
+		var v := shown / frames
+		var f := shown % frames
+		var m := PlayerScript.sprite_material(SpriteShader, tex)
+		if fish:
+			# Its own picture only casts the shadow on the bed; the fish is drawn over it
+			# after the water, which is drawn at priority 0 (as Player.underwater).
+			m.set_shader_parameter("shadow_only", 1.0)
+		m.set_shader_parameter("frame_uv", _uv(f, v))
+		m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+		if spec.flies and f >= 1 and f <= walk:
+			# A wing beat in the air: its shadow is the front's frame laid flat, a bird
+			# seen from above (sprite.gdshader flat_shadow), not its profile turned to the sun.
+			var front := FRONT if views > FRONT else v
+			m.set_shader_parameter("flat_shadow", 2.0 if v == SIDE and views > FRONT else 1.0)
+			m.set_shader_parameter("shadow_uv", _uv(f, front))
+		return m
+
+	func _make_over(t: int, shown: int) -> ShaderMaterial:
+		var tint: Color = tints[t]
+		var w := PlayerScript.sprite_material(UnderwaterShader, tex)
+		w.render_priority = 1
+		w.set_shader_parameter("whole", 1.0)
+		w.set_shader_parameter("frame_uv", _uv(shown % frames, shown / frames))
+		w.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+		return w
+
+	func _uv(f: int, v: int) -> Vector4:
+		return Vector4(float(f) / frames, float(v) / views, 1.0 / frames, 1.0 / views)
+
+
 class Look:
 	var animal
 	var sprite: MeshInstance3D
@@ -186,14 +260,11 @@ var world
 var tracks
 ## The performance statistics (PerfPanel), told how long the animals take a frame.
 var perf
-## kind -> [mesh, materials: for each of its tints (one, white, for none) one a view and
-## frame (view * frames + frame), the size of the body its first frame shows (world
-## units, see body_size), frames a row, frames of its walk, views, hop frames, attack
-## frames, a fish's materials drawn over those after the water (as the materials; empty
-## for the others), run frames, hurt frames, death frames, whether its idle frames are
-## one animation]
+## kind -> its Kind: the picture, frames and materials of each species.
 var looks := {}
 var _sprites := {}
+## Whether the animals watched glide between the server's snapshots (RemoteWildlife.glide).
+var _glides := false
 var _looks := {}
 ## The Looks of all the animals drawn, walked every frame (no lookups by animal).
 var _shown: Array[Look] = []
@@ -218,6 +289,7 @@ var _fallen := []
 func watch(w) -> void:
 	_build_looks()
 	wildlife = w
+	_glides = w.has_method("glide")
 	for a in w.animals:
 		_on_born(a)
 	w.born.connect(_on_born)
@@ -237,7 +309,7 @@ func relook() -> void:
 			# Its species is gone from the data: the server takes it out too (Wildlife.reread).
 			_on_gone(a)
 			continue
-		look.sprite.mesh = looks[a.kind][0]
+		look.sprite.mesh = looks[a.kind].mesh
 		look.view = SIDE
 		a.frame = 0
 		_show(a, look.sprite, 0)
@@ -251,10 +323,10 @@ func relook() -> void:
 				_lift(b)
 				lying.erase(id)
 			elif b.sprite != null:
-				b.sprite.mesh = looks[b.kind][0]
+				b.sprite.mesh = looks[b.kind].mesh
 				b.frame = -1
 				_draw_body(b, now)
-				_fit_sprite(b.sprite, looks[b.kind][0])
+				_fit_sprite(b.sprite, looks[b.kind].mesh)
 
 
 func _build_looks() -> void:
@@ -263,46 +335,33 @@ func _build_looks() -> void:
 		if kind == AiRules.HUMAN:
 			continue
 		var spec: Dictionary = AiRules.SPECIES[kind]
-		var tex: Texture2D = picture(spec)
-		var frames: int = spec.frames
-		var views: int = spec.get("views", 1)
-		var tints: Array = spec.tints if not spec.tints.is_empty() else [Color.WHITE]
-		var variants := []
-		var overs := []
-		var fish := Wildlife.dives(spec)
-		for tint: Color in tints:
-			var mats := []
-			var over := []
-			for v in views:
-				for f in frames:
-					var m := PlayerScript.sprite_material(SpriteShader, tex)
-					var uv := Vector4(float(f) / frames, float(v) / views, 1.0 / frames, 1.0 / views)
-					if fish:
-						# Its own picture only casts the shadow on the bed; the fish is drawn
-						# over it after the water, which is drawn at priority 0 (as Player.underwater).
-						m.set_shader_parameter("shadow_only", 1.0)
-						var w := PlayerScript.sprite_material(UnderwaterShader, tex)
-						w.render_priority = 1
-						w.set_shader_parameter("whole", 1.0)
-						w.set_shader_parameter("frame_uv", uv)
-						w.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-						over.append(w)
-					m.set_shader_parameter("frame_uv", uv)
-					m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-					if spec.flies and f >= 1 and f <= walk_frames(spec):
-						# A wing beat in the air: its shadow is the front's frame laid flat, a bird
-						# seen from above (sprite.gdshader flat_shadow), not its profile turned to the sun.
-						var front := FRONT if views > FRONT else v
-						m.set_shader_parameter("flat_shadow", 2.0 if v == SIDE and views > FRONT else 1.0)
-						m.set_shader_parameter("shadow_uv", Vector4(float(f) / frames, float(front) / views, 1.0 / frames, 1.0 / views))
-					mats.append(m)
-			variants.append(mats)
-			overs.append(over)
-		var after := frames - 1 - walk_frames(spec)
-		looks[kind] = [PixelView.sprite_mesh(tex.get_width() / frames, tex.get_height() / views), variants,
-			body_size(tex, frames, views), frames, walk_frames(spec), views, mini(spec.get("hop", 0), after),
-			mini(spec.get("attack", 0), after), overs if fish else [], mini(spec.get("run", 0), after),
-			mini(spec.get("hurt", 0), after), mini(spec.get("death", 0), after), spec.get("idle_anim", false) == true]
+		var k := Kind.new()
+		k.spec = spec
+		k.tex = picture(spec)
+		k.frames = spec.frames
+		k.views = spec.get("views", 1)
+		k.tints = spec.tints if not spec.tints.is_empty() else [Color.WHITE]
+		k.fish = Wildlife.dives(spec)
+		k.mesh = PixelView.sprite_mesh(k.tex.get_width() / k.frames, k.tex.get_height() / k.views)
+		k.body = body_size(k.tex, k.frames, k.views)
+		k.walk = walk_frames(spec)
+		var after := k.frames - 1 - k.walk
+		k.hop = mini(spec.get("hop", 0), after)
+		k.attack = mini(spec.get("attack", 0), after)
+		k.run = mini(spec.get("run", 0), after)
+		k.hurt = mini(spec.get("hurt", 0), after)
+		k.death = mini(spec.get("death", 0), after)
+		k.idle_anim = spec.get("idle_anim", false) == true
+		for t in k.tints.size():
+			var list := []
+			list.resize(k.views * k.frames)
+			k.mats.append(list)
+			if k.fish:
+				var over := []
+				for shown in k.views * k.frames:
+					over.append(k._make_over(t, shown))
+				k.overs.append(over)
+		looks[kind] = k
 
 
 ## How many frames of species `spec`'s picture are its walk (or wing beat).
@@ -315,7 +374,7 @@ func _process(delta: float) -> void:
 	if wildlife == null:
 		return
 	var t := Time.get_ticks_usec()
-	if wildlife.has_method("glide"):
+	if _glides:
 		# The server's animals over a socket move between their snapshots (RemoteWildlife).
 		wildlife.glide()
 	var now := Time.get_ticks_msec() * 0.001
@@ -346,7 +405,7 @@ func _process(delta: float) -> void:
 			# Its walk goes by the way it covered, which changes only when it is fresh.
 			continue
 		var frame := _frame(a, look, beat, now)
-		var shown: int = look.view * looks[a.kind][3] + frame
+		var shown: int = look.view * looks[a.kind].frames + frame
 		if shown != a.frame:
 			a.frame = shown
 			_show(a, look.sprite, shown)
@@ -373,7 +432,7 @@ func _went(a, look: Look, flip: float) -> void:
 			# Up or down a trunk (Wildlife._climb): its back to us going up, head first
 			# coming down, its paws going.
 			look.walked += absf(rise)
-			if looks[a.kind][5] >= 3:
+			if looks[a.kind].views >= 3:
 				look.view = BACK if rise > 0.0 else FRONT
 		if look.side == 0.0:
 			look.side = a.facing * flip
@@ -381,7 +440,7 @@ func _went(a, look: Look, flip: float) -> void:
 	if moved < JUMP:
 		look.walked += moved
 	var s := PixelView.screen_dir(d)
-	var views: int = looks[a.kind][5]
+	var views: int = looks[a.kind].views
 	if views >= 2 and absf(s.y) > absf(s.x) * TURN_BIAS:
 		look.view = FRONT if s.y > 0.0 or views < 3 else BACK
 	elif absf(s.x) > absf(s.y) * TURN_BIAS or views < 2:
@@ -394,21 +453,21 @@ func _went(a, look: Look, flip: float) -> void:
 
 ## The frame of its row animal `a` shows now.
 func _frame(a, look: Look, beat: float, now: float) -> int:
-	var k: Array = looks[a.kind]
-	var frames: int = k[3]
-	var walk: int = k[4]
+	var k: Kind = looks[a.kind]
+	var frames: int = k.frames
+	var walk: int = k.walk
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	# The run, the hurt and the death come last in the row (see looks).
-	var run: int = k[9]
-	var hurt: int = k[10]
-	var tail: int = run + hurt + k[11]
+	var run: int = k.run
+	var hurt: int = k.hurt
+	var tail: int = run + hurt + k.death
 	if look.hurt_at >= 0.0 and hurt > 0:
 		# Flinching at a blow (_flinch_step): its hurt frames one after another.
 		var at := int((now - look.hurt_at) / HURT_FRAME)
 		if at < hurt:
 			look.idle = 0
 			look.change_at = look.hurt_at + (at + 1) * HURT_FRAME
-			return frames - hurt - k[11] + at
+			return frames - hurt - k.death + at
 		look.hurt_at = -1.0
 		look.change_at = now + _rng.randf_range(IDLE_GAP.x, IDLE_GAP.y)
 	if a.flying and walk > 0:
@@ -420,7 +479,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	if a.hop > 0.0 and walk > 1:
 		look.idle = 0
 		return 1 if a.hop > 0.2 and a.hop < 0.8 else 2
-	var hop: int = k[6]
+	var hop: int = k.hop
 	if spec.flies and spec.get("hop", 0) <= 0 and walk > 0:
 		# A flyer that does not hop (a butterfly) sits still with its wings still, and now
 		# and then opens and shuts them a few times (at rest, then the first beat).
@@ -435,7 +494,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		look.flutter_end = 0.0
 		look.change_at = now + _rng.randf_range(SIT_GAP.x, SIT_GAP.y)
 		return 0
-	var attack: int = k[7]
+	var attack: int = k.attack
 	if attack > 0 and a.state == "bite":
 		# The leap to bite: its attack frames one after another, the
 		# last held till it is done (Wildlife.BITE_TIME).
@@ -474,7 +533,7 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	var idles := frames - 1 - walk - hop - attack - tail
 	if idles <= 0 or now < look.change_at:
 		return look.idle
-	if k[12]:
+	if k.idle_anim:
 		# One idle animation: played through now and then, back to standing.
 		if look.idle == 0:
 			look.idle = 1 + walk
@@ -497,22 +556,14 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 	return look.idle
 
 
-## The views' and frames' materials animal `a` is drawn with, in its tint.
-func _mats(a) -> Array:
-	var variants: Array = looks[a.kind][1]
-	return variants[a.tint % variants.size()]
-
-
 ## Shows frame `shown` (view * frames + frame) of animal `a` on its sprite: a fish's
 ## drawn over it after the water too (its material_overlay).
 func _show(a, sprite: MeshInstance3D, shown: int) -> void:
-	sprite.material_override = _mats(a)[shown]
-	var overs: Array = looks[a.kind][8]
-	if not overs.is_empty():
-		var over: Array = overs[a.tint % overs.size()]
-		sprite.material_overlay = over[shown]
-	elif sprite.material_overlay != null:
-		sprite.material_overlay = null
+	var k: Kind = looks[a.kind]
+	sprite.material_override = k.material(a.tint, shown)
+	var over := k.over(a.tint, shown)
+	if over != null or sprite.material_overlay != null:
+		sprite.material_overlay = over
 
 
 ## How wide and how tall the body drawn in the first frame of picture `tex` (of
@@ -562,7 +613,7 @@ func sprite_of(a) -> MeshInstance3D:
 func fish_materials() -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = []
 	for kind in looks:
-		for over: Array in looks[kind][8]:
+		for over: Array in looks[kind].overs:
 			for m: ShaderMaterial in over:
 				out.append(m)
 	return out
@@ -582,7 +633,7 @@ func muzzle(a) -> Array:
 	var look: Look = _looks.get(a)
 	if look == null or look.view == BACK:
 		return []
-	var body: Vector2 = looks[a.kind][2]
+	var body: Vector2 = looks[a.kind].body
 	var at := look.sprite.position + Vector3(0.0, body.y * 0.7, 0.0)
 	if look.view == FRONT:
 		var toward := Vector2(-PixelView.up.x, -PixelView.up.y)
@@ -659,7 +710,7 @@ func _flinch_step(delta: float) -> void:
 			_flinching.append(look)
 		# The time since it landed, once this frame's is added below.
 		look.flinch = -b[0] - delta
-		if looks[a.kind][10] > 0:
+		if looks[a.kind].hurt > 0:
 			# Its hurt frames from now on (_frame).
 			look.hurt_at = Time.get_ticks_msec() * 0.001
 			look.change_at = 0.0
@@ -703,7 +754,7 @@ func _on_born(a) -> void:
 		# A species the client's data does not have (a server with other data).
 		return
 	var sprite := MeshInstance3D.new()
-	sprite.mesh = looks[a.kind][0]
+	sprite.mesh = looks[a.kind].mesh
 	_show(a, sprite, 0)
 	# The player's real shadow from a fire falls on it with «Тень на вещах» (PixelView.LAYER_THINGS).
 	sprite.layers = PixelView.LAYER_THINGS
@@ -758,7 +809,7 @@ func _on_gone(a) -> void:
 	if look.body != null:
 		# It fell, and its body lies there already: it takes the sprite.
 		_adopt(look.body, look, now)
-	elif looks.has(a.kind) and looks[a.kind][11] > 0 and a.near:
+	elif looks.has(a.kind) and looks[a.kind].death > 0 and a.near:
 		# It may have fallen: its body comes with the things on the ground (show_bodies),
 		# drawn as it is till then.
 		_fallen.append([look, now + BODY_WAIT])
@@ -770,7 +821,7 @@ func _on_gone(a) -> void:
 ## its height), so a sprite off the screen is not drawn; even about x, as the sprite
 ## is mirrored to face the other way, and about z (PixelView.shade_sprite).
 func _fit(a, sprite: MeshInstance3D) -> void:
-	_fit_sprite(sprite, looks[a.kind][0])
+	_fit_sprite(sprite, looks[a.kind].mesh)
 	_fitted[sprite] = sprite.position.y
 
 
@@ -926,25 +977,25 @@ func _adopt(b: Body, look: Look, now: float) -> void:
 	b.beast = look.animal.id
 	if not _dying.has(b):
 		_dying.append(b)
-	_fit_sprite(b.sprite, looks[b.kind][0])
+	_fit_sprite(b.sprite, looks[b.kind].mesh)
 
 
 ## Body `b` on a sprite of its own, where its carcass lies.
 func _own_sprite(b: Body, now: float) -> void:
 	b.sprite = MeshInstance3D.new()
-	b.sprite.mesh = looks[b.kind][0]
+	b.sprite.mesh = looks[b.kind].mesh
 	b.sprite.layers = PixelView.LAYER_THINGS
 	b.sprite.position = PixelView.snap(b.at)
 	add_child(b.sprite)
 	b.frame = -1
 	_draw_body(b, now)
-	_fit_sprite(b.sprite, looks[b.kind][0])
+	_fit_sprite(b.sprite, looks[b.kind].mesh)
 
 
 ## Body `b`'s view and side from the way its beast went, as the camera looks now.
 func _face(b: Body) -> void:
 	var s := PixelView.screen_dir(b.way)
-	var views: int = looks[b.kind][5]
+	var views: int = looks[b.kind].views
 	if views >= 2 and absf(s.y) > absf(s.x):
 		b.view = FRONT if s.y > 0.0 or views < 3 else BACK
 	else:
@@ -958,16 +1009,15 @@ func _face(b: Body) -> void:
 func _draw_body(b: Body, now: float) -> bool:
 	if b.sprite == null or now < b.dies_at:
 		return false
-	var k: Array = looks[b.kind]
-	var death: int = k[11]
+	var k: Kind = looks[b.kind]
+	var death: int = k.death
 	var f := death - 1 if b.dies_at == -INF else mini(int((now - b.dies_at) / DEATH_FRAME), death - 1)
 	var red := 0 if b.dies_at == -INF else flash_step(now - b.dies_at)
 	if red != PixelView.sprite_flash(b.sprite):
 		PixelView.flash_sprite(b.sprite, red)
 	if f != b.frame:
 		b.frame = f
-		var variants: Array = k[1]
-		b.sprite.material_override = variants[b.tint % variants.size()][b.view * k[3] + k[3] - death + f]
+		b.sprite.material_override = k.material(b.tint, b.view * k.frames + k.frames - death + f)
 		b.sprite.material_overlay = null
 		b.sprite.scale.x = b.side if b.view == SIDE else 1.0
 	return f == death - 1 and red == 0
@@ -1004,7 +1054,7 @@ func _turn_bodies(now: float) -> void:
 			_face(b)
 			b.frame = -1
 			_draw_body(b, now)
-			_fit_sprite(b.sprite, looks[b.kind][0])
+			_fit_sprite(b.sprite, looks[b.kind].mesh)
 
 
 ## Body `b` is gone: taken up, or out of view.

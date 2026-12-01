@@ -29,6 +29,31 @@ func quad(p: Array, n: Vector3, uv: Array, color: Color, packed: Vector2, cols :
 	indices.append(start + 3)
 
 
+## `quad` without the Arrays: corners `a`..`d` clockwise, their UVs `ua`..`ud` (the
+## meshers' commonest faces, a cell's and a box's, REND-12).
+func quad4(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, ua: Vector2, ub: Vector2, uc: Vector2,
+		ud: Vector2, color: Color, packed: Vector2) -> void:
+	var start := verts.size()
+	verts.append(a)
+	verts.append(b)
+	verts.append(c)
+	verts.append(d)
+	for i in 4:
+		normals.append(n)
+		uv2s.append(packed)
+		colors.append(color)
+	uvs.append(ua)
+	uvs.append(ub)
+	uvs.append(uc)
+	uvs.append(ud)
+	indices.append(start)
+	indices.append(start + 1)
+	indices.append(start + 2)
+	indices.append(start)
+	indices.append(start + 2)
+	indices.append(start + 3)
+
+
 ## One triangle, corners clockwise like `quad`.
 func tri(p: Array, n: Vector3, uv: Array, color: Color, packed: Vector2, cols := []) -> void:
 	var start := verts.size()

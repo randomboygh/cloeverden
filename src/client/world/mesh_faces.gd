@@ -215,7 +215,7 @@ static func quarter_kind(cuts: int, q: int) -> int:
 ## A flat piece of quarter `q` of a cell at height `h` (see QUARTER, OLD_CUT, CORNER).
 ## `corners`, when given, are colours at the cell's corners NW, NE, SE, SW, blended
 ## across the piece.
-static func _piece(buf, base: Vector3, h: float, q: int, kind: int, n: Vector3, color: Color, packed: Vector2,
+static func _piece(buf: MeshBuffers, base: Vector3, h: float, q: int, kind: int, n: Vector3, color: Color, packed: Vector2,
 		shape := 0, corners := PackedColorArray()) -> void:
 	var o := Vector2(CORNER_DIRS[q])
 	var corner := Vector2(0.5, 0.5) + o * 0.5
@@ -266,7 +266,7 @@ static func _blend(corners: PackedColorArray, pts: Array) -> Array:
 ## round one has the curve's own normals at its points, so the light runs smoothly
 ## around it. It stands EPS inside the solid side, so where it meets the ground below
 ## on the line the ground is in front and the pixels on the line are the ground's.
-static func _diag_wall(buf, base: Vector3, k: int, outward: bool, color: Color, packed: Vector2,
+static func _diag_wall(buf: MeshBuffers, base: Vector3, k: int, outward: bool, color: Color, packed: Vector2,
 		shape := 0) -> void:
 	var o := Vector2(CORNER_DIRS[k])
 	var curve := corner_curve(k, shape)
@@ -309,7 +309,7 @@ static func _curve_normal(q: Vector2, o: Vector2, shape: int) -> Vector3:
 
 ## Adds a triangle or quad with corners in either order, turned to face along `n`;
 ## `cols`, when given, are the colours of the corners.
-static func _wound(buf, vs: Array, n: Vector3, uvs: Array, color: Color, packed: Vector2, cols := []) -> void:
+static func _wound(buf: MeshBuffers, vs: Array, n: Vector3, uvs: Array, color: Color, packed: Vector2, cols := []) -> void:
 	var a: Vector3 = vs[0]
 	var b: Vector3 = vs[1]
 	var e: Vector3 = vs[2]
@@ -324,14 +324,14 @@ static func _wound(buf, vs: Array, n: Vector3, uvs: Array, color: Color, packed:
 
 
 ## Adds a face of the box `offset`..`offset + size` inside the cell at `base`.
-static func _add(buf, face: Dictionary, d: int, base: Vector3, size: Vector3, offset: Vector3, color: Color, packed: Vector2) -> void:
-	var pts := []
-	var uvs := []
-	for c in face.corners:
-		var v: Vector3 = offset + c * size
-		pts.append(base + v)
-		uvs.append(face_uv(d, v))
-	buf.quad(pts, face.normal, uvs, color, packed)
+static func _add(buf: MeshBuffers, face: Dictionary, d: int, base: Vector3, size: Vector3, offset: Vector3, color: Color, packed: Vector2) -> void:
+	var corners: Array = face.corners
+	var va: Vector3 = offset + corners[0] * size
+	var vb: Vector3 = offset + corners[1] * size
+	var vc: Vector3 = offset + corners[2] * size
+	var vd: Vector3 = offset + corners[3] * size
+	buf.quad4(base + va, base + vb, base + vc, base + vd, face.normal, face_uv(d, va), face_uv(d, vb), face_uv(d, vc),
+		face_uv(d, vd), color, packed)
 
 
 ## 1 for materials that hide what is behind them (not air, water or leaves).

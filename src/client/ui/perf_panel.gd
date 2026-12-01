@@ -547,3 +547,8 @@ func _draw_graph() -> void:
 	for fps in [60.0, 30.0]:
 		var y := floorf(h - 1000.0 / fps * scale)
 		_graph.draw_rect(Rect2(0, y, _graph.size.x, 1), Color(UiStyle.INK, 0.45))
+
+
+## The chunks shown counted again (ChunkStreamer.counted).
+func set_chunks(n: int) -> void:
+	chunks = n

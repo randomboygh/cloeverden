@@ -219,3 +219,20 @@ func _build_scene() -> void:
 	world_root.add_child(LandView.new(self))
 	plan_view = PlanView.new(self)
 	world_root.add_child(plan_view)
+	_connect_chunks()
+
+
+## Hands what the streamer finds to the modules that show it (ChunkStreamer's signals,
+## REND-11): the streamer reaches into none of them.
+func _connect_chunks() -> void:
+	chunks.counted.connect(hud.perf.set_chunks)
+	if hud.minimap != null:
+		chunks.painted.connect(hud.minimap.paint_chunk)
+		chunks.touched.connect(hud.minimap.touch)
+	chunks.glows_found.connect(effects.set_glows)
+	chunks.lights_found.connect(effects.set_lights)
+	chunks.tree_felled.connect(effects.trees.fall)
+	chunks.cell_changed.connect(props.on_cell_changed)
+	chunks.chunk_freed.connect(props.hide_drops)
+	chunks.boxes_refit.connect(props.refit_boxes)
+	chunks.boxes_refit.connect(plan_view.things.refit_boxes)

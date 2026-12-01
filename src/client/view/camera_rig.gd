@@ -521,7 +521,8 @@ func _glide(delta: float) -> void:
 		turn = turn_steps * TURN_STEP
 		PixelView.box_views = [PixelView.view_of(turn, tilt)]
 		if game.chunks != null:
-			game.chunks.refit_boxes()
+			# The boxes held every view on the way: they narrow a few chunks a frame.
+			game.chunks.refit_boxes(true)
 	var before := PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
 	PixelView.set_view(turn, tilt)
 	if game.effects != null:
