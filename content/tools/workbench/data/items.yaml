@@ -14,3 +14,4 @@
   model: workbench
   prop: workbench
   repairs: true
+  tab_icon: true

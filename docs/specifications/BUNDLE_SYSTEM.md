@@ -116,8 +116,9 @@ The shared fields of all kinds (stage 2): `description` — a text for the playe
 search (they set no engine logic); `provisional` — which numbers of the record are preliminary (the spec,
 sections 19 and 22). All three are optional; a report shows who lacks them.
 
-An item's type is not written by hand: the category (tool, station, food, healing, planting, block, material)
-is derived from the fields, as now (`Items.category`), and «raw or made» — from the graph (whether a recipe
+An item's type is mostly not written by hand: the category (tool, station, furniture, decor, building part, food,
+healing, planting, block, material) is derived from the fields (`Items.category`, `Items.prop_category`); an optional
+`category` field overrides it where the fields do not tell (a trap is a station, a bookcase furniture), and «raw or made» — from the graph (whether a recipe
 makes it).
 
 ## 5. Links

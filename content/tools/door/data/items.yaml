@@ -11,6 +11,7 @@
   model: door
   prop: door
   door: true
+  tab_icon: true
 # Double doors two cells wide (the size is width x height in cells): a touch
 # opens both leaves, each swinging inward on its own hinge, at the west and east edge.
 - id: door_2x2

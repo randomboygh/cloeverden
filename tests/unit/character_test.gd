@@ -59,13 +59,21 @@ func _test_inventory() -> void:
 		and Items.category("plants:raspberry") == "food" and Items.category("plants:grain") == "plants"
 		and Items.category("resources:stone") == "blocks" and Items.category("resources:fiber") == "materials",
 		"an item's kind follows from what it does")
+	_check(Items.category("tools:stool") == "furniture" and Items.category("tools:chest") == "furniture"
+		and Items.category("tools:rug") == "decor" and Items.category("tools:sign") == "decor"
+		and Items.category("tools:door") == "building" and Items.category("tools:fence") == "building"
+		and Items.category("core:campfire") == "stations",
+		"a thing set down is a station, furniture, decor or a part of a building")
+	_check(Items.category("tools:trap") == "stations" and Items.category("tools:bookcase") == "furniture",
+		"an item's category field overrides its derived kind")
+	_check(Items.of_category("building") == "tools:door", "the item marked tab_icon stands for its kind")
 	var mess := Inventory.new(8)
 	mess.slots = [["resources:fiber", 1], null, ["resources:stone", 3], ["resources:fiber", 2], null, ["tools:stone_axe", 1, 5],
 		["plants:raspberry", 4], ["resources:fiber", 4]]
 	mess.sort("kind", 1)
 	_check(mess.slots[0] == ["resources:fiber", 1] and mess.slots[1] == ["tools:stone_axe", 1, 5]
-		and mess.slots[2] == ["resources:fiber", 6] and mess.slots[3] == ["resources:stone", 3]
-		and mess.slots[4] == ["plants:raspberry", 4] and mess.slots[5] == null and mess.slots[7] == null,
+		and mess.slots[2] == ["resources:fiber", 6] and mess.slots[3] == ["plants:raspberry", 4]
+		and mess.slots[4] == ["resources:stone", 3] and mess.slots[5] == null and mess.slots[7] == null,
 		"sorting by kind tops up stacks, keeps a worn tool apart and leaves the first slots alone")
 	mess.sort("weight")
 	_check(mess.slots[0] == ["resources:stone", 3] and mess.slots[1] == ["tools:stone_axe", 1, 5] and mess.count("resources:fiber") == 7,

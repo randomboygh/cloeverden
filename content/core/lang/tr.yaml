@@ -1318,6 +1318,9 @@
 
 # src/shared/content/items.gd
 "[stations]": "İstasyonlar"
+"[furniture]": "Mobilya"
+"[decor]": "Dekor"
+"[construction]": "Yapı"
 "[tools]": "Aletler"
 "[light]": "Işık"
 "[clothes_and_bags]": "Giysi ve çantalar"

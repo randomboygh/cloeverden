@@ -796,6 +796,10 @@
 "[field.items.bag_slots.about]": "Slots it adds to the bag"
 "[field.items.bedding]": "Bedding"
 "[field.items.bedding.about]": "Times faster sleep rests with it"
+"[field.items.category]": "Category"
+"[field.items.category.about]": "The bag and craft tab it is sorted under; empty: from what it does"
+"[field.items.tab_icon]": "Tab picture"
+"[field.items.tab_icon.about]": "Its picture stands for its category on the tabs"
 "[field.items.source]": "Source"
 "[field.items.source.about]": "Special: had another way (quest, trade)"
 "[field.items.era]": "Era"
@@ -2238,6 +2242,9 @@
 
 # src/shared/content/items.gd
 "[stations]": "Stations"
+"[furniture]": "Furniture"
+"[decor]": "Decor"
+"[construction]": "Construction"
 "[tools]": "Tools"
 "[light]": "Light"
 "[clothes_and_bags]": "Clothes and bags"

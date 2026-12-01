@@ -1318,6 +1318,9 @@
 
 # src/shared/content/items.gd
 "[stations]": "Stationen"
+"[furniture]": "Möbel"
+"[decor]": "Deko"
+"[construction]": "Bauteile"
 "[tools]": "Werkzeuge"
 "[light]": "Licht"
 "[clothes_and_bags]": "Kleidung und Taschen"

@@ -1341,6 +1341,12 @@ const SHOTS := {
 			"tools:iron_sword", "tools:steel_axe", "tools:steel_pickaxe", "tools:steel_sword", "tools:steel_scythe", "tools:steel_shovel"]},
 	"craft-anvil": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "recipe": "tools:steel_axe"},
 	# Every recipe known: the list cut through its fifth row, the stations' column with arrows.
+	# The craft tab's kinds of things set down (2026-12-01): stations, furniture, decor, building.
+	"craft-stations": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "stations"},
+	"craft-furniture": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "furniture"},
+	"craft-decor": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "decor"},
+	"craft-building": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "know_all": true, "craft_tab": "building"},
+	"bag-all-furniture": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "give_all": true, "bag_tab": "furniture"},
 	"craft-all": {"time": 0.42, "season": 1, "touch": true, "craft": true, "smith": true, "recipe": "tools:steel_axe", "know_all": true},
 	# An iron knife at its strike at a deer, and what game gives lying on the ground.
 	"hunt": {"time": 0.42, "season": 1, "clearing": true, "prey": ["animals:deer", 4, -1],

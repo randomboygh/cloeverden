@@ -129,6 +129,8 @@ const NAMES := {
 	"items.picture": ["[field.items.picture]", "[field.items.picture.about]"],
 	"items.bag_slots": ["[field.items.bag_slots]", "[field.items.bag_slots.about]"],
 	"items.bedding": ["[field.items.bedding]", "[field.items.bedding.about]"],
+	"items.category": ["[field.items.category]", "[field.items.category.about]"],
+	"items.tab_icon": ["[field.items.tab_icon]", "[field.items.tab_icon.about]"],
 	"items.source": ["[field.items.source]", "[field.items.source.about]"],
 	"items.era": ["[field.items.era]", "[field.items.era.about]"],
 	"creatures.mass": ["[field.creatures.mass]", "[field.creatures.mass.about]"],

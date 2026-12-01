@@ -74,6 +74,7 @@
   model: rug
   prop: rug
   furniture: true
+  tab_icon: true
 # Chairs, benches and the stone and iron furniture, the hides, the brine tub (2026-11-23): furniture as above;
 # stone sits colder (a lower `seat`, `bedding`), iron keeps behind a heavy door. The hides lie on the floor or hang
 # flat on a wall from the cell beside it. The brine tub keeps food in salt water longer than a barrel.
@@ -87,6 +88,7 @@
   prop: wooden_chair
   furniture: true
   seat: 2.5
+  tab_icon: true
 - id: iron_chair
   title: "[tools.items.iron_chair]"
   description: "[tools.items.iron_chair.about]"
@@ -223,6 +225,7 @@
   model: bookcase
   prop: bookcase
   furniture: true
+  category: furniture
 - id: wide_bookcase
   title: "[tools.items.wide_bookcase]"
   description: "[tools.items.wide_bookcase.about]"
@@ -232,6 +235,7 @@
   model: wide_bookcase
   prop: wide_bookcase
   furniture: true
+  category: furniture
 - id: wall_shelf
   title: "[tools.items.wall_shelf]"
   description: "[tools.items.wall_shelf.about]"

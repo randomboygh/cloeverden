@@ -796,6 +796,10 @@
 "[field.items.bag_slots.about]": "Сколько ячеек добавляет"
 "[field.items.bedding]": "Постель"
 "[field.items.bedding.about]": "Во сколько раз быстрее отдых во сне"
+"[field.items.category]": "Категория"
+"[field.items.category.about]": "Вкладка сумки и крафта; пусто: по тому, что вещь делает"
+"[field.items.tab_icon]": "Картинка вкладки"
+"[field.items.tab_icon.about]": "Её картинка стоит на вкладке её категории"
 "[field.items.source]": "Источник"
 "[field.items.source.about]": "Особый: добывается иначе (задание, обмен)"
 "[field.items.era]": "Эпоха"
@@ -2238,6 +2242,9 @@
 
 # src/shared/content/items.gd
 "[stations]": "Станки"
+"[furniture]": "Мебель"
+"[decor]": "Декор"
+"[construction]": "Строительство"
 "[tools]": "Инструменты"
 "[light]": "Свет"
 "[clothes_and_bags]": "Одежда и сумки"

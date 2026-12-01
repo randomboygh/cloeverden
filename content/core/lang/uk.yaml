@@ -1318,6 +1318,9 @@
 
 # src/shared/content/items.gd
 "[stations]": "Верстати"
+"[furniture]": "Меблі"
+"[decor]": "Декор"
+"[construction]": "Будівництво"
 "[tools]": "Інструменти"
 "[light]": "Світло"
 "[clothes_and_bags]": "Одяг і сумки"

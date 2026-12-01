@@ -1386,6 +1386,11 @@ func _run() -> void:
 			main.settings.set_free_items(true)
 			for i in 10:
 				await process_frame
+		if shot.has("bag_tab"):
+			# A kind of the bag chosen (Items.CATEGORIES).
+			main.hud.bag._kinds.pick(shot.bag_tab)
+			for i in 10:
+				await process_frame
 		if shot.get("craft", false):
 			_craft(shot.get("forge", false), shot.get("weave", false), shot.get("smith", false), shot.get("dry", false))
 			if shot.has("recipe"):
@@ -1426,6 +1431,11 @@ func _run() -> void:
 				main.hud.bag.craft._choose(shot.get("recipe", "tools:lantern"))
 				# The cells of the recipes come a few a frame.
 				for i in 240:
+					await process_frame
+			if shot.has("craft_tab"):
+				# A kind of the craft tab chosen (Items.CATEGORIES).
+				main.hud.bag.craft._tabs.pick(shot.craft_tab)
+				for i in 30:
 					await process_frame
 			if shot.get("closed", false):
 				main.hud.toggle_bag()
