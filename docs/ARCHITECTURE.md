@@ -130,7 +130,7 @@ stops Main and the session's steps but not the node: the world keeps being finis
   (`vessels.gd` keeps the vessels on the water, decision 178). Gestures and signs are kept on the server too
   (`gestures.gd`, `placed.gd`, decision 183) and told to the others in their `people` entries and events.
 - A signal is connected by a method, not by a lambda with `self`: a lambda holds the object, and a
-  RefCounted is not freed (see `src/shared/game/character.gd`).
+  RefCounted is not freed (see `src/shared/game/character_base.gd`).
 
 ## Work by frames
 

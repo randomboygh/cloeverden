@@ -89,7 +89,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   for a light under a roof (its fog would be outside the walls). Stepped by a dither it showed as stripes under
   Vulkan.
 - `src/client/view/effects.gd` — particles, campfires, the torch (an item with `light` in the hand, otherwise
-  a weak glow). The light of a torch/lantern in the hand stands at the height of its flame
+  a weak glow). It is a chain of parts, each calling only itself and the parts before it (callers preload
+  `effects.gd`): `effects_base.gd` (the particle helpers `_emitter`, `_ramp`, `_curve`, `_star`, `_fogged`,
+  `_brightness`, and the lights anchored to the sheared world: `anchor`, `reanchor`) ← `effects_weather.gd`
+  (rain, snow, sand, the wind's leaves, fireflies, pollen, lightning) ← `effects_fires.gd` (campfires, the heat
+  map, lights set down, the torches' flames, `pick_shadow_fires`) ← `effects_sparks.gd` (`burst`, `puff`,
+  `dust`, `sack_glow`, `level_sparks`) ← `effects.gd` (`_ready`, `update`, the child modules). The light of a torch/lantern in the hand stands at the height of its flame
   (`Player.torch_height`, no higher than `HAND_TOP` 0.75 units), so that in a house two cells high it burns
   under the roof, not in it, and at the side of the hand that holds it (`Player.torch_side`, `torch_offset`;
   the drawn shadows go by it too). The flames of a light held burn at the brightest pixel of what the hand

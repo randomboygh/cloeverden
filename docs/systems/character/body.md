@@ -2,6 +2,11 @@
 
 Part of [The character: bag, strengths, skills, body, death, sprite](../character.md). The body on the grid, the server's and the client's character, the player and other players on screen.
 
+- The body is a chain of parts (each calls only itself and the parts before it; callers preload `body.gd`):
+  `body_base.gd` (the limits, the state kept, the cells round the feet, water, bog, ice, `knock`, `parting`) ←
+  `body_trunks.gd` (trunks standing, logs and stumps lying, posts, `solid_near`) ← `body_collide.gd` (`_collides`,
+  the ground's top, `_try_move`, ladders and climbing) ← `body_sail.gd` (a vessel afloat: hull, sail, oars) ←
+  `body.gd` (`step`, `_step_cells`, `speed_at`, the weather's pace). The text below names the body as a whole.
 - `src/shared/game/body.gd` — the body on the grid: `step(at, delta, jump)` (a longer `delta` is walked in
   steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
   slope the body stands at the slope's height under its feet, `FEET` round its middle, not at its highest point under

@@ -1,0 +1,282 @@
+extends RefCounted
+## The character, part 1 (see character.gd): the limits, the state kept, the bag's and the
+## skills' signals, what the owner fills in (_where, say, _came_back), nagging, the start's
+## bag, the place to come back to, this life's statistics (note) and laying a thing down.
+
+
+const Inventory := preload("res://src/shared/game/inventory.gd")
+const Vitals := preload("res://src/shared/game/vitals.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Starts := preload("res://src/shared/content/starts.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
+const Warmth := preload("res://src/shared/game/warmth.gd")
+const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Quality := preload("res://src/shared/game/quality.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Grass := preload("res://src/shared/world/grass.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
+const Looks := preload("res://src/shared/content/looks.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
+
+const CELL := WorldData.CELL
+## A message for the same reason is not repeated sooner than this, in seconds.
+const NAG_INTERVAL := 3.0
+## Health after coming back from death, as a share of full.
+const REVIVE_HEALTH := 0.5
+## How many fires of the character and their team are offered to come back at.
+const RESPAWNS_MAX := 4
+## How much faster sleep rests under a roof (see sleep_rate).
+const ROOF_SLEEP := 1.5
+## Asleep inside a fairy ring (Grass.fairy_ring) sleep rests this much faster, and the
+## sleeper dreams: visions (Vitals) of at least RING_DREAMS seconds are left on waking.
+const RING_SLEEP := 1.25
+const RING_DREAMS := 45.0
+## How far (cells) a bed may stand for the sleep button to take the body to it.
+const BED_REACH := 8.0
+## Actions counted in this life's statistics when paid for, by the name they count as.
+const COUNTED := {"dig": "dug", "place": "built"}
+## A step longer than this (world units) is a jump of the body to another place, not
+## a walk.
+const STRIDE_MAX := 3.0
+## A body that moved less than this (world units) since the last update stands still: a seat
+## by it rests it (Placed.seat_near).
+const STILL := 0.01
+## A burning campfire touched throws the body back at this speed (cells a second) with
+## this hop, and burns again no sooner than BURN_PAUSE seconds after.
+const BURN_KNOCK := 6.0
+const BURN_HOP := 4.0
+const BURN_PAUSE := 0.4
+## A plant that pricks (its `pricks`: a cactus) touched within this many cells of the
+## body pricks it, throws it back by this much and this hop, and pricks again no sooner
+## than PRICK_PAUSE seconds after.
+const PRICK_REACH := 0.08
+const PRICK_KNOCK := 3.0
+const PRICK_HOP := 2.0
+const PRICK_PAUSE := 0.8
+## The warmth (air, fires, clothes, roof) and the food in the bag are worked out every
+## this many seconds of play, with the days gone since: they change slowly, and each
+## asks about the fires, the roof and every thing in the bag (a few ms a frame in a
+## phone's browser).
+const WARM_EVERY := 0.5
+
+signal state_changed
+
+## The world the character lives in, its clock (Clock), its body (Body) and the
+## things placed in it (Placed: its fires burn), set by the owner as they come.
+var world
+var clock
+var body
+var placed
+var inventory := Inventory.new()
+var vitals := Vitals.new()
+## What the character has learned by doing (SkillSet), kept with the player.
+var skills := SkillSet.new()
+## Playtest multiplier of the pace of work («Скорость игрока», as Body.speed_scale is of
+## walking): swings, crafts and the like take 1/haste of their time.
+var haste := 1.0
+## The screen of the character's player, as their client told it (zero: not told):
+## half its width and height in world units, the width along `view_right` over the
+## ground (the way the camera is turned), the height across it. The animals someone
+## looks at are those on a screen (Wildlife.look_from).
+var view_half := Vector2.ZERO
+var view_right := Vector2(1.0, 0.0)
+## Where the character comes back after death, in world units: beside the campfire
+## (the spawn's, until fires are made), else where they first stood.
+var home := Vector3.ZERO
+## The other places to come back at, best first, as find_respawns found them on the
+## server (the client's copy is told them with the state): [[title, position]…].
+var respawns: Array = []
+## Where the character is about to go, in world units (a respawn point picked on the
+## death screen, a place of the test page's): the world is made there too (Session.zones),
+## so the jump lands in a world built; INF for none. Set by Protocol.PREPARE, dropped on
+## arriving (revive, a teleport) or Session.GOING_MS after it was asked for (going_ms, Time).
+var going := Vector3.INF
+var going_ms := 0
+## The character's death while they lie dead, else empty: "cause" (Vitals.hurt_by),
+## "day" and "time" (the clock), "at" (where they fell, world units), "sack" (where
+## the sack lies, or null), "lost" ([id, count] of each stack the sack holds), "life"
+## (what that life did, see `life`, with "days" lived), "deaths" and "best" (see below).
+var death := {}
+## What this life has done, by name: "walked" (world units), "dug", "built", "trees",
+## "got" (things taken into the bag), "eaten", "crafted", "jumps".
+var life := {}
+## When this life began, in game days (Clock day plus time of day); -1 before the first
+## frame of a new character.
+var born := -1.0
+## Deaths in this world and the longest life before one, in game days.
+var deaths := 0
+var best_days := 0.0
+## Where the character last fell, in world units; INF before the first death.
+var fell_at := Vector3.INF
+var _last_at := Vector3.INF
+## Where things were thrown away: those are not taken by themselves until the
+## character has walked off (see WorldActions.pick_up_near).
+var held_back: Array[Vector3] = []
+## Where the sacks of this character's deaths lie, in world units, until they are
+## taken back whole: the maps mark them.
+var sacks: Array[Vector3] = []
+## Where the float of the character's fishing line lies on the water, in world units,
+## INF while none is cast; `bite` while a fish bites at it (Fishing sets both on the
+## server; the client's copy is told them, Protocol.LINE).
+var line := Vector3.INF
+var bite := false
+## The vessel the character sits in afloat (Vessels): its item (one with `vessel`) and
+## id ("" and 0 on foot), and the seat (0 rows it, 1 is carried). Kept in the save.
+var riding := ""
+## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
+var gesture := ""
+var gesture_until := 0.0
+## How the character looks (Looks: the skin, hair, eyes, face), {} until one is given:
+## then the default's. Kept in the save, so it belongs to the world.
+var looks := {}
+var vessel := 0
+var seat := 0
+## The current of the river where the body is (Currents), in cells a second: set on
+## the server's (Session), told to the client's copy (Protocol.FLOW); Body.flow.
+var flow := Vector2.ZERO
+## How much of the slowing of an overloaded bag (Inventory.speed_factor) a vessel feels:
+## the water carries the rest.
+const LOAD_AFLOAT := 0.5
+## Where the body is, in world units (see _where).
+var position: Vector3:
+	get:
+		return _where()
+var _nagged := {}
+## Seconds until a fire burns the body again (see BURN_PAUSE).
+var _burn_wait := 0.0
+## Seconds until a plant pricks the body again (see PRICK_PAUSE).
+var _prick_wait := 0.0
+## Seconds and days of play since warmth and spoiling were last worked out (WARM_EVERY).
+var _warm_wait := 0.0
+var _warm_days := 0.0
+## The lights lit, by item id: the seconds each one lit has burned (see _burn_light),
+## the first for the first hand that holds one. Kept in the save.
+var burning := {}
+## The last seconds of the last light of a stack are told of (it is about to go out).
+const BURN_WARN := 20.0
+## A copy of the character (a client's) learns of a light burning this often, in
+## seconds, besides when one burns out.
+const BURN_TELL := 5.0
+## Seconds of one step of the body (Vitals.step) within a longer frame.
+const VITALS_STEP := 0.05
+## Hardiness (the skill of role `endure`) grows by its `each` points for every health lost,
+## and by ENDURE_HARDSHIP a second spent hungry, thirsty, cold or hot.
+const ENDURE_HARDSHIP := 0.25
+## Strength (the skill of role `carry`) grows by a point a second of walking with at
+## least CARRY_FROM of the carrying limit on the back, CARRY_OVER points past the limit.
+const CARRY_FROM := 0.7
+const CARRY_OVER := 2.0
+## Asleep by a fire, the body gets FIRE_SLEEP_GOLD golden health that lasts
+## FIRE_SLEEP_TIME seconds (Vitals.fortify).
+const FIRE_SLEEP_GOLD := 10.0
+const FIRE_SLEEP_TIME := 300.0
+## Game days a death's sack lies before it is gone with what it holds (plan/design/
+## character.md «Смерть»: 2 days, about 80 minutes).
+const SACK_DAYS := 2.0
+## When each of `sacks` is gone, in game days (Clock.now), in the same order; INF for a
+## sack of an old save (it stays).
+var sack_ends: Array[float] = []
+## The level (cells) the feet last stood on, for the height of a fall (_fall); -INF
+## before the body has stood anywhere since it came (a new life, a teleport).
+var _ground_y := -INF
+## Where the feet were at the last update, in cells; INF before the first.
+var _prev_y := INF
+
+
+func _init() -> void:
+	# A method, not a lambda: a lambda would keep the character, and the world it
+	# holds, alive through its own bag after the scene is gone.
+	inventory.changed.connect(_on_bag_changed)
+	skills.changed.connect(_on_skills_changed)
+
+
+func _on_bag_changed() -> void:
+	state_changed.emit()
+
+
+## The carrying limit follows strength (SkillSet.carry_bonus), on the server and on a
+## client's copy alike; the bag is told only when the limit really moves (a level).
+func _on_skills_changed() -> void:
+	var limit := Inventory.WEIGHT_LIMIT + skills.carry_bonus()
+	if inventory.weight_limit != limit:
+		inventory.weight_limit = limit
+		inventory.changed.emit()
+
+
+## Where the body stands, in world units: the owner keeps it.
+func _where() -> Vector3:
+	return Vector3.ZERO
+
+
+## Tells the player `text` at once (on the client a line under the clock).
+func say(_text: String) -> void:
+	pass
+
+
+## Says `text`, at most once in NAG_INTERVAL for the same `reason`.
+func nag(reason: String, text: String) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _nagged.get(reason, -100.0) < NAG_INTERVAL:
+		return
+	_nagged[reason] = now
+	say(text)
+
+
+## Fills the bag of a character new to the world with what the start gives (its `bag`).
+func start_bag() -> void:
+	for id: String in Starts.START.bag:
+		inventory.add(id, Starts.START.bag[id])
+
+
+## Picks the place to come back to after death, once the things of `camp` (Placed)
+## are put down; a new one is told (state_changed), so a copy learns it.
+func find_home(camp) -> void:
+	var fire: Variant = camp.cell_of(camp.CAMPFIRE)
+	var was := home
+	if fire is Vector3i:
+		home = (Vector3(fire) + Vector3(2.5, 0.0, 0.5)) * CELL
+	else:
+		home = position
+	if home != was:
+		state_changed.emit()
+
+
+## Water (Vitals units) the vessels in the bag gather a second under the open sky in a
+## downpour (rain 1; less in a lighter rain), and what is gathered but not yet poured.
+const BAG_RAIN := 0.25
+var _bag_rain := 0.0
+
+
+## Counts `n` more of `stat` in this life's statistics (see `life`).
+func note(stat: String, n: float = 1.0) -> void:
+	if n != 0.0:
+		life[stat] = life.get(stat, 0.0) + n
+
+
+## The clock in game days, for how long a life lasts.
+func _now() -> float:
+	return clock.day + clock.time_of_day
+
+
+## Lays a thing of `kind` (an item or a sack, see WorldData.drops; `data` how many, a
+## sack's stacks, or {"n", "worn", "q"} for a worn tool or things of a quality, see
+## Inventory.drop_data) at the feet; returns where.
+## A sack lies until `until` (game days, Clock.now; below 0: for ever) and knows who died
+## there (`grave`, see grave_of).
+func lay(kind: String, data: Variant, until := -1.0, grave := {}) -> Vector3:
+	var p := position
+	var h: float = world.ground_height(p.x / CELL, p.z / CELL)
+	var at := Vector3(p.x, h * CELL if h >= 0.0 else p.y, p.z)
+	world.add_drop(kind, at, randf() * TAU, data, until, grave)
+	return at
+
+
+func is_dead() -> bool:
+	return not death.is_empty()
+
+
+## The owner's part of coming back: puts the body at `at`.
+func _came_back(_at: Vector3) -> void:
+	pass
