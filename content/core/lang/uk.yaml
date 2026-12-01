@@ -308,9 +308,9 @@
 "[height]": "Висота"
 "[wall_thickness]": "Товщина стін"
 "[remove_all_blueprints_nearby_press]": "Прибрати всі креслення поруч (натиснути двічі)"
-"[leave_build_mode_b]": "Вийти з режиму будування (B)"
-"[build_the_whole_blueprint_nearby]": "Збудувати все креслення поруч (F)"
-"[stop_f]": "Зупинити (F)"
+"[leave_build_mode_key]": "Вийти з режиму будування (%s)"
+"[build_the_whole_blueprint_nearby]": "Збудувати все креслення поруч (%s)"
+"[stop_key]": "Зупинити (%s)"
 "[press_again_to_remove_all]": "Натисніть ще раз, щоб прибрати всі креслення поруч"
 "[press_for_the_next_shape]": "%s (натиснути — наступна фігура)"
 "[press_for_the_next_form]": "%s (натиснути — наступна форма)"
@@ -496,12 +496,12 @@
 "[line_n2]": "Лінія"
 "[square_the_whole_area]": "Квадрат: уся площа"
 "[remove_all_marking_nearby_press]": "Прибрати всю розмітку поруч (натиснути двічі)"
-"[leave_farming_mode_b]": "Вийти з режиму землеробства (B)"
+"[leave_farming_mode_key]": "Вийти з режиму землеробства (%s)"
 "[press_for_the_next_job]": "%s (натиснути — наступна робота)"
 "[press_for_another_shape]": "%s (натиснути — інша фігура)"
 "[erasing_the_marking_press_to]": "Стирати розмітку (натиснути — малювати)"
 "[drawing_the_marking_press_to]": "Малювати розмітку (натиснути — стирати)"
-"[do_all_the_marked_work]": "Зробити всю роботу за розміткою поруч (F)"
+"[do_all_the_marked_work]": "Зробити всю роботу за розміткою поруч (%s)"
 "[nothing_to_plant_no_seeds]": "Нічого садити: немає насіння й кущів"
 "[press_again_to_remove_all_n2]": "Натисніть ще раз, щоб прибрати всю розмітку поруч"
 
@@ -598,8 +598,8 @@
 "[go_to_sleep]": "Лягти спати"
 "[statistics]": "Статистика"
 "[testing]": "Тестування"
-"[chat_enter]": "Чат (Enter)"
-"[gestures_c]": "Жести (C)"
+"[chat_key]": "Чат (%s)"
+"[gestures_key]": "Жести (%s)"
 "[character_bag_and_crafting]": "Персонаж, сумка й крафт"
 "[menu]": "Меню"
 "[level_up]": "Рівень вище"
@@ -734,7 +734,7 @@
 "[a_new_level]": "%s: новий рівень"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Закрити (M)"
+"[close_key]": "Закрити (%s)"
 "[larger]": "Більше"
 "[smaller]": "Дрібніше"
 "[to_the_player]": "До гравця"
@@ -835,7 +835,7 @@
 "[a_server_is_run_on]": "Сервер запускають на комп'ютері: %s для Windows або Linux. З телефона й браузера до нього приєднуються."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Мапа (M)"
+"[map_key]": "Мапа (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Виключити з команди"
@@ -981,7 +981,7 @@
 "[layers]": "Шари"
 "[only_what_is_in_front]": "Прозорим стає лише те, що перед гравцем і не нижче лінії: 0 — по ногах, +1 — по пояс, +2 — по голову. Зрізи попереду — вертикальні шари по клітинці, рівні зверху рахуються від лінії, береться прозоріше. Перші шари малюються зі щільністю перших, наступні за ними тануть за «розтягнення» шарів."
 "[teleport_to_a_respawn_point]": "Телепорт до точки відродження"
-"[no_markers_put_them_on]": "Маркерів немає: поставте їх на мапі (M)."
+"[no_markers_put_them_on]": "Маркерів немає: поставте їх на мапі (%s)."
 "[ui_gallery]": "Вітрина інтерфейсу"
 "[danger]": "Небезпека"
 "[shader_probe_again]": "Перевірити шейдери знову"

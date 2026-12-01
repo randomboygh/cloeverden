@@ -308,9 +308,9 @@
 "[height]": "Wysokość"
 "[wall_thickness]": "Grubość ścian"
 "[remove_all_blueprints_nearby_press]": "Usuń wszystkie plany w pobliżu (naciśnij dwa razy)"
-"[leave_build_mode_b]": "Wyjdź z trybu budowy (B)"
-"[build_the_whole_blueprint_nearby]": "Zbudować cały plan w pobliżu (F)"
-"[stop_f]": "Zatrzymaj (F)"
+"[leave_build_mode_key]": "Wyjdź z trybu budowy (%s)"
+"[build_the_whole_blueprint_nearby]": "Zbudować cały plan w pobliżu (%s)"
+"[stop_key]": "Zatrzymaj (%s)"
 "[press_again_to_remove_all]": "Naciśnij jeszcze raz, by usunąć wszystkie plany w pobliżu"
 "[press_for_the_next_shape]": "%s (naciśnij: następna figura)"
 "[press_for_the_next_form]": "%s (naciśnij: następny kształt)"
@@ -496,12 +496,12 @@
 "[line_n2]": "Linia"
 "[square_the_whole_area]": "Kwadrat: cała powierzchnia"
 "[remove_all_marking_nearby_press]": "Usuń wszystkie oznaczenia w pobliżu (naciśnij dwa razy)"
-"[leave_farming_mode_b]": "Wyjdź z trybu uprawy (B)"
+"[leave_farming_mode_key]": "Wyjdź z trybu uprawy (%s)"
 "[press_for_the_next_job]": "%s (naciśnij: następna praca)"
 "[press_for_another_shape]": "%s (naciśnij: inna figura)"
 "[erasing_the_marking_press_to]": "Wymazywanie oznaczeń (naciśnij: rysuj)"
 "[drawing_the_marking_press_to]": "Rysowanie oznaczeń (naciśnij: wymaż)"
-"[do_all_the_marked_work]": "Wykonać całą zaznaczoną pracę w pobliżu (F)"
+"[do_all_the_marked_work]": "Wykonać całą zaznaczoną pracę w pobliżu (%s)"
 "[nothing_to_plant_no_seeds]": "Nie ma czego sadzić: brak nasion i krzaków"
 "[press_again_to_remove_all_n2]": "Naciśnij jeszcze raz, by usunąć wszystkie oznaczenia w pobliżu"
 
@@ -598,8 +598,8 @@
 "[go_to_sleep]": "Idź spać"
 "[statistics]": "Statystyki"
 "[testing]": "Testowanie"
-"[chat_enter]": "Czat (Enter)"
-"[gestures_c]": "Gesty (C)"
+"[chat_key]": "Czat (%s)"
+"[gestures_key]": "Gesty (%s)"
 "[character_bag_and_crafting]": "Postać, torba i wytwarzanie"
 "[menu]": "Menu"
 "[level_up]": "Poziom wyżej"
@@ -734,7 +734,7 @@
 "[a_new_level]": "%s: nowy poziom"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Zamknij (M)"
+"[close_key]": "Zamknij (%s)"
 "[larger]": "Większa"
 "[smaller]": "Mniejsza"
 "[to_the_player]": "Do gracza"
@@ -835,7 +835,7 @@
 "[a_server_is_run_on]": "Serwer uruchamia się na komputerze: %s dla Windows lub Linux. Telefony i przeglądarki do niego dołączają."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Mapa (M)"
+"[map_key]": "Mapa (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Usuń z drużyny"
@@ -981,7 +981,7 @@
 "[layers]": "Warstwy"
 "[only_what_is_in_front]": "Przezroczyste staje się tylko to, co przed graczem i nie niżej linii: 0 — przy stopach, +1 — w pasie, +2 — przy głowie. Cięcia z przodu to pionowe warstwy po polu, poziomy z góry liczy się od linii, wygrywa bardziej przezroczyste. Pierwsze warstwy rysuje się z gęstością pierwszych, następne zanikają przez „rozciągnięcie” warstw."
 "[teleport_to_a_respawn_point]": "Teleport do punktu odrodzenia"
-"[no_markers_put_them_on]": "Brak znaczników: postaw je na mapie (M)."
+"[no_markers_put_them_on]": "Brak znaczników: postaw je na mapie (%s)."
 "[ui_gallery]": "Galeria interfejsu"
 "[danger]": "Niebezpieczeństwo"
 "[shader_probe_again]": "Sprawdź shadery od nowa"

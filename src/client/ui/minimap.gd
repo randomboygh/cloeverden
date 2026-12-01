@@ -15,6 +15,7 @@ extends Control
 ## the explored land and of the frame are rounded. The regions are kept in the save
 ## (see save_region, load_regions), so the explored map comes back with the world.
 
+const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -131,7 +132,7 @@ static func round_rect(canvas: CanvasItem, rect: Rect2, color: Color, radius: in
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	tooltip_text = "[map_m]"
+	Keys.tip(self, "[map_key]", "map")
 	_ground = ground_layer(func(l: Control) -> void:
 		draw_ground(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
 	add_child(_ground)

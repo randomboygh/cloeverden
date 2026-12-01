@@ -308,9 +308,9 @@
 "[height]": "Altezza"
 "[wall_thickness]": "Spessore dei muri"
 "[remove_all_blueprints_nearby_press]": "Rimuovi tutti i progetti vicini (premi due volte)"
-"[leave_build_mode_b]": "Esci dalla modalità costruzione (B)"
-"[build_the_whole_blueprint_nearby]": "Costruire tutto il progetto qui vicino (F)"
-"[stop_f]": "Ferma (F)"
+"[leave_build_mode_key]": "Esci dalla modalità costruzione (%s)"
+"[build_the_whole_blueprint_nearby]": "Costruire tutto il progetto qui vicino (%s)"
+"[stop_key]": "Ferma (%s)"
 "[press_again_to_remove_all]": "Premi di nuovo per rimuovere tutti i progetti vicini"
 "[press_for_the_next_shape]": "%s (premi per la figura successiva)"
 "[press_for_the_next_form]": "%s (premi per la forma successiva)"
@@ -496,12 +496,12 @@
 "[line_n2]": "Linea"
 "[square_the_whole_area]": "Quadrato: tutta l'area"
 "[remove_all_marking_nearby_press]": "Rimuovi tutta la marcatura vicina (premi due volte)"
-"[leave_farming_mode_b]": "Esci dalla modalità coltura (B)"
+"[leave_farming_mode_key]": "Esci dalla modalità coltura (%s)"
 "[press_for_the_next_job]": "%s (premi per il lavoro successivo)"
 "[press_for_another_shape]": "%s (premi per un'altra figura)"
 "[erasing_the_marking_press_to]": "Cancella la marcatura (premi per disegnare)"
 "[drawing_the_marking_press_to]": "Disegna la marcatura (premi per cancellare)"
-"[do_all_the_marked_work]": "Fare tutto il lavoro segnato qui vicino (F)"
+"[do_all_the_marked_work]": "Fare tutto il lavoro segnato qui vicino (%s)"
 "[nothing_to_plant_no_seeds]": "Niente da piantare: nessun seme né cespuglio"
 "[press_again_to_remove_all_n2]": "Premi di nuovo per rimuovere tutta la marcatura vicina"
 
@@ -598,8 +598,8 @@
 "[go_to_sleep]": "Vai a dormire"
 "[statistics]": "Statistiche"
 "[testing]": "Test"
-"[chat_enter]": "Chat (Invio)"
-"[gestures_c]": "Gesti (C)"
+"[chat_key]": "Chat (%s)"
+"[gestures_key]": "Gesti (%s)"
 "[character_bag_and_crafting]": "Personaggio, borsa e creazione"
 "[menu]": "Menu"
 "[level_up]": "Livello su"
@@ -734,7 +734,7 @@
 "[a_new_level]": "%s: nuovo livello"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Chiudi (M)"
+"[close_key]": "Chiudi (%s)"
 "[larger]": "Più grande"
 "[smaller]": "Più piccolo"
 "[to_the_player]": "Al giocatore"
@@ -835,7 +835,7 @@
 "[a_server_is_run_on]": "Un server gira su un computer: %s per Windows o Linux. Telefoni e browser ci si collegano."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Mappa (M)"
+"[map_key]": "Mappa (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Togli dalla squadra"
@@ -981,7 +981,7 @@
 "[layers]": "Strati"
 "[only_what_is_in_front]": "Diventa trasparente solo ciò che è davanti al giocatore e non sotto la linea: 0 — ai piedi, +1 — alla vita, +2 — alla testa. I tagli davanti sono strati verticali di una cella, i livelli sopra si contano dalla linea, vince il più trasparente. I primi strati si disegnano con la densità dei primi, quelli dopo sfumano lungo l'«allungamento»."
 "[teleport_to_a_respawn_point]": "Teletrasporto a un punto di rinascita"
-"[no_markers_put_them_on]": "Nessun segnaposto: mettili sulla mappa (M)."
+"[no_markers_put_them_on]": "Nessun segnaposto: mettili sulla mappa (%s)."
 "[ui_gallery]": "Vetrina dell'interfaccia"
 "[danger]": "Pericolo"
 "[shader_probe_again]": "Riprova gli shader"

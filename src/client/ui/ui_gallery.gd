@@ -9,6 +9,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## game: the rows' values, the weight and the slots' choice live in the window only.
 ## `game` is the Main node.
 
+const Keys := preload("res://src/client/input/keys.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
@@ -237,7 +238,7 @@ func _rows_page() -> void:
 	strip.custom_minimum_size.x = ROW_WIDTH
 	_list.add_child(strip)
 	_caption("[note]")
-	var note := Kit.note("[no_markers_put_them_on]", ROW_WIDTH)
+	var note := Kit.note(Lang.f("[no_markers_put_them_on]", [Keys.names("map")]), ROW_WIDTH)
 	note.custom_minimum_size.y = ARROW
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_list.add_child(note)

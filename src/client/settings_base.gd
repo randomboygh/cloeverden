@@ -24,6 +24,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const PATH := "user://settings.cfg"

@@ -308,9 +308,9 @@
 "[height]": "Höhe"
 "[wall_thickness]": "Wandstärke"
 "[remove_all_blueprints_nearby_press]": "Alle Baupläne in der Nähe entfernen (zweimal drücken)"
-"[leave_build_mode_b]": "Baumodus verlassen (B)"
-"[build_the_whole_blueprint_nearby]": "Den ganzen Bauplan in der Nähe bauen (F)"
-"[stop_f]": "Anhalten (F)"
+"[leave_build_mode_key]": "Baumodus verlassen (%s)"
+"[build_the_whole_blueprint_nearby]": "Den ganzen Bauplan in der Nähe bauen (%s)"
+"[stop_key]": "Anhalten (%s)"
 "[press_again_to_remove_all]": "Drücke nochmal, um alle Baupläne in der Nähe zu entfernen"
 "[press_for_the_next_shape]": "%s (drücken: nächste Figur)"
 "[press_for_the_next_form]": "%s (drücken: nächste Form)"
@@ -496,12 +496,12 @@
 "[line_n2]": "Linie"
 "[square_the_whole_area]": "Quadrat: die ganze Fläche"
 "[remove_all_marking_nearby_press]": "Alle Markierungen in der Nähe entfernen (zweimal drücken)"
-"[leave_farming_mode_b]": "Anbaumodus verlassen (B)"
+"[leave_farming_mode_key]": "Anbaumodus verlassen (%s)"
 "[press_for_the_next_job]": "%s (drücken: nächste Arbeit)"
 "[press_for_another_shape]": "%s (drücken: andere Figur)"
 "[erasing_the_marking_press_to]": "Markierung löschen (drücken: zeichnen)"
 "[drawing_the_marking_press_to]": "Markierung zeichnen (drücken: löschen)"
-"[do_all_the_marked_work]": "Alle markierte Arbeit in der Nähe erledigen (F)"
+"[do_all_the_marked_work]": "Alle markierte Arbeit in der Nähe erledigen (%s)"
 "[nothing_to_plant_no_seeds]": "Nichts zu pflanzen: keine Samen und Büsche"
 "[press_again_to_remove_all_n2]": "Drücke nochmal, um alle Markierungen in der Nähe zu entfernen"
 
@@ -598,8 +598,8 @@
 "[go_to_sleep]": "Schlafen gehen"
 "[statistics]": "Statistik"
 "[testing]": "Testen"
-"[chat_enter]": "Chat (Enter)"
-"[gestures_c]": "Gesten (C)"
+"[chat_key]": "Chat (%s)"
+"[gestures_key]": "Gesten (%s)"
 "[character_bag_and_crafting]": "Figur, Tasche und Herstellung"
 "[menu]": "Menü"
 "[level_up]": "Ebene höher"
@@ -734,7 +734,7 @@
 "[a_new_level]": "%s: neue Stufe"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Schließen (M)"
+"[close_key]": "Schließen (%s)"
 "[larger]": "Größer"
 "[smaller]": "Kleiner"
 "[to_the_player]": "Zum Spieler"
@@ -835,7 +835,7 @@
 "[a_server_is_run_on]": "Ein Server läuft auf einem Computer: %s für Windows oder Linux. Handys und Browser treten ihm bei."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Karte (M)"
+"[map_key]": "Karte (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Aus dem Team entfernen"
@@ -981,7 +981,7 @@
 "[layers]": "Ebenen"
 "[only_what_is_in_front]": "Durchsichtig wird nur, was vor dem Spieler und nicht unter der Linie ist: 0 — an den Füßen, +1 — an der Hüfte, +2 — am Kopf. Schnitte vorne sind senkrechte Schichten je ein Feld, Ebenen oben zählen ab der Linie, das Durchsichtigere gewinnt. Die ersten Schichten werden mit der Dichte der ersten gezeichnet, die danach blenden über die „Dehnung“ aus."
 "[teleport_to_a_respawn_point]": "Zu einem Wiederbelebungspunkt teleportieren"
-"[no_markers_put_them_on]": "Keine Markierungen: setze sie auf der Karte (M)."
+"[no_markers_put_them_on]": "Keine Markierungen: setze sie auf der Karte (%s)."
 "[ui_gallery]": "Oberflächen-Galerie"
 "[danger]": "Gefahr"
 "[shader_probe_again]": "Shader neu prüfen"

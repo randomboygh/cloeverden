@@ -308,9 +308,9 @@
 "[height]": "Yükseklik"
 "[wall_thickness]": "Duvar kalınlığı"
 "[remove_all_blueprints_nearby_press]": "Yakındaki tüm planları kaldır (iki kez bas)"
-"[leave_build_mode_b]": "İnşa kipinden çık (B)"
-"[build_the_whole_blueprint_nearby]": "Yakındaki tüm planı inşa et (F)"
-"[stop_f]": "Durdur (F)"
+"[leave_build_mode_key]": "İnşa kipinden çık (%s)"
+"[build_the_whole_blueprint_nearby]": "Yakındaki tüm planı inşa et (%s)"
+"[stop_key]": "Durdur (%s)"
 "[press_again_to_remove_all]": "Yakındaki tüm planları kaldırmak için yine bas"
 "[press_for_the_next_shape]": "%s (bas: sonraki şekil)"
 "[press_for_the_next_form]": "%s (bas: sonraki biçim)"
@@ -496,12 +496,12 @@
 "[line_n2]": "Çizgi"
 "[square_the_whole_area]": "Kare: tüm alan"
 "[remove_all_marking_nearby_press]": "Yakındaki tüm işaretleri kaldır (iki kez bas)"
-"[leave_farming_mode_b]": "Tarım kipinden çık (B)"
+"[leave_farming_mode_key]": "Tarım kipinden çık (%s)"
 "[press_for_the_next_job]": "%s (bas: sonraki iş)"
 "[press_for_another_shape]": "%s (bas: başka şekil)"
 "[erasing_the_marking_press_to]": "İşaret siliniyor (bas: çiz)"
 "[drawing_the_marking_press_to]": "İşaret çiziliyor (bas: sil)"
-"[do_all_the_marked_work]": "Yakındaki tüm işaretli işi yap (F)"
+"[do_all_the_marked_work]": "Yakındaki tüm işaretli işi yap (%s)"
 "[nothing_to_plant_no_seeds]": "Dikecek bir şey yok: tohum ve çalı yok"
 "[press_again_to_remove_all_n2]": "Yakındaki tüm işaretleri kaldırmak için yine bas"
 
@@ -598,8 +598,8 @@
 "[go_to_sleep]": "Uyumaya git"
 "[statistics]": "İstatistik"
 "[testing]": "Test"
-"[chat_enter]": "Sohbet (Enter)"
-"[gestures_c]": "Jestler (C)"
+"[chat_key]": "Sohbet (%s)"
+"[gestures_key]": "Jestler (%s)"
 "[character_bag_and_crafting]": "Karakter, çanta ve üretim"
 "[menu]": "Menü"
 "[level_up]": "Bir kat yukarı"
@@ -734,7 +734,7 @@
 "[a_new_level]": "%s: yeni seviye"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Kapat (M)"
+"[close_key]": "Kapat (%s)"
 "[larger]": "Büyüt"
 "[smaller]": "Küçült"
 "[to_the_player]": "Oyuncuya"
@@ -835,7 +835,7 @@
 "[a_server_is_run_on]": "Sunucu bir bilgisayarda çalışır: Windows ya da Linux için %s. Telefonlar ve tarayıcılar ona katılır."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Harita (M)"
+"[map_key]": "Harita (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Takımdan çıkar"
@@ -981,7 +981,7 @@
 "[layers]": "Katmanlar"
 "[only_what_is_in_front]": "Yalnızca oyuncunun önünde olup çizginin altında kalmayanlar saydamlaşır: 0 — ayakta, +1 — belde, +2 — başta. Öndeki kesitler hücre hücre dikey katmanlardır, üstteki katlar çizgiden sayılır, daha saydam olan kazanır. İlk katmanlar ilklerin yoğunluğuyla çizilir, sonrakiler katmanların “esnemesi” boyunca solar."
 "[teleport_to_a_respawn_point]": "Yeniden doğma noktasına ışınlan"
-"[no_markers_put_them_on]": "İşaret yok: onları haritaya koy (M)."
+"[no_markers_put_them_on]": "İşaret yok: onları haritaya koy (%s)."
 "[ui_gallery]": "Arayüz vitrini"
 "[danger]": "Tehlike"
 "[shader_probe_again]": "Gölgelendiricileri yeniden denetle"

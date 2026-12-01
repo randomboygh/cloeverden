@@ -126,8 +126,10 @@ func _build_top() -> void:
 	_stats_button.visible = game.settings.values.stats_button
 	_test_button = _icon_button(_top, "flask", "[testing]", toggle_test)
 	_test_button.visible = game.settings.testing_unlocked
-	_chat_button = _icon_button(_top, "chat", "[chat_enter]", func() -> void: chat.toggle())
-	_gesture_button = _icon_button(_top, "gesture", "[gestures_c]", toggle_gestures)
+	_chat_button = _icon_button(_top, "chat", "[chat_key]", func() -> void: chat.toggle())
+	Keys.tip(_chat_button, "[chat_key]", "chat")
+	_gesture_button = _icon_button(_top, "gesture", "[gestures_key]", toggle_gestures)
+	Keys.tip(_gesture_button, "[gestures_key]", "gestures")
 	_chat_button.visible = social(game.settings.values.solo_social)
 	_gesture_button.visible = _chat_button.visible
 	game.land.changed.connect(_show_land)
@@ -321,7 +323,7 @@ func _build_touch() -> void:
 ## chat, the person's card and the bag.
 func _build_windows() -> void:
 	_keys = _panel(self)
-	_keys.add_child(UiStyle.label(KEYS, UiStyle.MUTED))
+	_keys.add_child(UiStyle.label("", UiStyle.MUTED))
 
 	_tip = _panel(self)
 	_tip_label = UiStyle.label()
@@ -370,31 +372,34 @@ func _back_waits(event: InputEvent) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if game.world == null:
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
-			KEY_ESCAPE:
-				if bag.visible:
-					toggle_bag()
-				elif _back_waits(event):
-					toast("[back_again_for_the_menu]")
-				else:
-					toggle_menu()
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	# Esc is fixed (Keys.FIXED); the rest as bound in «Клавиши» (Keys).
+	if event.physical_keycode == KEY_ESCAPE:
+		if bag.visible:
+			toggle_bag()
+		elif _back_waits(event):
+			toast("[back_again_for_the_menu]")
+		else:
+			toggle_menu()
+		get_viewport().set_input_as_handled()
+		return
+	match Keys.action_of(event.physical_keycode):
+		"stats":
+			toggle_stats()
+			game.print_debug()
+			get_viewport().set_input_as_handled()
+		"ai_debug":
+			game.settings.set_ai_debug(not game.settings.ai_debug)
+			get_viewport().set_input_as_handled()
+		"gestures":
+			if _gesture_button.visible and not bag.visible:
+				toggle_gestures()
 				get_viewport().set_input_as_handled()
-			KEY_F3:
-				toggle_stats()
-				game.print_debug()
+		"chat":
+			if _chat_button.visible and not bag.visible:
+				chat.open()
 				get_viewport().set_input_as_handled()
-			KEY_F4:
-				game.settings.set_ai_debug(not game.settings.ai_debug)
-				get_viewport().set_input_as_handled()
-			KEY_C:
-				if _gesture_button.visible and not bag.visible:
-					toggle_gestures()
-					get_viewport().set_input_as_handled()
-			KEY_ENTER, KEY_KP_ENTER:
-				if _chat_button.visible and not bag.visible:
-					chat.open()
-					get_viewport().set_input_as_handled()
 
 
 # --- Layout --------------------------------------------------------------------

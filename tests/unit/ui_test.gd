@@ -25,6 +25,7 @@ const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 
 
 func run() -> void:
@@ -49,6 +50,7 @@ func run() -> void:
 	_test_typed_coords()
 	_test_last_log_errors()
 	_test_touch_guard()
+	_test_keys()
 
 
 func _test_two_tap() -> void:
@@ -817,3 +819,45 @@ func _test_touch_guard() -> void:
 	b.free()
 	_check(not guard.held(d, null) and not guard.held(up, null), "a touch on a control freed is the GUI's")
 	box.free()
+
+
+## The key table (Keys): the defaults, a rebinding taking the key from its other action, an
+## emptied place, the hotbar keys, the names in the help, and the bindings kept and read back.
+func _test_keys() -> void:
+	Keys.reset()
+	_check(Keys.action_of(KEY_W) == "walk_up" and Keys.action_of(KEY_UP) == "walk_up", "W and Up walk up")
+	_check(Keys.action_of(KEY_ESCAPE) == "", "Esc is in no action")
+	var seen := {}
+	var twice := []
+	for a: Array in Keys.ACTIONS:
+		for k: int in a[3]:
+			if seen.has(k):
+				twice.append(k)
+			seen[k] = true
+	_check(twice.is_empty(), "no key is a default of two actions (%s)" % str(twice))
+	var press := InputEventKey.new()
+	press.pressed = true
+	press.physical_keycode = KEY_3
+	_check(Keys.slot_of(press) == 2 and Keys.hit(press, "slot_3"), "3 picks the third slot")
+	_check(Keys.help().begins_with("WASD"), "the help starts with WASD")
+	# F to jump: taken from «Рукой перед собой», which is left with none.
+	var taken := Keys.bind("jump", 0, KEY_F)
+	_check(taken == "act" and Keys.keys_of("act").is_empty(), "a key bound is taken from its other action")
+	_check(Keys.keys_of("jump") == [KEY_F, KEY_SPACE], "the new key goes into its place, the old one moves on")
+	_check(Keys.bind("jump", 0, KEY_ESCAPE) == "" and not KEY_ESCAPE in Keys.keys_of("jump"), "Esc is never bound")
+	Keys.bind("jump", 1, KEY_NONE)
+	_check(Keys.keys_of("jump") == [KEY_F], "an emptied place is gone")
+	Keys.bind("slot_1", 0, KEY_K)
+	press.physical_keycode = KEY_K
+	_check(Keys.slot_of(press) == 0 and Keys.names("slot_1") == "K", "a slot's key rebound picks it and names it")
+	var cfg := ConfigFile.new()
+	Keys.save_to(cfg)
+	Keys.reset()
+	_check(Keys.are_defaults() and Keys.keys_of("jump") == [KEY_SPACE], "back to the defaults")
+	cfg.set_value("keys", "nonsense", [KEY_Q])
+	cfg.set_value("keys", "map", "M")
+	Keys.load_from(cfg)
+	_check(Keys.keys_of("jump") == [KEY_F] and Keys.keys_of("act").is_empty() and Keys.action_of(KEY_K) == "slot_1",
+			"the bindings are read back")
+	_check(Keys.keys_of("map") == [KEY_M], "a broken binding is left out")
+	Keys.reset()

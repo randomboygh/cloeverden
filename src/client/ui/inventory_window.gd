@@ -50,6 +50,7 @@ const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 
 ## Room kept between the window and the edges of the screen, in UI pixels.
 const EDGE := 4
@@ -999,7 +1000,7 @@ func _show_bag(inv, chest) -> void:
 	_show_slots(inv, _slots)
 	for i in _slots.size():
 		# The first row is the hotbar: its slots carry their numbers.
-		_slots[i].key = str(i + 1) if i < inv.HOTBAR else ""
+		_slots[i].key = Keys.names("slot_%d" % (i + 1)) if i < inv.HOTBAR else ""
 	_chest_buttons.visible = chest != null
 	# A chest set down is taken up; one in the bag is there already.
 	_chest_buttons.get_child(0).visible = chest != null and not _chest_entry.has("packed")

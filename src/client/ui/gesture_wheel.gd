@@ -6,6 +6,7 @@ extends Control
 ## screen, so a tap on it does not reach the world, but shades only a disc under the
 ## buttons and their words, the world round it seen as it is. `game` is the Main node.
 
+const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
@@ -127,11 +128,12 @@ func _gui_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	var k: int = event.physical_keycode
-	if k >= KEY_1 and k <= KEY_8 and k - KEY_1 < Gestures.LIST.size():
+	# The hotbar's keys pick a gesture (Keys), Esc or the gestures' key closes the wheel.
+	var k := Keys.slot_of(event)
+	if k >= 0 and k < Gestures.LIST.size():
 		get_viewport().set_input_as_handled()
-		choose(Gestures.LIST[k - KEY_1].name)
-	elif k == KEY_ESCAPE or k == KEY_C:
+		choose(Gestures.LIST[k].name)
+	elif event.physical_keycode == KEY_ESCAPE or Keys.hit(event, "gestures"):
 		get_viewport().set_input_as_handled()
 		close()
 

@@ -202,6 +202,8 @@ func _place() -> void:
 ## beside the hotbar, over it where they do not fit. All that changes when the bag opens or
 ## shuts, so that is all laid out then (_on_bag_shown), not the whole HUD.
 func _place_keys() -> void:
+	# As bound now (Keys): a rebinding lays the HUD out again (keys_changed).
+	_keys.get_child(0).text = Keys.help()
 	_keys.visible = not touch and game.controls.show_help and not bag.visible
 	if not _keys.visible:
 		return
@@ -270,7 +272,7 @@ func refresh_counts() -> void:
 		_slots[i].grade = Quality.grade(game.character.inventory.quality_at(i)) if s != null else -1
 		# A weapon with nothing in the bag to shoot shows inactive.
 		_slots[i].inactive = s != null and FactChips.unarmed(game.character.inventory, s[0])
-		_slots[i].key = str(i + 1)
+		_slots[i].key = Keys.names("slot_%d" % (i + 1))
 	# A change of the bag (each pickup) leaves the action's label for a moment.
 	_update_hands(false)
 	_fit_bag_meter()
@@ -460,6 +462,12 @@ func tap_hand(hand: int) -> void:
 
 func _select_slot(i: int) -> void:
 	game.controls.select_slot(i)
+
+
+## The keys were bound anew («Клавиши», Keys): the help and the hotbar's keys follow.
+func keys_changed() -> void:
+	_place_keys()
+	refresh_counts()
 
 
 func show_keys(on: bool) -> void:

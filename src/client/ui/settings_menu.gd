@@ -21,6 +21,7 @@ extends PanelContainer
 ## texts from DiagReport (docs/systems/logs.md), a tab or the whole copied, the whole shared.
 ## All the pages are as wide: one or two columns of rows (see fit) and room for the bar.
 
+const Keys := preload("res://src/client/input/keys.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -47,6 +48,7 @@ const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## «Витрина интерфейса», loaded only when opened.
 const GALLERY := "res://src/client/ui/ui_gallery.gd"
+const KeysPage := preload("res://src/client/ui/keys_page.gd")
 
 ## Room for a name of 18 letters of the 8 px font; a longer one wraps onto a second line.
 const NAME_WIDTH := 150
@@ -94,7 +96,7 @@ const LISTS := ["marks", "system", "freezes", "errors", "last", "place", "mods",
 ## (DiagReport), as tall as the settings, whatever their tab.
 const SHARED_TABS := ["analytics", "details"]
 ## The pages opened from another, whose «Назад» goes back to it.
-const SUB_PAGES := ["changes", "analytics", "details", "privacy", "probe", "parts"]
+const SUB_PAGES := ["changes", "analytics", "details", "privacy", "probe", "parts", "keys"]
 ## The room between the quality preset and the settings by hand, or the rows and a
 ## button.
 const GAP := 8
@@ -122,6 +124,8 @@ var sections := {"settings": "game", "test": "world", "analytics": "system", "de
 var _title: Label
 var _tabs: HBoxContainer
 var _tab_buttons := {}
+## «Клавиши» (the "keys" page).
+var _keys_page
 ## The page the tabs were made for.
 var _tabs_page := ""
 var _version: Label
@@ -189,6 +193,7 @@ var _columns := 1
 
 
 func _init(g) -> void:
+	_keys_page = KeysPage.new(self)
 	# A system window: the world behind blurs (Hud.SYSTEM_MENU), but not on «Графика».
 	add_to_group("system_menu")
 	game = g
@@ -338,7 +343,7 @@ func _fill() -> void:
 	var which := page
 	var info := build_info()
 	_version.text = Lang.f("[version]", [info.version, info.commit, info.date])
-	_version.visible = which != "settings"
+	_version.visible = which != "settings" and which != "keys"
 	_changes.visible = which == "test"
 	_clear.visible = which == "analytics" and sections.analytics == "freezes"
 	_update.visible = which == "changes" and Updates.newer()
@@ -354,7 +359,7 @@ func _fill() -> void:
 	# The phone's sharing, where the browser has it.
 	_share.visible = which in SHARED_TABS and OS.has_feature("web") \
 			and int(JavaScriptBridge.eval("typeof navigator.share === 'function' ? 1 : 0", true)) == 1
-	_defaults.visible = which in ["settings", "test"]
+	_defaults.visible = which in ["settings", "test", "keys"]
 	_keep.visible = which == "test"
 	_kept_lit = which == "test" and game.settings.test_kept()
 	UiStyle.succeed(_keep, _kept_lit)
@@ -379,6 +384,9 @@ func _fill() -> void:
 		_title.text = "[shader_probe]"
 		_shown_text = ShaderProbe.report()
 		_list.add_child(_paragraph(_shown_text, UiStyle.INK))
+	elif which == "keys":
+		_title.text = "[keys_title]"
+		_keys_page.fill()
 	elif which == "parts":
 		_title.text = "[what_is_drawn]"
 		_add_parts()
@@ -618,7 +626,7 @@ func _marks_rows() -> Array:
 		for i in game.markers.list.size():
 			marks.append({"marker": i})
 	if game.markers == null or game.markers.list.is_empty():
-		marks.append({"note": "[no_markers_put_them_on]"})
+		marks.append({"note": Lang.f("[no_markers_put_them_on]", [Keys.names("map")])})
 	return marks
 
 
@@ -832,9 +840,13 @@ func _interface_rows() -> Array:
 			func() -> int: return int(s.values.second_hand),
 			func(i: int) -> void: s.set_value("second_hand", i == 1)])
 	if not game.controls.touch:
-		rows.append(["[key_hints]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.show_help),
-			func(i: int) -> void: s.set_value("show_help", i == 1)])
+		rows.append_array([
+			_section("keyboard", "[keyboard]"),
+			["[key_hints]", ["[off]", "[on]"],
+				func() -> int: return int(s.values.show_help),
+				func(i: int) -> void: s.set_value("show_help", i == 1)],
+			{"action": "[keys_title]", "do": func() -> void: open("keys", "settings")},
+		])
 	return rows
 
 
@@ -1115,7 +1127,9 @@ static func build_info() -> Dictionary:
 ## from (see open), the other pages close.
 ## «По умолчанию», on its second tap: the settings as they come.
 func _reset() -> void:
-	if page == "test":
+	if page == "keys":
+		_keys_page.reset()
+	elif page == "test":
 		game.settings.reset_test()
 	else:
 		game.settings.reset()
@@ -1591,6 +1605,13 @@ func _grid() -> GridContainer:
 	grid.add_theme_constant_override("v_separation", 4)
 	_list.add_child(grid)
 	return grid
+
+
+## A key pressed while «Клавиши» waits for one is the new key (KeysPage.take), before the
+## window's own keys and the game's.
+func _input(event: InputEvent) -> void:
+	if visible and page == "keys" and _keys_page.take(event):
+		get_viewport().set_input_as_handled()
 
 
 ## Arrows and Enter on the keyboard, Escape closes.

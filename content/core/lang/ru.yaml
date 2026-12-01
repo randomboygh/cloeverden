@@ -280,6 +280,65 @@
 "[all_marked_work_is_done]": "Вся разметка сделана"
 "[nothing_to_plant_no_seeds_n2]": "Нечего сажать: в сумке нет семян"
 
+# src/client/input/keys.gd
+"[keys_moving]": "Движение"
+"[keys_hands]": "Руки"
+"[keys_windows]": "Окна"
+"[keys_camera]": "Камера"
+"[keys_building]": "Строительство"
+"[keys_testing]": "Тестирование"
+"[key_walk_up]": "Идти вверх"
+"[key_walk_down]": "Идти вниз"
+"[key_walk_left]": "Идти влево"
+"[key_walk_right]": "Идти вправо"
+"[key_jump]": "Прыжок"
+"[key_act]": "Рукой перед собой"
+"[key_tool]": "Инструмент в руку"
+"[key_slot_1]": "Ячейка 1"
+"[key_slot_2]": "Ячейка 2"
+"[key_slot_3]": "Ячейка 3"
+"[key_slot_4]": "Ячейка 4"
+"[key_slot_5]": "Ячейка 5"
+"[key_slot_6]": "Ячейка 6"
+"[key_slot_7]": "Ячейка 7"
+"[key_slot_8]": "Ячейка 8"
+"[key_bag]": "Сумка и крафт"
+"[key_map]": "Карта"
+"[key_chat]": "Чат"
+"[key_gestures]": "Жесты"
+"[key_help]": "Подсказка клавиш"
+"[key_stats]": "Статистика"
+"[key_cut_down]": "Срез ниже"
+"[key_cut_up]": "Срез выше"
+"[key_cut_reset]": "Срез к игроку"
+"[key_turn_left]": "Поворот влево"
+"[key_turn_right]": "Поворот вправо"
+"[key_tilt_down]": "Наклон ниже"
+"[key_tilt_up]": "Наклон выше"
+"[key_turn_reset]": "Камеру как была"
+"[key_shadows]": "Тени"
+"[key_leave_mode]": "Выйти из режима"
+"[key_build_turn]": "Повернуть склон"
+"[key_next_season]": "Следующий сезон"
+"[key_rain]": "Дождь"
+"[key_fast_time]": "Быстрое время"
+"[key_ai_debug]": "Отладка ИИ"
+"[key_name_space]": "Пробел"
+"[key_name_up]": "Вверх"
+"[key_name_down]": "Вниз"
+"[key_name_left]": "Влево"
+"[key_name_right]": "Вправо"
+"[key_help_walk]": "%s — ходить, %s — прыжок"
+"[key_help_mouse]": "ЛКМ — левой рукой, ПКМ — правой (держи — мазком)"
+"[key_help_act]": "%s — активной рукой перед собой"
+"[key_help_tool]": "%s — инструмент в руку"
+"[key_help_slots]": "%s, колесо — ячейка панели в руку"
+"[key_help_bag]": "%s — сумка и крафт, «В руку» — что угодно"
+"[key_help_cut]": "%s / %s — срез ниже / выше, %s — к игроку"
+"[key_help_camera]": "%s %s — повернуть камеру, %s %s — наклон, %s — сброс"
+"[key_help_stats]": "%s — статистика, Esc — меню"
+"[key_help_hide]": "%s — скрыть подсказку"
+
 # src/client/main_loading.gd
 "[hills_rivers_caves]": "Холмы, реки, пещеры"
 "[saved_places]": "Сохранённые места"
@@ -354,12 +413,6 @@
 "[world_n2]": "мир"
 
 # src/client/settings.gd
-"[ai_debug_only_in_your]": "Отладка ИИ — только в своём мире или хозяину сервера"
-"[the_browser_didnt_give_the]": "Браузер не дал игре весь экран: откройте её в Chrome"
-"[cheats_off]": "Читы выключены"
-"[the_server_takes_no_cheats]": "Сервер не принимает читы: это не тестовый сервер, и вы не его хозяин"
-"[you_havent_died_in_this]": "В этом мире вы ещё не умирали"
-"[getting_the_place_ready]": "Готовлю место…"
 "[territory_can_be_cleared_only]": "Очистить территорию можно только в своём мире"
 "[marking_removed_plots]": "Разметка убрана: %d участков"
 "[no_marking]": "Разметки нет"
@@ -369,6 +422,18 @@
 "[player_n2]": "Игрок"
 "[host]": "Хозяин"
 "[sent_to_the_test_server]": "Отправлено тестовому серверу, ответ — в чате"
+
+# src/client/settings_apply.gd
+"[the_server_takes_no_cheats]": "Сервер не принимает читы: это не тестовый сервер, и вы не его хозяин"
+
+# src/client/settings_fullscreen.gd
+"[the_browser_didnt_give_the]": "Браузер не дал игре весь экран: откройте её в Chrome"
+
+# src/client/settings_playtest.gd
+"[ai_debug_only_in_your]": "Отладка ИИ — только в своём мире или хозяину сервера"
+"[cheats_off]": "Читы выключены"
+"[you_havent_died_in_this]": "В этом мире вы ещё не умирали"
+"[getting_the_place_ready]": "Готовлю место…"
 
 # src/client/ui/build_bar.gd
 "[line_wall]": "Линия: стена"
@@ -387,13 +452,13 @@
 "[undo_ctrl_z]": "Отменить (Ctrl+Z)"
 "[redo_ctrl_y]": "Повторить (Ctrl+Y)"
 "[remove_all_blueprints_nearby_press]": "Убрать все чертежи рядом (нажать дважды)"
-"[leave_build_mode_b]": "Выйти из режима строительства (B)"
-"[build_the_whole_blueprint_nearby]": "Построить весь чертёж рядом (F)"
-"[stop_f]": "Остановить (F)"
+"[leave_build_mode_key]": "Выйти из режима строительства (%s)"
+"[build_the_whole_blueprint_nearby]": "Построить весь чертёж рядом (%s)"
+"[stop_key]": "Остановить (%s)"
 "[press_again_to_remove_all]": "Нажмите ещё раз, чтобы убрать все чертежи рядом"
 "[press_for_the_next_shape]": "%s (нажать — следующая фигура)"
 "[press_for_the_next_form]": "%s (нажать — следующая форма)"
-"[double_tap_a_slopes_blueprint_to]": "Двойной тап по чертежу одиночного скоса или ступеней поворачивает его (Y)"
+"[double_tap_a_slopes_blueprint_to]": "Двойной тап по чертежу одиночного скоса или ступеней поворачивает его (%s)"
 "[slopes_and_stairs_are_drawn_by]": "Скосы и ступеньки рисуются линией, плоскостью или квадратом"
 "[height_floor_walls_cube_with]": "Высота: пол %s, стены %s, куб %s (с полом и потолком)"
 "[replacing_the_material_press_to]": "Заменить материал: штрих помечает построенные блоки, чтобы перестроить их из блока в руке (нажать — рисовать)"
@@ -1467,12 +1532,12 @@
 "[line_n2]": "Линия"
 "[square_the_whole_area]": "Квадрат: вся площадь"
 "[remove_all_marking_nearby_press]": "Убрать всю разметку рядом (нажать дважды)"
-"[leave_farming_mode_b]": "Выйти из режима земледелия (B)"
+"[leave_farming_mode_key]": "Выйти из режима земледелия (%s)"
 "[press_for_the_next_job]": "%s (нажать — следующая работа)"
 "[press_for_another_shape]": "%s (нажать — другая фигура)"
 "[erasing_the_marking_press_to]": "Стирать разметку (нажать — рисовать)"
 "[drawing_the_marking_press_to]": "Рисовать разметку (нажать — стирать)"
-"[do_all_the_marked_work]": "Сделать всю работу по разметке рядом (F)"
+"[do_all_the_marked_work]": "Сделать всю работу по разметке рядом (%s)"
 "[nothing_to_plant_no_seeds]": "Нечего сажать: нет семян и кустов"
 "[press_again_to_remove_all_n2]": "Нажмите ещё раз, чтобы убрать всю разметку рядом"
 
@@ -1579,8 +1644,8 @@
 "[go_to_sleep]": "Лечь спать"
 "[statistics]": "Статистика"
 "[testing]": "Тестирование"
-"[chat_enter]": "Чат (Enter)"
-"[gestures_c]": "Жесты (C)"
+"[chat_key]": "Чат (%s)"
+"[gestures_key]": "Жесты (%s)"
 "[character_bag_and_crafting]": "Персонаж, сумка и крафт"
 "[menu]": "Меню"
 "[level_up]": "Уровень выше"
@@ -1618,9 +1683,6 @@
 "[territory]": "Территория «%s»: %s"
 "[editor]": "Редактор"
 "[season]": "Сезон"
-
-# src/client/ui/hud_messages.gd
-"[wasd_walk_space_jump_lmb]": "WASD — ходить, Пробел — прыжок\nЛКМ — левой рукой, ПКМ — правой (держи — мазком)\nF — активной рукой перед собой\nV — инструмент в руку, C — кисть\n1–8, колесо — ячейка панели в руку\nI — сумка и крафт, «В руку» — что угодно\nQ / E — срез ниже / выше, R — к игроку\n[ ] — повернуть камеру, - = — наклон, \\ — сброс\nF3 — статистика, Esc — меню\nH — скрыть подсказку"
 
 # src/client/ui/hud_parts.gd
 "[bag_of_slots_taken_of]": "Сумка: занято %d из %d ячеек, %.1f из %d кг"
@@ -1681,6 +1743,11 @@
 "[remove_the_server_from_the]": "Убрать сервер из списка (нажать дважды)"
 "[enter_a_name]": "Введите имя"
 
+# src/client/ui/keys_page.gd
+"[keys_how]": "Нажмите на клавишу, чтобы сменить её, затем новую."
+"[keys_press_new]": "Нажмите новую клавишу для «%s». Esc — отмена, Backspace — убрать."
+"[keys_taken_from]": "%s снята с «%s»."
+
 # src/client/ui/kit/choice_rows.gd
 "[whats_included]": "Что входит"
 
@@ -1720,7 +1787,7 @@
 "[a_new_level]": "%s: новый уровень"
 
 # src/client/ui/map_view.gd
-"[close_m]": "Закрыть (M)"
+"[close_key]": "Закрыть (%s)"
 "[larger]": "Крупнее"
 "[smaller]": "Мельче"
 "[to_the_player]": "К игроку"
@@ -1821,7 +1888,7 @@
 "[a_server_is_run_on]": "Сервер запускают на компьютере (%s для Windows или Linux) или в приложении для Android. Из браузера к нему присоединяются."
 
 # src/client/ui/minimap.gd
-"[map_m]": "Карта (M)"
+"[map_key]": "Карта (%s)"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Исключить из команды"
@@ -1938,6 +2005,7 @@
 "[detailed_data]": "Подробные данные"
 "[privacy]": "Конфиденциальность"
 "[shader_probe]": "Проверка шейдеров"
+"[keys_title]": "Клавиши"
 "[what_is_drawn]": "Что рисуется"
 "[time_of_day]": "Время суток"
 "[hour]": "Час"
@@ -1986,7 +2054,7 @@
 "[layers]": "Слои"
 "[only_what_is_in_front]": "Прозрачным становится только то, что перед игроком и не ниже линии: 0 — по ногам, +1 — по пояс, +2 — по голову. Срезы впереди — вертикальные слои по клетке, уровни сверху считаются от линии, берётся более прозрачное. Первые слои рисуются с плотностью первых, следующие за ними тают за «растяжение» слоёв."
 "[teleport_to_a_respawn_point]": "Телепорт к точке возрождения"
-"[no_markers_put_them_on]": "Маркеров нет: поставьте их на карте (M)."
+"[no_markers_put_them_on]": "Маркеров нет: поставьте их на карте (%s)."
 "[logs_stay_here]": "Эти данные хранятся только на этом устройстве и покидают его, только когда вы сами их копируете или ими делитесь."
 "[on_screen]": "На экране"
 "[debug_hints]": "Отладочные подсказки"
@@ -2043,6 +2111,7 @@
 "[hidden]": "скрыта"
 "[shown]": "видна"
 "[second_hand_upright]": "Вторая рука в портрете"
+"[keyboard]": "Клавиатура"
 "[key_hints]": "Подсказка клавиш"
 "[music]": "Музыка"
 "[rarely]": "редко"
@@ -2288,7 +2357,7 @@
 # src/server/playtest_host.gd
 "[the_test_server_stops_in]": "Тестовый сервер остановится через %d мин"
 
-# src/server/requests.gd
+# src/server/requests_social.gd
 "[is_already_in_a_team]": "%s уже в команде"
 "[editor_server_authors_only]": "Сохранено только на этом устройстве: владелец сервера разрешает загружать моды командой /author"
 "[not_so_often_wait_a]": "Не так часто: подождите немного"
@@ -2476,25 +2545,8 @@
 "[do_not_cut]": "Не рубить!"
 
 # src/shared/game/character.gd
-"[is_burning_out]": "%s догорает"
-"[burned_out]": "Догорело: %s"
 "[you_woke_up]": "Вы проснулись"
 "[you_slept_well]": "Вы выспались"
-"[fall_from_a_height_health]": "Падение с высоты: −%d здоровья"
-"[no_strength_you_need_to]": "Нет сил, нужно отдышаться"
-"[overload_of_kg]": "Перегруз: %.1f из %d кг"
-"[the_bag_is_full]": "Сумка полна"
-"[the_poultice_is_still_healing]": "Припарка ещё лечит"
-"[health_is_already_full]": "Здоровье и так полное"
-"[health_over_s]": "+%d здоровья за %d с"
-"[health]": "+%d здоровья"
-"[you_dont_want_any_more]": "Больше не хочется"
-"[you_cant_fall_asleep_in]": "В воде не уснуть"
-"[not_sleepy]": "Спать не хочется"
-"[not_sleepy_yet]": "Спать пока не хочется"
-"[a_bag_cant_be_worn]": "Сумку не надеть из её же ячеек: переложи её выше"
-"[no_free_slot_in_the]": "Нет свободной ячейки в сумке"
-"[a_chest_with_things_cant]": "Сундук с вещами не бросить: поставь его"
 "[at_the_starting_campfire]": "У костра старта"
 "[at_your_bed]": "У своей кровати"
 "[at_your_campfire]": "У своего костра"
@@ -2516,6 +2568,29 @@
 "[you_crashed]": "Вы разбились"
 "[fell_from_a_great_height]": "упали с большой высоты"
 "[you_perished]": "Вы погибли"
+
+# src/shared/game/character_hazards.gd
+"[fall_from_a_height_health]": "Падение с высоты: −%d здоровья"
+
+# src/shared/game/character_lights.gd
+"[is_burning_out]": "%s догорает"
+"[burned_out]": "Догорело: %s"
+
+# src/shared/game/character_needs.gd
+"[no_strength_you_need_to]": "Нет сил, нужно отдышаться"
+"[overload_of_kg]": "Перегруз: %.1f из %d кг"
+"[the_bag_is_full]": "Сумка полна"
+"[the_poultice_is_still_healing]": "Припарка ещё лечит"
+"[health_is_already_full]": "Здоровье и так полное"
+"[health_over_s]": "+%d здоровья за %d с"
+"[health]": "+%d здоровья"
+"[you_dont_want_any_more]": "Больше не хочется"
+"[you_cant_fall_asleep_in]": "В воде не уснуть"
+"[not_sleepy]": "Спать не хочется"
+"[not_sleepy_yet]": "Спать пока не хочется"
+"[a_bag_cant_be_worn]": "Сумку не надеть из её же ячеек: переложи её выше"
+"[no_free_slot_in_the]": "Нет свободной ячейки в сумке"
+"[a_chest_with_things_cant]": "Сундук с вещами не бросить: поставь его"
 
 # src/shared/game/clock.gd
 "[spring]": "Весна"

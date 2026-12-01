@@ -24,6 +24,8 @@ func load() -> void:
 		improve = analytics and cfg.get_value("privacy", "improve", false) == true
 		var given: Variant = cfg.get_value("privacy", "given", {})
 		consent = given if given is Dictionary else {}
+	# The player's keys («Клавиши»), apart from the settings so «По умолчанию» leaves them.
+	Keys.load_from(cfg)
 	var limits := _index_limits()
 	for k in DEFAULTS:
 		var v: Variant = cfg.get_value("game", k, DEFAULTS[k])
@@ -69,6 +71,7 @@ func save() -> void:
 		cfg.set_value("game", k, values[k])
 	for k: String in _test_saved:
 		cfg.set_value("test", k, _test_saved[k])
+	Keys.save_to(cfg)
 	if analytics or not consent.is_empty():
 		cfg.set_value("privacy", "version", PRIVACY_VERSION)
 		cfg.set_value("privacy", "analytics", analytics)

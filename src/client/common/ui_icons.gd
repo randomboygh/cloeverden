@@ -290,6 +290,18 @@ const ICONS := {
 		"kaaaaaaaaak",
 		"kkkkkkkkkkk",
 	],
+	# A keyboard: keys in rows, the space bar under them («Клавиши»).
+	"keyboard": [
+		"wwwwwwwwwww",
+		"w.........w",
+		"w.w.w.w.w.w",
+		"w.........w",
+		"w.w.w.w.w.w",
+		"w.........w",
+		"w..wwwww..w",
+		"w.........w",
+		"wwwwwwwwwww",
+	],
 	"chat": [
 		".wwwwwww.",
 		"w.......w",
