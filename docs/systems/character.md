@@ -57,7 +57,7 @@ figure's layers and works — `content/core/sprites/player.yaml`, the tools' she
 character, `game.host.player`), `hands` (from the client) are saved.
 
 **Pitfalls.** Connect the bag's and queue's signals by a method, not by a lambda with `self` (a cycle of
-references, the RefCounted is not freed — see the comment in `src/shared/game/character.gd`). `var i := expr`
+references, the RefCounted is not freed — see the comment in `src/shared/game/character_base.gd`). `var i := expr`
 where `expr` is a Variant (a field of an untyped object) is a parse error: type it explicitly; `typed_array =
 expr if c else []` is a runtime error that silently cuts off the function.
 

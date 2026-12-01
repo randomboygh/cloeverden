@@ -1,0 +1,141 @@
+extends "res://src/shared/game/character_lights.gd"
+## The character, part 3 (see character.gd): what hurts the body (fire, a hot cell, a plant that
+## pricks, a fall), hardiness growing by it, the jump and the pace of a vessel ridden.
+
+## Hardiness grows by the health lost (Vitals.suffered) and the time spent in hardship.
+func _endure(delta: float) -> void:
+	var s := SkillSet.Skills.of_role("endure")
+	var v := vitals
+	var points: float = v.suffered * float(s.get("each", 0.0))
+	v.suffered = 0.0
+	if v.satiety < v.HUNGRY or v.water < v.THIRSTY or v.warmth < v.COLD or v.warmth > v.HOT:
+		points += ENDURE_HARDSHIP * delta
+	skills.gain("endure", points)
+
+
+## A body that lands more than Vitals.FALL_SAFE levels below where it last stood is hurt
+## (Vitals.fall): measured from the ground, not from the top of a jump; deep water under
+## the landing takes the whole fall, shallow water half. What the body stands on is
+## asked of the world at the place the client told (Body.standing), not of the client's
+## word; on a ladder the body falls nowhere (Body.on_ladder). A drop faster than any fall or a step longer than any stride (`leapt`: a
+## teleport, the test page's «перейти») or the playtest's jumps in the air start the
+## count again.
+func _fall(p: Vector3, delta: float, leapt := false) -> void:
+	if body == null or body.world == null:
+		return
+	var y := p.y / CELL
+	var prev := _prev_y
+	_prev_y = y
+	if leapt or body.air_jumps or not is_finite(prev) or prev - y > body.MAX_FALL * delta + 1.0:
+		_ground_y = -INF
+	if body.on_ladder(p):
+		# Held by a ladder: no fall from there, the next counts from it.
+		_ground_y = y
+		return
+	var water: int = body.water_under(p)
+	if water == 0 and not body.standing(p):
+		return
+	var levels := _ground_y - y
+	_ground_y = y
+	if levels <= vitals.FALL_SAFE or water >= 2:
+		return
+	var hurt: float = vitals.fall(levels, water == 1)
+	if hurt > 0.0:
+		note("falls")
+		say(Lang.line("[fall_from_a_height_health]", [roundi(hurt)]))
+
+
+## A burning campfire the body at `p` touches the logs of (Placed.burning), or tried to
+## walk into this step (Body.bumped: a step stops short of what is in the way), burns
+## it and throws it back, away from the fire's middle.
+func _touch_fire(p: Vector3) -> void:
+	var fire: Dictionary = placed.burning(p)
+	if fire.is_empty() and body.bumped.is_finite():
+		fire = placed.burning(body.bumped)
+	if fire.is_empty():
+		return
+	vitals.burn(placed.fuel_share(fire))
+	_burn_wait = BURN_PAUSE
+	var mid: Vector3 = placed.center(fire)
+	var away := Vector2(p.x - mid.x, p.z - mid.z)
+	if away.length() < 0.01:
+		away = Vector2(0.0, 1.0)
+	body.knock(away, BURN_KNOCK, BURN_HOP)
+
+
+## Ground that burns (Mat.burns: lava) the body at `p` (world units) stands on, or tried
+## to walk into this step (Body.bumped), burns it and throws it back, away from the
+## middle of the burning cell.
+func _touch_hot(p: Vector3) -> void:
+	if world == null or body == null:
+		return
+	var cell := Vector3i(floori(p.x / CELL), floori(p.y / CELL - 0.01), floori(p.z / CELL))
+	var hot := _burns_at(cell)
+	if hot <= 0.0 and body.bumped.is_finite():
+		var b: Vector3 = body.bumped
+		cell = Vector3i(floori(b.x / CELL), floori(b.y / CELL + 0.01), floori(b.z / CELL))
+		hot = _burns_at(cell)
+	if hot <= 0.0:
+		return
+	vitals.wound(hot, "fire")
+	_burn_wait = BURN_PAUSE
+	var away := Vector2(p.x - (cell.x + 0.5) * CELL, p.z - (cell.z + 0.5) * CELL)
+	if away.length() < 0.01:
+		away = Vector2(0.0, 1.0)
+	body.knock(away, BURN_KNOCK, BURN_HOP)
+
+
+## A plant that pricks (its `pricks`: a cactus, which stops the body, Body.solid_near)
+## the body at `p` touches, or tried to walk into this step (Body.bumped), takes its
+## `pricks` of health and throws the body back, away from its root.
+func _touch_spines(p: Vector3) -> void:
+	if body == null or body.world == null or Plants.SOLID.is_empty() or riding != "":
+		return
+	var plant: Array = body.solid_near(p, PRICK_REACH)
+	if plant.is_empty() and body.bumped.is_finite():
+		plant = body.solid_near(body.bumped, PRICK_REACH)
+	if plant.is_empty():
+		return
+	var hurt: float = Plants.SOLID[plant[0]].get("pricks", 0.0)
+	if hurt <= 0.0:
+		return
+	vitals.wound(hurt, "plant:" + str(plant[0]))
+	_prick_wait = PRICK_PAUSE
+	var root: Vector3 = plant[1]
+	var away := Vector2(p.x - root.x, p.z - root.z)
+	if away.length() < 0.01:
+		away = Vector2(0.0, 1.0)
+	body.knock(away, PRICK_KNOCK, PRICK_HOP)
+
+
+## The health a touch of the cell at `c` takes (Mat.burns), 0 for most.
+func _burns_at(c: Vector3i) -> float:
+	var m: int = world.get_cell(c.x, c.y, c.z)
+	return Mat.burns[m] if m >= 0 and m < Mat.burns.size() else 0.0
+
+
+## Whether the character may jump now: not when overloaded or out of breath.
+func can_jump() -> bool:
+	return vitals.can("jump") and not inventory.overloaded()
+
+
+## The body was put somewhere (coming back, a teleport): a fall counts from where it
+## next stands.
+func forget_fall() -> void:
+	_ground_y = -INF
+	_prev_y = INF
+
+
+## How much the wind takes the vessel ridden (its item's `windage`, Body.windage); 0 on foot.
+func windage() -> float:
+	return float(Items.get_item(riding).get("windage", 0.0)) if riding != "" and Items.has(riding) else 0.0
+
+
+## The share of the walking pace the vessel ridden goes at (Body.vessel): the item's
+## `vessel` (its oars come with it), slower by LOAD_AFLOAT of what an overloaded bag
+## takes off walking; 0 on foot.
+func vessel_pace() -> float:
+	if riding == "" or not Items.has(riding):
+		return 0.0
+	var it := Items.get_item(riding)
+	return float(it.get("vessel", 0.0)) * (1.0 - (1.0 - inventory.speed_factor()) * LOAD_AFLOAT)
