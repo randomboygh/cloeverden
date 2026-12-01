@@ -513,6 +513,7 @@ func step() -> bool:
 		_part += 1
 		if _part <= rows + target.directions.size():
 			return false
+	target.falls_made = dying
 	target.show(_img)
 	if keep_image:
 		image = _img
