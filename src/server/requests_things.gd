@@ -1,0 +1,89 @@
+extends "res://src/server/requests_hands.gd"
+## A player's requests on the server, part 3 (see requests.gd): the placed things: setting them down,
+## taking, moving, fires, water, doors, tabletops, signs.
+
+
+## Does request `kind` with `args` when it is one of this part's; what the rule gave
+## back, null for another kind or args that do not fit.
+func _rule_things(kind: String, args: Array) -> Variant:
+	var placed = session.placed
+	match kind:
+		Protocol.PROP_PUT:
+			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_INT]):
+				return placed.put_from_bag(who, args[0], args[1], args[2])
+			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_INT, TYPE_INT]) and args[3] >= 0 and args[3] < 4:
+				return placed.put_from_bag(who, args[0], args[1], args[2], args[3])
+		Protocol.PROP_PUT_AT:
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I]):
+				return placed.put_at(who, args[0], args[1], session.world.size_y)
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT]) and args[2] >= 0 and args[2] < 4:
+				return placed.put_at(who, args[0], args[1], session.world.size_y, args[2])
+			# The turn kept for things of its kind (BuildMode.kept_turns): taken by any thing.
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT, TYPE_BOOL]) and args[2] >= 0 and args[2] < 4:
+				return placed.put_at(who, args[0], args[1], session.world.size_y, args[2], args[3])
+			# And the side of the wall's face tapped (Placed.plane_turn), -1 for none.
+			if _fit(args, [TYPE_STRING, TYPE_VECTOR3I, TYPE_INT, TYPE_BOOL, TYPE_INT]) and args[2] >= 0 and args[2] < 4 \
+					and args[4] >= -1 and args[4] < 4:
+				return placed.put_at(who, args[0], args[1], session.world.size_y, args[2], args[3], args[4])
+		Protocol.LIGHT_PUT:
+			if _fit(args, [TYPE_STRING, TYPE_INT]):
+				return placed.put_light_from_bag(who, args[0], args[1])
+		Protocol.PROP_TAKE:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				if e.is_empty() and not placed.at(args[0]).is_empty():
+					# Said, not left silent: the thing tapped stays where it stands.
+					who.nag("take", "[too_far]")
+				return not e.is_empty() and placed.take_up(who, e)
+		Protocol.PROP_MOVE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT]) and args[2] >= 0 and args[2] < 4:
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.move(who, e, args[1], args[2])
+			# A door, a window or a hatch moved along its wall (Placed.move_opening): the wall's
+			# cell pressed, its turn (found again by the server) and the side of the face, -1 for none.
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT, TYPE_INT]) and args[2] >= 0 and args[2] < 4 \
+					and args[3] >= -1 and args[3] < 4:
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.move_opening(who, e, args[1], args[3])
+		Protocol.PROP_FIRE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_BOOL]):
+				var e: Dictionary = _near(args[0])
+				if e.is_empty() or not placed.is_fire(e):
+					return false
+				if args[1]:
+					return placed.feed(who, e)
+				# Feeding helps anyone's fire; putting one out in a claim is the builders'.
+				if not session.territory.may(who, e.cell, "build"):
+					return false
+				placed.put_out(e)
+				return true
+		Protocol.PROP_DRINK:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				# Rain water caught in a claim, or a well's, is taken as from its chests.
+				if e.is_empty() or not session.territory.may(who, e.cell, "chests"):
+					return false
+				if Placed.is_well(e):
+					return placed.draw_from_well(who, e)
+				return Placed.is_catcher(e) and placed.draw_water(who, e)
+		Protocol.PROP_OPEN:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.swing(who, e)
+		Protocol.TOP_TAP:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and Placed.is_tabletop(e) and placed.tap_top(who, e, args[1])
+		Protocol.SIGN_WRITE:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_STRING]) and args[1].length() <= SIGN_MAX:
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.write(who, e, args[1])
+		Protocol.SIGN_TURN:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.turn_sign(who, e)
+		Protocol.PROP_DESTROY:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and session.territory.may(who, e.cell, "build") and placed.destroy(e)
+	return null
