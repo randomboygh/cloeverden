@@ -479,10 +479,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/view_trees_test.gd`: The trees' view: tree, bush and sapling volumes, their seasons and regrowth, the fitted looks.
 - `tests/unit/wildlife_test.gd`: The animals: who fears whom, how they come, wander, flee and hunt, flocks and birds.
 
-## tests
-
-- `tests/zz_probe_runner.gd`: (no description)
-
 ## tools/art
 
 - `tools/art/animals/`: The frames of the redrawn animals, kept as Python data modules (rows of letters per state, direction and frame), and the writers that turn them into the art tables the game's creature sheets are made…
