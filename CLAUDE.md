@@ -146,5 +146,5 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
 - Audio buses live in `default_bus_layout.tres`; `tools/web_patch.py` patches the web audio: re-check on an engine upgrade.
 - Web: a JS snippet from GDScript must be strict and not touch `arguments`; touch also arrives as mouse motion.
 - `tools/shot.gd` and `tools/profile.gd` save `user://settings.cfg`; scene tests use `user://test_settings.cfg`.
-- A runtime error in a test aborts only its function: `run_all.sh` fails any log with `SCRIPT ERROR`.
+- A runtime error in a test aborts only its function: every runner counts it as a failure (`tests/script_errors.gd`).
 - Rendering (shaders, lights, MultiMesh, atlas, phone GPUs, stencil, particles): `docs/systems/rendering/pitfalls.md`.

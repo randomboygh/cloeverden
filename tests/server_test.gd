@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/scene_case.gd"
 ## The server over the network (plan/architecture/server.md, С3): the headless server's
 ## scene in this process, listening on a port of its own, and bots that come in over
 ## WebSockets with the client's socket: hello and the welcome, the refusals (the
@@ -43,8 +43,6 @@ const PASSWORD := "пароль"
 ## Seconds to wait for a reply or an event.
 const WAIT := 15.0
 
-var checks := 0
-var failures := 0
 var server: Node
 ## The sockets polled every frame.
 var sockets: Array = []
@@ -85,13 +83,6 @@ func _initialize() -> void:
 	ModCache.dir = "user://test_saves/mod_cache"
 	WorldStore.erase_dir(ModCache.dir)
 	_run()
-
-
-func _check(cond: bool, what: String) -> void:
-	checks += 1
-	if not cond:
-		failures += 1
-		printerr("FAIL: " + what)
 
 
 ## Polls the sockets each frame until `cond` holds or `timeout` seconds pass.
@@ -544,8 +535,7 @@ func _run_goodbye() -> void:
 	await _hosted()
 	await _game_takes_mods()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
-	print("server_test: %d checks, %d failures" % [checks, failures])
-	quit(1 if failures > 0 else 0)
+	_finish()
 
 
 ## The server again over the world it saved (С4): a save cut off (files left beside

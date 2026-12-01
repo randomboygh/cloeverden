@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/scene_case.gd"
 ## The way from bare hands to the first tools, played through in a new world: the
 ## character starts with an empty bag and gets every material from the world (branches
 ## off bushes and trees, grass cut by hand, flint dug from the ground, logs felled, stone
@@ -53,8 +53,6 @@ const PARTS := ["hunting", "metal", "other"]
 const WAIT_FRAMES := 30
 
 var main: Node
-var checks := 0
-var failures := 0
 var swings := 0
 var trips := 0
 ## Where each kind of thing sought by hand (grass for an item, branches, a tree) was last
@@ -102,13 +100,6 @@ func _initialize() -> void:
 	main.skip_setup = true
 	root.add_child(main)
 	_run()
-
-
-func _check(cond: bool, what: String) -> void:
-	checks += 1
-	if not cond:
-		failures += 1
-		printerr("FAIL: " + what)
 
 
 func _fail(what: String) -> bool:
@@ -168,8 +159,7 @@ func _run() -> void:
 	slow.sort_custom(func(a: String, b: String) -> bool: return took[a] > took[b])
 	print("slowest: %s" % ", ".join(slow.slice(0, 8).map(func(id: String) -> String: return "%s %.0f s" % [id, took[id]])))
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
-	print("%d checks, %d failed" % [checks, failures])
-	quit(1 if failures > 0 else 0)
+	_finish()
 
 
 # --- The plan ---------------------------------------------------------------------------
