@@ -1842,6 +1842,28 @@ func _test_wave_ways() -> void:
 	water.free()
 
 
+## The wakes of the vessels going (WaterEffects.boat_wakes): each its WAKE_POINTS points
+## in its own half of `boat_wake`, the rest marked past the last; cleared once when none
+## goes, and when their part is hidden.
+func _test_boat_wakes() -> void:
+	var water = WaterEffects.new(WaveGame.new(), null)
+	var mat: ShaderMaterial = water.game.water_mat
+	var trail: Array[Vector4] = [Vector4(1.0, 2.0, 1.0, 5.0), Vector4(1.0, 1.5, 0.8, 5.0)]
+	water.boat_wakes([trail])
+	var p: PackedVector4Array = mat.get_shader_parameter("boat_wake")
+	_check(p.size() == WaterEffects.BOAT_WAKES * WaterEffects.WAKE_POINTS, "a point for each of the wakes' places (%d)" % p.size())
+	_check(p[0] == trail[0] and p[1] == trail[1] and p[2].w < -999.0 and p[WaterEffects.WAKE_POINTS].w < -999.0,
+		"the one wake first, its end and the second wake marked empty (%s)" % [p.slice(0, 3)])
+	water.boat_wakes([])
+	p = mat.get_shader_parameter("boat_wake")
+	_check(p[0].w < -999.0, "none going clears it (%s)" % p[0])
+	water.hidden[WaterEffects.BOAT_WAKES_PART] = true
+	water.boat_wakes([trail])
+	p = mat.get_shader_parameter("boat_wake")
+	_check(p[0].w < -999.0, "hidden, none is drawn (%s)" % p[0])
+	water.free()
+
+
 ## The small effects (AirEffects, WaterEffects, NatureEffects): each part can be hidden
 ## in «Что рисуется» on its own by a name of its own, the low preset turns them all off
 ## and the medium one the costliest (the mirroring and the heat), and a dragonfly's
@@ -1861,9 +1883,10 @@ func _test_small_effects() -> void:
 		_check(part.hidden.is_empty(), "%s: and shows again" % script.resource_path.get_file())
 		if part is Node:
 			part.free()
-	_check(names.size() == all.size() and all.size() == 16, "sixteen parts, each named once: %s" % [all])
+	_check(names.size() == all.size() and all.size() == 17, "seventeen parts, each named once: %s" % [all])
 	_test_rainbow()
 	_test_wave_ways()
+	_test_boat_wakes()
 	var low: Dictionary = SettingsScript.QUALITIES[0]
 	var medium: Dictionary = SettingsScript.QUALITIES[1]
 	_check(low.water_fx == 0 and not low.nature_fx and not low.body_fx and not low.heat_fx and not low.drops_fx,
