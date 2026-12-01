@@ -124,12 +124,21 @@ func _fake_saves() -> void:
 	main.WorldStore.root = "user://shot_saves"
 	var worlds := [[main.world_seed, main.world_options, 12, "2026-10-20T18:40:00"],
 		[48151623, {"size": 0, "water": 2, "mountains": 1, "rivers": 0, "biomes": 1}, 3, "2026-10-19T21:05:00"],
-		[777, {"size": 1, "water": 1, "mountains": 2, "rivers": 1, "biomes": 1}, 41, "2026-10-18T12:30:00"],
+		[777, {"size": 1, "water": 1, "mountains": 2, "rivers": 1, "biomes": 1}, 41, "2026-10-18T12:30:00",
+			{"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0],
+			"character": {"looks": {"build": "normal", "figure": "straight", "hair": "ponytail", "hair_colour": 4, "skin": 1,
+				"face": "freckles"}},
+			"inventory": {"slots": [], "gear": {"head": "tools:hood", "body": "tools:linen_shirt", "legs": "tools:linen_trousers", "feet": "tools:fur_boots"}}}],
 		[-1, main.world_options, 2, "2026-10-17T10:00:00"]]
 	for w: Array in worlds:
 		var store = main.WorldStore.new(main.WorldStore.world_dir(w[0], w[1]))
 		store.write_json(main.WorldStore.WORLD, {"format": main.WorldStore.FORMAT, "seed": w[0], "settings": w[1],
 			"sky": {"day": w[2]}, "saved": w[3], "played": 1800.0})
+		# Its character where it stood, in looks and clothes of its own (WorldList shows them).
+		if w.size() > 4:
+			store.write_json("players/local.json", w[4])
+	# One world starred (WorldList: it goes first).
+	main.settings.values.favorite_worlds = main.WorldStore.world_dir(777, worlds[2][1]).get_file()
 
 
 ## Servers joined lately made up for «Присоединиться», in a file of their own.
@@ -1881,6 +1890,12 @@ func _run() -> void:
 				main.settings.testing_unlocked = shot.get("dev", false)
 				main.menu._open_worlds()
 				await process_frame
+				# A world picked by its row (`world_pick`); its figure and map are drawn over frames.
+				var list = main.menu._setup
+				if shot.has("world_pick") and list != null:
+					list._pick(int(shot.world_pick))
+				for i in 150:
+					await process_frame
 			if shot.get("dev", false):
 				main.settings.testing_unlocked = true
 				for i in 3:

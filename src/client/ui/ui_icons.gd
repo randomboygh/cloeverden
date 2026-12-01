@@ -556,6 +556,17 @@ const ICONS := {
 		".yyyy.yyyy.",
 		".yy.....yy.",
 	],
+	"star_off": [
+		".....m.....",
+		".....m.....",
+		"....m.m....",
+		"mmmmm.mmmmm",
+		".m.......m.",
+		"..m.....m..",
+		"..m.....m..",
+		".m..mmm..m.",
+		".mmm...mmm.",
+	],
 	"hammer": [
 		"..wwwwwwww..",
 		".wwwwwwwwww.",
