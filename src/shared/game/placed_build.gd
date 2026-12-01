@@ -133,6 +133,7 @@ func put_ghost(who, t: Dictionary) -> int:
 	var shape := _shape_of(item.id, turn)
 	var cuts: bool = item.get("door", false) or item.get("window", false)
 	# Its own cells are cut, never the floor under it (a hatch: the floor it goes into).
+	_reset_search()
 	_swap_fences = item.get("door", false) and item.get("fence", false)
 	var fits := _fits(who, spot, world.size_y, shape.offsets, rest_of(item.id), shape.high, spot.y if cuts else NO_CUT)
 	_swap_fences = false

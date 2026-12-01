@@ -69,6 +69,11 @@ const DROPS_PER_CALL := 4
 ## Seconds between looks for the sacks of deaths whose time is up (expire_sacks).
 const SACK_CHECK := 2.0
 var _sack_wait := 0.0
+## Spoiling and melting walk every thing of the world, so they run once in SLOW_THINGS seconds
+## with the game time gathered since (GAME-10), not every step.
+const SLOW_THINGS := 5.0
+var _slow_wait := 0.0
+var _slow_days := 0.0
 
 var world
 ## The layout of the land (WorldGen), for the biomes; null when any ground will do.
@@ -362,8 +367,13 @@ func step_things(delta: float) -> void:
 	ice.step(d)
 	territory.step(clock.days(d), players, d)
 	decay.step(clock.days(d), players, d)
-	placed.spoil(clock.days(d), clock.season == clock.WINTER)
-	placed.melt(clock.days(d), clock)
+	_slow_wait += d
+	_slow_days += clock.days(d)
+	if _slow_wait >= SLOW_THINGS:
+		placed.spoil(_slow_days, clock.season == clock.WINTER)
+		placed.melt(_slow_days, clock)
+		_slow_wait = 0.0
+		_slow_days = 0.0
 	_sack_wait -= d
 	if _sack_wait <= 0.0:
 		_sack_wait = SACK_CHECK

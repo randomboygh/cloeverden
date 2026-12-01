@@ -63,6 +63,15 @@ func burning(p: Vector3) -> Dictionary:
 	return {}
 
 
+## `who` puts out campfire `e`, where the land lets them build (feeding helps anyone's fire,
+## putting one out in a claim is the builders'). True if it was put out.
+func douse(who, e: Dictionary) -> bool:
+	if not is_fire(e) or not e.lit or territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	put_out(e)
+	return true
+
+
 ## Puts out campfire `e`: it no longer burns, warms or lets anything be made at it.
 func put_out(e: Dictionary) -> void:
 	if not is_fire(e) or not e.lit:
@@ -209,6 +218,9 @@ func _catch_rain(e: Dictionary, delta: float, rain: float) -> void:
 func draw_water(who, e: Dictionary) -> bool:
 	if not is_catcher(e) or not "vitals" in who:
 		return false
+	# Rain water caught in a claim is taken as from its chests.
+	if territory != null and not territory.may(who, e.cell, "chests"):
+		return false
 	var held: String = who.held()
 	if e.water < 1.0:
 		who.nag("catch", "[too_little_rain_water_here]")
@@ -244,6 +256,8 @@ func draw_water(who, e: Dictionary) -> bool:
 ## can as at a lake). The well never runs dry. False, told why, when nothing was done.
 func draw_from_well(who, e: Dictionary) -> bool:
 	if not is_well(e) or not "vitals" in who:
+		return false
+	if territory != null and not territory.may(who, e.cell, "chests"):
 		return false
 	var bucket: String = Items.get_item(e.item).draws_with
 	if who.inventory.count(bucket) <= 0 and who.inventory.count(Items.get_item(bucket).get("fills_to", "")) <= 0:

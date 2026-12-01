@@ -16,10 +16,26 @@ class NoDoors:
 func run() -> void:
 	_test_placed()
 	_test_stairs_placed()
+	_test_search_reset()
 	_test_lights()
 	_test_station_flags()
 	_test_recipe_fields()
 	_test_furniture()
+
+
+## A mode left set by a ghost or move search that died half way (GAME-5) does not reach a real placement.
+func _test_search_reset() -> void:
+	var w := _flat(40)
+	var placed := _placed(w)
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	placed._ghosts = RefCounted.new()
+	placed._ghost_self = {"item": "tools:door"}
+	placed._moving = {"item": "tools:door"}
+	placed._swap_fences = true
+	var found: Array = placed.put_spot(who, "tools:stool", Vector3i(10, 1, 11), 40)
+	_check(found[0] != null and placed._ghosts == null and placed._ghost_self.is_empty() and placed._moving.is_empty()
+		and not placed._swap_fences, "a real placement starts with no search mode left over from an earlier one")
 
 
 func _test_stairs_placed() -> void:

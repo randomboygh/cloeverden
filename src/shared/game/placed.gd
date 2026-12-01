@@ -64,7 +64,7 @@ const GRAVE_REACH := 3
 ## `who` opens door `e` or shuts it, where the land lets them open doors (Territory); a
 ## door is not shut on a body in its way. True if it swung.
 func swing(who, e: Dictionary) -> bool:
-	if is_door(e) and e.get("wreath", "") == "" and who != null and who.has_method("held") and Items.get_item(who.held()).get("wreath", false):
+	if is_door(e) and e.get("wreath", "") == "" and who != null and Items.get_item(who.held()).get("wreath", false):
 		return hang_wreath(who, e)
 	if not is_door(e) or territory != null and not territory.may(who, e.cell, "doors"):
 		return false
@@ -206,7 +206,7 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 	var lit := int(e.get("top_lit", 0))
 	var there := top_thing(e, slot)
 	if there == "":
-		var held: String = who.held() if who != null and who.has_method("held") else ""
+		var held: String = who.held() if who != null else ""
 		if held == "" or not Items.get_item(held).get("on_table", false) or who.inventory.remove(held, 1) < 1:
 			return false
 		top[slot] = Items.get_item(held).id
