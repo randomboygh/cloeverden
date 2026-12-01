@@ -104,6 +104,7 @@ func read_footprints() -> void:
 		_note_scarer(e)
 	footprints = {}
 	turned = {}
+	opened_boxes = {}
 	sizes = {}
 	middles = {}
 	seats = {}

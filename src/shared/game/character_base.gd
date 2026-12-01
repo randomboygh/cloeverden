@@ -278,6 +278,44 @@ func is_dead() -> bool:
 	return not death.is_empty()
 
 
+# --- What the rules ask of the one who acts (GAME-4) ---------------------------------
+# The owner (server Player, client Character) fills these in; the rules call them with no guard.
+
+## The cell the feet are in.
+func feet() -> Vector3i:
+	return Vector3i.ZERO
+
+
+## The column step the body faces (one of 8 ways).
+func facing_step() -> Vector2i:
+	return Vector2i.ZERO
+
+
+## Whether the body is being moved.
+func moving() -> bool:
+	return false
+
+
+## Whether the body takes up cell `_cell`.
+func overlaps_cell(_cell: Vector3i) -> bool:
+	return false
+
+
+## The item in the hand in use, "" for nothing.
+func held() -> String:
+	return ""
+
+
+## The record of what the hand in use holds as a tool (see Tools.of).
+func tool() -> Dictionary:
+	return {}
+
+
+## Puts the body at `_to` (world units) at once.
+func teleport(_to: Vector3) -> void:
+	pass
+
+
 ## The owner's part of coming back: puts the body at `at`.
 func _came_back(_at: Vector3) -> void:
 	pass

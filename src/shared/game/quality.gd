@@ -51,7 +51,7 @@ static func gathered(t: Dictionary, tool_q: int, share: float, skill_most: float
 
 ## The quality of what `who` gets from the world by work `role` with the tool in hand.
 static func by_hand_of(who, role: String) -> int:
-	var id: String = who.held() if who.has_method("held") else ""
+	var id: String = who.held()
 	var t: Dictionary = Tools.of(id)
 	var tool_q: int = who.inventory.tool_quality(id) if id != "" else NORMAL
 	var sk = who.get("skills")

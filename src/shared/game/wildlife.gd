@@ -139,7 +139,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		# that is tamed by hand does not flee from a person holding its food.
 		var wary := sight if a.state == "flee" else sight * 0.6
 		for who in people:
-			if not spec.tame_food.is_empty() and a.hurt <= 0.0 and who.has_method("held") and who.held() in spec.tame_food:
+			if not spec.tame_food.is_empty() and a.hurt <= 0.0 and who.held() in spec.tame_food:
 				continue
 			var at: Vector3 = who.position
 			# Up a tree it is as near to them as its foot is: however high the crown, a

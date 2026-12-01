@@ -25,6 +25,9 @@ Status: ACTIVE. The full text of the rules and gotchas that `CLAUDE.md` keeps in
   hands' time; a new `input` field is derived or clamped on the server; a new command gets its role in
   `Server.COMMANDS`; text a player typed goes through `Protocol.clean_text`. Each fix gets a check in
   `tests/unit/security_test.gd` or `server_test.gd` `_security`.
+  Reach is the request's (`Requests._near`); land rights are the rule's (`territory.may` inside `placed.gd`:
+  `douse`, `draw_water`, `swing`, `take_up`), so a bot or a console that calls the rule is held to them too.
+  A rule asks of `who` only what `character_base.gd` declares (`held`, `feet`, `teleport`, ...), with no `has_method`.
 - `main.gd` only builds the scene and runs the frame; client modules get the Main node as `game`. New
   state goes into the module it belongs to; a new system is a new module. The rules over the world are
   run by the session (`src/shared/game/session.gd`, the server's tick): a rule that goes on in time is a

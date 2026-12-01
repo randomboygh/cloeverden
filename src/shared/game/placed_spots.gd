@@ -33,7 +33,7 @@ func _grave_fits(c: Vector3i, people: Array) -> bool:
 			or world.blockers.has(c) or world.ladders.has(c) or not light_at(c).is_empty() or _in_open_door(c):
 		return false
 	for who in people:
-		if who.has_method("overlaps_cell") and who.overlaps_cell(c):
+		if who.overlaps_cell(c):
 			return false
 	return true
 
@@ -59,6 +59,22 @@ func _shape_of(item: String, turn: int) -> Dictionary:
 ## faces the view or a ladder with its back to a wall when one is at hand (_backed); in the
 ## open as before, but a door or a window only in a wall (or a gap in one). The build mode shows it while a thing new from the bag is held up in the air.
 func put_spot(who, id: String, aim: Vector3i, top: int, view := -1, kept := false, face := -1) -> Array:
+	_reset_search()
+	return _put_spot(who, id, aim, top, view, kept, face)
+
+
+## Clears the search modes (_ghosts, _ghost_self, _moving, _swap_fences). A real placement starts
+## from here, so a runtime error inside an earlier ghost or move search, which GDScript cannot
+## unwind (no try/finally), cannot leave a mode set for the real ones that follow (GAME-5).
+func _reset_search() -> void:
+	_ghosts = null
+	_ghost_self = {}
+	_moving = {}
+	_swap_fences = false
+
+
+## put_spot without the reset: the ghost and move searches set their mode first.
+func _put_spot(who, id: String, aim: Vector3i, top: int, view := -1, kept := false, face := -1) -> Array:
 	var item := Items.get_item(id)
 	var p: Vector3 = who.position / CELL
 	var turn := view if view >= 0 and (kept or faces_view(item.id)) else turn_facing(Tools.step_of(Vector2(aim.x + 0.5 - p.x, aim.z + 0.5 - p.z)))
@@ -374,6 +390,7 @@ func _backing(spot: Vector3i, offsets: Array, turn: int) -> Vector2i:
 ## move): that cell, or the free one nearest to it at its level, one down or one up, its
 ## own cells counted free; null when there is none (and for an opening: opening_spot).
 func move_spot(who, e: Dictionary, corner: Vector3i, turn: int) -> Variant:
+	_reset_search()
 	if not movable(e) or is_opening(e.item):
 		return null
 	var shape := _shape_of(e.item, posmod(turn, 4))
@@ -405,7 +422,7 @@ func volume_of(item: String, spot: Vector3i, turn: int) -> Array[Vector3i]:
 ## the world as the blueprint will stand built (_ghosts) and with no body in the way.
 func ghost_spot(who, ghosts, id: String, aim: Vector3i, view := -1, kept := false, face := -1) -> Array:
 	_ghosts = ghosts
-	var found := put_spot(who, id, aim, world.size_y, view, kept, face)
+	var found := _put_spot(who, id, aim, world.size_y, view, kept, face)
 	_ghosts = null
 	return found
 
@@ -419,7 +436,7 @@ func ghost_move_spot(who, ghosts, t: Dictionary, corner: Vector3i, turn: int, fa
 	_ghost_self = t
 	var found: Array
 	if is_opening(t.item):
-		found = put_spot(who, t.item, corner, world.size_y, -1, false, face)
+		found = _put_spot(who, t.item, corner, world.size_y, -1, false, face)
 	else:
 		turn = posmod(turn, 4)
 		var shape := _shape_of(t.item, turn)
@@ -468,7 +485,7 @@ func _opening_at(item: String, spot: Vector3i, turn: int) -> Array[Vector3i]:
 func opening_spot(who, e: Dictionary, aim: Vector3i, face := -1) -> Array:
 	_unblock(e)
 	_moving = e
-	var found := put_spot(who, e.item, aim, world.size_y, -1, false, face)
+	var found := _put_spot(who, e.item, aim, world.size_y, -1, false, face)
 	_moving = {}
 	_block(e)
 	return found

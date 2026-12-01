@@ -80,6 +80,22 @@ func _init(n := SLOTS) -> void:
 	slots.resize(n)
 
 
+## How many of stack `s` (a slot's array, or null: 0).
+static func count_of(s) -> int:
+	return int(s[1]) if s != null and s.size() > 1 else 0
+
+
+## How worn stack `s` is (swings or going off, a slot's array, or null: 0).
+static func worn_of(s) -> int:
+	return int(s[2]) if s != null and s.size() > 2 else 0
+
+
+## The quality of a part `took` by `remove` ([id, count, worn, quality]; NORMAL when it has none).
+## In a slot index 3 is the contents, in a `took` part it is the quality: read it only here.
+static func took_quality(t) -> int:
+	return int(t[3]) if t != null and t.size() > 3 else NORMAL
+
+
 ## The quality of stack `s` (a slot's array, or null: NORMAL).
 static func quality(s) -> int:
 	return int(s[4]) if s != null and s.size() > 4 else NORMAL

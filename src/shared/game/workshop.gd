@@ -169,7 +169,7 @@ func dye_why_not(r: Dictionary, dye: String) -> String:
 ## Cancels job `i` of the queue; its materials go back into the bag (or on the ground).
 func cancel(i: int) -> void:
 	for s in queue.cancel(i):
-		_receive(s[0], s[1], s[2] if s.size() > 2 else 0, int(s[3]) if s.size() > 3 else Quality.NORMAL)
+		_receive(s[0], s[1], Inventory.worn_of(s), Inventory.took_quality(s))
 	if queue.jobs.is_empty():
 		paused = false
 

@@ -52,16 +52,13 @@ func _rule_things(kind: String, args: Array) -> Variant:
 					return false
 				if args[1]:
 					return placed.feed(who, e)
-				# Feeding helps anyone's fire; putting one out in a claim is the builders'.
-				if not session.territory.may(who, e.cell, "build"):
-					return false
-				placed.put_out(e)
-				return true
+				# Feeding helps anyone's fire; putting one out in a claim is the builders' (douse).
+				return placed.douse(who, e)
 		Protocol.PROP_DRINK:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
-				# Rain water caught in a claim, or a well's, is taken as from its chests.
-				if e.is_empty() or not session.territory.may(who, e.cell, "chests"):
+				# Rain water caught in a claim, or a well's, is taken as from its chests (in the rule).
+				if e.is_empty():
 					return false
 				if Placed.is_well(e):
 					return placed.draw_from_well(who, e)
