@@ -2291,6 +2291,17 @@
 "[not_so_often_wait_a]": "Не так часто: подождите немного"
 
 # src/server/server.gd
+"[the_character_of_s_left]": "Персонаж игрока %s покинул мир"
+
+# src/server/server_accounts.gd
+"[the_host_disconnected_s]": "Хост отключил игрока %s"
+"[server_stopped]": "сервер остановлен"
+"[too_many_messages]": "слишком много сообщений"
+"[s_was_disconnected_too_many]": "Игрок %s отключён: слишком много сообщений"
+"[s_lost_the_connection_the]": "%s: связь потеряна, персонаж ждёт %d с"
+"[s_left_the_server]": "%s уходит с сервера"
+
+# src/server/server_base.gd
 "[another_version_of_the_game]": "другая версия игры"
 "[wrong_password]": "Неверный пароль"
 "[server_is_full]": "Сервер полон"
@@ -2298,40 +2309,39 @@
 "[on_the_ban_list]": "в списке заблокированных"
 "[not_on_the_list_of]": "нет в списке игроков"
 "[the_name_is_taken]": "имя занято"
-"[the_character_of_s_left]": "Персонаж игрока %s покинул мир"
+
+# src/server/server_bot.gd
+"[accepted_im_with_you]": "Принимаю, я с вами!"
+
+# src/server/server_commands.gd
 "[server_name]": "Сервер"
 "[the_host_disconnected_you]": "хозяин отключил вас"
-"[the_host_disconnected_s]": "Хост отключил игрока %s"
 "[you_are_a_server_host]": "Вы хозяин сервера: команды в чате через «/», /help — список"
 "[you_may_put_your_mods]": "Теперь вы можете загружать свои моды на этот сервер из редактора"
 "[you_may_no_longer_put]": "Вы больше не можете загружать моды на этот сервер"
 "[test_is_only_for_the]": "«test» — только для хозяина сервера или на тестовом сервере"
 "[test_does_not_work_here]": "«test» здесь не работает"
-"[the_server_reloaded_the_mod]": "Сервер перечитал данные модов"
-"[editor_server_not_own]": "На сервере уже есть мод с таким именем, и он не свой"
 "[commands_with_are_for_the]": "Команды через «/» — только для хозяина сервера"
 "[the_host_banned_you]": "хозяин заблокировал вас"
 "[the_host_banned_s]": "Хост заблокировал игрока %s"
-"[server_stopped]": "сервер остановлен"
-"[bye]": "пока"
 "[s_joined_the_server_for]": "%s впервые на сервере"
-"[s_left_the_server]": "%s уходит с сервера"
+
+# src/server/server_handshake.gd
+"[bye]": "пока"
 "[not_let_in_s_s]": "Не пустили на сервер: %s (%s)"
 "[the_server_did_not_let]": "Сервер не пустил"
 "[you_logged_in_from_another]": "вы вошли с другого устройства"
 "[s_is_back_on_the]": "%s снова на сервере"
-"[too_many_messages]": "слишком много сообщений"
-"[s_was_disconnected_too_many]": "Игрок %s отключён: слишком много сообщений"
-"[s_lost_the_connection_the]": "%s: связь потеряна, персонаж ждёт %d с"
-
-# src/server/server_bot.gd
-"[accepted_im_with_you]": "Принимаю, я с вами!"
 
 # src/server/server_main.gd
 "[the_world_could_not_be_opened]": "Мир не открыть: %s"
 "[port_is_taken]": "Порт %d занят"
 "[the_server_moves_to_another_world]": "Сервер переходит в другой мир"
 "[world_bundles_missing]": "Этот мир не открыть: нет модов, с которыми он создан: %s. Верните их или загрузите другой мир. Сохранение не тронуто."
+
+# src/server/server_mods.gd
+"[the_server_reloaded_the_mod]": "Сервер перечитал данные модов"
+"[editor_server_not_own]": "На сервере уже есть мод с таким именем, и он не свой"
 
 # src/server/test_mod.gd
 "[core.items.test_mod]": "Знак тестового мода"

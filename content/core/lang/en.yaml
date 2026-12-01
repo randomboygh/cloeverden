@@ -2291,6 +2291,17 @@
 "[not_so_often_wait_a]": "Not so often: wait a little"
 
 # src/server/server.gd
+"[the_character_of_s_left]": "The character of %s left the world"
+
+# src/server/server_accounts.gd
+"[the_host_disconnected_s]": "The host disconnected %s"
+"[server_stopped]": "server stopped"
+"[too_many_messages]": "too many messages"
+"[s_was_disconnected_too_many]": "%s was disconnected: too many messages"
+"[s_lost_the_connection_the]": "%s lost the connection: the character waits %d s"
+"[s_left_the_server]": "%s left the server"
+
+# src/server/server_base.gd
 "[another_version_of_the_game]": "another version of the game"
 "[wrong_password]": "Wrong password"
 "[server_is_full]": "Server is full"
@@ -2298,40 +2309,39 @@
 "[on_the_ban_list]": "on the ban list"
 "[not_on_the_list_of]": "not on the list of players"
 "[the_name_is_taken]": "the name is taken"
-"[the_character_of_s_left]": "The character of %s left the world"
+
+# src/server/server_bot.gd
+"[accepted_im_with_you]": "Accepted, I'm with you!"
+
+# src/server/server_commands.gd
 "[server_name]": "Server"
 "[the_host_disconnected_you]": "the host disconnected you"
-"[the_host_disconnected_s]": "The host disconnected %s"
 "[you_are_a_server_host]": "You are a server host: commands in the chat with “/”, /help — the list"
 "[you_may_put_your_mods]": "You may now put your own mods on this server from the editor"
 "[you_may_no_longer_put]": "You may no longer put your mods on this server"
 "[test_is_only_for_the]": "«test» is only for the server's host, or on a test server"
 "[test_does_not_work_here]": "«test» does not work here"
-"[the_server_reloaded_the_mod]": "The server reloaded the mod data"
-"[editor_server_not_own]": "The server has a mod with this name that is not an own one"
 "[commands_with_are_for_the]": "Commands with “/” are for the server host only"
 "[the_host_banned_you]": "the host banned you"
 "[the_host_banned_s]": "The host banned %s"
-"[server_stopped]": "server stopped"
-"[bye]": "bye"
 "[s_joined_the_server_for]": "%s joined the server for the first time"
-"[s_left_the_server]": "%s left the server"
+
+# src/server/server_handshake.gd
+"[bye]": "bye"
 "[not_let_in_s_s]": "Not let in: %s (%s)"
 "[the_server_did_not_let]": "The server did not let you in"
 "[you_logged_in_from_another]": "you logged in from another device"
 "[s_is_back_on_the]": "%s is back on the server"
-"[too_many_messages]": "too many messages"
-"[s_was_disconnected_too_many]": "%s was disconnected: too many messages"
-"[s_lost_the_connection_the]": "%s lost the connection: the character waits %d s"
-
-# src/server/server_bot.gd
-"[accepted_im_with_you]": "Accepted, I'm with you!"
 
 # src/server/server_main.gd
 "[the_world_could_not_be_opened]": "The world could not be opened: %s"
 "[port_is_taken]": "Port %d is taken"
 "[the_server_moves_to_another_world]": "The server is moving to another world"
 "[world_bundles_missing]": "This world can't be opened: the mods it was made with are missing: %s. Put them back or load another world. The save is left as it is."
+
+# src/server/server_mods.gd
+"[the_server_reloaded_the_mod]": "The server reloaded the mod data"
+"[editor_server_not_own]": "The server has a mod with this name that is not an own one"
 
 # src/server/test_mod.gd
 "[core.items.test_mod]": "Test mod token"
