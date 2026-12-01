@@ -34,7 +34,7 @@ const CUT_SKIRT := 0.08
 ## The state of a chunk's meshes being built column by column (see `start`, `step`, `finish`),
 ## so the game can spread the work over frames.
 class Job extends RefCounted:
-	var w
+	var w: WorldData
 	var x0: int
 	var z0: int
 	var x1: int
@@ -42,8 +42,8 @@ class Job extends RefCounted:
 	var z: int
 	var x: int
 	var faces: Array
-	var solid
-	var water
+	var solid: MeshBuffers
+	var water: MeshBuffers
 	var c: PackedByteArray
 	var sh: PackedByteArray
 	var cov: PackedByteArray
@@ -86,7 +86,7 @@ class Job extends RefCounted:
 ## [solid_mesh_or_null, water_mesh_or_null]. Works on copies of the chunk's cells and
 ## shapes with a border of PAD cells (outside the map is air, below it is stone), so
 ## neighbour lookups are plain array reads.
-static func build_chunk(w, x0: int, z0: int, size: int) -> Array:
+static func build_chunk(w: WorldData, x0: int, z0: int, size: int) -> Array:
 	var job := start(w, x0, z0, size)
 	while not step(job, 1 << 30):
 		pass
@@ -106,13 +106,13 @@ const SEA_TILE := 16
 
 ## Begins building the meshes of a chunk; `step` then copies its cells and builds a
 ## few columns at a time.
-static func start(w, x0: int, z0: int, size: int) -> Job:
+static func start(w: WorldData, x0: int, z0: int, size: int) -> Job:
 	return start_rect(w, x0, z0, x0 + size, z0 + size)
 
 
 ## Like `start`, for the columns x0..x1, z0..z1 (ends exclusive); `part` for a piece of a
 ## chunk that `patch` puts into the chunk's meshes.
-static func start_rect(w, x0: int, z0: int, x1: int, z1: int, part := false) -> Job:
+static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int, part := false) -> Job:
 	var job := Job.new()
 	job.w = w
 	job.x0 = x0
@@ -259,8 +259,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var z0 := job.z0
 	var x1 := job.x1
 	var faces := job.faces
-	var solid = job.solid
-	var water = job.water
+	var solid: MeshBuffers = job.solid
+	var water: MeshBuffers = job.water
 	var c := job.c
 	var sh := job.sh
 	var cov := job.cov
@@ -655,7 +655,7 @@ static func _merged_keys(keys: PackedInt32Array, more: PackedInt32Array, old: Jo
 ## crown) or got its first one changes the plants of the woods WOODS_EDGE columns round
 ## it (Grass._near_crown), also in the chunk beside: Foliage.part_columns takes them
 ## from a rect that reaches into the chunk.
-static func reach(w, cell: Vector3i) -> int:
+static func reach(w: WorldData, cell: Vector3i) -> int:
 	for dy in range(-1, 2):
 		for dz in range(-1, 2):
 			for dx in range(-1, 2):
@@ -693,7 +693,7 @@ static func finish_part(job: Job, i: int) -> ArrayMesh:
 ## masks of levels: those that hide what is behind them next to an open or sloping
 ## cell, under a cut corner or a trunk, beside a log (a trunk's foot against a bank); water next to air; open cells with filled
 ## corners. Where no chunk is kept beside, the cells count as next to open air.
-static func _candidates(w, x0: int, z0: int, x1: int, z1: int) -> PackedInt64Array:
+static func _candidates(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> PackedInt64Array:
 	var all: int = w.all_bits
 	var top_bit: int = w.top_bit
 	# The masks of the columns and a ring of one around them.
@@ -790,7 +790,7 @@ const PLAIN_LEVELS := (1 << 11) - 1
 
 
 ## Marks the colours of `buf` from vertex `from` on as a built cell's (BUILT_BLUE).
-static func mark_built(buf, from: int) -> void:
+static func mark_built(buf: MeshBuffers, from: int) -> void:
 	buf.set_blue(from, BUILT_BLUE)
 
 
@@ -798,7 +798,7 @@ static func mark_built(buf, from: int) -> void:
 ## and x in the chunk) as one quad per row of neighbours with the same tile, up to
 ## `runs` quads from key `from` on; returns the key to go on from. The shaders texture
 ## tops by their world position, so a long quad looks the same as the cells it covers.
-static func _plain_rows(buf, keys: PackedInt32Array, x0: int, z0: int, water := false, from := 0,
+static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: int, water := false, from := 0,
 		runs := 1 << 30) -> int:
 	var corners: Array = face_table()[FACE_TOP].corners
 	var white := Color(1, 1, 1)
@@ -894,7 +894,7 @@ static func _quarter_edges(q: int, edges: int, halves: int) -> int:
 
 ## The top of a cell drawn in quarters: cut corners leave their diagonal, and half edges
 ## where the ground goes on lose their edge code.
-static func _top_pieces(buf, base: Vector3, m: int, cuts: int, edges: int, halves: int, around: float,
+static func _top_pieces(buf: MeshBuffers, base: Vector3, m: int, cuts: int, edges: int, halves: int, around: float,
 		shapes := 0) -> void:
 	var white := Color(1, 1, 1)
 	for q in 4:
@@ -907,7 +907,7 @@ static func _top_pieces(buf, base: Vector3, m: int, cuts: int, edges: int, halve
 
 ## Side `d` of a cell with cut corners: the half of a side by a cut corner is gone with
 ## the corner's triangle; the bottom in pieces.
-static func _cut_side(buf, faces: Array, d: int, base: Vector3, cuts: int, color: Color, packed: Vector2,
+static func _cut_side(buf: MeshBuffers, faces: Array, d: int, base: Vector3, cuts: int, color: Color, packed: Vector2,
 		shapes := 0) -> void:
 	if d == FACE_BOTTOM:
 		for q in 4:
@@ -925,7 +925,7 @@ static func _cut_side(buf, faces: Array, d: int, base: Vector3, cuts: int, color
 
 ## Diagonal walls of the cut corners of padded cell `i`, and water standing in them
 ## where the cell is beside water.
-static func _cut_walls(w, buf, water, c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, base: Vector3,
+static func _cut_walls(w: WorldData, buf: MeshBuffers, water, c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, base: Vector3,
 		m: int, cuts: int, shapes: int, on_slope := false) -> void:
 	var white := Color(1, 1, 1)
 	var no_tiles := float(NO_TILES)
@@ -944,7 +944,7 @@ static func _cut_walls(w, buf, water, c: PackedByteArray, cov: PackedByteArray, 
 
 ## Ground filling the corners of open padded cell `i`: a diagonal wall, and its top
 ## where nothing lies on it.
-static func _fill_faces(buf, c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int,
+static func _fill_faces(buf: MeshBuffers, c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int,
 		dz: int, base: Vector3) -> void:
 	var white := Color(1, 1, 1)
 	var no_tiles := float(NO_TILES)
@@ -1015,7 +1015,7 @@ static func _fill_shape(c: PackedByteArray, cov: PackedByteArray, i: int, dy: in
 ## Tops of padded cell `i` under the cut corners of the cell above (of material `over`):
 ## the ground beside goes on into them, and a wall above (not a slope) shades their
 ## diagonal.
-static func _exposed_tops(buf, c: PackedByteArray, cov: PackedByteArray, i: int, dz: int, base: Vector3, m: int,
+static func _exposed_tops(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArray, i: int, dz: int, base: Vector3, m: int,
 		exposed: int, edges: int, halves: int, under_wall: bool, over: int) -> void:
 	var white := Color(1, 1, 1)
 	for k in 4:
@@ -1060,7 +1060,7 @@ const CAP_SINK := 0.01
 ## CAP_SINK under the cells' tops. `built`: only under built cells (not WorldData.WILD), the
 ## build mode's cut of the floors, which leaves natural ground whole, and the natural ground
 ## that built cells above the cut covered (_uncovered); `shade` their colour.
-static func build_cap(w, level: int, x0 := 0, z0 := 0, size := WorldData.CHUNK, built := false,
+static func build_cap(w: WorldData, level: int, x0 := 0, z0 := 0, size := WorldData.CHUNK, built := false,
 		shade := CAP_SHADE) -> ArrayMesh:
 	if level < 0 or level >= w.size_y - 1:
 		return null
@@ -1152,7 +1152,7 @@ const SIDE_DIRS := [0, 1, 4, 5]
 ## their sides toward one beside them. The mesher leaves out a face between two solid
 ## cells, so without these the ground under a floor laid on it or in it showed the sky.
 ## Whole natural cubes only, CAP_SINK inside them; the cells x0..x0+size, z0..z0+size.
-static func _uncovered(buf: MeshBuffers, w, level: int, x0: int, z0: int, size: int, shade: Color) -> void:
+static func _uncovered(buf: MeshBuffers, w: WorldData, level: int, x0: int, z0: int, size: int, shade: Color) -> void:
 	# The built cells over the cut by column, of the chunk and a ring of columns round it.
 	var over: int = w.all_bits & ~((1 << (level + 1)) - 1)
 	var span := size + 2
@@ -1206,20 +1206,20 @@ static func _uncovered(buf: MeshBuffers, w, level: int, x0: int, z0: int, size: 
 ## The corner shape of a cap's cut or filled corner k at (x, level, z) as the cells are
 ## drawn (see _diag_shape): straight where the cell beside on this level or the next has
 ## the corner that goes on with the diagonal.
-static func _cap_shape(w, x: int, level: int, z: int, k: int, shape: int) -> int:
+static func _cap_shape(w: WorldData, x: int, level: int, z: int, k: int, shape: int) -> int:
 	if shape == 0:
 		return 0
 	var bit := 16 << ((k + 2) & 3)
 	var o: Vector2i = CORNER_DIRS[k]
 	for y in [level, level + 1]:
-		if w._shape(x + o.x, y, z) & bit or w._shape(x, y, z + o.y) & bit:
+		if w.shape_now(x + o.x, y, z) & bit or w.shape_now(x, y, z + o.y) & bit:
 			return 0
 	return shape
 
 
 ## Which of the stone tops beside (x, y, z) had their moss picked too: bits N, S, W, E
 ## (1, 2, 4, 8), for the ragged edge of the moss left along the others (world.gdshader).
-static func _picked_around(w, x: int, y: int, z: int) -> int:
+static func _picked_around(w: WorldData, x: int, y: int, z: int) -> int:
 	var out := 0
 	var k := 0
 	for o: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
@@ -1232,7 +1232,7 @@ static func _picked_around(w, x: int, y: int, z: int) -> int:
 
 
 ## Adds the whole face `d` of the cell at `base`.
-static func _add_cell_face(buf, d: int, base: Vector3, color: Color, packed: Vector2) -> void:
+static func _add_cell_face(buf: MeshBuffers, d: int, base: Vector3, color: Color, packed: Vector2) -> void:
 	if _cell_faces.is_empty():
 		var faces := face_table()
 		for k in 6:
@@ -1242,4 +1242,6 @@ static func _add_cell_face(buf, d: int, base: Vector3, color: Color, packed: Vec
 			_cell_faces.append([faces[k].corners, uvs, faces[k].normal])
 	var f: Array = _cell_faces[d]
 	var corners: Array = f[0]
-	buf.quad([base + corners[0], base + corners[1], base + corners[2], base + corners[3]], f[2], f[1], color, packed)
+	var uvs: Array = f[1]
+	buf.quad4(base + corners[0], base + corners[1], base + corners[2], base + corners[3], f[2], uvs[0], uvs[1],
+		uvs[2], uvs[3], color, packed)

@@ -501,9 +501,9 @@ func _test_sprite_sheet_work_once() -> void:
 	p.held = {"left": {"sprite": "res://content/tools/shovel/sprites/held/shovel.png", "anim": "dig"}, "right": axe, "active": "left"}
 	p.work("", 0.4, Vector3(-5.0, 0.0, 0.0))
 	_check(p.work_kind == "dig" and p.facing == "w", "a shovel digs, turned towards the cell")
-	p._animate(Vector2.ZERO, 0.0, 0.1)
+	p.animate(Vector2.ZERO, 0.0, 0.1)
 	_check(p.anim == "dig", "the work plays")
-	p._animate(Vector2.ZERO, 0.0, 0.5)
+	p.animate(Vector2.ZERO, 0.0, 0.5)
 	_check(p.anim == "idle" and p.work_kind == "", "after the swing the body stands again")
 	p.held.active = "right"
 	p.work("", 0.4)
@@ -519,13 +519,13 @@ func _test_sprite_sheet_work_once() -> void:
 	p.work_kind = ""
 	p.body.on_ground = false
 	p.body.velocity_y = 1.0
-	p._animate(Vector2.ZERO, 0.0, 0.1)
+	p.animate(Vector2.ZERO, 0.0, 0.1)
 	var rising := s.frame_uv(p.facing, p.anim, p.anim_time)
 	p.body.velocity_y = -1.0
-	p._animate(Vector2.ZERO, 0.0, 0.1)
+	p.animate(Vector2.ZERO, 0.0, 0.1)
 	_check(p.anim == "jump" and rising != s.frame_uv(p.facing, p.anim, p.anim_time), "a jump goes up, then comes down")
 	p.body.swimming = true
-	p._animate(Vector2.ZERO, 0.0, 0.1)
+	p.animate(Vector2.ZERO, 0.0, 0.1)
 	_check(p.anim == "swim", "in deep water the body swims")
 
 
@@ -537,15 +537,15 @@ func _test_sprite_sheet_walk_pace() -> void:
 	var walked := []
 	for pace in [Body.SPEED, Body.SPEED * 0.5, 0.0]:
 		p.anim = "idle"
-		p._animate(Vector2(1.0, 0.0), pace, 0.05)
+		p.animate(Vector2(1.0, 0.0), pace, 0.05)
 		var t0: float = p.anim_time
 		for i in 10:
-			p._animate(Vector2(1.0, 0.0), pace, 0.05)
+			p.animate(Vector2(1.0, 0.0), pace, 0.05)
 		walked.append(p.anim_time - t0)
 	_check(p.anim == "walk" and is_equal_approx(walked[1] * 2.0, walked[0]), "the walk plays at the pace the body goes")
 	_check(walked[2] > 0.0 and walked[2] < walked[1], "pushing against a wall the legs march slowly")
 	var before: float = p.gait
-	p._animate(Vector2(1.0, 0.0), Body.SPEED * 50.0, 0.016)
+	p.animate(Vector2(1.0, 0.0), Body.SPEED * 50.0, 0.016)
 	_check(p.gait < before + Body.SPEED, "a jump of the position does not spin the legs")
 	p.free()
 

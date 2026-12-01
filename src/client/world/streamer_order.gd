@@ -18,6 +18,25 @@ const Session := preload("res://src/shared/game/session.gd")
 const EdgeHaze := preload("res://src/client/world/edge_haze.gd")
 const ChunkJob := preload("res://src/client/world/chunk_job.gd")
 
+## What the streamer tells the modules round it (connected in Main._connect_chunks, REND-11):
+## the chunks shown counted again (PerfPanel)...
+signal counted(chunks: int)
+## ...a chunk's map to paint (Minimap.paint_chunk), a changed cell to repaint (Minimap.touch)...
+signal painted(w: WorldData, key: Vector2i, leaves_only: bool)
+signal touched(w: WorldData, cell: Vector3i)
+## ...the cells of a chunk glowing faintly (Effects' glows) and those that cast light (lit),
+## empty when it goes...
+signal glows_found(key: Vector2i, at: PackedVector3Array)
+signal lights_found(key: Vector2i, at: PackedVector3Array, mats: PackedByteArray)
+## ...a tree shown standing gone to a stump: it falls (TreeHits.fall)...
+signal tree_felled(col: Vector2i, piece: int, foot: Vector3)
+## ...a cell changed after the streamer queued its chunks (Props.on_cell_changed), a chunk's
+## nodes freed (Props.hide_drops), the boxes of what is shown to fit again (Props, PlanThings).
+signal cell_changed(cell: Vector3i)
+signal chunk_freed(key: Vector2i)
+signal boxes_refit
+
+
 ## Chunk size in cells.
 const CHUNK := WorldData.CHUNK
 const CELL := WorldData.CELL

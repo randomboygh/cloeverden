@@ -383,7 +383,7 @@ func work_kind_for(kind: String) -> String:
 ## Picks the direction and animation for this step: the body turns the way it is
 ## pushed and walks, jumps, swims or stands, unless a work is playing; the walk and the
 ## swim go as fast as the body really went, `speed` cells a second (see gait).
-func _animate(dir: Vector2, speed: float, delta: float) -> void:
+func animate(dir: Vector2, speed: float, delta: float) -> void:
 	if dir.length() > 0.1:
 		speed = clampf(speed, GAIT_LEAST * Body.SPEED, GAIT_MOST * Body.SPEED)
 	gait = lerpf(gait, speed, 1.0 - exp(-delta / GAIT_EASE))
@@ -525,7 +525,7 @@ func step(delta: float, jump: bool) -> void:
 	var from := position
 	position = body.step(position, delta, jump)
 	var went := Vector2(position.x - from.x, position.z - from.z) / CELL
-	_animate(body.move_input.limit_length(1.0), went.length() / maxf(delta, 0.001), delta)
+	animate(body.move_input.limit_length(1.0), went.length() / maxf(delta, 0.001), delta)
 
 
 ## Puts the sprite on the body, snapped to whole pixels, and the torch in its hand (lights

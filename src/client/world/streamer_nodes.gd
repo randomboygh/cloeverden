@@ -105,8 +105,8 @@ func _paint(item: Vector3i) -> void:
 		game.roof.fill_chunk(world, key)
 	elif item.z == 3:
 		_apply_volumes(key)
-	elif game.hud != null and game.hud.minimap != null:
-		game.hud.minimap.paint_chunk(world, key, item.z == 2)
+	else:
+		painted.emit(world, key, item.z == 2)
 
 
 ## Turns the haze over the edge of what is built on or off («Туман на краю»); it is
@@ -215,10 +215,7 @@ func _apply_plants(key: Vector2i, plants: Dictionary) -> void:
 	_apply_trees(key)
 	for i in range(2, nodes.size()):
 		_fit_box(nodes[i])
-	var fx = game.get("effects")
-	if fx != null and fx.glows != null:
-		fx.glows.sea_top = (world.sea_level + 1) * CELL
-		fx.glows.set_spots(key, plants.get("glows", PackedVector3Array()))
+	glows_found.emit(key, plants.get("glows", PackedVector3Array()))
 
 
 ## The standing trees of each chunk shown, as TreeVolumes.standing gives them.
@@ -231,10 +228,9 @@ var _standing := {}
 func _apply_trees(key: Vector2i) -> void:
 	var now := TreeVolumes.standing(world, key.x * CHUNK, key.y * CHUNK)
 	var was: Dictionary = _standing.get(key, {})
-	if fx_trees() != null:
-		for col: Vector2i in was:
-			if not now.has(col) and Growth.stump_look(world, col) >= 0:
-				fx_trees().fall(col, was[col][0], was[col][1])
+	for col: Vector2i in was:
+		if not now.has(col) and Growth.stump_look(world, col) >= 0:
+			tree_felled.emit(col, was[col][0], was[col][1])
 	_standing[key] = now
 	_queue_paint(Vector3i(key.x, key.y, 3))
 
@@ -257,31 +253,56 @@ func refresh_trees() -> void:
 		_queue_paint(Vector3i(key.x, key.y, 3))
 
 
-## Effects' trees (TreeHits), null without effects.
-func fx_trees():
-	var fx = game.get("effects")
-	return fx.trees if fx != null and fx.get("trees") != null else null
-
-
 ## Hands the cells of chunk `key` that cast light (lava, crystals), as mesh job `jm`
 ## found them, to their lights (Effects.lit).
 func _apply_lit(key: Vector2i, jm: ChunkMesher.Job) -> void:
-	var fx = game.get("effects")
-	if fx != null and fx.lit != null:
-		fx.lit.set_spots(key, jm.glows, jm.glow_mats)
+	lights_found.emit(key, jm.glows, jm.glow_mats)
+
+
+## The chunks whose culling boxes still hold the views of a turn just ended (refit_boxes
+## `gradual`), nearest the player first, fitted again a few a frame (tighten_boxes).
+var _loose_boxes: Array[Vector2i] = []
+## How long tighten_boxes may take a frame (microseconds; a phone runs it ~10× slower).
+const TIGHTEN_BUDGET_US := 300
 
 
 ## Fits the culling boxes of every chunk shown to the views the camera may show next
-## (PixelView.box_views), when it turns or tilts.
-func refit_boxes() -> void:
-	for parts: Array in chunk_nodes.values():
-		for n: GeometryInstance3D in parts:
-			_fit_box(n)
+## (PixelView.box_views), when it turns or tilts. `gradual` when the views only narrow
+## (a turn has ended): the boxes held all the views on the way, so they are only loose,
+## never too small, and the chunks follow a few a frame, nearest first (tighten_boxes),
+## instead of all ~120 at once (~1.6 ms on a PC, REND-13).
+func refit_boxes(gradual := false) -> void:
+	if gradual:
+		var home := _player_chunk()
+		_loose_boxes.assign(chunk_nodes.keys())
+		_loose_boxes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			return maxi(absi(a.x - home.x), absi(a.y - home.y)) > maxi(absi(b.x - home.x), absi(b.y - home.y)))
+	else:
+		_loose_boxes.clear()
+		for parts: Array in chunk_nodes.values():
+			for n: GeometryInstance3D in parts:
+				_fit_box(n)
 	for n: GeometryInstance3D in cap_nodes.values():
 		_fit_box(n)
-	game.props.refit_boxes()
-	if game.plan_view != null:
-		game.plan_view.things.refit_boxes()
+	boxes_refit.emit()
+
+
+## Fits the boxes of the chunks left loose by a gradual refit_boxes, nearest first, for
+## up to TIGHTEN_BUDGET_US; a chunk built or freed meanwhile has its own boxes already.
+func tighten_boxes() -> void:
+	if _loose_boxes.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	while not _loose_boxes.is_empty() and Time.get_ticks_usec() - t0 < TIGHTEN_BUDGET_US:
+		var parts: Array = chunk_nodes.get(_loose_boxes.pop_back(), [])
+		for n: GeometryInstance3D in parts:
+			_fit_box(n)
+	budget_us += Time.get_ticks_usec() - t0
+
+
+## Whether chunks are still waiting for tighten_boxes (tests).
+func boxes_loose() -> bool:
+	return not _loose_boxes.is_empty()
 
 
 ## Culls a part of a chunk by what it draws, moved north as the shaders draw it, instead

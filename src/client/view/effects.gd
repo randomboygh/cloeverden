@@ -272,3 +272,15 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	glows.update(delta, view, sky, clock)
 	lit.update(delta, view, sky, clock)
 	windows.update(delta, sky, fires, lamps, roofed)
+
+
+## The cells of chunk `key` glowing faintly (ChunkStreamer.glows_found), under the sea's
+## surface dimmed (GlowLights.sea_top).
+func set_glows(key: Vector2i, at: PackedVector3Array) -> void:
+	glows.sea_top = (world.sea_level + 1) * CELL
+	glows.set_spots(key, at)
+
+
+## The cells of chunk `key` that cast light, of materials `mats` (ChunkStreamer.lights_found).
+func set_lights(key: Vector2i, at: PackedVector3Array, mats: PackedByteArray) -> void:
+	lit.set_spots(key, at, mats)

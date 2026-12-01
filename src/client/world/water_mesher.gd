@@ -9,7 +9,7 @@ const Slopes := preload("res://src/client/world/slope_mesher.gd")
 
 ## Water standing in the cut corners of padded cell `i` beside water with air above,
 ## up to the curve of each corner's shape (`shapes`, 2 bits a corner, NW lowest).
-static func cut_water(w, water, c: PackedByteArray, i: int, dy: int, base: Vector3, cuts: int, shapes := 0) -> void:
+static func cut_water(w: WorldData, water, c: PackedByteArray, i: int, dy: int, base: Vector3, cuts: int, shapes := 0) -> void:
 	for k in 4:
 		var o: Vector2i = CORNER_DIRS[k]
 		if cuts & (1 << k) and c[i + o.x] == WATER and c[i + o.x + dy] == AIR:
@@ -167,7 +167,7 @@ static func trims(c: PackedByteArray, i: int, dy: int, dz: int, d: int, off: int
 
 ## The water of the corners `fills` of air cell `i` at the lip of a step (see lip_fills):
 ## a corner of surface each, coloured as the water beside, and a diagonal fall from it.
-static func lip_fill(buf, keys: PackedInt32Array, w, c: PackedByteArray, i: int, dy: int, dz: int, base: Vector3,
+static func lip_fill(buf: MeshBuffers, keys: PackedInt32Array, w: WorldData, c: PackedByteArray, i: int, dy: int, dz: int, base: Vector3,
 		fills: int, lx: int, lz: int) -> void:
 	for k in 4:
 		if fills & (1 << k) == 0:
@@ -193,7 +193,7 @@ static func lip_fill(buf, keys: PackedInt32Array, w, c: PackedByteArray, i: int,
 ## shows from above too); where it lands in water, foam on the pool, spilling over the
 ## open water beside, and an upright quad of spray and mist at its foot. They are marked
 ## by vertex alpha (FALL_SHEET, FALL_FOAM, FALL_SPRAY, see water.gdshader).
-static func fall_faces(buf, faces: Array, keys: PackedInt32Array, x0: int, z0: int, from := 0,
+static func fall_faces(buf: MeshBuffers, faces: Array, keys: PackedInt32Array, x0: int, z0: int, from := 0,
 		runs := 1 << 30) -> int:
 	var j := from
 	var n := keys.size()
@@ -248,7 +248,7 @@ static func fall_faces(buf, faces: Array, keys: PackedInt32Array, x0: int, z0: i
 ## the middle of one side to the middle of the next; its foot spreads out along those
 ## sides as the falls over them do, so it meets them and the next diagonal piece without
 ## a gap. The foam where it lands reaches a cell out the same way.
-static func _diag_fall(buf, base: Vector3, q: int, filled: bool, k: int, wet: bool, foot: float, seed: float) -> void:
+static func _diag_fall(buf: MeshBuffers, base: Vector3, q: int, filled: bool, k: int, wet: bool, foot: float, seed: float) -> void:
 	var o := Vector2(CORNER_DIRS[q]) * (-1.0 if filled else 1.0)
 	var line := corner_curve(q, 0)
 	var out := Vector3(o.x, 0.0, o.y).normalized()
@@ -281,7 +281,7 @@ static func _diag_fall(buf, base: Vector3, q: int, filled: bool, k: int, wet: bo
 ## over the sides of `spill` (see falls). UV: cells along the fall from the step and
 ## across the cell; UV2: where the patch ends along it, and which sides spill (1 left,
 ## 2 right), for its ragged edge.
-static func _fall_foam(buf, faces: Array, cell: Vector3, out: Vector3, spill: int) -> void:
+static func _fall_foam(buf: MeshBuffers, faces: Array, cell: Vector3, out: Vector3, spill: int) -> void:
 	var far := 1.0 + (FOAM_OUT if spill & 1 else 0.0)
 	var left := -FOAM_SIDE if spill & 2 else 0.0
 	var right := 1.0 + (FOAM_SIDE if spill & 4 else 0.0)
@@ -304,7 +304,7 @@ static func _fall_foam(buf, faces: Array, cell: Vector3, out: Vector3, spill: in
 ## pool: an upright quad turned to the camera by the shader, so all its corners lie at its
 ## root and UV holds each corner's offset from it in cells; UV2 its height in cells and a
 ## number of its own for the drops.
-static func _fall_spray(buf, root: Vector3, k: int, seed: float) -> void:
+static func _fall_spray(buf: MeshBuffers, root: Vector3, k: int, seed: float) -> void:
 	var tall := minf(1.0 + 0.4 * k, SPRAY_HIGH)
 	var pts := [root, root, root, root]
 	var uvs := [Vector2(-SPRAY_HALF, 0.0), Vector2(-SPRAY_HALF, tall), Vector2(SPRAY_HALF, tall), Vector2(SPRAY_HALF, 0.0)]
@@ -317,7 +317,7 @@ static func _fall_spray(buf, root: Vector3, k: int, seed: float) -> void:
 ## top's corners NW, NE, SE, SW (see water_color). Filled corners, and `cuts`, those the
 ## lip of a step cuts off (see lip_cuts), are left out of the top; `fills`, the filled
 ## corners, from `foam` unless given.
-static func water_faces(buf, faces: Array, nb: PackedByteArray, base: Vector3, depth: int, foam: int,
+static func water_faces(buf: MeshBuffers, faces: Array, nb: PackedByteArray, base: Vector3, depth: int, foam: int,
 		corners: PackedColorArray, cuts := 0, fills := -1) -> void:
 	if nb[0] != AIR and nb[1] != AIR and nb[2] != AIR and nb[4] != AIR and nb[5] != AIR:
 		return
@@ -372,7 +372,7 @@ static func surf_here(sea: bool, y: int) -> bool:
 
 
 ## Whether water cell `cell` or one beside it is the sea's (see water_color).
-static func sea_near(w, x: int, y: int, z: int) -> bool:
+static func sea_near(w: WorldData, x: int, y: int, z: int) -> bool:
 	return w.sea(x, y, z) or w.sea(x + 1, y, z) or w.sea(x - 1, y, z) or w.sea(x, y, z + 1) or w.sea(x, y, z - 1)
 
 
@@ -444,7 +444,7 @@ static func water_corners(c: PackedByteArray, sh: PackedByteArray, cov: PackedBy
 ## kind): the mean of the water cells on its level that meet there, so the murk of a
 ## swamp fades into a bog's, or into clear water, across the cells instead of at their
 ## edges. A corner no water meets takes the mean of all the water around.
-static func murk_corners(w, c: PackedByteArray, i: int, dz: int, base: Vector3) -> PackedFloat32Array:
+static func murk_corners(w: WorldData, c: PackedByteArray, i: int, dz: int, base: Vector3) -> PackedFloat32Array:
 	var around := PackedFloat32Array()
 	var all := 0.0
 	var wet := 0
@@ -547,7 +547,7 @@ static func deep_foam(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteAr
 ## meets the land on is the same on every kind of shore (cut half a cell short of it
 ## on the diagonal, it went into sharp corners where a shore turned from straight to
 ## diagonal, thread «Исправить диагональный берег»).
-static func shore_water(buf, w, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int,
+static func shore_water(buf: MeshBuffers, w: WorldData, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int,
 		base: Vector3, foam := 0, deep := false) -> void:
 	# `deep`: the water lies a level lower (see deep_shore), its surface under this level.
 	var wi := i - dy if deep else i
@@ -647,7 +647,7 @@ const SURF_OUT := 12.0
 ## wider all round, from its column masks; the sea is told only for the water next to
 ## land, the rest of the water at its level taken as the sea's but water by the land
 ## that is not. Made at once here; a chunk's job makes it a part a step (swash_step).
-static func swash_map(w, x0: int, z0: int, x1: int, z1: int) -> PackedFloat32Array:
+static func swash_map(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> PackedFloat32Array:
 	var s := Swash.new(w, x0, z0, x1, z1)
 	for part in SWASH_STEPS:
 		swash_step(s, part)
@@ -889,7 +889,7 @@ static func _swash_out(s: Swash) -> void:
 ## to the corner (the bilinear blend of the cell's corners gives the mid-sides, 0).
 ## A fill whose land beside slopes down under the water (swash_map counts it as the
 ## sea's, below 0) lies under the water too: no sheet, the surf starts at the slopes' top.
-static func swash_fills(buf, base: Vector3, fills: int, foam: int, sw: PackedFloat32Array, sw_w: int, gx: int,
+static func swash_fills(buf: MeshBuffers, base: Vector3, fills: int, foam: int, sw: PackedFloat32Array, sw_w: int, gx: int,
 		gz: int) -> void:
 	var tip := 0.35
 	var rest := -0.35
@@ -928,7 +928,7 @@ static func _swash_corners(sw: PackedFloat32Array, sw_w: int, g: int) -> PackedF
 ## sheet at the water's surface: the sea's water behind the waterline (below 0, drawn
 ## as the water there), the surf beyond it, the waterline running through the cell, so
 ## along a diagonal shore it is straight, not stepping round the cells.
-static func _swash_under(buf, sw: PackedFloat32Array, sw_w: int, g: int, base: Vector3) -> void:
+static func _swash_under(buf: MeshBuffers, sw: PackedFloat32Array, sw_w: int, g: int, base: Vector3) -> void:
 	var corners := _swash_corners(sw, sw_w, g)
 	var start: int = buf.verts.size()
 	for k in 4:
@@ -963,7 +963,7 @@ static func surf_corners(sw: PackedFloat32Array, sw_w: int, gx: int, gz: int) ->
 ## The top of the sea's plain water cell at `base` (`depth` cells deep over a level bed)
 ## near the surf, a cell on its own with `out` (surf_corners) in the green of its
 ## corners, where it lies in a plain row elsewhere (ChunkMesher._plain_rows).
-static func surf_top(buf, base: Vector3, depth: int, out: PackedFloat32Array) -> void:
+static func surf_top(buf: MeshBuffers, base: Vector3, depth: int, out: PackedFloat32Array) -> void:
 	var h := water_top(int(base.y))
 	var color := water_color(depth - 1.0 + h, 1.0, 0.0, true, true)
 	var pts := []
@@ -989,7 +989,7 @@ static func under_swash(sw: PackedFloat32Array, sw_w: int, gx: int, gz: int) -> 
 ## map `sw` (swash_map, `sw_w` columns a row): over the cell's top, its slope's where it
 ## slopes, never under the water's surface; each point tells the shader how far from the
 ## waterline it is, from the columns that meet at the cell's corners.
-static func swash(buf, sw: PackedFloat32Array, sw_w: int, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int,
+static func swash(buf: MeshBuffers, sw: PackedFloat32Array, sw_w: int, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int,
 		dz: int, gx: int, gz: int, base: Vector3) -> void:
 	var g := gz * sw_w + gx
 	if sw[g] > SWASH_REACH or sw[g] < 0.0:

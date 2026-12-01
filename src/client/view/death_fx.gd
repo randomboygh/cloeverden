@@ -79,7 +79,7 @@ func update(_delta: float) -> void:
 	_clock = now
 	var dead: bool = game.character.is_dead()
 	if dead and look == "":
-		# Once the body lies or falls (Player._animate), so the look knows how it will lie.
+		# Once the body lies or falls (Player.animate), so the look knows how it will lie.
 		if game.player.anim != "sleep" and not game.player.anim in game.player.DEATHS:
 			return
 		start()

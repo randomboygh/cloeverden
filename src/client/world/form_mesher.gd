@@ -85,7 +85,7 @@ static func covers_side(form: int, d: int) -> bool:
 ## Adds the faces of the block of material `m` and form `form` at `base`; `c` the padded
 ## cells round it (index `i`), `offsets` the steps to its neighbours in DIRS order,
 ## `forms` the forms of the padded cells by index.
-static func form_faces(buf, c: PackedByteArray, cov: PackedByteArray, forms: Dictionary, offsets: PackedInt32Array,
+static func form_faces(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArray, forms: Dictionary, offsets: PackedInt32Array,
 		i: int, base: Vector3, m: int, form: int) -> void:
 	var turns := form >> 2 & 3
 	var none := float(NO_TILES)

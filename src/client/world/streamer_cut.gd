@@ -389,6 +389,7 @@ func _show_cap(key: Vector2i, level: int, mesh: Mesh) -> void:
 func update_caps() -> void:
 	if not game.ready_to_play:
 		return
+	tighten_boxes()
 	var home := _player_chunk()
 	var far := reach()
 	if home != cap_home or far != cap_reach:

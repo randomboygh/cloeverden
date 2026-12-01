@@ -136,6 +136,8 @@ func _run() -> void:
 	await _run_standing()
 	await _run_digging()
 	await _run_cut_moving()
+	await _run_turning()
+	await _run_storm()
 	await _run_cave_jump()
 	await _run_working()
 	await _run_build_mode()
@@ -320,6 +322,45 @@ func _run_cut_moving() -> void:
 		main.chunks.manual_level = level - 4 if int(clock / 0.25) % 2 == 0 else -1
 		return clock >= 4.0)
 	main.chunks.manual_level = -1
+
+
+func _run_turning() -> void:
+	# The camera turned a step and back, then tilted and back, a second each: each turn
+	# fits the culling boxes of every chunk shown to the views on the way at once
+	# (CameraRig._aim), and narrows them a few chunks a frame once it ends
+	# (ChunkStreamer.tighten_boxes, REND-13).
+	var turned := [false, false, false, false]
+	await _scenario("camera turn", 100000, func(_i: int) -> bool:
+		var step := int(clock)
+		if step < 4 and not turned[step]:
+			turned[step] = true
+			if step == 0:
+				main.view.turn_by(1)
+			elif step == 1:
+				main.view.turn_by(-1)
+			elif step == 2:
+				main.view.tilt_by(-1)
+			else:
+				main.view.tilt_by(1)
+		return clock >= 5.0)
+	_check(main.view.is_default(), "the camera is back in its default view after the turns")
+	_check(not main.chunks.boxes_loose(), "the culling boxes are narrowed to the view again after a turn")
+
+
+func _run_storm() -> void:
+	# A storm round the player for three seconds: rain, the wind's leaves and the
+	# branches it tears off the crowns (Effects' torn leaves search the crowns round).
+	var clock_of = main.session.clock
+	var weather_was: int = clock_of.weather
+	var auto_was: bool = clock_of.weather_auto
+	var wind_was: float = clock_of.storm_wind
+	for i in clock_of.WEATHERS.size():
+		if clock_of.WEATHERS[i].id == "storm":
+			clock_of.set_weather(i)
+	clock_of.storm_wind = 1.0
+	await _scenario("storm", 100000, func(_i: int) -> bool: return clock >= 3.0)
+	clock_of.set_weather(weather_was, auto_was)
+	clock_of.storm_wind = wind_was
 
 
 func _run_cave_jump() -> void:

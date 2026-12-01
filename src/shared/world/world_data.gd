@@ -153,7 +153,7 @@ static func _surface_ground(m: int) -> bool:
 
 ## The shape byte of a cell as it is now (see Chunk.shapes), without bringing shapes up
 ## to date.
-func _shape(x: int, y: int, z: int) -> int:
+func shape_now(x: int, y: int, z: int) -> int:
 	if y < 0 or y >= size_y:
 		return 0
 	var c := chunk_at(x, z)
@@ -218,9 +218,9 @@ const ODD_CORNER := [-1, 0, 1, -1, 2, -1, -1, 3, 3, -1, -1, 2, -1, 1, 0, -1]
 ## Heights of the corners NW, NE, SE, SW of the top of the ground cell (x, y, z) above
 ## its level: 1 high, 0 low, -1 going on down into the cell below.
 func corner_heights(x: int, y: int, z: int) -> PackedInt32Array:
-	var s := _shape(x, y, z)
+	var s := shape_now(x, y, z)
 	# -1 where the corner goes on down into the cell below (_update_deep).
-	var below := _shape(x, y - 1, z) if s & 15 else 0
+	var below := shape_now(x, y - 1, z) if s & 15 else 0
 	var h := PackedInt32Array([1, 1, 1, 1])
 	for k in 4:
 		if s & (1 << k):
@@ -689,8 +689,8 @@ func update_corners(x0: int, z0: int, x1: int, z1: int) -> void:
 					var bit := probe & -probe
 					probe ^= bit
 					var l := level_of(bit)
-					if _shape(x + side_x[k], l, z) & (1 << (k ^ 1)) & 15 != 0 \
-							or _shape(x, l, z + side_z[k] / wl) & (1 << (3 - k)) & 15 != 0:
+					if shape_now(x + side_x[k], l, z) & (1 << (k ^ 1)) & 15 != 0 \
+							or shape_now(x, l, z + side_z[k] / wl) & (1 << (3 - k)) & 15 != 0:
 						fill &= ~bit
 				if fill != 0:
 					# The runs of such cells standing on something that hides what is behind it.
@@ -745,9 +745,9 @@ func _deep_corner(x: int, y: int, z: int, k: int) -> bool:
 			if b == Mat.AIR or b == Mat.WATER:
 				# Two levels lower it meets the corner if its top is high there; lower
 				# still (a bank over deep water, a cliff) it has no part in it.
-				if _surface_ground(get_cell(nx, y - 2, nz)) and _shape(nx, y - 2, nz) & (1 << kk) == 0:
+				if _surface_ground(get_cell(nx, y - 2, nz)) and shape_now(nx, y - 2, nz) & (1 << kk) == 0:
 					lower = true
-			elif not _surface_ground(b) or _shape(nx, y - 1, nz) & (1 << kk) == 0:
+			elif not _surface_ground(b) or shape_now(nx, y - 1, nz) & (1 << kk) == 0:
 				return false
 			else:
 				lower = true
@@ -758,7 +758,7 @@ func _deep_corner(x: int, y: int, z: int, k: int) -> bool:
 			continue
 		elif _surface_ground(a):
 			var up := get_cell(nx, y + 1, nz)
-			if up != Mat.AIR and up != Mat.WATER or _shape(nx, y, nz) & (1 << kk) == 0 \
+			if up != Mat.AIR and up != Mat.WATER or shape_now(nx, y, nz) & (1 << kk) == 0 \
 					or not _deepable(nx, y - 1, nz):
 				return false
 		else:
@@ -922,7 +922,7 @@ static func diag_reach(p: PackedFloat32Array, u: float, v: float) -> float:
 ## in stairs too (the user, 2026-11-28).
 func shore_top(x: int, y: int, z: int) -> bool:
 	var wet := false
-	var deep := _shape(x, y - 1, z) & 15 != 0 and get_cell(x, y - 1, z) != Mat.AIR \
+	var deep := shape_now(x, y - 1, z) & 15 != 0 and get_cell(x, y - 1, z) != Mat.AIR \
 		and get_cell(x, y - 1, z) != Mat.WATER
 	for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1),
 			Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:

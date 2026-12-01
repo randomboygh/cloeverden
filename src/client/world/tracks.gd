@@ -75,8 +75,7 @@ func _ready() -> void:
 	_window = _corner(focus)
 	RenderingServer.global_shader_parameter_set("print_now", 0.0)
 	trample = Trample.new()
-	trample.focus = focus
-	trample._window = Trample.corner(focus)
+	trample.start(focus)
 	add_child(trample)
 
 

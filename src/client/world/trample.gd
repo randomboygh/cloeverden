@@ -161,3 +161,9 @@ func tread(feet: Vector3, heading: Vector2, scale: float) -> void:
 	_living.append([elapsed + LIFE + 1.0, stamp, texels])
 	_dirty = true
 	_fresh = true
+
+
+## Starts the map round `at` (Tracks makes it).
+func start(at: Vector3) -> void:
+	focus = at
+	_window = corner(at)

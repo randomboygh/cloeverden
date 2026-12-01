@@ -420,7 +420,7 @@ func _cast_all(l: Dictionary, n: int) -> int:
 		var look: Variant = game.creatures.looks.get(c.kind)
 		if look == null:
 			continue
-		var size: Vector2 = look[2]
+		var size: Vector2 = look.body
 		n = _cast(l, c.pos, size.y, size.x, n, c, size.x * ANIMAL_DEPTH)
 	n = _cast_campfires(l, n)
 	if l.torch:

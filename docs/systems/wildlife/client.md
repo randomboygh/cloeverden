@@ -10,7 +10,9 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   glides from the place where it is drawn to the new one in the time between two snapshots (`glide`, called by
   `Creatures` every frame; farther than `GLIDE_MOST` — at once); in one's own world a snapshot every frame is
   taken as is.
-- `src/client/game/creatures.gd` — draws the copy's beasts: frame 0 at rest, the steps' frames by steps, the
+- `src/client/game/creatures.gd` — draws the copy's beasts (each species a `Kind`: its picture, how its frames
+  fall, and a material for each tint, view and frame, made the first time that frame is shown, a fish's over the
+  water all at once for `IceView`): frame 0 at rest, the steps' frames by steps, the
   wings' frames in the air; it sets the picture anew when the server moved the beast (`Animal.fresh`); a beast off every screen (`near`
   off) changes its picture only then. A beast struck flinches as the blow meets it (frames 3–4 of the swing):
   its picture jerks `FLINCH_UP` pixels up, down again over `FLINCH_JERK`, and `FLINCH_PX` pixels along the

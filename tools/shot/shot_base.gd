@@ -391,8 +391,8 @@ func _place_shadow_zoo(kinds: Array) -> void:
 		for i in put.size():
 			var c = put[i]
 			if look.animal.kind == c.kind and Vector2(look.animal.pos.x - c.pos.x, look.animal.pos.z - c.pos.z).length() < 0.3:
-				var shown: int = kinds[i][3] * main.creatures.looks[c.kind][3] + kinds[i][1]
-				look.sprite.material_override = main.creatures._mats(look.animal)[shown]
+				var shown: int = kinds[i][3] * main.creatures.looks[c.kind].frames + kinds[i][1]
+				look.sprite.material_override = main.creatures.looks[c.kind].material(look.animal.tint, shown)
 				look.sprite.position = PixelView.snap(c.pos)
 
 

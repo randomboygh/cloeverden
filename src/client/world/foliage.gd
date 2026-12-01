@@ -159,7 +159,7 @@ static func disc_mesh(size: float) -> ArrayMesh:
 
 ## The state of a chunk's plants being built column by column (see `start`, `step`, `finish`).
 class Job extends RefCounted:
-	var w
+	var w: WorldData
 	var x0: int
 	var z0: int
 	var x1: int
@@ -198,7 +198,7 @@ class Job extends RefCounted:
 ## clumps colours and custom data, shadows custom data (what the tree does over the
 ## year, as in the clumps' alpha). Leaf clumps stand on a lattice two cells apart (odd x
 ## and z, even levels), where the generator centres its crowns.
-static func build_chunk(w, x0: int, z0: int, size: int) -> Dictionary:
+static func build_chunk(w: WorldData, x0: int, z0: int, size: int) -> Dictionary:
 	var job := start(w, x0, z0, size)
 	while not step(job, 1 << 30):
 		pass
@@ -206,13 +206,13 @@ static func build_chunk(w, x0: int, z0: int, size: int) -> Dictionary:
 
 
 ## Begins building the plants of a chunk; `step` then does a few columns at a time.
-static func start(w, x0: int, z0: int, size: int) -> Job:
+static func start(w: WorldData, x0: int, z0: int, size: int) -> Job:
 	return start_rect(w, x0, z0, x0 + size, z0 + size)
 
 
 ## Begins building only the columns `cols` of the chunk of `size` at x0, z0 (indices of
 ## its columns row by row, ascending), for `patch` to put into the chunk's plants.
-static func start_part(w, x0: int, z0: int, size: int, cols: PackedInt32Array) -> Job:
+static func start_part(w: WorldData, x0: int, z0: int, size: int, cols: PackedInt32Array) -> Job:
 	var job := start(w, x0, z0, size)
 	job.part = true
 	job.cols = cols
@@ -222,7 +222,7 @@ static func start_part(w, x0: int, z0: int, size: int, cols: PackedInt32Array) -
 ## The columns of the chunk of `size` at x0, z0 whose plants may change when the cells
 ## of `rect` change: those in it and WOODS_EDGE round it, and the trunks of the trees whose crowns may reach it
 ## (a crown is drawn whole from its trunk's column, see _spruce, _broad); for start_part.
-static func part_columns(w, x0: int, z0: int, size: int, rect: Rect2i) -> PackedInt32Array:
+static func part_columns(w: WorldData, x0: int, z0: int, size: int, rect: Rect2i) -> PackedInt32Array:
 	var cols := {}
 	# The plants of the woods follow the crowns WOODS_EDGE cells round them (Grass._near_crown).
 	var near := rect.grow(Grass.WOODS_EDGE).intersection(Rect2i(x0, z0, size, size))
@@ -239,7 +239,7 @@ static func part_columns(w, x0: int, z0: int, size: int, rect: Rect2i) -> Packed
 
 
 ## Like `start`, for the columns x0..x1, z0..z1 (ends exclusive).
-static func start_rect(w, x0: int, z0: int, x1: int, z1: int) -> Job:
+static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> Job:
 	w.refresh_shapes()
 	var job := Job.new()
 	job.w = w
@@ -664,7 +664,7 @@ static func patch(old: Job, part: Job) -> Job:
 ## it; and a dark tuft at the trunk that fills the middle of the tier. A tuft crowns the
 ## top. The branches face up and out, so the light of the sun makes them light, middle
 ## or dark by the side of the tree they are on.
-static func _spruce(job: Job, w, x: int, z: int, base: Color, first_row: int, looks: Dictionary, rng: RandomNumberGenerator) -> void:
+static func _spruce(job: Job, w: WorldData, x: int, z: int, base: Color, first_row: int, looks: Dictionary, rng: RandomNumberGenerator) -> void:
 	var density: float = looks.branches
 	var axis := (Vector3(x, 0, z) + Vector3(0.5, 0.0, 0.5)) * CELL
 	var dark := base * DEEP
@@ -749,7 +749,7 @@ static func _widest_tier(reach: float, looks: Dictionary) -> float:
 ## cell lower and a little aside, the shade a layer casts on the one below, which also
 ## fills the crown so nothing shows through. The bundles a layer above covers whichever
 ## way the camera looks are left out.
-static func _broad(job: Job, w, tree: Array, trunks: Array, base: Color, first_row: int, looks: Dictionary,
+static func _broad(job: Job, w: WorldData, tree: Array, trunks: Array, base: Color, first_row: int, looks: Dictionary,
 		rng: RandomNumberGenerator) -> void:
 	var at: Vector2i = tree[0]
 	var levels := _crown_levels(w, at, trunks)
@@ -962,7 +962,7 @@ static func _covered(cells: Dictionary, cell: Vector2i) -> bool:
 
 ## The points of the crown of the tree on column `at`, per even level: {level: [column]};
 ## `trunks` are the trees around, to tell which points belong to it.
-static func _crown_levels(w, at: Vector2i, trunks: Array) -> Dictionary:
+static func _crown_levels(w: WorldData, at: Vector2i, trunks: Array) -> Dictionary:
 	var levels := {}
 	for dz in range(-TREE_REACH, TREE_REACH + 1, 2):
 		for dx in range(-TREE_REACH, TREE_REACH + 1, 2):
@@ -998,7 +998,7 @@ static func _top_bit(bits: int) -> int:
 ## lies on it. The bundles lean their normal out from the trunk and less up the lower
 ## they lie in the crown, so each layer is lit on its sunny side and the lower ones are
 ## darker.
-static func _layer_cards(job: Job, w, x: int, y: int, z: int, faces: Array[Vector3i], mid: Vector3, axis: Vector3,
+static func _layer_cards(job: Job, w: WorldData, x: int, y: int, z: int, faces: Array[Vector3i], mid: Vector3, axis: Vector3,
 		needles: bool, base: Color, first_row: int, rng: RandomNumberGenerator) -> void:
 	var looks_needles := first_row % BLOSSOM_ROW == PixelTextures.NEEDLE_ROW
 	rng.seed = hash(Vector3i(x, y, z))
@@ -1138,7 +1138,7 @@ static func bushes(cells: Array[Vector3i], types: Dictionary, picked := {}, w = 
 ## Where the bush in `cell` stands, in world units: the middle of its cell on the
 ## ground there. Ground dug away beside it leaves a slope under it (or a cut corner),
 ## lower than the floor of its cell: the bush stands down on it, not over the air.
-static func bush_foot(w, cell: Vector3i) -> Vector3:
+static func bush_foot(w: WorldData, cell: Vector3i) -> Vector3:
 	var h: float = w.ground_height(cell.x + 0.5, cell.z + 0.5)
 	var y := h if h >= cell.y - 1 and h < cell.y else float(cell.y)
 	return Vector3(cell.x + 0.5, y, cell.z + 0.5) * CELL
@@ -1152,7 +1152,7 @@ static func bush_kind(type: int) -> float:
 
 ## Faces of a crown point the camera can see from one side or another (top and the
 ## four sides) whose neighbouring point (two cells on) is neither leaves nor a trunk.
-static func _open_faces(w, x: int, y: int, z: int) -> Array[Vector3i]:
+static func _open_faces(w: WorldData, x: int, y: int, z: int) -> Array[Vector3i]:
 	var open: Array[Vector3i] = []
 	for d in [Vector3i(0, 1, 0), Vector3i(0, 0, 1), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]:
 		var n: int = w.get_cell(x + 2 * d.x, y + 2 * d.y, z + 2 * d.z)
@@ -1174,7 +1174,7 @@ static func _card(buf: PackedFloat32Array, c: Vector3, n: Vector3, tint: Color, 
 
 ## Trees whose trunks stand within TREE_REACH cells of the cells x0..x1, z0..z1:
 ## [column, species, hash of the column] each.
-static func _trunks_near(w, x0: int, z0: int, x1: int, z1: int) -> Array:
+static func _trunks_near(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> Array:
 	var found := []
 	var trees: Dictionary = w.trees
 	if trees.is_empty():
@@ -1192,7 +1192,7 @@ static func _trunks_near(w, x0: int, z0: int, x1: int, z1: int) -> Array:
 ## that level, so the crown casts one shadow instead of a cluster of circles.
 ## `trunks` are the trees around, to tell which points belong to `t`. Returns the
 ## number of discs.
-static func _tree_shadows(w, t: Array, trunks: Array, buf: PackedFloat32Array) -> int:
+static func _tree_shadows(w: WorldData, t: Array, trunks: Array, buf: PackedFloat32Array) -> int:
 	var at: Vector2i = t[0]
 	var looks: Dictionary = Trees.SPECIES[t[1]]
 	var kind := _year_kind(looks, t[2], t[1])
@@ -1312,7 +1312,7 @@ static func _tree_at(trunks: Array, x: int, z: int) -> Array:
 
 ## Offset in world units from a crown point to the middle of the crown points within
 ## CROWN_REACH steps of it (a step is two cells, one world unit).
-static func _crown_offset(w, x: int, y: int, z: int) -> Vector3:
+static func _crown_offset(w: WorldData, x: int, y: int, z: int) -> Vector3:
 	var sum := Vector3.ZERO
 	var n := 0
 	for dy in range(-CROWN_REACH, CROWN_REACH + 1):
