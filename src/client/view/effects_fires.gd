@@ -1,0 +1,464 @@
+extends "res://src/client/view/effects_weather.gd"
+## Effects, part 3 (see effects.gd): campfires and their lights, the warmth round them
+## (heat_map), the lights set down, the torches' flames in the hands, and which fire or
+## light casts shadows (pick_shadow_fires).
+
+## World units around a fire where snow melts and the ground stays dry.
+const HEAT_RADIUS := 3.0
+## One light at a time casts shadows: the fire nearest to the view within this many
+## world units of it (on "real" a light set down too), else the torch. Each light with shadows draws what is around it
+## into a shadow map whenever something there moves, and lights it again in a pass
+## of its own; on the phone two of them took the frame from 60 to about 30 FPS.
+const SHADOW_FIRE_REACH := 10.0
+## What a fire's real shadow falls from: all but the shadow discs under crowns and
+## bushes (see PixelView.LAYER_SUN_CASTER).
+const FIRE_CASTERS := 0xFFFFF & ~PixelView.LAYER_SUN_CASTER
+## What it falls from on "mixed" (player_only): the player and the trees drawn in 3D, whose trunks and low
+## boughs FireShadows' flat wedges drew too thin and whose crowns it drew not at all.
+const MIXED_CASTERS := PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER
+## What a light set down's real shadow falls from ("real"): not the lights set down (PixelView.LAYER_LAMP).
+const LAMP_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_LAMP
+## A light with shadows is added to the picture in a pass of its own, in screen colours
+## rather than in light, and comes out brighter over the ambient light and the moon
+## than the same light drawn with the rest: such a fire or torch burns lower, by the
+## first factor on a dark night and by the second under a full moon or by day
+## (see shadow_energy).
+const SHADOW_ENERGY := Vector2(0.8, 0.6)
+## Fires cast shadows only while the sun's light (sky.gd sun_light) is below this: by
+## day their faint light, drawn in a pass of its own, would glare yellow over the sunlit
+## ground. The moon does not count, so they come in at sunset (about 18:00 at the
+## equinox, later in summer and sooner in winter) under a full moon too.
+const SHADOW_SKY := 0.5
+## Around a fire the torch goes out (see torch_off), world units from the fire.
+## How many of the lights set down light the world at once (see lamps), how bright.
+const LAMP_LIGHTS := 6
+const LAMP_ENERGY := 1.3
+## By day fires and lights set down burn at this share of their light (Sky.lamp_gain).
+const DAY_LAMP := 0.15
+## Flames of lights set down farther than this from the view (screen-plane units) stop:
+## off the screen, their particles would still cost the phone's processor.
+const LAMP_FLAME_REACH := 24.0
+const TORCH_OFF_NEAR := 3.0
+const TORCH_OFF_FAR := 5.5
+
+## The performance statistics (PerfPanel), told when a fire's shadow moves to another.
+var perf
+## The flames of the torches in the player's hands (see hold_flames).
+var torch_flames: Array[CPUParticles3D] = []
+## Each fire: {"light": OmniLight3D, "base": float, "unit": Vector3i (the world unit it
+## stands in), "at": Vector3 (its middle on the ground)}
+var fires: Array = []
+## The texture of heat_map, made once and drawn again in place: a new texture for each
+## fire that came made the shaders' global swap textures every frame of a joining,
+## which Vulkan on Android can draw after they are freed (PixelTextures.set_global).
+var _heat_texture: ImageTexture
+## Each light set down (a torch, a candle, a lantern; Placed.lights): {"light":
+## OmniLight3D, "flame": CPUParticles3D, "at": Vector3}. Only the LAMP_LIGHTS nearest the
+## view light the world, the rest show their flame alone (a field of torches on a phone).
+var lamps: Array = []
+## The fire shadows setting: the nearest fire or the torch casts shadows (see
+## SHADOW_FIRE_REACH).
+var shadows := true
+## The fire shadows setting is on "mixed": the fire's real shadow falls from the player
+## and the trees alone (MIXED_CASTERS), FireShadows draws the rest, and the torch casts none.
+var player_only := false
+## True while a fire casts shadows, and the torch then casts none.
+var fire_shadowing := false
+## What a fire or the torch with shadows burns at, as a share (see SHADOW_ENERGY).
+var shadow_energy := SHADOW_ENERGY.x
+## True while the sky is dark enough for fires to cast shadows (see SHADOW_SKY).
+var dark := true
+var flicker_clock := 0.0
+
+
+## The flame of a torch in a hand (the player's, see hold_flames, or another player's,
+## see Others) or of a light set down.
+func torch_flame() -> CPUParticles3D:
+	var torch_flame := _emitter(10, 0.35, Vector2(PX, PX), 1.0)
+	torch_flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	torch_flame.emission_sphere_radius = 0.03
+	torch_flame.direction = Vector3.UP
+	torch_flame.spread = 15.0
+	torch_flame.initial_velocity_min = 0.4
+	torch_flame.initial_velocity_max = 0.8
+	torch_flame.gravity = Vector3(0.0, 0.4, 0.0)
+	torch_flame.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)])
+	_fogged(torch_flame)
+	return torch_flame
+
+
+## The light of a campfire burning in full, and how strongly one about to go out burns
+## (see fire_strength).
+const FIRE_ENERGY := 2.1
+const FIRE_LOW := 0.2
+
+## The radius the sparks of a campfire start in, world units: about the fire's own.
+const SPARK_START := 0.4
+
+
+## A campfire one world unit square with its north-west corner at `corner`: stones,
+## logs, flames, sparks, smoke and a flickering light, the model drawn with `material`.
+## Returns its record for put_out and remove_campfire: {"model" (null in a hearth),
+## "parts" (what burns), "fire" (its entry in fires, null once put out)}. With `hearth`
+## (a world point) the fire burns there in a hearth drawn by its owner (a fireplace,
+## Placed.is_hearth): no stones nor logs of its own, low flames that stay inside, no
+## smoke (it goes up the chimney).
+func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF) -> Dictionary:
+	var model: MeshInstance3D = null
+	var c := corner + Vector3(0.5, 0.15, 0.5)
+	if hearth.is_finite():
+		c = hearth
+	else:
+		model = MeshInstance3D.new()
+		model.mesh = campfire_model().build_mesh()
+		model.material_override = material
+		model.scale = Vector3.ONE / 16.0
+		model.position = corner
+		# 24 world units in the model's 1/16 scale, against the shear of the view.
+		model.extra_cull_margin = 24.0 * 16.0
+		add_child(model)
+
+	var flames := _emitter(36, 0.7, Vector2(2.0 * PX, 2.0 * PX), 1.0)
+	flames.local_coords = false
+	flames.position = c
+	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	flames.emission_sphere_radius = 0.14
+	flames.direction = Vector3.UP
+	flames.spread = 12.0
+	flames.initial_velocity_min = 0.5
+	flames.initial_velocity_max = 0.9
+	flames.gravity = Vector3(0.0, 0.6, 0.0)
+	flames.scale_amount_min = 0.5
+	flames.scale_amount_max = 1.0
+	flames.scale_amount_curve = _curve([1.0, 0.5])
+	flames.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.7, 0.25, 1.0), Color(0.9, 0.32, 0.1, 1.0), Color(0.5, 0.15, 0.08, 0.0)])
+	flames.emitting = true
+
+	var sparks := _emitter(8, 1.6, Vector2(PX, PX), 1.0)
+	sparks.position = c + Vector3(0.0, 0.3, 0.0)
+	# Start over the fire's ring of stones, not a box two units wide; the spread is the same.
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sparks.emission_sphere_radius = SPARK_START
+	sparks.direction = Vector3.UP
+	sparks.spread = 35.0
+	sparks.initial_velocity_min = 0.8
+	sparks.initial_velocity_max = 1.6
+	sparks.gravity = Vector3(0.3, 0.2, 0.0)
+	sparks.color_ramp = _ramp([Color(1.0, 0.9, 0.5, 1.0), Color(1.0, 0.55, 0.2, 1.0), Color(0.8, 0.3, 0.1, 0.0)])
+	sparks.emitting = true
+
+	var smoke := _emitter(14, 3.5, Vector2(2.0 * PX, 2.0 * PX), 1.0)
+	smoke.position = c + Vector3(0.0, 0.7, 0.0)
+	smoke.direction = Vector3.UP
+	smoke.spread = 10.0
+	smoke.initial_velocity_min = 0.4
+	smoke.initial_velocity_max = 0.6
+	smoke.gravity = Vector3(0.25, 0.05, 0.0)
+	smoke.scale_amount_curve = _curve([0.5, 1.0])
+	smoke.color_ramp = _ramp([Color(0.5, 0.5, 0.52, 0.0), Color(0.55, 0.55, 0.58, 0.45), Color(0.6, 0.6, 0.62, 0.0)])
+	smoke.emitting = true
+
+	_fogged(flames)
+	_fogged(sparks)
+	_fogged(smoke, 1.0)
+	if model == null:
+		flames.lifetime = 0.35
+		smoke.emitting = false
+		sparks.lifetime = 0.5
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.47, 0.18)
+	light.omni_range = 8.0
+	# No falloff of its own: the shaders step the light into rings (see toon_light).
+	light.omni_attenuation = 0.0
+	light.shadow_caster_mask = FIRE_CASTERS
+	add_child(light)
+	anchor(light, c + Vector3(0.0, 0.6, 0.0))
+	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c}
+	fires.append(fire)
+	return {"model": model, "parts": [flames, sparks, smoke, light], "fire": fire, "flames": flames, "sparks": sparks,
+		"smoke": smoke, "lift": 1.0 if model != null else 0.5}
+
+
+## How strongly campfire `rec` (see add_campfire) burns, from what it has left to burn
+## (`share` 0..1, Placed.fuel_share): a full one burns wide, high and bright with sparks
+## flying and lights far; one running low is a few low dim flames, no sparks, a short
+## light. The flames grow fast with the first fuel (the root of the share), so a fire
+## just lit or fed a little is already lively, and only the last minutes are dim.
+func fire_strength(rec: Dictionary, share: float) -> void:
+	if rec.fire == null:
+		return
+	var k := lerpf(FIRE_LOW, 1.0, sqrt(clampf(share, 0.0, 1.0)))
+	var flames: CPUParticles3D = rec.flames
+	flames.emission_sphere_radius = lerpf(0.05, 0.2, k)
+	# A hearth's flames rise half as fast, staying under its mantel.
+	var lift: float = rec.get("lift", 1.0)
+	flames.initial_velocity_min = 0.7 * k * lift
+	flames.initial_velocity_max = 1.5 * k * lift
+	flames.scale_amount_min = 0.6 * k
+	flames.scale_amount_max = lerpf(0.55, 1.9, k)
+	_brightness(flames, lerpf(0.6, 1.3, k))
+	var sparks: CPUParticles3D = rec.sparks
+	sparks.emitting = k > 0.45
+	sparks.initial_velocity_max = lerpf(1.0, 2.0, k)
+	_brightness(sparks, lerpf(1.0, 1.6, k))
+	(rec.smoke as CPUParticles3D).scale_amount_max = k
+	var light: OmniLight3D = rec.fire.light
+	# Through the anchor, so a turn or tilt of the view keeps the short light short.
+	set_reach(light, 8.0 * lerpf(0.45, 1.1, k))
+	rec.fire.base = FIRE_ENERGY * lerpf(0.35, 1.0, k)
+	# What it has left to burn, as it is: the air over it trembles by it (AirEffects).
+	rec.fire.fuel = clampf(share, 0.0, 1.0)
+
+
+## A light set down with its flame at world point `at`, lighting `reach` world units
+## round (an item's `light`): a small flame and a flickering light. Returns its record
+## for remove_lamp. `placed` is its record in Placed.lights: the less of it is left to
+## burn, the dimmer (Sky.charge_gain).
+func add_lamp(at: Vector3, reach: float, placed := {}) -> Dictionary:
+	var flame := torch_flame()
+	flame.position = at
+	flame.emitting = true
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.55, 0.25)
+	light.omni_range = reach
+	light.omni_attenuation = 0.0
+	light.light_energy = 0.0
+	light.visible = false
+	add_child(light)
+	anchor(light, at)
+	var rec := {"light": light, "flame": flame, "at": at, "placed": placed, "reach": reach}
+	lamps.append(rec)
+	return rec
+
+
+## Carries the flame and light of lamp `rec` (see add_lamp) by `by` from where it stands,
+## while it is dragged about (BuildMode); a zero `by` puts them back.
+func shift_lamp(rec: Dictionary, by: Vector3) -> void:
+	var flame: CPUParticles3D = rec.flame
+	flame.position = rec.at + by
+	move_anchor(rec.light, rec.at + by)
+
+
+## Takes light `rec` (see add_lamp) out of the world.
+func remove_lamp(rec: Dictionary) -> void:
+	rec.flame.queue_free()
+	rec.light.queue_free()
+	lamps.erase(rec)
+
+
+## The LAMP_LIGHTS lights set down nearest the screen-plane point `view` light the world,
+## flickering, dimmer by day; the rest are dark but for their flames, and those far off
+## the screen not even those. Brighter the darker round them (Sky.lamp_gain), dimmer as
+## they burn down (Sky.charge_gain).
+func _light_lamps(view: Vector2, sky) -> void:
+	if lamps.is_empty():
+		return
+	var near := _near_lamps(view)
+	for rec: Dictionary in lamps:
+		var on: bool = near.has(rec)
+		var flame: CPUParticles3D = rec.flame
+		var burns := PixelView.screen_plane(rec.at).distance_to(view) < LAMP_FLAME_REACH
+		if flame.emitting != burns:
+			flame.emitting = burns
+		var light: OmniLight3D = rec.light
+		if light.visible != on:
+			light.visible = on
+		if on:
+			var e: Dictionary = rec.placed
+			var left := 1.0
+			if not e.is_empty() and Items.burns(e.item) > 0.0:
+				left = 1.0 - float(e.burnt) / Items.burns(e.item)
+			var energy: float = LAMP_ENERGY * sky.lamp_gain(rec.at.y, roofed(rec.at), DAY_LAMP) \
+					* sky.charge_gain(left) * rng.randf_range(0.85, 1.05)
+			# With a real shadow (pick_shadow_fires) it burns lower, its twin lighting the rest.
+			light.light_energy = energy * (shadow_energy if light.shadow_enabled else 1.0)
+			if light.shadow_enabled:
+				PixelView.twin_follow(light, energy)
+
+
+## The lights set down that light the world now: the LAMP_LIGHTS nearest the screen-plane
+## point `view` (see _light_lamps).
+func _near_lamps(view: Vector2) -> Array:
+	if lamps.size() <= LAMP_LIGHTS:
+		return lamps
+	var near: Array = lamps.duplicate()
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return PixelView.screen_plane(a.at).distance_squared_to(view) < PixelView.screen_plane(b.at).distance_squared_to(view))
+	return near.slice(0, LAMP_LIGHTS)
+
+
+## Puts out campfire `rec` (see add_campfire): the flames, smoke and light go, its warmth
+## too (the caller remakes the heat map), and grey ash lies on the cold logs.
+func put_out(rec: Dictionary) -> void:
+	for node: Node in rec.parts:
+		node.queue_free()
+	rec.parts = []
+	fires.erase(rec.fire)
+	rec.fire = null
+	if rec.model != null:
+		(rec.model as MeshInstance3D).mesh = campfire_model(false).build_mesh()
+
+
+## Carries the flames, sparks, smoke and light of campfire `rec` (see add_campfire) by `by`
+## from where they burn, while its owner is dragged about (BuildMode); a zero `by` puts them
+## back. Only the drawing moves: the warmth (heat_map) stays until the thing is set down.
+func shift_fire(rec: Dictionary, by: Vector3) -> void:
+	if rec.fire == null:
+		return
+	if not rec.has("home"):
+		rec["home"] = {}
+		for part: Node in rec.parts:
+			if part is Node3D and not part is Light3D:
+				rec.home[part] = (part as Node3D).position
+	for part: Node in rec.home:
+		if is_instance_valid(part):
+			(part as Node3D).position = rec.home[part] + by
+	move_anchor(rec.fire.light, rec.fire.at + Vector3(0.0, 0.6, 0.0) + by)
+
+
+## Takes campfire `rec` (see add_campfire) out of the world.
+func remove_campfire(rec: Dictionary) -> void:
+	put_out(rec)
+	if rec.model != null:
+		rec.model.queue_free()
+
+
+## Warmth around the fires for the shaders (heat_map, see common.gdshaderinc): one
+## texel per world unit, r = heat falling off over HEAT_RADIUS units, g = the height of
+## the fire's unit. Snow melts and rain dries there. Like the roof map it repeats every
+## `size` units (see RoofMap.WRAP). The same texture each time, drawn anew.
+func heat_map(size: int) -> ImageTexture:
+	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 1))
+	var r := ceili(HEAT_RADIUS)
+	for f in fires:
+		var c: Vector3i = f.unit
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var x := posmod(c.x + dx, size)
+				var z := posmod(c.z + dz, size)
+				var heat := clampf(1.3 - Vector2(dx, dz).length() / HEAT_RADIUS, 0.0, 1.0)
+				if heat > img.get_pixel(x, z).r:
+					img.set_pixel(x, z, Color(heat, c.y / 64.0, 0.0, 1.0))
+	if _heat_texture != null and _heat_texture.get_size() == Vector2(size, size):
+		_heat_texture.update(img)
+	else:
+		_heat_texture = ImageTexture.create_from_image(img)
+	return _heat_texture
+
+
+## How bright fire `f` (see add_campfire) burns now, without its flicker: by its fuel
+## (`base`), brighter the darker round it (Sky.lamp_gain), less with a shadow
+## (shadow_energy).
+func fire_energy(f: Dictionary, sky) -> float:
+	return f.base * sky.lamp_gain(f.at.y + 0.6, roofed(f.at), DAY_LAMP) \
+			* (shadow_energy if f.light.shadow_enabled else 1.0)
+
+
+## True when a roof stands over world point `at` (WorldCells.roof_level); Others asks it
+## too, for the lights in other players' hands.
+func roofed(at: Vector3) -> bool:
+	return world != null and world.roof_level(floori(at.x / CELL), floori(at.z / CELL)) > floori(at.y / CELL)
+
+
+## Draws `flame` (see torch_flame) behind the picture of the body that holds it while
+## `away` (the hand holds it behind the body: seen from behind, or the far hand seen
+## from the side), so the body hides its sparks.
+func flame_behind(flame: CPUParticles3D, away: bool) -> void:
+	var mat := (flame.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("behind", FLAME_BEHIND if away else 0.0)
+
+
+## How far behind the body's picture (world units) flames of a light held ahead of a
+## figure seen from behind are drawn: more than their spread reaches.
+const FLAME_BEHIND := 0.3
+
+
+## The torches' flames burn at world points `at` (where the sprite draws their
+## brightest pixels, see Player.flames_at) while `lit`, those of `behind` behind the
+## body (Player.flames_behind).
+func hold_flames(at: Array, lit: bool, behind: Array = []) -> void:
+	for i in torch_flames.size():
+		var flame := torch_flames[i]
+		var on: bool = lit and i < at.size() and at[i].is_finite()
+		flame_behind(flame, i < behind.size() and behind[i])
+		if on:
+			flame.position = at[i]
+		if flame.emitting != on:
+			flame.emitting = on
+
+
+## How much the torch gives way to the fires around world point `p`: 1 within
+## TORCH_OFF_NEAR world units of a burning fire, 0 beyond TORCH_OFF_FAR. A light with
+## shadows is added to the picture in a pass of its own, in screen colours rather than in
+## light, so where the torch and a fire overlap they would glare twice as bright.
+func torch_off(p: Vector3) -> float:
+	var off := 0.0
+	for f in fires:
+		var d := Vector2(p.x - f.at.x, p.z - f.at.z).length()
+		if absf(p.y - f.at.y) < 3.0:
+			off = maxf(off, clampf((TORCH_OFF_FAR - d) / (TORCH_OFF_FAR - TORCH_OFF_NEAR), 0.0, 1.0))
+	return off
+
+
+## Lets the fire nearest to the screen-plane point `view`, if within SHADOW_FIRE_REACH,
+## cast shadows; on "real" (not player_only) a light set down that lights the world now
+## (_light_lamps) is in the running too, its shadow falling from all but the lights set
+## down (LAMP_CASTERS).
+func pick_shadow_fires(view: Vector2) -> void:
+	var best = null
+	var lamp := false
+	if shadows and dark:
+		var best_d := SHADOW_FIRE_REACH * SHADOW_FIRE_REACH
+		for f in fires:
+			var d := PixelView.screen_plane(f.unit).distance_squared_to(view)
+			if d < best_d:
+				best_d = d
+				best = f
+		if not player_only:
+			for rec: Dictionary in _near_lamps(view):
+				# A candle lit on a table (Props._add_top_lamps) is drawn by the table's model, whose candle would
+				# throw its top's dark ring round it (PixelView.LAYER_LAMP): only a light set down with its own.
+				if rec.placed.is_empty():
+					continue
+				var d := PixelView.screen_plane(rec.at).distance_squared_to(view)
+				if d < best_d:
+					best_d = d
+					best = rec
+					lamp = true
+	if best != null and not best.light.shadow_enabled and perf != null:
+		perf.mark("fire shadow")
+	# Written only on a change: each write marks the light's cube shadow dirty.
+	for f in fires:
+		if f.light.shadow_enabled != (f == best):
+			PixelView.real_shadow(f.light, f == best)
+	for rec: Dictionary in lamps:
+		if rec.light.shadow_enabled != (rec == best):
+			PixelView.real_shadow(rec.light, rec == best)
+	if best != null:
+		var mask: int = MIXED_CASTERS if player_only else (LAMP_CASTERS if lamp else FIRE_CASTERS)
+		if best.light.shadow_caster_mask != mask:
+			best.light.shadow_caster_mask = mask
+	fire_shadowing = best != null
+
+
+## The stones and logs of a campfire with glowing embers, or `lit` false cold with ash
+## and charred logs.
+func campfire_model(lit := true) -> VoxelModel:
+	var m := VoxelModel.new()
+	var stone := Color(0.55, 0.55, 0.58)
+	var log_color := Color(0.45, 0.3, 0.2) if lit else Color(0.22, 0.18, 0.16)
+	var ember := Color(1.0, 0.5, 0.2) if lit else Color(0.62, 0.6, 0.58)
+	for a in 16:
+		var ang := a * TAU / 16.0
+		var p := Vector2(7.5, 7.5) + Vector2(cos(ang), sin(ang)) * 5.5
+		var s := stone * (0.8 if a % 3 == 0 else 1.0)
+		m.set_voxel(Vector3i(roundi(p.x), 0, roundi(p.y)), s)
+	for i in range(4, 12):
+		m.set_voxel(Vector3i(i, 1, 7), log_color)
+		m.set_voxel(Vector3i(i, 1, 8), log_color * 0.85)
+		m.set_voxel(Vector3i(7, 2, i), log_color)
+		m.set_voxel(Vector3i(8, 2, i), log_color * 0.85)
+	for p in [Vector3i(6, 0, 6), Vector3i(9, 0, 9), Vector3i(7, 0, 9), Vector3i(9, 0, 6), Vector3i(6, 1, 9)]:
+		m.set_voxel(p, ember)
+	return m
