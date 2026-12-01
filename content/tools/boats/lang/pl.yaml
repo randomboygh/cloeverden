@@ -7,12 +7,9 @@
 # content/tools/boats/data/items.yaml
 "[tools.items.raft]": "Tratwa"
 "[tools.items.raft.about]": "Kłody związane sznurkiem. Weź ją do ręki i naciśnij akcję przy wodzie, by ją zwodować i wejść."
-"[tools.items.boat]": "Łódź"
-"[tools.items.boat.about]": "Lekka smołowana łódź z desek. Szybsza od tratwy, ale wiosłuje się nią tylko z wiosłami w torbie."
-"[tools.items.oars]": "Wiosła"
-"[tools.items.oars.about]": "Para wioseł. Dopóki są w torbie, łódź płynie szybko."
+"[tools.items.boat]": "Łódź wiosłowa"
+"[tools.items.boat.about]": "Lekka smołowana łódź z desek z parą wioseł. Szybsza od tratwy."
 
 # content/tools/boats/data/recipes.yaml
 "[tools.recipes.raft]": "Tratwa"
-"[tools.recipes.boat]": "Łódź"
-"[tools.recipes.oars]": "Wiosła"
+"[tools.recipes.boat]": "Łódź wiosłowa"

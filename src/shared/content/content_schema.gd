@@ -77,6 +77,9 @@ const SCHEMAS := {
 	"items": {
 		"weight": {"type": "float", "min": 0.0},
 		"stack": {"type": "int", "min": 1},
+		# How many of this item each one of an id in its `was` becomes in an old save (a
+		# thing dropped from the game paid back in what it was made of: old oars, 3 planks).
+		"was_count": {"type": "int", "min": 1, "max": 100, "default": 1},
 		"food": {"type": "float", "min": 0.0, "default": 0.0},
 		"heal": {"type": "float", "min": 0.0, "default": 0.0},
 		"heal_time": {"type": "float", "min": 0.0, "default": 0.0},
@@ -229,14 +232,16 @@ const SCHEMAS := {
 		# this many world units off (Wildlife._find_fires).
 		"scares": {"type": "float", "min": 0.0, "default": 0.0},
 		# A vessel (Vessels): launched on water from the bag, it carries one at this share of
-		# the walking pace; `oars` — the item that must be in the bag to row it ("" none).
+		# the walking pace; `oars` — how it is seen rowed (its oars come with it): 2 a pair at
+		# its oarlocks (Boats._oars, the `row` animation), 1 one short oar dipped on each side
+		# by turns (the `paddle` animation), 0 none.
 		"vessel": {"type": "float", "min": 0.0, "default": 0.0},
 		# The seats of a vessel (the first rows it, the others are carried) and the seconds
 		# of the hands launching, boarding or leaving it takes (ActionsBoat.boat).
 		"seats": {"type": "int", "min": 1, "default": 2},
 		"board_swing": {"type": "float", "min": 0.05, "default": 0.5},
 		"windage": {"type": "float", "min": 0.0, "default": 0.0},
-		"oars": {"type": "ref:items", "soft": true, "default": "", "rel": "requires"},
+		"oars": {"type": "int", "min": 0, "max": 2, "default": 0},
 		# A trap (ActionsTame.step_traps): set down with bait in it, it lures from this many
 		# cells the animals that eat that bait from a hand and have a `trapped` item.
 		"trap": {"type": "float", "min": 0.0, "default": 0.0},

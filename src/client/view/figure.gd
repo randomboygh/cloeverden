@@ -115,6 +115,9 @@ static func prepare(worn: Array) -> void:
 	for name in worn:
 		layer(name)
 	layer(in_form(data().fists, f))
+	for key: String in ["oar", "oar_back"]:
+		if data().get(key, "") != "":
+			layer(in_form(data()[key], f))
 	if data().get("trail", "") != "":
 		layer(data().trail)
 	anchors(f)
@@ -661,10 +664,15 @@ func _compose(src: int, c0: int, c1: int) -> Image:
 	strip.fill(Color(0, 0, 0, 0))
 	var from := Rect2i(c0 * size.x, src * size.y, strip.get_width(), size.y)
 	_put_things(strip, src, false, c0, c1)
+	# The raft's oar while paddling: behind the body, or over it under the fists on it.
+	if data().get("oar_back", "") != "":
+		strip.blend_rect(layer(in_form(data().oar_back, _form)), from, Vector2i.ZERO)
 	for name: String in look:
 		if not name.begins_with(AFTER_FISTS):
 			strip.blend_rect(layer(name), from, Vector2i.ZERO)
 	_put_things(strip, src, true, c0, c1)
+	if data().get("oar", "") != "":
+		strip.blend_rect(layer(in_form(data().oar, _form)), from, Vector2i.ZERO)
 	strip.blend_rect(layer(in_form(data().fists, _form)), from, Vector2i.ZERO)
 	for name: String in look:
 		if name.begins_with(AFTER_FISTS):

@@ -609,6 +609,8 @@
 "[field.items.weight.about]": "Килограммов в одном"
 "[field.items.stack]": "Стопка"
 "[field.items.stack.about]": "Сколько влезает в одну ячейку"
+"[field.items.was_count]": "Одна прежняя"
+"[field.items.was_count.about]": "Сколько этого получается из каждой вещи с прежним id в старом сохранении"
 "[field.items.food]": "Сытость"
 "[field.items.food.about]": "Сколько голода снимает"
 "[field.items.heal]": "Лечение"
@@ -758,7 +760,7 @@
 "[field.items.windage]": "Парусность"
 "[field.items.windage.about]": "Насколько его сносит ветер"
 "[field.items.oars]": "Вёсла"
-"[field.items.oars.about]": "Что нужно, чтобы грести"
+"[field.items.oars.about]": "Как гребут: 2 — пара вёсел, 1 — одно короткое весло, 0 — без вёсел"
 "[field.items.trap]": "Ловушка"
 "[field.items.trap.about]": "С какого расстояния манит ловушка с приманкой"
 "[field.items.alive]": "Живой"
@@ -2268,7 +2270,6 @@
 "[dug_by_hand_with_a]": "%s: копают руками, лопатой или киркой"
 
 # src/shared/game/actions_boat.gd
-"[is_on_the_water_but]": "%s на воде, но без вёсел она едва движется"
 "[now_you_are_rowing]": "Теперь гребёте вы"
 
 # src/shared/game/actions_build.gd

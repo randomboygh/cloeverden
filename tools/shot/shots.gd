@@ -869,6 +869,10 @@ const SHOTS := {
 	"boat": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat"},
 	# Rowing the boat south: the rower's stroke and the oars swung in time.
 	"boat-row": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "keys": [KEY_S], "key_frames": 50},
+	# Paddling the raft east with its one oar, a stroke on each side by turns (frames 125 ms apart).
+	"raft-paddle": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "keys": [KEY_D], "key_frames": 40, "frames_every": 16, "frames_ms": 125, "hide": ["chunks: grass"]},
+	# Paddled out south, the jump button leaps off the raft into the water, the game at a quarter of its pace.
+	"raft-jump": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:raft", "keys": [KEY_S], "key_frames": 90, "press": [KEY_SPACE], "slow": 0.25, "frames_every": 14, "frames_ms": 120, "hide": ["chunks: grass"]},
 	"boat-row-e": {"time": 0.42, "season": 1, "place": "lake", "water": 2, "ride": "tools:boat", "keys": [KEY_D]},
 	"grove": {"time": 0.42, "season": 1, "grove": true},
 	"grove-autumn": {"time": 0.42, "season": 2, "grove": true},

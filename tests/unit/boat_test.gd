@@ -2,12 +2,13 @@ extends "res://tests/unit/test_case.gd"
 ## Rafts and boats (WorldActions part actions_boat.gd, Vessels, Body.vessel): a vessel in
 ## the hand is launched on the water in front and rowed, afloat it keeps to the water at
 ## its pace, a second boards it and is carried, the shore is stepped onto and the vessel
-## stays moored there until taken up into the bag, a boat without oars barely goes, ice
+## stays moored there until taken up into the bag, the boat's oars come with it (old
+## oars in a save are planks), the jump button leaps off onto the shore or into the water, ice
 ## puts the riders ashore, and the saves keep who rides what and where the vessels float.
 
 const RAFT := "tools:raft"
 const BOAT := "tools:boat"
-const OARS := "tools:oars"
+const OLD_OARS := "tools:oars"
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
 
@@ -21,6 +22,7 @@ func run() -> void:
 	_test_wind_and_bump()
 	_test_two_aboard()
 	_test_oars_and_save()
+	_test_jump_off()
 	_test_ice_and_death()
 	_test_currents()
 	_test_land_rights()
@@ -72,8 +74,8 @@ func _actions(w: WorldData, people: Array) -> WorldActions:
 
 func _test_content() -> void:
 	_check(WorldActions.vessel_of(RAFT) > 0.0 and WorldActions.vessel_of(BOAT) > WorldActions.vessel_of(RAFT)
-		and Items.get_item(BOAT).oars == OARS and WorldActions.vessel_of(OARS) == 0.0,
-		"a raft and a faster boat are vessels, the boat rowed with oars")
+		and Items.get_item(BOAT).oars == 2 and Items.get_item(RAFT).oars == 1 and not Items.has(OLD_OARS),
+		"a raft and a faster boat are vessels, the boat rowed with a pair of oars, the raft with one")
 
 
 func _test_launch_sail_ashore() -> void:
@@ -152,7 +154,7 @@ func _test_launch_from_bag() -> void:
 	ch.facing = Vector2i(0, 1)
 	var near := actions.launch_near(ch)
 	_check(near.size() == 2 and near[1] == Vector2(1, 0), "the water is found to the east, though it faces south: %s" % [near])
-	_check(not actions.launch_from_bag(ch, OARS), "oars are not launched")
+	_check(not actions.launch_from_bag(ch, "materials:planks"), "planks are not launched")
 	_check(actions.launch_from_bag(ch, RAFT) and ch.riding == RAFT and ch.seat == 0 and ch.inventory.count(RAFT) == 0,
 		"the raft in the bag is launched and boarded")
 	_check(told.n > 0, "the client is told it sits afloat")
@@ -223,7 +225,6 @@ func _test_rowing_feel() -> void:
 	_check(b.heading < PI / 2.0 - 0.2 and b.heading > 0.5, "it turns towards the stick gradually: %.2f" % b.heading)
 	_check(absf(b.glide.angle_to(Vector2(sin(b.heading), cos(b.heading)))) < 0.3, "and goes the way it points, not sliding sideways")
 	var ch := _rower(w, BOAT)
-	ch.give(OARS, 1)
 	ch.riding = BOAT
 	var light := ch.vessel_pace()
 	ch.give("resources:stone", ceili(Inventory.WEIGHT_LIMIT * 1.25 / Items.weight("resources:stone")))
@@ -303,9 +304,12 @@ func _test_oars_and_save() -> void:
 	var actions := _actions(w, [ch])
 	actions.boat(ch)
 	_check(ch.riding == BOAT, "a boat is launched like a raft")
-	_check(is_equal_approx(ch.vessel_pace(), WorldActions.vessel_of(BOAT) * ch.OARLESS), "without oars a boat barely goes")
-	ch.give(OARS, 1)
-	_check(is_equal_approx(ch.vessel_pace(), WorldActions.vessel_of(BOAT)), "with oars in the bag it goes at its pace")
+	_check(is_equal_approx(ch.vessel_pace(), WorldActions.vessel_of(BOAT)), "its oars come with it: it goes at its pace")
+	# Old oars (the item before 2026-12) are planks now, three a pair, in the bag and on the ground.
+	var bag := Inventory.new()
+	bag.from_dict({"slots": [[OLD_OARS, 1], [OLD_OARS, 2]]})
+	_check(bag.count("materials:planks") == 9 and bag.count(OLD_OARS) == 0, "old oars in a bag are 3 planks each: %d" % bag.count("materials:planks"))
+	_check(Items.canon_count("materials:planks", 4) == 4 and Items.canon_count(BOAT, 1) == 1, "other things keep their count")
 	var copy := Rower.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(ch.to_dict())))
 	_check(copy.riding == BOAT and copy.vessel == ch.vessel and copy.seat == 0, "the save keeps the vessel ridden")
@@ -314,6 +318,43 @@ func _test_oars_and_save() -> void:
 	var v: Dictionary = again.of(ch.vessel)
 	_check(not v.is_empty() and v.item == BOAT and v.at.distance_to(ch.at) < 0.001, "the world's save keeps where the boats float")
 	_check(again.launch(RAFT, Vector3.ZERO, 0.0).id > ch.vessel, "a new one gets a new number")
+
+
+## The jump button afloat (answer 3 of plan/backlog.md): by the shore onto it, in open
+## water into the water beside; the vessel stays where it floats and is boarded again
+## from the water.
+func _test_jump_off() -> void:
+	var w := _lake()
+	var ch := _rower(w, RAFT)
+	var actions := _actions(w, [ch])
+	_check(not actions.jump_off(ch), "on foot there is nothing to leap off")
+	actions.boat(ch)
+	var id := ch.vessel
+	var deck := ch.at
+	ch.facing = Vector2i(0, 1)
+	var spot := actions.jump_spot(ch)
+	_check(spot.is_finite() and spot.x / WorldData.CELL < 4.0 and is_equal_approx(spot.y / WorldData.CELL, 3.0),
+		"by the bank the leap lands on it, whichever way the rower faces: %s" % (spot / WorldData.CELL))
+	_check(actions.jump_off(ch) and ch.vessel == 0 and ch.riding == "" and ch.at == spot, "leapt ashore")
+	var v: Dictionary = actions.vessels.of(id)
+	_check(not v.is_empty() and v.at == deck, "the raft stays where it floats")
+	# Rowed out to the middle of the lake, the leap is into the water beside.
+	ch.facing = Vector2i(1, 0)
+	actions.boat(ch)
+	_check(ch.vessel == id, "boarded again from the bank")
+	ch.at = Vector3(11.0, deck.y / WorldData.CELL, 8.5) * WorldData.CELL
+	actions.step_boats(0.1, [ch])
+	ch.facing = Vector2i(0, 1)
+	spot = actions.jump_spot(ch)
+	_check(spot.is_finite() and is_equal_approx(spot.z / WorldData.CELL, 8.5 + WorldActions.JUMP_OUT)
+		and w.water_col(floori(spot.x / WorldData.CELL), floori(spot.z / WorldData.CELL)) != 0,
+		"in open water the leap is into the water the way the rower faces: %s" % (spot / WorldData.CELL))
+	_check(actions.jump_off(ch) and ch.vessel == 0 and actions.vessels.of(id).at.x / WorldData.CELL > 10.0,
+		"in the water, the raft left afloat where it was")
+	ch.facing = Vector2i(0, -1)
+	ch.at = spot - Vector3(0.0, 0.0, 0.3) * WorldData.CELL
+	_check(actions.boat_kind(ch) == "board" and not actions.boat(ch).is_empty() and ch.vessel == id,
+		"from the water the action button boards it again")
 
 
 func _test_ice_and_death() -> void:
@@ -397,7 +438,7 @@ func _test_currents() -> void:
 	_check(back == 0 and went > 10, "a river runs one way along it: %d turns back in %d steps" % [back, went])
 	var far := gen.lay_out(river.x + 200, river.y + 200, 1, 1)
 	_check(far.feature[0] == WorldGen.RIVER or flows.at(river.x + 200, river.y + 200) == Vector2.ZERO, "off a river the water stands")
-	# The current carries a swimmer and a vessel; a raft rows up it slowly, a boat with oars well.
+	# The current carries a swimmer and a vessel; a raft rows up it slowly, a boat well.
 	var w := _lake()
 	var ch := _rower(w, RAFT)
 	var actions := _actions(w, [ch])
@@ -429,12 +470,8 @@ func _test_currents() -> void:
 	boat.flow = Vector2(-3.0, 0.0)
 	boat.heading = PI / 2.0
 	var up_boat := _went(boat, deck, Vector2(1.0, 0.0), 2.0).x - deck.x
-	boat.vessel = WorldActions.vessel_of(BOAT) * ch.OARLESS
-	boat.glide = Vector2.ZERO
-	var up_bare := _went(boat, deck + Vector3(4.0, 0.0, 0.0) * WorldData.CELL, Vector2(1.0, 0.0), 0.5).x - deck.x - 4.0 * WorldData.CELL
-	_check(up_raft > 0.0 and up_boat > up_raft * 2.0 and up_bare < 0.0,
-		"upstream a raft rows slowly, a boat with oars well, one without is carried back: %.2f, %.2f, %.2f"
-			% [up_raft / WorldData.CELL, up_boat / WorldData.CELL, up_bare / WorldData.CELL])
+	_check(up_raft > 0.0 and up_boat > up_raft * 2.0,
+		"upstream a raft rows slowly, a boat well: %.2f, %.2f" % [up_raft / WorldData.CELL, up_boat / WorldData.CELL])
 	ch.at = Vector3(1.5, 3.0, 8.5) * WorldData.CELL
 	ch.vessel = 0
 	ch.riding = ""

@@ -7,12 +7,9 @@
 # content/tools/boats/data/items.yaml
 "[tools.items.raft]": "Zattera"
 "[tools.items.raft.about]": "Tronchi legati con una corda. Prendila in mano e premi l'azione vicino all'acqua per vararla e salirci."
-"[tools.items.boat]": "Barca"
-"[tools.items.boat.about]": "Una barca leggera di assi incatramate. Più veloce della zattera, ma si rema solo con i remi nella borsa."
-"[tools.items.oars]": "Remi"
-"[tools.items.oars.about]": "Un paio di remi. Finché sono nella borsa, la barca va veloce."
+"[tools.items.boat]": "Barca a remi"
+"[tools.items.boat.about]": "Una barca leggera di assi incatramate, con un paio di remi. Più veloce della zattera."
 
 # content/tools/boats/data/recipes.yaml
 "[tools.recipes.raft]": "Zattera"
-"[tools.recipes.boat]": "Barca"
-"[tools.recipes.oars]": "Remi"
+"[tools.recipes.boat]": "Barca a remi"

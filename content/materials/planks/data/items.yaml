@@ -3,4 +3,7 @@
   title: "[materials.items.planks]"
   weight: 1.0
   stack: 20
+  # The oars of the boat came with it from 2026-12 (the rowing boat): old ones are 3 planks.
+  was: [tools:oars]
+  was_count: 3
   place: planks

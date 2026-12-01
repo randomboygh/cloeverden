@@ -1343,7 +1343,6 @@
 "[dug_by_hand_with_a]": "%s : se creuse à la main, à la pelle ou à la pioche"
 
 # src/shared/game/actions_boat.gd
-"[is_on_the_water_but]": "%s est sur l'eau, mais sans rames elle bouge à peine"
 "[now_you_are_rowing]": "Maintenant c'est vous qui ramez"
 
 # src/shared/game/actions_build.gd

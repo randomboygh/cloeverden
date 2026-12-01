@@ -28,6 +28,10 @@ layers: [body, loincloth, shirt, trousers, boots, hair]
 naked: [body, loincloth, hair]
 fists: fists
 hands: hands
+# oar, oar_back — player/<name>.png: the raft's oar in the frames of the paddling, drawn over the figure
+# (under the fists) and behind it.
+oar: oar
+oar_back: oar_back
 # trail — player/<name>.png: the trail a blade leaves as its work swings it (an item's `trail`), drawn
 # over the figure and its outline in that work's frames.
 trail: trail
@@ -81,6 +85,11 @@ animations:
     fps: 1.0
   row:
     frames: [44, 45, 46, 47]
+    fps: 4.0
+  # Paddling a raft with its one short oar (an item's `oars` 1), as from a canoe: a stroke on the
+  # right side, then one on the left.
+  paddle:
+    frames: [60, 61, 62, 63, 64, 65, 66, 67]
     fps: 4.0
   # Gestures (decision 183, src/shared/game/gestures.gd): wave, nod "yes", shake "no",
   # point, beckon "come here", bow, clap; "sit" is the sit frame. They loop while the gesture goes on.

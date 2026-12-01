@@ -83,6 +83,15 @@ static func canon(id: String) -> String:
 	return Content.canon("items", RENAMED.get(id, id))
 
 
+## How many of the item an old save's `n` of item `id` become now: the `was_count` of
+## the item whose `was` names it (old oars are planks: 3 each), else `n` itself.
+static func canon_count(id: String, n: int) -> int:
+	var old: String = RENAMED.get(id, id)
+	var now := canon(id)
+	# Content.canon renames only an id a record's `was` names (Content._check_renames).
+	return n if now == old else n * int(get_item(now).get("was_count", 1))
+
+
 ## The id of the first item in bag `inv` that lights a fire (`fuel`), "" when it has none.
 static func fuel_in(inv) -> String:
 	for id in IDS:

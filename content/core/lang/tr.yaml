@@ -1343,7 +1343,6 @@
 "[dug_by_hand_with_a]": "%s: elle, kürekle ya da kazmayla kazılır"
 
 # src/shared/game/actions_boat.gd
-"[is_on_the_water_but]": "%s suda, ama kürek olmadan zar zor hareket ediyor"
 "[now_you_are_rowing]": "Şimdi sen kürek çekiyorsun"
 
 # src/shared/game/actions_build.gd

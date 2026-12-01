@@ -1084,10 +1084,15 @@ func unpack_chunk(d: Dictionary) -> bool:
 	if not on_ground.is_empty():
 		for drop in on_ground:
 			if drop is Array and not drop.is_empty() and drop[0] is String:
+				# A heap of a thing the game no longer has, paid back (Items.canon_count).
+				if drop.size() > 3 and (drop[3] is int or drop[3] is float):
+					drop[3] = Items.canon_count(drop[0], int(drop[3]))
 				drop[0] = Items.canon(drop[0])
 				if drop.size() > 3 and drop[3] is Array:
 					for s in drop[3]:
 						if s is Array and not s.is_empty() and s[0] is String:
+							if s.size() > 1 and (s[1] is int or s[1] is float):
+								s[1] = Items.canon_count(s[0], int(s[1]))
 							s[0] = Items.canon(s[0])
 		drops[key] = on_ground
 	return true

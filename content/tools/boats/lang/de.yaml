@@ -7,12 +7,9 @@
 # content/tools/boats/data/items.yaml
 "[tools.items.raft]": "Floß"
 "[tools.items.raft.about]": "Mit Schnur gebundene Stämme. Nimm es in die Hand und drück am Wasser die Aktion, um es zu Wasser zu lassen und aufzusteigen."
-"[tools.items.boat]": "Boot"
-"[tools.items.boat.about]": "Ein leichtes geteertes Boot aus Brettern. Schneller als ein Floß, aber man rudert es nur mit Rudern in der Tasche."
-"[tools.items.oars]": "Ruder"
-"[tools.items.oars.about]": "Ein Paar Ruder. Solange sie in der Tasche sind, fährt das Boot schnell."
+"[tools.items.boat]": "Ruderboot"
+"[tools.items.boat.about]": "Ein leichtes geteertes Boot aus Brettern mit zwei Rudern. Schneller als ein Floß."
 
 # content/tools/boats/data/recipes.yaml
 "[tools.recipes.raft]": "Floß"
-"[tools.recipes.boat]": "Boot"
-"[tools.recipes.oars]": "Ruder"
+"[tools.recipes.boat]": "Ruderboot"

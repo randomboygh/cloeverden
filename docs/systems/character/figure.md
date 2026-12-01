@@ -133,6 +133,15 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   and the bench leave them (the user's note): from the front by the chin, an outline between; from the
   side the near one in front of the bench; turned the far one out from behind the head on its oar (with
   the back turned, behind the head); from behind both by the head, the arms up from the shoulders.
+  The paddling of a raft (`oars` 1: one short oar) has eight frames a direction (`tools/art/player_paddle_art.gd`,
+  written by `tools/art/character/gen_paddle_gd.py` from `paddle_a.py`): a stroke on the right side (the catch
+  forward, the pull, the blade out behind, carried forward), then one on the left, as from a canoe, played in
+  time with `Boats.paddle_stroke`. The body is the rowing's with the sit's legs; the oar is laid out in the
+  body's own way and turned into the drawn direction, the far hand on its grip, the stroke side's down the
+  shaft. It is drawn in its own layers, `oar` over the body under the fists and `oar_back` behind it (the far
+  side of a body turned away; player.yaml `oar`, `oar_back`, `Figure._compose`), not cut to the figure's
+  box; under the feet's row it is under the deck. A stocky body's fists go a pixel out, and the oar with the
+  one on its grip (`PlayerArt._oar`).
 - Looks (stage 3, PR 3 of the character editor): `src/shared/content/looks.gd` reads `player.yaml` `looks`
   (10 skin tones, 12 hair colours, 6 eye colours by place in their lists; 10 hair styles, 8 face options
   under the hair, 5 on the face, by id) and makes any look sound (`Looks.clean`: the server's check of a
