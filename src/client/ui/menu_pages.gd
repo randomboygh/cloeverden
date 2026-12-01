@@ -114,7 +114,7 @@ func _fill_page(page: String) -> void:
 				_slow_code()
 		"single":
 			_caption("[single_player]")
-			var refused: bool = not game.save.missing.is_empty() and game.link.join_url == ""
+			var refused: bool = game.save.refused() and game.link.join_url == ""
 			_add_button(_box, "play", "[continue]", Callable() if refused else _play_single)
 			_describe_world(_buttons.play)
 			if refused:
@@ -193,9 +193,11 @@ func _caption(text: String) -> void:
 
 
 ## The world of this device cannot be opened: the bundles it was made with that are not
-## here (SaveGame.missing), under «Продолжить».
+## here (SaveGame.missing), or its save cannot be read (SaveGame.broken), under «Продолжить».
 func _missing_bundles() -> void:
-	_note = UiStyle.label(Lang.f("[world_bundles_missing]", [", ".join(game.save.missing)]), UiStyle.DANGER)
+	var text := Lang.f("[world_bundles_missing]", [", ".join(game.save.missing)]) if not game.save.missing.is_empty() \
+		else Lang.t("[world_save_unreadable]")
+	_note = UiStyle.label(text, UiStyle.DANGER)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.custom_minimum_size = Vector2(WIDTH, 0)
 	_box.add_child(_note)
@@ -339,7 +341,7 @@ func play(from := "single") -> void:
 	if settled:
 		close()
 		return
-	if not game.save.missing.is_empty() and game.link.join_url == "":
+	if game.save.refused() and game.link.join_url == "":
 		# Not opened: the page says why.
 		_fill_page("single")
 		return

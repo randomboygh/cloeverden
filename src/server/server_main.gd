@@ -236,7 +236,11 @@ func renew(new_seed: int, folder := "") -> bool:
 	var path := WorldStore.world_dir(new_seed, config.settings)
 	if folder != "":
 		path = folder if folder.contains("://") or folder.begins_with("/") else WorldStore.root + "/" + folder
-	var missing := Mods.missing(WorldStore.read_json_at(path + "/" + WorldStore.WORLD))
+	var opened := WorldStore.read_world(path)
+	if opened.error != "":
+		say("cannot read the save %s; this world stays" % opened.error)
+		return false
+	var missing := Mods.missing(opened.meta)
 	if not missing.is_empty():
 		say("the world %s needs bundles that are not here: %s; this world stays" % [path, ", ".join(missing)])
 		return false
@@ -309,10 +313,16 @@ func _open_world() -> bool:
 	seed_value = config.seed_value
 	settings = config.settings.duplicate()
 	if store.exists():
-		meta = store.read_json(WorldStore.WORLD)
-		if meta.get("format") != float(WorldStore.FORMAT) or not meta.get("seed") is float:
-			say("cannot read the save %s (format %s, %d needed)" % [store.dir, meta.get("format"), WorldStore.FORMAT])
+		# world.json, or its backup when it cannot be read; neither: the folder is left
+		# as it is (audit DATA-4).
+		var opened := store.open_world()
+		if opened.error != "":
+			say("cannot read the save %s; the folder is left as it is" % opened.error)
+			_refusal = "[world_save_unreadable]"
 			return false
+		meta = opened.meta
+		if opened.backup:
+			say("world.json of %s cannot be read: opened world.json.bak, the save before" % store.dir)
 		var missing := Mods.missing(meta)
 		if not missing.is_empty():
 			say("cannot open the world %s: the bundles %s it was made with are not here; put the mods back (the save is left as it is)"

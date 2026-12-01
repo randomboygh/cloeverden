@@ -2338,6 +2338,7 @@
 "[port_is_taken]": "Port %d is taken"
 "[the_server_moves_to_another_world]": "The server is moving to another world"
 "[world_bundles_missing]": "This world can't be opened: the mods it was made with are missing: %s. Put them back or load another world. The save is left as it is."
+"[world_save_unreadable]": "This world can't be opened: its save is damaged and there is no backup copy. Load another world. The save is left as it is."
 
 # src/server/server_mods.gd
 "[the_server_reloaded_the_mod]": "The server reloaded the mod data"

@@ -12,10 +12,17 @@ convert the saves of old versions.
   things, plots `territory`, blueprints `plans`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
   `players/<name>.json` (the place and the modules' parts), `chunks/<cx>_<cz>.bin` (a changed chunk:
   `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map), `current.json` (which world
-  to start from). A file is written beside and moved over: an interrupted write leaves the old one whole.
+  to start from), `world.json.bak` (the `world.json` before the last save). A file is written beside and moved
+  over: an interrupted write leaves the old one whole. A save of several files is written beside first
+  (`write_chunk(key, d, true)`, `put_beside`) and moved together by `commit` only when every write went well,
+  `world.json` last (`move_world`: the one there, if it was read whole or written here, becomes the backup);
+  `discard` drops a failed one. `read_world(dir)` / `open_world()` — the one reading of a save for single player,
+  the server and `list_worlds`: `world.json`, else `world.json.bak` (`backup`), else an `error`.
   `FORMAT` 1; `list_worlds`, `erase`; `PLAYERS`, `ACCESS` and `was_hosted(dir)` name what a server keeps
   in the same folder.
-- `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s) a few chunks per frame, and at once
+- `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s) a few chunks per frame (beside their
+  files, moved with the player and `world.json` at the end, so a save cut off between frames leaves the one
+  before; a failed one keeps its chunks unsaved), and at once
   on the menu, loss of focus, exit, and in a browser when the page is hidden or left (the page calls the game:
   a hidden page draws no frame, and the engine writes the files to IndexedDB only in the next one, so
   `tools/web_patch.py` gives the page `survivium_fs_sync`, called after that save; the engine's own pass to the
@@ -44,6 +51,12 @@ for good. Single player (`SaveGame.missing`) leaves the save unread and unwritte
 start it, and «Одиночная игра» greys «Продолжить» and names the missing ones under it
 (`[world_bundles_missing]`). The server refuses to start such a world (`failed` names them, the host's window
 shows it) and does not `renew` into one. A renamed mod (`Mods.RENAMED`) is not missing.
+
+**A world whose save cannot be read is not opened** (audit DATA-4): when neither `world.json` nor
+`world.json.bak` can be read (a JSON cut off, another `format`), single player (`SaveGame.broken`,
+`refused()`) and the server refuse it the same way as a missing bundle, write nothing into its folder, and the
+menu says `[world_save_unreadable]`. An unreadable `world.json` with a good backup opens the backup (the
+save before), and the next save writes `world.json` again without replacing the good backup.
 
 **Conversions of old saves** (the mark `content` in `world.json`, now 9):
 - before 2…8 — the mods split off the base (plants, tools, sounds, music, materials, resources, biomes,
@@ -75,7 +88,7 @@ ids are converted by the shared `world_store.gd` and `numbering.gd` (`Numbering.
 `CONTENT`), the same for the server. A live mod reload that shifts trees, bushes or biomes during play is
 not yet translated in memory (only materials are kept, `Mods.cells_kept`).
 
-**Tests.** `tests/unit/store_test.gd` (`save`), `tests/save_test.gd` (plays, saves, starts again; the world
+**Tests.** `tests/unit/store_test.gd` (`save`; `backup`: world.json.bak kept and opened, both unreadable refused; `commit`: a save of several files moved together or not at all), `tests/save_test.gd` (plays, saves, starts again; the world
 remembers the known bundles; an old save without a torch and without a sword gets the torch, and the sword
 not), `tests/unit/content_test.gd` (`old_worlds`: a supplementing bundle enters, a bundle with beasts and a
 bundle without what it needs — do not, worlds of the marks `content` 1–9 open with all bundles),

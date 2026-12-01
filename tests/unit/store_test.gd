@@ -6,6 +6,8 @@ const Numbering := preload("res://src/shared/world/numbering.gd")
 func run() -> void:
 	_test_save()
 	_test_regrow_saved()
+	_test_backup()
+	_test_commit()
 
 
 func _test_save() -> void:
@@ -219,3 +221,61 @@ static func _leaf_cols(w: WorldData, r: Rect2i) -> PackedInt64Array:
 		for x in range(r.position.x, r.end.x):
 			out.append(w.leaf_col(x, z))
 	return out
+
+
+## world.json.bak: the world.json before the last save, opened when world.json cannot be
+## read; neither readable: the world is not opened (audit DATA-4).
+func _test_backup() -> void:
+	var path := "user://test_saves/backup"
+	WorldStore.erase_dir(path)
+	var store := WorldStore.new(path)
+	_check(store.open_world().meta.is_empty() and store.open_world().error == "", "a world never saved opens new, with no error")
+	var first := {"format": WorldStore.FORMAT, "seed": 7.0, "day": 1}
+	_check(store.write_world(first) and not FileAccess.file_exists(path + "/" + WorldStore.BACKUP),
+		"the first save of a new world has nothing to keep")
+	_check(store.write_world({"format": WorldStore.FORMAT, "seed": 7.0, "day": 2})
+		and WorldStore.read_json_at(path + "/" + WorldStore.BACKUP).get("day") == 1.0, "a save keeps the world.json before it")
+	# world.json cut off (a browser's store written in part).
+	var f := FileAccess.open(path + "/" + WorldStore.WORLD, FileAccess.WRITE)
+	f.store_string("{\"format\": 1, \"se")
+	f.close()
+	store = WorldStore.new(path)
+	var got := store.open_world()
+	_check(got.backup and got.error == "" and got.meta.get("day") == 1.0, "an unreadable world.json opens its backup")
+	_check(WorldStore.read_world(path).meta.get("day") == 1.0, "and so does the list of worlds")
+	_check(store.write_world({"format": WorldStore.FORMAT, "seed": 7.0, "day": 3})
+		and WorldStore.read_json_at(path + "/" + WorldStore.BACKUP).get("day") == 1.0,
+		"the next save writes world.json and keeps the good backup, not the broken file")
+	_check(store.write_world({"format": WorldStore.FORMAT, "seed": 7.0, "day": 4})
+		and WorldStore.read_json_at(path + "/" + WorldStore.BACKUP).get("day") == 3.0, "then backs up its own")
+	# Cut between the two moves: world.json gone, the backup there.
+	DirAccess.remove_absolute(path + "/" + WorldStore.WORLD)
+	store = WorldStore.new(path)
+	_check(store.exists() and store.open_world().meta.get("day") == 3.0, "a world whose world.json is gone opens its backup")
+	# Both unreadable, or of another format.
+	WorldStore.write_json_at(path + "/" + WorldStore.WORLD, {"format": 99.0, "seed": 7.0})
+	WorldStore.write_json_at(path + "/" + WorldStore.BACKUP, {"seed": 7.0})
+	got = WorldStore.new(path).open_world()
+	_check(got.meta.is_empty() and got.error.contains("format 99"), "neither readable: not opened, and the error says why (%s)" % got.error)
+	_check(WorldStore.list_worlds().all(func(w: Dictionary) -> bool: return w.dir != path), "and it is not listed")
+	WorldStore.erase_dir(path)
+
+
+## A save of several files: written beside, moved together; a failed write moves none.
+func _test_commit() -> void:
+	var path := "user://test_saves/commit"
+	WorldStore.erase_dir(path)
+	var store := WorldStore.new(path)
+	var key := Vector2i(2, -3)
+	_check(store.write_chunk(key, {"order": 0}, true) and store.put_beside("players/a.json", {"id": 1.0})
+		and store.put_beside(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 5.0}), "the files are written beside")
+	_check(not store.has_chunk(key) and not store.exists() and WorldStore.new(path).chunk_count() == 0
+		and store.chunks_beside() == [key], "nothing is in place before the commit")
+	_check(store.commit() and store.has_chunk(key) and store.exists() and WorldStore.new(path).has_chunk(key)
+		and store.read_json("players/a.json").get("id") == 1.0 and store.chunks_beside().is_empty(), "the commit moves them all")
+	_check(store.write_chunk(key, {"order": 1}, true) and store.put_beside(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 6.0}),
+		"a second save is written beside")
+	store.discard()
+	_check(store.read_chunk(key).get("order") == 0 and store.open_world().meta.get("seed") == 5.0
+		and WorldStore.remove_beside(path) == 0, "a discarded save leaves the files before it and nothing beside")
+	WorldStore.erase_dir(path)

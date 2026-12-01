@@ -845,6 +845,9 @@ func _run_save() -> void:
 		frames += 1
 	_check(frames < 100 and main.save.has_save, "the game saves while playing (%d frames)" % frames)
 	main.save.flush()
+	var dir: String = main.save.store.dir
+	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP) and WorldStore.remove_beside(dir) == 0
+		and main.world.unsaved.is_empty(), "a save keeps the world.json before it and leaves nothing beside its files")
 	var listed := WorldStore.list_worlds()
 	_check(listed.size() == 1 and listed[0].seed == main.world_seed and listed[0].day == 5, "the world list shows the save")
 	stood = main.player.position
