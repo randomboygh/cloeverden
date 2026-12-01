@@ -36,11 +36,11 @@ static var _first_of := {}
 
 ## The kinds of items the bag and the craft tab sort and filter by, in their order,
 ## with their names; an item's kind follows from what it does (see category).
-## In the order the bag sorts by kind and the craft tab lists recipes: the things set down
-## (stations, furniture, decor, building), then tools.
-const CATEGORIES := {"stations": "[stations]", "furniture": "[furniture]", "decor": "[decor]",
-	"building": "[construction]", "tools": "[tools]", "light": "[light]", "gear": "[clothes_and_bags]", "materials": "[materials]",
-	"blocks": "[blocks]", "food": "[food]", "heal": "[healing]", "plants": "[planting]"}
+## In the order the bag sorts by kind and the craft tab lists recipes: by how much they
+## matter to play (user 2026-12-01), tools and stations first, decor last.
+const CATEGORIES := {"tools": "[tools]", "stations": "[stations]", "materials": "[materials]", "food": "[food]",
+	"heal": "[healing]", "light": "[light]", "gear": "[clothes_and_bags]", "building": "[construction]",
+	"blocks": "[blocks]", "furniture": "[furniture]", "plants": "[planting]", "decor": "[decor]"}
 
 
 static func _static_init() -> void:

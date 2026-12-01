@@ -72,8 +72,8 @@ func _test_inventory() -> void:
 		["plants:raspberry", 4], ["resources:fiber", 4]]
 	mess.sort("kind", 1)
 	_check(mess.slots[0] == ["resources:fiber", 1] and mess.slots[1] == ["tools:stone_axe", 1, 5]
-		and mess.slots[2] == ["resources:fiber", 6] and mess.slots[3] == ["resources:stone", 3]
-		and mess.slots[4] == ["plants:raspberry", 4] and mess.slots[5] == null and mess.slots[7] == null,
+		and mess.slots[2] == ["resources:fiber", 6] and mess.slots[3] == ["plants:raspberry", 4]
+		and mess.slots[4] == ["resources:stone", 3] and mess.slots[5] == null and mess.slots[7] == null,
 		"sorting by kind tops up stacks, keeps a worn tool apart and leaves the first slots alone")
 	mess.sort("weight")
 	_check(mess.slots[0] == ["resources:stone", 3] and mess.slots[1] == ["tools:stone_axe", 1, 5] and mess.count("resources:fiber") == 7,

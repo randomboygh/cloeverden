@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## The craft tab of the bag window (plan/design/ui.md, section 5), as wide as the bag
 ## tab: a column of tabs by kind of item on the left, the recipes known as cells sorted
-## by kind (Items.CATEGORIES: stations, then tools...; dimmed when they cannot be made
+## by kind (Items.CATEGORIES: tools, then stations...; dimmed when they cannot be made
 ## now), the stations near as a column of pictures on the right (hands first, then the
 ## stations of the recipes known, the far ones dimmed). Under them two panels: the recipe
 ## chosen, as named groups of small wells laid side by side (see FactChips): «Материалы»
@@ -490,7 +490,7 @@ static func wear_kinds(worn: Dictionary) -> Array:
 
 
 ## Recipes `known` by the kind of what they make, in the order of Items.CATEGORIES
-## (stations first, then tools...), in the order of the data files within a kind.
+## (tools first, then stations...), in the order of the data files within a kind.
 static func _by_kind(known: Array) -> Array:
 	var order := Items.CATEGORIES.keys()
 	var keyed := []
