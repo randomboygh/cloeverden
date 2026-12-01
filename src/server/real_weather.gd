@@ -15,6 +15,8 @@ const FORECAST := "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitud
 const REFRESH := 1800.0
 ## Tries again this soon after a failed request.
 const RETRY := 120.0
+## The most bytes an answer may have.
+const BODY_MOST := 64 << 10
 
 ## The clock whose weather this pins.
 var clock
@@ -41,6 +43,8 @@ var _wait := 0.0
 func _ready() -> void:
 	_http = HTTPRequest.new()
 	_http.timeout = 15.0
+	# The answer is a few hundred bytes: a bigger one is not read (2026-11-27 audit NET-20).
+	_http.body_size_limit = BODY_MOST
 	_http.request_completed.connect(_on_answer)
 	add_child(_http)
 

@@ -43,6 +43,10 @@ const SNAP_EVERY := 0.1
 const PEOPLE_EVERY := 0.05
 ## Seconds between the teammates' columns on the map (Protocol.MATES).
 const MATES_EVERY := 0.5
+## Seconds a new player must stay before the world keeps their record when they have
+## made nothing their own (keeps: a script joining with fresh keys fills no disk,
+## 2026-11-27 audit NET-17).
+const NEWCOMER_KEPT := 120.0
 ## Bytes a frame may hold going out (the chunks of С3.2 are large), and coming in (a
 ## client sends only small messages: a bigger one is not taken).
 const BUFFER := 4 << 20
@@ -102,6 +106,9 @@ const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "kick": ROLE_HOST, "give"
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
 	# Any player on a playtest server (Config.playtest), a host elsewhere (TestCommands).
 	"test": ROLE_PLAYER}
+## Who may give «test» and its words off a playtest server (any player may on one):
+## a host, the owner for those that change the server under everyone (refusal).
+const TEST_ROLES := {"world": ROLE_OWNER, "new": ROLE_OWNER, "mod": ROLE_OWNER, "stop": ROLE_OWNER}
 ## Lines the security log keeps (security), and seconds between two lines of one kind
 ## about one player (the others are counted into the next).
 const SECURITY_KEPT := 500
@@ -186,6 +193,8 @@ class Account extends RefCounted:
 	## A bot played by the server itself (ServerBot, add_bot): no connection, never left
 	## to linger and go.
 	var bot := false
+	## When a player new to the world came (-1: one the world knew before): see keeps.
+	var came_at := -1.0
 
 
 var session
@@ -226,6 +235,8 @@ var security_log: Array = []
 ## Does «/test <rest>» for one of a role (TestCommands.command), its answer.
 var test_command: Callable
 var _flag_at := {}
+## The kept keys of the players here, by key (_kept_of).
+var _hashes := {}
 ## Wrong passwords by address: the times of the last ones; the times new players came.
 var _wrong := {}
 ## When _flag_at and _wrong were last rid of what is past their windows (_prune).
@@ -238,6 +249,8 @@ var _rules_sent := {}
 ## test makes them small).
 var dead_after := Protocol.DEAD_AFTER
 var stream_room := STREAM_ROOM
+## Seconds a newcomer's record waits (NEWCOMER_KEPT; a test makes it 0).
+var newcomer_kept := NEWCOMER_KEPT
 
 
 func _init(s, cfg: Config, info: Dictionary) -> void:

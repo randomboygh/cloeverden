@@ -20,7 +20,7 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   file of the game goes through both unchanged, `editor_test.gd`). It reads by lines and characters in GDScript, so
   what is long is cut up by the engine's own string calls: a line without `#` keeps no comment to cut, and a flow
   list of plain scalars (no quotes, nothing nested: the numbers of the trees' look.yaml) is split at its commas
-  whole.
+  whole. Lists and mappings nested deeper than `MAX_DEPTH` 64 are an error (audit DATA-8).
 - The content editor (stage 2, decision 186, 11А, 13А; under way): `src/shared/content/own_mods.gd`
   (`OwnMods`) — one's own mods, the ones the editor writes: `root()` is `Content.ROOT` when the mods lie
   beside the game, else `ModFiles.extra_dir` (the app's folder on a phone; `ModFiles.USER_DIR`

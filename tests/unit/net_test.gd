@@ -176,7 +176,10 @@ func _test_held_cells() -> void:
 	server.generate_area(key, key + Vector2i.ONE)
 	var raw := var_to_bytes(server.pack(key))
 	var client := RemoteGen.new(7, 48)
-	_check(client.take_chunk(key, raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD)), "the client takes the chunk")
+	var packed := raw.compress(FileAccess.COMPRESSION_ZSTD)
+	_check(not client.take_chunk(key, RemoteGen.CHUNK_MOST + 1, packed) and not client.take_chunk(key, -1, packed)
+		and raw.size() < RemoteGen.CHUNK_MOST / 8, "a chunk the server says is huge is not unpacked (audit NET-16; this one %d bytes)" % raw.size())
+	_check(client.take_chunk(key, raw.size(), packed), "the client takes the chunk")
 	var cell := Vector3i(key.x * WorldData.CHUNK + 3, 2, key.y * WorldData.CHUNK + 3)
 	var dug := Vector3i(cell.x, 1, cell.z)
 	_check(client.hold_cell(cell, Mat.AIR) and client.hold_cell(dug, Mat.STONE | 2 << 8),

@@ -11,6 +11,8 @@ extends "res://tests/unit/test_case.gd"
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Server := preload("res://src/server/server.gd")
+const ServerPlayer := preload("res://src/server/player.gd")
+const PlayerLink := preload("res://src/server/player_link.gd")
 const TestCommands := preload("res://src/server/test_commands.gd")
 const Config := preload("res://src/server/config.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
@@ -26,6 +28,9 @@ func run() -> void:
 	_test_server_args()
 	_test_every_request_junk()
 	_test_body()
+	_test_shown_hands()
+	_test_unpaid_jump()
+	_test_content_limits()
 	_test_trunk_claims()
 	_test_requests()
 	_test_bags()
@@ -105,6 +110,83 @@ func _test_body() -> void:
 	var wall := start + Vector3(0.0, -1.0, 0.0) * WorldData.CELL
 	a.take_input(_input(wall, Vector3i(8, 1, 8)))
 	_check(a.position == start, "a claim inside the ground is not taken")
+
+
+## What others see a player hold is what the bag lets them hold, not what the client
+## claims, and no claimed name is longer than an item's id (2026-11-27 audit NET-7).
+func _test_shown_hands() -> void:
+	var p := _socket_player()
+	var s = p[0]
+	var a = p[2]
+	var start := Vector3(8.5, 2.0, 8.5) * WorldData.CELL
+	a.teleport(start)
+	var other := PlayerLink.new(s)
+	other.who.id = 9
+	other.who.player_name = "Зритель"
+	other.who.teleport(start + Vector3(WorldData.CELL, 0.0, 0.0))
+	var long_name := "x".repeat(5000)
+	var input := _input(start, Vector3i(8, 2, 8), ["tools:torch", long_name])
+	input[15] = 1.0e9
+	a.take_input(input)
+	_check(a.hands[1].length() <= ServerPlayer.ID_MOST and a.work[1] <= ServerPlayer.WORK_MOST,
+		"a claimed name is cut to an id's length, a work's length to the longest (%d, %.0f)" % [a.hands[1].length(), a.work[1]])
+	var seen: Array = []
+	for b: PackedByteArray in other.flush():
+		var m := Protocol.decode(b)
+		if m[0] == Protocol.PEOPLE:
+			seen.append_array(m[1].filter(func(e: Array) -> bool: return e[0] == a.id))
+	_check(seen.size() == 1 and seen[0][3] == ["", ""], "the others see empty hands, not a torch the bag lacks: %s" % [seen.map(func(e: Array) -> Array: return e[3])])
+	other.leave()
+
+
+## A rise no walk makes is a jump the server counts and charges, said by the client or
+## not; a step up a slope is not (2026-11-27 audit NET-18).
+func _test_unpaid_jump() -> void:
+	var p := _socket_player()
+	var w = p[0].world
+	var a = p[2]
+	var start := Vector3(8.5, 2.0, 8.5) * WorldData.CELL
+	w.set_cell(9, 2, 8, Mat.STONE)
+	a.teleport(start)
+	a.take_input(_input(start, Vector3i(8, 2, 8)))
+	_check(not a.body.jumped, "standing is no jump")
+	a.take_input(_input(Vector3(9.5, 3.0, 8.5) * WorldData.CELL, Vector3i(9, 3, 8)))
+	_check(a.body.jumped and a.position.y > start.y + 0.5 * WorldData.CELL,
+		"up a whole cell without saying it jumped is a jump all the same (%s)" % [a.position / WorldData.CELL])
+
+
+## Mods a server sends cannot break the cells or the reader: past 255 materials the rest
+## are left out and said, not wrapped round into other cells (audit DATA-7); lists nested
+## past Yaml.MAX_DEPTH are an error, not a recursion to the end of the stack (DATA-8).
+func _test_content_limits() -> void:
+	var real: Array = Content._kinds["materials"]
+	var many: Array = real.duplicate()
+	for i in 300:
+		var r: Dictionary = real[-1].duplicate()
+		r.id = "test:many_%d" % i
+		r.hotbar = 0
+		many.append(r)
+	Content._kinds["materials"] = many
+	Mat.refresh()
+	var said := Mat.engine_problems()
+	_check(Mat.COUNT == Mat.MOST and Mat.index("test:many_299") < 0 and Mat.AIR == 0
+		and Array(said).any(func(p: String) -> bool: return p.contains("left out")),
+		"materials past 255 are left out and said: %d, %s" % [Mat.COUNT, said])
+	Content._kinds["materials"] = real
+	Mat.refresh()
+	_check(Mat.engine_problems().is_empty() and Mat.COUNT == real.size(), "the game's own materials are fine")
+	var yaml := Yaml.new()
+	yaml.parse("a: " + "[".repeat(100000), "deep.yaml")
+	_check(yaml.error.contains("nested"),
+		"a flow list nested 100 000 deep is an error: %s" % yaml.error.left(80))
+	var block := ""
+	for i in Yaml.MAX_DEPTH + 5:
+		block += " ".repeat(i * 2) + "k%d:\n" % i
+	block += " ".repeat((Yaml.MAX_DEPTH + 5) * 2) + "v: 1\n"
+	yaml.parse(block, "deep_block.yaml")
+	_check(yaml.error.contains("nested"), "and so is a block mapping: %s" % yaml.error.left(80))
+	_check(yaml.parse("a: [[1, 2], {b: [3]}]\n", "ok.yaml") == {"a": [[1, 2], {"b": [3]}]} and yaml.error == "",
+		"what the content files nest reads as before")
 
 
 ## A trunk holds a body off its bark as it is drawn in 3D (Body._trunk_touched: its rings round its axis, the same
@@ -540,21 +622,17 @@ func _test_commands() -> void:
 	_check(net._fetching("10.0.0.5") == 2 and net._fetching() == 4 and Server._local("127.0.0.1") and not Server._local("10.0.0.5"),
 		"the links taking the mods' files are counted by address too, this machine's apart (FETCHING_PER_ADDRESS)")
 	net.peers.clear()
-	# Another world or other mods are the owner's off a playtest server (WA-015).
-	var main_script := GDScript.new()
-	main_script.source_code = "extends Node\nvar config\nvar playtest_host\n"
-	main_script.reload()
-	var fake: Node = main_script.new()
-	fake.config = Config.new()
-	var tc := TestCommands.new(fake)
-	_check(["world x", "new 5", "new test", "mod on"].all(func(c: String) -> bool:
-		return tc.command(c, Server.ROLE_HOST).contains("owner")),
-		"a host may not change the server's world or mods")
-	_check(not tc.command("world nowhere", Server.ROLE_OWNER).contains("owner"), "its owner may")
-	fake.config.playtest = true
-	_check(not tc.command("world nowhere", Server.ROLE_PLAYER).contains("owner"), "and anyone on a playtest server")
-	tc.free()
-	fake.free()
+	# Another world or other mods, or stopping, are the owner's off a playtest server (WA-015),
+	# decided in the one table with every other command (Server.refusal, audit NET-8).
+	cfg.playtest = false
+	_check(["world x", "new 5", "new test", "mod on", "stop"].all(func(c: String) -> bool:
+		return net.refusal("test", c, Server.ROLE_HOST).contains("owner") and net.command("test " + c, Server.ROLE_HOST).contains("owner")),
+		"a host may not change the server's world or mods, nor stop it")
+	_check(net.refusal("test", "world nowhere", Server.ROLE_OWNER) == "" and net.refusal("test", "bot+", Server.ROLE_HOST) == "",
+		"its owner may; a host gives the rest")
+	cfg.playtest = true
+	_check(net.refusal("test", "world nowhere", Server.ROLE_PLAYER) == "" and net.refusal("test", "stop", Server.ROLE_PLAYER) == "",
+		"and anyone on a playtest server")
 	cfg.playtest = false
 	cfg.take_args(PackedStringArray(["--playtest", "--minutes", "-5", "--bots", "-2"]))
 	_check(cfg.playtest and cfg.minutes == 0 and cfg.bots == 0, "a playtest server's numbers from the command line are never below 0")

@@ -120,6 +120,7 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 		a.link.requests.chatted.connect(_on_chat.bind(a.key))
 		a.link.requests.team_chatted.connect(_on_team_chat.bind(a.key))
 		if record.is_empty():
+			a.came_at = _now()
 			a.link.who.start_bag()
 			a.link.who.teleport(world_info.spawn)
 		else:

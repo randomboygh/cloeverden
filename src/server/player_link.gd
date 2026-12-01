@@ -577,7 +577,8 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 			persons.append(person)
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0)
-		var e := [p.id, pp, p.facing, p.hands.duplicate(), p.active, flags, p.work[0], p.work[1], p.work[2], p.work[3],
+		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
+		var e := [p.id, pp, p.facing, p.in_hands().duplicate(), p.active, flags, p.work[0], p.work[1], p.work[2], p.work[3],
 			p.line, p.riding, Gestures.now_of(p, now)]
 		if _people.get(p.id) != e:
 			_people[p.id] = e

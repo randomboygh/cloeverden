@@ -87,8 +87,9 @@ func _forget(a: Account, note := "") -> void:
 		# Its record as it is now goes into the next snapshot, written with the world
 		# then: a thing moved between a chest and the bag is saved in one of them, never
 		# both or neither; no save per leave (ServerStore.leave, audit NET-4).
-		store.leave(a)
+		store.leave(a, keeps(a))
 	accounts.erase(a.key)
+	_hashes.erase(a.key)
 	if a.peer != null:
 		a.peer.account = null
 		a.peer = null
@@ -96,6 +97,16 @@ func _forget(a: Account, note := "") -> void:
 	_say("%s (%d): the character left the world" % [a.name, a.id])
 	if note != "" and not stopping:
 		_note(a.id, note, [a.name])
+
+## Whether the world saves the record of `a` (ServerStore.save): not a bot's, nor one of
+## a player new to the world who has been in it less than NEWCOMER_KEPT seconds and is
+## in no team and has claimed no land (2026-11-27 audit NET-17).
+func keeps(a: Account) -> bool:
+	if a.bot:
+		return false
+	if a.came_at < 0.0 or _now() - a.came_at >= newcomer_kept:
+		return true
+	return session.teams.team_of(a.id) != 0 or session.territory.used(a.id) > 0
 
 ## Sends `bytes` to `peer`; false when it is not sent. A connection that cannot take it
 ## (its buffer full: a link too slow, or a peer that reads nothing) has lost a part of
