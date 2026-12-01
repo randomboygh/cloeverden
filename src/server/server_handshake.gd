@@ -17,6 +17,9 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 		return
 	if open and _mods_asked(peer, msg):
 		return
+	if msg.size() == 2 and msg[0] == Protocol.PING:
+		# Only to be heard (Peer.heard_at).
+		return
 	if msg.size() == 2 and msg[0] == Protocol.BYE:
 		peer.account.linger = linger_of(peer.account)
 		if open:
@@ -33,11 +36,12 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 	link.requests.may_author = may_author(peer.account.key)
 	var reply: Variant = link.handle_msg(msg)
 	if reply is PackedByteArray and open:
-		# What the request changed goes before its reply; the zone's chunks wait for the
-		# frame's flush (audit NET-3).
-		for b in link.flush(false):
-			peer.ws.put_packet(b)
-		peer.ws.put_packet(reply)
+		# What the request changed goes before its reply; the world's stream and the
+		# zone's chunks wait for the frame's flush (audit NET-1, NET-3).
+		for b in link.flush(0):
+			if not _put(peer, b):
+				return
+		_put(peer, reply)
 
 ## The first message must be a HELLO request; the player is let in or refused.
 func _hello(peer: Peer, bytes: PackedByteArray) -> void:
@@ -146,9 +150,12 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 	welcome.merge(world_info)
 	if session != null and session.rules != null:
 		a.link.rules(session.rules.to_dict())
-	peer.ws.put_packet(Protocol.encode(Protocol.reply(seq, welcome)))
-	for b in a.link.flush():
-		peer.ws.put_packet(b)
+	peer.heard_at = _now()
+	if not _put(peer, Protocol.encode(Protocol.reply(seq, welcome))):
+		return
+	for b in a.link.flush(stream_room):
+		if not _put(peer, b):
+			return
 
 ## Why the HELLO with `args` from `address` is refused, "" when it is not.
 func _refusal(args: Array, address := "") -> String:

@@ -113,6 +113,8 @@ var _born := []
 ## The animals left out of a snapshot for being beyond the player's zone (_far), by id: told
 ## when they come within it, even standing still.
 var _far_ones := {}
+## The bytes the world's stream may still take in this flush (flush's `room`, -1 no limit).
+var _room := -1
 
 
 func _init(s) -> void:
@@ -306,10 +308,13 @@ func drop_events() -> void:
 
 ## The events for the client since the last flush: the state noted as changed first,
 ## then what the rules told meanwhile (a teleport after a death undone, a line after
-## the bag it speaks of). Without `stream` (after a request, before its reply: what the
-## request changed goes first) the zone is not searched for chunks to send or forget:
-## the frame's flush does that (audit NET-3).
-func flush(stream := true) -> Array[PackedByteArray]:
+## the bag it speaks of). `room` is the bytes the world's stream may take (new chunks,
+## the snapshots of the animals and of the people), -1 no limit; with none (0: after a
+## request, before its reply, and a socket too full to take more) only what changed
+## goes, the zone is not searched for chunks to send or forget (audit NET-3), and the
+## stream goes on where it stopped once it has room (Server.flush, audit NET-1).
+func flush(room := -1) -> Array[PackedByteArray]:
+	_room = room
 	var out: Array[PackedByteArray] = []
 	if _you:
 		_you = false
@@ -379,7 +384,7 @@ func flush(stream := true) -> Array[PackedByteArray]:
 		_snapped.clear()
 		_snap_all = true
 	if send_world:
-		_world_events(out, stream)
+		_world_events(out)
 	# Over the loop the client's world is the server's: only which chunks to draw again.
 	for key: Vector2i in _cracks:
 		if not send_world:
@@ -395,12 +400,12 @@ func flush(stream := true) -> Array[PackedByteArray]:
 	_drops.clear()
 	out.append_array(outbox)
 	outbox = []
-	if snap_every <= 0.0 or _snap_sent < 0.0 or now - _snap_sent >= snap_every:
+	if room != 0 and (snap_every <= 0.0 or _snap_sent < 0.0 or now - _snap_sent >= snap_every):
 		_snap_sent = now
 		var snap := _snap()
 		if not snap.is_empty():
 			out.append(_event(Protocol.SNAP, snap))
-	if people_every <= 0.0 or _people_sent < 0.0 or now - _people_sent >= people_every:
+	if room != 0 and (people_every <= 0.0 or _people_sent < 0.0 or now - _people_sent >= people_every):
 		_people_sent = now
 		_people_events(out)
 	if mates_every <= 0.0 or _mates_sent < 0.0 or now - _mates_sent >= mates_every:
@@ -428,7 +433,7 @@ func _cracks_after(out: Array[PackedByteArray], key: Vector2i) -> void:
 ## The client's copy of the world: the cells changed in the chunks it holds, the chunks
 ## within the zone its screen needs (Session.reach_for) of the body it lacks (nearest first, CHUNKS_PER_FLUSH a flush)
 ## or whose looks changed, and the chunks it holds beyond its drop range.
-func _world_events(out: Array[PackedByteArray], stream := true) -> void:
+func _world_events(out: Array[PackedByteArray]) -> void:
 	var cells := []
 	for cell: Vector3i in _cells:
 		if _sent.has(WorldData.chunk_key(cell.x, cell.z)):
@@ -451,13 +456,14 @@ func _world_events(out: Array[PackedByteArray], stream := true) -> void:
 	var at: Vector3 = who.position
 	var home := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
 	var n := 0
-	for key: Vector2i in _again:
+	for key: Vector2i in _again.keys():
+		if not _streams():
+			break
+		_again.erase(key)
 		if _sent.has(key) and gen.stage_of(key) >= WorldGen.SHAPED:
-			out.append(_event(Protocol.CHUNK, _packed(key)))
-			_cracks_after(out, key)
+			_chunk(out, key)
 			n += 1
-	_again.clear()
-	if not stream:
+	if _room == 0:
 		return
 	# As far as this player's screen needs (Session.reach_for), not every player's.
 	var reach := Session.reach_for(who.view_half)
@@ -472,20 +478,19 @@ func _world_events(out: Array[PackedByteArray], stream := true) -> void:
 				homes.append(key)
 	for h: Vector2i in homes:
 		for r in range(0, reach + 1):
-			if n >= CHUNKS_PER_FLUSH:
+			if n >= CHUNKS_PER_FLUSH or not _streams():
 				break
 			for dz in range(-r, r + 1):
 				# Only the ring's border: its whole rows at the top and bottom, its two
 				# ends in between (8r cells, not the (2r+1)² square, audit NET-3).
 				var dxs: Array = range(-r, r + 1) if absi(dz) == r else [-r, r]
 				for dx: int in dxs:
-					if n >= CHUNKS_PER_FLUSH:
+					if n >= CHUNKS_PER_FLUSH or not _streams():
 						break
 					var key := Vector2i(h.x + dx, h.y + dz)
 					if _sent.has(key) or gen.stage_of(key) < WorldGen.SHAPED:
 						continue
-					out.append(_event(Protocol.CHUNK, _packed(key)))
-					_cracks_after(out, key)
+					_chunk(out, key)
 					_sent[key] = true
 					n += 1
 	for key: Vector2i in _sent.keys():
@@ -497,6 +502,20 @@ func _world_events(out: Array[PackedByteArray], stream := true) -> void:
 		if not near:
 			_sent.erase(key)
 			out.append(_event(Protocol.FORGET, [key]))
+
+
+## Whether the world's stream has room for more this flush (flush's `room`).
+func _streams() -> bool:
+	return _room != 0
+
+
+## Chunk `key` and its cracks for the client, its bytes taken from the stream's room.
+func _chunk(out: Array[PackedByteArray], key: Vector2i) -> void:
+	var b := _event(Protocol.CHUNK, _packed(key))
+	out.append(b)
+	if _room > 0:
+		_room = maxi(0, _room - b.size())
+	_cracks_after(out, key)
 
 
 ## The first respawn point of the player lying dead (the world is made there,

@@ -9,7 +9,7 @@ func kick(a: Account, why: String, code := CLOSE_KICKED, note := "[the_host_disc
 	flag(a, "kick", why, 2)
 	_note(a.id, note, [a.name])
 	if a.peer != null:
-		a.peer.ws.put_packet(Protocol.encode(Protocol.event(Protocol.KICK, [why])))
+		_put(a.peer, Protocol.encode(Protocol.event(Protocol.KICK, [why])))
 		a.peer.close_after(code, why)
 		a.peer.account = null
 		a.peer = null
@@ -96,3 +96,25 @@ func _forget(a: Account, note := "") -> void:
 	_say("%s (%d): the character left the world" % [a.name, a.id])
 	if note != "" and not stopping:
 		_note(a.id, note, [a.name])
+
+## Sends `bytes` to `peer`; false when it is not sent. A connection that cannot take it
+## (its buffer full: a link too slow, or a peer that reads nothing) has lost a part of
+## the world for good, so it is closed (CLOSE_SLOW) and its game joins again, which brings
+## everything (2026-11-27 audit NET-1).
+func _put(peer: Peer, bytes: PackedByteArray) -> bool:
+	if peer.close_code != 0 and peer.close_in <= 0:
+		return false
+	var err := ERR_OUT_OF_MEMORY
+	if peer.ws.get_current_outbound_buffered_amount() + bytes.size() <= peer.room:
+		err = peer.ws.put_packet(bytes)
+	if err == OK:
+		return true
+	if peer.close_code == 0:
+		var a := peer.account
+		flag(a, "slow", "the connection could not take a frame of %d bytes (%d waiting): closed" \
+			% [bytes.size(), peer.ws.get_current_outbound_buffered_amount()], 1)
+		if a != null:
+			_say("%s (%d): connection too slow, closed" % [a.name, a.id])
+		peer.close_now(CLOSE_SLOW, "[connection_too_slow]")
+	return false
+

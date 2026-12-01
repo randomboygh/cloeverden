@@ -47,6 +47,17 @@ const MATES_EVERY := 0.5
 ## client sends only small messages: a bigger one is not taken).
 const BUFFER := 4 << 20
 const INBOUND := 256 << 10
+## Frames a connection may have queued going out: a join tells every animal one by one,
+## so far more than a frame's worth (a frame refused is a connection too slow, _put).
+const QUEUED_MAX := 1 << 15
+## Bytes waiting to go out to a player above which the world is not streamed to them
+## (new chunks, the animals' and the people's snapshots wait): a phone on mobile data
+## takes the chunks at the pace its link carries, and what changed is not stuck behind
+## them (2026-11-27 audit NET-1).
+const STREAM_ROOM := 256 << 10
+## Seconds a close asked for may take before the socket is dropped without one (a peer
+## that reads nothing never answers it).
+const CLOSE_GRACE := 3.0
 ## Connections that have not said hello yet, at most, and from one address at most. All
 ## of a tunnel's come from this machine, so its own address has no limit of its own (a few
 ## silent sockets would shut every newcomer out: 2026-11-27 audit NET-2); once PENDING_MAX
@@ -104,8 +115,11 @@ const CLOSE_STOP := 1001
 const CLOSE_REFUSED := 4000
 const CLOSE_KICKED := 4001
 const CLOSE_ELSEWHERE := 4002
-## 4003: put out for sending far more than a client does.
+## 4003: put out for sending far more than a client does; 4004 heard nothing from for
+## Protocol.DEAD_AFTER seconds; 4005 too slow to take what is sent (Protocol's codes).
 const CLOSE_FLOOD := 4003
+const CLOSE_SILENT := Protocol.CLOSE_SILENT
+const CLOSE_SLOW := Protocol.CLOSE_SLOW
 
 ## Polls a close waits after the last message sent, so the message goes first: a close
 ## frame goes before the data queued (wslay sends control frames first).
@@ -134,6 +148,12 @@ class Peer extends RefCounted:
 	var fetched_at := 0.0
 	## The mods' files it asked for (ContentHost.Feed), null until it asks.
 	var feed: ContentHost.Feed
+	## When it last sent anything (Protocol.DEAD_AFTER), and when its close was asked
+	## (CLOSE_GRACE; -1 none).
+	var heard_at := 0.0
+	var closing_at := -1.0
+	## Bytes it may have waiting to go out (BUFFER; a test makes it small).
+	var room := BUFFER
 
 	## Closes the socket after what was sent went out.
 	func close_after(code: int, reason: String) -> void:
@@ -141,6 +161,15 @@ class Peer extends RefCounted:
 			close_code = code
 			close_reason = reason
 			close_in = CLOSE_AFTER
+
+	## Closes the socket now: what waits to go out does not go first (a close frame goes
+	## before it), nothing more is sent.
+	func close_now(code: int, reason: String) -> void:
+		if close_code == 0:
+			close_code = code
+			close_reason = reason
+			close_in = 0
+			ws.close(code, reason)
 
 
 ## A player known to the server: their key, their character (the link) and the
@@ -204,6 +233,11 @@ var _pruned_at := -INF
 var _new_at: Array[float] = []
 ## The rules of play the players were last told (flush).
 var _rules_sent := {}
+## Seconds of silence a player's connection is taken for dead after, and the bytes
+## waiting above which the world is not streamed (Protocol.DEAD_AFTER, STREAM_ROOM; a
+## test makes them small).
+var dead_after := Protocol.DEAD_AFTER
+var stream_room := STREAM_ROOM
 
 
 func _init(s, cfg: Config, info: Dictionary) -> void:
@@ -294,3 +328,4 @@ func _say(text: String) -> void:
 
 static func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
+

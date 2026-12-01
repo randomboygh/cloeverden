@@ -6,11 +6,15 @@ extends RefCounted
 ## sent before waits in a queue) and tells how the connection stands: `opened`, then
 ## `closed` with the code and the words the server closed with (Server's codes; -1 and
 ## "" when the connection was lost or the server is not there). A client over a socket
-## gets a request's reply later, through `Reply.then`.
+## gets a request's reply later, through `Reply.then`. Once `watching` (the welcome
+## came), it says PING when it has sent nothing for Protocol.PING_EVERY seconds, and takes
+## the connection for lost when it hears nothing for Protocol.DEAD_AFTER (2026-11-27 audit
+## NET-14).
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const Content := preload("res://src/shared/content/content.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 
 ## Bytes a frame may hold each way (the chunks of С3.2 are large).
 const BUFFER := 4 << 20
@@ -34,6 +38,14 @@ var _open := false
 ## Polls left before the close asked by leave (the goodbye goes first: a close frame
 ## would go before the data queued).
 var _close_in := -1
+## The server welcomed the player: the socket pings and watches for silence. When it
+## last sent and last heard anything (Time.get_ticks_msec), and the seconds those wait
+## (Protocol's; a test makes them small).
+var watching := false
+var ping_every := Protocol.PING_EVERY
+var dead_after := Protocol.DEAD_AFTER
+var _sent_at := 0
+var _heard_at := 0
 
 
 func _init() -> void:
@@ -70,9 +82,21 @@ func poll() -> void:
 			ws.put_packet(b)
 		_queue.clear()
 		opened.emit()
+	var now := Time.get_ticks_msec()
 	# What came before a close (a refusal's reply) is still read after it.
 	while ws.get_available_packet_count() > 0:
+		_heard_at = now
 		net.receive(ws.get_packet())
+	if watching and _open and _close_in < 0 and not ended:
+		if now - _heard_at > dead_after * 1000.0:
+			# The server is not there any more (or this side was away): lost, as a
+			# connection the browser saw drop.
+			Journal.warn("net", "nothing heard from the server for %d s: the connection is taken for lost" % int((now - _heard_at) / 1000.0))
+			ws.close()
+			_lost()
+			return
+		if now - _sent_at > ping_every * 1000.0:
+			net.send(Protocol.PING, [])
 	if _close_in >= 0 and state == WebSocketPeer.STATE_OPEN:
 		_close_in -= 1
 		if _close_in < 0:
@@ -86,6 +110,22 @@ func poll() -> void:
 			closed.emit(close_code, close_reason)
 
 
+## The connection is given up without waiting for the socket to close: `closed` with -1.
+func _lost() -> void:
+	_open = false
+	ended = true
+	close_code = -1
+	close_reason = ""
+	closed.emit(close_code, close_reason)
+
+
+## Starts watching (see watching) from now: the welcome came.
+func watch() -> void:
+	watching = true
+	_heard_at = Time.get_ticks_msec()
+	_sent_at = _heard_at
+
+
 ## Says goodbye (Protocol.BYE) and closes, a few polls later.
 func leave() -> void:
 	if _open and _close_in < 0:
@@ -94,6 +134,7 @@ func leave() -> void:
 
 
 func _transport(bytes: PackedByteArray) -> Variant:
+	_sent_at = Time.get_ticks_msec()
 	if _open:
 		ws.put_packet(bytes)
 	else:
