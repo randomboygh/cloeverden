@@ -432,7 +432,10 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## tests/unit
 
-- `tests/unit/actions_test.gd`: What the hands do to the world: felling, digging and building, the action in front, placed things.
+- `tests/unit/actions_doors_test.gd`: Doors and windows: openings, the best turn, moving openings, a door in a room and only in walls.
+- `tests/unit/actions_placed_test.gd`: Things placed on cells: placing, stairs, lights, stations' flags, recipes' fields, furniture.
+- `tests/unit/actions_test.gd`: What the hands do to the world: felling, the action in front and a tap's choice, gathering, digging and building, lava, the start camp, a snowman melting, dye sources.
+- `tests/unit/actions_water_test.gd`: The hands and water: holding water, drinking, the sea's water, bushes by water, the rain catcher and the well.
 - `tests/unit/balance_test.gd`: The limits the game's balance keeps within (docs/balance/GAME_BALANCE_DESIGN.md, section «Автоматические проверки»), read off the data of the mods and the rules' own formulas, so a tool, a tree, a…
 - `tests/unit/boat_test.gd`: Rafts and boats (WorldActions part actions_boat.gd, Vessels, Body.vessel): a vessel in the hand is launched on the water in front and rowed, afloat it keeps to the water at its pace, a second boards…
 - `tests/unit/body_test.gd`: The body on the cells: raycast, walking, water and bogs, slopes, steps, the test ground, pits.
@@ -451,7 +454,8 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/lang_test.gd`: The languages (Lang, decisions 183, 186): every phrase a key, the server's lines with values put together in the reader's language, the languages read from the lang files, English with no language…
 - `tests/unit/mesher_test.gd`: The chunk meshes: cells, slopes and cut caps.
 - `tests/unit/mod_files_test.gd`: The mods' files a server gives its players (decision 189): the list of a set and its hash (ModFiles), the server's side (ContentHost) and the game's (ModFetch, ModCache) over a wire inside the test,…
-- `tests/unit/net_test.gd`: The protocol between the client and the server (plan/architecture/server.md): the shape of a message on the wire, the requests of a player done by the rules on the server's side through the loop of…
+- `tests/unit/net_requests_test.gd`: A player's requests done by the rules on the server's side through the loop of single player (LocalHost), in parts run in order on one session: the events of their state back (PlayerLink), a request…
+- `tests/unit/net_test.gd`: The protocol between the client and the server (plan/architecture/server.md): the shape of a message on the wire, the server list, the remote copies (workshop, cells, felled trees), the playtest page…
 - `tests/unit/placed_index_test.gd`: The index of the things set down (Placed: `_at`, `_chunks`, `fires`, `beds`, `seated`, GAME-2): after things come and go (set down, taken up, moved, burnt down, fallen apart, a save read back, the…
 - `tests/unit/plans_test.gd`: The blueprint (Plans): its shapes, drawing and taking off the ghost, building it cell by cell from the bag with the action button, and its save.
 - `tests/unit/properties_test.gd`: Generated tests: many random cases from fixed seeds, each checked against what must always hold, so a case the hand-written tests never thought of is still met.
@@ -461,11 +465,18 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/shapes_test.gd`: The slopes of natural ground (curved patches, corners going down two levels, corners cut half a cell along each side) against the rules written out one cell at a time.
 - `tests/unit/signs_test.gd`: Signs (decision 183): set down, written, turned and saved; the text cut to the sign's lines and letters and made safe; a board hangs only on a wall, its back to it; taken up, a sign keeps its words…
 - `tests/unit/skills_test.gd`: The skills (decision 164): the levels the points make, what a level does to the time of the work, the points useful work gives (and work undone does not), the recipe made over and over, the save, a…
+- `tests/unit/sound_test.gd`: Sound and music on the client.
 - `tests/unit/store_test.gd`: Saving and loading a world and its chunks.
 - `tests/unit/territory_test.gd`: Teams and territory (plan/design/territory-pvp.md): who is in a team, how one joins, leaves and is put out, what the save keeps, and the requests of two players on one server.
 - `tests/unit/test_case.gd`: What every unit test file under tests/unit/ extends: the scripts under test as consts, `_check`, and the helpers more than one file needs.
 - `tests/unit/ui_test.gd`: The interface's own pieces, built headless: the UI kit (src/client/ui/kit/: a button that asks first, rows «name ‹ value ›», a window, a strip of cells), and «Витрина интерфейса» (ui_gallery.gd),…
-- `tests/unit/view_test.gd`: The client view: the pixel view, sprite sheets, tracks, the level cut, sound and the camera's smooth turn.
+- `tests/unit/view_build_test.gd`: The build view: the plan ghost's bodies and what a blueprint still needs.
+- `tests/unit/view_camera_test.gd`: The camera: its smooth turn, the first-person view and its drift.
+- `tests/unit/view_creatures_test.gd`: The creatures' view: the drawn animals' states, a flinch when hit.
+- `tests/unit/view_effects_test.gd`: The view's effects: fire shadows, glow and window lights, two-faced cut walls, small effects, hot ground and the sun rays.
+- `tests/unit/view_sprites_test.gd`: The character's sprite sheet: its layers, looks and dyes, eating, reach and gestures.
+- `tests/unit/view_test.gd`: The client view: the pixel view, tracks, the level cut, light maps, the edge haze, auto quality and the global textures.
+- `tests/unit/view_trees_test.gd`: The trees' view: tree, bush and sapling volumes, their seasons and regrowth, the fitted looks.
 - `tests/unit/wildlife_test.gd`: The animals: who fears whom, how they come, wander, flee and hunt, flocks and birds.
 
 ## tools/art

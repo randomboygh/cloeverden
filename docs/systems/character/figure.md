@@ -166,7 +166,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `figure_preview.gdshader`): the pictures are drawn in the default look's colours, and `Figure.paint` sets
   pairs of whole sRGB colours to swap (the skin's three, the hair's three, the iris, and stubble, freckle,
   blush and scar made of them, `Figure.MADE`). No other picture of the figure, the clothes or the tools held
-  may use those colours (`view_test`). The sheet is not recoloured on the CPU: 475 thousand pixels a layer
+  may use those colours (`view_sprites_test`). The sheet is not recoloured on the CPU: 475 thousand pixels a layer
   take seconds on a phone. The «Персонаж» tab (`character_page.gd`) has a row for each.
 - Body forms (PR 3b; no sex is picked, every form is for everyone): the looks' `build` (thin: arms a pixel
   wide; normal; stocky: the torso two pixels wider, the arms and the hanging hands a pixel further out) and

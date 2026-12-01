@@ -103,4 +103,4 @@ than `DROP` after leaving, no players — nothing to do; `saved`: a session save
 one, the teams only on a server, a pre-placing save gets its chest back on both, a new world its camp);
 `tests/save_test.gd` (the server node under the root
 and leaves with the scene); `tests/unit/body_test.gd` (the things' shapes read by the session from models
-match the models); `tests/unit/net_test.gd` (copies through the loop).
+match the models); `tests/unit/net_requests_test.gd` (copies through the loop).

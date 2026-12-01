@@ -113,7 +113,7 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 | content data, recipes, stations, tools, materials, hands | + `validate`, `report`, `balance` (regenerate with `tools/content_report.gd`, `tools/balance_report.gd`, no `--check`), `progress_hunting`, `progress_metal`, `progress_other` |
 | world, generator, chunks, meshes, every frame | `run_tests -- generation mesher chunk_job shapes store`, `frame_test` (CI) |
 | saves | `save_test` |
-| network, server, protocol | `run_tests -- net session`, `server_test` |
+| network, server, protocol | `run_tests -- net net_requests session`, `server_test` |
 
 `tests/run_all.sh [parse validate report balance run_tests save_test progress_hunting progress_metal
 progress_other server_test frame_test]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:

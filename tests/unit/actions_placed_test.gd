@@ -1,0 +1,557 @@
+extends "res://tests/unit/test_case.gd"
+## Things placed on cells: placing, stairs, lights, stations' flags, recipes' fields, furniture.
+
+
+## One acting with a body, which walks into doors (Placed.walk_open).
+class Walker extends Who:
+	var body
+
+
+## Land that keeps its doors from everyone (Placed.walk_open asks Territory.may).
+class NoDoors:
+	func may(_who, _c: Vector3i, action: String) -> bool:
+		return action != "doors"
+
+
+func run() -> void:
+	_test_placed()
+	_test_stairs_placed()
+	_test_lights()
+	_test_station_flags()
+	_test_recipe_fields()
+	_test_furniture()
+
+
+func _test_stairs_placed() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var who := Who.new()
+	who.position = Vector3(10.5, 1.0, 12.5) * WorldData.CELL
+	who.inventory.add("tools:stairs", 3)
+	_check(placed.put_from_bag(who, "tools:stairs", -1, 40), "stairs are set down from the bag")
+	var first: Dictionary = placed.things[-1]
+	_check(first.cell == Vector3i(10, 1, 11) and first.turn == 0 and w.blockers.get(first.cell) is Array
+		and is_equal_approx(w.blocker_part(10, 1, 11, 0.0, 1.0, 0.6, 1.0), 0.5) and is_equal_approx(w.blocker_top(10, 1, 11), 1.0),
+		"in the cell in front, rising away to the north: the near step half a cell, the far one whole: %s" % [first])
+	who.position = Vector3(10.5, 2.0, 11.5) * WorldData.CELL
+	_check(placed.put_from_bag(who, "tools:stairs", -1, 40) and placed.things[-1].cell == Vector3i(10, 2, 10),
+		"standing on them, the next stairs go a level up over air")
+	who.position = Vector3(20.5, 1.0, 20.5) * WorldData.CELL
+	who.facing = Vector2i(1, 0)
+	_check(placed.put_from_bag(who, "tools:stairs", -1, 40) and placed.things[-1].turn == 1 and placed.things[-1].cell == Vector3i(21, 1, 20)
+		and is_equal_approx(w.blocker_part(21, 1, 20, 0.0, 0.4, 0.0, 1.0), 0.5),
+		"looking east, the stairs rise to the east, their low step to the west")
+	_check(placed.take_up(who, placed.things[-1]) and not w.blockers.has(Vector3i(21, 1, 20)), "taken up, their cell is free")
+	who.inventory.add("tools:chest", 1)
+	_check(placed.put_from_bag(who, "tools:chest", -1, 40) and placed.things[-1].turn == 1
+		and Placed.record(placed.things[-1]).turn == 1 and placed.cells_of(placed.things[-1]).size() == 4,
+		"a chest set down looking east is turned to face west, and keeps its turn in the save")
+	_check(placed.take_up(who, placed.things[-1]) and placed.put_from_bag(who, "tools:chest", -1, 40, 2) and placed.things[-1].turn == 2,
+		"set down with the camera turned to look south, it faces the camera, not the player")
+	_check(Placed.faces_view("tools:chest") and Placed.faces_view("tools:workbench") and not Placed.faces_view("tools:door")
+		and not Placed.faces_view("tools:stairs") and not Placed.faces_view("tools:window"),
+		"stations and chests face the camera, doors, windows and stairs the player")
+	# A door in a gap two cells tall, set down looking north: shut, its leaf along the
+	# north edge; a tap opens it to stand along the west edge, another shuts it.
+	for y in range(1, 4):
+		for x in [29, 31]:
+			w.set_cell(x, y, 20, Mat.STONE)
+	w.set_cell(30, 3, 20, Mat.STONE)
+	who.facing = Vector2i(0, -1)
+	who.position = Vector3(30.5, 1.0, 21.5) * WorldData.CELL
+	who.inventory.add("tools:door", 1)
+	_check(placed.put_from_bag(who, "tools:door", -1, 40), "a door is set into a gap two cells tall")
+	var door: Dictionary = placed.things[-1]
+	_check(door.cell == Vector3i(30, 1, 20) and Placed.is_door(door) and not door.open
+		and w.blocker_part(30, 1, 20, 0.0, 1.0, 0.4, 0.6) > 0.0 and w.blocker_part(30, 2, 20, 0.0, 1.0, 0.4, 0.6) > 0.0
+		and is_equal_approx(w.blocker_part(30, 1, 20, 0.0, 1.0, 0.0, 0.3), 0.0)
+		and is_equal_approx(w.blocker_part(30, 1, 20, 0.0, 1.0, 0.75, 1.0), 0.0),
+		"shut, it closes the gap in the middle of the wall's depth, two cells high: %s" % [door])
+	_check(not _walks_north(w, Vector3(30.5, 1.0, 21.5), 19.5), "shut, a body walking north stops at it")
+	who.position = Vector3(30.5, 1.0, 20.5) * WorldData.CELL
+	_check(placed.swing(who, door) and door.open and Placed.record(door).open and not w.blockers.has(door.cell),
+		"a tap opens it even standing in the doorway: open, it is solid nowhere")
+	_check(_walks_north(w, Vector3(30.5, 1.0, 20.5), 19.5) and _walks_north(w, Vector3(30.5, 1.0, 21.5), 19.5),
+		"from the doorway and from before it, a body walks through")
+	who.position = Vector3(30.5, 1.0, 20.5) * WorldData.CELL
+	_check(placed.swing(who, door) and not door.open, "and shuts it again")
+	# Walked into, a shut door opens by itself (Placed.walk_open, user 2026-11-27): the body
+	# stops short at it, the server opens it and the body walks on through; where the land
+	# keeps its doors from the one walking, or the point is far from them, it stays shut.
+	var walker := Walker.new()
+	walker.body = Body.new()
+	walker.body.world = w
+	walker.body.on_ground = true
+	walker.body.move_input = Vector2(0.0, -1.0)
+	var at := Vector3(30.5, 1.0, 21.5) * WorldData.CELL
+	for i in 30:
+		at = walker.body.step(at, 1.0 / 60.0, false)
+	walker.position = at
+	_check(walker.body.bumped.is_finite() and not door.open, "walking north, the body stops short at the shut door")
+	placed.territory = NoDoors.new()
+	_check(not placed.walk_open(walker) and not door.open, "where the land keeps its doors from the walker, it stays shut")
+	placed.territory = null
+	walker.position = at + Vector3(0.0, 0.0, 4.0) * WorldData.CELL
+	_check(not placed.walk_open(walker) and not door.open, "a point told far from the body opens nothing")
+	walker.position = at
+	_check(placed.walk_open(walker) and door.open and not w.blockers.has(door.cell), "walked into, it opens")
+	_check(not placed.walk_open(walker) and door.open, "open, walking into it again changes nothing")
+	_check(_walks_north(w, Vector3(30.5, 1.0, 21.5), 19.5), "and the body walks on through")
+	who.position = Vector3(30.5, 1.0, 21.5) * WorldData.CELL
+	_check(placed.swing(who, door) and not door.open, "a tap shuts it, and it stays shut until walked into again")
+	# A wreath held in the hand is hung on the door at a tap, not swung (Placed.hang_wreath); the door
+	# keeps it in the save, holds one, and gives it back with itself when taken up.
+	who.inventory.add("tools:door_wreath", 1)
+	who.item = "tools:door_wreath"
+	_check(placed.swing(who, door) and who.inventory.count("tools:door_wreath") == 0, "a tap with a wreath in the hand hangs it on the door")
+	door = placed.things.filter(func(t: Dictionary) -> bool: return t.cell == Vector3i(30, 1, 20))[0]
+	_check(door.get("wreath", "") == "tools:door_wreath" and not door.open and Placed.record(door).get("wreath", "") == "tools:door_wreath",
+		"the door is still shut, and its record keeps the wreath: %s" % [Placed.record(door)])
+	who.inventory.add("tools:door_wreath", 1)
+	_check(placed.swing(who, door) and door.open and who.inventory.count("tools:door_wreath") == 1, "with a wreath on it, a second one is not hung: the door opens")
+	_check(placed.swing(who, door) and not door.open, "and shuts")
+	who.item = ""
+	who.inventory.add("tools:window", 1)
+	who.position = Vector3(30.5, 1.0, 22.5) * WorldData.CELL
+	_check(placed.put_from_bag(who, "tools:window", -1, 40) and placed.things[-1].cell != door.cell and Placed.is_part(placed.things[-1]),
+		"a window is set down too, and taken up at a tap")
+	# Taken up into a bag with one free slot, the door takes it and its wreath is laid at
+	# the feet, not lost (GAME-6).
+	who.inventory.remove("tools:door_wreath", 99)
+	var inv = who.inventory
+	var free_left := false
+	for i in inv.slots.size():
+		if inv.slots[i] == null:
+			if free_left:
+				inv.slots[i] = Inventory.stack("resources:dirt", 1)
+			free_left = true
+	who.laid.clear()
+	who.position = Vector3(30.5, 1.0, 21.5) * WorldData.CELL
+	_check(placed.take_up(who, door) and inv.count("tools:door") == 1 and inv.count("tools:door_wreath") == 0
+		and who.laid == [["tools:door_wreath", 1]],
+		"a door taken up into the last free slot leaves its wreath at the feet: %s" % [who.laid])
+
+
+## The rules of placed things and crafting run without the client: a workbench put
+## down from the bag is solid and lets a stone axe be made near it, and a campfire is
+## solid, burns only the one in its very middle, is put out, lit again for a branch and
+## destroyed.
+func _test_placed() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var placed := Placed.new()
+	placed.world = w
+	var who := Who.new()
+	who.position = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	who.inventory.add("tools:workbench", 1)
+	_check(not placed.put_from_bag(who, "tools:workbench", -1, 1), "nothing is placed above the level cut")
+	_check(placed.put_from_bag(who, "tools:workbench", -1, 40) and placed.things.size() == 1
+		and who.inventory.count("tools:workbench") == 0, "a workbench is placed from the bag")
+	var bench: Vector3i = placed.things[0].cell
+	_check(bench.y == 2 and bench.z < 12 and w.blockers.has(bench), "in front of the one who placed it, and solid")
+	var shop := Workshop.new(who, placed, Rules.new())
+	var axe := Crafting.get_recipe("tools:stone_axe")
+	for id in ["resources:flint", "materials:cord"]:
+		who.inventory.add(id, 1)
+	who.inventory.add("resources:branch", 2)
+	_check(shop.start(axe) == 1, "a stone axe is started by the workbench")
+	who.position = Vector3(40.5, 2.0, 40.5) * WorldData.CELL
+	shop.update(axe.time + 1.0)
+	_check(who.inventory.count("tools:stone_axe") == 0 and shop.waiting(), "away from the workbench the work waits")
+	who.position = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	shop.update(axe.time + 1.0)
+	_check(who.inventory.count("tools:stone_axe") == 1 and who.said.any(func(x: String) -> bool: return Lang.t(x) == "Done: Stone axe"), "near it the axe is made")
+	for id in ["resources:flint", "materials:cord"]:
+		who.inventory.add(id, 1)
+	who.inventory.add("resources:branch", 2)
+	var quick := Workshop.new(who, placed, Rules.of({"instant_craft": true}))
+	_check(quick.start(axe) == 1, "another axe is started")
+	quick.update(0.01)
+	_check(who.inventory.count("tools:stone_axe") == 2, "with instant crafting it is made in a frame")
+	placed.read_footprints()
+	var fire := placed.put(Placed.CAMPFIRE, Vector3i(20, 2, 20))
+	_check(placed.stations_near(Placed.center(fire), 1.0).has(Placed.CAMPFIRE), "a campfire that burns is a station")
+	var cook := Survivor.new()
+	cook.world = w
+	cook.clock = Clock.new()
+	cook.body = Body.new()
+	cook.body.world = w
+	cook.placed = placed
+	cook.at = Vector3(18.0, 2.0, 21.0) * WorldData.CELL
+	cook.update(0.5)
+	_check(cook.vitals.health == Vitals.MAX, "standing away from a campfire does not burn")
+	cook.body.move_input = Vector2(1.0, 0.0)
+	var nearest := 0.0
+	for i in 90:
+		cook.at = cook.body.step(cook.at, 1.0 / 30.0, false)
+		cook.update(1.0 / 30.0)
+		nearest = maxf(nearest, cook.at.x / WorldData.CELL + Body.HALF_WIDTH)
+	_check(nearest > 20.2 and nearest <= 20.5 + 0.001,
+		"a campfire is solid in its middle only: walking into it stops at its logs, over its stones")
+	_check(cook.vitals.health < Vitals.MAX and cook.vitals.hurt_by == "fire",
+		"and walking into its logs burns: the flames are as big as what stops the body")
+	cook.vitals.health = Vitals.MAX
+	cook._burn_wait = 0.0
+	cook.body.move_input = Vector2.ZERO
+	cook.at = Vector3(22.5, 2.0, 20.5) * WorldData.CELL
+	_check(not placed.burns(cook.at), "where one comes back by it (Character.find_home) does not burn")
+	var mid: Vector3 = Placed.center(fire)
+	cook.at = Vector3(mid.x + 1.05 * WorldData.CELL, 2.0 * WorldData.CELL, mid.z)
+	_check(not placed.burns(cook.at), "nor standing on its stones a step off the logs")
+	cook.at = Vector3(mid.x + 0.9 * WorldData.CELL, 3.0 * WorldData.CELL, mid.z)
+	_check(placed.burns(cook.at), "standing over the edge of its logs burns")
+	var hurt := cook.vitals.health
+	cook.update(1.0 / 30.0)
+	_check(cook.vitals.health < hurt and cook.vitals.hurt_by == "fire" and cook.body.shove.length() > 0.0,
+		"a little, and throws the body back")
+	placed.put_out(fire)
+	_check(not placed.burns(cook.at) and w.blockers.has(fire.cell), "a campfire put out does not burn, and is still solid")
+	_check(not fire.lit and not placed.light(who, fire), "a campfire put out needs a branch to burn again")
+	who.inventory.add("resources:branch", 1)
+	_check(placed.light(who, fire) and fire.lit and who.inventory.count("resources:branch") == 0, "it is lit for a branch")
+	var rec := Items.get_item(Placed.CAMPFIRE)
+	_check(is_equal_approx(fire.fuel, rec.fuel_start + Items.fuel_time("resources:branch")),
+		"a new campfire has fuel for a while, and the branch it was lit for burns on with it")
+	who.inventory.add("resources:log", 1)
+	who.inventory.add("resources:branch", 1)
+	fire.fuel = 100.0
+	_check(placed.feed(who, fire) and who.inventory.count("resources:branch") == 0
+		and is_equal_approx(fire.fuel, 100.0 + Items.fuel_time("resources:branch")), "a fire is fed a branch before a log")
+	_check(placed.feed(who, fire) and who.inventory.count("resources:log") == 0, "and a log when there is no branch")
+	who.inventory.add("resources:branch", 1)
+	fire.fuel = rec.fuel_max - 10.0
+	_check(not placed.feed(who, fire) and who.inventory.count("resources:branch") == 1, "a full one takes no more")
+	var copy := Placed.new()
+	copy.world = w
+	copy.from_list(JSON.parse_string(JSON.stringify(placed.to_list())))
+	var saved: Dictionary = copy.at(fire.cell)
+	_check(not saved.is_empty() and is_equal_approx(saved.fuel, fire.fuel), "what a fire has left is saved")
+	fire.fuel = 15.0
+	placed.step(10.0)
+	_check(fire.lit and is_equal_approx(fire.fuel, 5.0), "a fire burns its fuel down")
+	placed.step(10.0)
+	_check(not fire.lit and fire.fuel == 0.0 and not placed.stations_near(Placed.center(fire), 1.0).has(Placed.CAMPFIRE),
+		"and goes out once it has burned: no station then")
+	_check(placed.light(who, fire) and is_equal_approx(fire.fuel, Items.fuel_time("resources:branch")), "lit again, it burns the new branch")
+	for i in 12:
+		placed.step(10.0, 0.5)
+	_check(fire.lit and fire.wet == 0.0, "a light rain does not put it out")
+	for i in 5:
+		placed.step(10.0, 1.0)
+	_check(fire.lit, "fifty seconds of a downpour do not put it out yet")
+	placed.step(10.0, 1.0)
+	_check(not fire.lit and fire.fuel > 0.0, "a minute of a downpour under the open sky does, and leaves its fuel")
+	who.inventory.add("resources:branch", 1)
+	placed.light(who, fire)
+	for z in range(fire.cell.z - 1, fire.cell.z + 3):
+		for x in range(fire.cell.x - 1, fire.cell.x + 3):
+			w.set_cell(x, 6, z, Mat.STONE)
+	for i in 12:
+		placed.step(10.0, 1.0)
+	_check(fire.lit, "under a roof the rain does not reach it")
+	placed.put_out(fire)
+	_check(placed.destroy(fire) and not placed.things.has(fire), "and destroyed once it is out")
+
+
+## What a thing set down does goes by its item's flags, its class an open word (a mod of
+## the test's own): a rack that serves the workbench makes the workbench's recipes and is
+## set down only with a knife in the bag, a tool of a class the world does not know that
+## works there as bare hands; a crate of four slots stores and is no station; tools are
+## mended where the workbench's flag says, at the rack too. And what the checks say of
+## flags out of place.
+## A torch set down in front burns there what it has left and is gone; taken back, what it
+## burned goes with it; it is saved with the things.
+func _test_lights() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var placed := Placed.new()
+	placed.world = w
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	var id := "tools:torch"
+	var lasts := Items.burns(id)
+	who.give(id, 2)
+	who.burning[id] = [100.0]
+	_check(Placed.is_light_item(id) and not Placed.is_light_item("tools:workbench"), "a torch is a light to set down")
+	_check(not placed.put_light_from_bag(who, id, 1), "nothing is set down above the level cut")
+	_check(placed.put_light_from_bag(who, id, 40) and placed.lights.size() == 1 and who.inventory.count(id) == 1
+		and placed.things.is_empty(), "a torch is set down from the bag, apart from the things")
+	var e: Dictionary = placed.lights[0]
+	_check(e.cell == Vector3i(10, 2, 11) and is_equal_approx(e.burnt, 100.0) and who.burning[id].is_empty()
+		and not w.blockers.has(e.cell), "on the cell in front, the burning one with what it burned, not solid")
+	_check(placed.at(e.cell) == e and placed.light_spot(who, 40) == Vector3i(10, 2, 10), "found by its cell; the next goes farther")
+	placed.step(10.0)
+	_check(is_equal_approx(e.burnt, 110.0), "it burns where it stands")
+	var from_cell: Vector3i = e.cell
+	_check(placed.move(who, e, Vector3i(11, 2, 11), 0) and placed.lights.size() == 1 and placed.lights[0].cell == Vector3i(11, 2, 11)
+		and is_equal_approx(placed.lights[0].burnt, 110.0) and placed.light_at(from_cell).is_empty(),
+		"a light is moved a cell over, with what it burned")
+	e = placed.lights[0]
+	_check(not placed.move(who, e, Vector3i(40, 2, 11), 0) and placed.lights[0].cell == Vector3i(11, 2, 11),
+		"not out of reach")
+	_check(placed.move(who, e, e.cell, 0) and placed.lights[0].cell == Vector3i(11, 2, 11), "moved where it stands, it stays")
+	_check(placed.move(who, e, from_cell, 0) and placed.lights[0].cell == from_cell, "and back")
+	e = placed.lights[0]
+	_check(placed.move(who, e, e.cell, 1) and placed.lights.size() == 1 and placed.lights[0].get("turn", 0) == 1
+		and placed.lights[0].cell == from_cell and is_equal_approx(placed.lights[0].burnt, 110.0), "turned a quarter where it stands")
+	_check(Placed.record(placed.lights[0]).get("turn", 0) == 1, "the turn is saved")
+	e = placed.lights[0]
+	var copy := Placed.new()
+	copy.world = w
+	copy.from_list(JSON.parse_string(JSON.stringify(placed.to_list())))
+	_check(copy.lights.size() == 1 and copy.lights[0].cell == e.cell and is_equal_approx(copy.lights[0].burnt, 110.0),
+		"it is saved with the things")
+	_check(placed.take_up(who, e) and placed.lights.is_empty() and who.inventory.count(id) == 2
+		and who.burning[id] == [110.0], "taken back, it goes on burning from where it was")
+	_check(placed.put_light_from_bag(who, id, 40), "set down again")
+	placed.step(lasts)
+	_check(placed.lights.is_empty() and who.inventory.count(id) == 1, "burned out, it is gone")
+
+
+func _test_station_flags() -> void:
+	var before := Content.BUNDLES.duplicate()
+	var mod := "res://content/_k"
+	DirAccess.make_dir_recursive_absolute(mod + "/data")
+	_write_file(mod + "/mod.yaml", "id: _k\ntitle: K\nversion: \"1\"\napi: 1\n")
+	_write_file(mod + "/data/items.yaml", "- {id: knife, title: Knife, weight: 0.3, stack: 1, tool: knife}\n"
+		+ "- {id: stone_knife, title: Stone knife, weight: 0.3, stack: 1, tool: knife}\n"
+		+ "- {id: rack, title: Rack, weight: 4, stack: 1, prop: rack, serves: [tools:workbench], place_tool: knife}\n"
+		+ "- {id: crate, title: Crate, weight: 4, stack: 1, prop: crate, storage: 4}\n"
+		+ "- {id: odd, title: Odd, weight: 1, stack: 1, fire: true, tool: Big}\n"
+		+ "- {id: shelf, title: Shelf, weight: 1, stack: 1, prop: shelf, serves: [crate], place_tool: saw}\n")
+	_write_file(mod + "/data/recipes.yaml", "- {id: crate, title: Crate, makes: crate, needs: {resources:branch: 2}, at: crate}\n")
+	Content.refresh()
+	Mods.activate(Mods.all() + ["_k"])
+	var said := "\n".join(Content.problems + Items.check() + Crafting.check())
+	_check("_k:odd.tool: expected a lowercase word" in said and "`_k:odd`.fire: only a thing set down" in said
+		and "`_k:shelf`.serves: `_k:crate` is no other station" in said and "`_k:shelf`.place_tool: no item is a `saw`" in said
+		and "_k:crate.at: `_k:crate` is no station" in said,
+		"a class is a lowercase word, flags are a thing's set down, a thing serves stations and is set down with a tool some item is; what stores is no station: %s" % said)
+	_check(Tools.of("_k:knife") == Tools.HAND and Lang.t(Items.tool_title("knife")) == "knife" and Lang.t(Items.tool_title("axe")) == "axe"
+		and Items.is_station("_k:rack") and not Items.is_station("_k:crate") and Items.most_storage() == 48,
+		"a knife works in the world as bare hands; a class is named by the last word its items share")
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var placed := Placed.new()
+	placed.world = w
+	var who := Who.new()
+	who.position = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	who.inventory.add("_k:rack", 1)
+	_check(not placed.put_from_bag(who, "_k:rack", -1, 40) and placed.things.is_empty()
+		and who.said.back() == "To place it you need a tool: knife", "a rack is set down only with a knife in the bag")
+	who.inventory.add("_k:stone_knife", 1)
+	_check(placed.put_from_bag(who, "_k:rack", -1, 40) and placed.things.size() == 1, "with a knife it is")
+	var rack: Dictionary = placed.things[0]
+	var near := placed.stations_near(Placed.center(rack), 1.0)
+	_check(near.has("_k:rack") and near.has("tools:workbench") and rack.items == null and rack.lit,
+		"a rack set down is a station and stands in for the workbench")
+	var shop := Workshop.new(who, placed, Rules.of({"instant_craft": true}))
+	for id in ["resources:flint", "materials:cord"]:
+		who.inventory.add(id, 1)
+	who.inventory.add("resources:branch", 2)
+	_check(shop.start(Crafting.get_recipe("tools:stone_axe")) == 1, "a stone axe is started at the rack")
+	shop.update(0.01)
+	_check(who.inventory.count("tools:stone_axe") == 1, "and made there")
+	var crate := placed.put("_k:crate", Vector3i(20, 2, 20))
+	_check(crate.items != null and crate.items.slots.size() == 4 and not placed.stations_near(Placed.center(crate), 1.0).has("_k:crate")
+		and not Placed.is_fire(crate) and Placed.is_fire({"item": Placed.CAMPFIRE}), "a crate holds four slots and is no station; the campfire burns by its flag")
+	who.inventory.wear_tool("tools:stone_axe", 100)
+	var slot := -1
+	for i in who.inventory.slots.size():
+		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == "tools:stone_axe":
+			slot = i
+	var by_rack := Lang.t(shop.why_not_repair(slot))
+	who.position = Vector3(40.5, 2.0, 40.5) * WorldData.CELL
+	_check(by_rack.begins_with("Missing") and Lang.t(shop.why_not_repair(slot)) == "Repaired at a station: Workbench",
+		"tools are mended at a station that repairs (the workbench), or one that stands in for it: %s" % by_rack)
+	Mods.activate(before)
+	for f in ["data/items.yaml", "data/recipes.yaml", "mod.yaml"]:
+		DirAccess.remove_absolute(mod + "/" + f)
+	DirAccess.remove_absolute(mod + "/data")
+	DirAccess.remove_absolute(mod)
+	Content.refresh()
+	Mods.rescan()
+	_check(Content.problems.is_empty() and Items.check().is_empty(), "the full set loads clean again")
+
+
+## The fields of a recipe beyond what it uses up (a mod of the test's own): what it keeps is
+## needed in the bag and stays there, also while the job is worked on; its tools are
+## classes, one of each in the bag, worn by its `wear` an item made when wear is on; its
+## by-products come by their chance, decided by the job's serial; and what the checks say
+## of a class that is no word and of wear with no tool.
+func _test_recipe_fields() -> void:
+	var before := Content.BUNDLES.duplicate()
+	var mod := "res://content/_r"
+	DirAccess.make_dir_recursive_absolute(mod + "/data")
+	_write_file(mod + "/mod.yaml", "id: _r\ntitle: R\nversion: \"1\"\napi: 1\n")
+	_write_file(mod + "/data/items.yaml", "- {id: knife, title: Knife, weight: 0.3, stack: 1, tool: knife, durability: 3}\n"
+		+ "- {id: mould, title: Mould, weight: 1, stack: 1}\n- {id: chips, title: Chips, weight: 0.1, stack: 50, fuel: true}\n"
+		+ "- {id: cup, title: Cup, weight: 0.2, stack: 10}\n")
+	_write_file(mod + "/data/recipes.yaml", "- {id: cup, title: Cup, makes: cup, needs: {resources:branch: 1}, keeps: {mould: 1}, "
+		+ "tools: [knife], wear: 1, also: [{item: chips, count: 2}, {item: resources:fiber, chance: 0.5}], time: 1}\n"
+		+ "- {id: chips, title: Chips, makes: chips, needs: {resources:branch: 1}, tools: [Saw], wear: 2}\n")
+	Content.refresh()
+	Mods.activate(Mods.all() + ["_r"])
+	var said := "\n".join(Content.problems + Crafting.check())
+	_check("_r:chips.tools: expected a lowercase word" in said and "_r:chips.wear: it needs no tool to wear" in said,
+		"a class of tool is a lowercase word, and wear wants a tool: %s" % said)
+	var cup := Crafting.get_recipe("_r:cup")
+	var who := Who.new()
+	var placed := Placed.new()
+	placed.world = WorldData.new(4, Vector2i(16, 16))
+	var shop := Workshop.new(who, placed, Rules.of({"tool_wear": true, "instant_craft": true}))
+	who.inventory.add("resources:branch", 5)
+	_check(Lang.t(shop.why_not(cup)) == "Needs a tool: knife", "a cup needs a knife in the bag: %s" % Lang.t(shop.why_not(cup)))
+	who.inventory.add("_r:knife", 1)
+	_check(Lang.t(shop.why_not(cup)) == "Missing: 1 Mould", "and a mould: %s" % Lang.t(shop.why_not(cup)))
+	who.inventory.add("_r:mould", 1)
+	_check(shop.why_not(cup) == "" and shop.start(cup, 3) == 3 and who.inventory.count("resources:branch") == 2
+		and who.inventory.count("_r:mould") == 1, "three cups are queued: a branch each is used up, the mould is kept")
+	who.inventory.remove("_r:mould", 1)
+	shop.update(0.01)
+	_check(who.inventory.count("_r:cup") == 0 and shop.waiting() and shop.waits_for(cup) == "Mould",
+		"without the mould in the bag the work waits for it")
+	who.inventory.add("_r:mould", 1)
+	shop.update(0.01)
+	var knife := -1
+	for i in who.inventory.slots.size():
+		if who.inventory.slots[i] != null and who.inventory.slots[i][0] == "_r:knife":
+			knife = i
+	_check(who.inventory.count("_r:cup") == 1 and who.inventory.count("_r:chips") == 2 and knife >= 0 and who.inventory.worn(knife) == 1,
+		"with it a cup is made with two chips, and the knife wears by one")
+	shop.update(0.01)
+	shop.update(0.01)
+	_check(who.inventory.count("_r:cup") == 3 and who.inventory.count("_r:chips") == 6 and who.inventory.count("_r:knife") == 0
+		and who.said.has("Broke: Knife"), "a knife that lasts three swings breaks with the third cup")
+	var fiber := 0
+	for n in 3:
+		fiber += Crafting.outputs(cup, n).get("resources:fiber", 0)
+	var hits := 0
+	for n in 200:
+		if Crafting.comes(cup, n, 1):
+			hits += 1
+	_check(who.inventory.count("resources:fiber") == fiber and hits > 80 and hits < 120 and Crafting.comes(cup, 0, 0),
+		"a by-product of chance 0.5 comes with about half the jobs, decided by their serials (%d of 200); one of chance 1 with each" % hits)
+	Mods.activate(before)
+	for f in ["data/items.yaml", "data/recipes.yaml", "mod.yaml"]:
+		DirAccess.remove_absolute(mod + "/" + f)
+	DirAccess.remove_absolute(mod + "/data")
+	DirAccess.remove_absolute(mod)
+	Content.refresh()
+	Mods.rescan()
+	_check(Content.problems.is_empty() and Crafting.check().is_empty(), "the full set loads clean again")
+
+
+func _test_furniture() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	for id in ["tools:table", "tools:stool", "tools:wooden_bed", "tools:cupboard", "tools:barrel", "tools:rug"]:
+		_check(not Items.is_station(id), "%s is no station" % id)
+	_check(Placed.size_of("tools:table") == 2 and Placed.size_of("tools:stool") == 1 and Placed.size_of("tools:cupboard") == 1
+		and Placed.size_of("tools:rug") == 2 and Placed.size_of("tools:wooden_bed") == 2, "furniture takes the cells of its model")
+	var stool := placed.put("tools:stool", Vector3i(10, 1, 10))
+	_check(Placed.is_part(stool) and is_equal_approx(w.blocker_top(10, 1, 10), 0.5), "a stool is half a cell high, taken up at a tap")
+	_check(placed.seat_near(Vector3(11.3, 1.0, 10.5) * WorldData.CELL) == 2.0 and placed.seat_near(Vector3(13.5, 1.0, 10.5) * WorldData.CELL) == 1.0,
+		"by a stool the body rests twice as fast, a few cells off it does not")
+	var v := Vitals.new()
+	v.stamina = 10.0
+	v.rest_rate = 2.0
+	var calm := Vitals.new()
+	calm.stamina = 10.0
+	v.step(1.0, 0.0, false)
+	calm.step(1.0, 0.0, false)
+	_check(v.stamina - 10.0 > (calm.stamina - 10.0) * 1.9, "stamina comes back faster at the seat's rate")
+	var rug := placed.put("tools:rug", Vector3i(20, 1, 20))
+	_check(w.blocker_top(20, 1, 20) <= 0.2 and Placed.is_part(rug), "a rug lies flat, walked over")
+	var cupboard := placed.put("tools:cupboard", Vector3i(30, 1, 30))
+	_check(cupboard.items != null and cupboard.items.slots.size() == 24 and not Placed.is_part(cupboard)
+		and w.blocker_top(30, 2, 30) > 0.5, "a cupboard two cells tall stores more than a chest")
+	var barrel := placed.put("tools:barrel", Vector3i(34, 1, 30))
+	var chest := placed.put("tools:chest", Vector3i(36, 1, 30))
+	var food := ""
+	for id in Items.IDS:
+		if Items.get_item(id).get("spoils", 0.0) > 0.0:
+			food = id
+			break
+	barrel.items.add(food, 1)
+	chest.items.add(food, 1)
+	placed.spoil(Items.get_item(food).spoils * 1.5, false)
+	_check(barrel.items.count(food) == 1 and chest.items.count(food) == 0,
+		"food in a barrel keeps when the same in a chest has gone off: %s" % food)
+	_test_table_things(w, placed)
+
+
+## Things on a table (Placed.tap_top): held in the hand a tap sets one on the cell tapped, one a cell; the
+## candlestick is lit and put out by a tap, another thing goes back into the bag; the table keeps them in its
+## record (and the save), moved or turned, and gives them back taken up.
+func _test_table_things(w: WorldData, placed: Placed) -> void:
+	var table := placed.put("tools:table", Vector3i(10, 1, 20))
+	_check(Placed.is_tabletop(table) and Placed.top_slots(table) == 4 and Placed.is_tabletop(placed.put("tools:stone_table", Vector3i(14, 1, 20)))
+		and not Placed.is_tabletop(placed.at(Vector3i(10, 1, 10))), "a table and a stone table bear four things, a stool none")
+	var who := Who.new()
+	who.position = Vector3(12.5, 1.0, 21.5) * WorldData.CELL
+	who.inventory.add("tools:table_jug", 1)
+	who.inventory.add("tools:table_candle", 1)
+	_check(not placed.tap_top(who, table, Vector3i(11, 1, 21)), "with nothing for a table in the hand, a tap on an empty place does nothing")
+	who.item = "tools:table_jug"
+	_check(placed.tap_top(who, table, Vector3i(11, 1, 21)) and who.inventory.count("tools:table_jug") == 0, "a tap sets the jug on the table")
+	table = placed.at(Vector3i(10, 1, 20))
+	var jug := Placed.top_slot_at(table, Vector3i(11, 1, 21))
+	_check(jug == 3 and Placed.top_thing(table, jug) == "tools:table_jug" and Placed.record(table).get("top", []) == ["", "", "", "tools:table_jug"],
+		"it stands on the south-east cell, kept in the table's record: %s" % [Placed.record(table)])
+	_check(not placed.tap_top(who, table, Vector3i(12, 1, 21)), "a cell not the table's takes nothing")
+	who.item = "tools:table_candle"
+	_check(placed.tap_top(who, table, Vector3i(10, 1, 20)), "the candlestick is set on the north-west cell")
+	table = placed.at(Vector3i(10, 1, 20))
+	who.inventory.add("tools:table_candle", 1)
+	_check(placed.tap_top(who, table, Vector3i(10, 1, 20)) and who.inventory.count("tools:table_candle") == 1, "a tap on it does not set a second one there")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check(Placed.top_lit(table, 0) and Placed.record(table).get("top_lit", 0) == 1, "it lights the candle")
+	who.item = ""
+	_check(placed.tap_top(who, table, Vector3i(10, 1, 20)), "a tap puts it out")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check(not Placed.top_lit(table, 0) and Placed.top_thing(table, 0) == "tools:table_candle", "out, it stays on the table")
+	placed.tap_top(who, table, Vector3i(10, 1, 20))
+	table = placed.at(Vector3i(10, 1, 20))
+	# The save: put back from its record, the table bears the same and the candle is still lit.
+	var copy := Placed.new()
+	copy.world = WorldData.new(40, Vector2i(48, 48))
+	copy.read_footprints()
+	copy.from_list([Placed.record(table)])
+	var back: Dictionary = copy.at(Vector3i(10, 1, 20))
+	_check(back.get("top", []) == ["tools:table_candle", "", "", "tools:table_jug"] and Placed.top_lit(back, 0),
+		"from the save the table bears the same, the candle lit: %s" % [back])
+	copy.from_list([{"item": "tools:table", "cell": [20, 1, 20], "top": ["tools:table_jug", "tools:table", 5, "tools:nope", "x"], "top_lit": 255}])
+	_check(copy.at(Vector3i(20, 1, 20)).get("top", []) == ["tools:table_jug", "", "", ""] and copy.at(Vector3i(20, 1, 20)).get("top_lit", 0) == 0,
+		"a save's things not for a table, and lights of things that do not burn, are dropped")
+	# Turned a quarter, the things turn with it: the jug's slot is now on another cell.
+	who.position = Vector3(11.0, 1.0, 22.5) * WorldData.CELL
+	_check(placed.move(who, table, table.cell, 1), "the table turns where it stands")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check(table.get("top", []) == ["tools:table_candle", "", "", "tools:table_jug"] and Placed.top_lit(table, 0)
+		and Placed.top_slot_at(table, Vector3i(10, 1, 21)) == 3, "it keeps its things, the jug now on the south-west cell: %s" % [table])
+	_check(placed.tap_top(who, table, Vector3i(10, 1, 21)) and who.inventory.count("tools:table_jug") == 1, "a tap on the jug takes it back into the bag")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check(placed.take_up(who, table) and who.inventory.count("tools:table") == 1 and who.inventory.count("tools:table_candle") == 2,
+		"the table taken up gives back the candlestick on it")
+

@@ -832,12 +832,33 @@ func _test_cactus() -> void:
 	_check(who.vitals.health == Vitals.MAX, "a cactus three cells off does not prick")
 
 
+## What the parts of _test_ground() share, set as they run.
+var gen: TestGround
+var w: WorldData
+var g: int
+
+
 ## The test world: its grounds are where the plan says, made the same in any order.
 func _test_ground() -> void:
-	var gen := TestGround.new()
+	_test_ground_manor()
+	_test_ground_plant_garden()
+	_test_ground_bush_garden()
+	_test_ground_stream()
+	_test_ground_camp()
+	_test_ground_star_cave()
+	_test_ground_relief()
+	_test_ground_combinations()
+	_test_ground_biome_plots()
+	# The parts' state let go, as a local would be (lambdas on signals hold this file).
+	gen = null
+	w = null
+
+
+func _test_ground_manor() -> void:
+	gen = TestGround.new()
 	gen.generate_area(Vector2i(-4, -4), Vector2i(4, 3))
-	var w: WorldData = gen.world
-	var g: int = gen.ground
+	w = gen.world
+	g = gen.ground
 	_check(gen.spawn_guess == Vector3i(0, g + 1, 0) and w.get_cell(0, g, 0) == Mat.GRASS
 		and w.get_cell(0, g + 1, 0) == Mat.AIR, "the test world starts on the meadow")
 	_check(w.surface_y(3, -39) == g - 11 and w.get_cell(-5, g - 4, -39) == Mat.DIRT,
@@ -854,6 +875,9 @@ func _test_ground() -> void:
 	# The chunks of the area and the ring round it, which is planted for the area's shapes.
 	_check(w.trees.size() == gen.plan_trees().filter(func(t: Array) -> bool: return t[0] >= -64 and t[0] < 80 and t[1] >= -64 and t[1] < 64).size(),
 		"every tree of the plan grows")
+
+
+func _test_ground_plant_garden() -> void:
 	# The plant garden (east of the field of ears): every species, bush type and ground
 	# plant in a walled pen of its own, the ground plant alone in its pen.
 	var rows: Array = TestGround.garden_rows()
@@ -884,11 +908,17 @@ func _test_ground() -> void:
 		var b: Vector2i = TestGround.garden_middle(0, i + 1)
 		apart = apart and maxi(absi(a.x - b.x), absi(a.y - b.y)) > TestGround.GARDEN_TREE
 	_check(apart, "the trees of the plant garden stand a pen apart")
+
+
+func _test_ground_bush_garden() -> void:
 	# The bush garden lies east, beyond the area above.
 	gen.generate_area(Vector2i(3, -1), Vector2i(8, 2))
 	# (The manor's bushes lie north, out of these chunks.)
 	_check(w.bushes.size() == gen.plan_bushes().filter(func(b: Array) -> bool:
 		return not TestGround.MANOR.has_point(Vector2i(b[0], b[1]))).size(), "every bush of the plan grows")
+
+
+func _test_ground_stream() -> void:
 	# The stream falls from terrace to terrace into its pool (it lies east of the grove);
 	# the field and the grove grow what the plan sets, whatever the noises say.
 	gen.generate_area(Vector2i(8, 1), Vector2i(11, 2))
@@ -905,6 +935,9 @@ func _test_ground() -> void:
 	_check(grove.has(Plants.MUSHROOMS) and grove.has(Plants.GLOW), "the grove has mushrooms and glowing ones")
 	gen.generate_area(Vector2i(-5, 3), Vector2i(1, 6))
 	gen.generate_area(Vector2i(6, 2), Vector2i(8, 5))
+
+
+func _test_ground_camp() -> void:
 	# The camp: everything of the plan lies on the ground with its chunks, sacks too.
 	gen.generate_area(Vector2i(3, -2), Vector2i(6, -1))
 	var lying := 0
@@ -918,6 +951,9 @@ func _test_ground() -> void:
 		"the camp of the test world has its things on the ground (%d), sacks (%d) and placed things" % [lying, sacks])
 	_check(w.surface_y(TestGround.PEAK.x, TestGround.PEAK.y) == g + TestGround.PEAK_RISE + 1
 		and w.peak_snow(g + TestGround.PEAK_RISE + 1, TestGround.PEAK.x, TestGround.PEAK.y) == 1.0, "the mountain of the test world rises into the snow")
+
+
+func _test_ground_star_cave() -> void:
 	# The star cave: hollow round its middle and down to its lower point, open from the
 	# top of its mound down through its upper point, walled with brick where the upward
 	# tetrahedron bounds it and with stone under the downward one's upper face.
@@ -934,6 +970,9 @@ func _test_ground() -> void:
 		and w.get_cell(star.x - 8, mid, star.y) == Mat.AIR and w.get_cell(star.x - 10, mid - 8, star.y) == Mat.DIRT
 		and w.get_cell(star.x - 5, mid - 8, star.y) == Mat.AIR and w.get_cell(star.x - 6, mid - 8, star.y) == Mat.STONE,
 		"the star cave has its points, walls of dirt and stone and a mound over it")
+
+
+func _test_ground_relief() -> void:
 	# The relief ground: the lone cell of grass rises a cell, the ring's hollow does not,
 	# the cliff steps one cell then two; the row of stone is stone.
 	var rx: int = TestGround.RELIEF_X
@@ -944,6 +983,9 @@ func _test_ground() -> void:
 		and w.get_cell(rx + 7 * plot + 4, g + 1, rz + 4) == Mat.GRASS and w.get_cell(rx + 7 * plot + 7, g + 2, rz + 4) == Mat.GRASS
 		and w.get_cell(rx + 4, g + 1, rz + 3 * plot + 4) == Mat.STONE, "the relief ground has its shapes")
 	_check(w.slope_mask(rx + plot + 4, g + 1, rz + 3) != WorldData.FULL, "the grass square of the relief ground slopes down at its edge")
+
+
+func _test_ground_combinations() -> void:
 	# The combinations ground: the bands on the meadow, in water and in the snow, a
 	# square that slopes where loose and stays whole where the row is sheer, the hollow
 	# under the overhang, the tunnel through the mound filled up to the water.
@@ -977,6 +1019,9 @@ func _test_ground() -> void:
 	_check(w.get_cell(cxo + 4, snowy + 1, czo + 4) == Mat.GRASS and w.peak_snow(snowy, cxo + 4, czo + 4) == 1.0
 		and w.surface_y(cxo - 3, czo + TestGround.COMBO_RAMP.x) == snowy and w.surface_y(cxo - 10, czo + TestGround.COMBO_RAMP.x) == snowy - 7,
 		"the snow band of the combinations ground lies in the snow, a ramp up to it")
+
+
+func _test_ground_biome_plots() -> void:
 	# The biome plots: the forest plot grows the forest's trees as thick as a forest, the
 	# steppe's none, the swamp's has pools and a pond running into a bog, every other
 	# plot a pool in its corner.
