@@ -11,7 +11,7 @@ bushes and cells themselves. What is made of resources (planks, brick, cord) lie
 
 ```
 content/resources/
-  mod.yaml              id: resources, name, version, api
+  mod.yaml              id: resources, title, version, api
   README.md             this file
   wood/                 "Wood": log and branch (fuel: true — they light and feed a campfire) and the campfire recipe
   stone/                "Stone": stone (placed as core's stone cell), flint and scree (role: scree) with a texture

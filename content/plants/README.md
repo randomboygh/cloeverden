@@ -2,11 +2,12 @@
 
 A Russian copy: [README_RU.md](README_RU.md).
 
-Oak, spruce, birch, pine, willow, apple, rowan, maple, linden, poplar, larch, fir, cherry,
-bird cherry and the dead tree, bushes (shrub, raspberry, blueberry, currant, rosehip),
-herbs (grass, tall grass, flowers, herbs, ears, reeds, nettle, fern, clover, cranberry, flax), moss and
-mushrooms, their seeds, berries and fruits, grain and what is made of all this: flour, flatbread, bandage, roasted
-mushrooms and acorns, linen thread and cloth. It used to be part of the base game (`content/core`), and the code knew every species by
+Oak, spruce, birch, pine, willow, apple, rowan, maple, red maple, linden, poplar, larch, fir, cherry,
+bird cherry, the dead tree and the trees of the hot lands (acacia, palm, fan palm, ceiba, mangrove), bushes (shrub,
+raspberry, blueberry, currant, rosehip, banana, juniper), herbs (grass, tall grass, flowers, herbs, ears, reeds, nettle,
+fern, clover, cranberry, flax, sedge, cattail, madder, woad, sundew, evening primrose, monstera, mimosa, cacti), moss and
+mushrooms, crops (wheat, turnip, carrot, peas), their seeds, berries and fruits, grain and what is made of all this:
+flour, flatbread, bandage, roasted mushrooms and acorns, linen thread and cloth, dyes; and the snowman. It used to be part of the base game (`content/core`), and the code knew every species by
 name; now it is a separate mod of data alone. Each tree, bush and plant is its own bundle,
 which can be switched off on the "New world" screen; switch them all off and the world goes without trees, bushes and
 herbs: bare, but alive (the sparrows of "Animals" will remain, but without ears they have nowhere to feed, and without crowns they sleep on the ground).
@@ -15,11 +16,11 @@ herbs: bare, but alive (the sparrows of "Animals" will remain, but without ears 
 
 ```
 content/plants/
-  mod.yaml              id: plants, name, version, api
+  mod.yaml              id: plants, title, version, api
   README.md             this file
   wood/                 the "Wood" bundle: log and foliage — the materials of the trunk cell (role: trunk) and the crown
                         (role: crown), their textures (48×16: top, sides, bottom; see the README of "Materials") and a patch
-                        to the base game's log item saying what it places
+                        to the log item of "Resources" (`resources:log`) saying what it places
   oak/, spruce/         "Oak", "Spruce": a species (data/trees.yaml), its seed (acorn, cone) with an icon and a model;
                         the cone is kindling (fuel)
                         bundle.yaml: requires: [wood] — the trunk and crown are roles, and roles do not bind
@@ -46,7 +47,8 @@ content/plants/
                         fern in the woods (under the crowns and round them), the nettle in patches on meadows (both give
                         fibre), the cranberry by the water (a berry), clover in wide fields on meadows (hares and deer graze it)
   grass/                "Grasses": grass, tall grass, flowers, herbs (four kinds of one grass) and grass seeds
-  ears/                 "Ears": ears, grain, flour and flatbread (the flour and flatbread recipes are in the kiln), wheat — a crop
+  ears/                 "Ears": ears, grain, flour (ground by hand) and flatbread (baked in the kiln), a loaf set on a table
+                        (`tools:table_bread`, at the workbench), wheat — a crop
                         (kind: crop) from grain on a garden bed, a picture per frame for each growth stage
   turnip/, carrot/,     "Turnip", "Carrot", "Peas": crops (kind: crop) from seeds on a garden bed, a picture per frame for
   peas/                 each stage; seeds are sometimes found when cutting tall grass, herbs and flowers (the `finds` patch),
@@ -91,14 +93,17 @@ content/plants/
 ```
 
 Each bundle is a folder with `bundle.yaml` (`title`) and its own `data/<kind>.yaml`, `icons/`, `models/`,
-`textures/`; it can be switched off separately on the "New world" screen ("Mods" → "Plants"). What the bundle's
+`textures/`, `sprites/plants/` (the pictures of plants and crops), `lang/` (its phrases, a file per language); a tree
+species also has `tree/look.yaml` and `tree/volume.yaml` (its looks, see below), a bush may have `bush/volume.yaml` (its 3D
+looks). It can be switched off separately on the "New world" screen ("Mods" → "Plants"). What the bundle's
 folder lacks, the game looks for in the mod's `common/`.
 
 ## How it works
 
 - The engine asks for plants **by role, not by name**. Which species and which bush grow where is told
-  not by the tree but by the biome — an entry of the "Biomes" mod (`content/biomes/`): the meadow has `trees: {plants:oak: 0.8,
-  plants:spruce: 0.2}`, the taiga has `bushes: {plants:blueberry: 0.6, plants:shrub: 0.4}`; the references are soft,
+  not by the tree but by the biome — an entry of the "Biomes" mod (`content/biomes/`): the taiga has `trees: {plants:spruce: 0.6,
+  plants:fir: 0.2, plants:larch: 0.12, plants:oak: 0.05, plants:deadwood: 0.03}` and `bushes: {plants:blueberry: 0.6,
+  plants:shrub: 0.4}`; the references are soft,
   so without the species' bundle its share is simply empty. A grass has a kind `kind`: `tuft`, `tall_grass`,
   `flowers`, `herbs`, `ears`, `reeds`, `moss`, `mushrooms`, `glow_mushrooms`; where each kind grows
   (meadows, fields, banks, the shade of crowns) is decided by the grass rules `src/shared/world/grass.gd`, and how it is drawn is
@@ -117,13 +122,18 @@ folder lacks, the game looks for in the mod's `common/`.
 - A tree's trunk is drawn with the log of "Wood", and a species with a `bark` field with its own texture
   (`textures/<bark>.png`, 48×16 like a material's: end, bark, bottom); the cell stays the same (a log),
   so it is chopped and yields the same. Bark is not a material: materials together with barks can be no
-  more than 21 (room in the atlas; a species with a shared bark from `common/` takes no room), the validator checks it.
-- A grown tree is drawn from its pictures: `picture` (required) — the bundle's `tree/look.yaml` with the frames made from
-  the approved drawings (`survivium-builds/trees-redraw`, see `docs/systems/world-generation.md`). What a young tree
-  grown from a sapling looks like is still the species' data: `shape` — the form (round, of caps, column, weeping,
-  an umbrella on a bare trunk, a cone in tiers, palm), `leaf` — the pattern of the foliage (pointed leaves, curly balls,
-  big round overlapping leaves, needles), `blossom` — the spring bloom colour, `dead` — a dead tree.
-  The fields are described in `oak/data/trees.yaml`. The crown's shadow falls as a patch from each cap, a dead tree has no shadow.
+  more than 63 (room in the atlas, `PixelTextures.MOST_MATERIALS`; a species with a shared bark from `common/` takes no
+  room), the validator checks it.
+- A grown tree is drawn in 3D from its looks: `picture` (required) — the bundle's `tree/look.yaml`: 3 sizes × 2
+  variants, each with its trunk's height, its crown's cells and its trunk's rings, the stumps and pieces of wood, the
+  colours of leaves, bark and blossom, which the server grows and fells its trees by; it names `tree/volume.yaml`, the
+  3D crowns and trunks the client draws (with the young tree's and the sapling's). Both are made by
+  `tools/art/trees/src/export_p3d.py` and fitted by `tools/tree_fit.gd`, never by hand (`tools/art/trees/README.md`,
+  `docs/systems/world-generation.md`, `docs/systems/chunks/foliage-trees.md`). The species' data still says
+  `shape` — the form (round, of caps, column, weeping, an umbrella on a bare trunk, a cone in tiers, palm), `leaf` —
+  the pattern of the foliage (pointed leaves, curly balls, big round overlapping leaves, needles), `blossom` — the
+  spring bloom colour, `dead` — a dead tree: the leaf clusters a young tree is drawn in when its species has no 3D
+  young looks. The fields are described in `oak/data/trees.yaml`. A 3D crown casts the sun's shadow of its own mesh.
 - So the mod can not only be switched off but **replaced**: a mod with a birch and a pine and its own biome
   (or a patch of shares in someone else's) will give other forests with no code change; a tree with no biome that named it
   grows only in mountain forests, where the generator plants any species.
@@ -147,9 +157,9 @@ folder lacks, the game looks for in the mod's `common/`.
   (`gives`) are items of the same bundle, so they are written without a prefix (the namespace is the mod's:
   `acorn` is `plants:acorn`). Such references are soft: without their bundle they are simply dropped.
 - A new species: a folder `content/plants/<name>/` with `bundle.yaml` (`title`, `requires: [wood]`) and
-  `data/trees.yaml` (and a share in the `trees` of some biome, see the README of "Biomes"; a species that no
-  biome named grows only in mountain forests and on the "New world" screen — so for now the birch,
-  pine, willow, apple and rowan, until their biomes are ready); a new bush is `data/bushes.yaml` and a share in
+  `data/trees.yaml`, `tree/look.yaml` and `tree/volume.yaml` (see above) and a share in the `trees` of some biome
+  (see the README of "Biomes"; a species that no biome named grows only in mountain forests and on the "New world"
+  screen); a new bush is `data/bushes.yaml` and a share in
   `bushes`; a new plant on grass is an entry with one of the nine `kind` (two entries of one kind —
   the last one grows) or `kind: custom` with its own picture. Where the code says "oak" or "raspberry"
   (the test world, screenshots, tests: `Trees.first`, `Bushes.first`), it takes the species that the biomes

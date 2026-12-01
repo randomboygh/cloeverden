@@ -57,10 +57,17 @@ const LINKS := {
 const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 ## The fields that say what an item is for besides being used up: an item with none of
 ## them set that no recipe needs and nothing mends with is a dead end.
-const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive"]
+## `dye` (a dye a recipe or a vat dyes with), `on_table` (set on a table), `wreath` (hung on a door).
+const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
+	"dye", "on_table", "wreath"]
+## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
+## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`): no warning
+## when no recipe is made at it (see _stations).
+const STATION_USES := ["draws_with", "rain_water", "washes", "fire"]
 ## The fields that make two items alike in what they do (see _twins).
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
-	"crop", "reach", "durability", "repair", "prop", "fuel", "light", "burns", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive"]
+	"crop", "reach", "durability", "repair", "prop", "fuel", "light", "burns", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
+	"dye", "on_table", "wreath"]
 ## A depth past every real one.
 const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.
@@ -585,19 +592,22 @@ func _dead_ends() -> void:
 				["items/" + id])
 
 
-static func _has_function(item: Dictionary) -> bool:
-	for f: String in FUNCTIONS:
+static func _has_function(item: Dictionary, fields: Array = FUNCTIONS) -> bool:
+	for f: String in fields:
 		var v: Variant = item.get(f)
-		if v is String and v != "" and v != "none" or v is bool and v or (v is float or v is int) and v > 0:
+		if v is String and v != "" and v != "none" or v is bool and v or (v is float or v is int) and v > 0 \
+				or v is Array and not v.is_empty():
 			return true
 	return item.get("bedding", 1.0) > 1.0
 
 
 ## Stations no recipe or only one is made at, theirs or those of the stations they serve
-## (a thing that stores makes nothing).
+## (a thing that stores makes nothing), but those with another use (STATION_USES).
 func _stations() -> void:
 	for id: String in Items.IDS:
 		if not Items.is_station(id):
+			continue
+		if _has_function(Items.get_item(id), STATION_USES):
 			continue
 		var at_it: Array = [id] + Items.get_item(id).serves
 		var at := Array(Crafting.RECIPES).filter(func(r: Dictionary) -> bool: return r.at in at_it).map(func(r: Dictionary) -> String: return r.id)
@@ -616,6 +626,8 @@ func _twins() -> void:
 		var sign := []
 		for f: String in ALIKE:
 			sign.append(item.get(f))
+		if item.get("on_table", false) or item.get("wreath", false):
+			sign.append(item.get("model"))  # a thing for its looks only: its model is what it does
 		sign.append(uses.get("items/" + id, []).map(func(u: Array) -> String: return "%s %s" % u))
 		var k := str(sign)
 		by[k] = by.get(k, []) + [id]

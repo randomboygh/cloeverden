@@ -3,10 +3,11 @@
 A Russian copy: [README_RU.md](README_RU.md).
 
 Which land is where and what grows on it — data, not code. Each biome is its own bundle, which can be
-switched off on the "New world" screen ("Mods" → "Biomes"): 28 biomes — meadow, alpine meadow, forest, forest steppe, taiga,
-birch grove, pine wood, maple wood, floodplain, steppe, savanna, swamp, peat bog, salt flat, desert, jungle,
-tropical beach, tropical sea, mangrove, tundra, stony tundra, ice waste, glacier,
-rocks, red rocks, plateau, beach and sea. The generator still computes heights, rivers, mountains and caves itself from noises;
+switched off on the "New world" screen ("Mods" → "Biomes"): 37 biomes — meadow, alpine meadow, forest, forest steppe, taiga,
+birch grove, pine wood, maple wood, floodplain, steppe, savanna, swamp, peat bog, salt flat, desert, rocky desert, oasis,
+jungle, tropical beach, tropical sea, mangrove, tundra, stony tundra, ice waste, glacier,
+rocks, red rocks, plateau, beach, sea, volcanic land and six kinds of caves (cave, mushroom, crystal, flooded, deep and
+lava caves). The generator still computes heights, rivers, mountains and caves itself from noises;
 of the mod it asks which biome lies in a column, what its ground is and which trees and bushes
 to plant with what chances. Without the bundle its land is bare grass on which nothing grows; without
 the whole mod the landscape is the same, but empty and grey on the map.
@@ -15,7 +16,7 @@ the whole mod the landscape is the same, but empty and grey on the map.
 
 ```
 content/biomes/
-  mod.yaml                 id: biomes, name, version, api
+  mod.yaml                 id: biomes, title, version, api
   README.md                this file
   meadow/                  the "Meadow" bundle; likewise forest, taiga, swamp, desert, tundra,
     bundle.yaml            rock, plateau, beach, sea
@@ -69,9 +70,10 @@ content/biomes/
   (moisture from 0.7) and "Desert" (warmth from 0.66, moisture up to 0.56) cut their edges out of it. Relief
   biomes (`where: sea`, `beach`, `rock`, `plateau`, `swamp`) are laid out by the generator itself — where there is water,
   where the surf is, where the bare rock of mountains is, where a high plateau is, where low wet land is — and it takes for them the
-  entry with that `where`; one entry per relief.
-- The ground on top is `top`: `grass`, `dirt`, `stone`, `sand` (the material of role `beach`, the sand of "Resources")
-  or `clay` (of role `bank`). `stone_below` and `clay_above` are thresholds of the soil noise (-1..1), below and above
+  entry with that `where`; one entry per relief, besides its variants with a climate window of their own (the tropical
+  beach, sea and the mangrove, see above). `alpine`, `glacier`, `by_water`, `volcanic` and `cave` are told below.
+- The ground on top is `top`: `grass`, `dirt`, `stone`, `sand` (the material of role `beach`, the sand of "Resources"),
+  `clay` (of role `bank`), `snow`, `peat`, `salt`, `ice` or `scree` (the materials of "Resources"). `stone_below` and `clay_above` are thresholds of the soil noise (-1..1), below and above
   which stone and clay show through (tundra; `clay_as` — what shows instead of clay: peat, sand, `scree`); `dunes` — by how many cells dunes raise the land
   (desert). In new worlds (the setting `landscape` 1) the patches show on the plateau and the alpine meadow too.
 - In new worlds: `by_water` and `by_water_reach` — the biome the land becomes within so many cells of a lake or a river
@@ -101,7 +103,7 @@ content/biomes/
   `snowless_peaks: true` — no snow lies all year on the heights where the land is as warm as this biome or warmer
   (the desert: its hills stay bare whatever biome their height cools them into); `color` —
   the colour on the map and the minimap; `tints` — the colours of the biome's ground and water instead of their own, by the names of the
-  `top` and `water` fields (`{sand: "#e6dcbe", water: "#4cc6bc"}` for the tropical beach, `{grass: "#a39a4a"}` for the savanna):
+  `top` and `water` fields (`{sand: "#cec6ac", water: "#4cc6bc"}` for the tropical beach, `{grass: "#a39a4a"}` for the savanna):
   the client tints the texture toward them, and at the border of biomes the colours change by pixels.
 - Which beasts live in a biome is told by the beast (`biomes` of the "Animals" entry), and the biome can
   add itself to its list with a patch: `data/creatures.yaml` with `- id: animals:fox`, `patch: true`,

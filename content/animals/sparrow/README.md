@@ -13,16 +13,18 @@ common to all creatures (`src/shared/game/wildlife.gd`, `src/shared/content/ai_r
 content/animals/sparrow/
   bundle.yaml                     the bundle's name
   data/creatures.yaml             the "Sparrow" kind and its properties
-  data/sounds.yaml                chirping: the sound entry
-  sprites/creatures/sparrow.png   the picture: 3 rows-of-sides of 9 frames of 14×11
-  sounds/sparrow_1.wav ...        the chirping files
+  data/sounds.yaml                two sound entries: its chirping (sparrow) and the birdsong of the day's woods (bird,
+                                  played by the client's nature sounds; without the bundle the woods are silent)
+  sprites/creatures/sparrow.png   the picture: 3 rows-of-sides of 13 frames of 18×12
+  sounds/sparrow_1.wav ...        the chirping files; sounds/bird_1.wav ... bird_5.wav the birdsong
+  lang/en.yaml, ru.yaml ...       the texts of the bundle's keys in each language
   README.md                       this file
 ```
 
 ## How it is made, step by step
 
 1. **The bundle folder.** `content/animals/sparrow/` in the "Animals" mod (`content/animals/mod.yaml`:
-   `id: animals`, name, version, `api: 1`; the base game lies in the same format in `content/core`).
+   `id: animals`, `title`, version, `api: 1`; the base game lies in the same format in `content/core`).
    `bundle.yaml` has one field, `title`. Your own mod is made the same way: a folder with `mod.yaml` beside the
    others and in it a folder for each thing.
 2. **Dependencies.** The game finds all folders with `mod.yaml` in `content/` and the bundles in them by itself, and reads what
@@ -48,8 +50,9 @@ content/animals/sparrow/
    - `roost: trees` — sleeps and sometimes lands on trees, in the crown.
    - `likes: [plants:ears]` — is drawn to fields of ears: choosing where to fly, it looks for a place
      where they grow. A reference to a plant of the "Plants" mod (the ears bundle, `content/plants/ears/data/plants.yaml`).
-   - `sprite: sparrow`, `frames: 9`, `walk: 4`, `hop: 2`, `views: 3` — the picture, how many frames
-     in a row, how many of them are wing flaps, how many of the last ones are hops on the ground, and how many rows-of-sides.
+   - `sprite: sparrow`, `frames: 13`, `walk: 4`, `hop: 4`, `death: 1`, `idle_anim: true`, `views: 3` — the picture, how
+     many frames in a row, how many of them are wing flaps, how many are hops on the ground, how many show it dead, that
+     the rest frames play as one animation, and how many rows-of-sides.
    - `calls: sparrow`, `alarm: sparrow` — chirping: the entry of the bundle's `data/sounds.yaml` and the files
      `sounds/sparrow_1.wav` ... (the code asks for a sound by name without the prefix).
 4. **The picture.** `sprites/creatures/sparrow.png`: 13 frames a row, a row per side — from the side (the bird
@@ -67,7 +70,7 @@ content/animals/sparrow/
 
 ## What had to be added to the engine once
 
-New creature properties appeared in the schema (`SCHEMAS.creatures` in `content.gd`) and in the common
+New creature properties appeared in the schema (`SCHEMAS.creatures` in `src/shared/content/content_schema.gd`) and in the common
 rules, so any kind of any mod can use them: `flies`, `flock`, `roost`,
 `likes`, `frames`. For example, `flock: [3, 6]` on deer gives herds, and `likes` on hares gives
 favourite meadows. The next birds (crow, owl, duck) and the butterfly are made with data alone and a

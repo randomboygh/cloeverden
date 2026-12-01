@@ -117,7 +117,7 @@ search (they set no engine logic); `provisional` — which numbers of the record
 sections 19 and 22). All three are optional; a report shows who lacks them.
 
 An item's type is mostly not written by hand: the category (tool, station, furniture, decor, building part, food,
-healing, planting, block, material) is derived from the fields (`Items.category`, `Items.prop_category`); an optional
+healing, planting, block, material) is derived from the fields (`Items.category`, `Items.prop_category`; `on_table` and `wreath` things are decor); an optional
 `category` field overrides it where the fields do not tell (a trap is a station, a bookcase furniture), and «raw or made» — from the graph (whether a recipe
 makes it).
 

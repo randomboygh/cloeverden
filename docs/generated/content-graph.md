@@ -786,7 +786,7 @@
 
 - [tools]: [tools.items.fishing_rod], [tools.items.cord_sling], [tools.items.stone_hoe], [tools.items.ice_pick], [tools.items.winter_rod], [tools.items.flint_knife], [tools.items.wooden_pickaxe], [tools.items.wooden_scythe], [tools.items.stone_sickle], [tools.items.flint_spear], [tools.items.wooden_sword], [tools.items.stone_axe], [tools.items.bone_needle], [tools.items.stone_pickaxe], [tools.items.stone_scythe], [tools.items.stone_sword], [tools.items.wooden_bow], [tools.items.wooden_shovel], [tools.items.watering_can_full].
 - [stations]: **[core.items.campfire]**, **[tools.items.trap]**, **[tools.items.workbench]**, [tools.items.potters_wheel], [tools.items.rain_barrel], [tools.items.well].
-- [materials]: **[tools.items.live_rabbit]**, **[materials.items.cord]**, [plants.items.ash], [materials.items.chalk], [tools.items.door_wreath], [tools.items.arrow], [animals.items.fat], [animals.items.tooth], **[tools.items.raft]**, [plants.items.madder_root], [tools.items.watering_can], [tools.items.bucket], [tools.items.bucket_full], [tools.items.raw_pot], [materials.items.raw_crucible].
+- [materials]: **[tools.items.live_rabbit]**, **[materials.items.cord]**, [plants.items.ash], [materials.items.chalk], [tools.items.arrow], [animals.items.fat], [animals.items.tooth], **[tools.items.raft]**, [plants.items.madder_root], [tools.items.watering_can], [tools.items.bucket], [tools.items.bucket_full], [tools.items.raw_pot], [materials.items.raw_crucible].
 - [food]: [animals.items.roach], [animals.items.pike], [animals.items.salmon], [animals.items.cod], [animals.items.parrotfish], [animals.items.catfish], [animals.items.perch], [animals.items.roasted_fish].
 - [light]: **[tools.items.torch]**, [tools.items.tallow_candle].
 - [clothes_and_bags]: [tools.items.grass_cape], [tools.items.leg_wraps], [tools.items.bast_shoes], [tools.items.fiber_tunic], [tools.items.wicker_bag], [tools.items.bracelet], [tools.items.hair_feather], [tools.items.shell_beads], [tools.items.bone_amulet], [tools.items.tooth_necklace].
@@ -794,7 +794,7 @@
 - [blocks]: [resources.items.crystal], [resources.items.ice], [resources.items.log], [materials.items.cut_stone], [materials.items.roof_slate], [materials.items.planks], [materials.items.log_wall].
 - [furniture]: [tools.items.grass_mat], [tools.items.stone_bench], [tools.items.stone_table], [tools.items.big_chest], [tools.items.chest], [tools.items.table], [tools.items.stool], [tools.items.cupboard], [tools.items.wide_cupboard], [tools.items.barrel], [tools.items.wooden_chair], [tools.items.wooden_bench], [tools.items.brine_tub], [tools.items.bookcase], [tools.items.wide_bookcase].
 - [planting]: [plants.items.blueberry_bush], [plants.items.currant_bush], [plants.items.juniper_bush], [plants.items.raspberry_bush], [plants.items.rosehip_bush], [plants.items.shrub_bush], [plants.items.banana_bush].
-- [decor]: [materials.items.ammonite], [materials.items.geode], [tools.items.hide_rug], [tools.items.wall_hide], [tools.items.wall_shelf], [tools.items.sign], [tools.items.signpost], [tools.items.notice_board], [plants.items.flower_frame].
+- [decor]: [materials.items.ammonite], [materials.items.geode], [tools.items.door_wreath], [tools.items.hide_rug], [tools.items.wall_hide], [tools.items.wall_shelf], [tools.items.sign], [tools.items.signpost], [tools.items.notice_board], [plants.items.flower_frame].
 
 ### 2. [core.eras.bone_leather] `core:bone_leather`
 
@@ -814,13 +814,13 @@
 
 - [tools]: [tools.items.copper_hoe], [tools.items.ice_auger], [tools.items.copper_axe], [tools.items.copper_knife], [tools.items.copper_needle], [tools.items.copper_pickaxe], [tools.items.copper_scythe], [tools.items.copper_shovel], [tools.items.copper_sickle], [tools.items.copper_sword], [tools.items.composite_bow].
 - [stations]: **[tools.items.kiln]**, [tools.items.fireplace], **[tools.items.forge]**.
-- [materials]: **[materials.items.copper_ore]**, [materials.items.charcoal], [tools.items.table_bread], [materials.items.copper_bar], [materials.items.glass], [materials.items.tin_ore], [tools.items.pot], [materials.items.crucible], [tools.items.table_jug], [tools.items.table_cups], [materials.items.tin_bar], [materials.items.bone_glue], [materials.items.tar], [tools.items.table_vase], [plants.items.primrose_tea], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], **[tools.items.boat]**.
+- [materials]: **[materials.items.copper_ore]**, [materials.items.charcoal], [materials.items.copper_bar], [materials.items.glass], [materials.items.tin_ore], [tools.items.pot], [materials.items.crucible], [materials.items.tin_bar], [materials.items.bone_glue], [materials.items.tar], [plants.items.primrose_tea], [plants.items.dye_black], [plants.items.dye_yellow], [plants.items.dye_pink], [plants.items.dye_violet], [plants.items.dye_brown], [plants.items.dye_white], [plants.items.dye_grey], [plants.items.dye_green], [plants.items.dye_ochre], [plants.items.dye_red], [plants.items.dye_blue], [plants.items.dye_purple], **[tools.items.boat]**.
 - [food]: [plants.items.flatbread], [plants.items.roasted_acorns].
 - [light]: [tools.items.lantern], [tools.items.tar_torch].
 - [clothes_and_bags]: [tools.items.copper_ring].
 - [construction]: [tools.items.window], [tools.items.window_1x2], [tools.items.window_2x1], [tools.items.window_2x2], [tools.items.window_3x2].
 - [blocks]: [materials.items.brick], [materials.items.roof_tiles], [materials.items.roof_green].
-- [decor]: [plants.items.snowman].
+- [decor]: [plants.items.snowman], [tools.items.table_bread], [tools.items.table_jug], [tools.items.table_cups], [tools.items.table_vase].
 
 ### 4. [core.eras.alloy] `core:alloy`
 
@@ -835,9 +835,10 @@
 
 - [tools]: [tools.items.iron_hoe], [tools.items.iron_axe], [tools.items.iron_knife], [tools.items.iron_needle], [tools.items.iron_pickaxe], [tools.items.iron_scythe], [tools.items.iron_shovel], [tools.items.iron_sickle], [tools.items.iron_spear], [tools.items.iron_sword].
 - [stations]: **[tools.items.bloomery]**, **[tools.items.anvil]**, [tools.items.brick_stove].
-- [materials]: **[materials.items.iron_bloom]**, **[materials.items.iron_bar]**, [tools.items.table_candle].
+- [materials]: **[materials.items.iron_bloom]**, **[materials.items.iron_bar]**.
 - [blocks]: [materials.items.gold_block], [materials.items.platinum_block], [materials.items.silver_block].
 - [furniture]: [tools.items.iron_chair], [tools.items.iron_bed], [tools.items.iron_safe].
+- [decor]: [tools.items.table_candle].
 
 ### 6. [core.eras.steel] `core:steel`
 
