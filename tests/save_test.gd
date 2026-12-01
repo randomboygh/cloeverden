@@ -874,8 +874,11 @@ func _run() -> void:
 	main.host.player.vitals.hurt_by = "hunger"
 	await process_frame
 	await process_frame
-	_check(ch.is_dead() and ch.inventory.is_empty() and main.player.dead and main.player.anim == "sleep",
-		"a death empties the bag and lays the body down")
+	_check(ch.is_dead() and ch.inventory.is_empty() and main.player.dead
+		and (main.player.anim in main.player.DEATHS or main.player.anim == "sleep"),
+		"a death empties the bag and lays the body down (one of the falls, or as asleep in water)")
+	var sack: Variant = ch.death.get("sack")
+	_check(sack == null or main.props._own_sack.is_finite(), "the dead do not see their own sack")
 	_check(main.death_fx.look != "" and main.view.grade_mat.get_shader_parameter("death_look") > 0,
 		"a death's look is shown over the world")
 	_check(main.death_screen.visible and not main.hud.visible, "the death screen is shown")
@@ -904,6 +907,7 @@ func _run() -> void:
 	_check(not ch.is_dead() and not main.death_screen.visible and main.hud.visible and not main.player.dead,
 		"the character comes back at the campfire")
 	_check(ch.vitals.health > 0.0 and main.player.position.distance_to(ch.home) < 0.01, "brought back with health, at home")
+	_check(not main.props._own_sack.is_finite(), "brought back, they see their sack")
 	# The playtest page's teleport: held over the column until its chunk is made, then
 	# put down on the ground near it.
 	var to := Vector2i((ch.home / main.CELL).floor().x, (ch.home / main.CELL).floor().z) + Vector2i(150, -90)
