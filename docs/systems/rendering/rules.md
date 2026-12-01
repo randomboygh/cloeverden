@@ -99,3 +99,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
   `Controls.PICK_SHARE` (`CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
+
+## A number held by GDScript and a shader
+
+A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's rings) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.

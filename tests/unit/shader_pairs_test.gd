@@ -1,0 +1,62 @@
+extends "res://tests/unit/test_case.gd"
+## The numbers the GDScript side and the shaders both hold (REND-5): the code of a shader is read as
+## text and each constant is compared with the GDScript one it mirrors, so changing one side alone
+## fails here, not in the picture. Only pairs that are written as `const type NAME = value;`.
+
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const WaterMesher := preload("res://src/client/world/water_mesher.gd")
+const Tracks := preload("res://src/client/world/tracks.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const FireShadows := preload("res://src/client/view/fire_shadows.gd")
+
+const COMMON := "res://shaders/common.gdshaderinc"
+const TREE := "res://shaders/tree_volume.gdshader"
+
+
+func run() -> void:
+	var common := FileAccess.get_file_as_string(COMMON)
+	var tree := FileAccess.get_file_as_string(TREE)
+	_check(common != "" and tree != "", "the shader files are read")
+	_pair(common, "ATLAS_COLUMNS", PixelTextures.TILES, "the terrain atlas's columns")
+	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
+	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
+	_pair(common, "PRINT_MAP", Tracks.MAP, "the prints' map size")
+	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
+	var life := _list(common, "PRINT_LIFE")
+	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
+	var levels := _list(common, "LIGHT_RING_LEVELS", "vec4")
+	_check(_same_list(levels, FireShadows.RING_LEVELS), "the fire light's ring levels: %s" % [levels])
+
+
+## `const <type> NAME = <number>;` of shader `code`: the number, or NAN when it is not there.
+func _number(code: String, name: String) -> float:
+	var re := RegEx.new()
+	re.compile("const\\s+(?:int|float)\\s+%s\\s*=\\s*(-?[0-9.]+)\\s*;" % name)
+	var m := re.search(code)
+	return float(m.get_string(1)) if m != null else NAN
+
+
+## `const <type>[n] NAME = <type>[](a, b, ...)` or `vec4(a, b, ...)`: the numbers.
+func _list(code: String, name: String, kind := "float") -> Array:
+	var re := RegEx.new()
+	re.compile("const\\s+\\w+\\s+%s(?:\\[\\d+\\])?\\s*=\\s*(?:%s)(?:\\[\\])?\\(([^)]*)\\)" % [name, kind])
+	var m := re.search(code)
+	var out := []
+	if m != null:
+		for part in m.get_string(1).split(","):
+			out.append(float(part.strip_edges()))
+	return out
+
+
+func _same_list(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in a.size():
+		if not is_equal_approx(float(a[i]), float(b[i])):
+			return false
+	return true
+
+
+func _pair(code: String, name: String, value: float, what: String) -> void:
+	var got := _number(code, name)
+	_check(not is_nan(got) and is_equal_approx(got, value), "%s: the shader's %s is %s, the code's %s" % [what, name, got, value])
