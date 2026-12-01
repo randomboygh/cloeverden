@@ -7,12 +7,9 @@
 # content/tools/boats/data/items.yaml
 "[tools.items.raft]": "Jangada"
 "[tools.items.raft.about]": "Troncos amarrados com corda. Pegue-a na mão e use a ação junto à água para lançá-la e subir."
-"[tools.items.boat]": "Barco"
-"[tools.items.boat.about]": "Um barco leve de tábuas alcatroado. Mais rápido que a jangada, mas só se rema com remos na bolsa."
-"[tools.items.oars]": "Remos"
-"[tools.items.oars.about]": "Um par de remos. Enquanto estiverem na bolsa, o barco anda rápido."
+"[tools.items.boat]": "Barco a remo"
+"[tools.items.boat.about]": "Um barco leve de tábuas alcatroado, com um par de remos. Mais rápido que a jangada."
 
 # content/tools/boats/data/recipes.yaml
 "[tools.recipes.raft]": "Jangada"
-"[tools.recipes.boat]": "Barco"
-"[tools.recipes.oars]": "Remos"
+"[tools.recipes.boat]": "Barco a remo"

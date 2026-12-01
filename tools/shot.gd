@@ -1828,6 +1828,8 @@ func _run() -> void:
 		if shot.has("main_menu"):
 			# The painted landscape at the hour asked (the device's clock otherwise).
 			main.MainMenu.hour_override = shot.get("menu_hour", -1.0)
+			# The New Year hat on the name's last letter whatever the date (`menu_hat`).
+			main.MainMenu.MenuGlint.hat_override = 1 if shot.get("menu_hat", false) else -1
 			# A larger interface, as a landscape phone's (the menu must still fit).
 			if shot.has("ui_size"):
 				main.settings.set_value("ui_size", shot.ui_size)
@@ -2002,6 +2004,13 @@ func _run() -> void:
 		# the blow from the swing on (the shot itself shows it before).
 		if shot.has("strike_animal"):
 			await _strike(float(shot.get("slow", 1.0)))
+		if shot.has("press"):
+			# Keys pressed only now, after the shot itself, the game at `slow` of its
+			# pace, so the frames that follow catch what they set off (a leap off a raft).
+			Engine.time_scale = float(shot.get("slow", 1.0))
+			if shot.has("keys"):
+				_hold(shot.keys, false)
+			_hold(shot.press, true)
 		var taken: Array[Image] = []
 		var next := Time.get_ticks_msec()
 		# The frames with the interface as the shot has it.
@@ -2017,6 +2026,9 @@ func _run() -> void:
 			taken.append(root.get_texture().get_image())
 			print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
 		main.hud.visible = true
+		if shot.has("press"):
+			_hold(shot.press, false)
+			Engine.time_scale = 1.0
 		for i in taken.size():
 			taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
 		if shot.has("chop_tree") or shot.has("strike_animal"):

@@ -37,6 +37,7 @@ const NAMES := {
 	"materials.decay": ["[field.materials.decay]", "[field.materials.decay.about]"],
 	"items.weight": ["[field.items.weight]", "[field.items.weight.about]"],
 	"items.stack": ["[field.items.stack]", "[field.items.stack.about]"],
+	"items.was_count": ["[field.items.was_count]", "[field.items.was_count.about]"],
 	"items.food": ["[field.items.food]", "[field.items.food.about]"],
 	"items.heal": ["[field.items.heal]", "[field.items.heal.about]"],
 	"items.heal_time": ["[field.items.heal_time]", "[field.items.heal_time.about]"],

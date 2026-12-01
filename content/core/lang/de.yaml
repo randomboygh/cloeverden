@@ -1343,7 +1343,6 @@
 "[dug_by_hand_with_a]": "%s: wird von Hand, mit Schaufel oder Spitzhacke gegraben"
 
 # src/shared/game/actions_boat.gd
-"[is_on_the_water_but]": "%s ist auf dem Wasser, aber ohne Ruder bewegt es sich kaum"
 "[now_you_are_rowing]": "Jetzt ruderst du"
 
 # src/shared/game/actions_build.gd

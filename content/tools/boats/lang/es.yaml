@@ -7,12 +7,9 @@
 # content/tools/boats/data/items.yaml
 "[tools.items.raft]": "Balsa"
 "[tools.items.raft.about]": "Troncos atados con cuerda. Tómala en la mano y pulsa la acción junto al agua para botarla y subir."
-"[tools.items.boat]": "Barca"
-"[tools.items.boat.about]": "Una barca ligera de tablas embreada. Más rápida que la balsa, pero solo se rema con remos en la bolsa."
-"[tools.items.oars]": "Remos"
-"[tools.items.oars.about]": "Un par de remos. Mientras estén en la bolsa, la barca va rápido."
+"[tools.items.boat]": "Barca de remos"
+"[tools.items.boat.about]": "Una barca ligera de tablas embreada, con un par de remos. Más rápida que la balsa."
 
 # content/tools/boats/data/recipes.yaml
 "[tools.recipes.raft]": "Balsa"
-"[tools.recipes.boat]": "Barca"
-"[tools.recipes.oars]": "Remos"
+"[tools.recipes.boat]": "Barca de remos"

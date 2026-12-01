@@ -193,6 +193,13 @@ var flames_behind: Array = []
 var riding := ""
 ## Whether it sits at the oars (the rower, ActionsBoat seat 0), not carried behind.
 var rowing := true
+## A leap off a vessel (leap_from): the figure is drawn flying from where it sat to where
+## the body is now in LEAP_TIME seconds, LEAP_HIGH cells over the straight way at its
+## middle, in the jump's frames; the body is there already.
+const LEAP_TIME := 0.45
+const LEAP_HIGH := 0.9
+var _leap_from := Vector3.INF
+var _leap_time := 0.0
 
 
 ## Shows the figure, or (the first-person view, CameraRig.first_person) leaves only its
@@ -365,6 +372,14 @@ func _animate(dir: Vector2, speed: float, delta: float) -> void:
 			anim_time = 0.0
 		anim_time += delta
 		return
+	if _leap_from.is_finite():
+		# Leaping off a vessel: turned the way it leaps, rising then falling.
+		var way := Vector2(position.x - _leap_from.x, position.z - _leap_from.z)
+		if way.length() > 0.05 * CELL:
+			facing = SpriteSheet.direction_of(way)
+		anim = "jump"
+		anim_time = 0.0 if _leap_time < LEAP_TIME * 0.5 else 1.0 / sheet.animations.jump.fps
+		return
 	if look_way != Vector2.ZERO:
 		facing = SpriteSheet.direction_of(look_way)
 	elif dir.length() > 0.1:
@@ -400,12 +415,14 @@ func _animate(dir: Vector2, speed: float, delta: float) -> void:
 	var next := "idle"
 	if riding != "" and sheet.animations.has("row"):
 		# Afloat the body sits in its vessel; its rower rows while it goes, in time with
-		# the oars (Boats.stroke), the one carried sits still.
+		# the oars (Boats.stroke) or paddles with its one oar, the one carried sits still.
 		anim = "sit"
 		anim_time = 0.0
 		if rowing and dir.length() > 0.1:
-			anim = "row"
-			anim_time = Boats.stroke() * sheet.animations.row.frames.size() / sheet.animations.row.fps
+			# One oar (a raft's) is dipped on each side by turns, a stroke a side.
+			anim = "paddle" if Boats.oars_of(riding) == 1 and sheet.animations.has("paddle") else "row"
+			var t := Boats.paddle_stroke() if anim == "paddle" else Boats.stroke()
+			anim_time = t * sheet.animations[anim].frames.size() / sheet.animations[anim].fps
 		return
 	if body.swimming:
 		next = "swim"
@@ -430,7 +447,18 @@ func _animate(dir: Vector2, speed: float, delta: float) -> void:
 
 ## Moves the body for `delta` seconds (see Body.step), jumping when `jump` is held, and
 ## picks its animation for the pace it went at.
+## Draws the figure leaping to where the body is from `at` (world units): off a vessel
+## by the jump button (Character.jump_off).
+func leap_from(at: Vector3) -> void:
+	_leap_from = at
+	_leap_time = 0.0
+
+
 func step(delta: float, jump: bool) -> void:
+	if _leap_from.is_finite():
+		_leap_time += delta
+		if _leap_time >= LEAP_TIME:
+			_leap_from = Vector3.INF
 	var from := position
 	position = body.step(position, delta, jump)
 	var went := Vector2(position.x - from.x, position.z - from.z) / CELL
@@ -469,6 +497,9 @@ func place_sprite() -> void:
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * forward * CELL
 	elif anim == "sit":
 		drawn_at.y += sit_high * CELL
+	if _leap_from.is_finite():
+		var t := clampf(_leap_time / LEAP_TIME, 0.0, 1.0)
+		drawn_at = _leap_from.lerp(position, t) + Vector3(0.0, 4.0 * t * (1.0 - t) * LEAP_HIGH * CELL, 0.0)
 	sprite.global_position = PixelView.snap(drawn_at)
 	_fit_cull(drawn_at.y)
 	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the

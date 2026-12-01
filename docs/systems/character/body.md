@@ -36,7 +36,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   below on the ground «away from it» leads away by a step, a jump lets go at `LET_GO`; the server sets
   `climb` by the height the client sent, `Player._take_claim`), ice, deep snow and wind (`weather_pace`,
   `air_drift`), pushes (`knock`), trails; on a raft or in a boat (`vessel` — the share of a walking step,
-  `Character.vessel_pace`: without `oars` in the bag `OARLESS` of it) the body keeps on the water's surface
+  `Character.vessel_pace`: the oars come with the vessel) the body keeps on the water's surface
   (`DECK` under it), goes only on water where the hull `HULL` fits (`floats`, `_sail`), faster with the
   swimming skill, an overload of the rower's bag slows half as strongly as a step (`LOAD_AFLOAT`); movement
   with inertia (`_row`): the vessel looks along `heading` (set by boarding, `ActionsBoat._set_off`, on the

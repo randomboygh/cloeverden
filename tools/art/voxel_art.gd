@@ -301,8 +301,6 @@ static func drop(model: String) -> VoxelModel:
 			return _live_rabbit()
 		"boat":
 			return _boat()
-		"oars":
-			return _oars()
 		"cloth":
 			return _cloth()
 		"tar":
@@ -2070,21 +2068,6 @@ static func _live_rabbit() -> VoxelModel:
 	m.set_voxel(Vector3i(-1, 3, 3), Color(0.1, 0.08, 0.07))
 	m.set_voxel(Vector3i(0, 3, 3), Color(0.1, 0.08, 0.07))
 	m.set_voxel(Vector3i(0, 1, -4), Color(0.92, 0.92, 0.9))
-	return m
-
-
-## Two oars lying side by side: long shafts, flat blades at one end.
-static func _oars() -> VoxelModel:
-	var m := VoxelModel.new()
-	var wood := Color(0.66, 0.5, 0.31)
-	var blade := Color(0.56, 0.41, 0.24)
-	for k in [-2, 2]:
-		for z in range(-7, 7):
-			m.set_voxel(Vector3i(k, 0, z), wood)
-		for z in range(3, 8):
-			m.set_voxel(Vector3i(k - 1, 0, z), blade)
-			m.set_voxel(Vector3i(k + 1, 0, z), blade)
-			m.set_voxel(Vector3i(k, 0, z), blade)
 	return m
 
 

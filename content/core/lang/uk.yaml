@@ -1343,7 +1343,6 @@
 "[dug_by_hand_with_a]": "%s: копають руками, лопатою або кайлом"
 
 # src/shared/game/actions_boat.gd
-"[is_on_the_water_but]": "%s на воді, але без весел ледве рухається"
 "[now_you_are_rowing]": "Тепер веслуєте ви"
 
 # src/shared/game/actions_build.gd

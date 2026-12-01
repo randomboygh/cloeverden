@@ -9,6 +9,7 @@ extends "res://src/shared/game/character.gd"
 
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Vibration := preload("res://src/client/ui/vibration.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 
 ## What the server says that is felt too (Vibration): its template, and the pattern.
 const FELT := {"[the_bag_is_full]": "full", "[the_bag_is_full_the]": "full", "[broke]": "broke"}
@@ -16,6 +17,13 @@ const FELT := {"[the_bag_is_full]": "full", "[the_bag_is_full_the]": "full", "[b
 var game
 ## The column the player was taken to, held there until its chunk is made; else null.
 var arriving: Variant = null
+## When the jump button last asked to leap off the vessel (Protocol.VESSEL_JUMP, msec, -1
+## none): the move the server makes within LEAP_WAIT is drawn as the leap (teleport).
+var _leap_asked := -1
+var _jump_was := false
+const LEAP_WAIT := 1500
+## A move farther than this (cells) is no leap off a vessel.
+const LEAP_MOST := 4.0
 
 
 func _init(g) -> void:
@@ -141,10 +149,25 @@ func _arrive() -> void:
 	game.settings.send_cheats({"at": game.player.position})
 
 
-## Puts the body at `at` (world units) at once, the view with it.
+## The jump button afloat (`held` while it is pressed in play): asks once a press to leap
+## off the vessel sat in (ActionsBoat.jump_off).
+func jump_off(held: bool) -> void:
+	if held and not _jump_was and vessel != 0:
+		_leap_asked = Time.get_ticks_msec()
+		game.net.request(Protocol.VESSEL_JUMP, [])
+	_jump_was = held
+
+
+## Puts the body at `at` (world units) at once, the view with it; the move a leap off a
+## vessel asked for (jump_off) is drawn as a leap there, the view following.
 func teleport(at: Vector3) -> void:
+	var from: Vector3 = game.player.position
 	game.player.position = at
 	body.velocity_y = 0.0
+	if _leap_asked >= 0 and Time.get_ticks_msec() - _leap_asked < LEAP_WAIT and from.distance_to(at) < LEAP_MOST * CELL:
+		_leap_asked = -1
+		game.player.leap_from(from)
+		return
 	game.view.look_at_player()
 
 

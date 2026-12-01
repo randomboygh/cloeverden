@@ -42,23 +42,11 @@ const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const FADE := 1.2
 ## The sparrow on the name is the creature marked `menu` in the content (the animals mod's
 ## picture, facing right): sitting it is the first frame, in a hop it beats its wings with the others.
-## Seconds between two glints over the name.
-const GLINT_EVERY := 4.0
-const GLINT_SHADER := """
-shader_type canvas_item;
-uniform float glint = -1000.0;
-varying vec2 local;
-void vertex() { local = VERTEX; }
-void fragment() {
-	// A slanted band of light over the letters, not over their dark outline.
-	float d = local.x + local.y * 0.6 - glint;
-	float band = step(0.0, d) * step(d, 6.0) + 0.5 * step(6.0, d) * step(d, 9.0);
-	float lit = step(0.35, dot(COLOR.rgb, vec3(0.3, 0.5, 0.2)));
-	COLOR.rgb = mix(COLOR.rgb, vec3(1.0, 0.96, 0.84), 0.7 * band * lit);
-}
-"""
+const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
 
 
+## The glint and its bloom over the name (menu_glint.gd).
+var _glint: MenuGlint
 ## The build's version under the name, shown in the developer mode (see _ready).
 var _version: Label
 
@@ -98,10 +86,9 @@ func _ready() -> void:
 	title.add_theme_color_override("font_outline_color", UiStyle.EDGE)
 	title.add_theme_constant_override("outline_size", 8)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var glint := ShaderMaterial.new()
-	glint.shader = Shader.new()
-	glint.shader.code = GLINT_SHADER
-	title.material = glint
+	_glint = MenuGlint.new(title)
+	title.material = _glint.name_material
+	title.add_child(_glint)
 	# Fixed at the top of the screen, not in the column: the pages differ in height.
 	_screen.add_child(title)
 	_title = title
@@ -175,7 +162,8 @@ func _process(delta: float) -> void:
 	if _column.visible:
 		_move_sparrow(delta)
 		_update_fx(delta)
-		_title.material.set_shader_parameter("glint", fmod(_time, GLINT_EVERY) * 120.0 - 20.0)
+		_glint.advance(delta)
+		_perch_end = _glint.hat_left()
 	if settled and _want_play:
 		_keep_part_times()
 		close()

@@ -7,12 +7,9 @@
 # content/tools/boats/data/items.yaml
 "[tools.items.raft]": "Raft"
 "[tools.items.raft.about]": "Logs tied with cord. Take it in hand and press the action by the water to launch it and get on."
-"[tools.items.boat]": "Boat"
-"[tools.items.boat.about]": "A light tarred boat of planks. Faster than a raft, but it can be rowed only with oars in the bag."
-"[tools.items.oars]": "Oars"
-"[tools.items.oars.about]": "A pair of oars. While they are in the bag, the boat goes fast."
+"[tools.items.boat]": "Rowing boat"
+"[tools.items.boat.about]": "A light tarred boat of planks with a pair of oars. Faster than a raft."
 
 # content/tools/boats/data/recipes.yaml
 "[tools.recipes.raft]": "Raft"
-"[tools.recipes.boat]": "Boat"
-"[tools.recipes.oars]": "Oars"
+"[tools.recipes.boat]": "Rowing boat"

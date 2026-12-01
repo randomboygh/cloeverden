@@ -1343,7 +1343,6 @@
 "[dug_by_hand_with_a]": "%s: kopie się rękami, łopatą lub kilofem"
 
 # src/shared/game/actions_boat.gd
-"[is_on_the_water_but]": "%s jest na wodzie, ale bez wioseł ledwo się porusza"
 "[now_you_are_rowing]": "Teraz wiosłujesz ty"
 
 # src/shared/game/actions_build.gd
