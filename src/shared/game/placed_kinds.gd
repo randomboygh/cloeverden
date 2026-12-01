@@ -75,6 +75,7 @@ static var middles := {}
 ## Voxels a door's leaf is moved south shut (shut_voxels), from the north edge of its cells
 ## to the middle of their depth.
 const DOOR_SHUT := 3
+const Dice := preload("res://src/shared/game/dice.gd")
 
 
 ## Boxes `boxes` (one per cell, see footprint) raised to FENCE_TOP: a fence's or a gate's.

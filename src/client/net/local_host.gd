@@ -7,9 +7,10 @@ extends RefCounted
 ## protocol even alone, what it costs is measured here (Connection's counters), and
 ## nothing works only over the loop. The server's loop is a node under the tree's root
 ## (Runner): it ticks the session and has the world made before the client's frame, and
-## it is stopped when the client's scene leaves the tree (Main), unless kept (С5). Until
-## the saves move to the server (С4) and the playtest page gets its commands (С5),
-## `player` and `workshop` are reached directly.
+## it is stopped when the client's scene leaves the tree (Main), unless kept (С5). The
+## world is the player's own: the playtest switches go as requests (Protocol.CHEATS), as
+## on a playtest server, and the game's settings of the world (set_world) are the server's.
+## Until the saves move to the server (С4), `player` and `workshop` are reached directly.
 ## On a computer the menu's «Создать сервер» makes here the server of the terminal
 ## (src/server/server_main.gd, `host`), which the game then joins over a socket.
 
@@ -103,11 +104,25 @@ func stop() -> void:
 ## The player joins the server; the client's connection to it.
 func join() -> Connection:
 	link = PlayerLink.new(session)
-	# The world is the player's own: they may see what the animals have in mind.
+	# The world is the player's own: they may see what the animals have in mind and use
+	# the playtest switches (Settings.send_cheats), the developer mode's only (Settings.set_testing).
 	link.requests.may_debug = true
+	link.requests.may_cheat = true
 	player = link.who
 	workshop = link.workshop
 	return Connection.new(deliver)
+
+
+## The game's settings of this world, as a server's are of its Config (Settings.apply):
+## the pace of its clock `day_speed` (the playtest's «Ход времени» multiplies it, Cheats),
+## the real world's time, season and weather.
+func set_world(day_speed: float, real_time: bool, real_season: bool, real_weather_on: bool) -> void:
+	if link != null:
+		link.requests.day_speed = day_speed
+	session.clock.real_time = real_time
+	session.clock.real_season = real_season
+	if real_weather != null:
+		real_weather.enabled = real_weather_on
 
 
 ## The looks picked on the «Персонаж» tab (ServerList) go to the character when it has

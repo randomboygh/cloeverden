@@ -33,6 +33,7 @@ const LINES: Array[String] = ["[hi]", "[anyone_here]", "[look_what_i_found]", "[
 	"[lets_build_a_house]", "[wheres_the_campfire]", "[im_a_bot_but_im]"]
 const SIGN_LINES: Array[String] = ["[a_bot_was_here]", "[beware_of_animals]", "[camp]", "[to_the_river]",
 	"[do_not_cut]"]
+const Dice := preload("res://src/shared/game/dice.gd")
 
 ## The task going on ("" between two), the seconds left of it and of the pause, where it
 ## walks to, the tree and the animal it works at.
@@ -46,7 +47,7 @@ var _swing_in := 0.0
 var _dead_for := 0.0
 var _invited_for := 0.0
 var _home := Vector3.INF
-var _rng := RandomNumberGenerator.new()
+var _rng := Dice.fresh()
 ## The item ids it works with, found by role: axe, weapon, sign, campfire.
 var _axe := ""
 var _weapon := ""

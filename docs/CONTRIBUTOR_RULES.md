@@ -85,6 +85,8 @@ Each in one line; the system's context doc has the detail.
   (`bundle.yaml`, `mod.yaml`, `assets/hand.yaml`): the generators of `tools/` leave it as it is (`tools/hand_art.gd`,
   `tools/hand_art.py`).
 - Never use -1 as "none" for world coordinates: negative ones are real.
+- A rule's randomness rolls through `src/shared/game/dice.gd` (never the global `randf()`), so unit tests repeat
+  (lint checks it).
 - Tests of time-based behaviour wait by `Time.get_ticks_msec`, not frames. A per-frame flag computed
   before a state-changing update is stale in that frame.
 - Material numbers follow the load order: a world's bundle set must not change; old saves go through
@@ -97,5 +99,5 @@ Each in one line; the system's context doc has the detail.
   down and 1 s after the last touch.
 - `tools/shot.gd` and `tools/profile.gd` save `user://settings.cfg`; the scene tests read their own
   `user://test_settings.cfg` (`Settings.path`), so a tool no longer changes what they play.
-- A runtime error in a test aborts only its function: `run_tests` counts each as a failure and
-  `run_all.sh` fails any log with `SCRIPT ERROR`.
+- A runtime error in a test aborts only its function: `run_tests` and the scene tests (`tests/scene_case.gd`)
+  count each as a failure, and `run_all.sh` fails any log with `SCRIPT ERROR`.

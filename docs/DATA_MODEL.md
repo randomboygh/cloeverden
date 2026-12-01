@@ -161,7 +161,7 @@ The interface's pictures are `assets/ui/`. The assets are drawn by `tools/make_*
 
 ## Saves
 
-`world.json`: `format` (1), `seed`, `settings` (the generator), `mods` (the world's bundles), `known` (all
+`world.json`: `format` (2; older ones are migrated as read, `SaveMigrations`), `seed`, `settings` (the generator), `mods` (the world's bundles), `known` (all
 the bundles there were at saving: a supplementing bundle the world did not know enters it,
 `Mods.of_world`), `content` (the mark of the content's version, now 9), `materials` (ids in the order of
 numbers), `levels`, `created`, `saved`, `played`, `sky` (the clock), `placed` (things on cells),
@@ -169,7 +169,8 @@ numbers), `levels`, `created`, `saved`, `played`, `sky` (the clock), `placed` (t
 cracks); a server's world also has `teams`, `fights` and `next_player`.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
 `knowledge`, `crafting`, `skills`, `hands`, `markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
-`map/<rx>_<rz>.bin`. Conversions of old versions: [systems/saving.md](systems/saving.md).
+`map/<rx>_<rz>.bin`. `world.json.bak` is the `world.json` before the last save, opened when `world.json`
+cannot be read. Conversions of old versions: [systems/saving.md](systems/saving.md).
 
 **In more detail.** `plan/architecture/modding.md` (how mods are built; the history of the steps —
 `plan/history/modding.md`), the mods' READMEs.

@@ -36,13 +36,9 @@ static func get_recipe(id: String) -> Dictionary:
 	return BY_ID.get(id, {})
 
 
-## Ids of recipes a save from before 2026-10-25 may hold (see Items.RENAMED), by their ids now.
-const RENAMED := {"core:cord": "materials:cord", "core:campfire": "resources:campfire"}
-
-
-## Recipe id `id` as it is called now (RENAMED, then the recipes' `was`).
+## Recipe id `id` as it is called now (the recipes' `was`, see Content.canon).
 static func canon(id: String) -> String:
-	return Content.canon("recipes", RENAMED.get(id, id))
+	return Content.canon("recipes", id)
 
 
 ## Whether recipe `r` can be made with the bundles loaded: some item is a tool of each

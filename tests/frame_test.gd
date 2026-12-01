@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/scene_case.gd"
 ## Plays the game without a screen and fails when a frame takes longer than the
 ## budgets allow, so a freeze on digging, on streaming chunks or on a cut change is
 ## caught in CI instead of on a phone. Run:
@@ -67,8 +67,6 @@ const JUMP_EVENTS := 2
 const IDLE := "idle"
 
 var main: Node
-var checks := 0
-var failures := 0
 var chunk_ms := 0.0
 ## What the scenarios' callables count (a lambda gets its own copy of a local), and
 ## the game time the running scenario has played: the game paces the cut and the
@@ -106,13 +104,6 @@ func _initialize() -> void:
 	main.skip_setup = true
 	root.add_child(main)
 	_run()
-
-
-func _check(cond: bool, what: String) -> void:
-	checks += 1
-	if not cond:
-		failures += 1
-		printerr("FAIL: " + what)
 
 
 ## What the parts of _run() share, set as they run.
@@ -1188,8 +1179,7 @@ func _run_idle() -> void:
 			_check(worst_free < chunk_ms, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
 				r[0], worst_free, chunk_ms])
 	_check(Lang.missed.is_empty(), "every text shown has its Russian: %s" % [Lang.missed])
-	print("%d checks, %d failed" % [checks, failures])
-	quit(1 if failures > 0 else 0)
+	_finish()
 
 
 ## Runs up to `frames` frames calling `act(i)` before each, until it returns true,

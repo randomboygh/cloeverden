@@ -6,8 +6,12 @@ extends RefCounted
 ##   players/<name>.json   a player: position and the sections other modules keep
 ##   chunks/<cx>_<cz>.bin  a changed chunk: WorldGen.pack, store_var, zstd
 ##   map/<rx>_<rz>.bin     a region of the map the player explored: its pixels, zstd
+##   world.json.bak        the world.json before the last save, opened when world.json
+##                         cannot be read (open_world)
 ## Files are written beside their place and then moved over it, so a save cut off
-## halfway leaves the old file whole. On the web user:// is kept in IndexedDB, on
+## halfway leaves the old file whole. A save of several files (put_beside, commit)
+## writes them all beside first and moves them only when every write went well,
+## world.json last. On the web user:// is kept in IndexedDB, on
 ## Android and the desktop it is a folder; the server keeps its worlds the same way
 ## (src/server/server_store.gd: players/<hash of the key>.json). current.json in the
 ## root names the world the game starts with.
@@ -15,10 +19,15 @@ extends RefCounted
 ## The test world's seed (TestGround.SEED): named here, so what only asks whether a
 ## world is the test one does not compile the test ground's plan.
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const SaveMigrations := preload("res://src/shared/world/save_migrations.gd")
 const TEST_SEED := -1
 
-const FORMAT := 1
+## The format of world.json and the players' records written now; older ones are made
+## into it as they are read (SaveMigrations).
+const FORMAT := SaveMigrations.FORMAT
 const WORLD := "world.json"
+## The world.json before the last save (move_world).
+const BACKUP := "world.json.bak"
 ## What a server keeps in the world's folder beside it (ServerStore): its players'
 ## records and who may come in.
 const PLAYERS := "players"
@@ -38,6 +47,12 @@ static var root := "user://saves"
 var dir: String
 ## Keys of the chunks on disk.
 var _chunks := {}
+## world.json on disk is one this store read whole or wrote: the next save keeps it as
+## world.json.bak (a broken one never replaces the backup).
+var _world_good := false
+## The files written beside their place for `commit` (paths), and the chunks among them.
+var _beside: Array[String] = []
+var _beside_chunks: Array[Vector2i] = []
 
 
 ## A store over `path`; reads which chunks it has.
@@ -110,8 +125,8 @@ static func list_worlds() -> Array:
 	if not DirAccess.dir_exists_absolute(root):
 		return out
 	for name in DirAccess.get_directories_at(root):
-		var meta := read_json_at("%s/%s/%s" % [root, name, WORLD])
-		if meta.get("format") != float(FORMAT) or not meta.get("seed") is float:
+		var meta: Dictionary = read_world("%s/%s" % [root, name]).meta
+		if meta.is_empty():
 			continue
 		var settings := settings_of(meta)
 		var mods: Array = Array(meta.get("mods", [])).filter(func(m) -> bool: return m is String)
@@ -133,9 +148,50 @@ static func settings_of(meta: Dictionary) -> Dictionary:
 	return out
 
 
-## True once the world has been saved.
+## True once the world has been saved (its world.json, or the backup of one).
 func exists() -> bool:
-	return FileAccess.file_exists(dir + "/" + WORLD)
+	return FileAccess.file_exists(dir + "/" + WORLD) or FileAccess.file_exists(dir + "/" + BACKUP)
+
+
+## Whether `meta`, a world.json as read, is one this game opens: a format it reads (not
+## one of a newer game) and a seed.
+static func usable(meta: Dictionary) -> bool:
+	return SaveMigrations.readable(meta) and meta.get("seed") is float
+
+
+## The world.json of the world in folder `path`: {"meta", "backup", "error"}. `meta` is
+## world.json, or world.json.bak when world.json cannot be read or is gone (`backup`
+## true: a save cut off, a browser's store written in part), made into the format of now
+## (SaveMigrations.world); empty for a world never saved. When there is a save but neither file can be read, `meta` is empty and
+## `error` says why: such a world is not opened and its folder is not written to (the
+## same for single player and the server, audit DATA-4).
+static func read_world(path: String) -> Dictionary:
+	var main := read_json_at(path + "/" + WORLD)
+	if usable(main):
+		return {"meta": SaveMigrations.world(main), "backup": false, "error": ""}
+	var main_there := FileAccess.file_exists(path + "/" + WORLD)
+	var bak := read_json_at(path + "/" + BACKUP)
+	if usable(bak):
+		return {"meta": SaveMigrations.world(bak), "backup": true, "error": ""}
+	if not main_there and not FileAccess.file_exists(path + "/" + BACKUP):
+		return {"meta": {}, "backup": false, "error": ""}
+	var why := "format %s, 1 to %d read here" % [main.get("format"), FORMAT] if main.has("format") else "not readable"
+	return {"meta": {}, "backup": false, "error": "%s/%s: %s, and no readable %s" % [path, WORLD, why, BACKUP]}
+
+
+## read_world of this store's folder; remembers whether world.json itself was good, so
+## the next save keeps it as the backup (move_world).
+func open_world() -> Dictionary:
+	var got := read_world(dir)
+	_world_good = not got.backup and not got.meta.is_empty()
+	return got
+
+
+## The record of a player, `name` its file under the world's folder, made into the format
+## of now (SaveMigrations.player); {} when there is none or it is of a format not read here.
+func read_player(name: String) -> Dictionary:
+	var d := read_json(name)
+	return SaveMigrations.player(d) if SaveMigrations.readable(d) else {}
 
 
 func read_json(name: String) -> Dictionary:
@@ -159,17 +215,90 @@ func read_chunk(key: Vector2i) -> Dictionary:
 	return d if d is Dictionary else {}
 
 
-func write_chunk(key: Vector2i, d: Dictionary) -> bool:
+## Writes chunk `key` in its place, or with `beside` beside it for `commit` (a part of a
+## save of several files).
+func write_chunk(key: Vector2i, d: Dictionary, beside := false) -> bool:
 	var path := _chunk_path(key)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open_compressed(path + ".tmp", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
 		return false
-	if not _written(f, path, f.store_var(d)) or not _replace(path):
+	if not _written(f, path, f.store_var(d)):
+		return false
+	if beside:
+		if not path in _beside:
+			_beside.append(path)
+			_beside_chunks.append(key)
+		return true
+	if not _replace(path):
 		return false
 	_chunks[key] = true
 	return true
+
+
+## Writes the JSON file `name` (world.json, a player's record) beside its place for
+## `commit`; with `pretty` indented to read (the server's saves are not, audit NET-4).
+func put_beside(name: String, d: Dictionary, pretty := true) -> bool:
+	var path := dir + "/" + name
+	if not write_json_beside(path, d, pretty):
+		return false
+	if not path in _beside:
+		_beside.append(path)
+	return true
+
+
+## The chunks written beside their files and not moved yet.
+func chunks_beside() -> Array[Vector2i]:
+	return _beside_chunks.duplicate()
+
+
+## Moves every file written beside (write_chunk with `beside`, put_beside) over its
+## place, world.json last and its old one kept as world.json.bak: a save whose writes
+## all went well. False when a move failed (what was not moved is removed: the next
+## save writes it again).
+func commit() -> bool:
+	var ok := true
+	var world := dir + "/" + WORLD
+	for path: String in _beside:
+		if path != world:
+			ok = _replace(path) and ok
+	if world in _beside:
+		ok = move_world() and ok
+	for key: Vector2i in _beside_chunks:
+		_chunks[key] = true
+	_beside.clear()
+	_beside_chunks.clear()
+	if not ok:
+		remove_beside(dir)
+	return ok
+
+
+## Drops the files written beside (a save with a failed write): the ones in place stay.
+func discard() -> void:
+	for path: String in _beside:
+		DirAccess.remove_absolute(path + ".tmp")
+	_beside.clear()
+	_beside_chunks.clear()
+
+
+## Writes world.json in its place, the one before kept as world.json.bak.
+func write_world(d: Dictionary) -> bool:
+	return write_json_beside(dir + "/" + WORLD, d) and move_world()
+
+
+## Moves the world.json written beside over it; the one there, when it was read whole or
+## written here, becomes world.json.bak first. Between the two moves world.json is
+## missing and read_world opens the backup.
+func move_world() -> bool:
+	var path := dir + "/" + WORLD
+	if _world_good and FileAccess.file_exists(path):
+		DirAccess.remove_absolute(dir + "/" + BACKUP)
+		var err := DirAccess.rename_absolute(path, dir + "/" + BACKUP)
+		if err != OK:
+			push_error("cannot keep %s as %s: %s" % [path, BACKUP, error_string(err)])
+	_world_good = _replace(path)
+	return _world_good
 
 
 ## The regions of the explored map on disk: their pixels (as write_map took them) by
@@ -210,33 +339,40 @@ func chunk_count() -> int:
 func erase() -> void:
 	erase_dir(dir)
 	_chunks.clear()
+	_beside.clear()
+	_beside_chunks.clear()
+	_world_good = false
 
 
 func _chunk_path(key: Vector2i) -> String:
 	return "%s/chunks/%d_%d.bin" % [dir, key.x, key.y]
 
 
+## The JSON object in file `path`, {} when there is none or it cannot be read (no engine
+## error: read_world says what is wrong with a save).
 static func read_json_at(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return d if d is Dictionary else {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		return {}
+	return json.data if json.data is Dictionary else {}
 
 
 static func write_json_at(path: String, d: Dictionary) -> bool:
-	return write_json_beside(path, d) and move_over(path)
+	return write_json_beside(path, d) and _replace(path)
 
 
-## Writes `d` beside `path` (path.tmp), for move_over to put in its place: several files
+## Writes `d` beside `path` (path.tmp), for a move to put in its place: several files
 ## written first and moved after are a save that is all old or all new but for the
-## moves (the server's snapshot, ServerStore).
-static func write_json_beside(path: String, d: Dictionary) -> bool:
+## moves (put_beside, commit).
+static func write_json_beside(path: String, d: Dictionary, pretty := true) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
 		return false
-	return _written(f, path, f.store_string(JSON.stringify(d, "\t")))
+	return _written(f, path, f.store_string(JSON.stringify(d, "\t" if pretty else "")))
 
 
 ## Closes `f`, the file written beside `path`, and tells whether the write went well
@@ -253,11 +389,6 @@ static func _written(f: FileAccess, path: String, stored: bool) -> bool:
 		push_error("cannot write %s: the write failed, the file there is kept" % path)
 		DirAccess.remove_absolute(path + ".tmp")
 	return ok
-
-
-## Moves the file written beside `path` over it.
-static func move_over(path: String) -> bool:
-	return _replace(path)
 
 
 ## Removes the files left beside their place in `path` and the folders in it by a save
@@ -284,7 +415,6 @@ static func _replace(path: String) -> bool:
 	return true
 
 
-## Removes directory `path` with all it holds.
 ## Whether the world in folder `dir` was hosted as a server: it has a list of who may
 ## come in, or a player's record beside single player's own (players/local.json).
 static func was_hosted(dir: String) -> bool:
@@ -299,6 +429,7 @@ static func was_hosted(dir: String) -> bool:
 	return false
 
 
+## Removes directory `path` with all it holds.
 static func erase_dir(path: String) -> void:
 	if not DirAccess.dir_exists_absolute(path):
 		return

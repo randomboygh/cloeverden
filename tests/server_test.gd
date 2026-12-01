@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/scene_case.gd"
 ## The server over the network (plan/architecture/server.md, С3): the headless server's
 ## scene in this process, listening on a port of its own, and bots that come in over
 ## WebSockets with the client's socket: hello and the welcome, the refusals (the
@@ -43,8 +43,6 @@ const PASSWORD := "пароль"
 ## Seconds to wait for a reply or an event.
 const WAIT := 15.0
 
-var checks := 0
-var failures := 0
 var server: Node
 ## The sockets polled every frame.
 var sockets: Array = []
@@ -85,13 +83,6 @@ func _initialize() -> void:
 	ModCache.dir = "user://test_saves/mod_cache"
 	WorldStore.erase_dir(ModCache.dir)
 	_run()
-
-
-func _check(cond: bool, what: String) -> void:
-	checks += 1
-	if not cond:
-		failures += 1
-		printerr("FAIL: " + what)
 
 
 ## Polls the sockets each frame until `cond` holds or `timeout` seconds pass.
@@ -522,6 +513,10 @@ func _run_goodbye() -> void:
 		"a kicked player is told, closed with 4001 and out of the world (code %d, kicks %d, players %d)"
 		% [back.socket.close_code, back.of(Protocol.KICK).size(), server.session.players.size()])
 	_check(server.command("nothing").contains("help"), "an unknown command says where the list is")
+	# A leave is not a save of its own: the record waits for the next one, soon (NET-4).
+	var saves_then: int = server.saves.saves
+	_check(server.saves.read_player(w.key).get("name") == "Аня", "a player who left is kept as they left until the next save")
+	_check(await _until(func() -> bool: return server.saves.saves > saves_then), "which comes soon after the leave")
 	_check(server.saves != null and server.saves.saves > 0, "the world is saved as it goes (%d saves)" % (server.saves.saves if server.saves != null else 0))
 	var anya_file := ServerStore.player_file(w.key)
 	_check(server.store.read_json(anya_file).get("name") == "Аня" and not FileAccess.get_file_as_string(server.store.dir + "/" + anya_file).contains(w.key),
@@ -544,8 +539,7 @@ func _run_goodbye() -> void:
 	await _hosted()
 	await _game_takes_mods()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
-	print("server_test: %d checks, %d failures" % [checks, failures])
-	quit(1 if failures > 0 else 0)
+	_finish()
 
 
 ## The server again over the world it saved (С4): a save cut off (files left beside
@@ -555,9 +549,14 @@ func _run_goodbye() -> void:
 ## lost "next_player".
 func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	# Saved in single player before WA-020 was fixed: the next player's number was lost.
+	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP), "a save keeps the world.json before it (world.json.bak)")
 	var meta := WorldStore.read_json_at(dir + "/" + WorldStore.WORLD)
 	meta.erase("next_player")
-	WorldStore.write_json_at(dir + "/" + WorldStore.WORLD, meta)
+	# world.json cut off, its backup good (audit DATA-4): the world opens from the backup.
+	WorldStore.write_json_at(dir + "/" + WorldStore.BACKUP, meta)
+	var cut := FileAccess.open(dir + "/" + WorldStore.WORLD, FileAccess.WRITE)
+	cut.store_string("{\"format\": 1, \"seed")
+	cut.close()
 	WorldStore.write_json_beside(dir + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 99})
 	WorldStore.write_json_beside(dir + "/" + ServerStore.player_file(w.key), {"format": 1, "id": 7, "name": "ложь"})
 	server = load("res://scenes/server.tscn").instantiate()
@@ -571,7 +570,7 @@ func _restart(w: Dictionary, ground: Vector3i, dug_at: int, things: int, dir: St
 	await _until(func() -> bool: return server.server != null)
 	var net = server.server
 	_check(server.had_save and server.seed_value == 5 and not FileAccess.file_exists(dir + "/" + WorldStore.WORLD + ".tmp"),
-		"the server opens the world it saved; what a save cut off left is cleaned away")
+		"the server opens the world it saved, from world.json.bak when world.json is cut off; what a save cut off left is cleaned away")
 	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() == things,
 		"the cell dug and the things placed are as they were (%d things)" % server.session.placed.things.size())
 	var p: Array = WorldStore.read_json_at(dir + "/" + ServerStore.player_file(w.key)).get("position", [0, 0, 0])

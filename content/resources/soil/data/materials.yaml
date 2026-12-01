@@ -3,6 +3,8 @@
 # (content/core/data/materials.yaml); sounds by name, from the "Sounds" mod. Flint is the "Stone"
 # bundle: without it sand gives only sand.
 - id: sand
+  # Its id in saves from before the mods were split (2026-10).
+  was: [materials:sand]
   title: "[resources.materials.sand]"
   edge: round
   edge_size: 0.5
@@ -22,6 +24,8 @@
   step: step_sand
   hit: dig
 - id: clay
+  # Its id in saves from before the mods were split (2026-10).
+  was: [materials:clay]
   title: "[resources.materials.clay]"
   edge: round
   edge_size: 0.25

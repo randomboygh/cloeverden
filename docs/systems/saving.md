@@ -12,10 +12,19 @@ convert the saves of old versions.
   things, plots `territory`, blueprints `plans`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
   `players/<name>.json` (the place and the modules' parts), `chunks/<cx>_<cz>.bin` (a changed chunk:
   `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map), `current.json` (which world
-  to start from). A file is written beside and moved over: an interrupted write leaves the old one whole.
-  `FORMAT` 1; `list_worlds`, `erase`; `PLAYERS`, `ACCESS` and `was_hosted(dir)` name what a server keeps
+  to start from), `world.json.bak` (the `world.json` before the last save). A file is written beside and moved
+  over: an interrupted write leaves the old one whole. A save of several files is written beside first
+  (`write_chunk(key, d, true)`, `put_beside`) and moved together by `commit` only when every write went well,
+  `world.json` last (`move_world`: the one there, if it was read whole or written here, becomes the backup);
+  `discard` drops a failed one. `read_world(dir)` / `open_world()` — the one reading of a save for single player,
+  the server and `list_worlds`: `world.json`, else `world.json.bak` (`backup`), else an `error`.
+  `FORMAT` (= `SaveMigrations.FORMAT`, 2); `read_player(name)` (a player's record, migrated); `list_worlds`, `erase`; `PLAYERS`, `ACCESS` and `was_hosted(dir)` name what a server keeps
   in the same folder.
-- `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s) a few chunks per frame, and at once
+- `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
+  now, in one file (see «Formats and migrations» below).
+- `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s) a few chunks per frame (beside their
+  files, moved with the player and `world.json` at the end, so a save cut off between frames leaves the one
+  before; a failed one keeps its chunks unsaved), and at once
   on the menu, loss of focus, exit, and in a browser when the page is hidden or left (the page calls the game:
   a hidden page draws no frame, and the engine writes the files to IndexedDB only in the next one, so
   `tools/web_patch.py` gives the page `survivium_fs_sync`, called after that save; the engine's own pass to the
@@ -45,6 +54,22 @@ start it, and «Одиночная игра» greys «Продолжить» and
 (`[world_bundles_missing]`). The server refuses to start such a world (`failed` names them, the host's window
 shows it) and does not `renew` into one. A renamed mod (`Mods.RENAMED`) is not missing.
 
+**A world whose save cannot be read is not opened** (audit DATA-4): when neither `world.json` nor
+`world.json.bak` can be read (a JSON cut off, another `format`), single player (`SaveGame.broken`,
+`refused()`) and the server refuse it the same way as a missing bundle, write nothing into its folder, and the
+menu says `[world_save_unreadable]`. An unreadable `world.json` with a good backup opens the backup (the
+save before), and the next save writes `world.json` again without replacing the good backup.
+
+**Formats and migrations** (audit DATA-11, GAME-15, the owner's pick: old worlds always stay readable). `world.json`
+and each player's record carry `format` (now 2). Reading one (`WorldStore.read_world`, `read_player`) runs the
+steps of `SaveMigrations` from its format up to `FORMAT`, in order, on the Dictionary as JSON gave it, so the
+modules' `from_dict` read only the format of now; a save of a newer format than the game's is not opened (the
+same refusal as an unreadable one). Steps: 1 → 2 — world: the chest and campfire kept by name (`props`,
+`chest`) become things `placed`; player: crafting jobs saved before serials get them. A new step: raise
+`FORMAT`, add `_world_<n>` / `_player_<n>` and a check in `store_test` (`migrations`); a step is never
+removed. What depends on the content loaded stays read as the content loads: renames by `was`, the bundles
+by the `content` mark (below), the numbers in chunks by `numberings`.
+
 **Conversions of old saves** (the mark `content` in `world.json`, now 9):
 - before 2…8 — the mods split off the base (plants, tools, sounds, music, materials, resources, biomes,
   `Mods.SPLITS`) are added to the world's set; before 6 — the list of mods is expanded into bundles
@@ -64,8 +89,10 @@ shows it) and does not `renew` into one. A renamed mod (`Mods.RENAMED`) is not m
   in the background, and an unvisited chunk keeps its meaning however many saves follow (audit DATA-1/2).
   A save without `numberings` has one order: before 5 the old list `OLD_MATERIALS`, otherwise `materials`
   from `world.json` (`Numbering.of_world`, `WorldStore.materials_of`); an id no longer loaded becomes stone,
-  the first tree species or bush type, or no biome. The old ids of items and recipes — `Items.canon`, `Crafting.canon`,
-  `Mat.RENAMED`; these functions look at the records' field `was` too (`Content.canon`).
+  the first tree species or bush type, or no biome. The old ids of items, recipes and materials are the
+  records' field `was` (`Content.canon`, read by `Items.canon`, `Crafting.canon`, `Mat.remap`); there are no
+  rename tables in code (audit DATA-11). `was_count` counts only an old id of another name: a thing moved to
+  another mod (`tools:planks` → `materials:planks`) is one for one.
 
 **Limits.** A world's set of bundles changes only by the arrival of supplementing bundles; a bundle with
 cells or beasts an old world will not see. A renamed record lists the old ids in its field `was` (no code
@@ -75,7 +102,7 @@ ids are converted by the shared `world_store.gd` and `numbering.gd` (`Numbering.
 `CONTENT`), the same for the server. A live mod reload that shifts trees, bushes or biomes during play is
 not yet translated in memory (only materials are kept, `Mods.cells_kept`).
 
-**Tests.** `tests/unit/store_test.gd` (`save`), `tests/save_test.gd` (plays, saves, starts again; the world
+**Tests.** `tests/unit/store_test.gd` (`save`; `backup`: world.json.bak kept and opened, both unreadable refused; `commit`: a save of several files moved together or not at all), `tests/save_test.gd` (plays, saves, starts again; the world
 remembers the known bundles; an old save without a torch and without a sword gets the torch, and the sword
 not), `tests/unit/content_test.gd` (`old_worlds`: a supplementing bundle enters, a bundle with beasts and a
 bundle without what it needs — do not, worlds of the marks `content` 1–9 open with all bundles),

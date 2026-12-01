@@ -269,6 +269,19 @@ const WIND_STRENGTHS := [-1.0, 0.0, 0.3, 0.8, 1.5, 2.5]
 ## Playtest wind direction (Clock.wind_dir_pin, where it blows to: 0 east, PI / 2 south): by
 ## itself, then the eight sides, clockwise from the north.
 const WIND_DIRS := [Clock.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 3 * PI / 4, PI, -3 * PI / 4]
+## The playtest switches that go to the world's server (Protocol.CHEATS, src/server/cheats.gd),
+## in a world of this device as on a server: the key on the wire, this page's field and
+## how its value goes: as it is, `true` the opposite (a «no_…» switch), an Array the value
+## at its index. Every field is one of TEST_SAVED, so «off» (`cheats_of(_test_defaults)`)
+## sends each key back as the game comes. A new switch: its field, a row here, its key in
+## Cheats.apply.
+const CHEAT_SWITCHES := [["speed", "player_speed"], ["air", "air_jumps"], ["skill", "skill_rate"],
+	["heavy", "no_overload", true], ["hunger", "no_hunger", true], ["thirst", "no_thirst", true],
+	["fatigue", "no_fatigue", true], ["cold", "no_cold", true], ["falls", "no_fall_damage", true],
+	["harm", "invulnerable", true], ["free_build", "free_build"], ["tool_wear", "tool_wear"],
+	["instant_craft", "instant_craft"], ["free_items", "free_items"], ["animal_attacks", "animal_attacks"],
+	["boost", "time_boost"], ["decay_days", "decay_days", DECAY_DAYS], ["air_temp", "air_temp", AIR_TEMPS],
+	["wind", "wind_strength", WIND_STRENGTHS], ["wind_dir", "wind_dir", WIND_DIRS]]
 ## Playtest multipliers of the player's walking speed, for looking around the map.
 const PLAYER_SPEEDS := [1.0, 2.0, 4.0, 8.0]
 ## Playtest multipliers of how fast the skills grow.

@@ -24,14 +24,31 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
 
 - Tests of behaviour in time wait by `Time.get_ticks_msec`, not by frames: in CI the frames are very fast. A
   frame's flag counted before the state's update is stale in that frame.
-- Wrap a headless run in `timeout`: an error in a script with `await` leaves Godot hanging.
+- Wrap a headless run in `timeout`: an error in a script with `await` can leave Godot hanging (the scene
+  tests give up by themselves 30 s after a script error with no new check).
 - `--check-only --script res://x.gd` only parses the script.
 - `tools/shot.gd` and `tools/profile.gd` write `user://settings.cfg`; the scene tests read their own
   `user://test_settings.cfg` (`Settings.path`, deleted at the start of a test), `server_test` —
   `user://test_server.cfg` (`Config.file`), so the tools no longer change what the tests play.
 - A runtime error of a script cuts off only its own function, and the test goes on without the checks after
-  it: `run_tests.gd` counts each such error as a failure (its own `Logger`), `run_all.sh` fails a check
-  whose log has `SCRIPT ERROR`.
+  it: `run_tests.gd` and the scene tests count each such error as a failure (the `Logger` of
+  `tests/script_errors.gd`), so the exit code and the last line show it also in a run by hand; `run_all.sh`
+  also fails a check whose log has `SCRIPT ERROR`.
+- The unit files share one process. After each file `run_tests.gd` puts back the static settings it left
+  changed (`KEPT`: `Content.strict/live/…`, `Lang.code/watching`, `Settings.path/testing_unlocked`,
+  `PixelView.up/…/box_views`, `Journal.path/…`), prints `<file>: left … changed, put back` and reads the mods
+  again if they were touched; a file still restores what it changes itself. Temporary mods go to
+  `content/_<name>/` (git ignores `content/_*/`); the runner removes leftovers at its start, after each file and
+  at its end, and only it (`Content.test_mods`) lets the scan read `_` folders, so `validate` or `report`
+  running beside it never sees them.
+- Randomness: the rules in `src/shared/game/` roll through `dice.gd` (`Dice.unit/between/below/angle`, and
+  `Dice.fresh()` for a rule object's own generator: Wildlife, Clock, Fishing, Storms, traps, bots); `lint.py`
+  rejects a bare `randf()`/`randi()` there and an RNG not seeded on the next line. `run_tests.gd` reseeds the
+  dice (and the global generator) with the file's name before each file, so a unit test's rolls repeat on every
+  run, whatever ran before it; a test that needs particular rolls still seeds its own (`life.rng.seed = N`).
+- The four scene tests extend `tests/scene_case.gd`: `checks`, `failures`, `_check`, the error count and a
+  watchdog (quits with 1 when no check comes for 30 s after a script error, where the awaited `_run` died).
+  A scene test ends with `_finish()`, never a bare `quit()`.
 
 ## Tools (`tools/`)
 

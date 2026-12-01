@@ -132,6 +132,7 @@ var real_season := false
 const FREE_AIR := -1000.0
 ## wind_dir_pin when the wind's direction is not pinned: no angle can be this.
 const FREE_WIND_DIR := -1000.0
+const Dice := preload("res://src/shared/game/dice.gd")
 
 var season := 1
 var season_clock := 0.0
@@ -192,7 +193,7 @@ var morning_fog_pin := -1
 ## Biome under the place the weather is felt, checked now and then (deserts).
 var biome := -1
 var biome_clock := 0.0
-var rng := RandomNumberGenerator.new()
+var rng := Dice.fresh()
 ## Precipitation of any kind is falling (rain, snow, hail). Setting it is the old
 ## playtest switch: rain or clear.
 var raining: bool:
@@ -330,6 +331,12 @@ func wind_dir() -> Vector2:
 
 func next_season() -> void:
 	_begin_season((season + 1) % 4)
+
+
+## Begins season `s` (0 spring .. 3 winter, any number wraps) at once: the playtest's pick
+## (Cheats). As a season come by itself, a spring has the leaves back and the change is told.
+func set_season(s: int) -> void:
+	_begin_season(posmod(s, 4))
 
 
 func _begin_season(s: int) -> void:

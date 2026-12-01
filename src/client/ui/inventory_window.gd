@@ -199,6 +199,25 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
+	var head := _build_head(box)
+	var tabs := VBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	box.add_child(tabs)
+	_build_pages(tabs)
+	head.add_child(craft.station_buttons)
+	head.add_child(land_page.head_buttons)
+	var shut := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
+	shut.custom_minimum_size = Vector2(30, 30)
+	head.add_child(shut)
+	_build_bag(tabs)
+	_build_details(tabs)
+	game.character.state_changed.connect(_refresh_later)
+	show_tab("bag")
+
+
+## The head: the tabs joined, what can be done with the chest shown; the station's and
+## the land's buttons and the cross are added once the pages are made.
+func _build_head(box: VBoxContainer) -> HBoxContainer:
 	var head := HBoxContainer.new()
 	box.add_child(head)
 	# The tabs joined as one, a button tall, the one shown lit amber (TabRow.tabs).
@@ -227,9 +246,11 @@ func _ready() -> void:
 		_let_go()
 		game.net.request(Protocol.PROP_TAKE, [e.cell]).then(func(_v: Variant) -> void: refresh())))
 	_chest_buttons.get_child(0).custom_minimum_size = Vector2(30, 30)
-	var tabs := VBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
-	box.add_child(tabs)
+	return head
+
+
+## The pages of the person, craft, land and team tabs.
+func _build_pages(tabs: VBoxContainer) -> void:
 	_person_scroll = ScrollContainer.new()
 	_person_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.add_child(_person_scroll)
@@ -251,12 +272,10 @@ func _ready() -> void:
 	team_page.on_layout = _place
 	team_page.visible = false
 	tabs.add_child(team_page)
-	head.add_child(craft.station_buttons)
-	head.add_child(land_page.head_buttons)
-	var shut := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
-	shut.custom_minimum_size = Vector2(30, 30)
-	head.add_child(shut)
 
+
+## The bag tab: the kinds on the left, the slots of the bag and of the chests in reach.
+func _build_bag(tabs: VBoxContainer) -> void:
 	_bag_page = VBoxContainer.new()
 	_bag_page.add_theme_constant_override("separation", 6)
 	tabs.add_child(_bag_page)
@@ -279,6 +298,9 @@ func _ready() -> void:
 	_scroll.add_child(_list)
 	_grid = _slot_grid(_list, game.character.inventory.slots.size(), _slots, _tap.bind(-1))
 
+
+## The panel under every tab: the chosen stack, its facts and what can be done with it.
+func _build_details(tabs: VBoxContainer) -> void:
 	# The panel at the bottom: the chosen stack and what can be done with it.
 	var bottom := PanelContainer.new()
 	bottom.add_theme_stylebox_override("panel", UiStyle.well())
@@ -287,6 +309,15 @@ func _ready() -> void:
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 4)
 	bottom.add_child(info)
+	_build_name_row(info)
+	_facts = FactChips.new()
+	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(_facts)
+	_build_actions(info)
+
+
+## The chosen stack's picture and name, and the sorting buttons beside them.
+func _build_name_row(info: VBoxContainer) -> void:
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 6)
 	info.add_child(name_row)
@@ -330,9 +361,10 @@ func _ready() -> void:
 	# As tall as the stack's picture by the name, so the row keeps its height.
 	for b in [_lock_button, _manual_button] + sort_by.get_children():
 		b.custom_minimum_size = Vector2(30, 24)
-	_facts = FactChips.new()
-	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(_facts)
+
+
+## The line of buttons under the facts.
+func _build_actions(info: VBoxContainer) -> void:
 	# The buttons in one line: the wide amber one with the picture of what it does (take
 	# in hand, eat, set down, plant...) on the left, for a light «взять | поставить»
 	# joined; on the right «в сундук | всё в сундук» (with a chest shown), «выбросить |
@@ -350,6 +382,20 @@ func _ready() -> void:
 	_right.add_theme_constant_override("separation", 4)
 	_right.alignment = BoxContainer.ALIGNMENT_END
 	line.add_child(_right)
+	_build_use()
+	# A light (a torch, a candle) is set down in front by the narrow plain part.
+	_set_down = _button("", func() -> void:
+		if game.props.put_light(_from.slots[_at][0]):
+			close())
+	_set_down.icon = UiStyle.centred(UiStyle.icon("act_place"))
+	_set_down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_set_down.tooltip_text = "[place_in_front]"
+	_left.add_child(_set_down)
+	_build_right()
+
+
+## The wide amber button: take in hand, wear, eat, plant, build, set down...
+func _build_use() -> void:
 	_use = _button("", func() -> void:
 		if _worn != "":
 			_use_worn()
@@ -389,14 +435,10 @@ func _ready() -> void:
 		_use.add_theme_color_override(c, UiStyle.DARK_INK)
 	_use.add_theme_color_override("icon_disabled_color", Color(UiStyle.DARK_INK, 0.5))
 	_left.add_child(_use)
-	# A light (a torch, a candle) is set down in front by the narrow plain part.
-	_set_down = _button("", func() -> void:
-		if game.props.put_light(_from.slots[_at][0]):
-			close())
-	_set_down.icon = UiStyle.centred(UiStyle.icon("act_place"))
-	_set_down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_set_down.tooltip_text = "[place_in_front]"
-	_left.add_child(_set_down)
+
+
+## On the right: to and from the chest, repair, throw away and the bin.
+func _build_right() -> void:
 	# The chosen stack into the chest (out of it when it lies there); all the bag into
 	# it, and all of it back when it holds something.
 	_into = TabRow.split([
@@ -426,8 +468,6 @@ func _ready() -> void:
 	_right.add_child(_destroy)
 	for b in _into.get_children() + _throw.get_children() + [_repair, _destroy]:
 		b.custom_minimum_size = Vector2(30, 30)
-	game.character.state_changed.connect(_refresh_later)
-	show_tab("bag")
 
 
 ## A bush dug up: its wide button plants it in front of the player instead of taking

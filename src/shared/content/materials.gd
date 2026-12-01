@@ -20,12 +20,6 @@ const KNOWN := {
 	"AIR": "core:air", "GRASS": "core:grass", "DIRT": "core:dirt", "STONE": "core:stone",
 	"WATER": "core:water",
 }
-## Ids of materials a save from before 2026-10-25 (`content` below 7) numbered, by what
-## they are called now: the landscape's went to the resources mod, the built ones to materials.
-const RENAMED := {
-	"materials:sand": "resources:sand", "materials:clay": "resources:clay", "materials:scree": "resources:scree",
-	"tools:planks": "materials:planks", "tools:brick": "materials:brick",
-}
 ## The roles the engine asks materials for (the `role` field), and the static var each
 ## fills.
 const ROLES := {
@@ -234,14 +228,13 @@ static func texture_path(m: int) -> String:
 
 ## Remaps cell values from a world saved with materials in the order `saved` (ids)
 ## to the materials loaded now: index -> index, as a table, or an empty one when the
-## order is the same. A renamed material is found by RENAMED or its `was` (see
-## Content.canon); a saved material no loaded mod has becomes stone.
+## order is the same. A renamed material is found by its `was` (see Content.canon); a saved material no loaded mod has becomes stone.
 static func remap(saved: PackedStringArray) -> PackedByteArray:
 	if saved == IDS:
 		return PackedByteArray()
 	var out := PackedByteArray()
 	for id in saved:
-		var m := index(Content.canon("materials", RENAMED.get(id, id)))
+		var m := index(Content.canon("materials", id))
 		out.append(m if m >= 0 else STONE)
 	return out
 

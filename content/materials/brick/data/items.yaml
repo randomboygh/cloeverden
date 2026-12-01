@@ -1,5 +1,7 @@
 # Brick: it is fired from clay in a kiln (the recipe is in "Tools") and placed as blocks.
 - id: brick
+  # Its id in saves from before the mods were split (2026-10).
+  was: [tools:brick]
   title: "[materials.items.brick]"
   weight: 1.5
   stack: 20

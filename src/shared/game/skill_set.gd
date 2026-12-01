@@ -16,6 +16,7 @@ const Vitals := preload("res://src/shared/game/vitals.gd")
 ## REPEAT_LEAST of its time.
 const REPEAT_FADE := 0.85
 const REPEAT_LEAST := 0.2
+const Dice := preload("res://src/shared/game/dice.gd")
 
 ## The points changed.
 signal changed
@@ -92,7 +93,7 @@ func extra_chance(role: String) -> float:
 ## Whether work `role` gives one more this time (see extra_chance).
 func extra(role: String) -> bool:
 	var k := extra_chance(role)
-	return k > 0.0 and randf() < k
+	return k > 0.0 and Dice.unit() < k
 
 
 ## The quality the skill of work `role` adds at its last level (its `quality`): to what
@@ -128,7 +129,7 @@ func care_chance(role: String) -> float:
 ## Whether the tool is spared its wear this swing (see care_chance).
 func spares(role: String) -> bool:
 	var k := care_chance(role)
-	return k > 0.0 and randf() < k
+	return k > 0.0 and Dice.unit() < k
 
 
 ## The health the skills add to the most (their `health` at the last level), a whole cell

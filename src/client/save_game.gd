@@ -63,6 +63,10 @@ var meta := {}
 ## world is not opened (main.begin_world, the menu says why) and nothing is written to
 ## its save.
 var missing: Array = []
+## Why the save of the world cannot be opened (neither world.json nor world.json.bak can
+## be read, WorldStore.read_world), "" when it can: it is not opened and nothing is
+## written into its folder, the same as missing bundles (audit DATA-4).
+var broken := ""
 var player_record := {}
 ## The player was put back where the save had them (else they start at the spawn).
 var player_placed := false
@@ -119,22 +123,27 @@ func choose_world() -> void:
 	store = WorldStore.new(WorldStore.world_dir(game.world_seed, game.world_options))
 	if not store.exists():
 		return
-	meta = store.read_json(WorldStore.WORLD)
-	if meta.get("format") != float(WorldStore.FORMAT):
-		push_error("save %s has format %s, not %d: started anew" % [store.dir, meta.get("format"), WorldStore.FORMAT])
-		meta = {}
+	var opened := store.open_world()
+	if opened.error != "":
+		broken = opened.error
+		Journal.error("save", "cannot read the save %s; it is not opened and its folder is left as it is" % broken, true)
 		return
+	meta = opened.meta
+	if opened.backup:
+		Journal.warn("save", "world.json of %s cannot be read: opened world.json.bak, the save before" % store.dir, true)
 	missing = Mods.missing(meta)
 	if not missing.is_empty():
 		push_warning("save %s needs bundles that are not here: %s; it is not opened" % [store.dir, ", ".join(missing)])
 		meta = {}
 		return
 	has_save = true
+	# What a save cut off left beside its files is not the save.
+	WorldStore.remove_beside(store.dir)
 	# The bundles it was saved with, the mods split out of the base game since and the
 	# bundles new to it that only add things to make (Mods.of_world); its items and cells
-	# are renamed as they load (Items.canon, Mat.RENAMED).
+	# are renamed as they load (Items.canon, Mat.remap: the records' `was`).
 	game.world_mods = Mods.of_world(meta)
-	player_record = store.read_json(PLAYER)
+	player_record = store.read_player(PLAYER)
 	played = meta.get("played", 0.0)
 	Journal.info("save", "save %s: %d chunks, %.0f s played" % [store.dir, store.chunk_count(), played], true)
 
@@ -204,9 +213,15 @@ func track(name: String, obj) -> void:
 		obj.from_dict(player_record[name])
 
 
+## Whether the world chosen cannot be opened: bundles missing or its save unreadable
+## (the menu says why, main.begin_world does not start it).
+func refused() -> bool:
+	return not missing.is_empty() or broken != ""
+
+
 ## The player has entered the world: saving starts.
 func begin() -> void:
-	active = enabled and missing.is_empty()
+	active = enabled and not refused()
 
 
 func update(delta: float) -> void:
@@ -270,12 +285,17 @@ func _write_map(key: Vector2i) -> void:
 		game.hud.minimap.unsaved[key] = true
 
 
+## Writes chunk `key` beside its file; it is moved into place with world.json
+## (_write_world), so a save cut off between frames leaves the chunks and world.json of
+## the save before (audit NET-15).
 func _write_chunk(key: Vector2i) -> void:
-	if game.world.has_chunk(key) and not store.write_chunk(key, game.gen.pack(key)):
+	if game.world.has_chunk(key) and not store.write_chunk(key, game.gen.pack(key), true):
 		game.world.unsaved[key] = true
 
 
-## world.json and the player, and this world as the one to start next time.
+## The chunks written beside, the player and world.json moved into place together, and
+## this world as the one to start next time; when a file cannot be written or moved the
+## files before stay and the chunks are written again by the next save.
 func _write_world() -> void:
 	# What the session saves, the same code as the server's (Session.to_saved). What a
 	# server keeps in this world that single player does not (its teams, fights and next
@@ -289,7 +309,16 @@ func _write_world() -> void:
 	player_record = {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z]}
 	for name: String in sections:
 		player_record[name] = sections[name].to_dict()
-	store.write_json(PLAYER, player_record)
-	store.write_json(WorldStore.WORLD, meta)
+	var chunks := store.chunks_beside()
+	var ok := store.put_beside(PLAYER, player_record) and store.put_beside(WorldStore.WORLD, meta)
+	if ok:
+		ok = store.commit()
+	else:
+		store.discard()
+	if not ok:
+		for key in chunks:
+			game.world.unsaved[key] = true
+		Journal.error("save", "the save of %s failed: the files before it are kept" % store.dir, true)
+		return
 	WorldStore.write_current(game.world_seed, game.world_options)
 	has_save = true

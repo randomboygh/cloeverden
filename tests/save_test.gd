@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/scene_case.gd"
 ## Plays, saves and starts the game again without a screen: what the player dug, where
 ## they stood, the clock, the props, the explored map, the markers and a module's part
 ## of the player come back; the playtest page's teleport puts the player down; a sign's
@@ -18,8 +18,6 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ROOT := "user://test_saves/game"
 
-var checks := 0
-var failures := 0
 
 
 ## A module's part of the player (see SaveGame.track).
@@ -42,13 +40,6 @@ func _initialize() -> void:
 	Lang.watching = true
 	DirAccess.remove_absolute(SettingsFile.path)
 	_run()
-
-
-func _check(cond: bool, what: String) -> void:
-	checks += 1
-	if not cond:
-		failures += 1
-		printerr("FAIL: " + what)
 
 
 func _start() -> Node:
@@ -845,6 +836,9 @@ func _run_save() -> void:
 		frames += 1
 	_check(frames < 100 and main.save.has_save, "the game saves while playing (%d frames)" % frames)
 	main.save.flush()
+	var dir: String = main.save.store.dir
+	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP) and WorldStore.remove_beside(dir) == 0
+		and main.world.unsaved.is_empty(), "a save keeps the world.json before it and leaves nothing beside its files")
 	var listed := WorldStore.list_worlds()
 	_check(listed.size() == 1 and listed[0].seed == main.world_seed and listed[0].day == 5, "the world list shows the save")
 	stood = main.player.position
@@ -1085,5 +1079,4 @@ func _run_clear_data() -> void:
 	await process_frame
 	WorldStore.new(ROOT).erase()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
-	print("%d checks, %d failed" % [checks, failures])
-	quit(1 if failures > 0 else 0)
+	_finish()

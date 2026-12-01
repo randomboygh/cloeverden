@@ -11,6 +11,8 @@
   `#ifdef` variant's counted together;
 - the Python tools compile, the shell scripts parse (`bash -n`), the browser test parses
   (`node --check`, when node is there), the JSON files and the workflows parse;
+- the rules in src/shared/game/ roll through dice.gd: no bare randf/randi/randf_range/
+  randi_range, and no RandomNumberGenerator.new() not seeded on the next line (audit TEST-4);
 - every file a `hand` list names (a bundle.yaml, a mod.yaml, assets/hand.yaml: the art made
   by hand, tools/hand_art.py) exists.
 
@@ -64,6 +66,11 @@ VARYING_SLOTS = {"mat2": 2, "mat3": 3, "mat4": 4}
 TYPED_TERNARY = re.compile(r"\bvar\s+\w+\s*:\s*Array\[\w+\]\s*=(.*)")
 
 
+# A roll of the global generator, which a test cannot repeat (src/shared/game/dice.gd).
+GLOBAL_ROLL = re.compile(r"(?<![.\w])(randf|randi|randf_range|randi_range)\(")
+NEW_RNG = re.compile(r"RandomNumberGenerator\.new\(\)")
+
+
 def typed_ternary(line: str) -> bool:
     """Whether `line` sets a typed array from a top-level `x if c else y` (TYPED_TERNARY)."""
     m = TYPED_TERNARY.search(line)
@@ -101,7 +108,14 @@ def main() -> int:
         if data and not data.endswith(b"\n") and path.suffix not in TRAILING_EXEMPT:
             bad(path, data.count(b"\n") + 1, "no newline at the end of the file")
         text = data.decode("utf-8", errors="replace")
-        for n, line in enumerate(text.split("\n"), 1):
+        rules = path.suffix == ".gd" and path.parent == ROOT / "src/shared/game" and path.name != "dice.gd"
+        lines = text.split("\n")
+        for n, line in enumerate(lines, 1):
+            if rules and not line.lstrip().startswith("#"):
+                if GLOBAL_ROLL.search(line):
+                    bad(path, n, "a roll of the global generator: roll with Dice (src/shared/game/dice.gd), so tests can repeat it")
+                if NEW_RNG.search(line) and not (n < len(lines) and ".seed = " in lines[n]):
+                    bad(path, n, "an RNG seeded by the clock: take Dice.fresh(), or seed it on the next line")
             if path.suffix not in TRAILING_EXEMPT and line != line.rstrip(" \t"):
                 bad(path, n, "trailing whitespace")
             if line.startswith(("<<<<<<< ", ">>>>>>> ")) or (line == "=======" and path.suffix != ".md"):

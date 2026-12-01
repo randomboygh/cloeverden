@@ -78,15 +78,16 @@ func _dropped(peer: Peer) -> void:
 func linger_of(a: Account) -> float:
 	return 0.0 if session.territory.at_home(a.link.who) else LINGER
 
-## The character of `a` leaves the world, saved first (on stop the snapshot has it); the
-## hosts are told `note` (none: "").
+## The character of `a` leaves the world, kept as it left for the next save (on stop the
+## snapshot has it already); the hosts are told `note` (none: "").
 func _forget(a: Account, note := "") -> void:
 	if not accounts.has(a.key):
 		return
 	if store != null and not stopping:
-		# The whole snapshot, the player still in it: a thing moved between a chest and
-		# the bag is saved in one of them, never both or neither.
-		store.save(self)
+		# Its record as it is now goes into the next snapshot, written with the world
+		# then: a thing moved between a chest and the bag is saved in one of them, never
+		# both or neither; no save per leave (ServerStore.leave, audit NET-4).
+		store.leave(a)
 	accounts.erase(a.key)
 	if a.peer != null:
 		a.peer.account = null

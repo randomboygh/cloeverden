@@ -144,8 +144,13 @@ jobs:
       - uses: ./.github/actions/godot
         with:
           templates: false
-      - name: Unit tests, save and the server
-        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh run_tests save_test server_test
+      # save_test plays the game frame by frame and failed under load side by side with the
+      # others (audit TEST-5), so it runs by itself after them.
+      - name: Unit tests and the server
+        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh run_tests server_test
+      - name: Save
+        if: ${{ !cancelled() }}
+        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh save_test
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

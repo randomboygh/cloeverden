@@ -28,7 +28,6 @@ const Currents := preload("res://src/shared/world/currents.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const Items := preload("res://src/shared/content/items.gd")
 
 ## The parts of world.json only a server writes and reads (ServerStore): the teams and the
 ## fights. Single player leaves them in the file as a server saved them (WA-020).
@@ -237,8 +236,8 @@ static func read_clock(c: Clock, meta: Dictionary) -> void:
 ## and the land before the things, since a thing taken away tells the land
 ## (placed.removed, _init); the decay needs the world (set by _init). A world with no
 ## things saved gets the camp of the start next to `camp_at` (Placed.start_camp, and the
-## test world's camp, TestGround.plan_things); a save from before things could be placed
-## gets its chest and campfire back by name ("props").
+## test world's camp, TestGround.plan_things). `meta` is of the format of now
+## (SaveMigrations.world made an older one so).
 func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 	if server and meta.get("teams") is Dictionary:
 		teams.from_dict(meta.teams)
@@ -258,15 +257,6 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		decay.from_dict(meta.decay)
 	if meta.get("placed") is Array:
 		placed.from_list(meta.placed)
-	elif meta.get("props") is Dictionary:
-		for name: String in ["chest", "campfire"]:
-			var c: Variant = meta.props.get(name)
-			if c is Array and c.size() == 3:
-				var cell := Vector3i(int(c[0]), int(c[1]), int(c[2]))
-				if name == "chest":
-					placed.put(Items.with_prop("chest"), cell, meta.get("chest"))
-				else:
-					placed.put(placed.CAMPFIRE, cell)
 	else:
 		placed.start_camp(camp_at)
 		if gen != null and gen.has_method("plan_things"):

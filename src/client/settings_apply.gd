@@ -10,19 +10,15 @@ func may_cheat() -> bool:
 	return game.link.join_url == "" or (cheats and game.link.socket != null and game.net != null)
 
 
-## Over a socket with «Читы на тестовом сервере» on: sends this page's switches and
-## `once` (the clock's: season, weather, moon, hour) to the server (Protocol.CHEATS);
-## false when not (alone, or the switch off), so the caller does it here.
+## Sends this page's switches (CHEAT_SWITCHES) and `once` (the clock's: season, weather,
+## moon, hour; a teleport «at»; a gentle death) to the world's server (Protocol.CHEATS): the
+## one way they take effect, in a world of this device (LocalHost takes them) as on a server
+## with «Читы на тестовом сервере» on. False when they may not go now (may_cheat) or there
+## is no server yet.
 func send_cheats(once := {}) -> bool:
-	if not cheats or game.link.socket == null or game.net == null:
+	if game == null or game.net == null or not may_cheat():
 		return false
-	var d := {"speed": player_speed, "air": air_jumps, "skill": skill_rate, "heavy": not no_overload,
-		"hunger": not no_hunger, "thirst": not no_thirst, "fatigue": not no_fatigue, "cold": not no_cold,
-		"falls": not no_fall_damage, "harm": not invulnerable,
-		"free_build": free_build, "tool_wear": tool_wear, "instant_craft": instant_craft,
-		"free_items": free_items, "animal_attacks": animal_attacks, "boost": time_boost,
-		"decay_days": DECAY_DAYS[decay_days], "air_temp": AIR_TEMPS[air_temp], "wind": WIND_STRENGTHS[wind_strength],
-		"wind_dir": WIND_DIRS[wind_dir]}
+	var d := cheats_of()
 	d.merge(once, true)
 	game.net.request(Protocol.CHEATS, [d]).then(func(taken: Variant) -> void:
 		if taken != true and cheats:
@@ -31,28 +27,31 @@ func send_cheats(once := {}) -> bool:
 	return true
 
 
+## The switches as they go on the wire (CHEAT_SWITCHES), each field's value from `fields`
+## when it has it, else this page's.
+func cheats_of(fields := {}) -> Dictionary:
+	var d := {}
+	for row: Array in CHEAT_SWITCHES:
+		var v: Variant = fields.get(row[1], get(row[1]))
+		if row.size() < 3:
+			d[row[0]] = v
+		elif row[2] is Array:
+			d[row[0]] = row[2][v]
+		else:
+			d[row[0]] = not v
+	return d
+
+
 ## Pushes every setting into the modules. Safe to call before the world is built: what
 ## is not there yet is set when it appears (the clock reads the speed every frame).
 func apply() -> void:
+	# A world of this device: the game's settings of its server (the pace of its clock,
+	# the real time and weather), as a server's are of its Config.
+	if game.host != null:
+		game.host.set_world(time_speed(), values.real_time, values.real_season, values.real_weather)
+	# The playtest switches go to the server, in this world as on a server (its rules come
+	# back by Protocol.RULES).
 	send_cheats()
-	# Joined to a server, its rules come from it (Protocol.RULES), the switches sent above.
-	if game.rules != null and game.link.join_url == "":
-		game.rules.free_build = free_build
-		game.rules.tool_wear = tool_wear
-		game.rules.instant_craft = instant_craft
-		game.rules.free_items = free_items
-		game.rules.animal_attacks = animal_attacks
-		game.rules.building_decay_days = DECAY_DAYS[decay_days] if decay_days > 0 else Rules.new().building_decay_days
-	if game.session != null:
-		game.session.clock.time_speed = time_speed() * time_boost
-		game.session.clock.real_time = values.real_time
-		game.session.clock.real_season = values.real_season
-		if game.link.join_url == "":
-			game.session.clock.air_pin = AIR_TEMPS[air_temp]
-			game.session.clock.wind_pin = WIND_STRENGTHS[wind_strength]
-			game.session.clock.wind_dir_pin = WIND_DIRS[wind_dir]
-	if game.host != null and game.host.real_weather != null:
-		game.host.real_weather.enabled = values.real_weather
 	var sky = game.sky
 	if sky != null and sky.sun != null:
 		sky.sun.shadow_enabled = values.shadows
@@ -95,18 +94,19 @@ func apply() -> void:
 	if game.player != null:
 		game.player.body.speed_scale = player_speed
 		game.player.body.air_jumps = air_jumps
-	# The server's character and the client's copy both (the copy shows the weight).
-	for who in [game.host.player if game.host != null else null, game.character]:
-		if who != null:
-			who.inventory.heavy = not no_overload
-			who.vitals.hunger = not no_hunger
-			who.vitals.cold = not no_cold
-			who.vitals.falls = not no_fall_damage
-			who.vitals.harm = not invulnerable
-			who.vitals.thirst = not no_thirst
-			who.vitals.fatigue = not no_fatigue
-			who.skills.rate = skill_rate
-			who.haste = player_speed
+	# The client's copy of the character as the server's (send_cheats): the copy shows the
+	# weight and the vitals before the server's state comes.
+	var who = game.character
+	if who != null:
+		who.inventory.heavy = not no_overload
+		who.vitals.hunger = not no_hunger
+		who.vitals.cold = not no_cold
+		who.vitals.falls = not no_fall_damage
+		who.vitals.harm = not invulnerable
+		who.vitals.thirst = not no_thirst
+		who.vitals.fatigue = not no_fatigue
+		who.skills.rate = skill_rate
+		who.haste = player_speed
 	Sound.set_volume("Music", values.music_volume)
 	Sound.set_volume("Sounds", values.sound_volume)
 	Sound.set_volume("Nature", values.nature_volume)

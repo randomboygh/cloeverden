@@ -6,6 +6,9 @@ const Numbering := preload("res://src/shared/world/numbering.gd")
 func run() -> void:
 	_test_save()
 	_test_regrow_saved()
+	_test_backup()
+	_test_commit()
+	_test_migrations()
 
 
 func _test_save() -> void:
@@ -219,3 +222,95 @@ static func _leaf_cols(w: WorldData, r: Rect2i) -> PackedInt64Array:
 		for x in range(r.position.x, r.end.x):
 			out.append(w.leaf_col(x, z))
 	return out
+
+
+## world.json.bak: the world.json before the last save, opened when world.json cannot be
+## read; neither readable: the world is not opened (audit DATA-4).
+func _test_backup() -> void:
+	var path := "user://test_saves/backup"
+	WorldStore.erase_dir(path)
+	var store := WorldStore.new(path)
+	_check(store.open_world().meta.is_empty() and store.open_world().error == "", "a world never saved opens new, with no error")
+	var first := {"format": WorldStore.FORMAT, "seed": 7.0, "day": 1}
+	_check(store.write_world(first) and not FileAccess.file_exists(path + "/" + WorldStore.BACKUP),
+		"the first save of a new world has nothing to keep")
+	_check(store.write_world({"format": WorldStore.FORMAT, "seed": 7.0, "day": 2})
+		and WorldStore.read_json_at(path + "/" + WorldStore.BACKUP).get("day") == 1.0, "a save keeps the world.json before it")
+	# world.json cut off (a browser's store written in part).
+	var f := FileAccess.open(path + "/" + WorldStore.WORLD, FileAccess.WRITE)
+	f.store_string("{\"format\": 1, \"se")
+	f.close()
+	store = WorldStore.new(path)
+	var got := store.open_world()
+	_check(got.backup and got.error == "" and got.meta.get("day") == 1.0, "an unreadable world.json opens its backup")
+	_check(WorldStore.read_world(path).meta.get("day") == 1.0, "and so does the list of worlds")
+	_check(store.write_world({"format": WorldStore.FORMAT, "seed": 7.0, "day": 3})
+		and WorldStore.read_json_at(path + "/" + WorldStore.BACKUP).get("day") == 1.0,
+		"the next save writes world.json and keeps the good backup, not the broken file")
+	_check(store.write_world({"format": WorldStore.FORMAT, "seed": 7.0, "day": 4})
+		and WorldStore.read_json_at(path + "/" + WorldStore.BACKUP).get("day") == 3.0, "then backs up its own")
+	# Cut between the two moves: world.json gone, the backup there.
+	DirAccess.remove_absolute(path + "/" + WorldStore.WORLD)
+	store = WorldStore.new(path)
+	_check(store.exists() and store.open_world().meta.get("day") == 3.0, "a world whose world.json is gone opens its backup")
+	# Both unreadable, or of another format.
+	WorldStore.write_json_at(path + "/" + WorldStore.WORLD, {"format": 99.0, "seed": 7.0})
+	WorldStore.write_json_at(path + "/" + WorldStore.BACKUP, {"seed": 7.0})
+	got = WorldStore.new(path).open_world()
+	_check(got.meta.is_empty() and got.error.contains("format 99"), "neither readable: not opened, and the error says why (%s)" % got.error)
+	_check(WorldStore.list_worlds().all(func(w: Dictionary) -> bool: return w.dir != path), "and it is not listed")
+	WorldStore.erase_dir(path)
+
+
+## A save of several files: written beside, moved together; a failed write moves none.
+func _test_commit() -> void:
+	var path := "user://test_saves/commit"
+	WorldStore.erase_dir(path)
+	var store := WorldStore.new(path)
+	var key := Vector2i(2, -3)
+	_check(store.write_chunk(key, {"order": 0}, true) and store.put_beside("players/a.json", {"id": 1.0})
+		and store.put_beside(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 5.0}), "the files are written beside")
+	_check(not store.has_chunk(key) and not store.exists() and WorldStore.new(path).chunk_count() == 0
+		and store.chunks_beside() == [key], "nothing is in place before the commit")
+	_check(store.commit() and store.has_chunk(key) and store.exists() and WorldStore.new(path).has_chunk(key)
+		and store.read_json("players/a.json").get("id") == 1.0 and store.chunks_beside().is_empty(), "the commit moves them all")
+	_check(store.write_chunk(key, {"order": 1}, true) and store.put_beside(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 6.0}),
+		"a second save is written beside")
+	store.discard()
+	_check(store.read_chunk(key).get("order") == 0 and store.open_world().meta.get("seed") == 5.0
+		and WorldStore.remove_beside(path) == 0, "a discarded save leaves the files before it and nothing beside")
+	WorldStore.erase_dir(path)
+
+
+## Saves of older formats are made into the format of now as they are read, one step
+## after another (SaveMigrations); a newer one is not opened (audit DATA-11, GAME-15).
+func _test_migrations() -> void:
+	var M := WorldStore.SaveMigrations
+	_check(M.FORMAT == WorldStore.FORMAT and M.FORMAT >= 2, "saves are written in the format of now (%d)" % M.FORMAT)
+	_check(M.readable({"format": 1.0}) and M.readable({"format": float(M.FORMAT)}) and not M.readable({"format": float(M.FORMAT + 1)})
+		and not M.readable({}) and not M.readable({"format": "1"}) and not M.readable({"format": 1.5}),
+		"every format up to now is read, a newer one or none is not")
+	var path := "user://test_saves/migrations"
+	WorldStore.erase_dir(path)
+	WorldStore.write_json_at(path + "/" + WorldStore.WORLD, {"format": 1, "seed": 3.0,
+		"props": {"chest": [1, 2, 3], "campfire": [4, 5, 6]}, "chest": {"slots": [["core:log", 2]]}})
+	var meta: Dictionary = WorldStore.read_world(path).meta
+	_check(M.format_of(meta) == M.FORMAT and not meta.has("props") and not meta.has("chest") and meta.get("placed") is Array
+		and meta.placed.size() == 2 and meta.placed[0].item == M.OLD_CHEST and meta.placed[0].items == {"slots": [["core:log", 2.0]]}
+		and meta.placed[1].item == M.OLD_CAMPFIRE, "a format 1 world's chest and campfire by name become things placed (%s)" % [meta.get("placed")])
+	WorldStore.write_json_at(path + "/players/a.json", {"format": 1, "crafting": {"jobs": [{"recipe": "x:y"}, {"recipe": "x:z", "n": 9}], "serial": 4}})
+	var rec := WorldStore.new(path).read_player("players/a.json")
+	_check(M.format_of(rec) == M.FORMAT and rec.crafting.jobs[0].n == 4 and rec.crafting.jobs[1].n == 9.0 and rec.crafting.serial == 5,
+		"a format 1 player's jobs from before serials get the next ones")
+	WorldStore.write_json_at(path + "/players/b.json", {"format": float(M.FORMAT + 1), "id": 1.0})
+	_check(WorldStore.new(path).read_player("players/b.json").is_empty(), "a player's record of a newer format is not read")
+	WorldStore.write_json_at(path + "/" + WorldStore.WORLD, {"format": float(M.FORMAT + 1), "seed": 3.0})
+	DirAccess.remove_absolute(path + "/" + WorldStore.BACKUP)
+	_check(WorldStore.read_world(path).error.contains("format"), "nor is a world of a newer format")
+	WorldStore.erase_dir(path)
+	# Renamed records are found by their `was`, with no table in code.
+	_check(Items.canon("core:log") == "resources:log" and Items.canon("tools:planks") == "materials:planks"
+		and Crafting.canon("core:campfire") == "resources:campfire" and Mat.index(Content.canon("materials", "materials:sand")) == Mat.index("resources:sand"),
+		"old ids of items, recipes and materials are found by `was`")
+	_check(Items.canon_count("tools:planks", 4) == 4 and Items.canon_count("tools:oars", 1) == 3,
+		"a thing moved to another mod is one for one; an old thing of another name counts by was_count")

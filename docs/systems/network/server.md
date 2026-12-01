@@ -52,7 +52,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
   berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, then the
   missing chunks of the zone around the body by its screen (`Session.reach_for(who.view_half)`, not less than
-  `Session.ZONE`), the nearest first, `CHUNKS_PER_FLUSH` 2 per `flush` and only ready ones (`SHAPED`: the
+  `Session.ZONE`; each ring walked by its border only, audit NET-3), the nearest first, `CHUNKS_PER_FLUSH` 2 per
+  `flush` and only ready ones (`SHAPED`: the
   cells of a ready chunk are no longer changed by generation — the neighbours' trees have already grown into
   it), and `forget` for chunks farther than this zone + 4; `drops` — by `actions.drops_changed` and `who.laid`,
   through a socket with the list `world.drops[key]`; `taken` — only through a socket (through the loop the
@@ -76,11 +77,15 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the start point `teleport` → the event `teleport`, home) or finds it by the key (the same link from another
   device — the old one is closed with code 4002); the reply to `hello` goes **before** the entry events (the
   client learns who it is before the copies fill), to any other request the events go before the reply, as
-  through the loop; `input` and requests — to the link; `flush()` after the tick — events to everyone. If the
+  through the loop (`link.flush(false)`: what the request changed, without searching the zone for chunks to send or
+  forget, which only the frame's flush does, audit NET-3); `input` and requests — to the link; `flush()` after the
+  tick — events to everyone. If the
   link breaks, the character waits `LINGER` 30 s (also after `bye`; on one's own land or one's team's — not at
-  all: `linger_of`, `Territory.at_home`, the step Т4), then `leave()` from the session, saving the whole world
-  with it (`store.save(server)`: a thing between a chest and a bag is not doubled); a key that is not among
-  the characters in the world is looked up in the save (`store.read_player`) — the player returns to their
+  all: `linger_of`, `Territory.at_home`, the step Т4), then `leave()` from the session; its record as it left is
+  kept for the next snapshot (`store.leave(a)`), which comes `ServerStore.SOON` 3 s after the save before at the
+  earliest, with the world in the same frame (a thing between a chest and a bag is not doubled; no save per leave,
+  audit NET-4); a key that is not among the characters in the world is looked up in the records kept and then in
+  the save (`store.read_player`) — the player returns to their
   character with the same number even after a restart; `next_id` — from the save. The animals come with the
   first player (`session.start_wildlife`: they settle around people, without people they do not come,
   `Wildlife._spawn`). The host's commands `command(line)` → words to print: `who`, `say <words>` (into the chat
@@ -129,7 +134,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   thing goes to this scene by a string path (`change_scene_to_file`, deferred: in `_ready` the tree is busy),
   having built nothing of the client. It opens the world like the game: a save under `user://saves` (bundles
   `Mods.of_world`, materials `Mat.remap`, the clock `sky`, things `placed`; a save whose bundles are not all
-  here, `Mods.missing`, is refused) or a new world by seed and
+  here, `Mods.missing`, is refused; an unreadable `world.json` opens `world.json.bak`, and with neither readable
+  the world is refused and its folder left untouched, `WorldStore.open_world`) or a new world by seed and
   settings (the config's bundles or all, `Mods.resolve`); makes the ground within `SPAWN_REACH` 2 chunks around
   the guess of the start (`Session.make_chunk`), finds the start (`WorldGen.find_spawn`), in a new world puts
   a camp (`Placed.start_camp`, the test world's things), hangs the server node `runner.gd` (`pausable = false`,
@@ -143,15 +149,19 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `_exit_tree`.
 - `src/server/server_store.gd` — the server's saving (С4) in the world's folder, like the game's (`WorldStore`:
   a single-player world is opened by the server and vice versa; the game's `players/local.json` the server does
-  not read). Every `every` seconds (`Config.autosave`, 10 s), on `stop` and in `save()`: first the changed
-  chunks (`WorldData.unsaved`, each to its own place), then a snapshot in one frame — `world.json` (the seed,
+  not read). Every `every` seconds (`Config.autosave`, 10 s), soon after a leave (`leave`, `SOON`), on `stop`
+  and in `save()`: a snapshot in one frame of what changed — the changed chunks (`WorldData.unsaved`), `world.json`
+  (every save: it keeps the clock; without indents), the records of the players that changed since the save
+  before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
   each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,
   bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first
-  beside (`WorldStore.write_json_beside`, `.tmp`), then by moving into place (`move_over`), `world.json` last;
-  there is no gap between the parts of a tick, so a thing from a chest is in a bag or in a chest, not in both.
-  If writing fails — the `.tmp` are removed, the old files are whole; an interrupted save leaves `.tmp`, which
-  `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
+  beside (`store.write_chunk(key, d, true)`, `store.put_beside`, `.tmp`), then, only when every write went
+  well, moved into place together (`store.commit`), `world.json` last and the one before it kept as
+  `world.json.bak` (audit NET-15); there is no gap between the parts of a tick, so a thing from a chest is in a
+  bag or in a chest, not in both. If writing fails — the `.tmp` are removed (`store.discard`), the old files are
+  whole, the chunks stay unsaved for the next save, the failure is logged and counted (`failed`, shown by
+  `who`); an interrupted save leaves `.tmp`, which `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
   sections, `workshop.settle`, `teleport`). Ctrl+C on Linux ends the process at once (the engine does not tell
   the script): the time since the last save is lost, the save itself is whole; the right way is `stop`.
 - `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the rules; at once and into `server.cfg`.

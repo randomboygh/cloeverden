@@ -798,7 +798,8 @@ func _test_crafting() -> void:
 	q3.from_dict(JSON.parse_string(JSON.stringify(q2.to_dict())))
 	_check(q3.jobs.size() == 1 and is_equal_approx(q3.jobs[0].left, cord.time - 0.5) and q3.jobs[0].n == 0 and q3.serial == 1,
 		"the queue survives a save, serials too")
-	q3.from_dict({"jobs": [{"recipe": "materials:cord", "left": 1.0}], "serial": 5})
+	var format_1 := {"format": 1, "crafting": {"jobs": [{"recipe": "materials:cord", "left": 1.0}], "serial": 5}}
+	q3.from_dict(WorldStore.SaveMigrations.player(format_1).crafting)
 	_check(q3.jobs[0].n == 5 and q3.serial == 6, "a job saved before serials gets the next one")
 	# A recipe that needs a tool of a class no item of the world is cannot be made there:
 	# it is never known, so never shown; with such a tool in the world it is.

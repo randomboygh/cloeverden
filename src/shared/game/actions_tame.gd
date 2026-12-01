@@ -47,7 +47,7 @@ var _herd_wait := 0.0
 ## The animals coming to a trap, by the trap's cell: {"a": the animal, "t": seconds}.
 var _lured := {}
 var _trap_wait := 0.0
-var _trap_rng := RandomNumberGenerator.new()
+var _trap_rng := Dice.fresh()
 ## The time of the clock (days) at the last look at the far traps, -1 before the first.
 var _trap_at := -1.0
 ## The biome under each far trap looked at (by cell; see trap_biome).
