@@ -8,7 +8,10 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const LineShader := preload("res://shaders/fishing_line.gdshader")
 
 ## The line's colour, the float's top and its bottom.
-const CORD := Color(0.86, 0.86, 0.8)
+const CORD := Color(1.0, 1.0, 1.0, 1.0)
+## The dark edge round the line, a pixel off it on one side (right and below), a little see-through, so it reads over water of any
+## colour: pale shallows by day, dark water at night.
+const EDGE := Color(0.1, 0.09, 0.13, 0.22)
 const TOP := Color(0.85, 0.16, 0.14)
 const BOTTOM := Color(0.95, 0.95, 0.9)
 ## How far the line sags at its middle, in world units, and the pieces it is drawn in.
@@ -53,16 +56,24 @@ func show_line(tip: Vector3, at: Vector3, bite: bool) -> void:
 	var top := at + Vector3(0.0, (FLOAT_UP - dip) * tall, 0.0)
 	_lines.clear_surfaces()
 	_lines.surface_begin(Mesh.PRIMITIVE_LINES)
-	# The line, a little slack.
-	var last := tip
+	# The line, a little slack: the edge first, then the line itself over it.
+	var across := Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px
+	var points: Array[Vector3] = [tip]
 	for i in range(1, PIECES + 1):
 		var k := float(i) / PIECES
-		var p := tip.lerp(top, k) - Vector3(0.0, SAG * 4.0 * k * (1.0 - k), 0.0)
+		points.append(tip.lerp(top, k) - Vector3(0.0, SAG * 4.0 * k * (1.0 - k), 0.0))
+	var shifts: Array[Vector3] = [across - Vector3(0.0, tall, 0.0)]
+	for shift in shifts:
+		for i in PIECES:
+			_lines.surface_set_color(EDGE)
+			_lines.surface_add_vertex(points[i] + shift)
+			_lines.surface_set_color(EDGE)
+			_lines.surface_add_vertex(points[i + 1] + shift)
+	for i in PIECES:
 		_lines.surface_set_color(CORD)
-		_lines.surface_add_vertex(last)
+		_lines.surface_add_vertex(points[i])
 		_lines.surface_set_color(CORD)
-		_lines.surface_add_vertex(p)
-		last = p
+		_lines.surface_add_vertex(points[i + 1])
 	# The float: two columns a pixel apart, across the screen.
 	var side := Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px
 	var water := at.y

@@ -75,7 +75,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   coming (`Line.lure`; the winter rod of the bundle `tools/ice_fishing` has 2). The server tells the client about its line by
   the event `LINE`, the others — in `PEOPLE`; the action button stays pressed («Reel in», at a bite «Hook»),
   the figure holds the rod stretched out (the blow frame `slash`), `src/client/view/fishing_line.gd` draws the
-  line from the rod's tip (`SpriteSheet.tips`) and the float, diving at a bite
+  line (white, with a one-sided translucent dark edge so it shows over any water) from the rod's tip (`SpriteSheet.tips`) and the float, diving at a bite
   (`shaders/fishing_line.gdshader`).
 - Fire (`_find_fires` once per `FIRE_EVERY` 0.5 s over `Placed.scarers`, the things and lights whose item
   `scares`, kept as they are put and taken; `_fire_near`): burning campfires and fireplaces, placed
