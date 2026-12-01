@@ -37,6 +37,7 @@ const FARM_NUDGE := 4.0
 const LASTS_PER_POINT := 0.01
 ## And this share to the pace of a tool's swing.
 const PACE_PER_POINT := 0.003
+const Dice := preload("res://src/shared/game/dice.gd")
 
 
 ## The quality of what work `role` gets with tool `t` (Tools.of) of quality `tool_q`, at
@@ -56,7 +57,7 @@ static func by_hand_of(who, role: String) -> int:
 	var sk = who.get("skills")
 	var share: float = 0.0 if sk == null else sk.share_of(role)
 	var most: float = 0.0 if sk == null else sk.quality_most(role)
-	return gathered(t, tool_q, share, most, randf_range(-1.0, 1.0))
+	return gathered(t, tool_q, share, most, Dice.between(-1.0, 1.0))
 
 
 ## The most a thing can be when made at skill share `share` of a skill that adds

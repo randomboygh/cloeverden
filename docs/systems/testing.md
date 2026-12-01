@@ -41,6 +41,11 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `content/_<name>/` (git ignores `content/_*/`); the runner removes leftovers at its start, after each file and
   at its end, and only it (`Content.test_mods`) lets the scan read `_` folders, so `validate` or `report`
   running beside it never sees them.
+- Randomness: the rules in `src/shared/game/` roll through `dice.gd` (`Dice.unit/between/below/angle`, and
+  `Dice.fresh()` for a rule object's own generator: Wildlife, Clock, Fishing, Storms, traps, bots); `lint.py`
+  rejects a bare `randf()`/`randi()` there and an RNG not seeded on the next line. `run_tests.gd` reseeds the
+  dice (and the global generator) with the file's name before each file, so a unit test's rolls repeat on every
+  run, whatever ran before it; a test that needs particular rolls still seeds its own (`life.rng.seed = N`).
 - The four scene tests extend `tests/scene_case.gd`: `checks`, `failures`, `_check`, the error count and a
   watchdog (quits with 1 when no check comes for 30 s after a script error, where the awaited `_run` died).
   A scene test ends with `_finish()`, never a bare `quit()`.

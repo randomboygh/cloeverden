@@ -352,6 +352,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/clock.gd`: The world's time and weather: the time of day, days and seasons, the phases of the moon, and the weather that comes by the season and the land (deserts have sand storms), with how hard it rains,…
 - `src/shared/game/craft_queue.gd`: What a character is making, in order (plan/design/crafting.md, "Время и износ"): each job is a recipe whose materials were taken from the bag when it was queued, so a cancel gives them back.
 - `src/shared/game/decay.gd`: Buildings outside anyone's land decay where nobody comes (plan/mvp.md stage 2 item 5, decision 186; the user's picks of 2026-11-19).
+- `src/shared/game/dice.gd`: The randomness of the game's rules (audit TEST-4).
 - `src/shared/game/felling.gd`: Felling a tree: a rule of play (WorldActions chops, the session's world changes).
 - `src/shared/game/fights.gd`: Players fighting players (plan/design/territory-pvp.md, «PvP»; decision 15, step Т5): a blow of the hand in use, or a shot, at another player takes their health (`pvp_damage` for each point of the…
 - `src/shared/game/fishing.gd`: Fishing (plan/design: the user's ask of 2026-11-02): a line cast with a rod into open water (WorldActions.fish casts it and pulls it out), its float lying where it fell.

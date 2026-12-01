@@ -171,7 +171,7 @@ func till(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 		_changed(c)
 		var own: Dictionary = Mat.RECORDS[was].mow_gives
 		for id in own:
-			world.heap_drop(Items.get_item(id).get("id", id), floor_under(c + Vector3i.UP), own[id], randf() * TAU)
+			world.heap_drop(Items.get_item(id).get("id", id), floor_under(c + Vector3i.UP), own[id], Dice.angle())
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 	for key in keys:
 		drops_changed.emit(key)

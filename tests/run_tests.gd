@@ -10,6 +10,7 @@ const FILES := ["generation", "decay", "mesher", "body", "shapes", "view", "view
 const ScriptErrors := preload("res://tests/script_errors.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
+const Dice := preload("res://src/shared/game/dice.gd")
 
 ## The static state the tests change and put back by hand (audit TEST-2; not the caches the
 ## code fills by itself, such as Content._parsed or Journal._echo): a file that fails
@@ -49,6 +50,9 @@ func _init() -> void:
 			failures += 1
 			continue
 		var kept := _keep()
+		# The same rolls on every run and machine, and whatever files run before (audit TEST-4).
+		Dice.reseed(hash(name))
+		seed(hash(name))
 		var tests = file.new()
 		var errors_before := errors.count
 		var started := Time.get_ticks_msec()

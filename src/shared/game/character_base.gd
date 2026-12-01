@@ -175,6 +175,7 @@ const FIRE_SLEEP_TIME := 300.0
 ## Game days a death's sack lies before it is gone with what it holds (plan/design/
 ## character.md «Смерть»: 2 days, about 80 minutes).
 const SACK_DAYS := 2.0
+const Dice := preload("res://src/shared/game/dice.gd")
 ## When each of `sacks` is gone, in game days (Clock.now), in the same order; INF for a
 ## sack of an old save (it stays).
 var sack_ends: Array[float] = []
@@ -269,7 +270,7 @@ func lay(kind: String, data: Variant, until := -1.0, grave := {}) -> Vector3:
 	var p := position
 	var h: float = world.ground_height(p.x / CELL, p.z / CELL)
 	var at := Vector3(p.x, h * CELL if h >= 0.0 else p.y, p.z)
-	world.add_drop(kind, at, randf() * TAU, data, until, grave)
+	world.add_drop(kind, at, Dice.angle(), data, until, grave)
 	return at
 
 
