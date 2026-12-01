@@ -18,6 +18,10 @@ const BACKDROP_OVER_BLUR := Color(0.03, 0.03, 0.04, 0.0)
 ## The room kept round the panel.
 const MARGIN := 8
 
+## The shade this window puts over what is behind (set before `build`): a window that
+## lies over a screen of its own (the content editor) takes none, so nothing behind it
+## darkens twice (user 2026-12-01).
+var backdrop := BACKDROP
 ## The panel and the column of the window's parts in it.
 var panel: PanelContainer
 var box: VBoxContainer
@@ -34,10 +38,11 @@ var _refit_asked := false
 func build(heading := "", gap := 6, width := 0.0) -> VBoxContainer:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Over the whole window, the camera cutout too.
-	var shade := Shade.new(BACKDROP)
-	# Over a blurred and darkened world (a system window behind) it fades away.
-	shade.over_blur = BACKDROP_OVER_BLUR
-	add_child(shade)
+	if backdrop.a > 0.0:
+		var shade := Shade.new(backdrop)
+		# Over a blurred and darkened world (a system window behind) it fades away.
+		shade.over_blur = BACKDROP_OVER_BLUR
+		add_child(shade)
 	panel = PanelContainer.new()
 	add_child(panel)
 	box = Kit.column(gap)

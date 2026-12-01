@@ -1,12 +1,12 @@
 extends VBoxContainer
 ## The form of one record in the content editor (content_editor.gd), made from its kind's
 ## schema (Content.schema): a row per field, its name on the left (in the game's language,
-## FieldNames; under the row a line on what it does and the YAML's name) and what
+## FieldNames; under the row a line with the YAML's name and what it does) and what
 ## changes it on the right — a switch for a bool, a row of values with arrows for a
 ## choice of a few (an enum, a whole number in a short range), a text field for the rest
 ## (a number, a word, an id, or a list or mapping written as YAML on one line:
-## `[a, b]`, `{core:fiber: 2}`). A field left at its default is faded, one with a wrong
-## value red. `values` gives every field's value as the data holds it; `errors` checks
+## `[a, b]`, `{core:fiber: 2}`). Every field's name is light, one changed amber, one with
+## a wrong value red; the line under it is paler (ABOUT). `values` gives every field's value as the data holds it; `errors` checks
 ## them as the loader would (ContentEdits.check). On top, the title and the description
 ## as the player reads them, in the game's language (`texts_changed`: they are written as
 ## phrases of the mod, ContentEdits.save).
@@ -29,6 +29,8 @@ const TEXTS := [["title", "[editor_title]"], ["description", "[editor_about]"]]
 const MOST_STEPS := 32
 ## The width of the value between the arrows of a row of values.
 const VALUE_WIDTH := 120.0
+## The colour of the line under a field's row: paler than UiStyle.MUTED, under the names.
+const ABOUT := Color("#9c8b6c")
 ## The types written as YAML on one line.
 const WRITTEN := ["list", "amounts", "shares", "entries", "vec3", "colors"]
 
@@ -188,11 +190,11 @@ func _picture(field: String, name_width: float) -> void:
 		add_child(edit)
 
 
-## The line under field `field`'s row: what it does, and its name in the YAML.
+## The line under field `field`'s row: its name in the YAML, and what it does.
 func _about(field: String) -> void:
 	var about: String = FieldNames.of(kind, field)[1]
-	var text := field if about == "" else "%s · %s" % [Lang.t(about), field]
-	var l := UiStyle.label(text, UiStyle.MUTED)
+	var text := field if about == "" else "%s · %s" % [field, Lang.t(about)]
+	var l := UiStyle.label(text, ABOUT)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	add_child(l)
@@ -253,16 +255,13 @@ func errors(mod: String) -> Array:
 	return out
 
 
-## Fades a field at its default, lights one changed from the record.
+## Lights a field's name: amber when changed from the record, else light (one at its
+## default too, user 2026-12-01).
 func _mark(field: String) -> void:
 	var l: Label = fields[field][1]
 	var spec: Dictionary = Content.schema(kind)[field]
 	var v: Variant = value(field)
 	var was: Variant = ContentEdits.data_of(rec.get(field, spec.get("default")))
-	var color := UiStyle.INK
-	if var_to_str(v) != var_to_str(was):
-		color = UiStyle.ACCENT
-	elif spec.has("default") and var_to_str(v) == var_to_str(ContentEdits.data_of(spec.default)):
-		color = UiStyle.MUTED
+	var color := UiStyle.ACCENT if var_to_str(v) != var_to_str(was) else UiStyle.INK
 	l.add_theme_color_override("font_color", color)
 	l.tooltip_text = field
