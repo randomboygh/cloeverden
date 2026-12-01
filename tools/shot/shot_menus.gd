@@ -1,0 +1,172 @@
+extends "res://tools/shot/shot_build.gd"
+## The world setup, the main menu, the map and the HUD in a shot.
+## A part of tools/shot.gd (its chain of parts is told there).
+
+
+## The world setup, the main menu, the map, the revive and the HUD.
+func _open_setup_and_menus(shot: Dictionary) -> void:
+	setup = null
+	mods_off = main.settings.values.world_mods_off
+	if shot.get("setup", false):
+		# The bundles switched off for new worlds, for this shot only (not saved).
+		main.settings.values.world_mods_off = shot.get("mods_off", mods_off)
+		setup = load("res://src/client/ui/world_setup.gd").new(main)
+		main.hud.add_child(setup)
+		# «Мир» unless the shot is of «Персонаж»; a page of it other than the first ("mods").
+		if shot.has("looks"):
+			# Looks picked on «Персонаж» (not kept on the device).
+			setup._character.looks = setup._character.Looks.clean(shot.looks)
+			setup._character._show_looks()
+			setup._character.choices.refresh()
+		if not (shot.setup is String and shot.setup == "character"):
+			setup.show_tab(1)
+			if shot.setup is String:
+				setup._show_page(shot.setup)
+		# The map of the setup screen is drawn a few rows a frame.
+		for i in 120:
+			await process_frame
+		# The map moved by its arrows ([x, y] each, x east, y south), each move drawn.
+		for m: Array in shot.get("map_moves", []):
+			setup._move_map(Vector2i(m[0], m[1]))
+			for i in 90:
+				await process_frame
+	if shot.has("main_menu"):
+		# The painted landscape at the hour asked (the device's clock otherwise).
+		main.MainMenu.hour_override = shot.get("menu_hour", -1.0)
+		# The New Year hat on the name's last letter whatever the date (`menu_hat`).
+		main.MainMenu.MenuGlint.hat_override = 1 if shot.get("menu_hat", false) else -1
+		# A larger interface, as a landscape phone's (the menu must still fit).
+		if shot.has("ui_size"):
+			main.settings.set_value("ui_size", shot.ui_size)
+			await process_frame
+		if shot.get("updates", false):
+			_fake_updates()
+		main._build_menu()
+		# The landscape only for "sky" and "loading": the world is built already, so it
+		# would fade (the menu holds it while it is open and no world was asked for).
+		var painted: bool = shot.main_menu in ["sky", "loading"] or shot.get("painted", false)
+		main.menu._backdrop.visible = painted
+		main.menu._fading = not painted
+		main.menu.settled = not painted
+		await process_frame
+		if shot.main_menu == "loading":
+			# The loading screen held at a part of the shaders built ahead.
+			main.menu.shown_progress = shot.get("progress", 0.62)
+			main.menu._show_loading(true)
+			main.menu._update_strip(0.0)
+			# A caption with numbers is [template, value...] (Lang.line).
+			var caption: Variant = shot.get("caption", main.menu.WARM_CAPTION)
+			main.menu._phase_shown = Lang.line(caption[0], caption.slice(1)) if caption is Array else caption
+			main.menu._update_strip(0.0)
+			for i in 3:
+				await process_frame
+		if shot.main_menu == "setup":
+			main.menu._new_world()
+			for i in 120:
+				await process_frame
+		if shot.main_menu == "changes":
+			main.menu._open_changes()
+			await process_frame
+		if shot.main_menu == "worlds":
+			_fake_saves()
+			# In the developer mode the test world shows too (WorldList.test_worlds).
+			main.settings.testing_unlocked = shot.get("dev", false)
+			main.menu._open_worlds()
+			await process_frame
+			# A world picked by its row (`world_pick`); its figure and map are drawn over frames.
+			var list = main.menu._setup
+			if shot.has("world_pick") and list != null:
+				list._pick(int(shot.world_pick))
+			for i in 150:
+				await process_frame
+		if shot.get("dev", false):
+			main.settings.testing_unlocked = true
+			for i in 3:
+				await process_frame
+		if shot.main_menu == "dev":
+			# The developer mode gives the consents (Settings.set_testing): «Другое» has «Отладка».
+			main.settings.analytics = true
+			main.settings.improve = true
+			main.menu._open_settings()
+			main.menu.settings_menu().show_section("other")
+			for i in 3:
+				await process_frame
+		if shot.get("egg", false):
+			# The easter egg caught a moment after the sparrow blew up.
+			main.menu._explode()
+			# Stepped by hand at 20 steps a second: software frames are too slow for it.
+			main.menu.set_process(false)
+			for i in int(shot.get("egg_ms", 1300) / 50):
+				main.menu._update_fx(0.05)
+			main.menu._sparrow.queue_redraw()
+			await process_frame
+		if shot.main_menu == "resume":
+			main.menu._entered = true
+			main.menu._fill_page("top")
+			await process_frame
+		if shot.main_menu in ["single", "multi"]:
+			# A phone's menu on a touch screen: «Создать сервер» is not there.
+			main.menu.host_here = not shot.get("touch", false)
+			main.menu._fill_page(shot.main_menu)
+			if shot.get("press_host", false):
+				main.menu._buttons.host.pressed.emit()
+			await process_frame
+		if shot.main_menu in ["host", "host-running"]:
+			if shot.main_menu == "host-running":
+				# A server for real, on a port of its own, stopped after the shot.
+				main.link.hosted = main.LocalHost.host({"title": "Дача", "port": 7799, "max_players": 8,
+					"password": "", "world": "", "seed_value": main.world_seed, "settings": main.world_options}, root)
+				for i in 3:
+					await process_frame
+				for line: String in shot.get("host_commands", []):
+					main.link.hosted.command(line)
+			main.menu._fill_page("multi")
+			main.menu.open_host()
+			if shot.has("host_tab"):
+				main.menu._setup.show_tab(shot.host_tab)
+			if shot.get("host_end", false):
+				# The bottom of the tab.
+				await process_frame
+				main.menu._setup._scroll.scroll_vertical = 100000
+			if shot.get("host_new_world", false):
+				# A world set up on «Новый мир…», back in the list, chosen.
+				main.settings.values.world_seed = 91234
+				main.menu._setup._new_world_made(false)
+			if shot.get("host_open_new", false):
+				main.menu._setup._open_new_world()
+			# The character's sheet is built a little a frame (FigurePreview).
+			for i in 30:
+				await process_frame
+		if shot.main_menu == "join":
+			_fake_servers()
+			main.menu._fill_page("multi")
+			main.menu.open_join("", shot.get("error", ""))
+			await process_frame
+		await process_frame
+	if shot.get("map", false):
+		main.hud.map_view.open()
+		main.hud.map_view.zoom_index = shot.get("map_zoom", main.hud.map_view.FIRST_ZOOM)
+		main.hud.map_view.redraw()
+		if shot.has("map_tap"):
+			var mv: Control = main.hud.map_view
+			mv.tap(mv.point_of(Vector2(main.hud.minimap.player_cell + Vector2i(shot.map_tap[0], shot.map_tap[1]))))
+		await process_frame
+		await process_frame
+	if shot.get("revive", false):
+		# The key hints come back with the interface; they would hide the sack.
+		main.hud.show_keys(false)
+		await process_frame
+	if not shot.get("hud", true):
+		main.hud.visible = false
+		await process_frame
+		await process_frame
+	if not main.effects.lamps.is_empty():
+		# The lights set down light the world (their flicker clock is stopped above),
+		# and the drawn fire shadows make their maps, a few rows a frame.
+		main.effects._light_lamps(PixelView.screen_plane(main.player.position), main.sky)
+		for i in 30:
+			await process_frame
+	if shot.has("tumbleweeds"):
+		main.effects.nature.tumbleweeds.scatter(shot.tumbleweeds, main.sky.wind_now)
+		await process_frame
+		await process_frame

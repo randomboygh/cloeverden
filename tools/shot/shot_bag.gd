@@ -1,0 +1,313 @@
+extends "res://tools/shot/shot_screens.gd"
+## The bag, chests, fires, vats and the craft window in a shot.
+## A part of tools/shot.gd (its chain of parts is told there).
+
+
+## The bag, the chests, the fires and vats, and the craft window.
+func _open_bag(shot_name: String, shot: Dictionary) -> void:
+	if shot.get("bag", false):
+		if shot.has("looks"):
+			# The character in looks of their own (as hello gives them).
+			main.host.player.looks = shot.looks
+			main.character.looks = shot.looks
+		main.hud.toggle_bag()
+		# The window opens on the tab it was closed on; an earlier shot may have left the craft tab.
+		main.hud.bag.show_tab("bag")
+		main.hud.bag._let_go()
+		var slot: int = shot.get("slot", 1)
+		if shot.get("food", false):
+			# Food at each stage of going off: fresh, half, nearly spoiled, and rot.
+			var inv = main.host.player.inventory
+			inv.take_all()
+			var ages := [["animals:raw_meat", 3, 0], ["animals:roasted_meat", 2, 5000], ["plants:raspberry", 12, 8600],
+				["plants:apple", 4, 2000], ["core:rot", 5, 0]]
+			for i in ages.size():
+				inv.slots[i] = [ages[i][0], ages[i][1], ages[i][2]] if ages[i][2] > 0 else [ages[i][0], ages[i][1]]
+			inv.changed.emit()
+			slot = 1
+		if shot.get("quality", false):
+			# Things of each grade of quality, the best axe chosen.
+			var inv = main.host.player.inventory
+			inv.take_all()
+			var things := [["tools:copper_axe", 1, 92], ["resources:log", 6, 15], ["resources:stone", 14, 38],
+				["materials:planks", 8, 55], ["plants:raspberry", 9, 72], ["animals:roasted_meat", 2, 88],
+				["tools:wooden_pickaxe", 1, 30], ["resources:fiber", 12, 50]]
+			for i in things.size():
+				inv.slots[i] = Inventory.stack(things[i][0], things[i][1], 0, null, things[i][2])
+			inv.changed.emit()
+			slot = 0
+			await process_frame
+			await process_frame
+		if shot.has("fill"):
+			# The bag emptied and filled with these stacks in order ([id, count]): the
+			# items' pictures side by side for a review of their drawing.
+			var inv = main.host.player.inventory
+			inv.take_all()
+			var things: Array = shot.fill
+			for i in mini(things.size(), inv.slots.size()):
+				inv.slots[i] = Inventory.stack(things[i][0], things[i][1])
+			inv.changed.emit()
+			slot = shot.get("slot", 0)
+			await process_frame
+			await process_frame
+		if shot.has("give"):
+			main.host.player.give(shot.give, 1)
+			for i in main.host.player.inventory.slots.size():
+				var st = main.host.player.inventory.slots[i]
+				if st != null and st[0] == shot.give:
+					slot = i
+			# The client's copy of the bag takes it with the next frame.
+			await process_frame
+			await process_frame
+		if shot.has("worn"):
+			# The tool in the slot worn by so many swings: the panel's spanner shows.
+			var inv = main.host.player.inventory
+			var st = inv.slots[slot]
+			inv.slots[slot] = [st[0], st[1], shot.worn]
+			inv.changed.emit()
+			await process_frame
+			await process_frame
+		if slot >= 0:
+			main.hud.bag._tap(slot)
+		if shot.has("kind"):
+			main.hud.bag._kinds.pick(shot.kind)
+		if shot.get("destroy", false):
+			main.hud.bag._destroy.pressed.emit()
+		if shot.has("person"):
+			# The tab «Персонаж», slot `person` of the figure tapped ("" for none).
+			main.hud.bag.show_tab("person")
+			if shot.person != "":
+				main.hud.bag._tap_person(shot.person)
+			# The figure turned so many eighths (FigurePreview.turn).
+			main.hud.bag.person.preview.turn(shot.get("person_turn", 0))
+			# The figure's sheet is built over a few frames (more with things in its hands).
+			var waited := 0
+			while main.hud.bag.person.preview._build != null and waited < 600:
+				await process_frame
+				waited += 1
+			print("person sheet built in %d frames" % waited)
+			for i in 5:
+				await process_frame
+	if shot.get("openings", "") == "storage":
+		# The storage by the player, a few things in each, their strips in the bag's list.
+		for e: Dictionary in main.session.placed.things:
+			if e.items != null:
+				e.items.add("resources:log", 2)
+				e.items.add("plants:apple", 5)
+		main.hud.bag._kinds.pick("")
+		main.hud.bag.refresh_state()
+		for i in 4:
+			await process_frame
+		var grids: Array = main.hud.bag._chest_grids
+		print("storage shown: ", main.hud.bag._chests.map(func(e: Dictionary) -> String: return e.item))
+		# From the strip of the `storage_at`th (the second: the camp's chest by the spawn may come first).
+		if not grids.is_empty() and shot.get("storage_tap", false):
+			# The list at its top, then the storage tapped (HudMenus.open_prop): the list
+			# glides to its strip, a frame saved every `frames_ms` as <name>-g01.png and on.
+			var k: int = mini(shot.get("storage_at", 1), grids.size() - 1)
+			main.hud.bag._scroll.scroll_vertical = 0
+			for i in 4:
+				await process_frame
+			main.hud.open_prop(main.hud.bag._chests[k])
+			for i in (0 if keys_only else 12):
+				var since := Time.get_ticks_msec()
+				while Time.get_ticks_msec() - since < int(shot.get("frames_ms", 60)):
+					await process_frame
+				root.get_texture().get_image().save_png(out_dir.path_join("%s-g%02d.png" % [shot_name, i + 1]))
+		elif not grids.is_empty():
+			var k: int = mini(shot.get("storage_at", 1), grids.size() - 1)
+			main.hud.bag._scroll.scroll_vertical = int(grids[k].line.position.y) - 4
+		for i in 4:
+			await process_frame
+	if shot.get("chest", false):
+		main.session.placed.chest_items.add("resources:log", 3)
+		main.session.placed.chest_items.add("plants:raspberry", 12)
+		main.hud.open_chest()
+		main.hud.bag._kinds.pick("")
+		main.hud.bag.refresh_state()
+		main.hud.bag._tap(0, main.hud.bag._chests.find(main.hud.bag._chest_entry))
+	if shot.get("chests", false):
+		var box: String = shot.get("box", "tools:chest")
+		main.host.player.inventory.add(box, 1)
+		main.player.facing = "e"
+		main.props.put_from_bag(box)
+		main.session.placed.chest_items.add("plants:raspberry", 12)
+		main.hud.toggle_bag()
+		main.hud.bag.show_tab("bag")
+		main.hud.bag._kinds.pick("")
+		main.hud.bag._tap(0)
+		if shot.get("take_all", false):
+			# Things in the bag and more in the chest, then «Забрать всё».
+			for st in [["resources:stone", 7], ["resources:fiber", 5], ["tools:stone_axe", 1]]:
+				main.host.player.inventory.add(st[0], st[1])
+			for st in [["resources:branch", 9], ["resources:flint", 4], ["plants:raspberry", 30]]:
+				main.session.placed.chest_items.add(st[0], st[1])
+			for i in 4:
+				await process_frame
+			print("bag before: ", main.host.player.inventory.slots)
+			if shot.has("wear"):
+				main.hud.bag._lock = false
+				main.hud.bag._put_all_in_chest()
+				for i in 4:
+					await process_frame
+				print("bag put: ", main.host.player.inventory.slots)
+				main.hud.bag.sort("kind")
+				for i in 4:
+					await process_frame
+				print("bag sorted: ", main.host.player.inventory.slots)
+			main.hud.bag._take_all_from_chest()
+			for i in 4:
+				await process_frame
+			print("bag after: ", main.host.player.inventory.slots)
+			print("client bag after: ", main.character.inventory.slots)
+	if shot.get("packed", false):
+		# A bag and a chest with things lying in the bag: their grids under it, scrolled to.
+		var inv = main.host.player.inventory
+		inv.add("tools:leather_bag", 1, 0, {"slots": [["resources:flint", 6], ["plants:raspberry", 10], ["resources:fiber", 8]]})
+		inv.add("tools:chest", 1, 0, {"slots": [["resources:branch", 12], ["resources:stone", 9]]})
+		for i in 4:
+			await process_frame
+		main.hud.bag.refresh()
+		await process_frame
+		main.hud.bag._scroll.scroll_vertical = shot.get("scroll", 0)
+		await process_frame
+	if shot.get("fire_close", false):
+		# A campfire set down in the open, the player up against its logs from the west,
+		# over its stones, as close as its boxes (Placed.FIRE_BOXES) let a body come.
+		main.player.position = places.flat_near(main.world, main.player.position + Vector3(14.0, 0.0, 9.0))
+		for i in 3:
+			await process_frame
+		main.host.player.inventory.add(Placed.CAMPFIRE, 1)
+		main.player.facing = "e"
+		main.props.put_from_bag(Placed.CAMPFIRE)
+		for i in 3:
+			await process_frame
+		for e in main.placed.things:
+			if main.placed.is_fire(e) and e.cell.distance_to(Vector3i((main.player.position / CELL).floor())) < 4.0:
+				var mid: Vector3 = (Vector3(e.cell) + Vector3(1.0, 0.0, 1.0)) * CELL
+				main.player.position = Vector3(mid.x - (0.5 + 0.48) * CELL, mid.y, mid.z)
+				main.player.facing = "e"
+		for i in 10:
+			await process_frame
+	if shot.get("rain_water", false):
+		# A rain catcher and a rain barrel by the player, part full; waterskins in the bag:
+		# one part full, one of sea water, one empty.
+		var inv = main.host.player.inventory
+		inv.add("tools:waterskin_full", 1, 30)
+		inv.add("tools:waterskin_sea", 1)
+		inv.add("tools:waterskin", 1)
+		var pl = main.session.placed
+		var here: Vector3 = main.player.position
+		for put: Array in [["tools:rain_catcher", Vector3(1.5, 0.0, -1.5), 150.0], ["tools:rain_barrel", Vector3(-1.5, 0.0, -0.5), 110.0]]:
+			var e: Dictionary = pl.put(put[0], pl.spot_near(here + put[1]))
+			e.water = put[2]
+			pl.water_changed.emit(e)
+		for i in 10:
+			await process_frame
+	if shot.get("campfire", false):
+		# A few branches to feed it with; the window opens at the client's copy of the fire.
+		main.host.player.inventory.add("resources:branch", 6)
+		await process_frame
+		await process_frame
+		for e in main.placed.things:
+			if main.placed.is_fire(e):
+				main.hud.open_prop(e)
+				break
+	if shot.get("vat", false):
+		# A dye vat by the player, opened: things of the bag to dye anew (the tunic dyed
+		# pink), dyes and ash.
+		var inv = main.host.player.inventory
+		for id: String in ["tools:fiber_tunic", "tools:linen_shirt", "tools:shell_beads", "tools:bandana"] \
+				+ shot.get("vat_more", []):
+			inv.add(id, 1)
+		for i in inv.slots.size():
+			if inv.slots[i] != null and inv.slots[i][0] == "tools:fiber_tunic":
+				inv.set_dye(i, "plants:dye_pink")
+		for dye: String in ["plants:dye_red", "plants:dye_blue", "plants:dye_green", "plants:dye_white", "plants:dye_purple"]:
+			inv.add(dye, 2)
+		inv.add("plants:ash", 3)
+		var pl = main.session.placed
+		pl.put("plants:dye_vat", pl.spot_near(main.player.position + Vector3(1.5, 0.0, -0.5)))
+		for i in 10:
+			await process_frame
+		for e in main.placed.things:
+			if e.item == "plants:dye_vat" and not shot.get("shut", false):
+				main.hud.open_prop(e)
+				break
+		if shot.has("vat_tab"):
+			# A tab of where the things are worn chosen (CraftPanel._wear_tabs).
+			main.hud.bag.craft._wear_tabs.pick(shot.vat_tab)
+			for i in 5:
+				await process_frame
+		if shot.get("shut", false) and main.hud.bag.visible:
+			main.hud.toggle_bag()
+		if shot.get("shut", false):
+			main.render_toggles.set_hidden("chunks: grass", true)
+			for i in 10:
+				await process_frame
+		for i in 10:
+			await process_frame
+	if shot.get("give_all", false):
+		# The playtest's free items turned on: one of every thing, the bag wider for them.
+		main.settings.set_free_items(true)
+		for i in 10:
+			await process_frame
+	if shot.has("bag_tab"):
+		# A kind of the bag chosen (Items.CATEGORIES).
+		main.hud.bag._kinds.pick(shot.bag_tab)
+		for i in 10:
+			await process_frame
+	if shot.get("craft", false):
+		_craft(shot.get("forge", false), shot.get("weave", false), shot.get("smith", false), shot.get("dry", false))
+		if shot.has("recipe"):
+			main.host.player.inventory.add("materials:cord", 2)
+			# Dyes in the bag, one picked in the «Краситель» row (a thing that can be dyed);
+			# `room` empties that many bag slots from the end first, for more dyes.
+			var bag = main.host.player.inventory
+			for k in shot.get("room", 0):
+				var i: int = bag.slots.size() - 1 - k
+				if bag.slots[i] != null:
+					bag.take_slot(i, int(bag.slots[i][1]))
+			for dye: String in shot.get("dyes", []):
+				main.host.player.inventory.add(dye, 3)
+			# Known even with no dye in the bag (craft-dye-none).
+			main.host.workshop.knowledge._known[shot.recipe] = true
+			main.workshop.knowledge._known[shot.recipe] = true
+			main.hud.bag.craft._choose(shot.recipe)
+			if shot.has("dye"):
+				await process_frame
+				main.hud.bag.craft._dye = shot.dye
+				main.hud.bag.craft.refresh_now()
+		if shot.get("unknown", false) or shot.get("idle", false):
+			while not main.host.workshop.queue.jobs.is_empty():
+				main.host.workshop.queue.cancel(0)
+			main.hud.bag.craft.refresh_now()
+		if shot.get("unknown", false):
+			main.host.workshop.knowledge.seen.clear()
+			main.host.workshop.knowledge._known.clear()
+			main.hud.bag.craft.refresh_now()
+		if shot.get("know_all", false):
+			for r in Crafting.RECIPES:
+				main.host.workshop.knowledge._known[r.id] = true
+				main.workshop.knowledge._known[r.id] = true
+			main.hud.bag.craft.refresh_now()
+		if shot.get("free", false):
+			# The playtest's free items: every recipe, «получить» on the one chosen.
+			main.settings.set_free_items(true)
+			main.hud.bag.craft._choose(shot.get("recipe", "tools:lantern"))
+			# The cells of the recipes come a few a frame.
+			for i in 240:
+				await process_frame
+		if shot.has("craft_tab"):
+			# A kind of the craft tab chosen (Items.CATEGORIES).
+			main.hud.bag.craft._tabs.pick(shot.craft_tab)
+			for i in 30:
+				await process_frame
+		if shot.get("closed", false):
+			main.hud.toggle_bag()
+		if shot.has("on"):
+			for e in main.session.placed.things:
+				if e.item == shot.on[0]:
+					main.player.position = (Vector3(e.cell) + shot.on[1]) * main.CELL
+			for i in 30:
+				await process_frame

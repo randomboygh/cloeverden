@@ -1,0 +1,423 @@
+extends "res://tools/shot/shot_touch.gd"
+## The first steps of a shot: the sky and settings, the spot, the ground, the view, the settling.
+## A part of tools/shot.gd (its chain of parts is told there).
+
+
+## The clock, the weather and the settings a shot sets.
+func _set_sky(shot: Dictionary) -> void:
+	main.session.clock.time_speed = 0.0
+	main.session.clock.season = shot.season
+	# The day, where it matters (the sea glows on some nights only, Sky.glowing_night).
+	if shot.has("day"):
+		main.session.clock.day = shot.day
+	# A shot's time is the sun's: the same light whatever the season's day length.
+	main.session.clock.season_clock = main.session.clock.DAYS_PER_SEASON * 0.5
+	main.session.clock.time_of_day = shot.clock if shot.has("clock") else main.session.clock.time_at_sun(shot.time)
+	main.session.clock.raining = shot.get("rain", false)
+	if shot.has("weather"):
+		main.session.clock.set_weather(_weather_index(shot.weather))
+	main.session.clock.wind_to = shot.get("wind", 0.0)
+	# A wind of this strength at once (the weathers' `wind` scale), whatever the weather.
+	main.session.clock.real_wind = shot.get("gust", -1.0)
+	if shot.has("gust"):
+		main.session.clock.storm_wind = shot.gust
+	main.session.clock.leaf_fall = shot.get("leaf_fall", 0.0)
+	main.sky.moon_override = shot.get("moon", -1.0)
+	if "sun_steps" in main.sky:
+		main.sky.sun_steps = shot.get("sun_steps", main.sky.SUN_STEPS)
+	RenderingServer.directional_soft_shadow_filter_set_quality(shot.get("shadow_filter",
+		ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")))
+	main.settings.values.fire_shadows = shot.get("fire_shadows", main.settings.DEFAULTS.fire_shadows)
+	main.settings.values.shadow_on_things = shot.get("shadow_on_things", main.settings.DEFAULTS.shadow_on_things)
+	main.settings.values.sun_rays = shot.get("rays", true)
+	main.settings.values.fog = shot.get("fog", true)
+	main.session.clock.morning_fog_pin = shot.get("morning_fog", 0)
+	main.settings.set_value("shadows", shot.get("shadows", true))
+	# Fires burn steadily in shots, so shots with and without shadows compare.
+	main.effects.flicker_clock = -INF
+	main.settings.set_value("show_help", false)
+	main.chunks.manual_level = -1
+
+
+## The spot of a shot: the player taken there, the buildings and fires laid out there.
+func _go_to_place(shot: Dictionary) -> void:
+	if shot.get("shore", false):
+		main.player.position = places.shore(main.world, main.player.position)
+	if shot.get("slopes", false):
+		main.player.position = places.hills(main.world, main.player.position)
+	if shot.get("hut", false):
+		main.player.position = places.hut(main.world, main.player.position)
+	if shot.get("walls", false):
+		main.player.position = places.walls(main.world, main.player.position)
+	if shot.get("cracks", false):
+		places.crack_near(main.world, main.player.position)
+	if shot.has("ruins"):
+		places.age_near(float(shot.ruins))
+	if shot.get("strata", false):
+		main.player.position = places.strata(main.world, main.player.position)
+	if shot.has("openings"):
+		main.player.position = places.openings(main.world, main.player.position, shot.openings == "storage")
+	if shot.get("fences", false):
+		main.player.position = places.fences(main.world, main.player.position)
+	if shot.has("signs"):
+		main.player.position = places.signs(main.world, main.player.position, shot.signs)
+	if shot.has("lit_room"):
+		main.player.position = places.lit_room(main.world, main.player.position, shot.lit_room == "open",
+			shot.get("lamps", false), shot.get("door_first", false))
+	if shot.get("furniture", false):
+		main.player.position = places.furniture(main.world, main.player.position)
+	if shot.get("seats", false):
+		main.player.position = places.seats(main.world, main.player.position)
+	if shot.get("build_room", false):
+		main.player.position = places.build_room(main.world, main.player.position)
+	if shot.get("two_floors", false):
+		main.player.position = places.two_floors(main.world, main.player.position, shot.get("upper", false),
+			shot.get("sunk", false))
+	if shot.get("plan", false):
+		main.player.position = places.plan(main.world, main.player.position)
+	if shot.has("ceiling"):
+		main.settings.values.build_level = 0
+		main.player.position = places.ceiling(main.world, main.player.position, shot.ceiling == "earth")
+	if shot.has("uneven"):
+		main.settings.values.build_level = 0 if shot.uneven else 1
+		main.player.position = places.uneven(main.world, main.player.position, shot.uneven, shot.get("built", false))
+	if shot.get("forms", false):
+		main.player.position = places.forms(main.world, main.player.position, shot.get("only", 0))
+	if shot.get("underground", false):
+		main.player.position = Places.cave(main.world, main.player.position)
+	if shot.has("cave_kind"):
+		# A hall of a kind of cave (Biomes.CAVES): the nearest region of it, then a spot
+		# in it by a cell of its material.
+		var near := Places.cave_region(main.gen, shot.cave_kind, main.player.position)
+		main.player.position = Vector3(near.x + 0.5, main.world.size_y - 1, near.y + 0.5) * CELL
+		main.chunks.build_around()
+		main.player.position = Places.cave_by(main.world, main.player.position, shot.cave_mark)
+	if shot.get("corners", false):
+		main.player.position = places.corners(main.world, main.player.position)
+	if shot.get("trees", false):
+		main.player.position = places.lone_trees(main.world, main.player.position)
+	if shot.get("forest", false):
+		main.player.position = places.forest(main.world, main.player.position)
+	if shot.has("place"):
+		main.player.position = places.place(main.world, shot.place)
+	if shot.has("grove_of"):
+		main.chunks.build_around()
+		main.player.position = places.find_grove(main.world, main.player.position, shot.grove_of)
+	if shot.has("steep"):
+		main.player.position = places.steep(main.world, main.player.position)
+	if shot.has("at"):
+		var at := Vector2i(shot.at[0], shot.at[1])
+		main.player.position = Vector3(at.x + 0.5, main.world.size_y - 1, at.y + 0.5) * CELL
+		main.chunks.build_around()
+		main.player.position.y = shot.get("y", main.world.surface_y(at.x, at.y)) * CELL
+	if shot.has("by_fire"):
+		for e: Dictionary in main.session.placed.things:
+			if main.session.placed.is_fire(e):
+				main.player.position = main.session.placed.center(e) + shot.by_fire
+				for off: Vector3 in shot.get("more_fires", []):
+					var spot: Vector3i = main.session.placed.spot_near(main.session.placed.center(e) + off)
+					if spot.y >= 0:
+						added_fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, spot, null))
+				if shot.get("fire_blocks", false):
+					places.fire_blocks(main.world, e.cell)
+					for put: Array in [["tools:chest", Vector3(2.6, 0.0, 2.2)], ["tools:workbench", Vector3(-3.2, 0.0, 1.0)]]:
+						var spot: Vector3i = main.session.placed.spot_near(main.session.placed.center(e) + put[1])
+						if spot.y >= 0:
+							added_fires.append(main.session.placed.put(put[0], spot, null))
+				if shot.get("fire_out", false):
+					places.out_fire = e
+					main.session.placed.put_out(e)
+				break
+
+
+## The chunks round the new spot, and the water, trees and things laid out on the ground there.
+func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
+	# The shots look at far places too: the chunks around the new spot at once.
+	main.chunks.build_around()
+	if shot.has("water"):
+		main.player.position = places.in_water(main.world, main.player.position, shot.water)
+	# Afloat in a vessel (Character.riding): launched where the player is; the body
+	# rises onto the water in its first step.
+	if shot.has("ride"):
+		var hp = main.host.player
+		# On the water's surface, not at the bottom where in_water found the spot.
+		var surface: float = main.player.body._hull_surface(main.player.position / CELL)
+		if is_finite(surface):
+			main.player.position.y = surface * CELL
+		hp.teleport(main.player.position)
+		var turn := 0.6
+		var v: Dictionary = main.session.actions.vessels.launch(shot.ride, main.player.position, turn)
+		hp.riding = shot.ride
+		hp.vessel = v.id
+		hp.seat = 0
+		main.character.riding = shot.ride
+		main.character.vessel = v.id
+	if shot.has("find"):
+		main.player.position = places.find(main.world, main.player.position, shot.find)
+	if shot.has("patch"):
+		main.player.position = places.find_patch(main.world, main.player.position, shot.patch)
+		main.chunks.build_around()
+	if shot.get("copper_moss", false):
+		var mossy := places.stone_moss_near(main.world, Vector3i((main.player.position / CELL).floor()))
+		if mossy != Vector3i.MIN:
+			main.player.position = (Vector3(mossy + Vector3i(0, 1, 3)) + Vector3(0.5, 0.0, 0.5)) * CELL
+			places.copper_patch(main.world, mossy)
+	if shot.get("pick_moss", false):
+		var mossy := places.stone_moss_near(main.world, Vector3i((main.player.position / CELL).floor()))
+		if mossy != Vector3i.MIN:
+			main.player.position = (Vector3(mossy + Vector3i(0, 1, 3)) + Vector3(0.5, 0.0, 0.5)) * CELL
+			await places.pick_moss(main.world, mossy)
+	if shot.get("pick_fiber", false):
+		places.pick_fiber(main.world, Vector3i((main.player.position / CELL).floor()) + Vector3i(0, 0, -3))
+	if shot.get("grove", false):
+		# Away from the campfire by the spawn, which melts the snow around it.
+		places.grove(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(0, 0, -44))
+	if shot.get("orchard", false):
+		# South of the spawn, within the chunks loaded there (the grove is north, the clearing east).
+		places.orchard(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(0, 0, 48))
+		# A long row is shot in parts: the player steps `pan` cells east along it.
+		main.player.position.x += shot.get("pan", 0) * CELL
+	if shot.has("stumps"):
+		# North-west of the spawn, as the pictured trees.
+		main.player.position = places.stumps(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
+			shot.stumps, shot.has("fell_after"))
+	if shot.has("pieces"):
+		# North-west of the spawn, as the stumps.
+		var at := Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10)
+		main.player.position = places.pieces(main.world, at, shot.pieces, shot.piece_kind, shot.piece_turn)
+		if shot.has("pieces_from"):
+			# Three cells south of the nearest row's middle (places.pieces), that many eighths east, to walk north.
+			main.player.position = Vector3(at.x - 0.5 + shot.pieces_from / 8.0, main.player.position.y / CELL,
+				at.z - 8 + 3.5) * CELL
+	# The trees laid out as their looks (to set them against the mockups) keep their looks' own heights; the trees
+	# drawn already are drawn again when that changes.
+	var own_heights: bool = shot.get("own_heights", false) \
+		or not (shot.has("young_row") or shot.has("pictured") or shot.get("exact", false))
+	if own_heights != TreeVolumes.own_heights:
+		TreeVolumes.own_heights = own_heights
+		main.chunks.refresh_trees()
+		# At once: a paint a frame (every chunk's trees, then its 3D trees) outlasts the shot's wait, and a chunk
+		# changed after it (places.pictured's clearing) would wait behind them for its new 3D trees.
+		while not main.chunks.paint_queue.is_empty():
+			main.chunks._paint(main.chunks._next_paint())
+	if shot.has("young_row"):
+		# North-west of the spawn, as the pictured trees.
+		main.player.position = places.young_row(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
+			Shots.YOUNG_GROUPS[shot.young_row], shot.get("variant", 0), shot.get("own_turn", 0),
+			shot.get("sapling", -1))
+	if shot.has("bush_row"):
+		# North-west of the spawn, as the young trees.
+		main.player.position = places.bush_row(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
+			shot.bush_row, shot.get("variant", -1), shot.get("own_turn", -1), shot.get("picked", false))
+	if shot.has("pictured"):
+		# North-west of the spawn, away from the others.
+		main.player.position = places.pictured(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
+			shot.pictured, shot.get("variant", -1), shot.get("own_turn_fine", shot.get("own_turn", -1)
+				* (Places.TreeLooks.TURNS / 8) if shot.has("own_turn") else -1), shot.get("dry", -1),
+			shot.get("felled", false), shot.get("only_size", -1))
+		if shot.has("approach"):
+			# Three cells off the thick trunk that way, walking up to it until it stops them.
+			var a: float = shot.approach * PI / 4.0
+			var foot: Vector3 = main.player.position - Vector3(0.0, 0.0, 5.0 * CELL)
+			main.player.position = foot + Vector3(sin(a), 0.0, cos(a)) * 3.0 * CELL \
+				- Vector3(0.0, 0.0, shot.get("behind", 0) / 8.0 * CELL)
+			shot.walk_into = [-sin(a), -cos(a)]
+			shot.facing = ["n", "nw", "w", "sw", "s", "se", "e", "ne"][posmod(shot.approach, 8)]
+			if shot.has("pass_by"):
+				# Walking past it instead, across the way to it, `pass_by` eighths of a cell off its axis
+				# (the way it is held off it, or slid round it, see Body._round_trunk).
+				var side := Vector3(cos(a), 0.0, -sin(a))
+				main.player.position = foot + Vector3(sin(a), 0.0, cos(a)) * shot.pass_by / 8.0 * CELL - side * 4.0 * CELL
+				shot.walk_into = [side.x, side.z]
+				shot.facing = ["e", "ne", "n", "nw", "w", "sw", "s", "se"][posmod(shot.approach, 8)]
+		if shot.get("on_top", false):
+			# Dropped onto the thick one's top (a stump's) from a cell over it.
+			main.player.position.z -= 5.0 * CELL
+			main.player.position.y += 3.0 * CELL
+			shot.walk_into = [0.0, 0.0]
+	if shot.has("specimen"):
+		# West of the spawn, away from the grove, the orchard and the clearing.
+		places.specimen(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 0), shot.specimen)
+	if shot.get("clearing", false):
+		places.clearing(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(40, 0, 0), shot.get("fell", false), shot.get("trees", []),
+			shot.get("bank", false))
+		main.player.position += shot.get("offset", Vector3.ZERO)
+	if shot.has("step"):
+		# A step from the place found, in world units, onto the ground there (into a
+		# puddle, onto the surf's sand).
+		var step: Vector3 = shot.step
+		main.player.position += Vector3(step.x, 0.0, step.z)
+		main.player.position.y = main.world.surface_y(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) * CELL
+	if shot.get("puddle", false):
+		main.player.position = _puddle_near(main.player.position)
+	if shot.get("gather", false):
+		_gather()
+
+
+## The camera, the view, the walls and what the player faces.
+func _set_view(shot_name: String, shot: Dictionary) -> void:
+	main.controls.set_touch(shot.get("touch", false))
+	main.settings.values.camera_turn = shot.get("turn", 0)
+	main.settings.values.camera_tilt = shot.get("tilt", 0)
+	main.view.look_at_player()
+	# Not left alone from the shots before: a run of shots at one place would have the
+	# view drifting round (CameraRig.drift_rate) from the second minute on.
+	main.view.wake()
+	# `fp`: the first-person view, [yaw, pitch] in degrees (yaw to the left of north).
+	main.settings.first_person = shot.has("fp")
+	main.view.set_first_person(shot.has("fp"))
+	if shot.has("fp"):
+		main.view.look_yaw = deg_to_rad(shot.fp[0])
+		main.view.look_pitch = deg_to_rad(shot.fp[1])
+		main.view.look_by(Vector2.ZERO)
+	if shot.has("spin"):
+		# Caught in a smooth turn (a turn button held), `spin` degrees round, held still.
+		main.view.hold_turn(1)
+		main.view._spin_start()
+		main.view._hold = 0
+		main.view.turn = deg_to_rad(shot.spin)
+	if shot.get("work", false):
+		_work()
+	main.hud.perf.visible = shot.get("stats", false)
+	# The animals' minds over them (F4, AiDebug).
+	main.settings.set_ai_debug(shot.get("ai", false))
+	main.hud.show_keys(shot_name == "ui")
+	if shot.get("lab", false):
+		places.lab(main.world, Vector3i((main.player.position / CELL).floor()))
+		main.roof.build(main.world)
+	if shot.get("wall", false) and not shot.wall is String:
+		places.wall(main.world, Vector3i((main.player.position / CELL).floor()))
+		main.roof.build(main.world)
+	if shot.get("trench", false):
+		main.player.position = places.trench(main.world, Vector3i((main.player.position / CELL).floor()))
+	if shot.get("room", false):
+		places.room(main.world, Vector3i((main.player.position / CELL).floor()))
+	if shot.has("walk_into"):
+		# The player walks into what stands that way (x east, y south) until it stops them.
+		var body = main.player.body
+		body.move_input = Vector2(shot.walk_into[0], shot.walk_into[1])
+		for i in 90:
+			var was: Vector3 = main.player.position
+			main.player.position = body.step(main.player.position, 1.0 / 60.0, false)
+			# Walking up to a trunk, the step it stops or turns them aside at (it slides them round).
+			var went: Vector3 = (main.player.position - was) / CELL
+			if shot.has("approach") and not shot.has("pass_by") and i > 5 \
+					and Vector2(went.x, went.z).dot(body.move_input) < 0.8 * body.SPEED / 60.0:
+				break
+		body.move_input = Vector2.ZERO
+		main.player.facing = shot.get("facing", "s")
+	if shot.get("collide", false):
+		_draw_collision()
+	if shot.get("crown_cells", false):
+		_draw_crown_cells()
+	if shot.get("face_water", false):
+		# Thirsty and turned to the water beside: the action button says «Попить».
+		main.host.player.vitals.water = 20.0
+		for way: String in ["s", "sw", "w", "nw", "n", "ne", "e", "se"]:
+			main.player.facing = way
+			var ahead: Vector3 = main.actions.water_ahead(main.player.position,
+				Vector2(main.character.facing_step()).normalized(), main.actions.DRINK_REACH)
+			if ahead.is_finite():
+				break
+	if shot.has("face"):
+		main.player.facing = shot.face
+	if shot.has("wisps"):
+		# Will-o'-the-wisps hung by the player (east, north-west...) as Wisps would hang them
+		# over a swamp's pool, for a look at them.
+		for o: Array in shot.wisps:
+			main.effects.wisps._add(main.player.position + Vector3(o[0], o[1], o[2]))
+			main.effects.wisps.wisps[-1].fade = 1.0
+	if shot.has("cut"):
+		main.chunks.manual_level = main.player.level() + int(shot.cut)
+		main.chunks.update_cut(0.0)
+
+
+## The weather settled, then the animals, fires and things put round the player.
+func _settle(shot: Dictionary) -> void:
+	# Let snow, wetness, tints and particles settle.
+	for i in 90:
+		await process_frame
+		main.session.clock.snow = shot.get("snow", 1.0) if main.session.clock.season == 3 else 0.0
+		main.session.clock.settle_weather()
+		if shot.has("clouds"):
+			main.session.clock.clouds = shot.clouds
+		if shot.has("cloud_pos"):
+			main.sky.cloud_pos = Vector2(shot.cloud_pos[0], shot.cloud_pos[1])
+		main.session.clock.wet = 1.0 if main.session.clock.raining and main.session.clock.season != 3 else shot.get("after_rain", 0.0)
+		main.sky.after_rain = shot.get("after_rain", 0.0)
+		# The rainbow comes in slowly (AirEffects.RAINBOW_EASE): shown at once.
+		if shot.has("rainbow") and main.effects.air != null:
+			main.effects.air.rainbow = shot.rainbow
+		main.session.clock.puddles = shot.get("puddles", 0.0)
+		# The puffballs that come up after rain (Clock.shrooms), on a soaked ground so they stay.
+		main.session.clock.shrooms = shot.get("shrooms", 0.0)
+		main.session.clock.soak = main.session.clock.SOAK_DAYS if main.session.clock.shrooms > 0.0 else 0.0
+		main.sky.foliage = main.sky.FOLIAGE[main.session.clock.season]
+		main.sky.grass = main.sky.GRASS[main.session.clock.season]
+		main.sky.grass_wither = main.sky.wither_target(main.session.clock)
+		main.sky.berry_amount = main.sky.BERRY_AMOUNT[main.session.clock.season]
+		main.sky.blossom_amount = main.sky.BLOSSOM_AMOUNT[main.session.clock.season]
+		main.sky.leaf_amount = lerpf(main.sky.LEAF_AMOUNT[main.session.clock.season], main.sky.LEAF_AMOUNT[3], main.session.clock.leaf_fall)
+		# The sea gets rough with the wind slowly (Sky.update_surf): at once here.
+		main.sky.sea_rough = clampf(main.session.clock.storm_wind / main.sky.SEA_STORM_WIND, 0.0, 1.0)
+	if shot.get("windfall", false):
+		# A long storm: the wind breaks branches off the trees around.
+		main.session.clock.time_speed = 20.0
+		for i in 2000:
+			main.storms.step(main.storms.TICK, main.player.position)
+		main.session.clock.time_speed = 0.0
+	if shot.has("animal") and not main.session.wildlife.animals.is_empty():
+		# Stands still where it is put until the shot is taken.
+		var c = main.session.wildlife.animals[0]
+		c.pos = main.player.position + shot.animal
+		c.pos.y = main.session.wildlife.ground(c.pos.x, c.pos.z)
+		c.target = c.pos
+		c.think = 100.0
+	if shot.get("birds", false):
+		_place_birds()
+	if shot.has("zoo"):
+		_place_zoo(shot.zoo == "water")
+	if shot.has("depths"):
+		await _place_depths(shot.depths)
+	if shot.get("ice_holes", false):
+		added_fires.append_array(_place_ice_holes())
+	if shot.has("shadow_zoo"):
+		await _place_shadow_zoo(shot.shadow_zoo)
+	if shot.get("trap", false):
+		_place_trap()
+	if shot.has("put_fire"):
+		var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(shot.put_fire[0], 0.0, shot.put_fire[1]) * main.CELL)
+		if spot.y >= 0:
+			added_fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, spot, null))
+	# Things hung on a wall at the cells named ([item, x, z], on the player's level), and a
+	# wreath hung on every door within 12 cells (Placed.hang_wreath's record).
+	for hang: Array in shot.get("hang", []):
+		var at := Vector3i(hang[1], floori(main.player.position.y / main.CELL), hang[2])
+		main.session.placed.put(hang[0], at, null, true, -1.0, null, main.session.placed.wall_turn(at, 0))
+	if shot.has("wreath"):
+		for e: Dictionary in main.session.placed.things.duplicate():
+			if Placed.is_door(e) and Vector3(e.cell).distance_to(main.player.position / main.CELL) < 12.0:
+				e.wreath = shot.wreath
+				main.session.placed._renew(e, e.turn, "")
+	# Things set down round the player: [item, offset in cells].
+	for put: Array in shot.get("put", []):
+		var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(put[1][0], 0.0, put[1][1]) * main.CELL)
+		if spot.y >= 0:
+			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top).
+			var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
+			var e: Dictionary = main.session.placed.put(put[0], spot, null, true, -1.0, null, 0, false, "", {}, "", {},
+				more.get("top", []), int(more.get("top_lit", 0)))
+			added_fires.append(e)
+			# [item, offset, melt]: a thing of snow shown that far melted (Placed.melt_stage).
+			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):
+				e.melt = float(put[2])
+				main.session.placed.melt_changed.emit(e)
+	for i in 3:
+		await process_frame
+	main.effects.pick_shadow_fires(PixelView.screen_plane(main.player.position))
+	for f: Dictionary in main.effects.fires:
+		f.light.light_energy = main.effects.fire_energy(f, main.sky)
+		if f.light.shadow_enabled:
+			PixelView.twin_follow(f.light, f.light.light_energy / main.effects.shadow_energy)
+	for at: Array in shot.get("sacks", []):
+		main.host.player.sacks.append(main.player.position + Vector3(at[0], 0.0, at[1]) * main.CELL)

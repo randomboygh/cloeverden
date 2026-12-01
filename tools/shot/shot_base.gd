@@ -1,0 +1,459 @@
+extends SceneTree
+## The shots' constants and state, made-up saves, servers, teams and land, animals and things round the player.
+## A part of tools/shot.gd (its chain of parts is told there).
+
+
+const Felling := preload("res://src/shared/game/felling.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const ModFiles := preload("res://src/shared/content/mod_files.gd")
+const OwnMods := preload("res://src/shared/content/own_mods.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
+const Shots := preload("res://tools/shot/shots.gd")
+const DiagReport := preload("res://src/client/ui/diag_report.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
+const Places := preload("res://tools/shot/places.gd")
+const SettingsScript := preload("res://src/client/settings.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+
+
+const WorldData := preload("res://src/shared/world/world_data.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
+const Bushes := preload("res://src/shared/content/bushes.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
+const TestGround := preload("res://src/shared/world/test_manor.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const Grass := preload("res://src/shared/world/grass.gd")
+const CELL := 0.5
+const TEST_SAVES := "user://shot_ground"
+## Saves of the world a shot names by `world` ([seed, settings]: a user's spot from
+## «Данные для теста»), made anew each run.
+const WORLD_SAVES := "user://shot_world"
+
+var main: Node
+## What stops a body, drawn for the shot (`collide`, _draw_collision).
+var _collision: MeshInstance3D
+## The crowns' cells, drawn for the shot (`crown_cells`, _draw_crown_cells).
+var _crowns: MeshInstance3D
+var out_dir := "user://shots"
+var names: Array = []
+var phone := false
+var keys_only := false
+var magenta := false
+## The spots and scenes of the shots (see tools/shot/places.gd).
+var places := Places.new()
+## A finger a shot holds down on the screen (`press`), and where.
+var _finger_down := false
+var _finger_at := Vector2.ZERO
+## Campfires a shot set down, taken away after it.
+var added_fires := []
+## The world setup screen a shot opens (`setup`), and the bundles switched off before it.
+var setup: Control = null
+var mods_off := ""
+
+
+## Saved worlds made up for the world list, in a folder of their own.
+func _fake_saves() -> void:
+	main.WorldStore.root = "user://shot_saves"
+	var worlds := [[main.world_seed, main.world_options, 12, "2026-10-20T18:40:00"],
+		[48151623, {"size": 0, "water": 2, "mountains": 1, "rivers": 0, "biomes": 1}, 3, "2026-10-19T21:05:00"],
+		[777, {"size": 1, "water": 1, "mountains": 2, "rivers": 1, "biomes": 1}, 41, "2026-10-18T12:30:00",
+			{"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0],
+			"character": {"looks": {"build": "normal", "figure": "straight", "hair": "ponytail", "hair_colour": 4, "skin": 1,
+				"face": "freckles"}},
+			"inventory": {"slots": [], "gear": {"head": "tools:hood", "body": "tools:linen_shirt", "legs": "tools:linen_trousers", "feet": "tools:fur_boots"}}}],
+		[-1, main.world_options, 2, "2026-10-17T10:00:00"]]
+	for w: Array in worlds:
+		var store = main.WorldStore.new(main.WorldStore.world_dir(w[0], w[1]))
+		store.write_json(main.WorldStore.WORLD, {"format": main.WorldStore.FORMAT, "seed": w[0], "settings": w[1],
+			"sky": {"day": w[2]}, "saved": w[3], "played": 1800.0})
+		# Its character where it stood, in looks and clothes of its own (WorldList shows them).
+		if w.size() > 4:
+			store.write_json("players/local.json", w[4])
+	# One world starred (WorldList: it goes first).
+	main.settings.values.favorite_worlds = main.WorldStore.world_dir(777, worlds[2][1]).get_file()
+
+
+## Servers joined lately made up for «Присоединиться», in a file of their own.
+func _fake_servers() -> void:
+	var list = main.link.ServerList
+	list.path = "user://shot_servers.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+	list.set_player_name("Аня")
+	for i in 3:
+		var s: Array = [["ws://192.168.1.20:7777", "Дача"], ["wss://quiet-river-lamp.trycloudflare.com", "У Миши"],
+			["wss://north-pines-water.trycloudflare.com", "Survivium"]][i]
+		list.remember(s[0], "key", s[1])
+
+
+## By the spawn: a workbench and a kiln set down in front of the player, what the first
+## tools are made of in the bag, an axe being made and a pickaxe queued, the craft tab
+## open at the workbench.
+## With `forge`, a forge too, to the north, with ore, charcoal and bars in the bag, a copper
+## bar being smelted, the craft tab open at the forge.
+## With `weave`, a loom to the north and a potter's wheel to the west in place of the chest,
+## linen thread, cord and clay in the bag, linen cloth being woven, the craft tab at the loom.
+## With `dry`, a drying rack to the north, hides, fat and meat in the bag, leather being
+## tanned, the craft tab at the rack.
+## A team for the shots of teams: the player (number 1) leads «Лесные» with Боря,
+## who stands by them with Вова, not in it; `what` is "invite" (Гена's invitation),
+## "person" (Вова's card, tapped), "chat" (Боря says a line, the player answers), "map" (Гена in the team
+## too, far away, both on the map), "torches" (both hold a torch), "looks" (six others in looks
+## of their own, the player in one too) or "" (the figures alone).
+func _fake_team(main: Node, what: String) -> void:
+	main.link.welcome["id"] = 1
+	main.link.welcome["name"] = "Аня"
+	main.team.take_team({"id": 1, "name": "Лесные", "lead": 1, "members": [[1, "Аня"], [2, "Боря"]]})
+	var at: Vector3 = main.player.position
+	if what == "map":
+		var cell := Vector2i(floori(at.x / main.CELL), floori(at.z / main.CELL))
+		main.team.take_mates([[2, "Боря", cell + Vector2i(4, 11)], [4, "Гена", cell + Vector2i(70, -50)]])
+	var people := []
+	if what == "looks":
+		# Six others in a row before the player, each in looks of their own (PEOPLE field
+		# 18) and body forms, and the player stocky, bald and bearded in dark glasses.
+		var looks := [
+			{"build": "thin", "figure": "curvy", "skin": 0, "hair": "long", "hair_colour": 6, "eyes": 4, "face": "freckles"},
+			{"build": "stocky", "figure": "bust", "skin": 4, "hair": "bun", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
+			{"build": "stocky", "skin": 8, "hair": "curls", "hair_colour": 0, "eyes": 0, "face": "beard"},
+			{"figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "war_paint"},
+			{"build": "thin", "skin": 1, "hair": "mohawk", "hair_colour": 11, "eyes": 2, "on_face": "glasses"},
+			{"figure": "bust", "skin": 9, "hair": "ponytail", "hair_colour": 8, "eyes": 5, "face": "scar"},
+		]
+		# Two in clothes drawn for their forms.
+		var gear := [{}, {"body": "tools:grass_cape"}, {"legs": "tools:leg_wraps", "body": "tools:grass_cape"}, {}, {}, {"body": "tools:grass_cape", "legs": "tools:leg_wraps"}]
+		for i in looks.size():
+			var pos: Vector3 = at + Vector3((i - 2.5) * 1.5, 0.0, 2.5)
+			people.append([10 + i, "", pos, Vector2i(0, 1), ["", ""], 0, false, false, true, "", 0.0, 0, Vector3.INF,
+				gear[i], false, Vector3.INF, "", "", looks[i]])
+		var mine := {"build": "stocky", "skin": 5, "hair": "bald", "hair_colour": 1, "eyes": 1, "face": "long_beard", "on_face": "dark_glasses"}
+		main.host.player.looks = mine
+		main.character.looks = mine
+		main.others.take_people(people)
+		return
+	for p: Array in [[2, "Боря", Vector3(2.0, 0.0, 5.5), true], [3, "Вова", Vector3(-2.5, 0.0, 6.0), false]]:
+		# With torches they stand apart, each in a light of their own.
+		var pos: Vector3 = at + (p[2] * Vector3(2.5, 0.0, 0.4) if what == "torches" else p[2])
+		var hands := ["tools:torch", ""] if what == "torches" else ["", ""]
+		people.append([p[0], p[1], pos, Vector2i(0, 1), hands, 0, false, false, true, "", 0.0, 0, Vector3.INF, {}, p[3]])
+	main.others.take_people(people)
+	main.team.take_invites([[4, "Гена"]] if what == "invite" else [])
+	if what == "chat":
+		main.others.speak(2, "Привет! Пойдём к реке рубить деревья?")
+		main.others.speak(1, "Пойдём!")
+
+
+## Land for the shots of territory: a boundary post set down south of the player and
+## squares painted round it into a field with a lane out; `painting` turns the marking on.
+func _fake_land(main: Node, painting: bool) -> void:
+	var who = main.host.player
+	var post := Items.with_prop("post")
+	who.inventory.add(post, 1)
+	main.player.facing = "s"
+	main.props.put_from_bag(post)
+	var t = main.session.territory
+	if t.claims.is_empty():
+		push_warning("shot: the boundary post was not set down")
+		return
+	var claim: Dictionary = t.claims.values()[0]
+	var c: Vector2i = claim.sq
+	for ring in 4:
+		for dz in range(-ring, ring + 1):
+			for dx in range(-ring, ring + 1):
+				t.paint(who, c + Vector2i(dx, dz), true)
+	for i in 4:
+		t.paint(who, c + Vector2i(4 + i, 0), true)
+	main.land.set_painting(painting)
+
+
+## A build of main with a few changes, a newer one out and a build run before (src/client/net/updates.gd).
+func _fake_updates() -> void:
+	var Protocol := load("res://src/shared/net/protocol.gd")
+	var Updates := load("res://src/client/net/updates.gd")
+	var line := func(pr: int, day: int, kind: String, en: String, ru: String) -> Dictionary:
+		var at := "2026-11-%02dT12:00:00Z" % day
+		return {"pr": pr, "date": at.left(10), "merged": at, "kind": kind, "text": ru, "texts": {"ru": ru, "en": en}}
+	var mine := [line.call(757, 18, "new", "The Strength skill raises the weight you carry", "Навык «Сила» поднимает переносимый вес"),
+		line.call(755, 17, "better", "Wide tall meadows and rare big ears of grass", "Широкие высокие луга и редкие крупные колосья"),
+		line.call(754, 16, "new", "Grass is trodden down where someone walks", "Трава приминается там, где ходят"),
+		line.call(749, 14, "fix", "Holes under cut slope corners", "Дыры под срезанными углами склонов"),
+		line.call(748, 13, "new", "Flat sandy shores level with the sea", "Пологие песчаные берега вровень с морем")]
+	Protocol._build_info = {"version": "0.3.757", "commit": "abc1234", "date": "2026-11-18",
+		"merged": mine[0].merged, "changes": mine}
+	Updates.latest = {"version": "0.3.760", "merged": "2026-11-20T12:00:00Z", "changes": [
+		line.call(760, 20, "new", "A dot on «What's new» when a newer version is out", "Точка на «Что нового», когда вышла новая версия"),
+		line.call(759, 19, "fix", "Cacti no longer stop a boat", "Кактусы больше не останавливают лодку")] + mine}
+	Updates.before = "2026-11-15T12:00:00Z"
+	Updates.before_version = "0.3.749"
+	Updates._noted = true
+	Updates._asked = true
+
+
+## Removes folder `dir` with everything in it (the own mod of an earlier editor shot).
+func _remove_dir(dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	for d in DirAccess.get_directories_at(dir):
+		_remove_dir(dir.path_join(d))
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)
+
+
+## Frames go by until `ms` milliseconds have passed (the build mode's holds and taps go by
+## the clock, not by frames).
+func _wait_ms(ms: int) -> void:
+	var until := Time.get_ticks_msec() + ms
+	while Time.get_ticks_msec() < until:
+		await process_frame
+
+
+func _weather_index(id: String) -> int:
+	for i in main.session.clock.WEATHERS.size():
+		if main.session.clock.WEATHERS[i].id == id:
+			return i
+	return 0
+
+
+## The middle of the nearest spot a puddle stands on after a long rain (puddles 1, the
+## patches world.gdshader draws, Grass.ground_patch) over the whole cell, on ground that keeps
+## water, 10 to 40 cells from `at`, standing on it; `at` where there is none.
+func _puddle_near(at: Vector3) -> Vector3:
+	var w = main.world
+	var c := Vector3i((at / CELL).floor())
+	# Away from the spawn's campfire: none stand in its warmth.
+	for r in range(10, 40):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r:
+					continue
+				var x := c.x + dx
+				var z := c.z + dz
+				var y: int = w.surface_y(x, z) - 1
+				var m: int = w.get_cell(x, y, z)
+				if y < 0 or Mat.shader_bits[m] & Mat.DRAINS != 0 or w.water_col(x, z) != 0:
+					continue
+				var wet := true
+				for k in 9:
+					var p := Vector2(x + 0.5 * (k % 3), z + 0.5 * (k / 3)) * CELL
+					if Grass.ground_patch(p * 2.2, 17.0) < 0.8:
+						wet = false
+						break
+				if wet:
+					return Vector3(x + 0.5, y + 1, z + 0.5) * CELL
+	return at
+
+
+## Puts the sparrows round the player, every third in the air and every third in a
+## crown when there is a tree near, and holds them there until the shot is taken.
+## One of every species on the land in rows before the player, walking (its second
+## frame), or, for `water`, every swimmer in the water near the player; a species
+## with tints once in each of them.
+func _place_zoo(water: bool) -> void:
+	var life = main.session.wildlife
+	var p: Vector3 = main.player.position
+	var kinds: Array = []
+	for kind in AiRules.SPECIES:
+		if kind != AiRules.HUMAN and AiRules.SPECIES[kind].swims == water:
+			for t in maxi(1, AiRules.SPECIES[kind].tints.size()):
+				kinds.append([kind, t])
+	for c in life.animals:
+		c.pos = p + Vector3(60.0, 0.0, 60.0)
+		c.target = c.pos
+		c.think = 100.0
+	var spots: Array[Vector3] = []
+	if water:
+		# The water cells nearest the player, two cells apart.
+		var cells: Array[Vector3] = []
+		for dz in range(-14, 15):
+			for dx in range(-14, 15):
+				var at := p + Vector3(dx, 0.0, dz) * CELL
+				var y: float = life.water_top(at.x, at.z)
+				if y > 0.0 and dx % 2 == 0 and dz % 2 == 0:
+					cells.append(Vector3(at.x, y - life.DIP * CELL, at.z))
+		cells.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(p) < b.distance_to(p))
+		spots = cells
+	else:
+		for i in kinds.size():
+			var at := p + Vector3(-4.5 + (i % 5) * 2.2, 0.0, -1.2 + (i / 5) * 2.0)
+			spots.append(Vector3(at.x, life.ground(at.x, at.z), at.z))
+	var i := 0
+	for kt in kinds:
+		if i >= spots.size():
+			break
+		var c = life._add(kt[0], spots[i])
+		c.tint = kt[1]
+		c.think = 100.0
+		c.facing = 1.0 if i % 2 == 0 else -1.0
+		c.moving = true
+		c.left = i % 2 == 0
+		i += 1
+	main.creatures._process(0.0)
+	main.creatures.set_process(false)
+
+
+## Fish of species `kinds` in the deep water nearest the player, at depths from just
+## under the surface down to Wildlife.DEEPEST, the deeper the farther in a row (each held there).
+func _place_depths(kinds: Array) -> void:
+	var life = main.session.wildlife
+	var p: Vector3 = main.player.position
+	for c in life.animals:
+		c.pos = p + Vector3(60.0, 0.0, 60.0)
+		c.target = c.pos
+		c.think = 100.0
+	# Water cells deep enough for the deepest, two cells apart, nearest first.
+	var cells: Array[Vector3] = []
+	for dz in range(-20, 21, 2):
+		for dx in range(-20, 21, 2):
+			var at := p + Vector3(dx, 0.0, dz) * CELL
+			if maxf(life.water_top(at.x, at.z), life.under_ice(at.x, at.z)) > 0.0 \
+					and life.water_room(at.x, at.z) > (life.DEEPEST + life.BED_GAP) * CELL:
+				cells.append(at)
+	cells.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(p) < b.distance_to(p))
+	var steps := 4
+	for i in mini(cells.size(), kinds.size() * steps):
+		var at: Vector3 = cells[i]
+		var dip: float = lerpf(life.DIP, life.DEEPEST, float(i % steps) / (steps - 1)) * CELL
+		at.y = maxf(life.water_top(at.x, at.z), life.under_ice(at.x, at.z)) - dip
+		var c = life._add(kinds[i / steps], at)
+		c.think = 100.0
+		c.dip = dip
+		c.dip_to = dip
+		c.facing = 1.0 if i % 2 == 0 else -1.0
+	# The drawn fish are the client's copies: held where they are once they come.
+	for f in 10:
+		await process_frame
+	main.creatures.set_process(false)
+
+
+## Holes in the ice of the frozen water nearest the player (Ice): an open one over the
+## first fish of _place_depths, a crusted one by it, and a campfire on the ice farther on.
+## Returns the fires set down.
+func _place_ice_holes() -> Array:
+	var life = main.session.wildlife
+	var w = main.world
+	var p: Vector3 = main.player.position
+	# The deep frozen cells of _place_depths, nearest first: the first fish is under cols[0].
+	var cols: Array[Vector2i] = []
+	for dz in range(-20, 21, 2):
+		for dx in range(-20, 21, 2):
+			var at := p + Vector3(dx, 0.0, dz) * CELL
+			if life.under_ice(at.x, at.z) > 0.0 and life.water_room(at.x, at.z) > (life.DEEPEST + life.BED_GAP) * CELL:
+				cols.append(Vector2i(floori(at.x / CELL), floori(at.z / CELL)))
+	var fires := []
+	if cols.is_empty():
+		return fires
+	cols.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return Vector2(a).distance_to(Vector2(p.x, p.z) / CELL) < Vector2(b).distance_to(Vector2(p.x, p.z) / CELL))
+	w.ice_holes[cols[0]] = main.session.clock.now()
+	w.ice_holes[cols[0] + Vector2i(-3, 1)] = -1.0
+	var fire := cols[mini(cols.size() - 1, 5)] + Vector2i(1, 1)
+	var y: int = w.surface_y(fire.x, fire.y)
+	if y > 0:
+		fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, Vector3i(fire.x, y, fire.y), null))
+	main.session.ice.changed.emit()
+	return fires
+
+
+## Animals `kinds` ([species, frame, height above the ground, view]) in a row before
+## the player, far enough apart for their sun shadows, each held in that frame (a flyer
+## in the air when its height is above 0), for checking the shadows match the drawings;
+## a fifth, Vector2(east, south) in world units from the player, puts one there instead.
+func _place_shadow_zoo(kinds: Array) -> void:
+	var life = main.session.wildlife
+	var p: Vector3 = main.player.position
+	for c in life.animals:
+		c.pos = p + Vector3(60.0, 0.0, 60.0)
+		c.target = c.pos
+		c.think = 100.0
+	var put := []
+	for i in kinds.size():
+		var k: Array = kinds[i]
+		var at := p + Vector3(-5.0 + (i % 5) * 2.5, 0.0, -2.0 + (i / 5) * 3.0)
+		if k.size() > 4:
+			at = p + Vector3(k[4].x, 0.0, k[4].y)
+		at.y = life.ground(at.x, at.z) + k[2]
+		var c = life._add(k[0], at)
+		c.think = 100.0
+		c.facing = 1.0
+		c.flying = k[2] > 0.0
+		put.append(c)
+	# The drawn animals are the client's copies: held in their frames once they come.
+	for f in 30:
+		await process_frame
+	main.creatures.set_process(false)
+	for look in main.creatures._shown:
+		for i in put.size():
+			var c = put[i]
+			if look.animal.kind == c.kind and Vector2(look.animal.pos.x - c.pos.x, look.animal.pos.z - c.pos.z).length() < 0.3:
+				var shown: int = kinds[i][3] * main.creatures.looks[c.kind][3] + kinds[i][1]
+				look.sprite.material_override = main.creatures._mats(look.animal)[shown]
+				look.sprite.position = PixelView.snap(c.pos)
+
+
+## A trap two cells north-east of the player with a carrot in it and a hare walking up to
+## it, another trap beside it with a hare caught (the shot puts a caught hare in the hand).
+func _place_trap() -> void:
+	var life = main.session.wildlife
+	var p: Vector3 = main.player.position
+	for c in life.animals:
+		c.pos = p + Vector3(60.0, 0.0, 60.0)
+		c.target = c.pos
+		c.think = 100.0
+	var gx := floori(p.x / CELL) + 1
+	var gz := floori(p.z / CELL) - 2
+	var cell := Vector3i(gx, floori(life.ground((gx + 0.5) * CELL, (gz + 0.5) * CELL) / CELL + 0.01), gz)
+	# Bare earth round the traps, so the grass hides nothing.
+	for dz in range(-2, 5):
+		for dx in range(-5, 4):
+			var x := gx + dx
+			var z := gz + dz
+			var y := floori(life.ground((x + 0.5) * CELL, (z + 0.5) * CELL) / CELL + 0.01) - 1
+			if main.world.get_cell(x, y, z) == main.Mat.GRASS:
+				main.world.set_cell(x, y, z, main.Mat.DIRT)
+	for dx in range(-8, 9, 8):
+		main.chunks.on_cell_changed(cell + Vector3i(dx, -1, 0))
+	var trap: Dictionary = main.session.placed.put("tools:trap", cell)
+	trap.items.add("plants:carrot", 1)
+	var full: Dictionary = main.session.placed.put("tools:trap", cell + Vector3i(-3, 0, 0))
+	full.items.add("tools:live_rabbit", 1)
+	var at := (Vector3(cell) + Vector3(2.4, 0.0, 0.7)) * CELL
+	var hare = life._add("animals:rabbit", Vector3(at.x, life.ground(at.x, at.z), at.z))
+	hare.think = 100.0
+	hare.facing = -1.0
+	hare.moving = true
+	main.creatures._process(0.0)
+	main.creatures.set_process(false)
+
+
+func _place_birds() -> void:
+	var life = main.session.wildlife
+	var p: Vector3 = main.player.position
+	var i := 0
+	for c in life.animals:
+		if c.kind != "animals:sparrow":
+			continue
+		c.pos = p + Vector3(-3.0 + (i % 5) * 1.4, 0.0, -2.5 + (i / 5) * 1.2)
+		c.pos.y = life.ground(c.pos.x, c.pos.z)
+		c.flying = false
+		c.perched = false
+		c.target = c.pos
+		var tree: Variant = life._tree_spot(AiRules.SPECIES[c.kind], p, 7.0) if i % 3 == 2 else null
+		if i % 3 == 1:
+			c.pos.y = life._canopy(c.pos.x, c.pos.z) + 1.0 + (i % 4) * 0.5
+			c.flying = true
+			c.target = c.pos + Vector3(5.0, 0.0, 0.0)
+		elif tree != null:
+			c.pos = tree
+			c.perched = true
+			c.target = c.pos
+		c.facing = 1.0 if i % 2 == 0 else -1.0
+		c.think = 100.0
+		i += 1
+	main.creatures._process(0.0)
+	main.creatures.set_process(false)

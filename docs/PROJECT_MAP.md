@@ -92,5 +92,6 @@ New top-level folders are not created without need.
 - `src/shared/world/test_showcase.gd`: the test world's grounds of v0.3 and later, its paths and signs.
 - `src/shared/world/test_manor.gd`: the test world's manor, a big furnished house with a yard (the last part).
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: the places and the table of screenshots.
+- `tools/shot/shot_*.gd`: the parts of `tools/shot.gd` (a chain, `shot_base` first; see `docs/systems/testing.md`).
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: the font and its licence.
 - In the library: `plan/history/` (the history of closed topics), `survivium-builds/` (pictures), `uploads/`.
