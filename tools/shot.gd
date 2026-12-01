@@ -4,7 +4,8 @@ extends "res://tools/shot/shot_menus.gd"
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta]
 ##     [name ...]
-## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning).
+## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning) and
+## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
 ## a key left untranslated (Lang.keys_shown), each one printed as `KEYS <shot>: <node>: <text>`.
 ## Each shot sets the time of day, season, weather and an offset of the player from
@@ -81,6 +82,8 @@ func _run() -> void:
 	if phone:
 		main.view.turning = true
 		main.view.on_screen_resized()
+		# The sun's shadow map of a phone's browser (Settings.default_shadow_map).
+		main.settings.set_shadow_map(0)
 	var spawn: Vector3 = main.player.position
 	for shot_name in names:
 		main.player.position = spawn

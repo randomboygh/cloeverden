@@ -159,16 +159,17 @@ var light_side := 0
 ## The background drawn magenta, to see the holes in the ground through it
 ## (RenderToggles «environment: background magenta», a tool for the developer).
 var magenta := false
-## How much coarser than the settings ask the sun's shadow map is drawn under thick clouds: twice at an overcast
-## (see _update_light) of SOFT_MAPS.x and four times at SOFT_MAPS.y. The soft rim of a shadow (the shadow map's
-## filter, which sun_reach in common.gdshaderinc dithers) is a couple of the map's texels wide, about a pixel of the
-## picture at the full map, so a coarser map widens it to the few pixels an overcast sky's soft shadows have; the
-## map is also cheaper to draw. Crossed with SOFT_MARGIN to spare either way, so clouds hovering at a bound do not
-## redraw the map back and forth.
+## The sun's shadow map under thick clouds: SOFT_SIDE halved at an overcast (see _update_light) of SOFT_MAPS.x and
+## quartered at SOFT_MAPS.y, never finer than the settings ask, so a phone's 1024 (Settings.default_shadow_map) has
+## a desktop's overcast. The soft rim of a shadow (the shadow map's filter, which sun_reach in common.gdshaderinc
+## dithers) is a couple of the map's texels wide, about a pixel of the picture at 2048, so a coarser map widens it
+## to the few pixels an overcast sky's soft shadows have; the map is also cheaper to draw. Crossed with SOFT_MARGIN
+## to spare either way, so clouds hovering at a bound do not redraw the map back and forth.
 const SOFT_MAPS := Vector2(0.25, 0.6)
+const SOFT_SIDE := 2048
 const SOFT_MARGIN := 0.05
-## The side of the sun's shadow map the settings ask for (Settings.SHADOW_MAPS), and how many times coarser it is
-## drawn now (1, 2 or 4).
+## The side of the sun's shadow map the settings ask for (Settings.SHADOW_MAPS), and how many times coarser than
+## SOFT_SIDE it is drawn now under clouds (2 or 4; 1: the settings' own).
 var shadow_map := 2048
 var shadow_soft := 1
 
@@ -237,8 +238,9 @@ func _soften_shadows(overcast: float) -> void:
 
 
 func _draw_shadow_map() -> void:
+	var side := shadow_map if shadow_soft == 1 else mini(shadow_map, SOFT_SIDE / shadow_soft)
 	# Sixteen-bit depth, as the engine's own default map.
-	RenderingServer.directional_shadow_atlas_set_size(shadow_map / shadow_soft, true)
+	RenderingServer.directional_shadow_atlas_set_size(side, true)
 
 
 ## Draws the sky of the clock now, `delta` seconds after the last frame.
