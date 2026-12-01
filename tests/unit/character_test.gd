@@ -941,11 +941,11 @@ func _test_bed_respawn() -> void:
 	ch.world = w
 	ch.placed = camp
 	ch.home = Vector3(1.0, 1.0, 1.0)
-	camp.put("core:campfire", Vector3i(2, 1, 2), null, true, -1.0, 0)
-	camp.put("tools:fur_bedroll", Vector3i(10, 1, 10), null, true, -1.0, 7)
+	camp.put("core:campfire", Vector3i(2, 1, 2), {"by": 0})
+	camp.put("tools:fur_bedroll", Vector3i(10, 1, 10), {"by": 7})
 	ch.find_respawns(camp, null)
 	_check(Lang.t(ch.respawn_points()[0][0]) == "At your campfire", "with no bed of their own they come back at their fire")
-	var bed: Dictionary = camp.put("tools:fur_bedroll", Vector3i(8, 1, 8), null, true, -1.0, 0)
+	var bed: Dictionary = camp.put("tools:fur_bedroll", Vector3i(8, 1, 8), {"by": 0})
 	_check(ch.find_respawns(camp, null) and Lang.t(ch.respawn_points()[0][0]) == "At your bed"
 		and ch.respawn_points()[0][1] == camp.lying_spot(bed) and Lang.t(ch.respawn_points()[1][0]) == "At your campfire"
 		and Lang.t(ch.respawn_points().back()[0]) == "At the starting campfire", "their bed comes first, lying in it")

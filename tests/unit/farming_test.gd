@@ -348,8 +348,9 @@ func _test_marks() -> void:
 	var actions: WorldActions = setup[2]
 	var who: Who = setup[3]
 	var plans := Plans.new()
-	_check(Plans.is_mark(Plans.TILL) and Plans.is_mark(GRAIN) and not Plans.is_mark("materials:planks")
-		and not Plans.is_mark(Plans.CUT), "the farming marks are told apart from the blueprint's ghost")
+	_check(Plans.is_mark(Plans.TILL) and Plans.is_mark(Plans.mark_of("sow", GRAIN)) and not Plans.is_mark(GRAIN)
+		and not Plans.is_mark("materials:planks") and not Plans.is_mark(Plans.CUT) and Plans.sown(Plans.mark_of("sow", GRAIN)) == GRAIN,
+		"the farming marks are told apart from the blueprint's ghost, a seed by its own mark")
 	# Tilling a line: tapped on the air over the ground, the ground of each column is marked.
 	_check(plans.mark(actions, who, "till", Vector3i(8, 2, 9), Vector3i(12, 2, 10), false) == 5
 		and plans.cells.get(Vector3i(8, 1, 9)) == Plans.TILL and plans.cells.get(Vector3i(12, 1, 9)) == Plans.TILL,
@@ -409,6 +410,10 @@ func _test_marks() -> void:
 	plans.mark(actions, who, "till", Vector3i(14, 1, 15), Vector3i(16, 1, 15), false)
 	plans.from_list(plans.to_list())
 	_check(list.is_empty() and plans.cells.size() == 3, "the marks are saved with the blueprint")
+	# A save from before marks began with `~` kept a mark to sow as the seed alone (GAME-8).
+	plans.from_list([[Vector3i(8, 1, 9), GRAIN], [Vector3i(9, 1, 9), Plans.mark_of("sow", GRAIN)]])
+	_check(plans.cells.get(Vector3i(8, 1, 9)) == Plans.mark_of("sow", GRAIN) and plans.cells.get(Vector3i(9, 1, 9)) == Plans.mark_of("sow", GRAIN),
+		"an old save's seed mark is read as a mark to sow")
 
 
 class AllClaimed extends RefCounted:

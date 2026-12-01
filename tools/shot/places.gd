@@ -783,14 +783,14 @@ func walls(w, at: Vector3) -> Vector3:
 		for z in range(spot.z - 6, spot.z - 3):
 			for y in range(spot.y, spot.y + 3):
 				w.set_cell(x, y, z, planks)
-	main.session.placed.put("tools:stairs", Vector3i(x1 + 3, spot.y, spot.z), null, true, -1.0, null, 1)
+	main.session.placed.put("tools:stairs", Vector3i(x1 + 3, spot.y, spot.z), {"turn": 1})
 	# West of the stairs a wall of planks with a door shut, one open and a window.
 	for x in range(x1 - 9, x1 - 1):
 		for y in 3:
 			var gap := (x == x1 - 7 or x == x1 - 4) and y < 2 or x == x1 - 2 and y == 1
 			w.set_cell(x, spot.y + y, spot.z - 4, Mat.AIR if gap else planks)
 	main.session.placed.put("tools:door", Vector3i(x1 - 7, spot.y, spot.z - 4))
-	main.session.placed.put("tools:door", Vector3i(x1 - 4, spot.y, spot.z - 4), null, true, -1.0, null, 0, true)
+	main.session.placed.put("tools:door", Vector3i(x1 - 4, spot.y, spot.z - 4), {"open": true})
 	main.session.placed.put("tools:window", Vector3i(x1 - 2, spot.y + 1, spot.z - 4))
 	for c: Vector3i in w.bushes.keys():
 		if absi(c.x - spot.x) <= 26 and c.z >= spot.z - 7 and c.z <= spot.z + 2:
@@ -828,11 +828,11 @@ func openings(w, at: Vector3, by_storage := false) -> Vector3:
 				w.set_cell(x, spot.y + y, z, brick)
 	var p = main.session.placed
 	for g: Array in gaps:
-		p.put(g[0], Vector3i(x0 + g[1], spot.y + g[3], z), null, true, -1.0, null, 0, g[5])
+		p.put(g[0], Vector3i(x0 + g[1], spot.y + g[3], z), {"open": g[5]})
 	for x in range(x0 + 21, x0 + 31):
 		for y in 3:
 			w.set_cell(x, spot.y + y, z, brick)
-	p.put("tools:fireplace", Vector3i(x0 + 21, spot.y, z + 1), null, true, 2400.0)
+	p.put("tools:fireplace", Vector3i(x0 + 21, spot.y, z + 1), {"fuel": 2400.0})
 	p.put("tools:wide_cupboard", Vector3i(x0 + 24, spot.y, z + 1))
 	p.put("tools:barrel", Vector3i(x0 + 26, spot.y, z + 1))
 	p.put("tools:cupboard", Vector3i(x0 + 27, spot.y, z + 1))

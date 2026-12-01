@@ -355,7 +355,7 @@ func _place_ice_holes() -> Array:
 	var fire := cols[mini(cols.size() - 1, 5)] + Vector2i(1, 1)
 	var y: int = w.surface_y(fire.x, fire.y)
 	if y > 0:
-		fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, Vector3i(fire.x, y, fire.y), null))
+		fires.append(main.session.placed.put(main.session.placed.CAMPFIRE, Vector3i(fire.x, y, fire.y)))
 	main.session.ice.changed.emit()
 	return fires
 

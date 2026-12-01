@@ -274,36 +274,44 @@ func stand_by(e: Dictionary) -> Vector3:
 	return (Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
-## Places thing `item` (an item with a `prop`) with its north-west cell at `cell`;
-## `items` is what a thing that stores holds, as Inventory.to_dict() gave it; `lit` false
-## puts a fire there cold; `fuel` is the seconds a fire has left (below 0: a new one's
-## `fuel_start`); `grave` who died there for a cross (see put_grave); `cut` the blocks an
-## opening took out of a wall (see cut_of; null: not known, an old save's); `top` and `top_lit` the things
-## a table bears and which of them are lit (see Placed.tap_top).
-func put(item: String, cell: Vector3i, items: Variant = null, lit := true, fuel := -1.0, by: Variant = null, turn := 0, open := false, text := "", grave := {}, wreath := "", cut: Variant = {}, top: Variant = [], top_lit := 0) -> Dictionary:
+## Places thing `item` (an item with a `prop`) with its north-west cell at `cell`; `more`
+## holds what else it is set down with, by the keys of the thing's own record (audit GAME-9,
+## one set of names for put, record and from_list), each left out for its default:
+## `items` what a thing that stores holds (Inventory.to_dict), `lit` false a fire put
+## there cold, `fuel` the seconds a fire has left (a new one's `fuel_start` when left out),
+## `by` who put it from their bag (an int), `turn`, `open` a door, `text` a sign's words,
+## `grave` who died there for a cross (see put_grave), `wreath` a door's, `cut` the blocks
+## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
+## old save's), `top` and `top_lit` the things a table bears and which of them are lit
+## (see Placed.tap_top), `water` a rain catcher holds, `melt` how far snow has melted.
+func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
-	var e := {"item": item, "cell": cell, "items": null, "lit": lit or not rec.fire, "turn": posmod(turn, 4)}
+	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
+		"turn": posmod(int(more.get("turn", 0)), 4)}
 	if rec.get("tabletop", 0) > 0:
-		_set_top(e, top, top_lit)
+		_set_top(e, more.get("top", []), int(more.get("top_lit", 0)))
 	if rec.get("sign_lines", 0) > 0:
-		e.text = sign_text(item, text)
+		e.text = sign_text(item, str(more.get("text", "")))
 	if rec.get("grave", false):
-		e.grave = grave_record(grave)
+		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})
 	if rec.get("door", false):
-		e.open = open
+		e.open = more.get("open", false) == true
+		var wreath := str(more.get("wreath", ""))
 		if wreath != "" and Items.has(wreath) and Items.get_item(wreath).get("wreath", false):
 			e.wreath = Items.get_item(wreath).id
+	var cut: Variant = more.get("cut", {})
 	if is_opening(item) and cut is Dictionary:
 		# What it cut out of a wall (put_at, _move_opening): none where it went into a gap;
 		# null for one of an old save, which takes the wall's blocks round it (cut_of).
 		e.cut = cut.duplicate()
-	if by is int:
-		e.by = by
+	if more.get("by") is int:
+		e.by = more.by
 	if rec.get("rain_water", 0.0) > 0.0:
-		e.water = 0.0
+		e.water = clampf(float(more.get("water", 0.0)), 0.0, rec.rain_water)
 	if rec.get("melts", 0.0) > 0.0:
-		e.melt = 0.0
+		e.melt = clampf(float(more.get("melt", 0.0)), 0.0, 1.0)
 	if rec.fire:
+		var fuel := float(more.get("fuel", -1.0))
 		e.fuel = clampf(fuel, 0.0, rec.fuel_max) if fuel >= 0.0 else rec.fuel_start
 		e.wet = 0.0
 		# One with nothing to burn (a fireplace set down, its `fuel_start` 0) stands cold.
@@ -313,8 +321,8 @@ func put(item: String, cell: Vector3i, items: Variant = null, lit := true, fuel 
 	if rec.storage > 0:
 		e.items = Inventory.new(rec.storage)
 		e.items.nests = false
-		if items is Dictionary:
-			e.items.from_dict(items)
+		if more.get("items") is Dictionary:
+			e.items.from_dict(more.items)
 		if chest_items == null:
 			chest_items = e.items
 	things.append(e)
@@ -362,8 +370,8 @@ func put_plan(t: Array) -> void:
 	if Items.get_item(t[0]).get("wall", false):
 		turn = wall_turn(t[1], turn)
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
-	var e := put(t[0], t[1], null, true, float(t[3]) if t.size() > 3 else -1.0, null, turn, false,
-		str(more.get("text", "")), {}, str(more.get("wreath", "")), {}, more.get("top", []), int(more.get("top_lit", 0)))
+	var e := put(t[0], t[1], {"fuel": float(t[3]) if t.size() > 3 else -1.0, "turn": turn, "text": str(more.get("text", "")),
+		"wreath": str(more.get("wreath", "")), "top": more.get("top", []), "top_lit": int(more.get("top_lit", 0))})
 	if e.items != null:
 		for s: Array in more.get("items", []):
 			if Items.has(s[0]):
@@ -378,17 +386,31 @@ func from_list(list: Array) -> void:
 			if is_light_item(id):
 				put_light(id, Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])), float(d.get("burnt", 0.0)), posmod(int(d.get("turn", 0)), 4))
 				continue
-			# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
-			var e := put(id, Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])), d.get("items"),
-				not d.get("out", false), float(d.get("fuel", -1.0)), int(d.by) if d.get("by") is float or d.get("by") is int else null,
-				int(d.get("turn", 0)), bool(d.get("open", false)), str(d.get("text", "")),
-				d.get("grave") if d.get("grave") is Dictionary else {}, str(d.get("wreath", "")),
-				cut_from_list(d.cut) if d.get("cut") is Array else null, d.get("top", []),
-				int(d.top_lit) if d.get("top_lit") is float or d.get("top_lit") is int else 0)
-			if e.has("water") and (d.get("water") is float or d.get("water") is int):
-				e.water = clampf(float(d.water), 0.0, Items.get_item(id).rain_water)
-			if e.has("melt") and (d.get("melt") is float or d.get("melt") is int):
-				e.melt = clampf(float(d.melt), 0.0, 1.0)
+			put(id, Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])), more_of(d))
+
+
+## What saved thing record `d` (record) is put back with (see put): its fields of the
+## types they ought to be, the others left out (a save is read as JSON: numbers are floats).
+static func more_of(d: Dictionary) -> Dictionary:
+	var more := {}
+	for k: String in SAVED_NUMBERS:
+		if d.get(k) is float or d.get(k) is int:
+			more[k] = int(d[k]) if SAVED_NUMBERS[k] == 0.0 else float(d[k])
+	for k: String in ["text", "wreath"]:
+		if d.get(k) is String:
+			more[k] = d[k]
+	if d.get("open") is bool:
+		more.open = d.open
+	more.lit = d.get("out", false) != true
+	if d.get("items") is Dictionary:
+		more.items = d.items
+	if d.get("grave") is Dictionary:
+		more.grave = d.grave
+	if d.get("top") is Array:
+		more.top = d.top
+	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
+	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
+	return more
 
 
 ## The placed things as plain data for the save.
