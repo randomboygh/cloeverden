@@ -2238,6 +2238,9 @@
 
 # src/shared/content/items.gd
 "[stations]": "Stations"
+"[furniture]": "Furniture"
+"[decor]": "Decor"
+"[construction]": "Construction"
 "[tools]": "Tools"
 "[light]": "Light"
 "[clothes_and_bags]": "Clothes and bags"

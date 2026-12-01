@@ -14,6 +14,7 @@
   model: trap
   prop: trap
   storage: 2
+  category: stations
   trap: 8.0
 - id: live_rabbit
   title: "[tools.items.live_rabbit]"

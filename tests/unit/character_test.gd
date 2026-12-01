@@ -59,6 +59,14 @@ func _test_inventory() -> void:
 		and Items.category("plants:raspberry") == "food" and Items.category("plants:grain") == "plants"
 		and Items.category("resources:stone") == "blocks" and Items.category("resources:fiber") == "materials",
 		"an item's kind follows from what it does")
+	_check(Items.category("tools:stool") == "furniture" and Items.category("tools:chest") == "furniture"
+		and Items.category("tools:rug") == "decor" and Items.category("tools:sign") == "decor"
+		and Items.category("tools:door") == "building" and Items.category("tools:fence") == "building"
+		and Items.category("core:campfire") == "stations",
+		"a thing set down is a station, furniture, decor or a part of a building")
+	_check(Items.category("tools:trap") == "stations" and Items.category("tools:bookcase") == "furniture",
+		"an item's category field overrides its derived kind")
+	_check(Items.of_category("building") == "tools:door", "the item marked tab_icon stands for its kind")
 	var mess := Inventory.new(8)
 	mess.slots = [["resources:fiber", 1], null, ["resources:stone", 3], ["resources:fiber", 2], null, ["tools:stone_axe", 1, 5],
 		["plants:raspberry", 4], ["resources:fiber", 4]]

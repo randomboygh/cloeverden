@@ -31,13 +31,15 @@ static var dug: PackedStringArray = []
 static var placed_by: PackedStringArray = []
 ## The name of each tool class the items have, for hints (see tool_title).
 static var TOOL_TITLES := {}
-## The first loaded item of each category (see of_category), found when first asked.
+## The item that stands for each category (see of_category), found when first asked.
 static var _first_of := {}
 
 ## The kinds of items the bag and the craft tab sort and filter by, in their order,
 ## with their names; an item's kind follows from what it does (see category).
-## In the order the bag sorts by kind and the craft tab lists recipes: stations first, then tools.
-const CATEGORIES := {"stations": "[stations]", "tools": "[tools]", "light": "[light]", "gear": "[clothes_and_bags]", "materials": "[materials]",
+## In the order the bag sorts by kind and the craft tab lists recipes: the things set down
+## (stations, furniture, decor, building), then tools.
+const CATEGORIES := {"stations": "[stations]", "furniture": "[furniture]", "decor": "[decor]",
+	"building": "[construction]", "tools": "[tools]", "light": "[light]", "gear": "[clothes_and_bags]", "materials": "[materials]",
 	"blocks": "[blocks]", "food": "[food]", "heal": "[healing]", "plants": "[planting]"}
 
 
@@ -182,14 +184,18 @@ static func best_kit() -> PackedStringArray:
 	return out
 
 
-## The id of the first item of `category` (see category), "" for none.
+## The id of the item that stands for `category` (see category): the first of it marked
+## `tab_icon`, else its first; "" for none.
 static func of_category(category: String) -> String:
 	if not _first_of.has(category):
 		_first_of[category] = ""
 		for id in IDS:
 			if category(id) == category:
-				_first_of[category] = id
-				break
+				if _first_of[category] == "":
+					_first_of[category] = id
+				if BY_ID[id].get("tab_icon", false):
+					_first_of[category] = id
+					break
 	return _first_of[category]
 
 
@@ -309,12 +315,14 @@ static func visions(id: String) -> float:
 	return get_item(id).get("visions", 0.0)
 
 
-## The kind of item `id` (a key of CATEGORIES): something worn, a tool, a light, a thing set down in the world,
-## food, something planted or sown, a block, else a material. The one place that
-## decides it, so a `category` field of the data can take over here when items need
-## one (decided with the user: derived for now).
+## The kind of item `id` (a key of CATEGORIES): its `category` field if it has one, else
+## what it does says: something worn, a tool, a light, a thing set down in the world (see
+## prop_category), food, something planted or sown, a block, else a material. The one place
+## that decides it (decided with the user: derived, the field overrides).
 static func category(id: String) -> String:
 	var item := get_item(id)
+	if item.get("category", "") != "":
+		return item.category
 	if item.get("wear_on", "") != "":
 		return "gear"
 	if item.get("tool", "none") != "none":
@@ -322,7 +330,7 @@ static func category(id: String) -> String:
 	if item.get("light", 0.0) > 0.0:
 		return "light"
 	if item.get("prop", "none") != "none":
-		return "stations"
+		return prop_category(item)
 	if item.get("food", 0.0) > 0.0:
 		return "food"
 	if item.get("heal", 0.0) > 0.0:
@@ -332,6 +340,22 @@ static func category(id: String) -> String:
 	if item.get("place", "") != "":
 		return "blocks"
 	return "materials"
+
+
+## The kind of a thing set down (`item`, a record with a `prop`): a part of a building (a
+## door, window, fence, hatch, ladder, stairs, the post that claims land); a station
+## (Items.is_station); furniture: what stores, is sat or slept on or bears things on its
+## top; decor: the other furniture, what is only looked at (a rug, a sign, a find).
+static func prop_category(item: Dictionary) -> String:
+	for flag: String in ["door", "window", "fence", "hatch", "ladder", "steps", "claims"]:
+		if item.get(flag, false):
+			return "building"
+	if item.get("storage", 0) > 0 or item.get("bedding", 1.0) > 1.0 or item.get("seat", 1.0) > 1.0 \
+			or item.get("tabletop", 0) > 0:
+		return "furniture"
+	if item.get("furniture", false):
+		return "decor"
+	return "stations"
 
 
 ## What is wrong with the loaded items for the engine, if anything: two items that place

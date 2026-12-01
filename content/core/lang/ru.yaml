@@ -2238,6 +2238,9 @@
 
 # src/shared/content/items.gd
 "[stations]": "Станки"
+"[furniture]": "Мебель"
+"[decor]": "Декор"
+"[construction]": "Строительство"
 "[tools]": "Инструменты"
 "[light]": "Свет"
 "[clothes_and_bags]": "Одежда и сумки"

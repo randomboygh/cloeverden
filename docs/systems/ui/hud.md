@@ -79,7 +79,9 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   as wide as the bag's action button (`TabRow.WIDE`); if more than one can be made — «MAX» beside it, from five
   — and «×5» (then «make» is 2/3 of the width, they 1/3 each), on the right the stations in a row (hands, near
   ones, then far ones pale — as many as fit). The sorting by kind and the tabs go in the order of
-  `Items.CATEGORIES`: stations, tools, light, gear, materials, blocks, food, healing, plants; the crafting
+  `Items.CATEGORIES`: stations, furniture, decor, building (the things set down, split by `Items.prop_category`;
+  an item's `category` field overrides, `tab_icon` picks the tab's picture), tools, light, gear, materials, blocks,
+  food, healing, plants; the crafting
   recipes are sorted the same way. The action button on the game screen names what it will do now
   (`Controls.action_name`, once per `LABEL_TIME` by `WorldActions.front_kind`, and when the hand's thing or the mode changes; a change of the bag alone leaves it for `Hud.ACTION_NAME_MS`, since a look ahead costs ~0.5 ms on a PC; `front_kind` takes the kind by `_choice_kind`, which stops at the first grass worth more than the best tree or bush where `front_choice` ranks every cell ahead — the same choice that
   `act_in_front` makes, with no change of the world): «Drink» at water with an empty hand, «Fill with water»

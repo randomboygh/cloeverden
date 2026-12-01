@@ -284,6 +284,13 @@ const SCHEMAS := {
 		# Bedding: kept in the bag, sleep rests this many times faster (the best one counts,
 		# Character.sleep_rate); 1 is none.
 		"bedding": {"type": "float", "min": 1.0, "default": 1.0},
+		# The kind the bag and the craft tab sort and filter it by (a key of Items.CATEGORIES); ""
+		# derives it from what the item does (Items.category).
+		"category": {"type": "enum", "values": ["", "stations", "furniture", "decor", "building", "tools", "light",
+			"gear", "materials", "blocks", "food", "heal", "plants"], "default": ""},
+		# Its picture stands for its kind on the tabs of the bag and the craft tab (the first
+		# such item of the kind; none: the first item of the kind, Items.of_category).
+		"tab_icon": {"type": "bool", "default": false},
 		# `special`: had in ways the content graph does not see (a quest, a trade), so it is
 		# no item without a source.
 		"source": {"type": "enum", "values": ["", "special"], "default": ""},
