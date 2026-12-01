@@ -97,7 +97,7 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 				body.tint = a.tint
 			world.add_drop(spec.carcass, floor_under(cell) if aloft else where, way.angle(), body)
 		else:
-			world.heap_drop(spec.carcass, floor_under(cell), 1, randf() * TAU, q)
+			world.heap_drop(spec.carcass, floor_under(cell), 1, Dice.angle(), q)
 		drops_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 		who.note("hunted")
 		_learn_each(who, "hunt")
@@ -195,7 +195,7 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 		_wound(who, a, _blow(who, "hunt", item.power), from.distance_to(end) / SHOT_SPEED)
 	var struck: bool = foe != null and fights.strike(who, foe, item.power, at)
 	var land := floor_under(_cell_at(end))
-	world.add_drop(ammo, land, randf() * TAU, data)
+	world.add_drop(ammo, land, Dice.angle(), data)
 	drops_changed.emit(WorldData.chunk_key(floori(land.x / CELL), floori(land.z / CELL)))
 	var done := _work(item.swing, "", end)
 	done.hit = a != null or struck

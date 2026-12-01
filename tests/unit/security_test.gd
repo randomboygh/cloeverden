@@ -429,12 +429,14 @@ static func _filled(r: Dictionary):
 
 
 func _test_plans() -> void:
+	# Made, these shapes would hold billions of cells and take minutes: the bound is far
+	# above any load of the machine (it was 100 ms, audit TEST-5), far below making them.
 	var t0 := Time.get_ticks_msec()
 	_check(Plans.shape("plane", Vector3i(-100000, 0, -100000), Vector3i(100000, 0, 100000), 1).is_empty()
 		and Plans.shape("square", Vector3i(0, 0, 0), Vector3i(1 << 30, 0, 5), 4).is_empty()
 		and Plans.shape("cube", Vector3i(0, 0, 0), Vector3i(1 << 30, 0, 1 << 30), 4, Vector2.INF, 1 << 20).is_empty()
 		and Plans.erase_box("line", Vector3i(0, 0, 0), Vector3i(1 << 30, 0, 0), 4).is_empty()
-		and Time.get_ticks_msec() - t0 < 100, "a shape too big is not made at all")
+		and Time.get_ticks_msec() - t0 < 2000, "a shape too big is not made at all")
 	_check(Plans.shape("line", Vector3i(0, 0, 0), Vector3i(9, 0, 0), 2).size() == 20, "one of a fair size is")
 	_check(Plans.shape("line", Vector3i(0, 0, 0), Vector3i(9, 0, 0), 99, Vector2.INF, 99).size() == 10 * Plans.MAX_HEIGHT * Plans.MAX_THICK,
 		"its height and thickness are kept in bounds")

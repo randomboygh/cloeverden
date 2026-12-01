@@ -82,6 +82,8 @@ Each in one line; the system's context doc has the detail.
   (`bundle.yaml`, `mod.yaml`, `assets/hand.yaml`): the generators of `tools/` leave it as it is (`tools/hand_art.gd`,
   `tools/hand_art.py`).
 - Never use -1 as "none" for world coordinates: negative ones are real.
+- A rule's randomness rolls through `src/shared/game/dice.gd` (never the global `randf()`), so unit tests repeat
+  (lint checks it).
 - Tests of time-based behaviour wait by `Time.get_ticks_msec`, not frames. A per-frame flag computed
   before a state-changing update is stale in that frame.
 - Material numbers follow the load order: a world's bundle set must not change; old saves go through

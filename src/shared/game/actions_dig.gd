@@ -121,7 +121,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 	for c in cells:
 		var was: int = world.get_cell(c.x, c.y, c.z)
 		# A cracked cell (building decay) is rubble: its item only now and then.
-		var rubble: bool = world.is_cracked(c.x, c.y, c.z) and randf() >= CRACKED_YIELD
+		var rubble: bool = world.is_cracked(c.x, c.y, c.z) and Dice.unit() >= CRACKED_YIELD
 		var grown := not _built.has(c)
 		if not grown:
 			_built.erase(c)
@@ -138,22 +138,22 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		_changed(c)
 		var at := floor_under(c)
 		for id: String in roots:
-			world.heap_drop(Items.get_item(id).get("id", id), at, roots[id], randf() * TAU, q)
+			world.heap_drop(Items.get_item(id).get("id", id), at, roots[id], Dice.angle(), q)
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 		var rec: Dictionary = Mat.RECORDS[was]
-		for id in ["" if rubble else Items.dug[was], rec.bonus if randf() < rec.bonus_chance else ""]:
+		for id in ["" if rubble else Items.dug[was], rec.bonus if Dice.unit() < rec.bonus_chance else ""]:
 			if id != "" and to_bag:
 				Inventory.give_or_lay(who, id, 1, 0, Inventory.NORMAL, "", true)
 			elif id != "":
-				world.heap_drop(id, at, 1, randf() * TAU, q)
+				world.heap_drop(id, at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
 		# A find now and then in a cell the world grew (an ammonite in stone), never in
 		# one a player put there this session (_built).
 		# A find with `found_in` comes out only in those biomes (chalk on the shore).
 		var finds: Dictionary = rec.get("finds", {}) if grown else {}
 		for id: String in finds:
-			if randf() < finds[id] and found_here(id, c):
-				world.heap_drop(Items.get_item(id).get("id", id), at, 1, randf() * TAU, q)
+			if Dice.unit() < finds[id] and found_here(id, c):
+				world.heap_drop(Items.get_item(id).get("id", id), at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
 	for key in keys:
 		drops_changed.emit(key)
@@ -186,7 +186,7 @@ func leave_ashes(e: Dictionary, field := "ashes") -> void:
 		c = e.cell
 	var at := floor_under(c)
 	for id: String in ashes:
-		world.heap_drop(Items.get_item(id).get("id", id), at, ashes[id], randf() * TAU)
+		world.heap_drop(Items.get_item(id).get("id", id), at, ashes[id], Dice.angle())
 	drops_changed.emit(WorldData.chunk_key(c.x, c.z))
 
 

@@ -236,7 +236,7 @@ func put_grave(at: Vector3, grave: Dictionary, people: Array = []) -> Dictionary
 	var kinds := Items.graves()
 	if kinds.is_empty():
 		return {}
-	var item: String = kinds[randi() % kinds.size()]
+	var item: String = kinds[Dice.below(kinds.size())]
 	var home := Vector3i((at / CELL).floor())
 	for r in GRAVE_REACH + 1:
 		for dy: int in [0, 1, -1]:

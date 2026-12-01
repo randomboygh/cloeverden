@@ -24,11 +24,12 @@ const BERRY_RATE := 3.0
 ## A broken branch lands this many cells from the trunk at most, and this much downwind.
 const BRANCH_SPREAD := 3.5
 const DOWNWIND := 1.0
+const Dice := preload("res://src/shared/game/dice.gd")
 
 var world
 var clock
 var actions
-var rng := RandomNumberGenerator.new()
+var rng := Dice.fresh()
 var _clock := 0.0
 ## Which chunk of the square around the place comes next.
 var _next := 0

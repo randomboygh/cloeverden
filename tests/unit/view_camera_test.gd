@@ -37,6 +37,9 @@ func run() -> void:
 	_test_camera_spin()
 	_test_first_person()
 	_test_camera_drift()
+	# The view from above as the other files expect it (the runner would put it back too).
+	PixelView.set_view(0.0, 0.0)
+	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
 
 
 ## The first-person view: a perspective camera with no shear, turned by swipes (look_by)

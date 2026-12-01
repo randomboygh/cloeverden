@@ -36,6 +36,7 @@ const SCARED := 2.0
 ## The angler may stand this far from where they cast before the line is reeled in, in
 ## world units.
 const WANDER := 0.75
+const Dice := preload("res://src/shared/game/dice.gd")
 
 
 class Line:
@@ -58,7 +59,7 @@ class Line:
 var world
 ## The animals (Wildlife): the fish come from them.
 var wildlife
-var rng := RandomNumberGenerator.new()
+var rng := Dice.fresh()
 ## The lines cast, by character.
 var lines := {}
 

@@ -305,7 +305,7 @@ var people := []
 var animals: Array[Animal] = []
 ## See DENSITY.
 var density := DENSITY
-var rng := RandomNumberGenerator.new()
+var rng := Dice.fresh()
 var respawn_timer := 0.0
 var _settle_timer := 0.0
 ## The chunks that got their animals: for each, by kind, its share of a kind's `count`
@@ -344,6 +344,7 @@ const LOOK_AGAIN := 0.2 * CELL
 const PERSON_WEAK := 0.4
 const ARMED := 1.3
 const WINTER_BOLD := 1.25
+const Dice := preload("res://src/shared/game/dice.gd")
 
 
 static func _within(p: Vector3, around: Vector3, reach: float) -> bool:
