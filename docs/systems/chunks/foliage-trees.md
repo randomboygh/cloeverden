@@ -254,7 +254,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   footprints, kept in a map of the ground round the player (`print_map`, repeating every `Tracks.MAP` texels) that
   the ground's shaders read through `footprint()` before the light and the fog, so a fog hides a print as it hides
   the ground; prints in snow and on ice age on a clock of their own (`snow_elapsed`, `print_snow_now`) that runs
-  `1 + Tracks.FILL × Clock.snowing` times faster, so falling snow fills them in; every stride that leaves a print (the player's, the other players', the beasts') also treads the grass
+  `1 + Tracks.FILL × Clock.snowing` times faster, so falling snow fills them in; a print in snow has a rim of
+  snow round it (`Tracks._rim`, b of its texels: a soft blue line, lit on its south side, `PRINT_RIM`); every stride that leaves a print (the player's, the other players', the beasts') also treads the grass
   in `trample.gd` (`trample_map`, a quarter-unit texel: when, which way, how hard, the level), which `grass.gdshader`
   reads through `trodden()` to lay the tufts and the mods' plants over and lower; they stand up again over
   `Trample.LIFE` seconds. Both maps go to the renderer the frame a new print or trodden patch is laid (at most every

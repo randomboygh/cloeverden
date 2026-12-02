@@ -6,7 +6,8 @@ extends Node3D
 ## print before the light and the fog fall on it, so a fog hides a print just as it
 ## hides the ground round it, and grass and flowers standing over it cover it. The
 ## shaders fade a print out with age. Prints stay longer in snow and on ice than on
-## soil, but falling snow fills them in: they age on a clock of their own that runs
+## soil, but falling snow fills them in; a print in snow has a rim of snow pushed up
+## round it, as a foot leaves in deep snow (b of its texels in the map, RIM_LIT and RIM_SHADE); they age on a clock of their own that runs
 ## faster the harder it snows (FILL); stone takes them only under a roof, in the dust of a cave floor; planks, stone
 ## in the open and open water take none.
 ##
@@ -46,6 +47,10 @@ const WRAP := 256.0
 ## Prints in snow and on ice age this much faster for each unit of falling snow
 ## (Clock.snowing): a blizzard fills them in about a sixth of their life.
 const FILL := 5.0
+## The b of a texel of a print's rim in snow: its lit lip and its shaded inner wall
+## (PRINT_RIM in common.gdshaderinc).
+const RIM_LIT := 255
+const RIM_SHADE := 128
 
 var world
 ## Where the player is, kept up to date by the game.
@@ -79,7 +84,7 @@ var trample: Node
 
 
 func _ready() -> void:
-	image = Image.create_empty(MAP, MAP, false, Image.FORMAT_RG8)
+	image = Image.create_empty(MAP, MAP, false, Image.FORMAT_RGB8)
 	texture = ImageTexture.create_from_image(image)
 	PixelTextures.set_global("print_map", texture)
 	_window = _corner(focus)
@@ -210,9 +215,36 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 			texels.append(at.y * MAP + at.x)
 	if texels.is_empty():
 		return
+	if kind == SNOW:
+		_rim(texels, kind << 5 | level, stamp)
 	(_living_snow if snowy else _living).append([clock + LIFE[kind], stamp, texels])
 	_dirty = true
 	_fresh = true
+
+
+## Marks the texels beside the print `texels` (map texels, packed) as its rim (kind and
+## level `r`, made at `stamp`), where no print lies, and adds them to `texels`, to clear
+## with the print: a soft blue line round it (b RIM_SHADE) but on its south side, toward
+## the sun crossing the southern sky, where the lip is lit (b RIM_LIT).
+func _rim(texels: PackedInt32Array, r: int, stamp: int) -> void:
+	var own := {}
+	for packed: int in texels:
+		own[packed] = true
+	for packed: int in own.keys():
+		var x := packed % MAP
+		var z := packed / MAP
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var at := Vector2i(posmod(x + d.x, MAP), posmod(z + d.y, MAP))
+			var key := at.y * MAP + at.x
+			if own.has(key):
+				continue
+			var was := image.get_pixelv(at)
+			# A print laid before keeps its texels; an old rim gives way.
+			if was.r > 0.0 and was.b < 0.5:
+				continue
+			own[key] = true
+			image.set_pixelv(at, Color8(r, stamp, RIM_LIT if d.y > 0 else RIM_SHADE))
+			texels.append(key)
 
 
 ## Whether texel `x`, `y` of a print's four by four square is part of the print: the

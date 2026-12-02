@@ -289,6 +289,11 @@ func _test_tracks() -> void:
 	t.snow = 1.0
 	t.leave(Vector3(1.75, WorldData.CELL, 0.25), Vector2(0, 1), true, true, 1.0)
 	_check(t._living_snow.size() == 1, "a print in snow ages on the snow's clock")
+	var in_snow: PackedInt32Array = t._living_snow[0][2] if t._living_snow.size() == 1 else PackedInt32Array()
+	var rims := 0
+	for packed: int in in_snow:
+		rims += 1 if t.image.get_pixel(packed % Tracks.MAP, packed / Tracks.MAP).b > 0.5 else 0
+	_check(rims > 5 and rims < in_snow.size(), "a print in snow has a rim of snow round it (%d of %d)" % [rims, in_snow.size()])
 	t.snowing = 1.0
 	t._process(Tracks.LIFE[Tracks.SNOW] / (1.0 + Tracks.FILL) + 1.0)
 	_check(t._living_snow.is_empty(), "a blizzard fills a print in snow before its life is over")
