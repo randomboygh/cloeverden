@@ -59,6 +59,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
+	if shot.has("blow_seeds"):
+		await _blow_seeds(float(shot.blow_seeds))
 	if shot.has("blow_down"):
 		_blow_down(int(shot.blow_down))
 	if shot.has("fell_after"):
@@ -304,3 +306,38 @@ func _let_pack_go(shot: Dictionary) -> void:
 func _blow_down(count: int) -> void:
 	for c: Vector3i in places.felling_at.slice(0, count):
 		main.actions.blow_down(Vector2i(c.x, c.z), main.session.clock.wind_dir())
+
+
+## A patch of bare ground and one of grass cut short east of the player, then `days` of a
+## full wind blowing east over them (Storms: seeds, WorldActions.blow_seeds).
+func _blow_seeds(days: float) -> void:
+	var at := Vector3i((main.player.position / CELL).floor())
+	for z in range(at.z - 8, at.z + 1):
+		for x in range(at.x + 3, at.x + 15):
+			var y: int = main.actions._ground_top(x, z)
+			var c := Vector3i(x, y, z)
+			if main.world.get_cell(x, y, z) != Mat.GRASS:
+				continue
+			if z < at.z - 4:
+				main.world.set_cell(x, y, z, Mat.DIRT)
+				main.world.set_natural(x, y, z, true)
+				main.chunks.on_cell_changed(c)
+			else:
+				main.world.set_turf(c, "")
+				main.chunks.regrow_cell(c)
+	for i in 30:
+		await process_frame
+	if days <= 0.0:
+		return
+	var clock = main.session.clock
+	clock.storm_wind = main.storms.FULL
+	clock.wind_angle = 0.0
+	var speed: float = clock.time_speed
+	clock.time_speed = 20.0
+	var steps := ceili(days * clock.DAY_LENGTH / 20.0 / main.storms.TICK)
+	for i in steps:
+		main.storms.step(main.storms.TICK, main.player.position)
+	clock.time_speed = speed
+	clock.storm_wind = 0.0
+	for i in 60:
+		await process_frame

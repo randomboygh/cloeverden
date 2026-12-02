@@ -137,6 +137,79 @@ func regrow_row(key: Vector2i, row: int, share := 1.0) -> void:
 		looks_changed.emit(k)
 
 
+## The wind carries seeds `reach` cells at most along `dir` (x, z) onto the ground on top
+## of column x, z (Storms): bare natural dirt (where its biome lays grass) with grass
+## upwind grows over, and grass cut short (turf "") with a clump of flowers upwind (Grass.
+## flower_clump) gets a flower. True if anything grew.
+func blow_seeds(x: int, z: int, dir: Vector2, reach: int) -> bool:
+	var y := _ground_top(x, z)
+	if y == NO_GROUND:
+		return false
+	var cell := Vector3i(x, y, z)
+	var m: int = world.get_cell(x, y, z)
+	if m == Mat.DIRT:
+		if not world.is_natural(x, y, z) or not _grass_biome(x, z) or not _upwind(cell, dir, reach, false):
+			return false
+		world.set_turf(cell, null)
+		world.set_material(x, y, z, Mat.GRASS)
+		_changed(cell)
+		return true
+	if m != Mat.GRASS or world.turf_at(cell) != "" or Plants.FLOWERS == "" or not _upwind(cell, dir, reach, true):
+		return false
+	world.set_turf(cell, Plants.FLOWERS)
+	grass_changed.emit(cell)
+	return true
+
+
+## The wind carries a seed of the grown tree in column `col` downwind along `dir` (x, z;
+## Storms): it takes root as its sapling (see regrow_row) on open ground from its
+## `seed_reach` to twice that downwind, a little to either side, with no trunk within its
+## `seed_room`. True if one took root.
+func blow_tree_seed(col: Vector2i, dir: Vector2, rng: RandomNumberGenerator) -> bool:
+	var t: int = world.trees.get(col, -1)
+	if t < 0 or t >= Trees.SPECIES.size() or Growth.standing_look(world, col) < 0:
+		return false
+	var s: Dictionary = Trees.SPECIES[t]
+	if s.get("dead", false):
+		return false
+	var sapling := sapling_of(s.id)
+	if sapling == "":
+		return false
+	var reach: int = s.seed_reach
+	for i in s.seed_tries:
+		var p := Vector2(col) + dir * rng.randf_range(reach, 2.0 * reach) + Vector2(-dir.y, dir.x) * rng.randf_range(-2.0, 2.0)
+		var x := roundi(p.x) | 1
+		var z := roundi(p.y) | 1
+		var y := _ground_top(x, z)
+		if y == NO_GROUND or Vector2i(x, z) == col:
+			continue
+		var cell := Vector3i(x, y, z)
+		if Mat.is_bed(world.get_cell(x, y, z)) or not can_root(cell) or _trunk_near(x, z, s.seed_room):
+			continue
+		world.set_field(cell, [sapling, 0.0, 0.0, s.id])
+		world.note_edit(x, z)
+		looks_changed.emit(WorldData.chunk_key(x, z))
+		return true
+	return false
+
+
+## True when grass (a clump of flowers, `flowers`) grows within `reach` cells upwind of
+## ground cell `cell` (against `dir`), a level up or down at most.
+func _upwind(cell: Vector3i, dir: Vector2, reach: int, flowers: bool) -> bool:
+	for i in range(1, reach + 1):
+		var x := cell.x - roundi(dir.x * i)
+		var z := cell.z - roundi(dir.y * i)
+		if flowers:
+			if Grass.flower_clump(x, z) > 0.0 and world.get_cell(x, _ground_top(x, z), z) == Mat.GRASS \
+					and world.turf_at(Vector3i(x, _ground_top(x, z), z)) == null:
+				return true
+			continue
+		for dy in [0, 1, -1]:
+			if world.get_cell(x, cell.y + dy, z) == Mat.GRASS:
+				return true
+	return false
+
+
 ## The chance over `share` of a year of the `seeding` of record `i` of `list` (a bush
 ## type's, a tree species'), kept in `known` by index; 0 for a record not loaded.
 static func _chance(list: Array, i: int, share: float, known: Dictionary) -> float:

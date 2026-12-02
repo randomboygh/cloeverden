@@ -4,8 +4,8 @@ Status: ACTIVE. A Russian copy: [time-weather_RU.md](time-weather_RU.md).
 
 **Purpose.** The time of day, days and seasons, the phases of the moon, the length of the day by season;
 weather by season and terrain (the strength of rain, snow, hail, wind, snow on the ground, dampness, ice); the
-wind's side, leaf fall; a storm breaks twigs, knocks off berries and now and then blows over an old tree; by the
-setting «as in life» — the
+wind's side, leaf fall; a storm breaks twigs, knocks off berries and now and then blows over an old tree; a wind
+carries seeds downwind; by the setting «as in life» — the
 device's time, the season by the calendar and real weather.
 
 **Files**
@@ -44,7 +44,10 @@ device's time, the season by the calendar and real weather.
   `Felling.blow_over`): its stump stays and it lies whole beside it as the species' fallen trunk (piece "fallen",
   in the column nearby whose `Growth.piece_dir` lies nearest downwind, `fallen_spot`; no room → felled as by an
   axe); the client lets it fall that way and draws the trunk once it lands (`TreeHits._fallen_by`,
-  `TreeVolumes.unlanded`).
+  `TreeVolumes.unlanded`). Out of winter a wind from `SEED_FROM` carries seeds (`_sow`): bare natural dirt with
+  grass within `SEED_REACH` upwind grows over, cut grass with a clump of flowers upwind gets a flower
+  (`WorldActions.blow_seeds`), and a grown tree's seed takes root downwind as its sapling (`SAPLING_RATE`,
+  `blow_tree_seed`).
 - `src/client/view/sky.gd` — how it looks: light, colour correction, clouds, shader tints (see
   [rendering.md](rendering.md)); a rainbow away from the sun after rain (`AirEffects._rainbow`, by `after_rain`,
   [camera-effects](rendering/camera-effects.md)); `src/client/audio/nature.gd` — how it sounds. Cloud shadows

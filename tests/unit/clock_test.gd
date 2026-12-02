@@ -11,6 +11,7 @@ func run() -> void:
 	_test_freezing()
 	_test_weather()
 	_test_storm_fells()
+	_test_wind_seeds()
 	_test_shrooms()
 
 
@@ -249,6 +250,8 @@ func _test_storm_fells() -> void:
 	clock.world = w
 	clock.storm_wind = Storms.FULL
 	clock.wind_angle = 0.0
+	# In winter: no seeds blow, only the trees are at stake.
+	clock.season = Clock.WINTER
 	var actions := WorldActions.new(w, clock, Rules.new())
 	var t := Territory.new()
 	t.rules = Rules.new()
@@ -280,6 +283,69 @@ func _test_storm_fells() -> void:
 		if Growth.standing_look(w, c) >= 0:
 			standing += 1
 	_check(standing > 0, "a storm leaves most old trees standing (%d of %d)" % [standing, old.size()])
+
+
+## The wind carries seeds downwind (WorldActions.blow_seeds): bare ground with grass
+## upwind grows over, bare ground with only bare ground upwind stays bare, and grass cut
+## short downwind of a clump of flowers gets a flower; a windy day out of winter greens
+## a patch of bare ground over (Storms).
+func _test_wind_seeds() -> void:
+	var w := WorldData.new(40, Vector2i(64, 32))
+	for z in 32:
+		for x in 64:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+	# Bare ground from x 20 to 29 on rows 4..11: the wind blows east.
+	for z in range(4, 12):
+		for x in range(20, 30):
+			w.set_cell(x, 1, z, Mat.DIRT)
+			w.set_natural(x, 1, z, true)
+	var clock := Clock.new()
+	clock.world = w
+	clock.season = 1
+	clock.wind_angle = 0.0
+	var actions := WorldActions.new(w, clock, Rules.new())
+	_check(actions.blow_seeds(21, 6, Vector2.RIGHT, 4) and w.get_cell(21, 1, 6) == Mat.GRASS, "bare ground downwind of grass grows over")
+	_check(not actions.blow_seeds(28, 6, Vector2.RIGHT, 4) and w.get_cell(28, 1, 6) == Mat.DIRT,
+		"bare ground with bare ground upwind stays bare")
+	_check(not actions.blow_seeds(28, 6, Vector2.LEFT, 4) or w.get_cell(28, 1, 6) == Mat.GRASS, "and grows over from the other side")
+	var cut := Vector3i(-1, -1, -1)
+	for z in range(16, 32):
+		for x in range(8, 64):
+			if cut.x < 0 and Grass.flower_clump(x - 1, z) > 0.0 and Grass.flower_clump(x, z) == 0.0:
+				cut = Vector3i(x, 1, z)
+	_check(cut.x >= 0, "a clump of flowers lies in the meadow")
+	if cut.x >= 0 and Plants.FLOWERS != "":
+		w.set_turf(cut, "")
+		_check(actions.blow_seeds(cut.x, cut.z, Vector2.RIGHT, 4) and w.turf_at(cut) == Plants.FLOWERS,
+			"grass cut short downwind of flowers gets a flower")
+	# A grown tree's seed blows off downwind to take root as its sapling.
+	var sp := Trees.first(Trees.BROAD)
+	Growth.place(w, 41, 2, 25, sp, 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var rooted := false
+	for i in 20:
+		rooted = rooted or actions.blow_tree_seed(Vector2i(41, 25), Vector2.RIGHT, rng)
+	var east := 0
+	for key: Vector2i in w.fields:
+		for c: Vector3i in w.fields[key]:
+			if c.x > 41 + 2:
+				east += 1
+	_check(rooted and east > 0, "a tree's seed blows off downwind and takes root (%d)" % east)
+	var storms := Storms.new(w, clock, actions)
+	clock.storm_wind = Storms.FULL
+	clock.time_speed = 20.0
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	for i in 200:
+		storms.step(Storms.TICK, Vector3(24.5, 2.0, 8.5) * WorldData.CELL)
+	var bare := 0
+	for z in range(4, 12):
+		for x in range(20, 30):
+			if w.get_cell(x, 1, z) == Mat.DIRT:
+				bare += 1
+	_check(bare < 40, "a windy day greens bare ground over (%d of 80 left)" % bare)
 
 
 ## Mushrooms that come up after rain (Clock.shrooms) do not grow while it rains, grow on
