@@ -17,7 +17,7 @@ const SkyScript := preload("res://src/client/view/sky.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
-const RenderToggles := preload("res://src/client/view/render_toggles.gd")
+const CameraRig := preload("res://src/client/view/camera_rig.gd")
 
 
 ## Settings that keep values alone, for AutoQuality.
@@ -89,7 +89,7 @@ func run() -> void:
 	_test_own_balloon()
 	_test_global_textures()
 	_test_turn_shadows()
-	_test_stencil_strip()
+	_test_flicker_switches()
 
 
 func _test_pixel_view() -> void:
@@ -566,7 +566,7 @@ func _test_turn_shadows() -> void:
 	sky.view_turning(0)
 	sky.view_turning(SkyScript.TURN_SETTLE)
 	_check(not sky.sun.shadow_enabled, "shadows off in the settings stay off after a turn")
-	for test in [2, 3]:
+	for test in [2, 3, 4, 5, 6]:
 		g.settings.flicker_test = test
 		sky.sun.shadow_enabled = true
 		sky.view_turning(0)
@@ -576,30 +576,32 @@ func _test_turn_shadows() -> void:
 	RenderingServer.global_shader_parameter_set("sun_shadowed", 1.0)
 
 
-## «Без трафарета» of the flicker test (RenderToggles.set_stencil): every shader the world is
-## drawn with, a next pass's too, loses its stencil_mode lines, and gets them back.
-func _test_stencil_strip() -> void:
-	var game := Node.new()
-	var box := MeshInstance3D.new()
-	box.mesh = BoxMesh.new()
-	var code := "shader_type spatial;\nstencil_mode write, compare_always, 1;\nvoid fragment() { ALBEDO = vec3(1.0); }\n"
-	var next_code := "shader_type spatial;\nrender_mode unshaded;\nstencil_mode read, compare_greater, 2;\n" \
-		+ "void fragment() { ALBEDO = vec3(0.0); ALPHA = 0.5; }\n"
-	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = code
-	var next := ShaderMaterial.new()
-	next.shader = Shader.new()
-	next.shader.code = next_code
-	mat.next_pass = next
-	box.material_override = mat
-	game.add_child(box)
-	var toggles = RenderToggles.new(game)
-	toggles.set_stencil(false)
-	_check(not mat.shader.code.contains("stencil_mode") and not next.shader.code.contains("stencil_mode"),
-		"no stencil: the stencil lines are gone, a next pass's too")
-	_check(mat.shader.code.contains("void fragment()"), "no stencil: the rest of the code stays")
-	toggles.set_stencil(true)
-	_check(mat.shader.code == code and next.shader.code == next_code, "the stencil lines are back")
-	toggles.free()
-	game.free()
+## The flicker test's switches on the sun (Sky.set_flicker_test: no casters) and on the world's
+## image (CameraRig.set_flicker_test: a depth reader before the camera, MSAA), and back.
+func _test_flicker_switches() -> void:
+	var g := FakeTurnGame.new()
+	var sky = SkyScript.new(g)
+	sky.sun = DirectionalLight3D.new()
+	sky.set_flicker_test(2)
+	_check(sky.sun.shadow_caster_mask == 0, "no casters: the sun's shadow map is drawn with none")
+	sky.set_flicker_test(3)
+	_check(sky.sun.shadow_caster_mask == 0xFFFFFFFF, "soft shadows: every layer casts")
+	sky.set_flicker_test(0)
+	_check(sky.sun.shadow_caster_mask == 0xFFFFFFFF, "as it is: every layer casts")
+	sky.sun.free()
+	var rig = CameraRig.new(g)
+	rig.viewport = SubViewport.new()
+	rig.camera = Camera3D.new()
+	rig.set_flicker_test(4)
+	_check(rig._depth_reader != null and rig._depth_reader.get_parent() == rig.camera
+		and rig.viewport.msaa_3d == Viewport.MSAA_DISABLED, "separate passes: a depth reader before the camera")
+	var reader: MeshInstance3D = rig._depth_reader
+	var shader: Shader = (reader.material_override as ShaderMaterial).shader
+	_check(shader.code.contains("hint_depth_texture") and shader.code.contains("ALPHA = 0.0"),
+		"the reader reads the depth texture and draws nothing")
+	rig.set_flicker_test(5)
+	_check(rig._depth_reader == null and rig.viewport.msaa_3d == Viewport.MSAA_2X, "antialiasing: 2x, the reader gone")
+	rig.set_flicker_test(0)
+	_check(rig.viewport.msaa_3d == Viewport.MSAA_DISABLED, "as it is: no antialiasing")
+	rig.camera.free()
+	rig.viewport.free()
