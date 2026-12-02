@@ -70,6 +70,11 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 	var x0: int = lay.x0
 	var z0: int = lay.z0 + lz * lay.step
 	var edge: PackedByteArray = grids[edge_grid] if edge_grid >= 0 else PackedByteArray()
+	# With grounds 1: moss, clay by fresh water, stone on steep wooded mountainsides.
+	var grounds_on: bool = settings.get("grounds", 0) >= 1
+	var clay_soil_t := _byte(CLAY_SOIL)
+	var scree_t := _byte(STEEP_STONE)
+	var rock_t := _byte(STEEP_ROCK)
 	for lx in w:
 		var j := lz * w + lx
 		var height: int = heights[j]
@@ -231,12 +236,17 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 			top = Biomes.top(b, grounds)
 			if not rec.is_empty():
 				top = _patches(b, top, soil[j])
+				if grounds_on and top == Mat.GRASS:
+					top = _ground_of(b, top, soil[j], fresh_reach(lake[j], river[j], flows), x0 + lx * lay.step, z0, clay_soil_t)
 				if rec.dunes > 0.0 and kind == PLAIN and not sheer:
 					height += int(dunes[j] / 255.0 * rec.dunes)
 		# Some mountains are wooded between the foot and the rock, whatever grows below.
 		if kind == MOUNTAIN and wt < 0 and climate and height >= sea + MOUNT_WOODS and forest[j] > _byte(-0.15):
 			f |= WOODS
 			top = Mat.GRASS
+			if grounds_on and not sheer:
+				# Stone shows through the steepest of a wooded mountainside, scree round it.
+				top = Mat.STONE if steep[j] >= rock_t else (scree if steep[j] >= scree_t else top)
 		elif kind == MOUNTAIN and wt < 0 and climate and zoned and Biomes.ALPINE >= 0 and height >= sea + ROCK_LINE - ALPINE_BELOW \
 				and _in_window(Biomes.ALPINE, t, m):
 			# With climate 1 the open upper slopes are an alpine meadow (in new worlds
@@ -264,6 +274,24 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 		tops[j] = top
 		flags[j] = f
 		biome[j] = b
+
+
+## How far a column is from a lake or a river that carries water (`flows` over 0.07, as
+## `near` takes it), in cells from its bank.
+static func fresh_reach(lake_d: float, river_d: float, flows: float) -> float:
+	return minf(-lake_d, river_d - 2.0 if flows > 0.07 else INF)
+
+
+## With grounds 1, the grass `top` of climate biome `b` at column x, z: clay (the bank's ground) within
+## CLAY_REACH (+ up to CLAY_FRAY by chance) of fresh water where the soil noise `soil` is over
+## `clay_t`, the biome's moss where it is over its `moss_above`, else grass.
+func _ground_of(b: int, top: int, soil: int, reach: float, x: int, z: int, clay_t: int) -> int:
+	if bank >= 0 and soil > clay_t and reach < CLAY_REACH + _chance(x, z, 46) * CLAY_FRAY:
+		return bank
+	var moss := Biomes.moss_as(b)
+	if moss >= 0 and soil > _byte(Biomes.of(b).moss_above):
+		return moss
+	return top
 
 
 ## The ground `top` of biome `b` with its patches by the soil noise `soil` (a byte):

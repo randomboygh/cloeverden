@@ -112,6 +112,14 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   warmer as drier, so a wood's trees, grass and ground run into a meadow in tongues and islands (the user's pick
   2026-12-02; a wider band, 0.02, broke the biomes up into crumbs). Only the climate's pick: relief biomes,
   glaciers, alpine meadows and the snow of dry beds keep the warmth unstirred. Test `generation_test._test_edges`.
+- With the setting `grounds` 1 (new worlds; 0 — old ones) the ground follows the biome more (`_cover_row`,
+  `_ground_of`; the user's pick 2026-12-02): a climate biome's grass is its `moss` material (`plants:moss_ground`
+  in the woods, role `moss`, `Mat.MOSS_GROUND`: `Grass.kinds` grows on it `CARPET_CARDS` cards of the dense moss pile
+  `Grass.CARPET`, blades 1–2 texels high, the user's pick) where the soil noise is over its `moss_above`; clay (the `bank` role) within `CLAY_REACH` cells
+  (+ up to `CLAY_FRAY` by chance) of a lake or a river that carries water (`fresh_reach`) where the soil noise
+  is over `CLAY_SOIL`; a wooded mountainside shows scree where the steep noise is over `STEEP_STONE` and
+  stone over `STEEP_ROCK`. The woods' darker grass is their `tints` (every world). Test
+  `generation_test._test_grounds`.
 - A body walks out of whatever it falls into (it climbs one level, `tools/escape_map.gd` checks a patch):
   ravines (`_ravine`) are `RAVINE_DEPTH` deep on a floor `RAVINE_FLOOR` wide and come up their sides in
   terraces of one level, by the distance from the noise's zero line (`_across`: the noise over its slope); a

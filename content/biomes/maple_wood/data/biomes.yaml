@@ -24,3 +24,6 @@
   bushes: {plants:currant: 0.3, plants:raspberry: 0.3, plants:shrub: 0.4}
   bush_sparsity: 140
   color: "#b8622c"
+  tints: {grass: "#587c3a"}
+  moss: plants:moss_ground
+  moss_above: 0.25

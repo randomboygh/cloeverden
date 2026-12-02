@@ -16,11 +16,11 @@ const TILES := 16
 const ROWS := 12
 const TUFT := 8
 ## Ground plants: PLANTS variants, each PLANT_W x PLANT_H px (see build_plants); the
-## last, the halo (Grass.HALO), is drawn without the texture and stays blank, and the
-## mods' own plants follow it from Grass.CUSTOM.
+## halo (Grass.HALO) is drawn without the texture and stays blank, the moss carpets
+## (Grass.CARPET, STONE_CARPET) follow it and the mods' own plants follow those from Grass.CUSTOM.
 const PLANT_W := 8
 const PLANT_H := 24
-const PLANTS := 30
+const PLANTS := 34
 ## Leaf cluster cards of trees: every card is CLUMP px square, the bunch of leaves in it
 ## one of CLUMP_SIZES across. The texture has a row per size of broad-leaf bunch, then a
 ## row per size of needle sprig (from NEEDLE_ROW), then bare branches (BRANCH_ROW).
@@ -347,6 +347,21 @@ static func build_plants() -> ImageTexture:
 			_plant_px(img, 26 + v, x, h + 1, cap.lightened(0.3))
 	# A spore: one bright texel, carried up by the shader.
 	_plant_px(img, 28, 3, 0, Color(0.6, 1.0, 0.85))
+	# The moss carpets: a blade on every texel, one or two high, darker at the foot, the
+	# tips lighter or a shade darker, so a carpet reads as dense short pile. A wood's moss
+	# green, a fifth paler than its first look (the user's pick); the moss of stone tops in
+	# the shade world.gdshader draws it.
+	var piles := [[Color(0.2, 0.31, 0.15), Color(0.33, 0.46, 0.2), Color(0.4, 0.53, 0.22), Color(0.3, 0.41, 0.18)],
+		[Color(0.22, 0.33, 0.15), Color(0.34, 0.48, 0.22), Color(0.38, 0.51, 0.24), Color(0.3, 0.42, 0.19)]]
+	for p in 2:
+		var row: int = [Grass.CARPET, Grass.STONE_CARPET][p]
+		var pile: Array = piles[p]
+		for v in 2:
+			for x in PLANT_W:
+				var h := 2 if rng.randf() < 0.55 else 1
+				if h == 2:
+					_plant_px(img, row + v, x, 0, pile[0])
+				_plant_px(img, row + v, x, h - 1, pile[rng.randi_range(1, 3)])
 	return ImageTexture.create_from_image(img)
 
 

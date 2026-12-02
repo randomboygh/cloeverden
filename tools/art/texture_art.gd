@@ -18,7 +18,7 @@ static func picture(name: String) -> Image:
 	if not name in ["grass", "dirt", "stone", "sand", "water", "log", "leaves", "planks", "clay", "copper_ore", "tin_ore", "iron_ore", "scree", "brick", "snow", "peat", "salt", "ice",
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
-			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green"]:
+			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -105,6 +105,12 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			if kind == 1 and py > 3:
 				tone *= 0.88
 			return _vary(Color(0.78, 0.82, 0.88) * tone, rng, 0.02)
+		"moss_ground":
+			# The deep green of a wood's moss under its carpet (Grass.CARPET), each texel a
+			# little lighter or darker; the sides show it over earth.
+			if kind == 1 and py > 2 + (px * 5 % 3):
+				return _dirt(px, py, rng)
+			return Color(0.2, 0.34, 0.13) * (0.85 + 0.3 * rng.randf())
 		"peat":
 			# Dark brown with fibres of old moss and a few reddish sphagnum tips on top.
 			var r := rng.randf()

@@ -1,0 +1,19 @@
+# Moss: a soft green carpet on the floor of woods (biomes lay it through `moss` and `moss_above`
+# with the world setting grounds 1). Fields are as for the core materials
+# (content/core/data/materials.yaml); sounds by name, from the "Sounds" mod. A dense low carpet of moss
+# grows on it (role moss, Grass.kinds); cut, it gives that moss and leaves earth; dug it gives earth.
+- id: moss_ground
+  title: "[plants.materials.moss_ground]"
+  edge: round
+  edge_size: 0.35
+  corners: soft
+  slope: true
+  priority: 5
+  side_fray: 1
+  role: moss
+  ground: soil
+  item: resources:dirt
+  dig: shovel
+  mow: core:dirt
+  step: step_grass
+  hit: dig

@@ -16,3 +16,6 @@
 # content/plants/moss/data/recipes.yaml
 "[plants.recipes.bandage]": "Bandage"
 "[plants.recipes.poultice]": "Poultice"
+
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Moss"

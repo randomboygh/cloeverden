@@ -74,7 +74,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:snow` | Snow | Blocks |  | `resources/snow` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:ice` | Ice | Blocks |  | `resources/snow` | 1. Primitive tools | 1 / 1 | ok |
-| `resources:dirt` | Land | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 7 | ok |
+| `resources:dirt` | Land | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 8 | ok |
 | `resources:sand` | Sand | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 4 | ok |
 | `resources:clay` | Clay | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 10 | ok |
 | `materials:ammonite` | Ammonite | Decor | A shell turned to stone long ago. Found now and then in rock. | `materials/finds` | 1. Primitive tools | 0 / 1 | ok |
@@ -582,13 +582,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction |  | `tools/window` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction |  | `tools/window` | 3. Pottery and early metalworking | 4 / 0 | ok |
 
-## Cell materials (`materials`, 40)
+## Cell materials (`materials`, 41)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:air` | Air |  |  | `core` | 0 / 0 | ok |
 | `core:grass` | Grass |  |  | `core`; patches: `materials/finds` | 5 / 1 | ok |
-| `core:dirt` | Land |  |  | `core` | 2 / 2 | ok |
+| `core:dirt` | Land |  |  | `core` | 2 / 3 | ok |
 | `core:stone` | Stone |  |  | `core`; patches: `materials/finds` | 4 / 1 | ok |
 | `core:water` | Water |  |  | `core` | 0 / 0 | ok |
 | `materials:brick` | Brick |  |  | `materials/brick` | 1 / 1 | ok |
@@ -598,6 +598,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:crystal` | Crystal |  |  | `resources/caves` | 1 / 3 | ok |
 | `resources:deepstone` | Deep rock |  |  | `resources/caves` | 1 / 2 | ok |
 | `resources:lava` | Lava |  |  | `resources/caves` | 0 / 2 | ok |
+| `plants:moss_ground` | Moss | moss |  | `plants/moss` | 2 / 5 | ok |
 | `resources:peat` | Peat | peat |  | `resources/peat`; patches: `materials/finds` | 2 / 1 | ok |
 | `resources:salt` | Salt | salt |  | `resources/salt` | 1 / 1 | ok |
 | `resources:snow` | Snow | snow |  | `resources/snow` | 1 / 1 | ok |
@@ -736,26 +737,26 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 |---|---|---|---|---|---|---|
 | `biomes:alpine_meadow` | Alpine meadow | alpine |  | `biomes/alpine_meadow` | 4 / 4 | ok |
 | `biomes:beach` | Shore | beach |  | `biomes/beach` | 0 / 3 | ok |
-| `biomes:birch_grove` | Birch grove | climate |  | `biomes/birch_grove` | 8 / 12 | ok |
+| `biomes:birch_grove` | Birch grove | climate |  | `biomes/birch_grove` | 9 / 12 | ok |
 | `biomes:cave` | Cave | cave |  | `biomes/cave` | 0 / 0 | ok |
 | `biomes:crystal_cave` | Crystal cave | cave |  | `biomes/crystal_cave` | 1 / 0 | ok |
 | `biomes:deep_cave` | Deep cave | cave |  | `biomes/deep_cave` | 2 / 0 | ok |
 | `biomes:desert` | Desert | climate |  | `biomes/desert` | 2 / 4 | ok |
 | `biomes:flooded_cave` | Flooded cave | cave |  | `biomes/flooded_cave` | 0 / 0 | ok |
 | `biomes:floodplain` | Floodplain | climate |  | `biomes/floodplain` | 6 / 10 | ok |
-| `biomes:forest` | Forest | climate |  | `biomes/forest` | 10 / 16 | ok |
+| `biomes:forest` | Forest | climate |  | `biomes/forest` | 11 / 16 | ok |
 | `biomes:forest_steppe` | Forest steppe | climate |  | `biomes/forest_steppe` | 6 / 9 | ok |
 | `biomes:glacier` | Glacier | glacier |  | `biomes/glacier` | 0 / 2 | ok |
 | `biomes:ice_waste` | Ice waste | climate |  | `biomes/ice_waste` | 0 / 2 | ok |
 | `biomes:jungle` | Jungle | climate |  | `biomes/jungle` | 6 / 5 | ok |
 | `biomes:lava_cave` | Lava cave | cave |  | `biomes/lava_cave` | 2 / 0 | ok |
 | `biomes:mangrove` | Mangroves | swamp |  | `biomes/mangrove` | 3 / 4 | ok |
-| `biomes:maple_wood` | Maple wood | climate |  | `biomes/maple_wood` | 8 / 5 | ok |
+| `biomes:maple_wood` | Maple wood | climate |  | `biomes/maple_wood` | 9 / 5 | ok |
 | `biomes:meadow` | Meadow | climate |  | `biomes/meadow` | 9 / 15 | ok |
 | `biomes:mushroom_cave` | Mushroom cave | cave |  | `biomes/mushroom_cave` | 1 / 0 | ok |
 | `biomes:oasis` | Oasis | by_water |  | `biomes/oasis` | 4 / 5 | ok |
 | `biomes:peat_bog` | Peat bog | climate |  | `biomes/peat_bog` | 5 / 7 | ok |
-| `biomes:pine_wood` | Pine forest | climate |  | `biomes/pine_wood` | 5 / 9 | ok |
+| `biomes:pine_wood` | Pine forest | climate |  | `biomes/pine_wood` | 6 / 9 | ok |
 | `biomes:plateau` | Plateau | plateau |  | `biomes/plateau` | 2 / 4 | ok |
 | `biomes:red_rocks` | Red rocks | climate |  | `biomes/red_rocks` | 2 / 4 | ok |
 | `biomes:rock` | Rocks | rock |  | `biomes/rock` | 0 / 4 | ok |
@@ -766,7 +767,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `biomes:steppe` | Steppe | climate |  | `biomes/steppe` | 2 / 8 | ok |
 | `biomes:stony_tundra` | Stony tundra | climate |  | `biomes/stony_tundra` | 3 / 2 | ok |
 | `biomes:swamp` | Swamp | swamp |  | `biomes/swamp` | 5 / 7 | ok |
-| `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 7 / 12 | ok |
+| `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 12 | ok |
 | `biomes:tropical_beach` | Tropical shore | beach |  | `biomes/tropical_beach` | 1 / 2 | ok |
 | `biomes:tropical_sea` | Tropical sea | sea |  | `biomes/tropical_sea` | 0 / 2 | ok |
 | `biomes:tundra` | Tundra | climate |  | `biomes/tundra` | 4 / 4 | ok |

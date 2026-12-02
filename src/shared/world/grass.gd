@@ -20,8 +20,9 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const CELL := WorldData.CELL
 ## Plant kinds, the rows of PixelTextures.build_plants and grass.gdshader: tufts from
 ## 0, then flowers, ears, reeds, herbs, low tufts, tall tufts, moss, mushrooms, glowing
-## mushrooms, and last the spores that rise from those at night and their glow (drawn
-## only, see Foliage).
+## mushrooms, the spores that rise from those at night and their glow (drawn only, see
+## Foliage), and last the low dense carpets of a moss ground (moss_ground, new worlds' woods)
+## and of the moss on stone.
 const FLOWER := 4
 const EAR := 8
 const REED := 10
@@ -33,9 +34,16 @@ const MUSHROOM := 24
 const GLOW := 26
 const SPORE := 28
 const HALO := 29
+## The carpet of a moss ground: blades one or two texels high, three cards a cell; and the
+## carpet of the moss on stone tops (stone_moss), of its own shade, four cards a cell (the
+## shader keeps the cards on the moss's patches).
+const CARPET := 30
+const CARPET_CARDS := 3
+const STONE_CARPET := 32
+const STONE_CARPET_CARDS := 4
 ## The plants the mods bring with their own pictures (Plants.CUSTOM) take the kinds
 ## from here on, a kind per frame: CUSTOM + the plant's `first` + the frame.
-const CUSTOM := 30
+const CUSTOM := 34
 ## Grass tiers by the patch noise.
 const BARE_TIER := 0
 const LOW_TIER := 1
@@ -244,6 +252,17 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 		if grow != 0:
 			_grown(grow, out, rng)
 			return loaded(out)
+	if m == Mat.STONE:
+		if stone_moss(w, x, y, z):
+			for k in STONE_CARPET_CARDS:
+				out.append(STONE_CARPET + rng.randi_range(0, 1))
+		return loaded(out)
+	if m == Mat.MOSS_GROUND and m >= 0:
+		for k in CARPET_CARDS:
+			out.append(CARPET + rng.randi_range(0, 1))
+		if w.leaf_col(x, z) != 0:
+			_forest_floor(x, z, out, rng)
+		return loaded(out)
 	if m == Mat.MYCELIUM and m >= 0:
 		_fields()
 		_cave_floor(x, z, out, rng)
@@ -832,6 +851,8 @@ static func turf_kinds(grown_kinds: Array[int], grown: String, rng: RandomNumber
 static func plant_of(kind: int) -> String:
 	if kind >= CUSTOM:
 		return Plants.custom_of(kind - CUSTOM)
+	if kind >= CARPET:
+		return Plants.MOSS
 	if kind >= GLOW:
 		return Plants.GLOW
 	if kind >= MUSHROOM:

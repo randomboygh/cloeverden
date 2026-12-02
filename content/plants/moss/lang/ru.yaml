@@ -16,3 +16,6 @@
 # content/plants/moss/data/recipes.yaml
 "[plants.recipes.bandage]": "Бинт"
 "[plants.recipes.poultice]": "Припарка"
+
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Мох"

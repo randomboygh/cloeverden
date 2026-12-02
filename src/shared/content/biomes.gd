@@ -78,7 +78,7 @@ static func refresh(only: Variant = null) -> void:
 		b.bush_shares = _shares(b.bushes, Bushes.TYPES)
 		b.area = (b.warmth[1] - b.warmth[0]) * (b.moisture[1] - b.moisture[0])
 		# The mods' grounds by index (-1 where the field is empty or its bundle not loaded).
-		for f: String in ["ground", "ground_below", "ground_above", "crater"]:
+		for f: String in ["ground", "ground_below", "ground_above", "crater", "moss"]:
 			b[f + "_mat"] = Mat.index(b[f]) if b[f] != "" else -1
 		if b.snowless_peaks:
 			SNOWLESS_FROM = minf(SNOWLESS_FROM, b.warmth[0])
@@ -287,6 +287,12 @@ static func top(b: int, ground: Dictionary) -> int:
 static func clay_as(b: int, ground: Dictionary) -> int:
 	var own: int = of(b).get("ground_above_mat", -1)
 	return own if own >= 0 else ground.get(of(b).get("clay_as", "clay"), Mat.GRASS)
+
+
+## The material that shows in patches of biome `b`'s grass where the soil noise is above its
+## `moss_above` (with the setting grounds 1): its `moss`, -1 for none.
+static func moss_as(b: int) -> int:
+	return of(b).get("moss_mat", -1)
 
 
 ## The material that shows in patches of biome `b` where the soil noise is below its

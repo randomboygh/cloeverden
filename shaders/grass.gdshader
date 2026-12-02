@@ -29,8 +29,8 @@ global uniform float shrooms;
 
 const float WIDTH = 0.5;
 const float HEIGHT = 1.5;
-// Plants in the texture: the engine's 29 and the mods' own after them (main.gd).
-uniform float plant_count = 29.0;
+// Plants in the texture: the engine's 34 and the mods' own after them (main.gd).
+uniform float plant_count = 34.0;
 const int GRASS_TOP = 3;
 // Kinds of plant by their index in the texture.
 const int GRASS = 0;
@@ -47,6 +47,10 @@ const int SPORE = 10;
 const int HALO = 11;
 // The mods' own plants (Grass.CUSTOM), drawn as their pictures are.
 const int CUSTOM = 12;
+// The low dense carpets of a moss ground (Grass.CARPET) and of the moss on stone tops
+// (Grass.STONE_CARPET, kept on the moss's patches as world.gdshader draws them).
+const int CARPET = 13;
+const int STONE_CARPET = 14;
 // A halo's card is this much larger than the others (foliage.gd scales it).
 const float HALO_SCALE = 2.5;
 // A plant of a pictured tree's foot (foliage.gd FOOT_MARK, FOOT_ASIDE).
@@ -151,8 +155,11 @@ vec2 trodden(vec3 p) {
 }
 
 int kind_of(int plant) {
-	if (plant >= 30) {
+	if (plant >= 34) {
 		return CUSTOM;
+	}
+	if (plant >= 30) {
+		return plant < 32 ? CARPET : STONE_CARPET;
 	}
 	if (plant >= 22) {
 		return plant < 24 ? MOSS : (plant < 26 ? MUSHROOM : (plant < 28 ? GLOW : (plant < 29 ? SPORE : HALO)));
@@ -322,6 +329,11 @@ void fragment() {
 		col = mix(m.rgb, wither(m.rgb), 0.7) * mix(vec3(1.0), grass_tint, 0.5) * custom.y;
 	} else if (kind == MOSS) {
 		if (snow_here > 0.6) {
+			discard;
+		}
+		col = m.rgb * mix(vec3(1.0), grass_tint, 0.4) * custom.y;
+	} else if (kind == CARPET || kind == STONE_CARPET) {
+		if (snow_here > 0.5 || (kind == STONE_CARPET && ground_patch(root.xz + 7.0, 21.0) <= 0.66)) {
 			discard;
 		}
 		col = m.rgb * mix(vec3(1.0), grass_tint, 0.4) * custom.y;

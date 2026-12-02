@@ -61,16 +61,18 @@ const CANYON := 4
 ## WaterMesher.swash), the shallows off it are wider (SHALLOWS_WIDE) and a lake's shore
 ## rises a level every LAKE_SHORE_RUN cells; hillsides: 0 as before, 1 no column sticks
 ## out of a hillside a level over its two opposite neighbours (see _hillsides); edges: 0 as
-## before, 1 two climate biomes meet in a band of patches, not on a line (see EDGE_FRAY). Here caves
-## is 1, relief, climate, cave_shape, landscape, slopes, shores, hillsides and edges 0, what worlds
+## before, 1 two climate biomes meet in a band of patches, not on a line (see EDGE_FRAY); grounds: 0
+## as before, 1 the ground follows the biome more (moss in woods, clay by fresh water, stone on steep
+## mountainsides, see _cover_row). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
+## shores, hillsides, edges and grounds 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, the others 1.
 const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 1, "relief": 0,
 	"climate": 0, "cave_shape": 0, "landscape": 0, "slopes": 0, "shores": 0,
-	"hillsides": 0, "edges": 0}
+	"hillsides": 0, "edges": 0, "grounds": 0}
 ## Every world setting, in the order the saves and the menus list them.
 const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
-	"landscape", "slopes", "shores", "hillsides", "edges"]
+	"landscape", "slopes", "shores", "hillsides", "edges", "grounds"]
 const SIZE_SCALE := [0.4, 1.0, 2.2]
 const WATER_SHARE := [0.25, 0.4, 0.58]
 ## Where the mountain noise starts and ends raising mountains.
@@ -134,6 +136,15 @@ const PIT_REACH := 3
 ## trees, grass and ground run into each other in patches over a band, not stop on a line.
 const EDGE_FRAY := 0.006
 const EDGE_FREQ := 0.04
+## With the setting grounds 1: a climate biome's grass within CLAY_REACH cells of a lake or a river
+## that carries water (and up to CLAY_FRAY more, by chance) is clay where the soil noise is over
+## CLAY_SOIL; a wooded mountainside steeper than the steep noise's STEEP_STONE shows scree, its
+## steepest (STEEP_ROCK) stone.
+const CLAY_REACH := 2.0
+const CLAY_FRAY := 3.0
+const CLAY_SOIL := 0.1
+const STEEP_STONE := 0.15
+const STEEP_ROCK := 0.4
 ## How many times _hillsides goes over a window lowering the columns that stick out.
 const HILLSIDE_ROUNDS := 4
 ## A cave mouth opens sideways where its ground drops by WALL cells or more within
