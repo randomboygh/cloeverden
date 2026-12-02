@@ -777,6 +777,17 @@ func _test_crafting() -> void:
 	var copy := Knowledge.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(knows.to_dict())))
 	_check(copy.knows(cord) and copy.seen.has("resources:fiber"), "knowledge survives a save")
+	# «Почти известные» of the knowledge book (decision 200): one thing short, a step ahead at most.
+	var early := Knowledge.new()
+	early.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint",
+		"resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay"]})
+	var almost := early.almost()
+	_check(almost.get("plants:bandage", "") == "plants:moss", "a recipe one thing short of known, the thing found in the world, is almost known")
+	_check(almost.get("tools:big_chest", "") == "materials:planks", "one short of a thing a known recipe makes is almost known")
+	_check(not almost.has("tools:iron_sickle"), "one short of a thing no known recipe makes (an iron bar) is not")
+	_check(not almost.has("tools:stone_axe") and not almost.has("tools:brick"), "a known recipe is not almost known")
+	_check(almost.keys().all(func(id: String) -> bool: return Crafting.get_recipe(id).needs.size() >= 2),
+		"a recipe of one thing is never almost known")
 	_check(Crafting.why_not(cord, inv, {}) == "" and Lang.t(Crafting.why_not(axe, inv, {})).begins_with("Needs a station"),
 		"by hand anywhere, at a station only near it")
 	_check(Lang.t(Crafting.why_not(planks, inv, {"tools:workbench": true})).begins_with("Needs a tool"), "planks need an axe in the bag")

@@ -130,3 +130,19 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   halfway into a pale blue, darkens it towards a deep blue, blurs and darkens the edges, the middle sharp; it eases in over `DREAM_IN` seconds
   and out over `DREAM_OUT`; the moon «Go to sleep» —
   on the HUD's clock), `body_feedback.gd`, `hotbar_snow.gd` (snow settling on the hotbar's top edge, `AirEffects.hotbar_snow`), `common/sound_marks.gd` (marks of sounds' directions), `common/vibration.gd`, `haptics.gd` (what the phone buzzes for: `docs/systems/character.md`).
+
+**«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
+opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
+the crafting tab's recipe and by a finger (or the mouse) held still for `HotbarSlot.HOLD_MS` on a thing in the
+bag or a chest (`HotbarSlot.holds`/`held`; both through `Hud.open_book_at`, over the bag). Three joined tabs:
+«Recipes» (the known ones and those one thing short, `Knowledge.almost`: the product a dark silhouette, the
+missing thing a red «?»), «Things» (what has been in the bag), «Stations» (had, or named by a recipe shown);
+a list by kind (`Items.CATEGORIES`, section strips) with a search field, a tap opens the card (a recipe as
+the crafting tab tells it, a thing with `FactChips.item_groups`, what its tool does, where it is found from the
+world's records — materials, trees, bushes, plants — and the recipes that make it, use it or are made at it,
+each a row to its own card). Upright the card takes the list's place and «Back» returns to the list; wide
+(two columns fit) it stands beside the list. Nothing the character has not met is shown. A quiet dot
+(`Kit.dot`) on the menu button, a tab and a row marks what is new since the book was last closed:
+`book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book
+was never opened in starts with nothing new. Tested in `save_test.gd` (`_every_window`, `_book_by_hold`) and
+`content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`.

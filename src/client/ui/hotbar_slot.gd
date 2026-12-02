@@ -12,6 +12,9 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 
 signal pressed
+## A finger (or the mouse) held on a slot that `holds` for HOLD_MS without moving off:
+## its tap is not made then (the bag opens the thing's card in «Книга знаний»).
+signal held
 
 ## The colour of the slot's number (its key).
 const KEY_COLOR := Color("#7a6850")
@@ -99,6 +102,13 @@ var fade := 1.0:
 ## lands (the hotbar and the lists that scroll, where a finger also drags the slots
 ## along); cancel_tap() forgets the touch.
 var on_release := false
+## When set (with on_release), a press held HOLD_MS still is `held`, not a tap.
+var holds := false
+const HOLD_MS := 500
+## How far a held finger may move and still be held, in UI pixels.
+const HOLD_SLIP := 8.0
+var _hold_from := Vector2.ZERO
+var _hold_turn := 0
 
 var _box: UiStyle.PatchBox
 var _touch_ms := -100000
@@ -169,8 +179,10 @@ func _gui_input(event: InputEvent) -> void:
 			pressed.emit()
 		elif event.pressed:
 			_down = event.index
+			_start_hold(event.position)
 		elif event.index == _down:
 			_down = -1
+			_hold_turn += 1
 			if Rect2(Vector2.ZERO, size).has_point(event.position):
 				pressed.emit()
 		accept_event()
@@ -180,11 +192,31 @@ func _gui_input(event: InputEvent) -> void:
 				pressed.emit()
 			elif event.pressed:
 				_down = -2
+				_start_hold(event.position)
 			elif _down == -2:
 				_down = -1
+				_hold_turn += 1
 				if Rect2(Vector2.ZERO, size).has_point(event.position):
 					pressed.emit()
 		accept_event()
+	elif (event is InputEventScreenDrag or event is InputEventMouseMotion) and _down != -1 \
+			and event.position.distance_to(_hold_from) > HOLD_SLIP:
+		# Moved off: a drag (the list scrolls), not a hold.
+		_hold_turn += 1
+
+
+func _start_hold(at: Vector2) -> void:
+	_hold_turn += 1
+	if not holds:
+		return
+	_hold_from = at
+	get_tree().create_timer(HOLD_MS / 1000.0, true).timeout.connect(_hold_done.bind(_hold_turn))
+
+
+func _hold_done(turn: int) -> void:
+	if turn == _hold_turn and _down != -1:
+		_down = -1
+		held.emit()
 
 
 ## The inner glow of grade `g`: its edge colour at the sides, fading smoothly toward the
@@ -206,6 +238,7 @@ static func _tint(g: int) -> Texture2D:
 
 func cancel_tap() -> void:
 	_down = -1
+	_hold_turn += 1
 
 
 func _draw() -> void:
