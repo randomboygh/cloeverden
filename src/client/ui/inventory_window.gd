@@ -513,6 +513,9 @@ func _grow_grid(grid: GridContainer, n: int, cells: Array, tap: Callable) -> voi
 		# Picked as the finger lifts: a finger dragged over the bag scrolls it instead.
 		s.on_release = true
 		s.pressed.connect(func() -> void: tap.call(i))
+		# Held: the thing's card in «Книга знаний» (decision 200).
+		s.holds = true
+		s.held.connect(_hold.bind(i, int(tap.get_bound_arguments()[0])))
 		grid.add_child(s)
 		cells.append(s)
 
@@ -810,6 +813,17 @@ func _place() -> void:
 ## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of _chests: picks it,
 ## lets the chosen one go, or (sorting by hand) moves the chosen stack there and lets it
 ## go. A chest tapped is the one the chest buttons work on.
+## A finger held on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing
+## there in «Книга знаний».
+func _hold(i: int, chest: int) -> void:
+	if chest >= _chests.size():
+		return
+	var inv = game.character.inventory if chest < 0 else _chests[chest].get("items")
+	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
+		return
+	game.hud.open_book_at("item", inv.slots[i][0])
+
+
 func _tap(i: int, chest := -1) -> void:
 	if not _drag.take_tap():
 		return

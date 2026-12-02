@@ -85,6 +85,7 @@ var _bottom: VBoxContainer
 var _details: PanelContainer
 var _icon: TextureRect
 var _title: Label
+var _ask: Button
 ## «Получить» in the recipe's top right corner, while the playtest switch «Бесплатные
 ## предметы» is on (Rules.free_items): what the recipe makes, for nothing.
 var _get: Button
@@ -228,6 +229,11 @@ func _ready() -> void:
 	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_title.custom_minimum_size.x = 100
 	top.add_child(_title)
+	# The recipe's card in «Книга знаний» (decision 200).
+	_ask = TabRow.icon_button(UiStyle.icon("ask"), "[knowledge_book]", _open_book)
+	_ask.custom_minimum_size = Vector2(30, 30)
+	_ask.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(_ask)
 	_get = TabRow.icon_button(UiStyle.icon("gift"), "[get_for_free]", _get_free)
 	_get.custom_minimum_size = Vector2(30, 30)
 	_get.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -350,7 +356,8 @@ func set_side(on: bool, w: int) -> void:
 ## The recipe's name takes what its line leaves: less the playtest's «получить» beside
 ## it when that shows, or the button widens the window past the bag's (#386).
 func _fit_title() -> void:
-	_title.custom_minimum_size.x = _title_room - (6 + int(_get.custom_minimum_size.x) if _get.visible else 0)
+	_title.custom_minimum_size.x = _title_room - (6 + int(_get.custom_minimum_size.x) if _get.visible else 0) \
+		- (6 + int(_ask.custom_minimum_size.x) if _ask.visible else 0)
 
 
 ## The tab is `w` UI pixels wide: the recipe's name is measured at its panel's width
@@ -512,6 +519,12 @@ static func _all_recipes() -> Array:
 
 ## «Получить»: the server gives what the recipe chosen makes; the button lights green
 ## for a moment when it came.
+## The recipe chosen in «Книга знаний», over the bag.
+func _open_book() -> void:
+	if _chosen != "":
+		game.hud.open_book_at("recipe", _chosen)
+
+
 func _get_free() -> void:
 	var b := _get
 	game.net.request(Protocol.CRAFT_FREE, [_chosen]).then(func(got: Variant) -> void:
@@ -649,6 +662,7 @@ func _show_vat() -> void:
 	_icon.texture = ItemIcons.dyed(thing, dyed) if dyed != "" else ItemIcons.of_item(thing)
 	_title.text = Lang.t(Items.title(thing)) + (Lang.f("[dyed_with_s]", [Items.title(dyed)]) if dyed != "" else "")
 	_get.visible = false
+	_ask.visible = false
 	_fit_title()
 	var washes: String = Items.get_item(Items.get_item(_station.item).washes).id
 	var has_wash: int = inv.count(washes)
@@ -765,6 +779,7 @@ func _show_details(near: Dictionary) -> void:
 	_icon.texture = ItemIcons.of_item(r.makes)
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	_get.visible = _free()
+	_ask.visible = true
 	_fit_title()
 	var needs := []
 	for id in r.needs:

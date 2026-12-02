@@ -605,6 +605,21 @@ func _every_window(main: Node) -> void:
 	hud.chat.close()
 	hud.toggle_menu()
 	await _sweep("the pause")
+	# «Книга знаний» from the pause menu: each tab, a recipe's card, back, closed.
+	var book: Control = hud.open_book()
+	await _frames(2)
+	for t: String in book.TABS:
+		book.show_tab(t)
+		await _sweep("the knowledge book's tab " + t)
+	var known: Array = main.workshop.knowledge.recipes()
+	_check(not known.is_empty() and book._rows.get_child_count() > 0, "the knowledge book lists what is known")
+	if not known.is_empty():
+		book.open_card("recipe", known[0].id)
+		await _sweep("a recipe's card in the knowledge book")
+	book.back()
+	book.close()
+	await _frames(2)
+	_check(hud._menu.visible, "the pause menu is back after the knowledge book")
 	main.settings.testing_unlocked = true
 	var menu: Control = hud.settings_menu()
 	for page: String in ["settings", "test"]:
@@ -730,6 +745,38 @@ func _chest_by_touch(main: Node) -> void:
 			_check(main.session.placed.take_up(main.host.player, t), "the chest tapped is taken back up")
 			break
 	await _frames(3)
+
+
+## A finger held on a thing in the bag opens its card in «Книга знаний» and chooses no
+## slot; a short tap chooses it as before (decision 200).
+func _book_by_hold(main: Node) -> void:
+	var hud = main.hud
+	main.host.player.inventory.add("resources:fiber", 1)
+	if not hud.bag.visible:
+		hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	var i: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null)
+	var slot: Control = hud.bag._slots[i]
+	hud.bag._let_go()
+	# The touch handed to the slot itself (the GUI of a headless run routes no parsed touch).
+	var t := InputEventScreenTouch.new()
+	t.position = slot.size * 0.5
+	t.pressed = true
+	slot._gui_input(t)
+	await _wait_ms(800)
+	var books: Array = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card"))
+	_check(books.size() == 1 and books[0].card.size() == 2 and books[0].card[0] == "item",
+		"a finger held on a thing in the bag opens its card in the knowledge book")
+	t = t.duplicate()
+	t.pressed = false
+	slot._gui_input(t)
+	await _frames(2)
+	_check(hud.bag._from == null, "the held finger chooses no slot")
+	for b: Node in books:
+		b.close()
+	hud.toggle_bag()
+	await _frames(2)
 
 
 ## The scroll of the bag's list that shows the strip of chest `e` at the top, as far as the
@@ -1124,6 +1171,7 @@ func _run_clear_data() -> void:
 	await _sign_window(main)
 	_nearest_label(main)
 	await _chest_by_touch(main)
+	await _book_by_hold(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size

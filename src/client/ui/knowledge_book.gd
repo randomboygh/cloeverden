@@ -48,6 +48,8 @@ var game
 var tab := "recipes"
 ## The card shown: ["recipe" or "item", id], [] for none.
 var card: Array = []
+## The card to open first (set before it is added): its tab shown, the list behind it.
+var start_card: Array = []
 var _tabs: HBoxContainer
 var _body: BoxContainer
 var _list_side: VBoxContainer
@@ -62,6 +64,8 @@ var _portrait := true
 var _known: Dictionary = {}
 var _almost: Dictionary = {}
 var _marks: BookMarks
+## What the character knows (Knowledge, the copy of the server's).
+var _knows
 static var _big := {}
 
 
@@ -71,10 +75,11 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	_marks = BookMarks.new(game)
+	_knows = game.workshop.knowledge
 	_known = {}
-	for r: Dictionary in game.workshop.knowledge.recipes():
+	for r: Dictionary in _knows.recipes():
 		_known[r.id] = true
-	_almost = game.workshop.knowledge.almost()
+	_almost = _knows.almost()
 	build("", 6)
 	var parts := []
 	for k: String in TABS:
@@ -106,7 +111,11 @@ func _ready() -> void:
 	box.add_child(_back)
 	for k: String in TABS:
 		Kit.dot(_tabs.get_child(TABS.find(k)), _marks.any_new(_keys_of(k)))
+	if not start_card.is_empty():
+		tab = "recipes" if start_card[0] == "recipe" else "stations" if Items.is_station(start_card[1]) else "items"
 	show_tab(tab)
+	if not start_card.is_empty():
+		open_card(start_card[0], start_card[1])
 	show_fitted()
 
 
@@ -178,7 +187,7 @@ func _recipe_ids() -> Array:
 ## The things that have been in the bag, of the loaded content.
 func _item_ids() -> Array:
 	var out := []
-	for id: String in game.workshop.knowledge.seen:
+	for id: String in _knows.seen:
 		if Items.has(id):
 			out.append(id)
 	return out

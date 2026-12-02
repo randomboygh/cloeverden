@@ -255,6 +255,16 @@ func open_book() -> Control:
 	return book
 
 
+## Opens «Книга знаний» over the bag on the card of `what` ("recipe" or "item") `id`
+## (the craft tab's «?», a finger held on a thing in the bag).
+func open_book_at(what: String, id: String) -> Control:
+	var book: Control = load(KNOWLEDGE_BOOK).new(game)
+	book.start_card = [what, id]
+	book.add_to_group(SYSTEM_MENU)
+	add_child(book)
+	return book
+
+
 ## The «Тестирование» buttons come out: the easter egg of the main menu found them.
 func unlock_testing() -> void:
 	_test_button.visible = true

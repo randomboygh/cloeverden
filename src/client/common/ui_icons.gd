@@ -1459,4 +1459,17 @@ const ICONS := {
 		"w......w",
 		"wwwwwwww",
 	],
+	# «Книга знаний»: the card of what is shown (the craft tab's recipe).
+	"ask": [
+		"..wwww..",
+		".ww..ww.",
+		".ww..ww.",
+		".....ww.",
+		"....ww..",
+		"...ww...",
+		"...ww...",
+		"........",
+		"...ww...",
+		"...ww...",
+	],
 }
