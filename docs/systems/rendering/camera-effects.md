@@ -50,27 +50,6 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   shear all round (ground at 12–20 units): 356 chunk parts in view instead of 91 (134 with the window), twice
   the draw calls in the phone's browser. An animal's sprite is fitted again only when its height changes by
   `Creatures.FIT_SLACK` (the shear moves a box by its height alone).
-- The test setting «Проверка мерцания» («Тестирование → Отладка», `Settings.flicker_test`), a test of the world's
-  one-frame flicker on camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02): «Прятать тени при повороте»
-  (`CameraRig.still_frames`, 0 in a frame the view turned or tilted, goes to `Sky.view_turning`, which turns the sun's
-  shadows off while the view turns and `TURN_SETTLE` frames after; `sun_shadowed` stays, so the light keeps its look),
-  «Тени без отбрасывателей» (`Sky.set_flicker_test`: the sun's `shadow_caster_mask` 0, so the engine draws an empty
-  shadow pass and the shaders still read the map), «Мягкие тени» (the engine's soft filter, low, on the sun's shadows;
-  phones filter them hard), «Раздельные проходы» (`CameraRig.set_flicker_test`: a hidden quad before the camera reads
-  the depth texture, so Godot 4.5.1's Mobile renderer draws the opaque things, the transparent ones and the image's
-  last step in passes of their own, not as subpasses of one), «Сглаживание 2×» (the world's image with 2x MSAA) and
-  «Без силуэта игрока» (`Player.set_silhouette`: the silhouette drawn with the depth test turned round left out),
-  «Пустой проход перед солнцем» (`Sky._set_decoy`: a shadowed directional light that casts and lights nothing, put
-  before the sun in the world's list, which keeps lights in the order they joined it; Godot 4.5.1's Mobile renderer
-  writes the first shadow pass of a frame into the scene uniform buffer its main pass writes again and reads, index 0,
-  so the empty pass takes it and the sun's pass the next one; 4.6 gives every pass a buffer of its own. The two share
-  the shadow map side by side, so it is drawn twice as wide, at most `DECOY_MAP_MAX`).
-  The flicker is gone with the sun's shadows off and with its pass drawn empty; not with the sun's aim held, nor with
-  each frame waiting for the video card (#1087), nor with «Отсечение на весь круг» (#1080), nor without the shaders'
-  stencil marks, nor with a 32-bit shadow map or one of 2048 or 4096 (#1090), nor with soft shadows, 2x MSAA or no
-  silhouette; worst in separate passes (#1093). Not seen on desktop GL or lavapipe (a slow spin, frame by frame, also
-  at 19:30-20:00 with the camera tilted), and no shader is built during a turn. A broken frame draws walls through the
-  roofs over them and without the cut's dither, only while the view changes.
 - `src/client/view/auto_quality.gd` — «Quality → Auto» (Graphics, on by default; a preset saved before it
   becomes Auto, a mix of one's own stays): Main calls `update` every frame of the game, it counts the frames on
   the clock in windows of 5 s (not the loading, the shader warm-up, the menu, the death screen, frames over

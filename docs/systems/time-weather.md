@@ -59,7 +59,10 @@ device's time, the season by the calendar and real weather.
   `SOFT_SIDE`, never finer than the settings ask; with a margin so it is not redrawn back and forth), which widens
   that rim to 3–4 pixels. A phone or a tablet (its browser or the app) starts with a 1024 map
   (`Settings.default_shadow_map`, the test setting «Карта теней»), anything else with 2048: a dense wood's shadows
-  filled a phone's 2048 map at a cost of 10 FPS. Its overcast maps are the same as a desktop's. A biome's
+  filled a phone's 2048 map at a cost of 10 FPS. Its overcast maps are the same as a desktop's. In the Android
+  app (and any renderer drawing through the RenderingDevice, `Sky.needs_decoy`) a decoy light that casts and
+  lights nothing joins the world before the sun and takes half the map, which is drawn twice as wide
+  (`DECOY_MAP_MAX`): Godot 4.5.1 otherwise broke frames on camera turns there ([pitfalls](rendering/pitfalls.md)). A biome's
   own mist (`Biomes.mist`: swamps, bogs, mangroves) lies under the fog of the weather near the player (`_ease_mist`:
   the biome underfoot looked up every second, eased in at `MIST_EASE` a second): thin by day, thick at dawn and
   dusk, gone in rain, snow and storm wind.

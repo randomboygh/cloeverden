@@ -27,6 +27,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const SkyView := preload("res://src/client/view/sky.gd")
 
 ## The mixes of lights: [the sun's shadow, a light without a shadow (the torch, the far
 ## fires), the layers the nearest fire's real shadow falls from (0 without one), whether
@@ -238,6 +239,10 @@ func _build() -> void:
 	viewport.add_child(camera)
 	camera.look_at_from_position(middle + Vector3(0.0, 100.0, 0.01), middle)
 	camera.current = true
+	# The sun's decoy as in the world (Sky._decoy): the Mobile renderer picks its shaders by the
+	# number of directional lights, one or more.
+	if SkyView.needs_decoy(RenderingServer.get_current_rendering_method()):
+		viewport.add_child(SkyView.make_decoy())
 	sun = DirectionalLight3D.new()
 	var sky_sun: DirectionalLight3D = game.sky.sun
 	sun.shadow_enabled = sky_sun.shadow_enabled
