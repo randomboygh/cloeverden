@@ -359,9 +359,7 @@ func _aim() -> void:
 		var n := maxi(1, ceili(absf(to - turn) / BOX_STEP))
 		for i in range(1, n + 1):
 			views.append(PixelView.view_of(lerpf(turn, to, i / float(n)), lerpf(tilt, to_tilt, i / float(n))))
-		PixelView.box_views = views
-		if game.chunks != null:
-			game.chunks.refit_boxes()
+		_set_boxes(views)
 	var values: Dictionary = game.settings.values
 	if values.camera_turn != posmod(turn_steps, TURNS) or values.camera_tilt != tilt_steps:
 		values.camera_turn = posmod(turn_steps, TURNS)
@@ -394,9 +392,35 @@ func _spin_boxes() -> void:
 	if to_tilt != tilt:
 		for i in n + 1:
 			views.append(PixelView.view_of(turn + way * i * SPIN_AHEAD / n, to_tilt))
+	_set_boxes(views)
+
+
+## The culling boxes hold `views` (PixelView.box_views), the chunks fitted again (`gradual`:
+## the views only narrow, see ChunkStreamer.refit_boxes). With the test setting «Отсечение на
+## весь круг» (Settings.boxes_round) they hold every view all round at the tilts asked
+## instead, fitted only when those tilts change: no box changes as the view turns (a test
+## of the phone's flicker on camera turns, 2026-12-02).
+func _set_boxes(views: Array, gradual := false) -> void:
+	if game.settings.boxes_round:
+		var tilts := {}
+		for v: Array in views:
+			tilts[v[2]] = true
+		var all_round := []
+		for s: float in tilts:
+			for i in TURNS * 3:
+				all_round.append([PixelView.view_of(i * BOX_STEP, 0.0)[0], 1.0, s])
+		if all_round == PixelView.box_views:
+			return
+		views = all_round
+		gradual = false
 	PixelView.box_views = views
 	if game.chunks != null:
-		game.chunks.refit_boxes()
+		game.chunks.refit_boxes(gradual)
+
+
+## «Отсечение на весь круг» switched: the boxes fitted again for the view as it is.
+func refit_round() -> void:
+	_set_boxes([PixelView.view_of(turn, tilt)])
 
 
 ## The view spun or drifted past the views the boxes hold: fitted again from here on,
@@ -521,10 +545,8 @@ func _glide(delta: float) -> void:
 		var round_turns := floori(turn_steps / float(TURNS)) * TURNS
 		turn_steps -= round_turns
 		turn = turn_steps * TURN_STEP
-		PixelView.box_views = [PixelView.view_of(turn, tilt)]
-		if game.chunks != null:
-			# The boxes held every view on the way: they narrow a few chunks a frame.
-			game.chunks.refit_boxes(true)
+		# The boxes held every view on the way: they narrow a few chunks a frame.
+		_set_boxes([PixelView.view_of(turn, tilt)], true)
 	var before := PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
 	PixelView.set_view(turn, tilt)
 	if game.effects != null:

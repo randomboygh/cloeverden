@@ -348,6 +348,9 @@ var free_view := false
 ## Playtest switch: the first-person view, turned by swipes (CameraRig.first_person,
 ## LookSwipe). Not saved.
 var first_person := false
+## The culling boxes hold every view all round, never fitted again on a turn (CameraRig._set_boxes):
+## a test of the phone's flicker on camera turns (2026-12-02). Not saved.
+var boxes_round := false
 ## Playtest switch: weight past the bag's limit does not slow the character, stop
 ## their jumps or their recovery (Inventory.heavy off). Not saved.
 var no_overload := false

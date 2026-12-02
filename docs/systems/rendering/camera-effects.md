@@ -50,6 +50,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   shear all round (ground at 12–20 units): 356 chunk parts in view instead of 91 (134 with the window), twice
   the draw calls in the phone's browser. An animal's sprite is fitted again only when its height changes by
   `Creatures.FIT_SLACK` (the shear moves a box by its height alone).
+  The test setting «Отсечение на весь круг» («Тестирование → Отладка», `Settings.boxes_round`,
+  `CameraRig._set_boxes`) makes the boxes hold every view all round, fitted only when the tilt changes: a test
+  of the one-frame flicker of the world on camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02).
 - `src/client/view/auto_quality.gd` — «Quality → Auto» (Graphics, on by default; a preset saved before it
   becomes Auto, a mix of one's own stays): Main calls `update` every frame of the game, it counts the frames on
   the clock in windows of 5 s (not the loading, the shader warm-up, the menu, the death screen, frames over

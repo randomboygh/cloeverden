@@ -2083,6 +2083,7 @@
 "[level_overview]": "Level overview"
 "[all_n2]": "all"
 "[first_person_view]": "First-person view"
+"[boxes_round]": "Culling boxes all round"
 "[break_down_draw_calls]": "Break down draw calls"
 "[ui_gallery]": "UI gallery"
 "[reload_mod_data]": "Reload mod data"
