@@ -8,6 +8,7 @@ const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 
 func run() -> void:
 	_test_felling()
+	_test_tree_fruit()
 	_test_front_choice()
 	_test_choice_kind()
 	_test_tap_choice()
@@ -81,6 +82,51 @@ func _bits(v: int) -> int:
 		v &= v - 1
 		n += 1
 	return n
+
+
+## A fruit tree (a species with `fruit`) gives its fruit to bare hands in summer, as many as
+## its `fruits` times the season's ripeness, before its twigs; felled, it drops the fruit
+## still on it where the crown lands. Spring clears the count (session_test).
+func _test_tree_fruit() -> void:
+	var sp := -1
+	for i in Trees.SPECIES.size():
+		var t: Dictionary = Trees.SPECIES[i]
+		# One whose fruit is not its seed too, so the fallen fruit can be counted alone.
+		if t.get("fruit", "") != "" and t.get("fruits", 0) > 0 and t.get("seed", "") != t.fruit:
+			sp = i
+			break
+	_check(sp >= 0, "some loaded species bears fruit")
+	if sp < 0:
+		return
+	var s: Dictionary = Trees.SPECIES[sp]
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	Growth.place(w, 24, 1, 24, sp)
+	var col := Vector2i(24, 24)
+	var who := Who.new()
+	who.position = Vector3(24.5, 1.0, 25.5) * WorldData.CELL
+	var spring := WorldActions.new(w, {"season": Clock.SPRING, "day": 0}, Rules.new())
+	_check(spring.tree_fruits_left(col, s) == 0, "no fruit hangs in spring")
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var ripe := roundi(s.fruits * Bushes.BERRY_AMOUNT[1])
+	_check(ripe > 0 and actions.tree_fruits_left(col, s) == ripe, "in summer it bears %d fruit" % ripe)
+	_check(actions.useful(who, {"tree": col}), "bare hands can gather from it")
+	_check(actions.gather(who, {"tree": col}) and who.inventory.count(s.fruit) >= 1
+		and w.tree_fruits.get(col, 0) == 1, "hands pick its fruit first")
+	_check(who.inventory.count(s.twig) == 0, "and not a twig while fruit is left")
+	_check(actions.tree_fruits_left(col, s) == ripe - 1, "one fewer hangs on the tree")
+	var gone := Felling.fell(w, Vector3i(24, 2, 24), Vector2(0.0, 1.0), false, Quality.NORMAL, actions.tree_fruits_left(col, s))
+	_check(not gone.is_empty(), "the fruit tree is felled")
+	var fallen := 0
+	for key in w.drops:
+		for d: Array in w.drops[key]:
+			if d[0] == s.fruit:
+				fallen += WorldActions.count(d)
+	_check(fallen >= mini(ripe - 1, Felling.FRUIT_FALLS.x) and fallen <= mini(ripe - 1, Felling.FRUIT_FALLS.y),
+		"a felled fruit tree drops some of the fruit left on it (%d)" % fallen)
+	_check(not actions.useful(who, {"tree": col}), "and nothing is left to pick off its stump")
 
 
 ## What the action button picks round the body: the most worth gathering first, then digging

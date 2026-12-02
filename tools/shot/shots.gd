@@ -995,6 +995,8 @@ const SHOTS := {
 	"broad-alone": {"time": 0.33, "season": 1, "specimen": ["plants:oak", "plants:linden", "plants:birch"], "weather": "clear", "clouds": 0.0, "rays": false, "fog": false, "hud": false},
 	"broad-alone-2": {"time": 0.33, "season": 1, "specimen": ["plants:maple", "plants:poplar", "plants:willow"], "weather": "clear", "clouds": 0.0, "rays": false, "fog": false, "hud": false},
 	"broad-alone-3": {"time": 0.33, "season": 1, "specimen": ["plants:apple", "plants:rowan", "plants:cherry"], "weather": "clear", "clouds": 0.0, "rays": false, "fog": false, "hud": false},
+	# The same with all their fruit picked by hand.
+	"broad-alone-3-picked": {"time": 0.33, "season": 1, "specimen": ["plants:apple", "plants:rowan", "plants:cherry"], "picked": true, "weather": "clear", "clouds": 0.0, "rays": false, "fog": false, "hud": false},
 	"broad-alone-4": {"time": 0.33, "season": 1, "specimen": ["plants:bird_cherry", "plants:pine", "plants:deadwood"], "weather": "clear", "clouds": 0.0, "rays": false, "fog": false, "hud": false},
 	# A linden and a fir, a cherry and a larch, side by side on the clearing.
 	"linden-fir": {"time": 0.42, "season": 1, "clearing": true, "trees": ["plants:linden", "plants:fir"]},
@@ -1381,6 +1383,8 @@ const SHOTS := {
 		"drops": ["plants:flax_stalks", "plants:linen_thread", "materials:cloth", "materials:tar", "materials:glass", "tools:raw_pot", "tools:pot", "tools:lantern", "tools:tar_torch", "plants:roasted_acorns"]},
 	"craft-loom": {"time": 0.42, "season": 1, "touch": true, "craft": true, "weave": true, "recipe": "plants:cloth"},
 	# Logs and branches lying on the ground, as a felled tree leaves them.
+	# Fruit fallen off a felled apple and cherry, beside an acorn and a branch for their size.
+	"fruit-drops": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "zoom": 3.0, "drops": ["plants:apple", "plants:cherry", "plants:acorn", "plants:apple", "plants:cherry", "resources:branch", "plants:cherry"]},
 	"logs": {"time": 0.42, "season": 1, "clearing": true, "drops": ["resources:log", "resources:log", "resources:branch", "resources:log", "resources:branch", "resources:log"]},
 	# A copper pickaxe at its strike, and copper tools lying on the ground.
 	"hands-copper": {"time": 0.42, "season": 1, "hands": {"tool": "tools:copper_pickaxe", "facing": "e", "work": "chop", "strike": true},

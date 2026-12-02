@@ -177,10 +177,11 @@ static func fit_text(sp: int, since := 0) -> String:
 			piece.axis = _simplified(tubes[0]) if not tubes.is_empty() else []
 		pieces[name] = piece
 	var kept := {}
-	for k in ["leaves", "bark", "dry", "blossom", "autumn", "wood"]:
+	for k in ["leaves", "bark", "dry", "blossom", "autumn", "fruit", "wood"]:
 		if data.get(k) is Array:
 			kept[k] = data[k]
 	kept.evergreen = data.get("evergreen", false) == true
+	kept.fruit_size = int(data.get("fruit_size", 0))
 	kept.since = maxi(int(data.get("since", 1)), since)
 	kept.volume = str(data.get("volume", ""))
 	return _text(kept, looks, stumps, pieces)
@@ -487,12 +488,15 @@ static func _text(kept: Dictionary, looks: Array, stumps: Array, pieces: Diction
 		"# (its cells, column by column of the tree's own frame: x0, z0, nx, nz, base64 of the lowest cell over the foot's",
 		"# and how many cells up, x fastest). leaves, bark, dry, blossom, wood: the colours of the steps of its leaves,",
 		"# bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); autumn: the colour",
-		"# its leaves' middle step turns in autumn (none: the season's shared tint); evergreen: it",
+		"# its leaves' middle step turns in autumn (none: the season's shared tint); fruit, fruit_size: the colour of its",
+		"# fruit in summer and how many px across (none: no fruit); evergreen: it",
 		"# keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its",
 		"# looks came with."])
-	for k in ["leaves", "bark", "dry", "blossom", "autumn"]:
+	for k in ["leaves", "bark", "dry", "blossom", "autumn", "fruit"]:
 		if kept.has(k):
 			L.append("%s: %s" % [k, _colours(kept[k])])
+	if int(kept.get("fruit_size", 0)) > 0:
+		L.append("fruit_size: %d" % int(kept.fruit_size))
 	if kept.evergreen:
 		L.append("evergreen: true")
 	if int(kept.since) > 1:

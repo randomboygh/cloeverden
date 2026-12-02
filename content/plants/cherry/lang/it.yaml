@@ -6,3 +6,6 @@
 
 # content/plants/cherry/data/trees.yaml
 "[plants.trees.cherry]": "Ciliegio"
+
+# content/plants/cherry/data/items.yaml
+"[plants.items.cherry]": "Ciliegie"

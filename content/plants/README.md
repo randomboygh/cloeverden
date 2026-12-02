@@ -26,10 +26,11 @@ content/plants/
                         bundle.yaml: requires: [wood] — the trunk and crown are roles, and roles do not bind
   birch/, pine/,        "Birch", "Pine", "Willow", "Apple", "Rowan": a species with its own bark (bark —
   willow/, apple/,      textures/<name>_bark.png, 48×16 like a material's), for the apple and rowan the fruit is an item
-  rowan/                of the bundle (seed: a felled tree leaves it and it is picked by hand in autumn); the pine
+  rowan/                of the bundle (seed: a felled tree leaves it and it is picked by hand in autumn; the apple's
+                        also fruit: hands pick it off the tree in summer, some falls when it is felled); the pine
                         gives the cone of "Spruce" (a soft reference)
   maple/, linden/,      "Maple", "Linden", "Poplar", "Larch" (needles, turns yellow and bare in winter), "Fir",
-  poplar/, larch/,      "Cherry" and "Bird cherry" (bloom in spring, blossom), "Dead tree" (dead: bare
+  poplar/, larch/,      "Cherry" (fruit: the cherry item, picked by hand in summer) and "Bird cherry" (bloom in spring, blossom), "Dead tree" (dead: bare
   fir/, cherry/,        branches all year round); only the cherry and the dead tree have their own bark, the grey bark
   bird_cherry/,         common/textures/grey_bark.png is shared by the linden, poplar, fir and bird cherry, the maple and
   deadwood/             larch have the log's bark

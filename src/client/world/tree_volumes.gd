@@ -45,10 +45,12 @@ const TURN_HIGH := BARKS
 ## Texels of a species' ramp row (in `codes` from ramps_y, a row a species: ramp_rows, COLOR.r): its leaves' 7 steps,
 ## its bark's 4 from 7, the colour its leaves' middle step turns in autumn (AUTUMN_AT: alpha 0 for the season's shared
 ## tint), then (from DRY_AT) the 7 steps of the dry leaves kept in winter and (BLOSSOM_AT) of the
-## blossom (alpha 0 where it has none), then (WOOD_AT) the colours of its stumps' cut wood, 6 steps and the resin's
+## blossom (alpha 0 where it has none), then (WOOD_AT) the colours of its stumps' cut wood, 6 steps and the resin's,
+## then (FRUIT_AT) its fruit's colour in summer (alpha 0: none) and how many px across (red x 255)
 ## (look.yaml's leaves, bark, dry, blossom, wood; tree_volume.gdshader's ramp, tree_seasons.gdshaderinc's SEASON_*).
-const RAMP_W := 33
+const RAMP_W := 35
 const AUTUMN_AT := 11
+const FRUIT_AT := 33
 const DRY_AT := 12
 const BLOSSOM_AT := 19
 const WOOD_AT := 26
@@ -57,7 +59,8 @@ const WOOD_AT := 26
 ## `ramp`; none: the season's shared tint).
 const BUSH_RAMP := 13
 const BUSH_AUTUMN_AT := 12
-## Added to a picked bush's year in its corners (COLOR.g + 128: tree_volume.gdshader shows its berries gone).
+## Added to a picked bush's year in its corners (COLOR.g + 128: tree_volume.gdshader shows its berries gone), and to
+## a tree's whose ripe fruit has all been picked (fruit_picked: its fruit gone).
 const PICKED := 8
 ## How many sets of a willow's bunch drawings the shader takes (its bunch_cells, bunch_sizes).
 const BUNCHES := 2
@@ -826,7 +829,8 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		if quads + more > MAX_QUADS:
 			break
 		_lay(surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL,
-			own_step_at(c) if foot[1] else Growth.OWN_LOOK, year, crown, winter, bounds)
+			own_step_at(c) if foot[1] else Growth.OWN_LOOK, year + (PICKED if fruit_picked(w, c) else 0), crown,
+			winter, bounds)
 		quads += more
 	# The saplings on its beds (WorldData.fields) standing on a bed's top, through the year as their trees.
 	var beds: Dictionary = w.fields.get(WorldCells.chunk_key(x0, z0), {})
@@ -928,6 +932,29 @@ static func year_of(species: int, col: Vector2i) -> int:
 	return YEAR_EVERGREEN if kind == Foliage.EVERGREEN else YEAR_DEAD
 
 
+## How much of a tree's fruit is ripe now (Bushes.BERRY_AMOUNT of the season, set by Sky: set_fruit), as
+## ActionsGather.tree_fruits_left counts it.
+static var fruit_share := 0.0
+
+
+## Sets fruit_share; true when it changed (the chunks' trees are to be drawn again).
+static func set_fruit(share: float) -> bool:
+	if is_equal_approx(share, fruit_share):
+		return false
+	fruit_share = share
+	return true
+
+
+## Whether all the ripe fruit of the tree with its trunk in `c` has been picked (ActionsGather.tree_fruits_left 0
+## while some is ripe): it is drawn with its fruit gone (PICKED).
+static func fruit_picked(w, c: Vector2i) -> bool:
+	var sp: int = w.trees.get(c, -1)
+	if sp < 0 or fruit_share <= 0.0 or not w.tree_fruits.has(c):
+		return false
+	var s: Dictionary = Trees.SPECIES[sp]
+	return s.fruit != "" and int(w.tree_fruits[c]) >= roundi(s.fruits * fruit_share)
+
+
 ## Whether a tree of `year` (YEAR_*) draws its crown now: not one gone bare (stage LEAVES_GONE).
 static func crown_now(year: int) -> bool:
 	return not (stage == LEAVES_GONE and year == YEAR_BARE)
@@ -1012,11 +1039,13 @@ static func _ramp(p: Dictionary) -> Array:
 	out.resize(RAMP_W)
 	for d: Array in [[0, 7, p.get("leaves", [])], [7, 4, p.get("bark", [])], [AUTUMN_AT, 1, p.get("autumn", [])],
 			[DRY_AT, 7, p.get("dry", [])],
-			[BLOSSOM_AT, 7, p.get("blossom", [])], [WOOD_AT, 7, p.get("wood", [])]]:
+			[BLOSSOM_AT, 7, p.get("blossom", [])], [WOOD_AT, 7, p.get("wood", [])], [FRUIT_AT, 1, p.get("fruit", [])]]:
 		var cs: Array = d[2]
 		for j in int(d[1]):
 			if not cs.is_empty():
 				out[int(d[0]) + j] = cs[mini(j, cs.size() - 1)]
+	if not (p.get("fruit", []) as Array).is_empty():
+		out[FRUIT_AT + 1] = Color(int(p.get("fruit_size", 2)) / 255.0, 0.0, 0.0, 1.0)
 	return out
 
 

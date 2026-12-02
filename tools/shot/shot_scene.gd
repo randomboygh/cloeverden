@@ -238,6 +238,10 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.has("specimen"):
 		# West of the spawn, away from the grove, the orchard and the clearing.
 		places.specimen(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 0), shot.specimen)
+		if shot.get("picked", false):
+			# Every fruit picked off the trees (WorldData.tree_fruits as hands leave it).
+			for col: Vector2i in main.world.trees:
+				main.world.tree_fruits[col] = 1000
 	if shot.get("clearing", false):
 		places.clearing(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(40, 0, 0), shot.get("fell", false), shot.get("trees", []),
 			shot.get("bank", false))

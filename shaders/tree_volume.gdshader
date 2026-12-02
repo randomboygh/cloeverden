@@ -346,6 +346,8 @@ varying vec3 nrm;
 // none); a frond's band, facing and its side axis' facing to the sun, 1 for the leader.
 varying flat vec4 lit_data;
 varying flat float ramp_row;
+// Added to a tree's ramp_row whose ripe fruit has all been picked (TreeVolumes.PICKED in its COLOR.g): none drawn.
+const float FRUIT_PICKED = 32768.0;
 // A falling tree's turn now (a quaternion) x (1 + its fade): its clumps' maps and its faces' facings are in its own frame.
 varying flat vec4 fall_q;
 varying vec4 lamp_gain;
@@ -958,7 +960,8 @@ void vertex() {
 	foot_pos = foot + shift;
 	// The species' ramp row + 256 x the year (the fragment's seasons) + 2048 x its drawing (a broadleaf's clump
 	// keeps its species in kind.z: a dry crown's cap reads its modules' tops by the drawing).
-	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year) + 2048.0 * float(di);
+	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year) + 2048.0 * float(di)
+		+ (!bush && (gw & 128) != 0 ? FRUIT_PICKED : 0.0);
 	VERTEX = gone ? foot : shear(at);
 	if (mine && falling) {
 		// Lying, what sinks under the ground is drawn over it (its depth only), spread toward the camera as
@@ -1003,6 +1006,17 @@ const float BUSH_RAMP_BERRY = 11.0;
 const int AUTUMN_AT = 11;
 const int BUSH_AUTUMN_AT = 12;
 const float AUTUMN_RED = 2.2;
+// Where a species' ramp row keeps its fruit's colour (TreeVolumes.FRUIT_AT: alpha 0 none) and, the next texel, how
+// many px across a fruit is (red x 255).
+const int FRUIT_AT = 33;
+
+// A tree's fruit's pixel (fruit_part's 1 shine, 2 middle, 3 shade: BERRY_LIT, as a bush's berry), a step darker on the
+// crown's side turned from the sun (`facing` past BERRY_SIDE).
+vec3 fruit_colour(float k, int part, float facing) {
+	float lit = part == 1 ? BERRY_LIT.x : (part == 3 ? BERRY_LIT.z : BERRY_LIT.y);
+	return min(texelFetch(codes, ivec2(FRUIT_AT, ramps_y + int(k)), 0).rgb * lit
+		* (facing > BERRY_SIDE ? 1.0 : BERRY_SHADED), vec3(1.0));
+}
 
 // A bush's berry's pixel: its colour by its part (shine, middle or shade: BERRY_LIT), a step darker on the bush's side
 // turned from the sun (`facing` past BERRY_SIDE), as p3d_bush.berry_dots draws it (its 255 the most).
@@ -1473,7 +1487,7 @@ void fragment() {
 			float under_cap = 0.0;
 			if (year == YEAR_DRY && grown > 0.0 && tops_at >= 0 && kind.y < LEAF_BIT - 0.5) {
 				int m = int(kind.y) & 7;
-				int mset = int(floor(ramp_row / 2048.0));
+				int mset = int(mod(floor(ramp_row / 2048.0), 16.0));
 				vec4 mc = module_cells[mset];
 				vec2 c = floor(src - mc.xy - vec2(float(m) * MODULE, 0.0));
 				vec4 tw = texelFetch(codes, ivec2(m * int(MODULE) + int(c.x), tops_at + mset), 0);
@@ -1572,10 +1586,22 @@ void fragment() {
 			col = steps_colour(row, tone);
 			shade = steps_colour(row, shade_tone);
 			vec3 wet = vec3(1.0 - 0.25 * wetness);
+			// A species with fruit (FRUIT_AT): ripe on as many clumps as a bush's berries (berry_amount, by the clump's
+			// own random), on its leaves' pixels but their veins, in blocks of its drawing (fruit_part).
+			int fp = 0;
+			if (row < 127.5 && berry_amount > 0.0 && ramp_row < FRUIT_PICKED && (a & 16) != 0 && (a & 3) != 2 && fract(lit_data.x * 3.7) < berry_amount
+					&& texelFetch(codes, ivec2(FRUIT_AT, ramps_y + int(row)), 0).a > 0.5) {
+				fp = fruit_part(floor(src), lit_data.x, texelFetch(codes, ivec2(FRUIT_AT + 1, ramps_y + int(row)), 0).r * 255.0);
+			}
 			if (berry) {
 				// Its berry (p3d_bush.berry_dots: shine, middle, shade) by the side of the bush its clump is on (its
 				// lump's normal at its middle), a step darker in a shadow, not tinted by the season.
 				col = berry_colour(row, (a & 4) != 0 ? BERRY_LIT.x : ((a & 8) != 0 ? BERRY_LIT.z : BERRY_LIT.y), dm);
+				shade = col * BERRY_SHADED;
+				tint_k = wet;
+			} else if (fp > 0) {
+				// Its fruit in summer (a cherry's, an apple's), not tinted by the season.
+				col = fruit_colour(row, fp, dm);
 				shade = col * BERRY_SHADED;
 				tint_k = wet;
 			} else if (cap >= 0.0) {

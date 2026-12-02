@@ -482,6 +482,8 @@ func _choice_kind(who) -> String:
 func _gives(who, target: Dictionary) -> Array:
 	if target.has("tree"):
 		var s: Dictionary = Trees.SPECIES[world.trees[target.tree]]
+		if tree_fruits_left(target.tree, s) > 0:
+			return [s.fruit]
 		if _tree_seeds_left(target.tree, s) > 0:
 			return [s.seed]
 		return [s.twig] if s.twig != "" else []
@@ -566,12 +568,13 @@ func on_season(season: int) -> void:
 		keys[WorldData.chunk_key(cell.x, cell.z)] = true
 	for cell: Vector3i in world.bush_picked.keys() + world.bush_twigs.keys():
 		world.note_bush(cell)
-	for col: Vector2i in world.tree_twigs.keys() + world.tree_seeds.keys():
+	for col: Vector2i in world.tree_twigs.keys() + world.tree_seeds.keys() + world.tree_fruits.keys():
 		world.note_edit(col.x, col.y)
 	world.bush_picked.clear()
 	world.bush_twigs.clear()
 	world.tree_twigs.clear()
 	world.tree_seeds.clear()
+	world.tree_fruits.clear()
 	# Grass cut short grows tall again; what was sown stays.
 	for key: Vector2i in world.turf.keys():
 		var cells: Dictionary = world.turf[key]

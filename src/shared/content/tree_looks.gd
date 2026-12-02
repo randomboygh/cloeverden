@@ -49,7 +49,8 @@ static var lying_most := 0.0
 ## from its foot up to `top`, its cells of log), top, hold (how far from its column's middle the rings hold the feet at
 ## most, FEET with it, the tree grown OWN_MOST: cells)}. For the seasons (TreeVolumes' ramps) `dry` the 7 steps of the
 ## dry leaves a tree that keeps them shows in winter, `blossom` the 7 of its spring blossom ([] none) and `autumn` the
-## colour its leaves' middle step turns in autumn ([] the season's shared tint), `evergreen` true for a tree that
+## colour its leaves' middle step turns in autumn ([] the season's shared tint), `fruit` the colour of its fruit in
+## summer ([] none) and `fruit_size` how many px across (2 or 3), `evergreen` true for a tree that
 ## keeps its summer leaves all year (the hot zones', the palms), `volume` the file of its looks in 3D (the client's
 ## TreeVolumes; "" none); empty when it has none or it cannot be read. The stump a felled tree leaves
 ## (Growth.stump_look): `stumps` its looks, one a look (stump_of), {size, variant, rings, top: how high its cut stands
@@ -74,11 +75,12 @@ static func read(s: Dictionary) -> Dictionary:
 		out.leaves.append(Color(str(c)))
 	for c in data.get("bark", []):
 		out.bark.append(Color(str(c)))
-	for k in ["dry", "blossom", "autumn"]:
+	for k in ["dry", "blossom", "autumn", "fruit"]:
 		out[k] = []
 		for c in data.get(k, []):
 			out[k].append(Color(str(c)))
 	out.evergreen = data.get("evergreen", false) == true
+	out.fruit_size = clampi(int(data.get("fruit_size", 2)), 2, 3)
 	# The species drawn in 3D where the client draws trees so (TreeVolumes): the file of its
 	# 3D looks, "" none.
 	var vf := str(data.get("volume", ""))

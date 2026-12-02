@@ -597,6 +597,9 @@ func _update_weather(delta: float) -> void:
 	if TreeVolumes.set_leaves(leaf_amount) and game.get("chunks") != null:
 		game.chunks.refresh_trees()
 	berry_amount = lerpf(berry_amount, BERRY_AMOUNT[season], k2)
+	# The trees whose ripe fruit has all been picked are drawn without it (TreeVolumes.fruit_picked).
+	if TreeVolumes.set_fruit(BERRY_AMOUNT[season]) and game.get("chunks") != null:
+		game.chunks.refresh_trees()
 	blossom_amount = lerpf(blossom_amount, BLOSSOM_AMOUNT[season], k2)
 	wind_clock += delta
 	var storm_wind: float = clock.storm_wind

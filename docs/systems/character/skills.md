@@ -49,7 +49,7 @@ share), rounded (`SkillSet.blow`; `might` only for Hunting, the number of blows 
 does not change). The test «Player speed» (`Settings.player_speed`) speeds up both the step (`Body.speed_scale`,
 in water too) and work: `Character.haste` divides the time of a stroke (`Requests._do` shortens the rule's
 answer, the client's own strokes — `Controls._hasted`) and of a recipe (`Workshop.time_of`, `_pace`). One more
-thing with a chance up to `yield` (`SkillSet.extra`): gathering (berries, seeds and twigs from trees, mowing),
+thing with a chance up to `yield` (`SkillSet.extra`): gathering (berries, fruit, seeds and twigs from trees, mowing),
 chopping (a log at the stump), fishing (a second fish), cooking and butchering a carcass (`Workshop.yield_role`:
 a recipe of cooking or with a beast's carcass, `AiRules.CARCASSES`). A skill decides quality too (decision
 181, `src/shared/game/quality.gd`): what is got (gathering, chopping, digging, hunting, fishing, reaping) is

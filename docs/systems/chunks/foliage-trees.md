@@ -176,7 +176,10 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   rings the balls that touch as one patch (a ball is a clump of bit 16, the winter's wood a tube of bit 128, a twig
   drawn as a ribbon facing the camera bit 64). A falling tree's own copy is of its year and stage too
   (`TreeVolumes.falling_mesh`: `crown_now`, `winter_now`, as `build`). The hot zones' trees and the palms take no snow and keep their colours. In
-  spring the blossom comes as the pictures' (its ramp's steps, crosses of flowers). On a PC a bare winter tree is
+  spring the blossom comes as the pictures' (its ramp's steps, crosses of flowers). In summer and early autumn a
+  fruit tree (look.yaml's `fruit` colour, `FRUIT_AT`, and `fruit_size` 2 or 3 px) hangs square fruit on some of its ripe
+  leaf clumps' pixels (`fruit_part`, as many as `berry_amount`); once hands have picked as many as its season gives
+  (`TreeVolumes.fruit_picked`, the server's `tree_fruits`) it is drawn with none (`FRUIT_PICKED` in the ramp row). On a PC a bare winter tree is
   1.3–1.9 times its summer's quads (a larch 2.4), one in autumn up to ~2 (its cards and its winter's wood together).
   Stumps, pieces of wood and the fall in 3D: `export_p3d.py` cuts each look's tubes where `look.yaml`'s stumps of its
   size stand (`p3d_wood.py`: `stump`, its top at the picture's `top`; a palm's trunk by `palm_stump`), so
