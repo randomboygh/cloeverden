@@ -163,7 +163,7 @@ func _put(cells: Array) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not visible or game.player == null or not _materials():
+	if not visible or not _materials():
 		return
 	_show_short()
 	var at := WorldData.chunk_key(floori(game.player.position.x / CELL), floori(game.player.position.z / CELL))
@@ -184,7 +184,7 @@ func _process(_delta: float) -> void:
 ## Tints the ghosts of the materials the bag has too little of (BuildMode.short_blocks).
 func _show_short() -> void:
 	var bits := PackedInt32Array([0, 0])
-	for m: int in (game.build.short_blocks() if game.build != null else []):
+	for m: int in game.build.short_blocks():
 		if m > 0 and m < 64:
 			bits[m / 32] |= 1 << (m % 32)
 	if bits != _short:
@@ -194,7 +194,7 @@ func _show_short() -> void:
 
 ## All the chunks round the player meshed now (tools/shot.gd before a picture).
 func finish() -> void:
-	if game.player == null or not _materials():
+	if not _materials():
 		return
 	var at := WorldData.chunk_key(floori(game.player.position.x / CELL), floori(game.player.position.z / CELL))
 	while _work(at):

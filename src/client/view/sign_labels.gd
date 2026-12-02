@@ -97,7 +97,7 @@ func _top(e: Dictionary) -> float:
 
 
 func _process(delta: float) -> void:
-	if signs.is_empty() or game.player == null:
+	if signs.is_empty():
 		return
 	_clock += delta
 	if _clock >= LOOK_EVERY:
@@ -118,7 +118,7 @@ func _look() -> void:
 	var p: Vector3 = game.player.position
 	var reach := Placed.SIGN_READ * CELL
 	# A sign's window shows the text itself (and the panels would show over its shade).
-	var open: bool = game.hud != null and game.hud.sign_window != null
+	var open: bool = game.hud.sign_window != null
 	for cell in signs:
 		var one: Dictionary = signs[cell]
 		var d: Vector3 = one.mid - p

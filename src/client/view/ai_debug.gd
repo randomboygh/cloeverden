@@ -168,7 +168,7 @@ func _layer_made() -> Control:
 		_layer = Control.new()
 		_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-		if game != null and game.hud != null:
+		if game != null:
 			game.hud.add_child(_layer)
 			game.hud.move_child(_layer, 0)
 		else:
@@ -184,7 +184,7 @@ func _exit_tree() -> void:
 
 ## Puts the labels over their animals on the screen, whole pixels.
 func _place_labels() -> void:
-	if _layer == null or game.view == null:
+	if _layer == null:
 		return
 	var t := _layer.get_global_transform()
 	for id: int in _labels:

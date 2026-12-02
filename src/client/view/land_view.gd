@@ -50,8 +50,6 @@ func _on_changed() -> void:
 
 
 func _process(_delta: float) -> void:
-	if game.player == null or game.world == null:
-		return
 	var p: Vector3 = game.player.position
 	var at := Vector2i(floori(p.x / CELL) >> 1, floori(p.z / CELL) >> 1)
 	if not _dirty and maxi(absi(at.x - _built_at.x), absi(at.y - _built_at.y)) < REBUILD:
