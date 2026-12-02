@@ -218,7 +218,7 @@ func set_first_person(on: bool) -> void:
 	if game.chunks != null:
 		# The fog over chunks not built lies on the ground as seen from above; the
 		# first-person view has its own fog with the distance (Sky).
-		game.chunks.set_haze(not on and game.settings.values.edge_mist)
+		game.chunks.set_haze(not on and game.settings.value("edge_mist"))
 	game.player.look_way = PixelView.up if on else Vector2.ZERO
 	if crosshair != null:
 		crosshair.visible = on
@@ -253,8 +253,8 @@ func look_at_player() -> void:
 	if first_person:
 		PixelView.set_first_person(look_yaw)
 		return
-	turn_steps = posmod(int(game.settings.values.camera_turn), TURNS)
-	tilt_steps = clampi(int(game.settings.values.camera_tilt), -LOWER, STEEPER)
+	turn_steps = posmod(int(game.settings.value("camera_turn")), TURNS)
+	tilt_steps = clampi(int(game.settings.value("camera_tilt")), -LOWER, STEEPER)
 	turn = turn_steps * TURN_STEP
 	tilt = tilt_steps * TILT_STEP
 	PixelView.set_view(turn, tilt)
@@ -462,7 +462,7 @@ func _tire(delta: float) -> void:
 	if grade_mat != null and (absf(sway - _sway_set) > 0.002 or (sway == 0.0 and _sway_set > 0.0)):
 		_sway_set = sway
 		grade_mat.set_shader_parameter("sway", sway)
-	var asleep: bool = game.character != null and game.character.vitals.asleep and not game.character.is_dead()
+	var asleep: bool = game.character != null and game.character.asleep() and not game.character.is_dead()
 	dream = move_toward(dream, 1.0 if asleep else 0.0, delta / (DREAM_IN if asleep else DREAM_OUT))
 	if grade_mat != null and (absf(dream - _dream_set) > 0.002 or (dream == 0.0 and _dream_set > 0.0)):
 		_dream_set = dream
@@ -663,7 +663,7 @@ func update(delta: float) -> void:
 	container.position = container.position.round()
 	# The drops and snow on the screen keep to the screen, not to the gliding picture.
 	grade_mat.set_shader_parameter("screen_shift", container.position / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.values.crt != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0:
+	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
@@ -681,7 +681,7 @@ func _first_person_frame(player) -> void:
 		crosshair.size = game.get_viewport().get_visible_rect().size
 		crosshair.queue_redraw()
 	grade_mat.set_shader_parameter("screen_shift", container.position / view_scale + Vector2.ONE * PixelView.MARGIN)
-	if game.settings.values.crt != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0:
+	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
@@ -709,3 +709,35 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 func shake(pixels: float) -> void:
 	_shake = maxf(pixels, _shake if _shake_left > 0.0 else 0.0)
 	_shake_left = SHAKE_TIME
+
+
+# --- What the other modules ask of the view's parts (UI-4) --------------------------------
+
+## The sound hears in 3D through the world's image (the listener's viewport).
+func listen_3d() -> void:
+	viewport.audio_listener_enable_3d = true
+
+
+## The camera's turn (its basis), for the ear that turns with it.
+func camera_basis() -> Basis:
+	return camera.global_transform.basis
+
+
+## Where the world's image stands on the screen (its container's corner).
+func image_origin() -> Vector2:
+	return container.global_position
+
+
+## A parameter of the colour grading's material (its shader).
+func set_grade(name: String, v: Variant) -> void:
+	grade_mat.set_shader_parameter(name, v)
+
+
+## The world image's antialiasing.
+func msaa() -> Viewport.MSAA:
+	return viewport.msaa_3d
+
+
+## The world's image as a texture (for the CRT filter).
+func image_texture() -> Texture2D:
+	return viewport.get_texture()

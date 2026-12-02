@@ -27,7 +27,8 @@ func clear_land() -> void:
 	if game.host == null:
 		game.character.say("[territory_can_be_cleared_only]")
 		return
-	var n: int = game.session.territory.clear_painted()
+	var territory = game.session.territory
+	var n: int = territory.clear_painted()
 	game.hud.toast(Lang.line("[marking_removed_plots]", [n]) if n > 0 else "[no_marking]")
 
 
@@ -81,7 +82,7 @@ func host_with_bot() -> void:
 	if not can_host() or game.link.join_url != "" or game.save.store == null:
 		return
 	game.save.flush()
-	game.link.host_server({"world": game.save.store.dir, "seed_value": int(game.world_seed),
+	game.link.host_server({"world": game.save.world_dir(), "seed_value": int(game.world_seed),
 		"settings": game.world_options, "bots": 1,
 		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"})
 
@@ -130,7 +131,7 @@ func reset_test_world(options := {}) -> void:
 	var same := int(options.get("slopes", 0)) == int(game.world_options.get("slopes", 0))
 	if in_test_world() and same and game.save.store != null:
 		game.save.active = false
-		game.save.store.erase()
+		game.save.erase_world()
 		WorldStore.write_current(WorldStore.TEST_SEED, game.world_options)
 		game.restart()
 	else:

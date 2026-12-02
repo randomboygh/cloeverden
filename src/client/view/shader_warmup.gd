@@ -80,7 +80,7 @@ func _init(g) -> void:
 ## fire's, and with the nearest fire's real shadow too where the fire shadows setting
 ## gives one (Effects.shadows).
 func wanted() -> Array:
-	var shadow: bool = game.sky.sun.shadow_enabled
+	var shadow: bool = game.sky.sun_shadows()
 	var mixes: Array = [[shadow, true, 0, false], [shadow, false, 0, false]]
 	if game.effects.shadows:
 		var casters: int = Effects.MIXED_CASTERS if game.effects.player_only else Effects.FIRE_CASTERS
@@ -98,7 +98,7 @@ func start() -> void:
 	_build()
 	_mix(ahead[0])
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	game.hud.perf.mark("warm-up")
+	game.perf.mark("warm-up")
 	_say()
 	if one_by_one:
 		for copy in copies:
@@ -112,9 +112,9 @@ func _build() -> void:
 	viewport = SubViewport.new()
 	viewport.size = Vector2i(64, 64)
 	viewport.own_world_3d = true
-	viewport.msaa_3d = game.view.viewport.msaa_3d
+	viewport.msaa_3d = game.view.msaa()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	game.view.world_root.add_child(viewport)
+	game.world_root.add_child(viewport)
 	var kinds := {}
 	_collect(game.view.world_root, kinds)
 	# What may not be around yet: the ground's, water's and the low things' material on a
@@ -239,8 +239,9 @@ func _build() -> void:
 	camera.look_at_from_position(middle + Vector3(0.0, 100.0, 0.01), middle)
 	camera.current = true
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = game.sky.sun.shadow_enabled
-	sun.directional_shadow_mode = game.sky.sun.directional_shadow_mode
+	var sky_sun: DirectionalLight3D = game.sky.sun
+	sun.shadow_enabled = sky_sun.shadow_enabled
+	sun.directional_shadow_mode = sky_sun.directional_shadow_mode
 	viewport.add_child(sun)
 	sun.look_at_from_position(middle + Vector3(1.0, 10.0, 1.0), middle)
 	lamp = _light(middle + Vector3(-2.0, 3.0, 0.0))
@@ -358,7 +359,7 @@ func step() -> bool:
 		return false
 	# The freeze log names these frames: their shaders are the warm-up's own, built
 	# behind the loading screen (a phone's log showed them as if missed, 2026-11-15).
-	game.hud.perf.mark("warm-up")
+	game.perf.mark("warm-up")
 	if one_by_one:
 		copies[ahead_kind].visible = false
 		if ahead_kind + 1 < copies.size():
@@ -409,7 +410,7 @@ func update() -> void:
 	copies[next_kind].visible = true
 	next_kind += 1
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	game.hud.perf.mark("warm-up")
+	game.perf.mark("warm-up")
 
 
 ## Prints the mix about to be drawn ahead: a phone app that crashes while the shaders are

@@ -25,7 +25,8 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
-	game.character.skills.leveled.connect(_on_leveled)
+	var skills = game.character.skills
+	skills.leveled.connect(_on_leveled)
 
 
 func _on_leveled(id: String, level: int) -> void:
@@ -45,7 +46,7 @@ func _on_leveled(id: String, level: int) -> void:
 	if now - _last < AGAIN:
 		return
 	_last = now
-	game.hud.feedback.glow(GOLD, GLOW_FADE)
+	game.hud.glow(GOLD, GLOW_FADE)
 	if game.effects != null and game.player != null:
 		game.effects.level_sparks(game.player.position)
 	game.sound.play("level_up", Vector3.INF, 0.8, 1.0, "UI")

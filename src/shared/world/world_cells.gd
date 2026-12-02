@@ -1141,3 +1141,30 @@ func take_cracks(key: Vector2i, flat: PackedInt32Array) -> void:
 		var cell := Vector3i(flat[i], flat[i + 1], flat[i + 2])
 		if chunk_key(cell.x, cell.z) == key:
 			crack(cell, -1)
+
+
+# --- Lookups for the client's modules (UI-4: one step, not the dictionaries) --------------
+
+## The tree species whose trunk stands in column `col` (Vector2i(x, z)), -1 for none.
+func tree_at(col: Vector2i) -> int:
+	return trees.get(col, -1)
+
+
+## The trunks' columns in chunk `key` (`tree_chunks`), empty for none.
+func trees_in(key: Vector2i) -> Dictionary:
+	return tree_chunks.get(key, {})
+
+
+## The things lying on the ground in chunk `key` (`drops`), empty for none.
+func drops_at(key: Vector2i) -> Array:
+	return drops.get(key, [])
+
+
+## Whether a ladder stands in cell `c`.
+func has_ladder(c: Vector3i) -> bool:
+	return ladders.has(c)
+
+
+## Forgets the cracks of chunk `key` (whole until the cracks the server sends after it).
+func forget_cracks(key: Vector2i) -> void:
+	cracks.erase(key)

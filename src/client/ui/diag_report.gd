@@ -280,7 +280,7 @@ func _system() -> Array:
 			roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 			roundi(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 			roundi(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
-			roundi(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0), game.hud.perf.chunks],
+			roundi(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0), game.perf.chunks],
 	]
 	if OS.has_feature("web"):
 		out.append("Browser: %s; draws with %s%s" % [_browser(), GlWatch.renderer(),
@@ -302,9 +302,10 @@ func _system() -> Array:
 ## The settings of `keys` there are: "pixel_scale 2, shadows true, …".
 func _picked(keys: Array) -> String:
 	var out := []
+	var values: Dictionary = game.settings.values
 	for k: String in keys:
-		if game.settings.values.has(k):
-			out.append("%s %s" % [k, game.settings.values[k]])
+		if values.has(k):
+			out.append("%s %s" % [k, values[k]])
 	return ", ".join(out)
 
 

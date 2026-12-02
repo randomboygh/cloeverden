@@ -54,6 +54,8 @@ func _ready() -> void:
 	LastLog.begin()
 	var info := Protocol.build_info()
 	Journal.begin("client", "%s %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?")])
+	perf = PerfPanel.new()
+	perf.visible = false
 	link.start_hosting()
 	link.read_join()
 	controls = Controls.new(self)
@@ -148,7 +150,6 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	# The frame before is over: the statistics take its time and what its parts took.
-	var perf = hud.perf
 	perf.add_frame(delta)
 	# Taken before the poll, so the part «сеть» holds what the copies took of it.
 	var t := Time.get_ticks_usec()
@@ -177,10 +178,10 @@ func _process(delta: float) -> void:
 		chunks.load_steps = menu != null and menu.is_open
 		if chunks.near_pending == 0 if chunks.load_steps else chunks.build_near(40):
 			hud.set_loading("")
-			hud.perf.world_ms = Time.get_ticks_msec() - start_ms
+			perf.world_ms = Time.get_ticks_msec() - start_ms
 			# Freezes while the world was being built are not the game's.
-			hud.perf.reset()
-			hud.perf.chunks = chunks.near_total
+			perf.reset()
+			perf.chunks = chunks.near_total
 			if not save.player_placed:
 				# The ground is known now: the exact spawn, on level grass.
 				var spawn: Vector3i = WorldGen.find_spawn(world, Vector3i((player.position / CELL).floor()))
@@ -303,7 +304,7 @@ func _process(delta: float) -> void:
 	if warmup != null:
 		if warmup.step():
 			warmup = null
-			hud.perf.warmed_up()
+			perf.warmed_up()
 			hud.set_loading("")
 		elif menu == null:
 			# Only without a menu (tests, tools): the loading screen says it itself.

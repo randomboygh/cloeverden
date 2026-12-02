@@ -278,6 +278,38 @@ func is_dead() -> bool:
 	return not death.is_empty()
 
 
+
+# --- What the client's modules ask of the character (UI-4: one step, not its parts) -------
+
+## How many of `id` the bag holds (Inventory.count).
+func count(id: String) -> int:
+	return inventory.count(id)
+
+
+## The bag's slots (Inventory.slots): read, never changed by the caller.
+func slots() -> Array:
+	return inventory.slots
+
+
+## Whether the character sleeps (Vitals.asleep).
+func asleep() -> bool:
+	return vitals.asleep
+
+
+## Whether the body may fall asleep (Vitals.sleepy).
+func sleepy() -> bool:
+	return vitals.sleepy()
+
+
+## Whether a fishing line is cast (`line`).
+func line_cast() -> bool:
+	return line.is_finite()
+
+
+## Whether the character has a home to come back to (`home`).
+func has_home() -> bool:
+	return home.is_finite()
+
 # --- What the rules ask of the one who acts (GAME-4) ---------------------------------
 # The owner (server Player, client Character) fills these in; the rules call them with no guard.
 

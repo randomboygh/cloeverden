@@ -1071,3 +1071,9 @@ func _lift(b: Body) -> void:
 func _on_stepped(_a, at: Vector3, dir: Vector2, left: bool, size: float) -> void:
 	if tracks != null:
 		tracks.leave(at, dir, left, false, size)
+
+
+
+## The look of animal kind `kind` (`looks`), null before one is made.
+func look_of(kind) -> Variant:
+	return looks.get(kind)

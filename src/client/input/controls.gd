@@ -219,7 +219,8 @@ func unhandled_input(event: InputEvent) -> void:
 			# audit UI-5), so a stray key does not turn a player's season or clock.
 			"next_season":
 				if _playtest_keys() and game.session != null:
-					game.session.clock.next_season()
+					var world_clock = game.session.clock
+					world_clock.next_season()
 			"rain":
 				if _playtest_keys():
 					game.settings.set_raining(not game.clock.raining)
@@ -228,7 +229,7 @@ func unhandled_input(event: InputEvent) -> void:
 					var s = game.settings
 					s.set_time_boost(1.0 if s.time_boost > 1.0 else s.FAST_FORWARD)
 			"shadows":
-				game.settings.set_value("shadows", not game.settings.values.shadows)
+				game.settings.set_value("shadows", not game.settings.value("shadows"))
 			"help":
 				game.settings.set_value("show_help", not show_help)
 	elif event is InputEventMouseMotion:
@@ -274,11 +275,11 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	if touch and game.settings.debug_tips:
 		game.hud.show_tip(pos, _tip_text(pos), true)
 		_touch_tip_clock = TOUCH_TIP_TIME
-	if game.others != null and not game.others.people.is_empty():
+	if game.others != null and game.others.anyone():
 		var ray := _ray(pos)
 		var person: Array = game.others.person_at(ray[0] * CELL, ray[1])
 		if not person.is_empty():
-			game.hud.person.show_person(person[0], person[1], pos)
+			game.hud.show_person(person[0], person[1], pos)
 			return
 	if game.settings.ai_debug and game.ai_debug != null:
 		# The AI's debug: a tap on an animal chooses it (AiDebug.pick), the hands do nothing.
@@ -486,12 +487,12 @@ func use_of(hand := -1) -> String:
 ## then the hand in use; a tool the bag holds one of leaves the other hand.
 func put_in_hand(id: String, hand := -1, say := true) -> void:
 	var h := active if hand < 0 else hand
-	if id != "" and hands[1 - h] == id and _kept_in_hand(id) and game.character.inventory.count(id) < 2:
+	if id != "" and hands[1 - h] == id and _kept_in_hand(id) and game.character.count(id) < 2:
 		hands[1 - h] = ""
 	hands[h] = id
 	active = h
 	game.hud.refresh_hands()
-	game.hud.bag.refresh()
+	game.hud.refresh_bag()
 	if say:
 		game.hud.toast(Lang.line("%s: %s", ["[left_hand]" if h == 0 else "[right_hand]", Items.title(id) if id != "" else "[empty_n2]"]))
 
@@ -504,7 +505,7 @@ func hold(id: String) -> void:
 ## Takes what lies in slot `i` of the hotbar (the bag's first row) into the hand in
 ## use; an empty slot empties the hand.
 func select_slot(i: int) -> void:
-	var s = game.character.inventory.slots[i]
+	var s = game.character.slots()[i]
 	var id: String = s[0] if s != null else ""
 	if BuildMode.builds_with(id):
 		game.build.enter(id)
@@ -517,7 +518,7 @@ func select_slot(i: int) -> void:
 
 ## The hotbar slot holding what the hand in use holds, -1 for none.
 func _slot_index() -> int:
-	var slots: Array = game.character.inventory.slots
+	var slots: Array = game.character.slots()
 	for i in Inventory.HOTBAR:
 		if slots[i] != null and slots[i][0] == held():
 			return i
@@ -544,7 +545,7 @@ func _check_hands() -> void:
 ## The next tool or light in the bag into the hand in use, after the last one nothing again.
 func cycle_tool() -> void:
 	var ids: Array = [""]
-	for s in game.character.inventory.slots:
+	for s in game.character.slots():
 		if s != null and _kept_in_hand(s[0]) and not ids.has(s[0]):
 			ids.append(s[0])
 	var at := ids.find(held())
@@ -650,7 +651,7 @@ func action_name() -> String:
 		"rod":
 			if game.character.bite:
 				return "[hook]"
-			return "[reel_in]" if game.character.line.is_finite() else "[cast]"
+			return "[reel_in]" if game.character.line_cast() else "[cast]"
 		"spear":
 			return "[throw]"
 		"bow", "sling":
@@ -669,7 +670,7 @@ var _label_clock := 0.0
 func _eat_held() -> void:
 	if _cooldown > 0.0:
 		return
-	var slots: Array = game.character.inventory.slots
+	var slots: Array = game.character.slots()
 	for i in slots.size():
 		if slots[i] != null and slots[i][0] == held():
 			game.net.request(Protocol.EAT, [i]).then(_ate)
@@ -686,14 +687,13 @@ func jump() -> bool:
 
 ## The chat's field or a sign's has the keys: they do not walk, jump or work.
 func _typing() -> bool:
-	return game.hud != null and (game.hud.chat != null and game.hud.chat.typing
-		or game.hud.sign_window != null and game.hud.sign_window.typing())
+	return game.hud != null and game.hud.typing()
 
 
 func read_move() -> Vector2:
 	var v := Vector2.ZERO
 	if _typing():
-		return PixelView.world_dir(game.hud.stick.value if touch else v)
+		return PixelView.world_dir(game.hud.stick_value() if touch else v)
 	if Keys.held("walk_left"):
 		v.x -= 1.0
 	if Keys.held("walk_right"):
@@ -703,7 +703,7 @@ func read_move() -> Vector2:
 	if Keys.held("walk_down"):
 		v.y += 1.0
 	if touch:
-		v += game.hud.stick.value
+		v += game.hud.stick_value()
 	# The keys and the stick push the way they point on the screen, however the
 	# camera is turned.
 	return PixelView.world_dir(v)
@@ -721,7 +721,11 @@ func step() -> Vector2i:
 	return Tools.step_of(Vector2(-sin(turn), cos(turn)))
 
 
-## The view ray through a screen point, in cells: [origin, direction].
+## The view ray through a screen point, in cells: [origin, direction] (for the build mode too).
+func ray(screen_pos: Vector2) -> Array:
+	return _ray(screen_pos)
+
+
 func _ray(screen_pos: Vector2) -> Array:
 	var view = game.view
 	var vp_pos: Vector2 = (screen_pos - view.container.global_position) / view.view_scale
@@ -917,7 +921,7 @@ func ghost_at(pos: Vector2) -> Variant:
 ## enters by as the normal.
 func pick_planned(pos: Vector2) -> Dictionary:
 	var hit := pick(pos)
-	if game.plans.cells.is_empty():
+	if game.plans.cell_count() == 0:
 		return hit
 	var ray := _ray(pos)
 	var o: Vector3 = ray[0]
@@ -939,7 +943,7 @@ func pick_planned(pos: Vector2) -> Dictionary:
 ## The ghost thing of the blueprint (Plans.things) under screen point `pos`: one of its cells
 ## the ray enters before (or in) the cell the view meets there, not above the cut; {} for none.
 func ghost_thing_at(pos: Vector2) -> Dictionary:
-	if game.plans.things.is_empty():
+	if game.plans.no_things():
 		return {}
 	var ray := _ray(pos)
 	var o: Vector3 = ray[0]
@@ -1069,7 +1073,7 @@ func _did(done: Variant) -> bool:
 				Vibration.play(game, "block", done.time * STRIKE)
 			# A tree shudders and drops a few leaves as the axe meets its trunk.
 			if done.stuff == Mat.LOG and not done.has("placed") and game.effects.trees != null:
-				game.effects.trees.hit(done.at, done.time * STRIKE, game.player.position)
+				game.effects.tree_hit(done.at, done.time * STRIKE, game.player.position)
 		# A tree felled thuds down a moment after the last blow; a fish out, a crop in.
 		if done.get("felled", false):
 			Vibration.play(game, "tree", done.time * STRIKE + TREE_DOWN)

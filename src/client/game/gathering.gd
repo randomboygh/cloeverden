@@ -106,10 +106,7 @@ func target_at(screen_pos: Vector2) -> Dictionary:
 ## True when someone (another player, as their PEOPLE entry says) sits near vessel `id`.
 func _sat_in(id: int) -> bool:
 	var at: Vector3 = game.boats.vessels[id].at
-	for one in game.others.people.values():
-		if one.figure.riding != "" and one.figure.position.distance_to(at) < CELL:
-			return true
-	return false
+	return game.others.riding_near(at, CELL)
 
 
 ## Distance on the world image between world point `p` and image point `vp_pos`.
@@ -179,8 +176,9 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb]", [title, "[draw_water_n2]"])
 		if Placed.is_catcher(e):
 			var held: String = game.character.held()
+			var bag = game.character.inventory
 			return Lang.f("[lmb]", [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]),
-				"[fill_n2]" if held != "" and not game.character.inventory.vessel_for(held, true).is_empty() else "[drink_n2]"])
+				"[fill_n2]" if held != "" and not bag.vessel_for(held, true).is_empty() else "[drink_n2]"])
 		return Lang.f("[lmb_craft]", [title])
 	if target.has("vessel"):
 		return Lang.f("[lmb_pick_up_into_bag]", [Lang.t(Items.title(game.boats.vessels[target.vessel].item))])

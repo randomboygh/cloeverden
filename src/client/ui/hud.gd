@@ -96,7 +96,7 @@ func _build_left() -> void:
 	_left.add_child(vitals)
 	vitals.mouse_filter = Control.MOUSE_FILTER_STOP
 	# Over the whole top of the interface, which moves down under it.
-	perf = PerfPanel.new()
+	perf = game.perf if game != null and game.get("perf") != null else PerfPanel.new()
 	perf.visible = false
 	add_child(perf)
 	perf.resized.connect(_place_top)
@@ -123,14 +123,14 @@ func _build_top() -> void:
 	_top.add_theme_constant_override("separation", 6)
 	add_child(_top)
 	_stats_button = _icon_button(_top, "chart", "[statistics]", toggle_stats)
-	_stats_button.visible = game.settings.values.stats_button
+	_stats_button.visible = game.settings.value("stats_button")
 	_test_button = _icon_button(_top, "flask", "[testing]", toggle_test)
 	_test_button.visible = game.settings.testing_unlocked
 	_chat_button = _icon_button(_top, "chat", "[chat_key]", func() -> void: chat.toggle())
 	Keys.tip(_chat_button, "[chat_key]", "chat")
 	_gesture_button = _icon_button(_top, "gesture", "[gestures_key]", toggle_gestures)
 	Keys.tip(_gesture_button, "[gestures_key]", "gestures")
-	_chat_button.visible = social(game.settings.values.solo_social)
+	_chat_button.visible = social(game.settings.value("solo_social"))
 	_gesture_button.visible = _chat_button.visible
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
@@ -512,9 +512,10 @@ func update_state(all := false) -> void:
 	_state_delta = 0.0
 	# The state stays in sight while the bag is open, by the food it may be eaten from.
 	vitals.pinned = bag.visible
-	vitals.update(game.character.vitals, passed, game.character.inventory.overloaded())
+	var own = game.character.inventory
+	vitals.update(game.character.vitals, passed, own.overloaded())
 	# The moon is bright when the body would sleep.
-	_sleep_button.modulate = Color.WHITE if game.character.vitals.energy < game.character.vitals.SLEEP_BELOW else Color(1, 1, 1, 0.4)
+	_sleep_button.modulate = Color.WHITE if game.character.sleepy() else Color(1, 1, 1, 0.4)
 	if bag.visible:
 		bag.refresh_state()
 	minimap.set_player(Vector2i(floori(game.player.position.x / game.CELL), floori(game.player.position.z / game.CELL)))
@@ -553,3 +554,40 @@ func update_state(all := false) -> void:
 	if _level_ink != ink:
 		_level_ink = ink
 		_level_text.add_theme_color_override("font_color", ink)
+
+
+# --- What the other modules ask of the HUD's parts (UI-4: one step, not the parts) ---------
+
+## A line of the chat heard (ChatBox.hear).
+func hear(id: int, who: String, text: String, team := false) -> void:
+	chat.hear(id, who, text, team)
+
+
+## The screen's edge glows `color`, fading over `fade` s (BodyFeedback.glow).
+func glow(color: Color, fade: float) -> void:
+	feedback.glow(color, fade)
+
+
+## Whether the bag's window is open.
+func bag_open() -> bool:
+	return bag != null and bag.visible
+
+
+## Shows the bag's window anew (InventoryWindow.refresh).
+func refresh_bag() -> void:
+	bag.refresh()
+
+
+## The card of another player at a screen point (PersonCard.show_person).
+func show_person(id: int, name: String, screen_pos: Vector2) -> void:
+	person.show_person(id, name, screen_pos)
+
+
+## Whether the chat's field or a sign's has the keys.
+func typing() -> bool:
+	return chat != null and chat.typing or sign_window != null and sign_window.typing()
+
+
+## Where the touch stick points (zero when untouched).
+func stick_value() -> Vector2:
+	return stick.value if stick != null else Vector2.ZERO

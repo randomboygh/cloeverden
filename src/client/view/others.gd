@@ -145,7 +145,7 @@ func _exit_tree() -> void:
 ## own id (the server's welcome) or -1 (single player) is the player themself.
 func speak(id: int, text: String) -> void:
 	var one: Dictionary = people.get(id, {})
-	if id == -1 or game != null and game.link != null and id == int(game.link.welcome.get("id", -2)):
+	if id == -1 or game != null and game.link != null and id == game.link.my_id(-2):
 		if _own.is_empty():
 			_own = _make_line()
 		one = _own
@@ -344,7 +344,7 @@ func _process(delta: float) -> void:
 				f.work(str(e[9]), float(e[10]), e[12] if e[12] is Vector3 else Vector3.INF)
 				# Their axe on a tree: it shudders and drops leaves as the blade meets it.
 				if str(e[9]) == "chop" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
-					game.effects.trees.hit(e[12], float(e[10]) * TreeHits.STRIKE, at)
+					game.effects.tree_hit(e[12], float(e[10]) * TreeHits.STRIKE, at)
 				# Their blow at an animal: it flinches as the weapon meets it.
 				if e[12] is Vector3 and game.creatures != null:
 					game.creatures.struck_at(e[12], float(e[10]) * TreeHits.STRIKE, at)
@@ -456,3 +456,23 @@ func _light_hands(delta: float) -> void:
 			torch.omni_range = reach
 		var dark: float = game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
 		torch.light_energy = SkyView.TORCH_ENERGY * one.flicker * dark
+
+
+# --- What the other modules ask of the people shown (UI-4) -------------------------------
+
+## Whether any other player is shown.
+func anyone() -> bool:
+	return not people.is_empty()
+
+
+## The name shown over player `id`, "" when they are not shown.
+func name_of(id: int) -> String:
+	return people[id].label.text if people.has(id) else ""
+
+
+## Whether another player rides something within `within` of `at`.
+func riding_near(at: Vector3, within: float) -> bool:
+	for one in people.values():
+		if one.figure.riding != "" and one.figure.position.distance_to(at) < within:
+			return true
+	return false

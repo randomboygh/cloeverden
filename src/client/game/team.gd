@@ -77,7 +77,7 @@ func has_team() -> bool:
 
 ## True when the player leads their team.
 func leads() -> bool:
-	return has_team() and int(view.get("lead", -1)) == int(game.link.welcome.get("id", -2))
+	return has_team() and int(view.get("lead", -1)) == game.link.my_id(-2)
 
 
 func invite(id: int) -> void:
@@ -106,3 +106,14 @@ func rename(name: String) -> void:
 
 func say(text: String) -> void:
 	game.net.request(Protocol.TEAM_CHAT, [text])
+
+
+
+## How many teams ask this player in (`invites`).
+func invite_count() -> int:
+	return invites.size()
+
+
+## The team's members ([id, name, ...] each), empty without a team.
+func members() -> Array:
+	return view.get("members", [])

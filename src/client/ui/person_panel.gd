@@ -124,7 +124,8 @@ func _ready() -> void:
 		bar.draw.connect(_draw_bar.bind(bar, sk))
 		_grid.add_child(bar)
 		_bars.append(bar)
-	game.character.skills.changed.connect(_on_skills)
+	var skills = game.character.skills
+	skills.changed.connect(_on_skills)
 	set_wide(false)
 	set_slot(slot)
 

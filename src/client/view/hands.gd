@@ -26,8 +26,9 @@ func update() -> void:
 	var left: String = c.hands[0]
 	var right: String = c.hands[1]
 	var active := "left" if c.active == 0 else "right"
-	var gear: Dictionary = game.character.inventory.gear
-	var dyes: Dictionary = game.character.inventory.gear_dye
+	var bag = game.character.inventory
+	var gear: Dictionary = bag.gear
+	var dyes: Dictionary = bag.gear_dye
 	var looks: Dictionary = game.character.looks
 	var key := "%s|%s|%s|%s|%s|%s" % [left, right, active, gear, looks, dyes]
 	if key == _shown:

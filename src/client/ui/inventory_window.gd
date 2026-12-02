@@ -297,7 +297,7 @@ func _build_bag(tabs: VBoxContainer) -> void:
 	# Between the bag and a chest, and between chests, a little more than between slots.
 	_list.add_theme_constant_override("separation", CHEST_GAP)
 	_scroll.add_child(_list)
-	_grid = _slot_grid(_list, game.character.inventory.slots.size(), _slots, _tap.bind(-1))
+	_grid = _slot_grid(_list, game.character.slots().size(), _slots, _tap.bind(-1))
 
 
 ## The panel under every tab: the chosen stack, its facts and what can be done with it.
@@ -631,7 +631,7 @@ func _show_land_tab() -> void:
 
 ## The tab «Команда» shows only on a server (teams are a server's: ServerLink.welcome).
 func _show_team_tab() -> void:
-	_team_tab.visible = not game.link.welcome.is_empty()
+	_team_tab.visible = game.link.welcomed()
 
 
 func open() -> void:

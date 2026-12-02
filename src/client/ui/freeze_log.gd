@@ -61,7 +61,7 @@ func _on_season(_season: int) -> void:
 
 
 func _mark(what: String) -> void:
-	game.hud.perf.mark(what)
+	game.perf.mark(what)
 
 
 ## Marks what changed in this frame that the rules do not tell of; called every frame.
@@ -73,7 +73,7 @@ func update() -> void:
 	if torch != _torch:
 		_mark("torch" if torch else "torch out")
 	_torch = torch
-	var sun: bool = game.sky.sun.light_energy > 0.0
+	var sun: bool = game.sky.sun_up()
 	if sun != _sun:
 		_mark("sun" if sun else "no sun")
 	_sun = sun
@@ -98,7 +98,7 @@ func update() -> void:
 	var now := Time.get_ticks_msec()
 	if now - _scene_at >= SCENE_EVERY:
 		_scene_at = now
-		game.hud.perf.scene = scene()
+		game.perf.scene = scene()
 
 
 ## What is around the player, in short: the light of the day, the weather, the season
@@ -118,7 +118,7 @@ func scene() -> String:
 		first.append("winter")
 	groups.append(", ".join(first))
 	var place := []
-	if game.player.body.swimming:
+	if game.player.swimming():
 		place.append("water")
 	if game.chunks.indoor:
 		place.append("roof")
@@ -127,8 +127,7 @@ func scene() -> String:
 	if not place.is_empty():
 		groups.append(", ".join(place))
 	var near := []
-	var lights = game.fire_shadows.material_override.get_shader_parameter("light_count") \
-		if game.fire_shadows != null and game.fire_shadows.material_override != null else null
+	var lights = game.fire_shadows.light_count() if game.fire_shadows != null else null
 	if lights is int and lights > 0:
 		near.append("fires %d" % lights)
 	var shown = game.creatures.get("_shown") if game.creatures != null else null
@@ -159,7 +158,7 @@ func scene() -> String:
 
 ## An ordinary frame and its parts, heading the log.
 func usual_line() -> String:
-	var perf = game.hud.perf
+	var perf = game.perf
 	var u: PackedFloat32Array = perf.usual
 	var told := []
 	for i in 6:
@@ -176,7 +175,7 @@ func usual_line() -> String:
 func lines(key: String) -> Array:
 	var band: Array = BANDS[key]
 	var out := []
-	var kept: Array = game.hud.perf.freeze_log
+	var kept: Array = game.perf.freeze_log
 	var shown := []
 	for i in range(kept.size() - 1, -1, -1):
 		var f: Array = kept[i]
@@ -206,4 +205,5 @@ func lines(key: String) -> Array:
 
 ## Forgets the freezes kept, so the next ones stand alone.
 func clear() -> void:
-	game.hud.perf.freeze_log.clear()
+	var kept: Array = game.perf.freeze_log
+	kept.clear()

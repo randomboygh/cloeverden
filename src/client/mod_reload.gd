@@ -72,7 +72,7 @@ func forget_files() -> void:
 
 
 func _on_event(kind: String, args: Variant, net) -> void:
-	if kind != Protocol.MODS or game.link.welcome.is_empty():
+	if kind != Protocol.MODS or not game.link.welcomed():
 		return
 	if not args is Array or args.size() != 3 or not ModFiles.valid_hash(args[0]) or not args[2] is Array \
 			or args[2].size() > 4096:
@@ -103,8 +103,7 @@ func _too_much() -> void:
 	var why := Lang.line("[the_server_asks_to_download]", ["%.1f" % (f.want / 1048576.0)])
 	Journal.info("mods", "mods: the server's reload asks for %d KB: left the server to ask the player" % (f.want >> 10))
 	game.link.join_error = why
-	if game.link.socket != null:
-		game.link.socket.leave()
+	game.link.leave()
 	if game.hud != null:
 		game.hud.set_loading(why)
 	if game.menu != null:
@@ -150,11 +149,11 @@ func reload() -> void:
 	if game.props != null and game.ready_to_play:
 		game.props.remodel()
 	if game.character != null:
-		game.character.inventory.changed.emit()
-	if game.link.hosted != null and game.link.hosted.server != null:
-		# The server made in this game shares the data read: its rules take it, and its
-		# other players' games the files that changed.
-		game.link.hosted.server.mods_reread()
+		var bag = game.character.inventory
+		bag.changed.emit()
+	# The server made in this game shares the data read: its rules take it, and its
+	# other players' games the files that changed.
+	game.link.reread_host_mods()
 	if game.workshop != null:
 		game.workshop.changed.emit()
 	Journal.info("mods", "mods: read again in %d ms, %d problems" % [Time.get_ticks_msec() - t, problems.size()])

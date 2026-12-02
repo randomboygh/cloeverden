@@ -221,7 +221,8 @@ func _draw_map(l: Control) -> void:
 	if game.player == null:
 		return
 	var centre: Vector2 = Vector2(game.player.position.x, game.player.position.z) / game.CELL
-	game.hud.minimap.draw_ground(l, Rect2(Vector2.ZERO, l.size), centre, MAP_ZOOM)
+	var map = game.hud.minimap
+	map.draw_ground(l, Rect2(Vector2.ZERO, l.size), centre, MAP_ZOOM)
 
 
 ## How far the loading has gone and its words in one strip as tall as a button: an
@@ -362,8 +363,9 @@ func _draw_map_top(l: Control) -> void:
 func _update_loading(delta: float) -> void:
 	if not loading:
 		return
-	if game.player != null and not game.hud.minimap.painted.is_connected(_on_painted):
-		game.hud.minimap.painted.connect(_on_painted)
+	var map = game.hud.minimap if game.hud != null else null
+	if game.player != null and map != null and not map.painted.is_connected(_on_painted):
+		map.painted.connect(_on_painted)
 		_on_painted()
 	_update_strip(delta)
 	_tip_clock -= delta

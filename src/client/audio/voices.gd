@@ -124,4 +124,4 @@ func _say(id: String, pos: Vector3, spec: Dictionary) -> void:
 		volume = clampf(1.0 - (d - reach) / (FAR_REACH - reach), 0.15, 1.0) * 0.6
 	sound.play(id, at, volume, 1.0, "Nature")
 	if _danger(spec) and game.sound.marks != null:
-		game.sound.marks.show_at(pos)
+		game.sound.mark_at(pos)

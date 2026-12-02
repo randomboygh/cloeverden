@@ -362,3 +362,8 @@ func _check_lag() -> void:
 		if not chunk_nodes.has(k) and _screen_score(k, here, half) <= 0.0:
 			lagging = true
 			return
+
+
+## Whether chunk `key` is shown (has its nodes).
+func is_shown(key: Vector2i) -> bool:
+	return chunk_nodes.has(key)

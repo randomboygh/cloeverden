@@ -622,9 +622,9 @@ func _marks_rows() -> Array:
 		marks.append({"place": p[0], "cell": Vector2i(floori(at.x), floori(at.z)),
 			"color": UiStyle.INK, "tip": "[teleport_to_a_respawn_point]"})
 	if game.markers != null:
-		for i in game.markers.list.size():
+		for i in game.markers.count():
 			marks.append({"marker": i})
-	if game.markers == null or game.markers.list.is_empty():
+	if game.markers == null or game.markers.count() == 0:
 		marks.append({"note": Lang.f("[no_markers_put_them_on]", [Keys.names("map")])})
 	return marks
 
@@ -676,9 +676,9 @@ func _debug_rows() -> Array:
 			func() -> int: return s.shadow_map,
 			func(i: int) -> void: s.set_shadow_map(i)],
 		["[statistics]", ["[off]", "[on]"],
-			func() -> int: return int(game.hud.perf.visible),
+			func() -> int: return int(game.perf.visible),
 			func(i: int) -> void:
-				if game.hud.perf.visible != (i == 1):
+				if game.perf.visible != (i == 1):
 					game.hud.toggle_stats()],
 		["[debug_hints]", ["[off]", "[on]"],
 			func() -> int: return int(s.debug_tips),
@@ -947,7 +947,7 @@ func _solo() -> bool:
 ## Whether the day length works: in a game of this device whose clock does not follow
 ## the device's time.
 func _solo_time() -> bool:
-	return _solo() and not game.settings.values.real_time
+	return _solo() and not game.settings.value("real_time")
 
 
 ## Whether the playtest switches work: on a server only with «Читы на сервере» on
@@ -959,7 +959,7 @@ func _may() -> bool:
 ## Whether a playtest switch of the clock works: cheats allowed and the clock not
 ## following the device's time.
 func _may_time() -> bool:
-	return _may() and not game.settings.values.real_time
+	return _may() and not game.settings.value("real_time")
 
 
 ## A row of the volume setting `key`, «выкл» to «100%» in Sound.STEPS steps.
@@ -1010,8 +1010,8 @@ func _cheats_note() -> Array:
 func _server_rows() -> Array:
 	var s = game.settings
 	var joined: bool = game.link.join_url != ""
-	var playtest: bool = joined and game.link.welcome.get("playtest") == true
-	var host: bool = joined and (game.link.hosted != null or game.link.welcome.get("host") == true)
+	var playtest: bool = joined and game.link.welcome_says("playtest")
+	var host: bool = joined and (game.link.hosted != null or game.link.welcome_says("host"))
 	var rows := [_section("server", "[test_server_github]")]
 	if playtest:
 		rows += [

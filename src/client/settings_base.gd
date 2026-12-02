@@ -514,3 +514,9 @@ func _note(text: String) -> void:
 		game.hud.toast(text)
 	else:
 		Journal.info("ui", text)
+
+
+## One setting's value (see DEFAULTS), or `default` when it has none.
+func value(key: String, default: Variant = null) -> Variant:
+	return values.get(key, default)
+

@@ -272,7 +272,7 @@ func choose_world(i: int) -> void:
 ## A world not saved yet, of the seed, settings and mods «Новый мир» has now; `fresh`:
 ## a save of that seed and those settings is made anew in its place.
 func _new_entry(fresh: bool) -> Dictionary:
-	return {"dir": "", "seed": int(game.settings.values.world_seed), "settings": game.settings.world_options(),
+	return {"dir": "", "seed": int(game.settings.value("world_seed")), "settings": game.settings.world_options(),
 		"mods": game.settings.world_mods(), "day": 0, "new": true, "fresh": fresh}
 
 
@@ -397,10 +397,10 @@ func _put(key: String, v: Variant) -> void:
 
 ## While the server runs, what «Настройки» changed takes effect at once (ServerMain.apply_settings).
 func _live() -> void:
-	if running() and game.link.hosted.has_method("apply_settings"):
+	if running():
 		var values := _set.duplicate()
 		values.rules = _rules_shown()
-		game.link.hosted.apply_settings(values)
+		game.link.apply_host_settings(values)
 
 
 ## A row «name ‹ value ›» choosing setting `key` among `options` (the file's value among
@@ -571,7 +571,7 @@ func settings() -> Dictionary:
 		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"}
 	if _worlds.is_empty():
 		out.world = ""
-		out.seed_value = int(game.settings.values.world_seed)
+		out.seed_value = int(game.settings.value("world_seed"))
 		out.settings = game.settings.world_options()
 	else:
 		out.world = str(_worlds[_world].dir)

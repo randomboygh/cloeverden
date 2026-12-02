@@ -318,7 +318,7 @@ func _rain_drops(delta: float, on: bool, clock, indoor: bool) -> void:
 	if view == null:
 		return
 	# Out of the water only after SWIM_LEFT seconds out: a jump in the water is still a swim.
-	if game.player.body != null and game.player.body.swimming:
+	if game.player.swimming():
 		_out_for = 0.0
 	else:
 		_out_for += delta

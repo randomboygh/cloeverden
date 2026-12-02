@@ -345,7 +345,7 @@ func _update_torch(delta: float) -> void:
 	if player.torch_lit:
 		var two: bool = game.character.lights_held().size() > 1
 		reach = PixelView.light_range(Items.get_item(held).light * (TWO_TORCHES if two else 1.0)
-			* (SWIMMING_TORCH if game.character.body.swimming else 1.0))
+			* (SWIMMING_TORCH if game.player.swimming() else 1.0))
 		_flicker_clock -= delta
 		if _flicker_clock <= 0.0:
 			_flicker_clock = 0.09
@@ -635,8 +635,9 @@ func _update_weather(delta: float) -> void:
 	game.water_mat.set_shader_parameter("ice_amount", clock.ice())
 	if game.player != null:
 		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor)
-		game.effects.wisps.world = game.world
-		game.effects.wisps.update(delta, game.view.cam_target, game.player.position, smoothstep(0.6, 0.15, daylight),
+		var wisps = game.effects.wisps
+		wisps.world = game.world
+		wisps.update(delta, game.view.cam_target, game.player.position, smoothstep(0.6, 0.15, daylight),
 			clock.season == Clock.WINTER, game.effects.enabled)
 		for part in [game.effects.air, game.effects.water, game.effects.nature]:
 			if part != null:
@@ -680,7 +681,7 @@ func _update_lightning(delta: float, on: bool) -> void:
 		game.effects.strike(game.view.cam_target, game.player.position.y, flash)
 	if last and game.sound.nature != null:
 		# One thunder a lightning: for its last flicker.
-		game.sound.nature.thunder(flash, struck)
+		game.sound.thunder(flash, struck)
 
 
 ## Whether the night about day `day` at `time_of_day` (from the noon before to the noon
@@ -707,3 +708,15 @@ func _first_person_sky(night: float, cut_on: bool) -> void:
 		return
 	env.background_color = Color(0.56, 0.72, 0.86).lerp(env.background_color, night)
 	env.fog_light_color = env.background_color
+
+
+# --- What the other modules ask of the sun (UI-4) ------------------------------------------
+
+## Whether the sun casts shadows now.
+func sun_shadows() -> bool:
+	return sun.shadow_enabled
+
+
+## Whether the sun shines now (by day).
+func sun_up() -> bool:
+	return sun.light_energy > 0.0

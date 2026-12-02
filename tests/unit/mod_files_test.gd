@@ -502,7 +502,7 @@ func _remove(dir: String) -> void:
 ## joining again agrees to it.
 func _test_big_reload() -> void:
 	var link_script := GDScript.new()
-	link_script.source_code = "extends RefCounted\nstatic var mods_allowed := \"\"\nvar socket\nvar join_error := \"\"\n"
+	link_script.source_code = "extends RefCounted\nstatic var mods_allowed := \"\"\nvar socket\nvar join_error := \"\"\nfunc leave() -> void:\n\tif socket != null:\n\t\tsocket.leave()\n"
 	link_script.reload()
 	var main_script := GDScript.new()
 	main_script.source_code = "extends RefCounted\nvar bot\nvar link\nvar hud\nvar menu\n"

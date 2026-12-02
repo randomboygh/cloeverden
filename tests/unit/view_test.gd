@@ -35,6 +35,9 @@ class FakeSettings:
 class FakeLink:
 	var welcome := {"id": 5}
 
+	func my_id(none := -1) -> int:
+		return int(welcome.get("id", none))
+
 
 class FakeGame:
 	var link := FakeLink.new()

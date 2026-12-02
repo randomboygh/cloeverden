@@ -92,6 +92,14 @@ around the players within a budget, forgetting far chunks); it is run by the ser
 views read the copies (`game.character`, `game.workshop`, `game.placed`, `game.clock`, `game.wildlife`) that
 `src/client/net/mirror.gd` feeds with the protocol's events ([systems/network.md](systems/network.md)).
 
+A module asks a neighbour one step deep: `game.character.count(id)`, `game.settings.value("shadows")`,
+`game.link.my_id()`, `game.hud.typing()`, never through the neighbour's parts (`game.character.inventory.count`,
+`game.hud.chat.typing`) or its private fields (`game.controls._ray`); a neighbour that is asked such a thing gets a
+small function for it (audit UI-4). `tools/lint.py` checks it in `src/client/`: `game.a.b` is the deepest, a
+signal's or a vector's last step aside (`game.land.changed.connect`, `game.player.position.x`). The
+performance panel is Main's own (`game.perf`, made before any module and shown by the HUD), so a module marks
+its work in it from its first frame.
+
 The order of building (`_ready`, then `start_world`): input and settings → sound → saving (choosing a world)
 → `Mods.activate` (the world's set of bundles) → camera, the chunk streamer, sky, clock, real weather →
 things on cells, character, gathering, hands, workshop, markers → interface and menus → the generator

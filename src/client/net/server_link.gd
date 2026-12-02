@@ -448,3 +448,38 @@ func _show_mods_taken() -> void:
 ## `bytes` as megabytes with one digit after the point.
 static func _mb(bytes: int) -> String:
 	return "%.1f" % (bytes / 1048576.0)
+
+
+# --- What the other modules ask of the server's welcome and the server made here (UI-4) ---
+
+## This player's id on the server, `none` before a welcome.
+func my_id(none := -1) -> int:
+	return int(welcome.get("id", none))
+
+
+## Whether a server welcomed this game (a server's world, not one of this device).
+func welcomed() -> bool:
+	return not welcome.is_empty()
+
+
+## Whether the welcome says `key` (the server's "playtest", "host").
+func welcome_says(key: String) -> bool:
+	return welcome.get(key) == true
+
+
+## Leaves the server: the socket is closed by this side.
+func leave() -> void:
+	if socket != null:
+		socket.leave()
+
+
+## «Настройки» of the server made here, changed while it runs (ServerMain.apply_settings).
+func apply_host_settings(values: Dictionary) -> void:
+	if hosted != null and hosted.has_method("apply_settings"):
+		hosted.apply_settings(values)
+
+
+## The server made here reads the mods again with this game (Server.mods_reread).
+func reread_host_mods() -> void:
+	if hosted != null and hosted.server != null:
+		hosted.server.mods_reread()

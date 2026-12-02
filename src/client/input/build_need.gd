@@ -7,7 +7,7 @@ extends "res://src/client/input/build_palette.gd"
 func toggle_auto() -> void:
 	if auto:
 		auto = false
-	elif game.plans.cells.size() == game.farm.marks() and game.plans.things.is_empty():
+	elif game.plans.cell_count() == game.farm.marks() and game.plans.no_things():
 		game.character.nag("plan_none", "[no_blueprint_draw_one_on]")
 	elif not _has_blocks():
 		game.character.nag("no_block", "[no_blocks_in_the_bag]")
@@ -27,7 +27,7 @@ func need() -> Dictionary:
 func short_of(id: String) -> bool:
 	if game.rules.free_build and not Items.is_interior(id):
 		return false
-	return int(_need.get(id, 0)) > int(_have.get(id, game.character.inventory.count(id)))
+	return int(_need.get(id, 0)) > int(_have.get(id, game.character.count(id)))
 
 ## The world materials of the ghost blocks the bag has too little of (short_of), for
 ## PlanBlocks to tint; none out of the mode.
@@ -68,7 +68,7 @@ func _count_need(delta: float) -> void:
 	var now := count_need(game.plans, game.player.position / Plans.CELL)
 	var have := {}
 	for id: String in now:
-		have[id] = game.character.inventory.count(id)
+		have[id] = game.character.count(id)
 	if now != _need or have != _have:
 		_need = now
 		_have = have
@@ -104,10 +104,10 @@ func _has_blocks() -> bool:
 		if inv.count(t.item) > 0:
 			return true
 	if game.rules.free_build:
-		return game.plans.cells.size() > game.farm.marks()
+		return game.plans.cell_count() > game.farm.marks()
 	var seen := {}
 	for c: Vector3i in game.plans.cells:
-		var item: String = game.plans.cells[c]
+		var item: String = game.plans.planned_at(c)
 		if item == Plans.CUT:
 			return true
 		if Plans.is_mark(item):

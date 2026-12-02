@@ -56,6 +56,7 @@ const CreaturesScript := preload("res://src/client/game/creatures.gd")
 const IceViewScript := preload("res://src/client/view/ice_view.gd")
 const AiDebugScript := preload("res://src/client/view/ai_debug.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
+const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
@@ -123,6 +124,9 @@ var sun_rays
 var tracks
 var roof: RoofMap
 var hud
+## The performance panel (PerfPanel): Main makes it before any module, so every module may
+## mark its work in it from its first frame; the HUD shows it.
+var perf
 ## The hidden view that builds the shaders before they are needed (see shader_warmup.gd):
 ## `shaders` for the whole game, `warmup` the same while it builds them ahead, behind the
 ## loading screen.

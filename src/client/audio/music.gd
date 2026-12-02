@@ -211,7 +211,7 @@ func _occasion(delta: float) -> String:
 			_menu_heard = true
 			return "day" if clock.daylight() > 0.4 else "night"
 		return ""
-	var gap: float = GAPS[clampi(game.settings.values.music_often, 0, GAPS.size() - 1)] * 60.0
+	var gap: float = GAPS[clampi(game.settings.value("music_often"), 0, GAPS.size() - 1)] * 60.0
 	var sun: float = clock.sun_time()
 	var dawn: bool = _last_time_of_day >= 0.0 and _last_time_of_day < 0.24 and sun >= 0.24
 	_last_time_of_day = sun
@@ -237,4 +237,4 @@ func _occasion(delta: float) -> String:
 
 ## A campfire burns near the player: Nature found it on the same tick, just before.
 func _fire_near() -> bool:
-	return game.sound.nature.fire_d <= FIRE_NEAR
+	return game.sound.fire_distance() <= FIRE_NEAR

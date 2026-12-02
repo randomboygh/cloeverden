@@ -155,7 +155,7 @@ func _show(kind: String, n: int) -> void:
 	if n <= 0:
 		return
 	var strength := 0.6 + 0.4 * minf(n / 15.0, 1.0)
-	if kind == "hurt" and n >= 2 and game.settings.values.shake:
+	if kind == "hurt" and n >= 2 and game.settings.value("shake"):
 		game.view.shake(clampf(n / SHAKE_PER, 1.0, SHAKE_MOST))
 	if kind == "hurt" and n >= 2:
 		Vibration.hurt(game, n)
@@ -263,7 +263,7 @@ func _dark_picture() -> void:
 	if k == _dark or game.view == null:
 		return
 	_dark = k
-	game.view.grade_mat.set_shader_parameter("heart", k)
+	game.view.set_grade("heart", k)
 
 
 ## One band of a frame, BAND wide, along the inside of `r`.

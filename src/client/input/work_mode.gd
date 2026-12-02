@@ -59,7 +59,7 @@ func _left() -> void:
 ## each once.
 func palette() -> Array[String]:
 	var out: Array[String] = []
-	for s in game.character.inventory.slots:
+	for s in game.character.slots():
 		if s != null and _in_palette(s[0]) and not out.has(s[0]):
 			out.append(s[0])
 	return out

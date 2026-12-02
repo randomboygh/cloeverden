@@ -240,7 +240,7 @@ func _process(delta: float) -> void:
 		if _worked and (_next >= _trees.size() or Time.get_ticks_msec() - _shown_at >= SHOW_EVERY_MS):
 			_lay_out(p, near)
 	if game.hud != null:
-		game.hud.perf.note("sun rays", t)
+		game.perf.note("sun rays", t)
 
 
 ## Set _front dissolved in as far as `fade` (0..1), the other out; when it is done,
@@ -356,7 +356,7 @@ func _near(p: Vector3) -> Array:
 func _tree_count(near: Array) -> int:
 	var n := 0
 	for key: Vector2i in _chunks(near[1]):
-		n += game.world.tree_chunks.get(key, {}).size()
+		n += game.world.trees_in(key).size()
 	return n
 
 
@@ -378,7 +378,7 @@ func _trees_near(p: Vector3, near: Array) -> Array:
 	# Sorted as whole numbers: the distance squared (64ths of a unit) over the index.
 	var keys := PackedInt64Array()
 	for key: Vector2i in _chunks(reach):
-		for col: Vector2i in game.world.tree_chunks.get(key, {}):
+		for col: Vector2i in game.world.trees_in(key):
 			var d := Vector2((col.x + 0.5) * CELL - p.x, (col.y + 0.5) * CELL - p.z).length_squared()
 			if d < reach * reach:
 				keys.append((int(d * 64.0) << 24) | cols.size())

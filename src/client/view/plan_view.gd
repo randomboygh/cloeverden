@@ -165,3 +165,25 @@ func _mark(c: Vector3i, v: String) -> void:
 ## Point `p` (x, z 0..1) of the top of cell `c`, a hair over it, in world units.
 static func _top(c: Vector3i, p: Vector2) -> Vector3:
 	return Vector3(c.x + p.x, c.y + 1, c.z + p.y) * CELL + Vector3(0, INSET, 0)
+
+
+# --- The ghost things, for the build mode (UI-4: it asks the plan's view, not its parts) ---
+
+## A thing carried or turned, shown as a ghost at `corner` (PlanThings.hold).
+func hold_ghost(t: Dictionary, corner: Vector3i, turn: int) -> void:
+	things.hold(t, corner, turn)
+
+
+## The ghost thing `t` back where its record says (PlanThings.settle).
+func settle_ghost(t: Dictionary) -> void:
+	things.settle(t)
+
+
+## The walls' cells a thing held over them would cut, shown cut (PlanThings.hold_hole).
+func hold_hole(cells: Array, thing: Variant = null) -> void:
+	things.hold_hole(cells, thing)
+
+
+## The ghosts' material, for a thing carried as a ghost (PlanThings.material).
+func ghost_material() -> ShaderMaterial:
+	return things.material()
