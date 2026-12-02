@@ -112,7 +112,7 @@ func _test_requests_join() -> void:
 func _test_requests_input() -> void:
 	at = Vector3(8.5, 2.0, 8.5) * WorldData.CELL
 	net.send(Protocol.INPUT, [at, Vector3i(8, 2, 8), Vector2i(0, -1), ["", ""], 0, 0, false, false, false, false, Vector3.INF,
-		Vector2(0.0, 1.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF])
+		Vector2(0.0, 1.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF, 1.0])
 	_check(a.position == at and a.feet() == Vector3i(8, 2, 8) and a.facing_step() == Vector2i(0, -1) and a.held() == "",
 		"the server's character stands where the client's body is, with its hands")
 	_check(a.view_right == Vector2(0.0, 1.0) and a.view_half == Vector2(12.0, 8.0), "and with the player's screen")
@@ -161,7 +161,7 @@ func _test_requests_input_layout() -> void:
 	# INPUT's layout is kept in three places (Mirror, Player.take_input, server_test):
 	# one of Protocol.INPUT_SIZE in Mirror's types is taken, a short one is not.
 	var input: Array = [Vector3(4, 2, 4), Vector3i(1, 0, 1), Vector2i(0, 1), ["a", "b"], 1, 0, true, false, false, false,
-		Vector3.INF, Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF]
+		Vector3.INF, Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF, 0.3]
 	var taker := ServerPlayer.new()
 	taker.take_input(input.slice(0, input.size() - 1))
 	var refused := taker.hands == ["", ""]

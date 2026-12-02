@@ -140,10 +140,10 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 	var threat_d := INF
 	var threat_what := ""
 	if a.owner < 0 and AiRules.is_threat(a.kind, AiRules.HUMAN):
-		# A person within 0.6 of its sight startles it; once fleeing it stays wary until
-		# they are out of sight, so it does not wander back at the edge of its fear. One
-		# that is tamed by hand does not flee from a person holding its food.
-		var wary := sight if a.state == "flee" else sight * 0.6
+		# A person within its notice (WARY of its sight, less for one stalking) startles
+		# it; once fleeing it stays wary until they are out of sight, so it does not
+		# wander back at the edge of its fear. One that is tamed by hand does not flee
+		# from a person holding its food.
 		for who in people:
 			if not spec.tame_food.is_empty() and a.hurt <= 0.0 and who.held() in spec.tame_food:
 				continue
@@ -151,7 +151,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			# Up a tree it is as near to them as its foot is: however high the crown, a
 			# person by the trunk keeps it up there (it ran down and up again).
 			var d := (a.foot if a.foot.is_finite() else a.pos).distance_to(at)
-			if d < wary and d < threat_d:
+			if d < notice(a, sight, who) and d < threat_d:
 				threat_pos = at
 				threat_d = d
 				threat_what = "person"
@@ -352,6 +352,20 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 			a.idle = rng.randf_range(LINGER.x, LINGER.y)
 
 
+## How near person `who` comes before animal `a` that fears people, of `sight`, takes
+## fright: WARY of its sight, QUIET_NOTICE of that while they step quietly (Character.quiet:
+## stalking, the user's pick 2026-12-02), less by their skill of hunting (SkillSet.stealth,
+## up to 30 % at its last level); its whole sight once it flees. `who` without
+## `quiet` (a test's stand-in) is never quiet.
+func notice(a: Animal, sight: float, who) -> float:
+	if a.state == "flee":
+		return sight
+	if who.has_method("quiet") and who.quiet():
+		var skill: float = who.skills.stealth("hunt") if "skills" in who else 1.0
+		return sight * WARY * QUIET_NOTICE * skill
+	return sight * WARY
+
+
 ## What animal `a` has in mind, for the AI's debug (Protocol.MINDS, decision 184):
 ## [id, state, cause (see Animal.cause; "hunt_person" or "defend" in a fight with a
 ## person), hunger 0..1, health, its species' health, where it goes (target), what it
@@ -379,7 +393,14 @@ func mind(a: Animal) -> Array:
 	var lead := _lead(a)
 	var wary := 0.0
 	if a.owner < 0 and AiRules.is_threat(a.kind, AiRules.HUMAN):
-		wary = sight if a.state == "flee" else sight * 0.6
+		# Its notice of the nearest person (a stalking one is noticed nearer).
+		var near_d := INF
+		wary = sight if a.state == "flee" else sight * WARY
+		for who in people:
+			var d: float = a.pos.distance_to(who.position)
+			if d < near_d:
+				near_d = d
+				wary = notice(a, sight, who)
 	var close := sight * CLOSE if _fighter(a, spec) and spec.get("human_wariness", 1.0) < 0.5 else 0.0
 	return [a.id, a.state, cause, a.hunger, a.health, int(spec.get("health", 0)), a.target, toward,
 		lead.id if lead != null else -1, a.owner, a.rage, a.calm, a.idle, a.hurt, sight, wary, close, a.near]

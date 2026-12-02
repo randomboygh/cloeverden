@@ -68,9 +68,9 @@ func _socket_player() -> Array:
 	return [s, host, a]
 
 
-static func _input(at: Vector3, feet: Vector3i, hands := ["", ""], air := false, facing := Vector2i(0, 1)) -> Array:
+static func _input(at: Vector3, feet: Vector3i, hands := ["", ""], air := false, facing := Vector2i(0, 1), stick := 1.0) -> Array:
 	return [at, feet, facing, hands, 0, 0, false, false, false, air, Vector3.INF,
-		Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF]
+		Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF, stick]
 
 
 func _test_text() -> void:
@@ -110,6 +110,17 @@ func _test_body() -> void:
 	var wall := start + Vector3(0.0, -1.0, 0.0) * WorldData.CELL
 	a.take_input(_input(wall, Vector3i(8, 1, 8)))
 	_check(a.position == start, "a claim inside the ground is not taken")
+	# Stalking (Character.quiet): a stick told slow while the body runs is loud.
+	for i in 3:
+		# The claims a frame apart, as a client sends them.
+		OS.delay_msec(30)
+		a.take_input(_input(start + Vector3(0.5 * (i + 1), 0.0, 0.0) * WorldData.CELL, Vector3i(8, 2, 8), ["", ""], false, Vector2i(0, 1), 0.2))
+	_check(is_equal_approx(a.stick, 0.2) and a.asked_pace() > a.QUIET_PACE,
+		"a slow stick told while the body runs is not taken for stalking (%.2f)" % a.asked_pace())
+	var bad := _input(start, Vector3i(8, 2, 8))
+	bad[18] = NAN
+	a.take_input(bad)
+	_check(a.stick == 1.0, "a stick that is no number is the full one")
 
 
 ## What others see a player hold is what the bag lets them hold, not what the client

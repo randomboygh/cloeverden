@@ -137,6 +137,11 @@ const CLIMB := 0.6
 const RISE := 0.6
 ## A wanderer that got where it went stands there this many seconds, half the times.
 const LINGER := Vector2(1.5, 5.0)
+## The share of its sight within which a person startles one that fears people, and the
+## share of that for a person stepping quietly (Character.quiet: stalking, the user's pick
+## 2026-12-02; see Wildlife.notice).
+const WARY := 0.6
+const QUIET_NOTICE := 0.5
 ## A swimmer that comes ashore keeps within this many world units of the water it was
 ## last in, and wanders this far at a time.
 const SHORE := 4.0

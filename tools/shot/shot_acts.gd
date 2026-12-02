@@ -140,6 +140,20 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			one.state = b[3]
 		for i in 10:
 			await process_frame
+	if shot.has("stalk"):
+		# Stalking (Character.quiet): `stalk` [kind, east, south, stick east,
+		# stick south]: the only beast, standing till the frames begin, and the stick
+		# held as the frames are taken (_stalk_go), slow (quiet) or full.
+		var life = main.session.wildlife
+		for c in life.animals.duplicate():
+			life._remove(c)
+		var b: Array = shot.stalk
+		var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
+		at.y = life.ground(at.x, at.z)
+		var one = life._add(b[0], at)
+		one.think = 1000.0
+		_pack.append([one, one.wind])
+		main.render_toggles.set_hidden("chunks: grass", true)
 	if shot.has("pack"):
 		# The beasts among themselves, the people out of their minds (Wildlife.people
 		# empty): `pack` [kind, east, south, hunger, wind], the first leading the rest of
@@ -299,6 +313,13 @@ func _let_pack_go(shot: Dictionary) -> void:
 		p[0].wind = p[1]
 	_pack.clear()
 	Engine.time_scale = float(shot.get("slow", 1.0))
+
+
+## A shot's `stalk`: its beast begins to think and the stick is held as it says, by touch.
+func _stalk_go(shot: Dictionary) -> void:
+	_let_pack_go(shot)
+	main.controls.touch = true
+	main.hud.stick.value = Vector2(shot.stalk[3], shot.stalk[4])
 
 
 ## The storm blows over `count` of the clearing's trees (Places.felling_at) downwind

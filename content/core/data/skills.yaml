@@ -8,7 +8,8 @@
 # of what is made (30 by default, 50 for crafting; quality is decision 181); effort — by
 # what share a swing is cheaper in stamina at the last level (0.4 by default); care — the chance at the last level
 # that a swing does not wear the tool (0.5 by default); might — by what share a tool's blow is stronger at the
-# last level (hunting only: 0.5; for the others 0 — the tool decides the strength of a blow); health — the most health added at the last
+# last level (hunting only: 0.5; for the others 0 — the tool decides the strength of a blow); stealth — by what share the wary
+# beasts notice one stalking nearer at the last level (hunting only: 0.3, Wildlife.notice); health — the most health added at the last
 # level, a whole cell of 10 at a time (hardiness: 50, a cell every second level; its each — points for one health lost, and a quarter
 # point a second hungry, thirsty, cold or hot); carry — the kilograms added to the carrying limit at the last
 # level, an even share at each (strength: 60, 6 kg a level; it grows a point a second walking with at least 70% of
@@ -61,6 +62,7 @@
   each: 30
   yield: 0.6
   might: 0.5
+  stealth: 0.3
 - id: fishing
   title: "[core.skills.fishing]"
   description: "[core.skills.fishing.about]"

@@ -46,7 +46,8 @@ the last — twice) (`Body.swim_scale`); the price of a stroke in strength × (1
 levels) (`Character.act(action, role)` → `Vitals.spend`); a stroke with the chance `care` × the share does not
 wear the tool (`Workshop.use_tool`, the tool's role — `Tools.ROLE_OF`); a blow at a beast × (1 + `might` × the
 share), rounded (`SkillSet.blow`; `might` only for Hunting, the number of blows at a tree and a cell a skill
-does not change). The test «Player speed» (`Settings.player_speed`) speeds up both the step (`Body.speed_scale`,
+does not change); the distance the wary beasts notice one stalking at × (1 − `stealth` × the share)
+(`SkillSet.stealth`, `Wildlife.notice`; `stealth` only for Hunting, 0.3). The test «Player speed» (`Settings.player_speed`) speeds up both the step (`Body.speed_scale`,
 in water too) and work: `Character.haste` divides the time of a stroke (`Requests._do` shortens the rule's
 answer, the client's own strokes — `Controls._hasted`) and of a recipe (`Workshop.time_of`, `_pace`). One more
 thing with a chance up to `yield` (`SkillSet.extra`): gathering (berries, fruit, seeds and twigs from trees, mowing),

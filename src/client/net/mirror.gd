@@ -62,7 +62,8 @@ func send_input() -> void:
 	var half: Vector2 = Vector2(game.view.image_size) / PixelView.PIXELS_PER_UNIT * 0.5 + Vector2.ONE * SEEN_MARGIN
 	var now: Array = [p.position, c.feet(), c.step(), [c.hands[0], c.hands[1]], c.active, c.brush,
 		p.body.move_input.length() > 0.1, p.body.swimming, p.body.jumped, p.body.air_jumps, p.body.bumped,
-		PixelView.right, half, p.body.on_ground, p.work_kind, p.work_length, p.work_n, p.work_at]
+		PixelView.right, half, p.body.on_ground, p.work_kind, p.work_length, p.work_n, p.work_at,
+		snappedf(minf(p.body.move_input.length(), 1.0), 0.05)]
 	if now == _last:
 		return
 	_last = now

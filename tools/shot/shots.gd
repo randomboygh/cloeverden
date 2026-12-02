@@ -1434,6 +1434,12 @@ const SHOTS := {
 		"pack": [["animals:wolf", -12, 10, 1.0, 60.0], ["animals:wolf", -13, 13, 1.0, 60.0], ["animals:wolf", -11, 15, 1.0, 60.0],
 			["animals:deer", -4, 12, 0.0, 0.5], ["animals:deer", -2, 15, 0.0, 0.5], ["animals:deer", 0, 10, 0.0, 0.5]],
 		"slow": 0.5, "frames_every": 60, "frames_ms": 200},
+	# Stalking a deer (Character.quiet): a slow stick (quiet) gets near before it
+	# notices; the full one frightens it at once.
+	"stalk-deer": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "settings": {"pixel_scale": 3},
+		"stalk": ["animals:deer", 13, 0, 0.45, 0.0], "frames_every": 40, "frames_ms": 150},
+	"walk-deer": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "settings": {"pixel_scale": 3},
+		"stalk": ["animals:deer", 14, 0, 1.0, 0.0], "frames_every": 20, "frames_ms": 150},
 	"crows-body": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hud": false, "hide": ["player"],
 		"settings": {"pixel_scale": 3},
 		"carrion": ["animals:deer", 0, 12],

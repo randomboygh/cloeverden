@@ -875,7 +875,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, kiln and forge. Crafts faster; tools and clothes come out sturdier. | `core` | 0 / 0 | ok |
 | `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster. | `core` | 0 / 0 | ok |
 | `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. | `core` | 0 / 0 | ok |
-| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder; butchering sometimes gives more meat. | `core` | 0 / 0 | ok |
+| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, stalks closer to the wary; butchering sometimes gives more meat. | `core` | 0 / 0 | ok |
 | `core:fishing` | Fishing |  | Fish with a rod. Sometimes pulls out two. | `core` | 0 / 0 | ok |
 | `core:swimming` | Swim |  | Grows while you swim. Swims faster (later on rafts and boats too). | `core` | 0 / 0 | ok |
 | `core:farming` | Farm |  | Beds with a hoe, sowing, watering and harvest. Works the beds faster, sometimes harvests one more. | `core` | 0 / 0 | ok |
