@@ -1,5 +1,6 @@
 extends RefCounted
-## Snowdrifts: low mounds on open level ground that show up with the snow cover and
+## Snowdrifts: low mounds on open level ground, banks along the foot of walls and
+## collars round the trees' trunks, that show up with the snow cover and
 ## sink and shrink as it melts (drift_size in the terrain shader). They are drawn
 ## with the terrain shader, so they take the snow colour and the stepped
 ## light, and they are never walked on: the body passes through them.
@@ -100,7 +101,8 @@ static func _triangle(verts: PackedVector3Array, normals: PackedVector4Array, a:
 ## by default): [count, MultiMesh buffer]. Mounds lie on level loose ground under the
 ## open sky with level open ground all around, a few cells apart, each of its own
 ## size and shape (one mound, a ridge, a heap), drawn out west to east as the
-## prevailing wind leaves them.
+## prevailing wind leaves them; banks lie along the foot of walls (_walls) and collars
+## round the trees' trunks (_trunks).
 static func build(w, x0 := 0, z0 := 0, size := WorldData.CHUNK) -> Array:
 	var buf := PackedFloat32Array()
 	var count := 0
@@ -144,6 +146,8 @@ static func build(w, x0 := 0, z0 := 0, size := WorldData.CHUNK) -> Array:
 				var aside := turn.z * rng.randf_range(-0.25, 0.25) * r
 				_mound(buf, rng, turn, centre + along + aside, r * rng.randf_range(0.45, 0.75), h * rng.randf_range(0.55, 0.9))
 				count += 1
+	count += _walls(w, buf, rng, x0, z0, x1, z1)
+	count += _trunks(w, buf, rng, x0, z0, x1, z1)
 	return [count, buf]
 
 
@@ -175,7 +179,133 @@ static func _mound(buf: PackedFloat32Array, rng: RandomNumberGenerator, turn: Ba
 	var lean := rng.randf_range(-0.12, 0.3) * r
 	var shape := Basis(Vector3(r, 0.0, 0.0), Vector3(lean, h, rng.randf_range(-0.08, 0.08) * r),
 		Vector3(0.0, 0.0, r * rng.randf_range(0.4, 0.8)))
-	var basis := turn * shape
+	_put(buf, turn * shape, centre)
+
+
+## Banks of snow the wind heaps against a wall (a building's, a cliff's, a step of the
+## land a level or more high): the open level ground at its foot takes a long low mound
+## along it in one column of WALL_SPARSITY, half sunk in the wall. The prevailing wind
+## blows from the west, so the banks on a wall's lee (east of it) are the biggest and the
+## ones it blows against the smallest; each is as long as the wall runs on both sides of
+## it and as deep as the open ground in front lets it be.
+const WALL_SPARSITY := 2
+## The sides a wall may stand on from the open column, the lee first: west, north, south, east.
+const WALL_SIDES := [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 0)]
+## A bank's size on each of those sides against the lee's.
+const WALL_SIZE := [1.0, 0.8, 0.8, 0.6]
+## A bank's length along the wall in world units, the smallest and the biggest.
+const BANK_MIN := 1.2
+const BANK_MAX := 2.6
+## How far a bank reaches out from the wall in world units, the most (on the lee).
+const BANK_OUT := 0.8
+## A bank's height in world units, the most (below a cell, as every drift: see drift_size).
+const BANK_HIGH := 0.46
+
+
+static func _walls(w, buf: PackedFloat32Array, rng: RandomNumberGenerator, x0: int, z0: int, x1: int, z1: int) -> int:
+	var count := 0
+	for z in range(z0, z1):
+		for x in range(x0, x1):
+			if hash(Vector3i(x, z, 7)) % WALL_SPARSITY != 0:
+				continue
+			var y: int = w.surface_y(x, z)
+			if not _open_ground(w, x, y, z):
+				continue
+			for k in WALL_SIDES.size():
+				var d: Vector2i = WALL_SIDES[k]
+				var high := _wall_height(w, x + d.x, y, z + d.y)
+				if high == 0:
+					continue
+				var along := Vector2i(absi(d.y), absi(d.x))
+				# How far the wall runs on each side with open ground at its foot, and how
+				# far the open ground reaches out from it.
+				var run := mini(_wall_run(w, x, y, z, d, along), _wall_run(w, x, y, z, d, -along))
+				var room := 0
+				while room < 2 and _level_open(w, x - d.x * (room + 1), y, z - d.y * (room + 1)):
+					room += 1
+				rng.seed = hash(Vector3i(x, y, z) * 3 + Vector3i(k, 0, 0))
+				var size: float = WALL_SIZE[k]
+				var length := minf(lerpf(BANK_MIN, BANK_MAX, pow(rng.randf(), 1.5)) * size, (run * 2 + 1.6) * CELL)
+				var out := minf(rng.randf_range(0.55, 1.0) * BANK_OUT * size, (room + 0.9) * CELL)
+				var h := minf(rng.randf_range(0.6, 1.0) * BANK_HIGH * size, high * CELL * 0.9)
+				# The middle on the wall's face, a little into the open, and a little along it.
+				var centre := Vector3(x + 0.5 + d.x * 0.45, y, z + 0.5 + d.y * 0.45) \
+					+ Vector3(along.x, 0.0, along.y) * rng.randf_range(-0.3, 0.3)
+				# A mound one unit across: the scale along the wall is its length, out of
+				# it twice its reach (the half of it inside the wall is hidden).
+				var sx := length if along.x != 0 else out * 2.0
+				var sz := length if along.y != 0 else out * 2.0
+				_put(buf, Basis(Vector3(sx, 0.0, 0.0), Vector3(0.0, h, 0.0), Vector3(0.0, 0.0, sz)), centre)
+				count += 1
+				break
+	return count
+
+
+## Collars of snow round the foot of the trees' trunks in cells x0..x1, z0..z1 standing on
+## level open ground (the crown lets the snow through), drawn out to the trunk's lee.
+static func _trunks(w, buf: PackedFloat32Array, rng: RandomNumberGenerator, x0: int, z0: int, x1: int, z1: int) -> int:
+	var count := 0
+	for col: Vector2i in w.trees_in(WorldData.chunk_key(x0, z0)):
+		if col.x < x0 or col.y < z0 or col.x >= x1 or col.y >= z1:
+			continue
+		var y: int = w.surface_y(col.x, col.y) - 1
+		while y > 0 and w.get_cell(col.x, y, col.y) == Mat.LOG:
+			y -= 1
+		y += 1
+		if y <= w.sea_level or not Mat.can_slope(w.get_cell(col.x, y - 1, col.y)):
+			continue
+		var level := true
+		for d: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+			if not _level_open(w, col.x + d.x, y, col.y + d.y):
+				level = false
+		if not level:
+			continue
+		rng.seed = hash(Vector3i(col.x, y, col.y) * 5)
+		var r := rng.randf_range(0.9, 1.4)
+		var h := rng.randf_range(0.16, 0.28)
+		var centre := Vector3(col.x + 0.5 + rng.randf_range(0.15, 0.35), y, col.y + 0.5 + rng.randf_range(-0.1, 0.1))
+		_put(buf, Basis(Vector3(r * rng.randf_range(1.1, 1.35), 0.0, 0.0), Vector3(0.0, h, 0.0), Vector3(0.0, 0.0, r)), centre)
+		count += 1
+	return count
+
+
+## Whether column (x, z) is loose level ground at `y` under the open sky, above the sea.
+static func _open_ground(w, x: int, y: int, z: int) -> bool:
+	return y > w.sea_level and y < w.size_y - 1 and Mat.can_slope(w.get_cell(x, y - 1, z)) \
+		and w.slope_mask(x, y - 1, z) == WorldData.FULL and w.roof_level(x, z) == y - 1
+
+
+## Whether column (x, z) is level open ground at `y` (any ground, leaves count as sky).
+static func _level_open(w, x: int, y: int, z: int) -> bool:
+	return w.surface_y(x, z) == y and w.roof_level(x, z) == y - 1 and w.slope_mask(x, y - 1, z) == WorldData.FULL
+
+
+## How many cells of wall stand in column (x, z) from level `y` up (up to 3): full blocks,
+## neither a slope's top nor a tree's trunk nor water; 0 for none.
+static func _wall_height(w, x: int, y: int, z: int) -> int:
+	var high := 0
+	while high < 3:
+		var m: int = w.get_cell(x, y + high, z)
+		if m == Mat.AIR or m == Mat.WATER or m == Mat.LEAVES or not Mat.is_solid(m) or w.slope_mask(x, y + high, z) != WorldData.FULL \
+				or m == Mat.LOG and w.tree_at(Vector2i(x, z)) >= 0:
+			break
+		high += 1
+	return high
+
+
+## How many columns (up to 3) past (x, z) along `step` are open level ground at `y` with
+## a wall at their side `d`.
+static func _wall_run(w, x: int, y: int, z: int, d: Vector2i, step: Vector2i) -> int:
+	for i in range(1, 4):
+		var cx := x + step.x * i
+		var cz := z + step.y * i
+		if not _level_open(w, cx, y, cz) or _wall_height(w, cx + d.x, y, cz + d.y) == 0:
+			return i - 1
+	return 3
+
+
+## One mound shaped by `basis` (world units) with its middle at `centre` (cells).
+static func _put(buf: PackedFloat32Array, basis: Basis, centre: Vector3) -> void:
 	var p := PixelView.snap(centre * CELL)
 	buf.append_array([basis.x.x, basis.y.x, basis.z.x, p.x, basis.x.y, basis.y.y, basis.z.y, p.y,
 		basis.x.z, basis.y.z, basis.z.z, p.z])

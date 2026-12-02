@@ -765,6 +765,7 @@ func _update_weather(delta: float) -> void:
 	if game.tracks != null:
 		game.tracks.snow = clock.snow
 		game.tracks.wet = clock.wet
+		game.tracks.snowing = clock.snowing
 	if game.drifts_root != null:
 		# The terrain shader shrinks them as the snow melts (drift_size).
 		game.drifts_root.visible = clock.snow > 0.3

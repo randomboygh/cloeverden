@@ -809,16 +809,21 @@ float fog_at(vec3 p) {
 
 // Footprints (tracks.gd): a map of the ground round the player, a texel for each of the
 // ground's, repeating every PRINT_MAP texels: r the kind of print (top 3 bits, 0 none)
-// and its level modulo 32, g the clock's byte (print_now) when it was made. The ground's
+// and its level modulo 32, g the clock's byte (print_now) when it was made, b 1 on the
+// rim of snow pushed up round a print in snow: 1 its lit lip south of the print, 0.5 the
+// soft blue line of its other sides (PRINT_RIM, Tracks.RIM_LIT and RIM_SHADE). The ground's
 // shaders darken their colour by footprint() before the light and the fog, so a fog
 // hides a print as it hides the ground. The kinds' colours and lives in seconds
 // (Tracks.LIFE the same): snow, ice, dry and wet grass, dry and wet soil, a cave's dust.
+// Prints in snow and on ice age on print_snow_now, which runs faster while snow falls.
 global uniform sampler2D print_map : filter_nearest;
 global uniform float print_now;
+global uniform float print_snow_now;
 const float PRINT_MAP = 768.0;
 const vec3 PRINT_TINT[8] = vec3[](vec3(1.0), vec3(0.62, 0.68, 0.84), vec3(0.78, 0.86, 0.9),
 	vec3(0.72, 0.68, 0.58), vec3(0.6, 0.56, 0.5), vec3(0.7, 0.65, 0.58), vec3(0.58, 0.53, 0.48),
 	vec3(0.66, 0.64, 0.62));
+const vec3 PRINT_RIM[2] = vec3[](vec3(0.74, 0.82, 0.96), vec3(1.14, 1.13, 1.1));
 const float PRINT_LIFE[8] = float[](0.0, 120.0, 90.0, 20.0, 40.0, 45.0, 45.0, 60.0);
 
 // What a print at `p` on the ground multiplies the ground's colour by (1 where there is
@@ -833,12 +838,12 @@ vec3 footprint(vec3 p) {
 	}
 	float d = mod(p.y / CELL - float(r & 31) + 16.0, 32.0) - 16.0;
 	float life = PRINT_LIFE[kind];
-	float age = mod(print_now - round(v.g * 255.0), 256.0);
+	float age = mod((kind <= 2 ? print_snow_now : print_now) - round(v.g * 255.0), 256.0);
 	float left = clamp((life - age) / (life * 0.4), 0.0, 1.0);
 	if (abs(d) > 0.6 || left <= 0.0 || bayer4(t) > left) {
 		return vec3(1.0);
 	}
-	return PRINT_TINT[kind];
+	return v.b > 0.25 ? PRINT_RIM[v.b > 0.75 ? 1 : 0] : PRINT_TINT[kind];
 }
 
 // Toon light: a few flat bands instead of smooth shading, hard sun shadows,
