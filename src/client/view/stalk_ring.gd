@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 	if game == null or game.character == null or game.player == null:
 		return
 	var feet: Vector3 = game.player.position
-	_still = 0.0 if game.player.body.move_input.length() > 0.1 else _still + delta
+	_still = 0.0 if game.character.asked_pace() > 0.1 else _still + delta
 	var want := 0.0
 	if game.character.quiet() and _still < LINGER:
 		var r := heard_at(feet, game.wildlife.animals if game.wildlife != null else [])
