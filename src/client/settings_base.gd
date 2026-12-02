@@ -382,10 +382,12 @@ var _test_mod_asked_at := 0
 var revive_at_death := false
 ## Sides of the sun's shadow map to compare on a phone (the map is drawn again every
 ## frame the sun casts shadows). The engine's default is 4096; at 16 pixels a world unit
-## 2048 shows the same shadows with a quarter of its texels.
+## 2048 shows the same shadows with a quarter of its texels; 1024, about a texel a pixel on
+## a phone's screen, draws their edges a little softer.
 const SHADOW_MAPS := [1024, 2048, 4096]
-## Playtest switch: the side of the sun's shadow map, an index into SHADOW_MAPS. Not saved.
-var shadow_map := 1
+## Playtest switch: the side of the sun's shadow map, an index into SHADOW_MAPS, from
+## default_shadow_map. Not saved.
+var shadow_map := default_shadow_map()
 ## The playtest switches as they come (TEST_SAVED), and as last saved ({} when never).
 var _test_defaults := {}
 var _test_saved := {}
@@ -402,6 +404,14 @@ func _init(g) -> void:
 	values = DEFAULTS.duplicate()
 	for k: String in TEST_SAVED:
 		_test_defaults[k] = get(k)
+
+
+## The sun's shadow map a game starts with: 1024 on a phone or a tablet (its browser or the
+## app, as CameraRig.turns), 2048 elsewhere. A dense wood's tree shadows filled a phone's 2048
+## map at a cost of the frame's whole headroom (the user's phone's browser, 2026-12-02: 47-50
+## FPS at 2048, 59-60 at 1024). Sky.SOFT_SIDE keeps its overcast as a desktop's.
+static func default_shadow_map() -> int:
+	return 0 if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") else 1
 
 
 func time_speed() -> float:

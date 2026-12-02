@@ -46,8 +46,11 @@ device's time, the season by the calendar and real weather.
   point looked up by its height (at most `CLOUD_SLANT`), so a shadow's edge goes down a wall at a slant. The more
   clouds close the sky (`overcast()` in `common.gdshaderinc`, as Sky's `overcast`), the lighter the sun's shadows
   (`SHADOW_DEEP` → `SHADOW_DEEP_OVERCAST`) and the softer their edge: `sun_reach` dithers the shadow map's soft rim
-  instead of cutting it at half, and Sky draws the shadow map 2 and 4 times coarser (`SOFT_MAPS`, with a margin
-  so it is not redrawn back and forth), which widens that rim to 3–4 pixels. A biome's
+  instead of cutting it at half, and Sky draws the shadow map at a half and a quarter of 2048 (`SOFT_MAPS`,
+  `SOFT_SIDE`, never finer than the settings ask; with a margin so it is not redrawn back and forth), which widens
+  that rim to 3–4 pixels. A phone or a tablet (its browser or the app) starts with a 1024 map
+  (`Settings.default_shadow_map`, the test setting «Карта теней»), anything else with 2048: a dense wood's shadows
+  filled a phone's 2048 map at a cost of 10 FPS. Its overcast maps are the same as a desktop's. A biome's
   own mist (`Biomes.mist`: swamps, bogs, mangroves) lies under the fog of the weather near the player (`_ease_mist`:
   the biome underfoot looked up every second, eased in at `MIST_EASE` a second): thin by day, thick at dawn and
   dusk, gone in rain, snow and storm wind.
