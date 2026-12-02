@@ -51,7 +51,7 @@ const CANYON := 4
 ## next to any other, 1 in zones (see ZONE_SPREAD); cave_shape: 0 hollows of 3D noise
 ## with mouths as pits and slits, 1 halls joined by galleries with funnels for mouths
 ## (see WorldGen._halls), 2 the same and grottos with wide mouths at the foot of steep
-## slopes (see GROTTO_GRID); landscape: 0 as before, 1 the stage 2 landscape: biomes
+## slopes (see GROTTO_GRID) and sinkholes in the plains (see SINKHOLE_GRID); landscape: 0 as before, 1 the stage 2 landscape: biomes
 ## BIG_BIOMES times wider, rivers longer, wider and deeper (see RIVER_*_WIDE); slopes:
 ## no longer counts (once 0 the blocky relief, 1 the curved slopes every world has now),
 ## kept only so the saves keep their folders (WorldStore.world_dir); shores: 0 as before,
@@ -276,6 +276,18 @@ const GROTTO_WIDE := 30.0
 const GROTTO_WOBBLE := 0.18
 const GROTTO_HEAD := 11.0
 const GROTTO_ROOF := 3
+## Cave shape 2: sinkholes, where the roof of a hall under the plains fell in. In a square
+## of SINKHOLE_GRID cells there is one by SINKHOLE_CHANCE (the caves setting), on dry level
+## ground of the plains or highlands SINKHOLE_DEEP levels or more over the halls' floor (SINKHOLE_FLOOR
+## under the sea): a hole SINKHOLE_HOLE cells across to the sky over a hall SINKHOLE_HALL
+## across (give or take GROTTO_WOBBLE of both) with a domed vault and the fallen roof heaped
+## under the hole; a scree slope runs down from the rim (a descent, see _cut_descents).
+const SINKHOLE_GRID := 160
+const SINKHOLE_CHANCE := [0.35, 0.55, 0.75]
+const SINKHOLE_HOLE := 15.0
+const SINKHOLE_HALL := 36.0
+const SINKHOLE_FLOOR := 8
+const SINKHOLE_DEEP := 9
 ## How many levels a grotto's floor sinks from its mouth into the hall.
 const GROTTO_SINK := 8
 ## How far a grotto's floor runs level from the foot of the slope before it sinks.
@@ -338,6 +350,8 @@ var _col := Vector2i.ZERO
 var descents := {}
 ## The grottos by grid square (see _grotto), as they are worked out.
 var grottos := {}
+## The sinkholes by grid square (see _sinkhole), as they are worked out.
+var sinkholes := {}
 ## The tiers of the mesas every second column (see _mesa_tier_at).
 var mesa_tiers := {}
 var n_hills: FastNoiseLite

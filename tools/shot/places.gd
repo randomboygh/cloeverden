@@ -308,8 +308,6 @@ func pick_fiber(w, at: Vector3i) -> void:
 func place(w, what: String) -> Vector3:
 	var at: Vector3 = main.player.position
 	var near := Vector2i(int(at.x / CELL), int(at.z / CELL))
-	if what.begins_with("grotto"):
-		return grotto(w, near, what.trim_prefix("grotto").trim_prefix("-"))
 	var p := Vector2(main.gen.find_place("mountain" if what == "mountain-cave" else what, near))
 	if what == "mountain-cave":
 		p = mountain_cave(p)
@@ -385,29 +383,6 @@ func dry_near(w, p: Vector2, radius: int, avoid := -1) -> Vector3:
 				best_d = d
 				best = Vector3(x + 0.5, y, z + 0.5)
 	return best * CELL if best_d < INF else main.player.position
-
-
-## A spot at the grotto (WorldGen._grottos) nearest `near`: before its mouth (`how` ""),
-## under it ("mouth"), inside its hall ("in") or at its back by the descent ("back"); of those going in
-## northwards, so the camera looks into the mouth.
-func grotto(w, near: Vector2i, how: String) -> Vector3:
-	var gen = main.gen
-	var g0 := Vector2i(floori(near.x / float(gen.GROTTO_GRID)), floori(near.y / float(gen.GROTTO_GRID)))
-	for r in 12:
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				if maxi(absi(dx), absi(dz)) != r:
-					continue
-				var g: Array = gen._grotto(g0.x + dx, g0.y + dz)
-				# One that goes in northwards, its mouth facing the camera.
-				if g.is_empty() or (g[2] as Vector2).y > -0.9:
-					continue
-				var along := {"": -5.0, "far": -14.0, "mouth": 4.0, "in": 14.0, "back": 26.0}.get(how, -6.0) as float
-				var p: Vector2 = Vector2(g[0], g[1]) + g[2] * along
-				main.player.position = Vector3(p.x, w.size_y - 1, p.y) * CELL
-				main.chunks.build_around()
-				return Vector3(p.x, maxi(w.surface_y(int(p.x), int(p.y)), g[3] + 1) if along < 0.0 else g[3] + 1, p.y) * CELL
-	return main.player.position
 
 
 ## A spot before the mouth of the nearest cave cut into a mountain's side (see
@@ -808,14 +783,14 @@ func walls(w, at: Vector3) -> Vector3:
 		for z in range(spot.z - 6, spot.z - 3):
 			for y in range(spot.y, spot.y + 3):
 				w.set_cell(x, y, z, planks)
-	main.session.placed.put("tools:stairs", Vector3i(x1 + 3, spot.y, spot.z), {"turn": 1})
+	main.session.placed.put("tools:stairs", Vector3i(x1 + 3, spot.y, spot.z), null, true, -1.0, null, 1)
 	# West of the stairs a wall of planks with a door shut, one open and a window.
 	for x in range(x1 - 9, x1 - 1):
 		for y in 3:
 			var gap := (x == x1 - 7 or x == x1 - 4) and y < 2 or x == x1 - 2 and y == 1
 			w.set_cell(x, spot.y + y, spot.z - 4, Mat.AIR if gap else planks)
 	main.session.placed.put("tools:door", Vector3i(x1 - 7, spot.y, spot.z - 4))
-	main.session.placed.put("tools:door", Vector3i(x1 - 4, spot.y, spot.z - 4), {"open": true})
+	main.session.placed.put("tools:door", Vector3i(x1 - 4, spot.y, spot.z - 4), null, true, -1.0, null, 0, true)
 	main.session.placed.put("tools:window", Vector3i(x1 - 2, spot.y + 1, spot.z - 4))
 	for c: Vector3i in w.bushes.keys():
 		if absi(c.x - spot.x) <= 26 and c.z >= spot.z - 7 and c.z <= spot.z + 2:
@@ -853,11 +828,11 @@ func openings(w, at: Vector3, by_storage := false) -> Vector3:
 				w.set_cell(x, spot.y + y, z, brick)
 	var p = main.session.placed
 	for g: Array in gaps:
-		p.put(g[0], Vector3i(x0 + g[1], spot.y + g[3], z), {"open": g[5]})
+		p.put(g[0], Vector3i(x0 + g[1], spot.y + g[3], z), null, true, -1.0, null, 0, g[5])
 	for x in range(x0 + 21, x0 + 31):
 		for y in 3:
 			w.set_cell(x, spot.y + y, z, brick)
-	p.put("tools:fireplace", Vector3i(x0 + 21, spot.y, z + 1), {"fuel": 2400.0})
+	p.put("tools:fireplace", Vector3i(x0 + 21, spot.y, z + 1), null, true, 2400.0)
 	p.put("tools:wide_cupboard", Vector3i(x0 + 24, spot.y, z + 1))
 	p.put("tools:barrel", Vector3i(x0 + 26, spot.y, z + 1))
 	p.put("tools:cupboard", Vector3i(x0 + 27, spot.y, z + 1))
@@ -1063,49 +1038,6 @@ func furniture(w, at: Vector3) -> Vector3:
 	for dx in range(-16, 17, 8):
 		main.chunks.on_cell_changed(a + Vector3i(dx, 0, 2))
 	return (Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * CELL
-
-
-## Where the figures of the seats' shot sit (seats): [feet (world units), facing step], the
-## last on the ground.
-var seat_people := []
-
-
-## The seats on flat ground near `at` (2026-11-30, sitting): a wooden chair, an iron chair
-## and a stool in each of the four turns in three rows, the benches turned south and east
-## beside them; a figure sits on each (seat_people: Placed.sit_spot from south of it), one
-## more on the ground. Returns where the player stands: south of the rows.
-func seats(w, at: Vector3) -> Vector3:
-	var spot := Vector3i((flat_near(w, at) / CELL).floor())
-	var a := spot + Vector3i(-6, 0, -9)
-	for x in range(a.x - 2, a.x + 14):
-		for z in range(a.z - 2, a.z + 12):
-			var ground: int = w.surface_y(x, z)
-			for y in range(a.y, a.y + 4):
-				if w.get_cell(x, y, z) != Mat.AIR:
-					w.set_cell(x, y, z, Mat.AIR)
-			for y in range(ground + 1, a.y):
-				w.set_cell(x, y, z, Mat.DIRT)
-	var p = main.session.placed
-	seat_people = []
-	var row := 0
-	for item: String in ["tools:wooden_chair", "tools:iron_chair", "tools:stool"]:
-		for turn in 4:
-			var e: Dictionary = p.put(item, a + Vector3i(turn * 3, 0, row * 3), null, true, -1.0, null, turn)
-			seat_people.append([p.sit_spot(e, p.center(e) + Vector3(0.0, 0.0, CELL)), p.front_of(e)])
-		row += 1
-	for turn: int in [0, 1]:
-		var e: Dictionary = p.put("tools:wooden_bench", a + Vector3i(turn * 4, 0, 9), null, true, -1.0, null, turn)
-		seat_people.append([p.sit_spot(e, p.center(e) + Vector3(-CELL, 0.0, CELL)), p.front_of(e)])
-	var stone: Dictionary = p.put("tools:stone_bench", a + Vector3i(9, 0, 9), null, true, -1.0, null, 0)
-	seat_people.append([p.sit_spot(stone, p.center(stone) + Vector3(CELL, 0.0, CELL)), p.front_of(stone)])
-	seat_people.append([(Vector3(a + Vector3i(13, 0, 4)) + Vector3(0.5, 0.0, 0.5)) * CELL, Vector2i(0, 1)])
-	for c: Vector3i in w.bushes.keys():
-		if c.x >= a.x - 4 and c.x <= a.x + 16 and c.z >= a.z - 4 and c.z <= a.z + 14:
-			w.remove_bush(c)
-	for dx in range(-8, 17, 8):
-		for dz in range(-8, 17, 8):
-			main.chunks.on_cell_changed(a + Vector3i(dx, 0, dz))
-	return (Vector3(a + Vector3i(6, 0, 13)) + Vector3(0.5, 0.0, 0.5)) * CELL
 
 
 ## A room's corner for the build mode's touch shots (2026-11-26) on flat ground near `at`:

@@ -450,6 +450,7 @@ func _terrain_step(job: Job, row: int) -> void:
 		_tunnels(job.lay)
 		if settings.cave_shape >= 2:
 			_grottos(job.lay)
+			_sinkholes(job.lay)
 		return
 	row -= 1
 	if row == 0:
@@ -590,7 +591,9 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 			if wt < 0:
 				air_bits |= _descent_air(cells, col, height, lay.descent[j] - 1)
 			if lay.grotto[j] > 0 and wt < 0 and _dry_around(water, j):
-				air_bits |= _grotto_air(cells, col, height, lay.grotto[j] - 1, lay.vault[j])
+				# A descent's floor and the rubble beside it stay ground (the way back up).
+				var fl: int = maxi(lay.grotto[j] - 1, maxi(lay.descent[j] - 1, lay.pile[j] - 1))
+				air_bits |= _grotto_air(cells, col, height, fl, lay.vault[j])
 		elif height > sea + 2 and wt < 0 and _dry_around(water, j):
 			if want:
 				var t2 := 2 * (mouth_cave_t if flags[j] & ENTRANCE else cave_t)
@@ -743,8 +746,8 @@ func _cave_kind_cells(cells: PackedByteArray, col: int, x: int, z: int, rec: Dic
 	return bits
 
 
-## The air of a grotto whose floor in this column is `floor_y`, up to its vault `top`, or up
-## to the sky where less than GROTTO_ROOF cells of ground would be left over it.
+## The air of a grotto or a sinkhole whose floor in this column is `floor_y`, up to its vault
+## `top`, or up to the sky where less than GROTTO_ROOF cells of ground would be left over it.
 func _grotto_air(cells: PackedByteArray, col: int, height: int, floor_y: int, top: int) -> int:
 	var bits := 0
 	var roof := top if height - top >= GROTTO_ROOF else height
