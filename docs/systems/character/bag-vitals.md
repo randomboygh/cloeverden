@@ -42,6 +42,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `SLEEP_GAIN` × `sleep_rate`, stamina and healing twice as fast. `Character.sleep` (the request `sleep`, not
   in water; not on a bed — the body lies down on the nearest within `BED_REACH` cells, `Placed.nearest_bed`),
   `Character.sleep_rate` (a roof `ROOF_SLEEP`, × the `bedding` of the bed one lies on: `Placed.bed_under`).
+  Walking into the weather tires: `step(..., toil)` with `toil` 0..1 — how far `Body.weather_pace` holds the
+  walking body back towards `Body.WEATHER_FLOOR` (deep snow, a head wind, a blizzard; `Character.update`) — rests
+  only `1 - toil` of the rest and spends `TOIL_COST` × `toil` a second.
   A bed (`prop: bed`, an item with `bedding`) is placed on the ground, like a station; a tap on it is the
   request `lie_in` (`Character.lie_in`: fall asleep and lie on it, `Placed.lying_spot`, to the client —
   `TELEPORT`; one who does not want to sleep, `Vitals.sleepy`, is told so; a bed that is furniture, the

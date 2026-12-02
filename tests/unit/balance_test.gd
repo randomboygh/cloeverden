@@ -243,6 +243,20 @@ func _test_stamina() -> void:
 	v.step(1.0, 0.0, false)
 	_check(is_equal_approx(idle, 50.0 + Vitals.REST) and is_equal_approx(v.stamina, 50.0 - Vitals.COSTS.chop + Vitals.REST * Vitals.WORK_REST),
 		"idle a body rests at REST, busy at WORK_REST of it")
+	# Walking into the weather tires (backlog 14): a little snow only slows the rest, the
+	# worst of it drains TOIL_COST a second, and the body empties in no less than 15 s.
+	v = Vitals.new()
+	v.stamina = 50.0
+	v.step(1.0, 0.0, false, 0.0, 0.4)
+	_check(is_equal_approx(v.stamina, 50.0 + Vitals.REST * 0.6 - Vitals.TOIL_COST * 0.4), "deep snow rests slower")
+	v.stamina = 50.0
+	v.step(1.0, 0.0, false, 0.0, 1.0)
+	_check(is_equal_approx(v.stamina, 50.0 - Vitals.TOIL_COST) and Vitals.MAX / Vitals.TOIL_COST >= 15.0,
+		"a blizzard in the face drains it, slowly")
+	v.fatigue = false
+	v.stamina = 50.0
+	v.step(1.0, 0.0, false, 0.0, 1.0)
+	_check(v.stamina > 50.0, "nothing tires with fatigue off")
 	v.spend("swing")
 	var busy_before := v.busy
 	_check(busy_before == 0.0, "a swing at the air (under WORK_COST) does not keep the body busy")
