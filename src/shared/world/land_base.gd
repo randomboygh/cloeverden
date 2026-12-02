@@ -50,7 +50,8 @@ const CANYON := 4
 ## (see _ranges_and_mesas); climate: 0 warmth from one noise, so any climate can lie
 ## next to any other, 1 in zones (see ZONE_SPREAD); cave_shape: 0 hollows of 3D noise
 ## with mouths as pits and slits, 1 halls joined by galleries with funnels for mouths
-## (see WorldGen._halls); landscape: 0 as before, 1 the stage 2 landscape: biomes
+## (see WorldGen._halls), 2 the same and grottos with wide mouths at the foot of steep
+## slopes (see GROTTO_GRID); landscape: 0 as before, 1 the stage 2 landscape: biomes
 ## BIG_BIOMES times wider, rivers longer, wider and deeper (see RIVER_*_WIDE); slopes:
 ## no longer counts (once 0 the blocky relief, 1 the curved slopes every world has now),
 ## kept only so the saves keep their folders (WorldStore.world_dir); shores: 0 as before,
@@ -255,6 +256,30 @@ const DESCENT_HEAD := 4
 const DESCENT_FLAT := 6.0
 const DESCENT_DEEP := 0.35
 const DESCENT_PILE := 14
+## Cave shape 2: grottos, big halls at the foot of a steep slope that open to the side
+## through a wide mouth. In a square of GROTTO_GRID cells there is one by GROTTO_CHANCE
+## (the caves setting), where the ground rises GROTTO_CLIMB levels or more within
+## GROTTO_REACH cells of a dry foot. Its mouth is GROTTO_MOUTH cells across and up to
+## GROTTO_ARCH tall; behind it a hall GROTTO_LONG cells deep and GROTTO_WIDE across
+## (give or take GROTTO_WOBBLE of them) with a vault up to GROTTO_HEAD over its floor,
+## GROTTO_ROOF cells of ground kept over it (thinner, the vault opens to the sky), its floor
+## sinking GROTTO_SINK levels from the mouth. From its
+## back a descent goes on down to the halls (see _cut_descents).
+const GROTTO_GRID := 160
+const GROTTO_CHANCE := [0.45, 0.7, 0.9]
+const GROTTO_CLIMB := 14
+const GROTTO_REACH := 24
+const GROTTO_MOUTH := 12.0
+const GROTTO_ARCH := 7.0
+const GROTTO_LONG := 34.0
+const GROTTO_WIDE := 30.0
+const GROTTO_WOBBLE := 0.18
+const GROTTO_HEAD := 11.0
+const GROTTO_ROOF := 3
+## How many levels a grotto's floor sinks from its mouth into the hall.
+const GROTTO_SINK := 8
+## How far a grotto's floor runs level from the foot of the slope before it sinks.
+const GROTTO_LEVEL := 8.0
 ## Columns over which the ground beside water above its land falls back to it (see
 ## _banks); no more than MARGIN, or windows would raise their edges differently.
 const BANK_SLOPE := 3
@@ -311,6 +336,8 @@ var tunnels := {}
 var _col := Vector2i.ZERO
 ## The descents into the caves by grid square (see _descent), as they are worked out.
 var descents := {}
+## The grottos by grid square (see _grotto), as they are worked out.
+var grottos := {}
 ## The tiers of the mesas every second column (see _mesa_tier_at).
 var mesa_tiers := {}
 var n_hills: FastNoiseLite

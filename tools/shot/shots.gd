@@ -729,6 +729,15 @@ const SHOTS := {
 	"plateau": {"time": 0.42, "season": 1, "place": "plateau"},
 	"pit-mouth": {"time": 0.42, "season": 1, "place": "pit"},
 	"adit": {"time": 0.42, "season": 1, "place": "adit"},
+	# Cave shape 2: a grotto's wide mouth at the foot of a steep slope, its hall, its back
+	# where the descent goes on down (grass hidden).
+	"grotto": {"time": 0.42, "season": 1, "place": "grotto", "xray": false, "hide": ["chunks: grass"]},
+	"grotto-far": {"time": 0.42, "season": 1, "place": "grotto-far", "xray": false, "hide": ["chunks: grass"]},
+	"grotto-mouth": {"time": 0.42, "season": 1, "place": "grotto-mouth", "xray": false, "hide": ["chunks: grass"]},
+	"grotto-side": {"time": 0.42, "season": 1, "place": "grotto-far", "xray": false, "turn": 1, "hide": ["chunks: grass"]},
+	"grotto-in": {"time": 0.42, "season": 1, "place": "grotto-in", "xray": false, "hide": ["chunks: grass"]},
+	"grotto-back": {"time": 0.42, "season": 1, "place": "grotto-back", "xray": false, "hide": ["chunks: grass"]},
+	"grotto-in-turn": {"time": 0.42, "season": 1, "place": "grotto-in", "xray": false, "turn": 2, "hide": ["chunks: grass"]},
 	"mountain": {"time": 0.42, "season": 1, "place": "mountain"},
 	"mountain-winter": {"time": 0.45, "season": 3, "place": "mountain"},
 	# Cloud shadows over the mountain's and the cliffs' sheer walls: slanted along the sun,

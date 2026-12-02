@@ -204,7 +204,7 @@ const DEFAULTS := {
 	"world_climate": 1,
 	# New worlds have roomy smooth caves (WorldGen cave_shape 1); worlds made before keep
 	# the old ones (0). Not on «Новый мир».
-	"world_cave_shape": 1,
+	"world_cave_shape": 2,
 	# New worlds have the stage 2 landscape, wide biomes and big rivers (WorldGen
 	# landscape 1); worlds made before keep theirs (0). Not on «Новый мир».
 	"world_landscape": 1,

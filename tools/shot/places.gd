@@ -308,6 +308,8 @@ func pick_fiber(w, at: Vector3i) -> void:
 func place(w, what: String) -> Vector3:
 	var at: Vector3 = main.player.position
 	var near := Vector2i(int(at.x / CELL), int(at.z / CELL))
+	if what.begins_with("grotto"):
+		return grotto(w, near, what.trim_prefix("grotto").trim_prefix("-"))
 	var p := Vector2(main.gen.find_place("mountain" if what == "mountain-cave" else what, near))
 	if what == "mountain-cave":
 		p = mountain_cave(p)
@@ -383,6 +385,29 @@ func dry_near(w, p: Vector2, radius: int, avoid := -1) -> Vector3:
 				best_d = d
 				best = Vector3(x + 0.5, y, z + 0.5)
 	return best * CELL if best_d < INF else main.player.position
+
+
+## A spot at the grotto (WorldGen._grottos) nearest `near`: before its mouth (`how` ""),
+## under it ("mouth"), inside its hall ("in") or at its back by the descent ("back"); of those going in
+## northwards, so the camera looks into the mouth.
+func grotto(w, near: Vector2i, how: String) -> Vector3:
+	var gen = main.gen
+	var g0 := Vector2i(floori(near.x / float(gen.GROTTO_GRID)), floori(near.y / float(gen.GROTTO_GRID)))
+	for r in 12:
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r:
+					continue
+				var g: Array = gen._grotto(g0.x + dx, g0.y + dz)
+				# One that goes in northwards, its mouth facing the camera.
+				if g.is_empty() or (g[2] as Vector2).y > -0.9:
+					continue
+				var along := {"": -5.0, "far": -14.0, "mouth": 4.0, "in": 14.0, "back": 26.0}.get(how, -6.0) as float
+				var p: Vector2 = Vector2(g[0], g[1]) + g[2] * along
+				main.player.position = Vector3(p.x, w.size_y - 1, p.y) * CELL
+				main.chunks.build_around()
+				return Vector3(p.x, maxi(w.surface_y(int(p.x), int(p.y)), g[3] + 1) if along < 0.0 else g[3] + 1, p.y) * CELL
+	return main.player.position
 
 
 ## A spot before the mouth of the nearest cave cut into a mountain's side (see
