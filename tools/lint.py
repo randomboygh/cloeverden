@@ -70,6 +70,11 @@ TYPED_TERNARY = re.compile(r"\bvar\s+\w+\s*:\s*Array\[\w+\]\s*=(.*)")
 CONTENT_ROOT = re.compile(r"FileAccess\.[a-z_]+\([^)]*Content\.ROOT")
 GLOBAL_ROLL = re.compile(r"(?<![.\w])(randf|randi|randf_range|randi_range)\(")
 NEW_RNG = re.compile(r"RandomNumberGenerator\.new\(\)")
+# A client module reaches Main's modules one step deep (`game.character.count(id)`), never
+# through their parts (`game.character.inventory.count`) or private fields (`game.controls._ray`):
+# docs/ARCHITECTURE.md «Main and the modules», audit UI-4. A signal's or a vector's last step does not count.
+DEEP_GAME = re.compile(r"(?<![\w.])game((?:\.[A-Za-z_]\w*)+)")
+LAST_STEP_FREE = {"connect", "disconnect", "emit", "is_connected", "bind", "call", "x", "y", "z"}
 
 
 def typed_ternary(line: str) -> bool:
@@ -132,6 +137,13 @@ def main() -> int:
                     bad(path, n, "a typed array set from `x if c else y`: an untyped side aborts the function at run time; set it, then change it under `if`")
                 if CONTENT_ROOT.search(line) and "src/shared/content/" not in path.as_posix() and not line.lstrip().startswith("#"):
                     bad(path, n, "a mod's file is read through Content (Content.read_file...), never FileAccess at Content.ROOT")
+                if path.as_posix().startswith(str(ROOT / "src/client")) and not line.lstrip().startswith("#"):
+                    for m in DEEP_GAME.finditer(line.split(" # ")[0]):
+                        steps = m.group(1).split(".")[1:]
+                        if any(s.startswith("_") for s in steps):
+                            bad(path, n, f"game.{'.'.join(steps)}: a private field of another module: ask it by a public function")
+                        elif len(steps) > 2 and not (len(steps) == 3 and steps[2] in LAST_STEP_FREE):
+                            bad(path, n, f"game.{'.'.join(steps)}: deeper than a module's own function or field: ask the module (UI-4)")
                 if re.match(r"\s*class_name\s", line):
                     bad(path, n, "class_name: scripts are found by preload paths, not global names")
                 for m in LOAD.finditer(line):

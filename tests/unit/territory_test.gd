@@ -550,12 +550,23 @@ func _test_client_land() -> void:
 
 
 class _Game:
-	var link := {"welcome": {"id": 7}}
+	var link := _Link.new()
 	var team := _Team.new()
 
 
 class _Team:
 	var view := {}
+
+	func members() -> Array:
+		return view.get("members", [])
+
+
+## The server link's welcome alone (ServerLink.my_id).
+class _Link:
+	var welcome := {"id": 7}
+
+	func my_id(none := -1) -> int:
+		return int(welcome.get("id", none))
 
 
 class _Who:

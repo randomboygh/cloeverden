@@ -284,3 +284,40 @@ func set_glows(key: Vector2i, at: PackedVector3Array) -> void:
 ## The cells of chunk `key` that cast light, of materials `mats` (ChunkStreamer.lights_found).
 func set_lights(key: Vector2i, at: PackedVector3Array, mats: PackedByteArray) -> void:
 	lit.set_spots(key, at, mats)
+
+
+# --- What the other modules ask of the effects' parts (UI-4: one step, not the parts) ------
+
+## A glowing window of a placed thing (WindowGlow.add).
+func add_window(cell: Vector3i, node: MeshInstance3D, model) -> void:
+	windows.add(cell, node, model)
+
+
+## The window at `cell` is gone (WindowGlow.remove).
+func remove_window(cell: Vector3i) -> void:
+	windows.remove(cell)
+
+
+## The windows' models are made anew (WindowGlow.forget_models).
+func forget_window_models() -> void:
+	windows.forget_models()
+
+
+## A ring on the water (WaterEffects.ring).
+func ring(at: Vector3, big := false) -> void:
+	water.ring(at, big)
+
+
+## A splash of `kind` (WaterEffects.splash).
+func splash(at: Vector3, kind: int, top := -INF) -> void:
+	water.splash(at, kind, top)
+
+
+## The boats' wakes this frame (WaterEffects.boat_wakes).
+func boat_wakes(list: Array) -> void:
+	water.boat_wakes(list)
+
+
+## A tree struck at `at` after `delay` s, from `from` (TreeHits.hit).
+func tree_hit(at: Vector3, delay: float, from: Vector3) -> void:
+	trees.hit(at, delay, from)

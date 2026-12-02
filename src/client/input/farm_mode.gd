@@ -131,7 +131,7 @@ func _hold() -> void:
 	var id := ""
 	match work:
 		"sow":
-			if seed == "" or game.character.inventory.count(seed) == 0:
+			if seed == "" or game.character.count(seed) == 0:
 				var p := palette()
 				seed = p[0] if not p.is_empty() else ""
 			id = seed
@@ -148,7 +148,7 @@ func _hold() -> void:
 func _best(fits: Callable) -> String:
 	var best := ""
 	var area := -1
-	for s in game.character.inventory.slots:
+	for s in game.character.slots():
 		if s == null or not Tools.is_tool_item(s[0]):
 			continue
 		var t := Tools.of(s[0])
@@ -184,7 +184,7 @@ func clear() -> void:
 func marks() -> int:
 	var n := 0
 	for c: Vector3i in game.plans.cells:
-		if Plans.is_mark(game.plans.cells[c]):
+		if Plans.is_mark(game.plans.planned_at(c)):
 			n += 1
 	return n
 
@@ -205,14 +205,14 @@ func button_name() -> String:
 	var near: Array[Vector3i] = game.plans.near(game.character, true)
 	if not near.is_empty():
 		var c: Vector3i = near[0]
-		var v: String = game.plans.cells[c]
+		var v: String = game.plans.planned_at(c)
 		w = "sow"
 		item = Plans.sown(v)
 		for k: String in Plans.WORK_MARKS:
 			if Plans.WORK_MARKS[k] == v:
 				w = k
-		if w == "sow" and Plants.is_crop(Items.get_item(item).get("crop", "")) and game.actions != null \
-				and not Mat.is_bed(game.actions.world.get_cell(c.x, c.y, c.z)) \
+		if w == "sow" and Plants.is_crop(Items.get_item(item).get("crop", "")) and game.world != null \
+				and not Mat.is_bed(game.world.get_cell(c.x, c.y, c.z)) \
 				and _best(func(t: Dictionary) -> bool: return Tools.can_till(t)) != "":
 			w = "till"
 	if w == "sow" and Tools.use_of(item) == "plant":
@@ -285,7 +285,7 @@ func show_stroke(s: Dictionary) -> void:
 		for col in Plans.farm_columns(shape == "square", s.first, s.last):
 			for y in range(s.first.y - Plans.FARM_DOWN, s.first.y + Plans.FARM_UP + 1):
 				var c := Vector3i(col.x, y, col.y)
-				if game.plans.cells.has(c) and Plans.is_mark(game.plans.cells[c]):
+				if game.plans.has_cell(c) and Plans.is_mark(game.plans.planned_at(c)):
 					gone.append(c)
 		game.cursor.show_boxes([], gone)
 		return

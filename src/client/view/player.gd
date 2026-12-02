@@ -783,3 +783,46 @@ func _snore(at: Vector3) -> void:
 		var aside := 0.4 + 2.0 * t + 0.2 * sin(t * TAU * 1.5)
 		z.position = PixelView.shear(at + side * aside * CELL + Vector3(0.0, (1.2 + 3.2 * t) * CELL, 0.0))
 		z.modulate.a = clampf(t / 0.15, 0.0, 1.0) * clampf((1.0 - t) / 0.3, 0.0, 1.0)
+
+
+# --- The body, for the other modules (UI-4: they ask the player, not its body) ---------
+
+## Whether the body swims.
+func swimming() -> bool:
+	return body.swimming
+
+
+## How deep the water over the feet is (Body.water_depth).
+func water_depth() -> float:
+	return body.water_depth
+
+
+## Whether the player steers the body (a stick or keys held).
+func steering() -> bool:
+	return body.move_input.length() > 0.1
+
+
+## The way the body faces, radians (Body.heading).
+func heading() -> float:
+	return body.heading
+
+
+## How fast the body glides on ice or water (Body.glide).
+func glide_speed() -> float:
+	return Vector2(body.glide).length()
+
+
+## A blow knocks the body back (Body.knock).
+func knock(dir: Vector2, speed: float, hop: float) -> void:
+	body.knock(dir, speed, hop)
+
+
+## A push moves the body by `by` cells (Body.nudge).
+func nudge(by: Vector2) -> void:
+	body.nudge += by
+
+
+## The playtest's walking speed and jumps in the air.
+func set_moves(speed: float, air_jumps: bool) -> void:
+	body.speed_scale = speed
+	body.air_jumps = air_jumps

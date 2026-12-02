@@ -49,10 +49,10 @@ func move(delta: float) -> Vector2:
 		_dead_for += delta
 		if _dead_for > DEAD_WAIT:
 			_dead_for = 0.0
-			var at: Vector3 = game.character.home if game.character.home.is_finite() else _home
+			var at: Vector3 = game.character.home if game.character.has_home() else _home
 			game.net.request(Protocol.REVIVE, [at])
 		return Vector2.ZERO
-	if not game.team.invites.is_empty():
+	if game.team.invite_count() > 0:
 		# Called into a team: it says yes after a moment.
 		_invited_for += delta
 		if _invited_for > INVITE_WAIT:
@@ -72,7 +72,7 @@ func move(delta: float) -> Vector2:
 		"walk":
 			return _walk_to(_target, ARRIVE, delta) if not _near(_target, ARRIVE) else _stop()
 		"chop":
-			if not game.world.trees.has(_tree) or game.world.log_col(_tree.x, _tree.y) == 0:
+			if game.world.tree_at(_tree) < 0 or game.world.log_col(_tree.x, _tree.y) == 0:
 				return _stop()
 			var at := (Vector3(_tree.x + 0.5, 0.0, _tree.y + 0.5)) * CELL
 			at.y = game.player.position.y
@@ -82,7 +82,7 @@ func move(delta: float) -> Vector2:
 				return _walk_to(at, 0.0, delta)
 			_work_at(at, _axe)
 		"hunt":
-			var a = game.wildlife._by_id.get(_animal)
+			var a = game.wildlife.by_id(_animal)
 			if a == null or Vector2(a.pos.x - _home.x, a.pos.z - _home.z).length() > (LOOK + 8.0) * CELL:
 				return _stop()
 			if not _near(a.pos, REACH):
@@ -191,7 +191,7 @@ func _work_at(at: Vector3, item: String) -> void:
 func _hold(item: String) -> void:
 	if item == "":
 		return
-	if game.character.inventory.count(item) == 0:
+	if game.character.count(item) == 0:
 		_obtain(item)
 	game.controls.hands[game.controls.active] = item
 
@@ -206,7 +206,7 @@ func _obtain(item: String) -> void:
 
 func _gear_up() -> void:
 	for item: String in [_axe, _weapon, _sign, _fire]:
-		if item != "" and game.character.inventory.count(item) == 0:
+		if item != "" and game.character.count(item) == 0:
 			_obtain(item)
 
 
@@ -214,7 +214,7 @@ func _gear_up() -> void:
 func _put(item: String, then: Callable) -> void:
 	if item == "":
 		return
-	if game.character.inventory.count(item) == 0:
+	if game.character.count(item) == 0:
 		_obtain(item)
 	var before := _cells_of(item)
 	game.net.request(Protocol.PROP_PUT, [item, -1, game.chunks.cut_level]).then(func(ok: Variant) -> void:
@@ -240,11 +240,12 @@ func _cells_of(item: String) -> Array:
 
 ## Throws one of something out of the bag that is no tool it works with.
 func _drop() -> void:
-	var slots: Array = game.character.inventory.slots
+	var slots: Array = game.character.slots()
+	var bag = game.character.inventory
 	var keep := [_axe, _weapon, _sign, _fire]
 	var choice := []
 	for i in slots.size():
-		if slots[i] is Array and not keep.has(slots[i][0]) and game.character.inventory.worn_on(i) == "":
+		if slots[i] is Array and not keep.has(slots[i][0]) and bag.worn_on(i) == "":
 			choice.append(i)
 	if choice.is_empty():
 		return

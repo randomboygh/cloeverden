@@ -97,7 +97,7 @@ static func supported() -> bool:
 ## Whether the setting lets buzzes of `level` through.
 static func allows(game, level: int) -> bool:
 	# A test's stand-in for Main (a Dictionary) buzzes nothing.
-	return game is Node and game.settings != null and int(game.settings.values.vibration) >= level
+	return game is Node and game.settings != null and int(game.settings.value("vibration")) >= level
 
 
 ## Buzzes for `ms` milliseconds after `delay` seconds at `strength` (0..1, -1 the

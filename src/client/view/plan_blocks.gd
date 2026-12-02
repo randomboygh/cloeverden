@@ -115,7 +115,7 @@ static func ghost_material(world_mat: ShaderMaterial, alpha := ALPHA, glow := GL
 
 ## The block blueprint cell `c` will be (Mat.AIR for none: ground to dig, a fence, a mark).
 func block_of(c: Vector3i) -> int:
-	var v: String = game.plans.cells.get(c, "")
+	var v: String = game.plans.planned_at(c)
 	if v == "" or v == Plans.CUT or Plans.is_mark(v):
 		return Mat.AIR
 	var m := Mat.index(Items.get_item(v).get("place", ""))
@@ -134,7 +134,8 @@ func _reset() -> void:
 	_caps.clear()
 	_dirty.clear()
 	_job = null
-	_put(game.plans.cells.keys())
+	var cells: Dictionary = game.plans.cells
+	_put(cells.keys())
 
 
 func _on_changed(cells: Array, _item: String) -> void:
@@ -155,7 +156,7 @@ func _put(cells: Array) -> void:
 				continue
 			ghost.add_chunk(key)
 		ghost.set_cell(c.x, c.y, c.z, m)
-		ghost.set_form(c.x, c.y, c.z, int(game.plans.forms.get(c, 0)) if m != Mat.AIR else 0)
+		ghost.set_form(c.x, c.y, c.z, game.plans.form_at(c) if m != Mat.AIR else 0)
 		for dx in [-1, 0, 1]:
 			for dz in [-1, 0, 1]:
 				_dirty[WorldData.chunk_key(c.x + dx, c.z + dz)] = true

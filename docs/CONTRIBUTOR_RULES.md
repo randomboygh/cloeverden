@@ -28,7 +28,8 @@ Status: ACTIVE. The full text of the rules and gotchas that `CLAUDE.md` keeps in
   Reach is the request's (`Requests._near`); land rights are the rule's (`territory.may` inside `placed.gd`:
   `douse`, `draw_water`, `swing`, `take_up`), so a bot or a console that calls the rule is held to them too.
   A rule asks of `who` only what `character_base.gd` declares (`held`, `feet`, `teleport`, ...), with no `has_method`.
-- `main.gd` only builds the scene and runs the frame; client modules get the Main node as `game`. New
+- `main.gd` only builds the scene and runs the frame; client modules get the Main node as `game` and ask a
+  neighbour one step deep (`game.character.count(id)`, not `game.character.inventory.count`; `tools/lint.py`). New
   state goes into the module it belongs to; a new system is a new module. The rules over the world are
   run by the session (`src/shared/game/session.gd`, the server's tick): a rule that goes on in time is a
   step of the session, which `main.gd` calls, not code in `_process` (`docs/systems/session.md`).

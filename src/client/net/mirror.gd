@@ -59,7 +59,7 @@ func send_input() -> void:
 	# last input sent would change with them and never differ.
 	# The screen: half its size in world units (the tops keep their pixels a cell at any
 	# tilt, PixelView.squash 1), along the camera's right and across it.
-	var half: Vector2 = Vector2(game.view.viewport.size) / PixelView.PIXELS_PER_UNIT * 0.5 + Vector2.ONE * SEEN_MARGIN
+	var half: Vector2 = Vector2(game.view.image_size) / PixelView.PIXELS_PER_UNIT * 0.5 + Vector2.ONE * SEEN_MARGIN
 	var now: Array = [p.position, c.feet(), c.step(), [c.hands[0], c.hands[1]], c.active, c.brush,
 		p.body.move_input.length() > 0.1, p.body.swimming, p.body.jumped, p.body.air_jumps, p.body.bumped,
 		PixelView.right, half, p.body.on_ground, p.work_kind, p.work_length, p.work_n, p.work_at]
@@ -178,7 +178,7 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 3 and args[0] is Vector2i and args[1] is int and args[2] is PackedByteArray \
 					and game.host == null:
 				# Whole until its cracks come after it (Protocol.CRACKS).
-				game.world.cracks.erase(args[0])
+				game.world.forget_cracks(args[0])
 				game.world_maker.take_chunk(args[0], args[1], args[2])
 		Protocol.CRUMBLED:
 			if args is Array and args.size() == 2 and args[0] is Array and args[1] is PackedInt32Array \
@@ -239,11 +239,11 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.KNOCK:
 			if args is Array and args.size() == 3 and args[0] is Vector2 and args[0].is_finite() \
 					and _finite(args[1]) and _finite(args[2]):
-				game.player.body.knock(args[0], float(args[1]), float(args[2]))
+				game.player.knock(args[0], float(args[1]), float(args[2]))
 		Protocol.PUSH:
 			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite():
 				var push: Vector3 = args[0]
-				game.player.body.nudge += Vector2(push.x, push.z) / CELL
+				game.player.nudge(Vector2(push.x, push.z) / CELL)
 		Protocol.PROPS:
 			if args is Array and args.size() == 1 and args[0] is Array:
 				game.placed.take_all(args[0])
@@ -326,7 +326,7 @@ func _on_event(kind: String, args: Variant) -> void:
 				game.others.take_gone(args[0])
 		Protocol.HEARD:
 			if args is Array and args.size() == 4 and args[0] is int:
-				game.hud.chat.hear(args[0], str(args[1]), str(args[2]), bool(args[3]))
+				game.hud.hear(args[0], str(args[1]), str(args[2]), bool(args[3]))
 				if not args[3]:
 					game.others.speak(args[0], str(args[2]))
 		Protocol.NOTED:

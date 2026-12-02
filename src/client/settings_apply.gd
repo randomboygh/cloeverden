@@ -61,7 +61,7 @@ func apply() -> void:
 	if game.chunks != null:
 		game.chunks.set_haze(values.edge_mist and not first_person)
 	if game.view != null and game.view.grade_mat != null:
-		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.viewport.get_texture())
+		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
 	if game.effects != null:
 		game.effects.enabled = values.effects
 		var fx = game.effects
@@ -92,8 +92,7 @@ func apply() -> void:
 	if game.fire_shadows != null:
 		game.fire_shadows.enabled = values.shadows and values.fire_shadows in [1, 3]
 	if game.player != null:
-		game.player.body.speed_scale = player_speed
-		game.player.body.air_jumps = air_jumps
+		game.player.set_moves(player_speed, air_jumps)
 	# The client's copy of the character as the server's (send_cheats): the copy shows the
 	# weight and the vitals before the server's state comes.
 	var who = game.character
@@ -131,6 +130,13 @@ func apply() -> void:
 		hud.show_social(values.solo_social)
 		hud.show_stats_button(values.stats_button)
 		hud.show_second_hand(values.second_hand)
+
+
+## Keeps one setting and saves, without applying it (a value read when it is used, like
+## the world's seed); `set_value` applies it too.
+func keep(key: String, v: Variant) -> void:
+	values[key] = v
+	save()
 
 
 ## Changes one setting, applies it and saves.

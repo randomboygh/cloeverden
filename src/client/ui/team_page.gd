@@ -55,7 +55,7 @@ func refresh() -> void:
 		_box.remove_child(c)
 		c.queue_free()
 	var team = game.team
-	var me := int(game.link.welcome.get("id", -1))
+	var me: int = game.link.my_id(-1)
 	for e: Array in team.invites:
 		_box.add_child(UiStyle.label(Lang.f("[invites_you_to_their_team]", [e[1]])))
 		var row := HBoxContainer.new()
@@ -81,8 +81,9 @@ func refresh() -> void:
 	elif team.invites.is_empty():
 		_box.add_child(UiStyle.label("[you_are_not_in_a]", UiStyle.MUTED))
 	for e: Array in team.sent_waiting():
-		var who: String = game.others.people[e[0]].label.text if game.others != null and game.others.people.has(e[0]) \
-			else Lang.f("[player_n3]", [e[0]])
+		var who: String = game.others.name_of(e[0]) if game.others != null else ""
+		if who == "":
+			who = Lang.f("[player_n3]", [e[0]])
 		_box.add_child(UiStyle.label(Lang.f("[you_invited_waiting_for_an]", [who]), UiStyle.MUTED))
 	var hint := UiStyle.label("[to_invite_someone_to_your]", UiStyle.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

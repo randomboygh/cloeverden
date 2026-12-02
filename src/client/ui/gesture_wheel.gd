@@ -179,7 +179,7 @@ func _fit_disc() -> void:
 	var grid := Vector2.ZERO
 	if game != null and game.get("view") != null and game.view.view_scale > 0.0:
 		px = game.view.view_scale
-		grid = game.view.container.global_position
+		grid = game.view.image_origin()
 	var radius := maxi(SHADE_EDGE + 1, ceili(_shade * s / px))
 	if _disc == null or _disc.get_width() != 2 * radius:
 		_disc = _make_disc(radius)

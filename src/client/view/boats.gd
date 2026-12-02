@@ -187,7 +187,7 @@ func _process(delta: float) -> void:
 			var p: Vector3 = game.player.position
 			if game.character.seat == 0:
 				at = p
-				one.turn = game.player.body.heading
+				one.turn = game.player.heading()
 				turn = one.turn
 			else:
 				at = p + Vector3(sin(turn), 0.0, cos(turn)) * ActionsBoat.BACK_SEAT * CELL
@@ -198,13 +198,13 @@ func _process(delta: float) -> void:
 		_fit(node)
 		var going: bool = (node.position - was).length() > GOING * delta
 		if id == mine:
-			going = Vector2(game.player.body.glide).length() > GOING
+			going = game.player.glide_speed() > GOING
 		_trail(one, node, going, delta)
 		if not one.oars.is_empty() or one.paddle:
 			var rowed := going
 			if id == mine:
 				# The player rows while pushing the stick, not while it coasts on.
-				rowed = game.character.seat == 0 and game.player.body.move_input.length() > 0.1
+				rowed = game.character.seat == 0 and game.player.steering()
 			if one.paddle:
 				# A stroke a side: the blade goes in at each half's start.
 				var h := fmod(paddle_stroke() * 2.0, 1.0)
@@ -271,7 +271,7 @@ func _trail(one: Dictionary, node: MeshInstance3D, going: bool, delta: float) ->
 func _send_wakes(list: Array) -> void:
 	_wakes_sent = not list.is_empty()
 	if game.effects != null and game.effects.water != null:
-		game.effects.water.boat_wakes(list)
+		game.effects.boat_wakes(list)
 
 
 ## The blades of vessel `one`'s oars catch the water (each stroke): a splash at each
@@ -280,7 +280,7 @@ func _dip(one: Dictionary, node: MeshInstance3D) -> void:
 	for pivot: Node3D in one.oars:
 		var blade: Vector3 = pivot.global_transform * Vector3(OAR_BLADE, 0.0, 0.0)
 		if game.effects != null and game.effects.water != null:
-			game.effects.water.splash(blade, WaterEffects.DROPS)
+			game.effects.splash(blade, WaterEffects.DROPS)
 	game.sound.play("swim", node.position, OAR_PLASH)
 
 
@@ -298,7 +298,7 @@ func _dip_paddle(node: MeshInstance3D, right: bool) -> void:
 	var at := node.position + Vector3(0.0, 2.0 * SINK, 0.0) + (side if right else -side) * PADDLE_SIDE * CELL \
 		+ ahead * PADDLE_AHEAD * CELL
 	if game.effects != null and game.effects.water != null:
-		game.effects.water.splash(at, WaterEffects.DROPS)
+		game.effects.splash(at, WaterEffects.DROPS)
 	game.sound.play("swim", node.position, OAR_PLASH)
 
 

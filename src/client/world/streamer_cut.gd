@@ -432,7 +432,7 @@ func update_caps() -> void:
 			node.layers = PixelView.LAYER_GROUND
 			game.world_root.add_child(node)
 			cap_nodes[key] = node
-		game.hud.perf.mark("cut")
+		game.perf.mark("cut")
 		var mesh: Mesh = ChunkMesher.build_cap(world, want % BUILT_CAPS, key.x * CHUNK, key.y * CHUNK, CHUNK,
 			want >= BUILT_CAPS)
 		var kept: Dictionary = cap_cache.get(key, {})

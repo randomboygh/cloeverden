@@ -97,7 +97,7 @@ func take_vitals(v: Array) -> void:
 
 
 func _fell() -> void:
-	if game.hud.bag.visible:
+	if game.hud.bag_open():
 		game.hud.toggle_bag()
 
 
@@ -117,7 +117,7 @@ func go_to_column(cell: Vector2i) -> void:
 	var lay: Dictionary = game.gen.lay_out(cell.x, cell.y, 1, 1)
 	var y := maxi(int(lay.heights[0]), int(lay.water[0])) + 2
 	game.player.position = Vector3(cell.x + 0.5, y, cell.y + 0.5) * CELL
-	game.player.body.velocity_y = 0.0
+	body.velocity_y = 0.0
 	arriving = cell
 	game.view.look_at_player()
 	# On a server the body is put there by a cheat (Settings.send_cheats, Cheats «at»).
@@ -138,7 +138,7 @@ func _arrive() -> void:
 	var c: WorldData.Chunk = world.chunk_at(cell.x, cell.y)
 	if c == null or not c.final:
 		game.player.position = Vector3(cell.x + 0.5, game.player.position.y / CELL, cell.y + 0.5) * CELL
-		game.player.body.velocity_y = 0.0
+		body.velocity_y = 0.0
 		return
 	arriving = null
 	var spot: Vector3i = WorldGen.find_spawn(world, Vector3i(cell.x, 0, cell.y))
@@ -184,7 +184,7 @@ func facing_step() -> Vector2i:
 
 
 func moving() -> bool:
-	return game.player.body.move_input.length() > 0.1
+	return game.player.steering()
 
 
 func overlaps_cell(cell: Vector3i) -> bool:

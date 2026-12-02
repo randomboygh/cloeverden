@@ -305,3 +305,30 @@ static func too_big(kind: String, a: Vector3i, b: Vector3i, height: int, thick :
 static func within_reach(who, c: Vector3i) -> bool:
 	var p: Vector3 = who.position / CELL
 	return Vector2(c.x + 0.5 - p.x, c.z + 0.5 - p.z).length() <= PLAN_REACH and absf(c.y - p.y) <= PLAN_REACH
+
+
+# --- What the client's build and farm modes ask (UI-4: one step, not the dictionaries) -----
+
+## What is planned at cell `c`: a block's item, an earthwork or a farm mark; "" for none.
+func planned_at(c: Vector3i) -> String:
+	return cells.get(c, "")
+
+
+## Whether anything is planned at cell `c`.
+func has_cell(c: Vector3i) -> bool:
+	return cells.has(c)
+
+
+## How many cells are planned (blocks, earthwork and farm marks).
+func cell_count() -> int:
+	return cells.size()
+
+
+## The planned block's form at cell `c` (`forms`), 0 for a whole block.
+func form_at(c: Vector3i) -> int:
+	return int(forms.get(c, 0))
+
+
+## Whether no thing is planned.
+func no_things() -> bool:
+	return things.is_empty()

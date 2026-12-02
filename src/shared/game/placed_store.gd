@@ -719,3 +719,8 @@ static func _drop(list: Array, e: Dictionary) -> void:
 		if is_same(list[i], e):
 			list.remove_at(i)
 			return
+
+
+## Whether thing record `t` is still among the placed things.
+func has_thing(t: Dictionary) -> bool:
+	return things.has(t)

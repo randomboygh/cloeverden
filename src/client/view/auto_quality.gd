@@ -147,7 +147,7 @@ func update() -> void:
 		_frames = 0
 		_start = now
 		if game.hud != null:
-			game.hud.perf.auto_quality = summary()
+			game.perf.auto_quality = summary()
 
 
 ## Forgets the window being counted (the next frame starts a new one).

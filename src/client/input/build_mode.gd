@@ -50,7 +50,7 @@ func update(delta: float) -> void:
 	if not _tap_wait.is_empty() and Time.get_ticks_msec() - int(_tap_wait.ms) > DOUBLE_TAP_MS:
 		_take_waiting()
 	for id: String in kept_turns.keys():
-		if game.character.inventory.count(id) <= 0:
+		if game.character.count(id) <= 0:
 			kept_turns.erase(id)
 	if game.props.holding_new() and not game.controls.dragging().has("put"):
 		# A thing new from the bag held up with no stroke on it any more goes.
@@ -58,7 +58,7 @@ func update(delta: float) -> void:
 		game.props.drop_new()
 	if not _dragged_ghost.is_empty() and not is_same(game.controls.dragging().get("ghost_thing"), _dragged_ghost):
 		game.cursor.show_boxes([], [])
-		game.plan_view.things.settle(_dragged_ghost)
+		game.plan_view.settle_ghost(_dragged_ghost)
 		_dragged_ghost = {}
 	if not _dragged.is_empty() and not is_same(game.controls.dragging().get("prop"), _dragged):
 		# Held up with no finger or button on it any more (its stroke went another way):
@@ -72,7 +72,7 @@ func update(delta: float) -> void:
 	_check_clock -= delta
 	if _check_clock <= 0.0:
 		_check_clock = CHECK_TIME
-		if game.plans.cells.size() == game.farm.marks() and game.plans.things.is_empty():
+		if game.plans.cell_count() == game.farm.marks() and game.plans.no_things():
 			auto = false
 			game.hud.toast("[blueprint_built]")
 			changed.emit()
@@ -99,7 +99,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 	if target.has("prop") and not erasing and item.get("ladder", false) and Placed.is_ladder(target.prop):
 		# A ladder tapped with a ladder goes on up from its top.
 		var top: Vector3i = target.prop.cell
-		while game.world.ladders.has(top + Vector3i.UP):
+		while game.world.has_ladder(top + Vector3i.UP):
 			top += Vector3i.UP
 		game.net.request(Protocol.PROP_PUT_AT, [chosen(), top + Vector3i.UP])
 		return {}
