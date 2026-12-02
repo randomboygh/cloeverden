@@ -1052,7 +1052,7 @@ func _show_slots(bag, cells: Array) -> void:
 		cell.inactive = s != null and FactChips.unarmed(game.character.inventory, s[0])
 		cell.selected = bag == _from and i == _at
 		var shown: bool = _kinds.chosen == "" or s != null and Items.category(s[0]) == _kinds.chosen
-		cell.modulate = Color.WHITE if shown else Color(1, 1, 1, 0.3)
+		cell.fade = 1.0 if shown else 0.3
 
 
 ## The panel at the bottom: the chosen stack, its weight and what it is, and the

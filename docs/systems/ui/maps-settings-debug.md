@@ -81,6 +81,16 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   scrolled lists; text colours, the large font, frames and all `UiStyle.ICONS` icons. Everything is pressable,
   the line under the page says what was pressed; the gallery does not change the game. A new shared element is
   added here too. The shots `ui-gallery-<tab>` in `tools/shot/shots.gd`.
+- Drawing cheaply (2026-12-02): the renderer (GL Compatibility) joins consecutive rects of one texture into one
+  draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
+  `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives
+  an AtlasTexture of its page; the nine-patches of `UiStyle`, its icons, `outlined`/`centred`, the item pictures of
+  `ItemIcons`, the slots' quality glows, `UiAtlas.white()` for plain rects), and the frames are drawn as nine rects
+  of it by `common/patch_box.gd` (`PatchBox`, what `UiStyle.panel/button/slot/...` return; StyleBoxTexture's
+  nine-patch would cost a call per frame). A slot (`hotbar_slot.gd`) draws its words on a canvas item of its own
+  after all the cells beside it (`_ink`), and is faded by `fade`, never `modulate`; the touch stick sends its
+  shapes as one triangle list. Phone layout, xvfb: the HUD 73 → 29 calls, the bag 213 → 86, the craft tab 154 → 74.
+  A Sprite3D draws a whole texture: give it `UiStyle.icon_alone(name)`, not an atlas region.
 - Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the drawings of the icons, `ICONS`; panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
   `succeed` — red and green, `well()` — the shared sunken frame of text), `item_icons.gd` (item pictures
   `icons/<icon>.png` 12×12 and the icons of `assets/ui/`, among them the bare hands, `hand` (the right one) and

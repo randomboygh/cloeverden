@@ -15,6 +15,8 @@ colours by the clock — `MainMenu.SKIES`.
   crafting tab piles up changes the same way (`CraftPanel.refresh`).
 - A JS snippet run from GDScript must be strict and must not touch `arguments` in a wrapper with named
   parameters: that makes an object per call (`gl_watch.gd`).
+- `HotbarSlot.modulate` does not reach the slot's words (they are on its parent's canvas, `_ink`): fade a slot by
+  `fade`. A `PatchBox` keeps its fields `@export`, or `duplicate()` (a box padded anew) loses its picture.
 - A touch in the browser arrives also as mouse motion (see [interaction.md](../interaction.md)).
 - While shaders warm up, the HUD is hidden by the loading screen; the interface elements for the warm-up are
   on the world's canvas.

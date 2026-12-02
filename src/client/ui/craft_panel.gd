@@ -447,7 +447,7 @@ func refresh_now() -> void:
 		if cell.get_index() != at:
 			_grid.move_child(cell, at)
 		cell.visible = _tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen
-		cell.modulate = Color.WHITE if Crafting.can_make(r, inv, stations, game.workshop.season()) else Color(1, 1, 1, 0.45)
+		cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
 		if cell.visible:
 			shown.append(r.id)
 	# Cells of recipes no longer listed (the playtest's free items turned off) hide.
@@ -639,7 +639,7 @@ func _show_vat() -> void:
 		cell.texture = ItemIcons.dyed(id, had) if had != "" else ItemIcons.of_item(id)
 		cell.tooltip_text = Lang.t(Items.title(id)) + (Lang.f("[dyed_with_s]", [Items.title(had)]) if had != "" else "")
 		cell.selected = i == _vat_slot
-		cell.modulate = Color.WHITE
+		cell.fade = 1.0
 	_details.visible = _vat_slot >= 0
 	if _vat_slot < 0:
 		return

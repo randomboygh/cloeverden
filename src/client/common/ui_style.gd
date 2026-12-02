@@ -6,6 +6,8 @@ extends "res://src/client/common/ui_icons.gd"
 ## decision 168): `UiStyle.ICONS` as before.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const PatchBox := preload("res://src/client/common/patch_box.gd")
 
 const FONT_PATH := "res://assets/fonts/PressStart2P.ttf"
 ## Press Start 2P is drawn on an 8x8 grid, so at 8 px one pixel of a letter is one UI
@@ -77,7 +79,7 @@ static func font() -> FontFile:
 	return _font
 
 
-static func icon(name: String) -> ImageTexture:
+static func icon(name: String) -> Texture2D:
 	if not _icons.has(name):
 		var rows: Array = ICONS[name]
 		var img := Image.create_empty(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
@@ -90,9 +92,27 @@ static func icon(name: String) -> ImageTexture:
 		# Drawn shapes whose slanted lines a doubled middle would break (the gestures)
 		# get a clear column (row) instead.
 		var even := _even(img, not (name == "gesture" or name.begins_with("g_")))
-		_icons[name] = ImageTexture.create_from_image(even)
+		_icons[name] = UiAtlas.add(even)
 		remember(_icons[name], even)
 	return _icons[name]
+
+
+## Icon `name` in a texture of its own, not a region of UiAtlas's page: for a Sprite3D
+## (the gesture over a head), which draws a whole texture.
+static func icon_alone(name: String) -> ImageTexture:
+	var key := "alone:" + name
+	if not _icons_alone.has(key):
+		_icons_alone[key] = ImageTexture.create_from_image(image_of(icon(name)))
+	return _icons_alone[key]
+
+
+static var _icons_alone := {}
+
+
+## The image `texture` was made from (remember), else read back from the texture.
+static func image_of(texture: Texture2D) -> Image:
+	var img: Image = _images.get(texture.get_instance_id())
+	return img.duplicate() if img != null else texture.get_image()
 
 
 ## Picture `texture` with a dark edge a pixel wide round its drawn pixels (sides and
@@ -124,7 +144,7 @@ static func outlined(texture: Texture2D) -> Texture2D:
 				var c := img.get_pixel(x, y)
 				if c.a > 0.0:
 					out.set_pixel(x + 1, y + 1, c)
-		var made := ImageTexture.create_from_image(out)
+		var made := UiAtlas.add(out)
 		remember(made, out)
 		_outlined[key] = made
 	return _outlined[key]
@@ -142,8 +162,12 @@ static func centred(texture: Texture2D) -> Texture2D:
 		if img == null:
 			img = texture.get_image()
 		var used := img.get_used_rect()
-		_centred[key] = texture if used.position == Vector2i.ZERO and used.size == img.get_size() \
-			and used.size.x % 2 == 0 and used.size.y % 2 == 0 else ImageTexture.create_from_image(_even(img))
+		if used.position == Vector2i.ZERO and used.size == img.get_size() and used.size.x % 2 == 0 and used.size.y % 2 == 0:
+			_centred[key] = texture
+		else:
+			var even := _even(img)
+			_centred[key] = UiAtlas.add(even)
+			remember(_centred[key], even)
 	return _centred[key]
 
 
@@ -292,7 +316,7 @@ static func text_lines(text: String, width: float, font_size := FONT_SIZE, f: Fo
 static func _weight_icon() -> Texture2D:
 	if _weight == null and ResourceLoader.exists("res://assets/ui/weight.png"):
 		var img: Image = load("res://assets/ui/weight.png").get_image()
-		_weight = ImageTexture.create_from_image(img)
+		_weight = UiAtlas.add(img)
 		remember(_weight, img)
 	return _weight
 
@@ -355,19 +379,19 @@ const BALLOON_TAIL := 9
 
 
 ## Panel: two pixels of outline, two of highlight, then the fill; `pad` round what it holds.
-static func panel(pad := PAD) -> StyleBoxTexture:
+static func panel(pad := PAD) -> PatchBox:
 	return _nine_patch(12, 4, "panel", PANEL, EDGE, pad)
 
 
 ## A button's frame like a panel's, see-through inside, for helpers that should hide
 ## little of the world (the level buttons); `pressed` shades the inside more.
-static func frame(pressed := false) -> StyleBoxTexture:
+static func frame(pressed := false) -> PatchBox:
 	return _nine_patch(12, 4, "panel", Color(EDGE, 0.4 if pressed else 0.1), EDGE, Vector4(4, 4, 4, 4))
 
 
 ## A speech balloon: `fill` inside one pixel of `edge`, its corners cut in steps of whole
 ## pixels, `pad` round the words.
-static func balloon(fill: Color, edge: Color, pad := Vector4(5, 2, 5, 3)) -> StyleBoxTexture:
+static func balloon(fill: Color, edge: Color, pad := Vector4(5, 2, 5, 3)) -> PatchBox:
 	return _nine_patch(12, 4, "balloon", fill, edge, pad)
 
 
@@ -389,19 +413,19 @@ static func balloon_tail(fill: Color, edge: Color) -> ImageTexture:
 
 
 ## A text field: a sunken well like a slot, with room around the text.
-static func field(focused := false) -> StyleBoxTexture:
+static func field(focused := false) -> PatchBox:
 	return _nine_patch(12, 4, "slot", WELL, ACCENT if focused else EDGE, Vector4(6, 6, 6, 6))
 
 
 ## Item slot: a sunken well with a shadow along the top and left edges.
-static func slot(selected := false) -> StyleBoxTexture:
+static func slot(selected := false) -> PatchBox:
 	return _nine_patch(12, 4, "slot", WELL, ACCENT if selected else EDGE, Vector4.ZERO)
 
 
 ## The frame of the character drawn big (the «Персонаж» tabs): a window's frame (panel:
 ## the dark outline, the lighter band inside it, alike on every side), lighter inside so
 ## the figure's dark outline stands out; the figure and its arrows stay within the frame.
-static func stage() -> StyleBoxTexture:
+static func stage() -> PatchBox:
 	return _nine_patch(12, 4, "panel", STAGE, EDGE, Vector4(4, 4, 4, 4))
 
 
@@ -415,12 +439,12 @@ static func well() -> StyleBox:
 	return _well_box
 
 
-static var _well_box: StyleBoxTexture
+static var _well_box: PatchBox
 
 
 ## A button's frame; `accent` lights it amber, `danger` red (a second tap destroys),
 ## `good` green (what it did worked).
-static func button(state: String, accent := false, danger := false, good := false) -> StyleBoxTexture:
+static func button(state: String, accent := false, danger := false, good := false) -> PatchBox:
 	var fill := BUTTON
 	var shade := BUTTON_SHADE
 	if danger:
@@ -451,7 +475,7 @@ static func button(state: String, accent := false, danger := false, good := fals
 
 ## A button's frame filled with `fill` (a land's colour on the rights' buttons), made
 ## once for each colour and state.
-static func button_in(state: String, fill: Color) -> StyleBoxTexture:
+static func button_in(state: String, fill: Color) -> PatchBox:
 	var key := "%s:%s" % [fill.to_html(), state]
 	if not _tinted.has(key):
 		var f := fill.darkened(0.25) if state == "pressed" or state == "hover_pressed" else fill
@@ -518,7 +542,7 @@ static func _paint(b: Button, kind: String) -> void:
 
 ## Big round-ish touch button: an octagon with cut corners, a light rim along the top
 ## and a lip of `shade` along the bottom (none when pressed, `fill` darker then).
-static func octagon(fill: Color, shade: Color, pressed := false) -> StyleBoxTexture:
+static func octagon(fill: Color, shade: Color, pressed := false) -> PatchBox:
 	# Pressed, what is on it goes down by the lip.
 	return _nine_patch(24, 9, "octagon_down" if pressed else "octagon", fill, shade,
 		Vector4(8, 11, 8, 7) if pressed else Vector4(8, 8, 8, 10))
@@ -539,19 +563,19 @@ static var _patches := {}
 static var _theme: Theme = null
 
 
-static func _nine_patch(n: int, margin: int, kind: String, fill: Color, edge: Color, content: Vector4) -> StyleBoxTexture:
+static func _nine_patch(n: int, margin: int, kind: String, fill: Color, edge: Color, content: Vector4) -> PatchBox:
 	# The picture is drawn once per look and shared; the box is new each time, since
 	# callers change its margins, centre and tint.
 	var key := "%d:%d:%s:%d:%d" % [n, margin, kind, fill.to_rgba32(), edge.to_rgba32()]
-	var tex: ImageTexture = _patches.get(key)
+	var tex: Texture2D = _patches.get(key)
 	if tex == null:
 		var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
 		for y in n:
 			for x in n:
 				img.set_pixel(x, y, _pixel(kind, x, y, n, fill, edge))
-		tex = ImageTexture.create_from_image(img)
+		tex = UiAtlas.add(img)
 		_patches[key] = tex
-	var box := StyleBoxTexture.new()
+	var box := PatchBox.new()
 	box.texture = tex
 	box.texture_margin_left = margin
 	box.texture_margin_top = margin

@@ -9,6 +9,7 @@ extends Control
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 
 signal pressed
 
@@ -84,16 +85,33 @@ var inactive := false:
 			inactive = v
 			queue_redraw()
 
+## How opaque the whole cell is drawn (a thing that cannot be made, a slot of the bag
+## sorted out): the cell's own colours are faded, never its `modulate`, which the
+## words on their own canvas item (see _ink) would not follow, and which would cost the
+## renderer a new call for the cell.
+var fade := 1.0:
+	set(v):
+		if v != fade:
+			fade = v
+			queue_redraw()
+
 ## When set, a touch (or a click) picks the slot as the finger lifts over it, not as it
 ## lands (the hotbar and the lists that scroll, where a finger also drags the slots
 ## along); cancel_tap() forgets the touch.
 var on_release := false
 
-var _box: StyleBox
+var _box: UiStyle.PatchBox
 var _touch_ms := -100000
 var _down := -1
-var _box_selected: StyleBox
+var _box_selected: UiStyle.PatchBox
 static var _boxes := []
+## The cell's words (its tag, key and number) on a canvas item of their own, a child of
+## the cell's parent drawn after all the cells beside it (INK_INDEX): the renderer draws
+## the frames and pictures of a row of cells in one call and all their words in another,
+## where a cell drawing its own words between two frames would cost two calls a cell.
+var _ink := RID()
+## The ink's place among its parent's children: after every node.
+const INK_INDEX := 1 << 20
 
 
 func _init(side := 40) -> void:
@@ -105,6 +123,41 @@ func _init(side := 40) -> void:
 		_boxes = [UiStyle.slot(false), UiStyle.slot(true)]
 	_box = _boxes[0]
 	_box_selected = _boxes[1]
+	set_notify_local_transform(true)
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_ENTER_CANVAS:
+			var p := get_parent() as CanvasItem
+			if p == null:
+				_drop_ink()
+				return
+			if not _ink.is_valid():
+				_ink = RenderingServer.canvas_item_create()
+				RenderingServer.canvas_item_set_default_texture_filter(_ink, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
+			RenderingServer.canvas_item_set_parent(_ink, p.get_canvas_item())
+			RenderingServer.canvas_item_set_draw_index(_ink, INK_INDEX)
+			RenderingServer.canvas_item_set_transform(_ink, get_transform())
+			RenderingServer.canvas_item_set_visible(_ink, visible)
+			queue_redraw()
+		NOTIFICATION_EXIT_CANVAS:
+			if _ink.is_valid():
+				RenderingServer.canvas_item_set_parent(_ink, RID())
+		NOTIFICATION_LOCAL_TRANSFORM_CHANGED:
+			if _ink.is_valid():
+				RenderingServer.canvas_item_set_transform(_ink, get_transform())
+		NOTIFICATION_VISIBILITY_CHANGED:
+			if _ink.is_valid():
+				RenderingServer.canvas_item_set_visible(_ink, visible)
+		NOTIFICATION_PREDELETE:
+			_drop_ink()
+
+
+func _drop_ink() -> void:
+	if _ink.is_valid():
+		RenderingServer.free_rid(_ink)
+		_ink = RID()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -147,7 +200,7 @@ static func _tint(g: int) -> Texture2D:
 					var side := minf(minf(x + 0.5, GLOW_SIDE - x - 0.5), minf(y + 0.5, GLOW_SIDE - y - 0.5))
 					var k := 1.0 - smoothstep(0.0, 1.0, side / (half * GLOW_DEPTH))
 					img.set_pixel(x, y, Color(c, float(t[1]) * k * k))
-			_tints.append(ImageTexture.create_from_image(img))
+			_tints.append(UiAtlas.add(img))
 	return _tints[g]
 
 
@@ -156,35 +209,45 @@ func cancel_tap() -> void:
 
 
 func _draw() -> void:
-	draw_style_box(_box_selected if selected else _box, Rect2(Vector2.ZERO, size))
+	var ci := get_canvas_item()
+	var faded := Color(1, 1, 1, fade)
+	(_box_selected if selected else _box).draw_tinted(ci, Rect2(Vector2.ZERO, size), faded)
 	if grade >= 0 and texture != null:
 		draw_texture_rect(_tint(clampi(grade, 0, GRADE_TINTS.size() - 1)),
-			Rect2(Vector2.ONE * TINT_INSET, size - Vector2.ONE * TINT_INSET * 2.0), false)
+			Rect2(Vector2.ONE * TINT_INSET, size - Vector2.ONE * TINT_INSET * 2.0), false, faded)
 	if texture != null:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
-			INACTIVE if inactive else Color.WHITE)
+			(INACTIVE if inactive else Color.WHITE) * faded)
 	var font := UiStyle.font()
 	var fs := UiStyle.FONT_SIZE
 	if fill >= 0.0:
 		var w := size.x - 8.0
 		var r := Rect2(4.0, size.y - 6.0, w, 2.0)
-		draw_rect(r.grow(1.0), UiStyle.EDGE)
-		draw_rect(Rect2(r.position, Vector2(maxf(1.0, roundf(w * fill)), r.size.y)), fill_color if fill_color.a > 0.0 else (UiStyle.DANGER if fill < 0.25 else UiStyle.ACCENT))
+		var white := UiAtlas.white()
+		draw_texture_rect(white, r.grow(1.0), false, UiStyle.EDGE * faded)
+		draw_texture_rect(white, Rect2(r.position, Vector2(maxf(1.0, roundf(w * fill)), r.size.y)),
+			false, (fill_color if fill_color.a > 0.0 else (UiStyle.DANGER if fill < 0.25 else UiStyle.ACCENT)) * faded)
+	# The words, on the ink when the cell has one (see _ink), else on the cell itself.
+	var on := ci
+	if _ink.is_valid():
+		on = _ink
+		RenderingServer.canvas_item_clear(_ink)
 	if tag != "":
-		_text(font, Lang.t(tag), Vector2(4, 3 + font.get_ascent(fs)), tag_color)
+		_text(on, font, Lang.t(tag), Vector2(4, 3 + font.get_ascent(fs)), tag_color * faded)
 	if key != "":
 		# The slot's number is a quiet mark: dim and without the outline.
 		var kw := UiStyle.text_width(key, fs, font)
-		draw_string(font, Vector2(size.x - 3 - kw, 3 + font.get_ascent(fs)).round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KEY_COLOR)
+		font.draw_string(on, Vector2(size.x - 3 - kw, 3 + font.get_ascent(fs)).round(), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KEY_COLOR * faded)
 	if number != "":
 		var w := UiStyle.text_width(number, fs, font)
-		_text(font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK)
+		_text(on, font, number, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK * faded)
 
 
 ## Text with a one-pixel dark outline so it reads over any icon.
-func _text(font: Font, text: String, pos: Vector2, color: Color) -> void:
+func _text(on: RID, font: Font, text: String, pos: Vector2, color: Color) -> void:
 	var fs := UiStyle.FONT_SIZE
 	pos = pos.round()
+	var edge := UiStyle.EDGE * Color(1, 1, 1, fade)
 	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-		draw_string(font, pos + d, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.EDGE)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+		font.draw_string(on, pos + d, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, edge)
+	font.draw_string(on, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)

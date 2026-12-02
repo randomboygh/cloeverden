@@ -400,7 +400,7 @@ func _update_hands(name_now := true) -> void:
 		slot.selected = c.active == h
 		slot.texture = ItemIcons.of_item(id) if id != "" else ItemIcons.picture("hand_left" if h == 0 else "hand")
 		var n: int = game.character.count(id) if id != "" else 0
-		slot.modulate = Color(1, 1, 1, 0.5) if id != "" and n == 0 and not (free and c.use_of(h) == "place") else Color.WHITE
+		slot.fade = 0.5 if id != "" and n == 0 and not (free and c.use_of(h) == "place") else 1.0
 		slot.number = "×%d" % n if n > 1 else ""
 		# A light burns down in the hand: the second hand holds the second one lit.
 		var k := 1 if h == 1 and c.hands[0] == id and n > 1 else 0
