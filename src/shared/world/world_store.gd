@@ -257,6 +257,22 @@ func put_beside(name: String, d: Dictionary, pretty := true) -> bool:
 	return true
 
 
+## put_beside with the file's JSON `text` made by the caller (ServerStore.save joins
+## world.json from the parts it kept, audit NET-4).
+func put_text_beside(name: String, text: String) -> bool:
+	var path := dir + "/" + name
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if f == null:
+		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
+		return false
+	if not _written(f, path, f.store_string(text)):
+		return false
+	if not path in _beside:
+		_beside.append(path)
+	return true
+
+
 ## The chunks written beside their files and not moved yet.
 func chunks_beside() -> Array[Vector2i]:
 	return _beside_chunks.duplicate()

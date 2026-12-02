@@ -18,7 +18,7 @@ func kick(a: Account, why: String, code := CLOSE_KICKED, note := "[the_host_disc
 ## Closes every connection, telling the players `why`; the characters leave the world.
 func stop(why := "[server_stopped]", code := CLOSE_STOP) -> void:
 	if store != null and not stopping:
-		if store.save(self):
+		if store.save(self, true):
 			_say("world saved")
 		else:
 			_say("the world could not be saved: see the errors above")

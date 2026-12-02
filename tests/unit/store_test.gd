@@ -1,6 +1,16 @@
 extends "res://tests/unit/test_case.gd"
 ## Saving and loading a world and its chunks.
 const Numbering := preload("res://src/shared/world/numbering.gd")
+const ServerStore := preload("res://src/server/server_store.gd")
+
+
+## What ServerStore.save asks of the server: nobody in the world.
+class NoPlayers:
+	var accounts := {}
+	var next_id := 3
+
+	func keeps(_a) -> bool:
+		return true
 
 
 func run() -> void:
@@ -8,6 +18,7 @@ func run() -> void:
 	_test_regrow_saved()
 	_test_backup()
 	_test_commit()
+	_test_server_parts()
 	_test_migrations()
 
 
@@ -285,6 +296,73 @@ func _test_commit() -> void:
 	store.discard()
 	_check(store.read_chunk(key).get("order") == 0 and store.open_world().meta.get("seed") == 5.0
 		and WorldStore.remove_beside(path) == 0, "a discarded save leaves the files before it and nothing beside")
+	WorldStore.erase_dir(path)
+
+
+## The server's save writes world.json only when a part of it but the clock changed (or
+## WORLD_EVERY after the last time, or on stop), joined from the text of its parts, each
+## thing placed made again only when it changed: what is written reads back as
+## Session.to_saved would have it (audit NET-4).
+func _test_server_parts() -> void:
+	var path := "user://test_saves/server_parts"
+	WorldStore.erase_dir(path)
+	var gen := WorldGen.new(42, 40)
+	var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
+	s.decay.on = false
+	var spot := Vector3i(gen.spawn_guess.x, 30, gen.spawn_guess.z)
+	s.placed.put(Placed.CAMPFIRE, spot)
+	var chest: Dictionary = s.placed.put("tools:cupboard", spot + Vector3i(4, 0, 0))
+	_check(chest.items != null, "a cupboard holds things")
+	if chest.items == null:
+		return
+	chest.items.add("core:stick", 3)
+	var info := {"seed": 42, "settings": {}, "mods": ["core"]}
+	var store := ServerStore.new(WorldStore.new(path), s, info)
+	var server := NoPlayers.new()
+	var whole := func() -> Dictionary:
+		var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_saved(info, "", 0.0, true)))
+		d.next_player = float(server.next_id)
+		for k: String in ServerStore.CLOCK_PARTS + ["created"]:
+			d.erase(k)
+		return d
+	var written := func() -> Dictionary:
+		var d: Dictionary = store.store.read_json(WorldStore.WORLD)
+		for k: String in ServerStore.CLOCK_PARTS + ["created"]:
+			d.erase(k)
+		return d
+	_check(store.save(server) and written.call() == whole.call(), "the first save writes world.json as the session has it")
+	var first: float = store.store.read_json(WorldStore.WORLD).played
+	store.played += 5.0
+	_check(store.save(server) and store.store.read_json(WorldStore.WORLD).played == first,
+		"nothing but the clock changed: world.json is not written again")
+	store.update(ServerStore.WORLD_EVERY - store.every + 0.01, server)
+	store.update(store.every, server)
+	_check(absf(float(store.store.read_json(WorldStore.WORLD).played) - store.played) < 0.01,
+		"the clock alone is written WORLD_EVERY seconds after world.json was last written")
+	chest.items.add("core:stick", 2)
+	_check(store.save(server) and written.call() == whole.call()
+		and str(written.call().placed).count("core:stick") == chest.items.count("core:stick"),
+		"a cupboard's things changed: world.json is written with them")
+	var stamp: int = chest.items.stamp
+	chest.items.add("plants:rowan", 1)
+	_check(chest.items.stamp > stamp, "a change of a bag's things moves its stamp")
+	stamp = chest.items.stamp
+	var before: String = str(chest.items.to_dict())
+	chest.items.spoil(Items.spoils("plants:rowan") * 0.1)
+	_check(Items.spoils("plants:rowan") > 0.0 and str(chest.items.to_dict()) != before and chest.items.stamp > stamp,
+		"food going off a little, which tells no one, moves the stamp too")
+	_check(store.save(server) and written.call() == whole.call(), "food gone off in a cupboard is saved")
+	s.teams.from_dict({"teams": [], "names": {"2": "Ann"}, "next": 1})
+	_check(store.save(server) and written.call() == whole.call() and written.call().teams.names.has("2"),
+		"a part of world.json changed (the teams): it is written")
+	var e2: Dictionary = s.placed.put(Placed.CAMPFIRE, spot + Vector3i(0, 0, 4))
+	s.placed.fall_apart(chest)
+	_check(store.save(server) and written.call() == whole.call(), "a thing put and one taken away: world.json has them as the session")
+	e2.fuel = 1.0
+	_check(store.save(server) and written.call() == whole.call(), "a thing's field changed (a fire's fuel): written")
+	store.played += 2.0
+	_check(store.save(server, true) and absf(float(store.store.read_json(WorldStore.WORLD).played) - store.played) < 0.01,
+		"on stop world.json is written with the clock even when nothing else changed")
 	WorldStore.erase_dir(path)
 
 

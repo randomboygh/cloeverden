@@ -416,7 +416,7 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] \
 			and saves != null and server != null and not server.stopping:
-		saves.save(server)
+		saves.save(server, true)
 
 
 func _exit_tree() -> void:

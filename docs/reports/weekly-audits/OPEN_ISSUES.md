@@ -24,10 +24,13 @@ WA-058 (the owner, 2026-11-15: keep ws:// on a local network, TLS only through t
 WA-025 (#696: `settings_menu._section_rows` one function per tab, `hud._ready` eight build steps, `land_layout._layout_row` two passes `_water_row` and `_cover_row`, the layout byte-identical and as fast on a bench).
 WA-060 (checked 2026-11-15 on the `main protection` ruleset: a pull request and the checks lint, checks, tests, progress (hunting), progress (other), frames, export, pc, android are required).
 Closed 2026-11-28: WA-044 (no queued run is left), WA-065 (the phone list was gone through by the owner on 2026-11-10, closed in the backlog 2026-11-16); WA-046 narrowed to the pinned Python versions.
+Closed 2026-12-02: WA-039 without a change (the `main protection` ruleset requires the checks on an up-to-date branch,
+`strict_required_status_checks_policy` on; the admin bypass stays by the owner's choice, so threads check that `main`
+has not moved since the green run before merging).
 
 | Critical | High | Medium | Low | All |
 |---|---|---|---|---|
-| 0 | 0 | 5 | 5 | 10 |
+| 0 | 0 | 4 | 5 | 9 |
 
 Statuses: «needs plan» — the fix touches what the rules say to plan first (architecture, protocol,
 saves, data formats, balance formulas); «user decision» — a choice of the owner's; «owner action» —
@@ -54,16 +57,6 @@ recommendations.
 - **Consequences:** About 80–150 ms on a phone at a respawn or a cave teleport.
 - **Recommended fix:** Plan: spread the animals' re-settling over several frames. See also WA-061.
 - **Status:** Open: needs plan; first found 2026-11-14 (new); due backlog.
-
-### WA-039 · Medium · CI
-
-- **Description:** Parallel green pull requests still merge into a red main.
-- **Cause:** Two PRs green apart break together; no merge queue or "up to date" rule.
-- **Confirmation:** GitHub runs: 23 of 178 completed main runs failed in 7 days (13%), two real breakages (43100842215 parse error, 43449990373 `run_tests`).
-- **Files and systems:** `.github/workflows/build.yml`, repository settings
-- **Consequences:** A broken main until someone fixes forward.
-- **Recommended fix:** A merge queue or "require branches to be up to date" (repository settings, the owner).
-- **Status:** Open: owner action. Checked 2026-11-15: the `main protection` ruleset requires the checks but `strict_required_status_checks_policy` is off, so a branch need not be up to date (a personal repository has no merge queue); threads rebase before merging by hand; first found 2026-11-14 (new); due 2026-11-20.
 
 ### WA-061 · Medium · Performance
 
