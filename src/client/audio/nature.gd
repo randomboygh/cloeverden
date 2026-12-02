@@ -106,7 +106,7 @@ func update(delta: float) -> void:
 	var w := clampf(water / WATER_FULL, 0.0, 1.0)
 	if w > 0.0:
 		w = maxf(w, 0.3) * (1.0 - clock.ice())
-	if game.player.body.water_depth > 0.0:
+	if game.player.water_depth() > 0.0:
 		w = maxf(w, 0.6)
 	sound.spot("water", water_at, w)
 	_fire(sound)

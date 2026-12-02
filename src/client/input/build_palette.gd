@@ -180,7 +180,7 @@ func enter(id: String) -> void:
 
 ## Item `id` of the palette into the hand in use.
 func choose(id: String) -> void:
-	if game.character.inventory.count(id) <= 0:
+	if game.character.count(id) <= 0:
 		# Shown only for what the blueprint needs: there is none to take in hand.
 		game.character.nag("no_block", Lang.line("[not_in_the_bag]", [Items.title(id)]))
 		return
@@ -222,7 +222,7 @@ func pick_at(pos: Vector2) -> void:
 	var id: String = got.get("item", "")
 	if id == "" or not builds_with(id):
 		return
-	if game.character.inventory.count(id) <= 0:
+	if game.character.count(id) <= 0:
 		choose(id)
 		return
 	if got.has("turn") and not Plans.drawn_with(id):
@@ -243,7 +243,7 @@ func picked_at(pos: Vector2) -> Dictionary:
 		return {"item": thing.item, "turn": int(thing.turn)}
 	var ghost: Variant = game.controls.ghost_at(pos)
 	if ghost != null:
-		var planned: String = game.plans.cells.get(ghost, "")
+		var planned: String = game.plans.planned_at(ghost)
 		if planned != Plans.CUT and not Plans.is_mark(planned):
 			return {"item": planned}
 	var hit: Dictionary = game.controls.pick(pos)

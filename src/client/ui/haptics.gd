@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 		_season = season
 	# У: someone asks one into their team.
 	if game.team != null:
-		var n: int = game.team.invites.size()
+		var n: int = game.team.invite_count()
 		if _invites >= 0 and n > _invites:
 			Vibration.play(game, "call")
 		_invites = n

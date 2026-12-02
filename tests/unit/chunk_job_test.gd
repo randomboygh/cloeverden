@@ -25,6 +25,7 @@ class FakeMain extends RefCounted:
 	var world_root := Node3D.new()
 	var drifts_root := Node3D.new()
 	var hud := FakeHud.new()
+	var perf := FakePerf.new()
 	var props := FakeProps.new()
 	var roof := FakeRoof.new()
 	var world_maker := FakeMaker.new()

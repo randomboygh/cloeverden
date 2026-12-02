@@ -146,3 +146,8 @@ func deliver(bytes: PackedByteArray) -> Array:
 func flush(net: Connection) -> void:
 	for b in link.flush():
 		net.receive(b)
+
+
+## How many players the session of this device has (the host and its bots, the joined).
+func player_count() -> int:
+	return session.players.size()

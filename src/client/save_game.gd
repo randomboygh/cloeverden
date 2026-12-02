@@ -113,7 +113,7 @@ func choose_world() -> void:
 	var current := WorldStore.read_current() if enabled else {}
 	game.world_mods = game.settings.world_mods()
 	if current.is_empty():
-		game.world_seed = game.settings.values.world_seed
+		game.world_seed = game.settings.value("world_seed")
 		game.world_options = game.settings.world_options()
 	else:
 		game.world_seed = int(current.seed)
@@ -202,7 +202,7 @@ func restore_world() -> void:
 	var session = game.session
 	session.from_saved(meta if has_save else {}, game.player.position, false)
 	if not has_save:
-		session.decay.on = int(game.settings.values.get("world_decay", 1)) != 0
+		session.decay.on = int(game.settings.value("world_decay", 1)) != 0
 
 
 ## Keeps `obj` (with to_dict() and from_dict(d)) in the player's section `name`; it
@@ -248,7 +248,7 @@ func update(delta: float) -> void:
 		_write_world()
 		wrote = "[world_n2]"
 		_writing = false
-	game.hud.perf.mark("save", wrote)
+	game.perf.mark("save", wrote)
 
 
 ## Saves everything now.
@@ -280,9 +280,10 @@ func _take_unsaved() -> void:
 
 ## Writes region `key` of the explored map; it is kept unsaved when that fails.
 func _write_map(key: Vector2i) -> void:
-	var data: PackedByteArray = game.hud.minimap.save_region(key)
+	var map = game.hud.minimap
+	var data: PackedByteArray = map.save_region(key)
 	if not data.is_empty() and not store.write_map(key, data):
-		game.hud.minimap.unsaved[key] = true
+		map.unsaved[key] = true
 
 
 ## Writes chunk `key` beside its file; it is moved into place with world.json
@@ -322,3 +323,22 @@ func _write_world() -> void:
 		return
 	WorldStore.write_current(game.world_seed, game.world_options)
 	has_save = true
+
+
+
+# --- What the other modules ask of the save (UI-4) -----------------------------------------
+
+## The folder of the world saved, "" with none.
+func world_dir() -> String:
+	return store.dir if store != null else ""
+
+
+## Erases the world saved (its folder).
+func erase_world() -> void:
+	if store != null:
+		store.erase()
+
+
+## What the world's save said of `key` (its meta: "sky", ...), null for nothing.
+func meta_of(key: String) -> Variant:
+	return meta.get(key)

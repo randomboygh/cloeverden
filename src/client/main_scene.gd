@@ -174,7 +174,7 @@ func _build_scene() -> void:
 	creatures = CreaturesScript.new()
 	creatures.tracks = tracks
 	creatures.world = world
-	creatures.perf = hud.perf
+	creatures.perf = perf
 	world_root.add_child(creatures)
 	ice_view = IceViewScript.new()
 	ice_view.game = self
@@ -184,7 +184,7 @@ func _build_scene() -> void:
 	world_root.add_child(ai_debug)
 	others = OthersScript.new()
 	others.game = self
-	others.perf = hud.perf
+	others.perf = perf
 	world_root.add_child(others)
 	sign_labels = SignLabelsScript.new()
 	sign_labels.game = self
@@ -193,11 +193,11 @@ func _build_scene() -> void:
 	boats = BoatsScript.new()
 	boats.game = self
 	world_root.add_child(boats)
-	player.perf = hud.perf
+	player.perf = perf
 
 	effects = EffectsScript.new()
 	effects.world = world
-	effects.perf = hud.perf
+	effects.perf = perf
 	world_root.add_child(effects)
 	effects.air = AirEffectsScript.new(self, effects)
 	effects.add_child(effects.air)
@@ -225,7 +225,7 @@ func _build_scene() -> void:
 ## Hands what the streamer finds to the modules that show it (ChunkStreamer's signals,
 ## REND-11): the streamer reaches into none of them.
 func _connect_chunks() -> void:
-	chunks.counted.connect(hud.perf.set_chunks)
+	chunks.counted.connect(perf.set_chunks)
 	if hud.minimap != null:
 		chunks.painted.connect(hud.minimap.paint_chunk)
 		chunks.touched.connect(hud.minimap.touch)

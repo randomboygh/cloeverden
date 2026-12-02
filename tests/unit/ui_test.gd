@@ -309,7 +309,7 @@ func _test_fading_list() -> void:
 
 ## The chat's lines in its list: the last SHOWN heard show, the newest at the bottom.
 func _test_chat_lines() -> void:
-	var chat = ChatBox.new({"link": {"welcome": {"id": 1}, "join_url": "ws://x"}})
+	var chat = ChatBox.new({"link": _ChatLink.new()})
 	chat._ready()
 	chat.place(Vector2(8, 300), 400)
 	var watching := Lang.watching
@@ -861,3 +861,12 @@ func _test_keys() -> void:
 			"the bindings are read back")
 	_check(Keys.keys_of("map") == [KEY_M], "a broken binding is left out")
 	Keys.reset()
+
+
+## A server link with a welcome, for the chat (ServerLink.my_id).
+class _ChatLink:
+	var welcome := {"id": 1}
+	var join_url := "ws://x"
+
+	func my_id(none := -1) -> int:
+		return int(welcome.get("id", none))

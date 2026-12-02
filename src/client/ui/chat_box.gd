@@ -163,7 +163,7 @@ func _show_whom() -> void:
 ## A line heard: said by player `id` named `who` (0 the server, "" for its answer; -1
 ## the player in single player), to the team when `team` (marked and coloured).
 func hear(id: int, who: String, text: String, team := false) -> void:
-	var own: bool = id == -1 or id != 0 and id == int(game.link.welcome.get("id", -1))
+	var own: bool = id == -1 or id != 0 and id == game.link.my_id(-1)
 	# The server's own lines are phrases of the game; the players' are as they wrote them.
 	if id == 0:
 		text = Lang.t(text)

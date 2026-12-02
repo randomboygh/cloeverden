@@ -153,7 +153,7 @@ static func wanted(world, at: Vector3) -> int:
 
 ## Half the screen's larger side in world units, plus EDGE: where balls come in from.
 func _far() -> float:
-	var half := Vector2(game.view.viewport.size) / PixelView.PIXELS_PER_UNIT * 0.5
+	var half := Vector2(game.view.image_size) / PixelView.PIXELS_PER_UNIT * 0.5
 	return maxf(half.x, half.y) + EDGE
 
 

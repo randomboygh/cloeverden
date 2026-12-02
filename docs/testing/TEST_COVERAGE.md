@@ -14,7 +14,7 @@ nearest script loading it that a test does name, or «no test reaches it».
 
 | Layer | What | Where |
 |---|---|---|
-| Static | the scripts' rules (no `class_name`, autoloads, plugins), texts (trailing spaces, CRLF, merge conflicts), the paths `load("res://…")` and of scenes' resources, Python/shell/JS/JSON/workflow are parsed, the art a `hand` list names exists | `tools/lint.py` |
+| Static | the scripts' rules (no `class_name`, autoloads, plugins), texts (trailing spaces, CRLF, merge conflicts), the paths `load("res://…")` and of scenes' resources, Python/shell/JS/JSON/workflow are parsed, the art a `hand` list names exists, a client module asks Main's neighbours one step deep (`game.a.b`, no private fields; UI-4) | `tools/lint.py` |
 | Compilation | each of ~200 GDScript scripts compiles, also those that no test loads | `tools/parse_check.gd` |
 | Documents | the paths in `docs/` exist, the code index is fresh | `tools/doc_index.py --check` |
 | Data | schemas, references, each bundle separately, assets, the content graph, eras | `tools/validate.gd`, `tools/content_report.gd --check` |

@@ -15,7 +15,7 @@ func _aimed(pos: Vector2, planned := false) -> Dictionary:
 ## blueprint unless set to at once; the user's picks, 2026-11-26, 1А, 2А), for a thing with a
 ## model of its own (Props.ghostly; a campfire too, user 2026-11-27; a light is set down at once).
 func _by_blueprint(id: String) -> bool:
-	return int(game.settings.values.get("build_things", 0)) == 0 and Props.ghostly(id)
+	return int(game.settings.value("build_things", 0)) == 0 and Props.ghostly(id)
 
 ## The side (Placed.SIDES index) the face of hit `hit` (VoxelRaycast.cast) looks toward: a
 ## wall's face, which a door or a window set into it lies along (Placed.plane_turn); -1 for
@@ -87,7 +87,7 @@ func _take(cell: Vector3i) -> void:
 ## Whether a tap on thing `e` sets the next of its kind down beside it: it is one cell big
 ## and the hand holds one of its kind.
 func _beside_kind(e: Dictionary) -> bool:
-	return e.item == chosen() and Placed.size_of(e.item) == 1 and game.character.inventory.count(e.item) > 0
+	return e.item == chosen() and Placed.size_of(e.item) == 1 and game.character.count(e.item) > 0
 
 ## The cell beside thing `e` (one cell big) the finger at `pos` points to: the cell under the
 ## finger when it is not the thing's own, else the cell past the face of the thing the
@@ -98,7 +98,7 @@ func _beside(e: Dictionary, pos: Vector2) -> Vector3i:
 		var aim := _aim(hit, Items.get_item(chosen()))
 		if aim != e.cell and game.placed.at(aim).is_empty():
 			return aim
-	var ray: Array = game.controls._ray(pos)
+	var ray: Array = game.controls.ray(pos)
 	return e.cell + face_in(Vector3(e.cell), ray[0], ray[1])
 
 ## The face of the unit cube at `corner` a ray from `from` along `dir` goes in by, as the

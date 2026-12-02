@@ -218,7 +218,7 @@ func _process(_delta: float) -> void:
 	# Nothing drawn at all while there are no shadows (by day, switched off).
 	if visible != (n > 0):
 		visible = n > 0
-	game.hud.perf.note("fire shadows", t)
+	game.perf.note("fire shadows", t)
 
 
 ## The ground under the player: where they stand, or in a jump where they last stood
@@ -302,7 +302,7 @@ func _show_lights(lights: Array) -> void:
 				_atlas.blit_rect(Image.create_from_data(MAP, MAP_ROWS_TALL, false, Image.FORMAT_R8, now[i]),
 					Rect2i(0, 0, MAP, MAP_ROWS_TALL), Vector2i(i * MAP, 0))
 		_atlas_texture.update(_atlas)
-		game.hud.perf.mark("shadows")
+		game.perf.mark("shadows")
 	var mat: ShaderMaterial = material_override
 	mat.set_shader_parameter("lights", at)
 	mat.set_shader_parameter("strengths", strengths)
@@ -417,7 +417,7 @@ func _cast_all(l: Dictionary, n: int) -> int:
 			continue
 		# The body is as long as its picture is wide, along the picture (an animal is drawn
 		# from the side, facing the view), and ANIMAL_DEPTH of that across.
-		var look: Variant = game.creatures.looks.get(c.kind)
+		var look: Variant = game.creatures.look_of(c.kind)
 		if look == null:
 			continue
 		var size: Vector2 = look.body
@@ -449,7 +449,7 @@ func _cast_trunks(l: Dictionary, n: int) -> int:
 ## How wide the trunk standing at `foot` is at its foot (see Growth.trunk_box).
 func _girth(foot: Vector3) -> float:
 	var col := Vector2i(floori(foot.x / CELL), floori(foot.z / CELL))
-	var species: int = game.world.trees.get(col, -1)
+	var species: int = game.world.tree_at(col)
 	if species < 0 or species >= Trees.SPECIES.size():
 		return TRUNK_WIDTH
 	var young := Growth.young_at(game.world, col.x, floori(foot.y / CELL), col.y)
@@ -860,3 +860,8 @@ func _shade(shades: Dictionary) -> void:
 		if absf(_shaded.get(sprite, 1.0) - shades[sprite]) > 0.01:
 			PixelView.shade_sprite(sprite, shades[sprite])
 			_shaded[sprite] = shades[sprite]
+
+
+## How many lights the shadows' material draws now (its "light_count"), null before it has one.
+func light_count() -> Variant:
+	return material_override.get_shader_parameter("light_count") if material_override != null else null

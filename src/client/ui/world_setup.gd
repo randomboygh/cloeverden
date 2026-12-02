@@ -289,7 +289,7 @@ func _seed_row() -> void:
 	row.add_child(label)
 	_seed = Kit.field("", VALUE_WIDTH + ARROW + 2, 10, ARROW)
 	_seed.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
-	_seed.text = str(game.settings.values.world_seed)
+	_seed.text = str(game.settings.value("world_seed"))
 	_seed.text_changed.connect(func(t: String) -> void:
 		var digits := ""
 		for ch in t:
@@ -299,16 +299,14 @@ func _seed_row() -> void:
 			_seed.text = digits
 			_seed.caret_column = digits.length()
 		if not digits.is_empty():
-			game.settings.values.world_seed = int(digits)
-			game.settings.save()
+			game.settings.keep("world_seed", int(digits))
 			_restart_map(true))
 	_seed.text_submitted.connect(func(_t: String) -> void: _seed.release_focus())
 	row.add_child(_seed)
 	row.add_child(Kit.icon_button("dice", "[random_seed]", func() -> void:
 		var v := randi_range(1, 999999999)
 		_seed.text = str(v)
-		game.settings.values.world_seed = v
-		game.settings.save()
+		game.settings.keep("world_seed", v)
 		_restart_map(true), ARROW))
 	_choices.add_custom(label)
 
@@ -418,7 +416,7 @@ func layout(screen: Vector2) -> void:
 
 func _start() -> void:
 	if _seed.text.is_empty():
-		_seed.text = str(game.settings.values.world_seed)
+		_seed.text = str(game.settings.value("world_seed"))
 	# Over a saved world only on the second tap: it is made anew, the save gone.
 	var fresh := _saved
 	if fresh and tab != 1:
@@ -434,7 +432,7 @@ func _start() -> void:
 ## «Создать мир» makes it anew in its place (its mods as chosen now), on a second tap.
 ## Else creating it would only open that save, mods and all.
 func _check_saved() -> void:
-	var dir := WorldStore.world_dir(int(game.settings.values.world_seed), game.settings.world_options())
+	var dir := WorldStore.world_dir(int(game.settings.value("world_seed")), game.settings.world_options())
 	var saved := FileAccess.file_exists(dir + "/" + WorldStore.WORLD)
 	# A world hosted on this device: its players' characters go too (its access stays,
 	# SaveGame.replace_world).
@@ -469,7 +467,7 @@ func _fit_map() -> void:
 ## start: the start moves with the biomes chosen (a meadow nearer or farther), the land
 ## does not, and a map round it seemed to move the world. The arrows move it on.
 func _restart_map(to_middle := false) -> void:
-	land.show_land(int(game.settings.values.world_seed), game.settings.world_options(), game.settings.world_mods(),
+	land.show_land(int(game.settings.value("world_seed")), game.settings.world_options(), game.settings.world_mods(),
 		Vector2i.ZERO if to_middle else land.middle)
 	_check_saved()
 

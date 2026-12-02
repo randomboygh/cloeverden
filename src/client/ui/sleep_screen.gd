@@ -26,7 +26,7 @@ func _ready() -> void:
 ## Shown while asleep; a step or a jump wakes.
 func update(delta: float) -> void:
 	_wait = maxf(0.0, _wait - delta)
-	visible = game.character.vitals.asleep and not game.character.is_dead()
+	visible = game.character.asleep() and not game.character.is_dead()
 	if visible and (game.controls.read_move().length() > 0.1 or game.controls.jump()):
 		wake()
 

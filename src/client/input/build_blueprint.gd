@@ -26,7 +26,7 @@ func replaced_cells(s: Dictionary) -> Array[Vector3i]:
 	var block := Mat.index(Items.get_item(item).get("place", ""))
 	var p: Vector3 = game.player.position
 	for c in Plans.erase_box(s.plan, s.first, s.last, height, Vector2(p.x, p.z), thick):
-		var was: String = game.plans.cells.get(c, "")
+		var was: String = game.plans.planned_at(c)
 		if was == item or Plans.is_mark(was) or Plans.is_earth(was) or was != "" and not Items.get_item(was).has("place"):
 			continue
 		if was != "" or game.plans.replaceable(game.actions, c, block):
@@ -99,7 +99,7 @@ func show_stroke(s: Dictionary) -> void:
 			var inside := c.y >= ys.x and c.y <= ys.y
 			# Over and under the figure only the ghost of its earth goes (Plans.draw); in it
 			# the blocks built are marked to be taken down (Plans.takes_down).
-			if game.plans.cells.has(c) and (inside or Plans.is_earth(game.plans.cells[c])) \
+			if game.plans.has_cell(c) and (inside or Plans.is_earth(game.plans.planned_at(c))) \
 					or inside and game.plans.takes_down(game.actions, game.character, c):
 				gone.append(c)
 		# The things set down in it go into the bag (Requests._take_things_in): their cells red.
@@ -170,7 +170,7 @@ func _laid(done: Variant) -> void:
 ## «Земля под фигурой» (Settings `build_level`, levelled unless set to as it is; the user's
 ## picks, 2026-11-26).
 func levels() -> bool:
-	return int(game.settings.values.get("build_level", 0)) == 0
+	return int(game.settings.value("build_level", 0)) == 0
 
 ## The cells of stroke `s` sorted (Plans.sort) with its earthwork (Plans.earthwork):
 ## {"fit", "blocked", "hanging", "fill" (the soil under it)}.

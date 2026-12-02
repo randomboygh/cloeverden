@@ -117,7 +117,7 @@ func hit(at: Vector3, delay: float, from: Vector3) -> void:
 ## stump's cut (falls' y: the foot's + the cut; the chunk keeps the stump's part of the standing
 ## tree until rebuilt), its shadow with it.
 func fall(col: Vector2i, i: int, foot: Vector3) -> void:
-	var species: int = game.world.trees.get(col, -1) if game.get("world") != null else -1
+	var species: int = game.world.tree_at(col) if game.get("world") != null else -1
 	if not TreeVolumes.takes(species) or i < 0 or i >= TreeVolumes.looks[species].size():
 		return
 	if _falling.size() >= FALLS:

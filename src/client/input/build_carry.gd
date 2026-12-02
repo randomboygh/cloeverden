@@ -126,12 +126,12 @@ func _drag_new(s: Dictionary) -> void:
 	if s.spot == null and shown_where_fits(s.put):
 		# A door or a window is not shown where it cannot go (user 2026-11-27).
 		game.props.drop_new()
-		game.plan_view.things.hold_hole([])
+		game.plan_view.hold_hole([])
 		game.cursor.show_boxes([], [])
 		return
 	var at: Vector3i = s.spot if s.spot != null else s.aim
-	game.props.hold_new(s.put, at, found[1], game.plan_view.things.material() if ghost else null)
-	game.plan_view.things.hold_hole(cut_cells(s.put, at, found[1]) if s.spot != null else [])
+	game.props.hold_new(s.put, at, found[1], game.plan_view.ghost_material() if ghost else null)
+	game.plan_view.hold_hole(cut_cells(s.put, at, found[1]) if s.spot != null else [])
 	_frame(s.put, at, found[1], s.spot != null)
 
 ## A ghost thing of the blueprint held (stroke `s` with "ghost_thing"): once held long enough
@@ -175,8 +175,8 @@ func _drag_ghost(s: Dictionary) -> void:
 		_hold_home(s)
 		return
 	var spot: Vector3i = s.to if s.to != null else at
-	game.plan_view.things.hold(t, spot, found[1])
-	game.plan_view.things.hold_hole(cut_cells(t.item, spot, found[1]) if s.to != null else [], t)
+	game.plan_view.hold_ghost(t, spot, found[1])
+	game.plan_view.hold_hole(cut_cells(t.item, spot, found[1]) if s.to != null else [], t)
 	_frame(t.item, spot, found[1], s.to != null)
 
 ## A door, a window or a hatch held up (stroke `s` of opening `e`): it follows the wall
@@ -204,7 +204,7 @@ func _drag_opening(s: Dictionary, e: Dictionary) -> void:
 		return
 	var at: Vector3i = s.to
 	game.props.hold_at(e, at, s.turn)
-	game.plan_view.things.hold_hole(cut_cells(e.item, at, s.turn))
+	game.plan_view.hold_hole(cut_cells(e.item, at, s.turn))
 	game.cursor.show_boxes([], [])
 
 ## The blocks door or window `id` at north-west cell `at` turned `turn` will cut out of a
@@ -250,12 +250,12 @@ func _hold_home(s: Dictionary) -> void:
 	game.cursor.show_boxes([], [])
 	if s.has("ghost_thing"):
 		var t: Dictionary = s.ghost_thing
-		game.plan_view.things.hold(t, t.cell, int(t.turn))
-		game.plan_view.things.hold_hole(cut_cells(t.item, t.cell, int(t.turn)), t)
+		game.plan_view.hold_ghost(t, t.cell, int(t.turn))
+		game.plan_view.hold_hole(cut_cells(t.item, t.cell, int(t.turn)), t)
 		return
 	var e: Dictionary = s.prop
 	game.props.hold_at(e, e.cell, int(e.get("turn", 0)))
-	game.plan_view.things.hold_hole([])
+	game.plan_view.hold_hole([])
 
 ## Shows where thing `id` turned `turn` would go from the north-west cell `at`: where it
 ## fits only its own model held there (user 2026-11-23: no see-through body over a
@@ -329,7 +329,7 @@ func _release_ghost(s: Dictionary) -> void:
 		return
 	changed.emit()
 	game.cursor.show_boxes([], [])
-	game.plan_view.things.settle(t)
+	game.plan_view.settle_ghost(t)
 	if s.to == null or not is_same(game.plans.thing_at(t.cell), t):
 		return
 	var turn: int = s.get("found_turn", s.turn)

@@ -186,7 +186,7 @@ func _chunk_nodes(key: Vector2i) -> void:
 		chunk_nodes[key] = parts
 		nodes_changes += 1
 		# What lies on the ground of a chunk from the save (a beast's body lay there before).
-		if world.drops.has(key) and not game.props.drop_nodes.has(key):
+		if world.drops.has(key) and not game.props.drops_shown(key):
 			game.props.show_drops(key, false, true)
 
 
@@ -196,7 +196,7 @@ func _apply_ground(key: Vector2i, meshes: Array) -> void:
 	cap_cache.erase(key)
 	_caps_ready = -1
 	var nodes: Array = chunk_nodes[key]
-	game.hud.perf.mark("mesh")
+	game.perf.mark("mesh")
 	nodes[0].mesh = meshes[0]
 	nodes[1].mesh = meshes[1]
 	_fit_box(nodes[0])

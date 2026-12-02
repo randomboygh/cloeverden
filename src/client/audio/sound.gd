@@ -194,7 +194,7 @@ static func _set_bus(bus: String) -> void:
 ## Puts the ear and the voices into the 3D scene inside the view's SubViewport, the
 ## marks into the interface, and listens to what the game does.
 func build(world_root: Node3D) -> void:
-	game.view.viewport.audio_listener_enable_3d = true
+	game.view.listen_3d()
 	_listener = AudioListener3D.new()
 	world_root.add_child(_listener)
 	_listener.make_current()
@@ -256,7 +256,7 @@ func streams(id: String) -> Array:
 	var rec: Dictionary = records[id]
 	var out := []
 	if game != null and game.hud != null:
-		game.hud.perf.mark("sound")
+		game.perf.mark("sound")
 	for path in Content.sound_files(rec):
 		var s: AudioStream = Content.sound(path)
 		if s == null:
@@ -472,7 +472,7 @@ func _process(delta: float) -> void:
 	if _listener != null and game.player != null:
 		# The ear stands at the player and turns with the camera, so a sound on the
 		# right of the screen comes from the right.
-		_listener.global_transform = Transform3D(game.view.camera.global_transform.basis, game.player.position)
+		_listener.global_transform = Transform3D(game.view.camera_basis(), game.player.position)
 	if unlocked and game.player != null and game.world != null:
 		music.update(delta)
 		if game.ready_to_play:
@@ -500,7 +500,7 @@ func _process(delta: float) -> void:
 		for id in list:
 			_fade(list[id], k)
 	if game.hud != null and game.hud.perf != null:
-		game.hud.perf.note("sound", t)
+		game.perf.note("sound", t)
 
 
 ## Takes loop `l` (see _loops) a step `k` of the way to its level.
@@ -526,3 +526,20 @@ func _fade(l: Dictionary, k: float) -> void:
 	if not p.playing and not mute:
 		# A loop starts somewhere in the middle, so two of the same do not beat together.
 		p.play(randf() * maxf(p.stream.get_length() - 0.1, 0.0))
+
+
+# --- What the other modules ask of the sound's parts (UI-4) -------------------------------
+
+## A thunder's sound (Nature.thunder).
+func thunder(strength: float, struck := false) -> void:
+	nature.thunder(strength, struck)
+
+
+## How far the nearest fire is, world units (Nature.fire_d).
+func fire_distance() -> float:
+	return nature.fire_d
+
+
+## A sound's mark on the screen at `pos` (SoundMarks.show_at).
+func mark_at(pos: Vector3) -> void:
+	marks.show_at(pos)

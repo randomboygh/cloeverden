@@ -172,7 +172,7 @@ func place() -> void:
 ## thing on the ground drawn again from its model as its file has it now.
 func remodel() -> void:
 	_models = {}
-	game.effects.windows.forget_models()
+	game.effects.forget_window_models()
 	_standing = {}
 	drop_meshes = {}
 	_drop_arrays = {}
@@ -287,7 +287,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 	_nodes[e.cell] = node
 	_add_top_lamps(e)
 	if Placed.lets_light(e):
-		game.effects.windows.add(e.cell, node, model)
+		game.effects.add_window(e.cell, node, model)
 	_cut_model(node, e, model)
 	if not still:
 		_arrive(e, node)
@@ -607,7 +607,7 @@ func _on_removed(e: Dictionary) -> void:
 	if _nodes.has(e.cell):
 		_nodes[e.cell].queue_free()
 		_nodes.erase(e.cell)
-	game.effects.windows.remove(e.cell)
+	game.effects.remove_window(e.cell)
 	if _fires.has(e.cell):
 		game.effects.remove_campfire(_fires[e.cell])
 		_fires.erase(e.cell)
@@ -946,7 +946,7 @@ func _update_heat() -> void:
 ## falls there, unless the chunk `came` in view just now, ChunkStreamer).
 func show_drops(key: Vector2i, whole := false, came := false) -> void:
 	_show_bodies(key, came)
-	var count: int = game.world.drops.get(key, []).size()
+	var count: int = game.world.drops_at(key).size()
 	if not whole and _fold_taken(key):
 		_drops_shown[key] = count
 		return
@@ -954,7 +954,7 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 	# rebuilt (ChunkStreamer.edited, the chunks of a felled tree): drawn when it is
 	# (drops_rebuilt), so the logs appear as the tree goes. Fewer (taken up) are drawn
 	# at once.
-	if count > _drops_shown.get(key, 0) and game.chunks.chunk_nodes.has(key) and _rebuilding_near(key):
+	if count > _drops_shown.get(key, 0) and game.chunks.is_shown(key) and _rebuilding_near(key):
 		var since: int = _drops_held.get(key, Time.get_ticks_msec())
 		if Time.get_ticks_msec() - since < DROPS_HOLD_MS:
 			_drops_held[key] = since
@@ -969,14 +969,14 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 			return
 	_drops_held.erase(key)
 	hide_drops(key)
-	if not game.chunks.chunk_nodes.has(key):
+	if not game.chunks.is_shown(key):
 		return
 	_drops_shown[key] = count
 	var nodes := []
 	var spans := {}
 	var parts := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(),
 		PackedVector2Array(), PackedColorArray()]
-	for d: Array in game.world.drops.get(key, []):
+	for d: Array in game.world.drops_at(key):
 		var arrays := _arrays_of(d[0])
 		if arrays.is_empty() or Creatures.is_body(d) or _hidden(d):
 			continue
@@ -1003,7 +1003,7 @@ func show_drops(key: Vector2i, whole := false, came := false) -> void:
 		surface[Mesh.ARRAY_COLOR] = parts[4]
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
-		game.hud.perf.mark("props")
+		game.perf.mark("props")
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
 		node.material_override = game.low_mat
@@ -1026,7 +1026,7 @@ func _fold_taken(key: Vector2i) -> bool:
 	var left := {}
 	for at: Vector3 in spans:
 		left[at] = (spans[at] as Array).duplicate()
-	for d: Array in game.world.drops.get(key, []):
+	for d: Array in game.world.drops_at(key):
 		if _arrays_of(d[0]).is_empty() or Creatures.is_body(d) or _hidden(d):
 			continue
 		var here: Array = left.get(d[1], [])
@@ -1083,7 +1083,7 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	tween.tween_callback(node.queue_free)
 	# Into the water: a splash and rings where it lands.
 	if game.effects != null and game.effects.water != null:
-		tween.tween_callback(game.effects.water.ring.bind(to + Vector3(0.0, 1.0, 0.0), true))
+		tween.tween_callback(game.effects.ring.bind(to + Vector3(0.0, 1.0, 0.0), true))
 
 
 ## Frees what was drawn lying in chunk `key`, as its chunk goes from the screen.
@@ -1093,7 +1093,7 @@ func hide_drops(key: Vector2i) -> void:
 	drop_nodes.erase(key)
 	_drops_shown.erase(key)
 	_drop_spans.erase(key)
-	if game.creatures != null and not game.chunks.chunk_nodes.has(key):
+	if game.creatures != null and not game.chunks.is_shown(key):
 		game.creatures.hide_bodies(key)
 
 
@@ -1102,8 +1102,8 @@ func hide_drops(key: Vector2i) -> void:
 func _show_bodies(key: Vector2i, came: bool) -> void:
 	if game.creatures == null:
 		return
-	if game.chunks.chunk_nodes.has(key):
-		game.creatures.show_bodies(key, game.world.drops.get(key, []), came)
+	if game.chunks.is_shown(key):
+		game.creatures.show_bodies(key, game.world.drops_at(key), came)
 	else:
 		game.creatures.hide_bodies(key)
 
@@ -1232,3 +1232,9 @@ func fly(kind: String, from: Vector3, _by: Object = null) -> void:
 ## A bush disappears when its cell is filled or the ground under it is dug.
 func on_cell_changed(cell: Vector3i) -> void:
 	WorldActions.bushes_lose_ground(game.world, cell)
+
+
+
+## Whether the things lying in chunk `key` are shown (have their nodes).
+func drops_shown(key: Vector2i) -> bool:
+	return drop_nodes.has(key)

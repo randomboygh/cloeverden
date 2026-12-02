@@ -259,19 +259,20 @@ func _counts_later() -> void:
 ## number (its key with a keyboard, as in the bag); then the hands and the bag button.
 func refresh_counts() -> void:
 	_counts_due = false
-	var slots: Array = game.character.inventory.slots
+	var slots: Array = game.character.slots()
+	var own = game.character.inventory
 	for i in _slots.size():
 		var s = slots[i]
 		_slots[i].texture = ItemIcons.of_stack(s)
 		_slots[i].number = "×%d" % s[1] if s != null and s[1] > 1 else ""
-		_slots[i].fill = game.character.inventory.freshness(i)
-		var water: float = game.character.inventory.water_share(i)
+		_slots[i].fill = own.freshness(i)
+		var water: float = own.water_share(i)
 		_slots[i].fill_color = HotbarSlot.WATER if water >= 0.0 else Color(0, 0, 0, 0)
 		if water >= 0.0:
 			_slots[i].fill = water
-		_slots[i].grade = Quality.grade(game.character.inventory.quality_at(i)) if s != null else -1
+		_slots[i].grade = Quality.grade(own.quality_at(i)) if s != null else -1
 		# A weapon with nothing in the bag to shoot shows inactive.
-		_slots[i].inactive = s != null and FactChips.unarmed(game.character.inventory, s[0])
+		_slots[i].inactive = s != null and FactChips.unarmed(own, s[0])
 		_slots[i].key = Keys.names("slot_%d" % (i + 1))
 	# A change of the bag (each pickup) leaves the action's label for a moment.
 	_update_hands(false)
@@ -398,19 +399,20 @@ func _update_hands(name_now := true) -> void:
 		var id: String = c.hands[h]
 		slot.selected = c.active == h
 		slot.texture = ItemIcons.of_item(id) if id != "" else ItemIcons.picture("hand_left" if h == 0 else "hand")
-		var n: int = game.character.inventory.count(id) if id != "" else 0
+		var n: int = game.character.count(id) if id != "" else 0
 		slot.modulate = Color(1, 1, 1, 0.5) if id != "" and n == 0 and not (free and c.use_of(h) == "place") else Color.WHITE
 		slot.number = "×%d" % n if n > 1 else ""
 		# A light burns down in the hand: the second hand holds the second one lit.
 		var k := 1 if h == 1 and c.hands[0] == id and n > 1 else 0
 		slot.inactive = FactChips.unarmed(game.character.inventory, id)
 		slot.fill = game.character.burn_left(id, k) if id != "" and n > 0 and Items.burns(id) > 0.0 else -1.0
-	var slots: Array = game.character.inventory.slots
+	var slots: Array = game.character.slots()
+	var own = game.character.inventory
 	for i in _slots.size():
 		var item: String = slots[i][0] if slots[i] != null else ""
 		_slots[i].selected = item != "" and c.held() == item
 		_slots[i].tag = "" if item == "" else ("[l]" if c.hands[0] == item else ("[r]" if c.hands[1] == item else
-			("[w]" if game.character.inventory.worn_on(i) != "" else "")))
+			("[w]" if own.worn_on(i) != "" else "")))
 	_name_action(name_now)
 	# Pressed down while the fishing line is in the water, or while the build mode builds.
 	_action.latch(_action_latched())
@@ -423,7 +425,7 @@ func _update_hands(name_now := true) -> void:
 ## Whether the action button stays pressed down: the fishing line is in the water, or
 ## the build or the farming mode works.
 func _action_latched() -> bool:
-	return game.character.line.is_finite() or game.build.auto or game.farm.auto
+	return game.character.line_cast() or game.build.auto or game.farm.auto
 
 
 func refresh_hands() -> void:

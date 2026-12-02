@@ -90,12 +90,14 @@ static func groups_of(game, panel: Control) -> Array:
 	var known := {}
 	for i in parts.size():
 		var nodes := []
-		for chunk: Array in game.chunks.chunk_nodes.values():
+		var shown: Dictionary = game.chunks.chunk_nodes
+		for chunk: Array in shown.values():
 			if i < chunk.size():
 				nodes.append(chunk[i])
 				known[chunk[i]] = true
 		groups.append(["chunks: " + parts[i], nodes])
-	var caps: Array = game.chunks.cap_nodes.values()
+	var cap_nodes: Dictionary = game.chunks.cap_nodes
+	var caps: Array = cap_nodes.values()
 	for n in caps:
 		known[n] = true
 	groups.append(["chunks: cuts", caps])

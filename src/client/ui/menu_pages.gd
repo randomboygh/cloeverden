@@ -74,7 +74,7 @@ func _fill_page(page: String) -> void:
 	_order.clear()
 	_note = null
 	var joined: bool = game.link.join_url != ""
-	var on_server: bool = joined and not game.link.welcome.is_empty() and game.link.join_error == ""
+	var on_server: bool = joined and game.link.welcomed() and game.link.join_error == ""
 	var lit := ""
 	match page:
 		"top":
@@ -168,7 +168,7 @@ func _describe_world(b: Button) -> void:
 	b.custom_minimum_size.y = PLAY_H
 	b.add_theme_constant_override("line_spacing", 4)
 	var day := -1
-	var sky: Variant = game.save.meta.get("sky")
+	var sky: Variant = game.save.meta_of("sky")
 	if game.clock.gen != null:
 		day = game.clock.day
 	elif game.save.has_save and sky is Dictionary and sky.has("day"):
@@ -195,7 +195,8 @@ func _caption(text: String) -> void:
 ## The world of this device cannot be opened: the bundles it was made with that are not
 ## here (SaveGame.missing), or its save cannot be read (SaveGame.broken), under «Продолжить».
 func _missing_bundles() -> void:
-	var text := Lang.f("[world_bundles_missing]", [", ".join(game.save.missing)]) if not game.save.missing.is_empty() \
+	var missing: Array = game.save.missing
+	var text := Lang.f("[world_bundles_missing]", [", ".join(missing)]) if not missing.is_empty() \
 		else Lang.t("[world_save_unreadable]")
 	_note = UiStyle.label(text, UiStyle.DANGER)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -397,7 +398,7 @@ func _new_world() -> void:
 	_setup.cancelled.connect(_close_setup)
 	_setup.done.connect(func(fresh: bool) -> void:
 		_close_setup()
-		_go_to(game.settings.values.world_seed, game.settings.world_options(), "single", fresh))
+		_go_to(game.settings.value("world_seed"), game.settings.world_options(), "single", fresh))
 
 
 ## Into the world of `seed_value` and `options`: the one this scene was started for at

@@ -85,4 +85,4 @@ func _report_fps(delta: float) -> void:
 	fps_clock += delta
 	if fps_clock >= 60.0:
 		fps_clock = 0.0
-		Journal.info("perf", "fps %d | %s" % [Engine.get_frames_per_second(), hud.perf.summary().replace("\n", " | ")])
+		Journal.info("perf", "fps %d | %s" % [Engine.get_frames_per_second(), perf.summary().replace("\n", " | ")])

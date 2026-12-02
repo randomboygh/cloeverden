@@ -388,7 +388,7 @@ func refresh_now() -> void:
 	var known: Array = _by_kind(_all_recipes() if _free() else shop.recipes())
 	var stations: Dictionary = shop.stations()
 	_stations_seen = str(stations.keys())
-	if not _station.is_empty() and not game.placed.things.has(_station):
+	if not _station.is_empty() and not game.placed.has_thing(_station):
 		_station = {}
 	_show_head()
 	var vat := _at_vat()
@@ -584,7 +584,7 @@ func _show_dyes(r: Dictionary, had := "-") -> void:
 
 ## A chip of the dye picked among the materials: `need` of it used of those in the bag.
 func _dye_chip(need: int) -> Array:
-	var have: int = game.character.inventory.count(_dye)
+	var have: int = game.character.count(_dye)
 	return [ItemIcons.of_item(_dye), "%d/%d" % [need, have], have < need, Lang.t(Items.title(_dye))]
 
 
@@ -923,9 +923,10 @@ func refresh_progress() -> void:
 	if (_dirty and _refreshed_at != Engine.get_process_frames()) or str(game.workshop.stations().keys()) != _stations_seen:
 		refresh_now()
 		return
-	var jobs: Array = game.workshop.queue.jobs
+	var queue = game.workshop.queue
+	var jobs: Array = queue.jobs
 	if not jobs.is_empty():
-		_progress.value = game.workshop.queue.progress()
+		_progress.value = queue.progress()
 		var left := ceili(jobs[0].left)
 		if left != _left_shown:
 			_left_shown = left

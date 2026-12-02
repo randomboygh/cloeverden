@@ -81,7 +81,7 @@ func own(claim: Dictionary) -> bool:
 		return false
 	if claim.by == me():
 		return true
-	for m: Array in game.team.view.get("members", []):
+	for m: Array in game.team.members():
 		if m[0] == claim.by:
 			return true
 	return false
@@ -173,7 +173,7 @@ func toggle_painting(on: bool) -> void:
 
 ## The player's own number (0 in a game of one's own).
 func me() -> int:
-	return int(game.link.welcome.get("id", 0))
+	return game.link.my_id(0)
 
 
 ## What the player lets others do in their land: [team mask, others mask].

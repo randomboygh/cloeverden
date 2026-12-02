@@ -10,11 +10,17 @@ class _FakeSettings:
 	func save() -> void:
 		pass
 
+	func value(key: String, default: Variant = null) -> Variant:
+		return values.get(key, default)
+
 
 class _FakeCharacter:
 	var vitals := Vitals.new()
 	var vessel := 0
 	var riding := ""
+
+	func asleep() -> bool:
+		return vitals.asleep
 
 
 class _FakeGame:

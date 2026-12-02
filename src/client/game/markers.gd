@@ -55,3 +55,9 @@ func from_dict(d: Dictionary) -> void:
 		if m is Array and m.size() == 3:
 			list.append({"cell": Vector2i(int(m[0]), int(m[1])), "color": clampi(int(m[2]), 0, COLORS.size() - 1)})
 	changed.emit()
+
+
+
+## How many markers are put.
+func count() -> int:
+	return list.size()
