@@ -246,6 +246,12 @@ func _apply_volumes(key: Vector2i) -> void:
 		_fit_box(nodes[i])
 
 
+## Draws the trees of chunk `key` again (a fallen trunk waited for its tree to land: TreeHits).
+func repaint_trees(key: Vector2i) -> void:
+	if chunk_nodes.has(key):
+		_queue_paint(Vector3i(key.x, key.y, 3))
+
+
 ## Draws the trees of every chunk shown again (the leaves of the year changed: Sky; shots):
 ## a chunk a paint, nearest the player first (paint_queue, item.z 3), not all in one frame.
 func refresh_trees() -> void:

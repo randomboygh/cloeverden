@@ -4,7 +4,8 @@ Status: ACTIVE. A Russian copy: [time-weather_RU.md](time-weather_RU.md).
 
 **Purpose.** The time of day, days and seasons, the phases of the moon, the length of the day by season;
 weather by season and terrain (the strength of rain, snow, hail, wind, snow on the ground, dampness, ice); the
-wind's side, leaf fall; a storm breaks twigs and knocks off berries; by the setting «as in life» — the
+wind's side, leaf fall; a storm breaks twigs, knocks off berries and now and then blows over an old tree; by the
+setting «as in life» — the
 device's time, the season by the calendar and real weather.
 
 **Files**
@@ -38,7 +39,12 @@ device's time, the season by the calendar and real weather.
   is dimmed: the host decides the weather.
 - `src/shared/game/storms.gd` — what a strong wind does: by a chunk around a place per tick (`TICK` 0.25 s;
   `step_around(delta, places)` — the players in turn, `last_at`; called by the world session), the rules —
-  `WorldActions.blow_branch` / `blow_berries`.
+  `WorldActions.blow_branch` / `blow_berries`. Now and then (`FELL_RATE`, by the square of the wind's share) an old
+  tree (`Storms.old_tree`: the largest size of its species' looks) off claimed land is blown over (`blow_down` →
+  `Felling.blow_over`): its stump stays and it lies whole beside it as the species' fallen trunk (piece "fallen",
+  in the column nearby whose `Growth.piece_dir` lies nearest downwind, `fallen_spot`; no room → felled as by an
+  axe); the client lets it fall that way and draws the trunk once it lands (`TreeHits._fallen_by`,
+  `TreeVolumes.unlanded`).
 - `src/client/view/sky.gd` — how it looks: light, colour correction, clouds, shader tints (see
   [rendering.md](rendering.md)); a rainbow away from the sun after rain (`AirEffects._rainbow`, by `after_rain`,
   [camera-effects](rendering/camera-effects.md)); `src/client/audio/nature.gd` — how it sounds. Cloud shadows

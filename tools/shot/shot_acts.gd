@@ -59,11 +59,14 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
+	if shot.has("blow_down"):
+		_blow_down(int(shot.blow_down))
 	if shot.has("fell_after"):
 		# The thick trees fall now, felled from the south (TreeHits.fall): `fell_after` pictures
 		# (<name>-s01.png and on) 0.2 s of the fall apart, however slowly the frames are drawn here.
+		# After `blow_down` the storm felled them already.
 		var hits = main.effects.trees
-		var rows: Array = places.felling_at.slice(int(shot.get("fell_from", 0)),
+		var rows: Array = [] if shot.has("blow_down") else places.felling_at.slice(int(shot.get("fell_from", 0)),
 			int(shot.get("fell_from", 0)) + int(shot.get("fell_rows", 1000)))
 		for c: Vector3i in rows:
 			if shot.has("fall_way"):
@@ -294,3 +297,10 @@ func _let_pack_go(shot: Dictionary) -> void:
 		p[0].wind = p[1]
 	_pack.clear()
 	Engine.time_scale = float(shot.get("slow", 1.0))
+
+
+## The storm blows over `count` of the clearing's trees (Places.felling_at) downwind
+## (WorldActions.blow_down; old or not, for the look).
+func _blow_down(count: int) -> void:
+	for c: Vector3i in places.felling_at.slice(0, count):
+		main.actions.blow_down(Vector2i(c.x, c.z), main.session.clock.wind_dir())

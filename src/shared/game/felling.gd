@@ -56,6 +56,82 @@ static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NOR
 	return gone
 
 
+## A storm blows over the standing tree in column `col` toward `dir` (x, z; Storms): its
+## trunk and crown go (clear), its stump stays as an axe leaves it, and the tree lies whole
+## on the ground: its species' fallen trunk (TreeLooks piece "fallen", Growth.place_piece)
+## in the column beside the stump whose own way (Growth.piece_dir) lies nearest downwind
+## (fallen_spot), chopped up later for its logs and branches (cut_piece). A species with no
+## fallen trunk drawn, or no room for one, falls as an axe fells it (fell). Returns the
+## cells changed (the fallen trunk's log last); empty when no tree stands there.
+static func blow_over(w, col: Vector2i, dir: Vector2) -> Array[Vector3i]:
+	var foot := []
+	if Growth.standing_look(w, col, foot) < 0:
+		var none: Array[Vector3i] = []
+		return none
+	var species: int = w.trees[col]
+	var s: Dictionary = Trees.SPECIES[species]
+	var spot: Variant = fallen_spot(w, col, dir, foot[0], s)
+	if spot == null:
+		return fell(w, Vector3i(col.x, foot[0], col.y), dir)
+	var gone := clear(w, Vector3i(col.x, foot[0] + (1 if keeps_stump(s) else 0), col.y))
+	if gone.is_empty():
+		return gone
+	Growth.place_piece(w, spot.x, spot.y, spot.z, species, Growth.PIECE_FALLEN)
+	w.note_edit(spot.x, spot.z)
+	w.refresh_shapes()
+	gone.append(spot)
+	return gone
+
+
+## How far (columns) from the stump the fallen trunk's column may be, and how near its own
+## way must lie to the wind's (the cosine of the angle between them) at least.
+const FALLEN_NEAR := 3
+const FALLEN_ALONG := 0.8
+
+
+## The cell where the fallen trunk of the tree of species `s` in column `col` (its foot at
+## level `y`) lies blown down toward `dir` (see blow_over): a column within FALLEN_NEAR of
+## the stump, downwind of it, whose piece's way (Growth.piece_dir) lies along `dir`
+## (FALLEN_ALONG), the nearest such; on ground as high as the foot's, with air over it and
+## along the way the trunk lies (its `reach`), no tree or piece in it. Null for none, or
+## when the species has no fallen trunk drawn.
+static func fallen_spot(w, col: Vector2i, dir: Vector2, y: int, s: Dictionary) -> Variant:
+	var d: Dictionary = s.pictures.get("pieces", {}).get(TreeLooks.PIECES[Growth.PIECE_FALLEN], {})
+	if d.is_empty() or dir.length() < 0.01:
+		return null
+	dir = dir.normalized()
+	var best: Variant = null
+	var best_score := -INF
+	for dz in range(-FALLEN_NEAR, FALLEN_NEAR + 1):
+		for dx in range(-FALLEN_NEAR, FALLEN_NEAR + 1):
+			var c := col + Vector2i(dx, dz)
+			if c == col or Vector2(dx, dz).dot(dir) < 0.5 or w.trees.has(c):
+				continue
+			var way := Growth.piece_dir(c)
+			var along := way.dot(dir)
+			if along < FALLEN_ALONG or not _lies_free(w, c, way, y, float(d.reach)):
+				continue
+			var score := along - 0.1 * Vector2(dx, dz).length()
+			if score > best_score:
+				best_score = score
+				best = Vector3i(c.x, y, c.y)
+	return best
+
+
+## Whether a trunk lying from column `c` along `way` for `reach` cells, its log at level `y`,
+## has level ground under it and air over it all the way.
+static func _lies_free(w, c: Vector2i, way: Vector2, y: int, reach: float) -> bool:
+	var at := Vector2(c.x + 0.5, c.y + 0.5)
+	for i in ceili(reach) + 1:
+		var p := at + way * minf(float(i), reach)
+		var x := floori(p.x)
+		var z := floori(p.y)
+		if w.get_cell(x, y, z) != Mat.AIR or not Mat.is_solid(w.get_cell(x, y - 1, z)) \
+				or w.get_cell(x, y - 1, z) == Mat.LOG:
+			return false
+	return true
+
+
 ## Whether a tree of species `s` leaves a stump drawn as a picture when felled.
 static func keeps_stump(s: Dictionary) -> bool:
 	return not s.pictures.is_empty() and not s.pictures.get("stumps", []).is_empty()

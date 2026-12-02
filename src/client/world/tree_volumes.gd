@@ -123,6 +123,9 @@ static var stage := LEAVES_WHOLE
 static var stumps := {}
 ## Species index -> {piece kind (Growth.PIECE_*) -> its look, as stumps' without `cut`}.
 static var pieces := {}
+## The columns of fallen trunks not drawn yet: a storm blew their tree over and it is still
+## falling there (TreeHits.fall), column -> the column of its stump.
+static var unlanded := {}
 ## Species index -> the drawing its looks use (an index of the shader's arrays: a frond's or a set of modules'; 0 for
 ## a bare tree, which has none).
 static var drawing := {}
@@ -985,6 +988,8 @@ static func look_at(w, col: Vector2i, foot: Array) -> Dictionary:
 	if i >= 0 and stumps.has(species):
 		return _stump(species, i, col)
 	foot[1] = false
+	if unlanded.has(col):
+		return {}
 	i = Growth.piece_look(w, col, foot)
 	if i >= 0 and pieces.has(species) and pieces[species].has(i):
 		return pieces[species][i]

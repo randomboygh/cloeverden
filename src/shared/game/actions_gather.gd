@@ -153,6 +153,31 @@ func fell(who, cell: Vector3i) -> bool:
 		felled_young(cell)
 	elif species.get("log", "") != "" and _extra(who, "chop"):
 		world.heap_drop(species.log, floor_under(cell), 1, Dice.angle(), q)
+	_fallen(gone, before)
+	return true
+
+
+## A storm blows over the old tree standing with its trunk in `col` (Storms) toward `dir`
+## (x, z): its stump stays and the tree lies whole beside it, a fallen trunk (Felling.
+## blow_over). True if it fell.
+func blow_down(col: Vector2i, dir: Vector2) -> bool:
+	var before := {}
+	for key in world.drops:
+		before[key] = world.drops[key].size()
+	var pieces: int = world.tree_pieces.size()
+	var gone: Array[Vector3i] = Felling.blow_over(world, col, dir)
+	if gone.is_empty():
+		return false
+	_fallen(gone, before)
+	# The fallen trunk is a record of its chunk (WorldData.tree_pieces): the clients get the chunk again.
+	if world.tree_pieces.size() > pieces:
+		looks_changed.emit(WorldData.chunk_key(gone[-1].x, gone[-1].z))
+	return true
+
+
+## Tells of the cells `gone` of a tree felled and of the chunks whose things on the
+## ground changed (their counts `before`, by chunk key).
+func _fallen(gone: Array[Vector3i], before: Dictionary) -> void:
 	# Each column once, at its lowest changed cell, is enough for the chunks, the roof
 	# map and the minimap; the clients' copies of the world need every cell.
 	cells_set.emit(gone)
@@ -166,7 +191,6 @@ func fell(who, cell: Vector3i) -> bool:
 	for key in world.drops:
 		if world.drops[key].size() != before.get(key, 0):
 			drops_changed.emit(key)
-	return true
 
 
 # --- Digging and cutting the grass ----------------------------------------------------

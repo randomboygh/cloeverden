@@ -2,12 +2,15 @@ extends "res://tests/unit/test_case.gd"
 ## Time of day, seasons, the moon and the weather.
 
 const RealWeather := preload("res://src/server/real_weather.gd")
+const Territory := preload("res://src/shared/game/territory.gd")
+const Teams := preload("res://src/shared/game/teams.gd")
 
 
 func run() -> void:
 	_test_clock()
 	_test_freezing()
 	_test_weather()
+	_test_storm_fells()
 	_test_shrooms()
 
 
@@ -219,6 +222,64 @@ func _test_weather() -> void:
 		"a storm breaks branches off a tree, no more than it has (%d of %d)" % [branches, s.twigs])
 	w.tree_twigs[Vector2i(24, 24)] = s.twigs
 	_check(not actions.blow_branch(Vector2i(24, 24), Vector3(24.5, 2.0, 26.5) * WorldData.CELL, 0.0), "and none once they are gone")
+
+
+## A storm fells an old tree (Storms.old_tree) downwind, as an axe would: its stump
+## stays and its logs lie downwind of it; a younger tree stands, and so does an old one
+## on claimed land. A long full storm fells one now and then.
+func _test_storm_fells() -> void:
+	var w := WorldData.new(40, Vector2i(80, 48))
+	for z in 48:
+		for x in 80:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+	var sp := Trees.first(Trees.BROAD)
+	var old: Array[Vector2i] = []
+	var other: Array[Vector2i] = []
+	for z in [9, 25, 41]:
+		for x in range(9, 80, 16):
+			Growth.place(w, x, 2, z, sp, 1.3)
+			(old if Storms.old_tree(w, Vector2i(x, z)) else other).append(Vector2i(x, z))
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	_check(old.size() >= 2 and not other.is_empty(), "the wood has old trees and younger ones (%d, %d)" % [old.size(), other.size()])
+	if old.size() < 2 or other.is_empty():
+		return
+	var clock := Clock.new()
+	clock.world = w
+	clock.storm_wind = Storms.FULL
+	clock.wind_angle = 0.0
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	t.add_claim(1, {"cell": Vector3i(old[1].x, 2, old[1].y)}, "Аня")
+	actions.territory = t
+	var storms := Storms.new(w, clock, actions)
+	storms._blow_down(old[0], clock.wind_dir())
+	_check(Growth.standing_look(w, old[0]) < 0 and Growth.stump_look(w, old[0]) >= 0, "a storm fells an old tree, its stump left")
+	var piece := Vector2i(-1, -1)
+	for c: Vector2i in w.tree_pieces:
+		if Growth.piece_look(w, c) == Growth.PIECE_FALLEN:
+			piece = c
+	_check(piece.x > old[0].x and (piece - old[0]).length() <= Felling.FALLEN_NEAR * 1.5
+		and Growth.piece_dir(piece).dot(Vector2.RIGHT) >= Felling.FALLEN_ALONG,
+		"it lies whole beside its stump, downwind (%s by %s)" % [piece, old[0]])
+	_check(w.drops.is_empty(), "no logs lie about: the trunk is chopped up where it lies")
+	storms._blow_down(other[0], clock.wind_dir())
+	_check(Growth.standing_look(w, other[0]) >= 0, "a younger tree stands")
+	storms._blow_down(old[1], clock.wind_dir())
+	_check(Growth.standing_look(w, old[1]) >= 0, "an old tree on claimed land stands")
+	# A long full storm fells some of the rest now and then, never all at once.
+	clock.time_speed = 20.0
+	var at := Vector3(40.5, 2.0, 25.5) * WorldData.CELL
+	for i in 4000:
+		storms.step(Storms.TICK, at)
+	var standing := 0
+	for c in old:
+		if Growth.standing_look(w, c) >= 0:
+			standing += 1
+	_check(standing > 0, "a storm leaves most old trees standing (%d of %d)" % [standing, old.size()])
 
 
 ## Mushrooms that come up after rain (Clock.shrooms) do not grow while it rains, grow on
