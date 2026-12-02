@@ -67,6 +67,17 @@ func _test_tree_volumes() -> void:
 			and codes.get_pixel(TreeVolumes.WOOD_AT, row).is_equal_approx(p.wood[0])
 			and codes.get_pixel(TreeVolumes.BLOSSOM_AT, row).a == 0.0,
 			"the oak's ramp row: its leaves, its bark, its cut wood, no blossom")
+	# A species with its own autumn colour (look.yaml `autumn`) keeps it at AUTUMN_AT; one without (the spruce) none.
+	var maple: int = Trees.SPECIES.map(func(s: Dictionary) -> String: return s.id).find("plants:maple")
+	var spruce: int = Trees.SPECIES.map(func(s: Dictionary) -> String: return s.id).find("plants:spruce")
+	if codes != null and TreeVolumes.ramp_rows.has(maple) and TreeVolumes.ramp_rows.has(spruce):
+		var mp: Dictionary = Trees.SPECIES[maple].pictures
+		_check(not (mp.autumn as Array).is_empty() and codes.get_pixel(TreeVolumes.AUTUMN_AT,
+			ramps_y + int(TreeVolumes.ramp_rows[maple])).is_equal_approx(mp.autumn[0])
+			and codes.get_pixel(TreeVolumes.AUTUMN_AT, ramps_y + int(TreeVolumes.ramp_rows[spruce])).a == 0.0,
+			"the maple's ramp row keeps its own autumn colour, the spruce's none")
+	else:
+		_check(false, "the maple and the spruce are drawn in 3D")
 	_check(not TreeVolumeShader.code.contains("uniform sampler2D frames"), "the 3D trees' shader takes no pictures' atlas")
 	# A look's crown (cards, core) and wood (tubes) apart, as the file has them: the wood is drawn by its own
 	# material, its outline round all of it.

@@ -177,7 +177,7 @@ static func fit_text(sp: int, since := 0) -> String:
 			piece.axis = _simplified(tubes[0]) if not tubes.is_empty() else []
 		pieces[name] = piece
 	var kept := {}
-	for k in ["leaves", "bark", "dry", "blossom", "wood"]:
+	for k in ["leaves", "bark", "dry", "blossom", "autumn", "wood"]:
 		if data.get(k) is Array:
 			kept[k] = data[k]
 	kept.evergreen = data.get("evergreen", false) == true
@@ -486,10 +486,11 @@ static func _text(kept: Dictionary, looks: Array, stumps: Array, pieces: Diction
 		"# by height: [height over the foot, x, z, radius], px, the axis in the tree's own frame: x east, z south), crown",
 		"# (its cells, column by column of the tree's own frame: x0, z0, nx, nz, base64 of the lowest cell over the foot's",
 		"# and how many cells up, x fastest). leaves, bark, dry, blossom, wood: the colours of the steps of its leaves,",
-		"# bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); evergreen: it",
+		"# bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); autumn: the colour",
+		"# its leaves' middle step turns in autumn (none: the season's shared tint); evergreen: it",
 		"# keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its",
 		"# looks came with."])
-	for k in ["leaves", "bark", "dry", "blossom"]:
+	for k in ["leaves", "bark", "dry", "blossom", "autumn"]:
 		if kept.has(k):
 			L.append("%s: %s" % [k, _colours(kept[k])])
 	if kept.evergreen:

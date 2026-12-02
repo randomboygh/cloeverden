@@ -43,16 +43,20 @@ const BARKS := 32
 ## step of its own height x 8 and FALLING), its high ones in the blue over the bark map (BARKS) x this (_Surface.add).
 const TURN_HIGH := BARKS
 ## Texels of a species' ramp row (in `codes` from ramps_y, a row a species: ramp_rows, COLOR.r): its leaves' 7 steps,
-## its bark's 4 from 7, then (from DRY_AT) the 7 steps of the dry leaves kept in winter and (BLOSSOM_AT) of the
+## its bark's 4 from 7, the colour its leaves' middle step turns in autumn (AUTUMN_AT: alpha 0 for the season's shared
+## tint), then (from DRY_AT) the 7 steps of the dry leaves kept in winter and (BLOSSOM_AT) of the
 ## blossom (alpha 0 where it has none), then (WOOD_AT) the colours of its stumps' cut wood, 6 steps and the resin's
 ## (look.yaml's leaves, bark, dry, blossom, wood; tree_volume.gdshader's ramp, tree_seasons.gdshaderinc's SEASON_*).
 const RAMP_W := 33
+const AUTUMN_AT := 11
 const DRY_AT := 12
 const BLOSSOM_AT := 19
 const WOOD_AT := 26
 ## Texels of a bush's ramp row (in `codes`, bush_ramps_y: COLOR.r 128 + its row), as a species': its leaves'
-## 7 steps, its bark's 4, its berries' colour (export_bush.py's `ramp`).
-const BUSH_RAMP := 12
+## 7 steps, its bark's 4, its berries' colour, the colour its leaves' middle step turns in autumn (export_bush.py's
+## `ramp`; none: the season's shared tint).
+const BUSH_RAMP := 13
+const BUSH_AUTUMN_AT := 12
 ## Added to a picked bush's year in its corners (COLOR.g + 128: tree_volume.gdshader shows its berries gone).
 const PICKED := 8
 ## How many sets of a willow's bunch drawings the shader takes (its bunch_cells, bunch_sizes).
@@ -1006,7 +1010,8 @@ static func standing(w, x0: int, z0: int) -> Dictionary:
 static func _ramp(p: Dictionary) -> Array:
 	var out := []
 	out.resize(RAMP_W)
-	for d: Array in [[0, 7, p.get("leaves", [])], [7, 4, p.get("bark", [])], [DRY_AT, 7, p.get("dry", [])],
+	for d: Array in [[0, 7, p.get("leaves", [])], [7, 4, p.get("bark", [])], [AUTUMN_AT, 1, p.get("autumn", [])],
+			[DRY_AT, 7, p.get("dry", [])],
 			[BLOSSOM_AT, 7, p.get("blossom", [])], [WOOD_AT, 7, p.get("wood", [])]]:
 		var cs: Array = d[2]
 		for j in int(d[1]):

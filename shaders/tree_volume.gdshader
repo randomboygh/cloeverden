@@ -998,6 +998,11 @@ vec3 ramp(float k, float i) {
 
 // Where a bush's ramp row keeps its berries' colour (export_bush.py's `ramp`: 7 leaves, 4 bark, the berries).
 const float BUSH_RAMP_BERRY = 11.0;
+// Where a species' ramp row (a bush's) keeps the colour its leaves' middle step turns in autumn (TreeVolumes.AUTUMN_AT,
+// BUSH_AUTUMN_AT), and foliage_tint's red in autumn (Sky.FOLIAGE[2]): how far the season is autumn's.
+const int AUTUMN_AT = 11;
+const int BUSH_AUTUMN_AT = 12;
+const float AUTUMN_RED = 2.2;
 
 // A bush's berry's pixel: its colour by its part (shine, middle or shade: BERRY_LIT), a step darker on the bush's side
 // turned from the sun (`facing` past BERRY_SIDE), as p3d_bush.berry_dots draws it (its 255 the most).
@@ -1198,8 +1203,18 @@ void fragment() {
 	// What the tree does over the year (TreeVolumes.YEAR_*), how much snow has come to it (none to the hot zones').
 	int year = int(mod(floor(ramp_row / 256.0), 8.0));
 	float grown = year == YEAR_HOT ? 0.0 : snow_grown();
+	// A species' (a bush's) own autumn: its leaves' middle step turns its `autumn` colour (TreeVolumes.AUTUMN_AT, a
+	// bush's BUSH_AUTUMN_AT; alpha 0: none, the season's shared tint) as far as the season is autumn's (foliage_tint's
+	// red from summer's 1 to autumn's 2.2, Sky.FOLIAGE).
+	vec3 tint_of = foliage_tint;
+	vec4 own_autumn = row > 127.5 ? texelFetch(codes, ivec2(BUSH_AUTUMN_AT, bush_ramps_y + int(row) - 128), 0)
+		: texelFetch(codes, ivec2(AUTUMN_AT, ramps_y + int(row)), 0);
+	if (own_autumn.a > 0.5) {
+		vec3 own = own_autumn.rgb / max(ramp(row, 3.0), vec3(0.02));
+		tint_of = mix(foliage_tint, own, clamp((foliage_tint.r - 1.0) / (AUTUMN_RED - 1.0), 0.0, 1.0));
+	}
 	// Autumn colours differ from tree to tree (as the pictures' did); the evergreens' hardly change.
-	vec3 season = foliage_tint * (1.0 + (hash12(floor(foot_pos.xz / 3.0) + 5.0) - 0.5) * (foliage_tint - 1.0) * vec3(0.5, 0.8, 1.0));
+	vec3 season = tint_of * (1.0 + (hash12(floor(foot_pos.xz / 3.0) + 5.0) - 0.5) * (tint_of - 1.0) * vec3(0.5, 0.8, 1.0));
 	// The evergreens' (and the hot zones', the palms' leaves and heart) colours hardly change over the year.
 	bool evergreen = year == YEAR_EVERGREEN || year == YEAR_HOT || k == KIND_PALM
 		|| (k == KIND_CORE && mod(floor(kind.y / 2.0), 2.0) > 0.5);
