@@ -161,3 +161,39 @@ func _banks(lay: Dictionary) -> void:
 	for j in heights.size():
 		if water[j] < 0:
 			heights[j] = maxi(heights[j], need[j])
+
+
+## Ground falling a level or more a column both along x and along z (a steep hillside
+## running diagonally) cannot be drawn as slopes, whose corners differ by a level at
+## most: it was a checkerboard of cubes. There each column drops to the even level under
+## it, so the hillside goes down in terraces two levels high with flat ledges, cliffs
+## whose corners are cut along the diagonal. Each column is judged by the layout round
+## it before anything else changes it, so every window terraces the same; dry land only.
+func _terraces(lay: Dictionary) -> void:
+	var heights: PackedInt32Array = lay.heights
+	var water: PackedInt32Array = lay.water
+	var w: int = lay.w
+	var h: int = lay.h
+	var old := heights.duplicate()
+	for lz in range(1, h - 1):
+		for lx in range(1, w - 1):
+			var j := lz * w + lx
+			if water[j] >= 0:
+				continue
+			var c := old[j]
+			var n := old[j - w] if water[j - w] < 0 else -100
+			var s := old[j + w] if water[j + w] < 0 else -100
+			var wv := old[j - 1] if water[j - 1] < 0 else -100
+			var e := old[j + 1] if water[j + 1] < 0 else -100
+			if n == c - 1 and s == c - 1 or wv == c - 1 and e == c - 1:
+				heights[j] = c - 1
+			elif n == c + 1 and s == c + 1 or wv == c + 1 and e == c + 1:
+				heights[j] = c + 1
+			else:
+				for k in 4:
+					var a := n if k < 2 else s
+					var b := e if k == 0 or k == 2 else wv
+					var dj := (-w if k < 2 else w) + (1 if k == 0 or k == 2 else -1)
+					if a == c - 1 and b == c - 1 and water[j + dj] < 0 and old[j + dj] < c:
+						heights[j] = c - 1
+						break
