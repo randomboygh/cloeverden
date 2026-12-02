@@ -69,6 +69,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 	var spring_t := _byte(volcanic_rec.get("springs_below", -1.0))
 	var x0: int = lay.x0
 	var z0: int = lay.z0 + lz * lay.step
+	var edge: PackedByteArray = grids[edge_grid] if edge_grid >= 0 else PackedByteArray()
 	for lx in w:
 		var j := lz * w + lx
 		var height: int = heights[j]
@@ -217,7 +218,12 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 			# The climate's say: the loaded biome whose windows hold the warmth and the
 			# moisture, with its ground (sand in dunes, stone and clay showing through).
 			climate = true
-			b = Biomes.pick(t, m)
+			# With edges 1 the biome is picked by a warmth and a moisture stirred a little, so two
+			# biomes meet in a band of patches, not on a line (EDGE_FRAY).
+			var fray := (edge[j] / 127.5 - 1.0) * EDGE_FRAY if edge_grid >= 0 else 0.0
+			b = Biomes.pick(t + fray, m - fray)
+			if b == Biomes.NONE:
+				b = Biomes.pick(t, m)
 			# New worlds: by a lake or a river a desert turns green (an oasis).
 			if wide and Biomes.by_water(b) >= 0 and fresh < Biomes.of(b).by_water_reach + _chance(x0 + lx * lay.step, z0, 43) * 4.0:
 				b = Biomes.by_water(b)
