@@ -123,6 +123,7 @@ func _test_wildlife() -> void:
 	_test_shore(w)
 	_test_jostle(w)
 	_test_looked(w)
+	_test_stalking(w)
 	_test_hunting(w)
 	_test_fire(w)
 	_test_taming(w)
@@ -943,6 +944,52 @@ func _test_shooting(w: WorldData, life: Wildlife, actions: WorldActions, person:
 	person.inventory.add("tools:flint_spear", 1)
 	done = actions.shoot(person)
 	_check(done.get("hit", false) and person.inventory.count("tools:flint_spear") == 0, "a spear is thrown out of the bag and hits")
+
+
+## A person stepping quietly (Character.quiet) is noticed at Wildlife.QUIET_NOTICE of the
+## usual distance: a rabbit between the two grazes on, nearer it bolts, and once it
+## flees the quiet step does not calm it.
+func _test_stalking(w: WorldData) -> void:
+	var person := Stalker.new()
+	person.position = Vector3(40.0, 6.0, 40.0) * WorldData.CELL
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	life.people = [person]
+	life._settle_timer = -INF
+	var sight: float = AiRules.SPECIES["animals:rabbit"].sight
+	var between := sight * Wildlife.WARY * (1.0 + Wildlife.QUIET_NOTICE) / 2.0
+	var at := person.position + Vector3(between, 0.0, 0.0)
+	at.y = life.ground(at.x, at.z)
+	var rabbit := _animal(life, "animals:rabbit", at)
+	person.hush = true
+	for i in 4:
+		life.update(0.05)
+	_check(rabbit.state != "flee", "a rabbit does not notice a person stalking at %.1f" % between)
+	_check(is_equal_approx(life.mind(rabbit)[15], sight * Wildlife.WARY * Wildlife.QUIET_NOTICE),
+		"the AI's debug shows the nearer notice of the stalking one")
+	person.hush = false
+	rabbit.think = 0.0
+	life.update(0.05)
+	_check(rabbit.state == "flee" and rabbit.cause == "person", "but notices one walking at the full pace")
+	person.hush = true
+	for i in 4:
+		life.update(0.05)
+	_check(rabbit.state == "flee", "and keeps fleeing however quietly they go on")
+	life.animals.clear()
+	var near := person.position + Vector3(sight * Wildlife.WARY * Wildlife.QUIET_NOTICE * 0.7, 0.0, 0.0)
+	near.y = life.ground(near.x, near.z)
+	rabbit = _animal(life, "animals:rabbit", near)
+	life.update(0.05)
+	_check(rabbit.state == "flee", "a rabbit notices a person stalking too close")
+
+
+class Stalker extends Who:
+	var hush := false
+
+	func quiet() -> bool:
+		return hush
 
 
 func _animal(life: Wildlife, kind: String, at: Vector3) -> Wildlife.Animal:

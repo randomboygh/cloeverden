@@ -61,6 +61,13 @@ const PRICK_PAUSE := 0.8
 ## asks about the fires, the roof and every thing in the bag (a few ms a frame in a
 ## phone's browser).
 const WARM_EVERY := 0.5
+## Stalking (plan/design/creatures-ai.md, scenario 3, the user's pick 2026-12-02): a
+## step at no more than QUIET_PACE of the pace the stick can ask for, or standing, is
+## quiet, and the wary beasts notice the character nearer (Wildlife.notice). The pace is
+## followed over QUIET_SETTLE seconds, so a stop between strides or a jolt of the stick
+## does not change it at once.
+const QUIET_PACE := 0.5
+const QUIET_SETTLE := 0.4
 
 signal state_changed
 
@@ -112,6 +119,10 @@ var best_days := 0.0
 ## Where the character last fell, in world units; INF before the first death.
 var fell_at := Vector3.INF
 var _last_at := Vector3.INF
+## The share of the walking pace the stick asks for (0 standing, 1 full), followed
+## over QUIET_SETTLE seconds (see quiet). On the server it is what the client tells,
+## checked over a socket against how the body went (Player.asked_pace).
+var pace := 1.0
 ## Where things were thrown away: those are not taken by themselves until the
 ## character has walked off (see WorldActions.pick_up_near).
 var held_back: Array[Vector3] = []
@@ -352,3 +363,20 @@ func teleport(_to: Vector3) -> void:
 ## The owner's part of coming back: puts the body at `at`.
 func _came_back(_at: Vector3) -> void:
 	pass
+
+
+## Whether the character steps quietly (see QUIET_PACE): the wary beasts notice them
+## nearer. One in a vessel or swimming splashes, a dead one is no threat anyway.
+func quiet() -> bool:
+	return pace <= QUIET_PACE and riding == "" and not is_dead() and body != null and not body.swimming
+
+
+## Follows the share of the pace the stick asks for over `delta` seconds (see pace).
+func follow_pace(delta: float) -> void:
+	pace = lerpf(pace, asked_pace(), 1.0 - exp(-delta / QUIET_SETTLE))
+
+
+## The share of the walking pace the stick asks now, 0..1: the body's own (the client's;
+## the server's Player takes what the client tells, see there).
+func asked_pace() -> float:
+	return minf(body.move_input.length(), 1.0) if body != null else 0.0

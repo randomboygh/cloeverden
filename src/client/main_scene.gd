@@ -181,6 +181,8 @@ func _build_scene() -> void:
 	world_root.add_child(ice_view)
 	ai_debug = AiDebugScript.new(self)
 	world_root.add_child(ai_debug)
+	stalk_ring = StalkRingScript.new(self)
+	world_root.add_child(stalk_ring)
 	others = OthersScript.new(self)
 	others.perf = perf
 	world_root.add_child(others)

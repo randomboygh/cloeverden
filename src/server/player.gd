@@ -67,6 +67,8 @@ var on_ground := true
 ## The work the hands do, as the client tells it: [kind, length, count, at].
 var work: Array = ["", 0.0, 0, Vector3.INF]
 var _claim_at := -1.0
+## The share of the walking pace the client says its stick asks (INPUT), 0..1.
+var stick := 1.0
 var _strikes := 0
 ## Where the server's own body is (world units; INF: not run yet, at `at`), and the
 ## cells it may still be drawn towards the claims (CATCH_UP).
@@ -104,7 +106,7 @@ func take_input(args: Array) -> void:
 			or not args[3] is Array or args[3].size() != 2 or not args[4] is int or not args[5] is int \
 			or not args[11] is Vector2 or not args[12] is Vector2 or not args[16] is int \
 			or not (args[6] is bool and args[7] is bool and args[8] is bool and args[9] is bool and args[13] is bool) \
-			or not (args[15] is float or args[15] is int):
+			or not (args[15] is float or args[15] is int) or not (args[18] is float or args[18] is int):
 		# A malformed INPUT is left out whole, before any of it is taken.
 		return
 	var claim: Vector3 = args[0]
@@ -128,6 +130,7 @@ func take_input(args: Array) -> void:
 	view_right = args[11].normalized() if args[11].length_squared() > 0.5 else Vector2(1.0, 0.0)
 	view_half = args[12].abs().min(Vector2(VIEW_MAX, VIEW_MAX)) if check_moves else args[12].abs()
 	on_ground = bool(args[13])
+	stick = clampf(float(args[18]), 0.0, 1.0) if is_finite(float(args[18])) else 1.0
 	var length: float = float(args[15])
 	work = [str(args[14]).left(32), clampf(length, 0.0, WORK_MOST) if is_finite(length) else 0.0, clampi(args[16], 0, 1 << 30),
 		args[17] if args[17] is Vector3 and args[17].is_finite() else Vector3.INF]
@@ -260,3 +263,11 @@ func brush() -> Dictionary:
 
 func use_tool() -> void:
 	tool_used.emit()
+
+
+## The share of the pace the stick asks, for stalking (Character.follow_pace): what the
+## client says, and over a socket no less than the way the body told went against how
+## far it could go (_take_claim's move_input), so a client that says «slowly» and runs
+## is loud, and a slow device (its frames longer than the body's steps) says it right.
+func asked_pace() -> float:
+	return maxf(stick, minf(body.move_input.length(), 1.0)) if check_moves else stick

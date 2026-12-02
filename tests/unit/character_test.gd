@@ -28,6 +28,7 @@ func run() -> void:
 	_test_looks()
 	_test_dyed()
 	_test_fakes()
+	_test_quiet()
 
 
 func _test_inventory() -> void:
@@ -1101,3 +1102,30 @@ func _test_fakes() -> void:
 		elif real[m.name] != m.args.size():
 			drift.append("%s (%d arguments, the character's %d)" % [m.name, m.args.size(), real[m.name]])
 	_check(drift.is_empty(), "the fake of the one acting has the character's methods: %s" % [drift])
+
+
+## Stalking: a slow stick (QUIET_PACE or less) or standing makes the character quiet once
+## the pace has settled; a full one, a jolt of it, swimming or a vessel do not.
+func _test_quiet() -> void:
+	var ch := Survivor.new()
+	ch.body = Body.new()
+	_check(not ch.quiet(), "a new character walks at the full pace, not quietly")
+	ch.body.move_input = Vector2(0.3, 0.2)
+	for i in 30:
+		ch.follow_pace(0.05)
+	_check(ch.quiet(), "a slow stick makes the step quiet")
+	ch.body.move_input = Vector2(1.0, 0.0)
+	ch.follow_pace(0.05)
+	_check(ch.quiet(), "a jolt of the stick does not end the quiet at once")
+	for i in 30:
+		ch.follow_pace(0.05)
+	_check(not ch.quiet(), "a full stick is loud")
+	ch.body.move_input = Vector2.ZERO
+	for i in 30:
+		ch.follow_pace(0.05)
+	_check(ch.quiet(), "standing is quiet")
+	ch.body.swimming = true
+	_check(not ch.quiet(), "swimming is not")
+	ch.body.swimming = false
+	ch.riding = "tools:raft"
+	_check(not ch.quiet(), "nor a vessel")

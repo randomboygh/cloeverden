@@ -26,6 +26,7 @@ func update(delta: float) -> void:
 	if stride < STRIDE_MAX:
 		note("walked", stride)
 	_last_at = p
+	follow_pace(delta)
 	# The body runs in short steps, so a long frame drowns or heals as short ones would.
 	var share := inventory.load_share() if inventory.heavy else 0.0
 	vitals.set_most(Vitals.MAX + skills.health_bonus())

@@ -284,12 +284,13 @@ const MOD_PIECES := 64
 ## hand, brush, moving, swimming, jumped, air jumps, bumped, the way the screen's width
 ## lies over the ground (Vector2), half its width and height in world units (Vector2),
 ## on the ground, the work the hands do: its kind, its length in seconds, its count (one
-## more at each swing) and the point it is turned to (INF for none)]. Over a socket the
+## more at each swing) and the point it is turned to (INF for none), the share of the
+## walking pace the stick asks (0..1: a slow one stalks, Character.quiet)]. Over a socket the
 ## server runs its own body towards the position told and puts the client where that
 ## got when the two part (С3.3, decision 153 3А: TELEPORT).
 const INPUT := "input"
 ## How many fields an INPUT has (above); the server leaves out one of another size.
-const INPUT_SIZE := 18
+const INPUT_SIZE := 19
 ## The player's own state changed: {"inventory", "vitals", "state", "home",
 ## "held_back"} (each as to_dict gives it; vitals as VITALS).
 const YOU := "you"

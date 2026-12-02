@@ -103,7 +103,7 @@ func _bot(name: String, key := "", password := PASSWORD, port := PORT, looks := 
 func _input_at(b: Bot, at: Vector3, hands := ["", ""]) -> void:
 	var cell := Vector3i((at / WorldData.CELL).floor())
 	var input: Array = [at, cell, Vector2i(0, 1), hands, 0, 0, false, false, false, false,
-		Vector3.INF, Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF]
+		Vector3.INF, Vector2(1.0, 0.0), Vector2(12.0, 8.0), true, "", 0.0, 0, Vector3.INF, 1.0]
 	assert(input.size() == Protocol.INPUT_SIZE, "the bots' INPUT follows Protocol.INPUT")
 	b.socket.net.send(Protocol.INPUT, input)
 
