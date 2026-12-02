@@ -234,14 +234,7 @@ func _reachable(a: Animal, who) -> bool:
 ## prey are (AiRules.PREY_RATIO) against the person's strength (PERSON_WITS times
 ## their mass, less as they are hurt, more with a weapon in hand).
 func _strong_enough(a: Animal, spec: Dictionary, who) -> bool:
-	var pack := 0.0
-	var lead := _lead(a)
-	if lead == null:
-		pack = spec.mass
-	else:
-		for o: Animal in _kin().get(a.kind, []):
-			if not o.gone and _lead(o) == lead and a.pos.distance_to(o.pos) < spec.sight:
-				pack += float(spec.mass)
+	var pack := _pack_mass(a, spec)
 	if clock != null and clock.season == clock.WINTER:
 		pack *= WINTER_BOLD
 	var share: float = clampf(float(who.vitals.health) / who.vitals.most, 0.0, 1.0)
@@ -249,6 +242,19 @@ func _strong_enough(a: Animal, spec: Dictionary, who) -> bool:
 	if not Tools.weapon(str(who.held())).is_empty():
 		person *= ARMED
 	return pack * AiRules.PREY_RATIO >= person
+
+
+## The masses of `a` and the rest of its flock within its sight: what its pack can take
+## (against a person, _strong_enough; against a beast, AiRules.is_pack_food).
+func _pack_mass(a: Animal, spec: Dictionary) -> float:
+	var lead := _lead(a)
+	if lead == null:
+		return spec.mass
+	var pack := 0.0
+	for o: Animal in _kin().get(a.kind, []):
+		if not o.gone and _lead(o) == lead and a.pos.distance_to(o.pos) < spec.sight:
+			pack += float(spec.mass)
+	return pack
 
 
 ## The timers of a fight, every step of animal `a`: its warning, its fury and its calm

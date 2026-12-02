@@ -1,0 +1,196 @@
+extends "res://src/shared/game/wildlife_fight.gd"
+## Wildlife, the bodies of beasts and who eats them (plan/design/creatures-ai.md,
+## «Сценарии взаимодействия» 2): a hunter that kills prey too big to swallow at once leaves
+## its body where it fell and eats it a while; a hungry meat eater that sees a body goes
+## to eat it before it hunts, so the hunters come back to their kill and the scavengers
+## (crows, a fox) take what is left once the hunters, a threat to them, are gone. A body
+## eaten past GNAWED becomes its item's `gnawed` (what is left of a carcass), and one
+## eaten whole is gone. The bodies people leave are eaten the same way. A kill left
+## lies ROT_DAYS (WorldActions.expire_sacks takes it then).
+
+
+## Prey up to this share of the hunter's mass is eaten whole where it is caught.
+const WHOLE := 0.3
+## A meal: this share of the eater's own mass, eaten in EAT_TIME seconds by one at
+## hunger 1 (less by one less hungry).
+const MEAL := 0.2
+const EAT_TIME := 20.0
+## A meat eater this hungry goes to a body it sees.
+const SCAVENGE := 0.4
+## Eaten past this share, a body is what its item's `gnawed` is.
+const GNAWED := 0.5
+## How near a body an eater eats, past its own body's half width (world units).
+const EAT_REACH := 0.6
+## The days a hunter's kill lies before it rots away (the drop's day, see add_drop).
+const ROT_DAYS := 3.0
+## Seconds between the looks for bodies taken or gone (see _step_bodies).
+const BODY_EVERY := 2.0
+
+## The bodies of beasts on the ground: [chunk key, the drop (see WorldData.drops)], noted
+## as they are left (note_body) and when the wildlife starts (find_bodies).
+var bodies := []
+var _body_timer := 0.0
+
+## A body changed or was eaten in chunk `key` (the session tells the players' drops).
+signal bodies_changed(key: Vector2i)
+
+
+## Notes body `d` lying in chunk `key` for the eaters to find.
+func note_body(key: Vector2i, d: Array) -> void:
+	if not d.is_empty():
+		bodies.append([key, d])
+
+
+## Notes every body on the ground the world holds (after a load).
+func find_bodies() -> void:
+	bodies.clear()
+	for key: Vector2i in world.drops:
+		for d: Array in world.drops[key]:
+			if _is_body(d):
+				bodies.append([key, d])
+
+
+static func _is_body(d: Array) -> bool:
+	return d.size() > 3 and d[3] is Dictionary and d[3].has("body")
+
+
+## Whether body `b` (see bodies) still lies there.
+func _lies(b: Array) -> bool:
+	for d: Array in world.drops.get(b[0], []):
+		if is_same(d, b[1]):
+			return true
+	return false
+
+
+## Forgets the bodies taken or rotted away, now and then.
+func _step_bodies(delta: float) -> void:
+	_body_timer -= delta
+	if _body_timer > 0.0:
+		return
+	_body_timer = BODY_EVERY
+	for i in range(bodies.size() - 1, -1, -1):
+		if not _lies(bodies[i]):
+			bodies.remove_at(i)
+
+
+## A hunter catches its prey: prey it can swallow (WHOLE), or one that leaves no body (no
+## `death` frames to lie on, no `carcass`), is gone at once and the hunter fed; a bigger
+## one lies where it fell and the hunter starts eating it.
+func _catch(a: Animal, spec: Dictionary) -> void:
+	if a.state != "hunt" or a.prey == null or a.prey.gone or a.pos.distance_to(a.prey.pos) >= _catch_reach(a, a.prey) \
+			or (a.prey.aloft() and not spec.flies):
+		super._catch(a, spec)
+		return
+	var prey := a.prey
+	var body := _leave_body(prey, spec)
+	if body.is_empty():
+		super._catch(a, spec)
+		return
+	_remove(prey)
+	a.prey = null
+	_start_meal(a, body)
+
+
+## Leaves the body of `prey` killed by a hunter of species `by`, [] when it is eaten
+## whole instead (see _catch).
+func _leave_body(prey: Animal, by: Dictionary) -> Array:
+	var ps: Dictionary = AiRules.SPECIES[prey.kind]
+	if prey.aloft() or int(ps.get("death", 0)) <= 0 or ps.carcass == "" or not Items.has(ps.carcass) \
+			or ps.mass <= by.mass * WHOLE:
+		return []
+	var data := {"n": 1, "body": prey.kind}
+	if prey.tint != 0:
+		data.tint = prey.tint
+	var way: Vector2 = prey.vel if prey.vel.length() > 0.1 else Vector2(prey.facing, 0.0)
+	var until: float = clock.now() + ROT_DAYS if clock != null else -1.0
+	var d: Array = world.add_drop(ps.carcass, prey.pos, way.angle(), data, until)
+	if d.is_empty():
+		return []
+	var key := WorldData.chunk_key(floori(prey.pos.x / CELL), floori(prey.pos.z / CELL))
+	note_body(key, d)
+	bodies_changed.emit(key)
+	return [key, d]
+
+
+## Animal `a` goes to eat body `b` (see bodies).
+func _start_meal(a: Animal, b: Array) -> void:
+	a.state = "eat"
+	a.cause = str(b[1][3].body)
+	a.meal = b
+	a.idle = 0.0
+	var at: Vector3 = b[1][1]
+	var off := Vector3(a.pos.x - at.x, 0.0, a.pos.z - at.z)
+	off = off.normalized() if off.length() > 0.01 else Vector3(rng.randf_range(-1.0, 1.0), 0.0, 1.0).normalized()
+	a.target = at + off * (a.radius + EAT_REACH * 0.5)
+	if AiRules.SPECIES[a.kind].flies and not a.flying:
+		_lift_off(a)
+
+
+## The nearest body in sight of meat eater `a` that it can get to, [] for none: a walker
+## only to one not in the water.
+func _body_near(a: Animal, spec: Dictionary) -> Array:
+	var best := []
+	var best_d: float = spec.sight
+	for b: Array in bodies:
+		var at: Vector3 = b[1][1]
+		var d := a.pos.distance_to(at)
+		if d < best_d and (spec.flies or water_top(at.x, at.z) == -INF):
+			best = b
+			best_d = d
+	return best
+
+
+## What a hungry meat eater does about the bodies: goes on eating the one it eats, or
+## goes to the nearest it sees (SCAVENGE); false when it has none to eat.
+func _feeds(a: Animal, spec: Dictionary) -> bool:
+	if not "meat" in spec.diet or spec.swims or a.owner >= 0:
+		return false
+	if a.state == "eat" and not a.meal.is_empty() and a.hunger > 0.0 and _lies(a.meal):
+		return true
+	a.meal = []
+	if a.hunger < SCAVENGE or bodies.is_empty():
+		return false
+	var b := _body_near(a, spec)
+	if b.is_empty() or not _lies(b):
+		return false
+	_start_meal(a, b)
+	return true
+
+
+## Animal `a` eating, every step: by its body it eats (MEAL in EAT_TIME) till it is fed or
+## the body is gone; the body turns `gnawed` past GNAWED and is gone eaten whole.
+func _eat_step(a: Animal, spec: Dictionary, dt: float) -> void:
+	if a.meal.is_empty() or not _lies(a.meal):
+		a.meal = []
+		a.state = "wander"
+		return
+	var d: Array = a.meal[1]
+	var at: Vector3 = d[1]
+	if Vector2(a.pos.x - at.x, a.pos.z - at.z).length() > a.radius + EAT_REACH or a.flying:
+		return
+	a.target = a.pos
+	var bite := minf(dt / EAT_TIME, a.hunger)
+	a.hunger -= bite
+	var whole: float = AiRules.SPECIES[str(d[3].body)].mass
+	var was: float = d[3].get("left", 1.0)
+	var left: float = was - bite * spec.mass * MEAL / whole
+	var key: Vector2i = a.meal[0]
+	world.note_edit(floori(at.x / CELL), floori(at.z / CELL))
+	if left <= 0.0:
+		var list: Array = world.drops[key]
+		for i in list.size():
+			if is_same(list[i], d):
+				world.take_drop(key, i)
+				break
+		a.meal = []
+		bodies_changed.emit(key)
+	else:
+		d[3].left = left
+		var gnawed: String = Items.get_item(d[0]).get("gnawed", "")
+		if left < GNAWED and was >= GNAWED and gnawed != "" and Items.has(gnawed):
+			d[0] = gnawed
+			bodies_changed.emit(key)
+	if a.meal.is_empty() or a.hunger <= 0.0:
+		a.meal = []
+		a.state = "wander"
+		a.idle = rng.randf_range(LINGER.x, LINGER.y)

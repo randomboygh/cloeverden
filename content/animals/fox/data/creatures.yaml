@@ -10,6 +10,7 @@
   mass: 4.5
   diet: [meat]
   speed: 6.5
+  stamina: 30
   sight: 13
   human_wariness: 0.7
   active: any

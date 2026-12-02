@@ -182,6 +182,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.rules = rules
 	wildlife.people = players
 	actions.wildlife = wildlife
+	# The bodies the beasts leave and eat reach the players like any thing on the ground.
+	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
 	fishing.world = world
 	fishing.wildlife = wildlife
@@ -309,7 +311,13 @@ func sleep_speed() -> float:
 ## from then on.
 func start_wildlife(seed_value: int) -> void:
 	wildlife.start(seed_value)
+	wildlife.find_bodies()
 	_wild = true
+
+
+## A body of a beast was left, gnawed or eaten (Wildlife.bodies_changed).
+func _on_bodies_changed(key: Vector2i) -> void:
+	actions.drops_changed.emit(key)
 
 
 ## The mods' data read anew (a hot reload, Mods.rescan): what the rules worked out of it

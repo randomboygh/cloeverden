@@ -135,6 +135,39 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			one.state = b[3]
 		for i in 10:
 			await process_frame
+	if shot.has("pack"):
+		# The beasts among themselves, the people out of their minds (Wildlife.people
+		# empty): `pack` [kind, east, south, hunger, wind], the first leading the rest of
+		# its kind; `carrion` [kind, east, south]: a beast's body lying there.
+		var life = main.session.wildlife
+		life.people = []
+		for c in life.animals.duplicate():
+			life._remove(c)
+		var leads := {}
+		for b: Array in shot.pack:
+			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
+			at.y = life.ground(at.x, at.z)
+			var one = life._add(b[0], at)
+			one.hunger = b[3]
+			one.wind = b[4]
+			# Standing till the frames begin (see _let_pack_go).
+			one.think = 1000.0
+			_pack.append([one, float(b[4])])
+			if leads.has(b[0]):
+				one.lead = leads[b[0]]
+				one.spot = Vector3(b[1], 0.0, b[2]) * CELL - leads[b[0]].pos + main.player.position
+			else:
+				leads[b[0]] = one
+		if shot.has("carrion"):
+			var at: Vector3 = main.player.position + Vector3(shot.carrion[1], 0.0, shot.carrion[2]) * CELL
+			at.y = life.ground(at.x, at.z)
+			var d: Array = main.world.add_drop(AiRules.SPECIES[shot.carrion[0]].carcass, at, 0.0, {"n": 1, "body": shot.carrion[0]})
+			var key := WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL))
+			life.note_body(key, d)
+			main.props.show_drops(key)
+		main.render_toggles.set_hidden("chunks: grass", true)
+		for i in 5:
+			await process_frame
 	if shot.has("drops"):
 		# Things lying in a row in front of the player, not picked up (WorldActions.PICKUP_NONE).
 		main.settings.set_value("pickup", 3)
@@ -247,3 +280,17 @@ func _show_overlays(shot: Dictionary) -> void:
 	if not hide.is_empty():
 		for i in 5:
 			await process_frame
+
+
+## A shot's `pack`, standing still till the frames begin: [animal, its wind].
+var _pack := []
+
+
+## The animals of a shot's `pack` begin to think, the game at `slow` of its pace.
+func _let_pack_go(shot: Dictionary) -> void:
+	for p: Array in _pack:
+		p[0].think = 0.0
+		# Its wind as the shot says (standing, it got its wind back).
+		p[0].wind = p[1]
+	_pack.clear()
+	Engine.time_scale = float(shot.get("slow", 1.0))

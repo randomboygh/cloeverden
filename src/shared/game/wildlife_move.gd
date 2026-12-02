@@ -14,6 +14,9 @@ const BOLD_HUNGER := 0.7
 const NOBODY := 0
 const THREAT := 1
 const FOOD := 2
+## Food only to its pack together (AiRules.is_pack_food): hunted when the pack near is
+## strong enough (Wildlife._pack_mass).
+const PACK := 3
 
 
 ## Notes what keeps the animals off (see _fires): the fires burning and the lights set
@@ -60,14 +63,15 @@ func _fire_near(a: Animal, spec: Dictionary, at: Variant = null) -> Variant:
 	return best
 
 
-## What every kind is to kind `kind`: kind -> THREAT, FOOD or NOBODY (see AiRules),
+## What every kind is to kind `kind`: kind -> THREAT, FOOD, PACK or NOBODY (see AiRules),
 ## worked out once.
 func _sees(kind: String) -> Dictionary:
 	var out: Variant = _seen.get(kind)
 	if out == null:
 		out = {}
 		for other in AiRules.SPECIES:
-			out[other] = THREAT if AiRules.is_threat(kind, other) else (FOOD if AiRules.is_food(kind, other) else NOBODY)
+			out[other] = THREAT if AiRules.is_threat(kind, other) else (FOOD if AiRules.is_food(kind, other) \
+					else (PACK if AiRules.is_pack_food(kind, other) else NOBODY))
 		_seen[kind] = out
 	return out
 
@@ -280,6 +284,13 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 			speed = 0.0
 	if a.idle > 0.0 and a.state == "wander":
 		speed = 0.0
+	# A chase tires: fleeing or hunting it spends its wind, else gets it back.
+	if a.state == "flee" or a.state == "hunt":
+		a.wind = maxf(0.0, a.wind - delta)
+	else:
+		a.wind = minf(stamina(spec), a.wind + delta * BREATHE)
+	if a.wind <= 0.0:
+		speed *= TIRED
 	var to := Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z)
 	var d := to.length()
 	if a.climb and d < 0.3:
@@ -293,7 +304,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		return
 	var want := Vector2.ZERO
 	if speed > 0.0 and d > 0.05:
-		want = to / d * speed * clampf(d / (speed * BRAKE), 0.25, 1.0)
+		# A hunter runs at its prey full tilt, the rest slow down as they come.
+		want = to / d * speed * (1.0 if a.state == "hunt" else clampf(d / (speed * BRAKE), 0.25, 1.0))
 	if spec.hops and not a.floor_wet:
 		_leap(a, spec, want, delta)
 	else:
@@ -473,6 +485,12 @@ func _canopy(x: float, z: float) -> float:
 	return top
 
 
+## How near hunter `a` catches prey `b`: 0.7 world units, or as near as their bodies
+## let them come (they push each other apart, _jostle) and a little.
+static func _catch_reach(a: Animal, b: Animal) -> float:
+	return maxf(0.7, a.radius + b.radius + 0.15)
+
+
 ## A hunter catches its prey when it gets to it, and gives up on one gone or out of
 ## its reach.
 func _catch(a: Animal, spec: Dictionary) -> void:
@@ -481,7 +499,7 @@ func _catch(a: Animal, spec: Dictionary) -> void:
 	if a.prey.gone or (a.prey.aloft() and not spec.flies):
 		a.prey = null
 		a.state = "wander"
-	elif a.pos.distance_to(a.prey.pos) < 0.7:
+	elif a.pos.distance_to(a.prey.pos) < _catch_reach(a, a.prey):
 		_remove(a.prey)
 		a.prey = null
 		a.hunger = 0.0

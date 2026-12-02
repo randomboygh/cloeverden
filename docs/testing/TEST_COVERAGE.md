@@ -41,7 +41,7 @@ ordinary. The goal is what must be covered automatically.
 | Hands and the world | В | `actions_test`, `actions_water_test`, `actions_placed_test`, `actions_doors_test`, `plans_test`, `farming_test`, `progress_test`, `save_test` (a chest tapped by a finger opens as it lifts, `_chest_by_touch`) | every action of the hands — a check; there |
 | The character, strengths, skills, body | В | `character_test`, `body_test` (10), `skills_test` (5) | there |
 | Balance: tools × durability × skills, beasts, PvP, stamina, the experience curve, food | В | `balance_test` (9; limits with reasons, `docs/balance/GAME_BALANCE_DESIGN.md`), the tables of `tools/balance_report.gd` | there |
-| Beasts, fishing | В | `wildlife_test` (18), `progress_test` (hunting each beast with a carcass, each kind of fish) | there |
+| Beasts, fishing | В | `wildlife_test` (18), `wildlife_feed_test` (5), `progress_test` (hunting each beast with a carcass, each kind of fish) | there |
 | Territories, PvP | В | `territory_test` (11), `server_test` | there |
 | Chunks on screen, frame budgets | В | `mesher_test`, `chunk_job_test` (the scheduler's jobs: ground first, edits during a stream, unloading during a job), `frame_test` | nothing the size of a chunk in one frame; there |
 | Time, weather | О | `clock_test` | there |

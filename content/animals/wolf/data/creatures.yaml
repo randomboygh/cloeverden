@@ -8,6 +8,7 @@
   mass: 40
   diet: [meat]
   speed: 6.0
+  stamina: 60
   sight: 14
   human_wariness: 0.6
   active: night

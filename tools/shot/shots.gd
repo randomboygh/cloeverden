@@ -1408,6 +1408,19 @@ const SHOTS := {
 	# a bear at their bite (the last attack frame).
 	"beasts": {"time": 0.42, "season": 1, "clearing": true, "hands": {"tool": "tools:iron_spear", "facing": "e"},
 		"beasts": [["animals:boar", -3, 1, "warn"], ["animals:wolf", 2, 0, "bite"], ["animals:bear", 1, -3, "bite"]]},
+	# A pack of wolves at dawn running down a tired deer of a herd, the kill, and the wolves
+	# eating at its body (Wildlife: pack strength, wind, bodies); crows coming down to a body
+	# by day once no wolf is near.
+	"pack-hunt": {"time": 0.28, "season": 1, "weather": "clear", "clearing": true, "hud": false, "hide": ["player"],
+		"settings": {"pixel_scale": 3},
+		"pack": [["animals:wolf", -12, 10, 1.0, 60.0], ["animals:wolf", -13, 13, 1.0, 60.0], ["animals:wolf", -11, 15, 1.0, 60.0],
+			["animals:deer", -4, 12, 0.0, 0.5], ["animals:deer", -2, 15, 0.0, 0.5], ["animals:deer", 0, 10, 0.0, 0.5]],
+		"slow": 0.5, "frames_every": 60, "frames_ms": 200},
+	"crows-body": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hud": false, "hide": ["player"],
+		"settings": {"pixel_scale": 3},
+		"carrion": ["animals:deer", 0, 12],
+		"pack": [["animals:crow", 16, 0, 1.0, 10.0], ["animals:crow", 18, 1, 1.0, 10.0], ["animals:crow", 17, 3, 1.0, 10.0]],
+		"slow": 0.5, "frames_every": 40, "frames_ms": 250},
 	# A bow drawn at a deer, an arrow halfway to it, and the spears, the sling and its
 	# stones, the bow and arrows lying on the ground.
 	"ranged": {"time": 0.42, "season": 1, "clearing": true, "prey": ["animals:deer", 10, -1], "flight": "tools:arrow",

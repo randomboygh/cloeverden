@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_fight.gd"
+extends "res://src/shared/game/wildlife_feed.gd"
 ## The animals of the world. Each one only knows its species properties; who is food
 ## or a threat comes from AiRules. Animals wander, graze, rest outside their active
 ## hours (by the daylight of the Clock), flee from threats (the people among them) and
@@ -28,7 +28,7 @@ extends "res://src/shared/game/wildlife_fight.gd"
 ## The script is a chain of parts (decision 168), each extending the one before:
 ## wildlife_base (the numbers, the Animal, the ground) ← wildlife_spawn (where they come
 ## from, the tamed) ← wildlife_move (senses and bodies) ← wildlife_fight (hunting and
-## attacks) ← this one, which runs them (update) and decides what each does (_decide).
+## attacks) ← wildlife_feed (the bodies of beasts and who eats them) ← this one, which runs them (update) and decides what each does (_decide).
 
 
 ## How often the fires that keep the animals off are looked for again, in seconds.
@@ -61,6 +61,7 @@ func update(delta: float) -> void:
 		if _settle_new(SETTLE_MOST):
 			_settle_timer = SETTLE_EVERY
 	_daylight = clock.daylight()
+	_step_bodies(delta)
 	_fire_timer -= delta
 	if _fire_timer <= 0.0:
 		_fire_timer = FIRE_EVERY
@@ -109,6 +110,8 @@ func update(delta: float) -> void:
 			_decide(a, spec)
 		if a.foe != null or a.bite > 0.0 or a.warn > 0.0 or a.calm > 0.0:
 			_fight_step(a, spec, dt)
+		if a.state == "eat":
+			_eat_step(a, spec, dt)
 		if a.flying:
 			_fly(a, spec, dt)
 		else:
@@ -163,6 +166,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		threat_what = "hurt"
 	var prey: Animal = null
 	var prey_d := INF
+	# What its pack near can take (see PACK), worked out at the first such prey seen.
+	var pack := -1.0
 	var lead := _lead(a)
 	var alarm: Variant = null
 	# Only the kinds that are something to it, and its own for a flock's alarm, are
@@ -185,7 +190,12 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 				threat_pos = o.pos
 				threat_d = d
 				threat_what = o.kind
-			elif d < prey_d and what == FOOD and (spec.flies or not o.aloft()):
+			elif d < prey_d and (what == FOOD or what == PACK) and (spec.flies or not o.aloft()):
+				if what == PACK:
+					if pack < 0.0:
+						pack = _pack_mass(a, spec)
+					if pack * AiRules.PREY_RATIO < float(AiRules.SPECIES[o.kind].mass):
+						continue
 				prey = o
 				prey_d = d
 			elif o.state == "flee" and lead != null and _lead(o) == lead and a.pos.distance_to(o.fear) < sight:
@@ -267,7 +277,11 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		if a.idle <= 0.0:
 			a.target = a.foot
 		return
-	if prey != null and a.hunger > 0.5:
+	if _feeds(a, spec):
+		return
+	# A hunter out of breath gives up the chase, and starts a new one with some wind back.
+	var winded: bool = a.wind <= 0.0 or (a.state != "hunt" and a.wind < STAMINA * 0.5)
+	if prey != null and a.hunger > 0.5 and not winded:
 		a.state = "hunt"
 		a.cause = prey.kind
 		a.prey = prey
@@ -357,6 +371,8 @@ func mind(a: Animal) -> Array:
 		toward = a.prey.pos
 	elif a.state == "bait":
 		toward = a.bait
+	elif a.state == "eat" and not a.meal.is_empty():
+		toward = a.meal[1][1]
 	var lead := _lead(a)
 	var wary := 0.0
 	if a.owner < 0 and AiRules.is_threat(a.kind, AiRules.HUMAN):

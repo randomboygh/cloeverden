@@ -95,7 +95,9 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 			var body := {"n": 1, "q": q, "body": a.kind}
 			if a.tint != 0:
 				body.tint = a.tint
-			world.add_drop(spec.carcass, floor_under(cell) if aloft else where, way.angle(), body)
+			# The eaters find it there (Wildlife.bodies).
+			wildlife.note_body(WorldData.chunk_key(cell.x, cell.z),
+					world.add_drop(spec.carcass, floor_under(cell) if aloft else where, way.angle(), body))
 		else:
 			world.heap_drop(spec.carcass, floor_under(cell), 1, Dice.angle(), q)
 		drops_changed.emit(WorldData.chunk_key(cell.x, cell.z))

@@ -266,6 +266,8 @@ static func doing(m: Array) -> String:
 			return Lang.t("bites")
 		"bait":
 			return Lang.t("swims to the float")
+		"eat":
+			return Lang.f("eats: %s", [_kind_title(cause)])
 	if float(m[IDLE]) > 0.0:
 		return Lang.t("stands")
 	match cause:

@@ -155,6 +155,12 @@ const HOP_TIME := 0.35
 const HOP_HIGH := 0.25
 const HOP_BURST := 2.0
 const HOP_REST := Vector2(0.3, 1.2)
+## A chase (plan/design/creatures-ai.md, «Сценарии взаимодействия» 2): seconds of a hard run
+## (fleeing or hunting) for one whose species has no `stamina`; spent, it goes at TIRED of its
+## speed and gets its wind back BREATHE times as fast as it lost it while it does not run.
+const STAMINA := 10.0
+const TIRED := 0.6
+const BREATHE := 0.5
 
 ## An animal came into the world, or was eaten and is gone.
 signal born(a: Animal)
@@ -281,6 +287,10 @@ class Animal:
 	var bite := 0.0
 	var bite_wait := 0.0
 	var bites := 0
+	## Seconds of a hard run left in it (see STAMINA); spent, it goes slower.
+	var wind := STAMINA
+	## The beast's body it eats (Wildlife.bodies: [chunk key, the drop]), [] for none.
+	var meal := []
 
 	## Off the ground, out of reach of those that walk.
 	func aloft() -> bool:
@@ -553,6 +563,7 @@ func _add(kind: String, pos: Vector3) -> Animal:
 	a.floor_wet = AiRules.SPECIES[kind].swims
 	a.radius = radius(AiRules.SPECIES[kind])
 	a.health = AiRules.SPECIES[kind].health
+	a.wind = stamina(AiRules.SPECIES[kind])
 	var tints: Array = AiRules.SPECIES[kind].tints
 	if tints.size() > 1:
 		a.tint = rng.randi() % tints.size()
@@ -616,6 +627,12 @@ func look_from(from: Array) -> void:
 
 
 ## A body's half width on the ground, in world units, by its mass.
+## Seconds of a hard run species `spec` has in it (`stamina`, else STAMINA).
+static func stamina(spec: Dictionary) -> float:
+	var s: float = spec.get("stamina", 0.0)
+	return s if s > 0.0 else STAMINA
+
+
 static func radius(spec: Dictionary) -> float:
 	return clampf(0.12 * pow(spec.mass, 1.0 / 3.0), 0.05, 0.6)
 
