@@ -436,6 +436,9 @@ const SCHEMAS := {
 		# when it is felled then. The client draws them on its crown (look.yaml `fruit`).
 		"fruit": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"fruits": {"type": "int", "min": 0, "default": 0},
+		# How many of its ripe fruit fall by themselves a day (Storms: ripe past
+		# Trees.FRUIT_FALL_FROM), to lie under its crown.
+		"fruit_drop": {"type": "float", "min": 0.0, "max": 5.0, "default": 0.0},
 		# Nature on its own (ActionsNature): the chance a grown tree's seed takes root near it
 		# in a year, how far (cells), how many columns round the spot must be free of trunks
 		# and the tries to find a spot.

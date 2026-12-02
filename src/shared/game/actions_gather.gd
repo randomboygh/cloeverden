@@ -649,6 +649,22 @@ func blow_branch(col: Vector2i, at: Vector3, angle: float) -> bool:
 	return true
 
 
+## A ripe fruit falls off the tree with its trunk in `col` by itself while it has any
+## left (Storms): it lies at `at` (world units, on the ground under the crown). True if
+## one fell.
+func drop_fruit(col: Vector2i, at: Vector3, angle: float) -> bool:
+	if not world.trees.has(col) or not has_crown(col):
+		return false
+	var s: Dictionary = Trees.SPECIES[world.trees[col]]
+	if tree_fruits_left(col, s) <= 0:
+		return false
+	world.tree_fruits[col] = world.tree_fruits.get(col, 0) + 1
+	world.note_edit(col.x, col.y)
+	world.heap_drop(s.fruit, at, 1, angle)
+	drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
+	return true
+
+
 ## Whether the tree with its trunk in `col` still has its crown (a felled one leaves a
 ## stump): leaves on the columns around the top of its trunk.
 func has_crown(col: Vector2i) -> bool:

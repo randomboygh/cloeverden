@@ -12,6 +12,7 @@ func run() -> void:
 	_test_weather()
 	_test_storm_fells()
 	_test_wind_seeds()
+	_test_fruit_falls()
 	_test_shrooms()
 
 
@@ -289,6 +290,60 @@ func _test_storm_fells() -> void:
 ## upwind grows over, bare ground with only bare ground upwind stays bare, and grass cut
 ## short downwind of a clump of flowers gets a flower; a windy day out of winter greens
 ## a patch of bare ground over (Storms).
+## A ripe fruit tree drops some of its fruit by itself (Storms, `fruit_drop`) in a calm,
+## to lie under its crown: never more than hangs on it, none before it is ripe.
+func _test_fruit_falls() -> void:
+	var sp := -1
+	for i in Trees.SPECIES.size():
+		if Trees.SPECIES[i].get("fruit_drop", 0.0) > 0.0 and Trees.SPECIES[i].fruit != "":
+			sp = i
+			break
+	_check(sp >= 0, "some loaded species drops its ripe fruit")
+	if sp < 0:
+		return
+	var s: Dictionary = Trees.SPECIES[sp]
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+	Growth.place(w, 24, 2, 24, sp)
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	var col := Vector2i(24, 24)
+	var clock := Clock.new()
+	clock.world = w
+	clock.set_weather(Clock.WEATHERS.map(func(d: Dictionary) -> String: return d.id).find("clear"))
+	clock.settle_weather()
+	clock.time_speed = 20.0
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var storms := Storms.new(w, clock, actions)
+	var at := Vector3(24.5, 2.0, 24.5) * WorldData.CELL
+	var rate: float = s.fruit_drop
+	# Fast, so a test of a few thousand ticks sees it.
+	s.fruit_drop = 5.0
+	clock.season = Clock.SPRING
+	clock.season_clock = Clock.DAYS_PER_SEASON * 0.9
+	for i in 1000:
+		storms.step(Storms.TICK, at)
+	_check(w.tree_fruits.get(col, 0) == 0, "no fruit falls before it is ripe")
+	clock.season = 1
+	clock.season_clock = Clock.DAYS_PER_SEASON * 0.95
+	for i in 3000:
+		storms.step(Storms.TICK, at)
+	s.fruit_drop = rate
+	var fallen := 0
+	for key: Vector2i in w.drops:
+		for d: Array in w.drops[key]:
+			if d[0] == s.fruit:
+				fallen += WorldActions.count(d)
+	var ripe := roundi(s.fruits * Bushes.BERRY_AMOUNT[1])
+	_check(fallen > 0 and fallen == w.tree_fruits.get(col, 0) and fallen <= ripe,
+		"ripe fruit falls by itself, no more than hangs on the tree (%d of %d)" % [fallen, ripe])
+	w.tree_fruits[col] = ripe
+	_check(not actions.drop_fruit(col, at, 0.0), "and none once it is all gone")
+
+
 func _test_wind_seeds() -> void:
 	var w := WorldData.new(40, Vector2i(64, 32))
 	for z in 32:

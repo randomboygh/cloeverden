@@ -1123,6 +1123,8 @@
 "[field.trees.fruit.about]": "What is picked from the tree by hand while it is ripe (in summer and early autumn); some falls when it is felled"
 "[field.trees.fruits]": "Fruit a year"
 "[field.trees.fruits.about]": "How much fruit the tree gives in a year"
+"[field.trees.fruit_drop]": "Windfalls a day"
+"[field.trees.fruit_drop.about]": "How many ripe fruit fall off the tree by themselves in a day"
 "[field.trees.seeding]": "Seeding"
 "[field.trees.seeding.about]": "Chance a year a seed takes root near"
 "[field.trees.seed_reach]": "Seed reach"

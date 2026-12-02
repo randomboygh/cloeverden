@@ -10,7 +10,9 @@ extends RefCounted
 ## blow_berries, blow_down); this picks which, one chunk of those around one of the
 ## places a tick (the players, each in turn), so a storm costs the same little every
 ## frame. The autumn wind's leaf fall is
-## the Clock's (leaf_fall).
+## the Clock's (leaf_fall). Calm or not, a fruit tree's ripe fruit falls now and then by
+## itself (its `fruit_drop` a day, FRUIT_WIND times that in a full wind:
+## WorldActions.drop_fruit), to lie under its crown.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -43,6 +45,10 @@ const SEED_REACH := 4
 ## And how often a day of a full wind a grown tree's seed is carried off to take root as
 ## a sapling downwind, past where its seeds fall by themselves (WorldActions.blow_tree_seed).
 const SAPLING_RATE := 0.01
+## A full wind shakes this many times as much ripe fruit off as a calm; it lands this many
+## cells from the trunk at most.
+const FRUIT_WIND := 4.0
+const FRUIT_SPREAD := 2.5
 const Dice := preload("res://src/shared/game/dice.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -86,7 +92,8 @@ func step_around(delta: float, around: Array) -> void:
 	var blow: float = clampf((clock.storm_wind - SEED_FROM) / (FULL - SEED_FROM), 0.0, 1.0)
 	if clock.season == clock.WINTER:
 		blow = 0.0
-	if (wind <= 0.0 and blow <= 0.0) or around.is_empty():
+	var ripe: bool = Trees.fruit_ripeness(clock.season, clock.season_part()) >= Trees.FRUIT_FALL_FROM
+	if (wind <= 0.0 and blow <= 0.0 and not ripe) or around.is_empty():
 		return
 	var at: Vector3 = around[_who % around.size()]
 	_who = (_who + 1) % around.size()
@@ -103,6 +110,8 @@ func step_around(delta: float, around: Array) -> void:
 	# Each chunk comes round once in side * side ticks of its place.
 	var day_share: float = clock.days(waited * side * side * around.size())
 	var dir: Vector2 = clock.wind_dir()
+	if ripe:
+		_fruit_falls(key, day_share * (1.0 + (FRUIT_WIND - 1.0) * wind))
 	if blow > 0.0:
 		_sow(key, day_share * blow, dir)
 	var days := day_share * wind
@@ -146,6 +155,29 @@ func _break_branch(col: Vector2i, dir: Vector2) -> void:
 	if y <= 0:
 		return
 	actions.blow_branch(col, Vector3(x, y, z) * CELL, rng.randf() * TAU)
+
+
+## The ripe fruit falling off the fruit trees of chunk `key` in `days` (of a calm): each its
+## species' `fruit_drop` a day, landing under its crown, not on a trunk or into water.
+func _fruit_falls(key: Vector2i, days: float) -> void:
+	for col: Vector2i in world.tree_chunks.get(key, {}).keys():
+		var sp: int = world.trees.get(col, -1)
+		if sp < 0 or sp >= Trees.SPECIES.size():
+			continue
+		var s: Dictionary = Trees.SPECIES[sp]
+		if s.fruit == "" or s.fruit_drop <= 0.0 or rng.randf() >= s.fruit_drop * days:
+			continue
+		var a := rng.randf() * TAU
+		var off := Vector2(cos(a), sin(a)) * rng.randf_range(0.8, FRUIT_SPREAD)
+		var x := col.x + 0.5 + off.x
+		var z := col.y + 0.5 + off.y
+		var cx := floori(x)
+		var cz := floori(z)
+		if world.log_col(cx, cz) != 0 or world.chunk_at(cx, cz) == null:
+			continue
+		var y: int = world.surface_y(cx, cz)
+		if y > 0:
+			actions.drop_fruit(col, Vector3(x, y, z) * CELL, rng.randf() * TAU)
 
 
 ## Fells the tree in `col` downwind of `dir` when it is an old one standing (old_tree)

@@ -9,6 +9,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
@@ -126,9 +127,13 @@ var grass := Vector3.ONE
 var grass_wither := 0.0
 var leaf_amount := 1.0
 var berry_amount := 1.0
-## How much of the trees' blossom is out: all of it in spring, none after.
+## How much of the trees' blossom is out: all of it in spring till BLOSSOM_END of it, none after (blossom_target).
 const BLOSSOM_AMOUNT := [1.0, 0.0, 0.0, 0.0]
+const BLOSSOM_END := 0.6
 var blossom_amount := 0.0
+## A fruit tree's fruit (look.yaml `fruit_unripe`) through the year (Trees.fruit_ripeness): x how ripe, y how much of
+## it hangs (fruit_target). A tree with no unripe colour shows its fruit as the bushes' berries (berry_amount).
+var fruit_ripe := Vector2.ONE
 var cloud_pos := Vector2.ZERO
 var wind_clock := 0.0
 var daylight := 1.0
@@ -613,6 +618,22 @@ func icon() -> String:
 	return "moon_full" if moon > 0.7 else ("moon" if moon > 0.2 else "moon_new")
 
 
+## How much of the trees' blossom is out in `season` at `part` of it (BLOSSOM_AMOUNT, gone in spring by BLOSSOM_END).
+static func blossom_target(season: int, part: float) -> float:
+	if season == Clock.SPRING:
+		return 1.0 - smoothstep(BLOSSOM_END - 0.1, BLOSSOM_END, part)
+	return BLOSSOM_AMOUNT[season]
+
+
+## A fruit tree's fruit in `season` at `part` of it (fruit_ripe): x how ripe (Trees.fruit_ripeness), y how much of it
+## hangs (set in spring past Trees.FRUIT_SET, then as the berries: BERRY_AMOUNT).
+static func fruit_target(season: int, part: float) -> Vector2:
+	var t := Trees.fruit_ripeness(season, part)
+	if season == Clock.SPRING:
+		return Vector2(t, smoothstep(Trees.FRUIT_SET - 0.04, Trees.FRUIT_SET + 0.04, part))
+	return Vector2(t, BERRY_AMOUNT[season])
+
+
 func _update_weather(delta: float) -> void:
 	var clock = game.clock
 	var season: int = clock.season
@@ -634,7 +655,8 @@ func _update_weather(delta: float) -> void:
 	# The trees whose ripe fruit has all been picked are drawn without it (TreeVolumes.fruit_picked).
 	if TreeVolumes.set_fruit(BERRY_AMOUNT[season]) and game.get("chunks") != null:
 		game.chunks.refresh_trees()
-	blossom_amount = lerpf(blossom_amount, BLOSSOM_AMOUNT[season], k2)
+	blossom_amount = lerpf(blossom_amount, blossom_target(season, clock.season_part()), k2)
+	fruit_ripe = fruit_ripe.lerp(fruit_target(season, clock.season_part()), k2)
 	wind_clock += delta
 	var storm_wind: float = clock.storm_wind
 	var gust := 0.25 + 0.25 * sin(wind_clock * 0.35) + 0.15 * sin(wind_clock * 1.3)
@@ -664,6 +686,7 @@ func _update_weather(delta: float) -> void:
 	_global("leaf_litter", clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0))
 	_global("berry_amount", berry_amount)
 	_global("blossom_amount", blossom_amount)
+	_global("fruit_ripe", fruit_ripe)
 	_global("night_glow", smoothstep(0.6, 0.15, daylight))
 	# The sea glows where the surf breaks on warm nights (plankton, water.gdshader):
 	# in summer, a little at the ends of spring and autumn, never on ice.

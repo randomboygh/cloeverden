@@ -11,7 +11,7 @@ func _set_sky(shot: Dictionary) -> void:
 	if shot.has("day"):
 		main.session.clock.day = shot.day
 	# A shot's time is the sun's: the same light whatever the season's day length.
-	main.session.clock.season_clock = main.session.clock.DAYS_PER_SEASON * 0.5
+	main.session.clock.season_clock = main.session.clock.DAYS_PER_SEASON * shot.get("season_part", 0.5)
 	main.session.clock.time_of_day = shot.clock if shot.has("clock") else main.session.clock.time_at_sun(shot.time)
 	main.session.clock.raining = shot.get("rain", false)
 	if shot.has("weather"):
@@ -364,7 +364,8 @@ func _settle(shot: Dictionary) -> void:
 		main.sky.grass = main.sky.GRASS[main.session.clock.season]
 		main.sky.grass_wither = main.sky.wither_target(main.session.clock)
 		main.sky.berry_amount = main.sky.BERRY_AMOUNT[main.session.clock.season]
-		main.sky.blossom_amount = main.sky.BLOSSOM_AMOUNT[main.session.clock.season]
+		main.sky.blossom_amount = main.sky.blossom_target(main.session.clock.season, main.session.clock.season_part())
+		main.sky.fruit_ripe = main.sky.fruit_target(main.session.clock.season, main.session.clock.season_part())
 		main.sky.leaf_amount = lerpf(main.sky.LEAF_AMOUNT[main.session.clock.season], main.sky.LEAF_AMOUNT[3], main.session.clock.leaf_fall)
 		# The sea gets rough with the wind slowly (Sky.update_surf): at once here.
 		main.sky.sea_rough = clampf(main.session.clock.storm_wind / main.sky.SEA_STORM_WIND, 0.0, 1.0)

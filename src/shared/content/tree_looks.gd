@@ -50,7 +50,10 @@ static var lying_most := 0.0
 ## most, FEET with it, the tree grown OWN_MOST: cells)}. For the seasons (TreeVolumes' ramps) `dry` the 7 steps of the
 ## dry leaves a tree that keeps them shows in winter, `blossom` the 7 of its spring blossom ([] none) and `autumn` the
 ## colour its leaves' middle step turns in autumn ([] the season's shared tint), `fruit` the colour of its fruit in
-## summer ([] none; more than one: its shades, up to TreeVolumes.FRUIT_SHADES) and `fruit_size` how many px across (2 or 3), `evergreen` true for a tree that
+## summer ([] none; more than one: its shades, up to TreeVolumes.FRUIT_SHADES), `fruit_size` how many px across (2 to
+## 4; 4 a ball), `fruit_share` the share of the crown's blocks holding one, `fruit_pairs` true for fruit in pairs
+## (cherries), `fruit_unripe` its green and turning colours while it ripens on the tree (Sky.fruit_ripe; [] it hangs
+## ripe), `evergreen` true for a tree that
 ## keeps its summer leaves all year (the hot zones', the palms), `volume` the file of its looks in 3D (the client's
 ## TreeVolumes; "" none); empty when it has none or it cannot be read. The stump a felled tree leaves
 ## (Growth.stump_look): `stumps` its looks, one a look (stump_of), {size, variant, rings, top: how high its cut stands
@@ -75,12 +78,14 @@ static func read(s: Dictionary) -> Dictionary:
 		out.leaves.append(Color(str(c)))
 	for c in data.get("bark", []):
 		out.bark.append(Color(str(c)))
-	for k in ["dry", "blossom", "autumn", "fruit"]:
+	for k in ["dry", "blossom", "autumn", "fruit", "fruit_unripe"]:
 		out[k] = []
 		for c in data.get(k, []):
 			out[k].append(Color(str(c)))
 	out.evergreen = data.get("evergreen", false) == true
-	out.fruit_size = clampi(int(data.get("fruit_size", 2)), 2, 3)
+	out.fruit_size = clampi(int(data.get("fruit_size", 2)), 2, 4)
+	out.fruit_share = clampf(float(data.get("fruit_share", 0.4)), 0.0, 1.0)
+	out.fruit_pairs = data.get("fruit_pairs", false) == true
 	# The species drawn in 3D where the client draws trees so (TreeVolumes): the file of its
 	# 3D looks, "" none.
 	var vf := str(data.get("volume", ""))
