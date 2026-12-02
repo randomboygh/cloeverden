@@ -686,7 +686,7 @@ func update_corners(x0: int, z0: int, x1: int, z1: int) -> void:
 				var fill := aw & wild4 & ground[cx] & ground[cz] & ground[cd] & ~sloped[cx] & ~sloped[cz]
 				# Not where a slope above beside goes on down into its cell at this corner
 				# (_update_deep): the water a level under a bank goes on over it there (see
-				# shore_top), a fill stood in it as a step of the shore.
+				# SlopeMesher.shore_top), a fill stood in it as a step of the shore.
 				var probe := fill
 				while probe != 0:
 					var bit := probe & -probe
@@ -833,12 +833,13 @@ static func patch_tangent(d1: float, d2: float) -> float:
 
 ## The patch from the heights of the corners `h` and those one step on along x and
 ## along z from each, `far` (two per corner; see far_corner), above the cell's level.
-## `shore`: the top lies at the shore of water on its level (see shore_top) or under
-## water, where a corner is cut on the diagonal (see diag_corner): under shallow water
-## a bed's steps on the diagonal showed through in stairs too (the user, 2026-11-28).
-static func make_patch(h: PackedInt32Array, far: PackedInt32Array, shore := false) -> PackedFloat32Array:
+## An outer or inner corner rises along the diagonal (see diag_corner): first only at a
+## shore and under water, since 2026-12-02 on every top, so a hillside on the diagonal
+## runs straight, not in a stair of rounded squares (the user's pick, backlog «скруглённые
+## углы для склонов»).
+static func make_patch(h: PackedInt32Array, far: PackedInt32Array) -> PackedFloat32Array:
 	var p := PackedFloat32Array()
-	var diag := diag_corner(h) if shore else -1
+	var diag := diag_corner(h)
 	p.resize(12 if diag < 0 else PATCH_DIAG + 1)
 	if diag >= 0:
 		p[PATCH_DIAG] = diag
@@ -869,7 +870,7 @@ const PATCH_DIAG := 12
 ## corner (k alone high), 4 + k for an inner one (k alone low), -1 for any other top.
 static func diag_corner(h: PackedInt32Array) -> int:
 	# The low corners lie all at 0, or all at -1 (going on down under the water of a
-	# shore a level lower, see shore_top).
+	# shore a level lower, see SlopeMesher.shore_top).
 	var bottom := mini(mini(h[0], h[1]), mini(h[2], h[3]))
 	var high := 0
 	var low := 0
@@ -916,29 +917,6 @@ static func diag_reach(p: PackedFloat32Array, u: float, v: float) -> float:
 	return absf(u - PATCH_CI[k]) + absf(v - PATCH_CJ[k])
 
 
-## True when the top of ground cell (x, y, z) lies at the shore of water on its level:
-## water with open air above beside it (also across a corner), nothing else open around
-## it on its level (see WaterMesher.shore, SlopeMesher.shore_top). Also the shore of
-## water a level lower that the slope goes on down into (its corners going down into
-## the cell below, _update_deep: air beside over the water; WaterMesher.deep_shore), a
-## bank a level over a river or lake flush with the sea: its line along a diagonal ran
-## in stairs too (the user, 2026-11-28).
-func shore_top(x: int, y: int, z: int) -> bool:
-	var wet := false
-	var deep := shape_now(x, y - 1, z) & 15 != 0 and get_cell(x, y - 1, z) != Mat.AIR \
-		and get_cell(x, y - 1, z) != Mat.WATER
-	for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1),
-			Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
-		var m := get_cell(x + o.x, y, z + o.y)
-		if m == Mat.WATER:
-			wet = wet or get_cell(x + o.x, y + 1, z + o.y) == Mat.AIR
-		elif m == Mat.AIR and deep and get_cell(x + o.x, y - 1, z + o.y) == Mat.WATER:
-			wet = true
-		elif m == Mat.AIR or m == Mat.LEAVES:
-			return false
-	return wet
-
-
 ## The surface of the sloping top of cell (x, y, z) above its level (see make_patch). A
 ## covered cell that a slope above goes down into gets that slope's surface, a level
 ## higher. Kept until shapes change.
@@ -964,7 +942,7 @@ func surface_patch(x: int, y: int, z: int) -> PackedFloat32Array:
 				_patch_far(x + o.x, y, z + o.y, d, 3 - k, h[k]), h[k])
 			far[2 * k + 1] = far_corner(_patch_far(x, y, z + o.y, 3 - k, k, h[k]),
 				_patch_far(x + o.x, y, z + o.y, d, k ^ 1, h[k]), h[k])
-		p = make_patch(h, far, up == Mat.WATER or shore_top(x, y, z))
+		p = make_patch(h, far)
 	if _patches.size() > 4096:
 		_patches.clear()
 	_patches[key] = p

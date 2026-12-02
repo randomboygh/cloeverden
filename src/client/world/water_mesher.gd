@@ -492,7 +492,7 @@ static func shore(c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz:
 
 ## True when the sloping top of padded cell `i` goes on down (its corners into the cell
 ## below, see WorldData._update_deep) under water a level lower: open air beside it over
-## that water, and nothing else open around it (see WorldData.shore_top). The water's
+## that water, and nothing else open around it (see SlopeMesher.shore_top). The water's
 ## surface lies over the slope there (shore_water, `deep`); without it the slope showed
 ## bare under the water's level, and the water's edge went round the cells in stairs.
 static func deep_shore(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int,

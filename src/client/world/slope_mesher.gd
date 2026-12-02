@@ -20,11 +20,11 @@ static func patch(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: 
 			_patch_far(c, sh, diag, dy, d, 3 - k, h[k]), h[k])
 		far[2 * k + 1] = WorldData.far_corner(_patch_far(c, sh, i + o.y * dz, dy, 3 - k, k, h[k]),
 			_patch_far(c, sh, diag, dy, d, k ^ 1, h[k]), h[k])
-	return WorldData.make_patch(h, far, c[i + dy] == WATER or shore_top(c, sh, i, dy, dz))
+	return WorldData.make_patch(h, far)
 
 
 ## True when the top of padded ground cell `i` lies at the shore of water on its level
-## (see WorldData.shore_top, which tells the same from the world).
+## (also the bank of water a level lower that its slope goes on down into; SlopeMesher.level_bed_material asks it).
 static func shore_top(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int) -> bool:
 	var wet := false
 	var deep := sh[i - dy] & 15 != 0 and c[i - dy] != AIR and c[i - dy] != WATER
