@@ -219,7 +219,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   berry of 2 x 2 px on a frond of `BERRY_BIT` on its rachis, a dark dome behind by the fronds' bands. A bush going bare
   loses its clumps in autumn as a tree its cards; its wood once the leaves go is the mockup's bare twigs: outlined down
   to `BUSH_THICK` (0.45 px), thinner twigs dark lines a step lighter on the edge toward the sun on the screen
-  (`p3d_bush.bare_twigs`), no snow on them; the evergreen juniper keeps its fronds, small caps of snow on its top
+  (`p3d_bush.bare_twigs`), and once the snow comes balls of snow on them as on a bare tree's twigs (its look's
+  `winter_*`, `export_bush.snow_balls`: along the twigs and on the forks' ends, the higher first, 2.2–3.2 px); the evergreen juniper keeps its fronds, small caps of snow on its top
   (`BUSH_TUFT_DEEP`, `BUSH_TUFT_REACH`; the mockup has none). A bush takes no shadow of its own, as a crown, though
   it is too low for its casters to sink to its spheroid's far side (`SINK_SHARE`): by day its leaves read the sun's
   shadow where they would stand on the plane touching the spheroid on the side toward the sun (read at `VERTEX`,

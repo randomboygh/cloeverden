@@ -46,7 +46,7 @@ const BUMP := 0.25
 const KEEPS_LEAVES := 1.0
 const GOES_BARE := 0.8
 const EVERGREEN := 0.6
-## A dead tree: bare branches all year, no leaves and no shadow.
+## A dead tree: bare branches all year, no leaves (its body still throws its branches' shadow).
 const DEAD := 0.9
 ## A blossoming species' cards have its blossom slot (Trees) times this added to their row.
 const BLOSSOM_ROW := 32

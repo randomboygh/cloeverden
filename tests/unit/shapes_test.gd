@@ -324,22 +324,30 @@ func _test_deep_shore() -> void:
 							drawn = drawn or _inside(Vector2(x + u, z + v), t)
 						wet = wet and drawn
 		_check(wet, "the water lies over a bank wherever its ground is under the surface (%s)" % name)
-		# The foam: both bits of the outer corner's high corner (its foot along the
-		# diagonal through the corners beside, water.gdshader) on its water, none of the
-		# half edges of the water's cells along the bank.
+		# The foam: strips along the bank's contours (WaterMesher.bank_faces, UV2.y below
+		# 0), from points on its ground, round the outer corner too; none of the half edges
+		# of the water's cells along the bank.
 		var arrays: Array = (meshes[1] as ArrayMesh).surface_get_arrays(0)
 		var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		var cols: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		var foot := false
+		var on_ground := true
 		for n in vs.size():
+			if uv2[n].y >= 0.0:
+				continue
 			var q: Vector3 = vs[n] / WorldData.CELL
 			if q.x > 6.01 and q.x < 6.99 and q.z > 6.01 and q.z < 6.99:
-				foot = foot or int(uv2[n].x) & (1 << 10 | 1 << 14) == 1 << 10 | 1 << 14
+				foot = true
+			if cols[n].g < 0.01:
+				var cell := Vector3i(floori(q.x - 0.001), floori(q.y - 0.001), floori(q.z - 0.001))
+				var g := WorldData.patch_height(w.surface_patch(cell.x, cell.y, cell.z), q.x - cell.x, q.z - cell.z)
+				on_ground = on_ground and absf(cell.y + g - q.y) < 0.1
 		# The water cells west of and north of the outer corner: their sides toward it.
 		var cov := WaterMesher.covers_table()
 		var edges: int = WaterMesher.foam(cp, sh, cov, 2 * dy + 8 * dz + 7, dy, dz) & 3 << 6 \
 			| WaterMesher.foam(cp, sh, cov, 2 * dy + 7 * dz + 8, dy, dz) & 3 << 2
-		_check(foot and edges == 0, "the foam runs along a bank's foot on the diagonal (%s)" % name)
+		_check(foot and on_ground and edges == 0, "the foam runs along a bank's contours on the diagonal (%s)" % name)
 
 
 ## The diagonal of _test_diagonal_shore a level under water, on a stone bed: the bank's
