@@ -55,10 +55,16 @@ class Job extends RefCounted:
 	var water_plain: PackedInt32Array
 	## The waterfalls, drawn after all the other water (WaterMesher.falls).
 	var water_falls: PackedInt32Array
+	## The banks a level over water going on down under it, whose foam is drawn after
+	## all the other water (WaterMesher.bank_faces).
+	var water_banks: PackedInt32Array
+	## Their ground's patches (Slopes.patch), by key: kept for `patch`.
+	var bank_patches := {}
 	## How many of the plain tops are drawn (see _plain_rows).
 	var plain_j := 0
 	var water_j := 0
 	var falls_j := 0
+	var banks_j := 0
 	var cands: PackedInt64Array
 	## The forms of the built blocks that are not cubes (WorldData.forms) in the padded
 	## grid, by index, and the steps to a cell's neighbours in DIRS order.
@@ -139,6 +145,7 @@ static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int, part :=
 	job.plain = PackedInt32Array()
 	job.water_plain = PackedInt32Array()
 	job.water_falls = PackedInt32Array()
+	job.water_banks = PackedInt32Array()
 	return job
 
 
@@ -234,16 +241,22 @@ static func step(job: Job, columns: int) -> bool:
 	if job.part:
 		return job.z >= job.z1
 	while columns > 0 and job.z >= job.z1 and (job.plain_j < job.plain.size() or job.water_j < job.water_plain.size()
-			or job.falls_j < job.water_falls.size()):
+			or job.falls_j < job.water_falls.size() or job.banks_j < job.water_banks.size()):
 		if job.plain_j < job.plain.size():
 			job.plain_j = _plain_rows(job.solid, job.plain, job.x0, job.z0, false, job.plain_j, PLAIN_RUNS)
 		elif job.water_j < job.water_plain.size():
 			job.water_j = _plain_rows(job.water, job.water_plain, job.x0, job.z0, true, job.water_j, PLAIN_RUNS)
-		else:
+		elif job.falls_j < job.water_falls.size():
 			job.falls_j = Water.fall_faces(job.water, job.faces, job.water_falls, job.x0, job.z0, job.falls_j, PLAIN_RUNS)
+		else:
+			job.banks_j = Water.bank_faces(job.water, job.water_banks, job.bank_patches, job.x0, job.z0, job.banks_j, BANK_RUNS)
 		columns -= 1
 	return (job.z >= job.z1 and job.plain_j >= job.plain.size() and job.water_j >= job.water_plain.size()
-		and job.falls_j >= job.water_falls.size())
+		and job.falls_j >= job.water_falls.size() and job.banks_j >= job.water_banks.size())
+
+
+## Banks whose foam is drawn in one step (WaterMesher.bank_faces).
+const BANK_RUNS := 4
 
 
 ## Cells of a column built in one step: most columns show a few, but the ten cells of
@@ -347,8 +360,6 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			# Open water has no land beside it, so no foam.
 			if cov[nb[0]] or cov[nb[1]] or cov[nb[4]] or cov[nb[5]]:
 				foam |= Water.foam(c, sh, cov, i, dy, dz)
-				if nb[2] == AIR:
-					foam |= Water.deep_foam(c, sh, cov, i, dy, dz)
 			var surf := Water.surf_here(sea, y)
 			if surf:
 				# The surf outlines the sea where the land beside is level with it; along a
@@ -407,6 +418,9 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				Water.shore_water(water, w, c, sh, i, dy, dz, base, Water.foam(c, sh, cov, i, dy, dz))
 			elif Water.deep_shore(c, sh, cov, i, dy, dz):
 				Water.shore_water(water, w, c, sh, i, dy, dz, base, 0, true)
+				var key := Water.bank_key(x, y, z, x0, z0)
+				job.water_banks.append(key)
+				job.bank_patches[key] = Slopes.patch(c, sh, i, dy, dz)
 			elif cuts:
 				Water.cut_water(w, water, c, i, dy, base, cuts)
 		elif sh[i] & 15 != 0 and sh[i] < 16:
@@ -618,6 +632,15 @@ static func patch(old: Job, part: Job) -> Job:
 	job.plain_j = job.plain.size()
 	job.water_j = job.water_plain.size()
 	job.falls_j = job.water_falls.size()
+	job.water_banks = _merged_keys(old.water_banks, part.water_banks, old, part)
+	for key: int in old.bank_patches:
+		job.bank_patches[key] = old.bank_patches[key]
+	for key: int in part.bank_patches:
+		var lx: int = (key & 63) + part.x0 - old.x0
+		var lz: int = (key >> 6 & 63) + part.z0 - old.z0
+		job.bank_patches[(key & ~4095) | lz << 6 | lx] = part.bank_patches[key]
+	Water.bank_faces(job.water, job.water_banks, job.bank_patches, job.x0, job.z0)
+	job.banks_j = job.water_banks.size()
 	# The lit cells of the old columns outside the part, then the part's.
 	for g in old.glows.size():
 		var p := old.glows[g] / CELL
