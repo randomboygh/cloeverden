@@ -566,7 +566,7 @@ func _test_turn_shadows() -> void:
 	sky.view_turning(0)
 	sky.view_turning(SkyScript.TURN_SETTLE)
 	_check(not sky.sun.shadow_enabled, "shadows off in the settings stay off after a turn")
-	for test in [2, 3, 4, 5, 6]:
+	for test in [2, 3, 4, 5, 6, 7]:
 		g.settings.flicker_test = test
 		sky.sun.shadow_enabled = true
 		sky.view_turning(0)
@@ -576,8 +576,9 @@ func _test_turn_shadows() -> void:
 	RenderingServer.global_shader_parameter_set("sun_shadowed", 1.0)
 
 
-## The flicker test's switches on the sun (Sky.set_flicker_test: no casters) and on the world's
-## image (CameraRig.set_flicker_test: a depth reader before the camera, MSAA), and back.
+## The flicker test's switches on the sun (Sky.set_flicker_test: no casters, an empty pass before
+## it) and on the world's image (CameraRig.set_flicker_test: a depth reader before the camera,
+## MSAA), and back.
 func _test_flicker_switches() -> void:
 	var g := FakeTurnGame.new()
 	var sky = SkyScript.new(g)
@@ -589,6 +590,22 @@ func _test_flicker_switches() -> void:
 	sky.set_flicker_test(0)
 	_check(sky.sun.shadow_caster_mask == 0xFFFFFFFF, "as it is: every layer casts")
 	sky.sun.free()
+	# An empty shadow pass before the sun's (7): a shadowed light beside the sun that casts and
+	# lights nothing (the tests run before the scene tree, so the sun's joining the world again
+	# after it is left to a run of the game); gone with the test.
+	var holder := Node3D.new()
+	sky.sun = DirectionalLight3D.new()
+	holder.add_child(sky.sun)
+	sky.set_flicker_test(7)
+	var decoy: DirectionalLight3D = sky._decoy
+	_check(decoy != null and decoy.get_parent() == holder and decoy.shadow_enabled and decoy.shadow_caster_mask == 0
+		and decoy.light_cull_mask == 0 and decoy.light_energy == 0.0
+		and decoy.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY,
+		"empty pass first: a shadowed light beside the sun that casts and lights nothing")
+	_check(sky.sun.shadow_caster_mask == 0xFFFFFFFF, "empty pass first: the sun casts as it is")
+	sky.set_flicker_test(0)
+	_check(sky._decoy == null and decoy.is_queued_for_deletion(), "as it is: the empty pass goes")
+	holder.free()
 	var rig = CameraRig.new(g)
 	rig.viewport = SubViewport.new()
 	rig.camera = Camera3D.new()

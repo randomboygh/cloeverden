@@ -2102,6 +2102,7 @@
 "[flicker_test_split]": "Separate passes"
 "[flicker_test_msaa]": "Antialiasing 2×"
 "[flicker_test_no_xray]": "No player silhouette"
+"[flicker_test_decoy]": "Empty pass before the sun"
 "[break_down_draw_calls]": "Break down draw calls"
 "[ui_gallery]": "UI gallery"
 "[reload_mod_data]": "Reload mod data"
