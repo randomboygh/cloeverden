@@ -362,7 +362,8 @@ var first_person := false
 ## the view turns (Sky.view_turning), 2 the sun's shadow map drawn with no casters, 3 its
 ## shadows filtered soft (Sky.set_flicker_test), 4 the world drawn in separate passes, 5 with
 ## 2x MSAA (CameraRig.set_flicker_test), 6 no silhouette of the player behind things
-## (Player.set_silhouette). Not saved.
+## (Player.set_silhouette), 7 an empty shadow pass drawn before the sun's (Sky.set_flicker_test).
+## Not saved.
 var flicker_test := 0
 ## Playtest switch: weight past the bag's limit does not slow the character, stop
 ## their jumps or their recovery (Inventory.heavy off). Not saved.

@@ -181,13 +181,18 @@ var magenta := false
 const SOFT_MAPS := Vector2(0.25, 0.6)
 const SOFT_SIDE := 2048
 const SOFT_MARGIN := 0.05
+## The widest map the flicker test's decoy doubles it to (_draw_shadow_map): 4096 at 16 bits is
+## 32 MB; at a 4096 setting the sun keeps 2048 texels across and 4096 along.
+const DECOY_MAP_MAX := 4096
 ## The side of the sun's shadow map the settings ask for (Settings.SHADOW_MAPS), and how many times coarser than
 ## SOFT_SIDE it is drawn now under clouds (2 or 4; 1: the settings' own).
 var shadow_map := 2048
 var shadow_soft := 1
 ## The test setting «Проверка мерцания» (Settings.flicker_test, set_flicker_test): the sun's
-## shadows filtered soft now (3).
+## shadows filtered soft now (3), and the light that casts and lights nothing put before the sun (7,
+## _set_decoy).
 var _soft_test := false
+var _decoy: DirectionalLight3D
 
 
 ## Where the first-person view's fog begins and is whole, in world units (see
@@ -240,7 +245,8 @@ func set_shadow_map(side: int) -> void:
 ## The test setting «Проверка мерцания» (Settings.flicker_test), a test of the world's flicker on
 ## camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02), on the sun: 2 draws its shadow
 ## map with no casters (no shadow shows, but the engine still draws the pass and the shaders still
-## read the map), 3 filters its shadows soft (the engine's soft filter, low; phones filter hard).
+## read the map), 3 filters its shadows soft (the engine's soft filter, low; phones filter hard), 7
+## draws an empty shadow pass before the sun's (_set_decoy).
 func set_flicker_test(mode: int) -> void:
 	sun.shadow_caster_mask = 0 if mode == 2 else 0xFFFFFFFF
 	if (mode == 3) != _soft_test:
@@ -248,6 +254,38 @@ func set_flicker_test(mode: int) -> void:
 		RenderingServer.directional_soft_shadow_filter_set_quality(
 			RenderingServer.SHADOW_QUALITY_SOFT_LOW if _soft_test else ProjectSettings.get_setting_with_override(
 				"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
+	if (mode == 7) != (_decoy != null):
+		_set_decoy(mode == 7)
+
+
+## Flicker test 7: a shadowed directional light that casts and lights nothing, put before the sun.
+## Godot 4.5.1's Mobile renderer writes the first shadow pass of a frame into the same scene
+## uniform buffer its main pass then writes again and reads (index 0; 4.6 gives every pass a buffer
+## of its own), and the flicker comes only with casters drawn in the sun's pass: the decoy's empty
+## pass takes that buffer, the sun's pass the next one. The world lists its directional lights in
+## the order they joined it, so the sun joins again after the decoy. Two shadowed directional lights
+## share the map side by side, so the map is drawn twice as wide (_draw_shadow_map).
+func _set_decoy(on: bool) -> void:
+	if not on:
+		_decoy.queue_free()
+		_decoy = null
+		_draw_shadow_map()
+		return
+	_decoy = DirectionalLight3D.new()
+	_decoy.transform = sun.transform
+	_decoy.shadow_enabled = true
+	_decoy.shadow_caster_mask = 0
+	_decoy.light_cull_mask = 0
+	_decoy.light_energy = 0.0
+	_decoy.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	_decoy.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	var parent := sun.get_parent()
+	if parent != null:
+		parent.add_child(_decoy)
+	if sun.is_inside_tree():
+		RenderingServer.instance_set_scenario(sun.get_instance(), RID())
+		RenderingServer.instance_set_scenario(sun.get_instance(), sun.get_world_3d().scenario)
+	_draw_shadow_map()
 
 
 ## Coarsens the sun's shadow map as clouds close the sky, `overcast` 0..1 (see SOFT_MAPS).
@@ -268,6 +306,9 @@ func _soften_shadows(overcast: float) -> void:
 
 func _draw_shadow_map() -> void:
 	var side := shadow_map if shadow_soft == 1 else mini(shadow_map, SOFT_SIDE / shadow_soft)
+	# The flicker test's decoy (_set_decoy) shares the map with the sun, side by side.
+	if _decoy != null:
+		side = mini(side * 2, DECOY_MAP_MAX)
 	# Sixteen-bit depth, as the engine's own default map.
 	RenderingServer.directional_shadow_atlas_set_size(side, true)
 
