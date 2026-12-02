@@ -29,6 +29,10 @@ class Bag extends RefCounted:
 		items = d.get("items", {})
 
 
+## The build order is checked on the first world started (_check_build_order).
+var _order_checked := false
+
+
 func _initialize() -> void:
 	_test_settings()
 	_run()
@@ -38,6 +42,8 @@ func _start() -> Node:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	main.skip_setup = true
 	main.save_root = ROOT
+	var phases := []
+	main.phase_reached.connect(func(p: int) -> void: phases.append(p))
 	root.add_child(main)
 	var zone_checked := false
 	while not main.ready_to_play:
@@ -49,7 +55,21 @@ func _start() -> Node:
 			_check(zones.has(main.chunks._player_chunk()),
 				"the server makes the world around the player's body before the world is ready")
 		await process_frame
+	if not _order_checked:
+		_order_checked = true
+		_check_build_order(main, phases)
 	return main
+
+
+## Main builds the game in its listed phases (audit UI-4): each reached once, in order, and
+## each field a phase makes is there by then.
+func _check_build_order(main: Node, phases: Array) -> void:
+	var order: Array = main.Phase.values().slice(1)
+	_check(phases == order and main.phase == main.Phase.PLAY, "Main reaches its phases in order: %s" % [phases])
+	var missing := []
+	for p: int in order:
+		missing.append_array(main.missing(p))
+	_check(missing.is_empty(), "every field a phase makes is there once it is reached: %s missing" % [missing])
 
 
 ## A world whose bundle is gone is not opened (audit DATA-3): the menu names the bundle,

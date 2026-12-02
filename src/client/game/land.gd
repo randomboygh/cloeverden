@@ -40,7 +40,9 @@ var _in := -1
 var _expect_until := 0
 
 
-func _init() -> void:
+## `g` is the Main node (null in a unit test that sets `game` itself).
+func _init(g = null) -> void:
+	game = g
 	copy.claims_changed.connect(_changed)
 	copy.squares_changed.connect(_on_squares)
 

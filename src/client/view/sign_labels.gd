@@ -30,6 +30,11 @@ var _layer: Control
 var _clock := 0.0
 
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 ## Shows the signs of `placed` (the client's copy of the things) as they come and go.
 func watch(placed) -> void:
 	placed.added.connect(_on_added)

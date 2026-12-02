@@ -100,12 +100,23 @@ signal's or a vector's last step aside (`game.land.changed.connect`, `game.playe
 performance panel is Main's own (`game.perf`, made before any module and shown by the HUD), so a module marks
 its work in it from its first frame.
 
-The order of building (`_ready`, then `start_world`): input and settings → sound → saving (choosing a world)
-→ `Mods.activate` (the world's set of bundles) → camera, the chunk streamer, sky, clock, real weather →
-things on cells, character, gathering, hands, workshop, markers → interface and menus → the generator
-(`WorldGen` or `TestGround`) with the save's map of materials → the world and the session (beasts, the
-hands' actions, storms; the character enters it with the workshop), the host with the server node under the
-tree's root → the scene, the player.
+### The build order
+
+Main builds the game in listed phases (`Phase` in `main_base.gd`); each step may use what the steps before it
+made, and `BUILT_BY` names the fields each phase makes, so the order is checked, not only written: `_reach`
+logs an error for a field still null, `missing(p)` lists them, and `save_test` checks that the phases come in
+order with nothing missing. A module that knows Main takes it in its constructor, `X.new(game)` (one shape:
+the views made with the scene too); a module that needs only some parts is given them (`Workshop.new(character,
+placed, rules)`, `creatures.world`), never Main.
+
+| Phase | Made by | What it makes |
+|---|---|---|
+| `MODULES` | `_ready`: `_make_input_and_settings` (the links, input, the build and farm modes, the settings read), `_open_world_or_server` (sound, the save and the world chosen, its bundles activated, the socket), `_make_game_modules` (rules, camera, chunk streamer, sky, the client's copies, character, gathering, hands, workshop, markers, the viewport) | `perf`, `team`, `land`, `controls`, `settings`, `sound`, `save`, `view`, `chunks`, `sky`, `clock`, `placed`, `character`, `workshop`, `mirror`, ... |
+| `UI` | `_build_ui` | `hud`, `death_screen`, `freeze_log`, ...; the main menu follows (`_build_menu`) |
+| `WORLD` | `start_world` (or `_join_world` over a socket): the generator (`WorldGen` or `TestGround`) with the save's map of materials, the world and the session (beasts, the hands' actions, storms; the character enters it with the workshop), the host with the server node under the tree's root, then `_build_scene` | `gen`, `world`, `actions`, `player`, `effects`, `creatures`, `others`, `plan_view`, ... |
+| `PLAY` | the frame, once the place around the start is built (`ready_to_play`) | `shaders` |
+
+The game's phase is `phase`; `phase_reached(p)` tells a module that waits for one.
 
 The frame: the server node (before Main): the session's steps — the clock, characters and workshops, beasts,
 storms — and generation of chunks within the client's budget; Main's `_process`: while the world is not

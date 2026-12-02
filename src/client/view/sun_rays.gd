@@ -124,6 +124,11 @@ var _shown_at := 0
 var _rng := RandomNumberGenerator.new()
 
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 func _ready() -> void:
 	for i in 2:
 		var shaft_mat := _material(0)

@@ -72,6 +72,11 @@ var _oar_mesh: Mesh
 var _wakes_sent := false
 
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 ## Where the stroke of the oars is now, 0 to 1: caught forward at 0, pulled through the
 ## water to 0.5, carried forward over it to 1 (the `row` frames, drawn in
 ## tools/art/player_row_art.gd: the catch, pushed, the blades lifted, back).

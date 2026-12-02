@@ -36,8 +36,7 @@ func _build_ui() -> void:
 	# The interface keeps running while the pause menu stops the game.
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
-	hud = Hud.new()
-	hud.game = self
+	hud = Hud.new(self)
 	layer.add_child(hud)
 	hud.set_touch(controls.touch)
 	SettingsScript.size_hud(hud, settings.values)
@@ -178,22 +177,17 @@ func _build_scene() -> void:
 	creatures.world = world
 	creatures.perf = perf
 	world_root.add_child(creatures)
-	ice_view = IceViewScript.new()
-	ice_view.game = self
+	ice_view = IceViewScript.new(self)
 	world_root.add_child(ice_view)
-	ai_debug = AiDebugScript.new()
-	ai_debug.game = self
+	ai_debug = AiDebugScript.new(self)
 	world_root.add_child(ai_debug)
-	others = OthersScript.new()
-	others.game = self
+	others = OthersScript.new(self)
 	others.perf = perf
 	world_root.add_child(others)
-	sign_labels = SignLabelsScript.new()
-	sign_labels.game = self
+	sign_labels = SignLabelsScript.new(self)
 	world_root.add_child(sign_labels)
 	sign_labels.watch(placed)
-	boats = BoatsScript.new()
-	boats.game = self
+	boats = BoatsScript.new(self)
 	world_root.add_child(boats)
 	player.perf = perf
 
@@ -209,11 +203,9 @@ func _build_scene() -> void:
 	effects.add_child(effects.nature)
 	effects.trees = TreeHitsScript.new(self, effects)
 	effects.add_child(effects.trees)
-	fire_shadows = FireShadowsScript.new()
-	fire_shadows.game = self
+	fire_shadows = FireShadowsScript.new(self)
 	world_root.add_child(fire_shadows)
-	sun_rays = SunRaysScript.new()
-	sun_rays.game = self
+	sun_rays = SunRaysScript.new(self)
 	world_root.add_child(sun_rays)
 	cursor = CursorScript.new()
 	cursor.world = world
@@ -222,6 +214,7 @@ func _build_scene() -> void:
 	plan_view = PlanView.new(self)
 	world_root.add_child(plan_view)
 	_connect_chunks()
+	_reach(Phase.WORLD)
 
 
 ## Hands what the streamer finds to the modules that show it (ChunkStreamer's signals,

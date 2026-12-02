@@ -28,6 +28,11 @@ var _ice := -1.0
 var _fish: Array[ShaderMaterial] = []
 
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 ## The holes changed (Protocol.ICE_HOLES): looked at on the next frame.
 func holes_changed() -> void:
 	_wait = 0.0

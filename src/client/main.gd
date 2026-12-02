@@ -45,6 +45,27 @@ func _ready() -> void:
 		set_process(false)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/server.tscn")
 		return
+	_begin_logs()
+	# The build order (Phase, docs/ARCHITECTURE.md «The build order»): each step may use what
+	# the steps before it made, nothing after it.
+	_make_input_and_settings()
+	_open_world_or_server()
+	_make_game_modules()
+	_reach(Phase.MODULES)
+	_build_ui()
+	_reach(Phase.UI)
+	get_viewport().size_changed.connect(view.on_screen_resized)
+	view.on_screen_resized()
+	StartTimes.mark("modules")
+	# A server's world comes over the socket opened above: it loads at once.
+	if skip_setup or link.join_url != "":
+		begin_world()
+	if not skip_setup:
+		_build_menu()
+
+
+## The start of the logs and of the load's times.
+func _begin_logs() -> void:
 	start_ms = Time.get_ticks_msec()
 	# The unshaded things out of the fires' light, so fewer shaders are built (PixelView.unlit).
 	if not get_tree().node_added.is_connected(PixelView.unlit):
@@ -54,8 +75,16 @@ func _ready() -> void:
 	LastLog.begin()
 	var info := Protocol.build_info()
 	Journal.begin("client", "%s %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?")])
+
+
+## The links (the server's, the team's, the land's), input, the build and farm modes and the
+## settings read, with the page's quality and the language.
+func _make_input_and_settings() -> void:
 	perf = PerfPanel.new()
 	perf.visible = false
+	team = Team.new(self)
+	land = Land.new(self)
+	team.changed.connect(land._changed)
 	link.start_hosting()
 	link.read_join()
 	controls = Controls.new(self)
@@ -73,6 +102,11 @@ func _ready() -> void:
 	settings.load()
 	settings.use_page_quality()
 	settings.use_language()
+
+
+## Sound, the save and the world chosen (or the server joined): its bundles activated and
+## the socket opened, before anything reads content.
+func _open_world_or_server() -> void:
 	sound = SoundScript.new(self)
 	add_child(sound)
 	save = SaveGame.new(self)
@@ -89,6 +123,11 @@ func _ready() -> void:
 	Caches.forget_materials()
 	if link.join_url != "":
 		link.open()
+
+
+## The modules of the whole game over the content of the world's bundles: the rules, the
+## view, the streamer, the sky, the client's copies, the character and what it does.
+func _make_game_modules() -> void:
 	rules = Rules.new()
 	view = CameraRig.new(self)
 	chunks = ChunkStreamer.new(self)
@@ -120,22 +159,10 @@ func _ready() -> void:
 	save.track("farm", farm)
 	markers = Markers.new()
 	save.track("markers", markers)
-	team.game = self
-	land.game = self
-	team.changed.connect(land._changed)
 	view.build(self)
 	world_root = view.world_root
 	death_fx = DeathFx.new(self)
 	add_child(death_fx)
-	_build_ui()
-	get_viewport().size_changed.connect(view.on_screen_resized)
-	view.on_screen_resized()
-	StartTimes.mark("modules")
-	# A server's world comes over the socket opened above: it loads at once.
-	if skip_setup or link.join_url != "":
-		begin_world()
-	if not skip_setup:
-		_build_menu()
 
 
 ## The server's loop is stopped with the scene.
@@ -203,6 +230,7 @@ func _process(delta: float) -> void:
 			shaders = ShaderWarmup.new(self)
 			shaders.start()
 			warmup = shaders
+			_reach(Phase.PLAY)
 			StartTimes.chunks_ms = world_maker.gen_us / 1000
 			StartTimes.mesh_ms = chunks.mesh_us / 1000
 			StartTimes.mark("world")
