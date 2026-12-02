@@ -366,6 +366,7 @@ func _settle(shot: Dictionary) -> void:
 		main.sky.berry_amount = main.sky.BERRY_AMOUNT[main.session.clock.season]
 		main.sky.blossom_amount = main.sky.blossom_target(main.session.clock.season, main.session.clock.season_part())
 		main.sky.fruit_ripe = main.sky.fruit_target(main.session.clock.season, main.session.clock.season_part())
+		main.sky.flower_season = main.sky.flower_target(main.session.clock.season, main.session.clock.season_part())
 		main.sky.leaf_amount = lerpf(main.sky.LEAF_AMOUNT[main.session.clock.season], main.sky.LEAF_AMOUNT[3], main.session.clock.leaf_fall)
 		# The sea gets rough with the wind slowly (Sky.update_surf): at once here.
 		main.sky.sea_rough = clampf(main.session.clock.storm_wind / main.sky.SEA_STORM_WIND, 0.0, 1.0)

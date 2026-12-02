@@ -31,6 +31,12 @@ const float WIDTH = 0.5;
 const float HEIGHT = 1.5;
 // Plants in the texture: the engine's 34 and the mods' own after them (main.gd).
 uniform float plant_count = 34.0;
+// The flowers of spring and of autumn after all the others (PixelTextures.season_flowers, main_scene.gd), four of
+// each; summer's are the engine's own (FLOWER).
+uniform float season_flowers = 34.0;
+// Which flowers bloom (Sky.flower_season): -1 none, 0 spring's, 1 summer's, 2 autumn's; between two, that share of
+// the plants has turned to the next.
+global uniform float flower_season;
 const int GRASS_TOP = 3;
 // Kinds of plant by their index in the texture.
 const int GRASS = 0;
@@ -267,6 +273,15 @@ void vertex() {
 			VERTEX += vec3(round(sin(t) * 2.0 * life) / TEXELS, life * SPORE_RISE, round(cos(t * 0.8) * 1.5 * life) / TEXELS);
 		}
 		plant_column = float(int(custom.x + 0.5));
+		if (kind == FLOWER) {
+			// The season's set (Sky.flower_season), each plant turning to the next on a day of its own.
+			int set = int(floor(flower_season + fract(custom.z * 13.7)));
+			if (set < 0) {
+				VERTEX = root;
+			} else if (set != 1) {
+				plant_column = season_flowers + float(min(set, 2) / 2 * 4) + plant_column - 4.0;
+			}
+		}
 		if (kind == CUSTOM) {
 			// A plant that looks some other way at times (PixelTextures.looks_texel): folded
 			// while the player stands by (a mimosa), open at night, each a little sooner or
@@ -331,8 +346,10 @@ void fragment() {
 		}
 	} else if (kind == FLOWER) {
 		// Flowers bloom on the lush patches and are gone under the first snow, and
-		// one by one as the grass withers (none in the withered winter grass).
-		if (bare || patch < 0.5 || snow_here > 0.3 || grass_wither > 0.5 + 0.45 * hash12(floor(root.xz * 4.0))) {
+		// one by one as the grass withers (none in the withered winter grass); spring's
+		// come up through last year's straw as the snow goes.
+		bool spring = plant_column >= season_flowers && plant_column < season_flowers + 4.0;
+		if (bare || patch < 0.5 || snow_here > 0.3 || (!spring && grass_wither > 0.5 + 0.45 * hash12(floor(root.xz * 4.0)))) {
 			discard;
 		}
 		col = m.rgb * custom.y;

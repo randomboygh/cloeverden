@@ -206,6 +206,10 @@ fruit_ripe={
 "type": "vec2",
 "value": Vector2(1, 1)
 }
+flower_season={
+"type": "float",
+"value": 1.0
+}
 cloud_noise={
 "type": "sampler2D",
 "value": ""

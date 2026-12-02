@@ -79,6 +79,7 @@ class FakeHazeGame:
 
 func run() -> void:
 	_test_pixel_view()
+	_test_season_flowers()
 	_test_tracks()
 	_test_drifts()
 	_test_hidden()
@@ -625,3 +626,27 @@ func _test_shadow_decoy() -> void:
 	sky.build(holder, "gl_compatibility")
 	_check(sky._decoy == null and holder.get_child_count() == 2, "no decoy in Compatibility")
 	holder.free()
+
+
+## Spring's and autumn's flowers (PixelTextures.season_flowers) after the mods' plants, each drawn; the season's set
+## (Sky.flower_target): none in winter, spring's coming up early in spring, summer's from the end of spring, autumn's
+## from the end of summer.
+func _test_season_flowers() -> void:
+	var img: Image = PixelTextures.build_plants().get_image()
+	var first: int = PixelTextures.PLANTS + Plants.custom_frames()
+	_check(img.get_width() == PixelTextures.PLANT_W * (first + PixelTextures.SEASON_FLOWERS), "the plant texture has room for the season's flowers")
+	var drawn := 0
+	for k in PixelTextures.SEASON_FLOWERS:
+		var px := 0
+		for y in PixelTextures.PLANT_H:
+			for x in PixelTextures.PLANT_W:
+				if img.get_pixel((first + k) * PixelTextures.PLANT_W + x, y).a > 0.5:
+					px += 1
+		if px >= 6:
+			drawn += 1
+	_check(drawn == PixelTextures.SEASON_FLOWERS, "every flower of spring and autumn is drawn")
+	_check(SkyScript.flower_target(SkyScript.Clock.WINTER, 0.5) < 0.0 and SkyScript.flower_target(SkyScript.Clock.SPRING, 0.0) < 0.0
+		and is_equal_approx(SkyScript.flower_target(SkyScript.Clock.SPRING, 0.4), 0.0)
+		and is_equal_approx(SkyScript.flower_target(1, 0.0), 1.0)
+		and is_equal_approx(SkyScript.flower_target(1, 1.0), 2.0)
+		and is_equal_approx(SkyScript.flower_target(SkyScript.Clock.AUTUMN, 0.5), 2.0), "each season has its own flowers")

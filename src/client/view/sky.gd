@@ -125,6 +125,11 @@ var berry_amount := 1.0
 const BLOSSOM_AMOUNT := [1.0, 0.0, 0.0, 0.0]
 const BLOSSOM_END := 0.6
 var blossom_amount := 0.0
+## Which flowers bloom on the meadows (flower_target): -1 none, 0 spring's, 1 summer's, 2 autumn's; between two, that share of
+## the plants has turned to the next set (grass.gdshader). Each set takes over in the last FLOWERS_TURN of its season.
+const FLOWERS_TURN := 0.3
+const FLOWERS_WAKE := 0.15
+var flower_season := 1.0
 ## A fruit tree's fruit (look.yaml `fruit_unripe`) through the year (Trees.fruit_ripeness): x how ripe, y how much of
 ## it hangs (fruit_target). A tree with no unripe colour shows its fruit as the bushes' berries (berry_amount).
 var fruit_ripe := Vector2.ONE
@@ -630,6 +635,19 @@ func icon() -> String:
 	return "moon_full" if moon > 0.7 else ("moon" if moon > 0.2 else "moon_new")
 
 
+## Which flowers bloom in `season` at `part` of it (flower_season): none in winter; spring's come up one by one in
+## the first FLOWERS_WAKE of spring and give way to summer's at its end, summer's to autumn's at the end of summer.
+static func flower_target(season: int, part: float) -> float:
+	match season:
+		Clock.WINTER:
+			return -1.0
+		Clock.AUTUMN:
+			return 2.0
+		Clock.SPRING:
+			return -1.0 + smoothstep(0.0, FLOWERS_WAKE, part) + smoothstep(1.0 - FLOWERS_TURN, 1.0, part)
+	return 1.0 + smoothstep(1.0 - FLOWERS_TURN, 1.0, part)
+
+
 ## How much of the trees' blossom is out in `season` at `part` of it (BLOSSOM_AMOUNT, gone in spring by BLOSSOM_END).
 static func blossom_target(season: int, part: float) -> float:
 	if season == Clock.SPRING:
@@ -669,6 +687,9 @@ func _update_weather(delta: float) -> void:
 		game.chunks.refresh_trees()
 	blossom_amount = lerpf(blossom_amount, blossom_target(season, clock.season_part()), k2)
 	fruit_ripe = fruit_ripe.lerp(fruit_target(season, clock.season_part()), k2)
+	# Winter takes the flowers at once (they are gone under the snow and in the withered grass already).
+	var flowers := flower_target(season, clock.season_part())
+	flower_season = flowers if absf(flowers - flower_season) > 1.0 else lerpf(flower_season, flowers, k2)
 	wind_clock += delta
 	var storm_wind: float = clock.storm_wind
 	var gust := 0.25 + 0.25 * sin(wind_clock * 0.35) + 0.15 * sin(wind_clock * 1.3)
@@ -699,6 +720,7 @@ func _update_weather(delta: float) -> void:
 	_global("berry_amount", berry_amount)
 	_global("blossom_amount", blossom_amount)
 	_global("fruit_ripe", fruit_ripe)
+	_global("flower_season", flower_season)
 	_global("night_glow", smoothstep(0.6, 0.15, daylight))
 	# The sea glows where the surf breaks on warm nights (plankton, water.gdshader):
 	# in summer, a little at the ends of spring and autumn, never on ice.
