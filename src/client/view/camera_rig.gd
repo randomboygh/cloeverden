@@ -108,10 +108,6 @@ var _spinning := false
 ## The turn the culling boxes hold the views up to while it spins or drifts (see
 ## _spin_boxes).
 var _boxes_to := 0.0
-## The test setting «Проверка мерцания» (Settings.flicker_test, set_flicker_test) on the world's
-## image, and the hidden quad before the camera that reads the depth texture (4).
-var _flicker_test := 0
-var _depth_reader: MeshInstance3D
 ## The view drifting round the player by itself, the game left alone (see _drowse).
 var _drifting := false
 ## Seconds since the last input or step of the player (see wake), and where it stood.
@@ -141,12 +137,6 @@ var _shake_left := 0.0
 var _shake_time := SHAKE_TIME
 
 var first_person := false
-## Frames the view has stood still: 0 in a frame it turned or tilted (a step's glide, a
-## turn held, the drift), counted up to STILL_MOST (_count_still).
-var still_frames := 0
-const STILL_MOST := 1 << 20
-## The view (up and slope) of the last frame counted.
-var _view_was := Vector3.ZERO
 ## The small cross in the middle of the screen in the first-person view.
 var crosshair: Control
 ## Where the first-person view looks: radians to the left of north (as `turn`), and up
@@ -190,8 +180,6 @@ func build_camera() -> void:
 	camera.far = CAMERA_HEIGHT + 10.0
 	world_root.add_child(camera)
 	camera.current = true
-	if _flicker_test != 0:
-		set_flicker_test(_flicker_test)
 
 
 ## Turns the first-person view on or off. On, it looks the way the camera was turned,
@@ -660,7 +648,6 @@ func update(delta: float) -> void:
 		_first_person_frame(player)
 		return
 	_glide(delta)
-	_count_still()
 	var target: Vector2 = PixelView.screen_plane(player.position + Vector3(0.0, 0.5, 0.0))
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
 	var snapped := PixelView.snap_plane(cam_target)
@@ -683,17 +670,6 @@ func update(delta: float) -> void:
 			Engine.get_process_frames())
 	player.place_sprite()
 	RenderingServer.global_shader_parameter_set("player_pos", player.position)
-
-
-## Counts the frames the view has stood still (still_frames: 0 in a frame it turned or
-## tilted) and tells the sky (Sky.view_turning, the test setting «Тени при повороте»).
-func _count_still() -> void:
-	var now := Vector3(PixelView.up.x, PixelView.up.y, PixelView.slope)
-	still_frames = 0 if now != _view_was else mini(still_frames + 1, STILL_MOST)
-	_view_was = now
-	var sky = game.get("sky")
-	if sky != null:
-		sky.view_turning(still_frames)
 
 
 ## A frame of the first-person view: the camera at the eyes, the picture not shifted.
@@ -763,42 +739,6 @@ func set_grade(name: String, v: Variant) -> void:
 ## The world image's antialiasing.
 func msaa() -> Viewport.MSAA:
 	return viewport.msaa_3d
-
-
-## The test setting «Проверка мерцания» (Settings.flicker_test), a test of the world's flicker on
-## camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02), on the world's image: 4 puts a
-## hidden quad before the camera that reads the depth texture, so the engine's Mobile renderer
-## draws the opaque things, the transparent ones and the image's last step in passes of their own,
-## not as subpasses of one; 5 draws the image with 2x MSAA.
-func set_flicker_test(mode: int) -> void:
-	_flicker_test = mode
-	if viewport != null:
-		viewport.msaa_3d = Viewport.MSAA_2X if mode == 5 else Viewport.MSAA_DISABLED
-	if camera == null or (mode == 4) == (_depth_reader != null):
-		return
-	if _depth_reader != null:
-		_depth_reader.queue_free()
-		_depth_reader = null
-		return
-	var shader := Shader.new()
-	shader.code = """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
-uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
-void fragment() {
-	ALBEDO = vec3(0.0);
-	ALPHA = 0.0 * texture(depth_texture, SCREEN_UV).r;
-}
-"""
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.05, 0.05)
-	_depth_reader = MeshInstance3D.new()
-	_depth_reader.mesh = quad
-	_depth_reader.material_override = mat
-	_depth_reader.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_depth_reader.position = Vector3(0.0, 0.0, -2.0)
-	camera.add_child(_depth_reader)
 
 
 ## The world's image as a texture (for the CRT filter).

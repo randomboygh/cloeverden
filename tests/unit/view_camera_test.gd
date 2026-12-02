@@ -44,7 +44,6 @@ func run() -> void:
 	_test_camera_spin()
 	_test_first_person()
 	_test_camera_drift()
-	_test_still_frames()
 	# The view from above as the other files expect it (the runner would put it back too).
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
@@ -179,28 +178,6 @@ func _test_camera_spin() -> void:
 	_check(not rig.is_spinning() and rig.turn == posmod(nearest, CameraRig.TURNS) * CameraRig.TURN_STEP
 		and PixelView.box_views.size() == 1, "let go, the camera settles on the nearest step")
 	_check(game.settings.values.camera_turn == posmod(nearest, CameraRig.TURNS), "the step settled on is kept")
-	game.player.free()
-	PixelView.set_view(0.0, 0.0)
-	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
-
-
-## The frames the view stands still (CameraRig.still_frames, for Sky.view_turning): 0 in
-## each frame of a turn's glide, counted up again once it has settled.
-func _test_still_frames() -> void:
-	var game := _FakeGame.new()
-	var rig = CameraRig.new(game)
-	rig.look_at_player()
-	rig._count_still()
-	rig._count_still()
-	_check(rig.still_frames == 1, "a view that stays counts its still frames")
-	rig.turn_by(1)
-	rig._glide(1.0 / 30.0)
-	rig._count_still()
-	_check(rig.still_frames == 0, "a frame the view turns in is not still")
-	for i in 60:
-		rig._glide(1.0 / 30.0)
-		rig._count_still()
-	_check(rig.turn == CameraRig.TURN_STEP and rig.still_frames > 10, "settled on the step, it counts still frames again")
 	game.player.free()
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]

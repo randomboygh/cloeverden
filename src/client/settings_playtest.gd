@@ -238,8 +238,3 @@ func go_to_death() -> void:
 func set_shadow_map(i: int) -> void:
 	shadow_map = i
 	apply()
-
-
-func set_flicker_test(i: int) -> void:
-	flicker_test = i
-	apply()

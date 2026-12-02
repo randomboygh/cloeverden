@@ -96,12 +96,6 @@ var sun: DirectionalLight3D
 var sun_steps := SUN_STEPS
 ## What the sun was last aimed by (_aim_sun): its azimuth and elevation and the view's axes.
 var _aimed: Array = []
-## The test setting «Проверка мерцания» (Settings.flicker_test, view_turning): the sun's
-## shadows off while the view turns (1), and whether they were on.
-var _shadows_hidden := false
-var _shadows_back := false
-## Frames after the view stops that the sun's shadows stay hidden (view_turning).
-const TURN_SETTLE := 4
 var env: Environment
 
 ## Brightness of a lightning flash, 0 most of the time.
@@ -181,18 +175,25 @@ var magenta := false
 const SOFT_MAPS := Vector2(0.25, 0.6)
 const SOFT_SIDE := 2048
 const SOFT_MARGIN := 0.05
-## The widest map the flicker test's decoy doubles it to (_draw_shadow_map): 4096 at 16 bits is
-## 32 MB; at a 4096 setting the sun keeps 2048 texels across and 4096 along.
+## The widest map the decoy (_decoy) doubles it to (_draw_shadow_map): 4096 at 16 bits is 32 MB;
+## at a 4096 setting the sun keeps 2048 texels across and 4096 along.
 const DECOY_MAP_MAX := 4096
 ## The side of the sun's shadow map the settings ask for (Settings.SHADOW_MAPS), and how many times coarser than
 ## SOFT_SIDE it is drawn now under clouds (2 or 4; 1: the settings' own).
 var shadow_map := 2048
 var shadow_soft := 1
-## The test setting «Проверка мерцания» (Settings.flicker_test, set_flicker_test): the sun's
-## shadows filtered soft now (3), and the light that casts and lights nothing put before the sun (7,
-## _set_decoy).
-var _soft_test := false
+## The sun's decoy on the renderers that draw through the RenderingDevice (needs_decoy: the
+## Android app's Mobile renderer). Godot 4.5.1 writes the first shadow pass of a frame into the
+## scene uniform buffer its main pass then writes again and reads (index 0): on the user's phone
+## (Vulkan, Adreno 840, 2026-12-02) single frames came out wrong while the camera turned, walls
+## drawn through the roofs over them, and only when the sun's pass drew casters. This shadowed
+## directional light casts and lights nothing (make_decoy) and joins the world before the sun (the
+## world lists its directional lights in the order they joined it), so its empty pass takes that
+## buffer and the sun's pass the next one, which nothing writes again that frame (#1094). The two
+## share the shadow map side by side, so the map is drawn twice as wide (_draw_shadow_map). Godot
+## 4.6 gives every pass a buffer of its own: the decoy goes with the engine's upgrade.
 var _decoy: DirectionalLight3D
+const DECOY_METHODS := ["mobile", "forward_plus"]
 
 
 ## Where the first-person view's fog begins and is whole, in world units (see
@@ -218,8 +219,9 @@ func _init(g) -> void:
 	game = g
 
 
-## Puts the environment and the sun into the scene.
-func build(parent: Node3D) -> void:
+## Puts the environment and the sun into the scene, on the renderer `method`
+## (RenderingServer.get_current_rendering_method) with the sun's decoy before it (_decoy).
+func build(parent: Node3D, method := RenderingServer.get_current_rendering_method()) -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -227,6 +229,9 @@ func build(parent: Node3D) -> void:
 	we.environment = env
 	parent.add_child(we)
 
+	if needs_decoy(method):
+		_decoy = make_decoy()
+		parent.add_child(_decoy)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -242,50 +247,25 @@ func set_shadow_map(side: int) -> void:
 	_draw_shadow_map()
 
 
-## The test setting «Проверка мерцания» (Settings.flicker_test), a test of the world's flicker on
-## camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02), on the sun: 2 draws its shadow
-## map with no casters (no shadow shows, but the engine still draws the pass and the shaders still
-## read the map), 3 filters its shadows soft (the engine's soft filter, low; phones filter hard), 7
-## draws an empty shadow pass before the sun's (_set_decoy).
-func set_flicker_test(mode: int) -> void:
-	sun.shadow_caster_mask = 0 if mode == 2 else 0xFFFFFFFF
-	if (mode == 3) != _soft_test:
-		_soft_test = mode == 3
-		RenderingServer.directional_soft_shadow_filter_set_quality(
-			RenderingServer.SHADOW_QUALITY_SOFT_LOW if _soft_test else ProjectSettings.get_setting_with_override(
-				"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
-	if (mode == 7) != (_decoy != null):
-		_set_decoy(mode == 7)
+## Whether the renderer `method` (RenderingServer.get_current_rendering_method) needs the sun's
+## decoy (_decoy): the ones that draw through the RenderingDevice, not Compatibility (the browser,
+## the desktop) or a headless run.
+static func needs_decoy(method: String) -> bool:
+	return method in DECOY_METHODS
 
 
-## Flicker test 7: a shadowed directional light that casts and lights nothing, put before the sun.
-## Godot 4.5.1's Mobile renderer writes the first shadow pass of a frame into the same scene
-## uniform buffer its main pass then writes again and reads (index 0; 4.6 gives every pass a buffer
-## of its own), and the flicker comes only with casters drawn in the sun's pass: the decoy's empty
-## pass takes that buffer, the sun's pass the next one. The world lists its directional lights in
-## the order they joined it, so the sun joins again after the decoy. Two shadowed directional lights
-## share the map side by side, so the map is drawn twice as wide (_draw_shadow_map).
-func _set_decoy(on: bool) -> void:
-	if not on:
-		_decoy.queue_free()
-		_decoy = null
-		_draw_shadow_map()
-		return
-	_decoy = DirectionalLight3D.new()
-	_decoy.transform = sun.transform
-	_decoy.shadow_enabled = true
-	_decoy.shadow_caster_mask = 0
-	_decoy.light_cull_mask = 0
-	_decoy.light_energy = 0.0
-	_decoy.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-	_decoy.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	var parent := sun.get_parent()
-	if parent != null:
-		parent.add_child(_decoy)
-	if sun.is_inside_tree():
-		RenderingServer.instance_set_scenario(sun.get_instance(), RID())
-		RenderingServer.instance_set_scenario(sun.get_instance(), sun.get_world_3d().scenario)
-	_draw_shadow_map()
+## The sun's decoy (_decoy): a directional light whose shadow pass draws nothing (no layer casts
+## into it) and that lights nothing (no layer takes its light, no energy, not in the sky).
+static func make_decoy() -> DirectionalLight3D:
+	var decoy := DirectionalLight3D.new()
+	decoy.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+	decoy.shadow_enabled = true
+	decoy.shadow_caster_mask = 0
+	decoy.light_cull_mask = 0
+	decoy.light_energy = 0.0
+	decoy.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	decoy.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	return decoy
 
 
 ## Coarsens the sun's shadow map as clouds close the sky, `overcast` 0..1 (see SOFT_MAPS).
@@ -306,7 +286,7 @@ func _soften_shadows(overcast: float) -> void:
 
 func _draw_shadow_map() -> void:
 	var side := shadow_map if shadow_soft == 1 else mini(shadow_map, SOFT_SIDE / shadow_soft)
-	# The flicker test's decoy (_set_decoy) shares the map with the sun, side by side.
+	# The sun's decoy (_decoy) shares the map with it, side by side.
 	if _decoy != null:
 		side = mini(side * 2, DECOY_MAP_MAX)
 	# Sixteen-bit depth, as the engine's own default map.
@@ -365,9 +345,10 @@ func _update_light(delta: float) -> void:
 	# common.gdshaderinc): the ambient light in linear, and whether the sun has a shadow.
 	var ambient := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
 	_global("ambient_light", Vector3(ambient.r, ambient.g, ambient.b))
-	# Shadows hidden while the view turns (view_turning) keep the light's look: only the
-	# shadows go, no colour jumps.
-	_global("sun_shadowed", 1.0 if (sun.shadow_enabled or _shadows_back) and sun.visible else 0.0)
+	_global("sun_shadowed", 1.0 if sun.shadow_enabled and sun.visible else 0.0)
+	# The decoy draws its empty pass while the sun casts (see _decoy).
+	if _decoy != null and _decoy.shadow_enabled != sun.shadow_enabled:
+		_decoy.shadow_enabled = sun.shadow_enabled
 	env.background_color = Color(0.2, 0.32, 0.38).lerp(Color(0.04, 0.06, 0.12).lerp(Color(0.01, 0.012, 0.02), 1.0 - minf(moonlight, 1.0)), night)
 	sun_light = daylight * (1.0 - 0.35 * overcast)
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
@@ -485,27 +466,6 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 		cloud_slant = slant
 		_global("cloud_slant", slant)
 	_light_side(azimuth)
-
-
-## The view turned or tilted `still_frames` frames ago (CameraRig._count_still, 0: in this
-## frame). The test setting «Проверка мерцания» (Settings.flicker_test), a test of the world's
-## flicker on camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02: gone with the
-## sun's shadows off), «Прятать тени при повороте» (1): the sun's shadows off while the view
-## turns and TURN_SETTLE frames after, then as they were.
-func view_turning(still_frames: int) -> void:
-	var hide: bool = game != null and game.settings != null and game.settings.flicker_test == 1 \
-		and still_frames < TURN_SETTLE
-	if hide:
-		_shadows_hidden = true
-		if sun.shadow_enabled:
-			# sun_shadowed stays (see _update_light): the light keeps its look.
-			_shadows_back = true
-			sun.shadow_enabled = false
-	elif _shadows_hidden:
-		_shadows_hidden = false
-		if _shadows_back and not sun.shadow_enabled:
-			sun.shadow_enabled = true
-		_shadows_back = false
 
 
 ## Keeps light_side, the eighth of the sky the light is in, until it is well into the

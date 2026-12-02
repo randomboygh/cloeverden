@@ -215,14 +215,6 @@ var _leap_from := Vector3.INF
 var _leap_time := 0.0
 
 
-## Draws the silhouette where something hides the player (sprite_xray, with the depth test
-## turned round) or leaves it out: «Без силуэта игрока» of the test setting «Проверка мерцания»
-## (Settings.flicker_test).
-func set_silhouette(on: bool) -> void:
-	if xray != null:
-		xray.layers = 1 if on else 0
-
-
 ## Shows the figure, or (the first-person view, CameraRig.first_person) leaves only its
 ## shadow.
 func set_drawn(on: bool) -> void:

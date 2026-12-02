@@ -18,7 +18,6 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Drifts := preload("res://src/client/world/drifts.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
-const CameraRig := preload("res://src/client/view/camera_rig.gd")
 
 
 ## Settings that keep values alone, for AutoQuality.
@@ -62,13 +61,13 @@ class FakeLand:
 		return 4.0
 
 
-## The settings and the game the sun's shadows on a turn ask (Sky.view_turning).
-class FakeTurnSettings:
-	var flicker_test := 1
+## The view and the game the sun is built by (Sky.build).
+class FakeSkyView:
+	var CAMERA_HEIGHT := 48.0
 
 
-class FakeTurnGame:
-	var settings := FakeTurnSettings.new()
+class FakeSkyGame:
+	var view := FakeSkyView.new()
 
 
 class FakeHazeGame:
@@ -90,8 +89,7 @@ func run() -> void:
 	_test_auto_quality()
 	_test_own_balloon()
 	_test_global_textures()
-	_test_turn_shadows()
-	_test_flicker_switches()
+	_test_shadow_decoy()
 
 
 func _test_pixel_view() -> void:
@@ -603,77 +601,27 @@ func _test_global_textures() -> void:
 		"and goes %d scenes later" % (PixelTextures.HOLD_SCENES + 1))
 
 
-## The test setting «Проверка мерцания» (Sky.view_turning): «Прятать тени при повороте» turns
-## the sun's shadows off while the view turns and TURN_SETTLE frames after, then back as they
-## were; its other choices (no stencil, a 32-bit shadow map) leave them.
-func _test_turn_shadows() -> void:
-	var g := FakeTurnGame.new()
-	var sky = SkyScript.new(g)
-	sky.sun = DirectionalLight3D.new()
-	sky.sun.shadow_enabled = true
-	sky.view_turning(0)
-	_check(not sky.sun.shadow_enabled, "hidden: no sun shadows while the view turns")
-	sky.view_turning(SkyScript.TURN_SETTLE - 1)
-	_check(not sky.sun.shadow_enabled, "hidden: nor a few frames after it stops")
-	sky.view_turning(SkyScript.TURN_SETTLE)
-	_check(sky.sun.shadow_enabled, "hidden: then the shadows are back")
-	sky.sun.shadow_enabled = false
-	sky.view_turning(0)
-	sky.view_turning(SkyScript.TURN_SETTLE)
-	_check(not sky.sun.shadow_enabled, "shadows off in the settings stay off after a turn")
-	for test in [2, 3, 4, 5, 6, 7]:
-		g.settings.flicker_test = test
-		sky.sun.shadow_enabled = true
-		sky.view_turning(0)
-		_check(sky.sun.shadow_enabled, "flicker test %d: the shadows stay while the view turns" % test)
-		sky.view_turning(SkyScript.TURN_SETTLE)
-	sky.sun.free()
-	RenderingServer.global_shader_parameter_set("sun_shadowed", 1.0)
-
-
-## The flicker test's switches on the sun (Sky.set_flicker_test: no casters, an empty pass before
-## it) and on the world's image (CameraRig.set_flicker_test: a depth reader before the camera,
-## MSAA), and back.
-func _test_flicker_switches() -> void:
-	var g := FakeTurnGame.new()
-	var sky = SkyScript.new(g)
-	sky.sun = DirectionalLight3D.new()
-	sky.set_flicker_test(2)
-	_check(sky.sun.shadow_caster_mask == 0, "no casters: the sun's shadow map is drawn with none")
-	sky.set_flicker_test(3)
-	_check(sky.sun.shadow_caster_mask == 0xFFFFFFFF, "soft shadows: every layer casts")
-	sky.set_flicker_test(0)
-	_check(sky.sun.shadow_caster_mask == 0xFFFFFFFF, "as it is: every layer casts")
-	sky.sun.free()
-	# An empty shadow pass before the sun's (7): a shadowed light beside the sun that casts and
-	# lights nothing (the tests run before the scene tree, so the sun's joining the world again
-	# after it is left to a run of the game); gone with the test.
+## The sun's decoy on the GPU renderers (Sky._decoy): a shadowed directional light that casts
+## and lights nothing, joined to the world before the sun so its empty shadow pass comes first;
+## none in Compatibility.
+func _test_shadow_decoy() -> void:
+	_check(SkyScript.needs_decoy("mobile") and SkyScript.needs_decoy("forward_plus")
+		and not SkyScript.needs_decoy("gl_compatibility") and not SkyScript.needs_decoy("dummy"),
+		"the decoy only on the renderers that draw through the RenderingDevice")
 	var holder := Node3D.new()
-	sky.sun = DirectionalLight3D.new()
-	holder.add_child(sky.sun)
-	sky.set_flicker_test(7)
+	var sky = SkyScript.new(FakeSkyGame.new())
+	sky.build(holder, "mobile")
 	var decoy: DirectionalLight3D = sky._decoy
-	_check(decoy != null and decoy.get_parent() == holder and decoy.shadow_enabled and decoy.shadow_caster_mask == 0
-		and decoy.light_cull_mask == 0 and decoy.light_energy == 0.0
-		and decoy.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY,
-		"empty pass first: a shadowed light beside the sun that casts and lights nothing")
-	_check(sky.sun.shadow_caster_mask == 0xFFFFFFFF, "empty pass first: the sun casts as it is")
-	sky.set_flicker_test(0)
-	_check(sky._decoy == null and decoy.is_queued_for_deletion(), "as it is: the empty pass goes")
+	_check(decoy != null and decoy.get_parent() == holder and decoy.get_index() < sky.sun.get_index(),
+		"the decoy joins the world before the sun")
+	_check(decoy != null and decoy.shadow_enabled and decoy.shadow_caster_mask == 0 and decoy.light_cull_mask == 0
+		and decoy.light_energy == 0.0 and decoy.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		and decoy.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL,
+		"the decoy draws a shadow pass with nothing in it and lights nothing")
+	_check(sky.sun.shadow_enabled and sky.sun.shadow_caster_mask == 0xFFFFFFFF, "the sun casts as before")
 	holder.free()
-	var rig = CameraRig.new(g)
-	rig.viewport = SubViewport.new()
-	rig.camera = Camera3D.new()
-	rig.set_flicker_test(4)
-	_check(rig._depth_reader != null and rig._depth_reader.get_parent() == rig.camera
-		and rig.viewport.msaa_3d == Viewport.MSAA_DISABLED, "separate passes: a depth reader before the camera")
-	var reader: MeshInstance3D = rig._depth_reader
-	var shader: Shader = (reader.material_override as ShaderMaterial).shader
-	_check(shader.code.contains("hint_depth_texture") and shader.code.contains("ALPHA = 0.0"),
-		"the reader reads the depth texture and draws nothing")
-	rig.set_flicker_test(5)
-	_check(rig._depth_reader == null and rig.viewport.msaa_3d == Viewport.MSAA_2X, "antialiasing: 2x, the reader gone")
-	rig.set_flicker_test(0)
-	_check(rig.viewport.msaa_3d == Viewport.MSAA_DISABLED, "as it is: no antialiasing")
-	rig.camera.free()
-	rig.viewport.free()
+	holder = Node3D.new()
+	sky = SkyScript.new(FakeSkyGame.new())
+	sky.build(holder, "gl_compatibility")
+	_check(sky._decoy == null and holder.get_child_count() == 2, "no decoy in Compatibility")
+	holder.free()

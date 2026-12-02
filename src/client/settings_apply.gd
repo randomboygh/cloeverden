@@ -113,11 +113,6 @@ func apply() -> void:
 	Engine.max_fps = FPS_LIMITS[values.fps_limit]
 	if sky != null:
 		sky.set_shadow_map(SHADOW_MAPS[shadow_map])
-		sky.set_flicker_test(flicker_test)
-	if game.view != null:
-		game.view.set_flicker_test(flicker_test)
-	if game.player != null and game.player.has_method("set_silhouette"):
-		game.player.set_silhouette(flicker_test != 6)
 	game.controls.show_help = values.show_help
 	RenderingServer.global_shader_parameter_set("layer_fade", Vector4(layer_fade()))
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())

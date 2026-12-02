@@ -149,6 +149,18 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   v0.5.919), then its falling trees' copy no falling tree (to v0.5.929; packed into `fall_tile`). `tools/lint.py` holds
   every 3D shader to `MAX_VARYINGS` (14), all its `#ifdef` variants counted together. Pack a new value into an
   existing varying of the same interpolation instead of adding one.
+- Godot 4.5.1's Mobile renderer (Android) writes the first shadow pass of a frame into the scene uniform buffer
+  its main pass then writes again and reads (index 0; 4.6 gives every pass its own). On an Adreno 840 (Vulkan) single
+  frames came out wrong while the camera turned, walls drawn through the roofs over them and no cut dither, only
+  when the sun's pass drew casters (2026-12-02; not with an empty pass, nor on desktop GL or lavapipe). Sky's decoy
+  (`Sky._decoy`, #1094) is a shadowed directional light that casts and lights nothing, joined to the world before
+  the sun (directional lights are listed in the order they joined it), so its empty pass takes that buffer; the two
+  share the shadow map side by side, drawn twice as wide. The warm-up's hidden view (`ShaderWarmup`) has a decoy too:
+  the Mobile renderer picks its shaders by the number of directional lights (none, one, more). An omni light's cube
+  shadow still starts its own pass at index 0. Ruled out on the way: frames overlapping (a GPU wait each frame), the sun's aim, the culling boxes, the
+  shaders' stencil marks, a 32-bit or larger map, the soft filter, 2x MSAA, separate opaque and transparent passes
+  (flickered most), the player's silhouette. The atlas's layout shows with `Viewport.debug_draw =
+  DEBUG_DRAW_DIRECTIONAL_SHADOW_ATLAS` (the first light's map on the left).
 - Samplers are few in the browser: every sampler a shader declares (its includes' too, used or
   not) takes a texture unit from 0, and the Compatibility renderer keeps the top ones for its own
   (`texunit:-3` in Godot's scene.glsl is the sun's shadow atlas). WebGL has 16 units, so
