@@ -217,6 +217,8 @@ static func build_plants() -> ImageTexture:
 		for k in Plants.columns(c):
 			img.set_pixel(PLANT_W * (PLANTS + c.first + k) + 1, PLANT_H, sway_texel(c.get("sway", 1.0), c.get("tint", "") == "grass",
 				not c.get("winter", true)))
+			# The third: red 1 for a plant lying flat on the water (`grows: water`).
+			img.set_pixel(PLANT_W * (PLANTS + c.first + k) + 2, PLANT_H, Color(1.0 if c.get("grows", "") == "water" else 0.0, 0, 0, 1))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for v in 4:

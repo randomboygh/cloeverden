@@ -53,6 +53,8 @@ const int CARPET = 13;
 const int STONE_CARPET = 14;
 // A halo's card is this much larger than the others (foliage.gd scales it).
 const float HALO_SCALE = 2.5;
+// A plant lying flat on the water shows the lower FLAT_ROWS rows of its picture.
+const float FLAT_ROWS = 16.0;
 // A plant of a pictured tree's foot (foliage.gd FOOT_MARK, FOOT_ASIDE).
 const float FOOT_MARK = 100.0;
 const float FOOT_ASIDE = 50.0;
@@ -177,99 +179,116 @@ void vertex() {
 	kind = kind_of(int(custom.x + 0.5));
 	root = VERTEX - vec3((UV.x - 0.5) * WIDTH, (1.0 - UV.y) * HEIGHT, 0.0) * (kind == HALO ? HALO_SCALE : 1.0);
 	fog_root = root;
-	// A plant drawn as cards side by side (a sapling, Plants `across`): each stands on the
-	// plant's root, shifted aside, so all face the view and sway as one picture.
-	// Tall grass takes the 4th float as its height instead (foliage.gd): lower toward a
-	// meadow's rim, in whole texels of the card.
-	if (kind == TALL) {
-		float tall_h = INSTANCE_CUSTOM.w > 0.0 ? round(INSTANCE_CUSTOM.w * 24.0) / 24.0 : 1.0;
-		VERTEX.y = root.y + (VERTEX.y - root.y) * tall_h;
-	} else if (INSTANCE_CUSTOM.w > FOOT_MARK * 0.5) {
-		// A plant of a pictured tree's foot (foliage.gd _foot_grass) stands on the tree's axis:
-		// aside and in front of it in the camera's view, so it covers the foot's lower edge
-		// from every side.
-		float ahead = floor(INSTANCE_CUSTOM.w / FOOT_MARK);
-		VERTEX.x += INSTANCE_CUSTOM.w - ahead * FOOT_MARK - FOOT_ASIDE;
-		VERTEX.z += (ahead - 1.0) / TEXELS;
-		fog_root = root - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
+	bool lying = kind == CUSTOM && texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 2, 24), 0).r > 0.5;
+	if (lying) {
+		// A plant floating on the water (Plants `grows: water`, water lilies): its card lies
+		// flat on the surface, the lower FLAT_ROWS rows of its picture FLAT_ROWS texels deep,
+		// a hair over the water (a little more for each, so two that overlap do not
+		// flicker), drifting a texel to and fro.
+		float drift = round(sin(TIME * 0.35 + custom.z * 6.28) * 0.7) / TEXELS;
+		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + INSTANCE_CUSTOM.w + drift, 0.02 + custom.z * 0.02,
+			(UV.y - 0.5) * FLAT_ROWS / TEXELS);
+		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
+		snow_here = 0.0;
+		life = 0.0;
+		gust = 0.0;
+		plant_column = float(int(custom.x + 0.5));
 	} else {
-		VERTEX.x += INSTANCE_CUSTOM.w;
-	}
-	// The quad is as tall as the tall grass; the other plants fill two thirds of it, so
-	// their tips bend as far as tall tips do.
-	float tip = (1.0 - UV.y) * (kind == TALL ? 1.0 : 1.5);
-	// Moss and mushrooms are too stiff to sway; the mods' own plants (clover, ferns,
-	// crops on the beds, saplings) sway as far as their `sway` says (PixelTextures.sway_texel).
-	if (kind == CUSTOM) {
-		tip *= texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 1, 24), 0).r * 2.0;
-	} else if (kind >= MOSS) {
-		tip = 0.0;
-	}
-	// Each blade flutters a little on its own; the gusts (wind_wave) lay the tips
-	// downwind together as they roll over, so the wind runs over a meadow or a field of
-	// ears in waves. Tall blades bend farther.
-	float reach = kind == TALL ? 1.7 : 1.0;
-	float strength = length(wind);
-	vec2 downwind = strength > 0.05 ? wind / strength : vec2(0.0);
-	float g = tip > 0.0 ? wind_wave(root.xz, TIME) : 0.0;
-	float lean = g * min(GUST_BEND + strength * GUST_WIND, GUST_MAX) * reach;
-	float sway = sin(TIME * 2.1 + root.x * 0.9 + root.z * 0.5 + custom.z * 6.28) * (0.35 + strength * 0.5) * reach
-		+ wind.x * 1.2 * reach + downwind.x * lean;
-	vec2 away = root.xz - player_pos.xz;
-	float d = length(away);
-	if (d < 0.6 && abs(root.y - player_pos.y) < 0.6) {
-		sway += sign(away.x + 0.001) * 2.0 * (1.0 - d / 0.6) + 0.5 * sign(away.x);
-	}
-	// Where someone walked the plant lies over the way it was pushed and lower, swaying
-	// less, and stands up again (trodden); a stiff one (tip 0: moss, a cactus) does not.
-	vec2 trod = tip > 0.0 ? trodden(root) : vec2(0.0);
-	float lying = length(trod);
-	sway *= 1.0 - lying;
-	lean *= 1.0 - lying;
-	gust = g * (1.0 - lying) * min(1.0, tip);
-	float bend = min(tip, 1.5);
-	VERTEX.x += round(sway) / TEXELS * tip + round(trod.x * 5.0) / TEXELS * bend;
-	VERTEX.z += round(trod.y * 5.0) / TEXELS * bend;
-	VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - round(lying * 4.0) * 0.16);
-	// In the heat over sand and the sea a plant sways aside with the air, its foot most (heat_sway).
-	float up = (1.0 - UV.y) * HEIGHT;
-	VERTEX.x += heat_sway(vec3(VERTEX.x, root.y + up, VERTEX.z), root, up, TIME) / TEXELS;
-	// A wind from the north or the south lays the tips over that way a little.
-	VERTEX.z += round(wind.y * 1.2 * reach + downwind.y * lean) / TEXELS * tip;
-	// Plants under a roof or an overhang see no snow and no rain.
-	sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
-	snow_here = sky * snow_cover(root.xz, snow_amount) * (1.0 - warm_spot(root, custom.z));
-	// Tufts and herbs sink under the snow, reeds and ears poke out of it.
-	float sink = kind == REED ? 0.3 : (kind == EAR ? 0.5 : 0.9);
-	VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - snow_here * sink);
-	life = 0.0;
-	if (kind == SPORE) {
-		// A spore drifts up from its mushroom, wavering, and starts again from it.
-		life = fract(TIME / SPORE_TIME + custom.z * 7.3);
-		float t = TIME * 0.7 + custom.z * 40.0;
-		VERTEX += vec3(round(sin(t) * 2.0 * life) / TEXELS, life * SPORE_RISE, round(cos(t * 0.8) * 1.5 * life) / TEXELS);
-	}
-	plant_column = float(int(custom.x + 0.5));
-	if (kind == CUSTOM) {
-		// A plant that looks some other way at times (PixelTextures.looks_texel): folded
-		// while the player stands by (a mimosa), open at night, each a little sooner or
-		// later than the next (an evening primrose).
-		vec4 looks = texelFetch(plant_texture, ivec2(int(plant_column) * 8, 24), 0);
-		bool near = length(root.xz - player_pos.xz) < SHY_REACH && abs(root.y - player_pos.y) < 1.0;
-		if ((looks.r > 0.5 && near) || (looks.g > 0.5 && night_glow > 0.2 + 0.6 * custom.z)) {
-			plant_column += floor(looks.b * 255.0 + 0.5);
+		// A plant drawn as cards side by side (a sapling, Plants `across`): each stands on the
+		// plant's root, shifted aside, so all face the view and sway as one picture.
+		// Tall grass takes the 4th float as its height instead (foliage.gd): lower toward a
+		// meadow's rim, in whole texels of the card.
+		if (kind == TALL) {
+			float tall_h = INSTANCE_CUSTOM.w > 0.0 ? round(INSTANCE_CUSTOM.w * 24.0) / 24.0 : 1.0;
+			VERTEX.y = root.y + (VERTEX.y - root.y) * tall_h;
+		} else if (INSTANCE_CUSTOM.w > FOOT_MARK * 0.5) {
+			// A plant of a pictured tree's foot (foliage.gd _foot_grass) stands on the tree's axis:
+			// aside and in front of it in the camera's view, so it covers the foot's lower edge
+			// from every side.
+			float ahead = floor(INSTANCE_CUSTOM.w / FOOT_MARK);
+			VERTEX.x += INSTANCE_CUSTOM.w - ahead * FOOT_MARK - FOOT_ASIDE;
+			VERTEX.z += (ahead - 1.0) / TEXELS;
+			fog_root = root - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
+		} else {
+			VERTEX.x += INSTANCE_CUSTOM.w;
 		}
-		if (looks.a > 0.75) {
-			// It comes up only after rain, each column a little later than the next, and
-			// grows in four steps (the same sum as Clock.shroom_size; none under 0.15 of it).
-			vec2 col = floor(root.xz / CELL);
-			float late = fract(col.x * 0.7548777 + col.y * 0.5698403);
-			float size = clamp((shrooms - 0.7 * late) / 0.3, 0.0, 1.0);
-			size = size < 0.15 ? 0.0 : ceil(size * 4.0) / 4.0;
-			VERTEX = root + (VERTEX - root) * size;
+		// The quad is as tall as the tall grass; the other plants fill two thirds of it, so
+		// their tips bend as far as tall tips do.
+		float tip = (1.0 - UV.y) * (kind == TALL ? 1.0 : 1.5);
+		// Moss and mushrooms are too stiff to sway; the mods' own plants (clover, ferns,
+		// crops on the beds, saplings) sway as far as their `sway` says (PixelTextures.sway_texel).
+		if (kind == CUSTOM) {
+			tip *= texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 1, 24), 0).r * 2.0;
+		} else if (kind >= MOSS) {
+			tip = 0.0;
 		}
+		// Each blade flutters a little on its own; the gusts (wind_wave) lay the tips
+		// downwind together as they roll over, so the wind runs over a meadow or a field of
+		// ears in waves. Tall blades bend farther.
+		float reach = kind == TALL ? 1.7 : 1.0;
+		float strength = length(wind);
+		vec2 downwind = strength > 0.05 ? wind / strength : vec2(0.0);
+		float g = tip > 0.0 ? wind_wave(root.xz, TIME) : 0.0;
+		float lean = g * min(GUST_BEND + strength * GUST_WIND, GUST_MAX) * reach;
+		float sway = sin(TIME * 2.1 + root.x * 0.9 + root.z * 0.5 + custom.z * 6.28) * (0.35 + strength * 0.5) * reach
+			+ wind.x * 1.2 * reach + downwind.x * lean;
+		vec2 away = root.xz - player_pos.xz;
+		float d = length(away);
+		if (d < 0.6 && abs(root.y - player_pos.y) < 0.6) {
+			sway += sign(away.x + 0.001) * 2.0 * (1.0 - d / 0.6) + 0.5 * sign(away.x);
+		}
+		// Where someone walked the plant lies over the way it was pushed and lower, swaying
+		// less, and stands up again (trodden); a stiff one (tip 0: moss, a cactus) does not.
+		vec2 trod = tip > 0.0 ? trodden(root) : vec2(0.0);
+		float lying = length(trod);
+		sway *= 1.0 - lying;
+		lean *= 1.0 - lying;
+		gust = g * (1.0 - lying) * min(1.0, tip);
+		float bend = min(tip, 1.5);
+		VERTEX.x += round(sway) / TEXELS * tip + round(trod.x * 5.0) / TEXELS * bend;
+		VERTEX.z += round(trod.y * 5.0) / TEXELS * bend;
+		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - round(lying * 4.0) * 0.16);
+		// In the heat over sand and the sea a plant sways aside with the air, its foot most (heat_sway).
+		float up = (1.0 - UV.y) * HEIGHT;
+		VERTEX.x += heat_sway(vec3(VERTEX.x, root.y + up, VERTEX.z), root, up, TIME) / TEXELS;
+		// A wind from the north or the south lays the tips over that way a little.
+		VERTEX.z += round(wind.y * 1.2 * reach + downwind.y * lean) / TEXELS * tip;
+		// Plants under a roof or an overhang see no snow and no rain.
+		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
+		snow_here = sky * snow_cover(root.xz, snow_amount) * (1.0 - warm_spot(root, custom.z));
+		// Tufts and herbs sink under the snow, reeds and ears poke out of it.
+		float sink = kind == REED ? 0.3 : (kind == EAR ? 0.5 : 0.9);
+		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - snow_here * sink);
+		life = 0.0;
+		if (kind == SPORE) {
+			// A spore drifts up from its mushroom, wavering, and starts again from it.
+			life = fract(TIME / SPORE_TIME + custom.z * 7.3);
+			float t = TIME * 0.7 + custom.z * 40.0;
+			VERTEX += vec3(round(sin(t) * 2.0 * life) / TEXELS, life * SPORE_RISE, round(cos(t * 0.8) * 1.5 * life) / TEXELS);
+		}
+		plant_column = float(int(custom.x + 0.5));
+		if (kind == CUSTOM) {
+			// A plant that looks some other way at times (PixelTextures.looks_texel): folded
+			// while the player stands by (a mimosa), open at night, each a little sooner or
+			// later than the next (an evening primrose).
+			vec4 looks = texelFetch(plant_texture, ivec2(int(plant_column) * 8, 24), 0);
+			bool near = length(root.xz - player_pos.xz) < SHY_REACH && abs(root.y - player_pos.y) < 1.0;
+			if ((looks.r > 0.5 && near) || (looks.g > 0.5 && night_glow > 0.2 + 0.6 * custom.z)) {
+				plant_column += floor(looks.b * 255.0 + 0.5);
+			}
+			if (looks.a > 0.75) {
+				// It comes up only after rain, each column a little later than the next, and
+				// grows in four steps (the same sum as Clock.shroom_size; none under 0.15 of it).
+				vec2 col = floor(root.xz / CELL);
+				float late = fract(col.x * 0.7548777 + col.y * 0.5698403);
+				float size = clamp((shrooms - 0.7 * late) / 0.3, 0.0, 1.0);
+				size = size < 0.15 ? 0.0 : ceil(size * 4.0) / 4.0;
+				VERTEX = root + (VERTEX - root) * size;
+			}
+		}
+		VERTEX = stand_tall(face_view(VERTEX, root), root);
 	}
-	VERTEX = shear(stand_tall(face_view(VERTEX, root), root));
+	VERTEX = shear(VERTEX);
 	light_xz = VERTEX.xz;
 	drawn = VERTEX;
 	NORMAL = vec3(0.0, 1.0, 0.0);
@@ -281,7 +300,9 @@ void fragment() {
 	float dark_glow = max(night_glow, 1.0 - sea_bright(root.y));
 	vec2 cell = vec2(plant_column * 8.0, 0.0);
 	// The texture is a row taller than the plants (the looks of the columns).
-	vec4 m = texture(plant_texture, (cell + UV * vec2(8.0, 24.0)) / vec2(8.0 * plant_count, 25.0));
+	bool lying = kind == CUSTOM && texelFetch(plant_texture, ivec2(int(plant_column + 0.5) * 8 + 2, 24), 0).r > 0.5;
+	vec2 at = lying ? vec2(UV.x * 8.0, 24.0 - FLAT_ROWS + UV.y * FLAT_ROWS) : UV * vec2(8.0, 24.0);
+	vec4 m = texture(plant_texture, (cell + at) / vec2(8.0 * plant_count, 25.0));
 	// Plants are too small to show above the cut (in the open cave view, only in front
 	// of the player). (A halo is drawn without the texture.)
 	if ((m.a < 0.5 && kind != HALO) || gone_above(root)) {
@@ -342,6 +363,10 @@ void fragment() {
 			discard;
 		}
 		col = m.rgb * custom.y;
+		if (lying) {
+			// Pads on the water yellow in the autumn as the grass does.
+			col = wither(col);
+		}
 		vec4 look = texelFetch(plant_texture, ivec2(int(custom.x + 0.5) * 8 + 1, 24), 0);
 		// A plant gone in winter (Plants `winter: false`, PixelTextures.sway_texel) is
 		// gone one by one as the grass withers.
@@ -394,7 +419,7 @@ void fragment() {
 	col *= 1.0 - 0.3 * sky * wetness * (1.0 - 0.7 * warm_spot(root, custom.z));
 	// Blades bent by a gust catch the light, the more toward the tip (wind_wave).
 	col *= 1.0 + GUST_LIGHT * gust * (1.0 - 0.5 * UV.y);
-	vec4 veiled = veil(vec3(fog_root.x, root.y + (1.0 - UV.y) * HEIGHT, fog_root.z), depth_fade(root.y));
+	vec4 veiled = veil(vec3(fog_root.x, root.y + (lying ? 0.0 : (1.0 - UV.y) * HEIGHT), fog_root.z), depth_fade(root.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()
 	// undoes it for torches and fires (lamp_gain).
 	float sun_part = sea_bright(root.y);

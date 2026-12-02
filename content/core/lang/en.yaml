@@ -1369,6 +1369,8 @@
 "[field.plants.near_water.about]": "Cells from water it grows within; 0 anywhere"
 "[field.plants.water_cover]": "Cover by water"
 "[field.plants.water_cover.about]": "Share of the ground near water it grows on (also banks); -1 unset"
+"[field.plants.water_depth]": "Water depth"
+"[field.plants.water_depth.about]": "A plant growing on water does so where the water is at most this many cells deep"
 "[field.plants.tint]": "Tint"
 "[field.plants.tint.about]": "grass: the picture takes the colour of the grass around"
 "[field.plants.looks]": "Looks"

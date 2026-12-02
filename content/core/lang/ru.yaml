@@ -1369,6 +1369,8 @@
 "[field.plants.near_water.about]": "В скольки клетках от воды растёт; 0 — везде"
 "[field.plants.water_cover]": "Доля у воды"
 "[field.plants.water_cover.about]": "Какую долю земли у воды занимает (и берега); -1 не задано"
+"[field.plants.water_depth]": "Глубина воды"
+"[field.plants.water_depth.about]": "Растение на воде растёт там, где вода не глубже стольких клеток"
 "[field.plants.tint]": "Оттенок"
 "[field.plants.tint.about]": "grass: картинка берёт цвет травы вокруг"
 "[field.plants.looks]": "Поведение"
