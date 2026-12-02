@@ -86,9 +86,9 @@ func put_out(e: Dictionary) -> void:
 func light(who, e: Dictionary) -> bool:
 	if not is_fire(e) or e.lit:
 		return e.lit
-	var fuel := fuel_for(who.inventory)
+	var fuel := fuel_for(who.inventory, e.item)
 	if fuel == "" or who.inventory.remove(fuel, 1) < 1:
-		who.nag("light", "[to_light_it_you_need]")
+		who.nag("light", "[to_light_it_you_need_coal]" if _hot(e) else "[to_light_it_you_need]")
 		return false
 	_add_fuel(e, fuel)
 	e.wet = 0.0
@@ -112,13 +112,18 @@ func feed(who, e: Dictionary) -> bool:
 	if most - e.fuel < FUEL_ROOM:
 		who.nag("fuel", "[the_campfire_is_already_burning]")
 		return false
-	var fuel := fuel_for(who.inventory)
+	var fuel := fuel_for(who.inventory, e.item)
 	if fuel == "" or who.inventory.remove(fuel, 1) < 1:
-		who.nag("fuel", "[nothing_to_add_needs_a]")
+		who.nag("fuel", "[nothing_to_add_needs_coal]" if _hot(e) else "[nothing_to_add_needs_a]")
 		return false
 	_add_fuel(e, fuel)
 	world.note_edit(e.cell.x, e.cell.z)
 	return true
+
+
+## True for fire `e` that burns only hot fuel (Items.feeds: a forge, charcoal).
+static func _hot(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("hot_fuel", false)
 
 
 func _add_fuel(e: Dictionary, fuel: String) -> void:

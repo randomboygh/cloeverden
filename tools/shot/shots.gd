@@ -787,6 +787,13 @@ const SHOTS := {
 	"table-things-night": {"time": 0.95, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:table_jug", "tools:table_cups", "tools:table_bread", "tools:table_vase"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:table_candle", "tools:table_vase", "tools:table_cups", "tools:table_candle"], "top_lit": 9}], ["tools:stool", [-3.5, 0.0]]]},
 	"furniture-new": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:wooden_chair", [-6.0, -3.0]], ["tools:iron_chair", [-4.0, -3.0]], ["tools:wooden_bench", [-1.0, -3.0]], ["tools:stone_bench", [3.0, -3.0]], ["tools:brine_tub", [6.0, -3.0]], ["tools:brick_stove", [8.0, -3.0]], ["tools:stone_table", [-7.0, 2.0]], ["tools:stone_bed", [-4.0, 2.0]], ["tools:iron_bed", [3.0, 2.0]], ["tools:iron_safe", [6.0, 2.0]], ["tools:hide_rug", [-6.0, 6.0]], ["tools:wall_hide", [-2.0, 6.0]], ["plants:flower_frame", [0.0, 6.0]]]},
 	# The bookcases (2026-11-29) beside a cupboard on a meadow, grass hidden; the wall shelf on the house's south wall.
+	# The kiln, the forge and the bloomery burning (the north row) and cold (the south row).
+	"furnaces": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:kiln", [-4.0, -4.0], {"fuel": 3000.0}],
+		["tools:forge", [0.0, -4.0], {"fuel": 2000.0}], ["tools:bloomery", [4.0, -4.0], {"fuel": 3000.0}], ["tools:kiln", [-4.0, 1.0]],
+		["tools:forge", [0.0, 1.0]], ["tools:bloomery", [4.0, 1.0]]]},
+	"furnaces-night": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "fire_shadows": 3,
+		"put": [["tools:kiln", [-4.0, -4.0], {"fuel": 3000.0}], ["tools:forge", [0.0, -4.0], {"fuel": 2000.0}],
+		["tools:bloomery", [4.0, -4.0], {"fuel": 3000.0}], ["tools:kiln", [-4.0, 1.0]], ["tools:forge", [0.0, 1.0]], ["tools:bloomery", [4.0, 1.0]]]},
 	"bookcases": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:cupboard", [-4.0, -2.0]], ["tools:bookcase", [-2.0, -2.0]], ["tools:wide_bookcase", [0.5, -2.0]], ["tools:wall_shelf", [3.5, -2.0]]]},
 	"ground-house-shelf": {"time": 0.42, "season": 1, "at": [70, -43], "hide": ["chunks: grass"],
 		"hang": [["tools:wall_shelf", 68, -48], ["tools:wall_hide", 72, -48]]},

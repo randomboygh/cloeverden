@@ -22,7 +22,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near`, `burns`; a campfire burns
   on fuel: a record's `fuel` is the seconds of burning (no more than the item's `fuel_max`, a new one is
   placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag (`fuel_for`: the
-  shortest — a twig before a log; the seconds — the fuel's `fuel_time`), `step(delta, rain)` in the session's
+  shortest — a twig before a log; the seconds — the fuel's `fuel_time`; a fire with `hot_fuel` — the forge, the
+  bloomery — burns only `hot` fuel, charcoal, `Items.feeds`, any while no loaded item is hot), `step(delta, rain)` in the session's
   step burns it and puts out a burnt-down one (the signal `burnt_down`: the session's `WorldActions.leave_ashes` drops the fire item's `ashes` on the cell south of it, ash for the grey dye; a fire put out by rain or a hand leaves none), and under the open sky (`WorldData.roof_level`) — after
   `RAIN_OUT` seconds of a downpour or storm (`RAIN_HEAVY`, the count `wet`); an extinguished one keeps the
   remainder. The copies learn the remainder by the signal `fuel_changed` (the request `prop_fire` with `true`
@@ -32,7 +33,11 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   sparks and far light, one burning down — low dim tongues and short light (`Props` by `fuel_changed`); the
   «Craft» tab at a campfire — the button «Add fuel» beside «Put out»/«Light», with a strip of the reserve
   below (`CraftPanel._draw_fuel`; unavailable at a burnt-out one, a full one or with no fuel in the bag, in
-  the hint — how much longer to burn); solid through `WorldData.blockers`; a new world starts with the start
+  the hint — how much longer to burn). The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
+  own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
+  (`stations_near` asks `lit`); its flames and light are at its item's `flame` (voxels of its model, turned with it;
+  the light `light_lift` over them, `Props._add_fire`), and its model's voxels marked glowing (`GLOW_ALPHA` in the
+  PNG, `VoxelModel.glowing`) are cold soot while it is out (`VoxelModel.cold`, `Props._model_of`); solid through `WorldData.blockers`; a new world starts with the start
   camp at the spawn (`start_camp` by `Starts.START.camp`: a campfire, a chest — the patch of the chest's
   bundle; an occupied place — a tree, a slope, water — is replaced by the nearest level free one within
   `CAMP_REACH` cells, `camp_spot`: first at the spawn's level, then within `CAMP_RISE` levels, then at any;

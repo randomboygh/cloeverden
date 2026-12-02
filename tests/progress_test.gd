@@ -403,10 +403,17 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 				await _stand_by(e.cell)
 				break
 	if r.at != "":
-		# A campfire burns on fuel and goes out: lit again, or fed, for a branch.
+		# A campfire burns on fuel and goes out: lit again, or fed, for a branch (a forge, a
+		# bloomery for charcoal: Items.feeds).
+		var fuel := "resources:branch"
+		if not Items.feeds(fuel, r.at):
+			for id: String in Items.IDS:
+				if Items.feeds(id, r.at):
+					fuel = id
+					break
 		for e: Dictionary in main.session.placed.things:
 			if e.item == r.at and main.session.placed.is_fire(e) and (not e.lit or float(e.get("fuel", 1e9)) < 120.0):
-				if await _obtain("resources:branch", 1):
+				if await _obtain(fuel, 1):
 					await _go(camp)
 					main.session.placed.feed(main.host.player, e)
 					# The branch fed can be one the recipe needs (bone glue, CI 2026-11-02):

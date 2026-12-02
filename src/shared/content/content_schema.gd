@@ -217,11 +217,20 @@ const SCHEMAS := {
 		# A fire (`fire`) burns on fuel: it holds at most `fuel_max` seconds of burning and
 		# a new one is set down with `fuel_start` of them (`fuel_max` 0 burns for ever;
 		# `fuel_start` 0 is set down cold, a fireplace). Fuel (`fuel`) lights a fire and
-		# feeds it `fuel_time` seconds.
+		# feeds it `fuel_time` seconds. A fire with `hot_fuel` (a forge, a bloomery) burns only
+		# hot fuel (`hot`: charcoal); while no loaded item is hot, any fuel (Items.feeds).
 		"fuel_max": {"type": "float", "min": 0.0, "default": 0.0},
 		"fuel_start": {"type": "float", "min": 0.0, "default": 0.0},
+		"hot_fuel": {"type": "bool", "default": false},
+		# A fire in a hearth of its own (a `model`: a kiln, a forge): where in its model its flames
+		# burn, in voxels from its north-west corner before it is turned ([0, 0, 0]: low in its
+		# middle, a fireplace), and how many voxels over them its light hangs (`light_lift`: low at
+		# a furnace's mouth, so its own body does not shut the light in).
+		"flame": {"type": "vec3", "default": Vector3.ZERO},
+		"light_lift": {"type": "float", "min": 0.0, "max": 32.0, "default": 9.6},
 		"fuel": {"type": "bool", "default": false},
 		"fuel_time": {"type": "float", "min": 0.0, "default": 120.0},
+		"hot": {"type": "bool", "default": false},
 		"sprite": {"type": "string", "default": ""},
 		"anim": {"type": "string", "default": "reach"},
 		"hands": {"type": "int", "min": 1, "max": 2, "default": 1},

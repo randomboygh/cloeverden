@@ -586,12 +586,13 @@ static func _placer(id: String) -> String:
 
 
 ## The fuel in bag `inv` to put on a fire: the shortest burning (a branch before a log,
-## which is worth more as timber); "" when the bag holds none.
-static func fuel_for(inv) -> String:
+## which is worth more as timber) that fire `fire` burns (an item id, "" any; Items.feeds:
+## a forge only charcoal); "" when the bag holds none.
+static func fuel_for(inv, fire := "") -> String:
 	var shortest := ""
 	for id: String in Items.IDS:
 		var t := Items.fuel_time(id)
-		if t > 0.0 and inv.count(id) > 0 and (shortest == "" or t < Items.fuel_time(shortest)):
+		if t > 0.0 and inv.count(id) > 0 and Items.feeds(id, fire) and (shortest == "" or t < Items.fuel_time(shortest)):
 			shortest = id
 	return shortest
 

@@ -8,3 +8,5 @@
   icon: charcoal
   fuel: true
   fuel_time: 960
+  # Hot fuel: the forge and the bloomery burn only it (hot_fuel).
+  hot: true

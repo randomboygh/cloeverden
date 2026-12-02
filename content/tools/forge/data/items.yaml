@@ -10,3 +10,12 @@
   icon: forge
   model: forge
   prop: forge
+  # It burns like a campfire, but only on charcoal (hot_fuel): set down cold, lit and fed, and only
+  # while it burns is anything smelted at it; the charcoal of a recipe is what reduces the ore.
+  fire: true
+  hot_fuel: true
+  scares: 3.0
+  fuel_max: 2400
+  fuel_start: 0
+  # Its flames over the bed of coals, its light over the chimney (voxels of its model).
+  flame: [8, 6.2, 8]

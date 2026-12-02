@@ -345,7 +345,7 @@ static func bloomery() -> VoxelModel:
 					continue
 				# The mouth at the front, glowing, low down.
 				if y >= 2 and y <= 5 and z > 11 and x >= 6 and x <= 9:
-					m.set_voxel(Vector3i(x, y, z), glow if y <= 3 else glow * 0.7)
+					m.set_voxel(Vector3i(x, y, z), glow if y <= 3 else glow * 0.7, false, true)
 					continue
 				m.set_voxel(Vector3i(x, y, z), dark if (y % 5 == 0 or (x * 3 + z + y) % 11 == 0) else clay)
 	return m
@@ -1083,8 +1083,8 @@ static func kiln() -> VoxelModel:
 				m.set_voxel(Vector3i(x, y, z), c * (1.08 if y >= 9 else 1.0))
 	for y in range(1, 5):
 		for x in range(6, 10):
-			m.set_voxel(Vector3i(x, y, 13), soot if y > 1 else glow)
-			m.set_voxel(Vector3i(x, y, 14), soot if y > 1 else glow)
+			m.set_voxel(Vector3i(x, y, 13), soot if y > 1 else glow, false, y <= 1)
+			m.set_voxel(Vector3i(x, y, 14), soot if y > 1 else glow, false, y <= 1)
 	for y in range(12, 14):
 		for x in range(7, 9):
 			for z in range(7, 9):
@@ -1121,13 +1121,13 @@ static func forge() -> VoxelModel:
 	for z in range(4, 12):
 		for x in range(4, 12):
 			var d := Vector2(x - 7.5, z - 7.5).length()
-			m.set_voxel(Vector3i(x, 5, z), glow if d < 2.0 else (ember if d < 3.2 else soot))
+			m.set_voxel(Vector3i(x, 5, z), glow if d < 2.0 else (ember if d < 3.2 else soot), false, d < 3.2)
 	# The chimney at the north, brick with a sooty mouth.
 	for y in range(8, 15):
 		for z in range(1, 5):
 			for x in range(5, 11):
 				if x > 6 and x < 9 and z > 1 and z < 4 and y > 8:
-					m.set_voxel(Vector3i(x, y, z), soot if y > 12 else glow * 0.6)
+					m.set_voxel(Vector3i(x, y, z), soot if y > 12 else glow * 0.6, false, y <= 12)
 				else:
 					m.set_voxel(Vector3i(x, y, z), mortar if y % 2 == 0 and (x + z) % 4 == 0 else brick)
 	# The bellows' nozzle and its wooden boards at the east side.

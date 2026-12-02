@@ -407,9 +407,11 @@ func _settle(shot: Dictionary) -> void:
 	for put: Array in shot.get("put", []):
 		var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(put[1][0], 0.0, put[1][1]) * main.CELL)
 		if spot.y >= 0:
-			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top).
+			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
+			# {fuel}: a fire set down with that many seconds to burn (a furnace lit).
 			var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
-			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0))})
+			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
+				"fuel": float(more.get("fuel", -1.0))})
 			added_fires.append(e)
 			# [item, offset, melt]: a thing of snow shown that far melted (Placed.melt_stage).
 			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):

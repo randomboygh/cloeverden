@@ -206,10 +206,13 @@ func put_light(id: String) -> bool:
 	return r.done and r.value is bool and r.value
 
 
-func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = []):
-	var key := "%s/%d/%s/%d/%d/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top)]
+func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wreath := "", top: Array = [], cold := false):
+	var key := "%s/%d/%s/%d/%d/%s/%s/%s" % [kind, turn, open, join, water, wreath, ",".join(top), cold]
 	if not _models.has(key):
 		var m = VoxelProps.prop(kind)
+		if cold:
+			# A hearth put out (a forge, a kiln): its coals and its mouth cold.
+			m = m.cold()
 		if _campfire(Items.with_prop(kind)):
 			# Drawn by Effects with its flames: its stones and logs (a ghost of the blueprint).
 			m = game.effects.campfire_model()
@@ -358,10 +361,10 @@ func _recut(cut: int) -> void:
 		_cut_model(node, e, _model_of(e, int(node.get_meta("turn", e.get("turn", 0)))))
 
 
-## The model thing `e` is drawn with, turned `turn`.
+## The model thing `e` is drawn with, turned `turn` (a hearth put out, cold).
 func _model_of(e: Dictionary, turn: int):
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		e.get("top", []))
+		e.get("top", []), Placed.is_hearth(e) and not e.lit)
 
 
 ## Table model `m` (of prop `kind`) with the things `top` on its top (Placed.tap_top): each thing's model (as it
@@ -904,15 +907,33 @@ func _on_lit_changed(e: Dictionary) -> void:
 	else:
 		game.effects.put_out(_fires[e.cell])
 	_heat_later()
+	var node: MeshInstance3D = _nodes.get(e.cell)
+	if node != null and Placed.is_hearth(e):
+		# Its coals and mouth glow while it burns (VoxelModel.glowing), cold once out.
+		var model = _model_of(e, int(node.get_meta("turn", e.get("turn", 0))))
+		_uncut(node)
+		node.mesh = model.build_mesh()
+		_cut_model(node, e, model)
 
 
 ## The flames of fire `e` (Effects.add_campfire): a campfire with its ring of stones, a
-## fireplace's in the middle of its hearth, low over its floor.
+## fireplace's in the middle of its hearth, low over its floor; a furnace's where its item's
+## `flame` is in its model, turned with it, the light `light_lift` voxels over them.
 func _add_fire(e: Dictionary) -> void:
 	var hearth := Vector3.INF
+	var lift := 0.6
 	if Placed.is_hearth(e):
-		hearth = Placed.center(e) + Vector3(0.0, 0.15 - 0.5 * CELL, 0.0)
-	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.low_mat, hearth)
+		var item := Items.get_item(e.item)
+		var flame: Vector3 = item.get("flame", Vector3.ZERO)
+		if flame == Vector3.ZERO:
+			hearth = Placed.center(e) + Vector3(0.0, 0.15 - 0.5 * CELL, 0.0)
+		else:
+			var side := float(Placed.size_of(e.item) * 8)
+			for i in posmod(int(e.get("turn", 0)), 4):
+				flame = Vector3(side - flame.z, flame.y, flame.x)
+			hearth = Vector3(e.cell) * CELL + flame / 16.0
+			lift = item.get("light_lift", 9.6) / 16.0
+	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.low_mat, hearth, lift)
 	game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
 
 
