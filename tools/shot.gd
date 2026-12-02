@@ -175,6 +175,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			_hold(shot.keys, false)
 		_hold(shot.press, true)
 	var taken: Array[Image] = []
+	if shot.has("quake"):
+		# A thunder's shake (Nature._quake): `quake` pixels, 0.9 s, as the frames begin.
+		main.view.shake(float(shot.quake), 0.9)
+		Engine.time_scale = 0.25
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
@@ -189,6 +193,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		taken.append(root.get_texture().get_image())
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
 	main.hud.visible = true
+	if shot.has("quake"):
+		Engine.time_scale = 1.0
 	if shot.has("press"):
 		_hold(shot.press, false)
 		Engine.time_scale = 1.0
