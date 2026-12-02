@@ -308,6 +308,14 @@ func _test_placed() -> void:
 	_check(not fire.lit and fire.fuel > 0.0, "a minute of a downpour under the open sky does, and leaves its fuel")
 	who.inventory.add("resources:branch", 1)
 	placed.light(who, fire)
+	var kept: float = fire.fuel
+	placed.step(10.0, 0.0, Body.WIND_FELT)
+	_check(is_equal_approx(fire.fuel, kept - 10.0), "a breeze does not fan it")
+	placed.step(10.0, 0.0, Body.WIND_FULL)
+	_check(is_equal_approx(fire.fuel, kept - 20.0 - 10.0 * Placed.WIND_BURN), "a gale in the open burns it faster")
+	placed.step(10.0, 1.0, Body.WIND_FULL)
+	_check(fire.lit and is_equal_approx(fire.wet, 10.0 * (1.0 + Placed.WIND_WET)), "and a downpour in a gale wets it faster")
+	fire.wet = 0.0
 	for z in range(fire.cell.z - 1, fire.cell.z + 3):
 		for x in range(fire.cell.x - 1, fire.cell.x + 3):
 			w.set_cell(x, 6, z, Mat.STONE)

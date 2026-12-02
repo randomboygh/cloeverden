@@ -17,6 +17,10 @@ const FLAMES_HALF := 0.5
 ## (of strength RAIN_HEAVY or more: a downpour, a storm; a light rain does not), and dries
 ## as fast once it stops.
 const RAIN_OUT := 60.0
+## A campfire in the open in a full wind (Body.WIND_FULL; felt from Body.WIND_FELT) burns
+## its fuel this many times faster, and a downpour wets it this many times faster.
+const WIND_BURN := 2.0
+const WIND_WET := 2.0
 const RAIN_HEAVY := 0.9
 ## A fire is not fed while it has room for less than this many seconds.
 const FUEL_ROOM := 30.0
@@ -149,12 +153,14 @@ func _in_rain(e: Dictionary) -> bool:
 ## none, 1 a downpour; Clock.WEATHERS): a light that has burned its Items.burns is gone,
 ## and so is one whose cell was filled or the ground under it dug (it goes out); a fire
 ## goes out once its fuel has burned, or after RAIN_OUT seconds in the rain under the
-## open sky in a heavy rain (see _in_rain). The session's step (only where the chunk is in memory are
+## open sky in a heavy rain (see _in_rain); a campfire in the open in a wind of `wind`
+## (Clock.storm_wind) burns faster and goes out in a downpour sooner (WIND_BURN, WIND_WET;
+## a hearth keeps the wind off). The session's step (only where the chunk is in memory are
 ## cells asked).
-func step(delta: float, rain := 0.0) -> void:
+func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 	for e: Dictionary in things:
 		if e.lit and e.has("fuel"):
-			_burn_fire(e, delta, rain)
+			_burn_fire(e, delta, rain, wind)
 		elif e.has("water") and rain > 0.0:
 			_catch_rain(e, delta, rain)
 	for e: Dictionary in lights.duplicate():
@@ -286,13 +292,16 @@ func draw_from_well(who, e: Dictionary) -> bool:
 	return done
 
 
-func _burn_fire(e: Dictionary, delta: float, rain: float) -> void:
+func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 	if Items.get_item(e.item).fuel_max <= 0.0:
 		return
+	var fan := clampf((wind - Body.WIND_FELT) / (Body.WIND_FULL - Body.WIND_FELT), 0.0, 1.0)
+	if fan > 0.0 and (is_hearth(e) or not _in_rain(e)):
+		fan = 0.0
 	var was: float = e.fuel
-	e.fuel = maxf(0.0, was - delta)
+	e.fuel = maxf(0.0, was - delta * (1.0 + WIND_BURN * fan))
 	if rain >= RAIN_HEAVY and _in_rain(e):
-		e.wet += delta
+		e.wet += delta * (1.0 + WIND_WET * fan)
 	else:
 		e.wet = maxf(0.0, e.wet - delta)
 	if e.fuel <= 0.0 or e.wet >= RAIN_OUT:

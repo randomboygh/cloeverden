@@ -3,6 +3,8 @@ extends "res://src/client/view/effects_weather.gd"
 ## (heat_map), the lights set down, the torches' flames in the hands, and which fire or
 ## light casts shadows (pick_shadow_fires).
 
+const Body := preload("res://src/shared/game/body.gd")
+
 ## World units around a fire where snow melts and the ground stays dry.
 const HEAT_RADIUS := 3.0
 ## One light at a time casts shadows: the fire nearest to the view within this many
@@ -174,10 +176,41 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	light.shadow_caster_mask = FIRE_CASTERS
 	add_child(light)
 	anchor(light, c + Vector3(0.0, lift, 0.0))
-	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c, "lift": lift}
+	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c, "lift": lift, "fan": 0.0,
+		"blown": {flames: flames.gravity, sparks: sparks.gravity, smoke: smoke.gravity} if model != null else {}}
 	fires.append(fire)
 	return {"model": model, "parts": [flames, sparks, smoke, light], "fire": fire, "flames": flames, "sparks": sparks,
 		"smoke": smoke, "lift": 1.0 if model != null else 0.5}
+
+
+## How much brighter a campfire burns fanned by a full wind (fan_fires).
+const FAN_BRIGHT := 0.3
+## How far a full wind bends a campfire's flames, sparks and smoke downwind, as a pull
+## sideways (the particles' gravity) in world units a second squared.
+const FAN_LEAN := Vector3(5.0, 4.0, 2.5)
+
+
+## Campfires under the open sky in a wind of `wind` (Clock.storm_wind) blowing to `dir`
+## (Clock.wind_dir): from Body.WIND_FELT on their flames, sparks and smoke lean downwind
+## and they burn brighter (fire_energy), fully at Body.WIND_FULL; a hearth's (a
+## fireplace, a furnace) and one under a roof stand still. The server burns them faster
+## then (Placed.step).
+func fan_fires(dir: Vector2, wind: float) -> void:
+	var k := clampf((wind - Body.WIND_FELT) / (Body.WIND_FULL - Body.WIND_FELT), 0.0, 1.0)
+	for f: Dictionary in fires:
+		var blown: Dictionary = f.get("blown", {})
+		if blown.is_empty():
+			continue
+		var fan := 0.0 if roofed(f.at) else k
+		if fan == f.fan:
+			continue
+		f.fan = fan
+		var lean := [FAN_LEAN.x, FAN_LEAN.y, FAN_LEAN.z]
+		var i := 0
+		for p: CPUParticles3D in blown:
+			if is_instance_valid(p):
+				p.gravity = blown[p] + Vector3(dir.x, 0.0, dir.y) * lean[i] * fan
+			i += 1
 
 
 ## How strongly campfire `rec` (see add_campfire) burns, from what it has left to burn
@@ -352,7 +385,7 @@ func heat_map(size: int) -> ImageTexture:
 ## (`base`), brighter the darker round it (Sky.lamp_gain), less with a shadow
 ## (shadow_energy).
 func fire_energy(f: Dictionary, sky) -> float:
-	return f.base * sky.lamp_gain(f.at.y + 0.6, roofed(f.at), DAY_LAMP) \
+	return f.base * (1.0 + FAN_BRIGHT * f.get("fan", 0.0)) * sky.lamp_gain(f.at.y + 0.6, roofed(f.at), DAY_LAMP) \
 			* (shadow_energy if f.light.shadow_enabled else 1.0)
 
 

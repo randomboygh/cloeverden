@@ -211,6 +211,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	_blow(leaves, dir, 1.0, -0.4)
 	_blow(pollen, dir, 1.0, 0.2)
 	_place_fireflies(view, ground)
+	fan_fires(dir, wind)
 	for i in range(_burst_wait.size() - 1, -1, -1):
 		var b: Array = _burst_wait[i]
 		b[0] -= delta

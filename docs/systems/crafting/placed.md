@@ -26,7 +26,10 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   bloomery — burns only `hot` fuel, charcoal, `Items.feeds`, any while no loaded item is hot), `step(delta, rain)` in the session's
   step burns it and puts out a burnt-down one (the signal `burnt_down`: the session's `WorldActions.leave_ashes` drops the fire item's `ashes` on the cell south of it, ash for the grey dye; a fire put out by rain or a hand leaves none), and under the open sky (`WorldData.roof_level`) — after
   `RAIN_OUT` seconds of a downpour or storm (`RAIN_HEAVY`, the count `wet`); an extinguished one keeps the
-  remainder. The copies learn the remainder by the signal `fuel_changed` (the request `prop_fire` with `true`
+  remainder. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
+  fully at `Body.WIND_FULL`) burns up to `WIND_BURN` faster and a downpour wets it up to `WIND_WET` faster (a hearth
+  keeps the wind off); the client leans its flames, sparks and smoke downwind and brightens it
+  (`Effects.fan_fires`, `FAN_LEAN`, `FAN_BRIGHT`). The copies learn the remainder by the signal `fuel_changed` (the request `prop_fire` with `true`
   lights or adds, the event `prop_fuel` once per `FUEL_TELL` seconds of burning). A tap on a campfire opens it
   as a station; how much is left is seen by the fire itself: `Effects.fire_strength` by `fuel_share` (by the
   root of the share: one just lit is already lively) — a full one burns wide, high and very bright, with
