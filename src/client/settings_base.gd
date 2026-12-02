@@ -354,11 +354,12 @@ var free_view := false
 ## Playtest switch: the first-person view, turned by swipes (CameraRig.first_person,
 ## LookSwipe). Not saved.
 var first_person := false
-## Playtest switch: the sun's shadows while the view turns (Sky.view_turning): 0 as they are,
-## 1 the sun held where it was aimed till the view stops, 2 none till it stops, 3 as they are
-## but each frame waits for the video card meanwhile; a test of the world's flicker on camera
-## turns in the Android app (2026-12-02). Not saved.
-var turn_shadows := 0
+## Playtest switch «Проверка мерцания», a test of the world's flicker on camera turns in the
+## Android app (Vulkan, Adreno 840, 2026-12-02): 0 as it is, 1 the sun's shadows hidden while
+## the view turns (Sky.view_turning), 2 the shaders drawn without their stencil marks
+## (RenderToggles.set_stencil), 3 the sun's shadow map in 32 bits (Sky.deep_shadow_map).
+## Not saved.
+var flicker_test := 0
 ## Playtest switch: weight past the bag's limit does not slow the character, stop
 ## their jumps or their recovery (Inventory.heavy off). Not saved.
 var no_overload := false

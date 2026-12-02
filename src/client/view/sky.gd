@@ -95,20 +95,12 @@ var sun: DirectionalLight3D
 var sun_steps := SUN_STEPS
 ## What the sun was last aimed by (_aim_sun): its azimuth and elevation and the view's axes.
 var _aimed: Array = []
-## The test setting «Тени при повороте» (Settings.turn_shadows, view_turning): the sun's aim
-## held while the view turns (1), its shadows off meanwhile (2), and whether they were on.
-var _aim_held := false
+## The test setting «Проверка мерцания» (Settings.flicker_test, view_turning): the sun's
+## shadows off while the view turns (1), and whether they were on.
 var _shadows_hidden := false
 var _shadows_back := false
-## Frames after the view stops that the sun stays held or its shadows hidden (view_turning).
+## Frames after the view stops that the sun's shadows stay hidden (view_turning).
 const TURN_SETTLE := 4
-## «Ждать видеокарту» (3, _wait_gpu): a few bytes of the video card read back in each frame
-## the view turns, which waits till the card has drawn every frame before; the frames that
-## waited in this turn and how long (logged when it settles).
-var _wait_buffer := RID()
-var _waits := 0
-var _waited_usec := 0
-var _waited_most := 0
 var env: Environment
 
 ## Brightness of a lightning flash, 0 most of the time.
@@ -188,6 +180,9 @@ const SOFT_MARGIN := 0.05
 ## SOFT_SIDE it is drawn now under clouds (2 or 4; 1: the settings' own).
 var shadow_map := 2048
 var shadow_soft := 1
+## The map's depth in 32-bit floats, not the engine's default 16 bits: «Карта теней 32 бита» of the
+## test setting «Проверка мерцания» (Settings.flicker_test).
+var deep_shadow_map := false
 
 
 ## Where the first-person view's fog begins and is whole, in world units (see
@@ -231,9 +226,11 @@ func build(parent: Node3D) -> void:
 	parent.add_child(sun)
 
 
-## Draws the sun's shadows on a map of side `side` (Settings.SHADOW_MAPS), coarser under thick clouds.
-func set_shadow_map(side: int) -> void:
+## Draws the sun's shadows on a map of side `side` (Settings.SHADOW_MAPS), coarser under thick clouds,
+## its depth in 32 bits if `deep` (see deep_shadow_map).
+func set_shadow_map(side: int, deep := false) -> void:
 	shadow_map = side
+	deep_shadow_map = deep
 	_draw_shadow_map()
 
 
@@ -255,8 +252,8 @@ func _soften_shadows(overcast: float) -> void:
 
 func _draw_shadow_map() -> void:
 	var side := shadow_map if shadow_soft == 1 else mini(shadow_map, SOFT_SIDE / shadow_soft)
-	# Sixteen-bit depth, as the engine's own default map.
-	RenderingServer.directional_shadow_atlas_set_size(side, true)
+	# Sixteen-bit depth, as the engine's own default map (unless deep_shadow_map).
+	RenderingServer.directional_shadow_atlas_set_size(side, not deep_shadow_map)
 
 
 ## Draws the sky of the clock now, `delta` seconds after the last frame.
@@ -408,8 +405,6 @@ func _sea_bright(y: float) -> float:
 ## Points the sun (or the moon) from `azimuth` degrees (0 = south, negative = east)
 ## at `elevation` degrees above the horizon.
 func _aim_sun(azimuth: float, elevation: float) -> void:
-	if _aim_held and not _aimed.is_empty():
-		return
 	# The sun moves in steps and the view turns now and then: aimed only when either
 	# changed (each frame it was 0.03 ms of the code on a PC, ~0.2 ms in a phone's browser).
 	var aim := [azimuth, elevation, PixelView.up, PixelView.right, PixelView.squash, PixelView.slope]
@@ -436,24 +431,14 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 
 
 ## The view turned or tilted `still_frames` frames ago (CameraRig._count_still, 0: in this
-## frame). The test setting «Тени при повороте» (Settings.turn_shadows), a test of the world's
+## frame). The test setting «Проверка мерцания» (Settings.flicker_test), a test of the world's
 ## flicker on camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02: gone with the
-## sun's shadows off, not with the sun held): 1 holds the sun where it was aimed (_aim_sun),
-## 2 turns its shadows off and 3 makes each frame wait for the video card (_wait_gpu) while
-## the view turns and TURN_SETTLE frames after, then they are as they were.
+## sun's shadows off), «Прятать тени при повороте» (1): the sun's shadows off while the view
+## turns and TURN_SETTLE frames after, then as they were.
 func view_turning(still_frames: int) -> void:
-	var mode: int = game.settings.turn_shadows if game != null and game.settings != null else 0
-	var turning := still_frames < TURN_SETTLE
-	_aim_held = mode == 1 and turning
-	if mode == 3 and turning:
-		RenderingServer.call_on_render_thread(_wait_gpu)
-	elif _waits > 0:
-		Journal.info("perf", "turn waited for the GPU: %d frames, %.1f ms a frame, %.1f ms at most" % [
-			_waits, _waited_usec / 1000.0 / _waits, _waited_most / 1000.0])
-		_waits = 0
-		_waited_usec = 0
-		_waited_most = 0
-	if mode == 2 and turning:
+	var hide: bool = game != null and game.settings != null and game.settings.flicker_test == 1 \
+		and still_frames < TURN_SETTLE
+	if hide:
 		_shadows_hidden = true
 		if sun.shadow_enabled:
 			# sun_shadowed stays (see _update_light): the light keeps its look.
@@ -464,30 +449,6 @@ func view_turning(still_frames: int) -> void:
 		if _shadows_back and not sun.shadow_enabled:
 			sun.shadow_enabled = true
 		_shadows_back = false
-
-
-## Reads a few bytes of the video card back (the Vulkan renderer only, none on the web or the
-## PC, which draw with OpenGL): RenderingDevice.buffer_get_data waits till the card has done
-## every frame sent, so the next frame's data is sent only after the last frame is drawn.
-func _wait_gpu() -> void:
-	var rd := RenderingServer.get_rendering_device()
-	if rd == null:
-		return
-	if not _wait_buffer.is_valid():
-		_wait_buffer = rd.storage_buffer_create(16)
-	var start := Time.get_ticks_usec()
-	rd.buffer_get_data(_wait_buffer, 0, 4)
-	var took := Time.get_ticks_usec() - start
-	_waits += 1
-	_waited_usec += took
-	_waited_most = maxi(_waited_most, took)
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _wait_buffer.is_valid():
-		var rd := RenderingServer.get_rendering_device()
-		if rd != null:
-			rd.free_rid(_wait_buffer)
 
 
 ## Keeps light_side, the eighth of the sky the light is in, until it is well into the

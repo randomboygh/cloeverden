@@ -17,6 +17,7 @@ const SkyScript := preload("res://src/client/view/sky.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+const RenderToggles := preload("res://src/client/view/render_toggles.gd")
 
 
 ## Settings that keep values alone, for AutoQuality.
@@ -62,7 +63,7 @@ class FakeLand:
 
 ## The settings and the game the sun's shadows on a turn ask (Sky.view_turning).
 class FakeTurnSettings:
-	var turn_shadows := 2
+	var flicker_test := 1
 
 
 class FakeTurnGame:
@@ -88,6 +89,7 @@ func run() -> void:
 	_test_own_balloon()
 	_test_global_textures()
 	_test_turn_shadows()
+	_test_stencil_strip()
 
 
 func _test_pixel_view() -> void:
@@ -546,10 +548,9 @@ func _test_global_textures() -> void:
 		"and goes %d scenes later" % (PixelTextures.HOLD_SCENES + 1))
 
 
-## The test setting «Тени при повороте» (Sky.view_turning): «Прятать» turns the sun's shadows
-## off while the view turns and TURN_SETTLE frames after, then back as they were; «Солнце
-## стоит» holds the sun's aim meanwhile; «Ждать видеокарту» leaves both (it waits for the
-## video card, which a headless run has none of).
+## The test setting «Проверка мерцания» (Sky.view_turning): «Прятать тени при повороте» turns
+## the sun's shadows off while the view turns and TURN_SETTLE frames after, then back as they
+## were; its other choices (no stencil, a 32-bit shadow map) leave them.
 func _test_turn_shadows() -> void:
 	var g := FakeTurnGame.new()
 	var sky = SkyScript.new(g)
@@ -565,16 +566,40 @@ func _test_turn_shadows() -> void:
 	sky.view_turning(0)
 	sky.view_turning(SkyScript.TURN_SETTLE)
 	_check(not sky.sun.shadow_enabled, "shadows off in the settings stay off after a turn")
-	g.settings.turn_shadows = 1
-	sky.view_turning(0)
-	_check(sky._aim_held, "sun held: the sun keeps its aim while the view turns")
-	sky.view_turning(SkyScript.TURN_SETTLE)
-	_check(not sky._aim_held, "sun held: aimed again once the view has stopped")
-	g.settings.turn_shadows = 3
-	sky.sun.shadow_enabled = true
-	sky.view_turning(0)
-	_check(sky.sun.shadow_enabled and not sky._aim_held, "wait for the GPU: the shadows and the aim stay")
-	_check(sky._waits == 0, "wait for the GPU: nothing to wait for without a RenderingDevice")
-	sky.view_turning(SkyScript.TURN_SETTLE)
+	for test in [2, 3]:
+		g.settings.flicker_test = test
+		sky.sun.shadow_enabled = true
+		sky.view_turning(0)
+		_check(sky.sun.shadow_enabled, "flicker test %d: the shadows stay while the view turns" % test)
+		sky.view_turning(SkyScript.TURN_SETTLE)
 	sky.sun.free()
 	RenderingServer.global_shader_parameter_set("sun_shadowed", 1.0)
+
+
+## «Без трафарета» of the flicker test (RenderToggles.set_stencil): every shader the world is
+## drawn with, a next pass's too, loses its stencil_mode lines, and gets them back.
+func _test_stencil_strip() -> void:
+	var game := Node.new()
+	var box := MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	var code := "shader_type spatial;\nstencil_mode write, compare_always, 1;\nvoid fragment() { ALBEDO = vec3(1.0); }\n"
+	var next_code := "shader_type spatial;\nrender_mode unshaded;\nstencil_mode read, compare_greater, 2;\n" \
+		+ "void fragment() { ALBEDO = vec3(0.0); ALPHA = 0.5; }\n"
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = code
+	var next := ShaderMaterial.new()
+	next.shader = Shader.new()
+	next.shader.code = next_code
+	mat.next_pass = next
+	box.material_override = mat
+	game.add_child(box)
+	var toggles = RenderToggles.new(game)
+	toggles.set_stencil(false)
+	_check(not mat.shader.code.contains("stencil_mode") and not next.shader.code.contains("stencil_mode"),
+		"no stencil: the stencil lines are gone, a next pass's too")
+	_check(mat.shader.code.contains("void fragment()"), "no stencil: the rest of the code stays")
+	toggles.set_stencil(true)
+	_check(mat.shader.code == code and next.shader.code == next_code, "the stencil lines are back")
+	toggles.free()
+	game.free()
