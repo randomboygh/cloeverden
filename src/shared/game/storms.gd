@@ -3,9 +3,12 @@ extends RefCounted
 ## it breaks branches off the trees, which lie on the ground under them, a little
 ## downwind, and knocks the ripe berries off the bushes. A tree gives no more branches
 ## than its hands can break off in a year, so after a storm the forest has firewood
-## lying about. The rules of each are WorldActions (blow_branch, blow_berries); this
-## picks which, one chunk of those around one of the places a tick (the players, each in
-## turn), so a storm costs the same little every frame. The autumn wind's leaf fall is
+## lying about. Now and then a storm fells an old tree, the thickest of its kind: it
+## falls downwind as one felled by an axe, leaving its stump, its logs and branches
+## lying (never on claimed land). The rules of each are WorldActions (blow_branch,
+## blow_berries, blow_down); this picks which, one chunk of those around one of the
+## places a tick (the players, each in turn), so a storm costs the same little every
+## frame. The autumn wind's leaf fall is
 ## the Clock's (leaf_fall).
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -21,10 +24,18 @@ const FULL := 2.5
 ## In a full wind, how often a day a tree loses a branch and a ripe bush its berries.
 const BRANCH_RATE := 4.0
 const BERRY_RATE := 3.0
+## How often a day an old tree falls in a full wind; a weaker wind fells by the square
+## of its share (a gale hardly ever), so a storm day fells about one of the couple of
+## hundred old trees round a player in a forest (a thunderstorm is a little over half a
+## full wind, so fells about a third of that).
+const FELL_RATE := 0.015
 ## A broken branch lands this many cells from the trunk at most, and this much downwind.
 const BRANCH_SPREAD := 3.5
 const DOWNWIND := 1.0
 const Dice := preload("res://src/shared/game/dice.gd")
+const Trees := preload("res://src/shared/content/trees.gd")
+const Growth := preload("res://src/shared/world/growth.gd")
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 
 var world
 var clock
@@ -81,6 +92,8 @@ func step_around(delta: float, around: Array) -> void:
 	for col: Vector2i in world.tree_chunks.get(key, {}).keys():
 		if rng.randf() < BRANCH_RATE * days:
 			_break_branch(col, dir)
+		elif rng.randf() < FELL_RATE * days * wind:
+			_blow_down(col, dir)
 	for cell: Vector3i in world.bushes_in(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT):
 		if rng.randf() < BERRY_RATE * days:
 			actions.blow_berries(cell)
@@ -101,3 +114,27 @@ func _break_branch(col: Vector2i, dir: Vector2) -> void:
 	if y <= 0:
 		return
 	actions.blow_branch(col, Vector3(x, y, z) * CELL, rng.randf() * TAU)
+
+
+## Fells the tree in `col` downwind of `dir` when it is an old one standing (old_tree)
+## off claimed land.
+func _blow_down(col: Vector2i, dir: Vector2) -> void:
+	var foot := []
+	if not old_tree(world, col, foot):
+		return
+	var t = actions.get("territory")
+	if t != null and not t.claim_at(Vector3i(col.x, foot[0], col.y)).is_empty():
+		return
+	actions.blow_down(col, dir)
+
+
+## Whether the tree in column `col` of world `w` stands old enough for the wind to fell it:
+## of the largest size of its species' looks (TreeLooks, size by size, a variant each in
+## turn), its foot's level in `foot`.
+static func old_tree(w, col: Vector2i, foot: Array = []) -> bool:
+	var look := Growth.standing_look(w, col, foot)
+	if look < 0:
+		return false
+	var p: Dictionary = Trees.SPECIES[w.trees[col]].pictures
+	var variants: int = p.get("variants", TreeLooks.VARIANTS)
+	return look / variants >= p.looks.size() / variants - 1

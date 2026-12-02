@@ -16,6 +16,8 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
+const Storms := preload("res://src/shared/game/storms.gd")
+const Felling := preload("res://src/shared/game/felling.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -122,9 +124,21 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 		return
 	if _falling.size() >= FALLS:
 		_end_fall(0)
+	var struck := _struck.has(col)
 	var from: Vector3 = _struck.get(col, game.player.position if game.get("player") != null else foot)
 	_struck.erase(col)
 	var way := Vector2(foot.x - from.x, foot.z - from.z)
+	# A tree no one struck here falls in a storm downwind (Storms.blow_down), as its fallen
+	# trunk beside it lies, which shows once it lands (TreeVolumes.unlanded).
+	if not struck and game.get("clock") != null and game.clock.storm_wind >= Storms.GALE:
+		way = game.clock.wind_dir()
+		var piece := _fallen_by(col, way)
+		if piece != col:
+			way = Growth.piece_dir(piece)
+			TreeVolumes.unlanded[piece] = col
+			# Its chunk may have been drawn with it already (the next chunk over).
+			if WorldData.chunk_key(piece.x, piece.y) != WorldData.chunk_key(col.x, col.y) and game.get("chunks") != null:
+				game.chunks.repaint_trees(WorldData.chunk_key(piece.x, piece.y))
 	if way.length() < 0.01:
 		way = Vector2.from_angle(float(hash(col) % 628) / 100.0)
 	var st := TreeVolumes.stump_at(game.world, col)
@@ -149,6 +163,22 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 	_falling.append([node, foot, way.normalized(), 0.0, false, col, cut])
 
 
+## The column of the fallen trunk a storm laid beside the stump in `col`, downwind `way`
+## (Felling.fallen_spot), `col` itself when there is none.
+func _fallen_by(col: Vector2i, way: Vector2) -> Vector2i:
+	var best := col
+	var best_d := INF
+	var near := Felling.FALLEN_NEAR
+	for dz in range(-near, near + 1):
+		for dx in range(-near, near + 1):
+			var c := col + Vector2i(dx, dz)
+			if c != col and Vector2(dx, dz).dot(way) > 0.0 and Growth.piece_look(game.world, c) == Growth.PIECE_FALLEN \
+					and Vector2(dx, dz).length() < best_d:
+				best = c
+				best_d = Vector2(dx, dz).length()
+	return best
+
+
 ## The fall's turn (radians) and fade (0..1) `t` seconds after it began.
 static func fall_at(t: float) -> Vector2:
 	if t < FALL_TIME:
@@ -165,7 +195,7 @@ func _end_fall(i: int) -> void:
 	f[0].queue_free()
 	_falling.remove_at(i)
 	if not f[4]:
-		_landed()
+		_landed(f[5])
 
 
 ## Whether what lies in chunk `key` waits for a tree falling there to land (Props.show_drops):
@@ -179,8 +209,14 @@ func landing(key: Vector2i) -> bool:
 	return false
 
 
-## A falling tree hit the ground: what waited for it is drawn.
-func _landed() -> void:
+## The tree that stood in `col` hit the ground: what waited for it is drawn (the things
+## it leaves, its fallen trunk).
+func _landed(col: Vector2i) -> void:
+	for piece: Vector2i in TreeVolumes.unlanded.keys():
+		if TreeVolumes.unlanded[piece] == col:
+			TreeVolumes.unlanded.erase(piece)
+			if game.get("chunks") != null:
+				game.chunks.repaint_trees(WorldData.chunk_key(piece.x, piece.y))
 	if game.get("props") != null:
 		game.props.drops_rebuilt()
 
@@ -198,7 +234,7 @@ func _process_falls(delta: float) -> void:
 			_end_fall(i)
 		elif _falling[i][3] >= FALL_TIME and not _falling[i][4]:
 			_falling[i][4] = true
-			_landed()
+			_landed(_falling[i][5])
 	for i in _falling.size():
 		var f: Array = _falling[i]
 		var at := fall_at(f[3])

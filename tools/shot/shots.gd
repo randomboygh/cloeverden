@@ -294,6 +294,12 @@ const SHOTS := {
 		"frames_every": 24, "frames_ms": 250},
 	"wind-grass-storm": {"time": 0.42, "season": 1, "find": "meadow", "weather": "clear", "gust": 2.0, "wind": 0.6,
 		"frames_every": 24, "frames_ms": 250},
+	# A storm blows the clearing's two trees over downwind (WorldActions.blow_down): frames of
+	# the fall 0.2 s apart, then the fallen trunks by their stumps. Wind to the east, then to the south.
+	"storm-fell-e": {"time": 0.42, "season": 1, "clearing": true, "weather": "clear", "gust": 2.0, "wind": 0.0,
+		"blow_down": 2, "fell_after": 8, "hide": ["chunks: grass", "player"], "xray": false},
+	"storm-fell-s": {"time": 0.42, "season": 1, "clearing": true, "weather": "clear", "gust": 2.0, "wind": PI / 2,
+		"blow_down": 2, "fell_after": 8, "hide": ["chunks: grass", "player"], "xray": false},
 	"litter-autumn": {"time": 0.42, "season": 2, "forest": true, "leaf_fall": 1.0},
 	"cave": {"time": 0.45, "season": 1, "cut": -4},
 	"underground": {"time": 0.45, "season": 1, "underground": true},
