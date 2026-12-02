@@ -216,6 +216,7 @@ func _test_mountains() -> void:
 	_check(w.peak_snow(w.sea_level + WorldData.SNOW_LINE + 2, peak.x, peak.y) == 1.0 and w.peak_snow(w.sea_level + 10, peak.x, peak.y) == 0.0
 		and top.frost[32 * 64 + 32] == 255, "snow lies all year above the snow line only")
 	_test_snowless_desert()
+	_test_hillsides()
 	# A waterfall: river water beside air over water two levels or more below, the
 	# same whichever order its chunks are made in, and nothing leaks.
 	var fall := gen.find_place("waterfall", near)
@@ -1243,6 +1244,38 @@ func _test_snowless_desert() -> void:
 	var y := w.surface_y(-2857, -1815)
 	_check(high > 100 and snowy == 0 and y >= w.sea_level + WorldData.SNOW_LINE and w.peak_snow(y + 1, -2857, -1815) == 0.0,
 		"no snow lies on the hills of a desert over the snow line (%d high, %d snowy)" % [high, snowy])
+
+
+## With the setting hillsides 1 no column of soft dry ground sticks out of a steep hillside
+## a level over its two opposite neighbours (a checkerboard of cubes before: the user's
+## river valley, 2026-12-02); the land only ever goes down, by HILLSIDE_ROUNDS at most.
+func _test_hillsides() -> void:
+	var counts := []
+	var lays := []
+	for on in 2:
+		var gen := WorldGen.new(826736555, 48, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1,
+			"mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": on}, false)
+		var lay := gen.lay_out(-140, -680, 64, 64)
+		lays.append(lay)
+		var out := 0
+		for lz in range(4, 60):
+			for lx in range(4, 60):
+				var j := lz * 64 + lx
+				var c: int = lay.heights[j]
+				var soft: bool = lay.flags[j] & (WorldGen.SHEER_TOP | WorldGen.ENTRANCE) == 0 and Mat.can_slope(lay.tops[j])
+				for dz in range(-1, 2):
+					for dx in range(-1, 2):
+						soft = soft and lay.water[j + dz * 64 + dx] < 0
+				if soft and (lay.heights[j - 1] == c - 1 and lay.heights[j + 1] == c - 1
+						or lay.heights[j - 64] == c - 1 and lay.heights[j + 64] == c - 1):
+					out += 1
+		counts.append(out)
+	var down := true
+	for j in lays[0].heights.size():
+		var d: int = lays[0].heights[j] - lays[1].heights[j]
+		down = down and d >= 0 and d <= WorldGen.HILLSIDE_ROUNDS
+	_check(counts[0] > 20 and counts[1] < counts[0] / 10 and down,
+		"no column sticks out of a hillside with hillsides 1 (%d before, %d after; only lowered: %s)" % [counts[0], counts[1], down])
 
 
 ## The demo world (content/core/demo_world.yaml, DemoLand and its parts) built whole over the

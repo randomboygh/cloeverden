@@ -531,7 +531,7 @@ func _patches_match(w: WorldData, from: Vector2i, to: Vector2i) -> bool:
 	for y in w.size_y:
 		for z in range(from.y, to.y):
 			for x in range(from.x, to.x):
-				if w.slope_mask(x, y, z) == WorldData.FULL or not w.get_cell(x, y + 1, z) in [Mat.AIR, Mat.WATER]:
+				if w.slope_mask(x, y, z) == WorldData.FULL or not w.get_cell(x, y + 1, z) in [Mat.AIR, Mat.WATER, Mat.LEAVES]:
 					continue
 				var i := (y + 1) * dy + (z - from.y + 2) * dz + x - from.x + 2
 				var a: PackedFloat32Array = SlopeMesher.patch(c, sh, i, dy, dz)
@@ -627,8 +627,8 @@ func _ref_deep(w: WorldData, x: int, y: int, z: int) -> int:
 				kk = 3 - kk
 			var nx := x + n.x
 			var nz := z + n.y
-			if w.get_cell(nx, y + 1, nz) in [Mat.AIR, Mat.WATER]:
-				if w.get_cell(nx, y, nz) in [Mat.AIR, Mat.WATER]:
+			if w.get_cell(nx, y + 1, nz) in [Mat.AIR, Mat.WATER, Mat.LEAVES]:
+				if w.get_cell(nx, y, nz) in [Mat.AIR, Mat.WATER, Mat.LEAVES]:
 					# Open further down than the corner: no part in it unless its top is high.
 					lower = lower or _ref_ground(w, nx, y - 1, nz) and _ref_top_slope(w, nx, y - 1, nz) & (1 << kk) != 0
 				else:
@@ -676,14 +676,14 @@ func _ref_top_slope(w: WorldData, x: int, y: int, z: int) -> int:
 
 func _ref_can_slope(w: WorldData, x: int, y: int, z: int) -> bool:
 	return w.in_bounds(x, y, z) and w.chunk_at(x, z).natural[y * WorldData.LAYER + WorldData.col_of(x, z)] == WorldData.WILD \
-		and Mat.can_slope(w.get_cell(x, y, z)) and w.get_cell(x, y + 1, z) in [Mat.AIR, Mat.WATER]
+		and Mat.can_slope(w.get_cell(x, y, z)) and w.get_cell(x, y + 1, z) in [Mat.AIR, Mat.WATER, Mat.LEAVES]
 
 
 func _ref_low(w: WorldData, x: int, y: int, z: int) -> bool:
 	if w.chunk_at(x, z) == null:
 		return false
 	var m := w.get_cell(x, y, z)
-	return (m == Mat.AIR or m == Mat.WATER) and w.get_cell(x, y - 1, z) != Mat.AIR
+	return (m == Mat.AIR or m == Mat.WATER or m == Mat.LEAVES) and not w.get_cell(x, y - 1, z) in [Mat.AIR, Mat.LEAVES]
 
 
 func _ref_ground(w: WorldData, x: int, y: int, z: int) -> bool:

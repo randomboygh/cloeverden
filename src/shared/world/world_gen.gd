@@ -448,6 +448,7 @@ func _terrain_step(job: Job, row: int) -> void:
 			_entrances(job.lay)
 			_fill_pits(job.lay)
 			_banks(job.lay)
+			_hillsides(job.lay)
 		return
 	row -= WINDOW
 	if row == 0:

@@ -28,7 +28,7 @@ same.
   callers preload `land_layout.gd`, `WorldGen` extends it): `land_base.gd` (the settings' tables, the
   constants, the fields, the noises and hashes) ← `land_relief.gd` (`_window`, the lattice, `_relief`, ranges
   and mesas) ← `land_water.gd` (`_water_row`, volcano cones) ← `land_cover.gd` (`_layout_row`, `_cover_row`,
-  ravines, biomes) ← `land_caves.gd` (`_fill_pits`, `_entrances`, `_banks`) ← `land_layout.gd` (`_tunnels`,
+  ravines, biomes) ← `land_caves.gd` (`_fill_pits`, `_entrances`, `_banks`, `_hillsides`) ← `land_layout.gd` (`_tunnels`,
   descents, `lay_out`, `find_place`, `column_color`). The text below names the layout as a whole.
 - `src/shared/world/land_layout.gd` — the layout from noises: slow noises on a lattice through `LATTICE`
   cells, the distances to the shore and a river; each row of a window in two passes, `_water_row` (relief, sea,
@@ -98,6 +98,14 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   river through land more than ten levels over its bed (a range's crest at a river's head, a plateau) runs in a
   canyon instead: its walls stay sheer and the land beyond keeps its height (dug into a valley, it left the
   walls standing as a stone ridge two columns thick).
+- With the setting `hillsides` 1 (new worlds; 0 — old ones) no column of soft dry ground sticks out of a
+  hillside (`_hillsides`, after the banks): one with its two opposite neighbours a level lower (a ridge or a
+  tongue one column wide, a peak), or an outer corner whose high corner has the column across it a level
+  lower, stays a cube under the slope rules ([world-data.md](world-data.md)), and on a steep hillside running on
+  the diagonal many of them made a checkerboard of cubes. Such a column goes down a level, up to
+  `HILLSIDE_ROUNDS` times over the window (lowering one can make its neighbour stick out); not sheer tops,
+  stone, mesas, mires or cave mouths, nor next to water. The window's margin is judged as the window has it, so
+  by a chunk's edge a column may come out a little differently from the next window (a cube left, never a hole).
 - A body walks out of whatever it falls into (it climbs one level, `tools/escape_map.gd` checks a patch):
   ravines (`_ravine`) are `RAVINE_DEPTH` deep on a floor `RAVINE_FLOOR` wide and come up their sides in
   terraces of one level, by the distance from the noise's zero line (`_across`: the noise over its slope); a

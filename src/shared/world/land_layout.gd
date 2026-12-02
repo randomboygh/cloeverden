@@ -478,6 +478,7 @@ func lay_out(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		_entrances(lay)
 		_fill_pits(lay)
 		_banks(lay)
+		_hillsides(lay)
 		_tunnels(lay)
 		if settings.cave_shape >= 2:
 			_grottos(lay)
