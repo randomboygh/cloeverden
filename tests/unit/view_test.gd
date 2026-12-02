@@ -548,7 +548,8 @@ func _test_global_textures() -> void:
 
 ## The test setting «Тени при повороте» (Sky.view_turning): «Прятать» turns the sun's shadows
 ## off while the view turns and TURN_SETTLE frames after, then back as they were; «Солнце
-## стоит» holds the sun's aim meanwhile.
+## стоит» holds the sun's aim meanwhile; «Ждать видеокарту» leaves both (it waits for the
+## video card, which a headless run has none of).
 func _test_turn_shadows() -> void:
 	var g := FakeTurnGame.new()
 	var sky = SkyScript.new(g)
@@ -569,5 +570,11 @@ func _test_turn_shadows() -> void:
 	_check(sky._aim_held, "sun held: the sun keeps its aim while the view turns")
 	sky.view_turning(SkyScript.TURN_SETTLE)
 	_check(not sky._aim_held, "sun held: aimed again once the view has stopped")
+	g.settings.turn_shadows = 3
+	sky.sun.shadow_enabled = true
+	sky.view_turning(0)
+	_check(sky.sun.shadow_enabled and not sky._aim_held, "wait for the GPU: the shadows and the aim stay")
+	_check(sky._waits == 0, "wait for the GPU: nothing to wait for without a RenderingDevice")
+	sky.view_turning(SkyScript.TURN_SETTLE)
 	sky.sun.free()
 	RenderingServer.global_shader_parameter_set("sun_shadowed", 1.0)

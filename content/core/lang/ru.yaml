@@ -2089,6 +2089,7 @@
 "[turn_shadows_keep]": "Как есть"
 "[turn_shadows_hold]": "Солнце стоит"
 "[turn_shadows_hide]": "Прятать"
+"[turn_shadows_wait]": "Ждать видеокарту"
 "[break_down_draw_calls]": "Разобрать вызовы отрисовки"
 "[ui_gallery]": "Витрина интерфейса"
 "[reload_mod_data]": "Перечитать данные модов"
