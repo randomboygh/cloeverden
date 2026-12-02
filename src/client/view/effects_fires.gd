@@ -103,7 +103,8 @@ const SPARK_START := 0.4
 ## (a world point) the fire burns there in a hearth drawn by its owner (a fireplace,
 ## Placed.is_hearth): no stones nor logs of its own, low flames that stay inside, no
 ## smoke (it goes up the chimney).
-func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF) -> Dictionary:
+## `lift` is how high over its flames its light hangs.
+func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, lift := 0.6) -> Dictionary:
 	var model: MeshInstance3D = null
 	var c := corner + Vector3(0.5, 0.15, 0.5)
 	if hearth.is_finite():
@@ -172,8 +173,8 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF) ->
 	light.omni_attenuation = 0.0
 	light.shadow_caster_mask = FIRE_CASTERS
 	add_child(light)
-	anchor(light, c + Vector3(0.0, 0.6, 0.0))
-	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c}
+	anchor(light, c + Vector3(0.0, lift, 0.0))
+	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c, "lift": lift}
 	fires.append(fire)
 	return {"model": model, "parts": [flames, sparks, smoke, light], "fire": fire, "flames": flames, "sparks": sparks,
 		"smoke": smoke, "lift": 1.0 if model != null else 0.5}
@@ -313,7 +314,7 @@ func shift_fire(rec: Dictionary, by: Vector3) -> void:
 	for part: Node in rec.home:
 		if is_instance_valid(part):
 			(part as Node3D).position = rec.home[part] + by
-	move_anchor(rec.fire.light, rec.fire.at + Vector3(0.0, 0.6, 0.0) + by)
+	move_anchor(rec.fire.light, rec.fire.at + Vector3(0.0, rec.fire.get("lift", 0.6), 0.0) + by)
 
 
 ## Takes campfire `rec` (see add_campfire) out of the world.

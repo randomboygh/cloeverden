@@ -450,7 +450,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 ## tests/unit
 
 - `tests/unit/actions_doors_test.gd`: Doors and windows: openings, the best turn, moving openings, a door in a room and only in walls.
-- `tests/unit/actions_placed_test.gd`: Things placed on cells: placing, stairs, lights, stations' flags, recipes' fields, furniture.
+- `tests/unit/actions_placed_test.gd`: Things placed on cells: placing, stairs, furnaces, lights, stations' flags, recipes' fields, furniture.
 - `tests/unit/actions_test.gd`: What the hands do to the world: felling, the action in front and a tap's choice, gathering, digging and building, lava, the start camp, a snowman melting, dye sources.
 - `tests/unit/actions_water_test.gd`: The hands and water: holding water, drinking, the sea's water, bushes by water, the rain catcher and the well.
 - `tests/unit/balance_test.gd`: The limits the game's balance keeps within (docs/balance/GAME_BALANCE_DESIGN.md, section «Автоматические проверки»), read off the data of the mods and the rules' own formulas, so a tool, a tree, a…

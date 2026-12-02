@@ -88,12 +88,27 @@ static func canon_count(id: String, n: int) -> int:
 	return n * int(get_item(now).get("was_count", 1))
 
 
-## The id of the first item in bag `inv` that lights a fire (`fuel`), "" when it has none.
-static func fuel_in(inv) -> String:
+## The id of the first item in bag `inv` that lights fire `fire` (an item id; "" any fire)
+## (see feeds), "" when it has none.
+static func fuel_in(inv, fire := "") -> String:
 	for id in IDS:
-		if BY_ID[id].fuel and inv.count(id) > 0:
+		if feeds(id, fire) and inv.count(id) > 0:
 			return id
 	return ""
+
+
+## True when item `id` is fuel (`fuel`) fire `fire` burns (an item id; "" any fire): a fire
+## with `hot_fuel` (a forge) burns only hot fuel (`hot`: charcoal), any while no loaded
+## item is hot.
+static func feeds(id: String, fire := "") -> bool:
+	if not BY_ID.has(id) or not BY_ID[id].fuel:
+		return false
+	if fire == "" or BY_ID[id].hot or not get_item(fire).get("hot_fuel", false):
+		return true
+	for other in IDS:
+		if BY_ID[other].fuel and BY_ID[other].hot:
+			return false
+	return true
 
 
 static func has(id: String) -> bool:
@@ -378,7 +393,7 @@ static func check() -> PackedStringArray:
 		if place != "" and Mat.index(place) >= 0 and placed_by[Mat.index(place)] != id:
 			out.append("items: `%s` and `%s` both place `%s`" % [placed_by[Mat.index(place)], id, place])
 		if item.prop == "none":
-			for flag: String in ["storage", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start"]:
+			for flag: String in ["storage", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start", "hot_fuel", "flame"]:
 				if item[flag] != Content.schema("items")[flag].default:
 					out.append("items: `%s`.%s: only a thing set down in the world (a `prop`) has it" % [id, flag])
 		for s: String in item.serves:
@@ -388,6 +403,10 @@ static func check() -> PackedStringArray:
 			out.append("items: `%s`.bag_slots: only a bag worn on the back (`wear_on: back`) has slots" % id)
 		if item.warmth > 0.0 and not item.wear_on in ["head", "body", "legs", "feet"]:
 			out.append("items: `%s`.warmth: only clothes (`wear_on` head, body, legs, feet) warm" % id)
+		if item.hot_fuel and not item.fire:
+			out.append("items: `%s`.hot_fuel: only a fire (`fire`) burns fuel" % id)
+		if item.hot and not item.fuel:
+			out.append("items: `%s`.hot: only fuel (`fuel`) is hot" % id)
 		if item.fuel_start > item.fuel_max:
 			out.append("items: `%s`.fuel_start: a fire holds no more than `fuel_max`" % id)
 		if item.light > 0.0 and item.durability > 0:

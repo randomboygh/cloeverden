@@ -11,6 +11,9 @@ const RES := 16
 var voxels := {}
 ## Vector3i -> true for voxels tinted by the season (leaves).
 var foliage := {}
+## Vector3i -> true for voxels that glow while the thing's fire burns (the coals of a forge, the
+## mouth of a kiln): drawn as cold soot while it is out (cold).
+var glowing := {}
 ## Vector3i -> true for voxels whose top is a dark cap of the build mode's cut of the floors
 ## (cut_below): a cross-section, shaded as the walls' caps (ChunkMesher.CAP_SHADE).
 var capped := {}
@@ -18,17 +21,35 @@ var capped := {}
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
 const FOLIAGE_ALPHA := 128
+## In a model's PNG a voxel that glows while its fire burns (glowing) has this alpha.
+const GLOW_ALPHA := 200
+## The colour a glowing voxel takes while its fire is out: cold soot.
+const COLD := Color(0.17, 0.15, 0.14)
 
 
-func set_voxel(p: Vector3i, c: Color, is_foliage := false) -> void:
+func set_voxel(p: Vector3i, c: Color, is_foliage := false, is_glow := false) -> void:
 	voxels[p] = c
 	if is_foliage:
 		foliage[p] = true
+	if is_glow:
+		glowing[p] = true
+
+
+## A copy of the model with its fire out: its glowing voxels cold soot (COLD), a little
+## lighter where they glowed less, so the coals and the mouth still read.
+func cold():
+	var out = new()
+	for p: Vector3i in voxels:
+		var c: Color = voxels[p]
+		if glowing.has(p):
+			c = COLD.lerp(Color(0.3, 0.27, 0.25), clampf(c.get_luminance() - 0.4, 0.0, 0.5))
+		out.set_voxel(p, c, foliage.has(p))
+	return out
 
 
 ## The model in `img`, a row of square slices (the image's height wide), one per level
 ## from the ground up: a pixel is the voxel at its x and z (z down the slice), its
-## colour the voxel's, transparent for none, FOLIAGE_ALPHA for a leaf. `centred` puts the
+## colour the voxel's, transparent for none, FOLIAGE_ALPHA for a leaf, GLOW_ALPHA for a voxel that glows. `centred` puts the
 ## slice's middle at the origin (things lying on the ground); otherwise the slice's
 ## corner is (things placed on cells).
 static func from_image(img: Image, centred: bool):
@@ -44,8 +65,9 @@ static func from_image(img: Image, centred: bool):
 				if c.a == 0.0:
 					continue
 				var leaf := c.a8 <= FOLIAGE_ALPHA
+				var glow := c.a8 == GLOW_ALPHA
 				c.a = 1.0
-				m.set_voxel(Vector3i(x, y, z) - shift, c, leaf)
+				m.set_voxel(Vector3i(x, y, z) - shift, c, leaf, glow)
 	return m
 
 
@@ -72,6 +94,8 @@ func to_image(centred: bool) -> Image:
 		c = Color(clampf(c.r, 0.0, 1.0), clampf(c.g, 0.0, 1.0), clampf(c.b, 0.0, 1.0), 1.0)
 		if foliage.has(p):
 			c.a8 = FOLIAGE_ALPHA
+		elif glowing.has(p):
+			c.a8 = GLOW_ALPHA
 		img.set_pixel(q.y * size + q.x, q.z, c)
 	return img
 

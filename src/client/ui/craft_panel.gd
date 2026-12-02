@@ -696,14 +696,15 @@ func _show_head() -> void:
 	if burns:
 		var left := roundi(float(_station.get("fuel", 0.0))) if _station.lit else 0
 		var room: bool = Items.get_item(_station.item).fuel_max - float(_station.get("fuel", 0.0)) >= Placed.FUEL_ROOM
-		var has := Items.fuel_in(game.character.inventory) != ""
+		var has := Items.fuel_in(game.character.inventory, _station.item) != ""
 		_feed.disabled = not _station.lit or not room or not has
 		_feed.tooltip_text = (Lang.f("[add_fuel_burns_for_more]", [left / 60, left % 60]) if _station.lit else "[the_fire_is_out]") \
 			+ ("" if room or not _station.lit else "[full]") + ("" if has or not _station.lit else "[no_fuel_in_the_bag]")
 		_fuel_bar.queue_redraw()
 	if fire:
 		_fire.icon = UiStyle.icon("put_out" if _station.lit else "light")
-		_fire.tooltip_text = "[put_out_the_fire]" if _station.lit else "[light_it_a_branch_or]"
+		_fire.tooltip_text = "[put_out_the_fire]" if _station.lit else ("[light_it_charcoal]"
+			if Items.get_item(_station.item).get("hot_fuel", false) else "[light_it_a_branch_or]")
 
 
 ## The fire's charge along the bottom of the feed button.

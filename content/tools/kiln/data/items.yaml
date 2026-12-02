@@ -13,3 +13,13 @@
   icon: kiln
   model: kiln
   prop: kiln
+  # It fires on any fuel like a campfire: set down cold, lit and fed, and only while it burns is
+  # anything fired in it (fire, fuel_max, fuel_start 0); a hearth of its own (model), so its fire
+  # burns nobody and once put out it is taken up whole.
+  fire: true
+  scares: 3.0
+  fuel_max: 3600
+  fuel_start: 0
+  # Its flames lick out of its mouth to the south, its light low before it (voxels of its model).
+  flame: [8, 1.2, 15.6]
+  light_lift: 2.0

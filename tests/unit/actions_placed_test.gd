@@ -1,5 +1,7 @@
 extends "res://tests/unit/test_case.gd"
-## Things placed on cells: placing, stairs, lights, stations' flags, recipes' fields, furniture.
+## Things placed on cells: placing, stairs, furnaces, lights, stations' flags, recipes' fields, furniture.
+
+const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 
 
 ## One acting with a body, which walks into doors (Placed.walk_open).
@@ -17,10 +19,49 @@ func run() -> void:
 	_test_placed()
 	_test_stairs_placed()
 	_test_search_reset()
+	_test_furnaces()
 	_test_lights()
 	_test_station_flags()
 	_test_recipe_fields()
 	_test_furniture()
+
+
+## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
+## they make nothing; the kiln is lit for a branch, the forge only for charcoal (hot_fuel); put
+## out it is cold again, and its model's coals with it (VoxelModel.cold).
+func _test_furnaces() -> void:
+	var w := _flat(40)
+	var placed := _placed(w)
+	var who := Who.new()
+	var kiln := placed.put("tools:kiln", Vector3i(10, 1, 10))
+	var forge := placed.put("tools:forge", Vector3i(20, 1, 10))
+	_check(Placed.is_fire(kiln) and Placed.is_hearth(kiln) and not kiln.lit and not forge.lit
+		and not placed.stations_near(Placed.center(kiln), 1.0).has("tools:kiln")
+		and not placed.stations_near(Placed.center(forge), 1.0).has("tools:forge"),
+		"a kiln and a forge are set down cold, and nothing is made at them")
+	who.inventory.add("resources:branch", 2)
+	_check(placed.light(who, kiln) and kiln.lit and placed.stations_near(Placed.center(kiln), 1.0).has("tools:kiln")
+		and is_equal_approx(kiln.fuel, Items.fuel_time("resources:branch")), "the kiln is lit for a branch and fires then")
+	_check(not placed.light(who, forge) and not forge.lit and who.inventory.count("resources:branch") == 1
+		and not Items.feeds("resources:branch", "tools:forge") and Items.feeds("resources:branch", "tools:kiln"),
+		"a forge is not lit for a branch")
+	who.inventory.add("materials:charcoal", 2)
+	_check(Placed.fuel_for(who.inventory) == "resources:branch" and Placed.fuel_for(who.inventory, "tools:forge") == "materials:charcoal",
+		"a campfire takes the branch first, a forge the charcoal")
+	_check(placed.light(who, forge) and forge.lit and placed.stations_near(Placed.center(forge), 1.0).has("tools:forge")
+		and who.inventory.count("materials:charcoal") == 1, "it is lit for charcoal and smelts then")
+	_check(placed.feed(who, forge) and is_equal_approx(forge.fuel, 2.0 * Items.fuel_time("materials:charcoal")),
+		"and is fed charcoal")
+	placed.step(forge.fuel + 1.0)
+	_check(not forge.lit and not kiln.lit and not placed.stations_near(Placed.center(forge), 1.0).has("tools:forge"),
+		"burnt down it is cold again")
+	var m = VoxelProps.prop("forge")
+	var cold = m.cold()
+	var turns_cold: bool = not m.glowing.is_empty() and cold.voxels.size() == m.voxels.size()
+	for p: Vector3i in m.glowing:
+		turns_cold = turns_cold and cold.voxels[p].get_luminance() < 0.35 and m.voxels[p].r > 0.5
+	_check(turns_cold,
+		"the forge's coals glow while it burns and are cold soot when it is out")
 
 
 ## A mode left set by a ghost or move search that died half way (GAME-5) does not reach a real placement.

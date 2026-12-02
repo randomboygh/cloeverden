@@ -8,3 +8,13 @@
   icon: bloomery
   model: bloomery
   prop: bloomery
+  # It burns like a campfire, but only on charcoal (hot_fuel): set down cold, lit and fed, and only
+  # while it burns does a bloom come out of it.
+  fire: true
+  hot_fuel: true
+  scares: 3.0
+  fuel_max: 3600
+  fuel_start: 0
+  # Its flames in its mouth at the front, its light low before it (voxels of its model).
+  flame: [8, 2.5, 13.8]
+  light_lift: 2.0
