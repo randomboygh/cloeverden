@@ -9,10 +9,14 @@ same.
 
 **Files**
 - `src/shared/world/currents.gd` — the rivers' currents (decision 178, answer 5А): `at(x, z)` — cells per
-  second along the river (across the slope the layout's `side`), one way all along it, in the middle `SPEED`,
+  second along the river (across the slope the layout's `side`), downstream, in the middle `SPEED`,
   at the bank the share `AT_BANK`; on a lake, in the sea, outside rivers and in a world with no layout of
   rivers (the test one) — zero; a column is laid out once (`lay_out` of three columns across) and stored.
-  Which way a river runs is found once for the whole river (`_follow`): its middle line (`side` = 0, `_probe`,
+  Where its water steps down a fall or a rapid it runs to the lower water (its level `LEVEL_LOOK` cells up and
+  down the river), else down the mountain it climbs (the layout's `climb`, the levels a river would have
+  climbed there, `RISE_LOOK` cells each way, at least `RISE_MIN` apart): so it never runs up a fall, even on a
+  river that climbs over a ridge and down again. Only where its water lies flat (at the sea's level, on a
+  mountain's top) is the way found once for the whole river (`_follow`): its middle line (`side` = 0, `_probe`,
   layouts of 2×2 columns) is followed both ways `STEP` cells a step, at most `TRACE` steps, through lakes and
   dry gaps under `DRY_GAP` steps, to its ends (`_trace_step`): the sea, where it dries up, or unknown; it runs
   towards the sea, then towards the unknown end, between ends of one kind down from the higher water, else by
