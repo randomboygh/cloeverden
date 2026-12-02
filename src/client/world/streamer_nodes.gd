@@ -240,10 +240,11 @@ func _apply_volumes(key: Vector2i) -> void:
 	if not chunk_nodes.has(key):
 		return
 	var nodes: Array = chunk_nodes[key]
-	var vol := TreeVolumes.build(world, key.x * CHUNK, key.y * CHUNK)
-	for i in [PARTS.size(), PARTS.size() + 1]:
-		nodes[i].mesh = vol
-		_fit_box(nodes[i])
+	# The trees, and their shadow from their looks' lighter copies (TreeVolumes.build_pair).
+	var vol := TreeVolumes.build_pair(world, key.x * CHUNK, key.y * CHUNK)
+	for i in 2:
+		nodes[PARTS.size() + i].mesh = vol[i]
+		_fit_box(nodes[PARTS.size() + i])
 
 
 ## Draws the trees of chunk `key` again (a fallen trunk waited for its tree to land: TreeHits).
