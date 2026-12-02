@@ -5,7 +5,8 @@
 // mushrooms in the shade of the crowns, glowing mushrooms that shine at night with
 // spores rising from them (single texels carried up, see foliage.gd). Tips
 // sway with the wind in whole pixels and bend away from the player; a tall meadow
-// waves as one; where someone walked they lie trodden down a while (trample.gd).
+// waves as one; where someone walked they lie trodden down a while (trample.gd), and in a
+// storm they all lie down along the wind (LAY_FROM).
 // Tufts sink under snow; the ordinary tufts are thinned by the ground
 // patches (see ground_patch), flowers show on the lush patches, reeds stand at the
 // water, and all of them stand up again around fires.
@@ -86,6 +87,13 @@ const float GUST_BEND = 2.0;
 const float GUST_WIND = 1.1;
 const float GUST_MAX = 3.0;
 const float GUST_LIGHT = 0.3;
+// In a storm the plants lie down along the wind as if trodden (trodden): from a wind of
+// LAY_FROM (the length of `wind`, gusts and all), as low as they go at LAY_FULL, LAY_MOST
+// of the way; a gust rolling over lays them lower still, so they rise and fall with it.
+// They stand up again as the wind drops.
+const float LAY_FROM = 1.4;
+const float LAY_FULL = 2.8;
+const float LAY_MOST = 0.5;
 // How hard the gust under the plant blows, 0..1, for the light on its tips.
 varying float gust;
 
@@ -220,6 +228,15 @@ void vertex() {
 	sway *= 1.0 - lying;
 	lean *= 1.0 - lying;
 	gust = g * (1.0 - lying) * min(1.0, tip);
+	// A storm lays them down downwind (LAY_FROM): they still quiver a little.
+	float laid = tip > 0.0 ? smoothstep(LAY_FROM, LAY_FULL, strength) * LAY_MOST * (0.75 + 0.25 * g) : 0.0;
+	if (laid > 0.0) {
+		trod += downwind * laid;
+		lying = min(1.0, length(trod));
+		trod *= lying / max(length(trod), 0.001);
+		sway *= 1.0 - 0.6 * laid;
+		lean *= 1.0 - 0.6 * laid;
+	}
 	float bend = min(tip, 1.5);
 	VERTEX.x += round(sway) / TEXELS * tip + round(trod.x * 5.0) / TEXELS * bend;
 	VERTEX.z += round(trod.y * 5.0) / TEXELS * bend;
