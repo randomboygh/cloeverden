@@ -300,6 +300,13 @@ const SHOTS := {
 		"blow_down": 2, "fell_after": 8, "hide": ["chunks: grass", "player"], "xray": false},
 	"storm-fell-s": {"time": 0.42, "season": 1, "clearing": true, "weather": "clear", "gust": 2.0, "wind": PI / 2,
 		"blow_down": 2, "fell_after": 8, "hide": ["chunks: grass", "player"], "xray": false},
+	# The wind carries seeds east (Storms, WorldActions.blow_seeds): a patch of bare ground
+	# (north) and of grass cut short (south) east of the player, before and after a day of
+	# a full wind.
+	"seeds-before": {"time": 0.42, "season": 1, "find": "meadow", "weather": "clear", "gust": 0.0, "wind": 0.0,
+		"blow_seeds": 0.0},
+	"seeds-after": {"time": 0.42, "season": 1, "find": "meadow", "weather": "clear", "gust": 0.0, "wind": 0.0,
+		"blow_seeds": 1.0},
 	"litter-autumn": {"time": 0.42, "season": 2, "forest": true, "leaf_fall": 1.0},
 	"cave": {"time": 0.45, "season": 1, "cut": -4},
 	"underground": {"time": 0.45, "season": 1, "underground": true},

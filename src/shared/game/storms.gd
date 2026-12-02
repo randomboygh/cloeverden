@@ -5,7 +5,8 @@ extends RefCounted
 ## than its hands can break off in a year, so after a storm the forest has firewood
 ## lying about. Now and then a storm fells an old tree, the thickest of its kind: it
 ## falls downwind as one felled by an axe, leaving its stump, its logs and branches
-## lying (never on claimed land). The rules of each are WorldActions (blow_branch,
+## lying (never on claimed land). And out of winter a wind carries seeds downwind: grass
+## and flowers onto bare ground and cut grass, now and then a tree's seed farther off. The rules of each are WorldActions (blow_branch,
 ## blow_berries, blow_down); this picks which, one chunk of those around one of the
 ## places a tick (the players, each in turn), so a storm costs the same little every
 ## frame. The autumn wind's leaf fall is
@@ -32,6 +33,16 @@ const FELL_RATE := 0.015
 ## A broken branch lands this many cells from the trunk at most, and this much downwind.
 const BRANCH_SPREAD := 3.5
 const DOWNWIND := 1.0
+## Out of winter a wind from SEED_FROM (fully at FULL) carries seeds (WorldActions.blow_seeds)
+## up to SEED_REACH cells downwind: each column of a chunk gets SEED_RATE tries a day of a
+## full wind, so bare ground and cut grass downwind of a meadow green over in a day or two
+## of strong wind.
+const SEED_FROM := 0.5
+const SEED_RATE := 2.0
+const SEED_REACH := 4
+## And how often a day of a full wind a grown tree's seed is carried off to take root as
+## a sapling downwind, past where its seeds fall by themselves (WorldActions.blow_tree_seed).
+const SAPLING_RATE := 0.01
 const Dice := preload("res://src/shared/game/dice.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -72,7 +83,10 @@ func step_around(delta: float, around: Array) -> void:
 	var waited := _clock
 	_clock = 0.0
 	var wind: float = clampf((clock.storm_wind - GALE) / (FULL - GALE), 0.0, 1.0)
-	if wind <= 0.0 or around.is_empty():
+	var blow: float = clampf((clock.storm_wind - SEED_FROM) / (FULL - SEED_FROM), 0.0, 1.0)
+	if clock.season == clock.WINTER:
+		blow = 0.0
+	if (wind <= 0.0 and blow <= 0.0) or around.is_empty():
 		return
 	var at: Vector3 = around[_who % around.size()]
 	_who = (_who + 1) % around.size()
@@ -87,8 +101,13 @@ func step_around(delta: float, around: Array) -> void:
 	if c == null or not c.final:
 		return
 	# Each chunk comes round once in side * side ticks of its place.
-	var days: float = clock.days(waited * side * side * around.size()) * wind
+	var day_share: float = clock.days(waited * side * side * around.size())
 	var dir: Vector2 = clock.wind_dir()
+	if blow > 0.0:
+		_sow(key, day_share * blow, dir)
+	var days := day_share * wind
+	if days <= 0.0:
+		return
 	for col: Vector2i in world.tree_chunks.get(key, {}).keys():
 		if rng.randf() < BRANCH_RATE * days:
 			_break_branch(col, dir)
@@ -97,6 +116,19 @@ func step_around(delta: float, around: Array) -> void:
 	for cell: Vector3i in world.bushes_in(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT):
 		if rng.randf() < BERRY_RATE * days:
 			actions.blow_berries(cell)
+
+
+## Seeds blown over chunk `key` for `days` of a full wind: as many tries at random columns
+## as SEED_RATE gives, and now and then a tree's seed (SAPLING_RATE).
+func _sow(key: Vector2i, days: float, dir: Vector2) -> void:
+	var tries := SEED_RATE * days * WorldData.CHUNK * WorldData.CHUNK
+	var n := floori(tries) + (1 if rng.randf() < tries - floorf(tries) else 0)
+	for i in n:
+		actions.blow_seeds((key.x << WorldData.SHIFT) + rng.randi_range(0, WorldData.CHUNK - 1),
+			(key.y << WorldData.SHIFT) + rng.randi_range(0, WorldData.CHUNK - 1), dir, SEED_REACH)
+	for col: Vector2i in world.tree_chunks.get(key, {}).keys():
+		if rng.randf() < SAPLING_RATE * days:
+			actions.blow_tree_seed(col, dir, rng)
 
 
 ## Breaks a branch off the tree in `col`, to fall under it downwind of `dir`.
