@@ -390,6 +390,10 @@ func step(job: Job, n: int) -> bool:
 		else:
 			match job.stage:
 				TERRAIN:
+					# Grottos and sinkholes are worked out a square a step before the caves are cut.
+					if job.row == window_noises.size() + 1 + WINDOW and _settle_caves(job.lay):
+						n -= 1
+						continue
 					_terrain_step(job, job.row)
 				PLANTED:
 					_plant(job, job.trees[job.row])
@@ -448,10 +452,13 @@ func _terrain_step(job: Job, row: int) -> void:
 	row -= WINDOW
 	if row == 0:
 		_tunnels(job.lay)
+		if settings.cave_shape >= 2:
+			_grottos(job.lay)
+			_sinkholes(job.lay)
 		return
 	row -= 1
 	if row == 0:
-		if settings.cave_shape == 1:
+		if settings.cave_shape >= 1:
 			_cut_descents(job.lay)
 		return
 	row -= 1
@@ -578,7 +585,7 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 		# Caves stay three cells under dry land away from any water, so they never
 		# leak, and are bigger under a cave mouth. The mouth itself is a gallery cut
 		# into the foot of a wall or a pit from the surface (see _entrances).
-		if settings.cave_shape == 1:
+		if settings.cave_shape >= 1:
 			if height > sea + 2 and wt < 0 and _dry_around(water, j):
 				air_bits |= _halls(cells, col, x_first + lx, z, height, lay, j)
 				if _hall_water != 0:
@@ -587,6 +594,10 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 			# would end in a wall.
 			if wt < 0:
 				air_bits |= _descent_air(cells, col, height, lay.descent[j] - 1)
+			if lay.grotto[j] > 0 and wt < 0 and _dry_around(water, j):
+				# A descent's floor and the rubble beside it stay ground (the way back up).
+				var fl: int = maxi(lay.grotto[j] - 1, maxi(lay.descent[j] - 1, lay.pile[j] - 1))
+				air_bits |= _grotto_air(cells, col, height, fl, lay.vault[j])
 		elif height > sea + 2 and wt < 0 and _dry_around(water, j):
 			if want:
 				var t2 := 2 * (mouth_cave_t if flags[j] & ENTRANCE else cave_t)
@@ -629,6 +640,9 @@ func _halls(cells: PackedByteArray, col: int, x: int, z: int, height: int, lay: 
 		var base := j + dz * WINDOW
 		low = mini(low, mini(heights[base - 1], mini(heights[base], heights[base + 1])))
 	var cap := low - 4
+	# Three cells of rock under a grotto's floor too.
+	if lay.grotto[j] > 0:
+		cap = mini(cap, lay.grotto[j] - 5)
 	var bits := 0
 	var mid := sea - HALL_MID + n_mid.get_noise_2d(x, z) * HALL_WANDER
 	var entrance: bool = lay.flags[j] & ENTRANCE != 0
@@ -736,6 +750,17 @@ func _cave_kind_cells(cells: PackedByteArray, col: int, x: int, z: int, rec: Dic
 	return bits
 
 
+## The air of a grotto or a sinkhole whose floor in this column is `floor_y`, up to its vault
+## `top`, or up to the sky where less than GROTTO_ROOF cells of ground would be left over it.
+func _grotto_air(cells: PackedByteArray, col: int, height: int, floor_y: int, top: int) -> int:
+	var bits := 0
+	var roof := top if height - top >= GROTTO_ROOF else height
+	for yc in range(floor_y + 1, mini(roof, height) + 1):
+		cells[yc * WorldData.LAYER + col] = Mat.AIR
+		bits |= 1 << yc
+	return bits
+
+
 ## The air of a descent whose floor in this column is `way` (see _cut_descents): DESCENT_HEAD
 ## cells over it, up to the sky where little ground would be left over them.
 func _descent_air(cells: PackedByteArray, col: int, height: int, way: int) -> int:
@@ -828,12 +853,18 @@ func _piece_kind(site: Vector2i, b: int) -> int:
 	return -1
 
 
+## Whether column `j` of the layout is cut open to the sky by a grotto (see _grotto_air).
+static func _open_grotto(lay: Dictionary, j: int) -> bool:
+	return lay.grotto[j] > 0 and lay.heights[j] - lay.vault[j] < GROTTO_ROOF
+
+
 ## Whether a tree at column `j` of the layout would find its ground (see _tree_at).
 func _ground_takes(lay: Dictionary, j: int) -> bool:
 	var tops: PackedByteArray = lay.tops
 	var b: int = lay.biome[j]
 	return (tops[j] == Mat.GRASS or tops[j] in Biomes.tree_grounds(b, grounds)) and lay.water[j] < 0 \
-			and lay.flags[j] & (SHEER_TOP | ENTRANCE) == 0 and lay.heights[j] < size_y - 8 and lay.descent[j] <= 0
+			and lay.flags[j] & (SHEER_TOP | ENTRANCE) == 0 and lay.heights[j] < size_y - 8 and lay.descent[j] <= 0 \
+			and not _open_grotto(lay, j)
 
 
 ## Whether the ground a log or a fallen trunk of `kind` at `site` lies on is all at
@@ -912,7 +943,7 @@ func _tree_at(lay: Dictionary, lx: int, lz: int) -> int:
 	var flags: PackedByteArray = lay.flags
 	var b: int = lay.biome[j]
 	if (tops[j] != Mat.GRASS and not tops[j] in Biomes.tree_grounds(b, grounds)) or water[j] >= 0 or flags[j] & (SHEER_TOP | ENTRANCE) or lay.heights[j] >= size_y - 8 \
-			or lay.descent[j] > 0:
+			or lay.descent[j] > 0 or _open_grotto(lay, j):
 		return -1
 	var chance := Biomes.tree_chance(b)
 	var grids: Array = lay.grids

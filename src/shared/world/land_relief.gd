@@ -13,7 +13,8 @@ extends "res://src/shared/world/land_base.gd"
 ## whether a river drops there (1 rapids, 2 a waterfall), and by _entrances and
 ## _tunnels the floor of a cave mouth's gallery and the depth of its pit, by _descents
 ## the floor of a descent into the caves plus one (0 for none) and the top of the
-## rubble round it in the halls it passes plus one.
+## rubble round it in the halls it passes plus one, by _grottos the floor of a grotto
+## plus one (0 for none) and the top of its vault.
 func _window(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 	var count := w * h
 	var lay := {"x0": x0, "z0": z0, "w": w, "h": h, "step": step, "grids": []}
@@ -22,7 +23,7 @@ func _window(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		a.resize(count)
 		lay[k] = a
 	lay.water.fill(-1)
-	for k: String in ["tops", "flags", "biome", "frost", "kind", "feature", "falls", "adit", "pit", "cut", "descent", "pile"]:
+	for k: String in ["tops", "flags", "biome", "frost", "kind", "feature", "falls", "adit", "pit", "cut", "descent", "pile", "grotto", "vault"]:
 		var a := PackedByteArray()
 		a.resize(count)
 		lay[k] = a

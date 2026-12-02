@@ -13,6 +13,7 @@ func run() -> void:
 	_test_mountains()
 	_test_caves()
 	_test_cave_shape()
+	_test_grottos()
 	_test_cave_kinds()
 	_test_landscape()
 	_test_volcanic()
@@ -485,6 +486,49 @@ func _test_cave_shape() -> void:
 				if gen.world.get_cell(x, y, z) != again.world.get_cell(x, y, z):
 					same = false
 	_check(same, "cave shape 1 cuts the same in any order")
+
+
+## Cave shape 2: grottos at the foot of steep slopes, open to the side through a wide mouth
+## into a hall under a roof, and sinkholes in the plains: a body walks out of both, and a
+## chunk cut alone is the same.
+func _test_grottos() -> void:
+	var options := {"caves": 0, "cave_shape": 2, "relief": 1, "climate": 1, "landscape": 1, "shores": 1}
+	var gen := WorldGen.new(20261018, 48, options)
+	var near := Vector2i(gen.spawn_guess.x, gen.spawn_guess.z)
+	for what: String in ["grotto", "sinkhole"]:
+		var at := gen.find_place(what, near)
+		_check(at != near, "a %s lies near the spawn" % what)
+		var key := WorldData.chunk_key(at.x, at.y)
+		gen.generate_area(key - Vector2i(3, 3), key + Vector2i(3, 3))
+		var lay := gen.lay_out(at.x - 24, at.y - 24, 48, 48)
+		var roofed := 0
+		var open := 0
+		for j in 48 * 48:
+			if lay.grotto[j] > 0:
+				var x: int = lay.x0 + j % 48
+				var z: int = lay.z0 + j / 48
+				var top: int = gen.world.surface_y(x, z)
+				if top > lay.vault[j]:
+					roofed += 1
+				else:
+					open += 1
+		_check(roofed > 200 and open > 20, "a %s is a hall under a roof (%d columns) open to the sky (%d)" % [what, roofed, open])
+		var traps := EscapeMap.find(gen, at, 96)
+		_check(traps.trapped == 0, "a body walks out of a %s (%d trapped)" % [what, traps.trapped])
+		var again := WorldGen.new(20261018, 48, options)
+		again.generate_area(key, key + Vector2i(1, 1))
+		var same := true
+		for y in 48:
+			for lz in 16:
+				for lx in 16:
+					var x := key.x * 16 + lx
+					var z := key.y * 16 + lz
+					if gen.world.get_cell(x, y, z) != again.world.get_cell(x, y, z):
+						same = false
+		_check(same, "a %s cuts the same in any order" % what)
+	var old := WorldGen.new(20261018, 48, {"caves": 0, "cave_shape": 1, "relief": 1, "climate": 1, "landscape": 1, "shores": 1})
+	_check(old.find_place("grotto", near) == near and old.find_place("sinkhole", near) == near,
+		"worlds of cave shape 1 have no grottos or sinkholes")
 
 
 ## Relief 1: ranges with gorges, tors, mesas with banded walls and canyons, the same
