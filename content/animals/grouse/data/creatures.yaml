@@ -16,6 +16,7 @@
   human_wariness: 0.8
   active: day
   count: 4
+  brood: 3
   sprite: grouse
   biomes: [biomes:forest, biomes:taiga, biomes:birch_grove, biomes:forest_steppe, biomes:peat_bog]
   frames: 20

@@ -3,7 +3,8 @@
 # mass — kg; diet — plants and/or meat; speed — cells per second; sight — the range
 # of sight in cells; human_wariness — 0..1, from 0.5 a human counts as a threat; fire_wariness —
 # 0..1 (1 by default), from 0.5 the animal keeps away from fire and light (an item's scares);
-# active — day, night or any; count — how many live around players; sprite — the name
+# active — day, night or any; count — how many live around players; brood — young a year for each grown
+# one (how fast a hunted-out district fills again in spring, 1 by default); sprite — the name
 # of the picture: sprites/creatures/<sprite>.png of the mod (or the old drawings in the client code),
 # frames — frames in a row in it (for fliers 0 is sitting, the rest are wing beats).
 # Optional: flies — flies (moves from place to place, lands on the ground and on

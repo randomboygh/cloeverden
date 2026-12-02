@@ -988,6 +988,8 @@
 "[field.creatures.active.about]": "When it is about: day, night, any"
 "[field.creatures.count]": "Count"
 "[field.creatures.count.about]": "How many live in the world"
+"[field.creatures.brood]": "Young a year"
+"[field.creatures.brood.about]": "Young each grown one brings in spring: how fast a hunted-out place fills again"
 "[field.creatures.sprite]": "Sprite"
 "[field.creatures.sprite.about]": "Its picture sheet"
 "[field.creatures.frames]": "Frames"

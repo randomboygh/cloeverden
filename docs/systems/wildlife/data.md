@@ -3,7 +3,7 @@
 Part of [Beasts](../wildlife.md). The kind `creatures` and its fields.
 
 **Data.** The kind `creatures` (`health`, `carcass`, `bite`, `stamina` (seconds of a hard run before it tires, see the rules' page; a wolf 60, a fox 30), `mass`, `diet`, `speed`, `sight`,
-`human_wariness`, `fire_wariness`, `active`, `count`, `sprite`, `frames`, `walk`, `hop`, `attack`, `run`, `hurt`,
+`human_wariness`, `fire_wariness`, `active`, `count`, `brood` (young a year for each grown one: how fast a district hunted short fills again in spring; a rabbit 4, a bear 0.5, default 1), `sprite`, `frames`, `walk`, `hop`, `attack`, `run`, `hurt`,
 `death`, `idle_anim`, `views`,
 `flies`, `swims`, `ashore`, `hops`, `walks`, `after_rain`, `winter` (false: not about in winter, `wanted` 0 then, those about leave out of sight: butterflies, ducks), `flight`, `tints`, `flock`, `roost`, `likes`, `loves` (of those, the ones it goes for first, oftener (`LOVE_CHANCE`) and farther (`LOVE_REACH`), standing on them `LOVE_LINGER` times longer: a rabbit on clover), `biomes`,
 `calls`, `alarm`, taming: `tame_food`, `tame_feeds`, `tend_swing`, `wool`, `wool_days`, `breed_days`, `herd`, `trapped` — a

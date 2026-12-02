@@ -17,6 +17,7 @@
   human_wariness: 0.8
   active: day
   count: 18
+  brood: 3
   sprite: sparrow
   frames: 13
   walk: 4

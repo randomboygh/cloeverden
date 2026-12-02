@@ -16,6 +16,7 @@
   human_wariness: 0.7
   active: day
   count: 6
+  brood: 3
   sprite: duck
   frames: 13
   walk: 4

@@ -20,6 +20,7 @@
   human_wariness: 0.9
   active: day
   count: 14
+  brood: 4
   sprite: rabbit
   frames: 20
   walk: 4

@@ -2,12 +2,13 @@
 
 Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
 
-- `src/shared/game/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife_feed.gd` (the bodies of beasts and who eats them), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
+- `src/shared/game/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_herds.gd` (how many live in each district, see «Numbers by districts» below), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife_feed.gd` (the bodies of beasts and who eats them), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
   `people` — all the players. Beasts belong to the ground: each chunk made to the end (`_made`: the stage
   `SHAPED`) in the square `SPAWN_REACH` of 80 cells around a player gets its own (`_settle_new` once per
   `SETTLE_EVERY` 1 s → `_populate_chunk`, nearest first, at most `SETTLE_MOST` 6 chunks a frame: after a
   teleport or a respawn the rest come in the next frames, not in one long one): of a kind — its `count` × `DENSITY` 0.1 (animals are ten times rarer than the data's counts say; `Wildlife.density`, the tests raise it) per square `ROAM` (`ROAM_CHUNKS` chunks),
-  multiplied by the share of the kind's biomes in the chunk (2×2 points of the layout), the fractional part is
+  multiplied by the share of the kind's biomes in the chunk (2×2 points of the layout) and by the share of the kind
+  about in the chunk's district (`present`, see below), the fractional part is
   rolled; a fish (`under_ice_swimmer`) is not thinned by `DENSITY` (only by `density` as a share of it) and its `count`
   lives on `FISH_WATER_CHUNKS` 16 chunks' worth of water two cells deep (`_water_share`, every second column;
   the sea's water counts `FISH_SEA` 0.2, a chunk with a pond or a river in it at least `FISH_WATER_LEAST`, a whole
@@ -15,7 +16,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   live; with forgotten ground (`Session.DROP`) those that nobody sees leave too (`_leave`), and a chunk made
   again gets them again. The eaten, once per `RESPAWN_EVERY` 15 s, are refilled (`_plan_refill` notes each kind round each player, `_refill_some` does
   `REFILL_MOST` 2 of them a frame; `_refill` does all at once, for the tests): if a kind is
-  fewer than the shares of the chunks around a player give, by more than the slack (`REFILL_SLACK`, at least the kind's flock size) — new ones come
+  fewer than the shares of the chunks around a player give (each times its district's `present`: the killed do not come
+  back), by more than the slack (`REFILL_SLACK`, at least the kind's flock size) — new ones come
   farther than `NEAR` on made ground; if more — the extra invisible ones leave (`_thin`, frogs thin out like
   that after rain); a beast with no viewer (`near` off: not on the screen of any player — the rectangle that
   the client sent with its input, turned with the camera, no more than `NEAR` 28 units in each direction,
@@ -175,3 +177,23 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   circles on the ground — sight (white), «fears people nearer than» (yellow), «growls nearer than» (red). The
   line shader is not warmed up beforehand (debugging). `reread()` — the kinds were reread (hot reload): the
   caches `_seen`, `_caring` anew, beasts of dropped kinds leave.
+
+## Numbers by districts
+
+`wildlife_herds.gd` (decision 47, round 8: no timers; plan/design/creatures-ai.md «Популяции и плотность»). The land is
+cut into districts of `DISTRICT` 256 cells (128 m) each way (`district_of`, `district_of_chunk`); each keeps, by kind, its
+numbers as a share of what its land holds (`numbers`, 1 full; `held` — how many that is, from the shares of its settled
+chunks). Only districts short of full (`herds`) or frightened (`fear`) are kept; every other is full.
+- A beast killed by a person's blow or shot (`hurt` with `by`) takes `1 / held` (at least `LEAST_HELD` 0.5 held) off its
+  district and frightens it by `FEAR_KILL` 0.3; one taken on a line or in a live trap (`take`, a far trap's catch:
+  `lose`) only takes its share off. The beasts' own kills and the tamed are not counted.
+- `present` = numbers × (1 − fear, at most `FEAR_MOST` 0.8): the chunks' animals and the refill come by it, so a
+  district hunted out gets none, and a frightened one fewer (the extra unseen ones leave by `_thin`). A far trap catches
+  by it too (`ActionsTame.far_catch_chance`).
+- `step_herds` (from `update`, at most every `HERDS_EVERY` 0.05 days, one step counting at most `HERDS_MOST` 7 days):
+  what is missing comes in from around, `WANDER_IN` 0.02 of it a day all the year; in spring the young of those left
+  are born, logistic, `brood` (young a year for each grown one, data) / `DAYS_PER_SEASON` a day; a hunter whose prey
+  (`_food_in`: its prey's numbers weighed by how many the district holds of each) is under half leaves, up to
+  `HUNGRY_LEAVE` 0.1 a day; fear fades by `FEAR_FADE` 0.23 a day (half in three days).
+- Saved with the world as `herds` in world.json (`herds_to_dict`, `herds_from_dict`: a row not of its shape is left out).
+  Tests: `tests/unit/wildlife_herds_test.gd`.

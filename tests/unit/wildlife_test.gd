@@ -1176,6 +1176,13 @@ func _test_far_trap(life: Wildlife, actions: WorldActions, trap: Dictionary, who
 	var kind := "animals:rabbit"
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	_check(float(spec.get("trap_days", 0.0)) > 0.0, "a hare has its trap_days")
+	# The hares caught near it so far left their district short (WildlifeHerds): a district
+	# hunted out catches nothing; one full again does.
+	var d: Vector2i = life.district_of(Placed.center(trap))
+	life.herds[d] = {kind: 0.0}
+	_check(actions.far_catch_chance(kind, trap, 30.0) == 0.0, "a far trap where the hares are hunted out catches none")
+	life.herds.clear()
+	life.fear.clear()
 	var traps := {trap.cell: trap}
 	trap.items.add("plants:carrot", 1)
 	actions.people = [who]

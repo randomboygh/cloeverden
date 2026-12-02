@@ -15,6 +15,7 @@
   human_wariness: 0.7
   active: any
   count: 3
+  brood: 2
   sprite: fox
   biomes: [biomes:meadow, biomes:forest, biomes:taiga]
   frames: 20

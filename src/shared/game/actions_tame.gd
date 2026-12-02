@@ -302,6 +302,7 @@ func step_far_traps(traps: Dictionary) -> void:
 		var baits := _trap_baits(e)
 		for kind: String in baits:
 			if _trap_rng.randf() < far_catch_chance(kind, e, days) and _put_in(e, kind):
+				wildlife.lose(kind, PlacedScript.center(e), false)
 				break
 
 
@@ -316,7 +317,8 @@ func trap_far(e: Dictionary) -> bool:
 
 
 ## The chance that an animal of `kind` is caught in far trap `e` over `days` days: none
-## on the ground of a biome it does not live in (any, with no biomes).
+## on the ground of a biome it does not live in (any, with no biomes), less where its
+## district is hunted out (Wildlife.present).
 func far_catch_chance(kind: String, e: Dictionary, days: float) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	var mean: float = float(spec.get("trap_days", 0.0))
@@ -327,7 +329,8 @@ func far_catch_chance(kind: String, e: Dictionary, days: float) -> float:
 		var b := trap_biome(e)
 		if b == BiomesData.NONE or not BiomesData.IDS[b] in biomes:
 			return 0.0
-	return 1.0 - exp(-days / mean)
+	var about: float = wildlife.present(kind, wildlife.district_of(PlacedScript.center(e))) if wildlife != null else 1.0
+	return 1.0 - exp(-days * about / mean)
 
 
 ## The biome under trap `e`, also where its chunk is not kept (a far trap's is mostly

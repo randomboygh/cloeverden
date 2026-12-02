@@ -16,6 +16,7 @@
   human_wariness: 0.4
   active: any
   count: 4
+  brood: 2
   sprite: boar
   biomes: [biomes:forest, biomes:swamp]
   frames: 24

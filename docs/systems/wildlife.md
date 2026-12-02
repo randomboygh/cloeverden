@@ -4,7 +4,8 @@ Status: ACTIVE. A Russian copy: [wildlife_RU.md](wildlife_RU.md).
 
 **Purpose.** The world's animals. A kind sets only properties; who is food and a threat to whom is derived by
 shared rules. Beasts appear around people, roam, graze, rest outside their hours, flee from threats, hunt when
-hungry (a pack together takes bigger prey, a chase tires, a kill leaves a body the hunters and scavengers eat); packs follow a leader, flyers roost in crowns, climbing walkers climb trees, swimmers keep to open
+hungry (a pack together takes bigger prey, a chase tires, a kill leaves a body the hunters and scavengers eat); how many live
+is kept by districts (people's kills leave a district short and frightened, the young come in spring); packs follow a leader, flyers roost in crowns, climbing walkers climb trees, swimmers keep to open
 water, a kind with `biomes` appears only on its own land.
 
 **Where to look.** This page is the overview; the files and the detail are split by topic into `wildlife/`: read
@@ -27,7 +28,7 @@ movement, the server does not know it. The voices are brought by a bundle as rea
 table in `tools/make_sounds.gd`).
 
 **Tests.** `tests/unit/wildlife_test.gd` (`ai_relations`, `wildlife`, `climbers`, `biomes`, `swimmers`,
-`fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_feed_test.gd` (packs, tiring, bodies, scavengers, rot; a pack waits for the ticks of
+`fishing`, `birds`, `shore`, `jostle`, `hunting`, `fire`, `taming`, `attacks`), `tests/unit/wildlife_herds_test.gd` (numbers by districts: kills, catches, fear, spring, hunters leaving, saves), `tests/unit/wildlife_feed_test.gd` (packs, tiring, bodies, scavengers, rot; a pack waits for the ticks of
 thinking, not for the order of random numbers); the drawn ones: `tests/unit/view_creatures_test.gd` (`animal_flinch`,
 `boar_states`: the boar's frames and its body, `fox_states`: the fox's, `grouse_states`: the grouse's wing beats and steps, `deer_states`: the deer's).
 

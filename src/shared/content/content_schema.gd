@@ -321,6 +321,9 @@ const SCHEMAS := {
 		"fire_wariness": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		"active": {"type": "enum", "values": ["day", "night", "any"]},
 		"count": {"type": "int", "min": 0, "default": 0},
+		# Young a year for each grown one: how fast a district hunted short fills again in spring
+		# (WildlifeHerds.step_herds; a rabbit's 4, a bear's 0.5).
+		"brood": {"type": "float", "min": 0.0, "max": 20.0, "default": 1.0},
 		"sprite": {"type": "string", "default": ""},
 		"frames": {"type": "int", "min": 1, "default": 1},
 		# Of the frames after the first, how many are its walk, swim or wing beat (-1: all);
