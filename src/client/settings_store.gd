@@ -58,6 +58,9 @@ func load() -> void:
 	# Before the old slopes became the default, «Новый мир» kept the blocky ones.
 	if not cfg.has_section_key("game", "old_slopes_default"):
 		values.world_slopes = 1
+	# Before grottos and sinkholes, «Новый мир» saved the cave shape without them.
+	if not cfg.has_section_key("game", "grottos_default"):
+		values.world_cave_shape = maxi(int(values.world_cave_shape), 2)
 	# Before «Авто» the graphics were the player's: a preset turns into «Авто», a mix of
 	# their own stays theirs.
 	if not cfg.has_section_key("game", "auto_quality"):
