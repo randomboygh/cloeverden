@@ -1,0 +1,107 @@
+# The world generator's numbers: the noises the land is made of and how high, wide and far its mountains,
+# rivers, lakes, shores and climates run. Every new world is laid out by the record default; a mod changes it
+# by a patch, which then holds only in the worlds made with that mod (they keep it in their set):
+# `- {id: core:default, patch: true, mount_rise: 20.0, noise_hills: [0.01, 4]}`.
+# Changing these numbers here changes every world already made: generation_test pins them.
+# noise_<name>: [frequency, octaves] — how fast the noise changes over the cells (smaller: wider shapes) and
+# how many layers of finer detail it has. size_scale ... biome_scale: one value per level of the world
+# setting (little, usual, much). Field lines in the content editor say what each number does.
+- id: default
+  title: "[core.terrain.default]"
+  description: "[core.terrain.default.about]"
+  noise_land: [0.00028, 4]
+  noise_hills: [0.005, 4]
+  noise_ridges: [0.009, 3]
+  noise_mount: [0.0022, 2]
+  noise_peak: [0.0016, 1]
+  noise_shape: [0.012, 2]
+  noise_cliff: [0.006, 2]
+  noise_plateau: [0.0035, 2]
+  noise_roll: [0.003, 2]
+  noise_steep: [0.045, 2]
+  noise_soil: [0.025, 2]
+  noise_forest: [0.015, 2]
+  noise_gully: [0.01, 1]
+  noise_pools: [0.07, 2]
+  noise_swamp: [0.006, 2]
+  noise_dunes: [0.035, 2]
+  noise_temp: [0.0005, 1]
+  noise_moist: [0.0008, 2]
+  noise_zone: [0.0005, 1]
+  noise_edge: [0.04, 2]
+  noise_flow: [0.0009, 2]
+  noise_river: [0.0018, 2]
+  noise_lake: [0.004, 2]
+  noise_range: [0.003, 1]
+  noise_gorge: [0.005, 2]
+  noise_crag: [0.06, 2]
+  size_scale: [0.4, 1.0, 2.2]
+  water_share: [0.25, 0.4, 0.58]
+  mountains_from: [0.5, 0.3, 0.12]
+  rivers_from: [0.1, -0.1, -0.3]
+  lakes_from: [0.66, 0.55, 0.45]
+  biome_scale: [0.5, 1.0, 2.0]
+  mount_rise: 15.0
+  ridge_rise: 5.0
+  rock_line: 15
+  mount_woods: 7
+  alpine_below: 6
+  snowless_fade: 0.02
+  range_foot: 4.0
+  range_rise: 26.0
+  crag_rise: 3.0
+  low_range_rise: 14.0
+  gorge_floor: 2.0
+  gorge_terraces: 0.7
+  gorge_fade: 60.0
+  gorge_reach: 40.0
+  tor_from: 0.7
+  mesa_from: 0.18
+  mesa_levels: [5.0, 9.0, 12.0, 17.0, 21.0]
+  mesa_hollow_from: 0.15
+  mesa_hollow: 12
+  canyon_step: 3.5
+  butte_from: 0.56
+  dry_warm: 140.0
+  dry_wet: 135.0
+  dry_blend: 10.0
+  ravine_depth: 6
+  ravine_floor: 1.5
+  ravine_terraces: 0.7
+  flat_beach: 28.0
+  shore_low: 1.5
+  shore_fade_from: 70.0
+  shore_fade_to: 140.0
+  shallows_wide: 14.0
+  lake_shore_run: 4.0
+  lake_shore: 16.0
+  pool_shore: 40.0
+  river_mouth: 400.0
+  river_mouth_wide: 900.0
+  river_longer: 2.0
+  river_widest: 4.0
+  river_dry: 0.45
+  river_wet: 0.9
+  river_sink: 1.5
+  river_deep: 4
+  lakes_wider: 2.0
+  wet_fade_wide: 0.02
+  river_climb: 0.85
+  rapid_at: 0.65
+  rapid_boulders: 0.12
+  delta_reach: 160.0
+  delta_spread: 16.0
+  delta_slope: 0.001
+  zone_slower: 2.5
+  zone_spread: 0.18
+  big_biomes: 4.0
+  big_biomes_octaves: 2
+  warp: 220.0
+  warp_freq: 0.004
+  edge_fray: 0.006
+  oasis_flow: 0.25
+  clay_reach: 2.0
+  clay_fray: 3.0
+  clay_soil: 0.1
+  steep_stone: 0.15
+  steep_rock: 0.4

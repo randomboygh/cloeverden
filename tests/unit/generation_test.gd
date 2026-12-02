@@ -9,6 +9,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 
 func run() -> void:
 	_test_golden()
+	_test_terrain()
 	_test_generation()
 	_test_mountains()
 	_test_caves()
@@ -42,6 +43,47 @@ func run() -> void:
 func _test_golden() -> void:
 	_check(hash(Vector3i(3, 4, 5)) == 3974360167 and hash(Vector2i(7, 9)) == 2097619511 and hash([1, "ring"]) == 3188703695,
 		"the engine's hash() of a cell, a column and a list is the one the worlds were made with")
+
+
+## The generator's numbers live in content/core/data/terrain.yaml (Terrain): the land laid out
+## by them is pinned, so an edit of core's record (or of the code reading it) that would change
+## the worlds already made fails here; and a patch of the record reaches a new generator.
+## A failure after an intended change of new worlds only: gate it by a world setting instead.
+const TERRAIN_GOLDEN := ["2edec770912e0424", "79122173a2e85a07"]
+const TERRAIN_CASES := [[42, {}], [826736555, {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 1, "landscape": 1,
+	"slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1}]]
+
+
+func _test_terrain() -> void:
+	for i in TERRAIN_CASES.size():
+		var gen := WorldGen.new(TERRAIN_CASES[i][0], 48, TERRAIN_CASES[i][1])
+		var got := _land_hash(gen)
+		_check(got == TERRAIN_GOLDEN[i], "the land of world %d is laid out as before by the terrain's numbers" % i)
+	var Terrain := load("res://src/shared/content/terrain.gd")
+	var kept: Dictionary = Terrain.TERRAIN.duplicate(true)
+	Terrain.TERRAIN.mount_rise = 25.0
+	Terrain.TERRAIN.noise_hills = [0.01, 3.0]
+	var gen := WorldGen.new(42)
+	_check(gen.mount_rise == 25.0 and is_equal_approx(gen.n_hills.frequency, 0.01) and gen.n_hills.fractal_octaves == 3,
+		"a new generator takes the terrain's numbers and noises")
+	_check(_land_hash(gen) != TERRAIN_GOLDEN[0], "other numbers lay out other land")
+	Terrain.TERRAIN = kept
+
+
+## A hash of what the generator lays out of the land (heights, water, relief, the slow noises),
+## not of what the loaded content puts on it (biomes, plants, materials): a map of the world from
+## afar and three windows of cells.
+func _land_hash(gen: WorldGen) -> String:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	h.update(var_to_bytes([gen.spawn_guess, gen.coast_level]))
+	var windows := [[-2048, -2048, 128, 128, 32], [gen.spawn_guess.x - 40, gen.spawn_guess.z - 40, 80, 80, 1],
+		[700, -1300, 64, 64, 1], [-900, 400, 64, 64, 1]]
+	for w: Array in windows:
+		var lay: Dictionary = gen.lay_out(w[0], w[1], w[2], w[3], w[4])
+		for k: String in ["heights", "water", "flags", "kind", "feature", "falls", "land", "coast", "river", "lake", "climb"]:
+			h.update(var_to_bytes(lay[k]))
+	return h.finish().hex_encode().substr(0, 16)
 
 
 func _test_generation() -> void:
@@ -209,7 +251,7 @@ func _test_mountains() -> void:
 	var bare := 0
 	for j in top.heights.size():
 		highest = maxi(highest, top.heights[j])
-		if top.heights[j] >= gen.sea + WorldGen.ROCK_LINE + 3 and top.water[j] < 0:
+		if top.heights[j] >= gen.sea + gen.rock_line + 3 and top.water[j] < 0:
 			bare += 1 if top.tops[j] in [Mat.SCREE, Mat.STONE] else 0
 	_check(peak != near and highest >= gen.size_y - 8, "high mountains reach near the top of the world (%d)" % highest)
 	_check(bare > 0, "their high slopes are bare scree and stone")
@@ -314,7 +356,7 @@ func _test_caves() -> void:
 
 
 ## Landscape 1 (new worlds): biomes several times wider than before, rivers deeper
-## (to RIVER_DEEP) and wider; a world made before keeps its landscape.
+## (to river_deep) and wider; a world made before keeps its landscape.
 func _test_landscape() -> void:
 	_check(WorldGen.new(20261018).settings.landscape == 0, "a world made before the landscape keeps its own")
 	var old_gen := WorldGen.new(20261018, 48, {"relief": 1, "climate": 1, "cave_shape": 1}, false)
@@ -1330,7 +1372,7 @@ func _test_hillsides() -> void:
 		"no column sticks out of a hillside with hillsides 1 (%d before, %d after; only lowered: %s)" % [counts[0], counts[1], down])
 
 
-## With the setting edges 1 two climate biomes meet in a band of patches (EDGE_FRAY), not on a line: at the edge of a
+## With the setting edges 1 two climate biomes meet in a band of patches (edge_fray), not on a line: at the edge of a
 ## wood and a meadow in the user's world the line between them is much longer, and each biome keeps about its share.
 func _test_edges() -> void:
 	var lines := []

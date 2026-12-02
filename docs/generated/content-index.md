@@ -867,6 +867,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |
 | `tools:swish` | Swing |  |  | `tools/sword` | 0 / 0 | ok |
 
+## terrain (`terrain`, 1)
+
+| Id | Title | Category | Description | Bundle | Links out / in | Check |
+|---|---|---|---|---|---|---|
+| `core:default` | Standard terrain |  | The noises and numbers every world's land is laid out by. | `core` | 0 / 0 | ok |
+
 ## skills (`skills`, 12)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |

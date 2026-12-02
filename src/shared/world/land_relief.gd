@@ -94,7 +94,7 @@ func _lattice_row(lay: Dictionary, lz: int) -> void:
 	var out_side: PackedFloat32Array = lay.side
 	var out_seaward: PackedFloat32Array = lay.seaward
 	var out_lake: PackedFloat32Array = lay.lake
-	var lake_from: float = LAKE_FROM[settings.rivers]
+	var lake_from: float = lakes_from[settings.rivers]
 	var z: int = lay.z0 + lz * step
 	var gz0: int = g[4]
 	var fz := z / float(span) - gz0
@@ -113,13 +113,13 @@ func _lattice_row(lay: Dictionary, lz: int) -> void:
 		var rs := _slope(river, gw, ix, iz, tx, tz, span)
 		var r := Vector2(rs.z, Vector2(rs.x, rs.y).length())
 		# How straight a river here runs towards the coast: its noise slopes across
-		# the land noise's (only wanted near the coast, see DELTA_REACH).
-		if out_coast[j] > 0.0 and out_coast[j] < DELTA_REACH:
+		# the land noise's (only wanted near the coast, see delta_reach).
+		if out_coast[j] > 0.0 and out_coast[j] < delta_reach:
 			out_seaward[j] = absf(cs.x * rs.y - cs.y * rs.x) / maxf(c.y * r.y, 1e-12)
 		out_river[j] = absf(r.x) / maxf(r.y, 1e-6)
 		# Where the noise is nearly flat its distances mean little: a delta's arms
 		# would ring round the spot (see _layout_row).
-		out_side[j] = r.x / r.y if r.y > DELTA_SLOPE else 1e6
+		out_side[j] = r.x / r.y if r.y > delta_slope else 1e6
 		var l := _smooth(lake, gw, ix, iz, tx, tz, span)
 		out_lake[j] = (l.x - lake_from) / maxf(l.y, 1e-6)
 
@@ -174,20 +174,20 @@ func _relief(coast: float, hills: int, ridges: int, mount: int, shape: int, clif
 	coast += (shape - 128) / 128.0 * 6.0
 	var h := hills / 255.0
 	# Where the cliff noise is low the coast is a flat beach: the land stays a level
-	# above the sea for a band of FLAT_BEACH cells, and the sea floor slopes gently.
+	# above the sea for a band of flat_beach cells, and the sea floor slopes gently.
 	var cl := cliff / 127.5 - 1.0
 	var flat := 1.0 - smoothstep(-0.3, -0.05, cl)
 	var level_shores: bool = settings.get("shores", 0) >= 1
-	var inland := clampf((coast - FLAT_BEACH * flat) / 64.0, 0.0, 1.0)
+	var inland := clampf((coast - flat_beach * flat) / 64.0, 0.0, 1.0)
 	# The hills grow in further from the coast than the land rises, and only where
 	# the rolling noise is high: elsewhere the plains lie nearly level.
 	var rolling := 0.2 + 0.8 * smoothstep(-0.05, 0.4, roll / 127.5 - 1.0)
 	var land := sea + 1.0 + inland * (1.0 + h * 7.0 * inland * rolling)
 	if level_shores:
-		# The low land by the coast lies level with the sea (see SHORE_LOW).
-		land = maxf(sea, land - SHORE_LOW * (1.0 - smoothstep(SHORE_FADE_FROM, SHORE_FADE_TO, coast)))
+		# The low land by the coast lies level with the sea (see shore_low).
+		land = maxf(sea, land - shore_low * (1.0 - smoothstep(shore_fade_from, shore_fade_to, coast)))
 	# Off a beach the water stays shallow for a few cells, then deepens slowly.
-	var shallows := SHALLOWS_WIDE if level_shores else 6.0
+	var shallows := shallows_wide if level_shores else 6.0
 	var floor_h := lerpf(sea - 2.0 - minf(5.0, -coast / 8.0), sea - 1.0 - minf(6.0, maxf(0.0, -coast - shallows) / 12.0), flat)
 	var kind := PLAIN
 	var mask := smoothstep(-6.0, 6.0, coast)
@@ -199,7 +199,7 @@ func _relief(coast: float, hills: int, ridges: int, mount: int, shape: int, clif
 		land = maxf(land, sea + 4.0 + h * 3.0)
 		kind = CLIFFS
 	# Mountains inland where the mountain noise is high.
-	var from: float = MOUNTAIN_FROM[settings.mountains]
+	var from: float = mountains_from[settings.mountains]
 	var mountain := smoothstep(from, from + 0.55, mount / 127.5 - 1.0) * smoothstep(24.0, 140.0, coast)
 	var rise := 0.0
 	if settings.relief >= 1:
@@ -209,8 +209,8 @@ func _relief(coast: float, hills: int, ridges: int, mount: int, shape: int, clif
 		var ridge := 1.0 - absf(ridges / 127.5 - 1.0)
 		var tall := 0.4 + 0.6 * smoothstep(-0.3, 0.3, peak / 127.5 - 1.0)
 		# About the mountain to the power 1.8: a gentle foot, steeper higher up.
-		rise = MOUNT_RISE * tall * mountain * mountain * (1.2 - 0.2 * mountain)
-		land += rise + mountain * tall * (RIDGE_RISE * ridge * ridge + h * 3.0)
+		rise = mount_rise * tall * mountain * mountain * (1.2 - 0.2 * mountain)
+		land += rise + mountain * tall * (ridge_rise * ridge * ridge + h * 3.0)
 		if mountain > 0.15:
 			kind = MOUNTAIN
 	# Plateaus rise in terraces four cells apart, with sheer edges.
@@ -233,7 +233,7 @@ func _relief(coast: float, hills: int, ridges: int, mount: int, shape: int, clif
 ## what _layout_row lays on top: GORGE, CANYON_FLOOR, MESA or TOR, else 0.
 func _ranges_and_mesas(land: float, floor_h: float, mask: float, kind: int, coast: float, h: float, mount: int,
 		plateau: int, peak: int, rng: int, gorge: int, crag: int, warm: int, wet: int) -> Array:
-	var from: float = MOUNTAIN_FROM[settings.mountains]
+	var from: float = mountains_from[settings.mountains]
 	var m := mount / 127.5 - 1.0
 	var plat := plateau / 127.5 - 1.0
 	if m <= from - 0.35 and plat <= -0.1:
@@ -243,7 +243,7 @@ func _ranges_and_mesas(land: float, floor_h: float, mask: float, kind: int, coas
 	var c := crag / 127.5 - 1.0
 	# How far into the gorge or canyon line a column is, in hundredths of the noise.
 	var g := absf(gorge / 127.5 - 1.0) * 100.0
-	var dry := smoothstep(-DRY_BLEND, DRY_BLEND, warm - DRY_WARM) * smoothstep(-DRY_BLEND, DRY_BLEND, DRY_WET - wet)
+	var dry := smoothstep(-dry_blend, dry_blend, warm - dry_warm) * smoothstep(-dry_blend, dry_blend, dry_wet - wet)
 	var out := [land, kind, 0.0, 0.0, 0]
 	var ranges := []
 	var mesas := []
@@ -282,34 +282,34 @@ func _ranges(land: float, kind: int, coast: float, h: float, m: float, c: float,
 	var crest := 0.5 * near2 + 0.5 * near2 * near2 * near2
 	if area > 0.0:
 		var tall := 0.45 + 0.55 * smoothstep(-0.3, 0.3, peak / 127.5 - 1.0)
-		rise = (RANGE_FOOT + RANGE_RISE * crest * tall) * area
-		land += rise + (c * CRAG_RISE * crest + h * 2.0) * area
+		rise = (range_foot + range_rise * crest * tall) * area
+		land += rise + (c * crag_rise * crest + h * 2.0) * area
 		mountain = clampf(area * (0.3 + crest), 0.0, 1.0)
 		if area > 0.25 and land > sea + 5.0:
 			kind = MOUNTAIN
 		# A gorge: a narrow cut along the zero line of its noise, down near the foot of
 		# the range, the wall on the noise's low side sheer, the other rising in
-		# terraces of a level (GORGE_TERRACES) to the mountain's side; it grows
-		# shallow towards the range's foot (GORGE_FADE), so its ends are slopes too.
-		if area > 0.35 and g < GORGE_REACH and land > sea + 8.0:
+		# terraces of a level (gorge_terraces) to the mountain's side; it grows
+		# shallow towards the range's foot (gorge_fade), so its ends are slopes too.
+		if area > 0.35 and g < gorge_reach and land > sea + 8.0:
 			var across := _across(n_gorge, _col.x, _col.y)
-			if across > -GORGE_FLOOR:
-				var bottom := sea + 3.0 + area * 3.0 + maxf(0.0, across - GORGE_FLOOR) * GORGE_TERRACES
-				var deep := minf(minf(land - bottom, (area - 0.35) * GORGE_FADE), land - sea - 8.0)
+			if across > -gorge_floor:
+				var bottom := sea + 3.0 + area * 3.0 + maxf(0.0, across - gorge_floor) * gorge_terraces
+				var deep := minf(minf(land - bottom, (area - 0.35) * gorge_fade), land - sea - 8.0)
 				if deep > 0.0:
 					land -= deep
-					if across < GORGE_FLOOR:
+					if across < gorge_floor:
 						cut = GORGE
 	# Where the plateaus were: low ranges of the same crests.
 	var low := smoothstep(0.3, 0.6, plat) * smoothstep(48.0, 120.0, coast)
 	if low > 0.0 and kind != MOUNTAIN:
-		land += low * (3.0 + LOW_RANGE_RISE * crest + c * 2.0 * crest)
+		land += low * (3.0 + low_range_rise * crest + c * 2.0 * crest)
 		if low > 0.5 and land > sea + 8.0:
 			kind = MOUNTAIN
 			mountain = maxf(mountain, low * 0.5)
 	# Stone tors here and there at the feet of the ranges.
-	if kind == PLAIN and cut == 0 and area + low > 0.05 and c > TOR_FROM and coast > 32.0:
-		land += 3.0 + (c - TOR_FROM) * 40.0
+	if kind == PLAIN and cut == 0 and area + low > 0.05 and c > tor_from and coast > 32.0:
+		land += 3.0 + (c - tor_from) * 40.0
 		cut = TOR
 	return [land, kind, rise * 0.5, mountain if kind == MOUNTAIN else 0.0, cut]
 
@@ -319,10 +319,10 @@ func _mesas(land: float, kind: int, coast: float, h: float, m: float, c: float, 
 		from: float) -> Array:
 	var cut := 0
 	# Mesas rise where the plateaus and where the mountains would; ragged at the edges.
-	var near_plateau := plat + c * 0.12 - MESA_FROM
+	var near_plateau := plat + c * 0.12 - mesa_from
 	var p := maxf(near_plateau, smoothstep(from - 0.1, from + 0.5, m) * 0.6 - 0.05)
 	var tier := _mesa_tier(p, h, g)
-	if coast > 48.0 and p > -MESA_HOLLOW_P:
+	if coast > 48.0 and p > -mesa_hollow_from:
 		# A hollow walled round by a higher tier (or the lowland in one ringed by
 		# mesas) is a pit with sheer walls: it rises to the lowest tier round it.
 		var wall := _mesa_wall(tier, from) if tier != -1 else tier
@@ -334,12 +334,12 @@ func _mesas(land: float, kind: int, coast: float, h: float, m: float, c: float, 
 			land = sea + 2.0
 			cut = CANYON_FLOOR
 		else:
-			land = sea + 2.0 + MESA_TIERS[tier]
+			land = sea + 2.0 + mesa_levels[tier]
 			cut = MESA
 		kind = HIGHLAND
-	elif near_plateau > -0.16 and coast > 48.0 and c > BUTTE_FROM:
+	elif near_plateau > -0.16 and coast > 48.0 and c > butte_from:
 		# A butte: a lone pillar beyond the mesas.
-		land = sea + 2.0 + MESA_TIERS[1 if c > BUTTE_FROM + 0.12 else 0]
+		land = sea + 2.0 + mesa_levels[1 if c > butte_from + 0.12 else 0]
 		kind = HIGHLAND
 		cut = MESA
 	return [land, kind, 0.0, 0.0, cut]
@@ -350,27 +350,27 @@ func _mesas(land: float, kind: int, coast: float, h: float, m: float, c: float, 
 func _mesa_tier(p: float, h: float, g: float) -> int:
 	if p <= 0.0:
 		return -2
-	var tier := clampi(int((smoothstep(0.0, 0.57, p) + (h - 0.5) * 0.35) * MESA_TIERS.size()), 0,
-		MESA_TIERS.size() - 1)
+	var tier := clampi(int((smoothstep(0.0, 0.57, p) + (h - 0.5) * 0.35) * mesa_levels.size()), 0,
+		mesa_levels.size() - 1)
 	# A canyon through the mesas: a floor of sand a few cells wide, walls in steps
 	# down from the tier the mesa stands at.
-	if g < CANYON_STEP * MESA_TIERS.size():
-		tier = mini(tier, int(g / CANYON_STEP) - 1)
+	if g < canyon_step * mesa_levels.size():
+		tier = mini(tier, int(g / canyon_step) - 1)
 	return maxi(tier, -1)
 
 
 ## The lowest tier of the walls round the column being laid out (`_col`), whose tier is
-## `tier`, when a higher tier stands every way within MESA_HOLLOW cells of it, else
+## `tier`, when a higher tier stands every way within mesa_hollow cells of it, else
 ## `tier`: eight rays go out from it, two cells a step, until they come to another tier
 ## (a canyon's floor is a way out: it is narrow, and a ray may step over it).
 func _mesa_wall(tier: int, from: float) -> int:
-	var wall := MESA_TIERS.size()
+	var wall := mesa_levels.size()
 	var hx := _col.x >> 1
 	var hz := _col.y >> 1
 	for d: Vector2i in WorldData.AROUND:
 		var met := tier
 		var r := 1
-		while r <= MESA_HOLLOW >> 1 and met == tier:
+		while r <= mesa_hollow >> 1 and met == tier:
 			var key := Vector2i(hx + d.x * r, hz + d.y * r)
 			met = mesa_tiers.get(key, -3)
 			if met == -3:
@@ -397,19 +397,19 @@ func _mesa_tier_at(hx: int, hz: int, from: float) -> int:
 	var m := n_mount.get_noise_2d(x, z)
 	var plat := n_plateau.get_noise_2d(x, z)
 	var c := n_crag.get_noise_2d(x, z)
-	var p := maxf(plat + c * 0.12 - MESA_FROM, smoothstep(from - 0.1, from + 0.5, m) * 0.6 - 0.05)
+	var p := maxf(plat + c * 0.12 - mesa_from, smoothstep(from - 0.1, from + 0.5, m) * 0.6 - 0.05)
 	got = _mesa_tier(p, n_hills.get_noise_2d(x, z) * 0.5 + 0.5, absf(n_gorge.get_noise_2d(x, z)) * 100.0)
 	mesa_tiers[key] = got
 	return got
 
 
 ## The warmth bytes of climate 1 for the `count` entries from `from` (a row of the
-## window; the rest stay `local`): the zone's warmth `zone`, stirred by ZONE_SPREAD of
+## window; the rest stay `local`): the zone's warmth `zone`, stirred by zone_spread of
 ## the local warmth `local`.
-static func _zoned(zone: PackedByteArray, local: PackedByteArray, from: int, count: int) -> PackedByteArray:
+func _zoned(zone: PackedByteArray, local: PackedByteArray, from: int, count: int) -> PackedByteArray:
 	var out := local.duplicate()
 	for j in range(from, from + count):
-		var v := (zone[j] - 128) * (1.0 - ZONE_SPREAD) + (local[j] - 128) * ZONE_SPREAD
+		var v := (zone[j] - 128) * (1.0 - zone_spread) + (local[j] - 128) * zone_spread
 		out[j] = clampi(roundi(128 + v), 0, 255)
 	return out
 
@@ -417,10 +417,10 @@ static func _zoned(zone: PackedByteArray, local: PackedByteArray, from: int, cou
 ## How many levels above the sea a river runs where it has climbed `climb` levels up a
 ## mountain: in steps of FALL_STEP, each first a rapid of one level and then a
 ## waterfall of the rest.
-static func _river_level(climb: float) -> int:
+func _river_level(climb: float) -> int:
 	var steps := climb / FALL_STEP
 	var at := steps - floorf(steps)
-	return FALL_STEP * int(steps) + (1 if at > RAPID_AT else 0)
+	return FALL_STEP * int(steps) + (1 if at > rapid_at else 0)
 
 
 ## How far column x, z lies from the zero line of noise `n`, in cells, less than zero

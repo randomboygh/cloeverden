@@ -71,7 +71,7 @@ func _find_tunnel(gx: int, gz: int) -> Array:
 		return []
 	var x := gx * TUNNEL_GRID + 8 + _hash(gx, gz, 7) % (TUNNEL_GRID - 16)
 	var z := gz * TUNNEL_GRID + 8 + _hash(gx, gz, 8) % (TUNNEL_GRID - 16)
-	if n_mount.get_noise_2d(x, z) < MOUNTAIN_FROM[settings.mountains] + 0.1:
+	if n_mount.get_noise_2d(x, z) < mountains_from[settings.mountains] + 0.1:
 		return []
 	# The slope around the spot, from the columns four cells to each side.
 	var lay := lay_out(x - 4, z - 4, 3, 3, 4)

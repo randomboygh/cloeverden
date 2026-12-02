@@ -167,6 +167,7 @@ func _init(seed_value: int, sy := 48, options := {}, spawn := true) -> void:
 	ice = Mat.of_role("ice", Mat.STONE)
 	grounds = {"grass": Mat.GRASS, "dirt": Mat.DIRT, "stone": Mat.STONE, "sand": beach, "clay": bank, "snow": snow, "peat": peat, "salt": salt, "ice": ice, "scree": scree}
 	ore = Mat.ORE if Mat.ORE >= 0 else Mat.STONE
+	_terrain()
 	_noises()
 	coast_level = _coast_level()
 	if spawn:

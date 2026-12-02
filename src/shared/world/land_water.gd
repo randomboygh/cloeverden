@@ -40,9 +40,9 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 	var falls: PackedByteArray = lay.falls
 	var w: int = lay.w
 	var steep_t := _byte(0.4)
-	var river_from: float = RIVER_FROM[settings.rivers]
+	var river_from: float = rivers_from[settings.rivers]
 	var wide: bool = settings.get("landscape", 0) >= 1
-	var mouth_reach := MOUTH_REACH_WIDE if wide else MOUTH_REACH
+	var mouth_reach := river_mouth_wide if wide else river_mouth
 	var level_shores: bool = settings.get("shores", 0) >= 1
 	var x0: int = lay.x0
 	var z0: int = lay.z0 + lz * lay.step
@@ -89,22 +89,22 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 		var mouth := 1.0 - smoothstep(0.0, mouth_reach, minf(coast[j], -lake[j]))
 		var wider := 1.0
 		if wide:
-			wider += (RIVER_WIDEST - 1.0) * smoothstep(RIVER_DRY, RIVER_WET, moist[j] / 255.0 * 0.6 + 0.4)
+			wider += (river_widest - 1.0) * smoothstep(river_dry, river_wet, moist[j] / 255.0 * 0.6 + 0.4)
 		var rw := 0.6 + (1.6 + 4.4 * mouth) * flowing * wider
 		var wet_bed := flowing > 0.2
-		var climb: float = r[2] * RIVER_CLIMB
+		var climb: float = r[2] * river_climb
 		climbs[j] = climb
 		var level := sea + _river_level(climb) if climb > 0.0 and flowing > 0.0 else sea
-		# Near the coast the river parts into the arms of a delta (see DELTA_REACH):
+		# Near the coast the river parts into the arms of a delta (see delta_reach):
 		# lines beside the river's middle at the same distance from it, so they leave
 		# the main channel and spread towards the sea; `fan` is how far the outer arms
 		# are, and `d` the distance to the nearest channel.
-		var delta := (1.0 - smoothstep(0.0, DELTA_REACH, coast[j])) * flowing * smoothstep(0.5, 0.8, seaward[j]) \
-			if flowing > 0.0 and height >= sea and coast[j] < DELTA_REACH else 0.0
+		var delta := (1.0 - smoothstep(0.0, delta_reach, coast[j])) * flowing * smoothstep(0.5, 0.8, seaward[j]) \
+			if flowing > 0.0 and height >= sea and coast[j] < delta_reach else 0.0
 		var fan := 0.0
 		if delta > 0.0:
-			var spread := DELTA_SPREAD * pow(delta, 1.5)
-			var outer := spread + DELTA_SPREAD * pow(smoothstep(0.45, 1.0, delta), 1.5)
+			var spread := delta_spread * pow(delta, 1.5)
+			var outer := spread + delta_spread * pow(smoothstep(0.45, 1.0, delta), 1.5)
 			var across := absf(side[j] + (shape[j] - 128) / 128.0 * 3.0 * delta)
 			var arm := 0.6 + 2.8 * delta
 			fan = outer + arm
@@ -115,7 +115,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 				d = minf(d, rw + 0.5)
 		# The river's bed, also cut into the floor of the lake or the sea it flows
 		# into, so the channel runs on without a step until the floor is deeper.
-		var sink := (2 if d < rw - 1.0 else 1) if not wide else clampi(1 + int((rw - d) / RIVER_SINK), 1, RIVER_DEEP)
+		var sink := (2 if d < rw - 1.0 else 1) if not wide else clampi(1 + int((rw - d) / river_sink), 1, river_deep)
 		var channel := level - sink if wet_bed and d <= rw else size_y
 		if height < sea:
 			wt = sea
@@ -125,10 +125,10 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 		else:
 			# Lakes over the high spots of the lake noise in the plains, with gentle
 			# shores.
-			var in_lake := minf(lake[j], coast[j] - LAKE_SHORE)
-			# Shores 1: the shore rises a level every LAKE_SHORE_RUN cells, and the lake
+			var in_lake := minf(lake[j], coast[j] - lake_shore)
+			# Shores 1: the shore rises a level every lake_shore_run cells, and the lake
 			# stays shallow twice as far out.
-			var run := LAKE_SHORE_RUN if level_shores else 1.0
+			var run := lake_shore_run if level_shores else 1.0
 			if kind == PLAIN and height <= sea + 8 and in_lake > -8.0 * run and not on_cone:
 				if in_lake > 0.0:
 					height = mini(mini(height, sea - 1 - mini(4, int(in_lake / (6.0 if level_shores else 3.0)))), channel)
@@ -153,9 +153,9 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 					# Rapids: where the river drops a level, boulders in the channel
 					# break the water.
 					var at := fposmod(climb / FALL_STEP, 1.0)
-					if climb > 0.0 and absf(at - RAPID_AT) < 0.06:
+					if climb > 0.0 and absf(at - rapid_at) < 0.06:
 						falls[j] = 1
-						if d < rw - 0.5 and _chance(x0 + lx * lay.step, z0, 9) < BOULDERS:
+						if d < rw - 0.5 and _chance(x0 + lx * lay.step, z0, 9) < rapid_boulders:
 							height = level
 							top = Mat.STONE
 					elif climb > FALL_STEP * 0.5 and minf(at, 1.0 - at) < 0.06:

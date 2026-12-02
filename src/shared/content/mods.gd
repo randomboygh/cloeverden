@@ -22,6 +22,7 @@ const Starts := preload("res://src/shared/content/starts.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Eras := preload("res://src/shared/content/eras.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Terrain := preload("res://src/shared/content/terrain.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## Mods of older saves and settings that live on as bundles of another mod (the old sounds
@@ -111,7 +112,7 @@ static var cells_kept := false
 ## Every registry of the content (their `refresh` fills them from the records loaded), in
 ## the order they are filled: materials first, the others name their cells. A new registry
 ## is added here only: activate, rescan and the validator (check_registries) go by it.
-const REGISTRIES := [Mat, Items, Trees, Bushes, Biomes, Plants, AiRules, Crafting, Starts, Tools, Eras, Skills]
+const REGISTRIES := [Mat, Items, Trees, Bushes, Biomes, Plants, AiRules, Crafting, Starts, Tools, Eras, Skills, Terrain]
 ## The registries that have no `check` of their records.
 const UNCHECKED := [Tools, Skills]
 

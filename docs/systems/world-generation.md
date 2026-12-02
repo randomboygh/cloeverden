@@ -260,8 +260,17 @@ place), `tools/map.gd`, benches.
 `trees`, `bushes` (the «Plants» mods); materials by roles (`beach`, `bank`, `scree`, `snow`, `peat`, `salt`,
 `ice`, `ore`, `trunk`, `crown`; no role — soil or stone is put). A biome's soil is `top`, and where the soil
 noise is above `clay_above` — `clay_as` (clay, peat…): the soils' names are turned into materials by
-`gen.grounds` (`Biomes.top`, `Biomes.clay_as`). The noises and relief are code (`land_layout.gd`), not moved
-into data.
+`gen.grounds` (`Biomes.top`, `Biomes.clay_as`). The generator's numbers are the kind `terrain`
+(`content/core/data/terrain.yaml`, one record `core:default`, the registry `src/shared/content/terrain.gd`):
+26 noises as `noise_<name>: [frequency, octaves]` (the settings still scale some: `size`, `biomes`, `landscape`),
+the world settings' tables (`size_scale`, `water_share`, `mountains_from`, `rivers_from`, `lakes_from`,
+`biome_scale`) and about 70 numbers of mountains, ranges and mesas, rivers and deltas, lakes, shores, climate and
+ground. `LandBase._terrain` copies the record into the generator's fields of the same names when a generator is
+made (so the old constants are fields now: `gen.rock_line`, not `WorldGen.ROCK_LINE`), `_spec_noise` makes the
+noises. A mod changes them by a patch of `core:default`; the kind is not additive, so the patch holds only in the
+worlds made with its bundle. Caves, grottos, sinkholes, volcanoes, the window's sizes and the noises' salts stay
+constants of `land_base.gd`. `generation_test._test_terrain` pins the land core's numbers lay out (two worlds):
+an edit that changes old worlds fails it.
 
 **Limits.** Worlds of old seeds after a change of biomes are laid out differently (accepted, decision 146);
 the settings `relief` and `climate` are stored in the world so that old worlds do not change. A biome's zone
