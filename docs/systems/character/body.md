@@ -8,7 +8,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the ground's top, `_try_move`, ladders and climbing) ← `body_sail.gd` (a vessel afloat: hull, sail, oars) ←
   `body.gd` (`step`, `_step_cells`, `speed_at`, the weather's pace). The text below names the body as a whole.
 - `src/shared/game/body.gd` — the body on the grid: `step(at, delta, jump)` (a longer `delta` is walked in
-  steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
+  steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), walls and blocks (a step is tried along x, then z; one stopped
+  by a wall with the body's middle within `ASSIST` of its column's middle lines it up with a gap of one cell, `_line_up`,
+  but not back against the way it goes across when that is at least `CROSS_KEEP` of the way ahead, so walking on a slant
+  into a block's corner slides round it, not stands at it; `_test_corner_slide`), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
   slope the body stands at the slope's height under its feet, `FEET` round its middle, not at its highest point under
   the whole body, and with the feet on a slope the ground round counts lower by how far it is from them, `_soft`,
   `_off_feet`, so it walks onto a ridge or a hill's flat top smoothly; 2026-11-30, it hung over a roof) and steps, water and
