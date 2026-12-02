@@ -361,7 +361,7 @@ func step_players(delta: float) -> void:
 func step_things(delta: float) -> void:
 	var d := minf(delta, CATCH_UP)
 	var rain: float = clock.WEATHERS[clock.weather].get("rain", 0.0)
-	placed.step(d, rain)
+	placed.step(d, rain, clock.storm_wind)
 	actions.step_fields(delta, clock.rain)
 	actions.step_nature(d)
 	actions.step_herds(d)

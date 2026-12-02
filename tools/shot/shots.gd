@@ -794,6 +794,11 @@ const SHOTS := {
 	"furnaces-night": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "fire_shadows": 3,
 		"put": [["tools:kiln", [-4.0, -4.0], {"fuel": 3000.0}], ["tools:forge", [0.0, -4.0], {"fuel": 2000.0}],
 		["tools:bloomery", [4.0, -4.0], {"fuel": 3000.0}], ["tools:kiln", [-4.0, 1.0]], ["tools:forge", [0.0, 1.0]], ["tools:bloomery", [4.0, 1.0]]]},
+	# A campfire in a calm and in a gale blowing east (its flames, sparks and smoke lean downwind).
+	"fire-calm": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "gust": 0.0, "wind": 0.0, "find": "meadow",
+		"hide": ["chunks: grass"], "put_fire": [0.0, -3.0]},
+	"fire-gale": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "gust": 2.5, "wind": 0.0, "find": "meadow",
+		"hide": ["chunks: grass"], "put_fire": [0.0, -3.0]},
 	"bookcases": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:cupboard", [-4.0, -2.0]], ["tools:bookcase", [-2.0, -2.0]], ["tools:wide_bookcase", [0.5, -2.0]], ["tools:wall_shelf", [3.5, -2.0]]]},
 	"ground-house-shelf": {"time": 0.42, "season": 1, "at": [70, -43], "hide": ["chunks: grass"],
 		"hang": [["tools:wall_shelf", 68, -48], ["tools:wall_hide", 72, -48]]},
