@@ -411,7 +411,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		elif sh[i] & 15 != 0 and not cov[nb[2]]:
 			var cuts := sh[i] >> 4
 			Slopes.slope_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m,
-				float(_around_tiles(c, cov, i, dy, dz, sh)), cuts)
+				float(_around_tiles(c, cov, i, dy, dz, sh)), cuts, _trunk_sides(w, nb, x, y, z))
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
 			elif Water.shore(c, cov, i, dy, dz):
@@ -425,7 +425,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				Water.cut_water(w, water, c, i, dy, base, cuts)
 		elif sh[i] & 15 != 0 and sh[i] < 16:
 			# A covered cell that the slope above goes on down into.
-			Slopes.deep_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m)
+			Slopes.deep_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m, _trunk_sides(w, nb, x, y, z))
 			# The ground under a cut corner of the slope above shows there (without it the
 			# corner was a hole through the ground, 2026-11-18), going down with the slope.
 			var exposed := sh[i + dy] >> 4 if cov[c[i + dy]] else 0
@@ -1255,6 +1255,19 @@ static func _picked_around(w: WorldData, x: int, y: int, z: int) -> int:
 
 
 ## Adds the whole face `d` of the cell at `base`.
+## Mask (1 << d) of the sides d of cell x, y, z where a tree's trunk stands beside it: a
+## trunk is thinner than its cell, so the side of a slope against it shows (left out, it was
+## a hole in the hillside round every trunk on a slope, 2026-12-02).
+static func _trunk_sides(w: WorldData, nb: PackedByteArray, x: int, y: int, z: int) -> int:
+	var sides := 0
+	for d in [0, 1, 4, 5]:
+		if nb[d] == Mat.LOG:
+			var o: Vector3i = DIRS[d]
+			if Trunks.trunk_at(w, x + o.x, y + o.y, z + o.z):
+				sides |= 1 << d
+	return sides
+
+
 static func _add_cell_face(buf: MeshBuffers, d: int, base: Vector3, color: Color, packed: Vector2) -> void:
 	if _cell_faces.is_empty():
 		var faces := face_table()
