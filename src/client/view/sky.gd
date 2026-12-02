@@ -93,6 +93,8 @@ const HAZE_WRAP := 520.0
 var sun: DirectionalLight3D
 ## Steps a day the sun and the moon move in (see _update_light); 0 smoothly.
 var sun_steps := SUN_STEPS
+## What the sun was last aimed by (_aim_sun): its azimuth and elevation and the view's axes.
+var _aimed: Array = []
 var env: Environment
 
 ## Brightness of a lightning flash, 0 most of the time.
@@ -390,6 +392,12 @@ func _sea_bright(y: float) -> float:
 ## Points the sun (or the moon) from `azimuth` degrees (0 = south, negative = east)
 ## at `elevation` degrees above the horizon.
 func _aim_sun(azimuth: float, elevation: float) -> void:
+	# The sun moves in steps and the view turns now and then: aimed only when either
+	# changed (each frame it was 0.03 ms of the code on a PC, ~0.2 ms in a phone's browser).
+	var aim := [azimuth, elevation, PixelView.up, PixelView.right, PixelView.squash, PixelView.slope]
+	if aim == _aimed:
+		return
+	_aimed = aim
 	var az := deg_to_rad(azimuth)
 	var el := deg_to_rad(elevation)
 	to_sun = Vector3(-sin(az) * cos(el), sin(el), cos(az) * cos(el))

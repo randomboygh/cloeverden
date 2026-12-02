@@ -152,6 +152,11 @@ var _cheats := false
 ## The frames being collected (see _on_frame).
 var _collect := false
 var _frames := PackedFloat32Array()
+## The frames of the case that were not freezes: their parts and counts are summed apart
+## (a freeze of a second would swell the mean of 3 s of frames by ~20 ms, 2026-12-02).
+var _smooth := 0
+## The case's freezes: [ms, its biggest part, what came before it (PerfPanel's marks)].
+var _freeze_list: Array = []
 var _parts := PackedFloat64Array()
 var _work := {}
 var _calls := 0.0
@@ -159,6 +164,8 @@ var _objects := 0.0
 var _prims := 0.0
 var _layer: CanvasLayer
 var _label: Label
+## Half the spread of the bases' ms over the run (see _make_report): a smaller Δ is noise.
+var _noise := 0.0
 
 
 func _init(g) -> void:
@@ -577,6 +584,8 @@ func _restore() -> void:
 ## prims (avg a frame), freezes, frames}.
 func _measure() -> Dictionary:
 	_frames = PackedFloat32Array()
+	_smooth = 0
+	_freeze_list = []
 	_parts = PackedFloat64Array([0, 0, 0, 0, 0, 0])
 	_work = {}
 	_calls = 0.0
@@ -590,13 +599,17 @@ func _measure() -> Dictionary:
 		await get_tree().process_frame
 	_collect = false
 	game.render_toggles.still = false
-	var n := maxi(_frames.size(), 1)
+	# The frame's time and its parts of the frames that were not freezes; the freezes apart.
+	var n := maxi(_smooth, 1)
 	var total := 0.0
-	var freezes := 0
+	var smooth_total := 0.0
+	var freeze_total := 0.0
 	for ms in _frames:
 		total += ms
 		if ms > FREEZE_MS:
-			freezes += 1
+			freeze_total += ms
+		else:
+			smooth_total += ms
 	var sorted := _frames.duplicate()
 	sorted.sort()
 	var worst := mini(maxi(1, ceili(sorted.size() * 0.01)), sorted.size())
@@ -610,10 +623,11 @@ func _measure() -> Dictionary:
 	var work := {}
 	for k: String in _work:
 		work[k] = _work[k] / 1000.0 / n
-	return {"fps": 1000.0 * _frames.size() / total if total > 0.0 else 0.0,
-		"low": 1000.0 / low_ms if low_ms > 0.0 else 0.0, "ms": total / n, "parts": parts, "work": work,
-		"calls": _calls / n, "objects": _objects / n, "prims": _prims / n, "freezes": freezes,
-		"frames": _frames.size()}
+	var ms := smooth_total / n
+	return {"fps": 1000.0 / ms if ms > 0.0 else 0.0, "all_fps": 1000.0 * _frames.size() / total if total > 0.0 else 0.0,
+		"low": 1000.0 / low_ms if low_ms > 0.0 else 0.0, "ms": ms, "parts": parts, "work": work,
+		"calls": _calls / n, "objects": _objects / n, "prims": _prims / n, "freezes": _freeze_list.size(),
+		"freeze_ms": freeze_total, "freeze_list": _freeze_list, "frames": _frames.size()}
 
 
 ## A frame from the statistics (PerfPanel.on_frame), while a case is timed.
@@ -621,6 +635,14 @@ func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 	if not _collect:
 		return
 	_frames.append(ms)
+	if ms > FREEZE_MS:
+		# PerfPanel has just kept it (add_frame, before on_frame): its biggest part and its marks.
+		var f: Array = game.perf.last_freeze
+		var biggest: String = f[1][0][0] if f.size() > 1 and not f[1].is_empty() else ""
+		var marks: Array = f[2] if f.size() > 2 else []
+		_freeze_list.append([ms, biggest, marks])
+		return
+	_smooth += 1
 	for i in mini(parts.size(), _parts.size()):
 		_parts[i] += parts[i]
 	for k: String in work:
@@ -641,8 +663,10 @@ func _make_report() -> void:
 	_add("Screen %d×%d, image %d×%d, pixel ×%s, quality %s, shadow map %d; the frame limit lifted for the run." % [
 		screen.x, screen.y, game.view.image_size.x, game.view.image_size.y, str(s.PIXEL_SIZES[_saved_values.pixel_scale]),
 		_quality_name(), s.SHADOW_MAPS[_saved_map]], "muted")
-	_add("A frame: game = the game's code, engine = the engine's own work, draw = the drawing sent, rest = the browser, "
-		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run).",
+	_add(("A frame: game = the game's code, engine = the engine's own work, draw = the drawing sent, rest = the browser, "
+		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run). "
+		+ "A frame over %d ms is a freeze, counted apart: fps, ms and the parts are of the other frames, 'all' of every "
+		+ "frame; after the freezes, what each was mostly (its biggest part) and what came before it.") % FREEZE_MS,
 		"muted")
 	for n: String in _notes:
 		_add(n, "accent")
@@ -666,6 +690,20 @@ func _make_report() -> void:
 			again.fps - base.fps, again.ms, again.ms - base.ms, roundi(again.calls), roundi(again.calls - base.calls),
 			": the device slowed down as it ran (heat?), the later cases are slower for it too" if slower else ""],
 			"accent" if slower else "muted")
+	# How much the base itself moves over the run: a case nearer its base than half of it
+	# is within the noise.
+	var bases := _results.filter(_is_base)
+	var noise := 0.0
+	if bases.size() >= 2:
+		var lo := INF
+		var hi := 0.0
+		for r: Dictionary in bases:
+			lo = minf(lo, r.ms)
+			hi = maxf(hi, r.ms)
+		noise = hi - lo
+		_add("The bases differ by up to %.1f ms among themselves: a case less than %.1f ms from its base is marked ≈, "
+			% [noise, noise * 0.5] + "within the noise.", "muted")
+	_noise = noise * 0.5
 	# The bases are not cases; the world being built draws another world (less of it
 	# built): not set against a base.
 	var others := _results.filter(_is_case)
@@ -699,6 +737,37 @@ func _make_report() -> void:
 			else:
 				var ref: Dictionary = base if g[0] == "base" else r.ref
 				_add(r.name + ": " + _line(r, ref), _look(r, ref), r.name + ": " + _short(r, ref))
+	_freeze_summary()
+
+
+## What the freezes of the whole run were: how many, how long, their biggest parts and
+## what came before them, the most frequent first.
+func _freeze_summary() -> void:
+	var count := 0
+	var total := 0.0
+	var parts := {}
+	var marks := {}
+	for r: Dictionary in _results:
+		for f: Array in r.freeze_list:
+			count += 1
+			total += f[0]
+			parts[f[1]] = parts.get(f[1], 0) + 1
+			for m: String in f[2] if not f[2].is_empty() else ["nothing"]:
+				marks[m] = marks.get(m, 0) + 1
+	_add("Freezes", "strip")
+	if count == 0:
+		_add("No frame over %d ms while timed." % FREEZE_MS, "muted")
+		return
+	_add("%d frames over %d ms while timed, %.1f s in all." % [count, FREEZE_MS, total / 1000.0])
+	_add("Mostly: " + _counted(parts), "muted")
+	_add("After: " + _counted(marks), "muted")
+
+
+## "drawing 12, browser 3": the names of `counts` by their counts, the most first.
+static func _counted(counts: Dictionary) -> String:
+	var names := counts.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return counts[a] > counts[b])
+	return ", ".join(names.map(func(k: String) -> String: return "%s %d" % [k if k != "" else "?", counts[k]]))
 
 
 ## The game's code of case `r` by part, the costliest first.
@@ -731,8 +800,8 @@ func _base() -> Dictionary:
 static func _line(r: Dictionary, base: Dictionary) -> String:
 	var p: Array = r.parts
 	var delta := "" if base.is_empty() else " (%+.0f)" % (r.fps - base.fps)
-	var out := "%.0f fps%s · 1%% low %.0f · %.1f ms: game %.1f, engine %.1f, draw %.1f, rest %.1f · %d calls, %d objects, %dk prims" % [
-		r.fps, delta, r.low, r.ms, p[0], p[1], p[2], p[3] + p[4] + p[5], roundi(r.calls), roundi(r.objects),
+	var out := "%.0f fps%s%s · 1%% low %.0f · %.1f ms: game %.1f, engine %.1f, draw %.1f, rest %.1f · %d calls, %d objects, %dk prims" % [
+		r.fps, delta, " (all %.0f)" % r.all_fps if r.freezes > 0 else "", r.low, r.ms, p[0], p[1], p[2], p[3] + p[4] + p[5], roundi(r.calls), roundi(r.objects),
 		roundi(r.prims / 1000.0)]
 	return out + _marks(r)
 
@@ -740,17 +809,28 @@ static func _line(r: Dictionary, base: Dictionary) -> String:
 ## The short line the tab shows: the frames, the change, the frame's time and its drawing.
 static func _short(r: Dictionary, base: Dictionary) -> String:
 	var delta := "" if base.is_empty() else " (%+.0f)" % (r.fps - base.fps)
-	return "%.0f fps%s · %.1f ms · draw %.1f · %d calls%s" % [r.fps, delta, r.ms, r.parts[2], roundi(r.calls), _marks(r)]
+	return "%.0f fps%s · %.1f ms · draw %.1f · %d calls%s" % [r.fps, delta, r.ms, r.parts[2], roundi(r.calls),
+		" · %d freezes" % r.freezes if r.freezes > 0 else ""]
 
 
 ## A case of the lists of drops and gains: its name, frames and the change.
-static func _delta(r: Dictionary, base: Dictionary) -> String:
-	return "%s: %.0f fps (%+.0f), %.1f ms (%+.1f)%s" % [r.name, r.fps, r.fps - base.fps, r.ms, r.ms - base.ms, _marks(r)]
+func _delta(r: Dictionary, base: Dictionary) -> String:
+	var near := " ≈" if absf(r.ms - base.ms) < _noise else ""
+	return "%s: %.0f fps (%+.0f), %.1f ms (%+.1f)%s%s" % [r.name, r.fps, r.fps - base.fps, r.ms, r.ms - base.ms, near,
+		_marks(r)]
 
 
-## The freezes timed, if any.
+## The freezes timed, if any: how many, how long in all, and the longest few, each with
+## its biggest part and what came before it ("1210 drawing after shaders").
 static func _marks(r: Dictionary) -> String:
-	return " · %d freezes" % r.freezes if r.freezes > 0 else ""
+	if r.freezes == 0:
+		return ""
+	var list: Array = r.freeze_list.duplicate()
+	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var each := []
+	for f: Array in list.slice(0, 3):
+		each.append("%d %s%s" % [roundi(f[0]), f[1] if f[1] != "" else "?", " after " + ", ".join(f[2]) if not f[2].is_empty() else ""])
+	return " · %d freezes, %d ms: %s" % [r.freezes, roundi(r.freeze_ms), "; ".join(each)]
 
 
 static func _look(r: Dictionary, base: Dictionary) -> String:

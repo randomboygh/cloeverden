@@ -113,7 +113,11 @@ as it is (`ChunkStreamer.hold`: nothing built, made, painted on the map or let g
 reach let go of, `drop_beyond_reach`, so every case draws the same chunks; the first case, «chunks being built», times the building round the player on arriving in the forest, as in
 play, unless fewer than 4 chunks are left, and is not set against the base, which draws more) and the picture settled,
 for 3 s: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part) and the
-renderer's draw calls, objects and primitives. The frame limit is lifted, «Auto» quality held, the real time and weather set aside, the clock stopped and
+renderer's draw calls, objects and primitives. A frame over 50 ms is a freeze and counted apart: the case's fps, ms,
+parts and counts are of the other frames (one freeze of a second swelled the mean of 3 s by ~20 ms and passed a
+switch for the costliest one, 2026-12-02), «all» fps of every frame, and each freeze is listed with its biggest part
+and `PerfPanel`'s marks before it (shaders, garbage, upload...), the run's freezes summed in a last group «Freezes»;
+the bases' spread over the run is the noise, and a case within half of it of its base is marked ≈. The frame limit is lifted, «Auto» quality held, the real time and weather set aside, the clock stopped and
 the camera kept from drifting round as when the game is left alone (`CameraRig.wake`: its culling boxes would hold
 the views all round) for the run; everything goes back after it, the player to where they stood. Without cheats (a server without them)
 only the cases of the place the player stands in run. The report (internal English) has the base, the device's
