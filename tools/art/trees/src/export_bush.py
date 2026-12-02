@@ -19,6 +19,8 @@ volume.yaml as a tree's (export_p3d.py's docstring) but:
           bush has no maple outline) + 4 its shine (x 1.45), + 8 its shade (x 0.72), neither its middle (x 1)
   ramp    the bush's colours: its leaves' 7 steps, its bark's 4, its berries (the shader's ramp rows of the bushes)
   frond   the juniper's: as a conifer's (export_p3d.frond_codes)
+  winter  a leafy bush's balls of snow on its bare twigs (snow_balls), as a tree's `winter_*` (export_p3d.py): drawn
+          with its wood while its leaves are going or gone, once the snow comes
   looks   2 variants (size 1.0); a clump's bits LEAF_BIT x (1 + its drawing's row) + its place in the row
           + BERRY_BIT on a clump with berries (shown while they are ripe: berry_amount); its word its lump's map x 4096
           + its distance from the lump's middle in 1/16 px, its normal the way from there (export_p3d.broadleaf_look)

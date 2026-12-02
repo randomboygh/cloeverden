@@ -655,7 +655,8 @@ func _test_willow_palm_volumes() -> void:
 ## row of 2) + a place, BERRY_BIT on some of a bush with berries) and its core, the juniper's its fronds as tufts (bit 4,
 ## berries on some) and its core, all of them their wood as tubes; its ramp row (COLOR.r 128 and on) in the codes atlas
 ## under the tops; a chunk draws each bush in 3D, a picked one's year + PICKED (its berries gone), Foliage leaves its
-## leaf cards and shadow disc out; once the leaves are gone a leafy bush keeps only its wood, the juniper all of it.
+## leaf cards and shadow disc out; once the leaves are gone a leafy bush keeps only its wood and its balls of snow (its
+## winter), the juniper all of it.
 func _test_bush_volumes() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
@@ -726,7 +727,7 @@ func _test_bush_volumes() -> void:
 	var picked: Dictionary = rows.call(TreeVolumes.build(w, 0, 0))
 	_check(picked.values().count(128) == 1, "a picked bush is drawn with its berries gone (PICKED)")
 	w.bush_picked.clear()
-	# Its leaves gone: a leafy bush its wood alone, the juniper all of it.
+	# Its leaves gone: a leafy bush its wood and its balls of snow, the juniper all of it.
 	var quads := func(mesh: ArrayMesh) -> int:
 		var n := 0
 		for k in (mesh.get_surface_count() if mesh != null else 0):
@@ -734,11 +735,19 @@ func _test_bush_volumes() -> void:
 		return n
 	var all := 0
 	var bare := 0
+	var no_balls := []
 	for j in types.size():
 		var mine: Array = TreeVolumes.bush_looks[types[j]]
 		var lk: Dictionary = mine[Growth.variant_of(Vector2i(cells[j].x, cells[j].z), mine.size())]
 		all += lk.quads
-		bare += lk.quads if TreeVolumes.bush_years[types[j]] == TreeVolumes.YEAR_EVERGREEN else lk.parts[1].quads
+		var evergreen: bool = TreeVolumes.bush_years[types[j]] == TreeVolumes.YEAR_EVERGREEN
+		bare += lk.quads if evergreen else lk.parts[1].quads + int(lk.get("winter_quads", 0))
+		# A leafy bush's winter is its balls of snow on its twigs (export_bush.snow_balls), clumps of BALL_BIT.
+		var balls: Array = lk.get("winter", [])
+		if not evergreen and (balls.is_empty() or balls[0].quads < 3 or balls[1].quads != 0
+				or int(balls[0].custom[0]) % 8 != 0 or (int(balls[0].custom[0]) >> 3) & 16 == 0):
+			no_balls.append(types[j])
+	_check(no_balls.is_empty(), "every leafy bush holds balls of snow on its bare twigs: %s" % [no_balls])
 	var full: int = quads.call(TreeVolumes.build(w, 0, 0))
 	TreeVolumes.set_leaves(0.0)
 	var winter: int = quads.call(TreeVolumes.build(w, 0, 0))
