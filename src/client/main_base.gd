@@ -57,7 +57,6 @@ const BoatsScript := preload("res://src/client/view/boats.gd")
 const CreaturesScript := preload("res://src/client/game/creatures.gd")
 const IceViewScript := preload("res://src/client/view/ice_view.gd")
 const AiDebugScript := preload("res://src/client/view/ai_debug.gd")
-const StalkRingScript := preload("res://src/client/view/stalk_ring.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
@@ -112,8 +111,6 @@ var player
 var creatures
 ## What the animals near have in mind, drawn over them while the playtest switch is on.
 var ai_debug
-## The hearing contour while the player stalks (StalkRing).
-var stalk_ring
 ## The ice's holes and thawed spots for the shaders (IceView).
 var ice_view
 ## The other players on the screen (С3.3).
@@ -238,7 +235,7 @@ const BUILT_BY := {
 		"world_root", "death_fx"],
 	Phase.UI: ["hud", "death_screen", "draw_census", "render_toggles", "freeze_log"],
 	Phase.WORLD: ["gen", "world", "world_maker", "roof", "actions", "player", "drifts_root", "tracks",
-		"creatures", "ice_view", "ai_debug", "stalk_ring", "others", "sign_labels", "boats", "effects", "fire_shadows",
+		"creatures", "ice_view", "ai_debug", "others", "sign_labels", "boats", "effects", "fire_shadows",
 		"sun_rays", "cursor", "plan_view"],
 	Phase.PLAY: ["shaders"],
 }

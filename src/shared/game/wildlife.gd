@@ -354,13 +354,15 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 
 ## How near person `who` comes before animal `a` that fears people, of `sight`, takes
 ## fright: WARY of its sight, QUIET_NOTICE of that while they step quietly (Character.quiet:
-## stalking, the user's pick 2026-12-02); its whole sight once it flees. `who` without
+## stalking, the user's pick 2026-12-02), less by their skill of hunting (SkillSet.stealth,
+## up to 30 % at its last level); its whole sight once it flees. `who` without
 ## `quiet` (a test's stand-in) is never quiet.
 func notice(a: Animal, sight: float, who) -> float:
 	if a.state == "flee":
 		return sight
 	if who.has_method("quiet") and who.quiet():
-		return sight * WARY * QUIET_NOTICE
+		var skill: float = who.skills.stealth("hunt") if "skills" in who else 1.0
+		return sight * WARY * QUIET_NOTICE * skill
 	return sight * WARY
 
 

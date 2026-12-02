@@ -119,6 +119,13 @@ func blow(role: String, power: int) -> int:
 	return maxi(1, roundi(p))
 
 
+## What the distance the wary beasts notice one stalking at is multiplied by (Wildlife.notice):
+## 1 at no skill, 1 - `stealth` at the last level of the skill of work `role` (hunting).
+func stealth(role: String) -> float:
+	var s := Skills.of_role(role)
+	return 1.0 if s.is_empty() else 1.0 - s.stealth * share_of(role)
+
+
 ## The chance a swing of work `role` does not wear the tool: the skill's `care` at the
 ## last level.
 func care_chance(role: String) -> float:

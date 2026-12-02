@@ -983,10 +983,19 @@ func _test_stalking(w: WorldData) -> void:
 	rabbit = _animal(life, "animals:rabbit", near)
 	life.update(0.05)
 	_check(rabbit.state == "flee", "a rabbit notices a person stalking too close")
+	# The skill of hunting brings one stalking up to 30 % nearer at its last level.
+	var hunt: Dictionary = preload("res://src/shared/content/skills.gd").of_role("hunt")
+	person.skills.gain("hunt", preload("res://src/shared/content/skills.gd").need(hunt, hunt.levels))
+	rabbit.state = "wander"
+	_check(is_equal_approx(life.notice(rabbit, sight, person), sight * Wildlife.WARY * Wildlife.QUIET_NOTICE * 0.7),
+		"a hunter of the last level is noticed stalking 30 %% nearer (%.2f)" % life.notice(rabbit, sight, person))
+	person.hush = false
+	_check(is_equal_approx(life.notice(rabbit, sight, person), sight * Wildlife.WARY), "walking, the skill does not help")
 
 
 class Stalker extends Who:
 	var hush := false
+	var skills := preload("res://src/shared/game/skill_set.gd").new()
 
 	func quiet() -> bool:
 		return hush

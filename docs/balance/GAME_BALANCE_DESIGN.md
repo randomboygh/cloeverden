@@ -16,7 +16,7 @@ and do not replace each other:
 | Axis | What it changes | Where it lies | What it does not change |
 |---|---|---|---|
 | Tool (`items`: `power`, `swing`, `area`, `reach`, `durability`) | how much durability a blow takes, how many cells it takes, how far it reaches, how many blows it lives | the tool bundle's YAML | the hand's pace: does not make a swing faster than its own `swing` |
-| Skill (`skills`: `speed`, `effort`, `yield`, `care`, `quality`, `might`) | the pace of a swing and a recipe, how much strength a swing costs, the chance of an extra piece, the chance not to wear, the durability of what is made; in hunting — an addition to the blow | `content/core/data/skills.yaml` | the number of blows on a tree and a cell (`might` of chopping and digging is 0) |
+| Skill (`skills`: `speed`, `effort`, `yield`, `care`, `quality`, `might`, `stealth`) | the pace of a swing and a recipe, how much strength a swing costs, the chance of an extra piece, the chance not to wear, the durability of what is made; in hunting — an addition to the blow and stalking nearer (`stealth`, `Wildlife.notice`) | `content/core/data/skills.yaml` | the number of blows on a tree and a cell (`might` of chopping and digging is 0) |
 | Object (`trees.hits`, `materials.hardness` and `toughness`, `creatures.health`) | how much work it needs, what strength of tool takes it at all | the bundle's YAML | — |
 
 So a steel axe is faster than a stone one at any level (three times fewer blows), and the tenth level of

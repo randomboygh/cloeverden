@@ -35,6 +35,14 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   its own to it (`_cares`), by the lists of beasts by kinds (`_kin`: dropped by every `_add` and `_remove`, rebuilt
   at the next ask, and also when the number of beasts is not the one they were collected for; a test that
   changes `animals` itself drops them too, `_kin_of = -1`).
+- Stalking (`notice(a, sight, who)`, the user's pick 2026-12-02): a beast that fears people takes fright at a
+  person nearer than `WARY` 0.6 of its sight (its whole sight once it flees); at `QUIET_NOTICE` 0.5 of that while
+  the person steps quietly (`Character.quiet`: the stick at no more than `QUIET_PACE` 0.5 of the pace, or standing,
+  followed over `QUIET_SETTLE` 0.4 s; not swimming, not in a vessel), and less again by the Hunting skill
+  (`SkillSet.stealth`, the skill's `stealth` 0.3 at the last level). The pace the server takes is what the client
+  tells in INPUT (the stick's share), over a socket no less than how the body told went (`Player.asked_pace`), so a
+  client that says «slowly» and runs is loud. On a computer a held key (`sneak`, Shift) walks at `Controls.SNEAK`
+  0.4. Nothing is drawn for it: the beasts' behaviour shows it (the user's pick). Shots `stalk-deer`, `walk-deer`.
 - Hunting: `in_front(at, dir)` — the beast on which a blow falls (the nearest on the ground within
   `STRIKE_REACH` ahead, point-blank — from any side, with `health` above 0), `hurt(a, power, from, by,
   lands)` — a blow: the beast loses `power` (a weapon's blow with the addition of the Hunting skill,

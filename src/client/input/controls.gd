@@ -35,6 +35,9 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const LookSwipe := preload("res://src/client/input/look_swipe.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 
+## The share of the walking pace the keys walk at while the key of stalking is held
+## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
+const SNEAK := 0.4
 const CELL := WorldData.CELL
 ## How often the hint under the mouse pointer is updated, in seconds.
 const TIP_INTERVAL := 0.1
@@ -702,6 +705,10 @@ func read_move() -> Vector2:
 		v.y -= 1.0
 	if Keys.held("walk_down"):
 		v.y += 1.0
+	if Keys.held("sneak"):
+		# Held, the keys walk slowly: a quiet step the wary beasts notice nearer
+		# (Character.QUIET_PACE, stalking).
+		v = v.limit_length(1.0) * SNEAK
 	if touch:
 		v += game.hud.stick_value()
 	# The keys and the stick push the way they point on the screen, however the

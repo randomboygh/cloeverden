@@ -25,7 +25,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   «Back» reloads the web page or downloads the latest release's APK or PC archive (shot `ui-main-menu-changes-update`).
 - Keys (audit UI-10): `src/client/input/keys.gd` is the one table of the game's keys (`Keys.ACTIONS`: action, group,
   name, default keys, physical keycodes). Every game key handler asks it (`Keys.action_of`, `hit`, `held`, `slot_of`)
-  instead of naming a keycode: `controls.gd` (walking, the hands, the camera, the build mode, the playtest keys),
+  instead of naming a keycode: `controls.gd` (walking, a slow quiet walk while `sneak` is held, the hands, the camera, the build mode, the playtest keys),
   `hud.gd` (statistics, AI debug, gestures, chat), `map_view.gd` (map), `gesture_wheel.gd` (the hotbar keys pick a
   gesture). Fixed, never in the table: Esc, Ctrl+Z / Ctrl+Y in the build mode, the mouse, and the arrows, Enter and
   Space in the menus' lists. A key does one action: `Keys.bind` takes it from another that had it. The player's own

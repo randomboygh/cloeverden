@@ -126,10 +126,7 @@ func go_to_column(cell: Vector2i) -> void:
 
 ## The copy runs no rule (the server does); it only puts the player down where
 ## go_to_column took them.
-func update(delta: float) -> void:
-	# Its own stick (the body is the player's node): what the hearing contour shows
-	# (StalkRing); the server follows its own (Player) for the beasts.
-	follow_pace(delta)
+func update(_delta: float) -> void:
 	if arriving != null:
 		_arrive()
 

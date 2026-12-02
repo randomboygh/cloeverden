@@ -620,7 +620,8 @@ const SCHEMAS := {
 	# what the work gives (`yield`), the quality it adds at the last level to what the
 	# work gets or to the most a thing made can be (`quality`, points of 1..100, Quality), how much less stamina the work costs at the last
 	# level (`effort`, a share of the cost), how much more a blow of the work does
-	# (`might`, a share of the tool's power: hunting) and the chance a swing does not
+	# (`might`, a share of the tool's power: hunting), by what share the wary beasts notice
+	# one stalking nearer at the last level (`stealth`: hunting, Wildlife.notice) and the chance a swing does not
 	# wear the tool (`care`), and the most health it adds at the last level (`health`, given
 	# a whole cell of Vitals.CELL at a time as the levels go: hardiness, role `endure`, grows
 	# from the health lost and the time spent hungry, thirsty, cold or hot; its `each` is the
@@ -639,6 +640,7 @@ const SCHEMAS := {
 		"quality": {"type": "float", "min": 0.0, "max": 100.0, "default": 30.0},
 		"effort": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.4},
 		"might": {"type": "float", "min": 0.0, "max": 2.0, "default": 0.0},
+		"stealth": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
 		"care": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.5},
 		"health": {"type": "float", "min": 0.0, "max": 200.0, "default": 0.0},
 		"carry": {"type": "float", "min": 0.0, "max": 200.0, "default": 0.0},

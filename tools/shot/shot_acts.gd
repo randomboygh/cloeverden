@@ -141,9 +141,9 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for i in 10:
 			await process_frame
 	if shot.has("stalk"):
-		# Stalking (Character.quiet, StalkRing): `stalk` [kind, east, south, stick east,
+		# Stalking (Character.quiet): `stalk` [kind, east, south, stick east,
 		# stick south]: the only beast, standing till the frames begin, and the stick
-		# held as the frames are taken (_stalk_go), slow (quiet, the hearing contour) or full.
+		# held as the frames are taken (_stalk_go), slow (quiet) or full.
 		var life = main.session.wildlife
 		for c in life.animals.duplicate():
 			life._remove(c)
