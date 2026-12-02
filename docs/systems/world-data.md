@@ -44,7 +44,10 @@ shapes of natural ground (curved slopes, corners cut along a curve) and to answe
   `foliage.gd` sends grass.gdshader), mixed by the level, thinning out to the ground's own grass at its rim; rare fields of ears as wide (`EAR_FREQ`, `EAR_FIELD`) on flat lowland; flowers, moss, the
   mods' plants `Plants`: on open grass, in the shade of crowns, in the woods — that shade and the grass
   `WOODS_EDGE` cells round it, `_near_crown` —, on banks, near water at the ground's level (`_near_water`,
-  `near_water`, `water_cover`: sedge on the banks); a frame `across` cards wide is one kind, its first
+  `near_water`, `water_cover`: sedge on the banks), on still water (`grows: water`, `on_water`: water lilies on a
+  lake's, a pond's or a swamp's shallows up to `water_depth` cells deep, not the sea's or a river's; biomes by the
+  land past the lake's sea biome and beach, `shore_biome`; the client's `foliage._float` lays them flat, grass.gdshader
+  `lying`); a frame `across` cards wide is one kind, its first
   column, which `foliage._column` draws as that many cards by `Plants.ACROSS`; fairy rings of the plant with
   `rings` on the open grass, one in that share of the `RING_GRID` squares, `fairy_ring`, `in_ring`; a plant with
   `group_grid` only in groups, one at most per square that wide: big ones in a share `groves`, small ones in `groups`,

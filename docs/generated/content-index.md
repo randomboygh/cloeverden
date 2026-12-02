@@ -18,7 +18,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `biomes` Biomes: `biomes/alpine_meadow` Alpine meadow, `biomes/beach` Shore, `biomes/birch_grove` Birch grove, `biomes/cave` Cave, `biomes/crystal_cave` Crystal cave, `biomes/deep_cave` Deep cave, `biomes/desert` Desert, `biomes/flooded_cave` Flooded cave, `biomes/floodplain` Floodplain, `biomes/forest` Forest, `biomes/forest_steppe` Forest steppe, `biomes/glacier` Glacier, `biomes/ice_waste` Ice waste, `biomes/jungle` Jungle, `biomes/lava_cave` Lava cave, `biomes/mangrove` Mangroves, `biomes/maple_wood` Maple wood, `biomes/meadow` Meadow, `biomes/mushroom_cave` Mushroom cave, `biomes/oasis` Oasis, `biomes/peat_bog` Peat bog, `biomes/pine_wood` Pine forest, `biomes/plateau` Plateau, `biomes/red_rocks` Red rocks, `biomes/rock` Rocks, `biomes/rocky_desert` Rocky desert, `biomes/salt_flat` Salt flat, `biomes/savanna` Savanna, `biomes/sea` Sea, `biomes/steppe` Steppe, `biomes/stony_tundra` Stony tundra, `biomes/swamp` Swamp, `biomes/taiga` Taiga, `biomes/tropical_beach` Tropical shore, `biomes/tropical_sea` Tropical sea, `biomes/tundra` Tundra, `biomes/volcanic` Volcanic land
 - `materials` Materials: `materials/bone_glue` Bone glue, `materials/brick` Brick, `materials/bronze` Bronze, `materials/charcoal` Charcoal, `materials/cloth` Cloth, `materials/copper` Copper, `materials/cord` Cord, `materials/cut_stone` Cut stone, `materials/finds` Finds, `materials/glass` Glass, `materials/gold` Gold, `materials/iron` Iron, `materials/leather` Leather, `materials/log_wall` Log wall, `materials/planks` Planks, `materials/platinum` Platinum, `materials/roof_tiles` Roof tiles, `materials/silver` Silver, `materials/steel` Steel, `materials/tar` Tar, `materials/tin` Tin, `materials/wattle` Wattle
 - `music` Music
-- `plants` Plants: `plants/acacia` Acacia, `plants/apple` Apple tree, `plants/banana` Banana, `plants/birch` Birch, `plants/bird_cherry` Bird cherry, `plants/blueberry` Blueberry, `plants/cactus` Cacti, `plants/carrot` Carrot, `plants/cattail` Cattail, `plants/ceiba` Ceiba, `plants/cherry` Cherry, `plants/clover` Clover, `plants/cranberry` Cranberry, `plants/currant` Currant, `plants/deadwood` Dead tree, `plants/dyes` Dyes, `plants/ears` Ears, `plants/evening_primrose` Evening primrose, `plants/fan_palm` Fan palm, `plants/fern` Fern, `plants/fir` Fir, `plants/flax` Flax, `plants/grass` Herbs, `plants/juniper` Juniper, `plants/larch` Larch, `plants/linden` Linden, `plants/madder` Madder, `plants/mangrove` Mangrove, `plants/maple` Maple, `plants/mimosa` Shy mimosa, `plants/monstera` Monstera, `plants/moss` Moss, `plants/mushrooms` Mushrooms, `plants/nettle` Nettle, `plants/oak` Oak, `plants/palm` Palm, `plants/peas` Peas, `plants/pine` Pine, `plants/poplar` Poplar, `plants/puffball` Giant puffball, `plants/raspberry` Raspberry, `plants/red_maple` Red maple, `plants/reeds` Reed, `plants/roasted_acorns` Roasted acorns, `plants/rosehip` Rose hip, `plants/rowan` Rowan, `plants/shrub` Bush, `plants/snowman` Snowman, `plants/spruce` Spruce, `plants/sundew` Sundew, `plants/turnip` Turnip, `plants/willow` Willow, `plants/woad` Woad, `plants/wood` Timber
+- `plants` Plants: `plants/acacia` Acacia, `plants/apple` Apple tree, `plants/banana` Banana, `plants/birch` Birch, `plants/bird_cherry` Bird cherry, `plants/blueberry` Blueberry, `plants/cactus` Cacti, `plants/carrot` Carrot, `plants/cattail` Cattail, `plants/ceiba` Ceiba, `plants/cherry` Cherry, `plants/clover` Clover, `plants/cranberry` Cranberry, `plants/currant` Currant, `plants/deadwood` Dead tree, `plants/dyes` Dyes, `plants/ears` Ears, `plants/evening_primrose` Evening primrose, `plants/fan_palm` Fan palm, `plants/fern` Fern, `plants/fir` Fir, `plants/flax` Flax, `plants/grass` Herbs, `plants/juniper` Juniper, `plants/larch` Larch, `plants/linden` Linden, `plants/madder` Madder, `plants/mangrove` Mangrove, `plants/maple` Maple, `plants/mimosa` Shy mimosa, `plants/monstera` Monstera, `plants/moss` Moss, `plants/mushrooms` Mushrooms, `plants/nettle` Nettle, `plants/oak` Oak, `plants/palm` Palm, `plants/peas` Peas, `plants/pine` Pine, `plants/poplar` Poplar, `plants/puffball` Giant puffball, `plants/raspberry` Raspberry, `plants/red_maple` Red maple, `plants/reeds` Reed, `plants/roasted_acorns` Roasted acorns, `plants/rosehip` Rose hip, `plants/rowan` Rowan, `plants/shrub` Bush, `plants/snowman` Snowman, `plants/spruce` Spruce, `plants/sundew` Sundew, `plants/turnip` Turnip, `plants/water_lily` Water lily, `plants/willow` Willow, `plants/woad` Woad, `plants/wood` Timber
 - `resources` Resources: `resources/caves` Cave rock, `resources/fiber` Fiber, `resources/peat` Peat, `resources/salt` Salt, `resources/snow` Snow, `resources/soil` Soil, `resources/stone` Stone, `resources/volcanic` Volcanic rock, `resources/wood` Wood
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/window` Window, `tools/workbench` Workbench
@@ -666,7 +666,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:shrub` | Bush |  |  | `plants/shrub` | 2 / 23 | ok |
 | `plants:banana` | Banana |  |  | `plants/banana` | 3 / 2 | ok |
 
-## Plants (`plants`, 31)
+## Plants (`plants`, 32)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -691,6 +691,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:puffball` | Giant puffball | custom |  | `plants/puffball` | 6 / 0 | ok |
 | `plants:reeds` | Reed | reeds |  | `plants/reeds` | 1 / 0 | ok |
 | `plants:turnip` | Turnip | crop |  | `plants/turnip` | 2 / 1 | ok |
+| `plants:water_lily` | Water lily | custom |  | `plants/water_lily` | 13 / 0 | ok |
 | `plants:woad` | Woad | custom |  | `plants/woad` | 3 / 0 | ok |
 | `plants:moss` | Moss | moss |  | `plants/moss` | 1 / 0 | ok |
 | `plants:oak_sapling` | Oak sapling | sapling |  | `plants/oak` | 2 / 1 | ok |
@@ -737,36 +738,36 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 |---|---|---|---|---|---|---|
 | `biomes:alpine_meadow` | Alpine meadow | alpine |  | `biomes/alpine_meadow` | 4 / 4 | ok |
 | `biomes:beach` | Shore | beach |  | `biomes/beach` | 0 / 3 | ok |
-| `biomes:birch_grove` | Birch grove | climate |  | `biomes/birch_grove` | 9 / 12 | ok |
+| `biomes:birch_grove` | Birch grove | climate |  | `biomes/birch_grove` | 9 / 13 | ok |
 | `biomes:cave` | Cave | cave |  | `biomes/cave` | 0 / 0 | ok |
 | `biomes:crystal_cave` | Crystal cave | cave |  | `biomes/crystal_cave` | 1 / 0 | ok |
 | `biomes:deep_cave` | Deep cave | cave |  | `biomes/deep_cave` | 2 / 0 | ok |
 | `biomes:desert` | Desert | climate |  | `biomes/desert` | 2 / 4 | ok |
 | `biomes:flooded_cave` | Flooded cave | cave |  | `biomes/flooded_cave` | 0 / 0 | ok |
-| `biomes:floodplain` | Floodplain | climate |  | `biomes/floodplain` | 6 / 10 | ok |
-| `biomes:forest` | Forest | climate |  | `biomes/forest` | 11 / 16 | ok |
-| `biomes:forest_steppe` | Forest steppe | climate |  | `biomes/forest_steppe` | 6 / 9 | ok |
+| `biomes:floodplain` | Floodplain | climate |  | `biomes/floodplain` | 6 / 11 | ok |
+| `biomes:forest` | Forest | climate |  | `biomes/forest` | 11 / 17 | ok |
+| `biomes:forest_steppe` | Forest steppe | climate |  | `biomes/forest_steppe` | 6 / 10 | ok |
 | `biomes:glacier` | Glacier | glacier |  | `biomes/glacier` | 0 / 2 | ok |
 | `biomes:ice_waste` | Ice waste | climate |  | `biomes/ice_waste` | 0 / 2 | ok |
-| `biomes:jungle` | Jungle | climate |  | `biomes/jungle` | 6 / 5 | ok |
+| `biomes:jungle` | Jungle | climate |  | `biomes/jungle` | 6 / 6 | ok |
 | `biomes:lava_cave` | Lava cave | cave |  | `biomes/lava_cave` | 2 / 0 | ok |
-| `biomes:mangrove` | Mangroves | swamp |  | `biomes/mangrove` | 3 / 4 | ok |
-| `biomes:maple_wood` | Maple wood | climate |  | `biomes/maple_wood` | 9 / 5 | ok |
-| `biomes:meadow` | Meadow | climate |  | `biomes/meadow` | 9 / 15 | ok |
+| `biomes:mangrove` | Mangroves | swamp |  | `biomes/mangrove` | 3 / 5 | ok |
+| `biomes:maple_wood` | Maple wood | climate |  | `biomes/maple_wood` | 9 / 6 | ok |
+| `biomes:meadow` | Meadow | climate |  | `biomes/meadow` | 9 / 16 | ok |
 | `biomes:mushroom_cave` | Mushroom cave | cave |  | `biomes/mushroom_cave` | 1 / 0 | ok |
-| `biomes:oasis` | Oasis | by_water |  | `biomes/oasis` | 4 / 5 | ok |
-| `biomes:peat_bog` | Peat bog | climate |  | `biomes/peat_bog` | 5 / 7 | ok |
-| `biomes:pine_wood` | Pine forest | climate |  | `biomes/pine_wood` | 6 / 9 | ok |
+| `biomes:oasis` | Oasis | by_water |  | `biomes/oasis` | 4 / 6 | ok |
+| `biomes:peat_bog` | Peat bog | climate |  | `biomes/peat_bog` | 5 / 8 | ok |
+| `biomes:pine_wood` | Pine forest | climate |  | `biomes/pine_wood` | 6 / 10 | ok |
 | `biomes:plateau` | Plateau | plateau |  | `biomes/plateau` | 2 / 4 | ok |
 | `biomes:red_rocks` | Red rocks | climate |  | `biomes/red_rocks` | 2 / 4 | ok |
 | `biomes:rock` | Rocks | rock |  | `biomes/rock` | 0 / 4 | ok |
 | `biomes:rocky_desert` | Rocky desert | climate |  | `biomes/rocky_desert` | 1 / 1 | ok |
 | `biomes:salt_flat` | Salt flat | climate |  | `biomes/salt_flat` | 0 / 2 | ok |
-| `biomes:savanna` | Savanna | climate |  | `biomes/savanna` | 4 / 4 | ok |
+| `biomes:savanna` | Savanna | climate |  | `biomes/savanna` | 4 / 5 | ok |
 | `biomes:sea` | Sea | sea |  | `biomes/sea` | 0 / 1 | ok |
 | `biomes:steppe` | Steppe | climate |  | `biomes/steppe` | 2 / 8 | ok |
 | `biomes:stony_tundra` | Stony tundra | climate |  | `biomes/stony_tundra` | 3 / 2 | ok |
-| `biomes:swamp` | Swamp | swamp |  | `biomes/swamp` | 5 / 7 | ok |
+| `biomes:swamp` | Swamp | swamp |  | `biomes/swamp` | 5 / 8 | ok |
 | `biomes:taiga` | Taiga | climate |  | `biomes/taiga` | 8 / 12 | ok |
 | `biomes:tropical_beach` | Tropical shore | beach |  | `biomes/tropical_beach` | 1 / 2 | ok |
 | `biomes:tropical_sea` | Tropical sea | sea |  | `biomes/tropical_sea` | 0 / 2 | ok |

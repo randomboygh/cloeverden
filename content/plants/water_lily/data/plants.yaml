@@ -1,0 +1,16 @@
+# Water lily (kind: custom, grows: water): round pads with a notch, some with a white or a pink
+# flower, lying flat on still water (a lake, a pond, a swamp's pools; not the sea, not a river)
+# where it is shallow, in clumps; gone in winter. Drawn by tools/art/plants/water_lily.py.
+- id: water_lily
+  kind: custom
+  title: "[plants.plants.water_lily]"
+  sprite: water_lily
+  across: 2
+  frames: 6
+  grows: water
+  water_depth: 4
+  clumps: 0.15
+  clump_size: 9.0
+  cover: 0.45
+  winter: false
+  biomes: [biomes:meadow, biomes:forest, biomes:birch_grove, biomes:maple_wood, biomes:pine_wood, biomes:forest_steppe, biomes:floodplain, biomes:swamp, biomes:peat_bog, biomes:mangrove, biomes:jungle, biomes:oasis, biomes:savanna]

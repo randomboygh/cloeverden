@@ -360,6 +360,8 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 			BARE:
 				if grass:
 					continue
+			WATER:
+				continue
 		var in_biomes: PackedByteArray = r[1]
 		if not in_biomes.is_empty():
 			if b < 0:
@@ -387,32 +389,98 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
 
 
+## What floats on the surface of water cell x, y, z (open air above it), the plants that
+## grow on water (`grows: water`, water lilies) as kinds of Grass.CUSTOM: only on still
+## water, a lake's, a pond's or a swamp's (not the sea's, not a river's), as many cells
+## deep as the plant's `water_depth` at most; in its clumps and its `cover`, and in its
+## biomes by the land round the water (shore_biome: a lake's own columns are the sea's
+## biome). Foliage draws them flat on the water.
+static func on_water(w, x: int, y: int, z: int, out: Array[int], rng: RandomNumberGenerator) -> void:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	if not _water_plants:
+		return
+	var ch = w.chunk_at(x, z)
+	if ch == null:
+		return
+	var col: int = WorldData.col_of(x, z)
+	if ch.natural[y * WorldData.LAYER + col] & (WorldData.SEA_WATER | WorldData.RIVER_WATER):
+		return
+	var water: int = ch.water[col]
+	var bit := 1 << y
+	var depth := 1
+	while depth <= y and water & (bit >> depth):
+		depth += 1
+	var b := -2
+	for r: Array in _rules:
+		if r[0] != WATER or depth > r[11]:
+			continue
+		var noise: FastNoiseLite = r[2]
+		if noise != null and noise.get_noise_2d(x, z) < r[3]:
+			continue
+		if rng.randf() >= r[4]:
+			continue
+		var in_biomes: PackedByteArray = r[1]
+		if not in_biomes.is_empty():
+			if b == -2:
+				b = shore_biome(w, x, z)
+			if b < 0 or b >= in_biomes.size() or in_biomes[b] == 0:
+				continue
+		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
+
+
+## How far out from a water column shore_biome looks for land, in cells.
+const SHORE_REACH := 24
+const SHORE_WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+
+## The biome of the land nearest to water column x, z along the four ways, SHORE_REACH
+## cells at most (the first column out of the sea's biome and its beaches, which ring a
+## lake); its own when that is neither, -1 when none is found.
+static func shore_biome(w, x: int, z: int) -> int:
+	var own: int = w.biome_at(x, z)
+	if own != Biomes.SEA and own != Biomes.BEACH:
+		return own
+	for r in range(2, SHORE_REACH + 1, 2):
+		for d in SHORE_WAYS:
+			var b: int = w.biome_at(x + d.x * r, z + d.y * r)
+			if b != Biomes.SEA and b != Biomes.BEACH and b >= 0 and b < Biomes.IDS.size():
+				return b
+	return -1
+
+
 ## Where a custom plant grows (its `grows`, see _custom).
 const MEADOW := 0
 const SHADE := 1
 const WOODS := 2
 const BANK := 3
 const BARE := 4
-const GROWS := {"meadow": MEADOW, "shade": SHADE, "woods": WOODS, "bank": BANK, "bare": BARE}
+## On the surface of still water (on_water).
+const WATER := 5
+const GROWS := {"meadow": MEADOW, "shade": SHADE, "woods": WOODS, "bank": BANK, "bare": BARE, "water": WATER}
 ## Plants.CUSTOM as _custom reads it, made once for each load of the plants and the
 ## biomes (_custom runs for every grass cell a chunk's plants are built on): for each
 ## plant that grows wild, [where it grows, a byte per biome index (1 where it grows,
 ## empty for anywhere), its clumps' noise (null for none), the noise's threshold,
 ## cover, near_water, first frame, frames, across, water_cover, its groups (in_group;
-## empty for none)].
+## empty for none), water_depth].
 static var _rules: Array[Array] = []
 static var _rules_of: Array = []
 static var _rules_biomes: Array = []
+## Whether some plant grows on water (on_water has nothing to do else).
+static var _water_plants := false
 
 
 static func _compile_custom() -> void:
 	_rules = []
 	_rules_of = Plants.CUSTOM
 	_rules_biomes = Biomes.RECORDS
+	_water_plants = false
 	for c: Dictionary in Plants.CUSTOM:
 		# A crop grows only where it was sown (WorldData.fields).
 		if c.grows == "field":
 			continue
+		_water_plants = _water_plants or c.grows == "water"
 		var in_biomes := PackedByteArray()
 		if not c.biomes.is_empty():
 			in_biomes.resize(Biomes.IDS.size())
@@ -425,7 +493,8 @@ static func _compile_custom() -> void:
 				noise = _field_noise(hash(c.id), 1.0 / c.get("clump_size", 10.0))
 				custom_noises[c.id] = noise
 		_rules.append([GROWS.get(c.grows, -1), in_biomes, noise, float(c.clumps), float(c.cover), int(c.get("near_water", 0)),
-			int(c.first), int(c.frames), int(c.get("across", 1)), float(c.get("water_cover", -1.0)), _groups_of(c)])
+			int(c.first), int(c.frames), int(c.get("across", 1)), float(c.get("water_cover", -1.0)), _groups_of(c),
+			int(c.get("water_depth", 4))])
 
 
 ## Groups (the user's ask, 2026-11-20: cacti in oases of 5 to 10, the loose ones by twos

@@ -655,7 +655,7 @@ const SCHEMAS := {
 	"plants": {
 		"kind": {"type": "enum", "values": ["tuft", "tall_grass", "flowers", "herbs", "ears", "reeds", "moss",
 			"mushrooms", "glow_mushrooms", "custom", "crop", "sapling"]},
-		"gives": {"type": "amounts", "of": "ref:items", "soft": true, "rel": "drops", "via": "mow"},
+		"gives": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "mow"},
 		"chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 1.0},
 		# Items found now and then besides (wild seeds in the grass): item -> the chance
 		# (0..1) one of it drops with each plant cut, rolled apart from `chance`.
@@ -670,8 +670,12 @@ const SCHEMAS := {
 		# How many cards side by side draw one frame (a sapling wider than a crop): the
 		# sprite's frames are each `across` columns of PLANT_W px, left to right.
 		"across": {"type": "int", "min": 1, "max": 4, "default": 1},
-		# bare: open ground other than grass (the sand and stone of a desert: cacti).
-		"grows": {"type": "enum", "values": ["meadow", "shade", "woods", "bank", "field", "bare"], "default": "meadow"},
+		# bare: open ground other than grass (the sand and stone of a desert: cacti); water:
+		# the surface of still water (a lake, a pond, a swamp's pools; not the sea, not a river),
+		# its picture lying flat on it (water lilies; Grass.on_water).
+		"grows": {"type": "enum", "values": ["meadow", "shade", "woods", "bank", "field", "bare", "water"], "default": "meadow"},
+		# A plant that grows on water does so where the water is at most this many cells deep.
+		"water_depth": {"type": "int", "min": 1, "max": 16, "default": 4},
 		# A custom plant grows only within this many cells of water (a sundew round the bog
 		# pools; Grass._near_water); 0 anywhere its `grows` says.
 		"near_water": {"type": "int", "min": 0, "max": 8, "default": 0},

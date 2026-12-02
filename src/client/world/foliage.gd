@@ -400,6 +400,17 @@ static func _column(job: Job, x: int, z: int) -> void:
 					put(grass, Vector3(x + sx, y + h, z + sz) * CELL)
 					grass.append_array([float(Grass.SPORE), rng.randf_range(0.7, 1.2), rng.randf(), 0.0])
 					job.ng += 1
+	# Still water with air above: what floats on it (water lilies, Grass.on_water).
+	var waters: int = ch.water[col] & (air >> 1)
+	while waters != 0:
+		var bit := waters & -waters
+		waters ^= bit
+		var y := WorldData.level_of(bit)
+		rng.seed = hash(Vector3i(x, y, z))
+		var floating: Array[int] = []
+		Grass.on_water(w, x, y, z, floating, rng)
+		for kind in floating:
+			_float(job, kind, Vector3(x + rng.randf_range(0.2, 0.8), y + w.water_top(y), z + rng.randf_range(0.2, 0.8)), rng)
 	if w.trees.has(Vector2i(x, z)):
 		_foot_grass(job, x, z)
 	if x & 1 == 0 or z & 1 == 0:
@@ -556,6 +567,19 @@ static func _column(job: Job, x: int, z: int) -> void:
 ## a few pixels in front of the round bark where it stands across it. The camera turns, so they stand at the axis and
 ## grass.gdshader puts them aside and in front in its view (FOOT_MARK). Only where the foot stands on grass, a
 ## mushroom now and then.
+## A plant floating flat on the water (Grass.on_water) at `at` (in cells): its cards
+## side by side as a wide plant's, the 4th float their shift aside (grass.gdshader lays
+## them flat, by the plant's `flat` texel).
+static func _float(job: Job, kind: int, at: Vector3, rng: RandomNumberGenerator) -> void:
+	var across: int = maxi(1, Plants.ACROSS[kind - Grass.CUSTOM])
+	var light := rng.randf_range(0.9, 1.08)
+	var phase := rng.randf()
+	for k in across:
+		put(job.grass, at * CELL)
+		job.grass.append_array([float(kind + k), light, phase, (k - (across - 1) * 0.5) * PLANT_W])
+	job.ng += across
+
+
 static func _foot_grass(job: Job, x: int, z: int) -> void:
 	var w = job.w
 	var at := Vector2i(x, z)

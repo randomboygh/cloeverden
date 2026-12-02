@@ -5,7 +5,7 @@ A Russian copy: [README_RU.md](README_RU.md).
 Oak, spruce, birch, pine, willow, apple, rowan, maple, red maple, linden, poplar, larch, fir, cherry,
 bird cherry, the dead tree and the trees of the hot lands (acacia, palm, fan palm, ceiba, mangrove), bushes (shrub,
 raspberry, blueberry, currant, rosehip, banana, juniper), herbs (grass, tall grass, flowers, herbs, ears, reeds, nettle,
-fern, clover, cranberry, flax, sedge, cattail, madder, woad, sundew, evening primrose, monstera, mimosa, cacti), moss and
+fern, clover, cranberry, flax, sedge, cattail, water lily, madder, woad, sundew, evening primrose, monstera, mimosa, cacti), moss and
 mushrooms, crops (wheat, turnip, carrot, peas), their seeds, berries and fruits, grain and what is made of all this:
 flour, flatbread, bandage, roasted mushrooms and acorns, linen thread and cloth, dyes; and the snowman. It used to be part of the base game (`content/core`), and the code knew every species by
 name; now it is a separate mod of data alone. Each tree, bush and plant is its own bundle,
@@ -73,6 +73,9 @@ content/plants/
   cactus/               "Cacti": a tall cactus with arms, a prickly pear, a barrel cactus in flower, alone far apart on the
                         sand and stone of the deserts and the oasis (`grows: bare`); cut, a fibre and now and then a prickly pear
                         fruit (`cactus_fruit`, food)
+  water_lily/           "Water lily": round pads, some with a white or a pink flower, lying flat on still shallow water
+                        (`grows: water`, `water_depth` 4: lakes, ponds, swamp pools, not the sea or rivers) in clumps;
+                        yellow in autumn, gone in winter; drawn by tools/art/plants/water_lily.py
   cattail/              "Cattail": tall stalks with brown heads in clumps on the banks of swamps, bogs, mangroves,
                         floodplains and oases (`grows: bank`); cut, fibre
   juniper/              "Juniper": a low blue-green bush (`small`) of the plateaus and alpine meadows
