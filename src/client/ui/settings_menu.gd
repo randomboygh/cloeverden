@@ -695,11 +695,9 @@ func _debug_rows() -> Array:
 		["[first_person_view]", ["[off]", "[on]"],
 			func() -> int: return int(s.first_person),
 			func(i: int) -> void: s.first_person = i == 1],
-		["[boxes_round]", ["[off]", "[on]"],
-			func() -> int: return int(s.boxes_round),
-			func(i: int) -> void:
-				s.boxes_round = i == 1
-				game.view.refit_round()],
+		["[turn_shadows]", ["[turn_shadows_keep]", "[turn_shadows_hold]", "[turn_shadows_hide]"],
+			func() -> int: return s.turn_shadows,
+			func(i: int) -> void: s.turn_shadows = i],
 		_section("hammer", "[tools]"),
 		{"action": "[break_down_draw_calls]", "do": func() -> void:
 			close()

@@ -60,6 +60,15 @@ class FakeLand:
 		return 4.0
 
 
+## The settings and the game the sun's shadows on a turn ask (Sky.view_turning).
+class FakeTurnSettings:
+	var turn_shadows := 2
+
+
+class FakeTurnGame:
+	var settings := FakeTurnSettings.new()
+
+
 class FakeHazeGame:
 	var world := FakeLand.new()
 	var world_root := Node3D.new()
@@ -78,6 +87,7 @@ func run() -> void:
 	_test_auto_quality()
 	_test_own_balloon()
 	_test_global_textures()
+	_test_turn_shadows()
 
 
 func _test_pixel_view() -> void:
@@ -534,3 +544,30 @@ func _test_global_textures() -> void:
 		PixelTextures.forget()
 	_check(not PixelTextures._replaced.any(func(r: Array) -> bool: return r[0] == a),
 		"and goes %d scenes later" % (PixelTextures.HOLD_SCENES + 1))
+
+
+## The test setting «Тени при повороте» (Sky.view_turning): «Прятать» turns the sun's shadows
+## off while the view turns and TURN_SETTLE frames after, then back as they were; «Солнце
+## стоит» holds the sun's aim meanwhile.
+func _test_turn_shadows() -> void:
+	var g := FakeTurnGame.new()
+	var sky = SkyScript.new(g)
+	sky.sun = DirectionalLight3D.new()
+	sky.sun.shadow_enabled = true
+	sky.view_turning(0)
+	_check(not sky.sun.shadow_enabled, "hidden: no sun shadows while the view turns")
+	sky.view_turning(SkyScript.TURN_SETTLE - 1)
+	_check(not sky.sun.shadow_enabled, "hidden: nor a few frames after it stops")
+	sky.view_turning(SkyScript.TURN_SETTLE)
+	_check(sky.sun.shadow_enabled, "hidden: then the shadows are back")
+	sky.sun.shadow_enabled = false
+	sky.view_turning(0)
+	sky.view_turning(SkyScript.TURN_SETTLE)
+	_check(not sky.sun.shadow_enabled, "shadows off in the settings stay off after a turn")
+	g.settings.turn_shadows = 1
+	sky.view_turning(0)
+	_check(sky._aim_held, "sun held: the sun keeps its aim while the view turns")
+	sky.view_turning(SkyScript.TURN_SETTLE)
+	_check(not sky._aim_held, "sun held: aimed again once the view has stopped")
+	sky.sun.free()
+	RenderingServer.global_shader_parameter_set("sun_shadowed", 1.0)
