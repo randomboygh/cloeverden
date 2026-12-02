@@ -7,6 +7,7 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 func run() -> void:
 	_test_ai_relations()
 	_test_wildlife()
+	_test_snow_pace()
 
 
 func _test_ai_relations() -> void:
@@ -222,6 +223,27 @@ func _test_climbers(w: WorldData, person: Who) -> void:
 ## Up a tall tree a squirrel is far from a person standing near its foot, farther than
 ## its sight: it stays up all the same and does not run down and up again (it flickered
 ## on the tree tops), and it climbs the trunk rather than jumps onto the crown.
+## Deep snow slows the animals by their mass (backlog 14, «звери медленнее в снегу»): a deer
+## more than a wolf, a hare barely; a fresh trail eases it, a roof keeps it off.
+func _test_snow_pace() -> void:
+	var w := _flat(40)
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	var at := Vector3(10.5, 2.0, 10.5) * WorldData.CELL
+	_check(life.snow_pace(at, 80.0) == 1.0, "no snow: the full pace")
+	life.clock.snow = 1.0
+	var deer: float = life.snow_pace(at, 80.0)
+	var wolf: float = life.snow_pace(at, 40.0)
+	var hare: float = life.snow_pace(at, 2.0)
+	_check(deer < wolf and wolf < hare and hare < 1.0 and deer >= 1.0 - Wildlife.SNOW_SINK,
+		"in deep snow a deer bogs down more than a wolf, a hare barely")
+	w.tread(10, 10, life.clock.now())
+	_check(life.snow_pace(at, 80.0) > deer, "a fresh trail eases it")
+	w.set_cell(10, 6, 10, Mat.STONE)
+	_check(life.snow_pace(at, 80.0) == 1.0, "under a roof there is no snow")
+
+
 func _test_tall_tree() -> void:
 	var size := WorldData.CHUNK * 3
 	var w := WorldData.new(32, Vector2i(size, size))

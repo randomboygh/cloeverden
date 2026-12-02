@@ -5,6 +5,11 @@ extends "res://src/shared/game/wildlife_spawn.gd"
 ## each other apart.
 
 
+## In full deep snow an animal of SNOW_HEAVY kg or more loses SNOW_SINK of its pace, a
+## lighter one by its mass, SNOW_LIGHT of that at least (snow_pace).
+const SNOW_SINK := 0.4
+const SNOW_HEAVY := 100.0
+const SNOW_LIGHT := 0.15
 ## A fleeing animal keeps this much farther from a fire than it lets itself come.
 const FIRE_WARY := 1.3
 ## A meat eater of a flock this hungry in winter is not kept off by a light in a hand,
@@ -252,6 +257,26 @@ func _tree_spot(spec: Dictionary, around: Vector3, reach: float) -> Variant:
 	return null
 
 
+## What deep snow leaves of the pace of an animal of `mass` kg at world point `at`, as the
+## player's (Body.weather_pace): in the open deep snow (Body.SNOW_DEEP; in winter, or all
+## year on the high mountains) it sinks the more the heavier it is (SNOW_SINK by mass up
+## to SNOW_HEAVY: a deer bogs down, a hare runs over it, a wolf is between), less on a
+## fresh trail (Body.TRAIL_EASE); 1 under a roof, with no clock, out of the snow.
+func snow_pace(at: Vector3, mass: float) -> float:
+	if clock == null or world == null:
+		return 1.0
+	var c := at / CELL
+	var x := floori(c.x)
+	var z := floori(c.z)
+	var depth: float = maxf(clock.snow, world.peak_snow(c.y, x, z))
+	if depth <= Body.SNOW_DEEP.x or world.roof_level(x, z) >= floori(c.y + 0.01):
+		return 1.0
+	var deep: float = smoothstep(Body.SNOW_DEEP.x, Body.SNOW_DEEP.y, depth)
+	var life: float = Body.TRAIL_DAYS * (1.0 - 0.75 * clock.snowing)
+	var sink: float = SNOW_SINK * clampf(mass / SNOW_HEAVY, SNOW_LIGHT, 1.0)
+	return 1.0 - sink * deep * (1.0 - Body.TRAIL_EASE * world.trail(x, z, clock.now(), life))
+
+
 ## Walks (or swims) `a` toward its target: a walker over ground up to MAX_STEP up or
 ## down a step, a swimmer through open water, where DIP under the surface it floats
 ## (and one that comes ashore over the land too). Its velocity is steered toward the
@@ -291,6 +316,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		a.wind = minf(stamina(spec), a.wind + delta * BREATHE)
 	if a.wind <= 0.0:
 		speed *= TIRED
+	if speed > 0.0 and not spec.flies and not diver and not a.floor_wet:
+		speed *= snow_pace(a.pos, spec.mass)
 	var to := Vector2(a.target.x - a.pos.x, a.target.z - a.pos.z)
 	var d := to.length()
 	if a.climb and d < 0.3:
