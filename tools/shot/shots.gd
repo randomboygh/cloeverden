@@ -272,6 +272,7 @@ const SHOTS := {
 	"ground-fog-spot": {"clock": 0.327, "season": 1, "weather": "dense_fog", "at": [8, -24]},
 	"downpour": {"time": 0.5, "season": 1, "weather": "downpour"},
 	"storm": {"time": 0.6, "season": 1, "weather": "storm"},
+	"storm-quake": {"time": 0.6, "season": 1, "weather": "storm", "quake": 2.5, "frames_every": 22, "frames_ms": 100},
 	"hail": {"time": 0.45, "season": 0, "weather": "hail"},
 	"blizzard": {"time": 0.45, "season": 3, "weather": "blizzard"},
 	"sandstorm": {"time": 0.45, "season": 1, "weather": "sandstorm"},

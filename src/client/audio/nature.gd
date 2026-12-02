@@ -45,6 +45,9 @@ const CRICKET_REST := Vector2(10.0, 45.0)
 ## STRIKE_FELT a strong lightning is felt as it strikes (Vibration).
 const THUNDER_FELT := 0.5
 const STRIKE_FELT := 0.85
+## The camera's shake with a felt thunder: from-to low-res pixels by its strength, and seconds.
+const QUAKE_PIXELS := Vector2(1.0, 2.5)
+const QUAKE_TIME := 0.9
 ## How loud a thunder is, far and near (times the flash's strength), and one whose bolt
 ## is on the screen; the latter heard STRUCK_LEAD s before its peak.
 const THUNDER_LOUD := Vector2(0.55, 0.85)
@@ -197,6 +200,7 @@ func thunder(strength: float, struck := false) -> void:
 		if not played.is_empty():
 			game.sound.duck(STRUCK_DUCK, DUCK_SECONDS)
 			Vibration.rumble(game, played, muffle, true)
+			_quake(muffle, true)
 		return
 	var delay := rng.randf_range(THUNDER_DELAY.x, THUNDER_DELAY.y)
 	var near := 1.0 - (delay - THUNDER_DELAY.x) / (THUNDER_DELAY.y - THUNDER_DELAY.x)
@@ -207,6 +211,7 @@ func thunder(strength: float, struck := false) -> void:
 		lerpf(0.85, 1.0, near), "Nature", _heard.bind(felt, lerpf(THUNDER_DUCK.x, THUNDER_DUCK.y, near)))
 	if near > STRIKE_FELT and strength > 0.7:
 		Vibration.play(game, "strike", 0.0, muffle)
+		_quake(muffle, true)
 
 
 ## A peal heard (see thunder): the weather held down under it to `duck`, and felt as
@@ -215,6 +220,16 @@ func _heard(played: Dictionary, felt: float, duck: float) -> void:
 	game.sound.duck(duck, DUCK_SECONDS)
 	if felt > 0.0:
 		Vibration.rumble(game, played, felt)
+		_quake(felt)
+
+
+## The camera trembles with a thunder felt as strong as `felt` (0..1; the setting «Тряска
+## экрана» may turn it off): a subtle shake, more for a near peal, the most for a strike.
+func _quake(felt: float, struck := false) -> void:
+	if not game.settings.value("shake") or game.get("view") == null:
+		return
+	game.view.shake(QUAKE_PIXELS.x + (QUAKE_PIXELS.y - QUAKE_PIXELS.x) * clampf(felt, 0.0, 1.0)
+		* (1.0 if struck else 0.7), QUAKE_TIME)
 
 
 ## The nearest burning campfire crackles from where it is.

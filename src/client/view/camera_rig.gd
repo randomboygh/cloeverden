@@ -133,6 +133,8 @@ var _menu_blur_set := 0.0
 ## A shake of the picture (see shake): how far, in low-res pixels, and its seconds left.
 var _shake := 0.0
 var _shake_left := 0.0
+## Seconds the shake going on lasts in all (SHAKE_TIME, or longer for a thunder's).
+var _shake_time := SHAKE_TIME
 
 var first_person := false
 ## The small cross in the middle of the screen in the first-person view.
@@ -654,7 +656,7 @@ func update(delta: float) -> void:
 		# Whole pixels of the camera, so the picture shakes on its grid and nothing past
 		# the rendered image shows.
 		_shake_left = maxf(0.0, _shake_left - delta)
-		var k := _shake * _shake_left / SHAKE_TIME
+		var k := _shake * _shake_left / _shake_time
 		snapped += Vector2(randf_range(-k, k), randf_range(-k, k)).round() / PixelView.PIXELS_PER_UNIT
 	camera.global_transform = PixelView.camera_transform(snapped)
 	origin_px = snapped * PixelView.PIXELS_PER_UNIT - Vector2(image_size) / 2.0
@@ -705,10 +707,11 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 	return k
 
 
-## Shakes the picture by up to `pixels` low-res pixels for a moment, fading.
-func shake(pixels: float) -> void:
-	_shake = maxf(pixels, _shake if _shake_left > 0.0 else 0.0)
-	_shake_left = SHAKE_TIME
+## Shakes the picture by up to `pixels` low-res pixels for `time` seconds, fading.
+func shake(pixels: float, time := SHAKE_TIME) -> void:
+	_shake = maxf(pixels, _shake * _shake_left / _shake_time if _shake_left > 0.0 else 0.0)
+	_shake_left = time
+	_shake_time = time
 
 
 # --- What the other modules ask of the view's parts (UI-4) --------------------------------
