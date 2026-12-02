@@ -127,7 +127,7 @@ func _test_diagonal_shore() -> void:
 	_check(straight, "the water meets a shore's corners on the diagonal")
 	_check(WorldData.patch_height(outer, 0.4, 0.4) < 0.01 and WorldData.patch_height(inner, 0.9, 0.9) > 0.99,
 		"past the diagonal a shore's corner is level with the corners beside")
-	_check((worlds[1] as WorldData).surface_patch(6, 1, 6).size() == 12, "dry ground keeps its curved corners")
+	_check(int((worlds[1] as WorldData).surface_patch(6, 1, 6)[WorldData.PATCH_DIAG]) == 2, "dry ground's corners on the diagonal rise along it too")
 	var sides := true
 	for z in range(3, 10):
 		for x in range(3, 10):
