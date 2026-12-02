@@ -8,7 +8,12 @@ extends RefCounted
 ## (ActionsBoat.step_drift). Asked column by column, each laid out once (LandLayout.lay_out
 ## of the three columns across it each way) and kept.
 ##
-## Which way a river runs is found once for the whole river: from the column asked, its
+## Where a river climbs a mountain (LandLayout `climb`, which its water's level steps up
+## with, falls and all) it runs down that slope, column by column (_lay): so it never runs
+## up a fall, even on a river that climbs over a ridge and down again. Only where its water
+## lies flat (at the sea's level, or a mountain's top) is the way found for the whole
+## river (_follow).
+## Which way such a river runs is found once for the whole river: from the column asked, its
 ## middle line (where `side` is zero) is followed both ways, STEP cells at a time, to its
 ## ends (_trace), through the lakes on its way and over gaps shorter than DRY_GAP steps:
 ## the sea, or where it dries up (its source, or a dead end of it). It runs towards the
@@ -24,6 +29,15 @@ const LandLayout := preload("res://src/shared/world/land_layout.gd")
 ## How fast a river runs in its middle, in cells a second, and the share of that at a
 ## bank, BANK cells from the middle or more.
 const SPEED := 2.0
+## How much higher a river's `climb` (levels, see LandLayout) must be up the river than
+## down it, looked at these many cells each way, for its current to run down that slope
+## rather than by its ends (`climb` comes from a noise sampled as bytes, so it is flat
+## over a few cells).
+const RISE_MIN := 0.01
+const RISE_LOOK: Array[float] = [24.0]
+## Cells up and down the river where its water's own level is looked at first: by a
+## fall it runs to the lower water even where `climb` wobbles round the fall's step.
+const LEVEL_LOOK := 3.0
 const AT_BANK := 0.5
 const BANK := 6.0
 ## How far up and down the river the way to its mouth is looked for where its ends are
@@ -117,6 +131,22 @@ func _lay(x: int, z: int) -> Vector2:
 		return Vector2.ZERO
 	var along := Vector2(-across.y, across.x).normalized()
 	var speed := SPEED * lerpf(1.0, AT_BANK, clampf(float(row.river[1]) / BANK, 0.0, 1.0))
+	# By a fall or a rapid: to the lower water.
+	var mid := Vector2(x + 0.5, z + 0.5)
+	var up := mid + along * LEVEL_LOOK
+	var down := mid - along * LEVEL_LOOK
+	var wa: int = gen.lay_out(floori(up.x), floori(up.y), 1, 1).water[0]
+	var wb: int = gen.lay_out(floori(down.x), floori(down.y), 1, 1).water[0]
+	if wa >= 0 and wb >= 0 and wa != wb:
+		return along * (-1.0 if wa > wb else 1.0) * speed
+	# Down the mountain where the river climbs one: its falls step down that way.
+	for look: float in RISE_LOOK:
+		var ahead := mid + along * look
+		var behind := mid - along * look
+		var rise: float = gen.lay_out(floori(ahead.x), floori(ahead.y), 1, 1).climb[0] \
+			- gen.lay_out(floori(behind.x), floori(behind.y), 1, 1).climb[0]
+		if absf(rise) > RISE_MIN:
+			return along * (-1.0 if rise > 0.0 else 1.0) * speed
 	var here := _probe(Vector2(x + 0.5, z + 0.5))
 	if here.is_empty():
 		return _aimed(along, speed, 0, Vector2i(x, z))

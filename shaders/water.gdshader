@@ -7,7 +7,10 @@
 // SW filled with land, then for those of cut-off corners of the land beside, then
 // the shape of each of those four corners' curves (2 bits each, see corner_distance;
 // 3, a straight diagonal half a cell further toward the land, see the foam loop);
-// UV2.y: depth of the water column in cells (half a world unit each).
+// UV2.y: depth of the water column in cells (half a world unit each); below 0 on the
+// strips of foam along a bank a level up going on down under the water
+// (WaterMesher.bank_faces): -1 less how high over the water's surface the contour of
+// the bank they start from lies, in cells, COLOR.g how far out from it, in cells.
 // COLOR.r: depth of the water over the ground at the vertex, in cells / 8, blended
 // across a top so the water darkens smoothly over a sloping bed; COLOR.g: on water
 // lying over the slope of a shore, how far under the surface the ground is there in
@@ -24,7 +27,9 @@
 // (WorldData.SEA_WATER), the only water the plankton glows in, SURF_ALPHA the sea's
 // water in its top level, where the surf is its shore's outline; SWASH_ALPHA the surf
 // washing over the land level with the sea (WaterMesher.swash: COLOR.r is how far from
-// the waterline, in cells + 0.5, / 8).
+// the waterline, in cells + 0.5, / 8); DEEP_ALPHA the water over a bank a level up
+// going on down under it (WaterMesher.DEEP_ALPHA, `kind` 3), which the bank does not
+// roof.
 shader_type spatial;
 render_mode world_vertex_coords, blend_mix, cull_back, depth_draw_opaque;
 
@@ -78,6 +83,9 @@ uniform vec4 waves = vec4(0.0, 0.0, 1.0, 1.0);
 // (MeshFaces.SPRAY_HALF, WaterMesher.FOAM_SIDE).
 const float SPRAY_HALF = 0.75;
 const float FOAM_SIDE = 0.5;
+// How far over the water's surface the strips of foam along a bank lie (see the top):
+// over the water's own top, under any land.
+const float BANK_LIFT = 0.004;
 // The stretches of a crest that hold one whitecap or none, in texels (3.25 cells).
 const float CAP_RUN = 26.0;
 // Steps of the depth's shading, and the 4x4 ordered dither between them.
@@ -383,8 +391,9 @@ vec3 water_tint(vec2 xz) {
 void vertex() {
 	// Ice lies where the water stood, so it is never above the shore it is walked on
 	// from (see WorldData.ice_top).
-	kind = COLOR.b > 0.48 ? 2 : 0;
-	murk_here = (COLOR.b - (kind == 2 ? 0.5 : 0.0)) / 0.45;
+	// 3 over a bank a level up going on down under the water (DEEP_ALPHA, see the top).
+	kind = COLOR.b > 0.48 ? (COLOR.a > 0.97 && COLOR.a < 0.99 ? 3 : 2) : 0;
+	murk_here = (COLOR.b - (kind >= 2 ? 0.5 : 0.0)) / 0.45;
 	world_pos = VERTEX;
 	world_normal = NORMAL;
 	data = UV2;
@@ -393,6 +402,15 @@ void vertex() {
 	sea_here = COLOR.a > 0.6 && COLOR.a < 0.95 ? 1.0 : 0.0;
 	depth_here = COLOR.r * 8.0;
 	shore_under = COLOR.g;
+	if (falls < 0.5 && UV2.y < 0.0) {
+		// A strip of foam along a bank (WaterMesher.bank_faces): from where the contour of
+		// the bank it starts from is drawn, down the view to the water's surface, so the
+		// land in front hides it but where it shows past the land's edge.
+		float over = (-UV2.y - 1.0) * CELL;
+		VERTEX.xz += view_up * (view_slope * over / view_squash);
+		VERTEX.y -= over - BANK_LIFT;
+		world_pos = VERTEX;
+	}
 	if (falls > 2.5) {
 		// The spray stands up from its root facing the camera, as the plants do.
 		vec3 root = VERTEX;
@@ -500,7 +518,20 @@ void fragment() {
 	if (swash > 0.5 && swash < 1.5 && shore_under < 0.75 && depth_here < 0.5) {
 		sw = 2.0;
 	}
-	if (sw > 0.5 && sw < 1.5) {
+	if (kind == 3 && data.y < 0.0) {
+		// A strip of foam along a bank (WaterMesher.bank_faces, see the vertex shader): the
+		// foam of every shore, washing in and out by a texel or two from the land's edge as
+		// drawn, a couple more in a strong wind; the water under it is drawn already.
+		float shore_wind = floor(wind_rough() * 2.5 + bayer * 0.99);
+		float wash = 1.0 + shore_wind + step(0.0, sin(TIME * 1.7 + (tex.x + tex.y) * 0.6))
+			+ step(0.75, hash12(vec2(tex.x + tex.y, floor(TIME * 1.5))));
+		if (ice > 0.0 || shore_under * CELL_TEXELS >= wash) {
+			discard;
+		}
+		col = foam_c;
+		alpha = 0.95;
+		surf = 1.0;
+	} else if (sw > 0.5 && sw < 1.5) {
 		// The surf: the sea itself running on up over the level sand. Each wave goes on
 		// from the water's edge in a thin sheet of the shallows' colour, clearer towards
 		// its front, outlined by the same line of foam the water has along every other
@@ -791,9 +822,7 @@ void fragment() {
 			// side of a cut one. Shape 3: a straight line half a cell on toward the land,
 			// the corner itself (filled) or the diagonal through the corners beside (cut),
 			// where water flush with the land meets a shore's corner on the diagonal
-			// (WaterMesher.shore_water). Both bits: the foot of a bank a level up on the
-			// diagonal, both sides of the diagonal through the corners beside (the bank
-			// hides the water's own line behind it; WaterMesher.deep_shore).
+			// (WaterMesher.shore_water).
 			for (int k = 0; k < 4 && sw < 1.5; k++) {
 				bool filled = ((foam >> (8 + k)) & 1) != 0;
 				bool cut = ((foam >> (12 + k)) & 1) != 0;
@@ -803,9 +832,6 @@ void fragment() {
 				int shape = (foam >> (16 + 2 * k)) & 3;
 				int sd = shape == 3 ? corner_distance(t, k, 0) + (filled ? mid : -mid) : corner_distance(t, k, shape);
 				float d = float(filled ? sd : -sd);
-				if (filled && cut) {
-					d = float(abs(corner_distance(t, k, 0) - mid));
-				}
 				float wash = 1.0 + shore_wind + step(0.0, sin(TIME * 1.7 + tex.x * 0.6)) + step(0.75, hash12(vec2(tex.x, floor(TIME * 1.5))));
 				if (d < wash) {
 					col = foam_c;
@@ -882,7 +908,9 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(world_pos);
-	open_sky = roofed(world_pos.xz, world_pos.y) ? 0.0 : 1.0;
+	// The bank a level up over the water going on down under it is no roof: under it the
+	// water lay in its shadow (grey triangles along a bank, the user 2026-12-02).
+	open_sky = roofed(world_pos.xz, world_pos.y + (kind == 3 ? CELL : 0.0)) ? 0.0 : 1.0;
 	COMPAT_COLORS
 }
 
