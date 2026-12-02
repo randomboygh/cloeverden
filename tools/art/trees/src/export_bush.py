@@ -37,6 +37,10 @@ CORE_GRID = {1: (10, 7)}    # the dark core's quads round a lump (round it, up i
 CORE_GRID_MANY = (8, 6)
 MAP_COLS = 8                # the lumps' maps a row
 JUNIPER = ('juniper',)
+# The snow on a bare bush's twigs (p3d_seasons' balls at a bush's size, the shader's BALL_BIT): candidates along each
+# twig (its share of the way out) and on each fork's end, the higher first, placed `gap` x their radii apart, a share
+# `keep` of them kept; radius r (px) at random
+BUSH_BALLS = dict(along=(0.45, 0.7, 0.95), r=(2.2, 3.2), gap=0.6, keep=0.8, high=0.15)
 FROND_HATCH = 4             # the juniper's frond: the spruce's (p3d_sapling.FROND_SRC) with needle strokes this far apart
 FROND_DROOP = 0.3           # the frond's length laid in 3D as the mockup's (p3d_bush.juniper: Lc)
 TUFT_GROW = 4.0             # px round the fronds' rachises the spheroid holds (their half widths)
@@ -147,7 +151,8 @@ def leafy_look(key, v):
     for l in body.lumps:
         core += E.lump_core(body, l, nu, nv, lambda q: q)
     tubes = []
-    for k, tb in enumerate(PB.wood_of(spec, body, places, seed)):
+    wood = PB.wood_of(spec, body, places, seed)
+    for k, tb in enumerate(wood):
         idx = E.rings(tb.C, tb.r, *E.RING_STEP['limb'])
         idx = idx[tb.r[idx] >= TUBE_MIN_R]
         if len(idx) < 2: continue
@@ -156,7 +161,26 @@ def leafy_look(key, v):
                               wide=True)
     reach = E.tight_spheroid(np.array([c[:3] for c in cards]), grow=cr + 2.0)
     maps, heights = common_maps(body)
-    return dict(size=1.0, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=maps, heights=heights)
+    winter = dict(balls=snow_balls(wood, *body.yrange(), seed + 3), tubes=[])
+    return dict(size=1.0, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=maps, heights=heights,
+                winter=winter)
+
+
+def snow_balls(wood, lo, hi, seed, P=BUSH_BALLS):
+    """The balls of snow on a bare bush (its winter, drawn while its leaves are going or gone, once the snow comes):
+    along its twigs (p3d_bush.wood_of's tubes of seed 40 on; its stems, under 40, hold none) and on its forks' ends
+    (90 on), the higher ones first (snow rests on the top of the bush), as p3d_seasons._place lays a tree's."""
+    import p3d_seasons as PS3
+    rng = np.random.default_rng(seed)
+    cands = []
+    for tb in wood:
+        if tb.seed < 40:
+            continue
+        n = len(tb.C) - 1
+        for t in (P['along'] if tb.seed < 90 else (1.0,)):
+            p = tb.C[int(round(t * n))]
+            cands.append(((p[1] - lo) / max(1.0, hi - lo) + rng.normal(0.0, P['high']), p, 'mod'))
+    return PS3._place(cands, rng, 1.0, lo, hi, P['gap'], 1.0, P['keep'], 0.0, seed, r_lo=P['r'][0], r_hi=P['r'][1])
 
 
 def juniper_look(key, v):
@@ -298,8 +322,17 @@ def write(repo, key, looks):
               '    cards: %d' % len(lk['cards']), '    tubes: %d' % len(lk['tubes'])]
         for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
             L.append('    %s: "%s"' % (k_, E.f32(a)))
+        w = lk.get('winter')
+        if w and w['balls']:
+            # its balls of snow (p3d_seasons.vertices: clumps of BALL_BIT), drawn while it is bare (TreeVolumes)
+            import p3d_seasons as PS3
+            pos, nrm, uv, cu = PS3.vertices(w, E.TEX, (E.KIND_CLUMP, E.KIND_TUBE))
+            L += ['    winter_quads: %d' % len(w['balls']), '    winter_cards: %d' % len(w['balls'])]
+            for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
+                L.append('    winter_%s: "%s"' % (k_, E.f32(a)))
         print(key, lk['variant'], 'cards', len(lk['cards']), 'core', len(lk['core']), 'tubes', len(lk['tubes']),
-              'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
+              'reach', [round(float(x), 1) for x in lk['reach']],
+              'snow balls', len((lk.get('winter') or {}).get('balls', [])), flush=True)
     d = os.path.join(repo, 'content', 'plants', key, 'bush')
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, 'volume.yaml'), 'w') as fh:
