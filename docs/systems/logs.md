@@ -60,8 +60,10 @@ it: no «Debug» in the settings' «Other», no «Crash log» in the main menu.
 
 With «Analytics» the settings' «Other» gets the section «Debug» under «Privacy» (`SettingsMenu._diag_rows`, the
 owner's pick 2026-11-30: no tab of its own): «Analytics» and, with «Help improve the game», «Detailed data», and a
-note that the data stay on the device. Both are pages of the settings window (`analytics`, `details`) with the
-tabs of `DiagReport.TABS`, as tall as the settings, a long tab scrolling; «Clear tab» (two taps) on Freezes (`FreezeLog.clear`), Errors, Journal and Marks (`DiagReport.CLEARS`: these show and copy only what came after the tap, the journal keeps it all); their contents come from
+note that the data stay on the device; then the section «Benchmark» (`_bench_rows`, below). Both windows are pages of
+the settings window (`analytics`, `details`) with the tabs of `DiagReport.tabs`, as tall as the settings, a long tab
+scrolling; the tabs are pictures (`DiagReport.TABS`, `UiStyle.ICONS`), the one shown with its name, a count beside
+freezes and errors (the user's ask 2026-12-02: six names do not stand across an upright phone); «Clear tab» (two taps) on Freezes (`FreezeLog.clear`), Errors, Journal and Marks (`DiagReport.CLEARS`: these show and copy only what came after the tap, the journal keeps it all); their contents come from
 `src/client/ui/diag_report.gd`:
 
 | Window | Tab | What |
@@ -70,6 +72,7 @@ tabs of `DiagReport.TABS`, as tall as the settings, a long tab scrolling; «Clea
 | | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first |
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
 | | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out) |
+| | Benchmark | only after a run (`DiagReport.BENCH_TAB`): the last report, a short line a case on the tab, the whole copied |
 | Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address |
 | | Mods | the mods on, their versions and bundles, the files' hash |
 | | Settings | every setting a line, the test settings changed |
@@ -88,11 +91,42 @@ After a crash (`LastLog.crashed`) the main menu offers «Crash log», with conse
 The developer's tools live in «Testing» → «Debug»: «What is drawn», the draw calls, «Shader probe» (its page
 goes back to «Testing»), the interface's gallery, and under «Danger» the probe from its start and «Clear all data».
 
+«Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
+`src/client/ui/benchmark.gd`, the user's asks 2026-12-01 and 2026-12-02): «Run the benchmark», on a second tap,
+closes the windows and the game goes through about 60 cases by itself in some ten minutes, a line over the screen
+telling which (a tap on it stops the run; while it runs, «Other» tells the case in place of the button). Each case is one change from the base (the player's
+graphics settings, a forest found near the player, noon, clear weather): the forest at four times of day, every
+weather (settled at once by the cheat `weather_now`, what it left on the ground put back after), every shadow map size
+and graphics switch, the parts of the picture hidden one at a time (`RenderToggles`: ground, water, grass, crowns,
+their shadows, bushes, trees, tree shadows, animals, effects, the player; the search for their new nodes,
+`RenderToggles.still`, left off while timed) and the interface, the camera turned 90°, 180° and 270°, the quality
+presets and every pixel size (last, the largest pixel first: a smaller one shows more of the world, built for it and
+kept), then a meadow and the water by day (set against the forest's) and at the three other times (set against that
+day) and the water's effects. The base is timed again before each group and after the forest's cases, and a case is
+set against the last one before it: what changes as the run goes on (the device heating up, the world still
+growing round a place just reached) is not taken for a case's. The places are found in the generator's layout a
+ring of columns a frame (`LandLayout.find_on_ring`) and reached as the «Markers» tab does (`Character.travel_to_column`).
+A case is timed once the chunks within reach are built (`ChunkStreamer.left_to_build`; the game paused meanwhile, so
+they are built on the loading budget as behind the menu but no farther, `ChunkStreamer.steady`, at most 20 s, 60 s at
+a new place), with the world then held
+as it is (`ChunkStreamer.hold`: nothing built, made, painted on the map or let go of, a chunk being built past the
+reach let go of, `drop_beyond_reach`, so every case draws the same chunks; the first case, «chunks being built», times the building round the player on arriving in the forest, as in
+play, unless fewer than 4 chunks are left, and is not set against the base, which draws more) and the picture settled,
+for 3 s: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part) and the
+renderer's draw calls, objects and primitives. The frame limit is lifted, «Auto» quality held, the real time and weather set aside, the clock stopped and
+the camera kept from drifting round as when the game is left alone (`CameraRig.wake`: its culling boxes would hold
+the views all round) for the run; everything goes back after it, the player to where they stood. Without cheats (a server without them)
+only the cases of the place the player stands in run. The report (internal English) has the base, the device's
+screen and settings, the biggest drops and gains against their bases, the bases over the run, then each group of
+cases under `###`; the run ends on its tab of «Analytics» («Back» to «Other»), «Copy tab» takes it, «Copy all» and
+«Share» the whole window with it last; it goes to the journal as well.
+
 ## Tests and shots
 
 `tests/unit/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
 the runs kept), `tests/frame_test.gd` (no «Debug» without consent, the freezes' tab, the full report in English
-and its tabs, the analytics without the player, «Report a problem»). Shots: `ui-privacy`, `ui-privacy-ask`,
+and its tabs, the analytics without the player, «Report a problem», the benchmark: a short run in place, everything
+put back, its tab). Shots: `ui-privacy`, `ui-privacy-ask`,
 `ui-privacy-ask-analytics`, `ui-privacy-policy`, `ui-privacy-debug`, `ui-analytics`, `ui-analytics-freezes`,
 `ui-analytics-errors`, `ui-analytics-last`, `ui-details`, `ui-details-journal`, `ui-details-marks`,
 `ui-details-settings`, `ui-details-mods`, `ui-freezes-press` (`tools/shot/shots.gd`; the shot keys `consent`,

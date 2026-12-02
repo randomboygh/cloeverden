@@ -52,7 +52,9 @@ cold — one's own; building, wear, making, free items, animals' attacks, the cl
 (`Requests.may_cheat` = `Config.playtest` or a host; on a server for checking AI debugging is for everyone
 too); once, `at` puts the body at a point (`Player.teleport`): the «Go» of the «Markers» tab
 (`Character.go_to_column`, again when it lands) and «To the place of death»; once, `slow_death` («Gentle death» on
-«Player», `Settings.slow_death`); a season picked begins by `Clock.set_season` (a spring has the leaves back, the
+«Player», `Settings.slow_death`); once, the benchmark's (`src/client/ui/benchmark.gd`) `weather_now` (the weather as strong
+as it gets at once, `Clock.settle_weather`) and `weather_state` (the weather's strengths and what it left on the ground
+put back, `Clock.set_state`: the fields of `Clock.STATE_MOST`, each a number clamped, the rest left); a season picked begins by `Clock.set_season` (a spring has the leaves back, the
 change is told); free building turned on gives the one asking a block of each kind their bag lacks: `Vitals.slow_death` leaves health 1 and food,
 water, warmth, energy and stamina at their least, dead in a few seconds, and every window closes
 (`Hud.close_windows`). With the switch off (or refused by the

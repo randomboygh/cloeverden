@@ -78,6 +78,9 @@ var waiting := {}
 var unload_queue: Array[Vector2i] = []
 ## The game is paused: run_jobs builds within PAUSE_RANGE on the loading budget.
 var paused := false
+## The benchmark runs (Benchmark): a pause builds within the reach of play, not farther,
+## so the world it times stays the same from case to case.
+var steady := false
 var load_reach := LOAD_RANGE
 ## While the character lies dead, the respawn point the death screen offers first
 ## (world units), else Vector3.INF: the chunks are built around it instead of around
@@ -149,7 +152,7 @@ func _is_near(key: Vector2i, home: Vector2i) -> bool:
 ## meshes yet, and queues the ones beyond the unload range (UNLOAD_EXTRA past reach) to lose theirs.
 func _list_pending() -> void:
 	var home := _load_chunk()
-	var far := reach() + (PAUSE_EXTRA if paused else 0)
+	var far := reach() + (PAUSE_EXTRA if paused and not steady else 0)
 	if home == load_home and far == load_reach:
 		return
 	load_home = home

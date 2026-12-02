@@ -10,8 +10,10 @@ extends RefCounted
 ## their bag lacks, to take in the hand), tool wear, instant crafting, free items, animal
 ## attacks, the pace of building decay, and on the clock the season, the weather, the moon, the air's warmth, the hour and the
 ## pace of time; once, a teleport of the body to a point («at»: a marker or a respawn point
-## of the page, the place one died at) and a gentle death («slow_death»). Every value is checked for its type and
-## clamped; a key not known is left.
+## of the page, the place one died at), a gentle death («slow_death»), the weather's
+## strengths and what it left on the ground put back («weather_state», Clock.set_state) and
+## the weather settled at once («weather_now», the benchmark). Every value is checked for
+## its type and clamped; a key not known is left.
 
 ## Bounds of the numbers (the page offers at most 8, 200 and 100).
 const MOST_SPEED := 8.0
@@ -79,6 +81,12 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 			clock.weather_auto = true
 		else:
 			clock.set_weather(int(weather))
+	# What the weather left and its strengths put back, then the weather settled at once (the
+	# benchmark: a weather timed as it is, undone after).
+	if d.get("weather_state") is Dictionary:
+		clock.set_state(d.weather_state)
+	if d.get("weather_now") is bool and d.weather_now:
+		clock.settle_weather()
 	var moon := _number(d, "moon", -1.0, 1.0)
 	if is_finite(moon):
 		clock.moon_pin = moon if moon >= 0.0 else -1.0

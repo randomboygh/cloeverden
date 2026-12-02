@@ -62,6 +62,9 @@ const FORGETS_PER_FRAME := 4
 ## (behind the main menu) instead of whole by build_near (the loading screen, tools).
 var load_steps := false
 var near_pending := 0
+## The world held as it is while the benchmark times a case (Benchmark): nothing is built,
+## made by the session, painted on the map or let go of, so each case draws the same chunks.
+var hold := false
 ## When run_jobs ended last frame, and the budget for loading this frame (see LOAD_MAX_US).
 var _jobs_end := 0
 var load_budget := LOAD_BUDGET_US
@@ -199,6 +202,8 @@ func take_work() -> Dictionary:
 ## near the player and the stream budget for the rest, as for the meshes.
 ## While edits wait, the far chunks take a step a frame: the edits get the frame.
 func gen_budgets() -> Vector2i:
+	if hold:
+		return Vector2i.ZERO
 	if not game.ready_to_play or paused:
 		return Vector2i(load_budget, load_budget)
 	var near := lag_budget() if lagging or focus.is_finite() else EDIT_BUDGET_US
@@ -364,11 +369,17 @@ func _keep_around() -> void:
 ## mesh or the plant buffers, handing them to the renderer) go one a frame, before
 ## anything else in it; an edit may do several while its budget lasts.
 func run_jobs(spent := 0) -> void:
+	if hold:
+		_jobs_end = Time.get_ticks_usec()
+		return
 	var t0 := Time.get_ticks_usec() - spent
 	budget_us += spent
 	if not game.ready_to_play or paused:
 		load_budget = clampi(t0 - _jobs_end, LOAD_BUDGET_US, LOAD_MAX_US) if _jobs_end > 0 else LOAD_BUDGET_US
-		if _streams():
+		# With no job yet too: the map's painting first (a chunk a frame) left no chunk
+		# started behind the menu while the maps were painted, with the budget of the last
+		# job (0 after a stash), some 10 s on a phone after a jump (the benchmark, 2026-12-02).
+		if _streams() or job == null:
 			job_budget = load_budget
 	_list_pending()
 	_keep_around()
@@ -536,6 +547,39 @@ func run_jobs(spent := 0) -> void:
 	_forget_some()
 	_update_haze()
 	_jobs_end = Time.get_ticks_usec()
+
+
+## How many chunks within reach of the player (not the farther reach of a pause) are not
+## built yet or wait for their plants, the edited ones with them: what the benchmark
+## builds before it times a case.
+func left_to_build() -> int:
+	var home := _load_chunk()
+	var far := reach()
+	var left := dirty_chunks.size()
+	for k in pending_chunks:
+		if maxi(absi(k.x - home.x), absi(k.y - home.y)) <= far:
+			left += 1
+	if has_target and not pending_chunks.has(target) and maxi(absi(target.x - home.x), absi(target.y - home.y)) <= far:
+		left += 1
+	return left
+
+
+## Lets go of the chunk being built beyond reach (behind the menu the reach is farther): the
+## benchmark holds the world as it is once what is within reach is built (hold), and the
+## chunk would come in a step a case, the cases drawing more and more. It is listed again
+## once the reach takes it in.
+func drop_beyond_reach() -> void:
+	var key: Vector2i
+	if job != null and not job.edit and not job.keep:
+		key = job.key
+	elif job == null and has_target:
+		key = target
+	else:
+		return
+	var home := _load_chunk()
+	if maxi(absi(key.x - home.x), absi(key.y - home.y)) > reach():
+		_drop_job()
+		has_target = false
 
 
 ## Lets go of the kept jobs of a few chunks now far (see forget_queue).

@@ -8,7 +8,10 @@ extends RefCounted
 ## engine's log of it, LastLog). «Подробные данные», about the player too: Место (the world,
 ## the place, the camera, the time, the weather, the light, the server's address), Моды,
 ## Настройки, Журнал (every entry of the last JOURNAL_MINUTES) and Отметки («Сообщить о
-## проблеме»: the player's marks of a moment, mark). The texts are internal, in English
+## проблеме»: the player's marks of a moment, mark). After a run of the benchmark
+## «Аналитика» has its report too, a tab of its own (Benchmark, `tabs`). The tabs are
+## pictures, the one shown with its name (the user's ask 2026-12-02: six names do not stand
+## across an upright phone). The texts are internal, in English
 ## (decision 186); a copied page starts with a header and puts each tab under a «##»
 ## heading, so it reads whole wherever it is pasted (a chat with Claude, an issue).
 
@@ -22,16 +25,19 @@ const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 
-## The tabs of each window: key and name.
+## The tabs of each window: key, name and picture (UiStyle.ICONS).
 const TABS := {
-	"analytics": [["system", "[system_tab]"], ["freezes", "[freezes_tab]"], ["errors", "[errors_tab]"],
-		["last", "[last_run_tab]"]],
-	"details": [["place", "[place_tab]"], ["mods", "[mods_tab]"], ["values", "[settings_tab]"],
-		["journal", "[journal_tab]"], ["reports", "[reports_tab]"]],
+	"analytics": [["system", "[system_tab]", "device"], ["freezes", "[freezes_tab]", "snow"],
+		["errors", "[errors_tab]", "warning"], ["last", "[last_run_tab]", "clock"]],
+	"details": [["place", "[place_tab]", "target"], ["mods", "[mods_tab]", "cells"],
+		["values", "[settings_tab]", "sliders"], ["journal", "[journal_tab]", "log"], ["reports", "[reports_tab]", "flag"]],
 }
+## The tab of the last benchmark's report, the last of «Аналитика» once there is one (tabs).
+const BENCH_TAB := ["bench", "[benchmark]", "gauge"]
 ## Each tab's heading in a copied text.
 const HEADINGS := {"system": "System", "freezes": "Freezes", "errors": "Errors and warnings", "last": "Last run",
-	"place": "Place", "mods": "Mods", "values": "Settings", "journal": "Journal", "reports": "Marks"}
+	"bench": "Benchmark", "place": "Place", "mods": "Mods", "values": "Settings", "journal": "Journal",
+	"reports": "Marks"}
 ## The bands of freezes on «Фризы», the worst first (FreezeLog.BANDS).
 const BANDS := [["critical", "from 200 ms"], ["big", "100–200 ms"], ["small", "50–100 ms"]]
 ## How far back «Журнал» goes.
@@ -57,6 +63,13 @@ var game
 func _init(g) -> void:
 	game = g
 
+
+## The tabs of window `page` (TABS), «Бенчмарк» with them after a run.
+func tabs(page: String) -> Array:
+	var bench = game.get("benchmark")
+	if page == "analytics" and bench != null and not bench.lines.is_empty():
+		return TABS[page] + [BENCH_TAB]
+	return TABS[page]
 
 ## The paragraphs of tab `tab` as the window shows them, the newest first where they are
 ## a log: [text, look] each, look "ink", "muted", "danger", "accent" or "strip" (a section's
@@ -90,6 +103,9 @@ func paragraphs(tab: String) -> Array:
 					out.append([Journal.line(e), "ink"])
 			out.reverse()
 			return out if not out.is_empty() else [["[no_marks_yet]", "muted"]]
+		"bench":
+			# A short line a case, a strip a group (the copy has the whole).
+			return game.benchmark.shown()
 		"last":
 			# Its last lines the newest first, as the other logs: the end of the run on top.
 			var tail := []
@@ -132,6 +148,8 @@ func lines(tab: String) -> Array:
 			var head := _last_run(tail)
 			var at := head.find(LAST_LINES_HEAD)
 			return head.slice(0, at + 1) + tail + head.slice(at + 1) if at >= 0 else head
+		"bench":
+			return game.benchmark.copied()
 		"place":
 			return _place()
 		"mods":
@@ -164,7 +182,7 @@ func lines(tab: String) -> Array:
 func page_text(page: String) -> String:
 	var parts := [header(page)]
 	for p: String in (["analytics", "details"] if page == "details" else ["analytics"]):
-		for t: Array in TABS[p]:
+		for t: Array in tabs(p):
 			parts.append("## %s\n%s" % [HEADINGS[t[0]], text(t[0])])
 	return "\n\n".join(parts)
 

@@ -49,6 +49,8 @@ func _build_ui() -> void:
 	over.add_child(death_screen)
 	draw_census = DrawCensus.new(self)
 	add_child(draw_census)
+	benchmark = Benchmark.new(self)
+	add_child(benchmark)
 	render_toggles = RenderToggles.new(self)
 	add_child(render_toggles)
 	freeze_log = FreezeLog.new(self)

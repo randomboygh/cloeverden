@@ -75,6 +75,17 @@ static func light(b: Button, on: bool, danger := false) -> void:
 		b.add_theme_color_override(c, UiStyle.DARK_INK if on else UiStyle.INK)
 
 
+## The picture of lit button `b` (an icon of the interface, UiStyle.ICONS, ink and amber)
+## dark as its text while lit (`on`): ink and amber are lost on amber. Not for the pictures
+## of things (IconTabs), which keep their colours.
+static func dark_icon(b: Button, on: bool) -> void:
+	for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+		if on:
+			b.add_theme_color_override(c, UiStyle.DARK_INK)
+		else:
+			b.remove_theme_color_override(c)
+
+
 ## A button smaller than the window's: a short row of tabs or a choice.
 static func small_button(text: String, action: Callable) -> Button:
 	var b := Button.new()

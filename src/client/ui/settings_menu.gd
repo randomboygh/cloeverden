@@ -17,8 +17,10 @@ extends PanelContainer
 ## settings and scrolling, made CHANGES_STEP changes at a time as it is scrolled down.
 ## With the player's consent («Другое» → «Конфиденциальность», ConsentWindow, the policy
 ## on the "privacy" page) «Другое» has the section «Отладка» (_diag_rows) with the journal's
-## windows: «Аналитика» ("analytics" page) and «Подробные данные» ("details"), their tabs and
-## texts from DiagReport (docs/systems/logs.md), a tab or the whole copied, the whole shared.
+## windows: «Аналитика» ("analytics" page) and «Подробные данные» ("details"), their tabs
+## (pictures, the one shown named) and texts from DiagReport (docs/systems/logs.md), a tab
+## or the whole copied, the whole shared; and «Бенчмарк» (_bench_rows), its report a tab of
+## «Аналитика».
 ## All the pages are as wide: one or two columns of rows (see fit) and room for the bar.
 
 const Keys := preload("res://src/client/input/keys.gd")
@@ -81,7 +83,7 @@ const MOONS := [["[new_moon]", 0.0], ["[crescent]", 0.4], ["[full_moon]", 1.0]]
 const WIND_NAMES := ["[by_itself]", "[wind_calm]", "[wind_breeze]", "[wind_fresh]", "[wind_gale]", "[wind_blizzard]"]
 const WIND_DIR_NAMES := ["[by_itself]", "[wind_to_n]", "[wind_to_ne]", "[wind_to_e]", "[wind_to_se]", "[wind_to_s]",
 	"[wind_to_sw]", "[wind_to_w]", "[wind_to_nw]"]
-## The sections of the pages with tabs: key and tab name.
+## The sections of the pages with tabs: key and tab name (and picture: the journal's windows, DiagReport.TABS).
 const PAGES := {
 	"settings": [["game", "[game]"], ["interface", "[interface]"], ["graphics", "[graphics]"], ["sound", "[sound]"], ["other", "[other_tab]"]],
 	"test": [["world", "[world_n3]"], ["server", "[server_name]"], ["player", "[player_n2]"], ["caves", "[caves]"], ["marks", "[markers]"], ["debug", "[debug]"]],
@@ -91,9 +93,9 @@ const PAGES := {
 ## Sections with nothing to set yet: their tabs are dimmed, «скоро».
 const SOON := []
 ## Sections as long as there is something in them: no taller page for them, they scroll.
-const LISTS := ["marks", "system", "freezes", "errors", "last", "place", "mods", "values", "journal", "reports"]
-## The pages whose tabs share the window's width and never widen it: the journal's windows
-## (DiagReport), as tall as the settings, whatever their tab.
+const LISTS := ["marks", "system", "freezes", "errors", "last", "bench", "place", "mods", "values", "journal", "reports"]
+## The journal's windows (DiagReport): their tabs pictures, the one shown named, so they never
+## widen the window (_make_tabs, _add_diag); as tall as the settings, whatever their tab.
 const SHARED_TABS := ["analytics", "details"]
 ## The pages opened from another, whose «Назад» goes back to it.
 const SUB_PAGES := ["changes", "analytics", "details", "privacy", "probe", "parts", "keys"]
@@ -320,16 +322,13 @@ func _make_tabs(which: String) -> void:
 		b.disabled = key in SOON
 		b.tooltip_text = "[soon_n2]" if b.disabled else ""
 		if which in SHARED_TABS:
-			# Their counts grow (freezes), six of them stand across an upright phone (report): the
-			# tabs share the window's width and never widen it.
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.clip_text = true
+			# A picture each, the one shown with its name too (_add_diag): five or six names do
+			# not stand across an upright phone (the user's ask 2026-12-02).
+			b.icon = UiStyle.centred(UiStyle.icon(sec[2]))
+			b.expand_icon = false
+			b.tooltip_text = sec[1]
+			b.custom_minimum_size.x = TAB_HEIGHT
 		_tabs.add_child(b)
-		if which in SHARED_TABS:
-			# Each takes a share of the row as its name and frame need (their names differ:
-			# «Место», «Настройки»), so a short one is never cut first.
-			b.size_flags_stretch_ratio = UiStyle.text_width(sec[1], b.get_theme_font_size("font_size"),
-					b.get_theme_font("font")) + b.get_theme_stylebox("normal").get_minimum_size().x
 		_tab_buttons[key] = b
 
 
@@ -772,8 +771,8 @@ func _game_rows() -> Array:
 
 
 ## The `other` tab: the consents to the journal's windows («Конфиденциальность») and, with
-## them, the windows («Отладка», _diag_rows), the mods' files taken from servers, and one's
-## own mods.
+## them, the windows («Отладка», _diag_rows) and the benchmark (_bench_rows), the mods' files
+## taken from servers, and one's own mods.
 func _other_rows() -> Array:
 	var s = game.settings
 	return [
@@ -787,7 +786,7 @@ func _other_rows() -> Array:
 			func() -> int: return int(s.improve),
 			func(i: int) -> void: _ask_consent("improve", i == 1)],
 		{"action": "[privacy_policy]", "do": func() -> void: open("privacy", "settings")},
-	] + _diag_rows() + [
+	] + _diag_rows() + _bench_rows() + [
 		# The mods' files taken from servers (decision 189, ModCache): how much is
 		# kept, and a button that empties it (but for the server played on now).
 		_section("server", "[server_data]"),
@@ -1258,6 +1257,10 @@ func _set_columns(n: int) -> void:
 
 ## The tabs of page `which` (PAGES).
 func _tabs_of(which: String) -> Array:
+	if which in SHARED_TABS:
+		if _diag == null:
+			_diag = DiagReport.new(game)
+		return _diag.tabs(which)
 	return PAGES.get(which, [])
 
 
@@ -1348,20 +1351,21 @@ func _on_scrolled(value: float) -> void:
 
 ## Tab `key` of a window of the journal (`which`: "analytics" or "details", DiagReport): its
 ## paragraphs, the tabs with their counts («Фризы 3»), «Отметки» with the field and the
-## button of «Сообщить о проблеме». «Скопировать вкладку» takes the tab, «Скопировать всё»
-## and «Поделиться» the whole window (DiagReport.page_text).
+## button of «Сообщить о проблеме», «Бенчмарк» with the last report. «Скопировать вкладку»
+## takes the tab, «Скопировать всё» and «Поделиться» the whole window (DiagReport.page_text).
 func _add_diag(which: String, key: String) -> void:
 	if _diag == null:
 		_diag = DiagReport.new(game)
-	for sec: Array in PAGES[which]:
+	for sec: Array in _tabs_of(which):
 		var b: Button = _tab_buttons[sec[0]]
 		var n := _diag.count(sec[0])
-		# No « · » before the count: the tabs fit an upright phone.
-		b.text = Lang.t(sec[1]) + (" %d" % n if n > 0 else "")
-		# The row's share follows the name with its count, so the count is never cut.
-		b.size_flags_stretch_ratio = UiStyle.text_width(b.text, b.get_theme_font_size("font_size"),
-				b.get_theme_font("font")) + b.get_theme_stylebox("normal").get_minimum_size().x
+		# The tab shown with its name, the others their pictures alone; the count beside
+		# either («Фризы 3»), no « · » before it.
+		var words := ([Lang.t(sec[1])] if sec[0] == key else []) + ([str(n)] if n > 0 else [])
+		b.text = " ".join(words)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if not words.is_empty() else HORIZONTAL_ALIGNMENT_CENTER
 		TabRow.light(b, sec[0] == key)
+		TabRow.dark_icon(b, sec[0] == key)
 	_tab_text = _diag.text(key)
 	_shown_text = _diag.page_text(which)
 	if key == "reports":
@@ -1400,6 +1404,38 @@ func _add_parts() -> void:
 		_add_row(name, ["[shown]", "[hidden]"],
 			func() -> int: return int(toggles.is_hidden(name)),
 			func(i: int) -> void: toggles.set_hidden(name, i == 1))
+
+
+## The section «Бенчмарк» of «Другое», with «Отладка» (the player's consent: the report is a
+## tab of «Аналитика», DiagReport.tabs): what it does and «Запустить» on a second tap, or the
+## case being timed while it runs (Benchmark).
+func _bench_rows() -> Array:
+	var bench = game.get("benchmark")
+	if bench == null or not game.settings.analytics:
+		return []
+	if not bench.changed.is_connected(_bench_changed):
+		bench.changed.connect(_bench_changed)
+	var rows := [_section("gauge", "[benchmark]"), {"note": "[benchmark_note]"}]
+	if bench.running:
+		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
+	else:
+		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.start(), "confirm": true,
+			"works": game.player != null and game.ready_to_play})
+	return rows
+
+
+## The last benchmark's report: its tab of «Аналитика», «Назад» to «Другое», where it was
+## started (Benchmark, at the end of a run).
+func show_benchmark() -> void:
+	sections["settings"] = "other"
+	sections["analytics"] = "bench"
+	open("analytics" if game.settings.analytics else "settings", "settings")
+
+
+## A case started or the run ended: «Другое» shows it, «Аналитика» its tab.
+func _bench_changed() -> void:
+	if visible and (page == "settings" and sections.settings == "other" or page == "analytics"):
+		_fill()
 
 
 ## «Очистить» on a tab of the journal's windows (DiagReport.CLEARS).

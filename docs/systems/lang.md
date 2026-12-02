@@ -61,7 +61,8 @@ is a whole key (a bot's) is translated (`Lang.written`: the chat, the balloons, 
   `real_weather.gd`, the answers of the commands `Server.command` and `/test`, the security log
   `Server.flag`, `tunnel.gd`), the stats panel (`perf_panel.gd`, the marks `perf.mark` / `perf.note`), the
   freeze log (`freeze_log.gd`, `gl_watch.gd`), the loading lines `start_times.gd`, the analysis of draw calls
-  (`draw_census.gd`), AI debugging (`ai_debug.gd`) and «Data for the test» (`SettingsMenu.report_text`). Keys
+  (`draw_census.gd`), the benchmark's report (`benchmark.gd`), AI debugging (`ai_debug.gd`) and «Data for the test»
+  (`SettingsMenu.report_text`). Keys
   are what a player sees: the reasons of a disconnection (`kick`, `close_after`), chat lines to players
   (`hear`), the server's messages that the console prints through `Lang.t`.
 - A new key in code or a new record — the text in `en.yaml` and `ru.yaml` of the same place (`python3

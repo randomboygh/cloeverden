@@ -58,7 +58,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   was around the player where that changed from the line below, `FreezeLog.scene`: daylight, weather, water,
   roof, cut view, fires, animals drawn, screen effects), `src/client/view/draw_census.gd`;
   The journal's windows «Analytics» and «Detailed data» (pages `analytics`, `details` of the settings window,
-  their tabs and texts from `diag_report.gd`), the section «Debug» of the settings' «Other» that opens them and
+  their tabs and texts from `diag_report.gd`; the tabs are pictures, the one shown with its name, its picture dark
+  on the amber as the name, `TabRow.dark_icon`), the section «Debug» of the settings' «Other» that opens them, the
+  section «Benchmark» under it (`benchmark.gd`, its report a tab of «Analytics» after a run) and
   the consent of «Other» → «Privacy» (`consent_window.gd`): [../logs.md](../logs.md). «Loading» (`start_times.gd`, in
   «Analytics» → «System»: in the browser the page, the download of wasm and pck — from the network or
   cache, the start of the engine; then graphics up to the engine's line «OpenGL API», which the page catches —
