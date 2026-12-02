@@ -112,7 +112,9 @@ func apply() -> void:
 	Sound.set_volume("UI", values.ui_volume)
 	Engine.max_fps = FPS_LIMITS[values.fps_limit]
 	if sky != null:
-		sky.set_shadow_map(SHADOW_MAPS[shadow_map])
+		sky.set_shadow_map(SHADOW_MAPS[shadow_map], flicker_test == 3)
+	if game.render_toggles != null:
+		game.render_toggles.set_stencil(flicker_test != 2)
 	game.controls.show_help = values.show_help
 	RenderingServer.global_shader_parameter_set("layer_fade", Vector4(layer_fade()))
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())

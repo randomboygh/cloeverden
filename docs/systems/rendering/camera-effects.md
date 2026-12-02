@@ -50,16 +50,17 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   shear all round (ground at 12–20 units): 356 chunk parts in view instead of 91 (134 with the window), twice
   the draw calls in the phone's browser. An animal's sprite is fitted again only when its height changes by
   `Creatures.FIT_SLACK` (the shear moves a box by its height alone).
-- The test setting «Тени при повороте» («Тестирование → Отладка», `Settings.turn_shadows`): `CameraRig.still_frames`
-  (0 in a frame the view turned or tilted, `_count_still`) goes to `Sky.view_turning`, which holds the sun's aim
-  («Солнце стоит»), turns its shadows off («Прятать»; `sun_shadowed` stays, so the light keeps its look) or makes
-  each frame wait for the video card («Ждать видеокарту», `Sky._wait_gpu`: a 4-byte `RenderingDevice.buffer_get_data`
-  stalls till every frame sent is drawn; the waits are logged as `turn waited for the GPU`) while the view turns
-  and `TURN_SETTLE` frames after. A test of the world's one-frame flicker on camera turns in the Android app
-  (Vulkan, Adreno 840, 2026-12-02): gone with the sun's shadows off, not with the sun held, not seen on desktop GL
-  or lavapipe; «Отсечение на весь круг» (#1080) did not stop it. A broken frame draws objects at others' places
-  (as if the draws read another frame's data), only while the view changes, which points at the video card
-  overlapping frames.
+- The test setting «Проверка мерцания» («Тестирование → Отладка», `Settings.flicker_test`), a test of the world's
+  one-frame flicker on camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02): «Прятать тени при повороте»
+  (`CameraRig.still_frames`, 0 in a frame the view turned or tilted, goes to `Sky.view_turning`, which turns the sun's
+  shadows off while the view turns and `TURN_SETTLE` frames after; `sun_shadowed` stays, so the light keeps its look),
+  «Без трафарета» (`RenderToggles.set_stencil`: the shaders' `stencil_mode` lines left out, since Godot 4.5.1's Mobile
+  renderer builds the shadow pass with the material's stencil on a shadow map that has none; the player's silhouette,
+  the mirrored figures and the 3D trees' outline are drawn everywhere meanwhile) and «Карта теней 32 бита»
+  (`Sky.deep_shadow_map`). The flicker is gone with the sun's shadows off; not with the sun's aim held, nor with
+  each frame waiting for the video card (#1087), nor with «Отсечение на весь круг» (#1080); not seen on desktop GL
+  or lavapipe, and no shader is built during a turn. A broken frame draws walls through the roofs over them and
+  without the cut's dither, only while the view changes.
 - `src/client/view/auto_quality.gd` — «Quality → Auto» (Graphics, on by default; a preset saved before it
   becomes Auto, a mix of one's own stays): Main calls `update` every frame of the game, it counts the frames on
   the clock in windows of 5 s (not the loading, the shader warm-up, the menu, the death screen, frames over

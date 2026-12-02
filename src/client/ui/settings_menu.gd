@@ -695,9 +695,10 @@ func _debug_rows() -> Array:
 		["[first_person_view]", ["[off]", "[on]"],
 			func() -> int: return int(s.first_person),
 			func(i: int) -> void: s.first_person = i == 1],
-		["[turn_shadows]", ["[turn_shadows_keep]", "[turn_shadows_hold]", "[turn_shadows_hide]", "[turn_shadows_wait]"],
-			func() -> int: return s.turn_shadows,
-			func(i: int) -> void: s.turn_shadows = i],
+		["[flicker_test]", ["[flicker_test_off]", "[flicker_test_hide]", "[flicker_test_no_stencil]",
+			"[flicker_test_deep_map]"],
+			func() -> int: return s.flicker_test,
+			func(i: int) -> void: s.set_flicker_test(i)],
 		_section("hammer", "[tools]"),
 		{"action": "[break_down_draw_calls]", "do": func() -> void:
 			close()
