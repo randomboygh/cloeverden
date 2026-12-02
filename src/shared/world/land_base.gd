@@ -281,7 +281,7 @@ const GROTTO_ROOF := 3
 ## ground of the plains or highlands SINKHOLE_DEEP levels or more over the halls' floor (SINKHOLE_FLOOR
 ## under the sea): a hole SINKHOLE_HOLE cells across to the sky over a hall SINKHOLE_HALL
 ## across (give or take GROTTO_WOBBLE of both) with a domed vault and the fallen roof heaped
-## under the hole; a scree slope runs down from the rim (a descent, see _cut_descents).
+## under the hole; a cone of scree runs down from one side of the rim (see _sinkholes).
 const SINKHOLE_GRID := 160
 const SINKHOLE_CHANCE := [0.35, 0.55, 0.75]
 const SINKHOLE_HOLE := 15.0

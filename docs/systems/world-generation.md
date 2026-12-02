@@ -32,13 +32,24 @@ same.
   `WorldData.SNOW_LINE`, rivers by steps (rapids, waterfalls), deltas, lakes (no nearer than `LAKE_SHORE` to
   the sea: a low shore stays between a lake and the sea, a lake does not cut into the shallows deeper than
   it), the climate (warmth, moisture), caves (`_tunnels`, the number by the setting `caves`; with the setting
-`cave_shape` 1 (new worlds; 0 — old ones, hollows of 3D noise with pits and slits for mouths) halls of two
+`cave_shape` 1 (worlds before the grottos; 0 — old ones, hollows of 3D noise with pits and slits for mouths) halls of two
 tiers, lenses with a domed ceiling and a floor rising gently to the rim, joined by galleries three to five
 cells wide, every hollow three cells tall or more: `WorldGen._halls`; the way in is a descent
 (`_cut_descents`, `DESCENT_*`): a trench three cells wide from dry ground that sinks three levels in four
 cells, turns into a tunnel `DESCENT_HEAD` cells tall and ends on a hall's floor, which is filled up to it, with
 rubble sloping a level a cell from its sides, so whoever comes down walks back up; a gallery into a
-mountain's side goes on down the same way; kinds of caves (biomes `where: cave`, `Biomes.CAVES` by tier): each
+mountain's side goes on down the same way; with `cave_shape` 2 (new worlds since the grottos) also
+grottos and sinkholes (`_grottos`, `_sinkholes` into the layout's `grotto` — the floor plus one — and `vault`,
+cut by `WorldGen._grotto_air`; the halls keep `GROTTO_ROOF`+ cells under them): a grotto (`GROTTO_*`, a square
+of `GROTTO_GRID` by `GROTTO_CHANCE`, found by a glance over the square and a closer look, `_grotto_near`) lies at
+the foot of a slope rising `GROTTO_CLIMB` within `GROTTO_REACH`, dry and level in front: a level floor
+`GROTTO_LEVEL` cells in (open to the sky between sheer sides where the slope is low over it), a mouth
+`GROTTO_MOUTH` wide and up to `GROTTO_ARCH` tall, a hall `GROTTO_LONG` × `GROTTO_WIDE` with a vault up to
+`GROTTO_HEAD` and stalactites, its floor sinking `GROTTO_SINK` levels, and from its back a descent on down; a
+sinkhole (`SINKHOLE_*`) on level dry plains or highlands: a hole `SINKHOLE_HOLE` across to the sky over a hall
+`SINKHOLE_HALL` across at `SINKHOLE_FLOOR` under the sea, the fallen roof heaped under the hole and a cone of
+scree from one side of the rim falling a level a cell, the way back up. Each square is worked out once, a square a
+step of a chunk's job (`_settle_caves`), so no step lays out a big window; kinds of caves (biomes `where: cave`, `Biomes.CAVES` by tier): each
 region of about `CAVE_REGION` cells of a tier, its edges bent by `CAVE_WOBBLE`, is one kind picked by `cave_share`
 (`WorldGen.cave_kind(x, z, tier)`), and `_cave_kind_cells` gives its halls the kind's floor (`cave_floor`:
 mycelium, on which `Grass._cave_floor` grows moss and mushrooms, glowing ones too), a pool of `pools` where the floor
@@ -220,7 +231,7 @@ chunk is made only by stages and in pieces: no generation of a whole chunk in a 
 (`tests/frame_test.gd`).
 
 **Tests.** `tests/unit/generation_test.gd` (`generation`: independence from order; `mountains`, `caves`,
-`cave_shape`, `relief`, `trees`, `bushes`, `custom_plants`), `tools/bench_gen.gd`, `tools/map.gd` (the map from
+`cave_shape`, `grottos` (grottos and sinkholes: a roof, open to the sky, a body walks out, the same in any order), `relief`, `trees`, `bushes`, `custom_plants`), `tools/bench_gen.gd`, `tools/map.gd` (the map from
 above), `tools/cave_map.gd` (the caves of a patch: from above and in slices from the side),
 `tools/escape_map.gd` (the places of a patch a body falls into and cannot walk out of: a list of pits and a
 picture; `cave_shape` checks a patch with it).

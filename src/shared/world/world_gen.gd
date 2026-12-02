@@ -390,6 +390,10 @@ func step(job: Job, n: int) -> bool:
 		else:
 			match job.stage:
 				TERRAIN:
+					# Grottos and sinkholes are worked out a square a step before the caves are cut.
+					if job.row == window_noises.size() + 1 + WINDOW and _settle_caves(job.lay):
+						n -= 1
+						continue
 					_terrain_step(job, job.row)
 				PLANTED:
 					_plant(job, job.trees[job.row])

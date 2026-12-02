@@ -202,8 +202,8 @@ const DEFAULTS := {
 	# New worlds have climate zones (WorldGen climate 1); worlds made before keep one
 	# warmth noise (0). Not on «Новый мир».
 	"world_climate": 1,
-	# New worlds have roomy smooth caves (WorldGen cave_shape 1); worlds made before keep
-	# the old ones (0). Not on «Новый мир».
+	# New worlds have roomy smooth caves with grottos and sinkholes (WorldGen cave_shape 2);
+	# worlds made before keep theirs (1 without those, 0 the old ones). Not on «Новый мир».
 	"world_cave_shape": 2,
 	# New worlds have the stage 2 landscape, wide biomes and big rivers (WorldGen
 	# landscape 1); worlds made before keep theirs (0). Not on «Новый мир».
@@ -220,6 +220,8 @@ const DEFAULTS := {
 	# Saved once the curved slopes became the default for new worlds, so a pick of the
 	# blocky ones saved before that is taken back once (see load).
 	"old_slopes_default": true,
+	# Set once «Новый мир» makes grottos and sinkholes (cave shape 2): see SettingsStore.load.
+	"grottos_default": true,
 	## The bundles (or whole mods) a new world is made without, comma-separated ids
 	## (everything found is on).
 	"world_mods_off": "",

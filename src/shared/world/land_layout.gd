@@ -139,7 +139,7 @@ func _grottos(lay: Dictionary) -> void:
 					# The floor runs level from the foot GROTTO_LEVEL cells (where the slope is still
 					# low over it, cut open to the sky between sheer sides up to the face with the
 					# mouth), then sinks into the hall half a level a cell.
-					var fl := floor_y - clampi(floori((along - GROTTO_LEVEL) * 0.5), 0, GROTTO_SINK)
+					var fl := _grotto_floor(floor_y, along)
 					# The vault keeps GROTTO_ROOF cells of ground over it, three cells over the
 					# floor at least; lower ground over it opens it to the sky (see _grotto_air).
 					var top := mini(fl + roundi(head), heights[j] - GROTTO_ROOF)
@@ -173,6 +173,8 @@ func _sinkholes(lay: Dictionary) -> void:
 			var mid := Vector2(g[0], g[1])
 			var floor_y: int = g[3]
 			var dome: float = g[4]
+			var rim: Vector2 = mid - (g[2] as Vector2) * (SINKHOLE_HOLE * 0.5)
+			var rim_y := _ground_at(rim)
 			for lz in h:
 				for lx in w:
 					var x := x0 + lx
@@ -186,21 +188,27 @@ func _sinkholes(lay: Dictionary) -> void:
 					if d >= 1.0:
 						continue
 					var hole := v.length() / (SINKHOLE_HOLE * 0.5 * wob)
-					# The fallen roof heaped under the hole, two levels in its middle.
+					# The fallen roof heaped under the hole, two levels in its middle, and a cone
+					# of scree from its rim on the side the slope comes from, falling a level a
+					# cell every way, the way back up.
 					var fl := floor_y + (roundi(2.0 * (1.0 - hole)) if hole < 1.0 else 0)
+					fl = maxi(fl, rim_y - roundi((Vector2(x, z) + Vector2(0.5, 0.5) - rim).length()))
 					var head := 3.0 + (dome - 3.0) * sqrt(1.0 - d * d)
 					if d < 0.8 and _chance(x, z, 56) < 0.07:
 						head = maxf(head - 1.0 - _hash(x, z, 57) % 3, 3.0)
 					var top := heights[j] if hole < 1.0 else mini(fl + roundi(head), heights[j] - GROTTO_ROOF)
-					if top - fl < 3 or heights[j] <= fl:
+					if heights[j] <= fl or (hole >= 1.0 and top - fl < 3):
+						# No air here, but the halls keep under it as under the rest (WorldGen._halls).
+						if grotto[j] == 0:
+							grotto[j] = mini(fl, heights[j]) + 1
 						continue
 					if grotto[j] == 0 or fl + 1 < grotto[j]:
 						grotto[j] = fl + 1
 					vault[j] = maxi(vault[j], top)
 
 
-## The sinkhole of grid square gx, gz, if it has one: [x, z of its middle, the way down its
-## scree slope, the level of its floor, the height of its dome over the floor], else empty.
+## The sinkhole of grid square gx, gz, if it has one: [x, z of its middle, the way from the
+## rim its scree slope comes down, the level of its floor, the height of its dome over the floor], else empty.
 func _sinkhole(gx: int, gz: int) -> Array:
 	var key := Vector2i(gx, gz)
 	if not sinkholes.has(key):
@@ -234,6 +242,33 @@ func _find_sinkhole(gx: int, gz: int) -> Array:
 	return []
 
 
+## Cave shape 2: works out one grotto or sinkhole square that the window's caves will ask
+## for and that is not known yet (each takes a few laid out windows of its own, too much
+## for one step on a phone with the rest); false when all are known. The chunk jobs call
+## it before they cut the caves, a step at a time (see WorldGen.step).
+func _settle_caves(lay: Dictionary) -> bool:
+	if settings.cave_shape < 2:
+		return false
+	var reach := int(size_y / DESCENT_SLOPE + DESCENT_FLAT) + TUNNEL_LEN + 4
+	for grid: int in [GROTTO_GRID, SINKHOLE_GRID]:
+		var known: Dictionary = grottos if grid == GROTTO_GRID else sinkholes
+		for gz in range(floori((lay.z0 - reach) / float(grid)), floori((lay.z0 + lay.h + reach) / float(grid)) + 1):
+			for gx in range(floori((lay.x0 - reach) / float(grid)), floori((lay.x0 + lay.w + reach) / float(grid)) + 1):
+				if not known.has(Vector2i(gx, gz)):
+					if grid == GROTTO_GRID:
+						_grotto(gx, gz)
+					else:
+						_sinkhole(gx, gz)
+					return true
+	return false
+
+
+## The level of a grotto's floor `along` cells in from the foot of its slope, its mouth's
+## floor at `floor_y` (see _grottos).
+static func _grotto_floor(floor_y: int, along: float) -> int:
+	return floor_y - clampi(floori((along - GROTTO_LEVEL) * 0.5), 0, GROTTO_SINK)
+
+
 ## The grotto from grid square gx, gz, if it has one: [x, z of its mouth, the way in,
 ## the level of its floor], else empty.
 func _grotto(gx: int, gz: int) -> Array:
@@ -246,15 +281,40 @@ func _grotto(gx: int, gz: int) -> Array:
 func _find_grotto(gx: int, gz: int) -> Array:
 	if settings.cave_shape < 2 or _chance(gx, gz, 50) >= GROTTO_CHANCE[settings.caves]:
 		return []
-	# The square on a grid of `step` cells: the feet of steep slopes in it (dry, level and
-	# dry for two steps in front, rising behind by GROTTO_CLIMB within GROTTO_REACH), one
-	# of them by chance.
+	# A glance over the square (columns GROTTO_GRID / 8 apart): the dry columns with ground
+	# half GROTTO_CLIMB higher beside them, two of them by chance, are looked at closer.
+	var g := GROTTO_GRID / 8
+	var glance := lay_out(gx * GROTTO_GRID, gz * GROTTO_GRID, 9, 9, g)
+	var gh: PackedInt32Array = glance.heights
+	var near := []
+	for lz in range(1, 8):
+		for lx in range(1, 8):
+			var j := lz * 9 + lx
+			if glance.water[j] >= 0 or gh[j] <= sea + 1:
+				continue
+			for k in [j - 10, j - 9, j - 8, j - 1, j + 1, j + 8, j + 9, j + 10]:
+				if gh[k] >= gh[j] + GROTTO_CLIMB / 2:
+					near.append(Vector2i(gx * GROTTO_GRID + lx * g, gz * GROTTO_GRID + lz * g))
+					break
+	for t in mini(2, near.size()):
+		var c: Vector2i = near[_hash(gx, gz, 53 + t) % near.size()]
+		var found := _grotto_near(c)
+		if not found.is_empty():
+			return found
+	return []
+
+
+## The foot of a steep slope among the columns GROTTO_REACH / 3 apart round column c (see
+## _find_grotto): dry, level and dry for two steps in front, rising behind by GROTTO_CLIMB
+## within GROTTO_REACH; [x, z, the way in, the foot's height], else empty.
+func _grotto_near(c: Vector2i) -> Array:
 	var step := GROTTO_REACH / 3
-	var n := GROTTO_GRID / step
-	var lay := lay_out(gx * GROTTO_GRID, gz * GROTTO_GRID, n, n, step)
+	var n := 9
+	var x0 := c.x - 4 * step
+	var z0 := c.y - 4 * step
+	var lay := lay_out(x0, z0, n, n, step)
 	var hh: PackedInt32Array = lay.heights
 	var water: PackedInt32Array = lay.water
-	var feet := []
 	for lz in range(3, n - 3):
 		for lx in range(3, n - 3):
 			var j := lz * n + lx
@@ -275,11 +335,8 @@ func _find_grotto(gx: int, gz: int) -> Array:
 						var k := j + (dz * n + dx) * r
 						ok = ok and water[k] < 0 and hh[k] >= foot + GROTTO_CLIMB * (r + 1) / 4
 					if ok:
-						feet.append([lx, lz, Vector2(dx, dz).normalized(), foot])
-	if feet.is_empty():
-		return []
-	var f: Array = feet[_hash(gx, gz, 53) % feet.size()]
-	return [gx * GROTTO_GRID + f[0] * step + 0.5, gz * GROTTO_GRID + f[1] * step + 0.5, f[2], f[3]]
+						return [x0 + lx * step + 0.5, z0 + lz * step + 0.5, Vector2(dx, dz).normalized(), foot]
+	return []
 
 
 ## The height of the ground at cell point p, as laid out.
@@ -316,15 +373,8 @@ func _cut_descents(lay: Dictionary) -> void:
 				var g := _grotto(gx, gz)
 				if not g.is_empty():
 					var back: Vector2 = Vector2(g[0], g[1]) + g[2] * (GROTTO_LONG * 0.6)
-					found.append([back.x, back.y, g[2], g[3] - GROTTO_SINK, _chance(gx, gz, 55) < DESCENT_DEEP, true])
-		# And a scree slope from the rim of a sinkhole down to its floor.
-		for gz in range(floori((z0 - reach) / float(SINKHOLE_GRID)), floori((z0 + h + reach) / float(SINKHOLE_GRID)) + 1):
-			for gx in range(floori((x0 - reach) / float(SINKHOLE_GRID)), floori((x0 + w + reach) / float(SINKHOLE_GRID)) + 1):
-				var g := _sinkhole(gx, gz)
-				if not g.is_empty():
-					var dir: Vector2 = g[2]
-					var rim: Vector2 = Vector2(g[0], g[1]) - dir * (SINKHOLE_HOLE * 0.5 + 1.0)
-					found.append([rim.x, rim.y, dir, _ground_at(rim), _chance(gx, gz, 61) < DESCENT_DEEP, true])
+					var top := _grotto_floor(g[3], GROTTO_LONG * 0.6)
+					found.append([back.x, back.y, g[2], top, _chance(gx, gz, 55) < DESCENT_DEEP, true])
 	var descent: PackedByteArray = lay.descent
 	var pile: PackedByteArray = lay.pile
 	var flags: PackedByteArray = lay.flags

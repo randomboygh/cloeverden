@@ -732,17 +732,17 @@ const SHOTS := {
 	# Cave shape 2: a grotto near the spawn of the default world, going in eastwards (the
 	# camera turned to look east): before its wide mouth at the foot of a mesa's slope, at
 	# the mouth, in its hall, at its back where the descent goes on down (grass hidden).
-	"grotto": {"time": 0.42, "season": 1, "at": [704, -711], "turn": 6, "xray": false, "hide": ["chunks: grass"]},
-	"grotto-mouth": {"time": 0.42, "season": 1, "at": [724, -711], "y": 27, "turn": 6, "xray": false, "hide": ["chunks: grass"]},
-	"grotto-in": {"time": 0.42, "season": 1, "at": [736, -711], "y": 23, "turn": 6, "xray": false, "hide": ["chunks: grass"]},
-	"grotto-in-turn": {"time": 0.42, "season": 1, "at": [736, -711], "y": 23, "turn": 0, "xray": false, "hide": ["chunks: grass"]},
+	"grotto": {"time": 0.42, "season": 1, "at": [704, -719], "turn": 6, "xray": false, "hide": ["chunks: grass"]},
+	"grotto-mouth": {"time": 0.42, "season": 1, "at": [724, -719], "y": 26, "turn": 6, "xray": false, "hide": ["chunks: grass"]},
+	"grotto-in": {"time": 0.42, "season": 1, "at": [736, -719], "y": 22, "turn": 6, "xray": false, "hide": ["chunks: grass"]},
+	"grotto-in-turn": {"time": 0.42, "season": 1, "at": [736, -719], "y": 22, "turn": 0, "xray": false, "hide": ["chunks: grass"]},
 	# A sinkhole near the spawn of the default world: from its south rim, on the fallen roof
 	# heaped under the hole, under the vault beside it, the same turned (grass hidden).
 	"sinkhole": {"time": 0.42, "season": 1, "at": [1077, -578], "xray": false, "hide": ["chunks: grass"]},
 	"sinkhole-in": {"time": 0.42, "season": 1, "at": [1077, -594], "xray": false, "hide": ["chunks: grass"]},
 	"sinkhole-vault": {"time": 0.42, "season": 1, "at": [1091, -594], "y": 13, "xray": false, "hide": ["chunks: grass"]},
 	"sinkhole-vault-turn": {"time": 0.42, "season": 1, "at": [1091, -594], "y": 13, "turn": 2, "xray": false, "hide": ["chunks: grass"]},
-	"grotto-back": {"time": 0.42, "season": 1, "at": [746, -711], "y": 19, "turn": 6, "xray": false, "hide": ["chunks: grass"]},
+	"grotto-back": {"time": 0.42, "season": 1, "at": [746, -719], "y": 18, "turn": 6, "xray": false, "hide": ["chunks: grass"]},
 	"mountain": {"time": 0.42, "season": 1, "place": "mountain"},
 	"mountain-winter": {"time": 0.45, "season": 3, "place": "mountain"},
 	# Cloud shadows over the mountain's and the cliffs' sheer walls: slanted along the sun,
