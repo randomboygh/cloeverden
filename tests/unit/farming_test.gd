@@ -24,6 +24,7 @@ func run() -> void:
 	_test_save()
 	_test_marks()
 	_test_wild()
+	_test_far_beds()
 
 
 ## A small flat world of grass on stone, its clock in summer, and one standing in it.
@@ -563,3 +564,50 @@ func _test_wild() -> void:
 	_check(plans.mark(actions, who, "water", Vector3i(8, 1, 12), Vector3i(9, 1, 12), false) == 2
 		and plans.mark(actions, who, "reap", Vector3i(8, 1, 12), Vector3i(9, 1, 12), false) == 2,
 		"a wild sowing is marked to water and to reap")
+
+
+## The beds near a player grow every look, the far ones a share at a time, each catching up
+## the days since its last look, and wet by a rain that fell while nobody looked (GAME-10).
+func _test_far_beds() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	who.item = "tools:stone_hoe"
+	who.inventory.add(GRAIN, 4)
+	# A bed in each of the four chunks of the world, sown and wet for long.
+	var beds: Array[Vector3i] = [Vector3i(3, 1, 3), Vector3i(19, 1, 3), Vector3i(3, 1, 19), Vector3i(19, 1, 19)]
+	for bed in beds:
+		who.position = (Vector3(bed) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL
+		actions.dig_at(who, bed, Vector3i.UP)
+		actions.plant_at(who, GRAIN, bed)
+		actions.wet(bed, clock.now() + 100.0)
+	var steps := 40
+	for i in steps:
+		actions.step_fields(1.0, 0.0, [])
+	var all_days := clock.days(float(steps))
+	var behind := 0
+	for bed in beds:
+		var grown: float = w.field_at(bed)[1]
+		_check(grown <= all_days + 0.0001 and grown >= clock.days(float(steps - 4)) - 0.0001,
+			"a far bed catches up the days since its last look: %.5f of %.5f" % [grown, all_days])
+		if grown < all_days - 0.0001:
+			behind += 1
+	_check(behind > 0, "with nobody near, not every bed is looked at every time")
+	# One standing by a bed has it looked at every time.
+	var near: Vector3i = beds[0]
+	who.position = (Vector3(near) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL
+	actions.step_fields(1.0, 0.0, [who])
+	var was: float = w.field_at(near)[1]
+	actions.step_fields(1.0, 0.0, [who])
+	actions.step_fields(1.0, 0.0, [who])
+	_check(is_equal_approx(w.field_at(near)[1] - was, clock.days(2.0)), "a bed near a player grows every look")
+	# A dry far bed is wet by a rain that fell while it was not looked at.
+	var dry := Vector3i(20, 1, 20)
+	who.position = (Vector3(dry) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL
+	actions.dig_at(who, dry, Vector3i.UP)
+	actions.step_fields(1.0, 0.5, [])
+	for i in steps:
+		actions.step_fields(1.0, 0.0, [])
+	_check(w.get_cell(dry.x, dry.y, dry.z) == Mat.BED_WET, "a far bed is wet by the rain that fell since its last look")

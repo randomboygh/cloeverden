@@ -69,8 +69,9 @@ const DROPS_PER_CALL := 4
 ## Seconds between looks for the sacks of deaths whose time is up (expire_sacks).
 const SACK_CHECK := 2.0
 var _sack_wait := 0.0
-## Spoiling and melting walk every thing of the world, so they run once in SLOW_THINGS seconds
-## with the game time gathered since (GAME-10), not every step.
+## Spoiling and melting run once in SLOW_THINGS seconds with the game time gathered since,
+## not every step; spoiling looks at the chests far from the players only now and then
+## (Placed.step_spoil, GAME-10).
 const SLOW_THINGS := 5.0
 var _slow_wait := 0.0
 var _slow_days := 0.0
@@ -363,7 +364,8 @@ func step_players(delta: float) -> void:
 
 
 ## The lights set down and the campfires burn, the rain falling on the fires (Placed.step);
-## the beds get wet and dry, their crops grow (WorldActions.step_fields); nature grows
+## the beds get wet and dry, their crops grow (WorldActions.step_fields: those near the
+## players every time, the far ones now and then, GAME-10); nature grows
 ## back once a year, a row of a chunk at a time (WorldActions.step_nature); the tame
 ## herds have their young (WorldActions.step_herds) and the baited traps catch
 ## (WorldActions.step_traps); a rider whose vessel no longer
@@ -376,7 +378,7 @@ func step_things(delta: float) -> void:
 	var d := minf(delta, CATCH_UP)
 	var rain: float = clock.WEATHERS[clock.weather].get("rain", 0.0)
 	placed.step(d, rain, clock.storm_wind)
-	actions.step_fields(delta, clock.rain)
+	actions.step_fields(delta, clock.rain, players)
 	actions.step_nature(d)
 	actions.step_herds(d)
 	actions.step_traps(d)
@@ -388,7 +390,7 @@ func step_things(delta: float) -> void:
 	_slow_wait += d
 	_slow_days += clock.days(d)
 	if _slow_wait >= SLOW_THINGS:
-		placed.spoil(_slow_days, clock.season == clock.WINTER)
+		placed.step_spoil(_slow_days, clock.season == clock.WINTER, _slow_wait, players)
 		placed.melt(_slow_days, clock)
 		_slow_wait = 0.0
 		_slow_days = 0.0

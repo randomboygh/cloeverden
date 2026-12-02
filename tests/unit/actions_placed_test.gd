@@ -24,6 +24,7 @@ func run() -> void:
 	_test_station_flags()
 	_test_recipe_fields()
 	_test_furniture()
+	_test_spoil_walk()
 
 
 ## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
@@ -564,6 +565,35 @@ func _test_furniture() -> void:
 	_check(barrel.items.count(food) == 1 and chest.items.count(food) == 0,
 		"food in a barrel keeps when the same in a chest has gone off: %s" % food)
 	_test_table_things(w, placed)
+
+
+## What the chests hold spoils near a player every time (Placed.step_spoil), far from them a
+## share at a time, each chest catching up the days since its last time (GAME-10).
+func _test_spoil_walk() -> void:
+	var w := _flat(128)
+	var placed := _placed(w)
+	var food := ""
+	for id in Items.IDS:
+		if Items.get_item(id).get("spoils", 0.0) > 0.0:
+			food = id
+			break
+	var chests: Array = []
+	for i in 8:
+		var e := placed.put("tools:chest", Vector3i(100 + (i % 4) * 4, 1, 100 + (i / 4) * 4))
+		e.items.add(food, 1)
+		chests.append(e)
+	var near := placed.put("tools:chest", Vector3i(4, 1, 4))
+	near.items.add(food, 1)
+	var who := Who.new()
+	who.position = Vector3(5.5, 1.0, 5.5) * WorldData.CELL
+	var days: float = Items.get_item(food).spoils * 1.5
+	placed.step_spoil(days, false, Placed.SPOIL_FAR / 9.0, [who])
+	var left := chests.filter(func(e: Dictionary) -> bool: return e.items.count(food) == 1).size()
+	_check(near.items.count(food) == 0 and left > 0 and left < chests.size(),
+		"the chest near a player spoils at once, of the far ones only a share: %d of %d keep" % [left, chests.size()])
+	placed.step_spoil(0.0, false, Placed.SPOIL_FAR, [who])
+	_check(chests.all(func(e: Dictionary) -> bool: return e.items.count(food) == 0),
+		"the far chests catch up the days gone by when their turn comes")
 
 
 ## Things on a table (Placed.tap_top): held in the hand a tap sets one on the cell tapped, one a cell; the
