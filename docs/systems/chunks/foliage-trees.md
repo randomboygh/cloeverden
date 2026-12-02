@@ -101,7 +101,12 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   hang from their anchors and a palm's leaves, made the first time asked for) and go out of it along the light
   (`_out_of_crown`): a 3D crown is not where its cells are (the oak's a unit
   lower, the maple's wider and higher), and from the middle plane near a crown's top a shaft showed over the leaves in
-  front of it. Its shadows are the same mesh on
+  front of it. Its shadows are a lighter mesh (`TreeVolumes.build_pair`: one surface of the looks' `shade`, which
+  `tools/art/trees/src/export_shade.py` adds to each look of a `volume.yaml` after `export_p3d.py` and `export_bush.py`:
+  the crown's cards kept for the leafy edge, its dark core laid again as a coarse star of 8 x 5 quads a piece (6 x 4
+  for a small lump) reaching as far as the core and the cards do, the wood's tubes of 6 sides or more with half as
+  many, every two stretches of a tube one, and the tubes inside the star or under the ground left out: about half the
+  quads, 2026-12-02; a palm's crown and the pine's tufts kept whole, stumps and pieces cast their own mesh) on
   a second node (`LAYER_SUN_CASTER`) drawn by the `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light
   to the far side of the crown's spheroid (at most `SINK_SHARE` of their height), so a crown takes the other trees'
   shadows but not its own. The node is on `LAYER_TREE_CASTER` too: a fire's, a torch's or a lamp's real shadow falls

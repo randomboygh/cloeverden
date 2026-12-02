@@ -318,6 +318,7 @@ static func setup() -> bool:
 				part.tone = tone
 				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
+			_shaded(lk, one)
 	var bush_ramps := _bushes(pics, modules, fronds, barks, maps)
 	if pics.is_empty():
 		return false
@@ -477,6 +478,7 @@ static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, ma
 				part.tone = tone
 				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
+			_shaded(lk, one)
 	return rows
 
 
@@ -520,7 +522,8 @@ static func _looks(list: Array, frond: Vector3, bunch := Vector3.ZERO) -> Array:
 ## The keys of a volume.yaml (export_p3d.py) whose values are base64 bytes, and `codes`' third: tools/content_cache.gd
 ## stores them decoded in the build's parsed files (baked), so a start does not decode ~30 MB of them (_raw takes
 ## either: on a phone that was seconds).
-const BYTES := ["pos", "nrm", "uv", "custom", "winter_pos", "winter_nrm", "winter_uv", "winter_custom"]
+const BYTES := ["pos", "nrm", "uv", "custom", "winter_pos", "winter_nrm", "winter_uv", "winter_custom", "shade_pos",
+	"shade_nrm", "shade_uv", "shade_custom"]
 
 
 ## Parsed volume.yaml `v` with its base64 values decoded (BYTES), for tools/content_cache.gd.
@@ -567,9 +570,57 @@ static func _look(l: Dictionary, frond: Vector3, bunch := Vector3.ZERO) -> Dicti
 			"uv": uv.slice(b.x, b.y), "custom": custom.slice(b.x * 4, b.y * 4)})
 	var box: Variant = l.get("box")
 	var reach := Vector3(float(r[0]), float(r[1]), float(r[2]))
-	return {"quads": quads, "reach": reach, "parts": parts, "frond": frond, "bunch": bunch,
+	var lk := {"quads": quads, "reach": reach, "parts": parts, "frond": frond, "bunch": bunch,
 		"box": Vector3(float(box[0]), float(box[1]), float(box[2])) if box is Array and box.size() == 3
 			else Vector3(reach.z, 0.0, reach.x + reach.y)}
+	var shade := _shade_of(l, parts[0].quads)
+	if not shade.is_empty():
+		lk.shade_raw = shade
+	return lk
+
+
+## A look's lighter copy for its shadow (volume.yaml's shade_*, tools/art/trees/src/export_shade.py): how many of its
+## crown's quads it keeps from the first (`own`: its cards, or all), then its own quads (`core` of them its coarse dark
+## core, the rest its wood laid coarser); {} for none or one that does not match.
+static func _shade_of(l: Dictionary, crown: int) -> Dictionary:
+	var made := int(l.get("shade_quads", 0))
+	if made <= 0:
+		return {}
+	var own := int(l.get("shade_own", -1))
+	var core := int(l.get("shade_core", -1))
+	var pos := _raw(l.get("shade_pos", "")).to_vector3_array()
+	var nrm := _raw(l.get("shade_nrm", "")).to_vector3_array()
+	var uv := _raw(l.get("shade_uv", "")).to_vector2_array()
+	var custom := _raw(l.get("shade_custom", "")).to_float32_array()
+	var n := pos.size()
+	if own < 0 or own > crown or core < 0 or core > made or n != made * 4 or nrm.size() != n or uv.size() != n \
+			or custom.size() != n * 4:
+		push_warning("tree volumes: a look's shade does not match its quads")
+		return {}
+	return {"own": own, "core": core, "quads": made, "pos": pos, "nrm": nrm, "uv": uv, "custom": custom}
+
+
+## Gives look `lk` its shadow's parts (`shade`: the crown's, the wood's, as `parts`), once its parts have their tone
+## and spheroid (`one`: a corner's CUSTOM1 bytes): its shade_raw's (_shade_of: its crown's first cards with their
+## quarters, its coarse core, its coarse wood), or its own parts when it has none.
+static func _shaded(lk: Dictionary, one: PackedByteArray) -> void:
+	var raw: Dictionary = lk.get("shade_raw", {})
+	lk.erase("shade_raw")
+	if raw.is_empty():
+		lk.shade = lk.parts
+		return
+	var crown: Dictionary = lk.parts[0]
+	var n: int = raw.own * 4
+	var c: int = raw.core * 4
+	var head := {"quads": raw.own + raw.core, "tone": crown.tone,
+		"pos": crown.pos.slice(0, n) + raw.pos.slice(0, c), "nrm": crown.nrm.slice(0, n) + raw.nrm.slice(0, c),
+		"uv": crown.uv.slice(0, n) + raw.uv.slice(0, c),
+		"custom": crown.custom.slice(0, n * 4) + raw.custom.slice(0, c * 4),
+		"spheroid": crown.spheroid.slice(0, n * 4) + _repeat(one, c).to_float32_array()}
+	var wood := {"quads": raw.quads - raw.core, "tone": lk.parts[1].tone, "pos": raw.pos.slice(c),
+		"nrm": raw.nrm.slice(c), "uv": raw.uv.slice(c), "custom": raw.custom.slice(c * 4),
+		"spheroid": _repeat(one, raw.pos.size() - c).to_float32_array()}
+	lk.shade = [head, wood]
 
 
 ## A look's leaves for the shader (CUSTOM1.w, tree_volume.gdshader's leaf_lift and leaf_light): its clumps' lift as a
@@ -815,9 +866,15 @@ static func takes(species: int) -> bool:
 ## The trees of the chunk at x0, z0 drawn in 3D, as one mesh: its crowns a surface, its wood the next (each with its
 ## material, _mats); null for none.
 static func build(w, x0: int, z0: int) -> ArrayMesh:
+	return build_pair(w, x0, z0)[0]
+
+
+## The trees of the chunk at x0, z0 drawn in 3D (build's mesh) and their shadow's mesh, one surface of their looks'
+## lighter copies (a look's `shade`: export_shade.py) for the CASTER copy; [null, null] for none.
+static func build_pair(w, x0: int, z0: int) -> Array:
 	if looks.is_empty():
-		return null
-	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new()]
+		return [null, null]
+	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new(), _Surface.new()]
 	var quads := 0
 	var foot := [0, true]
 	var bounds := [Vector3.INF, -Vector3.INF]
@@ -869,9 +926,9 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 			year + (PICKED if w.bush_picked.has(cell) else 0), crown, winter, bounds)
 		quads += more
 	if quads == 0:
-		return null
+		return [null, null]
 	var mesh := ArrayMesh.new()
-	for k in surfaces.size():
+	for k in 2:
 		if surfaces[k].quads == 0:
 			continue
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surfaces[k].arrays(_quads), [], {},
@@ -881,7 +938,14 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _mats[k])
 	# What the shader lays round the corners (the cards, the wind) stays inside the crowns' spheroids.
 	mesh.custom_aabb = AABB(bounds[0], bounds[1] - bounds[0])
-	return mesh
+	var shade: ArrayMesh = null
+	if surfaces[2].quads > 0:
+		shade = ArrayMesh.new()
+		shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surfaces[2].arrays(_quads), [], {},
+			(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+			| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+		shade.custom_aabb = mesh.custom_aabb
+	return [mesh, shade]
 
 
 ## Lays look `lk` of the tree, its stump, the piece of wood or the sapling in column `c`, its foot at `p`, into a chunk's
@@ -896,12 +960,15 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 	var grown := Growth.own_of(step)
 	var turned := Basis(Vector3.UP, -TreeLooks.turn_angle(turn))
 	var t := Transform3D(turned * grown, p)
-	for k in surfaces.size():
+	for k in 2:
 		if k > 0 or crown:
 			surfaces[k].add(lk.parts[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+			# Its shadow (the third surface) from its lighter copy.
+			surfaces[2].add(lk.shade[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 	# The winter's balls of snow go with its wood: the wood's outline pass rings them (balls that touch as one).
 	for part: Dictionary in winter:
 		surfaces[1].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+		surfaces[2].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 	var r: Vector3 = lk.reach * maxf(grown, 1.0)
 	var b: Vector3 = lk.box * grown
 	bounds[0] = (bounds[0] as Vector3).min(p + Vector3(-maxf(r.z, b.x), minf(0.0, b.y), -maxf(r.z, b.x)))

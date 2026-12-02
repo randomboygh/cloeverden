@@ -282,6 +282,13 @@ func _profile() -> void:
 		if not headless:
 			print("    render cpu %.2f ms, gpu %.2f ms (software GL: only the share means anything)" % [
 				cpu_us / frames, gpu_us / frames])
+			# The picture's own viewport split by pass (Compatibility counts no shadow calls, only primitives).
+			var info := func(kind: int) -> int:
+				return RenderingServer.viewport_get_render_info(sub, kind,
+					RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+			print("    prims k: visible %.1f, shadow %.1f" % [
+				info.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE) / 1000.0,
+				info.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW) / 1000.0])
 	for n in nodes:
 		n.set_process(true)
 	print("full breakdown of the last scene (ms a frame):")

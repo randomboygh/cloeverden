@@ -131,6 +131,20 @@ func _test_tree_volumes() -> void:
 	_check(standing.size() == 1 and standing.has(col) and int(standing[col][0]) == i
 		and (standing[col][1] as Vector3).is_equal_approx(Vector3(col.x + 0.5, 1.0, col.y + 0.5) * TreeVolumes.CELL),
 		"the oak is among the chunk's standing trees, its look and foot as drawn")
+	# Its shadow from its look's lighter copy (tools/art/trees/src/export_shade.py): one surface, fewer quads.
+	var pair := TreeVolumes.build_pair(w, 0, 0)
+	var lk: Dictionary = TreeVolumes.looks[oak][maxi(i, 0)]
+	var shade_quads: int = lk.shade[0].quads + lk.shade[1].quads
+	_check(pair[1] != null and pair[1].get_surface_count() == 1
+		and pair[1].surface_get_array_len(0) == shade_quads * 4 and shade_quads < lk.quads / 2,
+		"a chunk's oak casts its shadow from its look's lighter copy, under half its quads")
+	var light := true
+	for sp: int in TreeVolumes.looks:
+		for one: Dictionary in TreeVolumes.looks[sp]:
+			light = light and one.shade != one.parts \
+				and one.shade[0].quads + one.shade[1].quads < one.quads
+			light = light and (one.shade[0].spheroid as PackedFloat32Array).size() == one.shade[0].pos.size() * 4
+	_check(light, "every grown 3D tree's look has its shadow's lighter copy (export_shade.py run after the exports)")
 	var caster := TreeVolumes.caster(TreeVolumeShader)
 	_check(caster.code.contains("shader_type spatial;\n#define CASTER") and caster.code.count("#define CASTER") == 1,
 		"the 3D trees' shadows' copy defines CASTER")
