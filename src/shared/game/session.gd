@@ -221,6 +221,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool) ->
 		"territory": territory.to_dict(),
 		"plans": plans.to_list(),
 		"tame": wildlife.tamed_list(),
+		"herds": wildlife.herds_to_dict(),
 		"vessels": actions.vessels.to_list(),
 		"ice_holes": ice.to_saved(),
 		"decay": decay.to_dict(),
@@ -257,6 +258,8 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		plans.from_list(meta.plans)
 	if meta.get("tame") is Array:
 		wildlife.add_tamed(meta.tame)
+	if meta.get("herds") is Dictionary:
+		wildlife.herds_from_dict(meta.herds)
 	if meta.get("vessels") is Array:
 		actions.vessels.from_list(meta.vessels)
 	if meta.get("ice_holes") is Array:

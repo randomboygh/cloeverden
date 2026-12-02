@@ -13,6 +13,7 @@
   human_wariness: 0.6
   active: night
   count: 4
+  brood: 2
   sprite: wolf
   frames: 10
   walk: 4

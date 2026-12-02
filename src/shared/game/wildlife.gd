@@ -5,7 +5,8 @@ extends "res://src/shared/game/wildlife_feed.gd"
 ## hunt when hungry. They belong to the land: each chunk, once made, gets its own
 ## animals (_populate_chunk), as many of a kind as its `count` for each square of ROAM, on the
 ## share of the chunk that is its biomes; they stay as long as their ground is kept and
-## are gone with it, and the eaten come back out of sight (_refill). The client draws
+## are gone with it, and the eaten come back out of sight (_refill) as many as their
+## district still has (WildlifeHerds: those killed by people do not, till the young come). The client draws
 ## them (Creatures) as they come, go and walk.
 ## The other properties shape the rest the same way for every species: those that come
 ## in a `flock` follow its first (the lead) and take fright together; those that like
@@ -26,7 +27,8 @@ extends "res://src/shared/game/wildlife_feed.gd"
 ## go), stand a while where they came, and those on the ground or in the water push
 ## each other and the people apart by their masses (see _jostle).
 ## The script is a chain of parts (decision 168), each extending the one before:
-## wildlife_base (the numbers, the Animal, the ground) ← wildlife_spawn (where they come
+## wildlife_base (the numbers, the Animal, the ground) ← wildlife_herds (how many live in
+## each district: hunted out, born in spring, frightened away) ← wildlife_spawn (where they come
 ## from, the tamed) ← wildlife_move (senses and bodies) ← wildlife_fight (hunting and
 ## attacks) ← wildlife_feed (the bodies of beasts and who eats them) ← this one, which runs them (update) and decides what each does (_decide).
 
@@ -58,6 +60,7 @@ func update(delta: float) -> void:
 	if _settle_timer > SETTLE_EVERY:
 		_settle_timer = 0.0
 		_leave()
+		step_herds()
 		if _settle_new(SETTLE_MOST):
 			_settle_timer = SETTLE_EVERY
 	_daylight = clock.daylight()

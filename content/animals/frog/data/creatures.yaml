@@ -13,6 +13,7 @@
   human_wariness: 0.7
   active: any
   count: 4
+  brood: 4
   sprite: frog
   frames: 5
   walk: 2

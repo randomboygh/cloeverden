@@ -12,6 +12,7 @@
   human_wariness: 0.3
   active: night
   count: 4
+  brood: 3
   sprite: hedgehog
   biomes: [biomes:meadow, biomes:forest]
   frames: 7

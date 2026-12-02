@@ -988,6 +988,8 @@
 "[field.creatures.active.about]": "Когда бродит: день, ночь, всегда"
 "[field.creatures.count]": "Количество"
 "[field.creatures.count.about]": "Сколько живёт в мире"
+"[field.creatures.brood]": "Приплод"
+"[field.creatures.brood.about]": "Детёнышей весной на одного взрослого: как быстро выбитые места наполняются снова"
 "[field.creatures.sprite]": "Спрайт"
 "[field.creatures.sprite.about]": "Лист картинок"
 "[field.creatures.frames]": "Кадры"

@@ -12,6 +12,7 @@
   fire_wariness: 0.0
   active: any
   count: 5
+  brood: 4
   sprite: roach
   frames: 6
   walk: 4
@@ -30,6 +31,7 @@
   fire_wariness: 0.0
   active: any
   count: 2
+  brood: 2
   sprite: pike
   frames: 6
   walk: 4
@@ -47,6 +49,7 @@
   fire_wariness: 0.0
   active: any
   count: 4
+  brood: 3
   sprite: salmon
   frames: 6
   walk: 4
@@ -65,6 +68,7 @@
   fire_wariness: 0.0
   active: any
   count: 5
+  brood: 4
   sprite: cod
   frames: 6
   walk: 4
@@ -83,6 +87,7 @@
   fire_wariness: 0.0
   active: day
   count: 4
+  brood: 3
   sprite: parrotfish
   frames: 6
   walk: 4
@@ -101,6 +106,7 @@
   fire_wariness: 0.0
   active: night
   count: 2
+  brood: 2
   sprite: catfish
   frames: 6
   walk: 4

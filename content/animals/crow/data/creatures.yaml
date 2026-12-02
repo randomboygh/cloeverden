@@ -15,6 +15,7 @@
   human_wariness: 0.7
   active: day
   count: 7
+  brood: 2
   sprite: crow
   frames: 13
   walk: 4

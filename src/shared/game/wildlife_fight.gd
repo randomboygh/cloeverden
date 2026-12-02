@@ -88,6 +88,8 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 		return false
 	a.health -= maxi(1, power)
 	if a.health <= 0:
+		if by != null:
+			_died(a, true)
 		_remove(a)
 		return true
 	if by != null and _fights_back(a, AiRules.SPECIES[a.kind], by):

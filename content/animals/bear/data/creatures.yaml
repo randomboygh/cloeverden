@@ -16,6 +16,7 @@
   human_wariness: 0.2
   active: any
   count: 2
+  brood: 0.5
   sprite: bear
   biomes: [biomes:forest, biomes:taiga]
   frames: 24

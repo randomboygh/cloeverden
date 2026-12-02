@@ -14,6 +14,7 @@
   fire_wariness: 0.0
   active: any
   count: 8
+  brood: 4
   sprite: perch
   frames: 6
   walk: 4

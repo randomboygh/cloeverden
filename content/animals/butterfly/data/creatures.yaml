@@ -14,6 +14,7 @@
   human_wariness: 0.5
   active: day
   count: 8
+  brood: 4
   sprite: butterfly
   frames: 3
   flies: true

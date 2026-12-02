@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_base.gd"
+extends "res://src/shared/game/wildlife_herds.gd"
 ## Wildlife, where the animals come from: each chunk made gets its own, the eaten come
 ## back out of sight, those whose ground is forgotten go; and the tamed ones, which are
 ## kept by their owners, bred and let go.
@@ -54,7 +54,7 @@ func _settle_new(most := 1 << 30) -> bool:
 
 
 ## The animals of chunk `key`: of each kind as many as its `count` (wanted) on the
-## chunk's share of it (_share), the fraction rolled, in flocks of its size, anywhere
+## chunk's share of it (_share) and its district's share about (present), the fraction rolled, in flocks of its size, anywhere
 ## on the chunk where it lives, not at the people's feet (START_AWAY).
 func _populate_chunk(key: Vector2i) -> void:
 	var biomes := _chunk_biomes(key)
@@ -75,7 +75,7 @@ func _populate_chunk(key: Vector2i) -> void:
 			continue
 		shares[kind] = share
 		var flock: Array = AiRules.SPECIES[kind].flock
-		var groups := wanted(kind) * share / maxf(1.0, (flock[0] + flock[1]) * 0.5)
+		var groups := wanted(kind) * share * present(kind, district_of_chunk(key)) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
 		var n := floori(groups) + (1 if rng.randf() < groups - floorf(groups) else 0)
 		for i in n:
 			_spawn_group(kind, 1 << 20, cells, START_AWAY)
@@ -134,7 +134,8 @@ func _biome_share(kind: String, biomes: Array) -> float:
 
 
 ## Makes up for the eaten around each of the people: a kind short of what the chunks
-## settled within ROAM hold of it (their shares of its `count`, so fewer while the
+## settled within ROAM hold of it (their shares of its `count` times their districts'
+## shares about, WildlifeHerds.present: a district hunted out stays so; fewer while the
 ## puddles dry for one that comes after rain) by more than REFILL_SLACK gets new ones
 ## out of sight on the ground made there; one over by as much loses those no one sees.
 ## All at once here; update does it a kind or two a frame (_plan_refill, _refill_some),
@@ -158,7 +159,7 @@ func _plan_refill() -> void:
 			if key.x >= lo.x and key.x <= hi.x and key.y >= lo.y and key.y <= hi.y:
 				var of: Dictionary = _settled[key]
 				for kind: String in of:
-					shares[kind] = shares.get(kind, 0.0) + of[kind]
+					shares[kind] = shares.get(kind, 0.0) + of[kind] * present(kind, district_of_chunk(key))
 		var cells := Rect2i(c - Vector2i(SPAWN_REACH, SPAWN_REACH), Vector2i(SPAWN_REACH, SPAWN_REACH) * 2 + Vector2i.ONE)
 		for kind: String in shares:
 			_refills.append([kind, shares[kind], around, cells])
