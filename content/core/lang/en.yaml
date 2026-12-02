@@ -2089,6 +2089,7 @@
 "[turn_shadows_keep]": "As they are"
 "[turn_shadows_hold]": "Sun held"
 "[turn_shadows_hide]": "Hidden"
+"[turn_shadows_wait]": "Wait for GPU"
 "[break_down_draw_calls]": "Break down draw calls"
 "[ui_gallery]": "UI gallery"
 "[reload_mod_data]": "Reload mod data"

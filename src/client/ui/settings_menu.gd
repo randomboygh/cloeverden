@@ -695,7 +695,7 @@ func _debug_rows() -> Array:
 		["[first_person_view]", ["[off]", "[on]"],
 			func() -> int: return int(s.first_person),
 			func(i: int) -> void: s.first_person = i == 1],
-		["[turn_shadows]", ["[turn_shadows_keep]", "[turn_shadows_hold]", "[turn_shadows_hide]"],
+		["[turn_shadows]", ["[turn_shadows_keep]", "[turn_shadows_hold]", "[turn_shadows_hide]", "[turn_shadows_wait]"],
 			func() -> int: return s.turn_shadows,
 			func(i: int) -> void: s.turn_shadows = i],
 		_section("hammer", "[tools]"),

@@ -352,8 +352,9 @@ var free_view := false
 ## LookSwipe). Not saved.
 var first_person := false
 ## Playtest switch: the sun's shadows while the view turns (Sky.view_turning): 0 as they are,
-## 1 the sun held where it was aimed till the view stops, 2 none till it stops; a test of the
-## world's flicker on camera turns in the Android app (2026-12-02). Not saved.
+## 1 the sun held where it was aimed till the view stops, 2 none till it stops, 3 as they are
+## but each frame waits for the video card meanwhile; a test of the world's flicker on camera
+## turns in the Android app (2026-12-02). Not saved.
 var turn_shadows := 0
 ## Playtest switch: weight past the bag's limit does not slow the character, stop
 ## their jumps or their recovery (Inventory.heavy off). Not saved.
