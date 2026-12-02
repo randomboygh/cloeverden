@@ -26,6 +26,8 @@ content/core/
   icons/, textures/      icons of the campfire, rot and graves, textures of core's cells
   models/                the graves' models (grave.png painted by hand; grave_*.png by tools/make_models.gd -- <model>)
   lang/                  the phrases of the code and of core's records, a file per language (en.yaml, ru.yaml...)
+  test_world.yaml        the plan of the test world (seed -1): what stands, lies, grows and lives on its grounds,
+                         by the ids of every mod; no kind of record, read by TestGround.plan (audit DATA-10)
 ```
 
 Core has no bundle folders: it is a single entry in the world's set (`core`).

@@ -81,36 +81,23 @@ const OASIS := Rect2i(80, 96, 51, 41)
 const OASIS_MID := Vector2i(105, 116)
 const CACTI := [Vector2i(84, 100), Vector2i(85, 101), Vector2i(84, 102), Vector2i(125, 130), Vector2i(126, 131),
 	Vector2i(124, 132), Vector2i(88, 131), Vector2i(122, 100), Vector2i(123, 102), Vector2i(127, 112)]
-## The plots of the curiosities: 8 cells square, a cell apart, five in a row; a plot of
-## a plant by the water has a pool in its middle. "ring" is a ring of fairy-ring mushrooms.
+## The plots of the curiosities: 8 cells square, a cell apart, five in a row, a plant of
+## the plan's `curios` each; a plot of a plant by the water (`curios_wet`) has a pool in
+## its middle. "ring" is a ring of fairy-ring mushrooms.
 const CURIOS := Vector2i(100, -44)
-const CURIOS_PLANTS := ["plants:tall_grass", "plants:clover", "plants:fern", "plants:sedge", "plants:sundew",
-	"plants:mimosa", "plants:puffball", "plants:evening_primrose", "plants:nettle", "ring"]
-const CURIOS_WET := ["plants:sedge", "plants:sundew"]
 const FURNISH := Rect2i(100, -66, 45, 19)
 const FURNISH_DOOR := 103
-## The stations of the workshop row (those of the camp are there already).
-const WORKSHOP := ["plants:dye_vat", "tools:rain_barrel", "tools:rain_catcher", "tools:drying_rack", "tools:loom",
-	"tools:potters_wheel", "tools:anvil", "tools:bloomery", "tools:big_chest", "tools:trap", "tools:grass_mat",
-	"tools:fur_bedroll"]
-## The lights (the lanterns are in the house).
-const LIGHTS := ["tools:torch", "tools:tar_torch", "tools:tallow_candle"]
-const FIRES := ["tools:fireplace", "tools:brick_stove"]
 const RUINS_X := 102
 const RUINS_Z := -84
 const RUIN_SIDE := 8
 const RUIN_HIGH := 3
 ## Nothing grows round the ruins, so their walls show.
 const RUINS := Rect2i(100, -86, 37, 12)
-## The zoo: pens [kind, x, z of the north-west corner] of ZOO_PEN cells from wall to wall
-## (10 inside), walls of brick 2 high (an animal hops a cell, not two); a pool in the middle for
-## those that swim. Tamed animals still hunt and flee, so the hunters (the bear, the fox, the
-## cat) stand apart, each farther from what it eats than it sees.
+## The zoo: the plan's pens (`zoo`: [kind, x, z of the north-west corner]) of ZOO_PEN cells
+## from wall to wall (10 inside), walls of brick 2 high (an animal hops a cell, not two); a
+## pool in the middle for those that swim (`zoo_wet`). Tamed animals still hunt and flee, so
+## the plan keeps the hunters apart.
 const ZOO_PEN := 11
-const ZOO_PENS := [["animals:boar", 186, 0], ["animals:deer", 197, 0], ["animals:rabbit", 208, 0],
-	["animals:grouse", 219, 0], ["animals:squirrel", 186, 11], ["animals:frog", 197, 11], ["animals:duck", 208, 11],
-	["animals:hedgehog", 219, 11], ["animals:bear", 262, 0], ["animals:fox", 294, 0], ["animals:cat", 326, 0]]
-const ZOO_WET := ["animals:frog", "animals:duck"]
 
 ## The cave kinds of the hills (biome records where: cave, in load order).
 var cave_kinds: Array = []
@@ -133,10 +120,10 @@ func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
 	volcanic = Biomes.VOLCANIC
 	desert = Biomes.named("desert")
 	oasis = Biomes.named("oasis")
-	basalt = Mat.index("resources:basalt")
-	ash = Mat.index("resources:ash")
-	black_sand = Mat.index("resources:black_sand")
-	lava = Mat.index("resources:lava")
+	basalt = block_or_none("basalt")
+	ash = block_or_none("ash")
+	black_sand = block_or_none("black_sand")
+	lava = block_or_none("lava")
 	planks = _block("planks")
 	brick = _block("brick")
 	# The cracks of the ruins, laid before their chunks are made (the fill leaves them).
@@ -216,36 +203,37 @@ func _showcase(x: int, z: int) -> Array:
 		return [g, -1, beach, desert, false]
 	# The pools of the curiosities by the water.
 	var plot := curio_at(x, z)
-	if not plot.is_empty() and CURIOS_PLANTS[plot[0]] in CURIOS_WET and plot[1].x >= 3 and plot[1].x < 5 \
+	if not plot.is_empty() and listed("curios")[plot[0]] in listed("curios_wet") and plot[1].x >= 3 and plot[1].x < 5 \
 			and plot[1].y >= 3 and plot[1].y < 5:
 		return [g - 1, g, bank, meadow, false]
 	# The floor of the furniture, the pools of the zoo.
 	if FURNISH.has_point(at) and z > FURNISH.position.y:
 		return [g, -1, planks, meadow, false]
 	var pen := zoo_at(x, z)
-	if not pen.is_empty() and pen[1] == 2 and ZOO_PENS[pen[0]][0] in ZOO_WET:
+	if not pen.is_empty() and pen[1] == 2 and listed("zoo")[pen[0]][0] in listed("zoo_wet"):
 		return [g - 1, g, bank, meadow, false]
 	return []
 
 
-## The plot of the curiosities x, z lies in: [index in CURIOS_PLANTS, cell in it], [] outside.
+## The plot of the curiosities x, z lies in: [index in the plan's curios, cell in it], [] outside.
 static func curio_at(x: int, z: int) -> Array:
 	var px := x - CURIOS.x
 	var pz := z - CURIOS.y
 	if px < 0 or pz < 0 or px % 9 == 8 or pz % 9 == 8:
 		return []
 	var i := (pz / 9) * 5 + px / 9
-	if px / 9 >= 5 or i >= CURIOS_PLANTS.size():
+	if px / 9 >= 5 or i >= listed("curios").size():
 		return []
 	return [i, Vector2i(px % 9, pz % 9)]
 
 
-## The pen of the zoo x, z lies in: [index in ZOO_PENS, 0 inside, 1 on a wall, 2 in the
+## The pen of the zoo x, z lies in: [index in the plan's zoo, 0 inside, 1 on a wall, 2 in the
 ## middle (a pool for a swimmer)], [] outside.
 static func zoo_at(x: int, z: int) -> Array:
-	for i in ZOO_PENS.size():
-		var px: int = x - ZOO_PENS[i][1]
-		var pz: int = z - ZOO_PENS[i][2]
+	var pens := listed("zoo")
+	for i in pens.size():
+		var px: int = x - pens[i][1]
+		var pz: int = z - pens[i][2]
 		if px < 0 or pz < 0 or px > ZOO_PEN or pz > ZOO_PEN:
 			continue
 		if px == 0 or pz == 0 or px == ZOO_PEN or pz == ZOO_PEN:
@@ -258,7 +246,8 @@ static func zoo_at(x: int, z: int) -> Array:
 
 ## Where the animal of pen i stays: west of the pen's middle.
 static func zoo_middle(i: int) -> Vector2i:
-	return Vector2i(ZOO_PENS[i][1] + 3, ZOO_PENS[i][2] + 6)
+	var pen: Array = listed("zoo")[i]
+	return Vector2i(pen[1] + 3, pen[2] + 6)
 
 
 func extras(x: int, z: int) -> Array:
@@ -380,8 +369,8 @@ func plan_trees() -> Array:
 			if species >= 0:
 				out.append([p.x, p.y, species])
 	# A tree for the squirrel to climb.
-	for p: Array in ZOO_PENS:
-		if p[0] == "animals:squirrel" and AiRules.SPECIES.has(p[0]):
+	for p: Array in listed("zoo"):
+		if p[0] == thing("climber") and AiRules.SPECIES.has(p[0]):
 			out.append([(p[1] + 8) | 1, (p[2] + 3) | 1, oak])
 	return out
 
@@ -404,7 +393,7 @@ static func growth(x: int, z: int) -> int:
 		return Grass.GROW_NONE
 	var plot := curio_at(x, z)
 	if not plot.is_empty():
-		var id: String = CURIOS_PLANTS[plot[0]]
+		var id: String = listed("curios")[plot[0]]
 		var cell: Vector2i = plot[1]
 		if id == "ring":
 			var r := Vector2(cell.x - 3.5, cell.y - 3.5).length()
@@ -413,7 +402,7 @@ static func growth(x: int, z: int) -> int:
 		return Grass.GROW_PLANT + i if i >= 0 else Grass.GROW_NONE
 	for c: Vector2i in CACTI:
 		if c.x == x and c.y == z:
-			var i := Plants.BY_ID.keys().find("plants:cactus")
+			var i := Plants.BY_ID.keys().find(thing("cactus"))
 			return Grass.GROW_PLANT + i if i >= 0 else 0
 	if FURNISH.has_point(Vector2i(x, z)) or RUINS.has_point(Vector2i(x, z)) or not zoo_at(x, z).is_empty():
 		return Grass.GROW_NONE
@@ -425,10 +414,10 @@ func plan_things() -> Array:
 	var g := ground
 	# The board beside the start camp and the signposts.
 	for b: Array in BOARD:
-		out.append(["tools:notice_board", Vector3i(b[0], g + 2, BOARD_WALL.position.y + 1), 2, -1.0,
+		out.append([thing("notice_board"), Vector3i(b[0], g + 2, BOARD_WALL.position.y + 1), 2, -1.0,
 			{"text": "\n".join(b[1])}])
 	for p: Array in POSTS:
-		out.append(["tools:signpost", Vector3i(p[0], g + 1, p[1]), 0, -1.0, {"text": p[2] + "\n" + p[3]}])
+		out.append([thing("signpost"), Vector3i(p[0], g + 1, p[1]), 0, -1.0, {"text": p[2] + "\n" + p[3]}])
 	# The furniture: its door with a wreath, what hangs on its wall, every piece of furniture
 	# in rows, the lights and fires, the workshop's stations.
 	var wreath := ""
@@ -445,7 +434,7 @@ func plan_things() -> Array:
 		else:
 			stood.append(id)
 	var wall_z := FURNISH.position.y
-	out.append(["tools:door", Vector3i(FURNISH_DOOR, g + 1, wall_z), 0, -1.0, {"wreath": wreath}])
+	out.append([thing("door"), Vector3i(FURNISH_DOOR, g + 1, wall_z), 0, -1.0, {"wreath": wreath}])
 	for i in hung.size():
 		out.append([hung[i], Vector3i(FURNISH_DOOR + 4 + i * 4, g + 2, wall_z + 1), 2])
 	var per_row := (FURNISH.size.x - 4) / 4
@@ -453,12 +442,12 @@ func plan_things() -> Array:
 		out.append([stood[i], Vector3i(FURNISH.position.x + 2 + (i % per_row) * 4, g + 1, wall_z + 4 + (i / per_row) * 4), 0])
 	var row_z := wall_z + 4 + ((stood.size() + per_row - 1) / per_row) * 4
 	var x := FURNISH.position.x + 2
-	for id: String in LIGHTS + FIRES:
+	for id: String in listed("lights") + listed("fires"):
 		var fuel: float = Items.get_item(id).get("fuel_max", 0.0) if Items.has(id) else 0.0
 		out.append([id, Vector3i(x, g + 1, row_z), 0] + ([fuel] if fuel > 0.0 else []))
 		x += 4
 	x = FURNISH.position.x + 2
-	for id: String in WORKSHOP:
+	for id: String in listed("workshop"):
 		out.append([id, Vector3i(x, g + 1, FURNISH.end.y - 3), 0])
 		x += 4
 	return out.filter(func(t: Array) -> bool: return Items.has(t[0]))
@@ -467,8 +456,9 @@ func plan_things() -> Array:
 ## The tamed animals of the zoo (Wildlife.add_tamed), each staying in the middle of its pen.
 func plan_animals() -> Array:
 	var out := []
-	for i in ZOO_PENS.size():
-		var kind: String = ZOO_PENS[i][0]
+	var pens := listed("zoo")
+	for i in pens.size():
+		var kind: String = pens[i][0]
 		if not AiRules.SPECIES.has(kind):
 			continue
 		var m := zoo_middle(i)

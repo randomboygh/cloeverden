@@ -181,10 +181,20 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   (`MAIN`: cut stone below, wattle between log posts above, a hollow roof two cells thick so the view
   under it opens like under a ceiling, its top of ramps (`extras` rows take a fifth field, the top block's form)
   in red roof tiles, log gables, a brick chimney; the wing's roof in slate with a stone gable), a one-storey wing (`WING`), a porch with a balcony
-  (`PORCH`), inner walls and doors (`INNER`, `OPENINGS`), rooms dressed from `ROOMS` with their stores filled
-  (`MANOR_STORES`, `Placed.put_plan`'s `items`), and a yard: a vegetable garden (`farm_bed`), flower beds
+  (`PORCH`), inner walls and doors (`INNER`, the plan's `manor_openings`), rooms dressed from `manor_rooms` with
+  their stores filled (`manor_stores`, `Placed.put_plan`'s `items`), and a yard: a vegetable garden (`farm_bed`), flower beds
   (`growth`), fruit trees, berry bushes, a smithy corner, a woodpile (`plan_drops`), the fence with its gate and
   a scree path (`MANOR_WAY`) to the path north with a signpost.
+- `content/core/test_world.yaml` — the test world's plan (audit DATA-10): what stands, lies, grows and lives on
+  the grounds (the houses' furniture, doors and windows, the camp's drops and things, the curiosities, the
+  workshop row, the zoo's pens, the manor's rooms, tables, stores, yard, crops, flowers and trees), the ids the
+  code puts by a role of its own (`things`: fence, gate, signpost, stairs…) and the cells of the buildings
+  (`blocks`). It is a file of the core mod, not a kind of record: `TestGround.plan()` reads it once through
+  `Content.parsed`, whatever bundles the world has (an old test world too), and `listed(key)`, `thing(role)`,
+  `block_or_none(name)` ask it; a thing of a bundle the world is without is left out where it would stand. The
+  shapes of the land (caves, descents, relief, roofs, walls) stay the code's. The three scripts name no id of a
+  mod but the core's, and every id of the plan is a record of some bundle (`content_test`
+  `_test_test_world_plan`).
 
 **Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `find_place(what, near)` (and a
 ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread over frames: the benchmark),

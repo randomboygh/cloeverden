@@ -25,6 +25,7 @@ func run() -> void:
 	_test_content_beside()
 	_test_hot_reload()
 	_test_records_of()
+	_test_test_world_plan()
 
 
 func _test_yaml() -> void:
@@ -1075,3 +1076,37 @@ func _test_records_of() -> void:
 		and Content.generation == gen and Content.records("biomes").is_empty(),
 		"a set's biomes are read without loading it: %d of none loaded" % all_of.size())
 	Mods.activate(before)
+
+
+## The test world's plan (content/core/test_world.yaml, audit DATA-10): every id it names is
+## a record of some bundle, and the test world's code names no thing of a mod but the core's.
+func _test_test_world_plan() -> void:
+	var known := {}
+	for kind: String in ["items", "trees", "bushes", "plants", "creatures", "materials"]:
+		for r: Dictionary in Content.records_of(kind, Mods.all()):
+			known[r.id] = true
+	var ids := []
+	_ids_in(TestGround.plan(), ids)
+	var unknown := ids.filter(func(id: String) -> bool: return not known.has(id))
+	_check(ids.size() > 100 and unknown.is_empty(),
+		"the test world's plan names %d ids, all known (unknown: %s)" % [ids.size(), unknown])
+	var named := []
+	var re := RegEx.create_from_string("\"([a-z0-9_]+):[a-z0-9_]+\"")
+	for part: String in ["test_ground", "test_showcase", "test_manor"]:
+		var text := FileAccess.get_file_as_string("res://src/shared/world/%s.gd" % part)
+		for m in re.search_all(text):
+			if m.get_string(1) != "core":
+				named.append(m.get_string())
+	_check(named.is_empty(), "the test world's code names no thing of a mod but the core's: %s" % [named])
+
+
+## The strings `mod:name` in `v` (the plan's lists and mappings), into `out`.
+func _ids_in(v: Variant, out: Array) -> void:
+	if v is String and v.contains(":"):
+		out.append(v)
+	elif v is Array:
+		for x in v:
+			_ids_in(x, out)
+	elif v is Dictionary:
+		for x in v.values():
+			_ids_in(x, out)

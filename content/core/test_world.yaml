@@ -1,0 +1,318 @@
+# The plan of the test world (the «Тестирование» world, seed -1; src/shared/world/test_ground.gd and its parts
+# test_showcase.gd, test_manor.gd): what stands, lies, grows and lives on its grounds. The shapes of the land are
+# the code's; what is put on it is named here, so the code names no thing of a mod but the core's (audit DATA-10).
+# Read once through Content (TestGround.plan); it is no kind of record, so the world's set of bundles does not
+# decide whether it is read: a thing of a bundle the world is without is left out where it would be. x is east,
+# z south of the spawn, in cells; turn 0..3 as Placed.put. tests/unit/content_test.gd checks every id here is
+# a record of some mod (an item, a tree, a bush, a plant or a creature).
+
+# What the code puts by a role of its own: the house's windows and stairs, the manor's fence, gate, stairs and
+# signpost, the notice board and signposts of the paths, the door of the furniture, the wreathed doors, the logs
+# of the woodpile, the cacti of the oasis, the squirrel that gets a tree to climb.
+things:
+  window: tools:window
+  stairs: tools:stairs
+  fence: tools:fence
+  gate: tools:gate
+  signpost: tools:signpost
+  notice_board: tools:notice_board
+  door: tools:door
+  wreathed_door: tools:door_2x3
+  woodpile: resources:log
+  cactus: plants:cactus
+  climber: animals:squirrel
+
+# The cells the buildings and the volcano are made of; stone where a mod is not loaded (lava, ash and the
+# rest: none).
+blocks:
+  planks: materials:planks
+  brick: materials:brick
+  cut_stone: materials:cut_stone
+  log_wall: materials:log_wall
+  wattle: materials:wattle
+  roof_slate: materials:roof_slate
+  roof_tiles: materials:roof_tiles
+  basalt: resources:basalt
+  ash: resources:ash
+  black_sand: resources:black_sand
+  lava: resources:lava
+
+# THE HOUSE (x 63..78, z -59..-48; its walls and floors are the code's, HOUSE).
+# The doors and windows of every size on the ground floor, each in a gap of its size: [item, x, z (its first
+# wall cell, the west or the north one), turn (0 in the walls along x, 1 along z), level over the floor,
+# cells along the wall, cells high].
+house_openings:
+  - [tools:door_2x3, 70, -49, 0, 1, 2, 3]
+  - [tools:window_2x2, 66, -49, 0, 1, 2, 2]
+  - [tools:window_3x2, 73, -49, 0, 1, 3, 2]
+  - [tools:window_1x2, 67, -58, 0, 1, 1, 2]
+  - [tools:window_1x2, 75, -58, 0, 1, 1, 2]
+  - [tools:window_2x1, 64, -56, 1, 2, 2, 1]
+  - [tools:door, 77, -55, 1, 1, 1, 2]
+  - [tools:door_2x2, 77, -53, 1, 1, 2, 2]
+
+# What stands on each floor: [item, x, z, turn, floor]; lights on a cell of their own.
+house_things:
+  - [tools:table, 72, -55, 0, 0]
+  - [tools:stool, 71, -55, 1, 0]
+  - [tools:stool, 74, -54, 3, 0]
+  - [tools:barrel, 76, -57, 0, 0]
+  - [tools:cupboard, 76, -51, 1, 0]
+  - [tools:rug, 68, -53, 0, 0]
+  - [tools:lantern, 67, -57, 0, 0]
+  - [tools:lantern, 74, -50, 0, 0]
+  - [tools:wooden_bed, 74, -57, 0, 1]
+  - [tools:cupboard, 76, -52, 1, 1]
+  - [tools:rug, 70, -54, 0, 1]
+  - [tools:stool, 72, -57, 0, 1]
+  - [tools:barrel, 67, -57, 0, 1]
+  - [tools:fireplace, 70, -57, 0, 0]
+  - [tools:wide_cupboard, 73, -57, 0, 0]
+  - [tools:lantern, 68, -50, 0, 1]
+  - [tools:lantern, 73, -51, 0, 1]
+
+# THE CAMP (x 60..91, z -30..-13), for FPS and freezes: what lies on every cell of its first 8 rows, in turn
+# (every fifth a heap of 5), and in the sacks after them.
+camp_drops: [resources:log, resources:branch, resources:stone, plants:acorn, plants:cone, plants:raspberry, resources:dirt, materials:planks, resources:flint, tools:stone_axe, plants:mushroom, resources:clay, resources:fiber, materials:brick, tools:wooden_shovel, plants:blueberry]
+
+# The things on its row, in turn (then a row of lit campfires of the core).
+camp_things: [tools:chest, tools:workbench, tools:kiln, tools:forge]
+
+# THE CURIOSITIES (from x 100, z -44): a plant alone on each plot of 8 cells square, five plots in a row;
+# "ring" is a ring of fairy-ring mushrooms (the ring role of the plants).
+curios: [plants:tall_grass, plants:clover, plants:fern, plants:sedge, plants:sundew, plants:mimosa, plants:puffball, plants:evening_primrose, plants:nettle, "ring"]
+
+# The plants of those that have a pool in the middle of their plot.
+curios_wet: [plants:sedge, plants:sundew]
+
+# THE FURNITURE (x 100..144, z -66..-48): every piece of furniture is set out by its flags, not named here.
+# The stations of its workshop row (those of the camp are there already).
+workshop: [plants:dye_vat, tools:rain_barrel, tools:rain_catcher, tools:drying_rack, tools:loom, tools:potters_wheel, tools:anvil, tools:bloomery, tools:big_chest, tools:trap, tools:grass_mat, tools:fur_bedroll]
+
+# The lights and the fires on their row (the lanterns are in the house).
+lights: [tools:torch, tools:tar_torch, tools:tallow_candle]
+
+fires: [tools:fireplace, tools:brick_stove]
+
+# THE ZOO: pens [kind, x, z of the north-west corner] of 11 cells from wall to wall. Tamed animals still hunt
+# and flee, so the hunters (the bear, the fox, the cat) stand apart, each farther from what it eats than it
+# sees. The squirrel's pen gets a tree to climb.
+zoo:
+  - [animals:boar, 186, 0]
+  - [animals:deer, 197, 0]
+  - [animals:rabbit, 208, 0]
+  - [animals:grouse, 219, 0]
+  - [animals:squirrel, 186, 11]
+  - [animals:frog, 197, 11]
+  - [animals:duck, 208, 11]
+  - [animals:hedgehog, 219, 11]
+  - [animals:bear, 262, 0]
+  - [animals:fox, 294, 0]
+  - [animals:cat, 326, 0]
+
+# The animals that swim: a pool in the middle of their pen.
+zoo_wet: [animals:frog, animals:duck]
+
+# THE MANOR (x 54..95, z -96..-62; its house, fence and paths are the code's, test_manor.gd).
+# The crops of the vegetable garden, a crop a strip of 2 beds.
+manor_crops: [plants:carrot, plants:turnip, plants:peas, plants:sown_flax, plants:wheat]
+
+# The flowers of the beds under the front windows and along the porch.
+manor_flowers: [plants:evening_primrose, plants:clover, plants:madder, plants:woad, plants:flowers]
+
+# The doors and windows: [item, x, z (relative to the house's north-west corner, the first wall cell: the
+# west or the north one), turn (0 in walls along x, 1 along z), floor, level over the floor, cells along
+# the wall, cells high].
+manor_openings:
+  # Ground floor: the way in, the living room's, the pantry's, the kitchen's.
+  - [tools:door_2x3, 12, 14, 0, 0, 1, 2, 3]
+  - [tools:window_3x2, 3, 14, 0, 0, 1, 3, 2]
+  - [tools:window_3x2, 18, 14, 0, 0, 1, 3, 2]
+  - [tools:window_2x2, 4, 0, 0, 0, 1, 2, 2]
+  - [tools:window, 12, 0, 0, 0, 2, 1, 1]
+  - [tools:window_2x2, 19, 0, 0, 0, 1, 2, 2]
+  - [tools:window_2x2, 0, 2, 1, 0, 1, 2, 2]
+  - [tools:window_2x2, 0, 10, 1, 0, 1, 2, 2]
+  - [tools:door, 9, 8, 1, 0, 1, 1, 2]
+  - [tools:door, 16, 10, 1, 0, 1, 1, 2]
+  - [tools:door, 13, 4, 0, 0, 1, 1, 2]
+  - [tools:door, 23, 10, 1, 0, 1, 1, 2]
+  # Upper floor: out to the balcony, the bedrooms', the study's.
+  - [tools:door_2x2, 12, 14, 0, 1, 1, 2, 2]
+  - [tools:window_2x2, 2, 14, 0, 1, 1, 2, 2]
+  - [tools:window_2x2, 6, 14, 0, 1, 1, 2, 2]
+  - [tools:window_2x2, 18, 14, 0, 1, 1, 2, 2]
+  - [tools:window_2x2, 21, 14, 0, 1, 1, 2, 2]
+  - [tools:window_2x2, 4, 0, 0, 1, 1, 2, 2]
+  - [tools:window_1x2, 11, 0, 0, 1, 1, 1, 2]
+  - [tools:window_1x2, 14, 0, 0, 1, 1, 1, 2]
+  - [tools:window_2x2, 19, 0, 0, 1, 1, 2, 2]
+  - [tools:window_2x2, 0, 2, 1, 1, 1, 2, 2]
+  - [tools:window_2x2, 0, 10, 1, 1, 1, 2, 2]
+  - [tools:window_2x2, 23, 1, 1, 1, 1, 2, 2]
+  - [tools:door, 9, 8, 1, 1, 1, 1, 2]
+  - [tools:door, 16, 2, 1, 1, 1, 1, 2]
+  - [tools:door, 16, 9, 1, 1, 1, 1, 2]
+  - [tools:door, 19, 5, 0, 1, 1, 1, 2]
+
+# The wing's (relative to the wing, on the ground floor).
+wing_openings:
+  - [tools:door, 5, 10, 0, 0, 1, 1, 2]
+  - [tools:window_2x2, 2, 10, 0, 0, 1, 2, 2]
+  - [tools:window_3x2, 8, 3, 1, 0, 1, 3, 2]
+  - [tools:window_2x2, 4, 0, 0, 0, 1, 2, 2]
+
+# What stands in the rooms: [item, x, z (relative to the house, the north-west cell), turn (0 faces south,
+# 1 west, 2 north, 3 east), floor]; a thing of a wall (`wall`) hangs a cell over the floor on the wall beside
+# its cell.
+manor_rooms:
+  # The living room: a fireplace with chairs before it, a dining table, a bench.
+  - [tools:fireplace, 1, 6, 3, 0]
+  - [tools:hide_rug, 3, 6, 0, 0]
+  - [tools:wooden_chair, 5, 6, 1, 0]
+  - [tools:wooden_chair, 5, 7, 1, 0]
+  - [tools:wide_cupboard, 1, 1, 0, 0]
+  - [tools:wooden_bench, 4, 1, 0, 0]
+  - [tools:cupboard, 8, 1, 0, 0]
+  - [tools:table, 4, 10, 0, 0]
+  - [tools:wooden_chair, 3, 10, 3, 0]
+  - [tools:wooden_chair, 3, 11, 3, 0]
+  - [tools:wooden_chair, 6, 10, 1, 0]
+  - [tools:wooden_chair, 6, 11, 1, 0]
+  - [tools:rug, 1, 12, 0, 0]
+  - [tools:lantern, 8, 13, 0, 0]
+  - [tools:wall_hide, 1, 8, 0, 0]
+  - [plants:flower_frame, 8, 4, 0, 0]
+  - [tools:wall_shelf, 7, 1, 0, 0]
+  # The hall and the pantry.
+  - [tools:rug, 12, 11, 0, 0]
+  - [tools:cupboard, 15, 6, 1, 0]
+  - [tools:stool, 14, 6, 0, 0]
+  - [tools:lantern, 15, 13, 0, 0]
+  - [tools:wall_hide, 15, 8, 0, 0]
+  - [tools:big_chest, 10, 1, 0, 0]
+  - [tools:chest, 14, 1, 0, 0]
+  - [tools:barrel, 12, 1, 0, 0]
+  - [tools:barrel, 13, 1, 0, 0]
+  - [tools:brine_tub, 12, 2, 0, 0]
+  - [tools:barrel, 10, 3, 0, 0]
+  # The kitchen: the stove, cupboards, a work table, a dining table, barrels.
+  - [tools:brick_stove, 17, 1, 0, 0]
+  - [tools:cupboard, 21, 1, 0, 0]
+  - [tools:cupboard, 22, 1, 0, 0]
+  - [tools:brine_tub, 22, 3, 1, 0]
+  - [tools:barrel, 22, 4, 0, 0]
+  - [tools:stone_table, 17, 4, 3, 0]
+  - [tools:table, 19, 8, 0, 0]
+  - [tools:wooden_chair, 18, 8, 3, 0]
+  - [tools:wooden_chair, 21, 9, 1, 0]
+  - [tools:wooden_chair, 19, 7, 0, 0]
+  - [tools:wooden_chair, 20, 10, 2, 0]
+  - [tools:barrel, 22, 12, 0, 0]
+  - [tools:barrel, 22, 13, 0, 0]
+  - [tools:lantern, 17, 13, 0, 0]
+  # The master bedroom.
+  - [tools:iron_bed, 1, 1, 0, 1]
+  - [tools:hide_rug, 1, 3, 0, 1]
+  - [tools:stool, 3, 1, 0, 1]
+  - [tools:wide_cupboard, 7, 1, 0, 1]
+  - [tools:iron_safe, 1, 12, 2, 1]
+  - [tools:table, 5, 11, 0, 1]
+  - [tools:wooden_chair, 7, 11, 1, 1]
+  - [tools:lantern, 8, 13, 0, 1]
+  - [tools:wall_hide, 1, 8, 0, 1]
+  - [plants:flower_frame, 8, 6, 0, 1]
+  # The landing: a bench under the windows, stools round a rug.
+  - [tools:wooden_bench, 12, 1, 0, 1]
+  - [tools:rug, 12, 4, 0, 1]
+  - [tools:stool, 11, 4, 0, 1]
+  - [tools:stool, 14, 4, 0, 1]
+  - [tools:barrel, 15, 1, 0, 1]
+  - [tools:lantern, 15, 13, 0, 1]
+  # The children's room.
+  - [tools:wooden_bed, 17, 1, 0, 1]
+  - [tools:wooden_bed, 21, 1, 0, 1]
+  - [tools:rug, 19, 3, 0, 1]
+  - [tools:stool, 20, 1, 0, 1]
+  - [tools:lantern, 22, 4, 0, 1]
+  # The study: a stone table, bookcases by the north and the west walls, the curiosities found, a safe.
+  - [tools:wide_bookcase, 17, 6, 0, 1]
+  - [tools:bookcase, 17, 8, 3, 1]
+  - [tools:stone_table, 19, 8, 0, 1]
+  - [tools:iron_chair, 19, 10, 2, 1]
+  - [tools:wide_cupboard, 21, 6, 1, 1]
+  - [materials:amber, 17, 11, 0, 1]
+  - [materials:geode, 17, 12, 0, 1]
+  - [materials:ammonite, 18, 13, 0, 1]
+  - [tools:stone_bench, 21, 12, 2, 1]
+  - [tools:tallow_candle, 21, 9, 0, 1]
+  - [tools:lantern, 17, 13, 0, 1]
+
+# The things on the tables of the rooms, by the table's [x, z, floor]: [what stands on each cell of the
+# unturned table (north-west, north-east, south-west, south-east; "" nothing), the lit candles (a bit a cell)].
+manor_tables:
+  - [[4, 10, 0], [tools:table_candle, tools:table_bread, tools:table_jug, tools:table_cups], 1]
+  - [[17, 4, 0], [tools:table_jug, tools:table_bread, "", tools:table_cups], 0]
+  - [[19, 8, 0], [tools:table_bread, tools:table_cups, tools:table_vase, tools:table_jug], 0]
+  - [[5, 11, 1], [tools:table_vase, "", "", tools:table_candle], 0]
+  - [[19, 8, 1], [tools:table_candle, "", "", tools:table_vase], 1]
+
+# What the cupboards, chests and barrels of the rooms hold, by the store's [x, z, floor]: [[item, count]...].
+manor_stores:
+  - [[12, 1, 0], [[plants:apple, 20], [plants:carrot, 15], [plants:turnip, 12]]]
+  - [[13, 1, 0], [[plants:flour, 10], [plants:grain, 20]]]
+  - [[10, 3, 0], [[plants:raspberry, 20], [plants:blueberry, 20]]]
+  - [[12, 2, 0], [[animals:jerky, 10], [plants:mushroom, 10]]]
+  - [[10, 1, 0], [[resources:log, 20], [materials:planks, 30], [resources:stone, 20], [resources:fiber, 30], [materials:cloth, 10], [materials:leather, 6], [resources:clay, 15]]]
+  - [[14, 1, 0], [[tools:pot, 3], [plants:flatbread, 6], [plants:peas, 10], [materials:tar, 4]]]
+  - [[1, 1, 0], [[materials:cloth, 6], [plants:linen_thread, 10], [animals:wool_yarn, 8]]]
+  - [[21, 1, 0], [[plants:flatbread, 8], [animals:roasted_meat, 4], [tools:pot, 2], [tools:bucket, 2]]]
+  - [[22, 1, 0], [[plants:apple, 10], [plants:cherry, 10], [plants:primrose_tea, 3]]]
+  - [[22, 4, 0], [[animals:raw_meat, 6], [animals:fat, 4]]]
+  - [[1, 12, 1], [[materials:gold_bar, 3], [materials:silver_bar, 5], [materials:amber, 2]]]
+  - [[7, 1, 1], [[tools:fur_coat, 1], [tools:linen_shirt, 1], [tools:linen_trousers, 1], [tools:fur_boots, 1], [tools:fur_hat, 1]]]
+  - [[21, 6, 1], [[materials:geode, 1], [materials:ammonite, 2], [plants:bandage, 4], [plants:poultice, 4]]]
+
+# The wing's workshop: [item, x, z (relative to the wing), turn].
+wing_workshop:
+  - [tools:workbench, 1, 1, 0]
+  - [tools:loom, 3, 1, 0]
+  - [tools:potters_wheel, 6, 1, 0]
+  - [plants:dye_vat, 1, 5, 3]
+  - [tools:chest, 6, 7, 1]
+  - [tools:lantern, 7, 9, 0]
+  - [tools:drying_rack, 3, 6, 0]
+
+# The yard: [item, x, z, turn]: the porch, the smithy corner and the woodpile behind the house, the rain
+# barrels, the well by the path to the porch, the benches under the fruit trees.
+manor_yard:
+  - [tools:wooden_bench, 69, -74, 2]
+  - [tools:lantern, 77, -75, 0]
+  - [tools:lantern, 68, -75, 0]
+  - [tools:forge, 57, -95, 0]
+  - [tools:anvil, 60, -95, 0]
+  - [tools:bloomery, 63, -95, 0]
+  - [tools:kiln, 66, -95, 0]
+  - [tools:drying_rack, 77, -95, 0]
+  - [tools:rain_catcher, 81, -95, 0]
+  - [tools:rain_barrel, 92, -77, 0]
+  - [tools:rain_barrel, 59, -77, 0]
+  - [tools:stone_bench, 80, -65, 2]
+  - [tools:stone_bench, 86, -65, 2]
+  - [tools:big_chest, 70, -95, 0]
+  - [tools:well, 70, -71, 0]
+
+# The fruit trees and the berry bushes: [species, x, z].
+manor_orchard:
+  - [plants:apple, 81, -63]
+  - [plants:cherry, 86, -63]
+  - [plants:apple, 91, -64]
+  - [plants:cherry, 56, -92]
+
+manor_berries:
+  - [plants:raspberry, 56, -88]
+  - [plants:raspberry, 56, -85]
+  - [plants:currant, 56, -82]
+  - [plants:currant, 56, -79]
+  - [plants:blueberry, 93, -92]
+  - [plants:rosehip, 93, -89]
