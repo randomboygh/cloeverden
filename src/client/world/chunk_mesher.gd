@@ -80,6 +80,12 @@ class Job extends RefCounted:
 	var swash := PackedFloat32Array()
 	## That map while it is made, a part a step (see PREP_STEPS).
 	var surf: Water.Swash
+	## The banks a level over water going on down under it and the foam toward them
+	## (WaterMesher.bank_cell, bank_point), and by level which columns lie near one
+	## (WaterMesher.bank_mask).
+	var bank_cells := {}
+	var bank_points := {}
+	var bank_masks := {}
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -347,8 +353,6 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			# Open water has no land beside it, so no foam.
 			if cov[nb[0]] or cov[nb[1]] or cov[nb[4]] or cov[nb[5]]:
 				foam |= Water.foam(c, sh, cov, i, dy, dz)
-				if nb[2] == AIR:
-					foam |= Water.deep_foam(c, sh, cov, i, dy, dz)
 			var surf := Water.surf_here(sea, y)
 			if surf:
 				# The surf outlines the sea where the land beside is level with it; along a
@@ -365,8 +369,10 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			# in over it); empty farther out.
 			var out := Water.surf_corners(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1) if surf \
 				else PackedFloat32Array()
+			# Near a bank a level up going on down under the water: its foam (bank_foam).
+			var bank := nb[2] == AIR and out.is_empty() and _near_bank(job, i, y)
 			var plain_top := foam == 0 and level and murk == 0 and nb[0] != AIR and nb[1] != AIR and nb[4] != AIR \
-				and nb[5] != AIR
+				and nb[5] != AIR and not bank
 			if plain_top and not out.is_empty():
 				Water.surf_top(water, base, depth, out)
 			elif plain_top:
@@ -387,7 +393,10 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				if surf and fills != 0 and not job.swash.is_empty():
 					Water.swash_fills(water, base, fills, foam, job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1)
 				var lips := Water.lip_cuts(c, i, dy, dz) if nb[2] == AIR else 0
+				var from := water.verts.size()
 				Water.water_faces(water, faces, nb, base, depth, foam, corners, lips, fills)
+				if bank:
+					Water.bank_foam(water, from, w, y + 1, job.bank_cells, job.bank_points)
 				Water.falls(job.water_falls, c, nb, side_offsets, i, dy, dz, x - x0, z - z0, y)
 			if fills != 0:
 				_fill_faces(solid, c, sh, cov, i, dy, dz, base)
@@ -406,7 +415,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			elif Water.shore(c, cov, i, dy, dz):
 				Water.shore_water(water, w, c, sh, i, dy, dz, base, Water.foam(c, sh, cov, i, dy, dz))
 			elif Water.deep_shore(c, sh, cov, i, dy, dz):
-				Water.shore_water(water, w, c, sh, i, dy, dz, base, 0, true)
+				Water.shore_water(water, w, c, sh, i, dy, dz, base, 0, true, job.bank_cells, job.bank_points)
 			elif cuts:
 				Water.cut_water(w, water, c, i, dy, base, cuts)
 		elif sh[i] & 15 != 0 and sh[i] < 16:
@@ -502,6 +511,16 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	if built_from >= 0:
 		mark_built(solid, built_from)
 	return true
+
+
+## True when the water of padded cell `i` at level `y` lies near a bank a level up going
+## on down under it (WaterMesher.bank_mask, worked out a level at a time).
+static func _near_bank(job: Job, i: int, y: int) -> bool:
+	var mask: PackedByteArray = job.bank_masks.get(y, PackedByteArray())
+	if mask.is_empty():
+		mask = Water.bank_mask(job.c, job.sh, job.cov, i - i % job.dy, job.dy, job.dz)
+		job.bank_masks[y] = mask
+	return mask[i % job.dy] != 0
 
 
 ## Whether a neighbour of padded cell `i` is a built block of a form (see Forms).
