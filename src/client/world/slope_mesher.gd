@@ -60,7 +60,7 @@ static func _patch_far(c: PackedByteArray, sh: PackedByteArray, j: int, dy: int,
 			continue
 		var up := c[l + dy]
 		var m := c[l]
-		if (up == AIR or up == WATER) and m != AIR and m != WATER and m != LEAVES and m != Mat.LOG:
+		if (up == AIR or up == WATER or up == LEAVES) and m != AIR and m != WATER and m != LEAVES and m != Mat.LOG:
 			if corner_height(sh, l, dy, near) + dl == hv:
 				return corner_height(sh, l, dy, far) + dl
 	return WorldData.NO_CORNER
@@ -79,7 +79,7 @@ static func corner_height(sh: PackedByteArray, i: int, dy: int, k: int) -> int:
 ## Empty where the column has no surface on this level.
 static func _column_heights(c: PackedByteArray, sh: PackedByteArray, j: int, dy: int) -> PackedInt32Array:
 	var up := c[j + dy]
-	if up == AIR or up == WATER:
+	if up == AIR or up == WATER or up == LEAVES:
 		var m := c[j]
 		if m == AIR or m == WATER or m == LEAVES:
 			return PackedInt32Array()

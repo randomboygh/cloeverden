@@ -74,9 +74,11 @@ func _masks(x0: int, z0: int, x1: int, z1: int) -> Dictionary:
 		var o := a | wt | leaf[j]
 		open[j] = o
 		ground[j] = ~(o | logs[j]) & all
-		low[j] = (a | wt) & ~(a << 1) & kept[j]
-	return {"wl": wl, "hl": hl, "air": air, "water": water, "open": open, "ground": ground, "wild": cols.wild,
-		"low": low, "sloped": cols.sloped}
+		# Leaves count as air: a slope goes on under a bush or a crown down on the ground.
+		var al := a | leaf[j]
+		low[j] = (al | wt) & ~(al << 1) & kept[j]
+	return {"wl": wl, "hl": hl, "air": air, "water": water, "leaf": leaf, "open": open, "ground": ground,
+		"wild": cols.wild, "low": low, "sloped": cols.sloped}
 
 
 ## Clears the shapes of the columns x0..x1, z0..z1 (ends exclusive) and works out
@@ -112,13 +114,14 @@ func update_slopes(x0: int, z0: int, x1: int, z1: int) -> void:
 	var open: PackedInt64Array = mk.open
 	var wild: PackedInt64Array = mk.wild
 	var low: PackedInt64Array = mk.low
+	var leaf: PackedInt64Array = mk.leaf
 	var diag := PackedInt32Array([-wl - 1, -wl + 1, wl + 1, wl - 1])
-	# Slopes: loose wild ground with air or water above, so lake and river beds get
-	# ramps too.
+	# Slopes: loose wild ground with air, water or leaves above, so lake and river beds
+	# get ramps too, and the ground under a bush or a crown low on a hillside.
 	for lz in range(1, hl - 1):
 		for lx in range(1, wl - 1):
 			var j := lz * wl + lx
-			var cand := ~open[j] & (((air[j] | water[j]) >> 1) | top_bit) & wild[j]
+			var cand := ~open[j] & (((air[j] | water[j] | leaf[j]) >> 1) | top_bit) & wild[j]
 			if cand == 0:
 				continue
 			var x := x0 - 1 + lx
@@ -394,7 +397,7 @@ func _can_slope(x: int, y: int, z: int) -> bool:
 			or not Mat.can_slope(get_cell(x, y, z)):
 		return false
 	var above := get_cell(x, y + 1, z)
-	return above == Mat.AIR or above == Mat.WATER
+	return above == Mat.AIR or above == Mat.WATER or above == Mat.LEAVES
 
 
 func is_solid(x: int, y: int, z: int) -> bool:
@@ -740,9 +743,9 @@ func _deep_corner(x: int, y: int, z: int, k: int) -> bool:
 		# The neighbour's own corner at this one.
 		var kk: int = [k ^ 1, 3 - k, (k + 2) & 3][n]
 		var a := get_cell(nx, y, nz)
-		if a == Mat.AIR or a == Mat.WATER:
+		if a == Mat.AIR or a == Mat.WATER or a == Mat.LEAVES:
 			var b := get_cell(nx, y - 1, nz)
-			if b == Mat.AIR or b == Mat.WATER:
+			if b == Mat.AIR or b == Mat.WATER or b == Mat.LEAVES:
 				# Two levels lower it meets the corner if its top is high there; lower
 				# still (a bank over deep water, a cliff) it has no part in it.
 				if _surface_ground(get_cell(nx, y - 2, nz)) and shape_now(nx, y - 2, nz) & (1 << kk) == 0:
@@ -758,7 +761,7 @@ func _deep_corner(x: int, y: int, z: int, k: int) -> bool:
 			continue
 		elif _surface_ground(a):
 			var up := get_cell(nx, y + 1, nz)
-			if up != Mat.AIR and up != Mat.WATER or shape_now(nx, y, nz) & (1 << kk) == 0 \
+			if up != Mat.AIR and up != Mat.WATER and up != Mat.LEAVES or shape_now(nx, y, nz) & (1 << kk) == 0 \
 					or not _deepable(nx, y - 1, nz):
 				return false
 		else:
@@ -946,7 +949,7 @@ func surface_patch(x: int, y: int, z: int) -> PackedFloat32Array:
 	if not p.is_empty():
 		return p
 	var up := get_cell(x, y + 1, z)
-	if up != Mat.AIR and up != Mat.WATER:
+	if up != Mat.AIR and up != Mat.WATER and up != Mat.LEAVES:
 		p = surface_patch(x, y + 1, z).duplicate()
 		for k in 4:
 			p[k] += 1.0
@@ -991,7 +994,7 @@ func _patch_far(x: int, y: int, z: int, near: int, far: int, hv: int) -> int:
 	for dl: int in [hv + 1, hv, hv - 1]:
 		var l := y + dl
 		var up := get_cell(x, l + 1, z)
-		if (up == Mat.AIR or up == Mat.WATER) and _surface_ground(get_cell(x, l, z)) and l >= 0:
+		if (up == Mat.AIR or up == Mat.WATER or up == Mat.LEAVES) and _surface_ground(get_cell(x, l, z)) and l >= 0:
 			var h := corner_heights(x, l, z)
 			if h[near] + dl == hv:
 				return h[far] + dl
