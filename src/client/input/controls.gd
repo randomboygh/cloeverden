@@ -380,7 +380,7 @@ func update(delta: float) -> void:
 		game.hud.refresh_action()
 	# Under a sign's window the world is not worked: a stroke ends, the action button
 	# held when it opened does nothing.
-	var covered: bool = game.hud != null and game.hud.sign_window != null
+	var covered: bool = game.hud.sign_window != null
 	if _thing_stroke(_stroke):
 		# A thing of the build mode dragged or held up (BuildMode.drag), or let go.
 		# On a touch screen it is let go with the last finger too (a lift the mouse's

@@ -98,10 +98,8 @@ func _on_changed(_cells: Array, _item: String) -> void:
 
 
 func _process(_delta: float) -> void:
-	if game.player == null:
-		return
 	var at := Vector3i((game.player.position / CELL).floor())
-	var modes := (1 if game.build != null and game.build.on else 0) | (2 if game.farm != null and game.farm.on else 0)
+	var modes := (1 if game.build.on else 0) | (2 if game.farm.on else 0)
 	if modes != _modes:
 		_modes = modes
 		_dirty = true

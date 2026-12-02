@@ -40,10 +40,10 @@ func holes_changed() -> void:
 
 func _process(delta: float) -> void:
 	_wait -= delta
-	if _wait > 0.0 or game.world == null or game.water_mat == null or game.player == null:
+	if _wait > 0.0 or game.water_mat == null:
 		return
 	_wait = LOOK
-	var ice: float = game.clock.ice() if game.clock != null else 0.0
+	var ice: float = game.clock.ice()
 	var holes := PackedVector4Array()
 	var thaw := PackedVector4Array()
 	if ice > 0.0:
@@ -52,8 +52,7 @@ func _process(delta: float) -> void:
 	holes.resize(HOLES)
 	thaw.resize(THAWS)
 	var fish: Array[ShaderMaterial] = []
-	if game.creatures != null:
-		fish = game.creatures.fish_materials()
+	fish = game.creatures.fish_materials()
 	var fresh := fish.size() != _fish.size() or (not fish.is_empty() and fish[0] != _fish[0])
 	ice = snappedf(ice, 0.02)
 	if not fresh and holes == _holes and thaw == _thaw and ice == _ice:
@@ -85,8 +84,6 @@ func _near_holes(at: Vector3) -> PackedVector4Array:
 ## The burning fires nearest `at`, and how far round each the frost is thawed.
 func _near_fires(at: Vector3) -> PackedVector4Array:
 	var out := PackedVector4Array()
-	if game.effects == null:
-		return out
 	var near: Array = []
 	for f: Dictionary in game.effects.fires:
 		var p: Vector3 = f.at

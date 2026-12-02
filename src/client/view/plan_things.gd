@@ -75,7 +75,7 @@ func _look(item: String) -> ShaderMaterial:
 func _process(_delta: float) -> void:
 	_show_holes()
 	var now := {}
-	if game.build != null and game.build.on:
+	if game.build.on:
 		for id: String in game.build.need():
 			if Items.is_interior(id) and game.build.short_of(id):
 				now[id] = true
@@ -205,7 +205,7 @@ func _show_holes() -> void:
 	_was_held = held
 	_holes_shown = visible
 	var want := {}
-	if visible and game.build != null:
+	if visible:
 		for t: Dictionary in game.plans.things:
 			if held and is_same(t, _held_thing):
 				continue

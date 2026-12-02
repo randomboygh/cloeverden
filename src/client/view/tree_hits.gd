@@ -317,7 +317,7 @@ func _drop_leaves(col: Vector2i, species: int) -> void:
 		amount = maxf(0.0, amount - 0.55) / 0.15 * 0.7 if amount < 0.7 else amount
 	else:
 		amount = 0.35 + 0.65 * amount
-	if game.clock != null and game.clock.season == 2 and not needles:
+	if game.clock.season == 2 and not needles:
 		amount *= AUTUMN_MORE
 	var n := roundi(LEAVES_MOST * amount)
 	if n < 1:

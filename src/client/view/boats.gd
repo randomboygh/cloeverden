@@ -275,8 +275,7 @@ func _trail(one: Dictionary, node: MeshInstance3D, going: bool, delta: float) ->
 ## Sends the wakes of the vessels going nearest the player (WaterEffects.boat_wakes).
 func _send_wakes(list: Array) -> void:
 	_wakes_sent = not list.is_empty()
-	if game.effects != null and game.effects.water != null:
-		game.effects.boat_wakes(list)
+	game.effects.boat_wakes(list)
 
 
 ## The blades of vessel `one`'s oars catch the water (each stroke): a splash at each
@@ -284,8 +283,7 @@ func _send_wakes(list: Array) -> void:
 func _dip(one: Dictionary, node: MeshInstance3D) -> void:
 	for pivot: Node3D in one.oars:
 		var blade: Vector3 = pivot.global_transform * Vector3(OAR_BLADE, 0.0, 0.0)
-		if game.effects != null and game.effects.water != null:
-			game.effects.splash(blade, WaterEffects.DROPS)
+		game.effects.splash(blade, WaterEffects.DROPS)
 	game.sound.play("swim", node.position, OAR_PLASH)
 
 
@@ -302,8 +300,7 @@ func _dip_paddle(node: MeshInstance3D, right: bool) -> void:
 		right = not right
 	var at := node.position + Vector3(0.0, 2.0 * SINK, 0.0) + (side if right else -side) * PADDLE_SIDE * CELL \
 		+ ahead * PADDLE_AHEAD * CELL
-	if game.effects != null and game.effects.water != null:
-		game.effects.splash(at, WaterEffects.DROPS)
+	game.effects.splash(at, WaterEffects.DROPS)
 	game.sound.play("swim", node.position, OAR_PLASH)
 
 

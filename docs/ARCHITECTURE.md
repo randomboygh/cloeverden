@@ -116,7 +116,10 @@ placed, rules)`, `creatures.world`), never Main.
 | `WORLD` | `start_world` (or `_join_world` over a socket): the generator (`WorldGen` or `TestGround`) with the save's map of materials, the world and the session (beasts, the hands' actions, storms; the character enters it with the workshop), the host with the server node under the tree's root, then `_build_scene` | `gen`, `world`, `actions`, `player`, `effects`, `creatures`, `others`, `plan_view`, ... |
 | `PLAY` | the frame, once the place around the start is built (`ready_to_play`) | `shaders` |
 
-The game's phase is `phase`; `phase_reached(p)` tells a module that waits for one.
+The game's phase is `phase`; `phase_reached(p)` tells a module that waits for one. A node the scene makes (`_build_scene`) runs only from `WORLD` on, so it asks for the modules of
+`MODULES`, `UI` and `WORLD` without a null guard (`ice_view.gd`, `plan_view.gd`, `boats.gd`...); a guard stays for
+what may really be missing: `host` and `session` over a socket, `bot`, `menu` without the menu, `shaders` before
+`PLAY`, and a unit test's fake Main.
 
 The frame: the server node (before Main): the session's steps — the clock, characters and workshops, beasts,
 storms — and generation of chunks within the client's budget; Main's `_process`: while the world is not
