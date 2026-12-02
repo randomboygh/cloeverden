@@ -217,6 +217,7 @@ func _test_mountains() -> void:
 		and top.frost[32 * 64 + 32] == 255, "snow lies all year above the snow line only")
 	_test_snowless_desert()
 	_test_hillsides()
+	_test_edges()
 	# A waterfall: river water beside air over water two levels or more below, the
 	# same whichever order its chunks are made in, and nothing leaks.
 	var fall := gen.find_place("waterfall", near)
@@ -1276,6 +1277,35 @@ func _test_hillsides() -> void:
 		down = down and d >= 0 and d <= WorldGen.HILLSIDE_ROUNDS
 	_check(counts[0] > 20 and counts[1] < counts[0] / 10 and down,
 		"no column sticks out of a hillside with hillsides 1 (%d before, %d after; only lowered: %s)" % [counts[0], counts[1], down])
+
+
+## With the setting edges 1 two climate biomes meet in a band of patches (EDGE_FRAY), not on a line: at the edge of a
+## wood and a meadow in the user's world the line between them is much longer, and each biome keeps about its share.
+func _test_edges() -> void:
+	var lines := []
+	var shares := []
+	for on in 2:
+		var gen := WorldGen.new(826736555, 48, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1,
+			"mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": 1,
+			"edges": on}, false)
+		var lay := gen.lay_out(1000, 784, 96, 96, 2)
+		var line := 0
+		var count := {}
+		for lz in 96:
+			for lx in 96:
+				var b: int = lay.biome[lz * 96 + lx]
+				count[b] = count.get(b, 0) + 1
+				if lx < 95 and lay.biome[lz * 96 + lx + 1] != b:
+					line += 1
+				if lz < 95 and lay.biome[(lz + 1) * 96 + lx] != b:
+					line += 1
+		lines.append(line)
+		shares.append(count)
+	var kept := true
+	for b: int in shares[0]:
+		kept = kept and absi(shares[1].get(b, 0) - shares[0][b]) < 96 * 96 / 10
+	_check(lines[0] > 20 and lines[1] > lines[0] * 3 / 2 and kept,
+		"climate biomes meet in patches with edges 1 (a line of %d before, %d after; shares kept: %s)" % [lines[0], lines[1], kept])
 
 
 ## The demo world (content/core/demo_world.yaml, DemoLand and its parts) built whole over the

@@ -106,6 +106,12 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   `HILLSIDE_ROUNDS` times over the window (lowering one can make its neighbour stick out); not sheer tops,
   stone, mesas, mires or cave mouths, nor next to water. The window's margin is judged as the window has it, so
   by a chunk's edge a column may come out a little differently from the next window (a cube left, never a hole).
+- With the setting `edges` 1 (new worlds; 0 — old ones) two climate biomes meet in a band of patches 20–30
+  cells wide, not on a line: the warmth and the moisture a climate biome is picked by (`_cover_row`, `Biomes.pick`)
+  are stirred by the noise `n_edge` (`EDGE_FREQ`, its window grid `edge_grid`) by up to `EDGE_FRAY` either way,
+  warmer as drier, so a wood's trees, grass and ground run into a meadow in tongues and islands (the user's pick
+  2026-12-02; a wider band, 0.02, broke the biomes up into crumbs). Only the climate's pick: relief biomes,
+  glaciers, alpine meadows and the snow of dry beds keep the warmth unstirred. Test `generation_test._test_edges`.
 - A body walks out of whatever it falls into (it climbs one level, `tools/escape_map.gd` checks a patch):
   ravines (`_ravine`) are `RAVINE_DEPTH` deep on a floor `RAVINE_FLOOR` wide and come up their sides in
   terraces of one level, by the distance from the noise's zero line (`_across`: the noise over its slope); a

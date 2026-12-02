@@ -304,9 +304,11 @@ func _hold_to_put(main: Node) -> void:
 	var before: int = count.call()
 	# Off the screen: the finger's place does not move the aim.
 	var off := Vector2(-1000, -1000)
+	# Where `put` aims: a holder, as a lambda keeps a copy of a local it reads (the spot for the turned chest below).
+	var aiming := [aim]
 	var put := func(held_ms: int) -> Dictionary:
 		var s := {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": off, "held": true, "pending": false,
-			"put": "tools:chest", "from": off, "ms": Time.get_ticks_msec() - held_ms, "up": false, "aim": aim,
+			"put": "tools:chest", "from": off, "ms": Time.get_ticks_msec() - held_ms, "up": false, "aim": aiming[0],
 			"turn": 0, "kept": false, "spot": null, "shown": null}
 		main.controls._stroke = s
 		return s
@@ -371,12 +373,16 @@ func _hold_to_put(main: Node) -> void:
 	main.build.turn_thing(e)
 	await _wait_ms(300)
 	_check(main.build.kept_turns.get("tools:chest") == turned, "the turn of a thing double tapped is kept for its kind")
-	aim = main.placed.at(e.cell).cell if not main.placed.at(e.cell).is_empty() else aim
-	for d: Vector3i in [Vector3i(4, 0, 0), Vector3i(-4, 0, 0), Vector3i(0, 0, 4), Vector3i(0, 0, -4), Vector3i(-4, 0, -4)]:
+	aiming[0] = main.placed.at(e.cell).cell if not main.placed.at(e.cell).is_empty() else aim
+	# The first free spot of a ring round the player (the ground round the spawn changes with the world's settings).
+	for d: Vector3i in [Vector3i(4, 0, 0), Vector3i(-4, 0, 0), Vector3i(0, 0, 4), Vector3i(0, 0, -4), Vector3i(-4, 0, -4),
+			Vector3i(4, 0, 4), Vector3i(4, 0, -4), Vector3i(-4, 0, 4), Vector3i(3, 0, 0), Vector3i(-3, 0, 0), Vector3i(0, 0, 3),
+			Vector3i(0, 0, -3)]:
 		var a: Vector3i = me + d
 		a.y = main.world.surface_y(a.x, a.z) + 1
 		if main.placed.put_spot(main.character, "tools:chest", a, main.world.size_y, turned, true)[0] != null:
-			aim = a
+			aiming[0] = a
+			break
 	var things_before: int = main.placed.things.size()
 	s = put.call(0)
 	s.turn = main.build.kept_turns.get("tools:chest", 0)

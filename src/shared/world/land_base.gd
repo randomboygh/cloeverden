@@ -60,16 +60,17 @@ const CANYON := 4
 ## water's surface half a level under its top, where the surf washes over it, see
 ## WaterMesher.swash), the shallows off it are wider (SHALLOWS_WIDE) and a lake's shore
 ## rises a level every LAKE_SHORE_RUN cells; hillsides: 0 as before, 1 no column sticks
-## out of a hillside a level over its two opposite neighbours (see _hillsides). Here caves
-## is 1, relief, climate, cave_shape, landscape, slopes, shores and hillsides 0, what worlds
+## out of a hillside a level over its two opposite neighbours (see _hillsides); edges: 0 as
+## before, 1 two climate biomes meet in a band of patches, not on a line (see EDGE_FRAY). Here caves
+## is 1, relief, climate, cave_shape, landscape, slopes, shores, hillsides and edges 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, the others 1.
 const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 1, "relief": 0,
 	"climate": 0, "cave_shape": 0, "landscape": 0, "slopes": 0, "shores": 0,
-	"hillsides": 0}
+	"hillsides": 0, "edges": 0}
 ## Every world setting, in the order the saves and the menus list them.
 const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
-	"landscape", "slopes", "shores", "hillsides"]
+	"landscape", "slopes", "shores", "hillsides", "edges"]
 const SIZE_SCALE := [0.4, 1.0, 2.2]
 const WATER_SHARE := [0.25, 0.4, 0.58]
 ## Where the mountain noise starts and ends raising mountains.
@@ -128,6 +129,11 @@ const TIER_GAP := 11.0
 const HALL_DIP := 0.25
 ## How far round a hollow _fill_pits looks for a way out of it, in columns (up to MARGIN).
 const PIT_REACH := 3
+## With the setting edges 1, the warmth and the moisture a climate biome is picked by are stirred by a
+## noise EDGE_FREQ fast by up to this much either way (_cover_row), so where two biomes meet their
+## trees, grass and ground run into each other in patches over a band, not stop on a line.
+const EDGE_FRAY := 0.006
+const EDGE_FREQ := 0.04
 ## How many times _hillsides goes over a window lowering the columns that stick out.
 const HILLSIDE_ROUNDS := 4
 ## A cave mouth opens sideways where its ground drops by WALL cells or more within
@@ -398,6 +404,9 @@ var zone_grid := -1
 ## window_noises (-1 without).
 var n_volcano: FastNoiseLite
 var volcano_grid := -1
+## The noise that frays the edges of the climate biomes (EDGE_FRAY) and its grid in a window, -1 without it.
+var n_edge: FastNoiseLite
+var edge_grid := -1
 ## The cones of volcanic land by grid square (see _cone_at): [x, z, rise, reach,
 ## crater share], or [] for a square without one.
 var cones := {}
@@ -467,6 +476,11 @@ func _noises() -> void:
 			_warp(n_zone)
 		zone_grid = window_noises.size()
 		window_noises.append(n_zone)
+	edge_grid = -1
+	if settings.get("edges", 0) >= 1:
+		n_edge = _noise(35, EDGE_FREQ, 2)
+		edge_grid = window_noises.size()
+		window_noises.append(n_edge)
 	volcano_grid = -1
 	if wide:
 		n_volcano = _noise(34, VOLCANO_FREQ, 2)
