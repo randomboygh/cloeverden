@@ -46,11 +46,14 @@ const TURN_HIGH := BARKS
 ## its bark's 4 from 7, the colour its leaves' middle step turns in autumn (AUTUMN_AT: alpha 0 for the season's shared
 ## tint), then (from DRY_AT) the 7 steps of the dry leaves kept in winter and (BLOSSOM_AT) of the
 ## blossom (alpha 0 where it has none), then (WOOD_AT) the colours of its stumps' cut wood, 6 steps and the resin's,
-## then (FRUIT_AT) its fruit's colour in summer (alpha 0: none) and how many px across (red x 255)
+## then (FRUIT_AT) its fruit's colour in summer (alpha 0: none), how many px across (red x 255) and its other
+## shades (up to 3 more: look.yaml's `fruit` list)
 ## (look.yaml's leaves, bark, dry, blossom, wood; tree_volume.gdshader's ramp, tree_seasons.gdshaderinc's SEASON_*).
-const RAMP_W := 35
+const RAMP_W := 38
 const AUTUMN_AT := 11
 const FRUIT_AT := 33
+## How many colours a species' fruit may have (tree_seasons.gdshaderinc's FRUIT_SHADES).
+const FRUIT_SHADES := 4
 const DRY_AT := 12
 const BLOSSOM_AT := 19
 const WOOD_AT := 26
@@ -1116,8 +1119,11 @@ static func _ramp(p: Dictionary) -> Array:
 		for j in int(d[1]):
 			if not cs.is_empty():
 				out[int(d[0]) + j] = cs[mini(j, cs.size() - 1)]
-	if not (p.get("fruit", []) as Array).is_empty():
+	var fruit: Array = p.get("fruit", [])
+	if not fruit.is_empty():
 		out[FRUIT_AT + 1] = Color(int(p.get("fruit_size", 2)) / 255.0, 0.0, 0.0, 1.0)
+		for j in mini(fruit.size() - 1, FRUIT_SHADES - 1):
+			out[FRUIT_AT + 2 + j] = fruit[j + 1]
 	return out
 
 

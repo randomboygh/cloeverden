@@ -50,7 +50,7 @@ static var lying_most := 0.0
 ## most, FEET with it, the tree grown OWN_MOST: cells)}. For the seasons (TreeVolumes' ramps) `dry` the 7 steps of the
 ## dry leaves a tree that keeps them shows in winter, `blossom` the 7 of its spring blossom ([] none) and `autumn` the
 ## colour its leaves' middle step turns in autumn ([] the season's shared tint), `fruit` the colour of its fruit in
-## summer ([] none) and `fruit_size` how many px across (2 or 3), `evergreen` true for a tree that
+## summer ([] none; more than one: its shades, up to TreeVolumes.FRUIT_SHADES) and `fruit_size` how many px across (2 or 3), `evergreen` true for a tree that
 ## keeps its summer leaves all year (the hot zones', the palms), `volume` the file of its looks in 3D (the client's
 ## TreeVolumes; "" none); empty when it has none or it cannot be read. The stump a felled tree leaves
 ## (Growth.stump_look): `stumps` its looks, one a look (stump_of), {size, variant, rings, top: how high its cut stands
