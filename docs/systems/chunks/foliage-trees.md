@@ -156,7 +156,10 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   The 3D trees go through the year as their pictures (`shaders/tree_seasons.gdshaderinc`, approved by the
   user 2026-11-29; the library's `plan/design/trees-requirements.md`, «Сезоны»): a tree does what the pictures'
   `Foliage.year_kind` picks for its column (`TreeVolumes.year_of`: evergreen, going bare, keeping dry leaves, dead, of
-  the hot zones), told the shader in COLOR's green (the drawing + 16 x it). In autumn the leaves turn and a tree going
+  the hot zones), told the shader in COLOR's green (the drawing + 16 x it). In autumn the leaves turn (a species with
+  an `autumn` colour in its look.yaml, a bush with one in its ramp, `export_bush.AUTUMN`: its leaves' middle step
+  turns that colour, the other steps as much, `AUTUMN_AT` / `BUSH_AUTUMN_AT` in its ramp row, as far as the season's
+  `foliage_tint` has gone from summer's to autumn's; the others the shared tint) and a tree going
   bare loses its crown's cards (clumps, fronds, a willow's bunches) from the outside in, by their quarter of the crown
   (`TreeVolumes.ranked`: `RANK_UNIT` x it in the leaf word) and their own random, the pictures' share to the power 1.5
   (the cards lie several deep; a willow's, one deep, keep the pictures' share, each by its own random over most of its

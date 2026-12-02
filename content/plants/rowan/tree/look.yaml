@@ -4,12 +4,14 @@
 # by height: [height over the foot, x, z, radius], px, the axis in the tree's own frame: x east, z south), crown
 # (its cells, column by column of the tree's own frame: x0, z0, nx, nz, base64 of the lowest cell over the foot's
 # and how many cells up, x fastest). leaves, bark, dry, blossom, wood: the colours of the steps of its leaves,
-# bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); evergreen: it
+# bark, dry leaves kept in winter, blossom and cut wood (6 and the resin's; TreeVolumes' ramps); autumn: the colour
+# its leaves' middle step turns in autumn (none: the season's shared tint); evergreen: it
 # keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its
 # looks came with.
 leaves: ["#112628", "#1d3b39", "#3d5b3c", "#517453", "#709a6f", "#a8cd75", "#d3fc85"]
 bark: ["#282323", "#524640", "#7d6d5e", "#baa794"]
 blossom: ["#45402c", "#6b6448", "#978e6c", "#c3b994", "#e2d9b6", "#f2ecd2", "#fdfaea"]
+autumn: ["#c03a1c"]
 since: 5
 looks:
   - {size: 0.42, variant: 0, trunk: 3, ring: [[0, 0, 0, 1.8], [11.1, -0.2, -0.6, 1.6], [18.2, 0.1, -1.2, 1.6], [21, 0.4, -1.4, 1.1]], crown: [-2, -2, 5, 5, "AAADAQICAwEAAAICAgICAwICAwECAgIDAgMCAgICAgICAgIDAgICAgMBAgICAgICAAA="]}
