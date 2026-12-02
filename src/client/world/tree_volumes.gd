@@ -463,7 +463,7 @@ static func _bushes(pics: Array, modules: Array, fronds: Array, barks: Array, ma
 		for lk: Dictionary in mine:
 			var r: Vector3 = lk.reach
 			var one := PackedFloat32Array([r.x, r.y, r.z, leaves]).to_byte_array()
-			for part: Dictionary in lk.parts:
+			for part: Dictionary in lk.parts + lk.get("winter", []):
 				part.tone = tone
 				part.spheroid = _repeat(one, part.pos.size()).to_float32_array()
 			lk.parts[0].spheroid = ranked(lk.parts[0], r, leaves, (lk.frond as Vector3).z * 0.5 / TEXELS)
@@ -840,7 +840,8 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 			bounds)
 		quads += more
 	# Its bushes drawn in 3D (bush_looks) on the ground under their middles (Foliage.bush_foot), their column's turn
-	# and variant, through the year as their kind (bush_years), a picked one's berries gone (PICKED).
+	# and variant, through the year as their kind (bush_years), a picked one's berries gone (PICKED), a bare one's
+	# balls of snow on its twigs (its look's winter, export_bush.snow_balls).
 	for cell: Vector3i in w.bushes_in(x0, z0):
 		var type: int = w.bushes.get(cell, -1)
 		if not bush_looks.has(type):
@@ -848,12 +849,13 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 		var c := Vector2i(cell.x, cell.z)
 		var lk: Dictionary = bush_looks[type][Growth.variant_of(c, bush_looks[type].size())]
 		var year: int = bush_years[type]
+		var winter := winter_now(lk, year)
 		var crown := crown_now(year)
-		var more: int = lk.quads if crown else lk.parts[1].quads
+		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0)
 		if quads + more > MAX_QUADS:
 			break
 		_lay(surfaces, lk, c, Foliage.bush_foot(w, cell), Growth.OWN_LOOK,
-			year + (PICKED if w.bush_picked.has(cell) else 0), crown, [], bounds)
+			year + (PICKED if w.bush_picked.has(cell) else 0), crown, winter, bounds)
 		quads += more
 	if quads == 0:
 		return null
