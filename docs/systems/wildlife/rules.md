@@ -2,7 +2,7 @@
 
 Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
 
-- `src/shared/game/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
+- `src/shared/game/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife_feed.gd` (the bodies of beasts and who eats them), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
   `people` — all the players. Beasts belong to the ground: each chunk made to the end (`_made`: the stage
   `SHAPED`) in the square `SPAWN_REACH` of 80 cells around a player gets its own (`_settle_new` once per
   `SETTLE_EVERY` 1 s → `_populate_chunk`, nearest first, at most `SETTLE_MOST` 6 chunks a frame: after a
@@ -54,6 +54,25 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   the shot, half the swing later). Other players see only the wounded beast and the fallen arrow. A blow or a
   shot that hits names the beast in the answer (`animal`, its id), and the client draws it flinching as the
   blow meets it, an arrow as it arrives (`Creatures.flinch`, see below).
+- The beasts among themselves (plan/design/creatures-ai.md, «Сценарии взаимодействия» 2). **Packs:** prey too big for one
+  hunter but within `mass × flock[1] × PREY_RATIO` is food to its pack (`AiRules.is_pack_food`, `PACK` in `_sees`; not
+  its own kind, not a person): hunted only while the pack within sight weighs enough (`_pack_mass`, the same sum
+  `_strong_enough` takes against a person): two wolves take a deer, three a boar, none a bear; such prey fears the
+  pack's kind (`is_threat`). **A chase tires:** fleeing or hunting spends `Animal.wind` (the species' `stamina`
+  seconds, `STAMINA` 10 without one); spent, it goes at `TIRED` 0.6 of its speed and gets it back `BREATHE` 0.5 as fast
+  while it does not run; a hunter out of wind gives up and starts a new chase only with `STAMINA`/2 back. A wolf (60 s)
+  runs a deer (10 s) down. **Bodies** (`wildlife_feed.gd`): prey caught that is more than `WHOLE` 0.3 of the hunter's
+  mass and has `death` frames and a `carcass` leaves its body where it fell (`_leave_body`: a drop like a person's
+  kill, `{"n": 1, "body": kind}`, with the day it rots `ROT_DAYS` 3 on, which `WorldActions.expire_sacks` takes; the
+  client draws it falling as a killed one), else it is eaten whole as before. The bodies on the ground are kept in
+  `bodies` ([chunk key, drop]: `note_body` as they are left, a person's kill too, `ActionsFight._wound`; `find_bodies` at
+  `Session.start_wildlife`; those taken are dropped every `BODY_EVERY`). A meat eater (not a swimmer, not a tame one)
+  at least `SCAVENGE` 0.4 hungry that sees a body goes to eat it before it hunts (`_feeds`, state `eat`, a flyer flies
+  there): its own kill, a wolf's for the crows and a fox once the wolves (a threat to them) are gone. By it
+  (`EAT_REACH` past its body) it eats (`_eat_step`): its hunger falls by 1 in `EAT_TIME` 20 s and the body loses
+  `MEAL` 0.2 of the eater's mass per hunger eaten (`left`, the share left, in the drop's data); past `GNAWED` 0.5 the
+  body becomes its item's `gnawed` (a deer's carcass a small one), eaten whole it is gone. Every change reaches the
+  players by `bodies_changed` → `drops_changed` (Session). The hunter's kill no longer feeds it at once.
 - Climbers (`roost: trees`, the squirrel): at the trunk of the tree it ran to it notes the foot `foot` and its
   spot on the crown `crown` and goes up the trunk at `CLIMB_SPEED` 2 units/s (`_climb`, its paws going: the
   client shows its back going up and its front coming down); up there a person is as near to it as to its

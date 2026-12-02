@@ -327,6 +327,7 @@ static func _grave(d: Array) -> Dictionary:
 ## world holds (one forgotten keeps its sack until it is made again); the maps of
 ## `players` no longer mark them. Returns where each lay and who died there, [[position
 ## (world units), Character.grave_of or {}]…]: a cross stands there (Session, Placed.put_grave).
+## The bodies of beasts left by hunters with such a day (Wildlife._leave_body) rot away then too.
 func expire_sacks(now: float, players: Array) -> Array:
 	var out := []
 	for key: Vector2i in world.drops.keys():
@@ -339,6 +340,10 @@ func expire_sacks(now: float, players: Array) -> Array:
 				for who in players:
 					_forget_sack(who, d[1])
 				out.append([d[1], _grave(d)])
+				gone = true
+			elif is_body(d) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
+				# A hunter's kill rotted away (Wildlife.ROT_DAYS).
+				world.take_drop(key, i)
 				gone = true
 		if gone:
 			drops_changed.emit(key)

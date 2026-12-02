@@ -16,6 +16,7 @@
   stack: 1
   model: carcass
   icon: carcass
+  gnawed: small_carcass
 - id: raw_meat
   title: "[animals.items.raw_meat]"
   description: "[animals.items.raw_meat.about]"

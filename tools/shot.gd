@@ -165,6 +165,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	# the blow from the swing on (the shot itself shows it before).
 	if shot.has("strike_animal"):
 		await _strike(float(shot.get("slow", 1.0)))
+	if shot.has("pack"):
+		_let_pack_go(shot)
 	if shot.has("press"):
 		# Keys pressed only now, after the shot itself, the game at `slow` of its
 		# pace, so the frames that follow catch what they set off (a leap off a raft).
@@ -192,7 +194,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		Engine.time_scale = 1.0
 	for i in taken.size():
 		taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
-	if shot.has("chop_tree") or shot.has("strike_animal"):
+	if shot.has("chop_tree") or shot.has("strike_animal") or shot.has("pack"):
 		Engine.time_scale = 1.0
 		main.render_toggles.set_hidden("chunks: grass", false)
 	main.creatures.set_process(true)

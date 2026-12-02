@@ -194,6 +194,9 @@ const SCHEMAS := {
 		# Inventory.spoil), then turns into `rots_to` (nothing if none); 0 keeps for ever.
 		"spoils": {"type": "float", "min": 0.0, "default": 0.0},
 		"rots_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# A beast's carcass eaten past half by beasts (Wildlife.GNAWED) lies as this (what is
+		# left of a deer is a small carcass); none: it stays itself till eaten whole.
+		"gnawed": {"type": "ref:items", "soft": true, "default": "", "rel": "becomes"},
 		# Drink: `drink` water it gives when drunk (Vitals.drink); a vessel drunk from becomes
 		# `empties_to` (an empty waterskin); an empty one filled at fresh water becomes
 		# `fills_to` (WorldActions.drink), at the sea `fills_salty_to` (a waterskin of sea
@@ -370,6 +373,9 @@ const SCHEMAS := {
 		# for the people). One that does not fear people keeps its ground and fights back
 		# when hit; a meat eater hunts a person when hungry and its flock is strong enough.
 		"bite": {"type": "float", "min": 0.0, "default": 0.0},
+		# Seconds of a hard run (fleeing or hunting) before it tires and slows (Wildlife.STAMINA,
+		# TIRED; 0: the engine's): a wolf's or a fox's long chase runs a deer or a rabbit down.
+		"stamina": {"type": "float", "min": 0.0, "default": 0.0},
 		# Taming by hand (Taming): the foods it eats from a hand (it does not flee from one who
 		# holds them), how many feedings make it tame, the wool a knife shears off a tame one
 		# every `wool_days` days, a young one every `breed_days` days from two tame ones that

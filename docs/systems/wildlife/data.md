@@ -2,7 +2,7 @@
 
 Part of [Beasts](../wildlife.md). The kind `creatures` and its fields.
 
-**Data.** The kind `creatures` (`health`, `carcass`, `bite`, `mass`, `diet`, `speed`, `sight`,
+**Data.** The kind `creatures` (`health`, `carcass`, `bite`, `stamina` (seconds of a hard run before it tires, see the rules' page; a wolf 60, a fox 30), `mass`, `diet`, `speed`, `sight`,
 `human_wariness`, `fire_wariness`, `active`, `count`, `sprite`, `frames`, `walk`, `hop`, `attack`, `run`, `hurt`,
 `death`, `idle_anim`, `views`,
 `flies`, `swims`, `ashore`, `hops`, `walks`, `after_rain`, `winter` (false: not about in winter, `wanted` 0 then, those about leave out of sight: butterflies, ducks), `flight`, `tints`, `flock`, `roost`, `likes`, `loves` (of those, the ones it goes for first, oftener (`LOVE_CHANCE`) and farther (`LOVE_REACH`), standing on them `LOVE_LINGER` times longer: a rabbit on clover), `biomes`,
@@ -41,3 +41,6 @@ by the sun (`sprite.gdshader`: a lying body's shadow lies along it, lit along it
 stroke from the row «from the front», laid flat at mid-height, with the wings across the path (`flat_shadow`,
 `shadow_uv`): the bird from above, not a profile stretched by the sun. The check is the shot `animal-shadows`.
 An example of a beast by data and a picture alone: `content/animals/sparrow/README.md`.
+
+A carcass item may name `gnawed`: what its body lies as once beasts ate past half of it (`Wildlife.GNAWED`; the
+deer's `carcass` is gnawed into a `small_carcass`).

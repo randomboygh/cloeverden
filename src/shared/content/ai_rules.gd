@@ -80,12 +80,22 @@ static func is_food(eater: String, target: String) -> bool:
 	return "meat" in a.diet and b.mass <= a.mass * PREY_RATIO and reaches(eater, target)
 
 
+## Whether a pack of `eater` (its whole `flock` together) could take `target`, which one
+## alone could not (a wolf pack and a deer, Wildlife._pack_mass says whether the pack near
+## is strong enough); the people are not such prey (Wildlife._strong_enough).
+static func is_pack_food(eater: String, target: String) -> bool:
+	var a: Dictionary = SPECIES[eater]
+	var b: Dictionary = SPECIES[target]
+	return target != HUMAN and target != eater and a.flock[1] > 1 and not is_food(eater, target) and "meat" in a.diet \
+			and b.mass <= a.mass * a.flock[1] * PREY_RATIO and reaches(eater, target)
+
+
 static func is_threat(self_kind: String, other: String) -> bool:
 	var a: Dictionary = SPECIES[self_kind]
 	var b: Dictionary = SPECIES[other]
 	if other == HUMAN:
 		return a.human_wariness >= 0.5
-	return is_food(other, self_kind) or ("meat" in b.diet and b.mass >= a.mass * THREAT_RATIO and reaches(other, self_kind))
+	return is_food(other, self_kind) or is_pack_food(other, self_kind) or ("meat" in b.diet and b.mass >= a.mass * THREAT_RATIO and reaches(other, self_kind))
 
 
 ## `daylight` is 0 at night and 1 at day.
