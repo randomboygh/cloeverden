@@ -47,6 +47,10 @@ const REST := 12.0
 const HUNGRY_CAP := 60.0
 ## Stamina per second while swimming; with none left a swimmer loses health this fast.
 const SWIM_COST := 5.0
+## Walking hard against the weather (`toil` 1: deep snow, a gale in the face and a blizzard
+## together, Body.weather_pace at its floor) gives no rest and costs this much stamina a
+## second; less toil, its share of that, and the rest back by what is left.
+const TOIL_COST := 6.0
 const DROWN := 8.0
 ## Health a touch of a burning campfire takes: BURN_LOW from one about to go out, up to
 ## BURN_HIGH from one full of fuel (Placed.fuel_share).
@@ -152,8 +156,8 @@ var busy := 0.0
 
 ## Runs the body for `delta` real seconds in which `days` of game time passed.
 ## `swimming`: in deep water; `load_factor`: Inventory.load_share() (recovery halves
-## past the limit).
-func step(delta: float, days: float, swimming: bool, load_factor := 0.0) -> void:
+## past the limit); `toil` 0..1: how hard the weather makes the walking (see TOIL_COST).
+func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil := 0.0) -> void:
 	if hunger:
 		satiety = maxf(0.0, satiety - HUNGER_PER_DAY * days)
 	if thirst:
@@ -199,7 +203,9 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0) -> void
 			rest *= rest_rate
 		if load_factor > 1.0:
 			rest *= 0.5
-		stamina = minf(stamina_cap(), stamina + rest)
+		if fatigue and toil > 0.0:
+			rest = rest * (1.0 - toil) - TOIL_COST * toil * delta
+		stamina = clampf(stamina + rest, 0.0, maxf(stamina, stamina_cap()) if rest < 0.0 else stamina_cap())
 
 
 ## Runs the body's warmth and wetness for `days` of game time: it goes towards what air

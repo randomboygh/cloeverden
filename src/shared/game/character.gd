@@ -35,10 +35,14 @@ func update(delta: float) -> void:
 		if in_fairy_ring(p) and vitals.visions < RING_DREAMS:
 			vitals.see_visions(RING_DREAMS - vitals.visions)
 	vitals.rest_rate = placed.seat_near(p) if placed != null and stride < STILL else 1.0
+	# Walking into the weather tires (Vitals.TOIL_COST): by how much it holds the body back.
+	var toil := 0.0
+	if stride >= STILL and body.move_input.length() > 0.1 and not body.swimming:
+		toil = clampf((1.0 - body.weather_scale) / (1.0 - Body.WEATHER_FLOOR), 0.0, 1.0)
 	var left := delta
 	while left > 0.0:
 		var d := minf(left, VITALS_STEP)
-		vitals.step(d, clock.days(d), body.swimming, share)
+		vitals.step(d, clock.days(d), body.swimming, share, toil)
 		left -= d
 	_warm_wait += delta
 	_warm_days += clock.days(delta)
