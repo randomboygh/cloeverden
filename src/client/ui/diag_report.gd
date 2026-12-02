@@ -105,7 +105,7 @@ func paragraphs(tab: String) -> Array:
 			return out if not out.is_empty() else [["[no_marks_yet]", "muted"]]
 		"bench":
 			# A short line a case, a strip a group (the copy has the whole).
-			return game.benchmark.lines.map(func(l: Array) -> Array: return [l[2] if l[2] != "" else l[0], l[1]])
+			return game.benchmark.shown()
 		"last":
 			# Its last lines the newest first, as the other logs: the end of the run on top.
 			var tail := []

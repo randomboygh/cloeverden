@@ -195,9 +195,9 @@ func start() -> void:
 	_show_line()
 	_remember()
 	Journal.info("perf", "benchmark started, %d cases" % steps)
-	game.hud.perf.on_frame = _on_frame
+	game.perf.on_frame = _on_frame
 	await _run()
-	game.hud.perf.on_frame = Callable()
+	game.perf.on_frame = Callable()
 	_collect = false
 	await _restore()
 	_make_report()
@@ -226,6 +226,11 @@ func copied() -> Array:
 
 func text() -> String:
 	return "\n".join(copied())
+
+
+## The report as its tab shows it: [text, look] a line, the shorter text of a case where it has one.
+func shown() -> Array:
+	return lines.map(func(l: Array) -> Array: return [l[2] if l[2] != "" else l[0], l[1]])
 
 
 # --- The cases -------------------------------------------------------------------------
@@ -755,8 +760,9 @@ static func _look(r: Dictionary, base: Dictionary) -> String:
 func _quality_name() -> String:
 	if _saved_values.get("auto_quality", false):
 		return "auto"
-	for i in game.settings.QUALITIES.size():
-		var q: Dictionary = game.settings.QUALITIES[i]
+	var presets: Array = game.settings.QUALITIES
+	for i in presets.size():
+		var q: Dictionary = presets[i]
 		if q.keys().all(func(k: String) -> bool: return _saved_values.get(k) == q[k]):
 			return PRESETS[i]
 	return "custom"
