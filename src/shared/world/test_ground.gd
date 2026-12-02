@@ -68,7 +68,7 @@ extends "res://src/shared/world/world_gen.gd"
 ##                                      east of it, x 77.., the saplings, one a column every 4
 ##                                      cells, their stages north to south (SAPLINGS)
 ##   camp       x 60..91,   z -30..-13  for FPS and freezes: things lying on every cell
-##                                      (CAMP_DROPS), death's sacks, a row of chests,
+##                                      (the plan's camp_drops), death's sacks, a row of chests,
 ##                                      workbenches and kilns, a row of lit campfires
 ##
 ## What grows on the field and in the grove is set by `growth` (WorldData.grows), not
@@ -79,6 +79,11 @@ const SEED := preload("res://src/shared/world/world_store.gd").TEST_SEED
 const Grass := preload("res://src/shared/world/grass.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
+const Content := preload("res://src/shared/content/content.gd")
+## The plan of what stands, lies, grows and lives on the grounds, a file of the core mod
+## (audit DATA-10): the code names no thing of a mod but the core's, the file says which
+## (see plan, thing, _block). It is no kind of record: read whatever the world's bundles.
+const PLAN := "core/test_world.yaml"
 
 ## Order of the grounds on the map (and in plan/design/ui.md).
 const GROUNDS := ["[steps]", "[pits]", "[cave]", "[star_cave]", "[bushes]", "[forest]", "[materials]", "[cabin]", "[pond]", "[plants]", "[relief]", "[biomes]",
@@ -137,25 +142,6 @@ const HOUSE_STAIRS := Vector2i(65, -51)
 ## along z), two cells over the floor.
 const HOUSE_WINDOWS := [[66, -49, 0], [74, -49, 0], [67, -58, 0], [70, -58, 0], [74, -58, 0],
 	[64, -54, 1], [77, -54, 1]]
-## The doors and windows of every size on the ground floor, each in a gap of its size:
-## [item, x, z (its first wall cell, the west or the north one), turn, level over the
-## floor, cells along the wall, cells high]; the turn 0 in the walls along x, 1 along z
-## (the thing's north-west cell then as many cells west as it is wide, less one: it
-## stands in the east column of its square, see Placed.turn_voxels).
-const HOUSE_OPENINGS := [["tools:door_2x3", HOUSE_DOOR.x, HOUSE_DOOR.y, 0, 1, 2, 3],
-	["tools:window_2x2", 66, -49, 0, 1, 2, 2], ["tools:window_3x2", 73, -49, 0, 1, 3, 2],
-	["tools:window_1x2", 67, -58, 0, 1, 1, 2], ["tools:window_1x2", 75, -58, 0, 1, 1, 2],
-	["tools:window_2x1", 64, -56, 1, 2, 2, 1], ["tools:door", 77, -55, 1, 1, 1, 2],
-	["tools:door_2x2", 77, -53, 1, 1, 2, 2]]
-## What stands on each floor: [item, x, z, turn, floor] (see Placed.put); lights on a
-## cell of their own (Placed.put_light).
-const HOUSE_THINGS := [["tools:table", 72, -55, 0, 0], ["tools:stool", 71, -55, 1, 0], ["tools:stool", 74, -54, 3, 0],
-	["tools:barrel", 76, -57, 0, 0], ["tools:cupboard", 76, -51, 1, 0], ["tools:rug", 68, -53, 0, 0],
-	["tools:lantern", 67, -57, 0, 0], ["tools:lantern", 74, -50, 0, 0],
-	["tools:wooden_bed", 74, -57, 0, 1], ["tools:cupboard", 76, -52, 1, 1], ["tools:rug", 70, -54, 0, 1],
-	["tools:stool", 72, -57, 0, 1], ["tools:barrel", 67, -57, 0, 1],
-	["tools:fireplace", 70, -57, 0, 0], ["tools:wide_cupboard", 73, -57, 0, 0],
-	["tools:lantern", 68, -50, 0, 1], ["tools:lantern", 73, -51, 0, 1]]
 ## The descents: down a level each DESCENT_STEP cells along, DESCENT_WIDE cells across and
 ## DESCENT_HIGH of air over each step, first DESCENT_MOUTH cells along on the meadow's
 ## level (the entrance), the last DESCENT_MOUTH cells on the bottom one. Under the
@@ -226,13 +212,12 @@ const PEAK := Vector2i(120, 64)
 const PEAK_REACH := 22.0
 const PEAK_RISE := 20
 ## The camp: its north-west corner and size in cells. Things lie on every cell of its
-## north part (CAMP_DROPS in turn, some heaped), sacks on a row, then the placed things
-## (CAMP_THINGS), then lit campfires.
+## north part (the plan's camp_drops in turn, some heaped), sacks on a row, then the
+## placed things (camp_things), then lit campfires.
 const CAMP := Rect2i(60, -30, 32, 18)
-const CAMP_DROPS := ["resources:log", "resources:branch", "resources:stone", "plants:acorn", "plants:cone", "plants:raspberry",
-	"resources:dirt", "materials:planks", "resources:flint", "tools:stone_axe", "plants:mushroom", "resources:clay", "resources:fiber",
-	"materials:brick", "tools:wooden_shovel", "plants:blueberry"]
-const CAMP_THINGS := ["tools:chest", "tools:workbench", "tools:kiln", "tools:forge"]
+
+## The plan (PLAN), read once.
+static var _plan := {}
 
 ## Top of the meadow (filled in _init: two cells above the sea).
 var ground := 22
@@ -294,9 +279,40 @@ func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
 	water = _biome(Biomes.SEA)
 
 
-## The material of a built block of the tools mod, stone when the mod is not loaded.
+## The plan's lists and names by key (PLAN): `content/core/test_world.yaml` says what
+## each one is. Read once; a key it lacks is an empty list.
+static func plan() -> Dictionary:
+	if _plan.is_empty():
+		var got: Variant = Content.parsed(Content.ROOT.path_join(PLAN))
+		_plan = got if got is Dictionary else {"": []}
+		if not got is Dictionary:
+			push_error("test world: cannot read %s" % PLAN)
+	return _plan
+
+
+## The plan's list `key`, [] when it has none.
+static func listed(key: String) -> Array:
+	var v: Variant = plan().get(key)
+	return v if v is Array else []
+
+
+## The id the plan puts where the code puts a thing of role `role` (its `things`), "" none.
+static func thing(role: String) -> String:
+	var v: Variant = plan().get("things", {})
+	return str(v.get(role, "")) if v is Dictionary else ""
+
+
+## The material of block `name` of the plan's `blocks` (the buildings', the volcano's), -1
+## when its mod is not loaded.
+static func block_or_none(name: String) -> int:
+	var v: Variant = plan().get("blocks", {})
+	var id := str(v.get(name, "")) if v is Dictionary else ""
+	return Mat.index(id) if id != "" else -1
+
+
+## The material of a built block of the plan, stone when its mod is not loaded.
 func _block(name: String) -> int:
-	var m := Mat.index("materials:" + name)
+	var m := block_or_none(name)
 	return m if m >= 0 else Mat.STONE
 
 
@@ -795,7 +811,7 @@ func _house(x: int, z: int, out: Array) -> void:
 			for y in range(f + 1, f + HOUSE_STOREY):
 				var open := false
 				if i == 0:
-					for o: Array in HOUSE_OPENINGS:
+					for o: Array in listed("house_openings"):
 						var along: int = x - o[1] if o[3] == 0 else z - o[2]
 						open = open or (x == o[1] if o[3] == 1 else z == o[2]) and along >= 0 and along < o[5] \
 							and y >= f + o[4] and y < f + o[4] + o[6]
@@ -899,7 +915,9 @@ func plan_trees() -> Array:
 func plan_drops() -> Array:
 	var out := []
 	# Drops of mods the world is without are left out.
-	var drops: Array = CAMP_DROPS.filter(func(id: String) -> bool: return Items.has(id))
+	var drops: Array = listed("camp_drops").filter(func(id: String) -> bool: return Items.has(id))
+	if drops.is_empty():
+		return out
 	for z in range(CAMP.position.y, CAMP.position.y + 8):
 		for x in range(CAMP.position.x, CAMP.end.x):
 			var k := posmod(x * 3 + z * 5, drops.size())
@@ -917,24 +935,30 @@ func plan_drops() -> Array:
 ## The things placed in the test world (Placed.put_plan): [item, north-west cell, turn, the
 ## seconds a fire has to burn when it has fuel]; in
 ## the camp chests, workbenches and kilns on a row, then a row of campfires, lit; in the
-## house (HOUSE_THINGS) the door, the windows, the stairs, furniture and lanterns.
+## house the door, the windows, the stairs, furniture and lanterns (the plan's
+## house_things and house_openings: [item, x, z, turn, level over the floor, cells along
+## the wall, cells high]; the turn 0 in the walls along x, 1 along z, the thing's
+## north-west cell then as many cells west as it is wide, less one: it stands in the east
+## column of its square, see Placed.turn_voxels).
 func plan_things() -> Array:
 	var out := []
 	var i := 0
+	var camp := listed("camp_things")
 	for x in range(CAMP.position.x, CAMP.end.x - 1, 3):
-		out.append([CAMP_THINGS[i % CAMP_THINGS.size()], Vector3i(x, ground + 1, CAMP.position.y + 11)])
+		if not camp.is_empty():
+			out.append([camp[i % camp.size()], Vector3i(x, ground + 1, CAMP.position.y + 11)])
 		i += 1
 	for x in range(CAMP.position.x, CAMP.end.x - 1, 4):
 		out.append(["core:campfire", Vector3i(x, ground + 1, CAMP.position.y + 15)])
 	# The house: its door, windows, stairs, furniture and lanterns.
-	var things: Array = HOUSE_THINGS.duplicate()
+	var things: Array = listed("house_things").duplicate()
 	for w: Array in HOUSE_WINDOWS:
-		things.append(["tools:window", w[0], w[1], w[2], 1, 2])
-	for o: Array in HOUSE_OPENINGS:
+		things.append([thing("window"), w[0], w[1], w[2], 1, 2])
+	for o: Array in listed("house_openings"):
 		var west: int = o[1] - (o[5] - 1 if o[3] == 1 else 0)
 		things.append([o[0], west, o[2], o[3], 0, o[4]])
 	for s in HOUSE_STOREY:
-		things.append(["tools:stairs", HOUSE_STAIRS.x, HOUSE_STAIRS.y - s, 0, 0, 1 + s])
+		things.append([thing("stairs"), HOUSE_STAIRS.x, HOUSE_STAIRS.y - s, 0, 0, 1 + s])
 	for t: Array in things:
 		if Items.has(t[0]):
 			var y: int = ground + t[4] * HOUSE_STOREY + (t[5] if t.size() > 5 else 1)
