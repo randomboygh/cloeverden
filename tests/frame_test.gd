@@ -1055,7 +1055,9 @@ func _run_benchmark() -> void:
 
 
 func _run_ui_size() -> void:
-	# The interface size leaves the touch controls as they are.
+	# The interface size leaves the touch controls as they are, on the phone of _run_phone_ui
+	# (laid out again: the benchmark's pixel sizes lay the HUD out for the real window).
+	hud.fit(Rect2(Vector2.ZERO, Vector2(1200, 2608)), true)
 	var stick_at: Vector2 = hud.stick.get_global_transform().get_scale()
 	hud.ui_size = 4
 	hud.fit(Rect2(Vector2.ZERO, Vector2(1200, 2608)), true)
