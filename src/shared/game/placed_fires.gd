@@ -40,6 +40,18 @@ const CATCH_FILL := 60.0
 ## below; it is drawn in MELT_STAGES stages (melt_stage), the first whole, and those who
 ## copy the world learn of each new stage (melt_changed).
 const MELT_WARM := 10.0
+## What the chests near a player (within SPOIL_NEAR cells each way) hold spoils every
+## time the session spoils it; the other chests a share at a time, all of them once in
+## SPOIL_FAR seconds, each with the days gone by since its last time (GAME-10).
+const SPOIL_NEAR := 48
+const SPOIL_FAR := 30.0
+const Sweep := preload("res://src/shared/game/sweep.gd")
+## The days of spoiling (at the season's pace, Inventory.spoil_rate) gone by in all,
+## and the count each chest's Inventory last spoiled at (Inventory -> it).
+var _spoil_days := 0.0
+var _spoil_step := 0.0
+var _spoiled := {}
+var _spoil_walk := Sweep.new(SPOIL_FAR)
 
 
 ## True when a body with its feet at `p` (world units) touches a burning campfire (see
@@ -158,11 +170,13 @@ func _in_rain(e: Dictionary) -> bool:
 ## a hearth keeps the wind off). The session's step (only where the chunk is in memory are
 ## cells asked).
 func step(delta: float, rain := 0.0, wind := 0.0) -> void:
-	for e: Dictionary in things:
+	for e: Dictionary in fires.duplicate():
 		if e.lit and e.has("fuel"):
 			_burn_fire(e, delta, rain, wind)
-		elif e.has("water") and rain > 0.0:
-			_catch_rain(e, delta, rain)
+	if rain > 0.0:
+		for e: Dictionary in catchers.duplicate():
+			if not (e.lit and e.has("fuel")):
+				_catch_rain(e, delta, rain)
 	for e: Dictionary in lights.duplicate():
 		e.burnt += delta
 		var lasts := Items.burns(e.item)
@@ -180,9 +194,7 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 ## as Warmth.air says with the fires near (MELT_WARM): a new stage is told (melt_changed),
 ## one melted through is gone (melted, then removed). The session's step.
 func melt(days: float, clock) -> void:
-	for e: Dictionary in things.duplicate():
-		if not e.has("melt"):
-			continue
+	for e: Dictionary in snows.duplicate():
 		var c: Vector3i = e.cell
 		var p := center(e)
 		var roofed: bool = world.chunk_at(c.x, c.z) != null and world.roof_level(c.x, c.z) > c.y
@@ -199,14 +211,59 @@ func melt(days: float, clock) -> void:
 
 
 ## What the things that store hold spoils `days` of game time (Inventory.spoil), slower
-## in winter and under a roof: a chest in a cellar or a cave keeps food longest. The
-## session's step.
+## in winter and under a roof: a chest in a cellar or a cave keeps food longest. Every
+## chest at once.
 func spoil(days: float, winter: bool) -> void:
-	for e: Dictionary in things:
-		if e.items != null:
-			var c: Vector3i = e.cell
-			var roofed: bool = world.chunk_at(c.x, c.z) != null and world.roof_level(c.x, c.z) > c.y
-			e.items.spoil(days, Inventory.spoil_rate(winter, roofed) * Items.get_item(e.item).get("keeps", 1.0))
+	for e: Dictionary in stores:
+		_spoil_chest(e, days * Inventory.spoil_rate(winter, false))
+
+
+## The session's step of spoil over `seconds` of play, `days` of game time: the chests
+## near `players` spoil now, the others a share at a time with the days gone by since
+## their last time (SPOIL_FAR).
+func step_spoil(days: float, winter: bool, seconds: float, players: Array) -> void:
+	var step := days * Inventory.spoil_rate(winter, false)
+	_spoil_days += step
+	_spoil_step = step
+	var done := {}
+	for who in players:
+		var at := Vector3i((who.position / CELL).floor())
+		var reach := Vector2i(SPOIL_NEAR, SPOIL_NEAR)
+		for e: Dictionary in near(Vector2i(at.x, at.z) - reach, Vector2i(at.x, at.z) + reach):
+			if e.items != null and not done.has(e.items):
+				done[e.items] = true
+				_spoil_since(e, step)
+	for e: Dictionary in _spoil_walk.take(_spoil_list, seconds):
+		if not done.has(e.items) and stands(e):
+			done[e.items] = true
+			_spoil_since(e, step)
+
+
+## The chests for a walk of the far ones (_spoil_walk): those that have not spoiled yet
+## count from the step before this one (the chests of a world just read, from its start);
+## those gone are forgotten.
+func _spoil_list() -> Array:
+	var kept := {}
+	for e: Dictionary in stores:
+		kept[e.items] = _spoiled.get(e.items, _spoil_days - _spoil_step)
+	_spoiled = kept
+	return stores.duplicate()
+
+
+## Chest `e` spoils the days gone by since its last time (`step`, one step's, for one that
+## has not spoiled yet).
+func _spoil_since(e: Dictionary, step: float) -> void:
+	var since: float = _spoiled.get(e.items, _spoil_days - step)
+	_spoiled[e.items] = _spoil_days
+	_spoil_chest(e, _spoil_days - since)
+
+
+## What chest `e` holds spoils `days` at the full pace of the season (slower under a roof,
+## and by its item's `keeps`).
+func _spoil_chest(e: Dictionary, days: float) -> void:
+	var c: Vector3i = e.cell
+	var roofed: bool = world.chunk_at(c.x, c.z) != null and world.roof_level(c.x, c.z) > c.y
+	e.items.spoil(days, Inventory.spoil_rate(false, roofed) * Items.get_item(e.item).get("keeps", 1.0))
 
 
 ## Rain catcher `e` gathers `delta` seconds of a rain of strength `rain` under the open

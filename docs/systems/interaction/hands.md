@@ -31,7 +31,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   its sprout first grows on only `WILD_SPROUTS` (0.3) come up (`wild_sprouts`), the rest are lost; reaped or
   in winter its record goes; `front_farm` / `farm_in_front` — the same with the action
   button, `front_kind` «till», «water», «reap»; `step_fields` / `grow_fields` — a step of the session once per
-  `FIELD_TICK`: rain `Clock.rain` ≥ `RAIN_WETS` wets beds under the open sky, a wet one dries after a day, a
+  `FIELD_TICK` (the chunks of beds within `NEAR_FIELDS` chunks of a player every time, the others a share at a
+  time through `Sweep`, all of them once in `FAR_FIELDS` s, each catching up the days since its last look and
+  wet by a rain that fell since: GAME-10; `grow_fields` looks at every bed at once, for tests): rain `Clock.rain` ≥ `RAIN_WETS` wets beds under the open sky, a wet one dries after a day, a
   crop on a wet bed grows in the warm seasons (`grow_days` days to ripe), in winter and under a block it
   dies; the stage is the picture's frame, its change sends `looks_changed`; the experience goes to the skill
   «Farming», role `farm`)

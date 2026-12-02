@@ -68,10 +68,15 @@ const INDEX_CHUNK := 8
 var _at := {}
 var _light_cells := {}
 var _chunks := {}
-## The fires (is_fire), beds (is_bed) and seats (is_seat) set down, in the order of `things`.
+## The fires (is_fire), beds (is_bed) and seats (is_seat) set down, in the order of `things`;
+## the same for the things that store (`items`), the rain catchers (is_catcher) and the
+## things of snow (`melt`), which the session's steps go over (GAME-10).
 var fires: Array = []
 var beds: Array = []
 var seated: Array = []
+var stores: Array = []
+var catchers: Array = []
+var snows: Array = []
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -674,6 +679,12 @@ func _index(e: Dictionary) -> void:
 		beds.append(e)
 	if is_seat(e):
 		seated.append(e)
+	if e.items != null:
+		stores.append(e)
+	if is_catcher(e):
+		catchers.append(e)
+	if e.has("melt"):
+		snows.append(e)
 
 
 ## Takes thing or light `e` out of the index.
@@ -683,7 +694,7 @@ func _unindex(e: Dictionary) -> void:
 		return
 	_take_from(_at, e.cell, e)
 	_take_from(_chunks, _chunk_of(e.cell.x, e.cell.z), e)
-	for list: Array in [fires, beds, seated]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows]:
 		_drop(list, e)
 
 
@@ -696,6 +707,9 @@ func _reindex() -> void:
 	fires = []
 	beds = []
 	seated = []
+	stores = []
+	catchers = []
+	snows = []
 	for e: Dictionary in things + lights:
 		_index(e)
 
@@ -724,3 +738,12 @@ static func _drop(list: Array, e: Dictionary) -> void:
 ## Whether thing record `t` is still among the placed things.
 func has_thing(t: Dictionary) -> bool:
 	return things.has(t)
+
+
+## Whether thing `e` itself still stands (the index at its cell holds it; has_thing goes
+## over every thing and takes an equal one).
+func stands(e: Dictionary) -> bool:
+	for t: Dictionary in _at.get(e.cell, []):
+		if is_same(t, e):
+			return true
+	return false

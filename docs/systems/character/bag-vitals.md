@@ -15,7 +15,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   in the cell's third field how much it has spoiled (out of `ROTTEN`), stacks merge at any age with the mean;
   time accumulates and lies by steps `SPOIL_STEP`, `changed` — once per `TELL_AGE`; spoiled food becomes
   `rots_to` (`core:rot`, «Rot»). In winter and under a roof slower (`spoil_rate`: `WINTER_RATE`, `ROOF_RATE`);
-  the bag is spoiled by the character's step, chests — by `Placed.spoil` in the session's step.
+  the bag is spoiled by the character's step, chests — by `Placed.step_spoil` in the session's
+  slow step (every `SLOW_THINGS` s): the chests within `SPOIL_NEAR` cells of a player each time, the others a
+  share at a time (`Sweep`, all once in `SPOIL_FAR` s), catching up the days since their last time (GAME-10);
+  `Placed.spoil` spoils every chest at once.
   `freshness(i)` — the strip on a cell and «Freshness» in the description; `worn(i)` of food is 0 (it is not
   repaired). What is worn (`gear`: a body slot → an item, `WEAR_SLOTS` head, body, legs, feet, back, and for looks only neck, wrists and
   ornament: a feather in the hair) stays in

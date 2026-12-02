@@ -15,6 +15,7 @@ extends "res://src/shared/game/actions_build.gd"
 ## и кнопку в земледелии», 2026-11-25): it is watered and grows like one on a bed, but
 ## only WILD_SPROUTS of them come up and its crop is of WILD_QUALITY of its seed's.
 
+const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
 
 const WET_DAYS := 1.0
@@ -32,8 +33,22 @@ const YOUNG_HEIGHT := 8
 ## others are lost), and its quality against its seed's.
 const WILD_SPROUTS := 0.3
 const WILD_QUALITY := 0.5
+## The beds near a player (within NEAR_FIELDS chunks of the one they stand in, each way)
+## are looked at every FIELD_TICK; the others a share at a time, all of them once in
+## FAR_FIELDS seconds, each catching up the days gone by since its last look (GAME-10).
+const NEAR_FIELDS := 3
+const FAR_FIELDS := 30.0
 
 var _field_clock := 0.0
+## The days the beds' looks have gone through in all, the count each chunk of beds
+## was last looked at (chunk key -> it), and the count and Clock.now of the last look
+## in a rain that wets (RAIN_WETS; -1 none since the start).
+var _field_days := 0.0
+var _field_step := 0.0
+var _field_seen := {}
+var _rained_count := -1.0
+var _rained_at := 0.0
+var _field_walk := Sweep.new(FAR_FIELDS)
 
 
 ## A tap on `cell` with the hand in use, when it is farming work: a hoe tills, a can
@@ -615,82 +630,144 @@ func reap(who, cells: Array[Vector3i], tool: Variant = null) -> Dictionary:
 ## looked at every FIELD_TICK: rain wets those under the open sky, a wet one dries after
 ## its time, a crop on a wet bed grows in the warm seasons and dies in winter, a crop
 ## something was put over is lost. Chunks whose crops changed how they look are told
-## (looks_changed); a bed's wetness changes its material (cell_changed).
-func step_fields(seconds: float, rain: float) -> void:
+## (looks_changed); a bed's wetness changes its material (cell_changed). Only the chunks
+## of beds near `players` are looked at each time, the rest a share at a time, each with
+## the days gone by since its last look and wet by a rain that fell since (GAME-10).
+func step_fields(seconds: float, rain: float, players: Array = []) -> void:
 	_field_clock += seconds
 	if _field_clock < FIELD_TICK:
 		return
-	var days: float = clock.days(_field_clock)
+	var tick := _field_clock
+	var days: float = clock.days(tick)
 	_field_clock = 0.0
-	grow_fields(days, rain)
-
-
-## One look at every bed (see step_fields), `days` of growth since the last one.
-func grow_fields(days: float, rain: float) -> void:
+	_field_days += days
+	_field_step = days
 	var now: float = clock.now()
+	if rain >= RAIN_WETS:
+		_rained_count = _field_days
+		_rained_at = now
 	var winter: bool = clock.season == WINTER
 	var grown: Array[Vector3i] = []
+	var done := {}
+	for who in players:
+		var p: Vector3 = who.position / CELL
+		var at := Vector2i(floori(p.x) >> WorldData.SHIFT, floori(p.z) >> WorldData.SHIFT)
+		for dz in range(-NEAR_FIELDS, NEAR_FIELDS + 1):
+			for dx in range(-NEAR_FIELDS, NEAR_FIELDS + 1):
+				var key := at + Vector2i(dx, dz)
+				if world.fields.has(key) and not done.has(key):
+					done[key] = true
+					_catch_up_beds(key, days, now, winter, grown)
+	for key: Vector2i in _field_walk.take(_field_keys, tick):
+		if world.fields.has(key) and not done.has(key):
+			done[key] = true
+			_catch_up_beds(key, days, now, winter, grown)
+	_grow_up(grown)
+
+
+## The chunks of beds for a walk of the far ones (_field_walk): those not looked at yet
+## count from the step before this one (the beds of a world just read, from its start);
+## the chunks with no beds left are forgotten.
+func _field_keys() -> Array:
+	for key: Vector2i in _field_seen.keys():
+		if not world.fields.has(key):
+			_field_seen.erase(key)
+	var keys: Array = world.fields.keys()
+	for key: Vector2i in keys:
+		if not _field_seen.has(key):
+			_field_seen[key] = _field_days - _field_step
+	return keys
+
+
+## The look at the beds of chunk `key` (see step_fields): the days since its last look
+## (`days`, one step's, for one not looked at yet), wet by the last rain if it fell since.
+func _catch_up_beds(key: Vector2i, days: float, now: float, winter: bool, grown: Array[Vector3i]) -> void:
+	var since: float = _field_seen.get(key, _field_days - days)
+	_field_seen[key] = _field_days
+	_grow_beds(key, _field_days - since, _rained_at if _rained_count > since else -1.0, now, winter, grown)
+
+
+## One look at every bed at once, `days` of growth since the last one, in a rain of
+## strength `rain`.
+func grow_fields(days: float, rain: float) -> void:
+	var now: float = clock.now()
+	var grown: Array[Vector3i] = []
 	for key: Vector2i in world.fields.keys():
-		var beds: Dictionary = world.fields[key]
-		var looks := false
-		for cell: Vector3i in beds.keys():
-			var f: Array = beds[cell]
-			if f[0] != "" and Plants.is_sapling(f[0]):
-				# A sapling: in the warm seasons it grows, wet or dry; it waits out the
-				# winter. A sprout and a shoot (its frames), then a young tree (its third
-				# field 1), then grown its tree.
-				var above := cell + Vector3i.UP
-				var young: bool = f[2] >= 1.0
-				if Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
-					_look_wet(cell, false)
-				var lost: bool = world.get_cell(above.x, above.y, above.z) != (Mat.LOG if young else Mat.AIR)
-				if lost or not _ground_roots(world.get_cell(cell.x, cell.y, cell.z)):
-					world.set_field(cell, null)
-					looks = true
-				elif Plants.ripe(f[0], f[1]):
-					grown.append(cell)
-				elif not young and Plants.young(f[0], f[1]):
-					grown.append(cell)
-				elif not winter:
-					var was := Plants.stage(f[0], f[1])
-					f[1] += days
-					looks = looks or (not young and Plants.stage(f[0], f[1]) != was)
-				continue
-			var m: int = world.get_cell(cell.x, cell.y, cell.z)
-			var bed := Mat.is_bed(m)
-			# A wild sowing lives on grass or bare ground; a bed's record goes with the bed.
-			if not bed and (f[0] == "" or not (m == Mat.GRASS or m == Mat.DIRT)):
+		_grow_beds(key, days, now if rain >= RAIN_WETS else -1.0, now, clock.season == WINTER, grown)
+	_grow_up(grown)
+
+
+## The beds of chunk `key` grow `days` (see step_fields); those under the open sky are wet
+## by a rain that fell at Clock.now `rained` (-1 none); the saplings grown to their next
+## step are put in `grown` (_grow_up).
+func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: bool, grown: Array[Vector3i]) -> void:
+	if not world.fields.has(key):
+		return
+	var beds: Dictionary = world.fields[key]
+	var looks := false
+	for cell: Vector3i in beds.keys():
+		var f: Array = beds[cell]
+		if f[0] != "" and Plants.is_sapling(f[0]):
+			# A sapling: in the warm seasons it grows, wet or dry; it waits out the
+			# winter. A sprout and a shoot (its frames), then a young tree (its third
+			# field 1), then grown its tree.
+			var above := cell + Vector3i.UP
+			var young: bool = f[2] >= 1.0
+			if Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)):
+				_look_wet(cell, false)
+			var lost: bool = world.get_cell(above.x, above.y, above.z) != (Mat.LOG if young else Mat.AIR)
+			if lost or not _ground_roots(world.get_cell(cell.x, cell.y, cell.z)):
 				world.set_field(cell, null)
-				looks = looks or f[0] != ""
-				continue
-			if rain >= RAIN_WETS and world.roof_level(cell.x, cell.z) <= cell.y:
-				f[2] = maxf(f[2], now + WET_DAYS)
-			var is_wet: bool = f[2] > now
+				looks = true
+			elif Plants.ripe(f[0], f[1]):
+				grown.append(cell)
+			elif not young and Plants.young(f[0], f[1]):
+				grown.append(cell)
+			elif not winter:
+				var was := Plants.stage(f[0], f[1])
+				f[1] += days
+				looks = looks or (not young and Plants.stage(f[0], f[1]) != was)
+			continue
+		var m: int = world.get_cell(cell.x, cell.y, cell.z)
+		var bed := Mat.is_bed(m)
+		# A wild sowing lives on grass or bare ground; a bed's record goes with the bed.
+		if not bed and (f[0] == "" or not (m == Mat.GRASS or m == Mat.DIRT)):
+			world.set_field(cell, null)
+			looks = looks or f[0] != ""
+			continue
+		if rained >= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y:
+			f[2] = maxf(f[2], rained + WET_DAYS)
+		var is_wet: bool = f[2] > now
+		if bed:
+			_look_wet(cell, is_wet)
+		if f[0] == "":
+			continue
+		var up := cell + Vector3i.UP
+		if winter or world.get_cell(up.x, up.y, up.z) != Mat.AIR or not Plants.BY_ID.has(f[0]):
 			if bed:
-				_look_wet(cell, is_wet)
-			if f[0] == "":
-				continue
-			var up := cell + Vector3i.UP
-			if winter or world.get_cell(up.x, up.y, up.z) != Mat.AIR or not Plants.BY_ID.has(f[0]):
-				if bed:
-					f[0] = ""
-					f[1] = 0.0
-				else:
-					world.set_field(cell, null)
-				looks = true
-				continue
-			if not is_wet or Plants.ripe(f[0], f[1]):
-				continue
-			var before := Plants.stage(f[0], f[1])
-			f[1] += days
-			if Plants.stage(f[0], f[1]) != before:
-				looks = true
-				# A wild sowing comes up or is lost when its sprout first grows on.
-				if not bed and before == 0 and not wild_sprouts(cell, f[0]):
-					world.set_field(cell, null)
-		world.note_edit(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT)
-		if looks:
-			looks_changed.emit(key)
+				f[0] = ""
+				f[1] = 0.0
+			else:
+				world.set_field(cell, null)
+			looks = true
+			continue
+		if not is_wet or Plants.ripe(f[0], f[1]):
+			continue
+		var before := Plants.stage(f[0], f[1])
+		f[1] += days
+		if Plants.stage(f[0], f[1]) != before:
+			looks = true
+			# A wild sowing comes up or is lost when its sprout first grows on.
+			if not bed and before == 0 and not wild_sprouts(cell, f[0]):
+				world.set_field(cell, null)
+	world.note_edit(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT)
+	if looks:
+		looks_changed.emit(key)
+
+
+## The saplings of `grown` (_grow_beds) grow on: into a young tree, or a young one into
+## its tree.
+func _grow_up(grown: Array[Vector3i]) -> void:
 	for cell in grown:
 		var f: Array = world.field_at(cell)
 		if f[2] < 1.0 and not Plants.ripe(f[0], f[1]):

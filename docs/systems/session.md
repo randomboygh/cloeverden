@@ -18,7 +18,9 @@ that the rules read as is.
   people); `start_wildlife(seed)`; `tick(delta)` = `step_clock` (time and weather; weather is felt at the
   first player while there is no climate by districts) → `step_players` (each character and its workshop, a
   frame up to `CATCH_UP` 1 s is counted whole, the body — in steps of 0.05 s; longer — the rest is lost) →
-  `step_things` (a placed light burns down, `Placed.step`) → `step_wildlife` (the beasts on the players'
+  `step_things` (a placed light burns down, the fires, rain catchers and things of snow from their own lists,
+  `Placed.step`, `melt`; the beds and the chests near the players every time, the far ones a share at a time
+  with catch-up, `sweep.gd`, GAME-10) → `step_wildlife` (the beasts on the players'
   screens are looked at — `look_from` by `Character.view_right` / `view_half`, a circle `Wildlife.NEAR`
   without a screen, every `LOOK_EVERY` 0.1 s; they walk every step, the others once per 0.1 s or 0.4 s, see
   `docs/systems/wildlife.md`) → `step_storms` (the wind around the
