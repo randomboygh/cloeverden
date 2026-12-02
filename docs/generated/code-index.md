@@ -617,13 +617,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/sound/thunder_bands.gd`: Made by tools/sound/thunder_bands.py from recorded thunder: for each variant, how loud each band of BANDS (Hz) is every FRAME seconds (0..1). tools/make_sounds.gd builds the thunders from it.
 - `tools/sound/thunder_bands.py`: Measures recorded thunder peals and writes how loud each band of frequencies is every FRAME seconds: tools/sound/thunder_bands.gd (what tools/make_sounds.gd builds the thunders from) and the whole…
 
-## tools/tmp
-
-- `tools/tmp/batch_probe.gd`: (no description)
-- `tools/tmp/hud_census.gd`: (no description)
-- `tools/tmp/hud_shot.gd`: (no description)
-- `tools/tmp/rect_box.gd`: Experiment: a nine-patch drawn as nine rects.
-
 ## tools
 
 - `tools/tree_fit.gd`: Fits each tree species' look.yaml (TreeLooks: what the server grows its trees by and holds a body off them by) to its looks in 3D (volume.yaml, tools/art/trees/src/export_p3d.py, as the client draws…
