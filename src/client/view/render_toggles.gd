@@ -29,10 +29,6 @@ var _rescan := 0.0
 ## The search for new nodes left off: the benchmark, while it times a case (the world held,
 ## nothing new comes in, and the search walks the whole world, timed with the frames).
 var still := false
-## The shaders drawn without their stencil marks (set_stencil): shader: its code as it was.
-## Static: the shaders of shaders/ are shared by the scenes made anew (a world left and
-## another started), so a scene's toggles can give them back what an earlier one took.
-static var _unstenciled := {}
 
 
 func _init(g) -> void:
@@ -202,65 +198,6 @@ func _remember_env() -> void:
 	env.set_meta("fog", env.fog_enabled)
 	env.set_meta("glow", env.glow_enabled)
 	env.set_meta("adjustment", env.adjustment_enabled)
-
-
-## Draws every shader of the world without its stencil marks (`on` false: their
-## `stencil_mode` lines left out of the code) or with them again: «Без трафарета» of the test
-## setting «Проверка мерцания» (Settings.flicker_test), since the engine's Vulkan renderer for
-## phones (Godot 4.5.1 Mobile) builds the sun's shadow pass with the stencil of the material
-## though the shadow map has none. The player's silhouette behind things (sprite_xray), the
-## mirrored figures and the 3D trees' outline go by those marks, so meanwhile they are drawn
-## everywhere. Called again (Settings.apply), it also strips the shaders come since.
-func set_stencil(on: bool) -> void:
-	if on:
-		if _unstenciled.is_empty():
-			return
-		for shader: Shader in _unstenciled:
-			shader.code = _unstenciled[shader]
-		Journal.info("view", "render toggles: stencil back in %d shaders" % _unstenciled.size())
-		_unstenciled.clear()
-		return
-	var strip := RegEx.create_from_string("stencil_mode[^;]*;")
-	var count := _unstenciled.size()
-	for n in game.find_children("*", "GeometryInstance3D", true, false):
-		for m: Material in _materials_of(n):
-			var mat := m
-			while mat != null:
-				var sm := mat as ShaderMaterial
-				var shader: Shader = sm.shader if sm != null else null
-				if shader != null and not _unstenciled.has(shader) and shader.code.contains("stencil_mode"):
-					_unstenciled[shader] = shader.code
-					shader.code = strip.sub(shader.code, "", true)
-				mat = mat.next_pass
-	if _unstenciled.size() > count:
-		Journal.info("view", "render toggles: stencil left out of %d shaders" % (_unstenciled.size() - count))
-
-
-## The materials node `n` is drawn with, as it sets them (the meshes' own where it sets none),
-## its overlay and a particle emitter's mesh's too (set_stencil).
-static func _materials_of(n: GeometryInstance3D) -> Array:
-	var mats := []
-	if n.material_override != null:
-		mats.append(n.material_override)
-	if n.material_overlay != null:
-		mats.append(n.material_overlay)
-	var mesh: Mesh = null
-	if n is MeshInstance3D:
-		mesh = n.mesh
-		for i in n.get_surface_override_material_count():
-			if n.get_surface_override_material(i) != null:
-				mats.append(n.get_surface_override_material(i))
-	elif n is MultiMeshInstance3D and n.multimesh != null:
-		mesh = n.multimesh.mesh
-	elif n is GPUParticles3D:
-		mesh = n.draw_pass_1
-	elif n is CPUParticles3D:
-		mesh = n.mesh
-	if mesh != null and n.material_override == null:
-		for i in mesh.get_surface_count():
-			if mesh.surface_get_material(i) != null:
-				mats.append(mesh.surface_get_material(i))
-	return mats
 
 
 ## The paths of the shaders node `n` is drawn with ("standard material" for Godot's own).

@@ -185,9 +185,9 @@ const SOFT_MARGIN := 0.05
 ## SOFT_SIDE it is drawn now under clouds (2 or 4; 1: the settings' own).
 var shadow_map := 2048
 var shadow_soft := 1
-## The map's depth in 32-bit floats, not the engine's default 16 bits: «Карта теней 32 бита» of the
-## test setting «Проверка мерцания» (Settings.flicker_test).
-var deep_shadow_map := false
+## The test setting «Проверка мерцания» (Settings.flicker_test, set_flicker_test): the sun's
+## shadows filtered soft now (3).
+var _soft_test := false
 
 
 ## Where the first-person view's fog begins and is whole, in world units (see
@@ -231,12 +231,23 @@ func build(parent: Node3D) -> void:
 	parent.add_child(sun)
 
 
-## Draws the sun's shadows on a map of side `side` (Settings.SHADOW_MAPS), coarser under thick clouds,
-## its depth in 32 bits if `deep` (see deep_shadow_map).
-func set_shadow_map(side: int, deep := false) -> void:
+## Draws the sun's shadows on a map of side `side` (Settings.SHADOW_MAPS), coarser under thick clouds.
+func set_shadow_map(side: int) -> void:
 	shadow_map = side
-	deep_shadow_map = deep
 	_draw_shadow_map()
+
+
+## The test setting «Проверка мерцания» (Settings.flicker_test), a test of the world's flicker on
+## camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02), on the sun: 2 draws its shadow
+## map with no casters (no shadow shows, but the engine still draws the pass and the shaders still
+## read the map), 3 filters its shadows soft (the engine's soft filter, low; phones filter hard).
+func set_flicker_test(mode: int) -> void:
+	sun.shadow_caster_mask = 0 if mode == 2 else 0xFFFFFFFF
+	if (mode == 3) != _soft_test:
+		_soft_test = mode == 3
+		RenderingServer.directional_soft_shadow_filter_set_quality(
+			RenderingServer.SHADOW_QUALITY_SOFT_LOW if _soft_test else ProjectSettings.get_setting_with_override(
+				"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
 
 
 ## Coarsens the sun's shadow map as clouds close the sky, `overcast` 0..1 (see SOFT_MAPS).
@@ -257,8 +268,8 @@ func _soften_shadows(overcast: float) -> void:
 
 func _draw_shadow_map() -> void:
 	var side := shadow_map if shadow_soft == 1 else mini(shadow_map, SOFT_SIDE / shadow_soft)
-	# Sixteen-bit depth, as the engine's own default map (unless deep_shadow_map).
-	RenderingServer.directional_shadow_atlas_set_size(side, not deep_shadow_map)
+	# Sixteen-bit depth, as the engine's own default map.
+	RenderingServer.directional_shadow_atlas_set_size(side, true)
 
 
 ## Draws the sky of the clock now, `delta` seconds after the last frame.

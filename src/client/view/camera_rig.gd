@@ -108,6 +108,10 @@ var _spinning := false
 ## The turn the culling boxes hold the views up to while it spins or drifts (see
 ## _spin_boxes).
 var _boxes_to := 0.0
+## The test setting «Проверка мерцания» (Settings.flicker_test, set_flicker_test) on the world's
+## image, and the hidden quad before the camera that reads the depth texture (4).
+var _flicker_test := 0
+var _depth_reader: MeshInstance3D
 ## The view drifting round the player by itself, the game left alone (see _drowse).
 var _drifting := false
 ## Seconds since the last input or step of the player (see wake), and where it stood.
@@ -186,6 +190,8 @@ func build_camera() -> void:
 	camera.far = CAMERA_HEIGHT + 10.0
 	world_root.add_child(camera)
 	camera.current = true
+	if _flicker_test != 0:
+		set_flicker_test(_flicker_test)
 
 
 ## Turns the first-person view on or off. On, it looks the way the camera was turned,
@@ -757,6 +763,42 @@ func set_grade(name: String, v: Variant) -> void:
 ## The world image's antialiasing.
 func msaa() -> Viewport.MSAA:
 	return viewport.msaa_3d
+
+
+## The test setting «Проверка мерцания» (Settings.flicker_test), a test of the world's flicker on
+## camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02), on the world's image: 4 puts a
+## hidden quad before the camera that reads the depth texture, so the engine's Mobile renderer
+## draws the opaque things, the transparent ones and the image's last step in passes of their own,
+## not as subpasses of one; 5 draws the image with 2x MSAA.
+func set_flicker_test(mode: int) -> void:
+	_flicker_test = mode
+	if viewport != null:
+		viewport.msaa_3d = Viewport.MSAA_2X if mode == 5 else Viewport.MSAA_DISABLED
+	if camera == null or (mode == 4) == (_depth_reader != null):
+		return
+	if _depth_reader != null:
+		_depth_reader.queue_free()
+		_depth_reader = null
+		return
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
+uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
+void fragment() {
+	ALBEDO = vec3(0.0);
+	ALPHA = 0.0 * texture(depth_texture, SCREEN_UV).r;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.05, 0.05)
+	_depth_reader = MeshInstance3D.new()
+	_depth_reader.mesh = quad
+	_depth_reader.material_override = mat
+	_depth_reader.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_depth_reader.position = Vector3(0.0, 0.0, -2.0)
+	camera.add_child(_depth_reader)
 
 
 ## The world's image as a texture (for the CRT filter).

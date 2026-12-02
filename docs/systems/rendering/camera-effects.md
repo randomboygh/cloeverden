@@ -54,13 +54,17 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   one-frame flicker on camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02): «Прятать тени при повороте»
   (`CameraRig.still_frames`, 0 in a frame the view turned or tilted, goes to `Sky.view_turning`, which turns the sun's
   shadows off while the view turns and `TURN_SETTLE` frames after; `sun_shadowed` stays, so the light keeps its look),
-  «Без трафарета» (`RenderToggles.set_stencil`: the shaders' `stencil_mode` lines left out, since Godot 4.5.1's Mobile
-  renderer builds the shadow pass with the material's stencil on a shadow map that has none; the player's silhouette,
-  the mirrored figures and the 3D trees' outline are drawn everywhere meanwhile) and «Карта теней 32 бита»
-  (`Sky.deep_shadow_map`). The flicker is gone with the sun's shadows off; not with the sun's aim held, nor with
-  each frame waiting for the video card (#1087), nor with «Отсечение на весь круг» (#1080); not seen on desktop GL
-  or lavapipe, and no shader is built during a turn. A broken frame draws walls through the roofs over them and
-  without the cut's dither, only while the view changes.
+  «Тени без отбрасывателей» (`Sky.set_flicker_test`: the sun's `shadow_caster_mask` 0, so the engine draws an empty
+  shadow pass and the shaders still read the map), «Мягкие тени» (the engine's soft filter, low, on the sun's shadows;
+  phones filter them hard), «Раздельные проходы» (`CameraRig.set_flicker_test`: a hidden quad before the camera reads
+  the depth texture, so Godot 4.5.1's Mobile renderer draws the opaque things, the transparent ones and the image's
+  last step in passes of their own, not as subpasses of one), «Сглаживание 2×» (the world's image with 2x MSAA) and
+  «Без силуэта игрока» (`Player.set_silhouette`: the silhouette drawn with the depth test turned round left out).
+  The flicker is gone with the sun's shadows off; not with the sun's aim held, nor with each frame waiting for the
+  video card (#1087), nor with «Отсечение на весь круг» (#1080), nor without the shaders' stencil marks, nor with a
+  32-bit shadow map or one of 2048 or 4096 (#1090); not seen on desktop GL or lavapipe (a slow spin, frame by frame),
+  and no shader is built during a turn. A broken frame draws walls through the roofs over them and without the cut's
+  dither, only while the view changes.
 - `src/client/view/auto_quality.gd` — «Quality → Auto» (Graphics, on by default; a preset saved before it
   becomes Auto, a mix of one's own stays): Main calls `update` every frame of the game, it counts the frames on
   the clock in windows of 5 s (not the loading, the shader warm-up, the menu, the death screen, frames over
