@@ -23,12 +23,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 312)
+## Items (`items`, 313)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
 | `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 32 | ok |
-| `core:rot` | Rot | Materials |  | `core` | 0. Survival without tools | 0 / 29 | warnings: 1 |
+| `core:rot` | Rot | Materials |  | `core` | 0. Survival without tools | 0 / 30 | warnings: 1 |
 | `core:grave` | Cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
 | `core:grave_stone_cross` | Stone cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
 | `core:grave_headstone` | Headstone | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
@@ -100,9 +100,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:log_wall` | Log wall | Blocks | Hewn logs for walls and floors. Placed as a block. | `materials/log_wall` | 1. Primitive tools | 1 / 2 | ok |
 | `materials:wattle` | Wattle | Blocks | Woven branches. A light wall until you have an axe. | `materials/wattle` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:snowman` | Snowman | Decor | Three balls of snow with twig arms, coal eyes and a carrot nose. It melts in the warmth and leaves its twigs, coal and carrot. | `plants/snowman` | 3. Pottery and early metalworking | 3 / 1 | ok |
-| `plants:apple` | Apple | Food |  | `plants/apple` | 0. Survival without tools | 1 / 1 | ok |
+| `plants:apple` | Apple | Food |  | `plants/apple` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:banana` | Banana | Food |  | `plants/banana` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:banana_bush` | Banana plant | Planting |  | `plants/banana` | 1. Primitive tools | 1 / 1 | ok |
+| `plants:cherry` | Cherries | Food |  | `plants/cherry` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:acorn` | Acorn | Planting |  | `plants/oak` | 0. Survival without tools | 1 / 4 | ok |
 | `plants:coconut` | Coconut | Food |  | `plants/palm` | 0. Survival without tools | 0 / 1 | ok |
 | `plants:rowan` | Rowan | Food |  | `plants/rowan` | 0. Survival without tools | 1 / 1 | ok |
@@ -631,11 +632,11 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `plants:acacia` | Acacia | broad |  | `plants/acacia` | 2 / 2 | ok |
-| `plants:apple` | Apple tree | broad |  | `plants/apple` | 3 / 1 | ok |
+| `plants:apple` | Apple tree | broad |  | `plants/apple` | 4 / 1 | ok |
 | `plants:birch` | Birch | broad |  | `plants/birch` | 2 / 4 | ok |
 | `plants:bird_cherry` | Bird cherry | broad |  | `plants/bird_cherry` | 2 / 5 | ok |
 | `plants:ceiba` | Ceiba | broad |  | `plants/ceiba` | 2 / 1 | ok |
-| `plants:cherry` | Cherry | broad |  | `plants/cherry` | 2 / 1 | ok |
+| `plants:cherry` | Cherry | broad |  | `plants/cherry` | 3 / 1 | ok |
 | `plants:deadwood` | Dead tree | broad |  | `plants/deadwood` | 2 / 6 | ok |
 | `plants:fan_palm` | Fan palm | broad |  | `plants/fan_palm` | 2 / 2 | ok |
 | `plants:fir` | Fir | needles |  | `plants/fir` | 2 / 1 | ok |

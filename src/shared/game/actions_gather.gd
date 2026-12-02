@@ -142,7 +142,8 @@ func fell(who, cell: Vector3i) -> bool:
 	var tree: int = world.trees.get(Vector2i(cell.x, cell.z), -1)
 	var young := young_tree(cell)
 	var q := _got(who, "chop")
-	var gone: Array[Vector3i] = Felling.fell(world, cell, away, young, q)
+	var fruit := tree_fruits_left(Vector2i(cell.x, cell.z), Trees.SPECIES[tree]) if tree >= 0 and not young else 0
+	var gone: Array[Vector3i] = Felling.fell(world, cell, away, young, q, fruit)
 	if gone.is_empty():
 		return false
 	who.note("trees")
@@ -222,7 +223,8 @@ func useful(who, target: Dictionary) -> bool:
 		if not Tools.can_gather(t) or not has_crown(target.tree):
 			return false
 		var s: Dictionary = Trees.SPECIES[world.trees[target.tree]]
-		return _tree_seeds_left(target.tree, s) > 0 or _tree_twigs_left(target.tree, s) > 0
+		return tree_fruits_left(target.tree, s) > 0 or _tree_seeds_left(target.tree, s) > 0 \
+			or _tree_twigs_left(target.tree, s) > 0
 	var cell: Vector3i = target.bush
 	if not world.bushes.has(cell):
 		return false
@@ -569,12 +571,21 @@ func _scatter(cell: Vector3i, id: String, n: int, q := Quality.NORMAL) -> void:
 	drops_changed.emit(WorldData.chunk_key(floori(p.x / CELL), floori(p.z / CELL)))
 
 
-## Hands at a standing tree: in autumn its seeds while it has any left this year, else
-## a twig (the species' `twig`) while it has any; they go into the bag.
+## Hands at a standing tree: its ripe fruit while it has any left this year, else in
+## autumn its seeds while it has any, else a twig (the species' `twig`) while it has any;
+## they go into the bag.
 func _from_tree(who, col: Vector2i) -> bool:
 	if not world.trees.has(col) or not has_crown(col):
 		return false
 	var s: Dictionary = Trees.SPECIES[world.trees[col]]
+	if tree_fruits_left(col, s) > 0:
+		if not who.act("gather", "gather"):
+			return false
+		if who.give(s.fruit, 2 if _extra(who, "gather") else 1, 0, _got(who, "gather")) == 0:
+			return false
+		world.tree_fruits[col] = world.tree_fruits.get(col, 0) + 1
+		world.note_edit(col.x, col.y)
+		return true
 	var seeds := _tree_seeds_left(col, s) > 0
 	if not seeds and s.twig == "":
 		who.nag("tree", Lang.line("[nothing_to_take_from_it]", [s.title]))
@@ -621,6 +632,15 @@ func has_crown(col: Vector2i) -> bool:
 
 func _tree_twigs_left(col: Vector2i, s: Dictionary) -> int:
 	return s.twigs - world.tree_twigs.get(col, 0)
+
+
+## How much fruit the tree with its trunk in `col` (of species `s`) has left to pick now:
+## while it is ripe (the seasons of a bush's berries), its `fruits` a year less what was
+## picked; 0 for a species without fruit.
+func tree_fruits_left(col: Vector2i, s: Dictionary) -> int:
+	if s.fruit == "" or Bushes.BERRY_AMOUNT[clock.season] <= 0.0:
+		return 0
+	return maxi(0, roundi(s.fruits * Bushes.BERRY_AMOUNT[clock.season]) - world.tree_fruits.get(col, 0))
 
 
 func _tree_seeds_left(col: Vector2i, s: Dictionary) -> int:

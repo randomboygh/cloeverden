@@ -9,6 +9,10 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 
 
+## How many of a felled tree's ripe fruit fall where its crown lands (at most what it had).
+const FRUIT_FALLS := Vector2i(3, 6)
+
+
 ## Fells the tree whose trunk holds the log cell `cut`: that log and the trunk above it
 ## go, with the leaves of the crown above it (the leaves whose nearest trunk this one
 ## is), and the tree falls toward `away` (x, z), lying on the ground as logs along
@@ -19,8 +23,10 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 ## uprooted and leaves a log (`uproot`). A `young` tree (a
 ## sapling grown small, see WorldActions.grow_fields) leaves only branches. Returns the
 ## cells made air, the cut first; empty when `cut` is no log of a noted tree. What lies
-## is of quality `q` (Quality.by_hand_of: the axe and the chopper's skill).
-static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NORMAL_QUALITY) -> Array[Vector3i]:
+## is of quality `q` (Quality.by_hand_of: the axe and the chopper's skill); `fruit` is how
+## much ripe fruit it still had (ActionsGather.tree_fruits_left): some of it falls too.
+static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NORMAL_QUALITY,
+		fruit := 0) -> Array[Vector3i]:
 	var at := Vector2i(cut.x, cut.z)
 	if not w.trees.has(at) or w.get_cell(cut.x, cut.y, cut.z) != Mat.LOG:
 		var none: Array[Vector3i] = []
@@ -46,7 +52,7 @@ static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NOR
 		s.log = ""
 		s.seed = ""
 		leaves = maxi(leaves, 120)
-	_drops(w, cut, away, s, logs, leaves, q)
+	_drops(w, cut, away, s, logs, leaves, q, fruit)
 	return gone
 
 
@@ -152,8 +158,10 @@ static func _nearest(c: Vector2i, at: Vector2i, others: Array[Vector2i]) -> bool
 ## Lays what a felled tree leaves on the ground (the species' `log`, `twig` and `seed`,
 ## each when the species names one): a log for every two cells of trunk, end to end from
 ## the stump toward `away`, and twigs and seeds where the crown lands, more of them for a
-## larger crown.
-static func _drops(w, cut: Vector3i, away: Vector2, s: Dictionary, logs: int, leaves: int, q: int) -> void:
+## larger crown; of its ripe `fruit` (how much it had left) FRUIT_FALLS where the crown
+## lands too.
+static func _drops(w, cut: Vector3i, away: Vector2, s: Dictionary, logs: int, leaves: int, q: int,
+		fruit := 0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(cut)
 	var dir := away.normalized() if away.length() > 0.01 else Vector2.from_angle(rng.randf() * TAU)
@@ -174,6 +182,10 @@ static func _drops(w, cut: Vector3i, away: Vector2, s: Dictionary, logs: int, le
 		for i in rng.randi_range(2, 4):
 			var p := land + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * crown * 0.8
 			_drop(w, s.seed, p, rng.randf() * TAU, q)
+	if s.get("fruit", "") != "":
+		for i in mini(fruit, rng.randi_range(FRUIT_FALLS.x, FRUIT_FALLS.y)):
+			var p := land + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * crown * 0.8
+			_drop(w, s.fruit, p, rng.randf() * TAU, q)
 
 
 ## One thing of `kind` lying on the ground at column point `p` (in cells), turned by

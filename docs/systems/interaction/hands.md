@@ -3,12 +3,14 @@
 Part of [Hands and the world: digging, building, chopping, mowing, gathering](../interaction.md). Felling, the rules of the hands, rafts and boats.
 
 - `src/shared/game/felling.gd` — felling a tree: the trunk above the cut and its crown go, logs, twigs and
-  seeds lie along the line of the fall (`Felling.fell`, called by `chop`). A piece of wood lying in the woods
+  seeds lie along the line of the fall (`Felling.fell`, called by `chop`), and of a fruit tree some of the ripe
+  fruit it still had (`FRUIT_FALLS`). A piece of wood lying in the woods
   (`Growth.piece_look`) is chopped up in half its species' blows: its log cell goes, the logs and twigs its kind
   gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`).
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
-  and trees, the spring regrowth. Signals: `cell_changed`, `cells_set` (all cells of a felled tree:
+  and trees (bare hands pick a tree's ripe fruit first, as many as its `fruits` x the season's
+  `Bushes.BERRY_AMOUNT`, counted in `WorldData.tree_fruits`; then seeds in autumn, then twigs), the spring regrowth. Signals: `cell_changed`, `cells_set` (all cells of a felled tree:
   `cell_changed` goes only for the lowest one in a column, but the clients' copies of the world need all of
   them), `looks_changed`, `drops_changed`, `taken`. One script, split by topic as a chain of inheritance
   (decision 168, like 145): each part extends the previous one and calls only itself and the earlier ones;

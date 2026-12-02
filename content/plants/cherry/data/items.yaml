@@ -1,0 +1,11 @@
+# The bundle's items: fields as for the core's items (content/core/data/items.yaml).
+- id: cherry
+  title: "[plants.items.cherry]"
+  weight: 0.1
+  stack: 30
+  food: 2
+  spoils: 4
+  rots_to: core:rot
+  model: cherry
+  icon: cherry
+  anim: eat

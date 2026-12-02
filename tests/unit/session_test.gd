@@ -120,9 +120,11 @@ func _test_session() -> void:
 	# was picked; a clock restored in spring (from_dict) does not.
 	var bush := Vector3i(30, 6, 30)
 	w.bush_picked[bush] = 1
+	w.tree_fruits[Vector2i(30, 30)] = 3
 	clock.season = Clock.WINTER
 	clock.next_season()
 	_check(clock.season == Clock.SPRING and not w.bush_picked.has(bush), "spring on the session's clock clears the picked bushes")
+	_check(not w.tree_fruits.has(Vector2i(30, 30)), "and the fruit picked off trees")
 	w.bush_picked[bush] = 1
 	clock.from_dict(clock.to_dict())
 	_check(w.bush_picked.has(bush), "a clock restored in spring clears nothing")

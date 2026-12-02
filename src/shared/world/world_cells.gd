@@ -133,10 +133,11 @@ var bush_chunks := {}
 var bush_picked := {}
 var bush_twigs := {}
 ## What has been gathered by hand from standing trees this year, by the trunk's column:
-## branches broken off and seeds picked (how many). Spring clears both (see Gathering);
-## a chunk with any is kept as an edited one.
+## branches broken off, seeds and fruit picked (how many). Spring clears them (see
+## Gathering); a chunk with any is kept as an edited one.
 var tree_twigs := {}
 var tree_seeds := {}
+var tree_fruits := {}
 ## The pieces of wood lying in the woods (Growth.place_piece), by the column of their one
 ## log cell: which piece (Growth.PIECE_LOG, PIECE_FALLEN, PIECE_BROKEN). The generator lays
 ## them, the axe takes them (Felling.fell).
@@ -189,7 +190,7 @@ var unsaved := {}
 const BUSH_MAPS := ["bushes", "bush_picked", "bush_twigs"]
 ## Per-tree records (by the trunk's column, Vector2i), kept and saved with the chunk of
 ## the trunk.
-const TREE_MAPS := ["tree_twigs", "tree_seeds", "tree_pieces"]
+const TREE_MAPS := ["tree_twigs", "tree_seeds", "tree_fruits", "tree_pieces"]
 
 ## While the generator writes cells, edits are not tracked: it works out the shapes
 ## of each chunk itself once the chunks around are final (see WorldGen).
@@ -317,6 +318,7 @@ func remove_chunk(key: Vector2i) -> void:
 		trees.erase(t)
 		tree_twigs.erase(t)
 		tree_seeds.erase(t)
+		tree_fruits.erase(t)
 		tree_pieces.erase(t)
 	tree_chunks.erase(key)
 	for cell: Vector3i in form_chunks.get(key, {}):
@@ -658,6 +660,7 @@ func remove_tree(x: int, z: int) -> void:
 	trees.erase(at)
 	tree_twigs.erase(at)
 	tree_seeds.erase(at)
+	tree_fruits.erase(at)
 	tree_pieces.erase(at)
 	var key := Vector2i(x >> SHIFT, z >> SHIFT)
 	if tree_chunks.has(key):

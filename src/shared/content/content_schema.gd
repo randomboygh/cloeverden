@@ -422,6 +422,11 @@ const SCHEMAS := {
 		"hits": {"type": "int", "min": 1, "default": 4},
 		"twigs": {"type": "int", "min": 0, "default": 0},
 		"seeds": {"type": "int", "min": 0, "default": 0},
+		# Its fruit (a cherry, an apple): picked by hand from the tree while it is ripe (the
+		# seasons of a bush's berries, Bushes.BERRY_AMOUNT), `fruits` of it a year; some fall
+		# when it is felled then. The client draws them on its crown (look.yaml `fruit`).
+		"fruit": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
+		"fruits": {"type": "int", "min": 0, "default": 0},
 		# Nature on its own (ActionsNature): the chance a grown tree's seed takes root near it
 		# in a year, how far (cells), how many columns round the spot must be free of trunks
 		# and the tries to find a spot.

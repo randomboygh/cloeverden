@@ -359,6 +359,7 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Roach | 3 | 0 | 0 | 0.30 | 1.5 | 20.0 | 10 |
 | Prickly pear fruit | 3 | 0 | 0 | 0.10 | 6.0 | 20.0 | 30 |
 | Glowing mushroom | 2 | 0 | 0 | 0.05 | 2.0 | 30.0 | 40 |
+| Cherries | 2 | 0 | 0 | 0.10 | 4.0 | 30.0 | 20 |
 | Peas | 2 | 0 | 0 | 0.02 | never | 30.0 | 100 |
 | Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
 | Rose hip | 2 | 0 | 0 | 0.05 | 5.0 | 30.0 | 40 |

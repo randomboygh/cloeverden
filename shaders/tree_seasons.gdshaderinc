@@ -27,6 +27,9 @@ const vec3 SEASON_SNOW[6] = vec3[](vec3(0.251, 0.329, 0.361), vec3(0.455, 0.533,
 // Blossom (the pictures' rule, spring23): this share of the leaves at full bloom, a cross of flowers in each block of the drawing.
 const float BLOSSOM_SHARE = 0.8;
 const float CROSS_BLOCK = 5.0;
+// A tree's fruit in summer (fruit_part): the clump's drawing in blocks this wide (px), this share of them holding one.
+const float FRUIT_BLOCK = 7.0;
+const float FRUIT_SHARE = 0.35;
 // A clump of a dry crown under its cap of snow (winter23.cap2 'crown'): how much by its normal's up (none under
 // CAP_UP0, all from CAP_UP1), how deep as a part of its module's width (its leaves' columns: CAP_K0..CAP_K1, 0.6 of the
 // pictures' 0.42..0.6: the 3D crown shows the top of every clump on its face, the pictures' bundles hide much of
@@ -171,6 +174,24 @@ bool cross_middle(vec2 p, float own) {
 	vec2 at = block * CROSS_BLOCK + floor(vec2(season_hash(block + own * 71.0 + 3.0),
 		season_hash(block + own * 71.0 + 7.0)) * CROSS_BLOCK);
 	return all(equal(at, floor(p)));
+}
+
+// Which part of a fruit texel `p` of a clump's drawing is: 0 none, 1 its shine (top left), 2 its middle, 3 its shade
+// (bottom right). The drawing in FRUIT_BLOCK-wide blocks, FRUIT_SHARE of them (by the clump's own random) holding a
+// fruit `size` px square at a place of its own: its top left pixel the shine, the pixels past its diagonal the shade.
+int fruit_part(vec2 p, float own, float size) {
+	vec2 block = floor(p / FRUIT_BLOCK);
+	if (season_hash(block + own * 53.0 + 11.0) >= FRUIT_SHARE) {
+		return 0;
+	}
+	vec2 at = block * FRUIT_BLOCK + floor(vec2(season_hash(block + own * 53.0 + 13.0),
+		season_hash(block + own * 53.0 + 17.0)) * (FRUIT_BLOCK - size + 1.0));
+	vec2 d = floor(p) - at;
+	if (d.x < 0.0 || d.y < 0.0 || d.x >= size || d.y >= size) {
+		return 0;
+	}
+	float s = d.x + d.y;
+	return s < 0.5 ? 1 : (s > size - 0.5 ? 3 : 2);
 }
 
 // The depth of a dry crown's cap of snow over column x of a clump's module (px from the column's top), the clump's
