@@ -436,6 +436,33 @@ func _test_currents() -> void:
 			back += 1
 		last = here
 	_check(back == 0 and went > 10, "a river runs one way along it: %d turns back in %d steps" % [back, went])
+	# By a waterfall the river runs down it, not up (it used to take one way for the
+	# whole river from its ends, though a river climbs a mountain and comes down again).
+	# (World 99: its first fall ran up before.)
+	var hills := WorldGen.new(99)
+	var falls := Currents.new(hills)
+	falls.budget_us = 1 << 30
+	var fall: Vector2i = hills.find_place("waterfall", Vector2i.ZERO, 3000)
+	var lay: Dictionary = hills.lay_out(fall.x - 6, fall.y - 6, 13, 13)
+	var down := 0
+	var up := 0
+	for j in 169:
+		if lay.falls[j] != 2 or lay.feature[j] != WorldGen.RIVER:
+			continue
+		var fx: int = fall.x - 6 + j % 13
+		var fz: int = fall.y - 6 + j / 13
+		var fv := falls.at(fx, fz)
+		if fv == Vector2.ZERO:
+			continue
+		var d := fv.normalized() * 6.0
+		var wa: int = hills.lay_out(floori(fx + 0.5 + d.x), floori(fz + 0.5 + d.y), 1, 1).water[0]
+		var wb: int = hills.lay_out(floori(fx + 0.5 - d.x), floori(fz + 0.5 - d.y), 1, 1).water[0]
+		if wa >= 0 and wb >= 0 and wa != wb:
+			if wa < wb:
+				down += 1
+			else:
+				up += 1
+	_check(down > 5 and up * 10 <= down, "a river runs down its falls at %s: %d down, %d up" % [fall, down, up])
 	var far := gen.lay_out(river.x + 200, river.y + 200, 1, 1)
 	_check(far.feature[0] == WorldGen.RIVER or flows.at(river.x + 200, river.y + 200) == Vector2.ZERO, "off a river the water stands")
 	# The current carries a swimmer and a vessel; a raft rows up it slowly, a boat well.

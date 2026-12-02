@@ -26,6 +26,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 	var crags: PackedByteArray = grids[21] if not old_relief else PackedByteArray()
 	var coast: PackedFloat32Array = lay.coast
 	var river: PackedFloat32Array = lay.river
+	var climbs: PackedFloat32Array = lay.climb
 	var lake: PackedFloat32Array = lay.lake
 	var side: PackedFloat32Array = lay.side
 	var seaward: PackedFloat32Array = lay.seaward
@@ -92,6 +93,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 		var rw := 0.6 + (1.6 + 4.4 * mouth) * flowing * wider
 		var wet_bed := flowing > 0.2
 		var climb: float = r[2] * RIVER_CLIMB
+		climbs[j] = climb
 		var level := sea + _river_level(climb) if climb > 0.0 and flowing > 0.0 else sea
 		# Near the coast the river parts into the arms of a delta (see DELTA_REACH):
 		# lines beside the river's middle at the same distance from it, so they leave
