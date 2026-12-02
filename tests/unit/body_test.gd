@@ -16,6 +16,7 @@ func run() -> void:
 	_test_bog()
 	_test_slopes()
 	_test_steps()
+	_test_corner_slide()
 	_test_long_step()
 	_test_seat()
 	_test_wide_trunk()
@@ -226,6 +227,34 @@ func _walk_to_step(height: int, jump: bool) -> Vector3:
 	var p: Vector3 = player.position / WorldData.CELL
 	player.free()
 	return p
+
+
+## A body walking on a slant from each side into the corner of a block two high (aimed through the block's middle and
+## off it by up to a cell either way) slides round it: lined up with its column it undid the step across and stood still.
+func _test_corner_slide() -> void:
+	var w := WorldData.new(6, Vector2i(24, 24))
+	for z in 24:
+		for x in 24:
+			w.set_cell(x, 0, z, Mat.STONE)
+	for y in [1, 2]:
+		w.set_cell(12, y, 12, Mat.STONE)
+	var stuck: Array = []
+	for dir: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+		dir = dir.normalized()
+		for o in range(-10, 11, 2):
+			var start := Vector2(12.5, 12.5) - dir * 6.0 + Vector2(-dir.y, dir.x) * (o / 10.0)
+			var player = PlayerScript.new()
+			player.body.world = w
+			player.position = Vector3(start.x, 1.0, start.y) * WorldData.CELL
+			player.body.on_ground = true
+			player.body.move_input = dir
+			for i in 90:
+				player.step(1.0 / 60.0, false)
+			var p: Vector3 = player.position / WorldData.CELL
+			player.free()
+			if (Vector2(p.x, p.z) - start).length() < 8.0:
+				stuck.append([dir, o])
+	_check(stuck.is_empty(), "walking on a slant into a block's corner slides round it: %s" % [stuck])
 
 
 func _test_steps() -> void:

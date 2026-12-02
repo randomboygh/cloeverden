@@ -47,6 +47,9 @@ const STAND_PROBE := 0.1
 ## Walking into a wall with the middle of the body this close to the middle of a gap of
 ## one cell beside it slides the body sideways into line with the gap.
 const ASSIST := 0.35
+## Walking on a slant with the way across at least this share of the way ahead, a body stopped ahead is not lined
+## up back against the way across (_line_up): it slides round a block's corner, not stands still at it.
+const CROSS_KEEP := 0.25
 ## Walking keeps the feet on the ground up and down slopes by up to this much per step;
 ## a sheer step of a whole cell is not walked up or down.
 const STEP_UP := 0.5

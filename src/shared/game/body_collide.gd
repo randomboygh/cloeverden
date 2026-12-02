@@ -108,12 +108,18 @@ func _try_move(p: Vector3, d: Vector3, reach: float) -> Vector3:
 
 ## The body at `p` stopped moving by `d` along one axis: moved sideways toward the middle
 ## of its column, by as much as `d`, when there the way on is open (a door, a gap of one
-## cell between trunks or blocks); `p` otherwise.
+## cell between trunks or blocks); `p` otherwise. Not back against the way the body goes across (`glide`): walking
+## on a slant into the corner of a block it slides along the block's side round the corner, where pulled back to the
+## middle of its column it undid the other step and stood still at the corner.
 func _line_up(p: Vector3, d: Vector3) -> Vector3:
 	var along_x := d.x != 0.0
 	var side := p.z if along_x else p.x
 	var off := floorf(side) + 0.5 - side
 	if is_zero_approx(off) or absf(off) > ASSIST:
+		return p
+	var across := glide.y if along_x else glide.x
+	var ahead := glide.x if along_x else glide.y
+	if across * off < 0.0 and absf(across) > absf(ahead) * CROSS_KEEP:
 		return p
 	var lined := p + (Vector3(0.0, 0.0, off) if along_x else Vector3(off, 0.0, 0.0))
 	if _collides(lined + d):
