@@ -60,7 +60,7 @@ content/plants/
                         of "Tools" (twice as much as from cord); flax seeds (sometimes from a cut
                         wild one) are sown on a garden bed and grow into sown flax (kind: crop, it is mown with a scythe too)
   monstera/             "Monstera": the broad cut leaves of the undergrowth of jungle and mangrove (kind: custom, biomes)
-  moss/                 "Moss": moss and a bandage from it
+  moss/                 "Moss": moss, a bandage from it and moss ground (the woods' floor in new worlds)
   roasted_acorns/       "Roasted acorns": the acorns of "Oak", baked on a campfire in a pot of "Tools"; its own
                         bundle, so that the oak does not depend on the potter's wheel
   mushrooms/            "Mushrooms": mushrooms and glowing mushrooms, roasted mushrooms at a campfire; here and there on the

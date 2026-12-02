@@ -344,7 +344,8 @@ static func _column(job: Job, x: int, z: int) -> void:
 			rng.seed = hash(Vector3i(x, y, z))
 			job.ng += _crop(grass, x, y, z, beds[Vector3i(x, y, z)], rng)
 			continue
-		if not Mat.can_slope(m):
+		# Stone grows only its moss's carpet (Grass.kinds).
+		if not Mat.can_slope(m) and m != Mat.STONE:
 			continue
 		rng.seed = hash(Vector3i(x, y, z))
 		var mask := WorldData.FULL & ~(shapes[i] & 15)

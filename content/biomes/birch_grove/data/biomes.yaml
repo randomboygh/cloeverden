@@ -24,3 +24,6 @@
   bushes: {plants:rosehip: 0.4, plants:currant: 0.3, plants:shrub: 0.3}
   bush_sparsity: 150
   color: "#8fb45a"
+  tints: {grass: "#5e8640"}
+  moss: plants:moss_ground
+  moss_above: 0.3

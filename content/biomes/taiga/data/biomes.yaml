@@ -18,5 +18,7 @@
   pieces: [0.035, 0.035, 0.03]
   bushes: {plants:blueberry: 0.6, plants:shrub: 0.4}
   bush_sparsity: 140
-  tints: {water: "#56928a"}
+  tints: {grass: "#4a6e44", water: "#56928a"}
   color: "#38614d"
+  moss: plants:moss_ground
+  moss_above: 0.0

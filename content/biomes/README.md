@@ -82,6 +82,8 @@ content/biomes/
   thin by day, thick at dawn and dusk (the client's sky).
 - Grounds of the mods' materials: `ground` instead of `top`, `ground_below` instead of the stone below `stone_below`,
   `ground_above` instead of `clay_as` above `clay_above` (soft references: without the bundle the named ground stays).
+- `moss`, `moss_above`: with the world setting `grounds` 1 (new worlds) the material that lies in patches of the
+  biome's grass where the soil noise is over `moss_above` (the woods: `plants:moss_ground`; a soft reference).
 - Volcanic land (`where: volcanic`, new worlds only): `region_from` — the region noise's level (-1..1) over which the
   land is volcanic (the higher, the rarer); `cones` — the chance a cone stands in a square of the cone grid,
   `cone_rise` and `cone_reach` — its height in levels and its reach in cells (least, most), `crater_share` — the share

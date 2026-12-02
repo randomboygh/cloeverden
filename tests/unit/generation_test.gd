@@ -218,6 +218,7 @@ func _test_mountains() -> void:
 	_test_snowless_desert()
 	_test_hillsides()
 	_test_edges()
+	_test_grounds()
 	# A waterfall: river water beside air over water two levels or more below, the
 	# same whichever order its chunks are made in, and nothing leaks.
 	var fall := gen.find_place("waterfall", near)
@@ -1306,6 +1307,31 @@ func _test_edges() -> void:
 		kept = kept and absi(shares[1].get(b, 0) - shares[0][b]) < 96 * 96 / 10
 	_check(lines[0] > 20 and lines[1] > lines[0] * 3 / 2 and kept,
 		"climate biomes meet in patches with edges 1 (a line of %d before, %d after; shares kept: %s)" % [lines[0], lines[1], kept])
+
+
+## With grounds 1 (new worlds) the grass of the woods has moss in patches, clay lies by fresh
+## water and stone shows on steep wooded mountainsides; with 0 none of it does, and nothing
+## but grass changes.
+func _test_grounds() -> void:
+	var lays := []
+	for on in 2:
+		var gen := WorldGen.new(826736555, 48, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1,
+			"mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": 1,
+			"edges": 1, "grounds": on}, false)
+		lays.append(gen.lay_out(-800, -800, 200, 200, 8))
+	var moss := Mat.index("plants:moss_ground")
+	var bank := Mat.of_role("bank", -1)
+	var got := {}
+	var only_grass := true
+	for j in 200 * 200:
+		var was: int = lays[0].tops[j]
+		var now: int = lays[1].tops[j]
+		if was == now:
+			continue
+		only_grass = only_grass and was == Mat.GRASS
+		got[now] = got.get(now, 0) + 1
+	_check(moss >= 0 and got.get(moss, 0) > 100 and got.get(bank, 0) > 20 and got.get(Mat.STONE, 0) > 0 and only_grass,
+		"grounds 1 lays moss in the woods, clay by fresh water, stone on steep slopes, only over grass (%s)" % [got])
 
 
 ## The demo world (content/core/demo_world.yaml, DemoLand and its parts) built whole over the
