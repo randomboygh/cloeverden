@@ -11,6 +11,7 @@
 # the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
 - id: forest
   title: "[biomes.biomes.forest]"
+  boulders: 0.12
   zone: temperate
   moisture: [0.7, 1.0]
   trees: {plants:oak: 0.5, plants:linden: 0.14, plants:maple: 0.14, plants:spruce: 0.1, plants:rowan: 0.04, plants:bird_cherry: 0.04, plants:deadwood: 0.04}

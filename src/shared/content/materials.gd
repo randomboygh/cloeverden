@@ -24,7 +24,7 @@ const KNOWN := {
 ## fills.
 const ROLES := {
 	"beach": "BEACH", "bank": "BANK", "scree": "SCREE", "snow": "SNOW", "peat": "PEAT", "salt": "SALT", "ice": "ICE", "ore": "ORE", "trunk": "LOG", "crown": "LEAVES",
-	"bed": "BED", "bed_wet": "BED_WET", "mycelium": "MYCELIUM", "moss": "MOSS_GROUND",
+	"bed": "BED", "bed_wet": "BED_WET", "mycelium": "MYCELIUM", "moss": "MOSS_GROUND", "boulder": "BOULDER",
 }
 ## Bits of `shader_bits`, one word per material for world.gdshader: the priority at a
 ## boundary (low 4 bits), DRAINS (no puddles), and the kind of patches on open ground
@@ -66,6 +66,8 @@ static var BED_WET := -1
 static var MYCELIUM := -1
 ## A carpet of moss on the ground of the woods: a dense low carpet grows on it (Grass.kinds).
 static var MOSS_GROUND := -1
+## The stone of the boulders lying about the land (LandLayout._boulders); stone where no mod has one.
+static var BOULDER := -1
 static var COUNT := 0
 ## What each material becomes mown (its `mow`, an index), -1 for none (Tools.mown).
 static var mow_to: PackedInt32Array = []
@@ -171,6 +173,7 @@ static func refresh() -> void:
 	BED_WET = -1
 	MYCELIUM = -1
 	MOSS_GROUND = -1
+	BOULDER = -1
 	ORES = []
 	ORE_SUMS = []
 	for i in COUNT:
@@ -196,6 +199,7 @@ static func refresh() -> void:
 			BED_WET = i if role == "bed_wet" else BED_WET
 			MYCELIUM = i if role == "mycelium" else MYCELIUM
 			MOSS_GROUND = i if role == "moss" else MOSS_GROUND
+			BOULDER = i if role == "boulder" else BOULDER
 
 
 ## The ore of the vein a share `pick` (0..1) of the way through the ores' `veins`, or

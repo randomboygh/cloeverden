@@ -13,6 +13,7 @@
 # scree show through the grass (stone_below, clay_as: scree), and low junipers grow on it ("Plants", soft).
 - id: plateau
   title: "[biomes.biomes.plateau]"
+  boulders: 0.15
   where: plateau
   stone_below: -0.45
   clay_above: 0.4

@@ -12,6 +12,7 @@
 # Desert: dunes of sand; in new worlds (the setting landscape 1) an oasis by its lakes and rivers (by_water).
 - id: desert
   title: "[biomes.biomes.desert]"
+  boulders: 0.04
   zone: hot
   warmth: [0.66, 1.0]
   moisture: [0.0, 0.56]

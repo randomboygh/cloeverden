@@ -24,7 +24,7 @@ func _window(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 		a.resize(count)
 		lay[k] = a
 	lay.water.fill(-1)
-	for k: String in ["tops", "flags", "biome", "frost", "kind", "feature", "falls", "adit", "pit", "cut", "descent", "pile", "grotto", "vault"]:
+	for k: String in ["tops", "flags", "biome", "frost", "kind", "feature", "falls", "adit", "pit", "cut", "descent", "pile", "grotto", "vault", "rock"]:
 		var a := PackedByteArray()
 		a.resize(count)
 		lay[k] = a

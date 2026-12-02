@@ -14,6 +14,7 @@
 # of "Plants", references are soft.
 - id: floodplain
   title: "[biomes.biomes.floodplain]"
+  boulders: 0.02
   zone: temperate
   warmth: [0.36, 0.64]
   moisture: [0.78, 1.0]

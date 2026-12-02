@@ -1,0 +1,38 @@
+# Pebbles lying on the ground (kind: custom, fields as for the plants of the "Plants" mod,
+# content/plants/grass/data/plants.yaml): picked up by hand, a stone each and now and then a
+# flint, the start of the stone tools before any pickaxe (plan: the first day). A few in the
+# grass, more on bare ground (sand, stone, scree), and by the water flint among them.
+# Three of a kind of picture (sprites/plants/pebbles.png, tools/art/stones/pebbles.py).
+- id: pebbles
+  kind: custom
+  title: "[resources.plants.pebbles]"
+  sprite: pebbles
+  frames: 3
+  sway: 0
+  pick: true
+  grows: meadow
+  cover: 0.008
+  gives: {stone: 1}
+  finds: {flint: 0.1}
+- id: pebbles_bare
+  kind: custom
+  title: "[resources.plants.pebbles]"
+  sprite: pebbles
+  frames: 3
+  sway: 0
+  pick: true
+  grows: bare
+  cover: 0.03
+  gives: {stone: 1}
+  finds: {flint: 0.15}
+- id: flint_pebbles
+  kind: custom
+  title: "[resources.plants.pebbles]"
+  sprite: pebbles
+  frames: 3
+  sway: 0
+  pick: true
+  grows: bank
+  cover: 0.04
+  gives: {stone: 1}
+  finds: {flint: 0.5}

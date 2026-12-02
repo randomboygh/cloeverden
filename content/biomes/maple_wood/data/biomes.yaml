@@ -14,6 +14,7 @@
 # of "Plants", references are soft.
 - id: maple_wood
   title: "[biomes.biomes.maple_wood]"
+  boulders: 0.1
   zone: temperate
   warmth: [0.46, 0.6]
   moisture: [0.6, 0.78]

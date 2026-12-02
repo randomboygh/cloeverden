@@ -14,6 +14,7 @@
 # it, stone).
 - id: glacier
   title: "[biomes.biomes.glacier]"
+  boulders: 0.08
   where: glacier
   zone: mountain
   warmth: [0.0, 0.3]

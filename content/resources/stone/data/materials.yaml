@@ -19,3 +19,23 @@
   bonus_chance: 0.2
   step: step_stone
   hit: dig
+# Boulder: the weathered stone of the boulders lying about the land (role: boulder, world setting
+# boulders 1, LandLayout._boulders): rounder than the rock it broke from, broken up with a pickaxe
+# into stone and now and then flint. Moss and lichen grow on its top as on stone (ground: rock).
+- id: boulder
+  title: "[resources.materials.boulder]"
+  role: boulder
+  # Lies in slopes, so a boulder of a few cells reads as a dome, not a box.
+  slope: true
+  edge: round
+  edge_size: 0.4
+  corners: round
+  priority: 1
+  ground: rock
+  item: stone
+  hardness: 2
+  toughness: 3
+  bonus: flint
+  bonus_chance: 0.25
+  step: step_stone
+  hit: hit_stone

@@ -13,6 +13,7 @@
 # sparse larches, bilberry and creeping pine. Species and bushes are bundles of "Plants", references are soft.
 - id: stony_tundra
   title: "[biomes.biomes.stony_tundra]"
+  boulders: 0.45
   zone: polar
   warmth: [0.07, 0.2]
   moisture: [0.0, 0.5]

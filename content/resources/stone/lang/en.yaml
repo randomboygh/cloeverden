@@ -10,3 +10,5 @@
 
 # content/resources/stone/data/materials.yaml
 "[resources.materials.scree]": "Scree"
+"[resources.materials.boulder]": "Boulder"
+"[resources.plants.pebbles]": "Pebbles"

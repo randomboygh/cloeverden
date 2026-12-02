@@ -7,6 +7,12 @@ extends RefCounted
 
 
 const SHOTS := {
+	"b-tundra": {"time": 0.42, "season": 1, "at": [4459, 2242], "world": [826736555, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1, "mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": 1, "edges": 1, "grounds": 1, "boulders": 1}]},
+	"b-tundra-bare": {"time": 0.42, "season": 1, "at": [4459, 2242], "hide": ["chunks: grass"], "world": [826736555, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1, "mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": 1, "edges": 1, "grounds": 1, "boulders": 1}]},
+	"b-alpine": {"time": 0.42, "season": 1, "at": [92, -64], "world": [826736555, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1, "mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": 1, "edges": 1, "grounds": 1, "boulders": 1}]},
+	"b-alpine-bare": {"time": 0.42, "season": 1, "at": [92, -64], "hide": ["chunks: grass"], "world": [826736555, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1, "mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": 1, "edges": 1, "grounds": 1, "boulders": 1}]},
+	"b-desert": {"time": 0.42, "season": 1, "at": [-1923, -1861], "world": [826736555, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1, "mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": 1, "edges": 1, "grounds": 1, "boulders": 1}]},
+	"b-desert-bare": {"time": 0.42, "season": 1, "at": [-1923, -1861], "hide": ["chunks: grass"], "world": [826736555, {"biomes": 1, "cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1, "mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1, "slopes": 1, "water": 1, "hillsides": 1, "edges": 1, "grounds": 1, "boulders": 1}]},
 	"day": {"time": 0.45, "season": 1},
 	# Small effects of the air (AirEffects): the air trembling over a fire and over hot
 	# ground at noon, drops on the screen in a downpour, breath in a frost, the sun's

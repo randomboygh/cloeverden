@@ -14,6 +14,7 @@
 # sparse larches, bilberry, junipers and bushes; in new worlds stone and scree show through.
 - id: alpine_meadow
   title: "[biomes.biomes.alpine_meadow]"
+  boulders: 0.35
   where: alpine
   zone: mountain
   warmth: [0.22, 0.8]

@@ -16,6 +16,7 @@
 # basalt is stone and the craters are dry.
 - id: volcanic
   title: "[biomes.biomes.volcanic]"
+  boulders: 0.1
   where: volcanic
   zone: mountain
   ground: resources:basalt

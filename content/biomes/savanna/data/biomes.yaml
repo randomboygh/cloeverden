@@ -13,6 +13,7 @@
 # here and there reddish clay shows through; dog rose and bushes. Acacia is a bundle of "Plants", the reference is soft.
 - id: savanna
   title: "[biomes.biomes.savanna]"
+  boulders: 0.06
   zone: hot
   warmth: [0.76, 1.0]
   moisture: [0.56, 0.68]

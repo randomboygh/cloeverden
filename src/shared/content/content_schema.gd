@@ -33,7 +33,7 @@ const SCHEMAS := {
 		# (2026-11-20); the fields stay so that the mods' data that has them still loads.
 		"edge": {"type": "enum", "values": ["sharp", "round", "bevel"], "default": "sharp"},
 		"edge_size": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
-		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss"], "default": "none"},
+		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss", "boulder"], "default": "none"},
 		# An ore's share of the veins in the rock, against the other ores' (role ore).
 		"veins": {"type": "float", "min": 0.0, "default": 1.0},
 		"priority": {"type": "int", "min": 0, "max": 15, "default": 0},
@@ -548,6 +548,9 @@ const SCHEMAS := {
 		# the soil noise is above `moss_above` (moss on a wood's floor; "" none; soft).
 		"moss": {"type": "ref:materials", "soft": true, "default": "", "rel": "spawns"},
 		"moss_above": {"type": "float", "min": -1.0, "max": 1.0, "default": 1.0},
+		# With the setting boulders 1: the chance of a boulder in each square of LandLayout.BOULDER_GRID
+		# columns of the biome (0 none).
+		"boulders": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# Volcanic land (where: volcanic; the setting landscape 1, LandLayout._volcanic): land
 		# where the region noise is over `region_from` (-1..1; the higher, the rarer); in a grid
 		# cell of CONE_GRID cells of it a cone stands with the chance `cones`, `cone_rise` levels

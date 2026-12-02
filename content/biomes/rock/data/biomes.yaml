@@ -11,6 +11,7 @@
 # the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
 - id: rock
   title: "[biomes.biomes.rock]"
+  boulders: 0.3
   where: rock
   top: stone
   color: "#8f8f8f"

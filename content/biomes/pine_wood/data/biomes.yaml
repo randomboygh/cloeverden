@@ -13,6 +13,7 @@
 # birch, blueberry beneath them; stone shows through the poor soil.
 - id: pine_wood
   title: "[biomes.biomes.pine_wood]"
+  boulders: 0.15
   zone: north
   warmth: [0.3, 0.46]
   moisture: [0.28, 0.52]

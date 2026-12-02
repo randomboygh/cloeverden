@@ -224,3 +224,59 @@ func _hillsides(lay: Dictionary) -> void:
 					changed = true
 		if not changed:
 			break
+
+
+## With the setting boulders 1: boulders of stone lying about the land, as `rock` of each
+## column (the cells of boulder stone on its ground, 0 none). One may lie in each square of
+## BOULDER_GRID columns (squares all over the world, so windows agree), at a place by chance
+## BOULDER_EDGE or more columns inside it, of a size of BOULDER_SIZES by chance; a column is as
+## high as the boulder's dome over it (a little ragged), with the chance of its own biome's
+## `boulders`, on its own ground: all a column's say comes from the column and its square, so
+## the chunks round agree. None on water or by it, on sheer ground, mires, cave mouths or mesas.
+func _boulders(lay: Dictionary) -> void:
+	if settings.get("boulders", 0) < 1 or lay.step != 1:
+		return
+	var heights: PackedInt32Array = lay.heights
+	var water: PackedInt32Array = lay.water
+	var flags: PackedByteArray = lay.flags
+	var biome: PackedByteArray = lay.biome
+	var adit: PackedByteArray = lay.adit
+	var pit: PackedByteArray = lay.pit
+	var rock: PackedByteArray = lay.rock
+	var w: int = lay.w
+	var h: int = lay.h
+	var x0: int = lay.x0
+	var z0: int = lay.z0
+	var room := BOULDER_GRID - 2 * BOULDER_EDGE
+	for lz in range(1, h - 1):
+		for lx in range(1, w - 1):
+			var j := lz * w + lx
+			var b: int = biome[j]
+			if b == Biomes.NONE or Biomes.of(b).get("boulders", 0.0) <= 0.0:
+				continue
+			if flags[j] & (SHEER_TOP | ENTRANCE | MIRE | MARSH | STRATA) or adit[j] != 0 or pit[j] != 0:
+				continue
+			var x := x0 + lx
+			var z := z0 + lz
+			var gx := floori(x / float(BOULDER_GRID))
+			var gz := floori(z / float(BOULDER_GRID))
+			if _chance(gx, gz, 61) >= Biomes.of(b).boulders:
+				continue
+			var site := Vector2(gx * BOULDER_GRID + BOULDER_EDGE + _hash(gx, gz, 62) % room,
+				gz * BOULDER_GRID + BOULDER_EDGE + _hash(gx, gz, 63) % room)
+			var size: Array = BOULDER_SIZES[_hash(gx, gz, 64) % BOULDER_SIZES.size()]
+			var r: float = size[0]
+			var d := Vector2(x, z).distance_to(site) + _chance(x, z, 65) * 0.45
+			if d > r:
+				continue
+			var dry := true
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					if water[j + dz * w + dx] >= 0:
+						dry = false
+			if not dry:
+				continue
+			var k := d / r
+			var most := mini(size[1], size_y - 4 - heights[j])
+			if most >= 1:
+				rock[j] = clampi(roundi(size[1] * sqrt(1.0 - k * k) + 0.25), 1, most)

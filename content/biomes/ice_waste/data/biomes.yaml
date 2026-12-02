@@ -13,6 +13,7 @@
 # "Resources: Snow", without it stone), cliffs show through it; no trees, no bushes.
 - id: ice_waste
   title: "[biomes.biomes.ice_waste]"
+  boulders: 0.05
   zone: polar
   warmth: [0.0, 0.07]
   top: snow

@@ -11,6 +11,7 @@
 # the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
 - id: tundra
   title: "[biomes.biomes.tundra]"
+  boulders: 0.2
   zone: polar
   warmth: [0.0, 0.2]
   stone_below: -0.35

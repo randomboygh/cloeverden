@@ -10,3 +10,5 @@
 
 # content/resources/stone/data/materials.yaml
 "[resources.materials.scree]": "Осыпь"
+"[resources.materials.boulder]": "Валун"
+"[resources.plants.pebbles]": "Камешки"

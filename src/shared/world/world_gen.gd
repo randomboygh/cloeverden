@@ -449,6 +449,7 @@ func _terrain_step(job: Job, row: int) -> void:
 			_fill_pits(job.lay)
 			_banks(job.lay)
 			_hillsides(job.lay)
+			_boulders(job.lay)
 		return
 	row -= WINDOW
 	if row == 0:
@@ -518,6 +519,8 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 	var adit: PackedByteArray = lay.adit
 	var pit: PackedByteArray = lay.pit
 	var shape: PackedByteArray = lay.grids[3]
+	var rock: PackedByteArray = lay.rock
+	var boulder := Mat.BOULDER if Mat.BOULDER >= 0 else Mat.STONE
 	var bands := PackedInt32Array([Mat.STONE, bank, beach, bank, Mat.STONE])
 	var ore_t := _byte(0.55)
 	var ore_top_t := _byte(0.7)
@@ -566,6 +569,14 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 				cells[col + y * layer] = bands[((y + wob) >> 1) % bands.size()]
 		cells[i] = _vein(x_first + lx, height, z) if rocky and want and ores[(height >> 1) * CHUNK + lx] > ore_top_t else top
 		natural[i] = WorldData.WILD | WorldData.SHEER if flags[j] & SHEER_TOP else WorldData.WILD
+		# A boulder lying on the ground (_boulders), not where a way down is cut.
+		var solid_top := height
+		if rock[j] > 0 and wt < 0 and lay.descent[j] == 0 and lay.grotto[j] == 0 and lay.pile[j] == 0:
+			for k in rock[j]:
+				i += layer
+				cells[i] = boulder
+				natural[i] = WorldData.WILD
+			solid_top += rock[j]
 		var y := height + 1
 		var wet := WorldData.WILD | (WorldData.BOG if flags[j] & MIRE else (WorldData.SWAMP if flags[j] & MARSH else 0))
 		if lay.feature[j] == OCEAN:
@@ -577,11 +588,11 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 			cells[i] = Mat.WATER
 			natural[i] = wet
 			y += 1
-		for yy in range(maxi(height, wt) + 1, sy):
+		for yy in range(maxi(solid_top, wt) + 1, sy):
 			i += layer
 			cells[i] = Mat.AIR
 			natural[i] = WorldData.WILD
-		var air_bits := all & ~((1 << (maxi(height, wt) + 1)) - 1)
+		var air_bits := all & ~((1 << (maxi(solid_top, wt) + 1)) - 1)
 		water_cols[col] = ((1 << (wt + 1)) - 1) & ~((1 << (height + 1)) - 1) if wt > height else 0
 		# Caves stay three cells under dry land away from any water, so they never
 		# leak, and are bigger under a cave mouth. The mouth itself is a gallery cut
@@ -865,7 +876,19 @@ func _ground_takes(lay: Dictionary, j: int) -> bool:
 	var b: int = lay.biome[j]
 	return (tops[j] == Mat.GRASS or tops[j] in Biomes.tree_grounds(b, grounds)) and lay.water[j] < 0 \
 			and lay.flags[j] & (SHEER_TOP | ENTRANCE) == 0 and lay.heights[j] < size_y - 8 and lay.descent[j] <= 0 \
-			and not _open_grotto(lay, j)
+			and not _open_grotto(lay, j) and not _by_boulder(lay, j)
+
+
+## Whether a boulder (_boulders) lies on column `j` of the layout or a column round it.
+static func _by_boulder(lay: Dictionary, j: int) -> bool:
+	var rock: PackedByteArray = lay.rock
+	var w: int = lay.w
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := j + dz * w + dx
+			if k >= 0 and k < rock.size() and rock[k] > 0:
+				return true
+	return false
 
 
 ## Whether the ground a log or a fallen trunk of `kind` at `site` lies on is all at
@@ -944,7 +967,7 @@ func _tree_at(lay: Dictionary, lx: int, lz: int) -> int:
 	var flags: PackedByteArray = lay.flags
 	var b: int = lay.biome[j]
 	if (tops[j] != Mat.GRASS and not tops[j] in Biomes.tree_grounds(b, grounds)) or water[j] >= 0 or flags[j] & (SHEER_TOP | ENTRANCE) or lay.heights[j] >= size_y - 8 \
-			or lay.descent[j] > 0 or _open_grotto(lay, j):
+			or lay.descent[j] > 0 or _open_grotto(lay, j) or _by_boulder(lay, j):
 		return -1
 	var chance := Biomes.tree_chance(b)
 	var grids: Array = lay.grids

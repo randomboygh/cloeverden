@@ -13,6 +13,7 @@
 # of dog rose; no firewood to be found here.
 - id: steppe
   title: "[biomes.biomes.steppe]"
+  boulders: 0.05
   zone: steppe
   warmth: [0.54, 0.76]
   moisture: [0.0, 0.42]

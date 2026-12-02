@@ -18,7 +18,7 @@ static func picture(name: String) -> Image:
 	if not name in ["grass", "dirt", "stone", "sand", "water", "log", "leaves", "planks", "clay", "copper_ore", "tin_ore", "iron_ore", "scree", "brick", "snow", "peat", "salt", "ice",
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
-			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground"]:
+			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "boulder"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -105,6 +105,14 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			if kind == 1 and py > 3:
 				tone *= 0.88
 			return _vary(Color(0.78, 0.82, 0.88) * tone, rng, 0.02)
+		"boulder":
+			# A weathered granite boulder: a warm grey, speckled light and dark, no strata;
+			# its top a shade lighter where the sun bleaches it.
+			var r := rng.randf()
+			var tone := 0.8 if r < 0.08 else (1.12 if r > 0.93 else (0.94 if r < 0.3 else 1.0))
+			if kind == 0:
+				tone *= 1.05
+			return _vary(Color(0.55, 0.54, 0.52) * tone, rng, 0.03)
 		"moss_ground":
 			# The deep green of a wood's moss under its carpet (Grass.CARPET), each texel a
 			# little lighter or darker; the sides show it over earth.

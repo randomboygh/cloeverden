@@ -14,6 +14,7 @@
 # references are soft.
 - id: birch_grove
   title: "[biomes.biomes.birch_grove]"
+  boulders: 0.1
   zone: temperate
   warmth: [0.38, 0.56]
   moisture: [0.52, 0.7]

@@ -14,6 +14,7 @@
 # "Resources: Stone", stone without it; in old worlds an oasis by its water never lies.
 - id: rocky_desert
   title: "[biomes.biomes.rocky_desert]"
+  boulders: 0.3
   zone: hot
   warmth: [0.66, 0.86]
   moisture: [0.53, 0.56]

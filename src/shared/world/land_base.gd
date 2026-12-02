@@ -63,16 +63,17 @@ const CANYON := 4
 ## out of a hillside a level over its two opposite neighbours (see _hillsides); edges: 0 as
 ## before, 1 two climate biomes meet in a band of patches, not on a line (see EDGE_FRAY); grounds: 0
 ## as before, 1 the ground follows the biome more (moss in woods, clay by fresh water, stone on steep
-## mountainsides, see _cover_row). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
-## shores, hillsides, edges and grounds 0, what worlds
+## mountainsides, see _cover_row); boulders: 0 as before, 1 boulders of stone lie about the land (see
+## _boulders). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
+## shores, hillsides, edges, grounds and boulders 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, the others 1.
 const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 1, "relief": 0,
 	"climate": 0, "cave_shape": 0, "landscape": 0, "slopes": 0, "shores": 0,
-	"hillsides": 0, "edges": 0, "grounds": 0}
+	"hillsides": 0, "edges": 0, "grounds": 0, "boulders": 0}
 ## Every world setting, in the order the saves and the menus list them.
 const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
-	"landscape", "slopes", "shores", "hillsides", "edges", "grounds"]
+	"landscape", "slopes", "shores", "hillsides", "edges", "grounds", "boulders"]
 const SIZE_SCALE := [0.4, 1.0, 2.2]
 const WATER_SHARE := [0.25, 0.4, 0.58]
 ## Where the mountain noise starts and ends raising mountains.
@@ -145,6 +146,13 @@ const CLAY_FRAY := 3.0
 const CLAY_SOIL := 0.1
 const STEEP_STONE := 0.15
 const STEEP_ROCK := 0.4
+## With the setting boulders 1: one boulder may lie in each BOULDER_GRID square of columns, with
+## its biome's `boulders` chance, at a place BOULDER_EDGE or more columns inside the square; its
+## size (BOULDER_SIZES: the radius in columns and the height in cells at its middle) by chance, no
+## boulder on water, sheer ground, a cave mouth or ground a level off the place's.
+const BOULDER_GRID := 9
+const BOULDER_EDGE := 2
+const BOULDER_SIZES := [[0.8, 1], [1.4, 1], [1.9, 2], [2.6, 2]]
 ## How many times _hillsides goes over a window lowering the columns that stick out.
 const HILLSIDE_ROUNDS := 4
 ## A cave mouth opens sideways where its ground drops by WALL cells or more within

@@ -15,6 +15,7 @@
 # are bundles of "Plants", references are soft.
 - id: jungle
   title: "[biomes.biomes.jungle]"
+  boulders: 0.04
   zone: tropic
   warmth: [0.74, 1.0]
   moisture: [0.7, 1.0]

@@ -13,6 +13,7 @@
 # and oaks, a rare pine; dog rose. Species and bushes are bundles of "Plants", references are soft.
 - id: forest_steppe
   title: "[biomes.biomes.forest_steppe]"
+  boulders: 0.08
   zone: steppe
   warmth: [0.54, 0.66]
   moisture: [0.42, 0.52]

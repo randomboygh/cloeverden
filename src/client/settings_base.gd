@@ -224,6 +224,9 @@ const DEFAULTS := {
 	# New worlds have grounds that follow the biome more: moss in woods, clay by fresh water,
 	# stone on steep mountainsides (WorldGen grounds 1); worlds made before keep theirs (0).
 	"world_grounds": 1,
+	# New worlds have boulders of stone lying about (WorldGen boulders 1); worlds made before
+	# keep theirs (0).
+	"world_boulders": 1,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
 	"world_decay": 1,
 	# Saved once the curved slopes became the default for new worlds, so a pick of the
@@ -505,7 +508,7 @@ func world_mods() -> Array:
 
 
 ## The world settings for WorldGen: size, water, mountains, rivers, biomes, caves, relief,
-## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds.
+## climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, boulders.
 func world_options() -> Dictionary:
 	var out := {}
 	for k in LandLayout.SETTING_KEYS:
