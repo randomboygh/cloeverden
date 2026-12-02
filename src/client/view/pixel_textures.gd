@@ -21,6 +21,9 @@ const TUFT := 8
 const PLANT_W := 8
 const PLANT_H := 24
 const PLANTS := 34
+## The flowers of spring and of autumn (season_flowers), four of each after the mods' plants; summer's are the
+## engine's own (Grass.FLOWER).
+const SEASON_FLOWERS := 8
 ## Leaf cluster cards of trees: every card is CLUMP px square, the bunch of leaves in it
 ## one of CLUMP_SIZES across. The texture has a row per size of broad-leaf bunch, then a
 ## row per size of needle sprig (from NEEDLE_ROW), then bare branches (BRANCH_ROW).
@@ -198,7 +201,7 @@ static func tint(m: int) -> Color:
 ## A row under them all (PLANT_H) tells grass.gdshader how each column of a custom plant
 ## that `looks` some other way at times changes, or comes up only after rain (see looks_texel).
 static func build_plants() -> ImageTexture:
-	var img := Image.create_empty(PLANT_W * (PLANTS + Plants.custom_frames()), PLANT_H + 1, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(PLANT_W * (PLANTS + Plants.custom_frames() + SEASON_FLOWERS), PLANT_H + 1, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	# The mods' own plants after the engine's (Plants.CUSTOM, Grass.CUSTOM): each a
 	# row of frames of its picture, blank where the picture is missing or of another
@@ -364,7 +367,121 @@ static func build_plants() -> ImageTexture:
 				if h == 2:
 					_plant_px(img, row + v, x, 0, pile[0])
 				_plant_px(img, row + v, x, h - 1, pile[rng.randi_range(1, 3)])
+	season_flowers(img, PLANTS + Plants.custom_frames())
 	return ImageTexture.create_from_image(img)
+
+
+## The flowers of spring and of autumn from column `first` (grass.gdshader picks the season's by Sky.flower_season):
+## spring's low and early, snowdrops, crocuses, cowslips and blue squills; autumn's asters, goldenrod, heather and
+## yarrow. Their own numbers, so the plants before them keep theirs.
+static func season_flowers(img: Image, first: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var stem := Color(0.27, 0.46, 0.2)
+	var stem_dark := Color(0.2, 0.36, 0.16)
+	var leaf := Color(0.33, 0.55, 0.24)
+	# Snowdrops: a stem bent over at the top, a white bell hanging from it, a leaf by it.
+	var c := first
+	for f in 3:
+		var x: int = [1, 4, 6][f]
+		var h := rng.randi_range(3, 5)
+		for i in h:
+			_plant_px(img, c, x, i, stem if i % 2 == 0 else stem_dark)
+		_plant_px(img, c, x + 1 - 2 * (f % 2), h - 2, leaf)
+		var bx := x + (1 if f % 2 == 0 else -1)
+		_plant_px(img, c, bx, h, stem_dark)
+		_plant_px(img, c, bx, h - 1, Color(0.97, 0.97, 0.95))
+		_plant_px(img, c, bx, h - 2, Color(0.84, 0.87, 0.84))
+	# Crocuses: a short stem, a cup of petals (violet, white) open at the top, a yellow heart.
+	c += 1
+	for f in 2:
+		var x: int = [0, 4][f] + rng.randi_range(0, 1)
+		var h := rng.randi_range(1, 2)
+		var petal := Color(0.6, 0.42, 0.86) if f == 0 else Color(0.94, 0.92, 0.97)
+		for i in h:
+			_plant_px(img, c, x + 1, i, stem)
+		_plant_px(img, c, x + 2 * f, 0, leaf)
+		for i in 3:
+			_plant_px(img, c, x, h + i, petal.darkened(0.15) if i < 2 else petal)
+			_plant_px(img, c, x + 2, h + i, petal.darkened(0.25) if i < 2 else petal.darkened(0.1))
+		_plant_px(img, c, x + 1, h, petal.darkened(0.1))
+		_plant_px(img, c, x + 1, h + 1, Color(0.96, 0.78, 0.2))
+	# Cowslips: a taller stem with a nodding bunch of yellow bells, leaves at the foot.
+	c += 1
+	for f in 2:
+		var x: int = [2, 5][f]
+		var h := rng.randi_range(5, 6)
+		for i in h:
+			_plant_px(img, c, x, i, stem if i % 2 == 0 else stem_dark)
+		_plant_px(img, c, x - 1, 0, leaf)
+		_plant_px(img, c, x + 1, 0, leaf)
+		var yel := Color(0.98, 0.84, 0.3)
+		_plant_px(img, c, x - 1, h, yel.darkened(0.12))
+		_plant_px(img, c, x, h, yel.darkened(0.2))
+		_plant_px(img, c, x + 1, h, yel)
+		_plant_px(img, c, x, h + 1, yel.lightened(0.15))
+		_plant_px(img, c, x - 1, h - 1, yel.darkened(0.25))
+	# Blue squills: little deep blue stars on short stems, close together.
+	c += 1
+	var blue := Color(0.3, 0.42, 0.9)
+	for f in 4:
+		var x: int = [1, 3, 5, 6][f]
+		var h := rng.randi_range(2, 4)
+		for i in h:
+			_plant_px(img, c, x, i, stem)
+		_plant_px(img, c, x, h, blue)
+		_plant_px(img, c, x, h + 1, blue.lightened(0.25) if f % 2 == 0 else blue.darkened(0.1))
+	# Asters: lilac heads with a yellow heart on branching stems.
+	c += 1
+	var lilac := Color(0.7, 0.56, 0.9)
+	for f in 3:
+		var x: int = [1, 4, 6][f]
+		var h := rng.randi_range(5, 8)
+		for i in h:
+			_plant_px(img, c, x, i, stem if i % 2 == 0 else stem_dark)
+		_plant_px(img, c, x + (1 if f == 0 else -1), h / 2, leaf)
+		_plant_px(img, c, x - 1, h, lilac.darkened(0.15))
+		_plant_px(img, c, x + 1, h, lilac)
+		_plant_px(img, c, x, h - 1, lilac.darkened(0.25))
+		_plant_px(img, c, x, h + 1, lilac.lightened(0.15))
+		_plant_px(img, c, x, h, Color(0.95, 0.78, 0.25))
+	# Goldenrod: a tall stem with a plume of yellow along its top, leaning over.
+	c += 1
+	var gold := Color(0.93, 0.76, 0.18)
+	for f in 2:
+		var x: int = [2, 5][f]
+		var h := rng.randi_range(8, 10)
+		for i in h:
+			_plant_px(img, c, x, i, stem if i % 3 != 2 else stem_dark)
+		_plant_px(img, c, x - 1, h / 3, leaf)
+		_plant_px(img, c, x + 1, h / 2, leaf)
+		for i in 5:
+			_plant_px(img, c, x + (1 if i >= 3 else 0), h - 2 + i, gold if i % 2 == 0 else gold.darkened(0.15))
+			if i < 3:
+				_plant_px(img, c, x + 1, h - 2 + i, gold.lightened(0.15) if i % 2 == 1 else gold.darkened(0.2))
+	# Heather: a low bush of dark twigs, each a spike of tiny pink-purple bells up its top.
+	c += 1
+	var twig := Color(0.24, 0.3, 0.16)
+	for f in 4:
+		var x: int = [1, 3, 4, 6][f]
+		var h := rng.randi_range(3, 6) - (1 if f == 3 else 0)
+		for i in h:
+			_plant_px(img, c, x, i, twig if i < h - 3 else Color(0.84, 0.5, 0.74) if (i + f) % 2 == 0 else Color(0.64, 0.36, 0.6))
+		_plant_px(img, c, x + (1 if f % 2 == 0 else -1), h - 2, Color(0.74, 0.42, 0.68))
+		_plant_px(img, c, x + (1 if f % 2 == 0 else -1), 0, twig)
+	# Yarrow: a flat white umbel on a tall stem with a leaf or two.
+	c += 1
+	var white := Color(0.93, 0.92, 0.84)
+	for f in 2:
+		var x: int = [2, 5][f]
+		var h := rng.randi_range(6, 8)
+		for i in h:
+			_plant_px(img, c, x, i, stem if i % 2 == 0 else stem_dark)
+		_plant_px(img, c, x - 1, 2, leaf)
+		_plant_px(img, c, x + 1, 3, leaf)
+		for k in range(-1, 2):
+			_plant_px(img, c, x + k, h, white.darkened(0.12) if k != 0 else white)
+			_plant_px(img, c, x + k, h + 1, white if k != 1 else white.darkened(0.08))
 
 
 ## The tall grass looks (Grass.TALL..TALL + 3), masks like the tufts (red the height,
