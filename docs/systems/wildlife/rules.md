@@ -22,7 +22,9 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   without a screen the circle `NEAR`; `look_from` is called by the session every `Session.LOOK_EVERY` 0.1 s) walks by steps once
   per 0.1 s (`FAR_STEP`), once per 0.4 s (`OUT_STEP`) when it is farther than `OUT_MARGIN` 6 units past every screen
   (`out`), at most `FAR_MOST` 16 such steps an update (after a long frame all are due at once; the next update
-  starts where this one stopped, and a step is at most `LONGEST_STEP` 0.5 s long), and thinks half as often (`FAR_THINK`; one coming into view thinks within `NEAR_THINK`); the pushes of bodies by mass (`_jostle`: the beasts near on the ground are sorted from west to
+  starts where this one stopped, and a step is at most `LONGEST_STEP` 0.5 s long); a walker in the open deep snow
+  is slowed by its mass (`snow_pace`: `SNOW_SINK` at `SNOW_HEAVY` kg, a light one `SNOW_LIGHT` of that, less on a
+  fresh trail, as the player's `Body.weather_pace`), and thinks half as often (`FAR_THINK`; one coming into view thinks within `NEAR_THINK`); the pushes of bodies by mass (`_jostle`: the beasts near on the ground are sorted from west to
   east and each is checked only with those within reach to the east; the body's radius is stored in
   `Animal.radius`; `_shove` takes the floor from the beast's last look, like `_move`; `pushes` for the
   player). A beast has a number `id` (by it the client's copy knows it). The signals `born`, `gone`,
