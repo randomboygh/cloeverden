@@ -624,7 +624,6 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## tools
 
-- `tools/tmp_terrain_hash.gd`: (no description)
 - `tools/tree_fit.gd`: Fits each tree species' look.yaml (TreeLooks: what the server grows its trees by and holds a body off them by) to its looks in 3D (volume.yaml, tools/art/trees/src/export_p3d.py, as the client draws…
 - `tools/validate.gd`: Checks the content files of every mod and fails on any problem, for CI and for a quick check after editing data: schemas and references, each bundle by itself, the pictures, sounds and models, the…
 - `tools/web_cache.py`: Keeps the engine on the device between starts of the web build.
