@@ -200,8 +200,10 @@ func _init(w, g, c: Clock, r, p) -> void:
 ## seconds `played` over all runs), the bundles known, the numberings of its chunks, the
 ## clock, the things placed, the land, the plans, the tamed animals, the boats, the holes
 ## in the ice and the decay; on a server (`server`) also SERVER_PARTS. A caller adds only
-## its own keys (the server's next player's number).
-func to_saved(info: Dictionary, created: String, played: float, server: bool) -> Dictionary:
+## its own keys (the server's next player's number). Without `with_placed` the things
+## placed are left out, for a caller that writes them itself (ServerStore keeps the text
+## of each thing unchanged since its last save, audit NET-4).
+func to_saved(info: Dictionary, created: String, played: float, server: bool, with_placed := true) -> Dictionary:
 	var now := Time.get_datetime_string_from_system()
 	var out := {
 		"format": WorldStore.FORMAT,
@@ -217,7 +219,6 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool) ->
 		"saved": now,
 		"played": played,
 		"sky": clock.to_dict(),
-		"placed": placed.to_list(),
 		"territory": territory.to_dict(),
 		"plans": plans.to_list(),
 		"tame": wildlife.tamed_list(),
@@ -226,6 +227,8 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool) ->
 		"ice_holes": ice.to_saved(),
 		"decay": decay.to_dict(),
 	}
+	if with_placed:
+		out.placed = placed.to_list()
 	if server:
 		out.teams = teams.to_dict()
 		out.fights = fights.to_dict()

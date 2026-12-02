@@ -163,7 +163,10 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   a single-player world is opened by the server and vice versa; the game's `players/local.json` the server does
   not read). Every `every` seconds (`Config.autosave`, 10 s), soon after a leave (`leave`, `SOON`), on `stop`
   and in `save()`: a snapshot in one frame of what changed — the changed chunks (`WorldData.unsaved`), `world.json`
-  (every save: it keeps the clock; without indents), the records of the players that changed since the save
+  (only when a part of it but the clock — `CLOCK_PARTS` — changed, or `WORLD_EVERY` 60 s after it was last
+  written, or on stop, `save(server, true)`; without indents; joined from the JSON text of its parts, each part
+  stringified again only when its data's hash changed, each placed thing only when its dictionary's hash or its
+  chest's `Inventory.stamp` changed, `_placed_text`; audit NET-4), the records of the players that changed since the save
   before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
   each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,

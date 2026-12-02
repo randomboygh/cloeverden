@@ -73,11 +73,17 @@ var grown := 0
 var heavy := true
 ## Game days of spoiling not yet put on the food (see spoil).
 var _spoil_carry := 0.0
+## Grows with every change of what to_dict saves: each `changed`, and food going off in
+## spoil, which does not tell `changed` each step. A save compares it to see a chest
+## unchanged without reading its slots (ServerStore._thing_key, audit NET-4): a new
+## change of the slots must bump it too.
+var stamp := 0
 
 
 func _init(n := SLOTS) -> void:
 	base = n
 	slots.resize(n)
+	changed.connect(_bump)
 
 
 ## How many of stack `s` (a slot's array, or null: 0).
@@ -759,6 +765,8 @@ func spoil(days: float, rate := 1.0) -> bool:
 			rotten.append([i, s[0], s[1]])
 		else:
 			slots[i] = stack(s[0], s[1], age, null, quality(s))
+			if age != was:
+				stamp += 1
 		told = told or age / TELL_AGE != was / TELL_AGE
 	for r: Array in rotten:
 		slots[r[0]] = null
@@ -770,6 +778,10 @@ func spoil(days: float, rate := 1.0) -> bool:
 		changed.emit()
 		return true
 	return false
+
+
+func _bump() -> void:
+	stamp += 1
 
 
 static func _worn(s: Array) -> int:
