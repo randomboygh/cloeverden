@@ -161,3 +161,66 @@ func _banks(lay: Dictionary) -> void:
 	for j in heights.size():
 		if water[j] < 0:
 			heights[j] = maxi(heights[j], need[j])
+
+
+## A steep hillside running on the diagonal (a level a column both along x and along z)
+## is drawn as slopes only where no column sticks out of it: a column with its two
+## opposite neighbours lower (a ridge one column wide, a tongue, a peak), or an outer
+## corner whose one high corner has the column across it lower too, stays a cube, and
+## with the noise's steps many of them in a row made the hillside a checkerboard of
+## cubes. Each such column of soft dry ground (not sheer, away from water and cave
+## mouths) is lowered a level, again and again (lowering a column can make its
+## neighbour stick out) up to HILLSIDE_ROUNDS times, over the whole window: the columns
+## of the chunk see their margin as the window round them has it, so at a chunk's edge
+## a column may be judged a little differently from the next window's (a cube left
+## there, never a hole). Worlds with the setting hillsides 1 only.
+func _hillsides(lay: Dictionary) -> void:
+	if settings.get("hillsides", 0) < 1:
+		return
+	var heights: PackedInt32Array = lay.heights
+	var water: PackedInt32Array = lay.water
+	var tops: PackedByteArray = lay.tops
+	var flags: PackedByteArray = lay.flags
+	var adit: PackedByteArray = lay.adit
+	var pit: PackedByteArray = lay.pit
+	var w: int = lay.w
+	var h: int = lay.h
+	# Columns that may be lowered: soft dry ground, nothing wet or a cave mouth round it.
+	var soft := PackedByteArray()
+	soft.resize(heights.size())
+	for lz in range(1, h - 1):
+		for lx in range(1, w - 1):
+			var j := lz * w + lx
+			if flags[j] & (SHEER_TOP | ENTRANCE | MIRE | MARSH | STRATA) or adit[j] != 0 or pit[j] != 0 or not Mat.can_slope(tops[j]):
+				continue
+			var dry := true
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					if water[j + dz * w + dx] >= 0:
+						dry = false
+			if dry:
+				soft[j] = 1
+	var diag := PackedInt32Array([-w - 1, -w + 1, w + 1, w - 1])
+	for _round in HILLSIDE_ROUNDS:
+		var changed := false
+		for lz in range(1, h - 1):
+			for lx in range(1, w - 1):
+				var j := lz * w + lx
+				if not soft[j]:
+					continue
+				var c := heights[j]
+				var n := heights[j - w] == c - 1
+				var s := heights[j + w] == c - 1
+				var wv := heights[j - 1] == c - 1
+				var e := heights[j + 1] == c - 1
+				var out := n and s or wv and e
+				if not out and (n or s) and (wv or e):
+					# Outer corner: its high corner is the one away from both low sides
+					# (NW 0, NE 1, SE 2, SW 3); the column across that corner lower too?
+					var k := (2 if wv else 3) if n else (1 if wv else 0)
+					out = heights[j + diag[k]] == c - 1
+				if out:
+					heights[j] = c - 1
+					changed = true
+		if not changed:
+			break
