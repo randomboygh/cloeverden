@@ -7,6 +7,25 @@ extends "res://tools/shot/shot_acts.gd"
 func _open_screens(shot: Dictionary) -> void:
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
+		# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
+		# `tab` the tab shown, `card` [what, id] the card open.
+		if shot.has("book"):
+			var b: Dictionary = shot.book
+			# The server's knowledge too, so its next word does not bring the old back.
+			main.host.workshop.knowledge.from_dict({"seen": b.get("seen", [])})
+			main.workshop.knowledge.from_dict({"seen": b.get("seen", [])})
+			# A book left open by the shot before.
+			for c: Node in main.hud.get_children():
+				if c.has_method("open_card"):
+					c.free()
+			var book: Control = main.hud.open_book()
+			await process_frame
+			book.show_tab(b.get("tab", "recipes"))
+			if b.has("card"):
+				# "?": the first recipe one thing short.
+				var almost: Dictionary = main.workshop.knowledge.almost()
+				var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
+				book.open_card(b.card[0], id)
 		# The content editor on kind `editor`, record `record` open when given.
 		# `editor_mod`: an own mod made in a folder of the shots (nothing of the player's).
 		if shot.has("editor"):

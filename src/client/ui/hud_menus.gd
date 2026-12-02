@@ -8,6 +8,9 @@ extends "res://src/client/ui/hud_layout.gd"
 const SETTINGS_MENU := "res://src/client/ui/settings_menu.gd"
 ## The content editor, compiled and made when opened.
 const CONTENT_EDITOR := "res://src/client/ui/editor/content_editor.gd"
+## «Книга знаний», compiled and made when opened.
+const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
+const BookMarks := preload("res://src/client/ui/book_marks.gd")
 ## The group of the system windows (the pause menu, the settings and «Тестирование», the
 ## editor, the interface gallery): while one is shown the world behind is blurred and
 ## darkened (system_menu_open). The game's own windows (the bag, a chest, the map) are not in it.
@@ -239,6 +242,19 @@ func open_editor() -> Control:
 	return editor
 
 
+## Opens «Книга знаний» in place of the pause menu; the menu comes back when it closes.
+func open_book() -> Control:
+	_menu.visible = false
+	var book: Control = load(KNOWLEDGE_BOOK).new(game)
+	book.add_to_group(SYSTEM_MENU)
+	book.closed.connect(func() -> void:
+		if get_tree().paused:
+			_menu.visible = true
+			_update_menu())
+	add_child(book)
+	return book
+
+
 ## The «Тестирование» buttons come out: the easter egg of the main menu found them.
 func unlock_testing() -> void:
 	_test_button.visible = true
@@ -285,6 +301,7 @@ func _build_menu() -> void:
 	_menu_buttons["settings"] = _add_menu_button(box, "[settings]", open_settings.bind("settings"))
 	_menu_buttons["test"] = _add_menu_button(box, "[testing]", open_settings.bind("test"))
 	_menu_buttons["editor"] = _add_menu_button(box, "[editor]", open_editor)
+	_menu_buttons["book"] = _add_menu_button(box, "[knowledge_book]", open_book)
 	_menu_buttons["server"] = _add_menu_button(box, "[server_name]", _to_server)
 	_menu_buttons["main"] = _add_menu_button(box, "[main_menu]", _to_main_menu)
 
@@ -310,6 +327,9 @@ func _update_menu() -> void:
 	_menu_buttons["test"].visible = game.settings.testing_unlocked
 	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
 	_menu_buttons["server"].visible = game.menu != null and game.link.hosted != null
+	# A dot while the book holds something not seen there yet.
+	var book: Button = _menu_buttons["book"]
+	Kit.dot(book, BookMarks.new(game).any_new(load(KNOWLEDGE_BOOK).all_keys(game)))
 	_menu.reset_size()
 	_menu.position = ((size - _menu.size) * 0.5).floor()
 

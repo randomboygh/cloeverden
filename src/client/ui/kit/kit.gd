@@ -194,6 +194,36 @@ static func _section_bar() -> ColorRect:
 	return bar
 
 
+## A small round dot in the top right corner of `c` (a button, a tab, a row): there is
+## something new behind it (a newer build behind «Что нового», a fresh entry of the
+## knowledge book). A round of pixels, DANGER in an EDGE rim; `c` keeps it as its child
+## "Dot", shown or hidden by `on`.
+static func dot(c: Control, on: bool) -> void:
+	var d: Control = c.get_node_or_null("Dot")
+	if d == null and on:
+		d = Control.new()
+		d.name = "Dot"
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		d.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		d.offset_left = -4 - 8
+		d.offset_right = -4
+		d.offset_top = 4
+		d.offset_bottom = 4 + 8
+		d.draw.connect(_draw_dot.bind(d))
+		c.add_child(d)
+	if d != null:
+		d.visible = on
+
+
+static func _draw_dot(d: Control) -> void:
+	for y in 8:
+		var w: int = [4, 6, 8, 8, 8, 8, 6, 4][y]
+		d.draw_rect(Rect2((8 - w) * 0.5, y, w, 1), UiStyle.EDGE)
+		var f: int = [0, 4, 6, 6, 6, 6, 4, 0][y]
+		if f > 0:
+			d.draw_rect(Rect2((8 - f) * 0.5, y, f, 1), UiStyle.DANGER)
+
+
 ## Empty room `height` tall in a column.
 static func gap(height := 8.0) -> Control:
 	var c := Control.new()

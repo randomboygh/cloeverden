@@ -47,6 +47,34 @@ func recipes() -> Array:
 	return Crafting.RECIPES.filter(knows)
 
 
+## The recipes one thing short of known, the knowledge book's «почти известные»
+## (decision 200): possible, not known, using up two things or more, all of them had
+## but one: recipe id -> the item never had. A recipe of one thing is left out, so the
+## book never shows what an item not yet found makes; so is one whose missing thing is
+## made only by recipes not known (an iron bar before the bloomery), so it never looks
+## more than a step ahead. A thing no recipe makes (found in the world) is a step.
+func almost() -> Dictionary:
+	var made := {}
+	var near := {}
+	for r in Crafting.RECIPES:
+		made[r.makes] = true
+		if _known.has(r.id):
+			near[r.makes] = true
+	var out := {}
+	for r in Crafting.RECIPES:
+		if _known.has(r.id) or r.needs.size() < 2 or not Crafting.possible(r):
+			continue
+		var missing := ""
+		var short := 0
+		for id in r.needs:
+			if not seen.has(id):
+				short += 1
+				missing = id
+		if short == 1 and (near.has(missing) or not made.has(missing)):
+			out[r.id] = missing
+	return out
+
+
 func to_dict() -> Dictionary:
 	return {"seen": seen.keys()}
 
