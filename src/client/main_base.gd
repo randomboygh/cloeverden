@@ -82,6 +82,7 @@ const LandView := preload("res://src/client/view/land_view.gd")
 const PlanView := preload("res://src/client/view/plan_view.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const DrawCensus := preload("res://src/client/view/draw_census.gd")
+const Benchmark := preload("res://src/client/ui/benchmark.gd")
 const RenderToggles := preload("res://src/client/view/render_toggles.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -200,6 +201,9 @@ var death_screen: DeathScreen
 var death_fx: DeathFx
 ## Counts the frame's draw calls by what is drawn (the playtest page, «Отладка»).
 var draw_census: DrawCensus
+## Runs the game through what changes the frame rate and reports it («Настройки» → «Другое»
+## → «Бенчмарк», the report a tab of «Аналитика»).
+var benchmark: Benchmark
 ## Parts of the picture hidden from «Тестирование» to find a fault (RenderToggles).
 var render_toggles: RenderToggles
 ## Marks what the game did for the freezes' log, and shows the log («Отладка»).

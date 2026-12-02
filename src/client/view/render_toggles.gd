@@ -26,6 +26,9 @@ var _nodes := {}
 ## The parts that are no nodes, hidden: name: the Callable that shows them again.
 var _undo := {}
 var _rescan := 0.0
+## The search for new nodes left off: the benchmark, while it times a case (the world held,
+## nothing new comes in, and the search walks the whole world, timed with the frames).
+var still := false
 
 
 func _init(g) -> void:
@@ -151,7 +154,7 @@ func _process(delta: float) -> void:
 		elif n.visible:
 			n.visible = false
 	_rescan -= delta
-	if _rescan <= 0.0:
+	if _rescan <= 0.0 and not still:
 		_rescan = RESCAN
 		_apply()
 

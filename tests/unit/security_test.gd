@@ -764,6 +764,19 @@ func _test_cheats() -> void:
 	req.handle(["cheats", 20, [{"slow_death": true}]])
 	_check(a.vitals.health == 1.0 and a.vitals.satiety == 0.0 and a.vitals.water == 0.0 and a.vitals.warmth == 0.0
 		and a.vitals.stamina == 0.0, "on a playtest one a gentle death leaves health 1 and all the rest at its least")
+	# The benchmark's weather: settled at once, then what it left put back, each value checked.
+	req.handle(["cheats", 21, [{"weather": 4, "weather_now": true}]])
+	# Rain, or snow in winter (the season above is winter).
+	_check(s.clock.weather == 4 and is_equal_approx(maxf(s.clock.rain, s.clock.snowing), Clock.WEATHERS[4].rain)
+		and is_equal_approx(s.clock.clouds, Clock.WEATHERS[4].clouds),
+		"a weather asked to settle is as strong as it gets at once: %s %s" % [s.clock.rain, s.clock.clouds])
+	req.handle(["cheats", 22, [{"weather_now": "yes"}]])
+	req.handle(["cheats", 23, [{"weather_state": {"rain": 5.0, "puddles": NAN, "wet": "soaked", "soak": 99.0,
+		"snow": -1.0, "day": 1000, "time_of_day": 0.5}}]])
+	_check(s.clock.rain == 1.0 and s.clock.puddles <= 1.0 and is_finite(s.clock.puddles)
+		and s.clock.soak == Clock.SOAK_DAYS and s.clock.snow == 0.0 and s.clock.day != 1000,
+		"what the weather left is put back clamped, a wrong type or another field left")
+	req.handle(["cheats", 24, [{"weather_state": "dry"}]])
 	a.vitals.revive(1.0)
 	a.vitals.harm = true
 	a.teleport(to)

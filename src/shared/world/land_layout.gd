@@ -247,21 +247,31 @@ static func _slice(n: FastNoiseLite, width: int, depth: int) -> PackedByteArray:
 ## none within `reach` cells. Columns are laid out on a spiral `stride` cells apart.
 ## For tools and tests.
 func find_place(what: String, near: Vector2i, reach := 6000, stride := 16) -> Vector2i:
-	if _is_place(what, lay_out(near.x, near.y, 1, 1), 0):
-		return near
-	for r in range(1, reach / stride):
-		# The ring of radius r: the rows north and south, the columns west and east.
-		var a := r * stride
-		for side: Array in [[-a, -a, 2 * r + 1, 1], [-a, a, 2 * r + 1, 1], [-a, -a + stride, 1, 2 * r - 1],
-				[a, -a + stride, 1, 2 * r - 1]]:
-			var x0: int = near.x + side[0]
-			var z0: int = near.y + side[1]
-			var lay := lay_out(x0, z0, side[2], side[3], stride)
-			for j in side[2] * side[3]:
-				if _is_place(what, lay, j):
-					var w: int = side[2]
-					return Vector2i(x0 + (j % w) * stride, z0 + (j / w) * stride)
+	for r in range(0, reach / stride):
+		var found := find_on_ring(what, near, r, stride)
+		if not found.is_empty():
+			return found[0]
 	return near
+
+
+## One step of find_place, for a search spread over frames (the benchmark): [the column]
+## of ring `r` round `near` (`stride` cells a step, ring 0 is `near` itself) that holds
+## `what`, or [] when none does.
+func find_on_ring(what: String, near: Vector2i, r: int, stride := 16) -> Array:
+	if r == 0:
+		return [near] if _is_place(what, lay_out(near.x, near.y, 1, 1), 0) else []
+	# The ring of radius r: the rows north and south, the columns west and east.
+	var a := r * stride
+	for side: Array in [[-a, -a, 2 * r + 1, 1], [-a, a, 2 * r + 1, 1], [-a, -a + stride, 1, 2 * r - 1],
+			[a, -a + stride, 1, 2 * r - 1]]:
+		var x0: int = near.x + side[0]
+		var z0: int = near.y + side[1]
+		var lay := lay_out(x0, z0, side[2], side[3], stride)
+		for j in side[2] * side[3]:
+			if _is_place(what, lay, j):
+				var w: int = side[2]
+				return [Vector2i(x0 + (j % w) * stride, z0 + (j / w) * stride)]
+	return []
 
 
 func _is_place(what: String, lay: Dictionary, j: int) -> bool:

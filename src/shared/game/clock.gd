@@ -392,7 +392,8 @@ func clear_real_weather() -> void:
 	weather_auto = true
 
 
-## Jumps the weather strengths to what the weather brings (tools, screenshots).
+## Jumps the weather strengths to what the weather brings (tools, screenshots, the
+## benchmark: Cheats «weather_now»).
 func settle_weather() -> void:
 	var w: Dictionary = WEATHERS[weather]
 	var winter := season == WINTER
@@ -488,6 +489,20 @@ func _change_weather(delta: float, at: Vector3) -> void:
 	var ice_now := ice()
 	world.water_frozen = ice_now >= world.ICE_WHOLE
 	world.ice_spread = 0.0 if world.water_frozen else ice_now / world.ICE_WHOLE
+
+
+## What a playtest may put back of the weather and what it left (Cheats «weather_state»,
+## the benchmark undoing its weathers): each field and its most.
+const STATE_MOST := {"rain": 1.0, "snowing": 1.0, "hail": 1.0, "sand": 1.0, "fog": 1.0, "clouds": 1.0, "snow": 1.0,
+	"wet": 1.0, "puddles": 1.0, "soak": SOAK_DAYS, "shrooms": 1.0, "leaf_fall": 1.0}
+
+
+## Sets the fields of STATE_MOST that `d` gives as numbers, each clamped; the rest stay.
+func set_state(d: Dictionary) -> void:
+	for k: String in STATE_MOST:
+		var v: Variant = d.get(k)
+		if (v is float or v is int) and is_finite(float(v)):
+			set(k, clampf(float(v), 0.0, STATE_MOST[k]))
 
 
 ## The ground soaks in rain; the mushrooms that come up after it grow once it stops, on

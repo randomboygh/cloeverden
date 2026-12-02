@@ -85,7 +85,14 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   cells farther than `Session.drop()` are forgotten by the session). The session's generation goes before the
   client's frame within the budgets given by `gen_budgets()` (loading and pause — `load_budget`, otherwise
   `EDIT_BUDGET_US` near the player and `STREAM_BUDGET_US` farther), and `run_jobs(spent)` subtracts what was
-  spent from its budget (the frame's total price is the same) and counts it in `budget_us`; `build_chunk` /
+  spent from its budget (the frame's total price is the same) and counts it in `budget_us`; while loading or paused
+  the jobs get `load_budget` with no job started yet too (else the map's painting, a chunk a frame first, left no
+  chunk started behind the menu until the maps were painted); while `hold` is set
+  (the benchmark times a case, `src/client/ui/benchmark.gd`) both give nothing: no chunk is made, built, painted on
+  the map or let go of, `left_to_build()` tells how many chunks within reach are not built yet and
+  `drop_beyond_reach()` lets go of a chunk being built past it (behind the menu the reach is farther), which would
+  come in a step a case; `steady` (set for the whole run) keeps a pause from building past the reach of play;
+  `build_chunk` /
   `build_around` call `session.make_chunk` whole (`_whole`: the maps are painted at once; `build_around`
   first sends the server the body — `mirror.send_input`, so that the session makes and forgets around the new
   place); the signal `WorldGen.made` → `_on_generated` (the roof map and the minimap); `take_work()` gives its

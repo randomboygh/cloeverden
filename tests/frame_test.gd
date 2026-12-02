@@ -160,6 +160,7 @@ func _run() -> void:
 	_run_statistics()
 	_run_journal()
 	await _run_report()
+	await _run_benchmark()
 	await _run_ui_size()
 	await _run_defaults()
 	await _run_levels()
@@ -998,6 +999,59 @@ func _run_report() -> void:
 			hud.perf._text.get_line_count(), stats_lines, stats.size.y])
 	hud.toggle_stats()
 	hud.perf.reset()
+
+
+## «Другое» → «Бенчмарк»: a few cases timed where the player stands, all put back after,
+## the report in English on its tab of «Аналитика», at the end of «Скопировать всё».
+func _run_benchmark() -> void:
+	var bench = main.benchmark
+	var s = main.settings
+	var values: Dictionary = s.values.duplicate(true)
+	var at: Vector3 = main.player.position
+	var auto: bool = main.host.session.clock.weather_auto
+	var boost: float = s.time_boost
+	var turn: int = main.view.turn_steps
+	bench.stay = true
+	bench.only = ["here, day", "rain", "pixel ×1.5", "trees", "interface", "90°", "here, day, again after its cases"]
+	bench.measure_ms = 400
+	bench.settle_ms = 100
+	bench.built_most_ms = 1000
+	bench.place_built_most_ms = 2000
+	# Started from «Другое» (with the consent of «Аналитика»), on a second tap; no tab of it
+	# in «Аналитика» before a run.
+	var run := []
+	for r in log_page._section_rows("other"):
+		if r is Dictionary and r.get("action", "") == "[run_benchmark]":
+			run.append(r)
+	var tab: bool = log_page._tabs_of("analytics").any(func(t: Array) -> bool: return t[0] == "bench")
+	_check(run.size() == 1 and run[0].get("confirm", false) and run[0].get("works", false) and not tab,
+		"«Другое» starts the benchmark on a second tap, «Аналитика» has its tab only after a run")
+	await bench.start()
+	await process_frame
+	var report: String = bench.text()
+	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
+	_check(bench.steps == 7 and report.begins_with("Run ") and report.contains("\nBase (here, day): ")
+		and report.contains("### Weather\nOne weather each, where the player stood, by day.") and report.contains("\nrain: ") and report.contains("\npixel ×1.5: ")
+		and report.contains("### Hidden parts\n") and report.contains("\ntrees: ") and report.contains("\n90°: ")
+		and report.contains("Base again after its cases: ") and cyrillic.search(report) == null,
+		"the benchmark times each case and reports it in English: %s" % report.left(2000))
+	_check(s.values.recursive_equal(values, 2) and s.time_boost == boost and main.host.session.clock.weather_auto == auto
+		and main.player.position.distance_to(at) < 1.0 and hud.visible and main.render_toggles.hidden.is_empty()
+		and posmod(main.view.turn_steps, main.view.TURNS) == posmod(turn, main.view.TURNS) and not bench.running
+		and not main.chunks.hold and not main.chunks.steady,
+		"and puts the settings, the clock, the picture, the world and the player back as they were")
+	_check(log_page.visible and log_page.page == "analytics" and log_page.sections.analytics == "bench"
+		and log_page._tab_buttons.has("bench") and log_page._tab_buttons.bench.text == "Бенчмарк"
+		and log_page._tab_buttons.system.text == "" and log_page._tab_buttons.system.icon != null
+		and log_page._tab_text == report and log_page._shown_text.begins_with("# Survivium ")
+		and log_page._shown_text.contains("## System\n") and log_page._shown_text.ends_with("## Benchmark\n" + report),
+		"the run ends on its tab of «Аналитика» (named, the others pictures), «Скопировать всё» with the device's lines")
+	log_page._go_back()
+	_check(log_page.page == "settings" and log_page.sections.settings == "other", "«Назад» goes to «Другое», where it ran")
+	bench.stay = false
+	bench.only = []
+	hud.close_windows()
+	await process_frame
 
 
 func _run_ui_size() -> void:

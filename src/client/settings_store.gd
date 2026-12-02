@@ -65,10 +65,15 @@ func load() -> void:
 		values.auto_quality = quality() >= 0
 
 
+## Values saved in place of the ones in play (the player's own while the benchmark plays with
+## its own, Benchmark): a run cut short leaves the player's settings on the disk.
+var saved_over := {}
+
+
 func save() -> void:
 	var cfg := ConfigFile.new()
 	for k in values:
-		cfg.set_value("game", k, values[k])
+		cfg.set_value("game", k, saved_over.get(k, values[k]))
 	for k: String in _test_saved:
 		cfg.set_value("test", k, _test_saved[k])
 	Keys.save_to(cfg)

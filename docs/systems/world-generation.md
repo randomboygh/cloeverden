@@ -175,7 +175,8 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   (`growth`), fruit trees, berry bushes, a smithy corner, a woodpile (`plan_drops`), the fence with its gate and
   a scree path (`MANOR_WAY`) to the path north with a signpost.
 
-**Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `find_place(what, near)`,
+**Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `find_place(what, near)` (and a
+ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread over frames: the benchmark),
 `column_color(lay, j)` (maps), `start(key, stage)` / `step(job, n)`, `stage_of(key)`, `missing(key, reach,
 stage)`, `needed(key)` (what else is needed for a chunk to be built: the terrain within 2, trees within 1,
 SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `generate_area(from, to)`

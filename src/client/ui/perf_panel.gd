@@ -71,6 +71,9 @@ const EDGE := 8.0
 var width := 0.0
 
 var world_ms := 0
+## Told of every frame while set (the benchmark, Benchmark): its length in ms, its parts
+## (see _parts) and the game's code noted in it (what: microseconds).
+var on_frame := Callable()
 ## The line of the graphics quality the game picks itself (AutoQuality.summary), "" off.
 var auto_quality := ""
 var chunks := 0
@@ -316,6 +319,8 @@ func add_frame(delta: float) -> void:
 		var first := usual[0] == 0.0
 		for i in now.size():
 			usual[i] = now[i] if first else lerpf(usual[i], now[i], USUAL_PULL)
+	if on_frame.is_valid():
+		on_frame.call(ms, _parts(ms), _work)
 	_work.clear()
 	_marks.clear()
 	if ms > BIG_FREEZE_MS:

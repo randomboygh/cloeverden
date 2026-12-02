@@ -1,0 +1,804 @@
+extends Node
+## The benchmark («Настройки» → «Другое» → «Бенчмарк», the user's ask 2026-12-01): the
+## game runs itself through what changes the frame rate and times each case on the device,
+## then writes a report of where the frames drop, for whoever looks for what to make
+## lighter. The cases (see _plan), each one change from the base (the player's own
+## graphics settings, a forest, noon, clear weather, the camera as it is): the time of day,
+## each weather, each graphics setting and preset, the size of the sun's shadow map, the
+## pixel, parts of the picture hidden (the trees, their shadows, the grass... RenderToggles),
+## the interface hidden, the camera turned; then a meadow and the water at four times of
+## day and the water's effects. The places are found near the player in the generator's
+## layout, a ring of columns a frame (LandLayout.find_on_ring), and the player goes there
+## as to a place of the playtest page (Character.travel_to_column).
+##
+## Each case is timed once the chunks within reach are built (the game paused meanwhile, so
+## they are built as fast as behind the menu, Main._build_while_paused) and the world is
+## held as it is (ChunkStreamer.hold: nothing built, made or painted while timed, so every
+## case draws the same chunks; the first case, on arriving in the forest, times the building
+## itself, as in play) and the picture settled (SETTLE_MS; a weather is settled at once,
+## Cheats «weather_now»), for MEASURE_MS of frames timed on the clock (PerfPanel.on_frame:
+## the frame and its parts, the game's code, the engine, the drawing and the rest) with the
+## renderer's counts. The frame-rate limit is lifted, «Авто» quality held and the real
+## time and weather set aside for the run; the clock stops, the camera does not drift (_process).
+## Everything goes back as it was at the end: the settings, the clock, the weather with what
+## it left on the ground (Cheats «weather_state»), the player to where they stood. A tap on
+## the line over the screen stops it. Without the right to cheat (a server without «Читы»),
+## the cases of the clock, the weather and the places are left out.
+##
+## The report (`lines`) is internal text, in English (decision 186): a tab of «Аналитика»
+## after the run (DiagReport.tabs, opened at its end) shows a short line a case and copies
+## the whole, «Скопировать всё» with the device's lines; it is written to the journal too.
+
+## Told when a case starts and when the run ends («Другое» and «Аналитика» follow it).
+signal changed
+
+const Journal := preload("res://src/shared/log/journal.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const Clock := preload("res://src/shared/game/clock.gd")
+
+## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
+## and how long it is timed (ms of the clock).
+const SETTLE_MS := 1500
+const HOUR_SETTLE_MS := 3000
+const MEASURE_MS := 3000
+## The longest wait for the chunks within reach to be built: at a new place, before any
+## other case (a smaller pixel reaches farther), and for the trip there.
+const PLACE_BUILT_MOST_MS := 60000
+const CASE_BUILT_MOST_MS := 20000
+const TRIP_MOST_MS := 40000
+## Fewer chunks than this left to build on arriving: the building is not timed.
+const STREAM_LEAST := 4
+## The places, each the names find_on_ring is asked for in turn: biomes (their ids), the
+## generator's own places.
+const PLACES := {
+	"forest": ["forest", "pine_wood", "taiga", "birch_grove", "maple_wood", "jungle"],
+	"meadow": ["meadow", "steppe", "forest_steppe", "savanna", "alpine_meadow"],
+	"water": ["lake", "beach", "river"],
+}
+## How far the places are looked for (cells) and how far apart the columns looked at are.
+const REACH := 3000
+const STRIDE := 32
+## The times of day tried: name, hour. The base is noon.
+const DAY_HOURS := [["morning", 7.0], ["day", 12.0], ["evening", 19.0], ["night", 0.0]]
+const BASE_HOUR := 12.0
+## The weathers tried (Clock.WEATHERS ids); clear is the base.
+const WEATHERS := ["cloudy", "fog", "dense_fog", "rain", "downpour", "storm", "hail", "snow", "blizzard"]
+const BASE_WEATHER := "clear"
+## The graphics switches turned the other way one at a time: the setting, its name.
+const SWITCHES := [["shadows", "sun shadows"], ["sun_rays", "sun rays"], ["shadow_on_things", "shadows on things"],
+	["effects", "weather and fire effects"], ["nature_fx", "life in the air"], ["body_fx", "breath and dust"],
+	["heat_fx", "heat shimmer"], ["drops_fx", "drops on the screen"], ["fog", "ground fog"],
+	["edge_mist", "haze at the edge"]]
+## The quality presets (Settings.QUALITIES, from the lightest).
+const PRESETS := ["low", "medium", "high"]
+## The parts of the picture hidden one at a time (RenderToggles' names, DrawCensus.groups_of).
+const HIDDEN := ["chunks: ground", "chunks: water", "chunks: grass", "chunks: crowns", "chunks: crown shadows",
+	"chunks: bushes", "chunks: trees", "chunks: tree shadows", "animals", "effects", "player"]
+## The camera turned by these steps (CameraRig.TURN_STEP, 45°).
+const TURNS := [2, 4, 6]
+## A frame longer than this is a freeze (PerfPanel.FREEZE_MS).
+const FREEZE_MS := 50.0
+## A case this much slower than the base (ms a frame) is a drop, this much faster a gain.
+const DIFFERENT_MS := 0.3
+## A drop of this many frames a second is shown red.
+const BIG_DROP := 10.0
+## Lines of the lists of the biggest drops and gains.
+const TOP := 12
+## The groups of the report, in its order: key, strip, the line under it ({at}: where the
+## base was timed).
+const GROUPS := [["base", "Base over the run", "The base timed again before each group, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
+	["places", "Places", "Each at four times of day: the other hours set against the day there, the meadow's and the water's day against the forest's."],
+	["weather", "Weather", "One weather each, {at}, by day."],
+	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
+	["hidden", "Hidden parts", "One part of the picture hidden each, {at}, by day."],
+	["camera", "Camera", "Turned from where it was, {at}, by day."],
+	["world", "World building", "The other cases are timed with the world round the player built and held as it is; this one on arriving, while it is built, as in play, {at}, by day."],
+	["water", "Water effects", "At the water, by day."]]
+## What the clock keeps of the weather and what it left (Clock.STATE_MOST), put back after.
+const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles", "soak", "shrooms",
+	"leaf_fall"]
+## ...and of those, what lies on the ground: put back after each weather.
+const GROUND_STATE := ["snow", "wet", "puddles", "soak", "shrooms", "leaf_fall"]
+
+var game
+## A run is under way.
+var running := false
+## The case being timed and how many there are (for the line over the screen and «Другое»).
+var step := 0
+var steps := 0
+var case_name := ""
+## The last report: [text, look, the shorter text its tab shows ("" the same)] lines (look
+## "strip", "ink", "muted", "danger", "accent"), empty before the first run.
+var lines: Array = []
+## For tests: the cases run where the player stands, no trip; only the cases named
+## (`only`, all when empty); shorter waits.
+var stay := false
+var only: Array = []
+var measure_ms := MEASURE_MS
+var settle_ms := SETTLE_MS
+var built_most_ms := CASE_BUILT_MOST_MS
+var place_built_most_ms := PLACE_BUILT_MOST_MS
+
+var _stop := false
+var _plan_list: Array = []
+var _results: Array = []
+var _notes: Array = []
+var _started := 0
+var _started_at := ""
+## What the run changes, as it was (see _remember, _restore).
+var _saved_values := {}
+var _saved_map := 0
+var _saved_boost := 1.0
+var _saved_hour := 12.0
+var _saved_weather := -1
+var _saved_clock := {}
+var _saved_at := Vector3.ZERO
+var _turned := 0
+var _hidden_here: Array = []
+## The base settings of the run: the player's with the limit lifted, «Авто» held, the real
+## time and weather set aside.
+var _base_values := {}
+var _hour := -1.0
+var _weather := ""
+var _place := ""
+var _cells := {}
+## The place was just reached: the first case there waits longer for it to be built.
+var _new_place := false
+## The base timed first, and the last one timed (see _again).
+var _first := {}
+var _anchor := {}
+var _cheats := false
+## The frames being collected (see _on_frame).
+var _collect := false
+var _frames := PackedFloat32Array()
+var _parts := PackedFloat64Array()
+var _work := {}
+var _calls := 0.0
+var _objects := 0.0
+var _prims := 0.0
+var _layer: CanvasLayer
+var _label: Label
+
+
+func _init(g) -> void:
+	game = g
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _process(_delta: float) -> void:
+	# The game is not left alone while it runs: the camera would drift round (CameraRig.drift_rate)
+	# and its culling boxes hold the views all round, more drawn as the run goes on.
+	if running and game.view != null:
+		game.view.wake()
+
+
+## Starts a run (in a world, with the windows closed); does nothing while one runs.
+func start() -> void:
+	if running or not _in_world():
+		return
+	running = true
+	_stop = false
+	_results = []
+	_notes = []
+	_cells = {}
+	_first = {}
+	_anchor = {}
+	_started = Time.get_ticks_msec()
+	_started_at = Time.get_datetime_string_from_system(false, true)
+	game.hud.close_windows()
+	_cheats = game.settings.may_cheat()
+	_plan_list = _plan()
+	steps = _plan_list.size()
+	step = 0
+	case_name = ""
+	_show_line()
+	_remember()
+	Journal.info("perf", "benchmark started, %d cases" % steps)
+	game.hud.perf.on_frame = _on_frame
+	await _run()
+	game.hud.perf.on_frame = Callable()
+	_collect = false
+	await _restore()
+	_make_report()
+	Journal.info("perf", "benchmark\n" + text())
+	running = false
+	_hide_line()
+	changed.emit()
+	# The report on its tab of «Аналитика», over the world as it was.
+	if _in_world():
+		if not get_tree().paused:
+			game.hud.toggle_menu()
+		game.hud.open_settings("settings")
+		game.hud.settings_menu().show_benchmark()
+
+
+## Stops the run under way after the case being timed (a tap on the line over the screen).
+func stop() -> void:
+	_stop = true
+
+
+## The report as copied: its lines, the groups under «###» headings (a tab of «Аналитика»
+## is under «##», DiagReport.page_text).
+func copied() -> Array:
+	return lines.map(func(l: Array) -> String: return ("### " if l[1] == "strip" else "") + l[0])
+
+
+func text() -> String:
+	return "\n".join(copied())
+
+
+# --- The cases -------------------------------------------------------------------------
+
+## The cases in the order they run: {group, name, place, and what each changes from the
+## base: hour, weather (an id), values (settings), map (shadow map index), hide (a part's
+## name), hud (false: hidden), turn (steps)}.
+func _plan() -> Array:
+	var s = game.settings
+	var here := "forest" if _cheats and not stay else "here"
+	# The building first, as it goes on arriving; then the base, with the world built.
+	var out := [{"group": "world", "name": "chunks being built", "place": here, "stream": true},
+		{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
+	if _cheats:
+		for h: Array in DAY_HOURS:
+			if h[1] != BASE_HOUR:
+				out.append({"group": "places", "name": "%s, %s" % [here, h[0]], "place": here, "hour": h[1]})
+		out.append(_again(here, "the weather"))
+		for w: String in WEATHERS:
+			out.append({"group": "weather", "name": w.replace("_", " "), "place": here, "weather": w})
+	var v: Dictionary = s.values
+	out.append(_again(here, "the graphics"))
+	for i in s.SHADOW_MAPS.size():
+		if i != s.shadow_map:
+			out.append({"group": "graphics", "name": "shadow map %d" % s.SHADOW_MAPS[i], "place": here, "map": i})
+	for sw: Array in SWITCHES:
+		if v.has(sw[0]):
+			out.append({"group": "graphics", "name": "%s %s" % [sw[1], "off" if v[sw[0]] else "on"], "place": here,
+				"values": {sw[0]: not v[sw[0]]}})
+	out.append(_again(here, "the hidden parts"))
+	for part: String in HIDDEN:
+		out.append({"group": "hidden", "name": part.trim_prefix("chunks: "), "place": here, "hide": part})
+	out.append({"group": "hidden", "name": "interface", "place": here, "hud": false})
+	out.append(_again(here, "the camera"))
+	for t: int in TURNS:
+		out.append({"group": "camera", "name": "%d°" % (t * 45), "place": here, "turn": t})
+	out.append({"group": "end", "name": "%s, day, again after its cases" % here, "place": here, "anchor": true})
+	# A smaller pixel shows more of the world, built for it and kept: last, the largest pixel first.
+	for i in s.QUALITIES.size():
+		out.append({"group": "graphics", "name": "preset %s" % PRESETS[i], "place": here, "values": s.QUALITIES[i]})
+	for i in range(s.PIXEL_SIZES.size() - 1, -1, -1):
+		if i != v.pixel_scale:
+			out.append({"group": "graphics", "name": "pixel ×%s" % str(s.PIXEL_SIZES[i]), "place": here,
+				"values": {"pixel_scale": i}})
+	if _cheats and not stay:
+		for p: String in ["meadow", "water"]:
+			# The day there first, set against the forest's base: the base of what follows there.
+			out.append({"group": "places", "name": "%s, day" % p, "place": p, "ref": "first", "anchor": true})
+			for h: Array in DAY_HOURS:
+				if h[1] != BASE_HOUR:
+					out.append({"group": "places", "name": "%s, %s" % [p, h[0]], "place": p, "hour": h[1]})
+		for i in 3:
+			if i != v.water_fx:
+				out.append({"group": "water", "name": "water effects %s" % ["off", "rings and glints",
+					"with reflections"][i], "place": "water", "values": {"water_fx": i}})
+	if not _cheats:
+		_notes.append("No cheats here (a server without them): only where the player stands, without the places, "
+			+ "the time of day and the weather.")
+	if not only.is_empty():
+		out = out.filter(func(c: Dictionary) -> bool: return c.name in only)
+	return out
+
+
+func _run() -> void:
+	for c: Dictionary in _plan_list:
+		if not _in_world():
+			_stop = true
+			_notes.append("The world was left after %d of %d cases." % [step, steps])
+			return
+		if _stop:
+			_notes.append("Stopped by the player after %d of %d cases." % [step, steps])
+			return
+		step += 1
+		case_name = c.name if c.group in ["places", "end"] else "%s: %s" % [c.group, c.name]
+		_show_line()
+		changed.emit()
+		if c.place != _place:
+			if not await _go(c.place):
+				continue
+		var hour_changed := await _apply(c)
+		var left := 0
+		if c.get("stream", false):
+			# The chunks round the player built while timed, as when the game is played.
+			game.chunks.hold = false
+			await get_tree().process_frame
+			left = game.chunks.left_to_build()
+			if left < STREAM_LEAST:
+				_notes.append("The world round the player was built already: its building not timed.")
+				_undo(c)
+				continue
+		else:
+			await _built(place_built_most_ms if _new_place else built_most_ms)
+			_new_place = false
+		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if hour_changed else settle_ms)
+		var r := await _measure()
+		r.name = c.name if not c.get("stream", false) else "%s (%d left to build at the start)" % [c.name, left]
+		r.group = c.group
+		r.base = c.get("base", false)
+		# What it is set against: the base timed last before it (the forest's base for the
+		# places), so what changes over the run (heat, the world) is not a case's.
+		r.ref = _first if c.get("ref", "") == "first" else _anchor
+		if r.base:
+			_first = r
+		if r.base or c.get("anchor", false):
+			_anchor = r
+		_results.append(r)
+		_undo(c)
+
+
+## The base timed again before the cases of `what`: the cases after it are set against it.
+static func _again(here: String, what: String) -> Dictionary:
+	return {"group": "base", "name": "%s, day, before %s" % [here, what], "place": here, "anchor": true}
+
+
+## Takes the player to place `place` («here» stays): false when it is not found (its
+## cases are left out; the forest's, the base's, are timed where the player stands).
+func _go(place: String) -> bool:
+	_new_place = true
+	if place == "here":
+		_place = place
+		return true
+	if not _cells.has(place):
+		_cells[place] = await _find(place)
+		if _cells[place].is_empty() and not _stop:
+			_notes.append(("No %s within %d cells: its cases timed where the player stood." if place == "forest"
+				else "No %s within %d cells: its cases left out.") % [place, REACH])
+	var found: Array = _cells[place]
+	if found.is_empty():
+		if place != "forest":
+			return false
+		# The forest's cases where the player stands (as the forest, so they stay one place).
+		_place = place
+		return true
+	_place = place
+	var cell: Vector2i = found[0]
+	var c = game.character
+	game.chunks.hold = false
+	c.travel_to_column(cell)
+	var from := Time.get_ticks_msec()
+	await get_tree().process_frame
+	while (game.trip.going() or c.arriving != null) and Time.get_ticks_msec() - from < TRIP_MOST_MS and not _stop:
+		await get_tree().process_frame
+	return true
+
+
+## [the column] of place `place` nearest where the player stood, or []: a ring of
+## columns a frame.
+func _find(place: String) -> Array:
+	var near := Vector2i(floori(_saved_at.x / game.CELL), floori(_saved_at.z / game.CELL))
+	for what: String in PLACES[place]:
+		for r in REACH / STRIDE:
+			if _stop:
+				return []
+			var found: Array = game.gen.find_on_ring(what, near, r, STRIDE)
+			if not found.is_empty():
+				return found
+			await get_tree().process_frame
+	return []
+
+
+## Builds the chunks within reach (or waits `most` ms), the game paused meanwhile: they are
+## built then on the loading budget, as behind the menu. Then holds the world as it is
+## (ChunkStreamer.hold) for the case to be timed.
+func _built(most: int) -> void:
+	var chunks = game.chunks
+	var tree := get_tree()
+	chunks.hold = false
+	# A frame of building first: what is within reach is listed anew (a smaller pixel).
+	await tree.process_frame
+	if _left_to_build() > 0 and _in_world():
+		var was := tree.paused
+		tree.paused = true
+		var from := Time.get_ticks_msec()
+		var shown := -1
+		while Time.get_ticks_msec() - from < most and not _stop and _in_world():
+			var left := _left_to_build()
+			if left == 0:
+				break
+			if left != shown:
+				shown = left
+				_show_line(left)
+			await tree.process_frame
+		tree.paused = was
+		_show_line()
+	if _in_world():
+		game.chunks.drop_beyond_reach()
+		game.chunks.hold = true
+
+
+## What is left to build before a case is timed: the chunks within reach not built yet,
+## the chunks edited.
+func _left_to_build() -> int:
+	return game.chunks.left_to_build()
+
+
+func _wait(ms: int) -> void:
+	var from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < ms and not _stop:
+		await get_tree().process_frame
+
+
+## Sets case `c` over the base; true when the hour changed (the light settles longer).
+func _apply(c: Dictionary) -> bool:
+	var s = game.settings
+	var hour_changed := false
+	if _cheats:
+		var hour: float = c.get("hour", BASE_HOUR)
+		if hour != _hour:
+			_hour = hour
+			hour_changed = true
+			s.set_hour(hour)
+		var weather: String = c.get("weather", BASE_WEATHER)
+		if weather != _weather:
+			_weather = weather
+			s.send_cheats({"weather": _weather_index(weather), "weather_now": true})
+	var values: Dictionary = c.get("values", {})
+	var map: int = c.get("map", _saved_map)
+	if not values.is_empty() or map != s.shadow_map:
+		s.values.merge(values, true)
+		s.shadow_map = map
+		s.apply()
+	if c.has("hide") and not game.render_toggles.is_hidden(c.hide):
+		game.render_toggles.set_hidden(c.hide, true)
+		_hidden_here.append(c.hide)
+	if c.has("hud"):
+		game.hud.visible = c.hud
+	if c.has("turn"):
+		game.view.turn_by(c.turn)
+		# There at once, not gliding: the chunks built are those of the view timed.
+		game.view.look_at_player()
+		_turned += c.turn
+	await get_tree().process_frame
+	return hour_changed
+
+
+## Takes case `c` back to the base (the hour stays: the next case sets its own). A weather
+## goes back to the base's at once, with what it left on the ground as it was.
+func _undo(c: Dictionary) -> void:
+	var s = game.settings
+	if c.has("values") or c.has("map"):
+		s.values.merge(_base_values, true)
+		s.shadow_map = _saved_map
+		s.apply()
+	if c.has("weather") and _cheats:
+		_weather = BASE_WEATHER
+		var ground := {}
+		for k: String in GROUND_STATE:
+			ground[k] = _saved_clock[k]
+		s.send_cheats({"weather": _weather_index(BASE_WEATHER), "weather_now": true, "weather_state": ground})
+	for part: String in _hidden_here:
+		game.render_toggles.set_hidden(part, false)
+	_hidden_here = []
+	game.hud.visible = true
+	if _turned != 0:
+		game.view.turn_by(-_turned)
+		game.view.look_at_player()
+		_turned = 0
+
+
+static func _weather_index(id: String) -> int:
+	for i in Clock.WEATHERS.size():
+		if Clock.WEATHERS[i].id == id:
+			return i
+	return 0
+
+
+# --- Before and after ------------------------------------------------------------------
+
+## A world is open and played (not left for the main menu during the run).
+func _in_world() -> bool:
+	return game.player != null and is_instance_valid(game.player) and game.ready_to_play
+
+
+## Keeps what the run changes and sets the base: the limit lifted, «Авто» held, the real
+## time and weather set aside, the clock stopped.
+func _remember() -> void:
+	var s = game.settings
+	var clock = game.clock
+	_saved_values = s.values.duplicate(true)
+	# Whatever saves the settings meanwhile (a turn of the camera) saves the player's own.
+	s.saved_over = _saved_values
+	_saved_map = s.shadow_map
+	_saved_boost = s.time_boost
+	_saved_hour = clock.time_of_day * 24.0
+	_saved_weather = -1 if clock.weather_auto else clock.weather
+	_saved_clock = {}
+	for k: String in CLOCK_STATE:
+		_saved_clock[k] = clock.get(k)
+	_saved_at = game.player.position
+	_place = "here"
+	_new_place = true
+	game.chunks.steady = true
+	_hour = -1.0
+	_weather = ""
+	_turned = 0
+	_hidden_here = []
+	_base_values = _saved_values.duplicate(true)
+	_base_values.fps_limit = maxi(0, s.FPS_LIMITS.find(0))
+	_base_values.auto_quality = false
+	if _cheats:
+		_base_values.real_time = false
+		_base_values.real_weather = false
+	s.values.merge(_base_values, true)
+	if _cheats:
+		s.time_boost = 0.0
+	s.apply()
+
+
+## Puts everything back as it was before the run, the player where they stood.
+func _restore() -> void:
+	if game.chunks != null:
+		game.chunks.hold = false
+		game.chunks.steady = false
+	_undo({})
+	var s = game.settings
+	s.values.merge(_saved_values, true)
+	s.saved_over = {}
+	s.shadow_map = _saved_map
+	s.time_boost = _saved_boost
+	s.apply()
+	s.save()
+	if not _cheats or not _in_world():
+		return
+	s.set_hour(_saved_hour)
+	s.send_cheats({"weather": _saved_weather, "weather_state": _saved_clock})
+	if _place != "here":
+		var at := _saved_at
+		var cell := Vector2i(floori(at.x / game.CELL), floori(at.z / game.CELL))
+		game.character.travel_to_column(cell)
+		var from := Time.get_ticks_msec()
+		await get_tree().process_frame
+		while (game.trip.going() or game.character.arriving != null) and Time.get_ticks_msec() - from < TRIP_MOST_MS \
+				and _in_world():
+			await get_tree().process_frame
+		if _in_world():
+			game.character.teleport(at)
+			s.send_cheats({"at": at})
+
+
+# --- Timing ----------------------------------------------------------------------------
+
+## Times MEASURE_MS of frames: {fps, low (the 1 % worst, as a rate), ms, parts (avg ms of
+## each of PerfPanel's six), work (the game's code by part, avg ms), calls, objects,
+## prims (avg a frame), freezes, frames}.
+func _measure() -> Dictionary:
+	_frames = PackedFloat32Array()
+	_parts = PackedFloat64Array([0, 0, 0, 0, 0, 0])
+	_work = {}
+	_calls = 0.0
+	_objects = 0.0
+	_prims = 0.0
+	_collect = true
+	# A part hidden is not looked for again meanwhile (found while the case settled).
+	game.render_toggles.still = true
+	var from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < measure_ms and not _stop:
+		await get_tree().process_frame
+	_collect = false
+	game.render_toggles.still = false
+	var n := maxi(_frames.size(), 1)
+	var total := 0.0
+	var freezes := 0
+	for ms in _frames:
+		total += ms
+		if ms > FREEZE_MS:
+			freezes += 1
+	var sorted := _frames.duplicate()
+	sorted.sort()
+	var worst := mini(maxi(1, ceili(sorted.size() * 0.01)), sorted.size())
+	var low_ms := 0.0
+	for i in worst:
+		low_ms += sorted[sorted.size() - 1 - i]
+	low_ms /= maxi(worst, 1)
+	var parts := []
+	for p in _parts:
+		parts.append(p / n)
+	var work := {}
+	for k: String in _work:
+		work[k] = _work[k] / 1000.0 / n
+	return {"fps": 1000.0 * _frames.size() / total if total > 0.0 else 0.0,
+		"low": 1000.0 / low_ms if low_ms > 0.0 else 0.0, "ms": total / n, "parts": parts, "work": work,
+		"calls": _calls / n, "objects": _objects / n, "prims": _prims / n, "freezes": freezes,
+		"frames": _frames.size()}
+
+
+## A frame from the statistics (PerfPanel.on_frame), while a case is timed.
+func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
+	if not _collect:
+		return
+	_frames.append(ms)
+	for i in mini(parts.size(), _parts.size()):
+		_parts[i] += parts[i]
+	for k: String in work:
+		_work[k] = _work.get(k, 0) + work[k]
+	_calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	_objects += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
+	_prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+
+
+# --- The report ------------------------------------------------------------------------
+
+func _make_report() -> void:
+	lines = []
+	var s = game.settings
+	var secs := (Time.get_ticks_msec() - _started) / 1000
+	_add("Run %s, %d min %d s, %d of %d cases timed." % [_started_at, secs / 60, secs % 60, _results.size(), steps])
+	var screen: Vector2i = get_viewport().get_visible_rect().size
+	_add("Screen %d×%d, image %d×%d, pixel ×%s, quality %s, shadow map %d; the frame limit lifted for the run." % [
+		screen.x, screen.y, game.view.image_size.x, game.view.image_size.y, str(s.PIXEL_SIZES[_saved_values.pixel_scale]),
+		_quality_name(), s.SHADOW_MAPS[_saved_map]], "muted")
+	_add("A frame: game = the game's code, engine = the engine's own work, draw = the drawing sent, rest = the browser, "
+		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run).",
+		"muted")
+	for n: String in _notes:
+		_add(n, "accent")
+	var first := _base()
+	if first.is_empty():
+		_add("No case was timed.", "muted")
+		return
+	var ends: Array = _results.filter(func(r: Dictionary) -> bool: return r.group == "end")
+	var again: Dictionary = ends[0] if not ends.is_empty() else {}
+	var base := first
+	_add("Base (%s): %s" % [base.name, _line(base, {})], "ink", "Base (%s): %s" % [base.name, _short(base, {})])
+	var rate := DisplayServer.screen_get_refresh_rate()
+	if base.fps >= (rate if rate > 0.0 else 60.0) * 0.92:
+		_add("The base runs at the screen's rate: what is lighter than it shows only in its parts (draw, rest), "
+			+ "and the slower cases count.", "accent")
+	if not base.work.is_empty():
+		_add("The game's code at the base, ms a frame: " + _work_line(base), "muted")
+	if not again.is_empty():
+		var slower: bool = again.fps < base.fps - 3.0
+		_add("Base again after its cases: %.0f fps (%+.0f), %.1f ms (%+.1f), %d calls (%+d)%s" % [again.fps,
+			again.fps - base.fps, again.ms, again.ms - base.ms, roundi(again.calls), roundi(again.calls - base.calls),
+			": the device slowed down as it ran (heat?), the later cases are slower for it too" if slower else ""],
+			"accent" if slower else "muted")
+	# The bases are not cases; the world being built draws another world (less of it
+	# built): not set against a base.
+	var others := _results.filter(_is_case)
+	var drops := others.filter(func(r: Dictionary) -> bool: return r.ms - r.ref.ms > DIFFERENT_MS)
+	drops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms - a.ref.ms > b.ms - b.ref.ms)
+	_add("Drops", "strip")
+	_add("Where the frames drop most against their base, the most first.", "muted")
+	if drops.is_empty():
+		_add("Nothing slower than its base.", "muted")
+	for r: Dictionary in drops.slice(0, TOP):
+		_add("%s · %s" % [r.group, _delta(r, r.ref)], _look(r, r.ref))
+	var gains := others.filter(func(r: Dictionary) -> bool: return r.ref.ms - r.ms > DIFFERENT_MS)
+	gains.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ref.ms - a.ms > b.ref.ms - b.ms)
+	_add("Gains", "strip")
+	_add("What frees the most frame time against its base, the most first.", "muted")
+	if gains.is_empty():
+		_add("Nothing faster than its base.", "muted")
+	for r: Dictionary in gains.slice(0, TOP):
+		_add("%s · %s" % [r.group, _delta(r, r.ref)])
+	for g: Array in GROUPS:
+		var rows := _results.filter(func(r: Dictionary) -> bool: return r.group == g[0] or g[0] == "base" and _is_base(r))
+		if rows.is_empty() or (g[0] == "base" and rows.size() < 2):
+			continue
+		_add(g[1], "strip")
+		_add(g[2].replace("{at}", "in the forest" if base.name.begins_with("forest") else "where the player stood"), "muted")
+		for r: Dictionary in rows:
+			if r.group == "world":
+				_add(r.name + ": " + _line(r, {}), "ink", r.name + ": " + _short(r, {}))
+				if not r.work.is_empty():
+					_add("The game's code meanwhile, ms a frame: " + _work_line(r), "muted")
+			else:
+				var ref: Dictionary = base if g[0] == "base" else r.ref
+				_add(r.name + ": " + _line(r, ref), _look(r, ref), r.name + ": " + _short(r, ref))
+
+
+## The game's code of case `r` by part, the costliest first.
+static func _work_line(r: Dictionary) -> String:
+	var work: Dictionary = r.work
+	var names := work.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return work[a] > work[b])
+	return ", ".join(names.slice(0, 6).map(func(k: String) -> String: return "%s %.1f" % [k, work[k]]))
+
+
+## A case set against a base: not a base itself, nor the world being built (another world).
+static func _is_case(r: Dictionary) -> bool:
+	return not _is_base(r) and r.group != "world" and not r.ref.is_empty()
+
+
+## One of the bases: the first, timed again before a group (_again) or after the cases.
+static func _is_base(r: Dictionary) -> bool:
+	return r.base or r.group in ["base", "end"]
+
+
+## The base case: the first timed.
+func _base() -> Dictionary:
+	for r: Dictionary in _results:
+		if r.base:
+			return r
+	return {}
+
+
+## One case's numbers; with `base`, the change from it.
+static func _line(r: Dictionary, base: Dictionary) -> String:
+	var p: Array = r.parts
+	var delta := "" if base.is_empty() else " (%+.0f)" % (r.fps - base.fps)
+	var out := "%.0f fps%s · 1%% low %.0f · %.1f ms: game %.1f, engine %.1f, draw %.1f, rest %.1f · %d calls, %d objects, %dk prims" % [
+		r.fps, delta, r.low, r.ms, p[0], p[1], p[2], p[3] + p[4] + p[5], roundi(r.calls), roundi(r.objects),
+		roundi(r.prims / 1000.0)]
+	return out + _marks(r)
+
+
+## The short line the tab shows: the frames, the change, the frame's time and its drawing.
+static func _short(r: Dictionary, base: Dictionary) -> String:
+	var delta := "" if base.is_empty() else " (%+.0f)" % (r.fps - base.fps)
+	return "%.0f fps%s · %.1f ms · draw %.1f · %d calls%s" % [r.fps, delta, r.ms, r.parts[2], roundi(r.calls), _marks(r)]
+
+
+## A case of the lists of drops and gains: its name, frames and the change.
+static func _delta(r: Dictionary, base: Dictionary) -> String:
+	return "%s: %.0f fps (%+.0f), %.1f ms (%+.1f)%s" % [r.name, r.fps, r.fps - base.fps, r.ms, r.ms - base.ms, _marks(r)]
+
+
+## The freezes timed, if any.
+static func _marks(r: Dictionary) -> String:
+	return " · %d freezes" % r.freezes if r.freezes > 0 else ""
+
+
+static func _look(r: Dictionary, base: Dictionary) -> String:
+	return "danger" if not base.is_empty() and r.fps - base.fps <= -BIG_DROP else "ink"
+
+
+func _quality_name() -> String:
+	if _saved_values.get("auto_quality", false):
+		return "auto"
+	for i in game.settings.QUALITIES.size():
+		var q: Dictionary = game.settings.QUALITIES[i]
+		if q.keys().all(func(k: String) -> bool: return _saved_values.get(k) == q[k]):
+			return PRESETS[i]
+	return "custom"
+
+
+func _add(t: String, look := "ink", shown := "") -> void:
+	lines.append([t, look, shown])
+
+
+# --- The line over the screen ----------------------------------------------------------
+
+## The line over the screen: the case, or how many chunks are left to build (`building`).
+func _show_line(building := -1) -> void:
+	if _layer == null:
+		_layer = CanvasLayer.new()
+		_layer.layer = 4
+		add_child(_layer)
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", UiStyle.panel())
+		panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		panel.gui_input.connect(_on_line_input)
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		panel.position.y = 8
+		_layer.add_child(panel)
+		_label = UiStyle.label()
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		panel.add_child(_label)
+	_layer.visible = true
+	_label.text = Lang.f("[benchmark_progress]", [step, steps]) + ("\n" + case_name if case_name != "" else "")
+	if building >= 0:
+		_label.text += "\n" + Lang.f("[benchmark_building]", [building])
+	if _stop:
+		_label.text = Lang.t("[benchmark_stopping]")
+
+
+func _hide_line() -> void:
+	if _layer != null:
+		_layer.visible = false
+
+
+func _on_line_input(event: InputEvent) -> void:
+	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
+		stop()
+		_show_line()
