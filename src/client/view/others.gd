@@ -59,7 +59,7 @@ const STRIDE := 0.55
 ## A move longer than this between frames is a jump of the server's (a teleport, a
 ## respawn), not a walk: it leaves no prints.
 const LEAP := 2.0
-static var _balloon_box: StyleBoxTexture
+static var _balloon_box: StyleBox
 
 var game
 ## The performance statistics (PerfPanel), told how long the figures take a frame.
@@ -253,7 +253,7 @@ func _layer_made() -> Control:
 
 
 ## The balloon's box, made once: light, its corners cut in pixel steps, a dark edge.
-static func _balloon() -> StyleBoxTexture:
+static func _balloon() -> StyleBox:
 	if _balloon_box == null:
 		_balloon_box = UiStyle.balloon(BALLOON, UiStyle.EDGE)
 	return _balloon_box

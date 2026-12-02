@@ -96,7 +96,7 @@ func _size_pics() -> void:
 	for i in _pics.size():
 		var pic := _pics[i]
 		if px != _pic_px:
-			var img := UiStyle.icon("g_" + Gestures.LIST[i].name).get_image()
+			var img := UiStyle.image_of(UiStyle.icon("g_" + Gestures.LIST[i].name))
 			img.resize(img.get_width() * px, img.get_height() * px, Image.INTERPOLATE_NEAREST)
 			pic.texture = ImageTexture.create_from_image(img)
 		pic.scale = Vector2(1.0 / s, 1.0 / s)

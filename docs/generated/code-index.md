@@ -48,8 +48,10 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## src/client/common
 
+- `src/client/common/patch_box.gd`: A frame drawn from a picture cut in nine (corners kept, sides and middle stretched), like StyleBoxTexture, but as nine plain rects of UiAtlas's page instead of one nine-patch: the renderer joins…
 - `src/client/common/sound_marks.gd`: Faint marks at the edge of the screen on the side an important sound came from (decision 89: a predator's voice off the screen), fading in a moment.
 - `src/client/common/thunder_shape.gd`: The shape of each thunder in time, shared by the tool that makes the sounds (tools/make_sounds.gd builds them from tools/sound/thunder_bands.gd) and the phone's vibration that follows the one heard…
+- `src/client/common/ui_atlas.gd`: One texture for the interface's small pictures: the frames of panels, buttons and slots (UiStyle's nine-patches) and the drawn icons.
 - `src/client/common/ui_icons.gd`: The drawings of the interface's icons, the first part of UiStyle (ui_style.gd extends this and draws them: `UiStyle.icon(name)`, `UiStyle.ICONS`).
 - `src/client/common/ui_style.gd`: Pixel-art look of the interface (see plan/design/ui.md): dark wooden panels with a two-pixel outline, square corners, a pixel font and icons drawn from text.
 - `src/client/common/vibration.gd`: The phone's vibration, as the setting «Вибрация» allows: «выкл», «только важное» (IMPORTANT: a hurt, death, a bite on the line, a full bag, a tool broken), «обычно» (USUAL: what happens now and then…
@@ -614,6 +616,13 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/sound/synth.gd`: Sounds made from noise and tones, a buffer of samples (-1..1) at RATE at a time: noises, filters, envelopes, oscillators, the plucked string, mixing, a seamless loop, and saving as a WAV the game…
 - `tools/sound/thunder_bands.gd`: Made by tools/sound/thunder_bands.py from recorded thunder: for each variant, how loud each band of BANDS (Hz) is every FRAME seconds (0..1). tools/make_sounds.gd builds the thunders from it.
 - `tools/sound/thunder_bands.py`: Measures recorded thunder peals and writes how loud each band of frequencies is every FRAME seconds: tools/sound/thunder_bands.gd (what tools/make_sounds.gd builds the thunders from) and the whole…
+
+## tools/tmp
+
+- `tools/tmp/batch_probe.gd`: (no description)
+- `tools/tmp/hud_census.gd`: (no description)
+- `tools/tmp/hud_shot.gd`: (no description)
+- `tools/tmp/rect_box.gd`: Experiment: a nine-patch drawn as nine rects.
 
 ## tools
 

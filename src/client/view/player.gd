@@ -639,7 +639,7 @@ func _show_gesture(at: Vector3) -> void:
 	gesture_icon.visible = gesture != "" and t < Gestures.ICON_TIME and Gestures.of(gesture).get("icon", true)
 	if not gesture_icon.visible:
 		return
-	gesture_icon.texture = UiStyle.icon("g_" + gesture)
+	gesture_icon.texture = UiStyle.icon_alone("g_" + gesture)
 	gesture_icon.modulate.a = clampf((Gestures.ICON_TIME - t) / 0.4, 0.0, 1.0)
 	gesture_icon.position = PixelView.shear(at + Vector3(0.0, HEIGHT * CELL + gesture_icon_high, 0.0))
 

@@ -70,7 +70,17 @@ func _set_from(p: Vector2) -> void:
 	queue_redraw()
 
 
+## The stick's shapes, gathered as triangles while drawing and sent as one: the renderer
+## draws each polygon in a call of its own, one triangle list in one call.
+var _points := PackedVector2Array()
+var _colors := PackedColorArray()
+var _indices := PackedInt32Array()
+
+
 func _draw() -> void:
+	_points.clear()
+	_colors.clear()
+	_indices.clear()
 	var c := (size * 0.5).floor()
 	var knob := (c + value * RADIUS).floor()
 	var held := _finger != NONE
@@ -92,10 +102,11 @@ func _draw() -> void:
 	_octagon(knob, k + 2.0, UiStyle.EDGE)
 	_octagon(knob, k, Color("#8f7d5c"))
 	_octagon(knob + Vector2(0, -2), k - 2.0, Color("#d8c7a2") if held else UiStyle.MUTED)
-	draw_rect(Rect2(knob + Vector2(-k * 0.5, -k * 0.75), Vector2(4, 2)), UiStyle.INK)
-	draw_rect(Rect2(knob + Vector2(-k * 0.5 - 2, -k * 0.75 + 2), Vector2(2, 2)), UiStyle.INK)
+	_rect(Rect2(knob + Vector2(-k * 0.5, -k * 0.75), Vector2(4, 2)), UiStyle.INK)
+	_rect(Rect2(knob + Vector2(-k * 0.5 - 2, -k * 0.75 + 2), Vector2(2, 2)), UiStyle.INK)
 	for i in 3:
-		draw_rect(Rect2(knob + Vector2(-6, -5 + i * 4), Vector2(12, 2)), Color("#8f7d5c"))
+		_rect(Rect2(knob + Vector2(-6, -5 + i * 4), Vector2(12, 2)), Color("#8f7d5c"))
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _indices, _points, _colors)
 
 
 ## A small arrow of pixels at `p` pointing `d`.
@@ -105,14 +116,30 @@ func _notch(p: Vector2, d: Vector2, color: Color) -> void:
 		var w := 6 - 2 * i
 		var at := p + d * (i * 2) - side * (w * 0.5)
 		var rect := Rect2(at, side * w + d * 2).abs()
-		draw_rect(rect, color)
+		_rect(rect, color)
 
 
 ## A pixel-style octagon: a square with its corners cut at 30%.
 func _octagon(c: Vector2, r: float, color: Color) -> void:
 	r = roundf(r)
 	var k := roundf(r * 0.4)
-	var pts := PackedVector2Array([
+	_fan(PackedVector2Array([
 		c + Vector2(-r + k, -r), c + Vector2(r - k, -r), c + Vector2(r, -r + k), c + Vector2(r, r - k),
-		c + Vector2(r - k, r), c + Vector2(-r + k, r), c + Vector2(-r, r - k), c + Vector2(-r, -r + k)])
-	draw_colored_polygon(pts, color)
+		c + Vector2(r - k, r), c + Vector2(-r + k, r), c + Vector2(-r, r - k), c + Vector2(-r, -r + k)]), color)
+
+
+func _rect(rect: Rect2, color: Color) -> void:
+	_fan(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
+		Vector2(rect.position.x, rect.end.y)]), color)
+
+
+## A convex shape `pts` (in order round it) as a fan of triangles in one colour.
+func _fan(pts: PackedVector2Array, color: Color) -> void:
+	var first := _points.size()
+	for p in pts:
+		_points.append(p)
+		_colors.append(color)
+	for i in range(1, pts.size() - 1):
+		_indices.append(first)
+		_indices.append(first + i)
+		_indices.append(first + i + 1)

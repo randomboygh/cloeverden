@@ -251,7 +251,7 @@ func refresh() -> void:
 		c.selected = k == chosen
 		c.icon_size = Vector2(24, 24)
 		c.number = ""
-		c.modulate = Color.WHITE
+		c.fade = 1.0
 		if k.begins_with("hand"):
 			var h := int(k.right(1))
 			var id: String = game.controls.hands[h]
@@ -270,7 +270,7 @@ func refresh() -> void:
 			# The picture of what goes there (on the back, the bag the character always has),
 			# grey and faint.
 			c.texture = ItemIcons.picture("slot_" + k)
-			c.modulate = Color(1, 1, 1, 0.6)
+			c.fade = 0.6
 	# Under the bag, a strip of its load, as a light's in a slot: green, amber near the
 	# limit, red past it.
 	var share: float = inv.load_share()
