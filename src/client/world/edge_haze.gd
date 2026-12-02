@@ -35,6 +35,9 @@ const NIGHT_KEEP := 0.3
 const LOOK_AGAIN := 0.5
 ## Seconds the plane of the fog takes to follow the land round about (plane_y).
 const GROUND_EASE := 1.0
+## How often (ms) the land round about is looked over again while the player stays in a
+## chunk (plane_y): its 25 heights every frame were a tenth of an idle frame (2026-12-02).
+const LAND_AGAIN_MS := 250
 
 var game
 var node: MeshInstance3D
@@ -49,13 +52,18 @@ var _texture: ImageTexture
 var _origin := Vector2i(1 << 30, 0)
 var _quad := Rect2i()
 var _plane := INF
-## The height of the land round about the plane follows, eased (see plane_y).
+## The height of the land round about the plane follows, eased (see plane_y); the land's
+## height at the last look over it (NAN: no chunk there yet), the chunk and the time of it.
 var _ground := NAN
+var _land := NAN
+var _land_home := Vector2i(1 << 30, 0)
+var _land_ms := -1
 ## What the last look over the chunks went by (see update): the changes of the chunks
-## built, where the player stood, the screen's half size; the colour last set; the time.
+## built, where the player stood, the screen's half size, the plane; the colour last set; the time.
 var _looked_changes := -1
 var _looked_at := Vector2.INF  # the screen's middle
 var _looked_half := Vector2.ZERO
+var _looked_plane := INF
 var _color := Color(0, 0, 0, 0)
 var _last_ms := -1
 
@@ -102,11 +110,14 @@ func update(built: Dictionary, at: Vector2, half: Vector2, _y: float, changes :=
 		material.set_shader_parameter("color", color)
 	var plane := plane_y(at, delta)
 	var middle := screen_middle(Vector3(at.x, plane, at.y))
-	if not (changes >= 0 and changes == _looked_changes and half == _looked_half and plane == _plane \
+	# The plane looked over by, not the quad's (_plane): with no fog there is no quad, and the
+	# chunks were looked over every frame.
+	if not (changes >= 0 and changes == _looked_changes and half == _looked_half and plane == _looked_plane \
 			and middle.distance_squared_to(_looked_at) < LOOK_AGAIN * LOOK_AGAIN):
 		_looked_changes = changes
 		_looked_at = middle
 		_looked_half = half
+		_looked_plane = plane
 		_missing = missing_on_screen(built, at, plane, middle, half)
 	if _missing.is_empty() and amounts.is_empty():
 		node.visible = false
@@ -128,8 +139,8 @@ func update(built: Dictionary, at: Vector2, half: Vector2, _y: float, changes :=
 
 
 ## The height (world y) of the plane of the ground the fog lies on: the land round about
-## (the mean of the ground at the middles of the chunks round `at` whose cells are here;
-## the sea's top for water), eased over GROUND_EASE seconds and kept to whole cells. At
+## (land_height round the chunk of `at`, looked over again in another chunk and every
+## LAND_AGAIN_MS), eased over GROUND_EASE seconds and kept to whole cells. At
 ## the sea's top it lay far under hills, so the fog of chunks far off covered the land
 ## built near (user 2026-11-16: it went much later than before); a jump does not move it.
 func plane_y(at: Vector2, delta: float) -> float:
@@ -137,9 +148,26 @@ func plane_y(at: Vector2, delta: float) -> float:
 	if world == null:
 		return 0.0
 	var sea := float(world.sea_level + 1) * CELL
+	var home := Vector2i((at / (CHUNK * CELL)).floor())
+	var now := Time.get_ticks_msec()
+	if home != _land_home or is_nan(_land) or now - _land_ms >= LAND_AGAIN_MS:
+		_land_home = home
+		_land_ms = now
+		_land = land_height(world, home)
+	var target := _land if not is_nan(_land) else (sea if is_nan(_ground) else _ground)
+	if is_nan(_ground):
+		_ground = target
+	else:
+		_ground = lerpf(_ground, target, clampf(delta / GROUND_EASE, 0.0, 1.0))
+	return roundf(_ground / CELL) * CELL
+
+
+## The height (world y) of the land round chunk `home`: the mean of the ground at the middles
+## of the chunks round it whose cells are here, the sea's top for water; NAN with none.
+static func land_height(world, home: Vector2i) -> float:
+	var sea := float(world.sea_level + 1) * CELL
 	var sum := 0.0
 	var n := 0
-	var home := Vector2i((at / (CHUNK * CELL)).floor())
 	for dz in range(-2, 3):
 		for dx in range(-2, 3):
 			var x := (home.x + dx) * CHUNK + CHUNK / 2
@@ -149,12 +177,7 @@ func plane_y(at: Vector2, delta: float) -> float:
 			var h: float = world.ground_height(x + 0.5, z + 0.5)
 			sum += h * CELL if h >= 0.0 else sea
 			n += 1
-	var target := sum / n if n > 0 else (sea if is_nan(_ground) else _ground)
-	if is_nan(_ground):
-		_ground = target
-	else:
-		_ground = lerpf(_ground, target, clampf(delta / GROUND_EASE, 0.0, 1.0))
-	return roundf(_ground / CELL) * CELL
+	return sum / n if n > 0 else NAN
 
 
 ## Where the middle of the screen is (PixelView.screen_plane): the camera's, which trails

@@ -46,6 +46,27 @@ class FakeGame:
 	var view = null
 
 
+## A world with every chunk there, its ground 4 cells high, that counts the heights asked
+## of it (EdgeHaze.land_height); the game's parts the edge fog asks of.
+class FakeLand:
+	var sea_level := 1
+	var asked := 0
+
+	func chunk_at(_x: int, _z: int) -> Object:
+		return self
+
+	func ground_height(_x: float, _z: float) -> float:
+		asked += 1
+		return 4.0
+
+
+class FakeHazeGame:
+	var world := FakeLand.new()
+	var world_root := Node3D.new()
+	var sky = null
+	var view = null
+
+
 func run() -> void:
 	_test_pixel_view()
 	_test_tracks()
@@ -394,6 +415,32 @@ func _test_edge_haze() -> void:
 	for v in verts:
 		ok = ok and v.y == 1.0 and v.x >= 0.0 and v.x <= 8.0 and v.z >= 0.0 and v.z <= 8.0
 	_check(ok, "one quad over the chunks, on the plane of the ground")
+	# A frame with nothing changed asks little (2026-12-02: the land's 25 heights and the look
+	# over the screen's chunks, every frame, were some 0.12 ms of an idle frame's 1.1 on a PC).
+	var g := FakeHazeGame.new()
+	var haze := EdgeHaze.new(g)
+	_check(is_equal_approx(EdgeHaze.land_height(g.world, Vector2i(3, -2)), 4.0 * EdgeHaze.CELL) and g.world.asked == 25,
+		"the plane follows the mean of the ground of the 25 chunks round")
+	g.world.asked = 0
+	var built := {}
+	for z in range(-12, 13):
+		for x in range(-12, 13):
+			built[Vector2i(x, z)] = true
+	var at := Vector2(1.0, 1.0)
+	var half := Vector2(10.0, 10.0)
+	haze.update(built, at, half, 0.0, 7)
+	# Taken away with the count of changes kept: a look over the chunks would see it missing.
+	built.erase(Vector2i(0, 0))
+	haze.update(built, at, half, 0.0, 7)
+	haze.update(built, at, half, 0.0, 7)
+	_check(not haze.node.visible, "with no fog the chunks are not looked over again while nothing changed")
+	_check(g.world.asked < 75, "nor the land round about in the same chunk: %d heights in 3 frames" % g.world.asked)
+	haze.update(built, at, half, 0.0, 8)
+	_check(haze.node.visible, "a change of the chunks built is looked over: the missing one is covered")
+	var asked: int = g.world.asked
+	haze.update(built, at + Vector2(EdgeHaze.CHUNK * EdgeHaze.CELL, 0.0), half, 0.0, 8)
+	_check(g.world.asked == asked + 25, "and the land again in another chunk")
+	g.world_root.free()
 
 
 ## The graphics quality the game picks itself: the steps run from «высокое» through
