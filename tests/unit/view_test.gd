@@ -16,6 +16,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
+const Drifts := preload("res://src/client/world/drifts.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const CameraRig := preload("res://src/client/view/camera_rig.gd")
 
@@ -80,6 +81,7 @@ class FakeHazeGame:
 func run() -> void:
 	_test_pixel_view()
 	_test_tracks()
+	_test_drifts()
 	_test_hidden()
 	_test_cave_layers()
 	_test_other_bundles()
@@ -207,6 +209,45 @@ func _test_pixel_view() -> void:
 	_check(calm.surf_clock >= 0.0 and calm.surf_clock < 0.1, "the surf's clock goes back round long before a float blurs it")
 
 
+## Snowdrifts: banks along the open foot of a wall, the biggest on its lee (east), none
+## on a slope's top, and a collar round a tree's trunk on level open ground.
+func _test_drifts() -> void:
+	var w := WorldData.new(12, Vector2i(16, 16))
+	var ground := 7
+	for z in 16:
+		for x in 16:
+			for y in ground:
+				w.set_cell(x, y, z, Mat.DIRT)
+	var bare: Array = Drifts.build(w)
+	var buf := PackedFloat32Array()
+	var rng := RandomNumberGenerator.new()
+	_check(Drifts._walls(w, buf, rng, 0, 0, 16, 16) == 0, "no banks without a wall")
+	for z in range(2, 14):
+		for y in 2:
+			w.set_cell(8, ground + y, z, Mat.STONE)
+	var banks := Drifts._walls(w, buf, rng, 0, 0, 16, 16)
+	_check(banks >= 6, "banks along both sides of a wall (%d)" % banks)
+	var east := 0.0
+	var west := 0.0
+	for i in range(0, buf.size(), 12):
+		var x: float = buf[i + 3] / WorldData.CELL
+		_check(absf(x - 8.5) < 0.6 and absf(buf[i + 7] - ground * WorldData.CELL) < 0.01, "a bank lies on the wall's face, on the ground")
+		if x > 8.5:
+			east += buf[i + 5]
+		else:
+			west += buf[i + 5]
+	_check(east > west, "the banks on the lee are higher (%.2f > %.2f)" % [east, west])
+	_check(Drifts._trunks(w, buf, rng, 0, 0, 16, 16) == 0, "no collars without trees")
+	for y in 4:
+		w.set_cell(3, ground + y, 3, Mat.LOG)
+	w.add_tree(3, 3, 0)
+	_check(Drifts._trunks(w, buf, rng, 0, 0, 16, 16) == 1, "a collar round a trunk")
+	w.set_cell(3, ground, 4, Mat.DIRT)
+	_check(Drifts._trunks(w, buf, rng, 0, 0, 16, 16) == 0, "none where the ground by the trunk is not level")
+	var all: Array = Drifts.build(w)
+	_check(all[0] > bare[0], "the chunk's drifts take the banks (%d > %d)" % [all[0], bare[0]])
+
+
 ## Footprints: stone takes them only under a roof (the dust of a cave floor); a print is
 ## a kind, a level and a time in the map of the ground, cleared when its time is over and
 ## when the player has gone so far that its place comes back as other ground.
@@ -242,6 +283,15 @@ func _test_tracks() -> void:
 	for packed: int in t._living[0][2]:
 		any = any or t.image.get_pixel(packed % Tracks.MAP, packed / Tracks.MAP).r > 0.0
 	_check(not any, "the map is cleared where the player has gone far from")
+	# Falling snow fills prints in snow sooner than their life: they age on a faster clock.
+	t.focus = Vector3.ZERO
+	t._follow()
+	t.snow = 1.0
+	t.leave(Vector3(1.75, WorldData.CELL, 0.25), Vector2(0, 1), true, true, 1.0)
+	_check(t._living_snow.size() == 1, "a print in snow ages on the snow's clock")
+	t.snowing = 1.0
+	t._process(Tracks.LIFE[Tracks.SNOW] / (1.0 + Tracks.FILL) + 1.0)
+	_check(t._living_snow.is_empty(), "a blizzard fills a print in snow before its life is over")
 	# Grass is trodden down by the same strides, on any ground (trample.gd).
 	var tr = t.trample
 	tr.focus = Vector3.ZERO

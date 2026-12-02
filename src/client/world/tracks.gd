@@ -6,7 +6,8 @@ extends Node3D
 ## print before the light and the fog fall on it, so a fog hides a print just as it
 ## hides the ground round it, and grass and flowers standing over it cover it. The
 ## shaders fade a print out with age. Prints stay longer in snow and on ice than on
-## soil; stone takes them only under a roof, in the dust of a cave floor; planks, stone
+## soil, but falling snow fills them in: they age on a clock of their own that runs
+## faster the harder it snows (FILL); stone takes them only under a roof, in the dust of a cave floor; planks, stone
 ## in the open and open water take none.
 ##
 ## The map repeats every MAP texels each way: the texel of world texel (x, z) is
@@ -42,6 +43,9 @@ const FLUSH := 0.2
 const SOON := 0.05
 ## The clock the prints are stamped with wraps here (a byte of the map).
 const WRAP := 256.0
+## Prints in snow and on ice age this much faster for each unit of falling snow
+## (Clock.snowing): a blizzard fills them in about a sixth of their life.
+const FILL := 5.0
 
 var world
 ## Where the player is, kept up to date by the game.
@@ -49,10 +53,14 @@ var focus := Vector3.ZERO
 ## Snow cover and wetness of the ground, kept up to date by the game.
 var snow := 0.0
 var wet := 0.0
+## How hard snow falls now (Clock.snowing), kept up to date by the game.
+var snowing := 0.0
 var image: Image
 var texture: ImageTexture
 ## Seconds since the start, not wrapped.
 var elapsed := 0.0
+## The clock of the prints in snow and on ice: seconds, faster while snow falls (FILL).
+var snow_elapsed := 0.0
 ## The world texel at the north-west corner of the window the map covers now.
 var _window := Vector2i.ZERO
 var _dirty := false
@@ -64,6 +72,8 @@ var _sent := 0.0
 ## The prints not yet expired, oldest first: [when it expires (elapsed), its stamp
 ## (the byte of the clock), its texels (x, z in the map, packed)].
 var _living: Array = []
+## The same for the prints in snow and on ice, by `snow_elapsed`.
+var _living_snow: Array = []
 ## The grass trodden down by the same strides (trample.gd).
 var trample: Node
 
@@ -74,6 +84,7 @@ func _ready() -> void:
 	PixelTextures.set_global("print_map", texture)
 	_window = _corner(focus)
 	RenderingServer.global_shader_parameter_set("print_now", 0.0)
+	RenderingServer.global_shader_parameter_set("print_snow_now", 0.0)
 	trample = Trample.new()
 	trample.start(focus)
 	add_child(trample)
@@ -81,7 +92,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	snow_elapsed += delta * (1.0 + FILL * snowing)
 	RenderingServer.global_shader_parameter_set("print_now", fmod(elapsed, WRAP))
+	RenderingServer.global_shader_parameter_set("print_snow_now", fmod(snow_elapsed, WRAP))
 	_follow()
 	trample.focus = focus
 	_since += delta
@@ -134,8 +147,13 @@ func _clear_band(start: int, count: int, columns: bool) -> void:
 ## Clears the prints whose time is over, where no later print has been laid on them:
 ## the clock the map keeps wraps, and an old print would come back.
 func _expire() -> void:
-	while not _living.is_empty() and _living[0][0] <= elapsed:
-		var gone: Array = _living.pop_front()
+	_expire_on(_living, elapsed)
+	_expire_on(_living_snow, snow_elapsed)
+
+
+func _expire_on(living: Array, now: float) -> void:
+	while not living.is_empty() and living[0][0] <= now:
+		var gone: Array = living.pop_front()
 		var stamp: int = gone[1]
 		for packed: int in gone[2]:
 			var x := packed % MAP
@@ -162,7 +180,9 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	var dir := Vector2(sin(angle), cos(angle))
 	var side := Vector2(dir.y, -dir.x) * (1.5 * PX * scale) * (-1.0 if left else 1.0)
 	var p := PixelView.snap(feet + Vector3(side.x, 0.0, side.y))
-	var stamp := int(fmod(elapsed, WRAP))
+	var snowy := kind == SNOW or kind == ICE
+	var clock := snow_elapsed if snowy else elapsed
+	var stamp := int(fmod(clock, WRAP))
 	var level := posmod(roundi(feet.y / CELL), 32)
 	var mark := Color8(kind << 5 | level, stamp, 0)
 	var texels := PackedInt32Array()
@@ -190,7 +210,7 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 			texels.append(at.y * MAP + at.x)
 	if texels.is_empty():
 		return
-	_living.append([elapsed + LIFE[kind], stamp, texels])
+	(_living_snow if snowy else _living).append([clock + LIFE[kind], stamp, texels])
 	_dirty = true
 	_fresh = true
 

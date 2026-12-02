@@ -813,8 +813,10 @@ float fog_at(vec3 p) {
 // shaders darken their colour by footprint() before the light and the fog, so a fog
 // hides a print as it hides the ground. The kinds' colours and lives in seconds
 // (Tracks.LIFE the same): snow, ice, dry and wet grass, dry and wet soil, a cave's dust.
+// Prints in snow and on ice age on print_snow_now, which runs faster while snow falls.
 global uniform sampler2D print_map : filter_nearest;
 global uniform float print_now;
+global uniform float print_snow_now;
 const float PRINT_MAP = 768.0;
 const vec3 PRINT_TINT[8] = vec3[](vec3(1.0), vec3(0.62, 0.68, 0.84), vec3(0.78, 0.86, 0.9),
 	vec3(0.72, 0.68, 0.58), vec3(0.6, 0.56, 0.5), vec3(0.7, 0.65, 0.58), vec3(0.58, 0.53, 0.48),
@@ -833,7 +835,7 @@ vec3 footprint(vec3 p) {
 	}
 	float d = mod(p.y / CELL - float(r & 31) + 16.0, 32.0) - 16.0;
 	float life = PRINT_LIFE[kind];
-	float age = mod(print_now - round(v.g * 255.0), 256.0);
+	float age = mod((kind <= 2 ? print_snow_now : print_now) - round(v.g * 255.0), 256.0);
 	float left = clamp((life - age) / (life * 0.4), 0.0, 1.0);
 	if (abs(d) > 0.6 || left <= 0.0 || bayer4(t) > left) {
 		return vec3(1.0);
