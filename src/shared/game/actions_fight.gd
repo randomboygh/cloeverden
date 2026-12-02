@@ -88,7 +88,10 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var way: Vector2 = a.vel if a.vel.length() > 0.1 else Vector2(a.facing, 0.0)
 	var aloft: bool = a.aloft()
-	if wildlife.hurt(a, power, who.position, who, lands) and spec.carcass != "" and Items.has(spec.carcass):
+	var killed: bool = wildlife.hurt(a, power, who.position, who, lands)
+	if killed:
+		met.emit(who, "creatures", a.kind, "killed")
+	if killed and spec.carcass != "" and Items.has(spec.carcass):
 		var cell := _cell_at(where)
 		var q := _got(who, "hunt")
 		if int(spec.get("death", 0)) > 0:

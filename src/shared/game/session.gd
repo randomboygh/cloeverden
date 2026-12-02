@@ -22,6 +22,7 @@ const Fights := preload("res://src/shared/game/fights.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const Notice := preload("res://src/shared/game/notice.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Currents := preload("res://src/shared/world/currents.gd")
@@ -101,6 +102,8 @@ var decay := Decay.new()
 var plans := Plans.new()
 ## Players fighting players: protection of newcomers and the fights' tags (Fights).
 var fights := Fights.new()
+## What the players notice of the animals and plants around them, for their knowledge.
+var notice := Notice.new()
 ## The characters playing (Character) and the workshop of each (Workshop), in one
 ## order; the animals see the characters as people.
 var players: Array = []
@@ -192,6 +195,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	ice.world = world
 	ice.clock = clock
 	actions.ice = ice
+	# The animals and plants met go into the knowledge of the one who met them.
+	actions.met.connect(_on_met)
+	wildlife.bit.connect(_on_bit)
 
 
 
@@ -322,6 +328,16 @@ func start_wildlife(seed_value: int) -> void:
 	_wild = true
 
 
+## One of the people met an animal or a plant (WorldActions.met).
+func _on_met(who, kind: String, id: String, fact: String) -> void:
+	notice.met(self, who, kind, id, fact)
+
+
+## An animal bit one of the people (Wildlife.bit).
+func _on_bit(a, who) -> void:
+	notice.met(self, who, "creatures", a.kind, "bit")
+
+
 ## A body of a beast was left, gnawed or eaten (Wildlife.bodies_changed).
 func _on_bodies_changed(key: Vector2i) -> void:
 	actions.drops_changed.emit(key)
@@ -402,7 +418,8 @@ func step_things(delta: float) -> void:
 
 
 ## The animals: those on a player's screen move every step, the rest now and then
-## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal).
+## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal); the
+## players notice those and the plants near them (Notice.step, once a second).
 func step_wildlife(delta: float) -> void:
 	if _wild:
 		_look_wait -= delta
@@ -413,6 +430,7 @@ func step_wildlife(delta: float) -> void:
 				around.append([who.position, who.view_right, who.view_half])
 			wildlife.look_from(around)
 		wildlife.update(delta)
+		notice.step(delta, self)
 
 
 ## The wind around the players, one of them a tick (Storms.step_around).
