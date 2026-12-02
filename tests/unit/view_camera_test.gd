@@ -7,6 +7,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 class _FakeSettings:
 	var values := {"camera_turn": 0, "camera_tilt": 0}
+	var boxes_round := false
 	func save() -> void:
 		pass
 
@@ -44,6 +45,7 @@ func run() -> void:
 	_test_camera_spin()
 	_test_first_person()
 	_test_camera_drift()
+	_test_boxes_round()
 	# The view from above as the other files expect it (the runner would put it back too).
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
@@ -178,6 +180,27 @@ func _test_camera_spin() -> void:
 	_check(not rig.is_spinning() and rig.turn == posmod(nearest, CameraRig.TURNS) * CameraRig.TURN_STEP
 		and PixelView.box_views.size() == 1, "let go, the camera settles on the nearest step")
 	_check(game.settings.values.camera_turn == posmod(nearest, CameraRig.TURNS), "the step settled on is kept")
+	game.player.free()
+	PixelView.set_view(0.0, 0.0)
+	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
+
+
+## «Отсечение на весь круг» (Settings.boxes_round): the culling boxes hold every view all
+## round and are never fitted again while the view turns and settles.
+func _test_boxes_round() -> void:
+	var game := _FakeGame.new()
+	game.settings.boxes_round = true
+	var rig = CameraRig.new(game)
+	rig.look_at_player()
+	var boxes: Array = PixelView.box_views
+	_check(boxes.size() == CameraRig.TURNS * 3, "all round, the boxes hold a view every BOX_STEP")
+	rig.hold_turn(1)
+	for i in 90:
+		rig._glide(1.0 / 30.0)
+	rig.release_turn(1)
+	for i in 90:
+		rig._glide(1.0 / 30.0)
+	_check(is_same(boxes, PixelView.box_views), "all round, a turn and its end fit no box again")
 	game.player.free()
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
