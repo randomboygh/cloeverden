@@ -1044,7 +1044,10 @@ func _server_rows() -> Array:
 	if game.link.hosted != null:
 		# The server is made here: its worlds are this device's.
 		for w: Dictionary in s.server_worlds():
-			rows.append({"action": Lang.f("[world_day]", [w.seed, w.day]) if w.seed != WorldStore.TEST_SEED else "[test_world_n2]",
+			var called: String = Lang.f("[world_day]", [w.seed, w.day])
+			if w.seed == WorldStore.TEST_SEED or w.seed == WorldStore.DEMO_SEED:
+				called = "[test_world_n2]" if w.seed == WorldStore.TEST_SEED else "[demo_world_n2]"
+			rows.append({"action": called,
 				"do": func() -> void: s.test_server("world " + str(w.dir).get_file()), "confirm": true})
 	else:
 		rows.append({"action": "[the_servers_worlds_list_in]", "do": func() -> void: s.test_server("worlds")})

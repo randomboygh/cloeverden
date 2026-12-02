@@ -68,8 +68,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   window the name has «· with an inscription». A tap on a sign opens the window `src/client/ui/sign_window.gd`
   (the line fields, «Save», «Turn», «Close»; without the right to build — only the text), the text above a
   sign is drawn by `src/client/view/sign_labels.gd` with a frame and the letters of notices (a panel on the
-  interface layer above the sign's top on the screen) while the player is within `Placed.SIGN_READ` (3) cells;
-  while the window is open there are no inscriptions. The line fields are shared input fields (`TextField.fit`:
+  interface layer above the sign's top on the screen) while the player is within `Placed.SIGN_READ` (3) cells,
+  only the nearest sign's or cross's (several a cell or two apart piled their panels up); while the window is
+  open there are no inscriptions. The line fields are shared input fields (`TextField.fit`:
   the caret, switching the tab; [ui.md](../ui.md)). The test setting «Key log» («Debug», off by default) outputs
   under the window's buttons the page's log of keys (`KEYS_LOG`: who has the focus, keys, input).
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a

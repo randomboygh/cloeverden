@@ -625,7 +625,7 @@ func _test_commands() -> void:
 	# Another world or other mods, or stopping, are the owner's off a playtest server (WA-015),
 	# decided in the one table with every other command (Server.refusal, audit NET-8).
 	cfg.playtest = false
-	_check(["world x", "new 5", "new test", "mod on", "stop"].all(func(c: String) -> bool:
+	_check(["world x", "new 5", "new test", "new demo", "mod on", "stop"].all(func(c: String) -> bool:
 		return net.refusal("test", c, Server.ROLE_HOST).contains("owner") and net.command("test " + c, Server.ROLE_HOST).contains("owner")),
 		"a host may not change the server's world or mods, nor stop it")
 	_check(net.refusal("test", "world nowhere", Server.ROLE_OWNER) == "" and net.refusal("test", "bot+", Server.ROLE_HOST) == "",

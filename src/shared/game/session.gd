@@ -242,7 +242,8 @@ static func read_clock(c: Clock, meta: Dictionary) -> void:
 ## (placed.removed, _init); the decay needs the world (set by _init). A world with no
 ## things saved gets the camp of the start next to `camp_at` (Placed.start_camp, and the
 ## test world's camp, TestGround.plan_things). `meta` is of the format of now
-## (SaveMigrations.world made an older one so).
+## (SaveMigrations.world made an older one so). A new world whose maker says it does not
+## decay (DemoLand.decays) has the decay off.
 func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 	if server and meta.get("teams") is Dictionary:
 		teams.from_dict(meta.teams)
@@ -260,6 +261,9 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		ice.from_saved(meta.ice_holes)
 	if meta.get("decay") is Dictionary:
 		decay.from_dict(meta.decay)
+	elif gen != null and gen.has_method("decays") and not gen.decays():
+		# A world built to be looked at (the demo world's town) does not fall into ruin.
+		decay.on = false
 	if meta.get("placed") is Array:
 		placed.from_list(meta.placed)
 	else:

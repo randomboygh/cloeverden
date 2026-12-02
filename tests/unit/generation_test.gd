@@ -32,6 +32,7 @@ func run() -> void:
 	_test_tropics()
 	_test_biome_bytes()
 	_test_sea_water()
+	_test_demo_world()
 
 
 ## The generator leans on the engine's `hash()` of Variants (cells, columns, groups): the same
@@ -1242,3 +1243,77 @@ func _test_snowless_desert() -> void:
 	var y := w.surface_y(-2857, -1815)
 	_check(high > 100 and snowy == 0 and y >= w.sea_level + WorldData.SNOW_LINE and w.peak_snow(y + 1, -2857, -1815) == 0.0,
 		"no snow lies on the hills of a desert over the snow line (%d high, %d snowy)" % [high, snowy])
+
+
+## The demo world (content/core/demo_world.yaml, DemoLand and its parts) built whole over the
+## plan's bounds: the start on dry land, every thing the plan sets down on free cells (an
+## opening in its wall) over firm ground and on no other's cells, the animals on the ground,
+## no tree grown into a building, a wall or a tower, and a town that never decays.
+func _test_demo_world() -> void:
+	var DemoWorld: GDScript = load("res://src/shared/world/demo_world.gd")
+	var gen = DemoWorld.new(WorldStore.DEMO_SEED, 48, {})
+	var plan: Dictionary = DemoWorld.plan()
+	var b: Array = plan.bounds
+	gen.generate_area(Vector2i(int(b[0]) >> 4, int(b[1]) >> 4), Vector2i((int(b[2]) >> 4) + 1, (int(b[3]) >> 4) + 1))
+	var w: WorldData = gen.world
+	var spawn: Array = plan.spawn
+	_check(gen.ground_at(int(spawn[0]), int(spawn[1])) > w.sea_level and not gen.decays(),
+		"the demo world starts on dry land and does not decay")
+	# Set down as a new world does (Session.from_saved), each thing takes the cells of its model.
+	var placed := Placed.new()
+	placed.read_footprints()
+	placed.world = w
+	var things: Array = gen.plan_things()
+	for t: Array in things:
+		placed.put_plan(t)
+	var taken := {}
+	var wrong := []
+	for e: Dictionary in placed.things:
+		var id: String = e.item
+		if DemoWorld.size_of(id) != Placed.size_of(id):
+			wrong.append("%s is %d cells a side, the plan says %d" % [id, Placed.size_of(id), DemoWorld.size_of(id)])
+		var opening := Placed.is_opening(id)
+		for c: Vector3i in placed.cells_of(e):
+			if taken.has(c):
+				wrong.append("%s on %s at %s" % [id, taken[c], c])
+			taken[c] = id
+			if not opening:
+				_demo_stands(w, id, c, Items.get_item(id).get("wall", false) or id == str(plan.stairs), wrong)
+	for e: Dictionary in placed.lights:
+		_demo_stands(w, e.item, e.cell, false, wrong)
+	var animals: Array = gen.plan_animals()
+	for a: Dictionary in animals:
+		var c := Vector3i((Vector3(a.at[0], a.at[1], a.at[2]) / WorldData.CELL).floor())
+		if w.get_cell(c.x, c.y, c.z) != Mat.AIR or not Mat.is_solid(w.get_cell(c.x, c.y - 1, c.z)):
+			wrong.append("a %s not on the ground at %s" % [a.kind, c])
+	_check(things.size() > 1000 and animals.size() > 5 and wrong.is_empty(),
+		"the demo world's %d things and %d animals stand free on firm ground: %s" % [things.size(), animals.size(), wrong.slice(0, 8)])
+	# The crowns and trunks of the trees keep off what the plan builds with.
+	var built := {}
+	for role: String in plan.blocks:
+		if not role in ["gravel", "sand"]:
+			built[DemoWorld.block(role)] = true
+	var grown := {}
+	for part: Dictionary in gen.parts:
+		var box: Rect2i = part.box
+		for z in range(box.position.y, box.end.y):
+			for x in range(box.position.x, box.end.x):
+				for y in range(w.sea_level, w.sea_level + 30):
+					var m := w.get_cell(x, y, z)
+					if m != Mat.LEAVES and m != Mat.LOG:
+						continue
+					for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1),
+							Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
+						if built.has(w.get_cell(x + d.x, y + d.y, z + d.z)):
+							grown[box.get_center()] = true
+	_check(grown.is_empty(), "no tree grows into the demo world's buildings, walls and towers: %s" % [grown.keys()])
+
+
+## Notes in `wrong` when thing `id` of the demo world stands at cell `c` in a block, or over
+## nothing (but one `hung`: on a wall, a step of the stairs).
+func _demo_stands(w: WorldData, id: String, c: Vector3i, hung: bool, wrong: Array) -> void:
+	if w.get_cell(c.x, c.y, c.z) != Mat.AIR:
+		wrong.append("%s in %s at %s" % [id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], c])
+	elif not hung and not Mat.is_solid(w.get_cell(c.x, c.y - 1, c.z)):
+		wrong.append("%s over nothing at %s" % [id, c])
+

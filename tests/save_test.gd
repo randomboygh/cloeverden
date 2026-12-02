@@ -471,6 +471,22 @@ func _hold_to_put(main: Node) -> void:
 
 
 
+## Among crosses a cell or two apart only the nearest one's words show (SignLabels._look):
+## their panels would lie over each other.
+func _nearest_label(main: Node) -> void:
+	var labels = main.sign_labels
+	var foot := Vector3i((main.player.position / WorldData.CELL).floor())
+	var near := {"item": "core:grave_stone_cross", "cell": foot + Vector3i(1, 0, 0), "turn": 0, "grave": Placed.grave_record({})}
+	var far := {"item": "core:grave_stone_cross", "cell": foot + Vector3i(-2, 0, 1), "turn": 0, "grave": Placed.grave_record({})}
+	labels._on_added(near)
+	labels._on_added(far)
+	labels._look()
+	_check(labels.signs[near.cell].panel.visible and not labels.signs[far.cell].panel.visible,
+		"of two crosses within reach only the nearer one's words show")
+	labels._on_removed(near)
+	labels._on_removed(far)
+
+
 ## A sign's window on a touch screen: its buttons act as the finger lifts, and the field keeps
 ## the keys while a button is held; a finger lifted off the field lets it go; the world under
 ## the window is not touched; closing it lets the keys go.
@@ -1082,6 +1098,10 @@ func _run_smooth_death() -> void:
 	test_save.write_json(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": TestGround.SEED})
 	main.settings.reset_test_world()
 	_check(not test_save.exists() and main.world_seed != TestGround.SEED, "the test world's save is reset from another world")
+	var demo_save := WorldStore.new(WorldStore.world_dir(WorldStore.DEMO_SEED, {}))
+	demo_save.write_json(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": WorldStore.DEMO_SEED})
+	main.settings.reset_test_world({}, WorldStore.DEMO_SEED)
+	_check(not demo_save.exists() and main.world_seed != WorldStore.DEMO_SEED, "the demo world's save is reset from another world")
 
 
 func _run_clear_data() -> void:
@@ -1096,6 +1116,7 @@ func _run_clear_data() -> void:
 		"wiping all data leaves nothing but the logs")
 	WorldStore.erase_dir(wipe)
 	await _sign_window(main)
+	_nearest_label(main)
 	await _chest_by_touch(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:

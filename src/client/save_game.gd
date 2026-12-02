@@ -197,12 +197,13 @@ func restore_clock(clock) -> void:
 ## opens its worlds with): the land, the plans, the tamed animals, the boats, the ice, the
 ## decay and the things placed, or the camp of the start next to the player in a new world
 ## (the near chunks are built by then, so the ground under it is known). A new world's
-## decay is as «Новый мир» set it. The teams and fights a server kept stay in `meta`.
+## decay is as «Новый мир» set it (off in one that never decays, Session.from_saved). The
+## teams and fights a server kept stay in `meta`.
 func restore_world() -> void:
 	var session = game.session
 	session.from_saved(meta if has_save else {}, game.player.position, false)
 	if not has_save:
-		session.decay.on = int(game.settings.value("world_decay", 1)) != 0
+		session.decay.on = session.decay.on and int(game.settings.value("world_decay", 1)) != 0
 
 
 ## Keeps `obj` (with to_dict() and from_dict(d)) in the player's section `name`; it

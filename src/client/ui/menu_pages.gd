@@ -163,8 +163,10 @@ func _describe_world(b: Button) -> void:
 	if game.link.join_url != "":
 		return
 	var test: bool = game.world_seed == WorldStore.TEST_SEED
-	var kind: String = "[grounds]" if test else load(WORLD_LIST)._kind(game.world_options)
-	b.text = Lang.f("%s\n%s · %s", [b.text, "[test_world]" if test else Lang.f("[seed]", [game.world_seed]), kind])
+	var demo: bool = game.world_seed == WorldStore.DEMO_SEED
+	var kind: String = "[grounds]" if test else ("[a_castle_town]" if demo else load(WORLD_LIST)._kind(game.world_options))
+	var called: String = "[test_world]" if test else ("[demo_world]" if demo else Lang.f("[seed]", [game.world_seed]))
+	b.text = Lang.f("%s\n%s · %s", [b.text, called, kind])
 	b.custom_minimum_size.y = PLAY_H
 	b.add_theme_constant_override("line_spacing", 4)
 	var day := -1
@@ -289,6 +291,8 @@ func open() -> void:
 	_show_loading(false)
 	var test: bool = game.world_seed == WorldStore.TEST_SEED
 	_map_seed.text = "[test_world]" if test else Lang.f("[seed]", [game.world_seed])
+	if game.world_seed == WorldStore.DEMO_SEED:
+		_map_seed.text = "[demo_world]"
 	if game.link.join_url != "":
 		_map_seed.text = load(JOIN_SCREEN)._short(game.link.join_url)
 	game.hud.visible = false

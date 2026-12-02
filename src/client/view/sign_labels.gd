@@ -3,7 +3,7 @@ extends Node3D
 ## Placed.SIGN_READ cells of a sign, drawn like the notices (HudMessages.toast): the same
 ## framed panel and letters, over the interface, its bottom middle at the sign's top as
 ## it is on the screen. A panel for each sign written, shown while the player is near
-## (looked for a few times a second) and moved with the view each frame. A sign written
+## (looked for a few times a second; the nearest only) and moved with the view each frame. A sign written
 ## anew or turned comes back as a thing placed anew (Placed.write), so the panel follows
 ## the records the copy of the things (RemotePlaced) tells of. `game` is the Main node.
 ## While a sign's window is open, none shows. A cross (Placed.is_grave) shows who died
@@ -113,13 +113,21 @@ func _process(delta: float) -> void:
 			panel.position = (at - Vector2(panel.size.x * 0.5, panel.size.y)).floor()
 
 
-## Shows the panels of the signs near the player.
+## Shows the panel of the sign nearest the player within reach, only it: among crosses or
+## signs a cell or two apart the panels would lie over each other.
 func _look() -> void:
 	var p: Vector3 = game.player.position
 	var reach := Placed.SIGN_READ * CELL
 	# A sign's window shows the text itself (and the panels would show over its shade).
 	var open: bool = game.hud.sign_window != null
+	var nearest: Variant = null
+	var best := INF
+	if not open:
+		for cell in signs:
+			var d: Vector3 = signs[cell].mid - p
+			var flat := Vector2(d.x, d.z).length()
+			if flat <= reach and absf(d.y) <= reach and flat < best:
+				best = flat
+				nearest = cell
 	for cell in signs:
-		var one: Dictionary = signs[cell]
-		var d: Vector3 = one.mid - p
-		one.panel.visible = not open and Vector2(d.x, d.z).length() <= reach and absf(d.y) <= reach
+		signs[cell].panel.visible = nearest != null and cell == nearest

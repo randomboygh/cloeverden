@@ -219,10 +219,13 @@ func update() -> void:
 
 ## What a cross says of the one who died there (`g`, Placed.grave_record), in the language
 ## in use: their name, the day they died and how long they lived, the cause, how far they
-## walked, then the two largest counts of that life on a line.
+## walked, then the two largest counts of that life on a line. A cross no death is known of
+## (day 0: one set down by a world's plan, the demo world's churchyard) names only a traveller.
 static func grave_text(g: Dictionary) -> String:
 	var called := str(g.get("name", ""))
 	var lines: Array[String] = [Lang.f("[here_lies]", [called]) if called != "" else Lang.t("[here_lies_a_traveller]")]
+	if int(g.get("day", 0)) <= 0 and called == "":
+		return lines[0]
 	lines.append(Lang.f("[day_lived]", [int(g.get("day", 0)), _days(float(g.get("days", 0.0)))]))
 	lines.append(Lang.f("[cause]", [_grave_cause(str(g.get("cause", "")))]))
 	var life: Dictionary = g.get("life", {})

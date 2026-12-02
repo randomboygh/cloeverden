@@ -103,7 +103,8 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
 - Switches: `Rules.building_decay` (the server: `[rules]` of `server.cfg`) and the world's own `Decay.on`,
   set by the row «Building decay» of «New world» (`Settings` `world_decay`, `WorldSetup`), kept in
   `world.json` as `decay` (`to_dict` / `from_dict`: `on`, `time`, `tended`, `cracked`); a world saved before it
-  decays, its clock starting at the first load.
+  decays, its clock starting at the first load. The demo world never does (`DemoLand.decays`: a new one starts
+  with `Decay.on` off, `Session.from_saved`).
 - Settings: the server window's tab «Settings» (`HostScreen`, section «Land») has the switch «Building decay»
   and «Building decay step» (`building_decay_days`: 3, 5, 10, 20, 40 game days). The playtest page («Testing», next to
   «Flow of time») sets «Building decay step» to the world's own, 1 or 0.1 game days (`Settings.DECAY_DAYS`, saved with

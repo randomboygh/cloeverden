@@ -16,11 +16,12 @@ extends RefCounted
 ## (src/server/server_store.gd: players/<hash of the key>.json). current.json in the
 ## root names the world the game starts with.
 
-## The test world's seed (TestGround.SEED): named here, so what only asks whether a
-## world is the test one does not compile the test ground's plan.
+## The test world's seed (TestGround.SEED) and the demo world's (DemoLand.SEED): named
+## here, so what only asks whether a world is one of them does not compile its plan.
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
 const SaveMigrations := preload("res://src/shared/world/save_migrations.gd")
 const TEST_SEED := -1
+const DEMO_SEED := -2
 
 ## The format of world.json and the players' records written now; older ones are made
 ## into it as they are read (SaveMigrations).
@@ -72,8 +73,10 @@ func _init(path: String) -> void:
 ## digit per setting (size, water, mountains, rivers, biomes, then caves unless 1 and
 ## "r" and the relief, "c" and the climate, "s" and the cave shape, "l" and the landscape and
 ## "o" and the slopes unless 0, as worlds made before those settings have); the test
-## world is "test".
+## world is "test", the demo world "demo".
 static func world_dir(seed_value: int, options: Dictionary) -> String:
+	if seed_value == DEMO_SEED:
+		return root + "/demo"
 	if seed_value == TEST_SEED:
 		# Two test worlds: with the new slopes and with the old ones ("test-o1").
 		var slopes := int(options.get("slopes", 0))

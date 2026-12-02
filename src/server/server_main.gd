@@ -41,8 +41,10 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
-## The test world's plan, compiled only for the test world (WorldStore.TEST_SEED).
+## The test world's plan, compiled only for the test world (WorldStore.TEST_SEED), and the
+## demo world's (WorldStore.DEMO_SEED).
 const TEST_GROUND := "res://src/shared/world/test_manor.gd"
+const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 const Mods := preload("res://src/shared/content/mods.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -343,7 +345,11 @@ func _open_world() -> bool:
 	for problem in Mods.activate(mods):
 		say("content: " + str(problem))
 	var t0 := Time.get_ticks_msec()
-	var maker: GDScript = load(TEST_GROUND) if seed_value == WorldStore.TEST_SEED else WorldGen
+	var maker: GDScript = WorldGen
+	if seed_value == WorldStore.TEST_SEED:
+		maker = load(TEST_GROUND)
+	elif seed_value == WorldStore.DEMO_SEED:
+		maker = load(DEMO_WORLD)
 	var gen = maker.new(seed_value, 48, settings)
 	gen.saved = store
 	gen.number_by(Numbering.of_world(meta if had_save else {}))

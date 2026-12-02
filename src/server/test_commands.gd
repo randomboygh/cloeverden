@@ -6,12 +6,12 @@ extends Node
 ## a process beside the server, below its priority on Linux, and take the last one away
 ## (Config.bots start with the server); `worlds` lists the worlds saved where the server
 ## keeps them, `world <name>` plays one of them, `new [seed]` a new world, `new test` the
-## test world (server_main.renew: the world is saved, everyone comes in again, the bots
-## too); `stop` stops the server (on a playtest one anyone, elsewhere its owner), `hour`
-## gives a playtest server an hour more (PlaytestHost), and nothing says how it stands;
-## `mod on`, `mod off`, `mod next` play with the test mod (TestMod: files put over the
-## server's own, so the games that join have files to take, decision 189), without it,
-## and with its next step (a reload the games in the world take).
+## test world, `new demo` the demo world (server_main.renew: the world is saved, everyone
+## comes in again, the bots too); `stop` stops the server (on a playtest one anyone,
+## elsewhere its owner), `hour` gives a playtest server an hour more (PlaytestHost), and
+## nothing says how it stands; `mod on`, `mod off`, `mod next` play with the test mod
+## (TestMod: files put over the server's own, so the games that join have files to take,
+## decision 189), without it, and with its next step (a reload the games in the world take).
 ## A bot is a process of the game where one can be started (a computer), else the
 ## server plays it itself (ServerBot: a server made on a phone).
 
@@ -117,6 +117,8 @@ func command(rest: String, _role: int) -> String:
 		"new":
 			if arg == "test":
 				return _renew(WorldStore.TEST_SEED, "")
+			if arg == "demo":
+				return _renew(WorldStore.DEMO_SEED, "")
 			var seed_value := randi_range(1, 99999999)
 			if arg != "":
 				if not arg.is_valid_int() or arg.length() > 10:
@@ -126,7 +128,7 @@ func command(rest: String, _role: int) -> String:
 		"":
 			var host: Node = main.playtest_host
 			return "%d bots, world %d%s" % [bots.size(), main.seed_value, ", " + host.left_text() if host != null else ""]
-	return "test bot+ | bot- | worlds | world <name> | new [seed] | new test | mod on|off|next | stop" + (" | hour" if playtest else "")
+	return "test bot+ | bot- | worlds | world <name> | new [seed] | new test | new demo | mod on|off|next | stop" + (" | hour" if playtest else "")
 
 
 ## «/test mod `what`»: the server plays with the test mod, without it, or with its next
@@ -170,6 +172,8 @@ func _renew(seed_value: int, folder: String) -> String:
 		_respawn = 0
 		return "The world cannot be changed here"
 	var name := "test world" if seed_value == WorldStore.TEST_SEED else "world %d" % seed_value
+	if seed_value == WorldStore.DEMO_SEED:
+		name = "demo world"
 	return "The server is moving to %s: the game will come in again by itself" % name
 
 

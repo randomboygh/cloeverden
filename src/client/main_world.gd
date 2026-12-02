@@ -51,8 +51,13 @@ func start_world() -> void:
 	if not is_inside_tree():
 		return
 	var t0 := Time.get_ticks_msec()
-	# The test world is laid out by hand (see TestGround), every other one from noise.
-	var maker: GDScript = load(TEST_GROUND) if world_seed == WorldStore.TEST_SEED else WorldGen
+	# The test world is laid out by hand (see TestGround), the demo world by its plan over a
+	# seed of its own (see DemoLand), every other one from noise.
+	var maker: GDScript = WorldGen
+	if world_seed == WorldStore.TEST_SEED:
+		maker = load(TEST_GROUND)
+	elif world_seed == WorldStore.DEMO_SEED:
+		maker = load(DEMO_WORLD)
 	gen = maker.new(world_seed, 48, world_options)
 	gen.saved = save.store
 	# The save numbered its materials, trees, bushes and biomes in the orders of its
@@ -137,7 +142,14 @@ func _join_world() -> void:
 	if not is_inside_tree():
 		return
 	var t0 := Time.get_ticks_msec()
-	gen = RemoteGen.new(world_seed, 48, world_options)
+	# The demo world's land is laid out from its plan's seed and settings (DemoLand.plan).
+	var land_seed := world_seed
+	var land_options := world_options
+	if world_seed == WorldStore.DEMO_SEED:
+		var plan: Dictionary = load(DEMO_WORLD).plan()
+		land_seed = int(plan.get("seed", 1))
+		land_options = plan.get("settings", {})
+	gen = RemoteGen.new(land_seed, 48, land_options)
 	if Array(welcome.materials) != Array(Mat.IDS):
 		# The server numbered its materials in its own order: translate.
 		gen.material_map = Mat.remap(PackedStringArray(welcome.materials))

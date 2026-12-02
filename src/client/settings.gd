@@ -125,17 +125,18 @@ func in_test_world() -> bool:
 
 
 ## Forgets the save of the test world with the world settings `options` (of them only
-## the slopes count), so it is laid out anew from TestGround; when it
-## is the world being played, goes into it again at once without saving it first.
-func reset_test_world(options := {}) -> void:
+## the slopes count), so it is laid out anew from TestGround, or of the demo world
+## (`seed_value` WorldStore.DEMO_SEED), built anew from its plan; when it is the world being
+## played, goes into it again at once without saving it first.
+func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void:
 	var same := int(options.get("slopes", 0)) == int(game.world_options.get("slopes", 0))
-	if in_test_world() and same and game.save.store != null:
+	if game.world_seed == seed_value and same and game.save.store != null:
 		game.save.active = false
 		game.save.erase_world()
-		WorldStore.write_current(WorldStore.TEST_SEED, game.world_options)
+		WorldStore.write_current(seed_value, game.world_options)
 		game.restart()
 	else:
-		WorldStore.new(WorldStore.world_dir(WorldStore.TEST_SEED, options)).erase()
+		WorldStore.new(WorldStore.world_dir(seed_value, options)).erase()
 
 
 ## Forgets everything the game keeps on this device (the worlds with their maps and

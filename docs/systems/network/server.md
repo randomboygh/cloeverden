@@ -147,7 +147,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `Mods.of_world`, materials `Mat.remap`, the clock `sky`, things `placed`; a save whose bundles are not all
   here, `Mods.missing`, is refused; an unreadable `world.json` opens `world.json.bak`, and with neither readable
   the world is refused and its folder left untouched, `WorldStore.open_world`) or a new world by seed and
-  settings (the config's bundles or all, `Mods.resolve`); makes the ground within `SPAWN_REACH` 2 chunks around
+  settings (the config's bundles or all, `Mods.resolve`; `--seed -1` the test world, `--seed -2` the demo
+  world); makes the ground within `SPAWN_REACH` 2 chunks around
   the guess of the start (`Session.make_chunk`), finds the start (`WorldGen.find_spawn`), in a new world puts
   a camp (`Placed.start_camp`, the test world's things), hangs the server node `runner.gd` (`pausable = false`,
   `playing`), listens. In the frame: the server node did the tick → the console's lines → `server.poll()` →

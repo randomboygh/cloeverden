@@ -26,6 +26,7 @@ func run() -> void:
 	_test_hot_reload()
 	_test_records_of()
 	_test_test_world_plan()
+	_test_demo_world_plan()
 
 
 func _test_yaml() -> void:
@@ -1098,6 +1099,27 @@ func _test_test_world_plan() -> void:
 			if m.get_string(1) != "core":
 				named.append(m.get_string())
 	_check(named.is_empty(), "the test world's code names no thing of a mod but the core's: %s" % [named])
+
+
+## The demo world's plan (content/core/demo_world.yaml): every id it names is a record of
+## some bundle, and its code names none (generation_test builds it and checks where each thing
+## stands).
+func _test_demo_world_plan() -> void:
+	var known := {}
+	for kind: String in ["items", "trees", "bushes", "plants", "creatures", "materials"]:
+		for r: Dictionary in Content.records_of(kind, Mods.all()):
+			known[r.id] = true
+	var ids := []
+	_ids_in(load("res://src/shared/world/demo_world.gd").plan(), ids)
+	var unknown := ids.filter(func(id: String) -> bool: return not known.has(id))
+	_check(ids.size() > 100 and unknown.is_empty(),
+		"the demo world's plan names %d ids, all known (unknown: %s)" % [ids.size(), unknown])
+	var named := []
+	var re := RegEx.create_from_string("\"[a-z0-9_]+:[a-z0-9_]+\"")
+	for part: String in ["demo_land", "demo_build", "demo_world"]:
+		for m in re.search_all(FileAccess.get_file_as_string("res://src/shared/world/%s.gd" % part)):
+			named.append(m.get_string())
+	_check(named.is_empty(), "the demo world's code names no thing of a mod: %s" % [named])
 
 
 ## The strings `mod:name` in `v` (the plan's lists and mappings), into `out`.

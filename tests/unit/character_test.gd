@@ -897,7 +897,8 @@ func _test_graves() -> void:
 	_check(text.contains("«Ёж»") and text.contains("cold") and text.contains("2 d 6 h") and text.contains("walked 3")
 		and text.contains("jumped") and text.contains("chopped") and not text.contains("dug"),
 		"it tells who, why, how long, the way walked and the two largest counts (%s)" % text)
-	_check(DeathScreen.grave_text(Placed.grave_record({})).begins_with("Here lies a traveller"), "a cross of an old sack names no one")
+	_check(DeathScreen.grave_text(Placed.grave_record({})) == "Here lies a traveller",
+		"a cross of an old sack or of a world's plan names no one, and no day, life or cause")
 	var ch := Survivor.new()
 	ch.world = w
 	ch.placed = camp

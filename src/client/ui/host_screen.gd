@@ -207,12 +207,15 @@ func _build_setup() -> void:
 		# Never hosted yet: the day as long as in the host's own game («Длина суток»).
 		_set.day_minutes = roundf(DAY_LENGTH / game.settings.time_speed() / 60.0)
 	_worlds = WorldStore.list_worlds()
-	if not _worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED):
+	if not _worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED):
 		# No world of its own saved yet: the one the first screen sets up, new.
 		_worlds.push_front(_new_entry(false))
 	if not _worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.TEST_SEED):
 		# The test world may be a server too, laid out anew when it has no save.
 		_worlds.append({"dir": "", "seed": WorldStore.TEST_SEED, "settings": {}, "day": 1})
+	if not _worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.DEMO_SEED):
+		# So may the demo world, built from its plan when it has no save.
+		_worlds.append({"dir": "", "seed": WorldStore.DEMO_SEED, "settings": {}, "day": 1})
 	for i in _worlds.size():
 		if _worlds[i].seed == game.world_seed and _worlds[i].settings == game.world_options:
 			_world = i
@@ -544,6 +547,8 @@ func _button(text: String, action: Callable, accent := false, in_rows := true) -
 func _world_title(w: Dictionary) -> String:
 	if w.seed == WorldStore.TEST_SEED:
 		return Lang.f("[test_world_day]", [w.get("day", 1)])
+	if w.seed == WorldStore.DEMO_SEED:
+		return Lang.f("[demo_world_day]", [w.get("day", 1)])
 	var kind := WorldList._kind(w.settings)
 	if w.get("new", false):
 		return Lang.f("[seed_kind_new]", [w.seed, kind])

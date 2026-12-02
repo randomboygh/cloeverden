@@ -130,7 +130,7 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
 
 - A static func named like a `Script` method (`reload`, `get_class`) is shadowed: hence `Mods.rescan`.
 - A server from the terminal: `godot --headless --path . -- --server [--port N] [--seed N | --world <dir>]`; a client:
-  `-- --join ws://host:port`; test world `--seed -1` (`docs/systems/network.md`).
+  `-- --join ws://host:port`; test world `--seed -1`, demo world `--seed -2` (`docs/systems/network.md`).
 - Big scripts are chains of parts (`world_actions.gd` ← `actions_*.gd`, `hud_*`): a part calls only itself and
   earlier parts; callers preload the last.
 - GDScript traps: a lambda using `self` connected to a signal makes a cycle (connect a method); `var i := expr`
