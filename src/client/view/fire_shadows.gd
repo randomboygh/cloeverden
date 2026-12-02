@@ -126,6 +126,11 @@ var _last_shades := {}
 var _campfires := {}
 var _campfires_known := false
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 func _ready() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

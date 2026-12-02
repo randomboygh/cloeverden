@@ -27,6 +27,11 @@ var protected := 0
 var fight := 0
 
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 func take_team(v: Dictionary) -> void:
 	view = v
 	changed.emit()

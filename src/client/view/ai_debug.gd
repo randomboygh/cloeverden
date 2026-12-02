@@ -49,6 +49,11 @@ var _mesh := ImmediateMesh.new()
 var _lines: MeshInstance3D
 
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 func _ready() -> void:
 	_lines = MeshInstance3D.new()
 	_lines.mesh = _mesh

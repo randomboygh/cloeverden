@@ -164,6 +164,11 @@ var _sacks_seen: Array[Vector3] = []
 var _vessels_seen: Array = []
 
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 ## Keeps the room under the state that list `list` (the toasts, the server's notices)
 ## shows in as tall as the list.
 func _fit_area(list: Control) -> void:

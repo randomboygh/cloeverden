@@ -152,9 +152,9 @@ var gathering: Gathering
 ## The markers the player set on the map.
 var markers: Markers
 ## The player's team and the invitations to one, as the server tells them.
-var team := Team.new()
+var team: Team
 ## The land claimed and the painting of it, as the server tells them.
-var land := Land.new()
+var land: Land
 ## The rules of play the playtest page sets (free building, tool wear, instant crafting).
 var rules: Rules
 ## The world being played and the rules run over it, once the world is made, on the
@@ -215,6 +215,33 @@ var freeze_log: FreezeLog
 ## Keeps the GUI from a control removed under a finger (TouchGuard).
 var touch_guard := TouchGuard.new()
 var ready_to_play := false
+
+## The build order (docs/ARCHITECTURE.md «The build order»): Main makes the game in these
+## phases, one after the other; each may use what the ones before it made, and a module
+## run from a phase on needs no null guard for what that phase or an earlier one made.
+## MODULES: _ready, the modules of the whole game (input, settings, sound, the save, the
+## view, the copies); UI: the interface; WORLD: the world and the 3D scene around the
+## player (start_world, or _join_world over a socket); PLAY: the place around the start
+## built, play begins (ready_to_play). The menu comes between UI and WORLD.
+enum Phase {NONE, MODULES, UI, WORLD, PLAY}
+## The fields each phase makes: `_reach` reports one still null as an error, so the order
+## is checked, not only written (`missing`, which save_test checks).
+const BUILT_BY := {
+	Phase.MODULES: ["perf", "team", "land", "controls", "build", "farm", "settings", "auto_quality",
+		"mod_reload", "sound", "save", "rules", "view", "chunks", "sky", "clock", "props", "placed",
+		"wildlife", "character", "trip", "gathering", "hands", "workshop", "mirror", "markers",
+		"world_root", "death_fx"],
+	Phase.UI: ["hud", "death_screen", "draw_census", "render_toggles", "freeze_log"],
+	Phase.WORLD: ["gen", "world", "world_maker", "roof", "actions", "player", "drifts_root", "tracks",
+		"creatures", "ice_view", "ai_debug", "others", "sign_labels", "boats", "effects", "fire_shadows",
+		"sun_rays", "cursor", "plan_view"],
+	Phase.PLAY: ["shaders"],
+}
+## The phase the game has reached.
+var phase := Phase.NONE
+## The game reached phase `p` (Phase): a module waiting for the world can connect here
+## instead of asking every frame whether it is there.
+signal phase_reached(p: int)
 ## Tests and tools start the world from the saved settings without the main menu,
 ## and nothing is saved unless they give a `save_root` (see WorldStore.root).
 var skip_setup := false
@@ -229,3 +256,20 @@ var start_ms := 0
 ## The world's loading was started (begin_world): only once the player asks for it
 ## behind the main menu, at once for tests, tools and a server joined.
 var world_started := false
+
+
+## The fields phase `p` makes (BUILT_BY) that are still null: none once it is reached.
+func missing(p: Phase) -> Array:
+	var out := []
+	for name: String in BUILT_BY.get(p, []):
+		if get(name) == null:
+			out.append(name)
+	return out
+
+
+## The game reached phase `p` (Phase): every field it makes (BUILT_BY) must be there.
+func _reach(p: Phase) -> void:
+	for name: String in missing(p):
+		Journal.error("main", "the build order is broken: %s is not made by phase %s" % [name, Phase.keys()[p]])
+	phase = p
+	phase_reached.emit(p)

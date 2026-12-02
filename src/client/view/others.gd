@@ -83,6 +83,11 @@ var _layer: Control
 var _own := {}
 
 
+## `g` is the Main node (null in a unit test that gives only what it reads).
+func _init(g = null) -> void:
+	game = g
+
+
 ## Takes the whole entries of the players that changed (Mirror makes them of PERSON and
 ## PEOPLE: the fields of the protocol's version 3).
 func take_people(list: Array) -> void:
