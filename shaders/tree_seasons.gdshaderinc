@@ -27,9 +27,13 @@ const vec3 SEASON_SNOW[6] = vec3[](vec3(0.251, 0.329, 0.361), vec3(0.455, 0.533,
 // Blossom (the pictures' rule, spring23): this share of the leaves at full bloom, a cross of flowers in each block of the drawing.
 const float BLOSSOM_SHARE = 0.8;
 const float CROSS_BLOCK = 5.0;
-// A tree's fruit in summer (fruit_part): the clump's drawing in blocks this wide (px), this share of them holding one.
-const float FRUIT_BLOCK = 7.0;
-const float FRUIT_SHARE = 0.35;
+// A tree's fruit in summer (fruit_part): the crown's face on the screen in blocks this wide (px) from its foot, its
+// species' share of them holding one (as much as is ripe), in one of FRUIT_SHADES colours of its species
+// (TreeVolumes.FRUIT_AT).
+const float FRUIT_BLOCK = 9.0;
+const int FRUIT_SHADES = 4;
+// How far a fruit's ripening runs ahead of its tree's or behind it (fruit_ripe.x).
+const float FRUIT_SPREAD = 0.18;
 // A clump of a dry crown under its cap of snow (winter23.cap2 'crown'): how much by its normal's up (none under
 // CAP_UP0, all from CAP_UP1), how deep as a part of its module's width (its leaves' columns: CAP_K0..CAP_K1, 0.6 of the
 // pictures' 0.42..0.6: the 3D crown shows the top of every clump on its face, the pictures' bundles hide much of
@@ -176,22 +180,51 @@ bool cross_middle(vec2 p, float own) {
 	return all(equal(at, floor(p)));
 }
 
-// Which part of a fruit texel `p` of a clump's drawing is: 0 none, 1 its shine (top left), 2 its middle, 3 its shade
-// (bottom right). The drawing in FRUIT_BLOCK-wide blocks, FRUIT_SHARE of them (by the clump's own random) holding a
-// fruit `size` px square at a place of its own: its top left pixel the shine, the pixels past its diagonal the shade.
-int fruit_part(vec2 p, float own, float size) {
-	vec2 block = floor(p / FRUIT_BLOCK);
-	if (season_hash(block + own * 53.0 + 11.0) >= FRUIT_SHARE) {
-		return 0;
-	}
-	vec2 at = block * FRUIT_BLOCK + floor(vec2(season_hash(block + own * 53.0 + 13.0),
-		season_hash(block + own * 53.0 + 17.0)) * (FRUIT_BLOCK - size + 1.0));
-	vec2 d = floor(p) - at;
+// The part of pixel `d` of a fruit `size` px across: 0 none, 1 its shine, 4 its lit side, 2 its middle, 3 its shade.
+// A 4 px one is a ball (its corners cut): the shine a pixel in from its top left, its lit rim round that, its shaded
+// rim on the bottom right; a smaller one its top left pixel the shine, the pixels past its diagonal the shade.
+int fruit_pixel(vec2 d, float size) {
 	if (d.x < 0.0 || d.y < 0.0 || d.x >= size || d.y >= size) {
 		return 0;
 	}
 	float s = d.x + d.y;
+	if (size > 3.5) {
+		if (abs(d.x - 1.5) > 1.0 && abs(d.y - 1.5) > 1.0) {
+			return 0;
+		}
+		return s < 1.5 ? 4 : (s < 2.5 ? (d.x == 1.0 ? 1 : 2) : (s < 3.5 ? 2 : 3));
+	}
 	return s < 0.5 ? 1 : (s > size - 0.5 ? 3 : 2);
+}
+
+// Which part of a fruit screen pixel `q` (px from its tree's foot on the screen) is (fruit_pixel); `shade` which of its
+// species' colours it is in. The screen round the tree in FRUIT_BLOCK-wide blocks, `share` x `ripe` of them (by the
+// tree's own random `own`) holding a fruit `size` px square at a place of its own, with `pair` a second one beside it
+// (a pair of cherries, a shade of its own); `early` how far ahead of the tree's ripening it is (-1..1: FRUIT_SPREAD). Every leaf card under a pixel finds the same, so the nearest shows it: a
+// fruit lies whole on the crown's face, never deep in it.
+int fruit_part(vec2 q, float own, float size, float share, bool pair, float ripe, out int shade, out float early) {
+	shade = 0;
+	early = 0.0;
+	vec2 block = floor(q / FRUIT_BLOCK);
+	vec2 key = block + own * 53.0;
+	if (season_hash(key + 11.0) >= share * ripe) {
+		return 0;
+	}
+	// A pair's second fruit: size px to the right, a pixel up or down.
+	vec2 next = vec2(size, season_hash(key + 23.0) < 0.5 ? -1.0 : 1.0);
+	vec2 room = pair ? vec2(size * 2.0, size + 1.0) : vec2(size);
+	vec2 at = block * FRUIT_BLOCK + floor(vec2(season_hash(key + 13.0), season_hash(key + 17.0))
+		* (FRUIT_BLOCK - room + 1.0)) + (pair && next.y < 0.0 ? vec2(0.0, 1.0) : vec2(0.0));
+	int p = fruit_pixel(q - at, size);
+	shade = int(season_hash(key + 19.0) * float(FRUIT_SHADES));
+	early = season_hash(key + 31.0) * 2.0 - 1.0;
+	if (p == 0 && pair) {
+		// The second of a pair in another shade than the first.
+		p = fruit_pixel(q - at - next, size);
+		shade = (shade + 1 + int(season_hash(key + 29.0) * float(FRUIT_SHADES - 1))) % FRUIT_SHADES;
+		early = season_hash(key + 37.0) * 2.0 - 1.0;
+	}
+	return p;
 }
 
 // The depth of a dry crown's cap of snow over column x of a clump's module (px from the column's top), the clump's

@@ -26,3 +26,4 @@
   seeds: 5
   fruit: apple
   fruits: 6
+  fruit_drop: 0.15

@@ -1123,6 +1123,8 @@
 "[field.trees.fruit.about]": "Что собирают с дерева руками, пока плоды спелые (летом и в начале осени); часть падает, когда дерево срубают"
 "[field.trees.fruits]": "Плодов в год"
 "[field.trees.fruits.about]": "Сколько плодов дерево даёт за год"
+"[field.trees.fruit_drop]": "Паданцев в день"
+"[field.trees.fruit_drop.about]": "Сколько спелых плодов падает с дерева само за день"
 "[field.trees.seeding]": "Самосев"
 "[field.trees.seeding.about]": "Шанс в год, что семя прорастёт рядом"
 "[field.trees.seed_reach]": "Дальность семян"

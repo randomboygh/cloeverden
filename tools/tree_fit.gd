@@ -177,11 +177,13 @@ static func fit_text(sp: int, since := 0) -> String:
 			piece.axis = _simplified(tubes[0]) if not tubes.is_empty() else []
 		pieces[name] = piece
 	var kept := {}
-	for k in ["leaves", "bark", "dry", "blossom", "autumn", "fruit", "wood"]:
+	for k in ["leaves", "bark", "dry", "blossom", "autumn", "fruit", "fruit_unripe", "wood"]:
 		if data.get(k) is Array:
 			kept[k] = data[k]
 	kept.evergreen = data.get("evergreen", false) == true
 	kept.fruit_size = int(data.get("fruit_size", 0))
+	kept.fruit_share = data.get("fruit_share")
+	kept.fruit_pairs = data.get("fruit_pairs", false) == true
 	kept.since = maxi(int(data.get("since", 1)), since)
 	kept.volume = str(data.get("volume", ""))
 	return _text(kept, looks, stumps, pieces)
@@ -492,11 +494,15 @@ static func _text(kept: Dictionary, looks: Array, stumps: Array, pieces: Diction
 		"# fruit in summer and how many px across (none: no fruit); evergreen: it",
 		"# keeps its leaves all year (the hot zones', the palms); since: the trees' looks (WorldCells.TREE_LOOKS) its",
 		"# looks came with."])
-	for k in ["leaves", "bark", "dry", "blossom", "autumn", "fruit"]:
+	for k in ["leaves", "bark", "dry", "blossom", "autumn", "fruit", "fruit_unripe"]:
 		if kept.has(k):
 			L.append("%s: %s" % [k, _colours(kept[k])])
 	if int(kept.get("fruit_size", 0)) > 0:
 		L.append("fruit_size: %d" % int(kept.fruit_size))
+	if kept.get("fruit_share") != null:
+		L.append("fruit_share: %s" % str(kept.fruit_share))
+	if kept.get("fruit_pairs", false):
+		L.append("fruit_pairs: true")
 	if kept.evergreen:
 		L.append("evergreen: true")
 	if int(kept.since) > 1:

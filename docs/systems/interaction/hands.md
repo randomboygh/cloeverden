@@ -10,7 +10,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
   and trees (bare hands pick a tree's ripe fruit first, as many as its `fruits` x the season's
-  `Bushes.BERRY_AMOUNT`, counted in `WorldData.tree_fruits`; then seeds in autumn, then twigs), the spring regrowth. Signals: `cell_changed`, `cells_set` (all cells of a felled tree:
+  `Bushes.BERRY_AMOUNT`, counted in `WorldData.tree_fruits`; then seeds in autumn, then twigs; ripe past
+  `Trees.FRUIT_FALL_FROM` a species' `fruit_drop` a day falls by itself to lie under it, `drop_fruit` from `Storms`), the spring regrowth. Signals: `cell_changed`, `cells_set` (all cells of a felled tree:
   `cell_changed` goes only for the lowest one in a column, but the clients' copies of the world need all of
   them), `looks_changed`, `drops_changed`, `taken`. One script, split by topic as a chain of inheritance
   (decision 168, like 145): each part extends the previous one and calls only itself and the earlier ones;

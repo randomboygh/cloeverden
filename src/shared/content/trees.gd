@@ -41,6 +41,22 @@ static func _static_init() -> void:
 ## Most species that blossom (each its own colour, see `blossom` in trees.yaml): the leaf
 ## shader keeps a colour for each.
 const BLOSSOMS := 7
+## A fruit tree's fruit through the year (fruit_ripeness): set as the blossom goes (FRUIT_SET of spring), ripe by
+## FRUIT_RIPE (the end of summer, before the leaves turn), in seasons from the start of spring; ripe past
+## FRUIT_FALL_FROM some fall by themselves (`fruit_drop`, Storms).
+const FRUIT_SET := 0.62
+const FRUIT_RIPE := 1.9
+const FRUIT_FALL_FROM := 0.9
+
+
+## How ripe a fruit tree's fruit is in `season` at `part` of it (Clock.season_part): 0 just set (or none yet) .. 1 ripe,
+## ripe all autumn; 0 in winter.
+static func fruit_ripeness(season: int, part: float) -> float:
+	if season == 3:
+		return 0.0
+	if season == 2:
+		return 1.0
+	return clampf((season + part - FRUIT_SET) / (FRUIT_RIPE - FRUIT_SET), 0.0, 1.0)
 
 
 static func refresh() -> void:
