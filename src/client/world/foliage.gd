@@ -406,14 +406,9 @@ static func _column(job: Job, x: int, z: int) -> void:
 		var bit := waters & -waters
 		waters ^= bit
 		var y := WorldData.level_of(bit)
-		if ch.natural[y * layer + col] & (WorldData.SEA_WATER | WorldData.RIVER_WATER):
-			continue
-		var depth := 1
-		while depth <= y and ch.water[col] & (bit >> depth):
-			depth += 1
 		rng.seed = hash(Vector3i(x, y, z))
 		var floating: Array[int] = []
-		Grass.on_water(w, x, z, depth, floating, rng)
+		Grass.on_water(w, x, y, z, floating, rng)
 		for kind in floating:
 			_float(job, kind, Vector3(x + rng.randf_range(0.2, 0.8), y + w.water_top(y), z + rng.randf_range(0.2, 0.8)), rng)
 	if w.trees.has(Vector2i(x, z)):

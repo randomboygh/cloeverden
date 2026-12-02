@@ -10,7 +10,10 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   custom float (`FOOT_MARK`), and `grass.gdshader` puts it aside and in front of the foot in the camera's view, so the
   row is in front from every side the camera turns to. Its fog is taken `FOG_AHEAD` in front of
   the tree, as the tree's own (`fog_root`): on the axis `fog_at` takes the trunk's column top for ground, and the
-  row stood bright over a fog.
+  row stood bright over a fog. On still water with air above, what floats there (`Grass.on_water`, water lilies,
+  `_float`): its cards side by side as a wide plant's; `grass.gdshader` lays a plant whose third looks texel is red
+  (`PixelTextures.build_plants`, `grows: water`) flat on the water (`lying`: the lower `FLAT_ROWS` rows of its
+  picture as deep, a hair over the surface, a texel's drift, yellowing with `wither`; `winter: false` thins it out).
 - Stumps and the fall (trees PR 5): a felled tree always leaves its foot's log (`Felling.fell`; struck again,
   `Felling.uproot` takes it for one log in half the blows), drawn in 3D as its stump (`Growth.stump_look`, below);
   the chunk mesher leaves its log cell undrawn, and so the pieces of wood lying in the woods (`Growth.piece_look`).

@@ -26,6 +26,7 @@ func run() -> void:
 	_test_pictured_shadow()
 	_test_bushes()
 	_test_custom_plants()
+	_test_water_lilies()
 	_test_curious_plants()
 	_test_plant_groups()
 	_test_mountain_zone()
@@ -1057,6 +1058,55 @@ func _test_custom_plants() -> void:
 	cut.fill(by_where.meadow)
 	var got := Plants.harvest(cut, rng)
 	_check(not got.is_empty(), "a custom plant gives what its record says")
+
+
+## Water lilies (`grows: water`) float on a lake's shallows in the woods and meadows round
+## it, never on the sea or a river, never deeper than their `water_depth`, and no plant
+## that grows on water comes up on the ground.
+func _test_water_lilies() -> void:
+	var lily: Dictionary = Plants.BY_ID.get("plants:water_lily", {})
+	_check(not lily.is_empty() and lily.grows == "water", "the water lily grows on water")
+	if lily.is_empty():
+		return
+	var gen := WorldGen.new(12345)
+	var p := gen.find_place("lake", Vector2i(800, 500))
+	var c := Vector2i(floori(p.x / 16.0), floori(p.y / 16.0))
+	gen.generate_area(c - Vector2i(3, 3), c + Vector2i(4, 4))
+	var w: WorldData = gen.world
+	var rng := RandomNumberGenerator.new()
+	var lilies := 0
+	var wrong := 0
+	var on_ground := 0
+	for z in range(p.y - 48, p.y + 48):
+		for x in range(p.x - 48, p.x + 48):
+			var ch = w.chunk_at(x, z)
+			if ch == null:
+				continue
+			var col := WorldData.col_of(x, z)
+			var tops: int = ch.water[col] & (ch.air[col] >> 1)
+			while tops != 0:
+				var bit := tops & -tops
+				tops ^= bit
+				var y := WorldData.level_of(bit)
+				rng.seed = hash(Vector3i(x, y, z))
+				var out: Array[int] = []
+				Grass.on_water(w, x, y, z, out, rng)
+				if out.is_empty():
+					continue
+				lilies += 1
+				var depth := 1
+				while depth <= y and ch.water[col] & (bit >> depth):
+					depth += 1
+				if ch.natural[y * WorldData.LAYER + col] & (WorldData.SEA_WATER | WorldData.RIVER_WATER) or depth > lily.water_depth:
+					wrong += 1
+			var g := w.surface_y(x, z) - 1
+			if w.get_cell(x, g, z) == Mat.GRASS:
+				rng.seed = hash(Vector3i(x, g, z))
+				for kind in Grass.kinds(w, x, g, z, Mat.GRASS, true, rng):
+					if Grass.plant_of(kind) == lily.id:
+						on_ground += 1
+	_check(lilies > 20 and wrong == 0 and on_ground == 0,
+		"water lilies float on the lake's shallows (%d), not on the sea, a river or deep water (%d), not on the ground (%d)" % [lilies, wrong, on_ground])
 
 
 ## With climate 1 the cold mountains' rock is a glacier (snow on the slopes, ice in the
