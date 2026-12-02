@@ -10,11 +10,13 @@ extends "res://src/client/ui/kit/window.gd"
 ## star is taken off. The square trash button at a row's end turns red on the first tap and
 ## deletes the world from the device on the second. The world being played cannot be deleted
 ## (its button is greyed). In developer mode (Settings.testing_unlocked) the test world comes
-## first, saved or not (the one with slopes 1, shores 0); otherwise it is not shown. A test
-## world's trash button resets it instead: two taps forget its save, so it is laid out anew
-## (played, at once). "Назад" (or Escape) leaves. It covers the whole screen over a shade of
-## the world behind, the panel in the middle: on an upright screen the figure and the map
-## side by side over the list, on a wide one beside it. `game` is the Main node.
+## first, saved or not (the one with slopes 1, shores 0); otherwise it is not shown. The demo
+## world (DemoLand: a walled town and a castle on an island) comes last for everyone, saved or
+## not, its map the island round its start. A test or demo world's trash button resets it
+## instead: two taps forget its save, so it is laid out anew (played, at once). "Назад" (or
+## Escape) leaves. It covers the whole screen over a shade of the world behind, the panel in
+## the middle: on an upright screen the figure and the map side by side over the list, on a
+## wide one beside it. `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -30,6 +32,8 @@ const Figure := preload("res://src/client/view/figure.gd")
 const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
+## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
+const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 
 const ROW_WIDTH := 226
 const ROW_H := 36
@@ -117,7 +121,7 @@ func layout(screen: Vector2) -> void:
 
 
 ## One row per saved world: the test world first (developer mode), then the starred ones,
-## then the rest, each part the one saved last first.
+## then the rest, each part the one saved last first, then the demo world.
 func _fill() -> void:
 	var was: Dictionary = worlds[picked] if picked >= 0 and picked < worlds.size() else {}
 	for c in _rows.get_children():
@@ -126,10 +130,11 @@ func _fill() -> void:
 	_bins.disarm()
 	_picks.clear()
 	var stars: Array = game.settings.favorite_worlds()
-	var saved := WorldStore.list_worlds().filter(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED)
+	var saved := WorldStore.list_worlds().filter(func(w: Dictionary) -> bool:
+		return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED)
 	var starred := saved.filter(func(w: Dictionary) -> bool: return w.dir.get_file() in stars)
 	var rest := saved.filter(func(w: Dictionary) -> bool: return not w.dir.get_file() in stars)
-	worlds = (test_worlds() if game.settings.testing_unlocked else []) + starred + rest
+	worlds = (test_worlds() if game.settings.testing_unlocked else []) + starred + rest + demo_worlds()
 	if worlds.is_empty():
 		var none := Kit.caption("[no_saved_worlds_yet]")
 		none.custom_minimum_size = Vector2(ROW_WIDTH + 2 * (DELETE_WIDTH + 4), ROW_H)
@@ -140,19 +145,22 @@ func _fill() -> void:
 		var w: Dictionary = worlds[i]
 		var current := _is_current(w)
 		var test: bool = w.seed == WorldStore.TEST_SEED
-		var star: bool = not test and w.dir.get_file() in stars
+		var demo: bool = w.seed == WorldStore.DEMO_SEED
+		var star: bool = not test and not demo and w.dir.get_file() in stars
 		var row := Kit.row(4)
 		_rows.add_child(row)
 		var fav := Kit.icon_button("star" if star else "star_off",
 			"[take_the_star_off]" if star else "[star_the_world]", _star.bind(w.dir, not star), DELETE_WIDTH)
-		if test:
-			# The test world is first anyway.
+		if test or demo:
+			# The test world is first anyway, the demo world last.
 			fav.disabled = true
 			fav.icon = null
 		row.add_child(fav)
 		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, _kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
 			pick.text = Lang.f("[test_world_day]", [w.day])
+		elif demo:
+			pick.text = Lang.f("[demo_world_day]", [w.day])
 		if w.saved != "":
 			pick.tooltip_text = Lang.f("[saved_played_min]", [w.saved.replace("T", " "), int(w.played / 60.0)])
 		if current:
@@ -165,13 +173,13 @@ func _fill() -> void:
 		row.add_child(pick)
 		_picks.append(pick)
 		var del := Kit.icon_button("trash", "[delete_the_world_tap_twice]", Callable(), DELETE_WIDTH)
-		if test:
-			del.tooltip_text = "[reset_the_test_world_tap]"
+		if test or demo:
+			del.tooltip_text = "[reset_the_test_world_tap]" if test else "[reset_the_demo_world_tap]"
 			if w.dir == "":
 				# Not made yet: nothing to reset.
 				del.disabled = true
 			else:
-				_bins.guard(del, _reset.bind(w.settings))
+				_bins.guard(del, _reset.bind(w.settings, int(w.seed)))
 		elif current:
 			# The world being played stays.
 			del.tooltip_text = "[this_world_is_being_played]"
@@ -236,16 +244,28 @@ func _pick(i: int) -> void:
 	stage.preview.dress(Figure.dressed(inv.gear, looks))
 	stage.preview.paint(looks, inv.gear, inv.gear_dye)
 	# The land round where it stood; a world never entered (the test world not made) round
-	# its start, looked for.
+	# its start, looked for; the demo world's land is its plan's seed's, round its start.
 	var p: Variant = record.get("position")
 	var bundles: Variant = w.mods if not w.mods.is_empty() else null
+	var land_seed := int(w.seed)
+	var land_settings: Dictionary = w.settings
+	var start := Vector2i.ZERO
+	if w.seed == WorldStore.DEMO_SEED:
+		var plan: Dictionary = load(DEMO_WORLD).plan()
+		land_seed = int(plan.get("seed", 1))
+		land_settings = plan.get("settings", {})
+		var at: Array = plan.get("spawn", [0, 0])
+		start = Vector2i(int(at[0]), int(at[1]))
 	if p is Array and p.size() == 3 and (p[0] is float or p[0] is int) and (p[2] is float or p[2] is int):
 		var cell := Vector2i(floori(float(p[0]) / WorldData.CELL), floori(float(p[2]) / WorldData.CELL))
 		land.seek = false
-		land.show_land(int(w.seed), w.settings, bundles, cell, cell)
+		land.show_land(land_seed, land_settings, bundles, cell, cell)
+	elif w.seed == WorldStore.DEMO_SEED:
+		land.seek = false
+		land.show_land(land_seed, land_settings, bundles, start, start)
 	else:
 		land.seek = true
-		land.show_land(int(w.seed), w.settings, bundles, Vector2i.ZERO)
+		land.show_land(land_seed, land_settings, bundles, Vector2i.ZERO)
 
 
 ## Stars world `dir` or takes its star off; the list made anew, the same world picked.
@@ -262,10 +282,10 @@ func _delete(dir: String) -> void:
 	fit.call_deferred()
 
 
-## Forgets the test world's save (Settings.reset_test_world), on the second tap.
-func _reset(options: Dictionary) -> void:
-	Journal.info("save", "test world reset")
-	game.settings.reset_test_world(options)
+## Forgets the test or demo world's save (Settings.reset_test_world), on the second tap.
+func _reset(options: Dictionary, seed_value: int) -> void:
+	Journal.info("save", "%s world reset" % ("demo" if seed_value == WorldStore.DEMO_SEED else "test"))
+	game.settings.reset_test_world(options, seed_value)
 	_fill()
 	fit.call_deferred()
 
@@ -307,6 +327,19 @@ static func test_worlds() -> Array:
 				"played": 0.0}
 		out.append(found)
 	return out
+
+
+## The demo world (DemoLand): its save where it has one, else a row to make it ("dir"
+## empty, day 1) with the full default settings (its land is its plan's whatever they are).
+static func demo_worlds() -> Array:
+	for w: Dictionary in WorldStore.list_worlds():
+		if w.seed == WorldStore.DEMO_SEED:
+			return [w]
+	var options := {}
+	for k: String in LandLayout.SETTING_KEYS:
+		options[k] = LandLayout.DEFAULT_SETTINGS[k]
+	return [{"dir": "", "seed": WorldStore.DEMO_SEED, "settings": options, "mods": [], "day": 1, "saved": "",
+		"played": 0.0}]
 
 
 ## The name of the kind of world the settings match (see WorldSetup.KINDS), in the

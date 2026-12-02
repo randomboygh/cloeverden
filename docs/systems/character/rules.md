@@ -52,7 +52,8 @@ standing keeps its look; in the sack's cell or the nearest
   record (`grave`, cleaned by `Placed.grave_record`) goes into the save and to the copies as for signs; above
   the cross within `Placed.SIGN_READ` cells `sign_labels.gd` writes `DeathScreen.grave_text`: «Here lies
   «name»», the day and how long they lived, the cause, the distance walked and the two biggest life counters
-  — in the player's language. A cross is not written on; one removed in build mode (`take_up`) vanishes,
+  — in the player's language; a cross no death is known of (day 0: an old sack's, a world plan's) says only
+  «Here lies a traveller». A cross is not written on; one removed in build mode (`take_up`) vanishes,
   nothing goes into the bag. A death with an empty bag leaves no sack: the cross stands at once (`die`), beside
   the body. Fall damage (`_fall` in `update`): the height is counted from the level where the feet last stood
   (`Body.standing` — by the world, at the place the client sent, not by its word; a jump adds nothing), more

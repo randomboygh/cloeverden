@@ -73,10 +73,11 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.settings.testing_unlocked = shot.get("dev", false)
 			main.menu._open_worlds()
 			await process_frame
-			# A world picked by its row (`world_pick`); its figure and map are drawn over frames.
+			# A world picked by its row (`world_pick`, from the end when negative); its figure
+			# and map are drawn over frames.
 			var list = main.menu._setup
 			if shot.has("world_pick") and list != null:
-				list._pick(int(shot.world_pick))
+				list._pick(posmod(int(shot.world_pick), list.worlds.size()))
 			for i in 150:
 				await process_frame
 		if shot.get("dev", false):

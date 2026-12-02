@@ -640,6 +640,21 @@ const SHOTS := {
 	"desert-hills-edge": {"time": 0.55, "season": 1, "at": [-5405, -1303], "hide": ["chunks: grass"], "world": [9777280, {"biomes": 1,
 		"cave_shape": 1, "caves": 0, "climate": 1, "landscape": 1, "mountains": 1, "relief": 1, "rivers": 1, "shores": 1, "size": 1,
 		"slopes": 1, "water": 1}]},
+	# The demo world (DemoLand, seed -2): the town's south gate from the road the player starts on, the square
+	# and the castle road, the castle's yard, the church, a street, the west gate, the castle from the north.
+	"demo-gate": {"at": [494, 1764], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-square": {"at": [492, 1734], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-castle": {"at": [499, 1686], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-church": {"at": [400, 1677], "turn": 6, "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-street": {"at": [420, 1729], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-west": {"at": [335, 1697], "turn": 6, "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-yards": {"at": [385, 1679], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-fields": {"at": [470, 1770], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-inn": {"at": [467, 1718], "y": 24, "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-hall": {"at": [491, 1668], "y": 29, "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-churchyard": {"at": [422, 1690], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-ground": {"at": [492, 1734], "hide": ["chunks: grass"], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	"demo-night": {"at": [487, 1727], "time": 0.93, "season": 1, "moon": 0.5, "weather": "clear", "world": [-2, {}], "settings": {"pixel_scale": 0}},
 	"red-rocks": {"time": 0.42, "season": 1, "place": "red_rocks"},
 	"alpine-meadow": {"time": 0.42, "season": 1, "place": "alpine_meadow"},
 	"glacier": {"time": 0.42, "season": 1, "place": "glacier"},
@@ -1730,6 +1745,8 @@ const SHOTS := {
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0},
 	"ui-main-menu-worlds-dev": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true},
+	# The demo world picked, the last row: its island round its start.
+	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": -1},
 	# The pages «Одиночная игра» and «Мультиплеер» («Создать сервер» tapped on a phone),
 	# and «Присоединиться» over a few servers made up for it, then saying why joining failed.
 	# Opened from the pause over a running world: «Продолжить» first.

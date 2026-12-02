@@ -15,7 +15,7 @@ ws://localhost:<port> --bot` (and the server's `--password`; from the project's 
 under `nice` with the log `bot<N>.log`, only on a computer; `Config.bots` start with the start of any server;
 when it stops they are killed. `worlds` — the saved worlds (`WorldStore.list_worlds`, by the folder's name),
 `world <folder>` — go over to one of them (only a name under `WorldStore.root`, not a path), `new [seed]` — a
-new world, `new test` — the test one; `mod on`, `mod off`, `mod next` — the test mod (below). The move is `server_main.renew(seed, folder)`: `Server.stop` saves the
+new world, `new test` — the test one, `new demo` — the demo one; `mod on`, `mod off`, `mod next` — the test mod (below). The move is `server_main.renew(seed, folder)`: `Server.stop` saves the
 world (if the server saves), disconnects everyone with the code `Protocol.CLOSE_RENEW` (4010), the new world
 opens on the same port (the tunnel and link are the same), with its own saving (`_open_saves`), and who is a
 host, who is blocked and the list of its own pass over from the server (`access`); `renewed` — and

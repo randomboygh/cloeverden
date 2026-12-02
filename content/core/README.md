@@ -28,6 +28,8 @@ content/core/
   lang/                  the phrases of the code and of core's records, a file per language (en.yaml, ru.yaml...)
   test_world.yaml        the plan of the test world (seed -1): what stands, lies, grows and lives on its grounds,
                          by the ids of every mod; no kind of record, read by TestGround.plan (audit DATA-10)
+  demo_world.yaml        the plan of the demo world (seed -2): the island's seed, its walled town and castle, the
+                         fields, trees and animals round them; no kind of record, read by DemoLand.plan
 ```
 
 Core has no bundle folders: it is a single entry in the world's set (`core`).

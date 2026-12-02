@@ -199,6 +199,28 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   shapes of the land (caves, descents, relief, roofs, walls) stay the code's. The three scripts name no id of a
   mod but the core's, and every id of the plan is a record of some bundle (`content_test`
   `_test_test_world_plan`).
+- `src/shared/world/demo_land.gd` ← `demo_build.gd` ← `demo_world.gd` (callers load the last) — the demo world
+  (seed `WorldStore.DEMO_SEED` -2, folder `demo`; the «Demo world» row last on «Load a game» for every player,
+  `WorldList.demo_worlds`, its trash button builds it anew; `/test new demo` on a server): an island the generator
+  makes from a seed of its own with a walled town on its plain and a castle on its hill, all from
+  `content/core/demo_world.yaml` (read once through `Content`, `DemoLand.plan()`; ids of any bundle, a thing of
+  one the world is without left out). `DemoLand` extends `WorldGen` with the plan's `seed` and `settings` and
+  changes the layout column by column inside the plan's `bounds` (`_settle`): the ground's zones (`keep` between
+  two levels, `flat`), the roads (a band of a block, stepped between two levels), each building's plot levelled;
+  no wild tree, bush or wood lying within `margin` of the town, the roads and the fields, no cave mouth within
+  `cave_margin`; it sows the plan's `fields`, plants its `orchards`, `trees` and `hedges` and its flower beds
+  (`flowers`). `DemoBuild` lays the walls (a line of [x, z, top], `thick`, merlons on the outer side, round
+  `towers` with merlons or a slate cone, `gates`) and the `buildings` as `extras` rows: each its `use` (`uses`:
+  storeys, roof gable, pyramid or flat, a door and windows by bays, `windows` 2 in every other, a chimney, a
+  belfry, stalls on posts) in its `style` (`styles`: the blocks of the walls, the frame, the roof, the floors),
+  stairs up the storeys. `DemoWorld` sets down what stands in them (`plan_things`, put by `Placed.put_plan` in a
+  new world): the doors and windows, the stairs, the hearth before the chimney (cold but where the use is `lit`:
+  every fire burning is a light the phone pays for), the furniture by the `furnish` list of the use, its depth
+  and storeys (`furnish_key`), the `things` of the streets and yards, `graves`, `fences`, and the tamed
+  `animals` (`plan_animals`). The town never falls into ruin (`DemoLand.decays`, `Session.from_saved`). A
+  client of a server's demo world lays the land out from the plan's seed and settings (`main_world._join_world`).
+  `content_test` `_test_demo_world_plan` checks the ids; `generation_test` `_test_demo_world` builds the town
+  and checks where each thing and animal stands and that no tree grows into a building, a wall or a tower.
 
 **Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `find_place(what, near)` (and a
 ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread over frames: the benchmark),

@@ -75,7 +75,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   «Play», Enter or a second touch on the row picked plays it; upright the figure and map over the list, wide beside it;
   a star at a row's start puts the world first (`Settings.favorite_worlds`, folders' names) and greys its trash
   until taken off; a world has a square trash button:
-  the first touch paints it red, the second deletes, for the test world — resets; recent servers on the «Join»
+  the first touch paints it red, the second deletes, for the test world and the demo world (the last row, for
+  every player, `WorldList.demo_worlds`) — resets; recent servers on the «Join»
   screen have the same, `ServerList.forget`), `death_screen.gd`. `character_page.gd` («Character», stage 3 of plan/mvp.md: a character belongs
   to its world): `figure_stage.gd` (`FigureStage`, the same on the inventory's «Character»: the figure's frame,
   its size, 7 pixels a pixel upright and 5 on a wide screen, `set_wide`, and the arrows that turn it in the
