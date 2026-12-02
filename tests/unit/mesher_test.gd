@@ -14,6 +14,7 @@ func run() -> void:
 	_test_built()
 	_test_uncovered()
 	_test_bank_trunk()
+	_test_slope_by_trunk()
 	_test_diagonal_step()
 	_test_patch()
 	_test_way_order()
@@ -241,6 +242,36 @@ func _test_bank_trunk() -> void:
 		bank = bank or n.x > 0.9 and absf(p.x - 3.0) < 0.001 and p.z >= 3.0 and p.z <= 4.0 and p.y >= 1.0
 	_check(cut, "a tree's foot against a bank is bark with cut corners, not a block of wood")
 	_check(bank, "the bank beside a tree's foot draws its face towards the trunk")
+
+
+## A tree beside a slope down to the west, in the slope's level: the slope's side towards the trunk is
+## drawn, since the trunk is thinner than its cell (left out, a hole showed in the hillside
+## beside every trunk, 2026-12-02).
+func _test_slope_by_trunk() -> void:
+	var w := WorldData.new(8, Vector2i(8, 8))
+	for z in 8:
+		for x in 8:
+			w.set_cell(x, 0, z, Mat.DIRT)
+			if x >= 4:
+				w.set_cell(x, 1, z, Mat.DIRT)
+	# The tree stands at the foot of the edge, in the higher ground's level, south of a
+	# cell sloping down to the west.
+	for y in range(1, 4):
+		w.set_cell(4, y, 4, Mat.LOG)
+	w.set_cell(4, 4, 4, Mat.LEAVES)
+	w.trees[Vector2i(4, 4)] = 0
+	(w.chunks[Vector2i.ZERO] as WorldData.Chunk).natural.fill(WorldData.WILD)
+	w.rebuild_columns()
+	w.refresh_shapes()
+	_check(w.shape_now(4, 1, 3) & 15 != 0, "the edge of the higher ground beside the tree slopes")
+	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[0] as ArrayMesh).surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var side := false
+	for v in verts.size():
+		var p := verts[v] / WorldData.CELL
+		side = side or normals[v].z > 0.9 and absf(p.z - 4.0) < 0.001 and p.x > 4.0 and p.x < 5.0 and p.y > 1.001
+	_check(side, "a slope draws its side towards a tree's trunk beside it")
 
 
 ## A step of a river running diagonally: the upper water's lip runs straight across it

@@ -209,9 +209,11 @@ static func crease_flip(p: PackedFloat32Array) -> bool:
 
 ## A cell with a sloping top: the smooth surface of its patch, cut where its corners
 ## are cut (with a wall up to the surface there), side walls up to the surface where
-## nothing covers them, and the bottom if open.
+## nothing covers them (a trunk beside, `trunks` (1 << d), does not: it is thinner than
+## its cell), and the bottom if open.
 static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
-		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int) -> void:
+		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int,
+		trunks := 0) -> void:
 	var p := patch(c, sh, i, dy, side_offsets[4])
 	var steps := _patch_steps(p, cuts)
 	var grid := patch_grid(p, 0.0, steps)
@@ -232,7 +234,8 @@ static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 	var own := _corner_heights(sh, i, dy)
 	for d in [0, 1, 3, 4, 5]:
 		var nm := nb[d]
-		if nm != AIR and nm != WATER and nm != LEAVES and (d == FACE_BOTTOM or sh[i + side_offsets[d]] & 15 == 0):
+		if nm != AIR and nm != WATER and nm != LEAVES and (d == FACE_BOTTOM or sh[i + side_offsets[d]] & 15 == 0) \
+				and trunks & (1 << d) == 0:
 			continue
 		if d == FACE_BOTTOM:
 			for q in 4:
@@ -437,14 +440,14 @@ static func _normal_in(t: Array, q: Vector3) -> Vector3:
 ## A covered cell that the slope above goes down into: its sides up to that slope's
 ## surface where nothing covers them.
 static func deep_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
-		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int) -> void:
+		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, trunks := 0) -> void:
 	var p := patch(c, sh, i + dy, dy, side_offsets[4])
 	var steps := _patch_steps(p, 0)
 	var hs: PackedFloat32Array = patch_grid(p, 1.0, steps)[0]
 	var own := _column_heights(c, sh, i, dy)
 	for d in [0, 1, 4, 5]:
 		var nm := nb[d]
-		if nm != AIR and nm != WATER and nm != LEAVES and sh[i + side_offsets[d]] & 15 == 0:
+		if nm != AIR and nm != WATER and nm != LEAVES and sh[i + side_offsets[d]] & 15 == 0 and trunks & (1 << d) == 0:
 			continue
 		_patch_side(buf, faces, c, sh, i, dy, side_offsets[d], d, base, m, hs, steps, own, 0)
 

@@ -26,7 +26,8 @@ shapes of natural ground (curved slopes, corners cut along a curve) and to answe
   asked at every step of a beast and a body: it reads the cells and shapes of the column straight from the
   chunk and looks at the neighbouring columns only when the point is in a corner's triangle. The client draws
   slopes with `src/client/world/slope_mesher.gd` (the ground under a cut corner of a slope that goes down
-  into the cell below follows the slope down, `cut_floor`), `MeshFaces` (curved cut pieces `OLD_CUT`,
+  into the cell below follows the slope down, `cut_floor`; a slope's side towards a tree's trunk is drawn, the
+  trunk being thinner than its cell: `ChunkMesher._trunk_sides`), `MeshFaces` (curved cut pieces `OLD_CUT`,
   `corner_curve` by `Mat.corner_shape`, `_diag_wall`), the water's lips and foam, and the shaders
   (`corner_distance`, `in_cell_corners`). An outer corner whose one high corner has the column across it lower
   (a ridge two cells wide on the diagonal) stays a cube cut at its corners, a straight diagonal wall as stone
