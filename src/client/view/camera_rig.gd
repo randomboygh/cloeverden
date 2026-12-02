@@ -137,6 +137,12 @@ var _shake_left := 0.0
 var _shake_time := SHAKE_TIME
 
 var first_person := false
+## Frames the view has stood still: 0 in a frame it turned or tilted (a step's glide, a
+## turn held, the drift), counted up to STILL_MOST (_count_still).
+var still_frames := 0
+const STILL_MOST := 1 << 20
+## The view (up and slope) of the last frame counted.
+var _view_was := Vector3.ZERO
 ## The small cross in the middle of the screen in the first-person view.
 var crosshair: Control
 ## Where the first-person view looks: radians to the left of north (as `turn`), and up
@@ -359,7 +365,9 @@ func _aim() -> void:
 		var n := maxi(1, ceili(absf(to - turn) / BOX_STEP))
 		for i in range(1, n + 1):
 			views.append(PixelView.view_of(lerpf(turn, to, i / float(n)), lerpf(tilt, to_tilt, i / float(n))))
-		_set_boxes(views)
+		PixelView.box_views = views
+		if game.chunks != null:
+			game.chunks.refit_boxes()
 	var values: Dictionary = game.settings.values
 	if values.camera_turn != posmod(turn_steps, TURNS) or values.camera_tilt != tilt_steps:
 		values.camera_turn = posmod(turn_steps, TURNS)
@@ -392,35 +400,9 @@ func _spin_boxes() -> void:
 	if to_tilt != tilt:
 		for i in n + 1:
 			views.append(PixelView.view_of(turn + way * i * SPIN_AHEAD / n, to_tilt))
-	_set_boxes(views)
-
-
-## The culling boxes hold `views` (PixelView.box_views), the chunks fitted again (`gradual`:
-## the views only narrow, see ChunkStreamer.refit_boxes). With the test setting «Отсечение на
-## весь круг» (Settings.boxes_round) they hold every view all round at the tilts asked
-## instead, fitted only when those tilts change: no box changes as the view turns (a test
-## of the phone's flicker on camera turns, 2026-12-02).
-func _set_boxes(views: Array, gradual := false) -> void:
-	if game.settings.boxes_round:
-		var tilts := {}
-		for v: Array in views:
-			tilts[v[2]] = true
-		var all_round := []
-		for s: float in tilts:
-			for i in TURNS * 3:
-				all_round.append([PixelView.view_of(i * BOX_STEP, 0.0)[0], 1.0, s])
-		if all_round == PixelView.box_views:
-			return
-		views = all_round
-		gradual = false
 	PixelView.box_views = views
 	if game.chunks != null:
-		game.chunks.refit_boxes(gradual)
-
-
-## «Отсечение на весь круг» switched: the boxes fitted again for the view as it is.
-func refit_round() -> void:
-	_set_boxes([PixelView.view_of(turn, tilt)])
+		game.chunks.refit_boxes()
 
 
 ## The view spun or drifted past the views the boxes hold: fitted again from here on,
@@ -545,8 +527,10 @@ func _glide(delta: float) -> void:
 		var round_turns := floori(turn_steps / float(TURNS)) * TURNS
 		turn_steps -= round_turns
 		turn = turn_steps * TURN_STEP
-		# The boxes held every view on the way: they narrow a few chunks a frame.
-		_set_boxes([PixelView.view_of(turn, tilt)], true)
+		PixelView.box_views = [PixelView.view_of(turn, tilt)]
+		if game.chunks != null:
+			# The boxes held every view on the way: they narrow a few chunks a frame.
+			game.chunks.refit_boxes(true)
 	var before := PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
 	PixelView.set_view(turn, tilt)
 	if game.effects != null:
@@ -670,6 +654,7 @@ func update(delta: float) -> void:
 		_first_person_frame(player)
 		return
 	_glide(delta)
+	_count_still()
 	var target: Vector2 = PixelView.screen_plane(player.position + Vector3(0.0, 0.5, 0.0))
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
 	var snapped := PixelView.snap_plane(cam_target)
@@ -692,6 +677,17 @@ func update(delta: float) -> void:
 			Engine.get_process_frames())
 	player.place_sprite()
 	RenderingServer.global_shader_parameter_set("player_pos", player.position)
+
+
+## Counts the frames the view has stood still (still_frames: 0 in a frame it turned or
+## tilted) and tells the sky (Sky.view_turning, the test setting «Тени при повороте»).
+func _count_still() -> void:
+	var now := Vector3(PixelView.up.x, PixelView.up.y, PixelView.slope)
+	still_frames = 0 if now != _view_was else mini(still_frames + 1, STILL_MOST)
+	_view_was = now
+	var sky = game.get("sky")
+	if sky != null:
+		sky.view_turning(still_frames)
 
 
 ## A frame of the first-person view: the camera at the eyes, the picture not shifted.

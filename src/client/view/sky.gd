@@ -95,6 +95,13 @@ var sun: DirectionalLight3D
 var sun_steps := SUN_STEPS
 ## What the sun was last aimed by (_aim_sun): its azimuth and elevation and the view's axes.
 var _aimed: Array = []
+## The test setting «Тени при повороте» (Settings.turn_shadows, view_turning): the sun's aim
+## held while the view turns (1), its shadows off meanwhile (2), and whether they were on.
+var _aim_held := false
+var _shadows_hidden := false
+var _shadows_back := false
+## Frames after the view stops that the sun stays held or its shadows hidden (view_turning).
+const TURN_SETTLE := 4
 var env: Environment
 
 ## Brightness of a lightning flash, 0 most of the time.
@@ -392,6 +399,8 @@ func _sea_bright(y: float) -> float:
 ## Points the sun (or the moon) from `azimuth` degrees (0 = south, negative = east)
 ## at `elevation` degrees above the horizon.
 func _aim_sun(azimuth: float, elevation: float) -> void:
+	if _aim_held and not _aimed.is_empty():
+		return
 	# The sun moves in steps and the view turns now and then: aimed only when either
 	# changed (each frame it was 0.03 ms of the code on a PC, ~0.2 ms in a phone's browser).
 	var aim := [azimuth, elevation, PixelView.up, PixelView.right, PixelView.squash, PixelView.slope]
@@ -415,6 +424,29 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 		cloud_slant = slant
 		_global("cloud_slant", slant)
 	_light_side(azimuth)
+
+
+## The view turned or tilted `still_frames` frames ago (CameraRig._count_still, 0: in this
+## frame). The test setting «Тени при повороте» (Settings.turn_shadows), a test of the world's
+## flicker on camera turns in the Android app (Vulkan, Adreno 840, 2026-12-02: gone with the
+## sun's shadows off): 1 holds the sun where it was aimed (_aim_sun) and 2 turns its shadows
+## off while the view turns and TURN_SETTLE frames after, then they are as they were.
+func view_turning(still_frames: int) -> void:
+	var mode: int = game.settings.turn_shadows if game != null and game.settings != null else 0
+	var turning := still_frames < TURN_SETTLE
+	_aim_held = mode == 1 and turning
+	if mode == 2 and turning:
+		_shadows_hidden = true
+		if sun.shadow_enabled:
+			_shadows_back = true
+			sun.shadow_enabled = false
+			_global("sun_shadowed", 0.0)
+	elif _shadows_hidden:
+		_shadows_hidden = false
+		if _shadows_back and not sun.shadow_enabled:
+			sun.shadow_enabled = true
+			_global("sun_shadowed", 1.0 if sun.visible else 0.0)
+		_shadows_back = false
 
 
 ## Keeps light_side, the eighth of the sky the light is in, until it is well into the
