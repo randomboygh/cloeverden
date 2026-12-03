@@ -50,6 +50,22 @@ func replay() -> void:
 		_on_event(e[0], e[1])
 
 
+## The frame's INPUT (send_input) at most once in INPUT_EVERY_MS: a screen faster than
+## 60 Hz sends no more of them than the server reads (2026-12-03 audit NET-103). The
+## body before a request and after a jump of it goes at once (send_input).
+func tick_input() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _input_at < INPUT_EVERY_MS:
+		return
+	_input_at = now
+	send_input()
+
+
+## Milliseconds between two of the frame's INPUT at least (tick_input), and when the last went.
+const INPUT_EVERY_MS := 16
+var _input_at := -INPUT_EVERY_MS
+
+
 ## Tells the server where the body is and what the hands hold (INPUT) when any of it
 ## changed since the last time.
 func send_input() -> void:
@@ -246,8 +262,8 @@ func _on_event(kind: String, args: Variant) -> void:
 				var push: Vector3 = args[0]
 				game.player.nudge(Vector2(push.x, push.z) / CELL)
 		Protocol.PROPS:
-			if args is Array and args.size() == 1 and args[0] is Array:
-				game.placed.take_all(args[0])
+			if args is Array and args.size() == 2 and args[0] is Array and args[1] is bool:
+				game.placed.take_props(args[0], args[1])
 		Protocol.PROP:
 			if args is Array and args.size() == 1 and args[0] is Dictionary:
 				game.placed.take_prop(args[0])

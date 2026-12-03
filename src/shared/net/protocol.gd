@@ -345,7 +345,9 @@ const TELEPORT := "teleport"
 const KNOCK := "knock"
 ## The animals the player ran into pushed the body, this tick: [by] (world units, Body.nudge).
 const PUSH := "push"
-## Every thing placed on cells, on joining: [list] (each as Placed.to_list gives it).
+## The things placed on cells, on joining: [list, first] (each as Placed.record gives
+## it), nearest the body first, in pieces over a few flushes (PlayerLink.PROPS_PIECE,
+## 2026-12-03 audit NET-101); the first piece (`first` true) clears what the copy held.
 const PROPS := "props"
 ## A thing was placed: [thing] (as Placed.to_list gives it).
 const PROP := "prop"
@@ -557,6 +559,16 @@ static func build_info() -> Dictionary:
 
 
 static var _build_info: Variant = null
+
+
+## Whether message `bytes` is an INPUT event (Server counts them apart), told by its
+## first bytes without decoding it: an array of two whose first is the word INPUT.
+static func is_input(bytes: PackedByteArray) -> bool:
+	return bytes.size() > _INPUT_HEAD.size() and bytes.slice(0, _INPUT_HEAD.size()) == _INPUT_HEAD
+
+
+## The first bytes of every INPUT event (see is_input).
+static var _INPUT_HEAD: PackedByteArray = var_to_bytes([INPUT, null]).slice(0, 16 + ((INPUT.length() + 3) & ~3))
 
 
 ## The message in `bytes`, or an empty Array when it is not one.

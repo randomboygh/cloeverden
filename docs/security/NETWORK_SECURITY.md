@@ -15,8 +15,10 @@ Russian copy: [NETWORK_SECURITY_RU.md](NETWORK_SECURITY_RU.md).
 | Silence after the greeting | `Protocol.DEAD_AFTER` 20 s (the client pings after 5 s of its own) | closing with code 4004, the character lingers; an entry `silent` |
 | Waiting to go out | `STREAM_ROOM` 256 KB; `BUFFER` 4 MB, `QUEUED_MAX` frames | above the room the world's stream waits; a frame not taken — closing with code 4005, the game joins again; an entry `slow` |
 | Messages per second | `MSG_RATE` 300, in a burst up to `MSG_BURST` 600 | the extra ones are not read; at `FLOOD_KICK` 3 s of excess — disconnection, code 4003 |
-| A wrong password | `PASSWORD_TRIES` 8 per `PASSWORD_WINDOW` 60 s from an address | new players from the address — a refusal `wait`; a player with a known key gets in; the addresses past the window are dropped once a `PRUNE_EVERY` 60 s (`_prune`, with the security log's old kinds) |
-| New players | `NEW_PLAYERS` 10 per `NEW_WINDOW` 60 s | a refusal `wait` (players' files do not pile up without limit) |
+| The body's place (`input`) | `INPUT_RATE` 120, in a burst up to `INPUT_BURST` 240, apart from `MSG_RATE` | the extra ones are let go (a newer one follows), each counting `INPUT_REFUSED` ¼ towards `FLOOD_KICK`; never a request's room (the client sends at most one a 16 ms, audit 2026-12-03 NET-103) |
+| A wrong password | `PASSWORD_TRIES` 8 per `PASSWORD_WINDOW` 60 s from an address; this machine's (a tunnel's) by the name tried, and `PASSWORD_TRIES_LOCAL` 40 of all names | new players from the address (the name) — a refusal `wait`; a player with a known key gets in; the addresses past the window are dropped once a `PRUNE_EVERY` 60 s (`_prune`, with the security log's old kinds) |
+| New players | `NEW_PLAYERS` 10 per `NEW_WINDOW` 60 s from an address, `NEW_PLAYERS_LOCAL` 30 from this machine (a tunnel's all come from it) | a refusal `wait` (players' files do not pile up without limit); the keys of those here when the server went over to another world count as known (`moved_keys`, NET-105) |
+| A key saying hello again | `REJOIN_BURST` 4 in a row, then one a `REJOIN_GAP` 2 s | a refusal `wait`: each rejoin brings the whole join again (audit 2026-12-03 NET-102) |
 
 `bytes_to_var` parses a frame without objects (`allow_objects` is off): no engine object is created from the
 network. A message that is not an array, a kind that is not a string — an entry `malformed` in the log, the
@@ -104,7 +106,7 @@ The server, to a link that takes files:
 
 | What | Value | What happens beyond it |
 |---|---|---|
-| Time to take the files and greet again, and to ask for nothing | `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s | closing with code 4000 |
+| Time to take the files and greet again, and to ask for nothing | `FETCH_LIFE` 60 s + the files' size at `FETCH_SLOWEST` 16 KB/s, never past `FETCH_WAIT` 900 s; `FETCH_IDLE` 30 s without a piece asked for or sent (the list again or a hello again do not count, NET-104) | closing with code 4000 |
 | Links taking files at once, and from one address (not this machine's: a tunnel's) | `FETCHING_MAX` 32, `FETCHING_PER_ADDRESS` 4 | a refusal `wait` |
 | Hashes in one `mod_files`, and waiting in all | `ASK_MAX` 256, `QUEUE_MAX` 4096 | the message is not taken (`malformed`) |
 | Lists sent to one link | `LISTS_MAX` 8 | no answer |

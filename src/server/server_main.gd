@@ -114,6 +114,8 @@ var _refusal := ""
 ## and its save's folder ("" for the world of the seed).
 var _renew_seed: Variant = null
 var _renew_folder := ""
+## The keys (kept) of the players here when the world changes (Server.moved_keys).
+var _moved_keys := {}
 
 
 func _ready() -> void:
@@ -138,6 +140,8 @@ func start() -> bool:
 			[str(log_lines.back()).get_slice("] ", 1) if not log_lines.is_empty() else ""])
 		return false
 	_make_server()
+	server.moved_keys = _moved_keys
+	_moved_keys = {}
 	_open_saves()
 	# A server of its own draws no trees (TreeVolumes): its mods' parsed files are read, let them go.
 	if not hosted:
@@ -249,6 +253,11 @@ func renew(new_seed: int, folder := "") -> bool:
 	say("another world (%s): everyone leaves and comes in again" % (folder if folder != "" else str(new_seed)))
 	_renew_seed = new_seed
 	_renew_folder = folder
+	# Those here now come back to the other world as known (Server.moved_keys).
+	_moved_keys = server.moved_keys.duplicate()
+	for key: String in server.accounts:
+		if not server.accounts[key].bot:
+			_moved_keys[Server.kept(key)] = true
 	server.stop("[the_server_moves_to_another_world]", Protocol.CLOSE_RENEW)
 	return true
 
@@ -272,6 +281,8 @@ func _swap_world() -> void:
 	if real_weather != null:
 		real_weather.clock = session.clock
 	_make_server()
+	server.moved_keys = _moved_keys
+	_moved_keys = {}
 	_open_saves()
 	# The hosts and the blocked stay the server's, whichever world it plays.
 	for k in ["banned_keys", "hosts", "owners", "listed_keys", "authors"]:

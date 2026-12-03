@@ -9,11 +9,12 @@ extends "res://src/shared/game/placed.gd"
 ## (WorldData.blockers), so the body goes round them here as there.
 
 
-## Takes every thing placed, as the server has them on joining (see to_list): what it
-## held is gone first.
-func take_all(list: Array) -> void:
-	for e in things + lights:
-		_forget(e)
+## Takes a piece of the things placed, as the server tells them on joining
+## (Protocol.PROPS): with the first piece what it held is gone first.
+func take_props(list: Array, first: bool) -> void:
+	if first:
+		for e in things + lights:
+			_forget(e)
 	from_list(list)
 
 

@@ -11,6 +11,7 @@ const LocalHost := preload("res://src/client/net/local_host.gd")
 const RemotePlaced := preload("res://src/client/net/remote_placed.gd")
 const RemoteClock := preload("res://src/client/net/remote_clock.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
+const PlayerLink := preload("res://src/server/player_link.gd")
 
 
 ## What the parts of _test_requests() share, set as they run.
@@ -69,6 +70,7 @@ func _test_requests() -> void:
 	_test_requests_respawn()
 	_test_requests_nag()
 	_test_requests_repeat()
+	_test_requests_props_pieces()
 	_test_requests_leave()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	w = null
@@ -127,7 +129,7 @@ func _test_requests_input() -> void:
 	_check(you.size() == 1 and you[0][1].inventory == a.inventory.to_dict() and you[0][1].vitals[0] == a.vitals.health,
 		"the first flush brings the player their state")
 	_check(events.has([Protocol.CLOCK, [s.clock.snapshot()]]) and clock.weather == Clock.RAIN and clock.time_of_day == 0.4
-		and events.has([Protocol.PROPS, [[]]]) and copy.things.is_empty(), "and the clock and the things placed (none yet)")
+		and events.has([Protocol.PROPS, [[], true]]) and copy.things.is_empty(), "and the clock and the things placed (none yet)")
 	clock.advance(Clock.DAY_LENGTH * 0.1)
 	_check(is_equal_approx(clock.time_of_day, 0.5) and clock.weather == Clock.RAIN, "the copy of the clock runs the time of day between snapshots")
 	_check(not clock.from_snapshot([1, 2]) and not clock.from_snapshot(s.clock.snapshot().map(func(_v: Variant) -> String: return "x")),
@@ -602,6 +604,51 @@ func _test_requests_repeat() -> void:
 	_check(net.request(Protocol.CRAFT, ["materials:cord", 1]).value == null, "so is the connection's next, behind the count")
 
 
+## On joining, the things placed go nearest the body first, in pieces of a size a
+## frame can always take, a few a flush: a big base never makes a join too big to send
+## (2026-12-03 audit NET-101). One taken out of the world before its piece goes is not
+## told; one placed meanwhile comes once.
+func _test_requests_props_pieces() -> void:
+	var put: Array = []
+	for y in [3, 5]:
+		for z in range(0, 32, 2):
+			for x in range(0, 32, 2):
+				var e: Dictionary = placed.put("tools:chest", Vector3i(x, y, z))
+				if not e.is_empty():
+					put.append(e)
+	var total: int = placed.things.size() + placed.lights.size()
+	_check(total > PlayerLink.PROPS_PIECE * PlayerLink.PROPS_PIECES, "a base with more things than one flush tells: %d" % total)
+	host.link.rejoin()
+	events.clear()
+	host.flush(net)
+	var pieces: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.PROPS)
+	_check(pieces.size() == PlayerLink.PROPS_PIECES and pieces[0][1][1] == true and pieces[1][1][1] == false
+		and pieces.all(func(e: Array) -> bool: return e[1][0].size() <= PlayerLink.PROPS_PIECE)
+		and copy.things.size() + copy.lights.size() == PlayerLink.PROPS_PIECE * PlayerLink.PROPS_PIECES,
+		"the first flush tells %d pieces of at most %d things, the first clearing the copy: %s" % [PlayerLink.PROPS_PIECES,
+			PlayerLink.PROPS_PIECE, pieces.map(func(e: Array) -> Array: return [e[1][0].size(), e[1][1]])])
+	var home := Vector3i((a.position / WorldData.CELL).floor())
+	var near_first: Array = pieces[0][1][0].map(func(d: Dictionary) -> int:
+		return maxi(absi(int(d.cell[0]) - home.x), absi(int(d.cell[2]) - home.z)))
+	_check(near_first.max() <= PlayerLink.PROPS_RING, "nearest the body first: %s" % [near_first.max()])
+	var far: Dictionary = put.back()
+	_check(copy.at(far.cell).is_empty(), "the farthest is still to go")
+	placed.fall_apart(far)
+	var late: Dictionary = placed.put("tools:chest", Vector3i(1, 7, 1))
+	events.clear()
+	for i in 20:
+		host.flush(net)
+	_check(copy.at(far.cell).is_empty() and not copy.at(late.cell).is_empty()
+		and copy.things.size() + copy.lights.size() == placed.things.size() + placed.lights.size(),
+		"the rest follow over the next flushes, without the one taken out and with the one placed meanwhile once: %d of %d"
+			% [copy.things.size() + copy.lights.size(), placed.things.size() + placed.lights.size()])
+	_check(not events.any(func(e: Array) -> bool: return e[0] == Protocol.PROPS and e[1][1] == true), "no later piece clears the copy")
+	for e: Dictionary in put + [late]:
+		if placed.things.has(e):
+			placed.fall_apart(e)
+	host.flush(net)
+
+
 func _test_requests_leave() -> void:
 	host.link.leave()
 	_check(s.players.is_empty(), "a player who leaves is out of the session")
@@ -617,7 +664,7 @@ func _test_requests_leave() -> void:
 func _feed(kind: String, args: Variant, copy: RemotePlaced, clock: RemoteClock, wild: RemoteWildlife) -> void:
 	match kind:
 		Protocol.PROPS:
-			copy.take_all(args[0])
+			copy.take_props(args[0], args[1])
 		Protocol.PROP:
 			copy.take_prop(args[0])
 		Protocol.PROP_GONE:
