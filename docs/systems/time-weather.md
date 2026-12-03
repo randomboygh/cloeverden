@@ -17,7 +17,11 @@ device's time, the season by the calendar and real weather.
   (0.8, `water_frozen`, all water ice) the water freezes column by column (`ice_spread`, `ice_margin`, `frozen_at`):
   from the shallows towards the deep with an edge wandering by a noise (`ICE_RAG`), and in patches on deep water
   (`ice_noise`, a 32-bit hash value noise); a frozen column is walked on, a boat, the current, fishing and the ice
-  tool ask `frozen_at`; `water.gdshader` `ice_here` draws the same rule per texel with a ragged edge; the table `WEATHERS` (13 kinds, new ones at the end: the index is
+  tool ask `frozen_at`; the rim within `ICE_THIN` of the ice's edge is thin ice (`thin_ice`, drawn dark and
+  cracked by `water.gdshader`): it cracks under a player (`Steps` plays `ice_crack`) and gives way after
+  `Ice.BREAK_SECONDS` (`Ice.step_thin`, holes round the feet, `PLUNGE` warmth lost; icy water feels
+  `Warmth.ICE_WATER`), the book's article `thin_ice` opening; a client joined to a server freezes its world's
+  water from the clock's snapshots (`RemoteClock`, `Clock.freeze_water`); `water.gdshader` `ice_here` draws the same rule per texel with a ragged edge; the table `WEATHERS` (13 kinds, new ones at the end: the index is
   stored by saves and the server; what each brings and how often by season); the signal `season_changed` (the
   session connects the spring reset `WorldActions.on_season` to it: shrubs, twigs, mown grass — only on the
   world's clock, not on a copy); `warm_days` — how many days of non-winter have begun (nature grows by them,

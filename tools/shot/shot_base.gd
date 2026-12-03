@@ -360,6 +360,30 @@ func _place_ice_holes() -> Array:
 	return fires
 
 
+## The player put on the nearest column of thin ice (WorldCells.thin_ice) within 40 cells,
+## facing the camera; `break_it` breaks it under the feet (Ice.break_at), as standing on it
+## too long does.
+func _to_thin_ice(break_it: bool) -> void:
+	var w = main.world
+	var p: Vector3 = main.player.position / CELL
+	var best := Vector2i.ZERO
+	var near := INF
+	for dz in range(-40, 41):
+		for dx in range(-40, 41):
+			var c := Vector2i(floori(p.x) + dx, floori(p.z) + dz)
+			# Thin ice with thin ice round it, so the hole is a few cells wide.
+			if w.thin_ice(c.x, c.y) and w.thin_ice(c.x + 1, c.y) and w.thin_ice(c.x, c.y + 1) and Vector2(dx, dz).length() < near:
+				near = Vector2(dx, dz).length()
+				best = c
+	if near == INF:
+		push_warning("no thin ice near the player")
+		return
+	var top: int = w.top_level(w.water_col(best.x, best.y))
+	main.player.position = Vector3(best.x + 0.5, top + 1, best.y + 0.5) * CELL
+	if break_it:
+		main.session.ice.break_at(best)
+
+
 ## Animals `kinds` ([species, frame, height above the ground, view]) in a row before
 ## the player, far enough apart for their sun shadows, each held in that frame (a flyer
 ## in the air when its height is above 0), for checking the shadows match the drawings;

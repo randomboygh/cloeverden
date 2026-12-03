@@ -486,6 +486,12 @@ func _change_weather(delta: float, at: Vector3) -> void:
 		var sun: float = [1.0, 1.6, 0.7, 0.4][season] * (0.5 + daylight())
 		puddles = maxf(0.0, puddles - days(delta) / PUDDLE_DAYS * sun)
 	_grow_shrooms(days(delta), winter)
+	freeze_water()
+
+
+## Tells `world` how far its water has frozen by ice(): all ice (water_frozen) or how far
+## the ice has spread (ice_spread). A client's copy does it with each snapshot.
+func freeze_water() -> void:
 	var ice_now := ice()
 	world.water_frozen = ice_now >= world.ICE_WHOLE
 	world.ice_spread = 0.0 if world.water_frozen else ice_now / world.ICE_WHOLE

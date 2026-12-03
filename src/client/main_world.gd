@@ -168,6 +168,8 @@ func _join_world() -> void:
 	world = gen.world
 	world_maker = gen
 	_attach_world()
+	# The server's ice, thin or whole, for walking on it: from the snow of its clock.
+	clock.world = world
 	# The rules are asked only what they read of the world (the cursor's preview, what
 	# a bush gives); what they would change comes from the server as events.
 	actions = WorldActions.new(world, clock, rules)

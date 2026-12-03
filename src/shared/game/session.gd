@@ -387,7 +387,7 @@ func step_players(delta: float) -> void:
 ## (WorldActions.step_traps); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
 ## (WorldActions.step_boats, Currents);
-## the fishing lines in the water (Fishing.step), the holes in the ice (Ice.step); the sacks of deaths are gone after
+## the fishing lines in the water (Fishing.step), the holes in the ice and the thin ice under the players (Ice.step, step_thin); the sacks of deaths are gone after
 ## Character.SACK_DAYS (WorldActions.expire_sacks), a cross standing where each lay
 ## (Placed.put_grave); the buildings nobody tends decay (Decay.step).
 func step_things(delta: float) -> void:
@@ -401,6 +401,7 @@ func step_things(delta: float) -> void:
 	actions.step_boats(d, players)
 	fishing.step(d)
 	ice.step(d)
+	ice.step_thin(d, players)
 	territory.step(clock.days(d), players, d)
 	decay.step(clock.days(d), players, d)
 	_slow_wait += d

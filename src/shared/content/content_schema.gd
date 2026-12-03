@@ -787,7 +787,7 @@ const SCHEMAS := {
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
-			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm"]},
+			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

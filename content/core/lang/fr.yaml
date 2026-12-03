@@ -3129,3 +3129,6 @@
 "[tg.ruins.what]": "Une cabane intacte, fissurée et en ruine"
 "[tg.zoo.what]": "Un animal apprivoisé de chaque espèce dans son enclos"
 "[tg.pond.what]": "En hiver, la glace se forme d'abord sur les hauts-fonds"
+"[the_ice_cracks_underfoot]": "La glace craque sous tes pieds !"
+"[core.guide.thin_ice]": "Glace mince"
+"[core.guide.thin_ice.about]": "Tant que l'eau gèle encore, la glace au bord est mince : sombre, couverte d'un réseau de fissures. Elle craque sous les pieds et cède si tu t'attardes. L'eau glacée refroidit vite : sors-en et réchauffe-toi près d'un feu. Quand toute l'eau est gelée, la glace tient."
