@@ -245,6 +245,19 @@ func _test_drifts() -> void:
 	_check(Drifts._trunks(w, buf, rng, 0, 0, 16, 16) == 0, "none where the ground by the trunk is not level")
 	var all: Array = Drifts.build(w)
 	_check(all[0] > bare[0], "the chunk's drifts take the banks (%d > %d)" % [all[0], bare[0]])
+	# REND-101: built a band of rows at a time, the bands make the same drifts.
+	var joined := PackedFloat32Array()
+	var count := 0
+	for b in Drifts.BANDS:
+		var band: Array = Drifts.build_band(w, 0, 0, 16, b)
+		count += band[0]
+		joined.append_array(band[1])
+	var sums := [0.0, 0.0]
+	for i in all[1].size():
+		sums[0] += all[1][i]
+		sums[1] += joined[i] if i < joined.size() else 0.0
+	_check(count == all[0] and joined.size() == all[1].size() and is_equal_approx(sums[0], sums[1]),
+		"the chunk's drifts band by band are the same drifts (%d of %d)" % [count, all[0]])
 
 
 ## Footprints: stone takes them only under a roof (the dust of a cave floor); a print is

@@ -39,6 +39,20 @@ var budget_us := 0
 ## Painting into the roof map and the minimap goes at once while a chunk is built whole
 ## (see build_chunk), else one a frame (see paint_queue).
 var _whole := false
+## Whether chunks are built with their snowdrifts (REND-101): only while snow lies or
+## falls (_drifts_wanted), as they show only on a cover of snow; a chunk built without
+## them is in `_no_drifts`, and when snow comes they are built a band a paint (item.z 4,
+## _paint_drifts), nearest the player first, the bands done so far in `_drift_work`
+## ([next band, count, buffer]). Snow lays a cover deep enough to show them in a couple
+## of game minutes at the most, a chunk's bands take 4 frames.
+var drifts_on := true
+var _no_drifts := {}
+var _drift_work := {}
+## A chunk's 3D trees are drawn a step of VOLUME_STEP_US a paint (REND-103: a chunk of a
+## thick wood took 3-9 ms on a PC in one call), then their meshes made at the next one:
+## the jobs begun by chunk (TreeVolumes.PairJob). A chunk asked to be drawn again starts over.
+const VOLUME_STEP_US := 1500
+var _volume_jobs := {}
 
 
 ## A chunk reached a stage (WorldGen.made): once it is SHAPED its columns are final,
@@ -71,6 +85,8 @@ func _on_generated(key: Vector2i, stage: int) -> void:
 
 ## Paints `item` at once while a chunk is built whole, else queues it (once).
 func _queue_paint(item: Vector3i) -> void:
+	if item.z == 3:
+		_volume_jobs.erase(Vector2i(item.x, item.y))
 	if _whole:
 		_paint(item)
 	elif not item in paint_queue:
@@ -96,7 +112,7 @@ func _next_paint() -> Vector3i:
 
 ## Paints chunk (item.x, item.y) into the roof map (item.z 0) or the minimap (1), or
 ## adds to the minimap the crowns grown into it since it was painted (2); or draws its
-## trees in 3D (3, _apply_volumes; again: refresh_trees).
+## trees in 3D (3, _apply_volumes; again: refresh_trees), or a band of its snowdrifts (4).
 func _paint(item: Vector3i) -> void:
 	var key := Vector2i(item.x, item.y)
 	if not world.has_chunk(key):
@@ -104,7 +120,10 @@ func _paint(item: Vector3i) -> void:
 	if item.z == 0:
 		game.roof.fill_chunk(world, key)
 	elif item.z == 3:
-		_apply_volumes(key)
+		if not _apply_volumes(key, 1 << 30 if _whole else VOLUME_STEP_US):
+			paint_queue.append(item)
+	elif item.z == 4:
+		_paint_drifts(key)
 	else:
 		painted.emit(world, key, item.z == 2)
 
@@ -212,10 +231,58 @@ func _apply_plants(key: Vector2i, plants: Dictionary) -> void:
 		mm.instance_count = part[0]
 		if part[0] > 0:
 			mm.buffer = part[1]
+	_drift_work.erase(key)
+	if plants.get("no_drifts", false):
+		_no_drifts[key] = true
+		if drifts_on:
+			_queue_paint(Vector3i(key.x, key.y, 4))
+	else:
+		_no_drifts.erase(key)
 	_apply_trees(key)
 	for i in range(2, nodes.size()):
 		_fit_box(nodes[i])
 	glows_found.emit(key, plants.get("glows", PackedVector3Array()))
+
+
+## Whether snow lies or falls, so the chunks need their snowdrifts (see drifts_on);
+## always without a clock (tests, tools).
+func _drifts_wanted() -> bool:
+	var clock = game.get("clock")
+	return clock == null or clock.snow > 0.0 or clock.snowing > 0.0
+
+
+## Turns the snowdrifts on when snow comes: the chunks built without them get them, a
+## band a paint (see drifts_on). Once a frame (run_jobs).
+func _check_drifts() -> void:
+	var on := _drifts_wanted()
+	if on and not drifts_on:
+		for key: Vector2i in _no_drifts:
+			_queue_paint(Vector3i(key.x, key.y, 4))
+	drifts_on = on
+
+
+## Builds the next band of chunk `key`'s snowdrifts (Drifts.BANDS), queued again until
+## the last, which shows them all.
+func _paint_drifts(key: Vector2i) -> void:
+	if not _no_drifts.has(key) or not chunk_nodes.has(key):
+		return
+	var work: Array = _drift_work.get(key, [0, 0, PackedFloat32Array()])
+	var band: Array = Foliage.Drifts.build_band(world, key.x * CHUNK, key.y * CHUNK, CHUNK, work[0])
+	var buf: PackedFloat32Array = work[2]
+	buf.append_array(band[1])
+	work = [work[0] + 1, work[1] + band[0], buf]
+	if work[0] < Foliage.Drifts.BANDS:
+		_drift_work[key] = work
+		if not Vector3i(key.x, key.y, 4) in paint_queue:
+			paint_queue.append(Vector3i(key.x, key.y, 4))
+		return
+	_drift_work.erase(key)
+	_no_drifts.erase(key)
+	var node: MultiMeshInstance3D = chunk_nodes[key][PARTS.find("drifts")]
+	node.multimesh.instance_count = work[1]
+	if work[1] > 0:
+		node.multimesh.buffer = work[2]
+	_fit_box(node)
 
 
 ## The standing trees of each chunk shown, as TreeVolumes.standing gives them.
@@ -235,16 +302,27 @@ func _apply_trees(key: Vector2i) -> void:
 	_queue_paint(Vector3i(key.x, key.y, 3))
 
 
-## Draws the trees of chunk `key` in 3D (TreeVolumes).
-func _apply_volumes(key: Vector2i) -> void:
+## Draws the trees of chunk `key` in 3D (TreeVolumes): lays them for `budget_us`, or
+## makes their meshes once all are laid (a step each, see VOLUME_STEP_US); true when done.
+func _apply_volumes(key: Vector2i, budget_us := 1 << 30) -> bool:
 	if not chunk_nodes.has(key):
-		return
+		_volume_jobs.erase(key)
+		return true
+	var job: TreeVolumes.PairJob = _volume_jobs.get(key)
+	if job == null:
+		job = TreeVolumes.start_pair(world, key.x * CHUNK, key.y * CHUNK)
+		_volume_jobs[key] = job
+	if job.list < 3:
+		if not TreeVolumes.step_pair(job, budget_us) or budget_us < 1 << 30:
+			return false
+	_volume_jobs.erase(key)
 	var nodes: Array = chunk_nodes[key]
 	# The trees, and their shadow from their looks' lighter copies (TreeVolumes.build_pair).
-	var vol := TreeVolumes.build_pair(world, key.x * CHUNK, key.y * CHUNK)
+	var vol := TreeVolumes.finish_pair(job)
 	for i in 2:
 		nodes[PARTS.size() + i].mesh = vol[i]
 		_fit_box(nodes[PARTS.size() + i])
+	return true
 
 
 ## Draws the trees of chunk `key` again (a fallen trunk waited for its tree to land: TreeHits).
@@ -253,10 +331,16 @@ func repaint_trees(key: Vector2i) -> void:
 		_queue_paint(Vector3i(key.x, key.y, 3))
 
 
-## Draws the trees of every chunk shown again (the leaves of the year changed: Sky; shots):
-## a chunk a paint, nearest the player first (paint_queue, item.z 3), not all in one frame.
-func refresh_trees() -> void:
+## Draws the trees of every chunk shown again (shots), or with `which` only those it
+## names (`leaves`: what goes bare, TreeVolumes.changes_with_leaves; `fruit`: a tree picked,
+## has_picked_fruit; REND-103): a chunk a paint, nearest the player first (paint_queue,
+## item.z 3), not all in one frame.
+func refresh_trees(which := "") -> void:
 	for key: Vector2i in chunk_nodes:
+		if which == "leaves" and not TreeVolumes.changes_with_leaves(world, key.x * CHUNK, key.y * CHUNK):
+			continue
+		if which == "fruit" and not TreeVolumes.has_picked_fruit(world, key.x * CHUNK, key.y * CHUNK):
+			continue
 		_queue_paint(Vector3i(key.x, key.y, 3))
 
 
@@ -288,9 +372,9 @@ func refit_boxes(gradual := false) -> void:
 		_loose_boxes.clear()
 		for parts: Array in chunk_nodes.values():
 			for n: GeometryInstance3D in parts:
-				_fit_box(n)
+				_refit_box(n)
 	for n: GeometryInstance3D in cap_nodes.values():
-		_fit_box(n)
+		_refit_box(n)
 	boxes_refit.emit()
 
 
@@ -303,7 +387,7 @@ func tighten_boxes() -> void:
 	while not _loose_boxes.is_empty() and Time.get_ticks_usec() - t0 < TIGHTEN_BUDGET_US:
 		var parts: Array = chunk_nodes.get(_loose_boxes.pop_back(), [])
 		for n: GeometryInstance3D in parts:
-			_fit_box(n)
+			_refit_box(n)
 	budget_us += Time.get_ticks_usec() - t0
 
 
@@ -315,11 +399,12 @@ func boxes_loose() -> bool:
 ## Culls a part of a chunk by what it draws, moved north as the shaders draw it, instead
 ## of a margin of a level's height all round, which kept nearly every chunk loaded drawn
 ## (636 draw calls against 301 at the spawn by day, 2026-10-21).
-static func _fit_box(n: GeometryInstance3D) -> void:
+func _fit_box(n: GeometryInstance3D) -> void:
 	# The mesh's or the multimesh's own box (VisualInstance3D.get_aabb, which leaves
 	# custom_aabb out); none when it has nothing to draw.
 	var box := n.get_aabb()
 	if box.size == Vector3.ZERO:
+		_bases.erase(n.get_instance_id())
 		return
 	if n.has_meta("volume"):
 		# The 3D trees' cards reach past their places (TreeVolumes.CARD_ROOM), their shadows sink behind
@@ -327,4 +412,24 @@ static func _fit_box(n: GeometryInstance3D) -> void:
 		box = box.grow(TreeVolumes.CARD_ROOM)
 		if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			box = box.merge(AABB(box.position - Vector3(0.0, box.size.y, 0.0), box.size))
+	_bases[n.get_instance_id()] = box
 	n.custom_aabb = PixelView.sheared_box(box, SWAY)
+
+
+## The box of what each node draws (by its instance id), as _fit_box found it when it was
+## last given its mesh: a new view only shears it again (_refit_box; REND-104, half the
+## cost of a turn's start was asking every node for its box again).
+var _bases := {}
+
+
+## Fits node `n`'s culling box to the views of now from its box kept (_bases).
+func _refit_box(n: GeometryInstance3D) -> void:
+	var box = _bases.get(n.get_instance_id())
+	if box != null:
+		n.custom_aabb = PixelView.sheared_box(box, SWAY)
+
+
+## Forgets the boxes of nodes let go.
+func _forget_boxes(nodes: Array) -> void:
+	for n: Node in nodes:
+		_bases.erase(n.get_instance_id())

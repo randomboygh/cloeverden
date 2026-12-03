@@ -32,6 +32,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
+const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 
 signal closed
 
@@ -97,6 +98,22 @@ var _locked: Dictionary = {}
 var _marks: BookMarks
 ## The rows of the list shown, by id, to put out their dots.
 var _row_of := {}
+## The lists are built once a tab while the book is open, a column of rows each (UI-101:
+## the things' list of ~300 rows built again on every letter typed took 110-130 ms on a
+## PC, a second on a phone); the search only hides rows. By tab: the column, its rows by
+## id, its strips with the ids under each, the rows' titles in lower case, and the
+## «nothing here» note.
+var _holder: VBoxContainer
+var _columns := {}
+var _rows_of := {}
+var _strips_of := {}
+var _lower_of := {}
+var _none_of := {}
+## The recipes shown (_recipe_ids), and those of each thing, known first (_recipes_of),
+## gathered once; the ids of each tab in their order (_ids_of).
+var _shown_recipes: Array = []
+var _by_thing := {}
+var _ids_cache := {}
 ## What the character knows (Knowledge, the copy of the server's).
 var _knows
 static var _big := {}
@@ -115,6 +132,7 @@ func _ready() -> void:
 		_known[r.id] = true
 	_almost = _knows.almost()
 	_locked = _knows.locked()
+	_gather_recipes()
 	# A system window (Hud.SYSTEM_MENU): the world behind is blurred and darkened as behind
 	# the pause menu and the settings, so it puts no shade of its own, which would darken
 	# at once and fade as the blur comes in (the user, 2026-12-03).
@@ -135,10 +153,10 @@ func _ready() -> void:
 	_body.add_child(_list_side)
 	_search = Kit.field("[search]")
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search.text_changed.connect(func(_t: String) -> void: _fill_list())
+	_search.text_changed.connect(_on_search)
 	_list_side.add_child(_search)
-	_rows = Kit.column(4)
-	_list = Kit.scroll(_rows, false)
+	_holder = Kit.column(0)
+	_list = Kit.scroll(_holder, false)
 	_list_side.add_child(_list)
 	_card_side = Kit.column(6)
 	_card_side.custom_minimum_size.x = WIDTH
@@ -238,11 +256,25 @@ func _show_first() -> void:
 
 ## The recipes shown: the known ones, those one thing short and those a skill's level short.
 func _recipe_ids() -> Array:
-	var out := []
+	return _shown_recipes
+
+
+## Gathers the recipes shown and those of each thing (see _shown_recipes).
+func _gather_recipes() -> void:
+	_shown_recipes = []
+	_by_thing = {}
 	for r: Dictionary in Crafting.RECIPES:
 		if _known.has(r.id) or _almost.has(r.id) or _locked.has(r.id):
-			out.append(r.id)
-	return out
+			_shown_recipes.append(r.id)
+			var made := _one(r.makes)
+			if not _by_thing.has(made):
+				_by_thing[made] = []
+			_by_thing[made].append(r.id)
+	for made: String in _by_thing:
+		# The known first, the rest in the order of the data files.
+		var known: Array = _by_thing[made].filter(func(rid: String) -> bool: return _known.has(rid))
+		known.append_array(_by_thing[made].filter(func(rid: String) -> bool: return not _known.has(rid)))
+		_by_thing[made] = known
 
 
 ## The things that have been in the bag, of the loaded content.
@@ -269,12 +301,7 @@ func _things() -> Array:
 
 ## The recipes shown that make thing `id`, the known first.
 func _recipes_of(id: String) -> Array:
-	var out := []
-	for rid: String in _recipe_ids():
-		if _one(Crafting.get_recipe(rid).makes) == _one(id):
-			out.append(rid)
-	out.sort_custom(func(a: String, b: String) -> bool: return _known.has(a) and not _known.has(b))
-	return out
+	return _by_thing.get(_one(id), []).duplicate()
 
 
 ## Thing `id` is only one thing short of a recipe: never had, no known recipe makes it.
@@ -306,7 +333,14 @@ static func _one(id: String) -> String:
 	return Content.qualify(id, "core")
 
 
+## The rows of tab `k` in their order, gathered once while the book is open.
 func _ids_of(k: String) -> Array:
+	if not _ids_cache.has(k):
+		_ids_cache[k] = _gather_ids(k)
+	return _ids_cache[k]
+
+
+func _gather_ids(k: String) -> Array:
 	if k == "world":
 		return articles(_knows)
 	if GROUPS.has(k):
@@ -321,10 +355,17 @@ func _ids_of(k: String) -> Array:
 	var out := []
 	for kind: String in Items.CATEGORIES:
 		if by_kind.has(kind):
-			var group: Array = by_kind[kind]
-			group.sort_custom(func(a: String, b: String) -> bool:
-				return Lang.t(_title_of(k, a)).naturalnocasecmp_to(Lang.t(_title_of(k, b))) < 0)
-			out.append_array(group)
+			out.append_array(_by_title(k, by_kind[kind]))
+	return out
+
+
+## The rows `ids` of tab `k` sorted by their titles (each title looked up once).
+static func _by_title(k: String, ids: Array) -> Array:
+	var titles := {}
+	for id: String in ids:
+		titles[id] = Lang.t(_title_of(k, id))
+	var out := ids.duplicate()
+	out.sort_custom(func(a: String, b: String) -> bool: return titles[a].naturalnocasecmp_to(titles[b]) < 0)
 	return out
 
 
@@ -350,10 +391,7 @@ func _living_ids(k: String) -> Array:
 	var out := []
 	for g: String in GROUPS[k]:
 		if by.has(g):
-			var group: Array = by[g]
-			group.sort_custom(func(a: String, b: String) -> bool:
-				return Lang.t(_title_of(k, a)).naturalnocasecmp_to(Lang.t(_title_of(k, b))) < 0)
-			out.append_array(group)
+			out.append_array(_by_title(k, by[g]))
 	return out
 
 
@@ -461,35 +499,80 @@ static func all_keys(g) -> PackedStringArray:
 
 # --- The list ----------------------------------------------------------------------
 
+## Shows the list of the tab shown, built the first time, filtered by the search.
 func _fill_list() -> void:
-	for c in _rows.get_children():
-		_rows.remove_child(c)
-		c.queue_free()
-	_row_of = {}
-	var find := _search.text.strip_edges().to_lower()
+	if not _columns.has(tab):
+		_build_list(tab)
+	for k: String in _columns:
+		_columns[k].visible = k == tab
+	_rows = _columns[tab]
+	_row_of = _rows_of[tab]
+	_filter()
+
+
+## Builds the column of rows of tab `k`, all shown.
+func _build_list(k: String) -> void:
+	var column := Kit.column(4)
+	var rows := {}
+	var strips: Array = []
+	var lower := {}
 	var kind := ""
-	var shown := 0
-	for id: String in _ids_of(tab):
-		var title := Lang.t(_title_of(tab, id))
-		if find != "" and not title.to_lower().contains(find):
-			continue
-		var k := group_of(tab, id)
+	for id: String in _ids_of(k):
+		var title := Lang.t(_title_of(k, id))
+		var g := group_of(k, id)
 		# The articles stand in their order, under no strip.
-		if k != kind and tab != "world":
-			kind = k
-			_rows.add_child(_strip(tab, k, id))
-		var b := _pic_row(_picture_of(tab, id), title, open_card.bind(CARD_OF[tab], id),
-			(tab == "items" or tab == "stations") and _dim(id))
-		Kit.dot(b, _marks.any_new(_keys(tab, id)))
-		_row_of[id] = b
-		_rows.add_child(b)
-		shown += 1
-	if shown == 0:
-		var none := Kit.caption("[nothing_found]" if find != "" else "[nothing_here_yet]")
-		none.custom_minimum_size.y = ROW_H
-		none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		Kit.text_room(none)
-		_rows.add_child(none)
+		if g != kind and k != "world":
+			kind = g
+			var strip := _strip(k, g, id)
+			column.add_child(strip)
+			strips.append([strip, []])
+		var b := _pic_row(_picture_of(k, id), title, open_card.bind(CARD_OF[k], id),
+			(k == "items" or k == "stations") and _dim(id))
+		Kit.dot(b, _marks.any_new(_keys(k, id)))
+		rows[id] = b
+		lower[id] = title.to_lower()
+		if not strips.is_empty():
+			strips[-1][1].append(id)
+		column.add_child(b)
+	var none := Kit.caption("[nothing_here_yet]")
+	none.custom_minimum_size.y = ROW_H
+	none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Kit.text_room(none)
+	column.add_child(none)
+	_holder.add_child(column)
+	_columns[k] = column
+	_rows_of[k] = rows
+	_strips_of[k] = strips
+	_lower_of[k] = lower
+	_none_of[k] = none
+
+
+## Shows the rows of the tab shown whose title holds the search, the strips over them.
+func _filter() -> void:
+	var find := _search.text.strip_edges().to_lower()
+	var rows: Dictionary = _rows_of[tab]
+	var lower: Dictionary = _lower_of[tab]
+	var shown := 0
+	for id: String in rows:
+		var on: bool = find == "" or lower[id].contains(find)
+		rows[id].visible = on
+		if on:
+			shown += 1
+	for strip: Array in _strips_of[tab]:
+		var any := false
+		for id: String in strip[1]:
+			if rows[id].visible:
+				any = true
+				break
+		strip[0].visible = any
+	var none: Label = _none_of[tab]
+	none.visible = shown == 0
+	none.text = "[nothing_found]" if find != "" else "[nothing_here_yet]"
+
+
+func _on_search(_text: String) -> void:
+	_filter()
+	_list.scroll_vertical = 0
 
 
 ## The strip over group `g` of tab `k`, whose first row is `first`.
@@ -549,7 +632,8 @@ static func big_icon(id: String) -> Texture2D:
 			return ItemIcons.of_item(id)
 		img = img.duplicate()
 		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
-		_big[id] = ImageTexture.create_from_image(img)
+		# Into the interface's atlas, so the rows' pictures draw in one call (UI-101).
+		_big[id] = UiAtlas.add(img)
 	return _big[id]
 
 
@@ -579,7 +663,7 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	else:
 		frame.resize(maxi(1, frame.get_width() * most / side), maxi(1, frame.get_height() * most / side),
 			Image.INTERPOLATE_NEAREST)
-	_pictures[key] = ImageTexture.create_from_image(frame)
+	_pictures[key] = UiAtlas.add(frame)
 	return _pictures[key]
 
 
@@ -596,7 +680,7 @@ static func article_picture(id: String) -> Texture2D:
 		# An icon is a region of the interface's atlas: its own pixels (UiStyle.image_of).
 		var img: Image = UiStyle.image_of(UiStyle.icon(name)).duplicate()
 		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
-		_pictures[key] = ImageTexture.create_from_image(img)
+		_pictures[key] = UiAtlas.add(img)
 	return _pictures[key]
 
 
@@ -646,8 +730,8 @@ func _read(what: String, id: String) -> void:
 	if not _marks.any_new(keys):
 		return
 	_marks.read_all(keys)
-	if k == tab and _row_of.has(id):
-		Kit.dot(_row_of[id], false)
+	if _rows_of.get(k, {}).has(id):
+		Kit.dot(_rows_of[k][id], false)
 	for i in TABS.size():
 		Kit.dot(_tabs.get_child(i), _marks.any_new(_keys_of(TABS[i])))
 

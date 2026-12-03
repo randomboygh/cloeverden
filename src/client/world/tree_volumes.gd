@@ -878,60 +878,120 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 ## The trees of the chunk at x0, z0 drawn in 3D (build's mesh) and their shadow's mesh, one surface of their looks'
 ## lighter copies (a look's `shade`: export_shade.py) for the CASTER copy; [null, null] for none.
 static func build_pair(w, x0: int, z0: int) -> Array:
-	if looks.is_empty():
-		return [null, null]
+	var job := start_pair(w, x0, z0)
+	step_pair(job, 1 << 30)
+	return finish_pair(job)
+
+
+## Drawing a chunk's trees, a step at a time (REND-103: a chunk of a thick wood took 3-9 ms on a PC in one call, a
+## phone's frame many times that): start_pair, step_pair until it gives true, finish_pair. The chunk's columns
+## with trees, its beds' saplings and its bushes are laid in that order, each list until MAX_QUADS is reached.
+class PairJob:
+	var w
+	var x0: int
+	var z0: int
 	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new(), _Surface.new()]
 	var quads := 0
-	var foot := [0, true]
 	var bounds := [Vector3.INF, -Vector3.INF]
-	for c: Vector2i in w.tree_chunks.get(WorldCells.chunk_key(x0, z0), {}):
+	## The list being laid (0 trees, 1 saplings, 2 bushes, 3 done), its items and the next.
+	var list := 0
+	var items: Array = []
+	var next := 0
+
+
+static func start_pair(w, x0: int, z0: int) -> PairJob:
+	var job := PairJob.new()
+	job.w = w
+	job.x0 = x0
+	job.z0 = z0
+	if looks.is_empty():
+		job.list = 3
+	else:
+		job.items = w.tree_chunks.get(WorldCells.chunk_key(x0, z0), {}).keys()
+	return job
+
+
+## Lays the job's trees until `budget_us` microseconds have gone (at least one); true when all are laid.
+static func step_pair(job: PairJob, budget_us: int) -> bool:
+	var t0 := Time.get_ticks_usec()
+	while job.list < 3:
+		if job.next >= job.items.size() or not _lay_item(job, job.items[job.next]):
+			job.list += 1
+			job.next = 0
+			if job.list == 1:
+				job.items = job.w.fields.get(WorldCells.chunk_key(job.x0, job.z0), {}).keys()
+			elif job.list == 2:
+				job.items = job.w.bushes_in(job.x0, job.z0)
+			continue
+		job.next += 1
+		if Time.get_ticks_usec() - t0 >= budget_us:
+			break
+	return job.list >= 3
+
+
+## Lays item `it` of the job's list; false when it would pass MAX_QUADS (the rest of the list is left out).
+static func _lay_item(job: PairJob, it) -> bool:
+	var w = job.w
+	if job.list == 0:
+		# A column with a tree, its stump or a piece of its wood.
+		var c: Vector2i = it
+		var foot := [0, true]
 		var lk := look_at(w, c, foot)
 		if lk.is_empty():
-			continue
+			return true
 		var year := year_of(w.trees.get(c, -1), c)
 		var winter := winter_now(lk, year)
 		var crown := crown_now(year)
 		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0)
-		if quads + more > MAX_QUADS:
-			break
-		_lay(surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL,
+		if job.quads + more > MAX_QUADS:
+			return false
+		_lay(job.surfaces, lk, c, Vector3(c.x + 0.5, foot[0], c.y + 0.5) * CELL,
 			own_step_at(c) if foot[1] else Growth.OWN_LOOK, year + (PICKED if fruit_picked(w, c) else 0), crown,
-			winter, bounds)
-		quads += more
-	# The saplings on its beds (WorldData.fields) standing on a bed's top, through the year as their trees.
-	var beds: Dictionary = w.fields.get(WorldCells.chunk_key(x0, z0), {})
-	for at: Vector3i in beds:
+			winter, job.bounds)
+		job.quads += more
+	elif job.list == 1:
+		# The saplings on its beds (WorldData.fields) standing on a bed's top, through the year as their trees.
+		var at: Vector3i = it
+		var bed: Array = w.fields.get(WorldCells.chunk_key(job.x0, job.z0), {}).get(at, [])
 		var c := Vector2i(at.x, at.z)
-		var lk := sapling_look(beds[at], c)
+		var lk := sapling_look(bed, c)
 		if lk.is_empty():
-			continue
-		var year := year_of(Growth.sapling_tree(beds[at]), c)
+			return true
+		var year := year_of(Growth.sapling_tree(bed), c)
 		var crown := crown_now(year)
 		var more: int = lk.quads if crown else lk.parts[1].quads
-		if quads + more > MAX_QUADS:
-			break
-		_lay(surfaces, lk, c, Vector3(at.x + 0.5, at.y + 1, at.z + 0.5) * CELL, own_step_at(c), year, crown, [],
-			bounds)
-		quads += more
-	# Its bushes drawn in 3D (bush_looks) on the ground under their middles (Foliage.bush_foot), their column's turn
-	# and variant, through the year as their kind (bush_years), a picked one's berries gone (PICKED), a bare one's
-	# balls of snow on its twigs (its look's winter, export_bush.snow_balls).
-	for cell: Vector3i in w.bushes_in(x0, z0):
+		if job.quads + more > MAX_QUADS:
+			return false
+		_lay(job.surfaces, lk, c, Vector3(at.x + 0.5, at.y + 1, at.z + 0.5) * CELL, own_step_at(c), year, crown, [],
+			job.bounds)
+		job.quads += more
+	else:
+		# Its bushes drawn in 3D (bush_looks) on the ground under their middles (Foliage.bush_foot), their column's
+		# turn and variant, through the year as their kind (bush_years), a picked one's berries gone (PICKED), a bare
+		# one's balls of snow on its twigs (its look's winter, export_bush.snow_balls).
+		var cell: Vector3i = it
 		var type: int = w.bushes.get(cell, -1)
 		if not bush_looks.has(type):
-			continue
+			return true
 		var c := Vector2i(cell.x, cell.z)
 		var lk: Dictionary = bush_looks[type][Growth.variant_of(c, bush_looks[type].size())]
 		var year: int = bush_years[type]
 		var winter := winter_now(lk, year)
 		var crown := crown_now(year)
 		var more: int = (lk.quads if crown else lk.parts[1].quads) + (lk.winter_quads if not winter.is_empty() else 0)
-		if quads + more > MAX_QUADS:
-			break
-		_lay(surfaces, lk, c, Foliage.bush_foot(w, cell), Growth.OWN_LOOK,
-			year + (PICKED if w.bush_picked.has(cell) else 0), crown, winter, bounds)
-		quads += more
-	if quads == 0:
+		if job.quads + more > MAX_QUADS:
+			return false
+		_lay(job.surfaces, lk, c, Foliage.bush_foot(w, cell), Growth.OWN_LOOK,
+			year + (PICKED if w.bush_picked.has(cell) else 0), crown, winter, job.bounds)
+		job.quads += more
+	return true
+
+
+## The meshes of a job all laid (step_pair): [trees, their shadow], [null, null] for none.
+static func finish_pair(job: PairJob) -> Array:
+	var surfaces := job.surfaces
+	var bounds := job.bounds
+	if job.quads == 0:
 		return [null, null]
 	var mesh := ArrayMesh.new()
 	for k in 2:
@@ -1006,6 +1066,42 @@ static func year_of(species: int, col: Vector2i) -> int:
 	if kind == Foliage.GOES_BARE:
 		return YEAR_BARE
 	return YEAR_EVERGREEN if kind == Foliage.EVERGREEN else YEAR_DEAD
+
+
+## Whether the chunk at x0, z0 draws something that changes with the leaves' stage (set_leaves): a tree, a young
+## tree or a bush drawn in 3D that goes bare or is dead (crown_now, winter_now). A chunk of evergreens is not drawn
+## again (REND-103).
+static func changes_with_leaves(w, x0: int, z0: int) -> bool:
+	var key := WorldCells.chunk_key(x0, z0)
+	for c: Vector2i in w.tree_chunks.get(key, {}):
+		var species: int = w.trees.get(c, -1)
+		if looks.has(species) and _seasonal(year_of(species, c)):
+			return true
+	var beds: Dictionary = w.fields.get(key, {})
+	for at: Vector3i in beds:
+		var species := Growth.sapling_tree(beds[at])
+		if sapling.has(species) and _seasonal(year_of(species, Vector2i(at.x, at.z))):
+			return true
+	for cell: Vector3i in w.bushes_in(x0, z0):
+		var type: int = w.bushes.get(cell, -1)
+		if bush_looks.has(type) and _seasonal(bush_years[type]):
+			return true
+	return false
+
+
+static func _seasonal(year: int) -> bool:
+	return year == YEAR_BARE or year == YEAR_DEAD
+
+
+## Whether a tree of the chunk at x0, z0 has had its fruit picked (WorldData.tree_fruits): only such a tree is
+## drawn otherwise when the ripe share changes (set_fruit, fruit_picked).
+static func has_picked_fruit(w, x0: int, z0: int) -> bool:
+	if w.tree_fruits.is_empty():
+		return false
+	for c: Vector2i in w.tree_chunks.get(WorldCells.chunk_key(x0, z0), {}):
+		if w.tree_fruits.has(c):
+			return true
+	return false
 
 
 ## How much of a tree's fruit is ripe now (Bushes.BERRY_AMOUNT of the season, set by Sky: set_fruit), as

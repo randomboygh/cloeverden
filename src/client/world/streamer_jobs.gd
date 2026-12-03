@@ -149,6 +149,8 @@ func build_chunk(key: Vector2i) -> void:
 	var jp := Foliage.start(world, key.x * CHUNK, key.y * CHUNK, CHUNK)
 	while not Foliage.step(jp, 1 << 30):
 		pass
+	_check_drifts()
+	jp.drifts = drifts_on
 	var plants: Dictionary = Foliage.finish(jp)
 	mesh_us += Time.get_ticks_usec() - t0
 	_note_work("meshes", Time.get_ticks_usec() - t0)
@@ -269,7 +271,10 @@ func _finish_part() -> bool:
 			return true
 		j.part = ChunkJob.PLANTS_ONLY
 		return false
-	elif i < plants_from + Foliage.FINISH_PARTS:
+	elif i == plants_from or i < plants_from + Foliage.parts(j.plants):
+		if i == plants_from:
+			# The snowdrifts only while snow lies or falls (REND-101; later: _paint_drifts).
+			j.plants.drifts = drifts_on
 		Foliage.finish_part(j.plants, i - plants_from, j.plant_parts)
 	else:
 		_keep(j.key, j.mesh, j.plants)
@@ -383,6 +388,7 @@ func run_jobs(spent := 0) -> void:
 			job_budget = load_budget
 	_list_pending()
 	_keep_around()
+	_check_drifts()
 	_track_motion()
 	_check_lag()
 	if lagging and job != null and not job.edit and _on_screen(job.key):
@@ -631,10 +637,14 @@ func _free_chunk(key: Vector2i) -> void:
 		# Its ground shown, its plants still being built (ChunkJob.ground).
 		_drop_job()
 		has_target = false
+	_forget_boxes(chunk_nodes[key])
 	for node: Node in chunk_nodes[key]:
 		node.queue_free()
 	chunk_nodes.erase(key)
 	_standing.erase(key)
+	_no_drifts.erase(key)
+	_drift_work.erase(key)
+	_volume_jobs.erase(key)
 	nodes_changes += 1
 	bare.erase(key)
 	plants_wait.erase(key)
@@ -647,6 +657,7 @@ func _free_chunk(key: Vector2i) -> void:
 	edited.erase(key)
 	kept.erase(key)
 	if cap_nodes.has(key):
+		_forget_boxes([cap_nodes[key]])
 		cap_nodes[key].queue_free()
 		cap_nodes.erase(key)
 		cap_levels.erase(key)
