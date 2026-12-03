@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/roof_tiles/bundle.yaml
+"[materials.roof_tiles.bundle]": "Tegole"
+
+# content/materials/roof_tiles/data/items.yaml
+"[materials.items.roof_tiles]": "Tegole"
+"[materials.items.roof_tiles.about]": "Tegole di argilla rossa cotte in una fornace. Posale come pendii per un tetto."
+"[materials.items.roof_slate]": "Ardesia"
+"[materials.items.roof_slate.about]": "Sottili lastre grigie ricavate dalla pietra. Posale come pendii per un tetto."
+"[materials.items.roof_green]": "Tegole verdi"
+"[materials.items.roof_green.about]": "Tegole di argilla smaltate di verde in una fornace. Posale come pendii per un tetto."
+
+# content/materials/roof_tiles/data/materials.yaml
+"[materials.materials.roof_tiles]": "Tegole"
+"[materials.materials.roof_slate]": "Ardesia"
+"[materials.materials.roof_green]": "Tegole verdi"
+
+# content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Tegole"
+"[materials.recipes.roof_green]": "Tegole verdi"
+"[materials.recipes.roof_slate]": "Ardesia"

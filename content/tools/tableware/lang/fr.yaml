@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Vaisselle"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Cruche"
+"[tools.items.table_jug.about]": "Une cruche d'argile cuite. Posez-la sur une table."
+"[tools.items.table_cups]": "Chopes"
+"[tools.items.table_cups.about]": "Deux chopes émaillées. Posez-les sur une table."
+"[tools.items.table_bread]": "Pain dans un bol"
+"[tools.items.table_bread.about]": "Une miche ronde dans un bol de bois. Posez-la sur une table."
+"[tools.items.table_vase]": "Vase de fleurs"
+"[tools.items.table_vase.about]": "Un vase bleu avec des fleurs des champs. Posez-le sur une table."
+"[tools.items.table_candle]": "Chandelier"
+"[tools.items.table_candle.about]": "Un chandelier de fer avec une bougie. Posez-le sur une table ; un appui l'allume ou l'éteint."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Cruche"
+"[tools.recipes.table_cups]": "Chopes"
+"[tools.recipes.table_candle]": "Chandelier"

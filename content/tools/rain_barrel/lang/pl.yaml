@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_barrel/bundle.yaml
-"[tools.rain_barrel.bundle]": ""
+"[tools.rain_barrel.bundle]": "Beczka na deszczówkę"
 
 # content/tools/rain_barrel/data/items.yaml
-"[tools.items.rain_barrel]": ""
-"[tools.items.rain_barrel.about]": ""
+"[tools.items.rain_barrel]": "Beczka na deszczówkę"
+"[tools.items.rain_barrel.about]": "Otwarta beczka. Pod gołym niebem napełnia się deszczem; mieści mniej niż łapacz ze skóry, ale zajmuje jedną komórkę."
 
 # content/tools/rain_barrel/data/recipes.yaml
-"[tools.recipes.rain_barrel]": ""
+"[tools.recipes.rain_barrel]": "Beczka na deszczówkę"

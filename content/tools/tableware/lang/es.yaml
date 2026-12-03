@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Vajilla"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Jarra"
+"[tools.items.table_jug.about]": "Una jarra de arcilla cocida. Colócala sobre una mesa."
+"[tools.items.table_cups]": "Tazas"
+"[tools.items.table_cups.about]": "Dos tazas esmaltadas. Colócalas sobre una mesa."
+"[tools.items.table_bread]": "Pan en un cuenco"
+"[tools.items.table_bread.about]": "Una hogaza redonda en un cuenco de madera. Colócala sobre una mesa."
+"[tools.items.table_vase]": "Jarrón de flores"
+"[tools.items.table_vase.about]": "Un jarrón azul con flores del campo. Colócalo sobre una mesa."
+"[tools.items.table_candle]": "Candelero"
+"[tools.items.table_candle.about]": "Un candelero de hierro con una vela. Colócalo sobre una mesa; un toque lo enciende o lo apaga."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Jarra"
+"[tools.recipes.table_cups]": "Tazas"
+"[tools.recipes.table_candle]": "Candelero"

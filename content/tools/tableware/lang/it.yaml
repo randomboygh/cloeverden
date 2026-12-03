@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Stoviglie"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Brocca"
+"[tools.items.table_jug.about]": "Una brocca di argilla cotta. Mettila su un tavolo."
+"[tools.items.table_cups]": "Boccali"
+"[tools.items.table_cups.about]": "Due boccali smaltati. Mettili su un tavolo."
+"[tools.items.table_bread]": "Pane in una scodella"
+"[tools.items.table_bread.about]": "Una pagnotta rotonda in una scodella di legno. Mettila su un tavolo."
+"[tools.items.table_vase]": "Vaso di fiori"
+"[tools.items.table_vase.about]": "Un vaso blu con fiori di campo. Mettilo su un tavolo."
+"[tools.items.table_candle]": "Candeliere"
+"[tools.items.table_candle.about]": "Un candeliere di ferro con una candela. Mettilo su un tavolo; un tocco la accende o la spegne."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Brocca"
+"[tools.recipes.table_cups]": "Boccali"
+"[tools.recipes.table_candle]": "Candeliere"

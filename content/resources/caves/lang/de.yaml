@@ -2,13 +2,13 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/resources/caves/bundle.yaml
-"[resources.caves.bundle]": ""
+"[resources.caves.bundle]": "Höhlengestein"
 
 # content/resources/caves/data/items.yaml
-"[resources.items.crystal]": ""
+"[resources.items.crystal]": "Kristall"
 
 # content/resources/caves/data/materials.yaml
-"[resources.materials.mycelium]": ""
-"[resources.materials.crystal]": ""
-"[resources.materials.deepstone]": ""
-"[resources.materials.lava]": ""
+"[resources.materials.mycelium]": "Myzel"
+"[resources.materials.crystal]": "Kristall"
+"[resources.materials.deepstone]": "Tiefengestein"
+"[resources.materials.lava]": "Lava"

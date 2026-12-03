@@ -16,3 +16,4 @@
 # content/plants/ears/data/recipes.yaml
 "[plants.recipes.flour]": "Un"
 "[plants.recipes.flatbread]": "Yassı ekmek"
+"[plants.recipes.table_bread]": "Kasede ekmek"

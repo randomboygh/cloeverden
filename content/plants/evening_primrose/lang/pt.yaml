@@ -8,12 +8,16 @@
 "[plants.items.evening_primrose]": "Flores de prímula-da-noite"
 "[plants.items.primrose_tea]": "Chá de prímula"
 "[plants.items.primrose_tea.about]": "Um chá calmante: bebido antes de dormir, o sono fica mais profundo e descansa mais depressa."
-"[plants.items.flower_wreath]": ""
-"[plants.items.flower_wreath.about]": ""
+"[plants.items.flower_wreath]": "Coroa de flores"
+"[plants.items.flower_wreath.about]": "Uma coroa de flores de onagra. Só para enfeitar."
+"[plants.items.flower_frame]": "Flor emoldurada"
+"[plants.items.flower_frame.about]": "Uma onagra seca sob uma moldura de tábuas. Coloque-a junto a uma parede: ela fica pendurada rente."
 
 # content/plants/evening_primrose/data/plants.yaml
 "[plants.plants.evening_primrose]": "Prímula-da-noite"
 
 # content/plants/evening_primrose/data/recipes.yaml
 "[plants.recipes.primrose_tea]": "Chá de prímula"
-"[plants.recipes.flower_wreath]": ""
+"[plants.recipes.flower_wreath]": "Coroa de flores"
+"[plants.recipes.flower_frame]": "Flor emoldurada"
+"[plants.recipes.table_vase]": "Vaso de flores"

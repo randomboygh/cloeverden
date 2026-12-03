@@ -2,23 +2,23 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/cloth_clothes/bundle.yaml
-"[tools.cloth_clothes.bundle]": ""
+"[tools.cloth_clothes.bundle]": "Kumaş giysiler"
 
 # content/tools/cloth_clothes/data/items.yaml
-"[tools.items.bandana]": ""
-"[tools.items.bandana.about]": ""
-"[tools.items.hood]": ""
-"[tools.items.hood.about]": ""
-"[tools.items.linen_shirt]": ""
-"[tools.items.linen_shirt.about]": ""
-"[tools.items.kilt]": ""
-"[tools.items.kilt.about]": ""
-"[tools.items.linen_trousers]": ""
-"[tools.items.linen_trousers.about]": ""
+"[tools.items.bandana]": "Bandana"
+"[tools.items.bandana.about]": "Başa bağlanan bir mendil."
+"[tools.items.hood]": "Kukuleta"
+"[tools.items.hood.about]": "Başı ve boynu rüzgârdan örten kumaş bir kukuleta."
+"[tools.items.linen_shirt]": "Keten gömlek"
+"[tools.items.linen_shirt.about]": "Dokuma kumaştan hafif bir gömlek."
+"[tools.items.kilt]": "İskoç eteği"
+"[tools.items.kilt.about]": "Dizlere kadar pileli, belden kemerli bir kumaş etek."
+"[tools.items.linen_trousers]": "Keten pantolon"
+"[tools.items.linen_trousers.about]": "Dokuma kumaştan hafif bir pantolon."
 
 # content/tools/cloth_clothes/data/recipes.yaml
-"[tools.recipes.bandana]": ""
-"[tools.recipes.hood]": ""
-"[tools.recipes.linen_shirt]": ""
-"[tools.recipes.kilt]": ""
-"[tools.recipes.linen_trousers]": ""
+"[tools.recipes.bandana]": "Bandana"
+"[tools.recipes.hood]": "Kukuleta"
+"[tools.recipes.linen_shirt]": "Keten gömlek"
+"[tools.recipes.kilt]": "İskoç eteği"
+"[tools.recipes.linen_trousers]": "Keten pantolon"

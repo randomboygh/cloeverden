@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_barrel/bundle.yaml
-"[tools.rain_barrel.bundle]": ""
+"[tools.rain_barrel.bundle]": "Barril de chuva"
 
 # content/tools/rain_barrel/data/items.yaml
-"[tools.items.rain_barrel]": ""
-"[tools.items.rain_barrel.about]": ""
+"[tools.items.rain_barrel]": "Barril de chuva"
+"[tools.items.rain_barrel.about]": "Um barril aberto. A céu aberto, enche-se de chuva; guarda menos que um coletor de couro, mas ocupa só uma célula."
 
 # content/tools/rain_barrel/data/recipes.yaml
-"[tools.recipes.rain_barrel]": ""
+"[tools.recipes.rain_barrel]": "Barril de chuva"

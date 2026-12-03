@@ -1,0 +1,11 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/woad/bundle.yaml
+"[plants.woad.bundle]": "Pastel-dos-tintureiros"
+
+# content/plants/woad/data/items.yaml
+"[plants.items.woad_leaves]": "Folhas de pastel-dos-tintureiros"
+
+# content/plants/woad/data/plants.yaml
+"[plants.plants.woad]": "Pastel-dos-tintureiros"

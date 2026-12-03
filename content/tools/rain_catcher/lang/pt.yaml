@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_catcher/bundle.yaml
-"[tools.rain_catcher.bundle]": ""
+"[tools.rain_catcher.bundle]": "Coletor de chuva"
 
 # content/tools/rain_catcher/data/items.yaml
-"[tools.items.rain_catcher]": ""
-"[tools.items.rain_catcher.about]": ""
+"[tools.items.rain_catcher]": "Coletor de chuva"
+"[tools.items.rain_catcher.about]": "Um couro esticado em estacas. A céu aberto, enche-se de chuva; toque nele para beber ou para encher um odre."
 
 # content/tools/rain_catcher/data/recipes.yaml
-"[tools.recipes.rain_catcher]": ""
+"[tools.recipes.rain_catcher]": "Coletor de chuva"

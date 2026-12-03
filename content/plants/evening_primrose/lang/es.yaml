@@ -8,12 +8,16 @@
 "[plants.items.evening_primrose]": "Flores de onagra"
 "[plants.items.primrose_tea]": "Infusión de onagra"
 "[plants.items.primrose_tea.about]": "Una infusión calmante: bebida antes de dormir, el sueño es más profundo y descansa antes."
-"[plants.items.flower_wreath]": ""
-"[plants.items.flower_wreath.about]": ""
+"[plants.items.flower_wreath]": "Corona de flores"
+"[plants.items.flower_wreath.about]": "Una corona de flores de onagra. Solo por belleza."
+"[plants.items.flower_frame]": "Flor enmarcada"
+"[plants.items.flower_frame.about]": "Una onagra seca bajo un marco de tablas. Colócala junto a una pared: cuelga plana."
 
 # content/plants/evening_primrose/data/plants.yaml
 "[plants.plants.evening_primrose]": "Onagra"
 
 # content/plants/evening_primrose/data/recipes.yaml
 "[plants.recipes.primrose_tea]": "Infusión de onagra"
-"[plants.recipes.flower_wreath]": ""
+"[plants.recipes.flower_wreath]": "Corona de flores"
+"[plants.recipes.flower_frame]": "Flor enmarcada"
+"[plants.recipes.table_vase]": "Jarrón de flores"

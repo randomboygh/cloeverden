@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Zastawa stołowa"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Dzban"
+"[tools.items.table_jug.about]": "Wypalany gliniany dzban. Postaw go na stole."
+"[tools.items.table_cups]": "Kubki"
+"[tools.items.table_cups.about]": "Dwa glazurowane kubki. Postaw je na stole."
+"[tools.items.table_bread]": "Chleb w misce"
+"[tools.items.table_bread.about]": "Okrągły bochenek w drewnianej misce. Postaw go na stole."
+"[tools.items.table_vase]": "Wazon z kwiatami"
+"[tools.items.table_vase.about]": "Niebieski wazon z polnymi kwiatami. Postaw go na stole."
+"[tools.items.table_candle]": "Świecznik"
+"[tools.items.table_candle.about]": "Żelazny świecznik ze świecą. Postaw go na stole; stuknięcie zapala ją lub gasi."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Dzban"
+"[tools.recipes.table_cups]": "Kubki"
+"[tools.recipes.table_candle]": "Świecznik"

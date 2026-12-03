@@ -8,12 +8,16 @@
 "[plants.items.evening_primrose]": "Nachtkerzenblüten"
 "[plants.items.primrose_tea]": "Nachtkerzentee"
 "[plants.items.primrose_tea.about]": "Ein beruhigender Tee: vor dem Schlafen getrunken, schläft man tiefer und erholt sich schneller."
-"[plants.items.flower_wreath]": ""
-"[plants.items.flower_wreath.about]": ""
+"[plants.items.flower_wreath]": "Blumenkranz"
+"[plants.items.flower_wreath.about]": "Ein Kranz aus Nachtkerzenblüten. Nur zur Zierde."
+"[plants.items.flower_frame]": "Gerahmte Blume"
+"[plants.items.flower_frame.about]": "Eine getrocknete Nachtkerze unter einem Brettrahmen. An eine Wand stellen: Sie hängt flach."
 
 # content/plants/evening_primrose/data/plants.yaml
 "[plants.plants.evening_primrose]": "Nachtkerze"
 
 # content/plants/evening_primrose/data/recipes.yaml
 "[plants.recipes.primrose_tea]": "Nachtkerzentee"
-"[plants.recipes.flower_wreath]": ""
+"[plants.recipes.flower_wreath]": "Blumenkranz"
+"[plants.recipes.flower_frame]": "Gerahmte Blume"
+"[plants.recipes.table_vase]": "Vase mit Blumen"

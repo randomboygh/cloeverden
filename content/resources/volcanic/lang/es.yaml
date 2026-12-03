@@ -2,9 +2,9 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/resources/volcanic/bundle.yaml
-"[resources.volcanic.bundle]": ""
+"[resources.volcanic.bundle]": "Roca volcánica"
 
 # content/resources/volcanic/data/materials.yaml
-"[resources.materials.basalt]": ""
-"[resources.materials.black_sand]": ""
-"[resources.materials.ash]": ""
+"[resources.materials.basalt]": "Basalto"
+"[resources.materials.black_sand]": "Arena negra"
+"[resources.materials.ash]": "Ceniza"

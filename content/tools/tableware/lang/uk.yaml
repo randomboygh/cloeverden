@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Посуд"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Глечик"
+"[tools.items.table_jug.about]": "Випалений глиняний глечик. Поставте його на стіл."
+"[tools.items.table_cups]": "Кухлі"
+"[tools.items.table_cups.about]": "Два глазуровані кухлі. Поставте їх на стіл."
+"[tools.items.table_bread]": "Хліб у мисці"
+"[tools.items.table_bread.about]": "Круглий буханець у дерев'яній мисці. Поставте його на стіл."
+"[tools.items.table_vase]": "Ваза з квітами"
+"[tools.items.table_vase.about]": "Синя ваза з польовими квітами. Поставте її на стіл."
+"[tools.items.table_candle]": "Свічник"
+"[tools.items.table_candle.about]": "Залізний свічник зі свічкою. Поставте його на стіл; дотик запалює або гасить її."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Глечик"
+"[tools.recipes.table_cups]": "Кухлі"
+"[tools.recipes.table_candle]": "Свічник"

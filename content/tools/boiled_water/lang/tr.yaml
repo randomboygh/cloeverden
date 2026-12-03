@@ -2,7 +2,7 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/boiled_water/bundle.yaml
-"[tools.boiled_water.bundle]": ""
+"[tools.boiled_water.bundle]": "Kaynatılmış su"
 
 # content/tools/boiled_water/data/recipes.yaml
-"[tools.recipes.waterskin_full_from_pot]": ""
+"[tools.recipes.waterskin_full_from_pot]": "Deniz suyunu bir kapta kaynat"

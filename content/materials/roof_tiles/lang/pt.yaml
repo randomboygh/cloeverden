@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/roof_tiles/bundle.yaml
+"[materials.roof_tiles.bundle]": "Telhas"
+
+# content/materials/roof_tiles/data/items.yaml
+"[materials.items.roof_tiles]": "Telhas"
+"[materials.items.roof_tiles.about]": "Telhas de barro vermelho cozidas num forno. Coloque-as como rampas para um telhado."
+"[materials.items.roof_slate]": "Ardósia"
+"[materials.items.roof_slate.about]": "Placas finas e cinzentas lascadas da pedra. Coloque-as como rampas para um telhado."
+"[materials.items.roof_green]": "Telhas verdes"
+"[materials.items.roof_green.about]": "Telhas de barro vidradas de verde num forno. Coloque-as como rampas para um telhado."
+
+# content/materials/roof_tiles/data/materials.yaml
+"[materials.materials.roof_tiles]": "Telhas"
+"[materials.materials.roof_slate]": "Ardósia"
+"[materials.materials.roof_green]": "Telhas verdes"
+
+# content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Telhas"
+"[materials.recipes.roof_green]": "Telhas verdes"
+"[materials.recipes.roof_slate]": "Ardósia"

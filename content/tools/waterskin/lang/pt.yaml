@@ -9,9 +9,9 @@
 "[tools.items.waterskin.about]": "Um saco de couro para água. Pegue-o na mão e toque água doce para enchê-lo."
 "[tools.items.waterskin_full]": "Odre com água"
 "[tools.items.waterskin_full.about]": "Um odre cheio. Mata a sede longe da água."
-"[tools.items.waterskin_sea]": ""
-"[tools.items.waterskin_sea.about]": ""
+"[tools.items.waterskin_sea]": "Odre com água do mar"
+"[tools.items.waterskin_sea.about]": "Salgada, imprópria para beber. Ferva-a numa fogueira: direto no odre, metade evapora; numa panela de barro, pouco."
 
 # content/tools/waterskin/data/recipes.yaml
 "[tools.recipes.waterskin]": "Odre"
-"[tools.recipes.waterskin_full_from_waterskin_sea]": ""
+"[tools.recipes.waterskin_full_from_waterskin_sea]": "Ferver água do mar"

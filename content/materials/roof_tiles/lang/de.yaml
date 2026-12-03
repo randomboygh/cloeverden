@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/roof_tiles/bundle.yaml
+"[materials.roof_tiles.bundle]": "Dachziegel"
+
+# content/materials/roof_tiles/data/items.yaml
+"[materials.items.roof_tiles]": "Dachziegel"
+"[materials.items.roof_tiles.about]": "Rote Tonziegel, im Brennofen gebrannt. Als Hänge für ein Dach verlegen."
+"[materials.items.roof_slate]": "Schiefer"
+"[materials.items.roof_slate.about]": "Dünne graue Platten, aus Stein gespalten. Als Hänge für ein Dach verlegen."
+"[materials.items.roof_green]": "Grüne Dachziegel"
+"[materials.items.roof_green.about]": "Im Brennofen grün glasierte Tonziegel. Als Hänge für ein Dach verlegen."
+
+# content/materials/roof_tiles/data/materials.yaml
+"[materials.materials.roof_tiles]": "Dachziegel"
+"[materials.materials.roof_slate]": "Schiefer"
+"[materials.materials.roof_green]": "Grüne Dachziegel"
+
+# content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Dachziegel"
+"[materials.recipes.roof_green]": "Grüne Dachziegel"
+"[materials.recipes.roof_slate]": "Schiefer"

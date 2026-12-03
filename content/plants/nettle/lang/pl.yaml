@@ -4,5 +4,8 @@
 # content/plants/nettle/bundle.yaml
 "[plants.nettle.bundle]": "Pokrzywa"
 
+# content/plants/nettle/data/items.yaml
+"[plants.items.nettle_leaves]": "Liście pokrzywy"
+
 # content/plants/nettle/data/plants.yaml
 "[plants.plants.nettle]": "Pokrzywa"

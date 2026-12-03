@@ -4,8 +4,8 @@
 # content/plants/cherry/bundle.yaml
 "[plants.cherry.bundle]": "Cerisier"
 
-# content/plants/cherry/data/trees.yaml
-"[plants.trees.cherry]": "Cerisier"
-
 # content/plants/cherry/data/items.yaml
 "[plants.items.cherry]": "Cerises"
+
+# content/plants/cherry/data/trees.yaml
+"[plants.trees.cherry]": "Cerisier"

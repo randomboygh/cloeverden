@@ -10,6 +10,9 @@
 "[plants.items.poultice]": "Impiastro"
 "[plants.items.poultice.about]": "Muschio tiepido in una benda. Cura poco a poco, non subito, ma il doppio di una benda, anche affamati e congelati."
 
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Muschio"
+
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Muschio"
 

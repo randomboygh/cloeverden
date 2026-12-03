@@ -2,23 +2,23 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/cloth_clothes/bundle.yaml
-"[tools.cloth_clothes.bundle]": ""
+"[tools.cloth_clothes.bundle]": "Ubrania z sukna"
 
 # content/tools/cloth_clothes/data/items.yaml
-"[tools.items.bandana]": ""
-"[tools.items.bandana.about]": ""
-"[tools.items.hood]": ""
-"[tools.items.hood.about]": ""
-"[tools.items.linen_shirt]": ""
-"[tools.items.linen_shirt.about]": ""
-"[tools.items.kilt]": ""
-"[tools.items.kilt.about]": ""
-"[tools.items.linen_trousers]": ""
-"[tools.items.linen_trousers.about]": ""
+"[tools.items.bandana]": "Bandana"
+"[tools.items.bandana.about]": "Chustka zawiązana na głowie."
+"[tools.items.hood]": "Kaptur"
+"[tools.items.hood.about]": "Płócienny kaptur, który osłania głowę i szyję przed wiatrem."
+"[tools.items.linen_shirt]": "Lniana koszula"
+"[tools.items.linen_shirt.about]": "Lekka koszula z tkaniny."
+"[tools.items.kilt]": "Kilt"
+"[tools.items.kilt.about]": "Plisowana spódnica z sukna do kolan, przepasana w talii."
+"[tools.items.linen_trousers]": "Lniane spodnie"
+"[tools.items.linen_trousers.about]": "Lekkie spodnie z tkaniny."
 
 # content/tools/cloth_clothes/data/recipes.yaml
-"[tools.recipes.bandana]": ""
-"[tools.recipes.hood]": ""
-"[tools.recipes.linen_shirt]": ""
-"[tools.recipes.kilt]": ""
-"[tools.recipes.linen_trousers]": ""
+"[tools.recipes.bandana]": "Bandana"
+"[tools.recipes.hood]": "Kaptur"
+"[tools.recipes.linen_shirt]": "Lniana koszula"
+"[tools.recipes.kilt]": "Kilt"
+"[tools.recipes.linen_trousers]": "Lniane spodnie"

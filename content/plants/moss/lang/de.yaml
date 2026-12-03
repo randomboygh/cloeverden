@@ -10,6 +10,9 @@
 "[plants.items.poultice]": "Umschlag"
 "[plants.items.poultice.about]": "Warmes Moos in einem Verband. Heilt nicht sofort, sondern nach und nach, doppelt so viel wie ein Verband, auch hungrig und durchgefroren."
 
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Moos"
+
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Moos"
 

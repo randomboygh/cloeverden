@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_catcher/bundle.yaml
-"[tools.rain_catcher.bundle]": ""
+"[tools.rain_catcher.bundle]": "Дощоуловлювач"
 
 # content/tools/rain_catcher/data/items.yaml
-"[tools.items.rain_catcher]": ""
-"[tools.items.rain_catcher.about]": ""
+"[tools.items.rain_catcher]": "Дощоуловлювач"
+"[tools.items.rain_catcher.about]": "Шкура, натягнута на стовпи. Під відкритим небом наповнюється дощем; торкніться, щоб напитися чи наповнити бурдюк."
 
 # content/tools/rain_catcher/data/recipes.yaml
-"[tools.recipes.rain_catcher]": ""
+"[tools.recipes.rain_catcher]": "Дощоуловлювач"

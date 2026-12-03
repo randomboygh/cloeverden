@@ -2,23 +2,23 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/cloth_clothes/bundle.yaml
-"[tools.cloth_clothes.bundle]": ""
+"[tools.cloth_clothes.bundle]": "Одяг із сукна"
 
 # content/tools/cloth_clothes/data/items.yaml
-"[tools.items.bandana]": ""
-"[tools.items.bandana.about]": ""
-"[tools.items.hood]": ""
-"[tools.items.hood.about]": ""
-"[tools.items.linen_shirt]": ""
-"[tools.items.linen_shirt.about]": ""
-"[tools.items.kilt]": ""
-"[tools.items.kilt.about]": ""
-"[tools.items.linen_trousers]": ""
-"[tools.items.linen_trousers.about]": ""
+"[tools.items.bandana]": "Бандана"
+"[tools.items.bandana.about]": "Хустка, пов'язана на голові."
+"[tools.items.hood]": "Каптур"
+"[tools.items.hood.about]": "Суконний каптур, що закриває голову й шию від вітру."
+"[tools.items.linen_shirt]": "Лляна сорочка"
+"[tools.items.linen_shirt.about]": "Легка сорочка з тканого полотна."
+"[tools.items.kilt]": "Кілт"
+"[tools.items.kilt.about]": "Плісирована суконна спідниця до коліна, підперезана в поясі."
+"[tools.items.linen_trousers]": "Лляні штани"
+"[tools.items.linen_trousers.about]": "Легкі штани з тканого полотна."
 
 # content/tools/cloth_clothes/data/recipes.yaml
-"[tools.recipes.bandana]": ""
-"[tools.recipes.hood]": ""
-"[tools.recipes.linen_shirt]": ""
-"[tools.recipes.kilt]": ""
-"[tools.recipes.linen_trousers]": ""
+"[tools.recipes.bandana]": "Бандана"
+"[tools.recipes.hood]": "Каптур"
+"[tools.recipes.linen_shirt]": "Лляна сорочка"
+"[tools.recipes.kilt]": "Кілт"
+"[tools.recipes.linen_trousers]": "Лляні штани"

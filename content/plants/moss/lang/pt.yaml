@@ -10,6 +10,9 @@
 "[plants.items.poultice]": "Cataplasma"
 "[plants.items.poultice.about]": "Musgo morno numa atadura. Cura aos poucos, não de uma vez, mas o dobro de uma atadura, mesmo com fome e frio."
 
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Musgo"
+
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Musgo"
 

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/snowman/bundle.yaml
+"[plants.snowman.bundle]": "Сніговик"
+
+# content/plants/snowman/data/items.yaml
+"[plants.items.snowman]": "Сніговик"
+"[plants.items.snowman.about]": "Три сніжні кулі з гілочками-руками, вугільними очима й морквяним носом. У теплі він тане й лишає свої гілочки, вугілля та моркву."
+
+# content/plants/snowman/data/recipes.yaml
+"[plants.recipes.snowman]": "Сніговик"
