@@ -804,7 +804,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 4 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 1 | ok |
 
-## Sounds (`sounds`, 70)
+## Sounds (`sounds`, 74)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -828,6 +828,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `music:note_pluck` | Note, pluck |  |  | `music` | 0 / 0 | ok |
 | `music:note_bell` | Note, bell |  |  | `music` | 0 / 0 | ok |
 | `music:pad` | Long tone |  |  | `music` | 0 / 0 | ok |
+| `music:note_flute` | Note, flute |  |  | `music` | 0 / 0 | ok |
+| `music:note_kalimba` | Note, kalimba |  |  | `music` | 0 / 0 | ok |
+| `music:note_choir` | Note, choir |  |  | `music` | 0 / 0 | ok |
+| `music:drone` | Low drone |  |  | `music` | 0 / 0 | ok |
 | `resources:step_sand` | Step on sand |  |  | `resources/soil` | 0 / 0 | ok |
 | `plants:chop` | Hit on wood |  |  | `plants/wood` | 0 / 0 | ok |
 | `plants:rustle` | Rustle of leaves |  |  | `plants/wood` | 0 / 0 | ok |
@@ -899,6 +903,28 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:autumn` | Autumn |  | In autumn the fruit of the trees ripens and the days grow shorter. Store food: in winter there is little to gather. | `core` | 1 / 0 | ok |
 | `core:winter` | Winter |  | Winter is cold and its days are short. Herbs and berries do not grow, many birds fly south. Warm clothes and fire matter most. | `core` | 0 / 0 | ok |
 | `plants:herbal_tea` | Herbal tea |  | Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work. | `plants/herbal_tea` | 1 / 0 | ok |
+
+## Music themes (`music`, 17)
+
+| Id | Title | Category | Description | Bundle | Links out / in | Check |
+|---|---|---|---|---|---|---|
+| `music:dawn` | Dawn |  |  | `music` | 0 / 0 | ok |
+| `music:place` | A new place |  |  | `music` | 0 / 0 | ok |
+| `music:day` | Day |  |  | `music` | 0 / 0 | ok |
+| `music:night` | Night |  |  | `music` | 0 / 0 | ok |
+| `music:fire` | By the fire |  |  | `music` | 0 / 0 | ok |
+| `music:stars` | Starry night |  |  | `music` | 0 / 0 | ok |
+| `music:first_snow` | First snow |  |  | `music` | 0 / 0 | ok |
+| `music:after_storm` | After the storm |  |  | `music` | 0 / 0 | ok |
+| `music:cave` | Cave |  |  | `music` | 0 / 0 | ok |
+| `music:home` | Home |  |  | `music` | 0 / 0 | ok |
+| `music:spring` | Spring |  |  | `music` | 0 / 0 | ok |
+| `music:summer` | Summer |  |  | `music` | 0 / 0 | ok |
+| `music:autumn` | Autumn |  |  | `music` | 0 / 0 | ok |
+| `music:winter` | Winter |  |  | `music` | 0 / 0 | ok |
+| `music:summit` | Summit |  |  | `music` | 0 / 0 | ok |
+| `music:boat` | On a boat |  |  | `music` | 0 / 0 | ok |
+| `music:sleep` | Sleep |  |  | `music` | 0 / 0 | ok |
 
 ## terrain (`terrain`, 1)
 

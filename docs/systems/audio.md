@@ -17,8 +17,19 @@ voices, steps, quiet music from notes.
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
 - `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump.
 - `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`).
-- `src/client/audio/music.gd` — music as notes by a schedule (dawn, new places, an evening by the campfire,
-  the menu).
+- `src/client/audio/music.gd` — music as notes at moments: an evening by a campfire (8 s by a lit fire at
+  night), a clear night under the stars (a minute standing still), the first snow of a winter, the sky clearing
+  after a storm, a cave (a natural roof overhead), coming home (own land after 10 minutes away), the first
+  morning of a season, a summit (20 s still, the land round 4 cells lower), a boat (30 s afloat), falling
+  asleep; and dawn, a new kind of land, the menu, and rarely by itself. Each moment has its own rest
+  (`COOLDOWNS`), any two pieces at least `QUIET` apart; only music by itself waits for the gap of «Как часто».
+  A piece swells in over `FADE_IN`; when its moment ends (`_lasts`: away from the fire, out of the cave, off the
+  boat, awake) or the player is hurt, `let_go` drops the notes still to come and glides the held tone out. The
+  piece by a fire is seeded by the fire's place and the day, so all who sit there hear the same one.
+- `src/client/audio/music_score.gd` — composes a piece from a theme (kind `music`): a random key and pace,
+  phrases taking turns between the theme's motif (varied when it comes back) and answers made up from the
+  scale, a bass and a held tone a bar, now and then a sung chord or a high note, an echo; `tools/music_preview.gd`
+  writes pieces into WAV files to hear the themes without the game.
 - `default_bus_layout.tres` — the buses; `tools/make_sounds.gd` + `tools/sound/synth.gd` — the synthesis of
   all `.wav`; `tools/web_patch.py` — the patch of the web build for sound.
 
@@ -26,7 +37,7 @@ voices, steps, quiet music from notes.
 or `<name>_N.wav` per variant. The code asks for a sound by a bare name (`play("chop")`): `Sound.resolve` takes
 the record of the last loaded mod with this name, none — silence. A sound lives at its owner (`chop` — at
 wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds are the mod `content/sounds/`
-(bundles nature, player, ui), the notes — `content/music/`; a material's `step` and `hit`, a creature's
+(bundles nature, player, ui), the notes and the themes (kind `music`, `data/music.yaml`) — `content/music/`; a material's `step` and `hit`, a creature's
 `calls` and `alarm` say who sounds. A reference to a sound does not link bundles.
 
 - `Sound.hush(level)` turns the buses Sounds and Music down (a death, `DeathFx`) in steps of `HUSH_STEP_DB`;
@@ -36,8 +47,8 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
 **Rules**
 - Nothing sounds before the first tap or key (`Sound.unlocked`, the browser's autoplay rule); the files load
   a few per frame after that.
-- The web export plays samples (no AudioStreamGenerator), so music is notes; every playing sample gives
-  garbage to the page, keep the loops few.
+- The web export plays samples (no AudioStreamGenerator), so music is notes (8 voices and one held tone);
+  every playing sample gives garbage to the page, keep the loops few.
 
 **Pitfalls**
 - The interface's voices (`UI_VOICES`) are created at once in `Sound._init`, the world's voices — in `build`

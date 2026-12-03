@@ -41,7 +41,7 @@ planks, brick, log wall, wattle, hewn stone, cloth, leather, resin, glass, bone 
 brick, walls and ores), `tools` (40: tools, weapons, light, stations, chests, clothes and bags, a bed, a
 boundary post, a ladder, a door, a window, furniture, a fireplace), `plants` (38: species of trees, shrubs,
 grasses, flax, moss, mushrooms, roasted acorns; cells of log and leaves; `common/` — shared bark and
-models), `animals` (18), `biomes` (28), `sounds` (nature, player, ui), `music` (notes).
+models), `animals` (18), `biomes` (28), `sounds` (nature, player, ui), `music` (notes and themes).
 
 ## Records and ids
 
@@ -99,7 +99,8 @@ models), `animals` (18), `biomes` (28), `sounds` (nature, player, ui), `music` (
 | `terrain` | `terrain.gd` | the world generator's numbers: noises (`noise_<name>: [frequency, octaves]`), the world settings' tables, heights and widths of mountains, rivers, lakes, shores, climate and ground (`LandBase._terrain` copies them into a new generator); the engine takes `core:default`, a mod changes it by a patch, only in worlds made with it (not additive); `generation_test` pins core's land | 1 |
 | `eras` | `eras.gd` | the eras of progress (in `core`): the order (`order`), to what depth to wait for the era's things (`depth`); a label that the graph checks, it forbids nothing in the game | 7 |
 | `skills` | `skills.gd` | skills (decision 164): which work grows and speeds them (`role`: gather, chop, dig, craft, build, cook, hunt, fish, swim; the engine asks by role), the order in the window, the levels (`levels`), the points for the first (`first`) and the growth of the price (`growth`), the speedup at the last level (`speed`), points for a whole thing (`each`: a beast, a fish), the chance of an extra piece (`yield`), how much quality is added at the last level to what is gathered or to the ceiling of what is made (`quality`, points out of 100, decision 181), cheaper in strength (`effort`), care for the tool (`care`), an addition to the blow (`might`: hunting), stalking nearer to the wary beasts (`stealth`: hunting); the formulas — `docs/balance/GAME_BALANCE_DESIGN.md` | 10 |
-| `sounds` | `content.gd`, `sound.gd` | a sound by name: variants, volume, loop | 56 |
+| `sounds` | `content.gd`, `sound.gd` | a sound by name: variants, volume, loop | 60 |
+| `music` | `music.gd`, `music_score.gd` | a theme of the music, one a moment (by its bare id): scale, keys, beat, chords, the motif (`"degree:beats"`), the notes that play it (`voice`, `answer`, `bass`, `hold`, `sparkle`), choir and sparkle chances, echo, slowing; client only, adds nothing to a world | 17 |
 
 ## Bundle dependencies
 

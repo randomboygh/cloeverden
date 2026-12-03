@@ -1,10 +1,33 @@
 # Phrases of the game in this language (src/shared/content/lang.gd); written by
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
+# content/music/data/music.yaml
+"[music.themes.dawn]": "Dawn"
+"[music.themes.place]": "A new place"
+"[music.themes.day]": "Day"
+"[music.themes.night]": "Night"
+"[music.themes.fire]": "By the fire"
+"[music.themes.stars]": "Starry night"
+"[music.themes.first_snow]": "First snow"
+"[music.themes.after_storm]": "After the storm"
+"[music.themes.cave]": "Cave"
+"[music.themes.home]": "Home"
+"[music.themes.spring]": "Spring"
+"[music.themes.summer]": "Summer"
+"[music.themes.autumn]": "Autumn"
+"[music.themes.winter]": "Winter"
+"[music.themes.summit]": "Summit"
+"[music.themes.boat]": "On a boat"
+"[music.themes.sleep]": "Sleep"
+
 # content/music/data/sounds.yaml
 "[music.sounds.note_pluck]": "Note, pluck"
 "[music.sounds.note_bell]": "Note, bell"
 "[music.sounds.pad]": "Long tone"
+"[music.sounds.note_flute]": "Note, flute"
+"[music.sounds.note_kalimba]": "Note, kalimba"
+"[music.sounds.note_choir]": "Note, choir"
+"[music.sounds.drone]": "Low drone"
 
 # content/music/mod.yaml
 "[music.mod]": "Music"

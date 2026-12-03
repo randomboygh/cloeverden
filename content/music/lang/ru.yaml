@@ -1,10 +1,33 @@
 # Phrases of the game in this language (src/shared/content/lang.gd); written by
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
+# content/music/data/music.yaml
+"[music.themes.dawn]": "Рассвет"
+"[music.themes.place]": "Новое место"
+"[music.themes.day]": "День"
+"[music.themes.night]": "Ночь"
+"[music.themes.fire]": "У костра"
+"[music.themes.stars]": "Звёздная ночь"
+"[music.themes.first_snow]": "Первый снег"
+"[music.themes.after_storm]": "После грозы"
+"[music.themes.cave]": "Пещера"
+"[music.themes.home]": "Дом"
+"[music.themes.spring]": "Весна"
+"[music.themes.summer]": "Лето"
+"[music.themes.autumn]": "Осень"
+"[music.themes.winter]": "Зима"
+"[music.themes.summit]": "Вершина"
+"[music.themes.boat]": "В лодке"
+"[music.themes.sleep]": "Сон"
+
 # content/music/data/sounds.yaml
 "[music.sounds.note_pluck]": "Нота, щипок"
 "[music.sounds.note_bell]": "Нота, колокольчик"
 "[music.sounds.pad]": "Протяжный тон"
+"[music.sounds.note_flute]": "Нота, флейта"
+"[music.sounds.note_kalimba]": "Нота, калимба"
+"[music.sounds.note_choir]": "Нота, хор"
+"[music.sounds.drone]": "Низкий гул"
 
 # content/music/mod.yaml
 "[music.mod]": "Музыка"
