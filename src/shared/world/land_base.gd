@@ -6,18 +6,19 @@ extends RefCounted
 const Mat := preload("res://src/shared/content/materials.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Terrain := preload("res://src/shared/content/terrain.gd")
 const CHUNK := WorldData.CHUNK
 ## Columns around a chunk the terrain stage lays out too, so banks, caves and trees
 ## can look at their neighbours.
 const MARGIN := 3
 ## A ravine (see _ravine): how deep it cuts and how far its floor reaches either way of
 ## its middle line, in cells.
-const RAVINE_DEPTH := 6
-const RAVINE_FLOOR := 1.5
+var ravine_depth: int
+var ravine_floor: float
 ## Levels a cell the ravine's terraced wall rises by (by the noise's distance, which
 ## may run ahead of the cells where the line bends: under one, so a terrace is never
 ## two levels high).
-const RAVINE_TERRACES := 0.7
+var ravine_terraces: float
 const WINDOW := CHUNK + 2 * MARGIN
 ## Cells between the samples of the slow noises (continents, rivers, lakes), which are
 ## sampled exactly and interpolated with their slopes in between.
@@ -31,7 +32,7 @@ const MOUNTAIN := 1
 const HIGHLAND := 2
 ## How far over the river noise's start a river must flow for an oasis to green by it
 ## (see _cover_row): fainter ones are dry beds or trickles.
-const OASIS_FLOW := 0.25
+var oasis_flow: float
 const CLIFFS := 3
 const SEA_FLOOR := 4
 ## Water of a column: none, the sea, a lake or a river (a canyon floor counts as river).
@@ -48,20 +49,20 @@ const CANYON := 4
 ## relief: how mountains and plateaus are shaped, 0 domes and flat terraces, 1 ranges
 ## with gorges where it is cool and wet, mesas with canyons where it is hot and dry
 ## (see _ranges_and_mesas); climate: 0 warmth from one noise, so any climate can lie
-## next to any other, 1 in zones (see ZONE_SPREAD); cave_shape: 0 hollows of 3D noise
+## next to any other, 1 in zones (see zone_spread); cave_shape: 0 hollows of 3D noise
 ## with mouths as pits and slits, 1 halls joined by galleries with funnels for mouths
 ## (see WorldGen._halls), 2 the same and grottos with wide mouths at the foot of steep
 ## slopes (see GROTTO_GRID) and sinkholes in the plains (see SINKHOLE_GRID); landscape: 0 as before, 1 the stage 2 landscape: biomes
-## BIG_BIOMES times wider, rivers longer, wider and deeper (see RIVER_*_WIDE); slopes:
+## big_biomes times wider, rivers longer, wider and deeper (see river_longer, river_widest); slopes:
 ## no longer counts (once 0 the blocky relief, 1 the curved slopes every world has now),
 ## kept only so the saves keep their folders (WorldStore.world_dir); shores: 0 as before,
 ## 1 shores level with the water:
-## the low land by the coast lies at the sea's level for tens of cells (SHORE_LOW; the
+## the low land by the coast lies at the sea's level for tens of cells (shore_low; the
 ## water's surface half a level under its top, where the surf washes over it, see
-## WaterMesher.swash), the shallows off it are wider (SHALLOWS_WIDE) and a lake's shore
-## rises a level every LAKE_SHORE_RUN cells; hillsides: 0 as before, 1 no column sticks
+## WaterMesher.swash), the shallows off it are wider (shallows_wide) and a lake's shore
+## rises a level every lake_shore_run cells; hillsides: 0 as before, 1 no column sticks
 ## out of a hillside a level over its two opposite neighbours (see _hillsides); edges: 0 as
-## before, 1 two climate biomes meet in a band of patches, not on a line (see EDGE_FRAY); grounds: 0
+## before, 1 two climate biomes meet in a band of patches, not on a line (see edge_fray); grounds: 0
 ## as before, 1 the ground follows the biome more (moss in woods, clay by fresh water, stone on steep
 ## mountainsides, see _cover_row). Here caves is 1, relief, climate, cave_shape, landscape, slopes,
 ## shores, hillsides, edges and grounds 0, what worlds
@@ -73,27 +74,27 @@ const DEFAULT_SETTINGS := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "
 ## Every world setting, in the order the saves and the menus list them.
 const SETTING_KEYS := ["size", "water", "mountains", "rivers", "biomes", "caves", "relief", "climate", "cave_shape",
 	"landscape", "slopes", "shores", "hillsides", "edges", "grounds"]
-const SIZE_SCALE := [0.4, 1.0, 2.2]
-const WATER_SHARE := [0.25, 0.4, 0.58]
+var size_scale: Array
+var water_share: Array
 ## Where the mountain noise starts and ends raising mountains.
-const MOUNTAIN_FROM := [0.5, 0.3, 0.12]
-const RIVER_FROM := [0.1, -0.1, -0.3]
-const LAKE_FROM := [0.66, 0.55, 0.45]
-const BIOME_SCALE := [0.5, 1.0, 2.0]
+var mountains_from: Array
+var rivers_from: Array
+var lakes_from: Array
+var biome_scale: Array
 ## Climate 1: the warmth of a column is mostly that of its zone, a noise this many times
-## slower than the old warmth's, and the old warmth noise only stirs it by ZONE_SPREAD,
+## slower than the old warmth's, and the old warmth noise only stirs it by zone_spread,
 ## so the biomes of one zone (the tundra by the taiga, the steppe by the desert) lie
 ## side by side in patches and the zones follow one another, the cold far from the hot.
-const ZONE_SLOWER := 2.5
-const ZONE_SPREAD := 0.18
+var zone_slower: float
+var zone_spread: float
 ## Landscape 1: how many times slower the climate's noises (warmth, moisture, zones)
 ## run, so a biome takes minutes to walk across.
-const BIG_BIOMES := 4.0
-## Further octaves of those noises, and their field bent by up to WARP cells (a
-## noise WARP_FREQ fast), so the edges of a biome still wind.
-const BIG_BIOMES_OCTAVES := 2
-const WARP := 220.0
-const WARP_FREQ := 0.004
+var big_biomes: float
+## Further octaves of those noises, and their field bent by up to warp cells (a
+## noise warp_freq fast), so the edges of a biome still wind.
+var big_biomes_octaves: int
+var warp: float
+var warp_freq: float
 ## Caves by the caves setting: the 3D noise level above which the ground is hollow
 ## (under a cave mouth and elsewhere; about 4%, 7.5% and 11% of the ground away from
 ## mouths), the level of the mouths noise above which a cave mouth opens, and the
@@ -134,17 +135,17 @@ const PIT_REACH := 3
 ## With the setting edges 1, the warmth and the moisture a climate biome is picked by are stirred by a
 ## noise EDGE_FREQ fast by up to this much either way (_cover_row), so where two biomes meet their
 ## trees, grass and ground run into each other in patches over a band, not stop on a line.
-const EDGE_FRAY := 0.006
+var edge_fray: float
 const EDGE_FREQ := 0.04
-## With the setting grounds 1: a climate biome's grass within CLAY_REACH cells of a lake or a river
-## that carries water (and up to CLAY_FRAY more, by chance) is clay where the soil noise is over
-## CLAY_SOIL; a wooded mountainside steeper than the steep noise's STEEP_STONE shows scree, its
-## steepest (STEEP_ROCK) stone.
-const CLAY_REACH := 2.0
-const CLAY_FRAY := 3.0
-const CLAY_SOIL := 0.1
-const STEEP_STONE := 0.15
-const STEEP_ROCK := 0.4
+## With the setting grounds 1: a climate biome's grass within clay_reach cells of a lake or a river
+## that carries water (and up to clay_fray more, by chance) is clay where the soil noise is over
+## clay_soil; a wooded mountainside steeper than the steep noise's steep_stone shows scree, its
+## steepest (steep_rock) stone.
+var clay_reach: float
+var clay_fray: float
+var clay_soil: float
+var steep_stone: float
+var steep_rock: float
 ## How many times _hillsides goes over a window lowering the columns that stick out.
 const HILLSIDE_ROUNDS := 4
 ## A cave mouth opens sideways where its ground drops by WALL cells or more within
@@ -154,84 +155,84 @@ const WALL := 5
 const ADIT := 4
 const PIT_DEPTH := 12
 ## Cells of level sand along a flat coast (see _relief).
-const FLAT_BEACH := 28.0
-## Shores 1: the low land by the coast lies SHORE_LOW levels lower, down to the sea's
-## level, fading out between SHORE_FADE_FROM and SHORE_FADE_TO cells inland, so the land
+var flat_beach: float
+## Shores 1: the low land by the coast lies shore_low levels lower, down to the sea's
+## level, fading out between shore_fade_from and shore_fade_to cells inland, so the land
 ## that rose a level every ten cells or so from the water lies level with it for tens of
 ## cells; and off it the sea floor stays a level under the surface (water half a level
-## deep) for SHALLOWS_WIDE cells before it deepens.
-const SHORE_LOW := 1.5
-const SHORE_FADE_FROM := 70.0
-const SHORE_FADE_TO := 140.0
-const SHALLOWS_WIDE := 14.0
+## deep) for shallows_wide cells before it deepens.
+var shore_low: float
+var shore_fade_from: float
+var shore_fade_to: float
+var shallows_wide: float
 ## Shores 1: a lake's shore rises a level every this many cells (else every cell).
-const LAKE_SHORE_RUN := 4.0
+var lake_shore_run: float
 ## Rivers widen towards the sea or a lake over this many cells, so they are brooks
 ## at their sources and broad at their mouths.
-const MOUTH_REACH := 400.0
-## Landscape 1: the river noises run RIVER_LONGER times slower, so rivers are fewer,
-## straighter and longer; a river is from 1 to RIVER_WIDEST times wider by the land's
+var river_mouth: float
+## Landscape 1: the river noises run river_longer times slower, so rivers are fewer,
+## straighter and longer; a river is from 1 to river_widest times wider by the land's
 ## moisture (narrow through deserts and tundra, wide through forests, swamps and the
-## jungle: from RIVER_DRY to RIVER_WET of the climate's moisture), widens over
-## MOUTH_REACH_WIDE cells before its mouth, and its bed sinks a level for every
-## RIVER_SINK cells in from its bank, to RIVER_DEEP levels.
-const RIVER_LONGER := 2.0
-const RIVER_WIDEST := 4.0
-const RIVER_DRY := 0.45
-const RIVER_WET := 0.9
-const MOUTH_REACH_WIDE := 900.0
-const RIVER_SINK := 1.5
-const RIVER_DEEP := 4
+## jungle: from river_dry to river_wet of the climate's moisture), widens over
+## river_mouth_wide cells before its mouth, and its bed sinks a level for every
+## river_sink cells in from its bank, to river_deep levels.
+var river_longer: float
+var river_widest: float
+var river_dry: float
+var river_wet: float
+var river_mouth_wide: float
+var river_sink: float
+var river_deep: int
 ## Landscape 1: the lake noise runs this many times slower (fewer, bigger lakes), and
-## the land dries away from water WET_FADE_WIDE a step of 16 cells instead of 0.04, so
+## the land dries away from water wet_fade_wide a step of 16 cells instead of 0.04, so
 ## the biomes round every lake and river are not rings of their own.
-const LAKES_WIDER := 2.0
-const WET_FADE_WIDE := 0.02
+var lakes_wider: float
+var wet_fade_wide: float
 ## Mountains: the smooth rise of the highest of them over the land around, and their
-## ridges on top of it (see _relief); above ROCK_LINE levels over the sea their slopes
+## ridges on top of it (see _relief); above rock_line levels over the sea their slopes
 ## are bare scree with sheer stone outcrops, and above WorldData.SNOW_LINE snow lies on
 ## them all year. Between the foot and the rock a mountain is wooded here and there.
-const MOUNT_RISE := 15.0
-const RIDGE_RISE := 5.0
-const ROCK_LINE := 15
-const MOUNT_WOODS := 7
+var mount_rise: float
+var ridge_rise: float
+var rock_line: int
+var mount_woods: int
 ## With climate 1 the slopes this many levels under a mountain's rock line that no
 ## woods cover are the alpine biome's (Biomes.ALPINE), when its warmth window holds them.
-const ALPINE_BELOW := 6
+var alpine_below: int
 ## The snow of the high mountains thins out from the warmth of the snowless heights
 ## (Biomes.SNOWLESS_FROM, a desert's) over this much warmth more, so it has no edge on
 ## the land (the climate changes over hundreds of cells); a desert's own heights are
 ## warmer still (it is the desert's warmth at their height, cooled by the levels).
-const SNOWLESS_FADE := 0.02
+var snowless_fade: float
 ## Relief 1 (see _ranges_and_mesas). Ranges: the rise of their feet and of their
 ## highest crests, the crags on the crests and the low ranges where plateaus were;
-## gorges with a floor GORGE_FLOOR cells either way of the gorge noise's zero line
-## (looked for within GORGE_REACH hundredths of it); tors where the crag noise
-## is above TOR_FROM. Mesas: from MESA_FROM over the plateau noise, tops MESA_TIERS
-## levels over the land at the coast; canyon walls a tier lower every CANYON_STEP
-## hundredths of the gorge noise; buttes where the crag noise is above BUTTE_FROM.
-## The land is dry (mesas) where the warmth byte is over DRY_WARM and the moisture byte
-## under DRY_WET, blending over DRY_BLEND either way.
-const RANGE_FOOT := 4.0
-const RANGE_RISE := 26.0
-const CRAG_RISE := 3.0
-const LOW_RANGE_RISE := 14.0
-const GORGE_FLOOR := 2.0
-const GORGE_TERRACES := 0.7
-const GORGE_FADE := 60.0
-const GORGE_REACH := 40.0
-const TOR_FROM := 0.7
-const MESA_FROM := 0.18
-const MESA_TIERS := [5.0, 9.0, 12.0, 17.0, 21.0]
+## gorges with a floor gorge_floor cells either way of the gorge noise's zero line
+## (looked for within gorge_reach hundredths of it); tors where the crag noise
+## is above tor_from. Mesas: from mesa_from over the plateau noise, tops mesa_levels
+## levels over the land at the coast; canyon walls a tier lower every canyon_step
+## hundredths of the gorge noise; buttes where the crag noise is above butte_from.
+## The land is dry (mesas) where the warmth byte is over dry_warm and the moisture byte
+## under dry_wet, blending over dry_blend either way.
+var range_foot: float
+var range_rise: float
+var crag_rise: float
+var low_range_rise: float
+var gorge_floor: float
+var gorge_terraces: float
+var gorge_fade: float
+var gorge_reach: float
+var tor_from: float
+var mesa_from: float
+var mesa_levels: Array
 ## A hollow among mesas (see _mesas) is looked for where the plateau is under
-## MESA_HOLLOW_P from them: whether every way a higher tier stands within MESA_HOLLOW cells.
-const MESA_HOLLOW_P := 0.15
-const MESA_HOLLOW := 12
-const CANYON_STEP := 3.5
-const BUTTE_FROM := 0.56
-const DRY_WARM := 140.0
-const DRY_WET := 135.0
-const DRY_BLEND := 10.0
+## mesa_hollow_from from them: whether every way a higher tier stands within mesa_hollow cells.
+var mesa_hollow_from: float
+var mesa_hollow: int
+var canyon_step: float
+var butte_from: float
+var dry_warm: float
+var dry_wet: float
+var dry_blend: float
 ## What _ranges_and_mesas lays on a column: the floor of a gorge, of a canyon, a mesa
 ## (banded walls) or a tor.
 const GORGE := 1
@@ -241,21 +242,21 @@ const TOR := 4
 ## Cuts of volcanic land (any relief, landscape 1): the slope of a cone and its crater.
 const CONE := 5
 const CRATER := 6
-## Rivers in the mountains run higher, climbing a fraction RIVER_CLIMB of the
+## Rivers in the mountains run higher, climbing a fraction river_climb of the
 ## mountain's rise in steps (see _river_level): FALL_STEP levels apart, each a rapid of
 ## one level and then a waterfall of the rest. Boulders stand in the channel where it
-## drops a level, a share BOULDERS of its cells.
-const RIVER_CLIMB := 0.85
+## drops a level, a share rapid_boulders of its cells.
+var river_climb: float
 const FALL_STEP := 4
-const RAPID_AT := 0.65
-const BOULDERS := 0.12
-## Within DELTA_REACH cells of the coast a river splits into a delta: two arms that part
-## from the main channel up to DELTA_SPREAD cells to each side at the coast, and two
+var rapid_at: float
+var rapid_boulders: float
+## Within delta_reach cells of the coast a river splits into a delta: two arms that part
+## from the main channel up to delta_spread cells to each side at the coast, and two
 ## more that part from those nearer the sea, with low sandy islands between.
-const DELTA_REACH := 160.0
-const DELTA_SPREAD := 16.0
+var delta_reach: float
+var delta_spread: float
 ## How steep the river noise must be per cell for the arms of a delta.
-const DELTA_SLOPE := 0.001
+var delta_slope: float
 ## Rare caves in the side of a mountain: in a square of TUNNEL_GRID cells, now and then
 ## (TUNNEL_CHANCE by the caves setting), a gallery TUNNEL_LEN cells long is cut uphill
 ## into a slope, ending in a chamber over bigger caves (see _tunnels).
@@ -319,13 +320,13 @@ const GROTTO_LEVEL := 8.0
 const BANK_SLOPE := 3
 ## A lake keeps this many cells (by the coast distance) from the sea: between them lies
 ## a strip of low shore, so a lake never opens into the shallows deeper than they are.
-const LAKE_SHORE := 16.0
+var lake_shore: float
 ## A swamp's pools and mires keep this many cells (by the distance to water, `near` in
 ## _cover_row) from the water a beach lies along: the beach (32 cells) lies at the
 ## sea's level and a pool a level over it, so a pool reaching the beach was held by a
 ## one-column bank of sand, a rim along the swamp. Kept back, the swamp's own wet ground
 ## rises from the beach in a slope.
-const POOL_SHORE := 40.0
+var pool_shore: float
 ## Volcanic land (landscape 1, biome where: volcanic, see _volcanic): how slow its region
 ## noise is, the side of the grid squares that may each hold one cone, how much further
 ## inside the region a cone's middle must lie, how the cone's slope curves (a power of
@@ -415,7 +416,7 @@ var zone_grid := -1
 ## window_noises (-1 without).
 var n_volcano: FastNoiseLite
 var volcano_grid := -1
-## The noise that frays the edges of the climate biomes (EDGE_FRAY) and its grid in a window, -1 without it.
+## The noise that frays the edges of the climate biomes (edge_fray) and its grid in a window, -1 without it.
 var n_edge: FastNoiseLite
 var edge_grid := -1
 ## The cones of volcanic land by grid square (see _cone_at): [x, z, rise, reach,
@@ -428,68 +429,82 @@ var n_river: FastNoiseLite
 var n_lake: FastNoiseLite
 ## The 2D noises sampled for a window, in the order _layout_row reads them.
 var window_noises: Array
+## The terrain's noises by name: [frequency, octaves] (see _terrain).
+var noise_specs := {}
 
 
 # --- Noises ----------------------------------------------------------------------
 
 
+## Copies the loaded terrain numbers (Terrain.TERRAIN, content/core/data/terrain.yaml as the
+## mods patch it) into the fields of the same names, once, before the noises are made: the
+## world keeps them while a hot reload changes the records.
+func _terrain() -> void:
+	var t: Dictionary = Terrain.TERRAIN
+	for key: String in t:
+		if key.begins_with("noise_"):
+			noise_specs[key.substr(6)] = t[key]
+		elif key != "id" and key != "title" and key in self:
+			set(key, t[key].duplicate() if t[key] is Array else t[key])
+
+
 func _noises() -> void:
-	var size: float = SIZE_SCALE[settings.size]
-	var biomes: float = BIOME_SCALE[settings.biomes]
+	var size: float = size_scale[settings.size]
+	var biomes: float = biome_scale[settings.biomes]
 	var wide: bool = settings.get("landscape", 0) >= 1
 	if wide:
-		biomes *= BIG_BIOMES
-	n_hills = _noise(0, 0.005, 4)
-	n_ridges = _noise(1, 0.009, 3)
-	n_mount = _noise(2, 0.0022 / sqrt(size), 2)
-	n_shape = _noise(3, 0.012, 2)
-	n_cliff = _noise(4, 0.006, 2)
-	n_plateau = _noise(5, 0.0035, 2)
-	n_steep = _noise(6, 0.045, 2)
-	n_soil = _noise(7, 0.025, 2)
-	n_forest = _noise(8, 0.015, 2)
-	n_gully = _noise(9, 0.01, 1)
+		biomes *= big_biomes
+	n_hills = _spec_noise(0, "hills")
+	n_ridges = _spec_noise(1, "ridges")
+	n_mount = _spec_noise(2, "mount", sqrt(size))
+	n_shape = _spec_noise(3, "shape")
+	n_cliff = _spec_noise(4, "cliff")
+	n_plateau = _spec_noise(5, "plateau")
+	n_steep = _spec_noise(6, "steep")
+	n_soil = _spec_noise(7, "soil")
+	n_forest = _spec_noise(8, "forest")
+	n_gully = _spec_noise(9, "gully")
 	n_mouths = _noise(10, 0.02, 1)
-	n_pools = _noise(11, 0.07, 2)
+	n_pools = _spec_noise(11, "pools")
 	# Wider climates keep the old wobble at their edges in further octaves.
-	var fray := BIG_BIOMES_OCTAVES if wide else 0
-	n_temp = _noise(12, 0.0005 / biomes, 1 + fray)
-	n_moist = _noise(13, 0.0008 / biomes, 2 + fray)
+	var fray := big_biomes_octaves if wide else 0
+	n_temp = _spec_noise(12, "temp", biomes, fray)
+	n_moist = _spec_noise(13, "moist", biomes, fray)
 	if wide:
 		_warp(n_temp)
 		_warp(n_moist)
-	n_swamp = _noise(17, 0.006, 2)
-	var longer := RIVER_LONGER if wide else 1.0
-	n_flow = _noise(18, 0.0009 / longer, 2)
-	n_dunes = _noise(19, 0.035, 2)
-	n_roll = _noise(23, 0.003, 2)
-	n_peak = _noise(24, 0.0016, 1)
+	n_swamp = _spec_noise(17, "swamp")
+	var longer := river_longer if wide else 1.0
+	n_flow = _spec_noise(18, "flow", longer)
+	n_dunes = _spec_noise(19, "dunes")
+	n_roll = _spec_noise(23, "roll")
+	n_peak = _spec_noise(24, "peak")
 	n_caves = _noise(14, 0.03, 2)
 	n_hall = _noise(30, 0.014, 2)
 	n_hall2 = _noise(31, 0.017, 2)
 	n_mid = _noise(32, 0.008, 1)
 	n_gallery = _noise(33, 0.009, 1)
 	n_ores = _noise(15, 0.075, 1)
-	n_land = _noise(20, 0.00028 / size, 4)
-	n_river = _noise(21, 0.0018 / longer, 2)
-	n_lake = _noise(22, 0.004 / (LAKES_WIDER if wide else 1.0), 2)
-	n_range = _noise(25, 0.003, 1)
-	n_gorge = _noise(26, 0.005, 2)
-	n_crag = _noise(27, 0.06, 2)
+	n_land = _spec_noise(20, "land", size)
+	n_river = _spec_noise(21, "river", longer)
+	n_lake = _spec_noise(22, "lake", lakes_wider if wide else 1.0)
+	n_range = _spec_noise(25, "range")
+	n_gorge = _spec_noise(26, "gorge")
+	n_crag = _spec_noise(27, "crag")
 	window_noises = [n_hills, n_ridges, n_mount, n_shape, n_cliff, n_plateau, n_steep, n_soil,
 		n_forest, n_gully, n_mouths, n_pools, n_temp, n_moist, n_swamp, n_flow, n_dunes, n_roll, n_peak]
 	if settings.relief >= 1:
 		window_noises.append_array([n_range, n_gorge, n_crag])
 	zone_grid = -1
 	if settings.get("climate", 0) >= 1:
-		n_zone = _noise(28, 0.0005 / biomes / ZONE_SLOWER, 1 + fray)
+		n_zone = _spec_noise(28, "zone", biomes, fray, zone_slower)
 		if wide:
 			_warp(n_zone)
 		zone_grid = window_noises.size()
 		window_noises.append(n_zone)
 	edge_grid = -1
 	if settings.get("edges", 0) >= 1:
-		n_edge = _noise(35, EDGE_FREQ, 2)
+		n_edge = _spec_noise(35, "edge")
 		edge_grid = window_noises.size()
 		window_noises.append(n_edge)
 	volcano_grid = -1
@@ -498,6 +513,19 @@ func _noises() -> void:
 		_warp(n_volcano)
 		volcano_grid = window_noises.size()
 		window_noises.append(n_volcano)
+
+
+## The noise `name` of the terrain (noise_<name>: [frequency, octaves]), its frequency
+## divided by `slower` and then by `slower2` (in that order, as the numbers were written),
+## with `more` octaves.
+func _spec_noise(salt: int, name: String, slower := 1.0, more := 0, slower2 := 1.0) -> FastNoiseLite:
+	var spec: Array = noise_specs[name]
+	var freq: float = spec[0]
+	if slower != 1.0:
+		freq /= slower
+	if slower2 != 1.0:
+		freq /= slower2
+	return _noise(salt, freq, int(spec[1]) + more)
 
 
 func _noise(salt: int, freq: float, octaves: int) -> FastNoiseLite:
@@ -519,16 +547,16 @@ func _coast_level() -> float:
 		for j in 32:
 			values.append(n_land.get_noise_2d((i - 16) * spread * 0.37, (j - 16) * spread * 0.41))
 	values.sort()
-	return values[int(values.size() * WATER_SHARE[settings.water])]
+	return values[int(values.size() * water_share[settings.water])]
 
 
-## Bends the field of noise `n` by WARP cells, so the edges of what it lays out wind
+## Bends the field of noise `n` by warp cells, so the edges of what it lays out wind
 ## (landscape 1's climates: lines of a slow noise run straight for hundreds of cells).
-static func _warp(n: FastNoiseLite) -> void:
+func _warp(n: FastNoiseLite) -> void:
 	n.domain_warp_enabled = true
 	n.domain_warp_type = FastNoiseLite.DOMAIN_WARP_SIMPLEX
-	n.domain_warp_amplitude = WARP
-	n.domain_warp_frequency = WARP_FREQ
+	n.domain_warp_amplitude = warp
+	n.domain_warp_frequency = warp_freq
 	n.domain_warp_fractal_type = FastNoiseLite.DOMAIN_WARP_FRACTAL_PROGRESSIVE
 	n.domain_warp_fractal_octaves = 3
 

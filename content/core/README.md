@@ -19,6 +19,7 @@ content/core/
                          fields (the full list: SCHEMAS.items in src/shared/content/content_schema.gd)
   data/creatures.yaml    the human (the player)
   data/starts.yaml       the start of a new world: the skills of the hands, the bag, the camp at the spawn point
+  data/terrain.yaml      the world generator's numbers: noises, mountains, rivers, lakes, shores, climate (a mod patches them)
   data/eras.yaml         the seven eras of progress 0–6: foraging, primitive, bone and leather, bronze, alloy, iron, steel
   data/skills.yaml       the character's twelve skills (decision 164 and later): gathering, chopping, digging, crafting,
                          building, cooking, hunting, fishing, swimming, farming, hardiness, strength

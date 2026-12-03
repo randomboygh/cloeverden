@@ -58,9 +58,9 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 	var swamp_t := _byte(0.35)
 	var mire_reach := 36
 	var mire_t := _byte(-0.2)
-	var river_from: float = RIVER_FROM[settings.rivers]
+	var river_from: float = rivers_from[settings.rivers]
 	var wide: bool = settings.get("landscape", 0) >= 1
-	var wet_fade := WET_FADE_WIDE if wide else 0.04
+	var wet_fade := wet_fade_wide if wide else 0.04
 	# Volcanic land: its region noise, the level over which it lies and the soil noise's
 	# level under which a hot spring lies.
 	var volcanic_rec := Biomes.of(Biomes.VOLCANIC) if volcano_grid >= 0 else {}
@@ -72,9 +72,9 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 	var edge: PackedByteArray = grids[edge_grid] if edge_grid >= 0 else PackedByteArray()
 	# With grounds 1: moss, clay by fresh water, stone on steep wooded mountainsides.
 	var grounds_on: bool = settings.get("grounds", 0) >= 1
-	var clay_soil_t := _byte(CLAY_SOIL)
-	var scree_t := _byte(STEEP_STONE)
-	var rock_t := _byte(STEEP_ROCK)
+	var clay_soil_t := _byte(clay_soil)
+	var scree_t := _byte(steep_stone)
+	var rock_t := _byte(steep_rock)
 	for lx in w:
 		var j := lz * w + lx
 		var height: int = heights[j]
@@ -97,18 +97,18 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 		# water (a dry bed does not), from its bank.
 		var fresh := INF
 		if kind == PLAIN and height <= sea + 8:
-			fresh = -minf(lake[j], coast[j] - LAKE_SHORE)
-		if flows > OASIS_FLOW:
+			fresh = -minf(lake[j], coast[j] - lake_shore)
+		if flows > oasis_flow:
 			fresh = minf(fresh, river[j] - 2.0)
 		var wet := clampi(int(near / 16.0), 0, 15)
 		# Climate: warmth from the slow noise, colder up the hills; wetter near water.
 		var warmth := clampf(0.5 + (temp[j] / 255.0 - 0.5) * 1.6, 0.0, 1.0)
 		var t := warmth - (height - sea) * cooling
 		# The snow of the heights lies where the land is cold enough, none where it is
-		# as warm as a desert (see Chunk.frost), thinning out over SNOWLESS_FADE.
-		lay.frost[j] = 255 - int(smoothstep(Biomes.SNOWLESS_FROM, Biomes.SNOWLESS_FROM + SNOWLESS_FADE, warmth) * 255.0)
+		# as warm as a desert (see Chunk.frost), thinning out over snowless_fade.
+		lay.frost[j] = 255 - int(smoothstep(Biomes.SNOWLESS_FROM, Biomes.SNOWLESS_FROM + snowless_fade, warmth) * 255.0)
 		var m := (moist[j] / 255.0) * 0.6 + 0.4 - mini(wet, 5) * wet_fade
-		# Ravines: narrow winding cuts along a noise's zero line, RAVINE_DEPTH cells
+		# Ravines: narrow winding cuts along a noise's zero line, ravine_depth cells
 		# deep, through the dry hot lowland and the rolling hills only (see _ravine).
 		# They grow shallow towards where the land is no longer rough or dry or lies
 		# near water or the sea, a level a cell at most, so a ravine ends in a slope.
@@ -122,7 +122,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 		var rocky := (height > sea + 12 and cut != CANYON_FLOOR and cut != MESA) or (kind == CLIFFS and height >= sea) \
 			or cut == TOR
 		if kind == MOUNTAIN:
-			rocky = height >= sea + ROCK_LINE + (shape[j] - 128) / 48
+			rocky = height >= sea + rock_line + (shape[j] - 128) / 48
 		var climate := false
 		var x: int = x0 + lx * lay.step
 		var volcanic := not watery and (cut == CONE or cut == CRATER
@@ -205,7 +205,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 			var low := height <= sea + 1
 			height = maxi(height, sea + 1 + int(soil[j] > _byte(0.4))) if low else height
 			var p := pools[j]
-			if low and near >= POOL_SHORE and (p > pool_t or (p > pool_t - mire_reach and soil[j] > mire_t)):
+			if low and near >= pool_shore and (p > pool_t or (p > pool_t - mire_reach and soil[j] > mire_t)):
 				# Pools, and mires along part of their shores and in hollows of their
 				# own, all at one level, so the murky water of a pool runs into the
 				# murkier, shallow water of a mire with no step.
@@ -224,8 +224,8 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 			# moisture, with its ground (sand in dunes, stone and clay showing through).
 			climate = true
 			# With edges 1 the biome is picked by a warmth and a moisture stirred a little, so two
-			# biomes meet in a band of patches, not on a line (EDGE_FRAY).
-			var fray := (edge[j] / 127.5 - 1.0) * EDGE_FRAY if edge_grid >= 0 else 0.0
+			# biomes meet in a band of patches, not on a line (edge_fray).
+			var fray := (edge[j] / 127.5 - 1.0) * edge_fray if edge_grid >= 0 else 0.0
 			b = Biomes.pick(t + fray, m - fray)
 			if b == Biomes.NONE:
 				b = Biomes.pick(t, m)
@@ -241,13 +241,13 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 				if rec.dunes > 0.0 and kind == PLAIN and not sheer:
 					height += int(dunes[j] / 255.0 * rec.dunes)
 		# Some mountains are wooded between the foot and the rock, whatever grows below.
-		if kind == MOUNTAIN and wt < 0 and climate and height >= sea + MOUNT_WOODS and forest[j] > _byte(-0.15):
+		if kind == MOUNTAIN and wt < 0 and climate and height >= sea + mount_woods and forest[j] > _byte(-0.15):
 			f |= WOODS
 			top = Mat.GRASS
 			if grounds_on and not sheer:
 				# Stone shows through the steepest of a wooded mountainside, scree round it.
 				top = Mat.STONE if steep[j] >= rock_t else (scree if steep[j] >= scree_t else top)
-		elif kind == MOUNTAIN and wt < 0 and climate and zoned and Biomes.ALPINE >= 0 and height >= sea + ROCK_LINE - ALPINE_BELOW \
+		elif kind == MOUNTAIN and wt < 0 and climate and zoned and Biomes.ALPINE >= 0 and height >= sea + rock_line - alpine_below \
 				and _in_window(Biomes.ALPINE, t, m):
 			# With climate 1 the open upper slopes are an alpine meadow (in new worlds
 			# with stone and scree showing through).
@@ -283,10 +283,10 @@ static func fresh_reach(lake_d: float, river_d: float, flows: float) -> float:
 
 
 ## With grounds 1, the grass `top` of climate biome `b` at column x, z: clay (the bank's ground) within
-## CLAY_REACH (+ up to CLAY_FRAY by chance) of fresh water where the soil noise `soil` is over
+## clay_reach (+ up to clay_fray by chance) of fresh water where the soil noise `soil` is over
 ## `clay_t`, the biome's moss where it is over its `moss_above`, else grass.
 func _ground_of(b: int, top: int, soil: int, reach: float, x: int, z: int, clay_t: int) -> int:
-	if bank >= 0 and soil > clay_t and reach < CLAY_REACH + _chance(x, z, 46) * CLAY_FRAY:
+	if bank >= 0 and soil > clay_t and reach < clay_reach + _chance(x, z, 46) * clay_fray:
 		return bank
 	var moss := Biomes.moss_as(b)
 	if moss >= 0 and soil > _byte(Biomes.of(b).moss_above):
@@ -309,15 +309,15 @@ func _patches(b: int, top: int, soil: int) -> int:
 
 
 ## How deep a ravine cuts column x, z, 0 outside one. Its floor runs along the zero
-## line of the gully noise, RAVINE_FLOOR cells either way of it; the wall on the
+## line of the gully noise, ravine_floor cells either way of it; the wall on the
 ## noise's low side is sheer, the one on its high side goes up in terraces of a level
-## (RAVINE_TERRACES), so whoever falls in walks out (the slopes round them off). The distance
+## (ravine_terraces), so whoever falls in walks out (the slopes round them off). The distance
 ## to the line in cells is the noise over the length of its slope.
 func _ravine(x: int, z: int) -> int:
 	var across := _across(n_gully, x, z)
-	if across <= -RAVINE_FLOOR:
+	if across <= -ravine_floor:
 		return 0
-	return clampi(RAVINE_DEPTH - floori((across - RAVINE_FLOOR) * RAVINE_TERRACES), 0, RAVINE_DEPTH)
+	return clampi(ravine_depth - floori((across - ravine_floor) * ravine_terraces), 0, ravine_depth)
 
 
 ## The biome byte of a relief biome the loaded bundles may not give (-1): NONE then.

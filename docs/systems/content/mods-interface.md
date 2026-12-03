@@ -21,7 +21,8 @@ Part of [Mods, bundles and registries (code)](../content.md). The set of bundles
   `crafting.gd`, `trees.gd`, `bushes.gd`, `plants.gd`, `biomes.gd`, `ai_rules.gd`, `starts.gd` (the start of a
   new world: `Starts.START` — the hands' abilities, the bag, the camp; `check`), `eras.gd` (the eras in order:
   `Eras.ERAS`, `rank`, `title`, `check` — two eras of one order), `skills.gd` (skills: `Skills.ALL` in order,
-  `of_role`, `need`, `level_at`, `progress`); `tools.gd` — the tools' rules over `Items` and `Mat` (with no kind
+  `of_role`, `need`, `level_at`, `progress`), `terrain.gd` (the generator's numbers: `Terrain.TERRAIN`,
+  every field filled, `check`); `tools.gd` — the tools' rules over `Items` and `Mat` (with no kind
   of data of its own; the hands `HAND` it collects from the fields `hand_*` of the start in `refresh`): what is
   got with what (`can_dig`, `can_chop`, `can_dig_out`, `can_knock`, `can_gather`, `mows`), work in the world
   of the nine classes `WORLD_KINDS` (with the rod `rod`, the hoe `hoe`, the sickle `sickle`, the can `can`)
