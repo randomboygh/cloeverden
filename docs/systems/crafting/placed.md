@@ -13,10 +13,12 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `placed.gd` (doors, signs, crosses, beds, seats).
 - The index (`placed_store.gd`, GAME-2): the north-west cell → its things (`at`, `light_at`), the chunk of
   `INDEX_CHUNK` cells → its things (`near(lo, hi)`: those whose square may cover the columns, by `widest`), and
-  the lists `fires`, `beds`, `seated`; kept by `put`, `put_light` and `_forget`, built anew in
-  `read_footprints`. The rules asked every tick (`burning`, `seat_near`, `bed_under`, `nearest_bed`,
-  `stations_near`, `_shut_door_on`, `_in_open_door`, `Warmth.fire_heat`) look only at those, not over every
-  thing of the world; `things` keeps its order. A thing is never moved in place (a move is a remove and a
+  the lists `fires`, `beds`, `seated`, `stores`, `catchers`, `snows`, `traps` (in the order of `things`), and
+  for fires, beds, seats and traps their own chunks (`_role_chunks`, `near_role`, `role_round`: the per-frame
+  looks round a body go over the few near it, audit GAME-103); kept by `put`, `put_light` and `_forget`, built
+  anew in `read_footprints`. The rules asked every tick (`burning`, `seat_near`, `bed_under`, `nearest_bed`,
+  `stations_near`, `_shut_door_on`, `_in_open_door`, `Warmth.fire_heat`, the traps' step, `Decay._wear_things`,
+  `Character.find_respawns`) look only at those, not over every thing of the world; `things` keeps its order. A thing is never moved in place (a move is a remove and a
   `put`), so the index needs no other hook; `tests/unit/placed_index_test.gd` compares it with a look over all.
 - `src/shared/game/placed.gd` — things on cells by the item's class `prop` and its flags (below):
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the
@@ -84,8 +86,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   under the window's buttons the page's log of keys (`KEYS_LOG`: who has the focus, keys, input).
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
-  flame with light (`Effects.add_lamp`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, the flames
-  farther than `LAMP_FLAME_REACH` do not burn).
+  flame with light (`Effects.add_lamp`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in
+  one pass with each lamp's distance once, `_near_lamps`, audit REND-102; the flames farther than
+  `LAMP_FLAME_REACH` do not burn; the lamps' shadow opacity is written only when it changes, `lamp_opacity`).
 - `src/client/ui/craft_panel.gd`, `inventory_window.gd` — the «Craft» tab (what it spends and what it holds
   in the bag, the station, tools with wear, time, by-product) and the bag window. What they ask of the rules
   (start, cancel, pause, repair, take/put out/destroy a station, the bag and chests) goes by requests

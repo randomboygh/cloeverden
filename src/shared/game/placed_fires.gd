@@ -66,14 +66,14 @@ func burns(p: Vector3) -> bool:
 ## without burning.
 func burning(p: Vector3) -> Dictionary:
 	var c := p / CELL
-	for e: Dictionary in fires:
+	var reach_x := FLAMES_HALF + Body.HALF_WIDTH + SINGE
+	var reach_z := FLAMES_HALF + Body.HALF_DEPTH + SINGE
+	for e: Dictionary in role_round("fires", c, maxf(reach_x, reach_z) + 1.0):
 		if not e.lit or is_hearth(e):
 			continue
 		var at: Vector3i = e.cell
 		if c.y < at.y - Body.HEIGHT or c.y > at.y + 1.0 + SINGE:
 			continue
-		var reach_x := FLAMES_HALF + Body.HALF_WIDTH + SINGE
-		var reach_z := FLAMES_HALF + Body.HALF_DEPTH + SINGE
 		if absf(c.x - (at.x + 1.0)) <= reach_x and absf(c.z - (at.z + 1.0)) <= reach_z:
 			return e
 	return {}

@@ -246,9 +246,8 @@ func step_traps(seconds: float) -> void:
 		return
 	_trap_wait = TRAP_EVERY
 	var traps := {}
-	for e: Dictionary in wildlife.placed.things:
-		if e.items != null and float(Items.get_item(e.item).get("trap", 0.0)) > 0.0:
-			traps[e.cell] = e
+	for e: Dictionary in wildlife.placed.traps:
+		traps[e.cell] = e
 	for cell in _lured.keys():
 		var lure: Dictionary = _lured[cell]
 		var a = lure.a

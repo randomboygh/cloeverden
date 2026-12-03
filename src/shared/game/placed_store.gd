@@ -77,6 +77,13 @@ var seated: Array = []
 var stores: Array = []
 var catchers: Array = []
 var snows: Array = []
+## The traps set down (an item's `trap`), which the traps' step goes over (2026-12-03
+## audit GAME-109).
+var traps: Array = []
+## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
+## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
+## burning) go over the few near it and not over every one of the world (audit GAME-103).
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
@@ -667,6 +674,32 @@ func near(lo: Vector2i, hi: Vector2i) -> Array:
 	return out
 
 
+## The things of `role` ("fires", "beds", "seated", "traps") whose north-west cell lies
+## from `widest` cells west and north of `lo` to `hi` (as near, by the role's own chunks).
+func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
+	var chunks: Dictionary = _role_chunks[role]
+	var out := []
+	if chunks.is_empty():
+		return out
+	var from := Vector2i(lo.x - widest + 1, lo.y - widest + 1)
+	var c0 := _chunk_of(from.x, from.y)
+	var c1 := _chunk_of(hi.x, hi.y)
+	for cz in range(c0.y, c1.y + 1):
+		for cx in range(c0.x, c1.x + 1):
+			for e: Dictionary in chunks.get(Vector2i(cx, cz), []):
+				var at: Vector3i = e.cell
+				if at.x >= from.x and at.x <= hi.x and at.z >= from.y and at.z <= hi.y:
+					out.append(e)
+	return out
+
+
+## The things of `role` (see near_role) round world point `c` in cells: their north-west
+## cell within `reach` cells of it (and a thing's square more west and north).
+func role_round(role: String, c: Vector3, reach: float) -> Array:
+	return near_role(role, Vector2i(floori(c.x - reach) - 1, floori(c.z - reach) - 1),
+		Vector2i(ceili(c.x + reach), ceili(c.z + reach)))
+
+
 ## The chunk of the index (INDEX_CHUNK cells a side) cell column `x`, `z` is in.
 static func _chunk_of(x: int, z: int) -> Vector2i:
 	return Vector2i(floori(x / float(INDEX_CHUNK)), floori(z / float(INDEX_CHUNK)))
@@ -678,13 +711,20 @@ func _index(e: Dictionary) -> void:
 		_add_to(_light_cells, e.cell, e)
 		return
 	_add_to(_at, e.cell, e)
-	_add_to(_chunks, _chunk_of(e.cell.x, e.cell.z), e)
+	var chunk := _chunk_of(e.cell.x, e.cell.z)
+	_add_to(_chunks, chunk, e)
 	if is_fire(e):
 		fires.append(e)
+		_add_to(_role_chunks.fires, chunk, e)
 	if is_bed(e):
 		beds.append(e)
+		_add_to(_role_chunks.beds, chunk, e)
 	if is_seat(e):
 		seated.append(e)
+		_add_to(_role_chunks.seated, chunk, e)
+	if e.items != null and float(Items.get_item(e.item).get("trap", 0.0)) > 0.0:
+		traps.append(e)
+		_add_to(_role_chunks.traps, chunk, e)
 	if e.items != null:
 		stores.append(e)
 	if is_catcher(e):
@@ -699,9 +739,13 @@ func _unindex(e: Dictionary) -> void:
 		_take_from(_light_cells, e.cell, e)
 		return
 	_take_from(_at, e.cell, e)
-	_take_from(_chunks, _chunk_of(e.cell.x, e.cell.z), e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows]:
+	var chunk := _chunk_of(e.cell.x, e.cell.z)
+	_take_from(_chunks, chunk, e)
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps]:
 		_drop(list, e)
+	for role: String in _role_chunks:
+		if _role_chunks[role].has(chunk):
+			_take_from(_role_chunks[role], chunk, e)
 
 
 ## Builds the index anew from `things` and `lights` (the items read anew may be fires,
@@ -716,6 +760,8 @@ func _reindex() -> void:
 	stores = []
 	catchers = []
 	snows = []
+	traps = []
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 

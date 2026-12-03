@@ -58,6 +58,15 @@ var _heat_texture: ImageTexture
 ## OmniLight3D, "flame": CPUParticles3D, "at": Vector3}. Only the LAMP_LIGHTS nearest the
 ## view light the world, the rest show their flame alone (a field of torches on a phone).
 var lamps: Array = []
+## The shadow opacity the lamps' lights have now (Effects sets it on a change, not every
+## frame: audit REND-102).
+var lamp_opacity := 1.0
+## The last look for the nearest lamps (_near_lamps): the frame, the point, the lamps and
+## each lamp's squared distance on the screen plane, in the order of `lamps`.
+var _near_frame := -1
+var _near_view := Vector2.INF
+var _near: Array = []
+var _lamp_d2 := PackedFloat32Array()
 ## The fire shadows setting: the nearest fire or the torch casts shadows (see
 ## SHADOW_FIRE_REACH).
 var shadows := true
@@ -258,10 +267,12 @@ func add_lamp(at: Vector3, reach: float, placed := {}) -> Dictionary:
 	light.omni_attenuation = 0.0
 	light.light_energy = 0.0
 	light.visible = false
+	light.shadow_opacity = lamp_opacity
 	add_child(light)
 	anchor(light, at)
 	var rec := {"light": light, "flame": flame, "at": at, "placed": placed, "reach": reach}
 	lamps.append(rec)
+	_near_frame = -1
 	return rec
 
 
@@ -278,6 +289,7 @@ func remove_lamp(rec: Dictionary) -> void:
 	rec.flame.queue_free()
 	rec.light.queue_free()
 	lamps.erase(rec)
+	_near_frame = -1
 
 
 ## The LAMP_LIGHTS lights set down nearest the screen-plane point `view` light the world,
@@ -288,10 +300,12 @@ func _light_lamps(view: Vector2, sky) -> void:
 	if lamps.is_empty():
 		return
 	var near := _near_lamps(view)
-	for rec: Dictionary in lamps:
+	var reach2 := LAMP_FLAME_REACH * LAMP_FLAME_REACH
+	for i in lamps.size():
+		var rec: Dictionary = lamps[i]
 		var on: bool = near.has(rec)
 		var flame: CPUParticles3D = rec.flame
-		var burns := PixelView.screen_plane(rec.at).distance_to(view) < LAMP_FLAME_REACH
+		var burns := _lamp_d2[i] < reach2
 		if flame.emitting != burns:
 			flame.emitting = burns
 		var light: OmniLight3D = rec.light
@@ -312,13 +326,33 @@ func _light_lamps(view: Vector2, sky) -> void:
 
 ## The lights set down that light the world now: the LAMP_LIGHTS nearest the screen-plane
 ## point `view` (see _light_lamps).
+## One pass, each lamp's distance once, the few nearest kept in order (not a sort of every
+## lamp with two screen_plane calls a comparison: audit REND-102); the same frame and point
+## give the last answer.
 func _near_lamps(view: Vector2) -> Array:
-	if lamps.size() <= LAMP_LIGHTS:
-		return lamps
-	var near: Array = lamps.duplicate()
-	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return PixelView.screen_plane(a.at).distance_squared_to(view) < PixelView.screen_plane(b.at).distance_squared_to(view))
-	return near.slice(0, LAMP_LIGHTS)
+	var frame := Engine.get_process_frames()
+	if frame == _near_frame and view == _near_view:
+		return _near
+	_near_frame = frame
+	_near_view = view
+	_lamp_d2.resize(lamps.size())
+	var best: Array = []
+	var best_d := PackedFloat32Array()
+	for i in lamps.size():
+		var d := PixelView.screen_plane(lamps[i].at).distance_squared_to(view)
+		_lamp_d2[i] = d
+		if best.size() == LAMP_LIGHTS and d >= best_d[LAMP_LIGHTS - 1]:
+			continue
+		var at := best.size()
+		while at > 0 and d < best_d[at - 1]:
+			at -= 1
+		best.insert(at, lamps[i])
+		best_d.insert(at, d)
+		if best.size() > LAMP_LIGHTS:
+			best.resize(LAMP_LIGHTS)
+			best_d.resize(LAMP_LIGHTS)
+	_near = best
+	return best
 
 
 ## Puts out campfire `rec` (see add_campfire): the flames, smoke and light go, its warmth

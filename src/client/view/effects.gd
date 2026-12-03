@@ -265,8 +265,10 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	for f in fires:
 		f.light.shadow_opacity = opacity
 	# The lights set down: their real shadow (pick_shadow_fires) and the drawn ones (FireShadows).
-	for rec: Dictionary in lamps:
-		rec.light.shadow_opacity = opacity
+	if opacity != lamp_opacity:
+		lamp_opacity = opacity
+		for rec: Dictionary in lamps:
+			rec.light.shadow_opacity = opacity
 	flicker_clock += delta
 	if flicker_clock > 0.09:
 		flicker_clock = 0.0

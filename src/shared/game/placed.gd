@@ -288,7 +288,7 @@ func _renew(e: Dictionary, turn: int, text: String) -> void:
 ## the bed's square of cells, no higher than a level above them.
 func bed_under(p: Vector3) -> Dictionary:
 	var c := p / CELL
-	for e: Dictionary in beds:
+	for e: Dictionary in role_round("beds", c, 0.0):
 		var at: Vector3i = e.cell
 		var n := size_of(e.item)
 		if c.x >= at.x and c.x < at.x + n and c.z >= at.z and c.z < at.z + n \
@@ -304,7 +304,7 @@ func nearest_bed(p: Vector3, reach: float, who = null) -> Dictionary:
 	var c := p / CELL
 	var best := {}
 	var best_d := reach
-	for e: Dictionary in beds:
+	for e: Dictionary in role_round("beds", c, reach):
 		if absf(float(e.cell.y) - c.y) > 1.0 + SINGE:
 			continue
 		var half := size_of(e.item) * 0.5
@@ -391,7 +391,7 @@ func seat_near(p: Vector3) -> float:
 	if seats.is_empty():
 		return best
 	var c := p / CELL
-	for e: Dictionary in seated:
+	for e: Dictionary in role_round("seated", c, SEAT_REACH):
 		var seat: float = seats.get(e.item, 1.0)
 		if seat <= best or absf(float(e.cell.y) - c.y) > 1.0:
 			continue

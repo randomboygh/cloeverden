@@ -368,11 +368,16 @@ static func _grave(d: Array) -> Dictionary:
 ## and the sea takes back what a storm washed up (wash_up).
 func expire_sacks(now: float, players: Array) -> Array:
 	var out := []
-	for key: Vector2i in world.drops.keys():
-		var list: Array = world.drops[key]
+	# Only the chunks that hold such things (WorldData.timed), not every thing lying (audit SIM-102).
+	for key: Vector2i in world.timed.keys():
+		var list: Array = world.drops.get(key, [])
 		var gone := false
+		var left := false
 		for i in range(list.size() - 1, -1, -1):
 			var d: Array = list[i]
+			if d.size() > 4 and (d[4] is float or d[4] is int) and d[4] > now:
+				left = true
+				continue
 			if d[0] == Items.SACK and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
 				world.take_drop(key, i)
 				for who in players:
@@ -384,6 +389,8 @@ func expire_sacks(now: float, players: Array) -> Array:
 				# storm washed up (wash_up).
 				world.take_drop(key, i)
 				gone = true
+		if not left:
+			world.timed.erase(key)
 		if gone:
 			drops_changed.emit(key)
 	return out

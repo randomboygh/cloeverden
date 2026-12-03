@@ -62,6 +62,7 @@ class WindSky:
 func run() -> void:
 	_test_fire_shadows_blank()
 	_test_shadow_lights()
+	_test_near_lamps()
 	_test_glow_lights()
 	_test_window_glow()
 	_test_two_faced_and_cut()
@@ -141,6 +142,35 @@ func _test_shadow_lights() -> void:
 	_check(not fire.light.shadow_enabled and not lamp.light.shadow_enabled and not e.fire_shadowing,
 		"and none by day")
 	fire.light.free()
+	e.free()
+
+
+## The lamps that light the world are the LAMP_LIGHTS nearest the view, nearest first, as
+## a sort of every lamp gives them, picked in one pass (2026-12-03 audit REND-102); a lamp
+## added or taken out is in the next answer.
+func _test_near_lamps() -> void:
+	var e = Effects.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 102
+	for i in 16:
+		e.add_lamp(Vector3(rng.randf_range(-30.0, 30.0), 0.5, rng.randf_range(-30.0, 30.0)), 4.0)
+	var bad := []
+	for i in 20:
+		var view := Vector2(rng.randf_range(-20.0, 20.0), rng.randf_range(-20.0, 20.0))
+		var sorted: Array = e.lamps.duplicate()
+		sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return PixelView.screen_plane(a.at).distance_squared_to(view) < PixelView.screen_plane(b.at).distance_squared_to(view))
+		if e._near_lamps(view) != sorted.slice(0, Effects.LAMP_LIGHTS):
+			bad.append(view)
+	_check(bad.is_empty(), "the nearest lamps are those a sort of all of them gives: %s" % [bad])
+	var spot := Vector3(55.0, 0.5, 55.0)
+	var view := PixelView.screen_plane(spot)
+	e._near_lamps(view)
+	var here: Dictionary = e.add_lamp(spot, 4.0)
+	var near: Array = e._near_lamps(view)
+	_check(near.has(here), "a lamp set down at the view lights at once")
+	e.remove_lamp(here)
+	_check(not e._near_lamps(view).has(here), "and one taken out no more")
 	e.free()
 
 

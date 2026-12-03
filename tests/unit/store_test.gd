@@ -296,13 +296,15 @@ func _test_nature_layer() -> void:
 		same = same and d[0] == had[i][0] and d[1].is_equal_approx(had[i][1]) and d[3] == had[i][3] \
 			and is_equal_approx(d[4], had[i][4])
 	_check(same and not b.world.chunks[key].edited, "and onto that world's chunk when it is made")
+	_check(b.world.timed.has(key), "where it comes back, its chunk is among those whose things go in their time (SIM-102)")
 	var lights := w.lights_to_list(gone_by)
 	var left := 0
 	for e: Dictionary in lights:
 		left += e.get("drops", []).size()
 	_check(left == 0, "a thing whose day is past is not saved")
-	_check(s.actions.expire_sacks(gone_by, []).is_empty() and w.drops.is_empty(),
-		"and is gone from the ground after its lies_days")
+	_check(w.timed.has(key), "a chunk with things that go in their time is looked at by the sack step")
+	_check(s.actions.expire_sacks(gone_by, []).is_empty() and w.drops.is_empty() and w.timed.is_empty(),
+		"and is gone from the ground after its lies_days, its chunk no longer looked at")
 	w.spring += 1
 	_check(w.lights_to_list(gone_by).is_empty() and w.nature.is_empty(),
 		"a spring later the records are not saved either, and the layer is empty")
