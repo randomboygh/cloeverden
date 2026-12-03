@@ -52,9 +52,12 @@ func _test_clock() -> void:
 	_check(is_equal_approx(clock.snow, 0.4), "in winter snow lies only while it falls and stays between snowfalls")
 	clock.season = 1
 	clock.set_weather(Clock.CLEAR)
+	clock.snow = 1.0
+	clock.step(Clock.DAY_LENGTH / 8.0)
+	_check(clock.snow > 0.8 and w.water_frozen, "out of winter snow melts by the game's days, not at once (2026-12-03 audit SIM-108)")
 	for i in 60:
-		clock.step(1.0)
-	_check(clock.snow == 0.0 and not w.water_frozen, "and melts in summer")
+		clock.step(Clock.DAY_LENGTH / 50.0)
+	_check(clock.snow == 0.0 and not w.water_frozen, "and melts in summer within a day or so")
 	clock.season = 1
 	clock.season_clock = Clock.DAYS_PER_SEASON * 0.5
 	var summer := [clock.sunrise(), clock.sunset()]
@@ -320,6 +323,14 @@ func _test_storm_fells() -> void:
 	t.add_claim(1, {"cell": Vector3i(old[1].x, 2, old[1].y)}, "Аня")
 	actions.territory = t
 	var storms := Storms.new(w, clock, actions)
+	# Not into a thing set down where it would lie (2026-12-03 audit SIM-106).
+	var spot: Variant = Felling.fallen_spot(w, old[0], clock.wind_dir(), 2, Trees.SPECIES[sp])
+	var placed := _placed(w)
+	var chest: Dictionary = placed.put("tools:chest", spot) if spot is Vector3i else {}
+	_check(spot is Vector3i and Felling.fallen_spot(w, old[0], clock.wind_dir(), 2, Trees.SPECIES[sp]) != spot,
+		"a fallen trunk does not lie in a chest: %s" % [spot])
+	if not chest.is_empty():
+		placed.fall_apart(chest)
 	storms._blow_down(old[0], clock.wind_dir())
 	_check(Growth.standing_look(w, old[0]) < 0 and Growth.stump_look(w, old[0]) >= 0, "a storm fells an old tree, its stump left")
 	var piece := Vector2i(-1, -1)

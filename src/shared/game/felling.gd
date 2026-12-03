@@ -119,14 +119,15 @@ static func fallen_spot(w, col: Vector2i, dir: Vector2, y: int, s: Dictionary) -
 
 
 ## Whether a trunk lying from column `c` along `way` for `reach` cells, its log at level `y`,
-## has level ground under it and air over it all the way.
+## has level ground under it and air over it all the way, no thing set down in its way
+## (2026-12-03 audit SIM-106: a storm's log lay in a chest).
 static func _lies_free(w, c: Vector2i, way: Vector2, y: int, reach: float) -> bool:
 	var at := Vector2(c.x + 0.5, c.y + 0.5)
 	for i in ceili(reach) + 1:
 		var p := at + way * minf(float(i), reach)
 		var x := floori(p.x)
 		var z := floori(p.y)
-		if w.get_cell(x, y, z) != Mat.AIR or not Mat.is_solid(w.get_cell(x, y - 1, z)) \
+		if w.get_cell(x, y, z) != Mat.AIR or w.blocker_top(x, y, z) > 0.0 or not Mat.is_solid(w.get_cell(x, y - 1, z)) \
 				or w.get_cell(x, y - 1, z) == Mat.LOG:
 			return false
 	return true

@@ -37,6 +37,13 @@ const WORK_AHEAD := 2.0
 ## player's undo (`history`, PlanHistory).
 const RECORDED := [Protocol.PLAN, Protocol.PLAN_TURN, Protocol.PLAN_CLEAR, Protocol.PLAN_THING,
 	Protocol.PLAN_THING_MOVE, Protocol.PLAN_THING_TAKE]
+## The requests a dead player may make (2026-12-03 audit GAME-101): coming back, the
+## fight's end, talk, teams, land and the switches; anything else (digging, picking up
+## their own sack, striking) is refused while `who.is_dead()`.
+const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Protocol.CHAT, Protocol.TEAM_INVITE,
+	Protocol.TEAM_ACCEPT, Protocol.TEAM_DECLINE, Protocol.TEAM_LEAVE, Protocol.TEAM_KICK, Protocol.TEAM_NAME,
+	Protocol.TEAM_CHAT, Protocol.LAND_PAINT, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.AI_DEBUG,
+	Protocol.CHEATS, Protocol.MOD_PUT, Protocol.SORT, Protocol.CRAFT_PAUSE]
 ## The seconds a paced request that tells no swing costs (one set down, one sown).
 const WORK_STEP := 0.25
 ## Seconds between two mods put on the server by one player (Protocol.MOD_PUT): each is

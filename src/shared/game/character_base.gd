@@ -70,6 +70,9 @@ const QUIET_PACE := 0.5
 const QUIET_SETTLE := 0.4
 
 signal state_changed
+## Health is gone, before the bag is emptied into the sack (Character.die): what is the
+## character's elsewhere (the craft queue's materials, Workshop) comes back into the bag.
+signal dying
 
 ## The world the character lives in, its clock (Clock), its body (Body) and the
 ## things placed in it (Placed: its fires burn), set by the owner as they come.

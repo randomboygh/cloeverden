@@ -299,8 +299,8 @@ func bed_under(p: Vector3) -> Dictionary:
 
 ## The bed nearest to a body with its feet at `p` (world units) whose middle is within
 ## `reach` cells of it across the ground and that stands on its level or one above or
-## below, {} for none.
-func nearest_bed(p: Vector3, reach: float) -> Dictionary:
+## below, {} for none. With `who`, only a bed it may reach (see reaches).
+func nearest_bed(p: Vector3, reach: float, who = null) -> Dictionary:
 	var c := p / CELL
 	var best := {}
 	var best_d := reach
@@ -309,10 +309,42 @@ func nearest_bed(p: Vector3, reach: float) -> Dictionary:
 			continue
 		var half := size_of(e.item) * 0.5
 		var d := Vector2(e.cell.x + half - c.x, e.cell.z + half - c.z).length()
-		if d <= best_d:
+		if d <= best_d and (who == null or reaches(who, p, e, lying_spot(e))):
 			best_d = d
 			best = e
 	return best
+
+
+## Whether `who` standing at `from` (world units) may be put on thing `e` at `to` (a bed
+## lain in, a seat sat on): the land of `e` lets it open the doors there, and no wall
+## stands between: no solid cell, nor a thing set down as high as half a cell, at chest
+## height along the straight line (the thing itself and the cell stood in aside). Else
+## the bed or the seat would carry the body through walls into a shut house
+## (2026-12-03 audit GAME-102).
+func reaches(who, from: Vector3, e: Dictionary, to: Vector3) -> bool:
+	if territory != null:
+		var id: Variant = who.get("id")
+		if not territory.allowed(territory.claim_at(e.cell), id if id is int else 0, "doors"):
+			return false
+	if world == null:
+		return true
+	var a := from / CELL
+	var b := to / CELL
+	var n := size_of(e.item)
+	var start := Vector3i(floori(a.x), 0, floori(a.z))
+	var steps := maxi(1, ceili(Vector2(b.x - a.x, b.z - a.z).length() * 3.0))
+	for i in steps + 1:
+		var q := a.lerp(b, float(i) / steps)
+		var x := floori(q.x)
+		var z := floori(q.z)
+		if x == start.x and z == start.z:
+			continue
+		if x >= e.cell.x and x < e.cell.x + n and z >= e.cell.z and z < e.cell.z + n:
+			continue
+		var y := floori(q.y + 0.01) + 1
+		if Mat.is_solid(world.get_cell(x, y, z)) or world.blocker_top(x, y, z) >= 0.5:
+			return false
+	return true
 
 
 ## Where a body lies in bed `e` (or sits on a seat, world units): over its middle, on

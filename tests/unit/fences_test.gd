@@ -97,6 +97,26 @@ func _test_gate_in_fence() -> void:
 		and placed.cells_of(placed.things[-1]).size() == 2 and who.inventory.count("tools:fence") == 3,
 		"a gate takes two segments: %s" % [placed.things[-1]])
 	_check(Placed.size_of("tools:door_3x3") == 3, "the big gates for a wall are three cells wide")
+	# A gate that cannot be set leaves the fence standing (2026-12-03 audit GAME-108).
+	var things := placed.things.size()
+	who.inventory.add("tools:wicket", 1)
+	who.vitals.fatigue = true
+	who.vitals.stamina = 0.0
+	_check(not placed.put_at(who, "tools:wicket", Vector3i(12, 1, 20), 40) and placed.things.size() == things
+		and placed.at(Vector3i(12, 1, 20)).item == "tools:fence" and who.inventory.count("tools:fence") == 3,
+		"too tired, the wicket is not set and the fence stays")
+	who.vitals.stamina = Vitals.MAX
+	who.inventory.add("tools:gate", 1)
+	var free := who.inventory.slots.find(null)
+	while free >= 0:
+		who.inventory.slots[free] = ["resources:stone", Items.stack_size("resources:stone")]
+		free = who.inventory.slots.find(null)
+	for slot: Variant in who.inventory.slots:
+		if slot != null and slot[0] == "tools:fence":
+			slot[1] = Items.stack_size("tools:fence") - 1
+	var fences := who.inventory.count("tools:fence")
+	_check(not placed.put_at(who, "tools:gate", Vector3i(12, 1, 20), 40) and placed.things.size() == things
+		and who.inventory.count("tools:fence") == fences, "with room in the bag for one segment of two, nothing is taken")
 
 
 func _test_hatch() -> void:

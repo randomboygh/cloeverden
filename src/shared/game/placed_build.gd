@@ -79,8 +79,6 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	if spot == null:
 		who.nag("put", Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
-	if not _swap_out_fences(who, item, spot, shape.offsets):
-		return false
 	if rest == ON_WALL:
 		turn = wall_turn(spot, turn)
 	var opening: Array[Vector3i] = []
@@ -89,25 +87,56 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	for c in opening:
 		if territory != null and not territory.may(who, c, "build"):
 			return false
+	if not _swap_out_fences(who, item, spot, shape.offsets):
+		return false
 	return _set_down(who, item, slot, spot, turn, shape.offsets, opening)
 
 
 ## A wicket or a gate `item` set down at `spot` filling `offsets` into a fence: the segments
-## where it goes back into the bag of `who`. False when one may not be taken (the land's
-## rights, a full bag); true for anything else.
+## where it goes back into the bag of `who`, only once the gate is sure to stand
+## (2026-12-03 audit GAME-108: the land of the segments and of its spot, a claim it makes,
+## room in the bag for them all, the hands' strength). False when one of these fails and
+## nothing is taken; true for anything else.
 func _swap_out_fences(who, item: Dictionary, spot: Vector3i, offsets: Array) -> bool:
-	if not (item.get("door", false) and item.get("fence", false)):
+	var fences: Variant = _fences_under(who, item, spot, offsets)
+	if fences == null:
+		return false
+	if fences.is_empty():
 		return true
+	if territory != null and (not territory.may(who, spot, "build")
+			or item.claims and not territory.can_claim(who, spot)):
+		return false
+	var vitals = who.get("vitals")
+	if vitals != null and not vitals.can("place"):
+		who.nag("tired", "[no_strength_you_need_to]")
+		return false
+	for f: Dictionary in fences:
+		who.give(f.item, 1)
+		_remove(f)
+	return true
+
+
+## A wicket or a gate `item` set down at `spot` filling `offsets` into a fence: the segments
+## where it goes, to go back into the bag of `who` (none for anything else). Null when
+## one may not be taken (the land's rights, no room in the bag for them all); nothing is
+## taken here.
+func _fences_under(who, item: Dictionary, spot: Vector3i, offsets: Array) -> Variant:
+	var out: Array[Dictionary] = []
+	if not (item.get("door", false) and item.get("fence", false)):
+		return out
+	var need := {}
 	for o: Vector3i in offsets:
 		var f: Dictionary = _fences.get(spot + o, {})
-		if not f.is_empty() and is_fence(f):
+		if not f.is_empty() and is_fence(f) and not out.has(f):
 			if territory != null and not territory.may(who, f.cell, "build"):
-				return false
-			if who.give(f.item, 1) < 1:
-				who.nag("full", "[the_bag_is_full]")
-				return false
-			_remove(f)
-	return true
+				return null
+			out.append(f)
+			need[f.item] = need.get(f.item, 0) + 1
+	for id: String in need:
+		if who.inventory.room_for(id) < need[id]:
+			who.nag("full", "[the_bag_is_full]")
+			return null
+	return out
 
 
 ## A ghost thing `t` of the blueprint (Plans.things) set down for real from the bag of `who`
@@ -170,6 +199,7 @@ func _cut(c: Vector3i, drop := true) -> String:
 	world.note_edit(c.x, c.z)
 	if drop and back != "":
 		world.heap_drop(back, (Vector3(c) + Vector3(0.5, 0.0, 0.5)) * CELL, 1)
+		drops_changed.emit(WorldData.chunk_key(c.x, c.z))
 	cell_changed.emit(c)
 	return Mat.IDS[m]
 
@@ -425,6 +455,7 @@ func _move_opening(who, e: Dictionary, aim: Vector3i, turn: int, face: int) -> b
 			n -= who.give(item, n)
 			if n > 0:
 				world.heap_drop(item, who.position, n)
+				drops_changed.emit(WorldData.chunk_key(floori(who.position.x / CELL), floori(who.position.z / CELL)))
 	_leave_ghosts(ghosts)
 	return true
 

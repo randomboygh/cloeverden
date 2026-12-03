@@ -179,6 +179,18 @@ static func _blow(who, role: String, power: int) -> int:
 	return maxi(1, power) if sk == null else sk.blow(role, power)
 
 
+## Gives `n` of `id` of quality `q` gathered by `who`: false when none fits (the bag is
+## full, nothing taken); what fits goes in, the rest lies at the feet (2026-12-03 audit
+## GAME-106: a partial fit lost the rest).
+static func _give_gathered(who, id: String, n: int, q: int) -> bool:
+	var got: int = who.give(id, n, 0, q)
+	if got <= 0:
+		return false
+	if got < n:
+		who.lay(id, Inventory.drop_data(Inventory.stack(id, n - got, 0, null, q)))
+	return true
+
+
 ## The quality of what `who` gets from the world by work `role` now (Quality.by_hand_of:
 ## the tool in hand and the skill).
 static func _got(who, role: String) -> int:

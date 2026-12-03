@@ -38,9 +38,13 @@ func handle(msg: Array) -> Array:
 
 ## Does request `kind` with `args` by the rules; what the rule gave back. A bag or chest
 ## lying in the player's bag that the request opened (see _bag) gets its things back. A
-## swing of the hands comes back shorter at the playtest pace of work (Character.haste).
+## swing of the hands comes back shorter at the playtest pace of work (Character.haste). The
+## dead may make only the requests of WHILE_DEAD.
 func _do(kind: String, args: Array) -> Variant:
 	_opened.clear()
+	if who.is_dead() and not kind in WHILE_DEAD:
+		# Not flagged: a request sent in the moment of dying is no cheat.
+		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.MEND] else false
 	var timed := paced and kind in PACED
 	if timed and _ahead() > WORK_AHEAD:
 		flagged.emit("pace", "%s: %.1f s of work ahead" % [kind, _owed])

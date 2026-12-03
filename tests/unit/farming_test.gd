@@ -19,6 +19,7 @@ func run() -> void:
 	_test_reap()
 	_test_crops()
 	_test_saplings()
+	_test_room_and_bag()
 	_test_nature()
 	_test_water_keeps()
 	_test_save()
@@ -205,6 +206,37 @@ func _test_crops() -> void:
 			for d: Array in w.drops[key]:
 				got += WorldActions.count(d) if d[0] == gives[i] else 0
 		_check(actions.crop_on(beds[i]) == "" and got > 0, "ripe %s is reaped by hand: %d %s" % [seeds[i], got, gives[i]])
+
+
+## No sapling roots under a thing set down, and a tree grows no higher than one over it
+## (2026-12-03 audit SIM-105); berries that only partly fit in the bag are not lost: the
+## rest lies at the feet (GAME-106).
+func _test_room_and_bag() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var actions: WorldActions = setup[2]
+	var who: Who = setup[3]
+	var placed := _placed(w)
+	placed.put("tools:chest", Vector3i(15, 2, 15))
+	_check(not actions.can_root(Vector3i(15, 1, 15)) and actions.can_root(Vector3i(21, 1, 21)),
+		"a sapling does not root under a chest")
+	placed.put("tools:chest", Vector3i(21, 4, 21))
+	_check(actions._room(Vector3i(21, 1, 21)) == 2, "nor grows into one hanging over it: room %d" % actions._room(Vector3i(21, 1, 21)))
+	var bush := Vector3i(10, 2, 9)
+	w.add_bush(bush, Bushes.first(true))
+	var b: Dictionary = Bushes.TYPES[Bushes.first(true)]
+	var n := actions.berry_count(bush, b)
+	var free := who.inventory.slots.find(null)
+	while free >= 0:
+		who.inventory.slots[free] = ["resources:stone", Items.stack_size("resources:stone")]
+		free = who.inventory.slots.find(null)
+	who.inventory.slots[0] = [b.fruit, Items.stack_size(b.fruit) - 1]
+	_check(n > 1 and actions.ripe(bush, b) and actions.gather(who, {"bush": bush})
+		and who.inventory.count(b.fruit) == Items.stack_size(b.fruit) and who.laid.size() == 1
+		and WorldActions.count(["", Vector3.ZERO, 0.0, who.laid[0][1]]) == n - 1, "berries that do not all fit: the rest lies at the feet: %s" % [who.laid])
+	who.inventory.slots[0] = ["resources:stone", Items.stack_size("resources:stone")]
+	w.bush_picked.erase(bush)
+	_check(not actions.gather(who, {"bush": bush}) and actions.ripe(bush, b), "none fitting, the bush is not picked")
 
 
 ## An acorn is planted on open ground on the trees' lattice, away from other trees; the

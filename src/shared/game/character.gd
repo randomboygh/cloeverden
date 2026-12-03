@@ -139,6 +139,7 @@ func die() -> void:
 	riding = ""
 	vessel = 0
 	seat = 0
+	dying.emit()
 	var stacks := inventory.take_all()
 	var lived := maxf(0.0, _now() - born) if born >= 0.0 else 0.0
 	var summary := life.duplicate()

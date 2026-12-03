@@ -36,7 +36,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   grey, ordinary — warm, good — greenish, excellent — golden; `HotbarSlot.grade`, `GRADE_TINTS`) and the chip
   «Quality» in the description (`FactChips.item_groups`, where durability, satiety and warmth are too — with
   quality).
-- `src/shared/game/craft_queue.gd` — the queue: goes while the station is near; pause and cancel with a
+- `src/shared/game/craft_queue.gd` — the queue: goes while the station is near and the crafter lives (a death
+  cancels it into the bag, so into the sack: `Character.dying` → `Workshop._on_dying`); pause and cancel with a
   return; each work has its number (`serial`, saved), by it the by-products are decided.
 - `src/shared/content/crafting.gd` — the registry of recipes: `get_recipe`, `missing` (what it spends and what
   it holds in the bag), `lacks_tool`, `why_not` («A tool is needed: …» by `Items.tool_title`), `take` (only

@@ -22,6 +22,10 @@ const SNOW_FALLS := 0.15
 ## squared, so a snowfall (0.6) whitens the ground (about 0.6, see snow_cover in
 ## common.gdshaderinc) in a quarter of a day and a blizzard (1.0) in about a tenth.
 const SNOW_LAYS := 6.7
+## How fast lying snow melts out of winter, `snow` a game day: a full cover is gone in a
+## day, and the ice goes with it (ice) over about half a day from the shore's thin rim
+## inwards, not in seconds of real time (2026-12-03 audit SIM-108).
+const SNOW_MELT := 1.0
 const SEASONS := ["[spring]", "[summer]", "[autumn]", "[winter]"]
 ## The seasons in plain English, for logs and «Data for the test» (internal texts are not translated).
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
@@ -478,7 +482,7 @@ func _change_weather(delta: float, at: Vector3) -> void:
 	if snowing > SNOW_FALLS:
 		snow = minf(1.0, snow + days(delta) * SNOW_LAYS * snowing * snowing)
 	elif not winter:
-		snow = move_toward(snow, 0.0, delta * 0.03)
+		snow = move_toward(snow, 0.0, days(delta) * SNOW_MELT)
 	wet = move_toward(wet, 1.0 if rain > 0.2 else 0.0, delta * (0.15 * rain if rain > 0.2 else 0.03))
 	if rain > 0.2:
 		puddles = minf(1.0, puddles + delta * PUDDLE_FILL * rain)

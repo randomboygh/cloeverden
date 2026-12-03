@@ -4,8 +4,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 
 - `src/shared/game/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
   stacks, weight (40 kg with no slowing, more with strength), sorting, moving into a chest, wear (`wear_tool`, `mend`); the signal
-  `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch)
-  calls `Inventory.give_or_lay(who, …)`: what does not fit is laid at the feet. Quality (decision 181): a stack has a number 1–100 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —
+  `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch,
+  an emptied vessel) calls `Inventory.give_or_lay(who, …)`: what does not fit is laid at the feet; berries, fruit,
+  seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —
   what was before quality and at old saves), the cell's fifth field `[id, n, wear, things or null, quality]`
   only when it is not 50 (`stack` builds the cell, `held(s)` — the chest's things); stacks of one thing merge
   with the mean by number (`blend`, in `add`, `put_into`, `sort`), `remove` writes the quality of what was
@@ -43,7 +44,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   hunger (stamina up to `HUNGRY_CAP`, rest slower), at zero the body goes slowly (`speed_factor`), does not
   wound. `sleep(on)` (one can fall asleep below `SLEEP_BELOW`); asleep (`asleep`) vigour grows by
   `SLEEP_GAIN` × `sleep_rate`, stamina and healing twice as fast. `Character.sleep` (the request `sleep`, not
-  in water; not on a bed — the body lies down on the nearest within `BED_REACH` cells, `Placed.nearest_bed`),
+  in water; not on a bed — the body lies down on the nearest within `BED_REACH` cells that it may reach,
+  `Placed.nearest_bed`/`reaches`: the bed's claim lets it open doors and no wall stands between; the same for
+  `lie_in` and a seat's `sit_on`),
   `Character.sleep_rate` (a roof `ROOF_SLEEP`, × the `bedding` of the bed one lies on: `Placed.bed_under`).
   Walking into the weather tires: `step(..., toil)` with `toil` 0..1 — how far `Body.weather_pace` holds the
   walking body back towards `Body.WEATHER_FLOOR` (deep snow, a head wind, a blizzard; `Character.update`) — rests

@@ -62,6 +62,10 @@ signal burnt_down(e: Dictionary)
 signal opened(e: Dictionary)
 ## A cell under a thing was levelled or a bush there taken away: its chunks change.
 signal cell_changed(cell: Vector3i)
+## Blocks cut out of a wall by a door or a window, or spare ones of an opening moved, were
+## laid on the ground in chunk `key` (WorldData.drops): told on as
+## WorldActions.drops_changed (Session; 2026-12-03 audit GAME-107).
+signal drops_changed(key: Vector2i)
 ## Fence `e` joins its neighbours anew (its `join` changed): drawn again.
 signal joined(e: Dictionary)
 ## The cells a side of the square a thing of a prop kind takes (see read_footprints):

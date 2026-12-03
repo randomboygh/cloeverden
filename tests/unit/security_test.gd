@@ -47,6 +47,7 @@ func run() -> void:
 	_test_redye()
 	_test_silent_sockets()
 	_test_revive_where_fell()
+	_test_dead_do_nothing()
 
 
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
@@ -1128,6 +1129,43 @@ func _test_revive_where_fell() -> void:
 	req.may_cheat = true
 	req.handle([Protocol.REVIVE, 3, [fell]])
 	_check(not a.is_dead() and Vector2(a.position.x - fell.x, a.position.z - fell.z).length() < 0.01, "with the playtest switches it may")
+
+
+## The dead do nothing in the world over a socket (2026-12-03 audit GAME-101): their
+## sack is not taken back, nothing is dug, the body does not walk; their craft queue goes
+## into the sack and is not worked on (GAME-105). Coming back still works.
+func _test_dead_do_nothing() -> void:
+	var made := _socket_player()
+	var s = made[0]
+	var host = made[1]
+	var a = made[2]
+	var req: Requests = host.link.requests
+	var at := Vector3(8.5, 2.0, 8.5) * WorldData.CELL
+	a.teleport(at)
+	a.inventory.add("resources:stone", 5)
+	a.inventory.add("resources:fiber", 3)
+	var cord := Crafting.get_recipe("materials:cord")
+	_check(host.workshop.start(cord) == 1 and host.workshop.queue.jobs.size() == 1, "a cord is being made")
+	a.die()
+	var key := WorldData.chunk_key(8, 8)
+	var sack: Array = s.world.drops.get(key, [[]])[0]
+	_check(a.is_dead() and host.workshop.queue.jobs.is_empty() and sack.size() > 3 and sack[0] == Items.SACK
+		and str(sack[3]).contains("resources:fiber"), "dying, the queue is cancelled into the sack: %s" % [sack])
+	_check(req.handle([Protocol.GATHER, 1, [{"drop": [key, 0]}]])[1] == false and a.inventory.count("resources:stone") == 0
+		and s.world.drops.get(key, []).size() == 1, "the dead do not take their sack back")
+	var dirt := Vector3i(9, 1, 8)
+	req.handle([Protocol.DIG, 2, [dirt, Vector3i.UP]])
+	_check(s.world.get_cell(dirt.x, dirt.y, dirt.z) == Mat.DIRT, "nor dig")
+	OS.delay_msec(30)
+	a.take_input(_input(at + Vector3(1.0, 0.0, 0.0) * WorldData.CELL, Vector3i(9, 2, 8)))
+	_check(a.position == at, "nor walk")
+	a.inventory.add("resources:fiber", 3)
+	host.workshop.start(cord)
+	s.tick(60.0)
+	_check(a.inventory.count("materials:cord") == 0, "nor is anything made for them while dead")
+	a.inventory.take_all()
+	req.handle([Protocol.REVIVE, 3, [at]])
+	_check(not a.is_dead(), "they come back")
 
 
 ## The command line of a server from the terminal (Config.take_args, read by server_main.gd,
