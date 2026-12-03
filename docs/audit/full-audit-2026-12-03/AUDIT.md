@@ -113,6 +113,14 @@ last audit has unit tests, and its saved state a round trip.
 6. Tests and CI (S): TEST-104, 101, 103, 105.
 7. Low rows alongside neighbouring changes.
 
+## Progress
+
+- Step 1 done (2026-12-03, PR "Close holes and item loss"): GAME-101, 102, 105, 106, 107, 108, SIM-105, 106, 108,
+  110, with the owner's picks GAME-114 (stations in a claim need its chests right) and SIM-112 (what lies on the ice
+  sinks to the bottom at the thaw; things are never set down on ice and blocks stand by their neighbours, not by
+  the ice, so only the drops move). SIM-108: snow melts at `Clock.SNOW_MELT` 1 a game day, the ice going over
+  about half a day.
+
 ## The owner's answers
 
 - 2026-12-03 17:03 MSK: put this report into the repo as a docs PR — yes.
