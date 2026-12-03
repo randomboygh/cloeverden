@@ -12,7 +12,7 @@ extends "res://src/server/requests_social.gd"
 ## the server, which hands it to those near, a line to the team (TEAM_CHAT,
 ## `team_chatted`) to its members; the requests of teams go to the session's Teams;
 ## lines come no faster than CHAT_LINES in
-## CHAT_WINDOW seconds. Over a socket (`paced`) the work of the hands is paced as the
+## CHAT_WINDOW seconds. Over a socket and over the loop (`paced`) the work of the hands is paced as the
 ## client paces it: each request of PACED adds the seconds its swing takes, and one that
 ## comes while more than WORK_AHEAD seconds of them are still owed is refused (what a
 ## client claims or how fast it sends does not make work go faster). What looks wrong is

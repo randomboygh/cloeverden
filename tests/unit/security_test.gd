@@ -61,8 +61,8 @@ func _socket_player() -> Array:
 	var host := LocalHost.new(s)
 	host.join()
 	var a = host.player
-	a.check_moves = true
-	host.link.requests.paced = true
+	# The loop checks the body told and paces the hands as a socket does (LocalHost.join).
+	_check(a.check_moves and host.link.requests.paced, "the loop's player is checked as a socket's")
 	# A socket's player: the playtest switches only where the server allows (Server).
 	host.link.requests.may_cheat = false
 	return [s, host, a]
@@ -710,6 +710,32 @@ func _test_cheats_off() -> void:
 	req.handle(["cheats", 3, [{"season": Clock.SPRING}]])
 	_check(s.clock.season == Clock.SPRING and s.clock.leaf_fall == 0.0 and told == [Clock.SPRING],
 		"a spring picked has the leaves back and is told, as one come by itself")
+
+
+## The playtest page's actions «Выдать инструменты» and «Очистка территории» are requests
+## (Protocol.KIT, CLEAR_LAND) with the switches' right only (audit NET-11).
+func _test_kit_and_land() -> void:
+	var p := _socket_player()
+	var s: Session = p[0]
+	var host: LocalHost = p[1]
+	var a = p[2]
+	var req: Requests = host.link.requests
+	var kit: PackedStringArray = Items.best_kit()
+	_check(not kit.is_empty() and req.handle(["kit", 1, []]) == [1, false] and a.inventory.count(kit[0]) == 0
+		and req.handle(["clear_land", 2, []]) == [2, false], "without the switches' right no kit is given and no land cleared")
+	req.may_cheat = true
+	req.log_cheats = true
+	var logged: Array = []
+	req.flagged.connect(func(what: String, detail: String) -> void: logged.append([what, detail]))
+	var given: bool = req.handle(["kit", 3, []]) == [3, true]
+	_check(given and kit.size() > 0 and Array(kit).all(func(id: String) -> bool:
+		return a.inventory.count(id) > 0 or a.inventory.gear.values().has(id)), "with it the kit is given: %s" % [kit])
+	var count: float = a.inventory.weight()
+	req.handle(["kit", 4, []])
+	_check(a.inventory.weight() == count, "and not again what the bag and the body hold")
+	_check(req.handle(["clear_land", 5, []]) == [5, s.territory.clear_painted()] and req.handle(["kit", 6, [1]]) == [6, false],
+		"the land cleared answers how many squares went; args that do not fit are refused")
+	_check(logged.has(["cheats", "kit"]) and logged.has(["cheats", "clear_land"]), "and a host's go to the server's log: %s" % [logged])
 
 
 ## The playtest page's switches (Protocol.CHEATS) are taken on a playtest server only,

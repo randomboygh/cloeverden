@@ -14,12 +14,14 @@ through `then`.
 (`WorldGen.needed`, the stages), the cells' edits (`actions.cell_changed` → chunks, `placed.cell_changed` of
 the server's things), the things on the ground (`world.drops`, the event `drops` only names the chunk) and the
 wind (`game.storms`) the client reads from the session; through a socket the same comes in the messages
-`chunk`, `cells`, `drops` with a list (the copy has no wind yet). Saving and the «Testing» page (`give`,
-`heavy`, `hunger`, `start_bag`, `find_home`, season, weather, hour) go to `game.host.player` /
-`host.workshop` / `session.clock` / `session.placed` directly: this works only when the server is in the same
-process (single player and one's own server from the menu); a client that has joined someone else's server has
-no such objects. The body's movement is the client's (decision 153, 3А); through a socket the server checks it
-with its own body (`src/server/player.gd`, `check_moves`), through the loop it trusts. Tests and tools write to
+`chunk`, `cells`, `drops` with a list (the copy has no wind yet). Saving and the start (`start_bag`, `find_home`,
+the body's first place `LocalHost.place`) go to `game.host.player` / `host.workshop` directly: this works only when
+the server is in the same process; the «Testing» page's switches and actions are requests (`CHEATS`, `KIT`,
+`CLEAR_LAND`) in both modes. The body's movement is the client's (decision 153, 3А); through a socket and through
+the loop alike the server checks it with its own body (`src/server/player.gd`, `check_moves`) and paces the hands
+(`Requests.paced`), so a body put somewhere by code, not walked, must be put on the server too
+(`main.host.place(at)`), or the server keeps it where it was and after `STRIKES` puts the client back; the
+picture tools that put it anywhere call `LocalHost.trust_client` (audit NET-11). Tests and tools write to
 the server's objects (`main.host.player`, `main.session.clock`, `main.session.placed`,
 `main.session.wildlife`), and read the copies through the interface.
 

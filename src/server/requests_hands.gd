@@ -82,13 +82,13 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 				return true
 		Protocol.PREPARE:
 			# Where the player is about to go: as REVIVE would take it while dead, a
-			# teleport's place (Cheats «at», within its bounds) only with the switches or
-			# in one's own game (not over a socket: `paced`).
+			# teleport's place (Cheats «at», within its bounds) only with the playtest
+			# switches' right (`may_cheat`: always in one's own game, LocalHost).
 			if _fit(args, [TYPE_VECTOR3]) and args[0].is_finite():
 				var at: Vector3 = args[0]
 				if who.is_dead():
 					at = _revive_at(at)
-				elif may_cheat or not paced:
+				elif may_cheat:
 					at = at.clamp(-Vector3.ONE * Cheats.MOST_FAR, Vector3.ONE * Cheats.MOST_FAR)
 				else:
 					return false
@@ -101,12 +101,12 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 
 ## Where the dead `who` comes back when asking for `at`: the respawn point nearest to it,
 ## or `at` itself when it is where they fell (the test page's «и где упали») and the
-## playtest switches allow it, or in one's own game (not over a socket: `paced`); else a
+## playtest switches' right allows it (`may_cheat`: always in one's own game); else a
 ## crafted client would come back beside its sack (2026-11-27 audit NET-6).
 func _revive_at(at: Vector3) -> Vector3:
 	who.find_respawns(session.placed, session.teams)
 	var fell: Array = who.death.get("at", [])
-	if (may_cheat or not paced) and fell.size() == 3 and at.distance_to(Vector3(fell[0], fell[1], fell[2])) < REVIVE_NEAR:
+	if may_cheat and fell.size() == 3 and at.distance_to(Vector3(fell[0], fell[1], fell[2])) < REVIVE_NEAR:
 		return at
 	var best: Vector3 = who.home
 	for p: Array in who.respawn_points():

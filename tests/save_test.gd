@@ -945,6 +945,7 @@ func _run_pit() -> void:
 		w.set_cell(pit.x, y, pit.z, Mat.AIR)
 		main.chunks.on_cell_changed(Vector3i(pit.x, y, pit.z))
 	main.player.position += Vector3(-1.0, 0.0, 0.5)
+	main.host.place(main.player.position)
 	main.session.clock.day = 5
 	main.session.clock.time_of_day = 0.6
 	for i in 10:
@@ -1141,6 +1142,7 @@ func _run_places() -> void:
 	place = main.hud.settings_menu()._section_rows("marks").filter(
 		func(r: Variant) -> bool: return r is Dictionary and r.has("place"))[0]
 	main.player.position += Vector3(40.0, 0.0, 40.0)
+	main.host.place(main.player.position)
 	main.character.go_to_column(place.cell)
 	_check(place.get("place") == ch.respawn_points()[0][0]
 		and Vector2(main.player.position.x, main.player.position.z).distance_to(Vector2(ch.home.x, ch.home.z)) < 1.0,

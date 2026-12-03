@@ -98,6 +98,10 @@ func _test_requests_join() -> void:
 	net = host.join()
 	a = host.player
 	shop = host.workshop
+	_check(a.check_moves and host.link.requests.paced and host.link.requests.may_cheat and not host.link.send_world,
+		"over the loop the body told is checked and the hands' work paced, as over a socket (audit NET-11)")
+	# The parts below put the body anywhere and ask at any pace.
+	host.trust_client()
 	_check(s.players == [a] and s.workshops == [shop], "the player who joins is in the session with their workshop")
 	events = []
 	net.event.connect(func(kind: String, args: Variant) -> void: events.append([kind, args]))

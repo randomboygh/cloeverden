@@ -47,10 +47,10 @@ const WORK_MOST := 600.0
 ## The player's number and name on the server (the account's), told to the others.
 var id := 0
 var player_name := ""
-## Over a socket the body told is checked (see above), and so are the hands (only what
-## the bag holds is held, see in_hands), the feet (the cell of the body taken), the way
-## the body faces (one of 8 steps) and the playtest's air jumps (none); over the loop it
-## is all taken as is (one process: the player is the server's own).
+## The body told is checked (see above), and so are the hands (only what the bag holds is
+## held, see in_hands), the feet (the cell of the body taken), the way the body faces (one
+## of 8 steps) and the playtest's air jumps (Cheats «air» only): over a socket and over
+## the loop alike (Server, LocalHost); off, it is all taken as is (unit tests).
 var check_moves := false
 ## Jumps in the air allowed all the same (Cheats, a playtest server's switch).
 var cheat_air := false

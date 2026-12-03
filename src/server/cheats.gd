@@ -112,6 +112,24 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 
 ## One of each block whose kind `who`'s bag lacks (free building takes a block in the hand
 ## from the bag, without spending it).
+## Puts the playtest kit (Items.best_kit: the best tool of each class, a light, the
+## biggest bag) into the bag of `who`, each thing the bag and the body lack, and puts the
+## bag on when nothing is worn on the back yet (Protocol.KIT, «Выдать инструменты»).
+static func give_kit(who) -> void:
+	var inv = who.inventory
+	for id in Items.best_kit():
+		if inv.count(id) > 0 or inv.gear.values().has(id):
+			continue
+		if who.give(id, 1) < 1:
+			break
+		var on := Items.wear_on(id)
+		if on != "" and inv.gear.get(on, "") == "":
+			for i in inv.slots.size():
+				if inv.slots[i] != null and inv.slots[i][0] == id:
+					who.wear(i)
+					break
+
+
 static func _give_blocks(who) -> void:
 	for m in Mat.PLACEABLE:
 		var id: String = Items.placed_by[m]

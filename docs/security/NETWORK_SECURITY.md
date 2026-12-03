@@ -70,12 +70,13 @@ one stack will not double it.
 | `give_all` | a bool; `true` only with the rule `free_items`, the bag at most `Inventory.MOST_GROWN` slots wider; `false` only narrows one's own bag |
 | `chat`, `team_chat` | `clean_text`, up to `CHAT_MAX` 160 characters, `CHAT_LINES` 5 per `CHAT_WINDOW` 8 s |
 | `team_*`, `land_*`, `fight_brave` | the rules of `Teams`, `Territory`, `Fights` by the server's player number |
-| `revive` | only the dead, only at their own points; where they fell only with the playtest switches (`may_cheat`) or in single player |
-| `prepare` | the dead: as `revive` takes the point; the living: only with the playtest switches (`may_cheat`) or in one's own game, clamped as the cheat `at` |
+| `revive` | only the dead, only at their own points; where they fell only with the playtest switches (`may_cheat`, always in single player) |
+| `prepare` | the dead: as `revive` takes the point; the living: only with the playtest switches (`may_cheat`, always in one's own game), clamped as the cheat `at` |
+| `kit`, `clear_land` | no args; only with the playtest switches (`may_cheat`); a host's go to the server's log; `kit` gives only what the bag and body lack (`security_test` `_test_kit_and_land`) |
 
 ## The body (`src/server/player.gd`, `input`)
 
-By the socket (`check_moves`):
+By the socket and by the loop of single player alike (`check_moves`, `LocalHost.join`):
 
 - the place — `_take_claim`: the server's body walks to the sent place in the time since the last `input` (no
   more than `CLAIM_GAP_MAX` 0.5 s and no more than has passed: frequent messages give no extra path); the

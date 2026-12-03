@@ -56,6 +56,19 @@ func _rule_social(kind: String, args: Array) -> Variant:
 					flagged.emit("cheats", ", ".join(names))
 				return Cheats.apply(session, who, args[0], day_speed)
 			return false
+		Protocol.KIT:
+			if may_cheat and _fit(args, []):
+				if log_cheats:
+					flagged.emit("cheats", "kit")
+				Cheats.give_kit(who)
+				return true
+			return false
+		Protocol.CLEAR_LAND:
+			if may_cheat and _fit(args, []):
+				if log_cheats:
+					flagged.emit("cheats", "clear_land")
+				return session.territory.clear_painted()
+			return false
 		Protocol.MOD_PUT:
 			if _fit(args, [TYPE_STRING, TYPE_INT, TYPE_INT, TYPE_PACKED_BYTE_ARRAY]):
 				return _mod_put(args[0], args[1], args[2], args[3])

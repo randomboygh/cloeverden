@@ -221,6 +221,8 @@ func _profile() -> void:
 					break
 		if s.has("keys"):
 			main.player.position = places.flat_near(main.world, main.player.position)
+		# The server's body goes there too (its moves are checked, LocalHost.place).
+		main.host.place(main.player.position)
 		main.chunks.build_around()
 		if s.get("bag", false):
 			main.hud.toggle_bag()
@@ -320,6 +322,7 @@ func _hitches() -> void:
 	main.save.begin()
 	main.session.clock.time_speed = 12.0
 	main.player.position = places.flat_near(main.world, main.player.position)
+	main.host.place(main.player.position)
 	var nodes: Array = [main, main.host.runner, main.creatures, main.fire_shadows, main.tracks, main.hud]
 	for n in nodes:
 		n.set_process(false)
@@ -471,7 +474,8 @@ func _spikes() -> void:
 		if main.session.placed.is_fire(e):
 			fire = main.session.placed.center(e)
 	await _spike("by a fire at night (its shadow)", func() -> void:
-		main.player.position = fire + Vector3(0.6, 0.0, -1.4))
+		main.player.position = fire + Vector3(0.6, 0.0, -1.4)
+		main.host.place(main.player.position))
 	await _frames(30)
 	await _spike("rain starts", func() -> void:
 		main.session.clock.set_weather(_weather_index("downpour"))
