@@ -4,11 +4,13 @@ extends "res://tests/unit/test_case.gd"
 const RealWeather := preload("res://src/server/real_weather.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
+const Ice := preload("res://src/shared/game/ice.gd")
 
 
 func run() -> void:
 	_test_clock()
 	_test_freezing()
+	_test_thin_ice()
 	_test_weather()
 	_test_storm_fells()
 	_test_wind_seeds()
@@ -154,6 +156,63 @@ func _test_freezing() -> void:
 	# Values of the 32-bit unsigned hash worked out by hand (uint maths as in water.gdshader).
 	_check(is_equal_approx(WorldData.ice_hash(3, -7), 64.0 / 1023.0) and is_equal_approx(WorldData.ice_hash(-1, 0), 533.0 / 1023.0),
 		"the ice's noise hashes the lattice in 32-bit unsigned maths, as the shader does")
+
+## A walker stand-in for Ice.step_thin: on the ground at a point, what it was told.
+class Walker:
+	var body := FakeBody.new()
+	var riding := ""
+	var at := Vector3.ZERO
+	var said: Array[String] = []
+	var vitals
+	var position: Vector3:
+		get:
+			return at
+
+	func is_dead() -> bool:
+		return false
+
+	func say(text: String) -> void:
+		said.append(text)
+
+
+class FakeBody:
+	var on_ground := true
+	var swimming := false
+
+	func on_ice(_p: Vector3) -> bool:
+		return true
+
+
+## The rim of the ice by its edge is thin while the water freezes: it cracks under a player
+## and gives way after Ice.BREAK_SECONDS, opening holes round the feet; the whole ice holds.
+func _test_thin_ice() -> void:
+	var w := WorldData.new(16, Vector2i(32, 16))
+	for z in 16:
+		for x in 32:
+			var depth := mini(x / 3 + 1, 8)
+			for y in 10:
+				w.set_cell(x, y, z, Mat.STONE if y < 10 - depth else Mat.WATER)
+	w.ice_spread = 0.5
+	var rim := Vector2i(-1, -1)
+	for x in 32:
+		if w.thin_ice(x, 8):
+			rim = Vector2i(x, 8)
+			break
+	_check(rim.x > 0 and not w.thin_ice(0, 8) and w.frozen_at(0, 8), "the ice by its edge is thin, by the shore it is not")
+	var ice := Ice.new()
+	ice.world = w
+	var who := Walker.new()
+	who.vitals = Vitals.new()
+	who.at = Vector3(rim.x + 0.5, 10.0, rim.y + 0.5) * WorldData.CELL
+	ice.step_thin(1.0, [who])
+	_check(who.said == ["[the_ice_cracks_underfoot]"] and w.frozen_at(rim.x, rim.y) and ice.on_thin(who), "thin ice cracks underfoot")
+	ice.step_thin(Ice.BREAK_SECONDS, [who])
+	_check(not w.frozen_at(rim.x, rim.y) and w.holed(rim.x, rim.y) and who.said.has("[the_ice_gave_way]"),
+		"and gives way after a while: a hole opens under the feet")
+	_check(who.vitals.warmth <= Vitals.COMFORT - Ice.PLUNGE + 0.01, "the icy water takes the warmth at once")
+	w.water_frozen = true
+	_check(not w.thin_ice(rim.x + 1, rim.y), "once all the water is ice it holds")
+
 
 func _test_weather() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
