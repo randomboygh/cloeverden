@@ -10,7 +10,11 @@ extends RefCounted
 ## it is stopped when the client's scene leaves the tree (Main), unless kept (С5). The
 ## world is the player's own: the playtest switches go as requests (Protocol.CHEATS), as
 ## on a playtest server, and the game's settings of the world (set_world) are the server's.
-## Until the saves move to the server (С4), `player` and `workshop` are reached directly.
+## The player's link is a socket's in all but sending the world: the body told is checked
+## and the hands' work paced as over a socket (Player.check_moves, Requests.paced), and the
+## playtest's actions are requests (Protocol.KIT, CLEAR_LAND), so a rule that works alone
+## works on a server (2026-11-27 audit NET-11). The world is not sent: the client draws the
+## session's own (one process). `player` and `workshop` are the save's (main_world.gd).
 ## On a computer the menu's «Создать сервер» makes here the server of the terminal
 ## (src/server/server_main.gd, `host`), which the game then joins over a socket.
 
@@ -108,6 +112,8 @@ func join() -> Connection:
 	# the playtest switches (Settings.send_cheats), the developer mode's only (Settings.set_testing).
 	link.requests.may_debug = true
 	link.requests.may_cheat = true
+	link.who.check_moves = true
+	link.requests.paced = true
 	player = link.who
 	workshop = link.workshop
 	return Connection.new(deliver)
@@ -123,6 +129,21 @@ func set_world(day_speed: float, real_time: bool, real_season: bool, real_weathe
 	session.clock.real_season = real_season
 	if real_weather != null:
 		real_weather.enabled = real_weather_on
+
+
+## Puts the server's body at `at` (world units) at once, where the client put its own:
+## the save's place, the spawn found once the ground is known, a test's. The body told is
+## checked (Player.check_moves), so a jump the body did not walk would be refused.
+func place(at: Vector3) -> void:
+	player.teleport(at)
+
+
+## For the picture tools and tests that put the body anywhere and work the hands at any
+## pace (tools/shot.gd, net_requests_test): the body told and the hands' work are taken as
+## they come, unchecked. Never in the game.
+func trust_client() -> void:
+	player.check_moves = false
+	link.requests.paced = false
 
 
 ## The looks picked on the «Персонаж» tab (ServerList) go to the character when it has

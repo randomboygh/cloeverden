@@ -266,6 +266,13 @@ const AI_DEBUG := "ai_debug"
 ## free_build, tool_wear, instant_craft, free_items, animal_attacks, boost, and once:
 ## season, weather, moon, hour, at (a teleport: Vector3)}]; true when taken.
 const CHEATS := "cheats"
+## The playtest kit put into the bag (Cheats.give_kit, «Выдать инструменты»), with the
+## playtest switches' right (Requests.may_cheat) []; true when given.
+const KIT := "kit"
+## Every square of land painted in the world taken back, each claim keeping its post's
+## square (Territory.clear_painted, «Очистка территории»), with the playtest switches'
+## right []; how many squares went, false when refused.
+const CLEAR_LAND := "clear_land"
 ## One's own mod put on the server by its author (stage 2 item 3, step 7; the content
 ## editor of the server's owner or an author they named with `author`, Requests.may_author): [mod id, piece, pieces, bytes], the zip of the
 ## mod (ModZip.pack) cut in pieces of at most MOD_PIECE bytes sent in order; a piece taken

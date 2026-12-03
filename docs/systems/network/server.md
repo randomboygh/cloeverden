@@ -7,7 +7,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   feet's cell, the gaze step, hands, the hand at work, the brush, walking, swimming, jumped, jumps in the air,
   pressed against something, the screen — the direction of its width along the ground and the half-sizes in
   world units, `Character.view_right` / `view_half`, on the ground, the hands' work); `_where` gives the
-  accepted place. Through a socket the sent place is checked (`check_moves`, decision 153, 3А): the server's
+  accepted place. Through a socket and through the loop of single player alike (`LocalHost.join`, audit NET-11) the sent place is checked (`check_moves`, decision 153, 3А): the server's
   body `ServerBody` (the same `body.gd`, with the session's world and clock) goes from its place (`_sim`) to
   the sent one in the time since the last `input` — no more than `CLAIM_GAP_MAX` 0.5 s and no more than has
   passed, so frequent messages give no extra path, walked in steps of 0.05 s (`Body.STEP_MOST`: a phone back from

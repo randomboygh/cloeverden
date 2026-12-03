@@ -219,6 +219,7 @@ func _process(delta: float) -> void:
 			props.place()
 			creatures.watch(wildlife)
 			if host != null:
+				host.place(player.position)
 				if not save.has_save:
 					host.player.start_bag()
 				host.player.find_home(session.placed)

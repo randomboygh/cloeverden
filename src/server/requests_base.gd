@@ -61,7 +61,8 @@ var last_reply: Array = []
 var _chat_times: Array[float] = []
 ## The bags and chests lying in the player's bag a request opened, by slot (see _bag).
 var _opened := {}
-## Whether the hands' work is paced (over a socket, see above), the seconds of it owed
+## Whether the hands' work is paced (over a socket and over the loop alike, Server and
+## LocalHost; off in unit tests), the seconds of it owed
 ## and when they were last counted.
 var paced := false
 ## Whether the player may see what the animals have in mind (Protocol.AI_DEBUG): in a

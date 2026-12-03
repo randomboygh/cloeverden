@@ -17,38 +17,27 @@ func reload_mods() -> void:
 	game.mod_reload.reload()
 
 
-## Puts the playtest kit (Items.best_kit: the best tool of each class, a light, the
-## biggest bag) into the bag, each thing the bag and the body lack, and puts the bag on
-## when nothing is worn on the back yet. Single player only: a server far away gives
-## nothing, and says so.
 ## Takes back the land every player painted in this world, each post keeping only its
-## own square (Territory.clear_painted; the test page's «Очистка территории»).
+## own square (Protocol.CLEAR_LAND, Territory.clear_painted; the test page's «Очистка
+## территории»): in a world of this device, or on a server whose switches the player may
+## use (may_cheat), as the other playtest actions.
 func clear_land() -> void:
-	if game.host == null:
+	if game.net == null or not may_cheat():
 		game.character.say("[territory_can_be_cleared_only]")
 		return
-	var territory = game.session.territory
-	var n: int = territory.clear_painted()
-	game.hud.toast(Lang.line("[marking_removed_plots]", [n]) if n > 0 else "[no_marking]")
+	game.net.request(Protocol.CLEAR_LAND, []).then(func(n: Variant) -> void:
+		if n is int:
+			game.hud.toast(Lang.line("[marking_removed_plots]", [n]) if n > 0 else "[no_marking]"))
 
 
+## Puts the playtest kit into the bag (Protocol.KIT, Cheats.give_kit: the best tool of
+## each class, a light, the biggest bag, put on when the back is bare), where the playtest
+## switches may be used (may_cheat).
 func give_tools() -> void:
-	if game.host == null:
+	if game.net == null or not may_cheat():
 		game.character.say("[tools_can_be_given_only]")
 		return
-	var who = game.host.player
-	var inv = who.inventory
-	for id in Items.best_kit():
-		if inv.count(id) > 0 or inv.gear.values().has(id):
-			continue
-		if who.give(id, 1) < 1:
-			break
-		var on := Items.wear_on(id)
-		if on != "" and inv.gear.get(on, "") == "":
-			for i in inv.slots.size():
-				if inv.slots[i] != null and inv.slots[i][0] == id:
-					who.wear(i)
-					break
+	game.net.request(Protocol.KIT, [])
 
 
 ## Opens the page of the playtest server on GitHub (Playtest.open_page): «Run workflow»

@@ -83,7 +83,7 @@ length up to `CHAT_MAX` 160.
   `requests_social` ← `requests`; each part's `_rule_<part>` does its kinds, `_rule` asks them in turn): `handle(msg)` → a reply; a request's
   number grows by one, a repeat of the same number is answered as the first time and is not done again, a
   number below the last is refused (`null`); the args are checked by types (`_fit`), a request that does not
-  fit is answered `null`; through a socket (`paced`) the hands' work goes at its pace: a request from `PACED`
+  fit is answered `null`; through a socket and through the loop alike (`paced`) the hands' work goes at its pace: a request from `PACED`
   (dig, place, act, gather, plant, place a thing or light) adds the seconds of its swing, and one that comes
   when more than `WORK_AHEAD` 2 s of them lie ahead is refused (`{}` or `false`); what looks wrong — the
   signal `flagged` into the server's log; putting out a fire on someone else's land — by the right «build»;

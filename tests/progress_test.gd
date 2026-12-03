@@ -106,6 +106,8 @@ func _fail(what: String) -> bool:
 func _run() -> void:
 	while not main.ready_to_play:
 		await process_frame
+	# The test swings faster than the hands' pace a socket keeps (Requests.paced).
+	main.host.link.requests.paced = false
 	var t0 := Time.get_ticks_msec()
 	print("world %d, spawn %s" % [main.world_seed, main.controls.feet()])
 	# Only what is wanted is taken off the ground (see _pick_up), so the bag keeps room.
@@ -1373,6 +1375,7 @@ func _pick_up(at: Vector3, radius: float) -> int:
 ## Carries the player to `at` (world units) and lets the game run two frames.
 func _go(at: Vector3) -> void:
 	main.player.position = at
+	main.host.place(main.player.position)
 	await process_frame
 	# The server has the body where it was carried a frame later: a swing at once
 	# could still be judged from where it stood before.

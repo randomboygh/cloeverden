@@ -106,6 +106,7 @@ func start_world() -> void:
 	freeze_log.watch()
 	_build_scene()
 	save.restore_player()
+	host.place(player.position)
 	host.take_looks()
 	settings.apply()
 	# The server learns where the body is, so the session makes the world around it

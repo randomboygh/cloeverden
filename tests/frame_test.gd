@@ -187,6 +187,9 @@ func _run_loading() -> void:
 			told[main.loading_phase()] = true
 			Lang.seen(main.loading_phase())
 		await process_frame
+	# The scenarios swing at the frames' pace, the controls' wait skipped (`_cooldown = 0`),
+	# faster than the hands' pace a socket keeps (Requests.paced).
+	main.host.link.requests.paced = false
 	_check(main.loading_stage == "" and told.size() >= 3 and told.keys().all(func(t: String) -> bool: return t.strip_edges() != ""),
 		"the loading screen tells what is being built: %s" % [told.keys()])
 	w = main.world
@@ -373,6 +376,7 @@ func _run_cave_jump() -> void:
 	# the scenario's one stall and failed main whenever the runner stalled once more.
 	# They are let past the frame limit as events, but must stay under a chunk.
 	main.player.position = ShotPlaces.cave(w, main.player.position)
+	main.host.place(main.player.position)
 	main.player.body.on_ground = false
 	await _scenario(LANDING, 100000, func(_i: int) -> bool:
 		return main.player.body.on_ground and clock >= 1.0, JUMP_EVENTS)
@@ -539,6 +543,7 @@ func _run_surface() -> void:
 	# once: 9.6 and 7.8 ms on an 18 ms chunk, PR #968's run of 2026-11-28, when the walk had
 	# gone far enough for the start's chunks to be unloaded): events, under a chunk.
 	main.player.position = start
+	main.host.place(main.player.position)
 	await _scenario(BACK, 100000, func(_i: int) -> bool:
 		return main.player.body.on_ground and clock >= 0.5, JUMP_EVENTS)
 
@@ -597,6 +602,7 @@ func _run_chest() -> void:
 	for e: Dictionary in main.placed.things:
 		if e.items != null and e.items == main.placed.chest_items:
 			main.player.position = main.placed.center(e) + Vector3(0.8, 0, 0)
+			main.host.place(main.player.position)
 	main.hud.open_chest()
 	bag.refresh_state()
 	bag._manual = true
@@ -626,6 +632,7 @@ func _run_chest() -> void:
 	main.session.placed.chest_items.slots = chest_before
 	bag.close()
 	main.player.position = stood_at
+	main.host.place(main.player.position)
 
 
 func _run_crafting() -> void:
@@ -653,6 +660,7 @@ func _run_crafting() -> void:
 	_check(inv.count("tools:workbench") == 1, "a workbench is made by hand")
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
+	main.host.place(main.player.position)
 	await _scenario("stepping out of the pit", 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5)
 	var put := false
 	for facing in ["s", "e", "n", "w", "se", "sw", "ne", "nw"]:
@@ -711,6 +719,7 @@ func _run_night_fire() -> void:
 	main.session.clock.time_of_day = 0.95
 	main.sky.moon_override = 0.0
 	main.player.position = main.session.placed.center(fire_e) + Vector3(0.6, 0.0, -1.4)
+	main.host.place(main.player.position)
 	# Until the chunks stop being built (the earlier scenarios left work queued), so
 	# the frames measured hold the fire's work and not the streamer's.
 	var quiet := 0

@@ -79,6 +79,8 @@ func _own_world(w: Array) -> void:
 func _run() -> void:
 	while not main.ready_to_play:
 		await process_frame
+	# Shots put the body anywhere at once (LocalHost.trust_client).
+	main.host.trust_client()
 	if phone:
 		main.view.turning = true
 		main.view.on_screen_resized()

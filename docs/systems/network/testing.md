@@ -59,8 +59,10 @@ change is told); free building turned on gives the one asking a block of each ki
 water, warmth, energy and stamina at their least, dead in a few seconds, and every window closes
 (`Hud.close_windows`). With the switch off (or refused by the
 server, which turns it off) the tabs «World», «Player» and «Markers» show their switches and «Go» faded with a line
-saying why (`Settings.may_cheat`, `SettingsMenu._cheats_note`); «Give tools» and «Clear territory» work only in a
-world of this device. The link is the status `playtest-link` of the launch's commit. Where no process of the game can be started (a server made on a phone, `TestCommands.can_start_bots`), a bot is played by
+saying why (`Settings.may_cheat`, `SettingsMenu._cheats_note`); «Give tools» and «Clear territory» are requests of their own
+with the same right (`Protocol.KIT` → `Cheats.give_kit`, `Protocol.CLEAR_LAND` → `Territory.clear_painted`,
+answered with how many squares went; a host's go to the log as `cheats`), so they work in a world of this device and
+wherever the switches are taken (audit NET-11). The link is the status `playtest-link` of the launch's commit. Where no process of the game can be started (a server made on a phone, `TestCommands.can_start_bots`), a bot is played by
 the server itself: `Server.add_bot` makes an account with no connection (`Account.bot`: it never lingers and goes, it
 is not saved, its events are dropped), `src/server/server_bot.gd` (`ServerBot`, stepped by `TestCommands._process`)
 walks its body by `Body.step` and makes its requests through its `Requests` (paced) with the tasks and lines of the
