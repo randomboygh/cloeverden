@@ -207,7 +207,7 @@ func _test_thin_ice() -> void:
 	ice.step_thin(1.0, [who])
 	_check(who.said == ["[the_ice_cracks_underfoot]"] and w.frozen_at(rim.x, rim.y) and ice.on_thin(who), "thin ice cracks underfoot")
 	ice.step_thin(Ice.BREAK_SECONDS, [who])
-	_check(not w.frozen_at(rim.x, rim.y) and w.holed(rim.x, rim.y) and who.said.has("[the_ice_gave_way]"),
+	_check(not w.frozen_at(rim.x, rim.y) and w.holed(rim.x, rim.y),
 		"and gives way after a while: a hole opens under the feet")
 	_check(who.vitals.warmth <= Vitals.COMFORT - Ice.PLUNGE + 0.01, "the icy water takes the warmth at once")
 	w.water_frozen = true

@@ -172,7 +172,6 @@ func step_thin(delta: float, players: Array) -> void:
 		break_at(col)
 		if who.vitals.cold:
 			who.vitals.warmth = maxf(0.0, who.vitals.warmth - PLUNGE)
-		who.say("[the_ice_gave_way]")
 
 
 ## Whether the player `who` has felt thin ice under the feet lately (its strain not eased).
