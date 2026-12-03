@@ -107,11 +107,14 @@ func _mods_asked(peer: Peer, msg: Array) -> bool:
 		return false
 	if peer.feed == null:
 		peer.feed = ContentHost.Feed.new()
-	peer.fetched_at = _now()
 	if msg[0] == Protocol.MOD_LIST:
 		var list := content.list_msg(peer.feed)
 		if not list.is_empty():
 			_put(peer, list)
 	elif not msg[1] is Array or msg[1].size() != 1 or not content.ask(peer.feed, msg[1][0]):
 		flag(peer.account, "malformed", "mod files asked for the wrong way", 1)
+	else:
+		# Only a piece asked for keeps the place (FETCH_IDLE), not the list asked again
+		# (2026-12-03 audit NET-104).
+		peer.fetched_at = _now()
 	return true

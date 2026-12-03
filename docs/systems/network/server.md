@@ -30,8 +30,11 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   told (`_told`); where one was thrown from always; 2026-11-27 audit NET-12), `vitals` only when changed, `line` (the player's line float and a bite,
   `Character.line` / `bite`, when changed), `knowledge` when a recipe is learned, `skills` (the skill points,
   no more than once a second, at once on a new level), `shop` (the queue, pause), `clock` (the clock's snapshot
-  `Clock.snapshot`) on entry and then once per `CLOCK_EVERY` 0.25 s, on entry `props` (all things
-  `Placed.to_list`), `vessels` (rafts and boats `Vessels.record`; then `vessel` on launching and moving,
+  `Clock.snapshot`) on entry and then once per `CLOCK_EVERY` 0.25 s, on entry `props` (every thing
+  as `Placed.record`, nearest the body first, in pieces of `PROPS_PIECE` 128 things, `PROPS_PIECES` 2 a flush
+  from the stream's room, the first one in the joining flush clearing the client's copy; a thing taken out before
+  its piece is not told, one placed meanwhile goes as `prop`: a big base never makes a frame past `BUFFER`,
+  audit 2026-12-03 NET-101), `vessels` (rafts and boats `Vessels.record`; then `vessel` on launching and moving,
   `vessel_gone` when taken up) and `animal` for each animal, then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell),
   `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
@@ -70,11 +73,19 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   chunks, the incoming `INBOUND` 256 KB; with no greeting no more than `PENDING_MAX` 16 links (the oldest silent one is
   closed to make room for a new one), from one address `PENDING_PER_ADDRESS` 4 except this machine's (a tunnel's
   all come from it); the WebSocket handshake within `HANDSHAKE_WAIT` 3 s; messages no more often than `MSG_RATE` 300 a second, the extra are not read, a flood
-  `FLOOD_KICK` 3 s — disconnection with code 4003), before the welcome it reads only `hello` (anything else, or
+  `FLOOD_KICK` 3 s — disconnection with code 4003; `input` is counted apart, `INPUT_RATE` 120 a second, the extra
+  let go unread and counted a quarter towards the flood, so a fast screen's moves never take a request's room,
+  `Protocol.is_input` by the first bytes, audit 2026-12-03 NET-103), before the welcome it reads only `hello` (anything else, or
   after `HELLO_WAIT` 10 s — closes with code 4000), checks the version, the name (up to `NAME_MAX` 24 characters,
   `Protocol.clean_text`; not from `RESERVED_NAMES` and not taken by another key in the world), the password
   (in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a
-  player with a known key gets in), no more than `NEW_PLAYERS` 10 new per minute and the room (`_refusal`),
+  player with a known key gets in; this machine's — a tunnel's — count by the name tried, all of them up to
+  `PASSWORD_TRIES_LOCAL` 40), no more than `NEW_PLAYERS` 10 new per minute from an address (this machine's
+  `NEW_PLAYERS_LOCAL` 30), a key let in says hello again only after `REJOIN_GAP` 2 s (each rejoin brings the whole
+  join, NET-102), and the room (`_refusal`); a key of the server's shape (32 hex digits) the world does not
+  know is taken as it comes, and the keys of those here when the server went over to another world
+  (`moved_keys`, `ServerMain.renew`) count as known, so roles and characters follow the players between the
+  server's worlds (NET-105),
   makes an `Account` (number, name, key — 16 random bytes in hex, a `PlayerLink` with the start bag, the body at
   the start point `teleport` → the event `teleport`, home) or finds it by the key (the same link from another
   device — the old one is closed with code 4002); the reply to `hello` goes **before** the entry events (the
@@ -126,7 +137,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   sounds of the world's bundles and of their mods), the hash that names them (`digest`), the list packed for
   the wire (`packed`), read at `listen()` and again by `read()` (the host's `reload`, `Server.mods_reread`). At
   `hello` the server compares the game's hash with its own: another one — the refusal `mods`, the link stays
-  open without a character (`Peer.fetching`, up to `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s asking for nothing, `FETCHING_MAX` 32 such links, `FETCHING_PER_ADDRESS` 4 from one address but this machine's) and takes only `mod_list`, `mod_files`
+  open without a character (`Peer.fetching`, up to `FETCH_LIFE` 60 s plus the files' size at `FETCH_SLOWEST` 16 KB/s and never past `FETCH_WAIT` 900 s, `FETCH_IDLE` 30 s asking for no piece — the list asked again and a hello said again do not count, NET-104 — `FETCHING_MAX` 32 such links, `FETCHING_PER_ADDRESS` 4 from one address but this machine's) and takes only `mod_list`, `mod_files`
   and another `hello` (`Server._mods_asked`; the same two events are taken from a player in the world after a
   reload). Files go by pieces of `PIECE` 96 KB (several small files in one message, YAML packed with zstd), to
   each link no faster than `RATE` 2 MB a second and not while it has `BUFFERED_MAX` 512 KB waiting

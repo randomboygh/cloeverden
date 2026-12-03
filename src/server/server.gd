@@ -63,7 +63,7 @@ func poll() -> void:
 		while ws.get_available_packet_count() > 0:
 			var bytes := ws.get_packet()
 			peer.heard_at = now
-			if _within_rate(peer, now):
+			if _within_rate(peer, now, Protocol.is_input(bytes)):
 				_take(peer, bytes)
 		if peer.feed != null and state == WebSocketPeer.STATE_OPEN and peer.close_code == 0:
 			if not peer.feed.queue.is_empty():
@@ -82,7 +82,7 @@ func poll() -> void:
 			WebSocketPeer.STATE_OPEN:
 				# One that never said hello; a connection closing (kicked, refused,
 				# elsewhere) has no account either, and goes its own way.
-				if peer.account == null and peer.close_code == 0 and (now - peer.since > (FETCH_WAIT if peer.fetching else HELLO_WAIT)
+				if peer.account == null and peer.close_code == 0 and (now - peer.since > (_fetch_life() if peer.fetching else HELLO_WAIT)
 						or peer.fetching and now - peer.fetched_at > FETCH_IDLE):
 					ws.close(CLOSE_REFUSED, "hello first")
 				# A player heard nothing from for so long is gone (a phone off the network,

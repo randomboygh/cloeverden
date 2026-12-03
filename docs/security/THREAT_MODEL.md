@@ -43,7 +43,8 @@ client (browser, PC) ──WebSocket──▶ Server.poll ──▶ PlayerLink.h
 1. **Socket → server.** Before the greeting only `hello` is read; the size of an incoming frame, the number
    of waiting connections and the frequency of messages are limited (`Server.INBOUND`, `PENDING_MAX`,
    `MSG_RATE`).
-2. **Greeting → account.** The identity is the server's random key (16 bytes), not the name. The name is
+2. **Greeting → account.** The identity is the server's random key (16 bytes; one of that shape a world does
+   not know is taken as it comes, so a player keeps it between the server's worlds), not the name. The name is
    only a signature: cleaned, unique in the world, the server's names are taken. The whitelist binds a name
    to a key.
 3. **Request → rule.** The arguments are checked by types (`Requests._fit`), the bag's cells by bounds,

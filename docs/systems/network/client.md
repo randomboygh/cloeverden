@@ -57,10 +57,11 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
 - `src/client/net/mirror.gd` — the copies on the client: listens to `Connection.event` and hands out the events
   to `game.character` (`take`, `take_vitals`, `say`, `teleport`), `game.workshop` (`take`, `take_knowledge`,
   `made`), `game.props.show_drops`, `game.player.body.knock` / `nudge` (`push`), `game.placed` (`take_all`,
-  `take_prop`, `take_gone`, `take_lit`, `take_chest`), `game.clock` (`from_snapshot`), `game.wildlife`
+  `take_props` (a piece; the first clears the copy), `take_prop`, `take_gone`, `take_lit`, `take_chest`), `game.clock` (`from_snapshot`), `game.wildlife`
   (`take_born`, `take_gone`, `take_snap`, `take_step`), `game.others` (`take_people`, `take_gone`);
   `send_input()` sends the body, hands, screen, «on the ground» and the hands' work (the half-size of the low
-  viewport in world units plus `SEEN_MARGIN` 4, along `PixelView.right`) every frame and before every request
+  viewport in world units plus `SEEN_MARGIN` 4, along `PixelView.right`) every frame (`tick_input`: at most once
+  in `INPUT_EVERY_MS` 16 ms, audit 2026-12-03 NET-103) and before every request
   (`Connection.sending`), only if something changed (the hands are copied: the array from `controls.hands`
   shares data with it and would not differ).
 - `src/client/net/remote_placed.gd` (extends `placed.gd`) — the copy of the things on cells: the same records
@@ -126,5 +127,5 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   first `host.flush(net)` at the end of `start_world` (the copies are full before the menu); saving follows
   the server's objects (`save.track(host.player…)`, `session.clock.to_dict()`, `session.placed.to_list()`);
   in the frame: the server node did the tick before Main → `clock.advance` → the sky … `host.flush(net)` (the
-  tick's events) → `player.step` → `character.update` → `mirror.send_input()` (the next frame's tick will take
+  tick's events) → `player.step` → `character.update` → `mirror.tick_input()` (the next frame's tick will take
   it); the «Server» line in «Test data» (`settings_menu.gd`) shows the connection's counters.

@@ -33,6 +33,13 @@ const HANDSHAKE_WAIT := 3.0
 ## tunnel's all come from one address).
 const FETCH_WAIT := 900.0
 const FETCH_IDLE := 30.0
+## A connection takes the mods' files for at most FETCH_LIFE seconds and the time their
+## size takes at FETCH_SLOWEST bytes a second (never past FETCH_WAIT); only a piece asked
+## for or sent keeps it from FETCH_IDLE, not a list asked again nor a hello said again:
+## behind a tunnel one person cannot hold the FETCHING_MAX places for long
+## (2026-12-03 audit NET-104).
+const FETCH_LIFE := 60.0
+const FETCH_SLOWEST := 16 << 10
 const FETCHING_MAX := 32
 ## Such connections from one address at most, so one player cannot keep the others
 ## waiting (this machine's, a tunnel's, count only towards FETCHING_MAX).
@@ -73,15 +80,32 @@ const PENDING_PER_ADDRESS := 4
 const MSG_RATE := 300.0
 const MSG_BURST := 600.0
 const FLOOD_KICK := 3.0
+## Where the body is (Protocol.INPUT) is counted apart, INPUT_RATE a second, INPUT_BURST in
+## a burst: one more is let go unread (a newer one follows), never a request's room, and
+## counts INPUT_REFUSED of a message refused towards FLOOD_KICK (a client on a 360 Hz
+## screen loses no request; 2026-12-03 audit NET-103).
+const INPUT_RATE := 120.0
+const INPUT_BURST := 240.0
+const INPUT_REFUSED := 0.25
 ## Wrong passwords from one address in PASSWORD_WINDOW seconds before a new player from
 ## it waits that long (one with a key the server knows comes in all the same); new
 ## players (no key the server knows) in NEW_WINDOW seconds at most.
 const PASSWORD_TRIES := 8
 const PASSWORD_WINDOW := 60.0
+## Behind a tunnel everyone comes from this machine: wrong passwords there count by the
+## name tried (PASSWORD_TRIES), and all of them together up to PASSWORD_TRIES_LOCAL; new
+## players up to NEW_PLAYERS_LOCAL, not NEW_PLAYERS: one person cannot shut the door on
+## every newcomer with a few tries (2026-12-03 audit NET-104).
+const PASSWORD_TRIES_LOCAL := 40
+const NEW_PLAYERS_LOCAL := 30
 ## How often the records of wrong passwords and of flags are rid of the old (_prune), seconds.
 const PRUNE_EVERY := 60.0
 const NEW_PLAYERS := 10
 const NEW_WINDOW := 60.0
+## Seconds between two hellos of one key let in: each brings the whole join again (the
+## things, the zone's chunks), so a key saying hello every frame would slow the server
+## for everyone (2026-12-03 audit NET-102).
+const REJOIN_GAP := 2.0
 ## Names only the server goes by (lower case): a player may not take them.
 const RESERVED_NAMES := ["сервер", "server", "admin", "админ", "система", "system"]
 ## How the keys of the server's own bots begin (add_bot): made of their numbers, not
@@ -148,6 +172,8 @@ class Peer extends RefCounted:
 	var tokens := MSG_BURST
 	var tokens_at := -1.0
 	var refused := 0.0
+	## INPUT messages it may still send now (INPUT_RATE).
+	var inputs := INPUT_BURST
 	## Its HELLO was right but for the mods' files (Protocol.WHY_MODS): it may ask for them
 	## before it says hello again.
 	var fetching := false
@@ -195,6 +221,8 @@ class Account extends RefCounted:
 	var bot := false
 	## When a player new to the world came (-1: one the world knew before): see keeps.
 	var came_at := -1.0
+	## When its last hello was let in (REJOIN_GAP).
+	var welcomed_at := -INF
 
 
 var session
@@ -237,11 +265,15 @@ var test_command: Callable
 var _flag_at := {}
 ## The kept keys of the players here, by key (_kept_of).
 var _hashes := {}
-## Wrong passwords by address: the times of the last ones; the times new players came.
+## Wrong passwords by address (this machine's as "local", and by "local|name" too):
+## the times of the last ones; the times new players came, the same way (_where).
 var _wrong := {}
 ## When _flag_at and _wrong were last rid of what is past their windows (_prune).
 var _pruned_at := -INF
-var _new_at: Array[float] = []
+var _new_at := {}
+## The keys (kept) of those who were here when the server went over from another world
+## (ServerMain.renew): they come back as known, past NEW_PLAYERS (2026-12-03 audit NET-105).
+var moved_keys := {}
 ## The rules of play the players were last told (flush).
 var _rules_sent := {}
 ## Seconds of silence a player's connection is taken for dead after, and the bytes
@@ -324,6 +356,15 @@ func _fetching(address := "") -> int:
 		if p.account == null and p.close_code == 0 and p.fetching and (address == "" or p.address == address):
 			n += 1
 	return n
+
+## What the door's counts go by for `address` (_wrong, _new_at): all of this machine's
+## together.
+static func _where(address: String) -> String:
+	return "local" if _local(address) else address
+
+## How long a connection may take the mods' files (FETCH_LIFE).
+func _fetch_life() -> float:
+	return minf(FETCH_WAIT, FETCH_LIFE + float(content.size if content != null else 0) / FETCH_SLOWEST)
 
 ## Whether `address` is this machine's (a tunnel's connections all come from it).
 static func _local(address: String) -> bool:

@@ -32,27 +32,42 @@ func stop(why := "[server_stopped]", code := CLOSE_STOP) -> void:
 		tcp.stop()
 		listening = false
 
-## Whether one more message of `peer` may be read now (MSG_RATE); one that keeps sending
-## past it is put out.
-func _within_rate(peer: Peer, now: float) -> bool:
+## Whether one more message of `peer` may be read now (MSG_RATE; an INPUT, `input`, by
+## INPUT_RATE apart, so a fast screen's moves never take a request's room); one that keeps
+## sending past it is put out.
+func _within_rate(peer: Peer, now: float, input := false) -> bool:
 	if peer.tokens_at >= 0.0:
 		var dt := now - peer.tokens_at
 		peer.tokens = minf(MSG_BURST, peer.tokens + dt * MSG_RATE)
+		peer.inputs = minf(INPUT_BURST, peer.inputs + dt * INPUT_RATE)
 		peer.refused = maxf(0.0, peer.refused - dt * MSG_RATE)
 	peer.tokens_at = now
+	if input:
+		if peer.inputs >= 1.0:
+			peer.inputs -= 1.0
+			return true
+		# A newer one follows: let go without a word, a flood of them is still put out.
+		peer.refused += INPUT_REFUSED
+		_flood_out(peer)
+		return false
 	if peer.tokens >= 1.0:
 		peer.tokens -= 1.0
 		return true
 	peer.refused += 1.0
-	if peer.refused > FLOOD_KICK * MSG_RATE and peer.close_code == 0:
-		flag(peer.account, "flood", "too many messages: put out", 2)
-		if peer.account != null:
-			kick(peer.account, "[too_many_messages]", CLOSE_FLOOD, "[s_was_disconnected_too_many]")
-		else:
-			peer.close_after(CLOSE_FLOOD, "[too_many_messages]")
-	elif int(peer.refused) % int(MSG_RATE) == 1:
+	if not _flood_out(peer) and int(peer.refused) % int(MSG_RATE) == 1:
 		flag(peer.account, "flood", "messages more often than %d a second are not read" % int(MSG_RATE), 1)
 	return false
+
+## Puts `peer` out when it was refused FLOOD_KICK seconds' worth of messages; whether it was.
+func _flood_out(peer: Peer) -> bool:
+	if peer.refused <= FLOOD_KICK * MSG_RATE or peer.close_code != 0:
+		return false
+	flag(peer.account, "flood", "too many messages: put out", 2)
+	if peer.account != null:
+		kick(peer.account, "[too_many_messages]", CLOSE_FLOOD, "[s_was_disconnected_too_many]")
+	else:
+		peer.close_after(CLOSE_FLOOD, "[too_many_messages]")
+	return true
 
 ## The connection `peer` is closed: its player waits for them to come back.
 func _dropped(peer: Peer) -> void:

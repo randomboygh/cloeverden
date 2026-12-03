@@ -129,6 +129,17 @@ last audit has unit tests, and its saved state a round trip.
   the storm fells is still the land's change and keeps its chunk). Spring: chunks keep their `spring`, the held
   ones are cleared 8 a step (`step_spring`), a saved one when read. Not done here: the index of timed drops
   (SIM-102's scan, step 4); chunks kept by nature in saves made before this stay kept.
+- Step 3 done (2026-12-03): NET-101 (the things placed go on joining nearest the body first, in pieces of
+  `PlayerLink.PROPS_PIECE` 128, `PROPS_PIECES` 2 a flush from the stream's room: no frame grows with the world, a
+  thing taken out before its piece is not told; chest contents still go with their chests), NET-102 (a key let in
+  says hello again only after `REJOIN_GAP` 2 s; the encoded-PROPS cache was not needed once the join is spread),
+  NET-103 (the client sends the frame's INPUT at most once in 16 ms, `Mirror.tick_input`; the server counts INPUT
+  apart, `INPUT_RATE` 120, and lets the extra go without touching a request's room), NET-104 (behind a tunnel wrong
+  passwords count by name, all of them past `PASSWORD_TRIES_LOCAL` 40; new players per address, `NEW_PLAYERS_LOCAL`
+  30 from this machine; a fetch of the mods' files lives `FETCH_LIFE` + its size at 16 KB/s and only a piece
+  keeps it from `FETCH_IDLE`), NET-105 (a key of the server's shape is taken as it comes; the keys here at a
+  world move count as known, `Server.moved_keys`). Left: behind a tunnel one person can still hold the door
+  with 40 wrong passwords or 30 newcomers a minute (the tunnel shows every connection as this machine's).
 
 ## The owner's answers
 

@@ -30,6 +30,14 @@ const Plans := preload("res://src/shared/game/plans.gd")
 
 ## Chunks sent in one flush at most (each a few KB zstd).
 const CHUNKS_PER_FLUSH := 2
+## On joining the things placed go nearest first in pieces of PROPS_PIECE things,
+## PROPS_PIECES a flush at most, from the world's stream room: a big base never makes
+## one frame too big to send, nor one flush too long to build (2026-12-03 audit NET-101).
+const PROPS_PIECE := 128
+const PROPS_PIECES := 2
+## Rings of this many cells round the body by which the things are put in order.
+const PROPS_RING := 16
+const PROPS_RINGS := 64
 
 ## The points of the skills, growing with each swing, are told no more often than this
 ## (seconds), and at once when a level rose.
@@ -107,6 +115,12 @@ var _vitals: Array = []
 var _history := [0, 0]
 ## On joining, every thing placed and every animal there is goes in one flush.
 var _all := true
+## The things placed still to be told since joining, nearest first (null: one taken out
+## of the world meanwhile), the next of them, and whether the next piece is the first
+## (Protocol.PROPS: it clears the client's copy).
+var _props_left: Array = []
+var _props_next := 0
+var _props_first := false
 var _clock_sent := -1.0
 var _minds_sent := -1.0
 ## The last SNAP entry sent of each animal, by its id: one that did not move is not sent again.
@@ -400,13 +414,14 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		out.append(_event(Protocol.CLOCK, [session.clock.snapshot()]))
 	if _all:
 		_all = false
-		out.append(_event(Protocol.PROPS, [session.placed.to_list()]))
+		_props_queue()
 		out.append(_event(Protocol.PLANS, [session.plans.to_list()]))
 		out.append(_event(Protocol.VESSELS, [session.actions.vessels.records()]))
 		for a in session.wildlife.animals:
 			out.append(_event(Protocol.ANIMAL, [a.id, a.kind, a.tint, a.pos]))
 		_snapped.clear()
 		_snap_all = true
+	_props_events(out)
 	if send_world:
 		_world_events(out)
 	# Over the loop the client's world is the server's: only which chunks to draw again.
@@ -445,6 +460,51 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if push != Vector3.ZERO:
 		out.append(_event(Protocol.PUSH, [push]))
 	return out
+
+
+## Puts every thing placed in the queue told on joining (_props_events), by rings of
+## PROPS_RING cells round the body, nearest first: what the body bumps into and the
+## chests at hand come first.
+func _props_queue() -> void:
+	var placed = session.placed
+	var home := Vector2i(floori(who.position.x / WorldData.CELL), floori(who.position.z / WorldData.CELL))
+	var rings := []
+	rings.resize(PROPS_RINGS)
+	for i in PROPS_RINGS:
+		rings[i] = []
+	for list: Array in [placed.things, placed.lights]:
+		for e: Dictionary in list:
+			var c: Vector3i = e.cell
+			rings[mini(PROPS_RINGS - 1, maxi(absi(c.x - home.x), absi(c.z - home.y)) / PROPS_RING)].append(e)
+	_props_left = []
+	for ring: Array in rings:
+		_props_left.append_array(ring)
+	_props_next = 0
+	_props_first = true
+
+
+## The things placed told since joining, PROPS_PIECE in a frame: the first piece in the
+## joining flush whatever the room (it clears the client's copy), the others while the
+## world's stream has room, PROPS_PIECES a flush. A thing is told as it is when its piece
+## goes; one placed meanwhile goes as PROP, one taken out meanwhile not at all.
+func _props_events(out: Array[PackedByteArray]) -> void:
+	var pieces := 0
+	while _props_first or _props_next < _props_left.size() and pieces < PROPS_PIECES and _streams():
+		var list := []
+		while _props_next < _props_left.size() and list.size() < PROPS_PIECE:
+			var e: Variant = _props_left[_props_next]
+			_props_next += 1
+			if e != null:
+				list.append(session.placed.record(e))
+		var b := _event(Protocol.PROPS, [list, _props_first])
+		_props_first = false
+		out.append(b)
+		pieces += 1
+		if _room > 0:
+			_room = maxi(0, _room - b.size())
+	if _props_next >= _props_left.size():
+		_props_left = []
+		_props_next = 0
 
 
 ## The cracked cells of chunk `key`, after the chunk itself (the client's copy starts it
@@ -837,6 +897,11 @@ func _fire_moved(e: Dictionary) -> void:
 
 
 func _on_removed(e: Dictionary) -> void:
+	# Not told on joining any more if it was still to go.
+	for i in range(_props_next, _props_left.size()):
+		if is_same(_props_left[i], e):
+			_props_left[i] = null
+			break
 	if e.items != null and e.items.changed.is_connected(_chest_call(e)):
 		e.items.changed.disconnect(_chest_call(e))
 	_push(Protocol.PROP_GONE, [e.cell])

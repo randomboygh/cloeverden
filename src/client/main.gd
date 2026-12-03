@@ -285,7 +285,7 @@ func _process(delta: float) -> void:
 		t = perf.note("body", t)
 		character.update(delta)
 		workshop.update(delta)
-		mirror.send_input()
+		mirror.tick_input()
 		t = perf.note("character", t)
 		if playing:
 			controls.update(minf(delta, 0.05))

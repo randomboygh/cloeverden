@@ -932,6 +932,8 @@ func _game_takes_mods() -> void:
 func _renew(node: Node) -> void:
 	var a := _bot("Гость", "", "", PORT + 1)
 	_check(await _until(func() -> bool: return a.reply.done) and a.reply.value.get("ok") == true, "a guest comes in before the world changes: %s" % [a.reply.value])
+	var guest_key: String = a.reply.value.get("key", "")
+	node.server.access.hosts[Server.kept(guest_key)] = "Гость"
 	var first: int = node.seed_value
 	var folder: String = node.store.dir.get_file()
 	var listed: Array = node.server.access.listed.duplicate()
@@ -950,6 +952,11 @@ func _renew(node: Node) -> void:
 	var kept: Dictionary = node.server.store.read_access() if node.server.store != null else {}
 	_check(node.server.access.authors == authors and kept.get("authors") == authors
 		and kept.get("hosts") == hosts, "the authors and the hosts stay too, written into the new world's access: %s %s, %s %s" % [authors, kept.get("authors"), hosts, kept.get("hosts")])
+	# The guest comes back with the key the first world gave: the new one takes it, with
+	# the role, past the newcomers' count (2026-12-03 audit NET-105).
+	var guest := _bot("Гость", guest_key, "", PORT + 1)
+	_check(await _until(func() -> bool: return guest.reply.done) and guest.reply.value.get("key") == guest_key
+		and guest.reply.value.get("host") == true, "a player comes into the new world with their key and role: %s" % [guest.reply.value.get("host")])
 	var back := _bot("Host", "", "", PORT + 1)
 	_check(await _until(func() -> bool: return back.reply.done) and back.reply.value.get("seed") == 9
 		and back.reply.value.get("playtest") == false and back.reply.value.has("host"), "a player comes into the new world: %s" % [back.reply.value.get("seed")])

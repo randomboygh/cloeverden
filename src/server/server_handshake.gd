@@ -75,7 +75,9 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 				% [Protocol.clean_text(args[2], NAME_MAX), content.size >> 10, peer.address])
 			peer.fetching = true
 			peer.since = _now()
-		peer.fetched_at = _now()
+			# Only a piece asked for or sent keeps it from FETCH_IDLE after this, not a hello
+			# said again (2026-12-03 audit NET-104).
+			peer.fetched_at = _now()
 		peer.ws.put_packet(Protocol.encode(Protocol.reply(seq, {"ok": false, "why": Protocol.WHY_MODS,
 			"mods": content.bundles, "content": content.digest, "size": content.size})))
 		return
@@ -99,8 +101,12 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 		a = Account.new()
 		if record.is_empty():
 			a.id = next_id
-			a.key = Crypto.new().generate_random_bytes(16).hex_encode()
-			_new_at.append(_now())
+			# A key of the server's shape is taken as it comes: one given by another world
+			# of this server (/test world, new) brings its player back to their roles here,
+			# and to their character there on the way back (2026-12-03 audit NET-105).
+			a.key = key if _key_shaped(key) else Crypto.new().generate_random_bytes(16).hex_encode()
+			if not moved_keys.has(kept(key)):
+				_new_at.get_or_add(_where(peer.address), []).append(_now())
 		else:
 			a.id = int(record.id)
 			a.key = key
@@ -139,6 +145,7 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 			peer.address, online() + 1, config.max_players])
 		_note(a.id, "[s_joined_the_server_for]" if record.is_empty() else "[s_is_back_on_the]", [a.name])
 	a.peer = peer
+	a.welcomed_at = _now()
 	a.left_at = -1.0
 	a.linger = LINGER
 	peer.account = a
@@ -176,18 +183,26 @@ func _refusal(args: Array, address := "") -> String:
 	var now := _now()
 	# A player the server knows (by the key it gave) is never held up by others' tries:
 	# behind a tunnel everyone comes from this machine.
-	var known: bool = accounts.has(args[3]) or store != null and args[3] != "" and not store.read_player(args[3]).is_empty()
+	var known: bool = accounts.has(args[3]) or store != null and args[3] != "" and not store.read_player(args[3]).is_empty() \
+		or args[3] != "" and moved_keys.has(kept(args[3]))
+	var was: Account = accounts.get(args[3])
+	if was != null and now - was.welcomed_at < REJOIN_GAP:
+		return Protocol.WHY_WAIT
 	_prune(now)
-	var wrong: Array = _wrong.get(address, []).filter(func(t: float) -> bool: return now - t < PASSWORD_WINDOW)
-	_wrong[address] = wrong
-	if wrong.size() >= PASSWORD_TRIES and not known:
+	var low := name.to_lower()
+	# Behind a tunnel all come from here: the wrong passwords count by the name tried, and
+	# all of them only past a higher bar (2026-12-03 audit NET-104).
+	var where := _where(address)
+	var local := where != address
+	var wrong := _recent(_wrong, where, now, PASSWORD_WINDOW)
+	var named := _recent(_wrong, where + "|" + low, now, PASSWORD_WINDOW) if local else wrong
+	if not known and (named.size() >= PASSWORD_TRIES or local and wrong.size() >= PASSWORD_TRIES_LOCAL):
 		return Protocol.WHY_WAIT
 	if config.password != "" and not _same(args[4], config.password):
-		wrong.append(now)
+		_wrong.get_or_add(where, []).append(now)
+		if local:
+			_wrong.get_or_add(where + "|" + low, []).append(now)
 		return Protocol.WHY_PASSWORD
-	if wrong.is_empty():
-		_wrong.erase(address)
-	var low := name.to_lower()
 	if access.banned_keys.has(kept(args[3])) or access.banned_names.has(low):
 		return Protocol.WHY_BANNED
 	if access.listed_only and (not access.listed.has(low)
@@ -202,9 +217,25 @@ func _refusal(args: Array, address := "") -> String:
 			return Protocol.WHY_TAKEN
 	if not accounts.has(args[3]) and accounts.size() >= config.max_players:
 		return Protocol.WHY_FULL
-	if not known:
-		while not _new_at.is_empty() and now - _new_at[0] > NEW_WINDOW:
-			_new_at.pop_front()
-		if _new_at.size() >= NEW_PLAYERS:
-			return Protocol.WHY_WAIT
+	if not known and _recent(_new_at, where, now, NEW_WINDOW).size() >= (NEW_PLAYERS_LOCAL if local else NEW_PLAYERS):
+		return Protocol.WHY_WAIT
 	return ""
+
+## The times in `d[k]` within the last `window` seconds before `now`, kept there (an empty
+## list is dropped).
+static func _recent(d: Dictionary, k: String, now: float, window: float) -> Array:
+	var times: Array = d.get(k, []).filter(func(t: float) -> bool: return now - t < window)
+	if times.is_empty():
+		d.erase(k)
+		return times
+	d[k] = times
+	return times
+
+## Whether `key` has the shape of the keys the server gives (32 hex digits).
+static func _key_shaped(key: String) -> bool:
+	if key.length() != 32:
+		return false
+	for c in key:
+		if not c in "0123456789abcdef":
+			return false
+	return true

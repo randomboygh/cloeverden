@@ -603,6 +603,70 @@ func _test_door() -> void:
 	_check(hello.call("[bag_is_full]", "", "тайна", "10.0.0.11") == Protocol.WHY_TAKEN
 		and hello.call("[RU] Вася", "", "тайна", "10.0.0.11") == "",
 		"a name that is a key of a phrase is not taken (it would be put into words), a tag in brackets is")
+	_test_door_limits(net, hello)
+
+
+## The door under a big base and behind a tunnel (2026-12-03 audit NET-102..105): a key
+## let in says hello again only after REJOIN_GAP; this machine's wrong passwords count by
+## name and new players by a higher bar; elsewhere new players count by address; a key
+## from the server's other world comes in as known and keeps its shape.
+func _test_door_limits(net, hello: Callable) -> void:
+	var now := Server._now()
+	var a: Server.Account = net.accounts["k1"]
+	a.welcomed_at = now
+	_check(hello.call("Аня", "k1") == Protocol.WHY_WAIT, "a key let in a moment ago waits before it is let in again")
+	a.welcomed_at = now - Server.REJOIN_GAP - 0.1
+	_check(hello.call("Аня", "k1") == "", "and comes in after REJOIN_GAP")
+	net._wrong.clear()
+	for i in Server.PASSWORD_TRIES:
+		hello.call("Злой", "", "не та", "127.0.0.1")
+	_check(hello.call("Злой", "", "тайна", "127.0.0.1") == Protocol.WHY_WAIT and hello.call("Гоша", "", "тайна", "127.0.0.1") == "",
+		"behind a tunnel wrong passwords hold up the name tried, not every newcomer")
+	for i in Server.PASSWORD_TRIES_LOCAL:
+		hello.call("Злой%d" % i, "", "не та", "127.0.0.1")
+	_check(hello.call("Гоша", "", "тайна", "127.0.0.1") == Protocol.WHY_WAIT, "past a higher bar all of them wait")
+	net._wrong.clear()
+	net._new_at.clear()
+	net.accounts.clear()
+	for i in Server.NEW_PLAYERS:
+		net._new_at.get_or_add("10.0.0.20", []).append(now)
+	_check(hello.call("Петя", "", "тайна", "10.0.0.20") == Protocol.WHY_WAIT and hello.call("Петя", "", "тайна", "10.0.0.21") == "",
+		"new players count by address: one address's many hold up no other")
+	for i in Server.NEW_PLAYERS:
+		net._new_at.get_or_add("local", []).append(now)
+	_check(hello.call("Петя", "", "тайна", "127.0.0.1") == "", "behind a tunnel ten newcomers a minute shut no door")
+	for i in Server.NEW_PLAYERS_LOCAL - Server.NEW_PLAYERS:
+		net._new_at["local"].append(now)
+	var moved := "0123456789abcdef0123456789abcdef"
+	_check(hello.call("Петя", "", "тайна", "127.0.0.1") == Protocol.WHY_WAIT and hello.call("Петя", moved, "тайна", "127.0.0.1") == Protocol.WHY_WAIT,
+		"past NEW_PLAYERS_LOCAL they wait")
+	net.moved_keys[Server.kept(moved)] = true
+	_check(hello.call("Петя", moved, "тайна", "127.0.0.1") == "", "one who was here when the server went over to this world is known")
+	_check(Server._key_shaped(moved) and not Server._key_shaped("k1") and not Server._key_shaped(moved.to_upper())
+		and not Server._key_shaped("-" + moved.substr(1)) and not Server._key_shaped(Server.BOT_KEY + moved.substr(4)),
+		"only a key of the server's shape is taken as it comes")
+	_check(net._fetch_life() >= Server.FETCH_LIFE and net._fetch_life() <= Server.FETCH_WAIT, "a fetch of the mods' files has a life by their size")
+	# A 360 Hz screen's moves never take a request's room (NET-103).
+	_check(Protocol.is_input(Protocol.encode(Protocol.event(Protocol.INPUT, [Vector3.ZERO, Vector3i.ZERO])))
+		and not Protocol.is_input(Protocol.encode(Protocol.request(Protocol.CRAFT, 3, ["x", 1])))
+		and not Protocol.is_input(Protocol.encode(Protocol.event(Protocol.PING, [])))
+		and not Protocol.is_input(PackedByteArray([1, 2])), "an INPUT is told by its first bytes")
+	var peer := Server.Peer.new()
+	var answered := 0
+	var asked := 0
+	var t := 1000.0
+	for i in 400 * 15:
+		t += 1.0 / 400.0
+		net._within_rate(peer, t, true)
+		if i % 40 == 0:
+			asked += 1
+			if net._within_rate(peer, t):
+				answered += 1
+	_check(answered == asked and peer.close_code == 0, "INPUT at 400 a second: every request read (%d of %d), nobody put out" % [answered, asked])
+	for i in 10000:
+		t += 1.0 / 5000.0
+		net._within_rate(peer, t, true)
+	_check(peer.close_code == Server.CLOSE_FLOOD, "a flood of INPUT is still put out")
 
 
 ## Who may give which command (Server.COMMANDS).
