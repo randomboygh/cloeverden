@@ -225,6 +225,10 @@ var _last := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])
 func _init() -> void:
 	if not OS.has_feature("web"):
 		return
+	# `?nogl` in the page's address leaves the calls unwrapped, to measure what the
+	# watch costs on a phone (audit UI-106); the freezes' log then tells less.
+	if JavaScriptBridge.eval("window.location.search.indexOf('nogl') >= 0", true) == true:
+		return
 	JavaScriptBridge.eval(SCRIPT, true)
 	_js = JavaScriptBridge.get_interface("survivium_gl")
 

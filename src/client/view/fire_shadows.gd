@@ -89,8 +89,9 @@ var _chunk_feet := {}
 var _trunks_for := ""
 var _trunks_count := 0
 ## The wedges of this frame, for the animals standing in them: [light id, foot,
-## direction, length, width at the foot, width at the far end, who throws it]; the
-## trunks' first, kept with their instances.
+## direction, length, width at the foot, width at the far end, who throws it]: the
+## figures' (`_wedges`) and the trunks' (`_trunk_wedges`, kept with their instances and
+## not copied each frame; audit REND-108 / REND-14).
 var _wedges := []
 var _trunk_wedges := []
 ## What stands around each light, by the light's id (see _lights): a map of MAP by
@@ -204,7 +205,7 @@ func _process(_delta: float) -> void:
 		material_override.set_shader_parameter("night", night)
 		_update_maps(lights)
 		n = _fire_trunks(lights)
-		_wedges = _trunk_wedges.duplicate()
+		_wedges = []
 		for l: Dictionary in lights:
 			n = _cast_all(l, n)
 		_show_lights(lights)
@@ -836,7 +837,12 @@ func _in_shadow(l: Dictionary, p: Vector3, who) -> bool:
 	if absf(p.y - l.at.y) > SAME_GROUND:
 		return _blocked(l, p)
 	var q := Vector2(p.x, p.z)
-	for wedge: Array in _wedges:
+	return _in_wedges(_trunk_wedges, l, q, who) or _in_wedges(_wedges, l, q, who) or _blocked(l, p)
+
+
+## True when ground point `q` is in one of `wedges` of light `l` that `who` does not throw.
+static func _in_wedges(wedges: Array, l: Dictionary, q: Vector2, who) -> bool:
+	for wedge: Array in wedges:
 		if wedge[0] != l.id or wedge[6] == who:
 			continue
 		var dir: Vector2 = wedge[2]
@@ -847,7 +853,7 @@ func _in_shadow(l: Dictionary, p: Vector3, who) -> bool:
 		var half: float = lerpf(wedge[4], wedge[5], along / wedge[3]) * 0.5
 		if absf(rel.dot(Vector2(dir.y, -dir.x))) < half:
 			return true
-	return _blocked(l, p)
+	return false
 
 
 ## Draws the sprites in `shades` that dark, and the rest as they are (sprite.gdshader

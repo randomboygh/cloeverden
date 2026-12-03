@@ -5,6 +5,11 @@ Part of [Interface and settings](../ui.md). The parts windows are assembled from
 **The UI kit** (`src/client/ui/kit/`, decision 2026-11-11, option Б). Windows are assembled from ready parts,
 not drawn anew; all the game's windows are already moved to the kit. A new window is made from the kit too,
 and a new shared part is added to the kit and to the «Interface gallery».
+
+**Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
+tab's name names its page, so a page under a tab row starts with its rows (or a section strip, an icon and a title),
+never with `Kit.title`. The big amber `Kit.title` is a window's own heading only, one per window above everything
+in it: the pause menu, the settings, the host screen, the map, the content editor and `KitWindow`'s `heading`.
 - `kit.gd` — static parts: a window title, a caption, an explanation; a window button (plain, amber
   `accent_button`, darker pressed, faded when disabled, not lit under the cursor: a tap leaves it there), a square one with an icon `icon_button`, one in the panel frame for the game screen
   `framed_button` (the HUD buttons, the strip's arrows), the switch `check` (`switch.gd`: in pixels: a pill track in a dark edge and a round knob in a thick one, off — dark track and pale knob on the left, on — dim amber track and amber knob on the right; the round ends are pixel circles drawn by pixel art's rules — even steps that never grow towards the diagonal, the same on every side (`_round`); inside its edge the track's ends follow the knob's steps (`_round_around`), so the room between them is one pixel all round — the text to its left); the input field `field` (the caret

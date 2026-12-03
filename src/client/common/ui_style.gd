@@ -144,7 +144,7 @@ static func outlined(texture: Texture2D) -> Texture2D:
 				var c := img.get_pixel(x, y)
 				if c.a > 0.0:
 					out.set_pixel(x + 1, y + 1, c)
-		var made := UiAtlas.add(out)
+		var made := UiAtlas.add(out, "outlined:%d" % key)
 		remember(made, out)
 		_outlined[key] = made
 	return _outlined[key]
@@ -166,7 +166,7 @@ static func centred(texture: Texture2D) -> Texture2D:
 			_centred[key] = texture
 		else:
 			var even := _even(img)
-			_centred[key] = UiAtlas.add(even)
+			_centred[key] = UiAtlas.add(even, "centred:%d" % key)
 			remember(_centred[key], even)
 	return _centred[key]
 

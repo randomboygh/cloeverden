@@ -5,6 +5,8 @@ extends "res://tests/unit/test_case.gd"
 
 const UiGallery := preload("res://src/client/ui/ui_gallery.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
@@ -53,6 +55,7 @@ func run() -> void:
 	_test_last_log_errors()
 	_test_touch_guard()
 	_test_keys()
+	_test_atlas_reload()
 
 
 func _test_two_tap() -> void:
@@ -907,3 +910,25 @@ class _ChatLink:
 
 	func my_id(none := -1) -> int:
 		return int(welcome.get("id", none))
+
+
+## The mods' pictures read anew (a reload, a change of server) take their old places in
+## the interface's atlas, so it does not grow a set of icons each time (audit UI-104).
+func _test_atlas_reload() -> void:
+	var img := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+	img.fill(Color.RED)
+	var first := UiAtlas.add(img, "test:reload")
+	var tall := UiAtlas.texture().get_height()
+	var place: Rect2 = first.region
+	img.fill(Color.BLUE)
+	var again := UiAtlas.add(img, "test:reload")
+	_check(again == first and (again as AtlasTexture).region == place, "a picture added again by its key takes its place")
+	var id := Items.with_tool("axe")
+	var icon := ItemIcons.of_item(id)
+	var end := Vector2i(UiAtlas._x, UiAtlas._y)
+	for i in 4:
+		ItemIcons.forget()
+		ItemIcons.of_item(id)
+	_check(icon != null and ItemIcons.of_item(id) == icon and Vector2i(UiAtlas._x, UiAtlas._y) == end and tall > 0,
+		"and an item's icon read anew after a reload takes no more room")
+

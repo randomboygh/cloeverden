@@ -675,6 +675,7 @@ func _test_birds(w: WorldData, person: Who) -> void:
 ## paddles about and walks the bank, flies seldom and lands on the water again; a frog
 ## comes out only after rain and goes on land in leaps.
 func _test_shore(w: WorldData) -> void:
+	reseed("shore")
 	var px := 20
 	var pz := 20
 	var side := 12
@@ -1407,9 +1408,11 @@ func _test_attacks(w: WorldData) -> void:
 	boar.health = spec.health
 	life.update(0.05)
 	_check(boar.state == "warn" and who.said.back().begins_with("Boar is threatening"), "a boar growls at one who comes close (%s)" % boar.state)
-	var start := Time.get_ticks_msec()
 	var seen := {}
-	while Time.get_ticks_msec() - start < 20000 and bitten.size() < 2:
+	# Bounded by steps, not by the wall clock: a loaded runner steps as far (TEST-108).
+	var steps := 0
+	while steps < 4000 and bitten.size() < 2:
+		steps += 1
 		life.update(0.05)
 		seen[boar.state] = true
 	_check(seen.has("charge") and seen.has("bite") and bitten.size() == 2

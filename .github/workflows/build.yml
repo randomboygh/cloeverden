@@ -75,7 +75,7 @@ jobs:
           # The Windows, Linux and Android packages: nothing on a PR uses them, so only when it
           # touches how they are made (audit TEST-12); main always builds them for the release.
           packages_re='^(export_presets\.cfg|project\.godot|icon\.png|tools/build_info\.py|tools/content_cache\.gd|\.github/)'
-          recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed|craft_queue|inventory|felling|fishing|quality)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
+          recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed(_[a-z_]+)?|craft_queue|inventory|felling|fishing|quality|storms|vitals|character_needs)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
           if [ -z "$PR" ] || [ "$FULL" = true ]; then
             smoke=true
             progress=true
@@ -444,7 +444,8 @@ jobs:
       - name: Smoke test in a browser
         run: |
           python3 -m http.server 8060 --directory build/web >/dev/null 2>&1 &
-          npm install --no-save --no-package-lock --silent playwright-core@1.64.1
+          # Pulled at run time: tried again on a network hiccup (audit TEST-110).
+          for i in 1 2 3; do npm install --no-save --no-package-lock --silent playwright-core@1.64.1 && break; sleep 10; done
           # The runner's Chrome is not pinned: its version in the log tells a browser update from a regression.
           "${CHROME_PATH:-/usr/bin/google-chrome}" --version
           node tests/browser_smoke.mjs ${{ matrix.device }}
@@ -452,9 +453,8 @@ jobs:
   # Every build of main that passed every job is a GitHub release: the tag v<stage>.<PR> (the version
   # the game shows) on the merged commit, the notes the «What's new» lines of the PRs merged since the
   # last release (tools/release_notes.py), the APK and the PC builds as its files. The newest one is
-  # "Latest", so releases/latest/download/<file> always gives the newest build. The rolling prereleases
-  # A merge of docs
-  # only makes no release; after a release only the newest 50 and each stage's last are kept.
+  # "Latest", so releases/latest/download/<file> always gives the newest build. A merge of docs only
+  # makes no release; after a release only the newest 50 and each stage's last are kept.
   release:
     if: github.ref == 'refs/heads/main' && needs.changes.outputs.build == 'true'
     needs: [changes, lint, checks, tests, progress, frames, export, pc, android, smoke]

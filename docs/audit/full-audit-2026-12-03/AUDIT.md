@@ -190,6 +190,22 @@ last audit has unit tests, and its saved state a round trip.
   steady 450 a second is put out in ~16 s), NET-110 (single player flushes as a socket: after a request only, with no
   room), NET-111 (`drop_events` lets go the chunks and cells marked for a link with no connection). SIM-113 is left
   (animals paused by the owner).
+- Step 7, low rows of the interface, rendering, tests and CI done (2026-12-03): UI-104 (the knowledge book's
+  pictures forgotten with the mods' files, `KnowledgeBook.forget` in `Caches.forget_files`; a picture added to
+  `UiAtlas` again by its key takes its old place, so the page no longer grows a set of icons a reload), UI-105 (the
+  craft panel sorts the recipes by kind only when the list known changes, and looks at the stations near 4 times a
+  second, not every frame), UI-106 (`?nogl` in the page's address leaves WebGL unwrapped, to measure the watch's cost
+  on a phone; it stays on by default for the freezes' log), UI-107 (settings.cfg written beside and moved, the one
+  before kept as `.bak` and read when the file is broken), UI-108 (the playtest switches go to the server only when
+  they or the server changed), UI-109 (the rule of titles written in `docs/systems/ui/kit.md`: no big title on a
+  tab's page; `Kit.title` is a window's own heading), REND-107 (`KEEP_CHUNKS` 3: ~19 MB instead of ~47), REND-108
+  (the fires' trunk wedges no longer copied every frame; the tracks' upload and the mirrored figures' parameters
+  left, each under 0.1 ms), TEST-106 (`progress` also runs on `placed_*`, `storms`, `vitals`, `character_needs`),
+  TEST-107 (TEST_COVERAGE's counts and rows, INDEX's 20 system files), TEST-108 (the shore test seeds its own dice,
+  the boar's bites wait a count of steps), TEST-109 (`session_test._test_load`: 8 players, ~1,000 things, 300 ticks,
+  ~1 ms a tick on a PC against a 15 ms limit), TEST-110 (the npm install tried 3 times, the release comment
+  mended; a cache of node_modules not added: it needs a pinned action this session could not look up). Left:
+  REND-106 (with REND-7's split of common.gdshaderinc, the audit debt queue), SIM-113 (animals paused).
 
 ## The owner's answers
 

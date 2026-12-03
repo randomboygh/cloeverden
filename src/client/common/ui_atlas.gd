@@ -9,7 +9,9 @@ extends RefCounted
 ## back an AtlasTexture of its place. The page grows downwards as it fills, keeping what
 ## is in it where it was; the changed image goes to the graphics card once a frame, just
 ## before drawing, not on each picture added. A picture that does not fit gets a texture
-## of its own. Frames are drawn from here by PatchBox (a nine-patch as nine rects, which
+## of its own. A picture added again by its `key` (the mods' pictures read anew after a
+## reload or a change of server, ItemIcons.forget) takes its old place when it is the same
+## size, so the page does not grow by a set of icons each time (audit UI-104). Frames are drawn from here by PatchBox (a nine-patch as nine rects, which
 ## the renderer batches with the icons' rects; its own nine-patches it does not).
 
 const WIDTH := 512
@@ -23,6 +25,8 @@ static var _texture: ImageTexture
 static var _x := GAP
 static var _y := GAP
 static var _row := 0
+## The pictures added with a key: key -> their AtlasTexture.
+static var _keyed := {}
 static var _dirty := false
 
 
@@ -33,14 +37,22 @@ static func texture() -> ImageTexture:
 
 
 ## `img` copied into the page; its texture, a region of the page. A picture too big for
-## the page, or one coming when the page is full, gets a texture of its own.
-static func add(img: Image) -> Texture2D:
+## the page, or one coming when the page is full, gets a texture of its own. One with a
+## `key` added before at the same size is drawn over its old place, the same texture.
+static func add(img: Image, key := "") -> Texture2D:
 	_start()
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img = img.duplicate()
 		img.convert(Image.FORMAT_RGBA8)
 	var w := img.get_width()
 	var h := img.get_height()
+	var old: AtlasTexture = _keyed.get(key) if key != "" else null
+	if old != null and Vector2i(old.region.size) == img.get_size():
+		var at := Vector2i(old.region.position)
+		_image.fill_rect(Rect2i(at, img.get_size()), Color(0, 0, 0, 0))
+		_image.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), at)
+		_dirty = true
+		return old
 	if w + GAP * 2 > WIDTH:
 		return ImageTexture.create_from_image(img)
 	if _x + w + GAP > WIDTH:
@@ -62,6 +74,8 @@ static func add(img: Image) -> Texture2D:
 	_x += w + GAP
 	_row = maxi(_row, h)
 	_dirty = true
+	if key != "":
+		_keyed[key] = at
 	return at
 
 

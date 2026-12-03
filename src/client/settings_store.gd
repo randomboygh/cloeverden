@@ -6,7 +6,8 @@ extends "res://src/client/settings_base.gd"
 
 func load() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(path) != OK:
+	# A file cut while written is read from the one before (save; audit UI-107).
+	if cfg.load(path) != OK and cfg.load(path + ".bak") != OK:
 		return
 	_test_saved = {}
 	for k: String in TEST_SAVED:
@@ -85,7 +86,15 @@ func save() -> void:
 		cfg.set_value("privacy", "analytics", analytics)
 		cfg.set_value("privacy", "improve", improve)
 		cfg.set_value("privacy", "given", consent)
-	cfg.save(path)
+	# Written beside and moved into place, the one before kept as .bak: a write cut
+	# off (the app killed, the browser's store half synced) leaves a whole file to read
+	# (audit UI-107).
+	if cfg.save(path + ".tmp") != OK:
+		return
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path + ".bak")
+		DirAccess.rename_absolute(path, path + ".bak")
+	DirAccess.rename_absolute(path + ".tmp", path)
 
 
 ## Gives (`on`) or takes back a consent of «Конфиденциальность» and saves it: "analytics",

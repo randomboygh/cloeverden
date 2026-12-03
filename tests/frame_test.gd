@@ -462,7 +462,9 @@ func _run_falls() -> void:
 func _run_far_edit() -> void:
 	# A far chunk being streamed is set aside for the edit, not waited for
 	# (ChunkStreamer.stashed): a felled tree stood for seconds on a phone at a new place.
-	var far_key: Vector2i = WorldData.chunk_key(first_dug.x, first_dug.z) + Vector2i(ChunkStreamer.LOAD_RANGE - 1, 0)
+	# Far, but within the chunks that keep their jobs (KEEP_CHUNKS, audit REND-107).
+	var far_key: Vector2i = WorldData.chunk_key(first_dug.x, first_dug.z) \
+		+ Vector2i(mini(ChunkStreamer.KEEP_CHUNKS, ChunkStreamer.LOAD_RANGE - 1), 0)
 	streamer.unload_chunk(far_key)
 	streamer.load_home = Vector2i(-1000000, 0)
 	var stream_from := Time.get_ticks_msec()
