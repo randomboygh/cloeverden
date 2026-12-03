@@ -156,7 +156,9 @@ gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `c
 An animal's card tells more for each way it was met: where it lives and when it is about (seen), that it bites
 (bit), that it is shy (fled), its carcass (killed), what catches it (caught), its food from a hand and wool
 (tamed); a plant's card its kind, and once gathered what it gives. Old characters start with none (decision 200). Each tab is
-a list by kind (`Items.CATEGORIES`, section strips) with a search field, a tap opens the card (a thing with
+a list by kind (`Items.CATEGORIES`, section strips) with a search field (each tab's list is built once while the book
+is open, the search only hides rows, `_build_list`/`_filter`; the recipes of each thing gathered once, `_by_thing`;
+the pictures in `UiAtlas`; UI-101), a tap opens the card (a thing with
 `FactChips.item_groups`, what its tool does, where it is found from the world's records — materials, trees,
 bushes, plants —, «How it is made»: each recipe as the crafting tab tells it, then the things they take, never
 the thing itself; a recipe with a skill `level` shows a chip «Skill ★N», red with the line «Needs skill: …» while

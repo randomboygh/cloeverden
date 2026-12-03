@@ -190,6 +190,8 @@ class Job extends RefCounted:
 	## order, and how many are built.
 	var cols := PackedInt32Array()
 	var col_i := 0
+	## Whether finishing builds the snowdrifts (see FINISH_PARTS).
+	var drifts := true
 
 
 ## The plants of the cells x0..x0+size, z0..z0+size, all at once: {"grass", "clumps",
@@ -1079,14 +1081,22 @@ static func _layer_cards(job: Job, w: WorldData, x: int, y: int, z: int, faces: 
 ## chunk (their shadows go with the trees') and its snowdrifts.
 static func finish(job: Job) -> Dictionary:
 	var out := {}
-	for i in FINISH_PARTS:
+	for i in parts(job):
 		finish_part(job, i, out)
 	return out
 
 
 ## Finishing takes longer than a column, so ChunkStreamer does it a part a frame into
-## `out`: part 0 the bushes and the buffers of the columns, part 1 the snowdrifts.
-const FINISH_PARTS := 2
+## `out`: part 0 the bushes and the buffers of the columns, then the snowdrifts a band
+## of rows a part (Drifts.BANDS). Without `job.drifts` (no snow lies or falls: the
+## streamer builds them later, ChunkStreamer.drifts_on) part 0 leaves them empty and
+## marks `out.no_drifts`, the only part.
+const FINISH_PARTS := 1 + Drifts.BANDS
+
+
+## How many finishing parts `job` takes (see FINISH_PARTS).
+static func parts(job: Job) -> int:
+	return FINISH_PARTS if job.drifts else 1
 
 
 ## The bush types drawn in 3D (TreeVolumes.bush_looks): no leaf clusters, no shadow disc.
@@ -1095,9 +1105,18 @@ static var bushes_3d := {}
 
 static func finish_part(job: Job, i: int, out: Dictionary) -> void:
 	var w = job.w
-	if i == 1:
-		out.drifts = Drifts.build(w, job.x0, job.z0, job.x1 - job.x0)
+	if i >= 1:
+		var band: Array = Drifts.build_band(w, job.x0, job.z0, job.x1 - job.x0, i - 1)
+		if i == 1:
+			out.drifts = band
+		else:
+			var buf: PackedFloat32Array = out.drifts[1]
+			buf.append_array(band[1])
+			out.drifts = [out.drifts[0] + band[0], buf]
 		return
+	if not job.drifts:
+		out.drifts = [0, PackedFloat32Array()]
+		out.no_drifts = true
 	var cells: Array[Vector3i] = w.bushes_in(job.x0, job.z0)
 	out.bushes = bushes(cells, w.bushes, w.bush_picked, w)
 	var s := BUSH_DISC / SHADOW_DISC

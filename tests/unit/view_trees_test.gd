@@ -138,6 +138,41 @@ func _test_tree_volumes() -> void:
 	_check(pair[1] != null and pair[1].get_surface_count() == 1
 		and pair[1].surface_get_array_len(0) == shade_quads * 4 and shade_quads < lk.quads / 2,
 		"a chunk's oak casts its shadow from its look's lighter copy, under half its quads")
+	# REND-103: drawn a step at a time (a fir_sp beside it), the same meshes as at once.
+	var fir_sp := -1
+	for k in Trees.SPECIES.size():
+		if Trees.SPECIES[k].id == "plants:fir_sp":
+			fir_sp = k
+	if TreeVolumes.takes(fir_sp):
+		Growth.place(w, 20, 1, 20, fir_sp, 1.0)
+	var whole := TreeVolumes.build_pair(w, 0, 0)
+	var job := TreeVolumes.start_pair(w, 0, 0)
+	var steps := 0
+	while not TreeVolumes.step_pair(job, 0):
+		steps += 1
+	var stepped := TreeVolumes.finish_pair(job)
+	_check(steps >= 1 and stepped[0] != null and whole[0] != null
+		and stepped[0].surface_get_array_len(0) == whole[0].surface_get_array_len(0)
+		and stepped[1].surface_get_array_len(0) == whole[1].surface_get_array_len(0),
+		"a chunk's trees laid a tree a step make the same meshes as laid at once (%d steps)" % steps)
+	# Drawn again for the leaves exactly when its trees look otherwise bare (an oak may keep its dry leaves).
+	var was_stage := TreeVolumes.stage
+	TreeVolumes.stage = TreeVolumes.LEAVES_GONE
+	var bare := TreeVolumes.build_pair(w, 0, 0)
+	TreeVolumes.stage = was_stage
+	var differs: bool = bare[0] == null or bare[0].get_surface_count() != whole[0].get_surface_count() \
+		or bare[0].surface_get_array_len(bare[0].get_surface_count() - 1) != whole[0].surface_get_array_len(whole[0].get_surface_count() - 1) \
+		or bare[0].surface_get_array_len(0) != whole[0].surface_get_array_len(0)
+	_check(TreeVolumes.changes_with_leaves(w, 0, 0) == differs,
+		"a chunk is drawn again for the leaves when they change how it looks (%s)" % differs)
+	var conifers := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			conifers.set_cell(x, 0, z, Mat.STONE)
+	if TreeVolumes.takes(fir_sp):
+		Growth.place(conifers, 8, 1, 8, fir_sp, 1.0)
+	_check(not TreeVolumes.changes_with_leaves(conifers, 0, 0) and not TreeVolumes.has_picked_fruit(w, 0, 0),
+		"a chunk of spruces is not drawn again for the leaves, nor one with no tree picked for the fruit")
 	var light := true
 	for sp: int in TreeVolumes.looks:
 		for one: Dictionary in TreeVolumes.looks[sp]:

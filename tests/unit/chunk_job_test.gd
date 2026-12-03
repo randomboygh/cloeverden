@@ -10,6 +10,7 @@ extends "res://tests/unit/test_case.gd"
 const ChunkJob := preload("res://src/client/world/chunk_job.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+const Foliage := preload("res://src/client/world/foliage.gd")
 
 ## What run_jobs is told the frame spent already: over any budget, so it takes one step.
 const ONE_STEP := 1 << 30
@@ -30,6 +31,8 @@ class FakeMain extends RefCounted:
 	var roof := FakeRoof.new()
 	var world_maker := FakeMaker.new()
 	var mirror := FakeMirror.new()
+	## Null: the drifts are built with each chunk (_test_drifts_later sets one).
+	var clock = null
 	var world_mat: Material = null
 	var water_mat: Material = null
 	var grass_mat: Material = null
@@ -124,6 +127,11 @@ class FakeMaker extends RefCounted:
 		pass
 
 
+class FakeClock extends RefCounted:
+	var snow := 0.0
+	var snowing := 0.0
+
+
 class FakeMirror extends RefCounted:
 	func send_input() -> void:
 		pass
@@ -147,6 +155,7 @@ func run() -> void:
 	_test_edit_beside_streamed()
 	_test_keep_job()
 	_test_unload_during_job()
+	_test_drifts_later()
 	_test_pick_order()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
@@ -358,6 +367,31 @@ func _test_unload_during_job() -> void:
 		and not streamer.plants_wait.has(far), "forgotten while its plants are built, its nodes go")
 	streamer.load_home = Vector2i(-1000000, 0)
 	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0), "listed again, it is built whole")
+
+
+## Without snow a chunk is built without its snowdrifts (REND-101): its finishing takes
+## no drift parts and it waits in _no_drifts; when snow comes they are built a band a
+## paint, the same drifts as built with the chunk.
+func _test_drifts_later() -> void:
+	var s = streamer
+	var key := made[4]
+	var slot: int = s.PARTS.find("drifts")
+	var with: int = s.chunk_nodes[key][slot].multimesh.instance_count
+	_check(with == Foliage.Drifts.build(gen.world, key.x * WorldData.CHUNK, key.y * WorldData.CHUNK)[0],
+		"without a clock the drifts are built with the chunk (%d)" % with)
+	game.clock = FakeClock.new()
+	_step(0)
+	_check(not s.drifts_on, "no snow lying or falling: drifts off")
+	_restream(key)
+	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0), "the chunk is built again")
+	_check(s._no_drifts.has(key) and s.chunk_nodes[key][slot].multimesh.instance_count == 0,
+		"built without its drifts")
+	game.clock.snowing = 0.4
+	var painted := _steps_until(func() -> bool: return not s._no_drifts.has(key), Foliage.Drifts.BANDS * 20, 0)
+	_check(painted and s.chunk_nodes[key][slot].multimesh.instance_count == with and with > 0,
+		"when snow falls they are built a band a paint: %d of %d" % [s.chunk_nodes[key][slot].multimesh.instance_count, with])
+	game.clock = null
+	_step(0)
 
 
 ## The pending chunks picked one after another in a frame (the ones before not made yet,

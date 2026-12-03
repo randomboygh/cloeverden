@@ -109,7 +109,8 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   turn and tilt (a chunk's 3D trees' box grown by `TreeVolumes.CARD_ROOM`, their shadows' sunk under it; it also
   refits the props and the blueprint's ghost things through `boxes_refit`; at the end of a turn `refit_boxes(true)`
   only queues the chunks, whose boxes held every view on the way, and `tighten_boxes` (from `update_caps`) narrows
-  them nearest first within `TIGHTEN_BUDGET_US`), `on_cell_changed` /
+  them nearest first within `TIGHTEN_BUDGET_US`; a refit shears each node's box kept since it got its mesh, `_bases`,
+  `_refit_box`, and the camera writes the turn to the settings' file `CameraRig.SAVE_DELAY_MS` after it, REND-104), `on_cell_changed` /
   `remesh_chunk`; `set_holes` draws cells as air though they are solid (`ChunkMesher.holes`, copied into each job's
   cells with the faces round them made candidates, `_open_holes`, `_hole_cands`): the openings the doors and windows
   of the blueprint, or one held up, will cut into a wall, shown cut in the build mode (`PlanThings._show_holes`,

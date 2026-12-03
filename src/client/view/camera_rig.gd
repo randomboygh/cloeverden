@@ -110,6 +110,9 @@ var _spinning := false
 var _boxes_to := 0.0
 ## The view drifting round the player by itself, the game left alone (see _drowse).
 var _drifting := false
+## When the turn set is written to the settings' file (Time.get_ticks_msec), 0 for none.
+const SAVE_DELAY_MS := 2000
+var _save_at := 0
 ## Seconds since the last input or step of the player (see wake), and where it stood.
 var idle := 0.0
 var _idle_at := Vector3.INF
@@ -379,7 +382,9 @@ func _aim() -> void:
 	if values.camera_turn != posmod(turn_steps, TURNS) or values.camera_tilt != tilt_steps:
 		values.camera_turn = posmod(turn_steps, TURNS)
 		values.camera_tilt = tilt_steps
-		game.settings.save()
+		# Written a while after the last turn (REND-104: writing the settings took a third
+		# of a turn's first frame, and a turn held writes them each step).
+		_save_at = Time.get_ticks_msec() + SAVE_DELAY_MS
 
 
 ## A smooth turn starts: the culling boxes hold the views SPIN_AHEAD on, fitted again
@@ -654,6 +659,9 @@ func update(delta: float) -> void:
 	if camera == null:
 		return
 	var player = game.player
+	if _save_at > 0 and Time.get_ticks_msec() >= _save_at:
+		_save_at = 0
+		game.settings.save()
 	_tire(delta)
 	if game.settings.first_person != first_person:
 		set_first_person(game.settings.first_person)

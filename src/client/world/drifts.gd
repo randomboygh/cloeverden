@@ -104,13 +104,28 @@ static func _triangle(verts: PackedVector3Array, normals: PackedVector4Array, a:
 ## prevailing wind leaves them; banks lie along the foot of walls (_walls) and collars
 ## round the trees' trunks (_trunks).
 static func build(w, x0 := 0, z0 := 0, size := WorldData.CHUNK) -> Array:
+	return _build_rows(w, x0, z0, size, z0, z0 + size)
+
+
+## A chunk's drifts are built a band of rows at a time (REND-101: the whole chunk was
+## 1.4 ms on a PC, 5-9 ms at worst, one frame of a phone's 14-90 ms): band `b` of BANDS,
+## [count, buffer] as `build`; the bands of a chunk joined in order are its drifts.
+const BANDS := 4
+
+
+static func build_band(w, x0: int, z0: int, size: int, b: int) -> Array:
+	var rows := ceili(size / float(BANDS))
+	return _build_rows(w, x0, z0, size, z0 + b * rows, mini(z0 + size, z0 + (b + 1) * rows))
+
+
+## The drifts of the chunk of `size` at x0, z0 whose cells lie in rows za..zb.
+static func _build_rows(w, x0: int, z0: int, size: int, za: int, zb: int) -> Array:
 	var buf := PackedFloat32Array()
 	var count := 0
 	var rng := RandomNumberGenerator.new()
 	var sea: int = w.sea_level
-	var z1: int = z0 + size
 	var x1: int = x0 + size
-	for z in range((z0 + 1) & ~1, z1, 2):
+	for z in range((za + 1) & ~1, zb, 2):
 		for x in range((x0 + 1) & ~1, x1, 2):
 			if hash(Vector2i(x, z)) % SPARSITY != 0:
 				continue
@@ -146,8 +161,8 @@ static func build(w, x0 := 0, z0 := 0, size := WorldData.CHUNK) -> Array:
 				var aside := turn.z * rng.randf_range(-0.25, 0.25) * r
 				_mound(buf, rng, turn, centre + along + aside, r * rng.randf_range(0.45, 0.75), h * rng.randf_range(0.55, 0.9))
 				count += 1
-	count += _walls(w, buf, rng, x0, z0, x1, z1)
-	count += _trunks(w, buf, rng, x0, z0, x1, z1)
+	count += _walls(w, buf, rng, x0, za, x1, zb)
+	count += _trunks(w, buf, rng, x0, za, x1, zb)
 	return [count, buf]
 
 

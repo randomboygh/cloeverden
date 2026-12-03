@@ -37,8 +37,10 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   own frame, 4 a quad, its crown's quads before its wood's): a chunk's trees are those turned by their turn and moved to
   their feet, appended into one mesh of two surfaces, the crowns' and the wood's, with no loop over the corners in
   GDScript (`build`), as a step of its own after the chunk's other parts (the paint queue's item 3,
-  `ChunkStreamer._apply_volumes`; `refresh_trees`, the leaves of the year changed, draws every chunk's trees again a
-  chunk a step). The species' colours are its ramp row (`RAMP_W`: its leaves' 7 steps, its bark's 4, its dry leaves'
+  `ChunkStreamer._apply_volumes`: the trees laid `VOLUME_STEP_US` a paint, `TreeVolumes.start_pair`/`step_pair`, the
+  meshes made at the next, `finish_pair`; a chunk asked again starts over; `refresh_trees("leaves")`, the leaves'
+  stage changed, draws again only the chunks with something going bare, `changes_with_leaves`, and
+  `refresh_trees("fruit")` those with a tree picked, `has_picked_fruit`; a chunk a step, REND-103). The species' colours are its ramp row (`RAMP_W`: its leaves' 7 steps, its bark's 4, its dry leaves'
   from `DRY_AT`, its blossom's from `BLOSSOM_AT`, its cut wood's from `WOOD_AT`; look.yaml's colours) in the drawings'
   atlas under the drawings and the tops (`codes`, `ramps_y`, a row a species, `ramp_rows`), the bushes' after them. A corner
   is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid and the look's leaves (CUSTOM1; floats, see
@@ -250,7 +252,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   `FOOT` lines for setting them against `p3d_bush.py`'s frames).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts, built with a chunk's
-  plants (`Foliage.finish_part` 1): mounds on open level ground; banks along the open foot of a full block a level or
+  plants a band of rows a part (`Foliage.finish_part` 1..`Drifts.BANDS`, `build_band`) only while snow lies or falls
+  (`ChunkStreamer.drifts_on`); a chunk built without them (`_no_drifts`) gets them when snow comes, a band a paint
+  (the paint queue's item 4, `_paint_drifts`, REND-101): mounds on open level ground; banks along the open foot of a full block a level or
   more high (`_walls`: a wall, a cliff, a step; one column in `WALL_SPARSITY`, half sunk in the wall, as long as the
   wall runs, the biggest on its lee east of it, the prevailing wind being from the west, `WALL_SIZE`); a collar round
   each tree's trunk on level open ground, drawn out to its lee (`_trunks`); `tracks.gd` —

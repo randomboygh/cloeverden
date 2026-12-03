@@ -153,6 +153,17 @@ last audit has unit tests, and its saved state a round trip.
   Left: PROP/PROP_GONE, VESSEL, ANIMAL and the blueprint's events still go to every player (the map and the
   client's lists hold every thing and boat); PEOPLE still goes over all players per player (cheap for those out
   of the zone); an event is still encoded once per link.
+- Step 5 done (2026-12-03): REND-101 (snowdrifts only while snow lies or falls, `ChunkStreamer.drifts_on`; a chunk
+  built without them gets them when snow comes, a band of rows a paint; built with a chunk, a band a finishing part,
+  `Drifts.BANDS` 4: a part 1.3 → 0.3 ms median, 3.0 → 1.35 ms worst, desktop), UI-101 (each tab's list built once
+  while the book is open, the search hides rows; recipes by thing and the tabs' ids gathered once; pictures in
+  `UiAtlas`: a letter typed 19-188 → 0.2-0.5 ms, the things' tab 184-242 → 2 ms, opening the book again 280-320 →
+  65-75 ms, 324 things), REND-103 (a chunk's 3D trees laid `VOLUME_STEP_US` 1.5 ms a paint, the meshes made at the
+  next: the worst frame 8 → ~4 ms; a leaves' stage redraws only the chunks with something going bare, 116 of 196
+  near the spawn, the ripe share only those with a tree picked), REND-104 (the boxes kept since a node got its mesh
+  are only sheared again, and the turn is written to the settings' file 2 s after it: a turn's first frame 1.9 → 0.6-1.1
+  ms with ~730 nodes). Left: building the things' tab of ~300 rows at the book's opening (65 ms on a PC) is still one
+  frame; a tree look's meshes (`finish_pair`) up to ~4 ms in a thick wood.
 
 ## The owner's answers
 
