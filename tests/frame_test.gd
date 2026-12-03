@@ -187,6 +187,9 @@ func _run_loading() -> void:
 			told[main.loading_phase()] = true
 			Lang.seen(main.loading_phase())
 		await process_frame
+	# The scenarios swing at the frames' pace, the controls' wait skipped (`_cooldown = 0`),
+	# faster than the hands' pace a socket keeps (Requests.paced).
+	main.host.link.requests.paced = false
 	_check(main.loading_stage == "" and told.size() >= 3 and told.keys().all(func(t: String) -> bool: return t.strip_edges() != ""),
 		"the loading screen tells what is being built: %s" % [told.keys()])
 	w = main.world
