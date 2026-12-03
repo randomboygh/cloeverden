@@ -922,6 +922,10 @@ const SHOTS := {
 	"ice-lake-10": {"time": 0.42, "season": 3, "at": [992, -895], "y": 21, "snow": 0.35, "hide": ["chunks: grass"]},
 	"ice-lake-30": {"time": 0.42, "season": 3, "at": [992, -895], "y": 21, "snow": 0.45, "hide": ["chunks: grass"]},
 	"ice-lake-50": {"time": 0.42, "season": 3, "at": [992, -895], "y": 21, "snow": 0.55, "hide": ["chunks: grass"]},
+	# Thin ice by the freezing's edge (WorldCells.thin_ice): the player on it, and fallen through.
+	"thin-ice": {"time": 0.42, "season": 3, "weather": "clear", "at": [992, -895], "y": 21, "snow": 0.5, "thin_ice": "on", "hide": ["chunks: grass"]},
+	"thin-ice-broken": {"time": 0.42, "season": 3, "weather": "clear", "at": [992, -895], "y": 21, "snow": 0.5, "thin_ice": "broken", "hide": ["chunks: grass"]},
+	"thin-ice-river": {"time": 0.42, "season": 3, "weather": "clear", "at": [1309, -161], "y": 21, "snow": 0.5, "thin_ice": "on", "hide": ["chunks: grass"]},
 	"ice-lake-70": {"time": 0.42, "season": 3, "at": [992, -895], "y": 21, "snow": 0.65, "hide": ["chunks: grass"]},
 	"snow-patches-grass": {"time": 0.42, "season": 3, "find": "meadow", "snow": 0.25},
 	"moss-picked": {"time": 0.42, "season": 1, "place": "mountain", "pick_moss": true, "hide": ["chunks: grass", "chunks: crowns", "chunks: crown shadows"]},

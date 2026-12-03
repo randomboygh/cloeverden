@@ -7,7 +7,7 @@ extends RefCounted
 ## animals tell by their `met` and `bit` signals, which the session passes on here. The
 ## events of their lives that open the book's articles (Knowledge.EVENTS: the first night,
 ## hunger, thirst, cold, wet clothes, rain, snow, a wound, tiredness, a death, a campfire or a
-## station had, autumn, winter, a fossil had, a storm) are looked at in the same beat.
+## station had, autumn, winter, a fossil had, a storm, thin ice cracking underfoot) are looked at in the same beat.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
@@ -53,6 +53,8 @@ func step(seconds: float, session) -> void:
 		_animals(who, knows, session.wildlife)
 		_plants(who, knows, session.world)
 		_events(who, knows, session.clock)
+		if not knows.events.has("thin_ice") and session.ice.on_thin(who):
+			knows.note("events", "thin_ice", "seen")
 
 
 func _animals(who, knows, wildlife) -> void:

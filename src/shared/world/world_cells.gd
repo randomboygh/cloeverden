@@ -69,6 +69,10 @@ const ICE_SPOTS := Vector2(1.3, 4.0)
 const ICE_RAG := 2.5
 ## The two sizes (cells) of the patch noise of the ice (ice_noise).
 const ICE_LATTICE := Vector2i(10, 4)
+## The ice at the edge of the freezing is thin (thin_ice): this far into it (ice_margin,
+## cells of depth from the edge) it cracks under a body and gives way (Ice.step_thin).
+## water.gdshader draws the same rim cracked (ICE_THIN): keep the two alike.
+const ICE_THIN := 1.2
 ## Holes cut in the ice (Ice): column (Vector2i x, z) -> the day (Clock.now) it was cut
 ## while it is open, -1 once a crust has grown over it. An open hole is open water
 ## (frozen_at), in a frozen world. Not saved: they skin over in a day anyway.
@@ -900,6 +904,20 @@ func frozen_at(x: int, z: int) -> bool:
 	if not water_frozen and (ice_spread <= 0.0 or ice_margin(x, z) <= 0.0):
 		return false
 	return ice_holes.is_empty() or ice_holes.get(Vector2i(x, z), -1.0) < 0.0
+
+
+## Whether column (x, z) is thin ice: the water still freezing (not all of it ice yet),
+## the column ice and within ICE_THIN of the ice's edge, no hole cut in it.
+func thin_ice(x: int, z: int) -> bool:
+	if water_frozen or ice_spread <= 0.0:
+		return false
+	var m := ice_margin(x, z)
+	return m > 0.0 and m < ICE_THIN and not holed(x, z)
+
+
+## Whether column (x, z) has a hole in the ice (ice_holes), open or crusted over.
+func holed(x: int, z: int) -> bool:
+	return ice_holes.has(Vector2i(x, z))
 
 
 ## Whether any water is ice now (all of it or the freezing begun).

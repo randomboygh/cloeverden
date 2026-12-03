@@ -5,12 +5,15 @@ extends "res://src/shared/game/character_hazards.gd"
 
 ## The body warms or cools towards what the air feels like where it stands (Warmth):
 ## the biome, season, time and weather, a campfire near, a roof, the clothes worn, how
-## wet it is; rain and snow wet it under the open sky.
+## wet it is; rain and snow wet it under the open sky. Water with ice on it is icy
+## (Warmth.ICE_WATER).
 func _warm(p: Vector3, days: float) -> void:
 	var roofed := _roofed(p)
 	var fire := Warmth.fire_heat(placed, p)
 	var feel := Warmth.feel(Warmth.air(world, clock, p, roofed), fire, Warmth.clothes(inventory.gear, inventory.gear_quality()), vitals.wet,
 		roofed, body.swimming)
+	if body.swimming and world != null and world.icy():
+		feel = minf(feel, Warmth.ICE_WATER)
 	var rain := 0.0
 	var snow := 0.0
 	if not roofed and clock != null:

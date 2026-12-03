@@ -1,7 +1,8 @@
 extends RefCounted
 ## What the player's body sounds like: a step every stride on what the feet stand on
 ## (the material's `step`, snow when it lies on the open ground, a splash in shallow
-## water), strokes when swimming, a jump, a landing as hard as the fall (softer in snow), a splash into
+## water), thin ice cracking under the feet (WorldCells.thin_ice) every CRACK seconds,
+## strokes when swimming, a jump, a landing as hard as the fall (softer in snow), a splash into
 ## deep water. `game` is the Main node; Sound runs it each frame.
 
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -12,6 +13,8 @@ const Vibration := preload("res://src/client/common/vibration.gd")
 const CELL := WorldData.CELL
 ## World units walked from one step to the next (two a walk cycle of the figure).
 const STRIDE := 1.0
+## Seconds between two cracks of thin ice under the feet.
+const CRACK := 0.9
 ## Seconds between strokes while swimming.
 const STROKE := 0.75
 ## Falling this fast (cells a second) lands with a thud; MAX_FALL is the loudest.
@@ -29,6 +32,8 @@ var _stroke := 0.0
 var _was_on_ground := true
 var _was_in_water := false
 var _fall := 0.0
+var _crack := 0.0
+var _was_swimming := false
 
 
 func _init(g) -> void:
@@ -61,9 +66,20 @@ func update(delta: float) -> void:
 	elif in_water and not _was_in_water and _fall > LAND_SPEED:
 		sound.play("splash", p)
 		Vibration.play(game, "splash")
+	elif body.swimming and not _was_swimming and _was_on_ground \
+			and game.world.holed(floori(p.x / CELL), floori(p.z / CELL)):
+		# Through the ice that gave way (Ice.step_thin): into the water at once.
+		sound.play("splash", p)
+		Vibration.play(game, "splash")
 	_fall = -body.velocity_y if not body.on_ground else 0.0
 	_was_on_ground = body.on_ground
 	_was_in_water = in_water
+	_was_swimming = body.swimming
+	_crack -= delta
+	if body.on_ground and _crack <= 0.0 and game.world.thin_ice(floori(p.x / CELL), floori(p.z / CELL)):
+		_crack = CRACK
+		sound.play("ice_crack", p)
+		Vibration.play(game, "land", 0.0, 0.3)
 	if body.swimming:
 		_stroke -= delta
 		if moved > 0.0 and _stroke <= 0.0:

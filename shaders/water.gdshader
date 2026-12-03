@@ -121,11 +121,23 @@ varying flat float swash;
 // thawed round a fire) is the ice a little darker, the fish under it seen whole, no frost or snow on it, a
 // few white bubbles in it; the crust over a hole is thin and grey, its rim broken white
 // (`hole` of ice_hole).
-vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole) {
+vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole, float thin) {
 	vec2 xz = tex / TEXELS;
 	vec3 c = mix(vec3(0.46, 0.64, 0.72), vec3(0.28, 0.43, 0.58), depth);
 	if (side) {
 		return c * 0.85;
+	}
+	if (thin > 0.0 && hole <= 0.1) {
+		// Thin ice by the freezing's edge (WorldCells.thin_ice): the dark water showing
+		// through, no frost or snow, and a web of white cracks, denser towards the edge.
+		c = mix(c, vec3(0.14, 0.23, 0.32), 0.55 + 0.35 * thin);
+		// Long cracks along the contours of two slow noises, a texel wide; the second set
+		// only nearer the edge.
+		float a = texture(cloud_noise, xz / 4.5 + 0.41).r;
+		float b = texture(cloud_noise, xz / 2.6 + 0.13).r;
+		float web = step(abs(a - 0.5), 0.018) + step(abs(b - 0.47), 0.014) * step(0.4, thin);
+		c = mix(c, vec3(0.8, 0.88, 0.93), clamp(web, 0.0, 1.0) * (0.7 + 0.3 * thin));
+		return c;
 	}
 	if (hole > 0.4) {
 		// The crust over a hole: thin, grey, a few bubbles.
@@ -162,7 +174,7 @@ vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole) {
 // WorldCells.ice_margin decides per column for walking on it (keep the two alike; the
 // constants are its ICE_*). Here it is per texel, from the depth at the vertices and with
 // a ragged edge, so a column's middle is ice where it holds a walker and its edge wanders
-// a few texels about. Returns 0 or 1.
+// a few texels about.
 const float ICE_WHOLE = 0.8;
 const float ICE_REACH = 9.0;
 const vec2 ICE_SPOTS = vec2(1.3, 4.0);
@@ -185,10 +197,13 @@ float ice_value_noise(vec2 q, int salt) {
 	float b = mix(ice_hash(ix, iz + 1), ice_hash(ix + 1, iz + 1), f.x);
 	return mix(a, b, f.y);
 }
+// How far into the ice the texel is (ice_margin's value with the ragged edge): over 0 is
+// ice, under ICE_THIN of it thin ice (WorldCells.ICE_THIN, thin_ice). Large when all is ice.
+const float ICE_THIN = 1.2;
 float ice_here(vec2 tex, vec2 xz, float depth_cells) {
 	float t = ice_amount / ICE_WHOLE;
 	if (t >= 1.0) {
-		return 1.0;
+		return 100.0;
 	}
 	vec2 p = xz / CELL;
 	float n = 0.65 * ice_value_noise(p / ICE_LATTICE.x, 0) + 0.35 * ice_value_noise(p / ICE_LATTICE.y, 7919);
@@ -197,7 +212,7 @@ float ice_here(vec2 tex, vec2 xz, float depth_cells) {
 	// The ragged edge: a small noise of a cell or two and a dither of single texels.
 	float rag = (texture(cloud_noise, xz / 1.3 + 0.17).r - 0.5) * 0.8 + (hash12(tex + 71.0) - 0.5) * 0.08;
 	rag *= 0.6;
-	return step(0.0, max(shore, spot) + rag);
+	return max(shore, spot) + rag;
 }
 
 // Murky water, `murk` from 0.5 (a swamp's) to 1 (a bog's): green-brown, darker in
@@ -491,9 +506,12 @@ void fragment() {
 	float ice = ice_amount;
 	float hole = 0.0;
 	float clear_ice = 0.0;
+	float thin_ice = 0.0;
 	if (ice_amount > 0.0) {
 		hole = ice_hole(world_pos.xz);
-		ice = hole >= 1.0 ? 0.0 : ice_here(tex, world_pos.xz, depth_here);
+		float into = ice_here(tex, world_pos.xz, depth_here);
+		ice = hole >= 1.0 ? 0.0 : step(0.0, into);
+		thin_ice = into < ICE_THIN ? 1.0 - clamp(into / ICE_THIN, 0.0, 1.0) : 0.0;
 		clear_ice = ice_clear(world_pos.xz);
 	}
 	// Murky water: the murk blended over the cells, broken up by a still patch noise
@@ -889,7 +907,7 @@ void fragment() {
 		float twinkle = 0.45 + 0.55 * step(0.55, hash12(tex + floor(TIME * 4.0) * 7.0));
 		plankton = max(surf * bay, min(wake * 1.6, 1.0) * (0.75 + 0.25 * step(0.3, hash12(tex + floor(TIME * 6.0) * 3.0)))) * twinkle * sea_glow;
 	}
-	col = mix(col, ice_color(tex, depth, world_normal.y < 0.5, clear_ice, hole) * mix(vec3(1.0), vec3(0.8, 0.78, 0.7), murk), ice);
+	col = mix(col, ice_color(tex, depth, world_normal.y < 0.5, clear_ice, hole, thin_ice) * mix(vec3(1.0), vec3(0.8, 0.78, 0.7), murk), ice);
 	if (ice > 0.0 && world_normal.y > 0.5) {
 		// Scuffs of frost on the ice, under the fog like the ground's footprints.
 		col *= mix(vec3(1.0), footprint(world_pos), ice);

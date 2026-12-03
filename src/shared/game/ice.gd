@@ -8,6 +8,11 @@ extends RefCounted
 ## holes are gone. A step of the session (Session.step_things); what changed it tells by
 ## `changed` (PlayerLink sends the holes, Protocol.ICE_HOLES). The holes are saved with the
 ## world ("ice_holes" of world.json: to_saved, from_saved).
+## Thin ice (backlog 2a, decision 201): while the water still freezes, the rim of the ice by
+## its edge (WorldCells.thin_ice) cracks under a player standing or walking on it and gives
+## way after BREAK_SECONDS on it, the columns round the feet that are thin too opening as
+## holes: the body falls into the icy water (Warmth.ICE_WATER). Only players (step_thin);
+## the animals do not break it (decision 199).
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -21,6 +26,13 @@ const SKIN_DAYS := 1.0
 const DEEP := 2
 ## Holes kept at most; the oldest crusts go first.
 const MOST := 256
+## Seconds on thin ice before it gives way; off it, the strain eases as fast.
+const BREAK_SECONDS := 2.5
+## How far round the feet the thin ice breaks too, in cells.
+const BREAK_REACH := 1
+## The warmth (Vitals.warmth, of Vitals.MAX) the icy water takes from one falling through
+## at once; in it the body cools as Warmth.ICE_WATER says.
+const PLUNGE := 20.0
 ## Seconds between two looks for holes to skin over.
 const CHECK_EVERY := 2.0
 
@@ -31,6 +43,8 @@ var world
 var clock
 ## Blows so far into the ice of each column being cut (Vector2i -> blows of power 1).
 var _blows := {}
+## The strain on the thin ice under each player (the character -> seconds on it).
+var _strain := {}
 # The first look waits for the clock to tell whether the water is frozen (a world loaded).
 var _wait := CHECK_EVERY
 
@@ -127,6 +141,71 @@ func to_list() -> Array:
 
 
 ## The holes for world.json: [[x, z, day cut or -1 for a crust], …].
+## The players for `delta` seconds on thin ice (WorldCells.thin_ice): one standing on it
+## hears it crack (Character.say; the book's `thin_ice` event, Notice, asks on_thin) and after BREAK_SECONDS
+## falls through. One afloat, swimming, in the air or dead is not on it.
+func step_thin(delta: float, players: Array) -> void:
+	if world.water_frozen or world.ice_spread <= 0.0:
+		_strain.clear()
+		return
+	for who in _strain.keys():
+		if not players.has(who):
+			_strain.erase(who)
+	for who in players:
+		var col = _thin_under(who)
+		var was: float = _strain.get(who, 0.0)
+		if col == null:
+			if was > 0.0:
+				var left := was - delta
+				if left > 0.0:
+					_strain[who] = left
+				else:
+					_strain.erase(who)
+			continue
+		if was <= 0.0:
+			who.say("[the_ice_cracks_underfoot]")
+		var now := was + delta
+		if now < BREAK_SECONDS:
+			_strain[who] = maxf(now, 0.001)
+			continue
+		_strain.erase(who)
+		break_at(col)
+		if who.vitals.cold:
+			who.vitals.warmth = maxf(0.0, who.vitals.warmth - PLUNGE)
+		who.say("[the_ice_gave_way]")
+
+
+## Whether the player `who` has felt thin ice under the feet lately (its strain not eased).
+func on_thin(who) -> bool:
+	return _strain.has(who)
+
+
+## The column of thin ice the player `who` stands on, or null.
+func _thin_under(who):
+	if who.body == null or who.riding != "" or who.is_dead() or not who.body.on_ground or who.body.swimming:
+		return null
+	var p: Vector3 = who.position / WorldData.CELL
+	var col := Vector2i(floori(p.x), floori(p.z))
+	if not world.thin_ice(col.x, col.y) or not who.body.on_ice(p):
+		return null
+	return col
+
+
+## The thin ice at column `col` and round it within BREAK_REACH gives way: each column of
+## it there opens as a hole.
+func break_at(col: Vector2i) -> void:
+	var now: float = clock.now() if clock != null else 0.0
+	for dz in range(-BREAK_REACH, BREAK_REACH + 1):
+		for dx in range(-BREAK_REACH, BREAK_REACH + 1):
+			var c := col + Vector2i(dx, dz)
+			if c != col and not world.thin_ice(c.x, c.y):
+				continue
+			if world.ice_holes.size() >= MOST and not world.ice_holes.has(c):
+				_forget_oldest()
+			world.ice_holes[c] = now
+	changed.emit()
+
+
 func to_saved() -> Array:
 	var out := []
 	for col: Vector2i in world.ice_holes:

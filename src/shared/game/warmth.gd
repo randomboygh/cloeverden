@@ -46,6 +46,8 @@ const WET_CLOTHES := 0.5
 ## Water is this much colder than the air (and never warmer than WATER_MOST).
 const WATER_CHILL := 6.0
 const WATER_MOST := 22.0
+## Water with ice on it (WorldCells.icy) feels no warmer than this to a body in it.
+const ICE_WATER := -15.0
 
 
 ## The air at world point `p` (world units), by its column's biome in `world`, the

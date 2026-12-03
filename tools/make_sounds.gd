@@ -43,6 +43,7 @@ const SOUNDS := {
 	"land": ["sounds/player", 2, false],
 	"land_snow": ["sounds/player", 2, false],
 	"splash": ["sounds/player", 2, false],
+	"ice_crack": ["sounds/player", 3, false],
 	# Work.
 	"chop": ["plants/wood", 3, false],
 	"dig": ["sounds/player", 3, false],
@@ -458,6 +459,24 @@ func _land_snow(_v: int) -> PackedFloat32Array:
 
 func _splash(_v: int) -> PackedFloat32Array:
 	return _spray(0.7, rng.randf_range(600.0, 800.0))
+
+
+## Thin ice cracking underfoot (Steps, WorldCells.thin_ice): a few sharp snaps close
+## together and the twang of the ice sheet after them, a whistle falling in pitch.
+func _ice_crack(_v: int) -> PackedFloat32Array:
+	var length := 0.7
+	var b := Synth.silence(length)
+	var at := 0.0
+	for i in rng.randi_range(3, 5):
+		var snap := Synth.env(Synth.bandpass(Synth.white(0.05, rng), rng.randf_range(1800.0, 3200.0), 2.5), 0.0005, 0.008)
+		b = Synth.mix(b, snap, rng.randf_range(0.5, 1.0), at)
+		at += rng.randf_range(0.015, 0.06)
+	var top := rng.randf_range(1600.0, 2200.0)
+	var twang := Synth.tone(0.5, func(t: float) -> float: return lerpf(top, 380.0, minf(t / 0.35, 1.0)),
+		[[1.0, 1.0, 0.12], [2.01, 0.3, 0.06]])
+	twang = Synth.env(twang, 0.002, 0.14)
+	b = Synth.mix(b, Synth.normalize(twang, 1.0), 0.35, at)
+	return Synth.normalize(Synth.lowpass(b, 6000.0), 0.55)
 
 
 # --- Work ------------------------------------------------------------------

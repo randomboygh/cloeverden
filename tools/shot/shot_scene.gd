@@ -391,6 +391,8 @@ func _settle(shot: Dictionary) -> void:
 		await _place_depths(shot.depths)
 	if shot.get("ice_holes", false):
 		added_fires.append_array(_place_ice_holes())
+	if shot.has("thin_ice"):
+		_to_thin_ice(shot.thin_ice == "broken")
 	if shot.has("shadow_zoo"):
 		await _place_shadow_zoo(shot.shadow_zoo)
 	if shot.get("trap", false):

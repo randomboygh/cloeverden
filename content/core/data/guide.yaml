@@ -92,3 +92,9 @@
   order: 14
   opens: winter
   icon: snow
+- id: thin_ice
+  title: "[core.guide.thin_ice]"
+  description: "[core.guide.thin_ice.about]"
+  order: 15
+  opens: thin_ice
+  item: tools:ice_pick
