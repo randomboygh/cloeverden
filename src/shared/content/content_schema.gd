@@ -737,6 +737,17 @@ const SCHEMAS := {
 	# points for one health lost), and the kilograms it adds to the carrying limit at the
 	# last level (`carry`, an even share at each level: strength, role `carry`, grows from
 	# walking with a heavy load). docs/balance/GAME_BALANCE_DESIGN.md has the formulas.
+	# Articles of the knowledge book on how the world works (decision 200, stage 3): `title`, the
+	# text in `description` (2–4 lines), the place in the list (`order`), the event of the
+	# character's life that opens it (Knowledge.EVENTS: "start" open from the first day), the
+	# picture: an interface icon by name (`icon`, UiStyle) or a thing's (`item`).
+	"guide": {
+		"order": {"type": "int", "min": 0, "default": 0},
+		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
+			"hurt", "tired", "death", "campfire", "station", "autumn", "winter"]},
+		"icon": {"type": "string", "default": ""},
+		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
+	},
 	"skills": {
 		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "build", "cook", "hunt", "fish", "swim", "farm", "endure", "carry"]},
 		"order": {"type": "int", "min": 0, "default": 0},
@@ -870,6 +881,7 @@ const RELATIONS := {
 	"requires_power": "works only with power",
 	"powered_by": "runs on the named source of power",
 	"in_era": "opens the named era of progress (a label the content graph checks; it locks nothing in play)",
+	"pictures": "shows the named item's icon (a picture alone, nothing in play)",
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.

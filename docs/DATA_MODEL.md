@@ -34,7 +34,7 @@ content/<mod>/common/             assets shared by the mod's bundles (Content.as
 A mod with no bundle folders is one bundle named like the mod (`core`, `music`). A bundle's id is
 `mod/bundle` (`animals/wolf`). The mods now (9 mods, 156 bundles; by name —
 [generated/content-index.md](generated/content-index.md)): `core` (air, stone, water, soil, grass —
-`Mat.KNOWN`; the campfire, rot, the human, the player's sprites, the start of a new world, eras, skills),
+`Mat.KNOWN`; the campfire, rot, the human, the player's sprites, the start of a new world, eras, skills, the knowledge book's articles `guide`),
 `resources` (7 bundles: wood, stone, soil, fibre, peat, salt, snow; cells of scree, sand, clay, peat, salt,
 snow and ice), `materials` (20: copper, tin, bronze, iron, steel, silver, gold, platinum, coal, rope,
 planks, brick, log wall, wattle, hewn stone, cloth, leather, resin, glass, bone glue; cells of planks,

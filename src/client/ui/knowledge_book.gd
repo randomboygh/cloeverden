@@ -7,7 +7,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## by a recipe known), «Звери» (the animals met: seen, killed, bitten by, fled, caught, tamed,
 ## each way telling more of it: where it lives, what it leaves, that it bites or runs,
 ## what catches it, what it eats from a hand) and «Растения» (the trees, bushes and herbs
-## seen near, and what they give once gathered). A tab is a list grouped by kind
+## seen near, and what they give once gathered) and «Мир» (short articles on how the world
+## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens). A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
 ## search field over it; a tap on a row shows its card: a thing with its facts (FactChips),
 ## what its tool does, where it is found, how it is made (each recipe as the craft tab tells
@@ -32,11 +33,12 @@ const Creatures := preload("res://src/client/game/creatures.gd")
 signal closed
 
 ## The tabs, in order, and their names.
-const TABS := ["items", "stations", "creatures", "plants"]
+const TABS := ["items", "stations", "creatures", "plants", "world"]
 const TAB_NAMES := {"items": "[things]", "stations": "[stations]",
-	"creatures": "[book_animals]", "plants": "[book_plants]"}
+	"creatures": "[book_animals]", "plants": "[book_plants]", "world": "[book_world]"}
 ## The card a row of each tab opens.
-const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", "plants": "plant"}
+const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", "plants": "plant",
+	"world": "guide"}
 ## The groups of the living tabs, in order, with their strips' titles and pictures.
 const GROUPS := {"creatures": ["beasts", "flyers", "swimmers"], "plants": ["trees", "bushes", "plants"]}
 const GROUP_TITLES := {"beasts": "[book_beasts]", "flyers": "[book_flyers]", "swimmers": "[book_swimmers]",
@@ -166,6 +168,8 @@ static func tab_of(what: String, id: String) -> String:
 			return "creatures"
 		"plant":
 			return "plants"
+		"guide":
+			return "world"
 	return "stations" if Items.is_station(id) else "items"
 
 
@@ -296,6 +300,8 @@ static func _one(id: String) -> String:
 
 
 func _ids_of(k: String) -> Array:
+	if k == "world":
+		return articles(_knows)
 	if GROUPS.has(k):
 		return _living_ids(k)
 	var ids: Array = _things() if k == "items" else _station_ids()
@@ -313,6 +319,14 @@ func _ids_of(k: String) -> Array:
 				return Lang.t(_title_of(k, a)).naturalnocasecmp_to(Lang.t(_title_of(k, b))) < 0)
 			out.append_array(group)
 	return out
+
+
+## The articles open to knowledge `knows` (the `guide` records whose event it lived
+## through), ids in their order.
+static func articles(knows) -> Array:
+	var open := Content.records("guide").filter(func(r: Dictionary) -> bool: return knows.opens(r.opens))
+	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.order < b.order)
+	return open.map(func(r: Dictionary) -> String: return r.id)
 
 
 ## The animals or plants known (tab `k`), by their groups, each group by name.
@@ -339,6 +353,8 @@ func _living_ids(k: String) -> Array:
 ## The group of row `id` of tab `k`: an item's kind (Items.CATEGORIES); an animal's
 ## beasts, flyers or swimmers; a plant's kind of record (trees, bushes, plants).
 static func group_of(k: String, id: String) -> String:
+	if k == "world":
+		return "world"
 	if k == "creatures":
 		var spec: Dictionary = AiRules.SPECIES.get(id, {})
 		if spec.get("flies", false):
@@ -365,6 +381,8 @@ static func _item_of(_k: String, id: String) -> String:
 
 
 static func _title_of(k: String, id: String) -> String:
+	if k == "world":
+		return str(Content.find("guide", id).get("title", ""))
 	if k == "creatures":
 		return str(AiRules.SPECIES.get(id, {}).get("title", ""))
 	if k == "plants":
@@ -386,6 +404,8 @@ func _keys(k: String, id: String) -> PackedStringArray:
 		return facts_keys("c:", id, _knows.creature_facts(id))
 	if k == "plants":
 		return facts_keys("p:", id, _knows.plants.get(id, {}))
+	if k == "world":
+		return ["g:" + id]
 	# A thing: had, and each recipe of it known or one thing short.
 	var out: PackedStringArray = []
 	if _knows.seen.has(id):
@@ -427,6 +447,8 @@ static func all_keys(g) -> PackedStringArray:
 		out.append_array(facts_keys("c:", id, knowledge.creature_facts(id)))
 	for id: String in knowledge.plants:
 		out.append_array(facts_keys("p:", id, knowledge.plants[id]))
+	for id: String in articles(knowledge):
+		out.append("g:" + id)
 	return out
 
 
@@ -445,11 +467,12 @@ func _fill_list() -> void:
 		if find != "" and not title.to_lower().contains(find):
 			continue
 		var k := group_of(tab, id)
-		if k != kind:
+		# The articles stand in their order, under no strip.
+		if k != kind and tab != "world":
 			kind = k
 			_rows.add_child(_strip(tab, k, id))
 		var b := _pic_row(_picture_of(tab, id), title, open_card.bind(CARD_OF[tab], id),
-			tab != "creatures" and tab != "plants" and _dim(id))
+			(tab == "items" or tab == "stations") and _dim(id))
 		Kit.dot(b, _marks.any_new(_keys(tab, id)))
 		_row_of[id] = b
 		_rows.add_child(b)
@@ -473,6 +496,8 @@ static func _strip(k: String, g: String, first: String) -> HBoxContainer:
 
 ## The picture of row `id` of tab `k`.
 static func _picture_of(k: String, id: String) -> Texture2D:
+	if k == "world":
+		return article_picture(id)
 	if k == "creatures":
 		return creature_picture(id, ICON)
 	if k == "plants":
@@ -551,6 +576,23 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	return _pictures[key]
 
 
+## Article `id`'s picture: its thing's icon, else its interface icon, both at twice their size.
+static func article_picture(id: String) -> Texture2D:
+	var rec := Content.find("guide", id)
+	if Items.has(str(rec.get("item", ""))):
+		return big_icon(rec.item)
+	var name := str(rec.get("icon", ""))
+	if not UiStyle.ICONS.has(name):
+		name = "ask"
+	var key := "@" + name
+	if not _pictures.has(key):
+		# An icon is a region of the interface's atlas: its own pixels (UiStyle.image_of).
+		var img: Image = UiStyle.image_of(UiStyle.icon(name)).duplicate()
+		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
+		_pictures[key] = ImageTexture.create_from_image(img)
+	return _pictures[key]
+
+
 ## Plant `id`'s picture: the icon of the first thing it gives (its seed, its bush to plant,
 ## what it is cut for), the strip's picture of its kind without one.
 static func plant_picture(id: String) -> Texture2D:
@@ -614,6 +656,8 @@ func _fill_card() -> void:
 			_creature_card(card[1])
 		"plant":
 			_plant_card(card[1])
+		"guide":
+			_article_card(card[1])
 		_:
 			_item_card(card[1])
 
@@ -832,3 +876,10 @@ func _plant_card(id: String) -> void:
 		_item_rows("[book_what_it_gives]", plant_gives(id))
 	else:
 		_note("[book_gather_it_to_learn]")
+
+
+## The card of article `id`: its picture, its title and its text.
+func _article_card(id: String) -> void:
+	var rec := Content.find("guide", id)
+	_head_pic(article_picture(id), Lang.t(rec.get("title", "")))
+	_note(str(rec.get("description", "")), UiStyle.INK)

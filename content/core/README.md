@@ -23,6 +23,9 @@ content/core/
   data/eras.yaml         the seven eras of progress 0–6: foraging, primitive, bone and leather, bronze, alloy, iron, steel
   data/skills.yaml       the character's twelve skills (decision 164 and later): gathering, chopping, digging, crafting,
                          building, cooking, hunting, fishing, swimming, farming, hardiness, strength
+  data/guide.yaml        the knowledge book's articles on how the world works (decision 200): night, hunger, thirst,
+                         cold, wet clothes, rain, snow, wounds, tiredness, death, campfire, stations, autumn, winter;
+                         each opens on its event (`opens`, Knowledge.EVENTS), its text is the description
   sprites/               the character (player.yaml: layout of the sheets, the hands' work), the bundle in the hand
   icons/, textures/      icons of the campfire, rot and graves, textures of core's cells
   models/                the graves' models (grave.png painted by hand; grave_*.png by tools/make_models.gd -- <model>)

@@ -8,13 +8,14 @@ func _open_screens(shot: Dictionary) -> void:
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 		# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
-		# `creatures`/`plants` the animals and plants met,
+		# `creatures`/`plants` the animals and plants met, `events` the events lived through,
 		# `tab` the tab shown, `card` [what, id] the card open.
 		if shot.has("book"):
 			var b: Dictionary = shot.book
 			# The server's knowledge too, so its next word does not bring the old back.
 			# `creatures`, `plants`: {id: [facts]} met.
-			var known := {"seen": b.get("seen", []), "creatures": b.get("creatures", {}), "plants": b.get("plants", {})}
+			var known := {"seen": b.get("seen", []), "creatures": b.get("creatures", {}), "plants": b.get("plants", {}),
+				"events": b.get("events", [])}
 			main.host.workshop.knowledge.from_dict(known)
 			main.workshop.knowledge.from_dict(known)
 			# A book left open by the shot before.
