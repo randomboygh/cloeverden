@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Té de hierbas"
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Ramitas de tomillo"
+"[plants.items.mint]": "Ramitas de menta"
+"[plants.items.dried_thyme]": "Tomillo seco"
+"[plants.items.dried_thyme.about]": "Un manojo secado en el secadero. Se conserva mucho; hervido con agua da un té que calienta."
+"[plants.items.dried_mint]": "Menta seca"
+"[plants.items.dried_mint.about]": "Un manojo secado en el secadero. Se conserva mucho; hervido con agua da un té que da fuerzas."
+"[plants.items.thyme_tea]": "Té de tomillo"
+"[plants.items.thyme_tea.about]": "Una taza caliente que calienta por dentro: durante un rato el frío muerde menos. Buena antes de un largo camino en invierno."
+"[plants.items.mint_tea]": "Té de menta"
+"[plants.items.mint_tea.about]": "Una infusión fresca que devuelve las fuerzas: el aguante se llena, y durante un rato el trabajo cansa menos."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Tomillo silvestre"
+"[plants.plants.mint]": "Menta"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Tomillo seco"
+"[plants.recipes.dried_mint]": "Menta seca"
+"[plants.recipes.thyme_tea]": "Té de tomillo"
+"[plants.recipes.mint_tea]": "Té de menta"

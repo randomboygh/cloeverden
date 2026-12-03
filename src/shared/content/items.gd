@@ -326,6 +326,24 @@ static func heal_time(id: String) -> float:
 	return get_item(id).get("heal_time", 0.0)
 
 
+## Degrees the air feels warmer after one is drunk (a tea), and for how many seconds.
+static func warms(id: String) -> float:
+	return get_item(id).get("warms", 0.0)
+
+
+static func warms_time(id: String) -> float:
+	return get_item(id).get("warms_time", 0.0)
+
+
+## The share of stamina work costs less after one is drunk (a tea), and for how many seconds.
+static func vigor(id: String) -> float:
+	return get_item(id).get("vigor", 0.0)
+
+
+static func vigor_time(id: String) -> float:
+	return get_item(id).get("vigor_time", 0.0)
+
+
 ## Seconds of calm one of item `id` gives when drunk or eaten (a tea), 0 for none.
 static func calm(id: String) -> float:
 	return get_item(id).get("calm", 0.0)

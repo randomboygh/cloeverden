@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Tisana"
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Rametti di timo"
+"[plants.items.mint]": "Rametti di menta"
+"[plants.items.dried_thyme]": "Timo essiccato"
+"[plants.items.dried_thyme.about]": "Un mazzetto seccato sull'essiccatoio. Si conserva a lungo; bollito con l'acqua dà una tisana che riscalda."
+"[plants.items.dried_mint]": "Menta essiccata"
+"[plants.items.dried_mint.about]": "Un mazzetto seccato sull'essiccatoio. Si conserva a lungo; bollito con l'acqua dà una tisana che ridà forza."
+"[plants.items.thyme_tea]": "Tisana al timo"
+"[plants.items.thyme_tea.about]": "Una tazza calda che scalda da dentro: per un po' il freddo morde meno. Buona prima di una lunga strada d'inverno."
+"[plants.items.mint_tea]": "Tisana alla menta"
+"[plants.items.mint_tea.about]": "Un infuso fresco che ridà forza: la resistenza si riempie, e per un po' il lavoro stanca meno."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Timo serpillo"
+"[plants.plants.mint]": "Menta"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Timo essiccato"
+"[plants.recipes.dried_mint]": "Menta essiccata"
+"[plants.recipes.thyme_tea]": "Tisana al timo"
+"[plants.recipes.mint_tea]": "Tisana alla menta"

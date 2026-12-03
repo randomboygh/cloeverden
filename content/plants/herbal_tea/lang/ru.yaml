@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Травяной чай"
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Веточки чабреца"
+"[plants.items.mint]": "Веточки мяты"
+"[plants.items.dried_thyme]": "Сушёный чабрец"
+"[plants.items.dried_thyme.about]": "Пучок, высушенный на сушилке. Хранится долго; заваренный с водой, даёт согревающий чай."
+"[plants.items.dried_mint]": "Сушёная мята"
+"[plants.items.dried_mint.about]": "Пучок, высушенный на сушилке. Хранится долго; заваренный с водой, даёт чай, что прибавляет сил."
+"[plants.items.thyme_tea]": "Чай с чабрецом"
+"[plants.items.thyme_tea.about]": "Горячая кружка греет изнутри: какое-то время холод кусает слабее. Хорош перед долгой дорогой зимой."
+"[plants.items.mint_tea]": "Мятный чай"
+"[plants.items.mint_tea.about]": "Свежий отвар возвращает силы: выносливость восполняется, и какое-то время работа утомляет меньше."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Чабрец"
+"[plants.plants.mint]": "Мята"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Сушёный чабрец"
+"[plants.recipes.dried_mint]": "Сушёная мята"
+"[plants.recipes.thyme_tea]": "Чай с чабрецом"
+"[plants.recipes.mint_tea]": "Мятный чай"

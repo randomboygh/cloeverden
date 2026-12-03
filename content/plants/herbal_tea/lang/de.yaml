@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Kräutertee"
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Thymianzweige"
+"[plants.items.mint]": "Minzzweige"
+"[plants.items.dried_thyme]": "Getrockneter Thymian"
+"[plants.items.dried_thyme.about]": "Ein auf dem Gestell getrocknetes Bündel. Hält sich lange; mit Wasser aufgebrüht gibt es einen wärmenden Tee."
+"[plants.items.dried_mint]": "Getrocknete Minze"
+"[plants.items.dried_mint.about]": "Ein auf dem Gestell getrocknetes Bündel. Hält sich lange; mit Wasser aufgebrüht gibt es einen Tee, der Kraft gibt."
+"[plants.items.thyme_tea]": "Thymiantee"
+"[plants.items.thyme_tea.about]": "Ein heißer Becher, der von innen wärmt: eine Weile beißt die Kälte weniger. Gut vor einem langen Weg im Winter."
+"[plants.items.mint_tea]": "Minztee"
+"[plants.items.mint_tea.about]": "Ein frischer Aufguss, der Kraft zurückgibt: die Ausdauer füllt sich, und eine Weile ermüdet Arbeit weniger."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Wilder Thymian"
+"[plants.plants.mint]": "Minze"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Getrockneter Thymian"
+"[plants.recipes.dried_mint]": "Getrocknete Minze"
+"[plants.recipes.thyme_tea]": "Thymiantee"
+"[plants.recipes.mint_tea]": "Minztee"

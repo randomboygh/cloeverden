@@ -25,6 +25,7 @@ func run() -> void:
 	_test_poultice()
 	_test_visions()
 	_test_calm()
+	_test_herbal_tea()
 	_test_looks()
 	_test_dyed()
 	_test_fakes()
@@ -1041,6 +1042,53 @@ func _test_calm() -> void:
 	var outside := Vector3(ring.x + ring.z + 3.0, 5.0, ring.y) * WorldData.CELL
 	_check(ch.in_fairy_ring(inside) and not ch.in_fairy_ring(outside)
 		and ch.sleep_rate(inside) > ch.sleep_rate(outside), "asleep inside a fairy ring, sleep rests faster")
+
+
+## Herbal teas (plants/herbal_tea), drunk thirsty or not: thyme tea makes the cold felt
+## less (never past comfortable), mint tea fills stamina, makes work cost less and keeps
+## hunger from lowering stamina's most; both are kept in the save, pass, and end with death.
+func _test_herbal_tea() -> void:
+	_check(Items.warms("plants:thyme_tea") > 0.0 and Items.vigor("plants:mint_tea") > 0.0, "thyme tea warms, mint tea gives strength")
+	var ch := Survivor.new()
+	ch.clock = Clock.new()
+	ch.body = Body.new()
+	ch.vitals.water = Vitals.MAX
+	ch.vitals.satiety = 10.0
+	ch.vitals.stamina = 20.0
+	ch.give("plants:thyme_tea", 1)
+	ch.give("plants:mint_tea", 1)
+	var thyme := ch.inventory.slots.find(ch.inventory.slots.filter(func(s: Variant) -> bool: return s != null and s[0] == "plants:thyme_tea")[0])
+	var mint := ch.inventory.slots.find(ch.inventory.slots.filter(func(s: Variant) -> bool: return s != null and s[0] == "plants:mint_tea")[0])
+	_check(ch.eat(thyme) and ch.vitals.tea_heat > 0.0 and ch.vitals.tea_heat_time > 0.0, "thyme tea drunk not thirsty, and it warms")
+	_check(ch.eat(mint) and ch.vitals.vigor > 0.0 and is_equal_approx(ch.vitals.stamina, Vitals.MAX),
+		"mint tea drunk hungry fills stamina to the full, not to the hungry most")
+	var copy := Vitals.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(ch.vitals.to_dict())))
+	_check(is_equal_approx(copy.tea_heat_time, ch.vitals.tea_heat_time) and is_equal_approx(copy.vigor, ch.vitals.vigor), "kept in the save")
+	# Out in the frost the warmed body cools slower; in the heat it is no hotter.
+	var cold := Vitals.new()
+	var warm := Vitals.new()
+	warm.tea_warm(10.0, 600.0)
+	cold.warm(0.1, -5.0)
+	warm.warm(0.1, -5.0)
+	_check(warm.warmth > cold.warmth + 5.0, "warmed by the tea, the frost is felt less")
+	var hot := Vitals.new()
+	var hot_tea := Vitals.new()
+	hot_tea.tea_warm(10.0, 600.0)
+	hot.warm(0.1, 34.0)
+	hot_tea.warm(0.1, 34.0)
+	_check(is_equal_approx(hot.warmth, hot_tea.warmth), "in the heat the tea warms no more")
+	var plain := Vitals.new()
+	var strong := Vitals.new()
+	strong.invigorate(0.4, 600.0)
+	plain.spend("chop")
+	strong.spend("chop")
+	_check(is_equal_approx(Vitals.MAX - strong.stamina, (Vitals.MAX - plain.stamina) * 0.6), "work costs less stamina")
+	strong.step(600.0, 0.0, false)
+	warm.step(600.0, 0.0, false)
+	_check(strong.vigor == 0.0 and warm.tea_heat == 0.0, "and both pass")
+	ch.vitals.revive(1.0)
+	_check(ch.vitals.vigor == 0.0 and ch.vitals.tea_heat == 0.0, "death ends them")
 
 
 ## The looks go with the character's save, through JSON, made sound on the way back; a

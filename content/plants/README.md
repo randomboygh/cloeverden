@@ -5,7 +5,7 @@ A Russian copy: [README_RU.md](README_RU.md).
 Oak, spruce, birch, pine, willow, apple, rowan, maple, red maple, linden, poplar, larch, fir, cherry,
 bird cherry, the dead tree and the trees of the hot lands (acacia, palm, fan palm, ceiba, mangrove), bushes (shrub,
 raspberry, blueberry, currant, rosehip, banana, juniper), herbs (grass, tall grass, flowers, herbs, ears, reeds, nettle,
-fern, clover, cranberry, flax, sedge, cattail, water lily, madder, woad, sundew, evening primrose, monstera, mimosa, cacti), moss and
+fern, clover, cranberry, flax, sedge, cattail, water lily, madder, woad, sundew, evening primrose, wild thyme, mint, monstera, mimosa, cacti), moss and
 mushrooms, crops (wheat, turnip, carrot, peas), their seeds, berries and fruits, grain and what is made of all this:
 flour, flatbread, bandage, roasted mushrooms and acorns, linen thread and cloth, dyes; and the snowman. It used to be part of the base game (`content/core`), and the code knew every species by
 name; now it is a separate mod of data alone. Each tree, bush and plant is its own bundle,
@@ -81,6 +81,10 @@ content/plants/
   juniper/              "Juniper": a low blue-green bush (`small`) of the plateaus and alpine meadows
   evening_primrose/     "Evening primrose": yellow buds by day that open at night (`looks: night`), the flowers brewed into
                         a calming tea (`calm`: asleep in it, sleep rests faster)
+  herbal_tea/           "Herbal tea": wild thyme (low cushions on steppe, plateaus, rocks) and mint (by the water,
+                        `near_water`); sprigs dry on the drying rack and brew with a full waterskin in a pot on the
+                        campfire: thyme tea warms (`warms`), mint tea gives strength (`vigor`); needs "Tools", so it
+                        never joins an old world; drawn by tools/art/plants/herbal_tea.py
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
   dyes/                 "Dyes": black (charcoal), yellow (evening primrose), pink (cranberry, raspberry), violet

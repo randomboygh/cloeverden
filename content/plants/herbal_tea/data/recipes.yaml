@@ -1,0 +1,37 @@
+# Recipes of the "Herbal tea" bundle: sprigs dry on the drying rack ("Tools"); dried herbs are brewed with a full
+# waterskin ("Tools", given back empty) in a clay pot (the potter's wheel; it stays in the bag) on the core's
+# campfire, two cups at a time.
+- id: dried_thyme
+  title: "[plants.recipes.dried_thyme]"
+  makes: dried_thyme
+  needs: {thyme: 3}
+  at: tools:drying_rack
+  process: refine
+  time: 6
+- id: dried_mint
+  title: "[plants.recipes.dried_mint]"
+  makes: dried_mint
+  needs: {mint: 3}
+  at: tools:drying_rack
+  process: refine
+  time: 6
+- id: thyme_tea
+  title: "[plants.recipes.thyme_tea]"
+  makes: thyme_tea
+  count: 2
+  needs: {dried_thyme: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 4
+- id: mint_tea
+  title: "[plants.recipes.mint_tea]"
+  makes: mint_tea
+  count: 2
+  needs: {dried_mint: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 4

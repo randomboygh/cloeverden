@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Chá de ervas"
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Raminhos de tomilho"
+"[plants.items.mint]": "Raminhos de hortelã"
+"[plants.items.dried_thyme]": "Tomilho seco"
+"[plants.items.dried_thyme.about]": "Um molho seco no secador. Conserva-se muito; fervido com água dá um chá que aquece."
+"[plants.items.dried_mint]": "Hortelã seca"
+"[plants.items.dried_mint.about]": "Um molho seco no secador. Conserva-se muito; fervido com água dá um chá que dá forças."
+"[plants.items.thyme_tea]": "Chá de tomilho"
+"[plants.items.thyme_tea.about]": "Uma caneca quente que aquece por dentro: durante um tempo o frio morde menos. Boa antes de um longo caminho no inverno."
+"[plants.items.mint_tea]": "Chá de hortelã"
+"[plants.items.mint_tea.about]": "Uma infusão fresca que devolve as forças: a energia enche, e durante um tempo o trabalho cansa menos."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Tomilho silvestre"
+"[plants.plants.mint]": "Hortelã"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Tomilho seco"
+"[plants.recipes.dried_mint]": "Hortelã seca"
+"[plants.recipes.thyme_tea]": "Chá de tomilho"
+"[plants.recipes.mint_tea]": "Chá de hortelã"

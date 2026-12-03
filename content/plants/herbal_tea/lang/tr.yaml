@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Bitki çayı"
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Kekik dalları"
+"[plants.items.mint]": "Nane dalları"
+"[plants.items.dried_thyme]": "Kuru kekik"
+"[plants.items.dried_thyme.about]": "Kurutmalıkta kurutulmuş bir demet. Uzun süre dayanır; suyla demlenince ısıtan bir çay olur."
+"[plants.items.dried_mint]": "Kuru nane"
+"[plants.items.dried_mint.about]": "Kurutmalıkta kurutulmuş bir demet. Uzun süre dayanır; suyla demlenince güç veren bir çay olur."
+"[plants.items.thyme_tea]": "Kekik çayı"
+"[plants.items.thyme_tea.about]": "İçten ısıtan sıcak bir fincan: bir süre soğuk daha az ısırır. Kışın uzun bir yoldan önce iyi gelir."
+"[plants.items.mint_tea]": "Nane çayı"
+"[plants.items.mint_tea.about]": "Güç geri getiren taze bir demleme: dayanıklılık dolar ve bir süre iş daha az yorar."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Yabani kekik"
+"[plants.plants.mint]": "Nane"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Kuru kekik"
+"[plants.recipes.dried_mint]": "Kuru nane"
+"[plants.recipes.thyme_tea]": "Kekik çayı"
+"[plants.recipes.mint_tea]": "Nane çayı"

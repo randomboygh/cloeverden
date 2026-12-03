@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Трав'яний чай"
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Гілочки чебрецю"
+"[plants.items.mint]": "Гілочки м'яти"
+"[plants.items.dried_thyme]": "Сушений чебрець"
+"[plants.items.dried_thyme.about]": "Пучок, висушений на сушарці. Зберігається довго; заварений з водою, дає зігрівальний чай."
+"[plants.items.dried_mint]": "Сушена м'ята"
+"[plants.items.dried_mint.about]": "Пучок, висушений на сушарці. Зберігається довго; заварений з водою, дає чай, що додає сил."
+"[plants.items.thyme_tea]": "Чай з чебрецем"
+"[plants.items.thyme_tea.about]": "Гаряча кружка гріє зсередини: якийсь час холод кусає слабше. Добрий перед довгою дорогою взимку."
+"[plants.items.mint_tea]": "М'ятний чай"
+"[plants.items.mint_tea.about]": "Свіжий відвар повертає сили: витривалість поновлюється, і якийсь час робота втомлює менше."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Чебрець"
+"[plants.plants.mint]": "М'ята"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Сушений чебрець"
+"[plants.recipes.dried_mint]": "Сушена м'ята"
+"[plants.recipes.thyme_tea]": "Чай з чебрецем"
+"[plants.recipes.mint_tea]": "М'ятний чай"

@@ -180,7 +180,7 @@ func _test_mods_closure() -> void:
 		and Content.mod_of("animals/wolf") == "animals" and Content.mod_of("music") == "music" and not "sounds" in all,
 		"a mod's bundles are its folders with a bundle.yaml, a mod without them is one bundle: %s" % [all])
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
-		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 20 and Mods.bundles("plants").size() == 55
+		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 20 and Mods.bundles("plants").size() == 56
 		and Mods.bundles("resources") == ["resources/caves", "resources/fiber", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
 		and Mods.bundles("materials").size() == 22 and Mods.bundles("tools").size() == 57 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
@@ -200,7 +200,7 @@ func _test_mods_closure() -> void:
 	_check(Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"]) == ["core", "animals/sparrow", "animals/wolf"] + Mods.bundles("plants"),
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
 	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 20), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
-		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 55)", "a set is summed up by mods")
+		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 56)", "a set is summed up by mods")
 
 
 func _test_mods_test_mods() -> void:
@@ -374,7 +374,7 @@ func _test_old_worlds() -> void:
 	# Bundles with cells, trees or creatures that came later never join an old world, so no
 	# bundle such a world has may need one: the kiln once made the roof tiles and left the
 	# old worlds without it and the 25 bundles behind it (#982). Add each new one here.
-	var land_since := ["materials/roof_tiles"]
+	var land_since := ["materials/roof_tiles", "plants/herbal_tea"]
 	for b: String in land_since:
 		var old: Array = without.call([b])
 		var opened := Mods.of_world({"content": 9, "mods": old, "known": old})

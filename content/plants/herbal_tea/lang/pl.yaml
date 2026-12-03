@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Herbata ziołowa"
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Gałązki macierzanki"
+"[plants.items.mint]": "Gałązki mięty"
+"[plants.items.dried_thyme]": "Suszona macierzanka"
+"[plants.items.dried_thyme.about]": "Pęczek wysuszony na suszarni. Długo się przechowuje; zaparzony z wodą daje rozgrzewającą herbatę."
+"[plants.items.dried_mint]": "Suszona mięta"
+"[plants.items.dried_mint.about]": "Pęczek wysuszony na suszarni. Długo się przechowuje; zaparzony z wodą daje herbatę, która dodaje sił."
+"[plants.items.thyme_tea]": "Herbata z macierzanki"
+"[plants.items.thyme_tea.about]": "Gorący kubek grzeje od środka: przez jakiś czas zimno kąsa słabiej. Dobry przed długą drogą zimą."
+"[plants.items.mint_tea]": "Herbata miętowa"
+"[plants.items.mint_tea.about]": "Świeży napar przywraca siły: wytrzymałość się uzupełnia, a przez jakiś czas praca męczy mniej."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Macierzanka"
+"[plants.plants.mint]": "Mięta"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Suszona macierzanka"
+"[plants.recipes.dried_mint]": "Suszona mięta"
+"[plants.recipes.thyme_tea]": "Herbata z macierzanki"
+"[plants.recipes.mint_tea]": "Herbata miętowa"
