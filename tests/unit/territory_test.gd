@@ -18,6 +18,7 @@ func run() -> void:
 	_test_land()
 	_test_land_requests()
 	_test_rights()
+	_test_claim_things()
 	_test_rights_on_server()
 	_test_colors()
 	_test_pvp()
@@ -247,6 +248,37 @@ func _test_rights() -> void:
 	var copy := Territory.new()
 	copy.take_claims(t.claims_view())
 	_check(copy.rights_of(1) == t.rights_of(1), "a client's copy is told them")
+
+
+## In another's claim a station (a workbench) serves only those with the right to its chests (the
+## owner's pick, 2026-12-03 audit GAME-114), and the sleep button or a bed or a seat
+## does not carry a body in when its doors are shut to it (GAME-102).
+func _test_claim_things() -> void:
+	var w := _flat(32)
+	var placed := _placed(w)
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	placed.territory = t
+	var fire: Dictionary = placed.put("tools:workbench", Vector3i(10, 1, 10))
+	var bed: Dictionary = placed.put("tools:grass_mat", Vector3i(12, 1, 10))
+	var at := Placed.center(fire)
+	var owner := _Who.new(1)
+	var guest := _Who.new(2)
+	guest.position = Vector3(12.5, 1.0, 13.5) * WorldData.CELL
+	_check(placed.stations_near(at, 1.0, guest).has("tools:workbench") and placed.reaches(guest, guest.position, bed, placed.lying_spot(bed)),
+		"out of every claim anyone works at a bench and lies down on a bed")
+	t.add_claim(1, {"cell": Vector3i(10, 1, 10)}, "Аня")
+	t.add_claim(1, {"cell": Vector3i(12, 1, 10)}, "Аня")
+	_check(placed.stations_near(at, 1.0, owner).has("tools:workbench") and not placed.stations_near(at, 1.0, guest).has("tools:workbench")
+		and placed.stations_near(at, 1.0).has("tools:workbench"), "in a claim the bench serves its owner, not a stranger")
+	_check(placed.reaches(owner, guest.position, bed, placed.lying_spot(bed))
+		and not placed.reaches(guest, guest.position, bed, placed.lying_spot(bed))
+		and placed.nearest_bed(guest.position, 8.0, guest).is_empty() and placed.nearest_bed(guest.position, 8.0, owner) == bed,
+		"nor is a stranger put on a bed there")
+	t.set_rights(1, Territory.TEAM_DEFAULT, Territory.OTHERS_DEFAULT | 1 << Territory.ACTIONS.find("chests") | 1 << Territory.ACTIONS.find("doors"))
+	_check(placed.stations_near(at, 1.0, guest).has("tools:workbench") and placed.reaches(guest, guest.position, bed, placed.lying_spot(bed)),
+		"with the rights given they are")
 
 
 ## A claim nobody of its team stands in decays after the rules' hours: the others may

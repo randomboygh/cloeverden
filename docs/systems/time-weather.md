@@ -13,7 +13,8 @@ device's time, the season by the calendar and real weather.
   `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `wind_dir()`, `set_weather`, `settle_weather`,
   `set_real_weather`, `ground_fog`, `ice`; snow on the ground (`snow`) grows only while snow falls harder than
   `SNOW_FALLS`, by `SNOW_LAYS` × snowfall² a day (a snowfall whitens the ground in a quarter of a day, a blizzard
-  in about a tenth), stays in winter between snowfalls and melts out of winter; `ice()` follows it: below `WorldCells.ICE_WHOLE`
+  in about a tenth), stays in winter between snowfalls and melts out of winter by `SNOW_MELT` a game day (a full cover in a day, the ice
+  going over about half a day, not in real seconds); `ice()` follows it: below `WorldCells.ICE_WHOLE`
   (0.8, `water_frozen`, all water ice) the water freezes column by column (`ice_spread`, `ice_margin`, `frozen_at`):
   from the shallows towards the deep with an edge wandering by a noise (`ICE_RAG`), and in patches on deep water
   (`ice_noise`, a 32-bit hash value noise); a frozen column is walked on, a boat, the current, fishing and the ice
@@ -46,7 +47,7 @@ device's time, the season by the calendar and real weather.
   `WorldActions.blow_branch` / `blow_berries`. Now and then (`FELL_RATE`, by the square of the wind's share) an old
   tree (`Storms.old_tree`: the largest size of its species' looks) off claimed land is blown over (`blow_down` →
   `Felling.blow_over`): its stump stays and it lies whole beside it as the species' fallen trunk (piece "fallen",
-  in the column nearby whose `Growth.piece_dir` lies nearest downwind, `fallen_spot`; no room → felled as by an
+  in the column nearby whose `Growth.piece_dir` lies nearest downwind, `fallen_spot`, never into a thing set down; no room → felled as by an
   axe); the client lets it fall that way and draws the trunk once it lands (`TreeHits._fallen_by`,
   `TreeVolumes.unlanded`). Out of winter a wind from `SEED_FROM` carries seeds (`_sow`): bare natural dirt with
   grass within `SEED_REACH` upwind grows over, cut grass with a clump of flowers upwind gets a flower

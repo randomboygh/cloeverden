@@ -53,6 +53,15 @@ func _init(by, things, with_rules) -> void:
 	who.inventory.changed.connect(_on_bag_changed)
 	knowledge.learned_all.connect(_on_learned)
 	queue.changed.connect(_on_queue_changed)
+	if who.has_signal("dying"):
+		who.dying.connect(_on_dying)
+
+
+## The crafter dies: the queue is cancelled, its materials go back into the bag and so
+## into the death sack (what does not fit lies beside it), not a death-proof stash
+## (2026-12-03 audit GAME-105).
+func _on_dying() -> void:
+	cancel_all()
 
 
 func _on_bag_changed() -> void:
@@ -86,9 +95,9 @@ func settle() -> void:
 	knowledge.look_at(who.inventory, false)
 
 
-## The stations near the character: item id -> true.
+## The stations near the character that it may use (a claim's: with its rights): item id -> true.
 func stations() -> Dictionary:
-	return placed.stations_near(who.position + Vector3(0.0, 0.5, 0.0), REACH)
+	return placed.stations_near(who.position + Vector3(0.0, 0.5, 0.0), REACH, who)
 
 
 ## The recipes the character knows, in the order of the data files.

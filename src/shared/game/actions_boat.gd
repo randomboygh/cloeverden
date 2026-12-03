@@ -479,15 +479,17 @@ func _feel_flow(who) -> void:
 		body.flow = f
 
 
-## The things lying in a river's water within DRIFT_CHUNKS of a player, every
-## DRIFT_EVERY: each heap is carried along by the current at its column, as far as the
-## water goes, and lies on the bottom where it comes to (frozen water holds them).
+## The things lying in open water within DRIFT_CHUNKS of a player, every DRIFT_EVERY:
+## what lies over the bottom (left on the ice, which has thawed since: the owner's pick,
+## 2026-12-03 audit SIM-112) sinks to it, and in a river each heap is carried along by
+## the current at its column, as far as the water goes, and lies on the bottom where it
+## comes to (frozen water holds them).
 func step_drift(seconds: float, players: Array) -> void:
 	_drift_wait -= seconds
 	if _drift_wait > 0.0:
 		return
 	_drift_wait = DRIFT_EVERY
-	if currents == null or world.water_frozen:
+	if world.water_frozen:
 		return
 	var keys := {}
 	for who in players:
@@ -496,17 +498,25 @@ func step_drift(seconds: float, players: Array) -> void:
 			for dx in range(-DRIFT_CHUNKS, DRIFT_CHUNKS + 1):
 				keys[c + Vector2i(dx, dz)] = true
 	var moves := []
+	var changed := {}
 	for key: Vector2i in keys:
 		var list: Array = world.drops.get(key, [])
 		for i in range(list.size() - 1, -1, -1):
 			var d: Array = list[i]
-			# Things lying loose drift (a heap of a quality too), not a sack or a worn tool.
-			if not (d[3] is int or d[3] is Dictionary and not d[3].has("worn")) or d.size() > 4:
-				continue
 			var p: Vector3 = d[1]
 			var x := floori(p.x / CELL)
 			var z := floori(p.z / CELL)
 			if world.water_col(x, z) == 0 or world.frozen_at(x, z):
+				continue
+			# Anything (a sack too) sinks straight down: the drop keeps its chunk.
+			var bottom := floor_under(Vector3i(x, floori(p.y / CELL + 0.01), z))
+			if p.y > bottom.y + CELL * 0.01:
+				d[1] = Vector3(p.x, bottom.y, p.z)
+				world.note_edit(x, z)
+				changed[key] = true
+				continue
+			# Things lying loose drift (a heap of a quality too), not a sack or a worn tool.
+			if currents == null or not (d[3] is int or d[3] is Dictionary and not d[3].has("worn")) or d.size() > 4:
 				continue
 			var v: Vector2 = currents.at(x, z)
 			if v == Vector2.ZERO:
@@ -520,7 +530,6 @@ func step_drift(seconds: float, players: Array) -> void:
 			if absf(lie.y - p.y) > CELL * 1.01:
 				continue
 			moves.append([key, i, Vector3(to.x, lie.y, to.z)])
-	var changed := {}
 	for m: Array in moves:
 		var key: Vector2i = m[0]
 		var d: Array = world.take_drop(key, m[1])

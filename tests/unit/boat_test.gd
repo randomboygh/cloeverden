@@ -540,6 +540,28 @@ func _test_currents() -> void:
 			if d[3] == 3:
 				still = d[1] / WorldData.CELL
 	_check(is_equal_approx(still.x, 9.5), "ice holds them")
+	# At the thaw what was left lying on the ice sinks to the bottom (the owner's pick,
+	# 2026-12-03 audit SIM-112), a sack too; on the bank nothing moves.
+	w.add_drop("resources:stone", Vector3(9.5, 2.5, 8.5) * WorldData.CELL, 0.0, 4)
+	w.add_drop(Items.SACK, Vector3(10.5, 2.5, 8.5) * WorldData.CELL, 0.0, [["resources:stone", 1]], 5.0)
+	actions.currents = null
+	actions.step_drift(WorldActions.DRIFT_EVERY, [ch])
+	_check(w.get_cell(9, 2, 8) == Mat.WATER or w.get_cell(9, 1, 8) == Mat.WATER, "the heaps lie over water")
+	var y := {}
+	for key: Vector2i in w.drops:
+		for d: Array in w.drops[key]:
+			y[d[0] + str(d[3])] = d[1].y / WorldData.CELL
+	_check(is_equal_approx(y.get("resources:stone4", -1.0), 2.5) and is_equal_approx(y.get(Items.SACK + str([["resources:stone", 1]]), -1.0), 2.5),
+		"while frozen they stay on the ice")
+	w.water_frozen = false
+	told.clear()
+	actions.step_drift(WorldActions.DRIFT_EVERY, [ch])
+	for key: Vector2i in w.drops:
+		for d: Array in w.drops[key]:
+			y[d[0] + str(d[3])] = d[1].y / WorldData.CELL
+	_check(y.get("resources:stone4", 9.0) < 2.0 and y.get(Items.SACK + str([["resources:stone", 1]]), 9.0) < 2.0
+		and is_equal_approx(y.get("resources:stone1", -1.0), 3.0) and not told.is_empty(),
+		"thawed, they sink to the bottom and the clients are told: %s" % [y])
 
 
 ## Land where only `owner` may build (Territory.may for the rules).

@@ -525,7 +525,7 @@ func _from_bush(who, cell: Vector3i) -> bool:
 	if ripe(cell, b):
 		if not who.act("gather", "gather"):
 			return false
-		if who.give(b.fruit, berry_count(cell, b) + (1 if _extra(who, "gather") else 0), 0, _got(who, "gather")) == 0:
+		if not _give_gathered(who, b.fruit, berry_count(cell, b) + (1 if _extra(who, "gather") else 0), _got(who, "gather")):
 			return false
 		world.bush_picked[cell] = true
 		world.note_bush(cell)
@@ -539,7 +539,7 @@ func _from_bush(who, cell: Vector3i) -> bool:
 		return false
 	if not who.act("gather", "gather"):
 		return false
-	if who.give(b.twig, 1, 0, _got(who, "gather")) == 0:
+	if not _give_gathered(who, b.twig, 1, _got(who, "gather")):
 		return false
 	world.bush_twigs[cell] = world.bush_twigs.get(cell, 0) + 1
 	world.note_bush(cell)
@@ -623,7 +623,7 @@ func _from_tree(who, col: Vector2i) -> bool:
 	if tree_fruits_left(col, s) > 0:
 		if not who.act("gather", "gather"):
 			return false
-		if who.give(s.fruit, 2 if _extra(who, "gather") else 1, 0, _got(who, "gather")) == 0:
+		if not _give_gathered(who, s.fruit, 2 if _extra(who, "gather") else 1, _got(who, "gather")):
 			return false
 		world.tree_fruits[col] = world.tree_fruits.get(col, 0) + 1
 		world.note_edit(col.x, col.y)
@@ -638,7 +638,7 @@ func _from_tree(who, col: Vector2i) -> bool:
 	if not who.act("gather", "gather"):
 		return false
 	var id: String = s.seed if seeds else s.twig
-	if who.give(id, 2 if _extra(who, "gather") else 1, 0, _got(who, "gather")) == 0:
+	if not _give_gathered(who, id, 2 if _extra(who, "gather") else 1, _got(who, "gather")):
 		return false
 	var map: Dictionary = world.tree_seeds if seeds else world.tree_twigs
 	map[col] = map.get(col, 0) + 1

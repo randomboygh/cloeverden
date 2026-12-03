@@ -169,6 +169,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	actions.plans = plans
 	placed.burnt_down.connect(actions.leave_ashes)
 	placed.melted.connect(actions.leave_melted)
+	placed.drops_changed.connect(actions.drops_changed.emit)
 	decay.world = world
 	decay.rules = rules
 	decay.territory = territory
@@ -367,14 +368,15 @@ func step_clock(delta: float) -> void:
 
 
 ## Every character's state, what gives way under their feet (WorldActions.tread) and
-## their workshop's queue.
+## their workshop's queue (not while dead).
 func step_players(delta: float) -> void:
 	var d := minf(delta, CATCH_UP)
 	for i in players.size():
 		players[i].update(d)
 		actions.tread(players[i])
 		placed.walk_open(players[i])
-		workshops[i].update(d)
+		if not players[i].is_dead():
+			workshops[i].update(d)
 	territory.step_walk(players)
 	fights.step(d, players)
 

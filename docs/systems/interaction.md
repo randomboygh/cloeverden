@@ -29,7 +29,7 @@ bundle `plants/ears`, turnip, carrot, peas — `plants/turnip`, `plants/carrot`,
 `plants/flax`; their seeds are found by cutting wild plants: the field `finds`, `Plants.harvest`), saplings of
 the kind `sapling` (`tree` — the species it grows into; an acorn and a cone — their `crop`): planted on open
 ground on the lattice of trees (odd x, z, `sapling_spot`, `can_root`: not closer than `SAPLING_GAP` to a tree
-or sapling), they grow in the warm seasons without watering (a can does not water a bed with a sapling: the
+or sapling, not under a thing set down; `_room` stops at one hanging over it), they grow in the warm seasons without watering (a can does not water a bed with a sapling: the
 third field of its record is the mark of a little tree, not wetness; `can_water`, `wet`): a sprout and a shoot
 (frames `across` cards wide, `foliage._crop` puts them on one root with a shift in the 4th field:
 `grass.gdshader`), from the share `young` of the term — a small tree (`grow_young`, `Growth.place_young`; the

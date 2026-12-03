@@ -85,7 +85,8 @@ length up to `CHAT_MAX` 160.
   number below the last is refused (`null`); the args are checked by types (`_fit`), a request that does not
   fit is answered `null`; through a socket and through the loop alike (`paced`) the hands' work goes at its pace: a request from `PACED`
   (dig, place, act, gather, plant, place a thing or light) adds the seconds of its swing, and one that comes
-  when more than `WORK_AHEAD` 2 s of them lie ahead is refused (`{}` or `false`); what looks wrong — the
+  when more than `WORK_AHEAD` 2 s of them lie ahead is refused (`{}` or `false`); a dead player's request not in
+  `WHILE_DEAD` is refused the same way; what looks wrong — the
   signal `flagged` into the server's log; putting out a fire on someone else's land — by the right «build»;
   chests are named by the thing's cell (`Placed.at`), the player's bag — `null`, a bag or chest lying in the
   bag — by the cell's number (a number: `_bag` opens them with `Inventory.open`, after the request `_do`

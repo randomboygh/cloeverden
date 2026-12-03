@@ -106,8 +106,8 @@ func _drink_vessel(i: int) -> bool:
 		return true
 	var empty := Items.get_item(s[0]).get("empties_to", "") as String
 	inventory.take_slot(i, 1)
-	if empty != "" and give(empty, 1) == 0:
-		nag("full", "[the_bag_is_full]")
+	if empty != "":
+		Inventory.give_or_lay(self, empty, 1)
 	return true
 
 
@@ -159,8 +159,8 @@ func eat(i: int) -> bool:
 			say("[strength_comes_back]")
 		var empty := Items.get_item(s[0]).get("empties_to", "") as String
 		inventory.take_slot(i, 1)
-		if empty != "" and give(empty, 1) == 0:
-			nag("full", "[the_bag_is_full]")
+		if empty != "":
+			Inventory.give_or_lay(self, empty, 1)
 		note("drunk")
 		return true
 	if Items.food(s[0]) <= 0.0:
@@ -186,9 +186,10 @@ func eat(i: int) -> bool:
 
 
 ## Lies down to sleep (`on`), or wakes; false, and says why, if not. Off a bed, the body
-## goes to lie in the nearest one within BED_REACH cells (`to_bed`), else sleeps where it
-## is. Asleep the body stays put, rests faster, and with every player asleep the night
-## goes by fast (Session.sleep_speed).
+## goes to lie in the nearest one within BED_REACH cells (`to_bed`) that it may reach
+## (Placed.reaches: its land, no wall between), else sleeps where it is. Asleep the body
+## stays put, rests faster, and with every player asleep the night goes by fast
+## (Session.sleep_speed).
 func sleep(on: bool, to_bed := true) -> bool:
 	if on and body.swimming:
 		nag("sleep", "[you_cant_fall_asleep_in]")
@@ -198,7 +199,7 @@ func sleep(on: bool, to_bed := true) -> bool:
 		nag("sleep", "[not_sleepy]")
 		return false
 	if on and to_bed and placed != null and placed.bed_under(position).is_empty():
-		var bed: Dictionary = placed.nearest_bed(position, BED_REACH)
+		var bed: Dictionary = placed.nearest_bed(position, BED_REACH, self)
 		if not bed.is_empty():
 			_came_back(placed.lying_spot(bed))
 	return true
@@ -230,19 +231,23 @@ func lie_in(e: Dictionary) -> bool:
 	if not vitals.asleep and not vitals.sleepy():
 		nag("sleep", "[not_sleepy_yet]")
 		return false
-	if not sleep(true, false):
+	var spot: Vector3 = placed.lying_spot(e)
+	if not placed.reaches(self, position, e, spot) or not sleep(true, false):
 		return false
-	_came_back(placed.lying_spot(e))
+	_came_back(spot)
 	return true
 
 
 ## Sits down on seat `e` (Placed: a thing with `seat`, a stool) at `now` (seconds): the
 ## body is put on its block (Placed.sit_spot, a bench's place nearest it) and makes the gesture "sit" (Gestures) until it moves.
-## False if it did not sit down (asleep, afloat).
+## False if it did not sit down (asleep, afloat, a wall or a claim between: Placed.reaches).
 func sit_on(e: Dictionary, now: float) -> bool:
 	if vitals.asleep or riding != "":
 		return false
-	_came_back(placed.sit_spot(e, position))
+	var spot: Vector3 = placed.sit_spot(e, position)
+	if not placed.reaches(self, position, e, spot):
+		return false
+	_came_back(spot)
 	return Gestures.make(self, "sit", now)
 
 

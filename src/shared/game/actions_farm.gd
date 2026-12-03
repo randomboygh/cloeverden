@@ -374,13 +374,16 @@ func sapling_spot(cell: Vector3i) -> Variant:
 
 
 ## Whether a sapling can take root on ground cell `cell`: on the trees' lattice, grass,
-## bare ground or an empty bed with air over it, no bush, and no tree or sapling near.
+## bare ground or an empty bed with air over it, no bush or thing set down, and no tree
+## or sapling near.
 func can_root(cell: Vector3i) -> bool:
 	if cell.x & 1 == 0 or cell.z & 1 == 0 or not world.in_bounds(cell.x, cell.y + 1, cell.z):
 		return false
 	var up := cell + Vector3i.UP
+	# A thing set down there stands in an air cell (2026-12-03 audit SIM-105: a tree grew
+	# through a chest).
 	if not _ground_roots(world.get_cell(cell.x, cell.y, cell.z)) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
-			or world.bushes.has(up) or crop_on(cell) != "":
+			or world.blocker_top(up.x, up.y, up.z) > 0.0 or world.bushes.has(up) or crop_on(cell) != "":
 		return false
 	for dz in range(-SAPLING_GAP, SAPLING_GAP + 1):
 		for dx in range(-SAPLING_GAP, SAPLING_GAP + 1):
@@ -456,11 +459,11 @@ func grow_tree(cell: Vector3i) -> bool:
 	return true
 
 
-## How many cells of air stand over ground cell `cell`.
+## How many cells of air with nothing set down in them stand over ground cell `cell`.
 func _room(cell: Vector3i) -> int:
 	var room := 0
 	var y := cell.y + 1
-	while y < world.size_y and world.get_cell(cell.x, y, cell.z) == Mat.AIR:
+	while y < world.size_y and world.get_cell(cell.x, y, cell.z) == Mat.AIR and world.blocker_top(cell.x, y, cell.z) <= 0.0:
 		room += 1
 		y += 1
 	return room
@@ -531,7 +534,7 @@ func water(who, cells: Array[Vector3i], with := "") -> Dictionary:
 		if item.durability > 0 and who.inventory.wear_tool(can, item.durability):
 			var empty: String = item.get("empties_to", "")
 			if empty != "":
-				who.give(empty, 1)
+				Inventory.give_or_lay(who, empty, 1)
 			who.say("[the_watering_can_is_empty]")
 			break
 	return _work(skilled(who, "farm", item.water_swing), "", (Vector3(cells[0]) + Vector3(0.5, 1.0, 0.5)) * CELL, Mat.WATER)

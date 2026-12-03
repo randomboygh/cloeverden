@@ -91,6 +91,8 @@ func _test_openings() -> void:
 	var before := 0
 	for k in w.drops:
 		before += w.drops[k].size()
+	var told := []
+	placed.drops_changed.connect(func(k: Vector2i) -> void: told.append(k))
 	_check(placed.put_at(who, "tools:door", Vector3i(11, 1, 20), 40) and placed.things[-1].item == "tools:door"
 		and w.get_cell(11, 1, 20) == Mat.AIR and w.get_cell(11, 2, 20) == Mat.AIR and w.get_cell(11, 3, 20) == Mat.STONE
 		and who.inventory.count("tools:door") == 0, "a door tapped into a wall cuts its opening: %s" % [placed.things[-1]])
@@ -98,6 +100,7 @@ func _test_openings() -> void:
 	for k in w.drops:
 		after += w.drops[k].size()
 	_check(after > before, "and the blocks taken out lie on the ground")
+	_check(told.has(WorldData.chunk_key(11, 20)), "and the clients are told (2026-12-03 audit GAME-107)")
 	# A door aimed at the floor of a house it stands on (the bug of 2026-11-07: it sank
 	# into the floor, cut as a wall's blocks are) goes into the wall on the floor; with no
 	# wall near it has no place at all (user 2026-11-27: doors stood on a bare floor).

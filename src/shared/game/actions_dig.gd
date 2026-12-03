@@ -134,6 +134,8 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			var root: Dictionary = Plants.BY_ID.get(id, {}).get("root", {})
 			for item: String in root:
 				roots[item] = roots.get(item, 0) + root[item]
+		# Read before the cell is cleared: the world grew it (WorldData.is_natural, kept in the save).
+		var wild: bool = world.is_natural(c.x, c.y, c.z)
 		world.set_cell(c.x, c.y, c.z, Mat.AIR)
 		_changed(c)
 		var at := floor_under(c)
@@ -148,9 +150,10 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 				world.heap_drop(id, at, 1, Dice.angle(), q)
 				keys[WorldData.chunk_key(c.x, c.z)] = true
 		# A find now and then in a cell the world grew (an ammonite in stone), never in
-		# one a player put there this session (_built).
+		# one a player put there, this session or before a reload (2026-12-03 audit SIM-110:
+		# stone put back into a pit was rolled again after a restart).
 		# A find with `found_in` comes out only in those biomes (chalk on the shore).
-		var finds: Dictionary = rec.get("finds", {}) if grown else {}
+		var finds: Dictionary = rec.get("finds", {}) if grown and wild else {}
 		for id: String in finds:
 			if Dice.unit() < finds[id] and found_here(id, c):
 				world.heap_drop(Items.get_item(id).get("id", id), at, 1, Dice.angle(), q)

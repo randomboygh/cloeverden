@@ -134,7 +134,11 @@ func take_input(args: Array) -> void:
 	var length: float = float(args[15])
 	work = [str(args[14]).left(32), clampf(length, 0.0, WORK_MOST) if is_finite(length) else 0.0, clampi(args[16], 0, 1 << 30),
 		args[17] if args[17] is Vector3 and args[17].is_finite() else Vector3.INF]
-	if check_moves and body.world != null:
+	if is_dead():
+		# A dead body does not walk, whatever the client claims (2026-12-03 audit GAME-101).
+		is_moving = false
+		feet_cell = Vector3i(floori(at.x / CELL), BodyScript.level_at(at), floori(at.z / CELL))
+	elif check_moves and body.world != null:
 		_take_claim(claim, bool(args[8]))
 		# The feet are where the body taken is, whatever the client says.
 		feet_cell = Vector3i(floori(at.x / CELL), BodyScript.level_at(at), floori(at.z / CELL))

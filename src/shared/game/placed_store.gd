@@ -492,15 +492,21 @@ func at(cell: Vector3i) -> Dictionary:
 
 
 ## The stations (things that store nothing; a fire while it burns) within `reach` world
-## units of world point `p`, and those they serve: item id -> true.
-func stations_near(p: Vector3, reach: float) -> Dictionary:
+## units of world point `p`, and those they serve: item id -> true. With `who`, only
+## those it may use: a station in a claim serves those with the right to its chests
+## (Territory "chests"; the owner's pick, 2026-12-03 audit GAME-114).
+func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var out := {}
 	var c := p / CELL
 	var r := reach / CELL
 	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
 	var hi := Vector2i(floori(c.x + r), floori(c.z + r))
+	# The land is Placed's (placed_build.gd, a later part of the chain).
+	var land = get("territory") if who != null else null
+	var id: Variant = who.get("id") if who != null else 0
 	for e: Dictionary in near(lo, hi):
-		if e.items == null and e.lit and center(e).distance_to(p) <= reach:
+		if e.items == null and e.lit and center(e).distance_to(p) <= reach \
+				and (land == null or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
 			out[e.item] = true
 			for s: String in Items.get_item(e.item).serves:
 				out[s] = true

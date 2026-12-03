@@ -505,6 +505,24 @@ func _test_sleep() -> void:
 	_check(ch.sleep(true) and ch.vitals.asleep and ch.back_at == Vector3.ZERO,
 		"a bed further than %d cells is left: the body sleeps where it is" % Survivor.BED_REACH)
 	ch.vitals.sleep(false)
+	# A wall between: the bed is not reached through it (2026-12-03 audit GAME-102).
+	for z in 16:
+		for y in [1, 2]:
+			w.set_cell(6, y, z, Mat.STONE)
+	ch.back_at = Vector3.ZERO
+	ch.at = Vector3(4.5, 1.0, 5.5) * WorldData.CELL
+	_check(ch.sleep(true) and ch.vitals.asleep and ch.back_at == Vector3.ZERO,
+		"with a wall between, the sleep button leaves the body where it is")
+	ch.vitals.sleep(false)
+	_check(not ch.lie_in(bed) and not ch.vitals.asleep and ch.back_at == Vector3.ZERO, "nor does a bed take it through the wall")
+	var stool: Dictionary = beds.put("tools:stool", Vector3i(7, 1, 4))
+	_check(not ch.sit_on(stool, 0.0) and ch.back_at == Vector3.ZERO, "nor a seat")
+	for z in 16:
+		for y in [1, 2]:
+			w.set_cell(6, y, z, Mat.AIR)
+	_check(ch.sit_on(stool, 0.0) and ch.back_at != Vector3.ZERO, "the wall gone, the seat is sat on")
+	ch.gesture = ""
+	ch.vitals.sleep(false)
 	ch.at = spot
 	ch.vitals.energy = Vitals.MAX - 1.0
 	ch.vitals.asleep = true

@@ -46,7 +46,9 @@ by address are shared for them, so a player with a key does not suffer from anot
 Each request is `[kind, number, arguments]`. The number grows: a repeat of the same one is answered with the
 former answer and is not done again, a smaller one is refused (`null`). The arguments are checked by types
 (`_fit`). All the players' requests are done one whole at a time, with no tick between them: two who took
-one stack will not double it.
+one stack will not double it. While the player is dead only `WHILE_DEAD` is done (revive, prepare, the fight's
+end, chat, teams, land, switches, mods, sort); anything else is refused (`{}` or `false`, not flagged: a request
+sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead body where it lies (audit GAME-101).
 
 | Request | What the server checks |
 |---|---|

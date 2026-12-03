@@ -624,6 +624,25 @@ func _test_dye_sources() -> void:
 	_check(actions.depth(cell) >= Items.get_item("materials:ammonite").found_below and actions.depth(high) == 0
 		and not actions.found_here("materials:ammonite", high) and not actions.found_here("materials:fossil_bone", high)
 		and actions.found_here("materials:fossil_bone", cell), "fossils come out only deep, never just under the grass")
+	# Finds only in what the world grew, kept by the save (WorldData.is_natural): stone a
+	# player put back is no new roll after a reload, when this session's _built is gone
+	# (2026-12-03 audit SIM-110).
+	var finds: Dictionary = Mat.RECORDS[Mat.STONE].finds
+	Mat.RECORDS[Mat.STONE].finds = {"materials:ammonite": 1.0}
+	w.set_natural(6, 0, 6, true)
+	var who := Who.new()
+	who.position = Vector3(6.5, 2.0, 7.5) * WorldData.CELL
+	var found := func() -> int:
+		var n := 0
+		for key in w.drops:
+			for d: Array in w.drops[key]:
+				n += WorldActions.count(d) if d[0] == "materials:ammonite" else 0
+		return n
+	actions.dig(who, [Vector3i(7, 0, 7)] as Array[Vector3i], 1.0)
+	var put_back: int = found.call()
+	actions.dig(who, [Vector3i(6, 0, 6)] as Array[Vector3i], 1.0)
+	Mat.RECORDS[Mat.STONE].finds = finds
+	_check(put_back == 0 and found.call() == 1, "a find comes out of stone the world grew, not of stone put there: %d, %d" % [put_back, found.call()])
 	var fossils := 0
 	for id: String in Items.IDS:
 		var it := Items.get_item(id)
