@@ -171,6 +171,14 @@ last audit has unit tests, and its saved state a round trip.
   recurrence logged in TEST_COVERAGE), TEST-105 (save_test opens every card of every tab of the knowledge book: content
   and no raw key; the craft panel and inventory window are already opened by `_every_window`).
 
+- Step 7, SIM-107 done (2026-12-03): one weather for the world by the ordinary climate (`Clock.step` takes no
+  place, `_next_weather` never picks sand); a biome with `sandstorms` feels a weather's `desert` instead
+  (`Clock.felt`: dry clear, overcast or partly cloudy for rain, snow and fog, a sand storm for a downpour,
+  thunderstorm, hail or blizzard), on the server for the walk, getting wet and chilled, rain into the bag, fires
+  and rain catchers and the events noticed, on the client's `RemoteClock` for the sky, the effects and the sounds
+  (blended over 5 s at the desert's edge; its own `biome` for the music). The snow lying and the ice stay the
+  world's.
+
 ## The owner's answers
 
 - 2026-12-03 17:03 MSK: put this report into the repo as a docs PR — yes.

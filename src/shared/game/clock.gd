@@ -46,28 +46,30 @@ const SOLSTICE_YEAR := 0.375
 ## Kinds of weather, what each brings and how often it comes in each season (spring,
 ## summer, autumn, winter). Strengths are 0..1: clouds is the share of the sky under
 ## clouds, rain and snow how hard it falls (in winter rain and hail fall as snow),
-## sand blows in deserts only, fog lies on the ground (fog_depth deep, in world units:
+## sand blows in deserts only (`desert`: what a desert feels instead of a weather that
+## rains, snows or fogs, see felt; the world's weather never picks sand itself), fog lies on the ground (fog_depth deep, in world units:
 ## up to the grass, or up to the middle of the trees in a thick one), haze veils
 ## everything in heavy rain and storms, wind adds to the gusts and lightning strikes now
 ## and then.
 const WEATHERS := [
 	{"id": "clear", "name": "[clear]", "icon": "sun", "clouds": 0.28, "chance": [4, 6, 3, 3]},
 	{"id": "cloudy", "name": "[overcast]", "icon": "cloud", "clouds": 0.75, "wind": 0.3, "chance": [3, 2, 3, 3]},
-	{"id": "fog", "name": "[fog]", "icon": "fog", "clouds": 0.5, "fog": 0.7, "fog_depth": 1.2, "chance": [2, 0.5, 3, 1]},
-	{"id": "dense_fog", "name": "[thick_fog]", "icon": "fog", "clouds": 0.6, "fog": 0.95, "fog_depth": 5.0, "chance": [0.25, 0.05, 0.5, 0.15]},
-	{"id": "rain", "name": "[rain]", "icon": "rain", "clouds": 0.8, "rain": 0.5, "wind": 0.8, "chance": [3, 2, 3, 0]},
-	{"id": "downpour", "name": "[downpour]", "icon": "rain", "clouds": 0.95, "rain": 1.0, "wind": 1.2, "haze": 0.3, "chance": [1, 1, 1.5, 0]},
-	{"id": "storm", "name": "[thunderstorm]", "icon": "storm", "clouds": 0.95, "rain": 0.9, "wind": 1.8, "haze": 0.2, "lightning": 1.0, "chance": [1, 1.5, 0.5, 0]},
-	{"id": "hail", "name": "[hail]", "icon": "hail", "clouds": 0.85, "rain": 0.3, "hail": 1.0, "wind": 1.0, "chance": [0.5, 0.5, 0.3, 0]},
-	{"id": "snow", "name": "[snowfall]", "icon": "snow", "clouds": 0.8, "snow": 0.6, "wind": 0.4, "chance": [0, 0, 0, 4]},
-	{"id": "blizzard", "name": "[blizzard]", "icon": "snow", "clouds": 0.95, "snow": 1.0, "wind": 2.5, "haze": 0.55, "chance": [0, 0, 0, 1.5]},
+	{"id": "fog", "name": "[fog]", "icon": "fog", "clouds": 0.5, "fog": 0.7, "fog_depth": 1.2, "chance": [2, 0.5, 3, 1], "desert": "clear"},
+	{"id": "dense_fog", "name": "[thick_fog]", "icon": "fog", "clouds": 0.6, "fog": 0.95, "fog_depth": 5.0, "chance": [0.25, 0.05, 0.5, 0.15], "desert": "clear"},
+	{"id": "rain", "name": "[rain]", "icon": "rain", "clouds": 0.8, "rain": 0.5, "wind": 0.8, "chance": [3, 2, 3, 0], "desert": "cloudy"},
+	{"id": "downpour", "name": "[downpour]", "icon": "rain", "clouds": 0.95, "rain": 1.0, "wind": 1.2, "haze": 0.3, "chance": [1, 1, 1.5, 0], "desert": "sandstorm"},
+	{"id": "storm", "name": "[thunderstorm]", "icon": "storm", "clouds": 0.95, "rain": 0.9, "wind": 1.8, "haze": 0.2, "lightning": 1.0, "chance": [1, 1.5, 0.5, 0], "desert": "sandstorm"},
+	{"id": "hail", "name": "[hail]", "icon": "hail", "clouds": 0.85, "rain": 0.3, "hail": 1.0, "wind": 1.0, "chance": [0.5, 0.5, 0.3, 0], "desert": "sandstorm"},
+	{"id": "snow", "name": "[snowfall]", "icon": "snow", "clouds": 0.8, "snow": 0.6, "wind": 0.4, "chance": [0, 0, 0, 4], "desert": "cloudy"},
+	{"id": "blizzard", "name": "[blizzard]", "icon": "snow", "clouds": 0.95, "snow": 1.0, "wind": 2.5, "haze": 0.55, "chance": [0, 0, 0, 1.5], "desert": "sandstorm"},
 	{"id": "sandstorm", "name": "[sandstorm]", "icon": "sand", "clouds": 0.4, "sand": 1.0, "wind": 2.5, "haze": 0.5, "chance": [0, 0, 0, 0]},
 	# Added later, so last: a weather's index is what saves and the server keep.
 	{"id": "partly_cloudy", "name": "[partly_cloudy]", "icon": "sun_cloud", "clouds": 0.5, "wind": 0.15, "chance": [3, 3, 3, 2]},
-	{"id": "drizzle", "name": "[drizzle]", "icon": "drizzle", "clouds": 0.85, "rain": 0.15, "fog": 0.3, "fog_depth": 0.8, "wind": 0.3, "chance": [2, 1, 2.5, 0]},
+	{"id": "drizzle", "name": "[drizzle]", "icon": "drizzle", "clouds": 0.85, "rain": 0.15, "fog": 0.3, "fog_depth": 0.8, "wind": 0.3, "chance": [2, 1, 2.5, 0], "desert": "partly_cloudy"},
 ]
 const CLEAR := 0
 const RAIN := 4
+const SANDSTORM := 10
 ## Mornings of each kind of fog, by the season (spring, summer, autumn, winter): shares
 ## of none, a light one in the low places and over water, a thick one (up to the middle
 ## of the trees, so rare). Still air and a wet ground make it likelier (see morning_fog).
@@ -88,8 +90,6 @@ const SHROOM_FADE := 1.5
 ## shows from this share of its size (smaller ones are not there yet).
 const SHROOM_SPREAD := 0.7
 const SHROOM_FIRST := 0.15
-## In a desert the precipitation turns into sand storms that often.
-const DESERT_SAND_CHANCE := 2.0
 ## How long one weather lasts, in days of the game.
 const WEATHER_DAYS := Vector2(0.15, 0.5)
 ## The wind mostly blows east (angle 0, x east, y south): a new weather turns it by a
@@ -197,9 +197,6 @@ var shrooms := 0.0
 ## The kind of the morning fog of each day (index in MORNING_FOG_LOOK) is a roll of
 ## the day; the playtest page and screenshots can pin one (-1: by the day).
 var morning_fog_pin := -1
-## Biome under the place the weather is felt, checked now and then (deserts).
-var biome := -1
-var biome_clock := 0.0
 var rng := Dice.fresh()
 ## Precipitation of any kind is falling (rain, snow, hail). Setting it is the old
 ## playtest switch: rain or clear.
@@ -211,11 +208,62 @@ var raining: bool:
 		weather = RAIN if on else CLEAR
 
 
-## Runs time and weather for `delta` seconds; the weather is the one felt at world
-## point `at` (the player's place on the client).
-func step(delta: float, at := Vector3.INF) -> void:
+## Runs time and the world's weather for `delta` seconds: one weather for the whole
+## world by the ordinary climate (SIM-107); a desert feels its own (felt).
+func step(delta: float) -> void:
 	_pass_time(delta)
-	_change_weather(delta, at)
+	_change_weather(delta)
+
+
+## The weather (a record of WEATHERS) felt in biome `b`: in a land of sand storms
+## (Biomes.sandstorms) the world's rain, snow and fog turn into the record's `desert`
+## (dry weather or a sand storm), elsewhere the world's own.
+func felt(b: int) -> Dictionary:
+	return WEATHERS[felt_index(b)]
+
+
+## The index in WEATHERS of the weather felt in biome `b` (see felt).
+func felt_index(b: int) -> int:
+	return desert_index() if dry_in(b) else weather
+
+
+## The index in WEATHERS of what a desert feels for the world's weather now (its
+## `desert`, or the weather itself when it has none).
+func desert_index() -> int:
+	var to: String = WEATHERS[weather].get("desert", "")
+	for i in WEATHERS.size():
+		if WEATHERS[i].id == to:
+			return i
+	return weather
+
+
+## Whether biome `b` feels its own dry weather now instead of the world's (see felt).
+func dry_in(b: int) -> bool:
+	return WEATHERS[weather].has("desert") and Biomes.sandstorms(b)
+
+
+## How hard the sand blows where a desert feels a sand storm for the world's weather
+## (see felt), 0..1: as hard as the world's rain, snow or hail falls now for its
+## weather's most; 0 when the desert's weather is not a sand storm.
+func dry_sand() -> float:
+	var w: Dictionary = WEATHERS[weather]
+	if w.get("desert", "") != "sandstorm":
+		return 0.0
+	var most := maxf(w.get("rain", 0.0), maxf(w.get("snow", 0.0), w.get("hail", 0.0)))
+	return clampf(maxf(rain, maxf(snowing, hail)) / maxf(most, 0.01), 0.0, 1.0)
+
+
+## The wind where a desert feels a sand storm (see dry_sand): the world's, or the sand
+## storm's own as hard as the sand blows.
+func dry_wind() -> float:
+	return maxf(storm_wind, WEATHERS[SANDSTORM].wind * dry_sand())
+
+
+## The weather felt at world point `p` of `world` (see felt): by the biome of its column.
+func felt_at(world, p: Vector3) -> Dictionary:
+	if world == null:
+		return WEATHERS[weather]
+	return felt(world.biome_at(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL)))
 
 
 ## The days of the game `delta` seconds of play make.
@@ -419,19 +467,12 @@ func settle_weather() -> void:
 	clouds = w.clouds
 
 
-## Picks the next weather by the season and the biome.
+## Picks the next weather of the world by the season.
 func _next_weather() -> void:
 	var weights := PackedFloat32Array()
 	var total := 0.0
-	var desert := Biomes.sandstorms(biome)
 	for w: Dictionary in WEATHERS:
 		var c: float = w.chance[season]
-		if desert:
-			# Deserts are dry: no rain or snow, sand storms instead.
-			if w.has("rain") or w.has("snow") or w.has("hail") or w.has("fog"):
-				c = 0.0
-			elif w.id == "sandstorm":
-				c = DESERT_SAND_CHANCE
 		weights.append(c)
 		total += c
 	var r := rng.randf() * total
@@ -444,13 +485,8 @@ func _next_weather() -> void:
 	wind_to = clampf(rng.randfn(0.0, WIND_SPREAD), -PI, PI)
 
 
-func _change_weather(delta: float, at: Vector3) -> void:
+func _change_weather(delta: float) -> void:
 	var winter := season == WINTER
-	if at != Vector3.INF and gen != null:
-		biome_clock -= delta
-		if biome_clock <= 0.0:
-			biome_clock = 5.0
-			biome = gen.biome_of(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
 	if weather_auto:
 		weather_left -= days(delta)
 		if weather_left <= 0.0:
@@ -581,7 +617,7 @@ func from_dict(d: Dictionary) -> void:
 const SNAPSHOT: Array[StringName] = [&"day", &"time_of_day", &"time_speed", &"real_time", &"real_season",
 	&"season", &"season_clock", &"weather", &"weather_auto", &"real_wind", &"weather_left", &"rain",
 	&"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze", &"storm_wind", &"wind_angle", &"wind_to",
-	&"leaf_fall", &"clouds", &"snow", &"wet", &"puddles", &"morning_fog_pin", &"biome", &"moon_pin", &"soak",
+	&"leaf_fall", &"clouds", &"snow", &"wet", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
 	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin"]
 
 

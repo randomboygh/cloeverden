@@ -156,6 +156,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# What was gathered belongs to the clock's spring (WorldData.spring, audit DATA-101).
 	world.spring = clock.springs
 	placed.world = world
+	placed.clock = clock
 	territory.rules = rules
 	territory.teams = teams
 	placed.territory = territory
@@ -365,10 +366,9 @@ func tick(delta: float) -> void:
 	step_storms(delta)
 
 
-## Time and weather; the weather felt (a desert's sand storms) is the first player's,
-## until the weather goes by districts of climate.
+## Time and the world's one weather (a desert feels its own: Clock.felt).
 func step_clock(delta: float) -> void:
-	clock.step(delta, players[0].position if not players.is_empty() else Vector3.INF)
+	clock.step(delta)
 
 
 ## Every character's state, what gives way under their feet (WorldActions.tread) and

@@ -150,10 +150,13 @@ func _add_fuel(e: Dictionary, fuel: String) -> void:
 
 
 ## True when nothing keeps the rain off thing `e` (a fire, a rain catcher): a column of its cells has no roof above
-## it (WorldData.roof_level), its chunk in memory.
+## it (WorldData.roof_level), its chunk in memory, out of a desert feeling its own dry
+## weather (Clock.dry_in).
 func _in_rain(e: Dictionary) -> bool:
 	var c: Vector3i = e.cell
 	if world.chunk_at(c.x, c.z) == null:
+		return false
+	if clock != null and clock.dry_in(world.biome_at(c.x, c.z)):
 		return false
 	for k: Vector3i in cells_of(e):
 		if world.roof_level(k.x, k.z) < c.y:

@@ -17,6 +17,9 @@ const CAMP_SKY := 24
 ## south, west, as Placed.turn_voxels turns the north rail of its model.
 const SIDES: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0)]
 var world
+## The world's clock (Session): a desert feels its own dry weather (Clock.dry_in), so no
+## rain falls on its fires and catchers; null: the rain falls everywhere.
+var clock
 ## Each light set down: {"item": id, "cell": Vector3i (the cell it stands in), "burnt":
 ## seconds it has burned, "light": true, "items": null, "lit": true}. Saved with the
 ## things (to_list).

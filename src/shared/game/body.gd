@@ -208,17 +208,25 @@ func weather_pace(p: Vector3, dir: Vector2) -> float:
 	if world.roof_level(x, z) >= floori(p.y + 0.01):
 		return 1.0
 	var k := 1.0
+	# A desert feels its own weather (Clock.felt): no snow falling, sand for the world's.
+	var snowing: float = clock.snowing
+	var sand: float = clock.sand
+	var gust: float = clock.storm_wind
+	if clock.dry_in(world.biome_at(x, z)):
+		snowing = 0.0
+		sand = clock.dry_sand()
+		gust = clock.dry_wind()
 	if on_ground and water_depth <= 0.0:
 		var deep: float = smoothstep(SNOW_DEEP.x, SNOW_DEEP.y, maxf(clock.snow, world.peak_snow(p.y, x, z)))
 		if deep > 0.0:
-			var life: float = TRAIL_DAYS * (1.0 - 0.75 * clock.snowing)
+			var life: float = TRAIL_DAYS * (1.0 - 0.75 * snowing)
 			k -= SNOW_SLOW * deep * (1.0 - TRAIL_EASE * world.trail(x, z, clock.now(), life))
-	var wind: float = clampf((clock.storm_wind - WIND_FELT) / (WIND_FULL - WIND_FELT), 0.0, 1.0)
+	var wind: float = clampf((gust - WIND_FELT) / (WIND_FULL - WIND_FELT), 0.0, 1.0)
 	if wind > 0.0 and dir != Vector2.ZERO:
 		var along: float = dir.normalized().dot(clock.wind_dir())
 		k += wind * along * (TAIL_WIND if along > 0.0 else HEAD_WIND)
-	var hidden: float = clampf(clock.storm_wind / WIND_FULL, 0.0, 1.0) * maxf(clock.snowing, clock.sand)
-	k -= SNOWFALL_SLOW * clock.snowing + HIDDEN_WAY * hidden * hidden
+	var hidden: float = clampf(gust / WIND_FULL, 0.0, 1.0) * maxf(snowing, sand)
+	k -= SNOWFALL_SLOW * snowing + HIDDEN_WAY * hidden * hidden
 	return maxf(k, WEATHER_FLOOR)
 
 
