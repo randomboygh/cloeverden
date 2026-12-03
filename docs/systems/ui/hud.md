@@ -148,7 +148,7 @@ of its own (`backdrop` none): a system window, the world behind blurs and darken
 bushes, herbs seen or gathered: `Knowledge.plants`) and «World» (short articles on how the world works: the
 `guide` records of the mods' data, `content/core/data/guide.yaml`, each open once the character lived through its
 event, `Knowledge.events`/`opens`; `Notice._events` notes them once a second: night, hunger, thirst, cold, wet
-clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, autumn, winter, a fossil had; "start" open at once); the server notes them (`src/shared/game/notice.gd`: once a
+clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, autumn, winter, a fossil had, a skill's first level; "start" open at once); the server notes them (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
@@ -158,12 +158,17 @@ An animal's card tells more for each way it was met: where it lives and when it 
 a list by kind (`Items.CATEGORIES`, section strips) with a search field, a tap opens the card (a thing with
 `FactChips.item_groups`, what its tool does, where it is found from the world's records — materials, trees,
 bushes, plants —, «How it is made»: each recipe as the crafting tab tells it, then the things they take, never
-the thing itself; then the things made at it and of it, each a row to its own card; a recipe asked for, the
+the thing itself; a recipe with a skill `level` shows a chip «Skill ★N», red with the line «Needs skill: …» while
+the level is short (`Knowledge.locked`, such recipes listed dark like those one thing short); a tool's card says
+which skill it trains; then the things made at it and of it, each a row to its own card; a recipe asked for, the
 craft tab's «?», opens its product's card). Upright the card takes the list's place and «Back» returns to the list; wide
 (two columns fit) it stands beside the list. Nothing the character has not met is shown. A quiet dot
 (`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
 opening a card reads it, and closing the book reads everything:
 `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book
-was never opened in starts with nothing new. Tested in `save_test.gd` (`_every_window`, `_book_by_hold`) and
+was never opened in starts with nothing new. The craft tab shares the marks (decision 202): a new recipe's cell
+and the tab «Craft» carry a dot until it is chosen or the tab is hidden while its cell was in sight
+(`CraftPanel._on_visibility_changed`, `any_new`; `BookMarks.start` makes everything known at the first look old). Tested in `save_test.gd` (`_every_window`, `_book_by_hold`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
-`ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`.
+`ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
+`ui-book-axe-skill`, `craft-new`.
