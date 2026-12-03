@@ -48,9 +48,11 @@ var rules
 var territory
 ## The cells players built, and those of them dug out again: digging a block a player
 ## built teaches nothing, nor building again where one was dug (the same block put and
-## dug over and over is no useful work). Not kept in the save.
+## dug over and over is no useful work). Not kept in the save; past BUILT_KEPT cells the
+## oldest half is forgotten (audit GAME-112).
 var _built := {}
 var _undone := {}
+const BUILT_KEPT := 16384
 
 
 func _init(w, c, r) -> void:
@@ -112,7 +114,18 @@ func build_cell(cell: Vector3i, block: int, form := 0) -> bool:
 	world.set_form(cell.x, cell.y, cell.z, form)
 	_changed(cell)
 	_built[cell] = true
+	_bound(_built)
 	return not _undone.has(cell)
+
+
+## Drops the oldest half of `d` once it holds BUILT_KEPT keys (a dictionary keeps the
+## order keys came in).
+static func _bound(d: Dictionary) -> void:
+	if d.size() < BUILT_KEPT:
+		return
+	var keys := d.keys()
+	for i in keys.size() / 2:
+		d.erase(keys[i])
 
 
 ## The seconds a work of `role` (SkillSet) by `who` takes that would take `seconds` with no

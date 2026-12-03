@@ -75,7 +75,8 @@ const ICE_LATTICE := Vector2i(10, 4)
 const ICE_THIN := 1.2
 ## Holes cut in the ice (Ice): column (Vector2i x, z) -> the day (Clock.now) it was cut
 ## while it is open, -1 once a crust has grown over it. An open hole is open water
-## (frozen_at), in a frozen world. Not saved: they skin over in a day anyway.
+## (frozen_at), in a frozen world. Saved with the world (Ice.to_saved, world.json
+## `ice_holes`).
 var ice_holes := {}
 ## Cracked built cells (Decay, building decay) by chunk: Vector2i(cx, cz) -> {Vector3i:
 ## the material that cracked, -1 not known (a save's, a server's copy)}. A cell set anew
@@ -774,15 +775,16 @@ func take_drop(key: Vector2i, i: int) -> Array:
 
 
 ## Notes that a body walked off column (x, z) in the snow at time `now` (days).
+## The columns stay in the order they were last walked (a dictionary keeps the order keys
+## came in), so at TRAILS the oldest quarter goes, not every trail at once (audit SIM-111).
 func tread(x: int, z: int, now: float) -> void:
+	var col := Vector2i(x, z)
+	trodden.erase(col)
 	if trodden.size() >= TRAILS:
-		var old := now - 1.0
-		for col: Vector2i in trodden.keys():
-			if trodden[col] < old:
-				trodden.erase(col)
-		if trodden.size() >= TRAILS:
-			trodden.clear()
-	trodden[Vector2i(x, z)] = now
+		var keys := trodden.keys()
+		for i in TRAILS / 4:
+			trodden.erase(keys[i])
+	trodden[col] = now
 
 
 ## How fresh the trail in column (x, z) is at time `now`: 1 just walked, 0 after

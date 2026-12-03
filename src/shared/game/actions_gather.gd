@@ -52,6 +52,8 @@ signal drops_changed(key: Vector2i)
 signal taken(id: String, from: Vector3, by: Object)
 ## Damage each tree being chopped has taken, by its trunk's column (not saved).
 var chops := {}
+## Past this many trees chopped part-way, those gone are forgotten (audit GAME-112).
+const CHOPS_KEPT := 64
 
 
 func _is_trunk(cell: Vector3i) -> bool:
@@ -105,6 +107,8 @@ func chop(who, cell: Vector3i) -> Dictionary:
 	# The axe decides the blow (its power against the tree's `hits`); the skill of chopping
 	# paces the swing, spares the stamina and now and then leaves one log more (fell).
 	var blow := _blow(who, "chop", t.power)
+	if not chops.has(col) and chops.size() >= CHOPS_KEPT:
+		_forget_chops()
 	chops[col] = chops.get(col, 0) + blow
 	var done := _work(skilled(who, "chop", t.swing), "", (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL, Mat.LOG)
 	# No word on the hits left (the user's ask, 2026-11-08): the tree shows it falling.
@@ -767,3 +771,10 @@ func twigs_left(cell: Vector3i, b: Dictionary) -> int:
 
 
 # --- Planting ---------------------------------------------------------------------------
+
+
+## Forgets the blows on trees no longer standing (felled by a storm, burnt, grown over).
+func _forget_chops() -> void:
+	for col: Vector2i in chops.keys():
+		if not world.trees.has(col):
+			chops.erase(col)

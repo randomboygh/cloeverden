@@ -140,7 +140,6 @@ func to_list() -> Array:
 	return out
 
 
-## The holes for world.json: [[x, z, day cut or -1 for a crust], …].
 ## The players for `delta` seconds on thin ice (WorldCells.thin_ice): one standing on it
 ## hears it crack (Character.say; the book's `thin_ice` event, Notice, asks on_thin) and after BREAK_SECONDS
 ## falls through. One afloat, swimming, in the air or dead is not on it.
@@ -205,6 +204,7 @@ func break_at(col: Vector2i) -> void:
 	changed.emit()
 
 
+## The holes for world.json: [[x, z, day cut or -1 for a crust], …].
 func to_saved() -> Array:
 	var out := []
 	for col: Vector2i in world.ice_holes:

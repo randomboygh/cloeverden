@@ -308,6 +308,8 @@ func remove_player(who) -> void:
 	var i := players.find(who)
 	fishing.lines.erase(who)
 	_motion.erase(who)
+	actions.forget_player(who)
+	plans.forget_player(who)
 	if i >= 0:
 		players.remove_at(i)
 		workshops.remove_at(i)

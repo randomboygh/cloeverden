@@ -178,6 +178,18 @@ last audit has unit tests, and its saved state a round trip.
   and rain catchers and the events noticed, on the client's `RemoteClock` for the sky, the effects and the sounds
   (blended over 5 s at the desert's edge; its own `biome` for the music). The snow lying and the ice stay the
   world's.
+- Step 7, low rows of rules, saves and the network done (2026-12-03): GAME-112 (a player's `_trod` and blueprint
+  `_last_built` forgotten in `Session.remove_player`; `chops` past 64 drop trees gone, `_bred` drops animals gone,
+  `_built`/`_undone` drop their oldest half at 16,384), GAME-113 (a job of a gone recipe gives its materials back,
+  from the queue and from a save: `CraftQueue.lost`, `Workshop.update`), GAME-115 (`Body._step_cells` split into
+  `_move_flat` and `_rise_fall`; `PlansBlueprint.draw` into `_erase_drawn` and `_add_drawn`), SIM-111 (trails kept in
+  the order walked, the oldest quarter forgotten at `TRAILS`), DATA-104 (single player packs the chunks and takes
+  world.json and the player at a save's start, writes them over frames), DATA-105 (the docs of ice holes and
+  world.json's fields), DATA-106 (`summary.json` beside world.json for the list of worlds), DATA-107 (knowledge of
+  plants and creatures read through `was`), NET-109 (refused messages fade `FLOOD_FADE` ¼ of `MSG_RATE` a second: a
+  steady 450 a second is put out in ~16 s), NET-110 (single player flushes as a socket: after a request only, with no
+  room), NET-111 (`drop_events` lets go the chunks and cells marked for a link with no connection). SIM-113 is left
+  (animals paused by the owner).
 
 ## The owner's answers
 

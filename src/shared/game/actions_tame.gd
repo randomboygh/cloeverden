@@ -162,6 +162,14 @@ func step_herds(seconds: float) -> void:
 	for a in wildlife.animals:
 		if a.owner >= 0 and a.stay.is_finite() and not a.gone:
 			tame.append(a)
+	# Those gone (killed, eaten, let go) are forgotten (audit GAME-112).
+	if _bred.size() > tame.size():
+		var alive := {}
+		for a in tame:
+			alive[a.id] = true
+		for id in _bred.keys():
+			if not alive.has(id):
+				_bred.erase(id)
 	for a in tame:
 		var spec: Dictionary = AiRules.SPECIES[a.kind]
 		if now - a.fed_at > FED_DAYS or now - _bred.get(a.id, -INF) < spec.breed_days:

@@ -76,10 +76,14 @@ const CLOSE_GRACE := 3.0
 const PENDING_MAX := 16
 const PENDING_PER_ADDRESS := 4
 ## Messages a connection may send a second, and in a burst: more are not read, and one
-## that keeps sending past it (FLOOD_KICK seconds' worth refused) is put out.
+## that keeps sending past it (FLOOD_KICK seconds' worth of MSG_RATE refused) is put out.
+## The count of refused ones fades FLOOD_FADE of MSG_RATE a second, so any steady excess
+## over about a quarter more than MSG_RATE is put out in time (it faded at the whole
+## MSG_RATE: only past twice the rate, the rest refused forever; audit NET-109).
 const MSG_RATE := 300.0
 const MSG_BURST := 600.0
 const FLOOD_KICK := 3.0
+const FLOOD_FADE := 0.25
 ## Where the body is (Protocol.INPUT) is counted apart, INPUT_RATE a second, INPUT_BURST in
 ## a burst: one more is let go unread (a newer one follows), never a request's room, and
 ## counts INPUT_REFUSED of a message refused towards FLOOD_KICK (a client on a 360 Hz

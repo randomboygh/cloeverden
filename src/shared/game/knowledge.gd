@@ -152,6 +152,16 @@ func creature_ids() -> Array:
 	return out
 
 
+## The id plant `id` of a save has now (a tree, a bush or a herb, by its `was`), "" for
+## none loaded.
+static func plant_canon(id: String) -> String:
+	for kind: String in PLANT_KINDS:
+		var c := Content.canon(kind, id)
+		if not Content.find(kind, c).is_empty():
+			return c
+	return ""
+
+
 ## The record of plant `id` (a tree, a bush or a herb), {} for none loaded.
 static func plant_record(id: String) -> Dictionary:
 	for kind: String in PLANT_KINDS:
@@ -204,10 +214,10 @@ func from_dict(d: Dictionary) -> void:
 	for r in Crafting.RECIPES:
 		if Crafting.is_known(r, seen, skills if was is Array else null):
 			_known[r.id] = true
-	creatures = _facts_from(d.get("creatures"), CREATURE_FACTS, func(id: String) -> bool:
-		return id != AiRules.HUMAN and AiRules.SPECIES.has(id))
-	plants = _facts_from(d.get("plants"), PLANT_FACTS, func(id: String) -> bool:
-		return not plant_record(id).is_empty())
+	creatures = _facts_from(d.get("creatures"), CREATURE_FACTS, func(id: String) -> String:
+		var c := Content.canon("creatures", id)
+		return c if c != AiRules.HUMAN and AiRules.SPECIES.has(c) else "")
+	plants = _facts_from(d.get("plants"), PLANT_FACTS, plant_canon)
 	events = {}
 	var lived: Variant = d.get("events")
 	if lived is Array:
@@ -216,16 +226,21 @@ func from_dict(d: Dictionary) -> void:
 				events[e] = true
 
 
-## {id -> [facts]} of saved or sent data, `valid` ids and `facts` alone, as {id -> {fact -> true}}.
-static func _facts_from(saved: Variant, facts: Array, valid: Callable) -> Dictionary:
+## {id -> [facts]} of saved or sent data, `facts` alone, as {id -> {fact -> true}}: each id
+## as `canon` gives it (a renamed record by its `was`, Content.canon), "" for one gone
+## (audit DATA-107).
+static func _facts_from(saved: Variant, facts: Array, canon: Callable) -> Dictionary:
 	var out := {}
 	if not saved is Dictionary:
 		return out
-	for id: Variant in saved:
-		var list: Variant = saved[id]
-		if not id is String or not list is Array or not valid.call(id):
+	for was: Variant in saved:
+		var list: Variant = saved[was]
+		if not was is String or not list is Array:
 			continue
-		var of := {}
+		var id: String = canon.call(was)
+		if id == "":
+			continue
+		var of: Dictionary = out.get(id, {})
 		for f: Variant in list:
 			if f is String and f in facts:
 				of[f] = true

@@ -990,6 +990,8 @@ func _run_save() -> void:
 		and main.world.unsaved.is_empty(), "a save keeps the world.json before it and leaves nothing beside its files")
 	var listed := WorldStore.list_worlds()
 	_check(listed.size() == 1 and listed[0].seed == main.world_seed and listed[0].day == 5, "the world list shows the save")
+	_check(int(WorldStore._summary_at(dir).get("sky", {}).get("day", 0)) == 5,
+		"from the summary saved with it, not the whole world.json (DATA-106)")
 	stood = main.player.position
 	props = main.session.placed.to_list()
 	seed_value = main.world_seed

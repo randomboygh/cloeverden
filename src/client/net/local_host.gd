@@ -154,12 +154,15 @@ func take_looks() -> void:
 
 
 ## Takes the message in `bytes` to the server and gives back what the server sends:
-## the events of what changed, then the reply.
+## for a request, what it changed (the world's stream and the zone's chunks wait for the
+## frame's flush), then the reply; nothing for an event (INPUT), as a socket does
+## (ServerHandshake; audit NET-110).
 func deliver(bytes: PackedByteArray) -> Array:
 	var reply: Variant = link.handle(bytes)
-	var back: Array = Array(link.flush())
-	if reply is PackedByteArray:
-		back.append(reply)
+	if not reply is PackedByteArray:
+		return []
+	var back: Array = Array(link.flush(0))
+	back.append(reply)
 	return back
 
 

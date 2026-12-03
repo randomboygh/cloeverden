@@ -126,6 +126,7 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 		if not grown:
 			_built.erase(c)
 			_undone[c] = true
+			_bound(_undone)
 		else:
 			fresh += 1
 		# What grows on the cell with a root to dig up (madder) gives it too.
@@ -428,3 +429,8 @@ func tread(who) -> void:
 func depth(cell: Vector3i) -> int:
 	var cover: int = world.wild_top(cell.x, cell.z) - cell.y
 	return maxi(maxi(world.sea_level - cell.y, cover), 0)
+
+
+## Forgets what is kept of player `who`, who left (Session.remove_player; audit GAME-112).
+func forget_player(who) -> void:
+	_trod.erase(who.get_instance_id())

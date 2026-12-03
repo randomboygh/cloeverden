@@ -14,6 +14,7 @@ func run() -> void:
 	_test_thin_ice()
 	_test_weather()
 	_test_desert_weather()
+	_test_trails()
 	_test_storm_fells()
 	_test_wind_seeds()
 	_test_fruit_falls()
@@ -360,6 +361,20 @@ func _test_desert_weather() -> void:
 	copy.biome = wood
 	copy.advance(RemoteClock.DRY_BLEND * 2.0)
 	_check(copy.rain > 0.9 and copy.sand == 0.0 and copy.weather == downpour, "out of the desert the downpour comes back")
+
+
+## Trails in the snow past WorldData.TRAILS: the oldest go, the fresh ones and one walked
+## again stay (audit SIM-111: all were cleared at once).
+func _test_trails() -> void:
+	var w := WorldData.new(8, Vector2i(16, 16))
+	for i in WorldData.TRAILS:
+		w.tread(i, 0, 0.5)
+	w.tread(0, 0, 0.6)
+	w.tread(0, 1, 0.6)
+	_check(w.trodden.size() > WorldData.TRAILS / 2 and w.trodden.size() <= WorldData.TRAILS
+		and w.trail(0, 0, 0.6, 1.0) == 1.0 and w.trail(0, 1, 0.6, 1.0) == 1.0 and w.trail(1, 0, 0.6, 1.0) == 0.0
+		and w.trail(WorldData.TRAILS - 1, 0, 0.6, 1.0) > 0.8,
+		"past the most trails the oldest are forgotten, not all (%d kept)" % w.trodden.size())
 
 
 ## A storm fells an old tree (Storms.old_tree) downwind, as an axe would: its stump

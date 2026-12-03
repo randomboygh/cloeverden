@@ -515,6 +515,17 @@ func _test_craft_cancel() -> void:
 	q.add(r, _filled(r))
 	saved.from_dict(q.to_dict())
 	_check(saved.jobs.size() == 1 and saved.jobs[0].get("took") is Array, "what a job took is kept in the save")
+	# A job whose recipe is gone gives its materials back, from a save and from the queue
+	# (audit GAME-113).
+	var d := q.to_dict()
+	d.jobs[0].recipe = "tools:no_such_recipe"
+	var gone := CraftQueue.new()
+	gone.from_dict(d)
+	_check(gone.jobs.is_empty() and gone.lost.has(["tools:wooden_bow", 1, 0, Inventory.NORMAL]),
+		"a saved job of a gone recipe is left out, its materials kept to give back: %s" % [gone.lost])
+	saved.jobs[0].recipe = "tools:no_such_recipe"
+	saved.step(1.0, func(_r: Dictionary) -> bool: return true)
+	_check(saved.jobs.is_empty() and not saved.lost.is_empty(), "and so is one in the queue")
 
 
 static func _filled(r: Dictionary):
@@ -668,6 +679,14 @@ func _test_door_limits(net, hello: Callable) -> void:
 		t += 1.0 / 5000.0
 		net._within_rate(peer, t, true)
 	_check(peer.close_code == Server.CLOSE_FLOOD, "a flood of INPUT is still put out")
+	# Messages at 450 a second, under twice MSG_RATE, are put out in time (NET-109: the
+	# count faded at the whole rate, so they were refused forever).
+	var steady := Server.Peer.new()
+	var seconds := 0.0
+	while steady.close_code == 0 and seconds < 60.0:
+		seconds += 1.0 / 450.0
+		net._within_rate(steady, t + seconds)
+	_check(steady.close_code == Server.CLOSE_FLOOD and seconds < 20.0, "a steady 450 messages a second is put out (after %.1f s)" % seconds)
 
 
 ## Who may give which command (Server.COMMANDS).

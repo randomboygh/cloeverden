@@ -190,7 +190,7 @@ func save(server, whole := false) -> bool:
 		lasting.erase(name)
 	var write_world := whole or _since_world >= WORLD_EVERY or lasting != _world_written
 	if write_world:
-		ok = ok and store.put_text_beside(WorldStore.WORLD, _joined(parts))
+		ok = ok and store.put_text_beside(WorldStore.WORLD, _joined(parts)) and store.put_summary(world_meta)
 	if ok:
 		ok = store.commit()
 	else:
