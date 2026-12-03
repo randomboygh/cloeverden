@@ -697,7 +697,13 @@ func _gather(id: String) -> bool:
 		main.session.clock.snow = 1.0
 		if main.actions.clock != null and main.actions.clock != main.session.clock:
 			main.actions.clock.snow = 1.0
-		return await _mow(id, "")
+		var got: bool = await _mow(id, "")
+		# Out of winter the snow would lie a game day (Clock.SNOW_MELT), the grass under it
+		# not mown: it is gone at once, as it came.
+		main.session.clock.snow = 0.0
+		if main.actions.clock != null and main.actions.clock != main.session.clock:
+			main.actions.clock.snow = 0.0
+		return got
 	var mats: Array[int] = []
 	for m in Mat.RECORDS.size():
 		var rec: Dictionary = Mat.RECORDS[m]
