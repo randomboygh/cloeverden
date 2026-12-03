@@ -169,12 +169,16 @@ the bundles there were at saving: a supplementing bundle the world did not know 
 numbers), `levels`, `created`, `saved`, `played`, `sky` (the clock), `placed` (things on cells),
 `territory` (plots), `plans` (blueprints), `decay` (building decay: the switch, the tended chunks, the
 cracks), `nature` (nature's light layer, `WorldData.lights_to_list`: by chunk nobody changed, the things
-lying their time and what was gathered from its trees and bushes this spring); a server's world also has
+lying their time and what was gathered from its trees and bushes this spring), `numberings` (the id tables of
+numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by district), `vessels` (boats),
+`ice_holes` (holes cut in the ice, `Ice.to_saved`); a server's world also has
 `teams`, `fights` and `next_player`. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
 `knowledge`, `crafting`, `skills`, `hands`, `markers`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
-`map/<rx>_<rz>.bin`. `world.json.bak` is the `world.json` before the last save, opened when `world.json`
+`map/<rx>_<rz>.bin`. `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played) is written
+with `world.json` and moved after it, so the list of worlds does not parse every whole `world.json`; one older than
+its `world.json` is not believed (audit DATA-106). `world.json.bak` is the `world.json` before the last save, opened when `world.json`
 cannot be read. Conversions of old versions: [systems/saving.md](systems/saving.md).
 
 **In more detail.** `plan/architecture/modding.md` (how mods are built; the history of the steps —

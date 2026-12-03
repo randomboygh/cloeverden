@@ -306,8 +306,8 @@ func _bog(p: Vector3) -> bool:
 
 
 ## How deep the feet of a body at `at` (world units) are under the water, 0 out of it:
-## what `water_depth` is after a step there (the server's body over the loop is never
-## stepped, ActionsBoat._feel_flow asks this).
+## what `water_depth` is after a step there (ActionsBoat._feel_flow asks this where the
+## server's body stands between the moves its client tells).
 func depth_at(at: Vector3) -> float:
 	var p := at / CELL
 	var surface := _water_surface(p)

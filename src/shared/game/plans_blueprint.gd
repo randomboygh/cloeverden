@@ -23,41 +23,7 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 		return replace(actions, who, kind, a, b, height, thick)
 	var p: Vector3 = who.position
 	if erase_it:
-		# The farming mode's marks stay; the ghost things in the box go with the blocks.
-		var box: Array = []
-		var things_gone := 0
-		var near := Vector2(p.x, p.z)
-		# With `level` the box reaches under the figure as far as its earthwork, but there
-		# takes only the ghost of the earth (soil): a floor drawn below stays.
-		var figure := erase_box(kind, a, b, height, near, thick)
-		var ys := Vector2i(figure[0].y, figure[-1].y) if not figure.is_empty() else Vector2i.ZERO
-		# Blocks players built in the box with no ghost on them are marked to be taken down
-		# (CUT: the action button digs them out into the bag, from the top; the user's ask,
-		# 2026-11-30: the eraser takes off the blueprint and what is built alike).
-		var down: Array = []
-		for c in erase_box(kind, a, b, height, near, thick, level):
-			var over := c.y < ys.x or c.y > ys.y
-			if cells.has(c) and not is_mark(cells[c]) and (not over or is_earth(cells[c])):
-				box.append(c)
-			if over:
-				continue
-			if not cells.has(c) and takes_down(actions, who, c):
-				down.append(c)
-			var t := thing_at(c)
-			if not t.is_empty() and (actions == null or actions.territory_allows(who, t.cell, "build")):
-				drop_thing(t)
-				things_gone += 1
-		var gone := erase(actions, who, box) + things_gone
-		var room := MAX_CELLS - cells.size()
-		if down.size() > room:
-			who.nag("plan_full", "[too_many_blueprints]")
-			down = down.slice(0, maxi(0, room))
-		for c: Vector3i in down:
-			cells[c] = CUT
-			forms.erase(c)
-		if not down.is_empty():
-			changed.emit(down, CUT)
-		return gone + down.size()
+		return _erase_drawn(actions, who, kind, a, b, height, thick, level)
 	if kind == "flatten":
 		return _flatten(actions, who, a, b)
 	var block := Mat.index(Items.get_item(item).get("place", ""))
@@ -80,9 +46,57 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 	# A fence is set on the ground as it lies; a figure of blocks levels it with `level`.
 	var work := earthwork(actions, who, kind, a, b, all, form) if level and block >= 0 else {}
 	var sorted := sort(actions, who, kind, a, all, block, hangs_by_shape(form), work)
+	return _add_drawn(who, item, sorted.fit, work, steps)
+
+## The eraser of draw: the ghost cells and things in the box round the figure go, and the
+## blocks players built there with no ghost on them are marked to be taken down (CUT).
+## How many cells changed.
+func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thick: int, level: bool) -> int:
+	var p: Vector3 = who.position
+	# The farming mode's marks stay; the ghost things in the box go with the blocks.
+	var box: Array = []
+	var things_gone := 0
+	var near := Vector2(p.x, p.z)
+	# With `level` the box reaches under the figure as far as its earthwork, but there
+	# takes only the ghost of the earth (soil): a floor drawn below stays.
+	var figure := erase_box(kind, a, b, height, near, thick)
+	var ys := Vector2i(figure[0].y, figure[-1].y) if not figure.is_empty() else Vector2i.ZERO
+	# Blocks players built in the box with no ghost on them are marked to be taken down
+	# (CUT: the action button digs them out into the bag, from the top; the user's ask,
+	# 2026-11-30: the eraser takes off the blueprint and what is built alike).
+	var down: Array = []
+	for c in erase_box(kind, a, b, height, near, thick, level):
+		var over := c.y < ys.x or c.y > ys.y
+		if cells.has(c) and not is_mark(cells[c]) and (not over or is_earth(cells[c])):
+			box.append(c)
+		if over:
+			continue
+		if not cells.has(c) and takes_down(actions, who, c):
+			down.append(c)
+		var t := thing_at(c)
+		if not t.is_empty() and (actions == null or actions.territory_allows(who, t.cell, "build")):
+			drop_thing(t)
+			things_gone += 1
+	var gone := erase(actions, who, box) + things_gone
+	var room := MAX_CELLS - cells.size()
+	if down.size() > room:
+		who.nag("plan_full", "[too_many_blueprints]")
+		down = down.slice(0, maxi(0, room))
+	for c: Vector3i in down:
+		cells[c] = CUT
+		forms.erase(c)
+	if not down.is_empty():
+		changed.emit(down, CUT)
+	return gone + down.size()
+
+
+## The cells `fit` of draw become ghosts of `item` (with the forms of their flight's
+## `steps`), and the earthwork `work` under them is marked to dig (CUT) and fill (the
+## soil), as far as MAX_CELLS lets. How many cells changed.
+func _add_drawn(who, item: String, fit: Array, work: Dictionary, steps: Dictionary) -> int:
 	var added: Array = []
 	var full := false
-	for c: Vector3i in sorted.fit:
+	for c: Vector3i in fit:
 		if cells.size() + added.size() >= MAX_CELLS:
 			full = true
 			break

@@ -464,8 +464,9 @@ func _shore_near(at: Vector3) -> Vector3:
 
 ## Sets the current `who` feels (Character.flow and their body's): the river's where
 ## their body is in the water or afloat, none elsewhere. The water is looked up where
-## they are, not only taken from the body's last step: the server's own player (over
-## the loop) moves on the client and its body here is never stepped.
+## they are, not only taken from the body's last step: a player's body here is stepped
+## only on the moves their client tells (Player.check_moves), so between them it may
+## stand where the last move left it.
 func _feel_flow(who) -> void:
 	var f := Vector2.ZERO
 	var body = who.get("body")

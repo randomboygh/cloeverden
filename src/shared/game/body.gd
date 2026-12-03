@@ -116,6 +116,16 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 		glide = glide.move_toward(dir * speed, ICE_GRIP * delta)
 	else:
 		glide = dir * speed
+	p = _move_flat(p, delta, jump, reach)
+	_leave_trail(p)
+	return _rise_fall(p, surface, delta, jump) * CELL
+
+
+## The body at `p` (in cells) moves over the ground for `delta` seconds: its glide, the
+## wind's and the river's drift, a shove and a nudge, each stopped by what it bumps
+## into (`reach`: how high it gets out of water), along a slope at its pace, down a
+## slope or a step with its feet on it; returns where it is (part of _step_cells).
+func _move_flat(p: Vector3, delta: float, jump: bool, reach: float) -> Vector3:
 	var before := p
 	p = _try_move(p, Vector3(glide.x * delta, 0.0, 0.0), reach)
 	p = _try_move(p, Vector3(0.0, 0.0, glide.y * delta), reach)
@@ -159,7 +169,12 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 		var below := _ground_top(p, p.y - STEP_DOWN, p.y)
 		if below > -INF:
 			p.y = below
-	_leave_trail(p)
+	return p
+
+
+## The body at `p` (in cells) jumps, swims at the water's `surface`, falls or lands for
+## `delta` seconds; returns where it is (part of _step_cells).
+func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3:
 	jumped = jump and (on_ground or (air_jumps and not _jump_was))
 	_jump_was = jump
 	if jumped:
@@ -175,7 +190,7 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 		var fy := move_toward(p.y, float_y, FLOAT_SPEED * delta)
 		if not _collides(Vector3(p.x, fy, p.z)) or _collides(p):
 			p.y = fy
-		return p * CELL
+		return p
 	velocity_y = maxf(velocity_y - GRAVITY * delta, -SINK_SPEED if water_depth > 0.0 else -MAX_FALL)
 	var ny := p.y + velocity_y * delta
 	# Falling, the ground a hair below counts as reached: at a high frame rate a body
@@ -192,7 +207,7 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	else:
 		p.y = ny
 		on_ground = false
-	return p * CELL
+	return p
 
 
 ## What the weather leaves of the pace of the body at `p` (in cells) walking `dir`

@@ -40,7 +40,7 @@ func _within_rate(peer: Peer, now: float, input := false) -> bool:
 		var dt := now - peer.tokens_at
 		peer.tokens = minf(MSG_BURST, peer.tokens + dt * MSG_RATE)
 		peer.inputs = minf(INPUT_BURST, peer.inputs + dt * INPUT_RATE)
-		peer.refused = maxf(0.0, peer.refused - dt * MSG_RATE)
+		peer.refused = maxf(0.0, peer.refused - dt * MSG_RATE * FLOOD_FADE)
 	peer.tokens_at = now
 	if input:
 		if peer.inputs >= 1.0:

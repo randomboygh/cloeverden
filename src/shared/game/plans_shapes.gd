@@ -332,3 +332,9 @@ func form_at(c: Vector3i) -> int:
 ## Whether no thing is planned.
 func no_things() -> bool:
 	return things.is_empty()
+
+
+## Forgets the cell builder `who`, who left, built last (Session.remove_player; audit
+## GAME-112).
+func forget_player(who) -> void:
+	_last_built.erase(who.get_instance_id())

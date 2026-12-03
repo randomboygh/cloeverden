@@ -214,8 +214,13 @@ func cancel_all() -> void:
 		cancel(i)
 
 
-## Works on the queue for `delta` seconds.
+## Works on the queue for `delta` seconds; the materials of jobs whose recipe is gone
+## come back first (CraftQueue.lost).
 func update(delta: float) -> void:
+	if not queue.lost.is_empty():
+		for st: Array in queue.lost:
+			_receive(st[0], st[1], Inventory.worn_of(st), Inventory.took_quality(st))
+		queue.lost.clear()
 	if paused:
 		return
 	# A job a frame when crafting is instant; the skill of its work makes it faster.

@@ -24,6 +24,10 @@ signal changed
 var jobs: Array = []
 ## The serial of the next job queued.
 var serial := 0
+## The materials of jobs whose recipe is gone (a content update, a recipe renamed with no
+## `was`), as `took`'s stacks, for the workshop to give back (Workshop.update; audit
+## GAME-113).
+var lost: Array = []
 
 
 ## Queues recipe `r`, taking its materials from bag `inv`, and one of dye `dye` ("" none)
@@ -69,7 +73,7 @@ func step(delta: float, can_work: Callable) -> Array:
 		return []
 	var r := Crafting.get_recipe(jobs[0].recipe)
 	if r.is_empty():
-		jobs.pop_front()
+		lost.append_array(jobs.pop_front().get("took", []))
 		changed.emit()
 		return []
 	if not can_work.call(r):
@@ -96,12 +100,19 @@ func to_dict() -> Dictionary:
 
 
 ## Fills the queue from to_dict() data; jobs of recipes that are gone, or with no serial,
-## are left out (a save from before serials got them: SaveMigrations._player_1).
+## are left out (a save from before serials got them: SaveMigrations._player_1), the
+## materials of a gone recipe's job kept in `lost` to be given back.
 func from_dict(d: Dictionary) -> void:
 	jobs = []
+	lost = []
 	serial = int(d.get("serial", 0))
 	for j in d.get("jobs", []):
-		if j is Dictionary and j.get("recipe") is String and not Crafting.get_recipe(Crafting.canon(j.recipe)).is_empty():
+		if j is Dictionary and j.get("recipe") is String and Crafting.get_recipe(Crafting.canon(j.recipe)).is_empty():
+			var gone: Variant = _stacks(j.get("took"))
+			if gone != null:
+				lost.append_array(gone)
+			continue
+		if j is Dictionary and j.get("recipe") is String:
 			if not (j.get("n") is float or j.get("n") is int) or int(j.n) < 0:
 				continue
 			var n := int(j.n)

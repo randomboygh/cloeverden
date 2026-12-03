@@ -27,6 +27,10 @@ const DEMO_SEED := -2
 ## into it as they are read (SaveMigrations).
 const FORMAT := SaveMigrations.FORMAT
 const WORLD := "world.json"
+## What the list of worlds shows of one (summary_of), written with world.json so the list
+## does not parse every world's whole world.json (audit DATA-106); a world without one,
+## or with one of another save, is read from world.json.
+const SUMMARY := "summary.json"
 ## The world.json before the last save (move_world).
 const BACKUP := "world.json.bak"
 ## What a server keeps in the world's folder beside it (ServerStore): its players'
@@ -134,7 +138,9 @@ static func list_worlds() -> Array:
 	if not DirAccess.dir_exists_absolute(root):
 		return out
 	for name in DirAccess.get_directories_at(root):
-		var meta: Dictionary = read_world("%s/%s" % [root, name]).meta
+		var meta := _summary_at("%s/%s" % [root, name])
+		if meta.is_empty():
+			meta = read_world("%s/%s" % [root, name]).meta
 		if meta.is_empty():
 			continue
 		var settings := settings_of(meta)
@@ -144,6 +150,32 @@ static func list_worlds() -> Array:
 			"played": float(meta.get("played", 0.0))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.saved > b.saved)
 	return out
+
+
+## What the list of worlds reads of world.json `meta` (list_worlds): its seed, settings,
+## mods, day, when it was saved and how long played.
+static func summary_of(meta: Dictionary) -> Dictionary:
+	return {"seed": meta.get("seed", 0), "settings": meta.get("settings", {}), "mods": meta.get("mods", []),
+		"sky": {"day": meta.get("sky", {}).get("day", 1) if meta.get("sky") is Dictionary else 1},
+		"saved": meta.get("saved", ""), "played": meta.get("played", 0.0)}
+
+
+## The summary of the world in folder `path` (summary_of) when it is the one of its
+## world.json (the same `saved`; written last, not newer), {} otherwise.
+static func _summary_at(path: String) -> Dictionary:
+	var s := read_json_at(path + "/" + SUMMARY)
+	if not s.get("seed") is float or not s.get("settings") is Dictionary or not s.get("saved") is String \
+			or not s.get("mods") is Array or not s.get("sky") is Dictionary:
+		return {}
+	var world := path + "/" + WORLD
+	if not FileAccess.file_exists(world) or FileAccess.get_modified_time(path + "/" + SUMMARY) < FileAccess.get_modified_time(world):
+		return {}
+	return s
+
+
+## Writes the summary of world.json `meta` (summary_of) beside its place for `commit`.
+func put_summary(meta: Dictionary) -> bool:
+	return put_beside(SUMMARY, summary_of(meta), false)
 
 
 ## The WorldGen settings of world.json `meta`: every one there is, as saved or by default
@@ -285,11 +317,15 @@ func chunks_beside() -> Array[Vector2i]:
 func commit() -> bool:
 	var ok := true
 	var world := dir + "/" + WORLD
+	var summary := dir + "/" + SUMMARY
 	for path: String in _beside:
-		if path != world:
+		if path != world and path != summary:
 			ok = _replace(path) and ok
 	if world in _beside:
 		ok = move_world() and ok
+	# The summary after world.json: one older than it is not believed (_summary_at).
+	if summary in _beside:
+		ok = _replace(summary) and ok
 	for key: Vector2i in _beside_chunks:
 		_chunks[key] = true
 	_beside.clear()

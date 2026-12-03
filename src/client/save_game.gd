@@ -77,7 +77,13 @@ var played := 0.0
 ## Objects that keep a part of the player (to_dict, from_dict), by section name.
 var sections := {}
 ## The chunks of the save under way, written a few a frame, and the regions of the map.
+## The chunks are packed and the player and world.json taken all at the start of a save
+## (`_packed`, `_world_now`: {"meta", "player"}), so the files are of one moment though
+## written over frames (a dug block cannot be both in the bag and in its chunk after a
+## crash; audit DATA-104).
 var _queue: Array[Vector2i] = []
+var _packed := {}
+var _world_now := {}
 var _maps: Array[Vector2i] = []
 var _writing := false
 var _clock := 0.0
@@ -272,6 +278,10 @@ func _take_unsaved() -> void:
 		if not _queue.has(key):
 			_queue.append(key)
 	world.unsaved.clear()
+	for key: Vector2i in _queue:
+		if world.has_chunk(key):
+			_packed[key] = game.gen.pack(key)
+	_world_now = _world_record()
 	var minimap = game.hud.minimap if game.hud != null else null
 	if minimap != null:
 		for key: Vector2i in minimap.unsaved:
@@ -291,28 +301,43 @@ func _write_map(key: Vector2i) -> void:
 ## (_write_world), so a save cut off between frames leaves the chunks and world.json of
 ## the save before (audit NET-15).
 func _write_chunk(key: Vector2i) -> void:
-	if game.world.has_chunk(key) and not store.write_chunk(key, game.gen.pack(key), true):
+	var d: Variant = _packed.get(key)
+	_packed.erase(key)
+	if d == null:
+		return
+	if not store.write_chunk(key, d, true):
 		game.world.unsaved[key] = true
+
+
+## world.json and the player's record as they are now: {"meta", "player"}. What the
+## session saves, the same code as the server's (Session.to_saved). What a server keeps
+## in this world that single player does not (its teams, fights and next player's
+## number, ServerStore._world_meta: the folder is the same) stays as it was saved; only
+## single player's part is written over (WA-020).
+func _world_record() -> Dictionary:
+	var info := {"seed": game.world_seed, "settings": game.world_options, "mods": game.world_mods}
+	var own: Dictionary = game.session.to_saved(info, str(meta.get("created", "")), played, false)
+	var m := meta.duplicate()
+	m.merge(own, true)
+	var p: Vector3 = game.player.position
+	var record := {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z]}
+	for name: String in sections:
+		record[name] = sections[name].to_dict()
+	return {"meta": m, "player": record}
 
 
 ## The chunks written beside, the player and world.json moved into place together, and
 ## this world as the one to start next time; when a file cannot be written or moved the
 ## files before stay and the chunks are written again by the next save.
 func _write_world() -> void:
-	# What the session saves, the same code as the server's (Session.to_saved). What a
-	# server keeps in this world that single player does not (its teams, fights and next
-	# player's number, ServerStore._world_meta: the folder is the same) stays as it was
-	# saved; only single player's part is written over (WA-020).
-	var info := {"seed": game.world_seed, "settings": game.world_options, "mods": game.world_mods}
-	var own: Dictionary = game.session.to_saved(info, str(meta.get("created", "")), played, false)
-	meta = meta.duplicate()
-	meta.merge(own, true)
-	var p: Vector3 = game.player.position
-	player_record = {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z]}
-	for name: String in sections:
-		player_record[name] = sections[name].to_dict()
+	if _world_now.is_empty():
+		_world_now = _world_record()
+	meta = _world_now.meta
+	player_record = _world_now.player
+	_world_now = {}
 	var chunks := store.chunks_beside()
-	var ok := store.put_beside(PLAYER, player_record) and store.put_beside(WorldStore.WORLD, meta)
+	var ok := store.put_beside(PLAYER, player_record) and store.put_beside(WorldStore.WORLD, meta) \
+		and store.put_summary(meta)
 	if ok:
 		ok = store.commit()
 	else:

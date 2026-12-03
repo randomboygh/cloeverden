@@ -341,11 +341,19 @@ func note(line: String) -> void:
 	_push(Protocol.NOTED, [line])
 
 
-## With no connection (a player lingering, a bot): the events and the animals born are
-## let go instead of piling up; a rejoin sends it all again.
+## With no connection (a player lingering, a bot): the events, the animals born and the
+## chunks and cells marked to tell are let go instead of piling up (audit NET-111); a
+## rejoin sends it all again (rejoin clears them too).
 func drop_events() -> void:
 	outbox.clear()
 	_born.clear()
+	_again.clear()
+	_cells.clear()
+	_drops.clear()
+	_held.clear()
+	_grass.clear()
+	_cracks.clear()
+	_squares.clear()
 
 
 ## The events for the client since the last flush: the state noted as changed first,
