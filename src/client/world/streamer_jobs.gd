@@ -45,9 +45,12 @@ const WAY_FROM := 2.0
 const WAY_TURN := 0.94
 ## Chunks this near the player's keep what their meshes and plants were built from (see
 ## `kept`), so an edit there rebuilds only the columns around it (ChunkMesher.patch):
-## every chunk streamed in, so the first tree felled at a new place does not wait for
-## whole chunks (a few seconds on a phone). About 0.25 MB a chunk, some 30 MB in all.
-const KEEP_CHUNKS := LOAD_RANGE
+## the chunks round the player out to 3 (48 cells, far beyond a hand's reach), so the
+## first tree felled at a new place does not wait for whole chunks (a few seconds on a
+## phone); those coming nearer that keep nothing are built again (REFILL_CHUNKS). Up to
+## ~0.4 MB a chunk (measured headless, the meshes' copies in it): 49 chunks ~19 MB, not
+## the ~47 MB of keeping every one streamed in (audit REND-107).
+const KEEP_CHUNKS := 3
 ## Chunks this near the player's that keep nothing (built while it was far, in the ring
 ## beyond KEEP_CHUNKS that stays drawn) are built again in idle frames to keep it.
 const REFILL_CHUNKS := 1

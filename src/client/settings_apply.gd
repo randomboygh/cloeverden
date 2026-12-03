@@ -19,12 +19,36 @@ func send_cheats(once := {}) -> bool:
 	if game == null or game.net == null or not may_cheat():
 		return false
 	var d := cheats_of()
+	_cheats_sent = [d.duplicate(), _cheats_to()]
 	d.merge(once, true)
 	game.net.request(Protocol.CHEATS, [d]).then(func(taken: Variant) -> void:
+		if taken != true:
+			_cheats_sent = []
 		if taken != true and cheats:
 			cheats = false
 			_note("[the_server_takes_no_cheats]"))
 	return true
+
+
+## The switches last sent and to which connection and world ([cheats_of, _cheats_to]):
+## apply sends them again only when they changed, not on every tap of a setting (a
+## volume step re-wrote the world's rules; audit UI-108).
+var _cheats_sent: Array = []
+
+
+## The connection and the world's host the switches go to now.
+func _cheats_to() -> Array:
+	return [game.net.get_instance_id() if game.net != null else 0, game.host.get_instance_id() if game.host != null else 0,
+		game.link.join_url]
+
+
+## send_cheats when the switches or where they go changed since they were last sent.
+func _send_changed_cheats() -> void:
+	if game == null or game.net == null or not may_cheat():
+		return
+	if _cheats_sent.size() == 2 and _cheats_sent[0] == cheats_of() and _cheats_sent[1] == _cheats_to():
+		return
+	send_cheats()
 
 
 ## The switches as they go on the wire (CHEAT_SWITCHES), each field's value from `fields`
@@ -50,8 +74,8 @@ func apply() -> void:
 	if game.host != null:
 		game.host.set_world(time_speed(), values.real_time, values.real_season, values.real_weather)
 	# The playtest switches go to the server, in this world as on a server (its rules come
-	# back by Protocol.RULES).
-	send_cheats()
+	# back by Protocol.RULES), when they changed.
+	_send_changed_cheats()
 	var sky = game.sky
 	if sky != null and sky.sun != null:
 		sky.sun.shadow_enabled = values.shadows

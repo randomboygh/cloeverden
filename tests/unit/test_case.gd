@@ -50,6 +50,14 @@ func run() -> void:
 	pass
 
 
+## Seeds the rules' dice and the global generator by `name` (a test function's): its
+## statistics no longer move when another function before it draws more or fewer
+## (audit TEST-108; run_tests seeds once a file).
+static func reseed(name: String) -> void:
+	preload("res://src/shared/game/dice.gd").reseed(hash(name))
+	seed(hash(name))
+
+
 func _check(cond: bool, what: String) -> void:
 	checks += 1
 	if not cond:

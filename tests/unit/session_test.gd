@@ -4,6 +4,9 @@ extends "res://tests/unit/test_case.gd"
 ## and the wind around each of them.
 
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+## The most a tick of _test_load may cost on average, ms: CI's machines are about 10×
+## a phone, a server's tick runs 20 a second (50 ms) and must leave room for the sockets.
+const LOAD_TICK_MS := 15.0
 
 
 func run() -> void:
@@ -16,6 +19,7 @@ func run() -> void:
 	_test_way_order()
 	_test_saved()
 	_test_notice_seen()
+	_test_load()
 
 
 func _test_rules() -> void:
@@ -356,3 +360,52 @@ func _test_notice_seen() -> void:
 	knows.events = {}
 	s.notice._events(a, knows, null)
 	_check(knows.events.has("fossil"), "the knowledge read anew is looked at whole again")
+
+
+## The server's tick under a load (audit TEST-109): 8 players apart, 1,000 things set down
+## (chests, fires, beds, torches), animals round them, 300 ticks of 0.05 s. A generous
+## limit, to see a step grow with the world (each part's mean is printed when it fails).
+func _test_load() -> void:
+	var gen := WorldGen.new(42, 40)
+	var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
+	gen.generate_area(Vector2i.ZERO, Vector2i(12, 12))
+	for i in 8:
+		var who := Survivor.new()
+		who.body = Body.new()
+		var at := Vector3(32.5 + (i % 4) * 40.0, 0.0, 32.5 + (i / 4) * 40.0)
+		who.at = Vector3(at.x, gen.world.surface_y(floori(at.x), floori(at.z)) + 1.0, at.z) * WorldData.CELL
+		s.add_player(who, Workshop.new(who, s.placed, s.rules))
+	var kinds := ["tools:chest", "tools:wooden_bed", "tools:stool", "tools:workbench"]
+	var n := 0
+	for i in 1000:
+		var x := 20 + (i % 40) * 4
+		var z := 20 + (i / 40) * 4
+		if not s.placed.put(kinds[i % kinds.size()], Vector3i(x, gen.world.surface_y(x, z) + 1, z)).is_empty():
+			n += 1
+	s.start_wildlife(5)
+	var parts := {"clock": 0, "players": 0, "things": 0, "wildlife": 0, "storms": 0}
+	for i in 300:
+		var t := Time.get_ticks_usec()
+		s.step_clock(0.05)
+		var t2 := Time.get_ticks_usec()
+		parts.clock += t2 - t
+		s.step_players(0.05)
+		t = Time.get_ticks_usec()
+		parts.players += t - t2
+		s.step_things(0.05)
+		t2 = Time.get_ticks_usec()
+		parts.things += t2 - t
+		s.step_wildlife(0.05)
+		t = Time.get_ticks_usec()
+		parts.wildlife += t - t2
+		s.step_storms(0.05)
+		parts.storms += Time.get_ticks_usec() - t
+	var total := 0
+	for k: String in parts:
+		total += parts[k]
+	var mean := total / 300.0 / 1000.0
+	var said := []
+	for k: String in parts:
+		said.append("%s %.2f" % [k, parts[k] / 300.0 / 1000.0])
+	_check(n > 600 and mean < LOAD_TICK_MS, "8 players and %d things: a tick %.2f ms at most %.0f (%s)" % [n, mean, LOAD_TICK_MS, ", ".join(said)])
+

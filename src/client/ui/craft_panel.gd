@@ -140,6 +140,14 @@ var _fuel_bar: Control
 var _station := {}
 ## What the stations near were at the last refresh, to notice walking up to one.
 var _stations_seen := ""
+## The stations near are looked at again every STATIONS_EVERY ms while the window is open
+## (audit UI-105: a search of the things near every frame).
+const STATIONS_EVERY := 250
+var _stations_at := 0
+## The recipes known in the order by kind (_by_kind) and the list they were sorted from:
+## sorted again only when the list changes (audit UI-105).
+var _sorted_from: Array = []
+var _sorted: Array = []
 ## Cells of the recipes known by recipe id, and the recipe chosen.
 var _cells := {}
 var _chosen := ""
@@ -414,7 +422,7 @@ func refresh_now() -> void:
 		return
 	var shop = game.workshop
 	var inv = game.character.inventory
-	var known: Array = _by_kind(_all_recipes() if _free() else shop.recipes())
+	var known: Array = _sorted_kinds(_all_recipes() if _free() else shop.recipes())
 	var stations: Dictionary = shop.stations()
 	_stations_seen = str(stations.keys())
 	if not _station.is_empty() and not game.placed.has_thing(_station):
@@ -547,6 +555,20 @@ static func _by_kind(known: Array) -> Array:
 		keyed.append([order.find(Items.category(known[i].makes)), i, known[i]])
 	keyed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[1] < b[1])
 	return keyed.map(func(k: Array) -> Dictionary: return k[2])
+
+
+## _by_kind of `known`, kept while the recipes known are the same.
+func _sorted_kinds(known: Array) -> Array:
+	var same := known.size() == _sorted_from.size()
+	if same:
+		for i in known.size():
+			if not is_same(known[i], _sorted_from[i]):
+				same = false
+				break
+	if not same:
+		_sorted_from = known.duplicate()
+		_sorted = _by_kind(known)
+	return _sorted
 
 
 ## Whether the playtest switch «Бесплатные предметы» is on.
@@ -1008,7 +1030,11 @@ func _fit_list() -> bool:
 func refresh_progress() -> void:
 	if not is_visible_in_tree():
 		return
-	if (_dirty and _refreshed_at != Engine.get_process_frames()) or str(game.workshop.stations().keys()) != _stations_seen:
+	var now := Time.get_ticks_msec()
+	var look := now - _stations_at >= STATIONS_EVERY
+	if look:
+		_stations_at = now
+	if (_dirty and _refreshed_at != Engine.get_process_frames()) or look and str(game.workshop.stations().keys()) != _stations_seen:
 		refresh_now()
 		return
 	var queue = game.workshop.queue

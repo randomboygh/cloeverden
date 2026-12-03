@@ -116,8 +116,17 @@ var _by_thing := {}
 var _ids_cache := {}
 ## What the character knows (Knowledge, the copy of the server's).
 var _knows
+## The pictures of things, creatures and articles made once (big_icon, creature_picture,
+## article_picture), forgotten with the mods' files (Caches.forget_files; audit UI-104).
 static var _big := {}
 static var _pictures := {}
+
+
+## Forgets the pictures made of the mods' files: read anew after a reload or a change of
+## server (their places in UiAtlas are taken again by key).
+static func forget() -> void:
+	_big = {}
+	_pictures = {}
 
 
 func _init(g) -> void:
@@ -633,7 +642,7 @@ static func big_icon(id: String) -> Texture2D:
 		img = img.duplicate()
 		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
 		# Into the interface's atlas, so the rows' pictures draw in one call (UI-101).
-		_big[id] = UiAtlas.add(img)
+		_big[id] = UiAtlas.add(img, "book_big:" + id)
 	return _big[id]
 
 
@@ -663,7 +672,7 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	else:
 		frame.resize(maxi(1, frame.get_width() * most / side), maxi(1, frame.get_height() * most / side),
 			Image.INTERPOLATE_NEAREST)
-	_pictures[key] = UiAtlas.add(frame)
+	_pictures[key] = UiAtlas.add(frame, "book:" + key)
 	return _pictures[key]
 
 
@@ -680,7 +689,7 @@ static func article_picture(id: String) -> Texture2D:
 		# An icon is a region of the interface's atlas: its own pixels (UiStyle.image_of).
 		var img: Image = UiStyle.image_of(UiStyle.icon(name)).duplicate()
 		img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
-		_pictures[key] = UiAtlas.add(img)
+		_pictures[key] = UiAtlas.add(img, "book:" + key)
 	return _pictures[key]
 
 

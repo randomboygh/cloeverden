@@ -9,6 +9,7 @@ const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
 
 
 ## What a scene worked out of its materials: another world's bundles may number them otherwise.
@@ -23,4 +24,5 @@ static func forget_files() -> void:
 	Lang.reread()
 	VoxelProps.forget()
 	ItemIcons.forget()
+	KnowledgeBook.forget()
 	Figure.forget()

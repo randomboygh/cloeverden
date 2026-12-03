@@ -86,7 +86,7 @@ static func _read(path: String) -> Texture2D:
 	var tex: Texture2D = null
 	var img := Content.picture(path)
 	if img != null:
-		tex = UiStyle.UiAtlas.add(img)
+		tex = UiStyle.UiAtlas.add(img, "file:" + path)
 		_images[path] = img
 		UiStyle.remember(tex, img)
 	_cache[path] = tex
@@ -149,7 +149,7 @@ static func dyed(id: String, dye: String) -> Texture2D:
 			if p.a > 0.0 and to.has(k):
 				var c: Color = to[k]
 				img.set_pixel(x, y, Color(c.r, c.g, c.b, p.a))
-	var tex := UiStyle.UiAtlas.add(img)
+	var tex := UiStyle.UiAtlas.add(img, key)
 	UiStyle.remember(tex, img)
 	_cache[key] = tex
 	return tex
@@ -176,7 +176,7 @@ static func block(m: int) -> Texture2D:
 	var img := block_image(m)
 	if img == null:
 		return null
-	var tex := UiStyle.UiAtlas.add(img)
+	var tex := UiStyle.UiAtlas.add(img, key)
 	UiStyle.remember(tex, img)
 	_cache[key] = tex
 	return tex
