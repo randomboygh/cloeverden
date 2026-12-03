@@ -21,6 +21,7 @@ const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
@@ -46,6 +47,7 @@ func run() -> void:
 	_test_map_crowns()
 	_test_vibration()
 	_test_fling()
+	_test_pull_search()
 	_test_updates()
 	_test_typed_coords()
 	_test_last_log_errors()
@@ -626,6 +628,30 @@ func _test_vibration() -> void:
 	Settings.path = was
 
 
+## «Поиск» over a long list: hidden until the list is pulled down, then matching names
+## anywhere and regardless of case; put away empty and hidden.
+func _test_pull_search() -> void:
+	var drag = DragScroll.new()
+	var field = PullSearch.new(drag)
+	var told := [0]
+	field.changed.connect(func() -> void: told[0] += 1)
+	_check(not field.visible and field.matches("Stone axe"), "the search field starts hidden and hides nothing")
+	field.text = "axe"
+	_check(field.words() == "" and field.matches("Bone needle"), "words in a hidden field search nothing")
+	drag.pulled.emit()
+	_check(field.visible and told[0] == 1, "a pull down shows the field (%d)" % told[0])
+	field.text = " AXE "
+	_check(field.matches("Stone axe") and field.matches("Axe handle") and not field.matches("Bone needle"),
+		"it matches a name anywhere, regardless of case and spaces")
+	field.put_away()
+	_check(not field.visible and field.text == "" and told[0] == 2, "put away, it empties and hides")
+	field.enabled = false
+	drag.pulled.emit()
+	_check(not field.visible, "turned off, a pull shows nothing")
+	field.free()
+	drag.free()
+
+
 ## A list flicked flies on and slows to a stop; pulled past an end it stretches less than
 ## the finger went and springs back; a flick into an end bounces and comes back to rest
 ## there; the wheel glides; a list whose rows fit neither scrolls nor stretches. Built
@@ -660,8 +686,18 @@ func _test_fling() -> void:
 	for i in 300:
 		drag.step(1.0 / 60.0)
 	_check(not drag.moving() and list.scroll_vertical <= 800, "and slows to a stop within the list (%d)" % list.scroll_vertical)
-	# Pulled 100 px past the top: stretched less, back to 0 when let go.
+	# Pulled 100 px past the top: stretched less, back to 0 when let go; the lift tells
+	# `pulled` (PullSearch shows its field), a short pull does not.
+	var pulls := [0]
+	drag.pulled.connect(func() -> void: pulls[0] += 1)
 	list.scroll_vertical = 0
+	drag._finger = 0
+	drag.dragged = true
+	drag._drag_to(-20.0)
+	drag._finger = -1
+	drag._lift()
+	_check(pulls[0] == 0, "a short pull down tells nothing (%d)" % drag.stretch())
+	drag._stop()
 	drag._finger = 0
 	drag.dragged = true
 	drag.now_ms = 5000
@@ -676,6 +712,7 @@ func _test_fling() -> void:
 		drag.step(1.0 / 60.0)
 	_check(drag.stretch() == 0 and not drag.moving() and is_zero_approx(rows.position.y),
 		"let go, it springs back (%d)" % drag.stretch())
+	_check(pulls[0] == 1, "and a long pull down tells `pulled` once (%d)" % pulls[0])
 	# A fast flick into the end bounces a little past it and rests at the end.
 	list.scroll_vertical = 700
 	drag._fly(4000.0, DragScroll.FRICTION)

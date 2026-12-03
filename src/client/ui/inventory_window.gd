@@ -47,6 +47,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -152,6 +153,9 @@ var _icon: TextureRect
 var _into: HBoxContainer
 ## Dragging over the bag's slots scrolls them.
 var _drag: DragScroll
+## «Поиск» over the bag's slots, shown by pulling them down (PullSearch): the stacks of
+## other names are dimmed, as those of the other kinds.
+var _search: PullSearch
 ## Throw away one and all, and the bin.
 var _throw: HBoxContainer
 var _destroy: Button
@@ -288,11 +292,17 @@ func _build_bag(tabs: VBoxContainer) -> void:
 	middle.add_child(_kinds)
 	# The bag's slots and under them those of each chest within reach, one list: it
 	# scrolls past ROWS rows, by its thin bar or a finger dragged over the slots.
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", GAP)
+	middle.add_child(column)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	middle.add_child(_scroll)
 	_drag = DragScroll.new()
 	_scroll.add_child(_drag)
+	_search = PullSearch.new(_drag)
+	_search.changed.connect(refresh)
+	column.add_child(_search)
+	column.add_child(_scroll)
 	_list = VBoxContainer.new()
 	# Between the bag and a chest, and between chests, a little more than between slots.
 	_list.add_theme_constant_override("separation", CHEST_GAP)
@@ -655,6 +665,8 @@ func close() -> void:
 	# Sorting by hand is for one look into the bag.
 	_manual = false
 	_chest_entry = {}
+	_search.put_away(true)
+	craft.search.put_away(true)
 	craft.at_station({})
 
 
@@ -1065,7 +1077,8 @@ func _show_slots(bag, cells: Array) -> void:
 		# A weapon with nothing in the player's bag to shoot shows inactive.
 		cell.inactive = s != null and FactChips.unarmed(game.character.inventory, s[0])
 		cell.selected = bag == _from and i == _at
-		var shown: bool = _kinds.chosen == "" or s != null and Items.category(s[0]) == _kinds.chosen
+		var shown: bool = (_kinds.chosen == "" or s != null and Items.category(s[0]) == _kinds.chosen) \
+			and (_search.words() == "" or s != null and _search.matches(Items.title(s[0])))
 		cell.fade = 1.0 if shown else 0.3
 
 

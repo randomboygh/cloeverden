@@ -1040,6 +1040,10 @@ const SHOTS := {
 		"wear": "tools:canvas_backpack"},
 	# «Бесплатные предметы» turned on: one of every thing of the game in a bag made wider for them.
 	"bag-all": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "give_all": true},
+	# «Поиск» over the bag pulled down: empty, then with words (other names dimmed).
+	"bag-search": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "give_all": true, "bag_search": ""},
+	"bag-search-words": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "give_all": true,
+		"bag_search": "кам"},
 	# Food going off: freshness strips under the cells, «Свежесть» of the stack chosen.
 	"bag-food": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true, "bag": true, "food": true},
 	# Quality: a dot of its grade on each cell, «Качество» of the axe chosen, its swings and swing by it.
@@ -1359,6 +1363,10 @@ const SHOTS := {
 	# with an axe being made and more queued.
 	"craft": {"time": 0.42, "season": 1, "touch": true, "craft": true},
 	"craft-pc": {"time": 0.42, "season": 1, "craft": true},
+	# «Поиск» over the craft tab's cells pulled down (every recipe known): empty, with words, none found.
+	"craft-search": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": ""},
+	"craft-search-words": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": "топор"},
+	"craft-search-none": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": "щщщ"},
 	# A recipe with many facts (a stone scythe) on a narrow phone screen, and the craft tab
 	# before any recipe is known: no queue then.
 	"craft-needle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "tools:iron_needle"},
