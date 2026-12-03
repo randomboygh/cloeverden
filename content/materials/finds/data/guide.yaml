@@ -1,0 +1,8 @@
+# The knowledge book's article on fossils: it opens with the first fossil in the bag (an item's `fossil`; fields as
+# for the core's guide.yaml).
+- id: fossils
+  title: "[materials.guide.fossils]"
+  description: "[materials.guide.fossils.about]"
+  order: 45
+  opens: fossil
+  item: ammonite

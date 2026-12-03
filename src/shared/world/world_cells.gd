@@ -884,6 +884,16 @@ func surface_y(x: int, z: int) -> int:
 	return y + 1
 
 
+## The highest level of column (x, z) the generator left solid ground in (no air, water,
+## leaves or logs, nothing dug or built there since), -1 for none or no chunk kept.
+func wild_top(x: int, z: int) -> int:
+	var c := chunk_at(x, z)
+	if c == null:
+		return -1
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	return top_level(c.wild[col] & ~(c.air[col] | c.water[col] | c.leaf[col] | c.logs[col]) & all_bits)
+
+
 ## Whether the water of column (x, z) is ice: all water is in a frozen world, while it
 ## freezes the columns ice_margin says, but for the open holes cut in it (ice_holes).
 func frozen_at(x: int, z: int) -> bool:

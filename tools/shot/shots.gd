@@ -879,6 +879,8 @@ const SHOTS := {
 	# Herbal tea (plants/herbal_tea): wild thyme on the steppe, mint by the water.
 	"herb-thyme": {"time": 0.42, "season": 1, "place": "forest_steppe", "find": "plants:thyme", "hud": false, "hide": ["player", "chunks: crowns", "chunks: crown shadows"]},
 	"curio-ring": {"time": 0.42, "season": 1, "find": "ring"},
+	# Fossils (materials/finds): an ammonite, a fossil bone and a leaf's imprint set down as decor.
+	"fossils-set": {"time": 0.42, "season": 1, "find": "meadow", "hud": false, "zoom": 3.0, "hide": ["chunks: grass", "player"], "put": [["materials:ammonite", [-2.0, 0.0]], ["materials:fossil_bone", [0.0, 0.0]], ["materials:leaf_fossil", [2.0, 0.0]]]},
 	# The plankton's wake behind a swimmer on a glowing night, the way swum to the south-west.
 	"plankton-wake": {"time": 0.95, "season": 1, "day": 5, "moon": 0.0, "place": "beach", "water": 2, "wake": [-0.6, 1.0]},
 	"curio-surf": {"time": 0.95, "season": 1, "day": 5, "moon": 0.0, "place": "beach"},
@@ -1595,6 +1597,10 @@ const SHOTS := {
 	"ui-book-dried-thyme": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:dried_thyme"]}},
 	"ui-book-thyme": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "plants": {"plants:thyme": ["seen", "gathered"], "plants:mint": ["seen", "gathered"]}, "tab": "plants", "card": ["plant", "plants:thyme"]}},
 	"ui-book-tea-guide": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "cold"], "tab": "world", "card": ["guide", "plants:herbal_tea"]}},
+	# Fossils: the article opened by the first fossil and the cards of the bone and the leaf's imprint.
+	"ui-book-fossils": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["night", "fossil"], "tab": "world", "card": ["guide", "materials:fossils"]}},
+	"ui-book-fossil-bone": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["fossil"], "tab": "items", "card": ["item", "materials:fossil_bone"]}},
+	"ui-book-leaf-fossil": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["fossil"], "tab": "items", "card": ["item", "materials:leaf_fossil"]}},
 	"ui-book-pc": {"time": 0.45, "season": 1, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "stations", "card": ["item", "tools:workbench"]}},
 	"ui-menu": {"time": 0.45, "season": 1, "touch": true, "menu": true},
 	# The world behind the pause blurred and darkened, and the same view without it.

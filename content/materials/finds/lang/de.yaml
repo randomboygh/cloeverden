@@ -6,7 +6,11 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Ammonit"
-"[materials.items.ammonite.about]": "Eine Muschel, vor langer Zeit zu Stein geworden. Steckt ab und zu im Fels."
+"[materials.items.ammonite.about]": "Eine Muschel, vor langer Zeit zu Stein geworden. Ab und zu tief im Fels zu finden."
+"[materials.items.fossil_bone]": "Versteinerter Knochen"
+"[materials.items.fossil_bone.about]": "Der Knochen eines Tieres, das lange vor den Menschen lebte, zu Stein geworden. Nur tief im Fels zu finden."
+"[materials.items.leaf_fossil]": "Blattabdruck"
+"[materials.items.leaf_fossil.about]": "Ein flacher Stein, gespalten entlang des Abdrucks eines Farnblatts aus einem längst vergangenen Wald. Nur tief im Fels zu finden."
 "[materials.items.geode]": "Geode"
 "[materials.items.geode.about]": "Ein schlichter Stein, innen hohl und voller violetter Kristalle."
 "[materials.items.amber]": "Bernstein"
@@ -21,3 +25,7 @@
 "[materials.items.ochre.about]": "Gelbbraune Erde, ab und zu beim Graben von Lehm und Sand der roten Felsen, der Savanne und der Wüste gefunden. Zum Ockerfarbstoff gekocht."
 "[materials.items.murex]": "Purpurschnecke"
 "[materials.items.murex.about]": "Eine seltene stachelige Meeresschnecke, im Sand eines tropischen Strandes gefunden. Zum Purpurfarbstoff gekocht."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Fossilien"
+"[materials.guide.fossils.about]": "Lange vor den Menschen lebten hier andere Tiere und andere Wälder. Ihre Muscheln, Knochen und Blätter sanken in den Schlamm, und der Schlamm wurde zu Stein. Grabe tief im Fels, in einer Höhle oder in einen Hügel hinein, und ab und zu kommt eines zum Vorschein. Stell es auf ein Regal oder einen Tisch."
