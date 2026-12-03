@@ -631,6 +631,24 @@ func _every_window(main: Node) -> void:
 	for t: String in book.TABS:
 		book.show_tab(t)
 		await _sweep("the knowledge book's tab " + t)
+	# Every card of every tab opens with something on it and no raw key (audit TEST-105): a
+	# null article or an empty record is found here, not by the player.
+	for t: String in book.TABS:
+		book.show_tab(t)
+		var empty: Array = []
+		var cards := 0
+		for id in book._ids_of(t):
+			book.open_card(book.CARD_OF[t], str(id))
+			cards += 1
+			if book._card.get_child_count() == 0 or book.card.is_empty():
+				empty.append(str(id))
+			if cards % 25 == 0:
+				var raw := Lang.keys_shown(book)
+				_check(raw.is_empty(), "the knowledge book's %s cards: no key left untranslated: %s" % [t, raw])
+				await _frames(1)
+		_check(empty.is_empty(), "every card of the knowledge book's tab %s has content, empty: %s" % [t, empty.slice(0, 5)])
+		var raw_last := Lang.keys_shown(book)
+		_check(raw_last.is_empty(), "the knowledge book's last %s card: no key left untranslated: %s" % [t, raw_last])
 	var known: Array = main.workshop.knowledge.recipes()
 	_check(not known.is_empty() and book._rows.get_child_count() > 0, "the knowledge book lists what is known")
 	if not known.is_empty():

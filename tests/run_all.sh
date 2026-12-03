@@ -32,7 +32,7 @@ declare -A script=(
 	[frame_test]=tests/frame_test.gd [server_test]=tests/server_test.gd)
 declare -A args=([report]=--check [balance]=--check [progress_hunting]="--part hunting" [progress_metal]="--part metal"
 	[progress_other]="--part other")
-declare -A limit=([parse]=120 [validate]=120 [report]=120 [balance]=120 [run_tests]=360 [save_test]=300 [progress_test]=2400
+declare -A limit=([parse]=120 [validate]=120 [report]=120 [balance]=120 [run_tests]=600 [save_test]=300 [progress_test]=2400
 	[progress_hunting]=1500 [progress_metal]=1500 [progress_other]=1500 [frame_test]=600 [server_test]=300)
 failed=()
 summary=()

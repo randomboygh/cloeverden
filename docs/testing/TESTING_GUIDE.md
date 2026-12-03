@@ -105,9 +105,10 @@ fail. What was found, with an explanation and how to fix it — `docs/generated/
 
 - `frame_test` failed on idle — the line prints the chunk's measure taken right before the measuring, the
   frame's median and the parts of the game (`player`, `sky`, `animals` …): one sees which part grew. The
-  limit is the share of a chunk, but not less than `IDLE_FLOOR` / `NIGHT_FLOOR` ms (on GitHub's fast
+  limit is the share of a chunk, but not less than `IDLE_FLOOR` / `NIGHT_FLOOR` ms (1.8 / 2.0) (on GitHub's fast
   machines the share of a chunk is less than an idle frame). On a shared machine rerun it alone before
   blaming the code.
+- A scene test (`save_test`, `server_test`, `progress_test`, `frame_test`) prints `test seed: N` and seeds its rolls by its file name, so a failure repeats; `TEST_SEED=<n>` tries another seed.
 - `progress_test` failed — the first `FAIL:` is the cause; after it come `made: …` of all the unfinished
   recipes. A message about the camp draws a map around (`#` — a thing, `T` — a tree), about hunting — where
   the beast fell and where the nearest carcass is at the client and at the host. A recipe of some seasons

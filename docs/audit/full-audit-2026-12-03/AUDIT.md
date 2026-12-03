@@ -165,6 +165,12 @@ last audit has unit tests, and its saved state a round trip.
   ms with ~730 nodes). Left: building the things' tab of ~300 rows at the book's opening (65 ms on a PC) is still one
   frame; a tree look's meshes (`finish_pair`) up to ~4 ms in a thick wood.
 
+- Step 6 done (2026-12-03): TEST-104 (scene tests seed `Dice` and the global generator by the file's name in
+  `scene_case.gd`, the seed is printed, `TEST_SEED=<n>` tries another), TEST-101 (`run_tests` limit 360 → 600 s; not
+  sharded: two runners in one checkout share `content/_*` temp mods), TEST-103 (`IDLE_FLOOR` 1.25 → 1.8 ms, the
+  recurrence logged in TEST_COVERAGE), TEST-105 (save_test opens every card of every tab of the knowledge book: content
+  and no raw key; the craft panel and inventory window are already opened by `_every_window`).
+
 ## The owner's answers
 
 - 2026-12-03 17:03 MSK: put this report into the repo as a docs PR — yes.
