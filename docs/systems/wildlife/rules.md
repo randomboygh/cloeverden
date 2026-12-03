@@ -5,8 +5,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
 - `src/shared/game/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_herds.gd` (how many live in each district, see «Numbers by districts» below), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife_feed.gd` (the bodies of beasts and who eats them), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
   `people` — all the players. Beasts belong to the ground: each chunk made to the end (`_made`: the stage
   `SHAPED`) in the square `SPAWN_REACH` of 80 cells around a player gets its own (`_settle_new` once per
-  `SETTLE_EVERY` 1 s → `_populate_chunk`, nearest first, at most `SETTLE_MOST` 6 chunks a frame: after a
-  teleport or a respawn the rest come in the next frames, not in one long one): of a kind — its `count` × `DENSITY` 0.1 (animals are ten times rarer than the data's counts say; `Wildlife.density`, the tests raise it) per square `ROAM` (`ROAM_CHUNKS` chunks),
+  `SETTLE_EVERY` 1 s → `_populate_chunk`, nearest first, at most `SETTLE_MOST` 6 chunks a frame and none more after the first once `SETTLE_BUDGET_US` 0.4 ms
+  of it is spent: after a teleport or a respawn the rest come in the next frames, not in one long one; WA-034): of a kind — its `count` × `DENSITY` 0.1 (animals are ten times rarer than the data's counts say; `Wildlife.density`, the tests raise it) per square `ROAM` (`ROAM_CHUNKS` chunks),
   multiplied by the share of the kind's biomes in the chunk (2×2 points of the layout) and by the share of the kind
   about in the chunk's district (`present`, see below), the fractional part is
   rolled; a fish (`under_ice_swimmer`) is not thinned by `DENSITY` (only by `density` as a share of it) and its `count`

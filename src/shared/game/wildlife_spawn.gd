@@ -29,10 +29,14 @@ func _made(key: Vector2i) -> bool:
 ## Gives each chunk made within ROAM of the people that has none yet its animals
 ## (_populate_chunk), and forgets the chunks no longer kept (their animals went with them, see
 ## _leave), so a chunk made again gets them again.
-## At most `most` chunks are given theirs in a call, the nearest first; true when some
-## were left for the next (update then calls again in the next frame, not a second later:
-## after a teleport or a respawn some hundred chunks come at once, not in one frame).
+## At most `most` chunks are given theirs in a call, the nearest first, and with `most`
+## given no more after SETTLE_BUDGET_US; true when some were left for the next (update
+## then calls again in the next frame, not a second later: after a teleport or a respawn
+## some hundred chunks come at once, not in one frame).
 func _settle_new(most := 1 << 30) -> bool:
+	var budget := most < 1 << 30
+	var t0 := Time.get_ticks_usec()
+	var given := 0
 	for key: Vector2i in _settled.keys():
 		if not world.chunks.has(key):
 			_settled.erase(key)
@@ -46,9 +50,10 @@ func _settle_new(most := 1 << 30) -> bool:
 						continue
 					var key := Vector2i(kx, kz)
 					if not _settled.has(key) and _made(key):
-						if most <= 0:
+						if most <= 0 or budget and given > 0 and Time.get_ticks_usec() - t0 > SETTLE_BUDGET_US:
 							return true
 						most -= 1
+						given += 1
 						_populate_chunk(key)
 	return false
 

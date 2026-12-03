@@ -266,6 +266,19 @@ func look_at_player() -> void:
 	cam_target = PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
 
 
+## Puts the camera over the player at once (a teleport, coming back to life): as
+## look_at_player, but the view is set up anew only when it is not already turned and
+## tilted as last set; else the chunks' culling boxes were all fitted again for the same
+## view, 1.5 ms of the jump's first frame on a desktop (WA-034).
+func jump_to_player() -> void:
+	if first_person or _spinning or _drifting or turn_steps != posmod(int(game.settings.value("camera_turn")), TURNS) \
+			or tilt_steps != clampi(int(game.settings.value("camera_tilt")), -LOWER, STEEPER) \
+			or turn != turn_steps * TURN_STEP or tilt != tilt_steps * TILT_STEP:
+		look_at_player()
+		return
+	cam_target = PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
+
+
 ## Turns the camera `steps` steps of TURN_STEP to the left (negative: right).
 func turn_by(steps: int) -> void:
 	if first_person:

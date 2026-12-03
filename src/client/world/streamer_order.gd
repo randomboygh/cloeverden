@@ -54,6 +54,9 @@ const PAUSE_RANGE := LOAD_RANGE + PAUSE_EXTRA
 ## World units past the screen's edge the server counts as seen (Mirror.SEEN_MARGIN):
 ## the reach is worked out from the same screen the server is told.
 const SEEN_MARGIN := 4.0
+## How far (world units) the player, or where it is going, may move before the kept
+## build scores are worked out anew (see _score_of): a chunk is 8 across.
+const SCORE_DRIFT := 1.0
 ## What the order of building (see _build_score) adds to a chunk off the screen.
 const OFF_SCREEN := 100000.0
 ## How many chunks the session is told to make first at most (see wanted).
@@ -114,6 +117,16 @@ var lead := Vector2.ZERO
 var way := Vector2.ZERO
 ## A chunk on the screen has no ground yet (see _check_lag): building gets lag_budget().
 var lagging := false
+## The build scores of chunks (_build_score) and the context they were worked out in
+## (_score_context; see _score_of): after a jump a thousand chunks wait, and scoring them
+## all for each chunk picked took 4-8 ms of every other frame on a desktop (WA-034).
+var _scores := {}
+var _scores_ctx: Array = []
+## The frame next_chunk last picked in, and the one it sorted the rest in (_order: the
+## pending chunks not waited for, as Vector3(score, x, z), the best last).
+var _picked_frame := -1
+var _order_frame := -1
+var _order: Array[Vector3] = []
 ## True once every chunk within reach of the player is built.
 var map_done := false
 ## The solid cells round the player, for the rock the view in layers fills in.
@@ -159,6 +172,8 @@ func _list_pending() -> void:
 	load_reach = far
 	pending_chunks.clear()
 	waiting.clear()
+	_order_frame = -1
+	_picked_frame = -1
 	for cz in range(home.y - far, home.y + far + 1):
 		for cx in range(home.x - far, home.x + far + 1):
 			var key := Vector2i(cx, cz)
@@ -196,7 +211,7 @@ func wanted() -> Array[Vector2i]:
 		# A chunk made to the end needs nothing more (gen.needed looks at its neighbours).
 		if gen.stages.get(k, 0) < shaped:
 			keys.append(k)
-			scores.append(_build_score(k, ctx))
+			scores.append(_score_of(k, ctx))
 	# The best few, a pass for each (a sort of all of them every frame costs more).
 	var tries := 0
 	while out.size() < WANTED_MOST and tries < WANTED_MOST * 3 and not keys.is_empty():
@@ -232,7 +247,21 @@ func _ready_on_screen() -> bool:
 ## _build_score) the session has made, of all of them waited for (see waiting) the first;
 ## around the focus, the nearest. Behind the player's walk (lagging) the chunks whose
 ## ground is shown and whose plants wait (plants_wait) go last.
+## Picked again in the same frame (the one before was not made yet, see run_jobs), the
+## rest come in the order sorted then (_order): each made stage of the generator clears
+## `waiting`, and the next frame went through the pending chunks once for each of them,
+## 3-5 ms every other frame on a desktop after a jump into a cave (WA-034).
 func next_chunk() -> Vector2i:
+	var frame := Engine.get_process_frames()
+	if frame == _order_frame:
+		while not _order.is_empty():
+			var o: Vector3 = _order[_order.size() - 1]
+			_order.remove_at(_order.size() - 1)
+			var k := Vector2i(int(o.y), int(o.z))
+			var i := pending_chunks.find(k)
+			if i >= 0 and not waiting.has(k):
+				pending_chunks.remove_at(i)
+				return k
 	var at := _load_chunk()
 	var all_wait := true
 	for k in pending_chunks:
@@ -242,6 +271,9 @@ func next_chunk() -> Vector2i:
 	var ctx := _score_context()
 	var best := 0
 	var best_d := INF
+	var sort := frame == _picked_frame and not all_wait
+	_picked_frame = frame
+	_order.clear()
 	for i in pending_chunks.size():
 		var k := pending_chunks[i]
 		if not all_wait and waiting.has(k):
@@ -250,13 +282,24 @@ func next_chunk() -> Vector2i:
 		if focus.is_finite():
 			d = maxi(absi(k.x - at.x), absi(k.y - at.y))
 		else:
-			d = _build_score(k, ctx)
+			d = _score_of(k, ctx)
 			if lagging and plants_wait.has(k):
 				# The holes on the screen first (see plants_wait).
 				d += OFF_SCREEN * 10.0
+		if sort:
+			_order.append(Vector3(d, k.x, k.y))
 		if d < best_d:
 			best_d = d
 			best = i
+	if sort and not _order.is_empty():
+		# Last first, so each pick takes the end of the list; the best is taken now (of
+		# equal scores, the one the sort put last).
+		_order.sort()
+		_order.reverse()
+		_order_frame = frame
+		var o: Vector3 = _order[_order.size() - 1]
+		_order.remove_at(_order.size() - 1)
+		best = pending_chunks.find(Vector2i(int(o.y), int(o.z)))
 	return pending_chunks.pop_at(best)
 
 
@@ -269,6 +312,30 @@ func _score_context() -> Array:
 	var c := _player_chunk()
 	var mid := (Vector2(c) + Vector2(0.5, 0.5)) * size
 	return [mid, _at(), _at() + lead, _screen_half(), way, game.view != null and game.ready_to_play]
+
+
+## _build_score of chunk `key` in context `ctx` (_score_context), kept while the context
+## stays as it was when the kept scores were worked out: the same chunk of the player's,
+## way and screen, and the player and where it is going within SCORE_DRIFT world units
+## of where they were. Standing or walking a little the order stays; a step into another
+## chunk or a turn of the way scores them anew.
+func _score_of(key: Vector2i, ctx: Array) -> float:
+	if not _same_context(ctx):
+		_scores.clear()
+		_scores_ctx = ctx
+	var s: Variant = _scores.get(key)
+	if s == null:
+		s = _build_score(key, ctx)
+		_scores[key] = s
+	return s
+
+
+func _same_context(ctx: Array) -> bool:
+	var was := _scores_ctx
+	if was.size() != ctx.size() or ctx.is_empty():
+		return was.size() == ctx.size()
+	return was[0] == ctx[0] and was[3] == ctx[3] and was[4] == ctx[4] and was[5] == ctx[5] \
+			and Vector2(was[1]).distance_to(ctx[1]) <= SCORE_DRIFT and Vector2(was[2]).distance_to(ctx[2]) <= SCORE_DRIFT
 
 
 ## Where chunk `key` comes in the order of building (lower first), user 2026-11-15: what
