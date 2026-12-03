@@ -153,6 +153,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	placed = p
 	clock.world = world
 	clock.gen = gen
+	# What was gathered belongs to the clock's spring (WorldData.spring, audit DATA-101).
+	world.spring = clock.springs
 	placed.world = world
 	territory.rules = rules
 	territory.teams = teams
@@ -207,7 +209,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 ## WorldGen "settings" and bundles "mods"; `created` as the save read had it, "" for now;
 ## seconds `played` over all runs), the bundles known, the numberings of its chunks, the
 ## clock, the things placed, the land, the plans, the tamed animals, the boats, the holes
-## in the ice and the decay; on a server (`server`) also SERVER_PARTS. A caller adds only
+## in the ice, the decay and nature's light layer (WorldData.lights_to_list); on a server (`server`) also SERVER_PARTS. A caller adds only
 ## its own keys (the server's next player's number). Without `with_placed` the things
 ## placed are left out, for a caller that writes them itself (ServerStore keeps the text
 ## of each thing unchanged since its last save, audit NET-4).
@@ -234,6 +236,7 @@ func to_saved(info: Dictionary, created: String, played: float, server: bool, wi
 		"vessels": actions.vessels.to_list(),
 		"ice_holes": ice.to_saved(),
 		"decay": decay.to_dict(),
+		"nature": world.lights_to_list(clock.now()),
 	}
 	if with_placed:
 		out.placed = placed.to_list()
@@ -275,6 +278,7 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 		actions.vessels.from_list(meta.vessels)
 	if meta.get("ice_holes") is Array:
 		ice.from_saved(meta.ice_holes)
+	world.lights_from_list(meta.get("nature"))
 	if meta.get("decay") is Dictionary:
 		decay.from_dict(meta.decay)
 	elif gen != null and gen.has_method("decays") and not gen.decays():
@@ -384,7 +388,8 @@ func step_players(delta: float) -> void:
 ## The lights set down and the campfires burn, the rain falling on the fires (Placed.step);
 ## the beds get wet and dry, their crops grow (WorldActions.step_fields: those near the
 ## players every time, the far ones now and then, GAME-10); nature grows
-## back once a year, a row of a chunk at a time (WorldActions.step_nature); the tame
+## back once a year, a row of a chunk at a time (WorldActions.step_nature), and spring's
+## reset clears a few chunks a step (WorldActions.step_spring); the tame
 ## herds have their young (WorldActions.step_herds) and the baited traps catch
 ## (WorldActions.step_traps); a rider whose vessel no longer
 ## floats is put ashore and the rivers carry the bodies and the things in them
@@ -398,6 +403,7 @@ func step_things(delta: float) -> void:
 	placed.step(d, rain, clock.storm_wind)
 	actions.step_fields(delta, clock.rain, players)
 	actions.step_nature(d)
+	actions.step_spring()
 	actions.step_herds(d)
 	actions.step_traps(d)
 	actions.step_boats(d, players)

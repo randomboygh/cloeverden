@@ -175,7 +175,7 @@ func _eat_step(a: Animal, spec: Dictionary, dt: float) -> void:
 	var was: float = d[3].get("left", 1.0)
 	var left: float = was - bite * spec.mass * MEAL / whole
 	var key: Vector2i = a.meal[0]
-	world.note_edit(floori(at.x / CELL), floori(at.z / CELL))
+	world.note_drop(floori(at.x / CELL), floori(at.z / CELL), d)
 	if left <= 0.0:
 		var list: Array = world.drops[key]
 		for i in list.size():

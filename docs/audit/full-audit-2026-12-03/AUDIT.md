@@ -120,6 +120,15 @@ last audit has unit tests, and its saved state a round trip.
   sinks to the bottom at the thaw; things are never set down on ice and blocks stand by their neighbours, not by
   the ice, so only the drops move). SIM-108: snow melts at `Clock.SNOW_MELT` 1 a game day, the ice going over
   about half a day.
+- Step 2 done (2026-12-03): DATA-102 (= SIM-101, SIM-102 in part), DATA-101, SIM-104, with the owner's pick:
+  nature's marks are light (`WorldData.note_light`): a storm's branches, fallen fruit and knocked berries lie their
+  item's `lies_days` (3), what was gathered from trees and bushes and the things lying their time keep no chunk;
+  a chunk nobody changed is forgotten as usual and its marks wait in the light layer (`WorldData.nature`, world.json
+  `nature`). The wind and nature's regrowth green bare ground only in chunks the players changed (the generator's
+  bare ground stays bare). A full summer storm day round a player: 19 of 169 chunks kept before, 0 after (a tree
+  the storm fells is still the land's change and keeps its chunk). Spring: chunks keep their `spring`, the held
+  ones are cleared 8 a step (`step_spring`), a saved one when read. Not done here: the index of timed drops
+  (SIM-102's scan, step 4); chunks kept by nature in saves made before this stay kept.
 
 ## The owner's answers
 

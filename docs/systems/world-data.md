@@ -11,7 +11,12 @@ shapes of natural ground (curved slopes, corners cut along a curve) and to answe
   cells: trees, shrubs, `blockers` (the solid parts of things), `drops` (what lies), `grows` (what grows), the
   beds `fields` (chunk → the bed's cell → [the crop, days of growth, wet until] and for a wild sprout a fourth
   — the kind of tree; `field_at` / `set_field`; `set_cell` removes the entry, they are saved in `pack_chunk`
-  «fields»), trails; `track_edits` / `note_edit`, `pack_chunk` / `unpack_chunk` for saving.
+  «fields»), trails; `track_edits` / `note_edit` (the players' change: the chunk is kept and saved) and
+  `note_light` (a light mark — a thing lying its time, `lies_light`, what was gathered from a tree or bush: a
+  chunk nobody changed is not kept for it, its marks wait in the light layer `nature`, `keep_light` / `put_light`,
+  saved in world.json by `lights_to_list` / `lights_from_list`; audit DATA-102), `pack_chunk` / `unpack_chunk`
+  for saving (with the chunk's `spring`: one read behind `WorldData.spring` has its records of what was gathered
+  and its cut grass cleared, `spring_reset`; audit DATA-101).
 - `src/shared/world/world_data.gd` (inherits) — shapes: `update_shapes` (slopes and corners by column), the
   surfaces of slopes (`surface_patch`, `ground_height`), what meets a body (`blocks_body`, `blocks_part`,
   `ground_part`). Natural ground has the curved slopes of #722 (once called «old slopes»; the blocky relief of

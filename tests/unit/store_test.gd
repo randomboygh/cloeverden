@@ -16,6 +16,8 @@ class NoPlayers:
 func run() -> void:
 	_test_save()
 	_test_regrow_saved()
+	_test_nature_layer()
+	_test_spring_saved()
 	_test_backup()
 	_test_commit()
 	_test_server_parts()
@@ -230,6 +232,103 @@ func _test_regrow_saved() -> void:
 	_check(_leaf_cols(b.world, chunk) != was and Growth.standing_look(b.world, col) >= 0 and b.world.unsaved.has(home),
 		"an old tree of a saved chunk grows again as its look, and the chunk waits to be saved")
 	store.erase()
+
+
+## Nature's marks are light (audit DATA-102): a storm's branches and fruit lie their
+## `lies_days` and keep no chunk; a chunk forgotten keeps them in the light layer, which
+## goes through world.json and back onto the chunk made again.
+func _test_nature_layer() -> void:
+	var a := WorldGen.new(42)
+	var at := a.find_place("forest", Vector2i(a.spawn_guess.x, a.spawn_guess.z))
+	var home := WorldData.chunk_key(at.x, at.y)
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			_ensure_stage(a, home + Vector2i(dx, dz), WorldGen.SHAPED)
+	var w := a.world
+	var clock := Clock.new()
+	clock.season = 1
+	var s := Session.new(w, a, clock, Rules.new(), Placed.new())
+	clock.storm_wind = Storms.FULL
+	for i in 400:
+		s.storms.step_around(Storms.TICK, [Vector3((home.x * 16 + 8) * WorldData.CELL, 0.0, (home.y * 16 + 8) * WorldData.CELL)])
+	var lying := 0
+	var timed := true
+	for key: Vector2i in w.drops:
+		for d: Array in w.drops[key]:
+			lying += 1
+			timed = timed and WorldData.lies_light(d)
+	var edited := 0
+	for key: Vector2i in w.chunks:
+		if w.chunks[key].edited:
+			edited += 1
+	_check(lying > 0 and timed and not w.tree_twigs.is_empty(), "a full storm breaks branches off, each lying its time (%d)" % lying)
+	_check(edited == 0 and w.unsaved.is_empty(), "and keeps no chunk as the players' (%d kept)" % edited)
+	var gone_by: float = clock.now() + 3.5
+	# The chunk forgotten keeps its marks in the light layer.
+	var key := home
+	for k: Vector2i in w.drops:
+		if not w.tree_chunks.get(k, {}).is_empty():
+			key = k
+	var had: Array = w.drops[key].duplicate(true)
+	var twigs := {}
+	for col: Vector2i in w.tree_chunks.get(key, {}):
+		if w.tree_twigs.has(col):
+			twigs[col] = w.tree_twigs[col]
+	_check(a.forget(key) and not w.chunks.has(key) and not w.drops.has(key) and w.nature.has(key),
+		"the chunk is forgotten, its marks kept in the light layer")
+	var text := JSON.stringify(w.lights_to_list(clock.now()))
+	_ensure_stage(a, key, WorldGen.SHAPED)
+	var back := {}
+	for col: Vector2i in twigs:
+		back[col] = w.tree_twigs.get(col, -1)
+	_check(not w.nature.has(key) and w.drops.get(key, []) == had and not twigs.is_empty() and back == twigs,
+		"made again, the chunk has its things lying and its trees' broken branches back")
+	# Through world.json into another world.
+	var b := WorldGen.new(42)
+	b.world.lights_from_list(JSON.parse_string(text))
+	_check(b.world.nature.has(key), "the light layer goes through world.json")
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			_ensure_stage(b, key + Vector2i(dx, dz), WorldGen.SHAPED)
+	var same: bool = b.world.drops.get(key, []).size() == had.size()
+	for i in mini(had.size(), b.world.drops.get(key, []).size()):
+		var d: Array = b.world.drops[key][i]
+		same = same and d[0] == had[i][0] and d[1].is_equal_approx(had[i][1]) and d[3] == had[i][3] \
+			and is_equal_approx(d[4], had[i][4])
+	_check(same and not b.world.chunks[key].edited, "and onto that world's chunk when it is made")
+	var lights := w.lights_to_list(gone_by)
+	var left := 0
+	for e: Dictionary in lights:
+		left += e.get("drops", []).size()
+	_check(left == 0, "a thing whose day is past is not saved")
+	_check(s.actions.expire_sacks(gone_by, []).is_empty() and w.drops.is_empty(),
+		"and is gone from the ground after its lies_days")
+	w.spring += 1
+	_check(w.lights_to_list(gone_by).is_empty() and w.nature.is_empty(),
+		"a spring later the records are not saved either, and the layer is empty")
+
+
+## A chunk saved before a spring began has its berries, branches and cut grass back when
+## it is read (audit DATA-101), whether it was held at the spring or not.
+func _test_spring_saved() -> void:
+	var w := WorldData.new(8, Vector2i(32, 32))
+	var key := Vector2i(1, 1)
+	w.add_tree(20, 20, 0)
+	w.add_bush(Vector3i(22, 1, 22), 0)
+	w.tree_fruits[Vector2i(20, 20)] = 2
+	w.bush_picked[Vector3i(22, 1, 22)] = true
+	w.set_turf(Vector3i(24, 1, 24), "")
+	var d := w.pack_chunk(key)
+	_check(d.spring == 0, "a chunk is saved with its spring")
+	w.spring = 1
+	w.unsaved.clear()
+	_check(w.unpack_chunk(d) and w.tree_fruits.is_empty() and w.bush_picked.is_empty() \
+		and w.turf_at(Vector3i(24, 1, 24)) == null and w.unsaved.has(key) and w.chunks[key].spring == 1,
+		"read a spring later, it has its fruit, berries and tall grass back, and waits to be saved")
+	d.erase("spring")
+	w.tree_fruits[Vector2i(20, 20)] = 2
+	w.spring = 0
+	_check(w.unpack_chunk(d) and w.tree_fruits.is_empty(), "one saved before springs were kept counts as last year's")
 
 
 ## The leaves of the columns of `r`, a column after another.

@@ -2001,6 +2001,8 @@
 "[field.items.washes_up.about]": "La probabilidad de que una casilla de playa de arena reciba uno en un día de tormenta plena"
 "[field.items.washed_days]": "Queda en la orilla"
 "[field.items.washed_days.about]": "Cuántos días de juego queda antes de que el mar se lo lleve"
+"[field.items.lies_days]": "Queda caído"
+"[field.items.lies_days.about]": "Cuántos días de juego queda lo que la naturaleza deja caer (una rama de la tormenta, un fruto caído, bayas arrancadas) antes de desaparecer"
 "[field.items.washes]": "Se lava con"
 "[field.items.washes.about]": "Una tina de tinte: en ella las cosas se tiñen de nuevo, y esto lava un tinte"
 "[field.items.ashes]": "Cenizas"

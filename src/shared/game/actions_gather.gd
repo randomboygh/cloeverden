@@ -528,7 +528,7 @@ func _from_bush(who, cell: Vector3i) -> bool:
 		if not _give_gathered(who, b.fruit, berry_count(cell, b) + (1 if _extra(who, "gather") else 0), _got(who, "gather")):
 			return false
 		world.bush_picked[cell] = true
-		world.note_bush(cell)
+		world.note_light(cell.x, cell.z)
 		looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 		return true
 	if b.twig == "":
@@ -542,7 +542,7 @@ func _from_bush(who, cell: Vector3i) -> bool:
 	if not _give_gathered(who, b.twig, 1, _got(who, "gather")):
 		return false
 	world.bush_twigs[cell] = world.bush_twigs.get(cell, 0) + 1
-	world.note_bush(cell)
+	world.note_light(cell.x, cell.z)
 	return true
 
 
@@ -558,17 +558,17 @@ func _knock_berries(who, cell: Vector3i) -> bool:
 	return true
 
 
-## The ripe berries of the bush in `cell` fall on the ground around it (a sword, a
-## storm); true if it had any.
-func blow_berries(cell: Vector3i) -> bool:
+## The ripe berries of the bush in `cell` fall on the ground around it (a sword; a storm,
+## `by_wind`: then they lie their `lies_days`, see lies_until); true if it had any.
+func blow_berries(cell: Vector3i, by_wind := false) -> bool:
 	if not world.bushes.has(cell):
 		return false
 	var b: Dictionary = Bushes.TYPES[world.bushes[cell]]
 	if not ripe(cell, b):
 		return false
-	_scatter(cell, b.fruit, berry_count(cell, b))
+	_scatter(cell, b.fruit, berry_count(cell, b), Quality.NORMAL, lies_until(b.fruit) if by_wind else -1.0)
 	world.bush_picked[cell] = true
-	world.note_bush(cell)
+	world.note_light(cell.x, cell.z)
 	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 	return true
 
@@ -603,13 +603,14 @@ func _remove_bush(cell: Vector3i) -> void:
 	_changed(cell)
 
 
-## Lays `n` items `id` of quality `q` on the ground around the bush in `cell`.
-func _scatter(cell: Vector3i, id: String, n: int, q := Quality.NORMAL) -> void:
+## Lays `n` items `id` of quality `q` on the ground around the bush in `cell` (till day
+## `until` when not below 0, see WorldData.heap_drop).
+func _scatter(cell: Vector3i, id: String, n: int, q := Quality.NORMAL, until := -1.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([cell, id, clock.day, n])
 	var at := (Vector3(cell) + Vector3(0.5, 0.0, 0.5)) * CELL
 	var p := at + Vector3(rng.randf_range(-SCATTER, SCATTER), 0.0, rng.randf_range(-SCATTER, SCATTER))
-	world.heap_drop(id, Vector3(p.x, at.y, p.z), n, rng.randf() * TAU, q)
+	world.heap_drop(id, Vector3(p.x, at.y, p.z), n, rng.randf() * TAU, q, until)
 	drops_changed.emit(WorldData.chunk_key(floori(p.x / CELL), floori(p.z / CELL)))
 
 
@@ -626,7 +627,7 @@ func _from_tree(who, col: Vector2i) -> bool:
 		if not _give_gathered(who, s.fruit, 2 if _extra(who, "gather") else 1, _got(who, "gather")):
 			return false
 		world.tree_fruits[col] = world.tree_fruits.get(col, 0) + 1
-		world.note_edit(col.x, col.y)
+		world.note_light(col.x, col.y)
 		return true
 	var seeds := _tree_seeds_left(col, s) > 0
 	if not seeds and s.twig == "":
@@ -642,13 +643,13 @@ func _from_tree(who, col: Vector2i) -> bool:
 		return false
 	var map: Dictionary = world.tree_seeds if seeds else world.tree_twigs
 	map[col] = map.get(col, 0) + 1
-	world.note_edit(col.x, col.y)
+	world.note_light(col.x, col.y)
 	return true
 
 
 ## The wind breaks a branch off the tree with its trunk in `col` while it has any left
-## this year: it lies at `at` (world units, on the ground under the crown). True if
-## one broke.
+## this year: it lies at `at` (world units, on the ground under the crown) its
+## `lies_days` (lies_until). True if one broke.
 func blow_branch(col: Vector2i, at: Vector3, angle: float) -> bool:
 	if not world.trees.has(col) or not has_crown(col):
 		return false
@@ -656,15 +657,15 @@ func blow_branch(col: Vector2i, at: Vector3, angle: float) -> bool:
 	if s.twig == "" or _tree_twigs_left(col, s) <= 0:
 		return false
 	world.tree_twigs[col] = world.tree_twigs.get(col, 0) + 1
-	world.note_edit(col.x, col.y)
-	world.heap_drop(s.twig, at, 1, angle)
+	world.note_light(col.x, col.y)
+	world.heap_drop(s.twig, at, 1, angle, Quality.NORMAL, lies_until(s.twig))
 	drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	return true
 
 
 ## A ripe fruit falls off the tree with its trunk in `col` by itself while it has any
-## left (Storms): it lies at `at` (world units, on the ground under the crown). True if
-## one fell.
+## left (Storms): it lies at `at` (world units, on the ground under the crown) its
+## `lies_days` (lies_until). True if one fell.
 func drop_fruit(col: Vector2i, at: Vector3, angle: float) -> bool:
 	if not world.trees.has(col) or not has_crown(col):
 		return false
@@ -672,8 +673,8 @@ func drop_fruit(col: Vector2i, at: Vector3, angle: float) -> bool:
 	if tree_fruits_left(col, s) <= 0:
 		return false
 	world.tree_fruits[col] = world.tree_fruits.get(col, 0) + 1
-	world.note_edit(col.x, col.y)
-	world.heap_drop(s.fruit, at, 1, angle)
+	world.note_light(col.x, col.y)
+	world.heap_drop(s.fruit, at, 1, angle, Quality.NORMAL, lies_until(s.fruit))
 	drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	return true
 
@@ -685,7 +686,7 @@ func wash_up(id: String, at: Vector3, angle: float, most: int) -> bool:
 	var key := WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL))
 	var lying := 0
 	for d: Array in world.drops.get(key, []):
-		if washed(d):
+		if washed(d) and float(Items.get_item(d[0]).get("washes_up", 0.0)) > 0.0:
 			lying += 1
 	if lying >= most:
 		return false
@@ -696,10 +697,19 @@ func wash_up(id: String, at: Vector3, angle: float, most: int) -> bool:
 	return true
 
 
-## Whether thing `d` lying on the ground (WorldData.drops) is one the sea washed up and
-## takes back in its time (wash_up): an item with the day it is gone.
+## Whether thing `d` lying on the ground (WorldData.drops) is one that goes in its time but
+## not a body: what the sea washed up (wash_up) or nature dropped (lies_until), an item
+## with the day it is gone.
 static func washed(d: Array) -> bool:
 	return d.size() > 4 and d[0] != Items.SACK and not is_body(d) and (d[4] is float or d[4] is int)
+
+
+## The day (Clock.now) thing `id` nature drops (a storm's branch, fruit fallen, berries
+## knocked off) is gone by: its `lies_days` from now (audit DATA-102: it rots, the grass
+## hides it).
+func lies_until(id: String) -> float:
+	var now: float = clock.now() if clock is Object else float(clock.get("day", 0))
+	return now + float(Items.get_item(id).get("lies_days", 3.0))
 
 
 ## Whether the tree with its trunk in `col` still has its crown (a felled one leaves a

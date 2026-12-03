@@ -25,7 +25,9 @@ device's time, the season by the calendar and real weather.
   water from the clock's snapshots (`RemoteClock`, `Clock.freeze_water`); `water.gdshader` `ice_here` draws the same rule per texel with a ragged edge; the table `WEATHERS` (13 kinds, new ones at the end: the index is
   stored by saves and the server; what each brings and how often by season); the signal `season_changed` (the
   session connects the spring reset `WorldActions.on_season` to it: shrubs, twigs, mown grass — only on the
-  world's clock, not on a copy); `warm_days` — how many days of non-winter have begun (nature grows by them,
+  world's clock, not on a copy; `springs` counts the springs begun, the world takes it as `WorldData.spring` and
+  `WorldActions.step_spring` clears the chunks held behind it `SPRING_CHUNKS` a step, a chunk away when it comes
+  back: `unpack_chunk` by the chunk's saved `spring`, `put_light` by the light layer's; audit DATA-101, SIM-104); `warm_days` — how many days of non-winter have begun (nature grows by them,
   `WorldActions.step_nature`); `soak` and `shrooms` — rain soaks the ground for `SOAK_DAYS`, once it stops the plants with `after_rain` (a puffball) grow on it in `SHROOM_GROW` days and wither `SHROOM_FADE` days after it dries (at once in the frost); `shroom_size(shrooms, x, z)` — how grown they are on a column, each column sooner or later (`grass.gdshader` sums the same); `to_dict` / `from_dict` (saving: the time, the season and also the weather by its id, `weather_left`, its strengths now, the clouds and what lies on the ground — `snow`, `wet`, `puddles`; a pin of the playtest page or the real weather is not kept), `snapshot` / `from_snapshot` (everything the
   clock shows, the fields `SNAPSHOT`, for the client's copy).
 - `src/client/net/remote_clock.gd` — the clock's copy on the client (`game.clock`): the server's snapshots
@@ -44,13 +46,19 @@ device's time, the season by the calendar and real weather.
   is dimmed: the host decides the weather.
 - `src/shared/game/storms.gd` — what a strong wind does: by a chunk around a place per tick (`TICK` 0.25 s;
   `step_around(delta, places)` — the players in turn, `last_at`; called by the world session), the rules —
-  `WorldActions.blow_branch` / `blow_berries`. Now and then (`FELL_RATE`, by the square of the wind's share) an old
+  `WorldActions.blow_branch` / `blow_berries`; the branches, the ripe fruit fallen (`drop_fruit`) and the berries a
+  storm knocks off lie their item's `lies_days` (3 by default, `WorldActions.lies_until`; `expire_sacks` takes them)
+  and, with what was gathered from the trees and bushes, are light marks (`WorldData.note_light`, audit DATA-102):
+  they keep no chunk as the players', a chunk nobody changed is forgotten as usual and its marks wait in the light
+  layer `WorldData.nature` (`keep_light` in `WorldGen.forget`, `put_light` when it is made again, `lights_to_list`
+  into world.json `nature`). Now and then (`FELL_RATE`, by the square of the wind's share) an old
   tree (`Storms.old_tree`: the largest size of its species' looks) off claimed land is blown over (`blow_down` →
   `Felling.blow_over`): its stump stays and it lies whole beside it as the species' fallen trunk (piece "fallen",
   in the column nearby whose `Growth.piece_dir` lies nearest downwind, `fallen_spot`, never into a thing set down; no room → felled as by an
   axe); the client lets it fall that way and draws the trunk once it lands (`TreeHits._fallen_by`,
   `TreeVolumes.unlanded`). Out of winter a wind from `SEED_FROM` carries seeds (`_sow`): bare natural dirt with
-  grass within `SEED_REACH` upwind grows over, cut grass with a clump of flowers upwind gets a flower
+  grass within `SEED_REACH` upwind grows over in a chunk the players changed (`ActionsNature._bared`: the
+  generator's own bare ground stays bare, as in nature's daily regrowth), cut grass with a clump of flowers upwind gets a flower
   (`WorldActions.blow_seeds`), and a grown tree's seed takes root downwind as its sapling (`SAPLING_RATE`,
   `blow_tree_seed`).
   On the sea's shore (`Storms.shore`: sand on top at most `WASH_LEVELS` over the sea, the sea's open water within

@@ -512,7 +512,7 @@ func step_drift(seconds: float, players: Array) -> void:
 			var bottom := floor_under(Vector3i(x, floori(p.y / CELL + 0.01), z))
 			if p.y > bottom.y + CELL * 0.01:
 				d[1] = Vector3(p.x, bottom.y, p.z)
-				world.note_edit(x, z)
+				world.note_drop(x, z, d)
 				changed[key] = true
 				continue
 			# Things lying loose drift (a heap of a quality too), not a sack or a worn tool.

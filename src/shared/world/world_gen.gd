@@ -250,11 +250,14 @@ func needed(key: Vector2i, toward: Variant = null) -> Array:
 
 
 ## Drops a chunk the player has not changed: its cells, trees and bushes are made
-## again the same when it is needed again. Chunks the player changed stay.
+## again the same when it is needed again, and its light marks (what nature dropped, what
+## was gathered: WorldData.note_light) wait in the light layer till then (keep_light,
+## put_light). Chunks the player changed stay.
 func forget(key: Vector2i) -> bool:
 	var c: WorldData.Chunk = world.chunks.get(key)
 	if c != null and c.edited:
 		return false
+	world.keep_light(key)
 	world.remove_chunk(key)
 	stages.erase(key)
 	layouts.erase(key)
@@ -425,6 +428,8 @@ func step(job: Job, n: int) -> bool:
 			var c: WorldData.Chunk = world.chunks.get(job.key)
 			if c != null:
 				c.final = true
+			# Its trees and bushes are all there now: what nature left on it comes back.
+			world.put_light(job.key)
 		made.emit(job.key, job.stage)
 	return job.done
 

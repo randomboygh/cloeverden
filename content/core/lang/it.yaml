@@ -2001,6 +2001,8 @@
 "[field.items.washes_up.about]": "La probabilità che una casella di spiaggia sabbiosa ne riceva uno in un giorno di piena tempesta"
 "[field.items.washed_days]": "Resta a riva"
 "[field.items.washed_days.about]": "Quanti giorni di gioco resta prima che il mare se lo riprenda"
+"[field.items.lies_days]": "Resta caduto"
+"[field.items.lies_days.about]": "Quanti giorni di gioco resta ciò che la natura fa cadere (un ramo della tempesta, un frutto caduto, bacche staccate) prima di sparire"
 "[field.items.washes]": "Si lava con"
 "[field.items.washes.about]": "Una tinozza per tinture: vi si tingono di nuovo gli oggetti e questo lava via una tintura"
 "[field.items.ashes]": "Ceneri"

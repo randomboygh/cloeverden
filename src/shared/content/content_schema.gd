@@ -301,6 +301,9 @@ const SCHEMAS := {
 		# takes it back; 0: never washed up.
 		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"washed_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
+		# What nature drops of it (a storm's branches, ripe fruit fallen, berries knocked off)
+		# lies this many days before it is gone, rotted or hidden in the grass (audit DATA-102).
+		"lies_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
 		# A dye vat: set down, a thing from the bag is dyed anew at it with a dye, or washed
 		# back to its own colours with one of this item (Workshop.redye).
 		"washes": {"type": "ref:items", "soft": true, "default": "", "rel": "requires"},

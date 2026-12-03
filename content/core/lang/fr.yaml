@@ -2001,6 +2001,8 @@
 "[field.items.washes_up.about]": "La chance qu'une case de plage de sable en reçoive un en un jour de pleine tempête"
 "[field.items.washed_days]": "Reste sur la plage"
 "[field.items.washed_days.about]": "Combien de jours de jeu il reste avant que la mer le reprenne"
+"[field.items.lies_days]": "Reste tombé"
+"[field.items.lies_days.about]": "Combien de jours de jeu reste ce que la nature fait tomber (une branche de tempête, un fruit tombé, des baies arrachées) avant de disparaître"
 "[field.items.washes]": "Se lave avec"
 "[field.items.washes.about]": "Une cuve de teinture : on y reteint les objets, et cela lave une teinture"
 "[field.items.ashes]": "Cendres"

@@ -132,13 +132,14 @@ var tree_chunks := {}
 var bushes := {}
 var bush_chunks := {}
 ## What has been gathered from bushes this year, by the bush's cell: berries picked
-## (true) and branches broken off (how many). Spring clears both (see Gathering); a
-## chunk with any is kept as an edited one.
+## (true) and branches broken off (how many). Spring clears both (see Gathering, Chunk.
+## spring); they are light marks (note_light): a chunk with only these is not kept, they
+## wait in the light layer (nature) while it is away.
 var bush_picked := {}
 var bush_twigs := {}
 ## What has been gathered by hand from standing trees this year, by the trunk's column:
 ## branches broken off, seeds and fruit picked (how many). Spring clears them (see
-## Gathering); a chunk with any is kept as an edited one.
+## Gathering, Chunk.spring); light marks like the bushes' (note_light).
 var tree_twigs := {}
 var tree_seeds := {}
 var tree_fruits := {}
@@ -176,7 +177,9 @@ var ladders := {}
 ## worn tool or things of a quality other than the normal, see Inventory.drop_data), the stacks ([[id, count]...]) for a sack. A sack of a death
 ## has a fifth: the game day (Clock.now) it is gone (WorldActions.expire_sacks), and a
 ## sixth: who died there (Character.grave_of), for the cross set where it was
-## (Placed.put_grave). A chunk with any is kept as an edited one.
+## (Placed.put_grave). A thing that lies its time (a fifth, not a sack: what nature dropped,
+## a body, what a storm washed up; lies_light) is a light mark (note_light); a chunk with
+## any other is kept as an edited one.
 var drops := {}
 ## Columns walked over in the snow: the time (Clock.now) a body last left each one,
 ## by Vector2i(x, z), so a trail is easier to walk (see Body). Not saved: snow
@@ -189,6 +192,19 @@ const HEAP := 0.35
 
 ## Chunks the player changed since they were last saved (see note_edit, WorldGen.pack).
 var unsaved := {}
+## How many springs have begun since the world began (Clock.springs, set by the session):
+## what was gathered (GATHERED) and grass cut short belong to the spring a chunk counts
+## (Chunk.spring), and a chunk behind is cleared (spring_reset).
+var spring := 0
+## Nature's light layer (audit DATA-102): the light marks (note_light) of the chunks
+## forgotten (WorldGen.forget) that the player never changed, by chunk key: {"drops": the
+## things lying their time, "trees": {map name: [[trunk's column, value], …]}, "bushes":
+## {map name: [[bush's cell, value], …]}, "spring": the spring of those records}. A chunk
+## made again takes its marks back (put_light); the save keeps them (lights_to_list).
+var nature := {}
+## The per-tree and per-bush records of what was gathered this year, which spring clears.
+const GATHERED_TREE := ["tree_twigs", "tree_seeds", "tree_fruits"]
+const GATHERED_BUSH := ["bush_picked", "bush_twigs"]
 ## Per-cell records of the bushes (by the bush's cell, Vector3i), kept and saved with
 ## the chunk the bush stands in. Each name is a Dictionary var of this class.
 const BUSH_MAPS := ["bushes", "bush_picked", "bush_twigs"]
@@ -247,6 +263,8 @@ class Chunk extends RefCounted:
 	## The days out of winter of the clock (Clock.warm_days) it has grown for
 	## (ActionsNature), -1 not known yet.
 	var grown := -1
+	## The spring (WorldData.spring) its records of what was gathered belong to.
+	var spring := 0
 
 
 ## A world of `sy` levels. For tests and tools, `area` makes empty chunks over the
@@ -302,6 +320,7 @@ func add_chunk(key: Vector2i) -> Chunk:
 	c.biome.fill(NO_BIOME)
 	c.frost.resize(LAYER)
 	c.frost.fill(255)
+	c.spring = spring
 	chunks[key] = c
 	if key == _last_key:
 		_last = c
@@ -695,13 +714,13 @@ func add_drop(kind: String, pos: Vector3, angle: float, data: Variant = 1, until
 		var under := get_cell(x, floori(pos.y / CELL - 0.01), z)
 		if under >= 0 and under < Mat.burns.size() and Mat.burns[under] > 0.0:
 			return []
-	note_edit(x, z)
 	var key := Vector2i(x >> SHIFT, z >> SHIFT)
 	if not drops.has(key):
 		drops[key] = []
 	var d := [kind, pos, angle, data] if until < 0.0 else [kind, pos, angle, data, until]
 	if not grave.is_empty():
 		d.append(grave)
+	note_drop(x, z, d)
 	drops[key].append(d)
 	return d
 
@@ -709,19 +728,24 @@ func add_drop(kind: String, pos: Vector3, angle: float, data: Variant = 1, until
 ## Lays `n` items `kind` of quality `q` at `pos` like add_drop, onto a heap of the same
 ## kind lying within HEAP of it if there is one (what a swing digs out piles up, not one
 ## per cell), at the quality of the two together; a beast's body (a carcass that names
-## it, ActionsFight._wound) is no heap.
-func heap_drop(kind: String, pos: Vector3, n: int, angle := 0.0, q := Items.NORMAL_QUALITY) -> void:
+## it, ActionsFight._wound) is no heap. With `until` (not below 0: what nature dropped,
+## lying its time, see lies_light) it joins only a heap lying its time, which then lies
+## till the later of the two.
+func heap_drop(kind: String, pos: Vector3, n: int, angle := 0.0, q := Items.NORMAL_QUALITY, until := -1.0) -> void:
 	var key := Vector2i(floori(pos.x / CELL) >> SHIFT, floori(pos.z / CELL) >> SHIFT)
+	var size := 4 if until < 0.0 else 5
 	for d: Array in drops.get(key, []):
-		if d[0] == kind and d.size() == 4 and d[1].distance_to(pos) <= HEAP \
+		if d[0] == kind and d.size() == size and d[1].distance_to(pos) <= HEAP \
 				and (d[3] is int or d[3] is Dictionary and int(d[3].get("worn", 0)) == 0 and not d[3].has("text") \
 					and not d[3].has("body")):
 			var had: int = d[3] if d[3] is int else int(d[3].get("n", 1))
 			var was: int = Items.NORMAL_QUALITY if d[3] is int else int(d[3].get("q", Items.NORMAL_QUALITY))
 			d[3] = heap_data(had + n, roundi(float(was * had + q * n) / float(had + n)))
-			note_edit(floori(pos.x / CELL), floori(pos.z / CELL))
+			if size == 5:
+				d[4] = maxf(float(d[4]), until)
+			note_drop(floori(pos.x / CELL), floori(pos.z / CELL), d)
 			return
-	add_drop(kind, pos, angle, heap_data(n, q))
+	add_drop(kind, pos, angle, heap_data(n, q), until)
 
 
 ## The data of `n` things of quality `q` lying on the ground (see drops).
@@ -734,7 +758,7 @@ func take_drop(key: Vector2i, i: int) -> Array:
 	var list: Array = drops[key]
 	var d: Array = list[i]
 	list.remove_at(i)
-	note_edit(key.x << SHIFT, key.y << SHIFT)
+	note_drop(key.x << SHIFT, key.y << SHIFT, d)
 	if list.is_empty():
 		drops.erase(key)
 	return d
@@ -985,6 +1009,33 @@ func note_edit(x: int, z: int) -> void:
 		unsaved[c.key] = true
 
 
+## Notes a light mark in the chunk of column (x, z) (audit DATA-102): something nature did
+## or that goes by itself (a thing lying its time, lies_light; what was gathered from a
+## bush or tree, which spring clears). A chunk the player changed is saved again; one
+## they did not is not kept for it: forgotten, its marks wait in the light layer (nature).
+func note_light(x: int, z: int) -> void:
+	if not track_edits:
+		return
+	var c := chunk_at(x, z)
+	if c != null and c.edited:
+		unsaved[c.key] = true
+
+
+## Notes a change of thing `d` lying in the chunk of column (x, z): light (note_light) for
+## one lying its time, else the player's (note_edit).
+func note_drop(x: int, z: int, d: Array) -> void:
+	if lies_light(d):
+		note_light(x, z)
+	else:
+		note_edit(x, z)
+
+
+## Whether thing `d` lying on the ground (see drops) goes by itself in its time: it has the
+## day it is gone and is not a death's sack.
+static func lies_light(d: Array) -> bool:
+	return d.size() == 5 and d[0] != Items.SACK and (d[4] is float or d[4] is int)
+
+
 # --- Saving ----------------------------------------------------------------------
 
 
@@ -1017,7 +1068,7 @@ func pack_chunk(key: Vector2i) -> Dictionary:
 		"air": c.air, "water": c.water, "leaf": c.leaf, "logs": c.logs, "wild": c.wild, "sloped": c.sloped,
 		"corner": c.corner, "biome": c.biome, "frost": c.frost, "trees": tree_list, "tree_records": tree_lists, "bushes": bush_lists, "turf": turf.get(key, {}).duplicate(),
 		"fields": fields.get(key, {}).duplicate(true), "drops": drops.get(key, []).duplicate(true),
-		"forms": _forms_of(key), "grown": c.grown, "looks": TREE_LOOKS}
+		"forms": _forms_of(key), "grown": c.grown, "spring": c.spring, "looks": TREE_LOOKS}
 
 
 ## The forms of the blocks of chunk `key` (see forms): [[cell, form], …].
@@ -1068,6 +1119,9 @@ func unpack_chunk(d: Dictionary) -> bool:
 	c.final = true
 	var warm: Variant = d.get("grown", -1)
 	c.grown = int(warm) if warm is int or warm is float else -1
+	# Saved before chunks kept their spring: as of the spring before (audit DATA-101).
+	var sprung: Variant = d.get("spring", -1)
+	c.spring = int(sprung) if sprung is int or sprung is float else -1
 	chunks[key] = c
 	if key == _last_key:
 		_last = c
@@ -1130,7 +1184,266 @@ func unpack_chunk(d: Dictionary) -> bool:
 								s[1] = Items.canon_count(s[0], int(s[1]))
 							s[0] = Items.canon(s[0])
 		drops[key] = on_ground
+	# A chunk saved before this spring began has its berries, branches and cut grass back.
+	if c.spring < spring and spring_reset(key):
+		unsaved[key] = true
 	return true
+
+
+# --- Spring and the light layer (audit DATA-101, DATA-102) --------------------------
+
+
+## Clears what was gathered from the bushes and trees of chunk `key` (GATHERED_BUSH,
+## GATHERED_TREE) and lets its grass cut short grow tall, when the chunk is behind the
+## spring (Chunk.spring < spring): the spring's reset, a chunk at a time (WorldActions.
+## step_spring, unpack_chunk). True if anything was cleared.
+func spring_reset(key: Vector2i) -> bool:
+	var c: Chunk = chunks.get(key)
+	if c == null or c.spring >= spring:
+		return false
+	c.spring = spring
+	var any := false
+	for name: String in GATHERED_TREE:
+		var map: Dictionary = get(name)
+		if map.is_empty():
+			continue
+		for at: Vector2i in tree_chunks.get(key, {}):
+			any = map.erase(at) or any
+	for name: String in GATHERED_BUSH:
+		var map: Dictionary = get(name)
+		if map.is_empty():
+			continue
+		for cell: Vector3i in bush_chunks.get(key, {}):
+			any = map.erase(cell) or any
+	# Grass cut short grows tall again; what was sown stays.
+	var grown: Dictionary = turf.get(key, {})
+	for cell: Vector3i in grown.keys():
+		if grown[cell] == "":
+			grown.erase(cell)
+			any = true
+	if turf.has(key) and grown.is_empty():
+		turf.erase(key)
+	return any
+
+
+## The light marks (note_light) of chunk `key`: the things lying their time on it and what
+## was gathered from its trees and bushes, as the light layer keeps them (see nature); {}
+## for none.
+func light_of(key: Vector2i) -> Dictionary:
+	var out := {}
+	var lying := []
+	for d: Array in drops.get(key, []):
+		if lies_light(d):
+			lying.append(d.duplicate(true))
+	if not lying.is_empty():
+		out.drops = lying
+	var of_trees := {}
+	for name: String in GATHERED_TREE:
+		var map: Dictionary = get(name)
+		var list := []
+		if not map.is_empty():
+			for at: Vector2i in tree_chunks.get(key, {}):
+				if map.has(at):
+					list.append([at, map[at]])
+		if not list.is_empty():
+			of_trees[name] = list
+	var of_bushes := {}
+	for name: String in GATHERED_BUSH:
+		var map: Dictionary = get(name)
+		var list := []
+		if not map.is_empty():
+			for cell: Vector3i in bush_chunks.get(key, {}):
+				if map.has(cell):
+					list.append([cell, map[cell]])
+		if not list.is_empty():
+			of_bushes[name] = list
+	if not of_trees.is_empty() or not of_bushes.is_empty():
+		out.trees = of_trees
+		out.bushes = of_bushes
+		var c: Chunk = chunks.get(key)
+		out.spring = c.spring if c != null else spring
+	return out
+
+
+## Keeps the light marks of chunk `key` in the light layer before it is forgotten (only a
+## chunk the player never changed is: WorldGen.forget).
+func keep_light(key: Vector2i) -> void:
+	var marks := light_of(key)
+	if not marks.is_empty():
+		nature[key] = marks
+
+
+## Gives chunk `key`, made again, its light marks back from the light layer: the things
+## lying their time, and what was gathered this spring (not an earlier one's) from the
+## trees and bushes it has.
+func put_light(key: Vector2i) -> void:
+	var marks: Variant = nature.get(key)
+	if marks == null or not chunks.has(key):
+		return
+	nature.erase(key)
+	var lying: Array = marks.get("drops", [])
+	if not lying.is_empty():
+		if not drops.has(key):
+			drops[key] = []
+		drops[key].append_array(lying)
+	if int(marks.get("spring", -1)) != spring:
+		return
+	var of_trees: Dictionary = marks.get("trees", {})
+	for name: String in GATHERED_TREE:
+		var map: Dictionary = get(name)
+		for t: Array in of_trees.get(name, []):
+			if tree_chunks.get(key, {}).has(t[0]):
+				map[t[0]] = t[1]
+	var of_bushes: Dictionary = marks.get("bushes", {})
+	for name: String in GATHERED_BUSH:
+		var map: Dictionary = get(name)
+		for b: Array in of_bushes.get(name, []):
+			if bushes.has(b[0]) and chunk_key(b[0].x, b[0].z) == key:
+				map[b[0]] = b[1]
+
+
+## The light layer for world.json (audit DATA-102): the marks of the chunks away (nature)
+## and of those held that the player never changed, as plain data, without the things
+## whose day is past `now` (Clock.now) and the records of an earlier spring; a chunk with
+## nothing left is left out, and dropped from `nature` too (so the layer of a long game holds
+## only the last few days' things and this year's records). [{"at": [kx, kz], "drops": [[kind, x, y, z, angle, data,
+## until], …], "trees": [[name, x, z, value], …], "bushes": [[name, x, y, z, value], …]}, …]
+func lights_to_list(now: float) -> Array:
+	var all := nature.duplicate()
+	for key: Vector2i in drops:
+		var c: Chunk = chunks.get(key)
+		if c != null and not c.edited and not all.has(key):
+			all[key] = {}
+	for name: String in GATHERED_TREE + GATHERED_BUSH:
+		for at in get(name):
+			var key := chunk_key(at.x, at.y) if at is Vector2i else chunk_key(at.x, at.z)
+			var c: Chunk = chunks.get(key)
+			if c != null and not c.edited and not all.has(key):
+				all[key] = {}
+	var out := []
+	for key: Vector2i in all:
+		var marks: Dictionary = all[key] if not all[key].is_empty() else light_of(key)
+		var entry := {"at": [key.x, key.y]}
+		var lying := []
+		for d: Array in marks.get("drops", []):
+			if float(d[4]) > now:
+				var p: Vector3 = d[1]
+				lying.append([d[0], p.x, p.y, p.z, d[2], d[3], d[4]])
+		if not lying.is_empty():
+			entry.drops = lying
+		if int(marks.get("spring", -1)) == spring:
+			var of_trees := []
+			for name: String in marks.get("trees", {}):
+				for t: Array in marks.trees[name]:
+					of_trees.append([name, t[0].x, t[0].y, t[1]])
+			var of_bushes := []
+			for name: String in marks.get("bushes", {}):
+				for b: Array in marks.bushes[name]:
+					of_bushes.append([name, b[0].x, b[0].y, b[0].z, b[1]])
+			if not of_trees.is_empty():
+				entry.trees = of_trees
+			if not of_bushes.is_empty():
+				entry.bushes = of_bushes
+		if entry.size() > 1:
+			out.append(entry)
+		elif nature.has(key):
+			nature.erase(key)
+		if nature.has(key) and lying.size() < marks.get("drops", []).size():
+			var kept := []
+			for d: Array in marks.drops:
+				if float(d[4]) > now:
+					kept.append(d)
+			marks.drops = kept
+	return out
+
+
+## Puts back the light layer of world.json (lights_to_list) into `nature`, checking each
+## value (a broken or foreign one is left out): the marks of chunks held now go back onto
+## them, the rest wait for their chunk.
+func lights_from_list(list: Variant) -> void:
+	if not list is Array:
+		return
+	for e: Variant in list:
+		if not e is Dictionary or not _ints(e.get("at"), 2):
+			continue
+		var key := Vector2i(int(e.at[0]), int(e.at[1]))
+		var marks := {"spring": spring}
+		var lying := []
+		for d: Variant in e.get("drops", []):
+			if not d is Array or d.size() != 7 or not d[0] is String or not _numbers(d.slice(1, 5)) \
+					or not (d[6] is float or d[6] is int) or not _drop_data(d[5]):
+				continue
+			var pos := Vector3(d[1], d[2], d[3])
+			if chunk_key(floori(pos.x / CELL), floori(pos.z / CELL)) != key or d[0] == Items.SACK:
+				continue
+			lying.append([Items.canon(d[0]), pos, float(d[4]), _plain_data(d[5]), float(d[6])])
+		if not lying.is_empty():
+			marks.drops = lying
+		var of_trees := {}
+		for t: Variant in e.get("trees", []):
+			if t is Array and t.size() == 4 and t[0] in GATHERED_TREE and _ints(t.slice(1), 3):
+				var at := Vector2i(int(t[1]), int(t[2]))
+				if chunk_key(at.x, at.y) == key:
+					if not of_trees.has(t[0]):
+						of_trees[t[0]] = []
+					of_trees[t[0]].append([at, int(t[3])])
+		var of_bushes := {}
+		for b: Variant in e.get("bushes", []):
+			if b is Array and b.size() == 5 and b[0] in GATHERED_BUSH and _ints(b.slice(1, 4), 3) \
+					and (b[4] is bool or b[4] is int or b[4] is float):
+				var cell := Vector3i(int(b[1]), int(b[2]), int(b[3]))
+				if chunk_key(cell.x, cell.z) == key:
+					if not of_bushes.has(b[0]):
+						of_bushes[b[0]] = []
+					of_bushes[b[0]].append([cell, b[4] if b[4] is bool else int(b[4])])
+		if not of_trees.is_empty() or not of_bushes.is_empty():
+			marks.trees = of_trees
+			marks.bushes = of_bushes
+		if marks.size() > 1:
+			nature[key] = marks
+			if chunks.has(key):
+				put_light(key)
+
+
+## Whether `a` is an Array of `n` whole numbers (as JSON reads them: floats too).
+static func _ints(a: Variant, n: int) -> bool:
+	if not a is Array or a.size() != n:
+		return false
+	for v: Variant in a:
+		if not (v is int or v is float) or float(v) != floorf(float(v)) or absf(float(v)) > float(1 << 30):
+			return false
+	return true
+
+
+## Whether `a` is an Array of finite numbers.
+static func _numbers(a: Array) -> bool:
+	for v: Variant in a:
+		if not (v is int or v is float) or not is_finite(float(v)):
+			return false
+	return true
+
+
+## Whether `v` is the data of a thing lying its time (see drops): how many, or a
+## Dictionary of plain values (a heap of a quality, a body).
+static func _drop_data(v: Variant) -> bool:
+	if v is int or v is float:
+		return float(v) >= 1.0
+	if not v is Dictionary:
+		return false
+	for k: Variant in v:
+		if not k is String or not (v[k] is int or v[k] is float or v[k] is String):
+			return false
+	return true
+
+
+## The data `v` (see _drop_data) with its counts whole again (JSON reads numbers as floats).
+static func _plain_data(v: Variant) -> Variant:
+	if not v is Dictionary:
+		return int(v)
+	var out := {}
+	for k: String in v:
+		out[k] = int(v[k]) if k in ["n", "q", "tint", "worn"] and not v[k] is String else v[k]
+	return out
 
 
 ## Whether cell x, y, z is cracked (cracks: building decay).
