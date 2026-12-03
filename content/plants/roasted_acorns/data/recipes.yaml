@@ -3,6 +3,7 @@
 - id: roasted_acorns
   title: "[plants.recipes.roasted_acorns]"
   makes: roasted_acorns
+  level: 2
   needs: {acorn: 6}
   keeps: {tools:pot: 1}
   at: core:campfire

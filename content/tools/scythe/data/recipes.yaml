@@ -18,24 +18,28 @@
 - id: copper_scythe
   title: "[tools.recipes.copper_scythe]"
   makes: copper_scythe
+  level: 2
   needs: {materials:copper_bar: 2, materials:planks: 2}
   at: workbench
   time: 7
 - id: bronze_scythe
   title: "[tools.recipes.bronze_scythe]"
   makes: bronze_scythe
+  level: 3
   needs: {materials:bronze_bar: 2, materials:planks: 2}
   at: workbench
   time: 7
 - id: iron_scythe
   title: "[tools.recipes.iron_scythe]"
   makes: iron_scythe
+  level: 4
   needs: {materials:iron_bar: 2, materials:planks: 2}
   at: anvil
   time: 7
 - id: steel_scythe
   title: "[tools.recipes.steel_scythe]"
   makes: steel_scythe
+  level: 6
   needs: {materials:steel_bar: 2, materials:planks: 2}
   at: anvil
   time: 7

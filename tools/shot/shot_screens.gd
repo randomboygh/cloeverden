@@ -16,6 +16,10 @@ func _open_screens(shot: Dictionary) -> void:
 			# `creatures`, `plants`: {id: [facts]} met.
 			var known := {"seen": b.get("seen", []), "creatures": b.get("creatures", {}), "plants": b.get("plants", {}),
 				"events": b.get("events", [])}
+			# `known`: the recipes known as saved (none: those a skill's level has not opened
+			# stay shut, decision 202; left out, a save from before the levels).
+			if b.has("known"):
+				known["known"] = b.known
 			main.host.workshop.knowledge.from_dict(known)
 			main.workshop.knowledge.from_dict(known)
 			# A book left open by the shot before.

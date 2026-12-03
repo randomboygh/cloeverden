@@ -2,6 +2,7 @@
 - id: lantern
   title: "[tools.recipes.lantern]"
   makes: lantern
+  level: 2
   needs: {materials:glass: 2, materials:copper_bar: 1, materials:tar: 1}
   at: workbench
   time: 8

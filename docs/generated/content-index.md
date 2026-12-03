@@ -891,7 +891,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |
 | `tools:swish` | Swing |  |  | `tools/sword` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 19)
+## Knowledge book articles (`guide`, 20)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -911,6 +911,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:autumn` | Autumn |  | In autumn the fruit of the trees ripens and the days grow shorter. Store food: in winter there is little to gather. | `core` | 1 / 0 | ok |
 | `core:winter` | Winter |  | Winter is cold and its days are short. Herbs and berries do not grow, many birds fly south. Warm clothes and fire matter most. | `core` | 0 / 0 | ok |
 | `core:thin_ice` | Thin ice |  | While the water is still freezing, the ice by its edge is thin: dark, with a web of cracks. It cracks underfoot and gives way if you linger. Icy water chills you fast: get out and warm up by a fire. Once all the water is frozen, the ice holds. | `core` | 1 / 0 | ok |
+| `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made. Each level makes the work faster, and some recipes open only at a certain level — the book shows it on such a recipe. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. The levels are on the «Character» tab. | `core` | 0 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |
 | `resources:storm` | Storms |  | A strong wind breaks branches off the trees and now and then fells an old one: after a storm the forest has firewood lying about. On the sea it washes things up on the sandy shore: driftwood, seaweed, shells, now and then a piece of amber. Go down to the beach while they lie there: in a few days the sea takes them back. | `resources/flotsam` | 1 / 0 | ok |
 | `plants:herbal_tea` | Herbal tea |  | Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work. | `plants/herbal_tea` | 1 / 0 | ok |
@@ -949,13 +950,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 |---|---|---|---|---|---|---|
 | `core:gathering` | Forage |  | Berries, herbs, fiber, fruit and mowing. Gathers faster, sometimes takes one more. | `core` | 0 / 0 | ok |
 | `core:chopping` | Chopping |  | Trees and bushes with an axe. Chops faster, tires less, sometimes gets an extra log. | `core` | 0 / 0 | ok |
-| `core:digging` | Digging |  | Earth, sand, stone and ore. Digs faster. Digging up what you placed yourself gives no experience. | `core` | 0 / 0 | ok |
-| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, kiln and forge. Crafts faster; tools and clothes come out sturdier. | `core` | 0 / 0 | ok |
-| `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster. | `core` | 0 / 0 | ok |
-| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. | `core` | 0 / 0 | ok |
-| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, stalks closer to the wary; butchering sometimes gives more meat. | `core` | 0 / 0 | ok |
-| `core:fishing` | Fishing |  | Fish with a rod. Sometimes pulls out two. | `core` | 0 / 0 | ok |
-| `core:swimming` | Swim |  | Grows while you swim. Swims faster (later on rafts and boats too). | `core` | 0 / 0 | ok |
+| `core:digging` | Digging |  | Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore. Digging up what you placed yourself gives no experience. | `core` | 0 / 0 | ok |
+| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, kiln and forge. Crafts faster; tools and clothes come out sturdier. Levels open new recipes: leather and cloth at 1, copper and pottery at 2, bronze at 3, iron at 4, steel at 6. | `core` | 0 / 0 | ok |
+| `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens windows, roof tiles, big doors and gates. | `core` | 0 / 0 | ok |
+| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion; at level 2 opens teas, dyes and bread. | `core` | 0 / 0 | ok |
+| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the composite bow. | `core` | 0 / 0 | ok |
+| `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the winter rod and the ice auger. | `core` | 0 / 0 | ok |
+| `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water; opens the rowing boat. | `core` | 0 / 0 | ok |
 | `core:farming` | Farm |  | Beds with a hoe, sowing, watering and harvest. Works the beds faster, sometimes harvests one more. | `core` | 0 / 0 | ok |
 | `core:hardiness` | Hardiness |  | Grows from wounds, hunger, thirst, cold and heat lived through. Every second level adds a cell of health. | `core` | 0 / 0 | ok |
 | `core:strength` | Strength |  | Grows from walking with a heavy load: from 70% of the limit, twice as fast when overloaded. Each level adds 6 kg to what you carry. | `core` | 0 / 0 | ok |

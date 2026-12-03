@@ -4,6 +4,7 @@
 - id: table_jug
   title: "[tools.recipes.table_jug]"
   makes: table_jug
+  level: 2
   needs: {raw_pot: 2}
   at: kiln
   process: smelt
@@ -11,6 +12,7 @@
 - id: table_cups
   title: "[tools.recipes.table_cups]"
   makes: table_cups
+  level: 2
   needs: {raw_pot: 1}
   at: kiln
   process: smelt
@@ -18,6 +20,7 @@
 - id: table_candle
   title: "[tools.recipes.table_candle]"
   makes: table_candle
+  level: 4
   needs: {materials:iron_bar: 1, tallow_candle: 1}
   at: anvil
   time: 4

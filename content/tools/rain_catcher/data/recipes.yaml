@@ -3,6 +3,7 @@
 - id: rain_catcher
   title: "[tools.recipes.rain_catcher]"
   makes: rain_catcher
+  level: 1
   needs: {resources:branch: 4, materials:leather: 2, materials:cord: 2}
   at: workbench
   time: 8

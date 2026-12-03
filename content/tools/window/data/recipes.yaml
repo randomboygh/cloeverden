@@ -2,6 +2,8 @@
 - id: window
   title: "[tools.recipes.window]"
   makes: window
+  skill: build
+  level: 2
   needs: {materials:planks: 1, materials:glass: 2}
   at: workbench
   time: 4
@@ -9,24 +11,32 @@
 - id: window_1x2
   title: "[tools.recipes.window_1x2]"
   makes: window_1x2
+  skill: build
+  level: 2
   needs: {materials:planks: 2, materials:glass: 4}
   at: workbench
   time: 5
 - id: window_2x1
   title: "[tools.recipes.window_2x1]"
   makes: window_2x1
+  skill: build
+  level: 2
   needs: {materials:planks: 2, materials:glass: 4}
   at: workbench
   time: 5
 - id: window_2x2
   title: "[tools.recipes.window_2x2]"
   makes: window_2x2
+  skill: build
+  level: 2
   needs: {materials:planks: 3, materials:glass: 8}
   at: workbench
   time: 7
 - id: window_3x2
   title: "[tools.recipes.window_3x2]"
   makes: window_3x2
+  skill: build
+  level: 2
   needs: {materials:planks: 4, materials:glass: 12}
   at: workbench
   time: 9

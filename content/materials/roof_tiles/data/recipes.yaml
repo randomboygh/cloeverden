@@ -2,6 +2,8 @@
 - id: roof_tiles
   title: "[materials.recipes.roof_tiles]"
   makes: roof_tiles
+  skill: build
+  level: 2
   needs: {resources:clay: 1}
   at: tools:kiln
   process: smelt
@@ -10,6 +12,8 @@
 - id: roof_green
   title: "[materials.recipes.roof_green]"
   makes: roof_green
+  skill: build
+  level: 2
   count: 4
   needs: {roof_tiles: 4, plants:dye_green: 1}
   at: tools:kiln

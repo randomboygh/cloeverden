@@ -18,24 +18,28 @@
 - id: copper_pickaxe
   title: "[tools.recipes.copper_pickaxe]"
   makes: copper_pickaxe
+  level: 2
   needs: {materials:copper_bar: 3, materials:planks: 1}
   at: workbench
   time: 7
 - id: bronze_pickaxe
   title: "[tools.recipes.bronze_pickaxe]"
   makes: bronze_pickaxe
+  level: 3
   needs: {materials:bronze_bar: 3, materials:planks: 1}
   at: workbench
   time: 7
 - id: iron_pickaxe
   title: "[tools.recipes.iron_pickaxe]"
   makes: iron_pickaxe
+  level: 4
   needs: {materials:iron_bar: 3, materials:planks: 1}
   at: anvil
   time: 7
 - id: steel_pickaxe
   title: "[tools.recipes.steel_pickaxe]"
   makes: steel_pickaxe
+  level: 6
   needs: {materials:steel_bar: 3, materials:planks: 1}
   at: anvil
   time: 7

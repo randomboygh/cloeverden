@@ -17,24 +17,28 @@
 - id: copper_sword
   title: "[tools.recipes.copper_sword]"
   makes: copper_sword
+  level: 2
   needs: {materials:copper_bar: 2, materials:planks: 1}
   at: workbench
   time: 6
 - id: bronze_sword
   title: "[tools.recipes.bronze_sword]"
   makes: bronze_sword
+  level: 3
   needs: {materials:bronze_bar: 2, materials:planks: 1}
   at: workbench
   time: 6
 - id: iron_sword
   title: "[tools.recipes.iron_sword]"
   makes: iron_sword
+  level: 4
   needs: {materials:iron_bar: 2, materials:planks: 1}
   at: anvil
   time: 6
 - id: steel_sword
   title: "[tools.recipes.steel_sword]"
   makes: steel_sword
+  level: 6
   needs: {materials:steel_bar: 2, materials:planks: 1}
   at: anvil
   time: 6

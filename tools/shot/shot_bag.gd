@@ -301,6 +301,20 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			# The cells of the recipes come a few a frame.
 			for i in 240:
 				await process_frame
+		if shot.has("new_recipes"):
+			# The last `new_recipes` recipes known are new: their cells and the tab carry a dot.
+			var craft = main.hud.bag.craft
+			# What the bag teaches comes from the server a few frames on.
+			for i in 30:
+				await process_frame
+			var list: Array = main.workshop.recipes()
+			craft._marks.read_all(PackedStringArray(list.map(func(r: Dictionary) -> String: return "r:" + r.id)))
+			for i in mini(int(shot.new_recipes), list.size() - 1):
+				craft._marks._read.erase("r:" + list[list.size() - 1 - i].id)
+			craft.refresh_now()
+			main.hud.bag.refresh()
+			for i in 10:
+				await process_frame
 		if shot.has("craft_tab"):
 			# A kind of the craft tab chosen (Items.CATEGORIES).
 			main.hud.bag.craft._tabs.pick(shot.craft_tab)

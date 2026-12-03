@@ -9,6 +9,7 @@
 - id: flatbread
   title: "[plants.recipes.flatbread]"
   makes: flatbread
+  level: 2
   needs: {flour: 2}
   at: tools:kiln
   process: cook
@@ -17,6 +18,7 @@
 - id: table_bread
   title: "[plants.recipes.table_bread]"
   makes: tools:table_bread
+  level: 2
   needs: {materials:planks: 1, flatbread: 2}
   at: tools:workbench
   time: 3

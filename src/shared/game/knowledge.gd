@@ -20,7 +20,7 @@ const PLANT_FACTS := ["seen", "gathered"]
 ## The events of a character's life that open the book's articles on how the world works
 ## (the `opens` of the `guide` records); "start" is open from the first day.
 const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
-	"death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice"]
+	"death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "skill"]
 ## The kinds of records the book calls plants.
 const PLANT_KINDS := ["trees", "bushes", "plants"]
 
@@ -31,6 +31,9 @@ signal learned_all(recipes: PackedStringArray)
 
 ## Item ids that have been in the bag -> true.
 var seen := {}
+## The character's skills (SkillSet): a recipe with a `level` opens at it (decision 202,
+## Crafting.level_reached); null opens them all (tests of the bag alone).
+var skills = null
 ## Recipe ids known so far -> true, so each is announced once.
 var _known := {}
 ## Creature id -> {fact of CREATURE_FACTS -> true}; plant id -> {fact of PLANT_FACTS -> true}.
@@ -52,11 +55,16 @@ func look_at(inv, announce := true) -> void:
 		if s != null and not seen.has(s[0]):
 			seen[s[0]] = true
 			fresh = true
-	if not fresh:
-		return
+	if fresh:
+		learn(announce)
+
+
+## Learns the recipes the items seen and the skills now open (announced unless `announce`
+## is false): after a look at the bag, and when a skill rises a level.
+func learn(announce := true) -> void:
 	var ids: PackedStringArray = []
 	for r in Crafting.RECIPES:
-		if not _known.has(r.id) and Crafting.is_known(r, seen):
+		if not _known.has(r.id) and Crafting.is_known(r, seen, skills):
 			_known[r.id] = true
 			if announce:
 				learned.emit(r.id)
@@ -160,7 +168,17 @@ func to_dict() -> Dictionary:
 	var p := {}
 	for id: String in plants:
 		p[id] = plants[id].keys()
-	return {"seen": seen.keys(), "creatures": c, "plants": p, "events": events.keys()}
+	return {"seen": seen.keys(), "known": _known.keys(), "creatures": c, "plants": p, "events": events.keys()}
+
+
+## The recipes the items seen would open but the skill's level not yet: recipe id ->
+## [skill role, level] (the knowledge book shows them with the level they want).
+func locked() -> Dictionary:
+	var out := {}
+	for r in Crafting.RECIPES:
+		if not _known.has(r.id) and Crafting.is_known(r, seen) and not Crafting.level_reached(r, skills):
+			out[r.id] = [Crafting.skill_role(r), int(r.level)]
+	return out
 
 
 ## Whether an article opened by event `opens` (a `guide` record's) is open.
@@ -176,8 +194,15 @@ func from_dict(d: Dictionary) -> void:
 		if id is String and Items.has(Items.canon(id)):
 			seen[Items.canon(id)] = true
 	_known = {}
+	# What was known stays known (a faded skill keeps its recipes); a save from before the
+	# levels (no "known") keeps every recipe its items opened.
+	var was: Variant = d.get("known")
+	if was is Array:
+		for id: Variant in was:
+			if id is String and Crafting.BY_ID.has(Crafting.canon(id)):
+				_known[Crafting.canon(id)] = true
 	for r in Crafting.RECIPES:
-		if Crafting.is_known(r, seen):
+		if Crafting.is_known(r, seen, skills if was is Array else null):
 			_known[r.id] = true
 	creatures = _facts_from(d.get("creatures"), CREATURE_FACTS, func(id: String) -> bool:
 		return id != AiRules.HUMAN and AiRules.SPECIES.has(id))

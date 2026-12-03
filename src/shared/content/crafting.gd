@@ -6,7 +6,8 @@ extends RefCounted
 ## bag, not used up, by hand or at the station `at` (an item with a `prop` that stores
 ## nothing, placed in the world; one that `serves` it does too), with a tool of each class
 ## of `tools` in the bag. A recipe is known once every item it needs has been in the bag
-## (see Knowledge), unless no item of the world is a tool it asks for (`possible`).
+## and the skill of its work has reached its `level` (decision 202; see Knowledge), unless
+## no item of the world is a tool it asks for (`possible`).
 ## Shared, so the server can check the same rules.
 
 const Content := preload("res://src/shared/content/content.gd")
@@ -15,6 +16,7 @@ const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 
 ## Records in the order of the data files, and by id.
 static var RECIPES: Array = []
@@ -52,10 +54,28 @@ static func possible(r: Dictionary) -> bool:
 	return true
 
 
-## Whether a character who has seen the items of `seen` (id -> true) knows recipe `r`:
-## one that cannot be made in this world (`possible`) never is, nor shown.
-static func is_known(r: Dictionary, seen: Dictionary) -> bool:
-	if not possible(r):
+## The skill (SkillSet role) whose level opens recipe `r`: its `skill`, else the work's
+## own (cooking for what is cooked, the craft for the rest; Workshop.role_of).
+static func skill_role(r: Dictionary) -> String:
+	var role: String = r.get("skill", "")
+	if role != "":
+		return role
+	return "cook" if r.get("process", "craft") == "cook" else "craft"
+
+
+## Whether skills `skills` (a SkillSet; null: no skills, as in tests of the bag alone) have
+## reached the level recipe `r` opens at: the best level ever, so a faded skill keeps it.
+static func level_reached(r: Dictionary, skills) -> bool:
+	var need: int = r.get("level", 0)
+	if need <= 0 or skills == null or Skills.of_role(skill_role(r)).is_empty():
+		return true
+	return skills.best_level_of(skill_role(r)) >= need
+
+
+## Whether a character who has seen the items of `seen` (id -> true), with skills `skills`,
+## knows recipe `r`: one that cannot be made in this world (`possible`) never is, nor shown.
+static func is_known(r: Dictionary, seen: Dictionary, skills = null) -> bool:
+	if not possible(r) or not level_reached(r, skills):
 		return false
 	for id in r.needs:
 		if not seen.has(id):

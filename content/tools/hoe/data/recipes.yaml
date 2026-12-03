@@ -8,12 +8,14 @@
 - id: copper_hoe
   title: "[tools.recipes.copper_hoe]"
   makes: copper_hoe
+  level: 2
   needs: {materials:copper_bar: 1, materials:planks: 1}
   at: workbench
   time: 5
 - id: iron_hoe
   title: "[tools.recipes.iron_hoe]"
   makes: iron_hoe
+  level: 4
   needs: {materials:iron_bar: 1, materials:planks: 1}
   at: anvil
   time: 5

@@ -3,6 +3,7 @@
 - id: bandana
   title: "[tools.recipes.bandana]"
   makes: bandana
+  level: 1
   needs: {materials:cloth: 1}
   at: tools:workbench
   tools: [needle]
@@ -11,6 +12,7 @@
 - id: hood
   title: "[tools.recipes.hood]"
   makes: hood
+  level: 1
   needs: {materials:cloth: 2, materials:cord: 1}
   at: tools:workbench
   tools: [needle]
@@ -19,6 +21,7 @@
 - id: linen_shirt
   title: "[tools.recipes.linen_shirt]"
   makes: linen_shirt
+  level: 1
   needs: {materials:cloth: 3, materials:cord: 1}
   at: tools:workbench
   tools: [needle]
@@ -27,6 +30,7 @@
 - id: kilt
   title: "[tools.recipes.kilt]"
   makes: kilt
+  level: 1
   needs: {materials:cloth: 3, materials:cord: 1}
   at: tools:workbench
   tools: [needle]
@@ -35,6 +39,7 @@
 - id: linen_trousers
   title: "[tools.recipes.linen_trousers]"
   makes: linen_trousers
+  level: 1
   needs: {materials:cloth: 3, materials:cord: 1}
   at: tools:workbench
   tools: [needle]

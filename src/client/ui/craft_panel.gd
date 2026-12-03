@@ -37,6 +37,9 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const BookMarks := preload("res://src/client/ui/book_marks.gd")
+## Loaded when wanted: the book's keys start the marks of a world (BookMarks.start).
+const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 
 const COLUMNS := 8
 ## The most cells of recipes made in one refresh (see refresh_now).
@@ -150,11 +153,21 @@ var _dirty := true
 var _refreshed_at := -1
 
 
+## The window's tab of this panel, whose dot says a recipe is new (set by the window).
+var tab_button: Control
+## Which recipes the player has seen (a new one's cell carries a dot until it is chosen).
+var _marks: BookMarks
+
+
 func _init(g) -> void:
 	game = g
 
 
 func _ready() -> void:
+	_marks = BookMarks.new(game)
+	_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
+	# The tab hidden (another tab, the window shut): the new recipes it showed are seen.
+	visibility_changed.connect(_on_visibility_changed)
 	add_theme_constant_override("separation", 6)
 	station_buttons = HBoxContainer.new()
 	station_buttons.add_theme_constant_override("separation", 4)
@@ -490,8 +503,14 @@ func refresh_now() -> void:
 		_scroll.visible = false
 	if not shown.has(_chosen):
 		_chosen = shown[0] if not shown.is_empty() else ""
+	# The recipe shown in the details is seen: its dot goes (decision 202).
+	if _chosen != "" and not _free() and _marks.is_new("r:" + _chosen):
+		_marks.read("r:" + _chosen)
+		if tab_button != null:
+			Kit.dot(tab_button, any_new())
 	for id in _cells:
 		_cells[id].selected = id == _chosen
+		Kit.dot(_cells[id], not _free() and _marks.is_new("r:" + id))
 	_show_details(stations)
 	_show_queue()
 	_cap = list_height
@@ -557,6 +576,36 @@ func _get_free() -> void:
 		b.get_tree().create_timer(0.6).timeout.connect(func() -> void:
 			if is_instance_valid(b):
 				UiStyle.succeed(b, false)))
+
+
+## The craft tab hidden: the new recipes whose cells were in sight lose their dots (a
+## recipe chosen loses it at once), as the knowledge book marks what it showed.
+func _on_visibility_changed() -> void:
+	if is_visible_in_tree() or _marks == null or _free() or _scroll == null:
+		return
+	var sight := _scroll.get_global_rect()
+	var keys: PackedStringArray = []
+	for id: String in _cells:
+		var cell: Control = _cells[id]
+		if cell.visible and _marks.is_new("r:" + id) and sight.intersects(cell.get_global_rect()):
+			keys.append("r:" + id)
+	if keys.is_empty():
+		return
+	_marks.read_all(keys)
+	for id: String in _cells:
+		Kit.dot(_cells[id], _marks.is_new("r:" + id))
+	if tab_button != null:
+		Kit.dot(tab_button, any_new())
+
+
+## Whether a recipe known has not been seen yet (the dot on the tab «Крафт»).
+func any_new() -> bool:
+	if _marks == null or _free():
+		return false
+	for r: Dictionary in game.workshop.recipes():
+		if _marks.is_new("r:" + r.id):
+			return true
+	return false
 
 
 func _choose(id: String) -> void:

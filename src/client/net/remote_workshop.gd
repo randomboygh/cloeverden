@@ -15,6 +15,11 @@ func _on_bag_changed() -> void:
 	changed.emit()
 
 
+## A skill rose a level: what it opens comes from the server too.
+func _on_leveled(_id: String, _level: int) -> void:
+	pass
+
+
 ## Counts down the first job between the server's events, so its time and bar move:
 ## the server sends the queue only when it changes. The job is never finished here;
 ## the next SHOP event (the job done) replaces it.

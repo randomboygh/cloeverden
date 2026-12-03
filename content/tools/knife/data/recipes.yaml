@@ -8,24 +8,28 @@
 - id: copper_knife
   title: "[tools.recipes.copper_knife]"
   makes: copper_knife
+  level: 2
   needs: {materials:copper_bar: 1, materials:planks: 1}
   at: workbench
   time: 5
 - id: bronze_knife
   title: "[tools.recipes.bronze_knife]"
   makes: bronze_knife
+  level: 3
   needs: {materials:bronze_bar: 1, materials:planks: 1}
   at: workbench
   time: 5
 - id: iron_knife
   title: "[tools.recipes.iron_knife]"
   makes: iron_knife
+  level: 4
   needs: {materials:iron_bar: 1, materials:planks: 1}
   at: anvil
   time: 5
 - id: steel_knife
   title: "[tools.recipes.steel_knife]"
   makes: steel_knife
+  level: 6
   needs: {materials:steel_bar: 1, materials:planks: 1}
   at: anvil
   time: 5

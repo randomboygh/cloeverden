@@ -8,12 +8,14 @@
 - id: copper_sickle
   title: "[tools.recipes.copper_sickle]"
   makes: copper_sickle
+  level: 2
   needs: {materials:copper_bar: 1, resources:branch: 1}
   at: workbench
   time: 5
 - id: iron_sickle
   title: "[tools.recipes.iron_sickle]"
   makes: iron_sickle
+  level: 4
   needs: {materials:iron_bar: 1, resources:branch: 1}
   at: anvil
   time: 5

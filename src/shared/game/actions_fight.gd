@@ -140,6 +140,14 @@ static func _cell_at(p: Vector3) -> Vector3i:
 ## lands at once), and how wide the way it is aimed counts, as the cosine of the half angle.
 const SHOT_SPEED := 14.0
 const AIM_CONE := 0.9
+## The scatter of a shot (decision 32, 202): the chance it misses what it is aimed at, at the
+## weapon's whole range with no hunting skill (nearer, less: by the share of the range), and
+## what tiredness adds to it with no stamina left (less tired, a share of it). The hunting
+## skill's `aim` takes its share of the miss off at the last level (SkillSet.aim).
+const MISS_FAR := 0.5
+const MISS_TIRED := 0.25
+## How far to the side a missed shot lands, in cells, at most.
+const MISS_ASIDE := 2.0
 
 
 ## A shot of the weapon in hand (a spear thrown, a stone from a sling, an arrow from a
@@ -174,6 +182,12 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	var to: Vector3 = a.pos + Vector3(0.0, 0.3, 0.0) if a != null else from + Vector3(dir.x, 0.0, dir.y) * reach
 	if foe != null:
 		to = foe.position + Vector3(0.0, 0.6, 0.0)
+	if (a != null or foe != null) and Dice.unit() < miss_chance(who, from.distance_to(to) / maxf(reach, 0.01)):
+		# Missed: it flies past, a little to the side, and lands beyond.
+		var side := Vector3(-dir.y, 0.0, dir.x) * (1.0 if Dice.unit() < 0.5 else -1.0) * (0.35 + 0.65 * Dice.unit()) * MISS_ASIDE * CELL
+		to = to + side + Vector3(dir.x, 0.0, dir.y) * CELL
+		a = null
+		foe = null
 	# Along the way, the first solid cell stops it.
 	var steps := maxi(1, ceili(from.distance_to(to) / (CELL * 0.5)))
 	var end := to
@@ -208,6 +222,20 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	if a != null:
 		done.animal = a.id
 	return done
+
+
+## The chance a shot of `who` misses what it is aimed at `share` of the weapon's range
+## away (0..1): MISS_FAR of the share, more when tired (MISS_TIRED with no stamina), less
+## with the hunting skill (SkillSet.aim).
+static func miss_chance(who, share: float) -> float:
+	var miss := MISS_FAR * clampf(share, 0.0, 1.0)
+	var v = who.get("vitals")
+	if v != null:
+		miss += MISS_TIRED * (1.0 - clampf(v.stamina / v.MAX, 0.0, 1.0))
+	var sk = who.get("skills")
+	if sk != null:
+		miss *= sk.aim("hunt")
+	return clampf(miss, 0.0, 1.0)
 
 
 # --- Drinking --------------------------------------------------------------------------

@@ -98,3 +98,9 @@
   order: 15
   opens: thin_ice
   item: tools:ice_pick
+- id: skills
+  title: "[core.guide.skills]"
+  description: "[core.guide.skills.about]"
+  order: 16
+  opens: skill
+  icon: star

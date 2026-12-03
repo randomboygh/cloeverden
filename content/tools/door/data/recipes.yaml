@@ -8,18 +8,24 @@
 - id: door_2x2
   title: "[tools.recipes.door_2x2]"
   makes: door_2x2
+  skill: build
+  level: 1
   needs: {materials:planks: 8}
   at: workbench
   time: 8
 - id: door_2x3
   title: "[tools.recipes.door_2x3]"
   makes: door_2x3
+  skill: build
+  level: 1
   needs: {materials:planks: 12}
   at: workbench
   time: 10
 - id: door_3x3
   title: "[tools.recipes.door_3x3]"
   makes: door_3x3
+  skill: build
+  level: 1
   needs: {materials:planks: 18}
   at: workbench
   time: 14

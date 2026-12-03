@@ -11,24 +11,28 @@
 - id: copper_shovel
   title: "[tools.recipes.copper_shovel]"
   makes: copper_shovel
+  level: 2
   needs: {materials:copper_bar: 2, materials:planks: 1}
   at: workbench
   time: 6
 - id: bronze_shovel
   title: "[tools.recipes.bronze_shovel]"
   makes: bronze_shovel
+  level: 3
   needs: {materials:bronze_bar: 2, materials:planks: 1}
   at: workbench
   time: 6
 - id: iron_shovel
   title: "[tools.recipes.iron_shovel]"
   makes: iron_shovel
+  level: 4
   needs: {materials:iron_bar: 2, materials:planks: 1}
   at: anvil
   time: 6
 - id: steel_shovel
   title: "[tools.recipes.steel_shovel]"
   makes: steel_shovel
+  level: 6
   needs: {materials:steel_bar: 2, materials:planks: 1}
   at: anvil
   time: 6

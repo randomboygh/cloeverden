@@ -11,6 +11,7 @@
 - id: copper_needle
   title: "[tools.recipes.copper_needle]"
   makes: copper_needle
+  level: 2
   count: 4
   needs: {materials:copper_bar: 1}
   at: workbench
@@ -18,6 +19,7 @@
 - id: bronze_needle
   title: "[tools.recipes.bronze_needle]"
   makes: bronze_needle
+  level: 3
   count: 4
   needs: {materials:bronze_bar: 1}
   at: workbench
@@ -25,6 +27,7 @@
 - id: iron_needle
   title: "[tools.recipes.iron_needle]"
   makes: iron_needle
+  level: 4
   count: 4
   needs: {materials:iron_bar: 1}
   at: anvil
@@ -32,6 +35,7 @@
 - id: steel_needle
   title: "[tools.recipes.steel_needle]"
   makes: steel_needle
+  level: 6
   count: 4
   needs: {materials:steel_bar: 1}
   at: anvil

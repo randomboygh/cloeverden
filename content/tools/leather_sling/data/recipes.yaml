@@ -2,6 +2,7 @@
 - id: leather_sling
   title: "[tools.recipes.leather_sling]"
   makes: leather_sling
+  level: 1
   needs: {materials:leather: 1, materials:cord: 1}
   tools: [needle]
   wear: 1

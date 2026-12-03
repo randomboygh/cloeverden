@@ -26,6 +26,7 @@
 - id: copper_ring
   title: "[tools.recipes.copper_ring]"
   makes: copper_ring
+  level: 2
   needs: {materials:copper_bar: 1}
   at: workbench
   time: 5

@@ -15,6 +15,9 @@
 # level, an even share at each (strength: 60, 6 kg a level; it grows a point a second walking with at least 70% of
 # the limit on the back, two past the limit). Without first and growth: 120 points
 # for the first level, each next one 1.45 times dearer (the tenth is about three hours of pure work).
+# aim — the share of a shot's misses taken off at the last level (hunting only: 0.8, ActionsFight.miss_chance).
+# Fading (decision 202): fade_after — game days unused before the skill fades; fade — the share of points lost a game
+# day after that; fade_floor — the share of the best points it never fades below (3, 0.01, 0.5 by default).
 # Formulas and tables: docs/balance/GAME_BALANCE_DESIGN.md. The order of the bars in the character window is order. A mod adds a skill with a record of a new
 # role, only when the engine knows that work.
 - id: gathering
@@ -34,6 +37,7 @@
   description: "[core.skills.digging.about]"
   role: dig
   order: 2
+  yield: 0.4
 - id: crafting
   title: "[core.skills.crafting]"
   description: "[core.skills.crafting.about]"
@@ -63,6 +67,7 @@
   yield: 0.6
   might: 0.5
   stealth: 0.3
+  aim: 0.8
 - id: fishing
   title: "[core.skills.fishing]"
   description: "[core.skills.fishing.about]"
@@ -70,7 +75,7 @@
   order: 7
   each: 20
   yield: 0.5
-  speed: 0.0
+  speed: 0.5
   effort: 0.0
 - id: swimming
   title: "[core.skills.swimming]"
@@ -78,7 +83,6 @@
   role: swim
   order: 8
   speed: 1.0
-  effort: 0.0
   care: 0.0
   quality: 0
 - id: farming

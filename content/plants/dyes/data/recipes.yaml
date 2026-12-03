@@ -3,6 +3,7 @@
 - id: dye_black
   title: "[plants.recipes.dye_black]"
   makes: dye_black
+  level: 2
   count: 2
   needs: {materials:charcoal: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -13,6 +14,7 @@
 - id: dye_yellow
   title: "[plants.recipes.dye_yellow]"
   makes: dye_yellow
+  level: 2
   count: 2
   needs: {evening_primrose: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -23,6 +25,7 @@
 - id: dye_pink
   title: "[plants.recipes.dye_pink]"
   makes: dye_pink
+  level: 2
   count: 2
   needs: {cranberry: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -33,6 +36,7 @@
 - id: dye_pink_from_raspberry
   title: "[plants.recipes.dye_pink_from_raspberry]"
   makes: dye_pink
+  level: 2
   count: 2
   needs: {raspberry: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -43,6 +47,7 @@
 - id: dye_violet
   title: "[plants.recipes.dye_violet]"
   makes: dye_violet
+  level: 2
   count: 2
   needs: {blueberry: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -53,6 +58,7 @@
 - id: dye_brown
   title: "[plants.recipes.dye_brown]"
   makes: dye_brown
+  level: 2
   count: 2
   needs: {acorn: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -63,6 +69,7 @@
 - id: dye_white
   title: "[plants.recipes.dye_white]"
   makes: dye_white
+  level: 2
   count: 2
   needs: {materials:chalk: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -73,6 +80,7 @@
 - id: dye_grey
   title: "[plants.recipes.dye_grey]"
   makes: dye_grey
+  level: 2
   count: 2
   needs: {ash: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -83,6 +91,7 @@
 - id: dye_green
   title: "[plants.recipes.dye_green]"
   makes: dye_green
+  level: 2
   count: 2
   needs: {nettle_leaves: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -93,6 +102,7 @@
 - id: dye_ochre
   title: "[plants.recipes.dye_ochre]"
   makes: dye_ochre
+  level: 2
   count: 2
   needs: {materials:ochre: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -103,6 +113,7 @@
 - id: dye_red
   title: "[plants.recipes.dye_red]"
   makes: dye_red
+  level: 2
   count: 2
   needs: {madder_root: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -113,6 +124,7 @@
 - id: dye_blue
   title: "[plants.recipes.dye_blue]"
   makes: dye_blue
+  level: 2
   count: 2
   needs: {woad_leaves: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -123,6 +135,7 @@
 - id: dye_purple
   title: "[plants.recipes.dye_purple]"
   makes: dye_purple
+  level: 2
   count: 2
   needs: {materials:murex: 3, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -134,6 +147,7 @@
 - id: dye_vat
   title: "[plants.recipes.dye_vat]"
   makes: dye_vat
+  level: 1
   needs: {materials:planks: 6, materials:cord: 2, tools:waterskin_full: 1}
   also: [{item: tools:waterskin, count: 1}]
   at: tools:workbench

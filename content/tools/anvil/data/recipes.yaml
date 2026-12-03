@@ -2,6 +2,7 @@
 - id: anvil
   title: "[tools.recipes.anvil]"
   makes: anvil
+  level: 4
   needs: {materials:iron_bar: 5, resources:log: 1}
   at: workbench
   time: 10

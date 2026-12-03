@@ -85,6 +85,7 @@ func _events(who, knows, clock) -> void:
 		"hurt": v.health < v.most * HURT,
 		"tired": v.fatigue and v.energy < Vitals.SLEEPY,
 		"death": who.deaths > 0,
+		"skill": who.get("skills") != null and who.skills.total() > 0,
 	}
 	if clock != null:
 		var weather: Dictionary = clock.WEATHERS[clock.weather]

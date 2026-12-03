@@ -15,6 +15,7 @@
 - id: pot
   title: "[tools.recipes.pot]"
   makes: pot
+  level: 2
   needs: {raw_pot: 1}
   at: kiln
   process: smelt

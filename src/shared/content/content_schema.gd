@@ -611,6 +611,11 @@ const SCHEMAS := {
 		"time": {"type": "float", "min": 0.0, "default": 2.0},
 		# The best quality (1..100) what it makes can be, whatever its materials (Quality.made).
 		"quality_cap": {"type": "int", "min": 1, "max": 100, "default": 100},
+		# The level of a skill the recipe opens at (decision 202, Crafting.need_level): the
+		# skill of work `skill` (a role of the skills; none: the recipe's own, cooking or the
+		# craft, Crafting.skill_role), its best level ever (SkillSet.best_level_of).
+		"skill": {"type": "enum", "values": ["", "gather", "chop", "dig", "craft", "build", "cook", "hunt", "fish", "swim", "farm"], "default": ""},
+		"level": {"type": "int", "min": 0, "max": 20, "default": 0},
 	},
 	"sounds": {
 		"variants": {"type": "int", "min": 1, "default": 1},
@@ -790,7 +795,7 @@ const SCHEMAS := {
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
-			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice"]},
+			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "skill"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},
@@ -807,9 +812,16 @@ const SCHEMAS := {
 		"effort": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.4},
 		"might": {"type": "float", "min": 0.0, "max": 2.0, "default": 0.0},
 		"stealth": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.0},
+		# The share of a shot's misses the skill takes off at the last level (hunting: 0.8).
+		"aim": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"care": {"type": "float", "min": 0.0, "max": 0.9, "default": 0.5},
 		"health": {"type": "float", "min": 0.0, "max": 200.0, "default": 0.0},
 		"carry": {"type": "float", "min": 0.0, "max": 200.0, "default": 0.0},
+		# Fading (decision 202, SkillSet.rest): after `fade_after` game days unused the skill
+		# loses its `fade` share of points a game day, never below `fade_floor` of its best.
+		"fade_after": {"type": "float", "min": 0.0, "default": 3.0},
+		"fade": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.01},
+		"fade_floor": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
 	},
 	"plants": {
 		"kind": {"type": "enum", "values": ["tuft", "tall_grass", "flowers", "herbs", "ears", "reeds", "moss",

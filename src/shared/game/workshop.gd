@@ -19,6 +19,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
@@ -36,6 +37,8 @@ var placed
 var rules
 var queue := CraftQueue.new()
 var knowledge := Knowledge.new()
+## The skill and level whose rise is teaching recipes now ([] for the bag's), for the line.
+var _skill := []
 ## The queue stands still while paused (the pause button of the craft tab); an empty
 ## queue is never paused.
 var paused := false:
@@ -52,6 +55,10 @@ func _init(by, things, with_rules) -> void:
 	# `placed`, alive by its own signals after the scene is gone.
 	who.inventory.changed.connect(_on_bag_changed)
 	knowledge.learned_all.connect(_on_learned)
+	var sk = who.get("skills")
+	if sk != null:
+		knowledge.skills = sk
+		sk.leveled.connect(_on_leveled)
 	queue.changed.connect(_on_queue_changed)
 	if who.has_signal("dying"):
 		who.dying.connect(_on_dying)
@@ -68,19 +75,35 @@ func _on_bag_changed() -> void:
 	knowledge.look_at(who.inventory)
 
 
+## A skill rose a level: the recipes it opens are learned (decision 202), told with the
+## skill's name.
+func _on_leveled(id: String, level: int) -> void:
+	_skill = [id, level]
+	knowledge.learn()
+	_skill = []
+
+
 ## One line for what one look at the bag taught, however much: a cord teaches a dozen
 ## recipes, and a line each would fill the screen and cost a frame.
 func _on_learned(ids: PackedStringArray) -> void:
-	who.say(learned_line(ids))
+	who.say(learned_line(ids, _skill))
 	changed.emit()
 
 
-## "Новый рецепт: X", or for more "Новые рецепты: X, Y и ещё N".
-static func learned_line(ids: PackedStringArray) -> String:
-	if ids.size() == 1:
-		return Lang.line("[new_recipe]", [Crafting.get_recipe(ids[0]).title])
+## "Новый рецепт: X", or for more "Новые рецепты: X, Y и ещё N"; opened by a skill's new
+## level (`skill` [id, level]), "Ремесло, уровень 4: новый рецепт X" and so on.
+static func learned_line(ids: PackedStringArray, skill := []) -> String:
 	var a: String = Crafting.get_recipe(ids[0]).title
-	var b: String = Crafting.get_recipe(ids[1]).title
+	var b: String = Crafting.get_recipe(ids[1]).title if ids.size() > 1 else ""
+	if not skill.is_empty():
+		var by: String = Skills.BY_ID[skill[0]].title
+		if ids.size() == 1:
+			return Lang.line("[skill_new_recipe]", [by, skill[1], a])
+		if ids.size() == 2:
+			return Lang.line("[skill_new_recipes]", [by, skill[1], a, b])
+		return Lang.line("[skill_new_recipes_and_more]", [by, skill[1], a, b, ids.size() - 2])
+	if ids.size() == 1:
+		return Lang.line("[new_recipe]", [a])
 	if ids.size() == 2:
 		return Lang.line("[new_recipes]", [a, b])
 	return Lang.line("[new_recipes_and_more]", [a, b, ids.size() - 2])
@@ -138,6 +161,8 @@ func take_back_all() -> int:
 
 ## Why recipe `r` cannot be started now; "" when it can.
 func why_not(r: Dictionary) -> String:
+	if not knowledge.knows(r) and not Crafting.level_reached(r, knowledge.skills):
+		return Lang.line("[needs_skill]", [Skills.of_role(Crafting.skill_role(r)).title, int(r.level)])
 	return Crafting.why_not(r, who.inventory, stations(), season())
 
 

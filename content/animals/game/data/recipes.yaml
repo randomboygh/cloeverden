@@ -32,6 +32,7 @@
 - id: jerky
   title: "[animals.recipes.jerky]"
   makes: jerky
+  level: 1
   needs: {raw_meat: 1}
   at: tools:drying_rack
   process: refine
