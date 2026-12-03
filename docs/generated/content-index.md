@@ -336,7 +336,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:mint` | Mint sprigs | Materials |  | `plants/herbal_tea` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:dried_thyme` | Dried thyme | Materials | A bunch dried on the rack. It keeps long; brewed with water it makes a warming tea. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 2 | ok |
 | `plants:dried_mint` | Dried mint | Materials | A bunch dried on the rack. It keeps long; brewed with water it makes a tea that gives strength. | `plants/herbal_tea` | 2. Wood, bone and leather | 0 / 2 | ok |
-| `plants:thyme_tea` | Thyme tea | Materials | A hot cup that warms from inside: for a while the cold bites less. Good before a long road in winter. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 1 | warnings: 1 |
+| `plants:thyme_tea` | Thyme tea | Materials | A hot cup that warms from inside: for a while the cold bites less. Good before a long road in winter. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 2 | warnings: 1 |
 | `plants:mint_tea` | Mint tea | Materials | A fresh brew that brings strength back: stamina fills up, and for a while work tires less. | `plants/herbal_tea` | 3. Pottery and early metalworking | 1 / 1 | warnings: 1 |
 | `tools:well` | Well | Stations | A stone well with a windlass. Never runs dry: with a bucket in the bag, drink your fill and top up every vessel. | `tools/well` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:bucket` | Bucket | Materials | A wooden bucket. Draw water at a well, or fill it at fresh water. | `tools/well` | 1. Primitive tools | 1 / 3 | ok |
@@ -879,7 +879,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |
 | `tools:swish` | Swing |  |  | `tools/sword` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 15)
+## Knowledge book articles (`guide`, 16)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -898,6 +898,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:stations` | Stations |  | At a station you make what hands alone cannot. Stand next to it to see its recipes in crafting. | `core` | 1 / 0 | ok |
 | `core:autumn` | Autumn |  | In autumn the fruit of the trees ripens and the days grow shorter. Store food: in winter there is little to gather. | `core` | 1 / 0 | ok |
 | `core:winter` | Winter |  | Winter is cold and its days are short. Herbs and berries do not grow, many birds fly south. Warm clothes and fire matter most. | `core` | 0 / 0 | ok |
+| `plants:herbal_tea` | Herbal tea |  | Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work. | `plants/herbal_tea` | 1 / 0 | ok |
 
 ## terrain (`terrain`, 1)
 

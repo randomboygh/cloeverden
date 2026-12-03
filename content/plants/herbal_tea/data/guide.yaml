@@ -1,0 +1,8 @@
+# The knowledge book's article on herbal tea: it opens when the character first feels cold (fields as for the
+# core's guide.yaml).
+- id: herbal_tea
+  title: "[plants.guide.herbal_tea]"
+  description: "[plants.guide.herbal_tea.about]"
+  order: 40
+  opens: cold
+  item: thyme_tea

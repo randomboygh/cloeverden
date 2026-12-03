@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Kräutertee"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Kräutertee"
+"[plants.guide.herbal_tea.about]": "Wilder Thymian wächst in trockenen Steppen und an steinigen Hängen, Minze an den Ufern von Seen und Flüssen. Trockne die Zweige auf einem Trockengestell und brühe sie dann mit einem vollen Wasserschlauch in einem Tontopf am Lagerfeuer auf. Thymiantee wärmt unterwegs in der Kälte, Minztee gibt Kraft für die Arbeit zurück."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Thymianzweige"
 "[plants.items.mint]": "Minzzweige"

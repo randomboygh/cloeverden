@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Chá de ervas"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Chá de ervas"
+"[plants.guide.herbal_tea.about]": "O tomilho silvestre cresce em estepes secas e encostas pedregosas, a hortelã nas margens de lagos e rios. Seca os raminhos num secador e depois ferve-os com um odre cheio numa panela de barro na fogueira. O chá de tomilho aquece no caminho com frio, o de hortelã devolve as forças para trabalhar."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Raminhos de tomilho"
 "[plants.items.mint]": "Raminhos de hortelã"

@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Herbal tea"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Herbal tea"
+"[plants.guide.herbal_tea.about]": "Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Thyme sprigs"
 "[plants.items.mint]": "Mint sprigs"

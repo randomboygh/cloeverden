@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Травяной чай"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Травяной чай"
+"[plants.guide.herbal_tea.about]": "Чабрец растёт в сухих степях и на каменистых склонах, мята по берегам озёр и рек. Высушите веточки на сушилке, затем заварите с полным бурдюком в глиняном горшке на костре. Чай с чабрецом греет в дороге по холоду, мятный возвращает силы для работы."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Веточки чабреца"
 "[plants.items.mint]": "Веточки мяты"

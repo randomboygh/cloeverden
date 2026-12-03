@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Tisana"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Tisana"
+"[plants.guide.herbal_tea.about]": "Il timo serpillo cresce nelle steppe secche e sui pendii sassosi, la menta sulle rive di laghi e fiumi. Secca i rametti sull'essiccatoio, poi bollili con un otre pieno in una pentola di terracotta sul fuoco. La tisana al timo scalda in viaggio al freddo, quella alla menta ridà forza per il lavoro."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Rametti di timo"
 "[plants.items.mint]": "Rametti di menta"

@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Трав'яний чай"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Трав'яний чай"
+"[plants.guide.herbal_tea.about]": "Чебрець росте в сухих степах і на кам'янистих схилах, м'ята на берегах озер і річок. Висушіть гілочки на сушарці, потім заваріть із повним бурдюком у глиняному горщику на багатті. Чай з чебрецем гріє в дорозі на холоді, м'ятний повертає сили для роботи."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Гілочки чебрецю"
 "[plants.items.mint]": "Гілочки м'яти"

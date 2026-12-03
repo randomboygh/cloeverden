@@ -83,7 +83,8 @@ content/plants/
                         a calming tea (`calm`: asleep in it, sleep rests faster)
   herbal_tea/           "Herbal tea": wild thyme (low cushions on steppe, plateaus, rocks) and mint (by the water,
                         `near_water`); sprigs dry on the drying rack and brew with a full waterskin in a pot on the
-                        campfire: thyme tea warms (`warms`), mint tea gives strength (`vigor`); needs "Tools", so it
+                        campfire: thyme tea warms (`warms`), mint tea gives strength (`vigor`); a book article opens with the
+                        first cold (`guide.yaml`); needs "Tools", so it
                         never joins an old world; drawn by tools/art/plants/herbal_tea.py
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot

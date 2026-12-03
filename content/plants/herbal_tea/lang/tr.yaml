@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Bitki çayı"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Bitki çayı"
+"[plants.guide.herbal_tea.about]": "Yabani kekik kuru bozkırlarda ve taşlı yamaçlarda, nane göl ve nehir kıyılarında yetişir. Dalları kurutmalıkta kurut, sonra dolu bir tulumla kil çömlekte kamp ateşinde demle. Kekik çayı soğukta yolda ısıtır, nane çayı iş için gücü geri getirir."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Kekik dalları"
 "[plants.items.mint]": "Nane dalları"

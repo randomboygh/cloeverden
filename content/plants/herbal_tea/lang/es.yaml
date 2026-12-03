@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Té de hierbas"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Té de hierbas"
+"[plants.guide.herbal_tea.about]": "El tomillo silvestre crece en estepas secas y laderas pedregosas, la menta a orillas de lagos y ríos. Seca las ramitas en un secadero y luego hiérvelas con un odre lleno en una olla de barro sobre la hoguera. El té de tomillo calienta en el camino con frío, el de menta devuelve las fuerzas para trabajar."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Ramitas de tomillo"
 "[plants.items.mint]": "Ramitas de menta"

@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Herbata ziołowa"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Herbata ziołowa"
+"[plants.guide.herbal_tea.about]": "Macierzanka rośnie na suchych stepach i kamienistych zboczach, mięta nad brzegami jezior i rzek. Wysusz gałązki na suszarni, a potem zaparz je z pełnym bukłakiem w glinianym garnku na ognisku. Herbata z macierzanki grzeje w drodze w chłodzie, miętowa przywraca siły do pracy."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Gałązki macierzanki"
 "[plants.items.mint]": "Gałązki mięty"

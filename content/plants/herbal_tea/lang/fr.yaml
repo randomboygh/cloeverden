@@ -4,6 +4,10 @@
 # content/plants/herbal_tea/bundle.yaml
 "[plants.herbal_tea.bundle]": "Tisane"
 
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Tisane"
+"[plants.guide.herbal_tea.about]": "Le serpolet pousse dans les steppes sèches et sur les pentes pierreuses, la menthe au bord des lacs et des rivières. Séchez les brins sur un séchoir, puis infusez-les avec une outre pleine dans un pot d'argile sur un feu de camp. La tisane de thym réchauffe en route par le froid, celle de menthe redonne des forces pour le travail."
+
 # content/plants/herbal_tea/data/items.yaml
 "[plants.items.thyme]": "Brins de thym"
 "[plants.items.mint]": "Brins de menthe"
