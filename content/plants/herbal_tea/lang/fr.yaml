@@ -1,0 +1,31 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Tisane"
+
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Tisane"
+"[plants.guide.herbal_tea.about]": "Le serpolet pousse dans les steppes sèches et sur les pentes pierreuses, la menthe au bord des lacs et des rivières. Séchez les brins sur un séchoir, puis infusez-les avec une outre pleine dans un pot d'argile sur un feu de camp. La tisane de thym réchauffe en route par le froid, celle de menthe redonne des forces pour le travail."
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Brins de thym"
+"[plants.items.mint]": "Brins de menthe"
+"[plants.items.dried_thyme]": "Thym séché"
+"[plants.items.dried_thyme.about]": "Une botte séchée sur le séchoir. Elle se garde longtemps ; infusée dans l'eau, elle donne une tisane qui réchauffe."
+"[plants.items.dried_mint]": "Menthe séchée"
+"[plants.items.dried_mint.about]": "Une botte séchée sur le séchoir. Elle se garde longtemps ; infusée dans l'eau, elle donne une tisane qui redonne des forces."
+"[plants.items.thyme_tea]": "Tisane de thym"
+"[plants.items.thyme_tea.about]": "Une tasse chaude qui réchauffe de l'intérieur : un temps, le froid mord moins. Bonne avant une longue route en hiver."
+"[plants.items.mint_tea]": "Tisane de menthe"
+"[plants.items.mint_tea.about]": "Une infusion fraîche qui rend des forces : l'endurance se remplit, et un temps le travail fatigue moins."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Serpolet"
+"[plants.plants.mint]": "Menthe"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Thym séché"
+"[plants.recipes.dried_mint]": "Menthe séchée"
+"[plants.recipes.thyme_tea]": "Tisane de thym"
+"[plants.recipes.mint_tea]": "Tisane de menthe"

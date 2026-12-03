@@ -17,9 +17,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 175 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 13 | hands, Workbench, Drying rack, Loom |
+| Refining (`refine`) | 15 | hands, Workbench, Drying rack, Loom |
 | Smelting and firing (`smelt`) | 19 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 29 | Campfire, Kiln |
+| Cooking (`cook`) | 31 | Campfire, Kiln |
 
 ## Crafting (`craft`)
 
@@ -218,6 +218,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Planks `tools:planks` | Planks ×2 | Log ×1 | — | Workbench | axe | 3 s | 4 | 1. Primitive tools | — |
 | Flour `plants:flour` | Flour ×1 | Seed ×4 | — | hands | — | 4 s | 1 | 0. Survival without tools | — |
 | Slate `materials:roof_slate` | Slate ×1 | Stone ×1 | — | Workbench | pickaxe | 4 s | 3 | 1. Primitive tools | — |
+| Dried thyme `plants:dried_thyme` | Dried thyme ×1 | Thyme sprigs ×3 | — | Drying rack | — | 6 s | 4 | 2. Wood, bone and leather | — |
+| Dried mint `plants:dried_mint` | Dried mint ×1 | Mint sprigs ×3 | — | Drying rack | — | 6 s | 4 | 2. Wood, bone and leather | — |
 
 ## Smelting and firing (`smelt`)
 
@@ -275,4 +277,6 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Red dye `plants:dye_red` | Red dye ×2; by-product: Waterskin ×1 | Madder root ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | 8 | 3. Pottery and early metalworking | — |
 | Blue dye `plants:dye_blue` | Blue dye ×2; by-product: Waterskin ×1 | Woad leaves ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | 8 | 3. Pottery and early metalworking | — |
 | Purple dye `plants:dye_purple` | Purple dye ×2; by-product: Waterskin ×1 | Murex snail ×3, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | 8 | 3. Pottery and early metalworking | — |
+| Thyme tea `plants:thyme_tea` | Thyme tea ×2; by-product: Waterskin ×1 | Dried thyme ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | 8 | 3. Pottery and early metalworking | — |
+| Mint tea `plants:mint_tea` | Mint tea ×2; by-product: Waterskin ×1 | Dried mint ×1, Waterskin with water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 4 s | 8 | 3. Pottery and early metalworking | — |
 | Boil sea water in a pot `tools:waterskin_full_from_pot` | Waterskin with water ×1; by-product: Salt ×1 (50%) | Waterskin with sea water ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | 8 | 3. Pottery and early metalworking | Boil sea water `tools:waterskin_full_from_waterskin_sea` |

@@ -140,14 +140,20 @@ func eat(i: int) -> bool:
 	if Items.holds(s[0]) > 0 and Items.drink(s[0]) > 0.0 and Items.calm(s[0]) <= 0.0 and Items.fortify(s[0]) <= 0.0:
 		return _drink_vessel(i)
 	if Items.drink(s[0]) > 0.0 and Items.food(s[0]) <= 0.0:
-		# A tea that calms is drunk thirsty or not.
+		# A tea that calms, warms or gives strength is drunk thirsty or not.
 		var calm := Items.calm(s[0])
 		var gold := Items.fortify(s[0]) > 0.0 and vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
-		if not vitals.drink(Items.drink(s[0]) * k) and calm <= 0.0 and not gold:
+		var warmed := Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0]))
+		var strong := Items.vigor(s[0]) > 0.0 and vitals.invigorate(Items.vigor(s[0]), Items.vigor_time(s[0]) * k)
+		if not vitals.drink(Items.drink(s[0]) * k) and calm <= 0.0 and not gold and not warmed and not strong:
 			nag("not_thirsty", "[not_thirsty]")
 			return false
 		if calm > 0.0:
 			vitals.calm_down(calm)
+		if warmed:
+			say("[warmth_spreads_through_the_body]")
+		if strong:
+			say("[strength_comes_back]")
 		var empty := Items.get_item(s[0]).get("empties_to", "") as String
 		inventory.take_slot(i, 1)
 		if empty != "" and give(empty, 1) == 0:

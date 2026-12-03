@@ -1,0 +1,31 @@
+# The herbs of the "Herbal tea" bundle (kind: custom, fields as for the fern; pictures by
+# tools/art/plants/herbal_tea.py). Wild thyme: low cushions in patches on dry meadows, steppe and
+# stony slopes. Mint: upright clumps on the banks of lakes, rivers and streams (grows: bank). Both
+# are picked for a sprig, dried on the drying rack of "Tools" and brewed into tea (recipes.yaml).
+- id: thyme
+  kind: custom
+  title: "[plants.plants.thyme]"
+  sprite: thyme
+  frames: 2
+  grows: meadow
+  cover: 0.25
+  clumps: 0.4
+  pick: true
+  gives: {thyme: 2}
+  chance: 0.8
+  winter: false
+  sway: 0.4
+  biomes: [biomes:steppe, biomes:forest_steppe, biomes:plateau, biomes:alpine_meadow, biomes:rock, biomes:savanna]
+- id: mint
+  kind: custom
+  title: "[plants.plants.mint]"
+  sprite: mint
+  frames: 2
+  grows: bank
+  cover: 0.5
+  clumps: 0.0
+  pick: true
+  gives: {mint: 2}
+  chance: 0.8
+  winter: false
+  biomes: [biomes:meadow, biomes:floodplain, biomes:forest, biomes:birch_grove, biomes:forest_steppe, biomes:maple_wood, biomes:taiga, biomes:pine_wood, biomes:swamp, biomes:steppe, biomes:alpine_meadow]

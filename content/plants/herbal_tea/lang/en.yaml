@@ -1,0 +1,31 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/herbal_tea/bundle.yaml
+"[plants.herbal_tea.bundle]": "Herbal tea"
+
+# content/plants/herbal_tea/data/guide.yaml
+"[plants.guide.herbal_tea]": "Herbal tea"
+"[plants.guide.herbal_tea.about]": "Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work."
+
+# content/plants/herbal_tea/data/items.yaml
+"[plants.items.thyme]": "Thyme sprigs"
+"[plants.items.mint]": "Mint sprigs"
+"[plants.items.dried_thyme]": "Dried thyme"
+"[plants.items.dried_thyme.about]": "A bunch dried on the rack. It keeps long; brewed with water it makes a warming tea."
+"[plants.items.dried_mint]": "Dried mint"
+"[plants.items.dried_mint.about]": "A bunch dried on the rack. It keeps long; brewed with water it makes a tea that gives strength."
+"[plants.items.thyme_tea]": "Thyme tea"
+"[plants.items.thyme_tea.about]": "A hot cup that warms from inside: for a while the cold bites less. Good before a long road in winter."
+"[plants.items.mint_tea]": "Mint tea"
+"[plants.items.mint_tea.about]": "A fresh brew that brings strength back: stamina fills up, and for a while work tires less."
+
+# content/plants/herbal_tea/data/plants.yaml
+"[plants.plants.thyme]": "Wild thyme"
+"[plants.plants.mint]": "Mint"
+
+# content/plants/herbal_tea/data/recipes.yaml
+"[plants.recipes.dried_thyme]": "Dried thyme"
+"[plants.recipes.dried_mint]": "Dried mint"
+"[plants.recipes.thyme_tea]": "Thyme tea"
+"[plants.recipes.mint_tea]": "Mint tea"

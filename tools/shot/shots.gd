@@ -876,6 +876,8 @@ const SHOTS := {
 	"plankton-lake": {"time": 0.95, "season": 1, "day": 5, "moon": 0.0, "place": "lake"},
 	"curio-primrose": {"time": 0.42, "season": 1, "place": "meadow", "find": "plants:evening_primrose"},
 	"curio-primrose-night": {"time": 0.95, "season": 1, "moon": 1.0, "place": "meadow", "find": "plants:evening_primrose"},
+	# Herbal tea (plants/herbal_tea): wild thyme on the steppe, mint by the water.
+	"herb-thyme": {"time": 0.42, "season": 1, "place": "forest_steppe", "find": "plants:thyme", "hud": false, "hide": ["player", "chunks: crowns", "chunks: crown shadows"]},
 	"curio-ring": {"time": 0.42, "season": 1, "find": "ring"},
 	# The plankton's wake behind a swimmer on a glowing night, the way swum to the south-west.
 	"plankton-wake": {"time": 0.95, "season": 1, "day": 5, "moon": 0.0, "place": "beach", "water": 2, "wake": [-0.6, 1.0]},
@@ -1587,6 +1589,12 @@ const SHOTS := {
 	# Stage 3: the articles on how the world works, opened by the events lived through.
 	"ui-book-world": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "hungry", "cold", "wet", "rain", "hurt", "campfire", "station"], "tab": "world"}},
 	"ui-book-night": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "hungry", "cold", "wet", "rain", "hurt", "campfire", "station"], "tab": "world", "card": ["guide", "core:night"]}},
+	# Herbal tea: the cards of the two teas (what they do, how they are brewed) and of thyme.
+	"ui-book-thyme-tea": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:thyme_tea"]}},
+	"ui-book-mint-tea": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:mint_tea"]}},
+	"ui-book-dried-thyme": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:dried_thyme"]}},
+	"ui-book-thyme": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "plants": {"plants:thyme": ["seen", "gathered"], "plants:mint": ["seen", "gathered"]}, "tab": "plants", "card": ["plant", "plants:thyme"]}},
+	"ui-book-tea-guide": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "cold"], "tab": "world", "card": ["guide", "plants:herbal_tea"]}},
 	"ui-book-pc": {"time": 0.45, "season": 1, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "stations", "card": ["item", "tools:workbench"]}},
 	"ui-menu": {"time": 0.45, "season": 1, "touch": true, "menu": true},
 	# The world behind the pause blurred and darkened, and the same view without it.
@@ -1958,6 +1966,8 @@ const SHOTS := {
 	# The plant garden east of the field of ears: trees, bushes and ground plants in pens.
 	"ground-plants-west": {"time": 0.42, "season": 1, "at": [180, -28]},
 	"ground-plants-east": {"time": 0.42, "season": 1, "at": [228, -28]},
+	# The pens of wild thyme and mint (plants/herbal_tea), up close.
+	"ground-herbs": {"time": 0.42, "season": 1, "at": [202, -4], "hide": ["player"]},
 	# The bird cherry's pen (white blossom) and the cherry's (pale pink) in spring and in summer.
 	"ground-cherry-spring": {"time": 0.42, "season": 0, "at": [219, -60]},
 	"ground-cherry-summer": {"time": 0.42, "season": 1, "at": [219, -60]},

@@ -68,6 +68,11 @@ const VISIONS_MAX := 300.0
 ## drunk again, it adds up to CALM_MAX seconds.
 const CALM_SLEEP := 1.5
 const CALM_MAX := 600.0
+## The most a tea's warmth (degrees), its strength (a share) and their time (seconds) can be,
+## as the item fields `warms`, `vigor` and their `_time` allow (content_schema.gd).
+const TEA_MOST := 30.0
+const VIGOR_MOST := 0.9
+const TEA_TIME_MOST := 1800.0
 ## Below this much stamina the body is tired and walks slower.
 const TIRED := 10.0
 const TIRED_PACE := 0.7
@@ -125,6 +130,13 @@ var mend_rate := 0.0
 var visions := 0.0
 ## Seconds of calm still left (see calm_down).
 var calm := 0.0
+## A warming tea (see tea_warm): degrees the air feels warmer, and seconds it still lasts.
+var tea_heat := 0.0
+var tea_heat_time := 0.0
+## A tea that gives strength (see invigorate): the share of stamina work costs less, and
+## seconds it still lasts.
+var vigor := 0.0
+var vigor_time := 0.0
 ## Asleep: energy comes back at `sleep_rate` (Character sets it: a roof, bedding).
 var asleep := false
 var sleep_rate := 1.0
@@ -176,6 +188,14 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		visions = maxf(0.0, visions - delta)
 	if calm > 0.0:
 		calm = maxf(0.0, calm - delta)
+	if tea_heat_time > 0.0:
+		tea_heat_time = maxf(0.0, tea_heat_time - delta)
+		if tea_heat_time <= 0.0:
+			tea_heat = 0.0
+	if vigor_time > 0.0:
+		vigor_time = maxf(0.0, vigor_time - delta)
+		if vigor_time <= 0.0:
+			vigor = 0.0
 	if extra_time > 0.0:
 		extra_time = maxf(0.0, extra_time - delta)
 		if extra_time <= 0.0:
@@ -187,7 +207,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		if health >= most:
 			mending = 0.0
 	if swimming and fatigue:
-		stamina = maxf(0.0, stamina - SWIM_COST * delta)
+		stamina = maxf(0.0, stamina - SWIM_COST * (1.0 - vigor) * delta)
 		if stamina <= 0.0:
 			_hurt(DROWN * delta, "water")
 	else:
@@ -195,7 +215,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		if busy > 0.0:
 			busy = maxf(0.0, busy - delta)
 			rest *= WORK_REST
-		if satiety < HUNGRY or water < THIRSTY or warmth < COLD or energy < SLEEPY:
+		if _weak():
 			rest *= 0.5
 		if asleep:
 			rest *= 2.0
@@ -214,6 +234,9 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 ## fire giving `fire` degrees. A body freezing loses health.
 func warm(days: float, feel: float, rain := 0.0, snow := 0.0, swimming := false, roofed := false, fire := 0.0) -> void:
 	var want := COMFORT
+	# A warming tea: the cold is felt less, the heat not more.
+	if tea_heat > 0.0:
+		feel = maxf(feel, minf(feel + tea_heat, COMFY_HIGH))
 	if feel < COMFY_LOW:
 		want = COMFORT - (COMFY_LOW - feel) * PER_DEGREE_COLD
 	elif feel > COMFY_HIGH:
@@ -261,7 +284,7 @@ func _hurt(amount: float, why: String) -> void:
 ## little less while hot.
 func stamina_cap() -> float:
 	var cap := MAX
-	if satiety < HUNGRY or water < THIRSTY or warmth < COLD or energy < SLEEPY:
+	if _weak():
 		cap = HUNGRY_CAP
 	elif warmth > HOT:
 		cap = HOT_CAP
@@ -273,7 +296,7 @@ func stamina_cap() -> float:
 func spend(action: String, share := 1.0) -> bool:
 	if not fatigue:
 		return true
-	var cost := cost_of(action, share)
+	var cost := cost_of(action, share) * (1.0 - vigor)
 	if stamina < cost:
 		return false
 	stamina -= cost
@@ -288,7 +311,7 @@ static func cost_of(action: String, share := 1.0) -> float:
 
 
 func can(action: String, share := 1.0) -> bool:
-	return not fatigue or stamina >= cost_of(action, share)
+	return not fatigue or stamina >= cost_of(action, share) * (1.0 - vigor)
 
 
 ## Eats something worth `food` satiety; false when already full.
@@ -347,6 +370,36 @@ func set_most(value: float) -> void:
 ## Adds `seconds` of visions (something eaten that brings them), up to VISIONS_MAX.
 func see_visions(seconds: float) -> void:
 	visions = clampf(visions + seconds, 0.0, VISIONS_MAX)
+
+
+## Hungry, thirsty, cold or sleepy: stamina comes back slower and has a lower most,
+## unless a tea gives strength (vigor).
+func _weak() -> bool:
+	return vigor_time <= 0.0 and (satiety < HUNGRY or water < THIRSTY or warmth < COLD or energy < SLEEPY)
+
+
+## A warming tea: for `seconds` the air feels `degrees` warmer, never past COMFY_HIGH (see
+## warm). Another one does not add up: it tops up the degrees and the time; false when it
+## changes nothing.
+func tea_warm(degrees: float, seconds: float) -> bool:
+	if degrees <= 0.0 or seconds <= 0.0 or (tea_heat >= degrees - 0.01 and tea_heat_time >= seconds - 0.5):
+		return false
+	tea_heat = minf(TEA_MOST, maxf(tea_heat, degrees))
+	tea_heat_time = minf(TEA_TIME_MOST, maxf(tea_heat_time, seconds))
+	return true
+
+
+## A tea that gives strength: for `seconds` work, swimming and jumps cost `share` less
+## stamina and being weak (_weak) does not lower its most; stamina fills to its most now.
+## Another one does not add up; false when it changes nothing.
+func invigorate(share: float, seconds: float) -> bool:
+	if share <= 0.0 or seconds <= 0.0:
+		return false
+	var had := stamina >= MAX - 0.5 and vigor >= share - 0.01 and vigor_time >= seconds - 0.5
+	vigor = clampf(maxf(vigor, share), 0.0, VIGOR_MOST)
+	vigor_time = minf(TEA_TIME_MOST, maxf(vigor_time, seconds))
+	stamina = maxf(stamina, stamina_cap())
+	return not had
 
 
 ## Adds `seconds` of calm (a tea drunk), up to CALM_MAX.
@@ -417,12 +470,17 @@ func revive(share: float) -> void:
 	mending = 0.0
 	visions = 0.0
 	calm = 0.0
+	tea_heat = 0.0
+	tea_heat_time = 0.0
+	vigor = 0.0
+	vigor_time = 0.0
 	hurt_by = ""
 
 
 func to_dict() -> Dictionary:
 	return {"health": health, "satiety": satiety, "water": water, "energy": energy, "stamina": stamina, "warmth": warmth, "wet": wet,
-		"mending": mending, "mend_rate": mend_rate, "visions": visions, "calm": calm, "extra": extra, "extra_time": extra_time}
+		"mending": mending, "mend_rate": mend_rate, "visions": visions, "calm": calm, "extra": extra, "extra_time": extra_time,
+		"tea_heat": tea_heat, "tea_heat_time": tea_heat_time, "vigor": vigor, "vigor_time": vigor_time}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -438,6 +496,14 @@ func from_dict(d: Dictionary) -> void:
 	mend_rate = maxf(0.0, float(d.get("mend_rate", 0.0)))
 	visions = clampf(float(d.get("visions", 0.0)), 0.0, VISIONS_MAX)
 	calm = clampf(float(d.get("calm", 0.0)), 0.0, CALM_MAX)
+	tea_heat = clampf(float(d.get("tea_heat", 0.0)), 0.0, TEA_MOST)
+	tea_heat_time = clampf(float(d.get("tea_heat_time", 0.0)), 0.0, TEA_TIME_MOST)
+	vigor = clampf(float(d.get("vigor", 0.0)), 0.0, VIGOR_MOST)
+	vigor_time = clampf(float(d.get("vigor_time", 0.0)), 0.0, TEA_TIME_MOST)
+	if tea_heat_time <= 0.0:
+		tea_heat = 0.0
+	if vigor_time <= 0.0:
+		vigor = 0.0
 	extra = clampf(float(d.get("extra", 0.0)), 0.0, EXTRA_MAX)
 	extra_time = clampf(float(d.get("extra_time", 0.0)), 0.0, 1800.0)
 	if extra_time <= 0.0:

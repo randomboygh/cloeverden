@@ -69,7 +69,13 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   seconds and end with death; the client gets their whole seconds as the 11th field of `VITALS` and the
   picture swims and shifts colour (`CameraRig.visions` → `trip` of `grade.gdshader`). Calm (`calm` of an item, the
   primrose tea of `plants/evening_primrose`, drunk thirsty or not): `Vitals.calm_down` adds its seconds (up to
-  `CALM_MAX`, in the save); asleep in it, sleep rests `CALM_SLEEP` times faster. Golden health (`fortify` and
+  `CALM_MAX`, in the save); asleep in it, sleep rests `CALM_SLEEP` times faster. The herbal teas of
+  `plants/herbal_tea`, drunk thirsty or not: thyme tea (`warms`, `warms_time`) → `Vitals.tea_warm`: while
+  `tea_heat_time` lasts, `warm` feels the air `tea_heat` degrees warmer, never past `COMFY_HIGH`; mint tea
+  (`vigor`, `vigor_time`) → `Vitals.invigorate`: stamina fills to its most, and while `vigor_time` lasts work,
+  jumps and swimming cost `vigor` less (`spend`, `can`, `step`) and `_weak` (hungry, thirsty, cold, sleepy)
+  neither slows stamina nor lowers its most. Neither adds up (a second cup tops up), both are in the save and
+  end with death; the item card shows them as chips (`FactChips.item_groups`). Golden health (`fortify` and
   `fortify_time` of an item: roasted meat 20 for 10 min, roasted fish and primrose tea 10; asleep by a fire
   `Character.FIRE_SLEEP_GOLD` for `FIRE_SLEEP_TIME`): `Vitals.fortify` tops `extra` up to the amount (at most
   `EXTRA_MAX`, two meals do not add up) and makes it last `extra_time` seconds (both in the save); a wound

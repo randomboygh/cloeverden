@@ -1,0 +1,57 @@
+# Items of the "Herbal tea" bundle: fresh sprigs of thyme and mint, the same dried (they keep long), and the teas
+# brewed of them. Fields as for the core's items; `warms` and `warms_time`: the air feels this many degrees warmer
+# for so many seconds (Vitals.tea_warm, never past comfortable); `vigor` and `vigor_time`: work, swimming and jumps
+# cost this share less stamina and hunger, thirst or sleepiness do not lower its most, for so many seconds
+# (Vitals.invigorate; drinking one also fills stamina to its most).
+- id: thyme
+  title: "[plants.items.thyme]"
+  weight: 0.02
+  stack: 30
+  spoils: 3
+  rots_to: core:rot
+  icon: thyme
+- id: mint
+  title: "[plants.items.mint]"
+  weight: 0.02
+  stack: 30
+  spoils: 3
+  rots_to: core:rot
+  icon: mint
+- id: dried_thyme
+  title: "[plants.items.dried_thyme]"
+  description: "[plants.items.dried_thyme.about]"
+  weight: 0.01
+  stack: 30
+  icon: dried_thyme
+- id: dried_mint
+  title: "[plants.items.dried_mint]"
+  description: "[plants.items.dried_mint.about]"
+  weight: 0.01
+  stack: 30
+  icon: dried_mint
+- id: thyme_tea
+  title: "[plants.items.thyme_tea]"
+  description: "[plants.items.thyme_tea.about]"
+  weight: 0.3
+  stack: 5
+  drink: 15
+  warms: 10
+  warms_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: thyme_tea
+  icon: thyme_tea
+  anim: eat
+- id: mint_tea
+  title: "[plants.items.mint_tea]"
+  description: "[plants.items.mint_tea.about]"
+  weight: 0.3
+  stack: 5
+  drink: 15
+  vigor: 0.4
+  vigor_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: mint_tea
+  icon: mint_tea
+  anim: eat
