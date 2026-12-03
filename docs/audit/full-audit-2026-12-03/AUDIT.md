@@ -1,0 +1,127 @@
+# Full audit: bottlenecks and corner cases (2026-12-03)
+
+Status: REPORT. A read-only audit of `main` at `5e87467` (after #1113), done by the method of the library's
+`plan/deep_audit.md`. Nothing in the code was changed. This page lists the findings by importance and the order to fix
+them. The evidence for every row (places in the code, quotes, measurements, the proposed fix) is in the seven area
+reports in [areas/](areas/): `NET.md` (server, protocol, security), `DATA.md` (saves, world, content), `GAME.md` (the
+rules of a player's actions), `SIM.md` (seasons, weather, ice, wildlife, plants), `REND.md` (chunks, picture,
+shaders), `UI.md` (main, settings, interface, sound), `TEST.md` (tests, CI, tools, docs). The previous full audit is
+[../full-audit-2026-11-27/AUDIT.md](../full-audit-2026-11-27/AUDIT.md); ids here start at 101 per area.
+
+## How it was done and what it cannot tell
+
+- Godot 4.5.1 ran in the container. About 20 bugs are backed by a failing scratch test (not committed), and costs were
+  measured (median of 5) on a synthetic load: 1,500 chests and 3,000 fences, 2,700 placed things, 10,000–50,000 drops,
+  up to 17 bots. "Phone" numbers are desktop ×10, an estimate.
+- Baseline on `main`: parse, validate, report, balance, run_tests (9,602 checks), save_test (405), server_test (212),
+  lint, doc_index, lang_check: all green.
+- Not covered: a real phone or browser (FPS, sound after a hidden tab, soft keyboard, rotation), GPU cost (draw calls,
+  overdraw), a real long-lived save, desync at the thin-ice rim seen live.
+- Not reported again: NET-3 rest, REND-7, UI-9 step 4 and the Join screen, WA-061, TEST-17 (in progress), and
+  WA-046/047/053/066/067/068 (`docs/reports/weekly-audits/OPEN_ISSUES.md`).
+
+## The picture in short
+
+68 new findings: 10 High, 29 Medium, 26 Low, 3 design questions; no Critical. Of the 2026-11-27 audit, still open
+(small): GAME-7, 9, 11, 13, 16, DATA-2 (live mod reload), DATA-17, DATA-18, NET-10, NET-19, REND-14, UI-12, UI-16,
+TEST-13, TEST-15.
+
+| Theme | What |
+|---|---|
+| A. The world grows without bound | Nature's own events mark chunks as edited by a player: they are never dropped and always saved, and the branches and fruit they lay never expire. |
+| B. Holes and edge states | A dead player acts; Sleep and sit move the body through walls; items lost on a partial fit; spring skips far chunks; ice melts in 23 real seconds. |
+| C. The server under a big base | A join sends every placed thing in one frame (over 4 MB nobody can join); unlimited rejoins slow the server for all. |
+| D. Work that grows with the world | Scans of every seat, bed, fire, trap and drop; changes broadcast to every player wherever they are. |
+| E. One heavy frame on the phone | Snowdrifts in every chunk all year; tree volumes; knowledge book search; the start of a camera turn. |
+| F. Tests and CI at their limits | Scene tests are not reseeded; run_tests at 92 % of its limit, progress (other) at 85 %, frame_test margins 0.1 ms. |
+
+## High (10)
+
+| Id | What | Where | Confidence |
+|---|---|---|---|
+| DATA-102 (= SIM-101, SIM-102) | Storm branches, fruit fall, wash-up, wind seeds and animal kills call `note_edit`: the chunk is pinned and saved for good, and the drops never expire. 3 stormy years on 289 chunks: 148 pinned, 3,736 drops (+1,200/year). `expire_sacks` scans every drop every 2 s: 4.8 ms at 10k, 35 ms at 50k desktop. | `actions_gather.gd:652-693`, `world_cells.gd:978-985`, `world_gen.gd:254-256`, `actions_gather.gd:371` | high, measured + failing test |
+| DATA-101 (+ SIM-104) | Spring resets picked berries, twigs, seeds, fruit and cut grass only in loaded chunks; an unloaded saved chunk stays picked for good. The reset runs in one frame: 20 ms at 20k cells, 97 ms at 80k. | `world_actions.gd:563-586`, `world_cells.gd:1083-1094` | high, failing test |
+| GAME-101 | A dead player's requests are carried out: over a socket they pick up their own death sack (undoing #947), dig, strike and walk, unseen. | `requests.gd:41` | high, failing test |
+| GAME-102 | Sleep moves the body to the nearest bed within 8 cells through walls, into a claim whose doors are shut to them; `sit_on` passes a one-block wall. | `character_needs.gd:200-203`, `placed.gd:303` | high, failing test |
+| NET-101 | A join or rejoin sends all placed things with chest contents in one PROPS frame: 1 MB takes 48–92 ms to build; over 4 MB the server closes 4005, the client retries forever, nobody can join. | `player_link.gd:401-404`, `server_accounts.gd:119` | high, measured |
+| NET-102 | A keyed client may rejoin every frame without limit, each rejoin rebuilding the whole join: server frame 16.7 → 54.6 ms median (96 max). | `server_handshake.gd:84-94,179`, `player_link.gd:244` | high, measured |
+| GAME-103 | Every frame each player scans every seat in the world, a sleeper every bed, each player every fire: 0.54 ms a call at 400 seats desktop. | `character.gd:38`, `placed.gd:288,357`, `placed_fires.gd:67` | high, measured |
+| REND-101 | `Drifts.build` runs for every chunk build and edit in every season: median 1.4 ms, 5–9 ms peaks desktop (14–90 ms phone frame); the heaviest finishing step. | `foliage.gd:1096-1099`, `drifts.gd:106` | high, measured |
+| UI-101 | The knowledge book rebuilds its whole list on every search key and tab: 108–130 ms desktop (~0.5–1.2 s phone); a texture per row outside UiAtlas. | `knowledge_book.gd:132,458-488` | high desktop, medium phone |
+| TEST-104 | Scene tests (progress, server, save, frame) never call `Dice.reseed`: the same code is green on a PR and red on main (thyme, #1108 → #1110). | `tests/run_tests.gd:54` is the only call | high |
+
+## Medium (29)
+
+Edge states and items: GAME-105 (craft queue survives death), GAME-106 (partial fit loses the rest: berries, fruit,
+seeds, twigs), GAME-107 (blocks cut by a door or window dropped without telling clients), GAME-108 (a gate on a fence
+takes the fence before its checks), SIM-110 = GAME-111 (fossil re-rolled on a placed stone after a reload; check
+`is_natural`), SIM-105 (wild sapling roots under a placed thing), SIM-106 (storm-felled trunk lies in a placed thing's
+cell), SIM-108 (spring melts snow and ice by real seconds: all ice gone ~23 s into spring), SIM-109 (nature's regrowth
+5× slower than designed, lost past ~1,200 kept chunks), UI-103 (the benchmark saves a moved player and a frozen clock
+if cut midway; freezes guests' clock), UI-102 (music plays all due notes after a hidden tab).
+
+Server and network: NET-103 (INPUT every frame uncapped; over 300 msgs/s requests are dropped unanswered), NET-104
+(behind the tunnel three ways to lock newcomers out; extends NET-2), NET-105 (a world move gives returning players new
+keys and drops roles), NET-106 (world-copy changes and DROPS go to every player wherever they are), NET-107 (a flush
+does work growing with the world: ~1 ms for 10 players), NET-108 (far animals' snapshots go stale), DATA-103 (single
+player writes pretty-printed world.json in one frame: 14.2 ms at 600 chests; input to NET-3), GAME-104 (`_grow_beds`
+marks chunks unsaved on every look; input to NET-3).
+
+Work growing with the world: GAME-109 = SIM-103 (traps, wear, respawn search scan every placed thing), GAME-110
+(knowledge notice rescans all seen items every second), REND-102 (sort of all lamps every 0.09 s), REND-103 (tree
+volumes 3–5 ms a chunk, all ~121 chunks again on a season change), REND-104 (start of a camera turn refits all boxes;
+half of REND-13), REND-105 (walking 0.6–1.2 ms vs 0.2 standing).
+
+Tests and CI: TEST-101 (run_tests 242–332 s of 360), TEST-102 (progress other up to 85 %; TEST-1 still open),
+TEST-103 (frame_test idle margin 0.1–0.2 ms, failed on main 2026-12-02), TEST-105 (knowledge book, craft panel,
+inventory, host screen untested).
+
+## Low (26)
+
+GAME-112 (dictionaries that only grow), GAME-113 (jobs of a vanished recipe lose their materials), GAME-115 (two
+functions over 80 lines), SIM-111 (snow trails cleared at once at the 4,096 cap), SIM-113 (wildlife 0.17 ms with 24
+animals), DATA-104 (single-player save order: crash window), DATA-105 (stale save docs), DATA-106 (world list parses
+each whole world.json), DATA-107 (knowledge facts not read through `was`), NET-109 (flood doc vs code), NET-110 (two
+full flushes a frame in single player), NET-111 (bots keep changed-chunk lists), UI-104 (book picture cache and
+UiAtlas never freed on mod reload), UI-105 (craft panel re-sorts all recipes), UI-106 (GlWatch for every web player),
+UI-107 (settings.cfg written in place), UI-108 (every setting runs the full `apply()`), UI-109 (`Kit.title` big title
+in 6 windows), REND-106 (grass and water shaders without headroom), REND-107 (kept jobs 47 MB vs 30 MB in the
+comment), REND-108 (tracks upload, wedge copy, per-figure params), TEST-106…110 (CI trigger regex, stale coverage
+table, single-seed wildlife stats, no server load test, workflow nits).
+
+## Design questions (3)
+
+SIM-107 (server weather follows the first player's biome), SIM-112 (what happens to things on ice at the thaw),
+GAME-114 (crafting at a station inside another player's claim).
+
+## Healthy
+
+Saves are atomic in both writers with a `.bak` fallback; a world with a missing bundle is refused; every numbered kind
+has an id table; the server's world.json cache (#1097) cannot go stale. Every request checks types, reach and land
+rights; the new kinds have security cases; backpressure and the silent-connection close work. All rule randomness
+goes through `Dice`; catch-up after a pause is clamped; storms work one chunk near a player per tick; a season change
+does not remesh chunks. Nothing sounds before the first tap; developer keys are gated. Every mechanic added since the
+last audit has unit tests, and its saved state a round trip.
+
+## The order to fix them (recommended)
+
+1. Holes and item loss (S): GAME-101, 102, 105–108, SIM-110, SIM-105, SIM-106, SIM-108; each with a failing test.
+2. World growth (M): DATA-102, DATA-101 (+ SIM-104).
+3. The server under a big base (M): NET-101, 102, 103, 104, 105.
+4. Indexes instead of full scans (M): GAME-103, 109, 110, NET-106, 107, REND-102, drops by chunk.
+5. One frame on the phone (M, measured before/after): REND-101, UI-101, REND-103, 104.
+6. Tests and CI (S): TEST-104, 101, 103, 105.
+7. Low rows alongside neighbouring changes.
+
+## The owner's answers
+
+- 2026-12-03 17:03 MSK: put this report into the repo as a docs PR — yes.
+- 2026-12-03 17:03 MSK, SIM-107: one weather for the world by the ordinary climate; in a desert the player gets dry
+  weather or a sandstorm locally instead of rain and snow.
+- 2026-12-03 17:03 MSK, SIM-112: at the thaw everything on the ice falls into the water: drops, placed blocks and
+  things sink to the bottom.
+- 2026-12-03 17:03 MSK, GAME-114: a station inside a claim works only for those with rights on that land (the owner,
+  their team, those let in), like chests and doors.
+- 2026-12-03 17:04 MSK, the fix order: as recommended above, one thread at a time, the next when the previous merges.
+- 2026-12-03 17:04 MSK, DATA-102: nature no longer pins chunks; its marks are kept in a light layer of their own, the
+  chunk is dropped as usual, and fallen branches and fruit vanish after a few days.
