@@ -1,0 +1,178 @@
+extends SceneTree
+## Writes pieces of music as they would sound in the game into WAV files, to hear the
+## themes without playing: each theme of content/music/data/music.yaml composed by
+## src/client/audio/music_score.gd and mixed from the mod's notes like music.gd plays
+## them (the same number of voices, the held tone's glide and dips), over a quiet bed of
+## the sound of the place when one is named.
+## godot --headless --path . --script res://tools/music_preview.gd -- <out dir> [seed] [theme ...]
+
+const Score := preload("res://src/client/audio/music_score.gd")
+const Yaml := preload("res://src/shared/content/yaml.gd")
+
+const RATE := 22050
+const VOICES := 8
+const NOTES := "res://content/music/sounds/%s.wav"
+const NATURE := "res://content/sounds/nature/sounds/%s.wav"
+## The place's sound under a theme, and how loud.
+const BEDS := {
+	"fire": ["fire", 0.25], "stars": ["crickets", 0.2], "cave": ["water", 0.08],
+	"boat": ["water", 0.25], "after_storm": ["wind", 0.2], "first_snow": ["wind", 0.12],
+	"summit": ["wind", 0.2], "winter": ["wind", 0.12],
+}
+
+var _samples := {}
+
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty():
+		printerr("usage: -- <out dir> [seed] [theme ...]")
+		quit(1)
+		return
+	var out := args[0]
+	DirAccess.make_dir_recursive_absolute(out)
+	var seed := args[1].to_int() if args.size() > 1 else 1
+	var only := args.slice(2)
+	var yaml = Yaml.new()
+	var themes: Array = yaml.parse(FileAccess.get_file_as_string("res://content/music/data/music.yaml"))
+	for t: Dictionary in themes:
+		if not only.is_empty() and not t.id in only:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed * 7919 + hash(t.id)
+		var piece := Score.compose(t, rng, 0.0)
+		var mix := _mix(piece)
+		if BEDS.has(t.id):
+			_bed(mix, BEDS[t.id][0], BEDS[t.id][1])
+		_save(mix, "%s/%s.wav" % [out, t.id])
+		print("%s: %.0f s, %d notes" % [t.id, piece.end, piece.notes.size()])
+	quit()
+
+
+func _mix(piece: Dictionary) -> PackedFloat32Array:
+	var end: float = piece.end
+	var buf := PackedFloat32Array()
+	buf.resize(int((end + 4.0) * RATE))
+	# Every note a voice played: [start second, sample, pitch, loudness, cut second].
+	var played := []
+	var held := []
+	for n: Array in piece.notes:
+		var name: String = n[1]
+		if name.begins_with(Score.HELD):
+			held.append(n)
+			continue
+		var s := _sample(name.substr(0))
+		if s.is_empty():
+			continue
+		var at: float = n[0]
+		var pitch := pow(2.0, float(n[2]) / 12.0)
+		# A free voice, or the one that has played longest is taken (Sound.free_voice).
+		var busy := played.filter(func(v: Array) -> bool: return at < minf(v[4], v[0] + v[1].size() / (RATE * v[2])))
+		if busy.size() >= VOICES:
+			var oldest: Array = busy[0]
+			for v: Array in busy:
+				if v[0] < oldest[0]:
+					oldest = v
+			oldest[4] = at
+		played.append([at, s, pitch, n[3], INF])
+	for v: Array in played:
+		_put(buf, v[1], v[0], v[2], v[3], v[4])
+	_hold(buf, held, end)
+	return buf
+
+
+## Adds sample `s` from `at` seconds at `pitch` times `level`, cut short at `cut`.
+func _put(buf: PackedFloat32Array, s: PackedFloat32Array, at: float, pitch: float, level: float, cut: float) -> void:
+	var o := int(at * RATE)
+	var stop := mini(buf.size(), o + int(s.size() / pitch))
+	if cut < INF:
+		stop = mini(stop, int(cut * RATE))
+	var fade := int(0.01 * RATE)
+	for i in range(o, stop):
+		var x := (i - o) * pitch
+		var k := int(x)
+		if k + 1 >= s.size():
+			break
+		var g := level * minf(1.0, float(stop - i) / fade) if cut < INF else level
+		buf[i] += lerpf(s[k], s[k + 1], x - k) * g
+
+
+## The held tone as music.gd's pad: it starts quiet and swells toward the theme's
+## level at 0.15 a second, dips to 0.6 at each new chord and glides out from 4
+## seconds before the end.
+func _hold(buf: PackedFloat32Array, held: Array, end: float) -> void:
+	if held.is_empty():
+		return
+	var s := _sample(held[0][1].substr(1))
+	if s.is_empty():
+		return
+	var level := 0.0
+	var want: float = held[0][3]
+	var pitch := 1.0
+	var x := 0.0
+	var next := 0
+	var on := false
+	for i in range(int(held[0][0] * RATE), buf.size()):
+		var t := float(i) / RATE
+		while next < held.size() and held[next][0] <= t:
+			pitch = pow(2.0, float(held[next][2]) / 12.0)
+			level *= 0.6
+			on = true
+			next += 1
+		var w := want if t < end - 4.0 else 0.0
+		level = move_toward(level, w, 0.15 / RATE)
+		if not on or (level <= 0.001 and w == 0.0):
+			continue
+		x = fmod(x + pitch, s.size())
+		var k := int(x)
+		buf[i] += lerpf(s[k], s[(k + 1) % s.size()], x - k) * level
+
+
+## Mixes the loop `name` of nature under the piece at `level`, rising and falling at the ends.
+func _bed(buf: PackedFloat32Array, name: String, level: float) -> void:
+	var s := _load(NATURE % name)
+	if s.is_empty():
+		return
+	for i in buf.size():
+		var t := float(i) / RATE
+		var g := level * minf(1.0, t / 2.0) * minf(1.0, (buf.size() - i) / (2.0 * RATE))
+		buf[i] += s[i % s.size()] * g
+
+
+func _sample(name: String) -> PackedFloat32Array:
+	if not _samples.has(name):
+		_samples[name] = _load(NOTES % name)
+	return _samples[name]
+
+
+## A 16-bit mono WAV at RATE (as tools/make_sounds.gd writes them) as numbers -1..1.
+func _load(path: String) -> PackedFloat32Array:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var out := PackedFloat32Array()
+	if bytes.size() < 44:
+		return out
+	# Find the data chunk.
+	var p := 12
+	while p + 8 <= bytes.size():
+		var id := bytes.slice(p, p + 4).get_string_from_ascii()
+		var size := bytes.decode_u32(p + 4)
+		if id == "data":
+			var n := size / 2
+			out.resize(n)
+			for i in n:
+				out[i] = bytes.decode_s16(p + 8 + i * 2) / 32768.0
+			return out
+		p += 8 + size
+	return out
+
+
+func _save(buf: PackedFloat32Array, path: String) -> void:
+	var data := PackedByteArray()
+	data.resize(buf.size() * 2)
+	for i in buf.size():
+		data.encode_s16(i * 2, int(clampf(buf[i], -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = data
+	w.save_to_wav(path)

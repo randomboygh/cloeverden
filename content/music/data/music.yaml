@@ -1,0 +1,134 @@
+# The themes music.gd composes its pieces from (src/client/audio/music_score.gd), one
+# for each occasion. A piece is in a random key of `keys` at a random pace of `beat`
+# (seconds a beat); its phrases (two bars of four beats each) take turns: the theme's
+# own `motif`, a little changed each time it comes back, and an answer made up anew
+# from the scale. Without a motif every phrase is made up. `motif` is "degree:beats"
+# notes, degrees of `scale` counted from 0 (5 and on: an octave up), "-" a rest.
+# Voices are the notes of sounds.yaml: `voice` sings the motif, `answer` the other
+# phrases, `bass` a note an octave down on each bar, `hold` a long tone under the
+# chords, `choir` a sung chord on a bar by this chance, `sparkle` a high note an
+# octave up on a beat by this chance; `echo` repeats each note [seconds, loudness].
+- id: dawn
+  title: "[music.themes.dawn]"
+  voice: note_bell
+  beat: [0.55, 0.7]
+  chords: [0, 9, 5, 7]
+- id: place
+  title: "[music.themes.place]"
+  beat: [0.5, 0.65]
+  chords: [0, 5, 9, 7]
+- id: day
+  title: "[music.themes.day]"
+  beat: [0.55, 0.75]
+  chords: [0, 7, 9, 5]
+- id: night
+  title: "[music.themes.night]"
+  scale: [0, 3, 5, 7, 10]
+  voice: note_bell
+  beat: [0.8, 1.0]
+  chords: [0, 5, 8, 7]
+- id: fire
+  title: "[music.themes.fire]"
+  scale: [0, 3, 5, 7, 10]
+  beat: [0.7, 0.9]
+  chords: [0, 8, 3, 10]
+  answer: note_flute
+  motif: "2:1 3:.5 4:.5 3:2 -:1 2:1 1:1 0:1"
+- id: stars
+  title: "[music.themes.stars]"
+  voice: note_kalimba
+  beat: [0.85, 1.05]
+  chords: [0, 9, 5, 0]
+  bass: ""
+  sparkle: note_bell
+  sparkle_chance: 0.12
+  motif: "4:1.5 3:.5 2:2 -:1 4:1 5:2"
+- id: first_snow
+  title: "[music.themes.first_snow]"
+  voice: note_bell
+  answer: note_kalimba
+  beat: [0.75, 0.95]
+  chords: [0, 5, 9, 7]
+  bass: ""
+  sparkle: note_kalimba
+  sparkle_chance: 0.15
+  motif: "5:1 4:1 2:1 4:1 3:2 -:2"
+- id: after_storm
+  title: "[music.themes.after_storm]"
+  voice: note_flute
+  beat: [0.6, 0.75]
+  chords: [5, 7, 9, 0]
+  choir: 0.5
+  motif: "0:1 1:1 2:1 4:1 3:1.5 2:.5 4:2"
+- id: cave
+  title: "[music.themes.cave]"
+  scale: [0, 1, 5, 7, 8]
+  voice: note_kalimba
+  beat: [0.9, 1.2]
+  chords: [0, 0, 8, 5]
+  bass: ""
+  hold: drone
+  hold_level: 0.4
+  rests: 0.5
+  echo: [0.38, 0.35]
+  motif: "2:1 -:1.5 4:.5 3:2 -:3"
+- id: home
+  title: "[music.themes.home]"
+  answer: note_flute
+  beat: [0.55, 0.7]
+  chords: [0, 7, 9, 5]
+  motif: "0:.5 1:.5 2:1 4:1 2:1 3:1 1:1 2:2"
+- id: spring
+  title: "[music.themes.spring]"
+  voice: note_flute
+  answer: note_kalimba
+  beat: [0.5, 0.62]
+  chords: [0, 5, 7, 0]
+  motif: "2:.5 3:.5 4:1 5:1 4:.5 3:.5 2:1 -:1 4:2"
+- id: summer
+  title: "[music.themes.summer]"
+  voice: note_kalimba
+  beat: [0.55, 0.7]
+  chords: [0, 9, 5, 7]
+  motif: "4:1 4:.5 5:.5 4:1 2:1 3:1 1:1 2:2"
+- id: autumn
+  title: "[music.themes.autumn]"
+  scale: [0, 3, 5, 7, 10]
+  voice: note_flute
+  beat: [0.75, 0.9]
+  chords: [0, 8, 5, 7]
+  motif: "4:1.5 3:.5 2:1 1:1 2:1.5 1:.5 0:2"
+- id: winter
+  title: "[music.themes.winter]"
+  scale: [0, 3, 5, 7, 10]
+  voice: note_bell
+  beat: [0.9, 1.1]
+  chords: [0, 8, 3, 7]
+  bass: ""
+  choir: 0.5
+  sparkle: note_kalimba
+  sparkle_chance: 0.06
+  motif: "4:2 3:1 2:1 -:1 3:1 1:2"
+- id: summit
+  title: "[music.themes.summit]"
+  voice: note_flute
+  beat: [0.85, 1.0]
+  chords: [0, 5, 7, 5]
+  choir: 1.0
+  motif: "0:1 4:1 5:2 4:1 6:1 5:2"
+- id: boat
+  title: "[music.themes.boat]"
+  voice: note_kalimba
+  answer: note_flute
+  beat: [0.65, 0.8]
+  chords: [0, 9, 5, 7]
+  motif: "2:1.5 3:.5 2:1 1:1 2:1.5 4:.5 3:2"
+- id: sleep
+  title: "[music.themes.sleep]"
+  voice: note_bell
+  beat: [0.8, 0.9]
+  chords: [0, 5, 7, 0]
+  bass: ""
+  phrases: [3, 3]
+  ritard: 1.1
+  motif: "4:1 2:1 3:1 1:1 2:1.5 1:.5 0:2"
