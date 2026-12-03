@@ -464,7 +464,9 @@ func refresh_now() -> void:
 		var at := mini(i, _grid.get_child_count() - 1)
 		if cell.get_index() != at:
 			_grid.move_child(cell, at)
-		cell.visible = (_tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen) and search.matches(r.title)
+		# Words searched for look through every kind (the user's pick, 2026-12-03).
+		cell.visible = search.matches(r.title) if search.words() != "" \
+			else _tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen
 		cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
 		if cell.visible:
 			shown.append(r.id)
