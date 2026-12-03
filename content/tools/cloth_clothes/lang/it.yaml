@@ -2,23 +2,23 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/cloth_clothes/bundle.yaml
-"[tools.cloth_clothes.bundle]": ""
+"[tools.cloth_clothes.bundle]": "Vestiti di stoffa"
 
 # content/tools/cloth_clothes/data/items.yaml
-"[tools.items.bandana]": ""
-"[tools.items.bandana.about]": ""
-"[tools.items.hood]": ""
-"[tools.items.hood.about]": ""
-"[tools.items.linen_shirt]": ""
-"[tools.items.linen_shirt.about]": ""
-"[tools.items.kilt]": ""
-"[tools.items.kilt.about]": ""
-"[tools.items.linen_trousers]": ""
-"[tools.items.linen_trousers.about]": ""
+"[tools.items.bandana]": "Bandana"
+"[tools.items.bandana.about]": "Un fazzoletto legato sulla testa."
+"[tools.items.hood]": "Cappuccio"
+"[tools.items.hood.about]": "Un cappuccio di stoffa che copre la testa e il collo dal vento."
+"[tools.items.linen_shirt]": "Camicia di lino"
+"[tools.items.linen_shirt.about]": "Una camicia leggera di stoffa tessuta."
+"[tools.items.kilt]": "Kilt"
+"[tools.items.kilt.about]": "Una gonna di stoffa pieghettata fino al ginocchio, stretta in vita da una cintura."
+"[tools.items.linen_trousers]": "Pantaloni di lino"
+"[tools.items.linen_trousers.about]": "Pantaloni leggeri di stoffa tessuta."
 
 # content/tools/cloth_clothes/data/recipes.yaml
-"[tools.recipes.bandana]": ""
-"[tools.recipes.hood]": ""
-"[tools.recipes.linen_shirt]": ""
-"[tools.recipes.kilt]": ""
-"[tools.recipes.linen_trousers]": ""
+"[tools.recipes.bandana]": "Bandana"
+"[tools.recipes.hood]": "Cappuccio"
+"[tools.recipes.linen_shirt]": "Camicia di lino"
+"[tools.recipes.kilt]": "Kilt"
+"[tools.recipes.linen_trousers]": "Pantaloni di lino"

@@ -2,23 +2,23 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/cloth_clothes/bundle.yaml
-"[tools.cloth_clothes.bundle]": ""
+"[tools.cloth_clothes.bundle]": "Stoffkleidung"
 
 # content/tools/cloth_clothes/data/items.yaml
-"[tools.items.bandana]": ""
-"[tools.items.bandana.about]": ""
-"[tools.items.hood]": ""
-"[tools.items.hood.about]": ""
-"[tools.items.linen_shirt]": ""
-"[tools.items.linen_shirt.about]": ""
-"[tools.items.kilt]": ""
-"[tools.items.kilt.about]": ""
-"[tools.items.linen_trousers]": ""
-"[tools.items.linen_trousers.about]": ""
+"[tools.items.bandana]": "Bandana"
+"[tools.items.bandana.about]": "Ein Kopftuch, über den Kopf gebunden."
+"[tools.items.hood]": "Kapuze"
+"[tools.items.hood.about]": "Eine Stoffkapuze, die Kopf und Hals vor Wind schützt."
+"[tools.items.linen_shirt]": "Leinenhemd"
+"[tools.items.linen_shirt.about]": "Ein leichtes Hemd aus gewebtem Stoff."
+"[tools.items.kilt]": "Kilt"
+"[tools.items.kilt.about]": "Ein gefalteter Stoffrock bis zum Knie, an der Taille gegürtet."
+"[tools.items.linen_trousers]": "Leinenhose"
+"[tools.items.linen_trousers.about]": "Leichte Hose aus gewebtem Stoff."
 
 # content/tools/cloth_clothes/data/recipes.yaml
-"[tools.recipes.bandana]": ""
-"[tools.recipes.hood]": ""
-"[tools.recipes.linen_shirt]": ""
-"[tools.recipes.kilt]": ""
-"[tools.recipes.linen_trousers]": ""
+"[tools.recipes.bandana]": "Bandana"
+"[tools.recipes.hood]": "Kapuze"
+"[tools.recipes.linen_shirt]": "Leinenhemd"
+"[tools.recipes.kilt]": "Kilt"
+"[tools.recipes.linen_trousers]": "Leinenhose"

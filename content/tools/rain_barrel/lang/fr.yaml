@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_barrel/bundle.yaml
-"[tools.rain_barrel.bundle]": ""
+"[tools.rain_barrel.bundle]": "Tonneau de pluie"
 
 # content/tools/rain_barrel/data/items.yaml
-"[tools.items.rain_barrel]": ""
-"[tools.items.rain_barrel.about]": ""
+"[tools.items.rain_barrel]": "Tonneau de pluie"
+"[tools.items.rain_barrel.about]": "Un tonneau ouvert. À ciel ouvert, il se remplit de pluie ; contient moins qu'un collecteur de peau mais ne prend qu'une case."
 
 # content/tools/rain_barrel/data/recipes.yaml
-"[tools.recipes.rain_barrel]": ""
+"[tools.recipes.rain_barrel]": "Tonneau de pluie"

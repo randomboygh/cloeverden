@@ -10,6 +10,9 @@
 "[plants.items.poultice]": "Cataplasme"
 "[plants.items.poultice.about]": "De la mousse tiède dans un bandage. Soigne peu à peu, pas d'un coup, mais deux fois plus qu'un bandage, même affamé et gelé."
 
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Mousse"
+
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Mousse"
 

@@ -10,6 +10,9 @@
 "[plants.items.poultice]": "Lapa"
 "[plants.items.poultice.about]": "Sargı içinde ılık yosun. Hemen değil azar azar iyileştirir, ama bir sargının iki katı, aç ve donmuş olsan bile."
 
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Yosun"
+
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Yosun"
 

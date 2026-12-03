@@ -8,12 +8,16 @@
 "[plants.items.evening_primrose]": "Квіти енотери"
 "[plants.items.primrose_tea]": "Відвар енотери"
 "[plants.items.primrose_tea.about]": "Заспокійливий відвар: вип'єш перед сном, і сон буде глибшим, а відпочинок швидшим."
-"[plants.items.flower_wreath]": ""
-"[plants.items.flower_wreath.about]": ""
+"[plants.items.flower_wreath]": "Вінок із квітів"
+"[plants.items.flower_wreath.about]": "Вінок із квіток онагри. Лише для краси."
+"[plants.items.flower_frame]": "Квітка в рамці"
+"[plants.items.flower_frame.about]": "Засушена онагра під дерев'яною рамкою. Поставте біля стіни: вона висить пласко."
 
 # content/plants/evening_primrose/data/plants.yaml
 "[plants.plants.evening_primrose]": "Енотера"
 
 # content/plants/evening_primrose/data/recipes.yaml
 "[plants.recipes.primrose_tea]": "Відвар енотери"
-"[plants.recipes.flower_wreath]": ""
+"[plants.recipes.flower_wreath]": "Вінок із квітів"
+"[plants.recipes.flower_frame]": "Квітка в рамці"
+"[plants.recipes.table_vase]": "Ваза з квітами"

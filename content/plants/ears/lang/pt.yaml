@@ -16,3 +16,4 @@
 # content/plants/ears/data/recipes.yaml
 "[plants.recipes.flour]": "Farinha"
 "[plants.recipes.flatbread]": "Broa"
+"[plants.recipes.table_bread]": "Pão numa tigela"

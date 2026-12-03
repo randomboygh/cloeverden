@@ -16,3 +16,4 @@
 # content/plants/ears/data/recipes.yaml
 "[plants.recipes.flour]": "Farine"
 "[plants.recipes.flatbread]": "Galette"
+"[plants.recipes.table_bread]": "Pain dans un bol"

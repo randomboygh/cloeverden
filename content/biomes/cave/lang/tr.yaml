@@ -2,7 +2,7 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/biomes/cave/bundle.yaml
-"[biomes.cave.bundle]": ""
+"[biomes.cave.bundle]": "Mağara"
 
 # content/biomes/cave/data/biomes.yaml
-"[biomes.biomes.cave]": ""
+"[biomes.biomes.cave]": "Mağara"

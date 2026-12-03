@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Tischgeschirr"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Krug"
+"[tools.items.table_jug.about]": "Ein gebrannter Tonkrug. Stelle ihn auf einen Tisch."
+"[tools.items.table_cups]": "Becher"
+"[tools.items.table_cups.about]": "Zwei glasierte Becher. Stelle sie auf einen Tisch."
+"[tools.items.table_bread]": "Brot in einer Schüssel"
+"[tools.items.table_bread.about]": "Ein runder Laib in einer Holzschüssel. Stelle ihn auf einen Tisch."
+"[tools.items.table_vase]": "Vase mit Blumen"
+"[tools.items.table_vase.about]": "Eine blaue Vase mit Feldblumen. Stelle sie auf einen Tisch."
+"[tools.items.table_candle]": "Kerzenhalter"
+"[tools.items.table_candle.about]": "Ein eiserner Kerzenhalter mit Kerze. Stelle ihn auf einen Tisch; ein Tippen zündet sie an oder löscht sie."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Krug"
+"[tools.recipes.table_cups]": "Becher"
+"[tools.recipes.table_candle]": "Kerzenhalter"

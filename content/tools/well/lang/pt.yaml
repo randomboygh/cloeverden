@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/well/bundle.yaml
+"[tools.well.bundle]": "Poço"
+
+# content/tools/well/data/items.yaml
+"[tools.items.well]": "Poço"
+"[tools.items.well.about]": "Um poço de pedra com um guincho. Nunca seca: com um balde na bolsa, beba à vontade e reabasteça todos os recipientes."
+"[tools.items.bucket]": "Balde"
+"[tools.items.bucket.about]": "Um balde de madeira. Tire água num poço ou encha-o em água doce."
+"[tools.items.bucket_full]": "Balde de água"
+"[tools.items.bucket_full.about]": "Um balde cheio: muita água, mas pesado."
+
+# content/tools/well/data/recipes.yaml
+"[tools.recipes.well]": "Poço"
+"[tools.recipes.bucket]": "Balde"

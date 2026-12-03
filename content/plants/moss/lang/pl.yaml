@@ -10,6 +10,9 @@
 "[plants.items.poultice]": "Okład"
 "[plants.items.poultice.about]": "Ciepły mech w bandażu. Leczy nie od razu, a po trochu, ale dwa razy więcej niż bandaż, nawet głodnego i zmarzniętego."
 
+# content/plants/moss/data/materials.yaml
+"[plants.materials.moss_ground]": "Mech"
+
 # content/plants/moss/data/plants.yaml
 "[plants.plants.moss]": "Mech"
 

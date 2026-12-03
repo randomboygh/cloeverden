@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/well/bundle.yaml
+"[tools.well.bundle]": "Brunnen"
+
+# content/tools/well/data/items.yaml
+"[tools.items.well]": "Brunnen"
+"[tools.items.well.about]": "Ein Steinbrunnen mit Seilwinde. Versiegt nie: Mit einem Eimer in der Tasche trinke dich satt und fülle jedes Gefäß auf."
+"[tools.items.bucket]": "Eimer"
+"[tools.items.bucket.about]": "Ein Holzeimer. Schöpfe Wasser an einem Brunnen oder fülle ihn an Süßwasser."
+"[tools.items.bucket_full]": "Eimer mit Wasser"
+"[tools.items.bucket_full.about]": "Ein voller Eimer: viel Wasser, aber schwer."
+
+# content/tools/well/data/recipes.yaml
+"[tools.recipes.well]": "Brunnen"
+"[tools.recipes.bucket]": "Eimer"

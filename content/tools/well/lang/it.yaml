@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/well/bundle.yaml
+"[tools.well.bundle]": "Pozzo"
+
+# content/tools/well/data/items.yaml
+"[tools.items.well]": "Pozzo"
+"[tools.items.well.about]": "Un pozzo di pietra con un verricello. Non si prosciuga mai: con un secchio nello zaino, bevi a sazietà e riempi ogni recipiente."
+"[tools.items.bucket]": "Secchio"
+"[tools.items.bucket.about]": "Un secchio di legno. Attingi acqua a un pozzo o riempilo nell'acqua dolce."
+"[tools.items.bucket_full]": "Secchio d'acqua"
+"[tools.items.bucket_full.about]": "Un secchio pieno: molta acqua, ma pesante."
+
+# content/tools/well/data/recipes.yaml
+"[tools.recipes.well]": "Pozzo"
+"[tools.recipes.bucket]": "Secchio"

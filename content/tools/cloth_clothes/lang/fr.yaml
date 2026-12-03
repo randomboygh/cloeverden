@@ -2,23 +2,23 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/cloth_clothes/bundle.yaml
-"[tools.cloth_clothes.bundle]": ""
+"[tools.cloth_clothes.bundle]": "Vêtements de drap"
 
 # content/tools/cloth_clothes/data/items.yaml
-"[tools.items.bandana]": ""
-"[tools.items.bandana.about]": ""
-"[tools.items.hood]": ""
-"[tools.items.hood.about]": ""
-"[tools.items.linen_shirt]": ""
-"[tools.items.linen_shirt.about]": ""
-"[tools.items.kilt]": ""
-"[tools.items.kilt.about]": ""
-"[tools.items.linen_trousers]": ""
-"[tools.items.linen_trousers.about]": ""
+"[tools.items.bandana]": "Bandana"
+"[tools.items.bandana.about]": "Un foulard noué sur la tête."
+"[tools.items.hood]": "Capuche"
+"[tools.items.hood.about]": "Une capuche de drap qui couvre la tête et le cou du vent."
+"[tools.items.linen_shirt]": "Chemise de lin"
+"[tools.items.linen_shirt.about]": "Une chemise légère en tissu tissé."
+"[tools.items.kilt]": "Kilt"
+"[tools.items.kilt.about]": "Une jupe de drap plissée jusqu'au genou, ceinturée à la taille."
+"[tools.items.linen_trousers]": "Pantalon de lin"
+"[tools.items.linen_trousers.about]": "Un pantalon léger en tissu tissé."
 
 # content/tools/cloth_clothes/data/recipes.yaml
-"[tools.recipes.bandana]": ""
-"[tools.recipes.hood]": ""
-"[tools.recipes.linen_shirt]": ""
-"[tools.recipes.kilt]": ""
-"[tools.recipes.linen_trousers]": ""
+"[tools.recipes.bandana]": "Bandana"
+"[tools.recipes.hood]": "Capuche"
+"[tools.recipes.linen_shirt]": "Chemise de lin"
+"[tools.recipes.kilt]": "Kilt"
+"[tools.recipes.linen_trousers]": "Pantalon de lin"

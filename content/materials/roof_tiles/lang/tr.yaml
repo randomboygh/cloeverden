@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/roof_tiles/bundle.yaml
+"[materials.roof_tiles.bundle]": "Kiremit"
+
+# content/materials/roof_tiles/data/items.yaml
+"[materials.items.roof_tiles]": "Kiremit"
+"[materials.items.roof_tiles.about]": "Fırında pişirilmiş kırmızı kil kiremitler. Çatı için eğim olarak döşe."
+"[materials.items.roof_slate]": "Arduvaz"
+"[materials.items.roof_slate.about]": "Taştan ayrılmış ince gri plakalar. Çatı için eğim olarak döşe."
+"[materials.items.roof_green]": "Yeşil kiremit"
+"[materials.items.roof_green.about]": "Fırında yeşil sırlanmış kil kiremitler. Çatı için eğim olarak döşe."
+
+# content/materials/roof_tiles/data/materials.yaml
+"[materials.materials.roof_tiles]": "Kiremit"
+"[materials.materials.roof_slate]": "Arduvaz"
+"[materials.materials.roof_green]": "Yeşil kiremit"
+
+# content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Kiremit"
+"[materials.recipes.roof_green]": "Yeşil kiremit"
+"[materials.recipes.roof_slate]": "Arduvaz"

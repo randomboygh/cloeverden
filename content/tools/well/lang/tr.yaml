@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/well/bundle.yaml
+"[tools.well.bundle]": "Kuyu"
+
+# content/tools/well/data/items.yaml
+"[tools.items.well]": "Kuyu"
+"[tools.items.well.about]": "Makaralı taş bir kuyu. Asla kurumaz: çantada bir kova varken doyasıya iç ve her kabı doldur."
+"[tools.items.bucket]": "Kova"
+"[tools.items.bucket.about]": "Tahta bir kova. Kuyudan su çek ya da tatlı suda doldur."
+"[tools.items.bucket_full]": "Su dolu kova"
+"[tools.items.bucket_full.about]": "Dolu bir kova: bol su, ama ağır."
+
+# content/tools/well/data/recipes.yaml
+"[tools.recipes.well]": "Kuyu"
+"[tools.recipes.bucket]": "Kova"

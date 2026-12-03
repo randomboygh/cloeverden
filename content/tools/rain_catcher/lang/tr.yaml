@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_catcher/bundle.yaml
-"[tools.rain_catcher.bundle]": ""
+"[tools.rain_catcher.bundle]": "Yağmur toplayıcı"
 
 # content/tools/rain_catcher/data/items.yaml
-"[tools.items.rain_catcher]": ""
-"[tools.items.rain_catcher.about]": ""
+"[tools.items.rain_catcher]": "Yağmur toplayıcı"
+"[tools.items.rain_catcher.about]": "Direklere gerilmiş bir post. Açık gökyüzü altında yağmurla dolar; içmek ya da bir su tulumu doldurmak için dokun."
 
 # content/tools/rain_catcher/data/recipes.yaml
-"[tools.recipes.rain_catcher]": ""
+"[tools.recipes.rain_catcher]": "Yağmur toplayıcı"

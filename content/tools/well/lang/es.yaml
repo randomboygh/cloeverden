@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/well/bundle.yaml
+"[tools.well.bundle]": "Pozo"
+
+# content/tools/well/data/items.yaml
+"[tools.items.well]": "Pozo"
+"[tools.items.well.about]": "Un pozo de piedra con un torno. Nunca se seca: con un cubo en la mochila, bebe hasta saciarte y rellena todos los recipientes."
+"[tools.items.bucket]": "Cubo"
+"[tools.items.bucket.about]": "Un cubo de madera. Saca agua en un pozo, o llénalo en agua dulce."
+"[tools.items.bucket_full]": "Cubo de agua"
+"[tools.items.bucket_full.about]": "Un cubo lleno: mucha agua, pero pesado."
+
+# content/tools/well/data/recipes.yaml
+"[tools.recipes.well]": "Pozo"
+"[tools.recipes.bucket]": "Cubo"

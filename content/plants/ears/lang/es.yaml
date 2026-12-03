@@ -16,3 +16,4 @@
 # content/plants/ears/data/recipes.yaml
 "[plants.recipes.flour]": "Harina"
 "[plants.recipes.flatbread]": "Torta"
+"[plants.recipes.table_bread]": "Pan en un cuenco"

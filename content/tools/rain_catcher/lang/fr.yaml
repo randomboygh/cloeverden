@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_catcher/bundle.yaml
-"[tools.rain_catcher.bundle]": ""
+"[tools.rain_catcher.bundle]": "Collecteur de pluie"
 
 # content/tools/rain_catcher/data/items.yaml
-"[tools.items.rain_catcher]": ""
-"[tools.items.rain_catcher.about]": ""
+"[tools.items.rain_catcher]": "Collecteur de pluie"
+"[tools.items.rain_catcher.about]": "Une peau tendue sur des poteaux. À ciel ouvert, elle se remplit de pluie ; touchez-la pour boire ou pour remplir une outre."
 
 # content/tools/rain_catcher/data/recipes.yaml
-"[tools.recipes.rain_catcher]": ""
+"[tools.recipes.rain_catcher]": "Collecteur de pluie"

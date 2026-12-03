@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/roof_tiles/bundle.yaml
+"[materials.roof_tiles.bundle]": "Dachówki"
+
+# content/materials/roof_tiles/data/items.yaml
+"[materials.items.roof_tiles]": "Dachówki"
+"[materials.items.roof_tiles.about]": "Czerwone gliniane dachówki wypalane w piecu. Układaj je jako skosy na dach."
+"[materials.items.roof_slate]": "Łupek"
+"[materials.items.roof_slate.about]": "Cienkie szare płytki odłupane z kamienia. Układaj je jako skosy na dach."
+"[materials.items.roof_green]": "Zielone dachówki"
+"[materials.items.roof_green.about]": "Gliniane dachówki glazurowane na zielono w piecu. Układaj je jako skosy na dach."
+
+# content/materials/roof_tiles/data/materials.yaml
+"[materials.materials.roof_tiles]": "Dachówki"
+"[materials.materials.roof_slate]": "Łupek"
+"[materials.materials.roof_green]": "Zielone dachówki"
+
+# content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Dachówki"
+"[materials.recipes.roof_green]": "Zielone dachówki"
+"[materials.recipes.roof_slate]": "Łupek"

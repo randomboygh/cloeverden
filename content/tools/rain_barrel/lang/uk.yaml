@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_barrel/bundle.yaml
-"[tools.rain_barrel.bundle]": ""
+"[tools.rain_barrel.bundle]": "Дощова бочка"
 
 # content/tools/rain_barrel/data/items.yaml
-"[tools.items.rain_barrel]": ""
-"[tools.items.rain_barrel.about]": ""
+"[tools.items.rain_barrel]": "Дощова бочка"
+"[tools.items.rain_barrel.about]": "Відкрита бочка. Під відкритим небом наповнюється дощем; вміщує менше, ніж шкіряний дощоуловлювач, але займає одну клітинку."
 
 # content/tools/rain_barrel/data/recipes.yaml
-"[tools.recipes.rain_barrel]": ""
+"[tools.recipes.rain_barrel]": "Дощова бочка"

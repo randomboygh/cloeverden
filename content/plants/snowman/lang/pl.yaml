@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/snowman/bundle.yaml
+"[plants.snowman.bundle]": "Bałwan"
+
+# content/plants/snowman/data/items.yaml
+"[plants.items.snowman]": "Bałwan"
+"[plants.items.snowman.about]": "Trzy kule śniegu z gałęziami zamiast rąk, oczami z węgla i marchewkowym nosem. Topnieje w cieple i zostawia gałązki, węgiel i marchewkę."
+
+# content/plants/snowman/data/recipes.yaml
+"[plants.recipes.snowman]": "Bałwan"

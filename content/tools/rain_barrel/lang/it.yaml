@@ -2,11 +2,11 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/tools/rain_barrel/bundle.yaml
-"[tools.rain_barrel.bundle]": ""
+"[tools.rain_barrel.bundle]": "Botte per la pioggia"
 
 # content/tools/rain_barrel/data/items.yaml
-"[tools.items.rain_barrel]": ""
-"[tools.items.rain_barrel.about]": ""
+"[tools.items.rain_barrel]": "Botte per la pioggia"
+"[tools.items.rain_barrel.about]": "Una botte aperta. Sotto il cielo aperto si riempie di pioggia; contiene meno di un raccoglitore di pelle ma occupa una sola cella."
 
 # content/tools/rain_barrel/data/recipes.yaml
-"[tools.recipes.rain_barrel]": ""
+"[tools.recipes.rain_barrel]": "Botte per la pioggia"

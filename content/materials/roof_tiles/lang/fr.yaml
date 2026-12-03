@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/roof_tiles/bundle.yaml
+"[materials.roof_tiles.bundle]": "Tuiles de toit"
+
+# content/materials/roof_tiles/data/items.yaml
+"[materials.items.roof_tiles]": "Tuiles de toit"
+"[materials.items.roof_tiles.about]": "Des tuiles d'argile rouge cuites au four. Posez-les en pentes pour faire un toit."
+"[materials.items.roof_slate]": "Ardoise"
+"[materials.items.roof_slate.about]": "De fines plaques grises fendues dans la pierre. Posez-les en pentes pour faire un toit."
+"[materials.items.roof_green]": "Tuiles de toit vertes"
+"[materials.items.roof_green.about]": "Des tuiles d'argile émaillées de vert au four. Posez-les en pentes pour faire un toit."
+
+# content/materials/roof_tiles/data/materials.yaml
+"[materials.materials.roof_tiles]": "Tuiles de toit"
+"[materials.materials.roof_slate]": "Ardoise"
+"[materials.materials.roof_green]": "Tuiles de toit vertes"
+
+# content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Tuiles de toit"
+"[materials.recipes.roof_green]": "Tuiles de toit vertes"
+"[materials.recipes.roof_slate]": "Ardoise"

@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/roof_tiles/bundle.yaml
+"[materials.roof_tiles.bundle]": "Черепиця"
+
+# content/materials/roof_tiles/data/items.yaml
+"[materials.items.roof_tiles]": "Черепиця"
+"[materials.items.roof_tiles.about]": "Червона глиняна черепиця, випалена в печі. Кладіть її схилами для даху."
+"[materials.items.roof_slate]": "Сланець"
+"[materials.items.roof_slate.about]": "Тонкі сірі пластини, відколоті від каменю. Кладіть їх схилами для даху."
+"[materials.items.roof_green]": "Зелена черепиця"
+"[materials.items.roof_green.about]": "Глиняна черепиця, глазурована в печі на зелений колір. Кладіть її схилами для даху."
+
+# content/materials/roof_tiles/data/materials.yaml
+"[materials.materials.roof_tiles]": "Черепиця"
+"[materials.materials.roof_slate]": "Сланець"
+"[materials.materials.roof_green]": "Зелена черепиця"
+
+# content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Черепиця"
+"[materials.recipes.roof_green]": "Зелена черепиця"
+"[materials.recipes.roof_slate]": "Сланець"

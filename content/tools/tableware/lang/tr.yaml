@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tableware/bundle.yaml
+"[tools.tableware.bundle]": "Sofra takımı"
+
+# content/tools/tableware/data/items.yaml
+"[tools.items.table_jug]": "Sürahi"
+"[tools.items.table_jug.about]": "Pişmiş kilden bir sürahi. Bir masaya koy."
+"[tools.items.table_cups]": "Kupalar"
+"[tools.items.table_cups.about]": "İki sırlı kupa. Bir masaya koy."
+"[tools.items.table_bread]": "Kasede ekmek"
+"[tools.items.table_bread.about]": "Tahta bir kasede yuvarlak bir somun. Bir masaya koy."
+"[tools.items.table_vase]": "Çiçek vazosu"
+"[tools.items.table_vase.about]": "Kır çiçekli mavi bir vazo. Bir masaya koy."
+"[tools.items.table_candle]": "Şamdan"
+"[tools.items.table_candle.about]": "Mumlu demir bir şamdan. Bir masaya koy; dokunmak yakar ya da söndürür."
+
+# content/tools/tableware/data/recipes.yaml
+"[tools.recipes.table_jug]": "Sürahi"
+"[tools.recipes.table_cups]": "Kupalar"
+"[tools.recipes.table_candle]": "Şamdan"

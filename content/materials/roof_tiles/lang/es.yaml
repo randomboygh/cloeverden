@@ -1,0 +1,23 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/materials/roof_tiles/bundle.yaml
+"[materials.roof_tiles.bundle]": "Tejas"
+
+# content/materials/roof_tiles/data/items.yaml
+"[materials.items.roof_tiles]": "Tejas"
+"[materials.items.roof_tiles.about]": "Tejas de arcilla roja cocidas en un horno. Colócalas como pendientes para un tejado."
+"[materials.items.roof_slate]": "Pizarra"
+"[materials.items.roof_slate.about]": "Placas finas y grises separadas de la piedra. Colócalas como pendientes para un tejado."
+"[materials.items.roof_green]": "Tejas verdes"
+"[materials.items.roof_green.about]": "Tejas de arcilla esmaltadas de verde en un horno. Colócalas como pendientes para un tejado."
+
+# content/materials/roof_tiles/data/materials.yaml
+"[materials.materials.roof_tiles]": "Tejas"
+"[materials.materials.roof_slate]": "Pizarra"
+"[materials.materials.roof_green]": "Tejas verdes"
+
+# content/materials/roof_tiles/data/recipes.yaml
+"[materials.recipes.roof_tiles]": "Tejas"
+"[materials.recipes.roof_green]": "Tejas verdes"
+"[materials.recipes.roof_slate]": "Pizarra"

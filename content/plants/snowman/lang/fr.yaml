@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/snowman/bundle.yaml
+"[plants.snowman.bundle]": "Bonhomme de neige"
+
+# content/plants/snowman/data/items.yaml
+"[plants.items.snowman]": "Bonhomme de neige"
+"[plants.items.snowman.about]": "Trois boules de neige avec des bras de brindilles, des yeux de charbon et un nez de carotte. Il fond à la chaleur et laisse ses brindilles, son charbon et sa carotte."
+
+# content/plants/snowman/data/recipes.yaml
+"[plants.recipes.snowman]": "Bonhomme de neige"

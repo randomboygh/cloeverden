@@ -16,3 +16,4 @@
 # content/plants/ears/data/recipes.yaml
 "[plants.recipes.flour]": "Mąka"
 "[plants.recipes.flatbread]": "Placek"
+"[plants.recipes.table_bread]": "Chleb w misce"

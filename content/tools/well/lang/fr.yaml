@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/well/bundle.yaml
+"[tools.well.bundle]": "Puits"
+
+# content/tools/well/data/items.yaml
+"[tools.items.well]": "Puits"
+"[tools.items.well.about]": "Un puits de pierre avec un treuil. Ne tarit jamais : avec un seau dans le sac, buvez à satiété et remplissez tous les récipients."
+"[tools.items.bucket]": "Seau"
+"[tools.items.bucket.about]": "Un seau de bois. Puisez de l'eau à un puits, ou remplissez-le dans de l'eau douce."
+"[tools.items.bucket_full]": "Seau d'eau"
+"[tools.items.bucket_full.about]": "Un seau plein : beaucoup d'eau, mais lourd."
+
+# content/tools/well/data/recipes.yaml
+"[tools.recipes.well]": "Puits"
+"[tools.recipes.bucket]": "Seau"

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/snowman/bundle.yaml
+"[plants.snowman.bundle]": "Pupazzo di neve"
+
+# content/plants/snowman/data/items.yaml
+"[plants.items.snowman]": "Pupazzo di neve"
+"[plants.items.snowman.about]": "Tre palle di neve con braccia di rametti, occhi di carbone e naso a carota. Si scioglie al caldo e lascia i suoi rametti, il carbone e la carota."
+
+# content/plants/snowman/data/recipes.yaml
+"[plants.recipes.snowman]": "Pupazzo di neve"
