@@ -140,6 +140,19 @@ last audit has unit tests, and its saved state a round trip.
   keeps it from `FETCH_IDLE`), NET-105 (a key of the server's shape is taken as it comes; the keys here at a
   world move count as known, `Server.moved_keys`). Left: behind a tunnel one person can still hold the door
   with 40 wrong passwords or 30 newcomers a minute (the tunnel shows every connection as this machine's).
+- Step 4 done (2026-12-03): GAME-103 (seats, beds and fires round a body by their own chunks of the index,
+  `Placed.near_role`/`role_round`; 2,700 things, desktop: `seat_near` 588 → 3 µs, `bed_under` 184 → 2, `burning`
+  100 → 3, `nearest_bed` 211 → 4), GAME-109 = SIM-103 (`Placed.traps` kept like the other role lists; the traps' step
+  ~335 → 14 µs; `Decay._wear_things` over `near` of its chunk; `find_respawns` over `beds` and `fires`, 3.2 ms → 56
+  µs), GAME-110 (`Notice` looks only at the items new in `Knowledge.seen`, `_looked`), NET-106 (DROPS only for
+  the chunks the client holds; a thing's state, PROP_LIT/OPENED/FUEL/WATER/MELT and CHEST, held for a chunk the
+  client lacks and told after it, `_held`/`_tell_held`), NET-107 (LAND on claims/squares/teams/skills changes, else
+  once a second; the zone's rings and the `_sent` sweep skipped while the zone is whole, `_zone_full`), REND-102
+  (the nearest lamps in one pass, one `screen_plane` a lamp; shadow opacity written on a change), drops by chunk
+  (SIM-102: `WorldData.timed`, the chunks holding things with a day they go; `expire_sacks` looks only there).
+  Left: PROP/PROP_GONE, VESSEL, ANIMAL and the blueprint's events still go to every player (the map and the
+  client's lists hold every thing and boat); PEOPLE still goes over all players per player (cheap for those out
+  of the zone); an event is still encoded once per link.
 
 ## The owner's answers
 

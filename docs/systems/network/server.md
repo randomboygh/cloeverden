@@ -57,11 +57,16 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
   berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, then the
   missing chunks of the zone around the body by its screen (`Session.reach_for(who.view_half)`, not less than
-  `Session.ZONE`; each ring walked by its border only, audit NET-3), the nearest first, `CHUNKS_PER_FLUSH` 2 per
-  `flush` and only ready ones (`SHAPED`: the
+  `Session.ZONE`; each ring walked by its border only, audit NET-3; once every chunk of the zone is sent the
+  rings and the `_sent` sweep wait till the homes or the reach change, `_zone`/`_zone_full`, audit NET-107),
+  the nearest first, `CHUNKS_PER_FLUSH` 2 per `flush` and only ready ones (`SHAPED`: the
   cells of a ready chunk are no longer changed by generation — the neighbours' trees have already grown into
   it), and `forget` for chunks farther than this zone + 4; `drops` — by `actions.drops_changed` and `who.laid`,
-  through a socket with the list `world.drops[key]`; `taken` — only through a socket (through the loop the
+  through a socket with the list `world.drops[key]` and only for the chunks the client holds (a chunk sent
+  carries its drops); a placed thing's state (`prop_lit`, `prop_opened`, `prop_fuel`, `prop_water`,
+  `prop_melt`, `chest`) in a chunk the client does not hold is held (`_held`) and told as it is then after that
+  chunk (`_tell_held`, audit NET-106; `prop`/`prop_gone` still go everywhere: the map shows every thing);
+  `land` is looked at on a change of claims, squares, teams or skills, else every `LAND_EVERY` 1 s (NET-107); `taken` — only through a socket (through the loop the
   client listens to the rule itself); `ice_holes` — by `session.ice.changed` (and on entry), through a socket with the list
   `Ice.to_list`, which the client checks (`Ice.take_list`), through the loop empty (the world is the same).
 - `src/server/server.gd` — the server over the network, a chain of parts (`server_base.gd` the limits, `Peer`,

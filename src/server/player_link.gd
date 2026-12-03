@@ -78,6 +78,21 @@ var _again := {}
 ## Cells changed since the last flush, and the chunks whose things on the ground changed.
 var _cells := {}
 var _drops := {}
+## The things whose state changed (lit, open, fuel, water, melt, what a chest holds) in a
+## chunk the client does not hold, by that chunk -> {cell: true}: told when the chunk is
+## sent (_chunk), not to every player wherever the thing is (2026-12-03 audit NET-106).
+var _held := {}
+## The land count (LAND) is looked at again when claims, squares, teams or skills change,
+## else every LAND_EVERY seconds, not on every flush (audit NET-107: `used` goes over
+## every claim).
+const LAND_EVERY := 1.0
+var _land_due := true
+var _land_sent := -1.0
+## What the last look round the zone (_world_events) covered: the homes, the reach and
+## whether every chunk there was sent. While they stay so the rings are not walked again
+## (audit NET-107).
+var _zone := []
+var _zone_full := false
 ## Grass cells cut short since the last flush (ActionsGather.grass_changed).
 var _grass := {}
 ## The holes in the ice changed since they were last sent (Ice.changed).
@@ -267,6 +282,10 @@ func rejoin() -> void:
 	_again.clear()
 	_cells.clear()
 	_drops.clear()
+	_held.clear()
+	_land_due = true
+	_zone = []
+	_zone_full = false
 	_grass.clear()
 	_cracks.clear()
 	# The client's world copy starts empty: the holes in the ice are told again.
@@ -382,10 +401,14 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	elif not _squares.is_empty():
 		out.append(_event(Protocol.SQUARES, [_squares, false]))
 		_squares = []
-	var land := [session.territory.used(who.id), session.territory.budget(who.id)]
-	if land != _land:
-		_land = land
-		out.append(_event(Protocol.LAND, land))
+	var now_land := Time.get_ticks_msec() / 1000.0
+	if _land_due or _land_sent < 0.0 or now_land - _land_sent >= LAND_EVERY:
+		_land_due = false
+		_land_sent = now_land
+		var land := [session.territory.used(who.id), session.territory.budget(who.id)]
+		if land != _land:
+			_land = land
+			out.append(_event(Protocol.LAND, land))
 	if who.line != _line[0] or who.bite != _line[1]:
 		_line = [who.line, who.bite]
 		out.append(_event(Protocol.LINE, _line))
@@ -435,6 +458,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		_holes = false
 		out.append(_event(Protocol.ICE_HOLES, [session.ice.to_list()] if send_world else []))
 	for key: Vector2i in _drops:
+		# A chunk the client does not hold brings its drops with it when sent (WorldData.pack_chunk).
+		if send_world and not _sent.has(key):
+			continue
 		out.append(_event(Protocol.DROPS, [key, session.world.drops.get(key, [])] if send_world else [key]))
 	_drops.clear()
 	out.append_array(outbox)
@@ -560,9 +586,17 @@ func _world_events(out: Array[PackedByteArray]) -> void:
 			var key := WorldData.chunk_key(floori(to.x / WorldData.CELL), floori(to.z / WorldData.CELL))
 			if not homes.has(key):
 				homes.append(key)
+	var zone := [homes, reach]
+	if zone != _zone:
+		_zone = zone
+		_zone_full = false
+	elif _zone_full:
+		return
+	var full := true
 	for h: Vector2i in homes:
 		for r in range(0, reach + 1):
 			if n >= CHUNKS_PER_FLUSH or not _streams():
+				full = false
 				break
 			for dz in range(-r, r + 1):
 				# Only the ring's border: its whole rows at the top and bottom, its two
@@ -570,13 +604,18 @@ func _world_events(out: Array[PackedByteArray]) -> void:
 				var dxs: Array = range(-r, r + 1) if absi(dz) == r else [-r, r]
 				for dx: int in dxs:
 					if n >= CHUNKS_PER_FLUSH or not _streams():
+						full = false
 						break
 					var key := Vector2i(h.x + dx, h.y + dz)
-					if _sent.has(key) or gen.stage_of(key) < WorldGen.SHAPED:
+					if _sent.has(key):
+						continue
+					if gen.stage_of(key) < WorldGen.SHAPED:
+						full = false
 						continue
 					_chunk(out, key)
 					_sent[key] = true
 					n += 1
+	_zone_full = full
 	for key: Vector2i in _sent.keys():
 		var near := false
 		for h: Vector2i in homes:
@@ -600,6 +639,7 @@ func _chunk(out: Array[PackedByteArray], key: Vector2i) -> void:
 	if _room > 0:
 		_room = maxi(0, _room - b.size())
 	_cracks_after(out, key)
+	_tell_held(out, key)
 
 
 ## The first respawn point of the player lying dead (the world is made there,
@@ -675,6 +715,7 @@ func mates_now() -> Array:
 func _on_team(ids: Array) -> void:
 	# A claim's name is its team's.
 	_claims = true
+	_land_due = true
 	if ids.has(who.id):
 		_team = true
 		_invites = true
@@ -685,9 +726,11 @@ func _on_team(ids: Array) -> void:
 
 func _on_claims() -> void:
 	_claims = true
+	_land_due = true
 
 
 func _on_squares(list: Array) -> void:
+	_land_due = true
 	if not _squares_all:
 		_squares.append_array(list)
 
@@ -909,11 +952,50 @@ func _on_removed(e: Dictionary) -> void:
 
 
 func _on_lit(e: Dictionary) -> void:
-	_push(Protocol.PROP_LIT, [e.cell, e.lit])
+	if _near_thing(e):
+		_push(Protocol.PROP_LIT, [e.cell, e.lit])
 
 
 func _on_opened(e: Dictionary) -> void:
-	_push(Protocol.PROP_OPENED, [e.cell, e.open])
+	if _near_thing(e):
+		_push(Protocol.PROP_OPENED, [e.cell, e.open])
+
+
+## Whether a change of thing `e`'s state goes now: over the loop, or in a chunk the client
+## holds; else it is held till that chunk is sent (_held, _tell_held).
+func _near_thing(e: Dictionary) -> bool:
+	if not send_world:
+		return true
+	var key := WorldData.chunk_key(e.cell.x, e.cell.z)
+	if _sent.has(key):
+		return true
+	if not _held.has(key):
+		_held[key] = {}
+	_held[key][e.cell] = true
+	return false
+
+
+## The state of the things held back in chunk `key` (_near_thing), as they are now.
+func _tell_held(out: Array[PackedByteArray], key: Vector2i) -> void:
+	if not _held.has(key):
+		return
+	for cell: Vector3i in _held[key]:
+		var e: Dictionary = session.placed.at(cell)
+		if e.is_empty() or e.cell != cell:
+			continue
+		if e.has("lit"):
+			out.append(_event(Protocol.PROP_LIT, [cell, e.lit]))
+		if e.has("open"):
+			out.append(_event(Protocol.PROP_OPENED, [cell, e.open]))
+		if e.has("fuel"):
+			out.append(_event(Protocol.PROP_FUEL, [cell, e.fuel]))
+		if e.has("water"):
+			out.append(_event(Protocol.PROP_WATER, [cell, e.water]))
+		if e.has("melt"):
+			out.append(_event(Protocol.PROP_MELT, [cell, e.melt]))
+		if e.items != null:
+			out.append(_event(Protocol.CHEST, [cell, e.items.to_dict()]))
+	_held.erase(key)
 
 
 ## Ghost cells of the blueprint came or went (Plans.changed; none: all read anew, on loading).
@@ -933,15 +1015,18 @@ func _on_plan_thing(t: Dictionary, came: bool) -> void:
 
 
 func _on_fuel(e: Dictionary) -> void:
-	_push(Protocol.PROP_FUEL, [e.cell, e.fuel])
+	if _near_thing(e):
+		_push(Protocol.PROP_FUEL, [e.cell, e.fuel])
 
 
 func _on_water(e: Dictionary) -> void:
-	_push(Protocol.PROP_WATER, [e.cell, e.water])
+	if _near_thing(e):
+		_push(Protocol.PROP_WATER, [e.cell, e.water])
 
 
 func _on_melt(e: Dictionary) -> void:
-	_push(Protocol.PROP_MELT, [e.cell, e.melt])
+	if _near_thing(e):
+		_push(Protocol.PROP_MELT, [e.cell, e.melt])
 
 
 ## Listens to what thing `e` holds, if it stores; the cell names it (not the record:
@@ -957,7 +1042,7 @@ func _chest_call(e: Dictionary) -> Callable:
 
 func _on_chest(cell: Vector3i) -> void:
 	var e: Dictionary = session.placed.at(cell)
-	if not e.is_empty() and e.items != null:
+	if not e.is_empty() and e.items != null and _near_thing(e):
 		_push(Protocol.CHEST, [cell, e.items.to_dict()])
 
 
@@ -989,4 +1074,5 @@ func _on_skills() -> void:
 
 func _on_leveled(_id: String, _level: int) -> void:
 	_skills = true
+	_land_due = true
 	_skills_now = true

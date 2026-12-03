@@ -199,13 +199,17 @@ func find_respawns(camp, teams) -> bool:
 	var id: int = me if me is int else 0
 	var out: Array = []
 	var seen := {}
-	var things: Array = camp.things
 	var bed: Array = []
-	for i in range(things.size() - 1, -1, -1):
-		var e: Dictionary = things[i]
-		if bed.is_empty() and e.get("by") == id and camp.is_bed(e):
-			bed = ["[at_your_bed]", camp.lying_spot(e)]
-		if not e.has("by") or seen.has(e.by) or not camp.is_fire(e):
+	var beds: Array = camp.beds
+	for i in range(beds.size() - 1, -1, -1):
+		if beds[i].get("by") == id:
+			bed = ["[at_your_bed]", camp.lying_spot(beds[i])]
+			break
+	# The role lists keep the order of `things` (audit GAME-109: not every thing).
+	var fires: Array = camp.fires
+	for i in range(fires.size() - 1, -1, -1):
+		var e: Dictionary = fires[i]
+		if not e.has("by") or seen.has(e.by):
 			continue
 		var by: int = e.by
 		if by != id and (teams == null or not teams.together(by, id)):

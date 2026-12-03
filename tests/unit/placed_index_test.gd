@@ -1,6 +1,6 @@
 extends "res://tests/unit/test_case.gd"
 ## The index of the things set down (Placed: `_at`, `_chunks`, `fires`, `beds`, `seated`,
-## GAME-2): after things come and go (set down, taken up, moved, burnt down, fallen apart,
+## `traps` and their chunks, GAME-2, GAME-103, GAME-109): after things come and go (set down, taken up, moved, burnt down, fallen apart,
 ## a save read back, the mods read anew) what stands at a cell or near a point is the same
 ## as a look over every thing of the world finds.
 
@@ -9,7 +9,7 @@ const Warmth := preload("res://src/shared/game/warmth.gd")
 ## The kinds set down, spread over several chunks of the index.
 const KINDS := ["tools:fence", "core:campfire", "tools:workbench", "tools:stool", "tools:wooden_bed",
 	"tools:grass_mat", "tools:chest", "tools:door", "tools:wooden_bench", "tools:fur_bedroll", "tools:door_2x2",
-	"tools:door_2x3", "tools:gate"]
+	"tools:door_2x3", "tools:gate", "tools:trap"]
 
 
 func run() -> void:
@@ -116,6 +116,29 @@ func _compare(placed: Placed, rng: RandomNumberGenerator, when: String) -> void:
 			if placed.bed_under(p) != _bed_under(placed, p):
 				bad.append(["bed_under", p])
 	_check(doors > 0, "%s: doors open and shut are asked of: %d cells" % [when, doors])
+	# The role lists keep the things of their role in the order of `things` (find_respawns
+	# takes the last), and each role's chunks hold the same things.
+	var roles := {"fires": [], "beds": [], "seated": [], "traps": []}
+	for e: Dictionary in placed.things:
+		if Placed.is_fire(e):
+			roles.fires.append(e)
+		if Placed.is_bed(e):
+			roles.beds.append(e)
+		if Placed.is_seat(e):
+			roles.seated.append(e)
+		if e.items != null and float(Items.get_item(e.item).get("trap", 0.0)) > 0.0:
+			roles.traps.append(e)
+	for role: String in roles:
+		var listed: Array = placed.get(role)
+		var chunked := 0
+		for list: Array in placed._role_chunks[role].values():
+			chunked += list.size()
+			for e: Dictionary in list:
+				if not listed.has(e):
+					bad.append(["role chunk", role, e.cell])
+		if listed != roles[role] or chunked != listed.size():
+			bad.append(["role list", role, listed.size(), roles[role].size(), chunked])
+	_check(not roles.traps.is_empty(), "%s: traps are set down: %d" % [when, roles.traps.size()])
 	for i in 400:
 		var cell := Vector3i(rng.randi_range(-2, 81), 1, rng.randi_range(-2, 81))
 		if placed.at(cell) != _at(placed, cell):
@@ -139,8 +162,9 @@ func _compare(placed: Placed, rng: RandomNumberGenerator, when: String) -> void:
 			bad.append(["seat_near", p])
 		if placed.bed_under(p) != _bed_under(placed, p):
 			bad.append(["bed_under", p])
-		if placed.nearest_bed(p, 3.0) != _nearest_bed(placed, p, 3.0):
-			bad.append(["nearest_bed", p])
+		for r: float in [3.0, 8.0]:
+			if placed.nearest_bed(p, r) != _nearest_bed(placed, p, r):
+				bad.append(["nearest_bed", p, r])
 	_check(bad.is_empty(), "%s: the index answers as a look over every thing: %s" % [when, bad.slice(0, 5)])
 
 

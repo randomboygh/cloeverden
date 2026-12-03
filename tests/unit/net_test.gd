@@ -32,6 +32,7 @@ func run() -> void:
 	_test_glide()
 	_test_socket_silence()
 	_test_people_split()
+	_test_far_things()
 
 
 ## A client welcomed says PING when it has sent nothing for a while, and takes a server it
@@ -184,7 +185,7 @@ func _test_held_cells() -> void:
 	var dug := Vector3i(cell.x, 1, cell.z)
 	_check(client.hold_cell(cell, Mat.AIR) and client.hold_cell(dug, Mat.STONE | 2 << 8),
 		"cells of a chunk still to be restored wait")
-	var drops := [{"item": "materials:stick", "count": 1}]
+	var drops := [{"item": "resources:branch", "count": 1}]
 	_check(client.hold_drops(key, drops), "things on its ground wait too")
 	_check(not client.hold_cell(Vector3i(0, 1, 0), Mat.AIR), "a chunk never sent holds nothing")
 	client.make_chunk(key)
@@ -321,3 +322,54 @@ func _test_protocol() -> void:
 		"a null in the args (the player's own bag) goes through")
 	_check(Protocol.decode(Protocol.encode(Protocol.event(Protocol.SAY, ["Привет"]))) == [Protocol.SAY, ["Привет"]],
 		"an event goes through as it was")
+
+
+## A chest filled and a fire put out in a chunk the client does not hold, and the things on
+## the ground changed there, are not told then (2026-12-03 audit NET-106): the chunk brings
+## its drops when sent, the things' state comes after it; near ones go at once.
+func _test_far_things() -> void:
+	var w := WorldData.new(40, Vector2i(64, 32))
+	for z in 32:
+		for x in 64:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var s := Session.new(w, null, Clock.new(), Rules.of({}), Placed.new())
+	var host := LocalHost.new(s)
+	var net := host.join()
+	host.link.send_world = true
+	var near_key := Vector2i(0, 0)
+	var far_key := Vector2i(2, 0)
+	host.link._sent[near_key] = true
+	host.flush(net)
+	var kinds := {}
+	net.event.connect(func(kind: String, args: Variant) -> void:
+		if not kinds.has(kind):
+			kinds[kind] = []
+		kinds[kind].append(args))
+	var near_chest: Dictionary = s.placed.put("tools:chest", Vector3i(4, 1, 4))
+	var far_chest: Dictionary = s.placed.put("tools:chest", Vector3i(40, 1, 4))
+	var far_fire: Dictionary = s.placed.put("core:campfire", Vector3i(44, 1, 8), {"lit": true, "fuel": 30.0})
+	host.flush(net)
+	kinds.clear()
+	near_chest.items.add("resources:branch", 1)
+	far_chest.items.add("resources:branch", 2)
+	s.placed.put_out(far_fire)
+	s.actions.drops_changed.emit(near_key)
+	s.actions.drops_changed.emit(far_key)
+	host.flush(net)
+	var chests: Array = kinds.get(Protocol.CHEST, [])
+	var drops: Array = kinds.get(Protocol.DROPS, [])
+	_check(chests.size() == 1 and chests[0][0] == near_chest.cell and drops.size() == 1 and drops[0][0] == near_key
+		and not kinds.has(Protocol.PROP_LIT),
+		"only the chunk the client holds hears of its chest and its drops: %s" % [kinds.keys()])
+	var out: Array[PackedByteArray] = []
+	host.link._tell_held(out, far_key)
+	var told := {}
+	for b in out:
+		var m := Protocol.decode(b)
+		told[m[0]] = m[1]
+	_check(told.has(Protocol.CHEST) and told[Protocol.CHEST][0] == far_chest.cell
+		and told[Protocol.CHEST][1] == far_chest.items.to_dict() and told.get(Protocol.PROP_LIT, []) == [far_fire.cell, false],
+		"sent later, the chunk's chest and fire come as they are now: %s" % [told.keys()])
+	out.clear()
+	host.link._tell_held(out, far_key)
+	_check(out.is_empty(), "and only once")

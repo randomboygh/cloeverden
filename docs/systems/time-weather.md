@@ -47,7 +47,7 @@ device's time, the season by the calendar and real weather.
 - `src/shared/game/storms.gd` — what a strong wind does: by a chunk around a place per tick (`TICK` 0.25 s;
   `step_around(delta, places)` — the players in turn, `last_at`; called by the world session), the rules —
   `WorldActions.blow_branch` / `blow_berries`; the branches, the ripe fruit fallen (`drop_fruit`) and the berries a
-  storm knocks off lie their item's `lies_days` (3 by default, `WorldActions.lies_until`; `expire_sacks` takes them)
+  storm knocks off lie their item's `lies_days` (3 by default, `WorldActions.lies_until`; `expire_sacks` takes them, looking only at the chunks of `WorldData.timed`, audit SIM-102)
   and, with what was gathered from the trees and bushes, are light marks (`WorldData.note_light`, audit DATA-102):
   they keep no chunk as the players', a chunk nobody changed is forgotten as usual and its marks wait in the light
   layer `WorldData.nature` (`keep_light` in `WorldGen.forget`, `put_light` when it is made again, `lights_to_list`

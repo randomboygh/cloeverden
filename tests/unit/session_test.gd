@@ -15,6 +15,7 @@ func run() -> void:
 	_test_reach()
 	_test_way_order()
 	_test_saved()
+	_test_notice_seen()
 
 
 func _test_rules() -> void:
@@ -323,3 +324,35 @@ func _test_saved() -> void:
 	var fresh := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
 	fresh.from_saved({}, (Vector3(spot) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL, true)
 	_check(not fresh.placed.things.is_empty(), "a world with nothing saved gets the camp of the start")
+
+
+## The things first seen are noted as events (a campfire, a station, a fossil) when they
+## come into the knowledge, not by a look over every item seen once a second (2026-12-03
+## audit GAME-110); a knowledge read anew is looked at whole again.
+func _test_notice_seen() -> void:
+	var w := WorldData.new(8, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 2, z, Mat.GRASS)
+	var s := Session.new(w, null, Clock.new(), Rules.of({}), Placed.new())
+	var a := Survivor.new()
+	a.body = Body.new()
+	a.at = Vector3(10.5, 3.0, 10.5) * WorldData.CELL
+	var shop := Workshop.new(a, s.placed, s.rules)
+	s.add_player(a, shop)
+	var knows = shop.knowledge
+	for id: String in ["resources:fiber", "resources:stone", "resources:branch"]:
+		knows.seen[id] = true
+	s.notice._events(a, knows, null)
+	_check(not knows.events.has("fossil") and s.notice._looked[knows.get_instance_id()][0] == knows.seen.size(),
+		"nothing of note among the first things seen")
+	knows.seen["materials:ammonite"] = true
+	s.notice._events(a, knows, null)
+	_check(knows.events.has("fossil"), "a fossil seen after is noted")
+	# Another player's knowledge as big, the fossil first, read into the same object.
+	var d: Dictionary = knows.to_dict()
+	d.seen = ["materials:ammonite", "resources:stone", "resources:branch", "resources:fiber"]
+	knows.from_dict(d)
+	knows.events = {}
+	s.notice._events(a, knows, null)
+	_check(knows.events.has("fossil"), "the knowledge read anew is looked at whole again")

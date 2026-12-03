@@ -36,6 +36,10 @@ const TREES_NEAR := 6
 const HERBS_NEAR := 2
 
 var _wait := 0.0
+## How many of a Knowledge's `seen` items (by its instance id) were looked at, and the last, for the
+## events of the things seen (campfire, station, fossil): `seen` keeps the order items came
+## in, so only the new ones are looked at, not every item once a second (audit GAME-110).
+var _looked := {}
 
 
 ## `seconds` passed: every EVERY the players look around (see the top). `session` gives
@@ -99,7 +103,15 @@ func _events(who, knows, clock) -> void:
 		if ev[e] and not knows.events.has(e):
 			knows.note("events", e, "seen")
 	if not knows.events.has("campfire") or not knows.events.has("station") or not knows.events.has("fossil"):
-		for id: String in knows.seen:
+		var ids: Array = knows.seen.keys()
+		var was: Array = _looked.get(knows.get_instance_id(), [0, ""])
+		var from: int = was[0]
+		# The knowledge read anew (from_dict): look at all of it again.
+		if from > ids.size() or from > 0 and ids[from - 1] != was[1]:
+			from = 0
+		_looked[knows.get_instance_id()] = [ids.size(), ids[-1] if not ids.is_empty() else ""]
+		for i in range(from, ids.size()):
+			var id: String = ids[i]
 			var item := Items.get_item(id)
 			if Items.is_station(id):
 				knows.note("events", "station", "seen")

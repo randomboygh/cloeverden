@@ -181,6 +181,12 @@ var ladders := {}
 ## a body, what a storm washed up; lies_light) is a light mark (note_light); a chunk with
 ## any other is kept as an edited one.
 var drops := {}
+## The chunks that may hold a thing lying with the day it goes (a fifth: a sack, a body,
+## what nature dropped or the sea washed up), by key: put in as such a thing comes
+## (add_drop, unpack_chunk, nature's marks back), taken out by the one who looks at them
+## and finds none (ActionsGather.expire_sacks), so the look every 2 s is not over every
+## thing lying in the world (2026-12-03 audit SIM-102).
+var timed := {}
 ## Columns walked over in the snow: the time (Clock.now) a body last left each one,
 ## by Vector2i(x, z), so a trail is easier to walk (see Body). Not saved: snow
 ## covers trails within half a day anyway.
@@ -348,6 +354,7 @@ func remove_chunk(key: Vector2i) -> void:
 		forms.erase(cell)
 	form_chunks.erase(key)
 	drops.erase(key)
+	timed.erase(key)
 	turf.erase(key)
 	fields.erase(key)
 	unsaved.erase(key)
@@ -722,6 +729,8 @@ func add_drop(kind: String, pos: Vector3, angle: float, data: Variant = 1, until
 		d.append(grave)
 	note_drop(x, z, d)
 	drops[key].append(d)
+	if until >= 0.0:
+		timed[key] = true
 	return d
 
 
@@ -1030,6 +1039,14 @@ func note_drop(x: int, z: int, d: Array) -> void:
 		note_edit(x, z)
 
 
+## Puts chunk `key` among the `timed` if any thing lying there has the day it goes.
+func note_timed(key: Vector2i) -> void:
+	for d: Array in drops.get(key, []):
+		if d.size() > 4 and (d[4] is float or d[4] is int):
+			timed[key] = true
+			return
+
+
 ## Whether thing `d` lying on the ground (see drops) goes by itself in its time: it has the
 ## day it is gone and is not a death's sack.
 static func lies_light(d: Array) -> bool:
@@ -1184,6 +1201,7 @@ func unpack_chunk(d: Dictionary) -> bool:
 								s[1] = Items.canon_count(s[0], int(s[1]))
 							s[0] = Items.canon(s[0])
 		drops[key] = on_ground
+		note_timed(key)
 	# A chunk saved before this spring began has its berries, branches and cut grass back.
 	if c.spring < spring and spring_reset(key):
 		unsaved[key] = true
@@ -1286,6 +1304,7 @@ func put_light(key: Vector2i) -> void:
 		if not drops.has(key):
 			drops[key] = []
 		drops[key].append_array(lying)
+		note_timed(key)
 	if int(marks.get("spring", -1)) != spring:
 		return
 	var of_trees: Dictionary = marks.get("trees", {})

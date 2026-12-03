@@ -297,7 +297,9 @@ func _wear_things(key: Vector2i, age: float, prev: float, falls: Array[Vector3i]
 	if placed == null:
 		return
 	var n := stages(THING_PACE, age, prev)
-	for e: Dictionary in placed.things.duplicate():
+	var lo := key * WorldData.CHUNK
+	# Only the things round the chunk (the index, a fresh list), not every thing (audit GAME-109).
+	for e: Dictionary in placed.near(lo, lo + Vector2i(WorldData.CHUNK - 1, WorldData.CHUNK - 1)):
 		var cell: Vector3i = e.cell
 		if WorldData.chunk_key(cell.x, cell.z) != key or not decays_thing(e):
 			continue
