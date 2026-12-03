@@ -60,6 +60,10 @@ var _found := {}
 var camp := Vector3.ZERO
 ## How many places of its biomes were tried for each plant (see _trip_to_biome).
 var _biome_trips := {}
+## How many times each grass cell was cut for a plant: one cut UNCUT_TRIES times keeps it
+## (out of the hands' reach: on a ledge, over water) and is not tried again.
+var _uncut := {}
+const UNCUT_TRIES := 4
 ## The recipes in the order they become possible, and the ones made.
 var order: Array = []
 ## The recipes of `order` this run sets out to make (see _part); what they need is made too.
@@ -509,7 +513,7 @@ func _obtain_more(id: String, n: int) -> bool:
 			return _fail("no way known to get %s" % Items.title(id))
 		tries += 1
 		if tries > 2000:
-			return _fail("%s does not come; the bag: %s" % [Items.title(id), inv.slots.map(func(x): return "%s×%d" % x if x != null else "")])
+			return _fail("%s does not come; the bag: %s" % [Items.title(id), inv.slots.map(func(x): return "%s×%d" % [x[0], x[1]] if x != null else "")])
 	return true
 
 
@@ -1182,7 +1186,7 @@ func _mow(id: String, plant: String) -> bool:
 				if y < 1 or _near_camp(x, z):
 					continue
 				var cell := Vector3i(x, y, z)
-				if not main.actions.can_mow(cell, hand):
+				if _uncut.get(cell, 0) >= UNCUT_TRIES or not main.actions.can_mow(cell, hand):
 					continue
 				if plant != "" and not main.actions.in_season(Grass.plants_on(w, x, y, z), cell).has(plant):
 					continue
@@ -1195,6 +1199,8 @@ func _mow(id: String, plant: String) -> bool:
 			if not main.controls.dig_at(best, Vector3i.UP):
 				return _fail("hands do not cut the grass at %s for %s" % [best, Items.title(id)])
 			await process_frame
+			# A cell cut again and again keeps its plant: out of reach, tried no more.
+			_uncut[best] = _uncut.get(best, 0) + 1
 			await _pick_up((Vector3(best) + Vector3(0.5, 1.0, 0.5)) * CELL, 3)
 			_found["grass " + id] = (Vector3(best) + Vector3(0.5, 1.0, 0.5)) * CELL
 			return true
