@@ -42,7 +42,7 @@ content/materials/
                            a bloom (ore with charcoal in the bloomery) and an ingot (bloom with charcoal in the forge)
   leather/                 "Leather": an item and a recipe: a hide with fat from "Animals" on the drying rack of "Tools"
   bone_glue/               "Bone glue": an item and a recipe: bones from "Animals" on a campfire, in a clay pot
-  finds/                   "Finds": an ammonite and a geode now and then in dug stone, amber in sand, clay and peat
+  finds/                   "Finds": fossils (an ammonite, a bone, a leaf's imprint) deep in dug stone, a geode, amber in sand, clay and peat
                            (patches of the materials' `finds`; never in a block a player put there); set down as curios.
                            Sources of dyes: chalk in stone, ochre in clay and sand, murex snails in sand, each only in
                            the biomes of its `found_in` (plateau, rocks, shore; red rocks, savanna, desert; tropical beach)
