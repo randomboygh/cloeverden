@@ -135,12 +135,15 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
 the crafting tab's recipe and by a finger (or the mouse) held still for `HotbarSlot.HOLD_MS` on a thing in the
 bag or a chest (`HotbarSlot.holds`/`held`; both through `Hud.open_book_at`, over the bag). It puts no shade
-of its own (`backdrop` none): a system window, the world behind blurs and darkens as behind the pause. Four joined tabs
+of its own (`backdrop` none): a system window, the world behind blurs and darkens as behind the pause. Five joined tabs
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
 `Knowledge.almost`: a dark silhouette, the missing thing a red «?» in its recipe), «Stations» (had, or named by a recipe shown),
-«Animals» (beasts, birds and insects, fish met: `Knowledge.creatures`, `creature_facts`) and «Plants» (trees,
-bushes, herbs seen or gathered: `Knowledge.plants`); the server notes them (`src/shared/game/notice.gd`: once a
+«Animals» (beasts, birds and insects, fish met: `Knowledge.creatures`, `creature_facts`) «Plants» (trees,
+bushes, herbs seen or gathered: `Knowledge.plants`) and «World» (short articles on how the world works: the
+`guide` records of the mods' data, `content/core/data/guide.yaml`, each open once the character lived through its
+event, `Knowledge.events`/`opens`; `Notice._events` notes them once a second: night, hunger, thirst, cold, wet
+clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, autumn, winter; "start" open at once); the server notes them (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
@@ -158,4 +161,4 @@ opening a card reads it, and closing the book reads everything:
 `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book
 was never opened in starts with nothing new. Tested in `save_test.gd` (`_every_window`, `_book_by_hold`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
-`ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`.
+`ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`.

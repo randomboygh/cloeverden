@@ -4,7 +4,10 @@ extends RefCounted
 ## running from them fled; the trees, bushes and herbs near their feet are seen. Looked at
 ## once every EVERY seconds, only around the players (a few hundred lookups a player), never
 ## over the map. What is done to them (killed, bitten, tamed, gathered) the actions and the
-## animals tell by their `met` and `bit` signals, which the session passes on here.
+## animals tell by their `met` and `bit` signals, which the session passes on here. The
+## events of their lives that open the book's articles (Knowledge.EVENTS: the first night,
+## hunger, thirst, cold, wet clothes, rain, snow, a wound, tiredness, a death, a campfire or a
+## station had, autumn, winter) are looked at in the same beat.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
@@ -12,6 +15,8 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Vitals := preload("res://src/shared/game/vitals.gd")
 
 const CELL := WorldData.CELL
 
@@ -19,6 +24,11 @@ const CELL := WorldData.CELL
 const EVERY := 1.0
 ## How near an animal is seen, in world units.
 const SEE := 10.0
+## The daylight under which it is night, the wetness of clothes that counts as wet, the share
+## of health under which one is hurt.
+const NIGHT := 0.25
+const WET := 0.5
+const HURT := 0.7
 ## How near a tree or a bush is seen, and a herb by the feet, in cells.
 const TREES_NEAR := 6
 const HERBS_NEAR := 2
@@ -40,6 +50,7 @@ func step(seconds: float, session) -> void:
 		var knows = session.workshops[i].knowledge
 		_animals(who, knows, session.wildlife)
 		_plants(who, knows, session.world)
+		_events(who, knows, session.clock)
 
 
 func _animals(who, knows, wildlife) -> void:
@@ -57,6 +68,36 @@ func _animals(who, knows, wildlife) -> void:
 		knows.note("creatures", a.kind, "seen")
 		if a.state == "flee" and a.cause == "person":
 			knows.note("creatures", a.kind, "fled")
+
+
+## The events of `who`'s life now (see the top), each noted once.
+func _events(who, knows, clock) -> void:
+	var v = who.vitals
+	var ev := {
+		"hungry": v.hunger and v.satiety < Vitals.HUNGRY,
+		"thirsty": v.thirst and v.water < Vitals.THIRSTY,
+		"cold": v.cold and v.warmth < Vitals.COLD,
+		"wet": v.wet >= WET,
+		"hurt": v.health < v.most * HURT,
+		"tired": v.fatigue and v.energy < Vitals.SLEEPY,
+		"death": who.deaths > 0,
+	}
+	if clock != null:
+		var weather: Dictionary = clock.WEATHERS[clock.weather]
+		ev["night"] = clock.daylight() < NIGHT
+		ev["rain"] = float(weather.get("rain", 0.0)) > 0.0
+		ev["snow"] = float(weather.get("snow", 0.0)) > 0.0
+		ev["autumn"] = clock.season == clock.AUTUMN
+		ev["winter"] = clock.season == clock.WINTER
+	for e: String in ev:
+		if ev[e] and not knows.events.has(e):
+			knows.note("events", e, "seen")
+	if not knows.events.has("campfire") or not knows.events.has("station"):
+		for id: String in knows.seen:
+			if Items.is_station(id):
+				knows.note("events", "station", "seen")
+			if Items.get_item(id).get("fire", false):
+				knows.note("events", "campfire", "seen")
 
 
 func _plants(who, knows, world) -> void:

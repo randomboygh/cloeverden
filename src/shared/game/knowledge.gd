@@ -17,6 +17,10 @@ const CREATURE_FACTS := ["seen", "killed", "bit", "fled", "tamed"]
 ## The ways a plant (a tree, a bush, a herb) is met: seen near, gathered (picked, cut,
 ## mown or felled).
 const PLANT_FACTS := ["seen", "gathered"]
+## The events of a character's life that open the book's articles on how the world works
+## (the `opens` of the `guide` records); "start" is open from the first day.
+const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
+	"death", "campfire", "station", "autumn", "winter"]
 ## The kinds of records the book calls plants.
 const PLANT_KINDS := ["trees", "bushes", "plants"]
 
@@ -32,8 +36,11 @@ var _known := {}
 ## Creature id -> {fact of CREATURE_FACTS -> true}; plant id -> {fact of PLANT_FACTS -> true}.
 var creatures := {}
 var plants := {}
+## The events lived through (EVENTS) -> true.
+var events := {}
 
-## Animal or plant `id` was met a new way: `kind` "creatures" or "plants", the fact.
+## Animal or plant `id` was met a new way: `kind` "creatures" or "plants", the fact; or
+## event `id` was lived through: `kind` "events", the fact "seen".
 signal noted(kind: String, id: String, fact: String)
 
 
@@ -98,6 +105,12 @@ func almost() -> Dictionary:
 ## Notes that the character met `id` (kind "creatures" or "plants") by `fact`; any fact
 ## also means it was seen. Whether that was new.
 func note(kind: String, id: String, fact: String) -> bool:
+	if kind == "events":
+		if events.has(id) or not id in EVENTS:
+			return false
+		events[id] = true
+		noted.emit(kind, id, fact)
+		return true
 	var of: Dictionary = creatures if kind == "creatures" else plants
 	var facts: Dictionary = of.get(id, {})
 	if facts.has(fact):
@@ -147,7 +160,12 @@ func to_dict() -> Dictionary:
 	var p := {}
 	for id: String in plants:
 		p[id] = plants[id].keys()
-	return {"seen": seen.keys(), "creatures": c, "plants": p}
+	return {"seen": seen.keys(), "creatures": c, "plants": p, "events": events.keys()}
+
+
+## Whether an article opened by event `opens` (a `guide` record's) is open.
+func opens(event: String) -> bool:
+	return event == "start" or events.has(event)
 
 
 ## Fills the knowledge from to_dict() data; unknown items are left out, and the
@@ -165,6 +183,12 @@ func from_dict(d: Dictionary) -> void:
 		return id != AiRules.HUMAN and AiRules.SPECIES.has(id))
 	plants = _facts_from(d.get("plants"), PLANT_FACTS, func(id: String) -> bool:
 		return not plant_record(id).is_empty())
+	events = {}
+	var lived: Variant = d.get("events")
+	if lived is Array:
+		for e: Variant in lived:
+			if e is String and e in EVENTS:
+				events[e] = true
 
 
 ## {id -> [facts]} of saved or sent data, `valid` ids and `facts` alone, as {id -> {fact -> true}}.

@@ -807,6 +807,18 @@ func _test_crafting() -> void:
 		"plants": {"plants:oak": ["eaten"]}})
 	_check(met_copy.creatures.is_empty() and met_copy.plants.is_empty(), "unknown animals, people and unknown ways are left out")
 	_check(Knowledge.new().creatures.is_empty(), "an old character knows no animals (decision 200)")
+	# The articles on how the world works (stage 3): opened by their events, kept.
+	var lived := Knowledge.new()
+	_check(lived.opens("start") and not lived.opens("night"), "only the first article is open from the start")
+	_check(lived.note("events", "night", "seen") and not lived.note("events", "night", "seen")
+		and not lived.note("events", "no_such_event", "seen"), "an event is noted once, an unknown one never")
+	var lived_copy := Knowledge.new()
+	lived_copy.from_dict(JSON.parse_string(JSON.stringify(lived.to_dict())))
+	_check(lived_copy.opens("night"), "the events lived through survive a save")
+	var guide := Content.records("guide")
+	_check(guide.size() >= 10 and guide.all(func(r: Dictionary) -> bool: return r.opens in Knowledge.EVENTS),
+		"the book's articles open on events the server notes")
+	_check(guide.any(func(r: Dictionary) -> bool: return r.opens == "start"), "one article is open from the start")
 	_check(Crafting.why_not(cord, inv, {}) == "" and Lang.t(Crafting.why_not(axe, inv, {})).begins_with("Needs a station"),
 		"by hand anywhere, at a station only near it")
 	_check(Lang.t(Crafting.why_not(planks, inv, {"tools:workbench": true})).begins_with("Needs a tool"), "planks need an axe in the bag")

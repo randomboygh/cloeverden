@@ -52,6 +52,8 @@ const LINKS := {
 	"starts.bag": "start", "starts.camp.item": "camp",
 	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.tree": "grows",
 	"items.era": "era",
+	# A book article only shows the thing's icon: no way of the graph.
+	"guide.item": "picture",
 }
 ## The links by which a record uses an item (see uses).
 const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]

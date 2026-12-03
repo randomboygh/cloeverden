@@ -41,7 +41,7 @@ const KINDS := [["items", "[editor_items]"], ["materials", "[editor_materials]"]
 	["recipes", "[editor_recipes]"], ["creatures", "[editor_creatures]"], ["trees", "[editor_trees]"],
 	["bushes", "[editor_bushes]"], ["plants", "[editor_plants]"], ["biomes", "[editor_biomes]"],
 	["skills", "[editor_skills]"], ["eras", "[editor_eras]"], ["starts", "[editor_starts]"], ["terrain", "[editor_terrain]"],
-	["sounds", "[editor_sounds]"]]
+	["sounds", "[editor_sounds]"], ["guide", "[editor_guide]"]]
 ## The most records listed at once: a search narrows the rest.
 const MOST_LISTED := 120
 ## The widest the window's list grows on a big screen (its height: Kit.window_tall).

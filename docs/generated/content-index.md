@@ -27,7 +27,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
-| `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 32 | ok |
+| `core:campfire` | Campfire | Stations |  | `core`; patches: `plants/dyes` | 1. Primitive tools | 2 / 33 | ok |
 | `core:rot` | Rot | Materials |  | `core` | 0. Survival without tools | 0 / 30 | warnings: 1 |
 | `core:grave` | Cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
 | `core:grave_stone_cross` | Stone cross | Decor | Stands where a dead player's sack used to lie. Come close to read who died here. | `core` | 0. Survival without tools | 0 / 0 | ok |
@@ -100,7 +100,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:log_wall` | Log wall | Blocks | Hewn logs for walls and floors. Placed as a block. | `materials/log_wall` | 1. Primitive tools | 1 / 2 | ok |
 | `materials:wattle` | Wattle | Blocks | Woven branches. A light wall until you have an axe. | `materials/wattle` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:snowman` | Snowman | Decor | Three balls of snow with twig arms, coal eyes and a carrot nose. It melts in the warmth and leaves its twigs, coal and carrot. | `plants/snowman` | 3. Pottery and early metalworking | 3 / 1 | ok |
-| `plants:apple` | Apple | Food |  | `plants/apple` | 0. Survival without tools | 1 / 2 | ok |
+| `plants:apple` | Apple | Food |  | `plants/apple` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:banana` | Banana | Food |  | `plants/banana` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:banana_bush` | Banana plant | Planting |  | `plants/banana` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:cherry` | Cherries | Food |  | `plants/cherry` | 0. Survival without tools | 1 / 1 | ok |
@@ -127,7 +127,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:trap` | Live trap | Stations | A cage of branches with a trigger door. Put a carrot or a turnip inside, and a hare will come into it by itself. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:live_rabbit` | Caught hare | Materials | A live hare from a live trap. Take it in hand and press the action to release it: it's already tame and will follow you. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 1 | ok |
-| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 98 | ok |
+| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 99 | ok |
 | `materials:cut_stone` | Cut stone | Blocks | Even stone blocks for strong walls and floors. | `materials/cut_stone` | 1. Primitive tools | 1 / 5 | ok |
 | `tools:big_chest` | Big chest | Furniture |  | `tools/big_chest` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:bloomery` | Bloomery | Stations |  | `tools/bloomery` | 5. Iron | 1 / 3 | ok |
@@ -866,6 +866,26 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:level_up` | New skill level |  |  | `sounds/ui` | 0 / 0 | ok |
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |
 | `tools:swish` | Swing |  |  | `tools/sword` | 0 / 0 | ok |
+
+## Knowledge book articles (`guide`, 15)
+
+| Id | Title | Category | Description | Bundle | Links out / in | Check |
+|---|---|---|---|---|---|---|
+| `core:book` | The knowledge book |  | The book keeps what your character has learned: things and their recipes, stations, animals and plants. New entries carry a dot. Articles about the world open as you meet it. | `core` | 0 / 0 | ok |
+| `core:night` | Night |  | At night it is dark and some beasts go hunting. A campfire or a torch gives light and keeps the animals off. When every player sleeps, the night passes faster. | `core` | 0 / 0 | ok |
+| `core:hunger` | Hunger |  | Fullness drops over time. A hungry body tires faster, and an empty stomach costs health. Eat berries, mushrooms, fish and meat. | `core` | 0 / 0 | ok |
+| `core:thirst` | Thirst |  | You need to drink more often than to eat, and still more often in the heat. Drink at a river or a lake, or carry water with you. | `core` | 0 / 0 | ok |
+| `core:cold` | Cold |  | At night, in winter and in wet clothes the body cools. Clothes keep the warmth in; a fire and a roof warm you. Freezing costs health. | `core` | 0 / 0 | ok |
+| `core:wet` | Wet clothes |  | Rain and water soak your clothes: wet ones keep less warmth and chill you themselves. They dry on their own, faster under a roof or by a fire. | `core` | 0 / 0 | ok |
+| `core:rain` | Rain |  | Rain soaks your clothes and falls on the fires under the open sky. Beds in the rain are watered by it. | `core` | 0 / 0 | ok |
+| `core:snow` | Snow |  | Snow falls only in winter. It lies on the ground, and hands can gather it. Still water freezes: cut a hole in the ice to fish through it. | `core` | 0 / 0 | ok |
+| `core:wounds` | Wounds |  | Wounds heal by themselves while you are fed, not thirsty and warm, twice as fast in sleep. A bandage heals at once. | `core` | 0 / 0 | ok |
+| `core:sleep` | Tiredness |  | Vigour runs out over the day, and a tired body works worse. Sleep brings it back. | `core` | 0 / 0 | ok |
+| `core:death` | Death and the sack |  | What you carried stays in a sack where you died. It lies for two days of the game, then it is gone. You come back at your bed; the recipes you learned stay with you. | `core` | 0 / 0 | ok |
+| `core:campfire` | The campfire |  | A campfire warms, gives light, keeps the animals off and cooks. It needs fuel: put branches and logs on it. Rain can put it out. | `core` | 1 / 0 | ok |
+| `core:stations` | Stations |  | At a station you make what hands alone cannot. Stand next to it to see its recipes in crafting. | `core` | 1 / 0 | ok |
+| `core:autumn` | Autumn |  | In autumn the fruit of the trees ripens and the days grow shorter. Store food: in winter there is little to gather. | `core` | 1 / 0 | ok |
+| `core:winter` | Winter |  | Winter is cold and its days are short. Herbs and berries do not grow, many birds fly south. Warm clothes and fire matter most. | `core` | 0 / 0 | ok |
 
 ## terrain (`terrain`, 1)
 

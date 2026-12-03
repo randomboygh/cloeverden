@@ -34,7 +34,7 @@ const SPLITS := [[2, "plants"], [3, "tools"], [4, "sounds"], [4, "music"], [5, "
 	[7, "materials"], [8, "biomes"]]
 ## The kinds of records a bundle may hold to join a world saved without it (`additive`):
 ## things to make and their sounds, nothing that changes the land or the numbers of its cells.
-const ADDITIVE := ["items", "recipes", "eras", "starts", "sounds", "skills"]
+const ADDITIVE := ["items", "recipes", "eras", "starts", "sounds", "skills", "guide"]
 ## The bundles that may join a world (`additive`) there were before world.json kept the
 ## bundles a world knew (`known`): a world saved before knew them all, the torch only
 ## from `content` 9 on.
