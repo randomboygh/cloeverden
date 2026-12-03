@@ -56,7 +56,12 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   show 4 whole rows (`InventoryWindow.ROWS`), fewer if the window does not fit, the rest scrolls — by a thin
   bar (`UiStyle.SCROLL_BAR`) and by a drag of a finger or mouse over the cells themselves (`drag_scroll.gd`;
   the cells are then chosen on release, `HotbarSlot.on_release`, and the drag chooses nothing); the crafting
-  recipes scroll the same way. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
+  recipes scroll the same way. A long list (one that scrolls) pulled down past its top and let go shows «Search»
+  over it (`kit/pull_search.gd`, `DragScroll.pulled`): on «Bag» the stacks of other names are dimmed as those of
+  other kinds (nothing moves, so dragging and sorting work as before), on «Craft» only the recipes whose names hold
+  the words stay, looked for through every kind (the user's pick, 2026-12-03), «Nothing found» in the cells' room
+  otherwise; the words are matched in the game's language. Left empty, the field hides when the keyboard goes; the
+  window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
   grid after a pale strip (the colour of the death screen's headings) with a schematic chest
   `UiStyle.icon("chest")` (`_chest_line`, insets `CHEST_GAP`); a bag or chest in a cell has an amber strip of

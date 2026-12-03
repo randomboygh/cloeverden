@@ -14,6 +14,8 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
+const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
@@ -339,12 +341,22 @@ func _lists_page() -> void:
 	var rows := Kit.column(4)
 	var inner := Kit.scroll(rows)
 	inner.custom_minimum_size = Vector2(0, 140)
+	# Pulled down past its top, it shows «Поиск» over it (PullSearch).
+	var drag: Node = null
+	for c in inner.get_children():
+		if c is DragScroll:
+			drag = c
+	var search := PullSearch.new(drag)
+	_list.add_child(search)
 	_list.add_child(inner)
 	for i in 20:
 		var label := Lang.f("[line_n3]", [i + 1])
 		var b := Kit.button(label, say.bind(label))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rows.add_child(b)
+	search.changed.connect(func() -> void:
+		for b: Button in rows.get_children():
+			b.visible = search.matches(b.text))
 	# The kit's rule (UiStyle.inset): with no scroll as much room on the right as on the left.
 	_caption("[a_short_list_that_does]")
 	var few := Kit.column(4)

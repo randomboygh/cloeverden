@@ -16,6 +16,8 @@ extends VBoxContainer
 ## Opened at a dye vat (an item with `washes`), the cells are the things of the bag that
 ## can be dyed, and the panel under them dyes the one chosen anew («Перекрасить» with the
 ## dye picked in its «Краситель» row) or washes its dye out («Отмыть», with ash).
+## The cells pulled down past their top show «Поиск» over them (PullSearch): words there
+## keep only the recipes whose names hold them, of every kind.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
