@@ -131,6 +131,16 @@ static func graves() -> Array[String]:
 	return out
 
 
+## The ids of the items a storm washes up on the shore (`washes_up`, Storms), in load
+## order; empty for none.
+static func washed_up() -> Array[String]:
+	var out: Array[String] = []
+	for id in IDS:
+		if float(BY_ID[id].get("washes_up", 0.0)) > 0.0:
+			out.append(id)
+	return out
+
+
 ## The id of the first item used as a `tool` of `kind` (an axe, a pickaxe), "" for none.
 static func with_tool(kind: String) -> String:
 	return _first("tool", kind)

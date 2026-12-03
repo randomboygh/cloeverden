@@ -81,10 +81,11 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"recipe": "made by", "also": "a by-product of", "spawns": "grown by", "lives": "living in", "is": "being", "place": "set down from",
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from",
-	"empty": "emptied from", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of"}
+	"empty": "emptied from", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
+	"wash": "washed up by a storm on"}
 
 ## Every way a thing comes about: {"to": key, "via": how ("world", "start", "special", an
-## action of Content.ACTIONS, "craft" for a recipe made, "recipe" for its product, "also"
+## action of Content.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
 ## for a by-product, "spawns", "lives", "is" for a tool of a kind, "serves" for a station
 ## another stands in for),
 ## "from": the key it comes from or "", "needs": the keys it takes besides (a recipe's
@@ -160,6 +161,9 @@ func _make_ways() -> void:
 		var item := Items.get_item(id)
 		if item.source == "special":
 			_way("items/" + id, "special")
+		# A storm washes it up on the sea's sand (Storms.wash_up).
+		if float(item.get("washes_up", 0.0)) > 0.0 and Mat.BEACH >= 0:
+			_way("items/" + id, "wash", "materials/" + Mat.IDS[Mat.BEACH])
 		if item.prop != "none":
 			_way("placed/" + id, "place", "items/" + id, ["tool/" + item.place_tool] if item.place_tool != "none" else [])
 			records["placed/" + id] = item

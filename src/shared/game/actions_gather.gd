@@ -364,7 +364,8 @@ static func _grave(d: Array) -> Dictionary:
 ## world holds (one forgotten keeps its sack until it is made again); the maps of
 ## `players` no longer mark them. Returns where each lay and who died there, [[position
 ## (world units), Character.grave_of or {}]…]: a cross stands there (Session, Placed.put_grave).
-## The bodies of beasts left by hunters with such a day (Wildlife._leave_body) rot away then too.
+## The bodies of beasts left by hunters with such a day (Wildlife._leave_body) rot away then too,
+## and the sea takes back what a storm washed up (wash_up).
 func expire_sacks(now: float, players: Array) -> Array:
 	var out := []
 	for key: Vector2i in world.drops.keys():
@@ -378,8 +379,9 @@ func expire_sacks(now: float, players: Array) -> Array:
 					_forget_sack(who, d[1])
 				out.append([d[1], _grave(d)])
 				gone = true
-			elif is_body(d) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
-				# A hunter's kill rotted away (Wildlife.ROT_DAYS).
+			elif (is_body(d) or washed(d)) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
+				# A hunter's kill rotted away (Wildlife.ROT_DAYS), or the sea took back what a
+				# storm washed up (wash_up).
 				world.take_drop(key, i)
 				gone = true
 		if gone:
@@ -674,6 +676,30 @@ func drop_fruit(col: Vector2i, at: Vector3, angle: float) -> bool:
 	world.heap_drop(s.fruit, at, 1, angle)
 	drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 	return true
+
+
+## The sea washes thing `id` up at `at` (world units, on the shore's sand; Storms.wash_up):
+## it lies there its `washed_days` (expire_sacks takes it then), unless chunk's shore holds
+## `most` such things already. True if it came.
+func wash_up(id: String, at: Vector3, angle: float, most: int) -> bool:
+	var key := WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL))
+	var lying := 0
+	for d: Array in world.drops.get(key, []):
+		if washed(d):
+			lying += 1
+	if lying >= most:
+		return false
+	var until: float = clock.now() + float(Items.get_item(id).get("washed_days", 3.0))
+	if world.add_drop(id, at, angle, 1, until).is_empty():
+		return false
+	drops_changed.emit(key)
+	return true
+
+
+## Whether thing `d` lying on the ground (WorldData.drops) is one the sea washed up and
+## takes back in its time (wash_up): an item with the day it is gone.
+static func washed(d: Array) -> bool:
+	return d.size() > 4 and d[0] != Items.SACK and not is_body(d) and (d[4] is float or d[4] is int)
 
 
 ## Whether the tree with its trunk in `col` still has its crown (a felled one leaves a

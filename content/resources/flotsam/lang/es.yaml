@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/flotsam/bundle.yaml
+"[resources.flotsam.bundle]": "Restos del mar"
+
+# content/resources/flotsam/data/guide.yaml
+"[resources.guide.storm]": "Tormentas"
+"[resources.guide.storm.about]": "Un viento fuerte rompe ramas de los árboles y de vez en cuando tumba uno viejo: tras una tormenta el bosque queda lleno de leña. En el mar arroja cosas a la playa de arena: madera de deriva, algas, conchas y, a veces, un trozo de ámbar. Baja a la playa mientras estén allí: en pocos días el mar se las lleva."
+
+# content/resources/flotsam/data/items.yaml
+"[resources.items.driftwood]": "Madera de deriva"
+"[resources.items.driftwood.about]": "Una rama que el mar trajo a la orilla, blanqueada por la sal y el sol. Seca: arde más que una rama, y con el hacha sale una tabla."
+"[resources.items.seaweed]": "Algas"
+"[resources.items.seaweed.about]": "Una maraña mojada que arrojó la tormenta. Salada, pero comestible; se estropea pronto, secada en el secadero se conserva."
+"[resources.items.dried_seaweed]": "Algas secas"
+"[resources.items.dried_seaweed.about]": "Láminas oscuras y crujientes secadas en el secadero. Se conservan mucho y llenan más que frescas."
+
+# content/resources/flotsam/data/recipes.yaml
+"[resources.recipes.planks_from_driftwood]": "Tabla de madera de deriva"
+"[resources.recipes.dried_seaweed]": "Algas secas"

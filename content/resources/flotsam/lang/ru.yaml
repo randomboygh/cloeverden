@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/flotsam/bundle.yaml
+"[resources.flotsam.bundle]": "Дары моря"
+
+# content/resources/flotsam/data/guide.yaml
+"[resources.guide.storm]": "Шторм"
+"[resources.guide.storm.about]": "Сильный ветер ломает ветки и порой валит старые деревья: после шторма в лесу лежит хворост. А на море шторм выбрасывает на песчаный берег всякое добро: плавник, водоросли, ракушки, изредка кусочек янтаря. Сходи на пляж, пока оно лежит: через несколько дней море заберёт его обратно."
+
+# content/resources/flotsam/data/items.yaml
+"[resources.items.driftwood]": "Плавник"
+"[resources.items.driftwood.about]": "Ветка, которую море вынесло на берег, выбеленная солью и солнцем. Сухая: горит дольше ветки, а топором из неё выходит доска."
+"[resources.items.seaweed]": "Водоросли"
+"[resources.items.seaweed.about]": "Мокрый клубок, выброшенный штормом. Солёные, но съедобные; быстро портятся, а высушенные на сушилке хранятся долго."
+"[resources.items.dried_seaweed]": "Сушёные водоросли"
+"[resources.items.dried_seaweed.about]": "Хрустящие тёмные листы, высушенные на сушилке. Хранятся долго и сытнее свежих."
+
+# content/resources/flotsam/data/recipes.yaml
+"[resources.recipes.planks_from_driftwood]": "Доска из плавника"
+"[resources.recipes.dried_seaweed]": "Сушёные водоросли"

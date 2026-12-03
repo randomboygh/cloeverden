@@ -82,7 +82,7 @@ var raw := {}
 var lucky := {}
 ## What the world gives in a way this run does not play out, with how (`_raw`): the ash a
 ## fire leaves when it burns down, the root dug up under a plant (tests/unit/actions_test.gd
-## plays both); given when needed.
+## plays both), what a storm washes up (clock_test); given when needed.
 var given := {}
 ## The empty vessel of each filled one (see _vessel_of).
 var vessels := {}
@@ -224,6 +224,9 @@ func _raw() -> Dictionary:
 	for it: String in Items.IDS:
 		for id in Items.get_item(it).get("ashes", {}):
 			given[Items.get_item(id).get("id", id)] = "left by a burnt-down %s" % Items.title(it)
+	# A storm washes it up on the sea's shore (clock_test plays it, Storms.wash_up).
+	for id: String in Items.washed_up():
+		given[id] = "washed up by a storm"
 	for s: Dictionary in Trees.SPECIES:
 		for id in [s.seed, s.log, s.twig]:
 			if id != "":

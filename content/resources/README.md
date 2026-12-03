@@ -18,6 +18,9 @@ content/resources/
   soil/                 "Soil": earth (placed as core's soil cell), sand (role: beach) and clay (role: bank)
                         with textures, a bed — earth dug with a hoe (role: bed), and a wet bed (role: bed_wet)
   fiber/                "Fiber"
+  flotsam/              "Flotsam": what a storm washes up on the sea's sandy shore (`washes_up`, Storms.wash_up):
+                        driftwood (fuel; a plank at the workbench with an axe) and seaweed (food; dried on the rack),
+                        the knowledge book's article on storms
   snow/                 "Snow": snow lying all year round (role: snow), the ground of the ice waste and glaciers, and ice
                         (role: ice) of the glacier walls, with textures; snow is dug with a shovel, ice is split with a pickaxe
   peat/                 "Peat": the brown ground of peat bogs (role: peat) with a texture; dug with a shovel, peat

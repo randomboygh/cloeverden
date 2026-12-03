@@ -7,7 +7,7 @@ extends RefCounted
 ## animals tell by their `met` and `bit` signals, which the session passes on here. The
 ## events of their lives that open the book's articles (Knowledge.EVENTS: the first night,
 ## hunger, thirst, cold, wet clothes, rain, snow, a wound, tiredness, a death, a campfire or a
-## station had, autumn, winter, a fossil had) are looked at in the same beat.
+## station had, autumn, winter, a fossil had, a storm) are looked at in the same beat.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
@@ -29,6 +29,8 @@ const SEE := 10.0
 const NIGHT := 0.25
 const WET := 0.5
 const HURT := 0.7
+## A wind this strong (Clock.storm_wind: a thunderstorm, a blizzard) is a storm.
+const STORM := 1.5
 ## How near a tree or a bush is seen, and a herb by the feet, in cells.
 const TREES_NEAR := 6
 const HERBS_NEAR := 2
@@ -89,6 +91,7 @@ func _events(who, knows, clock) -> void:
 		ev["snow"] = float(weather.get("snow", 0.0)) > 0.0
 		ev["autumn"] = clock.season == clock.AUTUMN
 		ev["winter"] = clock.season == clock.WINTER
+		ev["storm"] = clock.storm_wind >= STORM
 	for e: String in ev:
 		if ev[e] and not knows.events.has(e):
 			knows.note("events", e, "seen")

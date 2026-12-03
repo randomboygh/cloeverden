@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/flotsam/bundle.yaml
+"[resources.flotsam.bundle]": "Dary morza"
+
+# content/resources/flotsam/data/guide.yaml
+"[resources.guide.storm]": "Sztormy"
+"[resources.guide.storm.about]": "Silny wiatr łamie gałęzie i czasem przewraca stare drzewo: po sztormie w lesie leży chrust. Na morzu wyrzuca na piaszczysty brzeg różne dobra: drewno wyrzucone przez morze, wodorosty, muszle, czasem kawałek bursztynu. Zejdź na plażę, póki tam leżą: po kilku dniach morze je zabierze."
+
+# content/resources/flotsam/data/items.yaml
+"[resources.items.driftwood]": "Drewno z morza"
+"[resources.items.driftwood.about]": "Konar wyrzucony przez morze, wybielony solą i słońcem. Suchy: pali się dłużej niż gałąź, a siekierą da się z niego wyciąć deskę."
+"[resources.items.seaweed]": "Wodorosty"
+"[resources.items.seaweed.about]": "Mokry kłąb wyrzucony przez sztorm. Słone, ale jadalne; szybko się psują, wysuszone na suszarni długo się trzymają."
+"[resources.items.dried_seaweed]": "Suszone wodorosty"
+"[resources.items.dried_seaweed.about]": "Chrupiące ciemne płaty wysuszone na suszarni. Długo się trzymają i sycą bardziej niż świeże."
+
+# content/resources/flotsam/data/recipes.yaml
+"[resources.recipes.planks_from_driftwood]": "Deska z drewna z morza"
+"[resources.recipes.dried_seaweed]": "Suszone wodorosty"

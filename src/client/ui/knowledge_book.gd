@@ -799,6 +799,8 @@ func _item_card(id: String) -> void:
 	if deep > 0:
 		var metres := deep * WorldData.CELL
 		_note(Lang.f("[only_deep_underground_s_m]", [str(int(metres)) if is_equal_approx(metres, roundf(metres)) else str(metres)]))
+	if float(Items.get_item(id).get("washes_up", 0.0)) > 0.0:
+		_note(Lang.t("[washed_up_by_storms]"))
 	# How it is made: each recipe whole (the known first), then what they take.
 	var makes := _recipes_of(id)
 	if not makes.is_empty():

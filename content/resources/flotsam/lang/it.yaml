@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/flotsam/bundle.yaml
+"[resources.flotsam.bundle]": "Relitti del mare"
+
+# content/resources/flotsam/data/guide.yaml
+"[resources.guide.storm]": "Tempeste"
+"[resources.guide.storm.about]": "Un vento forte spezza i rami degli alberi e ogni tanto ne abbatte uno vecchio: dopo una tempesta nel bosco c'è legna a terra. Sul mare porta cose sulla spiaggia sabbiosa: legni levigati, alghe, conchiglie, a volte un pezzo d'ambra. Scendi alla spiaggia finché ci sono: in pochi giorni il mare se li riprende."
+
+# content/resources/flotsam/data/items.yaml
+"[resources.items.driftwood]": "Legno di mare"
+"[resources.items.driftwood.about]": "Un ramo portato a riva dal mare, sbiancato dal sale e dal sole. Secco: brucia più a lungo di un ramo, e con l'ascia se ne ricava un'asse."
+"[resources.items.seaweed]": "Alghe"
+"[resources.items.seaweed.about]": "Un groviglio bagnato gettato dalla tempesta. Salato ma commestibile; si guasta presto, seccato sull'essiccatoio si conserva."
+"[resources.items.dried_seaweed]": "Alghe secche"
+"[resources.items.dried_seaweed.about]": "Fogli scuri e croccanti seccati sull'essiccatoio. Si conservano a lungo e saziano più di quelle fresche."
+
+# content/resources/flotsam/data/recipes.yaml
+"[resources.recipes.planks_from_driftwood]": "Asse di legno di mare"
+"[resources.recipes.dried_seaweed]": "Alghe secche"

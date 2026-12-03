@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/flotsam/bundle.yaml
+"[resources.flotsam.bundle]": "Flotsam"
+
+# content/resources/flotsam/data/guide.yaml
+"[resources.guide.storm]": "Storms"
+"[resources.guide.storm.about]": "A strong wind breaks branches off the trees and now and then fells an old one: after a storm the forest has firewood lying about. On the sea it washes things up on the sandy shore: driftwood, seaweed, shells, now and then a piece of amber. Go down to the beach while they lie there: in a few days the sea takes them back."
+
+# content/resources/flotsam/data/items.yaml
+"[resources.items.driftwood]": "Driftwood"
+"[resources.items.driftwood.about]": "A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it."
+"[resources.items.seaweed]": "Seaweed"
+"[resources.items.seaweed.about]": "A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps."
+"[resources.items.dried_seaweed]": "Dried seaweed"
+"[resources.items.dried_seaweed.about]": "Crisp dark sheets dried on the rack. They keep long and fill more than fresh."
+
+# content/resources/flotsam/data/recipes.yaml
+"[resources.recipes.planks_from_driftwood]": "Plank of driftwood"
+"[resources.recipes.dried_seaweed]": "Dried seaweed"

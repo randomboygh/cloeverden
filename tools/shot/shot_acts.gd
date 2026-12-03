@@ -197,6 +197,16 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			var h: float = w.ground_height(at.x / CELL, at.z / CELL)
 			w.add_drop(shot.drops[i], Vector3(at.x, h * CELL if h >= 0.0 else at.y, at.z), i * 0.7)
 			main.props.show_drops(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
+	if shot.has("wash_up"):
+		# The sea's shore after a storm (Storms.wash_up): `wash_up` days of a full wind on the
+		# chunks around the player, the things lying there not picked up.
+		main.settings.set_value("pickup", 3)
+		var c: Vector2i = WorldData.chunk_key(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				main.session.storms.wash_up(c + Vector2i(dx, dz), float(shot.wash_up))
+		for i in 5:
+			await process_frame
 	if shot.has("keys"):
 		# Holds the keys while the shot is taken, so the walk animation shows.
 		if not shot.has("ride"):

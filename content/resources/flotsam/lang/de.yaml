@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/flotsam/bundle.yaml
+"[resources.flotsam.bundle]": "Strandgut"
+
+# content/resources/flotsam/data/guide.yaml
+"[resources.guide.storm]": "Stürme"
+"[resources.guide.storm.about]": "Ein starker Wind bricht Äste von den Bäumen und fällt ab und zu einen alten: nach einem Sturm liegt im Wald Brennholz herum. Am Meer spült er Dinge an den Sandstrand: Treibholz, Seetang, Muscheln, ab und zu ein Stück Bernstein. Geh an den Strand, solange sie dort liegen: nach ein paar Tagen holt das Meer sie zurück."
+
+# content/resources/flotsam/data/items.yaml
+"[resources.items.driftwood]": "Treibholz"
+"[resources.items.driftwood.about]": "Ein Ast, den das Meer an Land trug, grau gebleicht von Salz und Sonne. Trocken: brennt länger als ein Zweig, und mit der Axt wird ein Brett daraus."
+"[resources.items.seaweed]": "Seetang"
+"[resources.items.seaweed.about]": "Ein nasses Gewirr, das der Sturm ausgeworfen hat. Salzig, aber essbar; verdirbt schnell, auf dem Trockengestell getrocknet hält es sich."
+"[resources.items.dried_seaweed]": "Getrockneter Seetang"
+"[resources.items.dried_seaweed.about]": "Knusprige dunkle Blätter, auf dem Gestell getrocknet. Halten lange und sättigen mehr als frische."
+
+# content/resources/flotsam/data/recipes.yaml
+"[resources.recipes.planks_from_driftwood]": "Brett aus Treibholz"
+"[resources.recipes.dried_seaweed]": "Getrockneter Seetang"

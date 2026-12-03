@@ -4,7 +4,8 @@
 # (prop, furniture: on the floor, a table, a shelf). Fields as for the core's items (content/core/data/items.yaml).
 # Fossils (an ammonite, a bone, a leaf's imprint): only in stone at least `found_below` levels deep (under the sea's
 # level, or under the ground the world grew above: a gallery into a hill, a cave); the first one had opens the
-# knowledge book's article on fossils (`fossil`, data/guide.yaml).
+# knowledge book's article on fossils (`fossil`, data/guide.yaml). A storm washes seashells and now and then amber up on
+# the sea's sandy shore too (`washes_up`, `washed_days`; the "Flotsam" bundle of "Resources").
 - id: ammonite
   title: "[materials.items.ammonite]"
   description: "[materials.items.ammonite.about]"
@@ -56,12 +57,17 @@
   icon: amber
   prop: amber
   furniture: true
+  washes_up: 0.015
+  washed_days: 6
 - id: seashell
   title: "[materials.items.seashell]"
   description: "[materials.items.seashell.about]"
   weight: 0.02
   stack: 30
+  model: seashell
   icon: seashell
+  washes_up: 0.2
+  washed_days: 4
 - id: feather
   title: "[materials.items.feather]"
   description: "[materials.items.feather.about]"
