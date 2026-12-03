@@ -2001,6 +2001,8 @@
 "[field.items.washes_up.about]": "Die Chance, dass ein sandiges Uferfeld am Meer an einem Tag vollen Sturms eins bekommt"
 "[field.items.washed_days]": "Liegt am Strand"
 "[field.items.washed_days.about]": "Wie viele Spieltage ein angespültes liegt, bevor das Meer es zurückholt"
+"[field.items.lies_days]": "Liegt gefallen"
+"[field.items.lies_days.about]": "Wie viele Spieltage liegt, was die Natur fallen lässt (ein Ast vom Sturm, gefallenes Obst, abgeschlagene Beeren), bevor es vergeht"
 "[field.items.washes]": "Wäscht mit"
 "[field.items.washes.about]": "Eine Färbeküpe: Dinge werden daran neu gefärbt, und dies wäscht einen Farbstoff aus"
 "[field.items.ashes]": "Asche"

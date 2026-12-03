@@ -117,13 +117,21 @@ func _test_session() -> void:
 	_check(absf((fed - b.vitals.satiety) - long_frame * Session.CATCH_UP / 0.5) < 1e-6,
 		"a pause of 30 s counts as CATCH_UP")
 	# The spring reset is the session's: the server's clock turning to spring clears what
-	# was picked; a clock restored in spring (from_dict) does not.
+	# was picked, a few chunks a step (audit SIM-104); a clock restored in spring (from_dict)
+	# does not.
 	var bush := Vector3i(30, 6, 30)
+	w.add_bush(bush, 0)
+	w.add_tree(30, 30, 0)
 	w.bush_picked[bush] = 1
 	w.tree_fruits[Vector2i(30, 30)] = 3
+	var springs := clock.springs
 	clock.season = Clock.WINTER
 	clock.next_season()
-	_check(clock.season == Clock.SPRING and not w.bush_picked.has(bush), "spring on the session's clock clears the picked bushes")
+	_check(clock.springs == springs + 1 and w.spring == clock.springs and w.bush_picked.has(bush),
+		"spring is counted by the clock and the world, and nothing is cleared in that frame")
+	for i in ceili(w.chunks.size() / float(WorldActions.SPRING_CHUNKS)):
+		s.step_things(0.1)
+	_check(clock.season == Clock.SPRING and not w.bush_picked.has(bush), "the session's steps then clear the picked bushes")
 	_check(not w.tree_fruits.has(Vector2i(30, 30)), "and the fruit picked off trees")
 	w.bush_picked[bush] = 1
 	clock.from_dict(clock.to_dict())

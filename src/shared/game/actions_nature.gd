@@ -2,7 +2,8 @@ extends "res://src/shared/game/actions_farm.gd"
 ## Nature on its own (plan/backlog.md; decision 178, answers 1В and 2Б): day by day in the
 ## warm seasons (not in winter) each chunk the server holds grows back and spreads a
 ## little, the same on claimed land as anywhere. Bare natural ground beside grass grows
-## over (where its biome lays grass); a bush now and then puts a new one of its kind
+## over (where its biome lays grass, in a chunk the players changed: the generator's own
+## bare ground stays bare, _bared); a bush now and then puts a new one of its kind
 ## beside it; a grown tree's seed now and then takes root on open ground near it, a
 ## sapling (ActionsFarm) that grows into the same species. So a felled wood comes back
 ## from the trees left at its edge, a dug-out bush from its neighbours. The chances are
@@ -105,7 +106,7 @@ func regrow_row(key: Vector2i, row: int, share := 1.0) -> void:
 			continue
 		var cell := Vector3i(x, y, z)
 		var m: int = world.get_cell(x, y, z)
-		if m == Mat.DIRT and world.is_natural(x, y, z) and _grass_biome(x, z) and _grass_beside(cell) \
+		if m == Mat.DIRT and world.is_natural(x, y, z) and _bared(x, z) and _grass_biome(x, z) and _grass_beside(cell) \
 				and rng.randf() < _grass_chance(world.biome_at(x, z), share, grass_back):
 			world.set_turf(cell, null)
 			world.set_material(x, y, z, Mat.GRASS)
@@ -137,8 +138,17 @@ func regrow_row(key: Vector2i, row: int, share := 1.0) -> void:
 		looks_changed.emit(k)
 
 
+## Whether bare ground in column x, z may green over: its chunk is one the players changed.
+## The bare ground of a chunk nobody touched is the land's own, laid bare by the generator,
+## and greening it would keep the chunk for good (audit DATA-102).
+func _bared(x: int, z: int) -> bool:
+	var c = world.chunk_at(x, z)
+	return c != null and c.edited
+
+
 ## The wind carries seeds `reach` cells at most along `dir` (x, z) onto the ground on top
-## of column x, z (Storms): bare natural dirt (where its biome lays grass) with grass
+## of column x, z (Storms): bare natural dirt (where its biome lays grass, in a chunk the
+## players changed: _bared) with grass
 ## upwind grows over, and grass cut short (turf "") with a clump of flowers upwind (Grass.
 ## flower_clump) gets a flower. True if anything grew.
 func blow_seeds(x: int, z: int, dir: Vector2, reach: int) -> bool:
@@ -148,7 +158,7 @@ func blow_seeds(x: int, z: int, dir: Vector2, reach: int) -> bool:
 	var cell := Vector3i(x, y, z)
 	var m: int = world.get_cell(x, y, z)
 	if m == Mat.DIRT:
-		if not world.is_natural(x, y, z) or not _grass_biome(x, z) or not _upwind(cell, dir, reach, false):
+		if not world.is_natural(x, y, z) or not _bared(x, z) or not _grass_biome(x, z) or not _upwind(cell, dir, reach, false):
 			return false
 		world.set_turf(cell, null)
 		world.set_material(x, y, z, Mat.GRASS)

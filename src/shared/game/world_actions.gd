@@ -26,6 +26,10 @@ const Plans := preload("res://src/shared/game/plans.gd")
 
 ## The blueprint's ghost cells (Plans): the action button with a block builds them.
 var plans
+## Chunks a step the spring's reset clears at most (step_spring), and the chunks still to
+## look at since the spring began.
+const SPRING_CHUNKS := 8
+var _spring_keys: Array = []
 
 
 ## The action button: works in front of `who` with the hand in use (placing nothing higher
@@ -559,28 +563,28 @@ static func _tree_seed(id: String) -> bool:
 
 
 ## A new season: in spring the bushes and trees have their berries, branches and
-## seeds again, and grass cut short grows tall.
+## seeds again, and grass cut short grows tall. The world counts the spring (WorldData.
+## spring, from the clock's springs) and each chunk held is cleared a few a step after
+## (step_spring); a chunk away is cleared when it comes back (WorldData.unpack_chunk, put_light),
+## so nothing map-sized runs in one frame and no saved chunk keeps last year (audit
+## DATA-101, SIM-104).
 func on_season(season: int) -> void:
 	if season != SPRING:
 		return
-	var keys := {}
-	for cell: Vector3i in world.bush_picked:
-		keys[WorldData.chunk_key(cell.x, cell.z)] = true
-	for cell: Vector3i in world.bush_picked.keys() + world.bush_twigs.keys():
-		world.note_bush(cell)
-	for col: Vector2i in world.tree_twigs.keys() + world.tree_seeds.keys() + world.tree_fruits.keys():
-		world.note_edit(col.x, col.y)
-	world.bush_picked.clear()
-	world.bush_twigs.clear()
-	world.tree_twigs.clear()
-	world.tree_seeds.clear()
-	world.tree_fruits.clear()
-	# Grass cut short grows tall again; what was sown stays.
-	for key: Vector2i in world.turf.keys():
-		var cells: Dictionary = world.turf[key]
-		for cell: Vector3i in cells.keys():
-			if cells[cell] == "":
-				world.set_turf(cell, null)
-				keys[key] = true
-	for key in keys:
+	world.spring = clock.springs if clock is Object else world.spring + 1
+	_spring_keys = world.chunks.keys()
+
+
+## Clears up to SPRING_CHUNKS chunks held that are behind the spring (WorldData.
+## spring_reset), telling the players of each that changed.
+func step_spring() -> void:
+	var n := SPRING_CHUNKS
+	while n > 0 and not _spring_keys.is_empty():
+		var key: Vector2i = _spring_keys.pop_back()
+		n -= 1
+		var c = world.chunks.get(key)
+		if c == null or not world.spring_reset(key):
+			continue
+		if c.edited:
+			world.unsaved[key] = true
 		looks_changed.emit(key)

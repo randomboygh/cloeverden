@@ -970,6 +970,8 @@
 "[field.items.washes_up.about]": "The chance a sandy sea shore column gets one in a day of full storm"
 "[field.items.washed_days]": "Lies on the shore"
 "[field.items.washed_days.about]": "How many game days a washed-up one lies before the sea takes it back"
+"[field.items.lies_days]": "Lies fallen"
+"[field.items.lies_days.about]": "How many game days what nature drops of it (a storm's branch, fallen fruit, berries knocked off) lies before it is gone"
 "[field.items.washes]": "Washes with"
 "[field.items.washes.about]": "A dye vat: things are dyed anew at it, and this washes a dye out"
 "[field.items.ashes]": "Ashes"

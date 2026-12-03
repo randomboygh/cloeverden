@@ -863,6 +863,8 @@ var props: Array
 var seed_value: int
 var store
 var old_meta: Dictionary
+## A chunk far away whose light marks (a branch lying its time) wait in nature's layer.
+const FAR_LIGHT := Vector2i(40, 40)
 var gen
 var seen: Vector2i
 var unseen: Vector2i
@@ -953,6 +955,9 @@ func _run_pit() -> void:
 
 
 func _run_save() -> void:
+	# Nature's light layer (audit DATA-102): a far chunk's branch lying its time is saved in world.json.
+	var lies: Vector3 = (Vector3(FAR_LIGHT.x * WorldData.CHUNK, 10, FAR_LIGHT.y * WorldData.CHUNK) + Vector3(3.5, 0.0, 3.5)) * WorldData.CELL
+	main.world.nature[FAR_LIGHT] = {"drops": [["core:stick", lies, 0.5, 2, main.session.clock.now() + 10.0]]}
 	# A save while playing goes a few chunks a frame.
 	main.save._clock = main.save.INTERVAL
 	frames = 0
@@ -1024,6 +1029,9 @@ func _run_server_store() -> void:
 	_check(kept.has("sky") and hosted.keys().all(func(k: String) -> bool: return str(kept.get(k)) == str(JSON.parse_string(JSON.stringify(hosted[k])))),
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
+	var light: Array = main.world.nature.get(FAR_LIGHT, {}).get("drops", [])
+	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
+		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
 	_check(absf(main.host.player.vitals.satiety - 42.0) < 1.0, "the character's satiety comes back")
 	_check(main.markers.list.size() == 1 and main.markers.list[0].cell == Vector2i(120, -40) and main.markers.list[0].color == 4,
 		"the markers come back")

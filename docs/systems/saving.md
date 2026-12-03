@@ -9,7 +9,8 @@ convert the saves of old versions.
 **Files**
 - `src/shared/world/world_store.gd` — the world's files under `user://saves` (in a browser — IndexedDB): a
   folder per world (`world_dir(seed, options)`), `world.json` (the seed, settings, mods, levels, the clock,
-  things, plots `territory`, blueprints `plans`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
+  things, plots `territory`, blueprints `plans`, nature's light layer `nature` — what lies its time and what was
+  gathered this spring on the chunks nobody changed, `WorldData.lights_to_list`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
   `players/<name>.json` (the place and the modules' parts), `chunks/<cx>_<cz>.bin` (a changed chunk:
   `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map), `current.json` (which world
   to start from), `world.json.bak` (the `world.json` before the last save). A file is written beside and moved

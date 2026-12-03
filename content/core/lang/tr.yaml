@@ -2001,6 +2001,8 @@
 "[field.items.washes_up.about]": "Kumlu deniz kıyısındaki bir hücrenin tam fırtınalı bir günde bir tane alma şansı"
 "[field.items.washed_days]": "Kıyıda kalır"
 "[field.items.washed_days.about]": "Deniz geri almadan önce kaç oyun günü kıyıda kalır"
+"[field.items.lies_days]": "Düşmüş kalır"
+"[field.items.lies_days.about]": "Doğanın düşürdüğü (fırtınanın kırdığı dal, düşen meyve, dökülen yemişler) kaybolmadan önce kaç oyun günü yerde kalır"
 "[field.items.washes]": "Şununla yıkanır"
 "[field.items.washes.about]": "Bir boya fıçısı: eşyalar onda yeniden boyanır, bu da boyayı yıkar"
 "[field.items.ashes]": "Küller"

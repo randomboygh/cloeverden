@@ -134,7 +134,7 @@ func step_around(delta: float, around: Array) -> void:
 			_blow_down(col, dir)
 	for cell: Vector3i in world.bushes_in(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT):
 		if rng.randf() < BERRY_RATE * days:
-			actions.blow_berries(cell)
+			actions.blow_berries(cell, true)
 
 
 ## Seeds blown over chunk `key` for `days` of a full wind: as many tries at random columns

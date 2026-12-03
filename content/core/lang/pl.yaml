@@ -2001,6 +2001,8 @@
 "[field.items.washes_up.about]": "Szansa, że pole piaszczystego brzegu morza dostanie jeden w dzień pełnego sztormu"
 "[field.items.washed_days]": "Leży na brzegu"
 "[field.items.washed_days.about]": "Ile dni gry leży, zanim morze je zabierze"
+"[field.items.lies_days]": "Leży opadłe"
+"[field.items.lies_days.about]": "Ile dni gry leży to, co zrzuciła natura (gałąź po burzy, opadły owoc, strącone jagody), zanim zniknie"
 "[field.items.washes]": "Zmywa się za pomocą"
 "[field.items.washes.about]": "Kocioł do farbowania: rzeczy farbuje się w nim od nowa, a to zmywa barwnik"
 "[field.items.ashes]": "Popiół"

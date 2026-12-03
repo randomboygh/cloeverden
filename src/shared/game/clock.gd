@@ -143,6 +143,9 @@ var season_clock := 0.0
 ## How many days out of winter have begun since the world began: nature grows a little on
 ## each (ActionsNature).
 var warm_days := 0
+## How many springs have begun since the world began: what was gathered belongs to one
+## (WorldData.spring).
+var springs := 0
 ## Index in WEATHERS of the weather now.
 var weather := CLEAR
 ## The weather changes by itself; the playtest page can pin one.
@@ -348,6 +351,7 @@ func _begin_season(s: int) -> void:
 	season_clock = 0.0
 	if season == SPRING:
 		leaf_fall = 0.0
+		springs += 1
 	season_changed.emit(season)
 
 
@@ -550,7 +554,7 @@ static func shroom_place(x: int, z: int) -> float:
 ## audit GAME-12); a pin of the playtest page or the real weather is not kept.
 func to_dict() -> Dictionary:
 	return {"day": day, "time": time_of_day, "season": season, "season_clock": season_clock, "leaf_fall": leaf_fall,
-		"warm_days": warm_days, "soak": soak, "shrooms": shrooms, "weather": WEATHERS[weather].id,
+		"warm_days": warm_days, "springs": springs, "soak": soak, "shrooms": shrooms, "weather": WEATHERS[weather].id,
 		"weather_left": weather_left, "rain": rain, "snowing": snowing, "hail": hail, "sand": sand, "fog": fog,
 		"clouds": clouds, "snow": snow, "wet": wet, "puddles": puddles}
 
@@ -563,6 +567,7 @@ func from_dict(d: Dictionary) -> void:
 	season_clock = d.get("season_clock", season_clock)
 	leaf_fall = clampf(d.get("leaf_fall", 0.0), 0.0, 1.0)
 	warm_days = maxi(0, int(d.get("warm_days", warm_days)))
+	springs = maxi(0, int(d.get("springs", springs)))
 	soak = clampf(float(d.get("soak", 0.0)), 0.0, SOAK_DAYS)
 	shrooms = clampf(float(d.get("shrooms", 0.0)), 0.0, 1.0)
 	if d.has("weather"):

@@ -2001,6 +2001,8 @@
 "[field.items.washes_up.about]": "A probabilidade de uma casa de praia de areia receber um num dia de tempestade plena"
 "[field.items.washed_days]": "Fica na praia"
 "[field.items.washed_days.about]": "Quantos dias de jogo fica antes de o mar o levar de volta"
+"[field.items.lies_days]": "Fica caído"
+"[field.items.lies_days.about]": "Quantos dias de jogo fica o que a natureza deixa cair (um galho da tempestade, um fruto caído, bagas derrubadas) antes de sumir"
 "[field.items.washes]": "Lava-se com"
 "[field.items.washes.about]": "Uma tina de tintura: nela as coisas são tingidas de novo, e isto lava um corante"
 "[field.items.ashes]": "Cinzas"
