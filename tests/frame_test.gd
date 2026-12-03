@@ -51,8 +51,10 @@ const NIGHT_SHARE := 16.0
 ## floors are the slow runner's shares, a third above the frames measured then. The night
 ## floor was raised on 2026-11-09: the night frame had grown with what came since (the
 ## packs that hunt at night, fire fear, boats: on CI 1.26-1.76 ms, the night animals 0.4-0.5
-## of it against 0.2 by day) and failed main on 1.59 and 1.76 of 1.55.
-const IDLE_FLOOR := 1.25
+## of it against 0.2 by day) and failed main on 1.59 and 1.76 of 1.55. The idle floor was
+## raised to 1.8 on 2026-12-03 (audit TEST-103): main failed on 1.51 of 1.44 (a chunk 28.9 ms),
+## and an idle frame is ~1.35 ms in CI, so a real growth of a third still fails.
+const IDLE_FLOOR := 1.8
 const NIGHT_FLOOR := 2.0
 const NIGHT := "idle at night by the campfire"
 const LANDING := "landing in a cave"

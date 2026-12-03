@@ -12,6 +12,7 @@ extends SceneTree
 const ScriptErrors := preload("res://tests/script_errors.gd")
 const SettingsFile := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Dice := preload("res://src/shared/game/dice.gd")
 ## Seconds without a new check after a script error before the run is given up.
 const STALL := 30.0
 
@@ -40,11 +41,26 @@ func _check(cond: bool, what: String) -> void:
 ## sleeps 6.9 ms a frame), its own settings file apart from the game's and the tools'
 ## (shot.gd saves some), in Russian, and every text shown checked for its English (Lang.seen).
 func _test_settings() -> void:
+	_seed_rolls()
 	OS.low_processor_usage_mode_sleep_usec = 0
 	SettingsFile.path = "user://test_settings.cfg"
 	SettingsFile.language_override = "ru"
 	Lang.watching = true
 	DirAccess.remove_absolute(SettingsFile.path)
+
+
+## The same rolls on every run and machine (audit TEST-104): the dice and the global
+## generator are seeded by the test's file name, so a world that is unlucky once is unlucky
+## on the PR too, and a red main repeats by seed. `TEST_SEED=<n>` tries another seed; the
+## seed is printed.
+func _seed_rolls() -> void:
+	var seeded := hash(get_script().resource_path.get_file())
+	var env := OS.get_environment("TEST_SEED")
+	if env.is_valid_int():
+		seeded = env.to_int()
+	Dice.reseed(seeded)
+	seed(seeded)
+	print("test seed: %d (TEST_SEED=<n> to try another)" % seeded)
 
 
 func _frames(n: int) -> void:
