@@ -6,7 +6,11 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Amonit"
-"[materials.items.ammonite.about]": "Muszla, która dawno temu zamieniła się w kamień. Czasem trafia się w skale."
+"[materials.items.ammonite.about]": "Muszla, która dawno temu zamieniła się w kamień. Czasem trafia się głęboko w skale."
+"[materials.items.fossil_bone]": "Skamieniała kość"
+"[materials.items.fossil_bone.about]": "Kość zwierzęcia, które żyło na długo przed ludźmi, zamieniona w kamień. Trafia się tylko głęboko w skale."
+"[materials.items.leaf_fossil]": "Odcisk liścia"
+"[materials.items.leaf_fossil.about]": "Płaski kamień pęknięty wzdłuż odcisku liścia paproci z dawno zaginionego lasu. Trafia się tylko głęboko w skale."
 "[materials.items.geode]": "Geoda"
 "[materials.items.geode.about]": "Zwykły kamień, w środku pusty i pełen fioletowych kryształów."
 "[materials.items.amber]": "Bursztyn"
@@ -21,3 +25,7 @@
 "[materials.items.ochre.about]": "Żółtobrązowa ziemia, znajdowana od czasu do czasu przy kopaniu gliny i piasku czerwonych skał, sawanny i pustyni. Wygotowana daje barwnik ochrowy."
 "[materials.items.murex]": "Ślimak murex"
 "[materials.items.murex.about]": "Rzadki kolczasty ślimak morski, znajdowany w piasku tropikalnej plaży. Wygotowany daje purpurowy barwnik."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Skamieniałości"
+"[materials.guide.fossils.about]": "Na długo przed ludźmi żyły tu inne zwierzęta i rosły inne lasy. Ich muszle, kości i liście zapadały się w muł, a muł stawał się kamieniem. Kop głęboko w skale, w jaskini albo w głąb wzgórza, a czasem trafi się taka skamieniałość. Można ją postawić na półce lub stole."

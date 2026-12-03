@@ -290,6 +290,12 @@ const SCHEMAS := {
 		# A find (a material's `finds`) that comes out only where the column's biome is one
 		# of these (chalk on the plateau and the shore); none: wherever the material is.
 		"found_in": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		# A find that comes out only this many levels deep or more (ActionsDig.depth: under the
+		# sea's level, or under the ground above it in its column); 0: at any depth.
+		"found_below": {"type": "int", "min": 0, "max": 60, "default": 0},
+		# A fossil: the first one in the bag opens the knowledge book's article on fossils
+		# (Knowledge event "fossil").
+		"fossil": {"type": "bool", "default": false},
 		# A dye vat: set down, a thing from the bag is dyed anew at it with a dye, or washed
 		# back to its own colours with one of this item (Workshop.redye).
 		"washes": {"type": "ref:items", "soft": true, "default": "", "rel": "requires"},
@@ -776,7 +782,7 @@ const SCHEMAS := {
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
-			"hurt", "tired", "death", "campfire", "station", "autumn", "winter"]},
+			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

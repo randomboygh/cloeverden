@@ -6,7 +6,11 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Ammonite"
-"[materials.items.ammonite.about]": "Una conchiglia diventata pietra tanto tempo fa. A volte si trova nella roccia."
+"[materials.items.ammonite.about]": "Una conchiglia diventata pietra tanto tempo fa. Si trova di tanto in tanto in profondità nella roccia."
+"[materials.items.fossil_bone]": "Osso fossile"
+"[materials.items.fossil_bone.about]": "L'osso di una bestia vissuta molto prima delle persone, diventato pietra. Si trova solo in profondità nella roccia."
+"[materials.items.leaf_fossil]": "Impronta di foglia"
+"[materials.items.leaf_fossil.about]": "Una pietra piatta spaccata lungo l'impronta di una fronda di felce di una foresta scomparsa da tempo. Si trova solo in profondità nella roccia."
 "[materials.items.geode]": "Geode"
 "[materials.items.geode.about]": "Una pietra comune, cava e piena di cristalli viola."
 "[materials.items.amber]": "Ambra"
@@ -21,3 +25,7 @@
 "[materials.items.ochre.about]": "Terra giallo-bruna, trovata ogni tanto scavando l'argilla e la sabbia delle rocce rosse, della savana e del deserto. Bollita diventa la tintura ocra."
 "[materials.items.murex]": "Murice"
 "[materials.items.murex.about]": "Una rara chiocciola di mare spinosa, trovata nella sabbia di una spiaggia tropicale. Bollita diventa la tintura viola porpora."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Fossili"
+"[materials.guide.fossils.about]": "Molto prima delle persone, qui vivevano altre bestie e altre foreste. Conchiglie, ossa e foglie affondarono nel fango, e il fango divenne pietra. Scava in profondità nella roccia, in una grotta o dentro una collina, e ogni tanto ne salta fuori uno. Mettilo su uno scaffale o un tavolo."

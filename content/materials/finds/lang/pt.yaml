@@ -6,7 +6,11 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Amonite"
-"[materials.items.ammonite.about]": "Uma concha que virou pedra há muito tempo. Às vezes aparece na rocha."
+"[materials.items.ammonite.about]": "Uma concha transformada em pedra há muito tempo. Às vezes encontra-se no fundo da rocha."
+"[materials.items.fossil_bone]": "Osso fóssil"
+"[materials.items.fossil_bone.about]": "O osso de uma fera que viveu muito antes das pessoas, transformado em pedra. Só se encontra no fundo da rocha."
+"[materials.items.leaf_fossil]": "Impressão de folha"
+"[materials.items.leaf_fossil.about]": "Uma pedra plana partida ao longo da impressão de uma folha de feto de uma floresta há muito desaparecida. Só se encontra no fundo da rocha."
 "[materials.items.geode]": "Geodo"
 "[materials.items.geode.about]": "Uma pedra comum, oca e cheia de cristais violeta por dentro."
 "[materials.items.amber]": "Âmbar"
@@ -21,3 +25,7 @@
 "[materials.items.ochre.about]": "Terra amarelo-amarronzada, encontrada de vez em quando ao cavar a argila e a areia das rochas vermelhas, da savana e do deserto. Fervido, vira o corante ocre."
 "[materials.items.murex]": "Caracol múrex"
 "[materials.items.murex.about]": "Um raro caracol marinho espinhoso, encontrado na areia de uma praia tropical. Fervido, vira o corante roxo."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Fósseis"
+"[materials.guide.fossils.about]": "Muito antes das pessoas, viviam aqui outras feras e outras florestas. As suas conchas, ossos e folhas afundaram-se na lama, e a lama tornou-se pedra. Cava fundo na rocha, numa gruta ou para dentro de uma colina, e de vez em quando aparece um. Põe-no numa prateleira ou numa mesa."

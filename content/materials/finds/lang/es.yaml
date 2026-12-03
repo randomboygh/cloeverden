@@ -6,7 +6,11 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Amonites"
-"[materials.items.ammonite.about]": "Una concha convertida en piedra hace mucho. A veces aparece en la roca."
+"[materials.items.ammonite.about]": "Una concha convertida en piedra hace mucho. A veces se halla en lo hondo de la roca."
+"[materials.items.fossil_bone]": "Hueso fósil"
+"[materials.items.fossil_bone.about]": "El hueso de una bestia que vivió mucho antes que las personas, convertido en piedra. Solo se halla en lo hondo de la roca."
+"[materials.items.leaf_fossil]": "Huella de hoja"
+"[materials.items.leaf_fossil.about]": "Una piedra plana partida por la huella de una hoja de helecho de un bosque desaparecido hace mucho. Solo se halla en lo hondo de la roca."
 "[materials.items.geode]": "Geoda"
 "[materials.items.geode.about]": "Una piedra corriente, hueca y llena de cristales violetas."
 "[materials.items.amber]": "Ámbar"
@@ -21,3 +25,7 @@
 "[materials.items.ochre.about]": "Tierra pardo-amarillenta que se encuentra de vez en cuando al cavar la arcilla y la arena de las rocas rojas, la sabana y el desierto. Se hierve para hacer el tinte ocre."
 "[materials.items.murex]": "Caracol múrice"
 "[materials.items.murex.about]": "Un raro caracol marino espinoso, que se encuentra en la arena de una playa tropical. Se hierve para hacer el tinte púrpura."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Fósiles"
+"[materials.guide.fossils.about]": "Mucho antes que las personas, aquí vivían otras bestias y otros bosques. Sus conchas, huesos y hojas se hundieron en el barro, y el barro se volvió piedra. Cava hondo en la roca, en una cueva o dentro de una colina, y de vez en cuando aparece uno. Ponlo en un estante o una mesa para mirarlo."

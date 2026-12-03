@@ -620,6 +620,18 @@ func _test_dye_sources() -> void:
 		"but not in a meadow's")
 	_check(Mat.RECORDS[Mat.STONE].finds.has("materials:chalk") and Mat.RECORDS[Mat.STONE].finds.has("materials:ammonite"),
 		"the stone keeps the finds of both bundles")
+	var high := Vector3i(5, w.sea_level + 1, 5)
+	_check(actions.depth(cell) >= Items.get_item("materials:ammonite").found_below and actions.depth(high) == 0
+		and not actions.found_here("materials:ammonite", high) and not actions.found_here("materials:fossil_bone", high)
+		and actions.found_here("materials:fossil_bone", cell), "fossils come out only deep, never just under the grass")
+	var fossils := 0
+	for id: String in Items.IDS:
+		var it := Items.get_item(id)
+		if it.fossil:
+			fossils += 1 if it.found_below > 0 and Mat.RECORDS[Mat.STONE].finds.has(id) and Items.category(id) == "decor" else -100
+	_check(fossils >= 3, "the fossils (a shell, a bone, a leaf) are dug deep in stone and set down as decor")
+	_check(Content.records("guide").any(func(r: Dictionary) -> bool: return r.opens == "fossil"),
+		"the first fossil opens an article of the knowledge book")
 	_check(Plants.BY_ID["plants:madder"].root.has("plants:madder_root")
 		and Plants.BY_ID["plants:nettle"].gives.has("plants:nettle_leaves"), "madder has a root to dig, nettle gives leaves")
 	var dyes := {}

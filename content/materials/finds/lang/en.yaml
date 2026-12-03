@@ -6,7 +6,11 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Ammonite"
-"[materials.items.ammonite.about]": "A shell turned to stone long ago. Found now and then in rock."
+"[materials.items.ammonite.about]": "A shell turned to stone long ago. Found now and then deep in rock."
+"[materials.items.fossil_bone]": "Fossil bone"
+"[materials.items.fossil_bone.about]": "The bone of a beast that lived long before people, turned to stone. Found only deep in rock."
+"[materials.items.leaf_fossil]": "Leaf imprint"
+"[materials.items.leaf_fossil.about]": "A flat stone split along the print of a fern leaf from a forest long gone. Found only deep in rock."
 "[materials.items.geode]": "Geode"
 "[materials.items.geode.about]": "A plain stone, hollow and full of violet crystals inside."
 "[materials.items.amber]": "Amber"
@@ -21,3 +25,7 @@
 "[materials.items.ochre.about]": "Yellow-brown earth, found now and then digging the clay and the sand of the red rocks, the savanna and the desert. Boiled into the ochre dye."
 "[materials.items.murex]": "Murex snail"
 "[materials.items.murex.about]": "A rare spiny sea snail, found in the sand of a tropical beach. Boiled into the purple dye."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Fossils"
+"[materials.guide.fossils.about]": "Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at."

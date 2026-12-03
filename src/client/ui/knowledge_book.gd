@@ -28,6 +28,7 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 
 signal closed
@@ -794,6 +795,10 @@ func _item_card(id: String) -> void:
 		for t: String in found:
 			names.append(Lang.t(t))
 		_note(Lang.f("[found_in_s]", [", ".join(names)]))
+	var deep: int = Items.get_item(id).get("found_below", 0)
+	if deep > 0:
+		var metres := deep * WorldData.CELL
+		_note(Lang.f("[only_deep_underground_s_m]", [str(int(metres)) if is_equal_approx(metres, roundf(metres)) else str(metres)]))
 	# How it is made: each recipe whole (the known first), then what they take.
 	var makes := _recipes_of(id)
 	if not makes.is_empty():

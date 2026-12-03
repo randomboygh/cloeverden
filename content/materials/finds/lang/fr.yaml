@@ -6,7 +6,11 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Ammonite"
-"[materials.items.ammonite.about]": "Un coquillage devenu pierre il y a longtemps. On en trouve parfois dans la roche."
+"[materials.items.ammonite.about]": "Un coquillage changé en pierre il y a longtemps. Se trouve parfois au fond de la roche."
+"[materials.items.fossil_bone]": "Os fossile"
+"[materials.items.fossil_bone.about]": "L'os d'une bête qui vivait bien avant les hommes, changé en pierre. Ne se trouve qu'au fond de la roche."
+"[materials.items.leaf_fossil]": "Empreinte de feuille"
+"[materials.items.leaf_fossil.about]": "Une pierre plate fendue le long de l'empreinte d'une fougère d'une forêt disparue depuis longtemps. Ne se trouve qu'au fond de la roche."
 "[materials.items.geode]": "Géode"
 "[materials.items.geode.about]": "Une pierre banale, creuse et pleine de cristaux violets."
 "[materials.items.amber]": "Ambre"
@@ -21,3 +25,7 @@
 "[materials.items.ochre.about]": "Terre jaune-brun, trouvée de temps en temps en creusant l'argile et le sable des roches rouges, de la savane et du désert. Bouillie pour donner la teinture ocre."
 "[materials.items.murex]": "Murex"
 "[materials.items.murex.about]": "Un rare escargot de mer épineux, trouvé dans le sable d'une plage tropicale. Bouilli pour donner la teinture pourpre."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Fossiles"
+"[materials.guide.fossils.about]": "Bien avant les hommes, d'autres bêtes et d'autres forêts vivaient ici. Leurs coquilles, leurs os et leurs feuilles se sont enfoncés dans la boue, et la boue est devenue pierre. Creusez profond dans la roche, dans une grotte ou dans une colline, et de temps en temps l'un d'eux apparaît. Posez-le sur une étagère ou une table."

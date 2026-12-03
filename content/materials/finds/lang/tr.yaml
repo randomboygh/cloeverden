@@ -6,7 +6,11 @@
 
 # content/materials/finds/data/items.yaml
 "[materials.items.ammonite]": "Amonit"
-"[materials.items.ammonite.about]": "Çok uzun zaman önce taşa dönmüş bir kabuk. Kayada ara sıra bulunur."
+"[materials.items.ammonite.about]": "Çok uzun zaman önce taşa dönmüş bir kabuk. Arada bir kayanın derinlerinde bulunur."
+"[materials.items.fossil_bone]": "Fosil kemik"
+"[materials.items.fossil_bone.about]": "İnsanlardan çok önce yaşamış bir hayvanın taşa dönmüş kemiği. Yalnızca kayanın derinlerinde bulunur."
+"[materials.items.leaf_fossil]": "Yaprak izi"
+"[materials.items.leaf_fossil.about]": "Çoktan yok olmuş bir ormandan kalma bir eğrelti yaprağının izi boyunca yarılmış yassı bir taş. Yalnızca kayanın derinlerinde bulunur."
 "[materials.items.geode]": "Jeot"
 "[materials.items.geode.about]": "Sıradan bir taş; içi boş ve mor kristallerle dolu."
 "[materials.items.amber]": "Kehribar"
@@ -21,3 +25,7 @@
 "[materials.items.ochre.about]": "Kırmızı kayalıkların, savanın ve çölün kilini ve kumunu kazarken ara sıra bulunan sarı-kahverengi toprak. Kaynatılıp aşı boyası olur."
 "[materials.items.murex]": "Murex salyangozu"
 "[materials.items.murex.about]": "Tropik bir kumsalın kumunda bulunan nadir dikenli bir deniz salyangozu. Kaynatılıp mor boya olur."
+
+# content/materials/finds/data/guide.yaml
+"[materials.guide.fossils]": "Fosiller"
+"[materials.guide.fossils.about]": "İnsanlardan çok önce burada başka hayvanlar ve başka ormanlar yaşardı. Kabukları, kemikleri ve yaprakları çamura gömüldü, çamur da taşa döndü. Kayanın derinlerini, bir mağarayı ya da bir tepenin içini kaz; arada bir böyle bir şey çıkar. Bakmak için bir rafa ya da masaya koy."

@@ -191,9 +191,12 @@ func leave_ashes(e: Dictionary, field := "ashes") -> void:
 
 
 ## Whether find `id` (a material's `finds`) may come out of `cell`: anywhere, or only in
-## the biomes of its `found_in`.
+## the biomes of its `found_in`, and only as deep as its `found_below` (a fossil).
 func found_here(id: String, cell: Vector3i) -> bool:
-	var only: Array = Items.get_item(id).get("found_in", [])
+	var item := Items.get_item(id)
+	if depth(cell) < int(item.get("found_below", 0)):
+		return false
+	var only: Array = item.get("found_in", [])
 	if only.is_empty():
 		return true
 	var b: int = world.biome_at(cell.x, cell.z)
@@ -411,3 +414,11 @@ func tread(who) -> void:
 
 
 # --- Placing blocks -------------------------------------------------------------------
+
+
+## How deep `cell` lies, in levels: under the sea's level, or under the highest ground
+## the world grew in its column (a gallery into a hill, a cave; what was dug or built
+## there does not count), whichever is more; 0 at the top.
+func depth(cell: Vector3i) -> int:
+	var cover: int = world.wild_top(cell.x, cell.z) - cell.y
+	return maxi(maxi(world.sea_level - cell.y, cover), 0)

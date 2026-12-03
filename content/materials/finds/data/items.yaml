@@ -1,7 +1,10 @@
-# Finds: things found now and then while digging (a material's `finds`): an ammonite and a geode in stone, amber in
+# Finds: things found now and then while digging (a material's `finds`): fossils deep and a geode in stone, amber in
 # sand, clay and peat; seashells in sand, feathers in the grass (jewellery, "Tools"); chalk,
 # ochre and murex snails for the dyes. Kept, or set down as a curio
 # (prop, furniture: on the floor, a table, a shelf). Fields as for the core's items (content/core/data/items.yaml).
+# Fossils (an ammonite, a bone, a leaf's imprint): only in stone at least `found_below` levels deep (under the sea's
+# level, or under the ground the world grew above: a gallery into a hill, a cave); the first one had opens the
+# knowledge book's article on fossils (`fossil`, data/guide.yaml).
 - id: ammonite
   title: "[materials.items.ammonite]"
   description: "[materials.items.ammonite.about]"
@@ -11,6 +14,30 @@
   icon: ammonite
   prop: ammonite
   furniture: true
+  fossil: true
+  found_below: 6
+- id: fossil_bone
+  title: "[materials.items.fossil_bone]"
+  description: "[materials.items.fossil_bone.about]"
+  weight: 0.9
+  stack: 5
+  model: fossil_bone
+  icon: fossil_bone
+  prop: fossil_bone
+  furniture: true
+  fossil: true
+  found_below: 8
+- id: leaf_fossil
+  title: "[materials.items.leaf_fossil]"
+  description: "[materials.items.leaf_fossil.about]"
+  weight: 0.7
+  stack: 5
+  model: leaf_fossil
+  icon: leaf_fossil
+  prop: leaf_fossil
+  furniture: true
+  fossil: true
+  found_below: 6
 - id: geode
   title: "[materials.items.geode]"
   description: "[materials.items.geode.about]"
