@@ -168,7 +168,7 @@ func teleport(at: Vector3) -> void:
 		_leap_asked = -1
 		game.player.leap_from(from)
 		return
-	game.view.look_at_player()
+	game.view.jump_to_player()
 
 
 # --- What the rules ask of the one who acts (see WorldActions) ----------------------

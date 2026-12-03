@@ -29,6 +29,9 @@ const HEAT_REACH := 16.0
 ## over its flames.
 const HEAT_HALF := 0.7
 const HEAT_HIGH := 2.4
+## How long (ms) whether a fire is under a roof (ChunkStreamer.covered) is kept: a ray
+## up through the column every frame was most of the trembling air's cost (WA-032).
+const COVER_KEEP := 500
 ## The ground's air trembles at noon from this many degrees, in full at HAZE_FULL,
 ## only over sand and the sea (a desert, a beach): over HOT_GROUND of the columns round
 ## the player (HOT_LOOK columns each way, HOT_STEP apart) in full.
@@ -155,6 +158,9 @@ var hotbar_snow := 0.0
 var _wind := 0.0
 ## What was last given to the shaders, so they are set only on a change.
 var _set := {}
+## Whether each fire near the view is covered, by its place: [covered, Time.get_ticks_msec
+## when looked at] (see COVER_KEEP).
+var _covered := {}
 
 
 func _init(g, effects) -> void:
@@ -276,7 +282,7 @@ func _heat(on: bool, sky, clock, indoor: bool) -> void:
 			var f: Dictionary = n[1]
 			# A fire the eye does not see (a hearth under its roof) makes no trembling
 			# over what covers it.
-			if not view.first_person and game.chunks.covered(f.at + Vector3(0.0, 0.25, 0.0)):
+			if not view.first_person and _is_covered(f.at + Vector3(0.0, 0.25, 0.0)):
 				continue
 			# The flames' base and the top of the trembling air, as pixels of the picture
 			# (a world unit is PIXELS_PER_UNIT of them across).
@@ -309,6 +315,20 @@ func _heat(on: bool, sky, clock, indoor: bool) -> void:
 	if haze != _haze:
 		_haze = haze
 		RenderingServer.global_shader_parameter_set("heat_ground", haze)
+
+
+## Whether the flames at `at` are under a roof the view shows (ChunkStreamer.covered),
+## looked at again after COVER_KEEP ms; the places not asked for since are forgotten.
+func _is_covered(at: Vector3) -> bool:
+	var now := Time.get_ticks_msec()
+	var was: Array = _covered.get(at, [])
+	if not was.is_empty() and now - int(was[1]) < COVER_KEEP:
+		return was[0]
+	if _covered.size() > HEAT_FIRES * 4:
+		_covered.clear()
+	var covered: bool = game.chunks.covered(at)
+	_covered[at] = [covered, now]
+	return covered
 
 
 ## Drops on the screen in a downpour under the open sky, and for WET_TIME seconds after

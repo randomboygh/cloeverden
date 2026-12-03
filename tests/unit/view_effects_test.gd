@@ -93,7 +93,19 @@ func _test_glow_lights() -> void:
 	g.update(0.1, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
 	_check(g.lights.all(func(l: OmniLight3D) -> bool: return not l.visible), "no mushroom lights under snow")
 	clock.snow = 0.0
+	g.update(0.1, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	# A chunk built beside them: its mushrooms get lights within PICK_SOON, not in the frame
+	# it comes (chunks streaming in after a jump picked every frame, WA-034).
+	g.set_spots(Vector2i(1, 0), PackedVector3Array([Vector3(3.0, 0.0, 4.0)]))
+	g.update(0.05, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	var shown := func() -> int: return g.lights.filter(func(l: OmniLight3D) -> bool: return l.visible).size()
+	var before: int = shown.call()
+	g.update(GlowLights.PICK_SOON, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	_check(before == 3 and shown.call() == 4, "a chunk's new mushrooms are lit soon after it comes, not at once (%d, then %d)" % [
+		before, shown.call()])
 	g.set_spots(Vector2i(0, 0), PackedVector3Array())
+	_check(shown.call() == 1, "the lights of a chunk gone go out at once (%d left)" % shown.call())
+	g.set_spots(Vector2i(1, 0), PackedVector3Array())
 	g.update(0.1, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
 	_check(g.lights.all(func(l: OmniLight3D) -> bool: return not l.visible), "no lights once the chunk is gone")
 	g.free()

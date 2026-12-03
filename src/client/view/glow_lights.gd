@@ -29,6 +29,10 @@ const APART := 2.0
 const NEAR := 18.0
 ## How often the lights are handed to the nearest spots, in seconds.
 const PICK_EVERY := 0.4
+## How soon after the spots of a chunk change they are handed lights, in seconds: each
+## chunk built picked at once, so streaming after a jump into a cave picked every frame
+## (about 1 ms a frame on a desktop, WA-034).
+const PICK_SOON := 0.15
 ## The cells that cast light: farther, brighter and further apart than the mushrooms.
 const LIT_REACH := 3.2
 const LIT_ENERGY := Vector2(0.6, 0.9)
@@ -64,12 +68,19 @@ func _ready() -> void:
 ## Notes the spots of chunk `key` (none when it goes) and, for `lit`, their materials.
 func set_spots(key: Vector2i, at: PackedVector3Array, of := PackedByteArray()) -> void:
 	if at.is_empty():
+		if not spots.has(key):
+			return
+		# Its lights go out at once, the rest are handed out soon.
+		for i in LIGHTS:
+			if places[i] in spots[key]:
+				places[i] = Vector3.INF
+				lights[i].visible = false
 		spots.erase(key)
 		mats.erase(key)
 	else:
 		spots[key] = at
 		mats[key] = of
-	_wait = 0.0
+	_wait = minf(_wait, PICK_SOON)
 
 
 ## Lights the spots nearest the screen-plane point `view` as dark as `sky` (sky.gd)

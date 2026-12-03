@@ -23,7 +23,10 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const SETTLE_EVERY := 1.0
 ## The most chunks given their animals in a frame, and kinds made up for (_settle_new,
 ## _refill_some): a teleport or a respawn lets the animals of some hundred chunks come.
-const SETTLE_MOST := 6
+## A chunk's animals cost 0.15-0.3 ms on a desktop: six a frame for a second or two after
+## a jump into new land were some 15 ms a frame on a phone (WA-034); the nearest come first.
+## A count, not a time: the draws of the seeded numbers stay the same on any machine.
+const SETTLE_MOST := 2
 const REFILL_MOST := 2
 const RESPAWN_EVERY := 15.0
 const CELL := WorldData.CELL

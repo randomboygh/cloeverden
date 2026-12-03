@@ -26,6 +26,10 @@ func _fall(p: Vector3, delta: float, leapt := false) -> void:
 	var y := p.y / CELL
 	var prev := _prev_y
 	_prev_y = y
+	if y == prev and y == _ground_y and not leapt and not body.air_jumps:
+		# Standing where it stood, on the ground it last stood on: nothing to measure (the
+		# ladder, the water and the ground were asked of the world every frame, WA-032).
+		return
 	if leapt or body.air_jumps or not is_finite(prev) or prev - y > body.MAX_FALL * delta + 1.0:
 		_ground_y = -INF
 	if body.on_ladder(p):

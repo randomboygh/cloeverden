@@ -29,6 +29,11 @@ var water
 var nature
 ## A tree's crown shaking and dropping leaves under the axe (TreeHits).
 var trees
+## The light and the rain's lean last given to the weather's particles' materials: set
+## again only when they change (a material set is sent to the renderer, every frame
+## for each of a dozen emitters standing still, WA-032).
+var _light_given := -1.0
+var _lean_given := Vector2.INF
 
 
 func _ready() -> void:
@@ -199,10 +204,13 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	_blow(rain, dir, gust, -1.0)
 	_blow(downpour, dir, gust * 1.1, -1.0)
 	_blow(hail, dir, gust * 0.8, -1.0)
+	var leaning := dir * gust != _lean_given
+	_lean_given = dir * gust
 	for p: CPUParticles3D in [rain, downpour]:
 		var lean := dir * gust * (1.1 if p == downpour else 1.0)
 		p.position -= Vector3(lean.x, 0.0, lean.y) * (top - ground) * 0.5
-		((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("lean", lean)
+		if leaning:
+			((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("lean", lean)
 	_blow(snowfall, dir, 0.15 + 0.2 * wind, -1.0)
 	_blow(blizzard, dir, 1.0, -0.25)
 	_blow(sand, dir, 1.0, 0.05)
@@ -241,9 +249,11 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
 	# Particles are unshaded: on a dark night rain shows only near the torch light.
 	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0)
-	for p in weather_emitters:
-		var m: ShaderMaterial = (p.mesh as QuadMesh).material
-		m.set_shader_parameter("light", light)
+	if light != _light_given:
+		_light_given = light
+		for p in weather_emitters:
+			var m: ShaderMaterial = (p.mesh as QuadMesh).material
+			m.set_shader_parameter("light", light)
 	bolt_time -= delta
 	if bolt_time <= 0.0 and bolt.visible:
 		bolt.visible = false

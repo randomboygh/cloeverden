@@ -7,7 +7,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `set_view(turn, tilt)`, `world_dir` / `screen_dir`, `light_range`, the safe area, layers (`LAYER_*`).
 - `src/client/view/camera_rig.gd` — SubViewport and the camera: a turn by steps of 45° (holding turns it
   smoothly, releasing brings it to a step), a tilt by steps `TILT_STEP`: `STEEPER` (3) up and `LOWER` (4)
-  down, a cell's wall 2..16 px at a top of 8 px (decision 150). The arrows and the keys `[` `]` turn the world
+  down, a cell's wall 2..16 px at a top of 8 px (decision 150). A teleport or coming back to life puts the view
+  over the player with `jump_to_player`: the view is set up anew (`look_at_player`, every chunk's culling box
+  fitted again) only when it is not already turned and tilted as set (WA-034). The arrows and the keys `[` `]` turn the world
   towards the arrow. Left alone for `IDLE_TIME` (a minute: no key, tap or mouse, the player standing;
   `wake` from `main.gd`'s `_input`) the view itself slowly circles round the player (`drift_rate`, up to
   `DRIFT_RATE`, a turn in 1.5 minutes); any input brings it to the nearest step, and the next minute alone starts it again. Only a real move
@@ -125,7 +127,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `.nature`, made by `Main`, stepped by `Sky`) — the small effects, each by its setting in «Эффекты» (`effects`
   weather and fire, `water_fx` 0/1/2, `nature_fx`, `body_fx`, `heat_fx`, `drops_fx`; off on «низкое», mirroring
   and heat off on «среднее», `Settings.QUALITIES`, `AutoQuality.STEPS`) and hidden one by one in «Что рисуется»
-  (their `parts()`). AirEffects: the air trembling over the nearest fires the eye sees (not a hearth under a drawn roof or behind a wall: `ChunkStreamer.covered`, a line from the fire toward the camera through the cut and the layers as drawn, `seen_through`, the same cells `Controls.pick` looks through; stronger, higher and wider the more wood is left, `fire.fuel` from `Effects.fire_strength`) and over hot ground at a clear noon, only over sand or the sea (`hot_ground`, from 30° of air; global `heat_ground`: the ground's texels move in rows by the world, `heat_wobble` in `world.gdshader` and `water.gdshader`, and what stands over it sways along, `heat_sway`: sprites by their rows, plants, crowns and things of voxels by their vertices, most at the foot) and drops of
+  (their `parts()`). AirEffects: the air trembling over the nearest fires the eye sees (not a hearth under a drawn roof or behind a wall: `ChunkStreamer.covered`, kept `COVER_KEEP` 0.5 s per fire (`_is_covered`; asked every frame it was most of the effect's cost, WA-032), a line from the fire toward the camera through the cut and the layers as drawn, `seen_through`, the same cells `Controls.pick` looks through; stronger, higher and wider the more wood is left, `fire.fuel` from `Effects.fire_strength`) and over hot ground at a clear noon, only over sand or the sea (`hot_ground`, from 30° of air; global `heat_ground`: the ground's texels move in rows by the world, `heat_wobble` in `world.gdshader` and `water.gdshader`, and what stands over it sways along, `heat_sway`: sprites by their rows, plants, crowns and things of voxels by their vertices, most at the foot) and drops of
   rain running down the screen's edges (`grade.gdshader` `heat_spots`, `heat_phase` (each fire's wave phase from its world cell; the waves run by the rows over the fire's base, so a moving view keeps their pace), `heat_haze`, `drop_state`: when they stop the drops there run off within
   `DRY_RUN` even if new ones start; a jump in the water, under `SWIM_LEFT` s out of it, still counts as a swim), a rainbow after rain (`_rainbow`, grade `rainbow`, `rainbow_at`: six bands of whole pixels on the screen's own grid, away from the sun, turned with the view, high with a low sun and low and fainter at noon, a lighter sky inside and a faint second bow; it comes as the rain thins while `Sky.after_rain` lasts, with clouds under `RAINBOW_CLOUDS`, outdoors, by day; no setting, hidden only in «Что рисуется»), snow on the screen (`frost_state`, `screen_snow`: flakes stick to the edges and melt while it snows
   outside, frost creeps in from the edges, deepest in the corners, below `FROST_FROM` degrees; the hotbar gathers snow, `hotbar_snow`;
@@ -198,7 +200,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   the season, `water.gdshader`). The plankton glows only in the sea, not in lakes, ponds or rivers: the sea's water cells carry `WorldData.SEA_WATER` from the generator (the layout's `OCEAN`), the mesher gives them vertex alpha `SEA_ALPHA` (plain rows: `SEA_TILE` over the depth in the key), and the shader's `sea_here` lets it glow only there.
 - `src/client/view/glow_lights.gd` (held by `Effects.glows`) — small teal pools of light round the glowing
   mushrooms at night: `Foliage` notes where each glowing mushroom stands (`Job.glows`, kept through a patch),
-  `ChunkStreamer` hands them over per chunk, and every `PICK_EVERY` s the `LIGHTS` (4) groups nearest the
+  `ChunkStreamer` hands them over per chunk (a chunk's new spots are picked within `PICK_SOON`, not in the frame it
+  comes, and a chunk gone takes its lights at once: streaming into a cave picked every frame, WA-034), and every `PICK_EVERY` s the `LIGHTS` (4) groups nearest the
   view get a short light (`REACH` 1.6 units, one per group `APART`; each group its own pale brightness within `ENERGY`, 2–4 times dimmer than at first); the others glow only on their own
   (`grass.gdshader`). Off by day and under snow, like the caps, except below the sea's surface (`sea_top`, set
   by `ChunkStreamer._apply_plants`), where they fade in over 4 levels by day too, as `dark_glow` does. A second

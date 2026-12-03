@@ -147,6 +147,7 @@ func run() -> void:
 	_test_edit_beside_streamed()
 	_test_keep_job()
 	_test_unload_during_job()
+	_test_pick_order()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
 
@@ -357,3 +358,46 @@ func _test_unload_during_job() -> void:
 		and not streamer.plants_wait.has(far), "forgotten while its plants are built, its nodes go")
 	streamer.load_home = Vector2i(-1000000, 0)
 	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0), "listed again, it is built whole")
+
+
+## The pending chunks picked one after another in a frame (the ones before not made yet,
+## see waiting) come in the order of building (ChunkStreamer._build_score) as one pick each
+## did; the waited-for ones are passed over, and a chunk no longer pending is not picked
+## (next_chunk sorts the rest at the second pick of a frame, WA-034).
+func _test_pick_order() -> void:
+	var s = streamer
+	var saved: Array[Vector2i] = s.pending_chunks.duplicate()
+	var keys: Array[Vector2i] = []
+	for dz in range(-4, 5):
+		for dx in range(-4, 5):
+			keys.append(home + Vector2i(dx, dz))
+	s.pending_chunks.assign(keys)
+	# A new list, as _list_pending makes it.
+	s._order_frame = -1
+	s._picked_frame = -1
+	s.waiting.clear()
+	s.waiting[home + Vector2i(1, 0)] = true
+	var ctx: Array = s._score_context()
+	var want: Array[Vector2i] = []
+	for k in keys:
+		if not s.waiting.has(k):
+			want.append(k)
+	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return ChunkStreamer._build_score(a, ctx) < ChunkStreamer._build_score(b, ctx))
+	# A chunk taken out of the queue meanwhile (made, or forgotten) is not picked.
+	var gone: Vector2i = want[5]
+	var got: Array[Vector2i] = []
+	for i in 3:
+		got.append(s.next_chunk())
+	s.pending_chunks.erase(gone)
+	want.erase(gone)
+	while got.size() < want.size():
+		got.append(s.next_chunk())
+	var scores := func(list: Array[Vector2i]) -> Array:
+		return list.map(func(k: Vector2i) -> float: return ChunkStreamer._build_score(k, ctx))
+	_check(scores.call(got) == scores.call(want) and not got.has(gone) and not got.has(home + Vector2i(1, 0)),
+		"the chunks picked in a frame come in the order of building, the waited-for and the gone passed over")
+	_check(s.pending_chunks.size() == 1 and s.pending_chunks[0] == home + Vector2i(1, 0), "only the waited-for chunk is left")
+	_check(s.next_chunk() == home + Vector2i(1, 0) and s.pending_chunks.is_empty(), "then it is picked, all being waited for")
+	s.pending_chunks.assign(saved)
+	s.waiting.clear()

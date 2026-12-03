@@ -27,46 +27,20 @@ Closed 2026-11-28: WA-044 (no queued run is left), WA-065 (the phone list was go
 Closed 2026-12-02: WA-039 without a change (the `main protection` ruleset requires the checks on an up-to-date branch,
 `strict_required_status_checks_policy` on; the admin bypass stays by the owner's choice, so threads check that `main`
 has not moved since the green run before merging).
+Closed 2026-12-03: WA-032, WA-034 (#1104: the frames after a jump lost their unbudgeted chunk picks, glow-light picks,
+view refit and animal settling; the idle frame its per-frame roof ray of the trembling air, weather material sets and fall
+check), WA-061 (explained: the "browser" frames come from `progress_test`'s own searches between frames, e.g. `_fish`'s
+400×400 `gen.lay_out`, not from the game).
 
 | Critical | High | Medium | Low | All |
 |---|---|---|---|---|
-| 0 | 0 | 4 | 5 | 9 |
+| 0 | 0 | 1 | 5 | 6 |
 
 Statuses: «needs plan» — the fix touches what the rules say to plan first (architecture, protocol,
 saves, data formats, balance formulas); «user decision» — a choice of the owner's; «owner action» —
 a repository setting or a step in GitHub; «playtest», «needs phone data» — waits for playing or
 measuring on the phone; «backlog» — small, done when the area is next touched. The due dates are
 recommendations.
-
-### WA-032 · Medium · Performance
-
-- **Description:** An idle frame leaves thin headroom.
-- **Cause:** Idle is 0.96–1.20 ms against the 1.25 ms floor on slow CI runners, up about 10–20% from 0.9–1.0 ms on 2026-11-04; night 1.35–1.57 ms against 2.0.
-- **Confirmation:** CI `frames` logs (runs 43259077560 … 43516965633).
-- **Files and systems:** `tests/frame_test.gd`; the player part (0.35–0.42 ms) is the largest
-- **Consequences:** By the project's 10× rule a phone spends about 10 ms of 16.7 doing nothing.
-- **Recommended fix:** Profile the player part on a phone (stats panel, F3) before changing code.
-- **Status:** Open: needs phone data; first found 2026-11-14 (new); due 2026-11-27.
-
-### WA-034 · Medium · Performance
-
-- **Description:** A teleport or a respawn costs one-off long frames.
-- **Cause:** The animals round the new place, the view and the cut all move at once.
-- **Confirmation:** The #575 commit message: the first two frames after the jump are 8–15 ms past the budgets on CI. Not verified in code or on a phone.
-- **Files and systems:** `src/shared/game/wildlife.gd`, the view
-- **Consequences:** About 80–150 ms on a phone at a respawn or a cave teleport.
-- **Recommended fix:** Plan: spread the animals' re-settling over several frames. See also WA-061.
-- **Status:** Open: needs plan; first found 2026-11-14 (new); due backlog.
-
-### WA-061 · Medium · Performance
-
-- **Description:** `progress_test` shows 2–6 s "browser" frames after a far teleport.
-- **Cause:** Not explained.
-- **Confirmation:** No fix commit since stage 5.
-- **Files and systems:** `tests/progress_test.gd`, the world's streaming
-- **Consequences:** A real teleport or join may hit the same cost.
-- **Recommended fix:** Find the cause (see WA-034).
-- **Status:** Open: needs plan; first found 2026-11-14 (stage 5); due backlog.
 
 ### WA-046 · Low · Dependencies
 

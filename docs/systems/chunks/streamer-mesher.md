@@ -28,7 +28,11 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   than `WAY_FROM`, taken again after a turn of about 20°, `WAY_TURN`) from the player's onwards, ahead before
   behind, then the rows beside it, one row further each time (before the player has moved — ring by ring
   round it); walking fast builds a narrow strip ahead, stopping fills in the sides nearest first. The score is
-  worked out afresh for each pick (`next_chunk`, `wanted`), as the screen moves; each — when the session has made it (`WorldGen.needed` is empty; otherwise
+  kept while the player stays in its chunk, the way and the screen stay and the player moves less than `SCORE_DRIFT`
+  (`_score_of`), worked out afresh otherwise (`next_chunk`, `wanted`); picked again in the same frame (the chunk
+  before not made yet), `next_chunk` takes the rest in the order it sorted them at the second pick (`_order`: each
+  stage the generator makes clears `waiting`, and the chunks were gone through once for each pick, 3–8 ms of every
+  other frame on a desktop after a jump into a cave, WA-034); each — when the session has made it (`WorldGen.needed` is empty; otherwise
   the chunk goes back into the queue, falls into `waiting`, and `next_chunk` takes another in the same frame
   until the generator has made something (`made`): over the network the ring at `LOAD_RANGE` never comes, and
   waiting for it held the near chunks at the sides of a narrow screen); **ground first**: a new chunk on
