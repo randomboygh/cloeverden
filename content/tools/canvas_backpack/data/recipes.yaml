@@ -2,6 +2,7 @@
 - id: canvas_backpack
   title: "[tools.recipes.canvas_backpack]"
   makes: canvas_backpack
+  level: 1
   needs: {materials:cloth: 4, materials:leather: 2, materials:cord: 2}
   tools: [needle]
   wear: 3

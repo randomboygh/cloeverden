@@ -323,6 +323,9 @@ func _show_skills(inv) -> void:
 		var harder := roundi(sk.might * level * 100.0 / sk.levels)
 		if harder > 0:
 			text += Lang.f("[strikes_harder]", [harder])
+		var surer := roundi((1.0 - skills.aim(sk.role)) * 100.0)
+		if surer > 0:
+			text += Lang.f("[fewer_misses]", [surer])
 		var better := roundi(skills.quality_most(sk.role) * skills.share_of(sk.role))
 		if sk.role in Quality.GETS and better > 0:
 			text += Lang.f("[quality_of_what_you_get]", [better])
@@ -339,6 +342,11 @@ func _show_skills(inv) -> void:
 			text += Lang.f("[carries_more_kg]", [stronger])
 		if _tool.has(sk.role):
 			text += Lang.f("[in_hand]", [Lang.t(Items.title(_tool[sk.role]))])
+		# Fading unused (decision 202): the best level it will come back to.
+		if skills.best_level(sk.id) > level:
+			text += Lang.f("[best_level_n]", [skills.best_level(sk.id)])
+		elif skills.points_of(sk.id) > 0.0 and float(skills.idle.get(sk.id, 0.0)) > float(sk.fade_after):
+			text += Lang.t("[fading_unused]")
 		if sk.get("description", "") != "":
 			text += "\n" + Lang.t(sk.description)
 		_bars[i].tooltip_text = text

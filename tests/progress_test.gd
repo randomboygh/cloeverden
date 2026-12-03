@@ -20,6 +20,7 @@ extends "res://tests/scene_case.gd"
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -378,6 +379,17 @@ func _craft(r: Dictionary, times: int) -> bool:
 	return ok
 
 
+## Raises the skill recipe `r` opens at to its level (decision 202), as the stamina is
+## topped up: the hours of practice a level takes are not what is tested here.
+func _learn_level(r: Dictionary) -> void:
+	var sk = main.host.player.skills
+	var role := Crafting.skill_role(r)
+	var s := Skills.of_role(role)
+	if s.is_empty() or Crafting.level_reached(r, sk):
+		return
+	sk.gain(role, (Skills.need(s, int(r.level)) - sk.points_of(s.id)) / sk.rate + 0.01)
+
+
 func _craft_now(r: Dictionary, times: int) -> bool:
 	if r.at != "" and _placed_count(r.at) == 0:
 		# A station is set down as soon as it is made.
@@ -439,6 +451,7 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 	var own_season: int = clock.season
 	if not Crafting.in_season(r, own_season):
 		clock.season = Crafting.SEASON_IDS.find(r.seasons[0])
+	_learn_level(r)
 	var why: String = main.host.workshop.why_not(r)
 	var started: int = main.host.workshop.start(r, times)
 	clock.season = own_season

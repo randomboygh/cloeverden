@@ -3,6 +3,7 @@
 - id: bloomery
   title: "[tools.recipes.bloomery]"
   makes: bloomery
+  level: 2
   needs: {resources:clay: 8, resources:stone: 10, materials:brick: 6}
   at: workbench
   time: 14

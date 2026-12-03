@@ -9,6 +9,7 @@
 - id: cloth_from_cord
   title: "[tools.recipes.cloth_from_cord]"
   makes: materials:cloth
+  level: 1
   needs: {materials:cord: 4}
   at: loom
   process: refine

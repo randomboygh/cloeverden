@@ -2,6 +2,7 @@
 - id: steel_bar
   title: "[materials.recipes.steel_bar]"
   makes: steel_bar
+  level: 4
   needs: {iron_bar: 1, charcoal: 1}
   keeps: {crucible: 1}
   at: tools:bloomery

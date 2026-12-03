@@ -3,6 +3,7 @@
 - id: bone_glue
   title: "[materials.recipes.bone_glue]"
   makes: bone_glue
+  level: 2
   needs: {animals:bone: 3, resources:branch: 1}
   keeps: {tools:pot: 1}
   at: core:campfire

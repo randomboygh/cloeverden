@@ -1,6 +1,7 @@
 extends "res://tests/unit/test_case.gd"
 ## The animals: who fears whom, how they come, wander, flee and hunt, flocks and birds.
 
+const Dice := preload("res://src/shared/game/dice.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 
 
@@ -923,6 +924,7 @@ func _test_shooting(w: WorldData, life: Wildlife, actions: WorldActions, person:
 		"a bow with no arrows only says so")
 	person.inventory.add("tools:arrow", 3)
 	var was := deer.health
+	_sure_shot()
 	var done := actions.shoot(person)
 	var key := WorldData.chunk_key(floori(far.x / WorldData.CELL), floori(far.z / WorldData.CELL))
 	var arrows: Array = w.drops.get(key, []).filter(func(d: Array) -> bool: return d[0] == "tools:arrow")
@@ -935,6 +937,7 @@ func _test_shooting(w: WorldData, life: Wildlife, actions: WorldActions, person:
 			w.set_cell(mid.x + dx, mid.y + dy, mid.z, Mat.STONE)
 	deer.pos = far
 	was = deer.health
+	_sure_shot()
 	done = actions.shoot(person)
 	_check(not done.get("hit", true) and deer.health == was and done.shot[2].z > mid.z * WorldData.CELL, "a wall in the way stops the arrow")
 	for dx in range(-3, 4):
@@ -942,8 +945,19 @@ func _test_shooting(w: WorldData, life: Wildlife, actions: WorldActions, person:
 			w.set_cell(mid.x + dx, mid.y + dy, mid.z, Mat.AIR)
 	person.item = "tools:flint_spear"
 	person.inventory.add("tools:flint_spear", 1)
+	_sure_shot()
 	done = actions.shoot(person)
 	_check(done.get("hit", false) and person.inventory.count("tools:flint_spear") == 0, "a spear is thrown out of the bag and hits")
+
+
+## Seeds the dice so the next roll is high: the shot that follows does not miss
+## (ActionsFight.miss_chance; the scatter itself is tested in skills_test).
+func _sure_shot() -> void:
+	for seed_i in 1000:
+		Dice.reseed(seed_i)
+		if Dice.unit() > 0.98:
+			Dice.reseed(seed_i)
+			return
 
 
 ## A person stepping quietly (Character.quiet) is noticed at Wildlife.QUIET_NOTICE of the

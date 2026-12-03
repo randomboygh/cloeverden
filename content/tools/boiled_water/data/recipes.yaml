@@ -5,6 +5,7 @@
 - id: waterskin_full_from_pot
   title: "[tools.recipes.waterskin_full_from_pot]"
   makes: waterskin_full
+  level: 2
   needs: {waterskin_sea: 1}
   keeps: {pot: 1}
   also: [{item: resources:salt, count: 1, chance: 0.5}]

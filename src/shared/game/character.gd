@@ -51,6 +51,8 @@ func update(delta: float) -> void:
 		_spoil(p, _warm_days)
 		_warm(p, _warm_days)
 		_rain_into_bag(p, _warm_wait)
+		# A skill left unused fades very slowly, only while the character is in the world.
+		skills.rest(_warm_days)
 		_warm_wait = 0.0
 		_warm_days = 0.0
 	if vitals.asleep:
@@ -65,6 +67,7 @@ func update(delta: float) -> void:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
 	body.load_scale = inventory.speed_factor() * vitals.speed_factor()
 	body.swim_scale = skills.boost("swim")
+	vitals.swim_effort = skills.effort("swim")
 	body.vessel = vessel_pace()
 	body.windage = windage()
 	# Swimming somewhere, or rowing, is the work of the skill of swimming.

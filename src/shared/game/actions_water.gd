@@ -120,7 +120,9 @@ func fish(who, aim := Vector3.INF) -> Dictionary:
 ## and lure.
 func _cast_at(who, water: Vector3) -> Dictionary:
 	var item := Items.get_item(who.held())
-	fishing.cast(who, water, item.get("ammo", ""), item.get("lure", 1.0))
+	# A skilled angler gets bites sooner (decision 202: the fishing skill's `speed`).
+	var sk = who.get("skills")
+	fishing.cast(who, water, item.get("ammo", ""), item.get("lure", 1.0) * (1.0 if sk == null else sk.boost("fish")))
 	if fishing.fish_near(water) == null:
 		who.nag("no_fish", "[no_fish_to_be_seen]")
 	elif item.get("ammo", "") != "" and fishing.lines[who].bait == "":

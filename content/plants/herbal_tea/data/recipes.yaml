@@ -4,6 +4,7 @@
 - id: dried_thyme
   title: "[plants.recipes.dried_thyme]"
   makes: dried_thyme
+  level: 1
   needs: {thyme: 3}
   at: tools:drying_rack
   process: refine
@@ -11,6 +12,7 @@
 - id: dried_mint
   title: "[plants.recipes.dried_mint]"
   makes: dried_mint
+  level: 1
   needs: {mint: 3}
   at: tools:drying_rack
   process: refine
@@ -18,6 +20,7 @@
 - id: thyme_tea
   title: "[plants.recipes.thyme_tea]"
   makes: thyme_tea
+  level: 2
   count: 2
   needs: {dried_thyme: 1, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}
@@ -28,6 +31,7 @@
 - id: mint_tea
   title: "[plants.recipes.mint_tea]"
   makes: mint_tea
+  level: 2
   count: 2
   needs: {dried_mint: 1, tools:waterskin_full: 1}
   keeps: {tools:pot: 1}

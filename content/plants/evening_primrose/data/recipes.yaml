@@ -3,6 +3,7 @@
 - id: primrose_tea
   title: "[plants.recipes.primrose_tea]"
   makes: primrose_tea
+  level: 2
   needs: {evening_primrose: 4}
   keeps: {tools:pot: 1}
   at: core:campfire
@@ -23,5 +24,6 @@
 - id: table_vase
   title: "[plants.recipes.table_vase]"
   makes: tools:table_vase
+  level: 2
   needs: {tools:pot: 1, evening_primrose: 2}
   time: 2

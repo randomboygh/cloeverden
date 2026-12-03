@@ -71,6 +71,23 @@ Chopping: a new level» with the level and the speedup (`Hud.notice`). The first
 server at login do not raise a level. The test setting «Skill growth» (×1, ×2, ×20, ×200, `Settings.skill_rate`)
 multiplies all points (`SkillSet.rate`).
 
+**Levels open recipes, skills fade** (decision 202). A recipe's `level` (and `skill`, else crafting or cooking by its
+`process`) is the level of that skill it opens at (Crafting 1 leather and cloth, 2 copper and pottery, 3 bronze, 4
+iron, 6 steel; Cooking 2 teas, dyes, bread; the composite bow Hunting 3, the winter rod and ice auger Fishing 2, the
+boat Swimming 2, windows and roof tiles Building 2, big doors, gates and the big hatch Building 1): see
+`docs/systems/crafting/workshop.md` (Knowledge). The best points ever (`SkillSet.best`, saved) decide it, so a
+recipe once open stays open. A skill not grown for its `fade_after` (3) game days loses its `fade` (1%) share of
+points each game day, never below `fade_floor` (half) of its best (`SkillSet.rest`, called by `Character.update`
+with the warmth's step, only while the character is in the world; `idle` saved; a level lost says `fell`); the
+strip's hint says «Fading unused» or «Faded unused, best level N». Other effects of decision 202: digging gets one
+more piece of ore now and then from a vein the world grew (`yield` 0.4, `ActionsDig.dig`, never from a cell a
+player placed), fishing's `speed` (0.5) multiplies the rod's lure (`ActionsWater`), swimming's `effort` (0.4) cuts
+the stamina swimming costs (`Vitals.swim_effort`), and a shot misses (`ActionsFight.miss_chance`: `MISS_FAR` at
+the weapon's whole range by the share of it, `MISS_TIRED` more with no stamina, × (1 − `aim` × the share) of
+hunting, 0.8), landing beside its target. Building has no «material saved» chance: a block placed for nothing
+and dug out again would make blocks out of nothing. The book's article «Skills» opens at the first level (event
+`skill`).
+
 **Light in the hand.** A torch, a candle, a lantern (an item with `light`) are consumables, like food: in the
 bag a stack of whole ones, one taken into the hand burns `burns` seconds (`Character.burning`: how much each lit
 one has burnt, in the save `character`), burnt down it is removed from the stack, and the next is lit; one put

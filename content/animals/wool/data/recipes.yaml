@@ -9,6 +9,7 @@
 - id: cloth_from_wool_yarn
   title: "[animals.recipes.cloth_from_wool_yarn]"
   makes: materials:cloth
+  level: 1
   count: 2
   needs: {wool_yarn: 4}
   at: tools:loom

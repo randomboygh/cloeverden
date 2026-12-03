@@ -30,6 +30,8 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
+const Tools := preload("res://src/shared/content/tools.gd")
 
 signal closed
 
@@ -89,6 +91,9 @@ var _back: Button
 var _portrait := true
 var _known: Dictionary = {}
 var _almost: Dictionary = {}
+## The recipes the things had open but a skill's level not yet (Knowledge.locked):
+## recipe id -> [skill role, level].
+var _locked: Dictionary = {}
 var _marks: BookMarks
 ## The rows of the list shown, by id, to put out their dots.
 var _row_of := {}
@@ -109,6 +114,7 @@ func _ready() -> void:
 	for r: Dictionary in _knows.recipes():
 		_known[r.id] = true
 	_almost = _knows.almost()
+	_locked = _knows.locked()
 	# A system window (Hud.SYSTEM_MENU): the world behind is blurred and darkened as behind
 	# the pause menu and the settings, so it puts no shade of its own, which would darken
 	# at once and fade as the blur comes in (the user, 2026-12-03).
@@ -230,11 +236,11 @@ func _show_first() -> void:
 
 # --- What the book holds -------------------------------------------------------
 
-## The recipes shown: the known ones and those one thing short.
+## The recipes shown: the known ones, those one thing short and those a skill's level short.
 func _recipe_ids() -> Array:
 	var out := []
 	for r: Dictionary in Crafting.RECIPES:
-		if _known.has(r.id) or _almost.has(r.id):
+		if _known.has(r.id) or _almost.has(r.id) or _locked.has(r.id):
 			out.append(r.id)
 	return out
 
@@ -761,10 +767,17 @@ func _recipe_block(id: String) -> void:
 	var made := []
 	if r.count > 1:
 		made.append([ItemIcons.of_item(r.makes), "%d" % r.count, false, Lang.t(Items.title(r.makes))])
+	# The skill level it opens at (decision 202): a star with the level, red while short.
+	var skill := []
+	var opener := Skills.of_role(Crafting.skill_role(r))
+	if int(r.get("level", 0)) > 0 and not opener.is_empty():
+		skill.append([UiStyle.icon("star"), "%d" % r.level, _locked.has(id), Lang.t(opener.title)])
 	_facts([["[materials]", needs], ["[not_used_up_n2]", keeps], ["[where]", at], ["[with]", tools],
-		["[time]", time], ["[product]", made], ["[byproduct_n2]", also]])
+		["[time]", time], ["[book_skill]", skill], ["[product]", made], ["[byproduct_n2]", also]])
 	if missing != "":
 		_note("[one_thing_is_still_missing]")
+	if _locked.has(id):
+		_note(Lang.f("[needs_skill]", [opener.title, int(r.level)]))
 
 
 ## The things recipes `ids` take, each a row to its card: their stations, materials, tools
@@ -789,6 +802,10 @@ func _item_card(id: String) -> void:
 	var kind: String = Items.get_item(id).get("tool", "none")
 	if TOOL_DOES.has(kind):
 		_note(TOOL_DOES[kind])
+	# The skill whose work this tool does (decision 202): it grows as the tool is used.
+	var led := Skills.of_role(Tools.ROLE_OF.get(kind, ""))
+	if not led.is_empty():
+		_note(Lang.f("[book_tool_skill_s]", [Lang.t(led.title)]))
 	var found := sources(id)
 	if not found.is_empty():
 		var names := []

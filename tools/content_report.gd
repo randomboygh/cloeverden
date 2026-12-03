@@ -21,6 +21,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Eras := preload("res://src/shared/content/eras.gd")
 const ContentGraph := preload("res://src/shared/content/content_graph.gd")
@@ -660,7 +661,8 @@ func _recipes() -> String:
 		"Written by `tools/content_report.gd` from the data of every mod; do not edit by hand, CI checks that the register is fresh.",
 		"The fields of a recipe: [DATA_MODEL.md](../DATA_MODEL.md), the rules: section 6 of",
 		"[BUNDLE_SYSTEM.md](../specifications/BUNDLE_SYSTEM.md), what comes of what along the chains: [content-graph.md](content-graph.md).", "",
-		"A recipe is learnt once everything it uses up has been in the bag. Uses up: taken from the bag when the work",
+		"A recipe is learnt once everything it uses up has been in the bag and the skill of its work has reached its",
+		"level (decision 202; Opens at: the skill and level, — at once). Uses up: taken from the bag when the work",
 		"joins the queue (cancelling gives it back); in the bag: needed while the work goes on, not used up. Station:",
 		"where it is made; one that stands in for it (`serves`) does too. Tools: classes, one of each in the bag; wear:",
 		"how many blows each thing made takes off the tool when wear is on. By-product: what comes out with the thing",
@@ -683,8 +685,8 @@ func _recipes() -> String:
 		if not by.has(p):
 			continue
 		out += ["", "## %s (`%s`)" % [PROCESS[p], p], "",
-			"| Recipe | Makes | Uses up | In the bag | Station | Tools | Time | Depth | Era | Alternatives |",
-			"|---|---|---|---|---|---|---|---|---|---|"]
+			"| Recipe | Makes | Uses up | In the bag | Station | Tools | Time | Opens at | Depth | Era | Alternatives |",
+			"|---|---|---|---|---|---|---|---|---|---|---|"]
 		for r: Dictionary in by[p]:
 			var key: String = "recipes/" + r.id
 			var makes := "%s ×%d" % [_title("items/" + r.makes), r.count]
@@ -693,9 +695,13 @@ func _recipes() -> String:
 					" (%d%%)" % roundi(e.chance * 100.0) if e.chance < 1.0 else ""]
 			var tools: Array = r.tools.map(func(kind: String) -> String: return Items.tool_title(kind))
 			var others := Array(Crafting.RECIPES).filter(func(o: Dictionary) -> bool: return o.makes == r.makes and o.id != r.id)
-			out.append("| %s | %s | %s | %s | %s | %s | %d s | %s | %s | %s |" % [_named(key), makes, _amounts(r.needs), _amounts(r.keeps),
+			var opens := "—"
+			if int(r.level) > 0:
+				var sk := Skills.of_role(Crafting.skill_role(r))
+				opens = "%s %d" % [Lang.t(sk.title) if not sk.is_empty() else Crafting.skill_role(r), r.level]
+			out.append("| %s | %s | %s | %s | %s | %s | %d s | %s | %s | %s | %s |" % [_named(key), makes, _amounts(r.needs), _amounts(r.keeps),
 				_station(r.at), (", ".join(tools) + (" (wear %d)" % r.wear if r.wear > 0 else "")) if not tools.is_empty() else "—",
-				roundi(r.time), str(graph.reached[key] + 1) if graph.reached.has(key) else "never made", _era(key),
+				roundi(r.time), opens, str(graph.reached[key] + 1) if graph.reached.has(key) else "never made", _era(key),
 				", ".join(others.map(func(o: Dictionary) -> String: return _named("recipes/" + o.id))) if not others.is_empty() else "—"])
 	return "\n".join(out) + "\n"
 

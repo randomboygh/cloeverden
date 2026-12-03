@@ -3,6 +3,7 @@
 - id: leather
   title: "[materials.recipes.leather]"
   makes: leather
+  level: 1
   needs: {animals:hide: 1, animals:fat: 1}
   at: tools:drying_rack
   process: refine

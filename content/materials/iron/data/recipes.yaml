@@ -3,6 +3,7 @@
 - id: iron_bloom
   title: "[materials.recipes.iron_bloom]"
   makes: iron_bloom
+  level: 4
   needs: {iron_ore: 2, charcoal: 1}
   at: tools:bloomery
   process: smelt
@@ -10,6 +11,7 @@
 - id: iron_bar
   title: "[materials.recipes.iron_bar]"
   makes: iron_bar
+  level: 4
   count: 2
   needs: {iron_bloom: 1, charcoal: 1}
   at: tools:forge

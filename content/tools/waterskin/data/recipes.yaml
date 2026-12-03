@@ -2,6 +2,7 @@
 - id: waterskin
   title: "[tools.recipes.waterskin]"
   makes: waterskin
+  level: 1
   needs: {materials:leather: 1, materials:cord: 1}
   tools: [needle]
   wear: 1

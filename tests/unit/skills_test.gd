@@ -1,12 +1,14 @@
 extends "res://tests/unit/test_case.gd"
 ## The skills (decision 164): the levels the points make, what a level does to the time of
 ## the work, the points useful work gives (and work undone does not), the recipe made over
-## and over, the save, a client's copy told a level rose, the land a player may hold.
+## and over, the save, a client's copy told a level rose, the land a player may hold; the
+## recipes a level opens, a skill fading unused and the scatter of shots (decision 202).
 
 const Skills := preload("res://src/shared/content/skills.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
+const ActionsFight := preload("res://src/shared/game/actions_fight.gd")
 
 
 func run() -> void:
@@ -17,6 +19,9 @@ func run() -> void:
 	_test_yield_quality()
 	_test_hardiness()
 	_test_strength()
+	_test_recipe_levels()
+	_test_fading()
+	_test_aim()
 
 
 ## Strength adds an even share of its `carry` to the carrying limit at each level, and a
@@ -213,3 +218,82 @@ func _test_yield_quality() -> void:
 
 class Numbered extends Survivor:
 	var id := 0
+
+
+## A recipe with a `level` opens only when the skill of its work reaches it (its things had
+## or not), is told with the skill's name, stays open when the skill fades, and is refused
+## to be made before; a save from before the levels keeps every recipe its things opened.
+func _test_recipe_levels() -> void:
+	var r := {}
+	for rec: Dictionary in Crafting.RECIPES:
+		if int(rec.level) >= 2 and Crafting.skill_role(rec) == "craft" and Crafting.possible(rec):
+			r = rec
+			break
+	_check(not r.is_empty(), "a recipe opened by a crafting level is found")
+	if r.is_empty():
+		return
+	var craft := Skills.of_role("craft")
+	var who := Survivor.new()
+	var placed := Placed.new()
+	placed.world = WorldData.new(8, Vector2i(16, 16))
+	var shop := Workshop.new(who, placed, Rules.new())
+	for id: String in r.needs:
+		who.give(id, r.needs[id])
+	_check(not shop.knowledge.knows(r), "its things had, it is not known below its level")
+	_check(shop.knowledge.locked().has(r.id) and shop.knowledge.locked()[r.id] == ["craft", int(r.level)],
+		"the book sees it waiting for the level")
+	_check(shop.start(r, 1) == 0, "and it cannot be started")
+	who.said.clear()
+	who.skills.gain("craft", Skills.need(craft, int(r.level)))
+	_check(shop.knowledge.knows(r), "the level reached opens it")
+	var told := " ".join(who.said)
+	_check(told.contains("skill_new_recipe"), "the new level tells the recipes it opened: " + told)
+	who.skills.rest(1000.0)
+	_check(who.skills.level(craft.id) < int(r.level) and shop.knowledge.knows(r), "a faded skill keeps the recipe")
+	var saved: Dictionary = shop.knowledge.to_dict()
+	var copy := Knowledge.new()
+	copy.skills = SkillSet.new()
+	copy.from_dict(saved)
+	_check(copy.knows(r), "a recipe known is saved known")
+	saved.erase("known")
+	copy.from_dict(saved)
+	_check(copy.knows(r), "a save from before the levels keeps the recipes its things opened")
+
+
+## A skill unused for `fade_after` game days loses its `fade` share a day, never below
+## `fade_floor` of its best; a gain stops the fading; the best is saved.
+func _test_fading() -> void:
+	var chop := Skills.of_role("chop")
+	var s := SkillSet.new()
+	s.gain("chop", Skills.need(chop, 6))
+	var full := s.points_of(chop.id)
+	s.rest(float(chop.fade_after) * 0.9)
+	_check(s.points_of(chop.id) == full, "no fading in the first days")
+	s.rest(float(chop.fade_after) * 0.1 + 10.0)
+	_check(s.points_of(chop.id) < full and s.points_of(chop.id) > full * 0.8, "ten idle days take a little")
+	s.rest(10000.0)
+	_check(is_equal_approx(s.points_of(chop.id), full * chop.fade_floor), "never below its floor")
+	_check(s.best_level(chop.id) == 6 and s.level(chop.id) < 6, "the best level is kept")
+	var copy := SkillSet.new()
+	copy.from_dict(s.to_dict())
+	_check(copy.best_level(chop.id) == 6 and copy.level(chop.id) == s.level(chop.id), "and saved")
+	s.gain("chop", 1.0)
+	var now := s.points_of(chop.id)
+	s.rest(float(chop.fade_after) * 0.5)
+	_check(s.points_of(chop.id) == now, "work done starts the days again")
+	var old := SkillSet.new()
+	old.from_dict({"points": {chop.id: full}})
+	_check(old.best_level(chop.id) == 6, "an old save's points are its best")
+
+
+## A shot misses more far off and tired, less with the hunting skill.
+func _test_aim() -> void:
+	var who := Survivor.new()
+	var near := ActionsFight.miss_chance(who, 0.2)
+	var far := ActionsFight.miss_chance(who, 1.0)
+	_check(near < far and is_equal_approx(far, ActionsFight.MISS_FAR), "far off misses more: %.2f %.2f" % [near, far])
+	who.vitals.stamina = 0.0
+	_check(ActionsFight.miss_chance(who, 1.0) > far, "tired misses more")
+	who.vitals.stamina = who.vitals.MAX
+	who.skills.gain("hunt", Skills.need(Skills.of_role("hunt"), 10))
+	_check(ActionsFight.miss_chance(who, 1.0) < far * 0.5, "a skilled hunter misses far less")

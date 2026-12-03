@@ -3,6 +3,7 @@
 - id: silver_bar
   title: "[materials.recipes.silver_bar]"
   makes: silver_bar
+  level: 3
   needs: {silver_ore: 2, charcoal: 1}
   at: tools:forge
   process: smelt
@@ -10,6 +11,7 @@
 - id: silver_block
   title: "[materials.recipes.silver_block]"
   makes: silver_block
+  level: 4
   needs: {silver_bar: 3}
   at: tools:anvil
   time: 5

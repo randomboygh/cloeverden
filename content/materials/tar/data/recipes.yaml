@@ -4,6 +4,7 @@
 - id: tar
   title: "[materials.recipes.tar]"
   makes: tar
+  level: 2
   needs: {resources:log: 2}
   keeps: {tools:pot: 1}
   also: [{item: charcoal, count: 1, chance: 0.5}]

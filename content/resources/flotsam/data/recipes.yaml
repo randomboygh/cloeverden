@@ -11,6 +11,7 @@
 - id: dried_seaweed
   title: "[resources.recipes.dried_seaweed]"
   makes: dried_seaweed
+  level: 1
   needs: {seaweed: 2}
   at: tools:drying_rack
   process: refine

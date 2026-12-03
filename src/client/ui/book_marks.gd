@@ -1,6 +1,6 @@
 extends RefCounted
 ## Which entries of the knowledge book (knowledge_book.gd) the player has seen, so the new
-## ones carry a quiet dot (decision 200): kept on this device in user://book.cfg, a section
+## ones carry a quiet dot (decision 200; the craft tab's new recipes too, decision 202): kept on this device in user://book.cfg, a section
 ## per world and character (a server's address and the player's name, or a world played
 ## here by its seed and settings). An entry is a mark: "r:<recipe>" known, "a:<recipe>" one
 ## thing short, "i:<item>" a thing had. Closing the book marks everything in it seen. A
@@ -41,12 +41,28 @@ func any_new(keys: PackedStringArray) -> bool:
 	return false
 
 
-## Marks every one of `keys` seen and keeps them.
+## Marks every one of `keys` seen and keeps them, with what another window (the craft tab,
+## the book) marked meanwhile.
 func read_all(keys: PackedStringArray) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(PATH)
+	for k in cfg.get_value(_section, "read", PackedStringArray()):
+		_read[k] = true
 	for k in keys:
 		_read[k] = true
 	_opened = true
-	var cfg := ConfigFile.new()
-	cfg.load(PATH)
 	cfg.set_value(_section, "read", PackedStringArray(_read.keys()))
 	cfg.save(PATH)
+
+
+## Marks `key` seen (a recipe chosen in the craft tab), kept at once.
+func read(key: String) -> void:
+	if is_new(key):
+		read_all(PackedStringArray([key]))
+
+
+## Starts the marks of a world never marked here with everything now in `keys` seen, so an
+## old character is not met by a dot on every row; afterwards only what comes is new.
+func start(keys: PackedStringArray) -> void:
+	if not _opened:
+		read_all(keys)

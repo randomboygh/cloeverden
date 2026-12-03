@@ -47,6 +47,8 @@ const REST := 12.0
 const HUNGRY_CAP := 60.0
 ## Stamina per second while swimming; with none left a swimmer loses health this fast.
 const SWIM_COST := 5.0
+## What SWIM_COST is multiplied by: the swimming skill's `effort` (Character.update).
+var swim_effort := 1.0
 ## Walking hard against the weather (`toil` 1: deep snow, a gale in the face and a blizzard
 ## together, Body.weather_pace at its floor) gives no rest and costs this much stamina a
 ## second; less toil, its share of that, and the rest back by what is left.
@@ -207,7 +209,7 @@ func step(delta: float, days: float, swimming: bool, load_factor := 0.0, toil :=
 		if health >= most:
 			mending = 0.0
 	if swimming and fatigue:
-		stamina = maxf(0.0, stamina - SWIM_COST * (1.0 - vigor) * delta)
+		stamina = maxf(0.0, stamina - SWIM_COST * swim_effort * (1.0 - vigor) * delta)
 		if stamina <= 0.0:
 			_hurt(DROWN * delta, "water")
 	else:

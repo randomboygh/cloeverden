@@ -20,24 +20,28 @@
 - id: copper_axe
   title: "[tools.recipes.copper_axe]"
   makes: copper_axe
+  level: 2
   needs: {materials:copper_bar: 2, materials:planks: 1}
   at: workbench
   time: 6
 - id: bronze_axe
   title: "[tools.recipes.bronze_axe]"
   makes: bronze_axe
+  level: 3
   needs: {materials:bronze_bar: 2, materials:planks: 1}
   at: workbench
   time: 6
 - id: iron_axe
   title: "[tools.recipes.iron_axe]"
   makes: iron_axe
+  level: 4
   needs: {materials:iron_bar: 2, materials:planks: 1}
   at: anvil
   time: 6
 - id: steel_axe
   title: "[tools.recipes.steel_axe]"
   makes: steel_axe
+  level: 6
   needs: {materials:steel_bar: 2, materials:planks: 1}
   at: anvil
   time: 6

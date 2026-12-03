@@ -9,6 +9,7 @@
 - id: crucible
   title: "[materials.recipes.crucible]"
   makes: crucible
+  level: 2
   needs: {raw_crucible: 1}
   at: tools:kiln
   process: smelt
@@ -16,6 +17,7 @@
 - id: bronze_bar
   title: "[materials.recipes.bronze_bar]"
   makes: bronze_bar
+  level: 2
   count: 3
   needs: {copper_bar: 3, tin_bar: 1, charcoal: 1}
   keeps: {crucible: 1}

@@ -15,7 +15,11 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   `give_all [true]`) and `take_back_all()` (turned off: the bag back to its own slots, `give_all [false]`); the
   signals `changed`, `made`.
 - `src/shared/game/knowledge.gd` — a recipe is known when all its materials have been in the bag (`look_at`,
-  `knows`); the signal `learned`. `almost()` — the recipes one thing short for the knowledge book (decision
+  `knows`) and the skill of its work has reached its `level` (decision 202: `Crafting.level_reached`, the best
+  level ever, `SkillSet.best_level_of`; a skill's new level calls `learn`, told «Ремесло, уровень 2: новые
+  рецепты …»); the signal `learned`. The known recipes are saved (`known`), so a faded skill keeps them; a save
+  without `known` keeps all its things opened. `locked()` — those a level short, for the book. `Workshop.why_not`
+  refuses one a level short (`[needs_skill]`). `almost()` — the recipes one thing short for the knowledge book (decision
   200): two things or more to use up, all had but one, and that one found in the world or made by a known
   recipe, so the book looks at most a step ahead (no iron sickle before the bloomery). A recipe that needs a tool of a class that no item in the world has (a world
   without part of the bundles) is not learned and not shown (`Crafting.possible`).

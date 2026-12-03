@@ -8,6 +8,10 @@ extends RefCounted
 ## `boost` is how many times as fast the work goes, `pace` what is left of its time. Kept
 ## with the player (to_dict, from_dict); a client's copy is told the points by the server
 ## (Protocol.SKILLS, `take`), and `leveled` says which skill rose to which level.
+## A skill left unused fades very slowly (decision 202, `rest`): after its `fade_after`
+## game days without a gain it loses its `fade` share of points a game day, never below
+## its `fade_floor` share of the most it ever had (`best`). The best level ever reached
+## (`best_level`) opens recipes (Knowledge), so a recipe once open stays open.
 
 const Skills := preload("res://src/shared/content/skills.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
@@ -22,12 +26,17 @@ const Dice := preload("res://src/shared/game/dice.gd")
 signal changed
 ## Skill `id` rose to `level` (on the server as it is earned, on a client as it is told).
 signal leveled(id: String, level: int)
+## Skill `id` faded down to `level` (rest).
+signal fell(id: String, level: int)
 
 ## What every gain is multiplied by: 1, more only as a playtest switch (Settings).
 var rate := 1.0
 ## Points by skill id, and the level they make (asked every frame, so kept: see _level).
 var points := {}
 var _levels := {}
+## The most points each skill ever had, and the game days since it last grew.
+var best := {}
+var idle := {}
 ## The last recipe made and how many times in a row, for REPEAT_FADE.
 var _recipe := ""
 var _repeat := 0
@@ -51,6 +60,18 @@ func _level(id: String) -> void:
 		_levels[id] = n
 	else:
 		_levels.erase(id)
+
+
+## The highest level skill `id` ever reached (recipes opened by it stay open).
+func best_level(id: String) -> int:
+	var s: Dictionary = Skills.BY_ID.get(id, {})
+	return 0 if s.is_empty() else Skills.level_at(s, maxf(points_of(id), best.get(id, 0.0)))
+
+
+## The highest level the skill of work `role` ever reached.
+func best_level_of(role: String) -> int:
+	var s := Skills.of_role(role)
+	return 0 if s.is_empty() else best_level(s.id)
 
 
 ## The level of the skill of work `role`.
@@ -126,6 +147,13 @@ func stealth(role: String) -> float:
 	return 1.0 if s.is_empty() else 1.0 - s.stealth * share_of(role)
 
 
+## What the chance a shot misses is multiplied by (ActionsFight.miss_chance): 1 at no skill,
+## 1 - `aim` at the last level of the skill of work `role` (hunting).
+func aim(role: String) -> float:
+	var s := Skills.of_role(role)
+	return 1.0 if s.is_empty() else 1.0 - s.aim * share_of(role)
+
+
 ## The chance a swing of work `role` does not wear the tool: the skill's `care` at the
 ## last level.
 func care_chance(role: String) -> float:
@@ -176,6 +204,8 @@ func gain(role: String, amount: float) -> void:
 		return
 	var was := level(s.id)
 	points[s.id] = points_of(s.id) + amount * rate
+	best[s.id] = maxf(best.get(s.id, 0.0), points[s.id])
+	idle.erase(s.id)
 	_level(s.id)
 	changed.emit()
 	var now := level(s.id)
@@ -201,6 +231,38 @@ func gain_recipe(role: String, id: String, seconds: float) -> void:
 	gain(role, seconds * maxf(REPEAT_LEAST, pow(REPEAT_FADE, _repeat)))
 
 
+## `days` game days passed while the character was in the world: each skill not grown for
+## its `fade_after` days loses its `fade` share of points a day, down to its `fade_floor`
+## share of `best`. Whether any skill fell a level (`fell` is told).
+func rest(days: float) -> bool:
+	if days <= 0.0:
+		return false
+	var lost := false
+	var moved := false
+	for id: String in points.keys():
+		var s: Dictionary = Skills.BY_ID.get(id, {})
+		if s.is_empty():
+			continue
+		var was_idle: float = idle.get(id, 0.0)
+		idle[id] = was_idle + days
+		var fading := minf(days, idle[id] - float(s.fade_after))
+		if fading <= 0.0 or s.fade <= 0.0:
+			continue
+		var floor_at: float = best.get(id, points[id]) * s.fade_floor
+		if points[id] <= floor_at:
+			continue
+		var was := level(id)
+		points[id] = maxf(floor_at, points[id] * pow(1.0 - s.fade, fading))
+		moved = true
+		_level(id)
+		if level(id) < was:
+			lost = true
+			fell.emit(id, level(id))
+	if moved:
+		changed.emit()
+	return lost
+
+
 ## Takes the points a SKILLS event gives (a client's copy): `leveled` for each skill that
 ## rose, unless nothing was told before (`told`).
 func take(d: Dictionary, told := true) -> void:
@@ -216,7 +278,7 @@ func take(d: Dictionary, told := true) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"points": points.duplicate()}
+	return {"points": points.duplicate(), "best": best.duplicate(), "idle": idle.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -226,7 +288,21 @@ func from_dict(d: Dictionary) -> void:
 		for k: Variant in p:
 			if (p[k] is float or p[k] is int) and p[k] > 0:
 				points[str(k)] = float(p[k])
+	best = _numbers(d.get("best"))
+	idle = _numbers(d.get("idle"))
+	for id: String in points:
+		best[id] = maxf(best.get(id, 0.0), points[id])
 	_levels = {}
 	for id: String in points:
 		_level(id)
 	changed.emit()
+
+
+## {String -> float} of the positive numbers of saved or sent `v`.
+static func _numbers(v: Variant) -> Dictionary:
+	var out := {}
+	if v is Dictionary:
+		for k: Variant in v:
+			if (v[k] is float or v[k] is int) and v[k] > 0:
+				out[str(k)] = float(v[k])
+	return out

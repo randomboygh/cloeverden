@@ -2,5 +2,6 @@
 - id: tar_torch
   title: "[tools.recipes.tar_torch]"
   makes: tar_torch
+  level: 2
   needs: {resources:branch: 1, materials:cloth: 1, materials:tar: 1}
   time: 3

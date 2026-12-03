@@ -9,6 +9,8 @@
 - id: boat
   title: "[tools.recipes.boat]"
   makes: boat
+  skill: swim
+  level: 2
   needs: {materials:planks: 15, materials:tar: 2}
   at: workbench
   time: 20

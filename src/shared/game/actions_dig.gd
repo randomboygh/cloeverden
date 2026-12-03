@@ -143,7 +143,10 @@ func dig(who, cells: Array[Vector3i], swing: float, wear: Variant = null, to_bag
 			world.heap_drop(Items.get_item(id).get("id", id), at, roots[id], Dice.angle(), q)
 			keys[WorldData.chunk_key(c.x, c.z)] = true
 		var rec: Dictionary = Mat.RECORDS[was]
-		for id in ["" if rubble else Items.dug[was], rec.bonus if Dice.unit() < rec.bonus_chance else ""]:
+		# A skilled digger now and then gets one more piece of ore from a vein the world grew
+		# (decision 202: the digging skill's `yield`).
+		var more := "" if rubble or not grown or rec.get("role", "none") != "ore" or not _extra(who, "dig") else Items.dug[was]
+		for id in ["" if rubble else Items.dug[was], rec.bonus if Dice.unit() < rec.bonus_chance else "", more]:
 			if id != "" and to_bag:
 				Inventory.give_or_lay(who, id, 1, 0, Inventory.NORMAL, "", true)
 			elif id != "":

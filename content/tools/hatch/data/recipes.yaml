@@ -8,6 +8,8 @@
 - id: hatch_2x2
   title: "[tools.recipes.hatch_2x2]"
   makes: hatch_2x2
+  skill: build
+  level: 1
   needs: {materials:planks: 10}
   at: workbench
   time: 8

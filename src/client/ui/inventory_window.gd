@@ -266,6 +266,7 @@ func _build_pages(tabs: VBoxContainer) -> void:
 	person.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_person_scroll.add_child(person)
 	craft = CraftPanel.new(game)
+	craft.tab_button = _craft_tab
 	craft.on_layout = _place
 	craft.visible = false
 	tabs.add_child(craft)
@@ -982,6 +983,7 @@ func refresh() -> void:
 	if not visible:
 		return
 	refresh_state()
+	Kit.dot(_craft_tab, craft.any_new())
 	# The craft tab refreshes itself (see CraftPanel.refresh).
 	if not _bottom.visible:
 		return

@@ -15,6 +15,7 @@
 - id: wooden_bed
   title: "[tools.recipes.wooden_bed]"
   makes: wooden_bed
+  level: 1
   needs: {materials:planks: 6, materials:cloth: 2}
   at: workbench
   time: 8
@@ -39,6 +40,7 @@
 - id: rug
   title: "[tools.recipes.rug]"
   makes: rug
+  level: 1
   needs: {materials:cloth: 2}
   at: loom
   time: 5
@@ -90,30 +92,35 @@
 - id: stone_bed
   title: "[tools.recipes.stone_bed]"
   makes: stone_bed
+  level: 1
   needs: {materials:cut_stone: 10, materials:cloth: 2}
   at: workbench
   time: 12
 - id: iron_chair
   title: "[tools.recipes.iron_chair]"
   makes: iron_chair
+  level: 4
   needs: {materials:iron_bar: 3, materials:cloth: 1}
   at: anvil
   time: 8
 - id: iron_bed
   title: "[tools.recipes.iron_bed]"
   makes: iron_bed
+  level: 4
   needs: {materials:iron_bar: 6, materials:cloth: 2}
   at: anvil
   time: 14
 - id: iron_safe
   title: "[tools.recipes.iron_safe]"
   makes: iron_safe
+  level: 4
   needs: {materials:iron_bar: 10}
   at: anvil
   time: 16
 - id: brick_stove
   title: "[tools.recipes.brick_stove]"
   makes: brick_stove
+  level: 4
   needs: {materials:brick: 12, materials:iron_bar: 1, resources:clay: 2}
   at: workbench
   time: 12
