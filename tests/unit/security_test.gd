@@ -607,15 +607,16 @@ func _test_door() -> void:
 
 
 ## The door under a big base and behind a tunnel (2026-12-03 audit NET-102..105): a key
-## let in says hello again only after REJOIN_GAP; this machine's wrong passwords count by
+## let in says hello again REJOIN_BURST times, then once a REJOIN_GAP; this machine's wrong passwords count by
 ## name and new players by a higher bar; elsewhere new players count by address; a key
 ## from the server's other world comes in as known and keeps its shape.
 func _test_door_limits(net, hello: Callable) -> void:
 	var now := Server._now()
 	var a: Server.Account = net.accounts["k1"]
-	a.welcomed_at = now
-	_check(hello.call("Аня", "k1") == Protocol.WHY_WAIT, "a key let in a moment ago waits before it is let in again")
-	a.welcomed_at = now - Server.REJOIN_GAP - 0.1
+	a.rejoins = 0.5
+	a.rejoins_at = now
+	_check(hello.call("Аня", "k1") == Protocol.WHY_WAIT, "a key let in a few times a moment ago waits before it is let in again")
+	a.rejoins_at = now - Server.REJOIN_GAP
 	_check(hello.call("Аня", "k1") == "", "and comes in after REJOIN_GAP")
 	net._wrong.clear()
 	for i in Server.PASSWORD_TRIES:

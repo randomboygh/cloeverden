@@ -81,7 +81,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   (in constant time; after `PASSWORD_TRIES` 8 wrong in a minute from an address, new players from there wait, a
   player with a known key gets in; this machine's — a tunnel's — count by the name tried, all of them up to
   `PASSWORD_TRIES_LOCAL` 40), no more than `NEW_PLAYERS` 10 new per minute from an address (this machine's
-  `NEW_PLAYERS_LOCAL` 30), a key let in says hello again only after `REJOIN_GAP` 2 s (each rejoin brings the whole
+  `NEW_PLAYERS_LOCAL` 30), a key let in says hello again `REJOIN_BURST` 4 times, then once a `REJOIN_GAP` 2 s (each rejoin brings the whole
   join, NET-102), and the room (`_refusal`); a key of the server's shape (32 hex digits) the world does not
   know is taken as it comes, and the keys of those here when the server went over to another world
   (`moved_keys`, `ServerMain.renew`) count as known, so roles and characters follow the players between the

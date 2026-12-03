@@ -132,7 +132,7 @@ last audit has unit tests, and its saved state a round trip.
 - Step 3 done (2026-12-03): NET-101 (the things placed go on joining nearest the body first, in pieces of
   `PlayerLink.PROPS_PIECE` 128, `PROPS_PIECES` 2 a flush from the stream's room: no frame grows with the world, a
   thing taken out before its piece is not told; chest contents still go with their chests), NET-102 (a key let in
-  says hello again only after `REJOIN_GAP` 2 s; the encoded-PROPS cache was not needed once the join is spread),
+  says hello again `REJOIN_BURST` 4 times in a row, then once a `REJOIN_GAP` 2 s; the encoded-PROPS cache was not needed once the join is spread),
   NET-103 (the client sends the frame's INPUT at most once in 16 ms, `Mirror.tick_input`; the server counts INPUT
   apart, `INPUT_RATE` 120, and lets the extra go without touching a request's room), NET-104 (behind a tunnel wrong
   passwords count by name, all of them past `PASSWORD_TRIES_LOCAL` 40; new players per address, `NEW_PLAYERS_LOCAL`

@@ -18,7 +18,7 @@ Russian copy: [NETWORK_SECURITY_RU.md](NETWORK_SECURITY_RU.md).
 | The body's place (`input`) | `INPUT_RATE` 120, in a burst up to `INPUT_BURST` 240, apart from `MSG_RATE` | the extra ones are let go (a newer one follows), each counting `INPUT_REFUSED` ¼ towards `FLOOD_KICK`; never a request's room (the client sends at most one a 16 ms, audit 2026-12-03 NET-103) |
 | A wrong password | `PASSWORD_TRIES` 8 per `PASSWORD_WINDOW` 60 s from an address; this machine's (a tunnel's) by the name tried, and `PASSWORD_TRIES_LOCAL` 40 of all names | new players from the address (the name) — a refusal `wait`; a player with a known key gets in; the addresses past the window are dropped once a `PRUNE_EVERY` 60 s (`_prune`, with the security log's old kinds) |
 | New players | `NEW_PLAYERS` 10 per `NEW_WINDOW` 60 s from an address, `NEW_PLAYERS_LOCAL` 30 from this machine (a tunnel's all come from it) | a refusal `wait` (players' files do not pile up without limit); the keys of those here when the server went over to another world count as known (`moved_keys`, NET-105) |
-| A key saying hello again | `REJOIN_GAP` 2 s after it was let in | a refusal `wait`: each rejoin brings the whole join again (audit 2026-12-03 NET-102) |
+| A key saying hello again | `REJOIN_BURST` 4 in a row, then one a `REJOIN_GAP` 2 s | a refusal `wait`: each rejoin brings the whole join again (audit 2026-12-03 NET-102) |
 
 `bytes_to_var` parses a frame without objects (`allow_objects` is off): no engine object is created from the
 network. A message that is not an array, a kind that is not a string — an entry `malformed` in the log, the

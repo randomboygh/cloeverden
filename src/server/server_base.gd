@@ -102,10 +102,12 @@ const NEW_PLAYERS_LOCAL := 30
 const PRUNE_EVERY := 60.0
 const NEW_PLAYERS := 10
 const NEW_WINDOW := 60.0
-## Seconds between two hellos of one key let in: each brings the whole join again (the
-## things, the zone's chunks), so a key saying hello every frame would slow the server
-## for everyone (2026-12-03 audit NET-102).
+## Hellos of one key let in: REJOIN_BURST in a row, then one each REJOIN_GAP seconds.
+## Each brings the whole join again (the things, the zone's chunks), so a key saying
+## hello every frame would slow the server for everyone (2026-12-03 audit NET-102); a
+## few quick ones (a page reloaded, a link lost twice) pass.
 const REJOIN_GAP := 2.0
+const REJOIN_BURST := 4.0
 ## Names only the server goes by (lower case): a player may not take them.
 const RESERVED_NAMES := ["сервер", "server", "admin", "админ", "система", "system"]
 ## How the keys of the server's own bots begin (add_bot): made of their numbers, not
@@ -221,8 +223,13 @@ class Account extends RefCounted:
 	var bot := false
 	## When a player new to the world came (-1: one the world knew before): see keeps.
 	var came_at := -1.0
-	## When its last hello was let in (REJOIN_GAP).
-	var welcomed_at := -INF
+	## Hellos it may still be let in with now (REJOIN_BURST), when that was counted.
+	var rejoins := REJOIN_BURST
+	var rejoins_at := -INF
+
+	## The hellos it may be let in with at `now` (REJOIN_GAP).
+	func rejoins_now(now: float) -> float:
+		return minf(REJOIN_BURST, rejoins + (now - rejoins_at) / REJOIN_GAP)
 
 
 var session

@@ -145,7 +145,8 @@ func _hello(peer: Peer, bytes: PackedByteArray) -> void:
 			peer.address, online() + 1, config.max_players])
 		_note(a.id, "[s_joined_the_server_for]" if record.is_empty() else "[s_is_back_on_the]", [a.name])
 	a.peer = peer
-	a.welcomed_at = _now()
+	a.rejoins = a.rejoins_now(_now()) - 1.0
+	a.rejoins_at = _now()
 	a.left_at = -1.0
 	a.linger = LINGER
 	peer.account = a
@@ -186,7 +187,7 @@ func _refusal(args: Array, address := "") -> String:
 	var known: bool = accounts.has(args[3]) or store != null and args[3] != "" and not store.read_player(args[3]).is_empty() \
 		or args[3] != "" and moved_keys.has(kept(args[3]))
 	var was: Account = accounts.get(args[3])
-	if was != null and now - was.welcomed_at < REJOIN_GAP:
+	if was != null and was.rejoins_now(now) < 1.0:
 		return Protocol.WHY_WAIT
 	_prune(now)
 	var low := name.to_lower()
