@@ -788,6 +788,25 @@ func _test_crafting() -> void:
 	_check(not almost.has("tools:stone_axe") and not almost.has("tools:brick"), "a known recipe is not almost known")
 	_check(almost.keys().all(func(id: String) -> bool: return Crafting.get_recipe(id).needs.size() >= 2),
 		"a recipe of one thing is never almost known")
+	# The animals and plants met (decision 200, stage 2): each way once, any way means seen.
+	var met := Knowledge.new()
+	var noted := []
+	met.noted.connect(func(kind: String, id: String, fact: String) -> void: noted.append(fact))
+	_check(met.note("creatures", "animals:boar", "bit") and not met.note("creatures", "animals:boar", "bit")
+		and met.creatures["animals:boar"].has("seen") and noted == ["bit"], "a way an animal was met is noted once, and seen with it")
+	met.note("plants", "plants:oak", "gathered")
+	_check(not met.creature_facts("animals:perch").has("caught"), "an animal never caught is not")
+	met.seen["animals:perch"] = true
+	_check(met.creature_facts("animals:perch").has("caught") and "animals:perch" in met.creature_ids(),
+		"a fish whose catch has been in the bag is known caught")
+	var met_copy := Knowledge.new()
+	met_copy.from_dict(JSON.parse_string(JSON.stringify(met.to_dict())))
+	_check(met_copy.creatures.get("animals:boar", {}).has("bit") and met_copy.plants.get("plants:oak", {}).has("gathered"),
+		"the animals and plants met survive a save")
+	met_copy.from_dict({"creatures": {"animals:none": ["seen"], "core:human": ["seen"], "animals:boar": ["flew", 3]},
+		"plants": {"plants:oak": ["eaten"]}})
+	_check(met_copy.creatures.is_empty() and met_copy.plants.is_empty(), "unknown animals, people and unknown ways are left out")
+	_check(Knowledge.new().creatures.is_empty(), "an old character knows no animals (decision 200)")
 	_check(Crafting.why_not(cord, inv, {}) == "" and Lang.t(Crafting.why_not(axe, inv, {})).begins_with("Needs a station"),
 		"by hand anywhere, at a station only near it")
 	_check(Lang.t(Crafting.why_not(planks, inv, {"tools:workbench": true})).begins_with("Needs a tool"), "planks need an axe in the bag")

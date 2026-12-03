@@ -34,6 +34,9 @@ signal cell_changed(cell: Vector3i)
 ## and crown, drawn again column by column from each column's lowest cell): the server
 ## still sends each of them to the clients' copies of the world (PlayerLink).
 signal cells_set(cells: Array[Vector3i])
+## One of the people, `who`, met an animal or a plant (`kind` "creatures" or "plants", its
+## id) by `fact` (Knowledge.CREATURE_FACTS, PLANT_FACTS): the session notes it (Notice.met).
+signal met(who, kind: String, id: String, fact: String)
 var world
 ## The clock: `season` (0 spring .. 3 winter) and `day`.
 var clock

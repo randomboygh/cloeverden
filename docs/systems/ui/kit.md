@@ -13,7 +13,7 @@ and a new shared part is added to the kit and to the «Interface gallery».
   semi-transparent ones `see_through` (icon edged dark by `UiStyle.outlined`, like the letters), a colour sample `swatch`; the section strip `section` (a pale line with an icon and a name between groups: the chests in the inventory, the sections of the settings and of the server window). Sizes: `BUTTON_H` 30, `FIELD_H` 26, `SQUARE`
   32.
 - `window.gd` — a window over the screen's shadow (`backdrop`, set before `build`; none for one over a shaded screen
-  of its own, the content editor): `build(title)` gives the panel and the column `box`,
+  of its own, the content editor, and for a system window whose blur darkens the world behind, the knowledge book): `build(title)` gives the panel and the column `box`,
   `show_fitted()` lays out at every change of the screen; the panel is centred, and taller than the screen (the
   keyboard is up) — at the top. Every window is laid out for a screen no taller than the windows' common height (`Kit.window_tall`: two
   thirds of a portrait screen, the whole height of a landscape one), so long windows all stand as tall and scroll

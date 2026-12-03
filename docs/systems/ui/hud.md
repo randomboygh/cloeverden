@@ -134,15 +134,28 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
 opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
 the crafting tab's recipe and by a finger (or the mouse) held still for `HotbarSlot.HOLD_MS` on a thing in the
-bag or a chest (`HotbarSlot.holds`/`held`; both through `Hud.open_book_at`, over the bag). Three joined tabs:
-«Recipes» (the known ones and those one thing short, `Knowledge.almost`: the product a dark silhouette, the
-missing thing a red «?»), «Things» (what has been in the bag), «Stations» (had, or named by a recipe shown);
-a list by kind (`Items.CATEGORIES`, section strips) with a search field, a tap opens the card (a recipe as
-the crafting tab tells it, a thing with `FactChips.item_groups`, what its tool does, where it is found from the
-world's records — materials, trees, bushes, plants — and the recipes that make it, use it or are made at it,
-each a row to its own card). Upright the card takes the list's place and «Back» returns to the list; wide
+bag or a chest (`HotbarSlot.holds`/`held`; both through `Hud.open_book_at`, over the bag). It puts no shade
+of its own (`backdrop` none): a system window, the world behind blurs and darkens as behind the pause. Four joined tabs
+(no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
+«Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
+`Knowledge.almost`: a dark silhouette, the missing thing a red «?» in its recipe), «Stations» (had, or named by a recipe shown),
+«Animals» (beasts, birds and insects, fish met: `Knowledge.creatures`, `creature_facts`) and «Plants» (trees,
+bushes, herbs seen or gathered: `Knowledge.plants`); the server notes them (`src/shared/game/notice.gd`: once a
+second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
+bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
+gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
+An animal's card tells more for each way it was met: where it lives and when it is about (seen), that it bites
+(bit), that it is shy (fled), its carcass (killed), what catches it (caught), its food from a hand and wool
+(tamed); a plant's card its kind, and once gathered what it gives. Old characters start with none (decision 200). Each tab is
+a list by kind (`Items.CATEGORIES`, section strips) with a search field, a tap opens the card (a thing with
+`FactChips.item_groups`, what its tool does, where it is found from the world's records — materials, trees,
+bushes, plants —, «How it is made»: each recipe as the crafting tab tells it, then the things they take, never
+the thing itself; then the things made at it and of it, each a row to its own card; a recipe asked for, the
+craft tab's «?», opens its product's card). Upright the card takes the list's place and «Back» returns to the list; wide
 (two columns fit) it stands beside the list. Nothing the character has not met is shown. A quiet dot
-(`Kit.dot`) on the menu button, a tab and a row marks what is new since the book was last closed:
+(`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
+opening a card reads it, and closing the book reads everything:
 `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book
 was never opened in starts with nothing new. Tested in `save_test.gd` (`_every_window`, `_book_by_hold`) and
-`content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`.
+`content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
+`ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`.

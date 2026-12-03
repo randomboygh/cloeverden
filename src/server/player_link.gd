@@ -135,6 +135,7 @@ func _init(s) -> void:
 	who.inventory.changed.connect(_mark_bag)
 	who.state_changed.connect(_mark_you)
 	workshop.knowledge.learned.connect(_on_learned)
+	workshop.knowledge.noted.connect(_on_noted)
 	who.skills.changed.connect(_on_skills)
 	who.skills.leveled.connect(_on_leveled)
 	workshop.changed.connect(_mark_shop)
@@ -727,6 +728,10 @@ func _mark_shop() -> void:
 
 
 func _on_learned(_id: String) -> void:
+	_knowledge = true
+
+
+func _on_noted(_kind: String, _id: String, _fact: String) -> void:
 	_knowledge = true
 
 

@@ -147,6 +147,8 @@ func fell(who, cell: Vector3i) -> bool:
 	if gone.is_empty():
 		return false
 	who.note("trees")
+	if tree >= 0:
+		met.emit(who, "plants", Trees.SPECIES[tree].id, "gathered")
 	# A skilled chopper now and then gets one log more, by the stump (the skill's `yield`).
 	var species: Dictionary = Trees.SPECIES[tree] if tree >= 0 else {}
 	if young:
@@ -216,14 +218,22 @@ func gather(who, target: Dictionary) -> bool:
 			return false
 		if not _may(who, trunk_cell(who, col), "harvest"):
 			return false
-		return _from_tree(who, col)
+		var species: String = Trees.SPECIES[world.trees[col]].id
+		if not _from_tree(who, col):
+			return false
+		met.emit(who, "plants", species, "gathered")
+		return true
 	var bush: Variant = target.get("bush")
 	if not bush is Vector3i or not world.bushes.has(bush) or too_far(who, bush, t.reach + 2):
 		return false
 	if not _may(who, bush, "harvest"):
 		return false
+	var kind: String = Bushes.TYPES[world.bushes[bush]].id
 	if Tools.can_gather(t):
-		return _from_bush(who, target.bush)
+		if not _from_bush(who, target.bush):
+			return false
+		met.emit(who, "plants", kind, "gathered")
+		return true
 	var done := false
 	if Tools.can_knock(t):
 		done = _knock_berries(who, target.bush)
@@ -236,6 +246,7 @@ func gather(who, target: Dictionary) -> bool:
 		return false
 	if done:
 		who.use_tool()
+		met.emit(who, "plants", kind, "gathered")
 	return done
 
 

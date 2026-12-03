@@ -331,6 +331,8 @@ func mow(who, cells: Array[Vector3i], knock: Array[Vector3i] = []) -> bool:
 		if tall.is_empty() and to < 0:
 			continue
 		var gives := {}
+		for id: String in tall:
+			met.emit(who, "plants", id, "gathered")
 		if not tall.is_empty():
 			gives = Plants.harvest(tall, rng)
 			_pull_plants(c, tall)

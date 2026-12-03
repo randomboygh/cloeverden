@@ -1,10 +1,24 @@
 extends RefCounted
 ## What a character knows (plan/design/crafting.md, "Открытие рецептов"): the items
-## that have been in the bag, and so the recipes made of them. The knowledge book
-## (plan/design/ui.md, section 5) will show it. Saved with the player.
+## that have been in the bag, and so the recipes made of them; the animals and plants
+## met and how (decision 200: seen, killed, bitten by, fled from, tamed; seen, gathered),
+## as the server notes them (Notice, the actions' `met`). The knowledge book
+## (src/client/ui/knowledge_book.gd) shows it. Saved with the player.
 
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Content := preload("res://src/shared/content/content.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+
+## The ways an animal is met, in the order the book tells them: seen near, killed,
+## it bit the character, it fled from them, tamed by their hand; "caught" is not noted but
+## known from the bag (its `catch` or `trapped` thing had, see creature_facts).
+const CREATURE_FACTS := ["seen", "killed", "bit", "fled", "tamed"]
+## The ways a plant (a tree, a bush, a herb) is met: seen near, gathered (picked, cut,
+## mown or felled).
+const PLANT_FACTS := ["seen", "gathered"]
+## The kinds of records the book calls plants.
+const PLANT_KINDS := ["trees", "bushes", "plants"]
 
 ## A recipe became known: its id.
 signal learned(recipe: String)
@@ -15,6 +29,12 @@ signal learned_all(recipes: PackedStringArray)
 var seen := {}
 ## Recipe ids known so far -> true, so each is announced once.
 var _known := {}
+## Creature id -> {fact of CREATURE_FACTS -> true}; plant id -> {fact of PLANT_FACTS -> true}.
+var creatures := {}
+var plants := {}
+
+## Animal or plant `id` was met a new way: `kind` "creatures" or "plants", the fact.
+signal noted(kind: String, id: String, fact: String)
 
 
 ## Notes the items now in bag `inv`; recipes they complete are learned (and announced
@@ -75,8 +95,59 @@ func almost() -> Dictionary:
 	return out
 
 
+## Notes that the character met `id` (kind "creatures" or "plants") by `fact`; any fact
+## also means it was seen. Whether that was new.
+func note(kind: String, id: String, fact: String) -> bool:
+	var of: Dictionary = creatures if kind == "creatures" else plants
+	var facts: Dictionary = of.get(id, {})
+	if facts.has(fact):
+		return false
+	facts[fact] = true
+	facts["seen"] = true
+	of[id] = facts
+	noted.emit(kind, id, fact)
+	return true
+
+
+## What is known of animal `id`: its noted facts, and "caught" when the thing it turns into
+## on a line or in a trap has been in the bag.
+func creature_facts(id: String) -> Dictionary:
+	var out: Dictionary = creatures.get(id, {}).duplicate()
+	var spec: Dictionary = AiRules.SPECIES.get(id, {})
+	for field: String in ["catch", "trapped"]:
+		var thing: String = spec.get(field, "")
+		if thing != "" and seen.has(Items.canon(thing)):
+			out["caught"] = true
+			out["seen"] = true
+	return out
+
+
+## The animals known (noted, or caught by the bag's word), ids.
+func creature_ids() -> Array:
+	var out := creatures.keys()
+	for id: String in AiRules.SPECIES:
+		if id != AiRules.HUMAN and not creatures.has(id) and creature_facts(id).has("caught"):
+			out.append(id)
+	return out
+
+
+## The record of plant `id` (a tree, a bush or a herb), {} for none loaded.
+static func plant_record(id: String) -> Dictionary:
+	for kind: String in PLANT_KINDS:
+		var r: Dictionary = Content.find(kind, id)
+		if not r.is_empty():
+			return r
+	return {}
+
+
 func to_dict() -> Dictionary:
-	return {"seen": seen.keys()}
+	var c := {}
+	for id: String in creatures:
+		c[id] = creatures[id].keys()
+	var p := {}
+	for id: String in plants:
+		p[id] = plants[id].keys()
+	return {"seen": seen.keys(), "creatures": c, "plants": p}
 
 
 ## Fills the knowledge from to_dict() data; unknown items are left out, and the
@@ -90,3 +161,26 @@ func from_dict(d: Dictionary) -> void:
 	for r in Crafting.RECIPES:
 		if Crafting.is_known(r, seen):
 			_known[r.id] = true
+	creatures = _facts_from(d.get("creatures"), CREATURE_FACTS, func(id: String) -> bool:
+		return id != AiRules.HUMAN and AiRules.SPECIES.has(id))
+	plants = _facts_from(d.get("plants"), PLANT_FACTS, func(id: String) -> bool:
+		return not plant_record(id).is_empty())
+
+
+## {id -> [facts]} of saved or sent data, `valid` ids and `facts` alone, as {id -> {fact -> true}}.
+static func _facts_from(saved: Variant, facts: Array, valid: Callable) -> Dictionary:
+	var out := {}
+	if not saved is Dictionary:
+		return out
+	for id: Variant in saved:
+		var list: Variant = saved[id]
+		if not id is String or not list is Array or not valid.call(id):
+			continue
+		var of := {}
+		for f: Variant in list:
+			if f is String and f in facts:
+				of[f] = true
+		if not of.is_empty():
+			of["seen"] = true
+			out[id] = of
+	return out

@@ -125,6 +125,7 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 				a.fed += 1
 				if a.fed >= spec.tame_feeds:
 					a.owner = owner_id(who)
+					met.emit(who, "creatures", a.kind, "tamed")
 					a.stay = Vector3.INF
 					a.shorn_at = clock.now()
 					who.say(Lang.line("[is_yours_now_and_follows]", [spec.title]))

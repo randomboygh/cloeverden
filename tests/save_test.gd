@@ -11,6 +11,9 @@ const Placed := preload("res://src/shared/game/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Knowledge := preload("res://src/shared/game/knowledge.gd")
+const Content := preload("res://src/shared/content/content.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -584,6 +587,11 @@ func _off_screen() -> Array[String]:
 ## the gestures, the chat, the pause, the settings and the playtest page with all their
 ## sections, and the main menu's pages and screens (the server's, «Присоединиться», a new
 ## world, the worlds saved).
+## The animals the knowledge book can show (not the people).
+static func book_species() -> Array:
+	return AiRules.SPECIES.keys().filter(func(id: String) -> bool: return id != AiRules.HUMAN)
+
+
 func _every_window(main: Node) -> void:
 	var hud = main.hud
 	hud.toggle_bag()
@@ -605,7 +613,19 @@ func _every_window(main: Node) -> void:
 	hud.chat.close()
 	hud.toggle_menu()
 	await _sweep("the pause")
-	# «Книга знаний» from the pause menu: each tab, a recipe's card, back, closed.
+	# «Книга знаний» from the pause menu: each tab, a recipe's card, an animal's and a
+	# plant's, back, closed.
+	var knows = main.workshop.knowledge
+	var beast := ""
+	for id: String in book_species():
+		beast = id
+		break
+	if beast != "":
+		knows.note("creatures", beast, "killed")
+	var plant: String = Knowledge.PLANT_KINDS.reduce(func(got: String, kind: String) -> String:
+		return got if got != "" or Content.records(kind).is_empty() else str(Content.records(kind)[0].id), "")
+	if plant != "":
+		knows.note("plants", plant, "gathered")
 	var book: Control = hud.open_book()
 	await _frames(2)
 	for t: String in book.TABS:
@@ -616,6 +636,16 @@ func _every_window(main: Node) -> void:
 	if not known.is_empty():
 		book.open_card("recipe", known[0].id)
 		await _sweep("a recipe's card in the knowledge book")
+	if beast != "":
+		book.show_tab("creatures")
+		_check(book._row_of.has(beast), "an animal killed is in the knowledge book")
+		book.open_card("creature", beast)
+		await _sweep("an animal's card in the knowledge book")
+		_check(not book._marks.any_new(book._keys("creatures", beast)), "an animal's card opened is no longer new")
+	if plant != "":
+		book.show_tab("plants")
+		book.open_card("plant", plant)
+		await _sweep("a plant's card in the knowledge book")
 	book.back()
 	book.close()
 	await _frames(2)
