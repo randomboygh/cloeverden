@@ -1,0 +1,37 @@
+# Items of the "Flotsam" bundle: what a storm washes up on the sea's sandy shore (Storms.wash_up; a shell and amber of
+# "Materials" come too, their own `washes_up`). Fields as for the core's items; `washes_up` — the chance a shore column
+# gets one in a day of full wind, `washed_days` — how many days it lies there before the sea takes it back.
+# Driftwood: dry, salt-bleached wood that burns longer than a branch and is split into a plank at the workbench.
+# Seaweed: a little food raw, soon spoilt; dried on the drying rack it keeps.
+- id: driftwood
+  title: "[resources.items.driftwood]"
+  description: "[resources.items.driftwood.about]"
+  weight: 1.2
+  stack: 10
+  model: driftwood
+  icon: driftwood
+  fuel: true
+  fuel_time: 480
+  washes_up: 0.25
+  washed_days: 4
+- id: seaweed
+  title: "[resources.items.seaweed]"
+  description: "[resources.items.seaweed.about]"
+  weight: 0.15
+  stack: 30
+  food: 3
+  spoils: 2
+  rots_to: core:rot
+  model: seaweed
+  icon: seaweed
+  anim: eat
+  washes_up: 0.4
+  washed_days: 2
+- id: dried_seaweed
+  title: "[resources.items.dried_seaweed]"
+  description: "[resources.items.dried_seaweed.about]"
+  weight: 0.05
+  stack: 30
+  food: 7
+  icon: dried_seaweed
+  anim: eat

@@ -40,6 +40,10 @@ const SHOTS := {
 	# in frames 0.125 s apart (more for a GIF of a whole set).
 	"surf-calm": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "gust": 0.0, "wind": PI / 4, "hide": ["chunks: grass"], "frames_every": 64, "frames_ms": 125},
 	"surf-wind": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "gust": 0.9, "wind": PI / 4, "hide": ["chunks: grass"], "frames_every": 48, "frames_ms": 125},
+	# What a storm washed up on the sea's sand (Storms.wash_up), grass hidden; the things one by one.
+	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
+	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
+	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},
 	"surf-storm": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "gust": 1.8, "wind": PI / 4, "hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 125},
 	# The wind on the water (water.gdshader wind_waves): still, a breeze, a fresh wind and a
 	# gale on the sea's beach and on a lake, frames about 0.2 s apart for a GIF.

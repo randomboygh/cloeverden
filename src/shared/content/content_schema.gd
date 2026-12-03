@@ -296,6 +296,11 @@ const SCHEMAS := {
 		# A fossil: the first one in the bag opens the knowledge book's article on fossils
 		# (Knowledge event "fossil").
 		"fossil": {"type": "bool", "default": false},
+		# A thing a storm washes up on the sea's sandy shore (Storms.wash_up): the chance a shore
+		# column gets one in a day of full wind, lying there `washed_days` days before the sea
+		# takes it back; 0: never washed up.
+		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"washed_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
 		# A dye vat: set down, a thing from the bag is dyed anew at it with a dye, or washed
 		# back to its own colours with one of this item (Workshop.redye).
 		"washes": {"type": "ref:items", "soft": true, "default": "", "rel": "requires"},
@@ -782,7 +787,7 @@ const SCHEMAS := {
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
-			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil"]},
+			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},

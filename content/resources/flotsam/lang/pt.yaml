@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/flotsam/bundle.yaml
+"[resources.flotsam.bundle]": "Despojos do mar"
+
+# content/resources/flotsam/data/guide.yaml
+"[resources.guide.storm]": "Tempestades"
+"[resources.guide.storm.about]": "Um vento forte parte ramos das árvores e às vezes derruba uma velha: depois de uma tempestade há lenha pelo chão da floresta. No mar, traz coisas para a praia de areia: madeira à deriva, algas, conchas, às vezes um pedaço de âmbar. Desce à praia enquanto lá estão: em poucos dias o mar leva-as de volta."
+
+# content/resources/flotsam/data/items.yaml
+"[resources.items.driftwood]": "Madeira à deriva"
+"[resources.items.driftwood.about]": "Um ramo que o mar trouxe à praia, branqueado pelo sal e pelo sol. Seco: arde mais do que um ramo, e com o machado dá uma tábua."
+"[resources.items.seaweed]": "Algas"
+"[resources.items.seaweed.about]": "Um emaranhado molhado que a tempestade lançou. Salgado, mas comestível; estraga-se depressa, seco no secador conserva-se."
+"[resources.items.dried_seaweed]": "Algas secas"
+"[resources.items.dried_seaweed.about]": "Folhas escuras e estaladiças secas no secador. Conservam-se muito e enchem mais do que frescas."
+
+# content/resources/flotsam/data/recipes.yaml
+"[resources.recipes.planks_from_driftwood]": "Tábua de madeira à deriva"
+"[resources.recipes.dried_seaweed]": "Algas secas"

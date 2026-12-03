@@ -14,6 +14,7 @@ func run() -> void:
 	_test_wind_seeds()
 	_test_fruit_falls()
 	_test_shrooms()
+	_test_wash_up()
 
 
 ## The world's clock runs without the client: days and seasons pass, and the snow of
@@ -449,3 +450,54 @@ func _test_shrooms() -> void:
 	var odd := Clock.new()
 	odd.from_dict({"weather": "nonsense", "snow": 7.0, "weather_left": -3.0})
 	_check(odd.weather == Clock.CLEAR and odd.snow == 1.0 and odd.weather_left > 0.0, "a save's odd weather is read safely")
+
+
+## A storm washes things up on the sea's sandy shore (Storms.wash_up, each item's
+## `washes_up`): on the sand by the sea's water only, never inland, no more than
+## WASH_MOST a chunk; a calm washes nothing up, and the sea takes them back in their
+## `washed_days` (WorldActions.expire_sacks).
+func _test_wash_up() -> void:
+	var w := WorldData.new(8, Vector2i(48, 32))
+	w.sea_level = 2
+	for z in 32:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.STONE)
+			w.set_cell(x, 2, z, Mat.BEACH if x < 16 else Mat.WATER)
+			if x >= 16:
+				w.chunk_at(x, z).natural[(2 << WorldData.LAYER_SHIFT) | ((z & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)] \
+					|= WorldData.SEA_WATER
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	_check(Storms.shore(w, 14, 5) and not Storms.shore(w, 6, 5) and not Storms.shore(w, 20, 5),
+		"the shore is the sand by the sea's water, not the sand inland nor the water")
+	_check(not Items.washed_up().is_empty(), "some things wash up")
+	var clock := Clock.new()
+	clock.world = w
+	clock.season = Clock.WINTER
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var storms := Storms.new(w, clock, actions)
+	clock.time_speed = 20.0
+	var at := Vector3(12.5, 3.0, 8.5) * WorldData.CELL
+	for i in 400:
+		storms.step(Storms.TICK, at)
+	_check(w.drops.is_empty(), "a calm washes nothing up")
+	clock.storm_wind = Storms.FULL
+	for i in 3000:
+		storms.step(Storms.TICK, at)
+	var washed := 0
+	var inland := 0
+	var most := 0
+	for key: Vector2i in w.drops:
+		var here := 0
+		for d: Array in w.drops[key]:
+			if WorldActions.washed(d):
+				washed += 1
+				here += 1
+				if d[1].x / WorldData.CELL < 16.0 - Storms.WASH_REACH - 0.01:
+					inland += 1
+		most = maxi(most, here)
+	_check(washed > 0 and inland == 0, "a storm washes things up on the shore only (%d, %d inland)" % [washed, inland])
+	_check(most <= Storms.WASH_MOST, "no more than WASH_MOST a chunk (%d)" % most)
+	actions.expire_sacks(clock.now() + 61.0, [])
+	_check(w.drops.is_empty(), "the sea takes them back in their time")

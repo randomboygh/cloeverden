@@ -859,6 +859,51 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# What a storm washes up on the shore (the "Flotsam" bundle): a crooked bough of driftwood bleached grey, its
+	# broken ends a little brown; a tangle of olive seaweed with round bladders; the same dried into dark crinkled
+	# sheets tied with a cord.
+	"driftwood": [["driftwood", "endgrain"], [
+		"............",
+		"............",
+		".........gf.",
+		"........cdgf",
+		".......cdcb.",
+		"..d...cdcbb.",
+		"..cd.cdcbb..",
+		"...cdcdbb...",
+		"..cdcbbb....",
+		".gdcbbb.....",
+		".fgbb.......",
+		"............",
+	]],
+	"seaweed": [["kelp", "amber"], [
+		"............",
+		"............",
+		"...cd...cd..",
+		"..cdc..cdcb.",
+		"..cbcbcdbgb.",
+		".cdbccdcbbc.",
+		".cbgcbcbcdc.",
+		".bcbbcbbcbb.",
+		"..bccbcgbcb.",
+		"...bbbbbbb..",
+		"............",
+		"............",
+	]],
+	"dried_seaweed": [["kelpdry", "cord"], [
+		"............",
+		"............",
+		"............",
+		"...cdcdcd...",
+		"..cdcdcdcdc.",
+		".cdcdhgcdcdc",
+		".bcbcgfcbcbb",
+		".bbcbfebbcb.",
+		"..bbbfebbb..",
+		"............",
+		"............",
+		"............",
+	]],
 }
 
 const VARIANTS := {

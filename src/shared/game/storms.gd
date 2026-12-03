@@ -6,8 +6,10 @@ extends RefCounted
 ## lying about. Now and then a storm fells an old tree, the thickest of its kind: it
 ## falls downwind as one felled by an axe, leaving its stump, its logs and branches
 ## lying (never on claimed land). And out of winter a wind carries seeds downwind: grass
-## and flowers onto bare ground and cut grass, now and then a tree's seed farther off. The rules of each are WorldActions (blow_branch,
-## blow_berries, blow_down); this picks which, one chunk of those around one of the
+## and flowers onto bare ground and cut grass, now and then a tree's seed farther off. On
+## the sea's sandy shore a storm washes things up (driftwood, seaweed, shells, now and then
+## amber: each item's `washes_up`), to lie there until the sea takes them back. The rules
+## of each are WorldActions (blow_branch, blow_berries, blow_down, wash_up); this picks which, one chunk of those around one of the
 ## places a tick (the players, each in turn), so a storm costs the same little every
 ## frame. The autumn wind's leaf fall is
 ## the Clock's (leaf_fall). Calm or not, a fruit tree's ripe fruit falls now and then by
@@ -49,10 +51,17 @@ const SAPLING_RATE := 0.01
 ## cells from the trunk at most.
 const FRUIT_WIND := 4.0
 const FRUIT_SPREAD := 2.5
+## A thing washes up on sand at most WASH_LEVELS over the sea's level, with the sea's open
+## water within WASH_REACH columns; a chunk holds WASH_MOST of them at most.
+const WASH_LEVELS := 2
+const WASH_REACH := 3
+const WASH_MOST := 12
 const Dice := preload("res://src/shared/game/dice.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+const Items := preload("res://src/shared/content/items.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
 
 var world
 var clock
@@ -117,6 +126,7 @@ func step_around(delta: float, around: Array) -> void:
 	var days := day_share * wind
 	if days <= 0.0:
 		return
+	wash_up(key, days)
 	for col: Vector2i in world.tree_chunks.get(key, {}).keys():
 		if rng.randf() < BRANCH_RATE * days:
 			_break_branch(col, dir)
@@ -202,3 +212,38 @@ static func old_tree(w, col: Vector2i, foot: Array = []) -> bool:
 	var p: Dictionary = Trees.SPECIES[w.trees[col]].pictures
 	var variants: int = p.get("variants", TreeLooks.VARIANTS)
 	return look / variants >= p.looks.size() / variants - 1
+
+
+## The sea washes things up on the sandy shore of chunk `key` over `days` of a full wind:
+## each column of the chunk is looked at once a day of it (a share of a look at random
+## columns), and on a shore column (shore) each item that `washes_up` comes with that
+## chance, to lie there its `washed_days` (WorldActions.wash_up).
+func wash_up(key: Vector2i, days: float) -> void:
+	var things := Items.washed_up()
+	if things.is_empty():
+		return
+	var tries := days * WorldData.CHUNK * WorldData.CHUNK
+	var n := floori(tries) + (1 if rng.randf() < tries - floorf(tries) else 0)
+	for i in n:
+		var x := (key.x << WorldData.SHIFT) + rng.randi_range(0, WorldData.CHUNK - 1)
+		var z := (key.y << WorldData.SHIFT) + rng.randi_range(0, WorldData.CHUNK - 1)
+		if not shore(world, x, z):
+			continue
+		for id: String in things:
+			if rng.randf() < float(Items.get_item(id).washes_up):
+				var at := Vector3(x + rng.randf_range(0.15, 0.85), world.surface_y(x, z), z + rng.randf_range(0.15, 0.85)) * CELL
+				actions.wash_up(id, at, rng.randf() * TAU, WASH_MOST)
+
+
+## Whether column x, z of world `w` is the sea's shore things wash up on: sand on top, at
+## most WASH_LEVELS over the sea's level, with the sea's open water within WASH_REACH
+## columns.
+static func shore(w, x: int, z: int) -> bool:
+	var y: int = w.surface_y(x, z)
+	if y <= 0 or y - 1 > w.sea_level + WASH_LEVELS or Mat.BEACH < 0 or w.get_cell(x, y - 1, z) != Mat.BEACH:
+		return false
+	for dz in range(-WASH_REACH, WASH_REACH + 1):
+		for dx in range(-WASH_REACH, WASH_REACH + 1):
+			if w.surface_y(x + dx, z + dz) == -1 and (w.sea(x + dx, w.sea_level, z + dz) or w.sea(x + dx, w.sea_level - 1, z + dz)):
+				return true
+	return false

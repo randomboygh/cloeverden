@@ -1,0 +1,8 @@
+# The knowledge book's article on storms: it opens with the first storm the character lives through (fields as for
+# the core's guide.yaml).
+- id: storm
+  title: "[resources.guide.storm]"
+  description: "[resources.guide.storm.about]"
+  order: 50
+  opens: storm
+  item: driftwood

@@ -20,7 +20,7 @@ const PLANT_FACTS := ["seen", "gathered"]
 ## The events of a character's life that open the book's articles on how the world works
 ## (the `opens` of the `guide` records); "start" is open from the first day.
 const EVENTS := ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow", "hurt", "tired",
-	"death", "campfire", "station", "autumn", "winter", "fossil"]
+	"death", "campfire", "station", "autumn", "winter", "fossil", "storm"]
 ## The kinds of records the book calls plants.
 const PLANT_KINDS := ["trees", "bushes", "plants"]
 

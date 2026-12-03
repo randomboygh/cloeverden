@@ -1,0 +1,17 @@
+# Recipes of the "Flotsam" bundle: driftwood is split into a plank with an axe at the workbench ("Tools"), seaweed dries
+# on the drying rack.
+- id: planks_from_driftwood
+  title: "[resources.recipes.planks_from_driftwood]"
+  makes: materials:planks
+  needs: {driftwood: 1}
+  at: tools:workbench
+  tools: [axe]
+  process: refine
+  time: 2
+- id: dried_seaweed
+  title: "[resources.recipes.dried_seaweed]"
+  makes: dried_seaweed
+  needs: {seaweed: 2}
+  at: tools:drying_rack
+  process: refine
+  time: 6

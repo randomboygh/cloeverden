@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 175 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 15 | hands, Workbench, Drying rack, Loom |
+| Refining (`refine`) | 17 | hands, Workbench, Drying rack, Loom |
 | Smelting and firing (`smelt`) | 19 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 31 | Campfire, Kiln |
 
@@ -210,12 +210,14 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Cut stone `materials:cut_stone` | Cut stone ×1 | Stone ×2 | — | Workbench | pickaxe | 4 s | 3 | 1. Primitive tools | — |
 | Jerky `animals:jerky` | Jerky ×1 | Raw meat ×1 | — | Drying rack | — | 10 s | 4 | 2. Wood, bone and leather | — |
 | Leather `materials:leather` | Leather ×1 | Hide ×1, Fat ×1 | — | Drying rack | — | 12 s | 4 | 2. Wood, bone and leather | — |
+| Plank of driftwood `resources:planks_from_driftwood` | Planks ×1 | Driftwood ×1 | — | Workbench | axe | 2 s | 4 | 1. Primitive tools | Planks `tools:planks` |
+| Dried seaweed `resources:dried_seaweed` | Dried seaweed ×1 | Seaweed ×2 | — | Drying rack | — | 6 s | 4 | 2. Wood, bone and leather | — |
 | Coarse cloth `tools:cloth_from_cord` | Cloth ×1 | Cord ×4 | — | Loom | — | 6 s | 6 | 2. Wood, bone and leather | Cloth from yarn `animals:cloth_from_wool_yarn`, Linen cloth `plants:cloth` |
 | Fluffy yarn `animals:wool_yarn` | Fluffy yarn ×1 | Hare fluff ×3 | — | hands | — | 3 s | 1 | 0. Survival without tools | — |
 | Cloth from yarn `animals:cloth_from_wool_yarn` | Cloth ×2 | Fluffy yarn ×4 | — | Loom | — | 6 s | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Linen cloth `plants:cloth` |
 | Linen thread `plants:linen_thread` | Linen thread ×1 | Flax stems ×3 | — | hands | — | 3 s | 1 | 0. Survival without tools | — |
 | Linen cloth `plants:cloth` | Cloth ×2 | Linen thread ×4 | — | Loom | — | 6 s | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Cloth from yarn `animals:cloth_from_wool_yarn` |
-| Planks `tools:planks` | Planks ×2 | Log ×1 | — | Workbench | axe | 3 s | 4 | 1. Primitive tools | — |
+| Planks `tools:planks` | Planks ×2 | Log ×1 | — | Workbench | axe | 3 s | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
 | Flour `plants:flour` | Flour ×1 | Seed ×4 | — | hands | — | 4 s | 1 | 0. Survival without tools | — |
 | Slate `materials:roof_slate` | Slate ×1 | Stone ×1 | — | Workbench | pickaxe | 4 s | 3 | 1. Primitive tools | — |
 | Dried thyme `plants:dried_thyme` | Dried thyme ×1 | Thyme sprigs ×3 | — | Drying rack | — | 6 s | 4 | 2. Wood, bone and leather | — |

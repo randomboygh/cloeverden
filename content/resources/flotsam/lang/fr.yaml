@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/resources/flotsam/bundle.yaml
+"[resources.flotsam.bundle]": "Épaves"
+
+# content/resources/flotsam/data/guide.yaml
+"[resources.guide.storm]": "Tempêtes"
+"[resources.guide.storm.about]": "Un vent fort casse des branches et abat parfois un vieil arbre : après une tempête, la forêt est pleine de bois mort. En mer, elle rejette des choses sur la plage de sable : bois flotté, algues, coquillages, parfois un morceau d'ambre. Descends à la plage tant qu'ils y sont : en quelques jours la mer les reprend."
+
+# content/resources/flotsam/data/items.yaml
+"[resources.items.driftwood]": "Bois flotté"
+"[resources.items.driftwood.about]": "Une branche que la mer a ramenée, blanchie par le sel et le soleil. Sèche : elle brûle plus longtemps qu'une branche, et la hache en tire une planche."
+"[resources.items.seaweed]": "Algues"
+"[resources.items.seaweed.about]": "Un enchevêtrement mouillé rejeté par la tempête. Salé mais comestible ; il se gâte vite, séché sur le séchoir il se garde."
+"[resources.items.dried_seaweed]": "Algues séchées"
+"[resources.items.dried_seaweed.about]": "Des feuilles sombres et croustillantes séchées sur le séchoir. Elles se gardent longtemps et nourrissent plus que fraîches."
+
+# content/resources/flotsam/data/recipes.yaml
+"[resources.recipes.planks_from_driftwood]": "Planche de bois flotté"
+"[resources.recipes.dried_seaweed]": "Algues séchées"
