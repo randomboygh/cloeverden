@@ -242,7 +242,7 @@ func _process(delta: float) -> void:
 		else:
 			hud.set_loading(Lang.line("%s… %d%%", [loading_phase(), roundi(100.0 * loading_progress())]))
 		t = perf.note("chunks", t)
-	clock.advance(delta)
+	clock.advance(delta, player.position if player != null else Vector3.INF)
 	sky.update(delta)
 	t = perf.note("sky", t)
 	if ready_to_play:

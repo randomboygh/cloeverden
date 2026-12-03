@@ -57,8 +57,10 @@ const ICE_WATER := -15.0
 ## cool it.
 static func air(world, clock, p: Vector3, roofed := false) -> float:
 	var t := 0.5
+	var b: int = WorldData.NO_BIOME
+	if world != null:
+		b = world.biome_at(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL))
 	if world != null and (clock == null or not clock.air_pinned()):
-		var b: int = world.biome_at(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL))
 		if b >= 0 and b < Biomes.RECORDS.size():
 			var w: Array = Biomes.RECORDS[b].warmth
 			t = (w[0] + w[1]) * 0.5
@@ -70,7 +72,7 @@ static func air(world, clock, p: Vector3, roofed := false) -> float:
 			out += SEASON[clampi(clock.season, 0, 3)]
 		out -= daily(clock)
 		if not roofed:
-			var w: Dictionary = clock.WEATHERS[clock.weather]
+			var w: Dictionary = clock.felt(b)
 			out -= RAIN_CHILL * w.get("rain", 0.0) + SNOW_CHILL * w.get("snow", 0.0) + WIND_CHILL * w.get("wind", 0.0)
 	return out
 

@@ -5,6 +5,7 @@ const RealWeather := preload("res://src/server/real_weather.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
+const RemoteClock := preload("res://src/client/net/remote_clock.gd")
 
 
 func run() -> void:
@@ -12,6 +13,7 @@ func run() -> void:
 	_test_freezing()
 	_test_thin_ice()
 	_test_weather()
+	_test_desert_weather()
 	_test_storm_fells()
 	_test_wind_seeds()
 	_test_fruit_falls()
@@ -287,6 +289,77 @@ func _test_weather() -> void:
 		"a storm breaks branches off a tree, no more than it has (%d of %d)" % [branches, s.twigs])
 	w.tree_twigs[Vector2i(24, 24)] = s.twigs
 	_check(not actions.blow_branch(Vector2i(24, 24), Vector3(24.5, 2.0, 26.5) * WorldData.CELL, 0.0), "and none once they are gone")
+
+
+## One weather for the world (SIM-107): the world's never turns into sand by where a
+## player stands; a desert feels its own (Clock.felt): no rain, snow or fog, a sand storm
+## for a heavy one, on the server (walking, getting wet, fires) and on a client's copy.
+func _test_desert_weather() -> void:
+	var desert := Biomes.named("desert")
+	var wood := Biomes.SWAMP
+	_check(desert >= 0 and Biomes.sandstorms(desert) and not Biomes.sandstorms(wood)
+		and Clock.WEATHERS[Clock.SANDSTORM].id == "sandstorm", "the desert has sand storms, a swamp none")
+	var clock := Clock.new()
+	clock.world = WorldData.new(8, Vector2i(16, 16))
+	var picked := {}
+	for season in 4:
+		clock.season = season
+		for i in 400:
+			clock.weather_left = 0.0
+			clock.step(1.0)
+			picked[Clock.WEATHERS[clock.weather].id] = true
+	_check(not picked.has("sandstorm") and picked.has("snow") and picked.has("rain"),
+		"the world's weather goes by the climate and never picks sand (%s)" % [picked.keys()])
+	var downpour := Clock.WEATHERS.map(func(d: Dictionary) -> String: return d.id).find("downpour")
+	var snowfall := Clock.WEATHERS.map(func(d: Dictionary) -> String: return d.id).find("snow")
+	clock.season = 1
+	clock.set_weather(downpour)
+	clock.settle_weather()
+	_check(clock.felt(desert).id == "sandstorm" and clock.felt(wood).id == "downpour" and clock.dry_sand() > 0.9
+		and clock.dry_wind() >= Clock.WEATHERS[Clock.SANDSTORM].wind - 0.01,
+		"a downpour of the world is a full sand storm in a desert, a downpour elsewhere")
+	clock.set_weather(snowfall)
+	clock.settle_weather()
+	_check(clock.felt(desert).id == "cloudy" and clock.dry_sand() == 0.0, "a snowfall is a dry overcast in a desert")
+	# Walking: a snowfall slows the walker in the swamp, not in the desert.
+	var w := WorldData.new(40, Vector2i(48, 16))
+	for z in 16:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+	for key: Vector2i in w.chunks:
+		w.chunks[key].biome.fill(desert if key.x == 0 else wood)
+	clock.world = w
+	clock.season = Clock.WINTER
+	clock.settle_weather()
+	clock.snow = 0.0
+	var body := Body.new()
+	body.world = w
+	body.clock = clock
+	body.on_ground = true
+	var in_desert := body.weather_pace(Vector3(4.5, 2.0, 4.5), Vector2(0.0, 1.0))
+	var in_wood := body.weather_pace(Vector3(40.5, 2.0, 4.5), Vector2(0.0, 1.0))
+	_check(is_equal_approx(in_desert, 1.0) and in_wood < 1.0, "a snowfall slows walking in the swamp, not in the desert (%.2f, %.2f)" % [in_desert, in_wood])
+	_check(clock.felt_at(w, Vector3(4.5, 2.0, 4.5) * WorldData.CELL).id == "cloudy"
+		and clock.felt_at(w, Vector3(40.5, 2.0, 4.5) * WorldData.CELL).id == "snow", "the weather felt goes by the column's biome")
+	# A client's copy shows the desert's weather where its player stands, blended in.
+	clock.season = 1
+	clock.set_weather(downpour)
+	clock.settle_weather()
+	var copy := RemoteClock.new()
+	_check(copy.from_snapshot(clock.snapshot()) and copy.rain > 0.9 and copy.sand == 0.0, "a copy takes the world's downpour")
+	copy.biome = desert
+	copy.advance(RemoteClock.DRY_BLEND * 0.5)
+	var half_rain := copy.rain
+	copy.advance(RemoteClock.DRY_BLEND)
+	_check(half_rain > 0.1 and half_rain < 0.9 and copy.rain == 0.0 and copy.sand > 0.9 and copy.weather == Clock.SANDSTORM
+		and copy.storm_wind >= Clock.WEATHERS[Clock.SANDSTORM].wind - 0.01,
+		"in a desert the copy turns the downpour into a sand storm over a few seconds (rain %.2f half way)" % half_rain)
+	copy.from_snapshot(clock.snapshot())
+	_check(copy.rain == 0.0 and copy.sand > 0.9, "and a new snapshot keeps it so")
+	copy.biome = wood
+	copy.advance(RemoteClock.DRY_BLEND * 2.0)
+	_check(copy.rain > 0.9 and copy.sand == 0.0 and copy.weather == downpour, "out of the desert the downpour comes back")
 
 
 ## A storm fells an old tree (Storms.old_tree) downwind, as an axe would: its stump

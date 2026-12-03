@@ -17,7 +17,7 @@ func _warm(p: Vector3, days: float) -> void:
 	var rain := 0.0
 	var snow := 0.0
 	if not roofed and clock != null:
-		var w: Dictionary = clock.WEATHERS[clock.weather]
+		var w: Dictionary = clock.felt_at(world, p)
 		rain = w.get("rain", 0.0) + w.get("hail", 0.0) * 0.5
 		snow = w.get("snow", 0.0)
 	vitals.warm(days, feel, rain, snow, body.swimming, roofed, fire)
@@ -31,7 +31,7 @@ func _warm(p: Vector3, days: float) -> void:
 func _rain_into_bag(p: Vector3, seconds: float) -> void:
 	if clock == null or _roofed(p):
 		return
-	var rain: float = clock.WEATHERS[clock.weather].get("rain", 0.0)
+	var rain: float = clock.felt_at(world, p).get("rain", 0.0)
 	if rain <= 0.0:
 		return
 	_bag_rain += BAG_RAIN * rain * seconds

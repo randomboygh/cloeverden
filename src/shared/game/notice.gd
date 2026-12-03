@@ -92,7 +92,7 @@ func _events(who, knows, clock) -> void:
 		"skill": who.get("skills") != null and who.skills.total() > 0,
 	}
 	if clock != null:
-		var weather: Dictionary = clock.WEATHERS[clock.weather]
+		var weather: Dictionary = clock.felt_at(clock.world, who.position)
 		ev["night"] = clock.daylight() < NIGHT
 		ev["rain"] = float(weather.get("rain", 0.0)) > 0.0
 		ev["snow"] = float(weather.get("snow", 0.0)) > 0.0

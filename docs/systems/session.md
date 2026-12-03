@@ -15,8 +15,8 @@ that the rules read as is.
 - `src/shared/game/session.gd` — the session: takes the world, the generator, the clock, the rules and the
   things on cells, itself makes `WorldActions`, `Storms`, `Wildlife`; `add_player(who, workshop)` /
   `remove_player(who)` (a character gets the world, the clock and things; beasts see the characters as
-  people); `start_wildlife(seed)`; `tick(delta)` = `step_clock` (time and weather; weather is felt at the
-  first player while there is no climate by districts) → `step_players` (each character and its workshop, a
+  people); `start_wildlife(seed)`; `tick(delta)` = `step_clock` (time and the world's one weather; a desert
+  feels its own, `Clock.felt`) → `step_players` (each character and its workshop, a
   frame up to `CATCH_UP` 1 s is counted whole, the body — in steps of 0.05 s; longer — the rest is lost) →
   `step_things` (a placed light burns down, the fires, rain catchers and things of snow from their own lists,
   `Placed.step`, `melt`; the beds and the chests near the players every time, the far ones a share at a time

@@ -9,7 +9,12 @@ sea's sandy shore; a wind carries seeds downwind; by the setting «as in life» 
 device's time, the season by the calendar and real weather.
 
 **Files**
-- `src/shared/game/clock.gd` — the world's clock: `step(delta, at)`, `daylight()`, `day_share()`,
+- `src/shared/game/clock.gd` — the world's clock: `step(delta)` (one weather for the whole world by the ordinary
+  climate, audit SIM-107), `felt(biome)` / `felt_at(world, p)` (the weather felt there: in a biome with
+  `sandstorms` a weather's `desert` takes the place of its rain, snow and fog: a dry clear, overcast or partly
+  cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
+  server's rules where it matters, the walk's pace, getting wet and chilled, rain into the bag, fires and rain
+  catchers, the events noticed), `daylight()`, `day_share()`,
   `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `wind_dir()`, `set_weather`, `settle_weather`,
   `set_real_weather`, `ground_fog`, `ice`; snow on the ground (`snow`) grows only while snow falls harder than
   `SNOW_FALLS`, by `SNOW_LAYS` × snowfall² a day (a snowfall whitens the ground in a quarter of a day, a blizzard
@@ -32,7 +37,9 @@ device's time, the season by the calendar and real weather.
   clock shows, the fields `SNAPSHOT`, for the client's copy).
 - `src/client/net/remote_clock.gd` — the clock's copy on the client (`game.clock`): the server's snapshots
   every 0.25 s (the event `clock`, [network.md](network.md)), between them it leads only the time of day
-  (`advance`); the season of the first snapshot is taken silently (no toast at loading), the following
+  (`advance`) and shows the desert's own weather where its player stands (`biome` looked up every
+  `BIOME_EVERY` s, blended over `DRY_BLEND` s; music reads its `biome`); the snow lying and the ice stay the
+  world's; the season of the first snapshot is taken silently (no toast at loading), the following
   changes of season are shown by `Sky.on_season`. The world's clock is `game.session.clock`: saving, real
   weather (the server) and the «Testing» page write into it.
 - `src/server/real_weather.gd` — a server service (decisions 153, 168): a node with `HTTPRequest`, the
