@@ -115,7 +115,7 @@ last audit has unit tests, and its saved state a round trip.
 
 ## Progress
 
-- Step 1 done (2026-12-03, PR "Close holes and item loss"): GAME-101, 102, 105, 106, 107, 108, SIM-105, 106, 108,
+- Step 1 done (2026-12-03, #1115): GAME-101, 102, 105, 106, 107, 108, SIM-105, 106, 108,
   110, with the owner's picks GAME-114 (stations in a claim need its chests right) and SIM-112 (what lies on the ice
   sinks to the bottom at the thaw; things are never set down on ice and blocks stand by their neighbours, not by
   the ice, so only the drops move). SIM-108: snow melts at `Clock.SNOW_MELT` 1 a game day, the ice going over
