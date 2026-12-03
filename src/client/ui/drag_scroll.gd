@@ -12,6 +12,10 @@ extends Node
 ## every button in it is let go (_let_go), so the lift presses none. A touch that begins
 ## on a slider, a scroll bar or a text field is theirs and scrolls nothing.
 ##
+## A finger (or the mouse) that pulls a list down past its top by REVEAL and lets go
+## sends `pulled` (PullSearch shows its search field then): only a list that scrolls
+## stretches, so only a long one has it.
+##
 ## The stretch is drawn by moving the list's content past where the ScrollContainer puts
 ## it (after each of its sorts, `sort_children`), in whole pixels; the scroll itself stays
 ## within its bounds, so the bar and every caller see an ordinary list.
@@ -36,6 +40,9 @@ const SPRING := 13.0
 const PULL := 0.5
 ## The farthest a flick or the wheel stretches the list past an end, as a part of its height.
 const BOUNCE := 0.12
+## How far a list pulled down past its top must stretch (UI pixels shown) for the lift to
+## send `pulled`.
+const REVEAL := 24.0
 ## How far back the finger's speed is measured on a lift, and how long a finger held still
 ## before the lift cancels the flick, in ms.
 const SPEED_WINDOW := 80
@@ -43,6 +50,9 @@ const STILL := 60
 ## How fast glide_to closes in on its row: the way left falls e times in 1 / GLIDE s
 ## (about half a second to arrive, slowing as it comes).
 const GLIDE := 9.0
+
+## The list was pulled down past its top by REVEAL and let go.
+signal pulled
 
 ## Whether the last touch scrolled the list (or stopped it flying).
 var dragged := false
@@ -268,6 +278,8 @@ func _drag_to(raw: float) -> void:
 
 ## The finger lifted: a list stretched springs back, one flicked flies on.
 func _lift() -> void:
+	if dragged and _over <= -REVEAL:
+		pulled.emit()
 	if not dragged or _end() <= 0.0:
 		_track.clear()
 		if _over != 0.0:

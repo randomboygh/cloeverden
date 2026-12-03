@@ -34,6 +34,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
+const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 
 const COLUMNS := 8
 ## The most cells of recipes made in one refresh (see refresh_now).
@@ -75,6 +76,8 @@ var _stations: HBoxContainer
 var _stations_fit := 6
 ## Dragging over the cells scrolls them.
 var _drag: DragScroll
+## «Поиск» over the cells, shown by pulling them down (PullSearch).
+var search: PullSearch
 var _scroll: ScrollContainer
 var _grid: GridContainer
 var _empty: Label
@@ -197,6 +200,12 @@ func _ready() -> void:
 	# they do not fit.
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cells.add_child(_scroll)
+	_drag = DragScroll.new()
+	_scroll.add_child(_drag)
+	search = PullSearch.new(_drag)
+	search.changed.connect(refresh_now)
+	cells.add_child(search)
+	cells.move_child(search, 0)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 4)
@@ -206,8 +215,6 @@ func _ready() -> void:
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty.custom_minimum_size.x = 160
 	cells.add_child(_empty)
-	_drag = DragScroll.new()
-	_scroll.add_child(_drag)
 
 	var bottom := VBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 6)
@@ -399,6 +406,10 @@ func refresh_now() -> void:
 		_station = {}
 	_show_head()
 	var vat := _at_vat()
+	search.enabled = not vat
+	if vat:
+		search.put_away(true)
+		_empty.custom_minimum_size.y = 0.0
 	_tabs.visible = not vat
 	_wear_tabs.visible = vat
 	_make.visible = not vat
@@ -453,7 +464,7 @@ func refresh_now() -> void:
 		var at := mini(i, _grid.get_child_count() - 1)
 		if cell.get_index() != at:
 			_grid.move_child(cell, at)
-		cell.visible = _tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen
+		cell.visible = (_tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen) and search.matches(r.title)
 		cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
 		if cell.visible:
 			shown.append(r.id)
@@ -465,6 +476,14 @@ func refresh_now() -> void:
 		for id: String in _cells:
 			if not listed.has(id):
 				_cells[id].visible = false
+	# Nothing of the words searched for: said under the field, in the cells' room (the
+	# window keeps its height as the words change).
+	var none := shown.is_empty() and search.words() != ""
+	_empty.custom_minimum_size.y = _scroll.custom_minimum_size.y if none else 0.0
+	if none:
+		_empty.text = "[nothing_found]"
+		_empty.visible = true
+		_scroll.visible = false
 	if not shown.has(_chosen):
 		_chosen = shown[0] if not shown.is_empty() else ""
 	for id in _cells:

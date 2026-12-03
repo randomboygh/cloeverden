@@ -257,6 +257,9 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		main.hud.bag._kinds.pick(shot.bag_tab)
 		for i in 10:
 			await process_frame
+	if shot.has("bag_search"):
+		# The bag's slots pulled down: «Поиск» over them, with these words.
+		await _search(main.hud.bag._search, shot.bag_search)
 	if shot.get("craft", false):
 		_craft(shot.get("forge", false), shot.get("weave", false), shot.get("smith", false), shot.get("dry", false))
 		if shot.has("recipe"):
@@ -303,6 +306,9 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			main.hud.bag.craft._tabs.pick(shot.craft_tab)
 			for i in 30:
 				await process_frame
+		if shot.has("search"):
+			# The cells pulled down: «Поиск» over them, with these words.
+			await _search(main.hud.bag.craft.search, shot.search)
 		if shot.get("closed", false):
 			main.hud.toggle_bag()
 		if shot.has("on"):
@@ -311,3 +317,13 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 					main.player.position = (Vector3(e.cell) + shot.on[1]) * main.CELL
 			for i in 30:
 				await process_frame
+
+
+## Shows search field `field` (PullSearch) as a pull of its list does and types `words`.
+func _search(field: Node, words: String) -> void:
+	field.reveal()
+	field.text = words
+	field.changed.emit()
+	# The craft tab's cells come a few a frame.
+	for i in 200:
+		await process_frame
