@@ -1,9 +1,18 @@
 # Notes of the first octave; the music (src/client/audio/music.gd) plays them at other pitches:
-# a pluck and a bell - the melody, a sustained tone - chords. Files sounds/<id>.wav (tools/make_sounds.gd).
+# a pluck, a bell, a flute and a kalimba - the melody, a sustained tone and a low drone - chords, a choir - sung chords. Files sounds/<id>.wav (tools/make_sounds.gd).
 - id: note_pluck
   title: "[music.sounds.note_pluck]"
 - id: note_bell
   title: "[music.sounds.note_bell]"
 - id: pad
   title: "[music.sounds.pad]"
+  loop: true
+- id: note_flute
+  title: "[music.sounds.note_flute]"
+- id: note_kalimba
+  title: "[music.sounds.note_kalimba]"
+- id: note_choir
+  title: "[music.sounds.note_choir]"
+- id: drone
+  title: "[music.sounds.drone]"
   loop: true

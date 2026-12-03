@@ -540,6 +540,11 @@ func fire_distance() -> float:
 	return nature.fire_d
 
 
+## Where the nearest fire burns (Nature.fire_at), INF for none.
+func fire_position() -> Vector3:
+	return nature.fire_at
+
+
 ## A sound's mark on the screen at `pos` (SoundMarks.show_at).
 func mark_at(pos: Vector3) -> void:
 	marks.show_at(pos)

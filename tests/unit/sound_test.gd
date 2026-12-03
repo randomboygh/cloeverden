@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 
 const SoundScript := preload("res://src/client/audio/sound.gd")
 const Music := preload("res://src/client/audio/music.gd")
+const Score := preload("res://src/client/audio/music_score.gd")
 
 
 func run() -> void:
@@ -57,7 +58,11 @@ func _test_sound() -> void:
 	s.work({"at": at, "time": 0.4, "stuff": -1}, "reach", 0.5)
 	_check(s._later.is_empty(), "reaching for nothing is silent")
 	var music := Music.new({"sound": s})
-	for mood in Music.MOODS:
+	var themes := music.themes()
+	for id in ["dawn", "place", "day", "night", "fire", "stars", "first_snow", "after_storm", "cave", "home",
+			"spring", "summer", "autumn", "winter", "summit", "boat", "sleep"]:
+		_check(themes.has(id), "the music has a theme for %s" % id)
+	for mood in themes:
 		music.start(mood)
 		var lo := INF
 		var hi := -INF
@@ -68,5 +73,22 @@ func _test_sound() -> void:
 			hi = maxf(hi, n[2])
 			ordered = ordered and (i == 0 or music._notes[i - 1][0] <= n[0])
 		_check(music._notes.size() >= 16 and ordered, "a %s piece has its notes in order" % mood)
-		_check(lo >= -18 and hi <= 15, "a %s piece stays within the notes' range (%d..%d)" % [mood, lo, hi])
+		_check(lo >= -18 and hi <= 24, "a %s piece stays within the notes' range (%d..%d)" % [mood, lo, hi])
+		for n: Array in music._notes:
+			var name: String = n[1].trim_prefix(Score.HELD)
+			if not s.records.has(s.resolve(name)):
+				_check(false, "a %s piece plays only notes there are (%s)" % [mood, name])
+				break
+	# The same seed makes the same piece: all by one fire hear one.
+	music.start("fire", 77)
+	var first := str(music._notes.map(func(n: Array) -> Array: return [n[1], n[2]]))
+	music.start("fire", 77)
+	_check(str(music._notes.map(func(n: Array) -> Array: return [n[1], n[2]])) == first, "one seed, one piece")
+	music.let_go()
+	_check(music._notes.is_empty() and music._end <= music._time + Music.LET_GO, "a piece let go plays no new notes")
+	# A moment rests before it comes again.
+	music._heard = {"fire": music._time}
+	_check(not music._rested("fire") and music._rested("cave"), "a moment rests after its piece")
+	var motif := Score.motif("2:1 -:.5 4:2")
+	_check(motif == [[2, 1.0], [null, 0.5], [4, 2.0]], "a motif is read from its text")
 	s.free()

@@ -96,6 +96,10 @@ const SOUNDS := {
 	"note_pluck": ["music", 1, false],
 	"note_bell": ["music", 1, false],
 	"pad": ["music", 1, true],
+	"note_flute": ["music", 1, false],
+	"note_kalimba": ["music", 1, false],
+	"note_choir": ["music", 1, false],
+	"drone": ["music", 1, true],
 }
 
 var rng := RandomNumberGenerator.new()
@@ -912,6 +916,63 @@ func _pad(_v: int) -> PackedFloat32Array:
 		b = Synth.mix(b, v, 0.5)
 	b = Synth.shape(b, func(t: float, _l: float) -> float: return 0.8 + 0.2 * _wave(t, 3))
 	return Synth.normalize(Synth.lowpass(b, 1200.0), 0.5)
+
+
+## A soft wooden flute: a near-pure tone with a breath in it, a slow swell and a
+## vibrato that comes in after the start.
+func _note_flute(_v: int) -> PackedFloat32Array:
+	var d := 3.2
+	var f := func(t: float) -> float: return 261.63 * (1.0 + 0.0045 * smoothstep(0.35, 0.9, t) * sin(TAU * 4.8 * t))
+	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [2.0, 0.22, 0.0], [3.0, 0.09, 0.0], [4.0, 0.025, 0.0]])
+	var breath := Synth.bandpass(Synth.white(d, rng), 1400.0, 1.2)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(breath, 1.0), 0.05)
+	b = Synth.shape(b, func(t: float, l: float) -> float:
+		return smoothstep(0.0, 0.11, t) * (0.75 + 0.25 * exp(-t / 0.3)) * exp(-maxf(t - 0.4, 0.0) / 1.1) * smoothstep(l, l - 0.3, t))
+	return Synth.normalize(Synth.lowpass(b, 3000.0), 0.38)
+
+
+## A kalimba's tine: a round tone that rings out, a quiet metallic partial high above
+## it that dies at once, and the tap of the thumb.
+func _note_kalimba(_v: int) -> PackedFloat32Array:
+	var b := Synth.tone(2.6, 261.63, [[1.0, 1.0, 0.9], [2.0, 0.06, 0.25], [5.93, 0.22, 0.07], [11.7, 0.05, 0.025]])
+	var tap := Synth.env(Synth.bandpass(Synth.white(0.03, rng), 2200.0, 1.5), 0.0005, 0.006)
+	b = Synth.mix(b, Synth.normalize(tap, 0.15))
+	return Synth.normalize(Synth.env(b, 0.002, 1.3), 0.6)
+
+
+## A far choir singing «ah»: three voices a little apart, each a buzz of harmonics
+## shaped by the vowel's formants, swelling in slowly and dying away.
+func _note_choir(_v: int) -> PackedFloat32Array:
+	var d := 4.5
+	var b := Synth.silence(d)
+	for k in 3:
+		var detune: float = [0.995, 1.0, 1.006][k]
+		var rate: float = [4.3, 5.1, 4.7][k]
+		var f := func(t: float) -> float: return 261.63 * detune * (1.0 + 0.004 * sin(TAU * rate * t + k))
+		var harm := []
+		for h in range(1, 14):
+			harm.append([float(h), 1.0 / h, 0.0])
+		var v := Synth.tone(d, f, harm)
+		var vowel := Synth.mix(Synth.bandpass(v, 750.0, 2.5), Synth.bandpass(v, 1150.0, 3.0), 0.6)
+		vowel = Synth.mix(vowel, Synth.bandpass(v, 2700.0, 4.0), 0.15)
+		b = Synth.mix(b, Synth.normalize(vowel, 1.0), 0.33)
+	b = Synth.shape(b, func(t: float, l: float) -> float:
+		return smoothstep(0.0, 0.9, t) * smoothstep(l, l - 1.6, t))
+	return Synth.normalize(Synth.lowpass(b, 3200.0), 0.5)
+
+
+## A low held tone for dark places: an octave under the pad, with a hollow fifth
+## above it that breathes in and out, and slow beating between two voices.
+func _drone(_v: int) -> PackedFloat32Array:
+	var span := LOOP + OVERLAP
+	var b := Synth.silence(span)
+	for detune: float in [0.996, 1.004]:
+		var v := Synth.tone(span, 130.81 * detune, [[1.0, 1.0, 0.0], [2.0, 0.5, 0.0], [3.0, 0.3, 0.0], [5.0, 0.08, 0.0]])
+		b = Synth.mix(b, v, 0.5)
+	var air := Synth.bandpass(Synth.brown(span, rng), 260.0, 1.5)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(air, 1.0), 0.12)
+	b = Synth.shape(b, func(t: float, _l: float) -> float: return 0.7 + 0.3 * _wave(t, 2))
+	return Synth.normalize(Synth.lowpass(b, 700.0), 0.5)
 
 
 ## Adds `src` times `level` into `dst` from `at` seconds, in place (growing it).

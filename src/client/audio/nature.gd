@@ -78,6 +78,9 @@ var woods := 0.0
 ## World units from the player to the nearest burning campfire (INF for none), as the last
 ## tick found it; the music reads it too.
 var fire_d := INF
+## Where that campfire burns (INF for none): the music's piece by it is the same for all
+## who sit there.
+var fire_at := Vector3.INF
 ## The near crickets: {at, pitch, loud, period, next, until (the end of the song)}, and
 ## how many there are to be until the next count; seconds of this clock.
 var _crickets: Array[Dictionary] = []
@@ -246,6 +249,7 @@ func _fire(sound) -> void:
 			best_d = d
 			best = at
 	fire_d = sqrt(best_d)
+	fire_at = best
 	sound.spot("fire", best, 1.0 if best_d <= sound.HEAR_RANGE * sound.HEAR_RANGE else 0.0)
 
 
