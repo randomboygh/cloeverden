@@ -1265,6 +1265,13 @@ func _test_drifts() -> void:
 		w.drift_state.next = 0
 	_check(w.drift_state.grids.keys() == [Vector2i(2, 2)] and w.drift_state.mounds.size() == 9 and not w.drift_state.mounds.has(Vector2i(0, 0)),
 		"the grid of the chunk the body is in is made from the mounds round it; those of a chunk on the edge of the world made are not")
+	# The drawing takes the same mounds band by band once the bodies' are made: all of
+	# them, not only the first band's (the user's report: a drift walked on, not drawn).
+	var drawn := PackedFloat32Array()
+	for b in Drifts.BANDS:
+		drawn.append_array(Drifts.shared_band(w, Vector2i(2, 2), b)[1])
+	_check(drawn == Drifts.build(w, 32, 32)[1] and not drawn.is_empty(),
+		"the drawing's bands of a chunk whose mounds are made are all its mounds")
 	# The highest sample of the middle chunk.
 	var g: PackedFloat32Array = w.drift_state.grids[Vector2i(2, 2)]
 	var best := -1

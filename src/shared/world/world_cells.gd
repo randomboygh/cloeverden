@@ -367,7 +367,7 @@ func remove_chunk(key: Vector2i) -> void:
 	turf.erase(key)
 	fields.erase(key)
 	if not drift_state.is_empty():
-		for part in ["mounds", "bands", "grids", "grid_parts", "stale", "grid_stale", "used"]:
+		for part in ["mounds", "band_ends", "bands", "grids", "grid_parts", "stale", "grid_stale", "used"]:
 			drift_state[part].erase(key)
 	unsaved.erase(key)
 

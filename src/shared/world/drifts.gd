@@ -139,7 +139,7 @@ static func _chunks_made(w, key: Vector2i) -> bool:
 ## The world's drift_state, made on first need.
 static func _state(w) -> Dictionary:
 	if w.drift_state.is_empty():
-		w.drift_state = {"mounds": {}, "bands": {}, "grids": {}, "grid_parts": {}, "stale": {}, "grid_stale": {},
+		w.drift_state = {"mounds": {}, "band_ends": {}, "bands": {}, "grids": {}, "grid_parts": {}, "stale": {}, "grid_stale": {},
 			"used": {}, "next": 0, "tick": 0}
 	return w.drift_state
 
@@ -151,16 +151,18 @@ static func _mound_band(w, st: Dictionary, key: Vector2i) -> void:
 
 
 ## Band `b` of the mounds of chunk `key` ([count, buffer] as build_band, not to be
-## changed), built once for the bodies (prepare) and the client's drawing alike: the
-## chunk's mounds when they are made and fresh (all of them as band 0, none as the
-## others), else the band built now or by whichever asked first. With the last band the
+## changed), built once for the bodies (prepare) and the client's drawing alike: that
+## band of the chunk's mounds when they are made and fresh (`band_ends` keeps where each
+## band ends in them), else the band built now or by whichever asked first. With the last band the
 ## mounds are the chunk's (when the chunks round it are made, as prepare needs), and the
 ## grids drawn from the old ones are stale.
 static func shared_band(w, key: Vector2i, b: int) -> Array:
 	var st := _state(w)
 	if st.mounds.has(key) and not st.stale.has(key):
 		var all: PackedFloat32Array = st.mounds[key]
-		return [all.size() / 12, all] if b == 0 else [0, PackedFloat32Array()]
+		var ends: PackedInt32Array = st.band_ends[key]
+		var part := all.slice(0 if b == 0 else ends[b - 1], ends[b])
+		return [part.size() / 12, part]
 	var parts: Array = st.bands.get(key, [])
 	if parts.is_empty():
 		parts = [null, null, null, null]
@@ -172,10 +174,13 @@ static func shared_band(w, key: Vector2i, b: int) -> Array:
 		st.bands.erase(key)
 		if _chunks_made(w, key):
 			var buf := PackedFloat32Array()
+			var ends := PackedInt32Array()
 			for part: Array in parts:
 				buf.append_array(part[1])
+				ends.append(buf.size())
 			st.stale.erase(key)
 			st.mounds[key] = buf
+			st.band_ends[key] = ends
 			for d: Vector2i in [Vector2i.ZERO] + WorldData.AROUND:
 				if st.grids.has(key + d):
 					st.grid_stale[key + d] = true
