@@ -6,7 +6,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 - `src/client/view/pixel_view.gd` — the low-resolution picture and the 3/4 view: `shear(pos)`, `view_ray`,
   `set_view(turn, tilt)`, `world_dir` / `screen_dir`, `light_range`, the safe area, layers (`LAYER_*`).
 - `src/client/view/camera_rig.gd` — SubViewport and the camera: a turn by steps of 45° (holding turns it
-  smoothly, releasing brings it to a step), a tilt by steps `TILT_STEP`: `STEEPER` (3) up and `LOWER` (4)
+  smoothly, releasing brings it to a step; the view glides to a step on a damped spring, `ease_to`: about
+  `TURN_TIME` 0.16 s, never faster than `TURN_SPEED`, its pace carried over when taps in a row add steps), a tilt by steps `TILT_STEP`: `STEEPER` (3) up and `LOWER` (4)
   down, a cell's wall 2..16 px at a top of 8 px (decision 150). A teleport or coming back to life puts the view
   over the player with `jump_to_player`: the view is set up anew (`look_at_player`, every chunk's culling box
   fitted again) only when it is not already turned and tilted as set (WA-034). The arrows and the keys `[` `]` turn the world
@@ -99,7 +100,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `dust`, `sack_glow`, `level_sparks`) ← `effects.gd` (`_ready`, `update`, the child modules). The light of a torch/lantern in the hand stands at the height of its flame
   (`Player.torch_height`, no higher than `HAND_TOP` 0.75 units), so that in a house two cells high it burns
   under the roof, not in it, and at the side of the hand that holds it (`Player.torch_side`, `torch_offset`;
-  the drawn shadows go by it too). The flames of a light held burn at the brightest pixel of what the hand
+  the drawn shadows go by it too); it follows the hand slowly (`TORCH_STEADY` 0.5 s, `_hold_torch`), so a
+  step's swing does not shake the shadows. The flames of a light held burn at the brightest pixel of what the hand
   holds (a sheet's frame or an icon: a torch, a candle, a lantern; `SpriteSheet.spots`, made by `Figure`);
   where the figure draws the hand behind the body (seen from behind, the far hand seen from the side) its
   flame is drawn `FLAME_BEHIND` (0.3) units farther in depth alone (`Effects.flame_behind`, `behind` in

@@ -28,8 +28,12 @@ const BOX_STEP := PI / 12.0
 ## every chunk's by its heights' shear all round and drew twice the chunks (calls 280 →
 ## 550 in the phone's browser, 2026-11-14), and a refit costs ~10 ms there.
 const SPIN_AHEAD := PI / 4.0
-## How fast the view glides to the one set: the share of the way left gone a second.
-const TURN_RATE := 9.0
+## How the view glides to the one set: a damped spring that reaches it in about
+## TURN_TIME seconds and never turns faster than TURN_SPEED radians a second. Its speed
+## carries over when a tap sets a new step on the way, so taps in a row turn on evenly
+## (an ease by the share of the way left jerked to full speed at each tap).
+const TURN_TIME := 0.16
+const TURN_SPEED := TAU
 ## A turn button held this many seconds turns the camera on smoothly, SPIN_RATE
 ## radians a second, until it is let go and the view glides to the nearest step.
 const HOLD_TIME := 0.35
@@ -110,6 +114,9 @@ var _spinning := false
 var _boxes_to := 0.0
 ## The view drifting round the player by itself, the game left alone (see _drowse).
 var _drifting := false
+## How fast the drawn view turns and tilts, radians a second (see TURN_TIME).
+var _turn_speed := 0.0
+var _tilt_speed := 0.0
 ## When the turn set is written to the settings' file (Time.get_ticks_msec), 0 for none.
 const SAVE_DELAY_MS := 2000
 var _save_at := 0
@@ -310,6 +317,7 @@ func release_turn(dir: int) -> void:
 	_hold = 0
 	if _spinning:
 		_spinning = false
+		_turn_speed = dir * SPIN_RATE
 		turn_steps = roundi(turn / TURN_STEP)
 		_aim()
 
@@ -503,6 +511,7 @@ func _drowse(_delta: float) -> void:
 	if drift:
 		_spin_boxes()
 	elif not _spinning:
+		_turn_speed = drift_rate()
 		turn_steps = roundi(turn / TURN_STEP)
 		_aim()
 
@@ -519,7 +528,6 @@ func _glide(delta: float) -> void:
 	var to_tilt := tilt_steps * TILT_STEP
 	if turn == to and tilt == to_tilt and not _spinning and not _drifting:
 		return
-	var k := minf(1.0, delta * TURN_RATE)
 	if _drifting and not _spinning:
 		turn += drift_rate() * delta
 		turn_steps = roundi(turn / TURN_STEP)
@@ -528,13 +536,19 @@ func _glide(delta: float) -> void:
 		# The step it is nearest to is the one set, for whoever reads it.
 		turn_steps = roundi(turn / TURN_STEP)
 	else:
-		turn = lerpf(turn, to, k)
-	tilt = lerpf(tilt, to_tilt, k)
+		var t := ease_to(turn, to, _turn_speed, delta)
+		turn = t.x
+		_turn_speed = t.y
+	var u := ease_to(tilt, to_tilt, _tilt_speed, delta)
+	tilt = u.x
+	_tilt_speed = u.y
 	if _spinning or _drifting:
 		_spin_on()
 	if not _spinning and not _drifting and absf(turn - to) < 0.002 and absf(tilt - to_tilt) < 0.0005:
 		turn = to
 		tilt = to_tilt
+		_turn_speed = 0.0
+		_tilt_speed = 0.0
 		# The turn counts round from 0 again, as it was set.
 		var round_turns := floori(turn_steps / float(TURNS)) * TURNS
 		turn_steps -= round_turns
@@ -549,6 +563,25 @@ func _glide(delta: float) -> void:
 		game.effects.reanchor()
 	# The camera keeps the lag it had behind the player, in the new view.
 	cam_target += PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0)) - before
+
+
+## One step of the damped spring the view glides by (see TURN_TIME): from `at` moving
+## `speed` toward `to`, `delta` seconds on; the new place and speed. Exact for any
+## frame length (a long frame does not overshoot) and stops at `to` rather than past it.
+static func ease_to(at: float, to: float, speed: float, delta: float) -> Vector2:
+	if delta <= 0.0:
+		return Vector2(at, speed)
+	var omega := 2.0 / TURN_TIME
+	var x := omega * delta
+	var k := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var change := clampf(at - to, -TURN_SPEED * TURN_TIME, TURN_SPEED * TURN_TIME)
+	var goal := at - change
+	var temp := (speed + omega * change) * delta
+	speed = (speed - omega * temp) * k
+	var now := goal + (change + temp) * k
+	if (to - at > 0.0) == (now > to):
+		return Vector2(to, 0.0)
+	return Vector2(now, speed)
 
 
 func on_screen_resized() -> void:

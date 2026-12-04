@@ -116,6 +116,12 @@ var torch_side := 0.0
 const HAND_SIDE := 0.5
 ## How far ahead of the feet, towards the viewer, the light is held.
 const TORCH_AHEAD := 0.3
+## How slowly the light follows the hand, in seconds (the time it takes ~2/3 of the way):
+## a step's swing is some 0.3 s, so it moves the light a fifth as much (_hold_torch).
+const TORCH_STEADY := 0.5
+## The time animated since the light was last placed, in seconds (animate): the light
+## keeps the pace of the hand it follows.
+var _torch_dt := 0.0
 ## The body sleeps (Vitals.asleep, set by Main each frame): it lies on its side (the
 ## `sleep` animation, see Figure), a little towards the viewer so it lies on what it
 ## sleeps on rather than over its back half, with little letters "z" rising over it
@@ -384,6 +390,7 @@ func work_kind_for(kind: String) -> String:
 ## pushed and walks, jumps, swims or stands, unless a work is playing; the walk and the
 ## swim go as fast as the body really went, `speed` cells a second (see gait).
 func animate(dir: Vector2, speed: float, delta: float) -> void:
+	_torch_dt += delta
 	if dir.length() > 0.1:
 		speed = clampf(speed, GAIT_LEAST * Body.SPEED, GAIT_MOST * Body.SPEED)
 	gait = lerpf(gait, speed, 1.0 - exp(-delta / GAIT_EASE))
@@ -607,16 +614,17 @@ func place_sprite() -> void:
 	# The torch is held a little towards the viewer, at the flame: as high and as far to
 	# the side as the hand that holds it (two lights, between them), not in the middle of
 	# the body, where its rings looked like a light of the head's own.
-	torch_height = HAND_HEIGHT
-	torch_side = 0.0
+	var height := HAND_HEIGHT
+	var side_to := 0.0
 	if not flames_at.is_empty():
 		var top := 0.0
 		var side := 0.0
 		for f: Vector3 in flames_at:
 			top += f.y - sprite.global_position.y
 			side += Vector2(f.x - sprite.global_position.x, f.z - sprite.global_position.z).dot(PixelView.right)
-		torch_height = clampf(top / flames_at.size(), 0.3, HAND_TOP)
-		torch_side = clampf(side / flames_at.size(), -HAND_SIDE, HAND_SIDE)
+		height = clampf(top / flames_at.size(), 0.3, HAND_TOP)
+		side_to = clampf(side / flames_at.size(), -HAND_SIDE, HAND_SIDE)
+	_hold_torch(height, side_to)
 	torch.global_position = PixelView.shear(position + torch_offset())
 	_snore(drawn_at)
 	_show_gesture(drawn_at)
@@ -642,6 +650,21 @@ func _show_gesture(at: Vector3) -> void:
 	gesture_icon.texture = UiStyle.icon_alone("g_" + gesture)
 	gesture_icon.modulate.a = clampf((Gestures.ICON_TIME - t) / 0.4, 0.0, 1.0)
 	gesture_icon.position = PixelView.shear(at + Vector3(0.0, HEIGHT * CELL + gesture_icon_high, 0.0))
+
+
+## Brings the light towards the flame's height and side slowly (TORCH_STEADY): the hand
+## swings with each step, and a light that swung with it shook every shadow round the
+## walker (2026-12-04). It starts at the flame after a pause (a figure not drawn).
+func _hold_torch(height: float, side: float) -> void:
+	var dt := _torch_dt
+	_torch_dt = 0.0
+	if dt > 0.5:
+		torch_height = height
+		torch_side = side
+		return
+	var k := 1.0 - exp(-dt / TORCH_STEADY)
+	torch_height = lerpf(torch_height, height, k)
+	torch_side = lerpf(torch_side, side, k)
 
 
 ## Where the light round the player is from their feet (unsheared): ahead towards the

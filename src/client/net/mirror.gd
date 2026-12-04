@@ -52,13 +52,21 @@ func replay() -> void:
 
 ## The frame's INPUT (send_input) at most once in INPUT_EVERY_MS: a screen faster than
 ## 60 Hz sends no more of them than the server reads (2026-12-03 audit NET-103). The
-## body before a request and after a jump of it goes at once (send_input).
+## body before a request goes at once (send_input), and so does a frame it jumped in:
+## `jumped` holds for that frame alone, and a jump in the air the server is not told of
+## it cannot make, so it refused the claims that rose and threw the body back.
 func tick_input() -> void:
 	var now := Time.get_ticks_msec()
-	if now - _input_at < INPUT_EVERY_MS:
+	var p = game.player
+	if not input_due(now, _input_at, p.body.jumped):
 		return
 	_input_at = now
 	send_input()
+
+
+## Whether the frame's INPUT goes at `now` (ms), the last having gone at `last`.
+static func input_due(now: int, last: int, jumped: bool) -> bool:
+	return jumped or now - last >= INPUT_EVERY_MS
 
 
 ## Milliseconds between two of the frame's INPUT at least (tick_input), and when the last went.
