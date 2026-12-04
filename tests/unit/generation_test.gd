@@ -952,7 +952,8 @@ func _test_bushes() -> void:
 				for id in Grass.plants_on(w, c.x, c.y, c.z):
 					if id in [Plants.MOSS, Plants.MUSHROOMS, Plants.GLOW]:
 						shade[id] = true
-						open_moss = open_moss or w.leaf_col(x, z) == 0
+						# (The mushrooms against a trunk grow in the open too: Grass.at_trunk, below.)
+						open_moss = open_moss or (w.leaf_col(x, z) == 0 and Grass.at_trunk(w, c.x, c.y, c.z) == Vector2i.ZERO)
 						if picked.y < 0:
 							picked = c
 	_check(shade.has(Plants.MOSS) and (shade.has(Plants.MUSHROOMS) or shade.has(Plants.GLOW)) and not open_moss,
@@ -962,6 +963,27 @@ func _test_bushes() -> void:
 		_check(not Grass.plants_on(w, picked.x, picked.y, picked.z).any(func(id) -> bool: return Plants.BY_ID[id].pick),
 			"picked moss and mushrooms are gone until spring")
 		w.set_turf(picked, null)
+	# Mushrooms come up against the trunks (Grass.at_trunk): real ones, picked as the others, gone once picked.
+	var by_trunk := Vector3i(-1, -1, -1)
+	var beside := 0
+	for col: Vector2i in w.trees:
+		for d: Vector2i in Grass.SIDE_WAYS:
+			var x := col.x + d.x
+			var z := col.y + d.y
+			var c := Vector3i(x, w.surface_y(x, z) - 1, z)
+			var side := Grass.at_trunk(w, c.x, c.y, c.z)
+			if side == Vector2i.ZERO:
+				continue
+			beside += 1
+			_check(w.trees.has(Vector2i(c.x, c.z) + side), "a cell's mushrooms lean on a trunk beside it")
+			if by_trunk.y < 0 and Grass.plants_on(w, c.x, c.y, c.z).has(Plants.MUSHROOMS):
+				by_trunk = c
+	_check(beside > 0 and by_trunk.y >= 0, "mushrooms grow against some trunks, as plants of their cells: %d" % beside)
+	if by_trunk.y >= 0:
+		w.set_turf(by_trunk, "")
+		_check(not Grass.plants_on(w, by_trunk.x, by_trunk.y, by_trunk.z).has(Plants.MUSHROOMS),
+			"the mushrooms at a trunk, picked, are gone")
+		w.set_turf(by_trunk, null)
 
 
 ## The mods' own plants (`kind: custom`): their frames follow the engine's in one row,

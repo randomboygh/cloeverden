@@ -61,6 +61,8 @@ const GROW_MUSHROOMS := 3
 const GROW_GLOW := 4
 const GROW_NONE := 5
 const GROW_PLANT := 16
+## Salt of the hash that tells which cells beside a trunk grow its mushrooms (at_trunk).
+const TRUNK_SALT := Vector3i(0, 4099, 0)
 ## Flowers grow in clumps where the flower noise is above FLOWER_CLUMP: on most cells
 ## at its rim, two to a cell more and more toward its heart (FLOWER_HEART above the
 ## rim); a lone flower outside on FLOWERS_APART of the cells.
@@ -262,6 +264,7 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 			out.append(CARPET + rng.randi_range(0, 1))
 		if w.leaf_col(x, z) != 0:
 			_forest_floor(x, z, out, rng)
+		_by_trunk(w, x, y, z, out)
 		return loaded(out)
 	if m == Mat.MYCELIUM and m >= 0:
 		_fields()
@@ -315,7 +318,34 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 			out.append(REED + rng.randi_range(0, 1))
 	if not Plants.CUSTOM.is_empty():
 		_custom(w, x, y, z, m, tier, by_water, out, rng)
+	if m == Mat.GRASS:
+		_by_trunk(w, x, y, z, out)
 	return loaded(out)
+
+
+## The mushrooms beside a trunk (see at_trunk), added to `out` last: Foliage stands them against the bark.
+static func _by_trunk(w, x: int, y: int, z: int, out: Array[int]) -> void:
+	if at_trunk(w, x, y, z) != Vector2i.ZERO:
+		out.append(MUSHROOM + (hash(Vector3i(x, y, z) + TRUNK_SALT) & 1))
+
+
+## The way (one of SIDE_WAYS) from ground cell x, y, z to the trunk whose mushrooms come up on it, against its bark:
+## a tree's, a stump's or a broken trunk's foot standing on the ground beside it at its own level, on a share of such
+## cells (the mushrooms' `trunks`, by the cell's hash); ZERO for none. Real mushrooms, picked as the others are
+## (user 2026-12-04: the ones drawn at the foot alone were only a picture).
+static func at_trunk(w, x: int, y: int, z: int) -> Vector2i:
+	if Plants.TRUNK_SHARE <= 0.0 or w.trees.is_empty():
+		return Vector2i.ZERO
+	for d: Vector2i in SIDE_WAYS:
+		var col := Vector2i(x + d.x, z + d.y)
+		if not w.trees.has(col):
+			continue
+		var bits: int = w.log_col(col.x, col.y)
+		if bits == 0 or WorldData.level_of(bits & -bits) != y + 1:
+			continue
+		var roll := float(hash(Vector3i(x, y, z) + TRUNK_SALT) % 10007) / 10007.0
+		return d if roll < Plants.TRUNK_SHARE else Vector2i.ZERO
+	return Vector2i.ZERO
 
 
 ## The mods' own plants on the cell (see Plants.CUSTOM): each where it `grows` (open

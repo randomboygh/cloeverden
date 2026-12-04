@@ -7,6 +7,9 @@
 // chunk has (0..1, a texel a chunk, see EdgeHaze).
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, depth_test_disabled, cull_disabled, shadows_disabled;
+// Marks 4 in the stencil, as the trees' wood does: the wood's outline (tree_volume.gdshader OUTLINE, drawn after
+// everything opaque, its depth over the fog's plane) is not drawn over the fog, where it showed the trees' contours.
+stencil_mode write, compare_always, 4;
 
 #include "res://shaders/common.gdshaderinc"
 

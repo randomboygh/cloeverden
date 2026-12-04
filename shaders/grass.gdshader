@@ -10,8 +10,8 @@
 // patches (see ground_patch), flowers show on the lush patches, reeds stand at the
 // water, and all of them stand up again around fires.
 // INSTANCE_CUSTOM: x = plant 0..28 (and the mods' after them), y = brightness, z = sway phase and thinning draw,
-// w = the shift aside of a card of a wide plant, or the height of tall grass, or the place of a plant of a
-// pictured tree's foot (foliage.gd).
+// w = the shift aside of a card of a wide plant, or the height of tall grass, or FOOT_MARK for a plant round a
+// tree's foot (foliage.gd).
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled;
 // Grass, flowers and ears are low: the player's silhouette does not show behind them
@@ -61,9 +61,8 @@ const int STONE_CARPET = 14;
 const float HALO_SCALE = 2.5;
 // A plant lying flat on the water shows the lower FLAT_ROWS rows of its picture.
 const float FLAT_ROWS = 16.0;
-// A plant of a pictured tree's foot (foliage.gd FOOT_MARK, FOOT_ASIDE).
+// A plant round a tree's foot (foliage.gd FOOT_MARK).
 const float FOOT_MARK = 100.0;
-const float FOOT_ASIDE = 50.0;
 const vec3 GLOW_COLOR = vec3(0.35, 0.95, 0.8);
 // How long a spore takes to rise and how high it goes, in seconds and world units.
 const float SPORE_TIME = 9.0;
@@ -71,8 +70,8 @@ const float SPORE_RISE = 1.1;
 
 varying vec3 root;
 // Where the fog over the plant is taken from: its root, or FOG_AHEAD in front of the tree
-// for a plant of a pictured tree's foot (on the trunk's axis the trunk's column is taken
-// for ground and the plant stood clear of the fog).
+// for a plant round a tree's foot (on the trunk's column the trunk's top is taken for
+// ground and the plant stood clear of the fog).
 varying vec3 fog_root;
 varying flat vec3 custom;
 varying flat float snow_here;
@@ -208,12 +207,8 @@ void vertex() {
 			float tall_h = INSTANCE_CUSTOM.w > 0.0 ? round(INSTANCE_CUSTOM.w * 24.0) / 24.0 : 1.0;
 			VERTEX.y = root.y + (VERTEX.y - root.y) * tall_h;
 		} else if (INSTANCE_CUSTOM.w > FOOT_MARK * 0.5) {
-			// A plant of a pictured tree's foot (foliage.gd _foot_grass) stands on the tree's axis:
-			// aside and in front of it in the camera's view, so it covers the foot's lower edge
-			// from every side.
-			float ahead = floor(INSTANCE_CUSTOM.w / FOOT_MARK);
-			VERTEX.x += INSTANCE_CUSTOM.w - ahead * FOOT_MARK - FOOT_ASIDE;
-			VERTEX.z += (ahead - 1.0) / TEXELS;
+			// A plant round a tree's foot (foliage.gd _foot_grass) stands where it is in the world; its fog is the
+			// tree's, in front of it (on the trunk's column fog_at takes the trunk's top for ground).
 			fog_root = root - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
 		} else {
 			VERTEX.x += INSTANCE_CUSTOM.w;
