@@ -62,6 +62,7 @@ class WindSky:
 func run() -> void:
 	_test_fire_shadows_blank()
 	_test_shadow_lights()
+	_test_light_ranges()
 	_test_near_lamps()
 	_test_glow_lights()
 	_test_window_glow()
@@ -142,6 +143,30 @@ func _test_shadow_lights() -> void:
 	_check(not fire.light.shadow_enabled and not lamp.light.shadow_enabled and not e.fire_shadowing,
 		"and none by day")
 	fire.light.free()
+	e.free()
+
+
+## Every light the shaders light by falls off as the square of the distance and carries its range
+## in its specular (PixelView.set_light_range, light_share in common.gdshaderinc): a light set down,
+## its twin with the real shadow, and the anchored ones again once the view tilts.
+func _test_light_ranges() -> void:
+	var e = Effects.new()
+	var lamp: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 0.0), 4.0, {"cell": Vector3i(2, 1, 0), "item": "tools:lantern"})
+	var light: OmniLight3D = lamp.light
+	PixelView.real_shadow(light, true)
+	var twin := light.get_node(^"Twin") as OmniLight3D
+	var carries := func(l: OmniLight3D, drawn: float) -> bool:
+		return l.omni_attenuation == PixelView.LIGHT_DECAY and is_equal_approx(l.omni_range, drawn) \
+			and is_equal_approx(l.light_specular * PixelView.RANGE_CODE, drawn)
+	_check(carries.call(light, PixelView.light_range(4.0)) and carries.call(twin, PixelView.light_range(4.0)),
+		"a light set down and its twin fall off by the square and carry their range (%.3f, %.3f)" % [
+			light.light_specular, twin.light_specular])
+	PixelView.set_view(0.0, -0.5)
+	e.reanchor()
+	PixelView.twin_follow(light, 1.0)
+	_check(carries.call(light, 4.0 * PixelView.reach_of(1.5)) and carries.call(twin, 4.0 * PixelView.reach_of(1.5)),
+		"with the camera lower the range is longer, and so is what the specular carries")
+	PixelView.set_view(0.0, 0.0)
 	e.free()
 
 

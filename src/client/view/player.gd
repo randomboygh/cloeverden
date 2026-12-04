@@ -104,14 +104,14 @@ var look_way := Vector2.ZERO
 var torch: OmniLight3D
 ## A thing held gives light (Character.light_held), set by sky.gd.
 var torch_lit := false
-## How high over the feet the light is, in world units: at the flame of what the hands
-## hold (flames_at), else at the hands, never over HAND_TOP, so in a house two cells
-## tall (a wall's door) it burns under the roof, not in it.
-var torch_height := HAND_HEIGHT
-const HAND_HEIGHT := 0.55
+## How high over the feet the light is, in world units: HAND_TOP, as high as a light held up
+## can be in a house two cells tall (a wall's door) and burn under the roof, not in it,
+## whatever the hands hold. At the flame a lantern's light hung at the knee, under the top of
+## a step a level up (half a unit), which it left dark to a straight edge (2026-12-05).
+var torch_height := HAND_TOP
 const HAND_TOP := 0.75
 ## How far to the side of the body the light is, in world units along PixelView.right:
-## at the flame of what the hands hold, never farther than HAND_SIDE.
+## at the flame of what the hands hold (flames_at), never farther than HAND_SIDE.
 var torch_side := 0.0
 const HAND_SIDE := 0.5
 ## How far ahead of the feet, towards the viewer, the light is held.
@@ -264,9 +264,8 @@ func _ready() -> void:
 	underwater.top_level = true
 	add_child(underwater)
 	torch = OmniLight3D.new()
-	# Rings of 1, 2, 3 and 5 world units (see toon_light).
-	torch.omni_range = 5.0
-	torch.omni_attenuation = 0.0
+	# Its range is set as the player takes a light in hand (Sky._update_torch).
+	PixelView.set_light_range(torch, PixelView.light_range(5.0))
 	torch.light_color = Color(1.0, 0.55, 0.25)
 	torch.light_energy = 0.0
 	# Shadows of everything around but the player holding it (see sky.gd for when).
@@ -611,20 +610,16 @@ func place_sprite() -> void:
 	underwater.material_override.set_shader_parameter("murky", SWAMP_SHARE if body.murk > 0 else CLEAR_SHARE)
 	underwater.visible = drawn and line > -1000.0 and not body.in_bog
 	_find_flame()
-	# The torch is held a little towards the viewer, at the flame: as high and as far to
-	# the side as the hand that holds it (two lights, between them), not in the middle of
-	# the body, where its rings looked like a light of the head's own.
-	var height := HAND_HEIGHT
+	# The torch is held a little towards the viewer, as far to the side as the hand that
+	# holds it (two lights, between them), not in the middle of the body, where its light
+	# looked like the head's own; as high as torch_height.
 	var side_to := 0.0
 	if not flames_at.is_empty():
-		var top := 0.0
 		var side := 0.0
 		for f: Vector3 in flames_at:
-			top += f.y - sprite.global_position.y
 			side += Vector2(f.x - sprite.global_position.x, f.z - sprite.global_position.z).dot(PixelView.right)
-		height = clampf(top / flames_at.size(), 0.3, HAND_TOP)
 		side_to = clampf(side / flames_at.size(), -HAND_SIDE, HAND_SIDE)
-	_hold_torch(height, side_to)
+	_hold_torch(side_to)
 	torch.global_position = PixelView.shear(position + torch_offset())
 	_snore(drawn_at)
 	_show_gesture(drawn_at)
@@ -652,19 +647,16 @@ func _show_gesture(at: Vector3) -> void:
 	gesture_icon.position = PixelView.shear(at + Vector3(0.0, HEIGHT * CELL + gesture_icon_high, 0.0))
 
 
-## Brings the light towards the flame's height and side slowly (TORCH_STEADY): the hand
-## swings with each step, and a light that swung with it shook every shadow round the
-## walker (2026-12-04). It starts at the flame after a pause (a figure not drawn).
-func _hold_torch(height: float, side: float) -> void:
+## Brings the light towards the flame's side slowly (TORCH_STEADY): the hand swings with
+## each step, and a light that swung with it shook every shadow round the walker
+## (2026-12-04). It starts at the flame after a pause (a figure not drawn).
+func _hold_torch(side: float) -> void:
 	var dt := _torch_dt
 	_torch_dt = 0.0
 	if dt > 0.5:
-		torch_height = height
 		torch_side = side
 		return
-	var k := 1.0 - exp(-dt / TORCH_STEADY)
-	torch_height = lerpf(torch_height, height, k)
-	torch_side = lerpf(torch_side, side, k)
+	torch_side = lerpf(torch_side, side, 1.0 - exp(-dt / TORCH_STEADY))
 
 
 ## Where the light round the player is from their feet (unsheared): ahead towards the

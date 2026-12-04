@@ -104,7 +104,7 @@ func strike(view: Vector2, ground: float, power: float) -> void:
 	bolt.visible = true
 	bolt_time = 0.12 + 0.1 * power
 	bolt_light.position = PixelView.shear(p + Vector3(0.0, 1.0, 0.0))
-	bolt_light.omni_range = PixelView.light_range(BOLT_RANGE)
+	PixelView.set_light_range(bolt_light, PixelView.light_range(BOLT_RANGE))
 	bolt_light.light_energy = 3.0 * power
 
 

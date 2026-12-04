@@ -164,8 +164,7 @@ func _ready() -> void:
 	add_child(bolt)
 	bolt_light = OmniLight3D.new()
 	bolt_light.light_color = Color(0.8, 0.88, 1.0)
-	bolt_light.omni_range = BOLT_RANGE
-	bolt_light.omni_attenuation = 0.0
+	PixelView.set_light_range(bolt_light, PixelView.light_range(BOLT_RANGE))
 	bolt_light.light_energy = 0.0
 	add_child(bolt_light)
 

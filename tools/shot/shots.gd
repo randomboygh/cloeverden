@@ -137,6 +137,10 @@ const SHOTS := {
 	# and a lantern (one light, its range longer), and a torch in the grass.
 	"light-torch-grass": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hands": {"tool": "tools:torch", "facing": "s"}},
 	"light-two": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "hands": {"tool": "tools:torch", "other": "tools:lantern", "facing": "s"}},
+	# Two lanterns, one in each hand, on flat sand and on snow: the light is round with no bright
+	# disc on Android (PixelView.set_light_range), and a step one level up beside the player is lit.
+	"light-lanterns-sand": {"time": 0.95, "season": 1, "moon": 0.0, "place": "desert", "hide": ["chunks: grass"], "fog": false, "hands": {"tool": "tools:lantern", "other": "tools:lantern", "facing": "s"}},
+	"light-lanterns-snow": {"time": 0.95, "season": 3, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass", "chunks: snowdrifts"], "fog": false, "weather": "clear", "hands": {"tool": "tools:lantern", "other": "tools:lantern", "facing": "s"}},
 	"light-none": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "hands": {"tool": "tools:stone_axe", "facing": "s"}},
 	"light-torch": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "hands": {"tool": "tools:torch", "facing": "s"}},
 	"torch-shadows-real": {"time": 0.95, "season": 1, "moon": 0.0, "trees": true, "fire_shadows": 2, "hands": {"tool": "tools:torch", "facing": "s"}},

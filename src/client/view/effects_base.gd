@@ -112,7 +112,7 @@ func _curve(values: Array) -> Curve:
 func anchor(light: OmniLight3D, p: Vector3) -> void:
 	_anchored.append([light, p, light.omni_range])
 	light.position = PixelView.shear(p)
-	light.omni_range = PixelView.light_range(light.omni_range)
+	PixelView.set_light_range(light, PixelView.light_range(light.omni_range))
 
 
 ## Moves anchored `light` to the place `p` (see anchor), the view's shear applied.
@@ -129,7 +129,7 @@ func set_reach(light: OmniLight3D, reach: float) -> void:
 	for a: Array in _anchored:
 		if a[0] == light:
 			a[2] = reach
-	light.omni_range = PixelView.light_range(reach)
+	PixelView.set_light_range(light, PixelView.light_range(reach))
 
 
 ## Puts the anchored lights where the view now draws their places; forgets the freed.
@@ -138,6 +138,6 @@ func reanchor() -> void:
 	for a: Array in _anchored:
 		if is_instance_valid(a[0]):
 			a[0].position = PixelView.shear(a[1])
-			a[0].omni_range = PixelView.light_range(a[2])
+			PixelView.set_light_range(a[0], PixelView.light_range(a[2]))
 			kept.append(a)
 	_anchored = kept

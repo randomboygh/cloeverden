@@ -8,6 +8,7 @@ const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const TREE := "res://shaders/tree_volume.gdshader"
@@ -25,6 +26,7 @@ func run() -> void:
 	var life := _list(common, "PRINT_LIFE")
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
 	_pair(common, "LIGHT_FALLOFF", FireShadows.FALLOFF, "the fire light's falloff")
+	_pair(common, "LIGHT_RANGE_CODE", PixelView.RANGE_CODE, "the range a light's specular carries")
 
 
 ## `const <type> NAME = <number>;` of shader `code`: the number, or NAN when it is not there.
