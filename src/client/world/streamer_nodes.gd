@@ -186,6 +186,9 @@ func _chunk_nodes(key: Vector2i) -> void:
 		var bushes := Foliage.multimesh(game.bush_mesh, game.bush_mat, true, true)
 		bushes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var drifts := Foliage.multimesh(game.drift_mesh, game.low_mat, false, false)
+		# A fire's or a lamp's real shadow falls on the drifts as on the ground under them (lit by its shadowless twin,
+		# a drift showed lit over a tree's shadow on the ground).
+		drifts.layers = PixelView.LAYER_GROUND
 		# The trees drawn in 3D (TreeVolumes) and their shadows, after the parts of PARTS.
 		# Its surfaces' own materials (TreeVolumes.build: the crowns', the wood's).
 		var volumes := MeshInstance3D.new()

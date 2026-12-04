@@ -11,6 +11,9 @@
 // edge of the light (a caster taller than the light): it does not fade out before it.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled;
+// Not over what is drawn low (stencil 2: the snowdrifts, the grass, the low things): the next pass, its copy that
+// reads only that (FireShadows.over_low), lies over them (`lift`).
+stencil_mode read, compare_not_equal, 2;
 
 #include "res://shaders/common.gdshaderinc"
 
@@ -24,6 +27,10 @@ uniform float night = 0.14;
 uniform vec4 lights[8];
 uniform float strengths[8];
 uniform int light_count = 0;
+// How high over the ground the wedge is taken in depth while the snowdrifts stand (world units, x drift_size): drawn
+// on the ground alone, a drift round a trunk's foot hid its shadow (the drift lit over it). Only in the pass over the
+// low things (stencil 2), so a sprite or a trunk standing in it stays as it is.
+uniform float lift = 0.0;
 // The share of the wedge's length, at its far end, over which it fades out.
 const float FADE = 0.5;
 
@@ -46,6 +53,8 @@ void vertex() {
 	light = int(COLOR.g * 8.0);
 	to_edge = COLOR.b;
 	VERTEX = shear(VERTEX);
+	// After the shear the height changes only the depth (the camera looks straight down): the same place on the screen.
+	VERTEX.y += lift * drift_size();
 }
 
 void fragment() {
