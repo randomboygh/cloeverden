@@ -44,6 +44,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for i in int(shot.drift_walk):
 			main.player.body.move_input = Vector2(1.0, 0.0)
 			main.player.step(1.0 / 30.0, false)
+			main._leave_footprints()
 			await process_frame
 			print("drift walk %d: feet %.2f over the ground's level %d" % [i + 1, main.player.position.y / CELL - mid.y, mid.y])
 			if not keys_only:

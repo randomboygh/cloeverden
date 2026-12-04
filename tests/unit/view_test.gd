@@ -309,6 +309,8 @@ func _test_tracks() -> void:
 	for packed: int in in_snow:
 		rims += 1 if t.image.get_pixel(packed % Tracks.MAP, packed / Tracks.MAP).b > 0.5 else 0
 	_check(rims > 5 and rims < in_snow.size(), "a print in snow has a rim of snow round it (%d of %d)" % [rims, in_snow.size()])
+	_check(t._kind(Vector3(1.75, 2.3 * WorldData.CELL, 0.25)) == Tracks.SNOW and t._kind(Vector3(1.75, 4.5 * WorldData.CELL, 0.25)) == Tracks.NONE,
+		"feet up on a snowdrift over a level high leave a print in its snow; feet far over the ground none")
 	t.snowing = 1.0
 	t._process(Tracks.LIFE[Tracks.SNOW] / (1.0 + Tracks.FILL) + 1.0)
 	_check(t._living_snow.is_empty(), "a blizzard fills a print in snow before its life is over")
