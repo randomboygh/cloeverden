@@ -247,8 +247,8 @@ const vec3 SNOW_SHADE = vec3(1.45, 0.85, 0.7);
 const float DRIFT_FOOT = 0.76;
 // How much lighter a drift's side toward the light is, and how much darker the side
 // turned from it (see the fragment's drifts).
-const float DRIFT_LIT = 0.15;
-const float DRIFT_UNLIT = 0.5;
+const float DRIFT_LIT = 0.1;
+const float DRIFT_UNLIT = 0.3;
 // The same for a torch's or a fire's light (light()).
 const float DRIFT_LAMP_LIT = 0.25;
 const float DRIFT_LAMP_UNLIT = 0.75;
