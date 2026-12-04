@@ -38,6 +38,12 @@ func _test_clock() -> void:
 	clock.season_clock = Clock.DAYS_PER_SEASON - 0.001
 	clock.step(1.0)
 	_check(seasons == [2] and clock.season == 2 and clock.season_clock < 0.01, "the season changes after its days")
+	clock.season_days = 3.0
+	clock.season_clock = 2.999
+	clock.step(1.0)
+	_check(seasons == [2, 3] and clock.season == 3 and is_equal_approx(clock.season_part(), clock.season_clock / 3.0),
+		"a world's own season length (season_days) turns the seasons after its days")
+	clock.season_days = Clock.DAYS_PER_SEASON
 	clock.season = Clock.WINTER
 	clock.set_weather(Clock.WEATHERS.map(func(d: Dictionary) -> String: return d.id).find("snow"))
 	for i in 30:

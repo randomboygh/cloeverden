@@ -14,7 +14,8 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const DAY_LENGTH := 240.0
 ## Seconds in a day of the real world, the day's length when the clock follows it.
 const REAL_DAY := 86400.0
-## Days in a season (the user's pick, 2026-11-07: two weeks; a crop ripens within one).
+## Days in a season by default (the user's pick, 2026-11-07: two weeks; a crop ripens
+## within one); a world's own is season_days («Длина сезона», 2026-12-04).
 const DAYS_PER_SEASON := 14.0
 ## Snow falling harder than this lies on the ground (`snow`).
 const SNOW_FALLS := 0.15
@@ -140,6 +141,8 @@ const Dice := preload("res://src/shared/game/dice.gd")
 
 var season := 1
 var season_clock := 0.0
+## Days a season of this world lasts (the setting «Длина сезона»; a server's Config.season_days).
+var season_days := DAYS_PER_SEASON
 ## How many days out of winter have begun since the world began: nature grows a little on
 ## each (ActionsNature).
 var warm_days := 0
@@ -300,7 +303,7 @@ func _pass_time(delta: float) -> void:
 			_begin_season(s)
 		return
 	season_clock += d
-	if season_clock >= DAYS_PER_SEASON:
+	if season_clock >= season_days:
 		next_season()
 
 
@@ -316,7 +319,7 @@ func season_part() -> float:
 	if real_season:
 		var d := Time.get_date_dict_from_system()
 		return clampf((d.month % 3 + (d.day - 1) / 31.0) / 3.0, 0.0, 1.0)
-	return clampf(season_clock / DAYS_PER_SEASON, 0.0, 1.0)
+	return clampf(season_clock / season_days, 0.0, 1.0)
 
 
 ## How much of the day's light there is now, 0 at night and 1 by day (dawn and dusk
@@ -332,7 +335,7 @@ func day_share() -> float:
 	if real_season:
 		off = (Time.get_date_dict_from_system().get("yday", SOLSTICE_DAY) - SOLSTICE_DAY) / 365.0
 	else:
-		off = (season + clampf(season_clock / DAYS_PER_SEASON, 0.0, 1.0)) / 4.0 - SOLSTICE_YEAR
+		off = (season + clampf(season_clock / season_days, 0.0, 1.0)) / 4.0 - SOLSTICE_YEAR
 	return lerpf(DAY_SHARE.x, DAY_SHARE.y, 0.5 + 0.5 * cos(off * TAU))
 
 
@@ -615,7 +618,7 @@ func from_dict(d: Dictionary) -> void:
 
 ## The names of the fields a snapshot carries, in its order (see snapshot).
 const SNAPSHOT: Array[StringName] = [&"day", &"time_of_day", &"time_speed", &"real_time", &"real_season",
-	&"season", &"season_clock", &"weather", &"weather_auto", &"real_wind", &"weather_left", &"rain",
+	&"season", &"season_clock", &"season_days", &"weather", &"weather_auto", &"real_wind", &"weather_left", &"rain",
 	&"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze", &"storm_wind", &"wind_angle", &"wind_to",
 	&"leaf_fall", &"clouds", &"snow", &"wet", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
 	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin"]

@@ -41,7 +41,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `step_nature` — a step of the session, a row of a chunk's columns once per `NATURE_EVERY`, chunk after
   chunk; a chunk remembers how many warm days it has lived (`Chunk.grown`, saved; −1 — from today), and one
   that lags behind `Clock.warm_days` catches up in one pass with the chances of all the missed days (no more
-  than `CATCH_UP_DAYS`); the chances are yearly, divided by `WARM_DAYS` (`chance_over`); `regrow_row`: bare
+  than a warm year); the chances are yearly, divided by the warm days of the world's year (`warm_year`: three
+  seasons of `Clock.season_days`, `WARM_DAYS` by default; `chance_over`); `regrow_row`: bare
   natural earth next to grass grows over (the biome's `grass_back`, where the biome lays grass), a bush sets a
   like one beside it (the bush's `seeding`, `seed_reach`, `seed_tries`), a grown living tree drops a seed on open
   earth of the lattice with no trunks within its `seed_room` (the tree's `seeding`, `seed_reach`, `seed_tries`;

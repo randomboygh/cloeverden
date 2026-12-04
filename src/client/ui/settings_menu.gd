@@ -111,7 +111,7 @@ const MAP_SIZES := ["[small_map]", "[normal_map]", "[large_map]"]
 ## stop at their ends instead of going round (the user's ask 2026-11-12); the rows of
 ## kinds (language, weather, the hour) go round.
 const SCALES := ["[volume]", "[nature]", "[interface]", "[how_often]", "[interface_size]", "[controls_size]",
-	"[minimap]", "[scale]", "[quality]", "[fire_shadows]", "[day_length]", "[flow_of_time]", "[player_speed]",
+	"[minimap]", "[scale]", "[quality]", "[fire_shadows]", "[day_length]", "[season_length]", "[flow_of_time]", "[player_speed]",
 	"[skill_growth]", "[darkening_per_level]", "[line_height]", "[ahead_first_layers]", "[ahead_stretch]",
 	"[above_first_layers]", "[above_stretch]", "[density_of_the_first]", "[shadow_map]", "[building_decay_stage]"]
 
@@ -726,9 +726,15 @@ func _game_rows() -> Array:
 				s.set_language(Lang.LANGS[i][0])
 				_fill.call_deferred()],
 		_section("clock", "[time_and_weather]"),
-		["[day_length]", Settings.TIME_SPEEDS.map(func(v: float) -> String: return Lang.f("[min]", [roundi(clock.DAY_LENGTH / v / 60.0)])),
-			func() -> int: return s.values.time_speed,
-			func(i: int) -> void: s.set_value("time_speed", i), "", _solo_time],
+		# Shorter to the left, longer to the right (the user's pick, 2026-12-04): TIME_SPEEDS
+		# goes from the slowest clock, so the row shows it backwards.
+		["[day_length]", range(Settings.TIME_SPEEDS.size() - 1, -1, -1).map(func(i: int) -> String:
+				return Lang.f("[min]", [roundi(clock.DAY_LENGTH / Settings.TIME_SPEEDS[i] / 60.0)])),
+			func() -> int: return Settings.TIME_SPEEDS.size() - 1 - s.values.time_speed,
+			func(i: int) -> void: s.set_value("time_speed", Settings.TIME_SPEEDS.size() - 1 - i), "", _solo_time],
+		["[season_length]", Settings.SEASON_DAYS.map(func(d: float) -> String: return Lang.f("[n_days]", [str(roundi(d))])),
+			func() -> int: return s.values.season_days,
+			func(i: int) -> void: s.set_value("season_days", i), "", _solo_season],
 		["[time_of_day]", ["[in_game_time]", "[as_in_real_life]"],
 			func() -> int: return int(s.values.real_time),
 			func(i: int) -> void: s.set_value("real_time", i == 1), "", _solo],
@@ -948,6 +954,12 @@ func _solo() -> bool:
 ## the device's time.
 func _solo_time() -> bool:
 	return _solo() and not game.settings.value("real_time")
+
+
+## Whether the season length works: in a game of this device whose seasons do not follow
+## the device's calendar.
+func _solo_season() -> bool:
+	return _solo() and not game.settings.value("real_season")
 
 
 ## Whether the playtest switches work: on a server only with «Читы на сервере» on

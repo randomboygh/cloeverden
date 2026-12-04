@@ -14,7 +14,7 @@ extends "res://src/shared/game/actions_farm.gd"
 ## A chunk keeps the count of warm days it has grown for (Chunk.grown, saved with it): one
 ## the clock has passed a warm day since (Clock.warm_days) is worked again, a row of
 ## columns at a time, one chunk after another (step_nature), with the chances of all the
-## days it missed (at most CATCH_UP_DAYS), so a chunk made again after a long time away
+## days it missed (at most a warm year, warm_year), so a chunk made again after a long time away
 ## catches up at once. A chunk first made, or saved before this, starts from today.
 
 const BiomesData := preload("res://src/shared/content/biomes.gd")
@@ -24,10 +24,10 @@ const ContentSchema := preload("res://src/shared/content/content_schema.gd")
 const NATURE_EVERY := 0.1
 ## A level no ground has (see _ground_top).
 const NO_GROUND := -(1 << 20)
-## The warm days of a year (spring, summer and autumn), over which its chances are
-## shared, and the most days a chunk catches up at once.
+## The warm days of a year (spring, summer and autumn) of seasons of the default length;
+## a world shares its chances, and catches a chunk up at most, over its own (warm_year:
+## its seasons may be longer or shorter, «Длина сезона»).
 const WARM_DAYS := ClockScript.DAYS_PER_SEASON * 3.0
-const CATCH_UP_DAYS := WARM_DAYS
 
 ## The chunk being worked and its next row (see step_nature); the chunks still to look at.
 var _nature_key := Vector2i.ZERO
@@ -75,11 +75,16 @@ func _next_due() -> bool:
 			c.grown = today
 			continue
 		if c.grown < today:
-			_nature_share = minf(today - c.grown, CATCH_UP_DAYS) / WARM_DAYS
+			_nature_share = minf(today - c.grown, warm_year()) / warm_year()
 			c.grown = today
 			_nature_key = key
 			return true
 	return false
+
+
+## The warm days of this world's year (WARM_DAYS for seasons of its own length).
+func warm_year() -> float:
+	return clock.season_days * 3.0
 
 
 ## The chance of a thing that happens with chance `year` in a year, over the share of a

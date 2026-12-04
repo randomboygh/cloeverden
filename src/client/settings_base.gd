@@ -50,6 +50,8 @@ static var path := PATH
 ## How fast the clock runs: 1.0 is a 4 minute day (Sky.DAY_LENGTH); the default 0.1 is
 ## a 40 minute day, slow enough for the meditative pace.
 const TIME_SPEEDS := [0.05, 0.1, 0.2, 0.5, 1.0]
+## Days a season lasts («Длина сезона», Clock.season_days); the default two weeks.
+const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
 ## How much larger than normal the world pixel is, «очень мелкий» to «крупный»; the
 ## image gets that much smaller (a smaller pixel shows more of the world, and costs more
 ## to draw).
@@ -61,6 +63,7 @@ const DEFAULTS := {
 	# device's there (Lang.of_device).
 	"language": "",
 	"time_speed": 1,
+	"season_days": 2,
 	# The time of day follows the device's clock (Clock.real_time).
 	"real_time": false,
 	# The season follows the device's calendar (Clock.real_season).
@@ -243,7 +246,7 @@ const DEFAULTS := {
 ## apply() on an index out of range.
 static func _index_limits() -> Dictionary:
 	var volumes := Sound.STEPS + 1
-	return {"time_speed": TIME_SPEEDS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(),
+	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(),
 		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(),
 		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "fire_shadows": 4, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
@@ -427,6 +430,11 @@ static func default_shadow_map() -> int:
 
 func time_speed() -> float:
 	return TIME_SPEEDS[values.time_speed]
+
+
+## Days a season lasts in a world of this device (SEASON_DAYS).
+func season_days() -> float:
+	return SEASON_DAYS[values.season_days]
 
 
 func pixel_size() -> float:

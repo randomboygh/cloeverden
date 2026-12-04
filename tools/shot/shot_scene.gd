@@ -11,7 +11,7 @@ func _set_sky(shot: Dictionary) -> void:
 	if shot.has("day"):
 		main.session.clock.day = shot.day
 	# A shot's time is the sun's: the same light whatever the season's day length.
-	main.session.clock.season_clock = main.session.clock.DAYS_PER_SEASON * shot.get("season_part", 0.5)
+	main.session.clock.season_clock = main.session.clock.season_days * shot.get("season_part", 0.5)
 	main.session.clock.time_of_day = shot.clock if shot.has("clock") else main.session.clock.time_at_sun(shot.time)
 	main.session.clock.raining = shot.get("rain", false)
 	if shot.has("weather"):

@@ -75,6 +75,8 @@ const SET_VALUE := WIDTH - SET_NAME - 2 * ARROW - 3 * 2
 ## its stages, how it decays.
 const SAVE_SECONDS := [10.0, 30.0, 60.0, 300.0]
 const DAY_MINUTES := [4.0, 8.0, 20.0, 40.0, 80.0, 120.0, 240.0, 1440.0]
+## Days of a season offered (Config.season_days).
+const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
 const PVP_DAMAGE := [1, 2, 4, 6, 8]
 const NEWCOMER_MINUTES := [0, 30, 60, 120, 240, 480]
 const FIGHT_SECONDS := [15.0, 30.0, 45.0, 60.0, 90.0, 120.0]
@@ -206,6 +208,8 @@ func _build_setup() -> void:
 	if not cfg.has_section_key("server", "day_minutes"):
 		# Never hosted yet: the day as long as in the host's own game («Длина суток»).
 		_set.day_minutes = roundf(DAY_LENGTH / game.settings.time_speed() / 60.0)
+	if not cfg.has_section_key("server", "season_days"):
+		_set.season_days = game.settings.season_days()
 	_worlds = WorldStore.list_worlds()
 	if not _worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED):
 		# No world of its own saved yet: the one the first screen sets up, new.
@@ -343,6 +347,7 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_pick(page, rows, "[save_every]", "autosave", SAVE_SECONDS, _seconds)
 	page.add_child(_strip("sun_cloud", "[world_n3]"))
 	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
+	_pick(page, rows, "[season_length]", "season_days", SEASON_DAYS, _days)
 	_check(page, "[real_weather_outside]", "real_weather", "[the_weather_in_the_world]")
 	_check(page, "[animals_attack]", "animal_attacks", "[predators_guard_their_ground_and]")
 	_check(page, "[tool_wear]", "tool_wear", "[tools_wear_out_from_work]")
@@ -446,7 +451,7 @@ func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> v
 ## the world, the name, the password and the tunnel stay.
 func _defaults() -> void:
 	var d: Dictionary = game.LocalHost.server_settings(false)
-	for k in ["max_players", "autosave", "day_minutes", "real_weather"]:
+	for k in ["max_players", "autosave", "day_minutes", "season_days", "real_weather"]:
 		_set[k] = d[k]
 	_set.rules = d.rules
 	if not running():
@@ -572,7 +577,8 @@ func settings() -> Dictionary:
 	var port := int(_port.text) if _port.text.is_valid_int() else 0
 	var out := {"title": _title.text.strip_edges(), "port": port, "max_players": int(_set.max_players),
 		"password": _password.text, "tunnel": _tunnel.button_pressed, "real_weather": bool(_set.real_weather),
-		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes), "rules": _rules_shown(),
+		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes),
+		"season_days": float(_set.season_days), "rules": _rules_shown(),
 		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"}
 	if _worlds.is_empty():
 		out.world = ""

@@ -1667,6 +1667,8 @@ const SHOTS := {
 		"key_page": [["jump", 0, KEY_F]]},
 	"ui-keys-help-pc": {"time": 0.45, "season": 1, "help": true},
 	# Its bottom: the effects by kind, then fog and haze.
+	# The game page's top: «Время и погода», the day's and the season's length (2026-12-04).
+	"ui-settings-game": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game"},
 	# The game page's end: «Стройка», things from the bag by blueprint or at once (2026-11-26).
 	"ui-settings-game-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game", "menu_end": true},
 	"ui-settings-effects": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics", "menu_end": true},

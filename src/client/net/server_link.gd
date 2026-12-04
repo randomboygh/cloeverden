@@ -164,6 +164,8 @@ func start_hosting() -> void:
 	# own game («Длина суток»).
 	if game.settings != null and not values.has("day_minutes"):
 		values["day_minutes"] = Clock.DAY_LENGTH / game.settings.time_speed() / 60.0
+	if game.settings != null and not values.has("season_days"):
+		values["season_days"] = game.settings.season_days()
 	var node := LocalHost.host(values, game.get_tree().root)
 	if node.failed != "":
 		host_error = node.failed
