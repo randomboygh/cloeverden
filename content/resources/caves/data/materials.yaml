@@ -15,6 +15,8 @@
   ground: soil
   item: dirt
   dig: shovel
+  # Cut by hand its mushrooms and moss are picked first, then it turns into earth, as moss ground does.
+  mow: core:dirt
   step: step_dirt
   hit: dig
 # Crystal: a block of violet crystal grown on the floor and from the ceiling of a crystal cave; it glows. Broken

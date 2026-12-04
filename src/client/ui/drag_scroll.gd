@@ -66,6 +66,7 @@ var now_ms := -1
 ## (unclamped: a touch caught while stretched carries the stretch on).
 var _finger := -1
 var _from := 0.0
+var _from_x := 0.0
 var _scroll_from := 0.0
 ## The scroll while flying, in fractions of a pixel; its speed (pixels a second, + down)
 ## and how fast it slows.
@@ -136,8 +137,14 @@ func _input(event: InputEvent) -> void:
 			_finger = index
 			touched += 1
 			_from = _y(list, pos)
+			_from_x = _local(list, pos).x
 			# A list caught flying (or gliding) stops where it is, and the touch is no tap.
-			_caught = _moving and (absf(_speed) > MIN_SPEED or _aiming)
+			_caught = _moving and (absf(_speed) > MIN_SPEED or _aiming or absf(_over) > 1.0)
+			# A touch's emulated mouse press reaches the buttons before this press does, so a
+			# button under a finger that caught the list is let go now, not at the lift (whose
+			# emulated release comes first too).
+			if _caught:
+				_let_go(list)
 			_scroll_from = float(list.scroll_vertical) + _unpull(_over)
 			_stop()
 			_track = [[_now(), _scroll_from]]
@@ -151,7 +158,8 @@ func _input(event: InputEvent) -> void:
 			_lift()
 	elif drag and index == _finger:
 		var y := _y(list, pos)
-		if not dragged and absf(y - _from) > DEADZONE:
+		# A finger gone sideways is no tap either (a button lifted under it would press).
+		if not dragged and (absf(y - _from) > DEADZONE or absf(_local(list, pos).x - _from_x) > DEADZONE):
 			dragged = true
 			_let_go(list)
 			# The drag starts where the finger is, not with a jump of the deadzone.
@@ -450,8 +458,12 @@ static func _local_to_canvas(control: Control, pos: Vector2) -> Vector2:
 	return control.get_global_transform() * (control.get_global_transform_with_canvas().affine_inverse() * pos)
 
 
+func _local(list: Control, pos: Vector2) -> Vector2:
+	return list.get_global_transform_with_canvas().affine_inverse() * pos
+
+
 func _y(list: Control, pos: Vector2) -> float:
-	return (list.get_global_transform_with_canvas().affine_inverse() * pos).y
+	return _local(list, pos).y
 
 
 func _on(list: Control, pos: Vector2) -> bool:

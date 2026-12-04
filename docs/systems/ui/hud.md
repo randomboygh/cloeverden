@@ -55,7 +55,7 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   only a shown bar adds its own room (shown in the gallery's «Lists»); new pages are made the same way, tabs have no headings. The bag's cells
   show 4 whole rows (`InventoryWindow.ROWS`), fewer if the window does not fit, the rest scrolls — by a thin
   bar (`UiStyle.SCROLL_BAR`) and by a drag of a finger or mouse over the cells themselves (`drag_scroll.gd`;
-  the cells are then chosen on release, `HotbarSlot.on_release`, and the drag chooses nothing); the crafting
+  the cells are then chosen on release, `HotbarSlot.on_release`, and the drag chooses nothing; a touch that stops a flying or springing list, or goes sideways past the dead zone, presses no button either: `DragScroll._let_go` runs at once, since a touch's emulated mouse press and release reach the buttons before the touch itself); the crafting
   recipes scroll the same way. A long list (one that scrolls) pulled down past its top and let go shows «Search»
   over it (`kit/pull_search.gd`, `DragScroll.pulled`): on «Bag» the stacks of other names are dimmed as those of
   other kinds (nothing moves, so dragging and sorting work as before), on «Craft» only the recipes whose names hold
