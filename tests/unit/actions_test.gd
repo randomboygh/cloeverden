@@ -14,6 +14,7 @@ func run() -> void:
 	_test_tap_choice()
 	_test_plants_before_fibre()
 	_test_snow_gathered()
+	_test_cave_mushrooms()
 	_test_world_actions()
 	_test_puffballs()
 	_test_lava()
@@ -278,6 +279,33 @@ func _test_plants_before_fibre() -> void:
 				var choice := actions.tap_choice(who, at)
 				_check(not choice.has("mow") or choice.mow.has(at), "a tap on bare grass beside seeds works that cell")
 				return
+
+
+## The mushrooms of a mushroom cave are picked by hand, winter or not (the floor is mycelium,
+## which turns to earth when cut, and a roof keeps the season out).
+func _test_cave_mushrooms() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.MYCELIUM)
+			w.set_cell(x, 6, z, Mat.STONE)
+	var actions := WorldActions.new(w, {"season": 3, "day": 0}, Rules.new())
+	var who := Who.new()
+	who.position = Vector3(30.5, 2.0, 30.5) * WorldData.CELL
+	who.item = ""
+	var glowing := Vector3i(-1, 0, 0)
+	for z in 48:
+		for x in 48:
+			if Grass.plants_on(w, x, 1, z).has(Plants.GLOW):
+				glowing = Vector3i(x, 1, z)
+	_check(glowing.x >= 0, "a mushroom cave floor grows glowing mushrooms")
+	if glowing.x < 0:
+		return
+	_check(Tools.mown(Mat.MYCELIUM) >= 0 and actions.can_mow(glowing, Tools.of("")), "bare hands can pick on mycelium")
+	_check(actions.in_season([Plants.GLOW], glowing) == [Plants.GLOW], "a roof keeps winter off the mushrooms of a cave")
+	who.position = (Vector3(glowing) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL
+	_check(actions.mow(who, [glowing] as Array[Vector3i]) and not w.drops.is_empty(), "the glowing mushrooms of a cave are gathered")
 
 
 ## Where snow lies (Clock.snow from SNOW_GATHER) bare hands gather a handful of it off

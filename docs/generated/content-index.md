@@ -605,13 +605,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 |---|---|---|---|---|---|---|
 | `core:air` | Air |  |  | `core` | 0 / 0 | ok |
 | `core:grass` | Grass |  |  | `core`; patches: `materials/finds` | 5 / 1 | ok |
-| `core:dirt` | Land |  |  | `core` | 2 / 3 | ok |
+| `core:dirt` | Land |  |  | `core` | 2 / 4 | ok |
 | `core:stone` | Stone |  |  | `core`; patches: `materials/finds` | 6 / 1 | ok |
 | `core:water` | Water |  |  | `core` | 0 / 0 | ok |
 | `materials:brick` | Brick |  |  | `materials/brick` | 1 / 1 | ok |
 | `materials:copper_ore` | Copper ore | ore |  | `materials/copper` | 1 / 0 | ok |
 | `materials:planks` | Planks |  |  | `materials/planks` | 1 / 1 | ok |
-| `resources:mycelium` | Mycelium | mycelium |  | `resources/caves` | 1 / 1 | ok |
+| `resources:mycelium` | Mycelium | mycelium |  | `resources/caves` | 2 / 1 | ok |
 | `resources:crystal` | Crystal |  |  | `resources/caves` | 1 / 3 | ok |
 | `resources:deepstone` | Deep rock |  |  | `resources/caves` | 1 / 2 | ok |
 | `resources:lava` | Lava |  |  | `resources/caves` | 0 / 2 | ok |
