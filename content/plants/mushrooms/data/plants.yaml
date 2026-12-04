@@ -14,6 +14,8 @@
   winter: false
   # Here and there on the open meadows they come up in a fairy ring (Grass.fairy_ring): in this share of its squares.
   rings: 0.012
+  # Against the trunks of the trees and the stumps: on this share of the ground cells beside one (Grass.at_trunk).
+  trunks: 0.12
 - id: glow_mushrooms
   kind: glow_mushrooms
   title: "[plants.plants.glow_mushrooms]"

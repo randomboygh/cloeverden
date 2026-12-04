@@ -86,22 +86,23 @@ const STRAND_DROP := 0.8
 ## How far round its trunk a cone's crown is looked for, in cells (see _spruce).
 const SPRUCE_REACH := 8
 const CELL := WorldData.CELL
-## The grass along a grown tree's foot (_foot_grass): pixels it reaches past the bark's
-## radius to each side, pixels between its plants, how far in front of the foot they
-## stand (pixels, toward the camera; the round bark's front where each stands across it
-## added), the shares of mushrooms and low tufts among them, and how much of an ordinary
-## tuft's thinning draw it keeps (grass.gdshader thins those whose draw is high).
-const FOOT_SIDE := 2.0
-const FOOT_STEP := 1.5
-const FOOT_FRONT := [0, 3]
-const FOOT_MUSHROOMS := 0.08
+## The grass round a grown tree's foot (_foot_grass): its plants stand on a ring FOOT_OUT pixels out of the bark (its
+## radius at the ground) and up to FOOT_SPREAD further, FOOT_STEP pixels apart round it, at their places in the world
+## (the camera turning round the tree turns round them too: user 2026-12-04, they turned with it); the share of low
+## tufts among them, and how much of an ordinary tuft's thinning draw it keeps (grass.gdshader thins those whose draw
+## is high). The mushrooms at a trunk are real ones of the ground beside it (Grass.at_trunk), FOOT_MUSHROOM_OUT pixels
+## out of the bark (that far from the axis at least, so in the cell that grows them), up to FOOT_MUSHROOM_ASIDE aside.
+const FOOT_OUT := 0.5
+const FOOT_SPREAD := 2.0
+const FOOT_STEP := 2.5
 const FOOT_LOW := 0.25
 const FOOT_KEEP := 0.1
-## A plant of a foot's grass carries in its 4th custom float FOOT_MARK x (1 + its front in
-## pixels) + FOOT_ASIDE + its shift aside (world units): grass.gdshader stands it there in
-## the camera's view, so it stays in front of the foot whichever way the camera turns.
+const FOOT_MUSHROOM_OUT := 1.0
+const FOOT_MUSHROOM_LEAST := 4.5
+const FOOT_MUSHROOM_ASIDE := 2.0
+## The 4th custom float of a plant of a foot's grass: grass.gdshader takes its fog FOG_AHEAD in front of it, as the
+## tree's own (on the trunk's column fog_at took the trunk's top for ground).
 const FOOT_MARK := 100.0
-const FOOT_ASIDE := 50.0
 ## Levels 0, 2, 4.. of a column mask.
 const EVEN_LEVELS := 0x5555555555555555
 ## Cells of a conifer's trunk under the lowest disc of its shadow (see _tree_shadows).
@@ -358,6 +359,11 @@ static func _column(job: Job, x: int, z: int) -> void:
 		var tufts := 0
 		if not turf.is_empty() and turf.has(Vector3i(x, y, z)):
 			kinds = Grass.turf_kinds(kinds, turf[Vector3i(x, y, z)], rng)
+		# The mushrooms against a trunk beside the cell, its last kind (Grass.at_trunk) unless they were picked.
+		if not kinds.is_empty() and kinds[-1] >= Grass.MUSHROOM and kinds[-1] < Grass.GLOW:
+			var side := Grass.at_trunk(w, x, y, z)
+			if side != Vector2i.ZERO:
+				job.ng += _trunk_mushroom(job, x, y, z, side, kinds.pop_back(), mask == WorldData.FULL, cuts)
 		for kind in kinds:
 			var fx := rng.randi_range(1, 7) / 8.0
 			var fz := rng.randi_range(1, 7) / 8.0
@@ -563,12 +569,7 @@ static func _column(job: Job, x: int, z: int) -> void:
 			shadows.append_array([base.a, 0.0, 0.0, 0.0])
 			job.ns += 1
 
-## Grass and mushrooms along the foot of a grown tree, its stump or a broken trunk (its look, TreeVolumes draws it in
-## 3D), so its foot never meets the ground in a bare line: a row of tufts across the trunk (its ring at the ground,
-## WorldData.trunk_look, grown its tree's own height; FOOT_SIDE pixels more to each side), FOOT_STEP pixels apart, each
-## a few pixels in front of the round bark where it stands across it. The camera turns, so they stand at the axis and
-## grass.gdshader puts them aside and in front in its view (FOOT_MARK). Only where the foot stands on grass, a
-## mushroom now and then.
+
 ## A plant floating flat on the water (Grass.on_water) at `at` (in cells): its cards
 ## side by side as a wide plant's, the 4th float their shift aside (grass.gdshader lays
 ## them flat, by the plant's `flat` texel).
@@ -582,6 +583,10 @@ static func _float(job: Job, kind: int, at: Vector3, rng: RandomNumberGenerator)
 	job.ng += across
 
 
+## The grass round the foot of a grown tree, its stump or a broken trunk (its look, TreeVolumes draws it in 3D), so its
+## foot never meets the ground in a bare line: a ring of tufts round the trunk (its ring at the ground,
+## WorldData.trunk_look, grown its tree's own height), FOOT_STEP pixels apart, at their places in the world. Only where
+## the foot stands on grass.
 static func _foot_grass(job: Job, x: int, z: int) -> void:
 	var w = job.w
 	var at := Vector2i(x, z)
@@ -593,33 +598,57 @@ static func _foot_grass(job: Job, x: int, z: int) -> void:
 	var ch: WorldData.Chunk = w.chunk_at(x, z)
 	if y0 < 1 or ch.cells[(y0 - 1) * WorldData.LAYER + WorldData.col_of(x, z)] != Mat.GRASS:
 		return
-	var radius: float = TreeLooks.ring_at(look.rings, 0.0).z * TreeLooks.TEXELS_CELL \
-		* (Growth.own_scale(at) if look.get("grows", false) else 1.0)
-	var half := radius + FOOT_SIDE
-	var n := maxi(2, roundi(2.0 * half / FOOT_STEP))
+	var ring := _bark_radius(look, at) + FOOT_OUT
+	var n := maxi(6, roundi(TAU * (ring + FOOT_SPREAD * 0.5) / FOOT_STEP))
 	var rng := job.rng
 	rng.seed = hash(Vector3i(x, y0, z) + Vector3i(0, 7919, 0))
 	var grass := job.grass
-	var root := Vector3(x + 0.5, y0, z + 0.5) * CELL
-	for k in n + 1:
-		var px := roundf(-half + 2.0 * half * k / n + rng.randf_range(-0.8, 0.8))
+	var axis := Vector3(x + 0.5, y0, z + 0.5) * CELL
+	for k in n:
+		var a := TAU * (k + rng.randf_range(-0.3, 0.3)) / n
+		var reach := (ring + rng.randf_range(0.0, FOOT_SPREAD)) / PixelView.PIXELS_PER_UNIT
 		var kind: int
 		var phase := rng.randf()
-		var roll := rng.randf()
-		if roll < FOOT_MUSHROOMS:
-			kind = Grass.MUSHROOM + rng.randi_range(0, 1)
-		elif roll < FOOT_MUSHROOMS + FOOT_LOW:
+		if rng.randf() < FOOT_LOW:
 			kind = Grass.LOW + rng.randi_range(0, 3)
 		else:
 			kind = rng.randi_range(0, 3)
 			phase *= FOOT_KEEP
 		if Grass.plant_of(kind) == "":
 			continue
-		var ahead := roundi(sqrt(maxf(0.0, radius * radius - px * px))) + rng.randi_range(FOOT_FRONT[0], FOOT_FRONT[1])
-		put(grass, root)
-		grass.append_array([float(kind), rng.randf_range(0.88, 1.06), phase,
-			FOOT_MARK * (1 + ahead) + FOOT_ASIDE + px / PixelView.PIXELS_PER_UNIT])
+		put(grass, axis + Vector3(cos(a), 0.0, sin(a)) * reach)
+		grass.append_array([float(kind), rng.randf_range(0.88, 1.06), phase, FOOT_MARK])
 		job.ng += 1
+
+
+## The radius of the bark of trunk look `look` on column `at` at the ground, in pixels (its ring at height 0, grown its
+## tree's own height).
+static func _bark_radius(look: Dictionary, at: Vector2i) -> float:
+	return TreeLooks.ring_at(look.rings, 0.0).z * TreeLooks.TEXELS_CELL \
+		* (Growth.own_scale(at) if look.get("grows", false) else 1.0)
+
+
+## Draws the mushrooms `kind` of ground cell x, y, z against the bark of the trunk the way `side` from it
+## (Grass.at_trunk): FOOT_MUSHROOM_OUT pixels out of its bark (FOOT_MUSHROOM_LEAST from its axis at least, in the
+## cell), a little aside. `full`, `cuts`: the cell's shape as _column has it. Returns the cards added.
+static func _trunk_mushroom(job: Job, x: int, y: int, z: int, side: Vector2i, kind: int, full: bool, cuts: int) -> int:
+	var w = job.w
+	var col := Vector2i(x, z) + side
+	var look: Dictionary = w.trunk_look(col)
+	var radius := _bark_radius(look, col) if not look.is_empty() else 2.0
+	var px := clampf(radius + FOOT_MUSHROOM_OUT, FOOT_MUSHROOM_LEAST, TreeLooks.TEXELS_CELL * 1.5 - 1.0)
+	var h := hash(Vector3i(x, y, z) + Vector3i(0, 6007, 0))
+	var aside := (float(h % 1000) / 999.0 * 2.0 - 1.0) * FOOT_MUSHROOM_ASIDE
+	var across := Vector2(-side.y, side.x)
+	var off := (Vector2(side) * px + across * aside) / TreeLooks.TEXELS_CELL
+	var fx := 0.5 + off.x - side.x
+	var fz := 0.5 + off.y - side.y
+	if w.in_cuts(cuts, fx, fz):
+		return 0
+	var top: float = 1.0 if full else w.surface_height(x, y, z, fx, fz)
+	put(job.grass, Vector3(x + fx, y + top, z + fz) * CELL)
+	job.grass.append_array([float(kind), job.rng.randf_range(0.92, 1.06), job.rng.randf(), 0.0])
+	return 1
 
 
 ## The job of a whole chunk built before (`old`) with the columns of `part` (start_part,

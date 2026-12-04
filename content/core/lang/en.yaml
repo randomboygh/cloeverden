@@ -1616,6 +1616,8 @@
 "[field.plants.rings.about]": "Share of meadow spots in fairy rings"
 "[field.plants.forest_chance]": "In the forest"
 "[field.plants.forest_chance.about]": "Share of shaded forest cells where it grows, 0..1"
+"[field.plants.trunks]": "Against trunks"
+"[field.plants.trunks.about]": "Share of the ground cells beside a trunk where it grows against the bark, 0..1"
 "[field.plants.grow_days]": "Grow days"
 "[field.plants.grow_days.about]": "Days it grows to ripe"
 "[field.plants.mown]": "Mown"
