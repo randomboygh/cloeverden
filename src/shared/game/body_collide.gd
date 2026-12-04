@@ -172,6 +172,11 @@ func _collides(p: Vector3) -> bool:
 				# lie below the cell where the slope goes on down.
 				if p.y + 0.001 < y + _cell_top(x, y, z, p):
 					return true
+	# A snowdrift holds up the feet over its foot (a body above it or in a cave under it
+	# is not in it).
+	var drift := _drift(p)
+	if drift.x != INF and p.y + 0.001 < drift.y and p.y > drift.x - 1.0:
+		return true
 	if TreeLooks.hold_most > 0.0 and not world.trees.is_empty() and _trunk_touched(p):
 		return true
 	if not world.tree_pieces.is_empty() and _piece_touched(p):
@@ -222,8 +227,8 @@ func _off_cone(p: Vector3) -> Vector3:
 
 
 ## Height of the highest ground the feet at `p` would stand on, among surfaces between
-## `lo` and `hi` (a stump's cut and the bark of a piece lying in the woods among them,
-## _trunk_top, _lying_top); -INF when there is none.
+## `lo` and `hi` (a stump's cut, the bark of a piece lying in the woods and a snowdrift
+## among them, _trunk_top, _lying_top, _drift); -INF when there is none.
 func _ground_top(p: Vector3, lo: float, hi: float) -> float:
 	_soft = _on_slope(p)
 	var best := maxf(_trunk_top(p, lo, hi), _lying_top(p, lo, hi))
@@ -236,4 +241,7 @@ func _ground_top(p: Vector3, lo: float, hi: float) -> float:
 				var top := y + _cell_top(x, y, z, p)
 				if top >= lo - 0.001 and top <= hi + 0.001:
 					best = maxf(best, top)
+	var drift := _drift(p)
+	if drift.x != INF and drift.y >= lo - 0.001 and drift.y <= hi + 0.001:
+		best = maxf(best, drift.y)
 	return best

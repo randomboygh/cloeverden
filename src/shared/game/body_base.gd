@@ -10,6 +10,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
+const Drifts := preload("res://src/shared/world/drifts.gd")
 
 const CELL := WorldData.CELL
 ## Body and motion in cells: a little narrower than a cell, a little under two tall.
@@ -144,6 +145,9 @@ const PART_MOST := 10.0
 var world
 ## The weather the body walks in (Clock), null for none.
 var clock
+## How big the snowdrifts are (Drifts.size_for the clock's snow), set each step: the
+## body stands and walks on them (_drift), none without a clock.
+var drift_size := 0.0
 ## Movement wish: x = east, y = south, length up to 1.
 var move_input := Vector2.ZERO
 ## Playtest multiplier of the walking speed (Settings.PLAYER_SPEEDS).
@@ -295,6 +299,14 @@ static func overlaps(at: Vector3, cell: Vector3i) -> bool:
 
 
 ## The pace with the feet `depth` cells under the water surface, of a bog if `mire`.
+## The snowdrift under the middle of a body at `p` (cells): Vector2(level of its foot, level
+## of its top), Vector2.INF where none is (Drifts.top_at).
+func _drift(p: Vector3) -> Vector2:
+	if drift_size <= 0.0:
+		return Vector2.INF
+	return Drifts.top_at(world, p.x, p.z, drift_size)
+
+
 func _pace(depth: float, mire := false) -> float:
 	var k := SWIM * swim_scale if swimming else (MIRE if mire and depth > 0.0 else (WADE if depth > 0.3 else 1.0))
 	return SPEED * speed_scale * load_scale * weather_scale * k

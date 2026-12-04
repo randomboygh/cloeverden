@@ -18,6 +18,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Drifts := preload("res://src/client/world/drifts.gd")
 const IceView := preload("res://src/client/view/ice_view.gd")
+const Placing := preload("res://src/shared/world/drifts.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 
 
@@ -222,11 +223,11 @@ func _test_drifts() -> void:
 	var bare: Array = Drifts.build(w)
 	var buf := PackedFloat32Array()
 	var rng := RandomNumberGenerator.new()
-	_check(Drifts._walls(w, buf, rng, 0, 0, 16, 16) == 0, "no banks without a wall")
+	_check(Placing._walls(w, buf, rng, 0, 0, 16, 16) == 0, "no banks without a wall")
 	for z in range(2, 14):
 		for y in 2:
 			w.set_cell(8, ground + y, z, Mat.STONE)
-	var banks := Drifts._walls(w, buf, rng, 0, 0, 16, 16)
+	var banks := Placing._walls(w, buf, rng, 0, 0, 16, 16)
 	_check(banks >= 6, "banks along both sides of a wall (%d)" % banks)
 	var east := 0.0
 	var west := 0.0
@@ -238,13 +239,13 @@ func _test_drifts() -> void:
 		else:
 			west += buf[i + 5]
 	_check(east > west, "the banks on the lee are higher (%.2f > %.2f)" % [east, west])
-	_check(Drifts._trunks(w, buf, rng, 0, 0, 16, 16) == 0, "no collars without trees")
+	_check(Placing._trunks(w, buf, rng, 0, 0, 16, 16) == 0, "no collars without trees")
 	for y in 4:
 		w.set_cell(3, ground + y, 3, Mat.LOG)
 	w.add_tree(3, 3, 0)
-	_check(Drifts._trunks(w, buf, rng, 0, 0, 16, 16) == 1, "a collar round a trunk")
+	_check(Placing._trunks(w, buf, rng, 0, 0, 16, 16) == 1, "a collar round a trunk")
 	w.set_cell(3, ground, 4, Mat.DIRT)
-	_check(Drifts._trunks(w, buf, rng, 0, 0, 16, 16) == 0, "none where the ground by the trunk is not level")
+	_check(Placing._trunks(w, buf, rng, 0, 0, 16, 16) == 0, "none where the ground by the trunk is not level")
 	var all: Array = Drifts.build(w)
 	_check(all[0] > bare[0], "the chunk's drifts take the banks (%d > %d)" % [all[0], bare[0]])
 	# REND-101: built a band of rows at a time, the bands make the same drifts.
@@ -308,6 +309,8 @@ func _test_tracks() -> void:
 	for packed: int in in_snow:
 		rims += 1 if t.image.get_pixel(packed % Tracks.MAP, packed / Tracks.MAP).b > 0.5 else 0
 	_check(rims > 5 and rims < in_snow.size(), "a print in snow has a rim of snow round it (%d of %d)" % [rims, in_snow.size()])
+	_check(t._kind(Vector3(1.75, 2.3 * WorldData.CELL, 0.25)) == Tracks.SNOW and t._kind(Vector3(1.75, 4.5 * WorldData.CELL, 0.25)) == Tracks.NONE,
+		"feet up on a snowdrift over a level high leave a print in its snow; feet far over the ground none")
 	t.snowing = 1.0
 	t._process(Tracks.LIFE[Tracks.SNOW] / (1.0 + Tracks.FILL) + 1.0)
 	_check(t._living_snow.is_empty(), "a blizzard fills a print in snow before its life is over")

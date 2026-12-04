@@ -12,7 +12,7 @@ default_bus_layout.tres  audio buses (the web build copies them at start: new bu
 scenes/main.tscn         the main scene: the Main node with src/client/main.gd; server.tscn — the scene of a server from the terminal (--server)
 src/shared/              the world and the rules of play; the server runs them; loads nothing from src/client/
   content/               the mod loader (content, yaml, mods) and the registries of data kinds
-  world/                 cells and chunks, ground shapes, the layout and the generator, saves on disk, grass, the test world
+  world/                 cells and chunks, ground shapes, the layout and the generator, saves on disk, grass, snowdrifts (where they lie, what bodies stand on), the test world
   game/                  rules and the session: bag, strength, warmth, skills, character, body, the hands' actions, felling, blueprint, things on cells, crafting, clock, weather, storms, beasts, fishing, commands, territory, fights
   net/                   the client–server protocol: kinds of requests, messages to bytes; loads only content/
   log/                   the game's journal: entries with levels and categories, the run's file, the engine's messages (journal.gd, journal_logger.gd); loads nothing

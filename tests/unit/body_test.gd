@@ -7,6 +7,7 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+const Drifts := preload("res://src/shared/world/drifts.gd")
 
 
 func run() -> void:
@@ -25,6 +26,7 @@ func run() -> void:
 	_test_cactus()
 	_test_ground()
 	_test_people()
+	_test_drifts()
 
 
 func _test_raycast() -> void:
@@ -1242,3 +1244,89 @@ func _test_people() -> void:
 	_check(at.x / cell <= 5.0 - Body.HALF_WIDTH + 0.01, "nobody is pushed into a wall")
 	_check(Body.parting(at, [[at + Vector3(0.0, 2.0 * cell, 0.0), 3]], 0.1) == Vector2.ZERO,
 		"one over the head is not stood in")
+
+
+## Snowdrifts hold the body up while the snow lies: it lands on their tops and walks up
+## over them; with no snow it walks through. An edit near them makes their mounds stale,
+## the old grid serving till the new one is made.
+func _test_drifts() -> void:
+	var w := WorldData.new(12, Vector2i(80, 80))
+	var ground := 7
+	for z in 80:
+		for x in 80:
+			for y in ground:
+				w.set_cell(x, y, z, Mat.DIRT)
+	for c in w.chunks.values():
+		c.final = true
+	var at := Vector3(40.5, ground, 40.5)
+	_check(Drifts.top_at(w, at.x, at.z, 1.0) == Vector2.INF, "no drifts before a body needs them")
+	for i in 200:
+		Drifts.prepare(w, at)
+		w.drift_state.next = 0
+	_check(w.drift_state.grids.keys() == [Vector2i(2, 2)] and w.drift_state.mounds.size() == 9 and not w.drift_state.mounds.has(Vector2i(0, 0)),
+		"the grid of the chunk the body is in is made from the mounds round it; those of a chunk on the edge of the world made are not")
+	# The drawing takes the same mounds band by band once the bodies' are made: all of
+	# them, not only the first band's (the user's report: a drift walked on, not drawn).
+	var drawn := PackedFloat32Array()
+	for b in Drifts.BANDS:
+		drawn.append_array(Drifts.shared_band(w, Vector2i(2, 2), b)[1])
+	_check(drawn == Drifts.build(w, 32, 32)[1] and not drawn.is_empty(),
+		"the drawing's bands of a chunk whose mounds are made are all its mounds")
+	# The highest sample of the middle chunk.
+	var g: PackedFloat32Array = w.drift_state.grids[Vector2i(2, 2)]
+	var best := -1
+	for j in range(0, g.size(), Drifts.STRIDE):
+		if not is_nan(g[j]) and (best < 0 or g[j + 1] > g[best + 1]):
+			best = j
+	_check(best >= 0 and g[best + 1] > 0.2 and is_equal_approx(g[best], ground), "drifts lie on the level ground (%s)" % [g[best + 1] if best >= 0 else -1.0])
+	if best < 0:
+		return
+	var k := best / Drifts.STRIDE
+	var spot := Vector3(32 + (k % Drifts.SIDE + 0.5) / Drifts.SAMPLES, ground, 32 + (k / Drifts.SIDE + 0.5) / Drifts.SAMPLES)
+	var top := Drifts.top_at(w, spot.x, spot.z, 1.0)
+	var b := Body.new()
+	b.world = w
+	b.clock = Clock.new()
+	b.clock.snow = 1.0
+	var p := (spot + Vector3(0.0, 2.0, 0.0)) * WorldData.CELL
+	for i in 120:
+		p = b.step(p, 1.0 / 60.0, false)
+	_check(b.on_ground and absf(p.y / WorldData.CELL - top.y) < 0.02, "a body falling onto a drift lands on its top (%.3f, %.3f)" % [p.y / WorldData.CELL, top.y])
+	_check(b.standing(p), "it stands there")
+	# Half melted, it is half as high.
+	b.clock.snow = 0.55
+	var half := Drifts.top_at(w, spot.x, spot.z, Drifts.size_for(0.55))
+	for i in 60:
+		p = b.step(p, 1.0 / 60.0, false)
+	_check(absf(p.y / WorldData.CELL - half.y) < 0.02 and half.y < top.y, "as the snow melts the drift sinks under it (%.3f, %.3f)" % [p.y / WorldData.CELL, half.y])
+	# Walked toward from the side, the body goes up over it, never into it.
+	b.clock.snow = 1.0
+	p = Vector3(spot.x - 4.0, ground, spot.z) * WorldData.CELL
+	b.velocity_y = 0.0
+	b.on_ground = true
+	b.move_input = Vector2(1, 0)
+	var highest := 0.0
+	var inside := false
+	for i in 240:
+		p = b.step(p, 1.0 / 60.0, false)
+		var q := p / WorldData.CELL
+		var d := Drifts.top_at(w, q.x, q.z, 1.0)
+		if d != Vector2.INF and q.y < d.y - 0.05:
+			inside = true
+		highest = maxf(highest, q.y)
+	_check(highest > ground + 0.2 and not inside and p.x / WorldData.CELL > spot.x + 1.0,
+		"walking into a drift the body goes up over it (%.2f) and on" % highest)
+	# With no snow the body walks through where the drift was.
+	b.clock.snow = 0.0
+	p = (spot + Vector3(0.0, 0.0, 0.0)) * WorldData.CELL
+	b.move_input = Vector2.ZERO
+	for i in 30:
+		p = b.step(p, 1.0 / 60.0, false)
+	_check(absf(p.y / WorldData.CELL - ground) < 0.01, "with no snow there is no drift")
+	# Digging beside the drifts marks their mounds stale; the old grid still serves.
+	w.set_cell(34, ground - 1, 34, Mat.AIR)
+	_check(w.drift_state.stale.has(Vector2i(2, 2)) and Drifts.top_at(w, spot.x, spot.z, 1.0) == top,
+		"an edit marks the drifts round it stale, the old ones serving till they are made again")
+	w.remove_chunk(Vector2i(2, 2))
+	_check(not w.drift_state.grids.has(Vector2i(2, 2)) and not w.drift_state.mounds.has(Vector2i(2, 2)),
+		"a chunk forgotten takes its drifts along")

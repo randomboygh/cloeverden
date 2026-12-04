@@ -62,6 +62,10 @@ const SHOTS := {
 	# Snow glittering in the sun and under a full moon.
 	# Winter on the screen: flakes on the edges, frost from the corners, snow on the
 	# hotbar, and the blue frame of a freezing body.
+	# Over the highest snowdrift on a meadow in deep snow: the player walks up onto it and
+	# down (Body._drift), a picture a frame.
+	"drift-walk": {"time": 0.3, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow", "drift_walk": 72, "drift_from": 9.0,
+		"hide": ["chunks: grass"]},
 	"fx-winter-screen": {"time": 0.45, "season": 3, "snow": 1.0, "weather": "blizzard", "place": "meadow",
 		"screen_snow": [1.0, 0.8, 0.8], "chill": [8.0, 0.2]},
 	# Low health: the heart beating red round the screen.

@@ -265,6 +265,13 @@ func _kind(feet: Vector3) -> int:
 	if world.frozen_at(cell.x, cell.z) and world.get_cell(cell.x, cell.y + 1, cell.z) == Mat.WATER:
 		cell.y += 1
 	var ground: int = world.get_cell(cell.x, cell.y, cell.z)
+	# Feet up on a snowdrift a level or more high (Body._drift) are over the column's
+	# air: the print is in the drift's snow, over the ground under it.
+	if ground == Mat.AIR:
+		var under: int = world.surface_y(cell.x, cell.z) - 1
+		if under >= 0 and under < cell.y and cell.y - under <= 2:
+			cell.y = under
+			ground = world.get_cell(cell.x, cell.y, cell.z)
 	if maxf(snow, world.peak_snow(cell.y + 1, cell.x, cell.z)) > 0.6 and ground != Mat.WATER and world.roof_level(cell.x, cell.z) == cell.y:
 		return SNOW
 	if ground == Mat.WATER and world.frozen_at(cell.x, cell.z):
