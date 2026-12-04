@@ -104,6 +104,10 @@ var _last_ms := 0
 var _jumped_ms := -1000000
 ## Time spent building, for the log.
 var mesh_us := 0
+## When the world was ready to play (msec, the first run_jobs then) and when every chunk
+## within reach first stood after it, -1 before.
+var _ready_at := -1
+var _full_at := -1
 ## Time spent on each kind of work since take_work last read it, for the loading
 ## screens (see Main.loading_phase): "meshes", with the session's kinds.
 var work_us := {}
@@ -382,6 +386,8 @@ func run_jobs(spent := 0) -> void:
 		return
 	var t0 := Time.get_ticks_usec() - spent
 	budget_us += spent
+	if game.ready_to_play and _ready_at < 0:
+		_ready_at = Time.get_ticks_msec()
 	if not game.ready_to_play or paused:
 		load_budget = clampi(t0 - _jobs_end, LOAD_BUDGET_US, LOAD_MAX_US) if _jobs_end > 0 else LOAD_BUDGET_US
 		# With no job yet too: the map's painting first (a chunk a frame) left no chunk
@@ -543,7 +549,14 @@ func run_jobs(spent := 0) -> void:
 				counted.emit(chunk_nodes.size())
 			if not built.edit and pending_chunks.is_empty() and not map_done:
 				map_done = true
-				Journal.info("start", "chunks around built in %d ms (generation %d ms, meshes %d ms)" % [Time.get_ticks_msec(), game.world_maker.gen_us / 1000, mesh_us / 1000])
+				if game.ready_to_play and _full_at < 0:
+					# Once, the first time every chunk within reach stands: how long after
+					# the world was ready (the far ring is built while the player plays; walking
+					# on, the ring moves with them and this waits for a stop), and the work
+					# so far. Not the time since the page opened, nor once at each stop
+					# (a log of 2026-12-02 read «383845 ms» as a start that slow).
+					_full_at = Time.get_ticks_msec()
+					Journal.info("start", "every chunk within reach built %.1f s after the world was ready (generated %d ms, meshed %d ms so far)" % [(_full_at - _ready_at) / 1000.0, game.world_maker.gen_us / 1000, mesh_us / 1000])
 	if lagging and not paint_queue.is_empty() and Time.get_ticks_usec() - t0 < job_budget:
 		# Behind the player's walk or a jump the maps are painted with what is left of the
 		# frame: first, a chunk a frame, they held the screen's ground back (a paint and a
