@@ -129,6 +129,12 @@ const SHOTS := {
 	"fire-shadows-real": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 2},
 	# The torch among lone trees on a dark night: shadows of the trunks, drawn and real.
 	"torch-shadows": {"time": 0.95, "season": 1, "moon": 0.0, "trees": true, "fire_shadows": 1, "hands": {"tool": "tools:torch", "facing": "s"}},
+	# The light round the player on a dark meadow (light_ring): no light, a torch, a torch
+	# and a lantern (one light, its range longer), and a torch in the grass.
+	"light-torch-grass": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hands": {"tool": "tools:torch", "facing": "s"}},
+	"light-two": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "hands": {"tool": "tools:torch", "other": "tools:lantern", "facing": "s"}},
+	"light-none": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "hands": {"tool": "tools:stone_axe", "facing": "s"}},
+	"light-torch": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "hands": {"tool": "tools:torch", "facing": "s"}},
 	"torch-shadows-real": {"time": 0.95, "season": 1, "moon": 0.0, "trees": true, "fire_shadows": 2, "hands": {"tool": "tools:torch", "facing": "s"}},
 	# Two more campfires by the one at the spawn and an animal by the player: drawn
 	# shadows from every fire.

@@ -176,18 +176,16 @@ vec2 atlas_uv(int tile, vec2 t) {
 	vec2 origin = vec2(float(tile % ATLAS_COLUMNS), float(tile / ATLAS_COLUMNS)) * TEXELS;
 	return (origin + t + 0.5) / (vec2(float(ATLAS_COLUMNS), float(ATLAS_ROWS)) * TEXELS);
 }
-// Rings of light around a torch or a fire: outer edges as shares of the light's range,
-// 1, 2, 3 and 5 parts of 5 (Fibonacci), and how bright each ring is. The last one
-// thins out to nothing by a dither from LIGHT_FADE to its edge, so the light has no
-// edge of its own.
-const vec4 LIGHT_RING_EDGES = vec4(0.2, 0.4, 0.6, 1.0);
-const float LIGHT_FADE = 0.7;
-const vec4 LIGHT_RING_LEVELS = vec4(1.0, 0.55, 0.3, 0.14);
-// The edges between the rings are dithered over this share of the range on either
-// side, so the light falls off smoothly in whole texels.
-const float LIGHT_RING_DITHER = 0.05;
+// The light round a torch or a fire falls off from its middle to the edge of its range
+// as (1 - d) ^ LIGHT_FALLOFF (d the distance as a share of the range; a parabola's
+// steepness, bright near the flame, long and faint far off), in LIGHT_STEPS steps of
+// brightness dithered into each other on the picture's texels: a smooth gradient in
+// whole pixels, no rings with edges of their own (the user's pick, 2026-12-04, over flat
+// rings whose edges read hard however they were dithered).
+const float LIGHT_FALLOFF = 1.7;
+const float LIGHT_STEPS = 5.0;
 // Below this cosine between a face and the way to a torch or a fire the light falls so
-// flat that its rings close in on it (see toon_light).
+// flat that its light closes in on it (see toon_light).
 const float LIGHT_GRAZE = 0.05;
 // The least a face gets of the sun or the moon: what level ground gets in a shadow.
 const float SHADOW_FLOOR = 0.14;
@@ -314,17 +312,15 @@ float bayer4(vec2 t) {
 	return (float(m[i.y * 4 + i.x]) + 0.5) / 16.0;
 }
 
-// How bright the rings of a torch or a fire are at `d`, the distance as a share of its
-// range, on `texel` of the picture (see light_texel): flat rings with dithered edges.
-float light_ring(float d, vec2 texel) {
-	if (d > LIGHT_FADE && bayer4(texel + vec2(2.0, 1.0)) * (1.0 - LIGHT_FADE) > 1.0 - d) {
-		return 0.0;
-	}
-	d += (bayer4(texel) - 0.5) * 2.0 * LIGHT_RING_DITHER;
-	return d < LIGHT_RING_EDGES.x ? LIGHT_RING_LEVELS.x
-		: (d < LIGHT_RING_EDGES.y ? LIGHT_RING_LEVELS.y
-		: (d < LIGHT_RING_EDGES.z ? LIGHT_RING_LEVELS.z
-		: (d < LIGHT_RING_EDGES.w ? LIGHT_RING_LEVELS.w : 0.0)));
+// How bright the light of a torch or a fire is at `d`, the distance as a share of its
+// range, on `texel` of the picture (see light_texel): the falloff (LIGHT_FALLOFF) in
+// steps of 1 / LIGHT_STEPS, each texel the step below or above by an ordered dither;
+// `face` scales it before the steps (how squarely a face meets the light).
+float light_ring(float d, vec2 texel, float face) {
+	float f = pow(clamp(1.0 - d, 0.0, 1.0), LIGHT_FALLOFF) * face;
+	float v = f * LIGHT_STEPS;
+	float low = floor(v);
+	return (low + step(bayer4(texel), v - low)) / LIGHT_STEPS;
 }
 
 // The texel of the picture a point is on, from its sheared x and z (VERTEX.xz after
@@ -853,7 +849,7 @@ vec3 footprint(vec3 p) {
 }
 
 // Toon light: a few flat bands instead of smooth shading, hard sun shadows,
-// stepped rings around torches and fires, dithered from one to the next. A cloud does not darken what is already
+// a dithered gradient around torches and fires (light_ring). A cloud does not darken what is already
 // in shadow, so cloud and tree shadows merge instead of stacking, and caves (in the
 // shadow of the rock above) never see clouds.
 // The distance to a torch or a fire as a share of its range, from Godot's attenuation
@@ -898,17 +894,17 @@ vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, bo
 	}
 	// Torches and fires have no falloff of their own (omni_attenuation 0), so Godot's
 	// attenuation is (1 - (d/r)^4)^2 and gives back the distance d as a share of the
-	// range r. The light is cut into flat rings by that distance, each paler and wider
-	// than the one inside it. Beyond the range the attenuation is 0, which would read as
-	// the outer ring's edge and dither it over all the mesh the light touches (a chunk,
-	// cut off square far away), so nothing is lit there. The range reaches farther than
+	// range r. The light falls off by that distance in dithered steps (light_ring).
+	// Beyond the range the attenuation is 0, which would read as the light's edge and
+	// dither it over all the mesh the light touches (a chunk, cut off square far away),
+	// so nothing is lit there. The range reaches farther than
 	// the light does in the world (PixelView.light_range): the share is the world's.
 	if (attenuation <= 0.0) {
 		return vec3(0.0);
 	}
 	// Faces turned away from the light get none, grazing ones a little less; ground
 	// the light hardly stands over (a torch held just over the rim of a pit, a lantern
-	// over a step) gets it as from farther the flatter it falls, so its rings close in
+	// over a step) gets it as from farther the flatter it falls, so its light closes in
 	// and fade out dithered like the rest instead of lighting a flat disc as far as the
 	// angle lets it, cut off sharp.
 	if (ndl <= 0.0) {
@@ -918,9 +914,12 @@ vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, bo
 	if (d >= 1.0) {
 		return vec3(0.0);
 	}
-	float lit = light_ring(d, texel);
-	float face = ndl > 0.2 ? 1.0 : 0.7;
-	return light_color * lit * face / PI;
+	// A face the light meets at a slant gets less of it, down to 0.7, smoothly and in the
+	// dithered steps of the light: a hard step at a slant of 0.2 drew a disc with an edge
+	// round a light held high over flat ground (a lantern: 2026-12-04).
+	float face = mix(0.7, 1.0, smoothstep(0.08, 0.3, ndl));
+	float lit = light_ring(d, texel, face);
+	return light_color * lit / PI;
 }
 
 // Torches and fires light nothing a block stands in the way of (FireShadows._maps):
