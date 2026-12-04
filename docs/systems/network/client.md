@@ -61,7 +61,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   (`take_born`, `take_gone`, `take_snap`, `take_step`), `game.others` (`take_people`, `take_gone`);
   `send_input()` sends the body, hands, screen, «on the ground» and the hands' work (the half-size of the low
   viewport in world units plus `SEEN_MARGIN` 4, along `PixelView.right`) every frame (`tick_input`: at most once
-  in `INPUT_EVERY_MS` 16 ms, audit 2026-12-03 NET-103) and before every request
+  in `INPUT_EVERY_MS` 16 ms, audit 2026-12-03 NET-103; a frame the body jumped in goes at once, `input_due`, or
+  the server missed jumps in the air and threw the body back) and before every request
   (`Connection.sending`), only if something changed (the hands are copied: the array from `controls.hands`
   shares data with it and would not differ).
 - `src/client/net/remote_placed.gd` (extends `placed.gd`) — the copy of the things on cells: the same records

@@ -42,6 +42,7 @@ class _FakeFigure:
 
 func run() -> void:
 	_test_camera_spin()
+	_test_camera_taps()
 	_test_first_person()
 	_test_camera_drift()
 	# The view from above as the other files expect it (the runner would put it back too).
@@ -137,6 +138,41 @@ func _test_camera_drift() -> void:
 	rig._glide(1.0 / 30.0)
 	_check(not rig.is_drifting(), "a real move of the mouse stops it again")
 	game.player.free()
+
+
+## Taps on a turn button in quick succession turn the view on evenly: no frame turns it
+## faster than TURN_SPEED, its pace never leaps from one frame to the next (an ease by
+## the share of the way left jumped to full speed at each tap, 2026-12-04), and a long
+## frame does not carry it past the step set.
+func _test_camera_taps() -> void:
+	var game := _FakeGame.new()
+	var rig = CameraRig.new(game)
+	rig.look_at_player()
+	var dt := 1.0 / 60.0
+	var was: float = rig.turn
+	var pace := 0.0
+	var fastest := 0.0
+	var leap := 0.0
+	for i in 120:
+		if i % 6 == 0 and i < 48:
+			rig.hold_turn(1)
+			rig.release_turn(1)
+		rig._glide(dt)
+		var now: float = angle_difference(was, rig.turn) / dt
+		fastest = maxf(fastest, absf(now))
+		leap = maxf(leap, absf(now - pace))
+		pace = now
+		was = rig.turn
+	_check(fastest <= CameraRig.TURN_SPEED + 0.01, "taps in a row never turn it faster than TURN_SPEED: %.2f" % fastest)
+	_check(leap < 1.5, "its pace changes a little a frame, not by leaps: %.2f rad/s" % leap)
+	_check(rig.turn == posmod(8, CameraRig.TURNS) * CameraRig.TURN_STEP or rig.turn == 0.0,
+		"eight taps settle a whole turn round: %.3f" % rig.turn)
+	rig.turn_by(1)
+	rig._glide(0.5)
+	_check(rig.turn <= CameraRig.TURN_STEP + 0.0001, "a long frame does not carry it past the step: %.3f" % rig.turn)
+	game.player.free()
+	PixelView.set_view(0.0, 0.0)
+	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
 
 
 ## A turn button held turns the camera on smoothly; let go, it settles on the nearest step.

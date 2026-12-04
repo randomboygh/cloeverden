@@ -21,6 +21,8 @@ const Gestures := preload("res://src/shared/game/gestures.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Settings := preload("res://src/client/settings.gd")
+const Mirror := preload("res://src/client/net/mirror.gd")
+const BodyScript := preload("res://src/shared/game/body.gd")
 
 
 func run() -> void:
@@ -30,6 +32,7 @@ func run() -> void:
 	_test_body()
 	_test_shown_hands()
 	_test_unpaid_jump()
+	_test_air_jumps_told()
 	_test_content_limits()
 	_test_trunk_claims()
 	_test_requests()
@@ -165,6 +168,49 @@ func _test_unpaid_jump() -> void:
 	a.take_input(_input(Vector3(9.5, 3.0, 8.5) * WorldData.CELL, Vector3i(9, 3, 8)))
 	_check(a.body.jumped and a.position.y > start.y + 0.5 * WorldData.CELL,
 		"up a whole cell without saying it jumped is a jump all the same (%s)" % [a.position / WorldData.CELL])
+
+
+## The playtest's jumps in the air, running, on a screen faster than the INPUTs sent
+## (Mirror.tick_input): each jump's frame is told, so the server's body jumps with the
+## client's and takes every claim; a jump in the air left untold was refused claim after
+## claim until the client was put back (the body thrown back, 2026-12-04).
+func _test_air_jumps_told() -> void:
+	_check(_air_run(true) == 0, "jumps in the air told at once: no claim refused")
+	_check(_air_run(false) > 0, "untold, the server's body falls and the claims are refused")
+
+
+## Runs east for 1.5 s at 120 frames a second, jumping off the ground and three times in
+## the air, sending INPUT as the mirror does (every 16 ms, and a jump's frame at once when
+## `told`); returns the claims the server refused.
+func _air_run(told: bool) -> int:
+	var p := _socket_player()
+	var a = p[2]
+	a.cheat_air = true
+	var start := Vector3(4.5, 2.0, 8.5) * WorldData.CELL
+	a.teleport(start)
+	var body := BodyScript.new()
+	body.world = p[0].world
+	body.air_jumps = true
+	body.on_ground = true
+	body.move_input = Vector2(1.0, 0.0)
+	var at := start
+	var dt := 1.0 / 120.0
+	var last := -1.0
+	var refused_at: int = a.refused_moves
+	for i in 180:
+		at = body.step(at, dt, i in [0, 31, 61, 91])
+		var now_ms := roundi(i * dt * 1000.0)
+		if not (Mirror.input_due(now_ms, roundi(last * 1000.0), body.jumped and told) or last < 0.0):
+			continue
+		# The server times claims by the clock: as if the last came the time since before.
+		var gap := i * dt - last if last >= 0.0 else dt
+		a._claim_at = Time.get_ticks_msec() / 1000.0 - gap
+		last = i * dt
+		var ins := _input(at, Vector3i((at / WorldData.CELL).floor()), ["", ""], true)
+		ins[8] = body.jumped
+		ins[13] = body.on_ground
+		a.take_input(ins)
+	return a.refused_moves - refused_at
 
 
 ## Mods a server sends cannot break the cells or the reader: past 255 materials the rest
