@@ -426,12 +426,15 @@ func front_targets(who) -> Array[Dictionary]:
 ## cells} (see front_work); {} for nothing. An axe chops the nearest tree; hands and a
 ## sword take what is worth most first, the nearest of it: food (berries, mushrooms),
 ## then seeds (acorns, ears, grass seeds), then the rest (branches, fibre, moss), and
-## only then dig.
+## only then dig. A tree right before the face comes first of all, whatever grows or lies
+## round its foot (the user's report 2026-12-04: mushrooms by the trunk took the button).
 func front_choice(who) -> Dictionary:
 	var t: Dictionary = who.tool()
 	var targets := front_targets(who)
 	if not t.tool in ["hand", "sword"]:
 		return targets[0] if not targets.is_empty() else front_work(who, t)
+	if _faces_tree(who, targets):
+		return targets[0]
 	var best := {}
 	var best_rank := float(DIG_RANK)
 	for target in targets:
@@ -464,9 +467,12 @@ func _choice_kind(who) -> String:
 	if not t.tool in ["hand", "sword"]:
 		var work := front_choice(who)
 		return "" if work.is_empty() else str(work.keys()[0])
+	var targets := front_targets(who)
+	if _faces_tree(who, targets):
+		return str(targets[0].keys()[0])
 	var best := ""
 	var best_rank := float(DIG_RANK)
-	for target in front_targets(who):
+	for target in targets:
 		var r := _rank(_gives(who, target))
 		if r < best_rank:
 			best = str(target.keys()[0])
@@ -480,6 +486,21 @@ func _choice_kind(who) -> String:
 	if best != "":
 		return best
 	return "dig" if not dig_targets(who, order, t, 1).is_empty() else ""
+
+
+## Whether the first of `targets` (front_targets of `who`) is a tree on the column right
+## before the face of `who`, the one the body stands against: it goes before the rank.
+func _faces_tree(who, targets: Array[Dictionary]) -> bool:
+	if targets.is_empty():
+		return false
+	var f: Vector3i = who.feet()
+	var col: Vector2i = Vector2i(f.x, f.z) + who.facing_step()
+	var first: Dictionary = targets[0]
+	if first.has("tree"):
+		return first.tree == col
+	if first.has("trunk"):
+		return Vector2i(first.trunk.x, first.trunk.z) == col
+	return false
 
 
 ## The items gathering from tree or bush `target` (see front_targets) would give now.
