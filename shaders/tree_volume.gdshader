@@ -1065,18 +1065,16 @@ vec3 bark_step(float k, float s) {
 	return mix(ramp(k, 7.0 + lo), ramp(k, 7.0 + min(lo + 1.0, 3.0)), s - lo);
 }
 
-// The place round a tube (0..1, its middle toward the camera 0.5) where its normal is n, as the camera sees it: the
-// bark is laid round a tube by the view, not by the world (as the pictured trees' bark faced the camera), so a camera
-// turning round a trunk does not slide the bark's texels across the pixels (user 2026-12-04: the bark flickered as
-// the camera turned). `along` the tube's way (ZERO: not known) and `to` the camera's; `fallback` (the world's place
-// round it) where it cannot tell: no way along, or the tube seen end on.
-float bark_round(vec3 n, vec3 along, vec3 to, float fallback) {
-	vec3 tv = to - along * dot(to, along);
-	vec3 nv = n - along * dot(n, along);
-	if (dot(along, along) < 0.5 || dot(tv, tv) < 0.04 || dot(nv, nv) < 1e-6) {
-		return fallback;
-	}
-	return atan(dot(cross(tv, nv), along), dot(tv, nv)) / TAU + 0.5;
+// How far round (in rounds) a tube's bark is moved so that, while the camera turns from where it rests (an eighth
+// round), it stays still on the screen and steps on by whole columns of its map (`cols` round), not sliding across
+// the pixels a little each frame (user 2026-12-04: the bark rippled as the camera turned); none at rest, so the bark
+// is the world's as it was. Only round an upright tube (its way `along` up; a lying one's bark slides as it did).
+const float BARK_WAY = -1.0;
+float bark_held(vec3 along, vec3 to, float cols) {
+	float yaw = atan(to.x, to.z);
+	float eighth = TAU / 8.0;
+	float turned = (yaw - round(yaw / eighth) * eighth) / TAU;
+	return (round(turned * cols) / cols - turned) * along.y * BARK_WAY;
 }
 
 // A tube's step (0..3) where its normal is n and its bark's place uv (around 0..1, along px): the relief of bark map
@@ -1204,7 +1202,7 @@ void fragment() {
 	// A tube's normal a screen pixel away (its halftones).
 	vec3 dnx = dFdx(nrm);
 	vec3 dny = dFdy(nrm);
-	// The world a screen pixel away (a tube's way along it, for its bark: bark_round).
+	// The world a screen pixel away (a tube's way along it, for its bark: bark_held).
 	vec3 dpx = dFdx(world_pos);
 	vec3 dpy = dFdy(world_pos);
 	// Toward the pixel's corner nearest the camera, by how the nearness grows across the screen: a palm's leaf is lit
@@ -1391,11 +1389,14 @@ void fragment() {
 		// A piece's wood lying on the ground (bits 32) has no darker rim: along a lying trunk's top it read as a
 		// black stripe beside the outline (user 2026-11-29).
 		bool rim = mod(floor(kind.y / 32.0), 2.0) < 0.5;
-		// The bark laid round the tube by the view (bark_round): its way along it is where its rows of the bark
-		// (src.y) stay the same across the screen turned round its normal.
+		// The bark held still on the screen while the camera turns, a column of its map at a time (bark_held): its
+		// way along the tube is where its rows (src.y) stay the same across the screen, turned round its normal.
 		vec3 along = cross(normalize(nr), dpx * dy.y - dpy * dx.y);
 		along = length(along) > 1e-6 ? normalize(along) : vec3(0.0);
-		vec2 bark = vec2(bark_round(nr, along, to, src.x), src.y);
+		vec2 bark = src;
+		if (!palm) {
+			bark.x += bark_held(along, to, bark_cells[map].z);
+		}
 		float st = palm ? palm_step(nrm, src, L, map, 0.0) : tube_step(nr, bark, r, relief, L, to, map, 0.0, rim);
 		float sh = palm ? palm_step(nrm, src, L, map, 1.0) : tube_step(nr, bark, r, relief, L, to, map, 1.0, rim);
 		bool line = false;
@@ -1427,8 +1428,7 @@ void fragment() {
 				float sg = i < 2 ? 1.0 : -1.0;
 				vec3 dn = (i % 2 == 0 ? dnx : dny) * sg;
 				vec2 du = (i % 2 == 0 ? dx : dy) * sg;
-				vec2 bark_d = vec2(bark_round(nr + dn, along, to, src.x + du.x), src.y + du.y);
-				darker = darker || tube_step(nr + dn, bark_d, r, relief, L, to, map, 0.0, rim) < st;
+				darker = darker || tube_step(nr + dn, bark + du, r, relief, L, to, map, 0.0, rim) < st;
 			}
 			if (darker) {
 				st = max(st - 0.5, 0.0);
