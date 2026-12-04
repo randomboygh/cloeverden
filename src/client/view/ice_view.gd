@@ -88,7 +88,7 @@ func _near_holes(at: Vector3) -> PackedVector4Array:
 func _beside(col: Vector2i) -> bool:
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
-			if (dx != 0 or dz != 0) and game.world.ice_holes.has(col + Vector2i(dx, dz)):
+			if (dx != 0 or dz != 0) and game.world.holed(col.x + dx, col.y + dz):
 				return true
 	return false
 
