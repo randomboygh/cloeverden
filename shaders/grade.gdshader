@@ -366,7 +366,7 @@ vec4 screen_snow(vec2 p, vec2 size) {
 			float round_n = floor(t);
 			float f = fract(t);
 			float edge_k = 1.0 - cell_near / 48.0;
-			if (crt_hash(cell + round_n * 1.7) >= frost_state.y * edge_k * 0.8 || f >= 0.85) {
+			if (crt_hash(cell + round_n * 1.7) >= frost_state.y * edge_k * 0.6 || f >= 0.85) {
 				continue;
 			}
 			vec2 at = cell * 15.0 + 4.0 + floor(vec2(crt_hash(cell + round_n), crt_hash(cell - round_n)) * 7.0);

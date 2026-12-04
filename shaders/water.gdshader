@@ -123,6 +123,10 @@ varying flat float swash;
 // (`hole` of ice_hole).
 vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole, float thin) {
 	vec2 xz = tex / TEXELS;
+	// The white of the cracks fades by night: at night they stood out bright on the dark
+	// ice (the user 2026-12-04). By the sky's ambient light: day 1, night 0 (Sky).
+	float day = smoothstep(0.1, 0.22, ambient_light.b);
+	vec3 crack_c = vec3(0.8, 0.88, 0.93);
 	vec3 c = mix(vec3(0.46, 0.64, 0.72), vec3(0.28, 0.43, 0.58), depth);
 	if (side) {
 		return c * 0.85;
@@ -136,7 +140,7 @@ vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole, float 
 		float a = texture(cloud_noise, xz / 4.5 + 0.41).r;
 		float b = texture(cloud_noise, xz / 2.6 + 0.13).r;
 		float web = step(abs(a - 0.5), 0.018) + step(abs(b - 0.47), 0.014) * step(0.4, thin);
-		c = mix(c, vec3(0.8, 0.88, 0.93), clamp(web, 0.0, 1.0) * (0.7 + 0.3 * thin));
+		c = mix(c, crack_c, clamp(web, 0.0, 1.0) * (0.7 + 0.3 * thin) * mix(0.3, 1.0, day));
 		return c;
 	}
 	if (hole > 0.4) {
@@ -158,13 +162,54 @@ vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole, float 
 	float n = texture(cloud_noise, xz / 5.0 + 0.3).r;
 	float n2 = texture(cloud_noise, xz / 3.0 + 0.7).r;
 	float crack = step(abs(n - 0.5), 0.008) + step(abs(n2 - 0.52), 0.006) * step(0.55, frost);
-	c = mix(c, vec3(0.8, 0.88, 0.93), clamp(crack, 0.0, 1.0) * 0.85);
+	c = mix(c, crack_c, clamp(crack, 0.0, 1.0) * 0.85 * mix(0.5, 1.0, day));
 	float h = hash12(tex + 61.0);
 	if (h > 0.994) {
 		c = vec3(0.95, 0.98, 1.0);
 	}
 	if (ground_patch(xz, 9.0) + (h - 0.5) * 0.08 < snow_amount * 0.4 - 0.1) {
 		c = mix(c, vec3(0.73, 0.76, 0.82), 0.9);
+	}
+	return c;
+}
+
+// A frozen waterfall's sheet (the user 2026-12-04: not a flat plane of one colour): the
+// fall caught as it ran, in still columns a texel or two wide of clear blue ice, paler
+// and darker by turns, long white streaks of frozen foam down some, frozen ripples across
+// them, a frosted lip with icicles hanging from it and a white swollen foot. `p` the world
+// position, `lip` and `foot` the levels of the fall's lip and foot (UV2 of its sheet).
+vec3 frozen_fall(vec3 p, vec3 n, float lip, float foot) {
+	vec3 across = abs(n.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+	float tx = floor(dot(p, across) * TEXELS);
+	float ty = floor(p.y * TEXELS);
+	// Columns: a slow noise across the fall with a texel's jitter.
+	float band = texture(cloud_noise, vec2(tx / 11.0 + 0.37, 0.21)).r + (hash12(vec2(tx, 5.0)) - 0.5) * 0.25;
+	vec3 c = band > 0.58 ? vec3(0.62, 0.78, 0.86) : (band < 0.42 ? vec3(0.3, 0.47, 0.6) : vec3(0.45, 0.63, 0.74));
+	// Frozen ripples: a lighter row now and then, at its own height in each column.
+	float row = fract((ty + floor(hash12(vec2(tx, 17.0)) * 9.0)) / 9.0);
+	if (row < 0.12) {
+		c = c * 1.12 + 0.03;
+	}
+	// Streaks of frozen foam down some columns, broken into long runs.
+	if (hash12(vec2(tx, floor((ty + hash12(vec2(tx, 2.0)) * 20.0) / 14.0))) > 0.86) {
+		c = mix(c, vec3(0.82, 0.9, 0.95), 0.7);
+	}
+	// Dark gaps between the columns where the ice is clear and deep.
+	if (hash12(vec2(tx, 31.0)) > 0.92) {
+		c *= 0.78;
+	}
+	// The lip frosted white, icicles hanging from it to their own lengths.
+	float below_lip = (lip * CELL - p.y) * TEXELS;
+	float icicle = 1.0 + floor(hash12(vec2(tx, 41.0)) * hash12(vec2(floor(tx / 2.0), 43.0)) * 7.0);
+	if (below_lip < 2.0) {
+		c = vec3(0.86, 0.92, 0.96);
+	} else if (below_lip < 2.0 + icicle) {
+		c = mix(c, vec3(0.78, 0.88, 0.94), 0.75);
+	}
+	// The foot swollen white with the ice that built up where the water landed.
+	float above_foot = (p.y - foot * CELL) * TEXELS;
+	if (above_foot < 2.0 + floor(hash12(vec2(floor(tx / 3.0), 47.0)) * 3.0)) {
+		c = mix(c, vec3(0.8, 0.87, 0.92), 0.8);
 	}
 	return c;
 }
@@ -907,7 +952,9 @@ void fragment() {
 		float twinkle = 0.45 + 0.55 * step(0.55, hash12(tex + floor(TIME * 4.0) * 7.0));
 		plankton = max(surf * bay, min(wake * 1.6, 1.0) * (0.75 + 0.25 * step(0.3, hash12(tex + floor(TIME * 6.0) * 3.0)))) * twinkle * sea_glow;
 	}
-	col = mix(col, ice_color(tex, depth, world_normal.y < 0.5, clear_ice, hole, thin_ice) * mix(vec3(1.0), vec3(0.8, 0.78, 0.7), murk), ice);
+	vec3 ice_c = falls > 1.5 && falls < 2.5 ? frozen_fall(world_pos, world_normal, data.x, data.y)
+		: ice_color(tex, depth, world_normal.y < 0.5, clear_ice, hole, thin_ice);
+	col = mix(col, ice_c * mix(vec3(1.0), vec3(0.8, 0.78, 0.7), murk), ice);
 	if (ice > 0.0 && world_normal.y > 0.5) {
 		// Scuffs of frost on the ice, under the fog like the ground's footprints.
 		col *= mix(vec3(1.0), footprint(world_pos), ice);

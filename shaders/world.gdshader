@@ -117,6 +117,10 @@ varying vec2 light_xz;
 varying float glint;
 // How much this texel is snow in clear sun (snow_sun), 0..1: light() lifts its shades.
 varying float snow_lit;
+// On a snowdrift: xz the way its facet leans (world, the length its steepness, see the
+// fragment's drifts), y 1; zero elsewhere. light() shades the side turned from a torch or
+// a fire by it (the mesh's normals point up).
+varying vec3 drift_lean;
 
 // Whether the rock's section ends at the cell beside, `q` the same point of its face a
 // hair inside it: the cell is open, or the layers keep it (its own face shows), or the
@@ -247,6 +251,13 @@ const vec3 SUN_SNOW_WHITE = vec3(0.33, 0.32, 0.3);
 const vec3 SNOW_SHADE = vec3(1.45, 0.85, 0.7);
 // The shade of a snowdrift's foot (see the fragment's drifts).
 const float DRIFT_FOOT = 0.76;
+// How much lighter a drift's side toward the light is, and how much darker the side
+// turned from it (see the fragment's drifts).
+const float DRIFT_LIT = 0.15;
+const float DRIFT_UNLIT = 0.5;
+// The same for a torch's or a fire's light (light()).
+const float DRIFT_LAMP_LIT = 0.25;
+const float DRIFT_LAMP_UNLIT = 0.75;
 
 // A shade `k` (below 1 darker) on snow, turned turquoise blue by how much the snow is
 // in clear sun (`sun`).
@@ -670,6 +681,7 @@ void fragment() {
 	}
 	// Only a drift: the foot's shade below fell on every thing of voxels too (their UV is
 	// zero, far off a drift's middle), dithering a placed or held thing turquoise in sun.
+	drift_lean = vec3(0.0);
 	if (is_drift(packed.x, UV)) {
 		// A snowdrift's relief is a soft shade baked into its vertex alpha, halved.
 		// In clear sun its shaded side goes turquoise blue like the snow's other shades.
@@ -680,7 +692,17 @@ void fragment() {
 		float foot_r = length(from_mid) * 2.0 / max(drift_size(), 0.01);
 		float side = smoothstep(0.55, 0.9, abs(from_mid.x) / max(length(from_mid), 0.001));
 		float foot = bayer4(floor(world_pos.xz * TEXELS)) < (foot_r - 0.62) * 4.0 * side ? mix(1.0, DRIFT_FOOT, snow_sun) : 1.0;
-		col *= snow_shade(COLOR.a * 2.0 * foot, snow_sun);
+		// The side turned from the sun or the moon (Sky.light_side) in shade, the side
+		// toward it a little lighter, by the facet's own slope (its normal from the
+		// position's derivatives: the mesh's normals point up). The user 2026-12-04.
+		vec3 facet = cross(dFdy(world_pos), dFdx(world_pos));
+		facet = normalize(facet.y < 0.0 ? -facet : facet);
+		float steep = length(facet.xz);
+		float toward = steep > 0.001 ? dot(facet.xz / steep, light_side) : 0.0;
+		float slope_k = min(steep * 2.5, 1.0);
+		float relief = 1.0 + (toward > 0.0 ? DRIFT_LIT * toward : DRIFT_UNLIT * toward) * slope_k;
+		drift_lean = vec3(steep > 0.001 ? facet.x / steep * slope_k : 0.0, 1.0, steep > 0.001 ? facet.z / steep * slope_k : 0.0);
+		col *= snow_shade(COLOR.a * 2.0 * foot * relief, snow_sun);
 	}
 	float wet = roof ? 0.0 : wetness * (1.0 - snow) * (1.0 - 0.7 * warm);
 	col *= 1.0 - 0.3 * wet;
@@ -770,6 +792,13 @@ void light() {
 	if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),
 			normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), world_pos, world_normal)) {
 		lit = vec3(0.0);
+	}
+	// A snowdrift's side turned from a torch or a fire in shade, the side toward it
+	// lit a little more (drift_lean; the user 2026-12-04).
+	if (!LIGHT_IS_DIRECTIONAL && drift_lean.y > 0.5 && lit != vec3(0.0)) {
+		vec2 way = (INV_VIEW_MATRIX * vec4(to_light, 0.0)).xz;
+		float toward = dot(drift_lean.xz, way / max(length(way), 0.001));
+		lit *= 1.0 + (toward > 0.0 ? DRIFT_LAMP_LIT * toward : DRIFT_LAMP_UNLIT * toward);
 	}
 	// Snow in clear sun: its shadows and the slopes turned from the sun get part of the
 	// way to the light of open flat ground (clouds' shadows still pass over it), the

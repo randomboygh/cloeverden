@@ -17,6 +17,7 @@ const SkyScript := preload("res://src/client/view/sky.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Drifts := preload("res://src/client/world/drifts.gd")
+const IceView := preload("res://src/client/view/ice_view.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 
 
@@ -82,6 +83,7 @@ func run() -> void:
 	_test_season_flowers()
 	_test_tracks()
 	_test_drifts()
+	_test_torn_ice()
 	_test_hidden()
 	_test_cave_layers()
 	_test_other_bundles()
@@ -663,3 +665,17 @@ func _test_season_flowers() -> void:
 		and is_equal_approx(SkyScript.flower_target(1, 0.0), 1.0)
 		and is_equal_approx(SkyScript.flower_target(1, 1.0), 2.0)
 		and is_equal_approx(SkyScript.flower_target(SkyScript.Clock.AUTUMN, 0.5), 2.0), "each season has its own flowers")
+
+
+## The thin ice given way under the feet opens holes beside each other, drawn torn as one
+## (IceView: w 1); a hole cut alone stays round (w 0), the nearest first.
+func _test_torn_ice() -> void:
+	var game := {"world": WorldData.new(8, Vector2i(4, 4))}
+	game.world.ice_holes[Vector2i(2, 2)] = 0.0
+	game.world.ice_holes[Vector2i(3, 2)] = 0.0
+	game.world.ice_holes[Vector2i(9, 9)] = -1.0
+	var view := IceView.new(game)
+	var holes := view._near_holes(Vector3(1.25, 0.0, 1.25))
+	_check(holes.size() == 3 and holes[0].w == 1.0 and holes[1].w == 1.0, "holes side by side are torn as one")
+	_check(holes[2].w == 0.0 and holes[2].z == 0.5, "a lone hole stays round, a crust grey")
+	view.free()

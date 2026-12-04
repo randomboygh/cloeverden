@@ -167,10 +167,12 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   `HOLE_REACH` cells (`_fish_hole`), the float in the middle of the hole. A hole skins over `SKIN_DAYS` after it
   was cut, one blow breaks the crust; the water thawed, the holes are gone; at most `MOST`, the oldest crusts go
   first. The server sends them by the event `ICE_HOLES` (`Ice.to_list`/`take_list`, checked; nothing over the
-  loop, where the world is shared); `src/client/view/ice_view.gd` (`IceView`) gives the 8 nearest holes and the 4
+  loop, where the world is shared); `src/client/view/ice_view.gd` (`IceView`) gives the 12 nearest holes and the 4
   nearest burning fires to `water.gdshader` and the fish (`shaders/ice.gdshaderinc`): the ice is drawn with clear
   patches a little darker than the rest (`ice_clear`, a fifth or so), clear round a fire (`THAW_REACH`), an open hole as water with a rim
-  of broken ice, a crust grey.
+  of broken ice, a crust grey; a hole with another beside it (`IceView._beside`: thin ice given way, `Ice.break_at`)
+  is torn: its column's square with rounded corners and a ragged edge (`ICE_TORN_*`), so the holes beside each
+  other make one ragged hole, broken floes adrift in it.
 - AI debugging (decision 184): an `Animal` has a cause `cause` — what it flees from (`person`, `fire`, `hurt`,
   `alarm` or a beast's kind), whom it hunts (a kind), `graze`, `lead`, `owner`; it is set by `_decide`.
   `mind(a)` — what is on a beast's mind (the state, the cause, and in a fight with a person `hunt_person` or
