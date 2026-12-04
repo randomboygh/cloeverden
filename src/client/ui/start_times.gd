@@ -218,6 +218,19 @@ static func keep() -> void:
 		f.store_string("\n".join(lines.slice(0, KEEP)))
 
 
+## Adds `more` (", warm-up 31.2 s") to this start's line kept in FILE, if it was kept.
+static func add_to_kept(more: String) -> void:
+	if not _kept:
+		return
+	var lines := past()
+	if lines.is_empty():
+		return
+	lines[0] = str(lines[0]) + more
+	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(lines.slice(0, KEEP)))
+
+
 ## The starts kept before, the newest first (this one too once kept).
 static func past() -> Array:
 	if not FileAccess.file_exists(FILE):

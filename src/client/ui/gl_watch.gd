@@ -19,6 +19,8 @@ const SCRIPT := """
 	if (window.survivium_gl || typeof WebGL2RenderingContext === 'undefined') return;
 	var s = window.survivium_gl = {};
 	var programs = 0, build_ms = 0, sent = 0, send_ms = 0;
+	// The engine's context, once it built a shader (to ask what it supports).
+	var ctx = null, parallel = -1;
 	var started = false, late = [];
 	var collections = 0;
 	var frames = [];
@@ -102,6 +104,7 @@ const SCRIPT := """
 			var r = call(f, this, n, a, b, c, d, e, g, h, i, j, k, l, m);
 			t = performance.now() - t;
 			if (build) {
+				ctx = this;
 				build_ms += t;
 				if (link) {
 					programs++;
@@ -194,6 +197,16 @@ const SCRIPT := """
 		} catch (err) {}
 	}
 	s.started = function () { started = true; };
+	// The programs built and the ms spent in the calls so far, and whether the browser could
+	// build them in the background (KHR_parallel_shader_compile, which the engine does not
+	// use): "programs,ms,1|0" (ShaderWarmup).
+	s.totals = function () {
+		if (parallel < 0 && ctx) {
+			var ext = ctx.getSupportedExtensions() || [];
+			parallel = ext.indexOf('KHR_parallel_shader_compile') >= 0 ? 1 : 0;
+		}
+		return programs + ',' + build_ms.toFixed(1) + ',' + Math.max(parallel, 0);
+	};
 	// Everything since the last call, as one string (one call a frame, little garbage):
 	// "programs,build ms,bytes sent,send ms,collections,now,callback began,last
 	// callback ended,last collection told at,heap peak before it,heap after it|long
@@ -227,7 +240,9 @@ func _init() -> void:
 		return
 	# `?nogl` in the page's address leaves the calls unwrapped, to measure what the
 	# watch costs on a phone (audit UI-106); the freezes' log then tells less.
-	if JavaScriptBridge.eval("window.location.search.indexOf('nogl') >= 0", true) == true:
+	# The page answers a JS boolean as the number 0 or 1, and `0 == true` was a runtime error that
+	# ended this before the script went in: the watch was off in every browser (2026-12-04).
+	if str(JavaScriptBridge.eval("window.location.search.indexOf('nogl') >= 0 ? 'off' : 'on'", true)) == "off":
 		return
 	JavaScriptBridge.eval(SCRIPT, true)
 	_js = JavaScriptBridge.get_interface("survivium_gl")

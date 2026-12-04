@@ -73,8 +73,13 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (without fire, fire without a shadow, and fire with a shadow — by the setting of fire shadows, with the
   layers that cast a shadow; everything under the sun with a shadow by the setting; the sun in the game does
   not go out — at night its brightness is 0, but the shaders are the same). All this is behind the loading
-  screen (`step`, a combination per frame, each frame marked «warm-up» in the freeze log: in the browser the
-  first combination builds ~120 programs and the next three ~11, 9 and 4, checked 2026-11-15); behind the menu the world is not drawn, so nothing is left for the
+  screen (`step`, each frame marked «warm-up» in the freeze log: in the browser the first combination builds
+  ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are shown a few
+  more a frame (1, twice as many after a frame under `QUICK_MS`, back to 1 after a slower one): all at once the
+  first combination was one frame of 24 s in a phone's browser (2026-12-04) with the loading strip standing.
+  The frames over `SLOW_MS` are logged with their kinds and what WebGL built (GlWatch's `totals`), and
+  `ShaderWarmup.summary` («Analytics» → «System», after «Loading») and the kept start line tell the warm-up's
+  time and programs; behind the menu the world is not drawn, so nothing is left for the
   first frames of the game. In the game (`update`, `main.shaders`) only what the settings asked for (the sun's
   shadow, fire shadows), one kind at a time once per `PACE`. A new kind of fire or a material that appears
   later is added there (the HUD is hidden by the menu at that time, so the interface's elements are on the

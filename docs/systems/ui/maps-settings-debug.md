@@ -43,7 +43,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   else nothing.
 - Debugging: `perf_panel.gd` (F3; the graph button in the top row only with the setting «Interface» →
   «Statistics button», hidden by default, decision 186, `Hud.show_stats_button`; the panel is opened by F3 and
-  by «Testing» → «Debug» → «Statistics»), `freeze_log.gd` and `gl_watch.gd` (`GlWatch.software()` — the
+  by «Testing» → «Debug» → «Statistics»), `freeze_log.gd` and `gl_watch.gd` (in the browser only: it wraps WebGL's calls; the page answers a JS
+  boolean to `JavaScriptBridge.eval` as 0/1, so ask for a string; `GlWatch.software()` — the
   browser draws without a video card: a fresh WebGL2 context with `failIfMajorPerformanceCaveat` is refused or
   the renderer is software — SwiftShader, WARP, llvmpipe; then under the buttons of the menu's first page — how
   to switch on graphics acceleration, decision 186, and in «Analytics» → «System» — the line `Browser: … draws with`;
