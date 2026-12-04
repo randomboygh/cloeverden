@@ -52,6 +52,11 @@ func step(at: Vector3, delta: float, jump: bool) -> Vector3:
 func _step(at: Vector3, delta: float, jump: bool) -> Vector3:
 	var p := at / CELL
 	_from = p
+	# Snowdrifts while the snow lies deep enough to show them: those round the body are
+	# made a piece a frame (Drifts.prepare).
+	drift_size = Drifts.size_for(clock.snow) if clock != null else 0.0
+	if drift_size > 0.0:
+		Drifts.prepare(world, p)
 	# The trunks it may meet in the step: those within TRUNK_STEP of where it begins.
 	_trunks.clear()
 	_pieces_age += 1

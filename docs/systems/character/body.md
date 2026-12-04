@@ -55,6 +55,22 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   in `steps.gd`); `afloat` — whether it holds; `flow` — a river's current (`Currents`, `Character.flow`)
   carries the vessel and the body in water by the share `SWIM_DEPTH` of itself that is in it. Where the body
   stands is held by the owner: on the client the player's node passes its place into `body.step` every frame.
+- Snowdrifts are ground (2026-12-04, the user's pick Б): while the snow shows them (`drift_size` =
+  `Drifts.size_for(clock.snow)`, as the terrain shader's `drift_size`) the body stands and walks on them, `_drift` in
+  `_collides` and `_ground_top`: a drift holds the feet from its foot up to its top, so a body walks up over a mound
+  (a step up of a little each frame) and lands on it, and one above it or in a cave under it is not in it.
+  `src/shared/world/drifts.gd` places the drifts (moved from the client, which draws the same mounds snapped to the
+  pixel grid) and keeps in `WorldData.drift_state` the mounds of the chunks near a body and a grid of their tops
+  (`SAMPLES` 2 a cell; a sample keeps a mound's foot, its height at full size and its share of the way to the rim, so
+  `top_at` shrinks it as the shader does: height × size, none past the share `size` of its base). The body's step
+  calls `Drifts.prepare`, which makes one piece a `PREPARE_GAP` (a band of a chunk's mounds or a band of
+  `GRID_BANDS` of a grid, nearest first: the 3 by 3 grids round the body, each from the mounds of the 3 by 3 round it; a chunk's mounds only with
+  the chunks round it made and final, so the server and the client place the same). An edit marks the mounds within
+  `WorldData.DRIFT_REACH` stale (`_drifts_stale`), the old ones serving until the new ones are made; a forgotten
+  chunk takes its own along; at most `GRIDS_MOST` grids are kept. The bands of a chunk's mounds are built once
+  for the bodies and the drawing (`shared_band`: the client's `Drifts.build_band` of a whole chunk takes them from
+  the world). Measure (PC, 2026-12-04): a band of mounds up to 1.3 ms (what the drawing paid before), a band of a
+  grid up to 0.45 ms, a step of the body no dearer within the noise (`body_test._test_drifts`).
 - `src/server/player.gd` (inherits the shared one) — a player's character on the server, the one over whom
   the rules go: the body and hands are as the client sent them by the event `input`; over a socket the sent
   place is checked by the server's body (3А, [network.md](../network.md)).

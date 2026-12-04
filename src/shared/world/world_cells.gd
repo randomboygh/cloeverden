@@ -219,6 +219,14 @@ const BUSH_MAPS := ["bushes", "bush_picked", "bush_twigs"]
 ## the trunk.
 const TREE_MAPS := ["tree_twigs", "tree_seeds", "tree_fruits", "tree_pieces"]
 
+## What the bodies stand on of the snowdrifts (src/shared/world/drifts.gd): empty until a
+## body first needs it. An edit marks the mounds of the chunks it may change stale
+## (_drifts_stale); a chunk forgotten takes its mounds and grid along.
+var drift_state := {}
+## How far an edit may change the drifts round it, in columns (a mound looks this far
+## round its middle for level ground).
+const DRIFT_REACH := 12
+
 ## While the generator writes cells, edits are not tracked: it works out the shapes
 ## of each chunk itself once the chunks around are final (see WorldGen).
 var track_edits := true
@@ -358,6 +366,9 @@ func remove_chunk(key: Vector2i) -> void:
 	timed.erase(key)
 	turf.erase(key)
 	fields.erase(key)
+	if not drift_state.is_empty():
+		for part in ["mounds", "bands", "grids", "grid_parts", "stale", "grid_stale", "used"]:
+			drift_state[part].erase(key)
 	unsaved.erase(key)
 
 
@@ -664,11 +675,26 @@ func _touch(c: Chunk, x: int, z: int) -> void:
 		return
 	c.edited = true
 	unsaved[c.key] = true
+	if not drift_state.is_empty():
+		_drifts_stale(x, z)
 	var d := _dirty
 	if d[0] >= d[2]:
 		_dirty = PackedInt32Array([x - 2, z - 2, x + 3, z + 3])
 	else:
 		_dirty = PackedInt32Array([mini(d[0], x - 2), mini(d[1], z - 2), maxi(d[2], x + 3), maxi(d[3], z + 3)])
+
+
+## Marks stale the drifts' mounds of the chunks an edit at column (x, z) may change (see
+## drift_state), dropping the bands built of them so far: they are made again, the old
+## ones serving till then.
+func _drifts_stale(x: int, z: int) -> void:
+	var stale: Dictionary = drift_state.stale
+	for cz in range((z - DRIFT_REACH) >> SHIFT, ((z + DRIFT_REACH) >> SHIFT) + 1):
+		for cx in range((x - DRIFT_REACH) >> SHIFT, ((x + DRIFT_REACH) >> SHIFT) + 1):
+			var key := Vector2i(cx, cz)
+			drift_state.bands.erase(key)
+			if drift_state.mounds.has(key):
+				stale[key] = true
 
 
 # --- What stands and lies on the cells -------------------------------------------
@@ -679,6 +705,8 @@ func add_tree(x: int, z: int, species: int) -> void:
 	var at := Vector2i(x, z)
 	trees[at] = species
 	tree_pieces.erase(at)
+	if track_edits and not drift_state.is_empty():
+		_drifts_stale(x, z)
 	var key := Vector2i(x >> SHIFT, z >> SHIFT)
 	if not tree_chunks.has(key):
 		tree_chunks[key] = {}
@@ -1014,6 +1042,8 @@ static func ice_hash(x: int, z: int) -> float:
 func note_edit(x: int, z: int) -> void:
 	if not track_edits:
 		return
+	if not drift_state.is_empty():
+		_drifts_stale(x, z)
 	var c := chunk_at(x, z)
 	if c != null:
 		c.edited = true

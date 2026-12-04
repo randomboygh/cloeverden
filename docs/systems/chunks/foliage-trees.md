@@ -258,8 +258,10 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above). The fog marks 4
   in the stencil, as the wood does, so the wood's outline (drawn after everything opaque, over the fog's plane) is not
   drawn over it: the trees' contours showed through it (the user, 2026-12-04).
-- `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts (on `LAYER_GROUND`, so a
-  fire's real shadow lights them as the ground; their height by the snow, `drift_size` in common.gdshaderinc), built with a chunk's
+- `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts drawn (on `LAYER_GROUND`, so a
+  fire's real shadow lights them as the ground; their height by the snow, `drift_size` in common.gdshaderinc; where they
+  lie is `src/shared/world/drifts.gd`'s, which the bodies stand on too, `docs/systems/character/body.md`; this one makes
+  the mound's mesh and snaps the mounds to the pixel grid), built with a chunk's
   plants a band of rows a part (`Foliage.finish_part` 1..`Drifts.BANDS`, `build_band`) only while snow lies or falls
   (`ChunkStreamer.drifts_on`); a chunk built without them (`_no_drifts`) gets them when snow comes, a band a paint
   (the paint queue's item 4, `_paint_drifts`, REND-101): mounds on open level ground; banks along the open foot of a full block a level or

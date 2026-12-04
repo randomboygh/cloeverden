@@ -21,6 +21,7 @@ const Biomes := preload("res://src/shared/content/biomes.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const Drifts := preload("res://src/shared/world/drifts.gd")
 const CELL := 0.5
 ## How far around the player (in cells) the shore, water and lone tree searches look:
 ## the world has no edge, only the chunks generated around.
@@ -301,6 +302,35 @@ func pick_fiber(w, at: Vector3i) -> void:
 			if main.actions.can_mow(c):
 				var one: Array[Vector3i] = [c]
 				main.actions.mow(main.host.player, one)
+
+
+## The middle of the highest snowdrift on open ground (a mound, not a bank or a collar) in
+## the 5 by 5 chunks round `at` (world units), in cells, its y the ground's level; `at` in
+## cells when there is none.
+func big_drift(w, at: Vector3) -> Vector3:
+	var c := Vector2i(floori(at.x / CELL) >> 4, floori(at.z / CELL) >> 4)
+	var best := at / CELL
+	var high := 0.0
+	for cz in range(c.y - 2, c.y + 3):
+		for cx in range(c.x - 2, c.x + 3):
+			var buf: PackedFloat32Array = Drifts.build(w, cx * 16, cz * 16)[1]
+			for i in range(0, buf.size(), 12):
+				var lean := absf(buf[i + 1]) + absf(buf[i + 9])
+				var mid := Vector3i(Vector3(buf[i + 3], buf[i + 7], buf[i + 11]) / CELL)
+				if lean > 0.0 and buf[i + 5] > high and _open_south(w, mid):
+					high = buf[i + 5]
+					best = Vector3(buf[i + 3], buf[i + 7], buf[i + 11]) / CELL
+	return best
+
+
+## Whether nothing stands higher than column `c` for 10 cells south of it and 6 each
+## way west and east (the camera looks north: the player is seen, not hidden).
+func _open_south(w, c: Vector3i) -> bool:
+	for dz in range(0, 11):
+		for dx in range(-6, 7):
+			if w.surface_y(c.x + dx, c.z + dz) > c.y:
+				return false
+	return true
 
 
 ## Standing spot at the nearest place of a kind (see WorldGen.find_place):

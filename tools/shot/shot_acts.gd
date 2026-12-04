@@ -32,6 +32,23 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			if not keys_only:
 				root.get_texture().get_image().save_png(out_dir.path_join("%s-s%02d.png" % [shot_name, i + 1]))
 		main.player.body.move_input = Vector2.ZERO
+	if shot.has("drift_walk"):
+		# West of the highest snowdrift near, then over it east at the game's pace, a
+		# picture each frame (<name>-d01.png and on): the body walks on the drifts
+		# (Body._drift; the grids round it are made in the frames waited first).
+		var mid: Vector3 = places.big_drift(main.world, main.player.position)
+		main.player.position = (mid + Vector3(-float(shot.get("drift_from", 4.0)), 0.5, 0.0)) * CELL
+		main.chunks.build_around()
+		for i in 90:
+			await process_frame
+		for i in int(shot.drift_walk):
+			main.player.body.move_input = Vector2(1.0, 0.0)
+			main.player.step(1.0 / 30.0, false)
+			await process_frame
+			print("drift walk %d: feet %.2f over the ground's level %d" % [i + 1, main.player.position.y / CELL - mid.y, mid.y])
+			if not keys_only:
+				root.get_texture().get_image().save_png(out_dir.path_join("%s-d%02d.png" % [shot_name, i + 1]))
+		main.player.body.move_input = Vector2.ZERO
 	if shot.has("tread"):
 		# A walk where the player stands, in legs [x east, y south, frames], leaving
 		# footprints and trodden grass (tracks.gd, trample.gd), at the game's pace
