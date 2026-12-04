@@ -24,6 +24,9 @@ const Growth := preload("res://src/shared/world/growth.gd")
 
 const CELL := WorldData.CELL
 const MAX_SHADOWS := 512
+## How high over the ground the wedges lie over the snowdrifts, in depth (world units, while they stand: `lift` in
+## fire_shadow.gdshader): over a trunk's collar and a low mound.
+const DRIFT_OVER := 0.6
 ## Trunks remembered before the memory is cleared.
 const MAX_TRUNKS := 4096
 ## Fires within this many world units of the player (and their light's range) throw
@@ -150,6 +153,7 @@ func _ready() -> void:
 	visible = false
 	var mat := ShaderMaterial.new()
 	mat.shader = FireShadowShader
+	mat.next_pass = over_low()
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Unshaded, so on the layer the fires' lights leave out (PixelView.unlit ran when this
@@ -173,6 +177,25 @@ func _ready() -> void:
 		game.placed.added.connect(_on_placed)
 		game.placed.removed.connect(_on_placed)
 		game.placed.opened.connect(_on_placed)
+
+
+## The pass of the wedges over what is drawn low (stencil 2: the snowdrifts, the grass, the low things), as high
+## over the ground in depth as the drifts stand (DRIFT_OVER): the first pass, on the ground, leaves them out.
+static func over_low() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = FireShadowShader.code.replace("stencil_mode read, compare_not_equal, 2;",
+		"stencil_mode read, compare_equal, 2;")
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("lift", DRIFT_OVER)
+	return mat
+
+
+## Sets a parameter of the wedges' shader in both its passes (over_low).
+func _set_param(param: String, value: Variant) -> void:
+	var mat: ShaderMaterial = material_override
+	mat.set_shader_parameter(param, value)
+	(mat.next_pass as ShaderMaterial).set_shader_parameter(param, value)
 
 
 ## A unit quad on the ground: x across from -0.5 to 0.5, z along from 0 to 1.
@@ -202,7 +225,7 @@ func _process(_delta: float) -> void:
 	if shadows:
 		var moon := clampf(game.sky.sky_light / 0.45, 0.0, 1.0)
 		var night := lerpf(NIGHT_LIGHT.x, NIGHT_LIGHT.y, moon)
-		material_override.set_shader_parameter("night", night)
+		_set_param("night", night)
 		_update_maps(lights)
 		n = _fire_trunks(lights)
 		_wedges = []
@@ -309,10 +332,9 @@ func _show_lights(lights: Array) -> void:
 					Rect2i(0, 0, MAP, MAP_ROWS_TALL), Vector2i(i * MAP, 0))
 		_atlas_texture.update(_atlas)
 		game.perf.mark("shadows")
-	var mat: ShaderMaterial = material_override
-	mat.set_shader_parameter("lights", at)
-	mat.set_shader_parameter("strengths", strengths)
-	mat.set_shader_parameter("light_count", count)
+	_set_param("lights", at)
+	_set_param("strengths", strengths)
+	_set_param("light_count", count)
 
 
 ## Tells the shaders where the lights nearest to the player stand and how they glow in
