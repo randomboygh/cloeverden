@@ -9,13 +9,16 @@ extends RefCounted
 ## the GUI): a touch's release or drag whose control left the tree is marked handled, so
 ## the GUI skips it (it would do nothing with it anyway).
 
+## The index the mouse is kept under (no finger has it).
+const MOUSE_INDEX := -2
+
 ## The control under each finger when it went down: touch index → its instance id.
 var _held := {}
 
 
 ## Call from Main._input with every event; `vp` is the main viewport.
 func input(event: InputEvent, vp: Viewport) -> void:
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouseButton:
 		if held(event, vp.gui_get_hovered_control()):
 			vp.set_input_as_handled()
 
@@ -24,6 +27,20 @@ func input(event: InputEvent, vp: Viewport) -> void:
 ## pointer now (taken as the finger's at a press: the emulated click came first).
 func held(event: InputEvent, over: Control) -> bool:
 	var touch := event as InputEventScreenTouch
+	var click := event as InputEventMouseButton
+	if click != null:
+		# The mouse (a real one, or the click made of a touch) is finger MOUSE_INDEX.
+		if click.pressed:
+			if over != null:
+				_held[MOUSE_INDEX] = over.get_instance_id()
+			else:
+				_held.erase(MOUSE_INDEX)
+			return false
+		if not _held.has(MOUSE_INDEX):
+			return false
+		var m := instance_from_id(_held[MOUSE_INDEX]) as Node
+		_held.erase(MOUSE_INDEX)
+		return m != null and not m.is_inside_tree()
 	if touch != null and touch.pressed:
 		if over != null:
 			_held[touch.index] = over.get_instance_id()
