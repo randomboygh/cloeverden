@@ -100,12 +100,6 @@ varying float clouds;
 // How much brighter a torch or a fire lights this than sea_bright left its colour (sea_undo).
 varying vec3 lamp_gain;
 
-// How big the snowdrifts are: full in deep snow, sinking and shrinking to nothing as
-// the snow cover thins, so they melt away in spring instead of vanishing at once.
-float drift_size() {
-	return clamp((snow_amount - 0.3) / 0.5, 0.0, 1.0);
-}
-
 bool is_drift(float packed_tile, vec2 uv) {
 	return int(round(packed_tile)) % 64 == NO_MATERIAL && uv.x > 2.5;
 }

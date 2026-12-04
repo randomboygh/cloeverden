@@ -274,6 +274,11 @@ const float DEPTH_TIE = 0.04;
 // draw (p3d_sapling.py: their shadows on the ground only).
 const float SINK = 0.1;
 const float SINK_SHARE = 0.75;
+// How high over the foot the casters stay while snowdrifts lie (world units, x drift_size): over a trunk's collar of
+// snow (Drifts._trunks: up to 0.28 high) and a low mound's top, so a tree's shadow falls on them, not under.
+const float DRIFT_KEEP = 0.4;
+// How much thinner the shadow's wood is than the drawn wood (px each side, at most half its radius; CASTER).
+const float SHADE_THIN = 1.0;
 // How far over a fire's or a torch's light its casters reach (world units, CASTER): the parts higher up are laid at
 // this height (see the sinking in vertex()).
 const float OMNI_ROOF = 0.02;
@@ -594,6 +599,13 @@ void vertex() {
 	}
 #endif
 #else
+#ifdef CASTER
+	if (k == KIND_TUBE && !ribbon) {
+		// The shadow's wood thinner by SHADE_THIN (at most half its radius): the map's filter spreads a shadow's edge
+		// about a texel each way (a phone's 1024 map: a pixel), so a thin trunk's shadow came out half again as wide.
+		p -= normalize(NORMAL) * (min(cu.y * own * 0.5, SHADE_THIN) / TEXELS);
+	}
+#endif
 	if ((k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH || k == KIND_PALM) && !mine) {
 		// The wind: a card moves whole, by whole pixels (as the pictures' sway_texel did); a palm's leaf too, as high as
 		// its crown (CUSTOM1.x), its own random by its words.
@@ -938,8 +950,11 @@ void vertex() {
 		// it seen side on.
 		t = max(t, k == KIND_TUBE && mod(floor(bits / 16.0), 2.0) > 0.5 ? (2.0 * cu.y * own + 1.0) / TEXELS : SINK);
 	}
-	float low = max(at.y - foot.y, 0.0) / max(lw.y, 0.05);
-	t = sap_leaf ? SINK_SHARE * low : min(t, SINK_SHARE * low);
+	// Never under the snowdrifts (DRIFT_KEEP over the foot while they lie, drift_size): sunk lower, the trunk's and the
+	// low boughs' shadow went under the collar of snow round the foot, the collar lit over it.
+	float over = max(at.y - foot.y, 0.0);
+	float low = min(SINK_SHARE * over, max(over - DRIFT_KEEP * drift_size(), 0.0)) / max(lw.y, 0.05);
+	t = sap_leaf ? low : min(t, low);
 	at -= lw * (omni ? 0.0 : t);
 	if (omni) {
 		// What stands higher than the fire or the torch throws its shadow up, onto nothing: laid flat at the light's
