@@ -17,7 +17,11 @@ extends Node
 ##   below), so the keyboard stays up under a finger on a button or on another field, and the
 ##   window does not move under the finger; once the phone puts the keyboard away (`up`
 ##   false) a touch gives the canvas the focus as the engine does, and the next tap on a field
-##   opens the keyboard again.
+##   opens the keyboard again;
+## - on the web, the phone putting the keyboard away (its back key, the keyboard's own arrow)
+##   lets the field go, so a tap on that same field opens the keyboard again: kept, the
+##   field asked for the keyboard only a frame after the finger lifted, outside the touch's
+##   handler, where a phone's browser may open none (tools/web_patch.py, 2026-12-04).
 ## This node, a child of the field, watches the page's count of tab switches while the field
 ## has the keys, and the touches.
 
@@ -63,6 +67,8 @@ static var _tabs = null
 
 var _field: LineEdit
 var _seen := 0
+## The keyboard was seen up while the field had the keys.
+var _was_up := false
 var _in := 0.0
 ## The touch began off the field while it had the keys: it lets it go as it lifts.
 var _armed := false
@@ -105,6 +111,7 @@ func _watch(on: bool) -> void:
 	if on and _tabs != null:
 		_seen = int(_tabs.gen)
 		_in = EVERY
+		_was_up = false
 
 
 func _process(delta: float) -> void:
@@ -117,6 +124,12 @@ func _process(delta: float) -> void:
 		_seen = gen
 		_field.release_focus()
 		DisplayServer.virtual_keyboard_hide()
+		return
+	var up := bool(_tabs.up)
+	if _was_up and not up:
+		_field.release_focus()
+		DisplayServer.virtual_keyboard_hide()
+	_was_up = up
 
 
 ## A touch that began off the field lets it go as the finger lifts, once the interface has

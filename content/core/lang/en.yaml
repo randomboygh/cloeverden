@@ -2527,6 +2527,7 @@
 "[benchmark_building]": "Building the world round the player: %d left"
 "[benchmark_note]": "For about ten minutes the game goes through places, times of day, weather, graphics settings and parts of the picture by itself and times the frames of each, then shows where they drop. Don't touch the screen; a tap on the line at the top stops it. Everything is put back afterwards."
 "[copied]": "Copied"
+"[copy_tap_again]": "Tap again to copy"
 "[teleport_to_a_marker]": "Teleport to a marker"
 "[go]": "Go"
 "[teleport_to_coordinates]": "Teleport to the typed coordinates"
