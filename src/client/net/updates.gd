@@ -154,6 +154,8 @@ func _ready() -> void:
 	await get_tree().create_timer(WAIT).timeout
 	var req := HTTPRequest.new()
 	req.timeout = TIMEOUT
+	# The browser already unpacks a gzip answer; the engine unpacking it again fails (stream_peer_gzip error in the log).
+	req.accept_gzip = false
 	add_child(req)
 	req.request_completed.connect(_on_answer.bind(req))
 	# The time in the address: past any cache between here and Pages.

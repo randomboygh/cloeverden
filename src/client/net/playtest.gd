@@ -48,6 +48,8 @@ static func address_of(link: String) -> String:
 static func _fetch(host: Node, url: String, then: Callable) -> void:
 	var req := HTTPRequest.new()
 	req.timeout = 15.0
+	# The browser already unpacks a gzip answer; the engine unpacking it again fails.
+	req.accept_gzip = false
 	host.add_child(req)
 	req.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 		req.queue_free()

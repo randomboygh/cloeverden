@@ -858,6 +858,17 @@ func _test_touch_guard() -> void:
 	guard.held(t, b)
 	b.free()
 	_check(not guard.held(d, null) and not guard.held(up, null), "a touch on a control freed is the GUI's")
+	var m := InputEventMouseButton.new()
+	m.pressed = true
+	var b2 := Button.new()
+	box.add_child(b2)
+	var m_pressed := guard.held(m, b2)
+	box.remove_child(b2)
+	var m_up := m.duplicate() as InputEventMouseButton
+	m_up.pressed = false
+	_check(not m_pressed and guard.held(m_up, null) and not guard.held(m_up, null),
+		"a click on a control removed under the mouse is kept from the GUI till it is up")
+	b2.free()
 	box.free()
 
 
