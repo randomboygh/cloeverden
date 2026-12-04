@@ -4,7 +4,8 @@ The problems found by the weekly audits that are not fixed yet, the most urgent 
 adds the new ones, checks the old ones again, closes those fixed and changes a priority when there is
 a reason; the history of each status stays in the weekly reports ([INDEX.md](INDEX.md)).
 
-Last checked: 2026-11-28 ([WEEKLY_AUDIT_2026-11-28.md](WEEKLY_AUDIT_2026-11-28.md)), at commit `e78f09f` (#958);
+Last checked: 2026-12-04 ([WEEKLY_AUDIT_2026-12-04.md](WEEKLY_AUDIT_2026-12-04.md)), at commit `c8933da` (#1125);
+before it 2026-11-28 ([WEEKLY_AUDIT_2026-11-28.md](WEEKLY_AUDIT_2026-11-28.md)), at commit `e78f09f` (#958);
 before it 2026-11-14 ([WEEKLY_AUDIT_2026-11-14.md](WEEKLY_AUDIT_2026-11-14.md)), at commit `b35d371` with that audit's fixes in the working tree. The fixes went into `main` on top of `e395528`: of the
 four pull requests merged in between (#577–#580), #579 and #578 reach WA-031 and WA-043, noted there.
 Closed since: WA-031 (#579, both main runs after it green), WA-040, WA-041, WA-042, WA-043, WA-045 (#583),
@@ -31,10 +32,13 @@ Closed 2026-12-03: WA-032, WA-034 (#1104: the frames after a jump lost their unb
 view refit and animal settling; the idle frame its per-frame roof ray of the trembling air, weather material sets and fall
 check), WA-061 (explained: the "browser" frames come from `progress_test`'s own searches between frames, e.g. `_fish`'s
 400×400 `gen.lay_out`, not from the game).
+Closed 2026-12-04: WA-068 (fixed in main between #958 and #1077: `ActionsTame.trap_biome` asks the generator's `WorldGen.biome_of` and
+remembers the biome by cell; `wildlife_test.gd` `_test_forgotten_trap` covers a trap whose chunk is forgotten; the audit clone's
+history starts at #1077, so the exact PR is not named).
 
 | Critical | High | Medium | Low | All |
 |---|---|---|---|---|
-| 0 | 0 | 1 | 5 | 6 |
+| 0 | 0 | 0 | 5 | 5 |
 
 Statuses: «needs plan» — the fix touches what the rules say to plan first (architecture, protocol,
 saves, data formats, balance formulas); «user decision» — a choice of the owner's; «owner action» —
@@ -56,7 +60,7 @@ recommendations.
 
 - **Description:** `server_test` still leaks a little at exit (`run_tests` no longer does).
 - **Cause:** Found 2026-11-16: `RemoteGen` held itself in `saved` (a reference cycle: fixed, `_kept()`), and the camera test's player node was never freed (fixed). Left in `server_test`: two suspended `await`s (`GDScriptFunctionState`) of requests still waiting when the server stops, one CanvasItem RID, and the engine's «Thread exited with errno: 10» line from a process check.
-- **Confirmation:** Run: `godot --headless --verbose --script res://tests/server_test.gd` lists them at the end.
+- **Confirmation:** Run: `godot --headless --verbose --script res://tests/server_test.gd` lists them at the end. Seen again 2026-12-04 without `--verbose`: «1 RID of type CanvasItem was leaked», «ObjectDB instances leaked at exit».
 - **Files and systems:** `tests/server_test.gd`
 - **Consequences:** Noise at exit; a real leak would hide among the three lines.
 - **Recommended fix:** Resolve or drop the pending requests before the server stops, free the UI node of the main scene the test builds.
@@ -64,13 +68,13 @@ recommendations.
 
 ### WA-053 · Low · Content
 
-- **Description:** The validator warns of a dead end and twins.
-- **Cause:** `core:rot` is only what food spoils into; blueberry and currant have the same food and bush rules.
-- **Confirmation:** Run: `tools/validate.gd`, 2 warnings.
-- **Files and systems:** `content/core`, `content/plants`
+- **Description:** The validator warns of a dead end and two pairs of twins.
+- **Cause:** `core:rot` is only what food spoils into; `tools:bracelet` and `tools:copper_ring` do and need the same; `plants:thyme_tea` and `plants:mint_tea` (new with #1108) do and need the same. (The blueberry and currant twins of 2026-11-14 no longer warn.)
+- **Confirmation:** Run 2026-12-04: `tools/validate.gd`, 3 warnings (`logs/validate.log` of `run_all.sh`).
+- **Files and systems:** `content/core`, `content/tools`, `content/plants`
 - **Consequences:** Harmless now.
-- **Recommended fix:** A design choice: a use for rot (compost), different berries.
-- **Status:** Open: user decision; first found 2026-11-14 (new); due backlog.
+- **Recommended fix:** A design choice: a use for rot (compost), different rings, a different effect for each tea.
+- **Status:** Open: user decision; first found 2026-11-14 (new); changed 2026-12-04; due backlog.
 
 ### WA-066 · Low · Various
 
@@ -91,13 +95,3 @@ recommendations.
 - **Consequences:** An error line on the phone's console; harmless so far.
 - **Recommended fix:** Find which call meets a node outside the tree and guard it.
 - **Status:** Open: backlog; first found 2026-11-14 (new); due backlog.
-
-### WA-068 · Medium · Game rules
-
-- **Description:** A baited trap far from every player catches nothing once its chunk has been forgotten.
-- **Cause:** `ActionsTame.far_catch_chance` (#955) reads the trap's biome with `world.biome_at`, which gives `NO_BIOME` for a chunk that is not loaded, and then returns 0. The server forgets the chunks the players have not changed beyond `Session.drop()` (the zone plus 4 chunks, 144 cells or more; `Session.forget_far`, `WorldGen.forget`), and a placed trap does not mark its chunk edited (only a cell change does, `WorldData._touch`). `SPAWN_REACH` is 80 cells, so the trap works only between 80 cells and the forgetting distance.
-- **Confirmation:** Read in the code, not run (no Godot in the audit container): `actions_tame.gd` `far_catch_chance`, `world_cells.gd` `biome_at`, `session.gd` `forget_far`. The unit test `_test_far_trap` uses a loaded world, so it cannot see this.
-- **Files and systems:** `src/shared/game/actions_tame.gd`, `src/shared/game/session.gd`, `tests/unit/wildlife_test.gd`
-- **Consequences:** The feature's purpose (a trap left far away has a rabbit on return) fails for most far traps; nothing is lost or broken, the trap simply stays empty.
-- **Recommended fix:** Ask the generator's biome for the trap's cell (`WorldGen.biome_of`) instead of the loaded chunk, and add a test with the trap's chunk forgotten.
-- **Status:** Open: backlog (small, to be done with the trap thread); first found 2026-11-28 (new); due 2026-12-05.
