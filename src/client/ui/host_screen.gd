@@ -348,7 +348,9 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	page.add_child(_strip("sun_cloud", "[world_n3]"))
 	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
 	_pick(page, rows, "[season_length]", "season_days", SEASON_DAYS, _days)
-	_check(page, "[real_weather_outside]", "real_weather", "[the_weather_in_the_world]")
+	_check(page, "[real_time]", "real_time", "")
+	_check(page, "[real_season]", "real_season", "")
+	_check(page, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
 	_check(page, "[animals_attack]", "animal_attacks", "[predators_guard_their_ground_and]")
 	_check(page, "[tool_wear]", "tool_wear", "[tools_wear_out_from_work]")
 	page.add_child(_strip("shield", "[fights]"))
@@ -451,7 +453,7 @@ func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> v
 ## the world, the name, the password and the tunnel stay.
 func _defaults() -> void:
 	var d: Dictionary = game.LocalHost.server_settings(false)
-	for k in ["max_players", "autosave", "day_minutes", "season_days", "real_weather"]:
+	for k in ["max_players", "autosave", "day_minutes", "season_days", "real_time", "real_season", "real_weather"]:
 		_set[k] = d[k]
 	_set.rules = d.rules
 	if not running():
@@ -578,7 +580,8 @@ func settings() -> Dictionary:
 	var out := {"title": _title.text.strip_edges(), "port": port, "max_players": int(_set.max_players),
 		"password": _password.text, "tunnel": _tunnel.button_pressed, "real_weather": bool(_set.real_weather),
 		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes),
-		"season_days": float(_set.season_days), "rules": _rules_shown(),
+		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
+		"real_season": bool(_set.real_season), "rules": _rules_shown(),
 		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"}
 	if _worlds.is_empty():
 		out.world = ""

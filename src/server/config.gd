@@ -5,7 +5,7 @@ extends RefCounted
 ## the command line over it: `godot --headless -- --server [--config <file>] [--port N]
 ## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>]
 ## [--autosave <seconds>] [--no-save] [--pvp off|land|all] [--tunnel [--cloudflared <file>]]
-## [--real-weather] [--day-minutes N] [--season-days N] [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
+## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
 ## world is a folder of the game's own saves (WorldStore.root: a name under it, or a
 ## path), or the world of `seed_value` and `settings` (a new one when it has no save).
 
@@ -55,6 +55,10 @@ var day_minutes := 40.0
 var season_days := 14.0
 ## The weather is the real one where the server is (RealWeather).
 var real_weather := false
+## The time of day and the season follow the server's clock and calendar (Clock.real_time,
+## Clock.real_season).
+var real_time := false
+var real_season := false
 ## A playtest server (.github/workflows/playtest.yml, PlaytestHost): every player may
 ## use «/test» (bots, an hour more, stop), it ends after `minutes` (0 never), and starts
 ## `bots` bots, their logs in `bot_logs` ("" for user://). Only from the command line.
@@ -91,6 +95,8 @@ func read(path := "") -> void:
 	tunnel = bool(cfg.get_value("server", "tunnel", tunnel))
 	cloudflared = str(cfg.get_value("server", "cloudflared", cloudflared))
 	real_weather = bool(cfg.get_value("server", "real_weather", real_weather))
+	real_time = bool(cfg.get_value("server", "real_time", real_time))
+	real_season = bool(cfg.get_value("server", "real_season", real_season))
 	day_minutes = _day(float(cfg.get_value("server", "day_minutes", day_minutes)))
 	season_days = _season(float(cfg.get_value("server", "season_days", season_days)))
 	world = str(cfg.get_value("world", "folder", world))
@@ -119,6 +125,8 @@ func write(path := "") -> bool:
 	cfg.set_value("server", "tunnel", tunnel)
 	cfg.set_value("server", "cloudflared", cloudflared)
 	cfg.set_value("server", "real_weather", real_weather)
+	cfg.set_value("server", "real_time", real_time)
+	cfg.set_value("server", "real_season", real_season)
 	cfg.set_value("server", "day_minutes", day_minutes)
 	cfg.set_value("server", "season_days", season_days)
 	cfg.set_value("world", "folder", world)
@@ -179,6 +187,14 @@ func take_args(args: PackedStringArray) -> void:
 				real_weather = true
 			"--no-real-weather":
 				real_weather = false
+			"--real-time":
+				real_time = true
+			"--no-real-time":
+				real_time = false
+			"--real-season":
+				real_season = true
+			"--no-real-season":
+				real_season = false
 			"--day-minutes":
 				day_minutes = _day(float(next))
 				j += 1

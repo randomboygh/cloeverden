@@ -91,6 +91,7 @@ static func server_settings(saved := true) -> Dictionary:
 static func settings_of(c) -> Dictionary:
 	return {"title": c.title, "port": c.port, "max_players": c.max_players, "password": c.password,
 		"autosave": c.autosave, "tunnel": c.tunnel, "real_weather": c.real_weather,
+		"real_time": c.real_time, "real_season": c.real_season,
 		"day_minutes": c.day_minutes, "season_days": c.season_days, "rules": Rules.of(c.rules).to_dict()}
 
 

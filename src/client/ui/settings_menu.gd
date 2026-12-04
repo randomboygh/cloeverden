@@ -735,13 +735,14 @@ func _game_rows() -> Array:
 		["[season_length]", Settings.SEASON_DAYS.map(func(d: float) -> String: return Lang.f("[n_days]", [str(roundi(d))])),
 			func() -> int: return s.values.season_days,
 			func(i: int) -> void: s.set_value("season_days", i), "", _solo_season],
-		["[time_of_day]", ["[in_game_time]", "[as_in_real_life]"],
+		# Switches, as on the server's window (the user's ask, 2026-12-04).
+		["[real_time]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.real_time),
 			func(i: int) -> void: s.set_value("real_time", i == 1), "", _solo],
-		["[season]", ["[in_game_season]", "[as_in_real_life]"],
+		["[real_season]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.real_season),
 			func(i: int) -> void: s.set_value("real_season", i == 1), "", _solo],
-		["[weather]", ["[in_game_weather]", "[as_in_real_life]"],
+		["[real_weather]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.real_weather),
 			func(i: int) -> void: s.set_value("real_weather", i == 1), "", _solo],
 	] + ([{"note": "[set_by_the_server]"}] if game.link.join_url != "" else []) + [

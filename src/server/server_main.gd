@@ -196,12 +196,18 @@ func apply_settings(values: Dictionary) -> void:
 		config.season_days = config._season(float(values.season_days))
 	if values.has("real_weather"):
 		config.real_weather = bool(values.real_weather)
+	if values.has("real_time"):
+		config.real_time = bool(values.real_time)
+	if values.has("real_season"):
+		config.real_season = bool(values.real_season)
 	if values.get("rules") is Dictionary:
 		config.rules.merge(values.rules, true)
 	if session != null:
 		session.rules.from_dict(config.rules)
 		session.clock.time_speed = config.day_speed()
 		session.clock.season_days = config.season_days
+		session.clock.real_time = config.real_time
+		session.clock.real_season = config.real_season
 	if saves != null:
 		saves.every = config.autosave
 	if config.real_weather and real_weather == null and session != null:
@@ -370,6 +376,8 @@ func _open_world() -> bool:
 	var clock := Clock.new()
 	clock.time_speed = config.day_speed()
 	clock.season_days = config.season_days
+	clock.real_time = config.real_time
+	clock.real_season = config.real_season
 	Session.read_clock(clock, meta if had_save else {})
 	var placed := Placed.new()
 	placed.read_footprints()
