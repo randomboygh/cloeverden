@@ -24,8 +24,7 @@ func run() -> void:
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
 	var life := _list(common, "PRINT_LIFE")
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
-	var levels := _list(common, "LIGHT_RING_LEVELS", "vec4")
-	_check(_same_list(levels, FireShadows.RING_LEVELS), "the fire light's ring levels: %s" % [levels])
+	_pair(common, "LIGHT_FALLOFF", FireShadows.FALLOFF, "the fire light's falloff")
 
 
 ## `const <type> NAME = <number>;` of shader `code`: the number, or NAN when it is not there.

@@ -59,10 +59,9 @@ const LAMP_ID := Vector3i(0, 2097152, 0)
 const NIGHT_LIGHT := Vector2(0.14, 0.6)
 ## Lights the shader knows of, the nearest to the player (`lights` in fire_shadow.gdshader).
 const MAX_LIGHTS := 8
-## The rings of a fire's light, as shares of its range, and how bright each is
-## (LIGHT_RING_EDGES and LIGHT_RING_LEVELS in common.gdshaderinc).
-const RING_EDGES := [0.2, 0.4, 0.6, 1.0]
-const RING_LEVELS := [1.0, 0.55, 0.3, 0.14]
+## How a fire's light falls off over its range: (1 - d) ^ FALLOFF (LIGHT_FALLOFF in
+## common.gdshaderinc).
+const FALLOFF := 1.7
 ## Columns across a light's map (MAP_SIZE in fire_shadow.gdshader): a fire's light
 ## reaches 16 cells from it, the torch's 10.
 const MAP := 32
@@ -801,12 +800,9 @@ func _blocked(l: Dictionary, p: Vector3) -> bool:
 
 # --- The animals and the player in the shadows ----------------------------------
 
-## How bright each light's ring is at `d`, a share of its range.
+## How bright a light is at `d`, a share of its range (the shaders' steps averaged).
 static func _ring(d: float) -> float:
-	for i in RING_EDGES.size():
-		if d < RING_EDGES[i]:
-			return RING_LEVELS[i]
-	return 0.0
+	return pow(clampf(1.0 - d, 0.0, 1.0), FALLOFF)
 
 
 ## How dark each sprite standing in a drawn shadow is drawn, by the sprite: what the

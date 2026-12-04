@@ -61,8 +61,10 @@ void fragment() {
 	if (above_cut(world_pos)) {
 		discard;
 	}
-	// The rings are dithered on the same texels as the light they take back (toon_light).
+	// The light is dithered on the same texels as the light it takes back (toon_light).
 	vec2 texel = floor(screen_plane(world_pos) * TEXELS);
+	float along = shape.x + UV.y * shape.y;
+	float d = sqrt(along * along + shape.z * shape.z);
 	// Narrow at the foot, the full width at the far end, the tip rounded off.
 	float half_width = mix(shape.w, 1.0, UV.y) * 0.5;
 	float side = abs(UV.x - 0.5);
@@ -79,13 +81,11 @@ void fragment() {
 	if (blocked(light, world_pos)) {
 		discard;
 	}
-	float along = shape.x + UV.y * shape.y;
-	float d = sqrt(along * along + shape.z * shape.z);
-	float own = light_ring(d, texel) * strength;
+	float own = light_ring(d, texel, 1.0) * strength;
 	float all = 0.0;
 	for (int i = 0; i < light_count; i++) {
 		if (i == light || !blocked(i, world_pos)) {
-			all += light_ring(distance(world_pos, lights[i].xyz) / lights[i].w, texel) * strengths[i];
+			all += light_ring(distance(world_pos, lights[i].xyz) / lights[i].w, texel, 1.0) * strengths[i];
 		}
 	}
 	all = max(all, own);

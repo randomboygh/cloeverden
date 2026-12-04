@@ -45,10 +45,13 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   are remembered by chunk and dropped when a trunk is felled: a felled tree stays in `WorldData.trees` (a
   stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A window casts no
   shadow either from the sun and moon or from fires with a real shadow (`Props`, `cast_shadow` off).
-  `toon_light` must return 0 where ATTENUATION is 0, otherwise rings light whole chunks. Light falling almost
+  `toon_light` must return 0 where ATTENUATION is 0, otherwise the light's far edge lights whole chunks. Light falling almost
   along a face (the cosine below `LIGHT_GRAZE` 0.05: a lantern in a pit a little above its edge) is counted
-  the farther the flatter it is, and fades in rings with dithering; before, such a face was lit by an even
-  disc with a sharp edge (the shot `ground-lantern-pit`). `shadow_enabled`, `omni_range` and
+  the farther the flatter it is, and fades out dithered; before, such a face was lit by an even
+  disc with a sharp edge (the shot `ground-lantern-pit`). The light of torches and fires is no longer flat rings
+  but a gradient (`light_ring`: `(1 - d) ^ LIGHT_FALLOFF` 1.7 in `LIGHT_STEPS` 5 steps dithered into each other); a
+  face met at a slant gets down to 0.7 of it smoothly, inside the steps (a hard step at a slant of 0.2 drew a
+  disc with an edge round a lantern held over flat ground, 2026-12-04). `shadow_enabled`, `omni_range` and
   `shadow_caster_mask` of fires and the torch are written only on a change (`Sky._update_torch`,
   `Effects.pick_shadow_fires`): each write re-links the light and marks its cube shadow for redrawing;
   `light_energy` may be written every frame.
