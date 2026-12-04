@@ -49,6 +49,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## src/client/common
 
+- `src/client/common/clipboard.gd`: Text put into the device's clipboard («Скопировать», «Скопировать всё», a server's address).
 - `src/client/common/patch_box.gd`: A frame drawn from a picture cut in nine (corners kept, sides and middle stretched), like StyleBoxTexture, but as nine plain rects of UiAtlas's page instead of one nine-patch: the renderer joins…
 - `src/client/common/sound_marks.gd`: Faint marks at the edge of the screen on the side an important sound came from (decision 89: a predator's voice off the screen), fading in a moment.
 - `src/client/common/thunder_shape.gd`: The shape of each thunder in time, shared by the tool that makes the sounds (tools/make_sounds.gd builds them from tools/sound/thunder_bands.gd) and the phone's vibration that follows the one heard…

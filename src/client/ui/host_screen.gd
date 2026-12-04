@@ -31,6 +31,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## UI kit, its choices ChoiceRows, «Остановить сервер» a TwoTap). `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const Clipboard := preload("res://src/client/common/clipboard.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -645,14 +646,14 @@ func _build_running() -> void:
 		p.add_child(Kit.caption("[no_network_this_computer_only]"))
 	else:
 		var copy := _button("[copy_the_address]", func() -> void:
-			DisplayServer.clipboard_set(addresses[0]))
+			Clipboard.copy(addresses[0]))
 		copy.tooltip_text = addresses[0]
 	if node.tunnel != null:
 		p.add_child(Kit.caption("[from_the_internet]"))
 		_tunnel_label = Kit.note("", 0.0, UiStyle.ACCENT)
 		p.add_child(_tunnel_label)
 		_tunnel_copy = _button("[copy_the_link]", func() -> void:
-			DisplayServer.clipboard_set(node.tunnel.link()))
+			Clipboard.copy(node.tunnel.link()))
 	p.add_child(Kit.caption("[players]"))
 	_people = Kit.column(4)
 	p.add_child(_people)

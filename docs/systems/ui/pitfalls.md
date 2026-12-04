@@ -40,16 +40,26 @@ colours by the clock — `MainMenu.SKIES`.
   keyboard rises at once. When the phone itself has put the keyboard away, a touch gives the canvas the focus,
   as in the engine: a focus left at the hidden field did not open the keyboard on the next touch (2026-11-10).
   The keyboard's fields are marked `autocomplete="off"` so that the browser does not offer passwords on them,
-  and the text is 16 px so that the iPhone does not zoom the page. The iPhone opens the keyboard only for a
-  field that got focus in the touch handler itself, while the engine gives focus a frame later: on the iPhone a
-  finger lifted from a field that asked for the keyboard gives the hidden field focus once more
-  (`tools/web_patch.py`; nothing changes on Android). The chat button on the iPhone opens the field with no
+  and the text is 16 px so that the iPhone does not zoom the page. The iPhone, and since 2026-12-04 the MIUI
+  Browser (Chromium 135) too, opens the keyboard only for a field that got focus in the touch handler itself,
+  while the engine gives focus a frame later: on every phone a finger lifted from a field that asked for the
+  keyboard gives the hidden field focus once more (`TOUCH_END`), and the engine's second ask for the keyboard
+  (as the field hears the finger lift) leaves a focused, shown hidden field as it is instead of blurring and
+  focusing it again outside the handler (`VK_SHOW`, `tools/web_patch.py`). When the phone puts the keyboard
+  away (`up` turns false) the field is let go (`TextField`), so a tap on the same field asks for the keyboard
+  on the press and the lifting finger opens it. The smoke test `upright` checks the focus inside the touch. The chat button on the iPhone opens the field with no
   keyboard: it is opened by a touch of the field.
   The Enter of a phone's keyboard («→», «Done») was not heard by the engine: it listens to keys only on the
   canvas, and the keyboard's single-line field does not change on Enter. `tools/web_patch.py` (`VK_ENTER`)
   passes this field's Enter to the canvas as a press and an immediate release (and a `beforeinput` with a line
   break — from keyboards with no key code), so the chat is sent and the login field goes to the next
   (2026-11-11). A new input field goes through `TextField.fit` too.
+- Copying in the browser (`src/client/common/clipboard.gd`, every «Copy» button): the engine's
+  `clipboard_set` (`navigator.clipboard.writeText` a frame after the tap) mostly failed in the MIUI Browser
+  (2026-12-04). The page copies at once through a hidden text area and `execCommand("copy")`, else
+  `writeText`, else at the next finger lifted / click / key inside that event's own handler; the button then
+  says [copy_tap_again] and turns to [copied] when the text got there. A text area is not focused while the
+  keyboard's hidden field has the focus (it would close the keyboard).
 - The buttons of windows with input fields (the sign, chat, «Join», «Start the server», «Create a world») act
   on release, like all buttons: the keyboard under a finger does not close, and the button does not run away.
 - Under the sign's window the world is not touched: a touch does not go to the world (`Hud.covers`), a drag
