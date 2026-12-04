@@ -3,14 +3,17 @@
 Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing trees, the fog at the edge, buffers.
 
 - `src/client/world/foliage.gd` — the chunk's grass, plants and crowns as a MultiMesh, also by column. Along
-  the foot of a grown tree, a stump or a broken trunk standing on grass (`_foot_grass`) a row of tufts, now and then
-  a mushroom, covers where it meets the ground: as wide as its bark there (its ring at the ground,
-  `WorldData.trunk_look`, grown its own height; `FOOT_SIDE` more), `FOOT_STEP` pixels apart, each a few pixels in
-  front of the round bark where it stands across it; each stands on the tree's axis and carries its place in its 4th
-  custom float (`FOOT_MARK`), and `grass.gdshader` puts it aside and in front of the foot in the camera's view, so the
-  row is in front from every side the camera turns to. Its fog is taken `FOG_AHEAD` in front of
-  the tree, as the tree's own (`fog_root`): on the axis `fog_at` takes the trunk's column top for ground, and the
-  row stood bright over a fog. On still water with air above, what floats there (`Grass.on_water`, water lilies,
+  the foot of a grown tree, a stump or a broken trunk standing on grass (`_foot_grass`) a ring of tufts covers where it
+  meets the ground: `FOOT_OUT` out of its bark (its ring at the ground, `WorldData.trunk_look`, grown its own height)
+  and up to `FOOT_SPREAD` further, `FOOT_STEP` pixels apart round it, each at its own place in the world, so a camera
+  turning round the tree turns round them as round the tree (the user, 2026-12-04: the row that stood in front of the
+  foot at every turn went round with the camera); the trunk hides the ones behind it. Each carries `FOOT_MARK` in its
+  4th custom float, and `grass.gdshader` takes its fog `FOG_AHEAD` in front of the tree, as the tree's own
+  (`fog_root`): on the trunk's column `fog_at` takes the trunk's top for ground, and the ring stood bright over a fog.
+  The mushrooms at a trunk are real ones (the user, 2026-12-04: the ones the row drew were only a picture): the ground
+  cells beside a trunk grow them on the mushrooms' `trunks` share (`Grass.at_trunk`, the cell's last kind), picked as
+  the others, and `_trunk_mushroom` stands them against the bark (`FOOT_MUSHROOM_OUT` out of it, `FOOT_MUSHROOM_LEAST`
+  from the axis at least, so in the cell that grows them). On still water with air above, what floats there (`Grass.on_water`, water lilies,
   `_float`): its cards side by side as a wide plant's; `grass.gdshader` lays a plant whose third looks texel is red
   (`PixelTextures.build_plants`, `grows: water`) flat on the water (`lying`: the lower `FLAT_ROWS` rows of its
   picture as deep, a hair over the surface, a texel's drift, yellowing with `wither`; `winter: false` thins it out).
@@ -75,7 +78,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   stretch of a cone's trunk inside it, which the core hides in the mockup; the willow's dark mass one flat step down to
   the void lines, a palm's heart a flat dark ball that keeps its colour through the seasons), a tube (the trunk, a
   limb, a root, its bark read from the species' bark map round and along it, its rim and halftones as the pictures'
-  bark; a pine's wood a band darker where its own crown stands between it and the sun, as the mockup shades it: the
+  bark; while the camera turns from an eighth round an upright tube's bark is held still on the screen and steps on by
+  whole columns of its map, `bark_held`, so it does not ripple, and at rest it is the world's as before; a pine's wood a band darker where its own crown stands between it and the sun, as the mockup shades it: the
   export finds it for 16 suns round the tree, `CROWN_SHADE_AZ`, since the casters sunk to the spheroid's far side leave
   the wood inside the crown lit; the willow's and the palms' wood the same; a palm's trunk, a tube's bit 16, is its
   scales' map at any thickness, lit 0 or a band darker with no halftones, its spikes and root nubs short tubes drawn
@@ -251,7 +255,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   is laid out 2048 wide (`ATLAS_W`) to stay under 2048 high with the bushes. Shot:
   `bushes[-v<variant>][-t<turn>][-c<camera>][-h<time>][-s<season>][-w<snow>][-p][-n][-e]` (the row of all bushes,
   `FOOT` lines for setting them against `p3d_bush.py`'s frames).
-- `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
+- `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above). The fog marks 4
+  in the stencil, as the wood does, so the wood's outline (drawn after everything opaque, over the fog's plane) is not
+  drawn over it: the trees' contours showed through it (the user, 2026-12-04).
 - `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts (on `LAYER_GROUND`, so a
   fire's real shadow lights them as the ground; their height by the snow, `drift_size` in common.gdshaderinc), built with a chunk's
   plants a band of rows a part (`Foliage.finish_part` 1..`Drifts.BANDS`, `build_band`) only while snow lies or falls

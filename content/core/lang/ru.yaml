@@ -1616,6 +1616,8 @@
 "[field.plants.rings.about]": "Доля мест с ведьмиными кольцами"
 "[field.plants.forest_chance]": "В лесу"
 "[field.plants.forest_chance.about]": "Доля клеток в тени крон, где растёт, 0..1"
+"[field.plants.trunks]": "У стволов"
+"[field.plants.trunks.about]": "Доля клеток рядом со стволом, где растёт у самой коры, 0..1"
 "[field.plants.grow_days]": "Дней роста"
 "[field.plants.grow_days.about]": "Сколько дней растёт до спелости"
 "[field.plants.mown]": "Косится"
