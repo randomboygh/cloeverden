@@ -247,6 +247,10 @@ const vec3 SUN_SNOW_WHITE = vec3(0.33, 0.32, 0.3);
 const vec3 SNOW_SHADE = vec3(1.45, 0.85, 0.7);
 // The shade of a snowdrift's foot (see the fragment's drifts).
 const float DRIFT_FOOT = 0.76;
+// How much lighter a drift's side toward the light is, and how much darker the side
+// turned from it (see the fragment's drifts).
+const float DRIFT_LIT = 0.1;
+const float DRIFT_UNLIT = 0.3;
 
 // A shade `k` (below 1 darker) on snow, turned turquoise blue by how much the snow is
 // in clear sun (`sun`).
@@ -680,7 +684,16 @@ void fragment() {
 		float foot_r = length(from_mid) * 2.0 / max(drift_size(), 0.01);
 		float side = smoothstep(0.55, 0.9, abs(from_mid.x) / max(length(from_mid), 0.001));
 		float foot = bayer4(floor(world_pos.xz * TEXELS)) < (foot_r - 0.62) * 4.0 * side ? mix(1.0, DRIFT_FOOT, snow_sun) : 1.0;
-		col *= snow_shade(COLOR.a * 2.0 * foot, snow_sun);
+		// The side turned from the sun or the moon (Sky.light_side) in shade, the side
+		// toward it a little lighter, by the facet's own slope (its normal from the
+		// position's derivatives: the mesh's normals point up). The user 2026-12-04.
+		vec3 facet = cross(dFdy(world_pos), dFdx(world_pos));
+		facet = normalize(facet.y < 0.0 ? -facet : facet);
+		float steep = length(facet.xz);
+		float toward = steep > 0.001 ? dot(facet.xz / steep, light_side) : 0.0;
+		float slope_k = min(steep * 2.5, 1.0);
+		float relief = 1.0 + (toward > 0.0 ? DRIFT_LIT * toward : DRIFT_UNLIT * toward) * slope_k;
+		col *= snow_shade(COLOR.a * 2.0 * foot * relief, snow_sun);
 	}
 	float wet = roof ? 0.0 : wetness * (1.0 - snow) * (1.0 - 0.7 * warm);
 	col *= 1.0 - 0.3 * wet;

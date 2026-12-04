@@ -16,9 +16,10 @@ const SHADE := Color(0.68, 0.71, 0.79)
 ## One candidate column in this many, on a grid of every other column.
 const SPARSITY := 12
 ## A mound is lit like the flat ground around it (its normals point up, so the toon
-## light gives it no hard band); its relief is a soft shade baked into COLOR.a. The
-## sun crosses the southern sky, so the cap and the south slope are brighter than the
-## field and the north slope dimmer; the mound also casts its own thin shadow north.
+## light gives it no hard band); its relief is a soft shade baked into COLOR.a, the cap
+## brighter than the field. The side turned from the sun or the moon is shaded by the
+## terrain shader (DRIFT_UNLIT in world.gdshader), wherever the light is now; the mound
+## also casts its own thin shadow.
 ## The body has to be visibly lighter than the field: a shadow crescent alone, with
 ## no body to belong to, reads as a hollow.
 const RELIEF := 0.16
@@ -91,7 +92,7 @@ static func _triangle(verts: PackedVector3Array, normals: PackedVector4Array, a:
 		c = t
 	else:
 		nrm = -nrm
-	var shade := 1.0 + RELIEF * (0.6 * nrm.y + nrm.z - 0.3 * nrm.x)
+	var shade := 1.0 + RELIEF * 0.6 * nrm.y
 	var v := Vector4(nrm.x, nrm.y, nrm.z, shade)
 	verts.append_array([a, b, c])
 	normals.append_array([v, v, v])

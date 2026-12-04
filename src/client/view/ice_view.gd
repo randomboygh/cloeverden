@@ -14,7 +14,7 @@ const CELL := WorldData.CELL
 ## Seconds between two looks.
 const LOOK := 0.25
 ## Holes and fires given to the shaders at most (ice.gdshaderinc), the nearest the player.
-const HOLES := 8
+const HOLES := 12
 const THAWS := 4
 ## How far round a burning fire the frost on the ice is thawed, world units.
 const THAW_REACH := 1.4
@@ -68,17 +68,29 @@ func _process(delta: float) -> void:
 		m.set_shader_parameter("ice_amount", ice)
 
 
-## The holes nearest `at` (world units): their middles and 1 open, 0.5 crusted.
+## The holes nearest `at` (world units): their middles, 1 open, 0.5 crusted, and 1 torn
+## (another hole beside it).
 func _near_holes(at: Vector3) -> PackedVector4Array:
 	var near: Array = []
 	for col: Vector2i in game.world.ice_holes:
 		var mid := Vector2(col.x + 0.5, col.y + 0.5) * CELL
-		near.append([mid.distance_squared_to(Vector2(at.x, at.z)), mid, 1.0 if game.world.ice_holes[col] >= 0.0 else 0.5])
+		near.append([mid.distance_squared_to(Vector2(at.x, at.z)), mid, 1.0 if game.world.ice_holes[col] >= 0.0 else 0.5,
+			1.0 if _beside(col) else 0.0])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var out := PackedVector4Array()
 	for n: Array in near.slice(0, HOLES):
-		out.append(Vector4(n[1].x, n[1].y, n[2], 0.0))
+		out.append(Vector4(n[1].x, n[1].y, n[2], n[3]))
 	return out
+
+
+## Whether another hole is beside the one at `col` (the 8 columns round): the thin ice
+## that gave way under the feet (Ice.break_at) opens several, drawn torn as one.
+func _beside(col: Vector2i) -> bool:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if (dx != 0 or dz != 0) and game.world.ice_holes.has(col + Vector2i(dx, dz)):
+				return true
+	return false
 
 
 ## The burning fires nearest `at`, and how far round each the frost is thawed.
