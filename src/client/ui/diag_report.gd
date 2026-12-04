@@ -23,6 +23,7 @@ const StartTimes := preload("res://src/client/ui/start_times.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
+const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 
 ## The tabs of each window: key, name and picture (UiStyle.ICONS).
@@ -286,6 +287,8 @@ func _system() -> Array:
 		out.append("Browser: %s; draws with %s%s" % [_browser(), GlWatch.renderer(),
 			" (software, no graphics card)" if GlWatch.software() else ""])
 	out.append(StartTimes.line())
+	if ShaderWarmup.summary != "":
+		out.append(ShaderWarmup.summary)
 	var past := StartTimes.past()
 	out.append("Earlier starts:" + (" none" if past.is_empty() else ""))
 	out.append_array(past.slice(0, 3))

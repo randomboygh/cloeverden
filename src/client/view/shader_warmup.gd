@@ -10,8 +10,12 @@ extends RefCounted
 ## interface (the wind's arrow, the sound marks, the joystick), which the canvas builds
 ## its own shaders for.
 ##
-## Ahead, behind the loading screen (step, a mix a frame, every kind at once): every mix
-## the settings may need, the fire's shadow too. Since 2026-11-08 a light with a real
+## Ahead, behind the loading screen (step): every mix the settings may need, the fire's
+## shadow too, each mix's kinds shown a few more a frame (1, then twice as many after each
+## quick frame, back to 1 after a slow one), so no frame builds them all: in a phone's
+## browser the first mix, every kind at once, was one frame of 24 s (2026-12-04), with the
+## loading screen's strip standing still. Each slow frame is noted with the kinds it showed
+## and what the browser's WebGL spent building (GlWatch's totals), in `summary`. Since 2026-11-08 a light with a real
 ## shadow lights only the ground (PixelView.real_shadow), so the shadow's mixes build a
 ## few shaders more, not as many again as the day's: until then they were left to the
 ## game (dozens of stops of 150-1150 ms on a phone at dusk, or when a torch lit a cave).
@@ -45,6 +49,20 @@ const SPACING := 4.0
 const REACH := 64.0
 ## In the game, ms between two kinds drawn.
 const PACE := 400
+## Ahead: a frame under this many ms lets the next one show twice as many kinds.
+const QUICK_MS := 120.0
+## Ahead: a frame at least this long is noted (summary, the log), with the kinds it showed.
+const SLOW_MS := 250.0
+## How many of the slowest frames the summary names.
+const SLOWEST := 6
+## The page's counters of the shader programs its WebGL built (GlWatch's script, which
+## the freezes' log installs): "programs,ms in the calls,parallel compile 1/0", or "".
+const GL_TOTALS := "window.survivium_gl && window.survivium_gl.totals ? window.survivium_gl.totals() : ''"
+
+## The last warm-up ahead in one line, for «Подробные данные», and in short for the
+## starts kept (StartTimes.add_to_kept); "" before one is done.
+static var summary := ""
+static var short := ""
 
 var game
 var viewport: SubViewport
@@ -62,6 +80,21 @@ var ahead: Array = []
 var ahead_total := 0
 ## The frame start() ran in: the first mix is drawn at its end, so step() then waits.
 var start_frame := -1
+## Ahead: the kinds of the mix under way shown so far, how many the next frame adds,
+## and the first kind the frame being drawn added.
+var shown := 0
+var batch := 1
+var shown_from := 0
+## Ahead: when the warm-up began and the last step ran (usec); the frames it took, the
+## slow ones ([ms, what it showed, programs built, ms in the calls]); the page's counters
+## at the start and the last step ([programs, ms]; empty off the web).
+var began_us := 0
+var step_us := 0
+var frames := 0
+var slow: Array = []
+var gl_start := PackedFloat64Array()
+var gl_last := PackedFloat64Array()
+var parallel := false
 ## Ahead a kind a frame, each named in the log first, to find a thing a graphics driver
 ## crashes on while its shaders are built (the Adreno 840's GL driver, 2026-11-12: the log
 ## tells which thing it was drawing); off unless set for that. The kind shown now.
@@ -101,10 +134,15 @@ func start() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	game.perf.mark("warm-up")
 	_say()
-	if one_by_one:
-		for copy in copies:
-			copy.visible = false
-		_show_kind(0)
+	for copy in copies:
+		copy.visible = false
+	shown = 0
+	batch = 1
+	began_us = Time.get_ticks_usec()
+	step_us = began_us
+	gl_start = _gl_totals()
+	gl_last = gl_start
+	_show_more()
 
 
 ## Builds the hidden view in a world of its own, with a copy of one thing of each kind
@@ -354,7 +392,76 @@ func _key(mi: MeshInstance3D) -> Array:
 
 ## How far the warm-up ahead has gone, 0 to 1 (the loading screen's strip).
 func progress() -> float:
-	return clampf(1.0 - float(ahead.size()) / maxi(ahead_total, 1), 0.0, 1.0)
+	var part := float(shown) / maxi(copies.size(), 1) if not ahead.is_empty() else 0.0
+	return clampf((ahead_total - ahead.size() + part) / maxi(ahead_total, 1), 0.0, 1.0)
+
+
+## Shows the next `batch` kinds of the mix under way (one, named in the log, with
+## one_by_one).
+func _show_more() -> void:
+	shown_from = shown
+	var count := 1 if one_by_one else batch
+	for i in range(shown, mini(shown + count, copies.size())):
+		if one_by_one:
+			_show_kind(i)
+		else:
+			copies[i].visible = true
+	shown = mini(shown + count, copies.size())
+
+
+## The page's counters of the programs built ([programs, ms], see GL_TOTALS), empty off
+## the web or before the freezes' log installed them.
+func _gl_totals() -> PackedFloat64Array:
+	if not OS.has_feature("web"):
+		return PackedFloat64Array()
+	var text := str(JavaScriptBridge.eval(GL_TOTALS, true))
+	var nums := text.split_floats(",")
+	if nums.size() < 3:
+		return PackedFloat64Array()
+	parallel = nums[2] > 0.0
+	return PackedFloat64Array([nums[0], nums[1]])
+
+
+## Times the frame the last kinds were drawn in, notes it when slow and picks how many
+## kinds the next frame shows.
+func _time_frame() -> void:
+	var now := Time.get_ticks_usec()
+	var ms := (now - step_us) / 1000.0
+	step_us = now
+	frames += 1
+	var gl := _gl_totals()
+	var built := PackedFloat64Array([0.0, 0.0])
+	if gl.size() == 2 and gl_last.size() == 2:
+		built = PackedFloat64Array([gl[0] - gl_last[0], gl[1] - gl_last[1]])
+		gl_last = gl
+	if ms >= SLOW_MS:
+		var what := "mix %d kinds %d-%d" % [ahead_total - ahead.size() + 1, shown_from, shown - 1]
+		if shown - shown_from == 1:
+			what += " " + _describe(copies[shown_from])
+		slow.append([ms, what, built[0], built[1]])
+		Journal.info("view", "warm-up: %d ms, %s, %d programs in %d ms" % [roundi(ms), what, roundi(built[0]), roundi(built[1])])
+	batch = mini(batch * 2, copies.size()) if ms < QUICK_MS else 1
+
+
+## The warm-up ahead in one line (summary): its time and frames, what the browser's WebGL
+## built in it, and the slowest frames.
+func _summarize() -> void:
+	var total := (Time.get_ticks_usec() - began_us) / 1000000.0
+	var line := "Warm-up: %.1f s, %d mixes x %d kinds in %d frames" % [total, ahead_total, copies.size(), frames]
+	if gl_start.size() == 2 and gl_last.size() == 2:
+		line += "; browser built %d programs, %.1f s of it in WebGL calls, parallel compile %s" % [
+			roundi(gl_last[0] - gl_start[0]), (gl_last[1] - gl_start[1]) / 1000.0, "yes" if parallel else "no"]
+	slow.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var worst := []
+	for f: Array in slow.slice(0, SLOWEST):
+		worst.append("%d ms %s (%d programs, %d ms)" % [roundi(f[0]), f[1], roundi(f[2]), roundi(f[3])])
+	if not worst.is_empty():
+		line += "; slowest: " + "; ".join(worst)
+	summary = line
+	short = ", warm-up %.1f s" % total
+	if gl_start.size() == 2 and gl_last.size() == 2:
+		short += " (%d programs, %.1f s in WebGL)" % [roundi(gl_last[0] - gl_start[0]), (gl_last[1] - gl_start[1]) / 1000.0]
+	Journal.info("view", line)
 
 
 ## Called every frame of the warm-up ahead; true once every mix it had was drawn (the
@@ -367,21 +474,23 @@ func step() -> bool:
 	# The freeze log names these frames: their shaders are the warm-up's own, built
 	# behind the loading screen (a phone's log showed them as if missed, 2026-11-15).
 	game.perf.mark("warm-up")
+	_time_frame()
 	if one_by_one:
 		copies[ahead_kind].visible = false
-		if ahead_kind + 1 < copies.size():
-			_show_kind(ahead_kind + 1)
-			return false
+	if shown < copies.size():
+		_show_more()
+		return false
 	done[ahead.pop_front()] = true
+	for copy in copies:
+		copy.visible = false
 	if not ahead.is_empty():
 		_mix(ahead[0])
 		_say()
-		if one_by_one:
-			_show_kind(0)
+		shown = 0
+		batch = 1
+		_show_more()
 		return false
-	Journal.info("view", "warm-up: done")
-	for copy in copies:
-		copy.visible = false
+	_summarize()
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	return true
 
