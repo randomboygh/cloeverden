@@ -42,9 +42,12 @@ Once the phone puts the keyboard away, a touch focuses the canvas as the engine 
 with the input then, the focus opened no keyboard on the next tap (2026-11-10/11, the
 phone's browser com.android.browser). The keyboard's inputs are marked not to be filled in,
 so the browser's password manager does not offer itself on them, and have 16 px text, so an
-iPhone does not zoom into them. An iPhone opens the keyboard only for an input focused inside
-the touch's own handler, and the engine focuses it a frame later: there the finger lifting
-off a field that asked for the keyboard focuses the input again (2026-11-11).
+iPhone does not zoom into them. An iPhone, and since 2026-12-04 a Xiaomi's MIUI Browser
+too, opens the keyboard only for an input focused inside the touch's own handler, and the
+engine focuses it a frame later: the finger lifting off a field that asked for the keyboard
+focuses the input again (2026-11-11, on every phone since 2026-12-04), and the engine's
+second ask for the keyboard, as the field hears the finger lift, leaves the focused input
+as it is instead of taking its focus and giving it back.
 
 The engine writes the game's files to the browser's store (IndexedDB) at the start of the
 frame after they were written. A page hidden (a phone app sent to the background, the tab
@@ -147,19 +150,27 @@ VK_INPUT = 'elem.style.outline="none";elem.readonly=true;'
 # 16 px text: an iPhone zooms the page into a focused input with smaller text.
 VK_INPUT_KEPT = ('elem.style.outline="none";elem.style.fontSize="16px";elem.setAttribute("autocomplete","off");'
     'elem.readonly=true;')
-# An iPhone opens the keyboard only for an input focused inside the touch's own handler, and
-# the engine focuses it a frame later, when the field took the press. On an iPhone the
-# lifting finger focuses the keyboard's input again when the field asked for it (shown) and
-# the keyboard is not up; elsewhere nothing changes (on Android the input already has the
-# focus then, or is hidden).
+# A phone's browser may open the keyboard only for an input focused inside the touch's own
+# handler (an iPhone always, a Xiaomi's MIUI Browser on Chromium 135 too, 2026-12-04), and
+# the engine focuses it a frame later, when the field took the press. So the lifting finger
+# focuses the keyboard's input again when the field asked for it (shown) and the keyboard is
+# not up; where the browser opened the keyboard already, focusing it again changes nothing.
 TOUCH_END = "func(type,touches.length);if(evt.cancelable){evt.preventDefault()}}"
-TOUCH_END_KEPT = ("func(type,touches.length);if(type===1&&(/iPad|iPhone|iPod/.test(navigator.userAgent)"
-    "||navigator.platform===\"MacIntel\"&&navigator.maxTouchPoints>1)"
+TOUCH_END_KEPT = ("func(type,touches.length);if(type===1"
     "&&!(window.survivium_tabs&&window.survivium_tabs.up)){"
     "for(const elem of[GodotDisplayVK.textinput,GodotDisplayVK.textarea]){"
     "if(elem&&elem.style.display===\"block\"){if(document.activeElement===elem){elem.blur();"
     "elem.style.display=\"block\";elem.readonly=false;elem.disabled=false}elem.focus()}}}"
     "if(evt.cancelable){evt.preventDefault()}}")
+# The engine shows the keyboard twice for a tap on a field, as the field takes the press and
+# as the finger lifts, and each time took the focus from its input and gave it back: a frame
+# after the lifting finger focused it inside the touch's handler (above), the focus given
+# back outside any handler opened no keyboard. An input that has the focus and is shown
+# keeps it; only its text, kind and selection change.
+VK_SHOW = 'if(GodotDisplayVK.textinput.style.display!==""||GodotDisplayVK.textarea.style.display!==""){GodotDisplayVK.hide()}'
+VK_SHOW_KEPT = ('const kept=document.activeElement;if(!(kept&&kept.style.display==="block"'
+    '&&(type===1?kept===GodotDisplayVK.textarea:kept===GodotDisplayVK.textinput))'
+    '&&(GodotDisplayVK.textinput.style.display!==""||GodotDisplayVK.textarea.style.display!=="")){GodotDisplayVK.hide()}')
 # The engine hears keys only on the canvas, and the keyboard's one-line input changes no
 # text at Enter, so the phone keyboard's Enter («→», «Готово», «Отправить») reached nothing:
 # the chat was not sent, a field did not pass to the next. The input hands its Enter to the
@@ -268,7 +279,8 @@ def main() -> None:
     patch(out / "index.js", PITCH, PITCH_KEPT, "the names of the voices whose pitch changes kept")
     patch(out / "index.js", TOUCH, TOUCH_KEPT, "a touch leaves the page's focus with the keyboard's input while it is up")
     patch(out / "index.js", VK_INPUT, VK_INPUT_KEPT, "the keyboard's inputs are not filled in by the browser, nor zoomed into")
-    patch(out / "index.js", TOUCH_END, TOUCH_END_KEPT, "an iPhone's keyboard opens as the finger lifts off a field")
+    patch(out / "index.js", TOUCH_END, TOUCH_END_KEPT, "a phone's keyboard opens as the finger lifts off a field")
+    patch(out / "index.js", VK_SHOW, VK_SHOW_KEPT, "the keyboard's input keeps the focus when the field asks for the keyboard again")
     patch(out / "index.js", VK_ENTER, VK_ENTER_KEPT, "the phone keyboard's Enter reaches the field")
     patch(out / "index.js", FS, FS_SYNC, "the page can write the files to the browser's store at once")
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")

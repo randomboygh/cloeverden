@@ -262,6 +262,22 @@ if (runs('upright')) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: dpr,
     isMobile: true, hasTouch: true });
   const page = await context.newPage();
+  // Counts the keyboard's input focused inside a lifting finger's handler, and taken off it
+  // after that (tools/web_patch.py TOUCH_END, VK_SHOW).
+  await page.addInitScript(() => {
+    window.smokeTouchFocus = 0;
+    window.smokeBlurAfter = 0;
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      if (this.tagName === 'INPUT' && window.event && window.event.type === 'touchend') window.smokeTouchFocus += 1;
+      return focus.call(this, options);
+    };
+    document.addEventListener('focusout', (e) => {
+      if (e.target.tagName === 'INPUT' && window.smokeTouchFocus > 0 && !(window.event && window.event.type === 'touchend')) {
+        window.smokeBlurAfter += 1;
+      }
+    }, true);
+  });
   const log = [];
   page.on('console', (m) => {
     const text = m.text();
@@ -311,6 +327,13 @@ if (runs('upright')) {
     await page.waitForTimeout(500);
     let k = await keys();
     if (k.act !== 'INPUT') errors.push(`upright: a tap on the name did not give the keyboard's input the focus: ${JSON.stringify(k)}`);
+    // A phone's browser may open the keyboard only for an input focused in the touch's own
+    // handler (MIUI Browser, 2026-12-04): the lifting finger focuses it, and the field's
+    // second ask for the keyboard, a frame later, leaves it focused.
+    const touchFocus = await page.evaluate(() => ({ inTouch: window.smokeTouchFocus, after: window.smokeBlurAfter }));
+    if (touchFocus.inTouch < 1 || touchFocus.after > 0) {
+      errors.push(`upright: a tap on the name did not leave the keyboard's input focused in the touch: ${JSON.stringify(touchFocus)}`);
+    }
     await page.setViewportSize({ width: 390, height: 480 });
     await page.waitForTimeout(800);
     await page.touchscreen.tap(4, 4);

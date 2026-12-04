@@ -34,6 +34,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Sound := preload("res://src/client/audio/sound.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const Clipboard := preload("res://src/client/common/clipboard.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModCache := preload("res://src/client/net/mod_cache.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
@@ -60,6 +61,8 @@ const VALUE_WIDTH := 112
 const ARROW := 32
 ## How long a button that asks first (TwoTap) waits for the second tap, in seconds.
 const CONFIRM_WAIT := 4.0
+## Seconds a browser's copy is waited for after a copy button asked for another tap.
+const COPY_WAIT := 30.0
 ## The kinds of change in «Что нового» and their names (tools/build_info.py KINDS).
 const CHANGE_KINDS := {
 	"new": "[new_n2]", "better": "[improved]", "fix": "[fixed]", "fast": "[optimized]", "inside": "[core]",
@@ -1485,9 +1488,28 @@ func _copy_shown() -> void:
 	_copy_text(_copy, _shown_text)
 
 
-## Puts `text` into the clipboard; button `b` says so, green.
+## Puts `text` into the clipboard; button `b` says so, green. A browser that let no copy
+## through at once copies at the next tap on the page (Clipboard): the button asks for it
+## and turns green once the text is there.
 func _copy_text(b: Button, text: String) -> void:
-	DisplayServer.clipboard_set(text)
+	if Clipboard.copy(text):
+		_copied(b)
+		return
+	b.text = "[copy_tap_again]"
+	UiStyle.succeed(b, false)
+	_wait_copied(b, COPY_WAIT)
+
+
+func _wait_copied(b: Button, left: float) -> void:
+	if not is_instance_valid(b) or b.text != "[copy_tap_again]" or left <= 0.0:
+		return
+	if Clipboard.copied():
+		_copied(b)
+		return
+	get_tree().create_timer(0.2).timeout.connect(_wait_copied.bind(b, left - 0.2))
+
+
+func _copied(b: Button) -> void:
 	b.text = "[copied]"
 	UiStyle.succeed(b, true)
 
