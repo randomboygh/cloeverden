@@ -215,10 +215,14 @@ func found_here(id: String, cell: Vector3i) -> bool:
 ## no bush on it; by tool `t` when given, which may cut only what grows tall on it (see
 ## Tools.mows_low).
 func can_mow(cell: Vector3i, t := {}) -> bool:
-	if snow_gathered(cell, t) != "":
-		return true
+	# Air, or a cell under another (most of the cells the action button looks over, at
+	# the head and the waist or under the ground) has no top to cut, nor snow on it.
 	var up := cell + Vector3i.UP
 	var m: int = world.get_cell(cell.x, cell.y, cell.z)
+	if m == Mat.AIR or world.get_cell(up.x, up.y, up.z) != Mat.AIR:
+		return false
+	if snow_gathered(cell, t) != "":
+		return true
 	if Tools.mown(m) < 0 and not Grass.stone_moss(world, cell.x, cell.y, cell.z) or world.get_cell(up.x, up.y, up.z) != Mat.AIR \
 			or world.bushes.has(up) or world.blocker_top(up.x, up.y, up.z) > 0.0:
 		return false

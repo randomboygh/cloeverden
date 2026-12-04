@@ -530,18 +530,55 @@ func _mow_gives(cell: Vector3i) -> Array:
 ## How much cutting the grass on `cell` is worth (see _rank), the least first: what the
 ## plants on it give, half a step better when it has plants on it (flowers, herbs, a
 ## mushroom) than when it is bare grass whose fibre is all there is, so that plants are
-## picked before the fibre of the ground.
+## cut first. Kept RANK_KEPT_MS while the cell, the one over it, its turf and the season
+## stay the same: the action button's choice (front_choice) looks over some 70 cells
+## ahead several times a second, mostly the same ones step after step, and working a
+## cell's plants out anew (~40 µs on a PC, a phone's browser ten times that) took 3.6 ms
+## of a PC (~30 ms in the phone's browser, the log of 2026-12-04). What a neighbour
+## changed (a tree felled over a wood's moss, snow fallen) shows after RANK_KEPT_MS; the
+## cut itself (mow) looks anew.
 func _mow_rank(cell: Vector3i) -> float:
-	if snow_gathered(cell) != "":
-		return float(_rank(_mow_gives_of(cell, [])))
-	var plants := in_season(Grass.plants_on(world, cell.x, cell.y, cell.z), cell)
-	var wild := plants.any(func(id: String) -> bool: return id != Plants.TUFT)
-	return float(_rank(_mow_gives_of(cell, plants))) - (0.5 if wild else 0.0)
+	var now := Time.get_ticks_msec()
+	var m: int = world.get_cell(cell.x, cell.y, cell.z)
+	var up: int = world.get_cell(cell.x, cell.y + 1, cell.z)
+	var turf: Variant = world.turf_at(cell)
+	var season: int = clock.season
+	var kept: Array = _mow_ranks.get(cell, [])
+	if not kept.is_empty() and now - int(kept[0]) < RANK_KEPT_MS and kept[1] == m and kept[2] == up \
+			and kept[3] == season and typeof(kept[4]) == typeof(turf) and kept[4] == turf:
+		return kept[5]
+	var rank := _mow_rank_now(cell)
+	if _mow_ranks.size() >= RANKS_KEPT:
+		_mow_ranks.clear()
+	_mow_ranks[cell] = [now, m, up, season, turf, rank]
+	return rank
 
 
-## _mow_gives of `cell` with its plants of the season `plants` already known.
-func _mow_gives_of(cell: Vector3i, plants: Array) -> Array:
+const RANK_KEPT_MS := 2000
+const RANKS_KEPT := 1024
+## The ranks _mow_rank keeps: cell → [msec, material, material over it, season, turf, rank].
+var _mow_ranks := {}
+
+
+## _mow_rank of `cell` worked out now.
+func _mow_rank_now(cell: Vector3i) -> float:
 	var snow := snow_gathered(cell)
+	if snow != "":
+		return float(_rank([snow]))
+	var plants := in_season(Grass.plants_on(world, cell.x, cell.y, cell.z), cell)
+	var wild := false
+	for id: String in plants:
+		if id != Plants.TUFT:
+			wild = true
+			break
+	return float(_rank(_mow_gives_of(cell, plants, ""))) - (0.5 if wild else 0.0)
+
+
+## _mow_gives of `cell` with its plants of the season `plants` already known, and the
+## snow gathered there when it is (`snow`, null to look).
+func _mow_gives_of(cell: Vector3i, plants: Array, snow: Variant = null) -> Array:
+	if snow == null:
+		snow = snow_gathered(cell)
 	if snow != "":
 		return [snow]
 	var tall := plants.filter(func(id: String) -> bool: return id != Plants.TUFT)
@@ -560,15 +597,34 @@ func _mow_gives_of(cell: Vector3i, plants: Array) -> Array:
 ## eat, SEED_RANK for something to plant or sow, OTHER_RANK for the rest; DIG_RANK for
 ## nothing.
 static func _rank(ids: Array) -> int:
+	if not is_same(_ranks_of, Items.BY_ID):
+		_ranks_of = Items.BY_ID
+		_ranks.clear()
 	var r := DIG_RANK
 	for id: String in ids:
-		if Items.food(id) > 0.0:
-			r = mini(r, FOOD_RANK)
-		elif Tools.use_of(Items.get_item(id).get("id", id)) in ["plant", "sow"] or _tree_seed(id):
-			r = mini(r, SEED_RANK)
-		elif Items.has(id):
-			r = mini(r, OTHER_RANK)
+		var one: int = _ranks.get(id, -1)
+		if one < 0:
+			one = _rank_of(id)
+			_ranks[id] = one
+		r = mini(r, one)
 	return r
+
+
+## _rank of one item `id`, worked out (once for each item, kept in _ranks).
+static func _rank_of(id: String) -> int:
+	if Items.food(id) > 0.0:
+		return FOOD_RANK
+	if Tools.use_of(Items.get_item(id).get("id", id)) in ["plant", "sow"] or _tree_seed(id):
+		return SEED_RANK
+	return OTHER_RANK if Items.has(id) else DIG_RANK
+
+
+## The rank of each item looked at (_rank_of), for the items of `_ranks_of` (Items.BY_ID:
+## the content loaded anew, they are worked out again). The action button's choice
+## looks over some 70 cells ahead, several items each, several times a second: ranked
+## anew each time it took ~1.3 ms of a PC's ~3.6 (a phone's browser ~30 ms).
+static var _ranks := {}
+static var _ranks_of := {}
 
 
 ## Whether item `id` is the seed of a tree (an acorn, a cone).

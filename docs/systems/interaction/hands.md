@@ -108,6 +108,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   bush, tree or grass next to the cell (`TAP_RING`), otherwise the most valuable on the cell itself (seeds,
   then the rest); grass with plants on it (flowers, herbs, nettles, mushrooms) ranks half a step above bare
   grass (`_mow_rank`), so plants are picked before the fibre of the ground, by a tap and by the action button;
+  a cell's rank is kept `RANK_KEPT_MS` (2 s) while its material, the cell over it, its turf and the season stay
+  (the action button looks over ~70 cells ahead at each step: 3.6 ms on a PC, ~30 ms in a phone's browser, now
+  ~0.6 ms; the per-item ranks of `_rank` are kept for the loaded items, and `can_mow` drops air and covered cells first);
   a tree right before the face (the column the body stands against, `_faces_tree`) goes before all of
   that for the action button, whatever grows round its foot (2026-12-04);
   where snow lies `SNOW_GATHER` deep (`Clock.snow`, `WorldCells.peak_snow`) or the ground is snow, bare hands
