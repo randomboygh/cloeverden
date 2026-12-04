@@ -10,6 +10,7 @@ func run() -> void:
 	_test_felling()
 	_test_tree_fruit()
 	_test_front_choice()
+	_test_tree_faced_first()
 	_test_choice_kind()
 	_test_tap_choice()
 	_test_plants_before_fibre()
@@ -171,6 +172,32 @@ func _test_front_choice() -> void:
 	body.on_ground = true
 	var sunk := body.step(Vector3(20.5, 1.6, 20.5) * WorldData.CELL, 1.0 / 60.0, false) / WorldData.CELL
 	_check(is_equal_approx(sunk.y, 2.0), "a body found in the ground stands up onto it (%.2f)" % sunk.y)
+
+
+## A tree right before the face is gathered from before the food round its foot (the
+## user's report 2026-12-04: mushrooms by the trunk took the action button).
+func _test_tree_faced_first() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	Growth.place(w, 30, 2, 29, Trees.first(Trees.BROAD))
+	var berries := Vector3i(31, 2, 29)
+	w.add_bush(berries, Bushes.first(true))
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Who.new()
+	who.position = Vector3(30.5, 2.0, 30.5) * WorldData.CELL
+	who.facing = Vector2i(0, -1)
+	_check(actions.ripe(berries, Bushes.TYPES[Bushes.first(true)]) and actions.useful(who, {"tree": Vector2i(30, 29)}),
+		"a ripe berry bush beside a tree with something to take")
+	_check(actions.front_choice(who) == {"tree": Vector2i(30, 29)} and actions._choice_kind(who) == "tree"
+		and actions.front_kind(who) == "gather", "bare hands facing the tree right before them gather from it first")
+	who.facing = Vector2i(1, -1)
+	_check(actions.front_choice(who) == {"bush": berries}, "turned aside, the berries come first again")
+	who.facing = Vector2i(0, -1)
+	who.item = "tools:stone_axe"
+	_check(actions.front_choice(who).has("trunk"), "an axe chops the tree it faces")
 
 
 ## The action button's label (front_kind) comes from a short look ahead (_choice_kind)
