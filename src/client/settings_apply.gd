@@ -72,7 +72,7 @@ func apply() -> void:
 	# A world of this device: the game's settings of its server (the pace of its clock,
 	# the real time and weather), as a server's are of its Config.
 	if game.host != null:
-		game.host.set_world(time_speed(), values.real_time, values.real_season, values.real_weather)
+		game.host.set_world(time_speed(), season_days(), values.real_time, values.real_season, values.real_weather)
 	# The playtest switches go to the server, in this world as on a server (its rules come
 	# back by Protocol.RULES), when they changed.
 	_send_changed_cheats()

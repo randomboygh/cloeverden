@@ -202,10 +202,13 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the arguments (`--autosave <seconds>`, `--no-save` — do not save the world; С7: `tunnel`, `cloudflared` —
   `--tunnel`, `--no-tunnel`, `--cloudflared <file>`; `real_weather` — `--real-weather`, `--no-real-weather`:
   the weather from outside where the server is, `src/server/real_weather.gd`,
-  [time-weather.md](../time-weather.md)); `day_minutes` — `--day-minutes N`: the length of a day in minutes, 40 as
+  [time-weather.md](../time-weather.md)); `real_time`, `real_season` — `--real-time`, `--no-real-time`,
+  `--real-season`, `--no-real-season`: the time of day and the season by the server's clock and calendar
+  (`Clock.real_time`, `Clock.real_season`; the switches «Real time», «Real season» of «Create a server»); `day_minutes` — `--day-minutes N`: the length of a day in minutes, 40 as
   in the game by default (`Config.day_speed` → `Clock.time_speed` when the world opens; «Create a server» takes
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
-  cheats' «Time speed» is a multiplier on it) of the command line (`take_args`; `--config` is read first);
+  cheats' «Time speed» is a multiplier on it); `season_days` — `--season-days N`: the days of a season, 1..91, 14
+  by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.
 - `src/server/tunnel.gd` — access from the internet (С7, decision 153 6Б): `start(port, path)` runs

@@ -192,13 +192,22 @@ func apply_settings(values: Dictionary) -> void:
 		config.autosave = maxf(1.0, float(values.autosave))
 	if values.has("day_minutes"):
 		config.day_minutes = config._day(float(values.day_minutes))
+	if values.has("season_days"):
+		config.season_days = config._season(float(values.season_days))
 	if values.has("real_weather"):
 		config.real_weather = bool(values.real_weather)
+	if values.has("real_time"):
+		config.real_time = bool(values.real_time)
+	if values.has("real_season"):
+		config.real_season = bool(values.real_season)
 	if values.get("rules") is Dictionary:
 		config.rules.merge(values.rules, true)
 	if session != null:
 		session.rules.from_dict(config.rules)
 		session.clock.time_speed = config.day_speed()
+		session.clock.season_days = config.season_days
+		session.clock.real_time = config.real_time
+		session.clock.real_season = config.real_season
 	if saves != null:
 		saves.every = config.autosave
 	if config.real_weather and real_weather == null and session != null:
@@ -206,8 +215,8 @@ func apply_settings(values: Dictionary) -> void:
 	elif real_weather != null:
 		real_weather.enabled = config.real_weather
 	config.write()
-	say("settings changed: %d players, autosave %ds, day %d min, real weather %s, pvp %s" % [config.max_players,
-		roundi(config.autosave), roundi(config.day_minutes), "on" if config.real_weather else "off", config.pvp])
+	say("settings changed: %d players, autosave %ds, day %d min, season %d days, real weather %s, pvp %s" % [config.max_players,
+		roundi(config.autosave), roundi(config.day_minutes), roundi(config.season_days), "on" if config.real_weather else "off", config.pvp])
 
 
 ## The save of the world opened (ServerStore), and who may come in from it.
@@ -366,6 +375,9 @@ func _open_world() -> bool:
 	gen.number_by(Numbering.of_world(meta if had_save else {}))
 	var clock := Clock.new()
 	clock.time_speed = config.day_speed()
+	clock.season_days = config.season_days
+	clock.real_time = config.real_time
+	clock.real_season = config.real_season
 	Session.read_clock(clock, meta if had_save else {})
 	var placed := Placed.new()
 	placed.read_footprints()

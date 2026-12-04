@@ -91,7 +91,8 @@ static func server_settings(saved := true) -> Dictionary:
 static func settings_of(c) -> Dictionary:
 	return {"title": c.title, "port": c.port, "max_players": c.max_players, "password": c.password,
 		"autosave": c.autosave, "tunnel": c.tunnel, "real_weather": c.real_weather,
-		"day_minutes": c.day_minutes, "rules": Rules.of(c.rules).to_dict()}
+		"real_time": c.real_time, "real_season": c.real_season,
+		"day_minutes": c.day_minutes, "season_days": c.season_days, "rules": Rules.of(c.rules).to_dict()}
 
 
 ## Stops the server's loop and frees it at the end of the frame (Main calls this while
@@ -121,10 +122,11 @@ func join() -> Connection:
 
 ## The game's settings of this world, as a server's are of its Config (Settings.apply):
 ## the pace of its clock `day_speed` (the playtest's «Ход времени» multiplies it, Cheats),
-## the real world's time, season and weather.
-func set_world(day_speed: float, real_time: bool, real_season: bool, real_weather_on: bool) -> void:
+## the days of a season `season_days`, the real world's time, season and weather.
+func set_world(day_speed: float, season_days: float, real_time: bool, real_season: bool, real_weather_on: bool) -> void:
 	if link != null:
 		link.requests.day_speed = day_speed
+	session.clock.season_days = season_days
 	session.clock.real_time = real_time
 	session.clock.real_season = real_season
 	if real_weather != null:

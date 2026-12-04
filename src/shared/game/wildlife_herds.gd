@@ -145,7 +145,7 @@ func step_herds() -> void:
 			r += WANDER_IN * days * (1.0 - r)
 			if spring:
 				var brood := float(AiRules.SPECIES[kind].get("brood", 1.0))
-				r += brood / clock.DAYS_PER_SEASON * days * r * (1.0 - r)
+				r += brood / clock.season_days * days * r * (1.0 - r)
 			r = clampf(r, 0.0, 1.0)
 			if r >= FULL:
 				of.erase(kind)

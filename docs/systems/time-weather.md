@@ -27,7 +27,7 @@ device's time, the season by the calendar and real weather.
   cracked by `water.gdshader`): it cracks under a player (`Steps` plays `ice_crack`) and gives way after
   `Ice.BREAK_SECONDS` (`Ice.step_thin`, holes round the feet, `PLUNGE` warmth lost; icy water feels
   `Warmth.ICE_WATER`), the book's article `thin_ice` opening; a client joined to a server freezes its world's
-  water from the clock's snapshots (`RemoteClock`, `Clock.freeze_water`); `water.gdshader` `ice_here` draws the same rule per texel with a ragged edge; the table `WEATHERS` (13 kinds, new ones at the end: the index is
+  water from the clock's snapshots (`RemoteClock`, `Clock.freeze_water`); `water.gdshader` `ice_here` draws the same rule per texel with a ragged edge; `season_days` — the days of a season (`DAYS_PER_SEASON` 14 by default; «Season length» in the settings, a server's `Config.season_days`; in the snapshot); the table `WEATHERS` (13 kinds, new ones at the end: the index is
   stored by saves and the server; what each brings and how often by season); the signal `season_changed` (the
   session connects the spring reset `WorldActions.on_season` to it: shrubs, twigs, mown grass — only on the
   world's clock, not on a copy; `springs` counts the springs begun, the world takes it as `WorldData.spring` and
