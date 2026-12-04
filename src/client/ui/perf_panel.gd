@@ -22,6 +22,8 @@ const GRAPH_HEIGHT := 20
 ## across a phone held upright, where the panel takes the whole top).
 const WIDTH := 372
 ## A frame longer than this is a freeze (three frames lost at 60 FPS).
+## Frames not counted after the page was hidden or shown again.
+const AWAY_FRAMES := 2
 const FREEZE_MS := 50.0
 const BIG_FREEZE_MS := 100.0
 const DROP_FPS := 30.0
@@ -104,6 +106,7 @@ var _video := 0.0
 var _objects := 0.0
 ## The engine's clock in the frame under way and the one before (Time.get_ticks_usec):
 ## its process began, its drawing began and ended.
+var _away_frames := 0
 var _frame_at := 0
 var _last_frame_at := 0
 var _draw_at := 0
@@ -299,9 +302,22 @@ func add(what: String, us: int) -> void:
 		_work[what] = _work.get(what, 0) + us
 
 
+## The page or app went away or came back: the next frames are not counted (see add_frame).
+func away() -> void:
+	_away_frames = AWAY_FRAMES
+
+
 ## Records one frame; called every frame first thing (Main._process), also while the
 ## panel is hidden. `delta` is the time of the frame before, whose work was noted.
 func add_frame(delta: float) -> void:
+	# Frames right after the page was hidden or the app put away carry the time it was
+	# away (a 37 s «freeze» in the log): they are not counted.
+	if _away_frames > 0:
+		_away_frames -= 1
+		_engine_marks(0.0)
+		_work.clear()
+		_marks.clear()
+		return
 	# The frame's time on the clock where it is known: the engine's delta is smoothed
 	# toward whole frames of the screen and comes out shorter after a long frame.
 	var ms := maxf(delta * 1000.0, (_frame_at - _last_frame_at) / 1000.0 if _last_frame_at > 0 else 0.0)
