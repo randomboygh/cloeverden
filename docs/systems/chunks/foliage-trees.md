@@ -113,10 +113,11 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   many, every two stretches of a tube one, and the tubes inside the star or under the ground left out: about half the
   quads, 2026-12-02; a palm's crown and the pine's tufts kept whole, stumps and pieces cast their own mesh) on
   a second node (`LAYER_SUN_CASTER`) drawn by the `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light
-  to the far side of the crown's spheroid (at most `SINK_SHARE` of their height), so a crown takes the other trees'
-  shadows but not its own. The node is on `LAYER_TREE_CASTER` too: a fire's, a torch's or a lamp's real shadow falls
+  to the far side of the crown's spheroid (at most `SINK_SHARE` of their height, and never under `DRIFT_KEEP` over the
+  foot while snowdrifts lie), so a crown takes the other trees' shadows but not its own; the wood a pixel thinner
+  (`SHADE_THIN`, at most half its radius), as the map's filter widens a shadow's edge about that much. The node is on `LAYER_TREE_CASTER` too: a fire's, a torch's or a lamp's real shadow falls
   from it («mixed» and «real», `Effects.pick_shadow_fires`). There the copy takes the light's way from where the light
-  stands (a perspective face of its cube map, `toward_light`), sinks nothing (that shadow lights only the ground and the
+  stands (a perspective face of its cube map, `toward_light`), sinks nothing (that shadow lights only the ground, the snowdrifts and the
   things, `PixelView.real_shadow`) and lays what stands higher than the light at its height (`OMNI_ROOF`): its shadow
   goes up, onto nothing, so by a campfire only the trunk, the roots, the low boughs and the bushes throw one. The spheroid (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left
   outside one about the cone's middle took their own crown's shadow and went dark, so a cone's has its middle at the
@@ -251,7 +252,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   `bushes[-v<variant>][-t<turn>][-c<camera>][-h<time>][-s<season>][-w<snow>][-p][-n][-e]` (the row of all bushes,
   `FOOT` lines for setting them against `p3d_bush.py`'s frames).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above).
-- `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts, built with a chunk's
+- `src/client/world/mesh_buffers.gd` — growing vertex buffers; `drifts.gd` — snowdrifts (on `LAYER_GROUND`, so a
+  fire's real shadow lights them as the ground; their height by the snow, `drift_size` in common.gdshaderinc), built with a chunk's
   plants a band of rows a part (`Foliage.finish_part` 1..`Drifts.BANDS`, `build_band`) only while snow lies or falls
   (`ChunkStreamer.drifts_on`); a chunk built without them (`_no_drifts`) gets them when snow comes, a band a paint
   (the paint queue's item 4, `_paint_drifts`, REND-101): mounds on open level ground; banks along the open foot of a full block a level or
