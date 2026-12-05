@@ -416,6 +416,11 @@ if (runs('upright')) {
   const ios = await phone.newPage();
   await ios.addInitScript(() => {
     window.smokeTouchFocus = 0;
+    window.smokeTouches = [];
+    for (const type of ['touchstart', 'touchend']) {
+      window.addEventListener(type, () => window.smokeTouches.push(
+        `${type} ${Math.round(performance.now())} asked ${Math.round(window.survivium_vk_asked || 0)}`), true);
+    }
     const focus = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (options) {
       if (this.tagName === 'INPUT' && window.event && window.event.type === 'touchend') window.smokeTouchFocus += 1;
@@ -439,10 +444,22 @@ if (runs('upright')) {
     errors.push('iphone: «Присоединиться» did not show within 120 s');
   } else {
     const r = (rectOf(iosShown, 'name').match(/-?[\d.]+/g) || []).map(Number);
-    await ios.touchscreen.tap((r[0] + r[2] / 2) / dpr, (r[1] + r[3] / 2) / dpr);
+    // The finger stays down until the engine took the press and asked for the keyboard, as
+    // a real finger stays a frame or more: a tap with no frame between its start and its end
+    // (a slow runner's frames take 1.7 s) has no field asking yet when it lifts.
+    const at = { x: (r[0] + r[2] / 2) / dpr, y: (r[1] + r[3] / 2) / dpr };
+    const cdp = await phone.newCDPSession(ios);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    const held = Date.now();
+    while (Date.now() - held < 15000 && !(await ios.evaluate(() => window.survivium_vk_asked || 0))) {
+      await ios.waitForTimeout(50);
+    }
+    const heldMs = Date.now() - held;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await ios.waitForTimeout(500);
     const k = await ios.evaluate(() => ({ inTouch: window.smokeTouchFocus,
-      act: document.activeElement ? document.activeElement.tagName : '' }));
+      act: document.activeElement ? document.activeElement.tagName : '', touches: window.smokeTouches }));
+    k.heldMs = heldMs;
     if (k.inTouch < 1 || k.act !== 'INPUT') errors.push(`iphone: a tap on the name did not focus the keyboard's input in the touch: ${JSON.stringify(k)}`);
   }
   await phone.close();
