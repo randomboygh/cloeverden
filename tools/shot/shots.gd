@@ -1703,6 +1703,8 @@ const SHOTS := {
 	"editor-items": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "items", "editor_mod": "my_mod"},
 	"editor-wolf": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
 		"editor_mod": "my_mod", "edit": {"mass": "46.0"}, "edit_check": true},
+	"editor-close-ask": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
+		"editor_mod": "my_mod", "edit": {"mass": "46.0"}, "close_ask": true},
 	"editor-wolf-wrong": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
 		"editor_mod": "my_mod", "edit": {"sight": "-3"}, "edit_check": true},
 	"editor-copy-row": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",

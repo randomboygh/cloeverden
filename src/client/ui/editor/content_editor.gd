@@ -17,7 +17,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## reload (Server.mods_reread). One column on every screen (12А). Opened from the main
 ## menu and the pause menu («Editor»), over them with no shade of its own; the cross in
 ## the corner or Escape closes it, a record's «Back» under the list goes back to the kind's
-## list. `game` is the Main node.
+## list; with changes of the record not saved both ask first (a second tap, `unsaved`). It
+## stands at the size of every editor window (KitWindow.full). `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
@@ -34,6 +35,7 @@ const ModImport := preload("res://src/client/mod_import.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const ModPut := preload("res://src/client/net/mod_put.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
+const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const VOXEL_EDITOR := "res://src/client/ui/editor/voxel_editor.gd"
 
 ## The kinds in the order shown, each with its name.
@@ -44,8 +46,6 @@ const KINDS := [["items", "[editor_items]"], ["materials", "[editor_materials]"]
 	["sounds", "[editor_sounds]"], ["guide", "[editor_guide]"]]
 ## The most records listed at once: a search narrows the rest.
 const MOST_LISTED := 120
-## The widest the window's list grows on a big screen (its height: Kit.window_tall).
-const MOST_WIDTH := 480
 const NAME_WIDTH := 112
 const VALUE_WIDTH := 150
 ## The side of the cross in the corner (the inventory's).
@@ -79,6 +79,9 @@ var _copy_field: LineEdit
 var _said: Label
 var _export: Button
 var _back: Button
+var _cross: Button
+## The cross and «Back» ask a second tap while the record open has changes not saved.
+var _ask := TwoTap.new(3.0)
 
 
 func _init(g) -> void:
@@ -97,9 +100,9 @@ func _ready() -> void:
 	var heading := Kit.title("[editor]")
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(heading)
-	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
-	cross.custom_minimum_size = Vector2(CROSS, CROSS)
-	head.add_child(cross)
+	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", _close_asked)
+	_cross.custom_minimum_size = Vector2(CROSS, CROSS)
+	head.add_child(_cross)
 	box.add_child(head)
 	if not mod in OwnMods.list():
 		mod = OwnMods.list()[0] if not OwnMods.list().is_empty() else ""
@@ -135,6 +138,7 @@ func _ready() -> void:
 	_top.add_child(_search)
 	_list = Kit.column(2)
 	_scroll = Kit.scroll(_list)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_scroll)
 	_said = UiStyle.label("", UiStyle.MUTED)
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -147,10 +151,33 @@ func _ready() -> void:
 	_undo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions.add_child(_undo)
 	box.add_child(_actions)
-	_back = Kit.button("[back]", _show_list)
+	_back = Kit.button("[back]", _back_asked)
 	box.add_child(_back)
 	_show_list()
+	full = true
 	show_fitted()
+
+
+## Whether the record open has changes typed and not saved (its fields or texts).
+func unsaved() -> bool:
+	return form != null and (not ContentEdits.changed(kind, form.rec, form.values()).is_empty()
+		or not form.texts_changed().is_empty())
+
+
+## The cross: closes, with changes not saved on the second tap only (the first says so).
+func _close_asked() -> void:
+	if not unsaved() or _ask.ask(_cross):
+		close()
+	else:
+		say("[editor_unsaved_close]")
+
+
+## «Back»: to the kind's list, with changes not saved on the second tap only.
+func _back_asked() -> void:
+	if not unsaved() or _ask.ask(_back):
+		_show_list()
+	else:
+		say("[editor_unsaved_back]")
 
 
 func close() -> void:
@@ -158,10 +185,10 @@ func close() -> void:
 	queue_free()
 
 
-## Back from a record to its kind's list, else closes.
+## Back from a record to its kind's list (asking as «Back» does), else closes.
 func back() -> void:
 	if record != "":
-		_show_list()
+		_back_asked()
 	else:
 		close()
 
@@ -538,9 +565,8 @@ func _clear() -> void:
 
 
 func layout(screen: Vector2) -> void:
-	var width := minf(screen.x - 2 * MARGIN - UiStyle.PAD.x - UiStyle.PAD.z, MOST_WIDTH)
+	var width := full_width(screen)
 	_scroll.custom_minimum_size = Vector2(width, 0)
 	_said.custom_minimum_size.x = width
-	panel.reset_size()
-	var rest := panel.get_combined_minimum_size().y
-	_scroll.custom_minimum_size.y = maxf(screen.y - 2 * MARGIN - rest, 80.0)
+	# The list takes the height the rest leaves in the panel (KitWindow.full).
+	_scroll.custom_minimum_size.y = 80.0
