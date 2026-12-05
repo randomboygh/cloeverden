@@ -199,13 +199,15 @@ const SCRIPT := """
 	s.started = function () { started = true; };
 	// The programs built and the ms spent in the calls so far, and whether the browser could
 	// build them in the background (KHR_parallel_shader_compile, which the engine does not
-	// use): "programs,ms,1|0" (ShaderWarmup).
+	// use), and the programs given a stub and stubs drawn (tools/web_patch.py STUBS):
+	// "programs,ms,1|0,stubs,drawn" (ShaderWarmup).
 	s.totals = function () {
 		if (parallel < 0 && ctx) {
 			var ext = ctx.getSupportedExtensions() || [];
 			parallel = ext.indexOf('KHR_parallel_shader_compile') >= 0 ? 1 : 0;
 		}
-		return programs + ',' + build_ms.toFixed(1) + ',' + Math.max(parallel, 0);
+		var stubs = window.survivium_stubs || {programs: 0, drawn: 0};
+		return programs + ',' + build_ms.toFixed(1) + ',' + Math.max(parallel, 0) + ',' + stubs.programs + ',' + stubs.drawn;
 	};
 	// Everything since the last call, as one string (one call a frame, little garbage):
 	// "programs,build ms,bytes sent,send ms,collections,now,callback began,last

@@ -56,7 +56,8 @@ const SLOW_MS := 250.0
 ## How many of the slowest frames the summary names.
 const SLOWEST := 6
 ## The page's counters of the shader programs its WebGL built (GlWatch's script, which
-## the freezes' log installs): "programs,ms in the calls,parallel compile 1/0", or "".
+## the freezes' log installs): "programs,ms in the calls,parallel compile 1/0,stubs,stubs
+## drawn" (tools/web_patch.py STUBS), or "".
 const GL_TOTALS := "window.survivium_gl && window.survivium_gl.totals ? window.survivium_gl.totals() : ''"
 
 ## The last warm-up ahead in one line, for «Подробные данные», and in short for the
@@ -95,6 +96,8 @@ var slow: Array = []
 var gl_start := PackedFloat64Array()
 var gl_last := PackedFloat64Array()
 var parallel := false
+## The page's programs given a stub (no draw uses them, tools/web_patch.py) and stubs drawn.
+var stubs := PackedFloat64Array([0.0, 0.0])
 ## Ahead a kind a frame, each named in the log first, to find a thing a graphics driver
 ## crashes on while its shaders are built (the Adreno 840's GL driver, 2026-11-12: the log
 ## tells which thing it was drawing); off unless set for that. The kind shown now.
@@ -416,9 +419,10 @@ func _gl_totals() -> PackedFloat64Array:
 		return PackedFloat64Array()
 	var text := str(JavaScriptBridge.eval(GL_TOTALS, true))
 	var nums := text.split_floats(",")
-	if nums.size() < 3:
+	if nums.size() < 5:
 		return PackedFloat64Array()
 	parallel = nums[2] > 0.0
+	stubs = PackedFloat64Array([nums[3], nums[4]])
 	return PackedFloat64Array([nums[0], nums[1]])
 
 
@@ -451,6 +455,7 @@ func _summarize() -> void:
 	if gl_start.size() == 2 and gl_last.size() == 2:
 		line += "; browser built %d programs, %.1f s of it in WebGL calls, parallel compile %s" % [
 			roundi(gl_last[0] - gl_start[0]), (gl_last[1] - gl_start[1]) / 1000.0, "yes" if parallel else "no"]
+		line += "; stubs %d so far, drawn %d" % [roundi(stubs[0]), roundi(stubs[1])]
 	slow.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var worst := []
 	for f: Array in slow.slice(0, SLOWEST):
