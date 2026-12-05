@@ -365,7 +365,9 @@ func corner_cuts(x: int, y: int, z: int) -> int:
 
 ## True when the open cell at (x, y, z) gets ground in a triangle half a cell along each
 ## side at corner k: the inner corner where both sides and the diagonal are wild ground,
-## the sides not sloping, standing on ground or on the same fill below.
+## the sides not sloping, the other two sides and the diagonal away from it open on its
+## level and on the two above as far as the cell is open (a body steps aside of it and
+## jumps), standing on ground or on the same fill below.
 func corner_fill(x: int, y: int, z: int, k: int) -> bool:
 	return corner_fills(x, y, z) & (1 << k) != 0
 
@@ -684,6 +686,18 @@ func update_corners(x0: int, z0: int, x1: int, z1: int) -> void:
 					# The runs of such cells whose top has an open cell above.
 					_mark(c, col, _spread(cut, cut & ~(cut >> 1) & ((open[j] >> 1) | top_bit), -1), 16 << k)
 				var fill := aw & wild4 & ground[cx] & ground[cz] & ground[cd] & ~sloped[cx] & ~sloped[cz]
+				# Only where the cell opens on the other side (the two sides and the diagonal
+				# away from the corner) on its level, and on the two above as far as the cell
+				# itself is open: a body, nearly a cell wide, stands aside of the fill there
+				# with the room to jump that the cell has. In a passage or a shaft one cell
+				# wide the fills closed the cell to it, and under a low roof beside they
+				# pushed it where it bumped its head jumping onto the ledge (the user's
+				# report, 2026-12-05: stuck in a narrow cave shaft).
+				var ox := j - side_x[k]
+				var oz := j - side_z[k]
+				var room := open[ox] & open[oz] & open[ox - side_z[k]]
+				var shut1 := ~(open[j] >> 1)
+				fill &= room & ((room >> 1) | shut1) & ((room >> 2) | shut1 | ~(open[j] >> 2))
 				# Not where a slope above beside goes on down into its cell at this corner
 				# (_update_deep): the water a level under a bank goes on over it there (see
 				# SlopeMesher.shore_top), a fill stood in it as a step of the shore.

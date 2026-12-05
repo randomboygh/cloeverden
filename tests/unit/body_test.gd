@@ -266,6 +266,7 @@ func _test_steps() -> void:
 	_check(_walk_to_step(2, true).x < 4.6, "a step of two cells cannot be jumped up")
 	_check(_climb_pit(false) < 3.0, "jumping cannot get out of a pit four cells deep")
 	_check(_climb_pit(true) > 4.9, "air jumps get out of a pit four cells deep")
+	_test_shaft()
 	# Models are PNG slices in the item's mod and come back the same from their image.
 	var drawn := VoxelProps.drop(Items.get_item("resources:branch"))
 	var again = VoxelModel.from_image(drawn.to_image(true), true)
@@ -1195,6 +1196,51 @@ func _climb_pit(air_jumps: bool) -> float:
 		top = maxf(top, player.position.y / WorldData.CELL)
 	player.free()
 	return top
+
+
+## A shaft one cell wide in wild stone, open from level 2 to 4 under a roof at 5, with a
+## ledge east of it a level up open to the sky (the user's report, 2026-12-05: stuck in a
+## cave). Walled round, its corners got fills that left no room for the body, and a body
+## stopped short of the ledge stood under the roof by a hair and bumped its head jumping.
+func _test_shaft() -> void:
+	var w := WorldData.new(10, Vector2i(16, 16))
+	var c: WorldData.Chunk = w.chunks[Vector2i.ZERO]
+	c.natural.fill(WorldData.WILD)
+	for z in 16:
+		for x in 16:
+			var open := []
+			if x == 5 and z == 5:
+				open = [2, 3, 4]
+			elif x >= 6 and z == 5:
+				open = range(3, 10)
+			for y in 10:
+				if y < 8 and not y in open:
+					c.cells[(y * 16 + z) * 16 + x] = Mat.STONE
+	w.rebuild_columns()
+	_check(w.corner_fills(5, 2, 5) == 0 and w.corner_fills(5, 3, 5) == 0,
+		"a shaft one cell wide gets no filled corners")
+	var body := Body.new()
+	body.world = w
+	var p := Vector3(5.5, 2.0, 5.5) * WorldData.CELL
+	body.on_ground = true
+	body.move_input = Vector2(1, 0)
+	for i in 120:
+		p = body.step(p, 1.0 / 60.0, i % 40 < 3)
+	p /= WorldData.CELL
+	_check(p.x > 7.0 and is_equal_approx(p.y, 3.0), "a body jumps out of a narrow shaft onto the ledge beside: %s" % [p])
+	w = WorldData.new(6, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			for y in (3 if x < 5 else 1):
+				w.set_cell(x, y, z, Mat.STONE)
+	body = Body.new()
+	body.world = w
+	body.on_ground = true
+	body.move_input = Vector2(-1, 0)
+	p = Vector3(5.55, 1.0, 5.5) * WorldData.CELL
+	for i in 10:
+		p = body.step(p, 1.0 / 60.0, false)
+	_check(absf(p.x / WorldData.CELL - 5.0 - Body.HALF_WIDTH) < 0.01, "a body walking into a wall stops at it, not a step short: %s" % [p / WorldData.CELL])
 
 
 ## People do not walk through each other (Body.parting): two in one place step apart each
