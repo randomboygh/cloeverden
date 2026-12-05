@@ -1618,6 +1618,7 @@ const SHOTS := {
 	"ui-book-boar": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures", "card": ["creature", "animals:boar"]}},
 	"ui-book-plants": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants"}},
 	"ui-book-oak": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:oak"]}},
+	"ui-book-birch": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:birch"]}},
 	"ui-book-animals-pc": {"time": 0.45, "season": 1, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures", "card": ["creature", "animals:perch"]}},
 	# Stage 3: the articles on how the world works, opened by the events lived through.
 	"craft-new": {"time": 0.42, "season": 1, "touch": true, "craft": true, "new_recipes": 3},
@@ -2154,7 +2155,7 @@ const SHOTS := {
 ## eighths of a cell off its axis>][-u (felled: their stumps)][-j (dropped onto the thick one's top)]
 ## [-x (what stops a body drawn)][-k (each its own height, as in the game)][-l (the crowns' cells drawn)][-o]
 ## [-e (the player hidden: with -n5 the camera on the thick trunk's foot)]
-## [-d<1 trees that keep their dry leaves in winter, 0 trees that go bare>][-w<snow x 100>][-g (grass shown)]
+## [-d<1 trees that keep their dry leaves in winter, 0 trees that go bare>][-w<snow x 100>][-g (grass shown)][-m (no sun shadows)][-G (no ground, no water)][-i<camera tilted lower, steps>]
 ## [-r<degrees the camera is turned, caught in a smooth turn>][-q<frames of a whole turn round after the shot>]`, on
 ## bare ground, the grass hidden (unless `-g`), no interface: `pics-oak-t2-h30` is the oaks' side 2 by the morning sun,
 ## `pics-maple-s2-f60` the maples late in autumn, `pics-pine-n8` the pines with the thick one's
@@ -2213,6 +2214,16 @@ static func pictured(name: String) -> Dictionary:
 			"o":
 				shot.hide.append("chunks: trees")
 				shot.hide.append("chunks: trees in 3D")
+			"i":
+				# The camera tilted that many steps lower (Settings camera_tilt).
+				shot.tilt = -n
+			"G":
+				# The ground and the water hidden (with --magenta: the tree alone on the background).
+				shot.hide.append("chunks: ground")
+				shot.hide.append("chunks: water")
+			"m":
+				# No sun shadows (a tree cut out of its ground, the knowledge book's pictures).
+				shot.shadows = false
 			"g":
 				# The grass shown (round the trees' feet).
 				shot.hide.erase("chunks: grass")

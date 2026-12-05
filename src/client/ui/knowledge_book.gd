@@ -58,7 +58,7 @@ const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "t
 const STRIP_ICON := 12
 ## A creature's picture: as big as a row's icon in a list, larger on its card (within
 ## the head's square).
-const PICTURE := 72
+const PICTURE := 76
 ## The width of the list and of the card (side by side on a wide screen).
 const WIDTH := 300
 const ROW_H := 30
@@ -68,7 +68,7 @@ const ICON := 24
 ## scaled by whole steps to fit within its frame.
 const HEAD := 80
 ## The frame of that square on each side.
-const HEAD_PAD := 4
+const HEAD_PAD := 2
 ## A recipe one thing short: its product drawn as a dark shape.
 const SILHOUETTE := Color(0.12, 0.09, 0.07, 1.0)
 ## Where a thing is found: the kinds of records and the fields that give it (as the
@@ -764,6 +764,25 @@ static func plant_picture(id: String) -> Texture2D:
 	return UiStyle.icon(GROUP_ICONS.get(plant_kind(id), "tree"))
 
 
+## The picture on plant `id`'s card: a tree's own (trees.yaml `book`, a grown tree shot in
+## the game, the user 2026-12-05), else its row's (plant_picture).
+static func plant_head(id: String) -> Texture2D:
+	if plant_kind(id) != "trees":
+		return plant_picture(id)
+	var key := "tree:" + id
+	if not _pictures.has(key):
+		var rec := Content.find("trees", id)
+		var img: Image = null
+		if str(rec.get("book", "")) != "":
+			img = Content.picture(Content.asset(rec, str(rec.book)))
+		if img == null:
+			return plant_picture(id)
+		if img.is_compressed():
+			img.decompress()
+		_pictures[key] = UiAtlas.add(img, "book:" + key)
+	return _pictures[key]
+
+
 ## The things plant `id` gives (SOURCES of its kind of record), each once.
 static func plant_gives(id: String) -> Array:
 	var kind := plant_kind(id)
@@ -1062,7 +1081,7 @@ func _creature_card(id: String) -> void:
 ## The card of plant `id`: once gathered, what it gives.
 func _plant_card(id: String) -> void:
 	var rec := Knowledge.plant_record(id)
-	_head_pic(plant_picture(id), Lang.t(rec.get("title", "")))
+	_head_pic(plant_head(id), Lang.t(rec.get("title", "")))
 	if _knows.plants.get(id, {}).has("gathered"):
 		_item_rows("[book_what_it_gives]", plant_gives(id))
 	else:

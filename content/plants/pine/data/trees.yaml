@@ -15,6 +15,7 @@
   crown: [2.4, 2.4, 2.1]
   tints: ["#3f6b3a", "#44703c", "#3a6638"]
   picture: tree/look.yaml
+  book: tree/book.png
   bare: 0.0
   bark: pine_bark
   seed: cone

@@ -12,6 +12,7 @@
   crown: [1.8, 1.2, 1.6]
   tints: ["#6b6a55"]
   picture: tree/look.yaml
+  book: tree/book.png
   bark: deadwood_bark
   log: resources:log
   twig: resources:branch

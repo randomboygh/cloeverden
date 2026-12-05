@@ -447,6 +447,9 @@ const SCHEMAS := {
 		# the file it is drawn from in 3D (`volume`, TreeVolumes). Every species has both: a
 		# grown tree is drawn only so (a young one without 3D looks in leaf clusters).
 		"picture": {"type": "string"},
+		# The bundle's picture of a grown tree for its card in «Книга знаний» (tree/book.png,
+		# shot in the game by tools/art/trees/book_pictures.py); "" the card shows what it gives.
+		"book": {"type": "string", "default": ""},
 		"bare": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"seed": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "gather"},
 		"log": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "fell"},
