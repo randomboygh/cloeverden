@@ -140,7 +140,8 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	if press:
-		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos):
+		if _finger == -1 and _on(list, pos) and not _held_by_control(list, pos) \
+				and not _held_by_control(list.get_parent(), pos, list):
 			_finger = index
 			touched += 1
 			_from = _y(list, pos)
@@ -488,16 +489,16 @@ static func _let_go(node: Node) -> void:
 
 ## Whether the touch at `pos` begins on a control that drags by itself (a slider, a scroll
 ## bar, a text field) inside `node`.
-static func _held_by_control(node: Node, pos: Vector2) -> bool:
+static func _held_by_control(node: Node, pos: Vector2, skip: Node = null) -> bool:
 	# Internal children too: the list's own scroll bar.
 	for c in node.get_children(true):
 		var control := c as Control
-		if control == null or not control.is_visible_in_tree():
+		if control == null or c == skip or not control.is_visible_in_tree():
 			continue
 		if control is Slider or control is ScrollBar or control is SpinBox or control is LineEdit or control is TextEdit:
 			if control.get_global_rect().has_point(_local_to_canvas(control, pos)):
 				return true
-		elif _held_by_control(c, pos):
+		elif _held_by_control(c, pos, skip):
 			return true
 	return false
 
