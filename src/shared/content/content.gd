@@ -169,6 +169,16 @@ static func picture(path: String) -> Image:
 		var img := Image.load_from_file(at)
 		if img != null and not img.is_empty():
 			return img
+	# The items' icons ship as plain PNG files too (export_presets.cfg include_filter
+	# `*/icons/*.png`, ~80 KB): decoded here, not read back from an imported texture,
+	# which in a phone's browser waits for the graphics card, 10-25 ms an icon (the
+	# bag's 300 pictures took seconds).
+	if at.ends_with(".png") and FileAccess.file_exists(at):
+		var img := Image.new()
+		if img.load_png_from_buffer(FileAccess.get_file_as_bytes(at)) == OK and not img.is_empty():
+			if img.get_format() != Image.FORMAT_RGBA8:
+				img.convert(Image.FORMAT_RGBA8)
+			return img
 	if not ResourceLoader.exists(at):
 		return null
 	var tex: Texture2D = load(at)

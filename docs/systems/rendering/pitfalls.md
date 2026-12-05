@@ -209,6 +209,7 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   so nothing that stood behind it in the light starts shading it.
 - A picture that holds data, not colours, is imported with `process/fix_alpha_border` on (every `.import`, not
   committed): in an RGBA8 picture each texel under alpha 20 gets the colour of the nearest texel with more
-  within 4 px, and the game (and an exported one) reads the import (`Content.picture`, `Content.live` off). The
+  within 4 px, and the game (and an exported one) reads the import (`Content.picture`, `Content.live` off; the
+  items' icons excepted, read from their PNG files). The
   trees' old frames lost their bark steps by the leaves so (#881-#888; their codes under 128 were stored 64
   higher, `frame_code`, until the pictures were removed). Keep a data texel's alpha 20 or more, or use LA8, which the import leaves alone.
