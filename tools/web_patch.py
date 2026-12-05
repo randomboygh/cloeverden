@@ -159,17 +159,19 @@ PITCH_KEPT = PITCH.replace("GodotRuntime.parseString(", "_keptName(")
 # the keyboard; the window's focus came back only with a touch whose default the page let
 # happen (keyboard.html way 9). So a touch starting while the page has no focus is not
 # prevented (start and end, AWAY), the browser's mouse events made from it reach nothing of
-# the engine (stopped at the window, their own focus prevented, SWALLOW_MS) and its click
+# the engine (stopped at the window up to its click, their own focus prevented) and its click
 # focuses the keyboard's input again that the lifting finger had found shown (SWALLOW).
-SWALLOW_MS = 800
+SWALLOW_MS = 2000
 SWALLOW = ('if(!window.survivium_swallowing){window.survivium_swallowing=true;'
     '["mousedown","mouseup","click"].forEach(function(name){window.addEventListener(name,function(e){'
-    '"use strict";if(Date.now()-(window.survivium_swallow||0)>%d){return}e.stopImmediatePropagation();'
-    'if(name==="mousedown"){e.preventDefault()}const elem=window.survivium_vk;'
-    'if(name==="click"&&elem&&elem.style.display==="block"){window.survivium_vk=null;elem.blur();'
+    '"use strict";if(!window.survivium_swallow||Date.now()-window.survivium_swallow>%d){return}'
+    'e.stopImmediatePropagation();if(name==="mousedown"){e.preventDefault()}if(name!=="click"){return}'
+    'window.survivium_swallow=0;const elem=window.survivium_vk||[GodotDisplayVK.textinput,GodotDisplayVK.textarea]'
+    '.find(function(one){return one&&one.style.display==="block"});window.survivium_vk=null;'
+    'if(elem&&elem.style.display==="block"){elem.blur();'
     'elem.style.display="block";elem.readonly=false;elem.disabled=false;elem.focus()}},true)})}' % SWALLOW_MS)
 TOUCH = "function touch_cb(type,evt){if(type===0){GodotConfig.canvas.focus()}"
-TOUCH_KEPT = ("function touch_cb(type,evt){" + SWALLOW + "if(type===0){window.survivium_away=!document.hasFocus();if(window.survivium_away){window.survivium_swallow=Date.now()}}"
+TOUCH_KEPT = ("function touch_cb(type,evt){" + SWALLOW + "if(type===0){window.survivium_away=!document.hasFocus();window.survivium_swallow=window.survivium_away?Date.now():0}"
     "if(type===0&&!(window.survivium_tabs&&window.survivium_tabs.up"
     "&&(document.activeElement===GodotDisplayVK.textinput||document.activeElement===GodotDisplayVK.textarea)))"
     "{GodotConfig.canvas.focus()}")

@@ -282,6 +282,10 @@ if (runs('upright')) {
       return focus.call(this, options);
     };
     // Mouse events that got past the page's own listeners to the canvas (the engine's).
+    window.smokeEvents = [];
+    for (const name of ['touchstart', 'touchend', 'mousedown', 'mouseup', 'click']) {
+      document.addEventListener(name, () => window.smokeEvents.push(`${name} ${Math.round(performance.now())}`), true);
+    }
     document.addEventListener('DOMContentLoaded', () => {
       const canvas = document.getElementById('canvas');
       if (canvas) canvas.addEventListener('mousedown', () => { window.smokeMouse += 1; }, false);
@@ -370,20 +374,20 @@ if (runs('upright')) {
     // focuses the keyboard's input (tools/web_patch.py AWAY, SWALLOW).
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await page.waitForTimeout(800);
-    await page.evaluate(() => { window.smokeKeep = document.hasFocus; document.hasFocus = () => false; window.smokeMouse = 0; });
+    await page.evaluate(() => { window.smokeKeep = document.hasFocus; document.hasFocus = () => false; window.smokeMouse = 0; window.smokeEvents = []; });
     {
-      // A finger held 120 ms, as a phone's tap: the field takes the press in a frame before it lifts.
+      // A finger held 400 ms: the field takes the press in a frame before it lifts, as on a phone.
       const r = (rectOf(shown, 'name').match(/-?[\d.]+/g) || []).map(Number);
       const point = { x: (r[0] + r[2] / 2) / dpr, y: (r[1] + r[3] / 2) / dpr };
       const cdp = await context.newCDPSession(page);
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(400);
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await cdp.detach();
     }
     await page.waitForTimeout(500);
     const away = await page.evaluate(() => ({ click: window.smokeClickFocus, mouse: window.smokeMouse,
-      act: document.activeElement ? document.activeElement.tagName : '' }));
+      act: document.activeElement ? document.activeElement.tagName : '', events: window.smokeEvents.join(', ') }));
     await page.evaluate(() => { document.hasFocus = window.smokeKeep; });
     if (away.click < 1 || away.mouse > 0 || away.act !== 'INPUT') {
       errors.push(`upright: back from the background a tap on the field did not focus the keyboard's input in its click: ${JSON.stringify(away)}`);
