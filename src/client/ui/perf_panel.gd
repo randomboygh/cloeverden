@@ -109,6 +109,12 @@ var _objects := 0.0
 ## The engine's clock in the frame under way and the one before (Time.get_ticks_usec):
 ## its process began, its drawing began and ended.
 var _away_frames := 0
+## The last press or lift of a finger or a mouse button: [msec, what was under it
+## (tap_text)]. A freeze within TAP_MS after it is marked "tap" with it, so the log tells
+## what the player did (a button, a window's row, the world) beside the freeze.
+var _tap := [0, ""]
+const TAP := "tap"
+const TAP_MS := 1000
 var _frame_at := 0
 var _last_frame_at := 0
 var _draw_at := 0
@@ -144,6 +150,7 @@ var _graph: Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process_input(true)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
 	add_child(box)
@@ -200,6 +207,36 @@ func reset() -> void:
 	collections = 0
 	_long_frames.clear()
 	usual.fill(0.0)
+
+
+## Notes the presses and lifts (see _tap); the event goes on as it was.
+func _input(event: InputEvent) -> void:
+	var down: bool
+	if event is InputEventScreenTouch:
+		down = event.pressed
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
+		down = event.pressed
+	else:
+		return
+	var vp := get_viewport()
+	if vp != null:
+		_tap = [Time.get_ticks_msec(), ("press " if down else "lift ") + tap_text(vp.gui_get_hovered_control())]
+
+
+## What a tap on `c` (the control under it, null for none) was on, for the log: a
+## button's text and the control's name with its parent's, "world" with none.
+static func tap_text(c: Control) -> String:
+	if c == null:
+		return "world"
+	var text := ""
+	# A button's own text alone: a label may hold what a player wrote (a chat, a sign).
+	if c is Button and c.text != "":
+		text = c.text
+	var where := c.name
+	if c.get_parent() != null:
+		where = c.get_parent().name + "/" + where
+	text = text.replace("\n", " ").strip_edges()
+	return (where + (" «" + text.left(24) + "»" if text != "" else "")).replace(",", " ")
 
 
 ## Marks that the frame under way made the engine or the browser do `what` outside
@@ -396,6 +433,8 @@ func _record_freeze(ms: float) -> void:
 	if four[5] > 0.0:
 		parts.append([AFTER, four[5]])
 	parts.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	if _tap[1] != "" and Time.get_ticks_msec() - int(_tap[0]) <= TAP_MS:
+		mark(TAP, _tap[1])
 	var marks: Array = _marks.keys()
 	marks.sort()
 	for m: String in marks if not marks.is_empty() else [NO_MARK]:
