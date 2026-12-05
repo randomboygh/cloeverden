@@ -290,8 +290,13 @@ if (runs('upright')) {
       const canvas = document.getElementById('canvas');
       if (canvas) canvas.addEventListener('mousedown', () => { window.smokeMouse += 1; }, false);
     });
+    // While a lifting finger's handlers run: inside a focusout listener `window.event` is the
+    // focusout itself, so the finger's own blur-and-focus again (TOUCH_END) is told by this.
+    window.smokeInTouchEnd = false;
+    window.addEventListener('touchend', () => { window.smokeInTouchEnd = true; }, true);
+    window.addEventListener('touchend', () => { window.smokeInTouchEnd = false; }, false);
     document.addEventListener('focusout', (e) => {
-      if (e.target.tagName === 'INPUT' && window.smokeTouchFocus > 0 && !(window.event && window.event.type === 'touchend')) {
+      if (e.target.tagName === 'INPUT' && window.smokeTouchFocus > 0 && !window.smokeInTouchEnd) {
         window.smokeBlurAfter += 1;
       }
     }, true);
