@@ -51,6 +51,9 @@ as it is instead of taking its focus and giving it back. Back from the backgroun
 has no window focus, and then no input opens the keyboard: the first touch after it is let
 through to the browser, which gives the window its focus back, and its click focuses the
 keyboard's input once more; the mouse events it makes do not reach the engine (2026-12-05).
+The keyboard's input taking the page's focus from the canvas is not told to the engine as its
+window losing the focus: told, the engine dropped the press of the tap that opened the
+keyboard, so the field missed its first tap and the press went on to the world (2026-12-05).
 
 The engine writes the game's files to the browser's store (IndexedDB) at the start of the
 frame after they were written. A page hidden (a phone app sent to the background, the tab
@@ -227,6 +230,19 @@ VK_ENTER_KEPT = (VK_ENTER + '(function(elem){"use strict";let last=0;function se
     '})(GodotDisplayVK.textinput);')
 
 
+# The canvas losing the page's focus is the engine's window losing its own (WM_WINDOW_FOCUS_OUT),
+# and the engine then drops the press it is handing a control (Viewport._drop_mouse_focus). A
+# field tapped asks for the keyboard as it takes the focus, inside the press, and the keyboard's
+# input taking the page's focus from the canvas so dropped the very press that focused the
+# field: the field never heard its first tap (its cross did not clear it, the caret did not go
+# where it was tapped), and the press went on unhandled to the world (2026-12-05). The focus
+# going to the keyboard's own input is not told: the keyboard is the engine's window still.
+CANVAS_BLUR = "GodotEventListeners.add(canvas,evt_name,function(){func(notif[idx])},true)"
+CANVAS_BLUR_KEPT = ('GodotEventListeners.add(canvas,evt_name,function(evt){if(evt_name==="blur"&&evt.relatedTarget'
+    '&&(evt.relatedTarget===GodotDisplayVK.textinput||evt.relatedTarget===GodotDisplayVK.textarea)){return}'
+    'func(notif[idx])},true)')
+
+
 # The engine's pass that writes its files to the browser's store: it waits SYNC_WAIT ms
 # first (and for a sync of the page's own under way), so the files written meanwhile go too.
 SYNC_WAIT = 2000
@@ -352,6 +368,7 @@ def main() -> None:
     patch(out / "index.js", TOUCH_END, TOUCH_END_KEPT, "a phone's keyboard opens as the finger lifts off a field")
     patch(out / "index.js", VK_SHOW, VK_SHOW_KEPT, "the keyboard's input keeps the focus when the field asks for the keyboard again")
     patch(out / "index.js", VK_ENTER, VK_ENTER_KEPT, "the phone keyboard's Enter reaches the field")
+    patch(out / "index.js", CANVAS_BLUR, CANVAS_BLUR_KEPT, "a field hears the tap that opens the keyboard")
     patch(out / "index.js", FS, FS_SYNC, "the page can write the files to the browser's store at once")
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")

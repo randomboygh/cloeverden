@@ -71,8 +71,10 @@ colours by the clock — `MainMenu.SKIES`.
   and drops the press it was handing the field (`Viewport._drop_mouse_focus`), and the press came out
   unhandled: a tap on the craft window's search dug the ground under the window. `Controls` notes the
   viewport's `gui_focus_changed` between its `input` and `unhandled_input` and gives such a press to nothing
-  (`save_test` `_press_on_field`). The field itself does not hear that first press either: a tap on the
-  cross of a field not being written in only opens the keyboard.
+  (`save_test` `_press_on_field`). Nor did the field hear that press: a tap on the cross of a field not
+  being written in only opened the keyboard. So the canvas losing the page's focus to the keyboard's own
+  input is not told to the engine (`tools/web_patch.py` `CANVAS_BLUR`): the field hears its first tap (the
+  cross clears it, the caret goes where it was tapped), and `Controls` stays for a press dropped otherwise.
 - Copying in the browser (`src/client/common/clipboard.gd`, every «Copy» button): the engine's
   `clipboard_set` (`navigator.clipboard.writeText` a frame after the tap) mostly failed in the MIUI Browser
   (2026-12-04). The page copies at once through a hidden text area and `execCommand("copy")`, else
