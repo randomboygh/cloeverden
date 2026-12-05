@@ -439,7 +439,17 @@ if (runs('upright')) {
     errors.push('iphone: «Присоединиться» did not show within 120 s');
   } else {
     const r = (rectOf(iosShown, 'name').match(/-?[\d.]+/g) || []).map(Number);
-    await ios.touchscreen.tap((r[0] + r[2] / 2) / dpr, (r[1] + r[3] / 2) / dpr);
+    // The finger stays down until the engine took the press and asked for the keyboard, as
+    // a real finger stays a frame or more: a tap with no frame between its start and its end
+    // (a slow runner's frames take 1.7 s) has no field asking yet when it lifts.
+    const at = { x: (r[0] + r[2] / 2) / dpr, y: (r[1] + r[3] / 2) / dpr };
+    const cdp = await phone.newCDPSession(ios);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    const held = Date.now();
+    while (Date.now() - held < 15000 && !(await ios.evaluate(() => window.survivium_vk_asked || 0))) {
+      await ios.waitForTimeout(50);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await ios.waitForTimeout(500);
     const k = await ios.evaluate(() => ({ inTouch: window.smokeTouchFocus,
       act: document.activeElement ? document.activeElement.tagName : '' }));
