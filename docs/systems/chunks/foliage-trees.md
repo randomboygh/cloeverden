@@ -252,9 +252,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   it is too low for its casters to sink to its spheroid's far side (`SINK_SHARE`): by day its leaves read the sun's
   shadow where they would stand on the plane touching the spheroid on the side toward the sun (read at `VERTEX`,
   drawn at `POSITION`, as the pictures' `CROWN_LEAN` was), so a tree over it still shades it. The codes atlas
-  is laid out 2048 wide (`ATLAS_W`) to stay under 2048 high with the bushes. Shot:
-  `bushes[-v<variant>][-t<turn>][-c<camera>][-h<time>][-s<season>][-w<snow>][-p][-n][-e]` (the row of all bushes,
-  `FOOT` lines for setting them against `p3d_bush.py`'s frames).
+  is laid out 2048 wide (`ATLAS_W`) to stay under 2048 high with the bushes. A leafy bush's lumps stand on the ground
+  (`p3d_bush.grounded`: let down by half the lowest one's gap, each one's lower half reaching under the ground), so no
+  stems show under its leaves with the camera tilted low (the user, 2026-12-05); its stems show only once it is bare.
+  A bush clears round the player as a low thing (`low_through` in common.gdshaderinc: only over the player's figure and
+  just in front of them), not in a crown's wide window. Shot:
+  `bushes[-v<variant>][-t<turn>][-c<camera>][-h<time>][-s<season>][-w<snow>][-p][-n][-e][-l<low>][-k<steep>][-y<step>]`
+  (the row of all bushes, `FOOT` lines for setting them against `p3d_bush.py`'s frames; `-y` puts the player at the
+  shrub, (n - 20) / 10 units south of its foot, with the window on).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above). The fog marks 4
   in the stencil, as the wood does, so the wood's outline (drawn after everything opaque, over the fog's plane) is not
   drawn over it: the trees' contours showed through it (the user, 2026-12-04).
