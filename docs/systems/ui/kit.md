@@ -46,11 +46,11 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   on; `"switch": false` keeps the arrows): every on/off setting is a switch. A row that stops at its ends
   (`stop`, `direct`) has the arrow towards the end it is at disabled; the settings' scales (volume, sizes, speeds, quality, the caves' layers, `SettingsMenu.SCALES`) and the land's amounts in «New world» stop so, the rows of kinds (language, weather, the hour) go round. Settings, «Testing», «New world» and
   its mods, «Create a server».
-- `pull_search.gd` — `PullSearch`, the search field of a long list (as «Search» of the knowledge book), hidden
-  until the list is pulled down past its top by `DragScroll.REVEAL` and let go (`DragScroll.pulled`; a list whose
-  rows fit does not stretch, so a short one never shows it); the list asks `matches(title)` and is shown anew on
-  `changed`; empty, it hides when it lets go of the keys; `put_away` (the window closed) empties it. The bag and
-  the craft tab.
+- `pull_search.gd` — `PullSearch`, the search field of a list, hidden until the list is pulled down past its top
+  by `DragScroll.REVEAL` and let go (`DragScroll.pulled`; it gives the list `short_pull`, so a list whose rows fit
+  stretches down too; on a PC the wheel turned up at the top); the list asks `matches(title)` and is shown anew on
+  `changed`; empty, it hides when it lets go of the keys and when the list is scrolled down while nothing is typed
+  (`DragScroll.went_down`); `put_away` (the window closed) empties it. The bag, the craft tab, the knowledge book.
 - `fading_list.gd` — `FadingList`, a list of lines that come and go as notifications do: `add(line, before)`
   brings a line in its holder out of transparency, rising, while the list opens room for it; `drop(holder)`
   fades it up and the list closes up after it (`TIME` 0.35 s, `RISE` 8 px; the gap between lines is inside the

@@ -648,9 +648,17 @@ func _test_pull_search() -> void:
 		"it matches a name anywhere, regardless of case and spaces")
 	field.put_away()
 	_check(not field.visible and field.text == "" and told[0] == 2, "put away, it empties and hides")
+	_check(drag.short_pull, "its list is pulled even when its rows fit")
+	drag.pulled.emit()
+	field.text = "axe"
+	drag.went_down.emit()
+	_check(field.visible, "the list scrolled down keeps a field with words")
+	field.text = " "
+	drag.went_down.emit()
+	_check(not field.visible, "the list scrolled down hides an empty field")
 	field.enabled = false
 	drag.pulled.emit()
-	_check(not field.visible, "turned off, a pull shows nothing")
+	_check(not field.visible and not drag.short_pull, "turned off, a pull shows nothing")
 	field.free()
 	drag.free()
 
@@ -757,6 +765,49 @@ func _test_fling() -> void:
 	drag._drag_to(-80.0)
 	drag._drag_to(80.0)
 	_check(list.scroll_vertical == 0 and drag.stretch() == 0, "a list whose rows fit neither scrolls nor stretches")
+	drag._finger = -1
+	drag._lift()
+	drag._stop()
+	# With `short_pull` (a PullSearch) it stretches down past its top and tells `pulled`.
+	drag.short_pull = true
+	var shown: int = pulls[0]
+	drag._finger = 0
+	drag.dragged = true
+	drag._scroll_from = 0.0
+	drag._drag_to(-120.0)
+	_check(drag.stretch() < 0 and list.scroll_vertical == 0, "with short_pull a short list stretches down (%d)" % drag.stretch())
+	drag._finger = -1
+	drag._lift()
+	_check(pulls[0] == shown + 1, "and the pull tells `pulled`")
+	for i in 120:
+		drag.step(1.0 / 60.0)
+	drag._drag_to(80.0)
+	_check(drag.stretch() == 0, "but not up")
+	drag.short_pull = false
+	# A drag let go lower than it took hold tells `went_down`; one up does not.
+	bar.max_value = 1000
+	var downs := [0]
+	drag.went_down.connect(func() -> void: downs[0] += 1)
+	list.scroll_vertical = 300
+	drag._finger = 0
+	drag.dragged = true
+	drag._scroll_from = 300.0
+	drag._track = [[drag.now_ms, 300.0]]
+	drag._drag_to(250.0)
+	drag._finger = -1
+	drag._lift()
+	drag._stop()
+	_check(downs[0] == 0, "a drag up tells no `went_down`")
+	drag._finger = 0
+	drag.dragged = true
+	drag._scroll_from = 250.0
+	drag._track = [[drag.now_ms, 250.0]]
+	drag._drag_to(320.0)
+	drag._finger = -1
+	drag._lift()
+	drag._stop()
+	_check(downs[0] == 1, "a drag down tells `went_down` (%d)" % downs[0])
+	bar.max_value = 200
 	drag._finger = -1
 	drag._lift()
 	_check(not drag.moving(), "nor flies")
