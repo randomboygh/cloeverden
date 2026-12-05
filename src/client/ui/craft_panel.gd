@@ -227,13 +227,12 @@ func _ready() -> void:
 	_scroll.add_child(_drag)
 	search = PullSearch.new(_drag)
 	search.changed.connect(refresh_now)
-	cells.add_child(search)
-	cells.move_child(search, 0)
 	_grid = GridContainer.new()
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 4)
 	_grid.add_theme_constant_override("v_separation", 4)
 	_scroll.add_child(_grid)
+	search.mount()
 	_empty = UiStyle.label("[no_recipes_yet_gather_fiber]", UiStyle.MUTED)
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty.custom_minimum_size.x = 160
