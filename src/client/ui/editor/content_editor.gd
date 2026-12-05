@@ -160,7 +160,7 @@ func _ready() -> void:
 
 ## Whether the record open has changes typed and not saved (its fields or texts).
 func unsaved() -> bool:
-	return form != null and (not ContentEdits.changed(kind, form.rec, form.values()).is_empty()
+	return form != null and (not ContentEdits.changed(kind, form.rec, form.edited_values()).is_empty()
 		or not form.texts_changed().is_empty())
 
 
@@ -319,7 +319,9 @@ func save() -> void:
 	if not bad.is_empty():
 		say(Lang.line("[editor_fix_fields]", [", ".join(bad)]))
 		return
-	var fields := ContentEdits.changed(kind, form.rec, form.values())
+	# Only what the player changed: a field the form shows a little other than loaded
+	# (a vector's float, a field with no value) is not written back.
+	var fields := ContentEdits.changed(kind, form.rec, form.edited_values())
 	var texts := form.texts_changed()
 	if fields.is_empty() and texts.is_empty():
 		say("[editor_nothing_changed]")

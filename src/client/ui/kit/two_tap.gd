@@ -11,6 +11,9 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 var wait := 0.0
 ## The button waiting for its second tap, or null.
 var armed: Button = null
+## Counts the armings: a timer started for an earlier one (the same button armed, another
+## tapped, this one armed again) leaves the later one red its whole wait.
+var _armings := 0
 ## How a button shows it waits, `paint(b, on)`; none: red (UiStyle.arm). The mode
 ## bars light theirs as their tabs (TabRow.light).
 var paint := Callable()
@@ -28,9 +31,10 @@ func ask(b: Button) -> bool:
 		return true
 	disarm()
 	armed = b
+	_armings += 1
 	_paint(b, true)
 	if wait > 0.0 and b.is_inside_tree():
-		b.get_tree().create_timer(wait, true).timeout.connect(_expire.bind(b))
+		b.get_tree().create_timer(wait, true).timeout.connect(_expire.bind(b, _armings))
 	return false
 
 
@@ -52,8 +56,8 @@ func _guarded(b: Button, action: Callable) -> void:
 		action.call()
 
 
-func _expire(b: Button) -> void:
-	if is_instance_valid(armed) and armed == b:
+func _expire(b: Button, arming: int) -> void:
+	if is_instance_valid(armed) and armed == b and arming == _armings:
 		disarm()
 
 

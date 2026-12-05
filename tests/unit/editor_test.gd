@@ -221,6 +221,16 @@ func _test_field_names() -> void:
 			if keys[1] == "" or english.text_of(keys[0]) == keys[0] or english.text_of(keys[1]) == keys[1]:
 				bad.append("%s.%s" % [kind, field])
 	_check(bad.is_empty(), "every field has a name and a line: not %s" % [bad.slice(0, 8)])
+	# A record opened and left as it is has nothing changed (no «Close» asks, nothing
+	# saved): the vectors' floats and the fields with no value read back as shown.
+	var phantom := []
+	for kind: String in Content.SCHEMAS:
+		for rec: Dictionary in Content.records(kind):
+			var form: Control = RecordForm.new(kind, rec, 112)
+			if not form.edited_values().is_empty() or not form.texts_changed().is_empty():
+				phantom.append("%s %s %s" % [kind, rec.id, form.edited_values().keys()])
+			form.free()
+	_check(phantom.is_empty(), "a record left as opened has no changes: not %s" % [phantom.slice(0, 6)])
 
 
 ## A picture taken into one's own mod: for its own record by its name, for another mod's
