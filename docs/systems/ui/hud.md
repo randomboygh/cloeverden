@@ -53,7 +53,7 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   settings, «Testing», «Land», «Team»). The kit's rule: with no scroll the room on the right is the same as
   on the left and the rows reach it (everything in a list fills its width: `ChoiceRows` rows, the settings' grid, its action buttons, places and notes; no fixed-width piece left short of the right side);
   only a shown bar adds its own room (shown in the gallery's «Lists»); new pages are made the same way, tabs have no headings. The bag's cells
-  show 4 whole rows (`InventoryWindow.ROWS`), fewer if the window does not fit, the rest scrolls — by a thin
+  show 4 whole rows (`InventoryWindow.ROWS`), fewer if the window does not fit, the rest scrolls; like the crafting cells the list fills its row down to the panel's foot (the kinds column beside, with its arrows, stands a little taller), so no empty strip lies under the cells — by a thin
   bar (`UiStyle.SCROLL_BAR`) and by a drag of a finger or mouse over the cells themselves (`drag_scroll.gd`;
   the cells are then chosen on release, `HotbarSlot.on_release`, and the drag chooses nothing; a touch that stops a flying or springing list, or goes sideways past the dead zone, presses no button either: `DragScroll._let_go` runs at once, since a touch's emulated mouse press and release reach the buttons before the touch itself); the crafting
   recipes scroll the same way. A list pulled down past its top and let go (a short one too: `DragScroll.short_pull`;
