@@ -126,7 +126,13 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   effects). A strong wind (`Effects.TORN_WIND`) tears leaves off the crowns round the view in any season they
   are in leaf (`Effects.torn`, points on up to `TORN_TREES` crowns in each tree's leaf colours, the columns
   searched `TORN_ROWS` rows a frame; set toward the camera and as much higher, `TORN_FRONT`, so the upright
-  pictures of the trees in front do not hide them); the autumn `gale` still blows over the whole view. A tree gone by then (the blow that felled it) is left alone. Each blow also
+  pictures of the trees in front do not hide them); the autumn `gale` still blows over the whole view. In spring the blossoming trees (`blossom` in trees.yaml) drop petals of their
+  blossom's colour (`Effects.petals`, points on the fronts of up to `PETAL_TREES` nearest blossoming crowns, `PETAL_FRONT`
+  toward the camera, more as the blossom goes: `PETALS_MANY`), and the fallen ones lie round each crown, shifted
+  `PETAL_AHEAD` toward the camera (`Effects.petals_lying`, a MultiMesh of upright pixels drawn with `particle.gdshader`;
+  `PETALS_LYING` a tree strewn `PETAL_STREW` trees a frame and kept by column, each shown once the `shown` uniform passes its
+  custom data's x: `petals_lying_at`, a few in blossom, all as it goes at `Sky.BLOSSOM_END`, gone `PETALS_LIE` later;
+  shots `petals-blossom`, `petals-going`). A tree gone by then (the blow that felled it) is left alone. Each blow also
   strews `BLOW_CHIPS` wood chips round the trunk, mostly toward the one who struck (`Tracks.chips`), and a felled
   tree leaves `STUMP_CHIPS` round its stump with the grass gone there (`STUMP_BARE`). A felled tree that lands
   (`_land_dust`, from `_process_falls`) raises a puff of dust from under the edges of its lying crown and along its

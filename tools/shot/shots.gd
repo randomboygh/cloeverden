@@ -1049,6 +1049,12 @@ const SHOTS := {
 	"linden-fir": {"time": 0.42, "season": 1, "clearing": true, "trees": ["plants:linden", "plants:fir"]},
 	"cherry-larch": {"time": 0.42, "season": 1, "clearing": true, "trees": ["plants:cherry", "plants:larch"]},
 	"cherry-spring": {"time": 0.42, "season": 0, "clearing": true, "trees": ["plants:cherry", "plants:bird_cherry"]},
+	# The petals falling off the blossoming crowns and lying under them (Effects.petals): in full
+	# blossom and as it goes, frames 0.4 s apart; the grass hidden to see the ground.
+	"petals-blossom": {"time": 0.42, "season": 0, "season_part": 0.45, "clearing": true, "trees": ["plants:cherry", "plants:bird_cherry", "plants:apple"], "weather": "clear", "wind": 0.0,
+		"hide": ["chunks: grass"], "frames_every": 6, "frames_ms": 400},
+	"petals-going": {"time": 0.42, "season": 0, "season_part": 0.58, "clearing": true, "trees": ["plants:cherry", "plants:bird_cherry", "plants:apple"], "weather": "clear", "wind": 0.0,
+		"hide": ["chunks: grass"], "frames_every": 6, "frames_ms": 400},
 	# North of the spruce by the full moon, its shadow falling toward the player.
 	"spruce-moon": {"time": 0.85, "season": 1, "moon": 1.0, "clearing": true, "offset": Vector3(0.5, 0.0, -5.0)},
 	# Gathering on the felled clearing with berry bushes: some things picked up and

@@ -114,6 +114,24 @@ class LeafClock:
 		return 0.0
 
 
+## Flat ground at level 11 with the trees `trees` (column -> species), their crowns at levels 14..20 round them
+## and their trunks in their own columns, for Effects' petals.
+class Orchard:
+	var trees := {}
+
+	func surface_y(_x: int, _z: int) -> int:
+		return 11
+
+	func leaf_col(x: int, z: int) -> int:
+		for col: Vector2i in trees:
+			if absi(col.x - x) <= 3 and absi(col.y - z) <= 3:
+				return 0x7f << 14
+		return 0
+
+	func log_col(x: int, z: int) -> int:
+		return 1 if trees.has(Vector2i(x, z)) else 0
+
+
 class LeafSky:
 	var leaf_amount := 0.6
 	var wind_now := Vector2.ZERO
@@ -131,6 +149,7 @@ func run() -> void:
 	_test_two_faced_and_cut()
 	_test_small_effects()
 	_test_water_leaves()
+	_test_petals()
 	_test_hot_ground()
 	_test_rays_dissolve()
 
@@ -292,6 +311,59 @@ func _test_moths() -> void:
 		e.add_lamp(lamp.at + Vector3(0.3 * (i + 1), 0.0, 0.0), 4.0)
 	_check(on.call() == Effects.MOTH_SPOTS, "at most MOTH_SPOTS lights have moths")
 	_check(not e.moths.any(func(m: CPUParticles3D) -> bool: return m.position == far.at), "and never the far one")
+	e.free()
+
+
+## The spring's petals: falling off a blossoming crown and lying strewn round it, as many shown as have fallen
+## (Effects.petals_lying_at: a few as the trees blossom, all as the blossom goes, gone a while after); none
+## for a tree that does not blossom, none on its trunk.
+func _test_petals() -> void:
+	var end := 0.6
+	_check(Effects.petals_lying_at(Clock.AUTUMN, 0.1, end) == 0.0 and Effects.petals_lying_at(Clock.SPRING, 0.0, end) == 0.0,
+		"no petals lie out of spring nor as it starts")
+	var early := Effects.petals_lying_at(Clock.SPRING, end - 0.2, end)
+	_check(early > 0.1 and early < 0.4, "a few lie while the trees blossom (%.2f)" % early)
+	_check(Effects.petals_lying_at(Clock.SPRING, end, end) > 0.95, "all of them as the blossom goes")
+	_check(Effects.petals_lying_at(Clock.SPRING, end + Effects.PETALS_LIE, end) == 0.0, "gone PETALS_LIE later")
+	var bloom := -1
+	var bare := -1
+	for i in Trees.SPECIES.size():
+		var sp: Dictionary = Trees.SPECIES[i]
+		if sp.dead:
+			continue
+		if sp.blossom != null and bloom < 0:
+			bloom = i
+		elif sp.blossom == null and bare < 0:
+			bare = i
+	if bloom < 0 or bare < 0:
+		_check(false, "a species that blossoms and one that does not")
+		return
+	var e = Effects.new()
+	e._make_petals()
+	var w := Orchard.new()
+	w.trees[Vector2i(0, 0)] = bloom
+	w.trees[Vector2i(30, 0)] = bare
+	e.world = w
+	for i in 200:
+		e._place_petals(Vector2.ZERO)
+	var mm: MultiMesh = e.petals_lying.multimesh
+	_check(e.petals.emission_points.size() == Effects.PETALS_FALLING, "petals fall off the blossoming crown only")
+	_check(mm.instance_count > Effects.PETALS_LYING / 2 and mm.instance_count <= Effects.PETALS_LYING,
+		"and lie round it (%d)" % mm.instance_count)
+	# Read from the strewn buffers (a headless MultiMesh keeps no transforms).
+	var on_trunk := 0
+	for buf: PackedFloat32Array in e._petal_strewn.values():
+		for k in range(0, buf.size(), Effects.PETAL_FLOATS):
+			var at := Vector3(buf[k + 3], buf[k + 7], buf[k + 11])
+			if floori(at.x / Effects.CELL) == 0 and floori(at.z / Effects.CELL) == 0 or at.y < 11 * Effects.CELL \
+					or Vector2(at.x, at.z).length() > Effects.PETAL_SPREAD + Effects.PETAL_AHEAD + 0.5:
+				on_trunk += 1
+	_check(on_trunk == 0, "on the ground round the trunk, none on it (%d)" % on_trunk)
+	e._show_petals(0.5)
+	_check(e.petals_lying.visible and is_equal_approx(float((mm.mesh as QuadMesh).material.get_shader_parameter("shown")), 0.5),
+		"half of them shown")
+	e._show_petals(0.0)
+	_check(not e.petals_lying.visible, "none once they are gone")
 	e.free()
 
 
