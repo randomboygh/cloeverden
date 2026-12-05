@@ -15,6 +15,7 @@
   crown: [2, 7, 10]
   tints: ["#5a8a3d", "#62903f", "#557f3a"]
   picture: tree/look.yaml
+  book: tree/book.png
   bare: 0.0
   log: resources:log
   twig: resources:branch

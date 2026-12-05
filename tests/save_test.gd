@@ -664,6 +664,18 @@ func _every_window(main: Node) -> void:
 		book.show_tab("plants")
 		book.open_card("plant", plant)
 		await _sweep("a plant's card in the knowledge book")
+	# «Назад» goes back to the screen before: the card before, the tab before.
+	book.show_tab("items")
+	var items: Array = book._ids_of("items")
+	if items.size() >= 2:
+		book._go_card("item", str(items[0]))
+		book._go_card("item", str(items[1]))
+		book._go_tab("stations")
+		book.back()
+		_check(book.tab == "items" and book.card == ["item", str(items[1])],
+			"«Назад» in the knowledge book goes back to the tab and card before (%s %s)" % [book.tab, book.card])
+		book.back()
+		_check(book.card == ["item", str(items[0])], "and again to the card before that (%s)" % [book.card])
 	book.back()
 	book.close()
 	await _frames(2)

@@ -93,3 +93,9 @@ change of the crown cells also raises `since` with `WorldCells.TREE_LOOKS`, so o
 ```
 godot --headless --path . --script res://tools/tree_fit.gd [-- oak,spruce,... [--since N]]
 ```
+
+## The pictures of «Книга знаний»
+
+`book_pictures.py` shoots every tree and bush in the game alone (tools/shot.gd, the ground hidden on a magenta
+background, the game's camera) and cuts it out into `content/plants/<species>/tree/book.png` and `bush/book.png`,
+the `book` field of trees.yaml and bushes.yaml. Run it again after a species' look changes.

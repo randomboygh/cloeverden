@@ -10,11 +10,13 @@ extends "res://src/client/ui/kit/window.gd"
 ## seen near, and what they give once gathered) and «Мир» (short articles on how the world
 ## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens). A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
-## search field over it; a tap on a row shows its card: a thing with its facts (FactChips),
+## search field over it, shown by pulling the list down (PullSearch); a tap on a row shows its card: a thing with its facts (FactChips),
 ## what its tool does, where it is found, how it is made (each recipe as the craft tab tells
 ## it: materials, station, tools, time), and the things made at it or of it, each a row that
-## opens its own card. Upright, the card takes the list's place and «Назад»
-## goes back to the list; wide, the card stands beside the list. Nothing the character has
+## opens its own card; the card's head is its picture in a square of 2×2 bag slots. Upright,
+## the card takes the list's place; wide, the card stands beside the list. «Назад» (and
+## Escape) goes back to the screen before, the tab and card shown and where they were
+## scrolled (the user, 2026-12-05), and closes the book from the first one. Nothing the character has
 ## not met is shown. Rows new since the book was last open carry a dot (BookMarks), and so
 ## do their tabs. `game` is the Main node.
 
@@ -33,6 +35,10 @@ const Creatures := preload("res://src/client/game/creatures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
+const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
 
 signal closed
 
@@ -50,15 +56,30 @@ const GROUP_TITLES := {"beasts": "[book_beasts]", "flyers": "[book_flyers]", "sw
 ## (An animal group's strip shows its first animal, small.)
 const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "trees": "act_plant",
 	"bushes": "filter_bushes", "plants": "farm_reap"}
+## The columns of the engine's own plants in the plants' texture (PixelTextures.build_plants)
+## a card shows side by side, by kind (Plants.KINDS).
+const BUILT_IN := {"tuft": [0, 1, 2], "flowers": [4, 5, 6], "ears": [8, 9], "reeds": [10, 11], "herbs": [12, 13],
+	"tall_grass": [18, 19, 20], "moss": [22, 23], "mushrooms": [24, 25], "glow_mushrooms": [26, 27]}
+## Those drawn as a mask (red the height along the blade), coloured from the ground in the game:
+## a meadow's green here, from the foot to the tip.
+const MASKED := ["tuft", "tall_grass"]
+const GRASS_FOOT := Color(0.2, 0.36, 0.16)
+const GRASS_TIP := Color(0.47, 0.64, 0.27)
 ## The size of a strip's picture.
 const STRIP_ICON := 12
-## A creature's picture: as big as a row's icon in a list, larger on its card.
-const PICTURE := 64
+## A creature's picture: as big as a row's icon in a list, larger on its card (within
+## the head's square).
+const PICTURE := 76
 ## The width of the list and of the card (side by side on a wide screen).
 const WIDTH := 300
 const ROW_H := 30
 ## The picture of a row: an item's icon at twice its size.
 const ICON := 24
+## The square of a card's picture: 2×2 bag slots (InventoryWindow.SLOT), the picture
+## scaled by whole steps to fit within its frame.
+const HEAD := 80
+## The frame of that square on each side.
+const HEAD_PAD := 2
 ## A recipe one thing short: its product drawn as a dark shape.
 const SILHOUETTE := Color(0.12, 0.09, 0.07, 1.0)
 ## Where a thing is found: the kinds of records and the fields that give it (as the
@@ -82,7 +103,7 @@ var start_card: Array = []
 var _tabs: HBoxContainer
 var _body: BoxContainer
 var _list_side: VBoxContainer
-var _search: LineEdit
+var _search: PullSearch
 var _rows: VBoxContainer
 var _list: ScrollContainer
 var _card_side: VBoxContainer
@@ -90,6 +111,10 @@ var _card: VBoxContainer
 var _card_scroll: ScrollContainer
 var _back: Button
 var _portrait := true
+## The height the lists may take (layout).
+var _tall := 120.0
+## The screens before, the last on top: [tab, card, the list's scroll, the card's scroll].
+var _history: Array = []
 var _known: Dictionary = {}
 var _almost: Dictionary = {}
 ## The recipes the things had open but a skill's level not yet (Knowledge.locked):
@@ -120,6 +145,8 @@ var _knows
 ## article_picture), forgotten with the mods' files (Caches.forget_files; audit UI-104).
 static var _big := {}
 static var _pictures := {}
+## The plants' texture (PixelTextures.build_plants) once a herb's card needed it.
+static var _plant_atlas: Image
 
 
 ## Forgets the pictures made of the mods' files: read anew after a reload or a change of
@@ -127,6 +154,7 @@ static var _pictures := {}
 static func forget() -> void:
 	_big = {}
 	_pictures = {}
+	_plant_atlas = null
 
 
 func _init(g) -> void:
@@ -149,7 +177,7 @@ func _ready() -> void:
 	build("", 6)
 	var parts := []
 	for k: String in TABS:
-		parts.append([TAB_NAMES[k], "", show_tab.bind(k)])
+		parts.append([TAB_NAMES[k], "", _go_tab.bind(k)])
 	_tabs = TabRow.tabs(parts, ROW_H)
 	for b: Button in _tabs.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -160,12 +188,11 @@ func _ready() -> void:
 	_list_side = Kit.column(6)
 	_list_side.custom_minimum_size.x = WIDTH
 	_body.add_child(_list_side)
-	_search = Kit.field("[search]")
-	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search.text_changed.connect(_on_search)
-	_list_side.add_child(_search)
 	_holder = Kit.column(0)
 	_list = Kit.scroll(_holder, false)
+	_search = PullSearch.new(DragScroll.of(_list))
+	_search.changed.connect(_on_search)
+	_list_side.add_child(_search)
 	_list_side.add_child(_list)
 	_card_side = Kit.column(6)
 	_card_side.custom_minimum_size.x = WIDTH
@@ -182,6 +209,9 @@ func _ready() -> void:
 		tab = tab_of(start_card[0], start_card[1])
 	show_tab(tab)
 	if not start_card.is_empty():
+		# «Назад» from the card asked for: its tab's list (upright; wide, the book closes).
+		if _portrait:
+			_remember()
 		open_card(start_card[0], start_card[1])
 	show_fitted()
 
@@ -211,10 +241,15 @@ static func tab_of(what: String, id: String) -> String:
 ## lists as tall as the screen leaves.
 func layout(screen: Vector2) -> void:
 	_portrait = screen.x < 2 * WIDTH + 8 + 2 * 16
-	var tall := maxf(120.0, screen.y - 3 * ROW_H - 3 * 6 - 2 * 8 - 24)
-	_list.custom_minimum_size.y = tall - Kit.FIELD_H - 6
-	_card_scroll.custom_minimum_size.y = tall
+	_tall = maxf(120.0, screen.y - 3 * ROW_H - 3 * 6 - 2 * 8 - 24)
+	_size_list()
+	_card_scroll.custom_minimum_size.y = _tall
 	_show_sides()
+
+
+## The list as tall as the lists may be, less the search field while it shows.
+func _size_list() -> void:
+	_list.custom_minimum_size.y = _tall - (Kit.FIELD_H + 6 if _search.visible else 0)
 
 
 func _show_sides() -> void:
@@ -222,14 +257,52 @@ func _show_sides() -> void:
 	_card_side.visible = not card.is_empty() or not _portrait
 
 
-## Upright with a card shown: back to the list; else closes.
+## Back to the screen before (the tab, the card, where each was scrolled); from the first, closes.
 func back() -> void:
-	if _portrait and not card.is_empty():
-		card = []
-		_show_sides()
-		fit()
+	if _history.is_empty():
+		close()
 		return
-	close()
+	var was: Array = _history.pop_back()
+	tab = was[0]
+	for i in TABS.size():
+		TabRow.light(_tabs.get_child(i), TABS[i] == tab)
+	_fill_list()
+	if card != was[1]:
+		card = was[1]
+		_fill_card()
+	_show_sides()
+	fit()
+	_scroll_to.call_deferred(was[2], was[3])
+
+
+## The lists scrolled to `list` and `card_at` (once laid out again).
+func _scroll_to(list: int, card_at: int) -> void:
+	_list.scroll_vertical = list
+	_card_scroll.scroll_vertical = card_at
+
+
+## Keeps the screen shown, for «Назад».
+func _remember() -> void:
+	var now := [tab, card.duplicate(), _list.scroll_vertical, _card_scroll.scroll_vertical]
+	if _history.is_empty() or _history[-1] != now:
+		_history.append(now)
+
+
+## A tab picked: the screen before is remembered.
+func _go_tab(k: String) -> void:
+	if k == tab and (not _portrait or card.is_empty()):
+		show_tab(k)
+		return
+	_remember()
+	show_tab(k)
+
+
+## A row tapped (in the list or on a card): the screen before is remembered.
+func _go_card(what: String, id: String) -> void:
+	if card == card_of(what, id):
+		return
+	_remember()
+	open_card(what, id)
 
 
 func close() -> void:
@@ -535,7 +608,7 @@ func _build_list(k: String) -> void:
 			var strip := _strip(k, g, id)
 			column.add_child(strip)
 			strips.append([strip, []])
-		var b := _pic_row(_picture_of(k, id), title, open_card.bind(CARD_OF[k], id),
+		var b := _pic_row(_picture_of(k, id), title, _go_card.bind(CARD_OF[k], id),
 			(k == "items" or k == "stations") and _dim(id))
 		Kit.dot(b, _marks.any_new(_keys(k, id)))
 		rows[id] = b
@@ -558,7 +631,7 @@ func _build_list(k: String) -> void:
 
 ## Shows the rows of the tab shown whose title holds the search, the strips over them.
 func _filter() -> void:
-	var find := _search.text.strip_edges().to_lower()
+	var find := _search.words()
 	var rows: Dictionary = _rows_of[tab]
 	var lower: Dictionary = _lower_of[tab]
 	var shown := 0
@@ -579,9 +652,13 @@ func _filter() -> void:
 	none.text = "[nothing_found]" if find != "" else "[nothing_here_yet]"
 
 
-func _on_search(_text: String) -> void:
+## The search's words changed, or its field came or went.
+func _on_search() -> void:
 	_filter()
 	_list.scroll_vertical = 0
+	_size_list()
+	if is_inside_tree() and panel != null:
+		fit.call_deferred()
 
 
 ## The strip over group `g` of tab `k`, whose first row is `first`.
@@ -701,6 +778,101 @@ static func plant_picture(id: String) -> Texture2D:
 	return UiStyle.icon(GROUP_ICONS.get(plant_kind(id), "tree"))
 
 
+## The picture on plant `id`'s card: a tree's or a bush's own (trees.yaml, bushes.yaml `book`,
+## shot in the game, the user 2026-12-05), a herb's as the game draws it (plant_drawn), else
+## its row's (plant_picture).
+static func plant_head(id: String) -> Texture2D:
+	var kind := plant_kind(id)
+	if kind == "plants":
+		var drawn := plant_drawn(id)
+		return drawn if drawn != null else plant_picture(id)
+	if kind != "trees" and kind != "bushes":
+		return plant_picture(id)
+	var key := "head:" + id
+	if not _pictures.has(key):
+		var rec := Content.find(kind, id)
+		var img: Image = null
+		if str(rec.get("book", "")) != "":
+			img = Content.picture(Content.asset(rec, str(rec.book)))
+		if img == null:
+			return plant_picture(id)
+		if img.is_compressed():
+			img.decompress()
+		_pictures[key] = UiAtlas.add(img, "book:" + key)
+	return _pictures[key]
+
+
+## Herb `id` as the game draws it, cut from the plants' texture (PixelTextures.build_plants):
+## a mod's plant its fullest frame (a crop ripe, a sapling grown, clover in flower), the
+## engine's a few of its looks side by side; null for none. Kept.
+static func plant_drawn(id: String) -> Texture2D:
+	var key := "drawn:" + id
+	if not _pictures.has(key):
+		var img := plant_image(id)
+		if img == null:
+			return null
+		_pictures[key] = UiAtlas.add(img, "book:" + key)
+	return _pictures[key]
+
+
+## The picture of plant_drawn, null for none.
+static func plant_image(id: String) -> Image:
+	if _plant_atlas == null:
+		_plant_atlas = PixelTextures.build_plants().get_image()
+	var kind := Plants.kind_of(id)
+	var columns: Array = []
+	if BUILT_IN.has(kind):
+		for k: int in BUILT_IN[kind]:
+			columns.append([k])
+	for c: Dictionary in Plants.CUSTOM:
+		if c.id != id:
+			continue
+		var across: int = c.get("across", 1)
+		var best := -1
+		var most := 0
+		for f in int(c.frames):
+			var first: int = PixelTextures.PLANTS + int(c.first) + f * across
+			var n := _opaque(Rect2i(first * PixelTextures.PLANT_W, 0, across * PixelTextures.PLANT_W,
+				PixelTextures.PLANT_H))
+			if n >= most:
+				best = f
+				most = n
+		var frame: Array = []
+		for k in across:
+			frame.append(PixelTextures.PLANTS + int(c.first) + best * across + k)
+		columns.append(frame)
+	if columns.is_empty():
+		return null
+	var w := 0
+	for frame: Array in columns:
+		w += frame.size() * PixelTextures.PLANT_W
+	var img := Image.create_empty(w, PixelTextures.PLANT_H, false, Image.FORMAT_RGBA8)
+	var x := 0
+	for frame: Array in columns:
+		for k: int in frame:
+			img.blit_rect(_plant_atlas, Rect2i(k * PixelTextures.PLANT_W, 0, PixelTextures.PLANT_W,
+				PixelTextures.PLANT_H), Vector2i(x, 0))
+			x += PixelTextures.PLANT_W
+	if kind in MASKED:
+		for py in img.get_height():
+			for px in img.get_width():
+				var c := img.get_pixel(px, py)
+				if c.a > 0.0:
+					img.set_pixel(px, py, GRASS_FOOT.lerp(GRASS_TIP, c.r))
+	var used := img.get_used_rect()
+	return img.get_region(used) if used.size.x > 0 else null
+
+
+## How many pixels of the plants' texture within `r` are drawn.
+static func _opaque(r: Rect2i) -> int:
+	var n := 0
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if _plant_atlas.get_pixel(x, y).a > 0.0:
+				n += 1
+	return n
+
+
 ## The things plant `id` gives (SOURCES of its kind of record), each once.
 static func plant_gives(id: String) -> Array:
 	var kind := plant_kind(id)
@@ -767,17 +939,28 @@ func _head(item: String, title: String, dim := false) -> void:
 	_head_pic(big_icon(item), title, dim)
 
 
-## The head of a card: picture `texture` (dark: `dim`) and the name.
+## The head of a card: picture `texture` (dark: `dim`) in a square of 2×2 bag slots, by
+## whole steps as large as fits in it, and the name.
 func _head_pic(texture: Texture2D, title: String, dim := false) -> void:
 	var row := Kit.row(6)
+	var square := PanelContainer.new()
+	square.add_theme_stylebox_override("panel", UiStyle.slot())
+	square.custom_minimum_size = Vector2(HEAD, HEAD)
+	square.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var middle := CenterContainer.new()
+	square.add_child(middle)
 	var pic := TextureRect.new()
 	pic.texture = texture
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	pic.custom_minimum_size = Vector2(maxf(ICON, texture.get_width()), maxf(ICON, texture.get_height()))
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	var side := maxi(1, maxi(texture.get_width(), texture.get_height()))
+	var times := maxi(1, (HEAD - 2 * HEAD_PAD) / side)
+	pic.custom_minimum_size = Vector2(texture.get_width(), texture.get_height()) * times
 	if dim:
 		pic.modulate = SILHOUETTE
-	row.add_child(pic)
+	middle.add_child(pic)
+	row.add_child(square)
 	var name := UiStyle.label(title, UiStyle.ACCENT)
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -815,7 +998,7 @@ func _product_rows(title: String, ids: Array) -> void:
 		if done.has(_one(r.makes)):
 			continue
 		done[_one(r.makes)] = true
-		_card.add_child(_row(r.makes, Lang.t(Items.title(r.makes)), open_card.bind("item", r.makes), _dim(r.makes)))
+		_card.add_child(_row(r.makes, Lang.t(Items.title(r.makes)), _go_card.bind("item", r.makes), _dim(r.makes)))
 
 
 ## A strip and a row for each item of `ids`.
@@ -824,7 +1007,7 @@ func _item_rows(title: String, ids: Array) -> void:
 		return
 	_card.add_child(Kit.section("bag", title, title))
 	for id: String in ids:
-		_card.add_child(_row(id, Lang.t(Items.title(id)), open_card.bind("item", id)))
+		_card.add_child(_row(id, Lang.t(Items.title(id)), _go_card.bind("item", id)))
 
 
 ## Recipe `id` told whole in a thing's card, as the craft tab tells it: what it takes, where,
@@ -988,7 +1171,7 @@ func _creature_card(id: String) -> void:
 ## The card of plant `id`: once gathered, what it gives.
 func _plant_card(id: String) -> void:
 	var rec := Knowledge.plant_record(id)
-	_head_pic(plant_picture(id), Lang.t(rec.get("title", "")))
+	_head_pic(plant_head(id), Lang.t(rec.get("title", "")))
 	if _knows.plants.get(id, {}).has("gathered"):
 		_item_rows("[book_what_it_gives]", plant_gives(id))
 	else:

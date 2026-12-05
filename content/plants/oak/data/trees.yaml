@@ -34,6 +34,7 @@
   crown: [2.4, 1.6, 2.0]
   tints: ["#527d47", "#5a8442", "#4d784e"]
   picture: tree/look.yaml
+  book: tree/book.png
   bare: 0.6
   seed: acorn
   log: resources:log

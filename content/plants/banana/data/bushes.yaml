@@ -2,6 +2,7 @@
 # as for the raspberry, content/plants/raspberry/data/bushes.yaml).
 - id: banana
   title: "[plants.bushes.banana]"
+  book: bush/book.png
   tint: "#4e8a2c"
   berries: "#e6cf45"
   berry_cards: 0.3

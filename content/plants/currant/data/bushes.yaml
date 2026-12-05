@@ -1,6 +1,7 @@
 # A bush: fields as for the raspberry (content/plants/raspberry/data/bushes.yaml). Where it grows is up to the biomes.
 - id: currant
   title: "[plants.bushes.currant]"
+  book: bush/book.png
   tint: "#3a6a2e"
   berries: "#2a1c38"
   berry_cards: 0.5

@@ -9,6 +9,7 @@
 # with a shovel (it can be planted again).
 - id: blueberry
   title: "[plants.bushes.blueberry]"
+  book: bush/book.png
   tint: "#305436"
   berries: "#333d85"
   berry_cards: 0.6

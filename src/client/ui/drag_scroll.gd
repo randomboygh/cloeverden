@@ -13,8 +13,10 @@ extends Node
 ## on a slider, a scroll bar or a text field is theirs and scrolls nothing.
 ##
 ## A finger (or the mouse) that pulls a list down past its top by REVEAL and lets go
-## sends `pulled` (PullSearch shows its search field then): only a list that scrolls
-## stretches, so only a long one has it.
+## sends `pulled` (PullSearch shows its search field then); with `short_pull` a list
+## whose rows all fit stretches down past its top too, so a short list has it as well. The
+## wheel turned up at the top sends it too. A drag let go lower than it took hold and a
+## turn of the wheel down send `went_down` (PullSearch hides an empty field then).
 ##
 ## The stretch is drawn by moving the list's content past where the ScrollContainer puts
 ## it (after each of its sorts, `sort_children`), in whole pixels; the scroll itself stays
@@ -51,8 +53,13 @@ const STILL := 60
 ## (about half a second to arrive, slowing as it comes).
 const GLIDE := 9.0
 
-## The list was pulled down past its top by REVEAL and let go.
+## The list was pulled down past its top by REVEAL and let go (or the wheel turned up at its top).
 signal pulled
+## The player scrolled the list down: a drag let go lower than it took hold, a turn of the wheel down.
+signal went_down
+
+## A list whose rows all fit stretches down past its top too, to be pulled (PullSearch).
+var short_pull := false
 
 ## Whether the last touch scrolled the list (or stopped it flying).
 var dragged := false
@@ -187,6 +194,14 @@ func moving() -> bool:
 	return _moving
 
 
+## The DragScroll of `list` (Kit.scroll adds one), null without one.
+static func of(list: ScrollContainer) -> Node:
+	for c in list.get_children(true):
+		if c.get_script() == load("res://src/client/ui/drag_scroll.gd"):
+			return c
+	return null
+
+
 ## Adds a DragScroll to `list` and returns it.
 static func attach(list: ScrollContainer) -> Node:
 	var drag = load("res://src/client/ui/drag_scroll.gd").new()
@@ -268,9 +283,9 @@ func _drag_to(raw: float) -> void:
 		_track.pop_front()
 	var end := _end()
 	if end <= 0.0:
-		# Everything fits: nothing to scroll or to stretch.
+		# Everything fits: nothing to scroll or to stretch (but down, `short_pull`).
 		list.scroll_vertical = 0
-		_over = 0.0
+		_over = -_pull(-raw) if short_pull and raw < 0.0 else 0.0
 	elif raw < 0.0:
 		list.scroll_vertical = 0
 		_over = -_pull(-raw)
@@ -288,6 +303,8 @@ func _drag_to(raw: float) -> void:
 func _lift() -> void:
 	if dragged and _over <= -REVEAL:
 		pulled.emit()
+	if dragged and not _track.is_empty() and float(_track[-1][1]) > _scroll_from + DEADZONE:
+		went_down.emit()
 	if not dragged or _end() <= 0.0:
 		_track.clear()
 		if _over != 0.0:
@@ -337,7 +354,8 @@ func _stop() -> void:
 
 
 ## The wheel over the list: it glides (and a little past an end, back); a list whose rows
-## fit leaves the wheel to the list around it. The list's own touch drag is turned off
+## fit leaves the wheel to the list around it. Turned up at the top of a list with
+## `short_pull` (one with a PullSearch), it sends `pulled`. The list's own touch drag is turned off
 ## (this one does it): a press that reaches the list itself goes no further.
 func _on_list_input(event: InputEvent) -> void:
 	var b := event as InputEventMouseButton
@@ -348,6 +366,12 @@ func _on_list_input(event: InputEvent) -> void:
 			_list.accept_event()
 		return
 	if not b.pressed or (b.button_index != MOUSE_BUTTON_WHEEL_UP and b.button_index != MOUSE_BUTTON_WHEEL_DOWN):
+		return
+	# Turned up at the top: as a pull down past it (PullSearch's field).
+	if b.button_index == MOUSE_BUTTON_WHEEL_UP and _list.scroll_vertical == 0 and _finger == -1 \
+			and not b.shift_pressed and short_pull:
+		_list.accept_event()
+		pulled.emit()
 		return
 	if _end() <= 0.0 or b.shift_pressed or _finger != -1:
 		return
@@ -362,6 +386,8 @@ func wheel(notches: float, factor := 1.0) -> void:
 	var bar := _list.get_v_scroll_bar()
 	var way := bar.page / 8.0 * (factor if factor > 0.0 else 1.0) * notches
 	var speed := way * WHEEL_FRICTION
+	if notches > 0.0:
+		went_down.emit()
 	if _speed != 0.0 and signf(_speed) == signf(speed) and _friction == WHEEL_FRICTION:
 		_speed = clampf(_speed + speed, -MAX_SPEED, MAX_SPEED)
 	else:

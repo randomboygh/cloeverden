@@ -15,6 +15,7 @@
   crown: [2, 6, 8]
   tints: ["#6e9a3a", "#78a242", "#679236"]
   picture: tree/look.yaml
+  book: tree/book.png
   bare: 0.0
   seed: coconut
   log: resources:log

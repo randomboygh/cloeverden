@@ -56,11 +56,12 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   show 4 whole rows (`InventoryWindow.ROWS`), fewer if the window does not fit, the rest scrolls — by a thin
   bar (`UiStyle.SCROLL_BAR`) and by a drag of a finger or mouse over the cells themselves (`drag_scroll.gd`;
   the cells are then chosen on release, `HotbarSlot.on_release`, and the drag chooses nothing; a touch that stops a flying or springing list, or goes sideways past the dead zone, presses no button either: `DragScroll._let_go` runs at once, since a touch's emulated mouse press and release reach the buttons before the touch itself); the crafting
-  recipes scroll the same way. A long list (one that scrolls) pulled down past its top and let go shows «Search»
-  over it (`kit/pull_search.gd`, `DragScroll.pulled`): on «Bag» the stacks of other names are dimmed as those of
+  recipes scroll the same way. A list pulled down past its top and let go (a short one too: `DragScroll.short_pull`;
+  on a PC the wheel turned up at the top) shows «Search» over it (`kit/pull_search.gd`, `DragScroll.pulled`): on «Bag» the stacks of other names are dimmed as those of
   other kinds (nothing moves, so dragging and sorting work as before), on «Craft» only the recipes whose names hold
   the words stay, looked for through every kind (the user's pick, 2026-12-03), «Nothing found» in the cells' room
-  otherwise; the words are matched in the game's language. Left empty, the field hides when the keyboard goes; the
+  otherwise; the words are matched in the game's language. Left empty, the field hides when the keyboard goes and
+  when the list is scrolled down while nothing is typed (`DragScroll.went_down`, the user 2026-12-05); the
   window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
   grid after a pale strip (the colour of the death screen's headings) with a schematic chest
@@ -156,7 +157,7 @@ gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `c
 An animal's card tells more for each way it was met: where it lives and when it is about (seen), that it bites
 (bit), that it is shy (fled), its carcass (killed), what catches it (caught), its food from a hand and wool
 (tamed); a plant's card its kind, and once gathered what it gives. Old characters start with none (decision 200). Each tab is
-a list by kind (`Items.CATEGORIES`, section strips) with a search field (each tab's list is built once while the book
+a list by kind (`Items.CATEGORIES`, section strips) with a search field shown by a pull (`PullSearch`; each tab's list is built once while the book
 is open, the search only hides rows, `_build_list`/`_filter`; the recipes of each thing gathered once, `_by_thing`;
 the pictures in `UiAtlas`; UI-101), a tap opens the card (a thing with
 `FactChips.item_groups`, what its tool does, where it is found from the world's records — materials, trees,
@@ -164,8 +165,12 @@ bushes, plants —, «How it is made»: each recipe as the crafting tab tells it
 the thing itself; a recipe with a skill `level` shows a chip «Skill ★N», red with the line «Needs skill: …» while
 the level is short (`Knowledge.locked`, such recipes listed dark like those one thing short); a tool's card says
 which skill it trains; then the things made at it and of it, each a row to its own card; a recipe asked for, the
-craft tab's «?», opens its product's card). Upright the card takes the list's place and «Back» returns to the list; wide
-(two columns fit) it stands beside the list. Nothing the character has not met is shown. A quiet dot
+craft tab's «?», opens its product's card; its head's picture stands in a slot's frame of 2×2 bag slots, `HEAD`,
+scaled by whole steps; a tree's and a bush's card shows the plant itself, `book.png` of its bundle named by the
+record's `book` (shot in the game at its own camera by `tools/art/trees/book_pictures.py`), a herb's the frame the
+game draws it with, cut from the plants' texture, `plant_drawn`). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
+«Back» and Escape return to the screen before — the tab and card shown and their scrolls (`_history`, kept by
+`_go_tab`/`_go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
 (`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
 opening a card reads it, and closing the book reads everything:
 `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book
