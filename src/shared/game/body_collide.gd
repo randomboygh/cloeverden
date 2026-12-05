@@ -103,7 +103,27 @@ func _try_move(p: Vector3, d: Vector3, reach: float) -> Vector3:
 	if slid != p:
 		return slid
 	bumped = np * CELL
-	return p
+	return _up_to(p, d)
+
+
+## How many halvings _up_to takes to find where a step stopped by a wall meets it.
+const UP_TO_HALVINGS := 5
+
+
+## The body at `p` moved by `d` toward a wall that stops it: as far as it goes before the wall (within 1/32 of the
+## step), not left where the step began, up to a step (~0.13 cells at a run) short of it. Left short, a body in a
+## narrow cave shaft stood under the shaft's roof by a hair and bumped its head jumping onto the ledge beside (the
+## user's report, 2026-12-05).
+func _up_to(p: Vector3, d: Vector3) -> Vector3:
+	var lo := 0.0
+	var hi := 1.0
+	for i in UP_TO_HALVINGS:
+		var mid := (lo + hi) * 0.5
+		if _collides(p + d * mid):
+			hi = mid
+		else:
+			lo = mid
+	return p + d * lo
 
 
 ## The body at `p` stopped moving by `d` along one axis: moved sideways toward the middle

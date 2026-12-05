@@ -98,9 +98,7 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	# The ground under the body changed (a cell dug beside it reshaped the slopes) and
 	# it is in the ground now: up onto it, so it is not stuck there.
 	if _collides(p):
-		var top := _ground_top(p, p.y, p.y + 1.0)
-		if top > -INF and not _collides(Vector3(p.x, top, p.z)):
-			p.y = top
+		p = _free_spot(p)
 	var surface := _water_surface(p)
 	if surface > -INF and world.frozen_at(floori(p.x), floori(p.z)):
 		# The water froze around the body: stand on the ice.
@@ -124,6 +122,30 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	p = _move_flat(p, delta, jump, reach)
 	_leave_trail(p)
 	return _rise_fall(p, surface, delta, jump) * CELL
+
+
+## How far aside (cells) a body caught in the ground looks for room (_free_spot), nearest first.
+const FREE_ASIDE := [0.25, 0.5]
+
+
+## Where the body at `p` (in cells), caught in the ground, gets out: up onto the ground
+## it is in (a cell dug beside it reshaped the slopes) or, where that has no room either
+## (a narrow shaft, a corner), onto the ground or the place a hair aside within half a
+## cell; `p` where none is free (the body is held, as before).
+func _free_spot(p: Vector3) -> Vector3:
+	var top := _ground_top(p, p.y, p.y + 1.0)
+	if top > -INF and not _collides(Vector3(p.x, top, p.z)):
+		return Vector3(p.x, top, p.z)
+	for d: float in FREE_ASIDE:
+		for k in 8:
+			var a := k * TAU / 8.0
+			var q := Vector3(p.x + cos(a) * d, p.y, p.z + sin(a) * d)
+			if not _collides(q):
+				return q
+			top = _ground_top(q, p.y, p.y + 1.0)
+			if top > -INF and not _collides(Vector3(q.x, top, q.z)):
+				return Vector3(q.x, top, q.z)
+	return p
 
 
 ## The body at `p` (in cells) moves over the ground for `delta` seconds: its glide, the
