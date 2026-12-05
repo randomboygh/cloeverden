@@ -25,6 +25,7 @@ const Felling := preload("res://src/shared/game/felling.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const CrownSnow := preload("res://src/client/view/crown_snow.gd")
 
 const CELL := WorldData.CELL
 const PX := 1.0 / 16.0
@@ -128,11 +129,15 @@ var _struck := {}
 var _next := 0
 var _dusts: Array[CPUParticles3D] = []
 var _dust_next := 0
+## The snow off the crowns: under the axe, in the gusts, brushed past (CrownSnow).
+var snow
 
 
 func _init(g, effects) -> void:
 	game = g
 	fx = effects
+	snow = CrownSnow.new(g, self)
+	add_child(snow)
 
 
 ## A blow of the axe on the trunk at world point `at` lands in `delay` seconds, struck
@@ -344,16 +349,25 @@ func _land(cell: Vector3i, from: Vector3) -> void:
 	_struck[col] = from
 	var logs: int = game.world.log_col(col.x, col.y)
 	var foot := Vector3(col.x + 0.5, WorldData.level_of(logs & -logs), col.y + 0.5) * CELL
-	# The crown leans first away from the axe, along the screen.
-	var side := Vector2(foot.x - from.x, foot.z - from.z).dot(PixelView.right)
-	if _shaking.size() >= SHAKES:
-		_shaking.pop_front()
-	_shaking.append([foot, 1.0 if side >= 0.0 else -1.0, 0.0])
-	_set = true
+	shake(foot, from, 1.0)
 	_drop_leaves(col, int(tree[1]))
+	snow.chop(col, int(tree[1]), from)
 	# Chips fly off the cut, toward the one who struck.
 	if fx.enabled and game.get("tracks") != null:
 		game.tracks.chips(foot, BLOW_CHIPS, BLOW_CHIPS_REACH, Vector2(from.x - foot.x, from.z - foot.z))
+
+
+## The crown of the tree whose trunk's foot is `foot` shakes, `power` of an axe's blow, leaning
+## first away from `from` along the screen. A light shake (below a blow) leaves one going on alone.
+func shake(foot: Vector3, from: Vector3, power: float) -> void:
+	var side := Vector2(foot.x - from.x, foot.z - from.z).dot(PixelView.right)
+	for s: Array in _shaking:
+		if power < 1.0 and s[0] == foot:
+			return
+	if _shaking.size() >= SHAKES:
+		_shaking.pop_front()
+	_shaking.append([foot, power if side >= 0.0 else -power, 0.0])
+	_set = true
 
 
 ## A few leaves of tree `col` of `species` off its crown, by the season.

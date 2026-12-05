@@ -141,6 +141,19 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `DUST_EMITTERS`), and a few of its own leaves fly up off the crown (`LANDING_LEAVES` of a blow's). Shots
   `chop-tree`, `chop-tree-autumn`, `chop-spruce`; `fell-dust`, `fell-dust-winter` (four blows, the fall across the
   view, the chips a day and 1.75 days later).
+- `src/client/view/crown_snow.gd` (held by `TreeHits.snow`) — snow off the crowns once the trees hold snow
+  (`Clock.snow` past `SNOW_FIRST`, as `tree_seasons.gdshaderinc` grows it; from `SNOW_DROPS` of it; not off the hot
+  zones' trees): a burst of small white clumps (`SHAPES`, 4 px, a lightly shaded underside) and powder specks,
+  turning over as they fall, clumps dropping and powder drifting (damping), at the crown's side toward the camera
+  (`FRONT`, lifted as much). A burst starts no higher than the crown's top and its life is cut so the fastest clump
+  ends at the ground under it (`_burst`). Under the axe (`TreeHits._land` calls `chop`, so other players' blows
+  too); in a gust (`Sky.wind_now` past `GUST_WIND`, a crown round the player every `GUST_EVERY` seconds, the more
+  often the stronger, blown along the wind; the trees searched `SCAN_ROWS` rows a frame); brushed past (the player
+  stepping onto a column under a crown within `BRUSH_REACH` of a trunk: the crown shakes lightly, `TreeHits.shake`,
+  and snow comes down round them, `BRUSH_WIDE` cells each way, `BRUSH_SPREAD` degrees apart; a tree again after
+  `BRUSH_AGAIN` s). Few specks (`CHOP_FLAKES` 25, `BRUSH_FLAKES` 18, `GUST_FLAKES` 12, the user's pick); a pool of
+  six one-shot emitters; off with the effects, the gusts and the brushing also with «Жизнь в воздухе». The crowns'
+  drawn snow stays. Shots `snow-chop-spruce`, `snow-chop-tree`, `snow-gust`, `snow-brush`.
 - `src/client/view/air_effects.gd`, `water_effects.gd`, `nature_effects.gd` (held by `Effects.air`, `.water`,
   `.nature`, made by `Main`, stepped by `Sky`) — the small effects, each by its setting in «Эффекты» (`effects`
   weather and fire, `water_fx` 0/1/2, `nature_fx`, `body_fx`, `heat_fx`, `drops_fx`; off on «низкое», mirroring
