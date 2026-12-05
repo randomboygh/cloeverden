@@ -393,7 +393,7 @@ func _next_tip() -> void:
 ## The cancel button (or Escape) on the loading screen: the scene starts again without a world
 ## (Main.cancel_loading), on the page the loading was asked from (go_back).
 func cancel_loading() -> void:
-	if not loading:
+	if not loading or game.cancelled:
 		return
 	Journal.info("start", "loading cancelled")
 	game.cancel_loading()

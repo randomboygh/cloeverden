@@ -6,6 +6,14 @@ extends "res://src/client/main_loading.gd"
 ## Set before a restart for another world: the scene that comes up goes straight in.
 static var play_at_once := false
 
+## Set once the scene is asked to start again: a second ask in the same frame (cancel
+## tapped twice while a heavy loading part held the frames) is dropped, as the node is
+## out of the tree by then and a release build crashes calling into a null tree.
+var restarting := false
+## Set by the first cancel of the loading; later ones (taps queued behind a long frame) do
+## nothing.
+var cancelled := false
+
 
 ## Starts loading the world chosen (see start_world), once; never a world whose bundles
 ## are not all here or whose save cannot be read (SaveGame.refused: the menu says why).
@@ -24,6 +32,9 @@ func begin_world() -> void:
 ## a server's world is left first (a server made here keeps running and its window
 ## opens: the world loads behind it again).
 func cancel_loading() -> void:
+	if cancelled:
+		return
+	cancelled = true
 	link.cancel()
 	restart.call_deferred(false)
 
@@ -31,6 +42,9 @@ func cancel_loading() -> void:
 ## Starts the game again for the world the settings now ask for, past the menu (or on
 ## it, `go_in` off).
 func restart(go_in := true) -> void:
+	if restarting or not is_inside_tree():
+		return
+	restarting = true
 	play_at_once = go_in
 	# The pause menu may be open (the playtest page goes to the test world from it).
 	get_tree().paused = false

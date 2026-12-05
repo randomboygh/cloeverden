@@ -182,8 +182,11 @@ func _process(delta: float) -> void:
 		# menu opened from the game) is not a step of the loading.
 		if not game.world_started:
 			StartTimes.mark("menu")
-		Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s" % [_buttons.single.get_global_rect(),
-			_buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect()])
+		# Up on another page (a cancelled loading goes back to the page it was asked from),
+		# the page's own line names its buttons.
+		if _page == "top":
+			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s" % [_buttons.single.get_global_rect(),
+				_buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect()])
 	_screen.queue_redraw()
 
 

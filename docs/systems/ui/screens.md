@@ -12,7 +12,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   opens the loading screen. The loading screen in place of the menu: a map around the start with the seed,
   under it a tip (the height by the longest, the text centred), below a bar in two lines — what is being done,
   seconds and percent — and a cross to cancel: `Main.cancel_loading` restarts the scene with no world, the menu
-  opens on the page it came from (`MainMenu.back_to`). The bar goes evenly: the parts of loading (the steps of
+  opens on the page it came from (`MainMenu.back_to`). Only the first cancel counts (`Main.cancelled`) and the
+  scene restarts once (`Main.restarting`): taps queued behind a long loading frame come together (save_test `_cancel_twice`). The bar goes evenly: the parts of loading (the steps of
   `start_world`, the near chunks, the shader warm-up, the first frames) take the share they took by time last
   time (`StartTimes.part_shares`, `user://load_parts.cfg`). While shaders warm up, the world is not drawn, and
   the loading screen does not leave until the warm-up ends and the calm first frames pass
