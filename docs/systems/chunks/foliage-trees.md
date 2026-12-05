@@ -277,7 +277,13 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the ground's shaders read through `footprint()` before the light and the fog, so a fog hides a print as it hides
   the ground; prints in snow and on ice age on a clock of their own (`snow_elapsed`, `print_snow_now`) that runs
   `1 + Tracks.FILL × Clock.snowing` times faster, so falling snow fills them in; a print in snow has a rim of
-  snow round it (`Tracks._rim`, b of its texels: a soft blue line, lit on its south side, `PRINT_RIM`); every stride that leaves a print (the player's, the other players', the beasts') also treads the grass
+  snow round it (`Tracks._rim`, b of its texels: a soft blue line, lit on its south side, `PRINT_RIM`); wood chips
+  lie in the same map (`Tracks.chips`: b 1..5 sixteenths, 1 a bare texel of their patch, 2..5 a chip's tone,
+  `CHIP_TONES` in common.gdshaderinc), stamped on a clock of the game's days (`print_chip_now`, `Tracks.CHIP_STEPS` a
+  day): `ground_print` in world.gdshader draws them in the ground's place, darkening over `CHIP_DAYS` until they
+  fade out, `grass.gdshader` drops the tufts rooted on them (`chipped`), and a foot leaves them as they lie; they are
+  kept in `Tracks._chips` apart from the map, so a patch the window comes back to is laid again (lost with the
+  game's restart, the client's alone); every stride that leaves a print (the player's, the other players', the beasts') also treads the grass
   in `trample.gd` (`trample_map`, a quarter-unit texel: when, which way, how hard, the level), which `grass.gdshader`
   reads through `trodden()` to lay the tufts and the mods' plants over and lower; they stand up again over
   `Trample.LIFE` seconds. Both maps go to the renderer the frame a new print or trodden patch is laid (at most every

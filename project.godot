@@ -258,6 +258,10 @@ print_snow_now={
 "type": "float",
 "value": 0.0
 }
+print_chip_now={
+"type": "float",
+"value": 0.0
+}
 trample_map={
 "type": "sampler2D",
 "value": ""

@@ -11,6 +11,12 @@ extends Node3D
 ## faster the harder it snows (FILL); stone takes them only under a roof, in the dust of a cave floor; planks, stone
 ## in the open and open water take none.
 ##
+## Wood chips lie in the same map (`chips`): a few round a trunk at each blow of the axe on
+## it, a patch round the stump when it falls, the grass gone under them (grass.gdshader
+## `chipped`). They live on the game's own days (`days`, CHIP_STEPS a day in the map's
+## byte, print_chip_now), darkening as they age, and are gone in CHIP_DAYS; kept in
+## `_chips` apart from the map, so they are laid again when the player comes back to them.
+##
 ## The map repeats every MAP texels each way: the texel of world texel (x, z) is
 ## (x, z) modulo MAP. It covers REACH round the player; as the player moves on, the
 ## rows and columns left behind are cleared for the ground ahead.
@@ -51,6 +57,16 @@ const FILL := 5.0
 ## (PRINT_RIM in common.gdshaderinc).
 const RIM_LIT := 255
 const RIM_SHADE := 128
+## Wood chips: b of a bare texel of their patch, of the first of their CHIP_TONES (b is
+## 16 x (1 + tone): chip_of in common.gdshaderinc), how many there are; steps of their
+## clock a game day and the days they lie (CHIP_LIFE in common.gdshaderinc: the two
+## multiplied).
+const CHIP_BARE := 16
+const CHIP_TONES := 4
+const CHIP_STEPS := 96.0
+const CHIP_DAYS := 2.0
+## Patches of chips kept at most; the oldest goes first.
+const CHIPS_MOST := 48
 
 var world
 ## Where the player is, kept up to date by the game.
@@ -81,6 +97,12 @@ var _living: Array = []
 var _living_snow: Array = []
 ## The grass trodden down by the same strides (trample.gd).
 var trample: Node
+## The game's days (Clock.day + time_of_day), kept up to date by the game: the chips' clock.
+var days := 0.0
+## The patches of chips, oldest first: [the day they go, their stamp (the byte of their
+## clock), their level byte (r), their texels (Vector3i: world texel x, z and b), the
+## world texels' rectangle, whether they are in the map now].
+var _chips: Array = []
 
 
 func _ready() -> void:
@@ -90,6 +112,7 @@ func _ready() -> void:
 	_window = _corner(focus)
 	RenderingServer.global_shader_parameter_set("print_now", 0.0)
 	RenderingServer.global_shader_parameter_set("print_snow_now", 0.0)
+	RenderingServer.global_shader_parameter_set("print_chip_now", 0.0)
 	trample = Trample.new()
 	trample.start(focus)
 	add_child(trample)
@@ -100,6 +123,7 @@ func _process(delta: float) -> void:
 	snow_elapsed += delta * (1.0 + FILL * snowing)
 	RenderingServer.global_shader_parameter_set("print_now", fmod(elapsed, WRAP))
 	RenderingServer.global_shader_parameter_set("print_snow_now", fmod(snow_elapsed, WRAP))
+	RenderingServer.global_shader_parameter_set("print_chip_now", fmod(days * CHIP_STEPS, WRAP))
 	_follow()
 	trample.focus = focus
 	_since += delta
@@ -128,6 +152,8 @@ func _follow() -> void:
 		return
 	if absi(d.x) >= MAP or absi(d.y) >= MAP:
 		image.fill(Color(0, 0, 0))
+		for patch: Array in _chips:
+			patch[5] = false
 	else:
 		if d.x != 0:
 			_clear_band(mini(_window.x, now.x) + (MAP if d.x > 0 else 0), absi(d.x), true)
@@ -135,6 +161,7 @@ func _follow() -> void:
 			_clear_band(mini(_window.y, now.y) + (MAP if d.y > 0 else 0), absi(d.y), false)
 	_window = now
 	_dirty = true
+	_lay_chips()
 
 
 ## Clears `count` world columns (or rows) from world texel `start`, where the map
@@ -154,6 +181,8 @@ func _clear_band(start: int, count: int, columns: bool) -> void:
 func _expire() -> void:
 	_expire_on(_living, elapsed)
 	_expire_on(_living_snow, snow_elapsed)
+	while not _chips.is_empty() and _chips[0][0] <= days:
+		_clear_chips(_chips.pop_front())
 
 
 func _expire_on(living: Array, now: float) -> void:
@@ -163,7 +192,9 @@ func _expire_on(living: Array, now: float) -> void:
 		for packed: int in gone[2]:
 			var x := packed % MAP
 			var z := packed / MAP
-			if roundi(image.get_pixel(x, z).g * 255.0) == stamp:
+			var was := image.get_pixel(x, z)
+			# Chips laid over the print since keep their texels.
+			if roundi(was.g * 255.0) == stamp and not _is_chip(was):
 				image.set_pixel(x, z, Color(0, 0, 0))
 				_dirty = true
 
@@ -211,6 +242,9 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 			if not _on(floori(u * 4.0), floori(v * 4.0), boot, left):
 				continue
 			var at := Vector2i(posmod(t.x, MAP), posmod(t.y, MAP))
+			# A foot leaves the chips lying where they are.
+			if _is_chip(image.get_pixelv(at)):
+				continue
 			image.set_pixelv(at, mark)
 			texels.append(at.y * MAP + at.x)
 	if texels.is_empty():
@@ -245,6 +279,101 @@ func _rim(texels: PackedInt32Array, r: int, stamp: int) -> void:
 			own[key] = true
 			image.set_pixelv(at, Color8(r, stamp, RIM_LIT if d.y > 0 else RIM_SHADE))
 			texels.append(key)
+
+
+## Whether a texel of the map is a wood chip's or its patch's (b 1..5 sixteenths).
+static func _is_chip(c: Color) -> bool:
+	var b := roundi(c.b * 255.0)
+	return b > 0 and b < 96
+
+
+## Strews `count` wood chips over the ground round the world point `at` (on the ground),
+## out to `radius` world units, more of them toward `toward` (x east, y south; none: all
+## round), the ground within `bare` of `at` left bare of grass (the chips' own texels are
+## bare too): a blow of the axe (a few, toward the one who struck), a fall (a patch round
+## the stump). Each chip one to three texels; a tone of CHIP_TONES each.
+func chips(at: Vector3, count: int, radius: float, toward := Vector2.ZERO, bare := 0.0) -> void:
+	if absf(at.x - focus.x) > REACH or absf(at.z - focus.z) > REACH or count <= 0:
+		return
+	var texels := {}
+	var centre := Vector2(at.x, at.z) * TEXELS
+	var r := radius * TEXELS
+	var seed := hash(Vector3i(roundi(at.x * TEXELS), roundi(at.y * 4.0), roundi(at.z * TEXELS))) ^ hash(days)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var lean := toward.normalized() if toward.length_squared() > 0.0001 else Vector2.ZERO
+	if bare > 0.0:
+		var b := bare * TEXELS
+		for dz in range(-ceili(b), ceili(b) + 1):
+			for dx in range(-ceili(b), ceili(b) + 1):
+				if Vector2(dx, dz).length() <= b:
+					var t := Vector2i(floori(centre.x) + dx, floori(centre.y) + dz)
+					texels[t] = CHIP_BARE
+	for i in count:
+		# Out from the trunk's side, not under it: a third of r at least.
+		var d := Vector2.from_angle(rng.randf() * TAU)
+		if lean != Vector2.ZERO and rng.randf() < 0.65:
+			d = (d * 0.6 + lean).normalized()
+		var p := centre + d * r * lerpf(0.35, 1.0, sqrt(rng.randf()))
+		var t := Vector2i(floori(p.x), floori(p.y))
+		var tone := CHIP_BARE * (2 + rng.randi() % CHIP_TONES)
+		texels[t] = tone
+		# Most chips two texels long, along x or z, a few three (a long splinter).
+		if rng.randf() < 0.75:
+			var step := Vector2i(1, 0) if rng.randf() < 0.6 else Vector2i(0, 1)
+			texels[t + step] = tone
+			if rng.randf() < 0.25:
+				texels[t + step * 2] = tone
+	var list: Array[Vector3i] = []
+	var rect := Rect2i()
+	for t: Vector2i in texels.keys():
+		list.append(Vector3i(t.x, t.y, texels[t]))
+		rect = Rect2i(t, Vector2i.ONE) if rect.size == Vector2i.ZERO else rect.expand(t).expand(t + Vector2i.ONE)
+	var patch := [days + CHIP_DAYS, int(fmod(days * CHIP_STEPS, WRAP)), 7 << 5 | posmod(roundi(at.y / CELL), 32),
+		list, rect, false]
+	if _chips.size() >= CHIPS_MOST:
+		_clear_chips(_chips.pop_front())
+	_chips.append(patch)
+	_paint_chips(patch)
+	_fresh = true
+
+
+## Lays the patches of chips the window has come to cover whole (`_follow` cleared what it left).
+func _lay_chips() -> void:
+	var window := Rect2i(_window, Vector2i(MAP, MAP))
+	for patch: Array in _chips:
+		var inside := window.encloses(patch[4])
+		if inside and not patch[5]:
+			_paint_chips(patch)
+		elif not inside:
+			patch[5] = false
+
+
+func _paint_chips(patch: Array) -> void:
+	if not Rect2i(_window, Vector2i(MAP, MAP)).encloses(patch[4]):
+		return
+	var mark := Color8(patch[2], patch[1], 0)
+	for t: Vector3i in patch[3]:
+		var at := Vector2i(posmod(t.x, MAP), posmod(t.y, MAP))
+		# A chip is not covered by the bare ground of a patch laid later.
+		if t.z == CHIP_BARE and _is_chip(image.get_pixelv(at)) and roundi(image.get_pixelv(at).b * 255.0) > CHIP_BARE:
+			continue
+		mark.b8 = t.z
+		image.set_pixelv(at, mark)
+	patch[5] = true
+	_dirty = true
+
+
+func _clear_chips(patch: Array) -> void:
+	var window := Rect2i(_window, Vector2i(MAP, MAP))
+	for t: Vector3i in patch[3]:
+		if not window.has_point(Vector2i(t.x, t.y)):
+			continue
+		var at := Vector2i(posmod(t.x, MAP), posmod(t.y, MAP))
+		var was := image.get_pixelv(at)
+		if roundi(was.g * 255.0) == patch[1] and _is_chip(was):
+			image.set_pixelv(at, Color(0, 0, 0))
+	_dirty = true
 
 
 ## Whether texel `x`, `y` of a print's four by four square is part of the print: the
