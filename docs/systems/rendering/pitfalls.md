@@ -82,7 +82,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   not go out — at night its brightness is 0, but the shaders are the same). All this is behind the loading
   screen (`step`, each frame marked «warm-up» in the freeze log: in the browser the first combination builds
   ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are shown a few
-  more a frame (1, twice as many after a frame under `QUICK_MS`, back to 1 after a slower one): all at once the
+  more a frame (1, twice as many after a frame under `QUICK_MS` or one that built no program (all at once under software GL, `GlWatch.software()`: CI), back to 1 after a slower one): all at once the
   first combination was one frame of 24 s in a phone's browser (2026-12-04) with the loading strip standing.
   The frames over `SLOW_MS` are logged with their kinds and what WebGL built (GlWatch's `totals`), and
   `ShaderWarmup.summary` («Analytics» → «System», after «Loading») and the kept start line tell the warm-up's
@@ -92,7 +92,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   2026-12-05); a Sky in an environment would need it off (a stub drawn is a SHADER ERROR); behind the menu the
   world is not drawn, so nothing is left for the
   first frames of the game. In the game (`update`, `main.shaders`) only what the settings asked for (the sun's
-  shadow, fire shadows), one kind at a time once per `PACE`. A new kind of fire or a material that appears
+  shadow, fire shadows), one kind at a time once per `PACE`, every frame while a menu or the settings are open
+  (`update(hurry)`: turning the sun's shadows off left some 20 stops to the game, 2026-12-05). A new kind of fire or a material that appears
   later is added there (the HUD is hidden by the menu at that time, so the interface's elements are on the
   world's canvas). Without the menu (`skip_setup`) the world is drawn during loading, and the warm-up is
   shorter. `update` does not go while `step` goes: until 2026-11-08 with the menu open it went alongside,
@@ -107,7 +108,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (`SceneTree.node_added`), and for fires and torches (OmniLight3D) it sets `light_cull_mask = LIT_BY_FIRES`
   without this layer and without the shadow discs under crowns: the light does not change it, but the engine
   assembled its shaders anew under each combination of fires (on 2026-11-06 −10 programs of ~150, a quarter
-  of what the warm-up built itself). A new unlit kind with a shadow stays on layer 1.
+  of what the warm-up built itself). A new unlit kind with a shadow stays on layer 1. A shader counts as unlit only
+  when every `render_mode` in its code says `unshaded` (tree_volume's CASTER copy alone does: judged by the
+  first, the warm-up's tree and the falling trees went where no torch lights them, and the lit tree programs
+  were built in the game, a 1.4 s stop at dusk, 2026-12-05).
 - `instance uniform` in the web build reads as 0.
 - `world.gdshader` reads `material_bits[]` and `corner_shapes[]` by material (`Mat.shader_bits`, set by
   `main.gd`: priority, `DRAINS`, the kind of patches, `TRUNK`, from bit 8 — `fray`, by how many texels the

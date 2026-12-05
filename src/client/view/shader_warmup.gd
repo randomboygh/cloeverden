@@ -12,7 +12,7 @@ extends RefCounted
 ##
 ## Ahead, behind the loading screen (step): every mix the settings may need, the fire's
 ## shadow too, each mix's kinds shown a few more a frame (1, then twice as many after each
-## quick frame, back to 1 after a slow one), so no frame builds them all: in a phone's
+## quick frame or one the browser built no program in, back to 1 after a slow one), so no frame builds them all: in a phone's
 ## browser the first mix, every kind at once, was one frame of 24 s (2026-12-04), with the
 ## loading screen's strip standing still. Each slow frame is noted with the kinds it showed
 ## and what the browser's WebGL spent building (GlWatch's totals), in `summary`. Since 2026-11-08 a light with a real
@@ -85,6 +85,8 @@ var start_frame := -1
 ## and the first kind the frame being drawn added.
 var shown := 0
 var batch := 1
+## Ahead: every kind of a mix in one frame (start's `software`).
+var all_at_once := false
 var shown_from := 0
 ## Ahead: when the warm-up began and the last step ran (usec); the frames it took, the
 ## slow ones ([ms, what it showed, programs built, ms in the calls]); the page's counters
@@ -127,8 +129,11 @@ func wanted() -> Array:
 	return mixes
 
 
-## Starts the warm-up ahead, when the world is ready: the mixes the moment needs.
-func start() -> void:
+## Starts the warm-up ahead, when the world is ready: the mixes the moment needs. With
+## `software` (the browser draws without the graphics card: CI's smoke test) every kind of a
+## mix at once, a frame a mix as before 2026-12-04: there each frame takes a second or more,
+## and the steps made the warm-up 126 frames.
+func start(software := false) -> void:
 	ahead = wanted()
 	ahead_total = ahead.size()
 	start_frame = Engine.get_process_frames()
@@ -140,7 +145,8 @@ func start() -> void:
 	for copy in copies:
 		copy.visible = false
 	shown = 0
-	batch = 1
+	all_at_once = software
+	batch = copies.size() if software else 1
 	began_us = Time.get_ticks_usec()
 	step_us = began_us
 	gl_start = _gl_totals()
@@ -443,7 +449,11 @@ func _time_frame() -> void:
 			what += " " + _describe(copies[shown_from])
 		slow.append([ms, what, built[0], built[1]])
 		Journal.info("view", "warm-up: %d ms, %s, %d programs in %d ms" % [roundi(ms), what, roundi(built[0]), roundi(built[1])])
-	batch = mini(batch * 2, copies.size()) if ms < QUICK_MS else 1
+	# A frame that built no program is quick however long it was: under software GL (CI's
+	# browser) every frame takes a second or more, and kinds a frame one at a time made
+	# the warm-up 126 frames (2026-12-05).
+	var quick := ms < QUICK_MS or (gl.size() == 2 and built[0] == 0.0)
+	batch = copies.size() if all_at_once else (mini(batch * 2, copies.size()) if quick else 1)
 
 
 ## The warm-up ahead in one line (summary): its time and frames, what the browser's WebGL
@@ -491,7 +501,7 @@ func step() -> bool:
 		_mix(ahead[0])
 		_say()
 		shown = 0
-		batch = 1
+		batch = copies.size() if all_at_once else 1
 		_show_more()
 		return false
 	_summarize()
@@ -501,7 +511,10 @@ func step() -> bool:
 
 ## Called every frame of the game: builds a kind at a time of the mixes the settings
 ## need and were not built yet (see wanted), and lets the hidden view go once all are.
-func update() -> void:
+## A kind every PACE ms while playing; every frame with `hurry` (a menu or the settings
+## open, where a stop is not in the way): turning the sun's shadows off in the settings left
+## some 20 stops of 100-450 ms to the game in a phone's browser (2026-12-05).
+func update(hurry := false) -> void:
 	if mix_later.is_empty():
 		for m: Array in wanted():
 			if not done.has(m):
@@ -512,7 +525,7 @@ func update() -> void:
 			_free()
 			return
 	var now := Time.get_ticks_msec()
-	if now - drawn_at < PACE:
+	if not hurry and now - drawn_at < PACE:
 		return
 	drawn_at = now
 	if viewport == null:

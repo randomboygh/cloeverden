@@ -153,6 +153,15 @@ func _test_pixel_view() -> void:
 	_check((ray[0] + ray[1] * t).distance_to(cell) < 0.001, "view ray hits the point under the pixel")
 	var sun := Vector3(-0.3, 0.7, 0.5).normalized()
 	_check(PixelView.light_dir(sun).is_equal_approx(sun), "the default view keeps the sun where it is")
+	# A shader whose copies differ in render_mode (tree_volume: only CASTER is unshaded) is lit; one all unshaded is not.
+	var copies := ShaderMaterial.new()
+	copies.shader = Shader.new()
+	copies.shader.code = "shader_type spatial;\n#ifdef CASTER\nrender_mode unshaded;\n#else\nrender_mode cull_disabled;\n#endif\n"
+	var plain := ShaderMaterial.new()
+	plain.shader = Shader.new()
+	plain.shader.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled;\n"
+	_check(not PixelView._material_unshaded(copies) and PixelView._material_unshaded(plain),
+		"a shader is unshaded only when all its render_modes are")
 	# A turned and tilted camera: rays still hit what is drawn under them, boxes hold
 	# what their meshes draw, shadows fall where they fall in the default view, and
 	# the camera shows the point it is put over in the middle.

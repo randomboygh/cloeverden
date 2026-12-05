@@ -480,8 +480,14 @@ static func _material_unshaded(m: Material) -> bool:
 	if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
 		var shader := (m as ShaderMaterial).shader
 		if not _unshaded.has(shader):
-			var modes := RegEx.create_from_string("render_mode([^;]*);").search(shader.code)
-			_unshaded[shader] = modes != null and "unshaded" in modes.get_string(1)
+			# Every render_mode of the code: a shader with copies (tree_volume.gdshader: only its CASTER copy is
+			# unshaded) has one per copy, and the first alone put the trees falling and those of the warm-up where no
+			# torch lights them (2026-12-05: their lit shaders built in the game, a 1.4 s stop at dusk).
+			var modes := RegEx.create_from_string("render_mode([^;]*);").search_all(shader.code)
+			var all := not modes.is_empty()
+			for one in modes:
+				all = all and "unshaded" in one.get_string(1)
+			_unshaded[shader] = all
 		return _unshaded[shader]
 	return false
 
