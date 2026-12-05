@@ -22,6 +22,11 @@ const MARGIN := 8
 ## lies over a screen of its own (the content editor) takes none, so nothing behind it
 ## darkens twice (user 2026-12-01).
 var backdrop := BACKDROP
+## A window that stands at one size whatever it shows (set before `show_fitted`): as tall as
+## the windows may stand (Kit.window_tall) and Kit.WINDOW_WIDE wide, or the screen less the
+## margins; its parts share that room (`full_size`). Every window of the content editor is
+## so, its voxel editor too (user 2026-12-05).
+var full := false
 ## The panel and the column of the window's parts in it.
 var panel: PanelContainer
 var box: VBoxContainer
@@ -90,7 +95,10 @@ func fit() -> void:
 	position = Vector2.ZERO
 	size = screen
 	# Laid out for a screen no taller than the windows' common height (Kit.window_tall).
-	layout(Kit.window_screen(screen, MARGIN))
+	var room := Kit.window_screen(screen, MARGIN)
+	if full:
+		panel.custom_minimum_size = full_size(room)
+	layout(room)
 	panel.reset_size()
 	var s := panel.size
 	_fitted = s
@@ -103,6 +111,17 @@ func fit() -> void:
 ## panel is placed after. `screen` is no taller than Kit.window_tall and the margins.
 func layout(_screen: Vector2) -> void:
 	pass
+
+
+## The panel of a `full` window on screen `screen` (as `layout` gets it): its padding in.
+static func full_size(screen: Vector2) -> Vector2:
+	return Vector2(minf(screen.x - 2 * MARGIN, Kit.WINDOW_WIDE + UiStyle.PAD.x + UiStyle.PAD.z),
+		screen.y - 2 * MARGIN)
+
+
+## The width of a `full` window's column on screen `screen`, inside the panel's padding.
+static func full_width(screen: Vector2) -> float:
+	return full_size(screen).x - UiStyle.PAD.x - UiStyle.PAD.z
 
 
 ## What «Назад» and Escape do.

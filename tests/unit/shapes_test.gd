@@ -728,10 +728,20 @@ func _ref_fill_here(w: WorldData, x: int, y: int, z: int, k: int) -> bool:
 	var m := w.get_cell(x, y, z)
 	if m != Mat.AIR and m != Mat.WATER:
 		return false
-	return _ref_ground(w, x + o.x, y, z) and _ref_ground(w, x, y, z + o.y) and _ref_ground(w, x + o.x, y, z + o.y) \
+	if not (_ref_ground(w, x + o.x, y, z) and _ref_ground(w, x, y, z + o.y) and _ref_ground(w, x + o.x, y, z + o.y) \
 		and w.is_natural(x, y, z) and w.is_natural(x + o.x, y, z) and w.is_natural(x, y, z + o.y) \
 		and w.is_natural(x + o.x, y, z + o.y) and _ref_top_slope(w, x + o.x, y, z) == WorldData.FULL \
-		and _ref_top_slope(w, x, y, z + o.y) == WorldData.FULL
+		and _ref_top_slope(w, x, y, z + o.y) == WorldData.FULL):
+		return false
+	# The other side open on its level, and on the two above as far as the cell is: room
+	# for a body beside the fill.
+	for yy in range(y, y + 3):
+		if yy > y and (yy >= w.size_y or not w.get_cell(x, yy, z) in [Mat.AIR, Mat.WATER, Mat.LEAVES]):
+			return true
+		for p: Vector2i in [Vector2i(-o.x, 0), Vector2i(0, -o.y), -o]:
+			if yy >= w.size_y or not w.get_cell(x + p.x, yy, z + p.y) in [Mat.AIR, Mat.WATER, Mat.LEAVES]:
+				return false
+	return true
 
 
 func _ref_fill(w: WorldData, x: int, y: int, z: int, k: int) -> bool:

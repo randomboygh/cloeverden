@@ -97,6 +97,11 @@ func toggle_stats() -> void:
 	_update_menu()
 
 
+## Whether the settings are open (any page, «Графика» too).
+func settings_open() -> bool:
+	return _settings != null and _settings.visible
+
+
 ## Whether a system window is open over the world (SYSTEM_MENU, or the main menu), so the
 ## world behind is blurred and darkened; not while the settings show «Графика» (a change
 ## there is looked at in the world).
