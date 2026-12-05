@@ -229,7 +229,7 @@ func _process(delta: float) -> void:
 				host.runner.playing = true
 			ready_to_play = true
 			shaders = ShaderWarmup.new(self)
-			shaders.start()
+			shaders.start(GlWatch.software())
 			warmup = shaders
 			_reach(Phase.PLAY)
 			StartTimes.chunks_ms = world_maker.gen_us / 1000
