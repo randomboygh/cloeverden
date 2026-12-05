@@ -100,7 +100,7 @@ func _init(g, holder) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = ParticleShader
 	mat.set_shader_parameter("sky_only", 0.0)
-	mat.set_shader_parameter("shape", TreeHits._leaf_shapes())
+	mat.set_shader_parameter("shape", TreeHits.leaf_shapes())
 	mat.set_shader_parameter("frames", TreeHits.LEAF_SHAPES[0].size())
 	mat.set_shader_parameter("rows", TreeHits.LEAF_SHAPES.size())
 	quad.material = mat
