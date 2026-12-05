@@ -43,7 +43,8 @@ colours by the clock — `MainMenu.SKIES`.
   and the text is 16 px so that the iPhone does not zoom the page. The iPhone, and since 2026-12-04 the MIUI
   Browser (Chromium 135) too, opens the keyboard only for a field that got focus in the touch handler itself,
   while the engine gives focus a frame later: on every phone a finger lifted from a field that asked for the
-  keyboard gives the hidden field focus once more (`TOUCH_END`), and the engine's second ask for the keyboard
+  keyboard gives the hidden field focus once more (`TOUCH_END`; only the first lift within 1.5 s of the
+  engine's ask, `survivium_vk_asked`: at every lift it took 30-130 ms of each touch in MIUI Browser), and the engine's second ask for the keyboard
   (as the field hears the finger lift) leaves a focused, shown hidden field as it is instead of blurring and
   focusing it again outside the handler (`VK_SHOW`, `tools/web_patch.py`). When the phone puts the keyboard
   away (`up` turns false) the field is let go (`TextField`), so a tap on the same field asks for the keyboard

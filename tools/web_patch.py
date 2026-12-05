@@ -165,9 +165,14 @@ VK_INPUT_KEPT = ('elem.style.outline="none";elem.style.fontSize="16px";elem.setA
 # the engine focuses it a frame later, when the field took the press. So the lifting finger
 # focuses the keyboard's input again when the field asked for it (shown) and the keyboard is
 # not up; where the browser opened the keyboard already, focusing it again changes nothing.
+# Only the lift right after a field asked (`survivium_vk_asked`, set by the engine's show
+# below, within 1.5 s, once): focusing the input at every lift while a field kept it (the
+# keyboard put away with the phone's back) took 30-130 ms of each touch's handler in MIUI
+# Browser (the log of 2026-12-05, «touchend@touch_cb»), and reopened the keyboard.
 TOUCH_END = "func(type,touches.length);if(evt.cancelable){evt.preventDefault()}}"
-TOUCH_END_KEPT = ("func(type,touches.length);if(type===1"
-    "&&!(window.survivium_tabs&&window.survivium_tabs.up)){"
+TOUCH_END_KEPT = ("func(type,touches.length);if(type===1&&window.survivium_vk_asked"
+    "&&performance.now()-window.survivium_vk_asked<1500"
+    "&&!(window.survivium_tabs&&window.survivium_tabs.up)){window.survivium_vk_asked=0;"
     "for(const elem of[GodotDisplayVK.textinput,GodotDisplayVK.textarea]){"
     "if(elem&&elem.style.display===\"block\"){if(document.activeElement===elem){elem.blur();"
     "elem.style.display=\"block\";elem.readonly=false;elem.disabled=false}elem.focus()}}}"
@@ -178,7 +183,7 @@ TOUCH_END_KEPT = ("func(type,touches.length);if(type===1"
 # back outside any handler opened no keyboard. An input that has the focus and is shown
 # keeps it; only its text, kind and selection change.
 VK_SHOW = 'if(GodotDisplayVK.textinput.style.display!==""||GodotDisplayVK.textarea.style.display!==""){GodotDisplayVK.hide()}'
-VK_SHOW_KEPT = ('const kept=document.activeElement;if(!(kept&&kept.style.display==="block"'
+VK_SHOW_KEPT = ('window.survivium_vk_asked=performance.now();const kept=document.activeElement;if(!(kept&&kept.style.display==="block"'
     '&&(type===1?kept===GodotDisplayVK.textarea:kept===GodotDisplayVK.textinput))'
     '&&(GodotDisplayVK.textinput.style.display!==""||GodotDisplayVK.textarea.style.display!=="")){GodotDisplayVK.hide()}')
 # The engine hears keys only on the canvas, and the keyboard's one-line input changes no
