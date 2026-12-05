@@ -37,6 +37,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const LandPage := preload("res://src/client/ui/land_page.gd")
 const TeamPage := preload("res://src/client/ui/team_page.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
@@ -148,6 +149,10 @@ var _warm_at := 0
 var _warm_of: Variant = null
 ## Whether the pictures of the kinds' tabs (IconTabs.kinds) were read.
 var _kinds_warm := false
+## Microseconds and frames the first reading ahead took, told once in the log.
+var _warm_us := 0
+var _warm_frames := 0
+var _warm_told := false
 var _repair: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
@@ -996,12 +1001,18 @@ func warm_icons() -> void:
 		IconTabs.kinds({})
 		return
 	var start := Time.get_ticks_usec()
+	_warm_frames += 1
 	while _warm_at < inv.slots.size():
 		if Time.get_ticks_usec() - start >= WARM_USEC:
+			_warm_us += Time.get_ticks_usec() - start
 			return
 		ItemIcons.of_stack(inv.slots[_warm_at])
 		_warm_at += 1
 	_warm_at = -1
+	_warm_us += Time.get_ticks_usec() - start
+	if not _warm_told:
+		_warm_told = true
+		Journal.info("ui", "bag pictures read ahead: %d slots in %d ms over %d frames" % [inv.slots.size(), _warm_us / 1000, _warm_frames])
 
 
 func _rewarm() -> void:
