@@ -139,6 +139,15 @@ var _use: Button
 ## When the launch button last looked for water (msec; -1: it is not the launch button now).
 var _launch_look := -1
 const LAUNCH_LOOK_MSEC := 250
+## The pictures of the things in the bag are read while the window is shut (warm_icons),
+## WARM_USEC a frame: the first look into a bag of 230 kinds of things read 230 pictures
+## in one tap, a second in a phone's browser. The next slot to look at, -1 when every
+## picture was read since the bag last changed, and the bag looked at.
+const WARM_USEC := 2000
+var _warm_at := 0
+var _warm_of: Variant = null
+## Whether the pictures of the kinds' tabs (IconTabs.kinds) were read.
+var _kinds_warm := false
 var _repair: Button
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
@@ -967,6 +976,36 @@ func _where(inv) -> Variant:
 
 func _bag_changed() -> void:
 	_packed_dirty = true
+
+
+## Reads the pictures of the bag's things not read yet, WARM_USEC a frame (at least one
+## picture), while the window is shut (called every frame by the HUD).
+func warm_icons() -> void:
+	var inv = game.character.inventory
+	if inv != _warm_of:
+		if _warm_of != null and _warm_of.changed.is_connected(_rewarm):
+			_warm_of.changed.disconnect(_rewarm)
+		_warm_of = inv
+		if inv != null:
+			inv.changed.connect(_rewarm)
+		_warm_at = 0
+	if _warm_at < 0 or inv == null:
+		return
+	if not _kinds_warm:
+		_kinds_warm = true
+		IconTabs.kinds({})
+		return
+	var start := Time.get_ticks_usec()
+	while _warm_at < inv.slots.size():
+		if Time.get_ticks_usec() - start >= WARM_USEC:
+			return
+		ItemIcons.of_stack(inv.slots[_warm_at])
+		_warm_at += 1
+	_warm_at = -1
+
+
+func _rewarm() -> void:
+	_warm_at = 0
 
 
 ## The bag, the state or a chest changed: the window is shown anew at the end of the
