@@ -93,10 +93,12 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   parsed YAML is taken from `content_cache.bin` while the file's text has not changed (only the built-in copy is
   looked up there by its path, `Content.built_parsed`), and hot reload works in
   the built game too. The check is `content_test.gd` `_test_content_beside` (a copy of the mods in `user://`).
-- The items' icons (`*/icons/*.png`, ~80 KB) go into every export as plain PNG files too (`export_presets.cfg`
-  `include_filter`): `Content.picture` decodes a PNG file it finds (`Image.load_png_from_buffer`, RGBA8) before
-  the import, whose `get_image()` reads the texture back from the graphics card, 10–25 ms an icon in a phone's
-  browser (#1160: the bag's 300 icons read ahead stuttered for seconds).
+- The items' icons: `Content.picture` decodes a PNG (`Image.load_png_from_buffer`, RGBA8) from the file itself
+  where it is there, else from `Content.ICONS` (`content_icons.bin`, path → PNG bytes, ~100 KB, written by
+  `tools/content_cache.gd` before each export, in `include_filter`), and only then reads the import, whose
+  `get_image()` reads the texture back from the graphics card, 10–25 ms an icon in a phone's browser (#1159 read
+  the bag's 300 icons ahead and stuttered for seconds). An export never holds an imported PNG as a file:
+  `include_filter` `*/icons/*.png` (#1160) shipped nothing.
 - One's own mods on a phone (decision 189, 4В): the game's mods are sealed inside the APK there, so one's own
   go into a folder of the app, `ModFiles.extra_dir` (`find_extra`: on Android
   `Android/data/<the app>/files/content` of the shared storage, no permission needed; made at the first start;
