@@ -44,7 +44,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   bundles would load under the server); `main.restart()` reloads the scene; the world of a server one has
   joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — `character_page.gd`, the name, opened first while no
   name is kept, Enter in the name goes on to «Server»; «Server» — address, password, recent servers from
-  `src/client/net/server_list.gd`; the fields and the recent servers inset as the settings' rows, the buttons flush; fields one under another — fits a phone held upright, with the keyboard up
+  `src/client/net/server_list.gd`, each group under a section strip with an icon (`Kit.section`); made as «Create a server»: the pages
+  in one scroll inset as the settings' rows (the bar only when they do not fit), the window as tall as its longest tab (`Kit.window_tall`
+  at most), the buttons flush under the scroll, so a phone on its side keeps «Connect» and «Back» on the screen; with the keyboard up
   the panel goes to the top; the link `?server=` opens it with the address, a failed login — again with the
   reason), `host_screen.gd` («Create a server» on PC, four tabs `TabRow.tabs`: «Character» — the host's `character_page.gd`; «World» — «New world…» (opens
   `world_setup.gd` over it without «Character» (`with_character` false, titled «New world»), its button «Choose this world»; the world set up comes first in

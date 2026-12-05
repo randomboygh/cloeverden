@@ -1,17 +1,20 @@
 extends "res://src/client/ui/kit/window.gd"
-## «Присоединиться» (plan/architecture/server.md, «Меню и экраны»): two tabs joined as one
-## (TabRow.tabs). «Персонаж» (CharacterPage): the character drawn big and the name the
-## player goes by there; the screen opens on it while no name is kept. «Сервер»: the
-## address of a server (`wss://…` through a tunnel, `ws://адрес:порт` in the home
-## network; read by ServerList.normalize), the password when the server asks one, and
-## the servers joined lately (a tap puts the address in the field). Enter in the name
-## goes on to «Сервер» (to the password once an address is in).
+## «Присоединиться» (plan/architecture/server.md, «Меню и экраны»): a window of the UI kit
+## made as «Создать сервер» is (docs/systems/ui/kit.md): its title, two tabs joined as one
+## (TabRow.tabs) and under them the tab's page in a scroll of its own, the window as tall
+## as its longest page on either tab (Kit.window_tall at most: then the pages scroll, the
+## bar's room beside them only then). «Персонаж» (CharacterPage): the character drawn big
+## and the name the player goes by there; the screen opens on it while no name is kept.
+## «Сервер», its groups parted by section strips with an icon (Kit.section): the address
+## of a server (`wss://…` through a tunnel, `ws://адрес:порт` in the home network; read by
+## ServerList.normalize), the password when the server asks one, and the servers joined
+## lately (a tap puts the address in the field, the trash forgets it in two taps). Enter in
+## the name goes on to «Сервер» (to the password once an address is in).
 ## «Подключиться» says `chosen` with the address, the name and the password; «Назад» (or
-## Escape) says `cancelled`. Why the last joining failed shows under the fields. The
-## fields go one under the other, the panel as wide as the narrowest phone held upright
-## allows; when the keyboard leaves the screen too short, the panel goes to its top so
-## the fields stay in sight. It covers the whole screen over a shade of the world
-## behind (a window of the UI kit). `game` is the Main node.
+## Escape) says `cancelled`. Why the last joining failed shows over the buttons. When the
+## keyboard leaves the screen too short, the panel goes to its top so the fields stay in
+## sight. It covers the whole screen over a shade of the world behind. `game` is the Main
+## node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
@@ -20,14 +23,11 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const CharacterPage := preload("res://src/client/ui/character_page.gd")
 
-## How wide the fields are: the column is as wide with their insets, whatever is shown.
-const WIDTH := 240
-const FIELD_H := 30
-const ROW_H := 32
+## How wide the pages' rows are, as in «Создать сервер».
+const WIDTH := 300
+const ROW_H := 30
 ## A recent server's row and its square trash button.
 const FORGET := 40
-## Recent servers shown before their list scrolls (as «Загрузить мир», WorldList).
-const RECENT_ROWS := 3
 
 signal chosen(url: String, name: String, password: String)
 signal cancelled
@@ -37,20 +37,21 @@ var _url: LineEdit
 var _name: LineEdit
 var _password: LineEdit
 var _error: Label
-var _recent: VBoxContainer
-var _recent_scroll: ScrollContainer
-## How tall the recent servers stand when the screen has room: RECENT_ROWS at most.
-var _recent_tall := 0
+## The recent servers: their strip and their rows.
+var _recent: Control
 var _recent_rows: VBoxContainer
 ## The trash buttons: two taps each.
 var _bins := TwoTap.new()
 var _go: Button
 var _back: Button
-## The tabs, «Персонаж» and «Сервер», the tab shown.
+## The tabs, «Персонаж» and «Сервер», their pages, the tab shown.
 var _tabs: HBoxContainer
+var _pages: Array[VBoxContainer] = []
 var _character: CharacterPage
-var _server: Control
 var _tab := 1
+## The pages' scroll and the room between it and them (the bar's room, UiStyle.bar_room).
+var _scroll: ScrollContainer
+var _room: MarginContainer
 ## The address and the words of the failure the screen opens with.
 var _start_url := ""
 var _start_error := ""
@@ -63,61 +64,82 @@ func _init(g, url := "", error := "") -> void:
 
 
 func _ready() -> void:
-	build("[join]", 6, WIDTH + 2 * UiStyle.BAR_GAP)
-	# The fields and the recent servers keep the settings' insets (the kit's rule); the
-	# buttons under them stand flush with the frame's room, as in every window.
+	build("[join]", 6)
 	_tabs = TabRow.tabs([["[character]", "", show_tab.bind(0)], ["[server_name]", "", show_tab.bind(1)]], ROW_H)
+	_tabs.custom_minimum_size.x = WIDTH
 	for b: Button in _tabs.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(_tabs)
-	_character = CharacterPage.new(WIDTH)
+	# The pages keep the settings' insets (the kit's rule) and scroll when they are taller
+	# than the screen (layout), the bar's room beside them only then.
+	var pages := Kit.column(6)
+	_room = MarginContainer.new()
+	_room.add_child(pages)
+	_scroll = Kit.scroll(_room, false)
+	UiStyle.inset_room(_room)
+	box.add_child(_scroll)
+	for i in 2:
+		_pages.append(Kit.column(6))
+		pages.add_child(_pages[i])
+	_character = CharacterPage.new(WIDTH, false)
 	_character.vertical = true
-	box.add_child(_character)
+	_pages[0].add_child(_character)
 	_name = _character.name_field
 	_name.text_submitted.connect(func(_t: String) -> void: _next_after(_name))
-	var content := Kit.column(6)
-	_server = UiStyle.inset(content)
-	box.add_child(_server)
+	var server := _pages[1]
 	var recent := ServerList.recent()
-	_url = _field(content, "[server_address]", "[wss_or_ws_address_port]")
+	_url = _field(server, "server", "[server_address]", "[wss_or_ws_address_port]")
 	_url.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	_url.text = _start_url if _start_url != "" else (recent[0].url if not recent.is_empty() else "")
-	_password = _field(content, "[password]", "[if_the_server_asks]")
+	_password = _field(server, "lock", "[password]", "[if_the_server_asks]")
 	_password.secret = true
 	_password.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
+	_recent = _strip("clock", "[recent]")
+	server.add_child(_recent)
+	_recent_rows = Kit.column(4)
+	server.add_child(_recent_rows)
+	_fill_recent(recent)
 	_error = Kit.note("", 0.0, UiStyle.DANGER)
 	box.add_child(_error)
 	_say(_start_error)
-	_recent = Kit.column(4)
-	content.add_child(_recent)
-	_recent.add_child(Kit.caption("[recent]"))
-	_recent_rows = Kit.column(4)
-	# A finger dragged over the server buttons scrolls them too.
-	_recent_scroll = Kit.scroll(_recent_rows, false)
-	_recent.add_child(_recent_scroll)
-	_fill_recent(recent)
-	_go = Kit.accent_button("[connect]", submit, 0.0, ROW_H)
+	# The buttons under the pages stand flush with the frame's room, as in every window.
+	_go = Kit.accent_button("[connect]", submit, 0.0, ROW_H + 4)
 	box.add_child(_go)
-	_back = Kit.button("[back]", back, 0.0, ROW_H)
+	_back = Kit.button("[back]", back, 0.0, ROW_H + 4)
 	box.add_child(_back)
 	show_tab(0 if _name.text.strip_edges() == "" else 1)
 	show_fitted()
 	_announce.call_deferred()
 
 
-## On a screen too short for the panel (a phone on its side) the recent servers give up
-## their rows, down to one, and scroll, so «Подключиться» and «Назад» stay on it.
+## As tall as its longest tab, whichever is shown, so the window never changes its height
+## on a tab, or as the screen lets it (a phone on its side): then both pages scroll, the
+## bar's room beside them (none, and no bar, unless the rows need it), and «Подключиться»
+## and «Назад» stay on the screen.
 func layout(screen: Vector2) -> void:
 	if _character != null:
 		# The figure as big as the inventory draws it on this screen.
 		_character.set_wide(screen.x > screen.y)
-	if _recent_scroll == null:
+	if _scroll == null:
 		return
-	_recent_scroll.custom_minimum_size.y = _recent_tall
+	UiStyle.bar_room(_room, false)
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var rows := _tallest_page()
+	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
-	var over := panel.size.y + 2 * MARGIN - screen.y
-	if over > 0.0 and _recent.visible:
-		_recent_scroll.custom_minimum_size.y = maxf(_recent_tall - over, mini(_recent_tall, FORGET))
+	var s := panel.size
+	if s.y + 2 * MARGIN > screen.y:
+		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		_scroll.custom_minimum_size.y = maxf(rows - (s.y + 2 * MARGIN - screen.y), 60.0)
+		UiStyle.bar_room(_room, true, _scroll)
+
+
+## The height of the tallest tab's rows.
+func _tallest_page() -> float:
+	var tallest := 0.0
+	for page in _pages:
+		tallest = maxf(tallest, page.get_combined_minimum_size().y)
+	return tallest
 
 
 func back() -> void:
@@ -137,22 +159,30 @@ func _print_rects() -> void:
 		_go.get_global_rect(), _back.get_global_rect()])
 
 
-## A field under its name; Enter in it goes to the next one, in the last one joins.
-func _field(parent: Control, caption: String, hint: String) -> LineEdit:
-	parent.add_child(Kit.caption(caption))
-	var f := Kit.field(hint, 0.0, 0, FIELD_H)
+## A field under a section strip naming it (icon `icon`); Enter in it goes to the next
+## one, in the last one joins.
+func _field(page: Control, icon: String, caption: String, hint: String) -> LineEdit:
+	page.add_child(_strip(icon, caption))
+	var f := Kit.field(hint, WIDTH, 0, ROW_H)
 	f.text_submitted.connect(func(_t: String) -> void: _next_after(f))
-	parent.add_child(f)
+	page.add_child(f)
 	return f
+
+
+## A section strip of «Сервер» (Kit.section), as wide as the rows.
+func _strip(icon: String, title: String) -> HBoxContainer:
+	var strip := Kit.section(icon, title, title)
+	strip.custom_minimum_size.x = WIDTH
+	return strip
 
 
 ## Shows tab `i`: 0 «Персонаж», 1 «Сервер»; its tab lit.
 func show_tab(i: int) -> void:
 	_tab = i
-	_character.visible = i == 0
-	_server.visible = i == 1
-	for j in _tabs.get_child_count():
+	for j in _pages.size():
+		_pages[j].visible = j == i
 		TabRow.light(_tabs.get_child(j), j == i)
+	_scroll.scroll_vertical = 0
 	if is_inside_tree():
 		fit.call_deferred()
 
@@ -171,18 +201,14 @@ func _next_after(f: LineEdit) -> void:
 		submit()
 
 
-## A row for each server joined lately: its name and address; a tap puts the address
-## in the field.
+## A row for each server joined lately (ServerList.RECENT at most): its name and
+## address; a tap puts the address in the field.
 func _fill_recent(recent: Array[Dictionary]) -> void:
 	for c in _recent_rows.get_children():
 		c.queue_free()
 		_recent_rows.remove_child(c)
 	_bins.disarm()
 	_recent.visible = not recent.is_empty()
-	# As tall as the rows, at most RECENT_ROWS, then scrolled.
-	var shown := mini(recent.size(), RECENT_ROWS)
-	_recent_tall = maxi(shown * (FORGET + 4) - 4, 0)
-	_recent_scroll.custom_minimum_size.y = _recent_tall
 	for r: Dictionary in recent:
 		var row := Kit.row(4)
 		var title: String = r.title if r.title != "" else "[server_name]"
@@ -244,3 +270,11 @@ func _say(text: String) -> void:
 	_error.visible = text != ""
 	if is_inside_tree() and panel != null:
 		fit.call_deferred()
+
+
+## On «Персонаж» up and down pick a looks row, left and right change it (CharacterPage.key).
+func _unhandled_input(event: InputEvent) -> void:
+	if _tab == 0 and _character.key(event):
+		get_viewport().set_input_as_handled()
+		return
+	super(event)
