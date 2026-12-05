@@ -46,6 +46,9 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 		<div class="zone" data-way="5">5. Как в игре с v0.5.1137 (фокус ещё раз при отрыве пальца)</div>
 		<div class="zone" data-way="6">6. В касании + navigator.virtualKeyboard.show()</div>
 		<div class="zone" data-way="7">7. В касании, поле видимое (1×1 px, не z-index -1)</div>
+		<div class="zone" data-way="8">8. window.focus() в касании, затем поле</div>
+		<div class="zone" data-way="9">9. Касание без preventDefault, поле в click</div>
+		<div class="zone" data-way="10">10. Начало без preventDefault, отрыв с ним, поле при отрыве</div>
 	</div>
 </div>
 <script>
@@ -90,7 +93,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 		return a ? (a.isActive ? 'A' : '-') + (a.hasBeenActive ? 'a' : '-') : '?';
 	}
 	function trace(s) {
-		full.push(stamp() + ' ' + act() + ' f=' + name(document.activeElement) + ' h=' + Math.round(seen()) + ' ' + s);
+		full.push(stamp() + ' ' + act() + (document.hasFocus() ? 'W' : '-') + ' f=' + name(document.activeElement) + ' h=' + Math.round(seen()) + ' ' + s);
 		if (full.length > 3000) {
 			full.shift();
 		}
@@ -182,7 +185,9 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 				open();
 			});
 		}
-		e.preventDefault();
+		if (way !== '9' && way !== '10') {
+			e.preventDefault();
+		}
 	}, false);
 	canvas.addEventListener('touchend', function (e) {
 		trace('touchend way ' + way);
@@ -209,6 +214,14 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 			requestAnimationFrame(function () {
 				open(true);
 			});
+		} else if (way === '8') {
+			vk.removeAttribute('virtualkeyboardpolicy');
+			window.focus();
+			trace('window.focus() called');
+			open();
+		} else if (way === '10') {
+			vk.removeAttribute('virtualkeyboardpolicy');
+			open();
 		} else if (way === '2') {
 			vk.removeAttribute('virtualkeyboardpolicy');
 			open();
@@ -240,7 +253,16 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 		if (way) {
 			judge(way);
 		}
-		e.preventDefault();
+		if (way !== '9') {
+			e.preventDefault();
+		}
+	}, false);
+	canvas.addEventListener('click', function () {
+		trace('click way ' + way);
+		if (way === '9') {
+			vk.removeAttribute('virtualkeyboardpolicy');
+			open();
+		}
 	}, false);
 	['focusin', 'focusout'].forEach(function (n) {
 		document.addEventListener(n, function (e) {
@@ -263,7 +285,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 			' inner ' + window.innerWidth + 'x' + window.innerHeight + ' dpr ' + window.devicePixelRatio +
 			' virtualKeyboard ' + (navigator.virtualKeyboard ? 'yes' : 'no') +
 			' userActivation ' + (navigator.userActivation ? 'yes' : 'no') +
-			'\ncolumns: ms, A=touch active now a=was, f=focus, h=visible height\n' + full.join('\n');
+			'\ncolumns: ms, A=touch active now a=was W=window has focus, f=focus, h=visible height\n' + full.join('\n');
 		var area = document.createElement('textarea');
 		area.value = text;
 		area.setAttribute('readonly', '');
@@ -325,7 +347,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 	tall = Math.max(window.innerHeight, seen());
 	setInterval(show, 250);
 	show();
-	log('Коснитесь 0–7 по очереди, затем «Скопировать лог»');
+	log('Выйдите из браузера и вернитесь, затем 1, 8, 9, 10 и «Скопировать лог»');
 })();
 </script>
 </body>
