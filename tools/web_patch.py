@@ -169,7 +169,7 @@ SWALLOW = ('if(!window.survivium_swallowing){window.survivium_swallowing=true;'
     'if(name==="click"&&elem&&elem.style.display==="block"){window.survivium_vk=null;elem.blur();'
     'elem.style.display="block";elem.readonly=false;elem.disabled=false;elem.focus()}},true)})}' % SWALLOW_MS)
 TOUCH = "function touch_cb(type,evt){if(type===0){GodotConfig.canvas.focus()}"
-TOUCH_KEPT = ("function touch_cb(type,evt){" + SWALLOW + "if(type===0){window.survivium_away=!document.hasFocus()}"
+TOUCH_KEPT = ("function touch_cb(type,evt){" + SWALLOW + "if(type===0){window.survivium_away=!document.hasFocus();if(window.survivium_away){window.survivium_swallow=Date.now()}}"
     "if(type===0&&!(window.survivium_tabs&&window.survivium_tabs.up"
     "&&(document.activeElement===GodotDisplayVK.textinput||document.activeElement===GodotDisplayVK.textarea)))"
     "{GodotConfig.canvas.focus()}")

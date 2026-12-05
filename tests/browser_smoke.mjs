@@ -371,7 +371,16 @@ if (runs('upright')) {
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await page.waitForTimeout(800);
     await page.evaluate(() => { window.smokeKeep = document.hasFocus; document.hasFocus = () => false; window.smokeMouse = 0; });
-    await tap(rectOf(shown, 'name'));
+    {
+      // A finger held 120 ms, as a phone's tap: the field takes the press in a frame before it lifts.
+      const r = (rectOf(shown, 'name').match(/-?[\d.]+/g) || []).map(Number);
+      const point = { x: (r[0] + r[2] / 2) / dpr, y: (r[1] + r[3] / 2) / dpr };
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      await page.waitForTimeout(120);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.detach();
+    }
     await page.waitForTimeout(500);
     const away = await page.evaluate(() => ({ click: window.smokeClickFocus, mouse: window.smokeMouse,
       act: document.activeElement ? document.activeElement.tagName : '' }));
