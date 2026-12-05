@@ -47,9 +47,9 @@ const SHAPES := [
 const FLIPS := 3.0
 const TONES := {"o": 1.0, "#": 0.95, "v": 0.82}
 ## Specks of snow off a crown in full snow: struck with the axe, brushed past, in a gust.
-const CHOP_FLAKES := 50
-const BRUSH_FLAKES := 36
-const GUST_FLAKES := 24
+const CHOP_FLAKES := 25
+const BRUSH_FLAKES := 18
+const GUST_FLAKES := 12
 ## How far toward the camera from the crown's middle the specks start (world units), as much
 ## higher as keeps them where the crown is on the screen, so the crown's own needles and leaves
 ## (drawn in 3D, depth-tested) do not hide them (as Effects.TORN_FRONT).
