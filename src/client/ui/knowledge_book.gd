@@ -37,6 +37,8 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
 
 signal closed
 
@@ -54,6 +56,15 @@ const GROUP_TITLES := {"beasts": "[book_beasts]", "flyers": "[book_flyers]", "sw
 ## (An animal group's strip shows its first animal, small.)
 const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "trees": "act_plant",
 	"bushes": "filter_bushes", "plants": "farm_reap"}
+## The columns of the engine's own plants in the plants' texture (PixelTextures.build_plants)
+## a card shows side by side, by kind (Plants.KINDS).
+const BUILT_IN := {"tuft": [0, 1, 2], "flowers": [4, 5, 6], "ears": [8, 9], "reeds": [10, 11], "herbs": [12, 13],
+	"tall_grass": [18, 19, 20], "moss": [22, 23], "mushrooms": [24, 25], "glow_mushrooms": [26, 27]}
+## Those drawn as a mask (red the height along the blade), coloured from the ground in the game:
+## a meadow's green here, from the foot to the tip.
+const MASKED := ["tuft", "tall_grass"]
+const GRASS_FOOT := Color(0.2, 0.36, 0.16)
+const GRASS_TIP := Color(0.47, 0.64, 0.27)
 ## The size of a strip's picture.
 const STRIP_ICON := 12
 ## A creature's picture: as big as a row's icon in a list, larger on its card (within
@@ -134,6 +145,8 @@ var _knows
 ## article_picture), forgotten with the mods' files (Caches.forget_files; audit UI-104).
 static var _big := {}
 static var _pictures := {}
+## The plants' texture (PixelTextures.build_plants) once a herb's card needed it.
+static var _plant_atlas: Image
 
 
 ## Forgets the pictures made of the mods' files: read anew after a reload or a change of
@@ -141,6 +154,7 @@ static var _pictures := {}
 static func forget() -> void:
 	_big = {}
 	_pictures = {}
+	_plant_atlas = null
 
 
 func _init(g) -> void:
@@ -764,14 +778,19 @@ static func plant_picture(id: String) -> Texture2D:
 	return UiStyle.icon(GROUP_ICONS.get(plant_kind(id), "tree"))
 
 
-## The picture on plant `id`'s card: a tree's own (trees.yaml `book`, a grown tree shot in
-## the game, the user 2026-12-05), else its row's (plant_picture).
+## The picture on plant `id`'s card: a tree's or a bush's own (trees.yaml, bushes.yaml `book`,
+## shot in the game, the user 2026-12-05), a herb's as the game draws it (plant_drawn), else
+## its row's (plant_picture).
 static func plant_head(id: String) -> Texture2D:
-	if plant_kind(id) != "trees":
+	var kind := plant_kind(id)
+	if kind == "plants":
+		var drawn := plant_drawn(id)
+		return drawn if drawn != null else plant_picture(id)
+	if kind != "trees" and kind != "bushes":
 		return plant_picture(id)
-	var key := "tree:" + id
+	var key := "head:" + id
 	if not _pictures.has(key):
-		var rec := Content.find("trees", id)
+		var rec := Content.find(kind, id)
 		var img: Image = null
 		if str(rec.get("book", "")) != "":
 			img = Content.picture(Content.asset(rec, str(rec.book)))
@@ -781,6 +800,77 @@ static func plant_head(id: String) -> Texture2D:
 			img.decompress()
 		_pictures[key] = UiAtlas.add(img, "book:" + key)
 	return _pictures[key]
+
+
+## Herb `id` as the game draws it, cut from the plants' texture (PixelTextures.build_plants):
+## a mod's plant its fullest frame (a crop ripe, a sapling grown, clover in flower), the
+## engine's a few of its looks side by side; null for none. Kept.
+static func plant_drawn(id: String) -> Texture2D:
+	var key := "drawn:" + id
+	if not _pictures.has(key):
+		var img := plant_image(id)
+		if img == null:
+			return null
+		_pictures[key] = UiAtlas.add(img, "book:" + key)
+	return _pictures[key]
+
+
+## The picture of plant_drawn, null for none.
+static func plant_image(id: String) -> Image:
+	if _plant_atlas == null:
+		_plant_atlas = PixelTextures.build_plants().get_image()
+	var kind := Plants.kind_of(id)
+	var columns: Array = []
+	if BUILT_IN.has(kind):
+		for k: int in BUILT_IN[kind]:
+			columns.append([k])
+	for c: Dictionary in Plants.CUSTOM:
+		if c.id != id:
+			continue
+		var across: int = c.get("across", 1)
+		var best := -1
+		var most := 0
+		for f in int(c.frames):
+			var first: int = PixelTextures.PLANTS + int(c.first) + f * across
+			var n := _opaque(Rect2i(first * PixelTextures.PLANT_W, 0, across * PixelTextures.PLANT_W,
+				PixelTextures.PLANT_H))
+			if n >= most:
+				best = f
+				most = n
+		var frame: Array = []
+		for k in across:
+			frame.append(PixelTextures.PLANTS + int(c.first) + best * across + k)
+		columns.append(frame)
+	if columns.is_empty():
+		return null
+	var w := 0
+	for frame: Array in columns:
+		w += frame.size() * PixelTextures.PLANT_W
+	var img := Image.create_empty(w, PixelTextures.PLANT_H, false, Image.FORMAT_RGBA8)
+	var x := 0
+	for frame: Array in columns:
+		for k: int in frame:
+			img.blit_rect(_plant_atlas, Rect2i(k * PixelTextures.PLANT_W, 0, PixelTextures.PLANT_W,
+				PixelTextures.PLANT_H), Vector2i(x, 0))
+			x += PixelTextures.PLANT_W
+	if kind in MASKED:
+		for py in img.get_height():
+			for px in img.get_width():
+				var c := img.get_pixel(px, py)
+				if c.a > 0.0:
+					img.set_pixel(px, py, GRASS_FOOT.lerp(GRASS_TIP, c.r))
+	var used := img.get_used_rect()
+	return img.get_region(used) if used.size.x > 0 else null
+
+
+## How many pixels of the plants' texture within `r` are drawn.
+static func _opaque(r: Rect2i) -> int:
+	var n := 0
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if _plant_atlas.get_pixel(x, y).a > 0.0:
+				n += 1
+	return n
 
 
 ## The things plant `id` gives (SOURCES of its kind of record), each once.

@@ -1,6 +1,7 @@
 # A bush: fields as for the raspberry (content/plants/raspberry/data/bushes.yaml). Where it grows is up to the biomes.
 - id: rosehip
   title: "[plants.bushes.rosehip]"
+  book: bush/book.png
   tint: "#3e6a2c"
   berries: "#c8321e"
   berry_cards: 0.4

@@ -26,6 +26,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 MOST = 76
 # The fewest screen pixels a tree's shape has.
 BIG = 400
+# The fewest a bush's shape has.
+SMALL = 30
 # The background with the ground hidden (shot.gd --magenta), and how far from it a tree's colour is (r+g+b).
 MAGENTA = (255, 0, 255)
 NEAR = 60
@@ -40,10 +42,10 @@ SIZE = (400, 530)
 NAME = "pics-{}-v0-t0-z1-e-n5-m-h50-G"
 
 
-def species() -> list:
+def species(kind: str = "trees") -> list:
     out = []
     for b in sorted(os.listdir(os.path.join(ROOT, "content", "plants"))):
-        f = os.path.join(ROOT, "content", "plants", b, "data", "trees.yaml")
+        f = os.path.join(ROOT, "content", "plants", b, "data", kind + ".yaml")
         if os.path.exists(f):
             for line in open(f, encoding="utf-8"):
                 if line.startswith("- id:"):
@@ -54,29 +56,39 @@ def species() -> list:
 def shoot(names: list, out: str) -> None:
     cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x2000x24", "godot", "--path", ROOT, "--rendering-driver",
         "opengl3", "--resolution", "%dx%d" % SIZE, "--script", "res://tools/shot.gd", "--", out, "--magenta"]
-    subprocess.run(cmd + [NAME.format(n) for n in names], check=True, stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL)
+    subprocess.run(cmd + names, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def cut(shot: Image.Image) -> Image.Image:
+def cut(shot: Image.Image, empty: Image.Image = None, at: tuple = None) -> Image.Image:
+    """The tree of `shot`: the largest shape not of the background's magenta (other trees far off are small).
+    With `empty` (the same place without it, a bush's row): what differs from it, the shape nearest `at`
+    (where the bush stands on the screen; the trees round the row sway, so they differ too)."""
     a = shot.convert("RGB")
     w, h = a.size
     pa = a.load()
-    # The tree: the largest shape not of the background's magenta (other trees far off are small).
+    pe = empty.convert("RGB").load() if empty is not None else None
     # (The shot's sides carry a dithered strip of the screen's edge fade: left out.)
     # (A pixel blended with the magenta at a leaf's edge, far more red and blue than green, is background too.)
-    differs = [[EDGE <= x < w - EDGE and sum(abs(i - j) for i, j in zip(pa[x, y], MAGENTA)) > NEAR
+    differs = [[EDGE <= x < w - EDGE
+        and sum(abs(i - j) for i, j in zip(pa[x, y], MAGENTA if pe is None else pe[x, y])) > NEAR
+        and sum(abs(i - j) for i, j in zip(pa[x, y], MAGENTA)) > NEAR
         and min(pa[x, y][0], pa[x, y][2]) - pa[x, y][1] < PINK for x in range(w)] for y in range(h)]
     tried = [[False] * w for _ in range(h)]
     best = []
+    far = 1 << 30
     for y in range(h):
         for x in range(w):
             if differs[y][x] and not tried[y][x]:
                 shape = _shape(differs, tried, (x, y))
-                if len(shape) > len(best):
-                    best = shape
-    if len(best) < BIG:
-        raise SystemExit("no tree in the shot")
+                if at is None:
+                    if len(shape) > len(best):
+                        best = shape
+                    continue
+                d = min((px - at[0]) ** 2 + (py - at[1]) ** 2 for px, py in shape)
+                if len(shape) >= SMALL and d < far:
+                    best, far = shape, d
+    if len(best) < (BIG if at is None else SMALL):
+        raise SystemExit("nothing in the shot")
     keep = [[False] * w for _ in range(h)]
     for px, py in best:
         keep[py][px] = True
@@ -173,25 +185,41 @@ def halve(pic: Image.Image) -> Image.Image:
     return out
 
 
+# The bushes: shot as a row of one (Shots.bushes, `-o<id>`), and the row without it to tell it apart.
+BUSH = "bushes-v0-t0-h50-n-e-o{}-G"
+# Where the bush stands on the screen: the player stands 10 cells south of it, a cell 8 pixels, drawn
+# 0.9 of that north on the screen at the game's camera.
+BUSH_AT = (0.5, 0.5, 10 * 8 * 0.9)
+
+
 def main() -> None:
     args = sys.argv[1:]
     shots = None
     if args[:1] == ["--cut"]:
         shots = args[1]
         args = args[2:]
-    todo = [(b, s) for b, s in species() if not args or s in args]
+    trees = [(b, s) for b, s in species() if not args or s in args]
+    bushes = [(b, s) for b, s in species("bushes") if not args or s in args]
     if shots is None:
         shots = "/tmp/book_pictures"
         os.makedirs(shots, exist_ok=True)
-        shoot([s for _, s in todo], shots)
-    for bundle, s in todo:
-        pic = cut(Image.open(os.path.join(shots, NAME.format(s) + ".png")))
-        while max(pic.size) > MOST:
-            pic = halve(pic)
-        pic = pic.crop(pic.getbbox())
-        out = os.path.join(ROOT, "content", "plants", bundle, "tree", "book.png")
-        pic.save(out)
-        print(s, pic.size, out)
+        shoot([NAME.format(s) for _, s in trees] + [BUSH.format("none")] + [BUSH.format(s) for _, s in bushes], shots)
+    for bundle, s in trees:
+        _save(cut(Image.open(os.path.join(shots, NAME.format(s) + ".png"))), bundle, "tree", s)
+    for bundle, s in bushes:
+        shot = Image.open(os.path.join(shots, BUSH.format(s) + ".png"))
+        at = (int(shot.width * BUSH_AT[0]), int(shot.height * BUSH_AT[1] - BUSH_AT[2]))
+        _save(cut(shot, Image.open(os.path.join(shots, BUSH.format("none") + ".png")), at), bundle, "bush", s)
+
+
+def _save(pic: Image.Image, bundle: str, folder: str, s: str) -> None:
+    while max(pic.size) > MOST:
+        pic = halve(pic)
+    pic = pic.crop(pic.getbbox())
+    os.makedirs(os.path.join(ROOT, "content", "plants", bundle, folder), exist_ok=True)
+    out = os.path.join(ROOT, "content", "plants", bundle, folder, "book.png")
+    pic.save(out)
+    print(s, pic.size, out)
 
 
 if __name__ == "__main__":

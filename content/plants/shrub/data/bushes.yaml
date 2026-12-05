@@ -9,6 +9,7 @@
 # with a shovel (it can be planted again).
 - id: shrub
   title: "[plants.bushes.shrub]"
+  book: bush/book.png
   tint: "#33542b"
   cards: 6
   rise: 0.3

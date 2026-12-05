@@ -2,6 +2,7 @@
 # berries; it gives twigs and is dug out like the other bushes. Fields as for the shrub.
 - id: juniper
   title: "[plants.bushes.juniper]"
+  book: bush/book.png
   tint: "#2f564a"
   berries: "#3a4a6e"
   berry_cards: 0.3

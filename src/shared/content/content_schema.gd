@@ -474,6 +474,9 @@ const SCHEMAS := {
 		"seed_tries": {"type": "int", "min": 1, "default": 4},
 	},
 	"bushes": {
+		# The bundle's picture of the bush for its card in «Книга знаний» (bush/book.png, shot in
+		# the game by tools/art/trees/book_pictures.py); "" the card shows what it gives.
+		"book": {"type": "string", "default": ""},
 		"tint": {"type": "color"},
 		"berries": {"type": "color", "default": null},
 		"berry_cards": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
