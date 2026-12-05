@@ -88,7 +88,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   (it has no face there) — instead of a hole into the background a slice of rock is drawn in a dark colour
   (`layer_fills` by `solid_map` — a bit map of 64×64 columns × 32 levels around the player,
   `src/client/world/solid_map.gd`, led by `ChunkStreamer.update_cut` while layers are on; the changed cells go
-  into the texture with one `flush` per frame; the colour is one dark one, `SECTION` in `world.gdshader`, a
+  into the texture with one `flush` per frame; the colour is one warm dark brown, `SECTION` in `world.gdshader`, in tone with the interface's panels, a
   little lighter than the background, with no colour of the material; at the edges where the slice ends — the
   material of the cut cell, melting by dithering for `SECTION_RIM` texels, `section_rim`: a cell's edge is
   counted the edge of the slice if the neighbouring cell is open, left by the layers or the gaze's ray from it

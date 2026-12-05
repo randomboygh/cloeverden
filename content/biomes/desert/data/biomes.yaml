@@ -24,7 +24,7 @@
   snowless_peaks: true
   by_water: oasis
   by_water_reach: 14
-  tints: {water: "#5eaaa2"}
+  tints: {grass: "#9a9452", water: "#5eaaa2"}
   color: "#dbbd75"
   # Tumbleweeds rolling with the wind round the player (a picture only).
   tumbleweeds: 3

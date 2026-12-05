@@ -16,8 +16,17 @@ const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 
-const FOLIAGE := [Vector3(0.95, 1.1, 0.8), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
-const GRASS := [Vector3(0.95, 1.08, 0.85), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 0.9, 0.66), Vector3(0.9, 0.85, 0.72)]
+const FOLIAGE := [Vector3(0.96, 1.04, 0.84), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
+const GRASS := [Vector3(0.95, 1.03, 0.86), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 0.9, 0.66), Vector3(0.9, 0.85, 0.72)]
+## The warm glow of the sky at dawn and dusk (see _update_light): its colour and how much light it adds.
+const TWILIGHT_AMBIENT := Color(0.66, 0.5, 0.56)
+const TWILIGHT_GLOW := 0.25
+## How high the sun stands (sun_height, 1 at noon) when it starts to fade out as it sets, and how far either side of
+## the horizon the twilight's glow reaches.
+const SUN_SETS := 0.1
+const TWILIGHT_SPAN := 0.15
+## How much of that glow there is now, 0 with the sun or the moon high, 1 as they cross the horizon.
+var twilight := 0.0
 ## How withered the grass is at the end of autumn; the share of winter it takes to wither
 ## all the way; the share of spring it takes to green again (wither_target).
 const WITHER_AUTUMN := 0.45
@@ -363,7 +372,8 @@ func _update_light(delta: float) -> void:
 		# noon so shadows fall to the side and stay visible.
 		_aim_sun((sun_time - 0.5) * 180.0 - 25.0, lerpf(14.0, 55.0, -cos(sun_time * TAU)))
 		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden)
-		sun.light_energy = 0.85 * rise
+		# The sun keeps its light and long shadows till it is nearly down (SUN_SETS), so the evening's light has a source.
+		sun.light_energy = 0.85 * smoothstep(0.0, SUN_SETS, h)
 		_update_rays(rise, golden)
 	else:
 		_update_rays(0.0, 0.0)
@@ -374,8 +384,11 @@ func _update_light(delta: float) -> void:
 	# A moonless night is dark blue (the user's ask 2026-12-05), lit only by fires and the torch.
 	var night_ambient := Color(0.11, 0.15, 0.34).lerp(Color(0.16, 0.2, 0.36), minf(moonlight, 1.0))
 	var night_energy := lerpf(0.85, 0.9, minf(moonlight, 1.0))
-	env.ambient_light_color = Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night)
-	env.ambient_light_energy = lerpf(0.45, night_energy, night) + flash * 1.5
+	# Twilight: while neither the sun nor the moon is high enough to light, the sky still glows warm, so dawn and
+	# dusk stay between day and a moonlit night instead of falling darker than both (the user's pick 2026-12-05).
+	twilight = (1.0 - smoothstep(0.0, TWILIGHT_SPAN, absf(h))) * clampf(1.0 - 0.75 * overcast, 0.0, 1.0)
+	env.ambient_light_color = Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6)
+	env.ambient_light_energy = lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
 	# For the Mobile renderer (Android) to light as Compatibility does (compat_sun in
 	# common.gdshaderinc): the ambient light in linear, and whether the sun has a shadow.
 	var ambient := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
@@ -392,7 +405,7 @@ func _update_light(delta: float) -> void:
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
-	var haze := (Color(0.02, 0.02, 0.03) if cut_on else env.background_color).srgb_to_linear()
+	var haze := (Color(0.025, 0.02, 0.016) if cut_on else env.background_color).srgb_to_linear()
 	_global("depth_haze", Vector3(haze.r, haze.g, haze.b))
 	# Under any cut the background shows only through rock opened with no face behind
 	# it: inside the rock the layers thin out past the map of solid cells, and for a
@@ -400,7 +413,7 @@ func _update_light(delta: float) -> void:
 	# are still being built. It is as dark as the rock's section, not the sky's blue,
 	# which flickered in stripes on a walk through a cave.
 	if cut_on:
-		env.background_color = Color(0.09, 0.085, 0.1)
+		env.background_color = Color(0.095, 0.078, 0.066)
 	_first_person_sky(night, cut_on)
 	if magenta:
 		env.background_color = Color.MAGENTA
@@ -591,8 +604,10 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	var snowing: float = clock.snowing
 	var sand: float = clock.sand
 	var winter: bool = clock.season == Clock.WINTER
-	var tint := Vector3(1.02, 1.0, 0.97).lerp(Vector3(1.08, 0.97, 0.88), golden).lerp(Vector3(0.82, 0.92, 1.15), night)
-	var saturation := lerpf(lerpf(0.92, 1.05, golden), lerpf(0.65, 0.6, moonlight), night)
+	# The twilight's glow holds the night's blue off a while (see TWILIGHT_GLOW).
+	var blue := night * (1.0 - 0.6 * twilight)
+	var tint := Vector3(1.02, 1.0, 0.97).lerp(Vector3(1.08, 0.97, 0.88), golden).lerp(Vector3(0.82, 0.92, 1.15), blue)
+	var saturation := lerpf(lerpf(0.92, 1.05, golden), lerpf(0.65, 0.6, moonlight), blue)
 	var exposure := lerpf(1.0, lerpf(1.0, 1.15, moonlight), night)
 	var contrast := 1.06
 	var wet_k := clampf(rain + snowing * 0.6 + clock.hail, 0.0, 1.0)

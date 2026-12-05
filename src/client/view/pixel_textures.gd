@@ -306,8 +306,8 @@ static func build_plants() -> ImageTexture:
 	_tall_grass(img)
 	# Moss: low lumpy cushions, yellow-green and lit on their tops, darker in the
 	# hollows between them, with a few stalks of spore boxes on one.
-	var moss := Color(0.26, 0.42, 0.14)
-	var moss_light := Color(0.5, 0.68, 0.2)
+	var moss := Color(0.3, 0.4, 0.2)
+	var moss_light := Color(0.47, 0.57, 0.3)
 	for v in 2:
 		var tops: Array = [[0, 2, 3, 2, 1, 2, 3, 1], [1, 3, 2, 0, 2, 3, 3, 1]][v]
 		for x in PLANT_W:
@@ -354,10 +354,11 @@ static func build_plants() -> ImageTexture:
 	_plant_px(img, 28, 3, 0, Color(0.6, 1.0, 0.85))
 	# The moss carpets: a blade on every texel, one or two high, darker at the foot, the
 	# tips lighter or a shade darker, so a carpet reads as dense short pile. A wood's moss
-	# green, a fifth paler than its first look (the user's pick); the moss of stone tops in
+	# green, muted toward the ground round it (the user's picks: a fifth paler, then 2026-12-05 less saturated
+	# and closer in tone); the moss of stone tops in
 	# the shade world.gdshader draws it.
-	var piles := [[Color(0.2, 0.31, 0.15), Color(0.33, 0.46, 0.2), Color(0.4, 0.53, 0.22), Color(0.3, 0.41, 0.18)],
-		[Color(0.22, 0.33, 0.15), Color(0.34, 0.48, 0.22), Color(0.38, 0.51, 0.24), Color(0.3, 0.42, 0.19)]]
+	var piles := [[Color(0.27, 0.34, 0.2), Color(0.34, 0.43, 0.24), Color(0.38, 0.47, 0.26), Color(0.32, 0.4, 0.22)],
+		[Color(0.28, 0.35, 0.2), Color(0.35, 0.44, 0.25), Color(0.38, 0.47, 0.27), Color(0.32, 0.4, 0.23)]]
 	for p in 2:
 		var row: int = [Grass.CARPET, Grass.STONE_CARPET][p]
 		var pile: Array = piles[p]
