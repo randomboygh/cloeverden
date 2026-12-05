@@ -25,3 +25,4 @@
   bush_sparsity: 180
   mist: 0.35
   color: "#6b6a3c"
+  tints: {grass: "#6f7444"}

@@ -110,7 +110,8 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			# little lighter or darker; the sides show it over earth.
 			if kind == 1 and py > 2 + (px * 5 % 3):
 				return _dirt(px, py, rng)
-			return Color(0.2, 0.34, 0.13) * (0.85 + 0.3 * rng.randf())
+			# Muted toward the grass and earth round it, its texels close in tone (the user's pick 2026-12-05).
+			return Color(0.29, 0.37, 0.2) * (0.92 + 0.16 * rng.randf())
 		"peat":
 			# Dark brown with fibres of old moss and a few reddish sphagnum tips on top.
 			var r := rng.randf()

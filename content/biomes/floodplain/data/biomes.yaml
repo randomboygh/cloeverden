@@ -24,5 +24,5 @@
   pieces: [0.02, 0.015, 0.015]
   bushes: {plants:currant: 0.5, plants:shrub: 0.5}
   bush_sparsity: 160
-  tints: {water: "#68a28c"}
+  tints: {grass: "#5a8a3c", water: "#68a28c"}
   color: "#6fa86a"

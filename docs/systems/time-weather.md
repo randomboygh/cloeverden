@@ -78,7 +78,7 @@ device's time, the season by the calendar and real weather.
   content graph counts it as a source (`wash`). The first storm (`Notice.STORM`) opens the book's article `storm`.
 - `src/client/view/sky.gd` — how it looks: light, colour correction, clouds, shader tints (see
   [rendering.md](rendering.md)); a moonless night is dark blue, not black (the ambient light, the background and the
-  grade's `shadow_tint` of `_update_light` / `_update_grade`), a moonlit one lighter and greyer blue; a rainbow away from the sun after rain (`AirEffects._rainbow`, by `after_rain`,
+  grade's `shadow_tint` of `_update_light` / `_update_grade`), a moonlit one lighter and greyer blue; at dawn and dusk, while neither the sun nor the moon is high, the sun keeps its light and long shadows till it is nearly down (`SUN_SETS`), then a short, dim warm glow (`TWILIGHT_AMBIENT`, `TWILIGHT_GLOW`, `TWILIGHT_SPAN`, `twilight`) holds the night's blue off a while; a rainbow away from the sun after rain (`AirEffects._rainbow`, by `after_rain`,
   [camera-effects](rendering/camera-effects.md)); `src/client/audio/nature.gd` — how it sounds. Cloud shadows
   (`cloud_light` in `shaders/common.gdshaderinc`) fall along the light: `cloud_slant`, set by `_aim_sun`, moves the
   point looked up by its height (at most `CLOUD_SLANT`), so a shadow's edge goes down a wall at a slant. The more

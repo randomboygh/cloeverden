@@ -12,6 +12,12 @@ const float ROUND = 5.0;
 
 uniform vec4 clip = vec4(0.0, 0.0, 100000.0, 100000.0);
 uniform float radius = 0.0;
+// The season over the land (Sky): the grass's tint, and the snow lying, so the map is white in winter as the
+// world is (the user's pick 2026-12-05). The regions keep the summer colours of the tops.
+global uniform vec3 grass_tint;
+global uniform float snow_amount;
+// The colour of snow on the map, before the shade of the ground's height.
+const vec3 MAP_SNOW = vec3(0.84, 0.88, 0.94);
 
 varying vec2 local;
 
@@ -57,5 +63,14 @@ void fragment() {
 	if (c.a < 0.5) {
 		discard;
 	}
+	// Green land takes the season's tint; snow lies on all land, less under the crowns (darker), not on water
+	// (bluest) nor on sand and rock in the hot lands (no green and warm).
+	float green = clamp((c.g - max(c.r, c.b)) * 6.0, 0.0, 1.0);
+	bool water = c.b > c.r + 0.1 && c.b >= c.g;
+	bool warm = c.r > c.b + 0.15 && green < 0.1;
+	c.rgb = mix(c.rgb, c.rgb * grass_tint, green);
+	float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+	float snow = water || warm ? 0.0 : clamp(snow_amount * 1.5, 0.0, 1.0) * mix(0.75, 1.0, smoothstep(0.15, 0.35, lum));
+	c.rgb = mix(c.rgb, MAP_SNOW * (0.72 + 0.5 * lum), snow);
 	COLOR = c;
 }

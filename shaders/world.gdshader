@@ -51,8 +51,9 @@ uniform int corner_shapes[63];
 // by main.gd: reading past the end draws garbage on some GPUs.
 uniform int material_bits[63];
 
-// The colour of the rock's section the layers fill in (see the end of fragment()).
-const vec3 SECTION = vec3(0.15, 0.14, 0.135);
+// The colour of the rock's section the layers fill in (see the end of fragment()): a warm dark brown,
+// in tone with the panels of the interface (the user's pick 2026-12-05).
+const vec3 SECTION = vec3(0.19, 0.14, 0.095);
 // How many texels in from its edges the section shows the material of the cell it
 // cuts, thinning out in a dither into SECTION (see section_rim).
 const float SECTION_RIM = 6.0;

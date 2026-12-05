@@ -7,7 +7,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   nearest to the player first — `ChunkStreamer._on_generated`, `_next_paint`; marks
   of what was placed, of sacks and of rafts and boats on water, except the one one sits in — `set_marks`, from
   `hud.gd`; teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md);
-  `shaders/map_ground.gdshader`), `map_view.gd` (full screen; a pinch moves the map after the middle of the
+  `shaders/map_ground.gdshader`, which tints the green land by the season's `grass_tint` and whitens the land but water and hot sand by `snow_amount`), `map_view.gd` (full screen; a pinch moves the map after the middle of the
   fingers and scales around it, the wheel — around the cursor; a finger released over another button is
   forgotten too — `_input`), `src/client/game/markers.gd` (the player's markers; teleport from the «Testing»
   page).

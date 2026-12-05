@@ -332,7 +332,7 @@ void fragment() {
 		ivec2 t = tile_mirror(ivec2(floor(fract(root.xz) * TEXELS)), floor(root.xz));
 		vec3 ground = texture(terrain_atlas, atlas_uv(GRASS_TOP, vec2(t))).rgb;
 		// Tall blades run from a shaded base to a lit tip.
-		float light = kind == TALL ? mix(0.7, 1.22, m.r) : mix(0.8, 1.18, m.r);
+		float light = kind == TALL ? mix(0.66, 1.12, m.r) : mix(0.76, 1.1, m.r);
 		col = wither(ground * grass_tint * biome_tint(GRASS_MATERIAL, root.xz) * grass_variation(root.xz)) * light * custom.y;
 		// Each tall blade has a shade of its own (green of the mask): darker and bluer, or
 		// lighter and yellower, so the blades of a tuft read apart.
