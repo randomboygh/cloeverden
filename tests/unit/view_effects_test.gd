@@ -15,6 +15,9 @@ const SunRays := preload("res://src/client/view/sun_rays.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+const TreeHits := preload("res://src/client/view/tree_hits.gd")
+const BushBrush := preload("res://src/client/view/bush_brush.gd")
+const Foliage := preload("res://src/client/world/foliage.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -152,6 +155,7 @@ func run() -> void:
 	_test_petals()
 	_test_hot_ground()
 	_test_rays_dissolve()
+	_test_bush_brush()
 
 
 ## The glowing mushrooms nearest the view get a light at night, one a group; none by
@@ -733,3 +737,47 @@ func _test_rays_dissolve() -> void:
 	_check(r._front == now and r._fade == 1.0 and r.shafts[now].multimesh.visible_instance_count == 1,
 		"a screenshot's light is shown at once")
 	r.free()
+
+
+## The game and the effects as BushBrush and TreeHits see them, the particles off.
+class FakeBushGame:
+	var world
+	var clock := FakeClock.new()
+
+
+class FakeBushFx:
+	var enabled := false
+	var trees
+
+
+## A stride through a bush sways it (TreeHits.sway): its foot, first away from the walker
+## along the screen; a stride again soon keeps the sway going instead of starting it over; a
+## stride beside the bush leaves it alone; the shaders hold as many shakes as TreeHits keeps.
+func _test_bush_brush() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	var cell := Vector3i(10, 5, 10)
+	w.bushes[cell] = 0
+	var game := FakeBushGame.new()
+	game.world = w
+	var fx := FakeBushFx.new()
+	fx.trees = TreeHits.new(game, fx)
+	var brush = BushBrush.new(game, fx)
+	var foot: Vector3 = Foliage.bush_foot(w, cell)
+	brush.stride(foot + Vector3(0.2, 0.0, 0.0), Vector2(1.0, 0.0), 1.0)
+	var shaking: Array = fx.trees._shaking
+	_check(shaking.size() == 1 and (shaking[0][0] as Vector3).is_equal_approx(foot),
+		"a stride through a bush shakes it, at its foot (%d)" % shaking.size())
+	if shaking.size() == 1:
+		var away := signf(Vector2(1.0, 0.0).dot(PixelView.right))
+		_check(signf(shaking[0][1]) == (away if away != 0.0 else 1.0), "the bush leans away from the walker first")
+		shaking[0][2] = 0.2
+		brush.stride(foot + Vector3(0.3, 0.0, 0.0), Vector2(1.0, 0.0), 1.0)
+		_check(shaking.size() == 1 and is_equal_approx(shaking[0][2], 0.2),
+			"a stride again soon keeps the bush swaying, not started over")
+	brush.stride(foot + Vector3(0.0, 0.0, 1.2), Vector2(1.0, 0.0), 1.0)
+	_check(shaking.size() <= 1, "a stride beside a bush leaves it alone")
+	for path in ["res://shaders/tree_volume.gdshader", "res://shaders/leaves.gdshader"]:
+		var code := FileAccess.get_file_as_string(path)
+		_check(code.contains("uniform vec4 shakes[%d];" % TreeHits.SHAKES), "%s holds TreeHits.SHAKES shakes" % path)
+	brush.free()
+	fx.trees.free()

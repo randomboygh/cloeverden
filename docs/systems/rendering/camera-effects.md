@@ -122,8 +122,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 - `src/client/view/tree_hits.gd` (held by `Effects.trees`, made by `Main`) — a tree answers a blow of the axe:
   `hit(at, delay, from)` from `Controls._did` (one's own blow, a `Mat.LOG` hit) and from `Others` (another
   player's `chop` work with its point, so nothing new goes over the net); at `STRIKE` of the swing (frame 3 of
-  the chop) the crown of the tree whose trunk is there shudders (`leaves.gdshader` `shakes`, `shake_count`: up to
-  four trees, the foot of the trunk and the lean in pixels, a damped to-and-fro along the screen, first away
+  the chop) the crown of the tree whose trunk is there shudders (`leaves.gdshader` and `tree_volume.gdshader` `shakes`,
+  `shake_count`: up to `TreeHits.SHAKES` (8) trees and bushes, the foot of the trunk and the lean in pixels, a damped to-and-fro along the screen, first away
   from the axe; a card leans by its distance from the trunk and its height, the trunk stays) and a few leaves of
   the crown's colour drift down from its edge toward the camera (by the season's `leaf_amount`, more in
   autumn, a few needles off a conifer, none off a dead or bare tree; a pool of three emitters, off with the
@@ -158,6 +158,16 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `BRUSH_AGAIN` s). Few specks (`CHOP_FLAKES` 25, `BRUSH_FLAKES` 18, `GUST_FLAKES` 12, the user's pick); a pool of
   six one-shot emitters; off with the effects, the gusts and the brushing also with «Жизнь в воздухе». The crowns'
   drawn snow stays. Shots `snow-chop-spruce`, `snow-chop-tree`, `snow-gust`, `snow-brush`.
+- `src/client/view/bush_brush.gd` (held by `Effects.bushes`, made by `Main`, fed by `Tracks.strode`: every stride
+  near the player, the player's and the beasts') — a bush walked through (the user's pick, 2026-12-05): a bush
+  whose foot is within `REACH` of the feet sways (`TreeHits.sway`: the same lean as a tree under the axe, first away
+  from the walker along the screen, slower and longer, `HZ`, `DAMP`, `TIME`; a stride again within `AGAIN` keeps it
+  going; `tree_volume.gdshader` leans a bush fully from `BUSH_SHAKE_RISE`, a tree from `SHAKE_RISE`) and, at most
+  every `SHED_GAP` and by `SHED_CHANCE`, sheds by the weather: a puff of snow while snow lies (`Clock.snow` from
+  `SNOW_FROM`), drops in and after rain (`RAIN_FROM`, `WET_FROM`), else two or three leaves of its own green toward
+  `PALE` tinted by the season (none off a bush gone bare, as `leaves_left`), tossed up out of it toward the camera
+  (pools of `LEAF_EMITTERS` and `SPECK_EMITTERS`; off with the effects; the sway stays). Shots
+  `bushes-d40[-r][-s2][-s3-w100]` (walking east through the shrub) and `bushes-y45-m24` (north).
 - `src/client/view/air_effects.gd`, `water_effects.gd`, `nature_effects.gd` (held by `Effects.air`, `.water`,
   `.nature`, made by `Main`, stepped by `Sky`) — the small effects, each by its setting in «Эффекты» (`effects`
   weather and fire, `water_fx` 0/1/2, `nature_fx`, `body_fx`, `heat_fx`, `drops_fx`; off on «низкое», mirroring
