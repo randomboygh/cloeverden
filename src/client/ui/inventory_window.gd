@@ -312,6 +312,9 @@ func _build_bag(tabs: VBoxContainer) -> void:
 	middle.add_child(column)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# As tall as the row (the kinds beside stand taller with their arrows), as the craft
+	# tab's cells: the slots run on to the panel's foot, no empty strip under them.
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_drag = DragScroll.new()
 	_scroll.add_child(_drag)
 	_search = PullSearch.new(_drag)
