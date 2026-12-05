@@ -85,7 +85,11 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   For 1 bit and CGA the night's darks are lifted by a gamma (`retro_lift`, set by `Sky._update_grade` from
   `sky_light`), else the world is all black outside a fire's light.
 - `src/client/view/sky.gd` — light, colour correction, ground fog, puddles, weather on screen for
-  `game.clock`; `light_side` (one of eight sides, with a margin). The ground fog glows round torches, fires and
+  `game.clock`; `puddle_ice` — on a frosty night (the air round the player by `Warmth.air` below `PUDDLE_FREEZE`) a
+  crust of ice grows over the puddles from their shallow rims in `PUDDLE_ICE_DAYS` and melts back above
+  `PUDDLE_THAW` (by about noon after a clear spring night): `puddles.z`, drawn by `world.gdshader` as pale milky ice
+  with white rime and cracks up to `PUDDLE_ICE_REACH` into the puddle; no splash (`puddle_at`) and no mirror on it;
+  `ice_pin` for shots (`puddles-ice`, `puddles-ice-thaw`); `light_side` (one of eight sides, with a margin). The ground fog glows round torches, fires and
   lamps (`fog_glow` in `common.gdshaderinc`, added by `veil`): the light's colour as bright as it burns now (dim by
   day), falling off smoothly to `FOG_GLOW_REACH` of its range, `FOG_GLOW` times the fog there; `FireShadows` writes
   the nearest lights (`light_spots`' third row, `fog_glows` of them) whenever there is a fog (`Sky.ground_fog`), none

@@ -362,6 +362,8 @@ func _settle(shot: Dictionary) -> void:
 		if shot.has("rainbow") and main.effects.air != null:
 			main.effects.air.rainbow = shot.rainbow
 		main.session.clock.puddles = shot.get("puddles", 0.0)
+		# Ice on the puddles after a frosty night (Sky.puddle_ice), pinned.
+		main.sky.ice_pin = shot.get("ice", -1.0)
 		# The puffballs that come up after rain (Clock.shrooms), on a soaked ground so they stay.
 		main.session.clock.shrooms = shot.get("shrooms", 0.0)
 		main.session.clock.soak = main.session.clock.SOAK_DAYS if main.session.clock.shrooms > 0.0 else 0.0

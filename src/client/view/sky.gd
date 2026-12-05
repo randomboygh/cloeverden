@@ -14,6 +14,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Warmth := preload("res://src/shared/game/warmth.gd")
 
 const FOLIAGE := [Vector3(0.95, 1.1, 0.8), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
 const GRASS := [Vector3(0.95, 1.08, 0.85), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 0.9, 0.66), Vector3(0.9, 0.85, 0.72)]
@@ -65,6 +66,13 @@ const SWIMMING_TORCH := 0.5
 const LIGHT_SIDE_MARGIN := 7.5
 ## How long the air after rain shows the rays through the breaking clouds, in days.
 const AFTER_RAIN_DAYS := 0.08
+## Puddles after rain freeze over on a frosty night: a crust of ice grows in from their
+## rims while the air round the player is below PUDDLE_FREEZE degrees, over
+## PUDDLE_ICE_DAYS of the game, and melts back as fast once it is above PUDDLE_THAW
+## (on a clear spring night it is gone by about noon).
+const PUDDLE_FREEZE := -0.5
+const PUDDLE_THAW := 0.5
+const PUDDLE_ICE_DAYS := 0.06
 
 ## Where the wind blows now and how hard (its length: about 0.3 calm, gusting, up to 3 and
 ## more in a storm), as the grass sways by it (the shader global `wind`).
@@ -152,6 +160,10 @@ var fog_drift := Vector2.ZERO
 var haze_drift := Vector2.ZERO
 ## 1 while it rains, fading to 0 over AFTER_RAIN_DAYS once it stops.
 var after_rain := 0.0
+## How far the ice has grown over the puddles round the player, 0 none .. 1 frozen
+## through (see PUDDLE_FREEZE); a value pinned >= 0 by `ice_pin` (shots, tests) wins.
+var puddle_ice := 0.0
+var ice_pin := -1.0
 ## The fog of the biome round the player (Biomes.mist: a swamp's), eased in as they walk
 ## into it, and the seconds to the next look at the biome underfoot.
 var mist := 0.0
@@ -296,6 +308,24 @@ func _draw_shadow_map() -> void:
 		side = mini(side * 2, DECOY_MAP_MAX)
 	# Sixteen-bit depth, as the engine's own default map.
 	RenderingServer.directional_shadow_atlas_set_size(side, true)
+
+
+## Grows or melts the ice on the puddles by the air round the player (Warmth.air under
+## the open sky) over `delta` seconds; no puddles, no ice.
+func _freeze_puddles(delta: float) -> void:
+	var clock = game.clock
+	if ice_pin >= 0.0:
+		puddle_ice = ice_pin
+		return
+	if clock.puddles <= 0.0 or game.player == null:
+		puddle_ice = 0.0
+		return
+	var air: float = Warmth.air(game.world, clock, game.player.position)
+	var step: float = clock.days(delta) / PUDDLE_ICE_DAYS
+	if air < PUDDLE_FREEZE:
+		puddle_ice = minf(1.0, puddle_ice + step)
+	elif air > PUDDLE_THAW:
+		puddle_ice = maxf(0.0, puddle_ice - step)
 
 
 ## Draws the sky of the clock now, `delta` seconds after the last frame.
@@ -708,7 +738,8 @@ func _update_weather(delta: float) -> void:
 	_global("snow_amount", clock.snow)
 	_global("snow_line", (game.world.sea_level + WorldData.SNOW_LINE) * WorldData.CELL)
 	_global("wetness", clock.wet)
-	_global("puddles", Vector2(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain))
+	_freeze_puddles(delta)
+	_global("puddles", Vector3(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain, puddle_ice))
 	_global("foliage_tint", foliage)
 	_global("grass_tint", grass)
 	_global("grass_wither", grass_wither)

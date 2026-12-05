@@ -717,7 +717,25 @@ void fragment() {
 			+ ground_top(world_pos.xz, vec2(0.0, 1.0)) + ground_top(world_pos.xz, vec2(0.0, -1.0))) * 0.25;
 		n += clamp((around - here) / CELL, 0.0, 1.0) * 0.1;
 		float edge = 1.0 - 0.24 * sqrt(puddles.x);
-		if (n > edge) {
+		// On a frosty night a crust of ice creeps in from the shallow rims (puddles.z:
+		// how far it has grown, Sky.puddle_ice) and melts back to them in the morning.
+		bool ice = n - edge < puddles.z * PUDDLE_ICE_REACH;
+		if (n > edge && ice) {
+			// Thin ice: a pale milky blue over the dark water, white rime along its
+			// shallow edge and at the front where it meets open water, fine cracks
+			// and a few white air bubbles frozen in.
+			vec3 sky = vec3(0.42, 0.5, 0.6) * (0.96 + 0.08 * h);
+			col = mix(mix(col * 0.6, sky, 0.55), vec3(0.62, 0.72, 0.8) * (0.97 + 0.06 * h), 0.4);
+			float crack = abs(ground_patch(at * 1.6, 29.0) - 0.5);
+			float frost = ground_patch(at * 3.1, 43.0);
+			if (n < edge + 0.014 || n - edge > puddles.z * PUDDLE_ICE_REACH - 0.008 || h > 0.985) {
+				col = mix(col, vec3(0.9, 0.94, 0.97), 0.7);
+			} else if (crack < 0.022) {
+				col = mix(col, vec3(0.9, 0.94, 0.97), 0.6);
+			} else if (frost > 0.6) {
+				col = mix(col, vec3(0.8, 0.86, 0.91), 0.4);
+			}
+		} else if (n > edge) {
 			// Still water shows the sky: a light cool grey over the darkened ground.
 			vec3 sky = vec3(0.42, 0.5, 0.6) * (0.96 + 0.08 * h);
 			col = mix(col * 0.6, sky, 0.55);
