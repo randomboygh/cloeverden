@@ -35,7 +35,7 @@ ordinary. The goal is what must be covered automatically.
 | The content graph, recipes, stations, eras | К | `graph_test` (the spec's dead ends on test bundles), `properties_test` (random chains against a simple fixed point), `progress_test` | reachability and cycles — yes; there |
 | Crafting and stations in the game | К | `actions_placed_test` (things on cells, stations), `content_test` (recipes), `progress_test` (every recipe by the game's calls) | every recipe is made in CI; there |
 | The bag, wear, spoiling | К | `character_test` (25), `properties_test` (random additions, takings, moves, sorts, saves) | the count of things and stacks — invariants; there |
-| Saving and loading | К | `store_test`, `save_test` (132 checks: digging, things, the clock, the map, old saves) | a new field of a save — a check in `save_test`; there |
+| Saving and loading | К | `store_test`, `save_test` (132 checks: digging, things, the clock, the map, old saves; the loading cancelled twice in one frame, `_cancel_twice`) | a new field of a save — a check in `save_test`; there |
 | World generation | К | `generation_test` (32), `shapes_test` | determinism by seed, the world by parts equals the world at once; there |
 | Protocol and server | К | `net_test`, `net_requests_test`, `session_test`, `server_test` (213 checks), the layers in `content_test` | login, refusals, a cut, the check of movement, the host; there |
 | Hands and the world | В | `actions_test`, `actions_water_test`, `actions_placed_test`, `actions_doors_test`, `plans_test`, `farming_test`, `progress_test`, `save_test` (a chest tapped by a finger opens as it lifts, `_chest_by_touch`) | every action of the hands — a check; there |

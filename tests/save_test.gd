@@ -906,6 +906,7 @@ var place: Dictionary
 
 
 func _run() -> void:
+	await _cancel_twice()
 	await _run_start()
 	_run_craft()
 	_run_marker()
@@ -931,6 +932,42 @@ func _run() -> void:
 	store = null
 	gen = null
 	ch = null
+
+
+## The loading's cancel tapped twice while a heavy part holds the frames: both taps come in
+## one frame, the scene starts again once, and the old one is never asked to after it has
+## left the tree (it crashed the APK and hung the browser: a release build calls into the
+## null tree). Any script error here counts as a failure (ScriptErrors).
+func _cancel_twice() -> void:
+	WorldStore.new(ROOT).erase()
+	var old: Node = load("res://scenes/main.tscn").instantiate()
+	old.save_root = ROOT
+	root.add_child(old)
+	current_scene = old
+	await _frames(5)
+	old.menu.play()
+	await _frames(20)
+	_check(old.menu.loading and not old.ready_to_play, "the loading screen is up")
+	old.menu.cancel_loading()
+	old.menu.cancel_loading()
+	_check(old.cancelled, "the first cancel is taken")
+	var fresh: Node = null
+	for i in 30:
+		await process_frame
+		if current_scene != null and current_scene != old:
+			fresh = current_scene
+			break
+	_check(fresh != null and not is_instance_valid(old), "the scene starts again once the loading is cancelled")
+	if fresh == null:
+		return
+	await _frames(10)
+	_check(current_scene == fresh, "a second cancel does not start it again")
+	_check(fresh.world == null and not fresh.world_started and fresh.menu.is_open and fresh.menu._page == "single",
+		"it is back on the menu page the world was asked from, with no world")
+	current_scene = null
+	fresh.queue_free()
+	await _frames(2)
+	WorldStore.new(ROOT).erase()
 
 
 func _run_start() -> void:
