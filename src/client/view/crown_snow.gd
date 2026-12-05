@@ -28,11 +28,12 @@ const PX := 1.0 / 16.0
 const SNOW_FIRST := 0.05
 const SNOW_FULL := 0.6
 const SNOW_DROPS := 0.25
-## The snow's light steps (tree_seasons.gdshaderinc SEASON_SNOW 3..5), a clump each.
-const SNOW := [Color(0.659, 0.737, 0.769), Color(0.816, 0.894, 0.894), Color(0.941, 0.988, 0.988)]
+## The snow's lightest steps (tree_seasons.gdshaderinc SEASON_SNOW 5 and lighter: the user's ask, 2026-12-05,
+## clean white, not grey), a clump each.
+const SNOW := [Color(0.88, 0.94, 0.95), Color(0.941, 0.988, 0.988), Color(1.0, 1.0, 1.0)]
 ## A clump of snow is drawn in SHAPE_PX pixels: a frame of SHAPES each (`o` its lit top, `#` its
-## middle, `v` its shaded underside, toward the crowns' own snow's shade, so it shows on the white
-## ground and the snowy crowns too; the last frames specks of powder), turning over FLIPS frames
+## middle, `v` its lightly shaded underside, so it shows on the snowy crowns; the last frames
+## specks of powder), turning over FLIPS frames
 ## in its flight. TONES: how light each mark is, times the snow's step.
 const SHAPE_PX := 4
 const SHAPES := [
@@ -44,16 +45,17 @@ const SHAPES := [
 	["....", "..o.", "....", "...."],
 ]
 const FLIPS := 3.0
-const TONES := {"o": 1.0, "#": 0.8, "v": 0.55}
+const TONES := {"o": 1.0, "#": 0.95, "v": 0.82}
 ## Specks of snow off a crown in full snow: struck with the axe, brushed past, in a gust.
-const CHOP_FLAKES := 120
-const BRUSH_FLAKES := 70
-const GUST_FLAKES := 60
+const CHOP_FLAKES := 50
+const BRUSH_FLAKES := 30
+const GUST_FLAKES := 24
 ## How far toward the camera from the crown's middle the specks start (world units), as much
 ## higher as keeps them where the crown is on the screen, so the crown's own needles and leaves
 ## (drawn in 3D, depth-tested) do not hide them (as Effects.TORN_FRONT).
 const FRONT := 3.0
-## How long a speck flies (seconds), its pull down, and how much the air holds the slow ones.
+## How long a speck flies at most (seconds; each burst ends at the ground under it, _burst), its
+## pull down, and how much the air holds the slow ones.
 const FLAKE_TIME := 2.0
 const FLAKE_FALL := 5.0
 const FLAKE_HOLD := Vector2(0.5, 4.0)
@@ -123,7 +125,7 @@ func chop(col: Vector2i, species: int, from: Vector3) -> void:
 	if box.is_empty():
 		return
 	var away := Vector2(col.x + 0.5 - from.x / CELL, col.y + 0.5 - from.z / CELL).normalized()
-	_burst(box, roundi(CHOP_FLAKES * snow), Vector3(away.x * 0.4, 0.0, away.y * 0.4), 1.2)
+	_burst(box, roundi(CHOP_FLAKES * snow), Vector3(away.x * 0.4, -0.3, away.y * 0.4), 1.0, _foot(col))
 
 
 func _process(delta: float) -> void:
@@ -161,7 +163,7 @@ func _process(delta: float) -> void:
 	if box.is_empty():
 		return
 	var along := wind.normalized() * (1.5 + 1.5 * k)
-	_burst(box, roundi(GUST_FLAKES * snow * (0.6 + 0.4 * k)), Vector3(along.x, 0.3, along.y), 0.6)
+	_burst(box, roundi(GUST_FLAKES * snow * (0.6 + 0.4 * k)), Vector3(along.x, -0.4, along.y), 0.6, _foot(col))
 
 
 ## Whether the snow comes off now: the effects on, and for the gusts and the brushing
@@ -201,8 +203,8 @@ func _brush(snow: float) -> void:
 			var foot := Vector3(tree.x + 0.5, WorldData.level_of(logs & -logs), tree.y + 0.5) * CELL
 			hits.shake(foot, p, BRUSH_SHAKE)
 			# Round the player, from the crown's underside over them.
-			var box := [Vector3(col.x - 1.0, low, col.y - 1.0) * CELL, Vector3(col.x + 2.0, low + 1.5, col.y + 2.0) * CELL]
-			_burst(box, roundi(BRUSH_FLAKES * snow), Vector3.ZERO, 0.4)
+			var box := [Vector3(col.x - 1.0, low, col.y - 1.0) * CELL, Vector3(col.x + 2.0, low + 1.0, col.y + 2.0) * CELL]
+			_burst(box, roundi(BRUSH_FLAKES * snow), Vector3.ZERO, 1.0, p.y)
 			return
 
 
@@ -259,30 +261,48 @@ func _crown(col: Vector2i, reach: int) -> Array:
 
 
 ## `n` specks of snow off the crown box `box` (_crown), pushed `push` (world units a second),
-## from its lower `depth` share up to its top, at its side toward the camera so the crown does
-## not hide them.
-func _burst(box: Array, n: int, push: Vector3, depth: float) -> void:
+## from its top (no higher, the user's ask 2026-12-05) down `depth` of its height, at its side
+## toward the camera so the crown does not hide them; none flies on below `ground` (the height
+## of the ground under the tree), the burst's life cut to the fastest speck's fall to it.
+func _burst(box: Array, n: int, push: Vector3, depth: float, ground: float) -> void:
 	if n < 1:
 		return
 	var a: Vector3 = box[0]
 	var b: Vector3 = box[1]
 	var mid := (a + b) * 0.5
 	var size := b - a
+	# Moved toward the camera and as much up: drawn where it was (the ground under it with it).
 	var front := maxf(FRONT, size.z * 0.5 + 0.5)
 	var near: Vector2 = -PixelView.up * front
 	var rise := front * PixelView.squash / maxf(PixelView.slope, 0.1)
-	var top := minf(depth, 1.0)
+	var top := clampf(depth, 0.1, 1.0)
+	var high := b.y - PX * SHAPE_PX
+	var low := maxf(high - size.y * top, ground + PX * SHAPE_PX)
+	if high <= low:
+		return
 	var p := _emitter()
 	p.amount = n
-	p.position = Vector3(mid.x + near.x, a.y + size.y * (1.0 - top * 0.5) + rise, mid.z + near.y)
-	p.emission_box_extents = Vector3(size.x * 0.3, size.y * top * 0.5, size.z * 0.15)
+	p.position = Vector3(mid.x + near.x, (high + low) * 0.5 + rise, mid.z + near.y)
+	p.emission_box_extents = Vector3(size.x * 0.3, (high - low) * 0.5, size.z * 0.15)
 	p.direction = push.normalized() if push.length() > 0.01 else Vector3.DOWN
 	p.initial_velocity_min = push.length() * 0.5
 	p.initial_velocity_max = push.length() * 1.2 + 0.3
+	# The fastest speck (pulled down the most, held the least, thrown down the hardest) from the
+	# box's middle reaches the ground when its life ends; the slower ones end over it.
+	var fall := maxf(0.05, (high + low) * 0.5 - ground)
+	var pull := FLAKE_FALL - FLAKE_HOLD.x
+	var v0 := maxf(0.0, -p.direction.y) * p.initial_velocity_max
+	p.lifetime = clampf((-v0 + sqrt(v0 * v0 + 2.0 * pull * fall)) / pull, 0.3, FLAKE_TIME)
 	var sky = game.get("sky")
 	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0) if sky != null else 1.0
 	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("light", light)
 	p.restart()
+
+
+## The height of the foot of the trunk of column `col`'s tree (world units).
+func _foot(col: Vector2i) -> float:
+	var logs: int = game.world.log_col(col.x, col.y)
+	return WorldData.level_of(logs & -logs) * CELL if logs != 0 else game.player.position.y
 
 
 func _emitter() -> CPUParticles3D:
@@ -294,8 +314,8 @@ func _emitter() -> CPUParticles3D:
 		e.one_shot = true
 		e.explosiveness = 0.7
 		e.randomness = 0.5
-		e.lifetime_randomness = 0.4
-		e.spread = 40.0
+		e.lifetime_randomness = 0.3
+		e.spread = 25.0
 		e.gravity = Vector3(0.0, -FLAKE_FALL, 0.0)
 		# Clumps drop, powder drifts: the air holds some far more than others.
 		e.damping_min = FLAKE_HOLD.x
