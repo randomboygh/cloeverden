@@ -35,7 +35,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   other's: the game's files are never written, 2А) and `undo` (the file as it was; `history`, at most
   `MOST_UNDO`). `src/client/ui/editor/content_editor.gd` — the editor's window («Editor» in the main menu and
   the pause menu, over them with no shade of its own; a cross in the corner closes it, «Back» under a record's
-  form goes back to the list, a record opens scrolled to its top): the own mod saves go into (several, 3Б; «+» makes one by its id), the kind (`KINDS`), a
+  form goes back to the list, both asking a second tap while the record has changes not saved (`unsaved`), a
+  record opens scrolled to its top; it and the voxel editor stand at one size, `KitWindow.full`): the own mod saves go into (several, 3Б; «+» makes one by its id), the kind (`KINDS`), a
   search by name or id, the list of records; a record opens as a form (`record_form.gd`, `RecordForm`: a
   switch for a bool, a row of values for an enum or a whole number of a short range, a text field for the
   rest, lists and mappings as one line of YAML; names light, changed ones amber, wrong ones red; each
@@ -65,7 +66,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   (round its middle for a thing lying, its corner for one placed on cells), a palette of the model's colours
   and the game's, lighter and darker, a leaf switch (alpha 128, tinted by the season); «Undo» takes back a
   stroke. The model is `voxel_sheet.gd` (`VoxelSheet`: the PNG of slices `VoxelModel.from_image` reads);
-  «Save» writes it as a picture (`ContentEdits.picture`). Upright, one column; sideways, three. «Export
+  «Save» writes it as a picture (`ContentEdits.picture`). Upright, one column; sideways, three (on a screen
+  too low for one column, so then wider than the editor). «Export
   zip» packs the chosen own mod (`ModZip.pack`, `src/shared/content/mod_zip.gd`: `<mod>/…`, only files a
   mod may have) and hands it out (`ModImport.offer`, `src/client/mod_import.gd`: the browser's download,
   else the system's save dialog); «Import zip» takes one in (`PicturePick.pick(…, true)`,

@@ -86,6 +86,9 @@ func _open_screens(shot: Dictionary) -> void:
 				# `voxel_save`: «Save» tapped (the model written into the shots' own mod).
 				if shot.get("voxel_save", false):
 					v.save()
+			# `close_ask`: the cross tapped once (with a change not saved it asks a second tap).
+			if shot.get("close_ask", false):
+				editor._close_asked()
 			# `scroll_to`: the form scrolled to that field.
 			if shot.has("scroll_to"):
 				await process_frame

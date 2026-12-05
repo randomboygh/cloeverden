@@ -24,6 +24,9 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   thirds of a portrait screen, the whole height of a landscape one), so long windows all stand as tall and scroll
   inside it; the settings and the inventory take the same limit, and the settings' pages cut by it measure their panel, so «Settings», «What's new», «Analytics» and «Detailed data» stand exactly as tall. A window with tabs stands as tall as its longest tab on each («Create a server»). A window sets `layout(screen)` (the heights of lists) and `back()` (what Escape
   does too). «New world», «Load world», «Join», «Create a server», the sign and the gallery are made so.
+  A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
+  `Kit.WINDOW_WIDE` (480) wide, or the screen less the margins (`full_size`, `full_width`); its parts share
+  that room. The content editor and its voxel editor are so (user 2026-12-05).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
   whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column

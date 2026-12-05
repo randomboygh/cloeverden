@@ -705,6 +705,8 @@
 "[editor_deleted]": "The record is deleted: Undo brings it back"
 "[editor_reset_done]": "Your changes to this record are removed"
 "[editor_undone]": "The last save is undone"
+"[editor_unsaved_close]": "Changes not saved: tap the cross again to close without them"
+"[editor_unsaved_back]": "Changes not saved: tap «Back» again to leave without them"
 "[editor_mod_problems]": "The mod has problems: %s"
 
 # src/client/ui/editor/field_names.gd

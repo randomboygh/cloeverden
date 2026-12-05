@@ -7,7 +7,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## season tints). «Save» gives the PNG the game reads (VoxelSheet.png) to whoever opened
 ## it (`saved`), which writes it into one's own mod; «Undo» takes back a stroke. On a
 ## phone held upright the parts make one column, held sideways the grid stands beside
-## the rest. Opened from a model field of the content editor.
+## the rest. Opened from a model field of the content editor, at its size (KitWindow.full):
+## the grid takes the room left, the actions stand at the bottom.
 
 const ChoiceRows := preload("res://src/client/ui/kit/choice_rows.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -29,7 +30,7 @@ const SHADE_STEP := 0.12
 ## A colour's square in the palette, in UI px.
 const SWATCH := 22
 ## The widest and tallest the grid grows.
-const GRID_MOST := 384
+const GRID_MOST := Kit.WINDOW_WIDE
 const GRID_LEAST := 128
 const PREVIEW_MOST := 200
 const PREVIEW_LEAST := 72
@@ -128,6 +129,10 @@ func _ready() -> void:
 	_palette.add_theme_constant_override("h_separation", 2)
 	_palette.add_theme_constant_override("v_separation", 2)
 	_paint.add_child(_palette)
+	# The room the grid leaves, over the actions: they stand at the panel's bottom.
+	var rest := Control.new()
+	rest.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(rest)
 	_said = UiStyle.label("", UiStyle.MUTED)
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_said.visible = false
@@ -149,6 +154,7 @@ func _ready() -> void:
 	set_tool(SliceGrid.Tool.PAINT)
 	_fill_palette()
 	_refresh()
+	full = true
 	show_fitted()
 
 
@@ -305,7 +311,7 @@ func _level_names() -> Array:
 ## tools and the palette under it; sideways: three, the picture and the rows, the grid,
 ## the tools and the palette. The grid takes the room left, square.
 func layout(screen: Vector2) -> void:
-	var room := screen - Vector2.ONE * 2 * MARGIN - Vector2(UiStyle.PAD.x + UiStyle.PAD.z, UiStyle.PAD.y + UiStyle.PAD.w)
+	var room := full_size(screen) - Vector2(UiStyle.PAD.x + UiStyle.PAD.z, UiStyle.PAD.y + UiStyle.PAD.w)
 	_wide = screen.x > screen.y * 1.15
 	_body.vertical = not _wide
 	var at := _right if not _wide else _body

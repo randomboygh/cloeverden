@@ -27,6 +27,9 @@ const SQUARE := 32
 ## windows do not jump in height from one to the next. A landscape screen gives its whole
 ## height.
 const WINDOW_SHARE := 2.0 / 3.0
+## The width of a full window's column (KitWindow.full: the content editor and the windows
+## it opens), in UI pixels; a narrower screen gives less.
+const WINDOW_WIDE := 480
 
 
 ## The tallest any window's panel stands on a screen `screen` UI pixels large (the room
