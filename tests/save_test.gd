@@ -175,6 +175,38 @@ func _held_props(main: Node) -> void:
 	await _frames(2)
 
 
+## A press that gave a text field the keys is the field's, never the world's (2026-12-05): on
+## the web the field's keyboard takes the page's focus inside the press, and the engine drops
+## the press it was handing the field, which came on to the world (a tap on the craft window's
+## search dug the ground under the window). The interface's part is played by hand: the press
+## goes through Controls.input, a field takes the keys, and the press comes unhandled. The
+## right button works with the right hand: a press that reaches the world puts it in use.
+func _press_on_field(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	main.controls.set_touch(false)
+	main.controls.set_active(0)
+	var field := LineEdit.new()
+	main.hud.add_child(field)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_RIGHT
+	press.pressed = true
+	press.position = Vector2(root.size) / 2.0
+	main.controls.input(press)
+	field.grab_focus()
+	main.controls.unhandled_input(press)
+	_check(main.controls.active == 0 and main.controls._stroke.is_empty(),
+		"a press that gave a text field the keys does not reach the world")
+	field.release_focus()
+	main.controls.input(press)
+	main.controls.unhandled_input(press)
+	_check(main.controls.active == 1, "the same press with no field taking the keys reaches the world")
+	main.controls._stroke = {}
+	main.controls.set_active(0)
+	main.controls.set_touch(was_touch)
+	field.queue_free()
+	await _frames(2)
+
+
 ## The playtest keys Z (next season), X (rain) and T (time ×100) act only in developer mode
 ## (2026-11-27 audit UI-5, the owner's pick): a player's stray key changes nothing.
 func _playtest_keys(main: Node) -> void:
@@ -1287,6 +1319,7 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _held_props(main)
 	await _body_by_button(main)
+	await _press_on_field(main)
 	_playtest_keys(main)
 	main.queue_free()
 	await process_frame

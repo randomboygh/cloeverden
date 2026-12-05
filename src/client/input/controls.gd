@@ -100,6 +100,9 @@ var _body_until := 0
 var _touch_tip_clock := 0.0
 ## Swipes that turn the first-person view (CameraRig.first_person), and its taps.
 var look: LookSwipe
+## The interface gave a control the keys while it had the press being handled: set between
+## `input` (before the interface) and `unhandled_input` (after it), see unhandled_input.
+var _gui_took_keys := false
 
 
 func _init(g) -> void:
@@ -107,6 +110,8 @@ func _init(g) -> void:
 	look = LookSwipe.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
+	if g.is_inside_tree():
+		g.get_viewport().gui_focus_changed.connect(_on_gui_focus)
 
 
 ## What the hands hold, kept with the player: in the build mode what they held before it.
@@ -132,6 +137,8 @@ func from_dict(d: Dictionary) -> void:
 ## moving finger as mouse motion too, so motion counts as a mouse only while no finger
 ## is down and a while after the last touch.
 func input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		_gui_took_keys = false
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			fingers[event.index] = true
@@ -160,6 +167,11 @@ func input(event: InputEvent) -> void:
 			_prop_press = {}
 		elif event.button_index == _prop_press.button:
 			_lift_on_prop(event.position)
+
+
+## The interface gave `_control` the keys (Viewport.gui_focus_changed).
+func _on_gui_focus(_control: Control) -> void:
+	_gui_took_keys = true
 
 
 ## Whether the playtest keys Z, X and T work: in developer mode (Settings.testing_unlocked)
@@ -241,6 +253,13 @@ func unhandled_input(event: InputEvent) -> void:
 		if not _stroke.is_empty() and (fingers.is_empty() or event.device == InputEvent.DEVICE_ID_EMULATION):
 			_stroke.pos = event.position
 	elif event is InputEventMouseButton and event.pressed:
+		# A press that gave a control the keys (a text field tapped) was the interface's. On the
+		# web the field's keyboard takes the page's focus from the canvas inside that press,
+		# and the engine, told the window lost its focus, drops the press it was handing the
+		# field (Viewport._drop_mouse_focus): it came on here and a tap on the craft window's
+		# search dug the ground under the window (2026-12-05).
+		if _gui_took_keys:
+			return
 		var n := Inventory.HOTBAR
 		# A tap that just misses a button or a panel on the screen is not meant for the world.
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and game.hud.covers(event.position):
