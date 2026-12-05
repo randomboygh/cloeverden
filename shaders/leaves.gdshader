@@ -64,7 +64,7 @@ uniform vec3 blossom_colors[8];
 global uniform float blossom_amount;
 // Trees shaken by a blow of the axe (TreeHits): the foot of the trunk (xyz) and how far
 // the top of its crown leans along the screen now, in pixels (w); the first shake_count.
-uniform vec4 shakes[4];
+uniform vec4 shakes[8];
 uniform int shake_count = 0;
 // How far round a shaken trunk its crown leans (from SHAKE_NEAR fully to SHAKE_FAR not at
 // all), and over what height above its foot it leans in full.

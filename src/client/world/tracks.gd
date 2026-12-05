@@ -27,6 +27,11 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 
+## Someone strode at the world point `feet` toward `heading` (x east, y south), `scale`
+## times a person's size, within REACH of the player: what stands in the way may answer
+## (BushBrush shakes a bush walked through).
+signal strode(feet: Vector3, heading: Vector2, scale: float)
+
 ## Prints farther than this from `focus` are not kept: nobody sees them.
 const REACH := 24.0
 ## Texels per world unit (TEXELS in common.gdshaderinc).
@@ -206,6 +211,7 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	if absf(feet.x - focus.x) > REACH or absf(feet.z - focus.z) > REACH:
 		return
 	trample.tread(feet, heading, scale)
+	strode.emit(feet, heading, scale)
 	var kind := _kind(feet)
 	if kind == NONE:
 		return

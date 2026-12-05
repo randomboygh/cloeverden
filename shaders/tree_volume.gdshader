@@ -128,7 +128,7 @@ uniform vec4 map_cells[32];
 uniform vec2 map_heights[32];
 // Trees shaken, falling (TreeHits, as leaves.gdshader's shakes): a falling tree's foot (xz; y its pivot: the foot + its stump's
 // cut) and its turn, the way it falls (xz), the seconds since it began and its fade (0..1, once it lies).
-uniform vec4 shakes[4];
+uniform vec4 shakes[8];
 uniform int shake_count = 0;
 uniform vec4 falls[4];
 uniform vec4 fall_ways[4];
@@ -265,6 +265,8 @@ const float SWAY_APART = 2.0;
 const float SWAY_SPEED = 1.3;
 const float SWAY_ROOM = 4.0;
 const float SHAKE_RISE = 4.0;
+// A bush shaken by someone walking through it (BushBrush) leans fully from this high (world units: a bush is low).
+const float BUSH_SHAKE_RISE = 0.5;
 const float DEPTH_TIE = 0.04;
 // The shadow's casters (CASTER): sunk along the light to the far side of the crown's spheroid (CUSTOM1), so the
 // crown takes no shadow of its own while the ground and the trees behind take it where it falls; at most SINK_SHARE
@@ -577,7 +579,7 @@ void vertex() {
 	vec2 fix = (floor(sp) + 0.5 - sp) / TEXELS;
 	vec3 shift = vec3(right2.x * fix.x - view_up.x * fix.y, 0.0, right2.y * fix.x - view_up.y * fix.y);
 	// A shaken tree leans in whole pixels, the more the higher.
-	shift += right * (round(lean * clamp(high / SHAKE_RISE, 0.0, 1.0)) / TEXELS);
+	shift += right * (round(lean * clamp(high / (bush ? BUSH_SHAKE_RISE : SHAKE_RISE), 0.0, 1.0)) / TEXELS);
 	vec3 p = VERTEX + shift;
 	if (k == KIND_TUBE && mod(floor(bits / PIECE_BIT), 2.0) > 0.5 && stump_winter(year)) {
 		// A piece of wood's layer of snow (logs23.snow_pass): the wood as much thicker where it lies.

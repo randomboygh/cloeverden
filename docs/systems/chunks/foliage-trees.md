@@ -256,10 +256,12 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   (`p3d_bush.grounded`: let down by half the lowest one's gap, each one's lower half reaching under the ground), so no
   stems show under its leaves with the camera tilted low (the user, 2026-12-05); its stems show only once it is bare.
   A bush clears round the player as a low thing (`low_through` in common.gdshaderinc: only over the player's figure and
-  just in front of them), not in a crown's wide window. Shot:
+  just in front of them), not in a crown's wide window. Walked through, it sways and sheds a leaf, drops or snow
+  (`BushBrush`, [camera-effects](../rendering/camera-effects.md)). Shot:
   `bushes[-v<variant>][-t<turn>][-c<camera>][-h<time>][-s<season>][-w<snow>][-p][-n][-e][-l<low>][-k<steep>][-y<step>]`
   (the row of all bushes, `FOOT` lines for setting them against `p3d_bush.py`'s frames; `-y` puts the player at the
-  shrub, (n - 20) / 10 units south of its foot, with the window on).
+  shrub, (n - 20) / 10 units south of its foot, with the window on; `-m<n>` walks north through it, n frames, `-d<n>`
+  puts the player (n - 20) / 10 units west of it walking east, `-r` rain).
 - `src/client/world/edge_haze.gd`, `shaders/edge_fog.gdshader` — the fog above unbuilt chunks (see above). The fog marks 4
   in the stencil, as the wood does, so the wood's outline (drawn after everything opaque, over the fog's plane) is not
   drawn over it: the trees' contours showed through it (the user, 2026-12-04).

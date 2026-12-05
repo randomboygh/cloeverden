@@ -2328,7 +2328,8 @@ const BUSH_ROW := ["raspberry", "currant", "rosehip", "blueberry", "shrub", "jun
 ## interface, named `bushes[-v<variant>][-t<their turn: eighths>][-c<camera turn>][-h<time x 100>][-s<season>]
 ## [-w<snow x 100>][-p (picked)][-n (no shadows)][-e (the player hidden)][-l<camera tilted low by n>][-k<steep by n>]
 ## [-y<the player at the shrub, (n - 20) / 10 units south of its foot: walking through it>][-o<one bush's id alone>]
-## [-G (no ground, no water)]`: for comparing them with the 3D mockup (p3d_bush.py); `-o…-G` with --magenta shoots a
+## [-G (no ground, no water)][-m<frames: the player walks north through the shrub (with -y), n frames 0.1 s apart at
+## half pace>][-d<the player (n - 20) / 10 units west of the shrub, walking east through it, as -m>][-r (rain)]`: for comparing them with the 3D mockup (p3d_bush.py); `-o…-G` with --magenta shoots a
 ## bush's picture for «Книга знаний» (tools/art/trees/book_pictures.py). {} for another name.
 static func bushes(name: String) -> Dictionary:
 	if name != "bushes" and not name.begins_with("bushes-"):
@@ -2370,6 +2371,18 @@ static func bushes(name: String) -> Dictionary:
 				# The ground and the water hidden (with --magenta: the bushes alone on the background).
 				shot.hide.append("chunks: ground")
 				shot.hide.append("chunks: water")
+			"m", "d":
+				# Walking through the bushes (BushBrush): they sway and shed.
+				shot.press = [KEY_W] if p[0] == "m" else [KEY_D]
+				shot.frames_every = n if p[0] == "m" else 24
+				shot.frames_ms = 100
+				shot.slow = 0.5
+				shot.xray = true
+				if p[0] == "d":
+					shot.bush_west = (n - 20) / 10.0
+			"r":
+				shot.weather = "rain"
+				shot.rain = true
 	return shot
 
 
