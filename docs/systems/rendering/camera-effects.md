@@ -124,8 +124,15 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   effects). A strong wind (`Effects.TORN_WIND`) tears leaves off the crowns round the view in any season they
   are in leaf (`Effects.torn`, points on up to `TORN_TREES` crowns in each tree's leaf colours, the columns
   searched `TORN_ROWS` rows a frame; set toward the camera and as much higher, `TORN_FRONT`, so the upright
-  pictures of the trees in front do not hide them); the autumn `gale` still blows over the whole view. A tree gone by then (the blow that felled it) is left alone. Shots `chop-tree`, `chop-tree-autumn`,
-  `chop-spruce`.
+  pictures of the trees in front do not hide them); the autumn `gale` still blows over the whole view. A tree gone by then (the blow that felled it) is left alone. Each blow also
+  strews `BLOW_CHIPS` wood chips round the trunk, mostly toward the one who struck (`Tracks.chips`), and a felled
+  tree leaves `STUMP_CHIPS` round its stump with the grass gone there (`STUMP_BARE`). A felled tree that lands
+  (`_land_dust`, from `_process_falls`) raises a puff of dust from under the edges of its lying crown and along its
+  bare trunk (`DUST_POINTS` places a side, the crown taken as its look's `reach` radius, more on the side toward the
+  camera; earth's colour with a little of the ground's, of snow where snow lies, none over water; a pool of
+  `DUST_EMITTERS`), and a few of its own leaves fly up off the crown (`LANDING_LEAVES` of a blow's). Shots
+  `chop-tree`, `chop-tree-autumn`, `chop-spruce`; `fell-dust`, `fell-dust-winter` (four blows, the fall across the
+  view, the chips a day and 1.75 days later).
 - `src/client/view/air_effects.gd`, `water_effects.gd`, `nature_effects.gd` (held by `Effects.air`, `.water`,
   `.nature`, made by `Main`, stepped by `Sky`) — the small effects, each by its setting in «Эффекты» (`effects`
   weather and fire, `water_fx` 0/1/2, `nature_fx`, `body_fx`, `heat_fx`, `drops_fx`; off on «низкое», mirroring

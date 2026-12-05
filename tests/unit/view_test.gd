@@ -83,6 +83,7 @@ func run() -> void:
 	_test_pixel_view()
 	_test_season_flowers()
 	_test_tracks()
+	_test_chips()
 	_test_drifts()
 	_test_torn_ice()
 	_test_hidden()
@@ -270,6 +271,45 @@ func _test_drifts() -> void:
 		sums[1] += joined[i] if i < joined.size() else 0.0
 	_check(count == all[0] and joined.size() == all[1].size() and is_equal_approx(sums[0], sums[1]),
 		"the chunk's drifts band by band are the same drifts (%d of %d)" % [count, all[0]])
+
+
+## Wood chips (Tracks.chips): a patch in the map with its bare ground, kept by a foot's print, laid
+## again when the window comes back to it, cleared after CHIP_DAYS of the game's days.
+func _test_chips() -> void:
+	var w := WorldData.new(8, Vector2i(4, 4))
+	for z in 4:
+		for x in 4:
+			w.set_cell(x, 0, z, Mat.DIRT)
+	var t := Tracks.new()
+	t.world = w
+	t._ready()
+	var at := Vector3(1.0, WorldData.CELL, 1.0)
+	t.chips(at, 20, 1.0, Vector2(1, 0), 0.5)
+	_check(t._chips.size() == 1, "a patch of chips is kept")
+	var texels: Array = t._chips[0][3] if t._chips.size() == 1 else []
+	var chips := 0
+	var bare := 0
+	for c: Vector3i in texels:
+		var px := t.image.get_pixel(posmod(c.x, Tracks.MAP), posmod(c.y, Tracks.MAP))
+		chips += 1 if roundi(px.b * 255.0) > Tracks.CHIP_BARE else 0
+		bare += 1 if roundi(px.b * 255.0) == Tracks.CHIP_BARE else 0
+	_check(chips >= 20 and bare > 20, "chips and the bare ground round them are in the map (%d, %d)" % [chips, bare])
+	var one: Vector3i = texels[0] if not texels.is_empty() else Vector3i.ZERO
+	t.leave(Vector3((one.x + 0.5) / Tracks.TEXELS, WorldData.CELL, (one.y + 0.5) / Tracks.TEXELS), Vector2(0, 1), true, true, 1.0)
+	_check(t._living.size() == 1, "a print beside the chips")
+	_check(Tracks._is_chip(t.image.get_pixel(posmod(one.x, Tracks.MAP), posmod(one.y, Tracks.MAP))),
+		"a foot leaves the chips lying")
+	t.focus = Vector3(Tracks.REACH * 3.0, 0.0, 0.0)
+	t._follow()
+	t.focus = Vector3.ZERO
+	t._follow()
+	_check(Tracks._is_chip(t.image.get_pixel(posmod(one.x, Tracks.MAP), posmod(one.y, Tracks.MAP))),
+		"chips are laid again when the player comes back")
+	t.days += Tracks.CHIP_DAYS + 0.01
+	t._expire()
+	_check(t._chips.is_empty() and not Tracks._is_chip(t.image.get_pixel(posmod(one.x, Tracks.MAP), posmod(one.y, Tracks.MAP))),
+		"chips are gone after their days")
+	t.free()
 
 
 ## Footprints: stone takes them only under a roof (the dust of a cave floor); a print is

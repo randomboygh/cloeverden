@@ -418,7 +418,8 @@ void fragment() {
 		}
 		col = vec3(0.0);
 	} else {
-		if (bare || snow_here > 0.85) {
+		// A tuft rooted where wood chips lie is gone (chipped: Tracks.chips).
+		if (bare || snow_here > 0.85 || (kind == GRASS && chipped(root))) {
 			discard;
 		}
 		col = wither(m.rgb * grass_tint) * custom.y;

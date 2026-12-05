@@ -126,6 +126,64 @@ func _chop_tree(side: int, slow: float) -> void:
 	await process_frame
 
 
+## The player east of the nearest tree west of them strikes it `blows` times (TreeHits: the
+## crown shudders, wood chips fly toward them, Tracks.chips), then it is felled and falls west,
+## across the view, raising dust as it lands (TreeHits._land_dust). Frames every `ms` of the
+## run (<name>-fNN.png, the game at `slow` of its pace) from the felling on, `frames` of them;
+## then the chips round the stump a day later (<name>-day1.png) and 1.75 days (-day2.png).
+func _fell_chop(shot_name: String, blows: int, slow: float, frames: int, ms: int) -> void:
+	var w = main.world
+	var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+	var best := Vector2i.ZERO
+	var best_d := 1 << 30
+	for col: Vector2i in w.trees:
+		var d := (col - from).length_squared()
+		if d < best_d and w.log_col(col.x, col.y) != 0 and col.x < from.x:
+			best_d = d
+			best = col
+	var logs: int = w.log_col(best.x, best.y)
+	var foot := WorldData.level_of(logs & -logs)
+	main.player.position = Vector3(best.x + 2 + 0.5, 0.0, best.y + 0.5) * CELL
+	main.player.position.y = w.surface_y(best.x + 2, best.y) * CELL
+	main.host.player.position = main.player.position
+	main.render_toggles.set_hidden("chunks: grass", true)
+	for i in 20:
+		await process_frame
+	main.player.facing = "w"
+	var trunk := (Vector3(best.x, foot + 1, best.y) + Vector3(0.5, 0.5, 0.5)) * CELL
+	for b in blows:
+		main.effects.tree_hit(trunk, 0.0, main.player.position)
+		var since := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - since < 500:
+			await process_frame
+	Engine.time_scale = slow
+	main.actions.fell(main.host.player, Vector3i(best.x, foot + 1, best.y))
+	var next := Time.get_ticks_msec()
+	for i in frames:
+		next += ms
+		await process_frame
+		while Time.get_ticks_msec() < next:
+			await process_frame
+		if not keys_only:
+			root.get_texture().get_image().save_png(out_dir.path_join("%s-f%02d.png" % [shot_name, i + 1]))
+	Engine.time_scale = 1.0
+	# The dust settled first.
+	var settle := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - settle < 3000:
+		await process_frame
+	# A day on, then the chips laid as if 0.75 of a day earlier still (their stamps moved back).
+	main.session.clock.day += 1
+	for d in [1, 2]:
+		if d == 2:
+			for patch: Array in main.tracks._chips:
+				patch[1] = posmod(patch[1] - roundi(0.75 * main.tracks.CHIP_STEPS), 256)
+				main.tracks._paint_chips(patch)
+		for i in 10:
+			await process_frame
+		if not keys_only:
+			root.get_texture().get_image().save_png(out_dir.path_join("%s-day%d.png" % [shot_name, d]))
+
+
 ## An animal of `kind` put a step west of the player, standing still and facing them (one
 ## come into the world faces east till it moves: Protocol.ANIMAL carries no facing), the
 ## others sent away, to be struck (_strike; `kill`: one blow kills it).

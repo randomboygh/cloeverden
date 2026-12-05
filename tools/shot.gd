@@ -206,7 +206,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
 	if shot.has("stalk"):
 		main.hud.stick.value = Vector2.ZERO
-	if shot.has("chop_tree") or shot.has("strike_animal") or shot.has("pack") or shot.has("stalk"):
+	if shot.has("chop_tree") or shot.has("fell_chop") or shot.has("strike_animal") or shot.has("pack") or shot.has("stalk"):
 		Engine.time_scale = 1.0
 		main.render_toggles.set_hidden("chunks: grass", false)
 	main.creatures.set_process(true)

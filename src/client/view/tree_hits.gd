@@ -9,6 +9,10 @@ extends Node
 ## foot of its trunk (xyz) and how far its crown leans now in pixels (w); a card leans by
 ## its distance from the trunk and its height. The trunk itself stays put. Cheap: one
 ## array set on one material while a tree shakes, a pool of LEAF_EMITTERS small emitters.
+## A felled tree that hits the ground raises a puff of dust along its trunk (of snow where
+## snow lies), a few leaves flying up off its crown (`_land_dust`). Wood chips lie round the
+## trunk where the axe struck and round the stump when it falls (Tracks.chips), drawn in the
+## ground as the footprints are, darkening over two days.
 ## Held by Effects (`trees`).
 
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -20,6 +24,7 @@ const Storms := preload("res://src/shared/game/storms.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 
 const CELL := WorldData.CELL
 const PX := 1.0 / 16.0
@@ -82,6 +87,29 @@ const BOUNCE_TIME := 0.25
 const FADE_TIME := 0.4
 ## Where a tree drawn in 3D turns over when its stump is not known (world units over its foot).
 const FALL_CUT_3D := 0.5
+## The dust a fallen tree raises as it lands (`_land_dust`): specks a world unit of trunk (at
+## most DUST_MOST), their life (seconds), how high they go and how far beside a bare trunk, their colour
+## over the ground's and over snow. LANDING_LEAVES of a blow's leaves fly off its crown.
+const DUST_PER_UNIT := 40.0
+const DUST_MOST := 220
+const DUST_TIME := 2.0
+const DUST_RISE := Vector2(0.6, 1.6)
+const DUST_WIDE := 0.35
+const DUST := Color(0.9, 0.84, 0.72)
+const DUST_SNOW := Color(0.8, 0.86, 0.98)
+const DUST_EMITTERS := 2
+## Places along the fallen tree its dust comes from, on each side.
+const DUST_POINTS := 12
+## How much wider than it stood a crushed crown lies at the ground (tree_volume.gdshader CRUSH_SPREAD pushes its low clumps aside).
+const DUST_CRUSHED := 1.0
+const LANDING_LEAVES := 0.8
+## Wood chips (Tracks.chips) at a blow: how many, how far from the trunk's middle (world
+## units); round the stump of a felled tree: how many, how far, how wide the grass goes.
+const BLOW_CHIPS := 4
+const BLOW_CHIPS_REACH := 0.75
+const STUMP_CHIPS := 40
+const STUMP_CHIPS_REACH := 1.3
+const STUMP_BARE := 0.7
 
 var game
 var fx
@@ -92,11 +120,14 @@ var _shaking := []
 ## Whether the material was last left with a shake on it.
 var _set := false
 var _emitters: Array[CPUParticles3D] = []
-## [node, foot, way (x, z), seconds since, landed yet, column] of the trees falling.
+## [node, foot, way (x, z), seconds since, landed yet, column, cut, species, its length over
+## the cut, where its crown starts along it and the crown's radius (world units)] of the trees falling.
 var _falling := []
 ## Column -> where the last blow on its trunk was struck from (the way it falls, `fall`).
 var _struck := {}
 var _next := 0
+var _dusts: Array[CPUParticles3D] = []
+var _dust_next := 0
 
 
 func _init(g, effects) -> void:
@@ -120,6 +151,10 @@ func hit(at: Vector3, delay: float, from: Vector3) -> void:
 ## tree until rebuilt), its shadow with it.
 func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 	var species: int = game.world.tree_at(col) if game.get("world") != null else -1
+	# Chips round the stump of a tree felled by the axe, more on the side it was struck from.
+	if _struck.has(col) and fx.enabled and game.get("tracks") != null:
+		var from: Vector3 = _struck[col]
+		game.tracks.chips(foot, STUMP_CHIPS, STUMP_CHIPS_REACH, Vector2(from.x - foot.x, from.z - foot.z), STUMP_BARE)
 	if not TreeVolumes.takes(species) or i < 0 or i >= TreeVolumes.looks[species].size():
 		return
 	if _falling.size() >= FALLS:
@@ -160,7 +195,10 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 		shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
 		shade.custom_aabb = node.custom_aabb
 		node.add_child(shade)
-	_falling.append([node, foot, way.normalized(), 0.0, false, col, cut])
+	var reach: Vector3 = TreeVolumes.looks[species][i].reach * TreeVolumes.grown_at(col)
+	var length := maxf(reach.x + reach.y - cut, 1.0)
+	_falling.append([node, foot, way.normalized(), 0.0, false, col, cut, species, length,
+		clampf(reach.x - reach.y - cut, 0.0, length), reach.z])
 
 
 ## The column of the fallen trunk a storm laid beside the stump in `col`, downwind `way`
@@ -235,6 +273,7 @@ func _process_falls(delta: float) -> void:
 		elif _falling[i][3] >= FALL_TIME and not _falling[i][4]:
 			_falling[i][4] = true
 			_landed(_falling[i][5])
+			_land_dust(_falling[i])
 	for i in _falling.size():
 		var f: Array = _falling[i]
 		var at := fall_at(f[3])
@@ -312,14 +351,15 @@ func _land(cell: Vector3i, from: Vector3) -> void:
 	_shaking.append([foot, 1.0 if side >= 0.0 else -1.0, 0.0])
 	_set = true
 	_drop_leaves(col, int(tree[1]))
+	# Chips fly off the cut, toward the one who struck.
+	if fx.enabled and game.get("tracks") != null:
+		game.tracks.chips(foot, BLOW_CHIPS, BLOW_CHIPS_REACH, Vector2(from.x - foot.x, from.z - foot.z))
 
 
 ## A few leaves of tree `col` of `species` off its crown, by the season.
 func _drop_leaves(col: Vector2i, species: int) -> void:
-	if not fx.enabled or species < 0 or species >= Trees.SPECIES.size():
-		return
-	var looks: Dictionary = Trees.SPECIES[species]
-	if looks.dead:
+	var look := _leaf_look(col, species)
+	if look.is_empty():
 		return
 	var w = game.world
 	var leaves := 0
@@ -344,6 +384,28 @@ func _drop_leaves(col: Vector2i, species: int) -> void:
 	for k in range(low + 1, 63):
 		if leaves & (1 << k) != 0:
 			high = k
+	var p := _leaf_emitter(look, look.n)
+	# Off the lower half of the crown at its edge toward the camera, drifting out toward
+	# it, so they are seen falling, not hidden behind the leaves.
+	var toward := -PixelView.up
+	var mid := Vector3(col.x + (x0 + x1) * 0.5, low + (high + 1 - low) * 0.35, col.y + (z0 + z1) * 0.5) * CELL
+	var near := toward * (z1 - z0) * 0.5 * CELL
+	p.position = mid + Vector3(near.x, 0.0, near.y)
+	p.emission_box_extents = Vector3((x1 - x0) * 0.35, (high + 1 - low) * 0.2, 0.1) * CELL
+	p.direction = Vector3(toward.x, -0.5, toward.y)
+	p.restart()
+
+
+## How the leaves off tree `col` of `species` look now, by the season: {n: how many at a blow,
+## colours: the tree's own leaves' (its look's leaf steps, the middle three; else its tint,
+## Foliage) by the season as its crown (sky.foliage, tree_volume.gdshader), needles}; {} for
+## none.
+func _leaf_look(col: Vector2i, species: int) -> Dictionary:
+	if not fx.enabled or species < 0 or species >= Trees.SPECIES.size():
+		return {}
+	var looks: Dictionary = Trees.SPECIES[species]
+	if looks.dead:
+		return {}
 	var sky = game.sky
 	var needles: bool = looks.leaves == Trees.NEEDLES and looks.bare == 0.0
 	var amount: float = sky.leaf_amount
@@ -357,9 +419,7 @@ func _drop_leaves(col: Vector2i, species: int) -> void:
 		amount *= AUTUMN_MORE
 	var n := roundi(LEAVES_MOST * amount)
 	if n < 1:
-		return
-	# The colours of the tree's own leaves (its look's leaf steps, the middle three; else
-	# its tint, Foliage), by the season as its crown (sky.foliage, tree_volume.gdshader).
+		return {}
 	var f: Vector3 = sky.foliage
 	var colours := []
 	var pics: Dictionary = looks.get("pictures", {})
@@ -373,22 +433,123 @@ func _drop_leaves(col: Vector2i, species: int) -> void:
 	for i in colours.size():
 		var c: Color = colours[i]
 		colours[i] = Color(c.r * f.x, c.g * f.y, c.b * f.z)
+	return {"n": n, "colours": colours, "needles": needles or looks.leaves == Trees.NEEDLES}
+
+
+## A leaf emitter of the pool dressed as `look` (_leaf_look), `n` leaves, lit as the sky.
+func _leaf_emitter(look: Dictionary, n: int) -> CPUParticles3D:
 	var p := _emitter()
-	p.amount = n
-	p.color_initial_ramp = fx._ramp(colours)
+	p.amount = maxi(n, 1)
+	p.color_initial_ramp = fx._ramp(look.colours)
 	var mat := (p.mesh as QuadMesh).material as ShaderMaterial
-	mat.set_shader_parameter("row", 1 if needles or looks.leaves == Trees.NEEDLES else 0)
-	# Off the lower half of the crown at its edge toward the camera, drifting out toward
-	# it, so they are seen falling, not hidden behind the leaves.
+	mat.set_shader_parameter("row", 1 if look.needles else 0)
+	mat.set_shader_parameter("light", _light())
+	return p
+
+
+## How lit the specks are now: the sky's light or a flash of lightning, never black.
+func _light() -> float:
+	var sky = game.sky
+	return clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0)
+
+
+## The tree falling as `f` (_falling) hit the ground: a puff of dust along its trunk, low and
+## spreading out (snow where snow lies; none over water), and a few leaves off its crown,
+## thrown up and fluttering down.
+func _land_dust(f: Array) -> void:
+	if not fx.enabled or game.get("world") == null:
+		return
+	var w = game.world
+	var foot: Vector3 = f[1]
+	var way: Vector2 = f[2]
+	var length: float = f[8]
+	var crown: float = f[9]
+	var cut: float = f[6]
+	var mid: Vector2 = Vector2(foot.x, foot.z) + way * (cut + length * 0.5)
+	var cx := floori(mid.x / CELL)
+	var cz := floori(mid.y / CELL)
+	var top: int = w.surface_y(cx, cz)
+	if top < 0:
+		return
+	var ground: int = w.get_cell(cx, top - 1, cz)
+	var snowy: bool = maxf(game.tracks.snow if game.get("tracks") != null else 0.0, w.peak_snow(top, cx, cz)) > 0.5
+	# Earth's dust, a little of the ground's own colour in it (grass gives a green one, unseen on it).
+	var c: Color = DUST_SNOW if snowy else DUST.lerp(PixelTextures.tint(ground), 0.2).lightened(0.1)
+	var ground_y := float(top) * CELL
+	var p := _dust_emitter()
+	p.amount = clampi(roundi(length * DUST_PER_UNIT * (1.4 if snowy else 1.0)), 8, DUST_MOST)
+	p.color_ramp = fx._ramp([Color(c.r, c.g, c.b, 0.3), Color(c.r, c.g, c.b, 1.0), Color(c.r, c.g, c.b, 0.9),
+		Color(c.r, c.g, c.b, 0.0)])
+	var along := Vector3(way.x, 0.0, way.y)
+	# Out from under it at its edges, where it is seen: along both sides of the bare trunk, round
+	# the lying crown (its radius) and past its top.
+	var side := Vector3(-way.y, 0.0, way.x)
+	var radius: float = f[10]
 	var toward := -PixelView.up
-	var mid := Vector3(col.x + (x0 + x1) * 0.5, low + (high + 1 - low) * 0.35, col.y + (z0 + z1) * 0.5) * CELL
-	var near := toward * (z1 - z0) * 0.5 * CELL
-	p.position = mid + Vector3(near.x, 0.0, near.y)
-	p.emission_box_extents = Vector3((x1 - x0) * 0.35, (high + 1 - low) * 0.2, 0.1) * CELL
-	p.direction = Vector3(toward.x, -0.5, toward.y)
-	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0)
-	mat.set_shader_parameter("light", light)
+	var front := 1.0 if Vector2(side.x, side.z).dot(toward) >= 0.0 else -1.0
+	var base := Vector3(foot.x, ground_y + 0.08, foot.z) + along * cut
+	var points := PackedVector3Array()
+	for k in DUST_POINTS:
+		var t := length * (float(k) + 0.5) / DUST_POINTS
+		var wide := DUST_WIDE
+		if t > crown:
+			# The crown's spheroid lying, crushed wider on the ground (tree_volume.gdshader CRUSH_SPREAD):
+			# widest at its middle.
+			var u := (t - crown) / maxf(length - crown, 0.01) * 2.0 - 1.0
+			wide = maxf(DUST_WIDE, radius * DUST_CRUSHED * sqrt(maxf(0.0, 1.0 - u * u)) + 0.2)
+		# A band, not a line: from a little under the crown's edge out past it, each place its own.
+		for j in 3:
+			var out := wide * randf_range(0.7, 1.15)
+			var at := base + along * (t + randf_range(-0.5, 0.5) * length / DUST_POINTS)
+			points.append(at + side * out)
+			points.append(at - side * out)
+			# Twice as much on the side toward the camera, where it is not hidden by the crown.
+			points.append(at + side * out * front)
+	points.append(base + along * (length + DUST_WIDE))
+	p.transform = Transform3D.IDENTITY
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	p.emission_points = points
+	(p.mesh as QuadMesh).material.set_shader_parameter("light", _light())
 	p.restart()
+	# Leaves off the crown where it hits, thrown up, fluttering down.
+	var look := _leaf_look(f[5], f[7])
+	if look.is_empty():
+		return
+	var lp := _leaf_emitter(look, roundi(look.n * LANDING_LEAVES))
+	var crown_mid := (crown + length) * 0.5
+	var at: Vector2 = Vector2(foot.x, foot.z) + way * (cut + crown_mid)
+	lp.position = Vector3(at.x, ground_y + 0.3, at.y)
+	var half := maxf((length - crown) * 0.5, 0.3)
+	lp.emission_box_extents = Vector3(absf(along.x) * half + 0.3, 0.2, absf(along.z) * half + 0.3)
+	lp.direction = Vector3(0.0, 1.0, 0.0)
+	lp.restart()
+
+
+func _dust_emitter() -> CPUParticles3D:
+	if _dusts.size() < DUST_EMITTERS:
+		var e: CPUParticles3D = fx._emitter(DUST_MOST, DUST_TIME, Vector2(2.0 * PX, 2.0 * PX), 1.0)
+		fx.remove_child(e)
+		add_child(e)
+		e.one_shot = true
+		e.explosiveness = 0.9
+		e.randomness = 0.5
+		e.lifetime_randomness = 0.4
+		e.direction = Vector3.UP
+		e.spread = 55.0
+		e.initial_velocity_min = DUST_RISE.x
+		e.initial_velocity_max = DUST_RISE.y
+		# It rises over the lying crown, hangs and spreads, and settles slowly.
+		e.gravity = Vector3(0.0, -0.1, 0.0)
+		e.damping_min = 2.0
+		e.damping_max = 3.0
+		e.scale_amount_min = 1.0
+		e.scale_amount_max = 3.0
+		e.scale_amount_curve = fx._curve([0.6, 1.0])
+		(e.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
+		_dusts.append(e)
+	var p := _dusts[_dust_next]
+	_dust_next = (_dust_next + 1) % DUST_EMITTERS
+	return p
 
 
 func _emitter() -> CPUParticles3D:
