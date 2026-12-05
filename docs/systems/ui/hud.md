@@ -166,7 +166,9 @@ the thing itself; a recipe with a skill `level` shows a chip «Skill ★N», red
 the level is short (`Knowledge.locked`, such recipes listed dark like those one thing short); a tool's card says
 which skill it trains; then the things made at it and of it, each a row to its own card; a recipe asked for, the
 craft tab's «?», opens its product's card; its head's picture stands in a slot's frame of 2×2 bag slots, `HEAD`,
-scaled by whole steps). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
+scaled by whole steps; a tree's and a bush's card shows the plant itself, `book.png` of its bundle named by the
+record's `book` (shot in the game at its own camera by `tools/art/trees/book_pictures.py`), a herb's the frame the
+game draws it with, cut from the plants' texture, `plant_drawn`). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
 «Back» and Escape return to the screen before — the tab and card shown and their scrolls (`_history`, kept by
 `_go_tab`/`_go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
 (`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
