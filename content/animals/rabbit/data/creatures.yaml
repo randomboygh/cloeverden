@@ -34,6 +34,7 @@
   biomes: [biomes:meadow, biomes:forest]
   alarm: rabbit
   health: 4
+  coat: fur
   carcass: small_carcass
   tame_food: [plants:carrot, plants:turnip]
   tame_feeds: 3

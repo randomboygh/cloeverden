@@ -31,5 +31,6 @@
   calls: bear
   alarm: bear
   health: 50
+  coat: fur
   carcass: carcass
   bite: 18

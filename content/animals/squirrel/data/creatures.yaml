@@ -27,4 +27,5 @@
   calls: squirrel
   alarm: squirrel
   health: 3
+  coat: fur
   carcass: small_carcass

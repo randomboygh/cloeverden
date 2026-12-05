@@ -122,6 +122,13 @@ const BLOW_HEIGHT := 0.3
 const STRIKE_REACH := 1.4
 ## Blows waiting to land at once, at most.
 const BLOWS_MOST := 16
+## Tufts of fur and feathers (coat_colors): the share of a picture's darkest pixels left
+## out, and where along the rest, darkest to lightest, its colours are picked (repeats
+## make a colour commoner). They come off at BLOW_HEIGHT over its feet or the middle of a
+## small one's body (COAT_MIDDLE of its height), whichever is lower.
+const COAT_OUTLINE := 0.4
+const COAT_PICKS := [0.15, 0.35, 0.5, 0.65, 0.8, 0.95]
+const COAT_MIDDLE := 0.5
 
 
 ## How an animal is drawn now: its view, which way it goes, how far it has walked (for
@@ -148,6 +155,10 @@ class Kind:
 	var death := 0
 	## Whether its idle frames are one animation.
 	var idle_anim := false
+	## What comes off it struck (the species' `coat`: "none", "fur", "feathers") and the
+	## colours of its own picture they take (coat_colors).
+	var coat := "none"
+	var coat_colors := PackedColorArray()
 	## A fish: its own picture only casts the shadow on the bed, it is drawn over it after
 	## the water (overs).
 	var fish := false
@@ -260,6 +271,8 @@ var world
 var tracks
 ## The performance statistics (PerfPanel), told how long the animals take a frame.
 var perf
+## The particle effects (Effects): tufts of fur or feathers off an animal struck.
+var effects
 ## kind -> its Kind: the picture, frames and materials of each species.
 var looks := {}
 var _sprites := {}
@@ -343,7 +356,11 @@ func _build_looks() -> void:
 		k.tints = spec.tints if not spec.tints.is_empty() else [Color.WHITE]
 		k.fish = Wildlife.dives(spec)
 		k.mesh = PixelView.sprite_mesh(k.tex.get_width() / k.frames, k.tex.get_height() / k.views)
-		k.body = body_size(k.tex, k.frames, k.views)
+		var img := image_of(k.tex)
+		k.body = body_size(k.tex, k.frames, k.views, img)
+		k.coat = spec.get("coat", "none")
+		if k.coat != "none" and img != null:
+			k.coat_colors = coat_colors(img, k.frames, k.views)
 		k.walk = walk_frames(spec)
 		var after := k.frames - 1 - k.walk
 		k.hop = mini(spec.get("hop", 0), after)
@@ -569,12 +586,12 @@ func _show(a, sprite: MeshInstance3D, shown: int) -> void:
 ## How wide and how tall the body drawn in the first frame of picture `tex` (of
 ## `frames` frames side by side) is, in world units: its opaque pixels. An animal's
 ## drawn shadows are as big (see FireShadows._cast_all), so a new one needs no size.
-static func body_size(tex: Texture2D, frames: int, views := 1) -> Vector2:
-	var img := tex.get_image()
+## `img`: the picture as image_of gives it, if already read.
+static func body_size(tex: Texture2D, frames: int, views := 1, img: Image = null) -> Vector2:
+	if img == null:
+		img = image_of(tex)
 	if img == null:
 		return Vector2(tex.get_width() / frames, tex.get_height() / views) / PixelView.PIXELS_PER_UNIT
-	if img.is_compressed():
-		img.decompress()
 	var w := img.get_width() / frames
 	var h := img.get_height() / views
 	var lo := Vector2i(w, h)
@@ -587,6 +604,40 @@ static func body_size(tex: Texture2D, frames: int, views := 1) -> Vector2:
 	if hi.x < 0:
 		return Vector2.ZERO
 	return Vector2(hi - lo + Vector2i.ONE) / PixelView.PIXELS_PER_UNIT
+
+
+## Texture `tex` as an image to read pixels of, decompressed; null if it has none.
+static func image_of(tex: Texture2D) -> Image:
+	var img := tex.get_image() if tex != null else null
+	if img != null and img.is_compressed():
+		img.decompress()
+	return img
+
+
+## The colours tufts off a species struck take (Effects.tufts): those of its standing
+## side view (the first frame of the first row of picture `img`, `frames` frames by
+## `views` rows) but the darkest COAT_OUTLINE of its pixels (the outline, the eye), picked
+## at COAT_PICKS of the way from the darkest left to the lightest, most common first.
+static func coat_colors(img: Image, frames: int, views := 1) -> PackedColorArray:
+	var w := img.get_width() / frames
+	var h := img.get_height() / views
+	var seen := []
+	for y in h:
+		for x in w:
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				seen.append(Color(c.r, c.g, c.b))
+	var out := PackedColorArray()
+	if seen.is_empty():
+		return out
+	seen.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() < b.get_luminance())
+	var first := int(seen.size() * COAT_OUTLINE)
+	var left := seen.size() - first
+	for at: float in COAT_PICKS:
+		var c: Color = seen[mini(first + int(at * left), seen.size() - 1)]
+		if not out.has(c):
+			out.append(c)
+	return out
 
 
 ## The picture of species `spec` (a record of AiRules.SPECIES); after a hot reload read
@@ -655,11 +706,30 @@ func flinch(a, delay: float, from: Vector3) -> void:
 ## The animal with `id`, gone from the copy before the reply naming one's own blow came
 ## (Controls._did: the blow killed it), is struck in `delay` seconds: its body, still
 ## waiting to fall, falls as the blow lands.
-func felled(id: int, delay: float) -> void:
+## Its tufts come off as the blow lands too (Effects.tufts), struck from `from`.
+func felled(id: int, delay: float, from := Vector3.INF) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	for b in _dying:
 		if b.beast == id and now < b.dies_at and b.dies_at != INF:
 			b.dies_at = now + maxf(delay, 0.0)
+			if from.is_finite():
+				_coat_off(b.kind, b.at, from, maxf(delay, 0.0))
+
+
+## Tufts of fur or feathers come off animal `a` (of the copy) struck from `from`, in
+## `delay` seconds (Effects.tufts).
+func _tufts(a, from: Vector3, delay: float) -> void:
+	_coat_off(a.kind, a.pos + Vector3(0.0, a.lift, 0.0), from, delay)
+
+
+func _coat_off(kind, feet: Vector3, from: Vector3, delay: float) -> void:
+	if effects == null or not looks.has(kind):
+		return
+	var k: Kind = looks[kind]
+	if k.coat == "none" or k.coat_colors.is_empty():
+		return
+	var up := minf(BLOW_HEIGHT, k.body.y * COAT_MIDDLE)
+	effects.tufts(feet + Vector3(0.0, up, 0.0), k.coat == "feathers", k.coat_colors, from, delay)
 
 
 ## A blow aimed at world point `at` by one standing at `from` lands in `delay` seconds
@@ -699,6 +769,7 @@ func _flinch_step(delta: float) -> void:
 			continue
 		_blows.remove_at(i)
 		var look: Look = b[1]
+		_tufts(look.animal, b[2], 0.0)
 		if not _looks.has(look.animal):
 			# Gone by then (the blow that killed it).
 			continue

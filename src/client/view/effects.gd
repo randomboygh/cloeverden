@@ -31,10 +31,9 @@ var nature
 var trees
 ## A bush swaying and shedding a leaf, drops or snow as someone walks through it (BushBrush).
 var bushes
-## The light and the rain's lean last given to the weather's particles' materials: set
-## again only when they change (a material set is sent to the renderer, every frame
+## The rain's lean last given to the weather's particles' materials (with _light_given):
+## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
-var _light_given := -1.0
 var _lean_given := Vector2.INF
 
 
@@ -267,6 +266,8 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		if b[0] <= 0.0:
 			_burst_now(b[1], b[2])
 			_burst_wait.remove_at(i)
+	if not _tuft_wait.is_empty():
+		_tufts_step(delta)
 	pollen.position = Vector3(view.x, ground + 1.5, view.y + ground + 1.5)
 	var outside := enabled and not indoor
 	var season: int = clock.season

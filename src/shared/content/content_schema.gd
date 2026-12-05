@@ -382,6 +382,9 @@ const SCHEMAS := {
 		"winter": {"type": "bool", "default": true},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
 		"tints": {"type": "list", "of": "color", "default": []},
+		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
+		# nothing (a fish, a frog); coloured as its own picture.
+		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
 		"flock": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [1, 1]},
 		"roost": {"type": "enum", "values": ["ground", "trees"], "default": "ground"},
 		"likes": {"type": "list", "of": "ref:plants", "soft": true, "default": [], "rel": "feeds_on"},

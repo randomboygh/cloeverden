@@ -1068,7 +1068,7 @@ func _did(done: Variant) -> bool:
 			game.creatures.flinch(a, lands, game.player.position)
 		else:
 			# Gone already: the blow killed it, and its body falls as the blow lands.
-			game.creatures.felled(int(done.animal), lands)
+			game.creatures.felled(int(done.animal), lands, game.player.position)
 	if done.has("work"):
 		game.player.work(done.work, done.time, done.at)
 		game.sound.work(done, game.player.work_kind, STRIKE)

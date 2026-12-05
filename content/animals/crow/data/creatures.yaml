@@ -31,4 +31,5 @@
   calls: crow
   alarm: crow
   health: 3
+  coat: feathers
   carcass: small_carcass

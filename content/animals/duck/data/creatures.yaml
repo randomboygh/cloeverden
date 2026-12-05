@@ -34,4 +34,5 @@
   calls: duck
   alarm: duck
   health: 3
+  coat: feathers
   carcass: small_carcass

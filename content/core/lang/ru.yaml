@@ -1052,6 +1052,8 @@
 "[field.creatures.winter.about]": "Встречается зимой"
 "[field.creatures.flight]": "Полёт"
 "[field.creatures.flight.about]": "Высота полёта"
+"[field.creatures.coat]": "Покров"
+"[field.creatures.coat.about]": "Что летит с него при ударе: шерсть, перья или ничего"
 "[field.creatures.tints]": "Окраски"
 "[field.creatures.tints.about]": "Цвета вариантов"
 "[field.creatures.flock]": "Стая"
