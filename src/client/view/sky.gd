@@ -341,8 +341,8 @@ func _update_light(delta: float) -> void:
 		sun.light_color = Color(0.6, 0.7, 1.0)
 		sun.light_energy = 0.35 * rise * minf(moonlight, 1.0)
 	var night := 1.0 - daylight
-	# A moonless night is black but for what fires and the torch light.
-	var night_ambient := Color(0.14, 0.15, 0.22).lerp(Color(0.16, 0.2, 0.36), minf(moonlight, 1.0))
+	# A moonless night is dark blue (the user's ask 2026-12-05), lit only by fires and the torch.
+	var night_ambient := Color(0.11, 0.15, 0.34).lerp(Color(0.16, 0.2, 0.36), minf(moonlight, 1.0))
 	var night_energy := lerpf(0.85, 0.9, minf(moonlight, 1.0))
 	env.ambient_light_color = Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night)
 	env.ambient_light_energy = lerpf(0.45, night_energy, night) + flash * 1.5
@@ -354,7 +354,7 @@ func _update_light(delta: float) -> void:
 	# The decoy draws its empty pass while the sun casts (see _decoy).
 	if _decoy != null and _decoy.shadow_enabled != sun.shadow_enabled:
 		_decoy.shadow_enabled = sun.shadow_enabled
-	env.background_color = Color(0.2, 0.32, 0.38).lerp(Color(0.04, 0.06, 0.12).lerp(Color(0.01, 0.012, 0.02), 1.0 - minf(moonlight, 1.0)), night)
+	env.background_color = Color(0.2, 0.32, 0.38).lerp(Color(0.04, 0.06, 0.12).lerp(Color(0.015, 0.025, 0.08), 1.0 - minf(moonlight, 1.0)), night)
 	sun_light = daylight * (1.0 - 0.35 * overcast)
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
 	_global("snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
@@ -553,7 +553,7 @@ func _update_fog(golden: float, delta: float) -> void:
 
 
 ## The colour grade sets the mood: warm at sunrise and sunset, blue and muted under
-## the moon, near black and colourless without it, grey in rain, cool in winter. Fog,
+## the moon, dark blue without it, grey in rain, cool in winter. Fog,
 ## blizzards and sand storms lay a drifting haze over the picture.
 func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	var clock = game.clock
@@ -562,7 +562,7 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	var sand: float = clock.sand
 	var winter: bool = clock.season == Clock.WINTER
 	var tint := Vector3(1.02, 1.0, 0.97).lerp(Vector3(1.08, 0.97, 0.88), golden).lerp(Vector3(0.82, 0.92, 1.15), night)
-	var saturation := lerpf(lerpf(0.92, 1.05, golden), lerpf(0.45, 0.6, moonlight), night)
+	var saturation := lerpf(lerpf(0.92, 1.05, golden), lerpf(0.65, 0.6, moonlight), night)
 	var exposure := lerpf(1.0, lerpf(1.0, 1.15, moonlight), night)
 	var contrast := 1.06
 	var wet_k := clampf(rain + snowing * 0.6 + clock.hail, 0.0, 1.0)
@@ -590,7 +590,7 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	grade_mat.set_shader_parameter("keep_highlights", lerpf(0.0, 0.8, night))
 	# The four-colour screen effects (Crt.RETRO_*) see the night lifted, or it is all black.
 	grade_mat.set_shader_parameter("retro_lift", lerpf(0.45, 1.0, clampf(sky_light / 0.6, 0.0, 1.0)))
-	var deep := Color(0.02, 0.03, 0.09).lerp(Color(0.006, 0.01, 0.022), 1.0 - moonlight)
+	var deep := Color(0.02, 0.03, 0.09).lerp(Color(0.02, 0.035, 0.11), 1.0 - moonlight)
 	grade_mat.set_shader_parameter("shadow_tint", Color(0.0, 0.01, 0.04).lerp(deep, night))
 	grade_mat.set_shader_parameter("haze_color", Color(haze_col.x, haze_col.y, haze_col.z))
 	grade_mat.set_shader_parameter("haze_amount", haze_amount)
