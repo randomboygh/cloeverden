@@ -45,6 +45,8 @@ uniform vec3 swamp_shallow SRGB = vec3(0.37, 0.43, 0.25);
 uniform vec3 swamp_deep SRGB = vec3(0.2, 0.26, 0.16);
 uniform vec3 bog_color SRGB = vec3(0.33, 0.31, 0.19);
 uniform vec3 swamp_foam SRGB = vec3(0.62, 0.65, 0.5);
+// How bright the foam is without clear sun (overcast, rain, dusk, night), of its colour in it.
+const float FOAM_DULL = 0.72;
 // 0 by day, up to 1 on the rare warm nights it glows (sky.gd glowing_night): how much the
 // surf and a swimmer's wake glow blue where the plankton is (bays of it, by a slow noise).
 global uniform float sea_glow;
@@ -570,7 +572,13 @@ void fragment() {
 		col = mix(col, m, min(murk * 2.0, 1.0));
 		alpha = mix(alpha, mix(0.75, 1.0, depth) + 0.2 * clamp(murk * 2.0 - 1.0, 0.0, 1.0), min(murk * 2.0, 1.0));
 	}
-	vec3 foam_c = mix(foam_color, swamp_foam, min(murk * 2.0, 1.0));
+	// Foam is near white: in clear sun it shows as white as it can, and under clouds, in
+	// rain, at dusk and at night it kept that lead over the ground round it, the shore's
+	// line staying bright while all else went dim (the user 2026-12-05). It dulls as the
+	// clear sun goes (snow_sun), as wet ground darkens in the rain.
+	float foam_k = mix(FOAM_DULL, 1.0, snow_sun);
+	vec3 foam_w = foam_color * foam_k;
+	vec3 foam_c = mix(foam_w, swamp_foam * foam_k, min(murk * 2.0, 1.0));
 	// How much of the surf is on this texel, for the plankton's glow.
 	float surf = 0.0;
 	// The sun's path and the lights glittering on the surface: light of their own.
@@ -621,7 +629,7 @@ void fragment() {
 		if (edge >= 0.0) {
 			// The sheet: the shallows' colour at the waterline, thinning to clear water.
 			float on = clamp(far / max(front, 0.1), 0.0, 1.0);
-			col = mix(shallow, mix(shallow, foam_color, 0.2), on) * tint;
+			col = mix(shallow, mix(shallow, foam_w, 0.2), on) * tint;
 			alpha = mix(0.45, 0.25, on);
 			// The waves coming in over the band of the sand the sea always covers.
 			surf_crests(tex, far, TIME, bayer, foam_c, col, alpha, surf);
@@ -684,13 +692,13 @@ void fragment() {
 		float n = texture(cloud_noise, vec2(q.x / 20.0 + data.y * 0.37, q.y / 20.0 - TIME * 0.18)).r;
 		float mist = (1.0 - up) * side * smoothstep(0.3, 0.75, n);
 		if (drop && up < 0.85) {
-			col = foam_color;
+			col = foam_w;
 			alpha = 0.9;
 		} else if (q.y < 3.0 && hash12(q + data.y + floor(TIME * 7.0) * 5.0) < side * (0.9 - q.y / 3.0)) {
-			col = foam_color;
+			col = foam_w;
 			alpha = 0.85;
 		} else if (bayer_s < mist * 0.45) {
-			col = mix(foam_color, shallow, 0.15);
+			col = mix(foam_w, shallow, 0.15);
 			alpha = 0.3;
 		} else {
 			discard;
@@ -709,18 +717,18 @@ void fragment() {
 		col = mix(shallow, deep, 0.15) * tint;
 		alpha = 0.5;
 		if (run > 0.93) {
-			col = mix(col, foam_color, 0.5);
+			col = mix(col, foam_w, 0.5);
 			alpha = 0.75;
 		} else if (run > 0.7) {
 			col = col * 1.2 + 0.04;
 			alpha = 0.6;
 		}
 		if (below_lip < 1.5 / CELL_TEXELS) {
-			col = mix(col, foam_color, 0.6);
+			col = mix(col, foam_w, 0.6);
 			alpha = 0.8;
 		}
 		if (above_foot < 0.2 + 0.15 * hash12(vec2(tx, floor(TIME * 6.0)))) {
-			col = foam_color;
+			col = foam_w;
 			alpha = 0.92;
 		}
 	} else if (falls > 0.5) {
@@ -742,14 +750,14 @@ void fragment() {
 		if (f > 0.32) {
 			// Bubbles in it: a few texels a shade darker, and the water showing through
 			// where it is thinnest.
-			col = foam_color * (boil < 0.25 ? 0.86 : 1.0);
+			col = foam_w * (boil < 0.25 ? 0.86 : 1.0);
 			alpha = 0.95;
 			if (f < 0.5 && boil > 0.8) {
 				col = mix(col, shallow, 0.4);
 				alpha = 0.7;
 			}
 		} else if (f > 0.12 && boil > 0.72) {
-			col = mix(col, foam_color, 0.75);
+			col = mix(col, foam_w, 0.75);
 			alpha = 0.8;
 		} else {
 			discard;
