@@ -79,7 +79,11 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   first combination was one frame of 24 s in a phone's browser (2026-12-04) with the loading strip standing.
   The frames over `SLOW_MS` are logged with their kinds and what WebGL built (GlWatch's `totals`), and
   `ShaderWarmup.summary` («Analytics» → «System», after «Loading») and the kept start line tell the warm-up's
-  time and programs; behind the menu the world is not drawn, so nothing is left for the
+  time and programs. Godot's Compatibility renderer builds, at a shader's first draw, its four variants with
+  the default specialization (`USE_RADIANCE_MAP`, the sky's), which the game never draws with (no Sky): in the
+  browser `tools/web_patch.py` gives those programs a stub (112 of 184, half the warm-up's WebGL time,
+  2026-12-05); a Sky in an environment would need it off (a stub drawn is a SHADER ERROR); behind the menu the
+  world is not drawn, so nothing is left for the
   first frames of the game. In the game (`update`, `main.shaders`) only what the settings asked for (the sun's
   shadow, fire shadows), one kind at a time once per `PACE`. A new kind of fire or a material that appears
   later is added there (the HUD is hidden by the menu at that time, so the interface's elements are on the

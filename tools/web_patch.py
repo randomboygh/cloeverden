@@ -68,6 +68,16 @@ passes; the game's own sync when the page is hidden does not wait.
 It fails when the files are not the ones it knows, so an engine upgrade is noticed.
 
     python3 tools/web_patch.py [build/web]
+
+Godot's Compatibility renderer builds, the first time a shader is drawn, its four variants
+(drawn, drawn many, depth, depth many) with the default specialization, whose defines carry
+USE_RADIANCE_MAP, and then the specialization it really draws with. The radiance map is the
+sky's, and the game has no Sky (an environment of a plain colour, sky.gd), so those programs
+are never drawn: 112 of the 189 a world built in a browser (2026-12-04), at some 130 ms each
+in a phone's browser (Adreno 840). The page gives them a stub of a few lines instead of the
+engine's source; a draw call made with a stub program is told as a SHADER ERROR on the console
+(the smoke test fails on it) and counted in `window.survivium_stubs` (GlWatch). (The engine
+binds one of them twice before the menu without drawing with it.) `?nostub` in the address turns it off.
 """
 
 import sys
@@ -257,6 +267,37 @@ IDB_SYNC_DIRTY = (
     "else if(populate&&dirty){mount.survivium_dirty=new Set()}callback(err)})})})},")
 
 
+# The page's stub for the programs no draw uses (see above), before the engine's script.
+HEAD = "\t</head>"
+STUBS = """<script>(function(){'use strict';
+// Written by tools/web_patch.py: Godot's default-specialization programs, which need the sky's
+// radiance map the game never has, get a stub instead of the engine's source.
+if(typeof WebGL2RenderingContext==='undefined'||location.search.indexOf('nostub')>=0){return;}
+var st=window.survivium_stubs={programs:0,drawn:0};
+var p=WebGL2RenderingContext.prototype;
+var VS='#version 300 es\\nvoid main(){gl_Position=vec4(0.0);}';
+var FS='#version 300 es\\nprecision mediump float;\\nout vec4 c;\\nvoid main(){c=vec4(0.0);}';
+var source=p.shaderSource,attach=p.attachShader,use=p.useProgram,cur=null;
+p.shaderSource=function(sh,src){
+if(typeof src==='string'&&src.indexOf('\\n#define USE_RADIANCE_MAP\\n')>=0&&src.indexOf('SceneData')>=0){
+sh.svStub=true;
+return source.call(this,sh,this.getShaderParameter(sh,this.SHADER_TYPE)===this.VERTEX_SHADER?VS:FS);}
+return source.call(this,sh,src);};
+p.attachShader=function(prog,sh){
+if(sh&&sh.svStub&&prog&&!prog.svStub){prog.svStub=true;st.programs++;}
+return attach.call(this,prog,sh);};
+p.useProgram=function(prog){cur=prog;return use.call(this,prog);};
+function drawn(){st.drawn++;
+if(st.drawn===1){console.error('SHADER ERROR: a stub program (tools/web_patch.py STUBS) is drawn: the game draws with a sky radiance map now');}}
+var de=p.drawElements,da=p.drawArrays,dei=p.drawElementsInstanced,dai=p.drawArraysInstanced,dre=p.drawRangeElements;
+p.drawElements=function(a,b,c,d){if(cur&&cur.svStub){drawn();}return de.call(this,a,b,c,d);};
+p.drawArrays=function(a,b,c){if(cur&&cur.svStub){drawn();}return da.call(this,a,b,c);};
+p.drawElementsInstanced=function(a,b,c,d,e){if(cur&&cur.svStub){drawn();}return dei.call(this,a,b,c,d,e);};
+p.drawArraysInstanced=function(a,b,c,d){if(cur&&cur.svStub){drawn();}return dai.call(this,a,b,c,d);};
+p.drawRangeElements=function(a,b,c,d,e,f){if(cur&&cur.svStub){drawn();}return dre.call(this,a,b,c,d,e,f);};
+})();</script>
+"""
+
 def patch(path: Path, old: str, new: str, what: str, count: int = 1) -> None:
     text = path.read_text()
     if new in text:
@@ -285,6 +326,7 @@ def main() -> None:
     patch(out / "index.js", FS, FS_SYNC, "the page can write the files to the browser's store at once")
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")
+    patch(out / "index.html", HEAD, STUBS + HEAD, "the programs the sky's radiance map needs get a stub")
     patch(out / "index.js", SYNC, SYNC_LATER, "the files go to the browser's store %d ms after the first written" % SYNC_WAIT)
 
 
