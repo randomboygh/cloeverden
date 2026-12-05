@@ -34,6 +34,10 @@ var _anchored := []
 ## The effects setting: off stops the weather and the ambient particles.
 var enabled := true
 var rng := RandomNumberGenerator.new()
+## The open sky's light last given to the weather's particles' materials (Effects.update;
+## -1 before the first): set again only when it changes (WA-032); the tufts off a beast
+## struck take it too.
+var _light_given := -1.0
 
 
 ## How much the fog on the ground veils a fire's flames and sparks (particle.gdshader

@@ -1052,6 +1052,8 @@
 "[field.creatures.winter.about]": "About in winter"
 "[field.creatures.flight]": "Flight"
 "[field.creatures.flight.about]": "Height a flyer keeps"
+"[field.creatures.coat]": "Coat"
+"[field.creatures.coat.about]": "What comes off it when struck: fur, feathers or none"
 "[field.creatures.tints]": "Tints"
 "[field.creatures.tints.about]": "Colours of its kind's variants"
 "[field.creatures.flock]": "Flock"

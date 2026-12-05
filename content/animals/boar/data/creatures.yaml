@@ -32,5 +32,6 @@
   calls: boar
   alarm: boar
   health: 32
+  coat: fur
   carcass: carcass
   bite: 10

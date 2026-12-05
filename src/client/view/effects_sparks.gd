@@ -1,12 +1,51 @@
 extends "res://src/client/view/effects_fires.gd"
 ## Effects, part 4 (see effects.gd): the effects of a moment: bits off worked material,
-## a puffball's spores, dust round a thing set down, the glow over a death's sack and
+## tufts of fur and feathers off a beast struck, a puffball's spores, dust round a thing set down, the glow over a death's sack and
 ## the stars of a skill's new level.
 
 ## Bits flying off worked material (see burst): emitters used in turn and bits in each;
 ## their colour is the material's tint (PixelTextures.tint).
 const BURSTS := 4
 const BURST_BITS := 8
+## Tufts of fur and feathers off a beast struck (see tufts, the user's pick 31 of the new
+## effects, 2026-12-05: no blood): emitters used in turn; how many come off a blow of
+## each coat, how long they fly and how fast they fall (world units a second squared;
+## the air holds feathers up, they flutter down slowly, curving their own ways by
+## TUFT_CURVE), FUR_PUSH / FEATHER_PUSH the speeds they fly off at.
+const TUFTS := 3
+const FUR_BITS := 5
+const FEATHER_BITS := 4
+const FUR_TIME := 1.8
+const FEATHER_TIME := 3.0
+const FUR_FALL := 2.2
+const FEATHER_FALL := 0.7
+const FUR_PUSH := Vector2(0.8, 1.8)
+const FEATHER_PUSH := Vector2(0.8, 1.6)
+const TUFT_CURVE := 0.9
+## A tuft is drawn TUFT_PX pixels across in the beast's own colours (Creatures.coat_colors,
+## a colour each), turning as it flies: a frame of TUFT_SHAPES each (row 0 fur, row 1 a
+## feather; `#` its body, `v` its shaded side, `o` its light edge or a feather's quill),
+## TUFT_FLIPS frames over its flight.
+const TUFT_PX := 5
+const TUFT_FLIPS := Vector2(4.0, 8.0)
+const TUFT_SHAPES := [
+	[
+		[".....", ".o#..", ".##v.", "..v..", "....."],
+		[".....", "..o..", ".#o#.", "..vv.", "....."],
+		[".....", ".....", ".o##.", ".#vv.", "....."],
+		[".....", "..#..", ".o#v.", ".v...", "....."],
+	],
+	[
+		[".....", "...o#", "..o#v", ".o#v.", "o...."],
+		[".....", ".....", "#ooo.", ".vvvo", "....."],
+		["...o.", "..o#.", ".o#v.", ".ov..", "....."],
+		["....o", "..#o.", ".#o..", "o#v..", "....."],
+	],
+]
+const TUFT_TONES := {"#": 0.85, "v": 0.62, "o": 1.0}
+## The least light tufts are drawn in at night (unshaded, they dim with the sky; the beast
+## they come off is mostly struck by torchlight).
+const TUFT_DARK := 0.4
 ## Stars of a skill's new level (see level_sparks).
 const LEVEL_STARS := 14
 ## Specks of dust a thing set down raises per cell it stands on (dust).
@@ -19,6 +58,12 @@ var _burst_next := 0
 var _burst_wait := []
 ## The spores of a puffball picked (puff), made on first use.
 var _puff: CPUParticles3D
+## Tufts off a beast struck (see tufts): the emitters, used in turn, and the tufts waiting
+## for the blow, [seconds left, where, feathers, colours, from] each.
+var _tufts: Array[CPUParticles3D] = []
+var _tuft_next := 0
+var _tuft_wait := []
+static var _tuft_picture: ImageTexture
 
 
 ## A few bits of material `m` (Mat) flying off world point `at` in `delay` seconds, when
@@ -52,6 +97,101 @@ func _burst_now(at: Vector3, m: int) -> void:
 	p.color_ramp = _ramp([c.lightened(0.15), c, c.darkened(0.25)])
 	p.position = at
 	p.restart()
+
+
+## Tufts of fur (or, `feathers`, feathers) coming off a beast's body at world point `at`
+## in `delay` seconds, as the blow meets it, struck by one standing at `from`: they fly off
+## away from the blow and drift down, each one of `colors` (its own picture's, see
+## Creatures.coat_colors). No blood: a meditative game (the user's pick, 2026-12-05).
+func tufts(at: Vector3, feathers: bool, colors: PackedColorArray, from: Vector3, delay := 0.0) -> void:
+	if not enabled or colors.is_empty():
+		return
+	if delay <= 0.0:
+		_tufts_now(at, feathers, colors, from)
+	else:
+		_tuft_wait.append([delay, at, feathers, colors, from])
+
+
+## The tufts waiting for their blow, `delta` seconds on (Effects.update).
+func _tufts_step(delta: float) -> void:
+	for i in range(_tuft_wait.size() - 1, -1, -1):
+		var t: Array = _tuft_wait[i]
+		t[0] -= delta
+		if t[0] <= 0.0:
+			_tuft_wait.remove_at(i)
+			_tufts_now(t[1], t[2], t[3], t[4])
+
+
+func _tufts_now(at: Vector3, feathers: bool, colors: PackedColorArray, from: Vector3) -> void:
+	if _tufts.size() < TUFTS:
+		var e := _emitter(maxi(FUR_BITS, FEATHER_BITS), FEATHER_TIME, Vector2(TUFT_PX * PX, TUFT_PX * PX), 1.0)
+		e.one_shot = true
+		e.explosiveness = 0.9
+		e.randomness = 0.4
+		e.lifetime_randomness = 0.3
+		e.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		e.emission_sphere_radius = 0.12
+		e.spread = 65.0
+		e.anim_offset_min = 0.0
+		e.anim_offset_max = 1.0
+		e.tangential_accel_min = -TUFT_CURVE
+		e.tangential_accel_max = TUFT_CURVE
+		# Each tuft a colour of the beast's own, not blended (color_initial_ramp).
+		e.color_initial_ramp = Gradient.new()
+		e.color_initial_ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+		# Whole while they fly, fading out at the end.
+		e.color_ramp = _ramp([Color.WHITE, Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+		var mat := (e.mesh as QuadMesh).material as ShaderMaterial
+		mat.set_shader_parameter("sky_only", 0.0)
+		mat.set_shader_parameter("shape", _tuft_shapes())
+		mat.set_shader_parameter("frames", TUFT_SHAPES[0].size())
+		mat.set_shader_parameter("rows", TUFT_SHAPES.size())
+		_tufts.append(e)
+	var p := _tufts[_tuft_next]
+	_tuft_next = (_tuft_next + 1) % TUFTS
+	p.amount = FEATHER_BITS if feathers else FUR_BITS
+	p.lifetime = FEATHER_TIME if feathers else FUR_TIME
+	p.gravity = Vector3(0.0, -(FEATHER_FALL if feathers else FUR_FALL), 0.0)
+	p.damping_min = 1.2 if feathers else 0.4
+	p.damping_max = 2.0 if feathers else 0.9
+	var push := FEATHER_PUSH if feathers else FUR_PUSH
+	p.initial_velocity_min = push.x
+	p.initial_velocity_max = push.y
+	# Off the far side of the body from the blow, and up.
+	var away := Vector2(at.x - from.x, at.z - from.z).normalized()
+	p.direction = Vector3(away.x * 0.8, 1.0, away.y * 0.8)
+	var g := p.color_initial_ramp
+	var offsets := PackedFloat32Array()
+	for i in colors.size():
+		offsets.append(float(i) / colors.size())
+	g.offsets = offsets
+	g.colors = colors
+	var mat := (p.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("row", 1 if feathers else 0)
+	mat.set_shader_parameter("flips", TUFT_FLIPS.y if feathers else TUFT_FLIPS.x)
+	mat.set_shader_parameter("light", clampf(_light_given, TUFT_DARK, 1.0) if _light_given >= 0.0 else 1.0)
+	p.position = at
+	p.restart()
+
+
+## The picture of TUFT_SHAPES: a row a coat, its frames side by side, grey by TUFT_TONES.
+static func _tuft_shapes() -> ImageTexture:
+	if _tuft_picture != null:
+		return _tuft_picture
+	var frames: int = TUFT_SHAPES[0].size()
+	var img := Image.create_empty(frames * TUFT_PX, TUFT_SHAPES.size() * TUFT_PX, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for r in TUFT_SHAPES.size():
+		for f in frames:
+			var rows: Array = TUFT_SHAPES[r][f]
+			for y in TUFT_PX:
+				for x in TUFT_PX:
+					var mark := str(rows[y])[x]
+					if TUFT_TONES.has(mark):
+						var t: float = TUFT_TONES[mark]
+						img.set_pixel(f * TUFT_PX + x, r * TUFT_PX + y, Color(t, t, t, 1.0))
+	_tuft_picture = ImageTexture.create_from_image(img)
+	return _tuft_picture
 
 
 ## A puff of brown spores breathed out of a puffball picked at `at`, `delay` seconds on

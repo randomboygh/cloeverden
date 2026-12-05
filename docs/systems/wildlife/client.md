@@ -25,6 +25,9 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   work, as the trees' `TreeHits` (nothing new over the net): the beast drawn within `FLINCH_SLACK` of the
   point where blows land on it (`BLOW_HEIGHT` over its feet) whose striker stood within `STRIKE_REACH` of
   it; a point in a solid cell (a trunk, the ground dug) is no blow. Only the flinching ones are walked each
-  frame. Shots `strike-deer`, `strike-boar`.
+  frame. As the blow lands (on a beast killed too: `felled` with the striker's place) tufts of its `coat` come
+  off it, fur or feathers, no blood (`Effects.tufts`, a few pixel tufts in its own picture's colours, picked
+  once per species by `coat_colors` from the image `body_size` reads anyway). Shots `strike-deer`,
+  `strike-boar`, `tufts-boar`, `tufts-hare`, `tufts-grouse`.
 - `src/client/audio/voices.gd` — the voices (`calls`) and the cry of fright (`alarm`);
   `src/client/world/tracks.gd` — tracks.

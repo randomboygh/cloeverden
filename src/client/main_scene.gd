@@ -207,6 +207,7 @@ func _build_scene() -> void:
 	effects.bushes = BushBrushScript.new(self, effects)
 	effects.add_child(effects.bushes)
 	tracks.strode.connect(effects.bushes.stride)
+	creatures.effects = effects
 	fire_shadows = FireShadowsScript.new(self)
 	world_root.add_child(fire_shadows)
 	sun_rays = SunRaysScript.new(self)

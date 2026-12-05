@@ -26,6 +26,7 @@
   idle_anim: true
   views: 3
   flies: true
+  coat: feathers
   menu: true
   flock: [4, 8]
   roost: trees

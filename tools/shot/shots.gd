@@ -1277,6 +1277,14 @@ const SHOTS := {
 		"strike_animal": "animals:rabbit", "slow": 0.125, "frames_every": 40, "frames_ms": 160},
 	"strike-grouse": {"time": 0.42, "season": 1, "weather": "clear", "hands": {"tool": "tools:wooden_sword", "facing": "w"},
 		"strike_animal": "animals:grouse", "slow": 0.125, "frames_every": 40, "frames_ms": 160},
+	# Tufts of fur off a boar and a hare, feathers off a grouse, struck with the sword
+	# (Effects.tufts): drifting down, frame by frame at a quarter of the game's pace.
+	"tufts-boar": {"time": 0.42, "season": 1, "weather": "clear", "hands": {"tool": "tools:wooden_sword", "facing": "w"}, "hide": ["chunks: grass"],
+		"strike_animal": "animals:boar", "slow": 0.25, "frames_every": 60, "frames_ms": 160},
+	"tufts-hare": {"time": 0.42, "season": 1, "weather": "clear", "hands": {"tool": "tools:wooden_sword", "facing": "w"}, "hide": ["chunks: grass"],
+		"strike_animal": "animals:rabbit", "slow": 0.25, "frames_every": 60, "frames_ms": 160},
+	"tufts-grouse": {"time": 0.42, "season": 1, "weather": "clear", "hands": {"tool": "tools:wooden_sword", "facing": "w"}, "hide": ["chunks: grass"],
+		"strike_animal": "animals:grouse", "slow": 0.25, "frames_every": 80, "frames_ms": 160},
 	# A boar killed with the sword (`kill`: one blow is enough): it flashes red and falls as
 	# the blade meets it, and lies on its last frame of death (Creatures.show_bodies), at the
 	# game's pace.

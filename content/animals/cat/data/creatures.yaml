@@ -21,4 +21,5 @@
   calls: cat
   alarm: cat
   health: 4
+  coat: fur
   carcass: small_carcass
