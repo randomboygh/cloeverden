@@ -2,7 +2,7 @@
 """The pictures of the trees in «Книга знаний» (the user, 2026-12-05: a real tree on a tree's card, not its log).
 
 Each species is shot in the game alone (tools/shot.gd, `Shots.pictured`: middle size, variant 0, its own turn 0,
-the camera tilted low, no sun shadows, the player, the ground and the water hidden, the background magenta); the
+the camera as in the game (the user 2026-12-05), no sun shadows, the player, the ground and the water hidden, the background magenta); the
 largest shape not of the magenta, its holes filled, is the tree. The shot is
 taken at a pixel scale of 1 (SCALE), so its pixels are the game's own; a tree taller than MOST is halved again, each
 2x2 block taking its most common colour, so it fits the card's square (KnowledgeBook.HEAD less its frame, HEAD_PAD). A smaller tree keeps the game's own
@@ -29,6 +29,7 @@ BIG = 400
 # The background with the ground hidden (shot.gd --magenta), and how far from it a tree's colour is (r+g+b).
 MAGENTA = (255, 0, 255)
 NEAR = 60
+PINK = 60
 # The sides of the shot left out, in screen pixels.
 EDGE = 40
 # The screen's pixels a game's pixel, and the shot's window: a computer's scale is picked from the window's
@@ -36,7 +37,7 @@ EDGE = 40
 # world, room for the tallest tree.
 SCALE = 1
 SIZE = (400, 530)
-NAME = "pics-{}-v0-t0-z1-e-n5-m-h50-i4-G"
+NAME = "pics-{}-v0-t0-z1-e-n5-m-h50-G"
 
 
 def species() -> list:
@@ -63,8 +64,9 @@ def cut(shot: Image.Image) -> Image.Image:
     pa = a.load()
     # The tree: the largest shape not of the background's magenta (other trees far off are small).
     # (The shot's sides carry a dithered strip of the screen's edge fade: left out.)
+    # (A pixel blended with the magenta at a leaf's edge, far more red and blue than green, is background too.)
     differs = [[EDGE <= x < w - EDGE and sum(abs(i - j) for i, j in zip(pa[x, y], MAGENTA)) > NEAR
-        for x in range(w)] for y in range(h)]
+        and min(pa[x, y][0], pa[x, y][2]) - pa[x, y][1] < PINK for x in range(w)] for y in range(h)]
     tried = [[False] * w for _ in range(h)]
     best = []
     for y in range(h):
