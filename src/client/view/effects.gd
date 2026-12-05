@@ -147,9 +147,11 @@ func _ready() -> void:
 	torn.lifetime_randomness = 0.4
 	torn.scale_amount_min = 0.6
 	torn.scale_amount_max = 1.0
+	_make_petals()
 	# Off the crowns, under the sky or not (the crowns are a roof to rain, roof_map).
-	(torn.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
-	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, leaves, gale, torn]
+	for p: CPUParticles3D in [torn, petals]:
+		(p.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
+	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, leaves, gale, torn, petals]
 
 	bolt_mesh = ImmediateMesh.new()
 	bolt = MeshInstance3D.new()
@@ -179,6 +181,43 @@ func _ready() -> void:
 	add_child(wisps)
 	windows.fire_full = FIRE_ENERGY
 
+
+
+## The spring's petals: the emitter of the falling ones and the MultiMesh of the lying ones (see
+## _place_petals).
+func _make_petals() -> void:
+	# Petals drifting down off the blossoming crowns, fluttering as they fall.
+	petals = _emitter(PETALS_FEW, 6.0, Vector2(2.0 * PX, 2.0 * PX), 1.0)
+	petals.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	petals.spread = 40.0
+	petals.initial_velocity_min = 0.2
+	petals.initial_velocity_max = 0.6
+	petals.gravity = Vector3(0.0, -0.3, 0.0)
+	petals.damping_min = 0.1
+	petals.damping_max = 0.3
+	petals.tangential_accel_min = -0.6
+	petals.tangential_accel_max = 0.6
+	petals.lifetime_randomness = 0.3
+	petals.scale_amount_min = 0.5
+	petals.scale_amount_max = 1.0
+	petals.color_ramp = _ramp([Color(1, 1, 1, 0.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.0)])
+	# The petals lying under the crowns: upright pixels as the particles are, the same material.
+	var lying := MultiMesh.new()
+	lying.transform_format = MultiMesh.TRANSFORM_3D
+	lying.use_colors = true
+	lying.use_custom_data = true
+	var dot := QuadMesh.new()
+	dot.size = Vector2(2.0 * PX, 2.0 * PX)
+	var dot_mat: ShaderMaterial = (petals.mesh as QuadMesh).material.duplicate()
+	dot_mat.set_shader_parameter("shown", 0.0)
+	dot.material = dot_mat
+	lying.mesh = dot
+	petals_lying = MultiMeshInstance3D.new()
+	petals_lying.multimesh = lying
+	petals_lying.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	petals_lying.extra_cull_margin = 64.0
+	petals_lying.visible = false
+	add_child(petals_lying)
 
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
@@ -217,6 +256,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	_blow(torn, dir, 1.0, -0.15)
 	_blow(leaves, dir, 1.0, -0.4)
 	_blow(pollen, dir, 1.0, 0.2)
+	_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
 	fan_fires(dir, wind)
 	for i in range(_burst_wait.size() - 1, -1, -1):
@@ -243,6 +283,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_place_torn(view, sky)
 		torn.speed_scale = 0.6 + 0.4 * clampf((wind - TORN_WIND) / (TORN_FULL - TORN_WIND), 0.0, 1.0)
 	torn.emitting = tearing and not torn.emission_points.is_empty()
+	_update_petals(view, sky, clock, outside)
 	fireflies.emitting = enabled and daylight < 0.3 and (season == 0 or season == 1) and calm \
 		and not fireflies.emission_points.is_empty()
 	pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
@@ -254,6 +295,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		for p in weather_emitters:
 			var m: ShaderMaterial = (p.mesh as QuadMesh).material
 			m.set_shader_parameter("light", light)
+		(petals_lying.multimesh.mesh as QuadMesh).material.set_shader_parameter("light", light)
 	bolt_time -= delta
 	if bolt_time <= 0.0 and bolt.visible:
 		bolt.visible = false
@@ -285,6 +327,27 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	glows.update(delta, view, sky, clock)
 	lit.update(delta, view, sky, clock)
 	windows.update(delta, sky, fires, lamps, roofed)
+
+
+## The spring's petals (see _place_petals): falling off the blossoming crowns while `sky`'s
+## blossom is out, more as it goes, and lying under the crowns as petals_lying_at says.
+func _update_petals(view: Vector2, sky, clock, outside: bool) -> void:
+	var part: float = clock.season_part()
+	var lying := petals_lying_at(clock.season, part, sky.BLOSSOM_END) if enabled else 0.0
+	var blossom: float = sky.blossom_amount
+	var falling := outside and blossom > 0.05
+	if falling or lying > 0.0:
+		_place_petals(view)
+	elif _petals_shown != 0.0:
+		_show_petals(0.0)
+		petals.emission_points = PackedVector3Array()
+	_show_petals(lying)
+	# The blossom going: the most petals in the air.
+	var many: bool = clock.season == Clock.SPRING and part > sky.BLOSSOM_END - 0.15
+	var amount := PETALS_MANY if many else PETALS_FEW
+	if petals.amount != amount:
+		petals.amount = amount
+	petals.emitting = falling and not petals.emission_points.is_empty()
 
 
 ## The cells of chunk `key` glowing faintly (ChunkStreamer.glows_found), under the sea's

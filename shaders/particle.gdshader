@@ -31,6 +31,9 @@ uniform int frames = 1;
 uniform int rows = 1;
 uniform int row = 0;
 uniform float flips = 0.0;
+// The petals lying under the blossoming crowns (Effects.petals_lying, a MultiMesh): each shown
+// once this is past its share (its custom data's x); the particles show whatever it is.
+uniform float shown = 2.0;
 
 varying vec3 world_pos;
 varying flat float frame;
@@ -48,6 +51,10 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(VERTEX, 1.0));
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
 		POSITION.z -= PROJECTION_MATRIX[2][2] * behind * POSITION.w;
+	}
+	if (shown < 1.5 && INSTANCE_CUSTOM.x >= shown) {
+		// Not yet fallen: out of the view, nothing drawn.
+		POSITION = vec4(0.0, 0.0, 2.0, 1.0);
 	}
 }
 
