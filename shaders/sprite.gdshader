@@ -273,11 +273,11 @@ void light() {
 		int spot = light_spot(drawn, normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz));
 		if (spot >= 0) {
 			vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
-			stretch = distance(world_pos, s.xyz) / s.w / max(light_share(ATTENUATION), 1e-4);
+			stretch = distance(world_pos, s.xyz) / s.w / max(light_share(ATTENUATION, SPECULAR_AMOUNT), 1e-4);
 		}
 	}
 	float att = LIGHT_IS_DIRECTIONAL && sun_shadow_free > 0.5 ? 1.0 : ATTENUATION;
-	vec3 lit = toon_light(LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT, LIGHT, LIGHT_COLOR, att,
+	vec3 lit = toon_light(LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT, LIGHT, LIGHT_COLOR, att, SPECULAR_AMOUNT,
 		LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz), stretch);
 	DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? compat_sun(lit, ALBEDO) : lit * lamp_gain;
 }

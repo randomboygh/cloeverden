@@ -45,7 +45,14 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   are remembered by chunk and dropped when a trunk is felled: a felled tree stays in `WorldData.trees` (a
   stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A window casts no
   shadow either from the sun and moon or from fires with a real shadow (`Props`, `cast_shadow` off).
-  `toon_light` must return 0 where ATTENUATION is 0, otherwise the light's far edge lights whole chunks. Light falling almost
+  `toon_light` must return 0 where ATTENUATION is 0, otherwise the light's far edge lights whole chunks. The shaders
+  read the distance to a torch or a fire from ATTENUATION (`light_share`), and Android's Mobile renderer hands it
+  over in half precision: with no falloff of its own (`omni_attenuation` 0) it was `(1 - x^4)^2`, which reads 1
+  within an eighth of the range, the distance 0, a bright disc with an edge round the player, wider the lower the
+  camera (2026-12-05; lavapipe shows it: `--rendering-method mobile`). So every omni light goes through
+  `PixelView.set_light_range`: it falls off as the square of the distance (`LIGHT_DECAY` 2) and carries its drawn
+  range in `light_specular` (`/ RANGE_CODE`, SPECULAR_AMOUNT is twice it), from which `light_share` solves the
+  distance exactly; a light set up otherwise is lit wrong. Light falling almost
   along a face (the cosine below `LIGHT_GRAZE` 0.05: a lantern in a pit a little above its edge) is counted
   the farther the flatter it is, and fades out dithered; before, such a face was lit by an even
   disc with a sharp edge (the shot `ground-lantern-pit`). The light of torches and fires is no longer flat rings

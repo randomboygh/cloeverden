@@ -187,6 +187,10 @@ const float LIGHT_STEPS = 5.0;
 // Below this cosine between a face and the way to a torch or a fire the light falls so
 // flat that its light closes in on it (see toon_light).
 const float LIGHT_GRAZE = 0.05;
+// A torch's or a fire's light carries its range in the drawn world to the shaders in its
+// specular, as range / LIGHT_RANGE_CODE (PixelView.RANGE_CODE, set_light_range): Godot hands
+// light() twice the light's light_specular as SPECULAR_AMOUNT (see light_share).
+const float LIGHT_RANGE_CODE = 32.0;
 // The least a face gets of the sun or the moon: what level ground gets in a shadow.
 const float SHADOW_FLOOR = 0.14;
 // What of the sun a shadow lets through under a clear sky and under an overcast one (see toon_light).
@@ -852,10 +856,29 @@ vec3 footprint(vec3 p) {
 // a dithered gradient around torches and fires (light_ring). A cloud does not darken what is already
 // in shadow, so cloud and tree shadows merge instead of stacking, and caves (in the
 // shadow of the rock above) never see clouds.
-// The distance to a torch or a fire as a share of its range, from Godot's attenuation
-// (see toon_light).
-float light_share(float attenuation) {
-	return sqrt(sqrt(max(1.0 - sqrt(attenuation), 0.0)));
+// The distance to a torch or a fire as a share of its range, from Godot's attenuation and
+// SPECULAR_AMOUNT `specular` (the range, LIGHT_RANGE_CODE). The lights fall off as the
+// square of the distance (PixelView.LIGHT_DECAY), so Godot's attenuation is
+// (1 - x^4)^2 / (x r)^2 for the share x of range r: r * sqrt(attenuation) = y gives
+// x^4 + y x - 1 = 0, solved by Newton's steps from the right of its root (from 1 / y,
+// or 1), where they never overshoot. Without a falloff of their own the attenuation was
+// (1 - x^4)^2, all but 1 near the light, and Android's renderer (Vulkan Mobile) hands it
+// over in half precision: within an eighth of the range it read 1, the share 0, a bright
+// disc round the player with an edge, wider the lower the camera (2026-12-05).
+float light_share(float attenuation, float specular) {
+	float y = specular * 0.5 * LIGHT_RANGE_CODE * sqrt(max(attenuation, 0.0));
+	if (y <= 0.0) {
+		return 1.0;
+	}
+	if (y > 1000.0) {
+		return 1.0 / y;
+	}
+	float x = min(1.0, 1.0 / y);
+	for (int i = 0; i < 3; i++) {
+		float x3 = x * x * x;
+		x -= (x3 * x + y * x - 1.0) / (4.0 * x3 + y);
+	}
+	return x;
 }
 
 // How much farther than drawn a torch or a fire is in the world, in shares of its
@@ -878,8 +901,8 @@ float sun_reach(float attenuation, vec2 texel) {
 	return step(0.5 + (bayer4(texel + vec2(1.0, 3.0)) - 0.5) * SHADOW_SOFT * overcast(), attenuation);
 }
 
-vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, bool directional, float clouds,
-		vec2 texel, float stretch) {
+vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, float specular, bool directional,
+		float clouds, vec2 texel, float stretch) {
 	float ndl = clamp(dot(normal, directional ? sun_view : light), 0.0, 1.0);
 	if (directional) {
 		// The thicker the clouds, the more light the sky's own glow puts into a shadow.
@@ -892,9 +915,9 @@ vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, bo
 		// cutting black triangles into it.
 		return light_color * max(lit * shadow, SHADOW_FLOOR) / PI;
 	}
-	// Torches and fires have no falloff of their own (omni_attenuation 0), so Godot's
-	// attenuation is (1 - (d/r)^4)^2 and gives back the distance d as a share of the
-	// range r. The light falls off by that distance in dithered steps (light_ring).
+	// Godot's attenuation of torches and fires gives back the distance d as a share of
+	// the range r (light_share; their specular carries r). The light falls off by that
+	// distance in dithered steps (light_ring).
 	// Beyond the range the attenuation is 0, which would read as the light's edge and
 	// dither it over all the mesh the light touches (a chunk, cut off square far away),
 	// so nothing is lit there. The range reaches farther than
@@ -910,7 +933,7 @@ vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, bo
 	if (ndl <= 0.0) {
 		return vec3(0.0);
 	}
-	float d = light_share(attenuation) * stretch * max(LIGHT_GRAZE / ndl, 1.0);
+	float d = light_share(attenuation, specular) * stretch * max(LIGHT_GRAZE / ndl, 1.0);
 	if (d >= 1.0) {
 		return vec3(0.0);
 	}

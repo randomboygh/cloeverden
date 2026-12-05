@@ -307,8 +307,7 @@ static func _face() -> ArrayMesh:
 
 func _light(at: Vector3) -> OmniLight3D:
 	var light := OmniLight3D.new()
-	light.omni_range = REACH
-	light.omni_attenuation = 0.0
+	PixelView.set_light_range(light, REACH)
 	viewport.add_child(light)
 	light.position = at
 	return light

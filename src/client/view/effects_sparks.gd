@@ -140,8 +140,8 @@ func sack_glow(at: Vector3) -> Node3D:
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.75, 0.3)
 	light.light_energy = 2.5
+	# The reach in the world, made the drawn range by anchor.
 	light.omni_range = 3.0
-	light.omni_attenuation = 0.0
 	light.shadow_enabled = false
 	root.add_child(light)
 	anchor(light, at + Vector3(0.0, 0.5, 0.0))

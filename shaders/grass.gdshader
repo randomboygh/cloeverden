@@ -475,9 +475,9 @@ void light() {
 	int spot = LIGHT_IS_DIRECTIONAL ? -1 : light_spot(drawn, dir);
 	if (spot >= 0) {
 		vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
-		stretch = distance(root, s.xyz) / s.w / max(light_share(ATTENUATION), 1e-4);
+		stretch = distance(root, s.xyz) / s.w / max(light_share(ATTENUATION, SPECULAR_AMOUNT), 1e-4);
 	}
-	vec3 lit = toon_light(normal, LIGHT, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
+	vec3 lit = toon_light(normal, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
 		stretch);
 	// None where a block stands between the plant's foot and the light, like the
 	// ground it grows on.
