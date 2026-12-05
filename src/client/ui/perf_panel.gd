@@ -223,20 +223,38 @@ func _input(event: InputEvent) -> void:
 		_tap = [Time.get_ticks_msec(), ("press " if down else "lift ") + tap_text(vp.gui_get_hovered_control())]
 
 
-## What a tap on `c` (the control under it, null for none) was on, for the log: a
-## button's text and the control's name with its parent's, "world" with none.
+## What a tap on `c` (the control under it, null for none) was on, for the log: its
+## tip or a button's text and the names round it, "world" with none.
 static func tap_text(c: Control) -> String:
 	if c == null:
 		return "world"
-	var text := ""
-	# A button's own text alone: a label may hold what a player wrote (a chat, a sign).
-	if c is Button and c.text != "":
-		text = c.text
-	var where := c.name
-	if c.get_parent() != null:
-		where = c.get_parent().name + "/" + where
-	text = text.replace("\n", " ").strip_edges()
-	return (where + (" «" + text.left(24) + "»" if text != "" else "")).replace(",", " ")
+	# What the control says it is: the tip of an icon button ("[menu]", the HUD's top
+	# row), else a button's own text (a label's text is left out: it may be what a
+	# player wrote, a chat, a sign); the first control up the tree with either names a
+	# slot or a row tapped inside it.
+	var what := ""
+	var n: Node = c
+	for i in 4:
+		if n == null or not n is Control:
+			break
+		var tip: String = (n as Control).tooltip_text
+		if tip != "":
+			what = tip
+		elif n is Button and n.text != "":
+			what = n.text
+		if what != "":
+			break
+		n = n.get_parent()
+	# The nearest names given in the code (the engine's own start with @), at most two.
+	var names: Array[String] = []
+	n = c
+	while n != null and n is Control and names.size() < 2:
+		if not String(n.name).begins_with("@"):
+			names.push_front(String(n.name))
+		n = n.get_parent()
+	var where := "/".join(names) if not names.is_empty() else c.get_class()
+	what = what.replace("\n", " ").strip_edges()
+	return (where + (" «" + what.left(32) + "»" if what != "" else "")).replace(",", " ")
 
 
 ## Marks that the frame under way made the engine or the browser do `what` outside
