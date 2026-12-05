@@ -32,8 +32,9 @@ const PX := 1.0 / 16.0
 ## The share of a chop's swing where the axe meets the trunk: frame 3 of 4, the crouch
 ## (docs/planning/character-animations.md), as Controls.STRIKE.
 const STRIKE := 0.5
-## Trees shaking at once (leaves.gdshader `shakes` is this long).
-const SHAKES := 4
+## Trees and bushes shaking at once (leaves.gdshader's and tree_volume.gdshader's
+## `shakes` are this long).
+const SHAKES := 8
 ## The shake: how far the top of the crown leans at first (pixels), how many times a
 ## second it goes to and fro, how fast it dies away, and when it is over (seconds).
 const SHAKE_PX := 3.0
@@ -311,12 +312,12 @@ func _process(delta: float) -> void:
 	for i in range(_shaking.size() - 1, -1, -1):
 		var s: Array = _shaking[i]
 		s[2] += delta
-		if s[2] >= SHAKE_TIME:
+		if s[2] >= s[5]:
 			_shaking.remove_at(i)
 	for i in _shaking.size():
 		var s: Array = _shaking[i]
 		var t: float = s[2]
-		var lean: float = s[1] * SHAKE_PX * exp(-t * SHAKE_DAMP) * sin(t * SHAKE_HZ * TAU)
+		var lean: float = s[1] * SHAKE_PX * exp(-t * s[4]) * sin(t * s[3] * TAU)
 		shakes[i] = Vector4(s[0].x, s[0].y, s[0].z, lean)
 	_set = not _shaking.is_empty()
 	# The crowns of cards (leaves.gdshader) and the trees drawn in 3D (tree_volume.gdshader) alike.
@@ -324,6 +325,25 @@ func _process(delta: float) -> void:
 		if mat != null:
 			mat.set_shader_parameter("shakes", shakes)
 			mat.set_shader_parameter("shake_count", _shaking.size())
+
+
+## Shakes the plant whose foot is at world point `foot` (a bush someone pushed through,
+## BushBrush): its top leans `amount` times SHAKE_PX along the screen first (negative:
+## to the left), `hz` times a second to and fro, dying away by `damp`, over `time` s. A
+## plant shaking already is not started again before `again` s, so a stride after
+## stride keeps it swaying instead of jerking it back to the start.
+func sway(foot: Vector3, amount: float, hz: float, damp: float, time: float, again: float) -> void:
+	for s: Array in _shaking:
+		if Vector2(s[0].x - foot.x, s[0].z - foot.z).length_squared() < 0.0001:
+			if s[2] < again:
+				return
+			s[1] = amount
+			s[2] = 0.0
+			return
+	if _shaking.size() >= SHAKES:
+		_shaking.pop_front()
+	_shaking.append([foot, amount, 0.0, hz, damp, time])
+	_set = true
 
 
 ## The tree whose trunk holds `cell`, as [its column, species], or [] for none.
@@ -366,7 +386,7 @@ func shake(foot: Vector3, from: Vector3, power: float) -> void:
 			return
 	if _shaking.size() >= SHAKES:
 		_shaking.pop_front()
-	_shaking.append([foot, power if side >= 0.0 else -power, 0.0])
+	_shaking.append([foot, power if side >= 0.0 else -power, 0.0, SHAKE_HZ, SHAKE_DAMP, SHAKE_TIME])
 	_set = true
 
 
@@ -590,7 +610,7 @@ func _emitter() -> CPUParticles3D:
 		e.anim_offset_max = 1.0
 		var mat := (e.mesh as QuadMesh).material as ShaderMaterial
 		mat.set_shader_parameter("sky_only", 0.0)
-		mat.set_shader_parameter("shape", _leaf_shapes())
+		mat.set_shader_parameter("shape", leaf_shapes())
 		mat.set_shader_parameter("frames", LEAF_SHAPES[0].size())
 		mat.set_shader_parameter("rows", LEAF_SHAPES.size())
 		mat.set_shader_parameter("flips", LEAF_FLIPS)
@@ -604,7 +624,7 @@ func _emitter() -> CPUParticles3D:
 static var _shapes: ImageTexture
 
 
-static func _leaf_shapes() -> ImageTexture:
+static func leaf_shapes() -> ImageTexture:
 	if _shapes != null:
 		return _shapes
 	var frames: int = LEAF_SHAPES[0].size()

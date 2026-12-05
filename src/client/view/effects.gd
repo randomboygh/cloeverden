@@ -29,6 +29,8 @@ var water
 var nature
 ## A tree's crown shaking and dropping leaves under the axe (TreeHits).
 var trees
+## A bush swaying and shedding a leaf, drops or snow as someone walks through it (BushBrush).
+var bushes
 ## The light and the rain's lean last given to the weather's particles' materials: set
 ## again only when they change (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
