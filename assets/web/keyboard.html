@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Keyboard test</title>
 <!--
+The page keeps a full log of what happened (touches, focus, blur, the visible area, user
+activation), shown in short and copied whole by «Скопировать лог» for a bug report (2026-12-05).
 A page apart from the game (published beside it as keyboard.html) that opens a phone's
 keyboard the ways a web page can, and tells by the visible area's height whether the keyboard
 came up: the game's way (the engine's hidden input focused a frame after the touch, the canvas
@@ -32,6 +34,8 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 <div id="top">
 	<div id="state"></div>
 	<div id="log"></div>
+	<button id="copy" style="font-size:14px;padding:6px 10px;margin:2px 0">Скопировать лог</button>
+	<span id="copied"></span>
 	<input id="real" placeholder="0. Обычное поле страницы">
 	<input id="vk" disabled>
 	<div id="canvas" tabindex="0">
@@ -39,6 +43,9 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 		<div class="zone" data-way="2">2. Сразу в касании</div>
 		<div class="zone" data-way="3">3. Кадр спустя, без фокуса холста</div>
 		<div class="zone" data-way="4">4. Мимо поля (прячет)</div>
+		<div class="zone" data-way="5">5. Как в игре с v0.5.1137 (фокус ещё раз при отрыве пальца)</div>
+		<div class="zone" data-way="6">6. В касании + navigator.virtualKeyboard.show()</div>
+		<div class="zone" data-way="7">7. В касании, поле видимое (1×1 px, не z-index -1)</div>
 	</div>
 </div>
 <script>
@@ -73,7 +80,23 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 		return e.id || e.tagName.toLowerCase();
 	}
 
+	var full = [];
+	var t0 = performance.now();
+	function stamp() {
+		return (performance.now() - t0).toFixed(0).padStart(6, ' ');
+	}
+	function act() {
+		var a = navigator.userActivation;
+		return a ? (a.isActive ? 'A' : '-') + (a.hasBeenActive ? 'a' : '-') : '?';
+	}
+	function trace(s) {
+		full.push(stamp() + ' ' + act() + ' f=' + name(document.activeElement) + ' h=' + Math.round(seen()) + ' ' + s);
+		if (full.length > 3000) {
+			full.shift();
+		}
+	}
 	function log(s) {
+		trace('# ' + s);
 		lines.push(s);
 		if (lines.length > 6) {
 			lines.shift();
@@ -98,7 +121,13 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 		vk.value = '';
 	}
 
-	function open() {
+	// Way 7: the input above the page, 1×1 px, nearly clear.
+	var small = false;
+	function open(keep) {
+		trace('open(' + (keep ? 'keep' : '') + ')');
+		if (keep && document.activeElement === vk && vk.style.display === 'block') {
+			return;
+		}
 		if (vk.style.display !== '') {
 			hide();
 		}
@@ -107,6 +136,12 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 		vk.style.top = r.top + 'px';
 		vk.style.width = r.width + 'px';
 		vk.style.height = r.height + 'px';
+		vk.style.zIndex = small ? '1' : '-1';
+		vk.style.opacity = small ? '0.01' : '1';
+		if (small) {
+			vk.style.width = '1px';
+			vk.style.height = '1px';
+		}
 		vk.disabled = false;
 		vk.value = '';
 		vk.style.display = 'block';
@@ -133,14 +168,15 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 	canvas.addEventListener('touchstart', function (e) {
 		var z = zone(e.target);
 		way = z ? z.dataset.way : '4';
+		trace('touchstart way ' + way + ' cancelable ' + e.cancelable);
 		if (z) {
 			z.classList.add('on');
 		}
 		// The engine gives the canvas the page's focus as a touch starts.
-		if (way === '1' || way === '4') {
+		if (way === '1' || way === '4' || way === '5') {
 			canvas.focus();
 		}
-		if (way === '1') {
+		if (way === '1' || way === '5') {
 			// LineEdit takes the press a frame later and asks for the keyboard.
 			requestAnimationFrame(function () {
 				open();
@@ -149,6 +185,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 		e.preventDefault();
 	}, false);
 	canvas.addEventListener('touchend', function (e) {
+		trace('touchend way ' + way);
 		var all = canvas.querySelectorAll('.zone');
 		for (var i = 0; i < all.length; i += 1) {
 			all[i].classList.remove('on');
@@ -158,8 +195,43 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 			requestAnimationFrame(function () {
 				open();
 			});
+		} else if (way === '5') {
+			// tools/web_patch.py TOUCH_END, then VK_SHOW keeps the focused input.
+			if (vk.style.display === 'block') {
+				if (document.activeElement === vk) {
+					vk.blur();
+					vk.style.display = 'block';
+					vk.disabled = false;
+				}
+				vk.focus();
+				trace('refocused in touchend');
+			}
+			requestAnimationFrame(function () {
+				open(true);
+			});
 		} else if (way === '2') {
+			vk.removeAttribute('virtualkeyboardpolicy');
 			open();
+		} else if (way === '6') {
+			if (navigator.virtualKeyboard) {
+				vk.setAttribute('virtualkeyboardpolicy', 'manual');
+			}
+			open();
+			if (navigator.virtualKeyboard) {
+				try {
+					navigator.virtualKeyboard.show();
+					trace('virtualKeyboard.show() called');
+				} catch (err) {
+					trace('virtualKeyboard.show() threw ' + err);
+				}
+			} else {
+				trace('no navigator.virtualKeyboard');
+			}
+		} else if (way === '7') {
+			vk.removeAttribute('virtualkeyboardpolicy');
+			small = true;
+			open();
+			small = false;
 		} else if (way === '3') {
 			requestAnimationFrame(function () {
 				open();
@@ -169,6 +241,55 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 			judge(way);
 		}
 		e.preventDefault();
+	}, false);
+	['focusin', 'focusout'].forEach(function (n) {
+		document.addEventListener(n, function (e) {
+			trace(n + ' ' + name(e.target) + (e.relatedTarget ? ' related ' + name(e.relatedTarget) : ''));
+		}, true);
+	});
+	['input', 'beforeinput', 'keydown'].forEach(function (n) {
+		vk.addEventListener(n, function (e) {
+			trace(n + ' ' + (e.inputType || e.key || '') + ' value "' + vk.value + '"');
+		}, false);
+	});
+	if (navigator.virtualKeyboard) {
+		navigator.virtualKeyboard.addEventListener('geometrychange', function () {
+			var r = navigator.virtualKeyboard.boundingRect;
+			trace('virtualKeyboard geometry ' + Math.round(r.width) + 'x' + Math.round(r.height));
+		});
+	}
+	document.getElementById('copy').addEventListener('click', function () {
+		var text = 'keyboard.html log\n' + navigator.userAgent + '\nscreen ' + screen.width + 'x' + screen.height +
+			' inner ' + window.innerWidth + 'x' + window.innerHeight + ' dpr ' + window.devicePixelRatio +
+			' virtualKeyboard ' + (navigator.virtualKeyboard ? 'yes' : 'no') +
+			' userActivation ' + (navigator.userActivation ? 'yes' : 'no') +
+			'\ncolumns: ms, A=touch active now a=was, f=focus, h=visible height\n' + full.join('\n');
+		var area = document.createElement('textarea');
+		area.value = text;
+		area.setAttribute('readonly', '');
+		area.style.position = 'fixed';
+		area.style.left = '-9999px';
+		area.style.fontSize = '16px';
+		document.body.appendChild(area);
+		area.select();
+		area.setSelectionRange(0, text.length);
+		var ok = false;
+		try {
+			ok = document.execCommand('copy');
+		} catch (err) {
+			ok = false;
+		}
+		area.remove();
+		var mark = document.getElementById('copied');
+		if (ok) {
+			mark.textContent = 'Скопировано (' + full.length + ' строк)';
+		} else if (navigator.clipboard && navigator.clipboard.writeText) {
+			navigator.clipboard.writeText(text).then(function () {
+				mark.textContent = 'Скопировано (' + full.length + ' строк)';
+			}, function () {
+				mark.textContent = 'Не скопировалось';
+			});
+		}
 	}, false);
 	vk.addEventListener('blur', function () {
 		vk.style.display = 'none';
@@ -189,6 +310,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 	});
 	var was = false;
 	function resized() {
+		trace('resize');
 		tall = Math.max(tall, seen());
 		var now = up();
 		if (now !== was) {
@@ -203,7 +325,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 	tall = Math.max(window.innerHeight, seen());
 	setInterval(show, 250);
 	show();
-	log('Коснитесь 0–4, затем выйдите из браузера и вернитесь');
+	log('Коснитесь 0–7 по очереди, затем «Скопировать лог»');
 })();
 </script>
 </body>

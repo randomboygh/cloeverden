@@ -73,8 +73,10 @@ colours by the clock — `MainMenu.SKIES`.
 - `assets/web/keyboard.html` is laid out beside the game (`/keyboard.html`): a page without the game opens the
   phone's keyboard in different ways (as the engine does: focus of the hidden field a frame later, the canvas
   takes focus on a touch; right in the touch handler; a frame later without the canvas's focus) and by the
-  height of the visible area writes whether the keyboard rose. It is used to check what the phone's browser lets
-  through before and after leaving it.
+  height of the visible area writes whether the keyboard rose; since 2026-12-05 also the game's way since
+  v0.5.1137 (refocus as the finger lifts), `navigator.virtualKeyboard.show()`, and a visible 1×1 px input, and
+  «Скопировать лог» copies every touch, focus change and resize with the user activation for a report. It is
+  used to check what the phone's browser lets through before and after leaving it.
 - A control removed while a finger is still on it (a button that rebuilds its page at a tap: the menu, a list)
   stays the engine's control of that touch (`Viewport` `gui.touch_focus`, Godot 4.5.1): the emulated click comes
   before the touch, so the touch's release and drags then ask the removed control `can_process()` and the log gets
