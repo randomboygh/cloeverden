@@ -96,7 +96,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `effects.gd`): `effects_base.gd` (the particle helpers `_emitter`, `_ramp`, `_curve`, `_star`, `_fogged`,
   `_brightness`, and the lights anchored to the sheared world: `anchor`, `reanchor`) ← `effects_weather.gd`
   (rain, snow, sand, the wind's leaves, fireflies, pollen, lightning) ← `effects_fires.gd` (campfires, the heat
-  map, lights set down, the torches' flames, `pick_shadow_fires`) ← `effects_sparks.gd` (`burst`, `puff`,
+  map, lights set down, the torches' flames, `pick_shadow_fires`, the moths of `step_moths`: on a calm summer
+  night in air of `MOTH_AIR` or warmer, a few pale moths with beating wings circle each of the `MOTH_SPOTS` lights
+  nearest the view, open-air campfires, lights set down and the torch in the hand) ← `effects_sparks.gd` (`burst`, `puff`,
   `dust`, `sack_glow`, `level_sparks`) ← `effects.gd` (`_ready`, `update`, the child modules). The light of a torch/lantern in the hand stands at `HAND_TOP`
   0.75 units whatever is held (`Player.torch_height`): as high as it can be in a house two cells high and burn
   under the roof, not in it; at its flame a lantern's light hung at the knee, under the top of a step a level up,

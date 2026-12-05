@@ -1,9 +1,11 @@
 extends "res://src/client/view/effects_weather.gd"
 ## Effects, part 3 (see effects.gd): campfires and their lights, the warmth round them
 ## (heat_map), the lights set down, the torches' flames in the hands, and which fire or
-## light casts shadows (pick_shadow_fires).
+## light casts shadows (pick_shadow_fires); the moths round them on summer nights
+## (step_moths).
 
 const Body := preload("res://src/shared/game/body.gd")
+const Warmth := preload("res://src/shared/game/warmth.gd")
 
 ## World units around a fire where snow melts and the ground stays dry.
 const HEAT_RADIUS := 3.0
@@ -186,6 +188,9 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	anchor(light, c + Vector3(0.0, lift, 0.0))
 	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c, "lift": lift, "fan": 0.0,
 		"blown": {flames: flames.gravity, sparks: sparks.gravity, smoke: smoke.gravity} if model != null else {}}
+	# A fire in the open (not a hearth's): moths come to it (see _moth_spots).
+	if model != null:
+		fire["smoke"] = smoke
 	fires.append(fire)
 	return {"model": model, "parts": [flames, sparks, smoke, light], "fire": fire, "flames": flames, "sparks": sparks,
 		"smoke": smoke, "lift": 1.0 if model != null else 0.5}
@@ -529,3 +534,139 @@ func campfire_model(lit := true) -> VoxelModel:
 	for p in [Vector3i(6, 0, 6), Vector3i(9, 0, 9), Vector3i(7, 0, 9), Vector3i(9, 0, 6), Vector3i(6, 1, 9)]:
 		m.set_voxel(p, ember)
 	return m
+
+
+# --- Moths round the lights on summer nights ------------------------------------------
+
+## How many lights have moths round them at once (the nearest the view), how many moths
+## each, and how far from the view (screen-plane units) a light may be.
+const MOTH_SPOTS := 4
+const MOTH_AMOUNT := 8
+const MOTH_REACH := 16.0
+## Seconds between two looks for the lights with moths and the air they fly in.
+const MOTH_LOOK := 0.5
+## Moths fly when the air is this warm (degrees) or warmer.
+const MOTH_AIR := 12.0
+## The sky's light (Sky.daylight) under which they come to the lights.
+const MOTH_DARK := 0.3
+## How high over a fire's middle on the ground they circle, world units.
+const MOTH_OVER_FIRE := 0.7
+
+## A moth, its wings spread and folded, side by side (o: a pixel), and how many times its
+## wings beat over its life.
+const MOTH_WINGS := ["o.o.o.", ".o..o."]
+const MOTH_BEATS := 18.0
+
+## The emitters of the moths, one for each light with moths (MOTH_SPOTS).
+var moths: Array[CPUParticles3D] = []
+## What each of `moths` circles: a torch's flame it follows each frame, or null.
+var _moth_follow: Array = []
+var _moth_look := 0.0
+
+
+## The few moths circling one light: pale specks drawn in to it and swinging round it,
+## their wings flickering (the ramp's alpha steps).
+func _moth_emitter() -> CPUParticles3D:
+	var m := _emitter(MOTH_AMOUNT, 2.6, Vector2(3.0 * PX, 2.0 * PX), 1.5)
+	m.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 0.7
+	m.direction = Vector3.UP
+	m.spread = 180.0
+	m.initial_velocity_min = 0.4
+	m.initial_velocity_max = 0.8
+	# The tangential pull turns round this axis (the cross of the way out with gravity).
+	m.gravity = Vector3(0.0, -0.02, 0.0)
+	m.radial_accel_min = -1.6
+	m.radial_accel_max = -0.9
+	m.tangential_accel_min = 1.0
+	m.tangential_accel_max = 2.6
+	m.damping_min = 0.3
+	m.damping_max = 0.7
+	m.lifetime_randomness = 0.3
+	m.scale_amount_min = 1.0
+	m.scale_amount_max = 1.0
+	var pale := Color(0.95, 0.93, 0.86, 1.0)
+	m.color_ramp = _ramp([Color(pale, 0.0), pale, pale, pale, Color(pale, 0.0)])
+	var mat := (m.mesh as QuadMesh).material as ShaderMaterial
+	# Under a roof too: a lantern on a porch.
+	mat.set_shader_parameter("sky_only", 0.0)
+	# The wings beat (MOTH_WINGS), each moth from a beat of its own.
+	mat.set_shader_parameter("shape", _pixels(MOTH_WINGS))
+	mat.set_shader_parameter("frames", 2)
+	mat.set_shader_parameter("flips", MOTH_BEATS)
+	m.anim_offset_max = 1.0
+	_fogged(m, FLAME_FOG)
+	return m
+
+
+## Moths circle the MOTH_SPOTS lights nearest the screen-plane point `view` (burning fires
+## under the sky, flames of lights set down, the torches in the player's hands) on warm calm
+## summer nights (`on`: the effects on, the weather calm), by `sky` (Sky) and `clock` (Clock).
+func step_moths(delta: float, view: Vector2, sky, clock, on: bool) -> void:
+	if moths.is_empty():
+		for i in MOTH_SPOTS:
+			moths.append(_moth_emitter())
+			_moth_follow.append(null)
+	for i in moths.size():
+		var flame = _moth_follow[i]
+		if flame != null and is_instance_valid(flame) and moths[i].emitting:
+			moths[i].position = (flame as Node3D).position
+	_moth_look -= delta
+	if _moth_look > 0.0:
+		return
+	_moth_look = MOTH_LOOK
+	var spots: Array = []
+	if on and clock.season == 1 and sky.daylight < MOTH_DARK \
+			and Warmth.air(world, clock, Vector3(view.x, 0.0, view.y)) >= MOTH_AIR:
+		spots = _moth_spots(view)
+	for i in moths.size():
+		var m := moths[i]
+		var burns := i < spots.size()
+		if burns:
+			var spot: Array = spots[i]
+			m.position = spot[0]
+			_moth_follow[i] = spot[1]
+		else:
+			_moth_follow[i] = null
+		if m.emitting != burns:
+			m.emitting = burns
+
+
+## The lights moths may circle, nearest the screen-plane point `view` first, at most
+## MOTH_SPOTS within MOTH_REACH: [world point, the torch flame to follow or null] each.
+func _moth_spots(view: Vector2) -> Array:
+	var found: Array = []
+	for f: Dictionary in fires:
+		# A hearth's fire (a fireplace, a furnace) has no "smoke": its flames stay inside.
+		if f.has("smoke") and not roofed(f.at):
+			found.append([f.at + Vector3(0.0, MOTH_OVER_FIRE, 0.0), null])
+	for rec: Dictionary in lamps:
+		if (rec.flame as CPUParticles3D).emitting:
+			found.append([rec.at, null])
+	for flame in torch_flames:
+		if flame.emitting:
+			found.append([flame.position, flame])
+	var reach2 := MOTH_REACH * MOTH_REACH
+	var near: Array = []
+	for s: Array in found:
+		var d := PixelView.screen_plane(s[0]).distance_squared_to(view)
+		if d < reach2:
+			near.append([d, s])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var out: Array = []
+	for i in mini(near.size(), MOTH_SPOTS):
+		out.append(near[i][1])
+	return out
+
+
+## A picture of pixels from `rows` of letters (o: a white pixel, else clear), for a
+## particle's `shape`.
+static func _pixels(rows: Array) -> ImageTexture:
+	var img := Image.create_empty((rows[0] as String).length(), rows.size(), false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			if row[x] == "o":
+				img.set_pixel(x, y, Color(1, 1, 1, 1))
+	return ImageTexture.create_from_image(img)

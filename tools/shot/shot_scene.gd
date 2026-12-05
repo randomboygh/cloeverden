@@ -22,6 +22,8 @@ func _set_sky(shot: Dictionary) -> void:
 	if shot.has("gust"):
 		main.session.clock.storm_wind = shot.gust
 	main.session.clock.leaf_fall = shot.get("leaf_fall", 0.0)
+	# The air pinned at `air` degrees everywhere (the moths' warm night).
+	main.session.clock.air_pin = float(shot.get("air", main.session.clock.FREE_AIR))
 	main.sky.moon_override = shot.get("moon", -1.0)
 	if "sun_steps" in main.sky:
 		main.sky.sun_steps = shot.get("sun_steps", main.sky.SUN_STEPS)

@@ -1,5 +1,5 @@
 extends "res://src/client/view/effects_sparks.gd"
-## Pixel particle effects and lights: campfires, rain, downpours, hail, snow,
+## Pixel particle effects and lights: campfires (moths round them), rain, downpours, hail, snow,
 ## blizzards, blowing sand, lightning, fireflies, falling leaves, leaves torn off by
 ## an autumn gale and floating pollen. The weather's particles fly with the wind
 ## (Clock.wind_dir).
@@ -246,6 +246,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	fireflies.emitting = enabled and daylight < 0.3 and (season == 0 or season == 1) and calm \
 		and not fireflies.emission_points.is_empty()
 	pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
+	step_moths(delta, view, sky, clock, enabled and calm)
 	# Particles are unshaded: on a dark night rain shows only near the torch light.
 	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0)
 	if light != _light_given:
