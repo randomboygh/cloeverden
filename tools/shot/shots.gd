@@ -286,6 +286,9 @@ const SHOTS := {
 	"puddles": {"time": 0.42, "season": 1, "puddles": 1.0, "after_rain": 1.0},
 	"puddles-drying": {"time": 0.42, "season": 1, "puddles": 0.35},
 	"puddles-rain": {"time": 0.5, "season": 1, "rain": true, "puddles": 1.0},
+	# Puddles frozen over after a frosty night, early in the morning, and half thawed later.
+	"puddles-ice": {"time": 0.34, "season": 0, "weather": "clear", "puddles": 1.0, "ice": 1.0, "puddle": true, "hide": ["chunks: grass"]},
+	"puddles-ice-thaw": {"time": 0.4, "season": 0, "weather": "clear", "puddles": 1.0, "ice": 0.4, "puddle": true, "hide": ["chunks: grass"]},
 	"rays-off": {"time": 0.45, "season": 1, "rays": false},
 	"fog": {"time": 0.33, "season": 2, "weather": "fog"},
 	# The player's spot in the test world in a dense summer morning fog (2026-11-14): the fog

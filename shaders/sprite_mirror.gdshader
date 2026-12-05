@@ -124,7 +124,9 @@ bool puddle(vec2 xz, float top, vec4 col) {
 	float around = (ground_top(xz, vec2(1.0, 0.0)) + ground_top(xz, vec2(-1.0, 0.0))
 		+ ground_top(xz, vec2(0.0, 1.0)) + ground_top(xz, vec2(0.0, -1.0))) * 0.25;
 	n += clamp((around - top) / CELL, 0.0, 1.0) * 0.1;
-	return n >= 1.0 - 0.24 * sqrt(puddles.x) + 0.01;
+	// Ice mirrors nothing.
+	float edge = 1.0 - 0.24 * sqrt(puddles.x);
+	return n >= edge + 0.01 && n - edge >= puddles.z * PUDDLE_ICE_REACH;
 }
 
 // Whether the water lies over the point `f` (0..1 each way) of column `c`, sloping

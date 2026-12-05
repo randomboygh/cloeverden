@@ -163,8 +163,8 @@ fog_glows={
 "value": 0.0
 }
 puddles={
-"type": "vec2",
-"value": Vector2(0, 0)
+"type": "vec3",
+"value": Vector3(0, 0, 0)
 }
 depth_haze={
 "type": "vec3",

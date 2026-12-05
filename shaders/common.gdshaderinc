@@ -158,8 +158,12 @@ global uniform vec3 fog_color;
 global uniform vec2 fog_drift;
 global uniform float fog_sea;
 // Puddles after rain: x how much water stands (0 dry .. 1 after a long rain), y how
-// hard it rains on them now.
-global uniform vec2 puddles;
+// hard it rains on them now, z how far a frosty night's ice has grown over them (0 none
+// .. 1 frozen through, Sky.puddle_ice).
+global uniform vec3 puddles;
+// How deep into a puddle (in its patch noise past the edge) the ice reaches at z = 1:
+// past the deepest middle.
+const float PUDDLE_ICE_REACH = 0.3;
 
 // Texels per world unit, and per cell (a cell is half a unit, see WorldData.CELL).
 // Texture tiles are 16x16 and span two cells.

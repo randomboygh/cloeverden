@@ -142,6 +142,10 @@ var _from := {}
 var _look := 0.0
 ## How much water stands in puddles after rain (Clock.puddles, none in winter).
 var _puddles := 0.0
+## How far ice has grown over the puddles (Sky.puddle_ice), and how deep into a puddle
+## it reaches when it has grown all over (common.gdshaderinc's PUDDLE_ICE_REACH).
+var _puddle_ice := 0.0
+const PUDDLE_ICE_REACH := 0.3
 var _slow := 0.0
 var _set := {}
 ## The waves' way now and the one before (0..7, 0 east, 2 south), and how far they have
@@ -193,6 +197,7 @@ func _on(part: String) -> bool:
 ## Steps the effects by `delta` seconds (`sky` Sky, `clock` Clock).
 func update(delta: float, sky, clock, indoor: bool) -> void:
 	_puddles = 0.0 if clock == null or clock.season == Clock.WINTER or clock.snow > 0.0 else clock.puddles
+	_puddle_ice = sky.puddle_ice if sky != null else 0.0
 	_watch_bodies(delta)
 	_fish(delta)
 	# The steam and the glints change slowly: looked at a few times a second.
@@ -333,8 +338,11 @@ func puddle_at(at: Vector3) -> bool:
 		around += (t if t != -INF else land) * 0.25
 	var low := clampf((around - land) / CELL, 0.0, 1.0) * 0.1
 	var edge := 1.0 - 0.24 * sqrt(_puddles)
+	# Not where a frosty night's ice covers it (world.gdshader's PUDDLE_ICE_REACH).
+	var ice := _puddle_ice * PUDDLE_ICE_REACH
 	for off: Vector2 in PUDDLE_FEET:
-		if Grass.ground_patch((Vector2(at.x, at.z) + off) * 2.2, 17.0) + low > edge:
+		var n := Grass.ground_patch((Vector2(at.x, at.z) + off) * 2.2, 17.0) + low
+		if n > edge and n - edge >= ice:
 			return true
 	return false
 
