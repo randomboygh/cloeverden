@@ -142,7 +142,11 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			_fake_servers()
 			main.menu._fill_page("multi")
 			main.menu.open_join("", shot.get("error", ""))
-			await process_frame
+			if shot.has("join_tab"):
+				main.menu._setup.show_tab(shot.join_tab)
+			# The character's sheet is built a little a frame (FigurePreview).
+			for i in 30:
+				await process_frame
 		await process_frame
 	if shot.get("map", false):
 		main.hud.map_view.open()

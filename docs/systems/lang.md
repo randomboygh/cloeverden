@@ -94,7 +94,7 @@ a node that does not translate). In the scene tests the HUD runs it over the who
 (`Hud.SWEEP_EVERY`), and `save_test` opens every window and tab (the bag, the map, the gestures, the chat, the
 pause, the settings and the playtest page with all sections, the main menu's pages, the server's window,
 «Join», a new world) and checks each, at three screens (1280×720, a phone upright 360×800 and lying down
-800×360), also that every window's panel stays on the screen (`_off_screen`; known exceptions in `OFF_SCREEN_KNOWN`). `tools/shot.gd -- <dir> --keys` (headless too) searches each shot's
+800×360), also that every window's panel stays on the screen (`_off_screen`). `tools/shot.gd -- <dir> --keys` (headless too) searches each shot's
 screen instead of saving it and prints `KEYS <shot>: …`.
 
 **In more detail.** The translator's guide — [../TRANSLATION.md](../TRANSLATION.md) (a copy

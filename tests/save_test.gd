@@ -592,12 +592,7 @@ func _sweep(what: String) -> void:
 	_check(left.is_empty(), "%s: no key left untranslated: %s" % [what, left])
 	var off := _off_screen()
 	var at := "%s at %s" % [what, root.size]
-	_check(off.is_empty() or at in OFF_SCREEN_KNOWN, "%s: every window's panel on the screen: %s" % [at, off])
-
-
-## Windows known to reach past a screen, left for their own fix (2026-12-01: «Присоединиться» is 639 px
-## tall on a phone lying down, 360 px).
-const OFF_SCREEN_KNOWN := ["joining a server at (800, 360)"]
+	_check(off.is_empty(), "%s: every window's panel on the screen: %s" % [at, off])
 
 
 ## The panels of the windows shown (a visible node's visible `panel`, as the UI kit's windows and
