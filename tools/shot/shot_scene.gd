@@ -209,6 +209,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		# North-west of the spawn, as the young trees.
 		main.player.position = places.bush_row(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
 			shot.bush_row, shot.get("variant", -1), shot.get("own_turn", -1), shot.get("picked", false))
+		if shot.has("bush_step"):
+			var foot: Vector3 = places.row_feet[Shots.BUSH_ROW.find("shrub")][1]
+			main.player.position = foot + Vector3(0.0, 0.0, shot.bush_step)
 	if shot.has("pictured"):
 		# North-west of the spawn, away from the others.
 		main.player.position = places.pictured(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(-60, 0, 10),
