@@ -147,7 +147,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   a pool of `RINGS` 10), the waves behind boats and rafts (`boat_wakes`: the ways of the bows of the `BOAT_WAKES` 2
   vessels going nearest the player, `water.gdshader` `boat_waves`: a wedge from the bow, slanting crests a texel thick
   inside each arm with a darker texel behind, fainter crests across between the arms, churned water just behind; part
-  «effects: waves behind boats»), steam over open water on cold mornings, fires and torches
+  «effects: waves behind boats»), fallen leaves floating on the water in autumn (`water_leaves.gd`: at most `MOST` 26 flat
+  leaves in one MultiMesh drawn with `particle.gdshader` (no new shader code), filled from one buffer a frame; as many as
+  the leaf fall gives (`share`, `Sky.leaf_amount`), gone when the water freezes; they come on fresh water open to the sky
+  (`surface_y` -1) within the view, in still water only with a tree in leaf within `TREE_NEAR` columns, on a river
+  anywhere; a river carries them by its current (`Currents`, the server's rule, asked at most `ASKS` columns a frame),
+  in still water they turn in circles; a leaf stops at a bank; part «effects: leaves on water»), steam over open water on cold mornings, fires and torches
   glittering on the water towards the viewer (`fire_glints`, looked at 5 times a second, every frame while a torch is carried), and the figures by the water mirrored in it
   (`sprite_mirror.gdshader`: the sprite upside down, drawn after the water and over the body's part under it
   (priority 2) with no depth test, kept to the water and the half of a shore's cell next to it (`SHORE_WET`) by the roof map's columns (by a lake or river flush with the land, the whole slope its water covers, `flush_shore`, only on a top the roof map marks `RoofMap.SLOPED`: a bank that keeps a sheer wall, or an islet, is dry ground level with that water), and off
