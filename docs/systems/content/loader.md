@@ -35,7 +35,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   other's: the game's files are never written, 2А) and `undo` (the file as it was; `history`, at most
   `MOST_UNDO`). `src/client/ui/editor/content_editor.gd` — the editor's window («Editor» in the main menu and
   the pause menu, over them with no shade of its own; a cross in the corner closes it, «Back» under a record's
-  form goes back to the list, both asking a second tap while the record has changes not saved (`unsaved`), a
+  form goes back to the list, both asking a second tap only while the record has changes not saved (`unsaved`: the fields changed from
+  what the form first showed, `RecordForm.edited_values`, which is also all «Save» writes), a
   record opens scrolled to its top; it and the voxel editor stand at one size, `KitWindow.full`): the own mod saves go into (several, 3Б; «+» makes one by its id), the kind (`KINDS`), a
   search by name or id, the list of records; a record opens as a form (`record_form.gd`, `RecordForm`: a
   switch for a bool, a row of values for an enum or a whole number of a short range, a text field for the

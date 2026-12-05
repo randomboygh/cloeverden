@@ -71,6 +71,17 @@ func _test_two_tap() -> void:
 	_check(done[0] == 0 and asks.armed == b, "a tap on another asks with that one instead")
 	b.pressed.emit()
 	_check(done[0] == 10 and asks.armed == null, "the second tap on the same one does it")
+	# Taps by turns (the editor's «Back» and cross): a wait started for an earlier arming
+	# does not put out a later one; only the latest arming's wait does.
+	var timed := TwoTap.new(3.0)
+	timed.ask(a)
+	var first := timed._armings
+	timed.ask(b)
+	timed.ask(a)
+	timed._expire(a, first)
+	_check(timed.armed == a, "an earlier arming's wait leaves the button armed again red")
+	timed._expire(a, timed._armings)
+	_check(timed.armed == null, "its own wait puts it out")
 	a.free()
 	b.free()
 

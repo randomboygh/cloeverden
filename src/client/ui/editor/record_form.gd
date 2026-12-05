@@ -54,6 +54,10 @@ var texts := {}
 var _choices: ChoiceRows
 ## The values picked on the rows of values, by field.
 var _picked := {}
+## Each field's value as the form first showed it (var_to_str): what the player changed is
+## measured from it, so a value the form cannot show exactly as loaded (a float of a
+## vector, a field with no value) never counts as a change (user 2026-12-05).
+var _shown := {}
 
 
 func _init(kind_: String, rec_: Dictionary, name_width: float) -> void:
@@ -85,6 +89,7 @@ func _init(kind_: String, rec_: Dictionary, name_width: float) -> void:
 		if ContentEdits.PICTURES.has("%s.%s" % [kind, field]):
 			_picture(field, name_width)
 		_about(field)
+		_shown[field] = var_to_str(value(field))
 		_mark(field)
 	_choices.refresh()
 
@@ -218,6 +223,16 @@ func values() -> Dictionary:
 	return out
 
 
+## The fields the player changed from what the form first showed, with their values.
+func edited_values() -> Dictionary:
+	var out := {}
+	for field: String in fields:
+		var v: Variant = value(field)
+		if var_to_str(v) != _shown[field]:
+			out[field] = v
+	return out
+
+
 ## Field `field`'s value as the data holds it.
 func value(field: String) -> Variant:
 	var f: Array = fields[field]
@@ -255,13 +270,10 @@ func errors(mod: String) -> Array:
 	return out
 
 
-## Lights a field's name: amber when changed from the record, else light (one at its
-## default too, user 2026-12-01).
+## Lights a field's name: amber when changed from what the form first showed, else light
+## (one at its default too, user 2026-12-01).
 func _mark(field: String) -> void:
 	var l: Label = fields[field][1]
-	var spec: Dictionary = Content.schema(kind)[field]
-	var v: Variant = value(field)
-	var was: Variant = ContentEdits.data_of(rec.get(field, spec.get("default")))
-	var color := UiStyle.ACCENT if var_to_str(v) != var_to_str(was) else UiStyle.INK
+	var color := UiStyle.ACCENT if var_to_str(value(field)) != _shown[field] else UiStyle.INK
 	l.add_theme_color_override("font_color", color)
 	l.tooltip_text = field
