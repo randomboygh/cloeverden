@@ -68,6 +68,12 @@ static var generation := 0
 ## what was drawn since shows. Only where the files are there (the game run from the
 ## project's folder); an exported game has only the imports and reads those.
 static var live := false
+## The items' icons as PNG bytes by path (res://content/…/icons/x.png), written by
+## tools/content_cache.gd before each export: an export holds the PNGs only as imported
+## textures, whose get_image() waits for the graphics card in a phone's browser, 10-25 ms an
+## icon (the bag's 300 icons read ahead stuttered for seconds). Read on the first icon.
+const ICONS := "res://content_icons.bin"
+static var _icon_bytes: Variant = null
 
 
 ## Records of `kind` from every bundle, checked and with defaults filled in.
@@ -169,13 +175,23 @@ static func picture(path: String) -> Image:
 		var img := Image.load_from_file(at)
 		if img != null and not img.is_empty():
 			return img
-	# The items' icons ship as plain PNG files too (export_presets.cfg include_filter
-	# `*/icons/*.png`, ~80 KB): decoded here, not read back from an imported texture,
-	# which in a phone's browser waits for the graphics card, 10-25 ms an icon (the
-	# bag's 300 pictures took seconds).
-	if at.ends_with(".png") and FileAccess.file_exists(at):
+	# A PNG is decoded here, not read back from an imported texture (see ICONS): the file
+	# itself where it is there (the editor, the tests), else the icon's bytes kept in ICONS.
+	if at.ends_with(".png"):
+		var bytes := PackedByteArray()
+		if FileAccess.file_exists(at):
+			bytes = FileAccess.get_file_as_bytes(at)
+		else:
+			if _icon_bytes == null:
+				_icon_bytes = {}
+				var f := FileAccess.open(ICONS, FileAccess.READ)
+				if f != null:
+					var v: Variant = f.get_var()
+					if v is Dictionary:
+						_icon_bytes = v
+			bytes = _icon_bytes.get(at, PackedByteArray())
 		var img := Image.new()
-		if img.load_png_from_buffer(FileAccess.get_file_as_bytes(at)) == OK and not img.is_empty():
+		if not bytes.is_empty() and img.load_png_from_buffer(bytes) == OK and not img.is_empty():
 			if img.get_format() != Image.FORMAT_RGBA8:
 				img.convert(Image.FORMAT_RGBA8)
 			return img

@@ -6,6 +6,7 @@ extends SceneTree
 ## which an exported game knows its built-in mods when a server's are others (decision
 ## 189: the browser and a phone hold the pictures and sounds only as imported).
 ## A 3D tree's or bush's volume.yaml is kept with its base64 values decoded (TreeVolumes.baked).
+## The items' icons' PNG bytes go to Content.ICONS (decoded at once, not read back from the GPU).
 ## CI runs it before each export; a file edited after it is parsed by the game as before.
 ##     godot --headless --path . --script res://tools/content_cache.gd
 
@@ -23,10 +24,15 @@ func _init() -> void:
 			parsed[key] = TreeVolumes.baked(parsed[key])
 			baked += 1
 	var files := ModFiles.scan(ModFiles.BUILT_IN)
-	if not _write(Content.PARSED, parsed) or not _write(ModFiles.LISTED, ModFiles.pack(files)):
+	var icons := {}
+	for path: String in _icons(Content.ROOT, []):
+		icons[path] = FileAccess.get_file_as_bytes(path)
+	if not _write(Content.PARSED, parsed) or not _write(ModFiles.LISTED, ModFiles.pack(files)) \
+			or not _write(Content.ICONS, icons):
 		quit(1)
 		return
 	print("%s: %d files parsed, %d volumes decoded" % [Content.PARSED, parsed[Content.PATHS].size(), baked])
+	print("%s: %d icons" % [Content.ICONS, icons.size()])
 	print("%s: %d files, %d KB, %s" % [ModFiles.LISTED, files.size(), ModFiles.total(files) >> 10, ModFiles.digest(files)])
 	quit()
 
@@ -47,4 +53,14 @@ func _volumes(dir: String, out: Array) -> Array:
 			out.append(dir.path_join(f))
 	for d in DirAccess.get_directories_at(dir):
 		_volumes(dir.path_join(d), out)
+	return out
+
+
+func _icons(dir: String, out: Array) -> Array:
+	if dir.get_file() == "icons":
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".png"):
+				out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		_icons(dir.path_join(d), out)
 	return out
