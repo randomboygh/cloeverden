@@ -151,14 +151,11 @@ func _gathers_before(who, water: Vector3) -> bool:
 	var from := Vector2(who.position.x, who.position.z) / CELL
 	var dir := Vector2(who.facing_step()).normalized()
 	var far := (Vector2(water.x, water.z) / CELL).distance_to(from) + GATHER_BEFORE_WATER
+	var f: Vector3i = who.feet()
 	for target in front_targets(who):
-		var col := Vector2i.ZERO
-		if target.has("bush"):
-			col = Vector2i(target.bush.x, target.bush.z)
-		elif target.has("tree"):
-			col = target.tree
-		else:
-			continue
+		var col := _target_col(target)
+		if col == Vector2i(f.x, f.z):
+			return true  # the bush the body stands in
 		var off := Vector2(col.x + 0.5, col.y + 0.5) - from
 		if off.dot(dir) > 0.0 and off.length() <= far:
 			return true
@@ -400,7 +397,7 @@ func front_order(who) -> Array[Vector3i]:
 
 ## All the trees and bushes round `who` that the hand in use can do something to, in the
 ## order of Tools.sector: {"trunk": cell} for an axe at a tree, {"tree": column} for bare
-## hands, {"bush": cell}.
+## hands, {"bush": cell}; last the bush the body stands in (bushes are walked through).
 func front_targets(who) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var f: Vector3i = who.feet()
@@ -418,6 +415,10 @@ func front_targets(who) -> Array[Dictionary]:
 			var cell := Vector3i(col.x, f.y + dy, col.y)
 			if world.bushes.has(cell) and useful(who, {"bush": cell}):
 				out.append({"bush": cell})
+	for dy in [0, -1, 1]:
+		var cell := f + Vector3i(0, dy, 0)
+		if world.bushes.has(cell) and useful(who, {"bush": cell}):
+			out.append({"bush": cell})
 	return out
 
 
@@ -426,15 +427,17 @@ func front_targets(who) -> Array[Dictionary]:
 ## cells} (see front_work); {} for nothing. An axe chops the nearest tree; hands and a
 ## sword take what is worth most first, the nearest of it: food (berries, mushrooms),
 ## then seeds (acorns, ears, grass seeds), then the rest (branches, fibre, moss), and
-## only then dig. A tree right before the face comes first of all, whatever grows or lies
-## round its foot (the user's report 2026-12-04: mushrooms by the trunk took the button).
+## only then dig. A tree or a bush right before the face comes first of all, then the
+## bush the body stands in, whatever grows or lies round them (_faced; the user's reports
+## 2026-12-04: mushrooms by the trunk took the button, 2026-12-05: the same for bushes).
 func front_choice(who) -> Dictionary:
 	var t: Dictionary = who.tool()
 	var targets := front_targets(who)
+	var faced := _faced(who, targets)
+	if not faced.is_empty():
+		return faced
 	if not t.tool in ["hand", "sword"]:
 		return targets[0] if not targets.is_empty() else front_work(who, t)
-	if _faces_tree(who, targets):
-		return targets[0]
 	var best := {}
 	var best_rank := float(DIG_RANK)
 	for target in targets:
@@ -468,8 +471,9 @@ func _choice_kind(who) -> String:
 		var work := front_choice(who)
 		return "" if work.is_empty() else str(work.keys()[0])
 	var targets := front_targets(who)
-	if _faces_tree(who, targets):
-		return str(targets[0].keys()[0])
+	var faced := _faced(who, targets)
+	if not faced.is_empty():
+		return str(faced.keys()[0])
 	var best := ""
 	var best_rank := float(DIG_RANK)
 	for target in targets:
@@ -488,19 +492,30 @@ func _choice_kind(who) -> String:
 	return "dig" if not dig_targets(who, order, t, 1).is_empty() else ""
 
 
-## Whether the first of `targets` (front_targets of `who`) is a tree on the column right
-## before the face of `who`, the one the body stands against: it goes before the rank.
-func _faces_tree(who, targets: Array[Dictionary]) -> bool:
-	if targets.is_empty():
-		return false
+## The one of `targets` (front_targets of `who`) that goes before the rank, {} for none:
+## the tree or the bush on the column right before the face of `who` (the one the body
+## stands against; the first such in front_targets, a tree before a bush), else the bush
+## the body stands in.
+func _faced(who, targets: Array[Dictionary]) -> Dictionary:
 	var f: Vector3i = who.feet()
-	var col: Vector2i = Vector2i(f.x, f.z) + who.facing_step()
-	var first: Dictionary = targets[0]
-	if first.has("tree"):
-		return first.tree == col
-	if first.has("trunk"):
-		return Vector2i(first.trunk.x, first.trunk.z) == col
-	return false
+	var feet := Vector2i(f.x, f.z)
+	var col: Vector2i = feet + who.facing_step()
+	var inside := {}
+	for target in targets:
+		var at := _target_col(target)
+		if at == col:
+			return target
+		if at == feet and inside.is_empty():
+			inside = target
+	return inside
+
+
+## The column of tree or bush `target` (see front_targets).
+static func _target_col(target: Dictionary) -> Vector2i:
+	if target.has("tree"):
+		return target.tree
+	var cell: Vector3i = target.get("trunk", target.get("bush", Vector3i.ZERO))
+	return Vector2i(cell.x, cell.z)
 
 
 ## The items gathering from tree or bush `target` (see front_targets) would give now.
