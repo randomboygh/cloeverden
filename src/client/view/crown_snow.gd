@@ -48,7 +48,7 @@ const FLIPS := 3.0
 const TONES := {"o": 1.0, "#": 0.95, "v": 0.82}
 ## Specks of snow off a crown in full snow: struck with the axe, brushed past, in a gust.
 const CHOP_FLAKES := 50
-const BRUSH_FLAKES := 30
+const BRUSH_FLAKES := 36
 const GUST_FLAKES := 24
 ## How far toward the camera from the crown's middle the specks start (world units), as much
 ## higher as keeps them where the crown is on the screen, so the crown's own needles and leaves
@@ -60,6 +60,8 @@ const FLAKE_TIME := 2.0
 const FLAKE_FALL := 5.0
 const FLAKE_HOLD := Vector2(0.5, 4.0)
 const BURSTS := 6
+## How wide a burst flies apart (degrees round its push).
+const SPREAD := 25.0
 ## A gust this strong (Sky.wind_now's length) shakes snow off the crowns round the player: one
 ## crown every GUST_EVERY.x seconds at GUST_FULL and over, every GUST_EVERY.y at GUST_WIND.
 const GUST_WIND := 1.0
@@ -77,6 +79,10 @@ const SCAN_ROWS := 6
 const BRUSH_REACH := 2
 const BRUSH_AGAIN := 4.0
 const BRUSH_SHAKE := 0.35
+## How far round the player the brushed snow comes down (cells each way, the column's middle
+## counted), and how wide it flies apart (degrees round straight down).
+const BRUSH_WIDE := 3.0
+const BRUSH_SPREAD := 55.0
 ## How far round its trunk a crown's cells are looked for (cells each way, a gust's crown).
 const CROWN_REACH := 2
 
@@ -202,9 +208,10 @@ func _brush(snow: float) -> void:
 			var logs: int = w.log_col(tree.x, tree.y)
 			var foot := Vector3(tree.x + 0.5, WorldData.level_of(logs & -logs), tree.y + 0.5) * CELL
 			hits.shake(foot, p, BRUSH_SHAKE)
-			# Round the player, from the crown's underside over them.
-			var box := [Vector3(col.x - 1.0, low, col.y - 1.0) * CELL, Vector3(col.x + 2.0, low + 1.0, col.y + 2.0) * CELL]
-			_burst(box, roundi(BRUSH_FLAKES * snow), Vector3.ZERO, 1.0, p.y)
+			# Round the player, from the crown's underside over them, spread wide (the user's ask, 2026-12-05).
+			var box := [Vector3(col.x - BRUSH_WIDE + 1.0, low, col.y - BRUSH_WIDE + 1.0) * CELL,
+				Vector3(col.x + BRUSH_WIDE, low + 1.0, col.y + BRUSH_WIDE) * CELL]
+			_burst(box, roundi(BRUSH_FLAKES * snow), Vector3(0.0, -0.8, 0.0), 1.0, p.y, BRUSH_SPREAD)
 			return
 
 
@@ -262,9 +269,9 @@ func _crown(col: Vector2i, reach: int) -> Array:
 
 ## `n` specks of snow off the crown box `box` (_crown), pushed `push` (world units a second),
 ## from its top (no higher, the user's ask 2026-12-05) down `depth` of its height, at its side
-## toward the camera so the crown does not hide them; none flies on below `ground` (the height
+## toward the camera so the crown does not hide them, flying apart `spread` degrees; none flies on below `ground` (the height
 ## of the ground under the tree), the burst's life cut to the fastest speck's fall to it.
-func _burst(box: Array, n: int, push: Vector3, depth: float, ground: float) -> void:
+func _burst(box: Array, n: int, push: Vector3, depth: float, ground: float, spread := SPREAD) -> void:
 	if n < 1:
 		return
 	var a: Vector3 = box[0]
@@ -285,6 +292,7 @@ func _burst(box: Array, n: int, push: Vector3, depth: float, ground: float) -> v
 	p.position = Vector3(mid.x + near.x, (high + low) * 0.5 + rise, mid.z + near.y)
 	p.emission_box_extents = Vector3(size.x * 0.3, (high - low) * 0.5, size.z * 0.15)
 	p.direction = push.normalized() if push.length() > 0.01 else Vector3.DOWN
+	p.spread = spread
 	p.initial_velocity_min = push.length() * 0.5
 	p.initial_velocity_max = push.length() * 1.2 + 0.3
 	# The fastest speck (pulled down the most, held the least, thrown down the hardest) from the
@@ -315,7 +323,6 @@ func _emitter() -> CPUParticles3D:
 		e.explosiveness = 0.7
 		e.randomness = 0.5
 		e.lifetime_randomness = 0.3
-		e.spread = 25.0
 		e.gravity = Vector3(0.0, -FLAKE_FALL, 0.0)
 		# Clumps drop, powder drifts: the air holds some far more than others.
 		e.damping_min = FLAKE_HOLD.x
