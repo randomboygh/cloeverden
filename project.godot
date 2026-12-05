@@ -314,8 +314,3 @@ light_side={
 "type": "vec2",
 "value": Vector2(0, 1)
 }
-
-[editor]
-
-# The three text scenes/resources go into the pack as text: a binary scene carries the script's UID from the export's cache, and the runtime warned «invalid UID … using text path» (the .uid files are not in git).
-export/convert_text_resources_to_binary=false

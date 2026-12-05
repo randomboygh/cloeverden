@@ -52,6 +52,13 @@ runs:
         key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'content/**/*.png', 'content/**/*.wav', 'content/**/*.ogg', 'content/**/*.mp3', 'shaders/**', 'project.godot', 'icon.png') }}
         restore-keys: import-${{ env.GODOT_VERSION }}-
 
+    # The cached UID table may hold an older UID of a script (the .uid files are not in git):
+    # an exported scene then carried it and the web build warned «invalid UID» at its start.
+    # Dropped, it is made again from the files, the same UIDs every run.
+    - name: Forget the cached UIDs
+      shell: bash
+      run: rm -f .godot/uid_cache.bin
+
     - name: Import project
       shell: bash
       run: timeout 300 ~/godot/godot --headless --path . --import
