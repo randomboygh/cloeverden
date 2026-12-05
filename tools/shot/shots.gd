@@ -2274,7 +2274,8 @@ const BUSH_ROW := ["raspberry", "currant", "rosehip", "blueberry", "shrub", "jun
 
 ## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass and the fluff hidden, no
 ## interface, named `bushes[-v<variant>][-t<their turn: eighths>][-c<camera turn>][-h<time x 100>][-s<season>]
-## [-w<snow x 100>][-p (picked)][-n (no shadows)][-e (the player hidden)]`: for comparing them with the 3D mockup
+## [-w<snow x 100>][-p (picked)][-n (no shadows)][-e (the player hidden)][-l<camera tilted low by n>][-k<steep by n>]
+## [-y<the player at the shrub, (n - 20) / 10 units south of its foot: walking through it>]`: for comparing them with the 3D mockup
 ## (p3d_bush.py). {} for another name.
 static func bushes(name: String) -> Dictionary:
 	if name != "bushes" and not name.begins_with("bushes-"):
@@ -2302,6 +2303,13 @@ static func bushes(name: String) -> Dictionary:
 				shot.shadows = false
 			"e":
 				shot.hide.append("player")
+			"l":
+				shot.tilt = -n
+			"k":
+				shot.tilt = n
+			"y":
+				shot.bush_step = (n - 20) / 10.0
+				shot.xray = true
 	return shot
 
 

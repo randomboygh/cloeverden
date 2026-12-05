@@ -87,10 +87,30 @@ def colour(ramp, c):
     return np.round(ramp[lo] * (1 - f) + ramp[hi] * f).astype(np.uint8)
 
 
+GROUND_LOWER = 0.5         # a leafy bush's lumps let down by this share of the lowest one's gap over the ground,
+GROUND_TO = -1.0           # then each one's lower half reaching this far (px, under the ground): its leaves down to
+                           # the ground, no stems showing under them with the camera tilted low (the user, 2026-12-05:
+                           # «у них видно ствол»)
+
+
+def grounded(spec):
+    """The bush's lumps (R, ku, kd, x, y, z) on the ground (GROUND_LOWER, GROUND_TO); the juniper's as they are (its
+    fronds' rings are low on its stems)."""
+    if spec['style'] == 'frond':
+        return spec['lumps']
+    gap = min(y - R * kd for R, ku, kd, x, y, z in spec['lumps'])
+    drop = GROUND_LOWER * max(gap, 0.0)
+    out = []
+    for R, ku, kd, x, y, z in spec['lumps']:
+        y -= drop
+        out.append((R, ku, max(kd, (y - GROUND_TO) / R), x, y, z))
+    return out
+
+
 def body_of(spec, seed, f=1.0):
     import p3d_broadleaf as B
     lumps = []
-    for i, (R, ku, kd, x, y, z) in enumerate(spec['lumps']):
+    for i, (R, ku, kd, x, y, z) in enumerate(grounded(spec)):
         lumps.append(B.Lump(R * f, ku, kd, spec['amp'], seed * 31 + i, mid=(x * f, y * f, z * f), lobes=5, small=8,
                             kb=9.0, sepb=55.0))
     return B.Body(lumps)

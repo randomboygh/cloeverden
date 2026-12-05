@@ -1264,6 +1264,10 @@ void fragment() {
 	vec2 sun_xz = right2 * sun_view.x + view_up * sun_view.y;
 	vec3 L = normalize(vec3(sun_xz.x, sun_view.z, sun_xz.y));
 	float row = mod(ramp_row, 256.0);
+	// A bush is low: it clears round the player only over their figure and just in front of them (low_through, as
+	// the 2D bushes did), not in a crown's wide window, which opened while the player was still well north of it and
+	// left its leaves over them once they stood in it (the user, 2026-12-05).
+	bool low = row > 127.5;
 	// What the tree does over the year (TreeVolumes.YEAR_*), how much snow has come to it (none to the hot zones').
 	int year = int(mod(floor(ramp_row / 256.0), 8.0));
 	float grown = year == YEAR_HOT ? 0.0 : snow_grown();
@@ -1298,7 +1302,7 @@ void fragment() {
 		// enough). Its pixels with one of their four next ones outside it are its soft outline, which the OUTLINE
 		// pass draws only where neither the wood nor another ball is (the stencil): balls that touch are one patch
 		// with one outline round it (as bare23's merged patches).
-		if (bayer4(texel) < see_through(texel, world_pos)) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
 			discard;
 		}
 		vec2 e = round(card);
@@ -1336,7 +1340,7 @@ void fragment() {
 		// A cushion of snow on a stump's cut (stump23.snow_layer): its pixel covered by the nearest of its columns
 		// (cushion_hit), lit by that one's normal; its pixels with one of their four next ones outside it its soft
 		// outline (all of it in this pass: the wood's outline pass does not ring it).
-		if (bayer4(texel) < trunk_through(texel, world_pos)) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
 			discard;
 		}
 		float rc = kind.w;
@@ -1367,7 +1371,7 @@ void fragment() {
 #ifndef TUBES
 		discard;
 #else
-		if (bayer4(texel) < trunk_through(texel, world_pos)) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
 			discard;
 		}
 		float r = kind.w;
@@ -1490,7 +1494,7 @@ void fragment() {
 #else
 		// A cut's face: its texel's role and facing (turned with its tree, falling too), the face a band darker by its
 		// turn from the sun (stump23's face light).
-		if (bayer4(texel) < trunk_through(texel, world_pos)) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
 			discard;
 		}
 		vec4 g = texelFetch(codes, ivec2(floor(src)), 0);
@@ -1527,7 +1531,7 @@ void fragment() {
 #ifdef TUBES
 		discard;
 #else
-		if (bayer4(texel) < see_through(texel, world_pos)) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
 			discard;
 		}
 		float tone;
