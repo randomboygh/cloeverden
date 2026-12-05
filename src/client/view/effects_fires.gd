@@ -179,9 +179,8 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 		sparks.lifetime = 0.5
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.47, 0.18)
+	# The reach in the world, made the drawn range by anchor.
 	light.omni_range = 8.0
-	# No falloff of its own: the shaders step the light into rings (see toon_light).
-	light.omni_attenuation = 0.0
 	light.shadow_caster_mask = FIRE_CASTERS
 	add_child(light)
 	anchor(light, c + Vector3(0.0, lift, 0.0))
@@ -263,8 +262,8 @@ func add_lamp(at: Vector3, reach: float, placed := {}) -> Dictionary:
 	flame.emitting = true
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.55, 0.25)
+	# The reach in the world, made the drawn range by anchor.
 	light.omni_range = reach
-	light.omni_attenuation = 0.0
 	light.light_energy = 0.0
 	light.visible = false
 	light.shadow_opacity = lamp_opacity

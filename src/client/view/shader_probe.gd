@@ -8,6 +8,7 @@ extends Node
 ## the steps not tried yet. report() lists them all, to copy and send.
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 const FILE := "user://shader_probe.cfg"
 ## Frames a step is shown: the first draw compiles its shaders.
@@ -194,7 +195,7 @@ func _ready() -> void:
 	_view.add_child(_sun)
 	_sun.look_at_from_position(Vector3(1.0, 10.0, 1.0), Vector3.ZERO)
 	_omni = OmniLight3D.new()
-	_omni.omni_range = 20.0
+	PixelView.set_light_range(_omni, 20.0)
 	_omni.position = Vector3(0.0, 3.0, 0.0)
 	_view.add_child(_omni)
 	_next()

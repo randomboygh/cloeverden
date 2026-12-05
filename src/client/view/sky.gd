@@ -409,8 +409,7 @@ func _update_torch(delta: float) -> void:
 			_flicker_clock = 0.09
 			_flicker = rng.randf_range(0.88, 1.05)
 		energy = TORCH_ENERGY * _flicker * charge_gain(game.character.burn_left(held))
-	if not is_equal_approx(player.torch.omni_range, reach):
-		player.torch.omni_range = reach
+	PixelView.set_light_range(player.torch, reach)
 	player.torch.light_energy = energy * dark * (game.effects.shadow_energy if shadows else 1.0)
 	if shadows:
 		PixelView.twin_follow(player.torch, energy * dark)

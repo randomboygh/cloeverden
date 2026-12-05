@@ -97,11 +97,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `_brightness`, and the lights anchored to the sheared world: `anchor`, `reanchor`) ← `effects_weather.gd`
   (rain, snow, sand, the wind's leaves, fireflies, pollen, lightning) ← `effects_fires.gd` (campfires, the heat
   map, lights set down, the torches' flames, `pick_shadow_fires`) ← `effects_sparks.gd` (`burst`, `puff`,
-  `dust`, `sack_glow`, `level_sparks`) ← `effects.gd` (`_ready`, `update`, the child modules). The light of a torch/lantern in the hand stands at the height of its flame
-  (`Player.torch_height`, no higher than `HAND_TOP` 0.75 units), so that in a house two cells high it burns
-  under the roof, not in it, and at the side of the hand that holds it (`Player.torch_side`, `torch_offset`;
-  the drawn shadows go by it too); it follows the hand slowly (`TORCH_STEADY` 0.5 s, `_hold_torch`), so a
-  step's swing does not shake the shadows. The flames of a light held burn at the brightest pixel of what the hand
+  `dust`, `sack_glow`, `level_sparks`) ← `effects.gd` (`_ready`, `update`, the child modules). The light of a torch/lantern in the hand stands at `HAND_TOP`
+  0.75 units whatever is held (`Player.torch_height`): as high as it can be in a house two cells high and burn
+  under the roof, not in it; at its flame a lantern's light hung at the knee, under the top of a step a level up,
+  which it left dark to a straight edge (2026-12-05). It stands at the side of the hand that holds it
+  (`Player.torch_side`, `torch_offset`; the drawn shadows go by it too) and follows the hand slowly
+  (`TORCH_STEADY` 0.5 s, `_hold_torch`), so a step's swing does not shake the shadows. The flames of a light held burn at the brightest pixel of what the hand
   holds (a sheet's frame or an icon: a torch, a candle, a lantern; `SpriteSheet.spots`, made by `Figure`);
   where the figure draws the hand behind the body (seen from behind, the far hand seen from the side) its
   flame is drawn `FLAME_BEHIND` (0.3) units farther in depth alone (`Effects.flame_behind`, `behind` in

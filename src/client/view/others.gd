@@ -457,8 +457,7 @@ func _light_hands(delta: float) -> void:
 		var p: Vector3 = one.figure.position
 		var reach := PixelView.light_range(Items.get_item(one.light).light * (SkyView.TWO_TORCHES if one.two else 1.0)
 				* (SkyView.SWIMMING_TORCH if one.figure.body.swimming else 1.0))
-		if not is_equal_approx(torch.omni_range, reach):
-			torch.omni_range = reach
+		PixelView.set_light_range(torch, reach)
 		var dark: float = game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
 		torch.light_energy = SkyView.TORCH_ENERGY * one.flicker * dark
 

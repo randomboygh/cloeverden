@@ -57,7 +57,6 @@ func _ready() -> void:
 	for i in LIGHTS:
 		var light := OmniLight3D.new()
 		light.light_color = COLOR
-		light.omni_attenuation = 0.0
 		light.light_energy = 0.0
 		light.visible = false
 		add_child(light)
@@ -107,7 +106,7 @@ func update(delta: float, view: Vector2, sky, clock) -> void:
 		# Placed where the view draws it now (a turn of the view moves it), breathing
 		# slowly as the caps do (lava a little quicker).
 		light.position = PixelView.shear(p + Vector3(0.0, LIFT, 0.0))
-		light.omni_range = PixelView.light_range(LIT_REACH if lit else REACH)
+		PixelView.set_light_range(light, PixelView.light_range(LIT_REACH if lit else REACH))
 		var shown := maxf(night, _deep(p)) * snow
 		light.light_energy = brightness(p, lit) * shown * (0.9 + 0.1 * sin(_clock * (1.7 if lit else 1.1) + float(i) * 1.7))
 

@@ -330,7 +330,7 @@ void light() {
 		vec3 band = step_n > 2.5 ? mix(vec3(1.4), vec3(1.46, 1.4, 0.98), hue_shift) : (step_n > 1.5 ? vec3(1.0) : (step_n > 0.5 ? half_light : shade));
 		DIFFUSE_LIGHT += compat_sun(LIGHT_COLOR * band / PI, ALBEDO);
 	} else {
-		DIFFUSE_LIGHT += toon_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, false, clouds, light_texel(light_xz),
+		DIFFUSE_LIGHT += toon_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, false, clouds, light_texel(light_xz),
 			light_stretch(INV_VIEW_MATRIX, LIGHT)) * lamp_gain;
 	}
 }

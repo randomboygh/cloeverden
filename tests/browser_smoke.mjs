@@ -110,14 +110,20 @@ async function open(name, options, init, tapDpr, url = URL) {
   const deadline = Date.now() + 300000;
   while (!log.some((t) => t.includes('world ready')) && Date.now() < deadline) await page.waitForTimeout(1000);
   if (!log.some((t) => t.includes('world ready'))) errors.push(`${name}: world was not ready within 300 s`);
-  // The menu goes in once the world's first frames have settled (main_menu.gd settled),
-  // which under software GL takes minutes of frames seconds long: at least three minutes
-  // from when the world was ready, which can come late in the wait above (a phone run
-  // closed the menu just after the old shared limit, 2026-11-01).
+  // The menu goes in once the shader warm-up behind it is done (ShaderWarmup) and the
+  // world's first frames have settled (menu_loading.gd _settle). The warm-up starts when the
+  // world is ready and under software GL goes a frame of seconds at a time: a phone's took
+  // 150 s on a fast runner, 230 s on a usual one and 285 s on a slow one, which closed the
+  // menu 77 s after the old limit of three minutes from the world's readiness (2026-12-05).
+  // So the wait is for the warm-up's summary line (up to seven minutes), then for the menu.
   if (menu) {
-    const settled = Math.max(deadline + 60000, Date.now() + 180000);
-    while (!log.some((t) => t.includes('main menu closed')) && Date.now() < settled) await page.waitForTimeout(1000);
-    if (!log.some((t) => t.includes('main menu closed'))) errors.push(`${name}: the main menu did not go into the world`);
+    const closed = () => log.some((t) => t.includes('main menu closed'));
+    const ready = log.some((t) => t.includes('world ready'));
+    const warm = Math.max(deadline + 60000, Date.now() + (ready ? 420000 : 0));
+    while (!closed() && !log.some((t) => t.startsWith('Warm-up: ')) && Date.now() < warm) await page.waitForTimeout(1000);
+    const settled = Date.now() + 120000;
+    while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
+    if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
   }
   return { context, page, log };
 }

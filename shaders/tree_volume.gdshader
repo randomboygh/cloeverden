@@ -2024,16 +2024,16 @@ void light() {
 		vec3 to_light = normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
 		vec2 texel = light_texel(light_xz);
 		float stretch = light_stretch(INV_VIEW_MATRIX, LIGHT);
-		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, ATTENUATION, false, 1.0, texel, stretch);
+		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, false, 1.0, texel, stretch);
 #ifndef TUBES
 		// Leaves let a lamp's light through: what of a crown is turned away from it gets a share of what it would
 		// if it faced it, in the same rings.
-		lit = max(lit, toon_light(to_light, to_light, LIGHT_COLOR, ATTENUATION, false, 1.0, texel, stretch)
+		lit = max(lit, toon_light(to_light, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, false, 1.0, texel, stretch)
 			* LEAF_THROUGH);
 #endif
 		DIFFUSE_LIGHT += lit * abs(lamp_gain.z);
 	} else {
-		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
+		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
 		if (shaded.r >= 0.0 && sun_reach(ATTENUATION, light_texel(light_xz)) < 0.5) {
 			DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded);
 		} else {

@@ -221,6 +221,28 @@ static func light_range(r: float) -> float:
 	return r * light_reach
 
 
+## How the lights of torches and fires fall off in Godot (omni_attenuation): as the square of the
+## distance, so the attenuation a shader gets tells the distance near the light as well as far
+## (light_share in common.gdshaderinc). What they light falls off by the shaders' own gradient.
+const LIGHT_DECAY := 2.0
+## A light's range in the drawn world goes to the shaders in its light_specular, as range /
+## RANGE_CODE (LIGHT_RANGE_CODE in common.gdshaderinc).
+const RANGE_CODE := 32.0
+
+
+## Makes omni `light` reach `drawn` units round it in the drawn world (see light_range), with the
+## falloff and the specular by which the shaders read how far it is (light_share in
+## common.gdshaderinc). Every light the shaders light by goes through here. Writes only what
+## changes: each write of the range re-pairs the light with what it lights.
+static func set_light_range(light: OmniLight3D, drawn: float) -> void:
+	if not is_equal_approx(light.omni_range, drawn):
+		light.omni_range = drawn
+	if not is_equal_approx(light.light_specular, drawn / RANGE_CODE):
+		light.light_specular = drawn / RANGE_CODE
+	if light.omni_attenuation != LIGHT_DECAY:
+		light.omni_attenuation = LIGHT_DECAY
+
+
 ## The view of the step the camera turned `turn` and tilted `tilt` rests at or is
 ## nearest to, as the shaders' `rest_view`: up in x and y, slope in z.
 static func rest_of(turn: float, tilt: float) -> Vector3:
@@ -417,9 +439,7 @@ static func twin_follow(light: OmniLight3D, energy: float) -> void:
 	if twin == null:
 		return
 	twin.light_energy = energy
-	if twin.omni_range != light.omni_range:
-		twin.omni_range = light.omni_range
-	twin.omni_attenuation = light.omni_attenuation
+	set_light_range(twin, light.omni_range)
 	twin.light_color = light.light_color
 
 

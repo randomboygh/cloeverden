@@ -71,6 +71,12 @@ func _hands(h: Dictionary) -> void:
 	var other: String = h.get("other", "resources:stone")
 	inv.add(h.tool, 1)
 	inv.add(other, 10 if other == "resources:stone" else 1)
+	# The client's copy of the bag has them a few frames later, and a hand takes the last one
+	# of a kind from the other hand (Controls.put_in_hand): two lanterns went into one hand.
+	var waited := 0
+	while main.character.count(h.tool) < (2 if other == h.tool else 1) and waited < 120:
+		await process_frame
+		waited += 1
 	# The tool in the left hand, a stone block in the right one; the tool's hand in use
 	# unless the shot says the right one.
 	main.controls.put_in_hand(other, 1, false)
