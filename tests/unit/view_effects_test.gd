@@ -125,6 +125,7 @@ func run() -> void:
 	_test_shadow_lights()
 	_test_light_ranges()
 	_test_near_lamps()
+	_test_moths()
 	_test_glow_lights()
 	_test_window_glow()
 	_test_two_faced_and_cut()
@@ -258,6 +259,39 @@ func _test_near_lamps() -> void:
 	_check(near.has(here), "a lamp set down at the view lights at once")
 	e.remove_lamp(here)
 	_check(not e._near_lamps(view).has(here), "and one taken out no more")
+	e.free()
+
+
+## Moths circle a light on a warm summer night, the nearest lights first, and keep away by
+## day, in another season, in cold air and from lights too far.
+func _test_moths() -> void:
+	var e = Effects.new()
+	var clock = load("res://src/shared/game/clock.gd").new()
+	clock.season = 1
+	clock.air_pin = 25.0
+	clock.time_of_day = 0.95
+	var sky := FakeSky.new()
+	var lamp: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 1.0), 4.0)
+	var far: Dictionary = e.add_lamp(Vector3(80.0, 0.5, 80.0), 4.0)
+	var view := PixelView.screen_plane(lamp.at)
+	var on := func() -> int:
+		e._moth_look = 0.0
+		e.step_moths(0.1, view, sky, clock, true)
+		return e.moths.filter(func(m: CPUParticles3D) -> bool: return m.emitting).size()
+	_check(on.call() == 1 and e.moths[0].position == lamp.at, "moths round the one lamp near on a summer night")
+	sky.daylight = 0.8
+	_check(on.call() == 0, "none by day")
+	sky.daylight = 0.0
+	clock.season = 3
+	_check(on.call() == 0, "none in winter")
+	clock.season = 1
+	clock.air_pin = 5.0
+	_check(on.call() == 0, "none in cold air")
+	clock.air_pin = 25.0
+	for i in Effects.MOTH_SPOTS + 2:
+		e.add_lamp(lamp.at + Vector3(0.3 * (i + 1), 0.0, 0.0), 4.0)
+	_check(on.call() == Effects.MOTH_SPOTS, "at most MOTH_SPOTS lights have moths")
+	_check(not e.moths.any(func(m: CPUParticles3D) -> bool: return m.position == far.at), "and never the far one")
 	e.free()
 
 
