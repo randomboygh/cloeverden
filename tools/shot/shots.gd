@@ -113,11 +113,6 @@ const SHOTS := {
 	# Moths round the campfire on a warm calm summer night (frames to see them circle).
 	"moths": {"time": 0.95, "season": 1, "moon": 0.3, "air": 24.0, "by_fire": Vector3(1.4, 0.0, -1.4),
 		"hide": ["chunks: grass"], "frames_every": 16, "frames_ms": 100},
-	# The campfire's smoke on a calm evening: rising in warm air, creeping low in cold air.
-	"smoke-rise": {"time": 0.76, "season": 2, "air": 16.0, "by_fire": Vector3(1.4, 0.0, -1.4),
-		"hide": ["chunks: grass"], "frames_every": 12, "frames_ms": 300},
-	"smoke-low": {"time": 0.76, "season": 2, "air": 2.0, "creep": 1.0, "by_fire": Vector3(1.4, 0.0, -1.4),
-		"hide": ["chunks: grass"], "frames_every": 12, "frames_ms": 300},
 	"fire-shadows-moon": {"time": 0.95, "season": 1, "moon": 1.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 1},
 	# The same on "mixed", the default: the player's shadow real, the rest drawn.
 	"fire-shadows-mixed": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 3},

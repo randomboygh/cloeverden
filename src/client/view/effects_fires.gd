@@ -1,8 +1,8 @@
 extends "res://src/client/view/effects_weather.gd"
 ## Effects, part 3 (see effects.gd): campfires and their lights, the warmth round them
 ## (heat_map), the lights set down, the torches' flames in the hands, and which fire or
-## light casts shadows (pick_shadow_fires), the moths round them on summer nights (step_moths)
-## and the smoke creeping low on calm cold evenings (step_creep).
+## light casts shadows (pick_shadow_fires); the moths round them on summer nights
+## (step_moths).
 
 const Body := preload("res://src/shared/game/body.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
@@ -172,27 +172,6 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	smoke.color_ramp = _ramp([Color(0.5, 0.5, 0.52, 0.0), Color(0.55, 0.55, 0.58, 0.45), Color(0.6, 0.6, 0.62, 0.0)])
 	smoke.emitting = true
 
-	# The smoke of a calm cold evening (see step_creep): wide soft puffs slow to rise,
-	# spreading low round the fire and lingering, made only for a fire in the open.
-	var low: CPUParticles3D = null
-	if model != null:
-		low = _emitter(40, 8.0, Vector2(8.0 * PX, 5.0 * PX), 1.0)
-		((low.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("shape", _pixels(PUFF))
-		low.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		low.emission_sphere_radius = 0.25
-		low.position = c + Vector3(0.0, 0.45, 0.0)
-		low.direction = Vector3.UP
-		low.spread = 80.0
-		low.initial_velocity_min = 0.15
-		low.initial_velocity_max = 0.3
-		low.gravity = Vector3(0.0, -0.04, 0.0)
-		low.radial_accel_min = 0.04
-		low.radial_accel_max = 0.14
-		low.damping_min = 0.02
-		low.damping_max = 0.06
-		low.scale_amount_curve = _curve([0.7, 1.3, 2.0])
-		low.color_ramp = _ramp([Color(0.55, 0.55, 0.58, 0.0), Color(0.58, 0.58, 0.6, 0.3), Color(0.6, 0.6, 0.62, 0.22), Color(0.62, 0.62, 0.64, 0.0)])
-		_fogged(low, 1.0)
 	_fogged(flames)
 	_fogged(sparks)
 	_fogged(smoke, 1.0)
@@ -209,14 +188,11 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	anchor(light, c + Vector3(0.0, lift, 0.0))
 	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c, "lift": lift, "fan": 0.0,
 		"blown": {flames: flames.gravity, sparks: sparks.gravity, smoke: smoke.gravity} if model != null else {}}
-	var parts: Array = [flames, sparks, smoke, light]
+	# A fire in the open (not a hearth's): moths come to it (see _moth_spots).
 	if model != null:
 		fire["smoke"] = smoke
-		fire["low"] = low
-		parts.append(low)
-		_creep_one(fire, creep)
 	fires.append(fire)
-	return {"model": model, "parts": parts, "fire": fire, "flames": flames, "sparks": sparks,
+	return {"model": model, "parts": [flames, sparks, smoke, light], "fire": fire, "flames": flames, "sparks": sparks,
 		"smoke": smoke, "lift": 1.0 if model != null else 0.5}
 
 
@@ -273,8 +249,6 @@ func fire_strength(rec: Dictionary, share: float) -> void:
 	sparks.initial_velocity_max = lerpf(1.0, 2.0, k)
 	_brightness(sparks, lerpf(1.0, 1.6, k))
 	(rec.smoke as CPUParticles3D).scale_amount_max = k
-	if rec.fire.has("low"):
-		(rec.fire.low as CPUParticles3D).scale_amount_max = k
 	var light: OmniLight3D = rec.fire.light
 	# Through the anchor, so a turn or tilt of the view keeps the short light short.
 	set_reach(light, 8.0 * lerpf(0.45, 1.1, k))
@@ -582,14 +556,6 @@ const MOTH_OVER_FIRE := 0.7
 ## wings beat over its life.
 const MOTH_WINGS := ["o.o.o.", ".o..o."]
 const MOTH_BEATS := 18.0
-## A puff of the smoke creeping low (see step_creep), its edge broken.
-const PUFF := [
-	"..o.oo..",
-	".oooooo.",
-	"oooooooo",
-	".oooooo.",
-	"..oo.o..",
-]
 
 ## The emitters of the moths, one for each light with moths (MOTH_SPOTS).
 var moths: Array[CPUParticles3D] = []
@@ -691,63 +657,6 @@ func _moth_spots(view: Vector2) -> Array:
 	for i in mini(near.size(), MOTH_SPOTS):
 		out.append(near[i][1])
 	return out
-
-
-# --- Smoke creeping low on calm cold evenings ------------------------------------------
-
-## The smoke creeps low when the air is this cold (degrees) or colder, in full at
-## CREEP_COLD; only while the wind is under Body.WIND_FELT, nothing falls, and the sun
-## is low (Sky.daylight under CREEP_DUSK, in full under CREEP_DARK): the cold air lies
-## still over the ground and holds the smoke down.
-const CREEP_MILD := 12.0
-const CREEP_COLD := 5.0
-const CREEP_DUSK := 0.6
-const CREEP_DARK := 0.3
-## Seconds between two looks at the air, and the share of the way to the new creep the
-## smoke goes in a second (it turns over a dozen seconds after the air does, not at once).
-const CREEP_LOOK := 1.0
-const CREEP_RATE := 0.04
-
-## How low the fires' smoke creeps now, 0 (rising) .. 1 (spreading over the ground).
-var creep := 0.0
-var _creep_to := 0.0
-## Whether the fires' smoke was last set creeping (see _creep_one).
-var _creeping := false
-var _creep_look := 0.0
-
-
-## Lets the campfires' smoke creep low over the ground on a calm cold evening or night
-## (see CREEP_MILD), by `sky` (Sky) and `clock` (Clock) round the screen-plane point `view`.
-func step_creep(delta: float, view: Vector2, sky, clock) -> void:
-	_creep_look -= delta
-	if _creep_look <= 0.0:
-		_creep_look = CREEP_LOOK
-		_creep_to = 0.0
-		var still: bool = clock.storm_wind < Body.WIND_FELT and clock.rain < 0.15 \
-				and clock.snowing < 0.15 and clock.hail < 0.15
-		if still and sky.daylight < CREEP_DUSK and not fires.is_empty():
-			var air := Warmth.air(world, clock, Vector3(view.x, 0.0, view.y))
-			_creep_to = clampf((CREEP_MILD - air) / (CREEP_MILD - CREEP_COLD), 0.0, 1.0) \
-					* clampf((CREEP_DUSK - sky.daylight) / (CREEP_DUSK - CREEP_DARK), 0.0, 1.0)
-	creep = move_toward(creep, _creep_to, CREEP_RATE * delta)
-	if (creep >= 0.5) == _creeping:
-		return
-	_creeping = creep >= 0.5
-	for f: Dictionary in fires:
-		_creep_one(f, creep)
-
-
-## Lets the smoke of fire `f` (an entry of `fires`) rise (`k` under a half: its narrow
-## column) or creep low (its `low` puffs spreading over the ground); the puffs already
-## out live on, so one fades into the other.
-func _creep_one(f: Dictionary, k: float) -> void:
-	var low: CPUParticles3D = f.get("low")
-	if low == null or not is_instance_valid(low):
-		return
-	var creeps := k >= 0.5
-	if low.emitting != creeps:
-		low.emitting = creeps
-		(f.smoke as CPUParticles3D).emitting = not creeps
 
 
 ## A picture of pixels from `rows` of letters (o: a white pixel, else clear), for a
