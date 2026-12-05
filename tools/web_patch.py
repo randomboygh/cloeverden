@@ -185,13 +185,14 @@ VK_INPUT_KEPT = ('elem.style.outline="none";elem.style.fontSize="16px";elem.setA
 # the engine focuses it a frame later, when the field took the press. So the lifting finger
 # focuses the keyboard's input again when the field asked for it (shown) and the keyboard is
 # not up; where the browser opened the keyboard already, focusing it again changes nothing.
-# Only the lift right after a field asked (`survivium_vk_asked`, set by the engine's show
-# below, within 1.5 s, once): focusing the input at every lift while a field kept it (the
+# Only the lift of a touch in which a field asked (`survivium_vk_asked`, set by the engine's
+# show below, at or after the touch's start, `survivium_touch_at`; once). Not a time limit:
+# 1.5 s missed a long press, and every tap of a slow runner (frames of 1.7 s): focusing the input at every lift while a field kept it (the
 # keyboard put away with the phone's back) took 30-130 ms of each touch's handler in MIUI
 # Browser (the log of 2026-12-05, «touchend@touch_cb»), and reopened the keyboard.
 TOUCH_END = "func(type,touches.length);if(evt.cancelable){evt.preventDefault()}}"
-TOUCH_END_KEPT = ("func(type,touches.length);if(type===1&&window.survivium_vk_asked"
-    "&&performance.now()-window.survivium_vk_asked<1500"
+TOUCH_END_KEPT = ("func(type,touches.length);if(type===0){window.survivium_touch_at=performance.now()}"
+    "if(type===1&&window.survivium_vk_asked&&window.survivium_vk_asked>=(window.survivium_touch_at||0)"
     "&&!(window.survivium_tabs&&window.survivium_tabs.up)){window.survivium_vk_asked=0;"
     "for(const elem of[GodotDisplayVK.textinput,GodotDisplayVK.textarea]){"
     "if(elem&&elem.style.display===\"block\"){window.survivium_vk=elem;if(document.activeElement===elem){elem.blur();"
