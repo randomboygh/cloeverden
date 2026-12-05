@@ -341,14 +341,10 @@ func _lists_page() -> void:
 	var rows := Kit.column(4)
 	var inner := Kit.scroll(rows)
 	inner.custom_minimum_size = Vector2(0, 140)
-	# Pulled down past its top, it shows «Поиск» over it (PullSearch).
-	var drag: Node = null
-	for c in inner.get_children():
-		if c is DragScroll:
-			drag = c
-	var search := PullSearch.new(drag)
-	_list.add_child(search)
+	# Pulled down past its top, it shows «Поиск» inside its top (PullSearch).
+	var search := PullSearch.new(DragScroll.of(inner))
 	_list.add_child(inner)
+	search.mount()
 	for i in 20:
 		var label := Lang.f("[line_n3]", [i + 1])
 		var b := Kit.button(label, say.bind(label))

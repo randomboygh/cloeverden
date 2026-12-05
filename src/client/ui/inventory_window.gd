@@ -302,12 +302,12 @@ func _build_bag(tabs: VBoxContainer) -> void:
 	_scroll.add_child(_drag)
 	_search = PullSearch.new(_drag)
 	_search.changed.connect(refresh)
-	column.add_child(_search)
 	column.add_child(_scroll)
 	_list = VBoxContainer.new()
 	# Between the bag and a chest, and between chests, a little more than between slots.
 	_list.add_theme_constant_override("separation", CHEST_GAP)
 	_scroll.add_child(_list)
+	_search.mount()
 	_grid = _slot_grid(_list, game.character.slots().size(), _slots, _tap.bind(-1))
 
 

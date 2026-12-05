@@ -642,36 +642,77 @@ func _test_vibration() -> void:
 	Settings.path = was
 
 
-## «Поиск» over a long list: hidden until the list is pulled down, then matching names
-## anywhere and regardless of case; put away empty and hidden.
+## «Поиск» inside a list's top (the user's plan, 2026-12-05): hidden until the list is pulled
+## down; out, the rows make room under it and the list keeps its size; empty, it goes once
+## scrolled past the top; with words, it stays; it matches a name in the game's language, in
+## English and by its key; a cross empties it. Built out of the tree: the bar's bounds by hand.
 func _test_pull_search() -> void:
+	var parent := VBoxContainer.new()
+	var list := ScrollContainer.new()
+	list.size = Vector2(200, 200)
+	list.custom_minimum_size = Vector2(200, 200)
+	parent.add_child(list)
+	var rows := Control.new()
+	rows.custom_minimum_size = Vector2(200, 1000)
+	list.add_child(rows)
+	var bar := list.get_v_scroll_bar()
+	bar.max_value = 1000
+	bar.page = 200
 	var drag = DragScroll.new()
+	list.add_child(drag)
+	drag._ready()
 	var field = PullSearch.new(drag)
+	field.mount()
 	var told := [0]
 	field.changed.connect(func() -> void: told[0] += 1)
-	_check(not field.visible and field.matches("Stone axe"), "the search field starts hidden and hides nothing")
+	var box: Control = parent.get_child(0)
+	_check(box.get_child(0) == list and field.get_parent().get_parent() == box and list.custom_minimum_size.y == 200.0,
+		"the field stands over the list, in its frame: the list keeps its height")
+	_check(not field.open and field.matches("Stone axe") and drag.short_pull, "it starts hidden, hides nothing, a short list is pulled too")
 	field.text = "axe"
 	_check(field.words() == "" and field.matches("Bone needle"), "words in a hidden field search nothing")
+	field.text = ""
 	drag.pulled.emit()
-	_check(field.visible and told[0] == 1, "a pull down shows the field (%d)" % told[0])
+	var room: MarginContainer = rows.get_parent()
+	_check(field.open and told[0] == 1 and room.get_theme_constant("margin_top") == PullSearch.ROOM,
+		"a pull brings it out, the rows make room under it (%d)" % told[0])
 	field.text = " AXE "
 	_check(field.matches("Stone axe") and field.matches("Axe handle") and not field.matches("Bone needle"),
 		"it matches a name anywhere, regardless of case and spaces")
-	field.put_away()
-	_check(not field.visible and field.text == "" and told[0] == 2, "put away, it empties and hides")
-	_check(drag.short_pull, "its list is pulled even when its rows fit")
+	_check(field.pinned(), "with words it is pinned")
+	# Out of the tree the bar tells nobody it moved: the scroll is told by hand.
+	list.scroll_vertical = 300
+	field._scrolled()
+	_check(field.open, "with words, the list scrolled down keeps it")
+	field.text = ""
+	list.scroll_vertical = 0
+	list.scroll_vertical = PullSearch.ROOM - 10
+	field._scrolled()
+	_check(field.open, "empty, it scrolls with the rows while part of it shows")
+	list.scroll_vertical = PullSearch.ROOM + 30
+	field._scrolled()
+	_check(not field.open and room.get_theme_constant("margin_top") == 0 and list.scroll_vertical == 30,
+		"empty, scrolled past the top it goes and the rows keep their place (%d)" % list.scroll_vertical)
 	drag.pulled.emit()
 	field.text = "axe"
-	drag.went_down.emit()
-	_check(field.visible, "the list scrolled down keeps a field with words")
-	field.text = " "
-	drag.went_down.emit()
-	_check(not field.visible, "the list scrolled down hides an empty field")
+	field.put_away()
+	_check(not field.open and field.text == "", "put away, it empties and hides")
+	_check(field.clear_button_enabled, "a cross at its end empties it")
 	field.enabled = false
 	drag.pulled.emit()
-	_check(not field.visible and not drag.short_pull, "turned off, a pull shows nothing")
-	field.free()
-	drag.free()
+	_check(not field.open and not drag.short_pull, "turned off, a pull shows nothing")
+	# Found by its English name and by its key in any language.
+	var was := Lang.code
+	Lang.use("ru")
+	var hay := PullSearch.haystack("[materials.items.iron_ore]")
+	_check(hay.contains("iron ore") and hay.contains("железн"), "a name is found in the game's language, in English and by its key: %s" % hay.replace("\n", " | "))
+	if was != "":
+		Lang.use(was)
+	else:
+		TranslationServer.remove_translation(Lang._table)
+		Lang._table = null
+		Lang.code = ""
+	parent.free()
 
 
 ## A list flicked flies on and slows to a stop; pulled past an end it stretches less than

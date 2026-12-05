@@ -46,11 +46,16 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   on; `"switch": false` keeps the arrows): every on/off setting is a switch. A row that stops at its ends
   (`stop`, `direct`) has the arrow towards the end it is at disabled; the settings' scales (volume, sizes, speeds, quality, the caves' layers, `SettingsMenu.SCALES`) and the land's amounts in «New world» stop so, the rows of kinds (language, weather, the hour) go round. Settings, «Testing», «New world» and
   its mods, «Create a server».
-- `pull_search.gd` — `PullSearch`, the search field of a list, hidden until the list is pulled down past its top
-  by `DragScroll.REVEAL` and let go (`DragScroll.pulled`; it gives the list `short_pull`, so a list whose rows fit
-  stretches down too; on a PC the wheel turned up at the top); the list asks `matches(title)` and is shown anew on
-  `changed`; empty, it hides when it lets go of the keys and when the list is scrolled down while nothing is typed
-  (`DragScroll.went_down`); `put_away` (the window closed) empties it. The bag, the craft tab, the knowledge book.
+- `pull_search.gd` — `PullSearch`, the search field of a list (the user's plan, 2026-12-05). `mount()` wraps the list
+  in a box that also holds the field over the list's top, in its frame, so the window never changes height; the
+  list's content is wrapped in a margin that makes the field's room while it is out. A pull down past the top
+  (`DragScroll.pulled`; it gives the list `short_pull`, so a list whose rows fit stretches down too; on a PC the
+  wheel turned up at the top) brings it out from behind the top edge; `DragScroll.make_room` keeps the rows where
+  they are on the screen as the room comes and goes. Empty, it scrolls away with the rows and is put away once past
+  the top (a list too short to scroll: on a drag up, `DragScroll.went_down`); with words (or while typed in) it is
+  pinned at the top and the rows scroll under it. A cross at its end (LineEdit's clear button) empties it. The list
+  asks `matches(title)`, which looks in the name in the game's language, in English and in its key (`haystack`), and
+  is shown anew on `changed`; `put_away` (the window closed) empties it. The bag, the craft tab, the knowledge book.
 - `fading_list.gd` — `FadingList`, a list of lines that come and go as notifications do: `add(line, before)`
   brings a line in its holder out of transparency, rising, while the list opens room for it; `drop(holder)`
   fades it up and the list closes up after it (`TIME` 0.35 s, `RISE` 8 px; the gap between lines is inside the

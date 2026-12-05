@@ -189,6 +189,29 @@ func stretch() -> int:
 	return -_shown
 
 
+## The list's content got `dy` more room over its rows (PullSearch's field came out, or less:
+## it went): the rows keep their place on the screen, the stretch past the top taken up
+## first, then the scroll, and a finger holding the list goes on from where it is.
+func make_room(dy: float) -> void:
+	var list := _list
+	if list == null:
+		return
+	var at := float(list.scroll_vertical) + _over + dy
+	var scroll := maxf(at, 0.0)
+	_over = minf(at, 0.0)
+	_pos = scroll
+	_aim += dy
+	_scroll_from += dy
+	for t: Array in _track:
+		t[1] = float(t[1]) + dy
+	list.scroll_vertical = roundi(scroll)
+	# The bar's range catches up with the new room after the list sorts its content.
+	list.set_deferred("scroll_vertical", roundi(scroll))
+	_show_over()
+	if _over != 0.0 and _finger == -1:
+		_go()
+
+
 ## Whether the list is flying or springing back.
 func moving() -> bool:
 	return _moving

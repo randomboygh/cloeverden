@@ -10,7 +10,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## seen near, and what they give once gathered) and «Мир» (short articles on how the world
 ## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens). A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
-## search field over it, shown by pulling the list down (PullSearch); a tap on a row shows its card: a thing with its facts (FactChips),
+## search field inside its top, shown by pulling the list down (PullSearch); a tap on a row shows its card: a thing with its facts (FactChips),
 ## what its tool does, where it is found, how it is made (each recipe as the craft tab tells
 ## it: materials, station, tools, time), and the things made at it or of it, each a row that
 ## opens its own card; the card's head is its picture in a square of 2×2 bag slots. Upright,
@@ -113,6 +113,8 @@ var _back: Button
 var _portrait := true
 ## The height the lists may take (layout).
 var _tall := 120.0
+## The words the list was last filtered by.
+var _words := ""
 ## The screens before, the last on top: [tab, card, the list's scroll, the card's scroll].
 var _history: Array = []
 var _known: Dictionary = {}
@@ -192,8 +194,8 @@ func _ready() -> void:
 	_list = Kit.scroll(_holder, false)
 	_search = PullSearch.new(DragScroll.of(_list))
 	_search.changed.connect(_on_search)
-	_list_side.add_child(_search)
 	_list_side.add_child(_list)
+	_search.mount()
 	_card_side = Kit.column(6)
 	_card_side.custom_minimum_size.x = WIDTH
 	_body.add_child(_card_side)
@@ -242,14 +244,9 @@ static func tab_of(what: String, id: String) -> String:
 func layout(screen: Vector2) -> void:
 	_portrait = screen.x < 2 * WIDTH + 8 + 2 * 16
 	_tall = maxf(120.0, screen.y - 3 * ROW_H - 3 * 6 - 2 * 8 - 24)
-	_size_list()
+	_list.custom_minimum_size.y = _tall
 	_card_scroll.custom_minimum_size.y = _tall
 	_show_sides()
-
-
-## The list as tall as the lists may be, less the search field while it shows.
-func _size_list() -> void:
-	_list.custom_minimum_size.y = _tall - (Kit.FIELD_H + 6 if _search.visible else 0)
 
 
 func _show_sides() -> void:
@@ -612,7 +609,7 @@ func _build_list(k: String) -> void:
 			(k == "items" or k == "stations") and _dim(id))
 		Kit.dot(b, _marks.any_new(_keys(k, id)))
 		rows[id] = b
-		lower[id] = title.to_lower()
+		lower[id] = PullSearch.haystack(_title_of(k, id))
 		if not strips.is_empty():
 			strips[-1][1].append(id)
 		column.add_child(b)
@@ -652,13 +649,15 @@ func _filter() -> void:
 	none.text = "[nothing_found]" if find != "" else "[nothing_here_yet]"
 
 
-## The search's words changed, or its field came or went.
+## The search's words changed, or its field came or went (the list keeps its height: the field
+## stands inside it): new words show the rows that hold them from the top.
 func _on_search() -> void:
+	var w := _search.words()
+	if w == _words:
+		return
+	_words = w
 	_filter()
 	_list.scroll_vertical = 0
-	_size_list()
-	if is_inside_tree() and panel != null:
-		fit.call_deferred()
 
 
 ## The strip over group `g` of tab `k`, whose first row is `first`.
