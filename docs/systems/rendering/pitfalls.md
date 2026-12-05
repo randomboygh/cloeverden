@@ -43,7 +43,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   shadow, so the models of the lights set down stand on `PixelView.LAYER_LAMP`, left out of a lamp's casters
   (`Effects.LAMP_CASTERS`) and lit by the twin. The fire's shadows from trunks
   are remembered by chunk and dropped when a trunk is felled: a felled tree stays in `WorldData.trees` (a
-  stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A window casts no
+  stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A drawn trunk shadow is
+  as wide as the trunk's bark drawn in 3D half the fire's height up (`FireShadows._girth`, `TRUNK_AT`; the tree's
+  look, grown its own height), not as its cells: the species' grown girth made a young or middling tree's shadow
+  up to twice its width. A window casts no
   shadow either from the sun and moon or from fires with a real shadow (`Props`, `cast_shadow` off).
   `toon_light` must return 0 where ATTENUATION is 0, otherwise the light's far edge lights whole chunks. The shaders
   read the distance to a torch or a fire from ATTENUATION (`light_share`), and Android's Mobile renderer hands it
