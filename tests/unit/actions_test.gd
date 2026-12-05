@@ -11,6 +11,7 @@ func run() -> void:
 	_test_tree_fruit()
 	_test_front_choice()
 	_test_tree_faced_first()
+	_test_bush_faced_first()
 	_test_choice_kind()
 	_test_tap_choice()
 	_test_plants_before_fibre()
@@ -142,7 +143,8 @@ func _test_front_choice() -> void:
 	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
 	var who := Who.new()
 	who.position = Vector3(30.5, 2.0, 30.5) * WorldData.CELL
-	w.add_bush(Vector3i(30, 2, 29), Bushes.first(false))
+	# The nearer bush stands aside: one right before the face would come first (_faced).
+	w.add_bush(Vector3i(31, 2, 29), Bushes.first(false))
 	w.add_bush(Vector3i(30, 2, 28), Bushes.first(true))
 	var berries := Vector3i(30, 2, 28)
 	_check(actions.ripe(berries, Bushes.TYPES[Bushes.first(true)]) and actions.front_choice(who) == {"bush": berries},
@@ -151,7 +153,7 @@ func _test_front_choice() -> void:
 	_check(WorldActions._rank(["plants:mushroom"]) < WorldActions._rank(["plants:acorn"])
 		and WorldActions._rank(["plants:acorn"]) < WorldActions._rank(["resources:fiber"])
 		and WorldActions._rank(["resources:branch"]) < WorldActions._rank([]), "food, then seeds, then the rest, then digging")
-	w.remove_bush(Vector3i(30, 2, 29))
+	w.remove_bush(Vector3i(31, 2, 29))
 	w.remove_bush(berries)
 	w.set_cell(30, 3, 29, Mat.DIRT)
 	w.set_cell(30, 2, 29, Mat.DIRT)
@@ -198,6 +200,36 @@ func _test_tree_faced_first() -> void:
 	who.facing = Vector2i(0, -1)
 	who.item = "tools:stone_axe"
 	_check(actions.front_choice(who).has("trunk"), "an axe chops the tree it faces")
+
+
+## A bush right before the face, else the one the body stands in, is gathered from before
+## the food round it (the user's report 2026-12-05, as for trees on 2026-12-04).
+func _test_bush_faced_first() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var berries := Vector3i(31, 2, 29)
+	w.add_bush(berries, Bushes.first(true))
+	var twigs := Vector3i(30, 2, 29)
+	w.add_bush(twigs, Bushes.first(false))
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Who.new()
+	who.position = Vector3(30.5, 2.0, 30.5) * WorldData.CELL
+	who.facing = Vector2i(0, -1)
+	_check(actions.useful(who, {"bush": twigs}) and not actions.ripe(twigs, Bushes.TYPES[Bushes.first(false)]),
+		"a bush with only branches to take right before the face")
+	_check(actions.front_choice(who) == {"bush": twigs} and actions._choice_kind(who) == "bush",
+		"bare hands facing a bush gather from it before the berries beside it")
+	who.facing = Vector2i(1, -1)
+	_check(actions.front_choice(who) == {"bush": berries}, "turned to the berries, they come first")
+	who.position = Vector3(30.5, 2.0, 29.5) * WorldData.CELL
+	who.facing = Vector2i(0, 1)
+	_check(actions.front_choice(who) == {"bush": twigs} and actions._choice_kind(who) == "bush",
+		"standing in a bush, bare hands gather from it before the berries beside it")
+	who.facing = Vector2i(1, 0)
+	_check(actions.front_choice(who) == {"bush": berries}, "facing the berries from inside a bush, they come first")
 
 
 ## The action button's label (front_kind) comes from a short look ahead (_choice_kind)

@@ -111,8 +111,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   a cell's rank is kept `RANK_KEPT_MS` (2 s) while its material, the cell over it, its turf and the season stay
   (the action button looks over ~70 cells ahead at each step: 3.6 ms on a PC, ~30 ms in a phone's browser, now
   ~0.6 ms; the per-item ranks of `_rank` are kept for the loaded items, and `can_mow` drops air and covered cells first);
-  a tree right before the face (the column the body stands against, `_faces_tree`) goes before all of
-  that for the action button, whatever grows round its foot (2026-12-04);
+  a tree or a bush right before the face (the column the body stands against), else the bush the body
+  stands in (bushes are walked through; `front_targets` lists it last), goes before all of that for the
+  action button, whatever grows round it (`_faced`, 2026-12-04 trees, 2026-12-05 bushes);
   where snow lies `SNOW_GATHER` deep (`Clock.snow`, `WorldCells.peak_snow`) or the ground is snow, bare hands
   gather a handful of it instead of the fibre (`snow_gathered`: the item of the material with the role `snow`,
   open sky, nothing standing there; the grass stays, the snow is not used up);
