@@ -21,6 +21,7 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const FireShadowShader := preload("res://shaders/fire_shadow.gdshader")
 const Growth := preload("res://src/shared/world/growth.gd")
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 
 const CELL := WorldData.CELL
 const MAX_SHADOWS := 512
@@ -39,8 +40,11 @@ const FIRE_HEIGHT := 0.6
 const PLAYER_WIDTH := 0.4
 ## How thick an animal is across, as a share of how long it is drawn.
 const ANIMAL_DEPTH := 0.4
-## A trunk's, for one 6 texels across; a thicker one throws a wider shadow.
+## A trunk's with no look drawn in 3D (a young tree's), for one 6 texels across; a thicker one throws a wider shadow.
 const TRUNK_WIDTH := 0.5
+## Where up a trunk drawn in 3D its shadow's width is taken, as a share of the light's height (FIRE_HEIGHT): the bark
+## there (TreeLooks.ring_at), over the root flare at its foot and under its narrower top.
+const TRUNK_AT := 0.5
 ## How wide and how tall a campfire throws its shadow, in world units: its ring of
 ## stones and the logs on it (Effects.campfire_model, 11 and 3 of its 16 voxels a unit).
 const CAMPFIRE_SIZE := Vector2(0.7, 0.2)
@@ -473,12 +477,18 @@ func _cast_trunks(l: Dictionary, n: int) -> int:
 	return n
 
 
-## How wide the trunk standing at `foot` is at its foot (see Growth.trunk_box).
+## How wide the trunk standing at `foot` is low down (world units): its bark as drawn in 3D (WorldData.trunk_look, its
+## ring TRUNK_AT of the light's height up, grown its tree's own height), else by its cells (Growth.trunk_box). The
+## cells' girth is the species' grown trunk, so a young or middling tree's shadow came out up to twice its width.
 func _girth(foot: Vector3) -> float:
 	var col := Vector2i(floori(foot.x / CELL), floori(foot.z / CELL))
 	var species: int = game.world.tree_at(col)
 	if species < 0 or species >= Trees.SPECIES.size():
 		return TRUNK_WIDTH
+	var look: Dictionary = game.world.trunk_look(col)
+	if look.has("rings"):
+		var r := TreeLooks.ring_at(look.rings, FIRE_HEIGHT * TRUNK_AT / CELL).z
+		return 2.0 * r * CELL * (Growth.own_scale(col) if look.get("grows", false) else 1.0)
 	var young := Growth.young_at(game.world, col.x, floori(foot.y / CELL), col.y)
 	return TRUNK_WIDTH * Growth.trunk_box(species, col, 0, young).size.x / 6.0
 

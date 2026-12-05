@@ -13,6 +13,7 @@ const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const SunRays := preload("res://src/client/view/sun_rays.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -61,6 +62,7 @@ class WindSky:
 
 func run() -> void:
 	_test_fire_shadows_blank()
+	_test_trunk_shadow_width()
 	_test_shadow_lights()
 	_test_light_ranges()
 	_test_near_lamps()
@@ -206,6 +208,35 @@ func _test_fire_shadows_blank() -> void:
 	_check(not f.visible and b.size() == FireShadows.MAX_SHADOWS * 20 and b.count(0.0) == b.size(),
 		"fire shadows start hidden with every instance zeroed")
 	f.free()
+
+
+## A torch's or a fire's drawn shadow of a trunk is as wide as the trunk drawn in 3D low down (between its foot and the
+## fire's height), whatever the tree's size: it took the species' grown girth (Growth.trunk_box), twice a middling
+## birch's width (user 2026-12-05).
+func _test_trunk_shadow_width() -> void:
+	var bad := []
+	for species in Trees.SPECIES.size():
+		if Trees.SPECIES[species].pictures.is_empty():
+			continue
+		for scale: float in [0.6, 0.8, 1.0]:
+			var col := Vector2i(25, 25)
+			var w := WorldData.new(48, Vector2i(64, 64))
+			for z in range(col.y - 14, col.y + 15):
+				for x in range(col.x - 14, col.x + 15):
+					w.set_cell(x, 0, z, Mat.GRASS)
+			Growth.place(w, col.x, 1, col.y, species, scale)
+			var look: Dictionary = w.trunk_look(col)
+			if not look.has("rings"):
+				continue
+			var f = FireShadows.new({"world": w})
+			var width: float = f._girth(Vector3((col.x + 0.5) * WorldData.CELL, WorldData.CELL, (col.y + 0.5) * WorldData.CELL))
+			f.free()
+			var grown := Growth.own_scale(col) if look.get("grows", false) else 1.0
+			var foot := 2.0 * TreeLooks.ring_at(look.rings, 0.0).z * WorldData.CELL * grown
+			var up := 2.0 * TreeLooks.ring_at(look.rings, FireShadows.FIRE_HEIGHT / WorldData.CELL).z * WorldData.CELL * grown
+			if width > maxf(up, foot) + 0.001 or width < minf(up, foot) - 0.001:
+				bad.append([Trees.SPECIES[species].id, scale, width, up, foot])
+	_check(bad.is_empty(), "a trunk's drawn shadow is as wide as its bark low down: %s" % [bad])
 
 
 ## A door and a window look alike from both sides (user 2026-11-27: the back had no handle),
