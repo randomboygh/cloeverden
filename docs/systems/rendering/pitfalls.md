@@ -108,7 +108,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (`SceneTree.node_added`), and for fires and torches (OmniLight3D) it sets `light_cull_mask = LIT_BY_FIRES`
   without this layer and without the shadow discs under crowns: the light does not change it, but the engine
   assembled its shaders anew under each combination of fires (on 2026-11-06 −10 programs of ~150, a quarter
-  of what the warm-up built itself). A new unlit kind with a shadow stays on layer 1.
+  of what the warm-up built itself). A new unlit kind with a shadow stays on layer 1. A shader counts as unlit only
+  when every `render_mode` in its code says `unshaded` (tree_volume's CASTER copy alone does: judged by the
+  first, the warm-up's tree and the falling trees went where no torch lights them, and the lit tree programs
+  were built in the game, a 1.4 s stop at dusk, 2026-12-05).
 - `instance uniform` in the web build reads as 0.
 - `world.gdshader` reads `material_bits[]` and `corner_shapes[]` by material (`Mat.shader_bits`, set by
   `main.gd`: priority, `DRAINS`, the kind of patches, `TRUNK`, from bit 8 — `fray`, by how many texels the
