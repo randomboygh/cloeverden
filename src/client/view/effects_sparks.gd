@@ -13,8 +13,8 @@ const BURST_BITS := 8
 ## the air holds feathers up, they flutter down slowly, curving their own ways by
 ## TUFT_CURVE), FUR_PUSH / FEATHER_PUSH the speeds they fly off at.
 const TUFTS := 3
-const FUR_BITS := 14
-const FEATHER_BITS := 10
+const FUR_BITS := 5
+const FEATHER_BITS := 4
 const FUR_TIME := 1.8
 const FEATHER_TIME := 3.0
 const FUR_FALL := 2.2
