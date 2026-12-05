@@ -501,7 +501,10 @@ func step() -> bool:
 
 ## Called every frame of the game: builds a kind at a time of the mixes the settings
 ## need and were not built yet (see wanted), and lets the hidden view go once all are.
-func update() -> void:
+## A kind every PACE ms while playing; every frame with `hurry` (a menu or the settings
+## open, where a stop is not in the way): turning the sun's shadows off in the settings left
+## some 20 stops of 100-450 ms to the game in a phone's browser (2026-12-05).
+func update(hurry := false) -> void:
 	if mix_later.is_empty():
 		for m: Array in wanted():
 			if not done.has(m):
@@ -512,7 +515,7 @@ func update() -> void:
 			_free()
 			return
 	var now := Time.get_ticks_msec()
-	if now - drawn_at < PACE:
+	if not hurry and now - drawn_at < PACE:
 		return
 	drawn_at = now
 	if viewport == null:

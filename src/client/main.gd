@@ -343,7 +343,7 @@ func _process(delta: float) -> void:
 		# Not while the warm-up ahead runs: with the menu open it did, drew its kinds a
 		# mix at a time in the same view and left it drawn once, so in the browser only
 		# the first mix was built ahead and the rest came in the game (2026-11-08).
-		shaders.update()
+		shaders.update(hud.system_menu_open() or hud.settings_open())
 	freeze_log.update()
 	t = perf.note("camera", t)
 	if ready_to_play:
