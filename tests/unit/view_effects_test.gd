@@ -5,6 +5,7 @@ extends "res://tests/unit/test_case.gd"
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const AirEffects := preload("res://src/client/view/air_effects.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
+const WaterLeaves := preload("res://src/client/view/water_leaves.gd")
 const NatureEffects := preload("res://src/client/view/nature_effects.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Effects := preload("res://src/client/view/effects.gd")
@@ -60,6 +61,64 @@ class WindSky:
 	var wind_now := Vector2.ZERO
 
 
+## A pond (x < `bank`, columns) open to the sky with a wood round it, for WaterLeaves; `sea`
+## makes it the sea's, `frozen` frozen over.
+class Pond:
+	var bank := 24
+	var sea_water := false
+	var frozen := false
+	var trees := true
+
+	func surface_y(x: int, _z: int) -> int:
+		return -1 if x < bank else 12
+
+	func sea(_x: int, _y: int, _z: int) -> bool:
+		return sea_water
+
+	func leaf_col(_x: int, _z: int) -> int:
+		return 1 if trees else 0
+
+	func frozen_at(_x: int, _z: int) -> bool:
+		return frozen
+
+	func water_top(x: int, _z: int) -> float:
+		return 5.25 if x < bank else -INF
+
+
+## A river running east at `flow` cells a second (Currents.at).
+class Flow:
+	var flow := Vector2.ZERO
+
+	func at(_x: int, _z: int) -> Vector2:
+		return flow
+
+
+class LeafView:
+	var cam_target := Vector2.ZERO
+	var camera := Camera3D.new()
+	var image_size := Vector2i(180, 390)
+
+
+class LeafGame:
+	var world := Pond.new()
+	var view := LeafView.new()
+	var player := Node3D.new()
+	var gen = null
+
+
+class LeafClock:
+	var season := Clock.AUTUMN
+	var snow := 0.0
+
+	func ice() -> float:
+		return 0.0
+
+
+class LeafSky:
+	var leaf_amount := 0.6
+	var wind_now := Vector2.ZERO
+
+
 func run() -> void:
 	_test_fire_shadows_blank()
 	_test_trunk_shadow_width()
@@ -70,6 +129,7 @@ func run() -> void:
 	_test_window_glow()
 	_test_two_faced_and_cut()
 	_test_small_effects()
+	_test_water_leaves()
 	_test_hot_ground()
 	_test_rays_dissolve()
 
@@ -428,6 +488,68 @@ func _test_boat_wakes() -> void:
 	water.free()
 
 
+## Leaves on the water (WaterLeaves): only in autumn, by the leaf fall; they come on open
+## fresh water by the trees, never on the sea or on land, turn round in circles on still
+## water, go with a river's current and stop at its bank, fade when the effect is off and
+## are let go when the water freezes.
+func _test_water_leaves() -> void:
+	var clock := LeafClock.new()
+	var sky := LeafSky.new()
+	_check(WaterLeaves.share(clock, sky) > 0.5, "autumn: leaves on the water (%s)" % WaterLeaves.share(clock, sky))
+	clock.season = Clock.SPRING
+	_check(WaterLeaves.share(clock, sky) == 0.0, "spring: none")
+	clock.season = Clock.AUTUMN
+	var game := LeafGame.new()
+	game.view.camera.size = 22.0
+	game.player.position = Vector3(5.0, 6.0, 5.0)
+	game.view.cam_target = PixelView.screen_plane(game.player.position)
+	var leaves = WaterLeaves.new(game, game.world)
+	leaves.currents = Flow.new()
+	for i in 200:
+		leaves.step(0.1, true, clock, sky, 1.0)
+	var n: int = leaves._centre.size()
+	_check(n == ceili(WaterLeaves.MOST * WaterLeaves.share(clock, sky)), "as many leaves as the leaf fall gives (%d)" % n)
+	var on_water := true
+	for c: Vector2 in leaves._centre:
+		on_water = on_water and c.x < game.world.bank * WorldData.CELL
+	_check(on_water, "all on the water")
+	_check(leaves.multimesh.visible_instance_count == n, "each one drawn")
+	var was: Array = leaves._centre.duplicate()
+	for i in 50:
+		leaves.step(0.1, true, clock, sky, 1.0)
+	var still := true
+	for i in mini(n, was.size()):
+		still = still and leaves._centre[i].distance_to(was[i]) < 0.05
+	_check(still, "on still water they keep their place, turning round in circles")
+	leaves.currents.flow = Vector2(2.0, 0.0)
+	for i in leaves._ask.size():
+		leaves._ask[i] = 0.0
+	for i in 600:
+		leaves.step(0.1, true, clock, sky, 1.0)
+	var east := 0.0
+	for c: Vector2 in leaves._centre:
+		east = maxf(east, c.x)
+	_check(east > game.world.bank * WorldData.CELL - 1.0 and east < game.world.bank * WorldData.CELL,
+		"a river carries them east to its bank, where they stop (%s)" % east)
+	for i in 40:
+		leaves.step(0.1, false, clock, sky, 1.0)
+	_check(leaves._centre.is_empty(), "turned off, they fade away")
+	game.world.sea_water = true
+	for i in 40:
+		leaves.step(0.1, true, clock, sky, 1.0)
+	_check(leaves._centre.is_empty(), "none on the sea")
+	game.world.sea_water = false
+	for i in 40:
+		leaves.step(0.1, true, clock, sky, 1.0)
+	_check(not leaves._centre.is_empty(), "back on the pond")
+	game.world.frozen = true
+	leaves.step(0.1, true, clock, sky, 1.0)
+	_check(leaves._centre.is_empty(), "frozen over: gone")
+	game.view.camera.free()
+	game.player.free()
+	leaves.free()
+
+
 ## The small effects (AirEffects, WaterEffects, NatureEffects): each part can be hidden
 ## in «Что рисуется» on its own by a name of its own, the low preset turns them all off
 ## and the medium one the costliest (the mirroring and the heat), and a dragonfly's
@@ -447,7 +569,7 @@ func _test_small_effects() -> void:
 		_check(part.hidden.is_empty(), "%s: and shows again" % script.resource_path.get_file())
 		if part is Node:
 			part.free()
-	_check(names.size() == all.size() and all.size() == 17, "seventeen parts, each named once: %s" % [all])
+	_check(names.size() == all.size() and all.size() == 18, "eighteen parts, each named once: %s" % [all])
 	_test_rainbow()
 	_test_wave_ways()
 	_test_boat_wakes()

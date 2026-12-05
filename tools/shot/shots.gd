@@ -644,6 +644,10 @@ const SHOTS := {
 	"forest-autumn": {"time": 0.42, "season": 2, "forest": true},
 	"forest-winter": {"time": 0.45, "season": 3, "forest": true},
 	"river": {"time": 0.42, "season": 1, "place": "river"},
+	# Autumn leaves floating on the water (WaterLeaves): carried down a river, circling on a lake by
+	# a wood; they gather for a few seconds before the picture.
+	"water-leaves-river": {"time": 0.42, "season": 2, "weather": "clear", "leaf_fall": 1.0, "place": "river", "hide": ["chunks: grass"], "frames_every": 1, "frames_ms": 8000},
+	"water-leaves-lake": {"time": 0.42, "season": 2, "weather": "clear", "leaf_fall": 1.0, "forest": true, "place": "lake", "hide": ["chunks: grass"], "frames_every": 1, "frames_ms": 8000},
 	# The colour of water by body and biome (RoofMap.water_tint): a river's mouth into the
 	# sea, a river, a lake, the tropical sea; the grass hidden to see the water's edges.
 	"water-delta": {"time": 0.42, "season": 1, "place": "delta", "hide": ["chunks: grass"]},
