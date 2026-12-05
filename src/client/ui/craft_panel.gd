@@ -42,8 +42,9 @@ const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 
 const COLUMNS := 8
-## The most cells of recipes made in one refresh (see refresh_now).
-const NEW_CELLS := 2
+## Milliseconds a frame spent making the cells of recipes not shown yet (see _grow): a
+## cell is ~0.2 ms on a PC, ~2 ms in a phone's browser.
+const GROW_MS := 6
 ## The rows of recipes shown whole before the list scrolls.
 const ROWS := 4
 const JOB_SLOT := 24
@@ -156,9 +157,14 @@ var _job := 0
 var _left_shown := -1
 var _dirty := true
 ## The frame of the last refresh: a refresh asked for again in that frame (the window's
-## and the HUD's both look each frame) waits for the next, so the cells of many recipes
-## learnt at once (NEW_CELLS a refresh) cost one refresh a frame, not two.
+## and the HUD's both look each frame) waits for the next.
 var _refreshed_at := -1
+## The recipes listed by the last refresh, and whether some of them have no cell yet:
+## those are made a few a frame by _grow, without refreshing the whole tab each frame
+## (with «Бесплатные предметы» 240 recipes took 120 whole refreshes, 20–30 ms a frame on
+## a phone).
+var _known: Array = []
+var _growing := false
 
 
 ## The window's tab of this panel, whose dot says a recipe is new (set by the window).
@@ -416,6 +422,7 @@ func refresh() -> void:
 ## Refreshes at once (when the window opens).
 func refresh_now() -> void:
 	_dirty = false
+	_growing = false
 	_refreshed_at = Engine.get_process_frames()
 	if not is_visible_in_tree():
 		return
@@ -459,38 +466,18 @@ func refresh_now() -> void:
 	_empty.visible = known.is_empty()
 	_scroll.visible = not known.is_empty()
 	var shown := []
-	var made := 0
+	_known = known
+	var start := Time.get_ticks_msec()
 	for i in known.size():
 		var r: Dictionary = known[i]
 		if not _cells.has(r.id):
 			# Many recipes learnt at once (a cord makes a dozen known): their cells come
-			# a few a frame, as each reads its picture from the disk.
-			if made >= NEW_CELLS:
-				_dirty = true
+			# a few a frame (_grow), as each reads its picture from the disk.
+			if Time.get_ticks_msec() - start >= GROW_MS:
+				_growing = true
 				continue
-			made += 1
-			var cell = HotbarSlot.new(slot)
-			cell.texture = ItemIcons.of_item(r.makes)
-			cell.number = "×%d" % r.count if r.count > 1 else ""
-			cell.tooltip_text = Lang.t(r.title)
-			# Picked as the finger lifts: a finger dragged over the cells scrolls them.
-			cell.on_release = true
-			cell.pressed.connect(func() -> void:
-				if _drag.take_tap():
-					_choose(r.id))
-			_grid.add_child(cell)
-			_cells[r.id] = cell
-		var cell = _cells[r.id]
-		cell.custom_minimum_size = Vector2(slot, slot)
-		# By kind (see _by_kind; a move sorts the grid again: only when needed).
-		var at := mini(i, _grid.get_child_count() - 1)
-		if cell.get_index() != at:
-			_grid.move_child(cell, at)
-		# Words searched for look through every kind (the user's pick, 2026-12-03).
-		cell.visible = search.matches(r.title) if search.words() != "" \
-			else _tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen
-		cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
-		if cell.visible:
+			_make_cell(r)
+		if _place_cell(_cells[r.id], r, i, inv, stations):
 			shown.append(r.id)
 	# Cells of recipes no longer listed (the playtest's free items turned off) hide.
 	if _cells.size() > known.size():
@@ -1024,8 +1011,68 @@ func _fit_list() -> bool:
 	return true
 
 
+## The cell of recipe `r`, made and put at the end of the grid.
+func _make_cell(r: Dictionary) -> void:
+	var cell = HotbarSlot.new(slot)
+	cell.texture = ItemIcons.of_item(r.makes)
+	cell.number = "×%d" % r.count if r.count > 1 else ""
+	cell.tooltip_text = Lang.t(r.title)
+	# Picked as the finger lifts: a finger dragged over the cells scrolls them.
+	cell.on_release = true
+	cell.pressed.connect(func() -> void:
+		if _drag.take_tap():
+			_choose(r.id))
+	_grid.add_child(cell)
+	_cells[r.id] = cell
+
+
+## Puts the cell of recipe `r`, the `i`th listed, in its place, shown or not by the kind
+## and the words searched for, faded when it can't be made now; true when shown.
+func _place_cell(cell: Control, r: Dictionary, i: int, inv, stations: Dictionary) -> bool:
+	cell.custom_minimum_size = Vector2(slot, slot)
+	# By kind (see _by_kind; a move sorts the grid again: only when needed).
+	var at := mini(i, _grid.get_child_count() - 1)
+	if cell.get_index() != at:
+		_grid.move_child(cell, at)
+	# Words searched for look through every kind (the user's pick, 2026-12-03).
+	cell.visible = search.matches(r.title) if search.words() != "" \
+		else _tabs.chosen == "" or Items.category(r.makes) == _tabs.chosen
+	cell.fade = 1.0 if Crafting.can_make(r, inv, stations, game.workshop.season()) else 0.45
+	return cell.visible
+
+
+## The cells of the recipes the last refresh listed but had no time to make: GROW_MS of
+## them a frame, each put in its place as refresh_now would; the list's height follows
+## when the last one is made.
+func _grow() -> void:
+	var start := Time.get_ticks_msec()
+	var inv = game.character.inventory
+	var stations: Dictionary = game.workshop.stations()
+	for i in _known.size():
+		var r: Dictionary = _known[i]
+		if _cells.has(r.id):
+			continue
+		if Time.get_ticks_msec() - start >= GROW_MS:
+			return
+		_make_cell(r)
+		var cell = _cells[r.id]
+		_place_cell(cell, r, i, inv, stations)
+		cell.selected = r.id == _chosen
+		Kit.dot(cell, not _free() and _marks.is_new("r:" + r.id))
+	_growing = false
+	# Nothing was shown before (the first cells were all of other kinds): a refresh
+	# chooses one and shows its details.
+	if _chosen == "":
+		refresh_now()
+		return
+	_fit_list()
+	if on_layout.is_valid():
+		on_layout.call()
+
+
 ## Called every frame while the window is open: the refresh asked for, a refresh when
-## the player walked up to a station or away, else the progress of the first job.
+## the player walked up to a station or away, the cells still to make, else the
+## progress of the first job.
 func refresh_progress() -> void:
 	if not is_visible_in_tree():
 		return
@@ -1036,6 +1083,8 @@ func refresh_progress() -> void:
 	if (_dirty and _refreshed_at != Engine.get_process_frames()) or look and str(game.workshop.stations().keys()) != _stations_seen:
 		refresh_now()
 		return
+	if _growing:
+		_grow()
 	var queue = game.workshop.queue
 	var jobs: Array = queue.jobs
 	if not jobs.is_empty():

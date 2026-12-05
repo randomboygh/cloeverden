@@ -501,6 +501,8 @@ func update_state(all := false) -> void:
 	sleep.update(get_process_delta_time())
 	# The map turns with the camera smoothly, every frame.
 	minimap.set_view_up(PixelView.up)
+	if not bag.visible:
+		bag.warm_icons()
 	# The rest changes slowly (the body's state, the marks, the wind, the camera's and the
 	# level's labels): STATE_EVERY is enough, and saves ~1 ms a frame in a phone's browser.
 	_state_left -= get_process_delta_time()

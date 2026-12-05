@@ -13,6 +13,11 @@ colours by the clock — `MainMenu.SKIES`.
   refresh at the end of the frame once, however many server events come (`Hud._counts_later`,
   `InventoryWindow._refresh_later`); a direct call of `refresh()` / `refresh_counts()` refreshes at once. The
   crafting tab piles up changes the same way (`CraftPanel.refresh`).
+- Many cells at once (240 recipes with «Бесплатные предметы», a 336-slot playtest bag) never cost a whole
+  refresh a frame: the crafting tab makes the missing cells `GROW_MS` a frame in `CraftPanel._grow` (it used to
+  refresh the whole tab each frame for 2 new cells, 20–30 ms a frame on a phone for seconds), and the bag reads its
+  things' pictures while shut (`InventoryWindow.warm_icons`, called by the HUD each frame), not in the tap that
+  opens it.
 - A JS snippet run from GDScript must be strict and must not touch `arguments` in a wrapper with named
   parameters: that makes an object per call (`gl_watch.gd`).
 - `HotbarSlot.modulate` does not reach the slot's words (they are on its parent's canvas, `_ink`): fade a slot by
