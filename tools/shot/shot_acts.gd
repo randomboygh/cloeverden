@@ -50,6 +50,35 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			if not keys_only:
 				root.get_texture().get_image().save_png(out_dir.path_join("%s-d%02d.png" % [shot_name, i + 1]))
 		main.player.body.move_input = Vector2.ZERO
+	if shot.has("brush_walk"):
+		# Into a tree's crown from `brush_from` cells south of its trunk, north at a quarter of the
+		# game's pace, a picture every other frame (<name>-w01.png and on): the snow off a snowy
+		# crown brushed past (CrownSnow._brush).
+		var w = main.world
+		var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		var best := from
+		var best_d := 1 << 30
+		for col: Vector2i in w.trees:
+			var d := (col - from).length_squared()
+			if d < best_d and w.log_col(col.x, col.y) != 0 and w.leaf_col(col.x, col.y + 1) != 0:
+				best_d = d
+				best = col
+		var back := int(shot.get("brush_from", 6))
+		main.player.position = Vector3(best.x + 0.5, w.surface_y(best.x, best.y + back), best.y + back + 0.5) * CELL
+		main.host.player.position = main.player.position
+		main.render_toggles.set_hidden("chunks: grass", true)
+		main.chunks.build_around()
+		for i in 60:
+			await process_frame
+		Engine.time_scale = 0.25
+		for i in int(shot.brush_walk):
+			main.player.body.move_input = Vector2(0.0, -1.0) if i < int(shot.get("brush_steps", 40)) else Vector2.ZERO
+			main.player.step(1.0 / 40.0, false)
+			await process_frame
+			if not keys_only and i % 2 == 1:
+				root.get_texture().get_image().save_png(out_dir.path_join("%s-w%02d.png" % [shot_name, i / 2 + 1]))
+		main.player.body.move_input = Vector2.ZERO
+		Engine.time_scale = 1.0
 	if shot.has("tread"):
 		# A walk where the player stands, in legs [x east, y south, frames], leaving
 		# footprints and trodden grass (tracks.gd, trample.gd), at the game's pace

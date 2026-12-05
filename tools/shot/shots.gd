@@ -1248,6 +1248,15 @@ const SHOTS := {
 		"chop_tree": -1, "slow": 0.25, "frames_every": 80, "frames_ms": 160},
 	"chop-tree-autumn": {"time": 0.42, "season": 2, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
 		"chop_tree": -1, "slow": 0.25, "frames_every": 80, "frames_ms": 160},
+	# Snow off the crowns (CrownSnow): under the axe (a spruce, a broadleaf), in a strong gust in a
+	# forest, brushed past walking in under a crown.
+	"snow-chop-spruce": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
+		"chop_tree": 1, "slow": 0.25, "frames_every": 40, "frames_ms": 160},
+	"snow-chop-tree": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
+		"chop_tree": -1, "slow": 0.25, "frames_every": 40, "frames_ms": 160},
+	"snow-gust": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "clearing": true, "gust": 2.0, "wind": PI / 4,
+		"hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 150},
+	"snow-brush": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "clearing": true, "brush_walk": 120, "brush_steps": 70},
 	"chop-spruce": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
 		"chop_tree": 1, "slow": 0.25, "frames_every": 80, "frames_ms": 160},
 	# An animal struck with the sword (Creatures.flinch): it flinches as the blade meets it,

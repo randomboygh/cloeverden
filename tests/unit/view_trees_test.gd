@@ -8,6 +8,7 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const TreeFit := preload("res://tools/tree_fit.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
+const CrownSnow := preload("res://src/client/view/crown_snow.gd")
 
 
 func run() -> void:
@@ -21,6 +22,7 @@ func run() -> void:
 	_test_volume_seasons()
 	_test_volume_regrow()
 	_test_tree_fit()
+	_test_crown_snow()
 
 
 ## The trees drawn in 3D (TreeVolumes): their files are read when the materials are given; a
@@ -1204,3 +1206,25 @@ func _test_volume_regrow() -> void:
 	_check(unscaled.is_empty(), "a tree's crown rings grow with its own height: %s" % [unscaled])
 	rays.free()
 	TreeVolumes.use_materials([])
+
+
+## Snow off the crowns (CrownSnow): the trees hold it as tree_seasons.gdshaderinc grows it (the
+## same SNOW_FIRST, SNOW_FULL), none before the first of it, all at the full; a spruce holds it, a
+## palm of the hot zones none.
+func _test_crown_snow() -> void:
+	var src := FileAccess.get_file_as_string("res://shaders/tree_seasons.gdshaderinc")
+	_check(src.contains("SEASON_SNOW_FIRST = %s;" % str(CrownSnow.SNOW_FIRST)), "crown snow: SNOW_FIRST as the trees' shader")
+	_check(src.contains("SEASON_SNOW_FULL = %s;" % str(CrownSnow.SNOW_FULL)), "crown snow: SNOW_FULL as the trees' shader")
+	var game := {"clock": {"snow": 0.0}}
+	var snow = CrownSnow.new(game, null)
+	_check(snow.held() == 0.0, "crown snow: none on bare ground")
+	game.clock.snow = CrownSnow.SNOW_FULL
+	_check(is_equal_approx(snow.held(), 1.0), "crown snow: all of it at the full cover")
+	snow.free()
+	var ids: Array = Trees.SPECIES.map(func(s: Dictionary) -> String: return s.id)
+	var spruce: int = ids.find("plants:spruce")
+	_check(spruce >= 0 and CrownSnow.holds(spruce, Vector2i(3, 4)), "crown snow: a spruce holds snow")
+	for i in Trees.SPECIES.size():
+		if TreeVolumes.year_of(i, Vector2i(3, 4)) == TreeVolumes.YEAR_HOT:
+			_check(not CrownSnow.holds(i, Vector2i(3, 4)), "crown snow: none on %s" % Trees.SPECIES[i].id)
+	_check(not CrownSnow.holds(-1, Vector2i.ZERO), "crown snow: none off no tree")
