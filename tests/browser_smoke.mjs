@@ -273,11 +273,19 @@ if (runs('upright')) {
   await page.addInitScript(() => {
     window.smokeTouchFocus = 0;
     window.smokeBlurAfter = 0;
+    window.smokeClickFocus = 0;
+    window.smokeMouse = 0;
     const focus = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (options) {
       if (this.tagName === 'INPUT' && window.event && window.event.type === 'touchend') window.smokeTouchFocus += 1;
+      if (this.tagName === 'INPUT' && window.event && window.event.type === 'click') window.smokeClickFocus += 1;
       return focus.call(this, options);
     };
+    // Mouse events that got past the page's own listeners to the canvas (the engine's).
+    document.addEventListener('DOMContentLoaded', () => {
+      const canvas = document.getElementById('canvas');
+      if (canvas) canvas.addEventListener('mousedown', () => { window.smokeMouse += 1; }, false);
+    });
     document.addEventListener('focusout', (e) => {
       if (e.target.tagName === 'INPUT' && window.smokeTouchFocus > 0 && !(window.event && window.event.type === 'touchend')) {
         window.smokeBlurAfter += 1;
@@ -355,6 +363,21 @@ if (runs('upright')) {
     k = await keys();
     if (k.up || !k.foci.startsWith('canvas') || k.act !== 'INPUT') {
       errors.push(`upright: with the keyboard away a tap on the field did not go canvas, then input: ${JSON.stringify(k)}`);
+    }
+    // Back from the background a phone's browser gives the page no window focus, and no input
+    // opens the keyboard then (MIUI Browser, 2026-12-05): the first touch is let through so the
+    // browser gives the focus back, its mouse events stop before the engine, and its click
+    // focuses the keyboard's input (tools/web_patch.py AWAY, SWALLOW).
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { window.smokeKeep = document.hasFocus; document.hasFocus = () => false; window.smokeMouse = 0; });
+    await tap(rectOf(shown, 'name'));
+    await page.waitForTimeout(500);
+    const away = await page.evaluate(() => ({ click: window.smokeClickFocus, mouse: window.smokeMouse,
+      act: document.activeElement ? document.activeElement.tagName : '' }));
+    await page.evaluate(() => { document.hasFocus = window.smokeKeep; });
+    if (away.click < 1 || away.mouse > 0 || away.act !== 'INPUT') {
+      errors.push(`upright: back from the background a tap on the field did not focus the keyboard's input in its click: ${JSON.stringify(away)}`);
     }
     await page.keyboard.type('Тест');
     await page.waitForTimeout(500);

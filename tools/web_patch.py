@@ -47,7 +47,10 @@ too, opens the keyboard only for an input focused inside the touch's own handler
 engine focuses it a frame later: the finger lifting off a field that asked for the keyboard
 focuses the input again (2026-11-11, on every phone since 2026-12-04), and the engine's
 second ask for the keyboard, as the field hears the finger lift, leaves the focused input
-as it is instead of taking its focus and giving it back.
+as it is instead of taking its focus and giving it back. Back from the background the page
+has no window focus, and then no input opens the keyboard: the first touch after it is let
+through to the browser, which gives the window its focus back, and its click focuses the
+keyboard's input once more; the mouse events it makes do not reach the engine (2026-12-05).
 
 The engine writes the game's files to the browser's store (IndexedDB) at the start of the
 frame after they were written. A page hidden (a phone app sent to the background, the tab
@@ -151,8 +154,23 @@ PITCH_KEPT = PITCH.replace("GodotRuntime.parseString(", "_keptName(")
 
 # A touch starting on the canvas gave it the page's focus; not while the keyboard is up and
 # its input has the focus.
+# A page back from the background (another app, the tab switched) has no window focus in a
+# phone's browser (MIUI Browser, Chromium 135, 2026-12-05), and no input focused then opens
+# the keyboard; the window's focus came back only with a touch whose default the page let
+# happen (keyboard.html way 9). So a touch starting while the page has no focus is not
+# prevented (start and end, AWAY), the browser's mouse events made from it reach nothing of
+# the engine (stopped at the window, their own focus prevented, SWALLOW_MS) and its click
+# focuses the keyboard's input again that the lifting finger had found shown (SWALLOW).
+SWALLOW_MS = 800
+SWALLOW = ('if(!window.survivium_swallowing){window.survivium_swallowing=true;'
+    '["mousedown","mouseup","click"].forEach(function(name){window.addEventListener(name,function(e){'
+    '"use strict";if(Date.now()-(window.survivium_swallow||0)>%d){return}e.stopImmediatePropagation();'
+    'if(name==="mousedown"){e.preventDefault()}const elem=window.survivium_vk;'
+    'if(name==="click"&&elem&&elem.style.display==="block"){window.survivium_vk=null;elem.blur();'
+    'elem.style.display="block";elem.readonly=false;elem.disabled=false;elem.focus()}},true)})}' % SWALLOW_MS)
 TOUCH = "function touch_cb(type,evt){if(type===0){GodotConfig.canvas.focus()}"
-TOUCH_KEPT = ("function touch_cb(type,evt){if(type===0&&!(window.survivium_tabs&&window.survivium_tabs.up"
+TOUCH_KEPT = ("function touch_cb(type,evt){" + SWALLOW + "if(type===0){window.survivium_away=!document.hasFocus()}"
+    "if(type===0&&!(window.survivium_tabs&&window.survivium_tabs.up"
     "&&(document.activeElement===GodotDisplayVK.textinput||document.activeElement===GodotDisplayVK.textarea)))"
     "{GodotConfig.canvas.focus()}")
 # The keyboard's inputs are not a form to fill in.
@@ -174,9 +192,10 @@ TOUCH_END_KEPT = ("func(type,touches.length);if(type===1&&window.survivium_vk_as
     "&&performance.now()-window.survivium_vk_asked<1500"
     "&&!(window.survivium_tabs&&window.survivium_tabs.up)){window.survivium_vk_asked=0;"
     "for(const elem of[GodotDisplayVK.textinput,GodotDisplayVK.textarea]){"
-    "if(elem&&elem.style.display===\"block\"){if(document.activeElement===elem){elem.blur();"
+    "if(elem&&elem.style.display===\"block\"){window.survivium_vk=elem;if(document.activeElement===elem){elem.blur();"
     "elem.style.display=\"block\";elem.readonly=false;elem.disabled=false}elem.focus()}}}"
-    "if(evt.cancelable){evt.preventDefault()}}")
+    "const away=window.survivium_away&&type!==2;if(type===1&&away){window.survivium_away=false;"
+    "window.survivium_swallow=Date.now()}if(evt.cancelable&&!away){evt.preventDefault()}}")
 # The engine shows the keyboard twice for a tap on a field, as the field takes the press and
 # as the finger lifts, and each time took the focus from its input and gave it back: a frame
 # after the lifting finger focused it inside the touch's handler (above), the focus given

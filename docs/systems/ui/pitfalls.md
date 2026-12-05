@@ -48,7 +48,12 @@ colours by the clock — `MainMenu.SKIES`.
   (as the field hears the finger lift) leaves a focused, shown hidden field as it is instead of blurring and
   focusing it again outside the handler (`VK_SHOW`, `tools/web_patch.py`). When the phone puts the keyboard
   away (`up` turns false) the field is let go (`TextField`), so a tap on the same field asks for the keyboard
-  on the press and the lifting finger opens it. The smoke test `upright` checks the focus inside the touch. The chat button on the iPhone opens the field with no
+  on the press and the lifting finger opens it. The smoke test `upright` checks the focus inside the touch.
+  Back from the background (another app, a tab switch) the MIUI Browser gives the page no window focus
+  (`document.hasFocus()` false) until a touch whose default is let happen, and until then no input opens the
+  keyboard (`keyboard.html` log, 2026-12-05): the first touch then is not prevented (`AWAY`), the browser's
+  mouse events made from it stop at the window before the engine (`SWALLOW`, 800 ms) and its click focuses the
+  keyboard's input again; `upright` checks it with `hasFocus` stubbed. The chat button on the iPhone opens the field with no
   keyboard: it is opened by a touch of the field.
   The Enter of a phone's keyboard («→», «Done») was not heard by the engine: it listens to keys only on the
   canvas, and the keyboard's single-line field does not change on Enter. `tools/web_patch.py` (`VK_ENTER`)
