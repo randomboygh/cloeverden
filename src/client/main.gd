@@ -325,6 +325,8 @@ func _process(delta: float) -> void:
 		perf.mark("map")
 	t = perf.note("maps", t)
 	view.update(delta)
+	# The light follows the view the camera has just set (the sky aimed it with last frame's).
+	sky.follow_view()
 	# While the world is built behind the loading screen's painted sky it is not drawn: in a slow
 	# browser drawing the chunks already built took most of each frame of the loading. Nor
 	# while the shaders are built ahead: the warm-up's frames are its own (on a phone the
