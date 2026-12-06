@@ -487,6 +487,16 @@ func _sea_bright(y: float) -> float:
 	return 1.0 - clampf(below * game.settings.cut_depth(), 0.0, 1.0)
 
 
+## Aims the sun (or the moon) again for the view as it is now: called after the camera has
+## moved its view this frame (main.gd, after CameraRig.update). update() aims it with the view
+## of the frame before, and while the view turned the light lagged a frame behind the shear,
+## so the shadows on walls caught at a grazing light (the sides of a cliff's steps) went out
+## in a turn to one side (the user 2026-12-06: only counter-clockwise).
+func follow_view() -> void:
+	if _aimed.size() > 1:
+		_aim_sun(_aimed[0], _aimed[1])
+
+
 ## Points the sun (or the moon) from `azimuth` degrees (0 = south, negative = east)
 ## at `elevation` degrees above the horizon.
 func _aim_sun(azimuth: float, elevation: float) -> void:
