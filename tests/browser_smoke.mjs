@@ -160,7 +160,7 @@ async function screenshot(name, page) {
 
 // --- Desktop: keyboard and mouse -------------------------------------------------
 if (runs('desktop')) {
-  const { context, page } = await open('desktop', { viewport: { width: 1280, height: 720 } });
+  const { context, page, log } = await open('desktop', { viewport: { width: 1280, height: 720 } });
   for (const key of ['KeyD', 'KeyS']) {
     await page.keyboard.down(key);
     await page.waitForTimeout(800);
@@ -172,6 +172,18 @@ if (runs('desktop')) {
   await page.keyboard.press('KeyZ');
   await page.waitForTimeout(1000);
   await screenshot('desktop', page);
+  // The tab hidden: the game goes quiet and stops under its pause menu (src/client/away.gd);
+  // shown again, the sound comes back.
+  const seen = (state) => page.evaluate((s) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+  await seen('hidden');
+  await seen('visible');
+  await page.waitForTimeout(1000);
+  for (const line of ['sent to the background: muted', 'the game paused while in the background', 'back from the background: sound on']) {
+    if (!log.some((t) => t.includes(line))) errors.push(`desktop: a hidden tab did not log «${line}»`);
+  }
   await context.close();
 }
 

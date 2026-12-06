@@ -45,6 +45,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## src/client
 
+- `src/client/away.gd`: The game sent to the background: the browser's tab hidden (another tab, another app on a phone, the screen locked), the Android app gone behind another, the PC window left for another.
 - `src/client/caches.gd`: The client's static caches that outlive a scene and must be dropped together (UI-15): one place to add a new cache to, so a restart with other bundles, a server's mods or a hot reload cannot forget…
 
 ## src/client/common

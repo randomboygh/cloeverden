@@ -50,6 +50,13 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
 - The web export plays samples (no AudioStreamGenerator), so music is notes (8 voices and one held tone);
   every playing sample gives garbage to the page, keep the loops few.
 
+**In the background.** `src/client/away.gd` mutes the Master bus while the game is in the background (a
+hidden browser tab: the page's `visibilitychange`; Android: `APPLICATION_PAUSED`/`RESUMED`; a PC window that
+lost focus) and opens the pause menu over a game on this device, which stops and saves it; a server game only
+goes quiet. The browser plays its samples by itself, without the engine's frames, so without the mute the
+loops went on sounding from a hidden tab. A canvas blur in the browser (the address bar, the keyboard's input)
+is no leaving.
+
 **Pitfalls**
 - The interface's voices (`UI_VOICES`) are created at once in `Sound._init`, the world's voices — in `build`
   with the world: on PC sound is on from the start, and a click of a main-menu button before the world took a
@@ -68,7 +75,7 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
   and finds the names of voices and of the browser's functions among those read earlier, making no new
   strings.
 
-**Tests.** `tests/unit/sound_test.gd`, `tools/validate.gd` (every sound has files for all variants).
+**Tests.** `tests/unit/sound_test.gd`, `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
 
 **In more detail.** The READMEs of the mods `content/sounds/` and `content/music/`, decisions 89 and 143 in
 `plan/decisions.md`.

@@ -109,6 +109,8 @@ func _make_input_and_settings() -> void:
 func _open_world_or_server() -> void:
 	sound = SoundScript.new(self)
 	add_child(sound)
+	# Before the save: its page listener comes first (Away.PAGE).
+	away = Away.new(self)
 	save = SaveGame.new(self)
 	save.enabled = (not skip_setup or save_root != "") and link.join_url == ""
 	if save_root != "":
@@ -358,10 +360,12 @@ func _process(delta: float) -> void:
 
 
 ## The game is saved when the window closes or loses focus (a phone app sent to the
-## background, a hidden browser tab). Android's back button is the Escape key: it closes
+## background, a hidden browser tab); sent to the background it is muted and paused (Away). Android's back button is the Escape key: it closes
 ## what is open or, given twice, opens the menu (Hud; application/config/quit_on_go_back
 ## is off, so it never quits the game by itself).
 func _notification(what: int) -> void:
+	if away != null:
+		away.notify(what)
 	if save != null and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,
 			NOTIFICATION_APPLICATION_PAUSED]:
 		save.flush()
