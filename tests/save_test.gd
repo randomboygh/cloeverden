@@ -936,6 +936,7 @@ func _run() -> void:
 	await _cancel_twice()
 	await _run_start()
 	_run_craft()
+	_run_away()
 	_run_marker()
 	await _run_pit()
 	await _run_save()
@@ -1007,6 +1008,26 @@ func _run_start() -> void:
 	main.host.player.inventory.add("resources:branch", 7)
 	main.host.player.inventory.add("resources:fiber", 9)
 	main.host.player.vitals.satiety = 42.0
+
+
+## The game sent to the background (a hidden tab, an app behind another) is muted and
+## stops under its pause menu, which stays when it comes back; over a menu already open
+## nothing more opens.
+func _run_away() -> void:
+	var hud = main.hud
+	var away = main.away
+	_check(not main.get_tree().paused and not hud._menu.visible, "the game runs before it goes to the background")
+	away.set_away(true)
+	_check(AudioServer.is_bus_mute(0), "in the background the game is muted")
+	_check(main.get_tree().paused and hud._menu.visible, "in the background a game here stops under its pause menu")
+	away.set_away(false)
+	_check(not AudioServer.is_bus_mute(0), "back from the background the sound comes back")
+	_check(main.get_tree().paused and hud._menu.visible, "and the pause menu waits for the player")
+	away.set_away(true)
+	_check(hud._menu.visible, "going away again over the open menu leaves it open")
+	away.set_away(false)
+	hud.toggle_menu()
+	_check(not main.get_tree().paused and not hud._menu.visible, "the menu closed, the game goes on")
 
 
 func _run_craft() -> void:

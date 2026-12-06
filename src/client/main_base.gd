@@ -78,6 +78,7 @@ const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const ButtonTips := preload("res://src/client/ui/button_tips.gd")
 const SaveGame := preload("res://src/client/save_game.gd")
+const Away := preload("res://src/client/away.gd")
 const SoundScript := preload("res://src/client/audio/sound.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Team := preload("res://src/client/game/team.gd")
@@ -204,6 +205,8 @@ var mod_reload: ModReload
 ## The buses, the ear, one-off sounds and the loops of nature.
 var sound: SoundScript
 var save: SaveGame
+## The game in the background: muted, a game here paused.
+var away: Away
 var menu: MainMenu
 var death_screen: DeathScreen
 var death_fx: DeathFx
