@@ -213,7 +213,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   on a lake): a few stretches of a crest (`CAP_RUN` texels each) hold a white bow two or three cells long, three texels thick in
   its middle, each breaking on a clock of its own and fizzing away; from 0.85 short faint dashes of foam run along the wind. The crests run one of 8 fixed ways (`waves` uniform from `WaterEffects._waves`: the nearest way to
   `Sky.wind_now` once it is `WAVE_OFF` off, turned to over `WAVE_TURN` s, dithered texel by texel), so they never swing round
-  the world's origin as the wind turns. The wind also widens the shore's foam by up to two texels. The surf follows the weather's
+  the world's origin as the wind turns. The wind also widens the shore's foam by up to two texels. All the water's foam (shores of the sea, rivers and lakes, swamps, waterfalls) dulls as the clear sun goes
+  (`snow_sun`), to `FOAM_DULL` 0.72 of its colour under clouds, in rain, at dusk and at night, so it no longer glows over the dimmed ground. The surf follows the weather's
   wind rather than its gusts (global `surf_sea` from `Sky.update_surf`: how rough the sea is, 0 calm .. 1 at `SEA_STORM_WIND`,
   settling over some `SEA_SETTLE` 20 s, snapped at once by `tools/shot.gd`, and the waves' clock): the rougher the sea, the oftener its waves come (`SURF_PERIOD`
   7.5 s calm, `SURF_PERIOD_STORM` 4.5 s, so the closer together), the bigger, the farther out they break, the wider their white
