@@ -20,10 +20,14 @@ const Quality := preload("res://src/shared/game/quality.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Stock := preload("res://src/shared/game/stock.gd")
 
 ## How far from the character a station works, in world units (as far as a placed
 ## thing is used, see Gathering.REACH).
 const REACH := 4.0
+## How far from the character a chest's things are crafted from, in world units: as far
+## as it opens (WorldActions.within_hand: HAND_REACH 5 and REACH_SLACK 1.5).
+const CHEST_REACH := 6.5
 
 signal changed
 ## Recipe `recipe` was made and what it makes put into the bag (or on the ground).
@@ -123,6 +127,11 @@ func stations() -> Dictionary:
 	return placed.stations_near(who.position + Vector3(0.0, 0.5, 0.0), REACH, who)
 
 
+## What the character crafts from now (Stock): its bag and the chests near it may open.
+func stock():
+	return Stock.new(who.inventory, placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), CHEST_REACH, who))
+
+
 ## The recipes the character knows, in the order of the data files.
 func recipes() -> Array:
 	return knowledge.recipes()
@@ -161,9 +170,14 @@ func take_back_all() -> int:
 
 ## Why recipe `r` cannot be started now; "" when it can.
 func why_not(r: Dictionary) -> String:
+	return _why_not(r, stock())
+
+
+## Why recipe `r` cannot be started now with what `from` (a Stock or a bag) holds.
+func _why_not(r: Dictionary, from) -> String:
 	if not knowledge.knows(r) and not Crafting.level_reached(r, knowledge.skills):
 		return Lang.line("[needs_skill]", [Skills.of_role(Crafting.skill_role(r)).title, int(r.level)])
-	return Crafting.why_not(r, who.inventory, stations(), season())
+	return Crafting.why_not(r, from, stations(), season())
 
 
 ## The season of the clock (an index of Clock.SEASON_IDS), -1 with no clock.
@@ -175,27 +189,29 @@ func season() -> int:
 ## Queues recipe `r` `times` times, as many as the materials allow, what it makes dyed
 ## with dye `dye` (one of it each time; "" none); returns how many.
 func start(r: Dictionary, times := 1, dye := "") -> int:
-	var why_dye := dye_why_not(r, dye)
+	var from = stock()
+	var why_dye := dye_why_not(r, dye, from)
 	if why_dye != "":
 		who.nag("craft", why_dye)
 		return 0
 	var n := 0
-	while n < times and why_not(r) == "" and queue.add(r, who.inventory, dye):
+	while n < times and _why_not(r, from) == "" and queue.add(r, from, dye):
 		n += 1
 	if n == 0:
-		var why := why_not(r) if why_not(r) != "" or dye == "" else "[no_dye_left]"
+		var why := _why_not(r, from)
+		why = why if why != "" or dye == "" else "[no_dye_left]"
 		who.nag("craft", why if why != "" else "[the_queue_is_full]")
 	return n
 
 
 ## Why what recipe `r` makes cannot be dyed with dye `dye` ("" none: it can); "" when it
 ## can.
-func dye_why_not(r: Dictionary, dye: String) -> String:
+func dye_why_not(r: Dictionary, dye: String, from = null) -> String:
 	if dye == "":
 		return ""
 	if not Items.is_dye(dye) or not Items.dyeable(r.get("makes", "")):
 		return "[cannot_be_dyed]"
-	if who.inventory.count(dye) < 1:
+	if (from if from != null else stock()).count(dye) < 1:
 		return "[no_dye_left]"
 	return ""
 
@@ -313,9 +329,11 @@ func waits_for(r: Dictionary) -> String:
 	var kind := Crafting.lacks_tool(r, who.inventory)
 	if kind != "":
 		return Items.tool_title(kind)
-	for id: String in r.keeps:
-		if who.inventory.count(id) < r.keeps[id]:
-			return Items.title(id)
+	if not r.keeps.is_empty():
+		var from = stock()
+		for id: String in r.keeps:
+			if from.count(id) < r.keeps[id]:
+				return Items.title(id)
 	return ""
 
 
