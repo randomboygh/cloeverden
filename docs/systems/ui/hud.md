@@ -141,7 +141,7 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
 the crafting tab's recipe and by a finger (or the mouse) held still for `HotbarSlot.HOLD_MS` on a thing in the
 bag or a chest (`HotbarSlot.holds`/`held`; both through `Hud.open_book_at`, over the bag). It puts no shade
-of its own (`backdrop` none): a system window, the world behind blurs and darkens as behind the pause. Five joined tabs
+of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. Five joined tabs
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,
 `Knowledge.almost`: a dark silhouette, the missing thing a red «?» in its recipe), «Stations» (had, or named by a recipe shown),
