@@ -56,13 +56,24 @@ func _slop() -> float:
 	var screen: Vector2 = game.get_viewport().get_visible_rect().size
 	return minf(screen.x, screen.y) * DRAG_SHARE
 
-## The cell a stroke begins at on the cell `hit` (VoxelRaycast.cast): the cell over the
-## surface tapped (walls, floors and rooms stand on it, as the ghost taken off), the
-## ground cell itself for flattening.
+## The cell a stroke begins at on the cell `hit` (start_hit): the cell over the surface
+## tapped (walls, floors and rooms stand on it, as the ghost taken off), the ground cell
+## itself for flattening; walls begun on walls, built or ghost, begin at their foot
+## (Plans.stroke_base).
 func start_cell(hit: Dictionary) -> Vector3i:
 	if kind == "flatten" and not erasing:
 		return hit.cell
-	return hit.cell + hit.normal
+	if erasing or replacing or kind not in Plans.ON_BASE:
+		return hit.cell + hit.normal
+	return game.plans.stroke_base(game.actions, hit.cell, hit.normal)
+
+## What a stroke begins on at screen point `pos` (`hit` the cell the view meets there): for
+## walls the ghost blocks stand as blocks (a blueprint drawn over another one begins on its
+## plane, start_cell).
+func start_hit(pos: Vector2, hit: Dictionary) -> Dictionary:
+	if erasing or replacing or kind not in Plans.ON_BASE:
+		return hit
+	return game.controls.pick_planned(pos)
 
 ## The cells stroke `s` covers now: the shape, or the box the ghost goes off.
 func stroke_cells(s: Dictionary) -> Array[Vector3i]:

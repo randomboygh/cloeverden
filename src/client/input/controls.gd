@@ -1262,7 +1262,8 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 		return
 	if mode().on:
 		# Where a stroke would begin.
-		game.cursor.show_boxes([mode().start_cell(hit)], [])
+		var at: Dictionary = mode().start_hit(screen_pos, hit) if mode() == game.build else hit
+		game.cursor.show_boxes([mode().start_cell(at if not at.is_empty() else hit)], [])
 		return
 	var actions = game.actions
 	var who = game.character

@@ -26,8 +26,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   bag; buildings and trees are not touched; `build` first digs from above with the best tool of the bag
   (`best_tool`, its wear), then fills; height 1–6 (`MAX_HEIGHT`; for a plane — layers upward, for a cube — the
   whole height with floor and ceiling, not less than `MIN_ROOM` = 3), thickness 1–4 — for a line rows from the
-  drawer, for a square inward; all figures except levelling are placed on top of the chosen surface), `sort`
-  (which cells of the figure will stand, which are inside blocks or underground — not drawn, which lower ones
+  drawer, for a square inward; all figures except levelling are placed on top of the chosen surface; walls —
+  `ON_BASE` — begun on a wall built, its ghost or blocks marked `CUT` begin at the wall's foot, `stroke_base`,
+  on a floor laid in the ground or a ceiling, `_plate`, on top of it), `sort`
+  (which cells of the figure will stand, which are inside blocks or underground — not drawn, cells built of the
+  block already are in none, which lower ones
   hang over a void — uneven ground, told and drawn red but still drawn; none for a figure laid on a structure,
   `_on_structure`, as a ceiling over walls, whose middle the walls hold — the user's picks of 2026-11-27, 1А 2А;
   the client shows the same), `earthwork` (with `level`, the setting
