@@ -34,6 +34,7 @@ func _set_sky(shot: Dictionary) -> void:
 	main.settings.values.sun_rays = shot.get("rays", true)
 	main.settings.values.fog = shot.get("fog", true)
 	main.session.clock.morning_fog_pin = shot.get("morning_fog", 0)
+	main.settings.values.shadows_all = shot.get("shadows_all", false)
 	main.settings.set_value("shadows", shot.get("shadows", true))
 	# Fires burn steadily in shots, so shots with and without shadows compare.
 	main.effects.flicker_clock = -INF

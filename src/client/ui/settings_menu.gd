@@ -895,9 +895,9 @@ func _graphics_rows() -> Array:
 			func() -> int: return s.values.fps_limit,
 			func(i: int) -> void: s.set_value("fps_limit", i)],
 		_section("sun", "[light_and_shadows]"),
-		["[shadows]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.shadows),
-			func(i: int) -> void: s.set_value("shadows", i == 1)],
+		["[shadows]", ["[off]", "[on]", "[realistic]"],
+			func() -> int: return 0 if not s.values.shadows else (2 if s.values.shadows_all else 1),
+			func(i: int) -> void: _set_shadows(s, i)],
 		["[fire_shadows]", ["[off]", "[drawn]", "[mixed]", "[real]"],
 			func() -> int: return fire_order.find(s.values.fire_shadows),
 			func(i: int) -> void: s.set_value("fire_shadows", fire_order[i])],
@@ -947,6 +947,12 @@ func _graphics_rows() -> Array:
 			func() -> int: return s.values.retro_pixel,
 			func(i: int) -> void: s.set_value("retro_pixel", i)],
 	]
+
+
+## The sun's shadows of row «Тени»: 0 off, 1 on, 2 «realistic», every plant casting its own (Settings `shadows_all`).
+func _set_shadows(s, i: int) -> void:
+	s.values.shadows_all = i == 2
+	s.set_value("shadows", i >= 1)
 
 
 ## Whether the game is of this device (not on a server): on a server its clock and

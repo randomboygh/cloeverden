@@ -856,6 +856,13 @@ const SHOTS := {
 	"snowman-melting-turn6": {"time": 0.42, "season": 3, "snow": 0.6, "find": "meadow", "hide": ["chunks: grass"], "turn": 6, "put": [["plants:snowman", [-3.0, -3.0], 0.0],
 		["plants:snowman", [3.0, -3.0], 0.3], ["plants:snowman", [3.0, 3.0], 0.55], ["plants:snowman", [-3.0, 3.0], 0.8]]},
 	"meadow": {"time": 0.42, "season": 1, "find": "meadow"},
+	# «Realistic» shadows (Settings `shadows_all`): every plant casts its own; the same spots with plain shadows.
+	"shadows-all-meadow": {"time": 0.64, "season": 1, "weather": "clear", "find": "meadow", "shadows_all": true},
+	"shadows-plain-meadow": {"time": 0.64, "season": 1, "weather": "clear", "find": "meadow"},
+	"shadows-all-forest": {"time": 0.64, "season": 1, "weather": "clear", "forest": true, "shadows_all": true},
+	"shadows-plain-forest": {"time": 0.64, "season": 1, "weather": "clear", "forest": true},
+	"shadows-all-noon": {"time": 0.47, "season": 1, "weather": "clear", "find": "meadow", "shadows_all": true},
+	"shadows-plain-noon": {"time": 0.47, "season": 1, "weather": "clear", "find": "meadow"},
 	"meadow-autumn": {"time": 0.42, "season": 2, "find": "meadow"},
 	"meadow-winter": {"time": 0.42, "season": 3, "snow": 0.0, "find": "meadow"},
 	"meadow-winter-snow": {"time": 0.42, "season": 3, "snow": 0.3, "find": "meadow"},

@@ -337,6 +337,10 @@ func _collect(node: Node, kinds: Dictionary) -> void:
 	for child in node.get_children():
 		if child == viewport:
 			continue
+		if child is GeometryInstance3D and child.name == &"Caster" and not child.visible:
+			# A plant's shadow twin while «realistic» shadows are off (ChunkStreamer._caster_twin): its
+			# shadow pass is built when they are turned on.
+			continue
 		if child is MeshInstance3D and child.mesh != null:
 			var mi: MeshInstance3D = child
 			var key := _key(mi)

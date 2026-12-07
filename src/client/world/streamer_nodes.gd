@@ -46,6 +46,9 @@ var _whole := false
 ## ([next band, count, buffer]). Snow lays a cover deep enough to show them in a couple
 ## of game minutes at the most, a chunk's bands take 4 frames.
 var drifts_on := true
+## The sun's shadow of every plant (the «realistic» shadows, Settings `shadows_all`): the grass, flowers, herbs,
+## the bushes and the leaf clumps cast their own, each by a twin drawing only into the sun's map (_caster_twin).
+var shadows_all := false
 var _no_drifts := {}
 var _drift_work := {}
 ## A chunk's 3D trees are drawn a step of VOLUME_STEP_US a paint (REND-103: a chunk of a
@@ -200,6 +203,8 @@ func _chunk_nodes(key: Vector2i) -> void:
 		volume_shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
 		volume_shade.set_meta("volume", true)
 		var parts: Array = [solid, water, tufts, crowns, shade, bushes, drifts, volumes, volume_shade]
+		for n in [tufts, crowns, bushes]:
+			_caster_twin(n)
 		for n in parts:
 			if n == drifts:
 				game.drifts_root.add_child(n)
@@ -210,6 +215,32 @@ func _chunk_nodes(key: Vector2i) -> void:
 		# What lies on the ground of a chunk from the save (a beast's body lay there before).
 		if world.drops.has(key) and not game.props.drops_shown(key):
 			game.props.show_drops(key, false, true)
+
+
+## Gives plant part `n` a twin of the same instances that only casts the sun's shadow (shadows_all), shown
+## while «realistic» shadows are on. Its own layer (LAYER_SUN_CASTER) keeps it out of the fires' and the
+## torch's cube shadows: six more passes over every tuft round a fire (pitfalls.md).
+func _caster_twin(n: MultiMeshInstance3D) -> void:
+	var twin := MultiMeshInstance3D.new()
+	twin.name = "Caster"
+	twin.multimesh = n.multimesh
+	twin.material_override = n.material_override
+	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	twin.layers = PixelView.LAYER_SUN_CASTER
+	twin.visible = shadows_all
+	n.add_child(twin)
+
+
+## Turns the plants' own sun shadows on or off (shadows_all) in every chunk drawn.
+func set_shadows_all(on: bool) -> void:
+	if on == shadows_all:
+		return
+	shadows_all = on
+	for key: Vector2i in chunk_nodes:
+		for n: Node in chunk_nodes[key]:
+			var twin := n.get_node_or_null(^"Caster") as GeometryInstance3D
+			if twin != null:
+				twin.visible = on
 
 
 ## Shows the ground and the water of chunk `key`.
@@ -416,7 +447,7 @@ func _fit_box(n: GeometryInstance3D) -> void:
 		if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			box = box.merge(AABB(box.position - Vector3(0.0, box.size.y, 0.0), box.size))
 	_bases[n.get_instance_id()] = box
-	n.custom_aabb = PixelView.sheared_box(box, SWAY)
+	_set_box(n, PixelView.sheared_box(box, SWAY))
 
 
 ## The box of what each node draws (by its instance id), as _fit_box found it when it was
@@ -429,7 +460,15 @@ var _bases := {}
 func _refit_box(n: GeometryInstance3D) -> void:
 	var box = _bases.get(n.get_instance_id())
 	if box != null:
-		n.custom_aabb = PixelView.sheared_box(box, SWAY)
+		_set_box(n, PixelView.sheared_box(box, SWAY))
+
+
+## Node `n`'s culling box, and its shadow twin's (_caster_twin).
+func _set_box(n: GeometryInstance3D, box: AABB) -> void:
+	n.custom_aabb = box
+	var twin := n.get_node_or_null(^"Caster") as GeometryInstance3D
+	if twin != null:
+		twin.custom_aabb = box
 
 
 ## Forgets the boxes of nodes let go.

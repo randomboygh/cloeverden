@@ -84,6 +84,7 @@ func apply() -> void:
 		sky.fog_on = values.fog
 	if game.chunks != null:
 		game.chunks.set_haze(values.edge_mist and not first_person)
+		game.chunks.set_shadows_all(values.shadows and values.shadows_all)
 	if game.view != null and game.view.grade_mat != null:
 		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
 	if game.effects != null:

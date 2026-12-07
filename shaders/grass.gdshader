@@ -61,6 +61,8 @@ const int STONE_CARPET = 14;
 const float HALO_SCALE = 2.5;
 // A plant lying flat on the water shows the lower FLAT_ROWS rows of its picture.
 const float FLAT_ROWS = 16.0;
+// How high over its root a plant's sun shadow is laid (see vertex()): under it its neighbours take its shade.
+const float CAST_LIFT = 0.25;
 // A plant round a tree's foot (foliage.gd FOOT_MARK).
 const float FOOT_MARK = 100.0;
 const vec3 GLOW_COLOR = vec3(0.35, 0.95, 0.8);
@@ -296,9 +298,21 @@ void vertex() {
 				VERTEX = root + (VERTEX - root) * size;
 			}
 		}
-		VERTEX = stand_tall(face_view(VERTEX, root), root);
+		// The sun's or the moon's shadow («realistic» shadows, ChunkStreamer._caster_twin) is cast by the plant as
+		// tall as it is, not as drawn (stand_tall), as a sprite's is.
+		VERTEX = IN_SHADOW_PASS ? face_view(VERTEX, root) : stand_tall(face_view(VERTEX, root), root);
 	}
 	VERTEX = shear(VERTEX);
+	if (IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] > 0.5) {
+		// Each point higher than CAST_LIFT over the root slides along the light down to it: the plant's shadow
+		// on the ground stays where the light lays it, and a meadow's tufts no longer shade each other but at
+		// their feet (cast standing, a dense meadow lay all in its own shade and the trees' shadows on it faded).
+		vec3 to_light = INV_VIEW_MATRIX[2].xyz;
+		float over = VERTEX.y - root.y - CAST_LIFT;
+		if (to_light.y > 0.01 && over > 0.0) {
+			VERTEX -= to_light * (over / to_light.y);
+		}
+	}
 	light_xz = VERTEX.xz;
 	drawn = VERTEX;
 	NORMAL = vec3(0.0, 1.0, 0.0);
