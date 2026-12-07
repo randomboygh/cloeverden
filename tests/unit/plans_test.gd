@@ -19,6 +19,7 @@ func run() -> void:
 	_test_earthwork()
 	_test_replace()
 	_test_take_down()
+	_test_stroke_base()
 	_test_ghost_things()
 	_test_ghost_campfire()
 	_test_undo()
@@ -612,6 +613,73 @@ func _test_take_down() -> void:
 	plans.draw(actions, who, "line", Vector3i(10, 2, 10), Vector3i(10, 2, 10), 1, 1, true)
 	plans.draw(actions, who, "line", Vector3i(10, 2, 10), Vector3i(10, 2, 10), 1, 1, true)
 	_check(plans.cells.is_empty() and w.get_cell(10, 2, 10) == planks, "erased again, the mark goes and the block stays")
+
+
+## Where a stroke of walls begins (Plans.stroke_base, the user's ask 2026-12-07): on an
+## unfinished wall at its foot, on a ghost wall at the ghost's foot, on blocks marked to be
+## taken down at their height; on the ground, a floor laid in the ground or a ceiling over a
+## room one cell over what is tapped.
+func _test_stroke_base() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+			w.set_natural(x, 1, z, true)
+	var planks := Mat.index(PLANKS)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var plans := Plans.new()
+	actions.plans = plans
+	var up := Vector3i.UP
+	# A wall three high on the ground at x 10, an unfinished one a high at x 11.
+	for y in [2, 3, 4]:
+		w.set_cell(10, y, 10, planks)
+	w.set_cell(11, 2, 10, planks)
+	_check(plans.stroke_base(actions, Vector3i(10, 4, 10), up) == Vector3i(10, 2, 10),
+		"a stroke begun on top of a wall begins at its foot: %s" % plans.stroke_base(actions, Vector3i(10, 4, 10), up))
+	_check(plans.stroke_base(actions, Vector3i(10, 3, 10), Vector3i(0, 0, 1)) == Vector3i(10, 2, 10),
+		"a stroke begun on the side of a wall begins at its foot")
+	_check(plans.stroke_base(actions, Vector3i(11, 2, 10), up) == Vector3i(11, 3, 10),
+		"a lone block: on top of it, as ever")
+	_check(plans.stroke_base(actions, Vector3i(20, 1, 20), up) == Vector3i(20, 2, 20), "the ground: on top of it")
+	# A ghost wall over the built one: its foot is the built wall's.
+	plans.cells[Vector3i(10, 5, 10)] = PLANKS
+	plans.cells[Vector3i(10, 6, 10)] = PLANKS
+	_check(plans.stroke_base(actions, Vector3i(10, 6, 10), up) == Vector3i(10, 2, 10),
+		"a stroke begun on a ghost wall begins at the blueprint's plane")
+	# A ghost wall alone on the ground.
+	plans.cells[Vector3i(15, 2, 10)] = PLANKS
+	plans.cells[Vector3i(15, 3, 10)] = PLANKS
+	_check(plans.stroke_base(actions, Vector3i(15, 3, 10), up) == Vector3i(15, 2, 10), "a ghost wall alone: at its foot")
+	# Blocks marked to be taken down: at their height.
+	for y in [2, 3]:
+		w.set_cell(18, y, 10, planks)
+		plans.cells[Vector3i(18, y, 10)] = Plans.CUT
+	_check(plans.stroke_base(actions, Vector3i(18, 3, 10), up) == Vector3i(18, 2, 10),
+		"a stroke begun on blocks to be taken down begins at their height")
+	# A wall on a floor laid in place of the ground: on the floor.
+	for x in range(24, 30):
+		w.set_cell(x, 1, 20, planks)
+		w.set_natural(x, 1, 20, false)
+	w.set_cell(24, 2, 20, planks)
+	w.set_cell(24, 3, 20, planks)
+	_check(plans.stroke_base(actions, Vector3i(24, 3, 20), up) == Vector3i(24, 2, 20),
+		"a wall on a floor in the ground begins on the floor: %s" % plans.stroke_base(actions, Vector3i(24, 3, 20), up))
+	# A wall on a ceiling over a room: on the ceiling.
+	for x in range(30, 34):
+		w.set_cell(x, 5, 30, planks)
+	w.set_cell(30, 6, 30, planks)
+	w.set_cell(30, 7, 30, planks)
+	_check(plans.stroke_base(actions, Vector3i(30, 7, 30), up) == Vector3i(30, 6, 30),
+		"a wall on a ceiling begins on the ceiling")
+	# A stroke round the unfinished wall: what is built of the block already is neither to
+	# build nor in the way.
+	var who := Who.new()
+	who.position = Vector3(12.5, 2.0, 12.5) * WorldData.CELL
+	var line := Plans.shape("line", Vector3i(10, 2, 10), Vector3i(12, 2, 10), 3)
+	var sorted := plans.sort(actions, who, "line", Vector3i(10, 2, 10), line, planks)
+	_check(sorted.blocked.is_empty() and sorted.fit.size() == 5 and not sorted.fit.has(Vector3i(11, 2, 10)),
+		"a stroke over a wall built of its block: only the missing cells fit: %s" % sorted)
 
 
 ## Doors, windows and furniture set down by the blueprint (the user's picks, 2026-11-26,

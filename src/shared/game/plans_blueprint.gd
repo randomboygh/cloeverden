@@ -332,6 +332,55 @@ func takes_down(actions, who, c: Vector3i) -> bool:
 	return actions.territory_allows(who, c, "build")
 
 
+## The shapes whose stroke begins at the foot of what it begins on (stroke_base): walls are
+## drawn from where the walls under the finger stand; a floor or a ceiling goes on top.
+const ON_BASE := ["line", "square", "cube"]
+
+
+## The cell a stroke of walls (ON_BASE) begins at when it begins on face `normal` of cell
+## `c` (the user's ask, 2026-12-07: unfinished walls are finished by a stroke round them; a
+## blueprint drawn over another one begins on its plane; one over blocks marked to be taken
+## down at their height). On a block players built, a ghost block or a block marked to be
+## taken down (_stands) with more of them under it, the stroke begins at the lowest of them,
+## the foot of the wall; on a floor laid in the ground or a ceiling (the foot beside natural
+## ground or over air: _plate) one cell over the foot. Else, on the ground, a floor, a lone
+## block, the cell over the face tapped (c + normal) as ever.
+func stroke_base(actions, c: Vector3i, normal: Vector3i) -> Vector3i:
+	if not _stands(actions, c) or not _stands(actions, c + Vector3i.DOWN):
+		return c + normal
+	var foot := c + Vector3i.DOWN
+	while foot.y > 1 and _stands(actions, foot + Vector3i.DOWN):
+		foot += Vector3i.DOWN
+	return foot + Vector3i.UP if _plate(actions, foot) else foot
+
+
+## Whether cell `c` holds part of a structure for stroke_base: a block players built (_built),
+## the ghost of one, or a built block marked to be taken down (CUT, not natural ground).
+func _stands(actions, c: Vector3i) -> bool:
+	if not actions.world.in_bounds(c.x, c.y, c.z):
+		return false
+	if cells.has(c):
+		var v: String = cells[c]
+		if v == CUT:
+			return actions.world.get_cell(c.x, c.y, c.z) != Mat.AIR and not actions.world.is_natural(c.x, c.y, c.z)
+		return not is_earth(v) and not is_mark(v)
+	return _built(actions, c)
+
+
+## Whether the foot `c` of a column of a structure (stroke_base) is a floor or a ceiling, not
+## the lowest block of a wall: open below it (a ceiling over a room), or beside natural ground
+## on its level (a floor laid in place of the top ground cell).
+func _plate(actions, c: Vector3i) -> bool:
+	var w = actions.world
+	var under := c + Vector3i.DOWN
+	if not cells.has(under) and not w.is_solid(under.x, under.y, under.z):
+		return true
+	for side in ROW_SIDES:
+		if _natural_ground(actions, c + side):
+			return true
+	return false
+
+
 ## Whether the action button of `who` takes a block down now (the eraser's mark on a block
 ## players built within reach, takes_down; build digs those first): its label «Разобрать».
 func taking_down(actions, who) -> bool:
@@ -431,7 +480,8 @@ static func best_tool(who, m: int) -> Variant:
 ## floor buried under ground, where `who` may not build), "hanging": those of «fit»
 ## with nothing under them yet (uneven ground: a wall over a dip; none with `hangs`, an
 ## upturned flight, which hangs by its shape, nor a figure resting on a structure: a ceiling
-## over walls, whose middle is held by them, _on_structure)}. Ghost cells there already are in none.
+## over walls, whose middle is held by them, _on_structure)}. Ghost cells there already and cells
+## built of `block` already are in none.
 ## With the figure's earthwork `work` (see earthwork) its cells in natural ground fit (dug
 ## first) and those over soil to fill do not hang. The client shows the same before the
 ## stroke ends.
@@ -457,6 +507,9 @@ func sort(actions, who, kind: String, a: Vector3i, all: Array[Vector3i], block: 
 			continue
 		if dig.has(c):
 			out.fit.append(c)
+			continue
+		if block >= 0 and actions != null and actions.world.get_cell(c.x, c.y, c.z) == block:
+			# Built already of that block: a stroke round an unfinished wall finishes it.
 			continue
 		var ok := fits(actions, c, block, is_floor(kind, a, c))
 		if ok and actions != null:

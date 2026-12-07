@@ -185,7 +185,8 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		return {}
 	if hit.is_empty() and not on_slope:
 		return {}
-	var first: Vector3i = ghost if erasing and ghost != null or hit.is_empty() else start_cell(hit)
+	var at := start_hit(pos, hit)
+	var first: Vector3i = ghost if erasing and ghost != null or at.is_empty() else start_cell(at)
 	var s := {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "plan": kind,
 		"first": first, "last": first, "normal": Vector3i.UP, "from": pos}
 	if on_slope:
