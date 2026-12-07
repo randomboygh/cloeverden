@@ -1232,7 +1232,7 @@ func _article_card(id: String) -> void:
 
 
 ## The card of skill `id`: what it is, how it grows, the character's level and what it does
-## now, what it does at the last level, what its levels cost and how it fades unused.
+## now, and how it fades unused (the last level is not told: the user's pick 2026-12-07).
 func _skill_card(id: String) -> void:
 	var sk: Dictionary = Skills.BY_ID.get(id, {})
 	if sk.is_empty():
@@ -1252,10 +1252,5 @@ func _skill_card(id: String) -> void:
 	if skills.best_level(id) > level:
 		now += Lang.f("[best_level_n]", [skills.best_level(id)])
 	_note(now + SkillEffects.lines(sk, level), UiStyle.INK)
-	_card.add_child(Kit.section("star", "[book_skill_last]", "[book_skill_last]"))
-	var all := Skills.need(sk, int(sk.levels))
-	var last := Lang.f("[book_skill_cost]", [roundi(float(sk.first)), "%.2f" % float(sk.growth), int(sk.levels),
-		roundi(all), maxi(1, roundi(all / 3600.0))])
-	_note(last + SkillEffects.lines(sk, int(sk.levels)), UiStyle.INK)
 	_note(Lang.f("[book_skill_fades]", [roundi(float(sk.fade_after)), roundi(float(sk.fade) * 100.0),
 		roundi(float(sk.fade_floor) * 100.0)]))

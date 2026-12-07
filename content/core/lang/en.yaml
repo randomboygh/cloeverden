@@ -3235,9 +3235,7 @@
 "[book_skills]": "Skills"
 "[book_skill_grows]": "How it grows"
 "[book_skill_yours]": "Your level"
-"[book_skill_last]": "At the last level"
 "[book_skill_level]": "Level %d of %d"
-"[book_skill_cost]": "The first level takes %d points, each next %s times more: all %d levels, %d points, about %d h of work."
 "[book_skill_fades]": "Unused for %d game days, the skill loses %d%% of its points a day, never below %d%% of its best; it comes back with work. Recipes once opened stay open."
 "[editor_guide]": "Book articles"
 
