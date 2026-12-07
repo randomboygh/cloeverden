@@ -56,6 +56,7 @@ func _test_requests() -> void:
 	_test_requests_chest_moved()
 	_test_requests_chest_erased()
 	_test_requests_bag_in_bag()
+	_test_requests_chests_in_turn()
 	_test_requests_reach()
 	_test_requests_chat()
 	_test_requests_bed()
@@ -309,6 +310,41 @@ func _test_requests_bag_in_bag() -> void:
 		"a slot with no bag in it names none")
 	net.request(Protocol.BAG_ALL, [pack, null, 0])
 	inv.remove("tools:wicker_bag", 1)
+
+
+func _test_requests_chests_in_turn() -> void:
+	# Several chests near (user 2026-12-07): what the chest chosen has no room for goes on
+	# into the others within reach, onto their stacks of it first; «full» only when all are.
+	var stone := "resources:stone"
+	var size: int = Inventory.Items.stack_size(stone)
+	var inv = a.inventory
+	var kept: Dictionary = inv.to_dict()
+	inv.gear = {}
+	inv.slots.fill(null)
+	var first = placed.at(cell).items
+	var second_cell := Vector3i(7, 2, 10)
+	var second = placed.put("tools:chest", second_cell).items
+	var far_cell := Vector3i(28, 2, 28)
+	var far = placed.put("tools:chest", far_cell).items
+	first.add(stone, first.room_for(stone))
+	second.add(stone, 3)
+	inv.add(stone, 5)
+	var slot: int = inv.slots.find([stone, 5])
+	_check(net.request(Protocol.BAG_MOVE, [null, slot, cell]).value == 5 and second.slots.has([stone, 8])
+		and inv.count(stone) == 0, "a full chest's stack goes onto the same stack of the next chest near")
+	second.add("resources:fiber", (second.slots.count(null) - 2) * Inventory.Items.stack_size("resources:fiber"))
+	inv.add(stone, size + 3)
+	_check(net.request(Protocol.BAG_ALL, [null, cell, 0]).value == size + 3 and second.slots.has([stone, size])
+		and second.slots.has([stone, 11]) and far.is_empty() and inv.count(stone) == 0,
+		"all into the chest: the stack there is topped up first, then the free slots; a chest out of reach gets nothing: %s" % [second.slots])
+	inv.add(stone, 2 * size)
+	var left: int = second.room_for(stone)
+	_check(net.request(Protocol.BAG_ALL, [null, cell, 0]).value == left and inv.count(stone) == 2 * size - left
+		and net.request(Protocol.BAG_ALL, [null, cell, 0]).value == 0, "when every chest near is full nothing goes: the chest is full")
+	inv.from_dict(kept)
+	first.remove(stone, first.count(stone))
+	placed._remove(placed.at(second_cell))
+	placed._remove(placed.at(far_cell))
 
 
 func _test_requests_reach() -> void:

@@ -360,8 +360,9 @@ static func give_or_lay(who, id: String, n: int, worn := 0, q := NORMAL, text :=
 ## Puts up to `n` of item `id` (worn by `worn` swings) of quality `q`, saying `text` (a
 ## sign's words), into the bag, topping up stacks first (their quality joins, see blend;
 ## a sign only a stack with the same words); returns how many went in (fewer when the
-## slots are full). A chest with `contents` goes in alone, into a slot of its own.
-func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, text := "") -> int:
+## slots are full). A chest with `contents` goes in alone, into a slot of its own. With
+## `fill` false only onto the stacks there are (never into a free slot).
+func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, text := "", fill := true) -> int:
 	# Only what wears or spoils keeps its wear (a torch of an old save burned by wear is whole).
 	# A thing made by a skilled hand starts with swings to spare: below none (Workshop).
 	if worn != 0 and not keeps_wear(id):
@@ -369,7 +370,7 @@ func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, t
 	var spoils := Items.spoils(id) > 0.0
 	if contents is Dictionary:
 		var free := slots.find(null)
-		if not nests or free < 0 or n < 1:
+		if not fill or not nests or free < 0 or n < 1:
 			return 0
 		slots[free] = stack(id, 1, worn, contents, q, text)
 		changed.emit()
@@ -385,7 +386,7 @@ func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, t
 			slots[i] = stack(id, s[1] + k, age, null, blend(quality(s), s[1], q, k), text)
 			left -= k
 	for i in slots.size():
-		if left > 0 and slots[i] == null:
+		if fill and left > 0 and slots[i] == null:
 			var k := mini(left, size)
 			slots[i] = stack(id, k, worn, null, q, text)
 			left -= k
@@ -454,17 +455,34 @@ func contents(i: int) -> Variant:
 	return held(slots[i]) if i >= 0 and i < slots.size() else null
 
 
-## Moves as much of slot `i` as fits into bag `to` (keeping its wear and contents);
-## returns how many.
-func move_slot(i: int, to) -> int:
+## Moves as much of slot `i` as fits into bag `to` (keeping its wear and contents), with
+## `fill` false only onto its stacks (see add); returns how many.
+func move_slot(i: int, to, fill := true) -> int:
 	if i < 0 or i >= slots.size() or slots[i] == null:
 		return 0
-	if worn_slot("back") == i and (not to.nests or to.slots.find(null) < 0):
+	if worn_slot("back") == i and (not fill or not to.nests or to.slots.find(null) < 0):
 		return 0
 	_leave(i)
 	var s = slots[i]
-	var n: int = to.add(s[0], s[1], _worn(s), contents(i), quality(s), text_of(s))
+	var n: int = to.add(s[0], s[1], _worn(s), contents(i), quality(s), text_of(s), fill)
 	take_slot(i, n)
+	return n
+
+
+## Moves slot `i` into bags `bags` in turn (the chest chosen, then the others near, see
+## Requests BAG_MOVE): first onto their stacks of the same thing, all of them in order,
+## then into their free slots in order; returns how many things went.
+func move_slot_to(i: int, bags: Array) -> int:
+	var n := 0
+	if bags.size() > 1:
+		for b in bags:
+			if i < 0 or i >= slots.size() or slots[i] == null:
+				break
+			n += move_slot(i, b, false)
+	for b in bags:
+		if i < 0 or i >= slots.size() or slots[i] == null:
+			break
+		n += move_slot(i, b)
 	return n
 
 
@@ -472,6 +490,11 @@ func move_slot(i: int, to) -> int:
 ## the hotbar row), but what is worn and slot `keep` (the bag `to` is opened from, see
 ## open); returns how many things went.
 func move_all(to, from := 0, keep := -1) -> int:
+	return move_all_to([to], from, keep)
+
+
+## move_all into bags `bags` in turn, each slot as move_slot_to puts it.
+func move_all_to(bags: Array, from := 0, keep := -1) -> int:
 	# A slot counted from the end (a negative number) is the same slot twice: never.
 	from = clampi(from, 0, slots.size())
 	var n := 0
@@ -480,7 +503,7 @@ func move_all(to, from := 0, keep := -1) -> int:
 		worn[worn_slot(on)] = true
 	for i in range(from, slots.size()):
 		if not worn.has(i) and i != keep and i < slots.size():
-			n += move_slot(i, to)
+			n += move_slot_to(i, bags)
 	return n
 
 

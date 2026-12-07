@@ -91,4 +91,7 @@ length up to `CHAT_MAX` 160.
   chests are named by the thing's cell (`Placed.at`), the player's bag — `null`, a bag or chest lying in the
   bag — by the cell's number (a number: `_bag` opens them with `Inventory.open`, after the request `_do`
   puts the things back with `Inventory.close`; the open thing itself is not moved by the request, `move_all`
-  skips it). Loads only `src/shared/`.
+  skips it); what `bag_move` and `bag_all` into a placed chest find no room for there goes on into the other
+  things that store within the hand's reach that the player may open (right «chests»), nearest first, onto
+  their stacks of the same thing first (`_chests_beyond`, `Inventory.move_slot_to`): 0 things moved (the
+  window's «The chest is full») only when every chest near is full. Loads only `src/shared/`.
