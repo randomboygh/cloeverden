@@ -2467,6 +2467,7 @@
 "[fx_1bit]": "1 bit"
 "[fx_cga]": "CGA"
 "[retro_pixel]": "Pixel size"
+"[retro_screen]": "Retro screen"
 "[light_and_shadows]": "Light and shadows"
 "[shadows]": "Shadows"
 "[drawn]": "drawn"

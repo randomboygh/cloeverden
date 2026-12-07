@@ -894,15 +894,6 @@ func _graphics_rows() -> Array:
 		["[fps_limit]", Settings.FPS_LIMITS.map(func(v: int) -> String: return "[no_n2]" if v == 0 else str(v)),
 			func() -> int: return s.values.fps_limit,
 			func(i: int) -> void: s.set_value("fps_limit", i)],
-		["[screen_effect]", ["[off]", "[crt_soft]", "[crt_old]", "[crt_tape]"],
-			func() -> int: return s.values.crt,
-			func(i: int) -> void: s.set_value("crt", i)],
-		["[palette]", ["[off]", "[fx_nes]", "[fx_1bit]", "[fx_cga]"],
-			func() -> int: return s.values.palette,
-			func(i: int) -> void: s.set_value("palette", i)],
-		["[retro_pixel]", ["1×", "2×", "4×"],
-			func() -> int: return s.values.retro_pixel,
-			func(i: int) -> void: s.set_value("retro_pixel", i)],
 		_section("sun", "[light_and_shadows]"),
 		["[shadows]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.shadows),
@@ -944,6 +935,17 @@ func _graphics_rows() -> Array:
 		["[haze_at_the_edge]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.edge_mist),
 			func(i: int) -> void: s.set_value("edge_mist", i == 1)],
+		# The retro looks go last: few players use them.
+		_section("cells", "[retro_screen]"),
+		["[screen_effect]", ["[off]", "[crt_soft]", "[crt_old]", "[crt_tape]"],
+			func() -> int: return s.values.crt,
+			func(i: int) -> void: s.set_value("crt", i)],
+		["[palette]", ["[off]", "[fx_nes]", "[fx_1bit]", "[fx_cga]"],
+			func() -> int: return s.values.palette,
+			func(i: int) -> void: s.set_value("palette", i)],
+		["[retro_pixel]", ["1×", "2×", "4×"],
+			func() -> int: return s.values.retro_pixel,
+			func(i: int) -> void: s.set_value("retro_pixel", i)],
 	]
 
 
