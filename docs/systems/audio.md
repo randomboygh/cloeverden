@@ -79,3 +79,5 @@ is no leaving.
 
 **In more detail.** The READMEs of the mods `content/sounds/` and `content/music/`, decisions 89 and 143 in
 `plan/decisions.md`.
+
+- Music ducks nature: while a piece plays, the Nature bus is held `MUSIC_DUCK_DB` (-10 dB) down (1.5 s in, 3 s out, `Sound._duck_nature`); steps, voices of the player and the UI are untouched.
