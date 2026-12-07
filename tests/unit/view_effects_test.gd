@@ -304,8 +304,19 @@ func _test_moths() -> void:
 	clock.air_pin = 25.0
 	clock.time_of_day = 0.95
 	var sky := FakeSky.new()
-	var lamp: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 1.0), 4.0)
-	var far: Dictionary = e.add_lamp(Vector3(80.0, 0.5, 80.0), 4.0)
+	# Only some lights draw moths: the test lamps stand where they do.
+	var like := func(x: float) -> float:
+		while not Effects.moths_like(Vector3(x, 0.5, x)):
+			x += 1.0
+		return x
+	var lx: float = like.call(1.0)
+	var lamp: Dictionary = e.add_lamp(Vector3(lx, 0.5, lx), 4.0)
+	var fx: float = like.call(80.0)
+	var far: Dictionary = e.add_lamp(Vector3(fx, 0.5, fx), 4.0)
+	var plain := Vector3(lx + 2.0, 0.5, lx)
+	while Effects.moths_like(plain):
+		plain.x += 1.0
+	e.add_lamp(plain, 4.0)
 	var view := PixelView.screen_plane(lamp.at)
 	var on := func() -> int:
 		e._moth_look = 0.0
@@ -321,8 +332,14 @@ func _test_moths() -> void:
 	clock.air_pin = 5.0
 	_check(on.call() == 0, "none in cold air")
 	clock.air_pin = 25.0
-	for i in Effects.MOTH_SPOTS + 2:
-		e.add_lamp(lamp.at + Vector3(0.3 * (i + 1), 0.0, 0.0), 4.0)
+	var made := 0
+	var gx := lx
+	while made < Effects.MOTH_SPOTS + 2:
+		gx += 0.4
+		var at := Vector3(gx, 0.5, lx)
+		if Effects.moths_like(at):
+			e.add_lamp(at, 4.0)
+			made += 1
 	_check(on.call() == Effects.MOTH_SPOTS, "at most MOTH_SPOTS lights have moths")
 	_check(not e.moths.any(func(m: Node3D) -> bool: return m.position == far.at), "and never the far one")
 	e.free()

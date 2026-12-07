@@ -570,6 +570,8 @@ const MOTH_LOOK := 0.5
 const MOTH_AIR := 12.0
 ## The sky's light (Sky.daylight) under which they come to the lights.
 const MOTH_DARK := 0.3
+## One light in this many draws moths, the same ones every night (a hash of where it stands).
+const MOTH_SHARE := 3
 ## How high over a fire's middle on the ground they circle, world units.
 const MOTH_OVER_FIRE := 0.7
 
@@ -718,19 +720,26 @@ func step_moths(delta: float, view: Vector2, sky, clock, on: bool) -> void:
 			m.visible = burns
 
 
+## Whether the light standing at `at` is one of those that draw moths (not every one does).
+static func moths_like(at: Vector3) -> bool:
+	var c := at.floor()
+	return posmod(hash(Vector3i(c)), MOTH_SHARE) == 0
+
+
 ## The lights moths may circle, nearest the screen-plane point `view` first, at most
 ## MOTH_SPOTS within MOTH_REACH: [world point, the torch flame to follow or null] each.
 func _moth_spots(view: Vector2) -> Array:
 	var found: Array = []
 	for f: Dictionary in fires:
 		# A hearth's fire (a fireplace, a furnace) has no "smoke": its flames stay inside.
-		if f.has("smoke") and not roofed(f.at):
+		if f.has("smoke") and not roofed(f.at) and moths_like(f.at):
 			found.append([f.at + Vector3(0.0, MOTH_OVER_FIRE, 0.0), null])
 	for rec: Dictionary in lamps:
-		if (rec.flame as CPUParticles3D).emitting:
+		if (rec.flame as CPUParticles3D).emitting and moths_like(rec.at):
 			found.append([rec.at, null])
 	for flame in torch_flames:
-		if flame.emitting:
+		# A torch in a hand moves: it has moths or not by the flame itself.
+		if flame.emitting and flame.get_instance_id() % MOTH_SHARE == 0:
 			found.append([flame.position, flame])
 	var reach2 := MOTH_REACH * MOTH_REACH
 	var near: Array = []
