@@ -457,6 +457,11 @@ func _update_torch(delta: float) -> void:
 		energy = TORCH_ENERGY * _flicker * charge_gain(game.character.burn_left(held))
 	PixelView.set_light_range(player.torch, reach)
 	player.torch.light_energy = energy * dark * (game.effects.shadow_energy if shadows else 1.0)
+	# Out by day: a light of no energy still takes one of the few lights a phone gives each
+	# mesh (PixelView.MOBILE_LIGHTS), and the fire by the player went unlit on them.
+	var on: bool = player.torch.light_energy > 0.001
+	if player.torch.visible != on:
+		player.torch.visible = on
 	if shadows:
 		PixelView.twin_follow(player.torch, energy * dark)
 

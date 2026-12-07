@@ -169,6 +169,9 @@ func _ready() -> void:
 	bolt_light.light_color = Color(0.8, 0.88, 1.0)
 	PixelView.set_light_range(bolt_light, PixelView.light_range(BOLT_RANGE))
 	bolt_light.light_energy = 0.0
+	# Shown only while it flashes: a light of no energy still takes one of the few lights a
+	# phone gives each mesh (PixelView.MOBILE_LIGHTS).
+	bolt_light.visible = false
 	add_child(bolt_light)
 
 	for i in 2:
@@ -303,6 +306,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	if bolt_time <= 0.0 and bolt.visible:
 		bolt.visible = false
 		bolt_light.light_energy = 0.0
+		bolt_light.visible = false
 	shadow_energy = lerpf(SHADOW_ENERGY.x, SHADOW_ENERGY.y, clampf(sky.sky_light / 0.45, 0.0, 1.0))
 	dark = sky.sun_light < SHADOW_SKY
 	# At dusk the shadows darken in over a short while instead of popping in.
@@ -327,6 +331,11 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 				# The twin lights the rest as a fire without a shadow does.
 				PixelView.twin_follow(f.light, energy / shadow_energy)
 		_light_lamps(view, sky)
+	# The glows take what the fires, the lights set down and the torch leave of the lights
+	# a phone gives each mesh (PixelView.MOBILE_LIGHTS), the cells that cast light first.
+	var room := maxi(PixelView.MOBILE_LIGHTS - warm_lights(view), 0)
+	lit.most = mini(GlowLights.LIGHTS, room)
+	glows.most = mini(GlowLights.LIGHTS, room - lit.most)
 	glows.update(delta, view, sky, clock)
 	lit.update(delta, view, sky, clock)
 	windows.update(delta, sky, fires, lamps, roofed)

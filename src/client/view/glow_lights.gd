@@ -47,6 +47,12 @@ var sea_top := INF
 var spots := {}
 var mats := {}
 var lights: Array[OmniLight3D] = []
+## How many of the LIGHTS may burn now: fewer by the fires near (Effects.warm_lights).
+var most := LIGHTS:
+	set(value):
+		if value != most:
+			most = value
+			_wait = 0.0
 ## Where each light stands, its spot's place (world units), or INF while unused.
 var places: Array[Vector3] = []
 var _wait := 0.0
@@ -150,7 +156,7 @@ func _pick(view: Vector2, night: float) -> void:
 	var apart := LIT_APART if lit else APART
 	var chosen: Array[Vector3] = []
 	for e: Array in near:
-		if chosen.size() >= LIGHTS:
+		if chosen.size() >= most:
 			break
 		var p: Vector3 = e[1]
 		var alone := true

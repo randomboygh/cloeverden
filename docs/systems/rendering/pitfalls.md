@@ -190,6 +190,13 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   shaders' stencil marks, a 32-bit or larger map, the soft filter, 2x MSAA, separate opaque and transparent passes
   (flickered most), the player's silhouette. The atlas's layout shows with `Viewport.debug_draw =
   DEBUG_DRAW_DIRECTIONAL_SHADOW_ATLAS` (the first light's map on the left).
+- Godot's Mobile renderer (Android) lights a mesh by at most 8 point lights (`MAX_RDL_CULL`): the first 8 of those
+  that reach its box and its layers, in no order; the rest are left out, with no error. A light of no energy that is
+  visible counts too. The player's box reaches far (its cull margin), so by a campfire near glowing mushrooms and
+  crystals the sprite took eight glows and not the fire and stood dark (2026-12-07), while GL Compatibility (32 by
+  `limits/opengl/max_lights_per_object`) lit it. Hide lights of no energy, and keep the point lights near the view
+  at 8 or fewer (`PixelView.MOBILE_LIGHTS`, `Effects.warm_lights`). Repro: lavapipe Mobile and a shot by a fire
+  with glows near; list the visible OmniLight3D nodes, and paint a colour per light in `light()` to see which reach.
 - Samplers are few in the browser: every sampler a shader declares (its includes' too, used or
   not) takes a texture unit from 0, and the Compatibility renderer keeps the top ones for its own
   (`texunit:-3` in Godot's scene.glsl is the sun's shadow atlas). WebGL has 16 units, so

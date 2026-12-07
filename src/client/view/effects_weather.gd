@@ -144,6 +144,7 @@ func strike(view: Vector2, ground: float, power: float) -> void:
 	bolt_light.position = PixelView.shear(p + Vector3(0.0, 1.0, 0.0))
 	PixelView.set_light_range(bolt_light, PixelView.light_range(BOLT_RANGE))
 	bolt_light.light_energy = 3.0 * power
+	bolt_light.visible = true
 
 
 func _bolt_line(a: Vector3, b: Vector3) -> void:

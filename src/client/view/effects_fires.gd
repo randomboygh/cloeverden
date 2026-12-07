@@ -359,6 +359,28 @@ func _near_lamps(view: Vector2) -> Array:
 	return best
 
 
+## How far from the screen-plane point `view` a burning fire counts as near the
+## meshes drawn (warm_lights), world units: the screen's half and a fire's reach.
+const WARM_NEAR := 30.0
+
+
+## How many fires and lights set down burn near the screen-plane point `view`, and the
+## player's light: the lights the meshes drawn may need of the few a phone gives each
+## (PixelView.MOBILE_LIGHTS). A fire with a real shadow counts once: its light lights
+## the ground, its twin the rest.
+func warm_lights(view: Vector2) -> int:
+	var n := 0
+	for f in fires:
+		var light: OmniLight3D = f.light
+		if light.visible and light.light_energy > 0.01 \
+				and PixelView.screen_plane(f.at).distance_squared_to(view) < WARM_NEAR * WARM_NEAR:
+			n += 1
+	for rec: Dictionary in _near_lamps(view):
+		if rec.light.visible:
+			n += 1
+	return n + 1
+
+
 ## Puts out campfire `rec` (see add_campfire): the flames, smoke and light go, its warmth
 ## too (the caller remakes the heat map), and grey ash lies on the cold logs.
 func put_out(rec: Dictionary) -> void:
