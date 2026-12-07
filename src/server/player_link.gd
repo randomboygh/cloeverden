@@ -1007,8 +1007,15 @@ func _tell_held(out: Array[PackedByteArray], key: Vector2i) -> void:
 
 
 ## Ghost cells of the blueprint came or went (Plans.changed; none: all read anew, on loading).
+## A blueprint read anew goes to the client whole: single player's link is made and sends
+## its first PLANS before the save is put into the session (SaveGame.restore_world), and the
+## blueprint left unbuilt came back on the server but not on the screen.
 func _on_plan(cells: Array, item: String) -> void:
-	if not _all and not cells.is_empty():
+	if _all:
+		return
+	if cells.is_empty():
+		_push(Protocol.PLANS, [session.plans.to_list()])
+	else:
 		_push(Protocol.PLAN_CELLS, [cells, item, session.plans.forms_of(cells) if item != "" else []])
 
 

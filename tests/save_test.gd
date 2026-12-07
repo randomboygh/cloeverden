@@ -930,6 +930,7 @@ var seen_region: Vector2i
 var ch
 var fell: Vector3
 var place: Dictionary
+var ghost: Array
 
 
 func _run() -> void:
@@ -1073,6 +1074,13 @@ func _run_save() -> void:
 	# Nature's light layer (audit DATA-102): a far chunk's branch lying its time is saved in world.json.
 	var lies: Vector3 = (Vector3(FAR_LIGHT.x * WorldData.CHUNK, 10, FAR_LIGHT.y * WorldData.CHUNK) + Vector3(3.5, 0.0, 3.5)) * WorldData.CELL
 	main.world.nature[FAR_LIGHT] = {"drops": [["core:stick", lies, 0.5, 2, main.session.clock.now() + 10.0]]}
+	# A blueprint left unbuilt (user 2026-12-07: it was gone from the screen after coming back).
+	var at := Vector3i((main.player.position / WorldData.CELL).floor())
+	ghost = []
+	for i in 3:
+		ghost.append(at + Vector3i(3, 1, i))
+		main.session.plans.cells[ghost[i]] = "materials:planks"
+	main.session.plans.changed.emit(ghost, "materials:planks")
 	# A save while playing goes a few chunks a frame.
 	main.save._clock = main.save.INTERVAL
 	frames = 0
@@ -1128,6 +1136,11 @@ func _run_server_store() -> void:
 	_check(w.get_cell(pit.x, top - 1, pit.z) == Mat.AIR and w.get_cell(pit.x, top - 3, pit.z) == Mat.AIR,
 		"the pit dug is still there")
 	_check(main.player.position.distance_to(stood) < 0.01, "the player stands where they stood")
+	var back := ghost.all(func(c: Vector3i) -> bool: return main.session.plans.cells.get(c) == "materials:planks" and main.plans.cells.get(c) == "materials:planks")
+	_check(back, "a blueprint left unbuilt comes back, on the screen too (%d of %d)" % [main.plans.cells.size(), ghost.size()])
+	for c: Vector3i in ghost:
+		main.session.plans.cells.erase(c)
+	main.session.plans.changed.emit(ghost, "")
 	_check(main.session.clock.day == 5 and absf(main.session.clock.time_of_day - 0.6) < 0.01, "the clock goes on from the save")
 	_check(str(main.session.placed.to_list()) == str(props), "the props stand where they stood")
 	_check(main.session.placed.cell_of("tools:workbench") != null and main.session.placed.chest_items.count("resources:log") == 2,
