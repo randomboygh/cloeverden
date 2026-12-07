@@ -17,7 +17,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   `_float`): its cards side by side as a wide plant's; `grass.gdshader` lays a plant whose third looks texel is red
   (`PixelTextures.build_plants`, `grows: water`) flat on the water (`lying`: the lower `FLAT_ROWS` rows of its
   picture as deep, a hair over the surface, a texel's drift, yellowing with `wither`; `winter: false` thins it out).
-- Stumps and the fall (trees PR 5): a felled tree always leaves its foot's log (`Felling.fell`; struck again,
+- Stumps and the fall (trees PR 5): a felled tree always leaves its foot's log and only that, wherever on the trunk it was struck
+  (`Felling.fell`: a taller stump is neither a stump nor a tree to `Growth.stump_look`/`standing_look`, so it never fell
+  on screen; struck again,
   `Felling.uproot` takes it for one log in half the blows), drawn in 3D as its stump (`Growth.stump_look`, below);
   the chunk mesher leaves its log cell undrawn, and so the pieces of wood lying in the woods (`Growth.piece_look`).
   A standing tree that is a stump after a chunk's rebuild falls: `ChunkStreamer._apply_trees` keeps each chunk's
