@@ -1246,9 +1246,9 @@ const SHOTS := {
 	# A tree struck four times (chips fly toward the axe) and felled west, across the view: the dust (snow in
 	# winter) it raises as it lands, the leaves off its crown, the chips round the stump fresh and a day and two later.
 	"fell-dust": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "w", "stay": true},
-		"fell_chop": 4, "slow": 0.25, "fell_frames": 40, "fell_ms": 160, "hud": false, "xray": false},
+		"fell_chop": 4, "slow": 0.25, "fell_frames": 70, "fell_ms": 160, "hud": false, "xray": false},
 	"fell-dust-winter": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "w", "stay": true},
-		"fell_chop": 4, "slow": 0.25, "fell_frames": 40, "fell_ms": 160, "hud": false, "xray": false},
+		"fell_chop": 4, "slow": 0.25, "fell_frames": 70, "fell_ms": 160, "hud": false, "xray": false},
 	"chop-tree": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
 		"chop_tree": -1, "slow": 0.25, "frames_every": 80, "frames_ms": 160},
 	"chop-tree-autumn": {"time": 0.42, "season": 2, "weather": "clear", "clearing": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "stay": true},
