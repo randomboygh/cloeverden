@@ -1286,6 +1286,21 @@ func fire_blocks(w, fire: Vector3i) -> void:
 		main.actions.cell_changed.emit(c)
 
 
+## A room of stone round the campfire whose north-west cell is `fire`, with no roof: walls three high, 10 by 10
+## cells inside, kept in wall_cells to be taken away again (no light of a fire or a torch passes them).
+func fire_room(w, fire: Vector3i) -> void:
+	for x in range(fire.x - 5, fire.x + 7):
+		for z in range(fire.z - 5, fire.z + 7):
+			if x != fire.x - 5 and x != fire.x + 6 and z != fire.z - 5 and z != fire.z + 6:
+				continue
+			for y in 3:
+				var c := Vector3i(x, fire.y + y, z)
+				wall_cells.append([c, w.get_cell(c.x, c.y, c.z), w.is_natural(c.x, c.y, c.z)])
+				w.set_cell(c.x, c.y, c.z, Mat.STONE)
+				w.set_natural(c.x, c.y, c.z, false)
+				main.actions.cell_changed.emit(c)
+
+
 ## Puts back the cells in wall_cells one by one.
 func unwall_cells(w) -> void:
 	for c in wall_cells:

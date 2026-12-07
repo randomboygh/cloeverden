@@ -140,8 +140,48 @@ class LeafSky:
 	var wind_now := Vector2.ZERO
 
 
+## A fire burning by a wall at night, the shadows setting not «drawn» (FireShadows.enabled
+## false), for _test_walls_any_setting.
+class WallsEffects:
+	var dark := true
+	var fires := []
+	var lamps := []
+	var FIRE_ENERGY := 1.0
+	var shadow_energy := 1.0
+
+	func roofed(_at: Vector3) -> bool:
+		return false
+
+
+class WallsPerf:
+	func note(_part: String, _t: int) -> void:
+		pass
+
+	func mark(_part: String) -> void:
+		pass
+
+
+class WallsPlayer:
+	var position := Vector3.ZERO
+	var body := {"on_ground": true, "swimming": false}
+	var torch := OmniLight3D.new()
+	var torch_lit := false
+
+
+class WallsGame:
+	var ready_to_play := true
+	var world
+	var effects := WallsEffects.new()
+	var sky := {"sky_light": 0.0, "ground_fog": 0.0}
+	var player := WallsPlayer.new()
+	var perf := WallsPerf.new()
+	var placed = null
+	var actions = null
+
+
 func run() -> void:
 	_test_fire_shadows_blank()
+	_test_walls_any_setting()
 	_test_trunk_shadow_width()
 	_test_shadow_lights()
 	_test_light_ranges()
@@ -405,6 +445,53 @@ func _test_fire_shadows_blank() -> void:
 	_check(not f.visible and b.size() == FireShadows.MAX_SHADOWS * 20 and b.count(0.0) == b.size(),
 		"fire shadows start hidden with every instance zeroed")
 	f.free()
+
+
+## The walls keep a fire's light in whatever the shadows setting: the map of the cells round
+## each light is made and handed to the shaders (light_spots, light_blocks) also when the
+## shadows are not drawn («real», where only one light has a cube shadow, or none): the torch,
+## the other fires and the lamps shone through walls there (2026-12-08).
+func _test_walls_any_setting() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 4, z, Mat.STONE)
+	w.set_cell(20, 5, 24, Mat.STONE)
+	var g := WallsGame.new()
+	g.world = w
+	var light := OmniLight3D.new()
+	light.omni_range = 8.0
+	light.light_energy = 1.0
+	var at := Vector3(24.5, 5.0, 24.5) * WorldData.CELL
+	g.effects.fires.append({"light": light, "at": at, "unit": Vector3i(24, 5, 24)})
+	g.player.position = at + Vector3(1.0, 0.0, 0.0)
+	var f = FireShadows.new(g)
+	f._ready()
+	f.enabled = false
+	for i in FireShadows.MAP / FireShadows.MAP_ROWS + 2:
+		f._process(0.0)
+	var spots: PackedFloat32Array = f._spots_for
+	_check(spots.size() == FireShadows.MAX_LIGHTS * 12 and spots[FireShadows.MAX_LIGHTS * 4 + 3] == 2.0,
+		"the fire's map is handed to the shaders with no shadows drawn")
+	var m: Dictionary = f._maps.get(Vector3i(24, 5, 24), {})
+	var y: int = 5 - (m.get("level", 0) - FireShadows.BELOW)
+	var o: Vector2i = Vector2i(20, 24) - m.get("origin", Vector2i.ZERO)
+	_check(m.has("data") and m.data[(y >> 3) * FireShadows.MAP * FireShadows.MAP + o.y * FireShadows.MAP + o.x] & (1 << (y & 7)) != 0,
+		"and holds the wall beside it")
+	_check(not f.visible, "while no wedge is drawn")
+	f.free()
+	light.free()
+	g.player.torch.free()
+	# The torch gives way to a fire near (Effects.torch_off), not to one behind a wall.
+	var e = Effects.new()
+	e.world = w
+	e.fires = [{"at": at, "lift": 0.6}]
+	var by := at + Vector3(-3.0, 0.0, 0.0)
+	_check(e.torch_off(by) > 0.9, "the torch gives way to a fire in the open")
+	for up in range(5, 8):
+		w.set_cell(22, up, 24, Mat.STONE)
+	_check(e.torch_off(by) == 0.0, "and burns whole with a wall between them")
+	e.free()
 
 
 ## A torch's or a fire's drawn shadow of a trunk is as wide as the trunk drawn in 3D low down (between its foot and the

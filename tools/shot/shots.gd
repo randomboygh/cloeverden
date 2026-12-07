@@ -633,6 +633,29 @@ const SHOTS := {
 	"light-room-night": {"time": 0.95, "season": 1, "moon": 0.0, "lit_room": "shut", "lamps": true},
 	"light-room-night-open": {"time": 0.95, "season": 1, "moon": 0.0, "lit_room": "open", "lamps": true},
 	"light-room-night-real": {"time": 0.95, "season": 1, "moon": 0.0, "lit_room": "shut", "lamps": true, "fire_shadows": 2},
+	# The campfire by the spawn walled in (places.fire_room) at night, the player outside its west wall; then
+	# the fire out and the player with a torch inside by that wall, and outside: no light of the fire or the
+	# torch passes the walls, whatever the shadows setting (real by default, drawn, none).
+	"walls-fire": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-3.4, 0.0, 0.4), "fire_room": true, "facing": "e", "hide": ["chunks: grass"]},
+	"walls-fire-drawn": {"fire_shadows": 1, "time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-3.4, 0.0, 0.4), "fire_room": true, "facing": "e", "hide": ["chunks: grass"]},
+	"walls-fire-off": {"shadows": false, "time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-3.4, 0.0, 0.4), "fire_room": true, "facing": "e", "hide": ["chunks: grass"]},
+	"walls-torch-in": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-1.6, 0.0, 0.4), "fire_room": true, "fire_out": true,
+		"hands": {"tool": "tools:torch", "facing": "w", "stay": true}, "hide": ["chunks: grass"]},
+	"walls-torch-in-drawn": {"fire_shadows": 1, "time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-1.6, 0.0, 0.4), "fire_room": true, "fire_out": true,
+		"hands": {"tool": "tools:torch", "facing": "w", "stay": true}, "hide": ["chunks: grass"]},
+	"walls-torch-in-off": {"shadows": false, "time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-1.6, 0.0, 0.4), "fire_room": true, "fire_out": true,
+		"hands": {"tool": "tools:torch", "facing": "w", "stay": true}, "hide": ["chunks: grass"]},
+	"walls-torch-out": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-3.4, 0.0, 0.4), "fire_room": true, "fire_out": true,
+		"hands": {"tool": "tools:torch", "facing": "e", "stay": true}, "hide": ["chunks: grass"]},
+	"walls-torch-out-drawn": {"fire_shadows": 1, "time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-3.4, 0.0, 0.4), "fire_room": true, "fire_out": true,
+		"hands": {"tool": "tools:torch", "facing": "e", "stay": true}, "hide": ["chunks: grass"]},
+	"walls-torch-out-off": {"shadows": false, "time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-3.4, 0.0, 0.4), "fire_room": true, "fire_out": true,
+		"hands": {"tool": "tools:torch", "facing": "e", "stay": true}, "hide": ["chunks: grass"]},
+	# The fire burning in the room too: in "real" it throws the real shadow, the torch none.
+	"walls-both-in": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-1.6, 0.0, 0.4), "fire_room": true,
+		"hands": {"tool": "tools:torch", "facing": "w", "stay": true}, "hide": ["chunks: grass"]},
+	"walls-both-out": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-3.4, 0.0, 0.4), "fire_room": true,
+		"hands": {"tool": "tools:torch", "facing": "e", "stay": true}, "hide": ["chunks: grass"]},
 	# The player pressed against the walls of the hut, east, west, north and south, and
 	# with the camera turned a quarter: the sprite stays out of the wall.
 	"walk-into-east": {"time": 0.42, "season": 1, "hut": true, "walk_into": [1, 0], "facing": "e"},

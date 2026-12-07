@@ -40,7 +40,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (`Placed.lets_light`, an item with `window`) let it through; an open door is not solid and lets light
   through, and the maps are redone when it opens and closes (`Placed.opened`). So the campfires, the torch in
   the hand and the placed fires (lanterns, candles, `Effects.lamps`, those that shine now) are counted: they
-  have no real shadow there, and without a map their light went through walls. On «real» the light nearest the
+  have no real shadow there, and without a map their light went through walls. The maps are made and handed to the
+  shaders (world, grass, sprite: `light_blocked`) whatever the shadows setting, by day too: on «real» only one light
+  has a cube shadow and the torch none while a fire has it, and with the shadows off none has one, so before
+  2026-12-08 the torch, the other fires and the lamps lit through walls there. On «real» the light nearest the
   view may be a light set down with a model of its own (`Effects.pick_shadow_fires`; a candle on a table never):
   its flame burns just over the model's top, which threw a dark ring metres round it and drew black in its own
   shadow, so the models of the lights set down stand on `PixelView.LAYER_LAMP`, left out of a lamp's casters
