@@ -27,7 +27,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   inside, `worn_on(i)` — what a cell is worn as; in the window and the hotbar the mark «W»): `wear(i)` puts it
   on, the former in this slot is taken off; `take_off(slot)` takes it off, the thing lies where it lay. A
   thing that left the bag (`take_slot`, `put_into`, `move_slot`, including an exchange from a chest) is taken
-  off by itself (`_leave`/`_left`); `move_all` does not touch what is worn, `sort` moves it with the rest
+  off by itself (`_leave`/`_left`); `move_all` does not touch what is worn
+  (`move_slot_to`/`move_all_to` go over several bags in turn: first onto their stacks of the thing, then into their
+  free slots, for the chests near, see `network/protocol.md`), `sort` moves it with the rest
   (except the bag on the back), it stays worn; `remove` (recipes) does not take the bag off the back. A bag on
   the back (`wear_on: back`, `bag_slots`) adds cells after `base` (`grow(n)` makes `base` `n` wider for the
   playtest's free items, `grown`, saved; narrowed, what the cells taken away held goes into free ones) and itself lies in the first `base` (it does

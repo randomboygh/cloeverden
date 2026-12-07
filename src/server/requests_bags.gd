@@ -53,13 +53,14 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				if from != null and to != null and _slot(from, args[1]):
 					if from == who.inventory and _opened.has(args[1]):
 						return 0
-					return from.move_slot(args[1], to)
+					return from.move_slot_to(args[1], [to] + _chests_beyond(args[2], from))
 		Protocol.BAG_ALL:
 			if args.size() == 3 and args[2] is int:
 				var from = _bag(args[0])
 				var to = _bag(args[1])
 				if from != null and to != null and from != to:
-					return from.move_all(to, args[2], args[1] if from == who.inventory and args[1] is int else -1)
+					return from.move_all_to([to] + _chests_beyond(args[1], from), args[2],
+						args[1] if from == who.inventory and args[1] is int else -1)
 		Protocol.SORT:
 			if args.size() == 3 and args[1] is String and args[2] is int:
 				var where = _bag(args[0])
@@ -72,3 +73,25 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 				if where != null and _slot(where, args[1]):
 					return where.take_slot(args[1], 1 << 20)
 	return null
+
+
+## What does not fit into the chest at `where` goes on into the other things that store
+## within the hand's reach that `who` may open (Territory "chests"), nearest first, but
+## bag `from` (user 2026-12-07: «сундук полон» only when every chest near is full). None
+## for a bag that is not a placed chest.
+func _chests_beyond(where: Variant, from) -> Array:
+	if not where is Vector3i:
+		return []
+	var here: Vector3 = who.position
+	var r := (WorldActions.HAND_REACH + WorldActions.REACH_SLACK + 1.0) / WorldActions.CELL
+	var c := here / WorldActions.CELL
+	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
+	var hi := Vector2i(floori(c.x + r) + 1, floori(c.z + r) + 1)
+	var found := []
+	for e: Dictionary in session.placed.near(lo, hi):
+		if e.items == null or e.items == from or e.cell == where or _near(e.cell).is_empty() \
+				or not session.territory.may(who, e.cell, "chests"):
+			continue
+		found.append([session.placed.center(e).distance_squared_to(here), e])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return found.map(func(x: Array): return x[1].items)
