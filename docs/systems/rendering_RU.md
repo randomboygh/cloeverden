@@ -20,7 +20,8 @@
 | Правила, которые соблюдает изменение картинки (новые шейдеры, сдвиг, вид в пещере, срез) | [rendering/rules_RU.md](rendering/rules_RU.md) | `shaders/common.gdshaderinc`, `cave_layers.gd` |
 | Подводные камни: GPU, веб, огни, атлас материалов и ловушки, перенесённые из CLAUDE.md | [rendering/pitfalls_RU.md](rendering/pitfalls_RU.md) | `world.gdshader`, `chunk_mesher.gd` |
 
-**Тесты.** `tests/unit/view_test.gd` (`pixel_view`, `sprite_sheet`, `tracks`, `hidden`, `camera_spin`, `auto_quality`),
+**Тесты.** `tests/unit/view_test.gd` (`pixel_view`, `tracks`, `hidden`, `auto_quality`), `view_sprites_test.gd`
+(`sprite_sheet`), `view_camera_test.gd` (`camera_spin`), `view_effects_test.gd`, `view_trees_test.gd`, `view_creatures_test.gd`,
 скриншоты `tools/shot.gd` (таблица `tools/shot/shots.gd`, места `tools/shot/places.gd`),
 `tools/profile.gd` (вызовы отрисовки под xvfb), `tests/browser_smoke.mjs`.
 

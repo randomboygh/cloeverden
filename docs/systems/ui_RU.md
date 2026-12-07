@@ -19,7 +19,9 @@
 | UI-кит: окна, кнопки, переключатели, строки выбора, списки, лента ячеек | [ui/kit_RU.md](ui/kit_RU.md) | `src/client/ui/kit/*` |
 | Экраны до игры: главное меню, загрузка, новый/загрузить мир, присоединиться, создать сервер | [ui/screens_RU.md](ui/screens_RU.md) | `main_menu.gd` и его части |
 | Экран игры: HUD, сумка, крафт, сундуки, экран смерти, пауза | [ui/hud_RU.md](ui/hud_RU.md) | `hud.gd` и его части |
-| Карты, настройки и «Тестирование», панель производительности, журнал фризов, общая отрисовка | [ui/maps-settings-debug_RU.md](ui/maps-settings-debug_RU.md) | `minimap.gd`, `settings.gd`, `perf_panel.gd`, `ui_style.gd` |
+| Карты, настройки и «Тестирование», панель производительности, журнал фризов, общая отрисовка | [ui/maps-settings-debug_RU.md](ui/maps-settings-debug_RU.md) | `minimap.gd`, `settings.gd`, `perf_panel.gd`, `common/ui_style.gd` |
 | Тексты, подводные камни клавиатуры и браузера, тесты | [ui/pitfalls_RU.md](ui/pitfalls_RU.md) | `assets/web/keyboard.html` |
 
 **Подробнее.** `plan/design/ui.md` (макеты и решения по интерфейсу), скриншоты `survivium-builds/ui/`.
+
+**Значки** (аудит UI-17): маленькие картинки интерфейса — значки из ASCII-пикселей в `src/client/common/ui_icons.gd` (`ICONS`, легко смотреть в диффе, при загрузке даром); картинка побольше, не пиксель-арт, или та, что делят значки предметов, — PNG в `assets/ui/`. Новый значок добавляется в файл своего вида; если модам когда-нибудь понадобятся собственные значки, `ICONS` переедет в файл данных, читаемый через `Content`.

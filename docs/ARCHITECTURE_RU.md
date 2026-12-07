@@ -40,8 +40,13 @@ graph TD
   `src/client/net/local_host.gd` — сервера внутри игры для одиночной (решение 153). Что клиент просит
   у правил, идёт запросами протокола через `game.net`; персонаж и мастерская игрока живут на сервере,
   клиент держит их копии по событиям сервера ([systems/network.md](systems/network_RU.md)).
-- Папки `src/client/` ссылаются друг на друга свободно (без циклов `preload`): общий стиль UI
-  (`ui/ui_style.gd`) нужен вводу и картинке, проекция (`view/pixel_view.gd`) — мешам.
+- Папки `src/client/` грузятся в одном порядке: `common` ← `world` ← `view` ← `net` ← `game` ← `input` ←
+  `audio` ← `ui` ← корень (`main.gd`, `settings.gd`); папка грузит только себя и папки перед собой. В `common/`
+  лежат помощники, которые берёт каждая папка: стиль UI и рисунки значков (`ui_style.gd`, `ui_icons.gd`),
+  вибрация телефона (`vibration.gd`, `thunder_shape.gd`), метки направлений звуков (`sound_marks.gd`); ничего
+  другого из клиента она не грузит. Обратные рёбра, оставшиеся с установки порядка (`world/` берёт
+  `view/pixel_view.gd`, `pixel_textures.gd`, `cave_layers.gd` и ещё несколько), перечислены в
+  `CLIENT_BACK_EDGES` в `tests/unit/content_test.gd`: новое роняет тест, убранное уходит из списка.
 - Скрипты подключаются константой `preload("res://…")` с полным путём, без `class_name`; базовый
   скрипт расширяется `extends "res://…"`. При переносе файла меняются только пути.
 - Всё, что `main.gd` грузит через `preload`, компилируется при каждом старте до меню (это большая часть
@@ -64,14 +69,17 @@ graph TD
 | `godot --headless --path . --script res://tests/<имя>.gd` | тесты, каждый `extends SceneTree` |
 | `godot … --script res://tools/<имя>.gd` | инструменты: валидатор, скриншоты, карта, бенчмарки, генераторы ассетов |
 | `python3 tools/<имя>.py` | версия сборки, патч web-сборки, рисовалки на Pillow, индекс документов |
-| `.github/workflows/build.yml` | CI: линт, проверки, тесты, тест фризов, web-, ПК- и Android-экспорт, проверка в Chrome, публикация на Pages и в релиз GitHub на каждое слияние (и в скользящие `android-latest`, `pc-latest`) ([testing/CI_PIPELINE.md](testing/CI_PIPELINE_RU.md)) |
+| `.github/workflows/build.yml` | CI: линт, проверки, тесты, тест фризов, web-, ПК- и Android-экспорт, проверка в Chrome, публикация на Pages и в релиз GitHub на каждое слияние ([testing/CI_PIPELINE.md](testing/CI_PIPELINE_RU.md)) |
 
 Тесты и инструменты запускают ту же сцену: создают `main.tscn`, ставят `main.skip_setup = true`
 (без меню «Новый мир») и при необходимости `save_root` (свои сохранения).
 
 ## Main и модули
 
-`main.gd` только собирает сцену и ведёт кадр; работа живёт в модулях. Клиентский модуль получает узел
+`main.gd` только собирает сцену и ведёт кадр; работа живёт в модулях. Это цепочка частей (`main_base.gd`
+скрипты и поля ← `main_scene.gd` интерфейс, материалы и 3D-сцена ← `main_loading.gd` ход загрузки ←
+`main_world.gd` меню и пути в мир ← `main_frame.gd` помощники кадра ← `main.gd` `_ready`, кадр, ввод); вызывающие
+грузят `main.gd`. Клиентский модуль получает узел
 Main как `game` (`Controls.new(self)`, `ChunkStreamer.new(self)`…) и через него видит соседей
 (`game.world`, `game.clock`, `game.settings`). Общие (shared) модули Main не знают: им передают только
 нужное (`Workshop.new(character, placed, rules)`). Правила над миром держит сеанс
@@ -84,11 +92,31 @@ Main как `game` (`Controls.new(self)`, `ChunkStreamer.new(self)`…) и че�
 копии (`game.character`, `game.workshop`, `game.placed`, `game.clock`, `game.wildlife`), которые
 `src/client/net/mirror.gd` кормит событиями протокола ([systems/network.md](systems/network_RU.md)).
 
-Порядок сборки (`_ready`, затем `start_world`): ввод и настройки → звук → сохранение (выбор мира) →
-`Mods.activate` (набор бандлов мира) → камера, стример чанков, небо, часы, настоящая погода → вещи на
-клетках, персонаж, сбор, руки, мастерская, маркеры → интерфейс и меню → генератор (`WorldGen` или
-`TestGround`) с картой материалов сохранения → мир и сеанс (звери, действия рук, бури; персонаж входит в
-него с мастерской), хост с узлом сервера под корнем дерева → сцена, игрок.
+Модуль спрашивает соседа на один шаг вглубь: `game.character.count(id)`, `game.settings.value("shadows")`,
+`game.link.my_id()`, `game.hud.typing()`, но не через части соседа (`game.character.inventory.count`,
+`game.hud.chat.typing`) и не через его закрытые поля (`game.controls._ray`); соседу, у которого такое спрашивают,
+делают для этого маленькую функцию (аудит UI-4). `tools/lint.py` проверяет это в `src/client/`: `game.a.b` —
+самое глубокое, кроме последнего шага сигнала или вектора (`game.land.changed.connect`,
+`game.player.position.x`). Панель производительности — собственная у Main (`game.perf`, делается раньше любого
+модуля и показывается HUD), так что модуль отмечает в ней свою работу с первого кадра.
+
+### Порядок сборки
+
+Main собирает игру по перечисленным фазам (`Phase` в `main_base.gd`); каждый шаг может пользоваться тем, что
+сделали шаги до него, а `BUILT_BY` называет поля, которые делает каждая фаза, так что порядок проверяется, а не
+только записан: `_reach` пишет в журнал ошибку о поле, которое всё ещё null, `missing(p)` их перечисляет, а
+`save_test` проверяет, что фазы идут по порядку и ничего не пропущено. Модуль, который знает Main, берёт его в
+конструкторе, `X.new(game)` (одна форма: виды, сделанные вместе со сценой, тоже); модулю, которому нужны лишь
+некоторые части, дают их (`Workshop.new(character, placed, rules)`, `creatures.world`), но не Main.
+
+| Фаза | Кто делает | Что делает |
+|---|---|---|
+| `MODULES` | `_ready`: `_make_input_and_settings` (связи, ввод, режимы стройки и фермы, прочитанные настройки), `_open_world_or_server` (звук, выбранные сохранение и мир, активированные его бандлы, сокет), `_make_game_modules` (правила, камера, стример чанков, небо, копии клиента, персонаж, сбор, руки, мастерская, маркеры, вьюпорт) | `perf`, `team`, `land`, `controls`, `settings`, `sound`, `save`, `view`, `chunks`, `sky`, `clock`, `placed`, `character`, `workshop`, `mirror`, ... |
+| `UI` | `_build_ui` | `hud`, `death_screen`, `freeze_log`, ...; следом главное меню (`_build_menu`) |
+| `WORLD` | `start_world` (или `_join_world` через сокет): генератор (`WorldGen` или `TestGround`) с картой материалов сохранения, мир и сеанс (звери, действия рук, бури; персонаж входит в него с мастерской), хост с узлом сервера под корнем дерева, затем `_build_scene` | `gen`, `world`, `actions`, `player`, `effects`, `creatures`, `others`, `plan_view`, ... |
+| `PLAY` | кадр, когда место вокруг старта построено (`ready_to_play`) | `shaders` |
+
+Фаза игры — `phase`; `phase_reached(p)` говорит модулю, который ждёт нужную. Узел, который делает сцена (`_build_scene`), работает только с `WORLD`, так что модули `MODULES`, `UI` и `WORLD` он спрашивает без проверки на null (`ice_view.gd`, `plan_view.gd`, `boats.gd`...); проверка остаётся для того, чего может и правда не быть: `host` и `session` через сокет, `bot`, `menu` без меню, `shaders` до `PLAY`, и поддельный Main юнит-теста.
 
 Кадр: узел сервера (до Main): шаги сеанса — часы, персонажи и мастерские, звери, бури — и генерация
 чанков в бюджете клиента; `_process` Main: пока мир не готов, достраиваются ближние чанки (затем спавн,
@@ -122,7 +150,7 @@ Main как `game` (`Controls.new(self)`, `ChunkStreamer.new(self)`…) и че�
   (`vessels.gd` хранит суда на воде, решение 178). Жесты и таблички тоже хранятся на сервере
   (`gestures.gd`, `placed.gd`, решение 183) и сообщаются другим в их записях `people` и событиях.
 - Сигнал подключается методом, а не лямбдой с `self`: лямбда держит объект, и RefCounted не
-  освобождается (см. `src/shared/game/character.gd`).
+  освобождается (см. `src/shared/game/character_base.gd`).
 
 ## Работа по кадрам
 
@@ -159,7 +187,7 @@ zip (`src/client/mod_import.gd`).
 
 Окна собираются из набора (`src/client/ui/kit/`: статичные части `kit.gd`, `window.gd`, `switch.gd`,
 `choice_rows.gd`, `slot_strip.gd`, `fading_list.gd`, `two_tap.gd`, `shade.gd`) с общим стилем
-`ui/ui_style.gd`; новое окно делается из набора, а новая общая часть идёт в набор и в «Галерею интерфейса»
+`common/ui_style.gd`; новое окно делается из набора, а новая общая часть идёт в набор и в «Галерею интерфейса»
 («Тестирование → Отладка», `tests/unit/ui_test.gd`). Подробно: [systems/ui.md](systems/ui_RU.md).
 
 ## Проверка на сервере

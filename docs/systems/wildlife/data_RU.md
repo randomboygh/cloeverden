@@ -4,8 +4,8 @@
 
 Часть раздела [Звери](../wildlife_RU.md). Вид `creatures` и его поля.
 
-**Данные.** Вид `creatures` (`health`, `carcass`, `bite`, `mass`, `diet`, `speed`, `sight`,
-`human_wariness`, `fire_wariness`, `active`, `count`, `sprite`, `frames`, `walk`, `hop`, `attack`, `run`, `hurt`,
+**Данные.** Вид `creatures` (`health`, `carcass`, `bite`, `stamina` (секунды тяжёлого бега до усталости, см. страницу правил; волк 60, лиса 30), `mass`, `diet`, `speed`, `sight`,
+`human_wariness`, `fire_wariness`, `active`, `count`, `brood` (молодых в год на каждого взрослого: как быстро округ, где охотой стало меньше, снова наполняется весной; кролик 4, медведь 0,5, по умолчанию 1), `sprite`, `frames`, `walk`, `hop`, `attack`, `run`, `hurt`,
 `death`, `idle_anim`, `views`,
 `flies`, `swims`, `ashore`, `hops`, `walks`, `after_rain`, `winter` (false: зимой его нет, `wanted` тогда 0, бывшие на виду уходят из поля зрения: бабочки, утки), `flight`, `tints`, `flock`, `roost`, `likes`, `loves` (из них те, к которым идёт первым делом, чаще (`LOVE_CHANCE`) и дальше (`LOVE_REACH`), и стоит на них в `LOVE_LINGER` раз дольше: кролик на клевере), `biomes`,
 `calls`, `alarm`, приручение: `tame_food`, `tame_feeds`, `tend_swing`, `wool`, `wool_days`, `breed_days`, `herd`, `trapped` — живой
@@ -45,3 +45,6 @@
 ряда «спереди», положенный плашмя на середине высоты, крыльями поперёк пути (`flat_shadow`, `shadow_uv`): птица
 сверху, а не профиль, вытянутый солнцем. Проверка — снимок `animal-shadows`.
 Пример зверя одними данными и картинкой: `content/animals/sparrow/README.md`.
+
+Вещь-туша может назвать `gnawed`: чем лежит её тело, когда звери съели больше половины (`Wildlife.GNAWED`;
+`carcass` оленя обгладывается до `small_carcass`).
