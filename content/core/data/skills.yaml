@@ -18,29 +18,38 @@
 # aim — the share of a shot's misses taken off at the last level (hunting only: 0.8, ActionsFight.miss_chance).
 # Fading (decision 202): fade_after — game days unused before the skill fades; fade — the share of points lost a game
 # day after that; fade_floor — the share of the best points it never fades below (3, 0.01, 0.5 by default).
+# item — the thing whose icon its card in the knowledge book shows; grows — how it grows, in words (that card).
 # Formulas and tables: docs/balance/GAME_BALANCE_DESIGN.md. The order of the bars in the character window is order. A mod adds a skill with a record of a new
 # role, only when the engine knows that work.
 - id: gathering
   title: "[core.skills.gathering]"
   description: "[core.skills.gathering.about]"
+  grows: "[core.skills.gathering.grows]"
+  item: plants:blueberry
   role: gather
   order: 0
   yield: 0.6
 - id: chopping
   title: "[core.skills.chopping]"
   description: "[core.skills.chopping.about]"
+  grows: "[core.skills.chopping.grows]"
+  item: tools:stone_axe
   role: chop
   order: 1
   yield: 0.5
 - id: digging
   title: "[core.skills.digging]"
   description: "[core.skills.digging.about]"
+  grows: "[core.skills.digging.grows]"
+  item: tools:stone_pickaxe
   role: dig
   order: 2
   yield: 0.4
 - id: crafting
   title: "[core.skills.crafting]"
   description: "[core.skills.crafting.about]"
+  grows: "[core.skills.crafting.grows]"
+  item: tools:workbench
   role: craft
   order: 3
   quality: 50
@@ -48,12 +57,16 @@
 - id: building
   title: "[core.skills.building]"
   description: "[core.skills.building.about]"
+  grows: "[core.skills.building.grows]"
+  item: materials:planks
   role: build
   order: 4
   quality: 0
 - id: cooking
   title: "[core.skills.cooking]"
   description: "[core.skills.cooking.about]"
+  grows: "[core.skills.cooking.grows]"
+  item: animals:roasted_meat
   role: cook
   order: 5
   yield: 0.6
@@ -61,6 +74,8 @@
 - id: hunting
   title: "[core.skills.hunting]"
   description: "[core.skills.hunting.about]"
+  grows: "[core.skills.hunting.grows]"
+  item: tools:wooden_bow
   role: hunt
   order: 6
   each: 30
@@ -71,6 +86,8 @@
 - id: fishing
   title: "[core.skills.fishing]"
   description: "[core.skills.fishing.about]"
+  grows: "[core.skills.fishing.grows]"
+  item: tools:fishing_rod
   role: fish
   order: 7
   each: 20
@@ -80,6 +97,8 @@
 - id: swimming
   title: "[core.skills.swimming]"
   description: "[core.skills.swimming.about]"
+  grows: "[core.skills.swimming.grows]"
+  item: tools:raft
   role: swim
   order: 8
   speed: 1.0
@@ -88,12 +107,16 @@
 - id: farming
   title: "[core.skills.farming]"
   description: "[core.skills.farming.about]"
+  grows: "[core.skills.farming.grows]"
+  item: tools:stone_hoe
   role: farm
   order: 9
   yield: 0.6
 - id: hardiness
   title: "[core.skills.hardiness]"
   description: "[core.skills.hardiness.about]"
+  grows: "[core.skills.hardiness.grows]"
+  item: plants:bandage
   role: endure
   order: 10
   each: 4
@@ -105,6 +128,8 @@
 - id: strength
   title: "[core.skills.strength]"
   description: "[core.skills.strength.about]"
+  grows: "[core.skills.strength.grows]"
+  item: tools:wicker_bag
   role: carry
   order: 11
   speed: 0.0

@@ -150,7 +150,10 @@ bushes, herbs seen or gathered: `Knowledge.plants`) and «World» (short article
 `guide` records of the mods' data, `content/core/data/guide.yaml`, each open once the character lived through its
 event, `Knowledge.events`/`opens`; `Notice._events` notes them once a second (the things had are looked at only as they come into
 `Knowledge.seen`, `_looked`, audit GAME-110): night, hunger, thirst, cold, wet
-clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, autumn, winter, a fossil had, a skill's first level; "start" open at once); the server notes them (`src/shared/game/notice.gd`: once a
+clothes, rain, snow, a wound, tiredness, a death, a campfire or a station had, autumn, winter, a fossil had, a skill's first level; "start" open at once; under strips by the record's `section`: «Body», the bars by the heart, open at once,
+with the numbers of `vitals.gd`, «Skills», its articles and then a row for each skill (`@<skill id>`) whose card is built from
+the skill's record: its `grows` text, the character's level and what it does now
+(`skill_effects.gd`, shared with the character window's tooltips), how it fades; «World», the rest); the server notes them (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).

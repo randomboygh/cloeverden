@@ -800,15 +800,22 @@ const SCHEMAS := {
 	# Articles of the knowledge book on how the world works (decision 200, stage 3): `title`, the
 	# text in `description` (2–4 lines), the place in the list (`order`), the event of the
 	# character's life that opens it (Knowledge.EVENTS: "start" open from the first day), the
-	# picture: an interface icon by name (`icon`, UiStyle) or a thing's (`item`).
+	# picture: an interface icon by name (`icon`, UiStyle, or a picture of the body's state,
+	# ItemIcons.UI: heart, food, water…) or a thing's (`item`), and the strip of the «Мир» tab it
+	# stands under (`section`: the body's state, the skills or the world).
 	"guide": {
 		"order": {"type": "int", "min": 0, "default": 0},
+		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
 			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "skill"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},
 	"skills": {
+		# The picture of its card in the knowledge book (a thing's icon), and how it grows, in
+		# words (a key), shown there.
+		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
+		"grows": {"type": "string", "default": ""},
 		"role": {"type": "enum", "values": ["gather", "chop", "dig", "craft", "build", "cook", "hunt", "fish", "swim", "farm", "endure", "carry"]},
 		"order": {"type": "int", "min": 0, "default": 0},
 		"levels": {"type": "int", "min": 1, "max": 20, "default": 10},

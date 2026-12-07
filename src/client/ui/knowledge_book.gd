@@ -38,6 +38,7 @@ const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 
 signal closed
@@ -53,12 +54,18 @@ const TAB_NAMES := {"items": "[things]", "stations": "[stations]",
 const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", "plants": "plant",
 	"world": "guide"}
 ## The groups of the living tabs, in order, with their strips' titles and pictures.
-const GROUPS := {"creatures": ["beasts", "flyers", "swimmers"], "plants": ["trees", "bushes", "plants"]}
+## The «Мир» tab's strips are the articles' sections (guide `section`): the body's state,
+## the skills (their articles, then a row for each skill, SKILL_ROW), the world.
+const GROUPS := {"creatures": ["beasts", "flyers", "swimmers"], "plants": ["trees", "bushes", "plants"],
+	"world": ["body", "skills", "world"]}
 const GROUP_TITLES := {"beasts": "[book_beasts]", "flyers": "[book_flyers]", "swimmers": "[book_swimmers]",
-	"trees": "[book_trees]", "bushes": "[book_bushes]", "plants": "[book_herbs]"}
+	"trees": "[book_trees]", "bushes": "[book_bushes]", "plants": "[book_herbs]",
+	"body": "[book_body]", "skills": "[book_skills]", "world": "[book_world]"}
 ## (An animal group's strip shows its first animal, small.)
 const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "trees": "act_plant",
-	"bushes": "filter_bushes", "plants": "farm_reap"}
+	"bushes": "filter_bushes", "plants": "farm_reap", "body": "person", "skills": "star", "world": "sun"}
+## The id of a skill's row on the «Мир» tab (its card is the skill's): this before the skill's id.
+const SKILL_ROW := "@"
 ## The columns of the engine's own plants in the plants' texture (PixelTextures.build_plants)
 ## a card shows side by side, by kind (Plants.KINDS).
 const BUILT_IN := {"tuft": [0, 1, 2], "flowers": [4, 5, 6], "ears": [8, 9], "reeds": [10, 11], "herbs": [12, 13],
@@ -441,7 +448,7 @@ func _ids_of(k: String) -> Array:
 
 func _gather_ids(k: String) -> Array:
 	if k == "world":
-		return articles(_knows)
+		return _world_ids()
 	if GROUPS.has(k):
 		return _living_ids(k)
 	var ids: Array = _things() if k == "items" else _station_ids()
@@ -476,6 +483,24 @@ static func articles(knows) -> Array:
 	return open.map(func(r: Dictionary) -> String: return r.id)
 
 
+## The rows of the «Мир» tab: the articles open by their sections (GROUPS), each in its
+## order, a row for each skill after the skills' articles.
+func _world_ids() -> Array:
+	var by := {}
+	for id: String in articles(_knows):
+		var g := group_of("world", id)
+		if not by.has(g):
+			by[g] = []
+		by[g].append(id)
+	var out := []
+	for g: String in GROUPS.world:
+		out.append_array(by.get(g, []))
+		if g == "skills":
+			for sk: Dictionary in Skills.ALL:
+				out.append(SKILL_ROW + sk.id)
+	return out
+
+
 ## The animals or plants known (tab `k`), by their groups, each group by name.
 func _living_ids(k: String) -> Array:
 	var ids: Array = _knows.creature_ids() if k == "creatures" else _knows.plants.keys()
@@ -498,7 +523,10 @@ func _living_ids(k: String) -> Array:
 ## beasts, flyers or swimmers; a plant's kind of record (trees, bushes, plants).
 static func group_of(k: String, id: String) -> String:
 	if k == "world":
-		return "world"
+		if id.begins_with(SKILL_ROW):
+			return "skills"
+		var section := str(Content.find("guide", id).get("section", "world"))
+		return section if section in GROUPS.world else "world"
 	if k == "creatures":
 		var spec: Dictionary = AiRules.SPECIES.get(id, {})
 		if spec.get("flies", false):
@@ -526,6 +554,8 @@ static func _item_of(_k: String, id: String) -> String:
 
 static func _title_of(k: String, id: String) -> String:
 	if k == "world":
+		if id.begins_with(SKILL_ROW):
+			return str(Skills.BY_ID.get(id.substr(SKILL_ROW.length()), {}).get("title", ""))
 		return str(Content.find("guide", id).get("title", ""))
 	if k == "creatures":
 		return str(AiRules.SPECIES.get(id, {}).get("title", ""))
@@ -549,7 +579,8 @@ func _keys(k: String, id: String) -> PackedStringArray:
 	if k == "plants":
 		return facts_keys("p:", id, _knows.plants.get(id, {}))
 	if k == "world":
-		return ["g:" + id]
+		# A skill's row is no news: it is there from the start.
+		return [] if id.begins_with(SKILL_ROW) else ["g:" + id]
 	# A thing: had, and each recipe of it known or one thing short.
 	var out: PackedStringArray = []
 	if _knows.seen.has(id):
@@ -619,8 +650,7 @@ func _build_list(k: String) -> void:
 	for id: String in _ids_of(k):
 		var title := Lang.t(_title_of(k, id))
 		var g := group_of(k, id)
-		# The articles stand in their order, under no strip.
-		if g != kind and k != "world":
+		if g != kind:
 			kind = g
 			var strip := _strip(k, g, id)
 			column.add_child(strip)
@@ -772,12 +802,25 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	return _pictures[key]
 
 
-## Article `id`'s picture: its thing's icon, else its interface icon, both at twice their size.
+## Article `id`'s picture (a skill's row: SKILL_ROW, the skill's thing): its thing's icon,
+## else its interface icon or a picture of the body's state (ItemIcons.UI), at twice their size.
 static func article_picture(id: String) -> Texture2D:
-	var rec := Content.find("guide", id)
+	var rec: Dictionary
+	if id.begins_with(SKILL_ROW):
+		rec = Skills.BY_ID.get(id.substr(SKILL_ROW.length()), {})
+	else:
+		rec = Content.find("guide", id)
 	if Items.has(str(rec.get("item", ""))):
 		return big_icon(rec.item)
-	var name := str(rec.get("icon", ""))
+	var name := str(rec.get("icon", "star" if id.begins_with(SKILL_ROW) else ""))
+	if name in ItemIcons.UI and not UiStyle.ICONS.has(name):
+		var key_ui := "@ui:" + name
+		if not _pictures.has(key_ui):
+			var pic: Image = load(ItemIcons.ui_path(name)).get_image().duplicate()
+			pic.convert(Image.FORMAT_RGBA8)
+			pic.resize(pic.get_width() * 2, pic.get_height() * 2, Image.INTERPOLATE_NEAREST)
+			_pictures[key_ui] = UiAtlas.add(pic, "book:" + key_ui)
+		return _pictures[key_ui]
 	if not UiStyle.ICONS.has(name):
 		name = "ask"
 	var key := "@" + name
@@ -1197,8 +1240,37 @@ func _plant_card(id: String) -> void:
 		_note("[book_gather_it_to_learn]")
 
 
-## The card of article `id`: its picture, its title and its text.
+## The card of article `id`: its picture, its title and its text (a skill's row: the
+## skill's card).
 func _article_card(id: String) -> void:
+	if id.begins_with(SKILL_ROW):
+		_skill_card(id.substr(SKILL_ROW.length()))
+		return
 	var rec := Content.find("guide", id)
 	_head_pic(article_picture(id), Lang.t(rec.get("title", "")))
 	_note(str(rec.get("description", "")), UiStyle.INK)
+
+
+## The card of skill `id`: what it is, how it grows, the character's level and what it does
+## now, and how it fades unused (the last level is not told: the user's pick 2026-12-07).
+func _skill_card(id: String) -> void:
+	var sk: Dictionary = Skills.BY_ID.get(id, {})
+	if sk.is_empty():
+		return
+	_head_pic(article_picture(SKILL_ROW + id), Lang.t(sk.title))
+	if str(sk.get("description", "")) != "":
+		_note(str(sk.description), UiStyle.INK)
+	if str(sk.get("grows", "")) != "":
+		_card.add_child(Kit.section("up", "[book_skill_grows]", "[book_skill_grows]"))
+		_note(str(sk.grows), UiStyle.INK)
+	var skills = game.character.skills
+	var level: int = skills.level(id)
+	_card.add_child(Kit.section("person", "[book_skill_yours]", "[book_skill_yours]"))
+	var now := Lang.f("[book_skill_level]", [level, int(sk.levels)])
+	if level < int(sk.levels):
+		now += Lang.f("[to_the_next]", [floori(skills.progress(id) * 100.0)])
+	if skills.best_level(id) > level:
+		now += Lang.f("[best_level_n]", [skills.best_level(id)])
+	_note(now + SkillEffects.lines(sk, level), UiStyle.INK)
+	_note(Lang.f("[book_skill_fades]", [roundi(float(sk.fade_after)), roundi(float(sk.fade) * 100.0),
+		roundi(float(sk.fade_floor) * 100.0)]))

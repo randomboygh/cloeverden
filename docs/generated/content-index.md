@@ -38,8 +38,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:cloth` | Cloth | Materials | Fabric from the loom. Goes into bandages and torches, later into clothes. | `materials/cloth` | 2. Wood, bone and leather | 1 / 15 | ok |
 | `materials:copper_ore` | Copper ore | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `materials:copper_bar` | Copper ingot | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 0 / 24 | ok |
-| `materials:planks` | Planks | Blocks |  | `materials/planks` | 1. Primitive tools | 1 / 73 | ok |
-| `plants:blueberry` | Blueberry | Food |  | `plants/blueberry` | 0. Survival without tools | 1 / 2 | ok |
+| `materials:planks` | Planks | Blocks |  | `materials/planks` | 1. Primitive tools | 1 / 74 | ok |
+| `plants:blueberry` | Blueberry | Food |  | `plants/blueberry` | 0. Survival without tools | 1 / 3 | ok |
 | `plants:blueberry_bush` | Blueberry bush | Planting |  | `plants/blueberry` | 1. Primitive tools | 1 / 1 | ok |
 | `plants:cactus_fruit` | Prickly pear fruit | Food | Sweet and juicy under its prickly skin: a little food in the desert. | `plants/cactus` | 0. Survival without tools | 1 / 1 | ok |
 | `plants:cranberry` | Cranberry | Food |  | `plants/cranberry` | 0. Survival without tools | 1 / 2 | ok |
@@ -68,7 +68,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 30 | ok |
 | `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 80 | ok |
 | `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
-| `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 2 | ok |
+| `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
 | `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 1 | ok |
 | `resources:peat` | Peat | Blocks |  | `resources/peat` | 0. Survival without tools | 1 / 1 | ok |
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 2 | ok |
@@ -119,7 +119,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:leg_wraps` | Leg wraps | Clothes and bags | Strips of fiber wound round the legs and tied with cord. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:bast_shoes` | Bast shoes | Clothes and bags | Woven fiber shoes with cord ties. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:fiber_tunic` | Fiber tunic | Clothes and bags | A long shirt of woven fiber, belted with cord. | `tools/fiber_clothes` | 1. Primitive tools | 0 / 1 | ok |
-| `tools:fishing_rod` | Fishing rod | Tools | A flexible rod with a line and a flint hook. Cast it into the water and wait for a bite. | `tools/fishing_rod` | 1. Primitive tools | 2 / 1 | ok |
+| `tools:fishing_rod` | Fishing rod | Tools | A flexible rod with a line and a flint hook. Cast it into the water and wait for a bite. | `tools/fishing_rod` | 1. Primitive tools | 2 / 2 | ok |
 | `tools:bait` | Bait | Materials | Worms dug from the ground. They go on the hook, and fish bite much more often. | `tools/fishing_rod` | 0. Survival without tools | 0 / 3 | ok |
 | `tools:ladder` | Ladder | Construction | A ladder section one cell high. Placed against a wall, section over section; you climb up and down it. | `tools/ladder` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:cord_sling` | Sling | Tools | A cord strap: throws pebbles farther than a hand. | `tools/sling` | 1. Primitive tools | 2 / 1 | ok |
@@ -128,12 +128,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:torch` | Torch | Light |  | `tools/torch` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:trap` | Live trap | Stations | A cage of branches with a trigger door. Put a carrot or a turnip inside, and a hare will come into it by itself. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:live_rabbit` | Caught hare | Materials | A live hare from a live trap. Take it in hand and press the action to release it: it's already tame and will follow you. | `tools/trap` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 1 | ok |
-| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 100 | ok |
+| `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
+| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 101 | ok |
 | `materials:cut_stone` | Cut stone | Blocks | Even stone blocks for strong walls and floors. | `materials/cut_stone` | 1. Primitive tools | 1 / 5 | ok |
 | `tools:big_chest` | Big chest | Furniture |  | `tools/big_chest` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:bloomery` | Bloomery | Stations |  | `tools/bloomery` | 5. Iron | 1 / 3 | ok |
-| `tools:wooden_bow` | Wooden bow | Tools | Shoots arrows farthest of all. | `tools/bow` | 1. Primitive tools | 2 / 2 | ok |
+| `tools:wooden_bow` | Wooden bow | Tools | Shoots arrows farthest of all. | `tools/bow` | 1. Primitive tools | 2 / 3 | ok |
 | `tools:arrow` | Arrow | Materials | A shaft with a flint head. After a shot it can be picked up. | `tools/bow` | 1. Primitive tools | 0 / 4 | ok |
 | `tools:chest` | Chest | Furniture |  | `tools/chest` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:bandana` | Bandana | Clothes and bags | A kerchief tied over the head. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
@@ -149,7 +149,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:small_carcass` | Small carcass | Materials | A small animal or bird. Butchered by hand. | `animals/game` | 0. Survival without tools | 0 / 11 | ok |
 | `animals:carcass` | Carcass | Materials | A big animal. It can be butchered only with a knife. | `animals/game` | 0. Survival without tools | 1 / 5 | ok |
 | `animals:raw_meat` | Raw meat | Food | Edible, but roasted is more filling. | `animals/game` | 0. Survival without tools | 1 / 4 | ok |
-| `animals:roasted_meat` | Roast meat | Food | Meat roasted on a campfire. Very filling. | `animals/game` | 0. Survival without tools | 1 / 1 | ok |
+| `animals:roasted_meat` | Roast meat | Food | Meat roasted on a campfire. Very filling. | `animals/game` | 0. Survival without tools | 1 / 2 | ok |
 | `animals:hide` | Hide | Materials | An animal's raw hide. | `animals/game` | 0. Survival without tools | 0 / 9 | ok |
 | `animals:bone` | Bone | Materials |  | `animals/game` | 0. Survival without tools | 0 / 7 | ok |
 | `animals:fat` | Fat | Materials |  | `animals/game` | 1. Primitive tools | 0 / 3 | ok |
@@ -193,7 +193,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:sandals` | Sandals | Clothes and bags | Leather soles tied to the feet with straps. | `tools/hide_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:moccasins` | Moccasins | Clothes and bags | Soft leather shoes sewn in one piece. | `tools/hide_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:high_boots` | High boots | Clothes and bags | Tall leather boots up the shin. | `tools/hide_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
-| `tools:stone_hoe` | Stone hoe | Tools | Tills grass and earth into a bed for sowing. | `tools/hoe` | 1. Primitive tools | 2 / 1 | ok |
+| `tools:stone_hoe` | Stone hoe | Tools | Tills grass and earth into a bed for sowing. | `tools/hoe` | 1. Primitive tools | 2 / 2 | ok |
 | `tools:copper_hoe` | Copper hoe | Tools | Tills two cells per swing. | `tools/hoe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:iron_hoe` | Iron hoe | Tools | Tills three cells per swing. | `tools/hoe` | 5. Iron | 1 / 1 | ok |
 | `tools:ice_pick` | Ice pick | Tools | A heavy pole with a stone chisel. A few blows cut a hole in the ice to fish through. | `tools/ice_fishing` | 1. Primitive tools | 1 / 2 | ok |
@@ -249,12 +249,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:tar` | Tar | Materials | Thick black tar from logs. Burns long and bright, glues things. | `materials/tar` | 3. Pottery and early metalworking | 0 / 4 | ok |
 | `plants:roasted_acorns` | Roasted acorns | Food | Acorns roasted in a pot over a campfire. Filling, but a little bitter. | `plants/roasted_acorns` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `plants:sundew` | Sundew leaves | Materials | Sticky with dew that never dries; boiled down they make glue. | `plants/sundew` | 0. Survival without tools | 0 / 2 | ok |
-| `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 1 | ok |
+| `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 2 | ok |
 | `tools:copper_axe` | Copper axe | Tools |  | `tools/axe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_axe` | Bronze axe | Tools |  | `tools/axe` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_axe` | Iron axe | Tools |  | `tools/axe` | 5. Iron | 1 / 1 | ok |
 | `tools:steel_axe` | Steel axe | Tools |  | `tools/axe` | 6. Steel | 1 / 1 | ok |
-| `tools:raft` | Raft | Materials | Logs tied with cord. Take it in hand and press the action by the water to launch it and get on. | `tools/boats` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:raft` | Raft | Materials | Logs tied with cord. Take it in hand and press the action by the water to launch it and get on. | `tools/boats` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:boat` | Rowing boat | Materials | A light tarred boat of planks with a pair of oars. Faster than a raft. | `tools/boats` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:composite_bow` | Composite bow | Tools | A wooden bow reinforced with bone and wrapped in leather. Shoots farther and harder. | `tools/composite_bow` | 3. Pottery and early metalworking | 2 / 1 | ok |
 | `tools:flint_knife` | Flint knife | Tools | A sharp flint shard on a handle. Butchers carcasses and hits animals. | `tools/knife` | 1. Primitive tools | 1 / 1 | ok |
@@ -268,7 +268,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:bronze_needle` | Bronze needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_needle` | Iron needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 5. Iron | 1 / 1 | ok |
 | `tools:steel_needle` | Steel needle | Tools | Sews leather and cloth, and lasts much longer than a bone one. Stays in the bag while you sew. | `tools/needle` | 6. Steel | 1 / 1 | ok |
-| `tools:stone_pickaxe` | Stone pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 2 / 1 | ok |
+| `tools:stone_pickaxe` | Stone pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 2 / 2 | ok |
 | `tools:wooden_pickaxe` | Wooden pickaxe | Tools |  | `tools/pickaxe` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:copper_pickaxe` | Copper pickaxe | Tools |  | `tools/pickaxe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_pickaxe` | Bronze pickaxe | Tools |  | `tools/pickaxe` | 4. Bronze | 1 / 1 | ok |
@@ -891,21 +891,37 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |
 | `tools:swish` | Swing |  |  | `tools/sword` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 20)
+## Knowledge book articles (`guide`, 22)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:book` | The knowledge book |  | The book keeps what your character has learned: things and their recipes, stations, animals and plants. New entries carry a dot. Articles about the world open as you meet it. | `core` | 0 / 0 | ok |
 | `core:night` | Night |  | At night it is dark and some beasts go hunting. A campfire or a torch gives light and keeps the animals off. When every player sleeps, the night passes faster. | `core` | 0 / 0 | ok |
-| `core:hunger` | Hunger |  | Fullness drops over time. A hungry body tires faster, and an empty stomach costs health. Eat berries, mushrooms, fish and meat. | `core` | 0 / 0 | ok |
-| `core:thirst` | Thirst |  | You need to drink more often than to eat, and still more often in the heat. Drink at a river or a lake, or carry water with you. | `core` | 0 / 0 | ok |
-| `core:cold` | Cold |  | At night, in winter and in wet clothes the body cools. Clothes keep the warmth in; a fire and a roof warm you. Freezing costs health. | `core` | 0 / 0 | ok |
-| `core:wet` | Wet clothes |  | Rain and water soak your clothes: wet ones keep less warmth and chill you themselves. They dry on their own, faster under a roof or by a fire. | `core` | 0 / 0 | ok |
+| `core:hunger` | Satiety |  | Satiety is the bar under the loaf, 100 at most. It drops by 60 a game day, so a full stomach lasts about a day and a half.
+Below 25 you are hungry: stamina fills only to 60 and comes back half as fast. Wounds heal only while satiety is over 50. At zero you lose 100 health a game day.
+Eat berries, mushrooms, fish and meat: the card of a food shows how much it fills, and better quality fills more. A hearty meal also gives golden health. | `core` | 0 / 0 | ok |
+| `core:thirst` | Water |  | Water is the bar under the mug, 100 at most. It drops by 70 a game day, half as fast again while you are hot.
+Below 25 you are thirsty: stamina fills only to 60, comes back half as fast, and wounds do not heal. At zero you lose 120 health a game day, faster than from hunger.
+Drink at a river or a lake, or carry water in a waterskin or a bucket. | `core` | 0 / 0 | ok |
+| `core:cold` | Warmth |  | Warmth is the bar under the thermometer: 50 is comfortable. It moves towards what the air feels like: from 12 to 26 °C is comfortable, night, winter and wet clothes make it colder.
+Below 30 you are cold: stamina fills only to 60 and wounds do not heal. Below 12 you freeze and lose 50 health a game day. Over 80 you are hot: stamina fills only to 75 and thirst comes half as fast again.
+Clothes add degrees (wet ones half as many), a fire and a roof warm you, a warming tea makes the cold felt less. | `core` | 0 / 0 | ok |
+| `core:wet` | Wet clothes |  | Rain under the open sky soaks you in a few minutes, snow four times slower; in water you are wet through at once. A drop beside the bars shows it.
+Wet clothes keep only half their warmth. They dry by themselves in about a quarter of a game day, twice as fast under a roof and much faster by a fire. | `core` | 0 / 0 | ok |
 | `core:rain` | Rain |  | Rain soaks your clothes and falls on the fires under the open sky. Beds in the rain are watered by it. | `core` | 0 / 0 | ok |
 | `core:snow` | Snow |  | Snow falls only in winter. It lies on the ground, and hands can gather it. Still water freezes: cut a hole in the ice to fish through it. | `core` | 0 / 0 | ok |
-| `core:wounds` | Wounds |  | Wounds heal by themselves while you are fed, not thirsty and warm, twice as fast in sleep. A bandage heals at once. | `core` | 0 / 0 | ok |
-| `core:sleep` | Tiredness |  | Vigour runs out over the day, and a tired body works worse. Sleep brings it back. | `core` | 0 / 0 | ok |
+| `core:wounds` | Health |  | Health is the row of cells by the heart: 100, ten cells of 10. Hardiness adds a cell every second level, up to five more. Golden cells over the row (a hearty meal, a tea, sleep by a fire: up to 30) are lost first and fade with time.
+It heals by itself, 50 a game day, while satiety is over 50, water over 25 and you are not cold; asleep, twice as fast. A bandage heals at once, a poultice over a while.
+It is lost to hunger and thirst at zero, to freezing, to falls from more than 6 levels (8 for each level more, half into shallow water), to fire, to drowning and to blows of beasts and players. At zero you die. | `core` | 0 / 0 | ok |
+| `core:sleep` | Vigour and sleep |  | Vigour is the bar under the moon, 100 at most. Awake it drops by 45 a game day. Below 25 you are sleepy: stamina fills only to 60 and comes back half as fast.
+Sleep brings it back, 150 a game day, faster under a roof and on bedding, faster still after a calming tea. Asleep, stamina comes back and wounds heal twice as fast. You can lie down once vigour is below 90, and you wake by yourself when rested in daylight.
+When every player sleeps, the night passes faster. | `core` | 0 / 0 | ok |
 | `core:death` | Death and the sack |  | What you carried stays in a sack where you died. It lies for two days of the game, then it is gone. You come back at your bed; the recipes you learned stay with you. | `core` | 0 / 0 | ok |
+| `core:stamina` | Stamina |  | Stamina is the thin bar under the health, 100 at most. Jumps cost 4, a swing of an axe 5, of a pickaxe or a shovel 3, gathering 1; swimming costs 5 a second, and walking against a blizzard eats it too. A skilled hand spends less per swing.
+At rest it comes back 12 a second: a little slower just after work, twice as fast asleep, half as fast overloaded. Hungry, thirsty, sleepy or cold, it fills only to 60 and comes back half as fast; hot, only to 75. Below 10 you walk slower.
+In deep water with no stamina left you drown: get ashore in time. A strengthening tea makes work cheaper for a while. | `core` | 0 / 0 | ok |
+| `core:load` | Load |  | What you carry weighs: the bag shows the kilograms and the limit, 40 kg, plus 6 for each level of strength (up to 60 more).
+From 70% of the limit strength grows as you walk, twice as fast past the limit. Over the limit stamina comes back half as fast and you walk slower and slower: at half again the limit you barely crawl. | `core` | 0 / 0 | ok |
 | `core:campfire` | The campfire |  | A campfire warms, gives light, keeps the animals off and cooks. It needs fuel: put branches and logs on it. Rain can put it out. | `core` | 1 / 0 | ok |
 | `core:stations` | Stations |  | At a station you make what hands alone cannot. Stand next to it to see its recipes in crafting. | `core` | 1 / 0 | ok |
 | `core:autumn` | Autumn |  | In autumn the fruit of the trees ripens and the days grow shorter. Store food: in winter there is little to gather. | `core` | 1 / 0 | ok |
@@ -948,15 +964,15 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
-| `core:gathering` | Forage |  | Berries, herbs, fiber, fruit and mowing. Gathers faster, sometimes takes one more. | `core` | 0 / 0 | ok |
-| `core:chopping` | Chopping |  | Trees and bushes with an axe. Chops faster, tires less, sometimes gets an extra log. | `core` | 0 / 0 | ok |
-| `core:digging` | Digging |  | Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore. Digging up what you placed yourself gives no experience. | `core` | 0 / 0 | ok |
-| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, kiln and forge. Crafts faster; tools and clothes come out sturdier. Levels open new recipes: leather and cloth at 1, copper and pottery at 2, bronze at 3, iron at 4, steel at 6. | `core` | 0 / 0 | ok |
-| `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens windows, roof tiles, big doors and gates. | `core` | 0 / 0 | ok |
-| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion; at level 2 opens teas, dyes and bread. | `core` | 0 / 0 | ok |
-| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the composite bow. | `core` | 0 / 0 | ok |
-| `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the winter rod and the ice auger. | `core` | 0 / 0 | ok |
-| `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water; opens the rowing boat. | `core` | 0 / 0 | ok |
-| `core:farming` | Farm |  | Beds with a hoe, sowing, watering and harvest. Works the beds faster, sometimes harvests one more. | `core` | 0 / 0 | ok |
-| `core:hardiness` | Hardiness |  | Grows from wounds, hunger, thirst, cold and heat lived through. Every second level adds a cell of health. | `core` | 0 / 0 | ok |
-| `core:strength` | Strength |  | Grows from walking with a heavy load: from 70% of the limit, twice as fast when overloaded. Each level adds 6 kg to what you carry. | `core` | 0 / 0 | ok |
+| `core:gathering` | Forage |  | Berries, herbs, fiber, fruit and mowing. Gathers faster, sometimes takes one more. | `core` | 1 / 0 | ok |
+| `core:chopping` | Chopping |  | Trees and bushes with an axe. Chops faster, tires less, sometimes gets an extra log. | `core` | 1 / 0 | ok |
+| `core:digging` | Digging |  | Earth, sand, stone and ore. Digs faster, sometimes gets one more piece of ore. Digging up what you placed yourself gives no experience. | `core` | 1 / 0 | ok |
+| `core:crafting` | Craftsmanship |  | Things by hand, at the workbench, kiln and forge. Crafts faster; tools and clothes come out sturdier. Levels open new recipes: leather and cloth at 1, copper and pottery at 2, bronze at 3, iron at 4, steel at 6. | `core` | 1 / 0 | ok |
+| `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens windows, roof tiles, big doors and gates. | `core` | 1 / 0 | ok |
+| `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion; at level 2 opens teas, dyes and bread. | `core` | 1 / 0 | ok |
+| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the composite bow. | `core` | 1 / 0 | ok |
+| `core:fishing` | Fishing |  | Fish with a rod. Bites come sooner, sometimes pulls out two; opens the winter rod and the ice auger. | `core` | 1 / 0 | ok |
+| `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water; opens the rowing boat. | `core` | 1 / 0 | ok |
+| `core:farming` | Farm |  | Beds with a hoe, sowing, watering and harvest. Works the beds faster, sometimes harvests one more. | `core` | 1 / 0 | ok |
+| `core:hardiness` | Hardiness |  | Grows from wounds, hunger, thirst, cold and heat lived through. Every second level adds a cell of health. | `core` | 1 / 0 | ok |
+| `core:strength` | Strength |  | Grows from walking with a heavy load: from 70% of the limit, twice as fast when overloaded. Each level adds 6 kg to what you carry. | `core` | 1 / 0 | ok |

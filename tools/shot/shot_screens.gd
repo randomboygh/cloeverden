@@ -5,6 +5,15 @@ extends "res://tools/shot/shot_acts.gd"
 
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
+	if shot.has("skills"):
+		# Skills learned: {role: level}, a little on the way to the next (before
+		# the book, whose skill cards show them).
+		var reg = load("res://src/shared/content/skills.gd")
+		for role: String in shot.skills:
+			var sk: Dictionary = reg.of_role(role)
+			main.host.player.skills.gain(role, lerpf(reg.need(sk, shot.skills[role]), reg.need(sk, shot.skills[role] + 1), 0.4))
+		for i in 8:
+			await process_frame
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 		# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
@@ -240,14 +249,6 @@ func _open_screens(shot: Dictionary) -> void:
 			await process_frame
 		print("shot: lies on %s, head %s, at %s" % [main.placed.bed_under(main.player.position), main.player.bed_head,
 			main.player.position / CELL])
-	if shot.has("skills"):
-		# Skills learned: {role: level}, a little on the way to the next.
-		var reg = load("res://src/shared/content/skills.gd")
-		for role: String in shot.skills:
-			var sk: Dictionary = reg.of_role(role)
-			main.host.player.skills.gain(role, lerpf(reg.need(sk, shot.skills[role]), reg.need(sk, shot.skills[role] + 1), 0.4))
-		for i in 8:
-			await process_frame
 	if shot.has("level_up"):
 		# A skill rose to a new level: the gold edges, the stars, the notice; caught mid-way.
 		var reg2 = load("res://src/shared/content/skills.gd")

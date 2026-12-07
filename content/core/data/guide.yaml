@@ -1,6 +1,8 @@
 # Articles of the knowledge book on how the world works (decision 200, stage 3): each opens when the
 # character first lives through its event (opens, Knowledge.EVENTS; start: open from the first day).
-# order — its place in the list; icon — an interface icon by name, or item — a thing whose icon it shows;
+# order — its place in its section; section — the strip of the «Мир» tab it stands under: body (the body's
+# state, the bars by the heart), skills (before a row for each skill), world (default);
+# icon — an interface icon by name or a picture of the body's state (heart, food, water…), or item — a thing whose icon it shows;
 # the text is the description, 2–4 lines.
 - id: book
   title: "[core.guide.book]"
@@ -17,27 +19,31 @@
 - id: hunger
   title: "[core.guide.hunger]"
   description: "[core.guide.hunger.about]"
-  order: 2
-  opens: hungry
-  icon: act_eat
+  order: 1
+  opens: start
+  icon: food
+  section: body
 - id: thirst
   title: "[core.guide.thirst]"
   description: "[core.guide.thirst.about]"
-  order: 3
-  opens: thirsty
-  icon: flask
+  order: 2
+  opens: start
+  icon: water
+  section: body
 - id: cold
   title: "[core.guide.cold]"
   description: "[core.guide.cold.about]"
-  order: 4
-  opens: cold
-  icon: warning
+  order: 5
+  opens: start
+  icon: thermo
+  section: body
 - id: wet
   title: "[core.guide.wet]"
   description: "[core.guide.wet.about]"
-  order: 5
-  opens: wet
-  icon: drizzle
+  order: 6
+  opens: start
+  icon: drop
+  section: body
 - id: rain
   title: "[core.guide.rain]"
   description: "[core.guide.rain.about]"
@@ -53,21 +59,37 @@
 - id: wounds
   title: "[core.guide.wounds]"
   description: "[core.guide.wounds.about]"
-  order: 8
-  opens: hurt
-  icon: act_heal
+  order: 0
+  opens: start
+  icon: heart
+  section: body
 - id: sleep
   title: "[core.guide.sleep]"
   description: "[core.guide.sleep.about]"
-  order: 9
-  opens: tired
+  order: 3
+  opens: start
   icon: sleep
+  section: body
 - id: death
   title: "[core.guide.death]"
   description: "[core.guide.death.about]"
   order: 10
   opens: death
   icon: sack
+- id: stamina
+  title: "[core.guide.stamina]"
+  description: "[core.guide.stamina.about]"
+  order: 4
+  opens: start
+  section: body
+  icon: bolt
+- id: load
+  title: "[core.guide.load]"
+  description: "[core.guide.load.about]"
+  order: 7
+  opens: start
+  section: body
+  icon: weight
 - id: campfire
   title: "[core.guide.campfire]"
   description: "[core.guide.campfire.about]"
@@ -101,6 +123,7 @@
 - id: skills
   title: "[core.guide.skills]"
   description: "[core.guide.skills.about]"
-  order: 16
-  opens: skill
+  order: 0
+  opens: start
   icon: star
+  section: skills
