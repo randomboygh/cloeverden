@@ -18,8 +18,10 @@ const FRUIT_FALLS := Vector2i(3, 6)
 ## is), and the tree falls toward `away` (x, z), lying on the ground as logs along
 ## that line and branches and seeds where its crown lands (see WorldData.add_drop).
 ## What stays below the cut is a stump, still noted as the tree: of a species with stumps
-## drawn (TreeLooks `stumps`), always its foot's log and only that, cut where the axe
-## struck (decision 4А of the trees' redraw, 2026-11-24); such a stump struck down again is
+## drawn (TreeLooks `stumps`), always its foot's log and only that, wherever the axe struck
+## (decision 4А of the trees' redraw, 2026-11-24): a stump of two or more logs is drawn as
+## neither a stump nor the tree (Growth.stump_look), and with a neighbour's leaves over it
+## read as a small tree still standing, which never fell on screen; such a stump struck down again is
 ## uprooted and leaves a log (`uproot`). A `young` tree (a
 ## sapling grown small, see WorldActions.grow_fields) leaves only branches. Returns the
 ## cells made air, the cut first; empty when `cut` is no log of a noted tree. What lies
@@ -40,7 +42,7 @@ static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NOR
 			y0 -= 1
 		if w.get_cell(cut.x, y0 + 1, cut.z) != Mat.LOG:
 			return uproot(w, Vector3i(cut.x, y0, cut.z), s, q)
-		cut = Vector3i(cut.x, maxi(cut.y, y0 + 1), cut.z)
+		cut = Vector3i(cut.x, y0 + 1, cut.z)
 	var logs := 0
 	while w.get_cell(cut.x, cut.y + logs, cut.z) == Mat.LOG:
 		logs += 1

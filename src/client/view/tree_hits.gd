@@ -359,6 +359,20 @@ func _tree_of(cell: Vector3i) -> Array:
 	return []
 
 
+## Whether the tree of column `col` still has its crown: not a stump, nor a piece of wood
+## lying, nor (of a species drawn by its looks) a taller stump left by an older felling that
+## is drawn as no tree (Growth.standing_look). Only a crown shakes and sheds leaves and snow
+## under the axe: the leaves round a stump are its neighbours' (user 2026-12-07).
+static func crowned(w, col: Vector2i) -> bool:
+	var species: int = w.trees.get(col, -1)
+	if species < 0 or species >= Trees.SPECIES.size() or w.log_col(col.x, col.y) == 0:
+		return false
+	if Growth.stump_look(w, col) >= 0 or Growth.piece_look(w, col) >= 0:
+		return false
+	return Trees.SPECIES[species].pictures.is_empty() or Growth.standing_look(w, col) >= 0 \
+			or Growth.young_look(w, col) >= 0
+
+
 func _land(cell: Vector3i, from: Vector3) -> void:
 	var tree := _tree_of(cell)
 	if tree.is_empty():
@@ -369,9 +383,10 @@ func _land(cell: Vector3i, from: Vector3) -> void:
 	_struck[col] = from
 	var logs: int = game.world.log_col(col.x, col.y)
 	var foot := Vector3(col.x + 0.5, WorldData.level_of(logs & -logs), col.y + 0.5) * CELL
-	shake(foot, from, 1.0)
-	_drop_leaves(col, int(tree[1]))
-	snow.chop(col, int(tree[1]), from)
+	if crowned(game.world, col):
+		shake(foot, from, 1.0)
+		_drop_leaves(col, int(tree[1]))
+		snow.chop(col, int(tree[1]), from)
 	# Chips fly off the cut, toward the one who struck.
 	if fx.enabled and game.get("tracks") != null:
 		game.tracks.chips(foot, BLOW_CHIPS, BLOW_CHIPS_REACH, Vector2(from.x - foot.x, from.z - foot.z))

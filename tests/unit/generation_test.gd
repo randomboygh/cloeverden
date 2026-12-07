@@ -5,6 +5,7 @@ const EscapeMap := preload("res://tools/escape_map.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const TreeHits := preload("res://src/client/view/tree_hits.gd")
 
 
 func run() -> void:
@@ -648,22 +649,34 @@ func _test_pictured() -> void:
 func _test_stumps() -> void:
 	# A pictured tree felled at its foot leaves a stump of one log drawn as a picture
 	# (Growth.stump_look); the stump felled again is uprooted: no log left, one lies by it.
+	# Struck higher up its trunk (a player on a slope above it), it still leaves one log: a
+	# taller stump was drawn as no stump, or, under a neighbour's crown, as a small tree
+	# still standing, and never fell on screen (user 2026-12-07). Only the standing tree sheds
+	# leaves and snow under the axe (TreeHits.crowned), never its stump (user 2026-12-07).
 	var bad := []
 	for species in Trees.SPECIES.size():
 		var s: Dictionary = Trees.SPECIES[species]
 		if not Felling.keeps_stump(s):
 			continue
-		var col := Vector2i(25, 25)
-		var w := _pictured_ground(col)
-		Growth.place(w, col.x, 1, col.y, species, 1.0)
-		Felling.fell(w, Vector3i(col.x, 1, col.y), Vector2(1, 0))
-		if w.get_cell(col.x, 1, col.y) != Mat.LOG or w.get_cell(col.x, 2, col.y) == Mat.LOG \
-				or Growth.stump_look(w, col) < 0 or Growth.standing_look(w, col) >= 0:
-			bad.append([s.id, "stump"])
-			continue
-		var gone := Felling.fell(w, Vector3i(col.x, 1, col.y), Vector2(1, 0))
-		if gone.size() != 1 or w.log_col(col.x, col.y) != 0 or Growth.stump_look(w, col) >= 0:
-			bad.append([s.id, "uproot"])
+		for top in [false, true]:
+			var col := Vector2i(25, 25)
+			var w := _pictured_ground(col)
+			Growth.place(w, col.x, 1, col.y, species, 1.0)
+			if not TreeHits.crowned(w, col):
+				bad.append([s.id, "crown"])
+			var struck := 1
+			while top and w.get_cell(col.x, struck + 1, col.y) == Mat.LOG:
+				struck += 1
+			Felling.fell(w, Vector3i(col.x, struck, col.y), Vector2(1, 0))
+			if w.get_cell(col.x, 1, col.y) != Mat.LOG or w.get_cell(col.x, 2, col.y) == Mat.LOG \
+					or Growth.stump_look(w, col) < 0 or Growth.standing_look(w, col) >= 0:
+				bad.append([s.id, struck, "stump"])
+				continue
+			if TreeHits.crowned(w, col):
+				bad.append([s.id, "leaves off the stump"])
+			var gone := Felling.fell(w, Vector3i(col.x, 1, col.y), Vector2(1, 0))
+			if gone.size() != 1 or w.log_col(col.x, col.y) != 0 or Growth.stump_look(w, col) >= 0:
+				bad.append([s.id, struck, "uproot"])
 	_check(bad.is_empty(), "a felled tree leaves a stump, the stump is uprooted: %s" % [bad])
 
 

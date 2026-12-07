@@ -127,7 +127,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   from the axe; a card leans by its distance from the trunk and its height, the trunk stays) and a few leaves of
   the crown's colour drift down from its edge toward the camera (by the season's `leaf_amount`, more in
   autumn, a few needles off a conifer, none off a dead or bare tree; a pool of three emitters, off with the
-  effects). A strong wind (`Effects.TORN_WIND`) tears leaves off the crowns round the view in any season they
+  effects). A stump or a piece of wood lying struck shakes and sheds nothing (`TreeHits.crowned`): the leaves round
+  it are its neighbours'; only chips fly. A strong wind (`Effects.TORN_WIND`) tears leaves off the crowns round the view in any season they
   are in leaf (`Effects.torn`, points on up to `TORN_TREES` crowns in each tree's leaf colours, the columns
   searched `TORN_ROWS` rows a frame; set toward the camera and as much higher, `TORN_FRONT`, so the upright
   pictures of the trees in front do not hide them); the autumn `gale` still blows over the whole view. In spring the blossoming trees (`blossom` in trees.yaml) drop petals of their
