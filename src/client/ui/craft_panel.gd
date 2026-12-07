@@ -141,6 +141,8 @@ var _fuel_bar: Control
 var _station := {}
 ## What the stations near were at the last refresh, to notice walking up to one.
 var _stations_seen := ""
+## What the chests near held at the last refresh (_stock_key).
+var _stock_seen := 0
 ## The stations near are looked at again every STATIONS_EVERY ms while the window is open
 ## (audit UI-105: a search of the things near every frame).
 const STATIONS_EVERY := 250
@@ -427,10 +429,11 @@ func refresh_now() -> void:
 	if not is_visible_in_tree():
 		return
 	var shop = game.workshop
-	var inv = game.character.inventory
+	var inv = game.workshop.stock()
 	var known: Array = _sorted_kinds(_all_recipes() if _free() else shop.recipes())
 	var stations: Dictionary = shop.stations()
 	_stations_seen = str(stations.keys())
+	_stock_seen = _stock_key(inv)
 	if not _station.is_empty() and not game.placed.has_thing(_station):
 		_station = {}
 	_show_head()
@@ -634,7 +637,8 @@ func _start(n: int) -> void:
 ## the one picked ticked; at a vat, for a thing dyed `had`, one of each other dye of the
 ## bag. The recipe's picture shows the thing in the colours picked.
 func _show_dyes(r: Dictionary, had := "-") -> void:
-	var inv = game.character.inventory
+	# Crafting dyes from the bag and the chests near (Workshop.stock), a vat from the bag only.
+	var inv = game.workshop.stock() if had == "-" else game.character.inventory
 	_dye_row.visible = Items.dyeable(r.makes)
 	if not _dye_row.visible:
 		return
@@ -855,7 +859,7 @@ func _show_details(near: Dictionary) -> void:
 	_details.visible = not r.is_empty()
 	if r.is_empty():
 		return
-	var inv = game.character.inventory
+	var inv = game.workshop.stock()
 	_icon.texture = ItemIcons.of_item(r.makes)
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	_get.visible = _free()
@@ -1046,7 +1050,7 @@ func _place_cell(cell: Control, r: Dictionary, i: int, inv, stations: Dictionary
 ## when the last one is made.
 func _grow() -> void:
 	var start := Time.get_ticks_msec()
-	var inv = game.character.inventory
+	var inv = game.workshop.stock()
 	var stations: Dictionary = game.workshop.stations()
 	for i in _known.size():
 		var r: Dictionary = _known[i]
@@ -1080,7 +1084,8 @@ func refresh_progress() -> void:
 	var look := now - _stations_at >= STATIONS_EVERY
 	if look:
 		_stations_at = now
-	if (_dirty and _refreshed_at != Engine.get_process_frames()) or look and str(game.workshop.stations().keys()) != _stations_seen:
+	if (_dirty and _refreshed_at != Engine.get_process_frames()) or look and (str(game.workshop.stations().keys()) != _stations_seen
+			or _stock_key(game.workshop.stock()) != _stock_seen):
 		refresh_now()
 		return
 	if _growing:
@@ -1093,6 +1098,16 @@ func refresh_progress() -> void:
 		if left != _left_shown:
 			_left_shown = left
 			_show_queue()
+
+
+## What the chests near hold (Workshop.stock), as a key: the grid is made again when they
+## change or others come near (the bag tells by its own signal).
+static func _stock_key(stock) -> int:
+	var key := []
+	for c in stock.chests:
+		key.append(c.get_instance_id())
+		key.append(c.slots.hash())
+	return key.hash()
 
 
 ## A sunken panel in `parent`.

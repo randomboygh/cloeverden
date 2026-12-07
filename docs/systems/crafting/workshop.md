@@ -14,6 +14,13 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   every thing of the game into the bag, made wider for them by rows of 8 through `Inventory.grow`, the request
   `give_all [true]`) and `take_back_all()` (turned off: the bag back to its own slots, `give_all [false]`); the
   signals `changed`, `made`.
+- `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`): the bag and the chests near it
+  may open (`Placed.chests_near`: within `Workshop.CHEST_REACH`, as far as a chest opens, and in a claim only
+  with its «chests» right), nearest first, counted as one bag (`count`) and spent from the bag first, then the
+  chests (`remove`); tools only from the bag (`slots`), what a cancel gives back goes into the bag. The
+  workshop's `why_not`, `start`, `dye_why_not` and `waits_for` (what a job keeps) and the craft tab
+  (`CraftPanel`: the grid, the materials' counts, the dyes, refreshed when the chests near change,
+  `_stock_key`) read it.
 - `src/shared/game/knowledge.gd` — a recipe is known when all its materials have been in the bag (`look_at`,
   `knows`) and the skill of its work has reached its `level` (decision 202: `Crafting.level_reached`, the best
   level ever, `SkillSet.best_level_of`; a skill's new level calls `learn`, told «Ремесло, уровень 2: новые

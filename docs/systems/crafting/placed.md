@@ -22,7 +22,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `put`), so the index needs no other hook; `tests/unit/placed_index_test.gd` compares it with a look over all.
 - `src/shared/game/placed.gd` — things on cells by the item's class `prop` and its flags (below):
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the
-  stations whose claim gives it «chests»), `burns`; a campfire burns
+  stations whose claim gives it «chests»), `chests_near` (what the chests within a reach hold, nearest first, with
+  `who` only those it may open: crafting takes from them, `Workshop.stock`), `burns`; a campfire burns
   on fuel: a record's `fuel` is the seconds of burning (no more than the item's `fuel_max`, a new one is
   placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag (`fuel_for`: the
   shortest — a twig before a log; the seconds — the fuel's `fuel_time`; a fire with `hot_fuel` — the forge, the

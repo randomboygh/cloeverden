@@ -15,6 +15,15 @@ class NoDoors:
 		return action != "doors"
 
 
+## Land whose chests in its claim (cells with x of 30 and more) are someone else's.
+class ChestsKept:
+	func claim_at(c: Vector3i) -> Dictionary:
+		return {"by": 9} if c.x >= 30 else {}
+
+	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
+		return claim.is_empty() or action != "chests"
+
+
 func run() -> void:
 	_test_placed()
 	_test_stairs_placed()
@@ -25,6 +34,7 @@ func run() -> void:
 	_test_recipe_fields()
 	_test_furniture()
 	_test_spoil_walk()
+	_test_craft_from_chests()
 
 
 ## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
@@ -650,3 +660,43 @@ func _test_table_things(w: WorldData, placed: Placed) -> void:
 	_check(placed.take_up(who, table) and who.inventory.count("tools:table") == 1 and who.inventory.count("tools:table_candle") == 2,
 		"the table taken up gives back the candlestick on it")
 
+
+
+## Crafting takes the materials from the bag and the chests near that may be opened
+## (Workshop.stock, Placed.chests_near): the bag first, then the nearest chest; a chest
+## beyond the hand's reach, or in someone's claim, gives nothing; a cancel gives them
+## back into the bag.
+func _test_craft_from_chests() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.DIRT)
+	var placed := Placed.new()
+	placed.world = w
+	placed.territory = ChestsKept.new()
+	var who := Who.new()
+	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
+	placed.put("tools:workbench", Vector3i(19, 2, 21))
+	var near := placed.put("tools:chest", Vector3i(22, 2, 20))
+	var far := placed.put("tools:chest", Vector3i(20, 2, 40))
+	var kept := placed.put("tools:chest", Vector3i(31, 2, 20))
+	var shop := Workshop.new(who, placed, Rules.new())
+	var axe := Crafting.get_recipe("tools:stone_axe")
+	who.inventory.add("resources:flint", 1)
+	near.items.add("materials:cord", 1)
+	far.items.add("resources:branch", 2)
+	kept.items.add("resources:branch", 2)
+	_check(shop.stock().chests == [near.items], "only the chest within reach and not in someone's claim is crafted from")
+	_check(shop.why_not(axe) != "" and shop.start(axe) == 0, "the branches far away or in a claim do not count")
+	who.inventory.add("resources:branch", 1)
+	near.items.add("resources:branch", 3)
+	_check(Crafting.why_not(axe, who.inventory, {}) != "" and shop.why_not(axe) == "" and shop.start(axe) == 1,
+		"what the bag lacks the chest near gives")
+	_check(who.inventory.count("resources:branch") == 0 and who.inventory.count("resources:flint") == 0
+		and near.items.count("resources:branch") == 2 and near.items.count("materials:cord") == 0
+		and far.items.count("resources:branch") == 2 and kept.items.count("resources:branch") == 2,
+		"the bag is spent first, then the chest, the others are left alone")
+	shop.cancel(0)
+	_check(who.inventory.count("resources:branch") == 2 and who.inventory.count("materials:cord") == 1
+		and who.inventory.count("resources:flint") == 1, "a cancel gives it all back into the bag")

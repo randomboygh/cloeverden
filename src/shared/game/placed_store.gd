@@ -523,6 +523,27 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	return out
 
 
+## What the things that store (chests, baskets) within `reach` world units of world point
+## `p` hold, nearest first (their Inventory each). With `who`, only those it may open: a
+## claim's with the right to its chests (Territory "chests", as Requests open one).
+func chests_near(p: Vector3, reach: float, who = null) -> Array:
+	var c := p / CELL
+	var r := reach / CELL
+	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
+	var hi := Vector2i(floori(c.x + r), floori(c.z + r))
+	var land = get("territory") if who != null else null
+	var id: Variant = who.get("id") if who != null else 0
+	var found := []
+	for e: Dictionary in near(lo, hi):
+		if e.items == null:
+			continue
+		var d := center(e).distance_to(p)
+		if d <= reach and (land == null or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
+			found.append([d, e.items])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return found.map(func(f: Array) -> Variant: return f[1])
+
+
 ## The turn of a thing hung on a wall at `cell` (ON_WALL): `turn` (facing who set it down)
 ## when the cell behind it is solid, else the first turn with a solid cell behind (SIDES,
 ## the back of turn `t` toward SIDES[t]: its front faces away from the wall).

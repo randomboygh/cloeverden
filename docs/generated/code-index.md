@@ -401,6 +401,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/game/rules.gd`: The rules of play the server decides for everyone in the world (plan/architecture/server.md): the switches the rules read.
 - `src/shared/game/session.gd`: A world being played (plan/architecture/server.md): the world, the rules of play over it and the characters in it, run by a tick.
 - `src/shared/game/skill_set.gd`: What a character has learned by doing (plan/design/character.md «Навыки», decision 164): the points of each skill (Skills), grown only by useful work.
+- `src/shared/game/stock.gd`: What a character crafts from (Workshop.stock): its bag and the chests it may open near (Placed.chests_near), read and spent as one bag.
 - `src/shared/game/storms.gd`: What a strong wind does to the plants around a place (plan/design/time-seasons.md): it breaks branches off the trees, which lie on the ground under them, a little downwind, and knocks the ripe…
 - `src/shared/game/sweep.gd`: A walk over a list a share at a time (GAME-10): the session's slow steps (the beds' growth, what the chests hold spoiling) look at what stands near the players every step and at the rest only now and…
 - `src/shared/game/teams.gd`: The teams of a world (plan/design/territory-pvp.md, decision 50): a player is in one team at most; one joins by an invitation of a member, and leaves when they wish.
