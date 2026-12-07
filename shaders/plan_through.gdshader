@@ -1,11 +1,16 @@
 // See-through bodies drawn over the ground (PlanGhost): the ground the blueprint digs out,
 // red, so its depth shows, and the build mode's strokes (Cursor.show_boxes), these with a
 // light rim one pixel wide along the edges of the body (UV the place on a face, UV2.x its
-// open edges, bit k from corner k to the next); hidden above the level cut.
+// open edges, bit k from corner k to the next); the dug ground hidden above the level cut,
+// the strokes never (`cut` off: the cells a finger outlines stay whole, the user's ask
+// 2026-12-07).
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, blend_mix, cull_back, depth_test_disabled, depth_draw_never, shadows_disabled;
 
 #include "res://shaders/common.gdshaderinc"
+
+// Whether the level cut and the build cut hide what is above them.
+uniform bool cut = true;
 
 varying vec3 world_pos;
 
@@ -15,7 +20,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (above_cut(world_pos) || above_build_cut(world_pos)) {
+	if (cut && (above_cut(world_pos) || above_build_cut(world_pos))) {
 		discard;
 	}
 	ALBEDO = COLOR.rgb;

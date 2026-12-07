@@ -5,7 +5,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/client/input/cursor.gd` — the frame around the cells over which work will happen (each line runs `PAST` 0.4 px past its corners: some phone GPUs dropped a corner pixel); `show_boxes` — whole
   cells as see-through bodies over everything (light: white, red), merged with no faces between their cells and a
   light rim one pixel wide along their edges (`PlanGhost.bodies`, `plan_through.gdshader`), above the blueprint's
-  ghost.
+  ghost; the level cut and the build cut of the floors take nothing off them (the shader's `cut` off, the user's
+  ask, 2026-12-07), so a wall drawn taller than the floor shown stays whole while the finger is down.
 - `src/client/view/plan_view.gd` — the blueprint's ghost near the player (2026-11-22, until then frames round
   its cells): its blocks as they will stand built (`plan_blocks.gd`: the blocks in a world of their own,
   `ChunkMesher` meshing it a chunk at a time, `COLUMNS` columns a frame, the chunks round the player drawn by a copy

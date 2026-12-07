@@ -527,6 +527,10 @@ const SHOTS := {
 		"kind": "cube", "height": 5, "touch": true, "hide": ["chunks: grass"], "build_floor": 0},
 	"build-floors-2": {"time": 0.4, "season": 1, "two_floors": true, "build_mode": "draw", "stroke": false,
 		"kind": "cube", "height": 5, "touch": true, "hide": ["chunks: grass"], "build_floor": 1},
+	# A wall 4 high drawn on the player's floor: the stroke's cells stay whole over the cut
+	# (the user's ask, 2026-12-07).
+	"build-stroke-over-cut": {"time": 0.4, "season": 1, "two_floors": true, "build_mode": "draw",
+		"kind": "line", "height": 4, "touch": true, "hide": ["chunks: grass"], "build_floor": 0},
 	# Standing on the upper floor, the floor below looked at.
 	"build-floors-down": {"time": 0.4, "season": 1, "two_floors": true, "upper": true, "build_mode": "draw",
 		"stroke": false, "kind": "cube", "height": 5, "touch": true, "hide": ["chunks: grass"], "build_floor": -1},
