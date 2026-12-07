@@ -42,6 +42,9 @@ const Plants := preload("res://src/shared/content/plants.gd")
 
 signal closed
 
+## The head's height: the cross is a square this side.
+const HEAD_H := 30
+
 ## The tabs, in order, and their names.
 const TABS := ["items", "stations", "creatures", "plants", "world"]
 const TAB_NAMES := {"items": "[things]", "stations": "[stations]",
@@ -177,6 +180,7 @@ func _ready() -> void:
 	# at once and fade as the blur comes in (the user, 2026-12-03).
 	backdrop = Color(0, 0, 0, 0)
 	build("", 6)
+	_build_head()
 	var parts := []
 	for k: String in TABS:
 		parts.append([TAB_NAMES[k], "", _go_tab.bind(k)])
@@ -241,9 +245,25 @@ static func tab_of(what: String, id: String) -> String:
 
 ## Upright: the list, or the card in its place; wide: the card beside the list. The
 ## lists as tall as the screen leaves.
+## The head: the title in the middle, the cross in the corner (as the editor's); the cross
+## closes the book from wherever it is, «Назад» goes one screen back.
+func _build_head() -> void:
+	var head := Kit.row(0)
+	var room := Control.new()
+	room.custom_minimum_size.x = HEAD_H
+	head.add_child(room)
+	var heading := Kit.title("[knowledge_book]")
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(heading)
+	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
+	cross.custom_minimum_size = Vector2(HEAD_H, HEAD_H)
+	head.add_child(cross)
+	box.add_child(head)
+
+
 func layout(screen: Vector2) -> void:
 	_portrait = screen.x < 2 * WIDTH + 8 + 2 * 16
-	_tall = maxf(120.0, screen.y - 3 * ROW_H - 3 * 6 - 2 * 8 - 24)
+	_tall = maxf(120.0, screen.y - 3 * ROW_H - HEAD_H - 4 * 6 - 2 * 8 - 24)
 	_list.custom_minimum_size.y = _tall
 	_card_scroll.custom_minimum_size.y = _tall
 	_show_sides()
