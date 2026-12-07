@@ -62,6 +62,12 @@ const LAYER_PLANT_CASTER := 512
 ## LAYER_PLANT_CASTER while «realistic» shadows are on (Settings `shadows_all`), else 0: joined to the shadow
 ## casters of every fire, torch and lamp with a real shadow (Effects.pick_shadow_fires, Sky._update_torch).
 static var plant_casters := 0
+## How many torches, fires and other point lights Android's renderer (Vulkan Mobile) lights
+## a mesh with at most: the first it finds of those that reach the mesh, in no order, the
+## rest left out. Lights of no energy count too, so they are hidden, and the glows give way
+## to the fires (Effects.warm_lights): a player standing by a campfire in a wood of glowing
+## mushrooms was lit by eight of them and not by the fire (2026-12-07).
+const MOBILE_LIGHTS := 8
 ## Whether a fire's or a torch's real shadow lights LAYER_THINGS (Settings: «Тень на вещах»).
 static var shadow_on_things := true
 ## Direction of view rays in the unsheared world in the default view: down and north

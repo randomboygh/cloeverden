@@ -196,6 +196,16 @@ func _test_glow_lights() -> void:
 	g.set_spots(Vector2i(1, 0), PackedVector3Array())
 	g.update(0.1, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
 	_check(g.lights.all(func(l: OmniLight3D) -> bool: return not l.visible), "no lights once the chunk is gone")
+	# Fires near take the place of the glows (Effects.warm_lights): Android lights a mesh by
+	# 8 lights at most, and the player by a campfire was lit by the mushrooms, not the fire.
+	g.set_spots(Vector2i(0, 0), PackedVector3Array([Vector3(1.0, 0.0, 1.0), Vector3(5.0, 0.0, 1.0),
+		Vector3(1.0, 0.0, 6.0), Vector3(5.0, 0.0, 6.0)]))
+	g.update(GlowLights.PICK_SOON, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	var all_four: int = shown.call()
+	g.most = 1
+	g.update(0.01, PixelView.screen_plane(Vector3(2.0, 0.0, 2.0)), sky, clock)
+	_check(all_four == 4 and shown.call() == 1, "with fires near only the glows left room for are lit (%d, then %d)" % [
+		all_four, shown.call()])
 	g.free()
 
 
