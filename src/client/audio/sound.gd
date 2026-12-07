@@ -177,6 +177,13 @@ static func hush(level: float) -> void:
 
 
 const HUSH_STEP_DB := 1.0
+## While a piece of music plays the Nature bus (birds, wind, water, weather) is held down
+## by MUSIC_DUCK_DB so the music is heard; it goes down in MUSIC_DUCK_IN seconds and
+## comes back in MUSIC_DUCK_OUT.
+const MUSIC_DUCK_DB := -10.0
+const MUSIC_DUCK_IN := 1.5
+const MUSIC_DUCK_OUT := 3.0
+static var _music_duck_db := 0.0
 
 
 static func _set_bus(bus: String) -> void:
@@ -188,7 +195,26 @@ static func _set_bus(bus: String) -> void:
 		db += _hush_db
 	elif bus == "UI":
 		db -= _hush_db
+	if bus == "Nature":
+		db += _music_duck_db
 	AudioServer.set_bus_volume_db(i, db)
+
+
+## Eases the Nature bus down while music plays and back up after it (dB steps of
+## HUSH_STEP_DB so the browser is not told of every small change).
+func _duck_nature(delta: float) -> void:
+	var to := MUSIC_DUCK_DB if music.playing() else 0.0
+	var secs := MUSIC_DUCK_IN if to < _music_duck_db else MUSIC_DUCK_OUT
+	if _music_duck_db == to:
+		return
+	var now := move_toward(_music_duck_db, to, absf(MUSIC_DUCK_DB) / secs * delta)
+	if absf(now - to) < 0.01:
+		now = to
+	if snappedf(now, HUSH_STEP_DB) == snappedf(_music_duck_db, HUSH_STEP_DB) and now != to:
+		_music_duck_db = now
+		return
+	_music_duck_db = now
+	_set_bus("Nature")
 
 
 ## Puts the ear and the voices into the 3D scene inside the view's SubViewport, the
@@ -475,6 +501,7 @@ func _process(delta: float) -> void:
 		_listener.global_transform = Transform3D(game.view.camera_basis(), game.player.position)
 	if unlocked and game.player != null and game.world != null:
 		music.update(delta)
+		_duck_nature(delta)
 		if game.ready_to_play:
 			steps.update(delta)
 			voices.update(delta)
