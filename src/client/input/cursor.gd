@@ -140,7 +140,7 @@ static func _side() -> Vector2i:
 ## Shows whole cells as see-through bodies over everything, each group merged (no faces
 ## between its cells, a light rim along its edges): `good` white, `bad` red, the box `box`
 ## faint red (what a stroke takes the ghost off). The build mode's strokes (user
-## 2026-11-23, until then frames).
+## 2026-11-23, until then frames), whole over the level cut and the build cut (user 2026-12-07).
 func show_boxes(good: Array, bad: Array, box: Array = []) -> void:
 	var key := [good, bad, box]
 	if _boxes_shown == key:
@@ -148,6 +148,7 @@ func show_boxes(good: Array, bad: Array, box: Array = []) -> void:
 	_boxes_shown = key
 	var material := ShaderMaterial.new()
 	material.shader = ThroughShader
+	material.set_shader_parameter("cut", false)
 	material.render_priority = 1
 	_bodies.mesh = PlanGhost.bodies([[box, BOX_TINT], [bad, BAD_TINT], [good, FIT_TINT]], material)
 	_bodies.visible = _bodies.mesh != null
