@@ -54,6 +54,7 @@ const LINKS := {
 	"items.era": "era",
 	# A book article only shows the thing's icon: no way of the graph.
 	"guide.item": "picture",
+	"skills.item": "picture",
 }
 ## The links by which a record uses an item (see uses).
 const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]

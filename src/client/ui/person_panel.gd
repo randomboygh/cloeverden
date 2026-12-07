@@ -29,10 +29,9 @@ const Figure := preload("res://src/client/view/figure.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
-const Quality := preload("res://src/shared/game/quality.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const Vitals := preload("res://src/shared/game/vitals.gd")
 
 signal picked(slot: String)
 
@@ -311,35 +310,7 @@ func _show_skills(inv) -> void:
 		var text := Lang.f("[level_of_n2]", [sk.title, level, sk.levels])
 		if level < sk.levels:
 			text += Lang.f("[to_the_next]", [floori(skills.progress(sk.id) * 100.0)])
-		var faster := roundi((skills.boost(sk.role) - 1.0) * 100.0)
-		if faster > 0:
-			text += Lang.f("[by]", ["[swims_faster_n2]" if sk.role == "swim" else "[works_faster_n2]", faster])
-		var cheaper := roundi((1.0 - skills.effort(sk.role)) * 100.0)
-		if cheaper > 0:
-			text += Lang.f("[less_strength_per_swing]", [cheaper])
-		var more := roundi(skills.extra_chance(sk.role) * 100.0)
-		if more > 0:
-			text += Lang.f("[one_more_piece_chance]", [more])
-		var harder := roundi(sk.might * level * 100.0 / sk.levels)
-		if harder > 0:
-			text += Lang.f("[strikes_harder]", [harder])
-		var surer := roundi((1.0 - skills.aim(sk.role)) * 100.0)
-		if surer > 0:
-			text += Lang.f("[fewer_misses]", [surer])
-		var better := roundi(skills.quality_most(sk.role) * skills.share_of(sk.role))
-		if sk.role in Quality.GETS and better > 0:
-			text += Lang.f("[quality_of_what_you_get]", [better])
-		elif sk.role in Quality.MAKES:
-			text += Lang.f("[quality_of_what_you_make]", [Quality.skill_cap(skills.share_of(sk.role), skills.quality_most(sk.role))])
-		var spared := roundi(skills.care_chance(sk.role) * 100.0)
-		if spared > 0:
-			text += Lang.f("[the_tool_does_not_wear]", [spared])
-		var hardier := floori(sk.get("health", 0.0) * level / sk.levels / Vitals.CELL + 0.0001) * roundi(Vitals.CELL)
-		if hardier > 0:
-			text += Lang.f("[more_health]", [hardier])
-		var stronger: float = snappedf(sk.get("carry", 0.0) * level / sk.levels, 0.1)
-		if stronger > 0.0:
-			text += Lang.f("[carries_more_kg]", [stronger])
+		text += SkillEffects.lines(sk, level)
 		if _tool.has(sk.role):
 			text += Lang.f("[in_hand]", [Lang.t(Items.title(_tool[sk.role]))])
 		# Fading unused (decision 202): the best level it will come back to.
