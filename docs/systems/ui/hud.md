@@ -183,3 +183,5 @@ and the tab «Craft» carry a dot until it is chosen or the tab is hidden while 
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `craft-new`.
+
+- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `ACTION_LOOKS`): gold as usual, blue in the build mode, green in the farming mode.

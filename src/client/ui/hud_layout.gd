@@ -30,6 +30,14 @@ const CONTROL_SIZES := [0.7, 0.85, 1.0, 1.2, 1.4]
 const LEVEL_WIDTH := 40
 const LEVEL_ARROW := 24
 const LEVEL_MIDDLE := 34
+## The action button's looks [fill, shade] by mode: gold as usual, blue in the build
+## mode, green in the farming mode.
+const ACTION_LOOKS := [
+	[Color("#e9b44c"), Color("#b98a2c")], [Color("#6fb4d8"), Color("#3f84a8")], [Color("#8cc85e"), Color("#5c9238")],
+]
+var _action_mode := 0
+
+
 ## How long the action button's label stands for changes of the bag (see _name_action), ms.
 const ACTION_NAME_MS := 250
 ## The hand's thing and the time (ms) the action button's label was last worked out for.
@@ -416,10 +424,26 @@ func _update_hands(name_now := true) -> void:
 	_name_action(name_now)
 	# Pressed down while the fishing line is in the water, or while the build mode builds.
 	_action.latch(_action_latched())
+	_tint_action()
 	# The picture of what the hand in use holds, bare hands for nothing.
 	var held: String = c.held()
 	var pic: Texture2D = ItemIcons.of_item(held) if held != "" else null
 	_action.icon = pic if pic != null else ItemIcons.picture("hand_left" if c.active == 0 else "hand")
+
+
+## The action button's colour by the mode: gold as usual, another in the build mode and
+## in the farming mode (ACTION_LOOKS).
+func _tint_action() -> void:
+	var mode := 1 if game.build.on else (2 if game.farm.on else 0)
+	if mode == _action_mode:
+		return
+	_action_mode = mode
+	var look: Array = ACTION_LOOKS[mode]
+	Kit.octagon_look(_action, look[0], look[1], UiStyle.DARK_INK)
+	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
+		var box: StyleBox = _action.get_theme_stylebox(state)
+		box.content_margin_left = 4
+		box.content_margin_right = 4
 
 
 ## Whether the action button stays pressed down: the fishing line is in the water, or
