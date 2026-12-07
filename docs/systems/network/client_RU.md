@@ -25,7 +25,7 @@
   `Connection` (`net`; ответы приходят позже, через `Reply.then`), `open(ws://…)`, `hello(name, key,
   password)` — первый запрос (что послано до открытия, ждёт в очереди), `poll()` каждый кадр
   (`opened`, входящие в `net.receive`, `closed(code, reason)` и `ended` / `close_code` /
-  `close_reason`: −1 и "" — связь потеряна или сервера нет), `leave()` — `bye` и закрытие. По нему
+  `close_reason`: −1 и "" — связь потеряна или сервера нет), `leave()` — `bye` и закрытие. После `watch()` (пришло приглашение, `ServerLink._on_welcome`) он шлёт `ping` после `Protocol.PING_EVERY` 5 с собственного молчания и считает связь потерянной (`closed(-1)`) после `DEAD_AFTER` 20 с молчания сервера. Связь, потерянная во время игры (`ServerLink.lost`: без кода, 1006, 4004 «молчит» или 4005 «слишком медленно» от сервера), восстанавливается сама по ключу в течение `REJOIN_LOST` 30 с под «Связь потеряна, подключаемся снова…», как и переход сервера в другой мир (`CLOSE_RENEW`) (аудит 2026-11-27 NET-14). По нему
   играет сама игра (`game.link.join_url`) и входят боты `server_test`.
 - `src/client/net/updates.gd` — новая сборка для «Что нового»: сборка из main (не `dev`, не `+pr` из PR) через
   `WAIT` 3 с после показа меню один раз за запуск, тихо при отсутствии сети, просит `latest.json` рядом с веб-сборкой
@@ -54,11 +54,11 @@
 - `src/client/net/mirror.gd` — копии на клиенте: слушает `Connection.event` и раздаёт события
   `game.character` (`take`, `take_vitals`, `say`, `teleport`), `game.workshop` (`take`,
   `take_knowledge`, `made`), `game.props.show_drops`, `game.player.body.knock` / `nudge` (`push`),
-  `game.placed` (`take_all`, `take_prop`, `take_gone`, `take_lit`, `take_chest`), `game.clock`
+  `game.placed` (`take_all`, `take_props` (кусок; первый очищает копию), `take_prop`, `take_gone`, `take_lit`, `take_chest`), `game.clock`
   (`from_snapshot`), `game.wildlife` (`take_born`, `take_gone`, `take_snap`, `take_step`),
   `game.others` (`take_people`, `take_gone`);
   `send_input()` шлёт тело, руки, экран, «на земле» и работу рук (полуразмер низкого вьюпорта в единицах мира плюс
-  `SEEN_MARGIN` 4, вдоль `PixelView.right`) каждый кадр и перед каждым запросом
+  `SEEN_MARGIN` 4, вдоль `PixelView.right`) каждый кадр (`tick_input`: не чаще раза в `INPUT_EVERY_MS` 16 мс, аудит 2026-12-03 NET-103; кадр, в котором тело скакнуло, идёт сразу, `input_due`, иначе сервер пропустил бы прыжки в воздухе и отбросил тело назад) и перед каждым запросом
   (`Connection.sending`), только если что-то изменилось (руки копируются: массив из `controls.hands`
   делит с ним данные и не отличался бы).
 - `src/client/net/remote_placed.gd` (наследует `placed.gd`) — копия вещей на клетках: те же записи
@@ -120,6 +120,6 @@
   `start_world` (копии полны до меню); сохранение следит за серверными объектами
   (`save.track(host.player…)`, `session.clock.to_dict()`, `session.placed.to_list()`); в кадре: узел
   сервера сделал тик до Main → `clock.advance` → небо … `host.flush(net)` (события тика) →
-  `player.step` → `character.update` → `mirror.send_input()` (тик следующего кадра возьмёт его);
+  `player.step` → `character.update` → `mirror.tick_input()` (тик следующего кадра возьмёт его);
   строка «Сервер» в «Данных для теста» (`settings_menu.gd`) показывает счётчики соединения.
 

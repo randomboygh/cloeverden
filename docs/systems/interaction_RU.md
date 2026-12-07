@@ -30,7 +30,7 @@
 `plants/ears`, репа, морковь, горох — `plants/turnip`, `plants/carrot`, `plants/peas`, посевной лён —
 `plants/flax`; их семена находят, срезая дикие растения: поле `finds`, `Plants.harvest`), ростки вида
 `sapling` (`tree` — порода, в которую вырастает; жёлудь и шишка — их `crop`): сажаются на открытую землю на
-решётке деревьев (нечётные x, z, `sapling_spot`, `can_root`: не ближе `SAPLING_GAP` к дереву или ростку),
+решётке деревьев (нечётные x, z, `sapling_spot`, `can_root`: не ближе `SAPLING_GAP` к дереву или ростку, не под поставленной вещью; `_room` останавливается на нависающей над ним),
 растут в тёплые сезоны без полива (лейка грядку с ростком не поливает: третье поле его записи — признак
 деревца, не сырость; `can_water`, `wet`): росток и побег (кадры шириной `across` карточек, `foliage._crop`
 ставит их на один корень со сдвигом в 4-м поле: `grass.gdshader`), с доли `young` срока — маленькое деревце
@@ -50,10 +50,11 @@
 работали два пальца.
 
 **Тесты.** `tests/unit/boat_test.gd` (спуск, в том числе на плоскую воду моря, ход по воде, двое в лодке,
-берег, судно у берега и в сумку, вёсла, сохранение, лёд, смерть),
+берег, судно у берега и в сумку, вёсла лодки и старые вёсла как доски, прыжок с судна, сохранение, лёд, смерть),
 `tests/unit/farming_test.gd` (грядка, посев, полив, дождь, рост, зима, жатва, сохранение),
-`tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `stairs_placed`,
-`placed`, `start_camp`, `lights`, `drinking`, `furniture`, `openings`),
+`tests/unit/actions_test.gd` (`felling`, `front_choice`, `snow_gathered`, `world_actions`, `start_camp`),
+`actions_placed_test.gd` (`stairs_placed`, `placed`, `lights`, `furniture`), `actions_water_test.gd` (`drinking`),
+`actions_doors_test.gd` (`openings`),
 `tests/unit/plans_test.gd` (формы чертежа, стройка по клеткам из сумки, стирание, сохранение, вещи-призраки:
 поставлены, сдвинуты, повёрнуты, сняты, сохранены, построены после блоков, `_test_ghost_things`),
 `tests/unit/content_test.gd` (`tools`), `tests/progress_test.gd` (весь путь игры от голых рук до всех

@@ -13,14 +13,15 @@ default_bus_layout.tres  звуковые шины (web копирует их п
 scenes/main.tscn         главная сцена: узел Main со скриптом src/client/main.gd; server.tscn — сцена сервера из терминала (--server)
 src/shared/              мир и правила игры; их запустит сервер; ничего не грузит из src/client/
   content/               загрузчик модов (content, yaml, mods) и реестры видов данных
-  world/                 ячейки и чанки, формы земли, раскладка и генератор, сохранения на диск, трава, тестовый мир
+  world/                 ячейки и чанки, формы земли, раскладка и генератор, сохранения на диск, трава, сугробы (где лежат, что держит тела), тестовый мир
   game/                  правила и сеанс: сумка, силы, тепло, навыки, персонаж, тело, действия рук, рубка, чертёж, вещи на клетках, крафт, часы, погода, бури, звери, рыбалка, команды, территория, бои
   net/                   протокол клиента и сервера: виды запросов, сообщения в байты; грузит только content/
   log/                   журнал игры: записи с уровнями и категориями, файл запуска, сообщения движка (journal.gd, journal_logger.gd); не грузит ничего
-src/server/              сторона сервера: узел с тиком и генерацией под корнем дерева (runner.gd), персонаж игрока (player.gd), его линк с событиями (player_link.gd), запросы к правилам (requests.gd), сервер по сети (server.gd: порт, вход, связи, команды; server_main.gd — корень сцены сервера, config.gd, console.gd, tunnel.gd — доступ из интернета через cloudflared, test_commands.gd — «/test»: боты и другой мир любого сервера; server_bot.gd — бот, которого играет сам сервер (на телефоне); playtest_host.gd — срок сервера для проверки; cheats.gd — читы; content_host.gd — файлы модов, которые сервер отдаёт; real_weather.gd — погода реального мира; test_mod.gd — тестовый мод сервера); грузит только src/shared/
-src/client/              картинка, ввод и звук этого устройства; main.gd, settings.gd, save_game.gd, mod_reload.gd, mod_import.gd
+src/server/              сторона сервера: узел с тиком и генерацией под корнем дерева (runner.gd), персонаж игрока (player.gd), его линк с событиями (player_link.gd), запросы к правилам (requests.gd, цепочка частей requests_base ← requests_hands ← requests_things ← requests_plans ← requests_bags ← requests_social ← requests), сервер по сети (server.gd, цепочка частей server_base ← server_access ← server_accounts ← server_mods ← server_commands ← server_handshake ← server: порт, вход, связи, команды; server_main.gd — корень сцены сервера, config.gd, console.gd, tunnel.gd — доступ из интернета через cloudflared, test_commands.gd — «/test»: боты и другой мир любого сервера; server_bot.gd — бот, которого играет сам сервер (на телефоне); playtest_host.gd — срок сервера для проверки; cheats.gd — читы; content_host.gd — файлы модов, которые сервер отдаёт; real_weather.gd — погода реального мира; test_mod.gd — тестовый мод сервера); грузит только src/shared/
+src/client/              картинка, ввод и звук этого устройства; main.gd, settings.gd (цепочка частей settings_base ← settings_store ← settings_apply ← settings_fullscreen ← settings_playtest ← settings), save_game.gd, away.gd, mod_reload.gd, mod_import.gd
+  common/                помощники, которые грузит каждая папка клиента, не грузя других папок клиента: стиль UI и рисунки значков (ui_style.gd ← ui_icons.gd), вибрация телефона (vibration.gd, thunder_shape.gd), буфер обмена (clipboard.gd), метки направлений звуков (sound_marks.gd); порядок папок — в ARCHITECTURE_RU.md
   world/                 чанки на экране: стример, меши (ячейки, склоны, вода, стволы), трава и кроны, сугробы, следы, карта крыши, дымка на краю (edge_haze.gd)
-  view/                  проекция, камера, небо и свет, огни и тени, лучи, текстуры, воксельные модели, игрок и его лист, другие игроки, вид в пещере, чертёж, разметка земли, прогрев шейдеров
+  view/                  проекция, камера, небо и свет, огни и тени, эффекты (цепочка частей effects_base ← effects_weather ← effects_fires ← effects_sparks ← effects), лучи, текстуры, воксельные модели, игрок и его лист, другие игроки, вид в пещере, чертёж, разметка земли, прогрев шейдеров
   input/                 клавиши, мышь, касания, рамка-курсор, джойстик и кнопки
   game/                  клиентские части систем: персонаж игрока, сбор, вещи и звери на экране, маркеры карты
   net/                   соединение с сервером (connection.gd), сокет к серверу по сети (socket.gd), вход на сервер, выход и свой сервер из меню (server_link.gd), сервер внутри игры (local_host.gd — единственный, кто грузит src/server/), копии мира (remote_gen.gd: чанки с сервера), мастерской, вещей на клетках, часов и зверей (mirror.gd, remote_*.gd), недавние серверы (server_list.gd), файлы модов, взятые с сервера (mod_fetch.gd, mod_cache.gd), сервер для проверки (playtest.gd)
@@ -44,7 +45,7 @@ docs/                    эта документация (audit/ — отчёт�
 
 | Файл | Почему важен |
 |---|---|
-| `src/client/main.gd` | собирает сцену и все модули, ведёт кадр; модули получают Main как `game` |
+| `src/client/main.gd` (← `main_base`, `main_scene`, `main_loading`, `main_world`, `main_frame`) | собирает сцену и все модули, ведёт кадр; модули получают Main как `game` |
 | `src/shared/content/content.gd` | данные модов: схемы всех видов (`content_schema.gd`), чтение и проверка полей (`content_fields.gd`), моды и бандлы на диске, зависимости (`content_mods.gd`), загрузка набора и патчи |
 | `src/shared/content/materials.gd`, `items.gd` | самые используемые реестры (больше 40 зависимых файлов, `python3 tools/doc_index.py uses <путь>`) |
 | `src/shared/world/world_data.gd` | мир, его ячейки и формы (больше 50 зависимых) |
@@ -91,5 +92,6 @@ docs/                    эта документация (audit/ — отчёт�
 - `src/shared/world/test_showcase.gd`: площадки тестового мира версии 0.3 и позже, его дорожки и таблички.
 - `src/shared/world/test_manor.gd`: усадьба тестового мира, большой обставленный дом с двором (последняя часть).
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: места и таблица скриншотов.
+- `tools/shot/shot_*.gd`: части `tools/shot.gd` (цепочка, первым `shot_base`; см. `docs/systems/testing.md`).
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: шрифт и лицензия.
 - В библиотеке: `plan/history/` (история закрытых тем), `survivium-builds/` (картинки), `uploads/`.

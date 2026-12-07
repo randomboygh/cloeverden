@@ -44,7 +44,7 @@
 | Документ | Назначение | Статус | Кому и когда |
 |---|---|---|---|
 | [SYSTEMS.md](SYSTEMS_RU.md) | каталог систем: главные файлы, контекст, тесты; чего ещё нет | ACTIVE | любая задача: найти свою систему |
-| [systems/](systems/) | контекст каждой системы (19 файлов; десять самых больших — `network`, `ui`, `rendering`, `character`, `interaction`, `chunks`, `crafting`, `content`, `wildlife`, `territory` — это короткий обзор плюс страницы в папке с их именем): назначение, файлы, интерфейсы, данные, подводные камни, тесты | ACTIVE | перед правкой системы — её обзор и только та страница, которой касается правка |
+| [systems/](systems/) | контекст каждой системы (20 файлов; десять самых больших — `network`, `ui`, `rendering`, `character`, `interaction`, `chunks`, `crafting`, `content`, `wildlife`, `territory` — это короткий обзор плюс страницы в папке с их именем): назначение, файлы, интерфейсы, данные, подводные камни, тесты | ACTIVE | перед правкой системы — её обзор и только та страница, которой касается правка |
 
 **Модель данных, бандлы, рецепты и производство**
 
@@ -99,6 +99,8 @@
 | [audit/DOCUMENTATION_AUDIT.md](audit/DOCUMENTATION_AUDIT.md), [audit/DOCUMENTATION_UPDATE_REPORT.md](audit/DOCUMENTATION_UPDATE_REPORT.md) | этап 6 (2026-11-05): аудит документации, что исправлено, расхождения и вопросы | ACTIVE до решения открытых вопросов | что осталось несверенным |
 | [audit/TESTING_CI_AUDIT.md](audit/TESTING_CI_AUDIT.md), [planning/archive/TESTING_CI_ROADMAP.md](planning/archive/TESTING_CI_ROADMAP.md), [audit/TESTING_CI_REPORT.md](audit/TESTING_CI_REPORT.md) | этап 5 (2026-11-03): аудит тестов и CI, план (раздел «Дальше» — открытые задачи), итог с замерами | ARCHIVED; план — DONE | история и дальнейшие шаги тестов и CI |
 | [audit/CODEBASE_AUDIT.md](audit/CODEBASE_AUDIT.md), [planning/archive/REFACTORING_ROADMAP.md](planning/archive/REFACTORING_ROADMAP.md), [audit/REFACTORING_REPORT.md](audit/REFACTORING_REPORT.md), [audit/PERFORMANCE_REPORT.md](audit/PERFORMANCE_REPORT.md) | этап 4 (2026-11-01): 131 находка по системам, план рефакторинга (что ждёт решения пользователя), что сделано, замеры | ARCHIVED; план и отчёты — DONE | технический долг кода, прежде чем чинить систему |
+| [audit/full-audit-2026-12-03/AUDIT.md](audit/full-audit-2026-12-03/AUDIT.md) | полный аудит 2026-12-03 (запуск Godot, падающие черновые тесты и замеры): 68 находок об узких местах и крайних случаях (10 High, ни одной Critical), порядок исправлений, решения владельца; доказательства по областям в `areas/` | REPORT (датирован; открытые строки — это план) | прежде чем трогать рост мира и жизнь чанков, входы и перезаходы, обходы каждого кадра, смерть, кровати и сиденья, сугробы, книгу знаний |
+| [audit/full-audit-2026-11-27/AUDIT.md](audit/full-audit-2026-11-27/AUDIT.md) | полный аудит 2026-11-27 (только чтение, ничего не запускалось): 106 находок по важности в девяти темах, порядок исправлений, решения владельца; доказательства по областям в `areas/` | REPORT (датирован; открытые строки — это план) | прежде чем переделывать сохранения, `placed.gd`, `chunk_streamer.gd`, `server.gd`, `main.gd`, тесты |
 | [audit/AUDIT_REPORT.md](audit/AUDIT_REPORT.md), [audit/CLEANUP_REPORT.md](audit/CLEANUP_REPORT.md) | этап 0 (2026-10-30): состояние, находки, что почищено | ARCHIVED | история реорганизации |
 | [specifications/BUNDLE_SYSTEM_READINESS.md](specifications/BUNDLE_SYSTEM_READINESS.md) | готовность к системе бандлов (этап 0) и ответы на её вопросы | ARCHIVED | история решения 152 |
 

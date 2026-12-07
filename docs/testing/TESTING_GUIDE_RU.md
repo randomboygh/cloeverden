@@ -33,7 +33,7 @@ godot --headless --path . --import
 
 | Что менялось | Обязательно | Плюс |
 |---|---|---|
-| только интерфейс (`src/client/ui/`, HUD), набор интерфейса (`src/client/ui/kit/`) | 1, 2, `run_tests -- ui` | скриншоты (`tools/shot.gd`), `save_test` (открывает каждое окно и вкладку) |
+| только интерфейс (`src/client/ui/`, HUD), набор интерфейса (`src/client/ui/kit/`) | 1, 2, `run_tests -- ui` | скриншоты (`tools/shot.gd`), `save_test` (открывает каждое окно и вкладку на трёх размерах экрана: ни одного ключа без текста, каждая панель на экране) |
 | тексты и языки (`lang/*.yaml`, `lang.gd`, новый ключ) | `python3 tools/lang_check.py --strict en,ru`, 1, `run_tests -- lang` | `save_test` (на экране нет сырых `[ключей]`), `tools/shot.gd -- <папка> --keys` после большой правки интерфейса |
 | таблички, жесты, чат (`placed.gd`, `gestures.gd`, `sign_window.gd`) | 1, 2, `run_tests -- signs net security view` | `server_test` |
 | заборы, ворота, люки, лестницы | 1, 2, `run_tests -- fences actions plans` | `save_test` |
@@ -42,11 +42,11 @@ godot --headless --path . --import
 | файлы модов от сервера, кэш модов, импорт zip (`mod_files.gd`, `content_host.gd`, `mod_fetch.gd`, `mod_cache.gd`, `mod_import.gd`) | 1, 2, `run_tests -- mod_files content net` | `server_test` |
 | данные мода, рецепты, станки, инструменты, материалы | 1, 2 (`validate`, `report` — после правки запустить `tools/content_report.gd` без `--check`), `run_tests -- content graph bundle_system properties` | `progress_hunting progress_metal progress_other` |
 | руки, сбор, крафт, `world_actions.gd`, `workshop.gd`, `placed.gd` | 1, 2, `run_tests` | `progress_*`, `save_test` |
-| стройка: чертёж, двери, окна, лестницы, мебель (`plans.gd`, флаги вещей в `placed.gd`) | 1, 2, `run_tests -- actions plans` | `save_test`, скриншоты `build-*` |
-| шейдеры, свет, вид в пещере (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view` | `frame_test`; скриншоты под xvfb или `smoke` в CI: headless шейдеры не компилирует |
+| стройка: чертёж, двери, окна, лестницы, мебель (`plans.gd`, флаги вещей в `placed.gd`) | 1, 2, `run_tests -- actions actions_water actions_placed actions_doors plans` | `save_test`, скриншоты `build-*` |
+| шейдеры, свет, вид в пещере (`shaders/`, `src/client/view/`) | 1, 2, `run_tests -- view view_effects view_camera view_sprites view_trees` | `frame_test`; скриншоты под xvfb или `smoke` в CI: headless шейдеры не компилирует |
 | генератор, мир, чанки, меши, стример | 1, 2, `run_tests -- generation mesher chunk_job shapes store` | `frame_test` (один, без других процессов), `save_test` |
 | сохранения (`save_game.gd`, `world_store.gd`) | 1, 2, `run_tests -- store` | `save_test` |
-| сеть, сервер, протокол, права, анти-чит | 1, 2, `run_tests -- net session security` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING_RU.md)) |
+| сеть, сервер, протокол, права, анти-чит | 1, 2, `run_tests -- net net_requests session security` | `server_test` ([../security/SECURITY_TESTING.md](../security/SECURITY_TESTING_RU.md)) |
 | звери, погода, часы, территории, навыки | 1, 2, `run_tests -- wildlife clock territory skills` | `progress_*` для охоты |
 | что идёт каждый кадр (свет, огни, тени, звери на экране) | 1, 2, `run_tests` | `frame_test` |
 | CI, `tests/run_all.sh`, `tools/*.py` | 1 | прогон в CI |
@@ -69,6 +69,11 @@ CI всё равно гоняет всё; таблица — чтобы лока
   мир `_land(seed)`), вызов в её `run()`. Новый файл — имя темы в `FILES` в `tests/run_tests.gd`
   (иначе `run_tests` падает). Тест не зависит от порядка: возвращает активный набор бандлов и
   удаляет свои временные моды (`content/_<имя>/`).
+- **Длинный сценарий** (один мир, шаги, что опираются друг на друга) — не одна функция в сотни строк: функция-список,
+  вызывающая именованные части по порядку (`_test_requests` → `_test_requests_dig`, `_test_requests_chest`, …;
+  `_run` сценового теста → `_run_<часть>`), а то, что части делят, — члены файла, объявленные выше. Тогда ошибка
+  выполнения пропускает только свою часть, и провал называет её. Тема больше ~1000 строк получает свои файлы с именем
+  `<тема>_<подтема>_test.gd` (`view_trees_test`, `actions_doors_test`).
 - **Генеративный тест** — `tests/unit/properties_test.gd`: случайные случаи от закреплённых семян,
   проверка того, что всегда верно; при провале печатаются семя и шаг.
 - **Регрессия бага** — тест, который падает на старом коде, в файле темы; в описании — что ломалось.
@@ -98,10 +103,12 @@ godot --headless --path . --script res://tools/content_report.gd    # перег
 
 - `frame_test` упал на idle — в строке печатается мерка чанка, взятая прямо перед замером, медиана
   кадра и части игры (`игрок`, `небо`, `животные` …): видно, какая часть выросла. Предел — доля чанка,
-  но не меньше `IDLE_FLOOR` / `NIGHT_FLOOR` мс (на быстрых машинах GitHub доля чанка меньше кадра простоя). На общей машине
+  но не меньше `IDLE_FLOOR` / `NIGHT_FLOOR` мс (1,8 / 2,0) (на быстрых машинах GitHub доля чанка меньше кадра простоя). На общей машине
   перезапустите его одного, прежде чем винить код.
+- Сценовый тест (`save_test`, `server_test`, `progress_test`, `frame_test`) печатает `test seed: N` и задаёт зерно бросков по имени своего файла, так что провал повторяется; `TEST_SEED=<n>` пробует другое зерно.
 - `progress_test` упал — первое `FAIL:` и есть причина; за ним идут `made: …` всех недоделанных
   рецептов. Сообщение о лагере рисует карту вокруг (`#` — вещь, `T` — дерево), об охоте — где упал зверь
-  и где ближайшая туша у клиента и у хозяина.
+  и где ближайшая туша у клиента и у хозяина. Рецепт только некоторых времён года
+  (`seasons`, зимний снеговик) запускается с часами, поставленными на первое из них, затем возвращаются назад.
 - Висит — ошибка в скрипте с `await`: всё в `run_all.sh` под `timeout`.
 - Подводные камни движка и тестов — `CLAUDE.md`, раздел Gotchas, и [../systems/testing.md](../systems/testing_RU.md).

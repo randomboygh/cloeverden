@@ -19,8 +19,10 @@
 **Интерфейс.** `ChunkStreamer.prepare(gen)`, `build_near(n)`, `run_jobs(spent)`, `gen_budgets()`,
 `take_work()`, `set_focus(at)` (чанки строятся вокруг `at`: туда, где игрок возвращается из-за экрана смерти,
 или куда идёт `Trip`; чанки на его экране в бюджете отставания, `focus_built()` — их доля построена),
-`update_cut(delta)`, `update_caps()`, `refit_boxes()`, `on_cell_changed(cell)`, `remesh_chunk(key)`,
-`set_holes(cells)`; `ChunkMesher.start` / `start_rect` / `step` / `finish` / `patch` / `reach`,
+`update_cut(delta)`, `update_caps()`, `refit_boxes(gradual)`, `on_cell_changed(cell)`, `remesh_chunk(key)`,
+`set_holes(cells)`; стример не лезет в другие модули: он сообщает им сигналами (`counted`, `painted`, `touched`,
+`glows_found`, `lights_found`, `tree_felled`, `cell_changed`, `chunk_freed`, `boxes_refit`), которые соединяет
+`Main._connect_chunks` (`main_scene.gd`); `ChunkMesher.start` / `start_rect` / `step` / `finish` / `patch` / `reach`,
 `Foliage.start` / `start_part` / `part_columns` / `step` / `finish` / `patch`.
 
 **Зависит от.** `Session` (зоны, бюджеты, `make_chunk`, `forget_far`), `WorldGen` (`needed`, `made`),
@@ -50,7 +52,8 @@
 
 **Тесты.** `tests/unit/mesher_test.gd` (`mesher`, `cap`, `patch`: деревья в лесу, тайге и джунглях срублены по
 одному, вскопанная клетка — склейка равна полной перестройке), `tests/unit/view_test.gd` (`edge_haze`: дымка
-сразу цела над отсутствующим чанком, над построенным растворяется, и её квад), `tests/frame_test.gd` (предел
+сразу цела над отсутствующим чанком, над построенным растворяется, и её квад; кадр, где ничего не изменилось, не осматривает ни чанки, ни землю вокруг),
+`tests/frame_test.gd` (предел
 шага — с `LAG_BUDGET_US` и `JUMP_BUDGET_US` для кадров сразу после прыжка, пока экран отстаёт),
 `tools/bench_mesh.gd`, `tools/bench_edit.gd`, `tools/bench_turn.gd`, `tools/profile.gd`.
 
