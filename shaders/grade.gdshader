@@ -37,8 +37,8 @@ uniform float death_time = 0.0;
 uniform vec2 death_at = vec2(0.0);
 uniform vec3 death_light = vec3(0.0);
 // Asleep (CameraRig.dream), 0..1: bright things glow out round themselves, the colours
-// sink halfway into a pale blue of one hue, the picture darkens towards a deep blue, and
-// the edges blur and darken, the middle (the sleeper) staying sharp.
+// sink halfway into a pale blue of one hue, the picture darkens only a little towards a deep blue, and
+// the edges blur strongly and darken a little, the middle (the sleeper) staying sharp.
 uniform float dream = 0.0;
 // The air trembling over the fires nearest the view (AirEffects): each spot is the
 // flames' base in pixels of the picture, how far the trembling reaches to each side and
@@ -686,7 +686,7 @@ void fragment() {
 	if (dream > 0.0) {
 		vec2 shape = vec2(crt_screen.x / crt_screen.y, 1.0);
 		float d = length((sp - 0.5) * shape) / length(shape * 0.5);
-		float soft = dream * smoothstep(0.3, 0.95, d);
+		float soft = dream * smoothstep(0.12, 0.85, d);
 		vec3 glow = vec3(0.0);
 		vec3 blur = vec3(0.0);
 		for (int i = 0; i < 8; i++) {
@@ -697,14 +697,14 @@ void fragment() {
 			blur += texture(TEXTURE, uv + way * (i >= 4 ? 3.0 : 1.5) * (0.5 + 2.0 * soft)).rgb;
 		}
 		// The blur shifts the graded colour by how the picture round differs from the pixel.
-		c += (blur / 8.0 - src) * exposure * soft;
+		c += (blur / 8.0 - src) * exposure * min(1.0, soft * 1.4);
 		c += glow / 8.0 * 0.45 * dream;
 		float dl = dot(c, vec3(0.299, 0.587, 0.114));
 		vec3 blue = vec3(0.55, 0.7, 1.0) * dl * 0.9 + vec3(0.01, 0.02, 0.05);
 		c = mix(c, blue, 0.5 * dream);
 		// The whole picture sinks towards a deep night blue.
-		c = mix(c, vec3(0.02, 0.04, 0.12), 0.4 * dream);
-		c *= 1.0 - dream * 0.4 * smoothstep(0.25, 1.05, d);
+		c = mix(c, vec3(0.02, 0.04, 0.12), 0.12 * dream);
+		c *= 1.0 - dream * 0.15 * smoothstep(0.25, 1.05, d);
 	}
 	if (death_look > 0) {
 		c = death_grade(c, px, dither);

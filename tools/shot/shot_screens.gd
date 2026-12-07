@@ -195,7 +195,9 @@ func _open_screens(shot: Dictionary) -> void:
 		main.host.player.vitals.energy = 40.0
 		main.host.player.vitals.asleep = true
 		main.hud.vitals.pinned = true
-		for i in 4:
+		# Long enough for the dream to come on whole (CameraRig.DREAM_IN).
+		var since_sleep := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - since_sleep < 3500:
 			await process_frame
 	if shot.has("bed"):
 		# A mat (and a bedroll) set down in front, tapped: the player lies in it asleep.
