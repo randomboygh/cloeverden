@@ -63,6 +63,8 @@ const float HALO_SCALE = 2.5;
 const float FLAT_ROWS = 16.0;
 // How high over its root a plant's sun shadow is laid (see vertex()): under it its neighbours take its shade.
 const float CAST_LIFT = 0.25;
+// How tall a plant is for a fire's, a torch's or a lamp's real shadow (see vertex()): its shadow ends near it.
+const float OMNI_TALL = 0.3;
 // A plant round a tree's foot (foliage.gd FOOT_MARK).
 const float FOOT_MARK = 100.0;
 const vec3 GLOW_COLOR = vec3(0.35, 0.95, 0.8);
@@ -317,8 +319,9 @@ void vertex() {
 	VERTEX = shear(VERTEX);
 	if (IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) {
 		// What stands higher than the light is laid at its height (as the trees' casters, OMNI_ROOF): seen edge-on
-		// from it, it throws no shadow up onto nothing.
-		VERTEX.y = min(VERTEX.y, INV_VIEW_MATRIX[3].y + 0.02);
+		// from it, it throws no shadow up onto nothing. Below it, a plant casts only its lower OMNI_TALL (user
+		// 2026-12-07: the tufts' shadows from a fire ran long rays to the edge of its light).
+		VERTEX.y = min(VERTEX.y, min(INV_VIEW_MATRIX[3].y + 0.02, root.y + OMNI_TALL));
 	}
 	if (IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] > 0.5) {
 		// Each point higher than CAST_LIFT over the root slides along the light down to it: the plant's shadow
@@ -341,6 +344,10 @@ void fragment() {
 	if (IN_SHADOW_PASS) {
 		vec2 tx = floor(UV * vec2(8.0, 24.0));
 		if (mod(tx.x + tx.y, 2.0) > 0.5) {
+			discard;
+		}
+		// From a fire, a torch or a lamp, a quarter of the texels: its light is softer still.
+		if (PROJECTION_MATRIX[3][3] < 0.5 && mod(tx.y, 2.0) > 0.5) {
 			discard;
 		}
 	}
