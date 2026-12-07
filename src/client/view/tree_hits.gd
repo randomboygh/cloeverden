@@ -94,14 +94,20 @@ const FALL_CUT_3D := 0.5
 ## over the ground's and over snow. LANDING_LEAVES of a blow's leaves fly off its crown.
 const DUST_PER_UNIT := 40.0
 const DUST_MOST := 220
-const DUST_TIME := 2.0
-const DUST_RISE := Vector2(0.6, 1.6)
+const DUST_TIME := 1.0
+const DUST_RISE := Vector2(4.0, 8.0)
 const DUST_WIDE := 0.35
 const DUST := Color(0.9, 0.84, 0.72)
 const DUST_SNOW := Color(0.8, 0.86, 0.98)
 const DUST_EMITTERS := 2
-## Places along the fallen tree its dust comes from, on each side.
+## A speck's side in pixels (before scale_amount 0.75..1.5, shrinking as it fades).
+const DUST_PX := 2.0
+## Places along the fallen tree its dust comes from, on each side; how far out from the trunk's
+## line toward the crown's edge a speck may start (share of the half width) and how much it climbs
+## for its push out.
 const DUST_POINTS := 12
+const DUST_CORE := 0.3
+const DUST_LIFT := 0.35
 ## How much wider than it stood a crushed crown lies at the ground (tree_volume.gdshader CRUSH_SPREAD pushes its low clumps aside).
 const DUST_CRUSHED := 1.0
 const LANDING_LEAVES := 0.8
@@ -538,6 +544,7 @@ func _land_dust(f: Array) -> void:
 	var front := 1.0 if Vector2(side.x, side.z).dot(toward) >= 0.0 else -1.0
 	var base := Vector3(foot.x, ground_y + 0.08, foot.z) + along * cut
 	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
 	for k in DUST_POINTS:
 		var t := length * (float(k) + 0.5) / DUST_POINTS
 		var wide := DUST_WIDE
@@ -546,18 +553,21 @@ func _land_dust(f: Array) -> void:
 			# widest at its middle.
 			var u := (t - crown) / maxf(length - crown, 0.01) * 2.0 - 1.0
 			wide = maxf(DUST_WIDE, radius * DUST_CRUSHED * sqrt(maxf(0.0, 1.0 - u * u)) + 0.2)
-		# A band, not a line: from a little under the crown's edge out past it, each place its own.
+		# Thrown out from the trunk's line toward the crown's edge, each place its own: a speck
+		# starts at its middle and flies out sideways (`normals`), a little up.
 		for j in 3:
-			var out := wide * randf_range(0.7, 1.15)
 			var at := base + along * (t + randf_range(-0.5, 0.5) * length / DUST_POINTS)
-			points.append(at + side * out)
-			points.append(at - side * out)
-			# Twice as much on the side toward the camera, where it is not hidden by the crown.
-			points.append(at + side * out * front)
-	points.append(base + along * (length + DUST_WIDE))
+			var start := wide * randf_range(0.0, DUST_CORE)
+			for s: float in [1.0, -1.0, front]:
+				# Twice as much on the side toward the camera, where it is not hidden by the crown.
+				points.append(at + side * start * s)
+				normals.append((side * s + Vector3(0.0, DUST_LIFT, 0.0)).normalized())
+	points.append(base + along * length)
+	normals.append((along + Vector3(0.0, DUST_LIFT, 0.0)).normalized())
 	p.transform = Transform3D.IDENTITY
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_DIRECTED_POINTS
 	p.emission_points = points
+	p.emission_normals = normals
 	(p.mesh as QuadMesh).material.set_shader_parameter("light", _light())
 	p.restart()
 	# Leaves off the crown where it hits, thrown up, fluttering down.
@@ -576,24 +586,25 @@ func _land_dust(f: Array) -> void:
 
 func _dust_emitter() -> CPUParticles3D:
 	if _dusts.size() < DUST_EMITTERS:
-		var e: CPUParticles3D = fx._emitter(DUST_MOST, DUST_TIME, Vector2(2.0 * PX, 2.0 * PX), 1.0)
+		var e: CPUParticles3D = fx._emitter(DUST_MOST, DUST_TIME, Vector2(DUST_PX * PX, DUST_PX * PX), 1.0)
 		fx.remove_child(e)
 		add_child(e)
 		e.one_shot = true
-		e.explosiveness = 0.9
+		e.explosiveness = 1.0
 		e.randomness = 0.5
-		e.lifetime_randomness = 0.4
-		e.direction = Vector3.UP
-		e.spread = 55.0
+		e.lifetime_randomness = 0.2
+		# Along each place's normal (DIRECTED_POINTS turns +z onto it), fanning out.
+		e.direction = Vector3(0.0, 0.0, 1.0)
+		e.spread = 40.0
 		e.initial_velocity_min = DUST_RISE.x
 		e.initial_velocity_max = DUST_RISE.y
-		# It rises over the lying crown, hangs and spreads, and settles slowly.
+		# A sharp burst out over the lying crown, braking hard to a stop by the end of its second.
 		e.gravity = Vector3(0.0, -0.1, 0.0)
-		e.damping_min = 2.0
-		e.damping_max = 3.0
-		e.scale_amount_min = 1.0
-		e.scale_amount_max = 3.0
-		e.scale_amount_curve = fx._curve([0.6, 1.0])
+		e.damping_min = 7.0
+		e.damping_max = 8.5
+		e.scale_amount_min = 0.75
+		e.scale_amount_max = 1.5
+		e.scale_amount_curve = fx._curve([1.0, 0.7])
 		(e.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
 		_dusts.append(e)
 	var p := _dusts[_dust_next]

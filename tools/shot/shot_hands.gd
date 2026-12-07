@@ -149,6 +149,9 @@ func _fell_chop(shot_name: String, blows: int, slow: float, frames: int, ms: int
 	main.render_toggles.set_hidden("chunks: grass", true)
 	for i in 20:
 		await process_frame
+	# The shaders warmed first (their note covers the middle of the screen).
+	while main.warmup != null:
+		await process_frame
 	main.player.facing = "w"
 	var trunk := (Vector3(best.x, foot + 1, best.y) + Vector3(0.5, 0.5, 0.5)) * CELL
 	for b in blows:

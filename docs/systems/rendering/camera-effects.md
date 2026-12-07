@@ -140,9 +140,10 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   shots `petals-blossom`, `petals-going`). A tree gone by then (the blow that felled it) is left alone. Each blow also
   strews `BLOW_CHIPS` wood chips round the trunk, mostly toward the one who struck (`Tracks.chips`), and a felled
   tree leaves `STUMP_CHIPS` round its stump with the grass gone there (`STUMP_BARE`). A felled tree that lands
-  (`_land_dust`, from `_process_falls`) raises a puff of dust from under the edges of its lying crown and along its
-  bare trunk (`DUST_POINTS` places a side, the crown taken as its look's `reach` radius, more on the side toward the
-  camera; earth's colour with a little of the ground's, of snow where snow lies, none over water; a pool of
+  (`_land_dust`, from `_process_falls`) throws fine specks of dust (`DUST_PX`) out sideways from the line of its trunk,
+  past the edges of its lying crown and its bare trunk, fast and braking to a stop within `DUST_TIME` (the user's ask
+  2026-12-07: a sharp burst from the middle, wide, small pixels; soft clouds were turned down) (`DUST_POINTS` places a
+  side, the crown taken as its look's `reach` radius, more on the side toward the camera; earth's colour with a little of the ground's, of snow where snow lies, none over water; a pool of
   `DUST_EMITTERS`), and a few of its own leaves fly up off the crown (`LANDING_LEAVES` of a blow's). Shots
   `chop-tree`, `chop-tree-autumn`, `chop-spruce`; `fell-dust`, `fell-dust-winter` (four blows, the fall across the
   view, the chips a day and 1.75 days later).
