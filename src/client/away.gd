@@ -69,6 +69,10 @@ func set_away(on: bool) -> void:
 		return
 	away = on
 	AudioServer.set_bus_mute(0, on)
+	# No building of the world over the time away in the first frame back.
+	var chunks = game.get("chunks")
+	if chunks != null:
+		chunks.forget_gap()
 	Journal.info("app", "sent to the background: muted" if on else "back from the background: sound on")
 	if on:
 		_pause()

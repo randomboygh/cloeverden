@@ -380,6 +380,14 @@ func _keep_around() -> void:
 ## than a step (painting a shaped chunk into the roof map or the minimap, making a
 ## mesh or the plant buffers, handing them to the renderer) go one a frame, before
 ## anything else in it; an edit may do several while its budget lasts.
+## The time since the last frame was spent away (the app or the page in the background),
+## not on a slow frame: the loading budget does not stretch over it. Coming back under the
+## pause menu, the first frame had the whole time away to build in, up to LOAD_MAX_US, and
+## an Android app stayed black a second before it showed (2026-12-07).
+func forget_gap() -> void:
+	_jobs_end = 0
+
+
 func run_jobs(spent := 0) -> void:
 	if hold:
 		_jobs_end = Time.get_ticks_usec()

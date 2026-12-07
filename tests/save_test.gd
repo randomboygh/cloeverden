@@ -937,7 +937,7 @@ func _run() -> void:
 	await _cancel_twice()
 	await _run_start()
 	_run_craft()
-	_run_away()
+	await _run_away()
 	_run_marker()
 	await _run_pit()
 	await _run_save()
@@ -1021,9 +1021,15 @@ func _run_away() -> void:
 	away.set_away(true)
 	_check(AudioServer.is_bus_mute(0), "in the background the game is muted")
 	_check(main.get_tree().paused and hud._menu.visible, "in the background a game here stops under its pause menu")
+	# Seconds away: the first frame back under the pause menu does not build the world
+	# over them (an Android app stayed black a second, 2026-12-07).
+	main.chunks._jobs_end = Time.get_ticks_usec() - 3000000
 	away.set_away(false)
 	_check(not AudioServer.is_bus_mute(0), "back from the background the sound comes back")
 	_check(main.get_tree().paused and hud._menu.visible, "and the pause menu waits for the player")
+	await main.get_tree().process_frame
+	_check(main.chunks.load_budget < main.chunks.LOAD_MAX_US / 2,
+		"the first frame back does not build the world over the time away")
 	away.set_away(true)
 	_check(hud._menu.visible, "going away again over the open menu leaves it open")
 	away.set_away(false)
