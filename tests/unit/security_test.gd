@@ -35,6 +35,7 @@ func run() -> void:
 	_test_air_jumps_told()
 	_test_content_limits()
 	_test_trunk_claims()
+	_test_door_walked_into()
 	_test_requests()
 	_test_bags()
 	_test_craft_cancel()
@@ -291,6 +292,56 @@ func _test_trunk_claims() -> void:
 	a.take_input(ins)
 	_check(a.position.is_equal_approx(back), "a claim out of a trunk's ring it stood in is taken")
 
+
+
+## A door walked into over the socket opens (Placed.walk_open, the user's report 2026-12-07): the
+## client tells where its step stopped short (INPUT's `bumped`) once, as it sends INPUT only when
+## something changed, and the server's own step of the body told (Player._take_claim) must not
+## wipe that point before the session's step asks walk_open.
+func _test_door_walked_into() -> void:
+	var p := _socket_player()
+	var s = p[0]
+	var a = p[2]
+	var w: WorldData = s.world
+	s.placed.read_footprints()
+	for x in range(10, 21):
+		for y in range(2, 5):
+			if x != 15 or y == 4:
+				w.set_cell(x, y, 16, Mat.STONE)
+	var door: Dictionary = s.placed.put("tools:door", Vector3i(15, 2, 16))
+	_check(Placed.is_door(door) and not door.open and w.blockers.has(door.cell), "a shut door stands in the gap")
+	var body := Body.new()
+	body.world = w
+	body.on_ground = true
+	body.move_input = Vector2(0.0, -1.0)
+	var at := Vector3(15.5, 2.0, 18.5) * WorldData.CELL
+	a.teleport(at)
+	var last := []
+	# In real time, as the server lets a body told go no farther than the time passed.
+	for i in 30:
+		at = body.step(at, 1.0 / 60.0, false)
+		var ins := _input(at, Vector3i(floori(at.x / WorldData.CELL), 2, floori(at.z / WorldData.CELL)), ["", ""], false, Vector2i(0, -1))
+		ins[6] = true
+		ins[10] = body.bumped
+		# As Mirror.send_input: an INPUT only when something in it changed.
+		if ins != last:
+			last = ins
+			OS.delay_msec(4)
+			a.take_input(ins)
+		s.step_players(1.0 / 60.0)
+		if door.open:
+			break
+	_check(door.open and not w.blockers.has(door.cell), "walking into it over the socket, the body stopped short at it opens it")
+	for i in 90:
+		at = body.step(at, 1.0 / 60.0, false)
+		var ins := _input(at, Vector3i(floori(at.x / WorldData.CELL), 2, floori(at.z / WorldData.CELL)), ["", ""], false, Vector2i(0, -1))
+		ins[6] = true
+		ins[10] = body.bumped
+		OS.delay_msec(17)
+		a.take_input(ins)
+		s.step_players(1.0 / 60.0)
+	_check(at.z / WorldData.CELL < 15.0 and a.position.distance_to(at) < 0.1 * WorldData.CELL,
+		"and the body walks on through, the server taking each step: %s, %s" % [at / WorldData.CELL, a.position / WorldData.CELL])
 
 ## What the parts of _test_requests() share, set as they run.
 var p: Array
