@@ -16,7 +16,7 @@ const HEAT_RADIUS := 3.0
 const SHADOW_FIRE_REACH := 10.0
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
 ## bushes (see PixelView.LAYER_SUN_CASTER).
-const FIRE_CASTERS := 0xFFFFF & ~PixelView.LAYER_SUN_CASTER
+const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
 ## What it falls from on "mixed" (player_only): the player and the trees drawn in 3D, whose trunks and low
 ## boughs FireShadows' flat wedges drew too thin and whose crowns it drew not at all.
 const MIXED_CASTERS := PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER
@@ -508,7 +508,7 @@ func pick_shadow_fires(view: Vector2) -> void:
 		if rec.light.shadow_enabled != (rec == best):
 			PixelView.real_shadow(rec.light, rec == best)
 	if best != null:
-		var mask: int = MIXED_CASTERS if player_only else (LAMP_CASTERS if lamp else FIRE_CASTERS)
+		var mask: int = (MIXED_CASTERS if player_only else (LAMP_CASTERS if lamp else FIRE_CASTERS)) | PixelView.plant_casters
 		if best.light.shadow_caster_mask != mask:
 			best.light.shadow_caster_mask = mask
 	fire_shadowing = best != null

@@ -300,9 +300,26 @@ void vertex() {
 		}
 		// The sun's or the moon's shadow («realistic» shadows, ChunkStreamer._caster_twin) is cast by the plant as
 		// tall as it is, not as drawn (stand_tall), as a sprite's is.
-		VERTEX = IN_SHADOW_PASS ? face_view(VERTEX, root) : stand_tall(face_view(VERTEX, root), root);
+		if (!IN_SHADOW_PASS) {
+			VERTEX = stand_tall(face_view(VERTEX, root), root);
+		} else if (PROJECTION_MATRIX[3][3] > 0.5) {
+			VERTEX = face_view(VERTEX, root);
+		} else {
+			// A fire's, a torch's or a lamp's real shadow: the card turned about its root to face the light (turned
+			// to the camera, seen side on from a fire beside it, it threw a thin line).
+			vec2 to = INV_VIEW_MATRIX[3].xz - shear(root).xz;
+			if (dot(to, to) > 1e-6) {
+				vec2 side = normalize(vec2(to.y, -to.x));
+				VERTEX.xz = root.xz + side * (VERTEX.x - root.x);
+			}
+		}
 	}
 	VERTEX = shear(VERTEX);
+	if (IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) {
+		// What stands higher than the light is laid at its height (as the trees' casters, OMNI_ROOF): seen edge-on
+		// from it, it throws no shadow up onto nothing.
+		VERTEX.y = min(VERTEX.y, INV_VIEW_MATRIX[3].y + 0.02);
+	}
 	if (IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] > 0.5) {
 		// Each point higher than CAST_LIFT over the root slides along the light down to it: the plant's shadow
 		// on the ground stays where the light lays it, and a meadow's tufts no longer shade each other but at
@@ -319,6 +336,14 @@ void vertex() {
 }
 
 void fragment() {
+	// A plant's shadow is cast by every other texel of its card, in a checker: the shadow map's soft edge
+	// (PCF) blends it into a lighter shade than a tree's (user 2026-12-07: «тени трав сделать слабее»).
+	if (IN_SHADOW_PASS) {
+		vec2 tx = floor(UV * vec2(8.0, 24.0));
+		if (mod(tx.x + tx.y, 2.0) > 0.5) {
+			discard;
+		}
+	}
 	// Glowing mushrooms, their spores and halo glow at night, and always deep down where
 	// no daylight comes (a mushroom cave).
 	float dark_glow = max(night_glow, 1.0 - sea_bright(root.y));

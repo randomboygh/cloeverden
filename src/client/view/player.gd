@@ -14,6 +14,9 @@ const XrayShader := preload("res://shaders/sprite_xray.gdshader")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const FishingLine := preload("res://src/client/view/fishing_line.gd")
+## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
+## plants' but with «realistic» shadows: PixelView.plant_casters, Sky._update_torch).
+const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
 const Boats := preload("res://src/client/view/boats.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 
@@ -269,7 +272,7 @@ func _ready() -> void:
 	torch.light_color = Color(1.0, 0.55, 0.25)
 	torch.light_energy = 0.0
 	# Shadows of everything around but the player holding it (see sky.gd for when).
-	torch.shadow_caster_mask = 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER)
+	torch.shadow_caster_mask = TORCH_CASTERS
 	torch.top_level = true
 	add_child(torch)
 	fishing_line = FishingLine.new()

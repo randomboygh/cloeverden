@@ -203,8 +203,9 @@ func _chunk_nodes(key: Vector2i) -> void:
 		volume_shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
 		volume_shade.set_meta("volume", true)
 		var parts: Array = [solid, water, tufts, crowns, shade, bushes, drifts, volumes, volume_shade]
-		for n in [tufts, crowns, bushes]:
-			_caster_twin(n)
+		_caster_twin(tufts, PixelView.LAYER_PLANT_CASTER)
+		_caster_twin(crowns, PixelView.LAYER_SUN_CASTER)
+		_caster_twin(bushes, PixelView.LAYER_SUN_CASTER)
 		for n in parts:
 			if n == drifts:
 				game.drifts_root.add_child(n)
@@ -217,16 +218,17 @@ func _chunk_nodes(key: Vector2i) -> void:
 			game.props.show_drops(key, false, true)
 
 
-## Gives plant part `n` a twin of the same instances that only casts the sun's shadow (shadows_all), shown
-## while «realistic» shadows are on. Its own layer (LAYER_SUN_CASTER) keeps it out of the fires' and the
-## torch's cube shadows: six more passes over every tuft round a fire (pitfalls.md).
-func _caster_twin(n: MultiMeshInstance3D) -> void:
+## Gives plant part `n` a twin of the same instances that only casts shadows (shadows_all), shown while
+## «realistic» shadows are on, on layer `layer`: the grass's (LAYER_PLANT_CASTER) casts from the fires, the torch
+## and the lamps with a real shadow too, the crowns' and bushes' (LAYER_SUN_CASTER) only from the sun and the
+## moon (from a fire below, a crown threw its shadow upward; grass.gdshader turns and caps a plant to the fire).
+func _caster_twin(n: MultiMeshInstance3D, layer: int) -> void:
 	var twin := MultiMeshInstance3D.new()
 	twin.name = "Caster"
 	twin.multimesh = n.multimesh
 	twin.material_override = n.material_override
 	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	twin.layers = PixelView.LAYER_SUN_CASTER
+	twin.layers = layer
 	twin.visible = shadows_all
 	n.add_child(twin)
 
@@ -236,6 +238,7 @@ func set_shadows_all(on: bool) -> void:
 	if on == shadows_all:
 		return
 	shadows_all = on
+	PixelView.plant_casters = PixelView.LAYER_PLANT_CASTER if on else 0
 	for key: Vector2i in chunk_nodes:
 		for n: Node in chunk_nodes[key]:
 			var twin := n.get_node_or_null(^"Caster") as GeometryInstance3D
