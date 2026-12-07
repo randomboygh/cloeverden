@@ -69,8 +69,11 @@ static func _part(p: Array) -> Button:
 
 ## Lights button `b` amber (a chosen tab, a button waiting for its second tap) or not.
 static func light(b: Button, on: bool, danger := false) -> void:
+	b.set_meta("lit", on)
+	b.set_meta("danger", danger)
+	var pad: int = b.get_meta("pad", PAD)
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(state, _box(state, on, danger))
+		b.add_theme_stylebox_override(state, _box(state, on, danger, pad))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(c, UiStyle.DARK_INK if on else UiStyle.INK)
 
@@ -98,16 +101,30 @@ static func small_button(text: String, action: Callable) -> Button:
 	return b
 
 
+## The room left and right of a small button's text, in UI pixels.
+const PAD := 6
+
+
+## Sets the room left and right of the text of small button `b` (PAD by default): a row
+## of tabs short of room takes a little less, so its window keeps its width.
+static func set_pad(b: Button, pad: int) -> void:
+	if b.get_meta("pad", PAD) == pad:
+		return
+	b.set_meta("pad", pad)
+	b.add_theme_stylebox_override("disabled", _box("disabled", false, false, pad))
+	light(b, b.get_meta("lit", false), b.get_meta("danger", false))
+
+
 ## The frames of the small buttons, made once (a frame is drawn pixel by pixel).
 static var _boxes := {}
 
 
-static func _box(state: String, on: bool, danger := false) -> StyleBox:
-	var key := "%s:%s:%s" % [state, on, danger]
+static func _box(state: String, on: bool, danger := false, pad := PAD) -> StyleBox:
+	var key := "%s:%s:%s:%s" % [state, on, danger, pad]
 	if not _boxes.has(key):
 		var box := UiStyle.button(state, on and not danger, danger)
-		box.content_margin_left = 6
-		box.content_margin_right = 6
+		box.content_margin_left = pad
+		box.content_margin_right = pad
 		box.content_margin_top = 4
 		box.content_margin_bottom = 6
 		_boxes[key] = box

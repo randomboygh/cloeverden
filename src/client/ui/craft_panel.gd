@@ -136,6 +136,8 @@ var _progress: ProgressBar
 ## fuel from the bag; a bar along its bottom shows how full the fire is (Placed.fuel_share),
 ## its tooltip how long it burns on.
 var _feed: Button
+## «Потушить / разжечь» and «Подкинуть топлива» joined as one double button.
+var _fire_pair: HBoxContainer
 var _fuel_bar: Control
 ## The station the tab was opened at (a record of Props.placed), or {}.
 var _station := {}
@@ -203,9 +205,18 @@ func _ready() -> void:
 	game.placed.fuel_changed.connect(_on_fire)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
 		game.net.request(Protocol.PROP_DESTROY, [_station.cell]).then(_station_gone))
+	# «Потушить / разжечь» and «Подкинуть топлива» are one joined double button, so the
+	# head stays as narrow as the window under it (the window never changes width).
+	_fire_pair = HBoxContainer.new()
+	_fire_pair.add_theme_constant_override("separation", -2)
 	for b in [_take_up, _fire, _feed, _destroy]:
 		b.custom_minimum_size = Vector2(30, 30)
-		station_buttons.add_child(b)
+		if b == _fire or b == _feed:
+			_fire_pair.add_child(b)
+			if b == _fire:
+				station_buttons.add_child(_fire_pair)
+		else:
+			station_buttons.add_child(b)
 
 	_split = BoxContainer.new()
 	_split.vertical = true
@@ -788,6 +799,7 @@ func _show_head() -> void:
 	_take_up.visible = not fire or hearth and not _station.lit
 	_take_up.tooltip_text = Lang.f("[take_into_the_bag_n2]", [Lang.t(Items.title(_station.item))])
 	_fire.visible = fire
+	_fire_pair.visible = fire
 	_destroy.visible = fire and not _station.lit and not hearth
 	var burns: bool = fire and Items.get_item(_station.item).fuel_max > 0.0
 	_feed.visible = burns
