@@ -1168,6 +1168,8 @@ const SHOTS := {
 	"visions-later": {"time": 0.42, "season": 1, "touch": true, "visions": true, "frames": 50},
 	# Asleep at night by the spawn's campfire.
 	"asleep": {"time": 0.92, "season": 1, "touch": true, "asleep": true},
+	# The same by day: how the dream looks in bright light.
+	"asleep-day": {"time": 0.42, "season": 1, "touch": true, "asleep": true},
 	# A grass mat and a fur bedroll set down; the mat tapped: lying in it asleep, «zzZ» over the head.
 	"bed": {"time": 0.42, "season": 1, "touch": true, "bed": ["tools:grass_mat", "tools:fur_bedroll"]},
 	# Thirsty, a full waterskin chosen in the bag (its water).
