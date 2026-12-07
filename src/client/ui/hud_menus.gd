@@ -184,7 +184,7 @@ func _show_land() -> void:
 ## The player walked into a claim (or out of all): whose land it is.
 func _on_land_entered(claim: Dictionary, own: bool) -> void:
 	if claim.is_empty():
-		toast("[no_ones_land]")
+		return
 	elif own:
 		toast("[your_own_territory]")
 	else:
