@@ -2336,7 +2336,7 @@
 "[controls_size]": "Размер управления"
 "[minimap]": "Миникарта"
 "[scale]": "Масштаб"
-"[fire_shadows]": "Тени от огня"
+"[shadow_quality]": "Качество теней"
 "[flow_of_time]": "Ход времени"
 "[player_speed]": "Скорость игрока"
 "[skill_growth]": "Рост навыков"

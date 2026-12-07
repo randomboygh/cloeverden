@@ -29,9 +29,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   light it is brighter. Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,
   `shadow_caster_mask`). The shadow of a point light dual-paraboloid does not work in Compatibility; a cube
-  shadow with a pass costs ~+400 draw calls, so by default («mixed») a real shadow is given by the nearest
-  fire and only from the player and the trees drawn in 3D (`Effects.MIXED_CASTERS`; their trunks and low boughs,
-  ~+250 draw calls by a fire in a wood), the others are drawn on the ground (`fire_shadows.gd`). The drawn shadows
+  shadow with a pass costs ~+400 draw calls, so a real shadow is given only by the light nearest the view (by
+  default «real», since 2026-12-07; «mixed»: the nearest fire and only from the player and the trees drawn in 3D (`Effects.MIXED_CASTERS`; their trunks and low boughs,
+  ~+250 draw calls by a fire in a wood, the others drawn on the ground, `fire_shadows.gd`). With «realistic» shadows (the third step of «Shadow quality»)
+  (`shadows_all`) the grass, flowers and herbs cast from that light too (`PixelView.LAYER_PLANT_CASTER` joined to its
+  casters by `PixelView.plant_casters`): grass.gdshader turns each card to the light, lays it at most `OMNI_TALL` high
+  and under the light, every other texel in a checker. The drawn shadows
   are counted by the map of cells around each fire (`FireShadows._maps`): blocks and placed things
   (`WorldData.blockers`) hold the light for the thing's whole height (a door of two or three cells), windows
   (`Placed.lets_light`, an item with `window`) let it through; an open door is not solid and lets light
