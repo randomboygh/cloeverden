@@ -139,7 +139,14 @@ func take_input(args: Array) -> void:
 		is_moving = false
 		feet_cell = Vector3i(floori(at.x / CELL), BodyScript.level_at(at), floori(at.z / CELL))
 	elif check_moves and body.world != null:
+		# The server's own step of the body told (_take_claim) starts Body.bumped afresh; where
+		# the client's step stopped short is what walk_open and the hazards ask after it. A body
+		# held at a shut door sends that point once (Mirror sends INPUT only on a change), so
+		# lost here the door never opened (the user's report, 2026-12-07).
+		var told: Vector3 = body.bumped
 		_take_claim(claim, bool(args[8]))
+		if told.is_finite():
+			body.bumped = told
 		# The feet are where the body taken is, whatever the client says.
 		feet_cell = Vector3i(floori(at.x / CELL), BodyScript.level_at(at), floori(at.z / CELL))
 	else:
