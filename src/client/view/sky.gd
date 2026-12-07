@@ -441,6 +441,9 @@ func _update_torch(delta: float) -> void:
 	# light and marks its cube shadow dirty, redrawn then (the energy is free).
 	if player.torch.shadow_enabled != shadows:
 		PixelView.real_shadow(player.torch, shadows)
+	var casters: int = player.TORCH_CASTERS | PixelView.plant_casters
+	if player.torch.shadow_caster_mask != casters:
+		player.torch.shadow_caster_mask = casters
 	var energy := GLOW_ENERGY
 	var reach := PixelView.light_range(GLOW_RANGE)
 	if player.torch_lit:

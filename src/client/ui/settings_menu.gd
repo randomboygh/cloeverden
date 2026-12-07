@@ -114,7 +114,7 @@ const MAP_SIZES := ["[small_map]", "[normal_map]", "[large_map]"]
 ## stop at their ends instead of going round (the user's ask 2026-11-12); the rows of
 ## kinds (language, weather, the hour) go round.
 const SCALES := ["[volume]", "[nature]", "[interface]", "[how_often]", "[interface_size]", "[controls_size]",
-	"[minimap]", "[scale]", "[quality]", "[fire_shadows]", "[day_length]", "[season_length]", "[flow_of_time]", "[player_speed]",
+	"[minimap]", "[scale]", "[quality]", "[shadow_quality]", "[day_length]", "[season_length]", "[flow_of_time]", "[player_speed]",
 	"[skill_growth]", "[darkening_per_level]", "[line_height]", "[ahead_first_layers]", "[ahead_stretch]",
 	"[above_first_layers]", "[above_stretch]", "[density_of_the_first]", "[shadow_map]", "[building_decay_stage]"]
 
@@ -879,8 +879,6 @@ func _sound_rows() -> Array:
 ## The `graphics` tab: the quality preset, the screen, light and shadows, the effects, fog.
 func _graphics_rows() -> Array:
 	var s = game.settings
-	# From the lightest to draw to the heaviest; mixed (3) came after real (2).
-	var fire_order := [0, 1, 3, 2]
 	return [
 		# «Авто» first, then the presets from the best (Settings.QUALITIES goes the other
 		# way, «авто» past them); «своё» when the settings are a mix of the player's own.
@@ -898,9 +896,9 @@ func _graphics_rows() -> Array:
 		["[shadows]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.shadows),
 			func(i: int) -> void: s.set_value("shadows", i == 1)],
-		["[fire_shadows]", ["[off]", "[drawn]", "[mixed]", "[real]"],
-			func() -> int: return fire_order.find(s.values.fire_shadows),
-			func(i: int) -> void: s.set_value("fire_shadows", fire_order[i])],
+		["[shadow_quality]", ["[drawn]", "[real]", "[realistic]"],
+			func() -> int: return _fire_shadows_step(s),
+			func(i: int) -> void: _set_fire_shadows(s, i)],
 		["[shadow_on_things]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.shadow_on_things),
 			func(i: int) -> void: s.set_value("shadow_on_things", i == 1)],
@@ -947,6 +945,21 @@ func _graphics_rows() -> Array:
 			func() -> int: return s.values.retro_pixel,
 			func(i: int) -> void: s.set_value("retro_pixel", i)],
 	]
+
+
+## Row «Качество теней» (user 2026-12-07): 0 drawn on the ground (FireShadows); 1 the nearest light's real one;
+## 2 «realistic», that and every plant's own shadow, from the sun too (Settings `shadows_all`).
+func _set_fire_shadows(s, i: int) -> void:
+	s.values.shadows_all = i == 2
+	s.set_value("fire_shadows", 1 if i == 0 else 2)
+
+
+## The step of row «Качество теней» the settings are at (_set_fire_shadows): none (0, the presets' «низкое») reads as
+## drawn, «mixed» (3) of an older build as real.
+func _fire_shadows_step(s) -> int:
+	if s.values.shadows_all:
+		return 2
+	return 1 if s.values.fire_shadows >= 2 else 0
 
 
 ## Whether the game is of this device (not on a server): on a server its clock and

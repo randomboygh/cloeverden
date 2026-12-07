@@ -122,7 +122,7 @@ func wanted() -> Array:
 	var shadow: bool = game.sky.sun_shadows()
 	var mixes: Array = [[shadow, true, 0, false], [shadow, false, 0, false]]
 	if game.effects.shadows:
-		var casters: int = Effects.MIXED_CASTERS if game.effects.player_only else Effects.FIRE_CASTERS
+		var casters: int = (Effects.MIXED_CASTERS if game.effects.player_only else Effects.FIRE_CASTERS) | PixelView.plant_casters
 		var things: bool = PixelView.shadow_on_things
 		mixes.append([shadow, true, casters, things])
 		mixes.append([shadow, false, casters, things])
@@ -336,6 +336,10 @@ func _mix(m: Array) -> void:
 func _collect(node: Node, kinds: Dictionary) -> void:
 	for child in node.get_children():
 		if child == viewport:
+			continue
+		if child is GeometryInstance3D and child.name == &"Caster" and not child.visible:
+			# A plant's shadow twin while «realistic» shadows are off (ChunkStreamer._caster_twin): its
+			# shadow pass is built when they are turned on.
 			continue
 		if child is MeshInstance3D and child.mesh != null:
 			var mi: MeshInstance3D = child
