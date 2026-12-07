@@ -82,16 +82,8 @@ func _rule_bags(kind: String, args: Array) -> Variant:
 func _chests_beyond(where: Variant, from) -> Array:
 	if not where is Vector3i:
 		return []
-	var here: Vector3 = who.position
-	var r := (WorldActions.HAND_REACH + WorldActions.REACH_SLACK + 1.0) / WorldActions.CELL
-	var c := here / WorldActions.CELL
-	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
-	var hi := Vector2i(floori(c.x + r) + 1, floori(c.z + r) + 1)
-	var found := []
-	for e: Dictionary in session.placed.near(lo, hi):
-		if e.items == null or e.items == from or e.cell == where or _near(e.cell).is_empty() \
-				or not session.territory.may(who, e.cell, "chests"):
-			continue
-		found.append([session.placed.center(e).distance_squared_to(here), e])
-	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	return found.map(func(x: Array): return x[1].items)
+	var at: Dictionary = session.placed.at(where)
+	var skip = at.get("items") if not at.is_empty() else null
+	var near: Array = session.placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0),
+		WorldActions.HAND_REACH + WorldActions.REACH_SLACK, who)
+	return near.filter(func(c) -> bool: return c != from and c != skip)
