@@ -541,7 +541,6 @@ func campfire_model(lit := true) -> VoxelModel:
 ## How many lights have moths round them at once (the nearest the view), how many moths
 ## each, and how far from the view (screen-plane units) a light may be.
 const MOTH_SPOTS := 4
-const MOTH_AMOUNT := 8
 const MOTH_REACH := 16.0
 ## Seconds between two looks for the lights with moths and the air they fly in.
 const MOTH_LOOK := 0.5
@@ -552,51 +551,109 @@ const MOTH_DARK := 0.3
 ## How high over a fire's middle on the ground they circle, world units.
 const MOTH_OVER_FIRE := 0.7
 
-## A moth, its wings spread and folded, side by side (o: a pixel), and how many times its
-## wings beat over its life.
-const MOTH_WINGS := ["o.o.o.", ".o..o."]
-const MOTH_BEATS := 18.0
+## A moth's wings spread and folded (o: a pixel), and how often they beat a second (the
+## range of a moth's own pace).
+const MOTH_SPREAD := ["o.o", ".o."]
+const MOTH_FOLDED := [".o.", ".o."]
+const MOTH_BEAT_MIN := 12.0
+const MOTH_BEAT_MAX := 24.0
+## The flight: how far from the light a moth likes to keep (the range of its own), the speed
+## it never passes, the sideways pull round the light, and how long it flies straight
+## between two sudden turns (seconds).
+const MOTH_ORBIT := Vector2(0.45, 1.1)
+const MOTH_SPEED := 2.4
+const MOTH_SWIRL := 1.8
+const MOTH_TURN := Vector2(0.08, 0.5)
 
-## The emitters of the moths, one for each light with moths (MOTH_SPOTS).
-var moths: Array[CPUParticles3D] = []
+## The holders of the moths, one for each light with moths (MOTH_SPOTS): a holder sits on its
+## light and shows 2 or 3 moths (`moths[i].visible`).
+var moths: Array[Node3D] = []
 ## What each of `moths` circles: a torch's flame it follows each frame, or null.
 var _moth_follow: Array = []
+## The moths of each holder: {"quad": MeshInstance3D, "mat": ShaderMaterial, "at": Vector3 (from
+## the light), "v": Vector3, "turn": float (left till the next turn), "wish": Vector3 (its
+## push), "orbit": float, "side": float (1 or -1, which way round), "beat": float (a wing
+## beat a second), "wing": float (the beat's clock), "spread": bool}.
+var _moth_flies: Array = []
 var _moth_look := 0.0
+static var _moth_wings: Array = []
 
 
-## The few moths circling one light: pale specks drawn in to it and swinging round it,
-## their wings flickering (the ramp's alpha steps).
-func _moth_emitter() -> CPUParticles3D:
-	var m := _emitter(MOTH_AMOUNT, 2.6, Vector2(3.0 * PX, 2.0 * PX), 1.5)
-	m.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	m.emission_sphere_radius = 0.7
-	m.direction = Vector3.UP
-	m.spread = 180.0
-	m.initial_velocity_min = 0.4
-	m.initial_velocity_max = 0.8
-	# The tangential pull turns round this axis (the cross of the way out with gravity).
-	m.gravity = Vector3(0.0, -0.02, 0.0)
-	m.radial_accel_min = -1.6
-	m.radial_accel_max = -0.9
-	m.tangential_accel_min = 1.0
-	m.tangential_accel_max = 2.6
-	m.damping_min = 0.3
-	m.damping_max = 0.7
-	m.lifetime_randomness = 0.3
-	m.scale_amount_min = 1.0
-	m.scale_amount_max = 1.0
-	var pale := Color(0.95, 0.93, 0.86, 1.0)
-	m.color_ramp = _ramp([Color(pale, 0.0), pale, pale, pale, Color(pale, 0.0)])
-	var mat := (m.mesh as QuadMesh).material as ShaderMaterial
-	# Under a roof too: a lantern on a porch.
-	mat.set_shader_parameter("sky_only", 0.0)
-	# The wings beat (MOTH_WINGS), each moth from a beat of its own.
-	mat.set_shader_parameter("shape", _pixels(MOTH_WINGS))
-	mat.set_shader_parameter("frames", 2)
-	mat.set_shader_parameter("flips", MOTH_BEATS)
-	m.anim_offset_max = 1.0
-	_fogged(m, FLAME_FOG)
-	return m
+## A holder with a few moths: pale specks that flit round the light on no fixed track, drawn
+## in to it and flung off again, their wings flickering.
+func _moth_holder(count: int) -> Node3D:
+	if _moth_wings.is_empty():
+		var pale := Color(0.95, 0.93, 0.86, 1.0)
+		_moth_wings = [_pixels(MOTH_SPREAD, pale), _pixels(MOTH_FOLDED, pale)]
+	var holder := Node3D.new()
+	holder.visible = false
+	add_child(holder)
+	var flies: Array = []
+	for i in count:
+		var quad := QuadMesh.new()
+		quad.size = Vector2(3.0 * PX, 2.0 * PX)
+		var mat := ShaderMaterial.new()
+		mat.shader = ParticleShader
+		mat.set_shader_parameter("brightness", 1.5)
+		# Under a roof too: a lantern on a porch.
+		mat.set_shader_parameter("sky_only", 0.0)
+		mat.set_shader_parameter("fogged", FLAME_FOG)
+		mat.set_shader_parameter("shape", _moth_wings[0])
+		quad.material = mat
+		var node := MeshInstance3D.new()
+		node.mesh = quad
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.extra_cull_margin = 32.0
+		holder.add_child(node)
+		var a := randf() * TAU
+		var orbit := randf_range(MOTH_ORBIT.x, MOTH_ORBIT.y)
+		flies.append({"quad": node, "mat": mat, "at": Vector3(cos(a), randf_range(-0.2, 0.5), sin(a)) * orbit,
+			"v": Vector3.ZERO, "turn": randf() * MOTH_TURN.y, "wish": Vector3.ZERO, "orbit": orbit,
+			"side": 1.0 if randf() < 0.5 else -1.0, "beat": randf_range(MOTH_BEAT_MIN, MOTH_BEAT_MAX),
+			"wing": randf(), "spread": true})
+	_moth_flies.append(flies)
+	return holder
+
+
+## Moves the moths of one holder by `delta`: each flies on a push that changes at random
+## moments (a sudden turn, now a dart at the light), pulled to its own distance from the light
+## and round it, and a bit up and down; it never holds a straight line for long.
+func _fly_moths(flies: Array, delta: float) -> void:
+	for f: Dictionary in flies:
+		var at: Vector3 = f.at
+		var v: Vector3 = f.v
+		f.turn = float(f.turn) - delta
+		if f.turn <= 0.0:
+			f.turn = randf_range(MOTH_TURN.x, MOTH_TURN.y)
+			var dart := randf() < 0.2
+			var way := Vector3(randf_range(-1.0, 1.0), randf_range(-0.6, 0.6), randf_range(-1.0, 1.0)).normalized()
+			if dart:
+				# At the light, or hard off it.
+				way = (-at.normalized() if randf() < 0.6 else at.normalized()) + way * 0.4
+			f.wish = way * (randf_range(6.0, 12.0) if dart else randf_range(2.0, 6.0))
+			if randf() < 0.25:
+				f.side = -float(f.side)
+				f.orbit = randf_range(MOTH_ORBIT.x, MOTH_ORBIT.y)
+		var flat := Vector3(at.x, 0.0, at.z)
+		var dist := flat.length()
+		var out := flat / maxf(dist, 0.001)
+		var acc: Vector3 = f.wish
+		acc -= out * (dist - float(f.orbit)) * 5.0
+		acc += Vector3(-out.z, 0.0, out.x) * MOTH_SWIRL * float(f.side)
+		acc.y -= (at.y - 0.2) * 4.0
+		v += acc * delta
+		v *= exp(-1.4 * delta)
+		if v.length() > MOTH_SPEED:
+			v = v.normalized() * MOTH_SPEED
+		at += v * delta
+		f.at = at
+		f.v = v
+		# The wings beat at the moth's own pace, faster after a dart.
+		f.wing = float(f.wing) + delta * float(f.beat) * (1.0 + v.length() * 0.3)
+		var spread := fmod(float(f.wing), 1.0) < 0.5
+		if spread != bool(f.spread):
+			f.spread = spread
+			(f.mat as ShaderMaterial).set_shader_parameter("shape", _moth_wings[0 if spread else 1])
 
 
 ## Moths circle the MOTH_SPOTS lights nearest the screen-plane point `view` (burning fires
@@ -605,12 +662,19 @@ func _moth_emitter() -> CPUParticles3D:
 func step_moths(delta: float, view: Vector2, sky, clock, on: bool) -> void:
 	if moths.is_empty():
 		for i in MOTH_SPOTS:
-			moths.append(_moth_emitter())
+			# Two moths round a light, three round every other one.
+			moths.append(_moth_holder(3 if i % 2 == 0 else 2))
 			_moth_follow.append(null)
 	for i in moths.size():
+		var m := moths[i]
+		if not m.visible:
+			continue
 		var flame = _moth_follow[i]
-		if flame != null and is_instance_valid(flame) and moths[i].emitting:
-			moths[i].position = (flame as Node3D).position
+		if flame != null and is_instance_valid(flame):
+			m.position = (flame as Node3D).position
+		_fly_moths(_moth_flies[i], delta)
+		for f: Dictionary in _moth_flies[i]:
+			(f.quad as Node3D).position = f.at
 	_moth_look -= delta
 	if _moth_look > 0.0:
 		return
@@ -628,8 +692,8 @@ func step_moths(delta: float, view: Vector2, sky, clock, on: bool) -> void:
 			_moth_follow[i] = spot[1]
 		else:
 			_moth_follow[i] = null
-		if m.emitting != burns:
-			m.emitting = burns
+		if m.visible != burns:
+			m.visible = burns
 
 
 ## The lights moths may circle, nearest the screen-plane point `view` first, at most
@@ -661,12 +725,12 @@ func _moth_spots(view: Vector2) -> Array:
 
 ## A picture of pixels from `rows` of letters (o: a white pixel, else clear), for a
 ## particle's `shape`.
-static func _pixels(rows: Array) -> ImageTexture:
+static func _pixels(rows: Array, color := Color(1, 1, 1, 1)) -> ImageTexture:
 	var img := Image.create_empty((rows[0] as String).length(), rows.size(), false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for y in rows.size():
 		var row: String = rows[y]
 		for x in row.length():
 			if row[x] == "o":
-				img.set_pixel(x, y, Color(1, 1, 1, 1))
+				img.set_pixel(x, y, color)
 	return ImageTexture.create_from_image(img)

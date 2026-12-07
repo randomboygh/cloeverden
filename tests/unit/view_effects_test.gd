@@ -300,7 +300,7 @@ func _test_moths() -> void:
 	var on := func() -> int:
 		e._moth_look = 0.0
 		e.step_moths(0.1, view, sky, clock, true)
-		return e.moths.filter(func(m: CPUParticles3D) -> bool: return m.emitting).size()
+		return e.moths.filter(func(m: Node3D) -> bool: return m.visible).size()
 	_check(on.call() == 1 and e.moths[0].position == lamp.at, "moths round the one lamp near on a summer night")
 	sky.daylight = 0.8
 	_check(on.call() == 0, "none by day")
@@ -314,7 +314,7 @@ func _test_moths() -> void:
 	for i in Effects.MOTH_SPOTS + 2:
 		e.add_lamp(lamp.at + Vector3(0.3 * (i + 1), 0.0, 0.0), 4.0)
 	_check(on.call() == Effects.MOTH_SPOTS, "at most MOTH_SPOTS lights have moths")
-	_check(not e.moths.any(func(m: CPUParticles3D) -> bool: return m.position == far.at), "and never the far one")
+	_check(not e.moths.any(func(m: Node3D) -> bool: return m.position == far.at), "and never the far one")
 	e.free()
 
 
