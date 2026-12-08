@@ -726,6 +726,39 @@ const ICONS := {
 		".mmmmmmm.",
 		"..mmmmm..",
 	],
+	# A low tub of staves, two of them standing up as handles, hoops round it.
+	"brine_tub": [
+		"m.........m",
+		"mmmmmmmmmmm",
+		"...........",
+		".mm.mmm.mm.",
+		".mm.mmm.mm.",
+		".mm.mmm.mm.",
+		"...........",
+		"..mmmmmmm..",
+	],
+	# An iron box with a dial on its door, on two feet.
+	"iron_safe": [
+		"mmmmmmmmm",
+		"m.......m",
+		"m.mmmmm.m",
+		"m.m...m.m",
+		"m.m.m.m.m",
+		"m.m...m.m",
+		"m.mmmmm.m",
+		"m.......m",
+		"mmmmmmmmm",
+		".m.....m.",
+	],
+	# A cage of branches: a frame with bars.
+	"trap": [
+		"mmmmmmmmmm",
+		"m..m..m..m",
+		"m..m..m..m",
+		"m..m..m..m",
+		"m..m..m..m",
+		"mmmmmmmmmm",
+	],
 	"to_chest": [
 		"....ww....",
 		"....ww....",

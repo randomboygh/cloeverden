@@ -622,6 +622,10 @@ const SHOTS := {
 	"build-openings-bag": {"time": 0.4, "season": 1, "openings": "storage", "bag": true},
 	"build-openings-bag-barrel": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 2},
 	"build-openings-bag-cupboard": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 3},
+	# The brine tub, the iron safe and the live trap: each strip with its own picture.
+	"build-openings-bag-tub": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 4},
+	"build-openings-bag-safe": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 5},
+	"build-openings-bag-trap": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 6},
 	# A tap on the barrel with the bag open: the list glides down to its strip.
 	"build-openings-bag-tap": {"time": 0.4, "season": 1, "openings": "storage", "bag": true, "storage_at": 2, "storage_tap": true},
 	# A shut brick room, a door and two windows in its east wall (places.lit_room): the
