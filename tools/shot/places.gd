@@ -212,6 +212,31 @@ func find_grove(w, p: Vector3, id: String) -> Vector3:
 	return best_at
 
 
+## A spot a few cells south of the middle of the thickest stand of tree species `id` (trees.yaml) among the
+## trees loaded round `p`, so its crowns fill the view as they grew; `p` when none is near.
+func find_trees(w, p: Vector3, id: String) -> Vector3:
+	var kind: int = Trees.index(id)
+	var mine: Array[Vector2i] = []
+	for col: Vector2i in w.trees:
+		if w.trees[col] == kind:
+			mine.append(col)
+	var best := 0
+	var best_at := p
+	for a: Vector2i in mine:
+		var near := 0
+		var mid := Vector2.ZERO
+		for b: Vector2i in mine:
+			if absi(a.x - b.x) <= 12 and absi(a.y - b.y) <= 12:
+				near += 1
+				mid += Vector2(b)
+		if near > best:
+			best = near
+			# South of the stand's middle, which shows its crowns over the player.
+			var at := Vector2i(roundi(mid.x / near), roundi(mid.y / near) + 4)
+			best_at = Vector3(at.x + 0.5, w.surface_y(at.x, at.y), at.y + 0.5) * CELL
+	return best_at
+
+
 ## A spot two cells south of the patch round `p` where plant `id` grows most thickly in
 ## the open (counted on a coarse grid of the loaded ground), so a field of it fills the view; `p`
 ## when it grows nowhere near.

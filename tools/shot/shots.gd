@@ -2309,6 +2309,19 @@ const SHOTS := {
 	"ground-promo-manor": {"time": 0.8, "season": 1, "moon": 0.5, "weather": "clear", "at": [62, -73], "hud": false, "settings": {"pixel_scale": 4}},
 	"ground-promo-manor-inside": {"time": 0.9, "season": 1, "moon": 0.5, "weather": "clear", "at": [64, -83], "y": 24, "hud": false, "settings": {"pixel_scale": 4}},
 	"ground-promo-manor-day": {"time": 0.42, "season": 1, "weather": "clear", "at": [62, -73], "hud": false, "settings": {"pixel_scale": 4}},
+	# The teaser's clips (tools/promo/): `--fixed-fps 30`, so each frame is 1/30 s of game time
+	# however slowly it renders; the camera turns smoothly (`spin`). The GitHub page's loops: still, `--fixed-fps 15`.
+	"promo-blossom-cherry": {"time": 0.42, "season": 0, "season_part": 0.5, "weather": "clear", "gust": 1.0, "wind": PI / 4, "tree_of": "plants:cherry", "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-clip-surf": {"time": 0.36, "season": 1, "weather": "clear", "place": "beach", "gust": 0.9, "wind": PI / 4, "frames_every": 110, "spin_step": 0.15, "frames_ms": 0, "spin": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-clip-fog": {"time": 0.33, "season": 2, "weather": "dense_fog", "forest": true, "frames_every": 80, "spin_step": -0.15, "frames_ms": 0, "spin": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-clip-blossom": {"time": 0.42, "season": 0, "season_part": 0.5, "weather": "clear", "gust": 1.0, "wind": PI / 4, "tree_of": "plants:cherry", "frames_every": 110, "spin_step": 0.15, "frames_ms": 0, "spin": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-clip-snow": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "snow", "forest": true, "frames_every": 80, "spin_step": -0.15, "frames_ms": 0, "spin": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-clip-boat": {"time": 0.72, "season": 1, "weather": "clear", "place": "lake", "water": 2, "ride": "tools:boat", "hands": {"tool": "tools:fishing_rod", "facing": "s", "stay": true}, "cast": "wait", "frames_every": 95, "spin_step": 0.12, "frames_ms": 0, "spin": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"ground-promo-clip-manor": {"time": 0.8, "season": 1, "moon": 0.5, "weather": "clear", "at": [62, -73], "frames_every": 80, "spin_step": 0.15, "frames_ms": 0, "spin": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-gif-surf": {"time": 0.36, "season": 1, "weather": "clear", "place": "beach", "gust": 0.9, "wind": PI / 4, "frames_every": 60, "frames_ms": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-gif-blossom": {"time": 0.42, "season": 0, "season_part": 0.5, "weather": "clear", "gust": 1.0, "wind": PI / 4, "tree_of": "plants:cherry", "frames_every": 60, "frames_ms": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-gif-snow": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "snow", "forest": true, "frames_every": 60, "frames_ms": 0, "hud": false, "settings": {"pixel_scale": 4}},
+	"promo-gif-glow": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "find": "plants:glow_mushrooms", "frames_every": 60, "frames_ms": 0, "hud": false, "settings": {"pixel_scale": 4}},
 	"promo-winter-close": {"time": 0.74, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow", "hud": false, "settings": {"pixel_scale": 4}},
 }
 
