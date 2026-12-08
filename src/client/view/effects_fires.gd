@@ -6,6 +6,7 @@ extends "res://src/client/view/effects_weather.gd"
 
 const Body := preload("res://src/shared/game/body.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 
 ## World units around a fire where snow melts and the ground stays dry.
 const HEAT_RADIUS := 3.0
@@ -44,6 +45,8 @@ const DAY_LAMP := 0.15
 const LAMP_FLAME_REACH := 24.0
 const TORCH_OFF_NEAR := 3.0
 const TORCH_OFF_FAR := 5.5
+## World units over the feet a torch is held, where torch_off looks for a wall toward a fire.
+const TORCH_OFF_HAND := 0.8
 
 ## The performance statistics (PerfPanel), told when a fire's shadow moves to another.
 var perf
@@ -485,14 +488,30 @@ func hold_flames(at: Array, lit: bool, behind: Array = []) -> void:
 ## How much the torch gives way to the fires around world point `p`: 1 within
 ## TORCH_OFF_NEAR world units of a burning fire, 0 beyond TORCH_OFF_FAR. A light with
 ## shadows is added to the picture in a pass of its own, in screen colours rather than in
-## light, so where the torch and a fire overlap they would glare twice as bright.
+## light, so where the torch and a fire overlap they would glare twice as bright. A fire
+## behind a wall lights nothing on this side of it (FireShadows' maps), so the torch burns
+## whole there (`walled`).
 func torch_off(p: Vector3) -> float:
 	var off := 0.0
 	for f in fires:
 		var d := Vector2(p.x - f.at.x, p.z - f.at.z).length()
-		if absf(p.y - f.at.y) < 3.0:
+		if absf(p.y - f.at.y) < 3.0 and d < TORCH_OFF_FAR and not walled(p + Vector3(0.0, TORCH_OFF_HAND, 0.0), f.at + Vector3(0.0, f.lift, 0.0)):
 			off = maxf(off, clampf((TORCH_OFF_FAR - d) / (TORCH_OFF_FAR - TORCH_OFF_NEAR), 0.0, 1.0))
 	return off
+
+
+## True when a solid cell stands on the way from world point `p` to a flame at `flame`, as
+## the shaders find a light kept out (light_blocked in common.gdshaderinc), the last half
+## cell before the flame left out.
+func walled(p: Vector3, flame: Vector3) -> bool:
+	if world == null:
+		return false
+	var from := p / CELL
+	var way := flame / CELL - from
+	var length := way.length()
+	if length < 1.0:
+		return false
+	return not VoxelRaycast.cast(world, from, way / length, length - 0.5, 1 << 20).is_empty()
 
 
 ## Lets the fire nearest to the screen-plane point `view`, if within SHADOW_FIRE_REACH,

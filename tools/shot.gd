@@ -239,7 +239,7 @@ func _clear_after(shot: Dictionary) -> void:
 		places.out_fire.lit = true
 		main.session.placed.lit_changed.emit(places.out_fire)
 		places.out_fire = {}
-	if shot.get("fire_blocks", false) or shot.get("copper_moss", false):
+	if shot.get("fire_blocks", false) or shot.get("fire_room", false) or shot.get("copper_moss", false):
 		places.unwall_cells(main.world)
 	if shot.get("wall", false) or shot.get("trench", false):
 		places.unwall(main.world, Vector3i((main.player.position / CELL).floor()))

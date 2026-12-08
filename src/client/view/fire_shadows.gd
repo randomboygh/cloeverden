@@ -5,9 +5,11 @@ extends MultiMeshInstance3D
 ##   tree trunk in a light, pointing away from it (the trunks' but from a fire with a
 ##   real shadow, which throws them itself: Effects.MIXED_CASTERS);
 ## - the shadows of the blocks and of the things placed (chests, stations): each light
-##   keeps a map of the cells around it (see _maps), and the shaders of the world and
-##   the plants look along the way from each point they draw to the light for a block
-##   in it (light_hidden in common.gdshaderinc): no light gets there.
+##   keeps a map of the cells around it (see _maps), and the shaders of the world, the
+##   plants and the figures look along the way from each point they draw to the light for
+##   a block in it (light_hidden in common.gdshaderinc): no light gets there. The maps are
+##   made whatever the shadows setting ("real", "drawn" or none), so no fire, lamp or torch
+##   ever shines through a wall.
 ## The animals and the player standing in them are drawn darker too (`shade` in
 ## sprite.gdshader).
 ## A few draws a frame where a real shadow (Effects, the "real" fire shadows setting)
@@ -219,22 +221,23 @@ func _process(_delta: float) -> void:
 	var n := 0
 	var shades := {}
 	var shadows: bool = enabled and game.ready_to_play and game.effects.dark
-	# The lights are wanted for their shadows, and for the fog's glow round them (fog_glow
-	# in common.gdshaderinc) whenever there is a fog, by day too, dim as the fires are then.
+	# The lights and their maps are wanted whatever the shadows setting, by day too: the walls
+	# keep every light in or out (light_hidden in common.gdshaderinc), also where no shadow
+	# is drawn, and the fog glows round them (fog_glow).
 	var lights := []
-	if shadows or (game.ready_to_play and game.sky.ground_fog > 0.0):
+	if game.ready_to_play:
 		_ground_y = _player_ground()
 		lights = _lights()
+		_update_maps(lights)
+		_show_lights(lights)
 	if shadows:
 		var moon := clampf(game.sky.sky_light / 0.45, 0.0, 1.0)
 		var night := lerpf(NIGHT_LIGHT.x, NIGHT_LIGHT.y, moon)
 		_set_param("night", night)
-		_update_maps(lights)
 		n = _fire_trunks(lights)
 		_wedges = []
 		for l: Dictionary in lights:
 			n = _cast_all(l, n)
-		_show_lights(lights)
 		# The sprites move slowly: their shades are worked out every few frames.
 		_shade_wait -= 1
 		if _shade_wait <= 0:
@@ -244,7 +247,7 @@ func _process(_delta: float) -> void:
 	else:
 		_last_shades = {}
 		_trunks_for = ""
-	_show_spots(lights, shadows)
+	_show_spots(lights)
 	_shade(shades)
 	mm.visible_instance_count = n
 	# Nothing drawn at all while there are no shadows (by day, switched off).
@@ -340,11 +343,10 @@ func _show_lights(lights: Array) -> void:
 	_set_param("light_count", count)
 
 
-## Tells the shaders where the lights nearest to the player stand and how they glow in
-## the fog, and, with `maps` (their shadows are drawn), where the maps of those that have
-## one lie (light_spots in common.gdshaderinc, the first `fog_glows` of them); none when
-## `lights` is empty.
-func _show_spots(lights: Array, maps: bool) -> void:
+## Tells the shaders where the lights nearest to the player stand, how they glow in
+## the fog and where the maps of those that have one lie (light_spots in
+## common.gdshaderinc, the first `fog_glows` of them); none when `lights` is empty.
+func _show_spots(lights: Array) -> void:
 	var data := PackedFloat32Array()
 	data.resize(MAX_LIGHTS * 12)
 	var count := mini(lights.size(), MAX_LIGHTS)
@@ -361,7 +363,7 @@ func _show_spots(lights: Array, maps: bool) -> void:
 		data[j + 1] = glow.g
 		data[j + 2] = glow.b
 		var m: Dictionary = _maps.get(l.id, {})
-		if not maps or not m.has("data"):
+		if not m.has("data"):
 			continue
 		j = i * 4 + MAX_LIGHTS * 4
 		data[j] = m.origin.x

@@ -127,6 +127,8 @@ func _go_to_place(shot: Dictionary) -> void:
 						var spot: Vector3i = main.session.placed.spot_near(main.session.placed.center(e) + put[1])
 						if spot.y >= 0:
 							added_fires.append(main.session.placed.put(put[0], spot))
+				if shot.get("fire_room", false):
+					places.fire_room(main.world, e.cell)
 				if shot.get("fire_out", false):
 					places.out_fire = e
 					main.session.placed.put_out(e)
