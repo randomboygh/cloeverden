@@ -51,9 +51,19 @@ uniform int corner_shapes[63];
 // by main.gd: reading past the end draws garbage on some GPUs.
 uniform int material_bits[63];
 
-// The colour of the rock's section the layers fill in (see the end of fragment()): a warm dark brown,
-// in tone with the panels of the interface (the user's pick 2026-12-05).
-const vec3 SECTION = vec3(0.19, 0.14, 0.095);
+// The colour of the rock's section the layers fill in (see the end of fragment()): dark
+// stone by the player, fading to black away from them, so the lit halls stand out of the
+// dark as islands (the user's pick 2026-12-08; a warm brown before).
+const vec3 SECTION = vec3(0.115, 0.112, 0.108);
+// The stone's grain: blocks of SECTION_GRAIN texels, each a tone of SECTION_TONES.
+const float SECTION_GRAIN = 3.0;
+const vec3 SECTION_TONES = vec3(0.78, 1.0, 1.16);
+// Where the section starts to darken and where it is black, as shares of the way from
+// the middle of the screen (where the camera keeps the player) to its corners; in
+// SECTION_STEPS dithered steps.
+const float SECTION_NEAR = 0.2;
+const float SECTION_FAR = 0.9;
+const float SECTION_STEPS = 4.0;
 // How many texels in from its edges the section shows the material of the cell it
 // cuts, thinning out in a dither into SECTION (see section_rim).
 const float SECTION_RIM = 6.0;
@@ -151,6 +161,26 @@ float section_rim(vec3 p, vec3 n, vec2 texel) {
 		}
 	}
 	return best;
+}
+
+// How bright the rock's section is at texel `st` of the screen's plane, `frag` the pixel
+// of a screen `size`: 1 round the middle, down to 0 toward the corners (SECTION_NEAR,
+// SECTION_FAR), in dithered steps fixed to the world.
+float section_fade(vec2 st, vec2 frag, vec2 size) {
+	float d = length(frag - size * 0.5) / max(length(size * 0.5), 1.0);
+	float v = (1.0 - clamp((d - SECTION_NEAR) / (SECTION_FAR - SECTION_NEAR), 0.0, 1.0)) * SECTION_STEPS;
+	return (floor(v) + (bayer4(st) < fract(v) ? 1.0 : 0.0)) / SECTION_STEPS;
+}
+
+// The rock's section at texel `st`: stone in blocks of tones, a texel here and there a
+// tone off, darkened by `fade` (section_fade).
+vec3 section_stone(vec2 st, float fade) {
+	float block = hash12(floor(st / SECTION_GRAIN));
+	float speck = hash12(st + 17.0);
+	float k = floor(block * 3.0);
+	k = clamp(k + (speck < 0.08 ? -1.0 : (speck > 0.94 ? 1.0 : 0.0)), 0.0, 2.0);
+	float tone = k < 0.5 ? SECTION_TONES.x : (k < 1.5 ? SECTION_TONES.y : SECTION_TONES.z);
+	return SECTION * tone * fade;
 }
 
 // The cracks of a decayed block's face (building decay; `t` its texel, 8 by 8): one
@@ -772,15 +802,15 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(world_pos);
-	// The rock's section the layers fill in: one plain dark colour, whatever the rock,
-	// unlit; a little lighter than the background (Sky), so open space behind still shows.
-	// Along the edges where it ends the cut cell's own material shows, thinning out in a
-	// dither over SECTION_RIM texels.
+	// The rock's section the layers fill in: dark stone whatever the rock, unlit, fading
+	// to black away from the player (section_stone). Along the edges where it ends the
+	// cut cell's own material shows, thinning out in a dither over SECTION_RIM texels.
 	if (fill) {
 		vec2 st = floor(screen_plane(world_pos) * TEXELS);
 		float share = 1.0 - (section_rim(world_pos, world_normal, st) + 0.5) / (SECTION_RIM + 0.5);
 		ALBEDO = vec3(0.0);
-		EMISSION = bayer4(st) < share ? col * SECTION_RIM_BRIGHT : SECTION;
+		float fade = section_fade(st, FRAGCOORD.xy, VIEWPORT_SIZE);
+		EMISSION = bayer4(st) < share ? col * SECTION_RIM_BRIGHT * fade : section_stone(st, fade);
 		clouds = 0.0;
 	}
 	COMPAT_COLORS
