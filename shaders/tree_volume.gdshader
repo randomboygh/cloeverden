@@ -1161,6 +1161,19 @@ float palm_tone(bool fan, float b, float de, float s, float v, float lfac, bool 
 	return min(t, pale ? 6.0 : 5.0);
 }
 
+// A bush's leaves under the sky's light (user 2026-12-08: bushes read as dark blots on the grass, black under clouds):
+// their steps under BUSH_FILL_TOP come up by BUSH_FILL, and by BUSH_FILL_OVERCAST more as clouds close the sky, whose
+// even light leaves a low bush hardly a shaded side; by quarter steps (steps_colour). A tree's (row under 128) as is.
+const float BUSH_FILL = 0.5;
+const float BUSH_FILL_OVERCAST = 1.0;
+const float BUSH_FILL_TOP = 4.0;
+float bush_fill(float row, float t) {
+	if (row < 127.5 || t >= BUSH_FILL_TOP) {
+		return t;
+	}
+	return min(t + round((BUSH_FILL + BUSH_FILL_OVERCAST * overcast()) * 4.0) / 4.0, BUSH_FILL_TOP);
+}
+
 // Ramp row k's leaves at step c (0..6, quarters between two steps mixed).
 vec3 steps_colour(float k, float c) {
 	float lo = floor(c);
@@ -1666,8 +1679,8 @@ void fragment() {
 			}
 			tone = clamp(tone - under_cap, 1.0, 6.0);
 			shade_tone = clamp(min(shade_tone, tone), 1.0, 6.0);
-			col = steps_colour(row, tone);
-			shade = steps_colour(row, shade_tone);
+			col = steps_colour(row, bush_fill(row, tone));
+			shade = steps_colour(row, bush_fill(row, shade_tone));
 			vec3 wet = vec3(1.0 - 0.25 * wetness);
 			if (berry) {
 				// Its berry (p3d_bush.berry_dots: shine, middle, shade) by the side of the bush its clump is on (its
@@ -1930,8 +1943,8 @@ void fragment() {
 			// Its own light on top of the rule's steps (p3d_bush.juniper: none under its floor, which its ramp keeps).
 			tone = clamp(clamp(min(t, dl < FRONDS_PALE ? 5.0 : 6.0), 0.0, 6.0) + own_l, 0.0, 6.0);
 			shade_tone = clamp(min(clamp(ts, 0.0, 6.0) + own_l, tone), 0.0, 6.0);
-			col = ramp(row, tone);
-			shade = ramp(row, shade_tone);
+			col = steps_colour(row, bush_fill(row, tone));
+			shade = steps_colour(row, bush_fill(row, shade_tone));
 			if (ball && !snowy && mod(floor(kind.y / BERRY_BIT), 2.0) > 0.5) {
 				// A juniper's berry (one a frond: p3d_bush.juniper's berry_dots), its top left pixel where its rachis
 				// is JUNIPER_BERRY along it by its own random, found on the screen by the drawing's next texels (dx, dy:
@@ -1977,8 +1990,8 @@ void fragment() {
 			st = bush && year == YEAR_EVERGREEN ? frond_band(d) : st;
 			// The willow's (bits 1): one flat step, its custom's (kind.w).
 			tone = mod(kind.y, 2.0) > 0.5 ? kind.w : clamp(st - 2.0 + own_l, 1.0, 2.0 + max(own_l, 1.0));
-			col = ramp(row, tone);
-			shade = ramp(row, min(tone, 1.0));
+			col = steps_colour(row, bush_fill(row, tone));
+			shade = steps_colour(row, bush_fill(row, min(tone, 1.0)));
 		} else {
 			// The spruce's core: its far side alone, behind every frond.
 			if (dot(normalize(nrm), toward_camera()) > 0.0) {
