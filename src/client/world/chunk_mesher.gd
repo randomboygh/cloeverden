@@ -499,7 +499,11 @@ static func _column(job: Job, x: int, z: int) -> bool:
 						edges |= DARK << EDGE_E
 					around = float(_side_tiles(c, cov, i, dy, f, s))
 				if cuts != 0:
-					_cut_side(solid, faces, d, base, cuts, white, Vector2(pack(tile, edges, flag), around), shapes)
+					# A half of the side inside a diagonal cliff is drawn as its wall (see _cut_side).
+					var inside := _filled_halves(c, sh, cov, i + side_offsets[d], d) if d != FACE_BOTTOM else 0
+					var wall := Vector2(pack(tile, 0 if cov[c[i - dy]] else DARK << EDGE_S, SLOPE | flag), no_tiles) \
+						if inside != 0 else Vector2.ZERO
+					_cut_side(solid, faces, d, base, cuts, white, Vector2(pack(tile, edges, flag), around), shapes, inside, wall)
 				else:
 					_add_cell_face(solid, d, base, color, Vector2(pack(tile, edges, flag), around))
 			if cuts != 0:
@@ -931,19 +935,51 @@ static func _top_pieces(buf: MeshBuffers, base: Vector3, m: int, cuts: int, edge
 ## Side `d` of a cell with cut corners: the half of a side by a cut corner is gone with
 ## the corner's triangle; the bottom in pieces.
 static func _cut_side(buf: MeshBuffers, faces: Array, d: int, base: Vector3, cuts: int, color: Color, packed: Vector2,
-		shapes := 0) -> void:
+		shapes := 0, inside := 0, wall := Vector2.ZERO) -> void:
 	if d == FACE_BOTTOM:
 		for q in 4:
 			_piece(buf, base, 0.0, q, quarter_kind(cuts, q), Vector3.DOWN, color, packed, shapes >> (2 * q) & 3)
 		return
 	var ks: Array = SIDE_CORNERS[d]
+	var along_z := d < 2
+	var size := Vector3(1.0, 1.0, 0.5) if along_z else Vector3(0.5, 1.0, 1.0)
 	# Halves of the side next to an uncut corner.
 	for j in 2:
-		if cuts & (1 << ks[j]) == 0:
-			var along_z := d < 2
-			var size := Vector3(1.0, 1.0, 0.5) if along_z else Vector3(0.5, 1.0, 1.0)
-			var offset := Vector3(0.0, 0.0, 0.5 * j) if along_z else Vector3(0.5 * j, 0.0, 0.0)
+		if cuts & (1 << ks[j]) != 0:
+			continue
+		var offset := Vector3(0.0, 0.0, 0.5 * j) if along_z else Vector3(0.5 * j, 0.0, 0.0)
+		var k: int = ks[1 - j]
+		if inside & (1 << j) != 0 and cuts & (1 << k) != 0:
+			# A step of a diagonal cliff: this half lies between the ground of the cell and
+			# the ground filling the corner of the open cell beside (`inside`, see
+			# _filled_halves), and ends where the wall of cut corner k meets the wall of
+			# that fill. Those walls stand EPS inside the ground, so the half's end stands
+			# out past them, a sliver 2 EPS wide; drawn as a side it showed as a line of
+			# pixels down the cliff that came and went as the camera turned. It is drawn
+			# as the wall (its normal and its tile, `wall`), so the sliver shows the wall's
+			# pixels; left out, the ground at the cliff's foot showed a hole there.
+			var o: Vector2i = CORNER_DIRS[k]
+			var face: Dictionary = faces[d]
+			_add(buf, {"corners": face.corners, "normal": Vector3(o.x, 0.0, o.y).normalized()}, d, base, size, offset,
+				color, wall)
+		else:
 			_add(buf, faces[d], d, base, size, offset, color, packed)
+
+
+## Halves of side `d` of a cell (bit j: the half next to its corner SIDE_CORNERS[d][j])
+## that the ground filling a corner of open padded cell `n` beside it covers (see
+## _fill_faces).
+static func _filled_halves(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, n: int, d: int) -> int:
+	if cov[c[n]] or sh[n] < 16:
+		return 0
+	var fills := sh[n] >> 4
+	var ks: Array = SIDE_CORNERS[d]
+	var out := 0
+	for j in 2:
+		var k: int = ks[j]
+		if fills & (1 << (k ^ 1 if d < 2 else 3 - k)):
+			out |= 1 << j
+	return out
 
 
 ## Diagonal walls of the cut corners of padded cell `i`, and water standing in them
