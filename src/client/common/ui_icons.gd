@@ -881,6 +881,35 @@ const ICONS := {
 		"y..y..y.",
 		"...y....",
 	],
+	# The inventory's tab «Команда»: a shield as large as the tabs' other pictures (the
+	# backpack, the flag), white rim, amber field split by a white band (user 2026-12-08).
+	# The inventory's tab «Земля»: a flag as large as the tabs' other pictures (user 2026-12-08).
+	"land": [
+		".ww........",
+		".waaaaaaa..",
+		".waaaaaaaa.",
+		".waaaaaaaaa",
+		".waaaaaaaa.",
+		".waaaaaaa..",
+		".w.........",
+		".w.........",
+		".w.........",
+		".w.........",
+		"www........",
+	],
+	"team": [
+		"wwwwwwwwwww",
+		"w.aaaaaaa.w",
+		"w.aaaaaaa.w",
+		"w.aaaaaaa.w",
+		"w.wwwwwww.w",
+		"w.aaaaaaa.w",
+		"w.aaaaaaa.w",
+		".w.aaaaa.w.",
+		"..w.aaa.w..",
+		"...w.a.w...",
+		"....www....",
+	],
 	"shield": [
 		"gggggggg",
 		"gwwwwwwg",

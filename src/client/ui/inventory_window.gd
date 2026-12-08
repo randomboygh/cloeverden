@@ -79,6 +79,10 @@ const SLOT_SMALL := 36
 const CRAFT_SIDE := 300
 ## The width of the wide button of the panel at the bottom (as three small ones joined).
 const USE_WIDTH := TabRow.WIDE
+## The head's tabs: key, name and picture (UiStyle.ICONS, shown when more than three tabs
+## show, _label_tabs).
+const TAB_NAMES := [["person", "[character]", "person"], ["bag", "[bag]", "backpack"], ["craft", "[craft]", "hammer"],
+	["land", "[land]", "land"], ["team", "[team_n3]", "team"]]
 ## What the wide button does: its picture and tooltip.
 const USES := {
 	"take": ["act_take", "[take_in_hand]"], "eat": ["act_eat", "[eat_one]"], "drink": ["act_eat", "[drink]"], "heal": ["act_heal", "[bandage_wounds]"],
@@ -194,6 +198,12 @@ var _chest_entry := {}
 var _chests_seen := ""
 ## A _place waits for the end of the frame.
 var _place_queued := false
+## The window's column, held at one width on every tab (see fit).
+var _box: VBoxContainer
+## The head (tabs, the chest's or station's buttons, the cross) and its row of tabs,
+## whose text takes less room when the head would be wider than the window (_fit_head).
+var _head: HBoxContainer
+var _tabs_row: HBoxContainer
 ## The chest (a record of Props.placed) the bag's list glides to once it is laid out
 ## (show_chest), {} for none.
 var _glide_chest := {}
@@ -218,6 +228,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
+	_box = box
 	var head := _build_head(box)
 	var tabs := VBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
@@ -240,10 +251,10 @@ func _build_head(box: VBoxContainer) -> HBoxContainer:
 	var head := HBoxContainer.new()
 	box.add_child(head)
 	# The tabs joined as one, a button tall, the one shown lit amber (TabRow.tabs).
-	var tabs_row := TabRow.tabs([["[character]", "", show_tab.bind("person")], ["[bag]", "", show_tab.bind("bag")],
-		["[craft]", "", show_tab.bind("craft")], ["[land]", "", show_tab.bind("land")],
-		["[team_n3]", "", show_tab.bind("team")]], 30)
+	var tabs_row := TabRow.tabs(TAB_NAMES.map(func(t: Array) -> Array: return [t[1], "", show_tab.bind(t[0])]), 30)
 	head.add_child(tabs_row)
+	_head = head
+	_tabs_row = tabs_row
 	_person_tab = tabs_row.get_child(0)
 	_bag_tab = tabs_row.get_child(1)
 	_craft_tab = tabs_row.get_child(2)
@@ -643,6 +654,7 @@ func show_tab(tab: String) -> void:
 	TabRow.light(_craft_tab, tab == "craft")
 	TabRow.light(_land_tab, tab == "land")
 	TabRow.light(_team_tab, tab == "team")
+	_label_tabs()
 	land_page.refresh()
 	team_page.refresh()
 	refresh()
@@ -656,13 +668,16 @@ func _show_land_tab() -> void:
 	if _land_tab.visible == on:
 		return
 	_land_tab.visible = on
+	_label_tabs()
 	if not on and _tab == "land":
 		show_tab("bag")
 
 
 ## The tab «Команда» shows only on a server (teams are a server's: ServerLink.welcome).
 func _show_team_tab() -> void:
-	_team_tab.visible = game.link.welcomed()
+	if _team_tab.visible != game.link.welcomed():
+		_team_tab.visible = game.link.welcomed()
+		_label_tabs()
 
 
 func open() -> void:
@@ -752,7 +767,7 @@ func toggle() -> void:
 
 ## Lays the window out for a screen `screen` UI pixels large: eight slots across with
 ## a column of tabs on each side, the slots smaller when the larger do not fit; the
-## window keeps that width on every tab but the craft tab of a wide screen.
+## window keeps one width on every tab (the craft tab's, wider on a wide screen).
 func fit(screen: Vector2) -> void:
 	var room := screen.x - 2 * EDGE - 2 * FRAME
 	slot = SLOT if room >= _width(SLOT) else SLOT_SMALL
@@ -777,6 +792,8 @@ func fit(screen: Vector2) -> void:
 	var whole := screen.x - 2 * EDGE - 2 * FRAME
 	var side := screen.x > screen.y and whole >= _width(slot) + 6 + CRAFT_SIDE
 	craft.custom_minimum_size.x = _width(slot) + (6 + CRAFT_SIDE if side else 0)
+	# The window is as wide on every tab: the column is held at the craft tab's width.
+	_box.custom_minimum_size.x = craft.custom_minimum_size.x
 	craft.set_side(side, CRAFT_SIDE if side else _width(slot))
 	# The rest of the craft tab (tabs, the station's line, the panels at the bottom or
 	# only the head beside them) takes about 250 or 90 UI pixels; _place takes more off
@@ -784,6 +801,37 @@ func fit(screen: Vector2) -> void:
 	craft.list_height = clampi(int(minf(screen.y - HOTBAR, Kit.window_tall(screen) + 2 * EDGE)) - (90 if side else 266), slot, 300)
 	craft.refresh()
 	_place()
+
+
+## The tabs' names, and pictures when more than three show («Земля», «Команда»): then the
+## tab shown has its picture and name, the others their pictures alone (as the tabs of
+## «Аналитика»), so the head is no wider than the window (the user's ask, 2026-12-08).
+func _label_tabs() -> void:
+	var icons := _tabs_row.get_children().filter(func(b: Button) -> bool: return b.visible).size() > 3
+	for i in TAB_NAMES.size():
+		var b: Button = _tabs_row.get_child(i)
+		var on: bool = TAB_NAMES[i][0] == _tab
+		b.text = TAB_NAMES[i][1] if on or not icons else ""
+		b.icon = UiStyle.centred(UiStyle.icon(TAB_NAMES[i][2])) if icons else null
+		b.expand_icon = false
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
+		b.tooltip_text = TAB_NAMES[i][1] if icons else ""
+		b.custom_minimum_size.x = 30 if icons else 0
+		TabRow.dark_icon(b, on)
+
+
+## The tabs' text closer to their frames while the head (all five tabs, a station's
+## buttons) would be wider than the column: the window keeps its width on every tab.
+func _fit_head() -> void:
+	var shown: Array = _tabs_row.get_children().filter(func(b: Button) -> bool: return b.visible)
+	if shown.is_empty():
+		return
+	var pad: int = shown[0].get_meta("pad", TabRow.PAD)
+	# The head's width with the tabs at their usual room, and what is over the column.
+	var over := _head.get_combined_minimum_size().x + 2 * (TabRow.PAD - pad) * shown.size() - _box.custom_minimum_size.x
+	var less := clampi(ceili(over / (2.0 * shown.size())), 0, TabRow.PAD - 2) if over > 0.0 else 0
+	for b: Button in _tabs_row.get_children():
+		TabRow.set_pad(b, TabRow.PAD - less)
 
 
 ## The width inside the window's frame with slots `side` across.
@@ -801,6 +849,7 @@ func _place() -> void:
 	# The most the window stands: the room above the hotbar, no more than every other
 	# window (Kit.window_tall).
 	var high := minf(room.y - 2 * EDGE, Kit.window_tall(screen))
+	_fit_head()
 	var full := _list.get_combined_minimum_size()
 	var row := slot + 4
 	# Up to ROWS whole rows; the rest scrolls (its bar a gap right of the slots).

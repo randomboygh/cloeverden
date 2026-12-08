@@ -47,7 +47,11 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   the panel at the bottom with the chosen slot or stack is shared by «Character» and «Bag»; a window too
   short draws the figure smaller, `PersonPanel.shrink`, and past that the tab scrolls). The window's tabs —
   «Character», «Bag» and «Craft», «Land» (only on marked land, `land_page.gd`) and «Team» (only on a server,
-  `team_page.gd`), see `docs/systems/territory.md`. All rows of tabs (window, settings, «Testing») are one
+  `team_page.gd`), see `docs/systems/territory.md`. More than three tabs shown are pictures (`InventoryWindow.TAB_NAMES`,
+  `_label_tabs`: the chosen one picture and name, the others pictures alone, as «Analytics»); the window stands as wide
+  on every tab (its column held at the craft tab's width, `fit`), a head still too wide brings the tabs' text closer
+  to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire «put out / light» and «add fuel» are one joined
+  double button (`CraftPanel._fire_pair`). All rows of tabs (window, settings, «Testing») are one
   joined group one window button tall (`TabRow.tabs`, the chosen one amber, `light`); new tabs are made the
   same way. The scrolled rows of a window keep off the edges and the bar by `UiStyle.BAR_GAP` (`UiStyle.inset`:
   settings, «Testing», «Land», «Team»). The kit's rule: with no scroll the room on the right is the same as
