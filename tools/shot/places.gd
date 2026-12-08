@@ -858,14 +858,19 @@ func openings(w, at: Vector3, by_storage := false) -> Vector3:
 				w.set_cell(x, spot.y + y, z, brick)
 	var p = main.session.placed
 	for g: Array in gaps:
-		p.put(g[0], Vector3i(x0 + g[1], spot.y + g[3], z), null, true, -1.0, null, 0, g[5])
+		p.put(g[0], Vector3i(x0 + g[1], spot.y + g[3], z), {"open": g[5]})
 	for x in range(x0 + 21, x0 + 31):
 		for y in 3:
 			w.set_cell(x, spot.y + y, z, brick)
-	p.put("tools:fireplace", Vector3i(x0 + 21, spot.y, z + 1), null, true, 2400.0)
+	p.put("tools:fireplace", Vector3i(x0 + 21, spot.y, z + 1), {"fuel": 2400.0})
 	p.put("tools:wide_cupboard", Vector3i(x0 + 24, spot.y, z + 1))
 	p.put("tools:barrel", Vector3i(x0 + 26, spot.y, z + 1))
 	p.put("tools:cupboard", Vector3i(x0 + 27, spot.y, z + 1))
+	if by_storage:
+		# The other storage, each with its own picture on its strip in the bag's list.
+		p.put("tools:brine_tub", Vector3i(x0 + 28, spot.y, z + 1))
+		p.put("tools:iron_safe", Vector3i(x0 + 29, spot.y, z + 1))
+		p.put("tools:trap", Vector3i(x0 + 30, spot.y, z + 1))
 	for c: Vector3i in w.bushes.keys():
 		if c.x >= x0 - 2 and c.x <= x0 + 32 and absi(c.z - z) <= 4:
 			w.remove_bush(c)
