@@ -2,8 +2,10 @@ extends MultiMeshInstance3D
 ## Drawn shadows from every fire on the screen and the torch, as dark as the fire's ring
 ## they lie in (fire_shadow.gdshader multiplies them into the ground):
 ## - a flat wedge on the ground behind the player, each animal, each campfire and each
-##   tree trunk in a light, pointing away from it (the trunks' but from a fire with a
-##   real shadow, which throws them itself: Effects.MIXED_CASTERS);
+##   tree trunk in a light, pointing away from it, for every light but the one with a real
+##   shadow, which throws them itself (on "real" and "realistic" the nearest fire, lamp or the
+##   torch: Effects.FIRE_CASTERS; on the old "mixed" the player's and the trunks' alone:
+##   Effects.MIXED_CASTERS);
 ## - the shadows of the blocks and of the things placed (chests, stations): each light
 ##   keeps a map of the cells around it (see _maps), and the shaders of the world, the
 ##   plants and the figures look along the way from each point they draw to the light for
@@ -82,7 +84,8 @@ const BELOW := 6
 const MAP_ROWS_TALL := MAP * (2 + LEVELS)
 
 var game
-## The fire shadows setting is on "drawn".
+## The shadows are on: drawn for every light without a real shadow of its own, whatever the
+## fire shadows setting ("drawn": all of them; "real", "realistic": all but the nearest one).
 var enabled := true
 ## Base of each trunk by its column (see WorldData.trees), found once: Vector2(height
 ## or -INF where none was found, the level looked from).
@@ -419,7 +422,7 @@ func _lights() -> Array:
 		out.append({"id": TORCH_ID, "at": _player_feet() + side,
 			"height": game.player.torch_height + p.y - _ground_y,
 			"range": torch.omni_range / PixelView.light_reach, "strength": clampf(torch.light_energy / 1.3, 0.0, 1.0),
-			"torch": true, "real": false, "glow": _glow(torch, 1.3, p)})
+			"torch": true, "real": torch.shadow_enabled, "glow": _glow(torch, 1.3, p)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return p.distance_squared_to(a.at) < p.distance_squared_to(b.at))
 	for i in out.size():
 		out[i].index = mini(i, MAX_LIGHTS)
@@ -438,9 +441,13 @@ func _glow(light: OmniLight3D, full: float, at: Vector3) -> Color:
 ## Adds the shadows that move, thrown by light `l`, from instance `n` on: the player's
 ## and the animals', and the trunks' from the torch; returns the next free instance.
 func _cast_all(l: Dictionary, n: int) -> int:
-	# A fire with a real shadow (the "mixed" setting, see Effects.player_only) throws
-	# the player's itself.
-	if not l.torch and not l.real:
+	if l.real:
+		# A light with a real shadow ("real", "realistic": the nearest fire, lamp or the torch)
+		# throws everything's itself (Effects.FIRE_CASTERS); on "mixed" (Effects.player_only)
+		# a fire throws the player's and the trees' alone.
+		if not game.effects.player_only:
+			return n
+	elif not l.torch:
 		n = _cast(l, _player_feet(), game.player.HEIGHT * CELL, PLAYER_WIDTH, n, game.player)
 	var at: Vector3 = l.at
 	var r2: float = l.range * l.range
