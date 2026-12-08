@@ -88,14 +88,16 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   (it has no face there) — instead of a hole into the background a slice of rock is drawn in a dark colour
   (`layer_fills` by `solid_map` — a bit map of 64×64 columns × 32 levels around the player,
   `src/client/world/solid_map.gd`, led by `ChunkStreamer.update_cut` while layers are on; the changed cells go
-  into the texture with one `flush` per frame; the colour is one warm dark brown, `SECTION` in `world.gdshader`, in tone with the interface's panels, a
-  little lighter than the background, with no colour of the material; at the edges where the slice ends — the
-  material of the cut cell, melting by dithering for `SECTION_RIM` texels, `section_rim`: a cell's edge is
+  into the texture with one `flush` per frame; the colour is dark stone, `SECTION` in `world.gdshader`, in blocks of three tones (`section_stone`,
+  `SECTION_GRAIN`, `SECTION_TONES`), with no colour of the material, fading to black toward the screen's corners in
+  dithered steps (`section_fade`, `SECTION_NEAR`..`SECTION_FAR`), so lit halls stand out of the dark (the user's pick
+  2026-12-08; a warm brown before); at the edges where the slice ends — the
+  material of the cut cell, as dark as the stone round it, melting by dithering for `SECTION_RIM` texels, `section_rim`: a cell's edge is
   counted the edge of the slice if the neighbouring cell is open, left by the layers or the gaze's ray from it
   goes out into the void, `layer_fills`). If the ray goes out into the void earlier, the face is removed and
   one sees what is behind it; an open cell the ray only grazes at a corner (shorter than `LAYER_GRAZE`, in a
   diagonal view the rays of a row of pixels run along the corners of a diagonal rock face) does not count,
-  or a line of single pixels showed the background there. The background under any slice is the dark colour of the slice of rock
+  or a line of single pixels showed the background there. The background under any slice is black, as the slice of rock far from the player
   (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
   `Controls.PICK_SHARE` (`CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
