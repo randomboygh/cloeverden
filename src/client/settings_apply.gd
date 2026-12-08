@@ -102,6 +102,7 @@ func apply() -> void:
 			fx.nature.dust_on = values.body_fx
 		game.effects.shadows = values.shadows and values.fire_shadows >= 2
 		game.effects.player_only = values.fire_shadows == 3
+		game.effects.real_all = values.shadows and values.shadows_all and values.fire_shadows == 2
 	if PixelView.shadow_on_things != values.shadow_on_things:
 		PixelView.shadow_on_things = values.shadow_on_things
 		# The lights casting a real shadow now light what the setting asks.

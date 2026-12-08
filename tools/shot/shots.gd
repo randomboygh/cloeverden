@@ -666,6 +666,10 @@ const SHOTS := {
 	"others-two-fires": {"fire_shadows": 2, "time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "put_fire": [-2.0, 0.0],
 		"put": [["core:campfire", [8.0, 0.0]], ["tools:lantern", [4.0, -5.0]]], "beasts": [["animals:boar", 10, 2, "warn"], ["animals:deer", 6, -2, "warn"]],
 		"hide": ["chunks: grass"]},
+	# The same on "realistic": every light throws its real shadow, the grass's too (the grass hidden here).
+	"others-two-fires-all": {"fire_shadows": 2, "shadows_all": true, "time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "put_fire": [-2.0, 0.0],
+		"put": [["core:campfire", [8.0, 0.0]], ["tools:lantern", [4.0, -5.0]]], "beasts": [["animals:boar", 10, 2, "warn"], ["animals:deer", 6, -2, "warn"]],
+		"hide": ["chunks: grass"]},
 	# The player pressed against the walls of the hut, east, west, north and south, and
 	# with the camera turned a quarter: the sprite stays out of the wall.
 	"walk-into-east": {"time": 0.42, "season": 1, "hut": true, "walk_into": [1, 0], "facing": "e"},

@@ -278,6 +278,14 @@ func _test_shadow_lights() -> void:
 		and fire.light.shadow_caster_mask == Effects.MIXED_CASTERS
 		and Effects.MIXED_CASTERS == PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER,
 		"on mixed the fire throws it, from the player and the trees")
+	# «Realistic» (user 2026-12-08): every light near throws its own, the candle on a table still none.
+	e.player_only = false
+	e.real_all = true
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(fire.light.shadow_enabled and lamp.light.shadow_enabled and not candle.light.shadow_enabled
+		and fire.light.shadow_caster_mask == Effects.FIRE_CASTERS and lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS,
+		"on realistic every light near throws a real shadow")
+	e.real_all = false
 	e.dark = false
 	e.pick_shadow_fires(Vector2.ZERO)
 	_check(not fire.light.shadow_enabled and not lamp.light.shadow_enabled and not e.fire_shadowing,

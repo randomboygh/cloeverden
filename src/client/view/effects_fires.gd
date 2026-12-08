@@ -15,6 +15,11 @@ const HEAT_RADIUS := 3.0
 ## into a shadow map whenever something there moves, and lights it again in a pass
 ## of its own; on the phone two of them took the frame from 60 to about 30 FPS.
 const SHADOW_FIRE_REACH := 10.0
+## On "realistic" (real_all): every light within this many world units of the view casts its own shadow,
+## the nearest MAX_REAL of them (each costs as much as the first: the frame from 60 to about 30 FPS on a phone
+## with two).
+const REAL_ALL_REACH := 24.0
+const MAX_REAL := 8
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
 ## bushes (see PixelView.LAYER_SUN_CASTER).
 const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
@@ -78,6 +83,8 @@ var shadows := true
 ## The fire shadows setting is on "mixed": the fire's real shadow falls from the player
 ## and the trees alone (MIXED_CASTERS), FireShadows draws the rest, and the torch casts none.
 var player_only := false
+## The shadows are "realistic": every light near casts a real shadow, the torch too (see pick_shadow_fires).
+var real_all := false
 ## True while a fire casts shadows, and the torch then casts none.
 var fire_shadowing := false
 ## What a fire or the torch with shadows burns at, as a share (see SHADOW_ENERGY).
@@ -517,17 +524,18 @@ func walled(p: Vector3, flame: Vector3) -> bool:
 ## Lets the fire nearest to the screen-plane point `view`, if within SHADOW_FIRE_REACH,
 ## cast shadows; on "real" (not player_only) a light set down that lights the world now
 ## (_light_lamps) is in the running too, its shadow falling from all but the lights set
-## down (LAMP_CASTERS).
+## down (LAMP_CASTERS). On "realistic" (real_all) every fire within REAL_ALL_REACH and every
+## light set down that lights the world casts its own, MAX_REAL of them at most, the nearest.
 func pick_shadow_fires(view: Vector2) -> void:
-	var best = null
-	var lamp := false
+	var real := {}
+	var lamp_lights := {}
 	if shadows and dark:
-		var best_d := SHADOW_FIRE_REACH * SHADOW_FIRE_REACH
+		var near: Array = []
+		var reach := (REAL_ALL_REACH if real_all else SHADOW_FIRE_REACH)
 		for f in fires:
 			var d := PixelView.screen_plane(f.unit).distance_squared_to(view)
-			if d < best_d:
-				best_d = d
-				best = f
+			if d < reach * reach:
+				near.append([d, f, false])
 		if not player_only:
 			for rec: Dictionary in _near_lamps(view):
 				# A candle lit on a table (Props._add_top_lamps) is drawn by the table's model, whose candle would
@@ -535,24 +543,31 @@ func pick_shadow_fires(view: Vector2) -> void:
 				if rec.placed.is_empty():
 					continue
 				var d := PixelView.screen_plane(rec.at).distance_squared_to(view)
-				if d < best_d:
-					best_d = d
-					best = rec
-					lamp = true
-	if best != null and not best.light.shadow_enabled and perf != null:
-		perf.mark("fire shadow")
+				if d < reach * reach:
+					near.append([d, rec, true])
+		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for k in mini(near.size(), MAX_REAL if real_all else 1):
+			real[near[k][1].light] = true
+			if near[k][2]:
+				lamp_lights[near[k][1].light] = true
 	# Written only on a change: each write marks the light's cube shadow dirty.
 	for f in fires:
-		if f.light.shadow_enabled != (f == best):
-			PixelView.real_shadow(f.light, f == best)
+		_set_real(f.light, real.has(f.light), false)
 	for rec: Dictionary in lamps:
-		if rec.light.shadow_enabled != (rec == best):
-			PixelView.real_shadow(rec.light, rec == best)
-	if best != null:
+		_set_real(rec.light, real.has(rec.light), lamp_lights.has(rec.light))
+	fire_shadowing = not real.is_empty()
+
+
+## Gives `light` a real shadow or takes it away, falling from what the setting asks (see pick_shadow_fires).
+func _set_real(light: OmniLight3D, on: bool, lamp: bool) -> void:
+	if light.shadow_enabled != on:
+		if on and perf != null:
+			perf.mark("fire shadow")
+		PixelView.real_shadow(light, on)
+	if on:
 		var mask: int = (MIXED_CASTERS if player_only else (LAMP_CASTERS if lamp else FIRE_CASTERS)) | PixelView.plant_casters
-		if best.light.shadow_caster_mask != mask:
-			best.light.shadow_caster_mask = mask
-	fire_shadowing = best != null
+		if light.shadow_caster_mask != mask:
+			light.shadow_caster_mask = mask
 
 
 ## The stones and logs of a campfire with glowing embers, or `lit` false cold with ash
