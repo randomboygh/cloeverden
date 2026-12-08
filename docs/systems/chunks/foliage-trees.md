@@ -250,7 +250,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   to `BUSH_THICK` (0.45 px), thinner twigs dark lines a step lighter on the edge toward the sun on the screen
   (`p3d_bush.bare_twigs`), and once the snow comes balls of snow on them as on a bare tree's twigs (its look's
   `winter_*`, `export_bush.snow_balls`: along the twigs and on the forks' ends, the higher first, 2.2–3.2 px); the evergreen juniper keeps its fronds, small caps of snow on its top
-  (`BUSH_TUFT_DEEP`, `BUSH_TUFT_REACH`; the mockup has none). A bush takes no shadow of its own, as a crown, though
+  (`BUSH_TUFT_DEEP`, `BUSH_TUFT_REACH`; the mockup has none). A bush's leaf steps under `BUSH_FILL_TOP` (its clumps', fronds', dark
+  dome's) come up by `BUSH_FILL` half a step, and by `BUSH_FILL_OVERCAST` more as `overcast()` closes the sky (`bush_fill`;
+  user 2026-12-08: bushes read as black blots on the grass under clouds). A bush takes no shadow of its own, as a crown, though
   it is too low for its casters to sink to its spheroid's far side (`SINK_SHARE`): by day its leaves read the sun's
   shadow where they would stand on the plane touching the spheroid on the side toward the sun (read at `VERTEX`,
   drawn at `POSITION`, as the pictures' `CROWN_LEAN` was), so a tree over it still shades it. The codes atlas
