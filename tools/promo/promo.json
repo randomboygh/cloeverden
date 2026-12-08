@@ -1,0 +1,36 @@
+{
+  "about": "The game's presentation: the teaser's scenes and titles, the screenshots, the key art and the GitHub page's loops. Shots are entries of tools/shot/shots.gd; make_promo.py renders and assembles them (README.md).",
+  "fps": 30,
+  "fade": 0.5,
+  "music": {"theme": "spring", "from": 0.8, "fade_in": 0.3, "fade_out": 2.0},
+  "teaser": [
+    {"shot": "promo-clip-surf", "seconds": 3.5},
+    {"shot": "promo-clip-fog", "seconds": 2.5},
+    {"shot": "promo-clip-blossom", "seconds": 3.5},
+    {"shot": "promo-clip-snow", "seconds": 2.5},
+    {"shot": "ground-promo-clip-manor", "seconds": 2.5},
+    {"shot": "promo-clip-boat", "seconds": 3.0}
+  ],
+  "titles": [
+    {"text": "A quiet world", "from": 0.6, "to": 3.0},
+    {"text": "that changes with the seasons", "from": 5.3, "to": 8.3},
+    {"text": "Build a home", "from": 10.3, "to": 12.0}
+  ],
+  "end": {
+    "from": 12.4,
+    "subtitle": "Alone or with friends, in your browser, on Android and PC",
+    "link": "randomboygh.github.io/survivium"
+  },
+  "screenshots": [
+    "promo-surf",
+    "promo-fog-forest",
+    "promo-deer",
+    "ground-promo-manor-inside",
+    "promo-glow-night",
+    "promo-rainbow"
+  ],
+  "key_art": "promo-fog-forest",
+  "loops": ["promo-gif-surf", "promo-gif-blossom", "promo-gif-snow", "promo-gif-glow"],
+  "loop_fps": 15,
+  "loop_width": 800
+}

@@ -106,6 +106,9 @@ func _go_to_place(shot: Dictionary) -> void:
 	if shot.has("grove_of"):
 		main.chunks.build_around()
 		main.player.position = places.find_grove(main.world, main.player.position, shot.grove_of)
+	if shot.has("tree_of"):
+		main.chunks.build_around()
+		main.player.position = places.find_trees(main.world, main.player.position, shot.tree_of)
 	if shot.has("steep"):
 		main.player.position = places.steep(main.world, main.player.position)
 	if shot.has("at"):
