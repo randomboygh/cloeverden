@@ -180,6 +180,17 @@ func _open_screens(shot: Dictionary) -> void:
 		main.host.player.inventory.add("resources:stone", 40)
 		await process_frame
 		await process_frame
+		# The client's copy of the bag (and the figure dressed from it) follows the server a few
+		# frames later.
+		for i in 90:
+			if main.character.inventory.gear.size() >= main.host.player.inventory.gear.size():
+				break
+			await process_frame
+		# The figure's sheet in those clothes is drawn over some frames (Player._redraw).
+		for i in 600:
+			await process_frame
+			if main.player._build == null:
+				break
 	if shot.get("sleepy", false):
 		main.host.player.vitals.energy = 0.0
 		main.view.sway = 1.0

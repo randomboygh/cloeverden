@@ -179,6 +179,15 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			_hold(shot.keys, false)
 		_hold(shot.press, true)
 	var taken: Array[Image] = []
+	if shot.get("settle", false):
+		# The land round the view all built before the frames, so a video's first ones show
+		# no ground still coming in (at most a minute of frames).
+		var guard := 0
+		while main.chunks.left_to_build() > 0 and guard < 3600:
+			guard += 1
+			await process_frame
+		for i in 30:
+			await process_frame
 	if shot.has("quake"):
 		# A thunder's shake (Nature._quake): `quake` pixels, 0.9 s, as the frames begin.
 		main.view.shake(float(shot.quake), 0.9)
@@ -191,6 +200,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("spin_step"):
 			# The camera a step further round (held in its smooth turn, see `spin`).
 			main.view.turn += deg_to_rad(shot.spin_step)
+		if i in shot.get("strikes", []):
+			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
+			main.sky.flash = 1.0
+			main.effects.strike(main.view.cam_target, main.player.position.y, 1.0)
 		await process_frame
 		while Time.get_ticks_msec() < next:
 			await process_frame
@@ -275,6 +288,9 @@ func _clear_after(shot: Dictionary) -> void:
 		main.host.player.inventory.take_all()
 	if shot.get("chest", false):
 		main.session.placed.chest_items.take_all()
+	if shot.has("wear") and shot.get("hud", true) == false:
+		# The bag emptied after a dressed view (a presentation's run dresses every shot).
+		main.host.player.inventory.take_all()
 	if shot.get("gather", false) or shot.get("work", false):
 		main.host.player.inventory.take_all()
 		main.host.player.vitals.revive(1.0)

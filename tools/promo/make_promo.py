@@ -117,10 +117,10 @@ def fit_scale(text: str, width: int, share: float, most: int) -> int:
 
 
 def text_block(text: str, width: int, share: float, most: int, top=TEXT) -> Image.Image:
-    """The text as one line, or broken in two after the comma nearest its middle when one line
-    would be under `most` pixels a font pixel (a portrait screen)."""
+    """The text as one line, or broken in two after the comma or full stop nearest its middle
+    when one line would be under `most` pixels a font pixel (a portrait screen)."""
     scale = fit_scale(text, width, share, most)
-    commas = [i for i, c in enumerate(text) if c == ","]
+    commas = [i for i, c in enumerate(text[:-1]) if c in ",." and text[i + 1] == " "]
     if scale >= most or not commas:
         return text_layer(text, scale, top)
     cut = min(commas, key=lambda i: abs(i - len(text) / 2))
@@ -206,7 +206,8 @@ def teaser(frames: str, kind: str, out: str) -> None:
     titles = [(t, text_layer(t["text"], fit_scale(t["text"], w, 0.9, 4))) for t in cfg["titles"]]
     end = cfg["end"]
     logo = text_layer(name.upper(), fit_scale(name, w, 0.72, 12), LOGO_TOP, LOGO_BOTTOM)
-    sub = text_block(end["subtitle"], w, 0.9, 3)
+    sub = text_block(end["subtitle"], w, 0.9, 3 if kind == "16x9" else 4)
+    platforms = text_block(end["platforms"], w, 0.9, 3)
     link = text_layer(end["link"], fit_scale(end["link"], w, 0.9, 3), (255, 226, 160))
     wav = music_wav(cfg, total, out + ".wav", frames)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -241,12 +242,14 @@ def teaser(frames: str, kind: str, out: str) -> None:
             k = min(1.0, (t - end["from"]) / 0.8)
             img = Image.blend(img, Image.new("RGBA", (w, h), (12, 10, 18, 255)), 0.45 * k)
             # Over the top of the picture: the player stays in its middle, below.
-            logo_y = h * (0.24 if kind == "16x9" else 0.28)
+            logo_y = h * (0.15 if kind == "16x9" else 0.28)
             put(img, logo, w / 2, logo_y, k)
             sub_y = logo_y + logo.height * 0.6 + sub.height / 2 + 12
             put(img, sub, w / 2, sub_y, min(1.0, max(0.0, (t - end["from"] - 0.5) / 0.6)))
-            put(img, link, w / 2, sub_y + sub.height / 2 + link.height,
-                min(1.0, max(0.0, (t - end["from"] - 0.9) / 0.6)))
+            plat_y = sub_y + sub.height / 2 + platforms.height / 2 + 18
+            put(img, platforms, w / 2, plat_y, min(1.0, max(0.0, (t - end["from"] - 0.9) / 0.6)))
+            put(img, link, w / 2, plat_y + platforms.height / 2 + link.height,
+                min(1.0, max(0.0, (t - end["from"] - 1.2) / 0.6)))
         enc.stdin.write(img.convert("RGB").tobytes())
     enc.stdin.close()
     enc.wait()
@@ -265,14 +268,18 @@ def stills(frames: str, out: str) -> None:
             Image.open(src).convert("RGB").save(dst)
 
 
-def key_art(frames: str, out: str) -> None:
+def key_art(frames: str, out: str, shot: str = "") -> None:
+    """The key art: the game's name and its slogan over the still `shot` (promo.json `key_art`
+    by default); another shot's art is named after it, to set several side by side."""
     cfg = load_config()
     name = game_name()
+    suffix = "-" + shot if shot else ""
+    shot = shot or cfg["key_art"]
     for kind, (w, h) in SIZES.items():
-        img = Image.open(os.path.join(frames, kind, cfg["key_art"] + ".png")).convert("RGBA")
+        img = Image.open(os.path.join(frames, kind, shot + ".png")).convert("RGBA")
         # A soft dark band behind the name, so it reads on any picture.
         band = Image.new("L", (w, h), 0)
-        cy = h * (0.3 if kind == "16x9" else 0.26)
+        cy = h * (0.2 if kind == "16x9" else 0.26)
         for y in range(h):
             d = abs(y - cy) / (h * 0.22)
             band.paste(int(max(0.0, 1.0 - d * d) * 120), (0, y, w, y + 1))
@@ -280,11 +287,11 @@ def key_art(frames: str, out: str) -> None:
         logo = text_layer(name.upper(), fit_scale(name, w, 0.72, 12), LOGO_TOP, LOGO_BOTTOM)
         put(img, logo, w / 2, cy, 1.0)
         sub = cfg["end"]["subtitle"]
-        sub = text_block(sub, w, 0.9, 3)
+        sub = text_block(sub, w, 0.9, 4)
         put(img, sub, w / 2, cy + logo.height * 0.6 + sub.height / 2 + 12, 1.0)
         os.makedirs(os.path.join(out, "key-art"), exist_ok=True)
-        img.convert("RGB").save(os.path.join(out, "key-art", f"key-art-{kind}.png"))
-        if kind == "16x9":
+        img.convert("RGB").save(os.path.join(out, "key-art", f"key-art{suffix}-{kind}.png"))
+        if kind == "16x9" and not suffix:
             # The link preview of a shared page (1200×630).
             crop_h = int(w * 630 / 1200)
             top = max(0, int(cy - crop_h * 0.45))
