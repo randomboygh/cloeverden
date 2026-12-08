@@ -660,6 +660,16 @@ const SHOTS := {
 		"hands": {"tool": "tools:torch", "facing": "w", "stay": true}, "hide": ["chunks: grass"]},
 	"walls-both-out": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(-3.4, 0.0, 0.4), "fire_room": true,
 		"hands": {"tool": "tools:torch", "facing": "e", "stay": true}, "hide": ["chunks: grass"]},
+	# "Real" shadows at night on a meadow: the fire west of the player, the nearest, throws its real shadow; a second
+	# fire east and a lantern set down north-east draw the boar's, the deer's, the stones' and the player's on the
+	# ground as "drawn" does, and darken the sprites standing in them (FireShadows beside a real light).
+	"others-two-fires": {"fire_shadows": 2, "time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "put_fire": [-2.0, 0.0],
+		"put": [["core:campfire", [8.0, 0.0]], ["tools:lantern", [4.0, -5.0]]], "beasts": [["animals:boar", 10, 2, "warn"], ["animals:deer", 6, -2, "warn"]],
+		"hide": ["chunks: grass"]},
+	# The same on "realistic": the nearest light throws its real shadow, the grass's too (hidden here), the others the player's.
+	"others-two-fires-all": {"fire_shadows": 2, "shadows_all": true, "time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "put_fire": [-2.0, 0.0],
+		"put": [["core:campfire", [8.0, 0.0]], ["tools:lantern", [4.0, -5.0]]], "beasts": [["animals:boar", 10, 2, "warn"], ["animals:deer", 6, -2, "warn"]],
+		"hide": ["chunks: grass"]},
 	# The player pressed against the walls of the hut, east, west, north and south, and
 	# with the camera turned a quarter: the sprite stays out of the wall.
 	"walk-into-east": {"time": 0.42, "season": 1, "hut": true, "walk_into": [1, 0], "facing": "e"},

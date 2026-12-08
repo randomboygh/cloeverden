@@ -148,6 +148,7 @@ class WallsEffects:
 	var lamps := []
 	var FIRE_ENERGY := 1.0
 	var shadow_energy := 1.0
+	var player_only := false
 
 	func roofed(_at: Vector3) -> bool:
 		return false
@@ -166,6 +167,7 @@ class WallsPlayer:
 	var body := {"on_ground": true, "swimming": false}
 	var torch := OmniLight3D.new()
 	var torch_lit := false
+	var HEIGHT := 1.6
 
 
 class WallsGame:
@@ -177,11 +179,13 @@ class WallsGame:
 	var perf := WallsPerf.new()
 	var placed = null
 	var actions = null
+	var wildlife := {"animals": []}
 
 
 func run() -> void:
 	_test_fire_shadows_blank()
 	_test_walls_any_setting()
+	_test_drawn_beside_real()
 	_test_trunk_shadow_width()
 	_test_shadow_lights()
 	_test_light_ranges()
@@ -274,6 +278,15 @@ func _test_shadow_lights() -> void:
 		and fire.light.shadow_caster_mask == Effects.MIXED_CASTERS
 		and Effects.MIXED_CASTERS == PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER,
 		"on mixed the fire throws it, from the player and the trees")
+	# «Realistic» (user 2026-12-08): the nearest light throws its own, every other light near the player's
+	# alone; the candle on a table still none.
+	e.player_only = false
+	e.real_all = true
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(fire.light.shadow_enabled and lamp.light.shadow_enabled and not candle.light.shadow_enabled
+		and lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS and fire.light.shadow_caster_mask == Effects.PLAYER_CASTERS,
+		"on realistic the nearest light throws a real shadow, the others the player's")
+	e.real_all = false
 	e.dark = false
 	e.pick_shadow_fires(Vector2.ZERO)
 	_check(not fire.light.shadow_enabled and not lamp.light.shadow_enabled and not e.fire_shadowing,
@@ -492,6 +505,30 @@ func _test_walls_any_setting() -> void:
 		w.set_cell(22, up, 24, Mat.STONE)
 	_check(e.torch_off(by) == 0.0, "and burns whole with a wall between them")
 	e.free()
+
+
+## On «real» and «realistic» only the nearest light has a cube shadow; the other fires, the lamps and the
+## torch beside it draw the player's, the animals', the campfires' and the trunks' shadows on the ground as on
+## «drawn» (user 2026-12-08), and the real one draws none, as it throws them itself.
+func _test_drawn_beside_real() -> void:
+	var g := WallsGame.new()
+	g.world = WorldData.new(40, Vector2i(16, 16))
+	var f = FireShadows.new(g)
+	f._ready()
+	f._campfires_known = true
+	f._ground_y = 0.0
+	g.player.position = Vector3(2.0, 0.0, 0.0)
+	var l := {"id": Vector3i(0, 0, 0), "at": Vector3.ZERO, "height": FireShadows.FIRE_HEIGHT, "range": 6.0,
+		"strength": 1.0, "torch": false, "real": false, "player_real": false, "index": 0}
+	_check(f._cast_all(l, 0) == 1, "a fire with no real shadow draws the player's")
+	l.player_real = true
+	_check(f._cast_all(l, 0) == 0, "nor one with the player's real shadow («realistic»)")
+	l.real = true
+	_check(f._cast_all(l, 0) == 0, "the fire with a real shadow draws none")
+	g.effects.player_only = true
+	_check(f._cast_all(l, 0) == 0, "on «mixed» it throws the player's itself too")
+	f.free()
+	g.player.torch.free()
 
 
 ## A torch's or a fire's drawn shadow of a trunk is as wide as the trunk drawn in 3D low down (between its foot and the

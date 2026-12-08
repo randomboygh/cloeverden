@@ -102,6 +102,7 @@ func apply() -> void:
 			fx.nature.dust_on = values.body_fx
 		game.effects.shadows = values.shadows and values.fire_shadows >= 2
 		game.effects.player_only = values.fire_shadows == 3
+		game.effects.real_all = values.shadows and values.shadows_all and values.fire_shadows == 2
 	if PixelView.shadow_on_things != values.shadow_on_things:
 		PixelView.shadow_on_things = values.shadow_on_things
 		# The lights casting a real shadow now light what the setting asks.
@@ -115,7 +116,7 @@ func apply() -> void:
 			if light is OmniLight3D and light.shadow_enabled:
 				PixelView.real_shadow(light, true)
 	if game.fire_shadows != null:
-		game.fire_shadows.enabled = values.shadows and values.fire_shadows in [1, 3]
+		game.fire_shadows.enabled = values.shadows and values.fire_shadows >= 1
 	if game.player != null:
 		game.player.set_moves(player_speed, air_jumps)
 	# The client's copy of the character as the server's (send_cheats): the copy shows the
