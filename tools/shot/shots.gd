@@ -666,7 +666,7 @@ const SHOTS := {
 	"others-two-fires": {"fire_shadows": 2, "time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "put_fire": [-2.0, 0.0],
 		"put": [["core:campfire", [8.0, 0.0]], ["tools:lantern", [4.0, -5.0]]], "beasts": [["animals:boar", 10, 2, "warn"], ["animals:deer", 6, -2, "warn"]],
 		"hide": ["chunks: grass"]},
-	# The same on "realistic": every light throws its real shadow, the grass's too (the grass hidden here).
+	# The same on "realistic": the nearest light throws its real shadow, the grass's too (hidden here), the others the player's.
 	"others-two-fires-all": {"fire_shadows": 2, "shadows_all": true, "time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "put_fire": [-2.0, 0.0],
 		"put": [["core:campfire", [8.0, 0.0]], ["tools:lantern", [4.0, -5.0]]], "beasts": [["animals:boar", 10, 2, "warn"], ["animals:deer", 6, -2, "warn"]],
 		"hide": ["chunks: grass"]},

@@ -278,13 +278,14 @@ func _test_shadow_lights() -> void:
 		and fire.light.shadow_caster_mask == Effects.MIXED_CASTERS
 		and Effects.MIXED_CASTERS == PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER,
 		"on mixed the fire throws it, from the player and the trees")
-	# «Realistic» (user 2026-12-08): every light near throws its own, the candle on a table still none.
+	# «Realistic» (user 2026-12-08): the nearest light throws its own, every other light near the player's
+	# alone; the candle on a table still none.
 	e.player_only = false
 	e.real_all = true
 	e.pick_shadow_fires(Vector2.ZERO)
 	_check(fire.light.shadow_enabled and lamp.light.shadow_enabled and not candle.light.shadow_enabled
-		and fire.light.shadow_caster_mask == Effects.FIRE_CASTERS and lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS,
-		"on realistic every light near throws a real shadow")
+		and lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS and fire.light.shadow_caster_mask == Effects.PLAYER_CASTERS,
+		"on realistic the nearest light throws a real shadow, the others the player's")
 	e.real_all = false
 	e.dark = false
 	e.pick_shadow_fires(Vector2.ZERO)
@@ -518,8 +519,10 @@ func _test_drawn_beside_real() -> void:
 	f._ground_y = 0.0
 	g.player.position = Vector3(2.0, 0.0, 0.0)
 	var l := {"id": Vector3i(0, 0, 0), "at": Vector3.ZERO, "height": FireShadows.FIRE_HEIGHT, "range": 6.0,
-		"strength": 1.0, "torch": false, "real": false, "index": 0}
+		"strength": 1.0, "torch": false, "real": false, "player_real": false, "index": 0}
 	_check(f._cast_all(l, 0) == 1, "a fire with no real shadow draws the player's")
+	l.player_real = true
+	_check(f._cast_all(l, 0) == 0, "nor one with the player's real shadow («realistic»)")
 	l.real = true
 	_check(f._cast_all(l, 0) == 0, "the fire with a real shadow draws none")
 	g.effects.player_only = true

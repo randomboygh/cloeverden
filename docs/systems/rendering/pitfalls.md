@@ -34,7 +34,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   ~+250 draw calls by a fire in a wood). Every other light (the other fires, the lamps set down, the torch beside
   the real one) draws its shadows on the ground on every setting with shadows on, as «drawn» does (`fire_shadows.gd`:
   the player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker); only
-  the light with the real shadow draws none, as it throws them itself. With «realistic» shadows (the third step of «Shadow quality»)
+  the light with the real shadow draws none, as it throws them itself. On «realistic» every other fire and light set
+  down near the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) casts a real shadow of the player alone
+  (`Effects.PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on a meadow, the player
+  alone about none but its light's pass), and draws the rest of its shadows (`FireShadows._real`). With «realistic» shadows (the third step of «Shadow quality»)
   (`shadows_all`) the grass, flowers and herbs cast from that light too (`PixelView.LAYER_PLANT_CASTER` joined to its
   casters by `PixelView.plant_casters`): grass.gdshader turns each card to the light, lays it at most `OMNI_TALL` high
   and under the light, every other texel in a checker. The drawn shadows

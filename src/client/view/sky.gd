@@ -436,7 +436,7 @@ func _update_torch(delta: float) -> void:
 	player.torch_lit = held != ""
 	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind)
 	var shadows: bool = player.torch_lit and dark > 0.0 and game.effects.shadows \
-			and not game.effects.player_only and (game.effects.real_all or not game.effects.fire_shadowing)
+			and not game.effects.player_only and not game.effects.fire_shadowing
 	# The shadow and the range are set only when they change: each write re-pairs the
 	# light and marks its cube shadow dirty, redrawn then (the energy is free).
 	if player.torch.shadow_enabled != shadows:

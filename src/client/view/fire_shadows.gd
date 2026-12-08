@@ -385,7 +385,8 @@ func _show_spots(lights: Array) -> void:
 
 ## The lights that throw shadows, the nearest to the player first: {"id": the fire's
 ## unit, a light set down's cell + LAMP_ID or TORCH_ID, "at": ground under the light,
-## "height", "range", "strength" 0..1, "torch": bool, "real": it throws a real shadow,
+## "height", "range", "strength" 0..1, "torch": bool, "real": it throws a real shadow (see _real),
+## "player_real": the player's at least,
 ## "glow": the colour of its glow in the fog (see _glow), "index": its place among the
 ## lights the shader knows (MAX_LIGHTS for none)}.
 func _lights() -> Array:
@@ -399,7 +400,7 @@ func _lights() -> Array:
 			# A fire with a real shadow burns dimmer by shadow_energy, its twin lighting the rest.
 			var full: float = effects.FIRE_ENERGY * (effects.shadow_energy if light.shadow_enabled else 1.0)
 			out.append({"id": f.unit, "at": f.at, "height": FIRE_HEIGHT, "range": r,
-				"strength": light.shadow_opacity, "torch": false, "real": light.shadow_enabled,
+				"strength": light.shadow_opacity, "torch": false, "real": _real(light), "player_real": light.shadow_enabled,
 				"glow": _glow(light, full, f.at)})
 	# The lights set down (lanterns, candles) that light the world now (Effects.LAMP_LIGHTS):
 	# walls and shut doors keep their light out as they keep the fires'.
@@ -412,7 +413,7 @@ func _lights() -> Array:
 		if p.distance_to(rec.at) < r + VIEW_REACH:
 			var ground := Vector3(rec.at.x, e.cell.y * CELL, rec.at.z)
 			out.append({"id": e.cell + LAMP_ID, "at": ground, "height": rec.at.y - ground.y, "range": r,
-				"strength": lamp.shadow_opacity, "torch": false, "real": lamp.shadow_enabled,
+				"strength": lamp.shadow_opacity, "torch": false, "real": _real(lamp), "player_real": lamp.shadow_enabled,
 				"glow": _glow(lamp, effects.LAMP_ENERGY, rec.at)})
 	var torch: OmniLight3D = game.player.torch
 	if torch.light_energy > 0.01 and game.player.torch_lit:
@@ -422,11 +423,17 @@ func _lights() -> Array:
 		out.append({"id": TORCH_ID, "at": _player_feet() + side,
 			"height": game.player.torch_height + p.y - _ground_y,
 			"range": torch.omni_range / PixelView.light_reach, "strength": clampf(torch.light_energy / 1.3, 0.0, 1.0),
-			"torch": true, "real": torch.shadow_enabled, "glow": _glow(torch, 1.3, p)})
+			"torch": true, "real": torch.shadow_enabled, "player_real": false, "glow": _glow(torch, 1.3, p)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return p.distance_squared_to(a.at) < p.distance_squared_to(b.at))
 	for i in out.size():
 		out[i].index = mini(i, MAX_LIGHTS)
 	return out
+
+
+## True when `light` throws a real shadow of more than the player (on "realistic" the lights after the
+## nearest throw the player's alone, Effects.PLAYER_CASTERS: the rest of theirs is drawn here).
+static func _real(light: OmniLight3D) -> bool:
+	return light.shadow_enabled and light.shadow_caster_mask != PixelView.LAYER_PLAYER
 
 
 ## The colour of light `light`'s glow in the fog (fog_glow in common.gdshaderinc): its own,
@@ -447,7 +454,7 @@ func _cast_all(l: Dictionary, n: int) -> int:
 		# a fire throws the player's and the trees' alone.
 		if not game.effects.player_only:
 			return n
-	elif not l.torch:
+	elif not l.torch and not l.player_real:
 		n = _cast(l, _player_feet(), game.player.HEIGHT * CELL, PLAYER_WIDTH, n, game.player)
 	var at: Vector3 = l.at
 	var r2: float = l.range * l.range
