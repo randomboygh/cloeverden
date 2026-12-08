@@ -303,21 +303,22 @@ vec3 open_probe(vec3 p, vec3 n, int flag, bool top) {
 }
 
 // The texel column (0 .. CELL_TEXELS - 1) of an upright wall's cell that a pixel shows,
-// `p` the pixel's point on it, `h` the way along the wall, `start` where the cell
-// starts along it. A wall turned aslant covers fewer pixel columns than its texels:
-// taken by where each pixel falls, the columns left out moved along it every frame
-// of a turn, and the wall shimmered. So the pixels show its texels one a column from
-// the cell's start, and the last pixel its last texel (the edge's line): the ones
-// between that do not fit are left out, and only the cell's edges move while it turns.
-float wall_columns(vec3 p, vec3 h, float start) {
+// `p` the pixel's point on it, `s` its place across the cell (UV.x, 0 .. 1) and `d` the
+// way along the wall from one side of the cell to the other (from UV.x 0 to 1). A wall
+// turned aslant covers fewer pixel columns than its texels: taken by where each pixel
+// falls, the columns left out moved along it every frame of a turn, and the wall
+// shimmered. So the pixels show its texels one a column from the cell's side, and the
+// last pixel its last texel (the edge's line): the ones between that do not fit are
+// left out, and only the cell's sides move while it turns.
+float wall_columns(vec3 p, float s, vec3 d) {
 	float x = screen_plane(p).x * TEXELS;
-	vec3 p0 = p + h * (start - dot(p, h));
+	vec3 p0 = p - d * s;
 	float x0 = screen_plane(p0).x * TEXELS;
-	float x1 = screen_plane(p0 + h * CELL).x * TEXELS;
-	float d = x1 >= x0 ? x - x0 : x0 - x;
+	float x1 = screen_plane(p0 + d).x * TEXELS;
+	float a = x1 >= x0 ? x - x0 : x0 - x;
 	float w = abs(x1 - x0);
-	float j = floor(d);
-	float n = ceil(w - fract(d));
+	float j = floor(a);
+	float n = ceil(w - fract(a));
 	float last = CELL_TEXELS - 1.0;
 	return n < CELL_TEXELS && j >= n - 1.0 ? last : clamp(j, 0.0, last);
 }
@@ -374,13 +375,20 @@ void fragment() {
 	// of the screen (wall_columns), not by where each pixel falls on it.
 	vec2 face_uv = UV;
 	vec3 face_pos = world_pos;
-	if (!IN_SHADOW_PASS && (flag & ~3) == 0 && abs(world_normal.y) < 0.5) {
-		bool along_z = abs(world_normal.x) > 0.5;
-		vec3 h = along_z ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-		float start = dot(world_pos, h) - UV.x * CELL;
-		float u = wall_columns(world_pos, h, start);
-		face_uv.x = (u + 0.5) / CELL_TEXELS;
-		face_pos += h * (start + face_uv.x * CELL - dot(world_pos, h));
+	// The way across the cell (UV.x from 0 to 1): along z on walls facing east or west,
+	// along x on the others; a cut corner's wall (flag 8) goes along its own face, taken
+	// from the face itself (its pieces' normals are rounded).
+	vec3 face_n = cross(dFdy(world_pos), dFdx(world_pos));
+	if (!IN_SHADOW_PASS && (flag & 4) == 0 && abs(world_normal.y) < 0.5) {
+		vec3 d = abs(world_normal.x) > 0.5 && (flag & 8) == 0 ? vec3(0.0, 0.0, CELL) : vec3(CELL, 0.0, 0.0);
+		if ((flag & 8) != 0) {
+			d.z = abs(face_n.z) > 0.35 * length(face_n.xz) ? -CELL * face_n.x / face_n.z : 0.0;
+		}
+		if ((flag & 8) == 0 || d.z != 0.0) {
+			float u = wall_columns(world_pos, UV.x, d);
+			face_uv.x = (u + 0.5) / CELL_TEXELS;
+			face_pos = world_pos + d * (face_uv.x - UV.x);
+		}
 	}
 	ivec2 t = clamp(ivec2(floor(face_uv * CELL_TEXELS)), ivec2(0), ivec2(last));
 	// Texel distance to the N, S, W, E edges of the face.
