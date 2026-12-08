@@ -82,7 +82,7 @@ const USE_WIDTH := TabRow.WIDE
 ## The head's tabs: key, name and picture (UiStyle.ICONS, shown when more than three tabs
 ## show, _label_tabs).
 const TAB_NAMES := [["person", "[character]", "person"], ["bag", "[bag]", "backpack"], ["craft", "[craft]", "hammer"],
-	["land", "[land]", "flag"], ["team", "[team_n3]", "team"]]
+	["land", "[land]", "land"], ["team", "[team_n3]", "team"]]
 ## What the wide button does: its picture and tooltip.
 const USES := {
 	"take": ["act_take", "[take_in_hand]"], "eat": ["act_eat", "[eat_one]"], "drink": ["act_eat", "[drink]"], "heal": ["act_heal", "[bandage_wounds]"],
