@@ -6,8 +6,8 @@ extends "res://tools/shot/shot_scene.gd"
 ## What the player does in a shot: walking, hands, chopping, hunting, keys and messages.
 func _act(shot_name: String, shot: Dictionary) -> void:
 	await process_frame
-	if shot.get("walk", false):
-		# A walk in a hook south-east, then west, over a flat open spot, leaving
+	if shot.get("walk", false) is bool and shot.get("walk", false):
+		# `walk` true (a number is a walk through the frames, see tools/shot.gd): a walk in a hook south-east, then west, over a flat open spot, leaving
 		# footprints.
 		main.player.position = places.flat_near(main.world, main.player.position)
 		for i in 100:
@@ -194,6 +194,14 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			one.think = 0.5 if b.size() > 4 and b[4] == "free" else 100.0
 			one.facing = -signf(b[1])
 			one.state = b[3]
+			if b.size() > 4 and b[4] == "walk":
+				# "walk": it walks on, unthinking, toward a spot `b[5]` cells off (x east, z south; 20 east
+				# when left out), at its wandering pace (WildlifeMove._move).
+				var to: Array = b[5] if b.size() > 5 else [20, 0]
+				one.state = "wander"
+				one.idle = 0.0
+				one.target = at + Vector3(to[0], 0.0, to[1]) * CELL
+				one.facing = signf(to[0])
 		for i in 10:
 			await process_frame
 	if shot.has("stalk"):

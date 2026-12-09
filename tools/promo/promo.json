@@ -17,47 +17,31 @@
   "teaser": [
     {
       "shot": "promo-v-surf",
-      "seconds": 4.6
+      "seconds": 5.6
     },
     {
-      "shot": "promo-v-rays",
-      "seconds": 4.6
-    },
-    {
-      "shot": "promo-v-deer",
-      "seconds": 4.6
-    },
-    {
-      "shot": "promo-v-blossom",
-      "seconds": 4.6
+      "shot": "promo-v-spring",
+      "seconds": 5.6
     },
     {
       "shot": "promo-v-fog",
-      "seconds": 4.6
+      "seconds": 5.6
     },
     {
       "shot": "promo-v-snow",
-      "seconds": 4.6
-    },
-    {
-      "shot": "promo-v-desert",
-      "seconds": 4.6
+      "seconds": 5.6
     },
     {
       "shot": "promo-v-storm",
-      "seconds": 4.6
+      "seconds": 5.6
     },
     {
-      "shot": "promo-v-rainbow",
-      "seconds": 4.6
-    },
-    {
-      "shot": "promo-v-chop",
-      "seconds": 4.6
+      "shot": "promo-v-desert",
+      "seconds": 5.6
     },
     {
       "shot": "promo-v-home",
-      "seconds": 4.6
+      "seconds": 5.6
     },
     {
       "shot": "promo-v-boat",
@@ -72,27 +56,27 @@
     },
     {
       "text": "that changes with the seasons",
-      "from": 13.0,
-      "to": 16.0
-    },
-    {
-      "text": "Wander far",
-      "from": 25.0,
-      "to": 28.0
+      "from": 5.5,
+      "to": 9.0
     },
     {
       "text": "Weather the storm",
-      "from": 29.0,
-      "to": 32.0
+      "from": 20.5,
+      "to": 24.0
+    },
+    {
+      "text": "Wander far",
+      "from": 25.5,
+      "to": 29.0
     },
     {
       "text": "Build a home",
-      "from": 41.0,
-      "to": 44.0
+      "from": 30.5,
+      "to": 34.0
     }
   ],
   "end": {
-    "from": 48.6,
+    "from": 40.6,
     "subtitle": "A survival sandbox",
     "platforms": "Alone or with friends, in your browser, on Android and PC"
   },
@@ -115,91 +99,5 @@
     "promo-gif-snow",
     "promo-gif-camp"
   ],
-  "loop_fps": 15,
-  "teaser_turns": {
-    "about": "The teaser with the camera turning on at an even pace, a quarter turn a scene (from 45° left of north to 45° right in its own 4 s, a different place every 90°): the same scenes; the last one slows to a stop under the end card. A turning picture changes in every frame, so its video is coded a little coarser (crf) to stay near the other teaser's size.",
-    "crf": 26,
-    "teaser": [
-      {
-        "shot": "promo-r-surf",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-rays",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-deer",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-blossom",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-fog",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-snow",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-desert",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-storm",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-rainbow",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-chop",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-home",
-        "seconds": 4.6
-      },
-      {
-        "shot": "promo-r-boat",
-        "seconds": 9.6
-      }
-    ],
-    "titles": [
-      {
-        "text": "A quiet world",
-        "from": 0.5,
-        "to": 4.0
-      },
-      {
-        "text": "that changes with the seasons",
-        "from": 13.0,
-        "to": 16.0
-      },
-      {
-        "text": "Wander far",
-        "from": 25.0,
-        "to": 28.0
-      },
-      {
-        "text": "Weather the storm",
-        "from": 29.0,
-        "to": 32.0
-      },
-      {
-        "text": "Build a home",
-        "from": 41.0,
-        "to": 44.0
-      }
-    ],
-    "end": {
-      "from": 48.6,
-      "subtitle": "A survival sandbox",
-      "platforms": "Alone or with friends, in your browser, on Android and PC"
-    }
-  }
+  "loop_fps": 15
 }

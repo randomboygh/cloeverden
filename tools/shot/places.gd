@@ -365,6 +365,12 @@ func _open_south(w, c: Vector3i) -> bool:
 func place(w, what: String) -> Vector3:
 	var at: Vector3 = main.player.position
 	var near := Vector2i(int(at.x / CELL), int(at.z / CELL))
+	if what == "sea_palms":
+		# A palm beach on the open sea, the sea south (toward the camera), the palms behind.
+		var c := south_coast(near, "tropical_beach")
+		main.player.position = Vector3(c.x + 0.5, w.size_y - 1, c.z + 0.5) * CELL
+		main.chunks.build_around()
+		return dry_near(w, Vector2(c.x, c.z), 6)
 	var p := Vector2(main.gen.find_place("mountain" if what == "mountain-cave" else what, near))
 	if what == "mountain-cave":
 		p = mountain_cave(p)
@@ -388,6 +394,36 @@ func place(w, what: String) -> Vector3:
 		"beach", "tropical_beach":
 			return coast(w, p, seaward(w, p), 4.0)
 	return dry_near(w, p, 20)
+
+
+## The nearest spot of biome `biome` on a long shore of the sea running east-west with the sea
+## south of it: the land there, the sea 12 cells south across 48 cells east-west and none 16 north
+## (a beach to walk along, the land behind). Rings of a 16-cell grid out from `near`.
+func south_coast(near: Vector2i, biome: String) -> Vector3i:
+	const STEP := 16
+	var g = main.gen
+	var b := Biomes.named(biome)
+	for r in range(0, 400):
+		var a := r * STEP
+		for side: Array in [[-a, -a, 2 * r + 1, 1], [-a, a, 2 * r + 1, 1], [-a, -a + STEP, 1, maxi(0, 2 * r - 1)],
+				[a, -a + STEP, 1, maxi(0, 2 * r - 1)]]:
+			if side[2] * side[3] == 0:
+				continue
+			var lay: Dictionary = g.lay_out(near.x + side[0], near.y + side[1], side[2], side[3], STEP)
+			for j in side[2] * side[3]:
+				if lay.biome[j] != b or lay.water[j] >= 0 or lay.coast[j] > 10.0:
+					continue
+				var x: int = near.x + side[0] + (j % side[2]) * STEP
+				var z: int = near.y + side[1] + (j / side[2]) * STEP
+				var probe: Dictionary = g.lay_out(x - 24, z - 16, 7, 5, 8)
+				var fits := true
+				for k in 7:
+					# Row 0 is 16 north (land), row 3 is 8 south, row 4 is 16 south (sea).
+					if probe.water[k] >= 0 or probe.water[4 * 7 + k] < 0 or probe.biome[2 * 7 + k] != b:
+						fits = false
+				if fits:
+					return Vector3i(x, 0, z)
+	return Vector3i(near.x, 0, near.y)
 
 
 ## The heart of the biome `what` within `reach` cells of `near`: of the columns a grid of

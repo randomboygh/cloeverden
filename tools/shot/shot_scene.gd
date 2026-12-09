@@ -144,6 +144,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	main.chunks.build_around()
 	if shot.has("water"):
 		main.player.position = places.in_water(main.world, main.player.position, shot.water, shot.get("water_room", 0))
+		if shot.has("nudge"):
+			# The spot found moved `nudge` cells (x east, z south), the water's depth there as it is.
+			main.player.position += Vector3(shot.nudge[0], 0.0, shot.nudge[1]) * CELL
 	# Afloat in a vessel (Character.riding): launched where the player is; the body
 	# rises onto the water in its first step.
 	if shot.has("ride"):
@@ -272,6 +275,8 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		places.clearing(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(40, 0, 0), shot.get("fell", false), shot.get("trees", []),
 			shot.get("bank", false))
 		main.player.position += shot.get("offset", Vector3.ZERO)
+	if shot.has("clear_trees"):
+		_clear_trees(shot.clear_trees)
 	if shot.has("plant"):
 		# Trees grown where they stand on the ground found: [species, cells east, cells south]
 		# of the player (natural ground, unlike a `clearing`).
@@ -483,3 +488,53 @@ func _settle(shot: Dictionary) -> void:
 			PixelView.twin_follow(f.light, f.light.light_energy / main.effects.shadow_energy)
 	for at: Array in shot.get("sacks", []):
 		main.host.player.sacks.append(main.player.position + Vector3(at[0], 0.0, at[1]) * main.CELL)
+
+
+## No trees nor bushes in the box [west, north, east, south] cells off the player (shot key `clear_trees`: a glade to
+## walk along, the trees beyond it in view, as the crowns of trees south of the player would cover them): each tree's
+## trunk and the leaves nearer to it than to a tree kept.
+func _clear_trees(box: Array) -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	var gone: Array[Vector2i] = []
+	var kept: Array[Vector2i] = []
+	for col: Vector2i in w.trees.keys():
+		var d := col - Vector2i(at.x, at.z)
+		if d.x >= int(box[0]) and d.x <= int(box[2]) and d.y >= int(box[1]) and d.y <= int(box[3]):
+			gone.append(col)
+		elif d.x >= int(box[0]) - 16 and d.x <= int(box[2]) + 16 and d.y >= int(box[1]) - 16 and d.y <= int(box[3]) + 16:
+			kept.append(col)
+	const REACH := 8
+	for col in gone:
+		w.remove_tree(col.x, col.y)
+		var low: int = w.size_y
+		var high := 0
+		for y in w.size_y:
+			if w.get_cell(col.x, y, col.y) == Mat.LOG:
+				w.set_cell(col.x, y, col.y, Mat.AIR)
+				low = mini(low, y)
+				high = maxi(high, y)
+		if low > high:
+			continue
+		for z in range(col.y - REACH, col.y + REACH + 1):
+			for x in range(col.x - REACH, col.x + REACH + 1):
+				var near := Vector2i(x, z).distance_squared_to(col)
+				var other := false
+				for k in kept:
+					if Vector2i(x, z).distance_squared_to(k) < near:
+						other = true
+						break
+				if other:
+					continue
+				for y in range(low, mini(w.size_y, high + REACH + 2)):
+					if w.get_cell(x, y, z) == Mat.LEAVES:
+						w.set_cell(x, y, z, Mat.AIR)
+		for dz in range(-REACH, REACH + 1, 8):
+			for dx in range(-REACH, REACH + 1, 8):
+				main.chunks.on_cell_changed(Vector3i(col.x + dx, low, col.y + dz))
+	for c: Vector3i in w.bushes.keys():
+		var d := Vector2i(c.x - at.x, c.z - at.z)
+		if d.x >= int(box[0]) and d.x <= int(box[2]) and d.y >= int(box[1]) and d.y <= int(box[3]):
+			w.remove_bush(c)
+			main.chunks.on_cell_changed(c)
+	Journal.info("shot", "cleared " + str(gone.size()) + " trees")

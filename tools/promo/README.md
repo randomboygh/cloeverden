@@ -1,7 +1,7 @@
 # The game's presentation
 
-`make_promo.py` makes the presentation from the game's own screenshots: the teaser (and its
-variant with the camera turning), the screenshots, the key art and the GitHub page's looping GIFs, each
+`make_promo.py` makes the presentation from the game's own screenshots: the teaser (and a
+variant of it when promo.json has one, such as `teaser_turns`), the screenshots, the key art and the GitHub page's looping GIFs, each
 16:9 (1920×1080) and 9:16 (1080×1920) where it applies. What goes in is `promo.json`; the shots it
 names are entries of `tools/shot/shots.gd` (`promo-*`). The finished media live in the project library
 (`survivium-builds/general/presentation/`), not in the repository.
@@ -27,7 +27,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `teaser` | the scenes in order: a clip shot and how many seconds of it show (the clip has a few frames more) |
 | `titles` | the short titles over the scenes, each with its seconds on the teaser's clock |
 | `end` | the end card from `from` seconds (after the last scene has had a scene's time): the logo, `subtitle` (the slogan), `platforms`, an optional `link` |
-| `teaser_turns` | the variant with the camera turning: its own `teaser`, `titles`, `end` and `crf` (`teaser-turns-*.mp4`) |
+| `teaser_turns` | optional: a variant (the camera turning, dropped in v6): its own `teaser`, `titles`, `end` and `crf` (`teaser-turns-*.mp4`) |
 | `screenshots` | the still shots, in order (`screenshots/NN-name-kind.png`) |
 | `key_art`, `key_art_player` | the key art's shot; where the player stands in it, a share of its height from the top (the shot is rendered taller and its top cut out, so what stands north of the player shows under the title) |
 | `loops`, `loop_fps` | the GIF loops' clip shots (960×540) and their frame rate; each GIF's end fades into its start |
@@ -38,15 +38,17 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 |---|---|
 | `frames_every` N, `frames_ms` 0 | N frames, one a frame of game time (the clips) |
 | `settle` | the land round the view built at once before the picture and the frames |
-| `pan` [x, z] | the camera glides that many cells (x east, z south) over the frames, the player in the middle halfway |
+| `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, the player in the middle halfway; it is at its start (and the walker in its stride) for `run_up` frames (45) before the first, so the shadows and the land have caught up |
 | `spin` degrees, `spin_step` degrees a frame | the camera turned that far round and turning on a step a frame (the culling boxes fitted from there) |
 | `ease` N | the turn or the glide slows from frame N to a stop at the last frame (the closing scene, under the end card) |
 | `strikes` [frames] | a lightning flash and bolt at those frames |
-| `walk` pace, `walk_way` [x, z] | the player walks through the frames at that share of the walking pace (the bag never slows them), along the shore they stand on toward the camera (or that way) |
+| `walk` pace, `walk_way` [x, z] | the player walks through the frames at that share of the walking pace (the bag never slows them), east (left to right, as every scene of the teaser), that way, or along the shore they stand on toward the camera with "shore" |
 | `wash_up` days | what a storm washes up on the sea's sand round the player (driftwood, seaweed, shells) |
-| `beasts` [[kind, x, z, state, "free"]] | animals off the player, holding still in that state, or going about their life with "free"; a swimmer floats on water |
+| `beasts` [[kind, x, z, state, "free"]] | animals off the player, holding still in that state, or going about their life with "free", or walking on with "walk" toward a spot [x, z] cells off (a sixth, 20 east when left out); a swimmer floats on water |
 | `fell` {"blows": [frames], "at": frame, "tree": id} | the player beside a tree (of that kind, with open ground where it falls, when there is one), an axe in hand, swings at those frames and fells it at `at` |
-| `water` depth, `water_room` N | the player in water that deep; with `water_room`, the shore no nearer than N cells every way round |
+| `water` depth, `water_room` N, `nudge` [x, z] | the player in water that deep; with `water_room`, the shore no nearer than N cells every way round; `nudge` moves the spot found that many cells |
+| `place` "sea_palms" | a palm beach on a long east-west shore of the open sea, the sea south, the palms behind (places.south_coast) |
+| `clear_trees` [west, north, east, south] | no trees nor bushes in that box of cells off the player (their trunks and leaves too): a glade to walk along with the trees beyond it in view |
 | `stump` [x, z] | a stump that many cells off the player (with `cabin`) |
 | `no_leaves` | no leaves blowing over the view |
 | `cabin` | a modest log cabin at a forest's edge, a lantern by its door, the player before it, the ground before it level (no lone bumps) |
