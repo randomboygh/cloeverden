@@ -234,7 +234,7 @@ def teaser(frames: str, kind: str, out: str, variant: str = "") -> None:
     end = cfg["end"]
     logo = text_layer(name.upper(), fit_scale(name, w, 0.72, 12), LOGO_TOP, LOGO_BOTTOM)
     sub = text_block(end["subtitle"], w, 0.9, 3 if kind == "16x9" else 4)
-    platforms = text_block(end["platforms"], w, 0.9, 3)
+    platforms = text_block(end["platforms"], w, 0.9, 3) if end.get("platforms") else None
     link = text_layer(end["link"], fit_scale(end["link"], w, 0.9, 3), (255, 226, 160)) if end.get("link") else None
     wav = music_wav(cfg, total, out + ".wav", frames)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -276,11 +276,13 @@ def teaser(frames: str, kind: str, out: str, variant: str = "") -> None:
             put(img, logo, w / 2, logo_y, k)
             sub_y = logo_y + logo.height * 0.6 + sub.height / 2 + 12
             put(img, sub, w / 2, sub_y, min(1.0, max(0.0, (t - end["from"] - 0.5) / 0.6)))
-            plat_y = sub_y + sub.height / 2 + platforms.height / 2 + 18
-            put(img, platforms, w / 2, plat_y, min(1.0, max(0.0, (t - end["from"] - 0.9) / 0.6)))
+            below = sub_y + sub.height / 2
+            if platforms is not None:
+                plat_y = below + platforms.height / 2 + 18
+                put(img, platforms, w / 2, plat_y, min(1.0, max(0.0, (t - end["from"] - 0.9) / 0.6)))
+                below = plat_y + platforms.height / 2
             if link is not None:
-                put(img, link, w / 2, plat_y + platforms.height / 2 + link.height,
-                    min(1.0, max(0.0, (t - end["from"] - 1.2) / 0.6)))
+                put(img, link, w / 2, below + link.height, min(1.0, max(0.0, (t - end["from"] - 1.2) / 0.6)))
         enc.stdin.write(img.convert("RGB").tobytes())
     enc.stdin.close()
     enc.wait()

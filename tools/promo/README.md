@@ -26,7 +26,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `music` | the game's music theme (`tools/music_preview.gd`): its pieces by `seeds`, one after another (each some 25-35 s, the next coming in over the last `join` seconds of the one before), where in them the teaser starts, its fades |
 | `teaser` | the scenes in order: a clip shot and how many seconds of it show (the clip has a few frames more) |
 | `titles` | the short titles over the scenes, each with its seconds on the teaser's clock |
-| `end` | the end card from `from` seconds (after the last scene has had a scene's time): the logo, `subtitle` (the slogan), `platforms`, an optional `link` |
+| `end` | the end card from `from` seconds (after the last scene has had a scene's time): the logo, `subtitle` (the slogan), an optional `platforms` line under it and an optional `link` |
 | `teaser_turns` | optional: a variant (the camera turning, dropped in v6): its own `teaser`, `titles`, `end` and `crf` (`teaser-turns-*.mp4`) |
 | `screenshots` | the still shots, in order (`screenshots/NN-name-kind.png`) |
 | `key_art`, `key_art_player` | the key art's shot; where the player stands in it, a share of its height from the top (the shot is rendered taller and its top cut out, so what stands north of the player shows under the title) |
@@ -39,6 +39,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `frames_every` N, `frames_ms` 0 | N frames, one a frame of game time (the clips) |
 | `settle` | the land round the view built at once before the picture and the frames |
 | `track` N | the camera N cells off the player the way they walk (east when they do not; less than 0 behind them): the player stands on one spot of the picture as they go, the same in every scene, so the walk goes on across the cuts |
+| `drift` [from, to, seconds] | as `track`, but on the teaser's clock (`walk_clock` at the clip's first frame): from `from` cells at the teaser's start to `to` at `seconds`, so the camera overtakes the walker over the whole teaser (on the right at the start, on the left at the end) and they stand on the same spot at each cut |
 | `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, `track` off the player halfway; the camera is at its start for `run_up` frames (45) before the first, so the shadows and the land have caught up |
 | `ease` N, `stop` N | the turn or the glide slows from frame `ease` to a stop at frame `stop` (the last when left out), and stays (the closing scene, under the end card) |
 | `spin` degrees, `spin_step` degrees a frame | the camera turned that far round and turning on a step a frame (the culling boxes fitted from there) |

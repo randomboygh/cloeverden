@@ -227,7 +227,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		# Unhindered by the bag the shots fill (Inventory.speed_factor slows an overloaded one).
 		main.character.inventory.heavy = false
 		main.host.player.inventory.heavy = false
-	var moves := shot.has("pan") or shot.has("track")
+	var moves := shot.has("pan") or shot.has("track") or shot.has("drift")
 	if (moves or walker != null) and shot.has("frames_every") and not keys_only:
 		# A run-up before the first frame: the camera already where it starts, the shadows and the land round the
 		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
@@ -391,6 +391,13 @@ func _clear_after(shot: Dictionary) -> void:
 ## toward the player (CameraRig.update, a lerp by delta × 6) lands it there.
 func _aim_pan(shot: Dictionary, i: int) -> void:
 	var cells := _walk_way * float(shot.get("track", 0.0))
+	if shot.has("drift"):
+		# `drift` [from, to, seconds]: the camera's way off the walker (as `track`) on the teaser's clock
+		# (`walk_clock` at the first frame), from `from` cells at its start to `to` at `seconds`: the walker
+		# crosses the picture over the whole teaser and stands on the same spot at each cut.
+		var d: Array = shot.drift
+		var t: float = float(shot.get("walk_clock", 0.0)) + i * root.get_process_delta_time()
+		cells = _walk_way * lerpf(float(d[0]), float(d[1]), clampf(t / float(d[2]), 0.0, 1.0))
 	if shot.has("pan"):
 		var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
 		cells += pan * (_along(shot, i) - 0.5)
