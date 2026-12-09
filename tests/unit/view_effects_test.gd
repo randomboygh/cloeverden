@@ -795,6 +795,11 @@ func _test_water_leaves() -> void:
 	for i in 40:
 		leaves.step(0.1, false, clock, sky, 1.0)
 	_check(leaves._centre.is_empty(), "turned off, they fade away")
+	_check(leaves._buffer.size() == WaterLeaves.MOST * WaterLeaves.FLOATS, "an empty draw keeps the full-size buffer")
+	var empty = WaterLeaves.new(game, game.world)
+	empty._draw()
+	_check(empty._buffer.size() == WaterLeaves.MOST * WaterLeaves.FLOATS, "no leaf placed: the buffer still fits the MultiMesh")
+	empty.free()
 	game.world.sea_water = true
 	for i in 40:
 		leaves.step(0.1, true, clock, sky, 1.0)
