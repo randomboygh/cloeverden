@@ -284,7 +284,7 @@ func _drop(i: int) -> void:
 ## browser more): a 3D transform, a colour and the custom data per leaf.
 func _draw() -> void:
 	var n := _centre.size()
-	if _buffer.size() < n * FLOATS:
+	if _buffer.size() != MOST * FLOATS:
 		_buffer.resize(MOST * FLOATS)
 	for i in n:
 		# On a river the circles are small: eddies as it is carried along.
