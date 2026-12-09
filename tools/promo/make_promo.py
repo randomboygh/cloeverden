@@ -174,21 +174,32 @@ def clip_frames(folder: str, shot: str) -> list:
 
 
 def music_wav(cfg: dict, seconds: float, out: str, frames: str) -> str:
-    """The theme from tools/music_preview.gd, cut to the teaser and faded."""
-    m = cfg["music"]
-    src = os.path.join(frames, "music", m["theme"] + ".wav")
-    if not os.path.exists(src):
-        godot = os.environ.get("GODOT", "godot")
-        subprocess.run(["timeout", "600", godot, "--headless", "--path", ROOT, "--script",
-                        "res://tools/music_preview.gd", "--", os.path.dirname(src), "1", m["theme"]],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-    with wave.open(src) as w:
-        rate, width, ch = w.getframerate(), w.getsampwidth(), w.getnchannels()
-        w.setpos(int(m["from"] * rate))
-        n = int(seconds * rate)
-        data = w.readframes(n)
+    """The theme from tools/music_preview.gd, cut to the teaser and faded: its pieces of
+    `seeds` one after another (each piece is some 25-35 s), each next one coming in over the
+    last `join` seconds of the one before."""
     import array
-    a = array.array("h", data)
+    m = cfg["music"]
+    rate = width = ch = 0
+    data = array.array("h")
+    for seed in m.get("seeds", [1]):
+        src = os.path.join(frames, "music", f"s{seed}", m["theme"] + ".wav")
+        if not os.path.exists(src):
+            godot = os.environ.get("GODOT", "godot")
+            subprocess.run(["timeout", "600", godot, "--headless", "--path", ROOT, "--script",
+                            "res://tools/music_preview.gd", "--", os.path.dirname(src), str(seed), m["theme"]],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        with wave.open(src) as w:
+            rate, width, ch = w.getframerate(), w.getsampwidth(), w.getnchannels()
+            piece = array.array("h", w.readframes(w.getnframes()))
+        k = min(len(data), len(piece), int(m.get("join", 3.0) * rate) * ch)
+        for i in range(k):
+            # The piece before fades out as this one comes in.
+            j = len(data) - k + i
+            data[j] = max(-32768, min(32767, int(data[j] * (1.0 - i / k) + piece[i] * (i / k))))
+        data.extend(piece[k:])
+    start = int(m["from"] * rate) * ch
+    data = data[start:start + int(seconds * rate) * ch]
+    a = data
     total = len(a) // ch
     for i in range(total):
         t = i / rate

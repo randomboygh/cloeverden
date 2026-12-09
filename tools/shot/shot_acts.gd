@@ -106,6 +106,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
+	if shot.has("fell"):
+		_fell_ready(shot.fell.get("tree", ""))
 	if shot.has("fell_chop"):
 		await _fell_chop(shot_name, int(shot.fell_chop), float(shot.get("slow", 1.0)), int(shot.get("fell_frames", 24)),
 			int(shot.get("fell_ms", 160)))
@@ -184,8 +186,12 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for b: Array in shot.beasts:
 			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
 			at.y = life.ground(at.x, at.z)
+			if AiRules.SPECIES[b[0]].get("swims", false) and is_finite(life.water_top(at.x, at.z)):
+				# A swimmer on water floats on it (a duck), not at its bottom.
+				at.y = life.water_top(at.x, at.z)
 			var one = life._add(b[0], at)
-			one.think = 100.0
+			# A fifth "free": it goes about its life from the start (a duck swimming about).
+			one.think = 0.5 if b.size() > 4 and b[4] == "free" else 100.0
 			one.facing = -signf(b[1])
 			one.state = b[3]
 		for i in 10:

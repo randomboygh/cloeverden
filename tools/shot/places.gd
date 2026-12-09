@@ -555,8 +555,9 @@ func shore(w, at: Vector3) -> Vector3:
 
 ## Water near `at` at the edge of a sea or lake, with the feet on the bottom (a
 ## swimmer floats up from there): one cell deep for `depth` 1, else at least `depth`
-## deep. Open water lies south, the shore a few cells north.
-func in_water(w, at: Vector3, depth: int) -> Vector3:
+## deep. Open water lies south, the shore a few cells north; with `room`, the shore no nearer
+## than that many cells every way round instead.
+func in_water(w, at: Vector3, depth: int, room := 0) -> Vector3:
 	var from := at / CELL
 	var sea: int = w.sea_level
 	var best := at
@@ -569,10 +570,18 @@ func in_water(w, at: Vector3, depth: int) -> Vector3:
 			if depth == 1 and w.get_cell(x, sea - 1, z) == Mat.WATER:
 				continue
 			var open := true
-			for o in [Vector2i(-5, 6), Vector2i(0, 6), Vector2i(5, 6), Vector2i(-5, 10), Vector2i(5, 10)]:
-				open = open and w.get_cell(x + o.x, sea - 1, z + o.y) == Mat.WATER
-			if not open or w.surface_y(x, z - (2 if depth == 1 else 4)) <= sea or w.surface_y(x, z - 1) > 0 and depth == 1:
-				continue
+			if room > 0:
+				# Out on open water, `room` cells of it every way round (the shore no nearer).
+				for oz in range(-room, room + 1):
+					for ox in range(-room, room + 1):
+						open = open and w.get_cell(x + ox, sea, z + oz) == Mat.WATER and w.surface_y(x + ox, z + oz) < sea
+				if not open:
+					continue
+			else:
+				for o in [Vector2i(-5, 6), Vector2i(0, 6), Vector2i(5, 6), Vector2i(-5, 10), Vector2i(5, 10)]:
+					open = open and w.get_cell(x + o.x, sea - 1, z + o.y) == Mat.WATER
+				if not open or w.surface_y(x, z - (2 if depth == 1 else 4)) <= sea or w.surface_y(x, z - 1) > 0 and depth == 1:
+					continue
 			var y := sea + 1 - depth
 			while w.get_cell(x, y - 1, z) == Mat.WATER:
 				y -= 1
@@ -817,6 +826,10 @@ func cabin(w, at: Vector3, front := 4) -> Vector3:
 	for key: Vector2i in w.trees.keys():
 		if key.x >= r.position.x - 3 and key.x <= r.end.x + 2 and key.y >= r.position.y - 3 and key.y <= r.end.y + front + 4:
 			w.remove_tree(key.x, key.y)
+			# Its trunk too (the noted tree goes, its cells of log would stay as blocks).
+			for y in range(h - 3, h + 16):
+				if w.get_cell(key.x, y, key.y) == Mat.LOG:
+					w.set_cell(key.x, y, key.y, Mat.AIR)
 	for z in range(r.position.y - 1, r.end.y + 1):
 		for x in range(r.position.x - 1, r.end.x + 1):
 			for y in range(h, h + 9):
@@ -862,10 +875,54 @@ func cabin(w, at: Vector3, front := 4) -> Vector3:
 	p.put("tools:table", inside + Vector3i(4, 0, 2), {"top": ["tools:table_candle", "tools:table_jug", "tools:table_bread", "tools:table_cups"], "top_lit": 1})
 	p.put("tools:stool", inside + Vector3i(6, 0, 3), {"turn": 1})
 	p.put_light("tools:lantern", door + Vector3i(-1, 0, 1))
-	for dz in range(-8, 17, 8):
-		for dx in range(-8, 9, 8):
+	# The yard and the ground the view shows before the cabin trodden level: no lone bumps.
+	level_bumps(w, Rect2i(best.x - 20, best.z - 8, 41, 40))
+	for dz in range(-8, 33, 8):
+		for dx in range(-24, 25, 8):
 			main.chunks.on_cell_changed(best + Vector3i(dx, 0, dz))
 	return (Vector3(door) + Vector3(0.5, 0.0, 0.5 + front)) * CELL
+
+
+## Lowers each lone bump in `area` (a column of natural ground one cell higher than all
+## four around it, no tree, bush or thing on it) to the ground round it, its top kept
+## (grass stays grass). Returns the columns lowered.
+func level_bumps(w, area: Rect2i) -> Array[Vector2i]:
+	var low: Array[Vector2i] = []
+	for z in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var top: int = w.surface_y(x, z)
+			var m: int = w.get_cell(x, top - 1, z)
+			if not Mat.can_slope(m) or w.trees.has(Vector2i(x, z)) or w.bushes.has(Vector3i(x, top, z)) \
+					or w.blockers.has(Vector3i(x, top, z)):
+				continue
+			var around := -1
+			for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				around = maxi(around, w.surface_y(x + o.x, z + o.y))
+			if around == top - 1:
+				w.set_cell(x, top - 1, z, Mat.AIR)
+				w.set_cell(x, top - 2, z, m)
+				low.append(Vector2i(x, z))
+	return low
+
+
+## A stump on the ground in column `col`, where a tree was felled: the species of the tree
+## standing nearest (an oak if none), its trunk's one cell of log at its foot (Growth.stump_look).
+func stump(w, col: Vector2i) -> void:
+	var species := -1
+	var near := INF
+	for key: Vector2i in w.trees.keys():
+		var d := Vector2(key - col).length()
+		if d < near and d < 40.0:
+			near = d
+			species = w.trees[key]
+	if species < 0:
+		species = maxi(0, Trees.index("plants:oak"))
+	var h: int = w.surface_y(col.x, col.y)
+	w.add_tree(col.x, col.y, species)
+	w.set_cell(col.x, h, col.y, Mat.LOG)
+	main.chunks.on_cell_changed(Vector3i(col.x, h, col.y))
+	# Its chunk's trees laid again in 3D (an edit of cells alone leaves them as they were).
+	main.chunks._apply_trees(WorldData.chunk_key(col.x, col.y))
 
 
 ## A cliff of the landscape's materials in layers north of the player on flat ground

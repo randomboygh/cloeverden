@@ -204,6 +204,16 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		# A thunder's shake (Nature._quake): `quake` pixels, 0.9 s, as the frames begin.
 		main.view.shake(float(shot.quake), 0.9)
 		Engine.time_scale = 0.25
+	if shot.has("walk") and not keys_only:
+		# The player walks through the frames (Main takes a bot's way as the body's input):
+		# `walk` of the walking pace, along the shore (the water on one hand) or `walk_way`.
+		var walker := Walker.new(main)
+		var way: Vector2 = Vector2(shot.walk_way[0], shot.walk_way[1]) if shot.has("walk_way") else _along_shore()
+		walker.way = way.normalized() * float(shot.walk)
+		main.bot = walker
+		# Unhindered by the bag the shots fill (Inventory.speed_factor slows an overloaded one).
+		main.character.inventory.heavy = false
+		main.host.player.inventory.heavy = false
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
@@ -211,12 +221,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		next += int(shot.get("frames_ms", 500))
 		if shot.has("spin_step"):
 			# The camera a step further round (held in its smooth turn, see `spin`), the culling
-			# boxes holding the views ahead the way it turns (CameraRig._spin_on). With `spin_ease`
-			# N the turn slows from frame N to a stop at the last frame (a closing scene).
-			var step: float = shot.spin_step
-			if i >= shot.get("spin_ease", shot.frames_every):
-				step *= pow(1.0 - float(i - shot.spin_ease) / maxf(1.0, shot.frames_every - shot.spin_ease), 3.0)
-			main.view.turn += deg_to_rad(step)
+			# boxes holding the views ahead the way it turns (CameraRig._spin_on).
+			main.view.turn += deg_to_rad(shot.spin_step * _pace(shot, i))
 			main.view._hold = 1 if shot.spin_step > 0.0 else -1
 			main.view._spin_on()
 			main.view._hold = 0
@@ -226,11 +232,20 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# this frame's glide toward the player (CameraRig.update, a lerp by delta × 6) lands
 			# it there.
 			var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
-			var along := float(i) / maxf(1.0, shot.frames_every - 1.0) - 0.5
+			var along := _along(shot, i) - 0.5
 			var off := PixelView.screen_plane(at + Vector3(shot.pan[0], 0.0, shot.pan[1]) * CELL * along) \
 				- PixelView.screen_plane(at)
 			var pull := minf(1.0, root.get_process_delta_time() * 6.0)
 			main.view.cam_target = PixelView.screen_plane(at) + off / maxf(0.05, 1.0 - pull)
+		if shot.has("fell"):
+			# The axe swung at the tree at these frames (Controls: the swing, the blow, the crown
+			# shuddering), then the tree felled (it falls west, across the view: TreeHits).
+			if i in shot.fell.blows:
+				main.controls._cooldown = 0.0
+				main.player.facing = "w"
+				main.controls.dig_at(_fell_trunk, Vector3i(1, 0, 0))
+			if i == int(shot.fell.at):
+				main.actions.fell(main.host.player, _fell_trunk)
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
@@ -241,6 +256,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		taken.append(root.get_texture().get_image())
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
 	main.hud.visible = true
+	if shot.has("walk"):
+		main.bot = null
 	if shot.has("quake"):
 		Engine.time_scale = 1.0
 	if shot.has("press"):
@@ -334,3 +351,46 @@ func _clear_after(shot: Dictionary) -> void:
 		main.settings.set_value("pickup", 0)
 		main.controls.hold("")
 		main.controls._cursor_clock = 0.0
+
+
+## The pace the camera moves at in frame `i` of a clip (`spin_step`, `pan`), a share of its
+## own: even, or with `ease` N slowing from frame N to a stop at the last frame (the closing
+## scene under the end card).
+static func _pace(shot: Dictionary, i: int) -> float:
+	var n: int = shot.frames_every
+	var e: int = shot.get("ease", n)
+	return 1.0 if i < e else pow(1.0 - float(i - e) / maxf(1.0, n - e), 3.0)
+
+
+## How far along its way the camera is in frame `i` of a clip, 0 at the first frame and 1 at
+## the last (see _pace).
+static func _along(shot: Dictionary, i: int) -> float:
+	var gone := 0.0
+	var all := 0.0
+	for k in maxi(1, shot.frames_every - 1):
+		all += _pace(shot, k)
+		if k < i:
+			gone += _pace(shot, k)
+	return gone / all
+
+
+## The way (x east, z south) along the shore the player stands on: across the pull of the
+## water round them, the one going south (toward the camera).
+func _along_shore() -> Vector2:
+	var w = main.world
+	var c := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+	var pull := Vector2.ZERO
+	for dz in range(-6, 7):
+		for dx in range(-6, 7):
+			if w.surface_y(c.x + dx, c.y + dz) == -1 or w.get_cell(c.x + dx, w.sea_level, c.y + dz) == Mat.WATER:
+				pull += Vector2(dx, dz)
+	var way := Vector2(-pull.y, pull.x)
+	return (way if way.y >= 0.0 else -way) if way != Vector2.ZERO else Vector2.DOWN
+
+
+## A bot that only walks one way (shot key `walk`).
+class Walker extends "res://src/client/input/bot.gd":
+	var way := Vector2.ZERO
+
+	func move(_delta: float) -> Vector2:
+		return way

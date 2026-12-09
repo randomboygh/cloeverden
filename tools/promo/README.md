@@ -23,10 +23,10 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | Key | What it is |
 |---|---|
 | `fps`, `fade`, `crf` | the teaser's frame rate; the crossfade between its scenes, seconds; the video's quality for x264 (19 when left out, more is smaller and coarser) |
-| `music` | the game's music theme (`tools/music_preview.gd`), where in it the teaser starts, its fades |
+| `music` | the game's music theme (`tools/music_preview.gd`): its pieces by `seeds`, one after another (each some 25-35 s, the next coming in over the last `join` seconds of the one before), where in them the teaser starts, its fades |
 | `teaser` | the scenes in order: a clip shot and how many seconds of it show (the clip has a few frames more) |
 | `titles` | the short titles over the scenes, each with its seconds on the teaser's clock |
-| `end` | the end card from `from` seconds: the logo, `subtitle` (the slogan), `platforms`, an optional `link` |
+| `end` | the end card from `from` seconds (after the last scene has had a scene's time): the logo, `subtitle` (the slogan), `platforms`, an optional `link` |
 | `teaser_turns` | the variant with the camera turning: its own `teaser`, `titles`, `end` and `crf` (`teaser-turns-*.mp4`) |
 | `screenshots` | the still shots, in order (`screenshots/NN-name-kind.png`) |
 | `key_art`, `key_art_player` | the key art's shot; where the player stands in it, a share of its height from the top (the shot is rendered taller and its top cut out, so what stands north of the player shows under the title) |
@@ -40,10 +40,16 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `settle` | the land round the view built at once before the picture and the frames |
 | `pan` [x, z] | the camera glides that many cells (x east, z south) over the frames, the player in the middle halfway |
 | `spin` degrees, `spin_step` degrees a frame | the camera turned that far round and turning on a step a frame (the culling boxes fitted from there) |
-| `spin_ease` N | the turn slows from frame N to a stop at the last frame (the closing scene, under the end card) |
+| `ease` N | the turn or the glide slows from frame N to a stop at the last frame (the closing scene, under the end card) |
 | `strikes` [frames] | a lightning flash and bolt at those frames |
+| `walk` pace, `walk_way` [x, z] | the player walks through the frames at that share of the walking pace (the bag never slows them), along the shore they stand on toward the camera (or that way) |
+| `wash_up` days | what a storm washes up on the sea's sand round the player (driftwood, seaweed, shells) |
+| `beasts` [[kind, x, z, state, "free"]] | animals off the player, holding still in that state, or going about their life with "free"; a swimmer floats on water |
+| `fell` {"blows": [frames], "at": frame, "tree": id} | the player beside a tree (of that kind, with open ground where it falls, when there is one), an axe in hand, swings at those frames and fells it at `at` |
+| `water` depth, `water_room` N | the player in water that deep; with `water_room`, the shore no nearer than N cells every way round |
+| `stump` [x, z] | a stump that many cells off the player (with `cabin`) |
 | `no_leaves` | no leaves blowing over the view |
-| `cabin` | a modest log cabin at a forest's edge, a lantern by its door, the player before it |
+| `cabin` | a modest log cabin at a forest's edge, a lantern by its door, the player before it, the ground before it level (no lone bumps) |
 | `edge` | the player at a forest's edge: open ground, the trees behind |
 | `plant` [[species, x, z]] | trees grown that many cells off the player on the ground found (no flattened clearing) |
 | `tree_of`, `grove_of` | the densest natural stand of a tree, a grove of a plant |
