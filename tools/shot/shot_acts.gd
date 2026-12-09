@@ -189,8 +189,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				at.y = life.water_top(at.x, at.z)
 			var one = life._add(b[0], at)
 			# A fifth "free": it goes about its life from the start (a duck swimming about), or with `beasts_hold`
-			# from the frames' run-up on (see _let_pack_go), so it stands where it was put at the first frame
-			# however long the land took to settle (the deer that flee as the walker comes).
+			# from the first frame on (see _let_pack_go), standing where it was put till then however long the land
+			# took to settle (the deer that flee one by one as the walker comes).
 			one.think = 0.5 if b.size() > 4 and b[4] == "free" else 100.0
 			if b.size() > 4 and b[4] == "free" and shot.get("beasts_hold", false):
 				one.think = 100.0

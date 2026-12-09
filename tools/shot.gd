@@ -197,7 +197,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	# the blow from the swing on (the shot itself shows it before).
 	if shot.has("strike_animal"):
 		await _strike(float(shot.get("slow", 1.0)))
-	if shot.has("pack") or shot.get("beasts_hold", false):
+	if shot.has("pack"):
 		_let_pack_go(shot)
 	if shot.has("stalk"):
 		_stalk_go(shot)
@@ -266,6 +266,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				* float(shot.get("walk_rate", shot.walk))
 		if walker != null and i == 0:
 			print("walk gait ", main.player.gait, " at ", main.player.position)
+		if i == 0 and shot.get("beasts_hold", false):
+			# The "free" beasts go about their life from here (`beasts_hold`).
+			_let_pack_go(shot)
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
