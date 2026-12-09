@@ -410,10 +410,10 @@ func _update_light(delta: float) -> void:
 	# Under any cut the background shows only through rock opened with no face behind
 	# it: inside the rock the layers thin out past the map of solid cells, and for a
 	# frame or two where the caps of a new cut level
-	# are still being built. It is as dark as the rock's section, not the sky's blue,
-	# which flickered in stripes on a walk through a cave.
+	# are still being built. It is black, as the rock's section away from the player,
+	# not the sky's blue, which flickered in stripes on a walk through a cave.
 	if cut_on:
-		env.background_color = Color(0.095, 0.078, 0.066)
+		env.background_color = Color(0.01, 0.01, 0.01)
 	_first_person_sky(night, cut_on)
 	if magenta:
 		env.background_color = Color.MAGENTA
