@@ -228,7 +228,7 @@ def teaser(frames: str, kind: str, out: str, variant: str = "") -> None:
     wav = music_wav(cfg, total, out + ".wav", frames)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                             "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-i", wav, "-c:v", "libx264",
-                            "-preset", "slow", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+                            "-preset", "slow", "-crf", str(cfg.get("crf", 19)), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
                             "-shortest", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     cache = {}
 
