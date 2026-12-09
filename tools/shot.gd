@@ -210,8 +210,23 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
 		if shot.has("spin_step"):
-			# The camera a step further round (held in its smooth turn, see `spin`).
+			# The camera a step further round (held in its smooth turn, see `spin`), the culling
+			# boxes holding the views ahead the way it turns (CameraRig._spin_on).
 			main.view.turn += deg_to_rad(shot.spin_step)
+			main.view._hold = 1 if shot.spin_step > 0.0 else -1
+			main.view._spin_on()
+			main.view._hold = 0
+		if shot.has("pan"):
+			# The view glides `pan` cells (x east, z south) over the frames at an even pace, the
+			# player in its middle halfway: the camera's target is set off the player so that
+			# this frame's glide toward the player (CameraRig.update, a lerp by delta × 6) lands
+			# it there.
+			var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
+			var along := float(i) / maxf(1.0, shot.frames_every - 1.0) - 0.5
+			var off := PixelView.screen_plane(at + Vector3(shot.pan[0], 0.0, shot.pan[1]) * CELL * along) \
+				- PixelView.screen_plane(at)
+			var pull := minf(1.0, root.get_process_delta_time() * 6.0)
+			main.view.cam_target = PixelView.screen_plane(at) + off / maxf(0.05, 1.0 - pull)
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0

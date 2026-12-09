@@ -609,6 +609,13 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/music_preview.gd`: Writes pieces of music as they would sound in the game into WAV files, to hear the themes without playing: each theme of content/music/data/music.yaml composed by src/client/audio/music_score.gd and…
 - `tools/parse_check.gd`: Loads every GDScript of the project and fails on any that does not compile, in a few seconds: the tests load only the scripts they reach, so a parse error in a tool, an art script or a module no test…
 - `tools/profile.gd`: Measures where a frame goes, scene by scene: each of the game's modules on its own, the engine around them, and what the renderer draws (calls, objects, triangles, lights).
+
+## tools/promo
+
+- `tools/promo/make_promo.py`: The game's presentation from its own screenshots: the teaser, the screenshots, the key art and the GitHub page's loops, as tools/promo/promo.json lists them (README.md).
+
+## tools
+
 - `tools/prune_releases.py`: Deletes old GitHub releases (and their tags) so the Releases page stays short.
 - `tools/release_notes.py`: Writes the notes of a GitHub release of main: what changed since the last release.
 - `tools/rename.py`: Renames the game: writes the new name where players and readers see it.

@@ -70,7 +70,7 @@ def key_art_size(cfg: dict, kind: str) -> tuple:
 def shoot(frames: str) -> None:
     cfg = load_config()
     stills = cfg["screenshots"]
-    clips = [s["shot"] for s in cfg["teaser"]]
+    clips = [s["shot"] for s in cfg["teaser"] + cfg.get("teaser_turns", {}).get("teaser", [])]
     jobs = []
     for kind in SIZES:
         jobs.append((os.path.join(frames, kind), key_art_size(cfg, kind), cfg["fps"], [cfg["key_art"]], f"{kind}-art"))
@@ -203,8 +203,12 @@ def music_wav(cfg: dict, seconds: float, out: str, frames: str) -> str:
     return out
 
 
-def teaser(frames: str, kind: str, out: str) -> None:
+def teaser(frames: str, kind: str, out: str, variant: str = "") -> None:
+    """The teaser of promo.json's `teaser`, `titles` and `end`, or of a variant's own (a key of
+    promo.json holding those three, such as `teaser_turns`)."""
     cfg = load_config()
+    if variant:
+        cfg = {**cfg, **cfg[variant]}
     fps, fade = cfg["fps"], cfg["fade"]
     w, h = SIZES[kind]
     folder = os.path.join(frames, kind)
@@ -220,7 +224,7 @@ def teaser(frames: str, kind: str, out: str) -> None:
     logo = text_layer(name.upper(), fit_scale(name, w, 0.72, 12), LOGO_TOP, LOGO_BOTTOM)
     sub = text_block(end["subtitle"], w, 0.9, 3 if kind == "16x9" else 4)
     platforms = text_block(end["platforms"], w, 0.9, 3)
-    link = text_layer(end["link"], fit_scale(end["link"], w, 0.9, 3), (255, 226, 160))
+    link = text_layer(end["link"], fit_scale(end["link"], w, 0.9, 3), (255, 226, 160)) if end.get("link") else None
     wav = music_wav(cfg, total, out + ".wav", frames)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                             "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-i", wav, "-c:v", "libx264",
@@ -260,8 +264,9 @@ def teaser(frames: str, kind: str, out: str) -> None:
             put(img, sub, w / 2, sub_y, min(1.0, max(0.0, (t - end["from"] - 0.5) / 0.6)))
             plat_y = sub_y + sub.height / 2 + platforms.height / 2 + 18
             put(img, platforms, w / 2, plat_y, min(1.0, max(0.0, (t - end["from"] - 0.9) / 0.6)))
-            put(img, link, w / 2, plat_y + platforms.height / 2 + link.height,
-                min(1.0, max(0.0, (t - end["from"] - 1.2) / 0.6)))
+            if link is not None:
+                put(img, link, w / 2, plat_y + platforms.height / 2 + link.height,
+                    min(1.0, max(0.0, (t - end["from"] - 1.2) / 0.6)))
         enc.stdin.write(img.convert("RGB").tobytes())
     enc.stdin.close()
     enc.wait()
@@ -335,6 +340,8 @@ def build(frames: str, out: str) -> None:
     os.makedirs(out, exist_ok=True)
     for kind in SIZES:
         teaser(frames, kind, os.path.join(out, f"teaser-{kind}.mp4"))
+        if "teaser_turns" in load_config():
+            teaser(frames, kind, os.path.join(out, f"teaser-turns-{kind}.mp4"), "teaser_turns")
     stills(frames, out)
     key_art(frames, out)
     loops(frames, out)
@@ -346,7 +353,7 @@ if __name__ == "__main__":
     elif len(sys.argv) >= 4 and sys.argv[1] == "build":
         build(sys.argv[2], sys.argv[3])
     elif len(sys.argv) >= 4 and sys.argv[1] in ("teaser", "stills", "key_art", "loops"):
-        # One part: teaser <frames> <16x9|9x16> <out.mp4>; the others <frames> <out dir>.
+        # One part: teaser <frames> <16x9|9x16> <out.mp4> [variant]; the others <frames> <out dir>.
         globals()[sys.argv[1]](*sys.argv[2:])
     else:
         print(__doc__)
