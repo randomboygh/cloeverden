@@ -17,6 +17,10 @@ extends "res://tools/shot/shot_menus.gd"
 ## and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
+## The way the player walks in this shot (`walk`), for a glide that follows it (`pan` as a number).
+var _walk_way := Vector2.RIGHT
+
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	phone = "--phone" in args
@@ -206,14 +210,29 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		Engine.time_scale = 0.25
 	if shot.has("walk") and not keys_only:
 		# The player walks through the frames (Main takes a bot's way as the body's input):
-		# `walk` of the walking pace, along the shore (the water on one hand) or `walk_way`.
+		# `walk` of the walking pace.
 		var walker := Walker.new(main)
-		var way: Vector2 = Vector2(shot.walk_way[0], shot.walk_way[1]) if shot.has("walk_way") else _along_shore()
-		walker.way = way.normalized() * float(shot.walk)
+		# East (left to right, as every scene of the teaser goes) unless `walk_way` [x, z] says otherwise, or
+		# "shore": along the shore they stand on toward the camera.
+		var way := Vector2.RIGHT
+		if shot.get("walk_way") is Array:
+			way = Vector2(shot.walk_way[0], shot.walk_way[1])
+		elif shot.get("walk_way") == "shore":
+			way = _along_shore()
+		_walk_way = way.normalized()
+		walker.way = _walk_way * float(shot.walk)
 		main.bot = walker
 		# Unhindered by the bag the shots fill (Inventory.speed_factor slows an overloaded one).
 		main.character.inventory.heavy = false
 		main.host.player.inventory.heavy = false
+	if (shot.has("pan") or shot.has("walk")) and shot.has("frames_every") and not keys_only:
+		# A run-up before the first frame: the camera already where the glide starts and the walker
+		# in its stride, the shadows and the land round the view caught up (the first frames showed
+		# the player without a shadow as the camera jumped to its start).
+		for k in int(shot.get("run_up", 45)):
+			if shot.has("pan"):
+				_aim_pan(shot, 0)
+			await process_frame
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
@@ -227,16 +246,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.view._spin_on()
 			main.view._hold = 0
 		if shot.has("pan"):
-			# The view glides `pan` cells (x east, z south) over the frames at an even pace, the
-			# player in its middle halfway: the camera's target is set off the player so that
-			# this frame's glide toward the player (CameraRig.update, a lerp by delta × 6) lands
-			# it there.
-			var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
-			var along := _along(shot, i) - 0.5
-			var off := PixelView.screen_plane(at + Vector3(shot.pan[0], 0.0, shot.pan[1]) * CELL * along) \
-				- PixelView.screen_plane(at)
-			var pull := minf(1.0, root.get_process_delta_time() * 6.0)
-			main.view.cam_target = PixelView.screen_plane(at) + off / maxf(0.05, 1.0 - pull)
+			_aim_pan(shot, i)
 		if shot.has("fell"):
 			# The axe swung at the tree at these frames (Controls: the swing, the blow, the crown
 			# shuddering), then the tree felled (it falls west, across the view: TreeHits).
@@ -351,6 +361,19 @@ func _clear_after(shot: Dictionary) -> void:
 		main.settings.set_value("pickup", 0)
 		main.controls.hold("")
 		main.controls._cursor_clock = 0.0
+
+
+## The camera set off the player for frame `i` of a glide (`pan`): `pan` [x, z] cells (x east, z south) over the
+## frames at an even pace, or a number of cells the way the player walks (`walk`), the player in the view's middle
+## halfway. The camera's target is set off the player so that this frame's glide toward the player
+## (CameraRig.update, a lerp by delta × 6) lands it there.
+func _aim_pan(shot: Dictionary, i: int) -> void:
+	var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
+	var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
+	var along := _along(shot, i) - 0.5
+	var off := PixelView.screen_plane(at + Vector3(pan.x, 0.0, pan.y) * CELL * along) - PixelView.screen_plane(at)
+	var pull := minf(1.0, root.get_process_delta_time() * 6.0)
+	main.view.cam_target = PixelView.screen_plane(at) + off / maxf(0.05, 1.0 - pull)
 
 
 ## The pace the camera moves at in frame `i` of a clip (`spin_step`, `pan`), a share of its
