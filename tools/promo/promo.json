@@ -34,7 +34,7 @@
       "seconds": 2.8
     },
     {
-      "shot": "ground-promo-v-manor",
+      "shot": "promo-v-home",
       "seconds": 3.0
     },
     {
@@ -71,7 +71,7 @@
   ],
   "end": {
     "from": 17.6,
-    "subtitle": "No quests. No monsters. Just you, the wild and the seasons.",
+    "subtitle": "Live off the land: gather, hunt, fish, farm, craft and build.",
     "platforms": "Alone or with friends, in your browser, on Android and PC",
     "link": "randomboygh.github.io/survivium"
   },
@@ -80,15 +80,15 @@
     "promo-fog-forest",
     "promo-deer",
     "ground-promo-manor-inside",
-    "promo-glow-night",
+    "promo-camp-night",
     "promo-rainbow"
   ],
-  "key_art": "promo-art-3",
+  "key_art": "promo-art-21",
   "loops": [
     "promo-gif-surf",
     "promo-gif-blossom",
     "promo-gif-snow",
-    "promo-gif-glow"
+    "promo-gif-camp"
   ],
   "loop_fps": 15
 }

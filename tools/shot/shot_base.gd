@@ -21,6 +21,7 @@ const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
+const Growth := preload("res://src/shared/world/growth.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Plants := preload("res://src/shared/content/plants.gd")

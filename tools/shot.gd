@@ -122,6 +122,27 @@ func _run() -> void:
 
 ## The pictures saved: the shot itself, its sweep and its frames.
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
+	if shot.get("settle", false):
+		# The land round the view all built before the picture and the frames, so they show
+		# no ground still coming in: at once (a frame's budget of building is slow at a shot's
+		# few frames a second), then what is left a frame at a time (at most a minute of frames).
+		main.chunks.build_around()
+		for key: Vector2i in main.chunks.dirty_chunks.keys():
+			main.chunks.build_chunk(key)
+		while not main.chunks.paint_queue.is_empty():
+			main.chunks._paint(main.chunks._next_paint())
+		var guard := 0
+		while main.chunks.left_to_build() > 0 and guard < 3600:
+			guard += 1
+			await process_frame
+		Journal.info("shot", "settled after " + str(guard) + " frames")
+		for i in 30:
+			await process_frame
+	if shot.get("no_leaves", false):
+		# No leaves blowing over the view (a summer gust tears some off the crowns).
+		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
+			p.emitting = false
+			p.visible = false
 	# The blueprint's blocks are meshed a few columns a frame in the game: all first.
 	for n in main.world_root.get_children():
 		if is_instance_valid(n) and n.has_method("finish_blueprint"):
@@ -179,15 +200,6 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			_hold(shot.keys, false)
 		_hold(shot.press, true)
 	var taken: Array[Image] = []
-	if shot.get("settle", false):
-		# The land round the view all built before the frames, so a video's first ones show
-		# no ground still coming in (at most a minute of frames).
-		var guard := 0
-		while main.chunks.left_to_build() > 0 and guard < 3600:
-			guard += 1
-			await process_frame
-		for i in 30:
-			await process_frame
 	if shot.has("quake"):
 		# A thunder's shake (Nature._quake): `quake` pixels, 0.9 s, as the frames begin.
 		main.view.shake(float(shot.quake), 0.9)
@@ -256,6 +268,9 @@ func _clear_after(shot: Dictionary) -> void:
 		places.unwall_cells(main.world)
 	if shot.get("wall", false) or shot.get("trench", false):
 		places.unwall(main.world, Vector3i((main.player.position / CELL).floor()))
+	if shot.get("no_leaves", false):
+		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
+			p.visible = true
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	# «Витрина интерфейса» goes with its shot (it would cover the next one), before
