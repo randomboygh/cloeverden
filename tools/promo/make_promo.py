@@ -255,8 +255,11 @@ def teaser(frames: str, kind: str, out: str, variant: str = "") -> None:
         t = f / fps
         img = None
         for s0, dur, paths in scenes:
-            if s0 <= t < s0 + dur:
-                cur = frame_of(paths, int((t - s0) * fps))
+            # In whole frames: (t - s0) * fps came out a hair under a whole number in some scenes, so
+            # every other frame of their clips showed twice (a stutter).
+            f0 = int(round(s0 * fps))
+            if f0 <= f < f0 + int(round(dur * fps)):
+                cur = frame_of(paths, f - f0)
                 if img is None:
                     img = cur
                 else:

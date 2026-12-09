@@ -17,8 +17,10 @@ extends "res://tools/shot/shot_menus.gd"
 ## and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
-## The way the player walks in this shot (`walk`), for a glide that follows it (`pan` as a number).
+## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
 var _walk_way := Vector2.RIGHT
+## The frames of the run-up the walker walks before the first frame (see _take_pictures).
+const WALK_LEAD := 20
 
 
 func _initialize() -> void:
@@ -208,10 +210,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		# A thunder's shake (Nature._quake): `quake` pixels, 0.9 s, as the frames begin.
 		main.view.shake(float(shot.quake), 0.9)
 		Engine.time_scale = 0.25
+	var walker: Walker = null
 	if shot.has("walk") and not keys_only:
 		# The player walks through the frames (Main takes a bot's way as the body's input):
 		# `walk` of the walking pace.
-		var walker := Walker.new(main)
+		walker = Walker.new(main)
 		# East (left to right, as every scene of the teaser goes) unless `walk_way` [x, z] says otherwise, or
 		# "shore": along the shore they stand on toward the camera.
 		var way := Vector2.RIGHT
@@ -220,19 +223,25 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		elif shot.get("walk_way") == "shore":
 			way = _along_shore()
 		_walk_way = way.normalized()
-		walker.way = _walk_way * float(shot.walk)
 		main.bot = walker
 		# Unhindered by the bag the shots fill (Inventory.speed_factor slows an overloaded one).
 		main.character.inventory.heavy = false
 		main.host.player.inventory.heavy = false
-	if (shot.has("pan") or shot.has("walk")) and shot.has("frames_every") and not keys_only:
-		# A run-up before the first frame: the camera already where the glide starts and the walker
-		# in its stride, the shadows and the land round the view caught up (the first frames showed
-		# the player without a shadow as the camera jumped to its start).
-		for k in int(shot.get("run_up", 45)):
-			if shot.has("pan"):
+	var moves := shot.has("pan") or shot.has("track")
+	if (moves or walker != null) and shot.has("frames_every") and not keys_only:
+		# A run-up before the first frame: the camera already where it starts, the shadows and the land round the
+		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
+		# and the walker in its stride for its last WALK_LEAD frames (a short way: what stands ahead is where it
+		# was put for the first frame).
+		var run_up := int(shot.get("run_up", 45))
+		for k in run_up:
+			if walker != null and k == maxi(0, run_up - WALK_LEAD):
+				walker.way = _walk_way * float(shot.walk)
+			if moves:
 				_aim_pan(shot, 0)
 			await process_frame
+	elif walker != null:
+		walker.way = _walk_way * float(shot.walk)
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
@@ -245,8 +254,18 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.view._hold = 1 if shot.spin_step > 0.0 else -1
 			main.view._spin_on()
 			main.view._hold = 0
-		if shot.has("pan"):
+		if moves:
 			_aim_pan(shot, i)
+		if walker != null and shot.has("walk_clock"):
+			# The legs on the teaser's clock (`walk_clock`, its seconds at the first frame), at the walking pace's
+			# share: the steps of one scene go on in the next across the crossfade, the player standing on the
+			# same spot of the picture (`track`).
+			# `walk_rate`: the legs' share of their full pace, the same in every scene (as they go at `walk` on
+			# open level ground; printed below as the gait).
+			main.player.anim_time = (float(shot.walk_clock) + i * root.get_process_delta_time()) \
+				* float(shot.get("walk_rate", shot.walk))
+		if walker != null and i == 0:
+			print("walk gait ", main.player.gait, " at ", main.player.position)
 		if shot.has("fell"):
 			# The axe swung at the tree at these frames (Controls: the swing, the blow, the crown
 			# shuddering), then the tree felled (it falls west, across the view: TreeHits).
@@ -266,6 +285,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		taken.append(root.get_texture().get_image())
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
 	main.hud.visible = true
+	if walker != null:
+		print("player end at ", main.player.position)
 	if shot.has("walk"):
 		main.bot = null
 	if shot.has("quake"):
@@ -363,25 +384,30 @@ func _clear_after(shot: Dictionary) -> void:
 		main.controls._cursor_clock = 0.0
 
 
-## The camera set off the player for frame `i` of a glide (`pan`): `pan` [x, z] cells (x east, z south) over the
-## frames at an even pace, or a number of cells the way the player walks (`walk`), the player in the view's middle
-## halfway. The camera's target is set off the player so that this frame's glide toward the player
-## (CameraRig.update, a lerp by delta × 6) lands it there.
+## The camera set off the player for frame `i`: `track` cells the way the player walks (`walk`, east when they do not;
+## less than 0 behind them, so they stand on that spot of the picture however they go), and a glide (`pan`): `pan`
+## [x, z] cells (x east, z south) over the frames, or a number of cells that way, at an even pace (see _pace), the
+## camera `track` off the player halfway. The camera's target is set off the player so that this frame's glide
+## toward the player (CameraRig.update, a lerp by delta × 6) lands it there.
 func _aim_pan(shot: Dictionary, i: int) -> void:
-	var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
+	var cells := _walk_way * float(shot.get("track", 0.0))
+	if shot.has("pan"):
+		var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
+		cells += pan * (_along(shot, i) - 0.5)
 	var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
-	var along := _along(shot, i) - 0.5
-	var off := PixelView.screen_plane(at + Vector3(pan.x, 0.0, pan.y) * CELL * along) - PixelView.screen_plane(at)
+	var off := PixelView.screen_plane(at + Vector3(cells.x, 0.0, cells.y) * CELL) - PixelView.screen_plane(at)
 	var pull := minf(1.0, root.get_process_delta_time() * 6.0)
 	main.view.cam_target = PixelView.screen_plane(at) + off / maxf(0.05, 1.0 - pull)
 
 
 ## The pace the camera moves at in frame `i` of a clip (`spin_step`, `pan`), a share of its
-## own: even, or with `ease` N slowing from frame N to a stop at the last frame (the closing
-## scene under the end card).
+## own: even, or with `ease` N slowing from frame N to a stop at the last frame, or at frame `stop`
+## and still from there (the closing scene under the end card).
 static func _pace(shot: Dictionary, i: int) -> float:
-	var n: int = shot.frames_every
+	var n: int = shot.get("stop", shot.frames_every)
 	var e: int = shot.get("ease", n)
+	if i >= n:
+		return 0.0
 	return 1.0 if i < e else pow(1.0 - float(i - e) / maxf(1.0, n - e), 3.0)
 
 
