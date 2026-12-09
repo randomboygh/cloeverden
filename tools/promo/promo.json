@@ -2,6 +2,7 @@
   "about": "The game's presentation: the teaser's scenes and titles, the screenshots, the key art and the GitHub page's loops. Shots are entries of tools/shot/shots.gd; make_promo.py renders and assembles them (README.md).",
   "fps": 30,
   "fade": 0.6,
+  "crf": 20,
   "music": {
     "theme": "spring",
     "seeds": [
@@ -117,7 +118,7 @@
   "loop_fps": 15,
   "teaser_turns": {
     "about": "The teaser with the camera turning on at an even pace, a quarter turn a scene (from 45° left of north to 45° right in its own 4 s, a different place every 90°): the same scenes; the last one slows to a stop under the end card. A turning picture changes in every frame, so its video is coded a little coarser (crf) to stay near the other teaser's size.",
-    "crf": 23,
+    "crf": 26,
     "teaser": [
       {
         "shot": "promo-r-surf",
