@@ -117,7 +117,10 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   2026-11-26); only the view, the world and picking keep the blocks; the columns round a cell that changed are
   built again (`_remesh_around`, as an edit).
 - `src/client/world/chunk_mesher.gd` — the chunk's mesh by column: cells, cut corners (a top drawn in
-  quarters, `MeshFaces.quarter_kind`; the half of a side by a cut corner is gone, a curved wall instead), caps
+  quarters, `MeshFaces.quarter_kind`; the half of a side by a cut corner is gone, a curved wall instead; at a
+  step of a diagonal cliff the side's other half, inside the ground between the cell and a corner fill of the open
+  cell beside (`_filled_halves`), is drawn with that wall's normal and tile: its end stands 2 EPS out past the walls,
+  which stand EPS inside the ground, and drawn as a side it blinked as a line down the cliff in camera turns), caps
   (`build_cap`; none over a sloping top; the caps lie `CAP_SINK` below the cells' top, otherwise their
   edge shows through the neighbouring slope as a black diagonal gap); it calls the parts that inherit
   `mesh_faces.gd` (the tables of faces, packed words, drawing primitives): `slope_mesher.gd` (the curved
