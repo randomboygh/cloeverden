@@ -95,7 +95,8 @@
   ],
   "loop_fps": 15,
   "teaser_turns": {
-    "about": "The teaser with the camera turning on at an even pace, each scene a quarter turn (from 45° left of north to 45° right, a different place every 90°): the same scenes, each 3.2 s.",
+    "about": "The teaser with the camera turning on at an even pace, each scene a quarter turn (from 45° left of north to 45° right, a different place every 90°): the same scenes, each 3.2 s; the last one slows to a stop under the end card. A turning picture changes in every frame, so its video is coded a little coarser (crf) to stay near the other teaser's size.",
+    "crf": 23,
     "teaser": [
       {
         "shot": "promo-r-surf",

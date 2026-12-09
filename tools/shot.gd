@@ -211,8 +211,12 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		next += int(shot.get("frames_ms", 500))
 		if shot.has("spin_step"):
 			# The camera a step further round (held in its smooth turn, see `spin`), the culling
-			# boxes holding the views ahead the way it turns (CameraRig._spin_on).
-			main.view.turn += deg_to_rad(shot.spin_step)
+			# boxes holding the views ahead the way it turns (CameraRig._spin_on). With `spin_ease`
+			# N the turn slows from frame N to a stop at the last frame (a closing scene).
+			var step: float = shot.spin_step
+			if i >= shot.get("spin_ease", shot.frames_every):
+				step *= pow(1.0 - float(i - shot.spin_ease) / maxf(1.0, shot.frames_every - shot.spin_ease), 3.0)
+			main.view.turn += deg_to_rad(step)
 			main.view._hold = 1 if shot.spin_step > 0.0 else -1
 			main.view._spin_on()
 			main.view._hold = 0
