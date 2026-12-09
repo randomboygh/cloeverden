@@ -84,6 +84,10 @@
     "promo-rainbow"
   ],
   "key_art": "promo-art-21",
+  "key_art_player": {
+    "16x9": 0.78,
+    "9x16": 0.75
+  },
   "loops": [
     "promo-gif-surf",
     "promo-gif-blossom",
