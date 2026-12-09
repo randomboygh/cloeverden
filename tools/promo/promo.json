@@ -4,6 +4,11 @@
   "fade": 0.6,
   "music": {
     "theme": "spring",
+    "seeds": [
+      1,
+      2
+    ],
+    "join": 3.0,
     "from": 0.8,
     "fade_in": 0.3,
     "fade_out": 2.5
@@ -11,66 +16,82 @@
   "teaser": [
     {
       "shot": "promo-v-surf",
-      "seconds": 3.4
+      "seconds": 4.6
     },
     {
-      "shot": "promo-v-fog",
-      "seconds": 2.8
+      "shot": "promo-v-rays",
+      "seconds": 4.6
+    },
+    {
+      "shot": "promo-v-deer",
+      "seconds": 4.6
     },
     {
       "shot": "promo-v-blossom",
-      "seconds": 3.2
+      "seconds": 4.6
     },
     {
-      "shot": "promo-v-desert",
-      "seconds": 3.0
-    },
-    {
-      "shot": "promo-v-storm",
-      "seconds": 3.2
+      "shot": "promo-v-fog",
+      "seconds": 4.6
     },
     {
       "shot": "promo-v-snow",
-      "seconds": 2.8
+      "seconds": 4.6
+    },
+    {
+      "shot": "promo-v-desert",
+      "seconds": 4.6
+    },
+    {
+      "shot": "promo-v-storm",
+      "seconds": 4.6
+    },
+    {
+      "shot": "promo-v-rainbow",
+      "seconds": 4.6
+    },
+    {
+      "shot": "promo-v-chop",
+      "seconds": 4.6
     },
     {
       "shot": "promo-v-home",
-      "seconds": 3.0
+      "seconds": 4.6
     },
     {
       "shot": "promo-v-boat",
-      "seconds": 4.2
+      "seconds": 9.6
     }
   ],
   "titles": [
     {
       "text": "A quiet world",
       "from": 0.5,
-      "to": 2.6
+      "to": 4.0
     },
     {
       "text": "that changes with the seasons",
-      "from": 5.3,
-      "to": 7.5
+      "from": 13.0,
+      "to": 16.0
     },
     {
       "text": "Wander far",
-      "from": 7.9,
-      "to": 9.9
+      "from": 25.0,
+      "to": 28.0
     },
     {
       "text": "Weather the storm",
-      "from": 10.3,
-      "to": 12.4
+      "from": 29.0,
+      "to": 32.0
     },
     {
       "text": "Build a home",
-      "from": 15.1,
-      "to": 17.0
+      "from": 41.0,
+      "to": 44.0
     }
   ],
   "end": {
-    "from": 17.6,
+    "from": 48.6,
     "subtitle": "A survival sandbox",
     "platforms": "Alone or with friends, in your browser, on Android and PC"
   },
@@ -95,71 +116,87 @@
   ],
   "loop_fps": 15,
   "teaser_turns": {
-    "about": "The teaser with the camera turning on at an even pace, each scene a quarter turn (from 45° left of north to 45° right, a different place every 90°): the same scenes, each 3.2 s; the last one slows to a stop under the end card. A turning picture changes in every frame, so its video is coded a little coarser (crf) to stay near the other teaser's size.",
+    "about": "The teaser with the camera turning on at an even pace, a quarter turn a scene (from 45° left of north to 45° right in its own 4 s, a different place every 90°): the same scenes; the last one slows to a stop under the end card. A turning picture changes in every frame, so its video is coded a little coarser (crf) to stay near the other teaser's size.",
     "crf": 23,
     "teaser": [
       {
         "shot": "promo-r-surf",
-        "seconds": 3.2
+        "seconds": 4.6
       },
       {
-        "shot": "promo-r-fog",
-        "seconds": 3.2
+        "shot": "promo-r-rays",
+        "seconds": 4.6
+      },
+      {
+        "shot": "promo-r-deer",
+        "seconds": 4.6
       },
       {
         "shot": "promo-r-blossom",
-        "seconds": 3.2
+        "seconds": 4.6
       },
       {
-        "shot": "promo-r-desert",
-        "seconds": 3.2
-      },
-      {
-        "shot": "promo-r-storm",
-        "seconds": 3.2
+        "shot": "promo-r-fog",
+        "seconds": 4.6
       },
       {
         "shot": "promo-r-snow",
-        "seconds": 3.2
+        "seconds": 4.6
+      },
+      {
+        "shot": "promo-r-desert",
+        "seconds": 4.6
+      },
+      {
+        "shot": "promo-r-storm",
+        "seconds": 4.6
+      },
+      {
+        "shot": "promo-r-rainbow",
+        "seconds": 4.6
+      },
+      {
+        "shot": "promo-r-chop",
+        "seconds": 4.6
       },
       {
         "shot": "promo-r-home",
-        "seconds": 3.2
+        "seconds": 4.6
       },
       {
         "shot": "promo-r-boat",
-        "seconds": 4.2
+        "seconds": 9.6
       }
     ],
     "titles": [
       {
         "text": "A quiet world",
         "from": 0.5,
-        "to": 2.4
+        "to": 4.0
       },
       {
         "text": "that changes with the seasons",
-        "from": 5.5,
-        "to": 7.6
+        "from": 13.0,
+        "to": 16.0
       },
       {
         "text": "Wander far",
-        "from": 8.1,
-        "to": 10.2
+        "from": 25.0,
+        "to": 28.0
       },
       {
         "text": "Weather the storm",
-        "from": 10.7,
-        "to": 12.8
+        "from": 29.0,
+        "to": 32.0
       },
       {
         "text": "Build a home",
-        "from": 15.9,
-        "to": 17.9
+        "from": 41.0,
+        "to": 44.0
       }
     ],
     "end": {
-      "from": 18.6,
+      "from": 48.6,
       "subtitle": "A survival sandbox",
       "platforms": "Alone or with friends, in your browser, on Android and PC"
     }

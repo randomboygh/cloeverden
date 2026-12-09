@@ -143,7 +143,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	# The shots look at far places too: the chunks around the new spot at once.
 	main.chunks.build_around()
 	if shot.has("water"):
-		main.player.position = places.in_water(main.world, main.player.position, shot.water)
+		main.player.position = places.in_water(main.world, main.player.position, shot.water, shot.get("water_room", 0))
 	# Afloat in a vessel (Character.riding): launched where the player is; the body
 	# rises onto the water in its first step.
 	if shot.has("ride"):
@@ -168,6 +168,10 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.chunks.build_around()
 	if shot.get("cabin", false):
 		main.player.position = places.cabin(main.world, main.player.position)
+		if shot.has("stump"):
+			# A stump `stump` cells (x east, z south) off the player, where a tree was felled.
+			places.stump(main.world, Vector2i((main.player.position / CELL).floor().x + shot.stump[0],
+				(main.player.position / CELL).floor().z + shot.stump[1]))
 		main.roof.build(main.world)
 		main.chunks.build_around()
 	if shot.has("patch"):
