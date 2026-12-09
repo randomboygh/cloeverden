@@ -79,9 +79,13 @@ func _hands(h: Dictionary) -> void:
 		waited += 1
 	# The tool in the left hand, a stone block in the right one; the tool's hand in use
 	# unless the shot says the right one.
-	main.controls.put_in_hand(other, 1, false)
-	main.controls.put_in_hand(h.tool, 0, false)
-	if h.get("right", false):
+	# `in_right`: the tool in the right hand instead (in front of the body as they walk east).
+	var tool_hand := 1 if h.get("in_right", false) else 0
+	main.controls.put_in_hand(other, 1 - tool_hand, false)
+	main.controls.put_in_hand(h.tool, tool_hand, false)
+	if h.get("in_right", false):
+		main.controls.set_active(1)
+	elif h.get("right", false):
 		main.controls.set_active(1)
 	await process_frame
 	# The sheet with the new things in hand is built over a few frames.

@@ -6,8 +6,8 @@ extends "res://tools/shot/shot_scene.gd"
 ## What the player does in a shot: walking, hands, chopping, hunting, keys and messages.
 func _act(shot_name: String, shot: Dictionary) -> void:
 	await process_frame
-	if shot.get("walk", false):
-		# A walk in a hook south-east, then west, over a flat open spot, leaving
+	if shot.get("walk", false) is bool and shot.get("walk", false):
+		# `walk` true (a number is a walk through the frames, see tools/shot.gd): a walk in a hook south-east, then west, over a flat open spot, leaving
 		# footprints.
 		main.player.position = places.flat_near(main.world, main.player.position)
 		for i in 100:
@@ -184,8 +184,17 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for b: Array in shot.beasts:
 			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
 			at.y = life.ground(at.x, at.z)
+			if AiRules.SPECIES[b[0]].get("swims", false) and is_finite(life.water_top(at.x, at.z)):
+				# A swimmer on water floats on it (a duck), not at its bottom.
+				at.y = life.water_top(at.x, at.z)
 			var one = life._add(b[0], at)
-			one.think = 100.0
+			# A fifth "free": it goes about its life from the start (a duck swimming about), or with `beasts_hold`
+			# from the first frame on (see _let_pack_go), standing where it was put till then however long the land
+			# took to settle (the deer that flee one by one as the walker comes).
+			one.think = 0.5 if b.size() > 4 and b[4] == "free" else 100.0
+			if b.size() > 4 and b[4] == "free" and shot.get("beasts_hold", false):
+				one.think = 100.0
+				_pack.append([one, one.wind])
 			one.facing = -signf(b[1])
 			one.state = b[3]
 		for i in 10:

@@ -32,11 +32,12 @@ shaders/                 3D shaders (the shared common.gdshaderinc), colour corr
 content/<mod>/           mods: mod.yaml, README, bundle folders with bundle.yaml, data/, sprites/, icons/, models/, textures/, sounds/, lang/ (translations); common/ shared assets
 assets/                  the font, the splash, interface icons (ui/), the web page's icons (web/, not imported), the apps' icons (app/: Android, Windows), `nes_lut.png` (the 8 bit screen effect's palette)
 tests/                   headless tests (run_tests + unit/, save, progress, frame, server), the check in a browser, run_all.sh (all the checks)
-tools/                   lint (lint.py), compiling all scripts (parse_check.gd), the pre-commit hook (hooks/), the library check (library_check.py), the validator, screenshots (shot + shot/), the map, benches, the profile, makers of pictures, sounds, icons (hand_art: what they leave); art/, sound/
+tools/                   lint (lint.py), compiling all scripts (parse_check.gd), the pre-commit hook (hooks/), the library check (library_check.py), the validator, screenshots (shot + shot/), the game's presentation (promo/), the map, benches, the profile, makers of pictures, sounds, icons (hand_art: what they leave); art/, sound/
   art/<topic>/           the drawings kept as data and the generators that read them (character/, animals/, trees/): the source of the art tables and of the trees' pictures
 .github/                 CI (workflows/build.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template
 docs/                    this documentation (audit/ — audit reports, reports/weekly-audits/ — the weekly audits and open issues, planning/ — earlier hand-off notes (new ones go to the library's `planning/`), planning/archive/ — finished and dropped plans, balance/ — the balance model and tables, testing/ — how to check and CI,
-                         security/ — the threat model, protocol defence, command rights, anti-cheat, security tests)
+                         security/ — the threat model, protocol defence, command rights, anti-cheat, security tests,
+                         media/ — the README's pictures: the presentation's key art, GIF loops and screenshots, not imported)
 ```
 
 In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [SYSTEMS.md](SYSTEMS.md).
@@ -94,5 +95,6 @@ New top-level folders are not created without need.
 - `src/shared/world/test_manor.gd`: the test world's manor, a big furnished house with a yard (the last part).
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: the places and the table of screenshots.
 - `tools/shot/shot_*.gd`: the parts of `tools/shot.gd` (a chain, `shot_base` first; see `docs/systems/testing.md`).
+- `tools/promo/`: the game's presentation (teaser, screenshots, key art, the GitHub page's GIFs) made from the shots `promo-*` by `make_promo.py` after `promo.json` (its README has the commands).
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: the font and its licence.
 - In the library: `plan/history/` (the history of closed topics), `survivium-builds/` (pictures), `uploads/`.

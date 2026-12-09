@@ -78,8 +78,9 @@ func flat_near(w, p: Vector3) -> Vector3:
 
 ## The nearest spot to `p` inside a tall-grass meadow, a lawn of dense low grass or a
 ## field of ears (see Grass):
-## flat grass with the same cover for 2 cells around.
-func find(w, p: Vector3, what: String) -> Vector3:
+## flat grass with the same cover for 2 cells around (for `margin` cells, flat for 2: a spot
+## well inside a big field).
+func find(w, p: Vector3, what: String, margin := 2) -> Vector3:
 	var cx := floori(p.x / CELL)
 	var cz := floori(p.z / CELL)
 	if what.contains(":"):
@@ -99,11 +100,12 @@ func find(w, p: Vector3, what: String) -> Vector3:
 				if y <= w.sea_level or w.get_cell(x, y - 1, z) != Mat.GRASS:
 					continue
 				var ok := true
-				for oz in range(-2, 3):
-					for ox in range(-2, 3):
+				for oz in range(-margin, margin + 1):
+					for ox in range(-margin, margin + 1):
 						var nx := x + ox
 						var nz := z + oz
-						if w.surface_y(nx, nz) != y or w.get_cell(nx, y - 1, nz) != Mat.GRASS or w.leaf_col(nx, nz) != 0:
+						if w.surface_y(nx, nz) != y and maxi(absi(ox), absi(oz)) <= 2 \
+								or w.get_cell(nx, w.surface_y(nx, nz) - 1, nz) != Mat.GRASS or w.leaf_col(nx, nz) != 0:
 							ok = false
 						elif what == "meadow" and Grass.tier_at(nx, nz) != Grass.TALL_TIER:
 							ok = false
@@ -338,6 +340,12 @@ func _open_south(w, c: Vector3i) -> bool:
 func place(w, what: String) -> Vector3:
 	var at: Vector3 = main.player.position
 	var near := Vector2i(int(at.x / CELL), int(at.z / CELL))
+	if what == "sea_palms":
+		# A palm beach on the open sea, the sea south (toward the camera), the palms behind.
+		var c := south_coast(near, "tropical_beach")
+		main.player.position = Vector3(c.x + 0.5, w.size_y - 1, c.z + 0.5) * CELL
+		main.chunks.build_around()
+		return dry_near(w, Vector2(c.x, c.z), 6)
 	var p := Vector2(main.gen.find_place("mountain" if what == "mountain-cave" else what, near))
 	if what == "mountain-cave":
 		p = mountain_cave(p)
@@ -361,6 +369,36 @@ func place(w, what: String) -> Vector3:
 		"beach", "tropical_beach":
 			return coast(w, p, seaward(w, p), 4.0)
 	return dry_near(w, p, 20)
+
+
+## The nearest spot of biome `biome` on a long shore of the sea running east-west with the sea
+## south of it: the land there, the sea 12 cells south across 48 cells east-west and none 16 north
+## (a beach to walk along, the land behind). Rings of a 16-cell grid out from `near`.
+func south_coast(near: Vector2i, biome: String) -> Vector3i:
+	const STEP := 16
+	var g = main.gen
+	var b := Biomes.named(biome)
+	for r in range(0, 400):
+		var a := r * STEP
+		for side: Array in [[-a, -a, 2 * r + 1, 1], [-a, a, 2 * r + 1, 1], [-a, -a + STEP, 1, maxi(0, 2 * r - 1)],
+				[a, -a + STEP, 1, maxi(0, 2 * r - 1)]]:
+			if side[2] * side[3] == 0:
+				continue
+			var lay: Dictionary = g.lay_out(near.x + side[0], near.y + side[1], side[2], side[3], STEP)
+			for j in side[2] * side[3]:
+				if lay.biome[j] != b or lay.water[j] >= 0 or lay.coast[j] > 10.0:
+					continue
+				var x: int = near.x + side[0] + (j % side[2]) * STEP
+				var z: int = near.y + side[1] + (j / side[2]) * STEP
+				var probe: Dictionary = g.lay_out(x - 24, z - 16, 7, 5, 8)
+				var fits := true
+				for k in 7:
+					# Row 0 is 16 north (land), row 3 is 8 south, row 4 is 16 south (sea).
+					if probe.water[k] >= 0 or probe.water[4 * 7 + k] < 0 or probe.biome[2 * 7 + k] != b:
+						fits = false
+				if fits:
+					return Vector3i(x, 0, z)
+	return Vector3i(near.x, 0, near.y)
 
 
 ## The heart of the biome `what` within `reach` cells of `near`: of the columns a grid of
@@ -717,6 +755,176 @@ func hut(w, at: Vector3) -> Vector3:
 		for dx in range(-8, 9, 8):
 			main.chunks.on_cell_changed(best + Vector3i(dx, 0, dz))
 	return (Vector3(best) + Vector3(0.5, 0.0, 0.5)) * CELL
+
+
+## The spot of flat grass near `at` (searched 60 cells round, then 120) at a forest's edge:
+## the most trees behind it (north, drawn above it) and at its sides, none over it or
+## within 24 cells south of it (crowns there are drawn over it in the 3/4 view), the ground
+## 15 cells across and from 6 cells north to `front` + 8 south flat. For the cabin, and for
+## a shot by a fire at the forest's edge (`edge`).
+func forest_edge(w, at: Vector3, front := 4) -> Vector3i:
+	var from := at / CELL
+	var best := Vector3i(from.floor())
+	var best_n := -1
+	for reach in [60, 120]:
+		for z in range(int(from.z) - reach, int(from.z) + reach + 1, 4):
+			for x in range(int(from.x) - reach, int(from.x) + reach + 1, 4):
+				var y: int = w.surface_y(x, z)
+				if y <= w.sea_level or y + 12 >= w.size_y:
+					continue
+				# The ground flat grass; no crown over it or south of it.
+				var ok := true
+				for dz in range(-6, 8 + front):
+					for dx in range(-7, 8):
+						if w.surface_y(x + dx, z + dz) != y or w.get_cell(x + dx, y - 1, z + dz) != Mat.GRASS:
+							ok = false
+							break
+					if not ok:
+						break
+				for dz in range(-8, 24 + front):
+					if not ok:
+						break
+					for dx in range(-11, 12):
+						if w.leaf_col(x + dx, z + dz) != 0:
+							ok = false
+							break
+				if not ok:
+					continue
+				# The trees behind it (north, drawn above it) and at its sides.
+				var n := 0
+				for dz in range(-28, 9, 2):
+					for dx in range(-26, 27, 2):
+						if dz >= -8 and absi(dx) < 12:
+							continue
+						for dy in range(4, 16, 2):
+							if w.get_cell(x + dx, y + dy, z + dz) == Mat.LEAVES:
+								n += 1
+				if n > best_n:
+					best_n = n
+					best = Vector3i(x, y, z)
+		if best_n >= 0:
+			break
+	return best
+
+
+## A modest log cabin (the presentation's home, 2026-12-08) on flat grass near `at` at a
+## forest's edge: trees behind it and at its sides, none over it or south of it (crowns
+## there would be drawn over the yard in the 3/4 view); 9×7 cells, log walls three high on a
+## plank floor, a pitched roof of tiles (ramps up to a ridge along x, as the test manor's), log
+## gables; in its south wall a door (open) and a window, a window in the east one; inside
+## a bed, a table with a lit candle, a stool and a chest; a lantern by the door. Returns
+## where the player stands: `front` cells south of the door.
+func cabin(w, at: Vector3, front := 4) -> Vector3:
+	var best := forest_edge(w, at, front)
+	var h := best.y
+	var logs: int = maxi(Mat.index("materials:log_wall"), Mat.STONE)
+	var planks: int = maxi(Mat.index("materials:planks"), Mat.STONE)
+	var tiles: int = maxi(Mat.index("materials:roof_tiles"), Mat.STONE)
+	var r := Rect2i(best.x - 4, best.z - 4, 9, 7)
+	# Bushes and young trees (no leaves in their columns) off the cabin and its yard.
+	for c: Vector3i in w.bushes.keys():
+		if c.x >= r.position.x - 3 and c.x <= r.end.x + 2 and c.z >= r.position.y - 3 and c.z <= r.end.y + front + 4:
+			w.remove_bush(c)
+	for key: Vector2i in w.trees.keys():
+		if key.x >= r.position.x - 3 and key.x <= r.end.x + 2 and key.y >= r.position.y - 3 and key.y <= r.end.y + front + 4:
+			w.remove_tree(key.x, key.y)
+			# Its trunk too (the noted tree goes, its cells of log would stay as blocks).
+			for y in range(h - 3, h + 16):
+				if w.get_cell(key.x, y, key.y) == Mat.LOG:
+					w.set_cell(key.x, y, key.y, Mat.AIR)
+	for z in range(r.position.y - 1, r.end.y + 1):
+		for x in range(r.position.x - 1, r.end.x + 1):
+			for y in range(h, h + 9):
+				if w.get_cell(x, y, z) != Mat.AIR:
+					w.set_cell(x, y, z, Mat.AIR)
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			w.set_cell(x, h - 1, z, planks)
+			if x == r.position.x or x == r.end.x - 1 or z == r.position.y or z == r.end.y - 1:
+				for y in range(h, h + 3):
+					w.set_cell(x, y, z, logs)
+	# The roof: from over the walls, a cell out round them, a cell up a cell in from the north
+	# and the south to the ridge, a shell two cells thick, its top blocks ramps.
+	var base := h + 3
+	for z in range(r.position.y - 1, r.end.y + 1):
+		var north := z - (r.position.y - 1)
+		var south := r.end.y - z
+		var form := WorldData.FORM_CUBE
+		if north != south:
+			form = WorldData.FORM_RAMP | (2 if north < south else 0) << 2
+		var k := mini(mini(north, south), (r.size.y + 2) / 2 - 1)
+		for x in range(r.position.x - 1, r.end.x + 1):
+			var eaves := x == r.position.x - 1 or x == r.end.x
+			var gable := x == r.position.x or x == r.end.x - 1
+			if gable and z >= r.position.y and z < r.end.y and k > 1:
+				for y in range(base, base + k - 1):
+					w.set_cell(x, y, z, logs)
+			for y in range(base + (k if eaves else maxi(k - 1, 0)), base + k + 1):
+				w.set_cell(x, y, z, tiles)
+			w.set_form(x, base + k, z, form)
+	var p = main.session.placed
+	var door := Vector3i(r.position.x + 2, h, r.end.y - 1)
+	for g: Array in [["tools:door", door, 0, 1, 2], ["tools:window_2x2", Vector3i(r.position.x + 5, h + 1, r.end.y - 1), 0, 2, 2],
+			["tools:window_1x2", Vector3i(r.end.x - 1, h + 1, r.position.y + 3), 1, 1, 2]]:
+		var c: Vector3i = g[1]
+		for i in g[3]:
+			for dy in g[4]:
+				w.set_cell(c.x + (i if g[2] == 0 else 0), c.y + dy, c.z + (i if g[2] == 1 else 0), Mat.AIR)
+		p.put(g[0], c, {"turn": g[2], "open": g[0] == "tools:door"})
+	var inside := Vector3i(r.position.x + 1, h, r.position.y + 1)
+	p.put("tools:wooden_bed", inside)
+	p.put("tools:chest", inside + Vector3i(3, 0, 0))
+	p.put("tools:table", inside + Vector3i(4, 0, 2), {"top": ["tools:table_candle", "tools:table_jug", "tools:table_bread", "tools:table_cups"], "top_lit": 1})
+	p.put("tools:stool", inside + Vector3i(6, 0, 3), {"turn": 1})
+	p.put_light("tools:lantern", door + Vector3i(-1, 0, 1))
+	# The yard and the ground the view shows before the cabin trodden level: no lone bumps.
+	level_bumps(w, Rect2i(best.x - 20, best.z - 8, 41, 40))
+	for dz in range(-8, 33, 8):
+		for dx in range(-24, 25, 8):
+			main.chunks.on_cell_changed(best + Vector3i(dx, 0, dz))
+	return (Vector3(door) + Vector3(0.5, 0.0, 0.5 + front)) * CELL
+
+
+## Lowers each lone bump in `area` (a column of natural ground one cell higher than all
+## four around it, no tree, bush or thing on it) to the ground round it, its top kept
+## (grass stays grass). Returns the columns lowered.
+func level_bumps(w, area: Rect2i) -> Array[Vector2i]:
+	var low: Array[Vector2i] = []
+	for z in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var top: int = w.surface_y(x, z)
+			var m: int = w.get_cell(x, top - 1, z)
+			if not Mat.can_slope(m) or w.trees.has(Vector2i(x, z)) or w.bushes.has(Vector3i(x, top, z)) \
+					or w.blockers.has(Vector3i(x, top, z)):
+				continue
+			var around := -1
+			for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				around = maxi(around, w.surface_y(x + o.x, z + o.y))
+			if around == top - 1:
+				w.set_cell(x, top - 1, z, Mat.AIR)
+				w.set_cell(x, top - 2, z, m)
+				low.append(Vector2i(x, z))
+	return low
+
+
+## A stump on the ground in column `col`, where a tree was felled: the species of the tree
+## standing nearest (an oak if none), its trunk's one cell of log at its foot (Growth.stump_look).
+func stump(w, col: Vector2i) -> void:
+	var species := -1
+	var near := INF
+	for key: Vector2i in w.trees.keys():
+		var d := Vector2(key - col).length()
+		if d < near and d < 40.0:
+			near = d
+			species = w.trees[key]
+	if species < 0:
+		species = maxi(0, Trees.index("plants:oak"))
+	var h: int = w.surface_y(col.x, col.y)
+	w.add_tree(col.x, col.y, species)
+	w.set_cell(col.x, h, col.y, Mat.LOG)
+	main.chunks.on_cell_changed(Vector3i(col.x, h, col.y))
+	# Its chunk's trees laid again in 3D (an edit of cells alone leaves them as they were).
+	main.chunks._apply_trees(WorldData.chunk_key(col.x, col.y))
 
 
 ## A cliff of the landscape's materials in layers north of the player on flat ground

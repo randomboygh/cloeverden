@@ -17,6 +17,12 @@ extends "res://tools/shot/shot_menus.gd"
 ## and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
+## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
+var _walk_way := Vector2.RIGHT
+## The frames of the run-up the walker walks before the first frame (see _take_pictures).
+const WALK_LEAD := 20
+
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	phone = "--phone" in args
@@ -103,6 +109,9 @@ func _run() -> void:
 			shot = Shots.pieces(shot_name)
 		if shot.is_empty():
 			shot = Shots.bushes(shot_name)
+		# `tall`: keys that replace the shot's own in a picture taller than wide (a 9:16 render).
+		if shot.has("tall") and root.size.y > root.size.x:
+			shot = shot.merged(shot.tall, true)
 		_set_sky(shot)
 		_go_to_place(shot)
 		await _lay_out_ground(shot, spawn)
@@ -122,6 +131,27 @@ func _run() -> void:
 
 ## The pictures saved: the shot itself, its sweep and its frames.
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
+	if shot.get("settle", false):
+		# The land round the view all built before the picture and the frames, so they show
+		# no ground still coming in: at once (a frame's budget of building is slow at a shot's
+		# few frames a second), then what is left a frame at a time (at most a minute of frames).
+		main.chunks.build_around()
+		for key: Vector2i in main.chunks.dirty_chunks.keys():
+			main.chunks.build_chunk(key)
+		while not main.chunks.paint_queue.is_empty():
+			main.chunks._paint(main.chunks._next_paint())
+		var guard := 0
+		while main.chunks.left_to_build() > 0 and guard < 3600:
+			guard += 1
+			await process_frame
+		Journal.info("shot", "settled after " + str(guard) + " frames")
+		for i in 30:
+			await process_frame
+	if shot.get("no_leaves", false):
+		# No leaves blowing over the view (a summer gust tears some off the crowns).
+		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
+			p.emitting = false
+			p.visible = false
 	# The blueprint's blocks are meshed a few columns a frame in the game: all first.
 	for n in main.world_root.get_children():
 		if is_instance_valid(n) and n.has_method("finish_blueprint"):
@@ -183,20 +213,76 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		# A thunder's shake (Nature._quake): `quake` pixels, 0.9 s, as the frames begin.
 		main.view.shake(float(shot.quake), 0.9)
 		Engine.time_scale = 0.25
+	var walker: Walker = null
+	if shot.has("walk") and not keys_only:
+		# The player walks through the frames (Main takes a bot's way as the body's input):
+		# `walk` of the walking pace.
+		walker = Walker.new(main)
+		# East (left to right, as every scene of the teaser goes) unless `walk_way` [x, z] says otherwise.
+		var way := Vector2.RIGHT
+		if shot.get("walk_way") is Array:
+			way = Vector2(shot.walk_way[0], shot.walk_way[1])
+		_walk_way = way.normalized()
+		main.bot = walker
+		# Unhindered by the bag the shots fill (Inventory.speed_factor slows an overloaded one).
+		main.character.inventory.heavy = false
+		main.host.player.inventory.heavy = false
+	var moves := shot.has("pan") or shot.has("track") or shot.has("drift")
+	if (moves or walker != null) and shot.has("frames_every") and not keys_only:
+		# A run-up before the first frame: the camera already where it starts, the shadows and the land round the
+		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
+		# and the walker in its stride for its last WALK_LEAD frames (a short way: what stands ahead is where it
+		# was put for the first frame).
+		var run_up := int(shot.get("run_up", 45))
+		for k in run_up:
+			if walker != null and k == maxi(0, run_up - WALK_LEAD):
+				walker.way = _walk_way * float(shot.walk)
+			if moves:
+				_aim_pan(shot, 0)
+			await process_frame
+	elif walker != null:
+		walker.way = _walk_way * float(shot.walk)
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	main.hud.visible = shot.get("hud", true) or not shot.has("frames_every")
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
 		if shot.has("spin_step"):
-			# The camera a step further round (held in its smooth turn, see `spin`).
-			main.view.turn += deg_to_rad(shot.spin_step)
+			# The camera a step further round (held in its smooth turn, see `spin`), the culling
+			# boxes holding the views ahead the way it turns (CameraRig._spin_on).
+			main.view.turn += deg_to_rad(shot.spin_step * _pace(shot, i))
+			main.view._hold = 1 if shot.spin_step > 0.0 else -1
+			main.view._spin_on()
+			main.view._hold = 0
+		if moves:
+			_aim_pan(shot, i)
+		if walker != null and shot.has("walk_clock"):
+			# The legs on the teaser's clock (`walk_clock`, its seconds at the first frame), at the walking pace's
+			# share: the steps of one scene go on in the next across the crossfade, the player standing on the
+			# same spot of the picture (`track`).
+			# `walk_rate`: the legs' share of their full pace, the same in every scene (as they go at `walk` on
+			# open level ground; printed below as the gait).
+			main.player.anim_time = (float(shot.walk_clock) + i * root.get_process_delta_time()) \
+				* float(shot.get("walk_rate", shot.walk))
+		if walker != null and i == 0:
+			print("walk gait ", main.player.gait, " at ", main.player.position)
+		if i == 0 and shot.get("beasts_hold", false):
+			# The "free" beasts go about their life from here (`beasts_hold`).
+			_let_pack_go(shot)
+		if i in shot.get("strikes", []):
+			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
+			main.sky.flash = 1.0
+			main.effects.strike(main.view.cam_target, main.player.position.y, 1.0)
 		await process_frame
 		while Time.get_ticks_msec() < next:
 			await process_frame
 		taken.append(root.get_texture().get_image())
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
 	main.hud.visible = true
+	if walker != null:
+		print("player end at ", main.player.position)
+	if shot.has("walk"):
+		main.bot = null
 	if shot.has("quake"):
 		Engine.time_scale = 1.0
 	if shot.has("press"):
@@ -243,6 +329,9 @@ func _clear_after(shot: Dictionary) -> void:
 		places.unwall_cells(main.world)
 	if shot.get("wall", false) or shot.get("trench", false):
 		places.unwall(main.world, Vector3i((main.player.position / CELL).floor()))
+	if shot.get("no_leaves", false):
+		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
+			p.visible = true
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	# «Витрина интерфейса» goes with its shot (it would cover the next one), before
@@ -275,6 +364,9 @@ func _clear_after(shot: Dictionary) -> void:
 		main.host.player.inventory.take_all()
 	if shot.get("chest", false):
 		main.session.placed.chest_items.take_all()
+	if shot.has("wear") and shot.get("hud", true) == false:
+		# The bag emptied after a dressed view (a presentation's run dresses every shot).
+		main.host.player.inventory.take_all()
 	if shot.get("gather", false) or shot.get("work", false):
 		main.host.player.inventory.take_all()
 		main.host.player.vitals.revive(1.0)
@@ -284,3 +376,57 @@ func _clear_after(shot: Dictionary) -> void:
 		main.settings.set_value("pickup", 0)
 		main.controls.hold("")
 		main.controls._cursor_clock = 0.0
+
+
+## The camera set off the player for frame `i`: `track` cells the way the player walks (`walk`, east when they do not;
+## less than 0 behind them, so they stand on that spot of the picture however they go), and a glide (`pan`): `pan`
+## [x, z] cells (x east, z south) over the frames, or a number of cells that way, at an even pace (see _pace), the
+## camera `track` off the player halfway. The camera's target is set off the player so that this frame's glide
+## toward the player (CameraRig.update, a lerp by delta × 6) lands it there.
+func _aim_pan(shot: Dictionary, i: int) -> void:
+	var cells := _walk_way * float(shot.get("track", 0.0))
+	if shot.has("drift"):
+		# `drift` [from, to, seconds]: the camera's way off the walker (as `track`) on the teaser's clock
+		# (`walk_clock` at the first frame), from `from` cells at its start to `to` at `seconds`: the walker
+		# crosses the picture over the whole teaser and stands on the same spot at each cut.
+		var d: Array = shot.drift
+		var t: float = float(shot.get("walk_clock", 0.0)) + i * root.get_process_delta_time()
+		cells = _walk_way * lerpf(float(d[0]), float(d[1]), clampf(t / float(d[2]), 0.0, 1.0))
+	if shot.has("pan"):
+		var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
+		cells += pan * (_along(shot, i) - 0.5)
+	var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
+	var off := PixelView.screen_plane(at + Vector3(cells.x, 0.0, cells.y) * CELL) - PixelView.screen_plane(at)
+	var pull := minf(1.0, root.get_process_delta_time() * 6.0)
+	main.view.cam_target = PixelView.screen_plane(at) + off / maxf(0.05, 1.0 - pull)
+
+
+## The pace the camera moves at in frame `i` of a clip (`spin_step`, `pan`), a share of its
+## own: even, or with `ease` N slowing from frame N to a stop at the last frame, or at frame `stop`
+## and still from there (the closing scene under the end card).
+static func _pace(shot: Dictionary, i: int) -> float:
+	var n: int = shot.get("stop", shot.frames_every)
+	var e: int = shot.get("ease", n)
+	if i >= n:
+		return 0.0
+	return 1.0 if i < e else pow(1.0 - float(i - e) / maxf(1.0, n - e), 3.0)
+
+
+## How far along its way the camera is in frame `i` of a clip, 0 at the first frame and 1 at
+## the last (see _pace).
+static func _along(shot: Dictionary, i: int) -> float:
+	var gone := 0.0
+	var all := 0.0
+	for k in maxi(1, shot.frames_every - 1):
+		all += _pace(shot, k)
+		if k < i:
+			gone += _pace(shot, k)
+	return gone / all
+
+
+## A bot that only walks one way (shot key `walk`).
+class Walker extends "res://src/client/input/bot.gd":
+	var way := Vector2.ZERO
+
+	func move(_delta: float) -> Vector2:
+		return way

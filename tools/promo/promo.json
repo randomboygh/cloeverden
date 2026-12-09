@@ -1,0 +1,102 @@
+{
+  "about": "The game's presentation: the teaser's scenes and titles, the screenshots, the key art and the GitHub page's loops. Shots are entries of tools/shot/shots.gd; make_promo.py renders and assembles them (README.md).",
+  "fps": 30,
+  "fade": 0.6,
+  "crf": 20,
+  "music": {
+    "theme": "spring",
+    "seeds": [
+      1,
+      2
+    ],
+    "join": 3.0,
+    "from": 0.8,
+    "fade_in": 0.3,
+    "fade_out": 2.5
+  },
+  "teaser": [
+    {
+      "shot": "promo-v-surf",
+      "seconds": 5.6
+    },
+    {
+      "shot": "promo-v-spring",
+      "seconds": 5.6
+    },
+    {
+      "shot": "promo-v-fog",
+      "seconds": 5.6
+    },
+    {
+      "shot": "promo-v-snow",
+      "seconds": 5.6
+    },
+    {
+      "shot": "promo-v-storm",
+      "seconds": 5.6
+    },
+    {
+      "shot": "promo-v-desert",
+      "seconds": 5.6
+    },
+    {
+      "shot": "promo-v-home",
+      "seconds": 5.6
+    },
+    {
+      "shot": "promo-v-boat",
+      "seconds": 9.6
+    }
+  ],
+  "titles": [
+    {
+      "text": "A quiet world",
+      "from": 0.5,
+      "to": 4.0
+    },
+    {
+      "text": "that changes with the seasons",
+      "from": 5.5,
+      "to": 9.0
+    },
+    {
+      "text": "Weather the storm",
+      "from": 20.5,
+      "to": 24.0
+    },
+    {
+      "text": "Wander far",
+      "from": 25.5,
+      "to": 29.0
+    },
+    {
+      "text": "Build a home",
+      "from": 30.5,
+      "to": 34.0
+    }
+  ],
+  "end": {
+    "from": 40.6,
+    "subtitle": "A survival sandbox"
+  },
+  "screenshots": [
+    "promo-surf",
+    "promo-fog-forest",
+    "promo-deer",
+    "ground-promo-manor-inside",
+    "promo-camp-night",
+    "promo-rainbow"
+  ],
+  "key_art": "promo-art-21",
+  "key_art_player": {
+    "16x9": 0.56,
+    "9x16": 0.56
+  },
+  "loops": [
+    "promo-gif-surf",
+    "promo-gif-blossom",
+    "promo-gif-snow",
+    "promo-gif-camp"
+  ],
+  "loop_fps": 15
+}

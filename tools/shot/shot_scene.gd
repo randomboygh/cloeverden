@@ -103,6 +103,10 @@ func _go_to_place(shot: Dictionary) -> void:
 		main.player.position = places.forest(main.world, main.player.position)
 	if shot.has("place"):
 		main.player.position = places.place(main.world, shot.place)
+	if shot.get("woods", false):
+		# In the thickest of the woods round the spot found (a biome's heart by `place`).
+		main.player.position = places.forest(main.world, main.player.position)
+		main.chunks.build_around()
 	if shot.has("grove_of"):
 		main.chunks.build_around()
 		main.player.position = places.find_grove(main.world, main.player.position, shot.grove_of)
@@ -141,6 +145,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	main.chunks.build_around()
 	if shot.has("water"):
 		main.player.position = places.in_water(main.world, main.player.position, shot.water)
+		if shot.has("nudge"):
+			# The spot found moved `nudge` cells (x east, z south), the water's depth there as it is.
+			main.player.position += Vector3(shot.nudge[0], 0.0, shot.nudge[1]) * CELL
 	# Afloat in a vessel (Character.riding): launched where the player is; the body
 	# rises onto the water in its first step.
 	if shot.has("ride"):
@@ -158,7 +165,19 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.character.riding = shot.ride
 		main.character.vessel = v.id
 	if shot.has("find"):
-		main.player.position = places.find(main.world, main.player.position, shot.find)
+		main.player.position = places.find(main.world, main.player.position, shot.find, shot.get("find_margin", 2))
+	if shot.get("edge", false):
+		# At the forest's edge (the cabin's spot, nothing built): open ground, the trees behind.
+		main.player.position = (Vector3(places.forest_edge(main.world, main.player.position)) + Vector3(0.5, 0.0, 2.5)) * CELL
+		main.chunks.build_around()
+	if shot.get("cabin", false):
+		main.player.position = places.cabin(main.world, main.player.position)
+		if shot.has("stump"):
+			# A stump `stump` cells (x east, z south) off the player, where a tree was felled.
+			places.stump(main.world, Vector2i((main.player.position / CELL).floor().x + shot.stump[0],
+				(main.player.position / CELL).floor().z + shot.stump[1]))
+		main.roof.build(main.world)
+		main.chunks.build_around()
 	if shot.has("patch"):
 		main.player.position = places.find_patch(main.world, main.player.position, shot.patch)
 		main.chunks.build_around()
@@ -257,6 +276,22 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		places.clearing(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(40, 0, 0), shot.get("fell", false), shot.get("trees", []),
 			shot.get("bank", false))
 		main.player.position += shot.get("offset", Vector3.ZERO)
+	if shot.has("plant"):
+		# Trees grown where they stand on the ground found: [species, cells east, cells south]
+		# of the player (natural ground, unlike a `clearing`).
+		var at := Vector3i((main.player.position / CELL).floor())
+		for t: Array in shot.plant:
+			var x: int = (at.x + int(t[1])) | 1
+			var z: int = (at.z + int(t[2])) | 1
+			var h: int = main.world.surface_y(x, z)
+			var kind: int = Trees.index(t[0])
+			for c: Vector3i in main.world.bushes.keys():
+				if absi(c.x - x) <= 2 and absi(c.z - z) <= 2:
+					main.world.remove_bush(c)
+			Growth.place(main.world, x, h, z, kind, minf(1.0, Growth.fit(kind, main.world.size_y - h)))
+			for dz in range(-8, 9, 8):
+				for dx in range(-8, 9, 8):
+					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
 	if shot.has("step"):
 		# A step from the place found, in world units, onto the ground there (into a
 		# puddle, onto the surf's sand).
@@ -267,6 +302,10 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.player.position = _puddle_near(main.player.position)
 	if shot.get("gather", false):
 		_gather()
+	if shot.has("clear_trees"):
+		_clear_trees(shot.clear_trees)
+	if shot.has("clear_path"):
+		_clear_path(shot)
 
 
 ## The camera, the view, the walls and what the player faces.
@@ -291,6 +330,11 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 		main.view._spin_start()
 		main.view._hold = 0
 		main.view.turn = deg_to_rad(shot.spin)
+		# The culling boxes fitted again from this turn, the way the clip spins: fitted from
+		# the turn before, they cut the chunks at the view's far corners in the first frames.
+		main.view._hold = 1 if shot.get("spin_step", 1.0) >= 0.0 else -1
+		main.view._spin_boxes()
+		main.view._hold = 0
 	if shot.get("work", false):
 		_work()
 	main.hud.perf.visible = shot.get("stats", false)
@@ -447,3 +491,196 @@ func _settle(shot: Dictionary) -> void:
 			PixelView.twin_follow(f.light, f.light.light_energy / main.effects.shadow_energy)
 	for at: Array in shot.get("sacks", []):
 		main.host.player.sacks.append(main.player.position + Vector3(at[0], 0.0, at[1]) * main.CELL)
+
+
+## No trees nor bushes in the box [west, north, east, south] cells off the player (shot key `clear_trees`: a glade to
+## walk along, the trees beyond it in view, as the crowns of trees south of the player would cover them): each tree's
+## trunk and the leaves nearer to it than to a tree kept.
+func _clear_trees(box: Array) -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	var gone: Array[Vector2i] = []
+	var kept: Array[Vector2i] = []
+	for col: Vector2i in w.trees.keys():
+		var d := col - Vector2i(at.x, at.z)
+		if d.x >= int(box[0]) and d.x <= int(box[2]) and d.y >= int(box[1]) and d.y <= int(box[3]):
+			gone.append(col)
+		elif d.x >= int(box[0]) - 16 and d.x <= int(box[2]) + 16 and d.y >= int(box[1]) - 16 and d.y <= int(box[3]) + 16:
+			kept.append(col)
+	for col in gone:
+		_remove_tree(col, kept)
+	for c: Vector3i in w.bushes.keys():
+		var d := Vector2i(c.x - at.x, c.z - at.z)
+		if d.x >= int(box[0]) and d.x <= int(box[2]) and d.y >= int(box[1]) and d.y <= int(box[3]):
+			w.remove_bush(c)
+			main.chunks.on_cell_changed(c)
+	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
+
+
+## The way clear for a walk through the frames (shot key `clear_path` [behind, ahead, margin] cells along the walk's
+## way, east unless `walk_way` says): no tree, bush or plant that stops a body (a cactus) in the way, and none that
+## would cover the walker on the picture anywhere along it (with `margin` cells round them): only what stands
+## nearer the camera than the way can; what stands behind it (a tree north of a walk east) all stays.
+func _clear_path(shot: Dictionary) -> void:
+	var w = main.world
+	var spec: Array = shot.clear_path
+	var way := Vector2.RIGHT
+	if shot.get("walk_way") is Array:
+		way = Vector2(shot.walk_way[0], shot.walk_way[1]).normalized()
+	var dir := Vector3(way.x, 0.0, way.y)
+	var p0: Vector3 = main.player.position
+	var a: Vector3 = p0 - dir * float(spec[0]) * CELL
+	var b: Vector3 = p0 + dir * float(spec[1]) * CELL
+	# The walker's figure on the picture along the way: feet to over the head, `margin` cells round.
+	var band := Rect2(PixelView.screen_plane(a), Vector2.ZERO)
+	for p: Vector3 in [b, a + Vector3(0.0, FIGURE * CELL, 0.0), b + Vector3(0.0, FIGURE * CELL, 0.0)]:
+		band = band.expand(PixelView.screen_plane(p))
+	band = band.grow(float(spec[2]) * CELL)
+	# Across the way, toward the camera (cells): what is past 0 is drawn over the walker where it meets the band.
+	var o := Vector2(p0.x, p0.z) / CELL
+	var across := Vector2(-way.y, way.x)
+	if across.dot(-PixelView.up) < 0.0:
+		across = -across
+	var lo := Vector2i(floori(minf(a.x, b.x) / CELL) - 24, floori(minf(a.z, b.z) / CELL) - 24)
+	var hi := Vector2i(ceili(maxf(a.x, b.x) / CELL) + 24, ceili(maxf(a.z, b.z) / CELL) + 40)
+	const REACH := 7
+	var gone: Array[Vector2i] = []
+	var kept: Array[Vector2i] = []
+	# The trunks round, by squares of 8 cells: a leaf is the nearest trunk's.
+	var trunks := {}
+	for col: Vector2i in w.trees.keys():
+		if col.x >= lo.x - 16 and col.x <= hi.x + 16 and col.y >= lo.y - 16 and col.y <= hi.y + 16:
+			var key := Vector2i(col.x >> 3, col.y >> 3)
+			if not trunks.has(key):
+				trunks[key] = []
+			trunks[key].append(col)
+	for col: Vector2i in w.trees.keys():
+		if col.x < lo.x - 16 or col.x > hi.x + 16 or col.y < lo.y - 16 or col.y > hi.y + 16:
+			continue
+		if col.x < lo.x or col.x > hi.x or col.y < lo.y or col.y > hi.y:
+			kept.append(col)
+			continue
+		var low: int = w.size_y
+		var high := -1
+		for y in w.size_y:
+			if w.get_cell(col.x, y, col.y) == Mat.LOG:
+				low = mini(low, y)
+				high = maxi(high, y)
+		if high < 0:
+			low = w.surface_y(col.x, col.y)
+			high = low
+		var mid := Vector2(col.x + 0.5, col.y + 0.5) - o
+		# In the way: its trunk within BLOCK of the way.
+		var hit := absf(mid.dot(across)) <= BLOCK and mid.dot(way) >= -float(spec[0]) - BLOCK \
+			and mid.dot(way) <= float(spec[1]) + BLOCK
+		if not hit and mid.dot(across) >= 0.0:
+			# Its trunk in front of the walker on the picture, half a cell round.
+			var seen := Rect2(PixelView.screen_plane((Vector3(col.x, low, col.y) + Vector3(0.5, 0.0, 0.5)) * CELL), Vector2.ZERO)
+			seen = seen.expand(PixelView.screen_plane((Vector3(col.x, high + 1, col.y) + Vector3(0.5, 0.0, 0.5)) * CELL))
+			hit = seen.grow(0.5 * CELL).intersects(band)
+		# Its leaves (those nearer to it than to any other trunk) in front of the walker, each cell's middle, half a
+		# cell round.
+		for z in range(col.y - REACH, col.y + REACH + 1):
+			if hit:
+				break
+			for x in range(col.x - REACH, col.x + REACH + 1):
+				if hit:
+					break
+				if (Vector2(x + 0.5, z + 0.5) - o).dot(across) < 0.0 or not _nearest(col, x, z, trunks):
+					continue
+				for y in range(low, mini(w.size_y, high + REACH + 2)):
+					if w.get_cell(x, y, z) == Mat.LEAVES and Rect2(PixelView.screen_plane((Vector3(x, y, z) \
+							+ Vector3(0.5, 0.5, 0.5)) * CELL), Vector2.ZERO).grow(0.5 * CELL).intersects(band):
+						hit = true
+						break
+		if hit:
+			gone.append(col)
+		else:
+			kept.append(col)
+	for col in gone:
+		_remove_tree(col, kept, trunks)
+	var bushes := 0
+	for c: Vector3i in w.bushes.keys():
+		if c.x < lo.x or c.x > hi.x or c.z < lo.y or c.z > hi.y:
+			continue
+		if (Vector2(c.x + 0.5, c.z + 0.5) - o).dot(across) < -BLOCK:
+			continue
+		var seen := Rect2(PixelView.screen_plane((Vector3(c) + Vector3(0.5, 0.0, 0.5)) * CELL), Vector2.ZERO)
+		seen = seen.expand(PixelView.screen_plane((Vector3(c) + Vector3(0.5, 2.0, 0.5)) * CELL))
+		if seen.grow(1.0 * CELL).intersects(band):
+			w.remove_bush(c)
+			main.chunks.on_cell_changed(c)
+			bushes += 1
+	# The plants that stop a body (a cactus): their ground cut short, as a sickle leaves it.
+	var plants := 0
+	for z in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			if (Vector2(x + 0.5, z + 0.5) - o).dot(across) < -BLOCK:
+				continue
+			var y: int = w.surface_y(x, z) - 1
+			if Grass.solid_plant(w, x, y, z).is_empty():
+				continue
+			var seen := Rect2(PixelView.screen_plane(Vector3(x + 0.5, y + 1, z + 0.5) * CELL), Vector2.ZERO)
+			seen = seen.expand(PixelView.screen_plane(Vector3(x + 0.5, y + 3, z + 0.5) * CELL))
+			if seen.grow(1.0 * CELL).intersects(band):
+				w.set_turf(Vector3i(x, y, z), "")
+				main.chunks.on_cell_changed(Vector3i(x, y, z))
+				plants += 1
+	Journal.info("shot", "path cleared of " + str(gone.size()) + " trees, " + str(bushes) + " bushes and "
+		+ str(plants) + " solid plants")
+
+
+## The walker's height on the picture for _clear_path, in cells (the figure and its hat).
+const FIGURE := 2.5
+## How near the way (cells, across it) a trunk, a bush or a cactus stands in it (_clear_path).
+const BLOCK := 1.2
+
+
+## Tree `col` gone (as places.cabin does it): its record, its trunk's cells of log (they would stay as blocks), and
+## the leaves within REACH that are nearer to it than to any of the trees `kept` (or of `trunks`, the trunks round by
+## squares of 8 cells, see _clear_path); the chunks round it drawn again.
+func _remove_tree(col: Vector2i, kept: Array[Vector2i], trunks := {}) -> void:
+	const REACH := 8
+	var w = main.world
+	w.remove_tree(col.x, col.y)
+	var low: int = w.size_y
+	var high := 0
+	for y in w.size_y:
+		if w.get_cell(col.x, y, col.y) == Mat.LOG:
+			w.set_cell(col.x, y, col.y, Mat.AIR)
+			low = mini(low, y)
+			high = maxi(high, y)
+	if low > high:
+		return
+	for z in range(col.y - REACH, col.y + REACH + 1):
+		for x in range(col.x - REACH, col.x + REACH + 1):
+			if not trunks.is_empty():
+				if not _nearest(col, x, z, trunks):
+					continue
+			else:
+				var near := Vector2i(x, z).distance_squared_to(col)
+				var other := false
+				for k in kept:
+					if Vector2i(x, z).distance_squared_to(k) < near:
+						other = true
+						break
+				if other:
+					continue
+			for y in range(low, mini(w.size_y, high + REACH + 2)):
+				if w.get_cell(x, y, z) == Mat.LEAVES:
+					w.set_cell(x, y, z, Mat.AIR)
+	for dz in range(-REACH, REACH + 1, 8):
+		for dx in range(-REACH, REACH + 1, 8):
+			main.chunks.on_cell_changed(Vector3i(col.x + dx, low, col.y + dz))
+
+
+## Whether no trunk of `trunks` (by squares of 8 cells) is nearer to column x, z than tree `col`.
+func _nearest(col: Vector2i, x: int, z: int, trunks: Dictionary) -> bool:
+	var at := Vector2i(x, z)
+	var near := at.distance_squared_to(col)
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			for k: Vector2i in trunks.get(Vector2i((x >> 3) + dx, (z >> 3) + dz), []):
+				if k != col and at.distance_squared_to(k) < near:
+					return false
+	return true
