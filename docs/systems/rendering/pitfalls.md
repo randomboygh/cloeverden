@@ -164,6 +164,9 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   (UV2.y of the world mesh reaches 2^24: `+ 0.5` turned an odd material into the next). `instance uniform` reads 0 in the web build.
 - Phone GPUs flip pixels on texel edges and geometry lines: bias, overlap (`ChunkMesher.EPS`), no walls
   under 1 px; headless shows none of it.
+- A face inside the ground whose end stands out past a wall set EPS inside it (a cut cube's half side at a
+  diagonal cliff's step) is a sliver under a pixel wide: it shows as a line that comes and goes while the camera
+  turns. Left out, the ground behind it may have a hole; draw it as the wall it ends at (`ChunkMesher._cut_side`).
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16 or the shear culls them.
 - A shader that stands a picture 1/slope taller (`stand_tall`) needs its culling box that much taller for the
   steepest of `box_views` (the trees' pictures had `stand_box`); a MultiMesh's box does not follow a later change
