@@ -161,7 +161,15 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.character.riding = shot.ride
 		main.character.vessel = v.id
 	if shot.has("find"):
-		main.player.position = places.find(main.world, main.player.position, shot.find)
+		main.player.position = places.find(main.world, main.player.position, shot.find, shot.get("find_margin", 2))
+	if shot.get("edge", false):
+		# At the forest's edge (the cabin's spot, nothing built): open ground, the trees behind.
+		main.player.position = (Vector3(places.forest_edge(main.world, main.player.position)) + Vector3(0.5, 0.0, 2.5)) * CELL
+		main.chunks.build_around()
+	if shot.get("cabin", false):
+		main.player.position = places.cabin(main.world, main.player.position)
+		main.roof.build(main.world)
+		main.chunks.build_around()
 	if shot.has("patch"):
 		main.player.position = places.find_patch(main.world, main.player.position, shot.patch)
 		main.chunks.build_around()
@@ -260,6 +268,22 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		places.clearing(main.world, Vector3i((spawn / CELL).floor()) + Vector3i(40, 0, 0), shot.get("fell", false), shot.get("trees", []),
 			shot.get("bank", false))
 		main.player.position += shot.get("offset", Vector3.ZERO)
+	if shot.has("plant"):
+		# Trees grown where they stand on the ground found: [species, cells east, cells south]
+		# of the player (natural ground, unlike a `clearing`).
+		var at := Vector3i((main.player.position / CELL).floor())
+		for t: Array in shot.plant:
+			var x: int = (at.x + int(t[1])) | 1
+			var z: int = (at.z + int(t[2])) | 1
+			var h: int = main.world.surface_y(x, z)
+			var kind: int = Trees.index(t[0])
+			for c: Vector3i in main.world.bushes.keys():
+				if absi(c.x - x) <= 2 and absi(c.z - z) <= 2:
+					main.world.remove_bush(c)
+			Growth.place(main.world, x, h, z, kind, minf(1.0, Growth.fit(kind, main.world.size_y - h)))
+			for dz in range(-8, 9, 8):
+				for dx in range(-8, 9, 8):
+					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
 	if shot.has("step"):
 		# A step from the place found, in world units, onto the ground there (into a
 		# puddle, onto the surf's sand).

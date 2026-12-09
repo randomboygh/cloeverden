@@ -117,10 +117,12 @@ def fit_scale(text: str, width: int, share: float, most: int) -> int:
 
 
 def text_block(text: str, width: int, share: float, most: int, top=TEXT) -> Image.Image:
-    """The text as one line, or broken in two after the comma or full stop nearest its middle
-    when one line would be under `most` pixels a font pixel (a portrait screen)."""
+    """The text as one line, or broken in two when one line would be under `most` pixels a
+    font pixel (a portrait screen): after a colon, else after the comma or full stop nearest
+    its middle."""
     scale = fit_scale(text, width, share, most)
-    commas = [i for i, c in enumerate(text[:-1]) if c in ",." and text[i + 1] == " "]
+    commas = [i for i, c in enumerate(text[:-1]) if c == ":" and text[i + 1] == " "] \
+        or [i for i, c in enumerate(text[:-1]) if c in ",." and text[i + 1] == " "]
     if scale >= most or not commas:
         return text_layer(text, scale, top)
     cut = min(commas, key=lambda i: abs(i - len(text) / 2))
