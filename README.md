@@ -1,7 +1,16 @@
 # Survivium
 
+![A log cabin at the edge of an autumn forest, a campfire before it](docs/media/key-art.png)
+
 A meditative survival sandbox: an endless procedural world of levels in 3D pixel art seen at 3/4.
 Plays in the browser (phones too), with multiplayer through your own server. Godot 4.5.1, pure GDScript.
+
+<p align="center">
+  <img src="docs/media/surf.gif" width="49%" alt="The surf on a sandy beach">
+  <img src="docs/media/blossom.gif" width="49%" alt="A spring meadow under blossoming cherries">
+  <img src="docs/media/snow.gif" width="49%" alt="Snow falling in a winter forest">
+  <img src="docs/media/camp.gif" width="49%" alt="A campfire at night">
+</p>
 
 A Russian copy of this file: [README_RU.md](README_RU.md).
 
@@ -26,6 +35,12 @@ chop, mow, gather, craft at stations; build walls, floors and rooms by blocks or
 windows, stairs, furniture and a fireplace. Hunger, thirst, sleep, warmth and health, clothes and worn bags,
 ten skills that grow with use. Teams, land plots and PvP on a server. Saves per world. Mods and bundles are
 data in YAML (`content/<mod>/`, each mod has its own README).
+
+<p align="center">
+  <img src="docs/media/fog-forest.png" width="32%" alt="An autumn forest in fog">
+  <img src="docs/media/deer.png" width="32%" alt="Deer on a summer meadow">
+  <img src="docs/media/manor-inside.png" width="32%" alt="Inside a furnished house at night">
+</p>
 
 Controls: WASD or arrows — walk, Space — jump, LMB/RMB — action of the left/right hand, F — action button,
 1–8 — hotbar slot, V — next tool, C — brush, I/Tab — bag, Q/E — slice the levels (R — reset), `[`/`]` —

@@ -36,7 +36,8 @@ tools/                   lint (lint.py), compiling all scripts (parse_check.gd),
   art/<topic>/           the drawings kept as data and the generators that read them (character/, animals/, trees/): the source of the art tables and of the trees' pictures
 .github/                 CI (workflows/build.yml), the test server (workflows/playtest.yml), the Godot setup (actions/godot), the PR template
 docs/                    this documentation (audit/ — audit reports, reports/weekly-audits/ — the weekly audits and open issues, planning/ — earlier hand-off notes (new ones go to the library's `planning/`), planning/archive/ — finished and dropped plans, balance/ — the balance model and tables, testing/ — how to check and CI,
-                         security/ — the threat model, protocol defence, command rights, anti-cheat, security tests)
+                         security/ — the threat model, protocol defence, command rights, anti-cheat, security tests,
+                         media/ — the README's pictures: the presentation's key art, GIF loops and screenshots, not imported)
 ```
 
 In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [SYSTEMS.md](SYSTEMS.md).
