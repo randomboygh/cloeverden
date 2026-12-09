@@ -59,11 +59,21 @@ def _run_godot(out: str, size: tuple, fps: int, names: list, tag: str) -> None:
         subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, check=False)
 
 
+def key_art_size(cfg: dict, kind: str) -> tuple:
+    """The key art's shot is rendered taller than the picture and its top cut out, so the
+    player (in the middle of the render) stands low in it, at `key_art_player` of its height
+    from the top: what stands north of them (a house, trees) shows under the title."""
+    w, h = SIZES[kind]
+    return w, max(h, round(2 * h * cfg.get("key_art_player", {}).get(kind, 0.5)))
+
+
 def shoot(frames: str) -> None:
     cfg = load_config()
-    stills = cfg["screenshots"] + [cfg["key_art"]]
+    stills = cfg["screenshots"]
     clips = [s["shot"] for s in cfg["teaser"]]
     jobs = []
+    for kind in SIZES:
+        jobs.append((os.path.join(frames, kind), key_art_size(cfg, kind), cfg["fps"], [cfg["key_art"]], f"{kind}-art"))
     for kind, size in SIZES.items():
         for group in (stills, clips):
             fps = cfg["fps"]
@@ -278,7 +288,8 @@ def key_art(frames: str, out: str, shot: str = "") -> None:
     suffix = "-" + shot if shot else ""
     shot = shot or cfg["key_art"]
     for kind, (w, h) in SIZES.items():
-        img = Image.open(os.path.join(frames, kind, shot + ".png")).convert("RGBA")
+        # The top of a taller render (key_art_size).
+        img = Image.open(os.path.join(frames, kind, shot + ".png")).convert("RGBA").crop((0, 0, w, h))
         # A soft dark band behind the name, so it reads on any picture.
         band = Image.new("L", (w, h), 0)
         cy = h * (0.2 if kind == "16x9" else 0.26)
