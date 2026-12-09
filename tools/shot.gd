@@ -109,6 +109,9 @@ func _run() -> void:
 			shot = Shots.pieces(shot_name)
 		if shot.is_empty():
 			shot = Shots.bushes(shot_name)
+		# `tall`: keys that replace the shot's own in a picture taller than wide (a 9:16 render).
+		if shot.has("tall") and root.size.y > root.size.x:
+			shot = shot.merged(shot.tall, true)
 		_set_sky(shot)
 		_go_to_place(shot)
 		await _lay_out_ground(shot, spawn)
@@ -194,7 +197,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	# the blow from the swing on (the shot itself shows it before).
 	if shot.has("strike_animal"):
 		await _strike(float(shot.get("slow", 1.0)))
-	if shot.has("pack"):
+	if shot.has("pack") or shot.get("beasts_hold", false):
 		_let_pack_go(shot)
 	if shot.has("stalk"):
 		_stalk_go(shot)
@@ -215,13 +218,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		# The player walks through the frames (Main takes a bot's way as the body's input):
 		# `walk` of the walking pace.
 		walker = Walker.new(main)
-		# East (left to right, as every scene of the teaser goes) unless `walk_way` [x, z] says otherwise, or
-		# "shore": along the shore they stand on toward the camera.
+		# East (left to right, as every scene of the teaser goes) unless `walk_way` [x, z] says otherwise.
 		var way := Vector2.RIGHT
 		if shot.get("walk_way") is Array:
 			way = Vector2(shot.walk_way[0], shot.walk_way[1])
-		elif shot.get("walk_way") == "shore":
-			way = _along_shore()
 		_walk_way = way.normalized()
 		main.bot = walker
 		# Unhindered by the bag the shots fill (Inventory.speed_factor slows an overloaded one).
@@ -266,15 +266,6 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				* float(shot.get("walk_rate", shot.walk))
 		if walker != null and i == 0:
 			print("walk gait ", main.player.gait, " at ", main.player.position)
-		if shot.has("fell"):
-			# The axe swung at the tree at these frames (Controls: the swing, the blow, the crown
-			# shuddering), then the tree felled (it falls west, across the view: TreeHits).
-			if i in shot.fell.blows:
-				main.controls._cooldown = 0.0
-				main.player.facing = "w"
-				main.controls.dig_at(_fell_trunk, Vector3i(1, 0, 0))
-			if i == int(shot.fell.at):
-				main.actions.fell(main.host.player, _fell_trunk)
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
@@ -428,20 +419,6 @@ static func _along(shot: Dictionary, i: int) -> float:
 		if k < i:
 			gone += _pace(shot, k)
 	return gone / all
-
-
-## The way (x east, z south) along the shore the player stands on: across the pull of the
-## water round them, the one going south (toward the camera).
-func _along_shore() -> Vector2:
-	var w = main.world
-	var c := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
-	var pull := Vector2.ZERO
-	for dz in range(-6, 7):
-		for dx in range(-6, 7):
-			if w.surface_y(c.x + dx, c.y + dz) == -1 or w.get_cell(c.x + dx, w.sea_level, c.y + dz) == Mat.WATER:
-				pull += Vector2(dx, dz)
-	var way := Vector2(-pull.y, pull.x)
-	return (way if way.y >= 0.0 else -way) if way != Vector2.ZERO else Vector2.DOWN
 
 
 ## A bot that only walks one way (shot key `walk`).

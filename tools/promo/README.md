@@ -1,15 +1,15 @@
 # The game's presentation
 
-`make_promo.py` makes the presentation from the game's own screenshots: the teaser (and a
-variant of it when promo.json has one, such as `teaser_turns`), the screenshots, the key art and the GitHub page's looping GIFs, each
-16:9 (1920×1080) and 9:16 (1080×1920) where it applies. What goes in is `promo.json`; the shots it
+`make_promo.py` makes the presentation from the game's own screenshots: the teaser, the screenshots, the key
+art and the GitHub page's looping GIFs, each 16:9 (1920×1080) and 9:16 (1080×1920) where it applies. What goes in is `promo.json`; the shots it
 names are entries of `tools/shot/shots.gd` (`promo-*`). The finished media live in the project library
-(`survivium-builds/general/presentation/`), not in the repository.
+(`survivium-builds/general/presentation/`), not in the repository; only the repository's README shows copies of
+the key art, the four loops and three screenshots from `docs/media/`.
 
 ```
 python3 tools/promo/make_promo.py shoot <frames dir>            # render every shot (Godot under xvfb), ~1.5 h
 python3 tools/promo/make_promo.py build <frames dir> <out dir>   # assemble the videos and pictures, ~3 min
-python3 tools/promo/make_promo.py teaser <frames dir> 16x9 <out.mp4> [teaser_turns]   # one part again
+python3 tools/promo/make_promo.py teaser <frames dir> 16x9 <out.mp4>   # one part again
 ```
 
 `shoot` runs `tools/shot.gd` four at a time (`GODOT=path`, default `godot`), once per orientation and
@@ -27,7 +27,6 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `teaser` | the scenes in order: a clip shot and how many seconds of it show (the clip has a few frames more) |
 | `titles` | the short titles over the scenes, each with its seconds on the teaser's clock |
 | `end` | the end card from `from` seconds (after the last scene has had a scene's time): the logo, `subtitle` (the slogan), an optional `platforms` line under it and an optional `link` |
-| `teaser_turns` | optional: a variant (the camera turning, dropped in v6): its own `teaser`, `titles`, `end` and `crf` (`teaser-turns-*.mp4`) |
 | `screenshots` | the still shots, in order (`screenshots/NN-name-kind.png`) |
 | `key_art`, `key_art_player` | the key art's shot; where the player stands in it, a share of its height from the top (the shot is rendered taller and its top cut out, so what stands north of the player shows under the title) |
 | `loops`, `loop_fps` | the GIF loops' clip shots (960×540) and their frame rate; each GIF's end fades into its start |
@@ -41,17 +40,17 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `track` N | the camera N cells off the player the way they walk (east when they do not; less than 0 behind them): the player stands on one spot of the picture as they go, the same in every scene, so the walk goes on across the cuts |
 | `drift` [from, to, seconds] | as `track`, but on the teaser's clock (`walk_clock` at the clip's first frame): from `from` cells at the teaser's start to `to` at `seconds`, so the camera overtakes the walker over the whole teaser (on the right at the start, on the left at the end) and they stand on the same spot at each cut |
 | `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, `track` off the player halfway; the camera is at its start for `run_up` frames (45) before the first, so the shadows and the land have caught up |
-| `ease` N, `stop` N | the turn or the glide slows from frame `ease` to a stop at frame `stop` (the last when left out), and stays (the closing scene, under the end card) |
-| `spin` degrees, `spin_step` degrees a frame | the camera turned that far round and turning on a step a frame (the culling boxes fitted from there) |
+| `ease` N, `stop` N | the glide (or a turn, `spin_step`) slows from frame `ease` to a stop at frame `stop` (the last when left out), and stays (the closing scene, under the end card) |
+| `tall` {keys} | keys that replace the shot's own in a picture taller than wide (the 9:16 render): the view is narrower (1080×1920 at `pixel_scale` 4 is ×7, 56 px a cell, some 19 cells across against 48), so `drift`, the boat's glide and the spring's deer are set for it apart |
+| `shadows_all` | realistic shadows: every light and the plants cast them (the highest shadow quality setting) |
+| `hands` {..., "in_right": true} | the thing in hand held in the right hand (in front of the body as they walk east: the storm's torch) |
 | `strikes` [frames] | a lightning flash and bolt at those frames |
-| `walk` pace, `walk_way` [x, z] | the player walks through the frames at that share of the walking pace (the bag never slows them), east (left to right, as every scene of the teaser), that way, or along the shore they stand on toward the camera with "shore" |
+| `walk` pace, `walk_way` [x, z] | the player walks through the frames at that share of the walking pace (the bag never slows them), east (left to right, as every scene of the teaser) or that way |
 | `walk_clock` T, `walk_rate` R | the legs on the teaser's clock: T its seconds at the clip's first frame, R the legs' share of their full pace (as they go at `walk` on level ground): one scene's steps go on in the next across the crossfade |
 | `clear_path` [behind, ahead, margin] | no tree, bush or cactus along the walk that stands in the player's way or nearer the camera and would cover them on the picture (with `margin` cells round them; trunks and leaves gone too); what stands behind the way stays, so the woods keep their trees |
 | `woods` | the player in the thickest of the woods round the place found (`place` a wooded biome such as "maple_wood") |
-| `wash_up` days | what a storm washes up on the sea's sand round the player (driftwood, seaweed, shells) |
-| `beasts` [[kind, x, z, state, "free"]] | animals off the player, holding still in that state, or going about their life with "free", or walking on with "walk" toward a spot [x, z] cells off (a sixth, 20 east when left out); a swimmer floats on water |
-| `fell` {"blows": [frames], "at": frame, "tree": id} | the player beside a tree (of that kind, with open ground where it falls, when there is one), an axe in hand, swings at those frames and fells it at `at` |
-| `water` depth, `water_room` N, `nudge` [x, z] | the player in water that deep; with `water_room`, the shore no nearer than N cells every way round; `nudge` moves the spot found that many cells |
+| `beasts` [[kind, x, z, state, "free"]], `beasts_hold` | animals off the player, holding still in that state, or going about their life with "free" (deer graze, then flee as the walker comes near), with `beasts_hold` only from the frames' run-up on, so they stand where they were put at the first frame however long the land took to settle; a swimmer floats on water |
+| `water` depth, `nudge` [x, z] | the player in water that deep; `nudge` moves the spot found that many cells |
 | `place` "sea_palms" | a palm beach on a long east-west shore of the open sea, the sea south, the palms behind (places.south_coast) |
 | `clear_trees` [west, north, east, south] | no trees nor bushes in that box of cells off the player (their trunks and leaves too): a glade to walk along with the trees beyond it in view |
 | `stump` [x, z] | a stump that many cells off the player (with `cabin`) |
@@ -59,6 +58,6 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `cabin` | a modest log cabin at a forest's edge, a lantern by its door, the player before it, the ground before it level (no lone bumps) |
 | `edge` | the player at a forest's edge: open ground, the trees behind |
 | `plant` [[species, x, z]] | trees grown that many cells off the player on the ground found (no flattened clearing) |
-| `tree_of`, `grove_of` | the densest natural stand of a tree, a grove of a plant |
+| `grove_of` | the densest grove of a plant (cacti) |
 | `find` + `find_margin` | a meadow, a lawn or a field of ears, the same cover that many cells round |
 | `wear` | the player dressed (the shot waits for the dressed figure to be drawn) |

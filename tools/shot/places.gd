@@ -214,31 +214,6 @@ func find_grove(w, p: Vector3, id: String) -> Vector3:
 	return best_at
 
 
-## A spot a few cells south of the middle of the thickest stand of tree species `id` (trees.yaml) among the
-## trees loaded round `p`, so its crowns fill the view as they grew; `p` when none is near.
-func find_trees(w, p: Vector3, id: String) -> Vector3:
-	var kind: int = Trees.index(id)
-	var mine: Array[Vector2i] = []
-	for col: Vector2i in w.trees:
-		if w.trees[col] == kind:
-			mine.append(col)
-	var best := 0
-	var best_at := p
-	for a: Vector2i in mine:
-		var near := 0
-		var mid := Vector2.ZERO
-		for b: Vector2i in mine:
-			if absi(a.x - b.x) <= 12 and absi(a.y - b.y) <= 12:
-				near += 1
-				mid += Vector2(b)
-		if near > best:
-			best = near
-			# South of the stand's middle, which shows its crowns over the player.
-			var at := Vector2i(roundi(mid.x / near), roundi(mid.y / near) + 4)
-			best_at = Vector3(at.x + 0.5, w.surface_y(at.x, at.y), at.y + 0.5) * CELL
-	return best_at
-
-
 ## A spot two cells south of the patch round `p` where plant `id` grows most thickly in
 ## the open (counted on a coarse grid of the loaded ground), so a field of it fills the view; `p`
 ## when it grows nowhere near.
@@ -591,9 +566,8 @@ func shore(w, at: Vector3) -> Vector3:
 
 ## Water near `at` at the edge of a sea or lake, with the feet on the bottom (a
 ## swimmer floats up from there): one cell deep for `depth` 1, else at least `depth`
-## deep. Open water lies south, the shore a few cells north; with `room`, the shore no nearer
-## than that many cells every way round instead.
-func in_water(w, at: Vector3, depth: int, room := 0) -> Vector3:
+## deep. Open water lies south, the shore a few cells north.
+func in_water(w, at: Vector3, depth: int) -> Vector3:
 	var from := at / CELL
 	var sea: int = w.sea_level
 	var best := at
@@ -606,18 +580,10 @@ func in_water(w, at: Vector3, depth: int, room := 0) -> Vector3:
 			if depth == 1 and w.get_cell(x, sea - 1, z) == Mat.WATER:
 				continue
 			var open := true
-			if room > 0:
-				# Out on open water, `room` cells of it every way round (the shore no nearer).
-				for oz in range(-room, room + 1):
-					for ox in range(-room, room + 1):
-						open = open and w.get_cell(x + ox, sea, z + oz) == Mat.WATER and w.surface_y(x + ox, z + oz) < sea
-				if not open:
-					continue
-			else:
-				for o in [Vector2i(-5, 6), Vector2i(0, 6), Vector2i(5, 6), Vector2i(-5, 10), Vector2i(5, 10)]:
-					open = open and w.get_cell(x + o.x, sea - 1, z + o.y) == Mat.WATER
-				if not open or w.surface_y(x, z - (2 if depth == 1 else 4)) <= sea or w.surface_y(x, z - 1) > 0 and depth == 1:
-					continue
+			for o in [Vector2i(-5, 6), Vector2i(0, 6), Vector2i(5, 6), Vector2i(-5, 10), Vector2i(5, 10)]:
+				open = open and w.get_cell(x + o.x, sea - 1, z + o.y) == Mat.WATER
+			if not open or w.surface_y(x, z - (2 if depth == 1 else 4)) <= sea or w.surface_y(x, z - 1) > 0 and depth == 1:
+				continue
 			var y := sea + 1 - depth
 			while w.get_cell(x, y - 1, z) == Mat.WATER:
 				y -= 1

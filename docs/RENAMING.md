@@ -17,7 +17,10 @@ The name is written in one place: `config/name` in `project.godot`. It is taken 
   `<Name>.console.exe`, `<Name>.x86_64`, of the archives `<name>-windows.zip`, `<name>-linux.tar.gz` and the
   release text;
 - the drawing tools `tools/make_splash.py` (the splash `assets/splash.png`) and `tools/make_icon.py` (the
-  link preview card `assets/web/og.png`).
+  link preview card `assets/web/og.png`);
+- the presentation `tools/promo/make_promo.py`: the teaser's end card and the key art (`docs/media/key-art.png`
+  on the README) are drawn with the name; after a rename `build` makes them again from the rendered shots
+  (`shoot` first when they are gone, see `tools/promo/README.md`).
 
 Copies the code cannot read: the tags `og:site_name`, `og:title` in `html/head_include` and the paths
 `export_path` in `export_presets.cfg`, the name in `README.md`, `CLAUDE.md` and in `docs/`.

@@ -70,7 +70,7 @@ def key_art_size(cfg: dict, kind: str) -> tuple:
 def shoot(frames: str) -> None:
     cfg = load_config()
     stills = cfg["screenshots"]
-    clips = [s["shot"] for s in cfg["teaser"] + cfg.get("teaser_turns", {}).get("teaser", [])]
+    clips = [s["shot"] for s in cfg["teaser"]]
     jobs = []
     for kind in SIZES:
         jobs.append((os.path.join(frames, kind), key_art_size(cfg, kind), cfg["fps"], [cfg["key_art"]], f"{kind}-art"))
@@ -214,12 +214,9 @@ def music_wav(cfg: dict, seconds: float, out: str, frames: str) -> str:
     return out
 
 
-def teaser(frames: str, kind: str, out: str, variant: str = "") -> None:
-    """The teaser of promo.json's `teaser`, `titles` and `end`, or of a variant's own (a key of
-    promo.json holding those three, such as `teaser_turns`)."""
+def teaser(frames: str, kind: str, out: str) -> None:
+    """The teaser of promo.json's `teaser`, `titles` and `end`."""
     cfg = load_config()
-    if variant:
-        cfg = {**cfg, **cfg[variant]}
     fps, fade = cfg["fps"], cfg["fade"]
     w, h = SIZES[kind]
     folder = os.path.join(frames, kind)
@@ -356,8 +353,6 @@ def build(frames: str, out: str) -> None:
     os.makedirs(out, exist_ok=True)
     for kind in SIZES:
         teaser(frames, kind, os.path.join(out, f"teaser-{kind}.mp4"))
-        if "teaser_turns" in load_config():
-            teaser(frames, kind, os.path.join(out, f"teaser-turns-{kind}.mp4"), "teaser_turns")
     stills(frames, out)
     key_art(frames, out)
     loops(frames, out)
@@ -369,7 +364,7 @@ if __name__ == "__main__":
     elif len(sys.argv) >= 4 and sys.argv[1] == "build":
         build(sys.argv[2], sys.argv[3])
     elif len(sys.argv) >= 4 and sys.argv[1] in ("teaser", "stills", "key_art", "loops"):
-        # One part: teaser <frames> <16x9|9x16> <out.mp4> [variant]; the others <frames> <out dir>.
+        # One part: teaser <frames> <16x9|9x16> <out.mp4>; the others <frames> <out dir>.
         globals()[sys.argv[1]](*sys.argv[2:])
     else:
         print(__doc__)

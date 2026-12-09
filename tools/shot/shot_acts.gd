@@ -106,8 +106,6 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
-	if shot.has("fell"):
-		_fell_ready(shot.fell.get("tree", ""))
 	if shot.has("fell_chop"):
 		await _fell_chop(shot_name, int(shot.fell_chop), float(shot.get("slow", 1.0)), int(shot.get("fell_frames", 24)),
 			int(shot.get("fell_ms", 160)))
@@ -190,18 +188,15 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				# A swimmer on water floats on it (a duck), not at its bottom.
 				at.y = life.water_top(at.x, at.z)
 			var one = life._add(b[0], at)
-			# A fifth "free": it goes about its life from the start (a duck swimming about).
+			# A fifth "free": it goes about its life from the start (a duck swimming about), or with `beasts_hold`
+			# from the frames' run-up on (see _let_pack_go), so it stands where it was put at the first frame
+			# however long the land took to settle (the deer that flee as the walker comes).
 			one.think = 0.5 if b.size() > 4 and b[4] == "free" else 100.0
+			if b.size() > 4 and b[4] == "free" and shot.get("beasts_hold", false):
+				one.think = 100.0
+				_pack.append([one, one.wind])
 			one.facing = -signf(b[1])
 			one.state = b[3]
-			if b.size() > 4 and b[4] == "walk":
-				# "walk": it walks on, unthinking, toward a spot `b[5]` cells off (x east, z south; 20 east
-				# when left out), at its wandering pace (WildlifeMove._move).
-				var to: Array = b[5] if b.size() > 5 else [20, 0]
-				one.state = "wander"
-				one.idle = 0.0
-				one.target = at + Vector3(to[0], 0.0, to[1]) * CELL
-				one.facing = signf(to[0])
 		for i in 10:
 			await process_frame
 	if shot.has("stalk"):

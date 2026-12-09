@@ -110,9 +110,6 @@ func _go_to_place(shot: Dictionary) -> void:
 	if shot.has("grove_of"):
 		main.chunks.build_around()
 		main.player.position = places.find_grove(main.world, main.player.position, shot.grove_of)
-	if shot.has("tree_of"):
-		main.chunks.build_around()
-		main.player.position = places.find_trees(main.world, main.player.position, shot.tree_of)
 	if shot.has("steep"):
 		main.player.position = places.steep(main.world, main.player.position)
 	if shot.has("at"):
@@ -147,7 +144,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	# The shots look at far places too: the chunks around the new spot at once.
 	main.chunks.build_around()
 	if shot.has("water"):
-		main.player.position = places.in_water(main.world, main.player.position, shot.water, shot.get("water_room", 0))
+		main.player.position = places.in_water(main.world, main.player.position, shot.water)
 		if shot.has("nudge"):
 			# The spot found moved `nudge` cells (x east, z south), the water's depth there as it is.
 			main.player.position += Vector3(shot.nudge[0], 0.0, shot.nudge[1]) * CELL

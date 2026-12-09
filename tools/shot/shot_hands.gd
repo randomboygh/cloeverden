@@ -130,55 +130,6 @@ func _chop_tree(side: int, slow: float) -> void:
 	await process_frame
 
 
-## The trunk's cell the player strikes and fells in a clip (shot key `fell`, _fell_ready).
-var _fell_trunk := Vector3i.ZERO
-
-
-## The player two cells east of the nearest standing tree west of them, facing it, to fell it
-## in a clip: shot key `fell` {"blows": [frames], "at": frame, "tree": id}, the axe swung at
-## those frames of the clip and the tree felled at `at` (it falls west, across the view). A tree
-## of kind `tree` (any when not given) within 48 cells with open ground where it falls and
-## where the player stands comes first, so that the fall shows; else the nearest west.
-func _fell_ready(kind_id := "") -> void:
-	var w = main.world
-	var from := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
-	var kind: int = Trees.index(kind_id) if kind_id != "" else -1
-	var best := Vector2i.ZERO
-	var best_d := 1 << 30
-	for col: Vector2i in w.trees:
-		var d := (col - from).length_squared()
-		var bits: int = w.log_col(col.x, col.y)
-		if bits == 0 or d > 48 * 48 or Growth.standing_look(w, col, [0, true]) < 0:
-			continue
-		# The player stands on level ground two cells east of its foot, nothing between.
-		var foot_at := WorldData.level_of(bits & -bits)
-		if w.surface_y(col.x + 2, col.y) != foot_at or w.surface_y(col.x + 1, col.y) != foot_at:
-			continue
-		if (kind < 0 or w.trees[col] == kind) and _clear_round(w, col):
-			d -= 1 << 24
-		elif col.x >= from.x:
-			continue
-		if d < best_d:
-			best_d = d
-			best = col
-	var logs: int = w.log_col(best.x, best.y)
-	var foot := WorldData.level_of(logs & -logs)
-	main.player.position = Vector3(best.x + 2 + 0.5, 0.0, best.y + 0.5) * CELL
-	main.player.position.y = w.surface_y(best.x + 2, best.y) * CELL
-	main.host.player.position = main.player.position
-	main.player.facing = "w"
-	_fell_trunk = Vector3i(best.x, foot + 1, best.y)
-
-
-## No other tree where the tree at `col` falls (10 cells west) nor by the one felling it (3 east).
-static func _clear_round(w, col: Vector2i) -> bool:
-	for dz in range(-2, 3):
-		for dx in range(-10, 4):
-			if dx != 0 and w.trees.has(col + Vector2i(dx, dz)):
-				return false
-	return true
-
-
 ## The player east of the nearest tree west of them strikes it `blows` times (TreeHits: the
 ## crown shudders, wood chips fly toward them, Tracks.chips), then it is felled and falls west,
 ## across the view, raising dust as it lands (TreeHits._land_dust). Frames every `ms` of the
