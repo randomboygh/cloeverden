@@ -71,9 +71,8 @@
   ],
   "end": {
     "from": 17.6,
-    "subtitle": "Live off the land: gather, hunt, fish, farm, craft and build.",
-    "platforms": "Alone or with friends, in your browser, on Android and PC",
-    "link": "randomboygh.github.io/survivium"
+    "subtitle": "A survival sandbox",
+    "platforms": "Alone or with friends, in your browser, on Android and PC"
   },
   "screenshots": [
     "promo-surf",
@@ -85,8 +84,8 @@
   ],
   "key_art": "promo-art-21",
   "key_art_player": {
-    "16x9": 0.78,
-    "9x16": 0.75
+    "16x9": 0.56,
+    "9x16": 0.56
   },
   "loops": [
     "promo-gif-surf",
@@ -94,5 +93,74 @@
     "promo-gif-snow",
     "promo-gif-camp"
   ],
-  "loop_fps": 15
+  "loop_fps": 15,
+  "teaser_turns": {
+    "about": "The teaser with the camera turning on at an even pace, each scene a quarter turn (from 45° left of north to 45° right, a different place every 90°): the same scenes, each 3.2 s.",
+    "teaser": [
+      {
+        "shot": "promo-r-surf",
+        "seconds": 3.2
+      },
+      {
+        "shot": "promo-r-fog",
+        "seconds": 3.2
+      },
+      {
+        "shot": "promo-r-blossom",
+        "seconds": 3.2
+      },
+      {
+        "shot": "promo-r-desert",
+        "seconds": 3.2
+      },
+      {
+        "shot": "promo-r-storm",
+        "seconds": 3.2
+      },
+      {
+        "shot": "promo-r-snow",
+        "seconds": 3.2
+      },
+      {
+        "shot": "promo-r-home",
+        "seconds": 3.2
+      },
+      {
+        "shot": "promo-r-boat",
+        "seconds": 4.2
+      }
+    ],
+    "titles": [
+      {
+        "text": "A quiet world",
+        "from": 0.5,
+        "to": 2.4
+      },
+      {
+        "text": "that changes with the seasons",
+        "from": 5.5,
+        "to": 7.6
+      },
+      {
+        "text": "Wander far",
+        "from": 8.1,
+        "to": 10.2
+      },
+      {
+        "text": "Weather the storm",
+        "from": 10.7,
+        "to": 12.8
+      },
+      {
+        "text": "Build a home",
+        "from": 15.9,
+        "to": 17.9
+      }
+    ],
+    "end": {
+      "from": 18.6,
+      "subtitle": "A survival sandbox",
+      "platforms": "Alone or with friends, in your browser, on Android and PC"
+    }
+  }
 }

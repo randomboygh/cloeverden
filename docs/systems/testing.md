@@ -71,6 +71,10 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   of steps (`_set_sky`, `_go_to_place`, `_lay_out_ground`, `_set_view`, `_settle`, `_act`, `_show_overlays`,
   `_open_screens`, `_open_bag`, `_build_and_farm`, `_gesture_and_death`, `_open_setup_and_menus`,
   `_take_pictures`, `_clear_after`); a new shot key goes into the step of its family.
+- `promo/make_promo.py` (+ `promo/promo.json`) — the game's presentation from the shots `promo-*`: `shoot`
+  renders them (four runs of `shot.gd` at once, `--fixed-fps 30`: clips at the game's own pace), `build` makes the
+  teaser and its variant with the camera turning, the screenshots, the key art and the GIF loops with Pillow and
+  ffmpeg ([tools/promo/README.md](../../tools/promo/README.md)).
 - `map.gd` — the map of the terrain round the spawn from above; `profile.gd` — the time of each module of
   the frame headless and the draw calls under xvfb (`-- spikes` — one-off actions); `bench_gen.gd`,
   `bench_mesh.gd`, `bench_edit.gd`, `bench_turn.gd` — measurements; `bench_content.gd [bundles]` — reading and

@@ -318,6 +318,11 @@ func _set_view(shot_name: String, shot: Dictionary) -> void:
 		main.view._spin_start()
 		main.view._hold = 0
 		main.view.turn = deg_to_rad(shot.spin)
+		# The culling boxes fitted again from this turn, the way the clip spins: fitted from
+		# the turn before, they cut the chunks at the view's far corners in the first frames.
+		main.view._hold = 1 if shot.get("spin_step", 1.0) >= 0.0 else -1
+		main.view._spin_boxes()
+		main.view._hold = 0
 	if shot.get("work", false):
 		_work()
 	main.hud.perf.visible = shot.get("stats", false)
