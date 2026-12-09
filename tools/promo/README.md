@@ -38,11 +38,15 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 |---|---|
 | `frames_every` N, `frames_ms` 0 | N frames, one a frame of game time (the clips) |
 | `settle` | the land round the view built at once before the picture and the frames |
-| `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, the player in the middle halfway; it is at its start (and the walker in its stride) for `run_up` frames (45) before the first, so the shadows and the land have caught up |
+| `track` N | the camera N cells off the player the way they walk (east when they do not; less than 0 behind them): the player stands on one spot of the picture as they go, the same in every scene, so the walk goes on across the cuts |
+| `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, `track` off the player halfway; the camera is at its start for `run_up` frames (45) before the first, so the shadows and the land have caught up |
+| `ease` N, `stop` N | the turn or the glide slows from frame `ease` to a stop at frame `stop` (the last when left out), and stays (the closing scene, under the end card) |
 | `spin` degrees, `spin_step` degrees a frame | the camera turned that far round and turning on a step a frame (the culling boxes fitted from there) |
-| `ease` N | the turn or the glide slows from frame N to a stop at the last frame (the closing scene, under the end card) |
 | `strikes` [frames] | a lightning flash and bolt at those frames |
 | `walk` pace, `walk_way` [x, z] | the player walks through the frames at that share of the walking pace (the bag never slows them), east (left to right, as every scene of the teaser), that way, or along the shore they stand on toward the camera with "shore" |
+| `walk_clock` T, `walk_rate` R | the legs on the teaser's clock: T its seconds at the clip's first frame, R the legs' share of their full pace (as they go at `walk` on level ground): one scene's steps go on in the next across the crossfade |
+| `clear_path` [behind, ahead, margin] | no tree, bush or cactus along the walk that stands in the player's way or nearer the camera and would cover them on the picture (with `margin` cells round them; trunks and leaves gone too); what stands behind the way stays, so the woods keep their trees |
+| `woods` | the player in the thickest of the woods round the place found (`place` a wooded biome such as "maple_wood") |
 | `wash_up` days | what a storm washes up on the sea's sand round the player (driftwood, seaweed, shells) |
 | `beasts` [[kind, x, z, state, "free"]] | animals off the player, holding still in that state, or going about their life with "free", or walking on with "walk" toward a spot [x, z] cells off (a sixth, 20 east when left out); a swimmer floats on water |
 | `fell` {"blows": [frames], "at": frame, "tree": id} | the player beside a tree (of that kind, with open ground where it falls, when there is one), an axe in hand, swings at those frames and fells it at `at` |
