@@ -94,6 +94,10 @@ const FREEZE_MS := 50.0
 const DIFFERENT_MS := 0.3
 ## A drop of this many frames a second is shown red.
 const BIG_DROP := 10.0
+## A case whose game's code takes this much longer than its base's (ms a frame) gets a line of
+## the parts that grew (_work_change), those by at least WORK_GREW, the most first.
+const WORK_MORE_MS := 0.2
+const WORK_GREW := 0.05
 ## Lines of the lists of the biggest drops and gains.
 const TOP := 12
 ## The groups of the report, in its order: key, strip, the line under it ({at}: where the
@@ -824,6 +828,9 @@ func _make_report() -> void:
 			else:
 				var ref: Dictionary = base if g[0] == "base" else r.ref
 				_add(r.name + ": " + _line(r, ref), _look(r, ref), r.name + ": " + _short(r, ref))
+				var grew := _work_change(r, ref)
+				if grew != "":
+					_add("The game's code against its base, ms a frame: " + grew, "muted")
 	_freeze_summary()
 
 
@@ -863,6 +870,21 @@ static func _work_line(r: Dictionary) -> String:
 	var names := work.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return work[a] > work[b])
 	return ", ".join(names.slice(0, 6).map(func(k: String) -> String: return "%s %.1f" % [k, work[k]]))
+
+
+## The parts of the game's code of case `r` that grew against `base` by WORK_GREW or more, the
+## most first ("sky +0.4, sun rays +0.3"), when its code took WORK_MORE_MS longer in all; "" else.
+static func _work_change(r: Dictionary, base: Dictionary) -> String:
+	if base.is_empty() or r.work.is_empty() or r.parts[0] - base.parts[0] < WORK_MORE_MS:
+		return ""
+	var grew := {}
+	for k: String in r.work:
+		var d: float = r.work[k] - base.work.get(k, 0.0)
+		if d >= WORK_GREW:
+			grew[k] = d
+	var names := grew.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return grew[a] > grew[b])
+	return ", ".join(names.slice(0, 6).map(func(k: String) -> String: return "%s %+.1f" % [k, grew[k]]))
 
 
 ## A case set against a base: not a base itself, nor the world being built (another world).
