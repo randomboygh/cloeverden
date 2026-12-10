@@ -80,8 +80,9 @@ const DEFAULTS := {
 	"shadows": true,
 	# «Realistic» shadows (the third step of «Качество теней», with `shadows`): every plant casts its own too, the
 	# grass, flowers, herbs, bushes and leaf clumps from the sun, the grass also from the lights with a real shadow
-	# (ChunkStreamer.shadows_all); off, only the trees, the ground, things and figures do.
-	"shadows_all": false,
+	# (ChunkStreamer.shadows_all); off, only the trees, the ground, things and figures do. On by default
+	# (user 2026-12-10); saved settings keep what the player chose.
+	"shadows_all": true,
 	# Shadows of fires and the torch: 0 none, 1 drawn on the ground (FireShadows), 2
 	# real ones from the nearest fire or the torch (see Effects.SHADOW_FIRE_REACH), the
 	# slowest thing to draw at night, 3 mixed: the nearest fire's real shadow of the
@@ -268,7 +269,7 @@ const QUALITIES := [
 		"fog": false, "water_fx": 0, "nature_fx": false, "body_fx": false, "heat_fx": false, "drops_fx": false},
 	{"pixel_scale": 2, "shadows": true, "shadows_all": false, "fire_shadows": 1, "shadow_on_things": false, "effects": true, "sun_rays": false,
 		"fog": true, "water_fx": 1, "nature_fx": true, "body_fx": true, "heat_fx": false, "drops_fx": true},
-	{"pixel_scale": 2, "shadows": true, "shadows_all": false, "fire_shadows": 2, "shadow_on_things": true, "effects": true, "sun_rays": true,
+	{"pixel_scale": 2, "shadows": true, "shadows_all": true, "fire_shadows": 2, "shadow_on_things": true, "effects": true, "sun_rays": true,
 		"fog": true, "water_fx": 2, "nature_fx": true, "body_fx": true, "heat_fx": true, "drops_fx": true},
 ]
 ## Playtest clock: stopped, normal, or faster on top of the time speed setting.

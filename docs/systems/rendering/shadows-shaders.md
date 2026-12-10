@@ -32,7 +32,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   with which the layers fill what is removed; `plan_view.gd` — the blueprint's ghost
   ([interaction.md](../interaction.md)); `land_view.gd` — the borders of plots ([territory.md](../territory.md)).
 - `shaders/` — `common.gdshaderinc` (the shear, light, the roof, the slice, layers, shared functions),
-  `world`, `water`, `grass` (with «realistic» sun shadows, Settings `shadows_all`, each plant casts its own through a shadows-only twin of its chunk part, `ChunkStreamer._caster_twin`: the sun's shadow laid along the light down to `CAST_LIFT` over the root, so a meadow's tufts shade only each other's feet, every other texel in a checker so it is lighter than a tree's; the crowns' and bushes' twins cast from the sun and the moon only), `leaves`, `leaf_shadow` (the discs of crowns' shadow lie flat, a shrub's disc
+  `world`, `water`, `grass` (with «realistic» sun shadows, Settings `shadows_all`, on by default since 2026-12-10, each plant casts its own through a shadows-only twin of its chunk part, `ChunkStreamer._caster_twin`: the sun's shadow laid along the light down to `CAST_LIFT` over the root, so a meadow's tufts shade only each other's feet, every other texel in a checker so it is lighter than a tree's; the crowns' and bushes' twins cast from the sun and the moon only), `leaves`, `leaf_shadow` (the discs of crowns' shadow lie flat, a shrub's disc
   stands, turned to the light, like a sprite's shadow, so that its shadow at sunset begins at the shrub; a
   shrub drops its leaves and the shadow whole, by the world's column, and its back tufts are not moved back
   as in a crown, otherwise the shrub hangs over its shadow), `tree` and `tree_shadow` (the trees drawn as
