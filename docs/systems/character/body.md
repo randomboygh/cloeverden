@@ -77,7 +77,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/client/game/character.gd` (inherits the shared one) — the character's copy on the client: the bag,
   strengths, death from the server's events (`take`, `take_vitals`), the player's place, the hands (from
   `controls`), the lines under the clock, the death screen, `go_to_column` («Testing»); it runs no rules.
-- `src/client/view/player.gd` — the player on screen: moves the body, draws the sprite by the body's state;
+- `src/client/view/player.gd` — the player on screen: moves the body (standing still on the ground with nothing pushing it, a whole step at most
+  every `REST_MS` 200 ms: each step asks the ground round it again, several ms a frame on a phone), draws the sprite by the body's state;
   `player.work` begins a stroke (`work_n` counts them, `work_at` — where it is turned: the server tells the
   other players about them).
 - `src/client/view/others.gd` — other players on screen (С3.3): a figure `player.gd` for each of the server's
