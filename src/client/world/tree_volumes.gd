@@ -90,6 +90,12 @@ const FALLING := 128
 ## World units the shader lays a card out past its place (a clump's half side and LIFT, the wind): the margin
 ## of a chunk's culling box.
 const CARD_ROOM := 1.2
+## The low copy of a tree's shadow (the fourth surface, `low`): only the quads of its lighter copy that reach under
+## this height over its foot (world units). A fire's, a torch's or a lamp's real shadow takes it: tree_volume's CASTER
+## lays whatever stands over the light (0.6-1.0 over its ground) flat at the light's height anyway, but a phone still
+## shaded every corner of every crown six times, once a face of the cube (Mali-G76, 2026-12-10: the crowns were
+## ~145k of the fire's ~320k primitives). The cards reach round their corners (CARD_ROOM), the ground slopes: room.
+const LOW_CUT := 2.5
 ## The leaves of the year as the 3D trees' meshes follow them (stage, set_leaves: Sky.leaf_amount): whole (summer, a
 ## spring come), going (under BARE_UNDER: the trees going bare, and the dead ones, add their winter, a look's
 ## `winter_*`: the wood their crown hid, the twigs, the balls of snow, p3d_seasons.py), gone (under GONE_UNDER: the
@@ -614,6 +620,7 @@ static func _shaded(lk: Dictionary, one: PackedByteArray) -> void:
 	lk.erase("shade_raw")
 	if raw.is_empty():
 		lk.shade = lk.parts
+		lk.low = lk.parts.map(_low)
 		return
 	var crown: Dictionary = lk.parts[0]
 	var n: int = raw.own * 4
@@ -627,6 +634,32 @@ static func _shaded(lk: Dictionary, one: PackedByteArray) -> void:
 		"nrm": raw.nrm.slice(c), "uv": raw.uv.slice(c), "custom": raw.custom.slice(c * 4),
 		"spheroid": _repeat(one, raw.pos.size() - c).to_float32_array()}
 	lk.shade = [head, wood]
+	lk.low = lk.shade.map(_low)
+
+
+## Part `part` (as a look's `parts`) with only its quads that reach under LOW_CUT over the foot (see LOW_CUT); kept
+## in the part as `low` for the winter's parts, which come to _lay one by one.
+static func _low(part: Dictionary) -> Dictionary:
+	if part.has("low"):
+		return part.low
+	var pos: PackedVector3Array = part.pos
+	var keep := PackedInt32Array()
+	for q: int in pos.size() / 4:
+		if minf(minf(pos[q * 4].y, pos[q * 4 + 1].y), minf(pos[q * 4 + 2].y, pos[q * 4 + 3].y)) < LOW_CUT:
+			keep.append(q)
+	var out := {"quads": keep.size(), "tone": part.get("tone", Color()), "pos": PackedVector3Array(),
+		"nrm": PackedVector3Array(), "uv": PackedVector2Array(), "custom": PackedFloat32Array(),
+		"spheroid": PackedFloat32Array()}
+	var spheroid: PackedFloat32Array = part.get("spheroid", PackedFloat32Array())
+	for q in keep:
+		out.pos.append_array(pos.slice(q * 4, q * 4 + 4))
+		out.nrm.append_array((part.nrm as PackedVector3Array).slice(q * 4, q * 4 + 4))
+		out.uv.append_array((part.uv as PackedVector2Array).slice(q * 4, q * 4 + 4))
+		out.custom.append_array((part.custom as PackedFloat32Array).slice(q * 16, q * 16 + 16))
+		if not spheroid.is_empty():
+			out.spheroid.append_array(spheroid.slice(q * 16, q * 16 + 16))
+	part.low = out
+	return out
 
 
 ## A look's leaves for the shader (CUSTOM1.w, tree_volume.gdshader's leaf_lift and leaf_light): its clumps' lift as a
@@ -876,7 +909,8 @@ static func build(w, x0: int, z0: int) -> ArrayMesh:
 
 
 ## The trees of the chunk at x0, z0 drawn in 3D (build's mesh) and their shadow's mesh, one surface of their looks'
-## lighter copies (a look's `shade`: export_shade.py) for the CASTER copy; [null, null] for none.
+## lighter copies (a look's `shade`: export_shade.py) for the CASTER copy, and that shadow's low part for the lights'
+## (LOW_CUT); [null, null, null] for none.
 static func build_pair(w, x0: int, z0: int) -> Array:
 	var job := start_pair(w, x0, z0)
 	step_pair(job, 1 << 30)
@@ -890,7 +924,7 @@ class PairJob:
 	var w
 	var x0: int
 	var z0: int
-	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new(), _Surface.new()]
+	var surfaces: Array[_Surface] = [_Surface.new(), _Surface.new(), _Surface.new(), _Surface.new()]
 	var quads := 0
 	var bounds := [Vector3.INF, -Vector3.INF]
 	## The list being laid (0 trees, 1 saplings, 2 bushes, 3 done), its items and the next.
@@ -987,12 +1021,12 @@ static func _lay_item(job: PairJob, it) -> bool:
 	return true
 
 
-## The meshes of a job all laid (step_pair): [trees, their shadow], [null, null] for none.
+## The meshes of a job all laid (step_pair): [trees, their shadow, its low part], [null, null, null] for none.
 static func finish_pair(job: PairJob) -> Array:
 	var surfaces := job.surfaces
 	var bounds := job.bounds
 	if job.quads == 0:
-		return [null, null]
+		return [null, null, null]
 	var mesh := ArrayMesh.new()
 	for k in 2:
 		if surfaces[k].quads == 0:
@@ -1004,14 +1038,17 @@ static func finish_pair(job: PairJob) -> Array:
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _mats[k])
 	# What the shader lays round the corners (the cards, the wind) stays inside the crowns' spheroids.
 	mesh.custom_aabb = AABB(bounds[0], bounds[1] - bounds[0])
-	var shade: ArrayMesh = null
-	if surfaces[2].quads > 0:
-		shade = ArrayMesh.new()
-		shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surfaces[2].arrays(_quads), [], {},
-			(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-			| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
-		shade.custom_aabb = mesh.custom_aabb
-	return [mesh, shade]
+	var out: Array = [mesh]
+	for k in [2, 3]:
+		var shade: ArrayMesh = null
+		if surfaces[k].quads > 0:
+			shade = ArrayMesh.new()
+			shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surfaces[k].arrays(_quads), [], {},
+				(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+				| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+			shade.custom_aabb = mesh.custom_aabb
+		out.append(shade)
+	return out
 
 
 ## Lays look `lk` of the tree, its stump, the piece of wood or the sapling in column `c`, its foot at `p`, into a chunk's
@@ -1029,12 +1066,14 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 	for k in 2:
 		if k > 0 or crown:
 			surfaces[k].add(lk.parts[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
-			# Its shadow (the third surface) from its lighter copy.
+			# Its shadow (the third surface) from its lighter copy, the lights' (the fourth) from its low part.
 			surfaces[2].add(lk.shade[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+			surfaces[3].add(lk.low[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 	# The winter's balls of snow go with its wood: the wood's outline pass rings them (balls that touch as one).
 	for part: Dictionary in winter:
 		surfaces[1].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 		surfaces[2].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+		surfaces[3].add(_low(part), t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 	var r: Vector3 = lk.reach * maxf(grown, 1.0)
 	var b: Vector3 = lk.box * grown
 	bounds[0] = (bounds[0] as Vector3).min(p + Vector3(-maxf(r.z, b.x), minf(0.0, b.y), -maxf(r.z, b.x)))

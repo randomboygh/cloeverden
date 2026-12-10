@@ -121,8 +121,10 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   a second node (`LAYER_SUN_CASTER`) drawn by the `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light
   to the far side of the crown's spheroid (at most `SINK_SHARE` of their height, and never under `DRIFT_KEEP` over the
   foot while snowdrifts lie), so a crown takes the other trees' shadows but not its own; the wood a pixel thinner
-  (`SHADE_THIN`, at most half its radius), as the map's filter widens a shadow's edge about that much. The node is on `LAYER_TREE_CASTER` too: a fire's, a torch's or a lamp's real shadow falls
-  from it («mixed» and «real», `Effects.pick_shadow_fires`). There the copy takes the light's way from where the light
+  (`SHADE_THIN`, at most half its radius), as the map's filter widens a shadow's edge about that much. A third node on `LAYER_TREE_CASTER` alone holds the same copy cut to the quads that reach
+  under `TreeVolumes.LOW_CUT` (2.5) over the foot (a look's `low`, about a third of them): a fire's, a torch's or a lamp's real shadow falls
+  from it («mixed» and «real», `Effects.pick_shadow_fires`; `Sky.SUN_CASTERS` leaves the layer out). The whole crown
+  shaded six times, once a face of the cube, was ~145k of a fire's ~320k primitives on a Mali-G76 phone (2026-12-10). There the copy takes the light's way from where the light
   stands (a perspective face of its cube map, `toward_light`), sinks nothing (that shadow lights only the ground, the snowdrifts and the
   things, `PixelView.real_shadow`) and lays what stands higher than the light at its height (`OMNI_ROOF`): its shadow
   goes up, onto nothing, so by a campfire only the trunk, the roots, the low boughs and the bushes throw one. The spheroid (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left

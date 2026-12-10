@@ -20,8 +20,9 @@ const FOLIAGE := [Vector3(0.96, 1.04, 0.84), Vector3(1.0, 1.0, 1.0), Vector3(2.2
 const GRASS := [Vector3(0.95, 1.03, 0.86), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 0.9, 0.66), Vector3(0.9, 0.85, 0.72)]
 ## The warm glow of the sky at dawn and dusk (see _update_light): its colour and how much light it adds.
 ## What casts into the sun's and the moon's map: not the plants' shadow twins of LAYER_PLANT_CASTER (user 2026-12-10:
-## the grass casts only from the fires, the torch and the lamps, ChunkStreamer._caster_twin).
-const SUN_CASTERS := 0xFFFFF & ~PixelView.LAYER_PLANT_CASTER
+## the grass casts only from the fires, the torch and the lamps, ChunkStreamer._caster_twin), nor the 3D trees' low
+## shadow on LAYER_TREE_CASTER alone (TreeVolumes.LOW_CUT): their whole shadow casts here by LAYER_SUN_CASTER.
+const SUN_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_TREE_CASTER)
 const TWILIGHT_AMBIENT := Color(0.66, 0.5, 0.56)
 const TWILIGHT_GLOW := 0.25
 ## How high the sun stands (sun_height, 1 at noon) when it starts to fade out as it sets, and how far either side of

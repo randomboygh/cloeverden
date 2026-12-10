@@ -140,6 +140,19 @@ func _test_tree_volumes() -> void:
 	_check(pair[1] != null and pair[1].get_surface_count() == 1
 		and pair[1].surface_get_array_len(0) == shade_quads * 4 and shade_quads < lk.quads / 2,
 		"a chunk's oak casts its shadow from its look's lighter copy, under half its quads")
+	# The lights' shadow from its low part (TreeVolumes.LOW_CUT): its quads that reach under the cut, fewer still.
+	var low_quads: int = lk.low[0].quads + lk.low[1].quads
+	var under := true
+	for part: Dictionary in lk.low:
+		var pos: PackedVector3Array = part.pos
+		under = under and pos.size() == part.quads * 4 and (part.custom as PackedFloat32Array).size() == pos.size() * 4 \
+			and (part.spheroid as PackedFloat32Array).size() == pos.size() * 4
+		for q in part.quads:
+			var lo := minf(minf(pos[q * 4].y, pos[q * 4 + 1].y), minf(pos[q * 4 + 2].y, pos[q * 4 + 3].y))
+			under = under and lo < TreeVolumes.LOW_CUT
+	_check(pair.size() == 3 and pair[2] != null and pair[2].surface_get_array_len(0) == low_quads * 4
+		and low_quads > 0 and low_quads < shade_quads and under,
+		"the lights' shadow of the oak is its shadow's low part alone: %d of %d quads" % [low_quads, shade_quads])
 	# REND-103: drawn a step at a time (a fir_sp beside it), the same meshes as at once.
 	var fir_sp := -1
 	for k in Trees.SPECIES.size():
