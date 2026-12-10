@@ -313,11 +313,9 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 	id = resolve(id)
 	if id == "" or not unlocked or volume <= SILENT or _time - float(_started.get(id, -1.0)) < MIN_GAP:
 		return {}
-	# The scene is being left (a signal's handler before this one restarted it): its voices
-	# can no longer play.
-	if not is_inside_tree():
-		return {}
-	if pos != Vector3.INF and not in_range(pos):
+	# Out of the tree while the scene is being left (a handler of the same signal before this
+	# one restarted it), no voice can play nor be placed.
+	if pos != Vector3.INF and (not is_inside_tree() or not in_range(pos)):
 		return {}
 	var list := streams(id)
 	if list.is_empty():
@@ -334,7 +332,7 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 		u.stream = stream
 		u.volume_db = db
 		u.pitch_scale = p_scale
-		if not mute:
+		if not mute and u.is_inside_tree():
 			u.play(from)
 		return {"variant": variant, "pitch": p_scale, "from": from}
 	if _voices.is_empty():
