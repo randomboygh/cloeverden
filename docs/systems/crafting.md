@@ -27,7 +27,9 @@ campfire's fuel — by `fuel` (`Items.fuel_in`, how long it burns — `Items.fue
 «Testing» turns it off; the tools' durabilities and the skill's care — `docs/balance/GAME_BALANCE_DESIGN.md`).
 
 **Limits.** The solid parts of a thing `Placed.read_footprints` reads from its voxel model (the bundle's PNG)
-at loading the mods, without the client; a thing without a model is solid as a crate (`CRATE_BOX`).
+at loading the mods, without the client; a thing without a model is solid as a crate (`CRATE_BOX`). The boxes are
+worked out once for every `Placed` of a start of the game (the client's copy and the server's, `_shapes`, kept while
+`Items.BY_ID` is the same dictionary); a hot reload of the mods reads them anew (`read_footprints(true)`).
 
 **Tests.** `tests/unit/content_test.gd` (`crafting`: the queue and the works' numbers),
 `tests/unit/actions_placed_test.gd` (`placed`, `stairs_placed`, `furniture` — furniture, a seat and keeping),

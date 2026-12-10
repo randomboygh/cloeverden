@@ -141,7 +141,7 @@ func reload() -> void:
 	if game.session != null:
 		game.session.reread()
 	if game.placed != null:
-		game.placed.read_footprints()
+		game.placed.read_footprints(true)
 	if game.sound != null:
 		game.sound.read_records()
 	if game.creatures != null:
