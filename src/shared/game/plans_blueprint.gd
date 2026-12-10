@@ -10,9 +10,10 @@ extends "res://src/shared/game/plans_things.gd"
 ## a floor's ground), by the rules over the world `actions` (WorldActions, which holds
 ## the plans: passed, not kept, so the two make no cycle). With `replace_it` the blocks
 ## in the box are marked to be rebuilt of the block held instead (replace). Returns how
-## many cells changed.
+## many cells changed. The eraser touches only what `only` names (ONLY_BLOCKS, ONLY_THINGS;
+## ONLY_ALL both): the setting «Blocks and things apart» of the build mode.
 func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thick := 1, erase_it := false,
-		form := 0, level := false, replace_it := false) -> int:
+		form := 0, level := false, replace_it := false, only := ONLY_ALL) -> int:
 	var item: String = who.held()
 	if too_big(kind, a, b, height, thick):
 		who.nag("plan_big", "[the_blueprint_is_too_big]")
@@ -23,7 +24,7 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 		return replace(actions, who, kind, a, b, height, thick)
 	var p: Vector3 = who.position
 	if erase_it:
-		return _erase_drawn(actions, who, kind, a, b, height, thick, level)
+		return _erase_drawn(actions, who, kind, a, b, height, thick, level, only)
 	if kind == "flatten":
 		return _flatten(actions, who, a, b)
 	var block := Mat.index(Items.get_item(item).get("place", ""))
@@ -49,9 +50,10 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 	return _add_drawn(who, item, sorted.fit, work, steps)
 
 ## The eraser of draw: the ghost cells and things in the box round the figure go, and the
-## blocks players built there with no ghost on them are marked to be taken down (CUT).
-## How many cells changed.
-func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thick: int, level: bool) -> int:
+## blocks players built there with no ghost on them are marked to be taken down (CUT);
+## `only` keeps it to the blocks or to the things (draw). How many cells changed.
+func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thick: int, level: bool,
+		only := ONLY_ALL) -> int:
 	var p: Vector3 = who.position
 	# The farming mode's marks stay; the ghost things in the box go with the blocks.
 	var box: Array = []
@@ -67,13 +69,13 @@ func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: 
 	var down: Array = []
 	for c in erase_box(kind, a, b, height, near, thick, level):
 		var over := c.y < ys.x or c.y > ys.y
-		if cells.has(c) and not is_mark(cells[c]) and (not over or is_earth(cells[c])):
+		if cells.has(c) and not is_mark(cells[c]) and (not over or is_earth(cells[c])) and erases(only, cells[c]):
 			box.append(c)
 		if over:
 			continue
-		if not cells.has(c) and takes_down(actions, who, c):
+		if only != ONLY_THINGS and not cells.has(c) and takes_down(actions, who, c):
 			down.append(c)
-		var t := thing_at(c)
+		var t := thing_at(c) if only != ONLY_BLOCKS else {}
 		if not t.is_empty() and (actions == null or actions.territory_allows(who, t.cell, "build")):
 			drop_thing(t)
 			things_gone += 1
@@ -213,6 +215,12 @@ func _replaced(actions, c: Vector3i, item: String) -> bool:
 ## The item of the soil a dip is filled with (flattening, earthwork): what dirt gives.
 static func soil_item() -> String:
 	return Mat.RECORDS[Mat.DIRT].item
+
+
+## Whether the eraser keeping to `only` (draw) takes the ghost cell of `v` off: a fence's
+## ghost is a thing's, the rest (blocks, the earthwork's marks) are blocks'.
+static func erases(only: int, v: String) -> bool:
+	return only == ONLY_ALL or (only == ONLY_THINGS) == is_fence(v)
 
 
 ## Whether ghost item `v` is the earth's: a cell to dig out or soil to fill a dip with.

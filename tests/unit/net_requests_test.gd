@@ -5,6 +5,7 @@ extends "res://tests/unit/test_case.gd"
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Requests := preload("res://src/server/requests.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
 const ServerPlayer := preload("res://src/server/player.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
@@ -518,6 +519,11 @@ func _test_requests_blueprint() -> void:
 	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.PLAN_CELLS and e[1][1] == "materials:planks" \
 		and e[1][0].size() == 6 and e[1][2].count(ramp) == 3 and e[1][2].count(0) == 3), "and the ghost is told to the client, forms too")
 	_check(net.request(Protocol.PLAN, ["roof", g0, g0, 1, 1, false, 0]).value == null, "a shape of no known kind is refused")
+	_check(net.request(Protocol.PLAN, ["line", g0, g0, 1, 1, true, 0, false, false, 3]).value == null
+		and net.request(Protocol.PLAN, ["line", g0, g0, 1, 1, true, 0, false, false, "all"]).value == null
+		and s.plans.cells.size() == 6, "an eraser touching neither blocks nor things is refused")
+	_check(net.request(Protocol.PLAN, ["line", g0, g0 + Vector3i(2, 0, 0), 3, 1, true, 0, false, false, Plans.ONLY_THINGS]).value == 0
+		and s.plans.cells.size() == 6, "an eraser keeping to the things leaves the ghost blocks")
 	_check(net.request(Protocol.BUILD, []).value is Dictionary, "the build mode's button builds through the server")
 	_check(net.request(Protocol.PLAN_CLEAR, []).value >= 2 and s.plans.cells.is_empty(), "and the ghost near is cleared")
 	# A thing set down by the blueprint (the user's picks, 2026-11-26): its ghost is told, turned, taken off.

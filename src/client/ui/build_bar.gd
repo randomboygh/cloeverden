@@ -20,6 +20,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
 
 ## The hotbar's cells, gaps and arrows (the kit's SlotStrip).
 const SLOT := SlotStrip.SLOT
@@ -31,6 +32,11 @@ const COLUMNS := 10
 const COLUMNS_PORTRAIT := 6
 ## The panel's buttons, one button tall and at least as wide.
 const BUTTON := 30
+## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge; a
+## thing's frame is dotted with dots as big.
+const EDGE_WIDTH := 2
+## How faded a palette's cell of the other kind than the hand's is (_show_palette).
+const OTHER_FADE := 0.45
 ## How long the clear button waits for its second tap, s.
 const CONFIRM_WAIT := 3.0
 const SHAPES := {"line": ["build_line", "[line_wall]"], "plane": ["build_plane", "[plane_floor]"],
@@ -100,6 +106,7 @@ func _init(g, m = null) -> void:
 	_strip = SlotStrip.new()
 	_strip.scrolled.connect(refresh)
 	_palette.add_child(_strip)
+	_palette.draw.connect(_draw_frame)
 	_asks.paint = _light_clear
 	mode.changed.connect(refresh)
 	game.character.state_changed.connect(_refresh_later)
@@ -291,6 +298,52 @@ func refresh() -> void:
 	_due = false
 	_show_panel()
 	_show_palette()
+	_palette.queue_redraw()
+
+
+## The palette's edge (EDGE_WIDTH) in the colour of the action button in this mode
+## (UiStyle.ACTION_LOOKS; the user's ask, 2026-12-10): in the build mode solid with a
+## block or nothing chosen and dotted with a thing (BuildMode.is_block), solid in the farming mode.
+func _draw_frame() -> void:
+	var colour: Color = UiStyle.ACTION_LOOKS[_look()][0]
+	var r := Rect2(Vector2.ZERO, _palette.size)
+	if mode != game.build or mode.chosen() == "" or mode.is_block(mode.chosen()):
+		_palette.draw_rect(r.grow(-EDGE_WIDTH / 2.0), colour, false, EDGE_WIDTH)
+		return
+	var w := int(r.size.x)
+	var h := int(r.size.y)
+	# Dots one edge wide with as much between (the user's pick, 2026-12-10).
+	var dash := EDGE_WIDTH
+	var gap := EDGE_WIDTH
+	for side in 4:
+		var across := side % 2 == 0
+		var length := w if across else h
+		var at := Vector2(0, 0 if side == 0 else h - EDGE_WIDTH) if across else Vector2(0 if side == 1 else w - EDGE_WIDTH, 0)
+		for piece: Vector2i in dashes(length, dash, gap):
+			var rect := Rect2(at + Vector2(piece.x, 0), Vector2(piece.y, EDGE_WIDTH)) if across \
+				else Rect2(at + Vector2(0, piece.x), Vector2(EDGE_WIDTH, piece.y))
+			_palette.draw_rect(rect, colour)
+
+
+## The mode's index in UiStyle.ACTION_LOOKS: 1 the build mode, 2 the farming mode.
+func _look() -> int:
+	return 1 if mode == game.build else 2
+
+
+## The dashes along an edge `length` pixels long, as [start, length]: about `dash` long
+## with about `gap` between, spread evenly in whole pixels from corner to corner, so both
+## corners are coloured.
+static func dashes(length: int, dash: int, gap: int) -> Array[Vector2i]:
+	var n := maxi(1, roundi(float(length + gap) / (dash + gap)))
+	var out: Array[Vector2i] = []
+	if n == 1:
+		out.append(Vector2i(0, length))
+		return out
+	# n dashes of `dash` and n - 1 gaps fill the length: the rest is spread over the gaps.
+	var space := float(length - n * dash) / (n - 1)
+	for i in n:
+		out.append(Vector2i(roundi(i * (dash + space)), dash))
+	return out
 
 
 ## Shows the mode's buttons anew.
@@ -350,6 +403,7 @@ func _show_palette() -> void:
 	var inv = game.character.inventory
 	var held: String = b.chosen()
 	var need: Dictionary = b.need() if b.has_method("need") else {}
+	var apart: int = b.only() if b == game.build else Plans.ONLY_ALL
 	for i in _slots.size():
 		var s = _slots[i]
 		s.visible = i < shown
@@ -367,6 +421,10 @@ func _show_palette() -> void:
 		s.tag_color = UiStyle.INK
 		s.inactive = id != "" and count == 0
 		s.selected = id != "" and id == held
+		# With «Blocks and things apart» the cells of the other kind than the hand's are
+		# faded: a tap there leaves them alone (BuildMode.only; the user's ask, 2026-12-10).
+		s.fade = OTHER_FADE if id != "" and apart != Plans.ONLY_ALL \
+			and (apart == Plans.ONLY_BLOCKS) != b.is_block(id) else 1.0
 		s.tooltip_text = Lang.t(Items.title(id)) if id != "" else ""
 		if needed > 0:
 			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]", [needed, count])

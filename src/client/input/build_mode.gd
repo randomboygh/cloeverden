@@ -34,6 +34,18 @@ extends "res://src/client/input/build_carry.gd"
 ## (leaving, update, the start of a stroke). Callers preload this file.
 
 
+## The shade of the blocks and the things set down the hand leaves alone (only: DIM, the
+## user's ask, 2026-12-10), [blocks, things]; the global `build_dim` of world.gdshader is
+## set only when it changes.
+var _dim := Vector2.ONE
+
+func _show_dim() -> void:
+	var o := only() if on else Plans.ONLY_ALL
+	var dim := Vector2(DIM, 1.0) if o == Plans.ONLY_THINGS else (Vector2(1.0, DIM) if o == Plans.ONLY_BLOCKS else Vector2.ONE)
+	if dim != _dim:
+		_dim = dim
+		RenderingServer.global_shader_parameter_set("build_dim", dim)
+
 ## A thing dragged is set down, one new from the bag held up goes.
 func _left() -> void:
 	picking = false
@@ -47,6 +59,7 @@ func _left() -> void:
 
 ## Runs the auto build for a frame; called while playing.
 func update(delta: float) -> void:
+	_show_dim()
 	if not _tap_wait.is_empty() and Time.get_ticks_msec() - int(_tap_wait.ms) > DOUBLE_TAP_MS:
 		_take_waiting()
 	for id: String in kept_turns.keys():
@@ -94,7 +107,10 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		return {}
 	if replacing:
 		return _replace_stroke(button, pos)
-	var target: Dictionary = game.controls.placed_at(pos)
+	# With «Blocks and things apart» (only) a block in the hand leaves the things set down
+	# and the ghost things alone, a thing leaves the blocks alone (a cracked one is not mended).
+	var only := only()
+	var target: Dictionary = game.controls.placed_at(pos) if only != Plans.ONLY_BLOCKS else {}
 	var item := Items.get_item(chosen())
 	if target.has("prop") and not erasing and item.get("ladder", false) and Placed.is_ladder(target.prop):
 		# A ladder tapped with a ladder goes on up from its top.
@@ -144,7 +160,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		return {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "prop": e,
 			"from": pos, "ms": Time.get_ticks_msec(), "moved": false, "to": null, "corner": null,
 			"turn": int(e.get("turn", 0)), "shown": null, "grab": _grab(e, pos), "aim": e.cell, "face": -1}
-	var ghost_thing: Dictionary = {} if erasing else game.controls.ghost_thing_at(pos)
+	var ghost_thing: Dictionary = {} if erasing or only == Plans.ONLY_BLOCKS else game.controls.ghost_thing_at(pos)
 	if not ghost_thing.is_empty():
 		# A ghost thing of the blueprint is handled as a thing set down: held, it is carried
 		# (PLAN_THING_MOVE); a double tap turns it; a single tap takes it off the blueprint.
@@ -157,7 +173,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 			"from": pos, "ms": Time.get_ticks_msec(), "moved": false, "to": null, "turn": int(ghost_thing.turn),
 			"shown": null, "grab": _grab(ghost_thing, pos), "aim": ghost_thing.cell, "face": -1}
 	var hit: Dictionary = game.controls.pick(pos)
-	if not erasing and not hit.is_empty() and game.world.is_cracked(hit.cell.x, hit.cell.y, hit.cell.z):
+	if not erasing and only != Plans.ONLY_THINGS and not hit.is_empty() and game.world.is_cracked(hit.cell.x, hit.cell.y, hit.cell.z):
 		# A cracked block (building decay) tapped is mended, free, with a swing of the tool
 		# in the hand (decision 6A); once whole, a tap on it builds on as ever.
 		game.controls.mend(hit.cell)

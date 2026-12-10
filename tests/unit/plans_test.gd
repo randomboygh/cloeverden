@@ -21,6 +21,7 @@ func run() -> void:
 	_test_take_down()
 	_test_stroke_base()
 	_test_ghost_things()
+	_test_erase_apart()
 	_test_ghost_campfire()
 	_test_undo()
 
@@ -811,6 +812,41 @@ func _test_ghost_things() -> void:
 
 ## A campfire set down by the blueprint as every other thing (user 2026-11-27): its ghost is
 ## set, moved and taken off; it cooks nothing and does not burn until built from the bag.
+## The eraser with «Blocks and things apart» (Plans.ONLY_BLOCKS, ONLY_THINGS; the user's
+## ask, 2026-12-10): a block in the hand takes off only the ghost blocks, a thing only the
+## ghost things.
+func _test_erase_apart() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	var plans := Plans.new()
+	placed.plans = plans
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	actions.plans = plans
+	var who := Builder.new()
+	who.placed = placed
+	who.position = Vector3(14.5, 1.0, 14.5) * WorldData.CELL
+	who.inventory.add("tools:stool", 1)
+	who.item = PLANKS
+	plans.put_thing(actions, who, "tools:stool", Vector3i(16, 1, 16))
+	plans.draw(actions, who, "line", Vector3i(10, 1, 16), Vector3i(13, 1, 16), 1)
+	_check(plans.things.size() == 1 and plans.cells.size() == 4, "(a ghost stool beside a ghost row of planks)")
+	var a := Vector3i(10, 1, 16)
+	var b := Vector3i(16, 1, 16)
+	_check(plans.draw(actions, who, "line", a, b, 1, 1, true, 0, false, false, Plans.ONLY_BLOCKS) == 4
+		and plans.cells.is_empty() and plans.things.size() == 1, "a block in the hand erases the ghost blocks, the thing stays")
+	plans.draw(actions, who, "line", Vector3i(10, 1, 16), Vector3i(13, 1, 16), 1)
+	_check(plans.draw(actions, who, "line", a, b, 1, 1, true, 0, false, false, Plans.ONLY_THINGS) == 1
+		and plans.cells.size() == 4 and plans.things.is_empty(), "a thing in the hand erases the ghost thing, the blocks stay")
+	_check(Plans.is_fence("tools:fence") and Plans.erases(Plans.ONLY_THINGS, "tools:fence")
+		and Plans.erases(Plans.ONLY_BLOCKS, PLANKS) and not Plans.erases(Plans.ONLY_THINGS, PLANKS),
+		"a fence's ghost is a thing's, a block's a block's")
+
+
 func _test_ghost_campfire() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
 	for z in 48:

@@ -78,6 +78,10 @@ const FLIGHTS := ["line", "plane", "square"]
 const BAND := 32
 ## The ghost of a cell to dig out (flattening): in `cells` in place of a block's item.
 const CUT := "-"
+## What the eraser touches (Plans.draw `only`): both, the blocks alone, the things alone.
+const ONLY_ALL := 0
+const ONLY_BLOCKS := 1
+const ONLY_THINGS := 2
 ## How far over and under the level a flattening reaches, in levels, and how many
 ## columns it may take at most.
 const FLAT_UP := 8

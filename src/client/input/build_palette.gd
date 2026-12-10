@@ -17,6 +17,9 @@ const Props := preload("res://src/client/game/props.gd")
 ## The palette's filters: everything, blocks (Tools.use_of "place"), parts of a house
 ## (Items.is_interior).
 const FILTERS := ["all", "blocks", "interior"]
+## How much the build mode shades in the world what the hand leaves alone
+## (BuildMode._show_dim; the user's ask, 2026-12-10).
+const DIM := 0.65
 ## The shapes the shape button goes round (Plans.KINDS but flattening).
 const SHAPES := ["line", "plane", "square", "cube"]
 ## The heights the shapes begin with.
@@ -190,6 +193,21 @@ func choose(id: String) -> void:
 ## The item chosen on the palette (in the hand in use).
 func chosen() -> String:
 	return game.controls.held()
+
+## Whether item `id` is a block (Tools.use_of "place"); every other one, a fence too, is a
+## thing (the palette bar's frame, solid for a block, dashed for a thing).
+static func is_block(id: String) -> bool:
+	return id != "" and Tools.use_of(id) == "place"
+
+## What taps and the eraser touch with the setting «Blocks and things apart» (Settings
+## `build_apart`, on by default; the user's ask, 2026-12-10): with a block chosen only the
+## blocks (Plans.ONLY_BLOCKS), with a thing only the things (ONLY_THINGS); with the setting
+## off or nothing chosen both (ONLY_ALL).
+func only() -> int:
+	var id := chosen()
+	if id == "" or not bool(game.settings.value("build_apart", true)):
+		return Plans.ONLY_ALL
+	return Plans.ONLY_BLOCKS if is_block(id) else Plans.ONLY_THINGS
 
 ## The panel's draw/erase/replace button: drawing → erasing → replacing → drawing.
 func next_mode() -> void:

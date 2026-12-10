@@ -77,6 +77,9 @@ const float GRASS_FRAY = 5.0;
 // in UV2, tile NONE.
 const int NO_MATERIAL = 63;
 const int NONE = -1;
+// The build mode's shade of the blocks (x) and the things (y) the hand leaves alone
+// (BuildMode._show_dim), 1 for none.
+global uniform vec2 build_dim;
 // The core's materials come first in a fixed order; the rest are known by their bits.
 const int GRASS = 1;
 const int DIRT = 2;
@@ -788,6 +791,9 @@ void fragment() {
 	float sun_part = sea_bright(world_pos.y);
 	vec3 lit_col = col * (1.0 - veiled.a);
 	ALBEDO = lit_col * sun_part;
+	// The build mode shades what the hand leaves alone (BuildMode.only): x the blocks,
+	// y the things set down (voxel models: no tile, not a drift).
+	ALBEDO *= tile == NONE && built ? build_dim.y : build_dim.x;
 	lamp_gain = sea_undo(lit_col, sun_part);
 	EMISSION = veiled.rgb;
 	// A material that shines by itself (lava, crystals: Mat.GLOW_SHIFT) is lit however

@@ -102,6 +102,8 @@ func show_stroke(s: Dictionary) -> void:
 		game.cursor.show_boxes(replaced_cells(s), [], cells)
 		return
 	if erasing:
+		# With «Blocks and things apart» only the blocks or the things are taken (only).
+		var only := only()
 		var gone: Array[Vector3i] = []
 		var figure := Plans.erase_box(s.plan, s.first, s.last, height, Vector2(game.player.position.x,
 			game.player.position.z), thick)
@@ -111,7 +113,8 @@ func show_stroke(s: Dictionary) -> void:
 			# Over and under the figure only the ghost of its earth goes (Plans.draw); in it
 			# the blocks built are marked to be taken down (Plans.takes_down).
 			if game.plans.has_cell(c) and (inside or Plans.is_earth(game.plans.planned_at(c))) \
-					or inside and game.plans.takes_down(game.actions, game.character, c):
+					and Plans.erases(only, game.plans.planned_at(c)) \
+					or inside and only != Plans.ONLY_THINGS and game.plans.takes_down(game.actions, game.character, c):
 				gone.append(c)
 		# The things set down in it go into the bag (Requests._take_things_in): their cells red.
 		var box := {}
@@ -119,7 +122,7 @@ func show_stroke(s: Dictionary) -> void:
 			box[c] = true
 		var lo := Vector2i(mini(s.first.x, s.last.x) - Plans.MAX_THICK, mini(s.first.z, s.last.z) - Plans.MAX_THICK)
 		var hi := Vector2i(maxi(s.first.x, s.last.x) + Plans.MAX_THICK, maxi(s.first.z, s.last.z) + Plans.MAX_THICK)
-		for e: Dictionary in game.placed.near(lo, hi):
+		for e: Dictionary in game.placed.near(lo, hi) if only != Plans.ONLY_BLOCKS else []:
 			if Placed.is_grave(e) or Placed.is_fire(e) and not Placed.is_hearth(e):
 				continue
 			var mine: Array[Vector3i] = game.placed.cells_of(e)
@@ -168,8 +171,10 @@ func end_stroke(s: Dictionary) -> void:
 			game.hud.toast("[a_blueprint_cant_be_drawn]")
 		elif not sorted.hanging.is_empty():
 			game.hud.toast("[uneven_ground_nothing_under_the]")
-	game.net.request(Protocol.PLAN, [s.plan, s.first, s.last, height, thick, erasing, form_of(s.first, s.last),
-		levels()]).then(_laid)
+	var args := [s.plan, s.first, s.last, height, thick, erasing, form_of(s.first, s.last), levels()]
+	if erasing and only() != Plans.ONLY_ALL:
+		args.append_array([false, only()])
+	game.net.request(Protocol.PLAN, args).then(_laid)
 
 ## A figure of the blueprint drawn, taken off or marked (Plans.draw: how many cells), or a
 ## ghost thing set in it (true): felt as a light tick (Vibration "lay").

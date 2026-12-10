@@ -187,6 +187,9 @@ const DEFAULTS := {
 	# levels, Plans.earthwork; the user's picks of 2026-11-26): 0 levels it, 1 takes it as
 	# it lies.
 	"build_level": 0,
+	# Blocks and things apart in the build mode (BuildMode.only; the user's ask, 2026-12-10):
+	# with a block chosen the taps and the eraser leave the things alone, with a thing the blocks.
+	"build_apart": true,
 	# Volumes in steps of Sound.STEPS (0 is off): the music, all the sounds, nature
 	# (wind, rain, water, birds) and the interface among them.
 	"music_volume": 3,
