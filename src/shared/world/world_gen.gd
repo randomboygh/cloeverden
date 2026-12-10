@@ -84,6 +84,24 @@ var _maps := {}
 var stages := {}
 ## The laid-out columns of chunks between TERRAIN and SHAPED (see _window), by chunk.
 var layouts := {}
+## The columns the rows of the chunks' windows laid out (before the window passes, see
+## _lay_row), by chunk: [done (a byte a column), then an array a field of LAID_INTS,
+## LAID_FLOATS, LAID_BYTES]. A window is WINDOW columns a side for a chunk's CHUNK, so its
+## margins are its neighbours' columns, and every window that reached them laid them out
+## again: nearly half the layout of a chunk (2026-12-10). Only the columns within MARGIN of
+## a chunk's sides are kept (no other window reaches the rest), till every window round
+## them is laid out (_drop_laid).
+var _laid := {}
+## The biome tables the columns in _laid were laid out with: other tables (mods read
+## again) lay out other columns.
+var _laid_for: Array = []
+## What a row of a window lays out of a column (_lattice_row, _water_row, _cover_row), by
+## the type of its array: whole numbers, fractions, bytes.
+const LAID_INTS := ["heights", "water"]
+const LAID_FLOATS := ["land", "coast", "river", "side", "seaward", "lake", "climb"]
+const LAID_BYTES := ["tops", "flags", "biome", "frost", "kind", "feature", "cut", "falls"]
+## Chunks whose laid-out columns are kept at most, the oldest let go first.
+const LAID_KEPT := 256
 ## The candidate trees of each planted chunk (see _tree_candidates), so they can grow
 ## again into a neighbour made again.
 var planted := {}
@@ -465,8 +483,9 @@ func _terrain_step(job: Job, row: int) -> void:
 		return
 	row -= 1
 	if row < WINDOW:
-		_layout_row(job.lay, row)
+		_lay_row(job.lay, row)
 		if row == WINDOW - 1:
+			_drop_laid(job.key)
 			_entrances(job.lay)
 			_fill_pits(job.lay)
 			_banks(job.lay)
@@ -492,6 +511,148 @@ func _terrain_step(job: Job, row: int) -> void:
 		return
 	row -= CHUNK
 	_plant(job, job.trees[row], true)
+
+
+## Lays out row `lz` of a chunk's window as _layout_row does: the columns a window laid
+## out before are taken from _laid, the others laid out and kept there. A column is laid
+## out the same in any window (see lay_out_apart), so the world does not change.
+func _lay_row(lay: Dictionary, lz: int) -> void:
+	if not _keeps_columns():
+		_layout_row(lay, lz)
+		return
+	if not is_same(_laid_for, Biomes.RECORDS):
+		_laid.clear()
+		_laid_for = Biomes.RECORDS
+	var w: int = lay.w
+	var x0: int = lay.x0
+	var z: int = lay.z0 + lz
+	var row := lz * w
+	var lz_in := z & WorldData.MASK
+	var base := lz_in << WorldData.SHIFT
+	# The row's columns in each chunk (from, to, its laid-out columns), and which of them
+	# a window laid out before.
+	var parts: Array = []
+	var known := PackedByteArray()
+	known.resize(w)
+	var lx := 0
+	while lx < w:
+		var end := mini(w, lx + CHUNK - ((x0 + lx) & WorldData.MASK))
+		var key := Vector2i((x0 + lx) >> WorldData.SHIFT, z >> WorldData.SHIFT)
+		var got: Array = _laid.get(key, [])
+		if got.is_empty():
+			got = _new_laid(lay)
+			_laid[key] = got
+		var done: PackedByteArray = got[0]
+		for i in range(lx, end):
+			known[i] = done[base + ((x0 + i) & WorldData.MASK)]
+		parts.append([lx, end, got])
+		lx = end
+	var temp: PackedByteArray = lay.grids[12]
+	var zoned := zone_grid < 0
+	var i := 0
+	while i < w:
+		if known[i] != 0:
+			i += 1
+			continue
+		var k := i + 1
+		while k < w and known[k] == 0:
+			k += 1
+		if not zoned:
+			zoned = true
+			temp = _zoned(lay.grids[zone_grid], temp, row, w)
+		_lattice_row(lay, lz, i, k)
+		_water_row(lay, lz, temp, i, k)
+		_cover_row(lay, lz, temp, i, k)
+		i = k
+	# What each column takes: 1 its fields from the chunk's laid-out columns, 2 its fields
+	# kept there (only the columns within MARGIN of a chunk's side are in other windows),
+	# 0 nothing.
+	var edge_row := lz_in < MARGIN or lz_in >= CHUNK - MARGIN
+	var acts := PackedByteArray()
+	acts.resize(w)
+	for c in w:
+		var lx_in := (x0 + c) & WorldData.MASK
+		if known[c] != 0:
+			acts[c] = 1
+		elif edge_row or lx_in < MARGIN or lx_in >= CHUNK - MARGIN:
+			acts[c] = 2
+	for part: Array in parts:
+		var from: int = part[0]
+		var to: int = part[1]
+		var got: Array = part[2]
+		var off := base + ((x0 + from) & WorldData.MASK) - from
+		var f := 1
+		for name: String in LAID_INTS:
+			var mine: PackedInt32Array = lay[name]
+			var kept: PackedInt32Array = got[f]
+			for c in range(from, to):
+				if acts[c] == 1:
+					mine[row + c] = kept[off + c]
+				elif acts[c] == 2:
+					kept[off + c] = mine[row + c]
+			f += 1
+		for name: String in LAID_FLOATS:
+			var mine: PackedFloat32Array = lay[name]
+			var kept: PackedFloat32Array = got[f]
+			for c in range(from, to):
+				if acts[c] == 1:
+					mine[row + c] = kept[off + c]
+				elif acts[c] == 2:
+					kept[off + c] = mine[row + c]
+			f += 1
+		for name: String in LAID_BYTES:
+			var mine: PackedByteArray = lay[name]
+			var kept: PackedByteArray = got[f]
+			for c in range(from, to):
+				if acts[c] == 1:
+					mine[row + c] = kept[off + c]
+				elif acts[c] == 2:
+					kept[off + c] = mine[row + c]
+			f += 1
+		var done: PackedByteArray = got[0]
+		for c in range(from, to):
+			if acts[c] == 2:
+				done[off + c] = 1
+
+
+## Whether this generator lays out every column the same in any window (_lay_row): not the
+## test world nor the demo world, whose plans lay their own over some.
+func _keeps_columns() -> bool:
+	return true
+
+
+## The laid-out columns of a chunk, none done yet: an array a field of LAID_INTS,
+## LAID_FLOATS and LAID_BYTES, of the types of window `lay`'s.
+static func _new_laid(lay: Dictionary) -> Array:
+	var done := PackedByteArray()
+	done.resize(CHUNK * CHUNK)
+	var got: Array = [done]
+	for f: String in LAID_INTS + LAID_FLOATS + LAID_BYTES:
+		var b: Variant = lay[f].slice(0, 0)
+		b.resize(CHUNK * CHUNK)
+		got.append(b)
+	return got
+
+
+## Lets go of the laid-out columns of the chunks round `key` (its window just laid out)
+## that no window will ask for again: every chunk round them has its terrain. A chunk
+## made again later lays its columns out anew. The oldest go past LAID_KEPT.
+func _drop_laid(key: Vector2i) -> void:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var r := key + Vector2i(dx, dz)
+			if not _laid.has(r):
+				continue
+			var all := true
+			for ez in range(-1, 2):
+				for ex in range(-1, 2):
+					var c := r + Vector2i(ex, ez)
+					if c != key and stages.get(c, 0) < TERRAIN:
+						all = false
+			if all:
+				_laid.erase(r)
+	while _laid.size() > LAID_KEPT:
+		_laid.erase(_laid.keys()[0])
 
 
 ## Writes the biomes and the frost of one row of chunk `key` from the layout (a chunk
@@ -523,6 +684,12 @@ func _vein(x: int, y: int, z: int) -> int:
 ## caves under dry land away from water.
 func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 	var c: WorldData.Chunk = world.chunks[key]
+	if row == 0:
+		# The chunk is new (all air, see _terrain_step) and every cell of it wild: set at
+		# once, so the columns write only what differs, the tops and the water (a write a
+		# cell was a quarter of the terrain stage, 2026-12-10).
+		c.natural.fill(WorldData.WILD)
+	var air_new := Mat.AIR == 0
 	var sy := size_y
 	var layer := WorldData.LAYER
 	var heights: PackedInt32Array = lay.heights
@@ -572,13 +739,19 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 		var dirt := height if rocky else maxi(0, height - 4)
 		var bed := maxi(0, height - Mat.layers[top])
 		var i := col
-		for y in dirt:
-			cells[i] = _vein(x_first + lx, y, z) if want and ores[(y >> 1) * CHUNK + lx] > ore_t else Mat.STONE
-			natural[i] = WorldData.WILD
+		if want:
+			for y in dirt:
+				cells[i] = _vein(x_first + lx, y, z) if ores[(y >> 1) * CHUNK + lx] > ore_t else Mat.STONE
+				i += layer
+		else:
+			for y in dirt:
+				cells[i] = Mat.STONE
+				i += layer
+		for y in range(dirt, bed):
+			cells[i] = Mat.DIRT
 			i += layer
-		for y in range(dirt, height):
-			cells[i] = Mat.DIRT if y < bed else top
-			natural[i] = WorldData.WILD
+		for y in range(maxi(dirt, bed), height):
+			cells[i] = top
 			i += layer
 		if flags[j] & STRATA:
 			# A mesa's walls are banded: layers of stone, clay and sand two cells
@@ -587,7 +760,8 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 			for y in range(maxi(0, sea - 2), height):
 				cells[col + y * layer] = bands[((y + wob) >> 1) % bands.size()]
 		cells[i] = _vein(x_first + lx, height, z) if rocky and want and ores[(height >> 1) * CHUNK + lx] > ore_top_t else top
-		natural[i] = WorldData.WILD | WorldData.SHEER if flags[j] & SHEER_TOP else WorldData.WILD
+		if flags[j] & SHEER_TOP:
+			natural[i] = WorldData.WILD | WorldData.SHEER
 		var y := height + 1
 		var wet := WorldData.WILD | (WorldData.BOG if flags[j] & MIRE else (WorldData.SWAMP if flags[j] & MARSH else 0))
 		if lay.feature[j] == OCEAN:
@@ -599,10 +773,10 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 			cells[i] = Mat.WATER
 			natural[i] = wet
 			y += 1
-		for yy in range(maxi(height, wt) + 1, sy):
-			i += layer
-			cells[i] = Mat.AIR
-			natural[i] = WorldData.WILD
+		if not air_new:
+			for yy in range(maxi(height, wt) + 1, sy):
+				i += layer
+				cells[i] = Mat.AIR
 		var air_bits := all & ~((1 << (maxi(height, wt) + 1)) - 1)
 		water_cols[col] = ((1 << (wt + 1)) - 1) & ~((1 << (height + 1)) - 1) if wt > height else 0
 		# Caves stay three cells under dry land away from any water, so they never
@@ -673,8 +847,6 @@ func _halls(cells: PackedByteArray, col: int, x: int, z: int, height: int, lay: 
 	var way: int = lay.descent[j] - 1
 	_hall_water = 0
 	for tier in 2:
-		var kind := cave_kind(x, z, tier)
-		var rec: Dictionary = Biomes.of(kind)
 		var v := (n_hall if tier == 0 else n_hall2).get_noise_2d(x, z)
 		var m := mid - tier * TIER_GAP
 		var half := 0.0
@@ -689,14 +861,18 @@ func _halls(cells: PackedByteArray, col: int, x: int, z: int, height: int, lay: 
 		# kind's (`cave_walls`).
 		# Round a hall, CAVE_WALL levels over and under it; beside one, a shell that
 		# thins away from it (by how far its noise is under the threshold).
+		var near := maxf((v - tt + CAVE_WALL_REACH) / CAVE_WALL_REACH, 1.0 - (g - gw) / gw)
+		if not (half > 0.0 or near > 0.0):
+			# Neither a hall nor its walls: the kind is not asked for (most columns).
+			continue
+		var kind := cave_kind(x, z, tier)
+		var rec: Dictionary = Biomes.of(kind)
 		var walls := _cave_mat(rec, "cave_walls")
 		if walls >= 0:
-			var near := maxf((v - tt + CAVE_WALL_REACH) / CAVE_WALL_REACH, 1.0 - (g - gw) / gw)
-			if half > 0.0 or near > 0.0:
-				var reach := half + CAVE_WALL if half > 0.0 else CAVE_WALL * minf(near, 1.0)
-				for yc in range(maxi(1, roundi(m - reach)), mini(cap + 2, roundi(m + reach)) + 1):
-					if cells[yc * layer + col] == Mat.STONE:
-						cells[yc * layer + col] = walls
+			var reach := half + CAVE_WALL if half > 0.0 else CAVE_WALL * minf(near, 1.0)
+			for yc in range(maxi(1, roundi(m - reach)), mini(cap + 2, roundi(m + reach)) + 1):
+				if cells[yc * layer + col] == Mat.STONE:
+					cells[yc * layer + col] = walls
 		if half <= 0.0:
 			continue
 		var lo := roundi(m - half * HALL_DIP)

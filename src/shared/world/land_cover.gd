@@ -18,8 +18,8 @@ func _layout_row(lay: Dictionary, lz: int) -> void:
 ## The climate, the ground and the biome of each column of row `lz` laid out by
 ## _water_row: ravines, bare rock, swamps and their pools, the climate's biomes, the
 ## mountains' woods, sheer tops and cave mouths; it finishes the row's heights, water,
-## tops, flags and biomes.
-func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
+## tops, flags and biomes. Only columns `from` to `to` (exclusive, -1 the row's end).
+func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to := -1) -> void:
 	var grids: Array = lay.grids
 	var shape: PackedByteArray = grids[3]
 	var steep: PackedByteArray = grids[6]
@@ -75,7 +75,8 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 	var clay_soil_t := _byte(clay_soil)
 	var scree_t := _byte(steep_stone)
 	var rock_t := _byte(steep_rock)
-	for lx in w:
+	var rows := _ground_rows()
+	for lx in range(from, w if to < 0 else to):
 		var j := lz * w + lx
 		var height: int = heights[j]
 		var kind: int = kinds[j]
@@ -230,16 +231,19 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 			if b == Biomes.NONE:
 				b = Biomes.pick(t, m)
 			# New worlds: by a lake or a river a desert turns green (an oasis).
-			if wide and Biomes.by_water(b) >= 0 and fresh < Biomes.of(b).by_water_reach + _chance(x0 + lx * lay.step, z0, 43) * 4.0:
-				b = Biomes.by_water(b)
-			var rec := Biomes.of(b)
-			top = Biomes.top(b, grounds)
-			if not rec.is_empty():
-				top = _patches(b, top, soil[j])
+			var gr: Array = rows[b] if b < rows.size() else []
+			if wide and not gr.is_empty() and gr[G_BY_WATER] >= 0 \
+					and fresh < gr[G_BY_WATER_REACH] + _chance(x0 + lx * lay.step, z0, 43) * 4.0:
+				b = gr[G_BY_WATER]
+				gr = rows[b] if b < rows.size() else []
+			if gr.is_empty():
+				top = Biomes.top(b, grounds)
+			else:
+				top = _patches(b, gr[G_TOP], soil[j])
 				if grounds_on and top == Mat.GRASS:
 					top = _ground_of(b, top, soil[j], fresh_reach(lake[j], river[j], flows), x0 + lx * lay.step, z0, clay_soil_t)
-				if rec.dunes > 0.0 and kind == PLAIN and not sheer:
-					height += int(dunes[j] / 255.0 * rec.dunes)
+				if gr[G_DUNES] > 0.0 and kind == PLAIN and not sheer:
+					height += int(dunes[j] / 255.0 * gr[G_DUNES])
 		# Some mountains are wooded between the foot and the rock, whatever grows below.
 		if kind == MOUNTAIN and wt < 0 and climate and height >= sea + mount_woods and forest[j] > _byte(-0.15):
 			f |= WOODS
@@ -288,9 +292,9 @@ static func fresh_reach(lake_d: float, river_d: float, flows: float) -> float:
 func _ground_of(b: int, top: int, soil: int, reach: float, x: int, z: int, clay_t: int) -> int:
 	if bank >= 0 and soil > clay_t and reach < clay_reach + _chance(x, z, 46) * clay_fray:
 		return bank
-	var moss := Biomes.moss_as(b)
-	if moss >= 0 and soil > _byte(Biomes.of(b).moss_above):
-		return moss
+	var gr := _ground_row(b)
+	if not gr.is_empty() and gr[G_MOSS] >= 0 and soil > gr[G_MOSS_ABOVE]:
+		return gr[G_MOSS]
 	return top
 
 
@@ -298,14 +302,51 @@ func _ground_of(b: int, top: int, soil: int, reach: float, x: int, z: int, clay_
 ## stone (or its `ground_below`) below its `stone_below`, its `clay_as` (or its
 ## `ground_above`) above its `clay_above`.
 func _patches(b: int, top: int, soil: int) -> int:
-	var rec := Biomes.of(b)
-	if rec.is_empty():
+	var gr := _ground_row(b)
+	if gr.is_empty():
 		return top
-	if soil < _byte(rec.stone_below):
-		return Biomes.stone_as(b)
-	if soil > _byte(rec.clay_above):
-		return Biomes.clay_as(b, grounds)
+	if soil < gr[G_STONE_BELOW]:
+		return gr[G_STONE]
+	if soil > gr[G_CLAY_ABOVE]:
+		return gr[G_CLAY]
 	return top
+
+
+## What _cover_row, _patches and _ground_of ask of each biome's record, by biome (an index
+## of Biomes.RECORDS), the fields G_*: through the records' dictionaries and Biomes'
+## lookups it was a quarter of a climate biome's column (2026-12-10). Made again when the
+## biome tables change (mods read again).
+const G_TOP := 0
+const G_STONE_BELOW := 1
+const G_STONE := 2
+const G_CLAY_ABOVE := 3
+const G_CLAY := 4
+const G_MOSS := 5
+const G_MOSS_ABOVE := 6
+const G_BY_WATER := 7
+const G_BY_WATER_REACH := 8
+const G_DUNES := 9
+var _grounds_rows: Array = []
+var _grounds_for: Array = []
+
+
+func _ground_rows() -> Array:
+	if not is_same(_grounds_for, Biomes.RECORDS):
+		_grounds_for = Biomes.RECORDS
+		_grounds_rows = []
+		for b in Biomes.RECORDS.size():
+			var rec: Dictionary = Biomes.RECORDS[b]
+			var moss := Biomes.moss_as(b)
+			_grounds_rows.append([Biomes.top(b, grounds), _byte(rec.stone_below), Biomes.stone_as(b), _byte(rec.clay_above),
+				Biomes.clay_as(b, grounds), moss, _byte(rec.moss_above) if moss >= 0 else 0, Biomes.by_water(b),
+				rec.by_water_reach, rec.dunes])
+	return _grounds_rows
+
+
+## Biome `b`'s row of _ground_rows, empty for none (NONE, or a biome not loaded).
+func _ground_row(b: int) -> Array:
+	var rows := _ground_rows()
+	return rows[b] if b >= 0 and b < rows.size() else []
 
 
 ## How deep a ravine cuts column x, z, 0 outside one. Its floor runs along the zero

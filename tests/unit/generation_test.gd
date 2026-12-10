@@ -12,6 +12,7 @@ func run() -> void:
 	_test_golden()
 	_test_terrain()
 	_test_spawn_search()
+	_test_kept_columns()
 	_test_generation()
 	_test_mountains()
 	_test_caves()
@@ -120,6 +121,30 @@ func _test_spawn_search() -> void:
 	_check(known.seek_spawn(0) and known.spawn_guess == want, "a spawn found since the start is not looked for again")
 	var other := WorldGen.new(7, 48, {}, false)
 	_check(other.seeking and other._seek_key != known._seek_key, "another world's spawn is looked for")
+
+
+## A chunk's window takes the columns its neighbours' windows laid out (WorldGen._laid):
+## the chunk is made the same as one made alone, whose window lays out all its own.
+func _test_kept_columns() -> void:
+	var opts: Dictionary = TERRAIN_CASES[1][1]
+	var gen := WorldGen.new(826736555, 48, opts)
+	var mid := Vector2i(gen.spawn_guess.x >> 4, gen.spawn_guess.z >> 4) + Vector2i(2, -1)
+	for key: Vector2i in [mid + Vector2i(-1, -1), mid + Vector2i(1, 0), mid + Vector2i(0, 1), mid + Vector2i(-1, 1), mid]:
+		gen.run(key, WorldGen.TERRAIN)
+	var alone := WorldGen.new(826736555, 48, opts)
+	alone.run(mid, WorldGen.TERRAIN)
+	var a: WorldData.Chunk = gen.world.chunks[mid]
+	var b: WorldData.Chunk = alone.world.chunks[mid]
+	var same := a.cells == b.cells and a.natural == b.natural and a.biome == b.biome and a.frost == b.frost and a.air == b.air
+	for k: String in ["heights", "water", "tops", "flags", "biome", "kind", "feature", "cut", "coast", "river", "climb"]:
+		same = same and gen.layouts[mid][k] == alone.layouts[mid][k]
+	_check(same, "a chunk made beside its neighbours is the one made alone")
+	var ring := WorldGen.new(826736555, 48, opts)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			ring.run(mid + Vector2i(dx, dz), WorldGen.TERRAIN)
+	_check(not ring._laid.has(mid) and ring._laid.has(mid + Vector2i(1, 0)),
+		"the columns no window will ask for again are let go, the others kept")
 
 
 ## The spawn as seek_spawn found it before its parts (2026-12-10): a window a column.

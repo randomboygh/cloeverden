@@ -178,6 +178,12 @@ static func _top(role: String) -> int:
 # --- The ground -----------------------------------------------------------------------
 
 
+## The plan's ground lies over some columns (and notes them in the window's `demo`): its
+## columns are not kept from window to window (WorldGen._lay_row).
+func _keeps_columns() -> bool:
+	return false
+
+
 ## Lays out one row of the window as WorldGen does, then the plan's ground over it.
 func _layout_row(lay: Dictionary, lz: int) -> void:
 	super(lay, lz)

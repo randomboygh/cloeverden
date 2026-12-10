@@ -122,6 +122,7 @@ static func refresh(only: Variant = null) -> void:
 			_:
 				CLIMATE.append(i)
 	CLIMATE.sort_custom(_specific)
+	_pick_tables()
 	for b: Dictionary in RECORDS:
 		b.by_water_index = index(b.by_water) if b.by_water != "" else -1
 	for w in VARIANTS:
@@ -132,7 +133,8 @@ static func refresh(only: Variant = null) -> void:
 ## the land of the bundles chosen there (refresh with `only`) while the world behind it
 ## plays with its own, swapping the tables round the layout of each frame.
 static func tables() -> Array:
-	return [RECORDS, IDS, SEA, BEACH, ROCK, PLATEAU, SWAMP, ALPINE, GLACIER, CLIMATE, VARIANTS, CAVES, CAVE_SHARES, VOLCANIC, SNOWLESS_FROM]
+	return [RECORDS, IDS, SEA, BEACH, ROCK, PLATEAU, SWAMP, ALPINE, GLACIER, CLIMATE, VARIANTS, CAVES, CAVE_SHARES, VOLCANIC, SNOWLESS_FROM,
+		_pick_ids, _pick_win]
 
 
 ## Puts back tables `t` (see tables).
@@ -152,6 +154,8 @@ static func use(t: Array) -> void:
 	CAVE_SHARES = t[12]
 	VOLCANIC = t[13]
 	SNOWLESS_FROM = t[14]
+	_pick_ids = t[15]
+	_pick_win = t[16]
 
 
 ## Whether biome `a` comes before `c`: the smaller window first, the first loaded on a tie.
@@ -190,11 +194,29 @@ static func named(name: String) -> int:
 ## The climate biome of a column of warmth `t` and moisture `m` (0..1 each), NONE when no
 ## loaded biome holds them.
 static func pick(t: float, m: float) -> int:
-	for i in CLIMATE:
-		var b: Dictionary = RECORDS[i]
-		if t >= b.warmth[0] and t <= b.warmth[1] and m >= b.moisture[0] and m <= b.moisture[1]:
+	# The windows as packed numbers (_pick_win): through the records' dictionaries a pick
+	# took 4.6 us, a sixth of laying out a column (2026-12-10).
+	var w := _pick_win
+	var o := 0
+	for i: int in _pick_ids:
+		if t >= w[o] and t <= w[o + 1] and m >= w[o + 2] and m <= w[o + 3]:
 			return i
+		o += 4
 	return NONE
+
+
+## The climate biomes in CLIMATE's order and their windows, four numbers each (warmth
+## from and to, moisture from and to), for pick.
+static var _pick_ids := PackedInt32Array()
+static var _pick_win := PackedFloat64Array()
+
+
+static func _pick_tables() -> void:
+	_pick_ids = PackedInt32Array(CLIMATE)
+	_pick_win = PackedFloat64Array()
+	for i: int in CLIMATE:
+		var b: Dictionary = RECORDS[i]
+		_pick_win.append_array([float(b.warmth[0]), float(b.warmth[1]), float(b.moisture[0]), float(b.moisture[1])])
 
 
 ## The biome of the relief biome `b` (BEACH, SWAMP...) for a column of warmth `t` and
