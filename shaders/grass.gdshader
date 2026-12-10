@@ -61,8 +61,6 @@ const int STONE_CARPET = 14;
 const float HALO_SCALE = 2.5;
 // A plant lying flat on the water shows the lower FLAT_ROWS rows of its picture.
 const float FLAT_ROWS = 16.0;
-// How high over its root a plant's sun shadow is laid (see vertex()): under it its neighbours take its shade.
-const float CAST_LIFT = 0.25;
 // How tall a plant is for a fire's, a torch's or a lamp's real shadow (see vertex()): its shadow ends near it.
 const float OMNI_TALL = 0.6;
 // A plant round a tree's foot (foliage.gd FOOT_MARK).
@@ -300,15 +298,12 @@ void vertex() {
 				VERTEX = root + (VERTEX - root) * size;
 			}
 		}
-		// The sun's or the moon's shadow («realistic» shadows, ChunkStreamer._caster_twin) is cast by the plant as
-		// tall as it is, not as drawn (stand_tall), as a sprite's is.
 		if (!IN_SHADOW_PASS) {
 			VERTEX = stand_tall(face_view(VERTEX, root), root);
-		} else if (PROJECTION_MATRIX[3][3] > 0.5) {
-			VERTEX = face_view(VERTEX, root);
 		} else {
-			// A fire's, a torch's or a lamp's real shadow: the card turned about its root to face the light (turned
-			// to the camera, seen side on from a fire beside it, it threw a thin line).
+			// A plant's shadow («realistic» shadows, ChunkStreamer._caster_twin) falls only from a fire, a torch or a
+			// lamp with a real shadow (the sun's map leaves its twin out, Sky.SUN_CASTERS): the card turned about its
+			// root to face the light (turned to the camera, seen side on from a fire beside it, it threw a thin line).
 			vec2 to = INV_VIEW_MATRIX[3].xz - shear(root).xz;
 			if (dot(to, to) > 1e-6) {
 				vec2 side = normalize(vec2(to.y, -to.x));
@@ -317,20 +312,14 @@ void vertex() {
 		}
 	}
 	VERTEX = shear(VERTEX);
-	if (IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) {
+	if (IN_SHADOW_PASS) {
 		// What stands higher than the light is laid at its height (as the trees' casters, OMNI_ROOF): seen edge-on
 		// from it, it throws no shadow up onto nothing. Below it, a plant casts only its lower OMNI_TALL (user
 		// 2026-12-07: the tufts' shadows from a fire ran long rays to the edge of its light).
 		VERTEX.y = min(VERTEX.y, min(INV_VIEW_MATRIX[3].y + 0.02, root.y + OMNI_TALL));
-	}
-	if (IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] > 0.5) {
-		// Each point higher than CAST_LIFT over the root slides along the light down to it: the plant's shadow
-		// on the ground stays where the light lays it, and a meadow's tufts no longer shade each other but at
-		// their feet (cast standing, a dense meadow lay all in its own shade and the trees' shadows on it faded).
-		vec3 to_light = INV_VIEW_MATRIX[2].xyz;
-		float over = VERTEX.y - root.y - CAST_LIFT;
-		if (to_light.y > 0.01 && over > 0.0) {
-			VERTEX -= to_light * (over / to_light.y);
+		if (kind != TALL) {
+			// Only the tall grass casts (user 2026-12-10): the low tufts, flowers and herbs fold to a point.
+			VERTEX = vec3(0.0);
 		}
 	}
 	light_xz = VERTEX.xz;
