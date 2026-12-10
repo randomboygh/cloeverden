@@ -19,7 +19,7 @@ const Props := preload("res://src/client/game/props.gd")
 const FILTERS := ["all", "blocks", "interior"]
 ## How much the build mode shades in the world what the hand leaves alone
 ## (BuildMode._show_dim; the user's ask, 2026-12-10).
-const DIM := 0.8
+const DIM := 0.65
 ## The shapes the shape button goes round (Plans.KINDS but flattening).
 const SHAPES := ["line", "plane", "square", "cube"]
 ## The heights the shapes begin with.
