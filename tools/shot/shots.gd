@@ -372,6 +372,9 @@ const SHOTS := {
 	# wall's stroke over the ghost (red where it would go inside blocks), taking the ghost
 	# off, a box on the ground, the interior filter.
 	"build-mode": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw"},
+	"tmp-frame-block": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "touch": true, "hide": ["chunks: grass"]},
+	"tmp-frame-thing": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "touch": true, "stroke": false,
+		"choose": "tools:chest", "hide": ["chunks: grass"]},
 	# The blueprint's ghost alone in the build mode (PlanView), grass hidden: walls, a floor,
 	# ramps and a fence to build, a trench to dig; then turned.
 	"build-ghost": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "hud": false,

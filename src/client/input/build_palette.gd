@@ -191,6 +191,21 @@ func choose(id: String) -> void:
 func chosen() -> String:
 	return game.controls.held()
 
+## Whether item `id` is a block (Tools.use_of "place"); every other one, a fence too, is a
+## thing (the palette bar's frame, solid for a block, dashed for a thing).
+static func is_block(id: String) -> bool:
+	return id != "" and Tools.use_of(id) == "place"
+
+## What taps and the eraser touch with the setting «Blocks and things apart» (Settings
+## `build_apart`, on by default; the user's ask, 2026-12-10): with a block chosen only the
+## blocks (Plans.ONLY_BLOCKS), with a thing only the things (ONLY_THINGS); with the setting
+## off or nothing chosen both (ONLY_ALL).
+func only() -> int:
+	var id := chosen()
+	if id == "" or not bool(game.settings.value("build_apart", true)):
+		return Plans.ONLY_ALL
+	return Plans.ONLY_BLOCKS if is_block(id) else Plans.ONLY_THINGS
+
 ## The panel's draw/erase/replace button: drawing → erasing → replacing → drawing.
 func next_mode() -> void:
 	if replacing:

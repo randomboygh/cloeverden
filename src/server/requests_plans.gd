@@ -9,15 +9,21 @@ func _rule_plans(kind: String, args: Array) -> Variant:
 	var actions = session.actions
 	match kind:
 		Protocol.PLAN:
-			# The earthwork flag (8th) and the replace flag (9th) may be left out: the ground
-			# is then taken as it lies, and the shape drawn.
+			# The earthwork flag (8th), the replace flag (9th) and what the eraser touches
+			# (10th, Plans.ONLY_*) may be left out: the ground is then taken as it lies, the
+			# shape drawn, and the eraser takes blocks and things alike.
 			var plan_types := [TYPE_STRING, TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT]
 			for i in range(7, mini(args.size(), 9)):
 				plan_types.append(TYPE_BOOL)
-			if _fit(args, plan_types) and args[0] in Plans.KINDS and args[6] >= 0 and args[6] < 64:
+			if args.size() >= 10:
+				plan_types.append(TYPE_INT)
+			if _fit(args, plan_types) and args[0] in Plans.KINDS and args[6] >= 0 and args[6] < 64 \
+					and (args.size() < 10 or args[9] >= Plans.ONLY_ALL and args[9] <= Plans.ONLY_THINGS):
+				var replace_it: bool = args.size() >= 9 and args[8]
+				var only: int = args[9] if args.size() >= 10 else Plans.ONLY_ALL
 				var drawn: int = session.plans.draw(actions, who, args[0], args[1], args[2], args[3], args[4], args[5],
-					args[6], args.size() >= 8 and args[7], args.size() == 9 and args[8])
-				if args[5] and not (args.size() == 9 and args[8]) and Plans.within_reach(who, args[1]) \
+					args[6], args.size() >= 8 and args[7], replace_it, only)
+				if args[5] and not replace_it and only != Plans.ONLY_BLOCKS and Plans.within_reach(who, args[1]) \
 						and Plans.within_reach(who, args[2]):
 					drawn += _take_things_in(args[0], args[1], args[2], args[3], args[4])
 				return drawn

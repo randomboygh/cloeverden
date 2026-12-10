@@ -30,11 +30,6 @@ const CONTROL_SIZES := [0.7, 0.85, 1.0, 1.2, 1.4]
 const LEVEL_WIDTH := 40
 const LEVEL_ARROW := 24
 const LEVEL_MIDDLE := 34
-## The action button's looks [fill, shade] by mode: gold as usual, blue in the build
-## mode, green in the farming mode.
-const ACTION_LOOKS := [
-	[Color("#e9b44c"), Color("#b98a2c")], [Color("#6fb4d8"), Color("#3f84a8")], [Color("#8cc85e"), Color("#5c9238")],
-]
 var _action_mode := 0
 
 
@@ -432,13 +427,13 @@ func _update_hands(name_now := true) -> void:
 
 
 ## The action button's colour by the mode: gold as usual, another in the build mode and
-## in the farming mode (ACTION_LOOKS).
+## in the farming mode (UiStyle.ACTION_LOOKS).
 func _tint_action() -> void:
 	var mode := 1 if game.build.on else (2 if game.farm.on else 0)
 	if mode == _action_mode:
 		return
 	_action_mode = mode
-	var look: Array = ACTION_LOOKS[mode]
+	var look: Array = UiStyle.ACTION_LOOKS[mode]
 	Kit.octagon_look(_action, look[0], look[1], UiStyle.DARK_INK)
 	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
 		var box: StyleBox = _action.get_theme_stylebox(state)

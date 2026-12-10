@@ -35,6 +35,11 @@ const BUTTON := Color("#3a2c20")
 const BUTTON_HOVER := Color("#4a3828")
 const BUTTON_SHADE := Color("#2a1f16")
 const DARK_INK := Color("#1c140d")
+## The action button's looks [fill, shade] by mode (Hud's _tint_action): gold as usual, blue
+## in the build mode, green in the farming mode; the modes' palette bar is framed in the fill.
+const ACTION_LOOKS := [
+	[Color("#e9b44c"), Color("#b98a2c")], [Color("#6fb4d8"), Color("#3f84a8")], [Color("#8cc85e"), Color("#5c9238")],
+]
 const COLD := Color("#7cc0f0")
 const DANGER := Color("#e0613f")
 ## The player's team: its members' names over their heads and its lines in the chat.
