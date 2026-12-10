@@ -1495,7 +1495,7 @@
 "[report_a_problem]": "Signaler un problème"
 "[show_all]": "Tout afficher"
 "[what_is_drawn_note]": "Masque une partie, ferme le menu et regarde si le défaut disparaît. Ce qui est masqué le reste jusqu'à l'afficher ou quitter le monde."
-"[benchmark_note]": "Pendant environ dix minutes, le jeu parcourt de lui-même des lieux, des heures du jour, des météos, des réglages graphiques et des parties de l'image, et mesure les images de chacun, puis montre où elles chutent. Ne touchez pas l'écran ; un appui sur la ligne en haut l'arrête. Tout est remis en place ensuite."
+"[benchmark_note]": "Pendant environ dix minutes, le jeu part dans un monde à lui, le même sur tous les appareils, et parcourt de lui-même sa forêt, sa prairie, son lac, sa mer et son feu de camp, des heures du jour, des météos, des réglages graphiques et des parties de l'image, en mesurant les images de chacun ; puis il revient ici et montre où elles chutent. Votre monde est d'abord sauvegardé ; rien n'y blesse le personnage. Ne touchez pas l'écran ; un appui sur la ligne en haut l'arrête. Pas sur un serveur."
 "[run_benchmark]": "Lancer le test de performance"
 "[copied]": "Copié"
 "[teleport_to_a_marker]": "Téléporter à un repère"

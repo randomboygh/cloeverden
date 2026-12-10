@@ -1495,7 +1495,7 @@
 "[report_a_problem]": "Zgłoś problem"
 "[show_all]": "Pokaż wszystko"
 "[what_is_drawn_note]": "Ukryj część, zamknij menu i sprawdź, czy błąd zniknął. Ukryte zostaje ukryte, dopóki go nie pokażesz lub nie wyjdziesz ze świata."
-"[benchmark_note]": "Przez około dziesięć minut gra sama przechodzi przez miejsca, pory dnia, pogodę, ustawienia grafiki i części obrazu i mierzy klatki w każdym z nich, a potem pokazuje, gdzie spadają. Nie dotykaj ekranu; stuknięcie w linię u góry przerywa test. Potem wszystko wraca na swoje miejsce."
+"[benchmark_note]": "Przez około dziesięć minut gra przenosi się do własnego świata, takiego samego na każdym urządzeniu, i sama przechodzi przez jego las, łąkę, jezioro, morze i ognisko, pory dnia, pogodę, ustawienia grafiki i części obrazu, mierząc klatki w każdym z nich; potem wraca tutaj i pokazuje, gdzie spadają. Najpierw twój świat zostaje zapisany; tam nic nie szkodzi postaci. Nie dotykaj ekranu; stuknięcie w linię u góry przerywa test. Nie na serwerze."
 "[run_benchmark]": "Uruchom test wydajności"
 "[copied]": "Skopiowano"
 "[teleport_to_a_marker]": "Teleport do znacznika"

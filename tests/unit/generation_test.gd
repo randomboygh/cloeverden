@@ -38,6 +38,7 @@ func run() -> void:
 	_test_biome_bytes()
 	_test_sea_water()
 	_test_demo_world()
+	_test_bench_world()
 
 
 ## The generator leans on the engine's `hash()` of Variants (cells, columns, groups): the same
@@ -1542,6 +1543,57 @@ func _test_grounds() -> void:
 		got[now] = got.get(now, 0) + 1
 	_check(moss >= 0 and got.get(moss, 0) > 100 and got.get(bank, 0) > 20 and got.get(Mat.STONE, 0) > 0 and only_grass,
 		"grounds 1 lays moss in the woods, clay by fresh water, stone on steep slopes, only over grass (%s)" % [got])
+
+
+## The benchmark's world (content/core/bench_world.yaml, BenchLand): each place is still what
+## its name says after a change of the generator (its cases would time another land), the
+## player stands on dry ground at each, and the campfire stands free on firm ground. A
+## failure here: look for the places again (tools/map.gd with the plan's seed and settings).
+func _test_bench_world() -> void:
+	var BenchLand: GDScript = load("res://src/shared/world/bench_land.gd")
+	var gen = BenchLand.new()
+	var w: WorldData = gen.world
+	var wrong := []
+	for name: String in ["spawn"] + BenchLand.place_names():
+		var p: Vector2i = BenchLand.place(name)
+		gen.generate_area(Vector2i((p.x - 24) >> 4, (p.y - 24) >> 4), Vector2i(((p.x + 24) >> 4) + 1, ((p.y + 24) >> 4) + 1))
+		var crowns := 0
+		var water := 0
+		var ears := 0
+		var n := 0
+		for dz in range(-24, 25, 2):
+			for dx in range(-24, 25, 2):
+				if dx * dx + dz * dz > 24 * 24:
+					continue
+				n += 1
+				var x := p.x + dx
+				var z := p.y + dz
+				crowns += int(w.leaf_col(x, z) != 0)
+				water += int(_bench_wet(w, x, z))
+				ears += int(Grass.ear_field_at(w, x, _bench_top(w, x, z), z))
+		var dry := not _bench_wet(w, p.x, p.y)
+		var ok: bool = dry and (name != "forest" or crowns > n * 0.8) and (name != "meadow" or crowns < n * 0.3) \
+			and (not name in ["water", "sea"] or water > n * 0.2) and (name in ["water", "sea"] or water == 0) \
+			and (name != "field" or ears > n * 0.4)
+		if not ok:
+			wrong.append("%s %s: dry %s, crowns %d, water %d, ears %d of %d" % [name, p, dry, crowns, water, ears, n])
+	var things: Array = gen.plan_things()
+	for t: Array in things:
+		var c: Vector3i = t[1]
+		if w.get_cell(c.x, c.y, c.z) != Mat.AIR or w.get_cell(c.x, c.y - 1, c.z) in [Mat.AIR, Mat.WATER]:
+			wrong.append("%s at %s" % [t[0], c])
+	_check(wrong.is_empty() and things.size() == 2 and not gen.decays(),
+		"the benchmark's world has its places (%s), its campfires on firm ground: %s %s" % [BenchLand.place_names(),
+		wrong, things])
+
+
+## The level of the top cell of column x, z that is not air, leaves or a trunk.
+func _bench_top(w: WorldData, x: int, z: int) -> int:
+	return maxi(WorldData.top_level(~(w.air_col(x, z) | w.leaf_col(x, z) | w.log_col(x, z)) & w.all_bits), 0)
+
+
+func _bench_wet(w: WorldData, x: int, z: int) -> bool:
+	return w.get_cell(x, _bench_top(w, x, z), z) == Mat.WATER
 
 
 ## The demo world (content/core/demo_world.yaml, DemoLand and its parts) built whole over the

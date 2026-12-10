@@ -1,0 +1,29 @@
+# The plan of the benchmark's world (seed -3; src/shared/world/bench_land.gd, src/client/ui/benchmark.gd): the
+# generator's own land from a seed of its own and the new world's default settings, found among 24 seeds on
+# 2026-12-10 for its pine wood, its meadow, its lake, its sea and its field of ears within 300 cells of one another. The benchmark
+# goes there from wherever it is started, times its cases at the places below and goes back; the world is
+# made anew for each run and never saved. Read once through Content (BenchLand.plan); it is no kind of record.
+# x is east, z south, in cells (a cell is half a metre). tests/unit/generation_test.gd checks that each place
+# is still what its name says (a change of the generator moves them: look for them again with tools/map.gd).
+
+seed: 14
+settings: {size: 1, water: 1, mountains: 1, rivers: 1, biomes: 1, caves: 0, relief: 1, climate: 1, cave_shape: 2, landscape: 1, slopes: 1, shores: 1}
+# Where the player comes in: the meadow (the run times the building of the world on its way to the forest).
+spawn: [776, 72]
+# The places of the cases, each a dry column where the player stands, the camera looking north as it comes:
+# the forest (the base), deep in a pine wood; the meadow, open grass with the wood to the north; the lake's
+# south shore, the lake to the north; the sea, an inlet of it north and west; the fire, a campfire burning at
+# the edge of a birch grove; the field, a campfire burning in the middle of a field of ears in a clearing of
+# the wood (the user's ask 2026-12-10: a fire in the evening and at night in ears, in thick grass; `fires`).
+places:
+  forest: [784, -96]
+  meadow: [776, 72]
+  water: [904, 20]
+  sea: [632, 0]
+  fire: [888, 112]
+  field: [768, 294]
+# The campfires: the place, the thing, the cells east and south of the place it stands at. Each burns as long as
+# it can hold fuel.
+fires:
+  - [fire, core:campfire, 0, -3]
+  - [field, core:campfire, 0, -3]

@@ -2554,7 +2554,7 @@
 "[benchmark_progress]": "Benchmark: %d of %d · tap to stop"
 "[benchmark_stopping]": "Stopping the benchmark…"
 "[benchmark_building]": "Building the world round the player: %d left"
-"[benchmark_note]": "For about ten minutes the game goes through places, times of day, weather, graphics settings and parts of the picture by itself and times the frames of each, then shows where they drop. Don't touch the screen; a tap on the line at the top stops it. Everything is put back afterwards."
+"[benchmark_note]": "For about ten minutes the game goes into a world of its own, the same on every device, and by itself goes through its forest, meadow, lake, sea and campfire, times of day, weather, graphics settings and parts of the picture, timing the frames of each; then it comes back here and shows where they drop. Your world is saved first; nothing harms the character there. Don't touch the screen; a tap on the line at the top stops it. Not on a server."
 "[copied]": "Copied"
 "[copy_tap_again]": "Tap again to copy"
 "[teleport_to_a_marker]": "Teleport to a marker"

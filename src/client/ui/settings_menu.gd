@@ -1459,7 +1459,7 @@ func _bench_rows() -> Array:
 		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
 	else:
 		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.start(), "confirm": true,
-			"works": game.player != null and game.ready_to_play})
+			"works": bench.can_start()})
 	return rows
 
 

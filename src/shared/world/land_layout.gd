@@ -545,7 +545,7 @@ func find_place(what: String, near: Vector2i, reach := 6000, stride := 16) -> Ve
 	return near
 
 
-## One step of find_place, for a search spread over frames (the benchmark): [the column]
+## One step of find_place, for a search spread over frames: [the column]
 ## of ring `r` round `near` (`stride` cells a step, ring 0 is `near` itself) that holds
 ## `what`, or [] when none does (not a grotto or a sinkhole: find_place looks for those
 ## on their own grids).
