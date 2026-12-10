@@ -24,7 +24,7 @@
   clay_above: 0.35
   ground_above: resources:ash
   top: stone
-  region_from: 0.55
+  region_from: 0.65
   cones: 0.55
   cone_rise: [12, 20]
   cone_reach: [28, 44]
