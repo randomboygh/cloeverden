@@ -226,7 +226,8 @@ func fan_fires(dir: Vector2, wind: float) -> void:
 		var blown: Dictionary = f.get("blown", {})
 		if blown.is_empty():
 			continue
-		var fan := 0.0 if roofed(f.at) else k
+		# (No wind fans none, under a roof or not: the roof is looked at only in a wind.)
+		var fan := 0.0 if k <= 0.0 or roofed(f.at) else k
 		if fan == f.fan:
 			continue
 		f.fan = fan
@@ -472,7 +473,10 @@ func roofed(at: Vector3) -> bool:
 ## from the side), so the body hides its sparks.
 func flame_behind(flame: CPUParticles3D, away: bool) -> void:
 	var mat := (flame.mesh as QuadMesh).material as ShaderMaterial
-	mat.set_shader_parameter("behind", FLAME_BEHIND if away else 0.0)
+	# Set only when it changes (asked every frame, mostly the same).
+	var behind := FLAME_BEHIND if away else 0.0
+	if mat.get_shader_parameter(&"behind") != behind:
+		mat.set_shader_parameter(&"behind", behind)
 
 
 ## How far behind the body's picture (world units) flames of a light held ahead of a

@@ -35,6 +35,8 @@ var bushes
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
 var _lean_given := Vector2.INF
+## The wind (its way and Clock.storm_wind) the weather's emitters were last pointed along.
+var _blow_given := Vector3.INF
 
 
 func _ready() -> void:
@@ -243,9 +245,13 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	# A strong wind drives the rain far sideways, the streaks leaning with it; the
 	# drops start upwind so they still fall over the view.
 	var gust := rain_lean(wind)
-	_blow(rain, dir, gust, -1.0)
-	_blow(downpour, dir, gust * 1.1, -1.0)
-	_blow(hail, dir, gust * 0.8, -1.0)
+	# Pointed again only when the wind changed: it holds for minutes.
+	var blowing := Vector3(dir.x, dir.y, wind) != _blow_given
+	_blow_given = Vector3(dir.x, dir.y, wind)
+	if blowing:
+		_blow(rain, dir, gust, -1.0)
+		_blow(downpour, dir, gust * 1.1, -1.0)
+		_blow(hail, dir, gust * 0.8, -1.0)
 	var leaning := dir * gust != _lean_given
 	_lean_given = dir * gust
 	for p: CPUParticles3D in [rain, downpour]:
@@ -253,14 +259,15 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		p.position -= Vector3(lean.x, 0.0, lean.y) * (top - ground) * 0.5
 		if leaning:
 			((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("lean", lean)
-	_blow(snowfall, dir, 0.15 + 0.2 * wind, -1.0)
-	_blow(blizzard, dir, 1.0, -0.25)
-	_blow(sand, dir, 1.0, 0.05)
-	_blow(gale, dir, 1.0, -0.1)
-	_blow(torn, dir, 1.0, -0.15)
-	_blow(leaves, dir, 1.0, -0.4)
-	_blow(pollen, dir, 1.0, 0.2)
-	_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
+	if blowing:
+		_blow(snowfall, dir, 0.15 + 0.2 * wind, -1.0)
+		_blow(blizzard, dir, 1.0, -0.25)
+		_blow(sand, dir, 1.0, 0.05)
+		_blow(gale, dir, 1.0, -0.1)
+		_blow(torn, dir, 1.0, -0.15)
+		_blow(leaves, dir, 1.0, -0.4)
+		_blow(pollen, dir, 1.0, 0.2)
+		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
 	fan_fires(dir, wind)
 	for i in range(_burst_wait.size() - 1, -1, -1):

@@ -384,7 +384,7 @@ func _watch_bodies(delta: float) -> void:
 		seen[key] = true
 		var b = fig.body
 		var at: Vector3 = fig.position
-		var st: Dictionary = _bodies.get(key, {"was": false, "walked": 0.0, "last": at, "fall": 0.0})
+		var st: Dictionary = _bodies[key] if _bodies.has(key) else {"was": false, "walked": 0.0, "last": at, "fall": 0.0}
 		var wet: bool = b.water_depth > 0.0 or b.swimming
 		var deep: bool = b.swimming or b.water_depth > SPLASH_DEEP
 		var fall: float = (st.last.y - at.y) / maxf(delta, 0.001)
@@ -410,9 +410,10 @@ func _watch_bodies(delta: float) -> void:
 		st.fall = fall
 		st.last = at
 		_bodies[key] = st
-	for key in _bodies.keys():
-		if not seen.has(key):
-			_bodies.erase(key)
+	if _bodies.size() > seen.size():
+		for key in _bodies.keys():
+			if not seen.has(key):
+				_bodies.erase(key)
 
 
 ## The waves spreading behind the vessels going (Boats): for each of at most BOAT_WAKES,
