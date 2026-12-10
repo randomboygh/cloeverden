@@ -317,8 +317,9 @@ void vertex() {
 		// from it, it throws no shadow up onto nothing. Below it, a plant casts only its lower OMNI_TALL (user
 		// 2026-12-07: the tufts' shadows from a fire ran long rays to the edge of its light).
 		VERTEX.y = min(VERTEX.y, min(INV_VIEW_MATRIX[3].y + 0.02, root.y + OMNI_TALL));
-		if (kind != TALL) {
-			// Only the tall grass casts (user 2026-12-10): the low tufts, flowers and herbs fold to a point.
+		if (kind != TALL && kind != EAR) {
+			// Only the tall grass and the ears cast (user 2026-12-10): the low tufts, flowers, reeds and herbs fold
+			// to a point.
 			VERTEX = vec3(0.0);
 		}
 	}
