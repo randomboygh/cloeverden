@@ -199,6 +199,7 @@ func run() -> void:
 	_test_petals()
 	_test_hot_ground()
 	_test_rays_dissolve()
+	_test_rays_work()
 	_test_bush_brush()
 
 
@@ -893,6 +894,66 @@ func _test_rays_dissolve() -> void:
 	_check(r._front == now and r._fade == 1.0 and r.shafts[now].multimesh.visible_instance_count == 1,
 		"a screenshot's light is shown at once")
 	r.free()
+
+
+## A game with only a world, and a world with no trunk anywhere that notes the columns whose
+## ground is asked for (the first a tree's light asks), for SunRays._work_out.
+class RaysGame:
+	var world
+
+
+class RaysWorld:
+	var asked: Array[Vector2i] = []
+
+	func ground_height(x: float, z: float) -> float:
+		asked.append(Vector2i(floori(x), floori(z)))
+		return 0.0
+
+	func get_cell(_x: int, _y: int, _z: int) -> int:
+		return Mat.AIR
+
+
+## After a turn of the sun the trees whose light showed in the picture (or with none yet) are
+## worked out first, then the rest, each time the nearest first; the world counts each change
+## of its trees, which is what makes the shafts count the trees near again.
+func _test_rays_work() -> void:
+	var r = SunRays.new()
+	var g := RaysGame.new()
+	var w := RaysWorld.new()
+	g.world = w
+	r.game = g
+	r._laid_view = ["view"]
+	r._picture = Rect2(0.0, 0.0, 10.0, 10.0)
+	r._sun_turns = 2
+	var off := Vector2i(1, 0)
+	var on := Vector2i(2, 0)
+	var none := Vector2i(3, 0)
+	var on_far := Vector2i(4, 0)
+	var old_light := func(rect: Rect2) -> Array:
+		return [1, PackedFloat32Array(), PackedFloat32Array(), PackedVector3Array(), AABB(), rect, ["view"]]
+	r._light[off] = old_light.call(Rect2(40.0, 40.0, 2.0, 2.0))
+	r._light[on] = old_light.call(Rect2(4.0, 4.0, 2.0, 2.0))
+	r._light[on_far] = old_light.call(Rect2(11.0, 4.0, 2.0, 2.0))
+	r._trees = [off, on, none, on_far]
+	r._work_out(Time.get_ticks_usec(), 1 << 40)
+	_check(w.asked == [on, none, on_far, off], "the shafts work out the trees whose light shows first, then the rest")
+	var all := true
+	for col: Vector2i in r._trees:
+		all = all and r._light[col][0] == 2
+	_check(all and r._next == r._trees.size() * 2, "and all of them in the end")
+	r.free()
+	var world := WorldData.new(40, Vector2i(48, 48))
+	var counts := [world.trees_changed]
+	world.add_tree(5, 5, 0)
+	counts.append(world.trees_changed)
+	world.remove_tree(5, 5)
+	counts.append(world.trees_changed)
+	world.add_tree(6, 6, 0)
+	world.remove_chunk(Vector2i(2, 2))
+	counts.append(world.trees_changed)
+	world.remove_chunk(Vector2i(6 >> WorldData.SHIFT, 6 >> WorldData.SHIFT))
+	counts.append(world.trees_changed)
+	_check(counts == [0, 1, 2, 3, 4], "the world counts each change of its trees: %s" % [counts])
 
 
 ## The game and the effects as BushBrush and TreeHits see them, the particles off.

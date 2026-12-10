@@ -128,6 +128,9 @@ static func form_kind(f: int) -> int:
 ## and the trunks by chunk, so a dropped chunk forgets its trees without a search.
 var trees := {}
 var tree_chunks := {}
+## Counts every change of the trees noted (one added or taken away, a chunk's forgotten): what
+## keeps something worked out of the trees near (SunRays) looks at them again only when it moved.
+var trees_changed := 0
 ## Bushes grown in the world: type (see Bushes) by the cell they stand in, and the
 ## cells with a bush by chunk (Vector2i), for the chunk that draws them.
 var bushes := {}
@@ -352,6 +355,8 @@ func remove_chunk(key: Vector2i) -> void:
 		bush_picked.erase(cell)
 		bush_twigs.erase(cell)
 	bush_chunks.erase(key)
+	if tree_chunks.has(key):
+		trees_changed += 1
 	for t: Vector2i in tree_chunks.get(key, {}):
 		trees.erase(t)
 		tree_twigs.erase(t)
@@ -711,6 +716,7 @@ func add_tree(x: int, z: int, species: int) -> void:
 	if not tree_chunks.has(key):
 		tree_chunks[key] = {}
 	tree_chunks[key][at] = true
+	trees_changed += 1
 
 
 func remove_tree(x: int, z: int) -> void:
@@ -724,6 +730,7 @@ func remove_tree(x: int, z: int) -> void:
 	var key := Vector2i(x >> SHIFT, z >> SHIFT)
 	if tree_chunks.has(key):
 		tree_chunks[key].erase(at)
+	trees_changed += 1
 
 
 ## Notes a bush of `type` (see Bushes) in `cell`.

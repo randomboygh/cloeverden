@@ -13,9 +13,14 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   down to the ground
   (`_length`; drawn only where the ground it ends on or its middle shows in the picture, `_seen`, and `HIDDEN_KEPT` of the others, so a thick wood shows a few; which depends on the view, so a camera turn works the light out again), fading away over its lower part, and a fleck of sun lies where it meets the ground (in its crown's shadow, 0.7 of the shaft, crisp and ragged, stretched along the light, breathing with it, only where it shows; no other flecks; specks of dust glint along the shaft, `DUST_SPECKS`; new light never jumps in: it goes into the second of two sets of shafts and flecks and dissolves in texel by texel over `FADE` seconds while the old dissolves out, so a shaft in both stays as it was; the steps of light are dithered by the world's texels, `light_texel`, as `window_glow.gdshader` is, so the dither does not crawl as the camera moves), in bunches of 2–4 through one gap (one wide among narrow ones, bright beside pale), 3 to 13 pixels wide, slowly growing wider and paler and back in the shader; it is drawn at its own depth (lifted only `depth_lift`), so
   the leaves of its crown in front of it and the trees in front hide it: it shows coming out of the crown. `Sky._update_rays` shows them only under a clear sky (`RAYS_CLEAR`) and with the sun at a slant (`RAYS_SUN`, 20–48°, full 26–42°): a higher sun drops them under their own crowns, a lower one lays them along the ground. The light of each tree is counted once per position of the sun (anew when the sun has
-  turned by `TURN`) within `WORK_US` a frame, a shaft at a time (`_plan`, `_shaft_step`, `_job_light`: a whole
-  tree was 5–11 ms on a phone); `_length` looks along a shaft every `COARSE` units until it comes near the
-  height of the tree's foot, then a unit at a time. A tree's light keeps its shafts and flecks as MultiMesh
+  turned by `TURN`), a shaft at a time (`_plan`, `_shaft_step`, `_job_light`: a whole
+  tree was 5–11 ms on a phone), within `WORK_US` a frame on average: one shaft can take longer on a phone,
+  so a frame that runs over gives the frames after it that much less (`_owed`). A phone's browser never
+  finishes a wood's light before the sun turns again, so the trees whose light showed in the picture are
+  worked out first, then the rest, each time the nearest first. `_length` looks along a shaft every `COARSE` units until it comes near the
+  height of the tree's foot, then a unit at a time. The trees near are counted again (a new or felled tree
+  lays the light out anew) only when the world's trees (`WorldData.trees_changed`) or the chunks round the
+  player change, and the materials get the light's amount, colour and way only when they change. A tree's light keeps its shafts and flecks as MultiMesh
   buffer data, so laying out copies whole trees whose box shows in the picture; at a player's step by `MOVE`
   the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
   of 100–200 ms on a phone. The time goes into the log as the part «rays».

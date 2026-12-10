@@ -71,10 +71,18 @@ const OUT_GAP := 1.0
 const OUT_MOST := 16.0
 ## Crowns (and the light of trees) remembered before the memory is cleared.
 const MAX_CROWNS := 4096
-## Microseconds a frame spends at most on working out the trees' light; while it goes
-## on, the light worked out so far is laid out this often (ms).
-const WORK_US := 1000
+## Microseconds a frame spends on the shafts on average while the trees' light is worked
+## out; while it goes on, the light worked out so far is laid out this often (ms). A shaft
+## is looked along whole (_shaft_step), on a phone longer than this, so a frame that runs
+## over gives the frames after it that much less (_owed). A phone's browser takes ten times
+## a PC's 0.1 s for a wood's light, longer than the sun takes to turn by TURN: there the work
+## never stops by day, and a whole millisecond a frame was 7 % of it (the benchmark's forest
+## at morning, 2026-12-10).
+const WORK_US := 500
 const SHOW_EVERY_MS := 250
+## How far round the picture (screen-plane units) a tree's light may lie and still be worked
+## out first after a turn of the sun (it moves a little with it).
+const SHOWN_GROW := 2.0
 ## Seconds new light takes to dissolve in, and the old out.
 const FADE := 1.5
 
@@ -122,6 +130,20 @@ var _job: TreeJob
 var _worked := false
 var _shown_at := 0
 var _rng := RandomNumberGenerator.new()
+## The trees near as last counted (_tree_count), and what for: the world, its trees_changed and
+## the chunks counted (_span). Counted again only when one of them changes (64 chunks a frame
+## were 0.04 ms on a PC, most of the shafts' cost while nothing changed).
+var _count := -1
+var _counted_for := []
+## The light last given to the materials: [its amount in 512ths, its colour as 32 bits, the
+## way down]; given again only when it changes. Whether the shafts showed last (-1 unknown).
+var _given := []
+var _was_on := -1
+## Microseconds the frames before ran over WORK_US, taken off the next frames' work.
+var _owed := 0
+## The picture (see _near) the light was last laid out in: the trees whose light showed in
+## it are worked out first.
+var _picture := Rect2()
 
 
 ## `g` is the Main node (null in a unit test that gives only what it reads).
@@ -204,18 +226,23 @@ static func _quad() -> ArrayMesh:
 
 func _process(delta: float) -> void:
 	var on := amount > 0.0 and game != null and game.player != null and to_sun.y > 0.05
-	for node in shafts + flecks:
-		node.visible = on
+	if int(on) != _was_on:
+		_was_on = int(on)
+		for node in shafts + flecks:
+			node.visible = on
 	if motes.emitting != on:
 		motes.emitting = on
 	if not on:
 		return
 	var t := Time.get_ticks_usec()
 	var down := _shaft_way()
-	for m in _mats:
-		m.set_shader_parameter("amount", amount)
-		m.set_shader_parameter("light_color", color)
-		m.set_shader_parameter("light_down", down)
+	var given := [roundi(amount * 512.0), color.to_rgba32(), down]
+	if given != _given:
+		_given = given
+		for m in _mats:
+			m.set_shader_parameter("amount", amount)
+			m.set_shader_parameter("light_color", color)
+			m.set_shader_parameter("light_down", down)
 	if _fade < 1.0:
 		_dissolve(minf(_fade + delta / FADE, 1.0))
 	var view := _view()
@@ -232,18 +259,26 @@ func _process(delta: float) -> void:
 		_next = 0
 	var p: Vector3 = game.player.position
 	var near := _near(p)
-	var count := _tree_count(near)
-	if p.distance_to(_laid_at) >= MOVE or count != _laid_trees or view != _laid_view:
+	var w = game.world
+	var counted_for := [w.get_instance_id(), w.trees_changed, _span(near[1])]
+	if counted_for != _counted_for:
+		_counted_for = counted_for
+		_count = _tree_count(near)
+	if p.distance_to(_laid_at) >= MOVE or _count != _laid_trees or view != _laid_view:
 		_laid_at = p
-		_laid_trees = count
+		_laid_trees = _count
 		_laid_view = view
 		_trees = _trees_near(p, near)
 		_next = 0
 		_lay_out(p, near)
 	else:
-		_work_out(t)
-		if _worked and (_next >= _trees.size() or Time.get_ticks_msec() - _shown_at >= SHOW_EVERY_MS):
+		var budget := WORK_US - _owed
+		if budget > 0:
+			_work_out(t, budget)
+		if _worked and (_next >= _trees.size() * 2 or Time.get_ticks_msec() - _shown_at >= SHOW_EVERY_MS):
 			_lay_out(p, near)
+	# All this frame's time on the shafts counts, a laying out anew after a step too.
+	_owed = maxi(_owed + Time.get_ticks_usec() - t - WORK_US, 0)
 	if game.hud != null:
 		game.perf.note("sun rays", t)
 
@@ -291,10 +326,13 @@ func _show(shaft_data: PackedFloat32Array, fleck_data: PackedFloat32Array, at_on
 	_dissolve(0.0)
 
 
-## Works out the light of the trees near whose light is not of the sun now, the
-## nearest first, until `budget` microseconds have gone since `t0`.
+## Works out the light of the trees near whose light is not of the sun now until `budget`
+## microseconds have gone since `t0`: first the trees whose light showed in the picture (or
+## has not been worked out yet), then the rest, each time the nearest first (`_next` runs
+## over `_trees` twice).
 func _work_out(t0: int, budget := WORK_US) -> void:
 	var w = game.world
+	var n := _trees.size()
 	while Time.get_ticks_usec() - t0 < budget:
 		if _job != null:
 			# A tree's shafts are looked along one a call: each looks at the ground many
@@ -306,12 +344,15 @@ func _work_out(t0: int, budget := WORK_US) -> void:
 				_job = null
 				_worked = true
 			continue
-		if _next >= _trees.size():
+		if _next >= n * 2:
 			break
-		var col: Vector2i = _trees[_next]
+		var col: Vector2i = _trees[_next % n]
+		var first := _next < n
 		_next += 1
 		var had: Array = _light.get(col, [])
 		if not had.is_empty() and had[0] == _sun_turns:
+			continue
+		if first and had.size() >= 7 and not _picture.intersects(_shown_rect(had, _laid_view).grow(SHOWN_GROW)):
 			continue
 		if _light.size() > MAX_CROWNS:
 			_light.clear()
@@ -366,14 +407,21 @@ func _tree_count(near: Array) -> int:
 
 
 func _chunks(reach: float) -> Array:
+	var span := _span(reach)
+	var out := []
+	for kz in range(span.position.y, span.end.y + 1):
+		for kx in range(span.position.x, span.end.x + 1):
+			out.append(Vector2i(kx, kz))
+	return out
+
+
+## The chunks within `reach` of the player: the keys from the rectangle's position to its end,
+## both in.
+func _span(reach: float) -> Rect2i:
 	var p: Vector3 = game.player.position
 	var c0 := Vector2i(floori((p.x - reach) / CELL) >> WorldData.SHIFT, floori((p.z - reach) / CELL) >> WorldData.SHIFT)
 	var c1 := Vector2i(floori((p.x + reach) / CELL) >> WorldData.SHIFT, floori((p.z + reach) / CELL) >> WorldData.SHIFT)
-	var out := []
-	for kz in range(c0.y, c1.y + 1):
-		for kx in range(c0.x, c1.x + 1):
-			out.append(Vector2i(kx, kz))
-	return out
+	return Rect2i(c0, c1 - c0)
 
 
 ## The trunk columns within the distance of `near`, nearest to the player first.
@@ -549,6 +597,7 @@ func _lay_out(p: Vector3, near: Array, at_once := false) -> void:
 	_worked = false
 	_shown_at = Time.get_ticks_msec()
 	var picture: Rect2 = near[0]
+	_picture = picture
 	var shaft_data := PackedFloat32Array()
 	var fleck_data := PackedFloat32Array()
 	var dust := PackedVector3Array()
