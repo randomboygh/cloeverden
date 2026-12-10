@@ -14,12 +14,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/randomboygh/survivium/releases/latest"><img src="https://img.shields.io/github/v/release/randomboygh/survivium?label=version" alt="Latest version"></a>
-  <img src="https://img.shields.io/badge/phones-too-8a63d2" alt="Plays on phones">
-  <img src="https://img.shields.io/badge/multiplayer-your_own_server-e67e22" alt="Multiplayer on your own server">
-</p>
-
-<p align="center">
   <img src="docs/media/surf.gif" width="49%" alt="The surf on a sandy beach">
   <img src="docs/media/blossom.gif" width="49%" alt="A spring meadow under blossoming cherries">
   <img src="docs/media/snow.gif" width="49%" alt="Snow falling in a winter forest">
@@ -103,6 +97,19 @@ that screen with the address filled in.
 
 </details>
 
+## Where the game is going
+
+Survivium is in active development, with a new version almost every day. Next in line:
+
+- **A deeper world:** rare places, richer seasons and weather.
+- **Trodden paths** where people walk often, overgrown again once left.
+- **Lightning and forest fires** in dry summer storms; the burnt land slowly grows back.
+- **New food and things:** stew in a pot, salted and smoked meat, an oil lamp, snowshoes, a compass, a bell
+  to call your team, a fish trap, compost for the garden.
+- **Further ahead:** companions who live and work beside you.
+
+What has already arrived is in [Releases](https://github.com/randomboygh/survivium/releases).
+
 ## For developers
 
 Godot 4.5.1 (GL Compatibility), pure GDScript, no plugins. The server is authoritative and is the same
@@ -116,7 +123,8 @@ program as the game: single player runs it in the same process.
 
 - [CLAUDE.md](CLAUDE.md): rules, checks and pitfalls, the short version.
 - [docs/INDEX.md](docs/INDEX.md): the way into the documentation of the code; [PROJECT_MAP.md](docs/PROJECT_MAP.md)
-  (folders), [SYSTEMS.md](docs/SYSTEMS.md) (each system and its tests), [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+  (folders), [SYSTEMS.md](docs/SYSTEMS.md) (each system and its tests), [ARCHITECTURE.md](docs/ARCHITECTURE.md),
+  [ROADMAP.md](docs/ROADMAP.md) (where the plans live).
 - Mods: the game's content is YAML data in `content/<mod>/`, each mod with its own README;
   [content system](docs/systems/content.md), [translation](docs/TRANSLATION.md).
 
