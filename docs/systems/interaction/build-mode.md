@@ -58,7 +58,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   ghost things to the block behind, and the eraser leaves them (`PLAN`'s 10th argument `Plans.ONLY_BLOCKS`);
   with a thing chosen (a fence too) a cracked block is not mended and the eraser takes only the things, the
   ghost things and a fence's ghost (`Plans.ONLY_THINGS`, `Plans.erases`); the palette's edge shows which
-  (solid for a block, dotted for a thing, [ui/hud.md](../ui/hud.md));
+  (solid for a block, dotted for a thing, [ui/hud.md](../ui/hud.md)) and the palette's cells of the other kind are faded (`BuildBar.OTHER_FADE`);
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of

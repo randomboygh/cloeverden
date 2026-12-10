@@ -433,7 +433,7 @@ func _tint_action() -> void:
 	if mode == _action_mode:
 		return
 	_action_mode = mode
-	var look: Array = UiStyle.action_look(mode)
+	var look: Array = UiStyle.ACTION_LOOKS[mode]
 	Kit.octagon_look(_action, look[0], look[1], UiStyle.DARK_INK)
 	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
 		var box: StyleBox = _action.get_theme_stylebox(state)

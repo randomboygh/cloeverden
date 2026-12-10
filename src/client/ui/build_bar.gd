@@ -20,6 +20,7 @@ const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
 
 ## The hotbar's cells, gaps and arrows (the kit's SlotStrip).
 const SLOT := SlotStrip.SLOT
@@ -34,6 +35,8 @@ const BUTTON := 30
 ## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge; a
 ## thing's frame is dotted with dots as big.
 const EDGE_WIDTH := 2
+## How faded a palette's cell of the other kind than the hand's is (_show_palette).
+const OTHER_FADE := 0.45
 ## How long the clear button waits for its second tap, s.
 const CONFIRM_WAIT := 3.0
 const SHAPES := {"line": ["build_line", "[line_wall]"], "plane": ["build_plane", "[plane_floor]"],
@@ -300,11 +303,11 @@ func refresh() -> void:
 
 ## The palette's edge (EDGE_WIDTH) in the colour of the action button in this mode
 ## (UiStyle.ACTION_LOOKS; the user's ask, 2026-12-10): in the build mode solid with a
-## block chosen and dotted with a thing (BuildMode.is_block), solid in the farming mode.
+## block or nothing chosen and dotted with a thing (BuildMode.is_block), solid in the farming mode.
 func _draw_frame() -> void:
-	var colour: Color = UiStyle.action_look(_look())[0]
+	var colour: Color = UiStyle.ACTION_LOOKS[_look()][0]
 	var r := Rect2(Vector2.ZERO, _palette.size)
-	if mode != game.build or mode.is_block(mode.chosen()):
+	if mode != game.build or mode.chosen() == "" or mode.is_block(mode.chosen()):
 		_palette.draw_rect(r.grow(-EDGE_WIDTH / 2.0), colour, false, EDGE_WIDTH)
 		return
 	var w := int(r.size.x)
@@ -400,6 +403,7 @@ func _show_palette() -> void:
 	var inv = game.character.inventory
 	var held: String = b.chosen()
 	var need: Dictionary = b.need() if b.has_method("need") else {}
+	var apart: int = b.only() if b == game.build else Plans.ONLY_ALL
 	for i in _slots.size():
 		var s = _slots[i]
 		s.visible = i < shown
@@ -417,6 +421,10 @@ func _show_palette() -> void:
 		s.tag_color = UiStyle.INK
 		s.inactive = id != "" and count == 0
 		s.selected = id != "" and id == held
+		# With «Blocks and things apart» the cells of the other kind than the hand's are
+		# faded: a tap there leaves them alone (BuildMode.only; the user's ask, 2026-12-10).
+		s.fade = OTHER_FADE if id != "" and apart != Plans.ONLY_ALL \
+			and (apart == Plans.ONLY_BLOCKS) != b.is_block(id) else 1.0
 		s.tooltip_text = Lang.t(Items.title(id)) if id != "" else ""
 		if needed > 0:
 			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]", [needed, count])

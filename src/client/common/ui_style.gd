@@ -36,20 +36,11 @@ const BUTTON_HOVER := Color("#4a3828")
 const BUTTON_SHADE := Color("#2a1f16")
 const DARK_INK := Color("#1c140d")
 ## The action button's looks [fill, shade] by mode (Hud's _tint_action): gold as usual, blue
-## in the build mode, green in the farming mode; the modes' palette bar is framed in the fill.
+## in the build mode, rust in the farming mode (green melted into the grass; the user's pick,
+## 2026-12-10); the modes' palette bar is framed in the fill.
 const ACTION_LOOKS := [
-	[Color("#e9b44c"), Color("#b98a2c")], [Color("#6fb4d8"), Color("#3f84a8")], [Color("#8cc85e"), Color("#5c9238")],
+	[Color("#e9b44c"), Color("#b98a2c")], [Color("#6fb4d8"), Color("#3f84a8")], [Color("#d9714f"), Color("#a24a2e")],
 ]
-const FARM_TRY := {"orange": [Color("#e8955a"), Color("#b0622e")], "violet": [Color("#b893e0"), Color("#8361b0")],
-	"rust": [Color("#d9714f"), Color("#a24a2e")], "sand": [Color("#e6cf8a"), Color("#b39c58")]}
-
-
-## The action button's look of mode `i` (ACTION_LOOKS).
-static func action_look(i: int) -> Array:
-	var t := OS.get_environment("FARM_LOOK")
-	if i == 2 and FARM_TRY.has(t):
-		return FARM_TRY[t]
-	return ACTION_LOOKS[i]
 const COLD := Color("#7cc0f0")
 const DANGER := Color("#e0613f")
 ## The player's team: its members' names over their heads and its lines in the chat.

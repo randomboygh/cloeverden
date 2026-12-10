@@ -25,8 +25,13 @@ func _build_and_farm(shot: Dictionary) -> void:
 		main.build.form = shot.get("form", 0)
 		main.build.enter("materials:planks")
 		main.build.set_erasing(shot.build_mode == "erase")
+		main.settings.set_value("build_apart", shot.get("apart", true))
 		if shot.has("choose"):
 			main.build.choose(shot.choose)
+			for i in 5:
+				await process_frame
+			if shot.has("scroll"):
+				main.hud.build_bar._strip.scroll(shot.scroll)
 		if shot.build_mode == "replace":
 			# Drawing → erasing → replacing (the panel's button pressed twice).
 			main.build.next_mode()
@@ -115,6 +120,9 @@ func _build_and_farm(shot: Dictionary) -> void:
 		if shot.has("ghosts"):
 			await _ghost_things(shot.ghosts, feet)
 			if shot.has("choose"):
+				main.host.player.inventory.add(shot.choose, 2)
+				for i in 5:
+					await process_frame
 				main.build.choose(shot.choose)
 				for i in 10:
 					await process_frame

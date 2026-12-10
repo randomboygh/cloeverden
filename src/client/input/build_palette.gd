@@ -17,8 +17,8 @@ const Props := preload("res://src/client/game/props.gd")
 ## The palette's filters: everything, blocks (Tools.use_of "place"), parts of a house
 ## (Items.is_interior).
 const FILTERS := ["all", "blocks", "interior"]
-## How much the build mode shades what the hand leaves alone (BuildMode._show_dim): a little
-## (the user's ask, 2026-12-10, «совсем немного»).
+## How much the build mode shades in the world what the hand leaves alone
+## (BuildMode._show_dim; the user's ask, 2026-12-10).
 const DIM := 0.8
 ## The shapes the shape button goes round (Plans.KINDS but flattening).
 const SHAPES := ["line", "plane", "square", "cube"]
