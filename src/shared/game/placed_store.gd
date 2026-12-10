@@ -49,6 +49,10 @@ var chest_items = null
 var footprints := {}
 ## The same for each turn: kind -> [turn 0, 1, 2, 3].
 var turned := {}
+## footprints, turned and opened_boxes as read_footprints last worked them out, and the
+## items they were worked out of (Items.BY_ID, a new dictionary when the items are read anew).
+static var _shapes: Array = []
+static var _shapes_of: Dictionary = {}
 ## The boxes of a door open, for each turn: kind -> [turn 0, 1, 2, 3]: none, an open door
 ## is drawn swung back (open_voxels) but bodies pass it.
 var opened_boxes := {}
@@ -111,12 +115,20 @@ const FIRE_BOXES := [
 ## (its `model` PNG in its bundle, read as VoxelModel.from_image reads it, the slice's
 ## corner at the cell's). A fire takes only its middle (FIRE_BOXES); a kind without a
 ## model gets the crate's boxes. Called once the mods are loaded, and again when they
-## are read anew.
-func read_footprints() -> void:
+## are read anew (`anew`). The boxes worked out are kept for every Placed of this start
+## of the game until the items are read anew (the client's copy and the server's each
+## worked them out, 0.3 s in a browser each at 0 % of the loading, 2026-12-10).
+func read_footprints(anew := false) -> void:
 	# The items read anew may scare otherwise.
 	scarers = []
 	for e: Dictionary in things + lights:
 		_note_scarer(e)
+	if not anew and not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
+		footprints = _shapes[0]
+		turned = _shapes[1]
+		opened_boxes = _shapes[2]
+		_reindex()
+		return
 	footprints = {}
 	turned = {}
 	opened_boxes = {}
@@ -183,6 +195,8 @@ func read_footprints() -> void:
 	widest = 2
 	for n: int in sizes.values():
 		widest = maxi(widest, n)
+	_shapes = [footprints, turned, opened_boxes]
+	_shapes_of = Items.BY_ID
 	_reindex()
 
 

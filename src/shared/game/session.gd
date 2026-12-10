@@ -355,7 +355,7 @@ func _on_bodies_changed(key: Vector2i) -> void:
 ## The mods' data read anew (a hot reload, Mods.rescan): what the rules worked out of it
 ## once is worked out again.
 func reread() -> void:
-	placed.read_footprints()
+	placed.read_footprints(true)
 	if wildlife != null:
 		wildlife.reread()
 
