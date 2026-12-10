@@ -142,7 +142,8 @@ the views all round) for the run; everything goes back after it. Tests run it wh
 no trip to its world); there, without cheats (a server without them), the cases of the clock and the weather are
 left out. The report (internal English) has the base, the device's
 screen and settings, the biggest drops and gains against their bases, the bases over the run, then each group of
-cases under `###`; the run ends on its tab of «Analytics» («Back» to «Other»), «Copy tab» takes it, «Copy all» and
+cases under `###`, a case whose game's code takes 0.2 ms or more longer than its base's followed by the parts of it
+that grew, the most first (`Benchmark._work_change`); the run ends on its tab of «Analytics» («Back» to «Other»), «Copy tab» takes it, «Copy all» and
 «Share» the whole window with it last; it goes to the journal as well.
 
 ## Tests and shots

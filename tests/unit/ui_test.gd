@@ -30,6 +30,7 @@ const LastLog := preload("res://src/client/ui/last_log.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
+const Benchmark := preload("res://src/client/ui/benchmark.gd")
 
 
 func run() -> void:
@@ -58,6 +59,19 @@ func run() -> void:
 	_test_touch_guard()
 	_test_keys()
 	_test_atlas_reload()
+	_test_bench_work_change()
+
+
+## The benchmark's report names the parts of the game's code that grew in a case whose code
+## takes longer than its base's, the most first; nothing for a case no slower in its code.
+func _test_bench_work_change() -> void:
+	var base := {"parts": [3.0, 1.0, 2.0, 0.0, 0.0, 0.0], "work": {"sky": 0.5, "sun rays": 0.2, "chunks": 1.0}}
+	var night := {"parts": [3.6, 1.0, 2.0, 0.0, 0.0, 0.0], "work": {"sky": 0.6, "sun rays": 0.2, "chunks": 1.0, "fires": 0.4}}
+	_check(Benchmark._work_change(night, base) == "fires +0.4, sky +0.1",
+		"the benchmark names the code that grew in a slower case: %s" % Benchmark._work_change(night, base))
+	var same := {"parts": [3.1, 1.0, 2.0, 0.0, 0.0, 0.0], "work": {"sky": 0.6, "sun rays": 0.2, "chunks": 1.0}}
+	_check(Benchmark._work_change(same, base) == "" and Benchmark._work_change(night, {}) == "",
+		"and nothing where the code is as fast")
 
 
 ## The saved-worlds list says when a world was played in words.
