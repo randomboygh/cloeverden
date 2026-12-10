@@ -686,7 +686,8 @@ func _test_shadow_decoy() -> void:
 		and decoy.light_energy == 0.0 and decoy.sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		and decoy.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL,
 		"the decoy draws a shadow pass with nothing in it and lights nothing")
-	_check(sky.sun.shadow_enabled and sky.sun.shadow_caster_mask == 0xFFFFFFFF, "the sun casts as before")
+	_check(sky.sun.shadow_enabled and sky.sun.shadow_caster_mask == SkyScript.SUN_CASTERS
+		and sky.sun.shadow_caster_mask & PixelView.LAYER_PLANT_CASTER == 0, "the sun casts all but the grass")
 	holder.free()
 	holder = Node3D.new()
 	sky = SkyScript.new(FakeSkyGame.new())
