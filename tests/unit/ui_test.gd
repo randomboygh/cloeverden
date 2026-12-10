@@ -28,11 +28,13 @@ const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
+const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 
 
 func run() -> void:
 	_test_two_tap()
+	_test_world_ago()
 	_test_choice_rows()
 	_test_window()
 	_test_strip()
@@ -56,6 +58,22 @@ func run() -> void:
 	_test_touch_guard()
 	_test_keys()
 	_test_atlas_reload()
+
+
+## The saved-worlds list says when a world was played in words.
+func _test_world_ago() -> void:
+	var now := "2026-12-10T12:00:00"
+	var cases := {"2026-12-10T11:59:50": "[ago_now]", "2026-12-10T11:30:00": "[ago_minutes]",
+		"2026-12-10T10:00:00": "[ago_hours]", "2026-12-10T03:00:00": "[ago_today]",
+		"2026-12-09T23:00:00": "[ago_yesterday]", "2026-12-06T08:00:00": "[ago_days]",
+		"2026-12-01T08:00:00": "[ago_last_week]", "2026-11-20T08:00:00": "[ago_weeks]",
+		"2026-10-25T08:00:00": "[ago_last_month]", "2026-06-10T08:00:00": "[ago_months]",
+		"2025-01-01T08:00:00": "[ago_long]"}
+	for saved in cases:
+		var got: String = WorldList.ago(saved, now)
+		_check(got != "" and Lang.t(cases[saved]) != got or cases[saved] in ["[ago_now]", "[ago_today]", "[ago_yesterday]", "[ago_last_week]", "[ago_last_month]", "[ago_long]"] and got == Lang.t(cases[saved]),
+			"ago %s -> %s" % [saved, got])
+	_check(WorldList.ago("", now) == "", "no time, no words")
 
 
 func _test_two_tap() -> void:
