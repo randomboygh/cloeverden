@@ -49,7 +49,9 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   «Character», «Bag» and «Craft», «Land» (only on marked land, `land_page.gd`) and «Team» (only on a server,
   `team_page.gd`), see `docs/systems/territory.md`. More than three tabs shown are pictures (`InventoryWindow.TAB_NAMES`,
   `_label_tabs`: the chosen one picture and name, the others pictures alone, as «Analytics»); the window stands as wide
-  on every tab (its column held at the craft tab's width, `fit`), a head still too wide brings the tabs' text closer
+  on every tab (its column held at the craft tab's width, `fit`; on a wide screen the bag's and the character's
+  panel of the chosen thing stands right of the page, `CRAFT_SIDE` wide, as the craft tab's recipe, `_body`, and
+  «Land» and «Team» fill the width), a head still too wide brings the tabs' text closer
   to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire «put out / light» and «add fuel» are one joined
   double button (`CraftPanel._fire_pair`). All rows of tabs (window, settings, «Testing») are one
   joined group one window button tall (`TabRow.tabs`, the chosen one amber, `light`); new tabs are made the
