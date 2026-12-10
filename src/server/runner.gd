@@ -10,6 +10,7 @@ extends Node
 ## for a lone player's choice. A server's world never pauses (`pausable`). What each
 ## step took is kept for the client's statistics (took_us).
 
+const Journal := preload("res://src/shared/log/journal.gd")
 const Session := preload("res://src/shared/game/session.gd")
 
 ## Microseconds a frame may generate by default: a server without a client to tell it.
@@ -56,20 +57,25 @@ func _process(delta: float) -> void:
 		if playing:
 			delta *= session.sleep_speed()
 		var t := Time.get_ticks_usec()
+		Journal.trace("server: clock")
 		session.step_clock(delta)
 		t = _took("clock", t)
 		if playing:
+			Journal.trace("server: players and things")
 			session.step_players(delta)
 			_things_delta += delta
 			if _things_delta >= THINGS_EVERY:
 				session.step_things(_things_delta)
 				_things_delta = 0.0
 			t = _took("players", t)
+			Journal.trace("server: wildlife")
 			session.step_wildlife(delta)
 			t = _took("wildlife", t)
+			Journal.trace("server: storms")
 			session.step_storms(delta)
 			_took("storms", t)
 	var t0 := Time.get_ticks_usec()
+	Journal.trace("server: make chunks")
 	session.make_chunks(near_us, far_us, session.reach() + (Session.PAUSE_ZONE - Session.ZONE if paused else 0))
 	session.forget_far()
 	spent_us += Time.get_ticks_usec() - t0

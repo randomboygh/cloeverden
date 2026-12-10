@@ -39,6 +39,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 ## How far a tree reaches from its trunk, so a chunk made again knows which trees of
 ## its neighbours to grow again (see Growth.place).
 const TREE_REACH := 10
@@ -372,6 +373,9 @@ func step(job: Job, n: int) -> bool:
 			job.crown_at = Growth.fill(world, job.crown, job.crown_at, CROWN_STEP)
 		elif not job.restore.is_empty():
 			var r := job.row - job.remaps
+			if Journal.trace_sink.is_valid():
+				Journal.trace("server: saved chunk %s row %d of %d (%d remaps, %d trees, %d regrown)" % [job.key, job.row,
+					job.rows, job.remaps, job.trees.size(), job.regrow.size()])
 			if r < 0:
 				var per := CHUNK * CHUNK * REMAP_LEVELS
 				Numbering.translate_cells(job.restore, job.cell_map, job.row * per, (job.row + 1) * per)

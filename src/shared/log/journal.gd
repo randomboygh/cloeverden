@@ -70,6 +70,10 @@ static var _scrub := []
 static var _echo := -1
 ## Errors and warnings of this run.
 static var errors := 0
+## Where a loading got to, told step by step (trace) to whoever listens: the client's
+## LoadTrace while a world loads in a browser, which keeps the last steps where a page that
+## hangs leaves them (the journal's file is written a minute at a time there). None: nothing.
+static var trace_sink := Callable()
 static var warnings := 0
 ## When this run began, the device's clock ("2026-11-30 01:23:45").
 static var started_at := ""
@@ -114,6 +118,13 @@ static func warn(cat: String, text: String, detail := false) -> void:
 
 static func info(cat: String, text: String, detail := false) -> void:
 	add(INFO, cat, text, detail)
+
+
+## Tells trace_sink, if one listens, the step about to begin (`what`, plain English): a
+## loading that never ends shows where it stopped (LoadTrace). Not kept in the journal.
+static func trace(what: String) -> void:
+	if trace_sink.is_valid():
+		trace_sink.call(what)
 
 
 ## An entry only for the journal: never printed (the browser's console is slow, the

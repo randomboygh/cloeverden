@@ -420,6 +420,7 @@ func run_jobs(spent := 0) -> void:
 	var worked := false
 	if not paint_queue.is_empty() and not lagging:
 		var tp := Time.get_ticks_usec()
+		Journal.trace("chunks: paint the map")
 		_paint(_next_paint())
 		budget_us += Time.get_ticks_usec() - tp
 		worked = true
@@ -492,6 +493,8 @@ func run_jobs(spent := 0) -> void:
 			else:
 				break
 			job = ChunkJob.new(key, edit, keep)
+			if Journal.trace_sink.is_valid():
+				Journal.trace("chunks: start chunk %s%s" % [key, " (edit)" if edit else (" (kept)" if keep else "")])
 			var x := key.x * CHUNK
 			var z := key.y * CHUNK
 			if edit and kept.has(key) and rect.has_area() and rect != Rect2i(x, z, CHUNK, CHUNK):
@@ -515,6 +518,8 @@ func run_jobs(spent := 0) -> void:
 				job.ground = not edit and not keep and not chunk_nodes.has(key)
 		var done := false
 		if job.part < 0:
+			if Journal.trace_sink.is_valid():
+				Journal.trace("chunks: mesh chunk %s" % job.key)
 			while not done and (Time.get_ticks_usec() - t0 < job_budget or not worked):
 				if job.part == ChunkJob.PLANTS_ONLY:
 					done = Foliage.step(job.plants, 1)
@@ -545,6 +550,8 @@ func run_jobs(spent := 0) -> void:
 		if worked and not job.edit and game.ready_to_play and not paused:
 			break
 		var built := job
+		if Journal.trace_sink.is_valid():
+			Journal.trace("chunks: finish part %d of chunk %s" % [job.part, job.key])
 		var finished := _finish_part()
 		worked = true
 		budget_us += Time.get_ticks_usec() - t1

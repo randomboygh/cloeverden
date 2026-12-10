@@ -73,6 +73,7 @@ func _begin_logs() -> void:
 	StartTimes.begin()
 	StartTimes.compiled_ms = _compiled_ms
 	LastLog.begin()
+	LoadTrace.read_previous()
 	var info := Protocol.build_info()
 	Journal.begin("client", "%s %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?")])
 
@@ -217,19 +218,24 @@ func _process(delta: float) -> void:
 				player.position = (Vector3(spawn) + Vector3(0.5, 0.0, 0.5)) * CELL
 			view.look_at_player()
 			if session != null:
+				Journal.trace("ready: restore the save into the world")
 				save.restore_world()
+			Journal.trace("ready: place the things")
 			props.place()
 			creatures.watch(wildlife)
 			if host != null:
+				Journal.trace("ready: the player into the server")
 				host.place(player.position)
 				if not save.has_save:
 					host.player.start_bag()
 				host.player.find_home(session.placed)
+				Journal.trace("ready: start the wildlife")
 				session.start_wildlife(world_seed)
 				mirror.send_input()
 				host.flush(net)
 				host.runner.playing = true
 			ready_to_play = true
+			Journal.trace("ready: start the shader warm-up")
 			shaders = ShaderWarmup.new(self)
 			shaders.start(GlWatch.software())
 			warmup = shaders
@@ -336,6 +342,7 @@ func _process(delta: float) -> void:
 	var unseen := (not ready_to_play or warmup != null) and menu != null and menu.hides_world()
 	view.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if unseen else SubViewport.UPDATE_WHEN_VISIBLE
 	if warmup != null:
+		Journal.trace("frame: shader warm-up step")
 		if warmup.step():
 			warmup = null
 			perf.warmed_up()

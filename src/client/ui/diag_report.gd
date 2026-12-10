@@ -25,6 +25,7 @@ const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
+const LoadTrace := preload("res://src/client/common/load_trace.gd")
 
 ## The tabs of each window: key, name and picture (UiStyle.ICONS).
 const TABS := {
@@ -50,6 +51,7 @@ const SHOWN_MOST := 300
 const LAST_ERRORS := 30
 const LAST_LINES := 40
 const LAST_LINES_HEAD := "Its last lines:"
+const TRACE_HEAD := "Its loading of a world did not end; its last steps (seconds from the start of the loading):"
 ## The tabs with «Очистить» (user 2026-12-01): the logs that grow while the game runs.
 ## «Фризы» forgets its freezes (FreezeLog.clear); the others show and copy only what came
 ## after the tap (`cleared`), the journal itself keeps it all.
@@ -320,6 +322,13 @@ static func _browser() -> String:
 ## The run before this one: its journal (how it ended, its errors and warnings; its last
 ## lines, the oldest first, go into `tail`, told after LAST_LINES_HEAD) and the end of the
 ## engine's log of it. The file holds no entry about the player (Journal).
+## A load of a world the page before left unfinished (LoadTrace): its last steps.
+func _trace(out: Array) -> void:
+	if not LoadTrace.previous.is_empty():
+		out.append(TRACE_HEAD)
+		out.append_array(LoadTrace.previous)
+
+
 func _last_run(tail: Array) -> Array:
 	var out := []
 	var file := Journal.previous()
@@ -345,8 +354,11 @@ func _last_run(tail: Array) -> Array:
 		out.append("It ended %s" % ("by quitting" if ended else "without quitting: a crash, the app or page closed or sent away"))
 		out.append("Its errors and warnings: %d" % serious.size())
 		out.append_array(serious.values())
+		_trace(out)
 		out.append(LAST_LINES_HEAD)
 		tail.append_array(anon.slice(maxi(0, anon.size() - LAST_LINES)))
+	if file == "":
+		_trace(out)
 	var engine := Journal.scrub(LastLog.tail())
 	if engine != "":
 		out.append("The engine's log of it%s, %s" % [" (it crashed)" if LastLog.crashed else "", engine])

@@ -55,6 +55,7 @@ func restart(go_in := true) -> void:
 ## the spawn, or where the player was when it was saved; over a socket, takes the world
 ## of the server's welcome and builds the scene where the server put the character.
 func start_world() -> void:
+	LoadTrace.begin("start the world%s" % (" over the net" if link.socket != null else (" from its save" if save.has_save else "")))
 	_stages_count = 4 if link.socket != null else 3
 	if link.socket != null:
 		await _join_world()

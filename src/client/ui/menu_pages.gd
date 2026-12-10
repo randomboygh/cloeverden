@@ -6,6 +6,7 @@ extends "res://src/client/ui/menu_loading.gd"
 
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const LoadTrace := preload("res://src/client/common/load_trace.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 ## A newer build: the dot on «Что нового» (_update_dot).
@@ -289,6 +290,7 @@ func close() -> void:
 	if is_open:
 		# The browser test waits for this line before it looks at the game's screen.
 		Journal.info("ui", "main menu closed")
+		LoadTrace.finish()
 		StartTimes.mark("play")
 	is_open = false
 	_want_play = false
