@@ -156,7 +156,9 @@ func _fill() -> void:
 			fav.disabled = true
 			fav.icon = null
 		row.add_child(fav)
-		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, _kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
+		var when := ago(w.saved, Time.get_datetime_string_from_system())
+		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, _kind(w.settings), w.day]) if when == ""
+			else Lang.f("[seed_day_ago]", [w.seed, when, _kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
 			pick.text = Lang.f("[test_world_day]", [w.day])
 		elif demo:
@@ -205,6 +207,38 @@ func _fill() -> void:
 				at = i
 	picked = -1
 	_pick(maxi(at, 0) if not worlds.is_empty() else -1)
+
+
+## How long before `now` the world was saved last, in words ("[ago_today]", "[ago_hours]" ...);
+## both are "YYYY-MM-DDTHH:MM:SS" in local time. "" when `saved` is not a time (a world not made yet).
+static func ago(saved: String, now: String) -> String:
+	if saved == "" or now == "":
+		return ""
+	var then := Time.get_unix_time_from_datetime_string(saved)
+	var at := Time.get_unix_time_from_datetime_string(now)
+	if then <= 0 or at < then:
+		return ""
+	var minutes := int((at - then) / 60.0)
+	if minutes < 1:
+		return Lang.t("[ago_now]")
+	if minutes < 60:
+		return Lang.f("[ago_minutes]", [minutes])
+	var days := int(floor(at / 86400.0) - floor(then / 86400.0))
+	if days == 0:
+		return Lang.f("[ago_hours]", [minutes / 60]) if minutes < 360 else Lang.t("[ago_today]")
+	if days == 1:
+		return Lang.t("[ago_yesterday]")
+	if days < 7:
+		return Lang.f("[ago_days]", [days])
+	if days < 14:
+		return Lang.t("[ago_last_week]")
+	if days < 30:
+		return Lang.f("[ago_weeks]", [days / 7])
+	if days < 60:
+		return Lang.t("[ago_last_month]")
+	if days < 365:
+		return Lang.f("[ago_months]", [days / 30])
+	return Lang.t("[ago_long]")
 
 
 ## Whether world `w` is the one being played on this device.

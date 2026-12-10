@@ -59,16 +59,21 @@ var mods_off := ""
 
 
 ## Saved worlds made up for the world list, in a folder of their own.
+## The local time `seconds` ago, as a save writes it ("saved").
+func _ago(seconds: int) -> String:
+	return Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_datetime_dict(Time.get_datetime_dict_from_system())) - seconds)
+
+
 func _fake_saves() -> void:
 	main.WorldStore.root = "user://shot_saves"
-	var worlds := [[main.world_seed, main.world_options, 12, "2026-10-20T18:40:00"],
-		[48151623, {"size": 0, "water": 2, "mountains": 1, "rivers": 0, "biomes": 1}, 3, "2026-10-19T21:05:00"],
-		[777, {"size": 1, "water": 1, "mountains": 2, "rivers": 1, "biomes": 1}, 41, "2026-10-18T12:30:00",
+	var worlds := [[main.world_seed, main.world_options, 12, _ago(40 * 60)],
+		[48151623, {"size": 0, "water": 2, "mountains": 1, "rivers": 0, "biomes": 1}, 3, _ago(27 * 3600)],
+		[777, {"size": 1, "water": 1, "mountains": 2, "rivers": 1, "biomes": 1}, 41, _ago(9 * 86400),
 			{"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0],
 			"character": {"looks": {"build": "normal", "figure": "straight", "hair": "ponytail", "hair_colour": 4, "skin": 1,
 				"face": "freckles"}},
 			"inventory": {"slots": [], "gear": {"head": "tools:hood", "body": "tools:linen_shirt", "legs": "tools:linen_trousers", "feet": "tools:fur_boots"}}}],
-		[-1, main.world_options, 2, "2026-10-17T10:00:00"]]
+		[-1, main.world_options, 2, _ago(50 * 86400)]]
 	for w: Array in worlds:
 		var store = main.WorldStore.new(main.WorldStore.world_dir(w[0], w[1]))
 		store.write_json(main.WorldStore.WORLD, {"format": main.WorldStore.FORMAT, "seed": w[0], "settings": w[1],
