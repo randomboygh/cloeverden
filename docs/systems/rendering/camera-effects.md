@@ -8,7 +8,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 - `src/client/view/camera_rig.gd` — SubViewport and the camera: a turn by steps of 45° (holding turns it
   smoothly, releasing brings it to a step; the view glides to a step on a damped spring, `ease_to`: about
   `TURN_TIME` 0.16 s, never faster than `TURN_SPEED`, its pace carried over when taps in a row add steps), a tilt by steps `TILT_STEP`: `STEEPER` (3) up and `LOWER` (4)
-  down, a cell's wall 2..16 px at a top of 8 px (decision 150). A teleport or coming back to life puts the view
+  down, a cell's wall 2..16 px at a top of 8 px (decision 150). The camera glides after the player (`cam_target`), and after their height more slowly (`eye_y`, `ease_eye`: `EYE_EASE` 2.5 a second, at most `EYE_LAG` 1 unit behind), so a step down off a bank does not jerk the picture where in the 3/4 view the drop adds to walking south. A teleport or coming back to life puts the view
   over the player with `jump_to_player`: the view is set up anew (`look_at_player`, every chunk's culling box
   fitted again) only when it is not already turned and tilted as set (WA-034). The arrows and the keys `[` `]` turn the world
   towards the arrow. Left alone for `IDLE_TIME` (a minute: no key, tap or mouse, the player standing;
