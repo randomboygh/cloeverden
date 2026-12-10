@@ -12,7 +12,7 @@ extends Node3D
 ## on the screen each frame, whole pixels. A light one holds (a torch, a candle, a
 ## lantern: an item with `light`) burns in their hand, its flames there and, for the
 ## OTHER_LIGHTS of them nearest the player, its light round them as the player's own
-## torch lights (Sky), with shadows as its: drawn (FireShadows) and on «очень высокое» real
+## torch lights (Sky), with shadows as its: drawn (FireShadows) and from «высокое» real
 ## (Effects.pick_shadow_fires), of all but the other players. Walking on the ground they leave boot prints
 ## (Tracks, as the player's own) and, in deep snow, the trail that eases walking
 ## (WorldData.tread), so everyone sees and walks everyone's tracks. `game` is the Main

@@ -274,7 +274,8 @@ func _test_shadow_lights() -> void:
 		and Effects.LAMP_CASTERS & PixelView.LAYER_LAMP == 0 and Effects.LAMP_CASTERS & PixelView.LAYER_TREE_CASTER != 0,
 		"its shadow falls from the trees, not from the lights set down")
 	# «Высокое» (user 2026-12-08): the nearest light throws its own, every other light near the player's
-	# alone; the candle on a table still none, nor a light in another player's hand (theirs drawn).
+	# alone; the candle on a table still none. A light in another player's hand too (user 2026-12-11), after the
+	# fires and the lights set down.
 	var other := OmniLight3D.new()
 	var figure := Node3D.new()
 	figure.position = Vector3(2.0, 0.0, 0.0)
@@ -284,7 +285,22 @@ func _test_shadow_lights() -> void:
 	_check(fire.light.shadow_enabled and lamp.light.shadow_enabled and not candle.light.shadow_enabled
 		and lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS and fire.light.shadow_caster_mask == Effects.PLAYER_CASTERS,
 		"on high the nearest light throws a real shadow, the others the player's")
-	_check(not other.shadow_enabled, "on high a light in another player's hand throws none (it is drawn)")
+	_check(other.shadow_enabled and other.shadow_caster_mask == Effects.PLAYER_CASTERS,
+		"on high a light in another player's hand near a fire throws the player's real shadow, the rest drawn")
+	# Far from the fires and the lights set down the nearest light in another's hand throws its own, and the
+	# player's torch keeps its own (no fire_shadowing); with the player's torch lit, theirs the player's alone.
+	figure.position = Vector3(200.0, 0.0, 0.0)
+	var far := PixelView.screen_plane(figure.position)
+	e.pick_shadow_fires(far)
+	_check(other.shadow_enabled and other.shadow_caster_mask == Effects.OTHERS_TORCH_CASTERS | PixelView.plant_casters
+		and not fire.light.shadow_enabled and not e.fire_shadowing,
+		"on high with no fire near another's torch throws a real shadow of all but the other players")
+	e.torch_lit = true
+	e.pick_shadow_fires(far)
+	_check(other.shadow_enabled and other.shadow_caster_mask == Effects.PLAYER_CASTERS and not e.fire_shadowing,
+		"with the player's own torch lit it goes first: another's throws the player's real shadow alone")
+	e.torch_lit = false
+	figure.position = Vector3(2.0, 0.0, 0.0)
 	# «Очень высокое» (user 2026-12-11): every light near throws its own from everything.
 	e.all_real = true
 	e.pick_shadow_fires(Vector2.ZERO)

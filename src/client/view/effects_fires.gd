@@ -28,7 +28,7 @@ const PLAYER_CASTERS := PixelView.LAYER_PLAYER
 const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
 ## What a light set down's real shadow falls from: not the lights set down (PixelView.LAYER_LAMP).
 const LAMP_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_LAMP
-## What a light in another player's hand throws a real shadow of (on «очень высокое»): all but the other players'
+## What a light in another player's hand throws a real shadow of (from «высокое»): all but the other players'
 ## figures (PixelView.LAYER_OTHERS), the one holding it among them, as the player's own torch leaves the player out.
 const OTHERS_TORCH_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_OTHERS
 ## A light with shadows is added to the picture in a pass of its own, in screen colours
@@ -87,11 +87,14 @@ var shadows := true
 var real_all := false
 ## «Очень высокое»: every light near casts a real shadow of everything, the torch beside a fire too (Sky._update_torch).
 var all_real := false
-## True while a fire casts shadows, and the torch then casts none.
+## True while a fire or a light set down casts a real shadow, and the torch then casts none (a light in another's hand
+## leaves it its own).
 var fire_shadowing := false
+## The player holds a light that burns (hold_flames): on «высокое» it goes before the lights in the others' hands.
+var torch_lit := false
 ## The lights in the other players' hands that burn now (Others._light_hands): [the light, the figure holding it, the
-## player's id]. Their shadows are drawn as the torch's (FireShadows) and, on «очень высокое» (all_real), real as every
-## light's near (pick_shadow_fires; user 2026-12-11).
+## player's id]. Their shadows are drawn as the torch's (FireShadows) and, from «высокое» (real_all), real as the other
+## lights' near (pick_shadow_fires; user 2026-12-11).
 var other_torches: Array = []
 ## The lights in the others' hands given a real shadow at the last pick, to take it back once they are not picked.
 var _others_real: Array = []
@@ -494,6 +497,7 @@ const FLAME_BEHIND := 0.3
 ## brightest pixels, see Player.flames_at) while `lit`, those of `behind` behind the
 ## body (Player.flames_behind).
 func hold_flames(at: Array, lit: bool, behind: Array = []) -> void:
+	torch_lit = lit
 	for i in torch_flames.size():
 		var flame := torch_flames[i]
 		var on: bool = lit and i < at.size() and at[i].is_finite()
@@ -537,12 +541,16 @@ func walled(p: Vector3, flame: Vector3) -> bool:
 ## `view`, if within SHADOW_FIRE_REACH, cast shadows, a fire's falling from all but the shadow discs (FIRE_CASTERS),
 ## a light set down's from all but the lights set down (LAMP_CASTERS). On «высокое» (real_all, user 2026-12-08)
 ## every other fire within REAL_ALL_REACH and light set down that lights the world casts the player's real shadow
-## alone (PLAYER_CASTERS), MAX_REAL of them at most, the nearest; FireShadows draws the rest of theirs. On «очень
-## высокое» (all_real, user 2026-12-11) those cast theirs from everything, as the nearest does, and so do the lights in
-## the other players' hands near (other_torches, OTHERS_TORCH_CASTERS); on the other steps theirs are drawn.
+## alone (PLAYER_CASTERS), MAX_REAL of them at most, the nearest; FireShadows draws the rest of theirs. The lights in
+## the other players' hands near (other_torches, OTHERS_TORCH_CASTERS) are in the running from «высокое» too (user
+## 2026-12-11), after the fires and the lights set down and after the player's own torch, as the player's torch gives
+## way to a fire (Sky._update_torch): with none of those, the nearest of them casts from everything. On «очень высокое»
+## (all_real, user 2026-12-11) all those near cast theirs from everything, as the nearest does; below «высокое» the
+## others' are drawn.
 func pick_shadow_fires(view: Vector2) -> void:
 	var real := {}
 	var others := []
+	var fire_real := false
 	if shadows and dark:
 		# [how far from the view, squared; the light; 0 a fire, 1 a light set down, 2 one in another's hand]
 		var near: Array = []
@@ -559,17 +567,28 @@ func pick_shadow_fires(view: Vector2) -> void:
 			var d := PixelView.screen_plane(rec.at).distance_squared_to(view)
 			if d < reach * reach:
 				near.append([d, rec.light, 1])
-		if all_real:
+		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		if real_all:
+			var torches: Array = []
 			for t: Array in other_torches:
 				if is_instance_valid(t[0]) and is_instance_valid(t[1]):
 					var d := PixelView.screen_plane(t[1].position).distance_squared_to(view)
 					if d < reach * reach:
-						near.append([d, t[0], 2])
-		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+						torches.append([d, t[0], 2])
+			torches.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+			if not all_real and near.is_empty() and torch_lit:
+				# On «высокое» the player's own torch casts from everything (Sky), the others' the player's alone.
+				near.append([0.0, null, 3])
+			near.append_array(torches)
 		for k in mini(near.size(), MAX_REAL if real_all else 1):
-			real[near[k][1]] = k == 0 or all_real
+			var light = near[k][1]
+			if light == null:
+				continue
+			real[light] = k == 0 or all_real
 			if near[k][2] == 2:
-				others.append(near[k][1])
+				others.append(light)
+			else:
+				fire_real = true
 	# Written only on a change: each write marks the light's cube shadow dirty.
 	for f in fires:
 		_set_real(f.light, real.has(f.light), FIRE_CASTERS, not real.get(f.light, true))
@@ -579,9 +598,10 @@ func pick_shadow_fires(view: Vector2) -> void:
 		if is_instance_valid(light) and not others.has(light):
 			_set_real(light, false, OTHERS_TORCH_CASTERS, false)
 	for light: OmniLight3D in others:
-		_set_real(light, true, OTHERS_TORCH_CASTERS, false)
+		_set_real(light, true, OTHERS_TORCH_CASTERS, not real[light])
 	_others_real = others
-	fire_shadowing = not real.is_empty()
+	# The player's torch gives way to a fire or a light set down, not to another's (Sky._update_torch).
+	fire_shadowing = fire_real
 
 
 ## Gives `light` a real shadow or takes it away, falling from `casters` and the plants with «высокое»
