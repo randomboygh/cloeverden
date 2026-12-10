@@ -23,6 +23,34 @@ static func cut_water(w: WorldData, water, c: PackedByteArray, i: int, dy: int, 
 			var sea: bool = w.sea(int(base.x) + o.x, int(base.y), int(base.z))
 			var col := water_color(depth - 1.0 + top, 1.0, kind(false, murk / 2.0), sea, surf_here(sea, int(base.y)))
 			_piece(water, base, top, k, CORNER, Vector3.UP, col, Vector2(float(foam), float(depth)), shape)
+		elif cuts & (1 << k) and int(base.y) - 1 == sea_level and c[i - dy] != WATER and c[i - dy] != AIR \
+				and _sea_beside(w, base, o):
+			# The cut corner of a cliff rising out of the sea's flush water: the ground
+			# under it lies level with the water, so the sea goes on over it to the wall.
+			var shape := shapes >> (2 * k) & 3
+			var below := base - Vector3(0.0, 1.0, 0.0)
+			var n := Vector3i(below) + (Vector3i(o.x, 0, 0) if w.get_cell(int(below.x) + o.x, int(below.y), int(below.z)) == WATER
+				else Vector3i(0, 0, o.y))
+			var depth := 1
+			while depth < 8 and w.get_cell(n.x, n.y - depth, n.z) == WATER:
+				depth += 1
+			var foam := 1 << (12 + k) | shape << (16 + 2 * k)
+			var murk: int = w.murk(n.x, n.y, n.z)
+			var sea: bool = w.sea(n.x, n.y, n.z)
+			var col := water_color(depth - 1.0 + 1.0, 1.0, kind(false, murk / 2.0), sea, surf_here(sea, int(below.y)))
+			_piece(water, below, 1.0 + SWASH_LIFT, k, CORNER, Vector3.UP, col, Vector2(float(foam), float(depth)), shape)
+
+
+## Whether the sea's water lies beside cell `base` toward corner `o` a level down, with
+## air over it (see cut_water).
+static func _sea_beside(w: WorldData, base: Vector3, o: Vector2i) -> bool:
+	var x := int(base.x)
+	var y := int(base.y)
+	var z := int(base.z)
+	for n: Vector2i in [Vector2i(x + o.x, z), Vector2i(x, z + o.y)]:
+		if w.get_cell(n.x, y - 1, n.y) == WATER and w.get_cell(n.x, y, n.y) == AIR:
+			return true
+	return false
 
 
 ## Foam bits of the water in padded cell `i`: the half edges (see HALF_CORNER) that
@@ -1001,6 +1029,30 @@ static func swash_fills(buf: MeshBuffers, base: Vector3, fills: int, foam: int, 
 			corners.append(Color(clampf((far + 0.5) / 8.0, 0.0, 1.0), 1.0, 0.0, SWASH_ALPHA))
 		_piece(buf, base, 1.0 + SWASH_LIFT, k, CORNER, Vector3.UP, corners[k], Vector2.ZERO, foam >> (16 + 2 * k) & 3,
 			corners)
+
+
+## The surf's sheet over the cut corners `cuts` (shapes `shapes`, 2 bits a corner) of
+## the cell over land cell `i` level with the sea (see swash): the ground there lies
+## open beside the beach, as its top. Corners by the sea's water get the water instead
+## (cut_water).
+static func swash_cuts(buf: MeshBuffers, sw: PackedFloat32Array, sw_w: int, c: PackedByteArray, i: int, dy: int, dz: int,
+		gx: int, gz: int, base: Vector3, cuts: int, shapes: int) -> void:
+	var g := gz * sw_w + gx
+	var corners := _swash_corners(sw, sw_w, g)
+	for k in 4:
+		if cuts & (1 << k) == 0:
+			continue
+		var o: Vector2i = CORNER_DIRS[k]
+		if c[i + o.x] == WATER or c[i + o.y * dz] == WATER:
+			continue
+		var near := minf(sw[g + o.x], sw[g + o.y * sw_w])
+		if near > SWASH_REACH or near < 0.0:
+			continue
+		var cols := PackedColorArray()
+		for n in 4:
+			cols.append(Color(clampf((maxf(corners[n], 0.0) + 0.5) / 8.0, 0.0, 1.0), 1.0, 0.0, SWASH_ALPHA))
+		_piece(buf, base, water_top(int(base.y)) + SWASH_LIFT, k, CORNER, Vector3.UP, cols[k], Vector2.ZERO,
+			shapes >> (2 * k) & 3, cols)
 
 
 ## The corners of column `g` of the map `sw` (swash_map, `sw_w` a row): the mean of the

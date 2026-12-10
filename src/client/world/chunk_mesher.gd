@@ -345,6 +345,13 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		if not job.swash.is_empty() and y == w.sea_level and m != WATER and cov[m] and not cov[nb[2]] \
 				and nb[2] != WATER:
 			Water.swash(water, job.swash, x1 - x0 + 2, c, sh, i, dy, dz, x - x0 + 1, z - z0 + 1, base)
+		elif not job.swash.is_empty() and y == w.sea_level and m != WATER and cov[m] and cov[nb[2]] and sh[i + dy] >= 16 \
+				and sh[i] & 15 == 0:
+			# A cliff rising from a beach with its corners cut: the ground under a cut lies
+			# level with the beach, so the surf runs on over it (by the sea, cut_water).
+			var cut := sh[i + dy] >> 4
+			Water.swash_cuts(water, job.swash, x1 - x0 + 2, c, i, dy, dz, x - x0 + 1, z - z0 + 1, base, cut,
+				_diag_shapes(c, sh, cov, i + dy, dz, cut, Mat.corner_shape[nb[2]]))
 		if not forms.is_empty() and forms.has(i):
 			Forms.form_faces(solid, c, cov, forms, offsets, i, base, m, forms[i])
 			continue
