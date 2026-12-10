@@ -45,6 +45,7 @@ func run() -> void:
 	_test_camera_taps()
 	_test_first_person()
 	_test_camera_drift()
+	_test_eye_height()
 	# The view from above as the other files expect it (the runner would put it back too).
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
@@ -137,6 +138,35 @@ func _test_camera_drift() -> void:
 	rig.wake(shove)
 	rig._glide(1.0 / 30.0)
 	_check(not rig.is_drifting(), "a real move of the mouse stops it again")
+	game.player.free()
+
+
+## The camera follows the player's height more slowly than across: a step down a level (off a bank into a river,
+## walking south: in the 3/4 view the drop and the walk both move the player down the screen) does not jerk the
+## picture, and a long fall keeps the player within EYE_LAG on screen.
+func _test_eye_height() -> void:
+	var game := _FakeGame.new()
+	var rig = CameraRig.new(game)
+	game.player.position = Vector3(3.0, 12.0, 5.0)
+	rig.look_at_player()
+	_check(rig.eye_y == 12.0, "set over the player, the camera is at the feet' height")
+	game.player.position.y = 11.5
+	var most := 0.0
+	var last: Vector2 = PixelView.screen_plane(rig._eye())
+	for i in 30:
+		rig.ease_eye(1.0 / 30.0)
+		var now: Vector2 = PixelView.screen_plane(rig._eye())
+		most = maxf(most, now.distance_to(last))
+		last = now
+	_check(most < 0.5 * CameraRig.EYE_EASE / 30.0 + 0.001, "a drop of a level is followed over frames, not at once: %.3f a frame" % most)
+	_check(absf(rig.eye_y - 11.5) < 0.05, "and caught up within a second: %.3f" % rig.eye_y)
+	for i in 30:
+		game.player.position.y -= 0.5
+		rig.ease_eye(1.0 / 30.0)
+		_check(rig.eye_y - game.player.position.y <= CameraRig.EYE_LAG + 0.0001, "a long fall keeps the player on screen")
+	game.player.position.y = 40.0
+	rig.jump_to_player()
+	_check(rig.eye_y == 40.0, "a teleport puts the camera at the new height at once")
 	game.player.free()
 
 

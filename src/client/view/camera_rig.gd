@@ -96,6 +96,15 @@ var safe_clock := 0.0
 var _web := OS.has_feature("web")
 ## Screen-plane point the camera follows smoothly (see PixelView.screen_plane).
 var cam_target := Vector2.ZERO
+## The height (world units) the camera follows the player at: it eases after the feet more slowly than the camera
+## glides across, so a step down or a jump does not jerk the whole picture (in the 3/4 view a drop moves the player
+## down the screen, the same way as walking south: walking south off a bank into a river the picture lurched at the
+## pace of both, then slowed to swimming at once). NAN: at the feet (set again by look_at_player, jump_to_player).
+var eye_y := NAN
+## How fast eye_y eases after the feet (share of the gap a second) and how far (units) it may lag behind them
+## (a long fall keeps the player on screen).
+const EYE_EASE := 2.5
+const EYE_LAG := 1.0
 ## The world pixel at the image's top left this frame (grade.gdshader `view_origin`).
 var origin_px := Vector2.ZERO
 ## The view set, in steps (the turn counts on past a whole turn, so it always glides
@@ -273,6 +282,7 @@ func look_at_player() -> void:
 	if game.effects != null:
 		game.effects.reanchor()
 	_aim()
+	eye_y = game.player.position.y
 	cam_target = PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
 
 
@@ -286,6 +296,7 @@ func jump_to_player() -> void:
 			or turn != turn_steps * TURN_STEP or tilt != tilt_steps * TILT_STEP:
 		look_at_player()
 		return
+	eye_y = game.player.position.y
 	cam_target = PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
 
 
@@ -557,12 +568,12 @@ func _glide(delta: float) -> void:
 		if game.chunks != null:
 			# The boxes held every view on the way: they narrow a few chunks a frame.
 			game.chunks.refit_boxes(true)
-	var before := PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
+	var before := PixelView.screen_plane(_eye())
 	PixelView.set_view(turn, tilt)
 	if game.effects != null:
 		game.effects.reanchor()
 	# The camera keeps the lag it had behind the player, in the new view.
-	cam_target += PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0)) - before
+	cam_target += PixelView.screen_plane(_eye()) - before
 
 
 ## One step of the damped spring the view glides by (see TURN_TIME): from `at` moving
@@ -686,6 +697,18 @@ func screen_of(p: Vector3) -> Vector2:
 	return (Vector2(image_size) / 2.0 - Vector2.ONE * PixelView.MARGIN + offset) * view_scale
 
 
+## The point over the player the camera follows: the head's height off eye_y.
+func _eye() -> Vector3:
+	var p: Vector3 = game.player.position
+	return Vector3(p.x, (p.y if is_nan(eye_y) else eye_y) + 0.5, p.z)
+
+
+## eye_y eases after the player's feet for `delta` seconds, at most EYE_LAG behind them.
+func ease_eye(delta: float) -> void:
+	var feet: float = game.player.position.y
+	eye_y = feet if is_nan(eye_y) else clampf(lerpf(eye_y, feet, minf(1.0, delta * EYE_EASE)), feet - EYE_LAG, feet + EYE_LAG)
+
+
 ## The camera renders from a whole pixel; the leftover fraction of a pixel shifts the
 ## upscaled image, so the view glides smoothly while the pixel art stays on its grid.
 func update(delta: float) -> void:
@@ -702,7 +725,8 @@ func update(delta: float) -> void:
 		_first_person_frame(player)
 		return
 	_glide(delta)
-	var target: Vector2 = PixelView.screen_plane(player.position + Vector3(0.0, 0.5, 0.0))
+	ease_eye(delta)
+	var target: Vector2 = PixelView.screen_plane(_eye())
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
 	var snapped := PixelView.snap_plane(cam_target)
 	var frac := (cam_target - snapped) * PixelView.PIXELS_PER_UNIT
