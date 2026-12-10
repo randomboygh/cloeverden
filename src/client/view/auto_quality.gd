@@ -40,6 +40,11 @@ const GAP_MS := 250
 ## slow; DOWN_WINDOWS such windows in a row bring the graphics a step down.
 const DOWN_FPS := 28.0
 const DOWN_WINDOWS := 2
+## Far too slow: a window cut short after SEVERE_MS at under this share of the down rate
+## brings the step down at once. A phone at 13 FPS by a fire with real shadows (Mali-G76,
+## 2026-12-10) waited the two whole windows, ten seconds of it, before the first step.
+const SEVERE := 0.6
+const SEVERE_MS := 2500
 ## At this many (or 90 % of the screen's rate or the FPS limit, if lower) for UP_WINDOWS
 ## windows in a row the next step up is tried.
 const UP_FPS := 50.0
@@ -142,8 +147,9 @@ func update() -> void:
 		_start += ms
 		return
 	_frames += 1
-	if now - _start >= WINDOW_MS:
-		window(_frames * 1000.0 / (now - _start))
+	var span := now - _start
+	if span >= WINDOW_MS or (span >= SEVERE_MS and _frames * 1000.0 / span < down_fps() * SEVERE):
+		window(_frames * 1000.0 / span)
 		_frames = 0
 		_start = now
 		if game.hud != null:
@@ -169,7 +175,7 @@ func window(rate: float) -> void:
 			# The try up was too much: back, and no higher from now on.
 			_settings().values.auto_ceiling = at + 1
 			_move(at + 1, rate)
-		elif _slow >= DOWN_WINDOWS:
+		elif _slow >= DOWN_WINDOWS or rate < down_fps() * SEVERE:
 			_move(at + 1, rate)
 		return
 	_slow = 0

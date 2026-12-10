@@ -33,6 +33,7 @@ const SCENES := {
 	"fire-drawn": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 1},
 	"fire-mixed": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 3},
 	"fire-real": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 2},
+	"fire-realistic": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 2, "all": true},
 	"torch-forest-drawn": {"time": 0.95, "season": 1, "moon": 0.0, "forest": true, "fire_shadows": 1},
 	"torch-forest-real": {"time": 0.95, "season": 1, "moon": 0.0, "forest": true, "fire_shadows": 2},
 	"no-sun-shadows": {"time": 0.45, "season": 1, "shadows": false},
@@ -202,6 +203,8 @@ func _profile() -> void:
 		main.session.clock.set_weather(_weather_index(s.get("weather", "clear")))
 		main.sky.moon_override = s.get("moon", -1.0)
 		main.settings.values.fire_shadows = s.get("fire_shadows", main.settings.DEFAULTS.fire_shadows)
+		# «Realistic» shadows (every plant casts its own) only where the scene asks.
+		main.settings.values.shadows_all = s.get("all", false)
 		main.settings.set_value("shadows", s.get("shadows", true))
 		main.chunks.manual_level = -1
 		main.settings.values.camera_turn = s.get("turn", 0)
