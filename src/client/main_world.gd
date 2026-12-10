@@ -50,7 +50,10 @@ func restart(go_in := true) -> void:
 	play_at_once = go_in
 	# The pause menu may be open (the playtest page goes to the test world from it).
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	# Once the frame's input has gone round: the button asking for it (the benchmark's,
+	# the playtest page's) still has its other handlers (Sound's click) and the tap's
+	# end to see through with the scene in the tree, which the reload takes out at once.
+	get_tree().reload_current_scene.call_deferred()
 
 
 ## Generates the world chosen (see SaveGame.choose_world) and builds the scene around
