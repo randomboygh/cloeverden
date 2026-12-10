@@ -65,7 +65,8 @@ func _lattice(lay: Dictionary) -> void:
 	var step: int = lay.step
 	var x0: int = lay.x0
 	var z0: int = lay.z0
-	var span := maxi(LATTICE, step)
+	# A window of columns apart (lay_out_apart) keeps the lattice of a column alone.
+	var span: int = lay.get("span", maxi(LATTICE, step))
 	var gx0 := floori(x0 / float(span)) - 1
 	var gz0 := floori(z0 / float(span)) - 1
 	var gw := floori((x0 + (lay.w - 1) * step) / float(span)) + 3 - gx0

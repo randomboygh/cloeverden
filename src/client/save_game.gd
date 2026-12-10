@@ -185,10 +185,16 @@ func replace_world(seed_value: int, options: Dictionary) -> void:
 		WorldStore.write_current(seed_value, options)
 
 
+## Whether the save keeps where the player stood (restore_player puts them there).
+func has_place() -> bool:
+	var p: Variant = player_record.get("position")
+	return has_save and p is Array and p.size() == 3
+
+
 ## Puts the saved player back into the scene just built.
 func restore_player() -> void:
 	var p: Variant = player_record.get("position")
-	if has_save and p is Array and p.size() == 3:
+	if has_place():
 		game.player.position = Vector3(p[0], p[1], p[2])
 		player_placed = true
 

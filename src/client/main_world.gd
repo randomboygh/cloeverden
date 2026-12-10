@@ -2,6 +2,8 @@ extends "res://src/client/main_loading.gd"
 ## The game's scene, part 4 (see main.gd): the main menu and the ways into a world: one of
 ## this device made or loaded, or a server's joined; leaving it and starting again.
 
+## Time the search for a new world's spawn may take a frame of the loading, in microseconds.
+const SPAWN_BUDGET_US := 25000
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
 static var play_at_once := false
@@ -73,7 +75,19 @@ func start_world() -> void:
 		maker = load(TEST_GROUND)
 	elif world_seed == WorldStore.DEMO_SEED:
 		maker = load(DEMO_WORLD)
-	gen = maker.new(world_seed, 48, world_options)
+	if maker == WorldGen:
+		# The spawn is looked for a little a frame (up to 3 s in one frame at 0 % on a phone,
+		# 2026-12-10), at once when the map of «New world» found it; a save that keeps the
+		# player's place needs none.
+		gen = WorldGen.new(world_seed, 48, world_options, false)
+		if save.has_place():
+			gen.seeking = false
+		while not gen.seek_spawn(SPAWN_BUDGET_US):
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+	else:
+		gen = maker.new(world_seed, 48, world_options)
 	gen.saved = save.store
 	# The save numbered its materials, trees, bushes and biomes in the orders of its
 	# mods then: its chunks are translated as they are read (Numbering).
