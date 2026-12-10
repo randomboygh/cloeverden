@@ -117,6 +117,7 @@ var bag
 var fire_e: Dictionary
 var day: float
 var fire_setting: int
+var shadows_all_setting := false
 var menu
 var room: Array
 var hud
@@ -718,6 +719,7 @@ func _run_night_fire() -> void:
 	# frame.
 	day = main.session.clock.time_of_day
 	fire_setting = main.settings.values.fire_shadows
+	shadows_all_setting = main.settings.values.shadows_all
 	main.settings.values.fire_shadows = 1
 	main.settings.apply()
 	main.session.clock.time_of_day = 0.95
@@ -741,6 +743,7 @@ func _run_mixed_shadows() -> void:
 	# player and the trees drawn in 3D (Effects.MIXED_CASTERS), the rest stays drawn, and
 	# the torch casts none.
 	main.settings.values.fire_shadows = 3
+	main.settings.values.shadows_all = false
 	main.settings.apply()
 	await create_timer(0.3).timeout
 	var real_fires: Array = main.effects.fires.filter(func(f: Dictionary) -> bool: return f.light.shadow_enabled)
@@ -755,6 +758,7 @@ func _run_mixed_shadows() -> void:
 	await _settle()
 	await _scenario(NIGHT, 120, func(_i: int) -> bool: return false)
 	main.settings.values.fire_shadows = fire_setting
+	main.settings.values.shadows_all = shadows_all_setting
 	main.settings.apply()
 
 
