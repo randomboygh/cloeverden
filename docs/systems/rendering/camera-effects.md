@@ -59,7 +59,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   250 ms, nor a game the tests and tools run: Main not the current scene) and moves the graphics settings
   along `STEPS` (high → fires' real shadows → sun rays → shadows on things (= medium) → ground fog → pixel
   1.25 → 1.5 → sun shadows → effects (= low)): two windows below 28 FPS (80 % of the cap if lower) a step
-  down, a minute at 50 FPS (90 % of the screen rate or the FPS limit if lower) a try up; a slow window in the
+  down, at once after 2.5 s under 60 % of that (`SEVERE`), a minute at 50 FPS (90 % of the screen rate or the FPS limit if lower) a try up; a slow window in the
   next 20 s takes the try back and sets `auto_ceiling`. Each step is told by a toast and in the F3 panel's
   full view. Any graphics setting by hand (`Settings.set_value`, a preset) turns it off.
 - `src/client/view/crt.gd` — three settings of «Graphics», any mix of them works: «Screen effect» (key `crt`: off,

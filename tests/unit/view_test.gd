@@ -623,6 +623,8 @@ func _test_auto_quality() -> void:
 	_check(s.values.pixel_scale == 0, "and is left alone")
 	auto.turn_on()
 	_check(auto.step() == 0 and s.values.auto_ceiling == 0 and s.values.auto_quality, "«Авто» picked starts from the top")
+	auto.window(auto.down_fps() * AutoQuality.SEVERE - 1.0)
+	_check(auto.step() == 1, "one window far too slow steps down at once: %d" % auto.step())
 
 
 ## A line the player says (their own id from the server, -1 in single player) hangs in a
