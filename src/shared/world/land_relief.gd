@@ -76,8 +76,9 @@ func _lattice(lay: Dictionary) -> void:
 
 
 ## The slow noises of row `lz` of a window, interpolated from the lattice: the land and
-## the distances to the coast, to the middle of a river and to a lake shore.
-func _lattice_row(lay: Dictionary, lz: int) -> void:
+## the distances to the coast, to the middle of a river and to a lake shore; of its
+## columns `from` to `to` (exclusive, -1 the row's end) only.
+func _lattice_row(lay: Dictionary, lz: int, from := 0, to := -1) -> void:
 	var g: Array = lay.lattice
 	var land: PackedFloat32Array = g[0]
 	var river: PackedFloat32Array = g[1]
@@ -101,7 +102,7 @@ func _lattice_row(lay: Dictionary, lz: int) -> void:
 	var fz := z / float(span) - gz0
 	var iz := clampi(floori(fz), 1, gh - 3)
 	var tz := fz - iz
-	for lx in w:
+	for lx in range(from, w if to < 0 else to):
 		var x := x0 + lx * step
 		var fx := x / float(span) - gx0
 		var ix := clampi(floori(fx), 1, gw - 3)

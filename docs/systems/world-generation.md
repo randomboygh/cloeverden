@@ -134,8 +134,14 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 - `src/shared/world/world_gen.gd` (inherits the layout) — writes the cells: `TERRAIN` (stone, ore, soil, top,
   water, caves) → `PLANTED` (trees by biome; needs TERRAIN on 3×3 around) → `SHAPED` (slopes, corners,
   shrubs; needs PLANTED around); the jobs `start` / `step` by a row or a tree; `find_spawn`, `pack` / a saved
-  chunk comes at once SHAPED, `forget`.
-- `src/shared/content/biomes.gd` — a column's biome by climate (`pick(t, m)`: the narrowest window first) or
+  chunk comes at once SHAPED, `forget`. A chunk's window is `WINDOW` (22) columns a side for its 16, so its
+  margins are its neighbours' columns: `_lay_row` takes the columns another window laid out before (`_laid`,
+  only those within `MARGIN` of a chunk's sides, before the window passes) and lays out only the rest, which a
+  column the same in any window allows (the test and demo worlds lay out every column, `_keeps_columns`); kept
+  till every window round them is laid out (`_drop_laid`), `LAID_KEPT` chunks at most. Terrain stage
+  2026-12-10: ~15 → ~10 ms a chunk on a PC, the loading of a new world in a browser −20 %.
+- `src/shared/content/biomes.gd` — a column's biome by climate (`pick(t, m)`: the narrowest window first, over
+  packed copies of the windows) or
   by relief (`where`: sea, beach, rock, plateau, swamp), its top, the shares of trees and shrubs, chances;
   `Biomes.NONE` — bare grass.
 - `src/shared/content/trees.gd`, `bushes.gd` — the registries of species of trees and kinds of shrubs (the

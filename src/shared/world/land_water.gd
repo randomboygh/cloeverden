@@ -6,8 +6,9 @@ extends "res://src/shared/world/land_relief.gd"
 ## The relief of each column of row `lz` with the sea, the lakes, the rivers (their
 ## rapids and falls) and the deltas cut in: its height, water, top, kind, feature and
 ## cut, and in its flags only whether it is sheer (SHEER_TOP), for _cover_row to go on
-## from. `temp` is the row's warmth (zoned with climate 1).
-func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
+## from. `temp` is the row's warmth (zoned with climate 1). Only columns `from` to `to`
+## (exclusive, -1 the row's end).
+func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to := -1) -> void:
 	var grids: Array = lay.grids
 	var hills: PackedByteArray = grids[0]
 	var ridges: PackedByteArray = grids[1]
@@ -46,7 +47,7 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray) -> void:
 	var level_shores: bool = settings.get("shores", 0) >= 1
 	var x0: int = lay.x0
 	var z0: int = lay.z0 + lz * lay.step
-	for lx in w:
+	for lx in range(from, w if to < 0 else to):
 		var j := lz * w + lx
 		_col = Vector2i(x0 + lx * lay.step, z0)
 		var r := _relief(coast[j], hills[j], ridges[j], mount[j], shape[j], cliff[j], plateau[j], roll[j], peak[j]) \

@@ -1020,6 +1020,11 @@ func _fill_pits(_lay: Dictionary) -> void:
 	pass
 
 
+## Its columns are its plan's, not kept from window to window (WorldGen._lay_row).
+func _keeps_columns() -> bool:
+	return false
+
+
 func _layout_row(lay: Dictionary, lz: int) -> void:
 	var w: int = lay.w
 	var step: int = lay.step
