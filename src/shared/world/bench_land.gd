@@ -2,10 +2,10 @@ extends "res://src/shared/world/world_gen.gd"
 ## The benchmark's world (seed SEED, the user's ask 2026-12-10): the generator's own land of
 ## the plan's seed and settings (content/core/bench_world.yaml, BenchLand.plan), with the
 ## places the benchmark times its cases at (`places`: a forest, a meadow, a lake's shore, the
-## sea, a campfire) within a few hundred cells of one another, so every run on every device
-## draws the same land. The benchmark goes into it from wherever it is started and back
-## (src/client/ui/benchmark.gd); it is made anew each time and never saved (SaveGame.bench_next).
-## The one thing the plan sets down is the campfire of the place `fire`, burning.
+## sea, a campfire by a birch grove, another in a field of ears) within a few hundred cells
+## of one another, so every run on every device draws the same land. The benchmark goes into
+## it from wherever it is started and back (src/client/ui/benchmark.gd); it is made anew each
+## time and never saved (SaveGame.bench_next). The plan sets down only its campfires, burning.
 
 const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -61,13 +61,16 @@ func ground_at(x: int, z: int) -> int:
 	return lay_out(x, z, 1, 1).heights[0]
 
 
-## What the plan sets down (Placed.put_plan, a new world only): the campfire of the place
-## `fire`, full of fuel, so it burns while the run lasts.
+## What the plan sets down (Placed.put_plan, a new world only): its campfires (`fires`: [place,
+## item, cells east, cells south]), each full of fuel, so they burn while the run lasts.
 func plan_things() -> Array:
-	var f: Variant = plan().get("fire")
-	if not f is Array or f.size() != 3 or not Items.has(str(f[0])):
-		return []
-	var id: String = Items.get_item(str(f[0])).id
-	var c := place("fire") + Vector2i(int(f[1]), int(f[2]))
-	var fuel := float(Items.get_item(id).get("fuel_max", 0.0))
-	return [[id, Vector3i(c.x, ground_at(c.x, c.y) + 1, c.y), 0] + ([fuel] if fuel > 0.0 else [])]
+	var out := []
+	var fires: Variant = plan().get("fires")
+	for f: Variant in fires if fires is Array else []:
+		if not f is Array or f.size() != 4 or not Items.has(str(f[1])):
+			continue
+		var id: String = Items.get_item(str(f[1])).id
+		var c := place(str(f[0])) + Vector2i(int(f[2]), int(f[3]))
+		var fuel := float(Items.get_item(id).get("fuel_max", 0.0))
+		out.append([id, Vector3i(c.x, ground_at(c.x, c.y) + 1, c.y), 0] + ([fuel] if fuel > 0.0 else []))
+	return out

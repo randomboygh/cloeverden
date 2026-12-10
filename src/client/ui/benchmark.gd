@@ -8,11 +8,13 @@ extends Node
 ## pixel, parts of the picture hidden (the trees, their shadows, the grass... RenderToggles),
 ## the interface hidden, the camera turned; then a meadow and a lake's shore at four times
 ## of day, the sea by day, a campfire by day and by night with each size of the fires'
-## shadows, and the water's effects.
+## shadows, another in a field of ears by day, in the evening and at night, and the water's
+## effects.
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
 ## BenchLand, content/core/bench_world.yaml, with its places (`places`: the forest, the
-## meadow, the lake's shore, the sea, the campfire) a few hundred cells apart. Started
+## meadow, the lake's shore, the sea, the campfire, the field of ears with its campfire) a
+## few hundred cells apart. Started
 ## anywhere (a world of this device, a server's, the main menu), the game saves the world
 ## being played, starts again in the benchmark's world (SaveGame.bench_next: made anew,
 ## never saved), runs there once it is in play (_process), then starts again where it was
@@ -379,6 +381,11 @@ func _plan() -> Array:
 			if i != own:
 				out.append({"group": "fire", "name": SHADOW_STEPS[i][0], "place": "fire", "hour": 0.0,
 					"values": SHADOW_STEPS[i][1]})
+		# A campfire in a field of ears, in thick grass (the user's ask 2026-12-10): by day set
+		# against the forest's, in the evening and at night against that day.
+		out.append({"group": "places", "name": "fire in ears, day", "place": "field", "ref": "first", "anchor": true})
+		for h: Array in [["evening", 19.0], ["night", 0.0]]:
+			out.append({"group": "places", "name": "fire in ears, %s" % h[0], "place": "field", "hour": h[1]})
 	if not _cheats:
 		_notes.append("No cheats here (a server without them): without the time of day and the weather.")
 	if not only.is_empty():

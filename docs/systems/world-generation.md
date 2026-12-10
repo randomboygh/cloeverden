@@ -252,10 +252,12 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 - `src/shared/world/bench_land.gd` — the benchmark's world (seed `WorldStore.BENCH_SEED` -3, folder `bench`, never
   listed nor saved: `SaveGame.bench_next`, see [logs.md](logs.md) «Benchmark»): `BenchLand` extends `WorldGen` with
   the `seed` and `settings` of `content/core/bench_world.yaml` (the new world's defaults pinned) and leaves the land
-  as it is; the plan names its `spawn` and `places` (forest, meadow, the lake's shore, the sea, the fire: dry columns
-  a few hundred cells apart, `BenchLand.place`) and the campfire burning by the place `fire` (`plan_things`). Nothing
-  decays. `generation_test` `_test_bench_world` checks that each place is still what its name says (a change of the
-  generator moves them: find them again with `tools/map.gd` on the plan's seed and settings). Shots `bench-*`.
+  as it is; the plan names its `spawn` and `places` (forest, meadow, the lake's shore, the sea, the fire by a birch
+  grove, the field of ears: dry columns a few hundred cells apart, `BenchLand.place`) and its campfires burning by
+  the places `fire` and `field` (`fires`, set down by `plan_things`); no camp of the start (`starts_camp`, read by
+  `Session.from_saved`). Nothing decays. `generation_test` `_test_bench_world` checks that each place is still what its name says (the forest under
+  crowns, the meadow open, water by the shores and none elsewhere, ears round the field; a change of the generator
+  moves them: find them again with `tools/map.gd` on the plan's seed and settings). Shots `bench-*`.
 
 **Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `lay_out_apart(x0, z0, w, h, step)`
 (columns `step` cells apart, each laid out as a window of its own lays it out: the lattice stays LATTICE cells apart),

@@ -35,7 +35,7 @@ content/core/
   demo_world.yaml        the plan of the demo world (seed -2): the island's seed, its walled town and castle, the
                          fields, trees and animals round them; no kind of record, read by DemoLand.plan
   bench_world.yaml       the plan of the benchmark's world (seed -3): its seed and settings, the places the
-                         benchmark times its cases at, its campfire; no kind of record, read by BenchLand.plan
+                         benchmark times its cases at, its campfires; no kind of record, read by BenchLand.plan
 ```
 
 Core has no bundle folders: it is a single entry in the world's set (`core`).
