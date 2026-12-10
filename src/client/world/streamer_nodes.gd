@@ -47,7 +47,7 @@ var _whole := false
 ## of game minutes at the most, a chunk's bands take 4 frames.
 var drifts_on := true
 ## Every plant's own shadow (the «realistic» shadows, Settings `shadows_all`): the bushes and the leaf clumps cast
-## theirs into the sun's map, the tall grass into the fires', the torch's and the lamps', each by a shadows-only twin
+## theirs into the sun's map, the tall grass and the ears into the fires', the torch's and the lamps', each by a shadows-only twin
 ## (_caster_twin).
 var shadows_all := false
 var _no_drifts := {}
@@ -228,7 +228,7 @@ func _chunk_nodes(key: Vector2i) -> void:
 
 ## Gives plant part `n` a twin of the same instances that only casts shadows (shadows_all), shown while
 ## «realistic» shadows are on, on layer `layer`: the grass's (LAYER_PLANT_CASTER) casts only from the fires, the torch
-## and the lamps with a real shadow, and only the tall grass's (user 2026-12-10: no meadow in its own shade by day;
+## and the lamps with a real shadow, and only the tall grass's and the ears' (user 2026-12-10: no meadow in its own shade by day;
 ## grass.gdshader turns and caps a plant to the fire, folds the rest), the crowns' and bushes' (LAYER_SUN_CASTER) only
 ## from the sun and the moon (from a fire below, a crown threw its shadow upward).
 func _caster_twin(n: MultiMeshInstance3D, layer: int) -> void:
