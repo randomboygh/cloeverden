@@ -249,11 +249,18 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   client of a server's demo world lays the land out from the plan's seed and settings (`main_world._join_world`).
   `content_test` `_test_demo_world_plan` checks the ids; `generation_test` `_test_demo_world` builds the town
   and checks where each thing and animal stands and that no tree grows into a building, a wall or a tower.
+- `src/shared/world/bench_land.gd` — the benchmark's world (seed `WorldStore.BENCH_SEED` -3, folder `bench`, never
+  listed nor saved: `SaveGame.bench_next`, see [logs.md](logs.md) «Benchmark»): `BenchLand` extends `WorldGen` with
+  the `seed` and `settings` of `content/core/bench_world.yaml` (the new world's defaults pinned) and leaves the land
+  as it is; the plan names its `spawn` and `places` (forest, meadow, the lake's shore, the sea, the fire: dry columns
+  a few hundred cells apart, `BenchLand.place`) and the campfire burning by the place `fire` (`plan_things`). Nothing
+  decays. `generation_test` `_test_bench_world` checks that each place is still what its name says (a change of the
+  generator moves them: find them again with `tools/map.gd` on the plan's seed and settings). Shots `bench-*`.
 
 **Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `lay_out_apart(x0, z0, w, h, step)`
 (columns `step` cells apart, each laid out as a window of its own lays it out: the lattice stays LATTICE cells apart),
 `find_place(what, near)` (and a
-ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread over frames: the benchmark),
+ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread over frames),
 `column_color(lay, j)` (maps), `start(key, stage)` / `step(job, n)`, `stage_of(key)`, `missing(key, reach,
 stage)`, `needed(key)` (what else is needed for a chunk to be built: the terrain within 2, trees within 1,
 SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `generate_area(from, to)`

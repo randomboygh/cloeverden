@@ -1495,7 +1495,7 @@
 "[report_a_problem]": "Ein Problem melden"
 "[show_all]": "Alles zeigen"
 "[what_is_drawn_note]": "Blende einen Teil aus, schließe das Menü und schau, ob der Fehler weg ist. Ausgeblendetes bleibt es, bis du es zeigst oder die Welt verlässt."
-"[benchmark_note]": "Etwa zehn Minuten lang geht das Spiel von selbst durch Orte, Tageszeiten, Wetter, Grafikeinstellungen und Teile des Bildes und misst die Bilder jedes Durchgangs, dann zeigt es, wo sie einbrechen. Berühre den Bildschirm nicht; ein Tippen auf die Zeile oben stoppt es. Danach wird alles zurückgesetzt."
+"[benchmark_note]": "Etwa zehn Minuten lang wechselt das Spiel in eine eigene Welt, auf jedem Gerät dieselbe, und geht von selbst durch ihren Wald, ihre Wiese, ihren See, ihr Meer und ihr Lagerfeuer, Tageszeiten, Wetter, Grafikeinstellungen und Teile des Bildes und misst die Bilder jedes Durchgangs; dann kehrt es hierher zurück und zeigt, wo sie einbrechen. Deine Welt wird vorher gespeichert; dort schadet der Figur nichts. Berühre den Bildschirm nicht; ein Tippen auf die Zeile oben stoppt es. Nicht auf einem Server."
 "[run_benchmark]": "Benchmark starten"
 "[copied]": "Kopiert"
 "[teleport_to_a_marker]": "Zu einer Markierung teleportieren"

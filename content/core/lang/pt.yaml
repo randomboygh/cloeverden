@@ -1495,7 +1495,7 @@
 "[report_a_problem]": "Relatar um problema"
 "[show_all]": "Mostrar tudo"
 "[what_is_drawn_note]": "Esconda uma parte, feche o menu e veja se a falha some. O que foi escondido fica assim até ser mostrado ou sair do mundo."
-"[benchmark_note]": "Por cerca de dez minutos, o jogo percorre sozinho lugares, horários, climas, configurações gráficas e partes da imagem e mede os quadros de cada um, depois mostra onde eles caem. Não toque na tela; um toque na linha no alto interrompe. Tudo volta ao que era depois."
+"[benchmark_note]": "Por cerca de dez minutos, o jogo vai para um mundo próprio, o mesmo em todos os aparelhos, e percorre sozinho sua floresta, seu prado, seu lago, seu mar e sua fogueira, horários, climas, configurações gráficas e partes da imagem, medindo os quadros de cada um; depois volta para cá e mostra onde eles caem. Seu mundo é salvo antes; lá nada fere o personagem. Não toque na tela; um toque na linha no alto interrompe. Não em um servidor."
 "[run_benchmark]": "Executar o benchmark"
 "[copied]": "Copiado"
 "[teleport_to_a_marker]": "Teleportar a um marcador"

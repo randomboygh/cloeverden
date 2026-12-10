@@ -1495,7 +1495,7 @@
 "[report_a_problem]": "Sorun bildir"
 "[show_all]": "Hepsini göster"
 "[what_is_drawn_note]": "Bir parçayı gizle, menüyü kapat ve hatanın gidip gitmediğine bak. Gizlenen, gösterilene ya da dünyadan çıkılana kadar gizli kalır."
-"[benchmark_note]": "Yaklaşık on dakika boyunca oyun yerleri, günün saatlerini, havayı, grafik ayarlarını ve görüntünün parçalarını kendi kendine gezer, her birinin karelerini ölçer, sonra düşüşlerin nerede olduğunu gösterir. Ekrana dokunma; üstteki satıra dokunmak durdurur. Sonra her şey yerine konur."
+"[benchmark_note]": "Yaklaşık on dakika boyunca oyun her cihazda aynı olan kendi dünyasına geçer ve onun ormanını, çayırını, gölünü, denizini ve kamp ateşini, günün saatlerini, havayı, grafik ayarlarını ve görüntünün parçalarını kendi kendine gezip her birinin karelerini ölçer; sonra buraya döner ve düşüşlerin nerede olduğunu gösterir. Önce dünyan kaydedilir; orada karaktere hiçbir şey zarar vermez. Ekrana dokunma; üstteki satıra dokunmak durdurur. Sunucuda olmaz."
 "[run_benchmark]": "Kıyaslamayı çalıştır"
 "[copied]": "Kopyalandı"
 "[teleport_to_a_marker]": "İşarete ışınlan"

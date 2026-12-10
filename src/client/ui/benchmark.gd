@@ -6,10 +6,21 @@ extends Node
 ## graphics settings, a forest, noon, clear weather, the camera as it is): the time of day,
 ## each weather, each graphics setting and preset, the size of the sun's shadow map, the
 ## pixel, parts of the picture hidden (the trees, their shadows, the grass... RenderToggles),
-## the interface hidden, the camera turned; then a meadow and the water at four times of
-## day and the water's effects. The places are found near the player in the generator's
-## layout, a ring of columns a frame (LandLayout.find_on_ring), and the player goes there
-## as to a place of the playtest page (Character.travel_to_column).
+## the interface hidden, the camera turned; then a meadow and a lake's shore at four times
+## of day, the sea by day, a campfire by day and by night with each size of the fires'
+## shadows, and the water's effects.
+##
+## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
+## BenchLand, content/core/bench_world.yaml, with its places (`places`: the forest, the
+## meadow, the lake's shore, the sea, the campfire) a few hundred cells apart. Started
+## anywhere (a world of this device, a server's, the main menu), the game saves the world
+## being played, starts again in the benchmark's world (SaveGame.bench_next: made anew,
+## never saved), runs there once it is in play (_process), then starts again where it was
+## started (the same world or the main menu) and opens the report there. The player goes
+## from place to place as to a place of the playtest page (Character.travel_to_column), and
+## no harm comes to them meanwhile: no hunger, thirst, tiredness (nor drowning), cold,
+## falls or blows, no beast attacks (the playtest switches, put back after; 2026-12-10 the
+## character drowned at the end of a run standing in a lake).
 ##
 ## Each case is timed once the chunks within reach are built (the game paused meanwhile, so
 ## they are built as fast as behind the menu, Main._build_while_paused) and the world is
@@ -22,8 +33,9 @@ extends Node
 ## time and weather set aside for the run; the clock stops, the camera does not drift (_process).
 ## Everything goes back as it was at the end: the settings, the clock, the weather with what
 ## it left on the ground (Cheats «weather_state»), the player to where they stood. A tap on
-## the line over the screen stops it. Without the right to cheat (a server without «Читы»),
-## the cases of the clock, the weather and the places are left out.
+## the line over the screen stops it. Tests run it where the player stands (`stay`), without
+## the trip to its world; there without the right to cheat (a server without «Читы»), the
+## cases of the clock and the weather are left out.
 ##
 ## The report (`lines`) is internal text, in English (decision 186): a tab of «Аналитика»
 ## after the run (DiagReport.tabs, opened at its end) shows a short line a case and copies
@@ -36,6 +48,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -49,16 +62,6 @@ const CASE_BUILT_MOST_MS := 20000
 const TRIP_MOST_MS := 40000
 ## Fewer chunks than this left to build on arriving: the building is not timed.
 const STREAM_LEAST := 4
-## The places, each the names find_on_ring is asked for in turn: biomes (their ids), the
-## generator's own places.
-const PLACES := {
-	"forest": ["forest", "pine_wood", "taiga", "birch_grove", "maple_wood", "jungle"],
-	"meadow": ["meadow", "steppe", "forest_steppe", "savanna", "alpine_meadow"],
-	"water": ["lake", "beach", "river"],
-}
-## How far the places are looked for (cells) and how far apart the columns looked at are.
-const REACH := 3000
-const STRIDE := 32
 ## The times of day tried: name, hour. The base is noon.
 const DAY_HOURS := [["morning", 7.0], ["day", 12.0], ["evening", 19.0], ["night", 0.0]]
 const BASE_HOUR := 12.0
@@ -70,6 +73,12 @@ const SWITCHES := [["shadows", "sun shadows"], ["sun_rays", "sun rays"], ["shado
 	["effects", "weather and fire effects"], ["nature_fx", "life in the air"], ["body_fx", "breath and dust"],
 	["heat_fx", "heat shimmer"], ["drops_fx", "drops on the screen"], ["fog", "ground fog"],
 	["edge_mist", "haze at the edge"]]
+## The steps of «Качество теней» (SettingsMenu._set_fire_shadows) and the fires' shadows
+## off, tried by the campfire at night: name, the settings.
+const SHADOW_STEPS := [["fire shadows off", {"fire_shadows": 0}],
+	["shadow quality drawn", {"fire_shadows": 1, "shadows_all": false}],
+	["shadow quality real", {"fire_shadows": 2, "shadows_all": false}],
+	["shadow quality realistic", {"fire_shadows": 2, "shadows_all": true}]]
 ## The quality presets (Settings.QUALITIES, from the lightest).
 const PRESETS := ["low", "medium", "high"]
 ## The parts of the picture hidden one at a time (RenderToggles' names, DrawCensus.groups_of).
@@ -94,7 +103,12 @@ const GROUPS := [["base", "Base over the run", "The base timed again before each
 	["hidden", "Hidden parts", "One part of the picture hidden each, {at}, by day."],
 	["camera", "Camera", "Turned from where it was, {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; this one on arriving, while it is built, as in play, {at}, by day."],
-	["water", "Water effects", "At the water, by day."]]
+	["fire", "Fire", "By the campfire at night, one size of the fires' shadows each: set against the night there."],
+	["water", "Water effects", "At the lake, by day."]]
+## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
+## nothing harms the player meanwhile; put back after.
+const SAFE := {"no_hunger": true, "no_thirst": true, "no_fatigue": true, "no_cold": true, "no_fall_damage": true,
+	"invulnerable": true, "animal_attacks": false}
 ## What the clock keeps of the weather and what it left (Clock.STATE_MOST), put back after.
 const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles", "soak", "shrooms",
 	"leaf_fall"]
@@ -109,8 +123,16 @@ var step := 0
 var steps := 0
 var case_name := ""
 ## The last report: [text, look, the shorter text its tab shows ("" the same)] lines (look
-## "strip", "ink", "muted", "danger", "accent"), empty before the first run.
-var lines: Array = []
+## "strip", "ink", "muted", "danger", "accent"), empty before the first run; kept over the
+## restarts of the scene (to the benchmark's world and back), so static.
+static var lines: Array = []
+## Asked for and on the way to its world: it runs once that world is in play.
+static var _queued := false
+## Where it was started from, gone back to after the run: a world of this device (true) or
+## the main menu.
+static var _back_in := false
+## The run ended in its world: its report is opened where it was started, once that is up.
+static var _show_report := false
 ## For tests: the cases run where the player stands, no trip; only the cases named
 ## (`only`, all when empty); shorter waits.
 var stay := false
@@ -142,7 +164,8 @@ var _base_values := {}
 var _hour := -1.0
 var _weather := ""
 var _place := ""
-var _cells := {}
+## The player's playtest switches as they were (SAFE's fields).
+var _saved_safe := {}
 ## The place was just reached: the first case there waits longer for it to be built.
 var _new_place := false
 ## The base timed first, and the last one timed (see _again).
@@ -178,17 +201,44 @@ func _process(_delta: float) -> void:
 	# and its culling boxes hold the views all round, more drawn as the run goes on.
 	if running and game.view != null:
 		game.view.wake()
+	if _queued and _in_world():
+		_queued = false
+		if in_bench_world():
+			start()
+	elif _show_report:
+		if _in_world():
+			_show_report = false
+			_open_report()
+		elif not _back_in and game.menu != null and game.menu.visible and not game.menu.loading:
+			_show_report = false
+			game.menu.open_benchmark()
 
 
-## Starts a run (in a world, with the windows closed); does nothing while one runs.
+## The world played is the benchmark's (BenchLand).
+func in_bench_world() -> bool:
+	return game.world_seed == WorldStore.BENCH_SEED
+
+
+## The benchmark may start now: not on a server (it would leave it for its world), not
+## while a world loads or a run is under way.
+func can_start() -> bool:
+	return not running and not _queued and game.link.join_url == "" and (_in_world() or not game.world_started)
+
+
+## Starts a run: in the benchmark's world (or where the player stands, `stay`), with the
+## windows closed; elsewhere goes there first (_to_bench_world). Does nothing while one runs.
 func start() -> void:
-	if running or not _in_world():
+	if running:
+		return
+	if not stay and not in_bench_world():
+		_to_bench_world()
+		return
+	if not _in_world():
 		return
 	running = true
 	_stop = false
 	_results = []
 	_notes = []
-	_cells = {}
 	_first = {}
 	_anchor = {}
 	_started = Time.get_ticks_msec()
@@ -212,12 +262,37 @@ func start() -> void:
 	running = false
 	_hide_line()
 	changed.emit()
+	if not stay and in_bench_world():
+		# Back where it was started; the report opens there (_process).
+		_show_report = true
+		game.restart(_back_in)
+		return
 	# The report on its tab of «Аналитика», over the world as it was.
 	if _in_world():
-		if not get_tree().paused:
-			game.hud.toggle_menu()
-		game.hud.open_settings("settings")
-		game.hud.settings_menu().show_benchmark()
+		_open_report()
+
+
+## Saves the world being played and starts the game again in the benchmark's world, made
+## anew; the run starts once it is in play (_process).
+func _to_bench_world() -> void:
+	if not can_start():
+		return
+	_back_in = _in_world()
+	_queued = true
+	_show_report = false
+	if _back_in:
+		game.save.flush()
+	game.save.get_script().bench_next = true
+	Journal.info("perf", "benchmark: to its world")
+	game.restart(true)
+
+
+## The report on its tab of «Аналитика», over the world.
+func _open_report() -> void:
+	if not get_tree().paused:
+		game.hud.toggle_menu()
+	game.hud.open_settings("settings")
+	game.hud.settings_menu().show_benchmark()
 
 
 ## Stops the run under way after the case being timed (a tap on the line over the screen).
@@ -247,7 +322,7 @@ func shown() -> Array:
 ## name), hud (false: hidden), turn (steps)}.
 func _plan() -> Array:
 	var s = game.settings
-	var here := "forest" if _cheats and not stay else "here"
+	var here := "here" if stay else "forest"
 	# The building first, as it goes on arriving; then the base, with the world built.
 	var out := [{"group": "world", "name": "chunks being built", "place": here, "stream": true},
 		{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
@@ -282,7 +357,7 @@ func _plan() -> Array:
 		if i != v.pixel_scale:
 			out.append({"group": "graphics", "name": "pixel ×%s" % str(s.PIXEL_SIZES[i]), "place": here,
 				"values": {"pixel_scale": i}})
-	if _cheats and not stay:
+	if not stay:
 		for p: String in ["meadow", "water"]:
 			# The day there first, set against the forest's base: the base of what follows there.
 			out.append({"group": "places", "name": "%s, day" % p, "place": p, "ref": "first", "anchor": true})
@@ -293,9 +368,19 @@ func _plan() -> Array:
 			if i != v.water_fx:
 				out.append({"group": "water", "name": "water effects %s" % ["off", "rings and glints",
 					"with reflections"][i], "place": "water", "values": {"water_fx": i}})
+		out.append({"group": "places", "name": "sea, day", "place": "sea", "ref": "first"})
+		# By the campfire: the day set against the forest's, the night against that day, then
+		# each other step of «Качество теней» and the fires' shadows off at night, set against
+		# the night there.
+		out.append({"group": "places", "name": "fire, day", "place": "fire", "ref": "first", "anchor": true})
+		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "anchor": true})
+		var own := _shadow_step(v)
+		for i in SHADOW_STEPS.size():
+			if i != own:
+				out.append({"group": "fire", "name": SHADOW_STEPS[i][0], "place": "fire", "hour": 0.0,
+					"values": SHADOW_STEPS[i][1]})
 	if not _cheats:
-		_notes.append("No cheats here (a server without them): only where the player stands, without the places, "
-			+ "the time of day and the weather.")
+		_notes.append("No cheats here (a server without them): without the time of day and the weather.")
 	if not only.is_empty():
 		out = out.filter(func(c: Dictionary) -> bool: return c.name in only)
 	return out
@@ -347,55 +432,42 @@ func _run() -> void:
 		_undo(c)
 
 
+## The step of SHADOW_STEPS settings `v` are at (SettingsMenu._fire_shadows_step, with
+## the shadows off).
+static func _shadow_step(v: Dictionary) -> int:
+	if v.fire_shadows == 0:
+		return 0
+	if v.fire_shadows < 2:
+		return 1
+	return 3 if v.shadows_all else 2
+
+
 ## The base timed again before the cases of `what`: the cases after it are set against it.
 static func _again(here: String, what: String) -> Dictionary:
 	return {"group": "base", "name": "%s, day, before %s" % [here, what], "place": here, "anchor": true}
 
 
-## Takes the player to place `place` («here» stays): false when it is not found (its
-## cases are left out; the forest's, the base's, are timed where the player stands).
+## Takes the player to place `place` of the benchmark's world (BenchLand.place; «here»
+## stays): false when its world has no such place (its cases are left out).
 func _go(place: String) -> bool:
 	_new_place = true
 	if place == "here":
 		_place = place
 		return true
-	if not _cells.has(place):
-		_cells[place] = await _find(place)
-		if _cells[place].is_empty() and not _stop:
-			_notes.append(("No %s within %d cells: its cases timed where the player stood." if place == "forest"
-				else "No %s within %d cells: its cases left out.") % [place, REACH])
-	var found: Array = _cells[place]
-	if found.is_empty():
-		if place != "forest":
-			return false
-		# The forest's cases where the player stands (as the forest, so they stay one place).
-		_place = place
-		return true
+	if not game.gen.has_method("place") or not place in game.gen.place_names():
+		var note := "No place %s in this world: its cases left out." % place
+		if not note in _notes:
+			_notes.append(note)
+		return false
 	_place = place
-	var cell: Vector2i = found[0]
 	var c = game.character
 	game.chunks.hold = false
-	c.travel_to_column(cell)
+	c.travel_to_column(game.gen.place(place))
 	var from := Time.get_ticks_msec()
 	await get_tree().process_frame
 	while (game.trip.going() or c.arriving != null) and Time.get_ticks_msec() - from < TRIP_MOST_MS and not _stop:
 		await get_tree().process_frame
 	return true
-
-
-## [the column] of place `place` nearest where the player stood, or []: a ring of
-## columns a frame.
-func _find(place: String) -> Array:
-	var near := Vector2i(floori(_saved_at.x / game.CELL), floori(_saved_at.z / game.CELL))
-	for what: String in PLACES[place]:
-		for r in REACH / STRIDE:
-			if _stop:
-				return []
-			var found: Array = game.gen.find_on_ring(what, near, r, STRIDE)
-			if not found.is_empty():
-				return found
-			await get_tree().process_frame
-	return []
 
 
 ## Builds the chunks within reach (or waits `most` ms), the game paused meanwhile: they are
@@ -543,6 +615,11 @@ func _remember() -> void:
 	s.values.merge(_base_values, true)
 	if _cheats:
 		s.time_boost = 0.0
+	# Nothing harms the player meanwhile (sent with the settings by apply, Settings.send_cheats).
+	_saved_safe = {}
+	for k: String in SAFE:
+		_saved_safe[k] = s.get(k)
+		s.set(k, SAFE[k])
 	s.apply()
 
 
@@ -557,9 +634,12 @@ func _restore() -> void:
 	s.saved_over = {}
 	s.shadow_map = _saved_map
 	s.time_boost = _saved_boost
+	for k: String in _saved_safe:
+		s.set(k, _saved_safe[k])
 	s.apply()
 	s.save()
-	if not _cheats or not _in_world():
+	# The benchmark's world is left as it is: the game starts again where the run was started.
+	if not _cheats or not _in_world() or in_bench_world():
 		return
 	s.set_hour(_saved_hour)
 	s.send_cheats({"weather": _saved_weather, "weather_state": _saved_clock})

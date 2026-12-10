@@ -7,10 +7,11 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
-## The test world's plan, compiled only for the test world (WorldStore.TEST_SEED), and the
-## demo world's (WorldStore.DEMO_SEED).
+## The test world's plan, compiled only for the test world (WorldStore.TEST_SEED), the
+## demo world's (WorldStore.DEMO_SEED) and the benchmark's (WorldStore.BENCH_SEED).
 const TEST_GROUND := "res://src/shared/world/test_manor.gd"
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
+const BENCH_LAND := "res://src/shared/world/bench_land.gd"
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")

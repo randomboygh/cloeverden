@@ -738,6 +738,14 @@ const SHOTS := {
 	"demo-churchyard": {"at": [422, 1690], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
 	"demo-ground": {"at": [492, 1734], "hide": ["chunks: grass"], "time": 0.45, "season": 1, "world": [-2, {}], "settings": {"pixel_scale": 0}},
 	"demo-night": {"at": [487, 1727], "time": 0.93, "season": 1, "moon": 0.5, "weather": "clear", "world": [-2, {}], "settings": {"pixel_scale": 0}},
+	# The benchmark's world (BenchLand, seed -3, content/core/bench_world.yaml): its places as the benchmark
+	# stands at them, by day; the campfire at night too.
+	"bench-forest": {"at": [784, -96], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
+	"bench-meadow": {"at": [776, 72], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
+	"bench-lake": {"at": [904, 20], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
+	"bench-sea": {"at": [632, 0], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
+	"bench-fire": {"at": [888, 112], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
+	"bench-fire-night": {"at": [888, 112], "time": 0.0, "season": 1, "moon": 0.5, "weather": "clear", "world": [-3, {}]},
 	"red-rocks": {"time": 0.42, "season": 1, "place": "red_rocks"},
 	"alpine-meadow": {"time": 0.42, "season": 1, "place": "alpine_meadow"},
 	"glacier": {"time": 0.42, "season": 1, "place": "glacier"},

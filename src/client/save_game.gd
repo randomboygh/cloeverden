@@ -54,6 +54,9 @@ const STORE_NOW := "if (window.survivium_fs_sync) { window.survivium_fs_sync(); 
 
 var game
 var enabled := true
+## The next world chosen is the benchmark's (Benchmark.start): made anew and never saved,
+## the world to start next time (current.json) left as it was; once.
+static var bench_next := false
 var store: WorldStore
 ## The world has a save (read at the start or written since): its world.json and
 ## the player's record.
@@ -116,6 +119,14 @@ func _page_hidden(_args: Array) -> void:
 ## a new one takes the set chosen on «Новый мир». A save whose bundles are not all here
 ## is not opened (`missing`).
 func choose_world() -> void:
+	if bench_next:
+		bench_next = false
+		enabled = false
+		# Every bundle here, whatever «Новый мир» switched off: the same land on every device.
+		game.world_mods = Mods.resolve(Mods.all()).order
+		game.world_seed = WorldStore.BENCH_SEED
+		game.world_options = {}
+		return
 	var current := WorldStore.read_current() if enabled else {}
 	game.world_mods = game.settings.world_mods()
 	if current.is_empty():

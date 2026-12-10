@@ -1495,7 +1495,7 @@
 "[report_a_problem]": "Segnala un problema"
 "[show_all]": "Mostra tutto"
 "[what_is_drawn_note]": "Nascondi una parte, chiudi il menu e guarda se il difetto sparisce. Ciò che è nascosto resta tale finché non lo mostri o lasci il mondo."
-"[benchmark_note]": "Per circa dieci minuti il gioco attraversa da solo luoghi, momenti del giorno, meteo, impostazioni grafiche e parti dell'immagine e misura i fotogrammi di ciascuno, poi mostra dove calano. Non toccare lo schermo; un tocco sulla riga in alto lo ferma. Alla fine tutto viene rimesso a posto."
+"[benchmark_note]": "Per circa dieci minuti il gioco passa in un mondo tutto suo, uguale su ogni dispositivo, e attraversa da solo il suo bosco, il prato, il lago, il mare e il falò, momenti del giorno, meteo, impostazioni grafiche e parti dell'immagine, misurando i fotogrammi di ciascuno; poi torna qui e mostra dove calano. Prima il tuo mondo viene salvato; lì nulla ferisce il personaggio. Non toccare lo schermo; un tocco sulla riga in alto lo ferma. Non su un server."
 "[run_benchmark]": "Avvia il benchmark"
 "[copied]": "Copiato"
 "[teleport_to_a_marker]": "Teletrasporto a un segnaposto"

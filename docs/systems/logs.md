@@ -103,20 +103,27 @@ The developer's tools live in «Testing» → «Debug»: «What is drawn», the 
 goes back to «Testing»), the interface's gallery, and under «Danger» the probe from its start and «Clear all data».
 
 «Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
-`src/client/ui/benchmark.gd`, the user's asks 2026-12-01 and 2026-12-02): «Run the benchmark», on a second tap,
-closes the windows and the game goes through about 60 cases by itself in some ten minutes, a line over the screen
-telling which (a tap on it stops the run; while it runs, «Other» tells the case in place of the button). Each case is one change from the base (the player's
-graphics settings, a forest found near the player, noon, clear weather): the forest at four times of day, every
+`src/client/ui/benchmark.gd`, the user's asks 2026-12-01, 2026-12-02 and 2026-12-10): «Run the benchmark», on a
+second tap, saves the world being played and starts the game again in the benchmark's own world (`BenchLand`, seed
+`WorldStore.BENCH_SEED` -3, `content/core/bench_world.yaml`: the same land on every device, made anew for each run
+and never saved, `SaveGame.bench_next`; not on a server, whose world it would leave). Once that world is in play the
+game goes through about 70 cases by itself in some ten minutes, a line over the screen telling which (a tap on it
+stops the run; while it runs, «Other» tells the case in place of the button); then it starts again where it was
+started (the same world, the player where they stood, or the main menu) and opens the report there. Nothing harms
+the player meanwhile (the playtest switches `Benchmark.SAFE`: no hunger, thirst, tiredness nor drowning, cold, falls,
+blows or beast attacks; put back after). Each case is one change from the base (the player's
+graphics settings, the world's pine wood, noon, clear weather): the forest at four times of day, every
 weather (settled at once by the cheat `weather_now`, what it left on the ground put back after), every shadow map size
 and graphics switch, the parts of the picture hidden one at a time (`RenderToggles`: ground, water, grass, crowns,
 their shadows, bushes, trees, tree shadows, animals, effects, the player; the search for their new nodes,
 `RenderToggles.still`, left off while timed) and the interface, the camera turned 90°, 180° and 270°, the quality
 presets and every pixel size (last, the largest pixel first: a smaller one shows more of the world, built for it and
-kept), then a meadow and the water by day (set against the forest's) and at the three other times (set against that
-day) and the water's effects. The base is timed again before each group and after the forest's cases, and a case is
+kept), then the meadow and the lake's shore by day (set against the forest's) and at the three other times (set
+against that day), the lake's water effects, the sea by day, and the campfire by day and at night with each other step
+of «Shadow quality» and the fires' shadows off (group «Fire», set against the night there). The base is timed again before each group and after the forest's cases, and a case is
 set against the last one before it: what changes as the run goes on (the device heating up, the world still
-growing round a place just reached) is not taken for a case's. The places are found in the generator's layout a
-ring of columns a frame (`LandLayout.find_on_ring`) and reached as the «Markers» tab does (`Character.travel_to_column`).
+growing round a place just reached) is not taken for a case's. The places are the plan's (`BenchLand.place`), each a
+dry column the player stands on, reached as the «Markers» tab does (`Character.travel_to_column`).
 A case is timed once the chunks within reach are built (`ChunkStreamer.left_to_build`; the game paused meanwhile, so
 they are built on the loading budget as behind the menu but no farther, `ChunkStreamer.steady`, at most 20 s, 60 s at
 a new place), with the world then held
@@ -130,8 +137,9 @@ switch for the costliest one, 2026-12-02), «all» fps of every frame, and each 
 and `PerfPanel`'s marks before it (shaders, garbage, upload...), the run's freezes summed in a last group «Freezes»;
 the bases' spread over the run is the noise, and a case within half of it of its base is marked ≈. The frame limit is lifted, «Auto» quality held, the real time and weather set aside, the clock stopped and
 the camera kept from drifting round as when the game is left alone (`CameraRig.wake`: its culling boxes would hold
-the views all round) for the run; everything goes back after it, the player to where they stood. Without cheats (a server without them)
-only the cases of the place the player stands in run. The report (internal English) has the base, the device's
+the views all round) for the run; everything goes back after it. Tests run it where the player stands (`stay`,
+no trip to its world); there, without cheats (a server without them), the cases of the clock and the weather are
+left out. The report (internal English) has the base, the device's
 screen and settings, the biggest drops and gains against their bases, the bases over the run, then each group of
 cases under `###`; the run ends on its tab of «Analytics» («Back» to «Other»), «Copy tab» takes it, «Copy all» and
 «Share» the whole window with it last; it goes to the journal as well.

@@ -259,8 +259,9 @@ static func read_clock(c: Clock, meta: Dictionary) -> void:
 ## (read_clock), in the order the parts need: the teams and fights (on a server, `server`)
 ## and the land before the things, since a thing taken away tells the land
 ## (placed.removed, _init); the decay needs the world (set by _init). A world with no
-## things saved gets the camp of the start next to `camp_at` (Placed.start_camp, and the
-## test world's camp, TestGround.plan_things). `meta` is of the format of now
+## things saved gets the camp of the start next to `camp_at` (Placed.start_camp, unless its
+## maker says it starts none, BenchLand.starts_camp), and what its maker's plan sets down
+## (the test world's camp, TestGround.plan_things). `meta` is of the format of now
 ## (SaveMigrations.world made an older one so). A new world whose maker says it does not
 ## decay (DemoLand.decays) has the decay off.
 func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
@@ -289,7 +290,9 @@ func from_saved(meta: Dictionary, camp_at: Vector3, server: bool) -> void:
 	if meta.get("placed") is Array:
 		placed.from_list(meta.placed)
 	else:
-		placed.start_camp(camp_at)
+		# The benchmark's world has none: its campfire would burn in the cases of the meadow.
+		if not (gen != null and gen.has_method("starts_camp") and not gen.starts_camp()):
+			placed.start_camp(camp_at)
 		if gen != null and gen.has_method("plan_things"):
 			for t: Array in gen.plan_things():
 				placed.put_plan(t)

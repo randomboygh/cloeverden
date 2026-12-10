@@ -488,6 +488,14 @@ func _open_crash_log() -> void:
 	_settings.fit(_screen.size)
 
 
+## The last benchmark's report over the menu, when it was started from it (Benchmark, back
+## from its world).
+func open_benchmark() -> void:
+	_column.visible = false
+	settings_menu().show_benchmark()
+	_settings.fit(_screen.size)
+
+
 ## The content editor over the menu (no world: what it changes is seen in the next one).
 func _open_editor() -> void:
 	_column.visible = false

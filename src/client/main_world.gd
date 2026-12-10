@@ -69,12 +69,15 @@ func start_world() -> void:
 		return
 	var t0 := Time.get_ticks_msec()
 	# The test world is laid out by hand (see TestGround), the demo world by its plan over a
-	# seed of its own (see DemoLand), every other one from noise.
+	# seed of its own (see DemoLand), the benchmark's from its plan's seed (see BenchLand),
+	# every other one from noise.
 	var maker: GDScript = WorldGen
 	if world_seed == WorldStore.TEST_SEED:
 		maker = load(TEST_GROUND)
 	elif world_seed == WorldStore.DEMO_SEED:
 		maker = load(DEMO_WORLD)
+	elif world_seed == WorldStore.BENCH_SEED:
+		maker = load(BENCH_LAND)
 	if maker == WorldGen:
 		# The spawn is looked for a little a frame (up to 3 s in one frame at 0 % on a phone,
 		# 2026-12-10), at once when the map of «New world» found it; a save that keeps the
