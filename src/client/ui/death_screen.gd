@@ -8,8 +8,13 @@ extends Control
 ## second panel tells what that life did (Character.life: how long it lasted, how far
 ## the character walked, what they dug, built, felled, gathered, ate and made) and how
 ## many deaths the world has seen. The
-## game's interface is hidden meanwhile; the screen takes the interface's scale and
-## safe rect, as the main menu does, and leaves the place of death in sight. `game` is the Main node.
+## game's interface is hidden meanwhile, and no pause menu opens over the screen (the
+## game sent to the background, Away). Alone in one's own world the game stands while the
+## character is dead (`holds`: the server's tick, Runner.held, and the clock; the world is
+## still made, so a respawn point is built); a server's world goes on. The main menu, opened
+## from here, shows alone, and the screen comes back when it closes. The screen takes the
+## interface's scale and safe rect, as the main menu does, and leaves the place of death in
+## sight. `game` is the Main node.
 
 ## The languages whose nouns go with numbers in three forms, as Russian's do.
 const SLAVIC := ["ru", "uk", "pl"]
@@ -75,6 +80,8 @@ var _stats_panel: PanelContainer
 var _stats: GridContainer
 var _record: Label
 var _fit_for := Rect2()
+## The game stands: the character is dead in a world of this device's alone.
+var holds := false
 
 
 func _init(g) -> void:
@@ -196,7 +203,10 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 ## Shows the screen while the character is dead and the main menu is closed; run
 ## every frame once the world is built.
 func update() -> void:
-	var want: bool = game.character.is_dead() and (game.menu == null or not game.menu.is_open)
+	var dead: bool = game.character.is_dead()
+	_hold(dead and game.host != null and game.link.join_url == "" and game.host.player_count() <= 1)
+	var menu_open: bool = game.menu != null and game.menu.is_open
+	var want := dead and not menu_open
 	if want and not visible:
 		_fill()
 		visible = true
@@ -206,7 +216,8 @@ func update() -> void:
 		# Over a socket the screen may show again for the frames until the server's word
 		# that the character lives comes (after _revive): the interface comes back with it.
 		visible = false
-		game.hud.visible = true
+		# Not under the main menu, which hides the interface itself.
+		game.hud.visible = not menu_open
 	if visible:
 		# The main menu, closing, shows the interface again.
 		game.hud.visible = false
@@ -215,6 +226,21 @@ func update() -> void:
 		var hud: Control = game.hud
 		if Rect2(hud.position, hud.size * hud.scale) != _fit_for or scale != hud.scale:
 			_fit()
+
+
+## The server's loop outlives the scene (a world left for another): it is let go.
+func _exit_tree() -> void:
+	_hold(false)
+
+
+## Stops the game's tick and clock (`on`) or lets them go again.
+func _hold(on: bool) -> void:
+	if on == holds:
+		return
+	holds = on
+	if game.host != null:
+		game.host.hold(on)
+	Journal.info("game", "the world stands while the death screen waits" if on else "the world goes on")
 
 
 ## What a cross says of the one who died there (`g`, Placed.grave_record), in the language
@@ -407,6 +433,9 @@ static func _where(sack: Variant, point: Array) -> String:
 func _revive(at: Vector3, b: Button = null) -> void:
 	if game.trip.going():
 		return
+	if get_tree().paused:
+		# Nothing of the game runs under a pause (the trip neither): none is kept over the screen.
+		game.hud.close_windows()
 	_going_button = b
 	_going_text = b.text if b != null else ""
 	for c in _respawn.get_children():

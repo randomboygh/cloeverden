@@ -174,6 +174,12 @@ func flush(net: Connection) -> void:
 		net.receive(b)
 
 
+## Stops the server's steps as the pause does (`on`, the death screen: Runner.held) or lets them go.
+func hold(on: bool) -> void:
+	if is_instance_valid(runner):
+		runner.held = on
+
+
 ## How many players the session of this device has (the host and its bots, the joined).
 func player_count() -> int:
 	return session.players.size()

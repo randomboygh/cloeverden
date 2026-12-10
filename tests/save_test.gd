@@ -1245,6 +1245,18 @@ func _run_falls() -> void:
 	await process_frame
 	_check(ch.is_dead() and ch.death.get("cause") == "hunger" and main.death_screen.visible, "a world left dead is entered dead")
 	_check(main.player.position.distance_to(fell) < 0.01 and main.player.dead, "the dead lie where they fell")
+	# Alone, the world stands while the screen waits (user 2026-12-10): the tick and the clock.
+	var clock_was: float = main.session.clock.time_of_day
+	await process_frame
+	await process_frame
+	_check(main.death_screen.holds and main.host.runner.held and main.session.clock.time_of_day == clock_was,
+		"alone, the world stands while the death screen waits")
+	# No pause menu over the screen, neither sent to the background nor asked for.
+	main.away.set_away(true)
+	main.away.set_away(false)
+	main.hud.toggle_menu()
+	_check(not main.get_tree().paused and not main.hud._menu.visible and main.death_screen.visible,
+		"no pause menu over the death screen, the app sent to the background and back")
 	main.settings.revive_at_death = true
 	main.death_screen._fill()
 	_check(main.death_screen._respawn.get_child_count() == ch.respawn_points().size() + 1,
@@ -1259,6 +1271,7 @@ func _run_lay_down() -> void:
 	await process_frame
 	_check(not ch.is_dead() and not main.death_screen.visible and main.hud.visible and not main.player.dead,
 		"the character comes back at the campfire")
+	_check(not main.death_screen.holds and not main.host.runner.held, "brought back, the world goes on")
 	_check(ch.vitals.health > 0.0 and main.player.position.distance_to(ch.home) < 0.01, "brought back with health, at home")
 	_check(not main.props._own_sack.is_finite(), "brought back, they see their sack")
 

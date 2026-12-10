@@ -56,7 +56,7 @@ that the rules read as is.
   (a server from the menu, С5). In `_process`: the session's steps (the things of the world, `step_things`,
   together every `THINGS_EVERY` 0.5 s of play; the clock always; characters, beasts,
   storms — when `playing`), then `make_chunks` within the budgets `near_us` / `far_us` set by the client, and
-  `forget_far`. In single player the tree's pause (the menu) stops the steps but not generation, and that
+  `forget_far`. In single player the tree's pause (the menu) or `held` (the death screen) stops the steps but not generation, and that
   goes on (`PAUSE_ZONE` 7); the server sets `pausable = false`. What each step took is `took_us`, generation
   — `spent_us` (`take_spent()` gives it once). It is made and stopped by `local_host.gd`
   ([network.md](network.md)).
