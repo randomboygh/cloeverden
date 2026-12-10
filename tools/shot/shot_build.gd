@@ -25,6 +25,8 @@ func _build_and_farm(shot: Dictionary) -> void:
 		main.build.form = shot.get("form", 0)
 		main.build.enter("materials:planks")
 		main.build.set_erasing(shot.build_mode == "erase")
+		if shot.has("choose"):
+			main.build.choose(shot.choose)
 		if shot.build_mode == "replace":
 			# Drawing → erasing → replacing (the panel's button pressed twice).
 			main.build.next_mode()
@@ -112,6 +114,10 @@ func _build_and_farm(shot: Dictionary) -> void:
 				print("lone forms after: ", _forms_over(c))
 		if shot.has("ghosts"):
 			await _ghost_things(shot.ghosts, feet)
+			if shot.has("choose"):
+				main.build.choose(shot.choose)
+				for i in 10:
+					await process_frame
 		if shot.has("undo"):
 			await _undo_wall(shot.undo, feet)
 		if shot.has("need"):
