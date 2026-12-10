@@ -7,9 +7,11 @@ extends Node
 ## each weather, each graphics setting and preset, the size of the sun's shadow map, the
 ## pixel, parts of the picture hidden (the trees, their shadows, the grass... RenderToggles),
 ## the interface hidden, the camera turned; then a meadow and a lake's shore at four times
-## of day, the sea by day, a campfire by day and by night with each size of the fires'
-## shadows, another in a field of ears by day, in the evening and at night, and the water's
-## effects.
+## of day, the sea by day, a campfire with a lantern and a torch set down by it by day and by
+## night, another in a field of ears by day, in the evening and at night, and the water's
+## effects. Each step of «Качество теней» is timed in the forest by day, by the campfire at
+## night and in the ears at night (the group «shadows»); «Бенчмарк теней» (run(true), the
+## user's ask 2026-12-11) times those alone, in a couple of minutes.
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
 ## BenchLand, content/core/bench_world.yaml, with its places (`places`: the forest, the
@@ -71,16 +73,12 @@ const BASE_HOUR := 12.0
 const WEATHERS := ["cloudy", "fog", "dense_fog", "rain", "downpour", "storm", "hail", "snow", "blizzard"]
 const BASE_WEATHER := "clear"
 ## The graphics switches turned the other way one at a time: the setting, its name.
-const SWITCHES := [["shadows", "sun shadows"], ["sun_rays", "sun rays"], ["shadow_on_things", "shadows on things"],
-	["effects", "weather and fire effects"], ["nature_fx", "life in the air"], ["body_fx", "breath and dust"],
+const SWITCHES := [["sun_rays", "sun rays"], ["effects", "weather and fire effects"], ["nature_fx", "life in the air"], ["body_fx", "breath and dust"],
 	["heat_fx", "heat shimmer"], ["drops_fx", "drops on the screen"], ["fog", "ground fog"],
 	["edge_mist", "haze at the edge"]]
-## The steps of «Качество теней» (SettingsMenu._set_fire_shadows) and the fires' shadows
-## off, tried by the campfire at night: name, the settings.
-const SHADOW_STEPS := [["fire shadows off", {"fire_shadows": 0}],
-	["shadow quality drawn", {"fire_shadows": 1, "shadows_all": false}],
-	["shadow quality real", {"fire_shadows": 2, "shadows_all": false}],
-	["shadow quality realistic", {"fire_shadows": 2, "shadows_all": true}]]
+## The steps of «Качество теней» (Settings `shadow_quality`) by name, each tried where the shadows show: in the
+## forest by day, by the campfire at night, in the ears at night (_shadow_cases).
+const SHADOW_LEVELS := ["off", "low", "medium", "high", "very high"]
 ## The quality presets (Settings.QUALITIES, from the lightest).
 const PRESETS := ["low", "medium", "high"]
 ## The parts of the picture hidden one at a time (RenderToggles' names, DrawCensus.groups_of).
@@ -109,7 +107,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again before each
 	["hidden", "Hidden parts", "One part of the picture hidden each, {at}, by day."],
 	["camera", "Camera", "Turned from where it was, {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; this one on arriving, while it is built, as in play, {at}, by day."],
-	["fire", "Fire", "By the campfire at night, one size of the fires' shadows each: set against the night there."],
+	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire)."],
 	["water", "Water effects", "At the lake, by day."]]
 ## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
 ## nothing harms the player meanwhile; put back after.
@@ -139,6 +137,8 @@ static var _queued := false
 static var _back_in := false
 ## The run ended in its world: its report is opened where it was started, once that is up.
 static var _show_report := false
+## The run times the steps of «Качество теней» alone («Бенчмарк теней», run): kept over the restarts of the scene.
+static var _only_shadows := false
 ## For tests: the cases run where the player stands, no trip; only the cases named
 ## (`only`, all when empty); shorter waits.
 var stay := false
@@ -229,6 +229,14 @@ func in_bench_world() -> bool:
 ## while a world loads or a run is under way.
 func can_start() -> bool:
 	return not running and not _queued and game.link.join_url == "" and (_in_world() or not game.world_started)
+
+
+## Starts a run from the menu: every case, or (`shadows`) the steps of «Качество теней» alone.
+func run(shadows: bool) -> void:
+	if running or _queued:
+		return
+	_only_shadows = shadows
+	start()
 
 
 ## Starts a run: in the benchmark's world (or where the player stands, `stay`), with the
@@ -327,6 +335,8 @@ func shown() -> Array:
 ## base: hour, weather (an id), values (settings), map (shadow map index), hide (a part's
 ## name), hud (false: hidden), turn (steps)}.
 func _plan() -> Array:
+	if _only_shadows:
+		return _filtered(_shadow_plan())
 	var s = game.settings
 	var here := "here" if stay else "forest"
 	# The building first, as it goes on arriving; then the base, with the world built.
@@ -342,12 +352,15 @@ func _plan() -> Array:
 	var v: Dictionary = s.values
 	out.append(_again(here, "the graphics"))
 	for i in s.SHADOW_MAPS.size():
-		if i != s.shadow_map:
+		# On «очень высокое» the smaller maps are drawn at its least (Settings.map_side): not tried.
+		if s.map_side(i, v.shadow_quality) != s.map_side(s.shadow_map, v.shadow_quality):
 			out.append({"group": "graphics", "name": "shadow map %d" % s.SHADOW_MAPS[i], "place": here, "map": i})
 	for sw: Array in SWITCHES:
 		if v.has(sw[0]):
 			out.append({"group": "graphics", "name": "%s %s" % [sw[1], "off" if v[sw[0]] else "on"], "place": here,
 				"values": {sw[0]: not v[sw[0]]}})
+	out.append(_again(here, "the shadows"))
+	out.append_array(_shadow_cases(here, "%s, day" % here, BASE_HOUR))
 	out.append(_again(here, "the hidden parts"))
 	for part: String in HIDDEN:
 		out.append({"group": "hidden", "name": part.trim_prefix("chunks: "), "place": here, "hide": part})
@@ -375,25 +388,58 @@ func _plan() -> Array:
 				out.append({"group": "water", "name": "water effects %s" % ["off", "rings and glints",
 					"with reflections"][i], "place": "water", "values": {"water_fx": i}})
 		out.append({"group": "places", "name": "sea, day", "place": "sea", "ref": "first"})
-		# By the campfire: the day set against the forest's, the night against that day, then
-		# each other step of «Качество теней» and the fires' shadows off at night, set against
-		# the night there.
+		# By the campfire (a lantern and a torch set down by it): the day set against the forest's, the night
+		# against that day, then each other step of «Качество теней» at night, set against the night there.
 		out.append({"group": "places", "name": "fire, day", "place": "fire", "ref": "first", "anchor": true})
 		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "anchor": true})
-		var own := _shadow_step(v)
-		for i in SHADOW_STEPS.size():
-			if i != own:
-				out.append({"group": "fire", "name": SHADOW_STEPS[i][0], "place": "fire", "hour": 0.0,
-					"values": SHADOW_STEPS[i][1]})
+		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
 		# A campfire in a field of ears, in thick grass (the user's ask 2026-12-10): by day set
-		# against the forest's, in the evening and at night against that day.
+		# against the forest's, in the evening and at night against that day; then each other step of
+		# «Качество теней» at night (the tall grass and the ears cast from the fire from «высокое»).
 		out.append({"group": "places", "name": "fire in ears, day", "place": "field", "ref": "first", "anchor": true})
-		for h: Array in [["evening", 19.0], ["night", 0.0]]:
-			out.append({"group": "places", "name": "fire in ears, %s" % h[0], "place": "field", "hour": h[1]})
+		out.append({"group": "places", "name": "fire in ears, evening", "place": "field", "hour": 19.0})
+		out.append({"group": "places", "name": "fire in ears, night", "place": "field", "hour": 0.0, "anchor": true})
+		out.append_array(_shadow_cases("field", "fire in ears, night", 0.0))
 	if not _cheats:
 		_notes.append("No cheats here (a server without them): without the time of day and the weather.")
+	return _filtered(out)
+
+
+## The cases of `out` that `only` names (all when it is empty).
+func _filtered(out: Array) -> Array:
 	if not only.is_empty():
 		out = out.filter(func(c: Dictionary) -> bool: return c.name in only)
+	return out
+
+
+## «Бенчмарк теней»: each step of «Качество теней» in the forest by day, then by the campfire and in the ears at
+## night, each set against the player's own step there (the base of the place, timed first).
+func _shadow_plan() -> Array:
+	var here := "here" if stay else "forest"
+	var out := [{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
+	out.append_array(_shadow_cases(here, "%s, day" % here, BASE_HOUR))
+	if not stay and _cheats:
+		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "ref": "first", "anchor": true})
+		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
+		out.append({"group": "places", "name": "fire in ears, night", "place": "field", "hour": 0.0, "ref": "first",
+			"anchor": true})
+		out.append_array(_shadow_cases("field", "fire in ears, night", 0.0))
+	_notes.append("The shadows alone: the steps of Shadow quality against the player's own (%s)."
+		% SHADOW_LEVELS[game.settings.value("shadow_quality")])
+	if not _cheats:
+		_notes.append("No cheats here (a server without them): only the day where the player stands.")
+	return out
+
+
+## Each step of «Качество теней» but the player's own at `place` (named `at`), at `hour`, set against the case
+## timed last before them there (its anchor).
+func _shadow_cases(place: String, at: String, hour: float) -> Array:
+	var own: int = game.settings.value("shadow_quality")
+	var out := []
+	for i in SHADOW_LEVELS.size():
+		if i != own:
+			out.append({"group": "shadows", "name": "%s: shadows %s" % [at, SHADOW_LEVELS[i]], "place": place,
+				"hour": hour, "values": {"shadow_quality": i}})
 	return out
 
 
@@ -441,16 +487,6 @@ func _run() -> void:
 			_anchor = r
 		_results.append(r)
 		_undo(c)
-
-
-## The step of SHADOW_STEPS settings `v` are at (SettingsMenu._fire_shadows_step, with
-## the shadows off).
-static func _shadow_step(v: Dictionary) -> int:
-	if v.fire_shadows == 0:
-		return 0
-	if v.fire_shadows < 2:
-		return 1
-	return 3 if v.shadows_all else 2
 
 
 ## The base timed again before the cases of `what`: the cases after it are set against it.
@@ -751,9 +787,10 @@ func _make_report() -> void:
 	var secs := (Time.get_ticks_msec() - _started) / 1000
 	_add("Run %s, %d min %d s, %d of %d cases timed." % [_started_at, secs / 60, secs % 60, _results.size(), steps])
 	var screen: Vector2i = get_viewport().get_visible_rect().size
-	_add("Screen %d×%d, image %d×%d, pixel ×%s, quality %s, shadow map %d; the frame limit lifted for the run." % [
+	var shadows: int = _saved_values.shadow_quality
+	_add("Screen %d×%d, image %d×%d, pixel ×%s, quality %s, shadows %s, shadow map %d; the frame limit lifted for the run." % [
 		screen.x, screen.y, game.view.image_size.x, game.view.image_size.y, str(s.PIXEL_SIZES[_saved_values.pixel_scale]),
-		_quality_name(), s.SHADOW_MAPS[_saved_map]], "muted")
+		_quality_name(), SHADOW_LEVELS[shadows], s.map_side(_saved_map, shadows)], "muted")
 	_add(("A frame: game = the game's code, engine = the engine's own work, draw = the drawing sent, rest = the browser, "
 		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run). "
 		+ "A frame over %d ms is a freeze, counted apart: fps, ms and the parts are of the other frames, 'all' of every "

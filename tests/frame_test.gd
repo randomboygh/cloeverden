@@ -116,8 +116,7 @@ var lying: int
 var bag
 var fire_e: Dictionary
 var day: float
-var fire_setting: int
-var shadows_all_setting := false
+var shadows_setting: int
 var menu
 var room: Array
 var hud
@@ -156,7 +155,7 @@ func _run() -> void:
 	_run_chest_moved()
 	_run_campfire()
 	await _run_night_fire()
-	await _run_mixed_shadows()
+	await _run_medium_shadows()
 	await _run_quality()
 	await _run_phone_ui()
 	await _run_toasts()
@@ -718,9 +717,8 @@ func _run_night_fire() -> void:
 	# shadows the fire throws from the player, the animals and the trees are drawn every
 	# frame.
 	day = main.session.clock.time_of_day
-	fire_setting = main.settings.values.fire_shadows
-	shadows_all_setting = main.settings.values.shadows_all
-	main.settings.values.fire_shadows = 1
+	shadows_setting = main.settings.values.shadow_quality
+	main.settings.values.shadow_quality = main.settings.SHADOWS_LOW
 	main.settings.apply()
 	main.session.clock.time_of_day = 0.95
 	main.sky.moon_override = 0.0
@@ -738,27 +736,23 @@ func _run_night_fire() -> void:
 	_check(main.fire_shadows.multimesh.visible_instance_count > 0, "the campfire throws shadows at night")
 
 
-func _run_mixed_shadows() -> void:
-	# Mixed fire shadows, the default: the nearest fire's real shadow falls from the
-	# player and the trees drawn in 3D (Effects.MIXED_CASTERS), the rest stays drawn, and
-	# the torch casts none.
-	main.settings.values.fire_shadows = 3
-	main.settings.values.shadows_all = false
+func _run_medium_shadows() -> void:
+	# «Качество теней» «среднее»: the nearest fire's real shadow falls from everything
+	# (Effects.FIRE_CASTERS), the other lights' stay drawn, and the torch casts none beside it.
+	main.settings.values.shadow_quality = main.settings.SHADOWS_MEDIUM
 	main.settings.apply()
 	await create_timer(0.3).timeout
 	var real_fires: Array = main.effects.fires.filter(func(f: Dictionary) -> bool: return f.light.shadow_enabled)
-	_check(real_fires.size() == 1
-		and real_fires[0].light.shadow_caster_mask == PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER
+	_check(real_fires.size() == 1 and real_fires[0].light.shadow_caster_mask == main.effects.FIRE_CASTERS
 		and main.fire_shadows.enabled and not main.player.torch.shadow_enabled,
-		"mixed fire shadows: the fire's real shadow is the player's and the trees', the rest drawn")
+		"medium shadows: the fire's real shadow falls from everything, the rest drawn")
 	var kept_at := Time.get_ticks_msec()
 	while (not streamer.keep_queue.is_empty() or (streamer.job != null and streamer.job.keep)) and Time.get_ticks_msec() - kept_at < 20000:
 		await process_frame
 	unit[NIGHT] = _chunk_cost()
 	await _settle()
 	await _scenario(NIGHT, 120, func(_i: int) -> bool: return false)
-	main.settings.values.fire_shadows = fire_setting
-	main.settings.values.shadows_all = shadows_all_setting
+	main.settings.values.shadow_quality = shadows_setting
 	main.settings.apply()
 
 

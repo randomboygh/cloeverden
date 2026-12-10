@@ -12,7 +12,8 @@ extends Node3D
 ## on the screen each frame, whole pixels. A light one holds (a torch, a candle, a
 ## lantern: an item with `light`) burns in their hand, its flames there and, for the
 ## OTHER_LIGHTS of them nearest the player, its light round them as the player's own
-## torch lights (Sky), without shadows. Walking on the ground they leave boot prints
+## torch lights (Sky), with shadows as its: drawn (FireShadows) and on «очень высокое» real
+## (Effects.pick_shadow_fires), of all but the other players. Walking on the ground they leave boot prints
 ## (Tracks, as the player's own) and, in deep snow, the trail that eases walking
 ## (WorldData.tread), so everyone sees and walks everyone's tracks. `game` is the Main
 ## node (its `hands` gives the looks of the things held, `tracks`, `world`, `clock`).
@@ -75,6 +76,8 @@ var perf
 ## "col": the column their feet were last in (for the snow's trail)}
 var people := {}
 var _flicker_clock := 0.0
+## Some light in the others' hands was handed to Effects.other_torches (taken back once nobody is shown).
+var _torches_told := false
 var _rng := RandomNumberGenerator.new()
 ## The layer the names and the balloons are on: the whole interface, under its other parts.
 var _layer: Control
@@ -199,7 +202,9 @@ func _make(at: Vector3) -> Dictionary:
 	f.xray.visible = false
 	# The icon of a gesture over the name.
 	f.gesture_icon_high = NAME_OVER + float(NAME_SIZE + 4) / PixelView.PIXELS_PER_UNIT
-	f.sprite.layers = 1
+	# Not the player's layer (Effects.PLAYER_CASTERS, Player.TORCH_CASTERS take that one for the player's own): a layer
+	# of the others, which their lights' real shadows leave out (Effects.OTHERS_TORCH_CASTERS).
+	f.sprite.layers = PixelView.LAYER_OTHERS
 	# Its light is hidden (the renderer skips it) but while they hold a light near the
 	# player (_light_hands).
 	f.torch.visible = false
@@ -294,6 +299,9 @@ func _place_line(one: Dictionary, x: float, top: float, now: float) -> void:
 
 func _process(delta: float) -> void:
 	if people.is_empty():
+		if _torches_told and game.effects != null:
+			game.effects.other_torches = []
+			_torches_told = false
 		if not _own.is_empty() and _own.line.visible:
 			_place_labels()
 		return
@@ -447,7 +455,10 @@ func _light_hands(delta: float) -> void:
 		lit.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return a.figure.position.distance_squared_to(from) < b.figure.position.distance_squared_to(from))
 		lit = lit.slice(0, OTHER_LIGHTS)
-	for one: Dictionary in people.values():
+	# The lights burning, for their shadows (Effects.other_torches).
+	var burning := []
+	for id in people:
+		var one: Dictionary = people[id]
 		var torch: OmniLight3D = one.figure.torch
 		var on: bool = lit.has(one) and game.sky != null
 		if torch.visible != on:
@@ -459,7 +470,17 @@ func _light_hands(delta: float) -> void:
 				* (SkyView.SWIMMING_TORCH if one.figure.body.swimming else 1.0))
 		PixelView.set_light_range(torch, reach)
 		var dark: float = game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
-		torch.light_energy = SkyView.TORCH_ENERGY * one.flicker * dark
+		var energy: float = SkyView.TORCH_ENERGY * one.flicker * dark
+		# With a real shadow it burns lower in a pass of its own, its twin lighting the rest, as the player's own
+		# (Sky._update_torch).
+		torch.light_energy = energy * (game.effects.shadow_energy if torch.shadow_enabled else 1.0)
+		if torch.shadow_enabled:
+			PixelView.twin_follow(torch, energy)
+		if energy > 0.01:
+			burning.append([torch, one.figure, int(id)])
+	if game.effects != null:
+		game.effects.other_torches = burning
+		_torches_told = not burning.is_empty()
 
 
 # --- What the other modules ask of the people shown (UI-4) -------------------------------

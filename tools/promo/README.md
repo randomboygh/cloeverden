@@ -42,7 +42,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, `track` off the player halfway; the camera is at its start for `run_up` frames (45) before the first, so the shadows and the land have caught up |
 | `ease` N, `stop` N | the glide (or a turn, `spin_step`) slows from frame `ease` to a stop at frame `stop` (the last when left out), and stays (the closing scene, under the end card) |
 | `tall` {keys} | keys that replace the shot's own in a picture taller than wide (the 9:16 render): the view is narrower (1080×1920 at `pixel_scale` 4 is ×7, 56 px a cell, some 19 cells across against 48), so `drift`, the boat's glide and the spring's deer are set for it apart |
-| `shadows_all` | realistic shadows: every light and the plants cast them (the highest shadow quality setting) |
+| `shadows_all` | «high» shadows: the plants cast theirs too (`shadow_quality` 0–4 names any step of «Shadow quality») |
 | `hands` {..., "in_right": true} | the thing in hand held in the right hand (in front of the body as they walk east: the storm's torch) |
 | `strikes` [frames] | a lightning flash and bolt at those frames |
 | `walk` pace, `walk_way` [x, z] | the player walks through the frames at that share of the walking pace (the bag never slows them), east (left to right, as every scene of the teaser) or that way |

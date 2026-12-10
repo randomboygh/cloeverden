@@ -96,8 +96,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   silhouette behind walls — only one's own. The light in another's hand (an item with `light` in their hands
   from the snapshot) burns as a flame in the place of the sprite's flame (`Effects.torch_flame`), and the
   `OTHER_LIGHTS` (3) nearest to the player also shine like one's own torch (`Sky.lamp_gain`,
-  `Effects.torch_off`, two torches farther, for a swimming one shorter), with no shadows and always as new
-  (how much is left to burn the server does not say); `server_test` checks, the shot `team-torches`.
+  `Effects.torch_off`, two torches farther, for a swimming one shorter), with shadows as one's own torch's
+  (drawn from «Shadow quality» low, real on very high of all but the other players, whose figures stand on
+  `PixelView.LAYER_OTHERS`; `Effects.other_torches`) and always as new (how much is left to burn the server does
+  not say); `server_test` checks, the shot `team-torches`.
   Walking on the ground (not swimming, not in a boat) they leave boot prints every `STRIDE` (0.55, as one's
   own in `main.gd`) through `tracks.gd`, and in deep snow tread the client's copy of the world
   (`WorldData.tread`), so their trail eases one's own walking as on the server; a move over `LEAP` (2 units:

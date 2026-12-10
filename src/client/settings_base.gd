@@ -57,6 +57,14 @@ const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
 ## to draw).
 const PIXEL_SIZES := [0.75, 0.875, 1.0, 1.25, 1.5]
 const FPS_LIMITS := [0, 30, 60]
+## The steps of «Качество теней» (`shadow_quality`, see DEFAULTS).
+const SHADOWS_OFF := 0
+const SHADOWS_LOW := 1
+const SHADOWS_MEDIUM := 2
+const SHADOWS_HIGH := 3
+const SHADOWS_VERY_HIGH := 4
+## The sun's shadow map on «очень высокое» at the least (user 2026-12-11): a phone's 1024 doubled.
+const VERY_HIGH_MAP := 2048
 ## The settings that are saved, with their defaults.
 const DEFAULTS := {
 	# The language of the game (Lang.LANGS); "" until the first launch puts the
@@ -77,22 +85,16 @@ const DEFAULTS := {
 	# The highest step of AutoQuality.STEPS the game may go up to (0 the best): a try up
 	# that slowed the game down sets it, picking «Авто» again clears it.
 	"auto_ceiling": 0,
-	"shadows": true,
-	# «Realistic» shadows (the third step of «Качество теней», with `shadows`): the bushes and the trees' crowns cast
-	# from the sun too, and the tall grass and the ears from the lights with a real shadow (fires, torches, lamps;
-	# ChunkStreamer.shadows_all); the other plants never cast. Off, only the trees, the ground, things and figures do. On by default
-	# (user 2026-12-10); saved settings keep what the player chose.
-	"shadows_all": true,
-	# Shadows of fires and the torch: 0 none, 1 drawn on the ground (FireShadows), 2
-	# real ones from the nearest fire or the torch (see Effects.SHADOW_FIRE_REACH), the
-	# slowest thing to draw at night, 3 mixed: the nearest fire's real shadow of the
-	# player alone and the rest drawn (Effects.player_only; 74 FPS on the phone by a
-	# campfire against 83 drawn and 63 real). Real by default (user 2026-12-07).
-	"fire_shadows": 2,
-	# A fire's or the torch's real shadow falls on the things set down and the animals
-	# too, not on the ground alone (PixelView.shadow_on_things): a few shaders more to
-	# build while loading.
-	"shadow_on_things": true,
+	# «Качество теней» (user 2026-12-11), one row for every shadow: SHADOWS_OFF none (the sun's, the moon's and the
+	# fires', drawn or real); SHADOWS_LOW the sun's and the moon's, and those of every fire, torch and lamp drawn on
+	# the ground (FireShadows); SHADOWS_MEDIUM the nearest light's real one too (Effects.SHADOW_FIRE_REACH), the
+	# slowest thing to draw at night, falling on the things set down and the animals too (PixelView.shadow_on_things,
+	# the row «Тень на вещах» before); SHADOWS_HIGH «realistic»: the bushes and the crowns cast their own from the
+	# sun, the tall grass and the ears from the lights with a real shadow (ChunkStreamer.shadows_all), every other
+	# light near the player's real shadow (Effects.real_all); SHADOWS_VERY_HIGH every light near casts a real shadow
+	# of everything (Effects.all_real), the torch beside a fire too, the sun's map at least VERY_HIGH_MAP. High by
+	# default (user 2026-12-10); a phone's auto quality steps down to low first (AutoQuality.STEPS).
+	"shadow_quality": 3,
 	# The weather's particles, the fires' sparks and smoke, the fireflies and the pollen.
 	"effects": true,
 	# The small effects (the user's ask 2026-11-15, «Эффекты» in the settings): on the
@@ -256,7 +258,7 @@ static func _index_limits() -> Dictionary:
 	var volumes := Sound.STEPS + 1
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(),
 		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(),
-		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "fire_shadows": 4, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),
 		"layer_above_from": CaveLayers.FIRSTS.size(), "layer_above_stretch": CaveLayers.STRETCHES.size(),
@@ -268,11 +270,11 @@ static func _index_limits() -> Dictionary:
 ## Graphics quality presets, from the lightest to draw: the graphics settings each sets.
 ## Any other mix of them is «своё» (see quality). The FPS limit is not part of them.
 const QUALITIES := [
-	{"pixel_scale": 4, "shadows": false, "shadows_all": false, "fire_shadows": 0, "shadow_on_things": false, "effects": false, "sun_rays": false,
+	{"pixel_scale": 4, "shadow_quality": SHADOWS_OFF, "effects": false, "sun_rays": false,
 		"fog": false, "water_fx": 0, "nature_fx": false, "body_fx": false, "heat_fx": false, "drops_fx": false},
-	{"pixel_scale": 2, "shadows": true, "shadows_all": false, "fire_shadows": 1, "shadow_on_things": false, "effects": true, "sun_rays": false,
+	{"pixel_scale": 2, "shadow_quality": SHADOWS_LOW, "effects": true, "sun_rays": false,
 		"fog": true, "water_fx": 1, "nature_fx": true, "body_fx": true, "heat_fx": false, "drops_fx": true},
-	{"pixel_scale": 2, "shadows": true, "shadows_all": true, "fire_shadows": 2, "shadow_on_things": true, "effects": true, "sun_rays": true,
+	{"pixel_scale": 2, "shadow_quality": SHADOWS_HIGH, "effects": true, "sun_rays": true,
 		"fog": true, "water_fx": 2, "nature_fx": true, "body_fx": true, "heat_fx": true, "drops_fx": true},
 ]
 ## Playtest clock: stopped, normal, or faster on top of the time speed setting.
@@ -410,6 +412,8 @@ const SHADOW_MAPS := [1024, 2048, 4096]
 ## Playtest switch: the side of the sun's shadow map, an index into SHADOW_MAPS, from
 ## default_shadow_map. Not saved.
 var shadow_map := default_shadow_map()
+## The step of «Качество теней» key «Тени» (G) turns the shadows back on at (toggle_shadows).
+var shadows_back := SHADOWS_HIGH
 ## The playtest switches as they come (TEST_SAVED), and as last saved ({} when never).
 var _test_defaults := {}
 var _test_saved := {}
@@ -434,6 +438,30 @@ func _init(g) -> void:
 ## FPS at 2048, 59-60 at 1024). Sky.SOFT_SIDE keeps its overcast as a desktop's.
 static func default_shadow_map() -> int:
 	return 0 if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") else 1
+
+
+## The side of the sun's shadow map drawn now: the playtest switch's (shadow_map, the device's by default), at
+## least VERY_HIGH_MAP on «очень высокое».
+func sun_map() -> int:
+	return map_side(shadow_map, values.shadow_quality)
+
+
+## The side of the sun's shadow map drawn for playtest switch `map` (an index into SHADOW_MAPS) at step `quality`
+## of «Качество теней».
+static func map_side(map: int, quality: int) -> int:
+	var side: int = SHADOW_MAPS[map]
+	return maxi(side, VERY_HIGH_MAP) if quality >= SHADOWS_VERY_HIGH else side
+
+
+## The step of «Качество теней» the switches before it come to (settings saved before 2026-12-11): «Тени»
+## `shadows`, the fires' shadows `fire` (0 none, 1 drawn, 2 real, 3 mixed) and «реалистичные» `all`. Fires' shadows
+## off under the sun's ones read as drawn, «mixed» as real.
+static func old_shadow_quality(shadows: bool, fire: int, all: bool) -> int:
+	if not shadows:
+		return SHADOWS_OFF
+	if fire < 2:
+		return SHADOWS_LOW
+	return SHADOWS_HIGH if all else SHADOWS_MEDIUM
 
 
 func time_speed() -> float:

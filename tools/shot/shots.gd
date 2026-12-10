@@ -129,8 +129,6 @@ const SHOTS := {
 	# ground alone, its twin the grass and the chest.
 	"fire-shadow-props": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "fire_shadows": 3,
 		"put_fire": [-3.0, 0.0], "put": [["tools:chest", [4.0, 0.0]]]},
-	"fire-shadow-props-ground": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "fire_shadows": 3,
-		"shadow_on_things": false, "put_fire": [-3.0, 0.0], "put": [["tools:chest", [4.0, 0.0]]]},
 	"fire-shadow-props-real": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "fire_shadows": 2,
 		"put_fire": [-3.0, 0.0], "put": [["tools:chest", [4.0, 0.0]]]},
 	"fire-shadows-real": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 2},
@@ -2601,4 +2599,49 @@ static func wood(name: String) -> Dictionary:
 				shot.leaf_fall = n / 100.0
 			"x":
 				shot.exact = true
+	return shot
+
+
+## The steps of «Качество теней» (Settings `shadow_quality`, user 2026-12-11) on one scene, by day and at night
+## («shadows-day-0» … «shadows-night-4»): a tall-grass meadow (the grass cast from a fire from «высокое») with a
+## birch, a pine and an oak, a shrub and a raspberry bush, stone blocks, a chest and a workbench, a fox and a deer, a
+## campfire with a lantern and a torch set down by it, the player holding a torch; the trees south of the player
+## cleared so the view shows it all.
+const SHADOW_SCENE := {"season": 1, "weather": "clear", "at": [680, -860], "find": "meadow", "find_margin": 12,
+	"plant": [["plants:birch", -9, -9], ["plants:pine", 9, -17], ["plants:oak", -5, -21]],
+	"bushes": [["plants:shrub", -6, 1], ["plants:raspberry", 7, -1]], "blocks": [[3, -15, 2], [4, -15, 2], [5, -15, 1]],
+	"clear_trees": [-14, 3, 14, 30], "put_fire": [0, -12],
+	"put": [["tools:lantern", [7, -11], {"near": 3}], ["tools:torch", [-7, -12], {"near": 3}], ["tools:chest", [-4, -5], {"near": 3}],
+		["tools:workbench", [5, -6], {"near": 3}]],
+	"shadow_zoo": [["animals:deer", 0, 0.0, 0, Vector2(2.5, -1.5)], ["animals:fox", 0, 0.0, 0, Vector2(-2.0, -4.0)]],
+	"hands": {"tool": "tools:torch", "facing": "s", "stay": true}, "hud": false, "xray": false}
+
+
+## `others-torches-N`: the lights in the other players' hands at step N of «Качество теней» (user 2026-12-11): the
+## shadows' scene by night without its fire, its lights set down and the player's torch, Боря and Вова with torches
+## among the things (team "torches_near").
+static func others_torches(name: String) -> Dictionary:
+	var step := name.trim_prefix("others-torches-")
+	if step == name or not step.is_valid_int():
+		return {}
+	var shot := SHADOW_SCENE.duplicate(true)
+	for k: String in ["put_fire", "hands"]:
+		shot.erase(k)
+	shot.put = [["tools:chest", [-4, -5], {"near": 3}], ["tools:workbench", [5, -6], {"near": 3}]]
+	shot.team = "torches_near"
+	shot.shadow_quality = clampi(int(step), 0, 4)
+	shot.time = 0.95
+	shot.moon = 0.0
+	return shot
+
+
+static func shadow_levels(name: String) -> Dictionary:
+	var parts := name.split("-")
+	if parts.size() != 3 or parts[0] != "shadows" or not parts[1] in ["day", "night"] or not parts[2].is_valid_int():
+		return {}
+	var shot := SHADOW_SCENE.duplicate(true)
+	shot.shadow_quality = clampi(int(parts[2]), 0, 4)
+	shot.time = 0.47 if parts[1] == "day" else 0.95
+	if parts[1] == "night":
+		shot.moon = 0.0
 	return shot

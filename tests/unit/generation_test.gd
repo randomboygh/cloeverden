@@ -1559,7 +1559,7 @@ func _test_grounds() -> void:
 
 ## The benchmark's world (content/core/bench_world.yaml, BenchLand): each place is still what
 ## its name says after a change of the generator (its cases would time another land), the
-## player stands on dry ground at each, and the campfire stands free on firm ground. A
+## player stands on dry ground at each, and the campfires and the lights stand free on firm ground. A
 ## failure here: look for the places again (tools/map.gd with the plan's seed and settings).
 func _test_bench_world() -> void:
 	var BenchLand: GDScript = load("res://src/shared/world/bench_land.gd")
@@ -1594,8 +1594,8 @@ func _test_bench_world() -> void:
 		var c: Vector3i = t[1]
 		if w.get_cell(c.x, c.y, c.z) != Mat.AIR or w.get_cell(c.x, c.y - 1, c.z) in [Mat.AIR, Mat.WATER]:
 			wrong.append("%s at %s" % [t[0], c])
-	_check(wrong.is_empty() and things.size() == 2 and not gen.decays(),
-		"the benchmark's world has its places (%s), its campfires on firm ground: %s %s" % [BenchLand.place_names(),
+	_check(wrong.is_empty() and things.size() == 4 and not gen.decays(),
+		"the benchmark's world has its places (%s), its campfires and lights on firm ground: %s %s" % [BenchLand.place_names(),
 		wrong, things])
 
 

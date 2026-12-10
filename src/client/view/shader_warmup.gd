@@ -122,7 +122,7 @@ func wanted() -> Array:
 	var shadow: bool = game.sky.sun_shadows()
 	var mixes: Array = [[shadow, true, 0, false], [shadow, false, 0, false]]
 	if game.effects.shadows:
-		var casters: int = (Effects.MIXED_CASTERS if game.effects.player_only else Effects.FIRE_CASTERS) | PixelView.plant_casters
+		var casters: int = Effects.FIRE_CASTERS | PixelView.plant_casters
 		var things: bool = PixelView.shadow_on_things
 		mixes.append([shadow, true, casters, things])
 		mixes.append([shadow, false, casters, things])
@@ -171,7 +171,7 @@ func _build() -> void:
 	# The ground's material is on the props too, where no fire's shadow falls; the low things' on the snowdrifts,
 	# where it does (LAYER_GROUND).
 	# The things' too, on their own layer (PixelView.LAYER_THINGS), where a fire's real
-	# shadow falls with «Тень на вещах».
+	# shadow falls too (PixelView.shadow_on_things).
 	for m: Array in [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.low_mat, 1],
 			[game.low_mat, PixelView.LAYER_GROUND],
 			[game.water_mat, 1], [game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_THINGS],

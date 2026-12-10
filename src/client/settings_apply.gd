@@ -79,14 +79,15 @@ func apply() -> void:
 	# back by Protocol.RULES), when they changed.
 	_send_changed_cheats()
 	var sky = game.sky
+	var shadows: int = values.shadow_quality
 	if sky != null and sky.sun != null:
-		sky.sun.shadow_enabled = values.shadows
+		sky.sun.shadow_enabled = shadows >= SHADOWS_LOW
 	if sky != null:
 		sky.rays_on = values.sun_rays
 		sky.fog_on = values.fog
 	if game.chunks != null:
 		game.chunks.set_haze(values.edge_mist and not first_person)
-		game.chunks.set_shadows_all(values.shadows and values.shadows_all)
+		game.chunks.set_shadows_all(shadows >= SHADOWS_HIGH)
 	if game.view != null and game.view.grade_mat != null:
 		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
 	if game.effects != null:
@@ -102,11 +103,14 @@ func apply() -> void:
 		if fx.nature != null:
 			fx.nature.on = values.nature_fx
 			fx.nature.dust_on = values.body_fx
-		game.effects.shadows = values.shadows and values.fire_shadows >= 2
-		game.effects.player_only = values.fire_shadows == 3
-		game.effects.real_all = values.shadows and values.shadows_all and values.fire_shadows == 2
-	if PixelView.shadow_on_things != values.shadow_on_things:
-		PixelView.shadow_on_things = values.shadow_on_things
+		game.effects.shadows = shadows >= SHADOWS_MEDIUM
+		game.effects.real_all = shadows >= SHADOWS_HIGH
+		game.effects.all_real = shadows >= SHADOWS_VERY_HIGH
+	# A real shadow falls on the things set down and the animals too, wherever there is one (from «среднее»: the row
+	# «Тень на вещах» went into «Качество теней», user 2026-12-11).
+	var things := shadows >= SHADOWS_MEDIUM
+	if PixelView.shadow_on_things != things:
+		PixelView.shadow_on_things = things
 		# The lights casting a real shadow now light what the setting asks.
 		var lights: Array = []
 		if game.effects != null:
@@ -118,7 +122,7 @@ func apply() -> void:
 			if light is OmniLight3D and light.shadow_enabled:
 				PixelView.real_shadow(light, true)
 	if game.fire_shadows != null:
-		game.fire_shadows.enabled = values.shadows and values.fire_shadows >= 1
+		game.fire_shadows.enabled = shadows >= SHADOWS_LOW
 	if game.player != null:
 		game.player.set_moves(player_speed, air_jumps)
 	# The client's copy of the character as the server's (send_cheats): the copy shows the
@@ -140,7 +144,7 @@ func apply() -> void:
 	Sound.set_volume("UI", values.ui_volume)
 	Engine.max_fps = FPS_LIMITS[values.fps_limit]
 	if sky != null:
-		sky.set_shadow_map(SHADOW_MAPS[shadow_map])
+		sky.set_shadow_map(sun_map())
 	game.controls.show_help = values.show_help
 	RenderingServer.global_shader_parameter_set("layer_fade", Vector4(layer_fade()))
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())
@@ -175,6 +179,14 @@ func set_value(key: String, v: Variant) -> void:
 		values.auto_quality = false
 	apply()
 	save()
+
+
+## Key «Тени» (G): the shadows off, or back on at the step of «Качество теней» they were at.
+func toggle_shadows() -> void:
+	var now: int = values.shadow_quality
+	if now > SHADOWS_OFF:
+		shadows_back = now
+	set_value("shadow_quality", SHADOWS_OFF if now > SHADOWS_OFF else shadows_back)
 
 
 ## Sets the graphics settings of quality preset `i` (see QUALITIES), applies and saves;

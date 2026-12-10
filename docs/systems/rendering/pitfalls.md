@@ -29,16 +29,25 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   light it is brighter. Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,
   `shadow_caster_mask`). The shadow of a point light dual-paraboloid does not work in Compatibility; a cube
-  shadow with a pass costs ~+400 draw calls, so a real shadow is given only by the light nearest the view (by
-  default «real», since 2026-12-07; «mixed»: the nearest fire and only from the player and the trees drawn in 3D (`Effects.MIXED_CASTERS`; their trunks and low boughs,
-  ~+250 draw calls by a fire in a wood). Every other light (the other fires, the lamps set down, the torch beside
-  the real one) draws its shadows on the ground on every setting with shadows on, as «drawn» does (`fire_shadows.gd`:
-  the player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker); only
-  the light with the real shadow draws none, as it throws them itself. On «realistic» every other fire and light set
-  down near the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) casts a real shadow of the player alone
-  (`Effects.PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on a meadow, the player
-  alone about none but its light's pass), and draws the rest of its shadows (`FireShadows._real`). With «realistic» shadows (the third step of «Shadow quality»)
-  (`shadows_all`) the tall grass and the ears cast from that light too (the low tufts, flowers, reeds and herbs not, and no grass from the sun or the moon) (`PixelView.LAYER_PLANT_CASTER` joined to its
+  shadow with a pass costs ~+400 draw calls, so every shadow is set by one row, «Shadow quality» (Settings
+  `shadow_quality`, user 2026-12-11): «off» none (neither the sun's and the moon's nor the lights'); «low» the
+  sun's and the moon's, and every fire, lamp and torch draws its shadows on the ground (`fire_shadows.gd`: the
+  player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker);
+  «medium» the light nearest the view casts a real shadow of everything too (`Effects.shadows`, `FIRE_CASTERS`;
+  the old «real», and the hidden «mixed» of the player and the trees alone is gone); «high» (the default, the old
+  «realistic») adds the plants' own shadows (`shadows_all`, below) and every other fire and light set down near
+  the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) casts a real shadow of the player alone
+  (`Effects.real_all`, `PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on a meadow,
+  the player alone about none but its light's pass) and draws the rest of its shadows (`FireShadows._real`);
+  «very high» every one of those casts a real shadow of everything (`Effects.all_real`), the torch beside a fire too
+  (`Sky._update_torch`), and the sun's map is drawn at 2048 at the least (`Settings.VERY_HIGH_MAP`, `map_side`).
+  The lights in the other players' hands (`Effects.other_torches`, from `Others`) draw their shadows as the torch
+  does, the player's too, and on «very high» join the near lights with a real one of all but the other players:
+  their figures stand on `PixelView.LAYER_OTHERS`, left out of `Effects.OTHERS_TORCH_CASTERS`, or the one holding
+  it would throw its own dark shape behind it (as `Player.TORCH_CASTERS` leaves the player out of their torch's).
+  With the shadows off the clouds cast none either (`cloud_light` returns 1 while `sun_shadowed` is 0).
+  Every light without a real shadow draws its shadows on the ground; a light with one draws none, as it throws
+  them itself. From «high» (`ChunkStreamer.shadows_all`) the tall grass and the ears cast from a light with a real shadow too (the low tufts, flowers, reeds and herbs not, and no grass from the sun or the moon) (`PixelView.LAYER_PLANT_CASTER` joined to its
   casters by `PixelView.plant_casters`): grass.gdshader turns each card to the light, lays it at most `OMNI_TALL` high
   and under the light, every other texel in a checker. The drawn shadows
   are counted by the map of cells around each fire (`FireShadows._maps`): blocks and placed things
@@ -47,9 +56,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   through, and the maps are redone when it opens and closes (`Placed.opened`). So the campfires, the torch in
   the hand and the placed fires (lanterns, candles, `Effects.lamps`, those that shine now) are counted: they
   have no real shadow there, and without a map their light went through walls. The maps are made and handed to the
-  shaders (world, grass, sprite: `light_blocked`) whatever the shadows setting, by day too: on «real» only one light
+  shaders (world, grass, sprite: `light_blocked`) whatever the shadows setting, by day too: on «medium» only one light
   has a cube shadow and the torch none while a fire has it, and with the shadows off none has one, so before
-  2026-12-08 the torch, the other fires and the lamps lit through walls there. On «real» the light nearest the
+  2026-12-08 the torch, the other fires and the lamps lit through walls there. From «medium» the light nearest the
   view may be a light set down with a model of its own (`Effects.pick_shadow_fires`; a candle on a table never):
   its flame burns just over the model's top, which threw a dark ring metres round it and drew black in its own
   shadow, so the models of the lights set down stand on `PixelView.LAYER_LAMP`, left out of a lamp's casters
@@ -86,8 +95,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   and for each kind of thing the renderer assembled the shaders under it anew: on a phone ~50 programs of
   150–600 ms stopped the game at dusk (2026-11-08). Now there are a few, only for ground, walls and grass (in
   software GL 21.7 → 5.6 s); the fire's shadow does not fall on foliage and trees. Things on the ground
-  (placed, what lies, boats) and beasts stand on the layer `PixelView.LAYER_THINGS`: with the setting
-  «Shadow on things» (on by default, `PixelView.shadow_on_things`) light with a shadow lights them too, and
+  (placed, what lies, boats) and beasts stand on the layer `PixelView.LAYER_THINGS`: wherever there is a real
+  shadow («Shadow quality» from medium, `PixelView.shadow_on_things`) light with a shadow lights them too, and
   the player's shadow falls on them; their shaders of the shadow pass are assembled by the warm-up at loading
   (`ShaderWarmup`: the faces `world_mat`/`low_mat` and the player's figure on this layer).
 - The first drawing of a material under a new combination of fires compiles shaders: on a phone 100 ms and

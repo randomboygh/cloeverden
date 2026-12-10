@@ -10,26 +10,27 @@ const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 
 ## World units around a fire where snow melts and the ground stays dry.
 const HEAT_RADIUS := 3.0
-## One light at a time casts shadows: the fire nearest to the view within this many
-## world units of it (on "real" a light set down too), else the torch. Each light with shadows draws what is around it
-## into a shadow map whenever something there moves, and lights it again in a pass
-## of its own; on the phone two of them took the frame from 60 to about 30 FPS.
+## On «среднее» and «высокое» one light at a time casts a real shadow of everything: the fire or the light set down
+## nearest to the view within this many world units of it, else the torch. Each light with shadows draws what is
+## around it into a shadow map whenever something there moves, and lights it again in a pass of its own; on the
+## phone two of them took the frame from 60 to about 30 FPS.
 const SHADOW_FIRE_REACH := 10.0
-## On "realistic" (real_all): every light within this many world units of the view casts the player's real
+## On «высокое» (real_all): every light within this many world units of the view casts the player's real
 ## shadow, the nearest MAX_REAL of them (from everything, each cost as much as the first: ~+200 draw calls on a
-## meadow, more in a wood; the player alone costs little but the light's own pass over the ground).
+## meadow, more in a wood; the player alone costs little but the light's own pass over the ground); on «очень
+## высокое» (all_real) they cast it from everything, each as the nearest does.
 const REAL_ALL_REACH := 24.0
 const MAX_REAL := 8
-## What the real shadow of the lights after the nearest falls from on "realistic": the player alone.
+## What the real shadow of the lights after the nearest falls from on «высокое»: the player alone.
 const PLAYER_CASTERS := PixelView.LAYER_PLAYER
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
 ## bushes (see PixelView.LAYER_SUN_CASTER).
 const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
-## What it falls from on "mixed" (player_only): the player and the trees drawn in 3D, whose trunks and low
-## boughs FireShadows' flat wedges drew too thin and whose crowns it drew not at all.
-const MIXED_CASTERS := PixelView.LAYER_PLAYER | PixelView.LAYER_TREE_CASTER
-## What a light set down's real shadow falls from ("real"): not the lights set down (PixelView.LAYER_LAMP).
+## What a light set down's real shadow falls from: not the lights set down (PixelView.LAYER_LAMP).
 const LAMP_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_LAMP
+## What a light in another player's hand throws a real shadow of (on «очень высокое»): all but the other players'
+## figures (PixelView.LAYER_OTHERS), the one holding it among them, as the player's own torch leaves the player out.
+const OTHERS_TORCH_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_OTHERS
 ## A light with shadows is added to the picture in a pass of its own, in screen colours
 ## rather than in light, and comes out brighter over the ambient light and the moon
 ## than the same light drawn with the rest: such a fire or torch burns lower, by the
@@ -79,16 +80,21 @@ var _near_frame := -1
 var _near_view := Vector2.INF
 var _near: Array = []
 var _lamp_d2 := PackedFloat32Array()
-## The fire shadows setting: the nearest fire or the torch casts shadows (see
-## SHADOW_FIRE_REACH).
+## «Качество теней» from «среднее» (Settings `shadow_quality`): the nearest fire, light set down or the torch casts
+## a real shadow (see SHADOW_FIRE_REACH).
 var shadows := true
-## The fire shadows setting is on "mixed": the fire's real shadow falls from the player
-## and the trees alone (MIXED_CASTERS), FireShadows draws the rest, and the torch casts none.
-var player_only := false
-## The shadows are "realistic": every light near casts the player's real shadow (see pick_shadow_fires).
+## From «высокое»: every light near casts the player's real shadow (see pick_shadow_fires).
 var real_all := false
+## «Очень высокое»: every light near casts a real shadow of everything, the torch beside a fire too (Sky._update_torch).
+var all_real := false
 ## True while a fire casts shadows, and the torch then casts none.
 var fire_shadowing := false
+## The lights in the other players' hands that burn now (Others._light_hands): [the light, the figure holding it, the
+## player's id]. Their shadows are drawn as the torch's (FireShadows) and, on «очень высокое» (all_real), real as every
+## light's near (pick_shadow_fires; user 2026-12-11).
+var other_torches: Array = []
+## The lights in the others' hands given a real shadow at the last pick, to take it back once they are not picked.
+var _others_real: Array = []
 ## What a fire or the torch with shadows burns at, as a share (see SHADOW_ENERGY).
 var shadow_energy := SHADOW_ENERGY.x
 ## True while the sky is dark enough for fires to cast shadows (see SHADOW_SKY).
@@ -527,54 +533,67 @@ func walled(p: Vector3, flame: Vector3) -> bool:
 	return not VoxelRaycast.cast(world, from, way / length, length - 0.5, 1 << 20).is_empty()
 
 
-## Lets the fire nearest to the screen-plane point `view`, if within SHADOW_FIRE_REACH,
-## cast shadows; on "real" (not player_only) a light set down that lights the world now
-## (_light_lamps) is in the running too, its shadow falling from all but the lights set
-## down (LAMP_CASTERS). On "realistic" (real_all, user 2026-12-08) every other fire within REAL_ALL_REACH and
-## light set down that lights the world casts the player's real shadow alone (PLAYER_CASTERS), MAX_REAL of
-## them at most, the nearest; FireShadows draws the rest of theirs.
+## Lets the fire or the light set down that lights the world now (_light_lamps) nearest to the screen-plane point
+## `view`, if within SHADOW_FIRE_REACH, cast shadows, a fire's falling from all but the shadow discs (FIRE_CASTERS),
+## a light set down's from all but the lights set down (LAMP_CASTERS). On «высокое» (real_all, user 2026-12-08)
+## every other fire within REAL_ALL_REACH and light set down that lights the world casts the player's real shadow
+## alone (PLAYER_CASTERS), MAX_REAL of them at most, the nearest; FireShadows draws the rest of theirs. On «очень
+## высокое» (all_real, user 2026-12-11) those cast theirs from everything, as the nearest does, and so do the lights in
+## the other players' hands near (other_torches, OTHERS_TORCH_CASTERS); on the other steps theirs are drawn.
 func pick_shadow_fires(view: Vector2) -> void:
 	var real := {}
-	var lamp_lights := {}
+	var others := []
 	if shadows and dark:
+		# [how far from the view, squared; the light; 0 a fire, 1 a light set down, 2 one in another's hand]
 		var near: Array = []
 		var reach := (REAL_ALL_REACH if real_all else SHADOW_FIRE_REACH)
 		for f in fires:
 			var d := PixelView.screen_plane(f.unit).distance_squared_to(view)
 			if d < reach * reach:
-				near.append([d, f, false])
-		if not player_only:
-			for rec: Dictionary in _near_lamps(view):
-				# A candle lit on a table (Props._add_top_lamps) is drawn by the table's model, whose candle would
-				# throw its top's dark ring round it (PixelView.LAYER_LAMP): only a light set down with its own.
-				if rec.placed.is_empty():
-					continue
-				var d := PixelView.screen_plane(rec.at).distance_squared_to(view)
-				if d < reach * reach:
-					near.append([d, rec, true])
+				near.append([d, f.light, 0])
+		for rec: Dictionary in _near_lamps(view):
+			# A candle lit on a table (Props._add_top_lamps) is drawn by the table's model, whose candle would
+			# throw its top's dark ring round it (PixelView.LAYER_LAMP): only a light set down with its own.
+			if rec.placed.is_empty():
+				continue
+			var d := PixelView.screen_plane(rec.at).distance_squared_to(view)
+			if d < reach * reach:
+				near.append([d, rec.light, 1])
+		if all_real:
+			for t: Array in other_torches:
+				if is_instance_valid(t[0]) and is_instance_valid(t[1]):
+					var d := PixelView.screen_plane(t[1].position).distance_squared_to(view)
+					if d < reach * reach:
+						near.append([d, t[0], 2])
 		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		for k in mini(near.size(), MAX_REAL if real_all else 1):
-			real[near[k][1].light] = k == 0
-			if near[k][2]:
-				lamp_lights[near[k][1].light] = true
+			real[near[k][1]] = k == 0 or all_real
+			if near[k][2] == 2:
+				others.append(near[k][1])
 	# Written only on a change: each write marks the light's cube shadow dirty.
 	for f in fires:
-		_set_real(f.light, real.has(f.light), false, not real.get(f.light, true))
+		_set_real(f.light, real.has(f.light), FIRE_CASTERS, not real.get(f.light, true))
 	for rec: Dictionary in lamps:
-		_set_real(rec.light, real.has(rec.light), lamp_lights.has(rec.light), not real.get(rec.light, true))
+		_set_real(rec.light, real.has(rec.light), LAMP_CASTERS, not real.get(rec.light, true))
+	for light in _others_real:
+		if is_instance_valid(light) and not others.has(light):
+			_set_real(light, false, OTHERS_TORCH_CASTERS, false)
+	for light: OmniLight3D in others:
+		_set_real(light, true, OTHERS_TORCH_CASTERS, false)
+	_others_real = others
 	fire_shadowing = not real.is_empty()
 
 
-## Gives `light` a real shadow or takes it away, falling from what the setting asks (see pick_shadow_fires);
-## `player` (the lights after the nearest on "realistic"): from the player alone (PLAYER_CASTERS).
-func _set_real(light: OmniLight3D, on: bool, lamp: bool, player: bool) -> void:
+## Gives `light` a real shadow or takes it away, falling from `casters` and the plants with «высокое»
+## (PixelView.plant_casters; see pick_shadow_fires); `player` (the lights after the nearest on «высокое»): from the
+## player alone (PLAYER_CASTERS).
+func _set_real(light: OmniLight3D, on: bool, casters: int, player: bool) -> void:
 	if light.shadow_enabled != on:
 		if on and perf != null:
 			perf.mark("fire shadow")
 		PixelView.real_shadow(light, on)
 	if on:
-		var mask: int = PLAYER_CASTERS if player else \
-			(MIXED_CASTERS if player_only else (LAMP_CASTERS if lamp else FIRE_CASTERS)) | PixelView.plant_casters
+		var mask: int = PLAYER_CASTERS if player else casters | PixelView.plant_casters
 		if light.shadow_caster_mask != mask:
 			light.shadow_caster_mask = mask
 

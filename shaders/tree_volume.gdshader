@@ -1194,15 +1194,14 @@ vec3 sun_as(vec3 lit, vec3 albedo, vec3 shade) {
 		+ max(1.055 * pow(s * lit, vec3(0.416666667)) - 0.055, vec3(0.0));
 	vec3 inv = 1.0 / max(albedo, vec3(1e-4));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	vec3 add = max(sum - max(1.055 * pow(base, vec3(0.416666667)) - 0.055, vec3(0.0)), vec3(0.0));
-	return pow((add + 0.055) / 1.055, vec3(2.4)) * inv;
-#else
-	if (sun_shadowed < 0.5) {
-		return max(s * (ambient_light + lit) - base, vec3(0.0)) * inv;
+	// In the sun's own pass (see compat_sun), added in sRGB.
+	if (sun_shadowed > 0.5) {
+		vec3 add = max(sum - max(1.055 * pow(base, vec3(0.416666667)) - 0.055, vec3(0.0)), vec3(0.0));
+		return pow((add + 0.055) / 1.055, vec3(2.4)) * inv;
 	}
+#endif
 	sum = min(sum, vec3(1.0));
 	return max(sum * (sum * (sum * 0.305306011 + 0.682171111) + 0.012522878) - base, vec3(0.0)) * inv;
-#endif
 }
 #endif
 
