@@ -243,10 +243,20 @@ var _sent := {}
 
 ## Sets global shader parameter `name` to `value` unless it already has it.
 func _global(name: String, value: Variant) -> void:
-	if _sent.has(name) and typeof(_sent[name]) == typeof(value) and _sent[name] == value:
+	var was = _sent.get(name)
+	if typeof(was) == typeof(value) and was == value:
 		return
 	_sent[name] = value
 	RenderingServer.global_shader_parameter_set(name, value)
+
+
+## Sets shader parameter `name` of `mat` to `value` unless it already has it: each set packs
+## all the material's parameters for the GPU again before its next draw (the water's are many).
+static func give(mat: ShaderMaterial, name: StringName, value: Variant) -> void:
+	var was = mat.get_shader_parameter(name)
+	if typeof(was) == typeof(value) and was == value:
+		return
+	mat.set_shader_parameter(name, value)
 
 
 func _init(g) -> void:
@@ -399,17 +409,23 @@ func _update_light(delta: float) -> void:
 	# Twilight: while neither the sun nor the moon is high enough to light, the sky still glows warm, so dawn and
 	# dusk stay between day and a moonlit night instead of falling darker than both (the user's pick 2026-12-05).
 	twilight = (1.0 - smoothstep(0.0, TWILIGHT_SPAN, absf(h))) * clampf(1.0 - 0.75 * overcast, 0.0, 1.0)
-	env.ambient_light_color = Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6)
-	env.ambient_light_energy = lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
+	# The environment's colours and light are written only when they change: each write goes to
+	# the renderer, and by day and by night they stay as they are.
+	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6)
+	var ambient_energy := lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
+	if env.ambient_light_color != ambient_color:
+		env.ambient_light_color = ambient_color
+	if env.ambient_light_energy != ambient_energy:
+		env.ambient_light_energy = ambient_energy
 	# For the Mobile renderer (Android) to light as Compatibility does (compat_sun in
 	# common.gdshaderinc): the ambient light in linear, and whether the sun has a shadow.
-	var ambient := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+	var ambient := ambient_color.srgb_to_linear() * ambient_energy
 	_global("ambient_light", Vector3(ambient.r, ambient.g, ambient.b))
 	_global("sun_shadowed", 1.0 if sun.shadow_enabled and sun.visible else 0.0)
 	# The decoy draws its empty pass while the sun casts (see _decoy).
 	if _decoy != null and _decoy.shadow_enabled != sun.shadow_enabled:
 		_decoy.shadow_enabled = sun.shadow_enabled
-	env.background_color = Color(0.2, 0.32, 0.38).lerp(Color(0.04, 0.06, 0.12).lerp(Color(0.015, 0.025, 0.08), 1.0 - minf(moonlight, 1.0)), night)
+	var background := Color(0.2, 0.32, 0.38).lerp(Color(0.04, 0.06, 0.12).lerp(Color(0.015, 0.025, 0.08), 1.0 - minf(moonlight, 1.0)), night)
 	sun_light = daylight * (1.0 - 0.35 * overcast)
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
 	_global("snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
@@ -417,7 +433,7 @@ func _update_light(delta: float) -> void:
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
-	var haze := (Color(0.025, 0.02, 0.016) if cut_on else env.background_color).srgb_to_linear()
+	var haze := (Color(0.025, 0.02, 0.016) if cut_on else background).srgb_to_linear()
 	_global("depth_haze", Vector3(haze.r, haze.g, haze.b))
 	# Under any cut the background shows only through rock opened with no face behind
 	# it: inside the rock the layers thin out past the map of solid cells, and for a
@@ -425,10 +441,12 @@ func _update_light(delta: float) -> void:
 	# are still being built. It is black, as the rock's section away from the player,
 	# not the sky's blue, which flickered in stripes on a walk through a cave.
 	if cut_on:
-		env.background_color = Color(0.01, 0.01, 0.01)
-	_first_person_sky(night, cut_on)
+		background = Color(0.01, 0.01, 0.01)
+	background = _first_person_sky(night, cut_on, background)
 	if magenta:
-		env.background_color = Color.MAGENTA
+		background = Color.MAGENTA
+	if env.background_color != background:
+		env.background_color = background
 	if game.player != null:
 		_update_torch(delta)
 	_update_grade(golden, night, minf(moonlight, 1.0))
@@ -443,7 +461,9 @@ func _update_torch(delta: float) -> void:
 	var player = game.player
 	# The darker round the player, the brighter: at night, deeper in a cave (lamp_gain).
 	var dark := lamp_gain(player.position.y + WorldData.CELL, game.chunks.indoor)
-	dark *= 1.0 - game.effects.torch_off(player.position)
+	# (The fires near looked for only when it is dark at all: by day it is nothing.)
+	if dark > 0.0:
+		dark *= 1.0 - game.effects.torch_off(player.position)
 	var held: String = game.character.light_held() if game.character != null else ""
 	player.torch_lit = held != ""
 	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind)
@@ -823,7 +843,7 @@ func _update_weather(delta: float) -> void:
 	_global("wind", wind)
 	update_surf(delta, storm_wind)
 	_global("surf_sea", Vector2(surf_clock, sea_rough))
-	game.water_mat.set_shader_parameter("ice_amount", clock.ice())
+	give(game.water_mat, &"ice_amount", clock.ice())
 	if game.player != null:
 		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor)
 		var wisps = game.effects.wisps
@@ -887,8 +907,8 @@ static func glowing_night(day: int, time_of_day: float) -> bool:
 
 ## In the first-person view (CameraRig.first_person) the background is the sky over the
 ## horizon, and the world fades into it with the distance, hiding the edge of the chunks
-## built (FIRST_PERSON_FOG world units from the eyes).
-func _first_person_sky(night: float, cut_on: bool) -> void:
+## built (FIRST_PERSON_FOG world units from the eyes): `background` as it is in that view.
+func _first_person_sky(night: float, cut_on: bool, background: Color) -> Color:
 	var on: bool = game.view != null and game.view.first_person and not cut_on
 	if env.fog_enabled != on:
 		env.fog_enabled = on
@@ -898,9 +918,11 @@ func _first_person_sky(night: float, cut_on: bool) -> void:
 		env.fog_depth_curve = 1.0
 		env.fog_sky_affect = 0.0
 	if not on:
-		return
-	env.background_color = Color(0.56, 0.72, 0.86).lerp(env.background_color, night)
-	env.fog_light_color = env.background_color
+		return background
+	background = Color(0.56, 0.72, 0.86).lerp(background, night)
+	if env.fog_light_color != background:
+		env.fog_light_color = background
+	return background
 
 
 # --- What the other modules ask of the sun (UI-4) ------------------------------------------
