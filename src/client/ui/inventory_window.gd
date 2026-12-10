@@ -111,8 +111,17 @@ var person: PersonPanel
 var _person_scroll: ScrollContainer
 var _person_drag: DragScroll
 ## The panel at the bottom (the chosen stack or slot of the figure), under the bag and
-## the character.
+## the character; right of them on a wide screen (see fit), as the craft tab's recipe.
 var _bottom: PanelContainer
+## The bag's or the character's page and that panel: one under the other on a tall screen,
+## side by side on a wide one; `_pages` holds the two pages.
+var _body: BoxContainer
+var _pages: VBoxContainer
+## The panel's width inside the window: the bag's on a tall screen, CRAFT_SIDE beside it.
+var _details_width := 0
+## On a wide screen it stands as tall as the page beside it: this room keeps its buttons
+## at its foot.
+var _details_gap: Control
 ## The slot of the figure chosen (a slot of Inventory.WEAR_SLOTS, "hand0", "hand1"), "" for none.
 var _worn := ""
 ## The bag's slots scroll when there are more than the screen has room for.
@@ -233,14 +242,21 @@ func _ready() -> void:
 	var tabs := VBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
 	box.add_child(tabs)
+	_body = BoxContainer.new()
+	_body.vertical = true
+	_body.add_theme_constant_override("separation", 6)
+	tabs.add_child(_body)
+	_pages = VBoxContainer.new()
+	_pages.add_theme_constant_override("separation", 6)
+	_body.add_child(_pages)
 	_build_pages(tabs)
 	head.add_child(craft.station_buttons)
 	head.add_child(land_page.head_buttons)
 	var shut := TabRow.icon_button(UiStyle.icon("close"), "[close]", close)
 	shut.custom_minimum_size = Vector2(30, 30)
 	head.add_child(shut)
-	_build_bag(tabs)
-	_build_details(tabs)
+	_build_bag()
+	_build_details()
 	game.character.state_changed.connect(_refresh_later)
 	show_tab("bag")
 
@@ -283,7 +299,7 @@ func _build_head(box: VBoxContainer) -> HBoxContainer:
 func _build_pages(tabs: VBoxContainer) -> void:
 	_person_scroll = ScrollContainer.new()
 	_person_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(_person_scroll)
+	_pages.add_child(_person_scroll)
 	_person_drag = DragScroll.new()
 	_person_scroll.add_child(_person_drag)
 	person = PersonPanel.new(game)
@@ -306,10 +322,10 @@ func _build_pages(tabs: VBoxContainer) -> void:
 
 
 ## The bag tab: the kinds on the left, the slots of the bag and of the chests in reach.
-func _build_bag(tabs: VBoxContainer) -> void:
+func _build_bag() -> void:
 	_bag_page = VBoxContainer.new()
 	_bag_page.add_theme_constant_override("separation", 6)
-	tabs.add_child(_bag_page)
+	_pages.add_child(_bag_page)
 	var middle := HBoxContainer.new()
 	middle.add_theme_constant_override("separation", GAP)
 	_bag_page.add_child(middle)
@@ -340,11 +356,11 @@ func _build_bag(tabs: VBoxContainer) -> void:
 
 
 ## The panel under every tab: the chosen stack, its facts and what can be done with it.
-func _build_details(tabs: VBoxContainer) -> void:
+func _build_details() -> void:
 	# The panel at the bottom: the chosen stack and what can be done with it.
 	var bottom := PanelContainer.new()
 	bottom.add_theme_stylebox_override("panel", UiStyle.well())
-	tabs.add_child(bottom)
+	_body.add_child(bottom)
 	_bottom = bottom
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 4)
@@ -353,6 +369,10 @@ func _build_details(tabs: VBoxContainer) -> void:
 	_facts = FactChips.new()
 	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(_facts)
+	_details_gap = Control.new()
+	_details_gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_details_gap.visible = false
+	info.add_child(_details_gap)
 	_build_actions(info)
 
 
@@ -638,6 +658,7 @@ func show_tab(tab: String) -> void:
 	_bag_page.visible = tab == "bag"
 	_person_scroll.visible = tab == "person"
 	_bottom.visible = tab == "bag" or tab == "person"
+	_body.visible = _bottom.visible
 	# Sorting is the bag's; the chest's buttons too (a stack chosen in a chest stays
 	# chosen, the character's tab shows it).
 	_sorts.visible = tab == "bag"
@@ -781,19 +802,26 @@ func fit(screen: Vector2) -> void:
 	_person_scroll.custom_minimum_size.x = _width(slot)
 	person.custom_minimum_size.x = _width(slot) - GAP - UiStyle.SCROLL_BAR
 	_bag_page.custom_minimum_size.x = _width(slot)
-	land_page.custom_minimum_size.x = _width(slot)
-	team_page.custom_minimum_size.x = _width(slot)
-	# A wrapping label is measured at its least width: as wide as the panel it is in
-	# (less the buttons by it, see _fit_name).
-	_fit_name()
 	craft.slot = slot
 	# On a wide screen the craft tab's recipe and queue go right of the cells, so the
-	# window is not too tall for it; the window is that much wider on the craft tab.
+	# window is not too tall for it, and the bag's and the character's panel of the chosen
+	# thing right of their pages the same way.
 	var whole := screen.x - 2 * EDGE - 2 * FRAME
 	var side := screen.x > screen.y and whole >= _width(slot) + 6 + CRAFT_SIDE
 	craft.custom_minimum_size.x = _width(slot) + (6 + CRAFT_SIDE if side else 0)
-	# The window is as wide on every tab: the column is held at the craft tab's width.
+	# The window is as wide on every tab: the column is held at the craft tab's width,
+	# and every page fills it.
 	_box.custom_minimum_size.x = craft.custom_minimum_size.x
+	land_page.custom_minimum_size.x = craft.custom_minimum_size.x
+	team_page.custom_minimum_size.x = craft.custom_minimum_size.x
+	_body.vertical = not side
+	_details_width = CRAFT_SIDE if side else _width(slot)
+	_bottom.custom_minimum_size.x = CRAFT_SIDE if side else 0
+	_bottom.size_flags_vertical = Control.SIZE_FILL
+	_details_gap.visible = side
+	# A wrapping label is measured at its least width: as wide as the panel it is in
+	# (less the buttons by it, see _fit_name).
+	_fit_name()
 	craft.set_side(side, CRAFT_SIDE if side else _width(slot))
 	# The rest of the craft tab (tabs, the station's line, the panels at the bottom or
 	# only the head beside them) takes about 250 or 90 UI pixels; _place takes more off
@@ -1103,7 +1131,7 @@ func refresh() -> void:
 	_show_info(inv)
 	# The wide button (with a light's «поставить» joined) narrower on a narrow window
 	# with a chest's buttons too.
-	var room := _width(slot) - 2 * UiStyle.WELL_PAD - 4 - _right.get_combined_minimum_size().x
+	var room := _details_width - 2 * UiStyle.WELL_PAD - 4 - _right.get_combined_minimum_size().x
 	var wide := clampf(room, 56, USE_WIDTH)
 	if _set_down.visible:
 		# «взять» two thirds of it, «поставить» the rest (they overlap by their frames).
@@ -1285,7 +1313,7 @@ func _show_use(what: String) -> void:
 ## The name wraps in what the sorting by it leaves.
 func _fit_name() -> void:
 	var sorts := int(_sorts.get_combined_minimum_size().x) + 6 if _sorts.visible else 0
-	var room := _width(slot) - 2 * UiStyle.WELL_PAD - 24 - 6 - sorts
+	var room := _details_width - 2 * UiStyle.WELL_PAD - 24 - 6 - sorts
 	_info.custom_minimum_size.x = maxi(room, 40)
 
 
