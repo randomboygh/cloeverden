@@ -3,7 +3,8 @@ extends RefCounted
 ## a phone, the screen locked), the Android app gone behind another, the PC window left for
 ## another. Away, nothing of the game is heard (the Master bus muted: the browser plays its
 ## loops itself, without the engine's frames), and a game on this device stops under its
-## pause menu, which waits for the player when they come back. A server game goes on
+## pause menu, which waits for the player when they come back (not over the death screen,
+## which waits itself). A server game goes on
 ## without the player: only its sound goes, the connection stays.
 ##
 ## What tells: the browser's `visibilitychange` (PAGE; the canvas losing focus is no
@@ -87,6 +88,9 @@ func _pause() -> void:
 		return
 	var menu = game.get("menu")
 	if menu != null and menu.is_open:
+		return
+	# The death screen stands in for it: the game already waits there (DeathScreen.holds).
+	if game.death_screen != null and game.death_screen.visible:
 		return
 	Journal.info("app", "the game paused while in the background")
 	game.hud.toggle_menu()

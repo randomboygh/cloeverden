@@ -141,6 +141,10 @@ func toggle_menu() -> void:
 	if _settings != null and _settings.visible:
 		_settings.close()
 		return
+	var death = game.get("death_screen")
+	if not _menu.visible and death != null and death.visible:
+		# No pause over the death screen: it holds the game itself (DeathScreen).
+		return
 	_menu.visible = not _menu.visible
 	_shade.visible = _menu.visible
 	# Over the hotbar and the touch buttons.

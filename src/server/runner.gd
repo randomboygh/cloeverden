@@ -6,7 +6,8 @@ extends Node
 ## made around the players (Session.make_chunks) within the budgets the client gives it
 ## (near_us, far_us), then forgets the far chunks. In single player the game's pause
 ## (its menu open) stops the tick but not the making of the world, which reaches
-## farther then (PAUSE_ZONE); a server's world never pauses (`pausable`). What each
+## farther then (PAUSE_ZONE); `held` stops it the same way while the death screen waits
+## for a lone player's choice. A server's world never pauses (`pausable`). What each
 ## step took is kept for the client's statistics (took_us).
 
 const Session := preload("res://src/shared/game/session.gd")
@@ -21,6 +22,9 @@ const THINGS_EVERY := 0.5
 var session: Session
 ## The game's pause stops the tick (single player); false on a server.
 var pausable := true
+## The tick is stopped as by the pause, the game going on behind (the death screen of a
+## lone player, DeathScreen); the world is still made. No effect on a server.
+var held := false
 ## The players are in the world: the characters, the animals and the wind step. Before
 ## that (the world being made ready) only the clock goes.
 var playing := false
@@ -45,7 +49,7 @@ func _init(s: Session) -> void:
 
 
 func _process(delta: float) -> void:
-	var paused := pausable and is_inside_tree() and get_tree().paused
+	var paused := pausable and (held or (is_inside_tree() and get_tree().paused))
 	took_us.clear()
 	if not paused:
 		# While everyone sleeps the night goes by fast.

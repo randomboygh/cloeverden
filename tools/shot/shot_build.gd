@@ -376,6 +376,13 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		main.host.player.vitals.hurt_by = "hunger"
 		for i in 10:
 			await process_frame
+		if shot.get("away", false):
+			# The app sent to the background and back (Away).
+			main.away.set_away(true)
+			await process_frame
+			main.away.set_away(false)
+			for i in 3:
+				await process_frame
 		if shot.get("revive", false):
 			# Beside the sack: the place is made a respawn point (the server takes no other).
 			var fell: Array = main.host.player.death.at

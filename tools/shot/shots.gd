@@ -1619,6 +1619,11 @@ const SHOTS := {
 	# The death screen: dead of hunger by the spawn with a few things in the bag.
 	"death": {"time": 0.42, "season": 1, "touch": true, "death": true},
 	"death-pc": {"time": 0.42, "season": 1, "death": true},
+	# The main menu from the death screen shows alone; the app sent to the background and back
+	# keeps the death screen with no pause menu over it, and its respawn still works.
+	"death-menu": {"time": 0.42, "season": 1, "touch": true, "death": true, "main_menu": "resume"},
+	"death-away": {"time": 0.42, "season": 1, "touch": true, "death": true, "away": true},
+	"death-away-revive": {"time": 0.42, "season": 1, "touch": true, "death": true, "away": true, "revive": true},
 	# A full bag lost: its things scroll on the death screen.
 	"death-full": {"time": 0.42, "season": 1, "touch": true, "death": true, "wear": "tools:canvas_backpack", "lose": [["resources:branch", 20],
 		["resources:fiber", 9], ["plants:apple", 5], ["resources:flint", 3], ["materials:planks", 8],
