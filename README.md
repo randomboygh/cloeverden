@@ -2,8 +2,16 @@
 
 ![A log cabin at the edge of an autumn forest, a campfire before it](docs/media/key-art.png)
 
-A meditative survival sandbox: an endless procedural world of levels in 3D pixel art seen at 3/4.
-Plays in the browser (phones too), with multiplayer through your own server. Godot 4.5.1, pure GDScript.
+<p align="center">
+  <b>A meditative survival sandbox in a world without an edge.</b><br>
+  Live off the land, build a home and follow the seasons, alone or with friends.
+</p>
+
+<p align="center">
+  <a href="https://randomboygh.github.io/survivium/"><img src="https://img.shields.io/badge/▶_Play_in_the_browser-2ea44f?style=for-the-badge" alt="Play in the browser"></a>
+  <a href="https://github.com/randomboygh/survivium/releases/latest/download/survivium-android.apk"><img src="https://img.shields.io/badge/Android-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK"></a>
+  <a href="https://github.com/randomboygh/survivium/releases/latest"><img src="https://img.shields.io/badge/Windows_·_Linux-download-0078d4?style=for-the-badge" alt="Windows and Linux"></a>
+</p>
 
 <p align="center">
   <img src="docs/media/surf.gif" width="49%" alt="The surf on a sandy beach">
@@ -14,27 +22,20 @@ Plays in the browser (phones too), with multiplayer through your own server. God
 
 A Russian copy of this file: [README_RU.md](README_RU.md).
 
-## Play
+## Features
 
-- **Browser:** https://randomboygh.github.io/survivium/ — built from `main` after every merge (the browser
-  may show an old build for about ten minutes). The version and the list of changes are under «What's new»
-  in the main menu.
-- **Android, PC (Windows, Linux):** the [latest release](https://github.com/randomboygh/survivium/releases/latest): every merge into `main` is a
-  release `v<stage>.<PR>` with its changes and the files `survivium-android.apk` (open it on the phone and
-  allow installing from that source), `survivium-windows.zip`, `survivium-linux.tar.gz`. The newest APK by a
-  link that does not change: https://github.com/randomboygh/survivium/releases/latest/download/survivium-android.apk. All versions: [Releases](https://github.com/randomboygh/survivium/releases).
-- **Multiplayer:** «Multiplayer» → «Join» (a link with `?server=address` opens this screen with the address
-  filled in).
-
-## What is in the game
-
-A world without an edge: continents, mountains, caves, rivers, swamps, deserts and two dozen more biomes;
-about 60 species of trees, shrubs and plants that follow the seasons; about 35 kinds of beasts, birds and fish, hunting
-and fishing. Day and night, seasons, weather, light from a campfire, a torch, a candle and a lantern. Dig,
-chop, mow, gather, craft at stations; build walls, floors and rooms by blocks or by blueprint, place doors,
-windows, stairs, furniture and a fireplace. Hunger, thirst, sleep, warmth and health, clothes and worn bags,
-ten skills that grow with use. Teams, land plots and PvP on a server. Saves per world. Mods and bundles are
-data in YAML (`content/<mod>/`, each mod has its own README).
+- 🌍 **A world without an edge.** Continents, mountains, caves, rivers, swamps, deserts and two dozen more
+  biomes; every new world is different.
+- 🍂 **Living nature.** About 60 kinds of trees and plants that bloom, turn and shed with the seasons; day
+  and night, fog, rain and snow, and nights that are truly dark beyond your fire.
+- 🦌 **Wildlife.** About 35 kinds of beasts, birds and fish, each with its own habits; hunt, set traps, fish.
+- 🔥 **Gentle survival.** Hunger, thirst, sleep, warmth and health, without a rush; clothes keep you warm and
+  bags carry your things.
+- 🪓 **Crafting and skills.** Chop, dig, gather and make things at workstations; ten skills grow as you use them.
+- 🏡 **Building.** Walls, floors and whole rooms, doors, windows, stairs, furniture and a fireplace.
+- 🤝 **Play together.** Host a server in one click and invite friends over the internet; teams, land of
+  your own, and PvP if you want it.
+- 🧩 **Make it yours.** Mods and an in-game content editor: change the game's things and share your own.
 
 <p align="center">
   <img src="docs/media/fog-forest.png" width="32%" alt="An autumn forest in fog">
@@ -42,44 +43,112 @@ data in YAML (`content/<mod>/`, each mod has its own README).
   <img src="docs/media/manor-inside.png" width="32%" alt="Inside a furnished house at night">
 </p>
 
-Controls: WASD or arrows — walk, Space — jump, LMB/RMB — action of the left/right hand, F — action button,
-1–8 — hotbar slot, V — next tool, C — brush, I/Tab — bag, Q/E — slice the levels (R — reset), `[`/`]` —
-rotate the camera, `-`/`=` — tilt, Enter — chat on a server, H — hints, F3 — stats, Esc — menu; the map is
-a tap on the minimap. On a phone: a joystick on the left, action and jump buttons on the right, a tap on the
-world acts with the active hand.
+## Play
 
-## Your own server
+- **Browser:** [randomboygh.github.io/survivium](https://randomboygh.github.io/survivium/), on a computer or a
+  phone, nothing to install.
+- **Android:** [the latest APK](https://github.com/randomboygh/survivium/releases/latest/download/survivium-android.apk);
+  open it on the phone and allow installing from that source.
+- **Windows, Linux:** `survivium-windows.zip` or `survivium-linux.tar.gz` from the
+  [latest release](https://github.com/randomboygh/survivium/releases/latest).
 
-On a computer: «Multiplayer» → «Create a server», or from a terminal
-`Survivium.console.exe --headless -- --server` (Linux: `./Survivium.x86_64 --headless -- --server`).
-Friends on the same network join by the address in the server window (`ws://192.168.…:7777`).
+The game updates often. What changed is under «What's new» in the main menu and in
+[Releases](https://github.com/randomboygh/survivium/releases).
 
-For friends over the internet without setting up a router: put
-[cloudflared](https://github.com/cloudflare/cloudflared/releases) next to the game (rename it to
-`cloudflared.exe` or `cloudflared`), turn on «Access from the internet» (`--tunnel` in a terminal) and send
-a friend the link from «Copy the link». The address is new at every start; the computer must not sleep. A
-password or `whitelist on` lets in only people you know. The «Real weather outside» checkbox
-(`--real-weather` in a terminal) makes the world's weather real: the weather right now where the server's
-computer is.
+<details>
+<summary><b>Controls</b></summary>
 
-Without a computer: on GitHub «Actions» → «Playtest server» → «Run workflow» (minutes, world seed, bots; by
-default the test world and 3 bots that play beside you on their own), or in the game «Testing» → «Start the test server», then «Join the test server». In a couple of minutes the link for a phone appears in the step
-«Link for the phone: open this step»; the world is not saved.
+| Key | Action |
+|---|---|
+| WASD or arrows | walk |
+| Space | jump |
+| LMB / RMB | use the left / right hand |
+| F | action |
+| 1–8, V, C | hotbar slot, next tool, brush |
+| I or Tab | bag |
+| Q / E, R | look inside: slice the levels, reset |
+| `[` `]`, `-` `=` | turn and tilt the camera |
+| Enter, H, F3, Esc | chat on a server, hints, stats, menu |
 
-## Development
+The map is a tap on the minimap. On a phone: a joystick on the left, action and jump buttons on the right,
+and a tap on the world acts with the active hand.
 
-- Every change is a PR into `main`. When CI is green the PR merges itself, with no manual «merge»; changes
-  of structure and architecture are agreed first.
-- Every PR description has at least one line for the player, in Russian, `Что нового [вид]: …`, and the same one in English,
-  `What's new [kind]: …`, where the kind is `новое`, `улучшено`, `исправлено`, `оптимизировано` or `ядро`. CI shows them in «Testing».
-- The client's version is `<stage>.<PR number>`; CI (`.github/workflows/build.yml`) runs the tests, builds
-  the web, PC and Android versions, checks the web build in Chrome and publishes from `main` to GitHub Pages and to a GitHub
+</details>
+
+## Play together
+
+In the game: «Multiplayer» → «Create a server». Friends on the same network join by the address shown in the
+server window (`ws://192.168.…:7777`) through «Multiplayer» → «Join». A link with `?server=address` opens
+that screen with the address filled in.
+
+<details>
+<summary><b>Friends over the internet, password, a server without a screen</b></summary>
+
+- **Over the internet without setting up a router:** put
+  [cloudflared](https://github.com/cloudflare/cloudflared/releases) next to the game (rename it to
+  `cloudflared.exe` or `cloudflared`), turn on «Access from the internet» and send a friend the link from
+  «Copy the link». The address is new at every start; the computer must not sleep.
+- **Only people you know:** set a password or turn on `whitelist on`.
+- **Real weather:** «Real weather outside» makes the world's weather the weather right now where the
+  server's computer is.
+- **From a terminal:** `Survivium.console.exe --headless -- --server` (Linux:
+  `./Survivium.x86_64 --headless -- --server`); add `--tunnel` for the internet, `--real-weather` for the
+  weather.
+
+</details>
+
+## Where the game is going
+
+Survivium is in active development, with a new version almost every day. Next in line:
+
+- **A deeper world:** rare places, richer seasons and weather.
+- **Trodden paths** where people walk often, overgrown again once left.
+- **Lightning and forest fires** in dry summer storms; the burnt land slowly grows back.
+- **New food and things:** stew in a pot, salted and smoked meat, an oil lamp, snowshoes, a compass, a bell
+  to call your team, a fish trap, compost for the garden.
+- **Further ahead:** companions who live and work beside you.
+
+What has already arrived is in [Releases](https://github.com/randomboygh/survivium/releases).
+
+## For developers
+
+Godot 4.5.1 (GL Compatibility), pure GDScript, no plugins. The server is authoritative and is the same
+program as the game: single player runs it in the same process.
+
+**Start:** clone the repository, open `project.godot` in Godot 4.5.1 and press F5. A server from a terminal:
+`godot --headless --path . -- --server` (`--seed -1` is the test world). All the checks at once:
+`tests/run_all.sh` ([testing guide](docs/testing/TESTING_GUIDE.md)).
+
+**Read next:**
+
+- [CLAUDE.md](CLAUDE.md): rules, checks and pitfalls, the short version.
+- [docs/INDEX.md](docs/INDEX.md): the way into the documentation of the code; [PROJECT_MAP.md](docs/PROJECT_MAP.md)
+  (folders), [SYSTEMS.md](docs/SYSTEMS.md) (each system and its tests), [ARCHITECTURE.md](docs/ARCHITECTURE.md),
+  [ROADMAP.md](docs/ROADMAP.md) (where the plans live).
+- Mods: the game's content is YAML data in `content/<mod>/`, each mod with its own README;
+  [content system](docs/systems/content.md), [translation](docs/TRANSLATION.md).
+
+<details>
+<summary><b>How a change gets into the game</b></summary>
+
+- Every change is a PR into `main`; it merges when CI is green. Changes of structure and architecture are
+  agreed first.
+- Every PR description has at least one line for the player, in Russian, `Что нового [вид]: …`, and the same
+  one in English, `What's new [kind]: …`, where the kind is `новое`, `улучшено`, `исправлено`,
+  `оптимизировано` or `ядро`. CI shows them in «Testing».
+- The version is `<stage>.<PR number>`. CI (`.github/workflows/build.yml`) runs the tests, builds the web, PC
+  and Android versions, checks the web build in Chrome and publishes from `main` to GitHub Pages and to a
   release `v<stage>.<PR>` with the changes since the last one (`tools/release_notes.py`).
-- All the checks at once: `tests/run_all.sh`. Rules, checks and pitfalls: [CLAUDE.md](CLAUDE.md); the code's
-  documentation: [docs/INDEX.md](docs/INDEX.md). The plan and game design live in the `plan/` folder of the
-  Claude project.
+- **A test server without a computer:** «Actions» → «Playtest server» → «Run workflow» (minutes, world seed,
+  bots; by default the test world and 3 bots), or in the game «Testing» → «Start the test server», then
+  «Join the test server». In a couple of minutes the link for a phone appears in the step «Link for the
+  phone: open this step»; the world is not saved.
+- The plan and game design live in the `plan/` folder of the Claude project.
+
+</details>
 
 ## Licence
 
-Code under GPL-3.0, pictures, sounds and content data under CC BY-NC-SA 4.0 (the author may sell the game), the font under OFL.
-Details, mods and contributions: [LICENSING.md](LICENSING.md); third-party components: [THIRD_PARTY.md](THIRD_PARTY.md).
+Code under GPL-3.0, pictures, sounds and content data under CC BY-NC-SA 4.0 (the author may sell the game),
+the font under OFL. Details, mods and contributions: [LICENSING.md](LICENSING.md); third-party components:
+[THIRD_PARTY.md](THIRD_PARTY.md).
