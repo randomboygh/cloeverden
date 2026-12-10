@@ -56,8 +56,9 @@ const LAYER_THINGS := 64
 ## model drew black, so a lamp's shadow leaves them out (Effects.LAMP_CASTERS) and its twin lights them; a fire's
 ## shadow falls from them as from the other things.
 const LAYER_LAMP := 256
-## The grass, flowers and herbs' shadow twins (ChunkStreamer._caster_twin, «realistic» shadows): they cast from the
-## sun and the moon, and from a fire, a torch or a lamp with a real shadow only while plant_casters holds this layer.
+## The grass, flowers and herbs' shadow twins (ChunkStreamer._caster_twin, «realistic» shadows): not from the sun and
+## the moon (Sky.SUN_CASTERS), only from a fire, a torch or a lamp with a real shadow while plant_casters holds this
+## layer, and only the tall grass (grass.gdshader folds the rest; user 2026-12-10).
 const LAYER_PLANT_CASTER := 512
 ## LAYER_PLANT_CASTER while «realistic» shadows are on (Settings `shadows_all`), else 0: joined to the shadow
 ## casters of every fire, torch and lamp with a real shadow (Effects.pick_shadow_fires, Sky._update_torch).
