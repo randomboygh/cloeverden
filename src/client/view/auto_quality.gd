@@ -23,7 +23,7 @@ const Settings := preload("res://src/client/settings.gd")
 ## and the effects last. The pixel never gets smaller than the normal one by itself.
 const STEPS := [
 	{},
-	{"fire_shadows": 1},
+	{"fire_shadows": 1, "shadows_all": false},
 	{"sun_rays": false, "water_fx": 1},
 	{"shadow_on_things": false, "heat_fx": false},
 	{"fog": false},
