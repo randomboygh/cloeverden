@@ -837,9 +837,19 @@ void light() {
 		: normalize((VIEW_MATRIX * vec4(unshear_dir((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), 0.0)).xyz);
 	vec3 lit = toon_light(NORMAL, to_light, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
 		light_stretch(INV_VIEW_MATRIX, LIGHT));
-	// Nor what a block stands between it and the light.
-	if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos),
-			normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), world_pos, world_normal)) {
+	// The light among light_spots, for its real shadow and the blocks in its way.
+	int spot = -1;
+	if (!LIGHT_IS_DIRECTIONAL && (lit != vec3(0.0) || ATTENUATION <= 0.0)) {
+		spot = light_spot(shear(world_pos), normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz));
+	}
+	// In a real shadow (Godot's attenuation is 0 within a light's range only there) a darker shade of the light
+	// (toon_shade), by where the light stands in the world.
+	if (spot >= 0 && ATTENUATION <= 0.0) {
+		vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
+		lit = toon_shade(NORMAL, to_light, LIGHT_COLOR, distance(world_pos, s.xyz) / s.w, light_texel(light_xz));
+	}
+	// Nor what a block stands between it and the light (light_hidden).
+	if (spot >= 0 && lit != vec3(0.0) && light_blocked(spot, world_pos + world_normal * 0.025)) {
 		lit = vec3(0.0);
 	}
 	// A snowdrift's side turned from a torch or a fire in shade, the side toward it

@@ -1,6 +1,6 @@
 // Drawn shadows of fires and the torch (FireShadows), multiplied into what is drawn
 // under them and taking back about as much as the light's ring there gives, leaving the
-// night's own light, so they are as dark as the night around them: a wedge on the
+// night's own light and a darker shade of the light, as a real shadow does (toon_shade): a wedge on the
 // ground from the foot of a caster away from the light, widening with the distance like
 // a real one and thinning out by a dither towards its far end. (The blocks hide the
 // light themselves, see light_hidden.)
@@ -89,7 +89,8 @@ void fragment() {
 		}
 	}
 	all = max(all, own);
-	float left = (night + all - own) / (night + all);
+	// A real shadow keeps a darker shade of the light (toon_shade): so does a drawn one.
+	float left = (night + all - own + light_ring(d, texel, SHADE_SHARE) * strength) / (night + all);
 	// What the warm light leaves is the cool light of the night.
 	ALBEDO = vec3(left, mix(left, 1.0, 0.06), mix(left, 1.0, 0.2));
 	COMPAT_MUL

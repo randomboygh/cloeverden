@@ -1012,6 +1012,25 @@ vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, fl
 	return light_color * lit / PI;
 }
 
+// What of a torch's, a fire's or a lamp's light falls into its real shadow, in the shadow's dithered steps: the
+// shadow is a darker shade of what it lies on, never black (user 2026-12-10: «тени ... более легкую, в тон того, на что
+// она ложится»). Only the plants, the trees, the figures and the things cast so (light_blocked keeps the blocks' dark).
+const float SHADE_SHARE = 0.35;
+
+// The light of a torch or a fire at a share `share` of its range in the world, on a face of `normal` (as toon_light's)
+// in its real shadow: SHADE_SHARE of what toon_light gives there in its light.
+vec3 toon_shade(vec3 normal, vec3 light, vec3 light_color, float share, vec2 texel) {
+	float ndl = clamp(dot(normal, light), 0.0, 1.0);
+	if (ndl <= 0.0) {
+		return vec3(0.0);
+	}
+	float d = share * max(LIGHT_GRAZE / ndl, 1.0);
+	if (d >= 1.0) {
+		return vec3(0.0);
+	}
+	return light_color * light_ring(d, texel, mix(0.7, 1.0, smoothstep(0.08, 0.3, ndl)) * SHADE_SHARE) / PI;
+}
+
 // Torches and fires light nothing a block stands in the way of (FireShadows._maps):
 // what stands around each of the lights nearest to the player, LIGHT_MAP by LIGHT_MAP
 // columns over LIGHT_LEVELS levels from a base level a few under the light's ground.

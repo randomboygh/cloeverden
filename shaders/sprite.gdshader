@@ -280,6 +280,11 @@ void light() {
 	float att = LIGHT_IS_DIRECTIONAL && sun_shadow_free > 0.5 ? 1.0 : ATTENUATION;
 	vec3 lit = toon_light(LIGHT_IS_DIRECTIONAL ? NORMAL : LIGHT, LIGHT, LIGHT_COLOR, att, SPECULAR_AMOUNT,
 		LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz), stretch);
+	// In a real shadow, a darker shade of the light (toon_shade), as the ground's.
+	if (spot >= 0 && ATTENUATION <= 0.0) {
+		vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
+		lit = toon_shade(LIGHT, LIGHT, LIGHT_COLOR, distance(world_pos, s.xyz) / s.w, light_texel(light_xz));
+	}
 	// None through a wall: a figure behind one stays in the dark, as the ground at its feet
 	// does (light_blocked), whatever the shadows setting.
 	if (spot >= 0 && lit != vec3(0.0) && light_blocked(spot, world_pos)) {

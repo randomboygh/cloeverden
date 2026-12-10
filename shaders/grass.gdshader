@@ -512,6 +512,11 @@ void light() {
 	}
 	vec3 lit = toon_light(normal, LIGHT, LIGHT_COLOR, ATTENUATION, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_texel(light_xz),
 		stretch);
+	// In a real shadow, a darker shade of the light (toon_shade), as the ground's.
+	if (spot >= 0 && ATTENUATION <= 0.0) {
+		vec4 s = texelFetch(light_spots, ivec2(spot, 0), 0);
+		lit = toon_shade(normal, LIGHT, LIGHT_COLOR, distance(root, s.xyz) / s.w, light_texel(light_xz));
+	}
 	// None where a block stands between the plant's foot and the light, like the
 	// ground it grows on.
 	if (spot >= 0 && lit != vec3(0.0) && light_blocked(spot, root + vec3(0.0, 0.1, 0.0))) {
