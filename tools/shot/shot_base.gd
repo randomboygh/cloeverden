@@ -109,7 +109,8 @@ func _fake_servers() -> void:
 ## A team for the shots of teams: the player (number 1) leads «Лесные» with Боря,
 ## who stands by them with Вова, not in it; `what` is "invite" (Гена's invitation),
 ## "person" (Вова's card, tapped), "chat" (Боря says a line, the player answers), "map" (Гена in the team
-## too, far away, both on the map), "torches" (both hold a torch), "looks" (six others in looks
+## too, far away, both on the map), "torches" (both hold a torch), "torches_near" (both with a torch among the things
+## of the shadows' scene, Shots.others_torches: Боря east of the player, Вова by the birch), "looks" (six others in looks
 ## of their own, the player in one too) or "" (the figures alone).
 func _fake_team(main: Node, what: String) -> void:
 	main.link.welcome["id"] = 1
@@ -140,6 +141,12 @@ func _fake_team(main: Node, what: String) -> void:
 		var mine := {"build": "stocky", "skin": 5, "hair": "bald", "hair_colour": 1, "eyes": 1, "face": "long_beard", "on_face": "dark_glasses"}
 		main.host.player.looks = mine
 		main.character.looks = mine
+		main.others.take_people(people)
+		return
+	if what == "torches_near":
+		for p: Array in [[2, "Боря", Vector3(2.0, 0.0, 0.5), true], [3, "Вова", Vector3(-3.0, 0.0, -5.5), false]]:
+			people.append([p[0], p[1], at + p[2], Vector2i(0, 1), ["tools:torch", ""], 0, false, false, true, "", 0.0, 0,
+				Vector3.INF, {}, p[3]])
 		main.others.take_people(people)
 		return
 	for p: Array in [[2, "Боря", Vector3(2.0, 0.0, 5.5), true], [3, "Вова", Vector3(-2.5, 0.0, 6.0), false]]:

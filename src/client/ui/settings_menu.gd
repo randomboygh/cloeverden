@@ -898,15 +898,10 @@ func _graphics_rows() -> Array:
 			func() -> int: return s.values.fps_limit,
 			func(i: int) -> void: s.set_value("fps_limit", i)],
 		_section("sun", "[light_and_shadows]"),
-		["[shadows]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.shadows),
-			func(i: int) -> void: s.set_value("shadows", i == 1)],
-		["[shadow_quality]", ["[drawn]", "[real]", "[realistic]"],
-			func() -> int: return _fire_shadows_step(s),
-			func(i: int) -> void: _set_fire_shadows(s, i)],
-		["[shadow_on_things]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.shadow_on_things),
-			func(i: int) -> void: s.set_value("shadow_on_things", i == 1)],
+		# Every shadow in one row, the things' too (user 2026-12-11, Settings `shadow_quality`).
+		["[shadow_quality]", ["[off]", "[low]", "[medium_quality]", "[high]", "[very_high]"],
+			func() -> int: return s.values.shadow_quality,
+			func(i: int) -> void: s.set_value("shadow_quality", i)],
 		["[sun_rays]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.sun_rays),
 			func(i: int) -> void: s.set_value("sun_rays", i == 1)],
@@ -950,21 +945,6 @@ func _graphics_rows() -> Array:
 			func() -> int: return s.values.retro_pixel,
 			func(i: int) -> void: s.set_value("retro_pixel", i)],
 	]
-
-
-## Row «Качество теней» (user 2026-12-07): 0 drawn on the ground (FireShadows); 1 the nearest light's real one;
-## 2 «realistic», that and every plant's own shadow, from the sun too (Settings `shadows_all`).
-func _set_fire_shadows(s, i: int) -> void:
-	s.values.shadows_all = i == 2
-	s.set_value("fire_shadows", 1 if i == 0 else 2)
-
-
-## The step of row «Качество теней» the settings are at (_set_fire_shadows): none (0, the presets' «низкое») reads as
-## drawn, «mixed» (3) of an older build as real.
-func _fire_shadows_step(s) -> int:
-	if s.values.shadows_all:
-		return 2
-	return 1 if s.values.fire_shadows >= 2 else 0
 
 
 ## Whether the game is of this device (not on a server): on a server its clock and
@@ -1458,7 +1438,10 @@ func _bench_rows() -> Array:
 	if bench.running:
 		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
 	else:
-		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.start(), "confirm": true,
+		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(false), "confirm": true,
+			"works": bench.can_start()})
+		# The steps of «Качество теней» alone, in a couple of minutes (the user's ask 2026-12-11).
+		rows.append({"action": "[run_shadow_benchmark]", "do": func() -> void: bench.run(true), "confirm": true,
 			"works": bench.can_start()})
 	return rows
 

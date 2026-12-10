@@ -109,6 +109,10 @@ func _run() -> void:
 			shot = Shots.pieces(shot_name)
 		if shot.is_empty():
 			shot = Shots.bushes(shot_name)
+		if shot.is_empty():
+			shot = Shots.shadow_levels(shot_name)
+		if shot.is_empty():
+			shot = Shots.others_torches(shot_name)
 		# `tall`: keys that replace the shot's own in a picture taller than wide (a 9:16 render).
 		if shot.has("tall") and root.size.y > root.size.x:
 			shot = shot.merged(shot.tall, true)
@@ -325,7 +329,7 @@ func _clear_after(shot: Dictionary) -> void:
 		places.out_fire.lit = true
 		main.session.placed.lit_changed.emit(places.out_fire)
 		places.out_fire = {}
-	if shot.get("fire_blocks", false) or shot.get("fire_room", false) or shot.get("copper_moss", false):
+	if shot.get("fire_blocks", false) or shot.get("fire_room", false) or shot.get("copper_moss", false) or shot.has("blocks"):
 		places.unwall_cells(main.world)
 	if shot.get("wall", false) or shot.get("trench", false):
 		places.unwall(main.world, Vector3i((main.player.position / CELL).floor()))

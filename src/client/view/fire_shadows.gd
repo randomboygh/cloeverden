@@ -1,21 +1,21 @@
 extends MultiMeshInstance3D
-## Drawn shadows from every fire on the screen and the torch, as dark as the fire's ring
+## Drawn shadows from every fire on the screen, the lights set down, the torch and the lights in
+## the other players' hands (Effects.other_torches), as dark as the fire's ring
 ## they lie in (fire_shadow.gdshader multiplies them into the ground):
 ## - a flat wedge on the ground behind the player, each animal, each campfire and each
-##   tree trunk in a light, pointing away from it, for every light but the one with a real
-##   shadow, which throws them itself (on "real" and "realistic" the nearest fire, lamp or the
-##   torch: Effects.FIRE_CASTERS; on the old "mixed" the player's and the trunks' alone:
-##   Effects.MIXED_CASTERS);
+##   tree trunk in a light, pointing away from it, for every light but those with a real
+##   shadow, which throw them themselves (from «среднее» of «Качество теней» the nearest fire,
+##   lamp or the torch: Effects.FIRE_CASTERS; on «очень высокое» every light near);
 ## - the shadows of the blocks and of the things placed (chests, stations): each light
 ##   keeps a map of the cells around it (see _maps), and the shaders of the world, the
 ##   plants and the figures look along the way from each point they draw to the light for
 ##   a block in it (light_hidden in common.gdshaderinc): no light gets there. The maps are
-##   made whatever the shadows setting ("real", "drawn" or none), so no fire, lamp or torch
+##   made whatever the step of «Качество теней», «выкл» too, so no fire, lamp or torch
 ##   ever shines through a wall.
 ## The animals and the player standing in them are drawn darker too (`shade` in
 ## sprite.gdshader).
-## A few draws a frame where a real shadow (Effects, the "real" fire shadows setting)
-## draws everything around the fire six times more.
+## A few draws a frame where a real shadow (Effects, from «среднее») draws everything
+## around the fire six times more.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
@@ -60,6 +60,8 @@ const MAX_SPREAD := 5.0
 const SHADE_EVERY := 4
 ## The torch's id among the lights, a unit no fire stands on (fires go by their unit).
 const TORCH_ID := Vector3i(0, -1048576, 0)
+## The light in another player's hand: their id as x (Effects.other_torches).
+const OTHER_TORCH_ID := Vector3i(0, -1048576, 1)
 ## Added to a light set down's cell for its id among the lights: apart from the fires' units.
 const LAMP_ID := Vector3i(0, 2097152, 0)
 ## The light of a dark night and of the full moon as a share of a fire's brightest ring
@@ -84,8 +86,8 @@ const BELOW := 6
 const MAP_ROWS_TALL := MAP * (2 + LEVELS)
 
 var game
-## The shadows are on: drawn for every light without a real shadow of its own, whatever the
-## fire shadows setting ("drawn": all of them; "real", "realistic": all but the nearest one).
+## The shadows are on (from «низкое» of «Качество теней»): drawn for every light without a real shadow of its own
+## (on «низкое» all of them; from «среднее» all but the nearest one; on «очень высокое» those past the near ones).
 var enabled := true
 ## Base of each trunk by its column (see WorldData.trees), found once: Vector2(height
 ## or -INF where none was found, the level looked from).
@@ -300,7 +302,7 @@ func _fire_trunks(lights: Array) -> int:
 	var n := 0
 	_wedges = []
 	for l: Dictionary in lights:
-		# A fire with a real shadow (the "mixed" setting) throws the trees' itself (Effects.MIXED_CASTERS).
+		# A fire with a real shadow throws the trees' itself (Effects.FIRE_CASTERS).
 		if not l.torch and not l.real:
 			n = _cast_trunks(l, n)
 	_trunks_for = key
@@ -384,8 +386,9 @@ func _show_spots(lights: Array) -> void:
 
 
 ## The lights that throw shadows, the nearest to the player first: {"id": the fire's
-## unit, a light set down's cell + LAMP_ID or TORCH_ID, "at": ground under the light,
-## "height", "range", "strength" 0..1, "torch": bool, "real": it throws a real shadow (see _real),
+## unit, a light set down's cell + LAMP_ID, TORCH_ID or OTHER_TORCH_ID + another's id, "at": ground under the light,
+## "height", "range", "strength" 0..1, "torch": a light in a hand (it moves: its trunks' shadows are cast each frame),
+## "held": the player's own (it throws no shadow of them), "real": it throws a real shadow (see _real),
 ## "player_real": the player's at least,
 ## "glow": the colour of its glow in the fog (see _glow), "index": its place among the
 ## lights the shader knows (MAX_LIGHTS for none)}.
@@ -400,7 +403,8 @@ func _lights() -> Array:
 			# A fire with a real shadow burns dimmer by shadow_energy, its twin lighting the rest.
 			var full: float = effects.FIRE_ENERGY * (effects.shadow_energy if light.shadow_enabled else 1.0)
 			out.append({"id": f.unit, "at": f.at, "height": FIRE_HEIGHT, "range": r,
-				"strength": light.shadow_opacity, "torch": false, "real": _real(light), "player_real": light.shadow_enabled,
+				"strength": light.shadow_opacity, "torch": false, "held": false, "real": _real(light),
+				"player_real": light.shadow_enabled,
 				"glow": _glow(light, full, f.at)})
 	# The lights set down (lanterns, candles) that light the world now (Effects.LAMP_LIGHTS):
 	# walls and shut doors keep their light out as they keep the fires'.
@@ -413,7 +417,8 @@ func _lights() -> Array:
 		if p.distance_to(rec.at) < r + VIEW_REACH:
 			var ground := Vector3(rec.at.x, e.cell.y * CELL, rec.at.z)
 			out.append({"id": e.cell + LAMP_ID, "at": ground, "height": rec.at.y - ground.y, "range": r,
-				"strength": lamp.shadow_opacity, "torch": false, "real": _real(lamp), "player_real": lamp.shadow_enabled,
+				"strength": lamp.shadow_opacity, "torch": false, "held": false, "real": _real(lamp),
+				"player_real": lamp.shadow_enabled,
 				"glow": _glow(lamp, effects.LAMP_ENERGY, rec.at)})
 	var torch: OmniLight3D = game.player.torch
 	if torch.light_energy > 0.01 and game.player.torch_lit:
@@ -423,7 +428,23 @@ func _lights() -> Array:
 		out.append({"id": TORCH_ID, "at": _player_feet() + side,
 			"height": game.player.torch_height + p.y - _ground_y,
 			"range": torch.omni_range / PixelView.light_reach, "strength": clampf(torch.light_energy / 1.3, 0.0, 1.0),
-			"torch": true, "real": torch.shadow_enabled, "player_real": false, "glow": _glow(torch, 1.3, p)})
+			"torch": true, "held": true, "real": torch.shadow_enabled, "player_real": false, "glow": _glow(torch, 1.3, p)})
+	# The lights in the other players' hands (Others): as the torch's, but the player's shadow too (user 2026-12-11).
+	for t: Array in effects.other_torches:
+		if not is_instance_valid(t[0]) or not is_instance_valid(t[1]):
+			continue
+		var light: OmniLight3D = t[0]
+		var figure = t[1]
+		if not light.visible or light.light_energy <= 0.01:
+			continue
+		var r := light.omni_range / PixelView.light_reach
+		if p.distance_to(figure.position) < r + VIEW_REACH:
+			var side: Vector3 = figure.torch_offset()
+			side.y = 0.0
+			out.append({"id": OTHER_TORCH_ID + Vector3i(int(t[2]), 0, 0), "at": figure.position + side,
+				"height": figure.torch_height, "range": r, "strength": clampf(light.light_energy / 1.3, 0.0, 1.0),
+				"torch": true, "held": false, "real": _real(light), "player_real": light.shadow_enabled,
+				"glow": _glow(light, 1.3, figure.position)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return p.distance_squared_to(a.at) < p.distance_squared_to(b.at))
 	for i in out.size():
 		out[i].index = mini(i, MAX_LIGHTS)
@@ -449,12 +470,10 @@ func _glow(light: OmniLight3D, full: float, at: Vector3) -> Color:
 ## and the animals', and the trunks' from the torch; returns the next free instance.
 func _cast_all(l: Dictionary, n: int) -> int:
 	if l.real:
-		# A light with a real shadow ("real", "realistic": the nearest fire, lamp or the torch)
-		# throws everything's itself (Effects.FIRE_CASTERS); on "mixed" (Effects.player_only)
-		# a fire throws the player's and the trees' alone.
-		if not game.effects.player_only:
-			return n
-	elif not l.torch and not l.player_real:
+		# A light with a real shadow (the nearest fire, lamp or the torch; on «очень высокое» every
+		# light near) throws everything's itself (Effects.FIRE_CASTERS).
+		return n
+	if not l.held and not l.player_real:
 		n = _cast(l, _player_feet(), game.player.HEIGHT * CELL, PLAYER_WIDTH, n, game.player)
 	var at: Vector3 = l.at
 	var r2: float = l.range * l.range
@@ -863,7 +882,7 @@ func _shades(lights: Array, night: float) -> Dictionary:
 				continue
 			all += own
 			# The player's own torch throws no shadow on them.
-			if l.torch and w[0] == game.player:
+			if l.held and w[0] == game.player:
 				continue
 			if _in_shadow(l, p, w[0]):
 				lit.append(own)

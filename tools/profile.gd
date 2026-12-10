@@ -29,14 +29,15 @@ const SCENES := {
 	"walk": {"time": 0.45, "season": 1, "keys": [KEY_D]},
 	"forest-walk": {"time": 0.42, "season": 1, "forest": true, "keys": [KEY_D]},
 	"night-moon": {"time": 0.95, "season": 1, "moon": 1.0},
-	"fire-off": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 0},
-	"fire-drawn": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 1},
-	"fire-mixed": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 3},
-	"fire-real": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 2},
-	"fire-realistic": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 2, "all": true},
-	"torch-forest-drawn": {"time": 0.95, "season": 1, "moon": 0.0, "forest": true, "fire_shadows": 1},
-	"torch-forest-real": {"time": 0.95, "season": 1, "moon": 0.0, "forest": true, "fire_shadows": 2},
-	"no-sun-shadows": {"time": 0.45, "season": 1, "shadows": false},
+	# The steps of «Качество теней» (Settings `shadow_quality`) by a campfire on a dark night.
+	"fire-off": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "shadow_quality": 0},
+	"fire-low": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "shadow_quality": 1},
+	"fire-medium": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "shadow_quality": 2},
+	"fire-high": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "shadow_quality": 3},
+	"fire-very-high": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "shadow_quality": 4},
+	"torch-forest-low": {"time": 0.95, "season": 1, "moon": 0.0, "forest": true, "shadow_quality": 1},
+	"torch-forest-medium": {"time": 0.95, "season": 1, "moon": 0.0, "forest": true, "shadow_quality": 2},
+	"no-sun-shadows": {"time": 0.45, "season": 1, "shadow_quality": 0},
 	"rain": {"time": 0.5, "season": 1, "weather": "downpour"},
 	"fire-rain": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "weather": "downpour", "rain": true},
 	"winter": {"time": 0.45, "season": 3, "rain": true},
@@ -202,10 +203,8 @@ func _profile() -> void:
 		main.session.clock.raining = s.get("rain", false)
 		main.session.clock.set_weather(_weather_index(s.get("weather", "clear")))
 		main.sky.moon_override = s.get("moon", -1.0)
-		main.settings.values.fire_shadows = s.get("fire_shadows", main.settings.DEFAULTS.fire_shadows)
-		# «Realistic» shadows (every plant casts its own) only where the scene asks.
-		main.settings.values.shadows_all = s.get("all", false)
-		main.settings.set_value("shadows", s.get("shadows", true))
+		# «Качество теней» «среднее» but where the scene asks for another step.
+		main.settings.set_value("shadow_quality", s.get("shadow_quality", main.settings.SHADOWS_MEDIUM))
 		main.chunks.manual_level = -1
 		main.settings.values.camera_turn = s.get("turn", 0)
 		main.settings.values.camera_tilt = s.get("tilt", 0)

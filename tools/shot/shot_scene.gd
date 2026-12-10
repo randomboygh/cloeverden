@@ -29,13 +29,13 @@ func _set_sky(shot: Dictionary) -> void:
 		main.sky.sun_steps = shot.get("sun_steps", main.sky.SUN_STEPS)
 	RenderingServer.directional_soft_shadow_filter_set_quality(shot.get("shadow_filter",
 		ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")))
-	main.settings.values.fire_shadows = shot.get("fire_shadows", main.settings.DEFAULTS.fire_shadows)
-	main.settings.values.shadow_on_things = shot.get("shadow_on_things", main.settings.DEFAULTS.shadow_on_things)
 	main.settings.values.sun_rays = shot.get("rays", true)
 	main.settings.values.fog = shot.get("fog", true)
 	main.session.clock.morning_fog_pin = shot.get("morning_fog", 0)
-	main.settings.values.shadows_all = shot.get("shadows_all", false)
-	main.settings.set_value("shadows", shot.get("shadows", true))
+	# «Качество теней»: the shot's own step (`shadow_quality`), else as the keys before it ask (`shadows`,
+	# `fire_shadows`, `shadows_all`; «среднее» when none does, as the shots were drawn before the five steps).
+	main.settings.set_value("shadow_quality", shot.get("shadow_quality", main.settings.old_shadow_quality(
+		shot.get("shadows", true), shot.get("fire_shadows", 2), shot.get("shadows_all", false))))
 	# Fires burn steadily in shots, so shots with and without shadows compare.
 	main.effects.flicker_clock = -INF
 	main.settings.set_value("show_help", false)
@@ -283,6 +283,14 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		for t: Array in shot.plant:
 			var x: int = (at.x + int(t[1])) | 1
 			var z: int = (at.z + int(t[2])) | 1
+			if main.world.trees.has(Vector2i(x, z)):
+				# Planted by a shot before in this run: grown again from the ground, not on top
+				# of its trunk (surface_y counts a trunk as ground).
+				var kept: Array[Vector2i] = []
+				for c: Vector2i in main.world.trees.keys():
+					if c != Vector2i(x, z) and c.distance_squared_to(Vector2i(x, z)) <= 24 * 24:
+						kept.append(c)
+				_remove_tree(Vector2i(x, z), kept)
 			var h: int = main.world.surface_y(x, z)
 			var kind: int = Trees.index(t[0])
 			for c: Vector3i in main.world.bushes.keys():
@@ -292,6 +300,26 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			for dz in range(-8, 9, 8):
 				for dx in range(-8, 9, 8):
 					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
+	if shot.has("bushes"):
+		# Bushes grown on the ground found: [species, cells east, cells south] of the player.
+		var at := Vector3i((main.player.position / CELL).floor())
+		for b: Array in shot.bushes:
+			var x: int = at.x + int(b[1])
+			var z: int = at.z + int(b[2])
+			Growth.place_bush(main.world, x, main.world.surface_y(x, z), z, Bushes.index(b[0]))
+			main.chunks.on_cell_changed(Vector3i(x, main.world.surface_y(x, z), z))
+	if shot.has("blocks"):
+		# Stone columns on the ground: [cells east, cells south, cells high] of the player (taken away after).
+		var at := Vector3i((main.player.position / CELL).floor())
+		for b: Array in shot.blocks:
+			var x: int = at.x + int(b[0])
+			var z: int = at.z + int(b[1])
+			var y0: int = main.world.surface_y(x, z)
+			for y in range(y0, y0 + int(b[2])):
+				places.wall_cells.append([Vector3i(x, y, z), main.world.get_cell(x, y, z), main.world.is_natural(x, y, z)])
+				main.world.set_cell(x, y, z, Mat.STONE)
+				main.world.set_natural(x, y, z, false)
+				main.actions.cell_changed.emit(Vector3i(x, y, z))
 	if shot.has("step"):
 		# A step from the place found, in world units, onto the ground there (into a
 		# puddle, onto the surf's sand).
@@ -470,11 +498,19 @@ func _settle(shot: Dictionary) -> void:
 				main.session.placed._renew(e, e.turn, "")
 	# Things set down round the player: [item, offset in cells].
 	for put: Array in shot.get("put", []):
+		var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
 		var spot: Vector3i = main.session.placed.spot_near(main.player.position + Vector3(put[1][0], 0.0, put[1][1]) * main.CELL)
+		# {near}: the nearest free spot within that many cells when the one named is taken (a tree's leaves, a slope).
+		for r in range(1, int(more.get("near", 0)) + 1):
+			for k in 8 * r:
+				if spot.y >= 0:
+					break
+				var a := TAU * k / (8 * r)
+				spot = main.session.placed.spot_near(main.player.position + Vector3(put[1][0] + roundi(cos(a) * r), 0.0,
+					put[1][1] + roundi(sin(a) * r)) * main.CELL)
 		if spot.y >= 0:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
 			# {fuel}: a fire set down with that many seconds to burn (a furnace lit).
-			var more: Dictionary = put[2] if put.size() > 2 and put[2] is Dictionary else {}
 			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
 				"fuel": float(more.get("fuel", -1.0))})
 			added_fires.append(e)

@@ -244,7 +244,7 @@ func unhandled_input(event: InputEvent) -> void:
 					var s = game.settings
 					s.set_time_boost(1.0 if s.time_boost > 1.0 else s.FAST_FORWARD)
 			"shadows":
-				game.settings.set_value("shadows", not game.settings.value("shadows"))
+				game.settings.toggle_shadows()
 			"help":
 				game.settings.set_value("show_help", not show_help)
 	elif event is InputEventMouseMotion:

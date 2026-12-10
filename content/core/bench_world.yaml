@@ -22,8 +22,10 @@ places:
   sea: [632, 0]
   fire: [888, 112]
   field: [768, 294]
-# The campfires: the place, the thing, the cells east and south of the place it stands at. Each burns as long as
-# it can hold fuel.
+# The campfires and the lights set down by one (the user's ask 2026-12-11: the shadows of several lights at night):
+# the place, the thing, the cells east and south of the place it stands at. Each burns as long as it can hold fuel.
 fires:
   - [fire, core:campfire, 0, -3]
+  - [fire, tools:lantern, 6, -1]
+  - [fire, tools:torch, -6, -2]
   - [field, core:campfire, 0, -3]

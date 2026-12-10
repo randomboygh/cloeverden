@@ -5,7 +5,7 @@ extends "res://src/shared/world/world_gen.gd"
 ## sea, a campfire by a birch grove, another in a field of ears) within a few hundred cells
 ## of one another, so every run on every device draws the same land. The benchmark goes into
 ## it from wherever it is started and back (src/client/ui/benchmark.gd); it is made anew each
-## time and never saved (SaveGame.bench_next). The plan sets down only its campfires, burning.
+## time and never saved (SaveGame.bench_next). The plan sets down only its campfires, burning, and the lights by one.
 
 const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -61,8 +61,8 @@ func ground_at(x: int, z: int) -> int:
 	return lay_out(x, z, 1, 1).heights[0]
 
 
-## What the plan sets down (Placed.put_plan, a new world only): its campfires (`fires`: [place,
-## item, cells east, cells south]), each full of fuel, so they burn while the run lasts.
+## What the plan sets down (Placed.put_plan, a new world only): its campfires and lights (`fires`: [place,
+## item, cells east, cells south]), each fire full of fuel, so they burn while the run lasts.
 func plan_things() -> Array:
 	var out := []
 	var fires: Variant = plan().get("fires")

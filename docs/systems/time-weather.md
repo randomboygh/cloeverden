@@ -83,7 +83,7 @@ device's time, the season by the calendar and real weather.
   the drawn world for the view as it is (`PixelView.light_dir`), so after the camera turns the view each frame
   main.gd aims it again (`Sky.follow_view`): aimed by last frame's view, the light lagged behind the walls' shear
   in a turn and the shadows on the sides of a cliff's steps went out turning one way. Cloud shadows
-  (`cloud_light` in `shaders/common.gdshaderinc`) fall along the light: `cloud_slant`, set by `_aim_sun`, moves the
+  (`cloud_light` in `shaders/common.gdshaderinc`; none with «Shadow quality» off) fall along the light: `cloud_slant`, set by `_aim_sun`, moves the
   point looked up by its height (at most `CLOUD_SLANT`), so a shadow's edge goes down a wall at a slant. The more
   clouds close the sky (`overcast()` in `common.gdshaderinc`, as Sky's `overcast`), the lighter the sun's shadows
   (`SHADOW_DEEP` → `SHADOW_DEEP_OVERCAST`) and the softer their edge: `sun_reach` dithers the shadow map's soft rim

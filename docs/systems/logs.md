@@ -119,9 +119,11 @@ their shadows, bushes, trees, tree shadows, animals, effects, the player; the se
 `RenderToggles.still`, left off while timed) and the interface, the camera turned 90°, 180° and 270°, the quality
 presets and every pixel size (last, the largest pixel first: a smaller one shows more of the world, built for it and
 kept), then the meadow and the lake's shore by day (set against the forest's) and at the three other times (set
-against that day), the lake's water effects, the sea by day, and the campfire by day and at night with each other step
-of «Shadow quality» and the fires' shadows off (group «Fire», set against the night there), and a campfire in a
-field of ears by day (set against the forest's), in the evening and at night (set against that day). The base is timed again before each group and after the forest's cases, and a case is
+against that day), the lake's water effects, the sea by day, the campfire (a lantern and a torch set down by it)
+by day and at night, and a campfire in a field of ears by day (set against the forest's), in the evening and at night
+(set against that day). Each other step of «Shadow quality» is timed in the forest by day, by the campfire at night
+and in the ears at night (group «Shadows», set against the player's own step there); «Run the shadows benchmark»
+(`Benchmark.run(true)`, a couple of minutes) times those alone. The base is timed again before each group and after the forest's cases, and a case is
 set against the last one before it: what changes as the run goes on (the device heating up, the world still
 growing round a place just reached) is not taken for a case's. The places are the plan's (`BenchLand.place`), each a
 dry column the player stands on, reached as the «Markers» tab does (`Character.travel_to_column`).

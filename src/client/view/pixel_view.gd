@@ -48,8 +48,8 @@ const LIT_BY_FIRES := 0xFFFFF & ~(LAYER_UNLIT | LAYER_SUN_CASTER)
 const LAYER_GROUND := 32
 const LIT_BY_SHADOW := LAYER_GROUND
 ## The things set on the ground (chests, workbenches, lamps, what lies there) and the
-## animals: lit by a real shadow too while the setting «Тень на вещах» is on
-## (shadow_on_things), so the player's shadow falls on them; that builds their shaders
+## animals: lit by a real shadow too (shadow_on_things: wherever there is one, from «среднее» of «Качество
+## теней»), so the player's shadow falls on them; that builds their shaders
 ## of the shadow's pass as well, a few more, behind the loading screen (ShaderWarmup).
 const LAYER_THINGS := 64
 ## The lights set down (lanterns, candles, torches: Props._add_lamp), whose flame burns just over their top: from
@@ -57,20 +57,24 @@ const LAYER_THINGS := 64
 ## model drew black, so a lamp's shadow leaves them out (Effects.LAMP_CASTERS) and its twin lights them; a fire's
 ## shadow falls from them as from the other things.
 const LAYER_LAMP := 256
-## The grass, flowers and herbs' shadow twins (ChunkStreamer._caster_twin, «realistic» shadows): not from the sun and
+## The grass, flowers and herbs' shadow twins (ChunkStreamer._caster_twin, «высокое» shadows): not from the sun and
 ## the moon (Sky.SUN_CASTERS), only from a fire, a torch or a lamp with a real shadow while plant_casters holds this
 ## layer, and only the tall grass and the ears (grass.gdshader folds the rest; user 2026-12-10).
 const LAYER_PLANT_CASTER := 512
-## LAYER_PLANT_CASTER while «realistic» shadows are on (Settings `shadows_all`), else 0: joined to the shadow
+## LAYER_PLANT_CASTER from «высокое» of «Качество теней» (Settings `shadow_quality`), else 0: joined to the shadow
 ## casters of every fire, torch and lamp with a real shadow (Effects.pick_shadow_fires, Sky._update_torch).
 static var plant_casters := 0
+## The other players' figures (Others), apart from the rest of the world's first layer: a light in one's hand throws
+## its real shadow (on «очень высокое», Effects.OTHERS_TORCH_CASTERS) of all but them, as the player's own torch leaves
+## the player out (Player.TORCH_CASTERS); else the figure holding it would throw its own dark shape behind it.
+const LAYER_OTHERS := 1024
 ## How many torches, fires and other point lights Android's renderer (Vulkan Mobile) lights
 ## a mesh with at most: the first it finds of those that reach the mesh, in no order, the
 ## rest left out. Lights of no energy count too, so they are hidden, and the glows give way
 ## to the fires (Effects.warm_lights): a player standing by a campfire in a wood of glowing
 ## mushrooms was lit by eight of them and not by the fire (2026-12-07).
 const MOBILE_LIGHTS := 8
-## Whether a fire's or a torch's real shadow lights LAYER_THINGS (Settings: «Тень на вещах»).
+## Whether a fire's or a torch's real shadow lights LAYER_THINGS (Settings `shadow_quality` from «среднее»).
 static var shadow_on_things := true
 ## Direction of view rays in the unsheared world in the default view: down and north
 ## at 45 degrees.

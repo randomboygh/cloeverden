@@ -827,7 +827,7 @@ func _on_born(a) -> void:
 	var sprite := MeshInstance3D.new()
 	sprite.mesh = looks[a.kind].mesh
 	_show(a, sprite, 0)
-	# The player's real shadow from a fire falls on it with «Тень на вещах» (PixelView.LAYER_THINGS).
+	# The player's real shadow from a fire falls on it (PixelView.LAYER_THINGS, shadow_on_things).
 	sprite.layers = PixelView.LAYER_THINGS
 	sprite.position = PixelView.snap(a.pos + Vector3(0.0, a.lift, 0.0))
 	add_child(sprite)

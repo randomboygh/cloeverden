@@ -589,6 +589,18 @@ func _test_auto_quality() -> void:
 	for st in AutoQuality.STEPS:
 		for k in st:
 			_check(high.has(k), "a step changes graphics settings alone: %s" % k)
+	# «Качество теней» of five steps (user 2026-12-11): the defaults and the high preset at «высокое», the medium
+	# preset at «низкое», the low one off; the switches saved before it come to its steps; «очень высокое» draws the
+	# sun's map at 2048 at the least.
+	_check(SettingsScript.DEFAULTS.shadow_quality == SettingsScript.SHADOWS_HIGH and high.shadow_quality == SettingsScript.SHADOWS_HIGH
+		and SettingsScript.QUALITIES[1].shadow_quality == SettingsScript.SHADOWS_LOW
+		and SettingsScript.QUALITIES[0].shadow_quality == SettingsScript.SHADOWS_OFF, "the shadows of the defaults and presets")
+	var old := [SettingsScript.old_shadow_quality(false, 2, true), SettingsScript.old_shadow_quality(true, 0, false),
+		SettingsScript.old_shadow_quality(true, 1, false), SettingsScript.old_shadow_quality(true, 2, false),
+		SettingsScript.old_shadow_quality(true, 3, false), SettingsScript.old_shadow_quality(true, 2, true)]
+	_check(old == [0, 1, 1, 2, 2, 3], "the shadow switches saved before come to their step: %s" % [old])
+	_check(SettingsScript.map_side(0, SettingsScript.SHADOWS_HIGH) == 1024 and SettingsScript.map_side(0, SettingsScript.SHADOWS_VERY_HIGH) == 2048
+		and SettingsScript.map_side(2, SettingsScript.SHADOWS_VERY_HIGH) == 4096, "very high shadows draw the sun's map at 2048 at least")
 	var s := FakeSettings.new()
 	s.values = SettingsScript.DEFAULTS.duplicate()
 	s.values.merge(high, true)

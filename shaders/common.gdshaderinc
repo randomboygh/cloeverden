@@ -35,27 +35,28 @@
 #define COMPAT_MUL COMPAT_ALBEDO ALBEDO *= 2.0;
 #endif
 // The sun's (or the moon's) light with a shadow: Compatibility draws it in a pass of its
-// own and adds it to the picture in sRGB, brighter than the sum in linear light. On Mobile
-// a light() passes the sun's light through compat_sun, which gives what ends as bright
-// over the ambient light (Sky sets both globals: the ambient light in linear, and 1 while
-// the sun casts a shadow). Other light added in the base pass (torches) is left out.
+// own and adds it to the picture in sRGB, brighter than the sum in linear light; the look
+// is made for that. A light() passes the sun's light through compat_sun, which gives what
+// ends as bright over the ambient light where it is added in the base pass, in linear
+// light: always on Mobile, and in Compatibility while the sun casts no shadow («Качество
+// теней» «выкл», which drew the day a quarter darker before). Sky sets both globals: the
+// ambient light in linear, and 1 while the sun casts a shadow. Other light added in the
+// base pass (torches) is left out.
 global uniform vec3 ambient_light;
 global uniform float sun_shadowed;
 
 vec3 compat_sun(vec3 lit, vec3 albedo) {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	return lit;
-#else
-	if (sun_shadowed < 0.5) {
+	if (sun_shadowed > 0.5) {
 		return lit;
 	}
+#endif
 	vec3 a = albedo * ambient_light;
 	vec3 s = albedo * lit;
 	vec3 sum = min(max(1.055 * pow(a, vec3(0.416666667)) - 0.055, vec3(0.0))
 		+ max(1.055 * pow(s, vec3(0.416666667)) - 0.055, vec3(0.0)), vec3(1.0));
 	vec3 t = sum * (sum * (sum * 0.305306011 + 0.682171111) + 0.012522878);
 	return mix(lit, max(t - a, vec3(0.0)) / max(albedo, vec3(1e-4)), step(vec3(1e-4), albedo));
-#endif
 }
 
 // The cut of the levels the player picked by hand to look at those below (the level
@@ -348,8 +349,12 @@ const float CLOUD_RIM = 0.035;
 // Sampled per world texel, so cloud edges are pixel steps like everything else; the
 // shadow is solid and thins out only over a narrow rim by an ordered dither in the
 // clouds' own texels, which slant down a wall too, so its edge reads soft there as well
-// (the picture's texels cost a shear more for every fragment drawn).
+// (the picture's texels cost a shear more for every fragment drawn). None while the sun casts
+// no shadow («Качество теней» «выкл», sun_shadowed 0), the texture not read either.
 float cloud_light(vec3 p) {
+	if (sun_shadowed < 0.5) {
+		return 1.0;
+	}
 	vec2 t = floor((p.xz - cloud_slant * (p.y - sea_top)) * TEXELS);
 	float n = texture(cloud_noise, (t / TEXELS + cloud_offset) / 96.0).r;
 	float edge = 1.0 - cloud_cover;
