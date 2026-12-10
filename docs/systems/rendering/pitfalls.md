@@ -38,7 +38,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   down near the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) casts a real shadow of the player alone
   (`Effects.PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on a meadow, the player
   alone about none but its light's pass), and draws the rest of its shadows (`FireShadows._real`). With «realistic» shadows (the third step of «Shadow quality»)
-  (`shadows_all`) the tall grass casts from that light too (the low tufts, flowers and herbs not, and no grass from the sun or the moon) (`PixelView.LAYER_PLANT_CASTER` joined to its
+  (`shadows_all`) the tall grass and the ears cast from that light too (the low tufts, flowers, reeds and herbs not, and no grass from the sun or the moon) (`PixelView.LAYER_PLANT_CASTER` joined to its
   casters by `PixelView.plant_casters`): grass.gdshader turns each card to the light, lays it at most `OMNI_TALL` high
   and under the light, every other texel in a checker. The drawn shadows
   are counted by the map of cells around each fire (`FireShadows._maps`): blocks and placed things

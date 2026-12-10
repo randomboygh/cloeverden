@@ -78,9 +78,9 @@ const DEFAULTS := {
 	# that slowed the game down sets it, picking «Авто» again clears it.
 	"auto_ceiling": 0,
 	"shadows": true,
-	# «Realistic» shadows (the third step of «Качество теней», with `shadows`): every plant casts its own too, the
-	# grass, flowers, herbs, bushes and leaf clumps from the sun, the grass also from the lights with a real shadow
-	# (ChunkStreamer.shadows_all); off, only the trees, the ground, things and figures do. On by default
+	# «Realistic» shadows (the third step of «Качество теней», with `shadows`): the bushes and the trees' crowns cast
+	# from the sun too, and the tall grass and the ears from the lights with a real shadow (fires, torches, lamps;
+	# ChunkStreamer.shadows_all); the other plants never cast. Off, only the trees, the ground, things and figures do. On by default
 	# (user 2026-12-10); saved settings keep what the player chose.
 	"shadows_all": true,
 	# Shadows of fires and the torch: 0 none, 1 drawn on the ground (FireShadows), 2
