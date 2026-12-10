@@ -148,6 +148,13 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   changes must send its starting value when made. `ChunkStreamer._init` turns `layer_view` off; left on from
   the last world (the player under a roof there), the new one drew the crowns in front of the player cut away
   and the trunks as the dark rock section (the empty solid map counts as solid, 2026-11-21).
+- Compatibility's depth prepass draws every opaque thing in view once more before the picture, depth only,
+  and the render info (draw calls, primitives, the benchmark's and the F3 panel's counts) does not count it.
+  Godot leaves it out only for the GPUs named in `rendering/driver/depth_prepass/disable_for_vendors`, matched
+  against `GL_RENDERER`, which is «WebKit WebGL» in a browser: a phone's browser drew it, its draw calls dear
+  through WebGL, for a picture of 174×312 that has no fragments worth sparing. The project turns it off
+  (`rendering/driver/depth_prepass/enable`, 2026-12-10; Mobile, the APK, has none). Nothing waits for it: every
+  pass reading the stencil the opaque things mark is transparent and comes after them all.
 
 ## Gotchas moved from CLAUDE.md
 

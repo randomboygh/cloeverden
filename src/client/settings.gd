@@ -134,8 +134,7 @@ func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void
 func wipe_all() -> void:
 	game.save.active = false
 	wipe_data()
-	game.get_tree().paused = false
-	game.get_tree().reload_current_scene()
+	game.restart(false)
 
 
 ## Removes what lies under `root` (user:// itself unless a test gives another), but the
