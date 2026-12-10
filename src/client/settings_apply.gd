@@ -73,6 +73,8 @@ func apply() -> void:
 	# the real time and weather), as a server's are of its Config.
 	if game.host != null:
 		game.host.set_world(time_speed(), season_days(), values.real_time, values.real_season, values.real_weather)
+		# Its player's moves checked as a socket's only in the developer mode (LocalHost.check_own_moves).
+		game.host.check_own_moves(testing_unlocked)
 	# The playtest switches go to the server, in this world as on a server (its rules come
 	# back by Protocol.RULES), when they changed.
 	_send_changed_cheats()

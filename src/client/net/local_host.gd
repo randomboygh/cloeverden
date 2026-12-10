@@ -11,7 +11,8 @@ extends RefCounted
 ## world is the player's own: the playtest switches go as requests (Protocol.CHEATS), as
 ## on a playtest server, and the game's settings of the world (set_world) are the server's.
 ## The player's link is a socket's in all but sending the world: the body told is checked
-## and the hands' work paced as over a socket (Player.check_moves, Requests.paced), and the
+## (in the game only in the developer mode, check_own_moves) and the hands' work paced as over a socket
+## (Player.check_moves, Requests.paced), and the
 ## playtest's actions are requests (Protocol.KIT, CLEAR_LAND), so a rule that works alone
 ## works on a server (2026-11-27 audit NET-11). The world is not sent: the client draws the
 ## session's own (one process). `player` and `workshop` are the save's (main_world.gd).
@@ -144,8 +145,21 @@ func place(at: Vector3) -> void:
 ## pace (tools/shot.gd, net_requests_test): the body told and the hands' work are taken as
 ## they come, unchecked. Never in the game.
 func trust_client() -> void:
+	_trusted = true
 	player.check_moves = false
 	link.requests.paced = false
+
+
+## Whether the body told is checked (Player.check_moves): in the game only in the developer mode (Settings.apply,
+## the user's pick 2026-12-10). Checked, the server walks the body again from each INPUT, so a phone ran the body's
+## step twice a frame (~0.3 ms on a PC, several on a phone); the developer still meets what a socket's player
+## would. The hands' work stays paced either way; trust_client's tools and tests keep their own.
+func check_own_moves(on: bool) -> void:
+	if player != null and not _trusted:
+		player.check_moves = on
+
+
+var _trusted := false
 
 
 ## The looks picked on the «Персонаж» tab (ServerList) go to the character when it has

@@ -103,8 +103,15 @@ func _test_requests_join() -> void:
 	shop = host.workshop
 	_check(a.check_moves and host.link.requests.paced and host.link.requests.may_cheat and not host.link.send_world,
 		"over the loop the body told is checked and the hands' work paced, as over a socket (audit NET-11)")
+	host.check_own_moves(false)
+	_check(not a.check_moves and host.link.requests.paced,
+		"out of the developer mode the loop's own body is taken as told, the hands still paced (check_own_moves)")
+	host.check_own_moves(true)
+	_check(a.check_moves, "in the developer mode it is checked as a socket's")
 	# The parts below put the body anywhere and ask at any pace.
 	host.trust_client()
+	host.check_own_moves(true)
+	_check(not a.check_moves, "the tools' trust_client stays whatever the developer mode says")
 	_check(s.players == [a] and s.workshops == [shop], "the player who joins is in the session with their workshop")
 	events = []
 	net.event.connect(func(kind: String, args: Variant) -> void: events.append([kind, args]))

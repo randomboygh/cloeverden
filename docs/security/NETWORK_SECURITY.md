@@ -80,7 +80,8 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 
 ## The body (`src/server/player.gd`, `input`)
 
-By the socket and by the loop of single player alike (`check_moves`, `LocalHost.join`):
+By the socket, and by the loop of single player in the developer mode (`check_moves`, `LocalHost.check_own_moves`; a player's
+own world trusts its own body otherwise, user 2026-12-10):
 
 - the place — `_take_claim`: the server's body walks to the sent place in the time since the last `input` (no
   more than `CLAIM_GAP_MAX` 0.5 s and no more than has passed: frequent messages give no extra path); the
