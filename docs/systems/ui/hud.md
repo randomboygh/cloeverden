@@ -190,4 +190,4 @@ and the tab «Craft» carry a dot until it is chosen or the tab is hidden while 
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `craft-new`.
 
-- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `ACTION_LOOKS`): gold as usual, blue in the build mode, green in the farming mode.
+- The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, green in the farming mode. The build and farming modes' palette (`build_bar.gd` `_draw_frame`) is edged in the same colour: solid with a block chosen (`BuildMode.is_block`, `Tools.use_of` «place») and in the farming mode, dotted (2-pixel dots, `dashes`) with a thing chosen, a fence too.

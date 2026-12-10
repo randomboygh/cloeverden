@@ -53,6 +53,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `Controls.pick_planned`) or marked to be taken down, begins at its foot (`start_cell` → `Plans.stroke_base`,
   the user's ask of 2026-12-07); on the ground, a floor or a ceiling it begins on top, as a floor does anywhere; when erasing a box of the figure as high as set, red over the ghost in it and the blocks built it will mark
   to be taken down, `Plans.takes_down`; the earthwork's levels under it are erased too but not framed; `end_stroke` — `PLAN`);
+  blocks and things apart (`only`, the setting «Blocks and things apart», `build_apart`, on by default; the
+  user's ask of 2026-12-10): with a block chosen (`is_block`) a tap passes through the things set down and the
+  ghost things to the block behind, and the eraser leaves them (`PLAN`'s 10th argument `Plans.ONLY_BLOCKS`);
+  with a thing chosen (a fence too) a cracked block is not mended and the eraser takes only the things, the
+  ghost things and a fence's ghost (`Plans.ONLY_THINGS`, `Plans.erases`); the palette's edge shows which
+  (solid for a block, dotted for a thing, [ui/hud.md](../ui/hud.md));
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of

@@ -25,8 +25,6 @@ func _build_and_farm(shot: Dictionary) -> void:
 		main.build.form = shot.get("form", 0)
 		main.build.enter("materials:planks")
 		main.build.set_erasing(shot.build_mode == "erase")
-		if shot.has("choose"):
-			main.build.choose(shot.choose)
 		if shot.build_mode == "replace":
 			# Drawing → erasing → replacing (the panel's button pressed twice).
 			main.build.next_mode()

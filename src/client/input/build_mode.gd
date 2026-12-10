@@ -34,6 +34,18 @@ extends "res://src/client/input/build_carry.gd"
 ## (leaving, update, the start of a stroke). Callers preload this file.
 
 
+## The shade of the blocks and the things set down the hand leaves alone (only: DIM, the
+## user's ask, 2026-12-10), [blocks, things]; the global `build_dim` of world.gdshader is
+## set only when it changes.
+var _dim := Vector2.ONE
+
+func _show_dim() -> void:
+	var o := only() if on else Plans.ONLY_ALL
+	var dim := Vector2(DIM, 1.0) if o == Plans.ONLY_THINGS else (Vector2(1.0, DIM) if o == Plans.ONLY_BLOCKS else Vector2.ONE)
+	if dim != _dim:
+		_dim = dim
+		RenderingServer.global_shader_parameter_set("build_dim", dim)
+
 ## A thing dragged is set down, one new from the bag held up goes.
 func _left() -> void:
 	picking = false
@@ -47,6 +59,7 @@ func _left() -> void:
 
 ## Runs the auto build for a frame; called while playing.
 func update(delta: float) -> void:
+	_show_dim()
 	if not _tap_wait.is_empty() and Time.get_ticks_msec() - int(_tap_wait.ms) > DOUBLE_TAP_MS:
 		_take_waiting()
 	for id: String in kept_turns.keys():

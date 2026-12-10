@@ -58,6 +58,10 @@ build_cut={
 "type": "float",
 "value": 1000.0
 }
+build_dim={
+"type": "vec2",
+"value": Vector2(1, 1)
+}
 snow_amount={
 "type": "float",
 "value": 0.0

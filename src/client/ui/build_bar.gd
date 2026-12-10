@@ -31,12 +31,9 @@ const COLUMNS := 10
 const COLUMNS_PORTRAIT := 6
 ## The panel's buttons, one button tall and at least as wide.
 const BUTTON := 30
-## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge, the
-## dashes of a thing's frame and the gaps between them, the arms of its corners.
+## The palette's coloured edge (_draw_frame): as thick as the panel's dark edge; a
+## thing's frame is dotted with dots as big.
 const EDGE_WIDTH := 2
-const DASH := 6
-const DASH_GAP := 4
-const CORNER_ARM := 10
 ## How long the clear button waits for its second tap, s.
 const CONFIRM_WAIT := 3.0
 const SHAPES := {"line": ["build_line", "[line_wall]"], "plane": ["build_plane", "[plane_floor]"],
@@ -303,25 +300,18 @@ func refresh() -> void:
 
 ## The palette's edge (EDGE_WIDTH) in the colour of the action button in this mode
 ## (UiStyle.ACTION_LOOKS; the user's ask, 2026-12-10): in the build mode solid with a
-## block chosen and dashed with a thing (BuildMode.is_block), solid in the farming mode.
+## block chosen and dotted with a thing (BuildMode.is_block), solid in the farming mode.
 func _draw_frame() -> void:
-	var colour: Color = UiStyle.ACTION_LOOKS[_look()][0]
+	var colour: Color = UiStyle.action_look(_look())[0]
 	var r := Rect2(Vector2.ZERO, _palette.size)
 	if mode != game.build or mode.is_block(mode.chosen()):
 		_palette.draw_rect(r.grow(-EDGE_WIDTH / 2.0), colour, false, EDGE_WIDTH)
 		return
-	var look: String = OS.get_environment("FRAME_LOOK") if OS.get_environment("FRAME_LOOK") != "" else "dash"
 	var w := int(r.size.x)
 	var h := int(r.size.y)
-	if look == "corners":
-		var arm := CORNER_ARM
-		for c: Vector2 in [Vector2(0, 0), Vector2(w - arm, 0), Vector2(0, h - EDGE_WIDTH), Vector2(w - arm, h - EDGE_WIDTH)]:
-			_palette.draw_rect(Rect2(c, Vector2(arm, EDGE_WIDTH)), colour)
-		for c: Vector2 in [Vector2(0, 0), Vector2(w - EDGE_WIDTH, 0), Vector2(0, h - arm), Vector2(w - EDGE_WIDTH, h - arm)]:
-			_palette.draw_rect(Rect2(c, Vector2(EDGE_WIDTH, arm)), colour)
-		return
-	var dash := DASH if look == "dash" else EDGE_WIDTH
-	var gap := DASH_GAP if look == "dash" else EDGE_WIDTH
+	# Dots one edge wide with as much between (the user's pick, 2026-12-10).
+	var dash := EDGE_WIDTH
+	var gap := EDGE_WIDTH
 	for side in 4:
 		var across := side % 2 == 0
 		var length := w if across else h
