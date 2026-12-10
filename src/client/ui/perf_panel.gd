@@ -348,6 +348,9 @@ func _attach_long_frames() -> void:
 ## game's code in this frame; returns now, where the next part starts.
 func note(what: String, since: int) -> int:
 	var now := Time.get_ticks_usec()
+	if Journal.trace_sink.is_valid():
+		# A load that hangs shows the part of the frame after the last one done (LoadTrace).
+		Journal.trace("frame: %s done" % what)
 	_work[what] = _work.get(what, 0) + now - since
 	return now
 

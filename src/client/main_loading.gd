@@ -120,6 +120,7 @@ func _loading_stage(text: String) -> void:
 	if loading_stage != "":
 		_stages_done += 1
 	loading_stage = text
+	Journal.trace("stage: %s" % text)
 	hud.set_loading(Lang.line("%s…", [text]))
 	await get_tree().process_frame
 	if is_inside_tree():

@@ -12,6 +12,7 @@ extends RefCounted
 ## of the network or the screen: tests run it alone.
 
 const Clock := preload("res://src/shared/game/clock.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const Storms := preload("res://src/shared/game/storms.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
@@ -673,6 +674,8 @@ func make_chunks(near_us: int, far_us: int, reach := ZONE) -> int:
 				need = _next_needed(reach)
 			if need.is_empty():
 				break
+			if Journal.trace_sink.is_valid():
+				Journal.trace("server: make chunk %s to stage %d" % [need[0], need[1]])
 			_gen_job = gen.start(need[0], need[1])
 			if _gen_job == null:
 				break

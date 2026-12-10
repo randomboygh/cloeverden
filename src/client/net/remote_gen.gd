@@ -12,7 +12,6 @@ extends "res://src/shared/world/world_gen.gd"
 ## the streamer to build its mesh again.
 
 const Session := preload("res://src/shared/game/session.gd")
-const Journal := preload("res://src/shared/log/journal.gd")
 ## The most bytes a chunk's record may unpack to (a chunk is a few hundred KB at most).
 const CHUNK_MOST := 8 << 20
 

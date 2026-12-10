@@ -33,6 +33,14 @@ an entry is `[ms from the start, level, category, text, detail]`.
   engine's `logs`).
 - A line: `   12.345 W* net: text` (seconds, level, `*` for detail, category). The file starts with
   `# <role> · <build> · started <time> · <OS>`.
+- A load of a world in the browser leaves its steps where a hung page keeps them (`LoadTrace`,
+  `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, every step about to begin
+  that the code tells through `Journal.trace` (the server's steps, each chunk made or restored row by row, each
+  chunk meshed and its parts finished, the frame's parts by `PerfPanel.note`, the moment the world is ready,
+  the warm-up's steps) goes at once into `localStorage` (`survivium_load_trace`, the last 40). A load that ends
+  removes it; the next start reads it (`LoadTrace.previous`) and «Last run» shows it. The journal's own file
+  reaches IndexedDB a minute at a time, so a page hung earlier left nothing (2026-12-09: a saved world stood
+  still at 18 % with the seconds stopped). `Journal.trace` costs one call when nothing listens.
 - The code never prints by hand: `tools/lint.py` fails a `print(` / `printerr(` in `src/` outside `src/shared/log/`.
   Each part tells its category; an entry about the player passes `detail = true`.
 
@@ -74,7 +82,7 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 | Analytics | System | the build, the device (model, screen, window, GPU, driver), the language and graphics settings, the usual frame and its parts, draw calls, objects, memory, chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count |
 | | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first |
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
-| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out) |
+| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail), the last steps of a load of a world that never ended (`LoadTrace`), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out) |
 | | Benchmark | only after a run (`DiagReport.BENCH_TAB`): the last report, a short line a case on the tab, the whole copied |
 | Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address |
 | | Mods | the mods on, their versions and bundles, the files' hash |
