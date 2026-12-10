@@ -488,6 +488,21 @@ func lay_out(x0: int, z0: int, w: int, h: int, step := 1) -> Dictionary:
 	return lay
 
 
+## Columns `step` cells apart (a multiple of LATTICE), `w` by `h` of them from column x0,
+## z0, each laid out as lay_out(x, z, 1, 1) lays it out alone, in one window: the slow
+## noises are read on the lattice of a column alone (LATTICE cells apart, not `step`). A
+## quarter of the time of a window a column (the spawn's search, seek_spawn).
+func lay_out_apart(x0: int, z0: int, w: int, h: int, step: int) -> Dictionary:
+	var lay := _window(x0, z0, w, h, step)
+	lay.span = LATTICE
+	for k in window_noises.size():
+		_sample(lay, k)
+	_lattice(lay)
+	for lz in h:
+		_layout_row(lay, lz)
+	return lay
+
+
 ## True when no water lies within two columns of window column j.
 static func _dry_around(water: PackedInt32Array, j: int) -> bool:
 	for dz in range(-2, 3):

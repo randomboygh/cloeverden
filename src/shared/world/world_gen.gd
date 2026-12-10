@@ -87,6 +87,12 @@ var layouts := {}
 ## The candidate trees of each planted chunk (see _tree_candidates), so they can grow
 ## again into a neighbour made again.
 var planted := {}
+## The spawns found since the game started, by what they depend on (_spawn_key): the map
+## of «New world» looks for its world's spawn a little a frame, and the world then made of
+## it took the same search again in one frame at 0 % of the loading (up to 1.9 s on a PC,
+## 3.3 s on a phone, 2026-12-10).
+static var _found_spawns := {}
+
 ## Where the player is first put: a meadow near the origin, refined by find_spawn once
 ## its chunk is made.
 var spawn_guess: Vector3i
@@ -97,8 +103,14 @@ var _hall_water := 0
 var seeking := false
 var _seek := Vector3i.ZERO
 var _seek_land := false
+## The parts of the rings laid out ahead (see _seek_column), the last few.
+var _seek_parts: Array[Dictionary] = []
+## What the spawn depends on (see _spawn_key), set when the search begins.
+var _seek_key := ""
 ## Rings of columns the spawn is looked for in.
 const SPAWN_RINGS := 160
+## Columns of a ring laid out at once by the spawn's search (see _seek_column).
+const SEEK_PART := 16
 ## Where chunks the player changed are kept between runs: has_chunk(key) and
 ## read_chunk(key) -> Dictionary (see WorldStore); null makes every chunk anew.
 var saved
@@ -1094,6 +1106,8 @@ func _seek_start() -> void:
 	seeking = true
 	_seek = Vector3i.ZERO
 	_seek_land = false
+	_seek_parts.clear()
+	_seek_key = _spawn_key()
 	spawn_guess = Vector3i(0, size_y - 1, 0)
 
 
@@ -1105,30 +1119,73 @@ func _seek_start() -> void:
 func seek_spawn(budget_us: int) -> bool:
 	if not seeking:
 		return true
+	# Found already since the game started (the map of «New world», this world before)?
+	var known: Variant = _found_spawns.get(_seek_key)
+	if known is Vector3i:
+		_seek_done(known)
+		return true
 	var t0 := Time.get_ticks_usec()
 	var forest_t := _byte(0.3)
 	var any_biome := Biomes.CLIMATE.is_empty()
 	while _seek.x < SPAWN_RINGS:
 		var x := _seek.z * 16
 		var z := _seek.y * 16
+		var lay := _seek_column(x, z)
+		var j: int = lay.at
 		_seek_next()
-		var lay := lay_out(x, z, 1, 1)
-		var h: int = lay.heights[0]
-		if lay.water[0] < 0 and not lay.flags[0] & SHEER_TOP:
+		var h: int = lay.heights[j]
+		if lay.water[j] < 0 and not lay.flags[j] & SHEER_TOP:
 			if not _seek_land:
 				_seek_land = true
 				spawn_guess = Vector3i(x, h + 1, z)
 			var grids: Array = lay.grids
 			var forest: PackedByteArray = grids[8]
-			if (any_biome or Biomes.spawn_ok(lay.biome[0])) and h >= sea + 3 and h <= sea + 8 and forest[0] <= forest_t \
-					and lay.river[0] > 12.0 and _calm_around(x, z):
-				spawn_guess = Vector3i(x, h + 1, z)
-				seeking = false
+			if (any_biome or Biomes.spawn_ok(lay.biome[j])) and h >= sea + 3 and h <= sea + 8 and forest[j] <= forest_t \
+					and lay.river[j] > 12.0 and _calm_around(x, z):
+				_seek_done(Vector3i(x, h + 1, z))
 				return true
 		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
 			return false
-	seeking = false
+	_seek_done(spawn_guess)
 	return true
+
+
+func _seek_done(at: Vector3i) -> void:
+	spawn_guess = at
+	seeking = false
+	_seek_parts.clear()
+	_found_spawns[_seek_key] = at
+
+
+## What the spawn of this world depends on: the generator, the seed, the settings, the
+## terrain's numbers and the biomes in use (those of the bundles the map of «New world»
+## shows, see Biomes.use).
+func _spawn_key() -> String:
+	return "%s %d %s %d %d" % [get_script().resource_path, world_seed, settings, hash(Terrain.TERRAIN), hash(Biomes.tables())]
+
+
+## The layout of column x, z of the rings (a window, its `at` the column's index in it):
+## laid out with the columns after it on its side of the ring (along the ring's top or
+## bottom row, or down its west or east end), SEEK_PART at most, by lay_out_apart, the
+## same as a window of the column alone at a third of the time (2026-12-10).
+func _seek_column(x: int, z: int) -> Dictionary:
+	for part: Dictionary in _seek_parts:
+		var x0: int = part.x0
+		var z0: int = part.z0
+		if x >= x0 and z >= z0 and (x - x0) / 16 < part.w and (z - z0) / 16 < part.h:
+			part.at = (z - z0) / 16 * part.w + (x - x0) / 16
+			return part
+	var a := maxi(absi(x), absi(z))
+	var lay: Dictionary
+	if absi(z) == a:
+		lay = lay_out_apart(x, z, mini(SEEK_PART, (a - x) / 16 + 1), 1, 16)
+	else:
+		lay = lay_out_apart(x, z, 1, mini(SEEK_PART, (a - 16 - z) / 16 + 1), 16)
+	if _seek_parts.size() >= 3:
+		_seek_parts.pop_front()
+	_seek_parts.append(lay)
+	lay.at = 0
+	return lay
 
 
 ## The next column of the rings (see seek_spawn), _seek being (ring, row, column) in

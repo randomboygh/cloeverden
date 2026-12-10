@@ -11,6 +11,7 @@ const TreeHits := preload("res://src/client/view/tree_hits.gd")
 func run() -> void:
 	_test_golden()
 	_test_terrain()
+	_test_spawn_search()
 	_test_generation()
 	_test_mountains()
 	_test_caves()
@@ -85,6 +86,63 @@ func _land_hash(gen: WorldGen) -> String:
 		for k: String in ["heights", "water", "flags", "kind", "feature", "falls", "land", "coast", "river", "lake", "climb"]:
 			h.update(var_to_bytes(lay[k]))
 	return h.finish().hex_encode().substr(0, 16)
+
+
+## The spawn's search lays the columns of its rings out a part of a side at a time
+## (lay_out_apart): each column as a window of its own lays it out, so the spawn is the one
+## a column at a time found (TERRAIN_GOLDEN pins it too); a search a column a call, and one
+## the map of «New world» already finished, end on it.
+func _test_spawn_search() -> void:
+	var opts: Dictionary = TERRAIN_CASES[1][1]
+	var gen := WorldGen.new(7, 48, opts, false)
+	var same := true
+	for side: Array in [[-400, -400, 16, 1], [304, -96, 1, 16], [-1024, 512, 7, 1]]:
+		var lay := gen.lay_out_apart(side[0], side[1], side[2], side[3], 16)
+		for j in side[2] * side[3]:
+			var one := gen.lay_out(side[0] + j % side[2] * 16, side[1] + j / side[2] * 16, 1, 1)
+			for k: String in ["heights", "water", "flags", "biome", "kind", "cut", "tops", "river", "lake", "coast", "frost"]:
+				same = same and lay[k][j] == one[k][0]
+			for g in one.grids.size():
+				same = same and lay.grids[g][j] == one.grids[g][0]
+	_check(same, "columns laid out apart are laid out as each alone")
+	WorldGen._found_spawns.clear()
+	var want := _spawn_alone(WorldGen.new(7, 48, opts, false))
+	WorldGen._found_spawns.clear()
+	var whole := WorldGen.new(7, 48, opts)
+	_check(whole.spawn_guess == want, "the spawn is the one found a column at a time")
+	WorldGen._found_spawns.clear()
+	var slow := WorldGen.new(7, 48, opts, false)
+	var calls := 0
+	while not slow.seek_spawn(0):
+		calls += 1
+	_check(slow.spawn_guess == want and calls > 10, "a search a little a call finds the same spawn")
+	var known := WorldGen.new(7, 48, opts, false)
+	_check(known.seek_spawn(0) and known.spawn_guess == want, "a spawn found since the start is not looked for again")
+	var other := WorldGen.new(7, 48, {}, false)
+	_check(other.seeking and other._seek_key != known._seek_key, "another world's spawn is looked for")
+
+
+## The spawn as seek_spawn found it before its parts (2026-12-10): a window a column.
+func _spawn_alone(gen: WorldGen) -> Vector3i:
+	var forest_t := gen._byte(0.3)
+	var land := Vector3i(0, gen.size_y - 1, 0)
+	var met := false
+	while gen._seek.x < WorldGen.SPAWN_RINGS:
+		var x := gen._seek.z * 16
+		var z := gen._seek.y * 16
+		gen._seek_next()
+		var lay := gen.lay_out(x, z, 1, 1)
+		var h: int = lay.heights[0]
+		if lay.water[0] >= 0 or lay.flags[0] & WorldGen.SHEER_TOP:
+			continue
+		if not met:
+			met = true
+			land = Vector3i(x, h + 1, z)
+		var forest: PackedByteArray = lay.grids[8]
+		if (Biomes.CLIMATE.is_empty() or Biomes.spawn_ok(lay.biome[0])) and h >= gen.sea + 3 and h <= gen.sea + 8 \
+				and forest[0] <= forest_t and lay.river[0] > 12.0 and gen._calm_around(x, z):
+			return Vector3i(x, h + 1, z)
+	return land
 
 
 func _test_generation() -> void:

@@ -35,7 +35,9 @@ var gen_us := 0
 
 
 func _init(seed_value: int, sy := 48, options := {}) -> void:
-	super(seed_value, sy, options)
+	# The server puts the player (its welcome): no spawn to look for.
+	super(seed_value, sy, options, false)
+	seeking = false
 
 
 ## The chunks the server sent are what it asks of a save (`saved` stays empty: a

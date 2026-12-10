@@ -244,12 +244,19 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   `content_test` `_test_demo_world_plan` checks the ids; `generation_test` `_test_demo_world` builds the town
   and checks where each thing and animal stands and that no tree grows into a building, a wall or a tower.
 
-**Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `find_place(what, near)` (and a
+**Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `lay_out_apart(x0, z0, w, h, step)`
+(columns `step` cells apart, each laid out as a window of its own lays it out: the lattice stays LATTICE cells apart),
+`find_place(what, near)` (and a
 ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread over frames: the benchmark),
 `column_color(lay, j)` (maps), `start(key, stage)` / `step(job, n)`, `stage_of(key)`, `missing(key, reach,
 stage)`, `needed(key)` (what else is needed for a chunk to be built: the terrain within 2, trees within 1,
 SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `generate_area(from, to)`
-(tests, tools), `WorldGen.find_spawn(world, around)`. The spawn guess (`spawn_guess`) is the first good column of rings 16 cells apart out to `SPAWN_RINGS` (a biome a player may start in, any when no climate biome is loaded, a few levels over the sea, out of woods, rivers and rough land), found in `_init` or, with `spawn` false, a little at a time by `seek_spawn(budget_us)` (the map of «New world»). The biomes decide only where the start is, never the relief: switching a biome bundle off moves the start to the nearest meadow left, the land stays.
+(tests, tools), `WorldGen.find_spawn(world, around)`. The spawn guess (`spawn_guess`) is the first good column of rings 16 cells apart out to `SPAWN_RINGS` (a biome a player may start in, any when no climate biome is loaded, a few levels over the sea, out of woods, rivers and rough land), found in `_init` or, with `spawn` false, a little at a time by `seek_spawn(budget_us)` (the map of «New world», the
+loading of a new world: `SPAWN_BUDGET_US` a frame). The rings are laid out a part of a side at a time (`SEEK_PART`
+columns, `lay_out_apart`: the same spawn as a window a column, two or three times faster); a spawn found is kept for the
+run by what it depends on (`_found_spawns`: generator, seed, settings, terrain numbers, biomes), so the world made from
+the map of «New world» starts without looking again. A save that keeps the player's place, and a server's world joined
+(`RemoteGen`), look for none. The biomes decide only where the start is, never the relief: switching a biome bundle off moves the start to the nearest meadow left, the land stays.
 
 **Who uses it.** `session.gd` (orders the stages around the players within a budget, forgets the far ones —
 [session.md](session.md)), `chunk_streamer.gd` (`needed`, `made`), the maps (`minimap.gd`, `map_view.gd`,
