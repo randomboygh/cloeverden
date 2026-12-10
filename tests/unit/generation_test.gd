@@ -1212,6 +1212,18 @@ func _test_custom_plants() -> void:
 	_check(seen.has(by_where.woods) and seen.has(by_where.meadow) and wrong.is_empty(),
 		"the fern grows in the woods and the nettle in the open, not the other way: %s, wrong %s" % [seen.keys(), wrong.keys()])
 	_check(whole, "a wild plant two cards wide grows as whole frames")
+	# _custom goes through its column's biome's list alone (Grass._rules_in): each list
+	# holds the land plants that may grow in that biome, in their order.
+	var lists_ok := Grass._rules_in.size() == Biomes.IDS.size() and not Grass._rules.is_empty()
+	for b in Grass._rules_in.size():
+		var want: Array = []
+		for r: Array in Grass._rules:
+			var in_biomes: PackedByteArray = r[1]
+			if r[0] != Grass.WATER and (in_biomes.is_empty() or in_biomes[b] != 0):
+				want.append(r)
+		lists_ok = lists_ok and Grass._rules_in[b] == want
+	var anywhere: Array = Grass._rules.filter(func(r: Array) -> bool: return r[0] != Grass.WATER and (r[1] as PackedByteArray).is_empty())
+	_check(lists_ok and Grass._rules_anywhere == anywhere, "each biome tries the plants that grow in it, in their order, and only those")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var cut: Array = []
