@@ -198,12 +198,19 @@ func _chunk_nodes(key: Vector2i) -> void:
 		var volumes := MeshInstance3D.new()
 		volumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		volumes.set_meta("volume", true)
+		# Their shadow from the sun and the moon, and from the lights with a real one (the fires, the torch, the lamps)
+		# its low part alone (TreeVolumes.LOW_CUT), the same CASTER material.
 		var volume_shade := MeshInstance3D.new()
 		volume_shade.material_override = game.volume_caster_mat
 		volume_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		volume_shade.layers = PixelView.LAYER_SUN_CASTER | PixelView.LAYER_TREE_CASTER
+		volume_shade.layers = PixelView.LAYER_SUN_CASTER
 		volume_shade.set_meta("volume", true)
-		var parts: Array = [solid, water, tufts, crowns, shade, bushes, drifts, volumes, volume_shade]
+		var volume_low := MeshInstance3D.new()
+		volume_low.material_override = game.volume_caster_mat
+		volume_low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		volume_low.layers = PixelView.LAYER_TREE_CASTER
+		volume_low.set_meta("volume", true)
+		var parts: Array = [solid, water, tufts, crowns, shade, bushes, drifts, volumes, volume_shade, volume_low]
 		_caster_twin(tufts, PixelView.LAYER_PLANT_CASTER)
 		_caster_twin(crowns, PixelView.LAYER_SUN_CASTER)
 		_caster_twin(bushes, PixelView.LAYER_SUN_CASTER)
@@ -358,7 +365,7 @@ func _apply_volumes(key: Vector2i, budget_us := 1 << 30) -> bool:
 	var nodes: Array = chunk_nodes[key]
 	# The trees, and their shadow from their looks' lighter copies (TreeVolumes.build_pair).
 	var vol := TreeVolumes.finish_pair(job)
-	for i in 2:
+	for i in 3:
 		nodes[PARTS.size() + i].mesh = vol[i]
 		_fit_box(nodes[PARTS.size() + i])
 	return true
