@@ -363,8 +363,9 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 		_compile_custom()
 	var shaded: bool = w.leaf_col(x, z) != 0
 	var grass := m == Mat.GRASS
-	var b := -1
-	for r: Array in _rules:
+	var b: int = w.biome_at(x, z)
+	var rules: Array = _rules_in[b] if b >= 0 and b < _rules_in.size() else _rules_anywhere
+	for r: Array in rules:
 		# A plant more common by the water (`water_cover`) grows there also on the bare
 		# ground of a bank (clay, mud), on the sand of a river or a lake above the sea's
 		# beaches and on the bare spots of the grass, as sedge does.
@@ -391,12 +392,6 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 				if grass:
 					continue
 			WATER:
-				continue
-		var in_biomes: PackedByteArray = r[1]
-		if not in_biomes.is_empty():
-			if b < 0:
-				b = w.biome_at(x, z)
-			if b >= in_biomes.size() or in_biomes[b] == 0:
 				continue
 		var noise: FastNoiseLite = r[2]
 		if noise != null and noise.get_noise_2d(x, z) < r[3]:
@@ -495,6 +490,13 @@ const GROWS := {"meadow": MEADOW, "shade": SHADE, "woods": WOODS, "bank": BANK, 
 ## cover, near_water, first frame, frames, across, water_cover, its groups (in_group;
 ## empty for none), water_depth].
 static var _rules: Array[Array] = []
+## The rules of the plants that may grow in each biome (by its index), in their order,
+## the water's left out: _custom goes through its column's list alone. Most plants keep
+## to a few biomes, and testing each plant's biomes on every grass cell was a large
+## share of the plants' time (see _compile_custom). `_rules_anywhere`: the plants
+## with no biomes, for a column of none.
+static var _rules_in: Array[Array] = []
+static var _rules_anywhere: Array[Array] = []
 static var _rules_of: Array = []
 static var _rules_biomes: Array = []
 ## Whether some plant grows on water (on_water has nothing to do else).
@@ -525,6 +527,18 @@ static func _compile_custom() -> void:
 		_rules.append([GROWS.get(c.grows, -1), in_biomes, noise, float(c.clumps), float(c.cover), int(c.get("near_water", 0)),
 			int(c.first), int(c.frames), int(c.get("across", 1)), float(c.get("water_cover", -1.0)), _groups_of(c),
 			int(c.get("water_depth", 4))])
+	_rules_in = []
+	_rules_anywhere = []
+	for b in Biomes.IDS.size():
+		var list: Array[Array] = []
+		for r: Array in _rules:
+			var in_biomes: PackedByteArray = r[1]
+			if r[0] != WATER and (in_biomes.is_empty() or in_biomes[b] != 0):
+				list.append(r)
+		_rules_in.append(list)
+	for r: Array in _rules:
+		if r[0] != WATER and (r[1] as PackedByteArray).is_empty():
+			_rules_anywhere.append(r)
 
 
 ## Groups (the user's ask, 2026-11-20: cacti in oases of 5 to 10, the loose ones by twos
@@ -821,13 +835,17 @@ static func plants_on(w, x: int, y: int, z: int) -> Array:
 
 
 ## `kinds` without the ones no loaded plant is of (see Plants.of_kind): what is not in
-## the world's mods neither grows nor is drawn.
+## the world's mods neither grows nor is drawn. Usually every one is, and `kinds` itself
+## comes back (each grass cell of a chunk's plants asks).
 static func loaded(kinds: Array[int]) -> Array[int]:
-	var out: Array[int] = []
 	for kind in kinds:
-		if plant_of(kind) != "":
-			out.append(kind)
-	return out
+		if plant_of(kind) == "":
+			var out: Array[int] = []
+			for k in kinds:
+				if plant_of(k) != "":
+					out.append(k)
+			return out
+	return kinds
 
 
 ## Whether something grows tall on grass cell `cell` (more than low tufts), what a tool
