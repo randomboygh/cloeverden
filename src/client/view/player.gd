@@ -532,9 +532,39 @@ func step(delta: float, jump: bool) -> void:
 		if _leap_time >= LEAP_TIME:
 			_leap_from = Vector3.INF
 	var from := position
-	position = body.step(position, delta, jump)
+	if _resting(jump):
+		# Standing still where the last whole step left it: that step again, at most REST_MS apart.
+		body.jumped = false
+	else:
+		position = body.step(position, delta, jump)
+		var still := position == from and _settled(jump)
+		_rest_at = position if still else Vector3.INF
+		_rest_ms = Time.get_ticks_msec()
 	var went := Vector2(position.x - from.x, position.z - from.z) / CELL
 	animate(body.move_input.limit_length(1.0), went.length() / maxf(delta, 0.001), delta)
+
+
+## A body standing still on the ground with nothing pushing it is stepped whole at most this often (ms): each step
+## asks the ground, the trunks, the drifts and the plants round it again (~0.3 ms on a PC, several on a phone), and
+## at rest they give the same place. Whatever else moves it (the stick, a jump, a shove, the water's flow, ice,
+## a ladder, a vessel, being put elsewhere) steps it at once; the ground dug from under it is met within REST_MS.
+const REST_MS := 200
+## Where the last whole step left the body standing still (INF: it was not), and when it ran.
+var _rest_at := Vector3.INF
+var _rest_ms := 0
+
+
+## Whether this frame's step may be left out (see REST_MS).
+func _resting(jump: bool) -> bool:
+	return position == _rest_at and Time.get_ticks_msec() - _rest_ms < REST_MS and _settled(jump)
+
+
+## Whether nothing but the ground holds the body: no stick, no jump, nothing pushing or carrying it, on the ground.
+func _settled(jump: bool) -> bool:
+	return not jump and body.move_input == Vector2.ZERO and body.on_ground and body.velocity_y == 0.0 \
+		and body.glide == Vector2.ZERO and body.flow == Vector2.ZERO and body.shove == Vector2.ZERO \
+		and body.nudge == Vector2.ZERO and not body.climbing and body.vessel <= 0.0 and not body.afloat \
+		and not body.swimming and is_nan(body.climb)
 
 
 ## Puts the sprite on the body, snapped to whole pixels, and the torch in its hand (lights
