@@ -26,4 +26,4 @@
   color: "#b8622c"
   tints: {grass: "#587c3a"}
   moss: plants:moss_ground
-  moss_above: 0.25
+  moss_above: 0.63
