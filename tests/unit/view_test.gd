@@ -95,6 +95,7 @@ func run() -> void:
 	_test_own_balloon()
 	_test_global_textures()
 	_test_shadow_decoy()
+	_test_moon_casters()
 
 
 func _test_pixel_view() -> void:
@@ -734,3 +735,18 @@ func _test_torn_ice() -> void:
 	_check(holes.size() == 3 and holes[0].w == 1.0 and holes[1].w == 1.0, "holes side by side are torn as one")
 	_check(holes[2].w == 0.0 and holes[2].z == 0.5, "a lone hole stays round, a crust grey")
 	view.free()
+
+
+## A sun or a moon too dim for its shadow to show casts from nothing (Sky.sun_casters): the pass
+## of a moonless night drew the whole wood's casters into a map no shadow came from.
+func _test_moon_casters() -> void:
+	# Day 6 of the game the moon is new, day 2 full (Clock.moon_phase_light).
+	_check(Clock.moon_phase_light(6.0) == 0.0 and Clock.moon_phase_light(2.0) == 1.0, "a new moon on day 6, a full one on day 2")
+	_check(SkyScript.sun_casters(SkyScript.moon_energy(1.0, Clock.moon_phase_light(6.0))) == 0,
+		"a moonless night: nothing casts into the moon's map")
+	_check(SkyScript.sun_casters(SkyScript.moon_energy(0.0, 1.0)) == 0, "a full moon on the horizon: nothing casts yet")
+	_check(SkyScript.sun_casters(SkyScript.moon_energy(1.0, Clock.moon_phase_light(2.0))) == SkyScript.SUN_CASTERS,
+		"a full moon high: what the sun casts")
+	_check(SkyScript.sun_casters(SkyScript.moon_energy(1.0, 0.25 * 0.25)) == SkyScript.SUN_CASTERS,
+		"a thin moon behind thick clouds still casts")
+	_check(SkyScript.sun_casters(0.85) == SkyScript.SUN_CASTERS, "the sun by day casts")

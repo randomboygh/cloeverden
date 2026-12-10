@@ -23,6 +23,10 @@ const GRASS := [Vector3(0.95, 1.03, 0.86), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 
 ## the grass casts only from the fires, the torch and the lamps, ChunkStreamer._caster_twin), nor the 3D trees' low
 ## shadow on LAYER_TREE_CASTER alone (TreeVolumes.LOW_CUT): their whole shadow casts here by LAYER_SUN_CASTER.
 const SUN_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_TREE_CASTER)
+## The least energy of the sun or the moon whose shadow still shows: a shadow takes four fifths of
+## that light off (SHADOW_DEEP in common.gdshaderinc), at this energy a quarter of a percent of white.
+## Dimmer (a moonless or clouded night, both near the horizon) nothing casts into its map (sun_casters).
+const SHADOW_LEAST := 0.01
 const TWILIGHT_AMBIENT := Color(0.66, 0.5, 0.56)
 const TWILIGHT_GLOW := 0.25
 ## How high the sun stands (sun_height, 1 at noon) when it starts to fade out as it sets, and how far either side of
@@ -384,7 +388,10 @@ func _update_light(delta: float) -> void:
 		_update_rays(0.0, 0.0)
 		_aim_sun((fmod(sun_time + 0.5, 1.0) - 0.5) * 180.0 - 25.0, lerpf(14.0, 50.0, cos(sun_time * TAU)))
 		sun.light_color = Color(0.6, 0.7, 1.0)
-		sun.light_energy = 0.35 * rise * minf(moonlight, 1.0)
+		sun.light_energy = moon_energy(rise, moonlight)
+	var casters := sun_casters(sun.light_energy)
+	if sun.shadow_caster_mask != casters:
+		sun.shadow_caster_mask = casters
 	var night := 1.0 - daylight
 	# A moonless night is dark blue (the user's ask 2026-12-05), lit only by fires and the torch.
 	var night_ambient := Color(0.11, 0.15, 0.34).lerp(Color(0.16, 0.2, 0.36), minf(moonlight, 1.0))
@@ -490,6 +497,20 @@ func lamp_gain(y: float, roofed: bool, day := 0.0) -> float:
 ## dimmer as it burns down, BURNT_GAIN of a new one's light at the end.
 static func charge_gain(left: float) -> float:
 	return lerpf(BURNT_GAIN, 1.0, sqrt(clampf(left, 0.0, 1.0)))
+
+
+## The moon's light: `rise` how far it is up (0 at the horizon, 1 high, see _update_light),
+## `moonlight` how bright it shines through the clouds (0 on a moonless night).
+static func moon_energy(rise: float, moonlight: float) -> float:
+	return 0.35 * rise * minf(moonlight, 1.0)
+
+
+## What casts into the map of a sun or a moon of light `energy`: SUN_CASTERS, nothing while it
+## is too dim for its shadow to show (SHADOW_LEAST), when the pass drew the whole wood's casters for
+## no shadow to be seen. The shadow itself stays on: the shaders stay those the warm-up built
+## (ShaderWarmup: the sun is never out), and its pass draws nothing, as the decoy's does.
+static func sun_casters(energy: float) -> int:
+	return SUN_CASTERS if energy >= SHADOW_LEAST else 0
 
 
 ## How much of the sun's and the sky's light comes down to height `y`, as the shaders
