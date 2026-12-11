@@ -14,6 +14,7 @@ extends RefCounted
 
 ## The setting's steps (`vibration`).
 const ThunderShape := preload("res://src/client/common/thunder_shape.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 
 const OFF := 0
 const IMPORTANT := 1
@@ -118,6 +119,35 @@ static func play(game, id: String, delay := 0.0, scale := 1.0) -> void:
 	_later(game, p[0], strengths, delay)
 
 
+## The longest a buzz took to ask the device for so far (µs); a longer one than this and
+## SLOW_MS is told in the journal (Android asks its system for the permission and the
+## vibrator on the game's thread: a stop of the frame, if it is slow, is named there).
+static var slowest := 0
+const SLOW_MS := 20
+
+
+## One pulse of `ms` at `strength` (0..1) now, whatever the setting (the benchmark's,
+## BenchSound): nothing where the device cannot buzz.
+static func pulse(ms: int, strength: float) -> void:
+	if OS.has_feature("web") or OS.has_feature("android"):
+		_pulses(null, [ms], [strength])
+
+
+## One pulse of `ms` at `strength` on Android, timed (_timed).
+static func _buzz_now(ms: int, strength: float) -> void:
+	var t := Time.get_ticks_usec()
+	Input.vibrate_handheld(ms, strength)
+	_timed(t)
+
+
+## Tells a buzz asked for since `since` (Time µs) in the journal if it was slow (see slowest).
+static func _timed(since: int) -> void:
+	var us := Time.get_ticks_usec() - since
+	if us > slowest and us >= SLOW_MS * 1000:
+		Journal.info("perf", "vibration: a buzz took %d ms to ask for" % (us / 1000))
+	slowest = maxi(slowest, us)
+
+
 ## A thunder's «ту»: the sharp pulse as the peal comes up, and the pause after; its «дууух»
 ## at most and at least this long, in BOOM_PARTS pulses fading by BOOM_FADE; and no
 ## thunder is felt sooner than THUNDER_AGAIN seconds after the last one (a storm
@@ -212,14 +242,16 @@ static func _pulses(game, steps: Array, strengths: Array) -> void:
 		var ms := PackedStringArray()
 		for s in steps.slice(0, WEB_MOST):
 			ms.append(str(int(s)))
+		var t := Time.get_ticks_usec()
 		JavaScriptBridge.eval("navigator.vibrate && navigator.vibrate([%s])" % ",".join(ms), true)
+		_timed(t)
 	elif OS.has_feature("android"):
 		var at := 0
 		for i in range(0, steps.size(), 2):
 			var strength: float = strengths[mini(i / 2, strengths.size() - 1)]
 			if at == 0:
-				Input.vibrate_handheld(int(steps[i]), strength)
+				_buzz_now(int(steps[i]), strength)
 			else:
 				game.get_tree().create_timer(at / 1000.0).timeout.connect(
-					Input.vibrate_handheld.bind(int(steps[i]), strength))
+					_buzz_now.bind(int(steps[i]), strength))
 			at += int(steps[i]) + (int(steps[i + 1]) if i + 1 < steps.size() else 0)

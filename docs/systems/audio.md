@@ -46,7 +46,14 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
 
 **Rules**
 - Nothing sounds before the first tap or key (`Sound.unlocked`, the browser's autoplay rule); the files load
-  a few per frame after that.
+  a few per frame after that (the journal tells how many, in how long, the slowest; a sound loaded only when
+  first played, 20 ms or longer, is told apart).
+- The sound's frame is timed by part for the perf panel's freezes and the benchmark (`Sound._part`: «sound
+  loads», «music», «steps», «animal voices», «nature sounds», «sound» for the loops and the rest); a buzz that
+  took 20 ms or more to ask the device for, longer than any before, is told in the journal (`Vibration._timed`).
+  The benchmark's case «sound: loads, first plays, buzzes» (`src/client/ui/bench_sound.gd`) times each sound's
+  load and first play and a few weak buzzes on the device itself (the Huawei's «sound 205 ms» on arriving at a
+  new place, 2026-12-11: under 3 ms on a PC).
 - The web export plays samples (no AudioStreamGenerator), so music is notes (8 voices and one held tone);
   every playing sample gives garbage to the page, keep the loops few.
 
