@@ -40,7 +40,7 @@ static func plan() -> Dictionary:
 		var got: Variant = Content.parsed(Content.ROOT.path_join(PLAN))
 		_plan = got if got is Dictionary else {"": []}
 		if not got is Dictionary:
-			push_error("benchmark world: cannot read %s" % PLAN)
+			Journal.error("bench", "benchmark world: cannot read %s" % PLAN)
 	return _plan
 
 
