@@ -49,7 +49,7 @@ with no update over the old one and no saves.
 **Local export.** Needs the Android SDK (`platform-tools`, `build-tools` with `apksigner`) and a JDK 17+, their
 paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`), and a key in
 `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD`:
-`godot --headless --path . --export-release "Android" build/android/survivium-android.apk`.
+`godot --headless --path . --export-release "Android" build/android/cloeverden-android.apk`.
 
 **A crash** leaves no message on a phone: the engine's file log is on for Android
 (`debug/file_logging/enable_file_logging.android`), and «Analytics» → «Last run» shows the end of the last run's log

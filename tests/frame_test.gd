@@ -949,7 +949,7 @@ func _run_journal() -> void:
 	log_page.sections["details"] = "place"
 	log_page.open("details")
 	var report: String = log_page._shown_text
-	_check(report.begins_with("# Survivium ") and report.contains("full report") and report.contains("## Place\nWorld: ")
+	_check(report.begins_with("# Cloeverden ") and report.contains("full report") and report.contains("## Place\nWorld: ")
 		and report.contains("Mods on:\ncore ") and report.contains("Weather: ")
 		and report.contains("mod data ") and report.contains("(%d records: read " % Content.record_count())
 		and report.contains("scripts ") and report.contains(", world ") and report.contains("Earlier starts:")
@@ -980,7 +980,7 @@ func _run_journal() -> void:
 	log_page.show_section("mods")
 	log_page._copy_tab.pressed.emit()
 	_check(log_page._tab_buttons.size() == 5 and place_lines.size() == 7 and place_lines[0].begins_with("World: ")
-		and log_page._copy_row.visible and not log_page._copy.visible and log_page._tab_text.begins_with("# Survivium ") and log_page._tab_text.contains("\n\n## Mods\nMods on:\ncore ")
+		and log_page._copy_row.visible and not log_page._copy.visible and log_page._tab_text.begins_with("# Cloeverden ") and log_page._tab_text.contains("\n\n## Mods\nMods on:\ncore ")
 		and not log_page._tab_text.contains("World: ") and log_page._copy_tab.text == "[copied]",
 		"the details' tabs split them, «Скопировать вкладку» copies the tab shown: %s" % [place_lines])
 
@@ -1058,7 +1058,7 @@ func _run_benchmark() -> void:
 	_check(log_page.visible and log_page.page == "analytics" and log_page.sections.analytics == "bench"
 		and log_page._tab_buttons.has("bench") and log_page._tab_buttons.bench.text == "Бенчмарк"
 		and log_page._tab_buttons.system.text == "" and log_page._tab_buttons.system.icon != null
-		and log_page._tab_text.ends_with("\n\n## Benchmark\n" + report) and log_page._shown_text.begins_with("# Survivium ")
+		and log_page._tab_text.ends_with("\n\n## Benchmark\n" + report) and log_page._shown_text.begins_with("# Cloeverden ")
 		and log_page._shown_text.contains("## System\n") and log_page._shown_text.ends_with("## Benchmark\n" + report),
 		"the run ends on its tab of «Аналитика» (named, the others pictures), «Скопировать всё» with the device's lines")
 	log_page._go_back()

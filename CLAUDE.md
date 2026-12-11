@@ -1,4 +1,4 @@
-# Survivium: notes for contributors
+# Cloeverden: notes for contributors
 
 A meditative survival sandbox: a procedural world in 3D pixel art seen at 3/4, in the browser, on PC and on
 Android, multiplayer through an authoritative server that is the same executable (decision 153; single player

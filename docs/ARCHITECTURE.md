@@ -63,7 +63,7 @@ The graph by folders from the code: [DEPENDENCIES.md](DEPENDENCIES.md).
 | Entry | What it starts |
 |---|---|
 | `scenes/main.tscn` (the main scene in `project.godot`) | `src/client/main.gd` — the game |
-| `godot --headless --path . -- --server [--port N] [--seed N \| --world <folder>]` (from a PC build — `Survivium.console.exe --headless -- --server`) | `scenes/server.tscn` with `src/server/server_main.gd` — a server without a window ([systems/network.md](systems/network.md)) |
+| `godot --headless --path . -- --server [--port N] [--seed N \| --world <folder>]` (from a PC build — `Cloeverden.console.exe --headless -- --server`) | `scenes/server.tscn` with `src/server/server_main.gd` — a server without a window ([systems/network.md](systems/network.md)) |
 | `godot --path . -- --join ws://host:port [--name X] [--bot]` | the game joining a server at once; with `--bot` it plays itself (`src/client/input/bot.gd`) |
 | The Android APK (the preset `Android` in `export_presets.cfg`) | the same main scene; Android draws with Vulkan (decision 188, [systems/android.md](systems/android.md)) |
 | `godot --headless --path . --script res://tests/<name>.gd` | the tests, each `extends SceneTree` |

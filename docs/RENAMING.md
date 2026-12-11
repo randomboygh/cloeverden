@@ -16,7 +16,8 @@ The name is written in one place: `config/name` in `project.godot`. It is taken 
 - CI (`.github/workflows/build.yml`, the jobs `pc` and `publish`) — the names of the programs `<Name>.exe`,
   `<Name>.console.exe`, `<Name>.x86_64`, of the archives `<name>-windows.zip`, `<name>-linux.tar.gz` and the
   release text;
-- the drawing tools `tools/make_splash.py` (the splash `assets/splash.png`) and `tools/make_icon.py` (the
+- the drawing tools `tools/make_splash.py` (the splash `assets/splash.png`, finished by hand: it is in
+  `assets/hand.yaml`, so after a rename the sparrow is moved over to the new name by hand) and `tools/make_icon.py` (the
   link preview card `assets/web/og.png`);
 - the presentation `tools/promo/make_promo.py`: the teaser's end card and the key art (`docs/media/key-art.png`
   on the README) are drawn with the name; after a rename `build` makes them again from the rendered shots
@@ -24,6 +25,11 @@ The name is written in one place: `config/name` in `project.godot`. It is taken 
 
 Copies the code cannot read: the tags `og:site_name`, `og:title` in `html/head_include` and the paths
 `export_path` in `export_presets.cfg`, the name in `README.md`, `CLAUDE.md` and in `docs/`.
+
+## The names it had
+
+- **Survivium** until 2026-12-11, then **Cloeverden** (written CLOEVERDEN on the menu, the splash and
+  in the presentation). What still carries the former name is listed below.
 
 ## How to rename
 
@@ -35,9 +41,9 @@ python3 tools/doc_index.py
 
 The script changes `config/name`, the copies from the list above (the name as a whole word, as written and
 in capitals; lower-case — addresses and identifiers — it does not touch; `docs/audit/`, `docs/planning/` are
-the history of their day) and draws the splash and the preview card again. Then look at `assets/splash.png`
-(the sparrow sits on the first letter: `BIRD_X` in `make_splash.py`) and `assets/web/og.png`, and run the
-checks. The 32×32 icon is a picture without letters, the name does not touch it.
+the history of their day) and draws the preview card again (the splash only when it is taken out of `assets/hand.yaml`). Then move the
+sparrow of `assets/splash.png` over to the new name (it sits on the first letter, as on the menu) and look at
+`assets/web/og.png`; the menu's glint, hat and sparrow fit any name by themselves. Run the checks. The 32×32 icon is a picture without letters, the name does not touch it.
 
 ## What does not change with the name
 
@@ -49,6 +55,10 @@ checks. The 32×32 icon is a picture without letters, the name does not touch it
 - **The address and the repository.** `randomboygh.github.io/survivium` (`src/server/tunnel.gd` `PAGE`, the
   links in README), `randomboygh/survivium` (`src/client/net/playtest.gd` `REPO`). Renaming the repository on
   GitHub changes the page's address: old links and bookmarks on a phone stop opening the game.
+- **The release files under the former name.** Every release uploads its APK and archives also as
+  `survivium-android.apk`, `survivium-windows.zip`, `survivium-linux.tar.gz` (`.github/workflows/build.yml`, the
+  step «The release»): a build made before the rename names its update by its own name (`Updates.update`), and
+  old links point there. Keep the copies while such builds may still be about.
 - **The release `pc-latest`** is a tag, not a name. The archives with the old name stay in it beside the new
   ones until they are deleted on github.com.
 - **Internal names** `window.survivium_*` (the page and the game, `text_field.gd`, `sign_window.gd`,

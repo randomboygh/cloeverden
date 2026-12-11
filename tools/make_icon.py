@@ -50,7 +50,7 @@ def game_name() -> str:
 		for line in f:
 			if line.startswith("config/name="):
 				return line.split("=", 1)[1].strip().strip('"')
-	return "Survivium"
+	return "Cloeverden"
 
 
 NAME = game_name().upper()

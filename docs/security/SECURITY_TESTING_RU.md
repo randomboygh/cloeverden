@@ -16,7 +16,7 @@
 | `tests/unit/net_requests_test.gd` | `run_tests -- net_requests` | неподходящий запрос и `input`, повтор и устаревший номер |
 
 Перед повторным локальным запуском `server_test` удалить `user://test_saves/server`, `user://server.cfg` и
-`user://test_server.cfg` (папка `~/.local/share/godot/app_userdata/Survivium/`): иначе сервер теста читает
+`user://test_server.cfg` (папка `~/.local/share/godot/app_userdata/Cloeverden/`): иначе сервер теста читает
 порт и мир прошлого запуска и приветствие не отвечается.
 
 ## Сценарии из ТЗ и где они

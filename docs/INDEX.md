@@ -1,4 +1,4 @@
-# Survivium documentation
+# Cloeverden documentation
 
 Status: ACTIVE. The way into the documentation. It describes **the code as it is**; what the game should
 do (game design), the decisions taken, the stages and the backlog live in the Claude project's library,

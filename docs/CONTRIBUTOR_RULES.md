@@ -63,7 +63,7 @@ Each in one line; the system's context doc has the detail.
 - A static func named like a method of `Script` (`reload`, `get_class`, `is_tool`) is shadowed:
   `Mat.reload()` recompiles the script. Hence `Mods.rescan`.
 - A server from the terminal: `godot --headless --path . -- --server [--port N] [--seed N | --world <dir>]`
-  (from a PC build `Survivium.console.exe --headless -- --server` or `./Survivium.x86_64 …`)
+  (from a PC build `Cloeverden.console.exe --headless -- --server` or `./Cloeverden.x86_64 …`)
   (`src/server/server_main.gd`, `docs/systems/network.md`); the test world is `--seed -1`. A client joins
   it with `-- --join ws://host:port [--name X]`, from the menu by «Мультиплеер» → «Присоединиться»
   (`?server=ws://host:port` in the browser opens that screen filled in). The server

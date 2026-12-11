@@ -1,4 +1,4 @@
-# Translating Survivium
+# Translating Cloeverden
 
 Status: ACTIVE. How the game's text is translated: keys, adding a language, translating the game and a
 mod, and what is never translated. The code side is in [systems/lang.md](systems/lang.md) (in Russian);

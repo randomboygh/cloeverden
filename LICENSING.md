@@ -1,6 +1,6 @@
 # Licensing
 
-Survivium is open source and sold by its author. Different parts have different licences:
+Cloeverden is open source and sold by its author. Different parts have different licences:
 
 | What | Licence | File |
 |---|---|---|

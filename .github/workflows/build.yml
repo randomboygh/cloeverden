@@ -400,7 +400,7 @@ jobs:
             fi
             pass=$(openssl rand -hex 16)
             keytool -genkeypair -keystore build/key/release.keystore -alias survivium -keyalg RSA \
-              -keysize 2048 -validity 10000 -storepass "$pass" -keypass "$pass" -dname "CN=Survivium"
+              -keysize 2048 -validity 10000 -storepass "$pass" -keypass "$pass" -dname "CN=Cloeverden"
             echo "key=temporary" >> "$GITHUB_OUTPUT"
           fi
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$PWD/build/key/release.keystore"
@@ -509,6 +509,12 @@ jobs:
           if [ "$KEY" != release ]; then
             printf '\n> The APK is signed with a temporary key: to install the next one this one has to be removed (with its saves).\n' >> build/notes.md
           fi
+          # The files under the game's former name too (docs/RENAMING.md): builds made before the
+          # rename ask for them by that name when «Update» is pressed, and old links point to them.
+          for f in build/*-android.apk build/*-windows.zip build/*-linux.tar.gz; do
+            legacy="build/survivium-${f#build/*-}"
+            [ "$f" = "$legacy" ] || cp "$f" "$legacy"
+          done
           files="build/*-android.apk build/*-windows.zip build/*-linux.tar.gz"
           if gh release view "$TAG" >/dev/null 2>&1; then
             # A rerun of the same build: the notes and the files again.

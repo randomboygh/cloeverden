@@ -112,8 +112,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
 The jobs go in parallel, each on its own machine: `lint` (no Godot), `checks` (parse, validate, report),
 `tests` (run_tests, save_test, server_test), `progress (hunting)`, `progress (metal)` and `progress (other)`, `frames`
 (frame_test alone), `export` (the version, web export, the patch), `pc` (the version, the export of Windows —
-`Survivium.exe` with the console wrapper `Survivium.console.exe` — and Linux — `Survivium.x86_64`; the
-archives `survivium-windows.zip` and `survivium-linux.tar.gz` as artifacts), then `smoke` (Chrome as PC and as
+`Cloeverden.exe` with the console wrapper `Cloeverden.console.exe` — and Linux — `Cloeverden.x86_64`; the
+archives `cloeverden-windows.zip` and `cloeverden-linux.tar.gz` as artifacts), then `smoke` (Chrome as PC and as
 a phone). On a PR the check in a browser goes only if the PR touches what a browser may show differently (the
 template `web` in the job `changes`), or the PR has the label `smoke`; on `main` — always, and the builds are
 published only when all jobs have passed: the web to Pages (`deploy`), the APK (`android`,

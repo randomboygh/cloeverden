@@ -93,7 +93,7 @@ func _fake_servers() -> void:
 	list.set_player_name("Аня")
 	for i in 3:
 		var s: Array = [["ws://192.168.1.20:7777", "Дача"], ["wss://quiet-river-lamp.trycloudflare.com", "У Миши"],
-			["wss://north-pines-water.trycloudflare.com", "Survivium"]][i]
+			["wss://north-pines-water.trycloudflare.com", "Cloeverden"]][i]
 		list.remember(s[0], "key", s[1])
 
 

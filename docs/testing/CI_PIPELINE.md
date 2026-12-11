@@ -53,15 +53,16 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 - **Version and tag.** The version is the one the game shows, `<stage>.<PR>` (`tools/build_info.py`): the stage
   is `application/config/version` in `project.godot`, the PR the one the commit merged (its subject ends with
   `(#N)`). It is valid semver: the stage is the minor number (raised by hand when an MVP stage closes), the PR
-  the patch (it only grows). The tag is `v<stage>.<PR>` on the merged commit, the title `Survivium <version>`.
+  the patch (it only grows). The tag is `v<stage>.<PR>` on the merged commit, the title `Cloeverden <version>`.
 - **Notes.** `tools/release_notes.py` reads the PRs merged since the last release's tag (`git log`, so the
   checkout has the whole history and the tags) and groups their «What's new» lines by kind: New, Improved,
   Fixed, Optimized, Core; in English, then in Russian; a PR with no such line is listed by its title. Then the
   downloads and the link comparing the two tags. With no release before, the notes start where the stage
   began. A main run that failed makes no release: its changes go into the next one.
-- **Files.** `survivium-android.apk`, `survivium-windows.zip`, `survivium-linux.tar.gz` (the names do not
+- **Files.** `cloeverden-android.apk`, `cloeverden-windows.zip`, `cloeverden-linux.tar.gz` (the names do not
   change, so `https://github.com/randomboygh/survivium/releases/latest/download/<file>` always gives the
-  newest build). The web build is Pages, with `latest.json` beside it (`build_info.py --latest`: the version,
+  newest build; copies under the former name `survivium-*` are uploaded too, for builds made before the rename
+  and old links, docs/RENAMING.md). The web build is Pages, with `latest.json` beside it (`build_info.py --latest`: the version,
   when its PR merged, its 100 newest changes): every build of main asks for it a few seconds after its menu shows
   and offers the update in «What's new» (`src/client/net/updates.gd`).
 - **Latest.** The release of the newest merge into main is marked "Latest" explicitly (`--latest=true`), whatever

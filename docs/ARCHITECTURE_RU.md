@@ -63,7 +63,7 @@ graph TD
 | Вход | Что запускает |
 |---|---|
 | `scenes/main.tscn` (главная сцена в `project.godot`) | `src/client/main.gd` — игра |
-| `godot --headless --path . -- --server [--port N] [--seed N \| --world <папка>]` (из сборки ПК — `Survivium.console.exe --headless -- --server`) | `scenes/server.tscn` со `src/server/server_main.gd` — сервер без окна ([systems/network.md](systems/network_RU.md)) |
+| `godot --headless --path . -- --server [--port N] [--seed N \| --world <папка>]` (из сборки ПК — `Cloeverden.console.exe --headless -- --server`) | `scenes/server.tscn` со `src/server/server_main.gd` — сервер без окна ([systems/network.md](systems/network_RU.md)) |
 | `godot --path . -- --join ws://host:port [--name X] [--bot]` | игра, сразу входящая на сервер; с `--bot` играет сама (`src/client/input/bot.gd`) |
 | APK для Android (пресет `Android` в `export_presets.cfg`) | та же главная сцена; Android рисует через Vulkan (решение 188, [systems/android.md](systems/android_RU.md)) |
 | `godot --headless --path . --script res://tests/<имя>.gd` | тесты, каждый `extends SceneTree` |

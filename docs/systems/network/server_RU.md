@@ -111,8 +111,8 @@
   читает через `table()` (`Server.mods_over` → `Content.serve`, `Mods.rescan`, играм игроков сообщается).
 - `src/server/server_main.gd` — корень `scenes/server.tscn`, сервер из терминала: `godot --headless
   --path . -- --server [--port N] [--world <папка>] [--seed N] [--players N] [--password <слово>]
-  [--config <файл>] [--tunnel] [--real-weather]` (из сборки для ПК — `Survivium.console.exe --headless -- --server` в Windows,
-  обёртка показывает журнал в терминале, или `./Survivium.x86_64 --headless -- --server` в Linux;
+  [--config <файл>] [--tunnel] [--real-weather]` (из сборки для ПК — `Cloeverden.console.exe --headless -- --server` в Windows,
+  обёртка показывает журнал в терминале, или `./Cloeverden.x86_64 --headless -- --server` в Linux;
   сборки — новейший релиз, [testing.md](../testing_RU.md)); `main.gd` по `--server` первым делом уходит в
   эту сцену по пути строкой (`change_scene_to_file`, отложенно: в `_ready` дерево занято), не построив
   ничего клиентского.

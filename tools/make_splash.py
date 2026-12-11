@@ -1,7 +1,7 @@
 """Draws assets/splash.png, the logo the browser shows while the game downloads and the
 engine shows as it starts: the game's name (project.godot) in the interface's pixel font, amber with a dark
 outline as on the main menu (MainMenu, TITLE_SIZE 32, outline 8), and the sparrow of the
-animals mod sitting on the S. Needs Pillow; run from the project folder:
+animals mod sitting on the first letter. Needs Pillow; run from the project folder:
 
     python3 tools/make_splash.py
 
@@ -40,7 +40,7 @@ def game_name() -> str:
         for line in f:
             if line.startswith("config/name="):
                 return line.split("=", 1)[1].strip().strip('"')
-    return "Survivium"
+    return "Cloeverden"
 
 
 TEXT = game_name().upper()
