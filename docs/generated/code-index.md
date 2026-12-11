@@ -135,6 +135,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## src/client/ui
 
+- `src/client/ui/android_files.gd`: Files of the phone's shared storage through Android's own classes (JavaClassWrapper and the AndroidRuntime plugin of Godot), for what Godot 4.5.1's system file dialogs cannot do there.
 - `src/client/ui/bench_sound.gd`: The benchmark's sound case (Benchmark, the case «sound: loads, first plays, buzzes»): what the sound and the vibration ask of the device once, which the frames timed do not show.
 - `src/client/ui/benchmark.gd`: The benchmark («Настройки» → «Другое» → «Бенчмарк», the user's ask 2026-12-01): the game runs itself through what changes the frame rate and times each case on the device, then writes a report of…
 - `src/client/ui/body_feedback.gd`: How the screen answers what happens to the body (plan/design/ui.md, section 4): a hurt reddens the edges of the screen, shakes the camera the more the bigger it is (unless the setting «Тряска экрана»…

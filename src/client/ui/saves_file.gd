@@ -1,9 +1,10 @@
 extends RefCounted
 ## The saves as one file («Настройки» → «Другое» → «Сохранения», the user's ask 2026-12-12):
 ## «Выгрузить в файл» packs the worlds, the settings and one's own mods into a zip kept where
-## the player says (the system's save dialog; the browser downloads it), «Загрузить из файла»
-## takes such a zip back in (the system's file picker; a file input of the page in the
-## browser). So the saves go to another device, are kept aside, or come over from the game's
+## the player says (the system's save dialog; the browser downloads it; on Android it goes into
+## Download/<the game> through MediaStore, AndroidFiles), «Загрузить из файла» takes such a zip
+## back in (the system's file picker, on Android read by the address it granted; a file input
+## of the page in the browser). So the saves go to another device, are kept aside, or come over from the game's
 ## Android app of its former name: another package is another app, whose folder this one
 ## cannot read (Survivium, io.github.randomboygh.survivium; CI builds that app once more, with
 ## these buttons, as survivium-android.apk: docs/systems/android.md).
@@ -26,6 +27,7 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
+const AndroidFiles := preload("res://src/client/ui/android_files.gd")
 const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
 
 ## The folder of the worlds under user:// (WorldStore.root's name).
@@ -68,10 +70,21 @@ var _reader: ZIPReader
 var _zip := ""
 
 
-## Whether the saves can be put into a file and taken from one here: in the browser, or with
-## the system's file dialogs (a phone, a computer that has them).
+## Whether the saves can be put into a file and taken from one here: in the browser, on an
+## Android with the shared Downloads (AndroidFiles.usable), or with the system's file dialogs
+## (a computer that has them).
 static func can_use() -> bool:
-	return everywhere or OS.has_feature("web") or DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE)
+	if everywhere or OS.has_feature("web"):
+		return true
+	if OS.has_feature("android"):
+		return AndroidFiles.usable()
+	return DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE)
+
+
+## The folder of the shared Downloads the file goes to on Android (named after the game, as
+## the system's file picker shows it).
+static func phone_folder() -> String:
+	return "Download/" + Protocol.game_name()
 
 
 ## The worlds saved in folder `worlds` (each a folder with its world.json or its backup).
@@ -85,9 +98,12 @@ static func world_count(worlds := WorldStore.root) -> int:
 	return n
 
 
-## The name the zip is offered under: the game's, "saves" and the day.
+## The name the zip is offered under: the game's, "saves", the day and the minute (a second
+## file of the day keeps a name of its own; MediaStore would number it).
 static func file_name() -> String:
-	return "%s-saves-%s.zip" % [Protocol.game_name().to_lower().replace(" ", "-"), Time.get_date_string_from_system()]
+	var now := Time.get_datetime_dict_from_system()
+	return "%s-saves-%04d-%02d-%02d-%02d%02d.zip" % [Protocol.game_name().to_lower().replace(" ", "-"),
+		now.year, now.month, now.day, now.hour, now.minute]
 
 
 ## Starts packing the saves under `root` (user://) and one's own mods in folder `mods` into the
@@ -326,8 +342,7 @@ static func _files_in(dir: String, rel: String) -> Array[String]:
 	return found
 
 
-## Copies file `from` to `to` a block at a time (a content:// path of the system's dialogs
-## too); whether all of it was written.
+## Copies file `from` to `to` a block at a time; whether all of it was written.
 static func copy_file(from: String, to: String) -> bool:
 	var src := FileAccess.open(from, FileAccess.READ)
 	var dst := FileAccess.open(to, FileAccess.WRITE) if src != null else null
@@ -344,15 +359,27 @@ static func copy_file(from: String, to: String) -> bool:
 	return true
 
 
-## Hands the zip packed at PACKED to the player as file `name`: the browser downloads it;
-## elsewhere the system's save dialog asks where it goes. `done(where: String)` gets the
-## file's name there ("" when it could not be written), `left()` is called when the dialog is
-## left. PACKED goes after.
+## Hands the zip packed at PACKED to the player as file `name`: the browser downloads it; on
+## Android it goes into phone_folder() (MediaStore; Godot's own save dialog deletes the file it
+## makes there and gives a path the game may not write, AndroidFiles); elsewhere the system's
+## save dialog asks where it goes. `done(where: String)` gets the file's name there ("" when it
+## could not be written), `left()` is called when the dialog is left. PACKED goes after.
 static func hand_over(name: String, done: Callable, left: Callable) -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(PACKED), name, "application/zip")
 		DirAccess.remove_absolute(PACKED)
 		done.call(name)
+		return
+	if OS.has_feature("android"):
+		var ok := AndroidFiles.to_downloads(PACKED, Protocol.game_name(), name)
+		if not ok:
+			# Android 11 and later let the game make a file of the Downloads by its path too.
+			var folder := AndroidFiles.downloads(Protocol.game_name())
+			ok = folder != "" and DirAccess.make_dir_recursive_absolute(folder) == OK \
+				and copy_file(PACKED, folder.path_join(name))
+		DirAccess.remove_absolute(PACKED)
+		Journal.info("save", "saves file written to %s/%s: %s" % [phone_folder(), name, ok], true)
+		done.call(phone_folder() if ok else "")
 		return
 	SystemFileDialog.show(Lang.t("[export_saves]"), name, true, PackedStringArray(FILTERS),
 		func(path: String) -> void:
@@ -365,15 +392,23 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 			left.call())
 
 
-## Opens the system's file picker (a file input of the page in the browser) for a zip; once
-## one is picked it is copied to COPY and `done(error: String)` called: "" when it was, else a
-## key of what went wrong. Nothing is called when the picker is left.
-static func pick(done: Callable) -> void:
+## Opens the system's file picker (a file input of the page in the browser) for a zip, on
+## Android in phone_folder(); once one is picked it is copied to COPY and `done(error: String)`
+## called: "" when it was, else a key of what went wrong. Android's picker is read by the
+## address it granted when the path Godot made of it cannot be read (another app's file,
+## AndroidFiles). `left()`, when given, is called when the picker is left (on Android also when
+## Godot could make no path of the file picked).
+static func pick(done: Callable, left := Callable()) -> void:
 	if OS.has_feature("web"):
 		PicturePick.pick(func(bytes: PackedByteArray, _name: String) -> void:
 			done.call("" if _write(COPY, bytes) else "[the_file_could_not_be_read]"), true)
 		return
+	var android := OS.has_feature("android")
 	SystemFileDialog.show(Lang.t("[import_saves]"), "", false, PackedStringArray(FILTERS),
 		func(path: String) -> void:
-			Journal.info("save", "saves file picked: %s" % path, true)
-			done.call("" if copy_file(path, COPY) else "[the_file_could_not_be_read]"))
+			var ok := copy_file(path, COPY)
+			if not ok and android:
+				ok = AndroidFiles.copy_picked(path, COPY)
+			Journal.info("save", "saves file picked: %s: %s" % [path, ok], true)
+			done.call("" if ok else "[the_file_could_not_be_read]"),
+		left, AndroidFiles.downloads(Protocol.game_name()) if android else "")
