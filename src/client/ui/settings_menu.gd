@@ -905,6 +905,10 @@ func _graphics_rows() -> Array:
 		["[sun_rays]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.sun_rays),
 			func(i: int) -> void: s.set_value("sun_rays", i == 1)],
+		# Lighter trees for a weak phone (Settings `light_trees`, TreeVolumes.set_light).
+		["[trees_detail]", ["[detailed_trees]", "[light_trees]"],
+			func() -> int: return int(s.values.light_trees),
+			func(i: int) -> void: s.set_value("light_trees", i == 1)],
 		# The effects, from the weather everyone sees to the small touches (the user's
 		# ask 2026-11-15); each goes off on «низкое», some on «среднее» (Settings.QUALITIES).
 		_section("rain", "[effects]"),

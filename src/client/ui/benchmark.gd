@@ -77,7 +77,7 @@ const WEATHERS := ["cloudy", "fog", "dense_fog", "rain", "downpour", "storm", "h
 const BASE_WEATHER := "clear"
 ## The graphics switches turned the other way one at a time: the setting, its name.
 const SWITCHES := [["sun_rays", "sun rays"], ["effects", "weather and fire effects"], ["nature_fx", "life in the air"], ["body_fx", "breath and dust"],
-	["heat_fx", "heat shimmer"], ["drops_fx", "drops on the screen"], ["fog", "ground fog"],
+	["heat_fx", "heat shimmer"], ["drops_fx", "drops on the screen"], ["fog", "ground fog"], ["light_trees", "light trees"],
 	["edge_mist", "haze at the edge"]]
 ## The steps of «Качество теней» (Settings `shadow_quality`) by name, each tried where the shadows show: in the
 ## forest by day and at night with a torch in hand, by the campfire at night, in the ears at night (_shadow_cases).
@@ -574,9 +574,9 @@ func _built(most: int) -> void:
 
 
 ## What is left to build before a case is timed: the chunks within reach not built yet,
-## the chunks edited.
+## the chunks edited, the paints waiting (the trees drawn again for «light trees»).
 func _left_to_build() -> int:
-	return game.chunks.left_to_build()
+	return game.chunks.left_to_build() + game.chunks.paints_left()
 
 
 func _wait(ms: int) -> void:

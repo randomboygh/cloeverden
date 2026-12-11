@@ -127,7 +127,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   shaded six times, once a face of the cube, was ~145k of a fire's ~320k primitives on a Mali-G76 phone (2026-12-10). There the copy takes the light's way from where the light
   stands (a perspective face of its cube map, `toward_light`), sinks nothing (that shadow lights only the ground, the snowdrifts and the
   things, `PixelView.real_shadow`) and lays what stands higher than the light at its height (`OMNI_ROOF`): its shadow
-  goes up, onto nothing, so by a campfire only the trunk, the roots, the low boughs and the bushes throw one. The spheroid (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left
+  goes up, onto nothing, so by a campfire only the trunk, the roots, the low boughs and the bushes throw one. «Деревья: лёгкие» (Settings `light_trees`,
+  on the «среднее» and «низкое» presets and auto quality's first step down, `TreeVolumes.set_light`): a tree in leaf draws its
+  wood from that `shade` copy's wood, the crown hiding the coarser limbs (a bare tree keeps its whole wood), and no tree has
+  the outline pass (the wood's material's next pass, kept aside for when the setting goes back): the wood is drawn whole,
+  as wide as with its outline (`whole_wood`, user 2026-12-11), and its own pass draws a palm's spikes and a ball of
+  snow's edge, which the outline pass alone drew. A forest's trees on a phone screen
+  133k → 66k primitives (xvfb, 2026-12-11: the wood and its outline were two thirds of them; a Mali-G76 pays about 0.1 ms
+  per 1k); the chunks' trees are drawn again a chunk a frame on a change (`refresh_trees`). The spheroid (a look's `reach`) must hold the whole crown: a spruce's lowest tiers left
   outside one about the cone's middle took their own crown's shadow and went dark, so a cone's has its middle at the
   lowest fronds' level, and a pine's reaches every tuft. The export lays a cone's tiers (the spruce's, the fir's, the
   larch's) evenly (`_even_tiers`: gaps within 12 % of the even one, radii narrowing evenly by the height within 4 %,

@@ -195,6 +195,29 @@ func _test_tree_volumes() -> void:
 				and one.shade[0].quads + one.shade[1].quads < one.quads
 			light = light and (one.shade[0].spheroid as PackedFloat32Array).size() == one.shade[0].pos.size() * 4
 	_check(light, "every grown 3D tree's look has its shadow's lighter copy (export_shade.py run after the exports)")
+	# The light trees (Settings `light_trees`, weak phones): a tree in leaf draws its wood from its shadow's copy and
+	# without the outline pass, its crown as it is; all back as it was when the setting goes.
+	var wood_len := func(m: ArrayMesh) -> int: return m.surface_get_array_len(m.get_surface_count() - 1)
+	_check(TreeVolumes.set_light(true) and wood.next_pass == null and TreeVolumes.materials().has(outline)
+		and wood.get_shader_parameter("whole_wood") == true,
+		"the light trees leave the wood's outline pass out, its material kept for its values, the wood drawn whole")
+	var lit := TreeVolumes.build_pair(w, 0, 0)
+	_check(lit[0] != null and lit[0].get_surface_count() == whole[0].get_surface_count()
+		and lit[0].surface_get_array_len(0) == whole[0].surface_get_array_len(0)
+		and wood_len.call(lit[0]) < wood_len.call(whole[0]) * 0.7
+		and lit[1].surface_get_array_len(0) == whole[1].surface_get_array_len(0),
+		"the light trees draw the wood lighter (%d of %d corners), the crowns and the shadow as they were" % [
+			wood_len.call(lit[0]), wood_len.call(whole[0])])
+	TreeVolumes.use_materials([mat, wood])
+	_check(wood.next_pass == null and TreeVolumes.light_wood and wood.get_shader_parameter("whole_wood") == true,
+		"the materials given again keep the light trees")
+	var again := not TreeVolumes.set_light(true)
+	var off := TreeVolumes.set_light(false)
+	var back := TreeVolumes.build_pair(w, 0, 0)
+	_check(again and off and wood.next_pass == outline and wood_len.call(back[0]) == wood_len.call(whole[0])
+		and wood.get_shader_parameter("whole_wood") == false,
+		"the light trees off: the outline and the whole wood back (%s %s %s %d of %d)" % [again, off,
+			wood.next_pass == outline, wood_len.call(back[0]), wood_len.call(whole[0])])
 	var caster := TreeVolumes.caster(TreeVolumeShader)
 	_check(caster.code.contains("shader_type spatial;\n#define CASTER") and caster.code.count("#define CASTER") == 1,
 		"the 3D trees' shadows' copy defines CASTER")

@@ -2,6 +2,8 @@ extends "res://src/client/settings_store.gd"
 ## Game settings, part 3 (see settings.gd): apply, which pushes every setting into the
 ## modules (and the playtest switches to a server), and the changes that apply and save.
 
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+
 
 ## Whether the playtest switches and the teleports of «Тестирование» work now: always
 ## in a world of this device, on a server only with «Читы на сервере» on (a server that
@@ -87,6 +89,9 @@ func apply() -> void:
 		sky.fog_on = values.fog
 	if game.chunks != null:
 		game.chunks.set_haze(values.edge_mist and not first_person)
+		# The light trees: the trees shown drawn again, a chunk a frame.
+		if TreeVolumes.set_light(values.light_trees):
+			game.chunks.refresh_trees()
 		game.chunks.set_shadows_all(shadows >= SHADOWS_HIGH)
 	if game.view != null and game.view.grade_mat != null:
 		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
