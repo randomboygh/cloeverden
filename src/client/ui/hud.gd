@@ -41,6 +41,9 @@ func _ready() -> void:
 	add_child(feedback)
 	add_child(LevelUp.new(game))
 	add_child(Haptics.new(game))
+	# Under every button and window: a tap on them does not wake the sleeper (SleepScreen).
+	sleep = SleepScreen.new(game)
+	add_child(sleep)
 	_build_left()
 	_build_top()
 	_build_level()
@@ -89,7 +92,7 @@ func _build_left() -> void:
 	_sleep_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_sleep_room)
 	_sleep_button = TabRow.icon_button(UiStyle.icon("sleep"), "[go_to_sleep]",
-		func() -> void: game.net.request(Protocol.SLEEP, [true]))
+		func() -> void: game.net.request(Protocol.SLEEP, [not game.character.asleep()]))
 	_sleep_button.custom_minimum_size = SLEEP_SIZE
 	add_child(_sleep_button)
 	vitals = VitalsPanel.new()
@@ -319,8 +322,8 @@ func _build_touch() -> void:
 	add_child(_jump)
 
 
-## The key hints, the hover hint, the loading line and the windows over the game: sleep,
-## chat, the person's card and the bag.
+## The key hints, the hover hint, the loading line and the windows over the game: chat,
+## the person's card and the bag.
 func _build_windows() -> void:
 	_keys = _panel(self)
 	_keys.add_child(UiStyle.label("", UiStyle.MUTED))
@@ -335,8 +338,6 @@ func _build_windows() -> void:
 	_loading_label.add_theme_font_size_override("font_size", UiStyle.FONT_SIZE_BIG)
 	_loading.add_child(_loading_label)
 
-	sleep = SleepScreen.new(game)
-	add_child(sleep)
 	chat = ChatBox.new(game)
 	add_child(chat)
 	person = PersonCard.new(game)

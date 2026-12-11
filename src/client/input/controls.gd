@@ -70,6 +70,8 @@ var brush := 0
 ## acts once a press (a cast, then a pull), not again and again while held.
 var action_held := false
 var _action_was := false
+## The action that woke the character (SleepScreen) does nothing until it is let go.
+var _hold_off := false
 ## Whether the action button, held, has done something since it was pressed: held on so
 ## it does not take a beast's body (_front_body), which wants a press of its own.
 var _held_on := false
@@ -403,6 +405,9 @@ func update(delta: float) -> void:
 	# Under a sign's window the world is not worked: a stroke ends, the action button
 	# held when it opened does nothing.
 	var covered: bool = game.hud.sign_window != null
+	if not acts():
+		_hold_off = false
+	var act_down: bool = acts() and not _hold_off
 	if _thing_stroke(_stroke):
 		# A thing of the build mode dragged or held up (BuildMode.drag), or let go.
 		# On a touch screen it is let go with the last finger too (a lift the mouse's
@@ -429,12 +434,12 @@ func update(delta: float) -> void:
 	elif mode().on:
 		# The action button of the build or the farming mode is pressed once: it works
 		# until the last cell.
-		var down: bool = action_held or (Keys.held("act") and not _typing())
+		var down: bool = act_down
 		if down and not _action_was:
 			mode().toggle_auto()
 		_action_was = down
 		_held_on = down
-	elif not covered and (action_held or (Keys.held("act") and not _typing())):
+	elif not covered and act_down:
 		# A beast's body before the feet is taken only once it lies, and by a press, not by
 		# the button held on from what it did (the blow that killed it): a press made while
 		# it still falls waits for it (Creatures.falling).
@@ -705,6 +710,16 @@ func _eat_held() -> void:
 ## Whether the jump key or the jump button is held.
 func jump() -> bool:
 	return (Keys.held("jump") and not _typing()) or jump_held
+
+
+## Whether the action key or the action button is held.
+func acts() -> bool:
+	return action_held or (Keys.held("act") and not _typing())
+
+
+## The action held now does nothing until it is let go (it woke the character).
+func hold_off_action() -> void:
+	_hold_off = true
 
 
 ## The chat's field or a sign's has the keys: they do not walk, jump or work.

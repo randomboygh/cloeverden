@@ -137,7 +137,7 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   water, warmth and sleep, each only while it is low (`VitalsPanel.critical`; all of them while the bag is
   open), and a column of what hinders the body — wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
   the panel is as wide as what it shows), `sleep_screen.gd`
-  (clear, over the whole screen in sleep: a tap, a step or a jump wakes, `Protocol.SLEEP`; the picture
+  (clear, over the whole screen in sleep but under the HUD's buttons and windows: a tap on the world, a step, the jump, the action or the «zz» button wakes, `Protocol.SLEEP`; the bag, the map, the menu and the other buttons do not, and the action that woke does nothing until let go, `Controls.hold_off_action`; the picture
   dreams meanwhile, `CameraRig.dream`: grade.gdshader `dream` makes bright things glow, sinks the colours
   halfway into a pale blue, darkens it only a little towards a deep blue, blurs the edges strongly (a wide blur from near the middle out) and darkens them a little, the middle sharp; it eases in over `DREAM_IN` seconds
   and out over `DREAM_OUT`; the moon «Go to sleep» —
