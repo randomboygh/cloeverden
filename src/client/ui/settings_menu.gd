@@ -905,7 +905,7 @@ func _graphics_rows() -> Array:
 		["[sun_rays]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.sun_rays),
 			func(i: int) -> void: s.set_value("sun_rays", i == 1)],
-		# Lighter trees for a weak phone (Settings `light_trees`, TreeVolumes.set_light).
+		# Lighter trees (Settings `light_trees`, TreeVolumes.set_light): on in every preset, «подробные» by hand.
 		["[trees_detail]", ["[detailed_trees]", "[light_trees]"],
 			func() -> int: return int(s.values.light_trees),
 			func(i: int) -> void: s.set_value("light_trees", i == 1)],

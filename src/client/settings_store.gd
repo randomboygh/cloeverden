@@ -62,6 +62,10 @@ func load() -> void:
 	# Before grottos and sinkholes, «Новый мир» saved the cave shape without them.
 	if not cfg.has_section_key("game", "grottos_default"):
 		values.world_cave_shape = maxi(int(values.world_cave_shape), 2)
+	# Before the light trees were on in every preset (user 2026-12-11) «высокое» saved them off: left so, «Авто» would
+	# find the settings on none of its steps and stop.
+	if not cfg.has_section_key("game", "light_trees_default"):
+		values.light_trees = true
 	# Before «Качество теней» of five steps (2026-12-11) the shadows were three switches.
 	if not cfg.has_section_key("game", "shadow_quality") and cfg.has_section_key("game", "shadows"):
 		values.shadow_quality = old_shadow_quality(cfg.get_value("game", "shadows", true) == true,

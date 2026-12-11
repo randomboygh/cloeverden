@@ -128,7 +128,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   stands (a perspective face of its cube map, `toward_light`), sinks nothing (that shadow lights only the ground, the snowdrifts and the
   things, `PixelView.real_shadow`) and lays what stands higher than the light at its height (`OMNI_ROOF`): its shadow
   goes up, onto nothing, so by a campfire only the trunk, the roots, the low boughs and the bushes throw one. «Деревья: лёгкие» (Settings `light_trees`,
-  on the «среднее» and «низкое» presets and auto quality's first step down, `TreeVolumes.set_light`): a tree in leaf draws its
+  on by default and in every preset, «высокое» too (user 2026-12-11; «подробные» only by hand), `TreeVolumes.set_light`): a tree in leaf draws its
   wood from that `shade` copy's wood, the crown hiding the coarser limbs (a bare tree keeps its whole wood), and no tree has
   the outline pass (the wood's material's next pass, kept aside for when the setting goes back): the wood is drawn whole,
   as wide as with its outline (`whole_wood`, user 2026-12-11), and its own pass draws a palm's spikes and a ball of

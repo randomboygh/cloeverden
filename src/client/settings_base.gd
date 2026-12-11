@@ -111,9 +111,9 @@ const DEFAULTS := {
 	"drops_fx": true,
 	# Sunlight among the trees in clear weather and after rain: shafts, flecks, dust (SunRays).
 	"sun_rays": true,
-	# «Деревья: лёгкие»: a tree in leaf draws its wood lighter and without its outline (TreeVolumes.set_light), on the
-	# «среднее» and «низкое» presets and auto quality's first step down (weak phones, 2026-12-11).
-	"light_trees": false,
+	# «Деревья: лёгкие»: a tree in leaf draws its wood lighter and without its outline (TreeVolumes.set_light), on in
+	# every preset (user 2026-12-11: «высокое» too); «подробные» only by hand.
+	"light_trees": true,
 	# Fog drawn on the ground, deep in the low places (Sky._update_fog); off, a plain haze.
 	"fog": true,
 	# A haze over the chunks on the screen not built yet and the edge of the ones built
@@ -248,6 +248,8 @@ const DEFAULTS := {
 	"old_slopes_default": true,
 	# Set once «Новый мир» makes grottos and sinkholes (cave shape 2): see SettingsStore.load.
 	"grottos_default": true,
+	# Saved once the light trees are on in every preset, «высокое» too: see SettingsStore.load.
+	"light_trees_default": true,
 	## The bundles (or whole mods) a new world is made without, comma-separated ids
 	## (everything found is on).
 	"world_mods_off": "",
@@ -278,7 +280,7 @@ const QUALITIES := [
 		"fog": false, "water_fx": 0, "nature_fx": false, "body_fx": false, "heat_fx": false, "drops_fx": false},
 	{"pixel_scale": 2, "shadow_quality": SHADOWS_LOW, "effects": true, "sun_rays": false, "light_trees": true,
 		"fog": true, "water_fx": 1, "nature_fx": true, "body_fx": true, "heat_fx": false, "drops_fx": true},
-	{"pixel_scale": 2, "shadow_quality": SHADOWS_HIGH, "effects": true, "sun_rays": true, "light_trees": false,
+	{"pixel_scale": 2, "shadow_quality": SHADOWS_HIGH, "effects": true, "sun_rays": true, "light_trees": true,
 		"fog": true, "water_fx": 2, "nature_fx": true, "body_fx": true, "heat_fx": true, "drops_fx": true},
 ]
 ## Playtest clock: stopped, normal, or faster on top of the time speed setting.
