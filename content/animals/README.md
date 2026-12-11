@@ -39,6 +39,8 @@ content/animals/
   fish/                           the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish — swim in the water of their biomes
                                   and are caught with the fishing rod of "Tools" (the catch field: which item the fish is in the bag), roast fish
                                   (at a campfire); the perch of the perch bundle is caught too (its item is here)
+  salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking
+                                  level 1); they keep a month and three weeks instead of a couple of days
 ```
 
 ## How it works

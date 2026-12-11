@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/salting/bundle.yaml
+"[animals.salting.bundle]": "Salaison"
+
+# content/animals/salting/data/items.yaml
+"[animals.items.salted_meat]": "Viande salée"
+"[animals.items.salted_meat.about]": "De la viande crue frottée de sel. Elle se garde un mois au lieu de deux jours : une réserve pour l'hiver et la longue route."
+"[animals.items.salted_fish]": "Poisson salé"
+"[animals.items.salted_fish.about]": "Du poisson frotté de sel. Il se garde trois semaines au lieu d'un jour et demi."
+
+# content/animals/salting/data/recipes.yaml
+"[animals.recipes.salted_meat]": "Viande salée"
+"[animals.recipes.salted_fish_from_roach]": "Poisson salé"
+"[animals.recipes.salted_fish_from_pike]": "Poisson salé"
+"[animals.recipes.salted_fish_from_salmon]": "Poisson salé"
+"[animals.recipes.salted_fish_from_cod]": "Poisson salé"
+"[animals.recipes.salted_fish_from_parrotfish]": "Poisson salé"
+"[animals.recipes.salted_fish_from_catfish]": "Poisson salé"
+"[animals.recipes.salted_fish_from_perch]": "Poisson salé"

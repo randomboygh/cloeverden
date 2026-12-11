@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/salting/bundle.yaml
+"[animals.salting.bundle]": "Salazón"
+
+# content/animals/salting/data/items.yaml
+"[animals.items.salted_meat]": "Carne salada"
+"[animals.items.salted_meat.about]": "Carne cruda frotada con sal. Se conserva un mes en vez de dos días: una reserva para el invierno y el largo camino."
+"[animals.items.salted_fish]": "Pescado salado"
+"[animals.items.salted_fish.about]": "Pescado frotado con sal. Se conserva tres semanas en vez de un día y medio."
+
+# content/animals/salting/data/recipes.yaml
+"[animals.recipes.salted_meat]": "Carne salada"
+"[animals.recipes.salted_fish_from_roach]": "Pescado salado"
+"[animals.recipes.salted_fish_from_pike]": "Pescado salado"
+"[animals.recipes.salted_fish_from_salmon]": "Pescado salado"
+"[animals.recipes.salted_fish_from_cod]": "Pescado salado"
+"[animals.recipes.salted_fish_from_parrotfish]": "Pescado salado"
+"[animals.recipes.salted_fish_from_catfish]": "Pescado salado"
+"[animals.recipes.salted_fish_from_perch]": "Pescado salado"

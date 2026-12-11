@@ -209,6 +209,9 @@ static func drop(model: String) -> VoxelModel:
 			return _hide(Color(0.66, 0.45, 0.27), false)
 		"jerky":
 			return _meat(Color(0.4, 0.16, 0.12), Color(0.55, 0.3, 0.2))
+		"salted_meat":
+			return _salted(_meat(Color(0.52, 0.14, 0.14), Color(0.42, 0.1, 0.1)),
+				[Vector3i(-2, 1, -1), Vector3i(0, 1, -2), Vector3i(1, 1, 0), Vector3i(-1, 1, 1)])
 		"bone_needle":
 			return _needle()
 		"copper_needle", "bronze_needle", "iron_needle", "steel_needle":
@@ -273,6 +276,9 @@ static func drop(model: String) -> VoxelModel:
 			return _fish(Color(0.26, 0.24, 0.22), Color(0.4, 0.42, 0.44), Color(0.18, 0.19, 0.21))
 		"roasted_fish":
 			return _fish(Color(0.42, 0.26, 0.15), Color(0.7, 0.44, 0.24), Color(0.32, 0.2, 0.12))
+		"salted_fish":
+			return _salted(_fish(Color(0.7, 0.66, 0.54), Color(0.86, 0.84, 0.76), Color(0.45, 0.32, 0.2)),
+				[Vector3i(-2, 0, -1), Vector3i(0, 0, 1), Vector3i(2, 0, 0), Vector3i(1, 0, -1), Vector3i(0, 1, 0)])
 		"fishing_rod":
 			return _rod()
 		"winter_rod":
@@ -1384,6 +1390,14 @@ static func _meat(c: Color, streak: Color) -> VoxelModel:
 				if (abs(x + 0.5) > 2.0 and abs(z + 0.5) > 1.0) or (y == 1 and (x == -3 or x == 2)):
 					continue
 				m.set_voxel(Vector3i(x, y, z), streak if x == z or x == z + 1 else c * (1.1 if y == 1 else 1.0))
+	return m
+
+
+## Model `m` crusted with salt: white grains at `spots` (its voxels; others are left).
+static func _salted(m: VoxelModel, spots: Array) -> VoxelModel:
+	for at: Vector3i in spots:
+		if m.voxels.has(at):
+			m.set_voxel(at, Color(0.96, 0.96, 0.94))
 	return m
 
 

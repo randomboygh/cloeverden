@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/salting/bundle.yaml
+"[animals.salting.bundle]": "Tuzlama"
+
+# content/animals/salting/data/items.yaml
+"[animals.items.salted_meat]": "Tuzlu et"
+"[animals.items.salted_meat.about]": "Tuzla ovulmuş çiğ et. İki gün yerine bir ay dayanır: kış ve uzun yol için bir erzak."
+"[animals.items.salted_fish]": "Tuzlu balık"
+"[animals.items.salted_fish.about]": "Tuzla ovulmuş balık. Bir buçuk gün yerine üç hafta dayanır."
+
+# content/animals/salting/data/recipes.yaml
+"[animals.recipes.salted_meat]": "Tuzlu et"
+"[animals.recipes.salted_fish_from_roach]": "Tuzlu balık"
+"[animals.recipes.salted_fish_from_pike]": "Tuzlu balık"
+"[animals.recipes.salted_fish_from_salmon]": "Tuzlu balık"
+"[animals.recipes.salted_fish_from_cod]": "Tuzlu balık"
+"[animals.recipes.salted_fish_from_parrotfish]": "Tuzlu balık"
+"[animals.recipes.salted_fish_from_catfish]": "Tuzlu balık"
+"[animals.recipes.salted_fish_from_perch]": "Tuzlu balık"

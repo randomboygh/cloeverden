@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 175 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 17 | hands, Workbench, Drying rack, Loom |
+| Refining (`refine`) | 25 | hands, Workbench, Drying rack, Loom |
 | Smelting and firing (`smelt`) | 19 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 31 | Campfire, Kiln |
 
@@ -210,6 +210,14 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Log wall `materials:log_wall` | Log wall ×2 | Log ×1 | — | hands | axe | 3 s | — | 4 | 1. Primitive tools | — |
 | Cut stone `materials:cut_stone` | Cut stone ×1 | Stone ×2 | — | Workbench | pickaxe | 4 s | — | 3 | 1. Primitive tools | — |
 | Jerky `animals:jerky` | Jerky ×1 | Raw meat ×1 | — | Drying rack | — | 10 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
+| Salted meat `animals:salted_meat` | Salted meat ×2 | Raw meat ×2, Salt ×1 | — | hands | — | 4 s | Cook 1 | 2 | 0. Survival without tools | — |
+| Salted fish `animals:salted_fish_from_roach` | Salted fish ×2 | Roach ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch` |
+| Salted fish `animals:salted_fish_from_pike` | Salted fish ×2 | Pike ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch` |
+| Salted fish `animals:salted_fish_from_salmon` | Salted fish ×2 | Salmon ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch` |
+| Salted fish `animals:salted_fish_from_cod` | Salted fish ×2 | Cod ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch` |
+| Salted fish `animals:salted_fish_from_parrotfish` | Salted fish ×2 | Parrotfish ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch` |
+| Salted fish `animals:salted_fish_from_catfish` | Salted fish ×2 | Catfish ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_perch` |
+| Salted fish `animals:salted_fish_from_perch` | Salted fish ×2 | Perch ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_roach`, Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish` |
 | Leather `materials:leather` | Leather ×1 | Hide ×1, Fat ×1 | — | Drying rack | — | 12 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
 | Plank of driftwood `resources:planks_from_driftwood` | Planks ×1 | Driftwood ×1 | — | Workbench | axe | 2 s | — | 4 | 1. Primitive tools | Planks `tools:planks` |
 | Dried seaweed `resources:dried_seaweed` | Dried seaweed ×1 | Seaweed ×2 | — | Drying rack | — | 6 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |

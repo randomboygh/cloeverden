@@ -1,0 +1,74 @@
+# Recipes of the "Salting" bundle: by hand, two pieces of raw meat or two fish of a kind with a handful of salt. Cooking
+# skill level 1 opens them (decision 202). Fields — docs/DATA_MODEL.md.
+- id: salted_meat
+  title: "[animals.recipes.salted_meat]"
+  makes: salted_meat
+  count: 2
+  needs: {raw_meat: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 4
+- id: salted_fish_from_roach
+  title: "[animals.recipes.salted_fish_from_roach]"
+  makes: salted_fish
+  count: 2
+  needs: {roach: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
+- id: salted_fish_from_pike
+  title: "[animals.recipes.salted_fish_from_pike]"
+  makes: salted_fish
+  count: 2
+  needs: {pike: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
+- id: salted_fish_from_salmon
+  title: "[animals.recipes.salted_fish_from_salmon]"
+  makes: salted_fish
+  count: 2
+  needs: {salmon: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
+- id: salted_fish_from_cod
+  title: "[animals.recipes.salted_fish_from_cod]"
+  makes: salted_fish
+  count: 2
+  needs: {cod: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
+- id: salted_fish_from_parrotfish
+  title: "[animals.recipes.salted_fish_from_parrotfish]"
+  makes: salted_fish
+  count: 2
+  needs: {parrotfish: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
+- id: salted_fish_from_catfish
+  title: "[animals.recipes.salted_fish_from_catfish]"
+  makes: salted_fish
+  count: 2
+  needs: {catfish: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3
+- id: salted_fish_from_perch
+  title: "[animals.recipes.salted_fish_from_perch]"
+  makes: salted_fish
+  count: 2
+  needs: {perch: 2, resources:salt: 1}
+  skill: cook
+  level: 1
+  process: refine
+  time: 3

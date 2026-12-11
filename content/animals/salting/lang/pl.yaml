@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/salting/bundle.yaml
+"[animals.salting.bundle]": "Solenie"
+
+# content/animals/salting/data/items.yaml
+"[animals.items.salted_meat]": "Peklowane mięso"
+"[animals.items.salted_meat.about]": "Surowe mięso natarte solą. Wytrzymuje miesiąc zamiast dwóch dni: zapas na zimę i daleką drogę."
+"[animals.items.salted_fish]": "Solona ryba"
+"[animals.items.salted_fish.about]": "Ryba natarta solą. Wytrzymuje trzy tygodnie zamiast półtora dnia."
+
+# content/animals/salting/data/recipes.yaml
+"[animals.recipes.salted_meat]": "Peklowane mięso"
+"[animals.recipes.salted_fish_from_roach]": "Solona ryba"
+"[animals.recipes.salted_fish_from_pike]": "Solona ryba"
+"[animals.recipes.salted_fish_from_salmon]": "Solona ryba"
+"[animals.recipes.salted_fish_from_cod]": "Solona ryba"
+"[animals.recipes.salted_fish_from_parrotfish]": "Solona ryba"
+"[animals.recipes.salted_fish_from_catfish]": "Solona ryba"
+"[animals.recipes.salted_fish_from_perch]": "Solona ryba"

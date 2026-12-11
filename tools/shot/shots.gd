@@ -1618,6 +1618,13 @@ const SHOTS := {
 		"hands": {"tool": "tools:composite_bow", "facing": "s", "stay": true},
 		"drops": ["materials:leather", "materials:bone_glue", "tools:bone_needle", "tools:tallow_candle", "animals:jerky", "tools:leather_sling",
 			"tools:composite_bow", "animals:hide", "animals:bone", "animals:fat"]},
+	# Salting (backlog 2b.1): raw, salted, dried and roast meat and fish lying side by side with
+	# salt, and the recipe of salted meat made by hand.
+	"salting": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"hands": {"tool": "animals:salted_meat", "facing": "s", "stay": true},
+		"drops": ["animals:raw_meat", "animals:salted_meat", "animals:jerky", "animals:roasted_meat", "resources:salt",
+			"animals:cod", "animals:salted_fish", "animals:roasted_fish"]},
+	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
 	"craft-dry": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather"},
 	# A bronze pickaxe at its strike, and the things of tin and bronze lying on the ground.
 	"hands-bronze": {"time": 0.42, "season": 1, "clearing": true, "hands": {"tool": "tools:bronze_pickaxe", "facing": "e", "work": "chop", "strike": true},
