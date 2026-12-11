@@ -83,8 +83,12 @@ func to_list() -> Array:
 		return {"id": v.id, "item": v.item, "at": [v.at.x, v.at.y, v.at.z], "turn": v.turn})
 
 
+## Puts back the vessels of the world's save, each told (`changed`): in single player the
+## client's link may have taken the whole list before the save was read (Main restores the
+## world once the chunks round the player are made), and would never draw them.
 func from_list(saved: Array) -> void:
-	list.clear()
+	for id: int in list.keys():
+		remove(id)
 	for d: Variant in saved:
 		if not d is Dictionary or not d.get("at") is Array or d.at.size() != 3:
 			continue
@@ -96,3 +100,4 @@ func from_list(saved: Array) -> void:
 		var id := int(d.get("id", _next))
 		list[id] = {"id": id, "item": item, "at": at, "turn": turn, "told": at, "told_turn": turn}
 		_next = maxi(_next, id + 1)
+		changed.emit(list[id])

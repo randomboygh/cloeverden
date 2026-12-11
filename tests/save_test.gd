@@ -1087,6 +1087,8 @@ func _run_save() -> void:
 		ghost.append(at + Vector3i(3, 1, i))
 		main.session.plans.cells[ghost[i]] = "materials:planks"
 	main.session.plans.changed.emit(ghost, "materials:planks")
+	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
+	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
 	# A save while playing goes a few chunks a frame.
 	main.save._clock = main.save.INTERVAL
 	frames = 0
@@ -1147,6 +1149,11 @@ func _run_server_store() -> void:
 	for c: Vector3i in ghost:
 		main.session.plans.cells.erase(c)
 	main.session.plans.changed.emit(ghost, "")
+	var rafts: Array = main.session.actions.vessels.list.keys()
+	_check(rafts.size() == 1 and main.boats.vessels.has(rafts[0]),
+		"a raft left moored far off comes back, on the screen too (%d, %d drawn)" % [rafts.size(), main.boats.vessels.size()])
+	for id: int in rafts:
+		main.session.actions.vessels.remove(id)
 	_check(main.session.clock.day == 5 and absf(main.session.clock.time_of_day - 0.6) < 0.01, "the clock goes on from the save")
 	_check(str(main.session.placed.to_list()) == str(props), "the props stand where they stood")
 	_check(main.session.placed.cell_of("tools:workbench") != null and main.session.placed.chest_items.count("resources:log") == 2,
