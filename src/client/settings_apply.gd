@@ -148,6 +148,7 @@ func apply() -> void:
 	Sound.set_volume("Nature", values.nature_volume)
 	Sound.set_volume("UI", values.ui_volume)
 	Engine.max_fps = FPS_LIMITS[values.fps_limit]
+	set_window_mode(values.window_mode)
 	if sky != null:
 		sky.set_shadow_map(sun_map())
 	game.controls.show_help = values.show_help
@@ -167,6 +168,12 @@ func apply() -> void:
 		hud.show_social(values.solo_social)
 		hud.show_stats_button(values.stats_button)
 		hud.show_second_hand(values.second_hand)
+
+
+## The computer's window as `window_mode` says: done by the next part,
+## settings_fullscreen.gd, which `apply` cannot call by name from here.
+func set_window_mode(_mode: int) -> void:
+	pass
 
 
 ## Keeps one setting and saves, without applying it (a value read when it is used, like
