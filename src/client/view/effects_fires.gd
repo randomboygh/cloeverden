@@ -12,7 +12,8 @@ const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
 ## World units around a fire where snow melts and the ground stays dry.
 const HEAT_RADIUS := 3.0
 ## On «среднее» and «высокое» one light at a time casts a real shadow of everything: the fire or the light set down
-## nearest to the view within this many world units of it, else the torch. Each light with shadows draws what is
+## nearest to the view within this many world units of it, else the torch; the player's own lit torch keeps it but
+## where the view stands in that light (lights_view; user 2026-12-11). Each light with shadows draws what is
 ## around it into a shadow map whenever something there moves, and lights it again in a pass of its own; on the
 ## phone two of them took the frame from 60 to about 30 FPS.
 const SHADOW_FIRE_REACH := 10.0
@@ -544,11 +545,11 @@ func walled(p: Vector3, flame: Vector3) -> bool:
 
 ## Lets the fire or the light set down that lights the world now (_light_lamps) nearest to the screen-plane point
 ## `view`, if within SHADOW_FIRE_REACH, cast shadows, a fire's falling from all but the shadow discs (FIRE_CASTERS),
-## a light set down's from all but the lights set down (LAMP_CASTERS). On «высокое» (real_all, user 2026-12-08)
-## every other fire within REAL_ALL_REACH and light set down that lights the world, whose light reaches the view,
-## casts the player's real shadow alone (PLAYER_CASTERS), MAX_REAL of them at most, the nearest; FireShadows draws
-## the rest of theirs; with the player's torch lit, the nearest of them farther than SHADOW_FIRE_REACH is one of
-## those, the torch keeping its own. The lights in
+## a light set down's from all but the lights set down (LAMP_CASTERS); with the player's torch lit only one whose light
+## reaches the view (lights_view, user 2026-12-11), else the torch keeps its own (Sky._update_torch). On «высокое»
+## (real_all, user 2026-12-08) every other fire within REAL_ALL_REACH and light set down that lights the world, whose
+## light reaches the view, casts the player's real shadow alone (PLAYER_CASTERS), MAX_REAL of them at most, the
+## nearest; FireShadows draws the rest of theirs. The lights in
 ## the other players' hands near (other_torches, OTHERS_TORCH_CASTERS) are in the running from «высокое» too (user
 ## 2026-12-11), after the fires and the lights set down and after the player's own torch, as the player's torch gives
 ## way to a fire (Sky._update_torch): with none of those, the nearest of them casts from everything. On «очень высокое»
@@ -575,6 +576,11 @@ func pick_shadow_fires(view: Vector2) -> void:
 			if d < reach * reach:
 				near.append([d, rec.light, 1])
 		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		if not all_real and torch_lit and (near.is_empty() or not lights_view(near[0][1], near[0][0])):
+			# The player's own torch casts from everything (Sky), and gives way only to a fire or a light set down
+			# whose light the player stands in (user 2026-12-11): a campfire 24 units off, out of the screen, took
+			# it away a step or two on, and the grass round the player lost its shadows.
+			near.push_front([0.0, null, 3])
 		if real_all:
 			var torches: Array = []
 			for t: Array in other_torches:
@@ -583,11 +589,6 @@ func pick_shadow_fires(view: Vector2) -> void:
 					if d < reach * reach:
 						torches.append([d, t[0], 2])
 			torches.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-			if not all_real and torch_lit and (near.is_empty() or near[0][0] >= SHADOW_FIRE_REACH * SHADOW_FIRE_REACH):
-				# On «высокое» the player's own torch casts from everything (Sky), the others' the player's alone. It
-				# gives way only to a fire or a light set down within SHADOW_FIRE_REACH, as on «среднее»: one farther,
-				# off the screen, took it away a step or two on and the grass round the player lost its shadows.
-				near.push_front([0.0, null, 3])
 			near.append_array(torches)
 		for k in mini(near.size(), MAX_REAL if real_all else 1):
 			var light = near[k][1]
@@ -596,7 +597,7 @@ func pick_shadow_fires(view: Vector2) -> void:
 			var whole: bool = k == 0 or all_real
 			# The player's shadow alone falls only where the light reaches: from one whose light does not reach
 			# the view it showed nowhere, and its pass was drawn for nothing.
-			if not whole and near[k][0] >= light.omni_range * light.omni_range:
+			if not whole and not lights_view(light, near[k][0]):
 				continue
 			real[light] = whole
 			if near[k][2] == 2:
@@ -635,6 +636,13 @@ func refresh_shadows(delta: float) -> void:
 	if own_torch != null:
 		lights.append(own_torch)
 	shadow_refresh.step(delta, lights)
+
+
+## True when the view stands in `light`'s light, `d2` the square of its screen-plane distance from it: within the
+## reach of its light in the world (anchor, PixelView.light_range: its drawn range is the world's times light_reach).
+static func lights_view(light: OmniLight3D, d2: float) -> bool:
+	var r: float = light.omni_range / PixelView.light_reach
+	return d2 < r * r
 
 
 ## Gives `light` a real shadow or takes it away, falling from `casters` and the grass on «очень высокое»
