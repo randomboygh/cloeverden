@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/salting/bundle.yaml
+"[animals.salting.bundle]": "Salting"
+
+# content/animals/salting/data/items.yaml
+"[animals.items.salted_meat]": "Salted meat"
+"[animals.items.salted_meat.about]": "Raw meat rubbed with salt. It keeps for two months instead of two days: a store for winter and the long road."
+"[animals.items.salted_fish]": "Salted fish"
+"[animals.items.salted_fish.about]": "Fish rubbed with salt. It keeps for forty days instead of a day and a half."
+
+# content/animals/salting/data/recipes.yaml
+"[animals.recipes.salted_meat]": "Salted meat"
+"[animals.recipes.salted_fish_from_roach]": "Salted fish"
+"[animals.recipes.salted_fish_from_pike]": "Salted fish"
+"[animals.recipes.salted_fish_from_salmon]": "Salted fish"
+"[animals.recipes.salted_fish_from_cod]": "Salted fish"
+"[animals.recipes.salted_fish_from_parrotfish]": "Salted fish"
+"[animals.recipes.salted_fish_from_catfish]": "Salted fish"
+"[animals.recipes.salted_fish_from_perch]": "Salted fish"
