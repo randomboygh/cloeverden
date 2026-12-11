@@ -33,8 +33,9 @@ func lights_held() -> Array:
 
 ## A light is used up as it burns, as food is eaten: the stack holds whole ones, and
 ## each one held burns its Items.burns seconds (counted in `burning`), then one of the
-## stack is gone and the next one lit; two of the same burn two of them. One put away
-## keeps what it has burned, so taking it again goes on with it.
+## stack is gone (one with Items.burns_to, a lantern, becomes an empty one: see refuel)
+## and the next one lit; two of the same burn two of them. One put away keeps what it has
+## burned, so taking it again goes on with it.
 func _burn_light(delta: float) -> void:
 	var lights := lights_held()
 	for id: String in burning.keys():
@@ -64,7 +65,7 @@ func _burn_light(delta: float) -> void:
 			say(Lang.line("[is_burning_out]", [Items.title(id)]))
 		if lit[k] >= lasts:
 			lit.remove_at(k)
-			if inventory.remove(id, 1) > 0:
+			if _burn_down(id):
 				say(Lang.line("[burned_out]", [Items.title(id)]))
 			told = true
 		elif floori(lit[k] / BURN_TELL) != floori(was / BURN_TELL):
@@ -81,3 +82,39 @@ func burn_left(id: String, k := 0) -> float:
 	if lasts <= 0.0 or lit.size() <= k:
 		return 1.0
 	return clampf(1.0 - lit[k] / lasts, 0.0, 1.0)
+
+
+## One of light `id` in the bag has burned down: it is gone, or becomes its Items.burns_to
+## (an empty lantern) where it lay, laid at the feet when the bag has no room for it. True
+## if there was one.
+func _burn_down(id: String) -> bool:
+	var into := Items.burns_to(id)
+	if into != "" and inventory.turn_one(id, into):
+		return true
+	var took := []
+	if inventory.remove(id, 1, took) < 1:
+		return false
+	if into != "":
+		lay(into, Inventory.drop_data(Inventory.stack(into, 1, 0, null, took[0][3])))
+	return true
+
+
+## Refills the empty light in bag slot `i` (Items.refills_to: an empty lantern) with one
+## lamp oil of the bag (Items.lamp_oil_in: tar, fat); true if it was refilled.
+func refuel(i: int) -> bool:
+	var s = inventory.slots[i] if i >= 0 and i < inventory.slots.size() else null
+	if s == null or Items.refills_to(s[0]) == "":
+		return false
+	var oil := Items.lamp_oil_in(inventory)
+	if oil == "":
+		nag("oil", "[no_lamp_oil]")
+		return false
+	var id: String = s[0]
+	var full := Items.refills_to(id)
+	# Empty ones are all alike: turn_one refills one of the last stack of them.
+	if not inventory.turn_one(id, full):
+		nag("full", "[the_bag_is_full]")
+		return false
+	inventory.remove(oil, 1)
+	say(Lang.line("[refilled_with]", [Items.title(full), Items.title(oil)]))
+	return true

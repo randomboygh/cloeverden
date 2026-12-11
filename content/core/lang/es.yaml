@@ -2883,6 +2883,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s se consume"
 "[burned_out]": "Se consumió: %s"
+"[refuel_n2]": "rellenar"
+"[refuel_with_tar_or_fat]": "Rellenar con brea o grasa"
+"[no_lamp_oil]": "Nada con qué rellenarlo: hace falta brea o grasa"
+"[refilled_with]": "%s rellenado: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Sin fuerzas, hay que recuperar el aliento"

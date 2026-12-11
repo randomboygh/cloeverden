@@ -43,6 +43,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 		Protocol.EAT:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return who.eat(args[0])
+		Protocol.REFUEL:
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
+				return who.refuel(args[0])
 		Protocol.THROW:
 			if _fit(args, [TYPE_INT, TYPE_INT]) and _slot(who.inventory, args[0]):
 				who.throw_away(args[0], args[1])

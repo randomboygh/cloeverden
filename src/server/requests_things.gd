@@ -48,6 +48,8 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.PROP_FIRE:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_BOOL]):
 				var e: Dictionary = _near(args[0])
+				if not e.is_empty() and args[1] and Placed.is_light(e):
+					return placed.refuel_light(who, e)
 				if e.is_empty() or not placed.is_fire(e):
 					return false
 				if args[1]:

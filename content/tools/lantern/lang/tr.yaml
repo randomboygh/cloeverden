@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Fener"
 "[tools.items.lantern.about]": "Bakır çerçevede cam, içinde katran yanar. Meşaleden uzağı aydınlatır ve çok daha uzun yanar."
+"[tools.items.lantern_empty]": "Boş fener"
+"[tools.items.lantern_empty.about]": "Katranı yanıp bitmiş bir fener. Katran ya da yağla doldurursan yeniden ışık verir."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Fener"

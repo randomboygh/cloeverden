@@ -137,6 +137,27 @@ func feed(who, e: Dictionary) -> bool:
 	return true
 
 
+## `who` refills empty light `e` set down (Items.refills_to: an empty lantern) where it
+## stands with one lamp oil from the bag (Items.lamp_oil_in: tar, fat): it stands there full
+## and lit. True if it was refilled.
+func refuel_light(who, e: Dictionary) -> bool:
+	var full := Items.refills_to(e.get("item", ""))
+	if not is_light(e) or full == "":
+		return false
+	if territory != null and not territory.may(who, e.cell, "build"):
+		return false
+	var oil := Items.lamp_oil_in(who.inventory)
+	if oil == "" or who.inventory.remove(oil, 1) < 1:
+		who.nag("oil", "[no_lamp_oil]")
+		return false
+	var c: Vector3i = e.cell
+	_remove(e)
+	put_light(full, c, 0.0, int(e.get("turn", 0)))
+	world.note_edit(c.x, c.z)
+	who.say(Lang.line("[refilled_with]", [Items.title(full), Items.title(oil)]))
+	return true
+
+
 ## True for fire `e` that burns only hot fuel (Items.feeds: a forge, charcoal).
 static func _hot(e: Dictionary) -> bool:
 	return Items.get_item(e.item).get("hot_fuel", false)
@@ -165,7 +186,8 @@ func _in_rain(e: Dictionary) -> bool:
 
 
 ## The lights and the fires burn `delta` seconds in a rain of strength `rain` (0 for
-## none, 1 a downpour; Clock.WEATHERS): a light that has burned its Items.burns is gone,
+## none, 1 a downpour; Clock.WEATHERS): a light that has burned its Items.burns is gone
+## (one with Items.burns_to, a lantern, stands empty in its place),
 ## and so is one whose cell was filled or the ground under it dug (it goes out); a fire
 ## goes out once its fuel has burned, or after RAIN_OUT seconds in the rain under the
 ## open sky in a heavy rain (see _in_rain); a campfire in the open in a wind of `wind`
@@ -181,11 +203,16 @@ func step(delta: float, rain := 0.0, wind := 0.0) -> void:
 			if not (e.lit and e.has("fuel")):
 				_catch_rain(e, delta, rain)
 	for e: Dictionary in lights.duplicate():
-		e.burnt += delta
 		var lasts := Items.burns(e.item)
+		# An empty one (a lantern burned down) stands cold, with nothing to burn.
+		if Items.refills_to(e.item) == "":
+			e.burnt += delta
 		var c: Vector3i = e.cell
 		if lasts > 0.0 and e.burnt >= lasts:
 			_remove(e)
+			if Items.burns_to(e.item) != "":
+				# A lantern burned down stands empty where it was, refilled there (refuel_light).
+				put_light(Items.burns_to(e.item), c, 0.0, int(e.get("turn", 0)))
 			continue
 		# Only a chunk made whole is asked: one still being generated reads air under it.
 		var chunk = world.chunk_at(c.x, c.z)

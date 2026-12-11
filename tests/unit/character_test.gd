@@ -307,6 +307,43 @@ func _test_torch() -> void:
 	_check(bag.slots[0] == ["tools:torch", 5], "torches stack by five")
 	bag.add("tools:torch", 1, 40)
 	_check(bag.slots[0] == ["tools:torch", 5] and bag.slots[1] == ["tools:torch", 1], "one burned by wear in an old save comes back whole")
+	_test_lantern(ch)
+
+
+## A lantern is not used up: burned down it becomes an empty one in its slot, empties stack
+## apart from the full ones, and tar or fat from the bag refills one.
+func _test_lantern(ch) -> void:
+	var full := "tools:lantern"
+	var empty := "tools:lantern_empty"
+	var lasts := Items.burns(full)
+	_check(Items.burns_to(full) == empty and Items.refills_to(empty) == full and Items.stack_size(full) > 1
+		and Items.category(empty) == "light" and Items.get_item("materials:tar").lamp_oil and Items.get_item("animals:fat").lamp_oil,
+		"a lantern burns down into an empty one, which tar or fat refills; they stack")
+	for i in ch.inventory.slots.size():
+		ch.inventory.slots[i] = null
+	ch.burning = {}
+	ch.give(full, 2)
+	ch.hands = [full, ""]
+	ch.update(1.0)
+	ch.burning[full][0] = lasts - 1.0
+	ch.update(2.0)
+	ch.update(1.0)
+	_check(ch.inventory.slots[0] == [full, 1] and ch.inventory.count(empty) == 1 and ch.inventory.slots[1] == [empty, 1],
+		"burned down, one becomes empty, the next is lit")
+	_check(ch.burning[full].size() == 1 and ch.burn_left(full) < 1.0, "the bar shows the one burning")
+	ch.burning[full][0] = lasts - 1.0
+	ch.update(2.0)
+	_check(ch.inventory.slots[0] == null and ch.inventory.slots[1] == [empty, 2] and ch.inventory.count(full) == 0,
+		"the last one goes empty too, onto the stack of empties")
+	_check(not ch.refuel(1) and ch.inventory.count(empty) == 2, "no refill without tar or fat")
+	ch.give("animals:fat", 1)
+	_check(ch.refuel(1) and ch.inventory.count(full) == 1 and ch.inventory.count(empty) == 1 and ch.inventory.count("animals:fat") == 0,
+		"one fat refills one empty lantern")
+	_check(not ch.refuel(2) and not ch.refuel(-1), "nor a slot of no empty light")
+	for i in ch.inventory.slots.size():
+		ch.inventory.slots[i] = null
+	ch.burning = {}
+	ch.hands = ["", ""]
 
 
 func _test_warmth() -> void:

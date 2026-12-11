@@ -282,6 +282,21 @@ const ART := {
 		"....bbaa....",
 		"............",
 	]],
+	# The lantern burned out: sooty grey glass (ash in place of glass), soot where the fire was.
+	"lantern_empty": [["iron", "coal", "ash"], [
+		"............",
+		".....cb.....",
+		"....c,,b....",
+		"...cddddb...",
+		"...cbbbba...",
+		"...ckfgka...",
+		"...cjghja...",
+		"...ckhgka...",
+		"...cjjjja...",
+		"...cbbbba...",
+		"....bbaa....",
+		"............",
+	]],
 	"leather_sling": [["cord", "leather"], [
 		"............",
 		".c..........",
