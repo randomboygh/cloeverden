@@ -36,6 +36,9 @@ render_mode world_vertex_coords, cull_back;
 stencil_mode write, compare_always, 1;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/layers.gdshaderinc"
+#include "res://shaders/lamp_shadows.gdshaderinc"
+#include "res://shaders/ground.gdshaderinc"
 
 global uniform sampler2D terrain_atlas : filter_nearest SRGB_HINT;
 // The roof map (common.gdshaderinc) filtered between the columns' centres, for what

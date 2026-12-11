@@ -83,11 +83,6 @@ global uniform float layer_density;
 // The level, from the player's feet, the quarter that thins out starts at (0 the feet,
 // 1 the waist, 2 the head, negative below the feet); the levels over it count from it.
 global uniform float layer_line;
-// The cells round the player that are solid (see SolidMap): one texel per column of a
-// SolidMap.SIZE square from solid_origin.xz, 32 bits for the levels from solid_origin.y,
-// eight in each of r, g, b, a.
-global uniform sampler2D solid_map : filter_nearest;
-global uniform vec3 solid_origin;
 global uniform float snow_amount;
 // Height (world units) above which snow lies all year: the tops of high mountains (see
 // WorldData.SNOW_LINE and peak_snow).
@@ -130,26 +125,19 @@ global uniform float leaf_amount;
 // How many fallen leaves lie under the crowns, 0..1 (see sky.gd).
 global uniform float leaf_litter;
 global uniform sampler2D cloud_noise : filter_linear, repeat_enable;
-// Warmth around fires, one texel per world unit: r = heat 0..1, g = height of the
-// fire's unit / 64.
-global uniform sampler2D heat_map : filter_linear, repeat_enable;
 // One texel per column: r = the level of the highest cell that keeps the weather off,
 // plus one, over 255; g = 1 under a tree's crown (see roof_map.gd).
 global uniform sampler2D roof_map : filter_nearest, repeat_enable;
 // (roof_map_soft, the same map filtered, is declared in world.gdshader, the one shader
 // that reads it: every sampler here takes a texture unit in each shader including this,
-// see MAX_SAMPLERS in tools/lint.py.)
+// see MAX_SAMPLERS in tools/lint.py. So the samplers only a few shaders read live in
+// includes of their own, each included after this one: ground.gdshaderinc (heat_map,
+// biome_map, biome_tints, print_map), lamp_shadows.gdshaderinc (light_blocks) and
+// layers.gdshaderinc (solid_map).)
 // The mean height of the ground over LOW by LOW columns, a texel each (r = the tops'
 // mean plus one, over 255), filtered between texels: where the fog lies low (see
 // RoofMap.LOW, fog_at).
 global uniform sampler2D ground_low : filter_linear, repeat_enable;
-// One texel per column like the roof map: r = the column's biome (an index of Biomes,
-// 255 not known), g = how much of the snow of the heights lies on it (Chunk.frost: none
-// in a desert's hills), see roof_map.gd.
-global uniform sampler2D biome_map : filter_nearest, repeat_enable;
-// What each biome does to the colour of each material: texel (material, biome) holds
-// the factor over 4, 0.25 none (see roof_map.gd, Biomes.tints).
-global uniform sampler2D biome_tints : filter_nearest;
 // The world has no edge: the heat and roof maps repeat every wrap_size world units.
 global uniform vec2 wrap_size;
 // What the ghost of the levels over the cut fades into, see depth_fade.
@@ -434,47 +422,21 @@ ivec2 tile_mirror(ivec2 t, vec2 cell) {
 	return t;
 }
 
-// Warmth of the nearest fire at p: 0 far away, up to 1 next to it.
-float heat_at(vec3 p) {
-	vec4 h = texture(heat_map, floor(p.xz * TEXELS) / TEXELS / wrap_size);
-	return h.r * step(abs(p.y - h.g * 64.0 - 0.5), 2.5);
-}
-
-// 1 in the warm circle around a fire where snow melts and rain dries, with a
-// dithered rim (`jitter` is a per-texel random number).
 // Level of the highest cell over the column at `xz` that keeps rain and snow off,
 // -1 when the sky is open all the way down.
 float roof_level(vec2 xz) {
 	return texture(roof_map, (floor(xz / CELL) + 0.5) * CELL / wrap_size).r * 255.0 - 1.0;
 }
 
-// The factor biome tints multiply material `mat` by at `xz` (white sand by a tropical
-// sea, yellow grass in a savanna): the biome of the column, looked up a texel's random
-// way up to most of a cell off, so the colours of two biomes are dithered into each
-// other along their border instead of meeting in a straight line.
 // The core's grass and water come first in a fixed order (content/core materials).
 const int GRASS_MATERIAL = 1;
 const int WATER_MATERIAL = 4;
-
-vec3 biome_tint(int mat, vec2 xz) {
-	vec2 t = floor(xz * TEXELS);
-	vec2 off = vec2(hash12(t + 3.7), hash12(t + 19.1)) - 0.5;
-	vec2 col = floor(xz / CELL + off * 1.5);
-	int b = int(texture(biome_map, (col + 0.5) * CELL / wrap_size).r * 255.0 + 0.5);
-	vec3 f = texelFetch(biome_tints, ivec2(mat, b), 0).rgb;
-	// No tints given yet (a texture not set reads black): the colour as it is.
-	return f.r + f.g + f.b > 0.0 ? f * 4.0 : vec3(1.0);
-}
 
 // True at height `y` under a roof, an overhang or a cave ceiling: below the bottom of
 // the column's highest covering cell. The faces of that cell itself, its ramps and
 // walls included, lie within its span and are not under it.
 bool roofed(vec2 xz, float y) {
 	return y < roof_level(xz) * CELL - 0.01;
-}
-
-float warm_spot(vec3 p, float jitter) {
-	return step(0.45 + (jitter - 0.5) * 0.2, heat_at(p));
 }
 
 // Texel distance from texel t of a cell's top to the curve of corner k with corner
@@ -515,18 +477,6 @@ bool cut_dither(float y, vec2 texel) {
 	return above > 3.5 || bayer4(texel) >= 0.5 / exp2(above) * rim;
 }
 
-// Whether the cell holding `p` is solid by solid_map; true outside it.
-bool solid_at(vec3 p) {
-	vec3 c = floor(p / CELL) - solid_origin;
-	if (c.x < 0.0 || c.z < 0.0 || c.x >= 64.0 || c.z >= 64.0 || c.y < 0.0 || c.y >= 32.0) {
-		return true;
-	}
-	vec4 t = texelFetch(solid_map, ivec2(int(c.x), int(c.z)), 0);
-	int lv = int(c.y);
-	float byte = lv < 8 ? t.r : (lv < 16 ? t.g : (lv < 24 ? t.b : t.a));
-	return ((int(byte * 255.0 + 0.5) >> (lv % 8)) & 1) != 0;
-}
-
 // How much of the `i`th layer (1 the nearest the player) is drawn, when the first
 // `first` are drawn by layer_density and the next `stretch` fade out evenly.
 float layer_share(float i, float first, float stretch) {
@@ -561,62 +511,6 @@ float layer_alpha(vec3 c) {
 // The way from the world toward the camera, of length 1.
 vec3 toward_camera() {
 	return normalize(unshear_dir(vec3(0.0, 1.0, 0.0)));
-}
-
-// The most cells the view in layers looks through behind a face it leaves out (from
-// the top of solid_map at most: about two a level down to the player and on).
-const int LAYER_FILL_STEPS = 48;
-// Shorter than this (world units, about half a pixel) the line through an open cell
-// only grazes its corner (see layer_fills).
-const float LAYER_GRAZE = 0.03;
-
-// In the view in layers, whether the texel `texel` of a face the layers leave out, at
-// `p` a hair inside its solid cell, is to be drawn as the rock's section instead: the
-// line of sight goes on through solid cells the layers leave out at this texel too
-// (solid_map) until it comes to a solid cell they keep, which has no face there, so
-// the background would show. Where it comes to an open cell first, what lies beyond
-// shows, and the face goes.
-bool layer_fills(vec3 p, vec2 texel) {
-	vec3 way = -toward_camera();
-	float dither = bayer4(texel);
-	// Above solid_map all counts as solid and left out: start where the line comes into it.
-	float top = (solid_origin.y + 32.0) * CELL;
-	if (p.y > top) {
-		p += way * ((p.y - top) / -way.y + 0.001);
-	}
-	vec3 c = floor(p / CELL);
-	vec3 step_by = sign(way);
-	vec3 safe = vec3(abs(way.x) < 1e-5 ? 1e-5 : way.x, abs(way.y) < 1e-5 ? 1e-5 : way.y, abs(way.z) < 1e-5 ? 1e-5 : way.z);
-	vec3 delta = abs(CELL / safe);
-	vec3 next = ((c + max(step_by, vec3(0.0))) * CELL - p) / safe;
-	next = vec3(abs(way.x) < 1e-5 ? 1e9 : next.x, abs(way.y) < 1e-5 ? 1e9 : next.y, abs(way.z) < 1e-5 ? 1e9 : next.z);
-	for (int i = 0; i < LAYER_FILL_STEPS; i++) {
-		// Where the line comes into this cell.
-		float in_at = min(next.x, min(next.y, next.z));
-		if (next.x < next.y && next.x < next.z) {
-			next.x += delta.x;
-			c.x += step_by.x;
-		} else if (next.y < next.z) {
-			next.y += delta.y;
-			c.y += step_by.y;
-		} else {
-			next.z += delta.z;
-			c.z += step_by.z;
-		}
-		if (!solid_at((c + 0.5) * CELL)) {
-			// Only grazing an open cell's corner (in a diagonal view the lines of a row
-			// of pixels run within a hair of the corners of a diagonal rock face): what
-			// lies beyond has no face on this line either, so it goes on.
-			if (min(next.x, min(next.y, next.z)) - in_at > LAYER_GRAZE) {
-				return false;
-			}
-			continue;
-		}
-		if (dither < layer_alpha(c)) {
-			return true;
-		}
-	}
-	return true;
 }
 
 // True where the view in layers leaves out the texel `texel` (on the screen plane, so
@@ -826,108 +720,6 @@ float fog_at(vec3 p) {
 	return m * mix(0.6, 1.0, near) * reach;
 }
 
-// Footprints (tracks.gd): a map of the ground round the player, a texel for each of the
-// ground's, repeating every PRINT_MAP texels: r the kind of print (top 3 bits, 0 none)
-// and its level modulo 32, g the clock's byte (print_now) when it was made, b 1 on the
-// rim of snow pushed up round a print in snow: 1 its lit lip south of the print, 0.5 the
-// soft blue line of its other sides (PRINT_RIM, Tracks.RIM_LIT and RIM_SHADE). The ground's
-// shaders darken their colour by footprint() before the light and the fog, so a fog
-// hides a print as it hides the ground. The kinds' colours and lives in seconds
-// (Tracks.LIFE the same): snow, ice, dry and wet grass, dry and wet soil, a cave's dust.
-// Prints in snow and on ice age on print_snow_now, which runs faster while snow falls.
-// Wood chips round a stump and wherever an axe struck (Tracks.chips) are texels whose b
-// is 1..5 sixteenths (PRINT_CHIP): 1 a texel of the patch left bare (the grass gone, the
-// ground as it is), 2..5 a chip in one of CHIP_TONES; their g is the byte of
-// print_chip_now, a clock of the game's days (Tracks.CHIP_STEPS a day), and they darken
-// and fade out over CHIP_LIFE of its steps (two days).
-global uniform sampler2D print_map : filter_nearest;
-global uniform float print_now;
-global uniform float print_snow_now;
-global uniform float print_chip_now;
-const float PRINT_MAP = 768.0;
-const vec3 PRINT_TINT[8] = vec3[](vec3(1.0), vec3(0.62, 0.68, 0.84), vec3(0.78, 0.86, 0.9),
-	vec3(0.72, 0.68, 0.58), vec3(0.6, 0.56, 0.5), vec3(0.7, 0.65, 0.58), vec3(0.58, 0.53, 0.48),
-	vec3(0.66, 0.64, 0.62));
-const vec3 PRINT_RIM[2] = vec3[](vec3(0.74, 0.82, 0.96), vec3(1.14, 1.13, 1.1));
-const float PRINT_LIFE[8] = float[](0.0, 120.0, 90.0, 20.0, 40.0, 45.0, 45.0, 60.0);
-
-const float CHIP_LIFE = 192.0;
-const vec3 CHIP_TONES[4] = vec3[](vec3(0.88, 0.76, 0.54), vec3(0.8, 0.66, 0.45), vec3(0.93, 0.84, 0.65),
-	vec3(0.7, 0.56, 0.38));
-// What chips darken to at the end of their life, times their fresh colour.
-const vec3 CHIP_OLD = vec3(0.56, 0.54, 0.52);
-
-// The print map's texel under `p` on the ground and its place in texels (xy), its level's
-// distance from p (z), its kind (w); w 0 where there is none.
-vec4 print_texel(vec3 p, out vec4 v) {
-	vec2 t = floor((p.xz + 1.0 / (32.0 * TEXELS)) * TEXELS);
-	v = texelFetch(print_map, ivec2(mod(t, PRINT_MAP)), 0);
-	int r = int(round(v.r * 255.0));
-	float d = mod(p.y / CELL - float(r & 31) + 16.0, 32.0) - 16.0;
-	return vec4(t, d, float(r >> 5));
-}
-
-// The chip of a texel `v` of the map (print_texel) at `t`: 0 none, 1 a bare texel of a chips'
-// patch, 2..5 a chip of CHIP_TONES, still alive; `age` its share of CHIP_LIFE.
-int chip_of(vec4 v, vec2 t, out float age) {
-	int b = int(round(v.b * 255.0 / 16.0));
-	age = 0.0;
-	if (b < 1 || b > 5) {
-		return 0;
-	}
-	float steps = mod(print_chip_now - round(v.g * 255.0), 256.0);
-	float left = clamp((CHIP_LIFE - steps) / (CHIP_LIFE * 0.4), 0.0, 1.0);
-	age = clamp(steps / CHIP_LIFE, 0.0, 1.0);
-	return left <= 0.0 || bayer4(t + 2.0) > left ? 0 : b;
-}
-
-// Whether a chips' patch lies on the ground at `p` (a tuft rooted there is gone: grass.gdshader).
-bool chipped(vec3 p) {
-	vec4 v;
-	vec4 at = print_texel(p, v);
-	float age;
-	return at.w > 0.0 && abs(at.z) <= 0.6 && chip_of(v, at.xy, age) > 0;
-}
-
-// What the print of texel `v` (print_texel's `at`) multiplies the ground's colour by (1 where
-// there is none): fading out by a dither over the last 40% of its life. Chips are not prints.
-vec3 print_tint(vec4 v, vec4 at) {
-	int kind = int(at.w);
-	if (kind == 0 || (v.b > 0.0 && v.b * 255.0 < 96.0)) {
-		return vec3(1.0);
-	}
-	float life = PRINT_LIFE[kind];
-	float age = mod((kind <= 2 ? print_snow_now : print_now) - round(v.g * 255.0), 256.0);
-	float left = clamp((life - age) / (life * 0.4), 0.0, 1.0);
-	if (abs(at.z) > 0.6 || left <= 0.0 || bayer4(at.xy) > left) {
-		return vec3(1.0);
-	}
-	return v.b > 0.25 ? PRINT_RIM[v.b > 0.75 ? 1 : 0] : PRINT_TINT[kind];
-}
-
-// What a print at `p` on the ground multiplies the ground's colour by (print_tint).
-vec3 footprint(vec3 p) {
-	vec4 v;
-	vec4 at = print_texel(p, v);
-	return print_tint(v, at);
-}
-
-// The ground's colour `col` at `p` with what lies on it: a print darkens it (footprint), a
-// wood chip stands in its place, fresh and pale, darker as it ages.
-vec3 ground_print(vec3 col, vec3 p) {
-	vec4 v;
-	vec4 at = print_texel(p, v);
-	if (at.w == 0.0 || abs(at.z) > 0.6) {
-		return col;
-	}
-	float age;
-	int chip = chip_of(v, at.xy, age);
-	if (chip >= 2) {
-		return CHIP_TONES[chip - 2] * mix(vec3(1.0), CHIP_OLD, age);
-	}
-	return col * print_tint(v, at);
-}
-
 // Toon light: a few flat bands instead of smooth shading, hard sun shadows,
 // a dithered gradient around torches and fires (light_ring). A cloud does not darken what is already
 // in shadow, so cloud and tree shadows merge instead of stacking, and caves (in the
@@ -1030,8 +822,8 @@ vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, fl
 // the low corners of a sloping top, then the corners cut off or filled in). light_spots
 // is LIGHT_SPOTS by 3 texels: (where light i stands, unsheared, its range), then (the
 // column of its map's north-west corner x and z, its base level, 2 when it has one), then
-// its glow in the fog (see fog_glow).
-global uniform sampler2D light_blocks : filter_nearest;
+// its glow in the fog (see fog_glow). light_blocks and what reads it are in
+// lamp_shadows.gdshaderinc.
 global uniform sampler2D light_spots : filter_nearest;
 const int LIGHT_MAP = 32;
 const int LIGHT_LEVELS = 16;
@@ -1053,108 +845,6 @@ int light_spot(vec3 at, vec3 dir) {
 		}
 	}
 	return best;
-}
-
-// True when (x, z) inside a cell (0..1) is in the triangle of one of the corners in
-// mask k (NW, NE, SE, SW; half a cell along each side, see WorldData.in_corner).
-bool in_cell_corners(int k, vec2 q) {
-	return ((k & 1) != 0 && q.x + q.y < 0.5) || ((k & 2) != 0 && q.x - q.y > 0.5)
-		|| ((k & 4) != 0 && q.x + q.y > 1.5) || ((k & 8) != 0 && q.y - q.x > 0.5);
-}
-
-// True when the way from p0 to p1 (in cells from the map's corner) through `cell` of
-// light i's map passes through what fills it: a block, under its sloping top and
-// beside its cut corners, or a corner filled into an open cell.
-bool light_cell_blocks(int i, ivec3 cell, vec3 p0, vec3 p1) {
-	if (cell.x < 0 || cell.y < 0 || cell.z < 0 || cell.x >= LIGHT_MAP || cell.z >= LIGHT_MAP
-			|| cell.y >= LIGHT_LEVELS) {
-		return false;
-	}
-	int x = i * LIGHT_MAP + cell.x;
-	int bits = int(texelFetch(light_blocks, ivec2(x, (cell.y >> 3) * LIGHT_MAP + cell.z), 0).r * 255.0 + 0.5);
-	bool solid = ((bits >> (cell.y & 7)) & 1) != 0;
-	int shape = int(texelFetch(light_blocks, ivec2(x, (2 + cell.y) * LIGHT_MAP + cell.z), 0).r * 255.0 + 0.5);
-	if (shape == 0 || (!solid && shape < 16)) {
-		return solid;
-	}
-	int corners = shape >> 4;
-	int high = ~shape & 15;
-	vec3 o = vec3(cell);
-	for (int s = 1; s <= 3; s++) {
-		vec3 q = mix(p0, p1, float(s) * 0.25) - o;
-		bool cut = in_cell_corners(corners, q.xz);
-		if (!solid) {
-			if (cut) {
-				return true;
-			}
-			continue;
-		}
-		// The sloping top between its corners, high or low: a curved top, level at
-		// each corner (near enough the patch it is drawn as).
-		vec2 f = smoothstep(0.0, 1.0, clamp(q.xz, 0.0, 1.0));
-		float top = mix(mix(float(high & 1), float((high >> 1) & 1), f.x),
-			mix(float((high >> 3) & 1), float((high >> 2) & 1), f.x), f.y);
-		if (!cut && q.y < top) {
-			return true;
-		}
-	}
-	return false;
-}
-
-// True when something stands in the way from world point p (unsheared) to light i of
-// light_spots: cell by cell along it, from a little off p to a little short of the
-// light (it may hang over a block's edge).
-bool light_blocked(int i, vec3 p) {
-	vec4 spot = texelFetch(light_spots, ivec2(i, 0), 0);
-	vec4 m = texelFetch(light_spots, ivec2(i, 1), 0);
-	vec3 corner = vec3(m.x, m.z, m.y);
-	vec3 b = spot.xyz / CELL - corner;
-	vec3 a = p / CELL - corner;
-	vec3 d = b - a;
-	float len = length(d);
-	if (len < 1.0) {
-		return false;
-	}
-	a += d * (0.25 / len);
-	d *= 1.0 - 0.65 / len;
-	ivec3 cell = ivec3(floor(a));
-	ivec3 dir = ivec3(sign(d));
-	vec3 inv = 1.0 / max(abs(d), vec3(1e-6));
-	vec3 fa = fract(a);
-	vec3 next = vec3(
-		d.x > 0.0 ? (1.0 - fa.x) * inv.x : (d.x < 0.0 ? fa.x * inv.x : 2.0),
-		d.y > 0.0 ? (1.0 - fa.y) * inv.y : (d.y < 0.0 ? fa.y * inv.y : 2.0),
-		d.z > 0.0 ? (1.0 - fa.z) * inv.z : (d.z < 0.0 ? fa.z * inv.z : 2.0));
-	float t = 0.0;
-	for (int k = 0; k < 3 * LIGHT_MAP; k++) {
-		float t1 = min(min(next.x, next.y), min(next.z, 1.0));
-		if (light_cell_blocks(i, cell, a + d * t, a + d * t1)) {
-			return true;
-		}
-		if (t1 >= 1.0) {
-			return false;
-		}
-		t = t1;
-		if (next.x <= next.y && next.x <= next.z) {
-			next.x += inv.x;
-			cell.x += dir.x;
-		} else if (next.y <= next.z) {
-			next.y += inv.y;
-			cell.y += dir.y;
-		} else {
-			next.z += inv.z;
-			cell.z += dir.z;
-		}
-	}
-	return false;
-}
-
-// True when a torch or a fire that lights a point drawn at `at` from the way `dir`
-// (both sheared, in the world's axes) has something in the way to the world point p
-// whose face points along `normal` (unsheared): the light does not reach it.
-bool light_hidden(vec3 at, vec3 dir, vec3 p, vec3 normal) {
-	int i = light_spot(at, dir);
-	return i >= 0 && light_blocked(i, p + normal * 0.025);
 }
 
 // The lights the fog glows round: the first fog_glows of light_spots (FireShadows), each

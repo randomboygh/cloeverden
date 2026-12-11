@@ -34,6 +34,7 @@ shader_type spatial;
 render_mode world_vertex_coords, blend_mix, cull_back, depth_draw_opaque;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/ground.gdshaderinc"
 #include "res://shaders/ice.gdshaderinc"
 
 uniform float ice_amount : hint_range(0.0, 1.0) = 0.0;
@@ -96,26 +97,33 @@ const int BAYER[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5
 
 varying vec3 world_pos;
 varying vec3 world_normal;
-varying flat vec2 data;
-// Depth over the ground and of the ground of a shore, in cells (see COLOR above).
-varying float depth_here;
-varying float shore_under;
+// Phone GPUs have few varyings (MAX_VARYINGS in tools/lint.py: the water stayed grey on
+// Android with one more), and each takes a slot however small, so the water's own share
+// a few vec4s, named by the defines below (REND-106).
+// What changes across a face: depth over the ground and of the ground of a shore, in cells
+// (see COLOR above); murk; 1 on the sea's water, blended to 0 on other water (see SEA_ALPHA
+// above).
+varying vec4 water_here;
+#define depth_here water_here.x
+#define shore_under water_here.y
+#define murk_here water_here.z
+#define sea_here water_here.w
+// What holds for a whole face: its UV2 (data); 2 on a waterfall's sheet, 3 on its spray, 1
+// on the foam where it lands, 0 elsewhere (falls); 1 on the surf's sheet (SWASH_ALPHA
+// above), 2 on the sea's water where the surf runs on over the shore (MeshFaces.SURF_ALPHA:
+// it draws no foam along the shore, the surf's front is its outline), 0 elsewhere (swash).
+varying flat vec4 water_face;
+#define data water_face.xy
+#define falls water_face.z
+#define swash water_face.w
 varying flat int kind;
-varying float murk_here;
-varying float clouds;
+// From fragment() to light(): the clouds' shade, and 1 under the open sky, where nothing
+// casts a shadow on the surface (see light()).
+varying vec2 water_sky;
+#define clouds water_sky.x
+#define open_sky water_sky.y
 // How much brighter a torch or a fire lights this than sea_bright left its colour (sea_undo).
 varying vec3 lamp_gain;
-// 1 under the open sky, where nothing casts a shadow on the surface (see light()).
-varying float open_sky;
-// 2 on a waterfall's sheet, 3 on its spray, 1 on the foam where it lands, 0 elsewhere.
-varying flat float falls;
-// 1 on the sea's water, blended to 0 on other water (see SEA_ALPHA above).
-varying float sea_here;
-// 1 on the surf's sheet (SWASH_ALPHA above), 2 on the sea's water where the surf runs
-// on over the shore (MeshFaces.SURF_ALPHA: it draws no foam along the shore, the surf's
-// front is its outline), 0 elsewhere. One varying for both: phone GPUs have few (the
-// water stayed grey on Android with a varying more).
-varying flat float swash;
 
 // Ice: clear blue-green over the shallows and darker over the deep, milky frost
 // patches, straight white cracks and glints that do not move, and a dusting of snow

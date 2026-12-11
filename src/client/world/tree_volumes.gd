@@ -32,6 +32,7 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const WorldCells := preload("res://src/shared/world/world_cells.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
+const Journal := preload("res://src/shared/log/journal.gd")
 
 const CELL := WorldCells.CELL
 ## How many frond drawings and sets of leaf modules the shader takes (its uniform arrays; the broadleaf species of
@@ -406,6 +407,10 @@ static func setup() -> bool:
 	# Under the tops the species' ramp rows (ramps_y), then the bushes' (bush_ramps_y).
 	var ramps_y := tops_y + DRAWINGS
 	var bush_y := ramps_y + ramps.size()
+	# Past ATLAS_W high, more drawings would make a texture some phones' GPUs do not take, and every 3D tree would go
+	# (REND-4): pack them tighter or page the atlas first.
+	if bush_y + bush_ramps.size() > ATLAS_W:
+		Journal.error("trees", "The 3D trees' atlas is %d px high, more than %d" % [bush_y + bush_ramps.size(), ATLAS_W])
 	var a := Image.create_empty(w, bush_y + bush_ramps.size(), false, Image.FORMAT_RGBA8)
 	for k in pics.size():
 		a.blit_rect(pics[k], Rect2i(Vector2i.ZERO, pics[k].get_size()), at[k])

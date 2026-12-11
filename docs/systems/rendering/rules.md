@@ -3,7 +3,7 @@
 Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 
 **Rules**
-- A new 3D shader includes `shaders/common.gdshaderinc` and shears VERTEX like the others (in the default view
+- A new 3D shader includes `shaders/common.gdshaderinc` (and after it `ground`, `lamp_shadows` or `layers.gdshaderinc` only for what it calls there: each costs samplers) and shears VERTEX like the others (in the default view
   `z -= y`, the camera looks straight down); fires are placed at `PixelView.shear(pos)`, the choice of a cell
   — through `PixelView.view_ray`. Its colour hints are `SRGB` (`uniform vec3 c SRGB = …`) or `SRGB_HINT` after other
   hints (`: filter_nearest SRGB_HINT`), never `source_color`, and its fragment() ends with `COMPAT_ALBEDO` (or
@@ -16,7 +16,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   the texels on screen are counted through `screen_plane`.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`).
 - The colour of soil and water by biome (white sand, the turquoise water of the tropics, the yellow grass of a
-  savanna) is `biome_tint(mat, xz)` in `common.gdshaderinc`: the column's biome from `biome_map`, the
+  savanna) is `biome_tint(mat, xz)` in `ground.gdshaderinc`: the column's biome from `biome_map`, the
   multiplier from `biome_tints` (a texel material × biome, in linear colour, divided by 4); at a border of
   biomes the column is taken with a random shift of a texel, so the colours pass by dithering. It is called by
   `world` (tiles) and `grass` (blades). Water takes its colour from `water_tint` in `water.gdshader` instead: the
