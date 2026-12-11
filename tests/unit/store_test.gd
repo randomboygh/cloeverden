@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 const Numbering := preload("res://src/shared/world/numbering.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const OldSaves := preload("res://src/client/old_saves.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
 
 
 ## What ServerStore.save asks of the server: nobody in the world.
@@ -24,6 +25,7 @@ func run() -> void:
 	_test_server_parts()
 	_test_migrations()
 	_test_old_saves()
+	_test_saves_file()
 
 
 func _test_save() -> void:
@@ -528,3 +530,98 @@ func _test_old_saves() -> void:
 	_check(not DirAccess.dir_exists_absolute(old), "the former folder is deleted")
 	_check(OldSaves.move_folder(old, here) == 0, "a second start moves nothing")
 	OldSaves._remove(root)
+
+
+## The saves into a file and back (SavesFile, «Другое» → «Сохранения»): the worlds, the
+## settings' files and one's own mods go in, caches and half-written files stay out; taken in,
+## a world of here saved later stays, the others come, the settings take the place of these,
+## and nothing outside the saves' paths is written.
+func _test_saves_file() -> void:
+	var top := "user://test_saves_file"
+	OldSaves._remove(ProjectSettings.globalize_path(top))
+	var a := top.path_join("a")
+	var b := top.path_join("b")
+	var a_mods := top.path_join("a_mods")
+	var b_mods := top.path_join("b_mods")
+	var files := {
+		a.path_join("saves/1-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 1, "saved": "2026-12-01T10:00:00"}),
+		a.path_join("saves/1-11111/summary.json"): "{}",
+		a.path_join("saves/1-11111/chunks/0_0.bin"): "chunk",
+		a.path_join("saves/1-11111/chunks/1_1.bin.tmp"): "half",
+		a.path_join("saves/2-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 2, "saved": "2026-12-05T10:00:00"}),
+		a.path_join("saves/current.json"): "{\"seed\": 1}",
+		a.path_join("settings.cfg"): "a settings",
+		a.path_join("servers.cfg"): "a keys",
+		a.path_join("logs/godot.log"): "a log",
+		a.path_join("shader_cache/x.bin"): "cache",
+		a_mods.path_join("mine/mod.yaml"): "id: mine",
+		a_mods.path_join("mine/data/items.yaml"): "items: []",
+		a_mods.path_join("mine/notes.exe"): "not a mod's file",
+		b.path_join("saves/2-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 2, "saved": "2026-12-09T10:00:00"}),
+		b.path_join("saves/3-11111/world.json"): JSON.stringify({"format": WorldStore.FORMAT, "seed": 3, "saved": "2026-12-02T10:00:00"}),
+		b.path_join("settings.cfg"): "b settings",
+	}
+	for f: String in files:
+		DirAccess.make_dir_recursive_absolute(f.get_base_dir())
+		FileAccess.open(f, FileAccess.WRITE).store_string(files[f])
+	DirAccess.make_dir_recursive_absolute(b_mods)
+	var zip := top.path_join("saves.zip")
+	var packing := SavesFile.new()
+	_check(packing.pack(zip, a, a_mods), "the saves are packed: %s" % packing.out.error)
+	var steps := 1
+	while not packing.step(0):
+		steps += 1
+	_check(steps > 1 and packing.percent() == 100, "packed a file a step at the least: %d steps" % steps)
+	# Two worlds' four files, current.json, two settings' files, two of the mod's.
+	_check(packing.out.files == 9 and packing.out.worlds == 2, "what is packed: %s" % packing.out)
+	var listed := SavesFile.listed(a, a_mods).map(func(f: Array) -> String: return f[0])
+	_check(not listed.any(func(n: String) -> bool: return n.contains("log") or n.contains("cache") or n.ends_with(".tmp") or n.ends_with(".exe")),
+		"no logs, caches, half-written files or files no mod has: %s" % [listed])
+	var taking := SavesFile.new()
+	_check(taking.take(zip, b, b_mods), "the file is taken: %s" % taking.out.error)
+	while not taking.step(1000):
+		pass
+	_check(FileAccess.get_file_as_string(b.path_join("saves/1-11111/chunks/0_0.bin")) == "chunk", "a world new here came with its chunks")
+	_check(not FileAccess.file_exists(b.path_join("saves/1-11111/chunks/1_1.bin.tmp")), "no half-written file")
+	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("saves/2-11111/world.json"))).saved == "2026-12-09T10:00:00",
+		"a world saved here later stays")
+	_check(FileAccess.file_exists(b.path_join("saves/3-11111/world.json")), "a world only here stays")
+	_check(FileAccess.get_file_as_string(b.path_join("saves/current.json")) == "{\"seed\": 1}", "the world to start with came")
+	_check(FileAccess.get_file_as_string(b.path_join("settings.cfg")) == "a settings", "the settings came in place of these")
+	_check(FileAccess.get_file_as_string(b.path_join("servers.cfg")) == "a keys", "the keys to servers came")
+	_check(FileAccess.get_file_as_string(b_mods.path_join("mine/data/items.yaml")) == "items: []", "one's own mod came")
+	_check(not DirAccess.dir_exists_absolute(b.path_join("logs")) and not DirAccess.dir_exists_absolute(b.path_join("shader_cache")),
+		"no logs or caches came")
+	var got := taking.out
+	_check(got.worlds == 1 and got.kept == 1 and got.mods == 2 and got.settings == 2 and got.files == 8,
+		"what was taken: %s" % got)
+	# The same world saved later in the file takes the place of the one here, whole.
+	FileAccess.open(a.path_join("saves/2-11111/world.json"), FileAccess.WRITE).store_string(
+		JSON.stringify({"format": WorldStore.FORMAT, "seed": 2, "saved": "2026-12-10T10:00:00"}))
+	FileAccess.open(b.path_join("saves/2-11111/extra.json"), FileAccess.WRITE).store_string("{}")
+	packing = SavesFile.new()
+	packing.pack(zip, a, a_mods)
+	while not packing.step(1000):
+		pass
+	taking = SavesFile.new()
+	taking.take(zip, b, b_mods)
+	while not taking.step(1000):
+		pass
+	_check(JSON.parse_string(FileAccess.get_file_as_string(b.path_join("saves/2-11111/world.json"))).saved == "2026-12-10T10:00:00"
+		and not FileAccess.file_exists(b.path_join("saves/2-11111/extra.json")), "a world saved later in the file comes whole")
+	# A zip that is no file of saves, and the paths a file of saves may not write.
+	var other := ZIPPacker.new()
+	other.open(zip)
+	other.start_file("user/settings.cfg")
+	other.write_file("x".to_utf8_buffer())
+	other.close_file()
+	other.close()
+	taking = SavesFile.new()
+	_check(not taking.take(zip, b, b_mods) and taking.out.error == "[not_a_file_of_saves]", "a zip without the note is refused")
+	_check(FileAccess.get_file_as_string(b.path_join("settings.cfg")) == "a settings", "nothing written from it")
+	for name: String in ["user/saves/../../evil.cfg", "user/evil.cfg", "user/logs/x.log", "user/saves/w/../x.json",
+			"user/saves/w/a:b.json", "content/../x.yaml", "content/mod/x.exe", "other/settings.cfg", "user/settings.cfg/x"]:
+		_check(SavesFile.target(name, b, b_mods) == "", "a file of saves may not write %s" % name)
+	_check(SavesFile.target("user/saves/-5-11111/chunks/-1_2.bin", b, b_mods) == b.path_join("saves/-5-11111/chunks/-1_2.bin"),
+		"a chunk of a world of a seed below zero is taken")
+	OldSaves._remove(ProjectSettings.globalize_path(top))

@@ -2288,6 +2288,13 @@
 "[carries_more_kg]": "\nCarries +%.1f kg"
 "[in_hand]": "\nIn hand: “%s”"
 
+# src/client/ui/saves_file.gd
+"[export_saves]": "Export to a file"
+"[import_saves]": "Import from a file"
+"[no_saves_here]": "Nothing to export yet"
+"[the_file_could_not_be_written]": "The file could not be written"
+"[not_a_file_of_saves]": "This is not a file of saves"
+
 # src/client/ui/scroll_column.gd
 "[higher]": "Higher"
 "[lower]": "Lower"
@@ -2569,6 +2576,16 @@
 "[go]": "Go"
 "[teleport_to_coordinates]": "Teleport to the typed coordinates"
 "[enter_the_coordinates]": "Type X and Y, two numbers"
+"[saves]": "Saves"
+"[worlds_saved_here_d]": "Worlds saved on this device: %d"
+"[saves_file_about]": "The file holds the worlds, the settings and your own mods. Importing replaces the settings, keeps the later of two copies of a world and starts the game again."
+"[packing_saves_d]": "Packing… %d%%"
+"[taking_saves_d]": "Importing… %d%%"
+"[saves_exported_d_s]": "Exported: %d worlds, %s MB"
+"[saves_imported_d]": "Imported worlds: %d"
+"[saves_imported_d_kept_d]": "Imported worlds: %d (%d newer here)"
+"[the_worlds_here_are_newer]": "The worlds here are newer than the file's"
+"[no_saves_in_the_file]": "No saves in the file"
 
 # src/client/ui/sign_window.gd
 "[line_n3]": "Line %d"

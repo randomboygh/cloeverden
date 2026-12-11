@@ -39,6 +39,8 @@ const Content := preload("res://src/shared/content/content.gd")
 const ModCache := preload("res://src/client/net/mod_cache.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModImport := preload("res://src/client/mod_import.gd")
+## «Сохранения» of «Другое»: the saves put into a file and taken from one.
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const ConsentWindow := preload("res://src/client/ui/consent_window.gd")
@@ -63,6 +65,10 @@ const ARROW := 32
 const CONFIRM_WAIT := 4.0
 ## Seconds a browser's copy is waited for after a copy button asked for another tap.
 const COPY_WAIT := 30.0
+## Milliseconds a frame gives to packing or taking the saves (SavesFile.step), and seconds the
+## result shows before the game starts again with the saves taken.
+const SAVES_STEP_MS := 12
+const SAVES_SHOWN := 1.5
 ## The kinds of change in «Что нового» and their names (tools/build_info.py KINDS).
 const CHANGE_KINDS := {
 	"new": "[new_n2]", "better": "[improved]", "fix": "[fixed]", "fast": "[optimized]", "inside": "[core]",
@@ -184,6 +190,11 @@ var shown_rows: Array[Dictionary]:
 		return choices.rows
 ## The buttons that ask first: «Очистить журнал», «По умолчанию», the actions with "confirm".
 var _asks := TwoTap.new(CONFIRM_WAIT)
+## The action buttons of the rows given an "id", by it: «Выгрузить в файл» and «Загрузить из
+## файла» say on themselves how their work goes.
+var _actions := {}
+## The packing or the taking of the saves under way (SavesFile), null when none is.
+var _saves_job: SavesFile = null
 var _back: Button
 ## «По умолчанию» on the settings page: the first tap asks, the second puts every
 ## setting back as it comes (Settings.reset).
@@ -415,6 +426,11 @@ func _fill() -> void:
 				var b := _add_action(r.action, r.do, r.get("confirm", false))
 				b.disabled = not r.get("works", true)
 				b.modulate.a = 0.4 if b.disabled else 1.0
+				if r.has("id"):
+					# What it says of its work never widens the window.
+					b.clip_text = true
+					b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+					_actions[r.id] = b
 			else:
 				_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
 	visible = true
@@ -431,6 +447,7 @@ func _fill() -> void:
 ## nothing while another setting overrides it; null is a
 ## gap; {"action": text, "do": Callable} a button that does something once (with
 ## "confirm": true only on a second tap, see _add_action);
+## {..., "id": name} keeps the button in _actions;
 ## {"marker": index} a marker with its button that takes the player there; {"place":
 ## name, "cell", "color", "tip"} the same for another place; {"note": text} a line of text.
 func section_rows(key: String) -> Array:
@@ -785,12 +802,13 @@ func _game_rows() -> Array:
 	]
 
 
-## The `other` tab: the consents to the journal's windows («Конфиденциальность») and, with
-## them, the windows («Отладка», diag_rows) and the benchmark (_bench_rows), the mods' files
-## taken from servers, and one's own mods.
+## The `other` tab: the saves put into a file and taken from one («Сохранения», _saves_rows),
+## the consents to the journal's windows («Конфиденциальность») and, with them, the windows
+## («Отладка», diag_rows) and the benchmark (_bench_rows), the mods' files taken from servers,
+## and one's own mods.
 func _other_rows() -> Array:
 	var s = game.settings
-	return [
+	return _saves_rows() + [
 		# The consents to the journal's windows (docs/PRIVACY.md): asked when turned on
 		# (ConsentWindow), taken back at a tap.
 		_section("shield", "[privacy]"),
@@ -995,6 +1013,118 @@ func _may_time() -> bool:
 ## The «Сервер» tab: the playtest server on GitHub (started, joined, given an hour more,
 ## stopped) apart from the server this game is on or makes of its world (bots, its
 ## world, the switches as cheats), each under its own heading.
+## «Сохранения» (SavesFile): how many worlds are saved here, «Выгрузить в файл» (the worlds,
+## the settings and one's own mods packed into a zip kept where the player says) and «Загрузить
+## из файла» (asked first: a zip of saves taken in, its settings in place of these, then the
+## game starts again from the menu); none where the system has no file dialogs.
+func _saves_rows() -> Array:
+	if not SavesFile.can_use():
+		return []
+	return [
+		_section("chest", "[saves]"),
+		{"note": Lang.line("[worlds_saved_here_d]", [SavesFile.world_count()])},
+		{"note": "[saves_file_about]"},
+		{"action": "[export_saves]", "do": _export_saves, "id": "export_saves"},
+		{"action": "[import_saves]", "do": _import_saves, "id": "import_saves", "confirm": true},
+	]
+
+
+## «Выгрузить в файл»: the world in play saved first, the saves packed a few files a frame (the
+## button says how far), then handed to the player (SavesFile.hand_over: the system's save
+## dialog, the browser's download); the button says how it went.
+func _export_saves() -> void:
+	if _saves_job != null:
+		return
+	game.save.flush()
+	var job := SavesFile.new()
+	if not job.pack(SavesFile.PACKED):
+		saves_told("export_saves", job.out.error, false)
+		return
+	_saves_job = job
+	while not job.step(SAVES_STEP_MS):
+		saves_told("export_saves", Lang.line("[packing_saves_d]", [job.percent()]))
+		await get_tree().process_frame
+	_saves_job = null
+	var got := job.out
+	saves_told("export_saves", "[export_saves]")
+	SavesFile.hand_over(SavesFile.file_name(), func(where: String) -> void:
+		if where == "":
+			saves_told("export_saves", "[the_file_could_not_be_written]", false)
+		else:
+			saves_told("export_saves", Lang.line("[saves_exported_d_s]", [got.worlds, _megabytes(got.bytes)]), true),
+		func() -> void: pass)
+
+
+## «Загрузить из файла» (the second tap): a zip picked (SavesFile.pick), the world in play no more
+## saved and the settings no more written, the saves taken a few files a frame (the button says
+## how far, then what came), and the game started again from the menu, which reads them anew.
+func _import_saves() -> void:
+	if _saves_job != null:
+		return
+	SavesFile.pick(_take_saves)
+
+
+func _take_saves(error: String) -> void:
+	if error != "" or _saves_job != null:
+		if error != "":
+			saves_told("import_saves", error, false)
+		DirAccess.remove_absolute(SavesFile.COPY)
+		return
+	# The world in play saved as it is now (a world of the file saved earlier then stays), and
+	# nothing written over what comes in until the game starts again.
+	game.save.flush()
+	var was: bool = game.save.active
+	game.save.active = false
+	game.settings.frozen = true
+	var job := SavesFile.new()
+	if not job.take(SavesFile.COPY):
+		DirAccess.remove_absolute(SavesFile.COPY)
+		game.save.active = was
+		game.settings.frozen = false
+		saves_told("import_saves", job.out.error, false)
+		return
+	_saves_job = job
+	while not job.step(SAVES_STEP_MS):
+		saves_told("import_saves", Lang.line("[taking_saves_d]", [job.percent()]))
+		await get_tree().process_frame
+	DirAccess.remove_absolute(SavesFile.COPY)
+	var got := job.out
+	if got.files == 0:
+		_saves_job = null
+		game.save.active = was
+		game.settings.frozen = false
+		saves_told("import_saves", "[the_worlds_here_are_newer]" if got.kept > 0 else "[no_saves_in_the_file]", false)
+		return
+	if got.kept > 0:
+		saves_told("import_saves", Lang.line("[saves_imported_d_kept_d]", [got.worlds, got.kept]), true)
+	else:
+		saves_told("import_saves", Lang.line("[saves_imported_d]", [got.worlds]), true)
+	if got.mods > 0:
+		game.settings.reload_mods()
+	await get_tree().create_timer(SAVES_SHOWN).timeout
+	game.restart(false)
+
+
+## Says on button `id` of «Сохранения» how its work goes: `text`, lit as done (`ok` true), as
+## failed (false), or as it was (null). Public: the screenshots show the buttons at work.
+func saves_told(id: String, text: String, ok: Variant = null) -> void:
+	var b: Button = _actions.get(id)
+	if b == null or not is_instance_valid(b):
+		return
+	b.text = text
+	if ok == null:
+		UiStyle.plain(b)
+	elif ok:
+		UiStyle.succeed(b, true)
+	else:
+		UiStyle.arm(b, true)
+
+
+## `bytes` in megabytes with one decimal, as a word of the player's language reads it.
+static func _megabytes(bytes: int) -> String:
+	return "%.1f" % (bytes / 1048576.0)
+
+
 ## One's own mods on a phone (ModFiles.extra_dir: a folder of the app laid over the
 ## game's mods): how many files are there, a button that unpacks a zip of mods picked with
 ## the system's file picker into it (ModImport) and one that deletes them; nothing where

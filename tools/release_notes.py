@@ -35,6 +35,9 @@ SECTIONS = [
     ("inside", "Core", "Ядро"),
 ]
 LIMIT = 120000  # characters: a release body holds 125000
+# The APK of the app of the game's former name, built again so that app hands its saves over
+# (.github/workflows/build.yml, the android job; docs/systems/android.md): listed while a build has it.
+FORMER_APK = "build/survivium-android.apk"
 
 
 def git(*args: str) -> str:
@@ -110,9 +113,13 @@ def notes(repo: str, prs: list, tag: str, previous: str, version: str) -> str:
         out.append("## What's new\n\nNothing a player sees.")
     name = re.search(r'^config/name="([^"]+)"', open("project.godot", encoding="utf-8").read(), re.MULTILINE)
     name = name.group(1) if name else "Cloeverden"
+    former = (f"- **Android, the former app:** `{os.path.basename(FORMER_APK)}`: the same build for the app of the "
+              f"game's former name (Survivium), to hand its saves over: there «Settings» → «Other» → «Saves» → «Export "
+              f"to a file», then «Import from a file» in {name}.\n") if os.path.exists(FORMER_APK) else ""
     out.append(
         "## Downloads\n\n"
         f"- **Android:** `{name.lower()}-android.apk`: open it on the phone, it installs over the previous build and keeps the saves.\n"
+        + former +
         f"- **Windows:** `{name.lower()}-windows.zip`: unpack and run `{name}.exe`; a server is `{name}.console.exe --headless -- --server`.\n"
         f"- **Linux:** `{name.lower()}-linux.tar.gz`: `./{name}.x86_64` (a server: `--headless -- --server`).\n"
         f"- **Browser:** https://{repo.split('/')[0].lower()}.github.io/{repo.split('/')[1]}/ (always the newest build).\n\n"

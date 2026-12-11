@@ -125,16 +125,45 @@ static func mod_name(path: String) -> String:
 ## The unpacked size of each file of the zip `bytes` by its name, read from the zip's
 ## central directory; {} when it has none that can be read (zip64 sizes are left out).
 static func sizes_of(bytes: PackedByteArray) -> Dictionary:
-	var out := {}
-	var end := -1
+	var end := _end_of(bytes)
+	if end < 0:
+		return {}
+	return _listed(bytes, bytes.decode_u32(end + 16), bytes.decode_u16(end + 10))
+
+
+## sizes_of for the zip in file `path`, reading only its end and its list (a big zip, the
+## player's saves (SavesFile), is not read whole to be weighed).
+static func sizes_at(path: String) -> Dictionary:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {}
+	var length := f.get_length()
+	var tail_at := maxi(0, length - 22 - 65535)
+	f.seek(tail_at)
+	var tail := f.get_buffer(length - tail_at)
+	var end := _end_of(tail)
+	if end < 0:
+		return {}
+	var list_at := tail.decode_u32(end + 16)
+	var list_size := tail.decode_u32(end + 12)
+	if list_at + list_size > length:
+		return {}
+	f.seek(list_at)
+	return _listed(f.get_buffer(list_size), 0, tail.decode_u16(end + 10))
+
+
+## Where the end of the central directory of zip `bytes` (its last bytes) starts, -1 when it
+## has none.
+static func _end_of(bytes: PackedByteArray) -> int:
 	for i in range(bytes.size() - 22, maxi(-1, bytes.size() - 22 - 65536), -1):
 		if bytes.decode_u32(i) == 0x06054b50:
-			end = i
-			break
-	if end < 0:
-		return out
-	var count := bytes.decode_u16(end + 10)
-	var at := bytes.decode_u32(end + 16)
+			return i
+	return -1
+
+
+## The sizes of the `count` files listed in `bytes` from `at` on (a zip's central directory).
+static func _listed(bytes: PackedByteArray, at: int, count: int) -> Dictionary:
+	var out := {}
 	for n in count:
 		if at < 0 or at + 46 > bytes.size() or bytes.decode_u32(at) != 0x02014b50:
 			break

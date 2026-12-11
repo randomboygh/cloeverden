@@ -10,15 +10,18 @@ extends RefCounted
 
 const PATH := "res://src/client/ui/system_file_dialog.gd"
 
-## The caller's callback while a dialog is open.
+## The caller's callbacks while a dialog is open.
 static var _done := Callable()
+static var _left := Callable()
 
 
 ## Opens the dialog: `save` asks where to write `file_name`, else one file is picked;
 ## `filters` as DisplayServer takes them ("*.zip;ZIP;application/zip"). `done(path: String)`
-## gets the path chosen; nothing is called when the dialog is left.
-static func show(title: String, file_name: String, save: bool, filters: PackedStringArray, done: Callable) -> void:
+## gets the path chosen; `left()`, when given, is called when the dialog is left.
+static func show(title: String, file_name: String, save: bool, filters: PackedStringArray, done: Callable,
+		left := Callable()) -> void:
 	_done = done
+	_left = left
 	DisplayServer.file_dialog_show(title, "", file_name, false,
 		DisplayServer.FILE_DIALOG_MODE_SAVE_FILE if save else DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
 		filters, Callable(load(PATH), "_closed"))
@@ -27,6 +30,11 @@ static func show(title: String, file_name: String, save: bool, filters: PackedSt
 ## The dialog closed (deferred by the display server).
 static func _closed(ok: bool, paths: PackedStringArray, _filter: int) -> void:
 	var done := _done
+	var left := _left
 	_done = Callable()
-	if ok and not paths.is_empty() and done.is_valid():
-		done.call(paths[0])
+	_left = Callable()
+	if ok and not paths.is_empty():
+		if done.is_valid():
+			done.call(paths[0])
+	elif left.is_valid():
+		left.call()
