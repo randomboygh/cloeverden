@@ -78,7 +78,7 @@ func _build_and_farm(shot: Dictionary) -> void:
 			# A thing new from the bag held up where it goes (a stroke with "put", its finger
 			# off the screen): [item, from the feet, fits]; not fitting, its cells shown red.
 			var at: Vector3i = feet + shot.hold_new[1]
-			main.controls._stroke = {"button": MOUSE_BUTTON_LEFT, "dig": false, "pos": Vector2(-100, -100),
+			main.controls.stroke = {"button": MOUSE_BUTTON_LEFT, "dig": false, "pos": Vector2(-100, -100),
 				"held": true, "pending": false, "put": shot.hold_new[0], "from": Vector2(-100, -100), "ms": 0,
 				"up": true, "aim": at, "turn": 0, "kept": false, "spot": null, "shown": null}
 			for i in 3:
@@ -158,13 +158,13 @@ func _build_and_farm(shot: Dictionary) -> void:
 			_finger(true, aim)
 			for i in 20:
 				await process_frame
-			var held: Dictionary = main.controls._stroke
+			var held: Dictionary = main.controls.stroke
 			print("press: chosen %s, stroke %s, aim %s, spot %s, turn %s, face %s" % [main.build.chosen(), held.keys(),
 				held.get("aim"), held.get("spot"), held.get("shown"), held.get("face")])
 		if shot.has("second_turn"):
 			# A second finger turns the thing pressed `second_turn` quarters (BuildMode.turn_carried).
 			for k in absi(shot.second_turn):
-				main.build.turn_carried(main.controls._stroke, signi(shot.second_turn))
+				main.build.turn_carried(main.controls.stroke, signi(shot.second_turn))
 			for i in 10:
 				await process_frame
 		if shot.has("opening"):
@@ -172,7 +172,7 @@ func _build_and_farm(shot: Dictionary) -> void:
 		if shot.has("press") or shot.has("lone") or shot.has("opening") or shot.has("ghosts") or shot.has("undo") or shot.has("need") \
 				or shot.has("pick") or shot.has("replace") or shot.has("tap_thing") or shot.has("erase_wall"):
 			# The toasts of the recipes the things put into the bag taught, off the view.
-			main.hud._toasts.clear()
+			main.hud.toasts.clear()
 			for i in 3:
 				await process_frame
 	if shot.has("sapling_tree"):
@@ -387,6 +387,6 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			# Beside the sack: the place is made a respawn point (the server takes no other).
 			var fell: Array = main.host.player.death.at
 			main.host.player.home = Vector3(fell[0] - 1.5, fell[1], fell[2] + 1.0)
-			main.death_screen._revive(main.host.player.home)
+			main.death_screen.revive(main.host.player.home)
 			for i in 30:
 				await process_frame

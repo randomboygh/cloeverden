@@ -69,11 +69,11 @@ var _redo: Button
 var _go: Button
 var _palette: PanelContainer
 ## The palette's cells between their arrows (the kit's SlotStrip, as the hotbar's).
-var _strip
-var _slots: Array = []
+var strip
+var slots: Array = []
 ## The items on the palette and how many cells fit.
-var _items: Array[String] = []
-var _columns := 8
+var items: Array[String] = []
+var column_count := 8
 ## The clear button asks first (the kit's TwoTap), lit as the tabs are.
 var _asks := TwoTap.new(CONFIRM_WAIT)
 
@@ -103,9 +103,9 @@ func _init(g, m = null) -> void:
 	# As wide as its cells, as the hotbar: the clock goes under its right end (right_edge).
 	_palette.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(_palette)
-	_strip = SlotStrip.new()
-	_strip.scrolled.connect(refresh)
-	_palette.add_child(_strip)
+	strip = SlotStrip.new()
+	strip.scrolled.connect(refresh)
+	_palette.add_child(strip)
 	_palette.draw.connect(_draw_frame)
 	_asks.paint = _light_clear
 	mode.changed.connect(refresh)
@@ -258,7 +258,7 @@ static func width_for(columns: int) -> float:
 ## many as the hotbar's room holds at most (COLUMNS, COLUMNS_PORTRAIT on a portrait screen).
 func fit(width: float, portrait := false) -> void:
 	var fixed := 8 + 2 * (ARROW + GAP)
-	_columns = clampi(floori((width - fixed + GAP) / (SLOT + GAP)), 1, COLUMNS_PORTRAIT if portrait else COLUMNS)
+	column_count = clampi(floori((width - fixed + GAP) / (SLOT + GAP)), 1, COLUMNS_PORTRAIT if portrait else COLUMNS)
 	_show_go()
 	# The forms in the row of the other buttons when they all fit across, else over it.
 	var one: HBoxContainer = _rows.get_child(1)
@@ -389,28 +389,28 @@ static func _dim(b: Button, off: bool) -> void:
 ## Shows the palette anew: the mode's items, the chosen one marked.
 func _show_palette() -> void:
 	var b = mode
-	_items = b.palette()
+	items = b.palette()
 	# Every cell of the width, empty ones where the bag has less.
-	var shown := _columns
-	_strip.set_counts(_items.size(), shown)
-	while _slots.size() < shown:
+	var shown := column_count
+	strip.set_counts(items.size(), shown)
+	while slots.size() < shown:
 		var s = HotbarSlot.new(SLOT)
 		s.on_release = true
-		var k := _slots.size()
+		var k := slots.size()
 		s.pressed.connect(func() -> void: _tap(k))
-		_strip.cells.add_child(s)
-		_slots.append(s)
+		strip.cells.add_child(s)
+		slots.append(s)
 	var inv = game.character.inventory
 	var held: String = b.chosen()
 	var need: Dictionary = b.need() if b.has_method("need") else {}
 	var apart: int = b.only() if b == game.build else Plans.ONLY_ALL
-	for i in _slots.size():
-		var s = _slots[i]
+	for i in slots.size():
+		var s = slots[i]
 		s.visible = i < shown
 		if i >= shown:
 			continue
-		var at: int = _strip.first + i
-		var id: String = _items[at] if at < _items.size() else ""
+		var at: int = strip.first + i
+		var id: String = items[at] if at < items.size() else ""
 		s.texture = ItemIcons.of_item(id) if id != "" else null
 		var count: int = inv.count(id) if id != "" else 0
 		var needed: int = need.get(id, 0)
@@ -428,8 +428,8 @@ func _show_palette() -> void:
 		s.tooltip_text = Lang.t(Items.title(id)) if id != "" else ""
 		if needed > 0:
 			s.tooltip_text += "\n" + Lang.f("[the_blueprint_near_needs_the_bag_has]", [needed, count])
-	if _items.is_empty():
-		_slots[0].tooltip_text = _nothing()
+	if items.is_empty():
+		slots[0].tooltip_text = _nothing()
 
 
 ## The tip of the empty palette.
@@ -439,9 +439,9 @@ func _nothing() -> String:
 
 ## Slot `k` shown was tapped: its item into the hand.
 func _tap(k: int) -> void:
-	var at: int = _strip.first + k
-	if at < _items.size():
-		mode.choose(_items[at])
+	var at: int = strip.first + k
+	if at < items.size():
+		mode.choose(items[at])
 
 
 ## The x of the palette's right edge in the bar (the clock goes under it).

@@ -73,7 +73,7 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   grid after a pale strip (the colour of the death screen's headings) with a schematic chest
   `UiStyle.icon("chest")` (`_chest_line`, insets `CHEST_GAP`); a bag or chest in a cell has an amber strip of
   how full it is (`Inventory.fullness`); what is worn is marked «W»; the chest's buttons (take, move) work with
-  the one where a thing is chosen, otherwise with the nearest. A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls._prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
+  the one where a thing is chosen, otherwise with the nearest. A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
   height with a thing chosen and without: a picture and the name (the amount only if more than one), at the
   top right the lock of the first row (on: sorting and «all into the chest» do not touch the hotbar; off —
   everything that fits is sorted and moved), sorting (by hand and «by kind | by weight» together), groups with
@@ -179,7 +179,7 @@ scaled by whole steps; a tree's and a bush's card shows the plant itself, `book.
 record's `book` (shot in the game at its own camera by `tools/art/trees/book_pictures.py`), a herb's the frame the
 game draws it with, cut from the plants' texture, `plant_drawn`). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
 «Back» and Escape return to the screen before — the tab and card shown and their scrolls (`_history`, kept by
-`_go_tab`/`_go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
+`go_tab`/`go_card`, the user 2026-12-05) — and close the book from the first one. Nothing the character has not met is shown. A quiet dot
 (`Kit.dot`) on the menu button, a tab and a row marks what is new (an animal or a plant: each fact known of it);
 opening a card reads it, and closing the book reads everything:
 `book_marks.gd`, kept on the device in `user://book.cfg`, a section per world and character; a world the book

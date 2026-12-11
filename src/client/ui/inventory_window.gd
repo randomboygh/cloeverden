@@ -126,20 +126,20 @@ var _details_gap: Control
 ## The slot of the figure chosen (a slot of Inventory.WEAR_SLOTS, "hand0", "hand1"), "" for none.
 var _worn := ""
 ## The bag's slots scroll when there are more than the screen has room for.
-var _scroll: ScrollContainer
+var scroll: ScrollContainer
 var craft: CraftPanel
 var _kinds: IconTabs
 var _grid: GridContainer
-var _slots := []
+var slots := []
 ## The chest's buttons in the head, and the gap over its slots.
 var _chest_buttons: HBoxContainer
 var _to_chest: Button
 ## The list of the bag's slots and the chests'.
-var _list: VBoxContainer
-## A grid and its cells for each chest within reach, in the order of _chests.
-var _chest_grids := []
+var list: VBoxContainer
+## A grid and its cells for each chest within reach, in the order of chests.
+var chest_grids := []
 ## Sorting by hand: a tap on a second slot moves the chosen stack there.
-var _manual := false
+var manual := false
 var _manual_button: Button
 ## The lock of the hotbar row: on, «всё в сундук» leaves the first row in the bag.
 var _lock := true
@@ -180,7 +180,7 @@ var _icon: TextureRect
 ## «в сундук | всё в сундук», shown with a chest.
 var _into: HBoxContainer
 ## Dragging over the bag's slots scrolls them.
-var _drag: DragScroll
+var drag: DragScroll
 ## «Поиск» over the bag's slots, shown by pulling them down (PullSearch): the stacks of
 ## other names are dimmed, as those of the other kinds.
 var _search: PullSearch
@@ -190,13 +190,13 @@ var _destroy: Button
 ## The bin waits for its second tap.
 var _confirming := false
 ## The chosen stack: the bag it is in (the character's or a chest's) and its slot.
-var _from = null
+var taken_from = null
 var _at := -1
 ## The chests within reach (records of Props.placed), the one the chest buttons work on
 ## (of the stack chosen last in a chest, else the nearest), and what they were at the
 ## last look (to notice walking up to one or away).
-var _chests: Array = []
-## The entries of _chests for the bags and chests lying in the bag, by slot: the item,
+var chests: Array = []
+## The entries of chests for the bags and chests lying in the bag, by slot: the item,
 ## the bag opened from it (Inventory.open), the slot as `cell` (how requests name it).
 var _packed := {}
 ## The bag _packed was opened from, and whether it changed since.
@@ -204,7 +204,7 @@ var _packed_of = null
 var _packed_dirty := true
 ## A refresh is asked for this frame (see _refresh_later).
 var _refresh_due := false
-var _chest_entry := {}
+var chest_entry := {}
 var _chests_seen := ""
 ## A _place waits for the end of the frame.
 var _place_queued := false
@@ -289,8 +289,8 @@ func _build_head(box: VBoxContainer) -> HBoxContainer:
 	_chest_buttons.add_theme_constant_override("separation", 4)
 	head.add_child(_chest_buttons)
 	_chest_buttons.add_child(TabRow.icon_button(UiStyle.icon("take"), "[take_the_chest_into_the]", func() -> void:
-		var e := _chest_entry
-		_let_go()
+		var e := chest_entry
+		let_go()
 		game.net.request(Protocol.PROP_TAKE, [e.cell]).then(func(_v: Variant) -> void: refresh())))
 	_chest_buttons.get_child(0).custom_minimum_size = Vector2(30, 30)
 	return head
@@ -338,22 +338,22 @@ func _build_bag() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", GAP)
 	middle.add_child(column)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# As tall as the row (the kinds beside stand taller with their arrows), as the craft
 	# tab's cells: the slots run on to the panel's foot, no empty strip under them.
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_drag = DragScroll.new()
-	_scroll.add_child(_drag)
-	_search = PullSearch.new(_drag)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	drag = DragScroll.new()
+	scroll.add_child(drag)
+	_search = PullSearch.new(drag)
 	_search.changed.connect(refresh)
-	column.add_child(_scroll)
-	_list = VBoxContainer.new()
+	column.add_child(scroll)
+	list = VBoxContainer.new()
 	# Between the bag and a chest, and between chests, a little more than between slots.
-	_list.add_theme_constant_override("separation", CHEST_GAP)
-	_scroll.add_child(_list)
+	list.add_theme_constant_override("separation", CHEST_GAP)
+	scroll.add_child(list)
 	_search.mount()
-	_grid = _slot_grid(_list, game.character.slots().size(), _slots, _tap.bind(-1))
+	_grid = _slot_grid(list, game.character.slots().size(), slots, tap_slot.bind(-1))
 
 
 ## The panel under every tab: the chosen stack, its facts and what can be done with it.
@@ -409,7 +409,7 @@ func _build_name_row(info: VBoxContainer) -> void:
 	sorts.add_child(_lock_button)
 	_manual_button = TabRow.icon_button(UiStyle.icon("swap"), "[sort_by_hand_a_tap]", func() -> void:
 		# The chosen slot stays chosen: the next tap may move it.
-		_manual = not _manual
+		manual = not manual
 		_confirming = false
 		refresh())
 	sorts.add_child(_manual_button)
@@ -446,7 +446,7 @@ func _build_actions(info: VBoxContainer) -> void:
 	_build_use()
 	# A light (a torch, a candle) is set down in front by the narrow plain part.
 	_set_down = _button("", func() -> void:
-		if game.props.put_light(_from.slots[_at][0]):
+		if game.props.put_light(taken_from.slots[_at][0]):
 			close())
 	_set_down.icon = UiStyle.centred(UiStyle.icon("act_place"))
 	_set_down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -461,8 +461,8 @@ func _build_use() -> void:
 		if _worn != "":
 			_use_worn()
 			return
-		var id: String = _from.slots[_at][0]
-		var on: String = _from.worn_on(_at) if _from == game.character.inventory else ""
+		var id: String = taken_from.slots[_at][0]
+		var on: String = taken_from.worn_on(_at) if taken_from == game.character.inventory else ""
 		if on != "":
 			game.net.request(Protocol.TAKE_OFF, [on])
 			refresh()
@@ -506,7 +506,7 @@ func _build_right() -> void:
 	# it, and all of it back when it holds something.
 	_into = TabRow.split([
 		[UiStyle.icon("to_chest"), "[move_to_the_chest]", _move_chosen],
-		[UiStyle.icon("to_chest_all"), "", _put_all_in_chest],
+		[UiStyle.icon("to_chest_all"), "", put_all_in_chest],
 		[UiStyle.icon("from_chest_all"), "[take_everything_from_the_chest]", _take_all_from_chest],
 	])
 	_to_chest = _into.get_child(0)
@@ -594,9 +594,9 @@ func _tap_person(k: String) -> void:
 		return
 	_confirming = false
 	var inv = game.character.inventory
-	var chosen: int = _at if _from == inv and _from.slots[_at] != null and Items.wear_on(_from.slots[_at][0]) == k else -1
+	var chosen: int = _at if taken_from == inv and taken_from.slots[_at] != null and Items.wear_on(taken_from.slots[_at][0]) == k else -1
 	var again := _worn == k
-	_let_go()
+	let_go()
 	_worn = k
 	if k.begins_with("hand"):
 		game.hud.tap_hand(int(k.right(1)))
@@ -647,7 +647,7 @@ func _use_worn() -> void:
 		game.controls.put_in_hand("", int(_worn.right(1)))
 	else:
 		game.net.request(Protocol.TAKE_OFF, [_worn])
-		_let_go()
+		let_go()
 	refresh()
 
 
@@ -718,10 +718,10 @@ func open() -> void:
 func close() -> void:
 	visible = false
 	_glide_chest = {}
-	_let_go()
+	let_go()
 	# Sorting by hand is for one look into the bag.
-	_manual = false
-	_chest_entry = {}
+	manual = false
+	chest_entry = {}
 	_search.put_away(true)
 	craft.search.put_away(true)
 	craft.at_station({})
@@ -745,34 +745,34 @@ func show_chest(e: Dictionary) -> void:
 ## and gives way to a finger or the wheel on the list (DragScroll.touched).
 func _glide_to_chest() -> void:
 	var e := _glide_chest
-	var touched: int = _drag.touched
+	var touched: int = drag.touched
 	var until := Time.get_ticks_msec() + GLIDE_WAIT
 	while Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 		if _glide_chest != e or not visible or not _bag_page.visible:
 			return
-		if _drag.touched != touched:
+		if drag.touched != touched:
 			break
-		var i := _chests.find(e)
-		if i < 0 or i >= _chest_grids.size():
+		var i := chests.find(e)
+		if i < 0 or i >= chest_grids.size():
 			continue
-		var line: Control = _chest_grids[i].line
-		var bar := _scroll.get_v_scroll_bar()
+		var line: Control = chest_grids[i].line
+		var bar := scroll.get_v_scroll_bar()
 		# A strip just made sits at the top of the list, already of its size, till the list
 		# sorts it under the bag's slots (the frame can come first: the tap that opened the
 		# chest came before it, 2026-11-27); the bar's range follows the list's height.
-		if not line.is_visible_in_tree() or line.position.y <= 0.0 or _list.size.y < line.position.y \
-				or bar.max_value < _list.get_combined_minimum_size().y - 0.5:
+		if not line.is_visible_in_tree() or line.position.y <= 0.0 or list.size.y < line.position.y \
+				or bar.max_value < list.get_combined_minimum_size().y - 0.5:
 			continue
 		var to := clampf(line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0))
-		if absf(_scroll.scroll_vertical - to) > 1.0 and not _drag.moving():
-			_drag.glide_to(to)
+		if absf(scroll.scroll_vertical - to) > 1.0 and not drag.moving():
+			drag.glide_to(to)
 	if _glide_chest == e:
 		_glide_chest = {}
 
 
 func _show_chest(e: Dictionary) -> void:
-	_chest_entry = e
+	chest_entry = e
 	_confirming = false
 
 
@@ -795,7 +795,7 @@ func toggle() -> void:
 func fit(screen: Vector2) -> void:
 	var room := screen.x - 2 * EDGE - 2 * FRAME
 	slot = SLOT if room >= _width(SLOT) else SLOT_SMALL
-	for s in _slots + _chest_cells():
+	for s in slots + _chest_cells():
 		s.custom_minimum_size = Vector2(slot, slot)
 	# The character's skills beside the figure on a wide screen, under it on a tall one.
 	person.set_slot(slot)
@@ -881,11 +881,11 @@ func _place() -> void:
 	# window (Kit.window_tall).
 	var high := minf(room.y - 2 * EDGE, Kit.window_tall(screen))
 	_fit_head()
-	var full := _list.get_combined_minimum_size()
+	var full := list.get_combined_minimum_size()
 	var row := slot + 4
 	# Up to ROWS whole rows; the rest scrolls (its bar a gap right of the slots).
 	var most := ROWS * row - 4
-	_scroll.custom_minimum_size = Vector2(full.x + GAP + UiStyle.SCROLL_BAR, minf(full.y, most))
+	scroll.custom_minimum_size = Vector2(full.x + GAP + UiStyle.SCROLL_BAR, minf(full.y, most))
 	# As many kinds on the left as fit beside ROWS rows of slots (they scroll past that).
 	_kinds.fit_height(most)
 	var page: ScrollContainer = land_page if land_page.visible else (team_page if team_page.visible else null)
@@ -914,60 +914,60 @@ func _place() -> void:
 			reset_size()
 	elif _bag_page.visible and over > 0.0:
 		# Less room on the screen: fewer rows, whole ones.
-		var rows := clampi(floori((_scroll.custom_minimum_size.y + 4 - over) / row), 1, ROWS)
-		_scroll.custom_minimum_size.y = rows * row - 4
+		var rows := clampi(floori((scroll.custom_minimum_size.y + 4 - over) / row), 1, ROWS)
+		scroll.custom_minimum_size.y = rows * row - 4
 		reset_size()
 	position = ((room - size) * 0.5).floor().max(Vector2(EDGE, EDGE))
 
 
-## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of _chests: picks it,
+## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it,
 ## lets the chosen one go, or (sorting by hand) moves the chosen stack there and lets it
 ## go. A chest tapped is the one the chest buttons work on.
 ## A finger held on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing
 ## there in «Книга знаний».
 func _hold(i: int, chest: int) -> void:
-	if chest >= _chests.size():
+	if chest >= chests.size():
 		return
-	var inv = game.character.inventory if chest < 0 else _chests[chest].get("items")
+	var inv = game.character.inventory if chest < 0 else chests[chest].get("items")
 	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
 		return
 	game.hud.open_book_at("item", inv.slots[i][0])
 
 
-func _tap(i: int, chest := -1) -> void:
-	if not _drag.take_tap():
+func tap_slot(i: int, chest := -1) -> void:
+	if not drag.take_tap():
 		return
-	if chest >= _chests.size():
+	if chest >= chests.size():
 		return
 	if chest >= 0:
-		_chest_entry = _chests[chest]
-	var to = game.character.inventory if chest < 0 else _chest_entry.get("items")
+		chest_entry = chests[chest]
+	var to = game.character.inventory if chest < 0 else chest_entry.get("items")
 	if to == null:
 		return
 	_confirming = false
-	if _from == to and _at == i:
-		_let_go()
-	elif _from == null or not _manual:
-		_let_go()
+	if taken_from == to and _at == i:
+		let_go()
+	elif taken_from == null or not manual:
+		let_go()
 		if to.slots[i] != null:
-			_from = to
+			taken_from = to
 			_at = i
 	else:
-		var r = game.net.request(Protocol.BAG_PUT, [_where(_from), _at, _where(to), i])
+		var r = game.net.request(Protocol.BAG_PUT, [_where(taken_from), _at, _where(to), i])
 		if r.done and not (r.value is bool and r.value):
 			game.character.nag("nest", "[a_chest_with_things_cant_n2]")
-		_let_go()
+		let_go()
 	refresh()
 
 
 ## The chosen stack into the chest shown, or out of it into the bag when it lies in a
 ## chest; it stays chosen where it went (the button then moves it back).
 func _move_chosen() -> void:
-	var chest = _chest_entry.get("items")
+	var chest = chest_entry.get("items")
 	var inv = game.character.inventory
-	if chest == null or _from == null or _from.slots[_at] == null:
+	if chest == null or taken_from == null or taken_from.slots[_at] == null:
 		return
-	var from = _from
+	var from = taken_from
 	var at := _at
 	var to = chest if from == inv else inv
 	var id: String = from.slots[at][0]
@@ -984,23 +984,23 @@ func _move_chosen() -> void:
 				if t != null and t[0] == id and (i >= before.size() or str(before[i]) != str(t)):
 					land = i
 					break
-			_let_go()
+			let_go()
 			if land >= 0:
-				_from = to
+				taken_from = to
 				_at = land
 		refresh())
 
 
 ## «Всё в сундук»: the bag into the chest shown, past the hotbar row while the lock is on.
-func _put_all_in_chest() -> void:
-	var chest = _chest_entry.get("items")
+func put_all_in_chest() -> void:
+	var chest = chest_entry.get("items")
 	var inv = game.character.inventory
 	if chest == null:
 		return
-	_let_go()
+	let_go()
 	var first := Inventory.HOTBAR if _lock else 0
 	var had: bool = inv.slots.slice(first).any(func(s) -> bool: return s != null)
-	game.net.request(Protocol.BAG_ALL, [null, _chest_entry.cell, first]).then(func(v: Variant) -> void:
+	game.net.request(Protocol.BAG_ALL, [null, chest_entry.cell, first]).then(func(v: Variant) -> void:
 		if v is int and v == 0 and had:
 			game.character.nag("chest", "[the_chest_is_full]")
 		refresh())
@@ -1008,18 +1008,18 @@ func _put_all_in_chest() -> void:
 
 ## «Забрать всё из сундука»: what of the chest shown fits into the bag.
 func _take_all_from_chest() -> void:
-	var chest = _chest_entry.get("items")
+	var chest = chest_entry.get("items")
 	if chest == null:
 		return
-	_let_go()
-	game.net.request(Protocol.BAG_ALL, [_chest_entry.cell, null, 0]).then(func(v: Variant) -> void:
+	let_go()
+	game.net.request(Protocol.BAG_ALL, [chest_entry.cell, null, 0]).then(func(v: Variant) -> void:
 		if v is int and v == 0:
 			game.character.nag("chest", "[no_room_in_the_bag]")
 		refresh())
 
 
-func _let_go() -> void:
-	_from = null
+func let_go() -> void:
+	taken_from = null
 	_at = -1
 	_worn = ""
 	_confirming = false
@@ -1028,19 +1028,19 @@ func _let_go() -> void:
 ## Sorts the bag (past the hotbar row while the lock is on) and the chests shown, by
 ## `by` (see Inventory.SORTS).
 func sort(by: String) -> void:
-	_let_go()
+	let_go()
 	# The lock keeps the hotbar row as it is; off, it is sorted too.
 	game.net.request(Protocol.SORT, [null, by, Inventory.HOTBAR if _lock else 0])
-	for e: Dictionary in _chests:
+	for e: Dictionary in chests:
 		game.net.request(Protocol.SORT, [e.cell, by, 0])
 	refresh()
 
 
 ## The chosen stack is gone for good: the second tap of the bin.
 func destroy_chosen() -> void:
-	if _from != null:
-		game.net.request(Protocol.BAG_DESTROY, [_where(_from), _at]).then(_destroyed)
-	_let_go()
+	if taken_from != null:
+		game.net.request(Protocol.BAG_DESTROY, [_where(taken_from), _at]).then(_destroyed)
+	let_go()
 	refresh()
 
 
@@ -1056,10 +1056,10 @@ func _destroyed(taken: Variant) -> void:
 func _where(inv) -> Variant:
 	if inv == game.character.inventory:
 		return null
-	for e: Dictionary in _chests:
+	for e: Dictionary in chests:
 		if e.get("items") == inv:
 			return e.cell
-	return _chest_entry.get("cell")
+	return chest_entry.get("cell")
 
 
 func _bag_changed() -> void:
@@ -1121,12 +1121,12 @@ func refresh() -> void:
 	if not _bottom.visible:
 		return
 	var inv = game.character.inventory
-	var chest = _chest_entry.get("items")
-	if _slots.size() != inv.slots.size():
-		_grow_grid(_grid, inv.slots.size(), _slots, _tap.bind(-1))
-	if _from != null and (_from.slots[_at] == null or (_from != inv and not _chests.any(
-			func(e: Dictionary) -> bool: return e.items == _from))):
-		_let_go()
+	var chest = chest_entry.get("items")
+	if slots.size() != inv.slots.size():
+		_grow_grid(_grid, inv.slots.size(), slots, tap_slot.bind(-1))
+	if taken_from != null and (taken_from.slots[_at] == null or (taken_from != inv and not chests.any(
+			func(e: Dictionary) -> bool: return e.items == taken_from))):
+		let_go()
 	# Sets the chosen slot of the figure and shows it (PersonPanel.refresh).
 	person.chosen = _worn
 	if _bag_page.visible:
@@ -1151,24 +1151,24 @@ func _show_bag(inv, chest) -> void:
 	# Tabs of the kinds of things in the bag and the chest; the rest is dimmed.
 	var have := {}
 	var all: Array = inv.slots.duplicate()
-	for e: Dictionary in _chests:
+	for e: Dictionary in chests:
 		all.append_array(e.items.slots)
 	for s in all:
 		if s != null:
 			have[Items.category(s[0])] = true
 	var kinds := IconTabs.kinds(have)
 	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
-	_show_slots(inv, _slots)
-	for i in _slots.size():
+	_show_slots(inv, slots)
+	for i in slots.size():
 		# The first row is the hotbar: its slots carry their numbers.
-		_slots[i].key = Keys.names("slot_%d" % (i + 1)) if i < inv.HOTBAR else ""
+		slots[i].key = Keys.names("slot_%d" % (i + 1)) if i < inv.HOTBAR else ""
 	_chest_buttons.visible = chest != null
 	# A chest set down is taken up; one in the bag is there already.
-	_chest_buttons.get_child(0).visible = chest != null and not _chest_entry.has("packed")
+	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed")
 	_into.visible = chest != null
 	if chest != null:
-		var out: bool = _from != null and _from != inv
-		_to_chest.disabled = _from == null
+		var out: bool = taken_from != null and taken_from != inv
+		_to_chest.disabled = taken_from == null
 		_to_chest.icon = UiStyle.centred(UiStyle.icon("from_chest" if out else "to_chest"))
 		_to_chest.tooltip_text = "[take_from_the_chest]" if out else "[move_to_the_chest]"
 		_into.get_child(1).tooltip_text = Lang.t("[move_everything_to_the_chest]") + (Lang.t("[except_the_first_row_locked]") if _lock else "")
@@ -1176,11 +1176,11 @@ func _show_bag(inv, chest) -> void:
 	TabRow.light(_lock_button, _lock)
 	_lock_button.tooltip_text = "[first_row_lock_sorting_and]" if _lock \
 		else "[lock_off_the_first_row]"
-	for i in _chest_grids.size():
-		var g: Dictionary = _chest_grids[i]
-		_show_slots(_chests[i].items, g.cells)
-		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(_chests[i].item)), _chests[i].items.weight()])
-	TabRow.light(_manual_button, _manual)
+	for i in chest_grids.size():
+		var g: Dictionary = chest_grids[i]
+		_show_slots(chests[i].items, g.cells)
+		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(chests[i].item)), chests[i].items.weight()])
+	TabRow.light(_manual_button, manual)
 
 
 ## The stacks of bag `bag` in cells `cells`, the chosen one lit and, with a kind of item
@@ -1211,7 +1211,7 @@ func _show_slots(bag, cells: Array) -> void:
 			cell.fill_color = HotbarSlot.WATER
 		# A weapon with nothing in the player's bag to shoot shows inactive.
 		cell.inactive = s != null and FactChips.unarmed(game.character.inventory, s[0])
-		cell.selected = bag == _from and i == _at
+		cell.selected = bag == taken_from and i == _at
 		var shown: bool = (_kinds.chosen == "" or s != null and Items.category(s[0]) == _kinds.chosen) \
 			and (_search.words() == "" or s != null and _search.matches(Items.title(s[0])))
 		cell.fade = 1.0 if shown else 0.3
@@ -1224,10 +1224,10 @@ func _show_info(inv) -> void:
 		_show_worn(inv)
 		return
 	_use.visible = true
-	var s = _from.slots[_at] if _from != null else null
-	var mine: bool = s != null and _from == inv
+	var s = taken_from.slots[_at] if taken_from != null else null
+	var mine: bool = s != null and taken_from == inv
 	if s == null:
-		_info.text = ("[pick_a_slot_then_where]" if _manual else "[pick_a_slot]") \
+		_info.text = ("[pick_a_slot_then_where]" if manual else "[pick_a_slot]") \
 			if not inv.is_empty() else "[empty_pick_up_branches_and]"
 		_facts.show_groups([])
 	else:
@@ -1236,12 +1236,12 @@ func _show_info(inv) -> void:
 		# Where it lies the window shows by itself: no «в сундуке» after the name.
 		var dye := Inventory.dye_of(s)
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
-			Lang.t("[with_things]") if _from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
+			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
 				else Lang.t("[with_writing]") if Inventory.text_of(s) != "" else ""]
 		var shoots: String = Items.get_item(id).get("ammo", "")
-		_facts.show_groups(FactChips.item_groups(id, s[1], _from.worn(_at), Inventory.stack_weight(s),
-			game.character.burn_left(id) if mine else 1.0, _from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
-			_from.quality_at(_at)))
+		_facts.show_groups(FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
+			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
+			taken_from.quality_at(_at)))
 	_info.add_theme_color_override("font_color", UiStyle.INK if s != null else UiStyle.MUTED)
 	_icon.texture = ItemIcons.of_stack(s)
 	_icon.visible = _icon.texture != null
@@ -1379,16 +1379,16 @@ func refresh_state() -> void:
 		seen += "%d%s" % [k, _packed[k].item]
 	if seen != _chests_seen:
 		_chests_seen = seen
-		for e in _chests:
+		for e in chests:
 			if e.items.changed.is_connected(_refresh_later):
 				e.items.changed.disconnect(_refresh_later)
-		_chests = near
-		for e in _chests:
+		chests = near
+		for e in chests:
 			# A bag in the bag changes with it (and is refilled here, which would loop).
 			if not e.has("packed"):
 				e.items.changed.connect(_refresh_later)
-		if not _chests.has(_chest_entry):
-			_show_chest(_chests[0] if not _chests.is_empty() else {})
+		if not chests.has(chest_entry):
+			_show_chest(chests[0] if not chests.is_empty() else {})
 		_make_chest_grids()
 		refresh.call_deferred()
 	craft.refresh_progress()
@@ -1398,17 +1398,17 @@ func refresh_state() -> void:
 ## A grid under the bag for each chest within reach and each bag or chest lying in the
 ## bag, as many slots as it holds.
 func _make_chest_grids() -> void:
-	for g: Dictionary in _chest_grids:
+	for g: Dictionary in chest_grids:
 		for n: Control in [g.line, g.grid]:
-			_list.remove_child(n)
+			list.remove_child(n)
 			n.queue_free()
-	_chest_grids.clear()
-	for i in _chests.size():
+	chest_grids.clear()
+	for i in chests.size():
 		var cells := []
-		var line := _chest_line(_chests[i])
-		_list.add_child(line)
-		var grid := _slot_grid(_list, _chests[i].items.slots.size(), cells, _tap.bind(i))
-		_chest_grids.append({"grid": grid, "cells": cells, "line": line})
+		var line := _chest_line(chests[i])
+		list.add_child(line)
+		var grid := _slot_grid(list, chests[i].items.slots.size(), cells, tap_slot.bind(i))
+		chest_grids.append({"grid": grid, "cells": cells, "line": line})
 
 
 ## The strip between the bag and a chest (or two chests): a pale line with a schematic
@@ -1425,7 +1425,7 @@ func _chest_line(e: Dictionary) -> Control:
 ## The slots of every chest shown.
 func _chest_cells() -> Array:
 	var out := []
-	for g: Dictionary in _chest_grids:
+	for g: Dictionary in chest_grids:
 		out.append_array(g.cells)
 	return out
 

@@ -115,11 +115,11 @@ var _box: VBoxContainer
 ## The saved worlds to choose from ({dir, seed, settings, day, …}; a new one has "new"
 ## and its "mods", and "fresh" when it is made anew over a save of its seed), the one
 ## chosen, their buttons on «Мир».
-var _worlds: Array = []
-var _world := 0
+var worlds: Array = []
+var world := 0
 var _world_list: VBoxContainer
 ## «Новый мир…» open over this window (hidden meanwhile), or null.
-var _new_world: Control = null
+var new_world_entry: Control = null
 ## The rows of the tab shown (up and down, left and right go through them).
 var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
 ## The tabs, their pages and their rows; the tab shown.
@@ -211,19 +211,19 @@ func _build_setup() -> void:
 		_set.day_minutes = roundf(DAY_LENGTH / game.settings.time_speed() / 60.0)
 	if not cfg.has_section_key("server", "season_days"):
 		_set.season_days = game.settings.season_days()
-	_worlds = WorldStore.list_worlds()
-	if not _worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED):
+	worlds = WorldStore.list_worlds()
+	if not worlds.any(func(w: Dictionary) -> bool: return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED):
 		# No world of its own saved yet: the one the first screen sets up, new.
-		_worlds.push_front(_new_entry(false))
-	if not _worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.TEST_SEED):
+		worlds.push_front(_new_entry(false))
+	if not worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.TEST_SEED):
 		# The test world may be a server too, laid out anew when it has no save.
-		_worlds.append({"dir": "", "seed": WorldStore.TEST_SEED, "settings": {}, "day": 1})
-	if not _worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.DEMO_SEED):
+		worlds.append({"dir": "", "seed": WorldStore.TEST_SEED, "settings": {}, "day": 1})
+	if not worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.DEMO_SEED):
 		# So may the demo world, built from its plan when it has no save.
-		_worlds.append({"dir": "", "seed": WorldStore.DEMO_SEED, "settings": {}, "day": 1})
-	for i in _worlds.size():
-		if _worlds[i].seed == game.world_seed and _worlds[i].settings == game.world_options:
-			_world = i
+		worlds.append({"dir": "", "seed": WorldStore.DEMO_SEED, "settings": {}, "day": 1})
+	for i in worlds.size():
+		if worlds[i].seed == game.world_seed and worlds[i].settings == game.world_options:
+			world = i
 	_make_tabs(["[character]", "[world_n3]", "[settings]", "[server_name]"])
 	_rows = [ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW), _choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW),
 		ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
@@ -246,7 +246,7 @@ func _build_setup() -> void:
 
 ## «Мир»: «Новый мир…» over the worlds to choose from.
 func _build_worlds(page: VBoxContainer) -> void:
-	page.add_child(_button("[new_world_dots]", _open_new_world, false, false))
+	page.add_child(_button("[new_world_dots]", open_new_world, false, false))
 	page.add_child(Kit.caption("[worlds_to_host]"))
 	_world_list = Kit.column(6)
 	page.add_child(_world_list)
@@ -254,26 +254,26 @@ func _build_worlds(page: VBoxContainer) -> void:
 	_fill_worlds()
 
 
-## A button for each world of `_worlds`, the chosen one lit.
+## A button for each world of `worlds`, the chosen one lit.
 func _fill_worlds() -> void:
 	for c in _world_list.get_children():
 		_world_list.remove_child(c)
 		c.queue_free()
-	for i in _worlds.size():
-		var b := Kit.button(_world_title(_worlds[i]), choose_world.bind(i), WIDTH, ROW_H + 4)
+	for i in worlds.size():
+		var b := Kit.button(_world_title(worlds[i]), choose_world.bind(i), WIDTH, ROW_H + 4)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.tooltip_text = _world_tip(_worlds[i])
-		if i == _world:
+		b.tooltip_text = _world_tip(worlds[i])
+		if i == world:
 			UiStyle.accent(b)
 		_world_list.add_child(b)
 
 
 ## Makes world `i` of the list the server's.
 func choose_world(i: int) -> void:
-	if i < 0 or i >= _worlds.size():
+	if i < 0 or i >= worlds.size():
 		return
-	_world = i
+	world = i
 	_fill_worlds()
 
 
@@ -285,23 +285,23 @@ func _new_entry(fresh: bool) -> Dictionary:
 
 
 ## «Новый мир…»: WorldSetup over this window, which hides until it is left.
-func _open_new_world() -> void:
-	if _new_world != null:
+func open_new_world() -> void:
+	if new_world_entry != null:
 		return
-	_new_world = WorldSetup.new(game)
-	_new_world.finish = "[choose_this_world]"
-	_new_world.with_character = false
-	_new_world.done.connect(_new_world_made)
-	_new_world.cancelled.connect(_close_new_world)
+	new_world_entry = WorldSetup.new(game)
+	new_world_entry.finish = "[choose_this_world]"
+	new_world_entry.with_character = false
+	new_world_entry.done.connect(new_world_made)
+	new_world_entry.cancelled.connect(_close_new_world)
 	visible = false
 	set_process_unhandled_input(false)
-	get_parent().add_child(_new_world)
+	get_parent().add_child(new_world_entry)
 
 
 func _close_new_world() -> void:
-	if _new_world != null:
-		_new_world.queue_free()
-		_new_world = null
+	if new_world_entry != null:
+		new_world_entry.queue_free()
+		new_world_entry = null
 	visible = true
 	set_process_unhandled_input(true)
 	fit.call_deferred()
@@ -309,13 +309,13 @@ func _close_new_world() -> void:
 
 ## The world set up on «Новый мир» goes first in the list, chosen, in place of a new one
 ## chosen before and of its own save (made anew when the server starts, `fresh`).
-func _new_world_made(fresh: bool) -> void:
+func new_world_made(fresh: bool) -> void:
 	var w := _new_entry(fresh)
 	var dir := WorldStore.world_dir(w.seed, w.settings)
-	_worlds = _worlds.filter(func(o: Dictionary) -> bool:
+	worlds = worlds.filter(func(o: Dictionary) -> bool:
 		return not o.get("new", false) and not (o.dir == dir and o.seed != WorldStore.TEST_SEED))
-	_worlds.push_front(w)
-	_world = 0
+	worlds.push_front(w)
+	world = 0
 	_fill_worlds()
 	_close_new_world()
 	show_tab(1)
@@ -584,17 +584,17 @@ func settings() -> Dictionary:
 		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
 		"real_season": bool(_set.real_season), "rules": _rules_shown(),
 		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"}
-	if _worlds.is_empty():
+	if worlds.is_empty():
 		out.world = ""
 		out.seed_value = int(game.settings.value("world_seed"))
 		out.settings = game.settings.world_options()
 	else:
-		out.world = str(_worlds[_world].dir)
-		out.seed_value = int(_worlds[_world].seed)
-		out.settings = _worlds[_world].settings
-		if _worlds[_world].get("new", false):
+		out.world = str(worlds[world].dir)
+		out.seed_value = int(worlds[world].seed)
+		out.settings = worlds[world].settings
+		if worlds[world].get("new", false):
 			# A world made when the server starts: of the bundles chosen for it.
-			out.mods = _worlds[_world].mods
+			out.mods = worlds[world].mods
 	out.why = ""
 	if port < 1024 or port > 65535:
 		out.why = "[the_port_is_a_number_n2]"
@@ -617,7 +617,7 @@ func _start() -> void:
 		fit.call_deferred()
 		return
 	s.erase("why")
-	if not _worlds.is_empty() and _worlds[_world].get("fresh", false):
+	if not worlds.is_empty() and worlds[world].get("fresh", false):
 		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
 		game.save.replace_world(s.seed_value, s.settings)
 	# The journal never keeps the password; the rest names the host and the world (detail).
@@ -907,7 +907,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not running() and _tab == 1 and event is InputEventKey and event.pressed \
 			and event.physical_keycode in [KEY_UP, KEY_DOWN]:
 		# Up and down choose among the worlds.
-		choose_world(clampi(_world + (1 if event.physical_keycode == KEY_DOWN else -1), 0, _worlds.size() - 1))
+		choose_world(clampi(world + (1 if event.physical_keycode == KEY_DOWN else -1), 0, worlds.size() - 1))
 		get_viewport().set_input_as_handled()
 		return
 	super(event)

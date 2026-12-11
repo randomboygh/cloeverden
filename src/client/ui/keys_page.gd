@@ -34,11 +34,11 @@ func fill() -> void:
 	_waiting = {}
 	_buttons = {}
 	_line = menu._paragraph("[keys_how]", UiStyle.MUTED)
-	menu._list.add_child(_line)
+	menu.list.add_child(_line)
 	for g: Array in Keys.GROUPS:
 		if g[0] == "test" and not menu.game.settings.testing_unlocked:
 			continue
-		menu._list.add_child(Kit.section(g[1], g[2], g[2]))
+		menu.list.add_child(Kit.section(g[1], g[2], g[2]))
 		for a: Array in Keys.ACTIONS:
 			if a[1] == g[0]:
 				menu._grid().add_child(_row(a[0], a[2]))

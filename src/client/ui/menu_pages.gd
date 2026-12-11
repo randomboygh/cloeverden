@@ -34,22 +34,22 @@ static var back_to := ""
 var is_open := false
 ## The panel's buttons and the page they are of: "top", "single" or "multi".
 var _box: VBoxContainer
-var _page := "top"
+var page_now := "top"
 ## A server can be made here: a computer or the Android app, not the browser, which takes
 ## no connections (a shot sets it).
 var host_here := OS.has_feature("pc") or OS.has_feature("android")
 ## Frames until the page shown says where its buttons are (the browser test taps them).
 var _announce := 0
 ## Under the buttons of «Мультиплеер»: why «Создать сервер» is not here.
-var _note: Label
+var note: Label
 ## Buttons by name, and the names in order of the keyboard focus.
-var _buttons := {}
+var buttons := {}
 var _order := []
 var _focus := 0
 ## The settings, made when first opened (settings_menu).
 var _settings: Control = null
 ## The screen open over the menu: WorldSetup, WorldList or JoinScreen.
-var _setup: Control
+var setup_screen: Control
 ## A world was asked for: the menu goes in once it is ready.
 var _want_play := false
 ## The player has been in the world: Escape goes back there.
@@ -66,14 +66,14 @@ var _room: MarginContainer
 
 ## The buttons of `page` in the panel, the one to press first lit (and the keyboard on
 ## it).
-func _fill_page(page: String) -> void:
-	_page = page
+func fill_page(page: String) -> void:
+	page_now = page
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
-	_buttons.clear()
+	buttons.clear()
 	_order.clear()
-	_note = null
+	note = null
 	var joined: bool = game.link.join_url != ""
 	var on_server: bool = joined and game.link.welcomed() and game.link.join_error == ""
 	var lit := ""
@@ -87,18 +87,18 @@ func _fill_page(page: String) -> void:
 				# Its bundles are the server's while it runs.
 				_add_button(_box, "single", "[single_player]", Callable(), "[server]")
 			else:
-				_add_button(_box, "single", "[single_player]", _fill_page.bind("single"))
-			_add_button(_box, "multi", "[multiplayer]", _fill_page.bind("multi"))
+				_add_button(_box, "single", "[single_player]", fill_page.bind("single"))
+			_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi"))
 			_add_button(_box, "editor", "[editor]", _open_editor)
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
 			_update_dot()
 			# Only with the player's consent to the journal's windows (docs/PRIVACY.md).
 			if LastLog.crashed and game.settings.analytics:
 				_add_button(_box, "crash", "[crash_log]", _open_crash_log)
-			_add_button(_box, "settings", "[settings]", _open_settings)
+			_add_button(_box, "settings", "[settings]", open_settings)
 			if OS.has_feature("web"):
 				_add_button(_box, "quit", "[quit]", Callable(), "[tab]")
-				_buttons.quit.tooltip_text = "[in_a_browser_the_game]"
+				buttons.quit.tooltip_text = "[in_a_browser_the_game]"
 			else:
 				_add_button(_box, "quit", "[quit]", func() -> void:
 					game.save.flush()
@@ -117,12 +117,12 @@ func _fill_page(page: String) -> void:
 			_caption("[single_player]")
 			var refused: bool = game.save.refused() and game.link.join_url == ""
 			_add_button(_box, "play", "[continue]", Callable() if refused else _play_single)
-			_describe_world(_buttons.play)
+			_describe_world(buttons.play)
 			if refused:
 				_missing_bundles()
-			_add_button(_box, "new", "[new_game]", _new_world)
-			_add_button(_box, "worlds", "[load_game]", _open_worlds)
-			_add_button(_box, "back", "[back]", _fill_page.bind("top"))
+			_add_button(_box, "new", "[new_game]", show_world_setup)
+			_add_button(_box, "worlds", "[load_game]", open_worlds)
+			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			lit = "worlds" if refused else "play"
 		"multi":
 			_caption("[multiplayer]")
@@ -144,12 +144,12 @@ func _fill_page(page: String) -> void:
 			else:
 				# Not here, but it says where it is.
 				_add_button(_box, "host", "[create_a_server]", _host_elsewhere, "[on_pc]")
-				_buttons.host.add_theme_color_override("font_color", Color(UiStyle.MUTED, 0.6))
-				_buttons.host.add_theme_color_override("font_hover_color", Color(UiStyle.MUTED, 0.8))
-			_add_button(_box, "back", "[back]", _fill_page.bind("top"))
+				buttons.host.add_theme_color_override("font_color", Color(UiStyle.MUTED, 0.6))
+				buttons.host.add_theme_color_override("font_hover_color", Color(UiStyle.MUTED, 0.8))
+			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			lit = "server" if on_server else ("host" if hosting else "join")
-	UiStyle.accent(_buttons[lit])
-	_buttons[lit].add_theme_color_override("font_focus_color", UiStyle.DARK_INK)
+	UiStyle.accent(buttons[lit])
+	buttons[lit].add_theme_color_override("font_focus_color", UiStyle.DARK_INK)
 	_set_focus(_order.find(lit))
 	if is_open:
 		_fit()
@@ -201,39 +201,39 @@ func _missing_bundles() -> void:
 	var missing: Array = game.save.missing
 	var text := Lang.f("[world_bundles_missing]", [", ".join(missing)]) if not missing.is_empty() \
 		else Lang.t("[world_save_unreadable]")
-	_note = UiStyle.label(text, UiStyle.DANGER)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(_note)
+	note = UiStyle.label(text, UiStyle.DANGER)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(WIDTH, 0)
+	_box.add_child(note)
 
 
 ## The browser draws without the graphics card: why the game is slow, and how to turn
 ## the card on, under the buttons.
 func _slow_drawing() -> void:
-	_note = UiStyle.label(Lang.f("[the_browser_draws_without_the]", [GlWatch.renderer()]), UiStyle.ACCENT)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(_note)
+	note = UiStyle.label(Lang.f("[the_browser_draws_without_the]", [GlWatch.renderer()]), UiStyle.ACCENT)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(WIDTH, 0)
+	_box.add_child(note)
 
 
 ## The browser runs the game's code uncompiled (StartTimes.slow_code): how to fix it,
 ## under the buttons.
 func _slow_code() -> void:
-	_note = UiStyle.label(Lang.f("[the_browser_runs_the_code_uncompiled]",
+	note = UiStyle.label(Lang.f("[the_browser_runs_the_code_uncompiled]",
 		[roundi(StartTimes.scripts_ms() / 1000.0)]), UiStyle.ACCENT)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(_note)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(WIDTH, 0)
+	_box.add_child(note)
 
 
 ## «Создать сервер» away from a computer: where it is, under the buttons.
 func _host_elsewhere() -> void:
-	if _note != null:
+	if note != null:
 		return
-	_note = UiStyle.label(Lang.f("[a_server_is_run_on]", [Protocol.game_name()]), UiStyle.MUTED)
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(_note)
+	note = UiStyle.label(Lang.f("[a_server_is_run_on]", [Protocol.game_name()]), UiStyle.MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(WIDTH, 0)
+	_box.add_child(note)
 	_fit()
 
 
@@ -256,13 +256,13 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 		l.offset_bottom = -2
 		b.add_child(l)
 	parent.add_child(b)
-	_buttons[key] = b
+	buttons[key] = b
 
 
 ## The dot in the top right corner of «Что нового» while a newer build is out (Updates): a round
 ## of pixels, DANGER in an EDGE rim.
 func _update_dot() -> void:
-	var b: Button = _buttons.get("changes")
+	var b: Button = buttons.get("changes")
 	if b != null and Updates.newer():
 		Kit.dot(b, true)
 
@@ -281,7 +281,7 @@ func open() -> void:
 	if game.link.join_url != "":
 		_map_seed.text = load(JOIN_SCREEN)._short(game.link.join_url)
 	game.hud.visible = false
-	_fill_page("top")
+	fill_page("top")
 	_fit()
 	opened.emit()
 
@@ -298,9 +298,9 @@ func close() -> void:
 	back_to = ""
 	_show_loading(false)
 	_screen.visible = false
-	if _setup != null:
-		_setup.queue_free()
-		_setup = null
+	if setup_screen != null:
+		setup_screen.queue_free()
+		setup_screen = null
 	if _settings != null:
 		_settings.visible = false
 	game.hud.visible = true
@@ -334,7 +334,7 @@ func play(from := "single") -> void:
 		return
 	if game.save.refused() and game.link.join_url == "":
 		# Not opened: the page says why.
-		_fill_page("single")
+		fill_page("single")
 		return
 	back_to = from
 	_want_play = true
@@ -353,14 +353,14 @@ func _show_loading(on: bool) -> void:
 		_tip_clock = 0.0
 		_tip.text = ""
 		_tips_left.clear()
-		if _setup != null:
-			_setup.queue_free()
-			_setup = null
+		if setup_screen != null:
+			setup_screen.queue_free()
+			setup_screen = null
 		if _settings != null:
 			_settings.visible = false
 	loading = on
 	_loading.visible = on
-	_column.visible = not on and _setup == null and (_settings == null or not _settings.visible)
+	_column.visible = not on and setup_screen == null and (_settings == null or not _settings.visible)
 	if on:
 		_fit()
 
@@ -371,23 +371,23 @@ func go_back() -> void:
 	back_to = ""
 	match page:
 		"single", "multi":
-			_fill_page(page)
+			fill_page(page)
 		"worlds":
-			_fill_page("single")
-			_open_worlds()
+			fill_page("single")
+			open_worlds()
 
 
 ## The menu opened on the new world's setup (from the death screen).
 func new_world() -> void:
 	open()
-	_new_world()
+	show_world_setup()
 
 
-func _new_world() -> void:
+func show_world_setup() -> void:
 	_show_screen(WORLD_SETUP, [game])
-	_setup.cancelled.connect(_close_setup)
-	_setup.done.connect(func(fresh: bool) -> void:
-		_close_setup()
+	setup_screen.cancelled.connect(close_setup)
+	setup_screen.done.connect(func(fresh: bool) -> void:
+		close_setup()
 		_go_to(game.settings.value("world_seed"), game.settings.world_options(), "single", fresh))
 
 
@@ -408,36 +408,36 @@ func _go_to(seed_value: int, options: Dictionary, from: String, fresh := false) 
 		game.restart.call_deferred()
 
 
-func _open_worlds() -> void:
+func open_worlds() -> void:
 	_show_screen(WORLD_LIST, [game])
-	_setup.cancelled.connect(_close_setup)
-	_setup.chosen.connect(func(seed_value: int, options: Dictionary) -> void:
-		_close_setup()
+	setup_screen.cancelled.connect(close_setup)
+	setup_screen.chosen.connect(func(seed_value: int, options: Dictionary) -> void:
+		close_setup()
 		_go_to(seed_value, options, "worlds"))
 
 
 ## «Присоединиться» over the menu, the address `url` in its field (the last server's
 ## when ""), `error` saying why joining failed.
 func open_join(url: String, error := "") -> void:
-	_page = "multi"
+	page_now = "multi"
 	_show_screen(JOIN_SCREEN, [game, url, error])
-	_setup.cancelled.connect(func() -> void:
-		_close_setup()
-		_fill_page("multi"))
-	_setup.chosen.connect(func(address: String, name: String, password: String) -> void:
+	setup_screen.cancelled.connect(func() -> void:
+		close_setup()
+		fill_page("multi"))
+	setup_screen.chosen.connect(func(address: String, name: String, password: String) -> void:
 		back_to = "multi"
 		game.link.join_server(address, name, password))
 
 
 ## «Создать сервер» over the menu: its settings, or the server running.
 func open_host() -> void:
-	_page = "multi"
+	page_now = "multi"
 	_show_screen(HOST_SCREEN, [game])
-	_setup.cancelled.connect(func() -> void:
-		_close_setup()
-		_fill_page("multi"))
-	_setup.play.connect(func() -> void:
-		_close_setup()
+	setup_screen.cancelled.connect(func() -> void:
+		close_setup()
+		fill_page("multi"))
+	setup_screen.play.connect(func() -> void:
+		close_setup()
 		play("multi"))
 
 
@@ -445,29 +445,29 @@ func open_host() -> void:
 ## «Присоединиться» saying why.
 func join_failed(why: String) -> void:
 	open()
-	_fill_page("multi")
+	fill_page("multi")
 	open_join(game.link.join_url, why)
 
 
 ## Puts the screen of script `path`, made with `args`, over the menu in place of the
-## column and of any screen up before it; the caller connects its signals to _setup.
+## column and of any screen up before it; the caller connects its signals to setup_screen.
 func _show_screen(path: String, args: Array) -> void:
-	if _setup != null:
-		_setup.queue_free()
+	if setup_screen != null:
+		setup_screen.queue_free()
 	_column.visible = false
-	_setup = load(path).new.callv(args)
-	_screen.add_child(_setup)
+	setup_screen = load(path).new.callv(args)
+	_screen.add_child(setup_screen)
 
 
-func _close_setup() -> void:
-	if _setup != null:
-		_setup.queue_free()
-		_setup = null
+func close_setup() -> void:
+	if setup_screen != null:
+		setup_screen.queue_free()
+		setup_screen = null
 	_column.visible = not loading
 	_fit()
 
 
-func _open_settings() -> void:
+func open_settings() -> void:
 	_column.visible = false
 	settings_menu().open("settings")
 	_settings.fit(_screen.size)
@@ -592,8 +592,8 @@ func _set_focus(i: int) -> void:
 		return
 	_focus = posmod(i, _order.size())
 	# The keyboard's button in sight when the page scrolls.
-	if _scroll != null and _buttons.has(_order[_focus]):
-		_scroll.ensure_control_visible(_buttons[_order[_focus]])
+	if _scroll != null and buttons.has(_order[_focus]):
+		_scroll.ensure_control_visible(buttons[_order[_focus]])
 	_screen.queue_redraw()
 
 
@@ -601,7 +601,7 @@ func _set_focus(i: int) -> void:
 func _draw_focus() -> void:
 	if game.controls.touch or not _column.visible:
 		return
-	var b: Button = _buttons[_order[_focus]]
+	var b: Button = buttons[_order[_focus]]
 	var at: Vector2 = _screen.get_global_transform().affine_inverse() * b.global_position
 	var y := floorf(at.y + b.size.y * 0.5)
 	var x := at.x - 10

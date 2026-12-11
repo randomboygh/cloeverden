@@ -61,7 +61,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			for i in 3:
 				await process_frame
 		if shot.main_menu == "setup":
-			main.menu._new_world()
+			main.menu.show_world_setup()
 			for i in 120:
 				await process_frame
 		if shot.main_menu == "changes":
@@ -71,11 +71,11 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			_fake_saves()
 			# In the developer mode the test world shows too (WorldList.test_worlds).
 			main.settings.testing_unlocked = shot.get("dev", false)
-			main.menu._open_worlds()
+			main.menu.open_worlds()
 			await process_frame
 			# A world picked by its row (`world_pick`, from the end when negative); its figure
 			# and map are drawn over frames.
-			var list = main.menu._setup
+			var list = main.menu.setup_screen
 			if shot.has("world_pick") and list != null:
 				list._pick(posmod(int(shot.world_pick), list.worlds.size()))
 			for i in 150:
@@ -88,7 +88,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			# The developer mode gives the consents (Settings.set_testing): «Другое» has «Отладка».
 			main.settings.analytics = true
 			main.settings.improve = true
-			main.menu._open_settings()
+			main.menu.open_settings()
 			main.menu.settings_menu().show_section("other")
 			for i in 3:
 				await process_frame
@@ -103,14 +103,14 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			await process_frame
 		if shot.main_menu == "resume":
 			main.menu._entered = true
-			main.menu._fill_page("top")
+			main.menu.fill_page("top")
 			await process_frame
 		if shot.main_menu in ["single", "multi"]:
 			# A phone's menu on a touch screen: «Создать сервер» is not there.
 			main.menu.host_here = not shot.get("touch", false)
-			main.menu._fill_page(shot.main_menu)
+			main.menu.fill_page(shot.main_menu)
 			if shot.get("press_host", false):
-				main.menu._buttons.host.pressed.emit()
+				main.menu.buttons.host.pressed.emit()
 			await process_frame
 		if shot.main_menu in ["host", "host-running"]:
 			if shot.main_menu == "host-running":
@@ -121,29 +121,29 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 					await process_frame
 				for line: String in shot.get("host_commands", []):
 					main.link.hosted.command(line)
-			main.menu._fill_page("multi")
+			main.menu.fill_page("multi")
 			main.menu.open_host()
 			if shot.has("host_tab"):
-				main.menu._setup.show_tab(shot.host_tab)
+				main.menu.setup_screen.show_tab(shot.host_tab)
 			if shot.get("host_end", false):
 				# The bottom of the tab.
 				await process_frame
-				main.menu._setup._scroll.scroll_vertical = 100000
+				main.menu.setup_screen._scroll.scroll_vertical = 100000
 			if shot.get("host_new_world", false):
 				# A world set up on «Новый мир…», back in the list, chosen.
 				main.settings.values.world_seed = 91234
-				main.menu._setup._new_world_made(false)
+				main.menu.setup_screen.new_world_made(false)
 			if shot.get("host_open_new", false):
-				main.menu._setup._open_new_world()
+				main.menu.setup_screen.open_new_world()
 			# The character's sheet is built a little a frame (FigurePreview).
 			for i in 30:
 				await process_frame
 		if shot.main_menu == "join":
 			_fake_servers()
-			main.menu._fill_page("multi")
+			main.menu.fill_page("multi")
 			main.menu.open_join("", shot.get("error", ""))
 			if shot.has("join_tab"):
-				main.menu._setup.show_tab(shot.join_tab)
+				main.menu.setup_screen.show_tab(shot.join_tab)
 			# The character's sheet is built a little a frame (FigurePreview).
 			for i in 30:
 				await process_frame

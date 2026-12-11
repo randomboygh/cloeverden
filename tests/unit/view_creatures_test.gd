@@ -158,7 +158,7 @@ func _test_boar_states() -> void:
 	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 24 + 23),
 		"and lies on its last")
 	_check(was_falling and not c.falling(key, drop) and not c.falling(key, ["animals:carcass", drop[1], 0.0, 1]),
-		"the action button waits while it is to fall or falls, and takes it lying (Controls._front_body)")
+		"the action button waits while it is to fall or falls, and takes it lying (Controls.front_body)")
 	c._lay_bodies(key, [drop], false, now + 5.0)
 	_check(c._bodies[key].values()[0] == b, "it lies on while the carcass does")
 	c._lay_bodies(key, [], false, now + 6.0)

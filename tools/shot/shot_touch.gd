@@ -127,7 +127,7 @@ func _move_opening(o: Array, feet: Vector3i) -> void:
 			await process_frame
 	for i in 10:
 		await process_frame
-	var held: Dictionary = main.controls._stroke
+	var held: Dictionary = main.controls.stroke
 	print("opening: held %s, aim %s, face %s, to %s, turn %s" % [held.get("moved"), held.get("aim"), held.get("face"),
 		held.get("to"), held.get("turn")])
 	if o[3] == "held":
@@ -269,7 +269,7 @@ func _ghost_things(mode: String, feet: Vector3i) -> void:
 					await process_frame
 			for i in 10:
 				await process_frame
-			var held: Dictionary = main.controls._stroke
+			var held: Dictionary = main.controls.stroke
 			print("ghosts: held %s, to %s, turn %s" % [held.get("moved"), held.get("to"), held.get("found_turn")])
 			if mode == "dragged":
 				return
@@ -306,9 +306,9 @@ func _finger_move(pos: Vector2) -> void:
 ## Lets go the finger a shot held down (`press`) without setting its thing down: the
 ## stroke is dropped first, and what it held up with it.
 func _lift_finger() -> void:
-	if main.controls._stroke.has("prop"):
-		main.props.settle(main.controls._stroke.prop)
-	main.controls._stroke = {}
+	if main.controls.stroke.has("prop"):
+		main.props.settle(main.controls.stroke.prop)
+	main.controls.stroke = {}
 	main.props.drop_new()
 	main.cursor.show_boxes([], [])
 	_finger(false, _finger_at)

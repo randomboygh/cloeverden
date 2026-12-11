@@ -62,7 +62,7 @@ const OBJECTS_JUMP := 40
 ## Time the browser spent sending data to the GPU in a frame that is marked, ms.
 const SEND_MS := 4.0
 ## The mark of a full garbage collection of the page, and how late after a freeze (ms)
-## the page may tell of the one that made it (see _mark_last_freeze).
+## the page may tell of the one that made it (see mark_last_freeze).
 const GARBAGE := "garbage"
 const GC_LATE := 3000.0
 ## How far an ordinary frame pulls the average of ordinary frames (see usual).
@@ -92,7 +92,7 @@ var _drops := 0
 var _in_drop := false
 ## Microseconds each part of the game's code took in the frame under way, by name
 ## (see note).
-var _work := {}
+var work := {}
 ## What the frame under way sent the engine or the browser to do beyond the game's
 ## code (a mesh or a texture to the renderer, a file to write, a fire's shadow
 ## switched), which lands in REST: told beside a freeze, which it may have caused.
@@ -129,8 +129,8 @@ var _page_offset := 0.0
 var _callback_at := 0
 var _callback_end := 0
 ## The page's long frames not yet told beside a freeze: [start on the engine's clock
-## (ms), ms, what ran] (see _attach_long_frames).
-var _long_frames := []
+## (ms), ms, what ran] (see attach_long_frames).
+var long_frames := []
 ## An ordinary frame (not a freeze), averaged over the last few seconds, ms: the frame,
 ## the game's code, the engine's work, the drawing, before the frame, between the
 ## callbacks, after the drawing (see ENGINE).
@@ -147,7 +147,7 @@ var _freeze_logged := -FREEZE_LOG_EVERY
 var _second_time := 0.0
 var _second_frames := 0
 var _refresh := 0.0
-var _text: RichTextLabel
+var text_label: RichTextLabel
 var _graph: Control
 
 
@@ -157,16 +157,16 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
 	add_child(box)
-	_text = RichTextLabel.new()
-	_text.bbcode_enabled = true
-	_text.fit_content = true
-	_text.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_text.scroll_active = false
-	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text.add_theme_color_override("default_color", UiStyle.INK)
+	text_label = RichTextLabel.new()
+	text_label.bbcode_enabled = true
+	text_label.fit_content = true
+	text_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	text_label.scroll_active = false
+	text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_label.add_theme_color_override("default_color", UiStyle.INK)
 	# Lines close together (each line is a paragraph here), to keep the panel low.
-	_text.add_theme_constant_override("paragraph_separation", 1)
-	box.add_child(_text)
+	text_label.add_theme_constant_override("paragraph_separation", 1)
+	box.add_child(text_label)
 	_graph = Control.new()
 	_graph.custom_minimum_size = Vector2(GRAPH_MIN, GRAPH_HEIGHT)
 	_graph.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -208,7 +208,7 @@ func reset() -> void:
 	freeze_log.clear()
 	_marks.clear()
 	collections = 0
-	_long_frames.clear()
+	long_frames.clear()
 	usual.fill(0.0)
 
 
@@ -297,20 +297,20 @@ func _engine_marks(ms := 0.0) -> void:
 			mark(GARBAGE, heap)
 			collections += gl.collections
 			if ms <= FREEZE_MS:
-				_mark_last_freeze(GARBAGE + (" " + heap if heap != "" else ""))
+				mark_last_freeze(GARBAGE + (" " + heap if heap != "" else ""))
 		_page_offset = Time.get_ticks_msec() - gl.now
 		if gl.callback > 0.0:
 			_callback_at = roundi((gl.callback + _page_offset) * 1000.0)
 			_callback_end = roundi((gl.callback_end + _page_offset) * 1000.0)
 		for f: Array in gl.frames:
-			_long_frames.append([f[0] + _page_offset, f[1], f[2]])
-		_attach_long_frames()
+			long_frames.append([f[0] + _page_offset, f[1], f[2]])
+		attach_long_frames()
 
 
 ## Tells `what` beside the last freeze kept, when that ended within GC_LATE ms and
 ## nothing of the kind is told there yet: the page tells of a collection in a task of
 ## its own, frames after the pause it made, which was a freeze with nothing to say.
-func _mark_last_freeze(what: String) -> void:
+func mark_last_freeze(what: String) -> void:
 	if freeze_log.is_empty():
 		return
 	var e: Array = freeze_log.back()
@@ -325,9 +325,9 @@ func _mark_last_freeze(what: String) -> void:
 ## Tells what ran in the page's long frames (GlWatch) beside the freezes they were:
 ## the one the frame overlaps most. A long frame newer than the last freeze kept
 ## waits for its freeze to be recorded; one older than any freeze is dropped.
-func _attach_long_frames() -> void:
+func attach_long_frames() -> void:
 	var left := []
-	for f: Array in _long_frames:
+	for f: Array in long_frames:
 		var start: float = f[0]
 		var end: float = start + f[1]
 		var best := -1
@@ -344,7 +344,7 @@ func _attach_long_frames() -> void:
 		elif freeze_log.is_empty() or end > freeze_log.back()[0] * 1000.0:
 			if Time.get_ticks_msec() - end < 2000.0:
 				left.append(f)
-	_long_frames = left
+	long_frames = left
 
 
 ## Adds the time from `since` (Time.get_ticks_usec) until now to part `what` of the
@@ -354,7 +354,7 @@ func note(what: String, since: int) -> int:
 	if Journal.trace_sink.is_valid():
 		# A load that hangs shows the part of the frame after the last one done (LoadTrace).
 		Journal.trace("frame: %s done" % what)
-	_work[what] = _work.get(what, 0) + now - since
+	work[what] = work.get(what, 0) + now - since
 	return now
 
 
@@ -362,7 +362,7 @@ func note(what: String, since: int) -> int:
 ## before Main's frame (the server's loop).
 func add(what: String, us: int) -> void:
 	if us > 0:
-		_work[what] = _work.get(what, 0) + us
+		work[what] = work.get(what, 0) + us
 
 
 ## The app or window came back: the next frames are not counted (see add_frame).
@@ -382,7 +382,7 @@ func add_frame(delta: float) -> void:
 	if _away_frames > 0 or (ms > AWAY_GAP_MS and _parts(ms)[4] > ms * 0.9):
 		_away_frames = maxi(_away_frames - 1, 0)
 		_engine_marks(0.0)
-		_work.clear()
+		work.clear()
 		_marks.clear()
 		last = PackedFloat32Array()
 		return
@@ -401,8 +401,8 @@ func add_frame(delta: float) -> void:
 		for i in last.size():
 			usual[i] = last[i] if first else lerpf(usual[i], last[i], USUAL_PULL)
 	if on_frame.is_valid():
-		on_frame.call(ms, _parts(ms), _work)
-	_work.clear()
+		on_frame.call(ms, _parts(ms), work)
+	work.clear()
 	_marks.clear()
 	if ms > BIG_FREEZE_MS:
 		_big_freezes += 1
@@ -426,8 +426,8 @@ func add_frame(delta: float) -> void:
 ## drawing (all in the middle one off the web, see ENGINE).
 func _parts(ms: float) -> PackedFloat32Array:
 	var game_ms := 0.0
-	for what: String in _work:
-		game_ms += _work[what] / 1000.0
+	for what: String in work:
+		game_ms += work[what] / 1000.0
 	var engine := 0.0
 	var draw := 0.0
 	if _draw_at >= _last_frame_at and _drawn_at >= _draw_at and _last_frame_at > 0:
@@ -446,8 +446,8 @@ func _parts(ms: float) -> PackedFloat32Array:
 ## and the rest, and writes it to the log.
 func _record_freeze(ms: float) -> void:
 	var parts := []
-	for what: String in _work:
-		parts.append([what, _work[what] / 1000.0])
+	for what: String in work:
+		parts.append([what, work[what] / 1000.0])
 	var four := _parts(ms)
 	if four[1] > 0.0 or four[2] > 0.0:
 		parts.append([ENGINE, four[1]])
@@ -472,8 +472,8 @@ func _record_freeze(ms: float) -> void:
 		roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), scene])
 	if freeze_log.size() > LOG_SIZE:
 		freeze_log.pop_front()
-	if not _long_frames.is_empty():
-		_attach_long_frames()
+	if not long_frames.is_empty():
+		attach_long_frames()
 	if worst_freeze.is_empty() or ms > worst_freeze[0]:
 		worst_freeze = last_freeze
 	if Time.get_ticks_msec() - _freeze_logged >= FREEZE_LOG_EVERY:
@@ -514,7 +514,7 @@ func marks_text() -> String:
 
 func refresh() -> void:
 	_refresh = 0.0
-	_text.text = summary(true, true)
+	text_label.text = summary(true, true)
 	_fit(summary(true))
 	_graph.queue_redraw()
 
@@ -522,8 +522,8 @@ func refresh() -> void:
 ## Keeps the panel within the screen: as wide as its longest line where that fits,
 ## the lines wrapped to the screen's edge where it does not (a phone held upright).
 func _fit(plain: String) -> void:
-	var font := _text.get_theme_font("normal_font")
-	var font_size := _text.get_theme_font_size("normal_font_size")
+	var font := text_label.get_theme_font("normal_font")
+	var font_size := text_label.get_theme_font_size("normal_font_size")
 	var widest := 0.0
 	for line in plain.split("\n"):
 		widest = maxf(widest, UiStyle.text_width(line, font_size, font))
@@ -534,8 +534,8 @@ func _fit(plain: String) -> void:
 	if width > 0.0:
 		room = width - frame
 	var wrap := widest + 1.0 > room
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
-	_text.custom_minimum_size.x = floorf(room) if wrap or width > 0.0 else 0.0
+	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	text_label.custom_minimum_size.x = floorf(room) if wrap or width > 0.0 else 0.0
 
 
 ## The statistics as text; `full` adds the renderer lines, `colored` marks the numbers

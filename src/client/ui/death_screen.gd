@@ -70,7 +70,7 @@ var _lost_scroll: ScrollContainer
 var _sack: Label
 var _sack_row: HBoxContainer
 var _note: Label
-var _respawn: VBoxContainer
+var respawn: VBoxContainer
 ## The respawn button pressed while the place is being built (Trip), and its words.
 var _going_button: Button
 var _going_text := ""
@@ -135,9 +135,9 @@ func _ready() -> void:
 	_heading(box, "[stays_with_you]")
 	_text(box, UiStyle.INK).text = "[learned_recipes]"
 	_gap(box)
-	_respawn = VBoxContainer.new()
-	_respawn.add_theme_constant_override("separation", 6)
-	box.add_child(_respawn)
+	respawn = VBoxContainer.new()
+	respawn.add_theme_constant_override("separation", 6)
+	box.add_child(respawn)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	box.add_child(row)
@@ -208,13 +208,13 @@ func update() -> void:
 	var menu_open: bool = game.menu != null and game.menu.is_open
 	var want := dead and not menu_open
 	if want and not visible:
-		_fill()
+		fill()
 		visible = true
 		game.hud.visible = false
 		Journal.info("game", "death screen shown: %s" % _title.text)
 	elif not want and visible:
 		# Over a socket the screen may show again for the frames until the server's word
-		# that the character lives comes (after _revive): the interface comes back with it.
+		# that the character lives comes (after revive): the interface comes back with it.
 		visible = false
 		# Not under the main menu, which hides the interface itself.
 		game.hud.visible = not menu_open
@@ -291,7 +291,7 @@ static func _days_text(days: float) -> String:
 
 
 ## Puts the death of the character on the screen.
-func _fill() -> void:
+func fill() -> void:
 	var character = game.character
 	var death: Dictionary = character.death
 	var cause: Array = CharacterScript.cause_text(str(death.get("cause", "")))
@@ -323,9 +323,9 @@ func _fill() -> void:
 		_sack.text = Lang.f("[sack_of_belongings]", [_where(death.get("sack"), points[0])])
 		var days := float(death.get("sack_days", CharacterScript.SACK_DAYS))
 		_note.text = Lang.f("[it_glows_and_waits_where]", [_days_text(days)])
-	for c in _respawn.get_children():
+	for c in respawn.get_children():
 		c.queue_free()
-		_respawn.remove_child(c)
+		respawn.remove_child(c)
 	var choices := points.duplicate()
 	if game.settings.revive_at_death:
 		var fell: Array = death.get("at", [])
@@ -333,8 +333,8 @@ func _fill() -> void:
 	for p: Array in choices:
 		var at: Vector3 = p[1]
 		var title := Lang.t(p[0])
-		var b := _button(_respawn, Lang.f("[respawn]", [title.left(1).to_lower() + title.substr(1)]), Callable())
-		b.pressed.connect(_revive.bind(at, b))
+		var b := _button(respawn, Lang.f("[respawn]", [title.left(1).to_lower() + title.substr(1)]), Callable())
+		b.pressed.connect(revive.bind(at, b))
 		UiStyle.accent(b)
 		b.add_theme_color_override("font_focus_color", UiStyle.DARK_INK)
 	var has_menu: bool = game.menu != null
@@ -430,7 +430,7 @@ static func _where(sack: Variant, point: Array) -> String:
 
 ## Comes back at `at` once the world there is built (Trip); the button pressed (`b`, null
 ## for a key) tells how much of it is meanwhile.
-func _revive(at: Vector3, b: Button = null) -> void:
+func revive(at: Vector3, b: Button = null) -> void:
 	if game.trip.going():
 		return
 	if get_tree().paused:
@@ -438,7 +438,7 @@ func _revive(at: Vector3, b: Button = null) -> void:
 		game.hud.close_windows()
 	_going_button = b
 	_going_text = b.text if b != null else ""
-	for c in _respawn.get_children():
+	for c in respawn.get_children():
 		if c is Button:
 			c.disabled = c != b
 	game.trip.go(at, _come_back.bind(at))
@@ -448,7 +448,7 @@ func _come_back(at: Vector3) -> void:
 	if _going_button != null and is_instance_valid(_going_button):
 		_going_button.text = _going_text
 	_going_button = null
-	for c in _respawn.get_children():
+	for c in respawn.get_children():
 		if c is Button:
 			c.disabled = false
 	if not game.character.is_dead():
@@ -508,6 +508,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.physical_keycode:
 		KEY_ENTER, KEY_KP_ENTER:
-			_revive(game.character.respawn_points()[0][1])
+			revive(game.character.respawn_points()[0][1])
 		KEY_ESCAPE:
 			_to_menu()

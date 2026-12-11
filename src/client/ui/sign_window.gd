@@ -99,7 +99,7 @@ var game
 ## turned: the record is set down anew).
 var cell: Vector3i
 var item: String
-var _fields: Array[LineEdit] = []
+var line_edits: Array[LineEdit] = []
 var _note: Label
 ## The page's keys log (KEYS_LOG) on the web, the label under the buttons that shows it
 ## and the time to the next read.
@@ -134,7 +134,7 @@ func _ready() -> void:
 			f.text = lines[i] if i < lines.size() else ""
 			f.text_submitted.connect(func(_t: String) -> void: _next_after(f))
 			box.add_child(f)
-			_fields.append(f)
+			line_edits.append(f)
 	else:
 		var read := UiStyle.label(Lang.written(text) if text != "" else "[nothing_is_written_here]", UiStyle.INK if text != "" else UiStyle.MUTED)
 		read.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -162,8 +162,8 @@ func _ready() -> void:
 			_keys_label.max_lines_visible = KEYS_LINES
 			box.add_child(_keys_label)
 	show_fitted()
-	if not _fields.is_empty() and not game.controls.touch:
-		_fields[0].grab_focus()
+	if not line_edits.is_empty() and not game.controls.touch:
+		line_edits[0].grab_focus()
 
 
 func _button(text: String, call: Callable, accent := false) -> Button:
@@ -172,9 +172,9 @@ func _button(text: String, call: Callable, accent := false) -> Button:
 
 ## Enter in a field goes to the next one, in the last one saves.
 func _next_after(f: LineEdit) -> void:
-	var i := _fields.find(f)
-	if i < _fields.size() - 1:
-		_fields[i + 1].grab_focus()
+	var i := line_edits.find(f)
+	if i < line_edits.size() - 1:
+		line_edits[i + 1].grab_focus()
 	else:
 		f.release_focus()
 		save()
@@ -182,7 +182,7 @@ func _next_after(f: LineEdit) -> void:
 
 ## True while one of the fields has the keys.
 func typing() -> bool:
-	for f in _fields:
+	for f in line_edits:
 		if f.has_focus():
 			return true
 	return false
@@ -191,7 +191,7 @@ func typing() -> bool:
 ## Writes the lines on the sign through the server and closes the window.
 func save() -> void:
 	var lines: Array[String] = []
-	for f in _fields:
+	for f in line_edits:
 		lines.append(f.text)
 	game.net.request(Protocol.SIGN_WRITE, [cell, "\n".join(lines)])
 	close()
@@ -204,7 +204,7 @@ func turn() -> void:
 
 func close() -> void:
 	# The field lets the keys go first, so the phone's keyboard closes with the window.
-	for f in _fields:
+	for f in line_edits:
 		f.release_focus()
 	closed.emit()
 	queue_free()
@@ -229,6 +229,6 @@ func _process(delta: float) -> void:
 		return
 	_keys_in = KEYS_EVERY
 	var fields := ""
-	for f in _fields:
+	for f in line_edits:
 		fields += ("E" if f.is_editing() else "-") + ("F" if f.has_focus() else "-") + " "
 	_keys_label.text = "%s\nwin %s fields %s" % [str(_keys.text()), "Y" if get_window().has_focus() else "N", fields]

@@ -125,7 +125,7 @@ func _chop_tree(side: int, slow: float) -> void:
 		await process_frame
 	main.player.facing = "n"
 	Engine.time_scale = slow
-	main.controls._cooldown = 0.0
+	main.controls.cooldown = 0.0
 	main.controls.dig_at(Vector3i(best.x, foot + 1, best.y), Vector3i(0, 0, 1))
 	await process_frame
 
@@ -224,7 +224,7 @@ func _strike_animal(kind: String, kill := false) -> void:
 func _strike(slow: float) -> void:
 	main.player.facing = "w"
 	Engine.time_scale = slow
-	main.controls._cooldown = 0.0
+	main.controls.cooldown = 0.0
 	main.controls.act_in_front()
 	await process_frame
 
@@ -252,7 +252,7 @@ func _cast(bite: bool) -> void:
 	if main.session.fishing.has_line(who):
 		main.session.fishing.pull(who)
 	var life = main.session.wildlife
-	main.controls._cooldown = 0.0
+	main.controls.cooldown = 0.0
 	actions.fish(who, water)
 	var line: Vector3 = who.line
 	if not line.is_finite():
@@ -298,7 +298,7 @@ func _work() -> void:
 	for i in 3:
 		var cell := f + Vector3i(2 + i, 0, -5)
 		cell.y = w.surface_y(cell.x, cell.z) - 1
-		c._cooldown = 0.0
+		c.cooldown = 0.0
 		c.dig_at(cell, Vector3i.UP)
 	var bush := f + Vector3i(0, 0, -7)
 	bush.y = w.surface_y(bush.x, bush.z)

@@ -13,7 +13,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		main.hud.toggle_bag()
 		# The window opens on the tab it was closed on; an earlier shot may have left the craft tab.
 		main.hud.bag.show_tab("bag")
-		main.hud.bag._let_go()
+		main.hud.bag.let_go()
 		var slot: int = shot.get("slot", 1)
 		if shot.get("food", false):
 			# Food at each stage of going off: fresh, half, nearly spoiled, and rot.
@@ -68,7 +68,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 			await process_frame
 		if slot >= 0:
-			main.hud.bag._tap(slot)
+			main.hud.bag.tap_slot(slot)
 		if shot.has("kind"):
 			main.hud.bag._kinds.pick(shot.kind)
 		if shot.get("destroy", false):
@@ -98,17 +98,17 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		main.hud.bag.refresh_state()
 		for i in 4:
 			await process_frame
-		var grids: Array = main.hud.bag._chest_grids
-		print("storage shown: ", main.hud.bag._chests.map(func(e: Dictionary) -> String: return e.item))
+		var grids: Array = main.hud.bag.chest_grids
+		print("storage shown: ", main.hud.bag.chests.map(func(e: Dictionary) -> String: return e.item))
 		# From the strip of the `storage_at`th (the second: the camp's chest by the spawn may come first).
 		if not grids.is_empty() and shot.get("storage_tap", false):
 			# The list at its top, then the storage tapped (HudMenus.open_prop): the list
 			# glides to its strip, a frame saved every `frames_ms` as <name>-g01.png and on.
 			var k: int = mini(shot.get("storage_at", 1), grids.size() - 1)
-			main.hud.bag._scroll.scroll_vertical = 0
+			main.hud.bag.scroll.scroll_vertical = 0
 			for i in 4:
 				await process_frame
-			main.hud.open_prop(main.hud.bag._chests[k])
+			main.hud.open_prop(main.hud.bag.chests[k])
 			for i in (0 if keys_only else 12):
 				var since := Time.get_ticks_msec()
 				while Time.get_ticks_msec() - since < int(shot.get("frames_ms", 60)):
@@ -116,7 +116,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				root.get_texture().get_image().save_png(out_dir.path_join("%s-g%02d.png" % [shot_name, i + 1]))
 		elif not grids.is_empty():
 			var k: int = mini(shot.get("storage_at", 1), grids.size() - 1)
-			main.hud.bag._scroll.scroll_vertical = int(grids[k].line.position.y) - 4
+			main.hud.bag.scroll.scroll_vertical = int(grids[k].line.position.y) - 4
 		for i in 4:
 			await process_frame
 	if shot.get("chest", false):
@@ -125,7 +125,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		main.hud.open_chest()
 		main.hud.bag._kinds.pick("")
 		main.hud.bag.refresh_state()
-		main.hud.bag._tap(0, main.hud.bag._chests.find(main.hud.bag._chest_entry))
+		main.hud.bag.tap_slot(0, main.hud.bag.chests.find(main.hud.bag.chest_entry))
 	if shot.get("chests", false):
 		var box: String = shot.get("box", "tools:chest")
 		main.host.player.inventory.add(box, 1)
@@ -135,7 +135,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		main.hud.toggle_bag()
 		main.hud.bag.show_tab("bag")
 		main.hud.bag._kinds.pick("")
-		main.hud.bag._tap(0)
+		main.hud.bag.tap_slot(0)
 		if shot.get("take_all", false):
 			# Things in the bag and more in the chest, then «Забрать всё».
 			for st in [["resources:stone", 7], ["resources:fiber", 5], ["tools:stone_axe", 1]]:
@@ -147,7 +147,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			print("bag before: ", main.host.player.inventory.slots)
 			if shot.has("wear"):
 				main.hud.bag._lock = false
-				main.hud.bag._put_all_in_chest()
+				main.hud.bag.put_all_in_chest()
 				for i in 4:
 					await process_frame
 				print("bag put: ", main.host.player.inventory.slots)
@@ -169,7 +169,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 		main.hud.bag.refresh()
 		await process_frame
-		main.hud.bag._scroll.scroll_vertical = shot.get("scroll", 0)
+		main.hud.bag.scroll.scroll_vertical = shot.get("scroll", 0)
 		await process_frame
 	if shot.get("fire_close", false):
 		# A campfire set down in the open, the player up against its logs from the west,

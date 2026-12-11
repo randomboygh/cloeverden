@@ -77,16 +77,16 @@ func _take_waiting() -> void:
 		if not game.plans.thing_at(cell).is_empty():
 			game.net.request(Protocol.PLAN_THING_TAKE, [cell])
 	elif not game.placed.at(cell).is_empty():
-		_take(cell)
+		take(cell)
 
 ## The thing at `cell` back into the bag (Protocol.PROP_TAKE); taken, its slot is chosen
 ## on the palette (WorkMode._on_bag_changed).
-func _take(cell: Vector3i) -> void:
+func take(cell: Vector3i) -> void:
 	game.net.request(Protocol.PROP_TAKE, [cell])
 
 ## Whether a tap on thing `e` sets the next of its kind down beside it: it is one cell big
 ## and the hand holds one of its kind.
-func _beside_kind(e: Dictionary) -> bool:
+func beside_kind(e: Dictionary) -> bool:
 	return e.item == chosen() and Placed.size_of(e.item) == 1 and game.character.count(e.item) > 0
 
 ## The cell beside thing `e` (one cell big) the finger at `pos` points to: the cell under the

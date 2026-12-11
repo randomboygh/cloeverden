@@ -90,7 +90,7 @@ func _on_bag_shown() -> void:
 
 func toggle_stats() -> void:
 	perf.visible = not perf.visible
-	_stats_button.modulate = UiStyle.ACCENT if perf.visible else Color.WHITE
+	stats_button.modulate = UiStyle.ACCENT if perf.visible else Color.WHITE
 	if perf.visible:
 		perf.refresh()
 	_place_top()
@@ -99,7 +99,7 @@ func toggle_stats() -> void:
 
 ## Whether the settings are open (any page, «Графика» too).
 func settings_open() -> bool:
-	return _settings != null and _settings.visible
+	return settings_window != null and settings_window.visible
 
 
 ## Whether a system window is open over the world (SYSTEM_MENU, or the main menu), so the
@@ -138,22 +138,22 @@ func _process(delta: float) -> void:
 
 
 func toggle_menu() -> void:
-	if _settings != null and _settings.visible:
-		_settings.close()
+	if settings_window != null and settings_window.visible:
+		settings_window.close()
 		return
 	var death = game.get("death_screen")
-	if not _menu.visible and death != null and death.visible:
+	if not menu_panel.visible and death != null and death.visible:
 		# No pause over the death screen: it holds the game itself (DeathScreen).
 		return
-	_menu.visible = not _menu.visible
-	_shade.visible = _menu.visible
+	menu_panel.visible = not menu_panel.visible
+	_shade.visible = menu_panel.visible
 	# Over the hotbar and the touch buttons.
 	_shade.move_to_front()
-	_menu.move_to_front()
+	menu_panel.move_to_front()
 	# A game on this device stops while the menu is open (a server game will not),
 	# and is saved.
-	get_tree().paused = _menu.visible
-	if _menu.visible:
+	get_tree().paused = menu_panel.visible
+	if menu_panel.visible:
 		game.save.flush()
 	_update_menu()
 
@@ -212,10 +212,10 @@ func open_team() -> void:
 func close_windows() -> void:
 	# The pause first: the settings, closing over it, would bring the pause menu back.
 	get_tree().paused = false
-	_menu.visible = false
+	menu_panel.visible = false
 	_shade.visible = false
-	if _settings != null and _settings.visible:
-		_settings.close()
+	if settings_window != null and settings_window.visible:
+		settings_window.close()
 	if bag.visible:
 		bag.toggle()
 	if sign_window != null:
@@ -232,20 +232,20 @@ func close_windows() -> void:
 
 
 func open_settings(page: String) -> void:
-	_menu.visible = false
+	menu_panel.visible = false
 	settings_menu().move_to_front()
-	_settings.open(page)
-	_settings.fit(size)
+	settings_window.open(page)
+	settings_window.fit(size)
 
 
 ## Opens the content editor in place of the pause menu; the menu comes back when it closes.
 func open_editor() -> Control:
-	_menu.visible = false
+	menu_panel.visible = false
 	var editor: Control = load(CONTENT_EDITOR).new(game)
 	editor.add_to_group(SYSTEM_MENU)
 	editor.closed.connect(func() -> void:
 		if get_tree().paused:
-			_menu.visible = true
+			menu_panel.visible = true
 			_update_menu())
 	add_child(editor)
 	return editor
@@ -253,12 +253,12 @@ func open_editor() -> Control:
 
 ## Opens «Книга знаний» in place of the pause menu; the menu comes back when it closes.
 func open_book() -> Control:
-	_menu.visible = false
+	menu_panel.visible = false
 	var book: Control = load(KNOWLEDGE_BOOK).new(game)
 	book.add_to_group(SYSTEM_MENU)
 	book.closed.connect(func() -> void:
 		if get_tree().paused:
-			_menu.visible = true
+			menu_panel.visible = true
 			_update_menu())
 	add_child(book)
 	return book
@@ -282,8 +282,8 @@ func unlock_testing() -> void:
 
 ## The flask button: the playtest page over the running game, without the pause.
 func toggle_test() -> void:
-	if _settings != null and _settings.visible and _settings.page == "test":
-		_settings.close()
+	if settings_window != null and settings_window.visible and settings_window.page == "test":
+		settings_window.close()
 	else:
 		open_settings("test")
 
@@ -309,12 +309,12 @@ func _build_menu() -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_shade.visible = false
 	add_child(_shade)
-	_menu = _panel(self)
-	_menu.visible = false
-	_menu.add_to_group(SYSTEM_MENU)
+	menu_panel = _panel(self)
+	menu_panel.visible = false
+	menu_panel.add_to_group(SYSTEM_MENU)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
-	_menu.add_child(box)
+	menu_panel.add_child(box)
 	box.add_child(Kit.title("[pause]"))
 	_menu_buttons["resume"] = _add_menu_button(box, "[continue]", toggle_menu)
 	_menu_buttons["settings"] = _add_menu_button(box, "[settings]", open_settings.bind("settings"))
@@ -327,18 +327,18 @@ func _build_menu() -> void:
 
 ## The settings and the playtest page, made the first time they are opened.
 func settings_menu() -> Control:
-	if _settings == null:
-		_settings = load(SETTINGS_MENU).new(game)
-		_settings.closed.connect(func() -> void:
+	if settings_window == null:
+		settings_window = load(SETTINGS_MENU).new(game)
+		settings_window.closed.connect(func() -> void:
 			if get_tree().paused:
-				_menu.visible = true
+				menu_panel.visible = true
 				_update_menu())
-		add_child(_settings)
-	return _settings
+		add_child(settings_window)
+	return settings_window
 
 
 func _update_menu() -> void:
-	if not _menu.visible:
+	if not menu_panel.visible:
 		return
 	# Tests and tools play without the main menu.
 	_menu_buttons["main"].visible = game.menu != null
@@ -349,8 +349,8 @@ func _update_menu() -> void:
 	# A dot while the book holds something not seen there yet.
 	var book: Button = _menu_buttons["book"]
 	Kit.dot(book, BookMarks.new(game).any_new(load(KNOWLEDGE_BOOK).all_keys(game)))
-	_menu.reset_size()
-	_menu.position = ((size - _menu.size) * 0.5).floor()
+	menu_panel.reset_size()
+	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
 
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the
@@ -361,7 +361,7 @@ func covers(screen_pos: Vector2) -> bool:
 	if sign_window != null:
 		return true
 	var room := SAFE_ZONE * scale.x
-	for c: Control in [_top, _level, minimap, _camera, _bar, build_bar, farm_bar, _bag_meter, _clock_panel, vitals, stick, _action, _jump]:
+	for c: Control in [top_row, level_box, minimap, camera_box, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, action_button, _jump]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
 	return false
@@ -371,19 +371,19 @@ func covers(screen_pos: Vector2) -> bool:
 ## panel, a button), whose the wheel is: it turns the hotbar only over the world or the bar.
 func wheel_taken() -> bool:
 	var c := get_viewport().gui_get_hovered_control()
-	return c != null and c != _bar and not _bar.is_ancestor_of(c)
+	return c != null and c != hotbar and not hotbar.is_ancestor_of(c)
 
 
 ## Screen rectangles of the controls, for the F3 debug line and the browser smoke test.
 func debug_rects() -> Dictionary:
 	var out := {}
-	var items := {"stick": stick, "buttons": _action, "jump": _jump, "hotbar": _bar, "menu": _menu_button,
+	var items := {"stick": stick, "buttons": action_button, "jump": _jump, "hotbar": hotbar, "menu": menu_button,
 		"test": _test_button, "bag": _bag_button}
 	for k in items:
 		var c: Control = items[k]
 		out[k] = c.get_global_rect() if c.is_visible_in_tree() else Rect2()
 	# The "next" arrow of the season row while the playtest page is open.
-	out["season"] = _settings.debug_rects().get("[season]", Rect2()) if _settings != null and _settings.visible else Rect2()
+	out["season"] = settings_window.debug_rects().get("[season]", Rect2()) if settings_window != null and settings_window.visible else Rect2()
 	return out
 
 

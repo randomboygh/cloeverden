@@ -72,8 +72,8 @@ var _new_cell := Vector2i.ZERO
 var _panel := UiStyle.panel()
 var _buttons: VBoxContainer
 ## The zoom buttons, dimmed at the largest and the smallest zoom.
-var _plus: Button
-var _minus: Button
+var plus: Button
+var minus: Button
 var _title: Label
 var _where: Label
 var _clock: Label
@@ -99,8 +99,8 @@ func _ready() -> void:
 	_buttons.add_theme_constant_override("separation", GAP)
 	add_child(_buttons)
 	Keys.tip(_button("close", "[close_key]", close), "[close_key]", "map")
-	_plus = _button("plus", "[larger]", func() -> void: zoom_by(1))
-	_minus = _button("minus", "[smaller]", func() -> void: zoom_by(-1))
+	plus = _button("plus", "[larger]", func() -> void: zoom_by(1))
+	minus = _button("minus", "[smaller]", func() -> void: zoom_by(-1))
 	zoom_by(0)
 	_button("target", "[to_the_player]", func() -> void:
 		centre = Vector2(minimap.player_cell)
@@ -259,8 +259,8 @@ func zoom_by(d: int, at: Variant = null) -> void:
 	zoom_index = clampi(zoom_index + d, 0, ZOOMS.size() - 1)
 	if at is Vector2:
 		centre += held - cell_at(at)
-	_plus.disabled = zoom_index == ZOOMS.size() - 1
-	_minus.disabled = zoom_index == 0
+	plus.disabled = zoom_index == ZOOMS.size() - 1
+	minus.disabled = zoom_index == 0
 	_hide_popup()
 	redraw()
 
