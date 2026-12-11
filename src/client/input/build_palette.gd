@@ -82,7 +82,7 @@ var _tap_wait := {}
 ## The second finger on the screen while a thing is carried (second_finger): its index,
 ## where it went down ("from") and when ("ms"), the two fingers' places ("at" by index), the
 ## angle between them a turn was last made at, and whether a twist has turned the thing.
-var _second := {}
+var second_tap := {}
 ## The turn the player last gave a thing of each kind by a double tap, by item id: the
 ## next ones are set down turned so while the bag holds one (then it is forgotten).
 var kept_turns := {}
@@ -94,7 +94,7 @@ var picking := false
 ## marked to be rebuilt of the block in hand (Plans.replace).
 var replacing := false
 ## The thing dragged now (see drag), {} for none; the ghost thing of the blueprint dragged.
-var _dragged := {}
+var dragged := {}
 var _dragged_ghost := {}
 ## What the blueprint near needs, item id -> how many (need), what the bag held of them then
 ## (short_of compares the two counted together: a block built takes one from the bag and one

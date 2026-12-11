@@ -60,14 +60,14 @@ func _toast(text: String) -> Control:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(UiStyle.label(text))
-	var holder := _toasts.add(p)
+	var holder := toasts.add(p)
 	_fit_toast(p)
 	var life := holder.create_tween()
 	life.tween_interval(TOAST_FADE + TOAST_TIME)
-	life.tween_callback(_toasts.drop.bind(holder))
-	var shown := _toasts.shown()
+	life.tween_callback(toasts.drop.bind(holder))
+	var shown := toasts.shown()
 	while shown.size() > MAX_TOASTS:
-		_toasts.drop(shown.pop_front())
+		toasts.drop(shown.pop_front())
 	return holder
 
 
@@ -126,7 +126,7 @@ func _fit_toast(p: PanelContainer) -> void:
 		var row: Control = p.get_child(0)
 		l = row.get_child(1)
 		frame += (row.get_child(0) as Control).get_combined_minimum_size().x + SERVER_MARK_GAP
-	var room := floorf(_toast_room - frame)
+	var room := floorf(toast_room - frame)
 	var font := l.get_theme_font("font")
 	var wide := 0.0
 	for line: String in Lang.t(l.text).split("\n"):

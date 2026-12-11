@@ -114,10 +114,10 @@ var _tabs: HBoxContainer
 var _body: BoxContainer
 var _list_side: VBoxContainer
 var _search: PullSearch
-var _rows: VBoxContainer
+var rows_box: VBoxContainer
 var _list: ScrollContainer
 var _card_side: VBoxContainer
-var _card: VBoxContainer
+var card_box: VBoxContainer
 var _card_scroll: ScrollContainer
 var _back: Button
 var _portrait := true
@@ -132,9 +132,9 @@ var _almost: Dictionary = {}
 ## The recipes the things had open but a skill's level not yet (Knowledge.locked):
 ## recipe id -> [skill role, level].
 var _locked: Dictionary = {}
-var _marks: BookMarks
+var marks: BookMarks
 ## The rows of the list shown, by id, to put out their dots.
-var _row_of := {}
+var row_of := {}
 ## The lists are built once a tab while the book is open, a column of rows each (UI-101:
 ## the things' list of ~300 rows built again on every letter typed took 110-130 ms on a
 ## PC, a second on a phone); the search only hides rows. By tab: the column, its rows by
@@ -147,7 +147,7 @@ var _strips_of := {}
 var _lower_of := {}
 var _none_of := {}
 ## The recipes shown (_recipe_ids), and those of each thing, known first (_recipes_of),
-## gathered once; the ids of each tab in their order (_ids_of).
+## gathered once; the ids of each tab in their order (ids_of).
 var _shown_recipes: Array = []
 var _by_thing := {}
 var _ids_cache := {}
@@ -174,7 +174,7 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
-	_marks = BookMarks.new(game)
+	marks = BookMarks.new(game)
 	_knows = game.workshop.knowledge
 	_known = {}
 	for r: Dictionary in _knows.recipes():
@@ -190,7 +190,7 @@ func _ready() -> void:
 	_build_head()
 	var parts := []
 	for k: String in TABS:
-		parts.append([TAB_NAMES[k], "", _go_tab.bind(k)])
+		parts.append([TAB_NAMES[k], "", go_tab.bind(k)])
 	_tabs = TabRow.tabs(parts, ROW_H)
 	for b: Button in _tabs.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -210,13 +210,13 @@ func _ready() -> void:
 	_card_side = Kit.column(6)
 	_card_side.custom_minimum_size.x = WIDTH
 	_body.add_child(_card_side)
-	_card = Kit.column(6)
-	_card_scroll = Kit.scroll(_card, false)
+	card_box = Kit.column(6)
+	_card_scroll = Kit.scroll(card_box, false)
 	_card_side.add_child(_card_scroll)
 	_back = Kit.button("[back]", back, 0, ROW_H)
 	box.add_child(_back)
 	for k: String in TABS:
-		Kit.dot(_tabs.get_child(TABS.find(k)), _marks.any_new(_keys_of(k)))
+		Kit.dot(_tabs.get_child(TABS.find(k)), marks.any_new(_keys_of(k)))
 	if not start_card.is_empty():
 		start_card = card_of(start_card[0], start_card[1])
 		tab = tab_of(start_card[0], start_card[1])
@@ -313,7 +313,7 @@ func _remember() -> void:
 
 
 ## A tab picked: the screen before is remembered.
-func _go_tab(k: String) -> void:
+func go_tab(k: String) -> void:
 	if k == tab and (not _portrait or card.is_empty()):
 		show_tab(k)
 		return
@@ -322,7 +322,7 @@ func _go_tab(k: String) -> void:
 
 
 ## A row tapped (in the list or on a card): the screen before is remembered.
-func _go_card(what: String, id: String) -> void:
+func go_card(what: String, id: String) -> void:
 	if card == card_of(what, id):
 		return
 	_remember()
@@ -330,7 +330,7 @@ func _go_card(what: String, id: String) -> void:
 
 
 func close() -> void:
-	_marks.read_all(all_keys(game))
+	marks.read_all(all_keys(game))
 	closed.emit()
 	queue_free()
 
@@ -352,7 +352,7 @@ func show_tab(k: String) -> void:
 
 ## Wide: the first row's card beside the list, so the card is never empty.
 func _show_first() -> void:
-	var ids := _ids_of(tab)
+	var ids := ids_of(tab)
 	_fill_card()
 	if not ids.is_empty():
 		open_card(CARD_OF[tab], ids[0])
@@ -440,7 +440,7 @@ static func _one(id: String) -> String:
 
 
 ## The rows of tab `k` in their order, gathered once while the book is open.
-func _ids_of(k: String) -> Array:
+func ids_of(k: String) -> Array:
 	if not _ids_cache.has(k):
 		_ids_cache[k] = _gather_ids(k)
 	return _ids_cache[k]
@@ -568,12 +568,12 @@ static func _title_of(k: String, id: String) -> String:
 ## an animal or a plant with each fact known of it.
 func _keys_of(k: String) -> PackedStringArray:
 	var out: PackedStringArray = []
-	for id: String in _ids_of(k):
-		out.append_array(_keys(k, id))
+	for id: String in ids_of(k):
+		out.append_array(keys_of(k, id))
 	return out
 
 
-func _keys(k: String, id: String) -> PackedStringArray:
+func keys_of(k: String, id: String) -> PackedStringArray:
 	if k == "creatures":
 		return facts_keys("c:", id, _knows.creature_facts(id))
 	if k == "plants":
@@ -635,8 +635,8 @@ func _fill_list() -> void:
 		_build_list(tab)
 	for k: String in _columns:
 		_columns[k].visible = k == tab
-	_rows = _columns[tab]
-	_row_of = _rows_of[tab]
+	rows_box = _columns[tab]
+	row_of = _rows_of[tab]
 	_filter()
 
 
@@ -647,7 +647,7 @@ func _build_list(k: String) -> void:
 	var strips: Array = []
 	var lower := {}
 	var kind := ""
-	for id: String in _ids_of(k):
+	for id: String in ids_of(k):
 		var title := Lang.t(_title_of(k, id))
 		var g := group_of(k, id)
 		if g != kind:
@@ -655,9 +655,9 @@ func _build_list(k: String) -> void:
 			var strip := _strip(k, g, id)
 			column.add_child(strip)
 			strips.append([strip, []])
-		var b := _pic_row(_picture_of(k, id), title, _go_card.bind(CARD_OF[k], id),
+		var b := _pic_row(_picture_of(k, id), title, go_card.bind(CARD_OF[k], id),
 			(k == "items" or k == "stations") and _dim(id))
-		Kit.dot(b, _marks.any_new(_keys(k, id)))
+		Kit.dot(b, marks.any_new(keys_of(k, id)))
 		rows[id] = b
 		lower[id] = PullSearch.haystack(_title_of(k, id))
 		if not strips.is_empty():
@@ -969,19 +969,19 @@ func open_card(what: String, id: String) -> void:
 ## with nothing else new there, its tab's go out.
 func _read(what: String, id: String) -> void:
 	var k := tab_of(what, id)
-	var keys := _keys(k, id)
-	if not _marks.any_new(keys):
+	var keys := keys_of(k, id)
+	if not marks.any_new(keys):
 		return
-	_marks.read_all(keys)
+	marks.read_all(keys)
 	if _rows_of.get(k, {}).has(id):
 		Kit.dot(_rows_of[k][id], false)
 	for i in TABS.size():
-		Kit.dot(_tabs.get_child(i), _marks.any_new(_keys_of(TABS[i])))
+		Kit.dot(_tabs.get_child(i), marks.any_new(_keys_of(TABS[i])))
 
 
 func _fill_card() -> void:
-	for c in _card.get_children():
-		_card.remove_child(c)
+	for c in card_box.get_children():
+		card_box.remove_child(c)
 		c.queue_free()
 	if card.is_empty():
 		return
@@ -1028,13 +1028,13 @@ func _head_pic(texture: Texture2D, title: String, dim := false) -> void:
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name)
-	_card.add_child(row)
+	card_box.add_child(row)
 
 
 func _facts(groups: Array) -> void:
 	var facts := FactChips.new()
 	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_card.add_child(facts)
+	card_box.add_child(facts)
 	facts.show_groups(groups)
 
 
@@ -1043,7 +1043,7 @@ func _note(text: String, color := UiStyle.MUTED) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = WIDTH - 2 * UiStyle.BAR_GAP
 	Kit.text_room(l)
-	_card.add_child(l)
+	card_box.add_child(l)
 
 
 ## A strip and a row for the product of each recipe of `ids` (known first, then those one
@@ -1053,23 +1053,23 @@ func _product_rows(title: String, ids: Array) -> void:
 		return
 	ids.sort_custom(func(a: String, b: String) -> bool:
 		return _known.has(a) and not _known.has(b))
-	_card.add_child(Kit.section("hammer", title, title))
+	card_box.add_child(Kit.section("hammer", title, title))
 	var done := {}
 	for id: String in ids:
 		var r := Crafting.get_recipe(id)
 		if done.has(_one(r.makes)):
 			continue
 		done[_one(r.makes)] = true
-		_card.add_child(_row(r.makes, Lang.t(Items.title(r.makes)), _go_card.bind("item", r.makes), _dim(r.makes)))
+		card_box.add_child(_row(r.makes, Lang.t(Items.title(r.makes)), go_card.bind("item", r.makes), _dim(r.makes)))
 
 
 ## A strip and a row for each item of `ids`.
 func _item_rows(title: String, ids: Array) -> void:
 	if ids.is_empty():
 		return
-	_card.add_child(Kit.section("bag", title, title))
+	card_box.add_child(Kit.section("bag", title, title))
 	for id: String in ids:
-		_card.add_child(_row(id, Lang.t(Items.title(id)), _go_card.bind("item", id)))
+		card_box.add_child(_row(id, Lang.t(Items.title(id)), go_card.bind("item", id)))
 
 
 ## Recipe `id` told whole in a thing's card, as the craft tab tells it: what it takes, where,
@@ -1159,7 +1159,7 @@ func _item_card(id: String) -> void:
 	# How it is made: each recipe whole (the known first), then what they take.
 	var makes := _recipes_of(id)
 	if not makes.is_empty():
-		_card.add_child(Kit.section("hammer", "[how_it_is_made]", "[how_it_is_made]"))
+		card_box.add_child(Kit.section("hammer", "[how_it_is_made]", "[how_it_is_made]"))
 		for rid: String in makes:
 			_recipe_block(rid)
 		_ingredient_rows(id, makes)
@@ -1261,11 +1261,11 @@ func _skill_card(id: String) -> void:
 	if str(sk.get("description", "")) != "":
 		_note(str(sk.description), UiStyle.INK)
 	if str(sk.get("grows", "")) != "":
-		_card.add_child(Kit.section("up", "[book_skill_grows]", "[book_skill_grows]"))
+		card_box.add_child(Kit.section("up", "[book_skill_grows]", "[book_skill_grows]"))
 		_note(str(sk.grows), UiStyle.INK)
 	var skills = game.character.skills
 	var level: int = skills.level(id)
-	_card.add_child(Kit.section("person", "[book_skill_yours]", "[book_skill_yours]"))
+	card_box.add_child(Kit.section("person", "[book_skill_yours]", "[book_skill_yours]"))
 	var now := Lang.f("[book_skill_level]", [level, int(sk.levels)])
 	if level < int(sk.levels):
 		now += Lang.f("[to_the_next]", [floori(skills.progress(id) * 100.0)])

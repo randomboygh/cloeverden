@@ -202,7 +202,7 @@ func save_region(key: Vector2i) -> PackedByteArray:
 	return PackedByteArray() if r.is_empty() else (r.image as Image).get_data()
 
 
-func _region(key: Vector2i) -> Dictionary:
+func region(key: Vector2i) -> Dictionary:
 	if not regions.has(key):
 		var img := Image.create_empty(REGION_PX, REGION_PX, false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0))
@@ -217,7 +217,7 @@ func _region(key: Vector2i) -> Dictionary:
 ## neighbours not planted again after the chunk was forgotten).
 func paint_chunk(w: WorldData, key: Vector2i, leaves_only := false) -> void:
 	var rk := Vector2i(key.x >> REGION_SHIFT, key.y >> REGION_SHIFT)
-	var r := _region(rk)
+	var r := region(rk)
 	var img: Image = r.image
 	var x0: int = key.x * WorldData.CHUNK
 	var z0: int = key.y * WorldData.CHUNK

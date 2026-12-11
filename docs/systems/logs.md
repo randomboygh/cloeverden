@@ -71,7 +71,7 @@ it: no «Debug» in the settings' «Other», no «Crash log» in the main menu.
 
 ## The windows
 
-With «Analytics» the settings' «Other» gets the section «Debug» under «Privacy» (`SettingsMenu._diag_rows`, the
+With «Analytics» the settings' «Other» gets the section «Debug» under «Privacy» (`SettingsMenu.diag_rows`, the
 owner's pick 2026-11-30: no tab of its own): «Analytics» and, with «Help improve the game», «Detailed data», and a
 note that the data stay on the device; then the section «Benchmark» (`_bench_rows`, below). Both windows are pages of
 the settings window (`analytics`, `details`) with the tabs of `DiagReport.tabs`, as tall as the settings, a long tab

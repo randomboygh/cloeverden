@@ -1905,8 +1905,8 @@ const SHOTS := {
 	"parts-no-crowns": {"time": 0.45, "season": 1, "touch": true, "hide": ["chunks: crowns", "chunks: crown shadows"]},
 	# Two-figure counts on the tabs; «Скопировать» tapped (green), «Очистить журнал» once (red).
 	"ui-freezes-press": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "analytics", "section": "freezes",
-		"freezes": true, "consent": true, "many": 12, "press": ["_copy_tab", "_clear"]},
-	"ui-defaults-ask": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "press": ["_defaults"]},
+		"freezes": true, "consent": true, "many": 12, "press": ["copy_tab", "clear"]},
+	"ui-defaults-ask": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "press": ["defaults_button"]},
 	# The screen's answer to a hurt (red edges, the number over the head), and to a heal with food.
 	"ui-hurt": {"time": 0.45, "season": 1, "touch": true, "body": "hurt"},
 	"ui-fed": {"time": 0.45, "season": 1, "touch": true, "body": "fed"},

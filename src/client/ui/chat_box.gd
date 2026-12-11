@@ -40,7 +40,7 @@ var _shown := {}
 ## Where the box's bottom stays (place): the list grows up from it.
 var _bottom := 0.0
 var _row: PanelContainer
-var _field: LineEdit
+var field: LineEdit
 ## Whom a line goes to: those near, or the team (shown only to one in a team).
 var _to_team := false
 var _whom: Button
@@ -75,10 +75,10 @@ func _ready() -> void:
 	_whom = Kit.button("", _switch_whom, 0, Kit.FIELD_H)
 	_whom.tooltip_text = "[who_hears_it_those_nearby]"
 	h.add_child(_whom)
-	_field = Kit.field("[say_to_those_nearby]", WIDTH - 40, MAX)
-	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_field.text_submitted.connect(func(_t: String) -> void: submit())
-	h.add_child(_field)
+	field = Kit.field("[say_to_those_nearby]", WIDTH - 40, MAX)
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.text_submitted.connect(func(_t: String) -> void: submit())
+	h.add_child(field)
 	var send := Kit.button("›", submit, Kit.FIELD_H, Kit.FIELD_H)
 	send.tooltip_text = "[say]"
 	h.add_child(send)
@@ -88,13 +88,13 @@ func _ready() -> void:
 func _switch_whom() -> void:
 	_to_team = not _to_team
 	_show_whom()
-	_field.grab_focus()
+	field.grab_focus()
 
 
 ## The field is open and has the keys.
 var typing: bool:
 	get:
-		return _row != null and _row.visible and _field.has_focus()
+		return _row != null and _row.visible and field.has_focus()
 
 
 func is_open() -> bool:
@@ -112,22 +112,22 @@ func toggle() -> void:
 func open() -> void:
 	_show_whom()
 	_row.visible = true
-	_field.grab_focus()
+	field.grab_focus()
 	# Editing at once: the phone's keyboard comes up with the field, not at a tap on it.
-	_field.edit()
+	field.edit()
 	_refresh()
 
 
 func close() -> void:
-	_field.release_focus()
+	field.release_focus()
 	_row.visible = false
 	_refresh()
 
 
 ## Says the line in the field (a command when it begins with "/") and closes it.
 func submit() -> void:
-	var text := _field.text.strip_edges()
-	_field.text = ""
+	var text := field.text.strip_edges()
+	field.text = ""
 	if text != "":
 		_sent = _now()
 	close()
@@ -157,7 +157,7 @@ func _show_whom() -> void:
 	_whom.visible = team
 	_whom.text = "[to_team]" if _to_team else "[nearby]"
 	_whom.add_theme_color_override("font_color", UiStyle.TEAM if _to_team else UiStyle.INK)
-	_field.placeholder_text = "[say_to_the_team]" if _to_team else "[say_to_those_nearby]"
+	field.placeholder_text = "[say_to_the_team]" if _to_team else "[say_to_those_nearby]"
 
 
 ## A line heard: said by player `id` named `who` (0 the server, "" for its answer; -1

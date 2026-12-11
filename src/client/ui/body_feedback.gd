@@ -67,8 +67,8 @@ var _satiety := -1.0
 var _pending := {"hurt": 0.0, "heal": 0.0, "food": 0.0}
 var _since := {"hurt": EVERY, "heal": EVERY, "food": EVERY}
 ## How strong the frame is now (0..1), its colour and the seconds it fades in.
-var _frame := 0.0
-var _frame_color := UiStyle.DANGER
+var frame := 0.0
+var frame_color := UiStyle.DANGER
 var _fade := FADE
 ## How weak the body is (0 at LOW_HEALTH and over, 1 at none) and the heart's beat clock.
 var _weak := 0.0
@@ -79,7 +79,7 @@ var _dark := 0.0
 var _chill := 0.0
 var _freezing := false
 ## The numbers rising: {"node": HBoxContainer, "age": seconds}.
-var _floats := []
+var floats := []
 
 
 func _init(g) -> void:
@@ -112,8 +112,8 @@ func _process(delta: float) -> void:
 			_show(k, roundi(_pending[k]))
 			_pending[k] = 0.0
 			_since[k] = 0.0
-	if _frame > 0.0:
-		_frame = maxf(0.0, _frame - delta / _fade)
+	if frame > 0.0:
+		frame = maxf(0.0, frame - delta / _fade)
 		queue_redraw()
 	_weak = 0.0 if c.is_dead() else clampf((LOW_HEALTH - v.health) / LOW_HEALTH, 0.0, 1.0)
 	if _weak > 0.0:
@@ -135,10 +135,10 @@ func _process(delta: float) -> void:
 ## The edges glow `color` and fade in `fade` seconds (a skill's new level, LevelUp),
 ## unless a hurt reddens them now.
 func glow(color: Color, fade: float) -> void:
-	if _frame_color == UiStyle.DANGER and _frame > 0.15:
+	if frame_color == UiStyle.DANGER and frame > 0.15:
 		return
-	_frame_color = color
-	_frame = 1.0
+	frame_color = color
+	frame = 1.0
 	_fade = fade
 	queue_redraw()
 
@@ -160,9 +160,9 @@ func _show(kind: String, n: int) -> void:
 	if kind == "hurt" and n >= 2:
 		Vibration.hurt(game, n)
 	# A hurt is not hidden by a heal shown at the same time.
-	if kind == "hurt" or _frame_color != UiStyle.DANGER or _frame < 0.15:
-		_frame_color = KINDS[kind][0]
-		_frame = maxf(_frame, strength)
+	if kind == "hurt" or frame_color != UiStyle.DANGER or frame < 0.15:
+		frame_color = KINDS[kind][0]
+		frame = maxf(frame, strength)
 		_fade = FADE
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,22 +177,22 @@ func _show(kind: String, n: int) -> void:
 	row.add_child(label)
 	add_child(row)
 	# A number shown while others still rise stands above them.
-	var young := _floats.filter(func(f: Dictionary) -> bool: return f.age < FLOAT_TIME * 0.5).size()
-	_floats.append({"node": row, "age": 0.0, "lift": young * 12.0})
+	var young := floats.filter(func(f: Dictionary) -> bool: return f.age < FLOAT_TIME * 0.5).size()
+	floats.append({"node": row, "age": 0.0, "lift": young * 12.0})
 	_move_floats(0.0)
 
 
 ## Keeps the numbers over the player's head, rising and fading.
 func _move_floats(delta: float) -> void:
-	if _floats.is_empty():
+	if floats.is_empty():
 		return
 	var head: Vector3 = game.player.position + Vector3(0.0, Body.HEIGHT * WorldData.CELL + 0.25, 0.0)
 	var at: Vector2 = (game.view.screen_of(head) - get_global_transform().origin) / get_global_transform().get_scale()
-	for f in _floats.duplicate():
+	for f in floats.duplicate():
 		f.age += delta
 		var row: HBoxContainer = f.node
 		if f.age >= FLOAT_TIME:
-			_floats.erase(f)
+			floats.erase(f)
 			row.queue_free()
 			continue
 		var t: float = f.age / FLOAT_TIME
@@ -214,11 +214,11 @@ func _draw() -> void:
 			_band(full.grow(-i * BAND), Color(CHILL_COLOR, 0.55 * k * (1.0 - float(i) / bands)))
 	if _weak > 0.0:
 		_heart(full)
-	if _frame <= 0.0:
+	if frame <= 0.0:
 		return
-	draw_rect(full, Color(_frame_color, WASH * _frame))
+	draw_rect(full, Color(frame_color, WASH * frame))
 	for i in BANDS.size():
-		_band(full.grow(-i * BAND), Color(_frame_color, BANDS[i] * _frame))
+		_band(full.grow(-i * BAND), Color(frame_color, BANDS[i] * frame))
 
 
 ## The heart beating at low health over `full`: the vignette jumps in with the beat and

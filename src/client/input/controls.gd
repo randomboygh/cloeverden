@@ -73,22 +73,22 @@ var _action_was := false
 ## The action that woke the character (SleepScreen) does nothing until it is let go.
 var _hold_off := false
 ## Whether the action button, held, has done something since it was pressed: held on so
-## it does not take a beast's body (_front_body), which wants a press of its own.
-var _held_on := false
+## it does not take a beast's body (front_body), which wants a press of its own.
+var held_on := false
 ## A button or finger held on the world: {"button", "hand", "dig", "pos", "held", "pending"
 ## (not worked yet), "normal", "first", "last" (the plane and the first and last cells
 ## of a placing stroke) and "axis" (the way a line goes, -1 until it has moved)}; a
 ## stroke of the build mode's blueprint has "plan" (the shape's kind, BuildMode.start_stroke)
 ## and draws when it ends.
-var _stroke := {}
+var stroke := {}
 ## A placed thing pressed on (a chest, a station, a door, a sign: see tap), {"prop", "button"}
 ## while the button or finger is held, else {}. It acts as the press lifts over it, as a
 ## button does (_lift_on_prop): opened at the press, the bag had the rest of the touch, its
 ## list kept the finger (no glide to the chest, DragScroll.glide_to) and the slot under it
 ## picked on the lift (the user's report of 2026-11-27).
-var _prop_press := {}
+var prop_press := {}
 ## Seconds until the hands can swing again.
-var _cooldown := 0.0
+var cooldown := 0.0
 var _cursor_clock := 0.0
 ## What the frame of the action button was worked out for (feet, facing, hand): it is
 ## worked out again only when that changes or the button acts, not every frame.
@@ -157,17 +157,17 @@ func input(event: InputEvent) -> void:
 		mouse_pos = event.position
 	# A second finger while a thing is carried in the build mode turns it (BuildMode.second_finger).
 	if (event is InputEventScreenTouch or event is InputEventScreenDrag) and game.build != null and game.build.on \
-			and _thing_stroke(_stroke) and _stroke.held:
-		game.build.second_finger(event, _stroke)
+			and _thing_stroke(stroke) and stroke.held:
+		game.build.second_finger(event, stroke)
 	# A stroke goes on wherever the button is let go, over the interface too.
-	if event is InputEventMouseButton and not event.pressed and not _stroke.is_empty() \
-			and event.button_index == _stroke.button:
-		_stroke.held = false
+	if event is InputEventMouseButton and not event.pressed and not stroke.is_empty() \
+			and event.button_index == stroke.button:
+		stroke.held = false
 	# A placed thing acts as the press on it lifts; a new press forgets one whose lift was lost.
-	if event is InputEventMouseButton and not _prop_press.is_empty():
+	if event is InputEventMouseButton and not prop_press.is_empty():
 		if event.pressed:
-			_prop_press = {}
-		elif event.button_index == _prop_press.button:
+			prop_press = {}
+		elif event.button_index == prop_press.button:
 			_lift_on_prop(event.position)
 
 
@@ -252,8 +252,8 @@ func unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		# While a finger is down only its own motion moves the stroke: a browser also sends
 		# mouse motion of its own for a touch (a long press), not always where the finger is.
-		if not _stroke.is_empty() and (fingers.is_empty() or event.device == InputEvent.DEVICE_ID_EMULATION):
-			_stroke.pos = event.position
+		if not stroke.is_empty() and (fingers.is_empty() or event.device == InputEvent.DEVICE_ID_EMULATION):
+			stroke.pos = event.position
 	elif event is InputEventMouseButton and event.pressed:
 		# A press that gave a control the keys (a text field tapped) was the interface's. On the
 		# web the field's keyboard takes the page's focus from the canvas inside that press,
@@ -290,7 +290,7 @@ func unhandled_input(event: InputEvent) -> void:
 
 ## A tap or a click at `pos` with hand `hand` (pressed with mouse `button`, which may
 ## stay held): another player there opens their card (PersonCard), else something to take or open there first (a thing on the ground or set
-## on it with any hand, a bush with a tool that fells or digs it out; a thing set on it acts as the press lifts, _prop_press), else what the hand's item is
+## on it with any hand, a bush with a tool that fells or digs it out; a thing set on it acts as the press lifts, prop_press), else what the hand's item is
 ## for (see Tools.use_of): a tool or bare hands work the cell (or the bush) as the action
 ## button works in front, in its order (WorldActions.dig_at).
 func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
@@ -314,14 +314,14 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		_start_paint(button, pos)
 		return
 	if mode().on:
-		if _thing_stroke(_stroke):
+		if _thing_stroke(stroke):
 			# A second press while a thing is dragged (another finger, or a press the
 			# browser or the phone adds to a long one) lets the thing go first: dropped
 			# unreleased, it stayed held up in the air.
-			game.build.release(_stroke)
-		_stroke = mode().start_stroke(button, pos)
-		if touch and _stroke.has("plan"):
-			mode().show_stroke(_stroke)
+			game.build.release(stroke)
+		stroke = mode().start_stroke(button, pos)
+		if touch and stroke.has("plan"):
+			mode().show_stroke(stroke)
 		return
 	if game.land.has_own() and _on_post_square(pos, pick(pos)):
 		# One's own post or anything in its first square starts painting.
@@ -341,9 +341,9 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		return
 	if not target.is_empty() and (use in ["tool", "hand"] or not target.has("bush")):
 		if target.has("prop") and Input.is_mouse_button_pressed(button):
-			# A placed thing acts as the press lifts over it (_prop_press); a tap that came as
+			# A placed thing acts as the press lifts over it (prop_press); a tap that came as
 			# the press lifted (the first-person view's, LookSwipe) acts at once.
-			_prop_press = {"prop": target.prop, "button": button}
+			prop_press = {"prop": target.prop, "button": button}
 			return
 		_gather(target)
 		return
@@ -366,19 +366,19 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 ## Gathers or opens `target` (see Gathering.gather) with the hand in use, its swing
 ## played, unless the hands still wait for the last one.
 func _gather(target: Dictionary) -> void:
-	if _cooldown <= 0.0 and game.gathering.gather(target):
-		_cooldown = _hasted(tool_record().swing)
-		game.player.work("", _cooldown, target.at)
+	if cooldown <= 0.0 and game.gathering.gather(target):
+		cooldown = _hasted(tool_record().swing)
+		game.player.work("", cooldown, target.at)
 		if target.has("bush") or target.has("tree"):
-			game.effects.burst(target.at, Mat.LEAVES, _cooldown * STRIKE)
-		game.sound.play_later(0.0 if target.has("drop") else _cooldown * STRIKE, _gather_sound(target), target.at)
+			game.effects.burst(target.at, Mat.LEAVES, cooldown * STRIKE)
+		game.sound.play_later(0.0 if target.has("drop") else cooldown * STRIKE, _gather_sound(target), target.at)
 
 
-## The press on a placed thing (_prop_press) lifted at `pos`: the thing acts if the lift is
+## The press on a placed thing (prop_press) lifted at `pos`: the thing acts if the lift is
 ## over it still, not over the interface, and nothing has changed the hands' mode meanwhile.
 func _lift_on_prop(pos: Vector2) -> void:
-	var e: Dictionary = _prop_press.prop
-	_prop_press = {}
+	var e: Dictionary = prop_press.prop
+	prop_press = {}
 	if game.world == null or game.character.is_dead() or mode().on or game.hud.covers(pos):
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
@@ -396,7 +396,7 @@ func _gather_sound(target: Dictionary) -> String:
 
 ## Runs the held strokes and the action button for a frame; called while playing.
 func update(delta: float) -> void:
-	_cooldown = maxf(0.0, _cooldown - delta)
+	cooldown = maxf(0.0, cooldown - delta)
 	_cursor_clock = maxf(0.0, _cursor_clock - delta)
 	_check_hands()
 	if game.view.first_person:
@@ -413,29 +413,29 @@ func update(delta: float) -> void:
 	if not acts():
 		_hold_off = false
 	var act_down: bool = acts() and not _hold_off
-	if _thing_stroke(_stroke):
+	if _thing_stroke(stroke):
 		# A thing of the build mode dragged or held up (BuildMode.drag), or let go.
 		# On a touch screen it is let go with the last finger too (a lift the mouse's
 		# emulation missed).
-		if _stroke.held and (covered or not Input.is_mouse_button_pressed(_stroke.button) or (touch and fingers.is_empty())):
-			_stroke.held = false
-		if _stroke.held:
-			game.build.drag(_stroke)
+		if stroke.held and (covered or not Input.is_mouse_button_pressed(stroke.button) or (touch and fingers.is_empty())):
+			stroke.held = false
+		if stroke.held:
+			game.build.drag(stroke)
 		else:
-			game.build.release(_stroke)
-			_stroke = {}
-	elif not _stroke.is_empty():
-		if _stroke.held and (covered or not Input.is_mouse_button_pressed(_stroke.button)):
-			_stroke.held = false
-		if _cooldown <= 0.0 and (_stroke.held or _stroke.pending):
+			game.build.release(stroke)
+			stroke = {}
+	elif not stroke.is_empty():
+		if stroke.held and (covered or not Input.is_mouse_button_pressed(stroke.button)):
+			stroke.held = false
+		if cooldown <= 0.0 and (stroke.held or stroke.pending):
 			_run_stroke()
 		if touch:
-			_show_preview(_stroke.pos, _stroke.dig)
+			_show_preview(stroke.pos, stroke.dig)
 			_cursor_clock = CURSOR_TIME
-		if not _stroke.held and not _stroke.pending:
-			if _stroke.has("plan"):
-				mode().end_stroke(_stroke)
-			_stroke = {}
+		if not stroke.held and not stroke.pending:
+			if stroke.has("plan"):
+				mode().end_stroke(stroke)
+			stroke = {}
 	elif mode().on:
 		# The action button of the build or the farming mode is pressed once: it works
 		# until the last cell.
@@ -443,17 +443,17 @@ func update(delta: float) -> void:
 		if down and not _action_was:
 			mode().toggle_auto()
 		_action_was = down
-		_held_on = down
+		held_on = down
 	elif not covered and act_down:
 		# A beast's body before the feet is taken only once it lies, and by a press, not by
 		# the button held on from what it did (the blow that killed it): a press made while
 		# it still falls waits for it (Creatures.falling).
-		var acted := _cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record()))
-		var body := _front_body() if acted else ""
-		acted = acted and body != "falls" and not (_held_on and body == "lies")
+		var acted := cooldown <= 0.0 and not (_action_was and Tools.can_fish(tool_record()))
+		var body := front_body() if acted else ""
+		acted = acted and body != "falls" and not (held_on and body == "lies")
 		_action_was = true
 		if acted:
-			_held_on = true
+			held_on = true
 			act_in_front()
 		var key := [game.character.feet(), game.character.facing_step(), held()]
 		if acted or key != _preview_for or _cursor_clock <= 0.0:
@@ -463,7 +463,7 @@ func update(delta: float) -> void:
 	else:
 		_preview_for = []
 		_action_was = false
-		_held_on = false
+		held_on = false
 	if touch and _cursor_clock <= 0.0:
 		game.cursor.show_cells([], true)
 
@@ -472,7 +472,7 @@ func update(delta: float) -> void:
 ## "put", or a ghost thing of the blueprint, "ghost_thing"; held, BuildMode.drag, or let go
 ## and not yet released), {} for none.
 func dragging() -> Dictionary:
-	return _stroke if _thing_stroke(_stroke) else {}
+	return stroke if _thing_stroke(stroke) else {}
 
 
 ## Whether stroke `s` is the build mode's on a thing (see dragging).
@@ -700,14 +700,14 @@ var _label_clock := 0.0
 
 ## Eats one of the food in the hand in use from the bag, or puts on a bandage.
 func _eat_held() -> void:
-	if _cooldown > 0.0:
+	if cooldown > 0.0:
 		return
 	var slots: Array = game.character.slots()
 	for i in slots.size():
 		if slots[i] != null and slots[i][0] == held():
 			game.net.request(Protocol.EAT, [i]).then(_ate)
-			_cooldown = _hasted(0.5)
-			game.player.work("", _cooldown)
+			cooldown = _hasted(0.5)
+			game.player.work("", cooldown)
 			return
 	game.character.nag("no_food", Lang.line("[not_in_the_bag]", [Items.title(held())]))
 
@@ -815,11 +815,11 @@ func _on_plane(screen_pos: Vector2, ref: Vector3i, normal: Vector3i) -> Variant:
 ## A stroke of the hand with mouse `button` from screen point `pos`: digging (and all a tap
 ## on a cell does, `dig`) or placing; a digging one keeps to cell `at` when given (a bush).
 func _start_stroke(button: int, pos: Vector2, dig: bool, at: Variant = null) -> void:
-	_stroke = {"button": button, "dig": dig, "pos": pos, "held": true, "pending": true, "normal": null,
+	stroke = {"button": button, "dig": dig, "pos": pos, "held": true, "pending": true, "normal": null,
 		"first": Vector3i.ZERO, "last": Vector3i.ZERO, "axis": -1}
 	if at is Vector3i:
-		_stroke.at = at
-	if _cooldown <= 0.0:
+		stroke.at = at
+	if cooldown <= 0.0:
 		_run_stroke()
 
 
@@ -836,9 +836,9 @@ func _start_paint(button: int, pos: Vector2) -> void:
 		return
 	var sq := Territory.square_of(hit.cell)
 	var claim: Dictionary = game.land.claim_of(sq)
-	_stroke = {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "paint": not game.land.own(claim),
+	stroke = {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "paint": not game.land.own(claim),
 		"square": sq}
-	game.land.paint(sq, _stroke.paint)
+	game.land.paint(sq, stroke.paint)
 
 
 ## Whether a tap at `pos` (`hit` the cell picked there) falls in the first square of a
@@ -853,59 +853,59 @@ func _on_post_square(pos: Vector2, hit: Dictionary) -> bool:
 
 
 func _run_stroke() -> void:
-	_stroke.pending = false
-	if _stroke.has("plan"):
-		var on: Variant = _on_plane(_stroke.pos, _stroke.first, Vector3i.UP)
+	stroke.pending = false
+	if stroke.has("plan"):
+		var on: Variant = _on_plane(stroke.pos, stroke.first, Vector3i.UP)
 		if on != null:
-			_stroke.last = on
+			stroke.last = on
 		return
-	if _stroke.has("paint"):
-		var hit := pick(_stroke.pos)
+	if stroke.has("paint"):
+		var hit := pick(stroke.pos)
 		if not hit.is_empty():
 			var sq := Territory.square_of(hit.cell)
-			if sq != _stroke.square:
-				_stroke.square = sq
-				game.land.paint(sq, _stroke.paint)
+			if sq != stroke.square:
+				stroke.square = sq
+				game.land.paint(sq, stroke.paint)
 		return
-	if _stroke.dig:
+	if stroke.dig:
 		# A rod casts or pulls once a tap, however long it is held.
-		if _stroke.get("once", false):
+		if stroke.get("once", false):
 			return
-		var hit := {"cell": _stroke.at, "normal": Vector3i.UP} if _stroke.has("at") else pick(_stroke.pos)
-		var beast: Variant = shot_at(_stroke.pos)
+		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick(stroke.pos)
+		var beast: Variant = shot_at(stroke.pos)
 		if beast != null:
 			hit = {"cell": beast, "normal": Vector3i.UP}
 		if not hit.is_empty():
 			dig_at(hit.cell, hit.normal)
-			_stroke.once = Tools.can_fish(tool_record())
+			stroke.once = Tools.can_fish(tool_record())
 		return
-	if _stroke.normal == null:
-		var hit := pick(_stroke.pos)
+	if stroke.normal == null:
+		var hit := pick(stroke.pos)
 		if hit.is_empty():
 			return
 		var normal: Vector3i = hit.normal
 		var cell: Vector3i = hit.cell + normal
-		_stroke.normal = normal
-		_stroke.first = cell
-		_stroke.last = cell
+		stroke.normal = normal
+		stroke.first = cell
+		stroke.last = cell
 		place_at(cell, normal)
 		return
-	var on: Variant = _on_plane(_stroke.pos, _stroke.last, _stroke.normal)
+	var on: Variant = _on_plane(stroke.pos, stroke.last, stroke.normal)
 	if on == null:
 		return
 	var to: Vector3i = _on_line(on)
 	# A finger moves faster than a cell a frame: every cell on the way gets the brush.
-	var from: Vector3i = _stroke.last
+	var from: Vector3i = stroke.last
 	var steps: int = maxi(maxi(absi(to.x - from.x), absi(to.y - from.y)), absi(to.z - from.z))
 	for i in range(1, steps + 1):
 		var cell := Vector3i((Vector3(from) + Vector3(to - from) * (float(i) / steps)).round())
-		_stroke.last = cell
-		place_at(cell, _stroke.normal)
+		stroke.last = cell
+		place_at(cell, stroke.normal)
 
 
 ## Drops the stroke held, if any (the build mode coming or going).
 func cancel_stroke() -> void:
-	_stroke = {}
+	stroke = {}
 	if game.cursor != null:
 		game.cursor.show_cells([], true)
 
@@ -913,9 +913,9 @@ func cancel_stroke() -> void:
 ## The build mode's action button, down: builds one ghost cell near the player (the
 ## server picks it, Plans.build), at the pace of the hands.
 func build_step() -> void:
-	if _cooldown > 0.0:
+	if cooldown > 0.0:
 		return
-	_cooldown = WorldActions.IDLE_SWING
+	cooldown = WorldActions.IDLE_SWING
 	game.net.request(Protocol.BUILD, []).then(_did_front)
 
 
@@ -923,9 +923,9 @@ func build_step() -> void:
 ## (the server picks it, Plans.farm), at the pace of the hands; stops when nothing near
 ## can be done now.
 func farm_step() -> void:
-	if _cooldown > 0.0:
+	if cooldown > 0.0:
 		return
-	_cooldown = WorldActions.IDLE_SWING
+	cooldown = WorldActions.IDLE_SWING
 	game.net.request(Protocol.FARM_WORK, []).then(_did_farm)
 
 
@@ -1069,14 +1069,14 @@ static func _enter(o: Vector3, d: Vector3, c: Vector3i) -> float:
 func _on_line(cell: Vector3i) -> Vector3i:
 	if not brush_record().get("line", false):
 		return cell
-	var d: Vector3i = cell - _stroke.first
-	if _stroke.axis < 0:
+	var d: Vector3i = cell - stroke.first
+	if stroke.axis < 0:
 		if d == Vector3i.ZERO:
 			return cell
 		var a := Vector3(absi(d.x), absi(d.y), absi(d.z))
-		_stroke.axis = 0 if a.x >= a.y and a.x >= a.z else (1 if a.y >= a.z else 2)
-	var out: Vector3i = _stroke.first
-	out[_stroke.axis] = cell[_stroke.axis]
+		stroke.axis = 0 if a.x >= a.y and a.x >= a.z else (1 if a.y >= a.z else 2)
+	var out: Vector3i = stroke.first
+	out[stroke.axis] = cell[stroke.axis]
 	return out
 
 
@@ -1091,7 +1091,7 @@ func _hasted(seconds: float) -> float:
 func _did(done: Variant) -> bool:
 	if not done is Dictionary or done.is_empty():
 		return false
-	_cooldown = done.swing
+	cooldown = done.swing
 	# An arrow leaves the bow as it is loosed, on the third frame of the shot (STRIKE); a
 	# thing thrown or a fish pulled out flies at once.
 	var loosed := 0.0
@@ -1200,7 +1200,7 @@ func place_at(center: Vector3i, normal: Vector3i) -> int:
 ## server would refuse those anyway, Requests.paced). Over the loop the reply sets it at once.
 func _wait_reply() -> void:
 	if game.link.socket != null:
-		_cooldown = maxf(_cooldown, WorldActions.IDLE_SWING)
+		cooldown = maxf(cooldown, WorldActions.IDLE_SWING)
 
 
 func _can_place(cell: Vector3i) -> bool:
@@ -1213,24 +1213,24 @@ func act_in_front() -> void:
 	match use_of():
 		"prop":
 			game.build.enter(held())
-			_cooldown = 0.5
+			cooldown = 0.5
 			return
 		"plant", "sow":
 			game.farm.enter(held())
-			_cooldown = 0.5
+			cooldown = 0.5
 			return
 		"eat", "heal":
 			_eat_held()
 			return
 	# Until the reply (at once over the loop), as long as it takes to try again, not every frame.
-	_cooldown = WorldActions.IDLE_SWING
+	cooldown = WorldActions.IDLE_SWING
 	game.net.request(Protocol.FRONT, [game.chunks.cut_level]).then(_did_front)
 
 
 ## What the action button would do to a beast's body before the feet (WorldActions.take_body):
 ## "lies" it takes it, "falls" it waits for it (its death still drawn, Creatures.falling),
 ## "" it does something else.
-func _front_body() -> String:
+func front_body() -> String:
 	if game.actions == null or game.character == null:
 		return ""
 	var who = game.character
@@ -1254,7 +1254,7 @@ func _front_body() -> String:
 func _did_front(done: Variant) -> void:
 	if not _did(done):
 		# Too tired to swing: try again a little later, not every frame.
-		_cooldown = WorldActions.IDLE_SWING
+		cooldown = WorldActions.IDLE_SWING
 
 
 ## Something was eaten (or not: `done` false).
@@ -1284,7 +1284,7 @@ func _front_preview() -> Array[Vector3i]:
 			return cells
 		"prop", "eat", "heal":
 			return []
-	if _front_body() != "":
+	if front_body() != "":
 		# A beast's body before the feet is taken up (WorldActions.take_body), no cell worked.
 		return []
 	var work: Dictionary = actions.front_choice(who)
@@ -1302,11 +1302,11 @@ func _front_preview() -> Array[Vector3i]:
 ## Frames what a tap at `screen_pos` would work on: the cells to dig, cut or fill, red
 ## when nothing can be done there.
 func _show_preview(screen_pos: Vector2, dig: bool) -> void:
-	if _stroke.has("prop") or _stroke.has("ghost_thing"):
+	if stroke.has("prop") or stroke.has("ghost_thing"):
 		# A thing dragged frames where it goes itself (BuildMode.drag).
 		return
-	if _stroke.has("plan"):
-		mode().show_stroke(_stroke)
+	if stroke.has("plan"):
+		mode().show_stroke(stroke)
 		return
 	var hit := pick(screen_pos)
 	if hit.is_empty():
@@ -1341,9 +1341,9 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 		game.cursor.show_cells(cells if ok else [cell], ok)
 		return
 	var normal: Vector3i = hit.normal
-	if not _stroke.is_empty() and _stroke.normal != null:
-		normal = _stroke.normal
-		var on: Variant = _on_plane(screen_pos, _stroke.last, normal)
+	if not stroke.is_empty() and stroke.normal != null:
+		normal = stroke.normal
+		var on: Variant = _on_plane(screen_pos, stroke.last, normal)
 		if on == null:
 			return
 		cell = on
@@ -1371,7 +1371,7 @@ func update_tip(delta: float) -> void:
 	if tip_clock < TIP_INTERVAL or mouse_pos.x < 0.0:
 		return
 	tip_clock = 0.0
-	_show_preview(mouse_pos, _stroke.dig if not _stroke.is_empty() else use_of() != "place")
+	_show_preview(mouse_pos, stroke.dig if not stroke.is_empty() else use_of() != "place")
 	# The hint over the ground only with the playtest switch: the frame shows what the
 	# hand would work on, the buttons' hints name the rest (the user's pick, 2026-11-11).
 	game.hud.show_tip(mouse_pos, _tip_text(mouse_pos) if game.settings.debug_tips else "")

@@ -94,8 +94,8 @@ func set_corner(map_size: int, level: bool, camera: bool) -> void:
 	# Up, the level and down are as tall as the minimap, or as tall as they can be
 	# beside a small one.
 	_level_label.custom_minimum_size.y = maxf(LEVEL_MIDDLE, minimap.size.y - 2 * LEVEL_ARROW - 4)
-	_level.visible = level
-	_camera.visible = camera
+	level_box.visible = level
+	camera_box.visible = camera
 	if size != Vector2.ZERO:
 		_place()
 
@@ -113,19 +113,19 @@ func _place() -> void:
 	_place_top()
 
 	stick.visible = touch
-	_action.visible = touch
+	action_button.visible = touch
 	_jump.visible = touch
 	var bottom := h - MARGIN
 	# The controls' own size setting, whatever the interface's: undo the latter.
 	var k: float = CONTROL_SIZES[control_size] * _screen_scale / scale.x
-	for c: Control in [stick, _action, _jump]:
+	for c: Control in [stick, action_button, _jump]:
 		c.scale = Vector2(k, k)
 	var stick_size: Vector2 = stick.size * k
 	stick.position = Vector2(MARGIN + 4, bottom - stick_size.y)
-	_action.size = _action.custom_minimum_size
-	_action.position = Vector2(w - MARGIN - _action.size.x * k, bottom - _action.size.y * k)
+	action_button.size = action_button.custom_minimum_size
+	action_button.position = Vector2(w - MARGIN - action_button.size.x * k, bottom - action_button.size.y * k)
 	_jump.size = _jump.custom_minimum_size
-	_jump.position = Vector2(_action.position.x - 6 - _jump.size.x * k, bottom - _jump.size.y * k)
+	_jump.position = Vector2(action_button.position.x - 6 - _jump.size.x * k, bottom - _jump.size.y * k)
 
 	# A phone held upright shows one hand, the hand in use, unless «Вторая рука» says
 	# otherwise; the slot it frees goes to the bag's first row.
@@ -139,12 +139,12 @@ func _place() -> void:
 	var hands := 1 if one_hand else 2
 	var fixed := hands * SLOT + 12 + (hands + 1) * GAP + 8
 	var room := w - 2 * MARGIN - fixed
-	var most := (6 - hands) if portrait else _slots.size()
-	_strip.set_counts(_slots.size(), SlotStrip.fitting(room, _slots.size(), most))
+	var most := (6 - hands) if portrait else hotbar_slots.size()
+	hotbar_strip.set_counts(hotbar_slots.size(), SlotStrip.fitting(room, hotbar_slots.size(), most))
 	_show_page()
 	# The build or the farming mode's bar in the hotbar's place: as wide as the room for it.
 	var bar: Control = _shown_bar()
-	var mode_bar: BuildBar = bar if bar != _bar else null
+	var mode_bar: BuildBar = bar if bar != hotbar else null
 	if mode_bar != null:
 		# Between the stick and the buttons when six columns fit there, else across the
 		# screen over them.
@@ -172,11 +172,11 @@ func _place() -> void:
 			if mode_bar != null and not portrait:
 				x = maxf(MARGIN, minf(x, _right_column() - 8 - bw))
 	# The clock under the hotbar's right end, overlapping its outline.
-	_clock_panel.reset_size()
-	var clock_room := _clock_panel.size.y - 2
+	clock_panel.reset_size()
+	var clock_room := clock_panel.size.y - 2
 	y -= clock_room
 	bar.position = Vector2(x, y)
-	_clock_panel.position.y = y + bh - 2
+	clock_panel.position.y = y + bh - 2
 	_align_clock()
 	# The tab sits on the hotbar's frame at its right end, overlapping its outline; the
 	# build mode's palette counts the blocks itself.
@@ -192,10 +192,10 @@ func _place() -> void:
 	chat.place(Vector2(MARGIN, chat_bottom), w - 2 * MARGIN)
 	_loading.reset_size()
 	_loading.position = ((size - _loading.size) * 0.5).floor()
-	_menu.reset_size()
-	_menu.position = ((size - _menu.size) * 0.5).floor()
-	if _settings != null:
-		_settings.fit(size)
+	menu_panel.reset_size()
+	menu_panel.position = ((size - menu_panel.size) * 0.5).floor()
+	if settings_window != null:
+		settings_window.fit(size)
 	bag.fit(size)
 	map_view.fit(size, touch)
 	refresh_counts()
@@ -216,7 +216,7 @@ func _place_keys() -> void:
 	if _keys.position.x < bar.position.x + bar.size.x + 8:
 		_keys.position.y = bar.position.y - 8 - _keys.size.y
 	# Off the camera cross under the minimap, on the left of a short window.
-	if _camera.visible and Rect2(_keys.position, _keys.size).intersects(Rect2(_camera.position, _camera.size).grow(4)):
+	if camera_box.visible and Rect2(_keys.position, _keys.size).intersects(Rect2(camera_box.position, camera_box.size).grow(4)):
 		_keys.position.x = MARGIN
 
 
@@ -236,8 +236,8 @@ func show_second_hand(on: bool) -> void:
 
 
 func _show_page() -> void:
-	for i in _slots.size():
-		_slots[i].visible = _strip.is_shown(i)
+	for i in hotbar_slots.size():
+		hotbar_slots[i].visible = hotbar_strip.is_shown(i)
 
 
 # --- Per-frame state -------------------------------------------------------------
@@ -264,19 +264,19 @@ func refresh_counts() -> void:
 	_counts_due = false
 	var slots: Array = game.character.slots()
 	var own = game.character.inventory
-	for i in _slots.size():
+	for i in hotbar_slots.size():
 		var s = slots[i]
-		_slots[i].texture = ItemIcons.of_stack(s)
-		_slots[i].number = "×%d" % s[1] if s != null and s[1] > 1 else ""
-		_slots[i].fill = own.freshness(i)
+		hotbar_slots[i].texture = ItemIcons.of_stack(s)
+		hotbar_slots[i].number = "×%d" % s[1] if s != null and s[1] > 1 else ""
+		hotbar_slots[i].fill = own.freshness(i)
 		var water: float = own.water_share(i)
-		_slots[i].fill_color = HotbarSlot.WATER if water >= 0.0 else Color(0, 0, 0, 0)
+		hotbar_slots[i].fill_color = HotbarSlot.WATER if water >= 0.0 else Color(0, 0, 0, 0)
 		if water >= 0.0:
-			_slots[i].fill = water
-		_slots[i].grade = Quality.grade(own.quality_at(i)) if s != null else -1
+			hotbar_slots[i].fill = water
+		hotbar_slots[i].grade = Quality.grade(own.quality_at(i)) if s != null else -1
 		# A weapon with nothing in the bag to shoot shows inactive.
-		_slots[i].inactive = s != null and FactChips.unarmed(own, s[0])
-		_slots[i].key = Keys.names("slot_%d" % (i + 1))
+		hotbar_slots[i].inactive = s != null and FactChips.unarmed(own, s[0])
+		hotbar_slots[i].key = Keys.names("slot_%d" % (i + 1))
 	# A change of the bag (each pickup) leaves the action's label for a moment.
 	_update_hands(false)
 	_fit_bag_meter()
@@ -308,19 +308,19 @@ func _fit_bag_meter() -> void:
 ## The left edge of the column of the minimap, its level buttons and the camera cross.
 func _right_column() -> float:
 	var x: float = minimap.position.x
-	if _level.visible:
-		x = minf(x, _level.position.x)
-	if _camera.visible:
-		x = minf(x, _camera.position.x)
+	if level_box.visible:
+		x = minf(x, level_box.position.x)
+	if camera_box.visible:
+		x = minf(x, camera_box.position.x)
 	return x
 
 
 func _place_top() -> void:
 	var w := size.x
-	_top.reset_size()
-	var column := _top.size.x
-	_level.reset_size()
-	var level := _level.size.x + 6 if _level.visible else 0.0
+	top_row.reset_size()
+	var column := top_row.size.x
+	level_box.reset_size()
+	var level := level_box.size.x + 6 if level_box.visible else 0.0
 	column = maxf(column, minimap.size.x + level)
 	var top := MARGIN
 	var left := MARGIN
@@ -333,34 +333,34 @@ func _place_top() -> void:
 		if perf.width > beside:
 			top = left
 	_left.position = Vector2(MARGIN, left)
-	_top.position = Vector2(w - MARGIN - _top.size.x, top)
-	minimap.position = Vector2(w - MARGIN - minimap.size.x, _top.position.y + _top.size.y + 6)
-	_level.position = Vector2(minimap.position.x - 6 - _level.size.x, minimap.position.y)
-	_camera.reset_size()
-	var cx := minf(minimap.position.x + floorf((minimap.size.x - _camera.size.x) * 0.5), w - MARGIN - _camera.size.x)
+	top_row.position = Vector2(w - MARGIN - top_row.size.x, top)
+	minimap.position = Vector2(w - MARGIN - minimap.size.x, top_row.position.y + top_row.size.y + 6)
+	level_box.position = Vector2(minimap.position.x - 6 - level_box.size.x, minimap.position.y)
+	camera_box.reset_size()
+	var cx := minf(minimap.position.x + floorf((minimap.size.x - camera_box.size.x) * 0.5), w - MARGIN - camera_box.size.x)
 	var below := minimap.position.y + minimap.size.y
-	if _level.visible and cx < _level.position.x + _level.size.x:
-		below = maxf(below, _level.position.y + _level.size.y)
-	_camera.position = Vector2(cx, below + 6)
-	var room := minf(_top.position.x, minimap.position.x - level) - 6 - MARGIN
-	if room != _toast_room:
-		_toast_room = room
-		for list: Control in [_toasts, _server_notes]:
+	if level_box.visible and cx < level_box.position.x + level_box.size.x:
+		below = maxf(below, level_box.position.y + level_box.size.y)
+	camera_box.position = Vector2(cx, below + 6)
+	var room := minf(top_row.position.x, minimap.position.x - level) - 6 - MARGIN
+	if room != toast_room:
+		toast_room = room
+		for list: Control in [toasts, _server_notes]:
 			for h: Control in list.get_children():
 				_fit_toast(h.get_child(0))
 
 
 ## Keeps the clock's right edge on the hotbar's as its text and icons change width.
 func _align_clock() -> void:
-	var wide := _clock_panel.get_combined_minimum_size().x
-	if not is_equal_approx(_clock_panel.size.x, wide):
-		_clock_panel.size.x = wide
+	var wide := clock_panel.get_combined_minimum_size().x
+	if not is_equal_approx(clock_panel.size.x, wide):
+		clock_panel.size.x = wide
 	var bar: Control = _shown_bar()
 	# A mode's bar: under its palette's right end, where the hotbar's would be.
-	var right: float = bar.size.x if bar == _bar else (bar as BuildBar).right_edge()
-	_clock_panel.position.x = bar.position.x + right - wide
-	_sleep_button.size = Vector2(SLEEP_SIZE.x, _clock_panel.size.y)
-	_sleep_button.position = _clock_panel.position + Vector2(_clock_panel.size.x - SLEEP_SIZE.x, 0)
+	var right: float = bar.size.x if bar == hotbar else (bar as BuildBar).right_edge()
+	clock_panel.position.x = bar.position.x + right - wide
+	_sleep_button.size = Vector2(SLEEP_SIZE.x, clock_panel.size.y)
+	_sleep_button.position = clock_panel.position + Vector2(clock_panel.size.x - SLEEP_SIZE.x, 0)
 
 
 ## The bar shown at the bottom: the hotbar, or the build or the farming mode's bar.
@@ -369,13 +369,13 @@ func _shown_bar() -> Control:
 		return build_bar
 	if farm_bar != null and farm_bar.visible:
 		return farm_bar
-	return _bar
+	return hotbar
 
 
 ## The build mode came or went: its bar in the hotbar's place, or the hotbar back.
 func show_build(on: bool) -> void:
 	build_bar.visible = on
-	_bar.visible = not on and not farm_bar.visible
+	hotbar.visible = not on and not farm_bar.visible
 	if on:
 		build_bar.refresh()
 	_place()
@@ -385,7 +385,7 @@ func show_build(on: bool) -> void:
 ## The farming mode came or went: its bar in the hotbar's place, or the hotbar back.
 func show_farm(on: bool) -> void:
 	farm_bar.visible = on
-	_bar.visible = not on and not build_bar.visible
+	hotbar.visible = not on and not build_bar.visible
 	if on:
 		farm_bar.refresh()
 	_place()
@@ -411,19 +411,19 @@ func _update_hands(name_now := true) -> void:
 		slot.fill = game.character.burn_left(id, k) if id != "" and n > 0 and Items.burns(id) > 0.0 else -1.0
 	var slots: Array = game.character.slots()
 	var own = game.character.inventory
-	for i in _slots.size():
+	for i in hotbar_slots.size():
 		var item: String = slots[i][0] if slots[i] != null else ""
-		_slots[i].selected = item != "" and c.held() == item
-		_slots[i].tag = "" if item == "" else ("[l]" if c.hands[0] == item else ("[r]" if c.hands[1] == item else
+		hotbar_slots[i].selected = item != "" and c.held() == item
+		hotbar_slots[i].tag = "" if item == "" else ("[l]" if c.hands[0] == item else ("[r]" if c.hands[1] == item else
 			("[w]" if own.worn_on(i) != "" else "")))
 	_name_action(name_now)
 	# Pressed down while the fishing line is in the water, or while the build mode builds.
-	_action.latch(_action_latched())
+	action_button.latch(_action_latched())
 	_tint_action()
 	# The picture of what the hand in use holds, bare hands for nothing.
 	var held: String = c.held()
 	var pic: Texture2D = ItemIcons.of_item(held) if held != "" else null
-	_action.icon = pic if pic != null else ItemIcons.picture("hand_left" if c.active == 0 else "hand")
+	action_button.icon = pic if pic != null else ItemIcons.picture("hand_left" if c.active == 0 else "hand")
 
 
 ## The action button's colour by the mode: gold as usual, another in the build mode and
@@ -434,9 +434,9 @@ func _tint_action() -> void:
 		return
 	_action_mode = mode
 	var look: Array = UiStyle.ACTION_LOOKS[mode]
-	Kit.octagon_look(_action, look[0], look[1], UiStyle.DARK_INK)
+	Kit.octagon_look(action_button, look[0], look[1], UiStyle.DARK_INK)
 	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
-		var box: StyleBox = _action.get_theme_stylebox(state)
+		var box: StyleBox = action_button.get_theme_stylebox(state)
 		box.content_margin_left = 4
 		box.content_margin_right = 4
 
@@ -468,8 +468,8 @@ func _name_action(now: bool) -> void:
 	_named_held = held
 	_named_at = at
 	var text: String = game.controls.action_name()
-	if _action.text != text:
-		_action.text = text
+	if action_button.text != text:
+		action_button.text = text
 
 
 ## A tap on hand `hand` of the hotbar.
@@ -521,9 +521,9 @@ func show_social(solo: bool) -> void:
 ## Shows or hides the statistics button of the top row («Интерфейс» → «Кнопка
 ## статистики»); the panel itself stays as it is (F3 and «Тестирование» open it too).
 func show_stats_button(on: bool) -> void:
-	if _stats_button.visible == on:
+	if stats_button.visible == on:
 		return
-	_stats_button.visible = on
+	stats_button.visible = on
 	_place()
 
 

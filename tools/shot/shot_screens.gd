@@ -130,7 +130,7 @@ func _open_screens(shot: Dictionary) -> void:
 						{"settings": "game", "test": "world", "analytics": "system", "details": "place"}[shot.page]))
 			# What the buttons of «Сохранения» say while they work: [button, key, values, lit].
 			for t: Array in shot.get("saves_told", []):
-				main.hud.settings_menu()._saves_told(t[0], Lang.line(t[1], t[2]), t[3])
+				main.hud.settings_menu().saves_told(t[0], Lang.line(t[1], t[2]), t[3])
 			# The consent asked as a tap on its row asks it (ConsentWindow over the settings).
 			if shot.has("ask"):
 				main.hud.settings_menu()._ask_consent(shot.ask, true)
@@ -139,10 +139,10 @@ func _open_screens(shot: Dictionary) -> void:
 				if shot.get("menu_end", false):
 					# The bottom of the section (again once the rows below are laid out).
 					await process_frame
-					main.hud.settings_menu()._scroll.scroll_vertical = 100000
+					main.hud.settings_menu().scroll.scroll_vertical = 100000
 					for i in 3:
 						await process_frame
-					main.hud.settings_menu()._scroll.scroll_vertical = 100000
+					main.hud.settings_menu().scroll.scroll_vertical = 100000
 			# «Клавиши» (KeysPage), from the game's own keys: `key_page` lists [action, place, key]
 			# tapped in turn, a key 0 left waiting for (lit), any other pressed there.
 			if shot.has("key_page"):

@@ -90,8 +90,8 @@ func _missing_bundle(store) -> void:
 	await _frames(3)
 	_check(main.save.missing == ["gone/away"] and not main.save.has_save, "a world whose bundle is gone is not opened")
 	var mm = main.menu
-	mm._fill_page("single")
-	_check(mm._buttons.play.disabled and mm._note != null and "gone/away" in mm._note.text,
+	mm.fill_page("single")
+	_check(mm.buttons.play.disabled and mm.note != null and "gone/away" in mm.note.text,
 		"«Продолжить» cannot be pressed and the note names the bundle")
 	mm.play()
 	main.begin_world()
@@ -134,22 +134,22 @@ func _held_props(main: Node) -> void:
 	main.build.enter("tools:chest")
 	var held_up := func(how: String) -> void:
 		main.props.hold_at(e, e.cell + Vector3i(1, 0, 0))
-		main.build._dragged = e
-		main.controls._stroke = {"button": MOUSE_BUTTON_LEFT, "dig": false, "pos": Vector2(1, 1), "held": true,
+		main.build.dragged = e
+		main.controls.stroke = {"button": MOUSE_BUTTON_LEFT, "dig": false, "pos": Vector2(1, 1), "held": true,
 			"pending": false, "prop": e, "from": Vector2(1, 1), "ms": 0, "moved": true, "to": null, "corner": null,
 			"turn": int(e.get("turn", 0)), "shown": null, "grab": Vector3i.ZERO}
 		_check(not main.props.standing(e), "a thing dragged is held up (%s)" % how)
 	# Its stroke dropped with no release.
 	held_up.call("stroke gone")
-	main.controls._stroke = {}
+	main.controls.stroke = {}
 	await _wait_ms(500)
 	_check(main.props.standing(e), "a thing held up whose stroke is gone drops back")
 	# Another press while it is dragged.
 	held_up.call("second press")
 	main.controls.tap(main.controls.active, Vector2(2, 2))
 	await _wait_ms(500)
-	_check(main.props.standing(e) and main.build._dragged.is_empty(), "a second press lets the thing dragged drop back")
-	main.controls._stroke = {}
+	_check(main.props.standing(e) and main.build.dragged.is_empty(), "a second press lets the thing dragged drop back")
+	main.controls.stroke = {}
 	# The finger lifted, the mouse's emulation still pressed (the middle button here: the
 	# world does nothing with it).
 	var was_touch: bool = main.controls.touch
@@ -161,9 +161,9 @@ func _held_props(main: Node) -> void:
 	Input.parse_input_event(press)
 	await _frames(2)
 	held_up.call("finger up")
-	main.controls._stroke.button = MOUSE_BUTTON_MIDDLE
+	main.controls.stroke.button = MOUSE_BUTTON_MIDDLE
 	await _wait_ms(500)
-	_check(main.props.standing(e) and main.controls._stroke.is_empty(), "a thing dragged drops back once no finger is down")
+	_check(main.props.standing(e) and main.controls.stroke.is_empty(), "a thing dragged drops back once no finger is down")
 	press = press.duplicate()
 	press.pressed = false
 	Input.parse_input_event(press)
@@ -194,13 +194,13 @@ func _press_on_field(main: Node) -> void:
 	main.controls.input(press)
 	field.grab_focus()
 	main.controls.unhandled_input(press)
-	_check(main.controls.active == 0 and main.controls._stroke.is_empty(),
+	_check(main.controls.active == 0 and main.controls.stroke.is_empty(),
 		"a press that gave a text field the keys does not reach the world")
 	field.release_focus()
 	main.controls.input(press)
 	main.controls.unhandled_input(press)
 	_check(main.controls.active == 1, "the same press with no field taking the keys reaches the world")
-	main.controls._stroke = {}
+	main.controls.stroke = {}
 	main.controls.set_active(0)
 	main.controls.set_touch(was_touch)
 	field.queue_free()
@@ -271,7 +271,7 @@ func _door_nowhere(main: Node) -> void:
 		var held := {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": off, "held": true, "pending": false,
 			"put": "tools:door", "from": off, "ms": Time.get_ticks_msec() - 1000, "up": false, "aim": aim,
 			"turn": 0, "kept": false, "spot": null, "shown": null}
-		main.controls._stroke = held
+		main.controls.stroke = held
 		await _wait_ms(200)
 		_check(held.shown != null and held.spot == null and not main.props.holding_new(),
 			"a door held where it cannot go is not shown (%s)" % ("by blueprint" if way == 0 else "at once"))
@@ -282,11 +282,11 @@ func _door_nowhere(main: Node) -> void:
 		tap.held = true
 		main.build.release(tap)
 		await _wait_ms(300)
-		_check(main.controls._stroke.is_empty() and main.plans.things.size() == ghosts and main.placed.things.size() == things
+		_check(main.controls.stroke.is_empty() and main.plans.things.size() == ghosts and main.placed.things.size() == things
 			and inv.count("tools:door") == doors and main.host.player._nagged.get("put", -100.0) == nagged,
 			"let go or tapped there, nothing is set and nothing said (%s)" % ("by blueprint" if way == 0 else "at once"))
 	main.settings.values.build_things = by_plan
-	main.controls._stroke = {}
+	main.controls.stroke = {}
 	press = press.duplicate()
 	press.pressed = false
 	Input.parse_input_event(press)
@@ -312,7 +312,7 @@ func _cut_cells(main: Node) -> void:
 ## a tap on a thing set down takes it back into the bag after the double tap's time, a hold hangs it in the air,
 ## the turn button turns it there, and letting go sets it down turned.
 func _hold_to_put(main: Node) -> void:
-	main.controls._stroke = {}
+	main.controls.stroke = {}
 	var inv = main.host.player.inventory
 	inv.add("tools:chest", 2)
 	main.build.choose("tools:chest")
@@ -345,14 +345,14 @@ func _hold_to_put(main: Node) -> void:
 		var s := {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": off, "held": true, "pending": false,
 			"put": "tools:chest", "from": off, "ms": Time.get_ticks_msec() - held_ms, "up": false, "aim": aiming[0],
 			"turn": 0, "kept": false, "spot": null, "shown": null}
-		main.controls._stroke = s
+		main.controls.stroke = s
 		return s
 	# By blueprint (the setting's default, the user's picks of 2026-11-26, 2А): a tap sets a
 	# ghost of it into the blueprint and the bag keeps it; a tap on the ghost takes it off.
 	var ghosts: int = main.plans.things.size()
 	var s: Dictionary = put.call(0)
 	main.build.release(s)
-	main.controls._stroke = {}
+	main.controls.stroke = {}
 	await _wait_ms(300)
 	_check(count.call() == before and main.plans.things.size() == ghosts + 1 and not main.props.holding_new(),
 		"by blueprint, a tap sets a ghost of the thing and the bag keeps it")
@@ -370,16 +370,16 @@ func _hold_to_put(main: Node) -> void:
 	# A tap: let go at once, set down where tapped.
 	s = put.call(0)
 	main.build.release(s)
-	main.controls._stroke = {}
+	main.controls.stroke = {}
 	await _wait_ms(300)
 	_check(count.call() == before - 1 and not main.props.holding_new(), "a tap on the ground sets a thing down at once")
 	var e: Dictionary = main.placed.things[main.placed.things.size() - 1]
 	# A tap on it takes it back at once.
-	main.controls._stroke = {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": off, "held": true, "pending": false,
+	main.controls.stroke = {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": off, "held": true, "pending": false,
 		"prop": e, "from": off, "ms": Time.get_ticks_msec(), "moved": false, "to": null, "corner": null,
 		"turn": int(e.get("turn", 0)), "shown": null, "grab": Vector3i.ZERO}
-	main.build.release(main.controls._stroke)
-	main.controls._stroke = {}
+	main.build.release(main.controls.stroke)
+	main.controls.stroke = {}
 	await _wait_ms(main.build.DOUBLE_TAP_MS + 200)
 	_check(count.call() == before and not main.placed.things.has(e), "a tap on a thing set down takes it back into the bag")
 	# A hold: it hangs in the air while held, and is set down as it is let go.
@@ -389,20 +389,20 @@ func _hold_to_put(main: Node) -> void:
 	_check(s.spot != null, "the place it hangs over is free")
 	s.held = false
 	await _wait_ms(300)
-	_check(main.controls._stroke.is_empty() and not main.props.holding_new() and count.call() == before - 1,
+	_check(main.controls.stroke.is_empty() and not main.props.holding_new() and count.call() == before - 1,
 		"let go, the thing hanging is set down")
 	e = main.placed.things[main.placed.things.size() - 1]
 	# Held on a thing set down: it hangs, and let go it stands again.
-	main.controls._stroke = {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": main.view.screen_of(Placed.center(e)),
+	main.controls.stroke = {"button": MOUSE_BUTTON_MIDDLE, "dig": false, "pos": main.view.screen_of(Placed.center(e)),
 		"held": true, "pending": false, "prop": e, "from": Vector2(-1, -1), "ms": Time.get_ticks_msec() - 1000,
 		"moved": false, "to": null, "corner": null, "turn": int(e.get("turn", 0)), "shown": null, "grab": Vector3i.ZERO}
-	var held: Dictionary = main.controls._stroke
+	var held: Dictionary = main.controls.stroke
 	await _wait_ms(200)
 	_check(held.moved and not main.props.standing(e), "a thing set down and held hangs in the air")
 	held.held = false
 	await _wait_ms(400)
 	e = main.placed.things[main.placed.things.size() - 1]
-	_check(main.controls._stroke.is_empty() and main.props.standing(e), "let go, a thing held up stands again")
+	_check(main.controls.stroke.is_empty() and main.props.standing(e), "let go, a thing held up stands again")
 	# A double tap turns it, and the next of its kind is set down turned so.
 	var turned: int = (int(e.get("turn", 0)) + 1) % 4
 	main.build.turn_thing(e)
@@ -423,7 +423,7 @@ func _hold_to_put(main: Node) -> void:
 	s.turn = main.build.kept_turns.get("tools:chest", 0)
 	s.kept = true
 	main.build.release(s)
-	main.controls._stroke = {}
+	main.controls.stroke = {}
 	await _wait_ms(300)
 	var last: Dictionary = main.placed.things[main.placed.things.size() - 1]
 	_check(main.placed.things.size() == things_before + 1 and int(last.get("turn", 0)) == turned,
@@ -450,7 +450,7 @@ func _hold_to_put(main: Node) -> void:
 	var twisted: bool = carried.turn == 2
 	main.build.second_finger(finger.call(null, off + side.rotated(-0.1)), carried)
 	main.build.second_finger(finger.call(false, off + side.rotated(-0.1)), carried)
-	_check(tapped and twisted and carried.turn == 1 and main.build._second.is_empty(),
+	_check(tapped and twisted and carried.turn == 1 and main.build.second_tap.is_empty(),
 		"a second finger's tap turns a thing carried a quarter, a twist turns it each way (%s)" % carried.turn)
 	# A thing one cell big tapped with its kind in the hand: the next goes beside it; with none
 	# left in the bag it is taken, and its slot chosen.
@@ -468,14 +468,14 @@ func _hold_to_put(main: Node) -> void:
 	for t: Dictionary in main.placed.things:
 		if t.item == "tools:stairs":
 			step = t
-	_check(not step.is_empty() and not main.build._beside_kind(step), "with none of its kind left a tap takes a step")
+	_check(not step.is_empty() and not main.build.beside_kind(step), "with none of its kind left a tap takes a step")
 	inv.add("tools:stairs", 1)
 	await _wait_ms(200)
-	_check(not step.is_empty() and main.build._beside_kind(step), "with one of its kind in the hand a tap sets the next beside it")
+	_check(not step.is_empty() and main.build.beside_kind(step), "with one of its kind in the hand a tap sets the next beside it")
 	main.build.choose("tools:chest")
 	await _frames(2)
 	if not step.is_empty():
-		main.build._take(step.cell)
+		main.build.take(step.cell)
 	await _wait_ms(300)
 	_check(main.controls.held() == "tools:stairs", "a thing taken back has its slot chosen")
 	# The eyedropper: a tap on a thing set down takes its kind into the hand, its turn kept,
@@ -538,7 +538,7 @@ func _sign_window(main: Node) -> void:
 	main.hud.open_sign({"cell": Vector3i(0, 0, 0), "item": "tools:sign"})
 	await _frames(3)
 	var w: Control = main.hud.sign_window
-	var field: LineEdit = w._fields[0]
+	var field: LineEdit = w.line_edits[0]
 	var buttons: Array = w.find_children("*", "Button", true, false)
 	var shut: Button = buttons[buttons.size() - 1]
 	var at := field.get_global_rect().get_center()
@@ -566,7 +566,7 @@ func _sign_window(main: Node) -> void:
 	main.hud.open_sign({"cell": Vector3i(0, 0, 0), "item": "tools:sign"})
 	await _frames(3)
 	w = main.hud.sign_window
-	field = w._fields[0]
+	field = w.line_edits[0]
 	at = field.get_global_rect().get_center()
 	_touch(at, true)
 	_touch(at, false)
@@ -579,7 +579,7 @@ func _sign_window(main: Node) -> void:
 	await _frames(2)
 	main.hud.chat.open()
 	await _frames(2)
-	_check(main.hud.chat._field.is_editing(), "the chat opens with its field edited (the phone's keyboard up)")
+	_check(main.hud.chat.field.is_editing(), "the chat opens with its field edited (the phone's keyboard up)")
 	main.hud.chat.close()
 	main.controls.set_touch(false)
 
@@ -592,8 +592,8 @@ func _sign_window(main: Node) -> void:
 func _sleep_under_buttons(main: Node) -> void:
 	var hud: Control = main.hud
 	var at: int = hud.sleep.get_index()
-	for name in ["_top", "_level", "minimap", "_camera", "_bar", "_bag_meter", "_clock_panel", "_sleep_button",
-			"vitals", "stick", "_action", "_jump", "map_view", "bag", "chat", "_menu"]:
+	for name in ["top_row", "level_box", "minimap", "camera_box", "hotbar", "_bag_meter", "clock_panel", "_sleep_button",
+			"vitals", "stick", "action_button", "_jump", "map_view", "bag", "chat", "menu_panel"]:
 		var c = hud.get(name)
 		while c != null and c.get_parent() != hud:
 			c = c.get_parent()
@@ -678,10 +678,10 @@ func _every_window(main: Node) -> void:
 		book.show_tab(t)
 		var empty: Array = []
 		var cards := 0
-		for id in book._ids_of(t):
+		for id in book.ids_of(t):
 			book.open_card(book.CARD_OF[t], str(id))
 			cards += 1
-			if book._card.get_child_count() == 0 or book.card.is_empty():
+			if book.card_box.get_child_count() == 0 or book.card.is_empty():
 				empty.append(str(id))
 			if cards % 25 == 0:
 				var raw := Lang.keys_shown(book)
@@ -691,27 +691,27 @@ func _every_window(main: Node) -> void:
 		var raw_last := Lang.keys_shown(book)
 		_check(raw_last.is_empty(), "the knowledge book's last %s card: no key left untranslated: %s" % [t, raw_last])
 	var known: Array = main.workshop.knowledge.recipes()
-	_check(not known.is_empty() and book._rows.get_child_count() > 0, "the knowledge book lists what is known")
+	_check(not known.is_empty() and book.rows_box.get_child_count() > 0, "the knowledge book lists what is known")
 	if not known.is_empty():
 		book.open_card("recipe", known[0].id)
 		await _sweep("a recipe's card in the knowledge book")
 	if beast != "":
 		book.show_tab("creatures")
-		_check(book._row_of.has(beast), "an animal killed is in the knowledge book")
+		_check(book.row_of.has(beast), "an animal killed is in the knowledge book")
 		book.open_card("creature", beast)
 		await _sweep("an animal's card in the knowledge book")
-		_check(not book._marks.any_new(book._keys("creatures", beast)), "an animal's card opened is no longer new")
+		_check(not book.marks.any_new(book.keys_of("creatures", beast)), "an animal's card opened is no longer new")
 	if plant != "":
 		book.show_tab("plants")
 		book.open_card("plant", plant)
 		await _sweep("a plant's card in the knowledge book")
 	# «Назад» goes back to the screen before: the card before, the tab before.
 	book.show_tab("items")
-	var items: Array = book._ids_of("items")
+	var items: Array = book.ids_of("items")
 	if items.size() >= 2:
-		book._go_card("item", str(items[0]))
-		book._go_card("item", str(items[1]))
-		book._go_tab("stations")
+		book.go_card("item", str(items[0]))
+		book.go_card("item", str(items[1]))
+		book.go_tab("stations")
 		book.back()
 		_check(book.tab == "items" and book.card == ["item", str(items[1])],
 			"«Назад» in the knowledge book goes back to the tab and card before (%s %s)" % [book.tab, book.card])
@@ -720,12 +720,12 @@ func _every_window(main: Node) -> void:
 	book.back()
 	book.close()
 	await _frames(2)
-	_check(hud._menu.visible, "the pause menu is back after the knowledge book")
+	_check(hud.menu_panel.visible, "the pause menu is back after the knowledge book")
 	main.settings.testing_unlocked = true
 	var menu: Control = hud.settings_menu()
 	for page: String in ["settings", "test"]:
 		hud.open_settings(page)
-		for sec: Array in menu._tabs_of(page):
+		for sec: Array in menu.tabs_of(page):
 			menu.show_section(sec[0])
 			await _sweep("%s, %s" % [page, sec[0]])
 	# The journal's windows («Аналитика», «Подробные данные») are internal text quoting the logs,
@@ -734,46 +734,46 @@ func _every_window(main: Node) -> void:
 		menu.open(page)
 		await _sweep(page)
 	menu.close()
-	if hud._menu.visible:
+	if hud.menu_panel.visible:
 		hud.toggle_menu()
 	main._build_menu()
 	var mm = main.menu
 	for page: String in ["top", "single", "multi"]:
-		mm._fill_page(page)
+		mm.fill_page(page)
 		await _sweep("the main menu's page " + page)
 	mm.open_host()
 	await _frames(2)
-	for i in mm._setup._pages.size():
-		mm._setup.show_tab(i)
+	for i in mm.setup_screen._pages.size():
+		mm.setup_screen.show_tab(i)
 		await _sweep("the server's tab %d" % i)
 	# «Новый мир…» over the server's window, then back with the world set up there first.
-	var host = mm._setup
-	host._open_new_world()
+	var host = mm.setup_screen
+	host.open_new_world()
 	await _frames(2)
-	_check(not host.visible and host._new_world != null, "«Новый мир…» opens over the server's window")
+	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
 	await _sweep("a new world for the server")
 	var seed_before = main.settings.values.world_seed
 	main.settings.values.world_seed = 4242
-	host._new_world_made(false)
+	host.new_world_made(false)
 	await _frames(2)
 	var chosen: Dictionary = host.settings()
-	_check(host.visible and host._new_world == null, "the server's window is back")
-	_check(host._worlds[0].get("new", false) and host._world == 0 and chosen.seed_value == 4242 and chosen.world == "",
+	_check(host.visible and host.new_world_entry == null, "the server's window is back")
+	_check(host.worlds[0].get("new", false) and host.world == 0 and chosen.seed_value == 4242 and chosen.world == "",
 		"the world set up is first in the list, chosen")
 	_check(chosen.get("mods") == main.settings.world_mods(), "the new world is made with the mods chosen for it")
-	_check(host._worlds.filter(func(w: Dictionary) -> bool: return w.get("new", false)).size() == 1, "one new world in the list")
-	host.choose_world(host._worlds.size() - 1)
+	_check(host.worlds.filter(func(w: Dictionary) -> bool: return w.get("new", false)).size() == 1, "one new world in the list")
+	host.choose_world(host.worlds.size() - 1)
 	_check(not host.settings().has("mods"), "a saved world keeps its own mods")
 	main.settings.values.world_seed = seed_before
 	mm.open_join("")
 	await _sweep("joining a server")
-	mm._new_world()
+	mm.show_world_setup()
 	await _sweep("a new world")
-	mm._close_setup()
-	mm._open_worlds()
+	mm.close_setup()
+	mm.open_worlds()
 	await _sweep("the worlds saved")
-	mm._close_setup()
-	mm._open_settings()
+	mm.close_setup()
+	mm.open_settings()
 	await _sweep("the menu's settings")
 	main.menu.get_parent().queue_free()
 	main.menu = null
@@ -782,7 +782,7 @@ func _every_window(main: Node) -> void:
 
 
 ## A storage tapped in the world with a finger opens as the finger lifts, not as it lands (the
-## user's report of 2026-11-27, Controls._prop_press): opened at the press, the bag had the
+## user's report of 2026-11-27, Controls.prop_press): opened at the press, the bag had the
 ## rest of the touch, its list kept the finger and did not glide down to the storage (on every
 ## open but the first, slow one), and the slot under the finger was chosen on the lift.
 func _chest_by_touch(main: Node) -> void:
@@ -808,28 +808,28 @@ func _chest_by_touch(main: Node) -> void:
 	var at: Vector2 = view.container.global_position + view.image_of(main.placed.center(e)) * view.view_scale
 	_check(is_same(main.gathering.target_at(at).get("prop"), e), "a finger on the chest's place points at the chest")
 	for time in 2:
-		bag._scroll.scroll_vertical = 0
+		bag.scroll.scroll_vertical = 0
 		await _wait_ms(600)
 		_touch(at, true)
 		await _frames(3)
 		_check(not bag.visible, "a chest does not open as the finger lands on it (%d)" % time)
 		_touch(at, false)
 		await _frames(2)
-		_check(bag.visible and is_same(bag._chest_entry, e), "the chest opens as the finger lifts (%d)" % time)
+		_check(bag.visible and is_same(bag.chest_entry, e), "the chest opens as the finger lifts (%d)" % time)
 		# The glide takes about half a second (slow frames stretch it: wait by the clock).
 		var want := 0
 		var until := Time.get_ticks_msec() + 6000
 		while Time.get_ticks_msec() < until:
 			await process_frame
 			want = _strip_scroll(bag, e)
-			if want > 0 and absi(bag._scroll.scroll_vertical - want) <= 1:
+			if want > 0 and absi(bag.scroll.scroll_vertical - want) <= 1:
 				break
-		_check(bag._from == null, "the finger that opened the chest chooses no slot under it (%d)" % time)
-		var bar: ScrollBar = bag._scroll.get_v_scroll_bar()
-		_check(want > 0 and absi(bag._scroll.scroll_vertical - want) <= 1,
+		_check(bag.taken_from == null, "the finger that opened the chest chooses no slot under it (%d)" % time)
+		var bar: ScrollBar = bag.scroll.get_v_scroll_bar()
+		_check(want > 0 and absi(bag.scroll.scroll_vertical - want) <= 1,
 			"the list glides down to the chest opened (%d: at %d, its strip %d; range %d of %d, list %d, %d chests, moving %s)"
-			% [time, bag._scroll.scroll_vertical, want, bar.page, bar.max_value, bag._list.get_combined_minimum_size().y,
-			bag._chests.size(), bag._drag.moving()])
+			% [time, bag.scroll.scroll_vertical, want, bar.page, bar.max_value, bag.list.get_combined_minimum_size().y,
+			bag.chests.size(), bag.drag.moving()])
 		main.hud.toggle_bag()
 		await _frames(2)
 	# A press on the chest lifted away from it opens nothing.
@@ -858,8 +858,8 @@ func _book_by_hold(main: Node) -> void:
 	hud.bag.show_tab("bag")
 	await _frames(3)
 	var i: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null)
-	var slot: Control = hud.bag._slots[i]
-	hud.bag._let_go()
+	var slot: Control = hud.bag.slots[i]
+	hud.bag.let_go()
 	# The touch handed to the slot itself (the GUI of a headless run routes no parsed touch).
 	var t := InputEventScreenTouch.new()
 	t.position = slot.size * 0.5
@@ -873,7 +873,7 @@ func _book_by_hold(main: Node) -> void:
 	t.pressed = false
 	slot._gui_input(t)
 	await _frames(2)
-	_check(hud.bag._from == null, "the held finger chooses no slot")
+	_check(hud.bag.taken_from == null, "the held finger chooses no slot")
 	for b: Node in books:
 		b.close()
 	hud.toggle_bag()
@@ -883,15 +883,15 @@ func _book_by_hold(main: Node) -> void:
 ## The scroll of the bag's list that shows the strip of chest `e` at the top, as far as the
 ## list scrolls; 0 while the strip is not there.
 func _strip_scroll(bag, e: Dictionary) -> int:
-	var i: int = bag._chests.find(e)
-	if i < 0 or i >= bag._chest_grids.size():
+	var i: int = bag.chests.find(e)
+	if i < 0 or i >= bag.chest_grids.size():
 		return 0
-	var bar: ScrollBar = bag._scroll.get_v_scroll_bar()
-	return roundi(clampf(bag._chest_grids[i].line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0)))
+	var bar: ScrollBar = bag.scroll.get_v_scroll_bar()
+	return roundi(clampf(bag.chest_grids[i].line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0)))
 
 
 ## A beast's body lying before the player is taken by a press of the action button, not
-## by the button held on from what it did (the user's pick of 2026-11-21: Controls._front_body).
+## by the button held on from what it did (the user's pick of 2026-11-21: Controls.front_body).
 func _body_by_button(main: Node) -> void:
 	main.build.leave()
 	main.controls.hands[0] = ""
@@ -905,9 +905,9 @@ func _body_by_button(main: Node) -> void:
 	await _frames(3)
 	var inv = main.host.player.inventory
 	var had: int = inv.count("animals:carcass")
-	_check(main.controls._front_body() == "lies" and main.controls.action_name() == "[pick_up]",
+	_check(main.controls.front_body() == "lies" and main.controls.action_name() == "[pick_up]",
 		"a boar's body before the player is for the action button to pick up (%s)" % main.actions.front_kind(main.character))
-	main.controls._held_on = true
+	main.controls.held_on = true
 	main.controls.action_held = true
 	await _wait_ms(400)
 	_check(inv.count("animals:carcass") == had, "the button held on from what it did does not take it")
@@ -1005,7 +1005,7 @@ func _cancel_twice() -> void:
 		return
 	await _frames(10)
 	_check(current_scene == fresh, "a second cancel does not start it again")
-	_check(fresh.world == null and not fresh.world_started and fresh.menu.is_open and fresh.menu._page == "single",
+	_check(fresh.world == null and not fresh.world_started and fresh.menu.is_open and fresh.menu.page_now == "single",
 		"it is back on the menu page the world was asked from, with no world")
 	current_scene = null
 	fresh.queue_free()
@@ -1031,24 +1031,24 @@ func _run_start() -> void:
 func _run_away() -> void:
 	var hud = main.hud
 	var away = main.away
-	_check(not main.get_tree().paused and not hud._menu.visible, "the game runs before it goes to the background")
+	_check(not main.get_tree().paused and not hud.menu_panel.visible, "the game runs before it goes to the background")
 	away.set_away(true)
 	_check(AudioServer.is_bus_mute(0), "in the background the game is muted")
-	_check(main.get_tree().paused and hud._menu.visible, "in the background a game here stops under its pause menu")
+	_check(main.get_tree().paused and hud.menu_panel.visible, "in the background a game here stops under its pause menu")
 	# Seconds away: the first frame back under the pause menu does not build the world
 	# over them (an Android app stayed black a second, 2026-12-07).
 	main.chunks._jobs_end = Time.get_ticks_usec() - 3000000
 	away.set_away(false)
 	_check(not AudioServer.is_bus_mute(0), "back from the background the sound comes back")
-	_check(main.get_tree().paused and hud._menu.visible, "and the pause menu waits for the player")
+	_check(main.get_tree().paused and hud.menu_panel.visible, "and the pause menu waits for the player")
 	await main.get_tree().process_frame
 	_check(main.chunks.load_budget < main.chunks.LOAD_MAX_US / 2,
 		"the first frame back does not build the world over the time away")
 	away.set_away(true)
-	_check(hud._menu.visible, "going away again over the open menu leaves it open")
+	_check(hud.menu_panel.visible, "going away again over the open menu leaves it open")
 	away.set_away(false)
 	hud.toggle_menu()
-	_check(not main.get_tree().paused and not hud._menu.visible, "the menu closed, the game goes on")
+	_check(not main.get_tree().paused and not hud.menu_panel.visible, "the menu closed, the game goes on")
 
 
 func _run_craft() -> void:
@@ -1067,7 +1067,7 @@ func _run_marker() -> void:
 	main.markers.add(Vector2i(120, -40), 4)
 	mm = main.hud.minimap
 	far = Vector2i(40, -40)
-	mm._region(far).image.set_pixel(3, 5, Color.RED)
+	mm.region(far).image.set_pixel(3, 5, Color.RED)
 	mm.unsaved[far] = true
 	explored = mm.regions.keys()
 	main.save.begin()
@@ -1208,7 +1208,7 @@ func _run_map_repaint() -> void:
 	unseen = seen + Vector2i(0, 3)
 	seen_px = Vector2i((seen.x & (mm.REGION - 1)) * mm.CHUNK_PX, (seen.y & (mm.REGION - 1)) * mm.CHUNK_PX)
 	seen_region = Vector2i(seen.x >> mm.REGION_SHIFT, seen.y >> mm.REGION_SHIFT)
-	mm._region(seen_region).image.set_pixel(seen_px.x, seen_px.y, Color.RED)
+	mm.region(seen_region).image.set_pixel(seen_px.x, seen_px.y, Color.RED)
 
 
 func _run_whole() -> void:
@@ -1276,14 +1276,14 @@ func _run_falls() -> void:
 	main.away.set_away(true)
 	main.away.set_away(false)
 	main.hud.toggle_menu()
-	_check(not main.get_tree().paused and not main.hud._menu.visible and main.death_screen.visible,
+	_check(not main.get_tree().paused and not main.hud.menu_panel.visible and main.death_screen.visible,
 		"no pause menu over the death screen, the app sent to the background and back")
 	main.settings.revive_at_death = true
-	main.death_screen._fill()
-	_check(main.death_screen._respawn.get_child_count() == ch.respawn_points().size() + 1,
+	main.death_screen.fill()
+	_check(main.death_screen.respawn.get_child_count() == ch.respawn_points().size() + 1,
 		"the playtest switch adds coming back where they fell")
 	main.settings.revive_at_death = false
-	main.death_screen._revive(ch.respawn_points()[0][1])
+	main.death_screen.revive(ch.respawn_points()[0][1])
 	await process_frame
 
 
@@ -1317,7 +1317,7 @@ func _run_teleport() -> void:
 
 func _run_places() -> void:
 	# The typed-coordinates row comes first (it has no «place»); the first place is the respawn point.
-	place = main.hud.settings_menu()._section_rows("marks").filter(
+	place = main.hud.settings_menu().section_rows("marks").filter(
 		func(r: Variant) -> bool: return r is Dictionary and r.has("place"))[0]
 	main.player.position += Vector3(40.0, 0.0, 40.0)
 	main.host.place(main.player.position)

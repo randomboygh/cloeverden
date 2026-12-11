@@ -643,7 +643,7 @@ func _test_changes() -> void:
 		many.append({"pr": 500 - i / 3, "date": "2026-11-04", "kind": "new", "text": "change %d" % i})
 	page.page = "changes"
 	page._add_changes(many)
-	var made := func() -> int: return page._list.get_children().filter(func(c: Node) -> bool: return c is HBoxContainer).size()
+	var made := func() -> int: return page.list.get_children().filter(func(c: Node) -> bool: return c is HBoxContainer).size()
 	_check(made.call() == menu.CHANGES_STEP and page._changes_left.size() == menu.CHANGES_STEP + 5,
 		"the changes page makes the first step of changes")
 	page._more_changes()

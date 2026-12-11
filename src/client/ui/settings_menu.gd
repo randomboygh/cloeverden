@@ -16,7 +16,7 @@ extends PanelContainer
 ## its legend of kinds above the buttons; the main menu opens it too), no taller than the
 ## settings and scrolling, made CHANGES_STEP changes at a time as it is scrolled down.
 ## With the player's consent («Другое» → «Конфиденциальность», ConsentWindow, the policy
-## on the "privacy" page) «Другое» has the section «Отладка» (_diag_rows) with the journal's
+## on the "privacy" page) «Другое» has the section «Отладка» (diag_rows) with the journal's
 ## windows: «Аналитика» ("analytics" page) and «Подробные данные» ("details"), their tabs
 ## (pictures, the one shown named) and texts from DiagReport (docs/systems/logs.md), a tab
 ## or the whole copied, the whole shared; and «Бенчмарк» (_bench_rows), its report a tab of
@@ -134,7 +134,7 @@ var page := ""
 var sections := {"settings": "game", "test": "world", "analytics": "system", "details": "place"}
 var _title: Label
 var _tabs: HBoxContainer
-var _tab_buttons := {}
+var tab_buttons := {}
 ## «Клавиши» (the "keys" page).
 var _keys_page
 ## The page the tabs were made for.
@@ -142,25 +142,25 @@ var _tabs_page := ""
 var _version: Label
 var _changes: Button
 ## «Очистить журнал» beside «Назад» on the freezes' page (two taps, TwoTap).
-var _clear: Button
+var clear: Button
 ## «Скопировать» and «Поделиться» in the same row on the freezes' and the report page:
-## the text of the page shown (_shown_text).
-var _copy: Button
+## the text of the page shown (shown_text).
+var copy: Button
 var _share: Button
-var _shown_text := ""
-## Over the bottom row on the report page: «Скопировать вкладку» (the tab shown, _tab_text)
-## and «Скопировать всё» (the whole report, _shown_text).
-var _copy_row: HBoxContainer
-var _copy_tab: Button
+var shown_text := ""
+## Over the bottom row on the report page: «Скопировать вкладку» (the tab shown, tab_text)
+## and «Скопировать всё» (the whole report, shown_text).
+var copy_row: HBoxContainer
+var copy_tab: Button
 var _copy_all: Button
-var _tab_text := ""
+var tab_text := ""
 ## Where «Назад» goes from the changes, freezes and report pages: a page, or "" to close.
 var _back_to := "test"
 ## What the journal's windows show (made when first opened).
-var _diag: DiagReport = null
+var diag: DiagReport = null
 ## «Сообщить о проблеме» on «Отметки»: the player's words and the button.
-var _mark_field: LineEdit
-var _mark: Button
+var mark_field: LineEdit
+var mark: Button
 ## The shader probe running (ShaderProbe), null when none.
 var _probe: Node = null
 ## The changes of the changes page not made yet (see CHANGES_STEP), and the PR made last.
@@ -172,8 +172,8 @@ var _changes_group := ""
 var _changes_group_strips := false
 ## «Обновить» beside «Назад» on the changes page while a newer build is out (Updates.update).
 var _update: Button
-var _scroll: ScrollContainer
-var _list: VBoxContainer
+var scroll: ScrollContainer
+var list: VBoxContainer
 ## How tall the list's window stands on a page with tabs: its longest section's
 ## (_page_height), so the tabs do not move. The window's height, not the rows': a tab
 ## shorter than it leaves room under its rows and shows no scroll bar.
@@ -183,11 +183,11 @@ var _legend: PanelContainer
 var _legend_grid: GridContainer
 ## Rows of the page: {"key", "values": Array of String, "get": Callable, "set": Callable, "label": Label}
 ## The rows «name ‹ value ›» of the page shown (ChoiceRows of the kit).
-var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
+var choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
 ## The rows, as the tests read them.
-var _rows: Array[Dictionary]:
+var shown_rows: Array[Dictionary]:
 	get:
-		return _choices.rows
+		return choices.rows
 ## The buttons that ask first: «Очистить журнал», «По умолчанию», the actions with "confirm".
 var _asks := TwoTap.new(CONFIRM_WAIT)
 ## The action buttons of the rows given an "id", by it: «Выгрузить в файл» and «Загрузить из
@@ -198,7 +198,7 @@ var _saves_job: SavesFile = null
 var _back: Button
 ## «По умолчанию» on the settings page: the first tap asks, the second puts every
 ## setting back as it comes (Settings.reset).
-var _defaults: Button
+var defaults_button: Button
 ## «Сохранить» beside it on the playtest page: keeps its switches for the next start
 ## (Settings.save_test), lit green while they are as kept.
 var _keep: Button
@@ -234,10 +234,10 @@ func _ready() -> void:
 	# The rows scroll when the window is taller than a small screen with a big interface.
 	# The rows keep their place whether the bar shows or not: a little room on the left,
 	# the bar's on the right.
-	_list = Kit.column(4)
-	_scroll = Kit.scroll(_list)
-	box.add_child(_scroll)
-	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	list = Kit.column(4)
+	scroll = Kit.scroll(list)
+	box.add_child(scroll)
+	scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
 	_legend = PanelContainer.new()
 	_legend.add_theme_stylebox_override("panel", UiStyle.field())
 	box.add_child(_legend)
@@ -251,24 +251,24 @@ func _ready() -> void:
 	var keep := Kit.row(6)
 	box.add_child(keep)
 	_keep = _bottom(keep, "[save]", _keep_test)
-	_defaults = _bottom(keep, "[defaults]", Callable())
-	_asks.guard(_defaults, _reset)
-	_copy_row = Kit.row(6)
-	box.add_child(_copy_row)
-	_copy_tab = _bottom(_copy_row, "[copy_tab]", func() -> void: _copy_text(_copy_tab, _tab_text))
-	_copy_all = _bottom(_copy_row, "[copy_all]", func() -> void: _copy_text(_copy_all, _shown_text))
+	defaults_button = _bottom(keep, "[defaults]", Callable())
+	_asks.guard(defaults_button, _reset)
+	copy_row = Kit.row(6)
+	box.add_child(copy_row)
+	copy_tab = _bottom(copy_row, "[copy_tab]", func() -> void: _copy_text(copy_tab, tab_text))
+	_copy_all = _bottom(copy_row, "[copy_all]", func() -> void: _copy_text(_copy_all, shown_text))
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
 	_changes = _bottom(buttons, "[whats_new]", open.bind("changes", "test"))
-	_copy = _bottom(buttons, "[copy]", _copy_shown)
+	copy = _bottom(buttons, "[copy]", _copy_shown)
 	_share = _bottom(buttons, "[share]", _share_shown)
-	_clear = _bottom(buttons, "[clear_the_tab]", Callable())
-	_asks.guard(_clear, _clear_tab)
+	clear = _bottom(buttons, "[clear_the_tab]", Callable())
+	_asks.guard(clear, _clear_tab)
 	_update = _bottom(buttons, "[update]", _update_game)
 	UiStyle.accent(_update)
-	_back = _bottom(buttons, "[back]", _go_back)
-	_choices.scroll = _scroll
-	_choices.stepped.connect(_stepped)
+	_back = _bottom(buttons, "[back]", go_back)
+	choices.scroll = scroll
+	choices.stepped.connect(_stepped)
 
 
 ## A row was stepped: the window fits its values again («Сохранить» is lit as they are).
@@ -321,14 +321,14 @@ func show_section(key: String) -> void:
 
 ## The tabs of page `which` (see PAGES), made when the page changes.
 func _make_tabs(which: String) -> void:
-	var tabs := _tabs_of(which)
+	var tabs := tabs_of(which)
 	if _tabs_page == which + str(tabs.size()):
 		return
 	_tabs_page = which + str(tabs.size())
 	for b in _tabs.get_children():
 		_tabs.remove_child(b)
 		b.queue_free()
-	_tab_buttons.clear()
+	tab_buttons.clear()
 	for sec in tabs:
 		var key: String = sec[0]
 		var b := TabRow.small_button(sec[1], show_section.bind(key))
@@ -343,43 +343,43 @@ func _make_tabs(which: String) -> void:
 			b.tooltip_text = sec[1]
 			b.custom_minimum_size.x = TAB_HEIGHT
 		_tabs.add_child(b)
-		_tab_buttons[key] = b
+		tab_buttons[key] = b
 
 
 ## Builds the rows of the page (and section) shown and shows them.
 func _fill() -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
+	for c in list.get_children():
+		list.remove_child(c)
 		c.queue_free()
-	_choices.clear()
+	choices.clear()
 	_asks.disarm()
 	var which := page
 	var info := build_info()
 	_version.text = Lang.f("[version]", [info.version, info.commit, info.date])
 	_version.visible = which != "settings" and which != "keys"
 	_changes.visible = which == "test"
-	_clear.visible = which in SHARED_TABS and sections[which] in DiagReport.CLEARS
+	clear.visible = which in SHARED_TABS and sections[which] in DiagReport.CLEARS
 	_update.visible = which == "changes" and Updates.newer()
 	_update.disabled = false
 	_update.text = "[update]"
-	_copy.visible = which == "probe"
-	_copy_row.visible = which in SHARED_TABS
-	for b: Button in [_copy, _copy_tab, _copy_all]:
+	copy.visible = which == "probe"
+	copy_row.visible = which in SHARED_TABS
+	for b: Button in [copy, copy_tab, _copy_all]:
 		UiStyle.succeed(b, false)
-	_copy.text = "[copy]"
-	_copy_tab.text = "[copy_tab]"
+	copy.text = "[copy]"
+	copy_tab.text = "[copy_tab]"
 	_copy_all.text = "[copy_all]"
 	# The phone's sharing, where the browser has it.
 	_share.visible = which in SHARED_TABS and OS.has_feature("web") \
 			and int(JavaScriptBridge.eval("typeof navigator.share === 'function' ? 1 : 0", true)) == 1
-	_defaults.visible = which in ["settings", "test", "keys"]
+	defaults_button.visible = which in ["settings", "test", "keys"]
 	_keep.visible = which == "test"
 	_kept_lit = which == "test" and game.settings.test_kept()
 	UiStyle.succeed(_keep, _kept_lit)
 	_tabs.visible = PAGES.has(which)
 	_legend.visible = which == "changes" and not info.changes.is_empty()
 	# A section gone since it was shown («Отладка» once the consent was taken back): the first.
-	var tabs := _tabs_of(which)
+	var tabs := tabs_of(which)
 	if not tabs.is_empty() and not tabs.any(func(t: Array) -> bool: return t[0] == sections.get(which, "")):
 		sections[which] = tabs[0][0]
 	_make_tabs(which)
@@ -392,11 +392,11 @@ func _fill() -> void:
 	elif which == "privacy":
 		# The short name: the long one is wider than an upright phone in the title's font.
 		_title.text = "[privacy]"
-		_list.add_child(_paragraph("[privacy_policy_text]", UiStyle.INK))
+		list.add_child(_paragraph("[privacy_policy_text]", UiStyle.INK))
 	elif which == "probe":
 		_title.text = "[shader_probe]"
-		_shown_text = ShaderProbe.report()
-		_list.add_child(_paragraph(_shown_text, UiStyle.INK))
+		shown_text = ShaderProbe.report()
+		list.add_child(_paragraph(shown_text, UiStyle.INK))
 	elif which == "keys":
 		_title.text = "[keys_title]"
 		_keys_page.fill()
@@ -405,13 +405,13 @@ func _fill() -> void:
 		_add_parts()
 	else:
 		_title.text = "[settings]" if which == "settings" else "[testing]"
-		for k in _tab_buttons:
-			TabRow.light(_tab_buttons[k], k == sections[which])
-		for r in _section_rows(sections[which]):
+		for k in tab_buttons:
+			TabRow.light(tab_buttons[k], k == sections[which])
+		for r in section_rows(sections[which]):
 			if r == null:
 				var gap := Control.new()
 				gap.custom_minimum_size.y = GAP
-				_list.add_child(gap)
+				list.add_child(gap)
 			elif r is Dictionary and r.has("marker"):
 				_add_marker(r.marker)
 			elif r is Dictionary and r.has("place"):
@@ -419,7 +419,7 @@ func _fill() -> void:
 			elif r is Dictionary and r.has("coords"):
 				_add_coords()
 			elif r is Dictionary and r.has("section"):
-				_list.add_child(Kit.section(r.section, r.title, r.title))
+				list.add_child(Kit.section(r.section, r.title, r.title))
 			elif r is Dictionary and r.has("note"):
 				_grid().add_child(_note(r.note))
 			elif r is Dictionary:
@@ -435,8 +435,8 @@ func _fill() -> void:
 				_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
 	visible = true
 	refresh()
-	_choices.set_focus(0)
-	_scroll.scroll_vertical = 0
+	choices.set_focus(0)
+	scroll.scroll_vertical = 0
 	if _screen != Vector2.ZERO:
 		fit(_screen)
 
@@ -450,7 +450,7 @@ func _fill() -> void:
 ## {..., "id": name} keeps the button in _actions;
 ## {"marker": index} a marker with its button that takes the player there; {"place":
 ## name, "cell", "color", "tip"} the same for another place; {"note": text} a line of text.
-func _section_rows(key: String) -> Array:
+func section_rows(key: String) -> Array:
 	match key:
 		"world":
 			return _world_rows()
@@ -652,7 +652,7 @@ func _marks_rows() -> Array:
 ## The section «Отладка» of «Другое», there only with the player's consent
 ## (Settings.analytics): the windows of the journal (DiagReport), «Подробные данные» only
 ## with «Помощь в улучшении».
-func _diag_rows() -> Array:
+func diag_rows() -> Array:
 	var s = game.settings
 	if not s.analytics:
 		return []
@@ -668,7 +668,7 @@ func _diag_rows() -> Array:
 
 ## A consent of «Конфиденциальность» turned on, asked first (ConsentWindow over this
 ## window: nothing changes but on «Согласиться»), or off, at once; the section «Отладка»
-## comes and goes with «Аналитика» (_diag_rows).
+## comes and goes with «Аналитика» (diag_rows).
 func _ask_consent(which: String, on: bool) -> void:
 	if not on:
 		game.settings.set_consent(which, false)
@@ -804,7 +804,7 @@ func _game_rows() -> Array:
 
 ## The `other` tab: the saves put into a file and taken from one («Сохранения», _saves_rows),
 ## the consents to the journal's windows («Конфиденциальность») and, with them, the windows
-## («Отладка», _diag_rows) and the benchmark (_bench_rows), the mods' files taken from servers,
+## («Отладка», diag_rows) and the benchmark (_bench_rows), the mods' files taken from servers,
 ## and one's own mods.
 func _other_rows() -> Array:
 	var s = game.settings
@@ -819,7 +819,7 @@ func _other_rows() -> Array:
 			func() -> int: return int(s.improve),
 			func(i: int) -> void: _ask_consent("improve", i == 1)],
 		{"action": "[privacy_policy]", "do": func() -> void: open("privacy", "settings")},
-	] + _diag_rows() + _bench_rows() + [
+	] + diag_rows() + _bench_rows() + [
 		# The mods' files taken from servers (decision 189, ModCache): how much is
 		# kept, and a button that empties it (but for the server played on now).
 		_section("server", "[server_data]"),
@@ -1038,20 +1038,20 @@ func _export_saves() -> void:
 	game.save.flush()
 	var job := SavesFile.new()
 	if not job.pack(SavesFile.PACKED):
-		_saves_told("export_saves", job.out.error, false)
+		saves_told("export_saves", job.out.error, false)
 		return
 	_saves_job = job
 	while not job.step(SAVES_STEP_MS):
-		_saves_told("export_saves", Lang.line("[packing_saves_d]", [job.percent()]))
+		saves_told("export_saves", Lang.line("[packing_saves_d]", [job.percent()]))
 		await get_tree().process_frame
 	_saves_job = null
 	var got := job.out
-	_saves_told("export_saves", "[export_saves]")
+	saves_told("export_saves", "[export_saves]")
 	SavesFile.hand_over(SavesFile.file_name(), func(where: String) -> void:
 		if where == "":
-			_saves_told("export_saves", "[the_file_could_not_be_written]", false)
+			saves_told("export_saves", "[the_file_could_not_be_written]", false)
 		else:
-			_saves_told("export_saves", Lang.line("[saves_exported_d_s]", [got.worlds, _megabytes(got.bytes)]), true),
+			saves_told("export_saves", Lang.line("[saves_exported_d_s]", [got.worlds, _megabytes(got.bytes)]), true),
 		func() -> void: pass)
 
 
@@ -1067,7 +1067,7 @@ func _import_saves() -> void:
 func _take_saves(error: String) -> void:
 	if error != "" or _saves_job != null:
 		if error != "":
-			_saves_told("import_saves", error, false)
+			saves_told("import_saves", error, false)
 		DirAccess.remove_absolute(SavesFile.COPY)
 		return
 	# The world in play saved as it is now (a world of the file saved earlier then stays), and
@@ -1081,11 +1081,11 @@ func _take_saves(error: String) -> void:
 		DirAccess.remove_absolute(SavesFile.COPY)
 		game.save.active = was
 		game.settings.frozen = false
-		_saves_told("import_saves", job.out.error, false)
+		saves_told("import_saves", job.out.error, false)
 		return
 	_saves_job = job
 	while not job.step(SAVES_STEP_MS):
-		_saves_told("import_saves", Lang.line("[taking_saves_d]", [job.percent()]))
+		saves_told("import_saves", Lang.line("[taking_saves_d]", [job.percent()]))
 		await get_tree().process_frame
 	DirAccess.remove_absolute(SavesFile.COPY)
 	var got := job.out
@@ -1093,12 +1093,12 @@ func _take_saves(error: String) -> void:
 		_saves_job = null
 		game.save.active = was
 		game.settings.frozen = false
-		_saves_told("import_saves", "[the_worlds_here_are_newer]" if got.kept > 0 else "[no_saves_in_the_file]", false)
+		saves_told("import_saves", "[the_worlds_here_are_newer]" if got.kept > 0 else "[no_saves_in_the_file]", false)
 		return
 	if got.kept > 0:
-		_saves_told("import_saves", Lang.line("[saves_imported_d_kept_d]", [got.worlds, got.kept]), true)
+		saves_told("import_saves", Lang.line("[saves_imported_d_kept_d]", [got.worlds, got.kept]), true)
 	else:
-		_saves_told("import_saves", Lang.line("[saves_imported_d]", [got.worlds]), true)
+		saves_told("import_saves", Lang.line("[saves_imported_d]", [got.worlds]), true)
 	if got.mods > 0:
 		game.settings.reload_mods()
 	await get_tree().create_timer(SAVES_SHOWN).timeout
@@ -1106,8 +1106,8 @@ func _take_saves(error: String) -> void:
 
 
 ## Says on button `id` of «Сохранения» how its work goes: `text`, lit as done (`ok` true), as
-## failed (false), or as it was (null).
-func _saves_told(id: String, text: String, ok: Variant = null) -> void:
+## failed (false), or as it was (null). Public: the screenshots show the buttons at work.
+func saves_told(id: String, text: String, ok: Variant = null) -> void:
 	var b: Button = _actions.get(id)
 	if b == null or not is_instance_valid(b):
 		return
@@ -1242,7 +1242,7 @@ func _volume_row(name: String, key: String) -> Array:
 		func(i: int) -> void: s.set_value(key, i)]
 
 
-## How tall `rows` (see _section_rows) stand in the list in `columns` columns: the rows
+## How tall `rows` (see section_rows) stand in the list in `columns` columns: the rows
 ## between gaps fill a grid.
 static func _height(rows: Array, columns: int) -> int:
 	var h := 0
@@ -1310,7 +1310,7 @@ func _light_keep() -> void:
 		UiStyle.succeed(_keep, lit)
 
 
-func _go_back() -> void:
+func go_back() -> void:
 	if page in SUB_PAGES and _back_to != "":
 		open(_back_to)
 	else:
@@ -1328,7 +1328,7 @@ func close() -> void:
 ## a label changed.
 func refresh() -> void:
 	_light_keep()
-	if _choices.refresh():
+	if choices.refresh():
 		reset_size()
 
 
@@ -1338,7 +1338,7 @@ var _refresh_in := 0.0
 
 
 func _process(delta: float) -> void:
-	if not visible or _rows.is_empty():
+	if not visible or shown_rows.is_empty():
 		return
 	_refresh_in -= delta
 	if _refresh_in <= 0.0:
@@ -1353,9 +1353,9 @@ func _process(delta: float) -> void:
 func fit(screen: Vector2) -> void:
 	_screen = screen
 	var rest := _title.size.y + _back.size.y + 2 * 6 + 2 * 6
-	if _defaults.visible:
-		rest += _defaults.size.y + 6
-	if _copy_row.visible:
+	if defaults_button.visible:
+		rest += defaults_button.size.y + 6
+	if copy_row.visible:
 		rest += _back.size.y + 6
 	# As on the settings page, whose tabs the changes page has not.
 	# No taller than every other window (Kit.window_tall).
@@ -1381,7 +1381,7 @@ func fit(screen: Vector2) -> void:
 	# A page with tabs keeps one height whatever its tab: its longest section's
 	# (_page_height), and a tab whose rows stand taller (wrapped names and notes, a long
 	# list of markers) scrolls in it; the window never grows or shrinks on a tab.
-	var tall := _list.get_combined_minimum_size().y
+	var tall := list.get_combined_minimum_size().y
 	if PAGES.has(page):
 		tall = _tall
 	if page in SHARED_TABS:
@@ -1389,14 +1389,14 @@ func fit(screen: Vector2) -> void:
 		# the tab, so the tabs never move; a longer tab scrolls.
 		tall = _page_height("settings", _columns)
 	var high := minf(tall, room)
-	_scroll.custom_minimum_size = Vector2(content_width() + BAR_ROOM, high)
+	scroll.custom_minimum_size = Vector2(content_width() + BAR_ROOM, high)
 	# `rest` above is the parts' sizes as last laid out (a line shown anew has none yet), so
 	# the panel is measured too: a list cut by the common height makes up the difference,
 	# and every such page («Настройки», «Что нового», «Аналитика», «Подробные данные»…)
 	# stands exactly Kit.window_tall high (user 2026-12-01).
 	var over := get_combined_minimum_size().y - (Kit.window_screen(screen, 8).y - 2 * 8)
 	if over > 0.0 or (over < 0.0 and tall > high):
-		_scroll.custom_minimum_size.y = clampf(high - over, minf(60.0, high), maxf(tall, high))
+		scroll.custom_minimum_size.y = clampf(high - over, minf(60.0, high), maxf(tall, high))
 	reset_size()
 	position = ((screen - size) * 0.5).floor()
 
@@ -1411,27 +1411,27 @@ func content_width() -> int:
 ## made that tall scrolled every tab, the short ones too, once the window was lower.
 func _set_columns(n: int) -> void:
 	_columns = n
-	for c in _list.get_children():
+	for c in list.get_children():
 		if c is GridContainer:
 			c.columns = n
 	_tall = _page_height(page, n)
 
 
 ## The tabs of page `which` (PAGES).
-func _tabs_of(which: String) -> Array:
+func tabs_of(which: String) -> Array:
 	if which in SHARED_TABS:
-		if _diag == null:
-			_diag = DiagReport.new(game)
-		return _diag.tabs(which)
+		if diag == null:
+			diag = DiagReport.new(game)
+		return diag.tabs(which)
 	return PAGES.get(which, [])
 
 
 ## How tall the longest section of page `which` (see PAGES) stands in `n` columns.
 func _page_height(which: String, n: int) -> int:
 	var tallest := 0
-	for sec in _tabs_of(which):
+	for sec in tabs_of(which):
 		if not sec[0] in LISTS:
-			tallest = maxi(tallest, _height(_section_rows(sec[0]), n))
+			tallest = maxi(tallest, _height(section_rows(sec[0]), n))
 	return tallest
 
 
@@ -1445,7 +1445,7 @@ func _add_changes(changes: Array) -> void:
 	for c: Dictionary in changes:
 		_changes_left.append(c.merged({"group": "new" if Updates.is_new(c) else "old"}))
 	if _changes_left.is_empty():
-		_list.add_child(_paragraph("[the_list_of_changes_appears]", UiStyle.MUTED))
+		list.add_child(_paragraph("[the_list_of_changes_appears]", UiStyle.MUTED))
 		return
 	_changes_pr = -1
 	_changes_group_strips = _changes_left[0].group != "old"
@@ -1491,13 +1491,13 @@ func _more_changes() -> void:
 		if c.group != _changes_group:
 			_changes_group = c.group
 			_changes_pr = -1
-			_list.add_child(_group_strip(c.group))
+			list.add_child(_group_strip(c.group))
 		if int(c.pr) != _changes_pr:
 			_changes_pr = int(c.pr)
-			_list.add_child(_paragraph("#%d · %s" % [_changes_pr, merged_at(c)], UiStyle.ACCENT))
+			list.add_child(_paragraph("#%d · %s" % [_changes_pr, merged_at(c)], UiStyle.ACCENT))
 		# The old ones dimmed only when there is something to tell them from.
 		var dim: bool = c.group == "old" and _changes_group_strips
-		_list.add_child(_change_line(str(c.get("kind", "new")), change_text(c), UiStyle.MUTED if dim else UiStyle.INK,
+		list.add_child(_change_line(str(c.get("kind", "new")), change_text(c), UiStyle.MUTED if dim else UiStyle.INK,
 				content_width()))
 	_changes_left = _changes_left.slice(CHANGES_STEP)
 
@@ -1506,8 +1506,8 @@ func _more_changes() -> void:
 func _on_scrolled(value: float) -> void:
 	if page != "changes" or _changes_left.is_empty():
 		return
-	var bar := _scroll.get_v_scroll_bar()
-	if value + bar.page >= bar.max_value - _scroll.size.y:
+	var bar := scroll.get_v_scroll_bar()
+	if value + bar.page >= bar.max_value - scroll.size.y:
 		_more_changes()
 
 
@@ -1516,11 +1516,11 @@ func _on_scrolled(value: float) -> void:
 ## button of «Сообщить о проблеме», «Бенчмарк» with the last report. «Скопировать вкладку»
 ## takes the tab, «Скопировать всё» and «Поделиться» the whole window (DiagReport.page_text).
 func _add_diag(which: String, key: String) -> void:
-	if _diag == null:
-		_diag = DiagReport.new(game)
-	for sec: Array in _tabs_of(which):
-		var b: Button = _tab_buttons[sec[0]]
-		var n := _diag.count(sec[0])
+	if diag == null:
+		diag = DiagReport.new(game)
+	for sec: Array in tabs_of(which):
+		var b: Button = tab_buttons[sec[0]]
+		var n := diag.count(sec[0])
 		# The tab shown with its name, the others their pictures alone; the count beside
 		# either («Фризы 3»), no « · » before it.
 		var words := ([Lang.t(sec[1])] if sec[0] == key else []) + ([str(n)] if n > 0 else [])
@@ -1528,28 +1528,28 @@ func _add_diag(which: String, key: String) -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if not words.is_empty() else HORIZONTAL_ALIGNMENT_CENTER
 		TabRow.light(b, sec[0] == key)
 		TabRow.dark_icon(b, sec[0] == key)
-	_tab_text = _diag.tab_text(key, which)
-	_shown_text = _diag.page_text(which)
+	tab_text = diag.tab_text(key, which)
+	shown_text = diag.page_text(which)
 	if key == "reports":
 		_add_mark_field()
 	var looks := {"ink": UiStyle.INK, "muted": UiStyle.MUTED, "danger": UiStyle.DANGER, "accent": UiStyle.ACCENT}
-	for p: Array in _diag.paragraphs(key):
+	for p: Array in diag.paragraphs(key):
 		if p[1] == "strip":
-			_list.add_child(Kit.section("chart", p[0].trim_prefix("## "), p[0].trim_prefix("## ")))
+			list.add_child(Kit.section("chart", p[0].trim_prefix("## "), p[0].trim_prefix("## ")))
 		else:
-			_list.add_child(_paragraph(p[0], looks[p[1]]))
+			list.add_child(_paragraph(p[0], looks[p[1]]))
 
 
 ## «Сообщить о проблеме» on «Отметки»: a field for a few words and the button that marks the
 ## moment in the journal (DiagReport.mark), the window showing the mark at once.
 func _add_mark_field() -> void:
-	_mark_field = Kit.field("[what_happened]", 0, 200)
-	_list.add_child(_mark_field)
-	_mark = _add_action("[report_a_problem]", _mark_moment)
+	mark_field = Kit.field("[what_happened]", 0, 200)
+	list.add_child(mark_field)
+	mark = _add_action("[report_a_problem]", _mark_moment)
 
 
 func _mark_moment() -> void:
-	_diag.mark(_mark_field.text)
+	diag.mark(mark_field.text)
 	_fill.call_deferred()
 
 
@@ -1605,9 +1605,9 @@ func _bench_changed() -> void:
 
 ## «Очистить» on a tab of the journal's windows (DiagReport.CLEARS).
 func _clear_tab() -> void:
-	if _diag == null:
-		_diag = DiagReport.new(game)
-	_diag.clear(sections[page])
+	if diag == null:
+		diag = DiagReport.new(game)
+	diag.clear(sections[page])
 	_asks.disarm()
 	_fill()
 
@@ -1631,7 +1631,7 @@ func _probe_stepped() -> void:
 
 ## «Скопировать»: the text of the page shown into the clipboard.
 func _copy_shown() -> void:
-	_copy_text(_copy, _shown_text)
+	_copy_text(copy, shown_text)
 
 
 ## Puts `text` into the clipboard; button `b` says so, green. A browser that let no copy
@@ -1662,7 +1662,7 @@ func _copied(b: Button) -> void:
 
 ## «Поделиться»: the text of the page shown to the phone's sharing.
 func _share_shown() -> void:
-	JavaScriptBridge.eval("navigator.share({text: %s}).catch(function () {})" % JSON.stringify(_shown_text), true)
+	JavaScriptBridge.eval("navigator.share({text: %s}).catch(function () {})" % JSON.stringify(shown_text), true)
 
 
 ## When change `c` was merged, in this device's time: "2026-10-23 18:32"; only the date
@@ -1709,7 +1709,7 @@ func _paragraph(text: String, color: Color) -> Label:
 ## while `works` (if given) says false the row is faded and its arrows do nothing.
 ## A row of SCALES stops at its ends, the arrow towards the end it is at off.
 func _add_row(name: String, values: Array, getter: Callable, setter: Callable, other := "", works := Callable()) -> void:
-	_choices.add(_grid(), name, values, getter, setter, {"other": other, "works": works, "wrap": true,
+	choices.add(_grid(), name, values, getter, setter, {"other": other, "works": works, "wrap": true,
 		"stop": name in SCALES})
 
 
@@ -1826,7 +1826,7 @@ func _note(text: String) -> Label:
 
 ## The grid the next row goes into (see fit): the last one, or a new one after a gap.
 func _grid() -> GridContainer:
-	var last: Node = _list.get_child(_list.get_child_count() - 1) if _list.get_child_count() > 0 else null
+	var last: Node = list.get_child(list.get_child_count() - 1) if list.get_child_count() > 0 else null
 	if last is GridContainer:
 		return last
 	var grid := GridContainer.new()
@@ -1834,7 +1834,7 @@ func _grid() -> GridContainer:
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", COLUMN_GAP)
 	grid.add_theme_constant_override("v_separation", 4)
-	_list.add_child(grid)
+	list.add_child(grid)
 	return grid
 
 
@@ -1852,14 +1852,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.physical_keycode:
 		KEY_ESCAPE:
 			if not event.echo:
-				_go_back()
-		KEY_UP, KEY_W, KEY_DOWN, KEY_S when _rows.is_empty():
+				go_back()
+		KEY_UP, KEY_W, KEY_DOWN, KEY_S when shown_rows.is_empty():
 			var down: bool = event.physical_keycode in [KEY_DOWN, KEY_S]
-			_scroll.scroll_vertical += 24 if down else -24
-		KEY_ENTER, KEY_SPACE when not _rows.is_empty():
-			_choices.step(_choices.focus, 1)
+			scroll.scroll_vertical += 24 if down else -24
+		KEY_ENTER, KEY_SPACE when not shown_rows.is_empty():
+			choices.step(choices.focus, 1)
 		_:
-			if not _choices.key(event):
+			if not choices.key(event):
 				return
 	get_viewport().set_input_as_handled()
 
@@ -1867,7 +1867,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Screen rectangles of the arrows, for the F3 debug line and the browser smoke test.
 func debug_rects() -> Dictionary:
 	var out := {}
-	for r in _rows:
+	for r in shown_rows:
 		var b: Button = r.right
 		out[r.name.text] = b.get_global_rect() if b.is_visible_in_tree() else Rect2()
 	return out

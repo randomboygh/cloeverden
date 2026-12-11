@@ -66,15 +66,15 @@ var _wind: Control
 var _wind_step := -1
 var _clock: Label
 ## The season and the time, under the right end of the hotbar.
-var _clock_panel: PanelContainer
-var _toasts: FadingList
+var clock_panel: PanelContainer
+var toasts: FadingList
 ## The server's notices to its host, under the toasts (see server_note).
 var _server_notes: FadingList
 ## The toasts' and the server's notices' z_index: over the windows of the HUD.
 const TOASTS_Z := 1
 ## How wide a toast may be, in UI px: up to the buttons and the minimap on the right
 ## (see _place_top); a longer one wraps.
-var _toast_room := 200.0
+var toast_room := 200.0
 var perf: PanelContainer
 var vitals: VitalsPanel
 ## The dimmed screen while the character sleeps (SleepScreen).
@@ -102,11 +102,11 @@ var _bag_button: Button
 ## The tab on the hotbar with how many slots are taken and the load (a tap opens the
 ## bag).
 var _bag_meter: Button
-var _top: HBoxContainer
-var _stats_button: Button
+var top_row: HBoxContainer
+var stats_button: Button
 var _test_button: Button
-var _menu_button: Button
-var _level: BoxContainer
+var menu_button: Button
+var level_box: BoxContainer
 var minimap: Minimap
 var map_view: MapView
 var _level_label: Button
@@ -121,35 +121,35 @@ var farm_bar: FarmBar
 var _level_down: Button
 ## The camera buttons under the minimap: turn, tilt, and back to the default view
 ## (it shows the turn and the tilt).
-var _camera: GridContainer
-var _camera_reset: Button
+var camera_box: GridContainer
+var camera_reset: Button
 ## The text of the middle (and of the level), a label over the button so the text
 ## never makes it wider (see _fixed_label).
-var _camera_label: Label
+var camera_label: Label
 var _level_text: Label
-var _camera_text := ""
+var camera_text := ""
 ## The colour last given to the level label's text (none yet: transparent).
 var _level_ink := Color(0, 0, 0, 0)
-var _bar: PanelContainer
+var hotbar: PanelContainer
 var _hand_left
 ## The right hand's slot: hidden on a phone held upright unless `second_hand` (one_hand).
 var _hand_right
 ## The setting «Вторая рука»: the right hand shows on a phone held upright too.
 var second_hand := false
-var _slots := []
+var hotbar_slots := []
 var _bar_row: HBoxContainer
 ## The hotbar's slots between their arrows (kit's SlotStrip): which are shown.
-var _strip
+var hotbar_strip
 var stick
-var _action: Button
+var action_button: Button
 var _jump: Button
 var _keys: PanelContainer
 var _tip: PanelContainer
 var _tip_label: Label
 var _loading: PanelContainer
 var _loading_label: Label
-var _menu: PanelContainer
-var _settings: Control = null
+var menu_panel: PanelContainer
+var settings_window: Control = null
 ## Dims the game behind the menu and keeps taps from reaching it.
 var _shade: Control
 var _menu_buttons := {}
