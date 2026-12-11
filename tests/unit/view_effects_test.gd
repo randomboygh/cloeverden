@@ -274,7 +274,8 @@ func _test_shadow_lights() -> void:
 		and Effects.LAMP_CASTERS & PixelView.LAYER_LAMP == 0 and Effects.LAMP_CASTERS & PixelView.LAYER_TREE_CASTER != 0,
 		"its shadow falls from the trees, not from the lights set down")
 	# «Высокое» (user 2026-12-08): the nearest light throws its own, every other light near the player's
-	# alone; the candle on a table still none, nor a light in another player's hand (theirs drawn).
+	# alone; the candle on a table still none. A light in another player's hand too (user 2026-12-11), after the
+	# fires and the lights set down.
 	var other := OmniLight3D.new()
 	var figure := Node3D.new()
 	figure.position = Vector3(2.0, 0.0, 0.0)
@@ -284,7 +285,22 @@ func _test_shadow_lights() -> void:
 	_check(fire.light.shadow_enabled and lamp.light.shadow_enabled and not candle.light.shadow_enabled
 		and lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS and fire.light.shadow_caster_mask == Effects.PLAYER_CASTERS,
 		"on high the nearest light throws a real shadow, the others the player's")
-	_check(not other.shadow_enabled, "on high a light in another player's hand throws none (it is drawn)")
+	_check(other.shadow_enabled and other.shadow_caster_mask == Effects.PLAYER_CASTERS,
+		"on high a light in another player's hand near a fire throws the player's real shadow, the rest drawn")
+	# Far from the fires and the lights set down the nearest light in another's hand throws its own, and the
+	# player's torch keeps its own (no fire_shadowing); with the player's torch lit, theirs the player's alone.
+	figure.position = Vector3(200.0, 0.0, 0.0)
+	var far := PixelView.screen_plane(figure.position)
+	e.pick_shadow_fires(far)
+	_check(other.shadow_enabled and other.shadow_caster_mask == Effects.OTHERS_TORCH_CASTERS | PixelView.plant_casters
+		and not fire.light.shadow_enabled and not e.fire_shadowing,
+		"on high with no fire near another's torch throws a real shadow of all but the other players")
+	e.torch_lit = true
+	e.pick_shadow_fires(far)
+	_check(other.shadow_enabled and other.shadow_caster_mask == Effects.PLAYER_CASTERS and not e.fire_shadowing,
+		"with the player's own torch lit it goes first: another's throws the player's real shadow alone")
+	e.torch_lit = false
+	figure.position = Vector3(2.0, 0.0, 0.0)
 	# «Очень высокое» (user 2026-12-11): every light near throws its own from everything.
 	e.all_real = true
 	e.pick_shadow_fires(Vector2.ZERO)
@@ -549,6 +565,21 @@ func _test_drawn_beside_real() -> void:
 	_check(f._cast_all(l, 0) == 0, "the player's own torch draws no shadow of them")
 	l.held = false
 	_check(f._cast_all(l, 0) == 1, "a light in another player's hand draws the player's")
+	# An animal's fades out short of the light's edge, ANIMAL_SPREAD times as wide at most, as its picture turned to
+	# the light throws its real one: a fox by a torch threw a wedge to the edge four times as wide (2026-12-11). A
+	# caster as tall as the light still throws its shadow to the edge. (A headless run keeps no instance colours.)
+	l.torch = false
+	f._wedges.clear()
+	var fox := 0.875
+	f._cast(l, Vector3(1.5, 0.0, 0.0), fox * FireShadows.ANIMAL_TALL, fox, 0, null, fox * FireShadows.ANIMAL_DEPTH,
+		FireShadows.ANIMAL_SPREAD)
+	f._cast(l, Vector3(1.5, 0.0, 0.0), 1.0, 0.4, 1, null)
+	var reach := sqrt(l.range * l.range - l.height * l.height) - 1.5
+	_check(f._wedges.size() == 2 and f._wedges[0][3] < reach - 0.5
+		and f._wedges[0][5] <= f._wedges[0][4] * FireShadows.ANIMAL_SPREAD + 0.001,
+		"an animal's drawn shadow fades out short of the light's edge: %s" % [f._wedges])
+	_check(f._wedges.size() == 2 and absf(f._wedges[1][3] - reach) < 0.001,
+		"a caster as tall as the light throws it to the edge: %s" % [f._wedges])
 	f.free()
 	g.player.torch.free()
 

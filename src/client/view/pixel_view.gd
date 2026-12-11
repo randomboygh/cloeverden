@@ -65,7 +65,7 @@ const LAYER_PLANT_CASTER := 512
 ## casters of every fire, torch and lamp with a real shadow (Effects.pick_shadow_fires, Sky._update_torch).
 static var plant_casters := 0
 ## The other players' figures (Others), apart from the rest of the world's first layer: a light in one's hand throws
-## its real shadow (on «очень высокое», Effects.OTHERS_TORCH_CASTERS) of all but them, as the player's own torch leaves
+## its real shadow (from «высокое», Effects.OTHERS_TORCH_CASTERS) of all but them, as the player's own torch leaves
 ## the player out (Player.TORCH_CASTERS); else the figure holding it would throw its own dark shape behind it.
 const LAYER_OTHERS := 1024
 ## How many torches, fires and other point lights Android's renderer (Vulkan Mobile) lights

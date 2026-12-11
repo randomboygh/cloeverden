@@ -32,7 +32,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   shadow with a pass costs ~+400 draw calls, so every shadow is set by one row, «Shadow quality» (Settings
   `shadow_quality`, user 2026-12-11): «off» none (neither the sun's and the moon's nor the lights'); «low» the
   sun's and the moon's, and every fire, lamp and torch draws its shadows on the ground (`fire_shadows.gd`: the
-  player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker);
+  player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker; the wedges
+  lie over the grass in depth too, `FireShadows.GRASS_OVER`, or the grass standing in them stayed lit);
   «medium» the light nearest the view casts a real shadow of everything too (`Effects.shadows`, `FIRE_CASTERS`;
   the old «real», and the hidden «mixed» of the player and the trees alone is gone); «high» (the default, the old
   «realistic») adds the plants' own shadows (`shadows_all`, below) and every other fire and light set down near
@@ -42,7 +43,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   «very high» every one of those casts a real shadow of everything (`Effects.all_real`), the torch beside a fire too
   (`Sky._update_torch`), and the sun's map is drawn at 2048 at the least (`Settings.VERY_HIGH_MAP`, `map_side`).
   The lights in the other players' hands (`Effects.other_torches`, from `Others`) draw their shadows as the torch
-  does, the player's too, and on «very high» join the near lights with a real one of all but the other players:
+  does, the player's too, and from «high» join the near lights with a real one of all but the other players (on
+  «high» after the fires, the lights set down and the player's own torch: with none of those the nearest casts from
+  everything, the rest the player's alone; the player's torch gives way to a fire, not to another's torch):
   their figures stand on `PixelView.LAYER_OTHERS`, left out of `Effects.OTHERS_TORCH_CASTERS`, or the one holding
   it would throw its own dark shape behind it (as `Player.TORCH_CASTERS` leaves the player out of their torch's).
   With the shadows off the clouds cast none either (`cloud_light` returns 1 while `sun_shadowed` is 0).

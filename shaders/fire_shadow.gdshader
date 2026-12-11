@@ -31,6 +31,10 @@ uniform int light_count = 0;
 // on the ground alone, a drift round a trunk's foot hid its shadow (the drift lit over it). Only in the pass over the
 // low things (stencil 2), so a sprite or a trunk standing in it stays as it is.
 uniform float lift = 0.0;
+// How high over the ground the wedge is taken in depth over the grass, drifts or not (world units): drawn on the
+// ground alone, the grass standing in a drawn shadow stayed lit, only the ground between its blades dark, so in a
+// meadow the shadow all but vanished (user 2026-12-11). Only in the pass over the low things (stencil 2).
+uniform float grass = 0.0;
 // The share of the wedge's length, at its far end, over which it fades out.
 const float FADE = 0.5;
 
@@ -54,7 +58,7 @@ void vertex() {
 	to_edge = COLOR.b;
 	VERTEX = shear(VERTEX);
 	// After the shear the height changes only the depth (the camera looks straight down): the same place on the screen.
-	VERTEX.y += lift * drift_size();
+	VERTEX.y += max(lift * drift_size(), grass);
 }
 
 void fragment() {
