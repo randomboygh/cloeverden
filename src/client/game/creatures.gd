@@ -952,7 +952,7 @@ func _lay_bodies(key: Vector2i, list: Array, came: bool, now: float) -> void:
 
 
 ## Whether the body of drop `d` in chunk `key` is still falling (its death drawn, or its
-## beast not gone yet): the action button waits till it lies (Controls._front_body).
+## beast not gone yet): the action button waits till it lies (Controls.front_body).
 func falling(key: Vector2i, d: Array) -> bool:
 	if not is_body(d):
 		return false

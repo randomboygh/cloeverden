@@ -473,7 +473,7 @@ func _run_far_edit() -> void:
 		await process_frame
 	var streaming: bool = streamer.job != null and streamer.job.key == far_key
 	streamer.last_stashed = Vector2i(0x7fffffff, 0)
-	c._cooldown = 0.0
+	c.cooldown = 0.0
 	c.dig_at(first_dug, Vector3i.UP)
 	var held: bool = w.drops.get(dug_key, []).size() > lying and main.props._drops_shown.get(dug_key, 0) == lying
 	var patches_before: int = main.chunks.patches
@@ -522,7 +522,7 @@ func _run_far_edit() -> void:
 	# 7.2 failed main). The digs are events and must stay under a chunk (see the verdict).
 	await _scenario(DIGGING, laid.size() * 10 + 60, func(i: int) -> bool:
 		if i % 10 == 0 and i / 10 < laid.size():
-			c._cooldown = 0.0
+			c.cooldown = 0.0
 			c.dig_at(laid[i / 10], Vector3i.UP)
 		return false, laid.size())
 
@@ -609,27 +609,27 @@ func _run_chest() -> void:
 			main.host.place(main.player.position)
 	main.hud.open_chest()
 	bag.refresh_state()
-	bag._manual = true
+	bag.manual = true
 	var at: int = inv.slots.find(inv.slots.filter(func(x) -> bool: return x != null and x[0] == "resources:stone")[0])
 	var free: int = main.session.placed.chest_items.slots.find(null)
 	var stones: int = main.session.placed.chest_items.count("resources:stone") + inv.slots[at][1]
-	var chest_at: int = bag._chests.find(bag._chests.filter(func(e) -> bool: return e.items == main.placed.chest_items)[0])
-	bag._tap(at)
-	bag._tap(free, chest_at)
+	var chest_at: int = bag.chests.find(bag.chests.filter(func(e) -> bool: return e.items == main.placed.chest_items)[0])
+	bag.tap_slot(at)
+	bag.tap_slot(free, chest_at)
 	_check(inv.slots[at] == null and main.session.placed.chest_items.count("resources:stone") == stones, "a stack goes into the chest")
-	bag._tap(free, chest_at)
-	bag._tap(at)
+	bag.tap_slot(free, chest_at)
+	bag.tap_slot(at)
 	_check(inv.slots[at] != null and main.session.placed.chest_items.slots[free] == null, "and back into the bag")
-	bag._manual = false
+	bag.manual = false
 	# Else a tap only picks.
 	var bag_before: Array = inv.slots.duplicate(true)
-	bag._tap(at)
-	bag._tap(free, chest_at)
+	bag.tap_slot(at)
+	bag.tap_slot(free, chest_at)
 	_check(inv.slots == bag_before and main.session.placed.chest_items.slots[free] == null, "a second tap picks, it moves nothing")
 	# «Скинуть всё в сундук» leaves the hotbar row.
 	var chest_before: Array = main.session.placed.chest_items.slots.duplicate(true)
 	inv.slots[inv.slots.size() - 1] = ["resources:flint", 1]
-	bag._put_all_in_chest()
+	bag.put_all_in_chest()
 	_check(inv.slots.slice(0, inv.HOTBAR) == bag_before.slice(0, inv.HOTBAR) and inv.slots[inv.slots.size() - 1] == null
 		and main.session.placed.chest_items.count("resources:flint") > 0, "all the bag past the hotbar row goes into the chest")
 	inv.slots = bag_before
@@ -768,14 +768,14 @@ func _run_quality() -> void:
 	main.settings.values = graphics
 	main.settings.apply()
 	main.hud.open_settings("settings")
-	menu = main.hud._settings
+	menu = main.hud.settings_window
 	menu.show_section("graphics")
 	await process_frame
 	var tall: float = menu.get_combined_minimum_size().y
-	var first: String = menu._rows[0].name.text
+	var first: String = menu.shown_rows[0].name.text
 	menu.show_section("game")
 	await process_frame
-	_check(first == "[quality]" and menu._rows[0].name.text == "[language]"
+	_check(first == "[quality]" and menu.shown_rows[0].name.text == "[language]"
 		and is_equal_approx(menu.get_combined_minimum_size().y, tall),
 		"settings sections by tabs, the window as tall on each")
 	var wide: float = menu.size.x
@@ -809,8 +809,8 @@ func _run_phone_ui() -> void:
 				menu.show_section(sec[0])
 			await process_frame
 			await process_frame
-			if menu._scroll.get_v_scroll_bar().visible \
-					and menu._list.get_combined_minimum_size().y <= menu._scroll.size.y + 1.0:
+			if menu.scroll.get_v_scroll_bar().visible \
+					and menu.list.get_combined_minimum_size().y <= menu.scroll.size.y + 1.0:
 				bars.append("%s/%s" % [which, sec[0]])
 	_check(bars.is_empty(), "no scroll bar while the rows fit the screen: %s" % [bars])
 	# On a phone held sideways the window is lower than the longest tab: only a tab whose
@@ -824,8 +824,8 @@ func _run_phone_ui() -> void:
 			menu.show_section(sec[0])
 			await process_frame
 			await process_frame
-			var over: bool = menu._list.get_combined_minimum_size().y > menu._scroll.size.y + 0.5
-			var shown: bool = menu._scroll.get_v_scroll_bar().visible
+			var over: bool = menu.list.get_combined_minimum_size().y > menu.scroll.size.y + 0.5
+			var shown: bool = menu.scroll.get_v_scroll_bar().visible
 			if shown != over:
 				wrong.append("%s/%s" % [which, sec[0]])
 			if not shown:
@@ -839,13 +839,13 @@ func _run_phone_ui() -> void:
 	hud = main.hud
 	hud.fit(Rect2(Vector2.ZERO, Vector2(1200, 2608)), true)
 	await process_frame
-	button = hud._stats_button.size.x
+	button = hud.stats_button.size.x
 	square = is_equal_approx(hud.minimap.size.x, 2 * button + 6) and is_equal_approx(hud.minimap.size.y, 2 * button + 6)
-	level_tall = is_equal_approx(hud._level.size.y, hud.minimap.size.y) and is_equal_approx(hud._level.size.x, button)
-	cross = hud._camera.get_child_count() == 9 and hud._camera.position.y >= hud.minimap.position.y + hud.minimap.size.y
+	level_tall = is_equal_approx(hud.level_box.size.y, hud.minimap.size.y) and is_equal_approx(hud.level_box.size.x, button)
+	cross = hud.camera_box.get_child_count() == 9 and hud.camera_box.position.y >= hud.minimap.position.y + hud.minimap.size.y
 	hud.update_state(true)
-	clock_under = hud._clock_panel.position.y >= hud._bar.position.y + hud._bar.size.y - 2 \
-		and is_equal_approx(hud._clock_panel.position.x + hud._clock_panel.size.x, hud._bar.position.x + hud._bar.size.x)
+	clock_under = hud.clock_panel.position.y >= hud.hotbar.position.y + hud.hotbar.size.y - 2 \
+		and is_equal_approx(hud.clock_panel.position.x + hud.clock_panel.size.x, hud.hotbar.position.x + hud.hotbar.size.x)
 	vitals_tall = is_equal_approx(hud.vitals.get_combined_minimum_size().y, button)
 
 
@@ -855,11 +855,11 @@ func _run_toasts() -> void:
 	hud.toast("Длинная подсказка, которая никак не помещается в одну строку до кнопок справа")
 	await process_frame
 	await process_frame
-	var toast: Control = hud._toasts.get_child(hud._toasts.get_child_count() - 1)
+	var toast: Control = hud.toasts.get_child(hud.toasts.get_child_count() - 1)
 	var toast_end: float = toast.get_global_rect().end.x
-	_check(toast_end <= hud.get_global_transform().origin.x + (hud._level.position.x - 6) * hud.scale.x + 0.5,
+	_check(toast_end <= hud.get_global_transform().origin.x + (hud.level_box.position.x - 6) * hud.scale.x + 0.5,
 		"a long toast wraps before the buttons: ends at %d, the level buttons at %d" % [toast_end,
-			hud.get_global_transform().origin.x + hud._level.position.x * hud.scale.x])
+			hud.get_global_transform().origin.x + hud.level_box.position.x * hud.scale.x])
 	toast.queue_free()
 	# A list of toasts keeps the last three: a fourth comes in and the oldest fades up and
 	# away, the list closing up under it.
@@ -867,7 +867,7 @@ func _run_toasts() -> void:
 	# then the list is cleared and the toasts are said again, at most three times.
 	var left: Array = []
 	for attempt in 3:
-		for h in hud._toasts.get_children():
+		for h in hud.toasts.get_children():
 			h.queue_free()
 		await process_frame
 		for n in 4:
@@ -875,14 +875,14 @@ func _run_toasts() -> void:
 		var faded := Time.get_ticks_msec()
 		while Time.get_ticks_msec() - faded < int((hud.TOAST_FADE + 0.3) * 1000.0):
 			await process_frame
-		left = hud._toasts.get_children().filter(func(h: Node) -> bool: return not h.is_queued_for_deletion())
+		left = hud.toasts.get_children().filter(func(h: Node) -> bool: return not h.is_queued_for_deletion())
 		if left.all(func(h: Node) -> bool: return h.get_child(0).get_child(0).text.begins_with("Подсказка")):
 			break
 	Lang.watching = true
-	_check(left.size() == 3 and left[0].get_child(0).get_child(0).text == "Подсказка 1" and hud._toasts.position.y == 0.0
+	_check(left.size() == 3 and left[0].get_child(0).get_child(0).text == "Подсказка 1" and hud.toasts.position.y == 0.0
 		and left.all(func(h: Control) -> bool: return h.modulate.a == 1.0),
-		"a fourth toast pushes the oldest out: %s, the list at %.1f" % [left.map(func(h: Node) -> String: return h.get_child(0).get_child(0).text), hud._toasts.position.y])
-	_check(hud.vitals.mouse_filter == Control.MOUSE_FILTER_STOP and hud._clock_panel.mouse_filter == Control.MOUSE_FILTER_STOP,
+		"a fourth toast pushes the oldest out: %s, the list at %.1f" % [left.map(func(h: Node) -> String: return h.get_child(0).get_child(0).text), hud.toasts.position.y])
+	_check(hud.vitals.mouse_filter == Control.MOUSE_FILTER_STOP and hud.clock_panel.mouse_filter == Control.MOUSE_FILTER_STOP,
 		"a tap on the state or the clock does not reach the world")
 
 
@@ -904,14 +904,14 @@ func _run_statistics() -> void:
 		"an ordinary frame is averaged, not logged: %s" % [hud.perf.usual])
 	# A long frame the page saw is told beside the freeze it overlaps; a newer one waits.
 	var page_now := Time.get_ticks_msec()
-	hud.perf._long_frames = [[page_now - 600.0, 1200.0, "frame 1100,touchmove 40"], [page_now + 500.0, 80.0, "sound 70"]]
-	hud.perf._attach_long_frames()
-	_check(hud.perf.freeze_log[0][3].back() == "page 1200 ms: frame 1100,touchmove 40" and hud.perf._long_frames.size() == 1,
-		"a long frame of the page is told beside its freeze: %s, left %s" % [hud.perf.freeze_log[0][3], hud.perf._long_frames])
-	hud.perf._long_frames.clear()
+	hud.perf.long_frames = [[page_now - 600.0, 1200.0, "frame 1100,touchmove 40"], [page_now + 500.0, 80.0, "sound 70"]]
+	hud.perf.attach_long_frames()
+	_check(hud.perf.freeze_log[0][3].back() == "page 1200 ms: frame 1100,touchmove 40" and hud.perf.long_frames.size() == 1,
+		"a long frame of the page is told beside its freeze: %s, left %s" % [hud.perf.freeze_log[0][3], hud.perf.long_frames])
+	hud.perf.long_frames.clear()
 	# A collection the page tells of frames later is told beside the last freeze, once.
-	hud.perf._mark_last_freeze("garbage 93 → 61 MB")
-	hud.perf._mark_last_freeze("garbage")
+	hud.perf.mark_last_freeze("garbage 93 → 61 MB")
+	hud.perf.mark_last_freeze("garbage")
 	_check(hud.perf.freeze_log[0][3].back() == "garbage 93 → 61 MB" and hud.perf.freeze_log[0][3].count("garbage") == 0,
 		"a late told collection is marked on the last freeze once: %s" % [hud.perf.freeze_log[0][3]])
 
@@ -934,12 +934,12 @@ func _run_journal() -> void:
 	hud.perf.freeze_log.append([11.0, 70.0, [], [], 1])
 	log_page.sections["analytics"] = "freezes"
 	hud.open_settings("analytics")
-	_check(log_page._list.get_child(0).text.begins_with("Usual frame") and log_page._list.get_child_count() == 1 + 3 + 3
-		and log_page._clear.visible, "the freezes' tab opens with the ordinary frame, a strip a band and every freeze kept")
+	_check(log_page.list.get_child(0).text.begins_with("Usual frame") and log_page.list.get_child_count() == 1 + 3 + 3
+		and log_page.clear.visible, "the freezes' tab opens with the ordinary frame, a strip a band and every freeze kept")
 	_check(main.freeze_log.lines("critical").size() == 2 and main.freeze_log.lines("big").size() == 0
-		and main.freeze_log.lines("small").size() == 1 and log_page._tab_buttons.freezes.text == "Фризы 3",
-		"the freezes are split by their length and counted on the tab: %s" % log_page._tab_buttons.freezes.text)
-	_check(log_page._list.get_child(2).text.begins_with("0:10  250 ms"), "the critical band starts with the freeze of 250 ms")
+		and main.freeze_log.lines("small").size() == 1 and log_page.tab_buttons.freezes.text == "Фризы 3",
+		"the freezes are split by their length and counted on the tab: %s" % log_page.tab_buttons.freezes.text)
+	_check(log_page.list.get_child(2).text.begins_with("0:10  250 ms"), "the critical band starts with the freeze of 250 ms")
 	# «Подробные данные»: what a playtest report needs for the moment to be played again: the
 	# build, the world, the place, the camera, the time, the weather, the light, the settings,
 	# the device, the frame, the start (its steps, the mods' records, read and loaded), the
@@ -948,7 +948,7 @@ func _run_journal() -> void:
 	main.net.request("gesture", ["wave"])
 	log_page.sections["details"] = "place"
 	log_page.open("details")
-	var report: String = log_page._shown_text
+	var report: String = log_page.shown_text
 	_check(report.begins_with("# Cloeverden ") and report.contains("full report") and report.contains("## Place\nWorld: ")
 		and report.contains("Mods on:\ncore ") and report.contains("Weather: ")
 		and report.contains("mod data ") and report.contains("(%d records: read " % Content.record_count())
@@ -968,31 +968,31 @@ func _run_journal() -> void:
 		"the full report is in English in a Russian game: %s" % [russian])
 	# «Аналитика» alone is anonymous: no world, no place, no server's address, no actions.
 	log_page.open("analytics")
-	var anon: String = log_page._shown_text
+	var anon: String = log_page.shown_text
 	_check(not anon.contains("World: ") and not anon.contains("Player: x") and not anon.contains(" act: ")
 		and anon.contains("## System\n") and anon.contains("## Last run\n"), "the analytics tell nothing of the player")
 	# Its tabs split it: Место the world's lines; «Скопировать вкладку» takes only the tab shown.
 	log_page.open("details")
 	log_page.show_section("place")
 	var place_lines := []
-	for line_label in log_page._list.get_children():
+	for line_label in log_page.list.get_children():
 		place_lines.append(line_label.text)
 	log_page.show_section("mods")
-	log_page._copy_tab.pressed.emit()
-	_check(log_page._tab_buttons.size() == 5 and place_lines.size() == 7 and place_lines[0].begins_with("World: ")
-		and log_page._copy_row.visible and not log_page._copy.visible and log_page._tab_text.begins_with("# Cloeverden ") and log_page._tab_text.contains("\n\n## Mods\nMods on:\ncore ")
-		and not log_page._tab_text.contains("World: ") and log_page._copy_tab.text == "[copied]",
+	log_page.copy_tab.pressed.emit()
+	_check(log_page.tab_buttons.size() == 5 and place_lines.size() == 7 and place_lines[0].begins_with("World: ")
+		and log_page.copy_row.visible and not log_page.copy.visible and log_page.tab_text.begins_with("# Cloeverden ") and log_page.tab_text.contains("\n\n## Mods\nMods on:\ncore ")
+		and not log_page.tab_text.contains("World: ") and log_page.copy_tab.text == "[copied]",
 		"the details' tabs split them, «Скопировать вкладку» copies the tab shown: %s" % [place_lines])
 
 
 func _run_report() -> void:
 	# «Сообщить о проблеме»: the moment marked in the journal with the player's words.
 	log_page.show_section("reports")
-	log_page._mark_field.text = "the tree did not fall"
-	log_page._mark.pressed.emit()
+	log_page.mark_field.text = "the tree did not fall"
+	log_page.mark.pressed.emit()
 	await process_frame
-	_check(log_page._diag.text("reports").contains("report: the player marked a problem: \"the tree did not fall\" · at x "),
-		"«Сообщить о проблеме» marks the moment: %s" % log_page._diag.text("reports"))
+	_check(log_page.diag.text("reports").contains("report: the player marked a problem: \"the tree did not fall\" · at x "),
+		"«Сообщить о проблеме» marks the moment: %s" % log_page.diag.text("reports"))
 	log_page.close()
 	hud.perf.freeze_log.resize(1)
 	hud.perf.last_freeze = [1234.0, [["drawing", 1200.0], ["animals", 20.0], ["sky", 9.0]], ["fire shadow", "mesh"]]
@@ -1004,12 +1004,12 @@ func _run_report() -> void:
 	hud.perf.refresh()
 	await process_frame
 	var stats := Rect2(hud.perf.position, hud.perf.size)
-	across = stats.end.x <= hud.size.x and hud._top.position.y >= stats.end.y \
+	across = stats.end.x <= hud.size.x and hud.top_row.position.y >= stats.end.y \
 		and hud.perf.size.x >= hud.size.x - 2 * hud.MARGIN - 1
 	var stats_lines: int = hud.perf.summary(true).split("\n").size()
-	_check(hud.perf._text.get_line_count() == stats_lines and stats.size.y <= 110.0,
+	_check(hud.perf.text_label.get_line_count() == stats_lines and stats.size.y <= 110.0,
 		"the statistics fit an upright phone unwrapped and low: %d lines of %d, %d px tall" % [
-			hud.perf._text.get_line_count(), stats_lines, stats.size.y])
+			hud.perf.text_label.get_line_count(), stats_lines, stats.size.y])
 	hud.toggle_stats()
 	hud.perf.reset()
 
@@ -1033,10 +1033,10 @@ func _run_benchmark() -> void:
 	# Started from «Другое» (with the consent of «Аналитика»), on a second tap; no tab of it
 	# in «Аналитика» before a run.
 	var run := []
-	for r in log_page._section_rows("other"):
+	for r in log_page.section_rows("other"):
 		if r is Dictionary and r.get("action", "") == "[run_benchmark]":
 			run.append(r)
-	var tab: bool = log_page._tabs_of("analytics").any(func(t: Array) -> bool: return t[0] == "bench")
+	var tab: bool = log_page.tabs_of("analytics").any(func(t: Array) -> bool: return t[0] == "bench")
 	_check(run.size() == 1 and run[0].get("confirm", false) and run[0].get("works", false) and not tab,
 		"«Другое» starts the benchmark on a second tap, «Аналитика» has its tab only after a run")
 	await bench.start()
@@ -1056,12 +1056,12 @@ func _run_benchmark() -> void:
 		and not main.chunks.hold and not main.chunks.steady,
 		"and puts the settings, the clock, the picture, the world and the player back as they were")
 	_check(log_page.visible and log_page.page == "analytics" and log_page.sections.analytics == "bench"
-		and log_page._tab_buttons.has("bench") and log_page._tab_buttons.bench.text == "Бенчмарк"
-		and log_page._tab_buttons.system.text == "" and log_page._tab_buttons.system.icon != null
-		and log_page._tab_text.ends_with("\n\n## Benchmark\n" + report) and log_page._shown_text.begins_with("# Cloeverden ")
-		and log_page._shown_text.contains("## System\n") and log_page._shown_text.ends_with("## Benchmark\n" + report),
+		and log_page.tab_buttons.has("bench") and log_page.tab_buttons.bench.text == "Бенчмарк"
+		and log_page.tab_buttons.system.text == "" and log_page.tab_buttons.system.icon != null
+		and log_page.tab_text.ends_with("\n\n## Benchmark\n" + report) and log_page.shown_text.begins_with("# Cloeverden ")
+		and log_page.shown_text.contains("## System\n") and log_page.shown_text.ends_with("## Benchmark\n" + report),
 		"the run ends on its tab of «Аналитика» (named, the others pictures), «Скопировать всё» with the device's lines")
-	log_page._go_back()
+	log_page.go_back()
 	_check(log_page.page == "settings" and log_page.sections.settings == "other", "«Назад» goes to «Другое», where it ran")
 	bench.stay = false
 	bench.only = []
@@ -1089,33 +1089,33 @@ func _run_ui_size() -> void:
 	for k in [0, 2]:
 		main.settings.set_value("minimap_size", k)
 		var side: float = (k + 1) * button + k * 6
-		var cross_box := Rect2(hud._camera.position, hud._camera.size)
+		var cross_box := Rect2(hud.camera_box.position, hud.camera_box.size)
 		corner.append(is_equal_approx(hud.minimap.size.x, side) and cross_box.end.x <= hud.size.x
-			and cross_box.position.y >= maxf(hud.minimap.position.y + hud.minimap.size.y, hud._level.position.y + hud._level.size.y if k == 0 else 0.0)
-			and (k == 0 or is_equal_approx(hud._level.size.y, side)))
+			and cross_box.position.y >= maxf(hud.minimap.position.y + hud.minimap.size.y, hud.level_box.position.y + hud.level_box.size.y if k == 0 else 0.0)
+			and (k == 0 or is_equal_approx(hud.level_box.size.y, side)))
 	main.settings.set_value("level_buttons", false)
 	main.settings.set_value("camera_buttons", false)
-	corner.append(not hud._level.visible and not hud._camera.visible
-		and is_equal_approx(hud._toast_room, minf(hud._top.position.x, hud.minimap.position.x) - 6 - hud.MARGIN))
+	corner.append(not hud.level_box.visible and not hud.camera_box.visible
+		and is_equal_approx(hud.toast_room, minf(hud.top_row.position.x, hud.minimap.position.x) - 6 - hud.MARGIN))
 	main.settings.reset()
-	corner.append(hud._level.visible and hud._camera.visible and is_equal_approx(hud.minimap.size.x, 2 * button + 6))
+	corner.append(hud.level_box.visible and hud.camera_box.visible and is_equal_approx(hud.minimap.size.x, 2 * button + 6))
 	_check(not false in corner, "minimap sizes and hidden level and camera buttons: %s" % [corner])
 	# The camera's middle keeps its size whatever its text; a tap just off a button is
 	# not one on the world, one further off is.
-	var middle: Vector2 = hud._camera_reset.size
-	hud._camera_label.text = "315°\n+2"
+	var middle: Vector2 = hud.camera_reset.size
+	hud.camera_label.text = "315°\n+2"
 	await process_frame
-	var steady: bool = hud._camera_reset.size == middle and hud._camera_reset.get_combined_minimum_size() == middle \
-		and hud._camera_label.get_combined_minimum_size().x + 8 <= middle.x \
-		and is_equal_approx(hud._camera.size.x, hud.minimap.size.x)
-	var menu_box: Rect2 = hud._menu_button.get_global_rect()
+	var steady: bool = hud.camera_reset.size == middle and hud.camera_reset.get_combined_minimum_size() == middle \
+		and hud.camera_label.get_combined_minimum_size().x + 8 <= middle.x \
+		and is_equal_approx(hud.camera_box.size.x, hud.minimap.size.x)
+	var menu_box: Rect2 = hud.menu_button.get_global_rect()
 	var near: Vector2 = menu_box.position + Vector2(-4, menu_box.size.y * 0.5) * hud.scale.x
-	var level_box: Rect2 = hud._level.get_global_rect()
+	var level_box: Rect2 = hud.level_box.get_global_rect()
 	var far: Vector2 = Vector2(level_box.position.x - 20 * hud.scale.x, level_box.get_center().y)
 	_check(steady and hud.covers(near) and not hud.covers(far) and not hud.covers(hud.get_global_rect().get_center()),
 		"the camera's middle keeps its size %s; safe zone round the buttons: near %s, far %s" % [steady,
 			hud.covers(near), hud.covers(far)])
-	hud._camera_text = ""
+	hud.camera_text = ""
 	main.view.layout_ui(main.view.safe_rect)
 	_check(room[0] == room[2] and room[0] == room[4] and room[1] and room[3] and room[5],
 		"every phone's interface is as wide as the reference phone's, the windows fit: %s" % [room])
@@ -1126,23 +1126,23 @@ func _run_defaults() -> void:
 	menu.open("settings")
 	menu.show_section("game")
 	main.settings.set_value("shake", false)
-	menu._defaults.pressed.emit()
+	menu.defaults_button.pressed.emit()
 	# Asking, the button turns red and keeps its text.
-	var asked: bool = main.settings.values.shake == false and menu._defaults.text == "[defaults]" \
-		and menu._defaults.has_theme_stylebox_override("normal")
-	menu._defaults.pressed.emit()
-	_check(asked and main.settings.values.shake == true and not menu._defaults.has_theme_stylebox_override("normal"),
+	var asked: bool = main.settings.values.shake == false and menu.defaults_button.text == "[defaults]" \
+		and menu.defaults_button.has_theme_stylebox_override("normal")
+	menu.defaults_button.pressed.emit()
+	_check(asked and main.settings.values.shake == true and not menu.defaults_button.has_theme_stylebox_override("normal"),
 		"«По умолчанию» asks (red), then resets the settings")
 	# Stepping through a row's values never moves the rows (a long value is cut).
 	menu.open("test")
 	menu.show_section("world")
 	await process_frame
-	var row_at: Vector2 = menu._rows[0].name.global_position
+	var row_at: Vector2 = menu.shown_rows[0].name.global_position
 	var still := true
-	for k in menu._rows[1].values.size():
-		menu._choices.step(1, 1)
+	for k in menu.shown_rows[1].values.size():
+		menu.choices.step(1, 1)
 		await process_frame
-		still = still and menu._rows[0].name.global_position == row_at
+		still = still and menu.shown_rows[0].name.global_position == row_at
 	_check(still, "the rows stay put while values change")
 	menu.close()
 
@@ -1194,9 +1194,9 @@ func _run_map_zoom() -> void:
 	var map = main.hud.map_view
 	var zoom_was: int = map.zoom_index
 	map.zoom_by(100)
-	var top_dim: bool = map._plus.disabled and not map._minus.disabled
+	var top_dim: bool = map.plus.disabled and not map.minus.disabled
 	map.zoom_by(-100)
-	_check(top_dim and map._minus.disabled and not map._plus.disabled, "the zoom buttons are dimmed at the ends")
+	_check(top_dim and map.minus.disabled and not map.plus.disabled, "the zoom buttons are dimmed at the ends")
 	map.zoom_by(zoom_was)
 
 
@@ -1207,8 +1207,8 @@ func _run_hurt() -> void:
 	main.host.player.vitals.health -= 10.0
 	await process_frame
 	await process_frame
-	_check(feedback._frame > 0.0 and feedback._frame_color == feedback.KINDS.hurt[0]
-		and feedback._floats.size() > 0, "a hurt shows the red frame and its number")
+	_check(feedback.frame > 0.0 and feedback.frame_color == feedback.KINDS.hurt[0]
+		and feedback.floats.size() > 0, "a hurt shows the red frame and its number")
 	main.host.player.vitals.health = health
 	main.session.clock.time_of_day = day
 	main.sky.moon_override = -1.0
@@ -1311,12 +1311,12 @@ func _scenario(what: String, frames: int, act: Callable, events := 0) -> void:
 		steps.append((main.chunks.budget_us - b) / 1000.0)
 		jumped.append(1 if jump_before or _jump_budget() else 0)
 		if times[-1] - steps[-1] > 4.0:
-			long[times.size() - 1] = _parts_text(main.hud.perf._work, 1)
+			long[times.size() - 1] = _parts_text(main.hud.perf.work, 1)
 		if what == IDLE or what == NIGHT:
 			# What the game's parts took in the frame (the statistics' parts, see
 			# PerfPanel.note), for the idle checks' message.
 			var parts: Dictionary = parts_us.get_or_add(what, {})
-			var work: Dictionary = main.hud.perf._work
+			var work: Dictionary = main.hud.perf.work
 			for part: String in work:
 				parts[part] = parts.get(part, 0) + work[part]
 	runs.append([what, times, steps, events, long, jumped])
@@ -1411,10 +1411,10 @@ func _mean(times: PackedFloat32Array) -> float:
 	return total / maxi(times.size(), 1)
 
 
-## The buttons of the journal's windows in the settings' «Другое» (SettingsMenu._diag_rows).
+## The buttons of the journal's windows in the settings' «Другое» (SettingsMenu.diag_rows).
 func _diag_buttons(menu) -> Array:
 	var out := []
-	for r in menu._section_rows("other"):
+	for r in menu.section_rows("other"):
 		if r is Dictionary and r.get("action", "") in ["[analytics]", "[detailed_data]"]:
 			out.append(r.action)
 	return out
@@ -1442,44 +1442,44 @@ func _portrait_palette() -> void:
 	await process_frame
 	await process_frame
 	var bar = hud.build_bar
-	_check(bar._columns == bar.COLUMNS_PORTRAIT and bar._slots[0].size.y == hud.SLOT and bar._strip.prev.visible
-		and bar._strip.prev.size.x == hud._strip.prev.size.x, "the palette's cells and arrows are the hotbar's (%d cells of %s)"
-		% [bar._columns, bar._slots[0].size] + " %s" % [bar._items])
-	var slot = bar._slots[1]
+	_check(bar.column_count == bar.COLUMNS_PORTRAIT and bar.slots[0].size.y == hud.SLOT and bar.strip.prev.visible
+		and bar.strip.prev.size.x == hud.hotbar_strip.prev.size.x, "the palette's cells and arrows are the hotbar's (%d cells of %s)"
+		% [bar.column_count, bar.slots[0].size] + " %s" % [bar.items])
+	var slot = bar.slots[1]
 	var at: Vector2 = slot.get_global_transform_with_canvas() * (slot.size * 0.5)
 	var held: String = main.build.chosen()
 	var touch := InputEventScreenTouch.new()
 	touch.index = 3
 	touch.position = at
 	touch.pressed = true
-	bar._strip._input(touch)
+	bar.strip._input(touch)
 	var drag := InputEventScreenDrag.new()
 	drag.index = 3
 	drag.position = at - Vector2((hud.SLOT + hud.GAP) * hud.scale.x * 2.3, 0.0)
-	bar._strip._input(drag)
+	bar.strip._input(drag)
 	touch.pressed = false
 	touch.position = drag.position
-	bar._strip._input(touch)
-	_check(bar._strip.first == 2 and main.build.chosen() == held, "a finger dragged along the palette scrolls it two cells")
+	bar.strip._input(touch)
+	_check(bar.strip.first == 2 and main.build.chosen() == held, "a finger dragged along the palette scrolls it two cells")
 	# The action button stays down while the mode builds and comes up as it stops (it
 	# stuck down until the bag next changed).
 	# (With no blueprint the mode lets go at its next frame: the hud is asked at once.)
 	main.build.auto = true
 	hud.update_state()
-	var down: bool = hud._action.button_pressed and hud._action.text == "[stop]"
+	var down: bool = hud.action_button.button_pressed and hud.action_button.text == "[stop]"
 	main.build.auto = false
 	hud.update_state()
 	# The action button keeps its size whatever it says (a long word wraps inside it).
-	var was_text: String = hud._action.text
+	var was_text: String = hud.action_button.text
 	var sizes: Array = []
 	for t in ["Stop", "Level", "Fill with water", "Bandage up"]:
-		hud._action.text = t
-		sizes.append(hud._action.get_combined_minimum_size())
-	hud._action.text = was_text
-	_check(sizes.all(func(v: Vector2) -> bool: return v == hud._action.custom_minimum_size),
+		hud.action_button.text = t
+		sizes.append(hud.action_button.get_combined_minimum_size())
+	hud.action_button.text = was_text
+	_check(sizes.all(func(v: Vector2) -> bool: return v == hud.action_button.custom_minimum_size),
 		"the action button is the same size whatever it says: %s" % [sizes])
-	_check(down and not hud._action.button_pressed and hud._action.text == "[build]",
-		"the action button comes up when the build stops (%s %s %s)" % [down, hud._action.button_pressed, hud._action.text])
+	_check(down and not hud.action_button.button_pressed and hud.action_button.text == "[build]",
+		"the action button comes up when the build stops (%s %s %s)" % [down, hud.action_button.button_pressed, hud.action_button.text])
 	# Each shape keeps its own height: a floor one, walls three, a room five.
 	var hs: Array = []
 	for k in ["plane", "line", "square", "cube"]:
@@ -1501,39 +1501,39 @@ func _portrait_hotbar() -> void:
 	var was := Rect2(hud.position, hud.size * hud.scale)
 	hud.fit(Rect2(0, 0, 1200, 2608))
 	await process_frame
-	_check(hud._strip.shown == 4 and hud._strip.prev.visible and hud._strip.next.visible,
+	_check(hud.hotbar_strip.shown == 4 and hud.hotbar_strip.prev.visible and hud.hotbar_strip.next.visible,
 		"a portrait screen shows four hotbar slots between arrows")
-	_check(hud._strip.prev.disabled and not hud._strip.next.disabled, "at the first slot only the next arrow works")
-	hud._strip.scroll(1)
-	var stepped: int = hud._strip.first
+	_check(hud.hotbar_strip.prev.disabled and not hud.hotbar_strip.next.disabled, "at the first slot only the next arrow works")
+	hud.hotbar_strip.scroll(1)
+	var stepped: int = hud.hotbar_strip.first
 	for i in 8:
-		hud._strip.scroll(1)
-	var last: int = hud._strip.first
-	var stopped: bool = hud._strip.next.disabled
-	hud._strip.scroll(-1)
-	_check(stepped == 1 and last == 4 and stopped and hud._strip.first == 3,
+		hud.hotbar_strip.scroll(1)
+	var last: int = hud.hotbar_strip.first
+	var stopped: bool = hud.hotbar_strip.next.disabled
+	hud.hotbar_strip.scroll(-1)
+	_check(stepped == 1 and last == 4 and stopped and hud.hotbar_strip.first == 3,
 		"the arrows move the hotbar a slot at a time and stop at the last slot")
 	for i in 8:
-		hud._strip.scroll(-1)
-	_check(hud._strip.first == 0 and hud._slots[0].visible and not hud._slots[4].visible and hud._strip.prev.disabled,
+		hud.hotbar_strip.scroll(-1)
+	_check(hud.hotbar_strip.first == 0 and hud.hotbar_slots[0].visible and not hud.hotbar_slots[4].visible and hud.hotbar_strip.prev.disabled,
 		"and back to the first, without going round")
 	await process_frame
-	var slot = hud._slots[1]
+	var slot = hud.hotbar_slots[1]
 	var at: Vector2 = slot.get_global_transform_with_canvas() * (slot.size * 0.5)
 	var held: String = main.controls.held()
 	var touch := InputEventScreenTouch.new()
 	touch.index = 3
 	touch.position = at
 	touch.pressed = true
-	hud._strip._input(touch)
+	hud.hotbar_strip._input(touch)
 	var drag := InputEventScreenDrag.new()
 	drag.index = 3
 	drag.position = at - Vector2((hud.SLOT + hud.GAP) * hud.scale.x * 2.3, 0.0)
-	hud._strip._input(drag)
+	hud.hotbar_strip._input(drag)
 	touch.pressed = false
 	touch.position = drag.position
-	hud._strip._input(touch)
-	_check(hud._strip.first == 2 and main.controls.held() == held, "a finger dragged along the hotbar scrolls it two slots")
+	hud.hotbar_strip._input(touch)
+	_check(hud.hotbar_strip.first == 2 and main.controls.held() == held, "a finger dragged along the hotbar scrolls it two slots")
 	hud.fit(Rect2(0, 0, 2608, 1200))
-	_check(hud._strip.shown == 8 and not hud._strip.prev.visible, "a landscape phone screen shows all hotbar slots")
+	_check(hud.hotbar_strip.shown == 8 and not hud.hotbar_strip.prev.visible, "a landscape phone screen shows all hotbar slots")
 	hud.fit(was)

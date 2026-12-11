@@ -9,13 +9,13 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.
-  It holds the modes' strokes like the rest (`_stroke` with `plan`), and what they mean is decided by
+  It holds the modes' strokes like the rest (`stroke` with `plan`), and what they mean is decided by
   `build_mode.gd` or `farm_mode.gd` (`mode()` — the one of the two that is on); `build_step` — one request
   `BUILD`, `farm_step` — `FARM_WORK`. Seeds and bushes too are planted only in farm mode. It calls the hands'
   rules not directly but by `game.net` requests (`Protocol.DIG`, `PLACE`, `PLAN`, `FRONT`, `PLANT_AT`, `EAT`),
   and by the answer plays the body's work (`_did`); so do `gathering.gd` (`GATHER`, `PICKUP`) and `props.gd`
   (`PROP_PUT`) — [network.md](../network.md). A tap on a placed thing (a chest, a station, a door, a sign, a
-  bed) acts as the press lifts over it, as a button does (`_prop_press`, `_lift_on_prop`: lifted away from
+  bed) acts as the press lifts over it, as a button does (`prop_press`, `_lift_on_prop`: lifted away from
   it, or over the interface, it does nothing); the rest of the world's taps act as they land. Opened as the
   finger landed, the bag had the rest of the touch: its list kept the finger and did not glide to the chest,
   and the slot under the finger was chosen as it lifted (the user's report of 2026-11-27; `save_test`
@@ -120,7 +120,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   2026-11-27, 7В): a tap of it within `SECOND_TAP_MS` a quarter clockwise, the two fingers twisted a quarter each
   `TWIST_STEP` (45°) their way, a light tick each; where the thing takes its turn by itself (a door or a window in
   a wall, a back to a wall) that turn wins, so it turns only in the open; a thing one cell big tapped with one of its kind in the hand sets the next down
-  beside it (`_beside_kind`, `_beside`: the cell under the finger, else past the face the ray goes in by,
+  beside it (`beside_kind`, `_beside`: the cell under the finger, else past the face the ray goes in by,
   `face_in`; held, it hangs there), and is taken only once the bag holds none; whatever comes into the bag
   while the build or farming mode is on (not while `auto` works, nor over a tool in the hand) has its palette slot chosen
   (`WorkMode._on_bag_changed`); a model held up never stays in the

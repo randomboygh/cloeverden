@@ -53,9 +53,9 @@ func _left() -> void:
 	_take_waiting()
 	_ghost_wait = {}
 	game.props.drop_new()
-	if not _dragged.is_empty():
-		game.props.settle(_dragged)
-		_dragged = {}
+	if not dragged.is_empty():
+		game.props.settle(dragged)
+		dragged = {}
 
 ## Runs the auto build for a frame; called while playing.
 func update(delta: float) -> void:
@@ -73,12 +73,12 @@ func update(delta: float) -> void:
 		game.cursor.show_boxes([], [])
 		game.plan_view.settle_ghost(_dragged_ghost)
 		_dragged_ghost = {}
-	if not _dragged.is_empty() and not is_same(game.controls.dragging().get("prop"), _dragged):
+	if not dragged.is_empty() and not is_same(game.controls.dragging().get("prop"), dragged):
 		# Held up with no finger or button on it any more (its stroke went another way):
 		# it drops back where it stands, never left hanging in the air.
 		game.cursor.show_boxes([], [])
-		game.props.settle(_dragged)
-		_dragged = {}
+		game.props.settle(dragged)
+		dragged = {}
 	_count_need(delta)
 	if not on or not auto:
 		return
@@ -125,7 +125,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 		game.net.request(Protocol.PROP_PUT_AT, [chosen(), target.prop.cell])
 		return {}
 	if target.has("prop") and not Placed.is_light(target.prop) and Items.is_interior(target.prop.item) \
-			and not erasing and _beside_kind(target.prop):
+			and not erasing and beside_kind(target.prop):
 		# A thing one cell big tapped with one of its kind in the hand: the next is set down
 		# beside it (held, it hangs in the air there), not the one standing taken; once the
 		# bag holds none of them a tap takes them back.
@@ -149,7 +149,7 @@ func start_stroke(button: int, pos: Vector2) -> Dictionary:
 	if target.has("prop") and not Placed.is_light(target.prop) and Items.is_interior(target.prop.item):
 		var e: Dictionary = target.prop
 		if not Placed.movable(e):
-			_take(e.cell)
+			take(e.cell)
 			return {}
 		if not _tap_wait.is_empty() and _tap_wait.cell == e.cell:
 			# The second tap of a double tap.

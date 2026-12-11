@@ -66,7 +66,7 @@ func _build_left() -> void:
 	_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_left)
 	var clock := _panel(self)
-	_clock_panel = clock
+	clock_panel = clock
 	# A tap on the clock or the state does not reach the world under them.
 	clock.mouse_filter = Control.MOUSE_FILTER_STOP
 	# Under the hotbar: kept thin.
@@ -114,50 +114,50 @@ func _build_left() -> void:
 		_left.add_child(area)
 		area.add_child(list)
 		list.minimum_size_changed.connect(_fit_area.bind(list))
-		if _toasts == null:
-			_toasts = list
+		if toasts == null:
+			toasts = list
 		else:
 			_server_notes = list
 
 
 ## The buttons along the top: statistics, testing, chat, gestures, the bag and the menu.
 func _build_top() -> void:
-	_top = HBoxContainer.new()
-	_top.add_theme_constant_override("separation", 6)
-	add_child(_top)
-	_stats_button = _icon_button(_top, "chart", "[statistics]", toggle_stats)
-	_stats_button.visible = game.settings.value("stats_button")
-	_test_button = _icon_button(_top, "flask", "[testing]", toggle_test)
+	top_row = HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 6)
+	add_child(top_row)
+	stats_button = _icon_button(top_row, "chart", "[statistics]", toggle_stats)
+	stats_button.visible = game.settings.value("stats_button")
+	_test_button = _icon_button(top_row, "flask", "[testing]", toggle_test)
 	_test_button.visible = game.settings.testing_unlocked
-	_chat_button = _icon_button(_top, "chat", "[chat_key]", func() -> void: chat.toggle())
+	_chat_button = _icon_button(top_row, "chat", "[chat_key]", func() -> void: chat.toggle())
 	Keys.tip(_chat_button, "[chat_key]", "chat")
-	_gesture_button = _icon_button(_top, "gesture", "[gestures_key]", toggle_gestures)
+	_gesture_button = _icon_button(top_row, "gesture", "[gestures_key]", toggle_gestures)
 	Keys.tip(_gesture_button, "[gestures_key]", "gestures")
 	_chat_button.visible = social(game.settings.value("solo_social"))
 	_gesture_button.visible = _chat_button.visible
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
 	game.land.painting_toggled.connect(_on_painting_toggled)
-	_bag_button = _icon_button(_top, "backpack", "[character_bag_and_crafting]", toggle_bag)
-	_menu_button = _icon_button(_top, "menu", "[menu]", toggle_menu)
+	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", toggle_bag)
+	menu_button = _icon_button(top_row, "menu", "[menu]", toggle_menu)
 
 
 ## The level buttons in a column beside the minimap, as tall as it.
 func _build_level() -> void:
-	_level = BoxContainer.new()
-	_level.vertical = true
-	_level.add_theme_constant_override("separation", 2)
-	add_child(_level)
-	var up := _icon_button(_level, "up", "[level_up]", func() -> void: game.chunks.shift_cut(1))
+	level_box = BoxContainer.new()
+	level_box.vertical = true
+	level_box.add_theme_constant_override("separation", 2)
+	add_child(level_box)
+	var up := _icon_button(level_box, "up", "[level_up]", func() -> void: game.chunks.shift_cut(1))
 	# The level itself is a button: a tap on a chosen cut returns to the player's level.
 	_level_label = Button.new()
 	_level_label.focus_mode = Control.FOCUS_NONE
 	_level_label.custom_minimum_size = Vector2(LEVEL_WIDTH, LEVEL_MIDDLE)
 	_level_label.tooltip_text = "[back_to_the_players_level]"
 	_level_label.pressed.connect(func() -> void: game.chunks.reset_view_level())
-	_level.add_child(_level_label)
+	level_box.add_child(_level_label)
 	_level_text = _fixed_label(_level_label)
-	var down := _icon_button(_level, "down", "[level_down]", func() -> void: game.chunks.shift_cut(-1))
+	var down := _icon_button(level_box, "down", "[level_down]", func() -> void: game.chunks.shift_cut(-1))
 	for b in [up, down]:
 		b.custom_minimum_size = Vector2(LEVEL_WIDTH, LEVEL_ARROW)
 	_level_up = up
@@ -169,48 +169,48 @@ func _build_level() -> void:
 ## The camera buttons as a cross under the minimap: turn at the sides, tilt above and
 ## below, the view in the middle (a tap puts it back).
 func _build_camera() -> void:
-	_camera = GridContainer.new()
-	_camera.columns = 3
-	_camera.add_theme_constant_override("h_separation", 2)
-	_camera.add_theme_constant_override("v_separation", 2)
-	add_child(_camera)
+	camera_box = GridContainer.new()
+	camera_box.columns = 3
+	camera_box.add_theme_constant_override("h_separation", 2)
+	camera_box.add_theme_constant_override("v_separation", 2)
+	add_child(camera_box)
 	var pad := func() -> void:
 		var c := Control.new()
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_camera.add_child(c)
+		camera_box.add_child(c)
 	pad.call()
-	var tilt_up := _icon_button(_camera, "tilt_up", "[tilt_the_camera_steeper]", func() -> void: game.view.tilt_by(1))
+	var tilt_up := _icon_button(camera_box, "tilt_up", "[tilt_the_camera_steeper]", func() -> void: game.view.tilt_by(1))
 	pad.call()
 	# Held, a turn button turns the camera on smoothly (see CameraRig.hold_turn).
 	# Each shows the arrow of the other side: the way the camera goes round, the world
 	# turning under it the other way (2026-11-02).
-	var turn_left := _icon_button(_camera, "turn_right", "[turn_the_world_left_hold]", Callable())
-	_camera_reset = Button.new()
-	_camera_reset.focus_mode = Control.FOCUS_NONE
-	_camera_reset.custom_minimum_size = Vector2(DPAD_MIDDLE.x, DPAD_MIDDLE.y)
-	_camera_reset.tooltip_text = "[put_the_camera_back_as]"
-	_camera_reset.pressed.connect(func() -> void: game.view.reset_turn())
-	_camera.add_child(_camera_reset)
-	_camera_label = _fixed_label(_camera_reset)
+	var turn_left := _icon_button(camera_box, "turn_right", "[turn_the_world_left_hold]", Callable())
+	camera_reset = Button.new()
+	camera_reset.focus_mode = Control.FOCUS_NONE
+	camera_reset.custom_minimum_size = Vector2(DPAD_MIDDLE.x, DPAD_MIDDLE.y)
+	camera_reset.tooltip_text = "[put_the_camera_back_as]"
+	camera_reset.pressed.connect(func() -> void: game.view.reset_turn())
+	camera_box.add_child(camera_reset)
+	camera_label = _fixed_label(camera_reset)
 	# The letters a pixel closer, so «315°» fits inside the frame of the middle and the
 	# cross stays as wide as the minimap.
 	var tight := FontVariation.new()
 	tight.base_font = UiStyle.font()
 	tight.spacing_glyph = -1
-	_camera_label.add_theme_font_override("font", tight)
-	var turn_right := _icon_button(_camera, "turn_left", "[turn_the_world_right_hold]", Callable())
+	camera_label.add_theme_font_override("font", tight)
+	var turn_right := _icon_button(camera_box, "turn_left", "[turn_the_world_right_hold]", Callable())
 	for side: Array in [[turn_left, -1], [turn_right, 1]]:
 		var dir: int = side[1]
 		side[0].button_down.connect(func() -> void: game.view.hold_turn(dir))
 		side[0].button_up.connect(func() -> void: game.view.release_turn(dir))
 	pad.call()
-	var tilt_down := _icon_button(_camera, "tilt_down", "[tilt_the_camera_lower]", func() -> void: game.view.tilt_by(-1))
+	var tilt_down := _icon_button(camera_box, "tilt_down", "[tilt_the_camera_lower]", func() -> void: game.view.tilt_by(-1))
 	pad.call()
 	for b: Button in [tilt_up, tilt_down]:
 		b.custom_minimum_size = Vector2(DPAD_MIDDLE.x, DPAD_SIDE)
 	for b: Button in [turn_left, turn_right]:
 		b.custom_minimum_size = Vector2(DPAD_SIDE, DPAD_MIDDLE.y)
-	for b: Button in [tilt_up, turn_left, turn_right, tilt_down, _camera_reset]:
+	for b: Button in [tilt_up, turn_left, turn_right, tilt_down, camera_reset]:
 		_see_through(b)
 
 
@@ -237,11 +237,11 @@ func _build_map() -> void:
 ## The hotbar (both hands and the slots in a strip), the bag's meter and the bars of
 ## the build and farm modes.
 func _build_hotbar() -> void:
-	_bar = _panel(self)
-	_bar.add_theme_stylebox_override("panel", _bar_box())
+	hotbar = _panel(self)
+	hotbar.add_theme_stylebox_override("panel", _bar_box())
 	var bar_row := HBoxContainer.new()
 	bar_row.add_theme_constant_override("separation", int(GAP))
-	_bar.add_child(bar_row)
+	hotbar.add_child(bar_row)
 	_bar_row = bar_row
 	# A tap on a hand makes it the hand in use; on the hand in use it changes what it
 	# holds: the next tool.
@@ -262,14 +262,14 @@ func _build_hotbar() -> void:
 	bar_row.add_child(sep_box)
 	# The hotbar's slots in a strip of the kit: arrows and a finger move them along when
 	# not all fit.
-	_strip = SlotStrip.new("[previous_slots]", "[next_slots]")
-	_strip.scrolled.connect(_show_page)
-	bar_row.add_child(_strip)
-	_bar.add_child(HotbarSnow.new(game))
+	hotbar_strip = SlotStrip.new("[previous_slots]", "[next_slots]")
+	hotbar_strip.scrolled.connect(_show_page)
+	bar_row.add_child(hotbar_strip)
+	hotbar.add_child(HotbarSnow.new(game))
 	for i in Inventory.HOTBAR:
-		var s = _slot(_strip.cells, _select_slot.bind(i))
+		var s = _slot(hotbar_strip.cells, _select_slot.bind(i))
 		s.on_release = true
-		_slots.append(s)
+		hotbar_slots.append(s)
 	_bag_meter = Button.new()
 	_bag_meter.focus_mode = Control.FOCUS_NONE
 	# In the clock's look; as wide as its divisions (_fit_bag_meter).
@@ -292,25 +292,25 @@ func _build_hotbar() -> void:
 func _build_touch() -> void:
 	stick = TouchStick.new()
 	add_child(stick)
-	_action = TouchButton.new()
-	_action.custom_minimum_size = Vector2(88, 88)
+	action_button = TouchButton.new()
+	action_button.custom_minimum_size = Vector2(88, 88)
 	# Always the same size: words wrap onto more lines inside it (clipped past its edge,
 	# never widening or heightening it); its words come close to its sides, so the
 	# longest one (80 px: «Перевязать») fits whole on a line.
-	_action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_action.clip_text = true
-	_action.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_action.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	action_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	action_button.clip_text = true
+	action_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	# The picture of what the hand holds, at twice its pixels.
-	_action.expand_icon = true
-	_action.add_theme_constant_override("icon_max_width", 24)
-	_octagon_look(_action, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
+	action_button.expand_icon = true
+	action_button.add_theme_constant_override("icon_max_width", 24)
+	_octagon_look(action_button, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
 	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
-		var box: StyleBox = _action.get_theme_stylebox(state)
+		var box: StyleBox = action_button.get_theme_stylebox(state)
 		box.content_margin_left = 4
 		box.content_margin_right = 4
-	_action.held.connect(func(on: bool) -> void: game.controls.action_held = on)
-	add_child(_action)
+	action_button.held.connect(func(on: bool) -> void: game.controls.action_held = on)
+	add_child(action_button)
 	_jump = TouchButton.new()
 	_jump.text = "[jump]"
 	_jump.icon = UiStyle.icon("up")
@@ -358,7 +358,7 @@ var _back_at := -BACK_AGAIN
 
 
 func _back_waits(event: InputEvent) -> bool:
-	if not event.has_meta("back") or _menu.visible or (_settings != null and _settings.visible):
+	if not event.has_meta("back") or menu_panel.visible or (settings_window != null and settings_window.visible):
 		return false
 	var now := Time.get_ticks_msec()
 	if now - _back_at <= BACK_AGAIN:
@@ -497,7 +497,7 @@ func update_state(all := false) -> void:
 	# The action button comes up (and says «Строить» again) as soon as the build or the
 	# farming mode stops working, or the fishing line is out of the water, not at the bag's
 	# next change.
-	if _action.latched != _action_latched():
+	if action_button.latched != _action_latched():
 		_update_hands()
 	sleep.update(get_process_delta_time())
 	# The map turns with the camera smoothly, every frame.
@@ -538,10 +538,10 @@ func update_state(all := false) -> void:
 	var text := "%d°" % view.turn_degrees()
 	if view.tilt_steps != 0:
 		text += "\n%+d" % view.tilt_steps
-	if text != _camera_text:
-		_camera_text = text
-		_camera_label.text = text
-		_camera_label.add_theme_color_override("font_color", UiStyle.INK if view.is_default() else UiStyle.ACCENT)
+	if text != camera_text:
+		camera_text = text
+		camera_label.text = text
+		camera_label.add_theme_color_override("font_color", UiStyle.INK if view.is_default() else UiStyle.ACCENT)
 	var floors: bool = game.chunks.by_floors() and game.chunks.floors_on
 	var cut: bool = game.chunks.manual_level >= 0 or floors
 	_level_up.disabled = not game.chunks.can_shift(1)

@@ -134,10 +134,10 @@ func _open_screens(shot: Dictionary) -> void:
 				if shot.get("menu_end", false):
 					# The bottom of the section (again once the rows below are laid out).
 					await process_frame
-					main.hud.settings_menu()._scroll.scroll_vertical = 100000
+					main.hud.settings_menu().scroll.scroll_vertical = 100000
 					for i in 3:
 						await process_frame
-					main.hud.settings_menu()._scroll.scroll_vertical = 100000
+					main.hud.settings_menu().scroll.scroll_vertical = 100000
 			# «Клавиши» (KeysPage), from the game's own keys: `key_page` lists [action, place, key]
 			# tapped in turn, a key 0 left waiting for (lit), any other pressed there.
 			if shot.has("key_page"):

@@ -375,7 +375,7 @@ func _clear_after(shot: Dictionary) -> void:
 		main.host.player.inventory.take_all()
 		main.host.player.vitals.revive(1.0)
 	if shot.get("death", false):
-		main.death_screen._revive(main.host.player.home)
+		main.death_screen.revive(main.host.player.home)
 	if shot.get("work", false):
 		main.settings.set_value("pickup", 0)
 		main.controls.hold("")

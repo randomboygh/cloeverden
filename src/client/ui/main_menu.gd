@@ -119,7 +119,7 @@ func _ready() -> void:
 	_room.add_child(_box)
 	_scroll = Kit.scroll(_room, false)
 	panel.add_child(_scroll)
-	_fill_page("top")
+	fill_page("top")
 	# Asks for a newer build a while after the menu shows; the dot comes when one is found.
 	var updates := Updates.new()
 	add_child(updates)
@@ -170,11 +170,11 @@ func _process(delta: float) -> void:
 		return
 	if _announce > 0:
 		_announce -= 1
-		if _announce == 0 and _page != "top" and _column.is_visible_in_tree():
+		if _announce == 0 and page_now != "top" and _column.is_visible_in_tree():
 			var rects := []
 			for k: String in _order:
-				rects.append("%s %s" % [k, _buttons[k].get_global_rect()])
-			Journal.info("ui", "menu page %s: %s" % [_page, ", ".join(rects)])
+				rects.append("%s %s" % [k, buttons[k].get_global_rect()])
+			Journal.info("ui", "menu page %s: %s" % [page_now, ", ".join(rects)])
 	if not _shown and _column.is_visible_in_tree():
 		# Laid out by now; the browser test taps the buttons from this line.
 		_shown = true
@@ -184,9 +184,9 @@ func _process(delta: float) -> void:
 			StartTimes.mark("menu")
 		# Up on another page (a cancelled loading goes back to the page it was asked from),
 		# the page's own line names its buttons.
-		if _page == "top":
-			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s" % [_buttons.single.get_global_rect(),
-				_buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect()])
+		if page_now == "top":
+			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s" % [buttons.single.get_global_rect(),
+				buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect()])
 	_screen.queue_redraw()
 
 
@@ -211,9 +211,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_DOWN, KEY_S:
 			_set_focus(_focus + 1)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			_buttons[_order[_focus]].pressed.emit()
+			buttons[_order[_focus]].pressed.emit()
 		KEY_ESCAPE:
-			if _page != "top":
-				_fill_page("top")
+			if page_now != "top":
+				fill_page("top")
 			elif _entered:
 				play()

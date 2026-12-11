@@ -81,6 +81,10 @@ CI runs everything all the same; the table is so as not to wait for the extra lo
   what broke.
 - **A scenario in the game** (`save_test`, `progress_test`, `frame_test`, `server_test`) — wait by
   `Time.get_ticks_msec()` *and* by the number of frames: on a busy machine a frame can take seconds.
+  It reaches the HUD, the windows and the input through their public members (`hud.hotbar_strip`,
+  `controls.stroke`, `bag.tap_slot(i)`, `log_page.copy_tab`; audit UI-9): when a test needs a part of a
+  window that is private, make that member public (without the `_`) under a name no local in its chain uses,
+  rather than reach into `_fields` — a private name stays free to change.
 - **A new check of data** — in the registry's `check()` (`src/shared/content/<kind>.gd`) or in
   `src/shared/content/content_graph.gd` (then — a description in `CHECK_TEXT` of `tools/content_report.gd`);
   `tools/validate.gd` collects them all.

@@ -24,7 +24,7 @@ func drag(s: Dictionary) -> void:
 		if not _lift_due(s):
 			return
 		s.moved = true
-		_dragged = e
+		dragged = e
 		# A short buzz: it is taken up (the user's pick, 2026-11-26).
 		Vibration.play(game, "lift")
 		changed.emit()
@@ -63,27 +63,27 @@ func drag(s: Dictionary) -> void:
 func second_finger(event: InputEvent, s: Dictionary) -> void:
 	var now := Time.get_ticks_msec()
 	if event is InputEventScreenTouch:
-		if event.pressed and event.index != 0 and _second.is_empty() and not game.hud.covers(event.position):
+		if event.pressed and event.index != 0 and second_tap.is_empty() and not game.hud.covers(event.position):
 			var at := {0: s.pos, event.index: event.position}
-			_second = {"index": event.index, "from": event.position, "ms": now, "at": at,
+			second_tap = {"index": event.index, "from": event.position, "ms": now, "at": at,
 				"angle": (event.position - s.pos).angle(), "twisted": false}
-		elif not event.pressed and not _second.is_empty() and event.index == _second.index:
-			if not _second.twisted and now - int(_second.ms) <= SECOND_TAP_MS \
-					and event.position.distance_to(_second.from) < _slop() * 2.0:
+		elif not event.pressed and not second_tap.is_empty() and event.index == second_tap.index:
+			if not second_tap.twisted and now - int(second_tap.ms) <= SECOND_TAP_MS \
+					and event.position.distance_to(second_tap.from) < _slop() * 2.0:
 				turn_carried(s, 1)
-			_second = {}
+			second_tap = {}
 		return
-	if _second.is_empty() or not (event.index == 0 or event.index == _second.index):
+	if second_tap.is_empty() or not (event.index == 0 or event.index == second_tap.index):
 		return
-	_second.at[event.index] = event.position
-	var angle: float = (_second.at[_second.index] - _second.at[0]).angle()
-	var d := wrapf(angle - float(_second.angle), -PI, PI)
+	second_tap.at[event.index] = event.position
+	var angle: float = (second_tap.at[second_tap.index] - second_tap.at[0]).angle()
+	var d := wrapf(angle - float(second_tap.angle), -PI, PI)
 	# The screen's y goes down: a growing angle turns clockwise as seen, as a quarter does seen
 	# from above (Placed: `turn` clockwise).
 	if absf(d) >= TWIST_STEP:
 		var way := 1 if d > 0.0 else -1
-		_second.angle = wrapf(float(_second.angle) + way * TWIST_STEP, -PI, PI)
-		_second.twisted = true
+		second_tap.angle = wrapf(float(second_tap.angle) + way * TWIST_STEP, -PI, PI)
+		second_tap.twisted = true
 		turn_carried(s, way)
 
 ## Turns the thing stroke `s` carries `way` quarters (1 clockwise seen from above), as the
@@ -275,7 +275,7 @@ func _frame(id: String, at: Vector3i, turn: int, fits: bool) -> void:
 ## it waits for a second tap (DOUBLE_TAP_MS) and then goes back into the bag.
 func release(s: Dictionary) -> void:
 	s.held = false
-	_second = {}
+	second_tap = {}
 	if s.has("put"):
 		var was_up: bool = s.up
 		s.up = false
@@ -298,7 +298,7 @@ func release(s: Dictionary) -> void:
 		_release_ghost(s)
 		return
 	var e: Dictionary = s.prop
-	_dragged = {}
+	dragged = {}
 	if not s.moved:
 		_tap_wait = {"cell": e.cell, "ms": Time.get_ticks_msec()}
 		return
