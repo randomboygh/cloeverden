@@ -54,7 +54,7 @@
 // whole, drawn after everything opaque only where no tube marked the stencil and only at a tube's own rim, so the
 // line runs round the trunk and roots together, never across them where one meets another; its side turned down on
 // the screen, where the wood meets the ground, is its bark instead: user 2026-11-28 23:37 MSK), and the shadows'
-// (CASTER).
+// (CASTER). The light trees (whole_wood) leave the outline pass out and draw the wood whole.
 // All by the sun where it stands in the world (sun_view turned back to the world), so a camera turn shows a tree's
 // lit and shaded sides as they are. What hides what is the depth buffer's: the cards stand at their true depth, a
 // clump LIFT nearer the camera than its place (it stands out of the body, p3d_ball.LIFT). The sun's shadow (of other
@@ -133,6 +133,12 @@ uniform int shake_count = 0;
 uniform vec4 falls[4];
 uniform vec4 fall_ways[4];
 uniform int fall_count = 0;
+#ifndef CASTER
+// The light trees of a weak phone (TreeVolumes.set_light, on the wood's material): no outline pass, so the wood is
+// drawn whole, as wide as with its outline (user 2026-12-11), and this pass draws what the outline pass alone drew (a
+// palm's spikes in the outline's tone, a ball of snow's edge in its own).
+uniform bool whole_wood = false;
+#endif
 
 const int KIND_CLUMP = 0;
 const int KIND_FROND = 1;
@@ -594,9 +600,9 @@ void vertex() {
 	bool ribbon = k == KIND_TUBE && mod(floor(bits / RIBBON_BIT), 2.0) > 0.5;
 #ifdef TUBES
 #ifndef OUTLINE
-	if (k == KIND_TUBE && !ribbon && cu.y * own >= outline_r(bits, bush_bare(COLOR.r * 255.0, year))) {
+	if (k == KIND_TUBE && !ribbon && !whole_wood && cu.y * own >= outline_r(bits, bush_bare(COLOR.r * 255.0, year))) {
 		// A pixel thinner (a twig thinner than that, all of it): the OUTLINE pass draws its last pixel round all the
-		// wood together.
+		// wood together (the light trees' wood, whole_wood, keeps it).
 		p -= normalize(NORMAL) * (min(cu.y * own, 1.0) / TEXELS);
 	}
 #endif
@@ -662,7 +668,7 @@ void vertex() {
 		float hw = sqrt(rt * rt + TWIG_KEEP);
 #ifdef TUBES
 #ifndef OUTLINE
-		if (rt >= outline_r(bits, false)) {
+		if (rt >= outline_r(bits, false) && !whole_wood) {
 			hw = max(hw - min(rt, 1.0), 0.3);
 		}
 #endif
@@ -1338,9 +1344,10 @@ void fragment() {
 		col = snow_tone(st + 5.0);
 		shade = snow_tone(max(st - 1.0, 1.0) + 5.0);
 #else
-		if (!ball_shown(e + vec2(1.0, 0.0), rb, fl, up_k, th) || !ball_shown(e - vec2(1.0, 0.0), rb, fl, up_k, th)
-				|| !ball_shown(e + vec2(0.0, 1.0), rb, fl, up_k, th)
-				|| !ball_shown(e - vec2(0.0, 1.0), rb, fl, up_k, th)) {
+		// Its edge is the outline pass's, but the light trees' (whole_wood): theirs in its own tones.
+		if (!whole_wood && (!ball_shown(e + vec2(1.0, 0.0), rb, fl, up_k, th)
+				|| !ball_shown(e - vec2(1.0, 0.0), rb, fl, up_k, th) || !ball_shown(e + vec2(0.0, 1.0), rb, fl, up_k, th)
+				|| !ball_shown(e - vec2(0.0, 1.0), rb, fl, up_k, th))) {
 			discard;
 		}
 		col = snow_tone(st);
@@ -1396,7 +1403,7 @@ void fragment() {
 		bool palm = mod(floor(kind.y / 16.0), 2.0) > 0.5;
 		bool spike = palm && mod(floor(kind.y / 4.0), 2.0) > 0.5;
 #ifndef OUTLINE
-		if (spike) {
+		if (spike && !whole_wood) {
 			discard;
 		}
 #endif
@@ -1435,6 +1442,12 @@ void fragment() {
 		// side-on to a sun behind the tree and would ring a dark trunk with a lit line); a palm's 0 / -1.
 		float d = dot(normalize(n + to), L);
 		band = d > -0.05 ? 0.0 : (palm || d > -0.36 ? -1.0 : -2.0);
+#else
+		if (spike && whole_wood) {
+			// The light trees (no outline pass): a palm's spike here, as that pass drew it.
+			line = true;
+			band = dot(normalize(normalize(nr) + to), L) > -0.05 ? 0.0 : -1.0;
+		}
 #endif
 		if (line) {
 			st = clamp(OUTLINE_TONE + band, 0.0, 3.0);

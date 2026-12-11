@@ -110,6 +110,9 @@ const DEFAULTS := {
 	"drops_fx": true,
 	# Sunlight among the trees in clear weather and after rain: shafts, flecks, dust (SunRays).
 	"sun_rays": true,
+	# «Деревья: лёгкие»: a tree in leaf draws its wood lighter and without its outline (TreeVolumes.set_light), on the
+	# «среднее» and «низкое» presets and auto quality's first step down (weak phones, 2026-12-11).
+	"light_trees": false,
 	# Fog drawn on the ground, deep in the low places (Sky._update_fog); off, a plain haze.
 	"fog": true,
 	# A haze over the chunks on the screen not built yet and the edge of the ones built
@@ -270,11 +273,11 @@ static func _index_limits() -> Dictionary:
 ## Graphics quality presets, from the lightest to draw: the graphics settings each sets.
 ## Any other mix of them is «своё» (see quality). The FPS limit is not part of them.
 const QUALITIES := [
-	{"pixel_scale": 4, "shadow_quality": SHADOWS_OFF, "effects": false, "sun_rays": false,
+	{"pixel_scale": 4, "shadow_quality": SHADOWS_OFF, "effects": false, "sun_rays": false, "light_trees": true,
 		"fog": false, "water_fx": 0, "nature_fx": false, "body_fx": false, "heat_fx": false, "drops_fx": false},
-	{"pixel_scale": 2, "shadow_quality": SHADOWS_LOW, "effects": true, "sun_rays": false,
+	{"pixel_scale": 2, "shadow_quality": SHADOWS_LOW, "effects": true, "sun_rays": false, "light_trees": true,
 		"fog": true, "water_fx": 1, "nature_fx": true, "body_fx": true, "heat_fx": false, "drops_fx": true},
-	{"pixel_scale": 2, "shadow_quality": SHADOWS_HIGH, "effects": true, "sun_rays": true,
+	{"pixel_scale": 2, "shadow_quality": SHADOWS_HIGH, "effects": true, "sun_rays": true, "light_trees": false,
 		"fog": true, "water_fx": 2, "nature_fx": true, "body_fx": true, "heat_fx": true, "drops_fx": true},
 ]
 ## Playtest clock: stopped, normal, or faster on top of the time speed setting.

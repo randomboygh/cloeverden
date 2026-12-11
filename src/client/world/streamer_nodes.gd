@@ -377,6 +377,11 @@ func repaint_trees(key: Vector2i) -> void:
 		_queue_paint(Vector3i(key.x, key.y, 3))
 
 
+## How many paints wait (paint_queue): the benchmark lets them end before it times a case.
+func paints_left() -> int:
+	return paint_queue.size()
+
+
 ## Draws the trees of every chunk shown again (shots), or with `which` only those it
 ## names (`leaves`: what goes bare, TreeVolumes.changes_with_leaves; `fruit`: a tree picked,
 ## has_picked_fruit; REND-103): a chunk a paint, nearest the player first (paint_queue,

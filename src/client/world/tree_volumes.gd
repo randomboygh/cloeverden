@@ -128,6 +128,13 @@ static var sapling := {}
 ## Whether each tree grows its own height (Growth.own_scale); the shots that set the 3D trees against their mockups
 ## turn it off (tools/shot.gd: a row of young trees, the pictured trees' looks).
 static var own_heights := true
+## The light trees of a weak device (Settings `light_trees`, set_light): a tree in leaf draws its wood as its shadow
+## does (its `shade` wood, export_shade.py: half the sides round, a ring in two, without the tubes wholly inside its
+## dark core), about half its quads, the crown hiding the difference; a bare tree keeps its whole wood. No tree has the
+## outline pass then, its wood drawn as wide as with it (_light_materials). Chunks drawn after a change take it.
+static var light_wood := false
+## The wood's outline pass (the wood material's next pass) while the light trees leave it out.
+static var _outline: Material = null
 ## The leaves of the year as the meshes are built now (LEAVES_*, set_leaves).
 static var stage := LEAVES_WHOLE
 ## Species index -> its stumps (one a look, in their order: a size's variants, export_p3d.py), each a look as
@@ -179,7 +186,13 @@ static func _share() -> void:
 ## The materials of tree_volume.gdshader to give the drawings (the crowns', the wood's, the shadows', see _mats), the
 ## files read again: the mods may have changed.
 static func use_materials(mats: Array) -> void:
+	# The light trees' outline back on its wood first (the same materials may come again), then off the new.
+	var was := light_wood
+	light_wood = false
+	_light_materials()
+	light_wood = was
 	_mats.assign(mats)
+	_light_materials()
 	_read = false
 	_read_once()
 	_share()
@@ -193,7 +206,36 @@ static func materials() -> Array[ShaderMaterial]:
 		while pass_ is ShaderMaterial and not out.has(pass_):
 			out.append(pass_)
 			pass_ = pass_.next_pass
+	# The outline the light trees left out keeps its values (TreeHits) for when it is back.
+	if _outline is ShaderMaterial and not out.has(_outline):
+		out.append(_outline)
 	return out
+
+
+## The light trees (light_wood) on or off: on, the wood drawn lighter, whole and without its outline pass (the wood
+## drawn a second time: with the wood, two thirds of a forest's tree primitives, 2026-12-11); true when it changed, the
+## chunks' trees then to be drawn again (ChunkStreamer.refresh_trees).
+static func set_light(on: bool) -> bool:
+	if on == light_wood:
+		return false
+	light_wood = on
+	_light_materials()
+	return true
+
+
+## The wood's material as light_wood asks: its outline pass left out (kept aside) and the wood drawn whole, as wide as
+## with its outline (tree_volume.gdshader's whole_wood, user 2026-12-11), or both back.
+static func _light_materials() -> void:
+	if _mats.size() < 2:
+		return
+	var wood := _mats[1]
+	if light_wood and wood.next_pass != null:
+		_outline = wood.next_pass
+		wood.next_pass = null
+	elif not light_wood and _outline != null:
+		wood.next_pass = _outline
+		_outline = null
+	wood.set_shader_parameter("whole_wood", light_wood)
 
 
 static func _read_once() -> void:
@@ -1065,7 +1107,9 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 	var t := Transform3D(turned * grown, p)
 	for k in 2:
 		if k > 0 or crown:
-			surfaces[k].add(lk.parts[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
+			# The light trees (light_wood) draw a leafy crown's wood from its shadow's coarser copy.
+			var part: Dictionary = lk.shade[k] if k == 1 and crown and light_wood else lk.parts[k]
+			surfaces[k].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 			# Its shadow (the third surface) from its lighter copy, the lights' (the fourth) from its low part.
 			surfaces[2].add(lk.shade[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 			surfaces[3].add(lk.low[k], t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
