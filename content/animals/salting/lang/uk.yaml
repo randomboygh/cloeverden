@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Солонина"
-"[animals.items.salted_meat.about]": "Сире м'ясо, натерте сіллю. Зберігається місяць замість двох днів: запас на зиму й у далеку дорогу."
+"[animals.items.salted_meat.about]": "Сире м'ясо, натерте сіллю. Зберігається два місяці замість двох днів: запас на зиму й у далеку дорогу."
 "[animals.items.salted_fish]": "Солона риба"
-"[animals.items.salted_fish.about]": "Риба, натерта сіллю. Зберігається три тижні замість півтора дня."
+"[animals.items.salted_fish.about]": "Риба, натерта сіллю. Зберігається сорок днів замість півтора дня."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Солонина"

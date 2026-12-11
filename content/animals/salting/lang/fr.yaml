@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Viande salée"
-"[animals.items.salted_meat.about]": "De la viande crue frottée de sel. Elle se garde un mois au lieu de deux jours : une réserve pour l'hiver et la longue route."
+"[animals.items.salted_meat.about]": "De la viande crue frottée de sel. Elle se garde deux mois au lieu de deux jours : une réserve pour l'hiver et la longue route."
 "[animals.items.salted_fish]": "Poisson salé"
-"[animals.items.salted_fish.about]": "Du poisson frotté de sel. Il se garde trois semaines au lieu d'un jour et demi."
+"[animals.items.salted_fish.about]": "Du poisson frotté de sel. Il se garde quarante jours au lieu d'un jour et demi."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Viande salée"

@@ -155,8 +155,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:fat` | Fat | Materials |  | `animals/game` | 1. Primitive tools | 0 / 3 | ok |
 | `animals:jerky` | Jerky | Food | Meat dried on a drying rack. Light and filling, no fire needed. | `animals/game` | 2. Wood, bone and leather | 0 / 1 | ok |
 | `animals:tooth` | Tooth | Materials | A big beast's tooth. Bored and strung, it makes a necklace. | `animals/game` | 1. Primitive tools | 0 / 2 | ok |
-| `animals:salted_meat` | Salted meat | Food | Raw meat rubbed with salt. It keeps for a month instead of two days: a store for winter and the long road. | `animals/salting` | 0. Survival without tools | 1 / 1 | ok |
-| `animals:salted_fish` | Salted fish | Food | Fish rubbed with salt. It keeps for three weeks instead of a day and a half. | `animals/salting` | 1. Primitive tools | 1 / 7 | ok |
+| `animals:salted_meat` | Salted meat | Food | Raw meat rubbed with salt. It keeps for two months instead of two days: a store for winter and the long road. | `animals/salting` | 0. Survival without tools | 1 / 1 | ok |
+| `animals:salted_fish` | Salted fish | Food | Fish rubbed with salt. It keeps for forty days instead of a day and a half. | `animals/salting` | 1. Primitive tools | 1 / 7 | ok |
 | `materials:leather` | Leather | Materials | Tanned hide. It's sewn with a needle. | `materials/leather` | 2. Wood, bone and leather | 1 / 17 | ok |
 | `resources:driftwood` | Driftwood | Materials | A bough the sea brought ashore, bleached grey by salt and sun. Dry: it burns longer than a branch, and an axe splits a plank out of it. | `resources/flotsam` | 0. Survival without tools | 0 / 2 | ok |
 | `resources:seaweed` | Seaweed | Food | A wet tangle the storm threw out. Salty, but it can be eaten; it spoils fast, dried on the rack it keeps. | `resources/flotsam` | 0. Survival without tools | 1 / 1 | ok |

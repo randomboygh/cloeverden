@@ -1,5 +1,5 @@
 # Items of the "Salting" bundle: meat and fish rubbed with salt ("Resources", the "Salt" bundle). Raw meat keeps 2 days
-# and fish a day and a half; salted they keep a month and three weeks, and feed better than raw (decision 203, backlog 2b.1).
+# and fish a day and a half; salted they keep 60 and 40 days, and feed better than raw (decision 203, backlog 2b.1).
 - id: salted_meat
   title: "[animals.items.salted_meat]"
   description: "[animals.items.salted_meat.about]"
@@ -7,7 +7,7 @@
   stack: 20
   food: 20
   heal: 3
-  spoils: 30
+  spoils: 60
   rots_to: core:rot
   model: salted_meat
   icon: salted_meat
@@ -19,7 +19,7 @@
   stack: 20
   food: 12
   heal: 2
-  spoils: 21
+  spoils: 40
   rots_to: core:rot
   model: salted_fish
   icon: salted_fish

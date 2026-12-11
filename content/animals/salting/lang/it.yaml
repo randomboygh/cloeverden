@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Carne salata"
-"[animals.items.salted_meat.about]": "Carne cruda strofinata col sale. Si conserva un mese invece di due giorni: una scorta per l'inverno e il lungo viaggio."
+"[animals.items.salted_meat.about]": "Carne cruda strofinata col sale. Si conserva due mesi invece di due giorni: una scorta per l'inverno e il lungo viaggio."
 "[animals.items.salted_fish]": "Pesce salato"
-"[animals.items.salted_fish.about]": "Pesce strofinato col sale. Si conserva tre settimane invece di un giorno e mezzo."
+"[animals.items.salted_fish.about]": "Pesce strofinato col sale. Si conserva quaranta giorni invece di un giorno e mezzo."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Carne salata"

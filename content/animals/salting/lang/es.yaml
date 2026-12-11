@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Carne salada"
-"[animals.items.salted_meat.about]": "Carne cruda frotada con sal. Se conserva un mes en vez de dos días: una reserva para el invierno y el largo camino."
+"[animals.items.salted_meat.about]": "Carne cruda frotada con sal. Se conserva dos meses en vez de dos días: una reserva para el invierno y el largo camino."
 "[animals.items.salted_fish]": "Pescado salado"
-"[animals.items.salted_fish.about]": "Pescado frotado con sal. Se conserva tres semanas en vez de un día y medio."
+"[animals.items.salted_fish.about]": "Pescado frotado con sal. Se conserva cuarenta días en vez de un día y medio."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Carne salada"

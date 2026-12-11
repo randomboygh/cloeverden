@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Солонина"
-"[animals.items.salted_meat.about]": "Сырое мясо, натёртое солью. Хранится месяц вместо двух дней: запас на зиму и в дальнюю дорогу."
+"[animals.items.salted_meat.about]": "Сырое мясо, натёртое солью. Хранится два месяца вместо двух дней: запас на зиму и в дальнюю дорогу."
 "[animals.items.salted_fish]": "Солёная рыба"
-"[animals.items.salted_fish.about]": "Рыба, натёртая солью. Хранится три недели вместо полутора дней."
+"[animals.items.salted_fish.about]": "Рыба, натёртая солью. Хранится сорок дней вместо полутора дней."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Солонина"

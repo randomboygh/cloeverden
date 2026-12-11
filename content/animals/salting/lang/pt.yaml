@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Carne salgada"
-"[animals.items.salted_meat.about]": "Carne crua esfregada com sal. Conserva-se um mês em vez de dois dias: uma reserva para o inverno e a longa estrada."
+"[animals.items.salted_meat.about]": "Carne crua esfregada com sal. Conserva-se dois meses em vez de dois dias: uma reserva para o inverno e a longa estrada."
 "[animals.items.salted_fish]": "Peixe salgado"
-"[animals.items.salted_fish.about]": "Peixe esfregado com sal. Conserva-se três semanas em vez de um dia e meio."
+"[animals.items.salted_fish.about]": "Peixe esfregado com sal. Conserva-se quarenta dias em vez de um dia e meio."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Carne salgada"

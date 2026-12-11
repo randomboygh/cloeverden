@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Peklowane mięso"
-"[animals.items.salted_meat.about]": "Surowe mięso natarte solą. Wytrzymuje miesiąc zamiast dwóch dni: zapas na zimę i daleką drogę."
+"[animals.items.salted_meat.about]": "Surowe mięso natarte solą. Wytrzymuje dwa miesiące zamiast dwóch dni: zapas na zimę i daleką drogę."
 "[animals.items.salted_fish]": "Solona ryba"
-"[animals.items.salted_fish.about]": "Ryba natarta solą. Wytrzymuje trzy tygodnie zamiast półtora dnia."
+"[animals.items.salted_fish.about]": "Ryba natarta solą. Wytrzymuje czterdzieści dni zamiast półtora dnia."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Peklowane mięso"

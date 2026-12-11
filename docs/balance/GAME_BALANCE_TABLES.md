@@ -338,12 +338,12 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Roast meat | 30 | 5 | 5 | 0.25 | 4.0 | 2.0 | 120 |
 | Flatbread | 25 | 3 | 2 | 0.20 | never | 2.4 | 125 |
 | Puffball | 22 | 0 | 0 | 0.40 | 2.0 | 2.7 | 55 |
-| Salted meat | 20 | 3 | 0 | 0.30 | 30.0 | 3.0 | 67 |
+| Salted meat | 20 | 3 | 0 | 0.30 | 60.0 | 3.0 | 67 |
 | Roast fish | 18 | 4 | 5 | 0.30 | 3.0 | 3.3 | 60 |
 | Roast mushrooms | 18 | 3 | 4 | 0.15 | 3.0 | 3.3 | 120 |
 | Jerky | 18 | 3 | 0 | 0.12 | never | 3.3 | 150 |
 | Roasted acorns | 15 | 2 | 2 | 0.10 | never | 4.0 | 150 |
-| Salted fish | 12 | 2 | 0 | 0.30 | 21.0 | 5.0 | 40 |
+| Salted fish | 12 | 2 | 0 | 0.30 | 40.0 | 5.0 | 40 |
 | Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
 | Catfish | 8 | 0 | 0 | 1.60 | 1.5 | 7.5 | 5 |
 | Dried seaweed | 7 | 0 | 0 | 0.05 | never | 8.6 | 140 |

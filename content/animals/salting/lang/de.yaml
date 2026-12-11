@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Pökelfleisch"
-"[animals.items.salted_meat.about]": "Rohes Fleisch, mit Salz eingerieben. Es hält einen Monat statt zwei Tage: ein Vorrat für den Winter und den langen Weg."
+"[animals.items.salted_meat.about]": "Rohes Fleisch, mit Salz eingerieben. Es hält zwei Monate statt zwei Tage: ein Vorrat für den Winter und den langen Weg."
 "[animals.items.salted_fish]": "Salzfisch"
-"[animals.items.salted_fish.about]": "Fisch, mit Salz eingerieben. Er hält drei Wochen statt anderthalb Tage."
+"[animals.items.salted_fish.about]": "Fisch, mit Salz eingerieben. Er hält vierzig Tage statt anderthalb Tage."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Pökelfleisch"

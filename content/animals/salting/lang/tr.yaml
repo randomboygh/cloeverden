@@ -6,9 +6,9 @@
 
 # content/animals/salting/data/items.yaml
 "[animals.items.salted_meat]": "Tuzlu et"
-"[animals.items.salted_meat.about]": "Tuzla ovulmuş çiğ et. İki gün yerine bir ay dayanır: kış ve uzun yol için bir erzak."
+"[animals.items.salted_meat.about]": "Tuzla ovulmuş çiğ et. İki gün yerine iki ay dayanır: kış ve uzun yol için bir erzak."
 "[animals.items.salted_fish]": "Tuzlu balık"
-"[animals.items.salted_fish.about]": "Tuzla ovulmuş balık. Bir buçuk gün yerine üç hafta dayanır."
+"[animals.items.salted_fish.about]": "Tuzla ovulmuş balık. Bir buçuk gün yerine kırk gün dayanır."
 
 # content/animals/salting/data/recipes.yaml
 "[animals.recipes.salted_meat]": "Tuzlu et"
