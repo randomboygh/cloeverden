@@ -145,6 +145,8 @@ func describe(target: Dictionary) -> String:
 			return Lang.f("[lmb_take_drag_double_turn]", [title])
 		if game.build.on and Items.is_interior(e.item):
 			return Lang.f("[lmb_take]", [title])
+		if Placed.is_light(e) and Items.refills_to(e.item) != "":
+			return Lang.f("[lmb]", [title, "[refuel_n2]"])
 		if Placed.is_light(e):
 			return title
 		if Placed.is_sign(e):
@@ -229,6 +231,10 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_part(target.prop):
 		# Parts of a house are taken up only in the build mode: a tap does nothing.
 		return false
+	if target.has("prop") and Placed.is_light(target.prop) and Items.refills_to(target.prop.item) != "":
+		# An empty lantern set down is refilled where it stands with lamp oil from the bag.
+		var filled = game.net.request(Protocol.PROP_FIRE, [target.prop.cell, true])
+		return filled.done and filled.value is bool and filled.value
 	if target.has("prop") and Placed.is_light(target.prop):
 		# A light set down is taken, moved and turned only in the build mode, like furniture.
 		return false

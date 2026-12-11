@@ -368,6 +368,7 @@ func _test_requests() -> void:
 	_test_requests_far_water()
 	_test_requests_gesture()
 	_test_requests_debug()
+	_test_requests_refuel()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
 	host = null
 	a = null
@@ -579,6 +580,20 @@ func _test_requests_debug() -> void:
 		.filter(func(e: Array) -> bool: return e[0] == Protocol.MINDS)
 	_check(minds.size() == 1 and minds[0][1] is Array, "and is told them")
 	req._rule(Protocol.AI_DEBUG, [false])
+
+
+## A lantern is refilled only from the bag's own slots and only out of reach of nothing: no
+## slot out of the bag, no slot that holds no empty light, no lantern set down out of reach.
+func _test_requests_refuel() -> void:
+	a.give("materials:tar", 2)
+	_check(req._rule(Protocol.REFUEL, [999]) == null and req._rule(Protocol.REFUEL, ["0"]) == null
+		and a.inventory.count("materials:tar") == 2, "no refill of a slot out of the bag, or of no slot")
+	var i: int = a.inventory.slots.find(a.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "materials:tar")[0])
+	_check(req._rule(Protocol.REFUEL, [i]) == false and a.inventory.count("materials:tar") == 2, "tar itself is no empty light")
+	var far: Dictionary = p[0].placed.put_light("tools:lantern_empty", Vector3i(36, 2, 36))
+	_check(req._rule(Protocol.PROP_FIRE, [far.cell, true]) == false and p[0].placed.light_at(far.cell).item == "tools:lantern_empty"
+		and a.inventory.count("materials:tar") == 2, "no refill of a lantern set down out of reach")
+	a.inventory.remove("materials:tar", 2)
 
 
 ## A bag counted from its end is the same bag, not twice the things.

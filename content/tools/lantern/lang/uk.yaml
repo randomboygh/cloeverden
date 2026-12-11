@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Ліхтар"
 "[tools.items.lantern.about]": "Скло в мідній рамці, а всередині горить смола. Світить далі за смолоскип і горить набагато довше."
+"[tools.items.lantern_empty]": "Порожній ліхтар"
+"[tools.items.lantern_empty.about]": "Ліхтар, у якому вигоріла смола. Заправте його смолою або жиром, і він знову світитиме."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Ліхтар"

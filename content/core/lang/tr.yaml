@@ -2883,6 +2883,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s sönüyor"
 "[burned_out]": "Söndü: %s"
+"[refuel_n2]": "doldur"
+"[refuel_with_tar_or_fat]": "Katran ya da yağla doldur"
+"[no_lamp_oil]": "Dolduracak bir şey yok: katran ya da yağ gerek"
+"[refilled_with]": "%s dolduruldu: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Güç yok, soluklanmalısın"

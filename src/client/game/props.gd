@@ -896,6 +896,9 @@ func _add_lamp(e: Dictionary) -> void:
 	fit(node)
 	game.world_root.add_child(node)
 	_nodes[e.cell] = node
+	if float(item.get("light", 0.0)) <= 0.0:
+		# An empty lantern stands cold: no flame, no light.
+		return
 	var top := mesh.get_aabb().end.y / 16.0
 	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, top + 0.03, 0.0), float(item.get("light", 0.0)), e)
 

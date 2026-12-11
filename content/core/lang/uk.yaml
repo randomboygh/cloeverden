@@ -2883,6 +2883,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s догорає"
 "[burned_out]": "Догоріло: %s"
+"[refuel_n2]": "заправити"
+"[refuel_with_tar_or_fat]": "Заправити смолою або жиром"
+"[no_lamp_oil]": "Нема чим заправити: потрібна смола або жир"
+"[refilled_with]": "%s заправлено: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Немає сил, треба віддихатися"

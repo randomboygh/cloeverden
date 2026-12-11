@@ -2883,6 +2883,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s s'éteint"
 "[burned_out]": "Éteint : %s"
+"[refuel_n2]": "remplir"
+"[refuel_with_tar_or_fat]": "Remplir de goudron ou de graisse"
+"[no_lamp_oil]": "Rien pour le remplir : il faut du goudron ou de la graisse"
+"[refilled_with]": "%s rempli : −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Plus de forces, il faut reprendre son souffle"

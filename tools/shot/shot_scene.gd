@@ -508,7 +508,10 @@ func _settle(shot: Dictionary) -> void:
 				var a := TAU * k / (8 * r)
 				spot = main.session.placed.spot_near(main.player.position + Vector3(put[1][0] + roundi(cos(a) * r), 0.0,
 					put[1][1] + roundi(sin(a) * r)) * main.CELL)
-		if spot.y >= 0:
+		if spot.y >= 0 and Placed.is_light_item(put[0]):
+			# A light (a lantern, an empty one) stands on a cell of its own, as one set down from the bag.
+			main.session.placed.put_light(put[0], spot)
+		elif spot.y >= 0:
 			# [item, offset, {top, top_lit}]: a table set down with things on its top (Placed.tap_top);
 			# {fuel}: a fire set down with that many seconds to burn (a furnace lit).
 			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),

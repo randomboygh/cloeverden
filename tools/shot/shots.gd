@@ -266,6 +266,14 @@ const SHOTS := {
 	"night-forest-fire": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true, "put_fire": [3, 3]},
 	"night-forest-lamps": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "forest": true,
 		"put": [["tools:lantern", [4, 2]], ["tools:lantern", [-6, -2]]]},
+	# A lantern burned down stands empty beside a full one; the bag with full and empty lanterns,
+	# the empty one picked (its wide button refills it with tar or fat).
+	"lantern-night": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "place": "beach", "hide": ["chunks: grass"],
+		"put": [["tools:lantern", [2, 1]], ["tools:lantern_empty", [-2, 1]]]},
+	"lantern-day": {"time": 0.45, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"],
+		"put": [["tools:lantern", [2, 1]], ["tools:lantern_empty", [-2, 1]]]},
+	"lantern-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 1,
+		"fill": [["tools:lantern", 3], ["tools:lantern_empty", 2], ["materials:tar", 4], ["animals:fat", 2], ["tools:torch", 5]]},
 	# Fog on the ground: a light morning one in the low places and over water, a thick
 	# morning one, the weather's fog and thick fog, and fog without the setting.
 	"fog-morning": {"time": 0.27, "season": 1, "morning_fog": 1},

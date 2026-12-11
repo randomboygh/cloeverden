@@ -394,6 +394,24 @@ func _test_lights() -> void:
 	_check(placed.put_light_from_bag(who, id, 40), "set down again")
 	placed.step(lasts)
 	_check(placed.lights.is_empty() and who.inventory.count(id) == 1, "burned out, it is gone")
+	var lantern := "tools:lantern"
+	who.give(lantern, 1)
+	_check(placed.put_light_from_bag(who, lantern, 40), "a lantern is set down")
+	var cell: Vector3i = placed.lights[0].cell
+	placed.step(Items.burns(lantern) + 1.0)
+	_check(placed.lights.size() == 1 and placed.light_at(cell).item == "tools:lantern_empty", "burned out, it stands empty where it was")
+	placed.step(Items.burns(lantern) * 2.0)
+	_check(placed.light_at(cell).item == "tools:lantern_empty", "an empty one stays")
+	_check(not placed.refuel_light(who, placed.light_at(cell)) and placed.light_at(cell).item == "tools:lantern_empty",
+		"no refill without tar or fat")
+	who.give("materials:tar", 1)
+	_check(placed.refuel_light(who, placed.light_at(cell)) and placed.light_at(cell).item == lantern
+		and is_equal_approx(placed.light_at(cell).burnt, 0.0) and who.inventory.count("materials:tar") == 0,
+		"one tar refills it where it stands, lit anew")
+	_check(not placed.refuel_light(who, placed.light_at(cell)), "a full one is not refilled")
+	placed.step(Items.burns(lantern) + 1.0)
+	_check(placed.take_up(who, placed.light_at(cell)) and who.inventory.count("tools:lantern_empty") == 1 and placed.lights.is_empty(),
+		"an empty one is taken back into the bag")
 
 
 func _test_station_flags() -> void:

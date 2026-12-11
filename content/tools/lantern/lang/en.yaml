@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Lantern"
 "[tools.items.lantern.about]": "Glass in a copper frame with tar burning inside. Shines farther than a torch and burns much longer."
+"[tools.items.lantern_empty]": "Empty lantern"
+"[tools.items.lantern_empty.about]": "A lantern with its tar burned out. Refill it with tar or fat and it shines again."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Lantern"

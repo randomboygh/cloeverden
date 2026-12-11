@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Lanterna"
 "[tools.items.lantern.about]": "Vetro in una cornice di rame con catrame che arde dentro. Illumina più lontano di una torcia e dura molto di più."
+"[tools.items.lantern_empty]": "Lanterna vuota"
+"[tools.items.lantern_empty.about]": "Una lanterna col catrame consumato. Riempila di catrame o grasso e tornerà a fare luce."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Lanterna"

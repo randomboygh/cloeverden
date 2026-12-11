@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Latarnia"
 "[tools.items.lantern.about]": "Szkło w miedzianej ramce, a w środku płonie smoła. Świeci dalej niż pochodnia i pali się dużo dłużej."
+"[tools.items.lantern_empty]": "Pusta latarnia"
+"[tools.items.lantern_empty.about]": "Latarnia, w której wypaliła się smoła. Napełnij ją smołą lub tłuszczem, a znów zaświeci."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Latarnia"
