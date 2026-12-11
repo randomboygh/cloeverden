@@ -459,6 +459,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/world_data.gd`: The world with the shapes of its natural ground: slopes and diagonal corners worked out from the cells around (`update_shapes`, a column at a time, after edits), the curved surface of a slope…
 - `src/shared/world/world_gen.gd`: Deterministic world generator: the same seed and settings always give the same world, whatever order its chunks are made in.
 - `src/shared/world/world_store.gd`: A world saved on disk (plan/architecture/simulation.md).
+- `src/shared/world/world_text.gd`: world.json as text for a save that comes again and again (the server's ServerStore and single player's SaveGame, audit NET-4, DATA-103): joined from the JSON text of its parts, each part made again…
 
 ## tests
 

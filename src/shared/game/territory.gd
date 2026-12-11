@@ -77,6 +77,10 @@ var rights := {}
 var colors := {}
 ## Where each player last stood on land they may walk on (see step_walk).
 var _walked := {}
+## The squares the claims of each player hold (by -> squares), for `used`; stale after any
+## change of the claims or of their squares.
+var _held := {}
+var _held_stale := true
 var next_claim := 1
 ## Seconds the world has run (the server's ticks), by which claims are seen and decay.
 var time := 0.0
@@ -200,12 +204,21 @@ func budget(id: int) -> int:
 	return int(total)
 
 
-## The squares player `id` and their team hold.
+## The squares player `id` and their team hold: the sums by owner (_held) made again only
+## after the claims or their squares changed, not a walk over every claim for each player
+## (audit NET-3).
 func used(id: int) -> int:
+	if _held_stale:
+		_held.clear()
+		for claim: Dictionary in claims.values():
+			_held[claim.by] = int(_held.get(claim.by, 0)) + int(claim.count)
+		_held_stale = false
+	var t: int = teams.team_of(id) if teams != null else 0
+	if t == 0:
+		return int(_held.get(id, 0))
 	var n := 0
-	for claim: Dictionary in claims.values():
-		if with(claim, id):
-			n += claim.count
+	for m: int in teams.members(t):
+		n += int(_held.get(m, 0))
 	return n
 
 
@@ -233,6 +246,7 @@ func add_claim(by: int, e: Dictionary, name := "") -> int:
 	var cell: Vector3i = e.cell
 	claims[id] = {"id": id, "center": cell, "sq": square_of(cell), "by": by, "name": name, "count": 0,
 		"seen": time, "stage": 0, "weak": 0}
+	_held_stale = true
 	claims_changed.emit()
 	if not squares.has(square_of(cell)):
 		_assign([square_of(cell)], id)
@@ -380,6 +394,7 @@ func take_claims(list: Array) -> void:
 	for sq: Vector2i in squares:
 		counts[squares[sq]] = int(counts.get(squares[sq], 0)) + 1
 	claims.clear()
+	_held_stale = true
 	rights.clear()
 	colors.clear()
 	for e in list:
@@ -401,6 +416,7 @@ func take_squares(list: Array, all := false) -> void:
 		squares.clear()
 		for claim: Dictionary in claims.values():
 			claim.count = 0
+		_held_stale = true
 	var told := []
 	for e in list:
 		if e is Array and e.size() == 2 and e[0] is Vector2i and e[1] is int:
@@ -436,6 +452,7 @@ func to_dict() -> Dictionary:
 
 func from_dict(d: Dictionary) -> void:
 	claims.clear()
+	_held_stale = true
 	squares.clear()
 	played.clear()
 	skilled.clear()
@@ -511,6 +528,7 @@ func _drop(id: int) -> void:
 			gone.append(sq)
 	_assign(gone, 0)
 	claims.erase(id)
+	_held_stale = true
 	claims_changed.emit()
 
 
@@ -559,6 +577,7 @@ func _assign(list: Array, id: int) -> void:
 
 
 func _put(sq: Vector2i, id: int) -> void:
+	_held_stale = true
 	var was: int = squares.get(sq, 0)
 	if was != 0 and claims.has(was):
 		claims[was].count -= 1

@@ -132,6 +132,16 @@ func _test_growth() -> void:
 	clock.day += 2
 	actions.grow_fields(0.0, 0.0)
 	_check(w.get_cell(open.x, open.y, open.z) == Mat.BED, "a wet bed dries after a day")
+	# A look at beds where nothing changes does not save their chunks again (2026-12-03
+	# audit GAME-104); a crop growing does.
+	w.unsaved.clear()
+	actions.grow_fields(0.1, 0.0)
+	_check(w.unsaved.is_empty(), "idle beds are not saved again on every look")
+	actions.wet(bed, clock.now() + 10.0)
+	actions.plant_at(who, GRAIN, bed)
+	w.unsaved.clear()
+	actions.grow_fields(0.1, 0.0)
+	_check(w.unsaved.has(Vector2i(bed.x >> WorldData.SHIFT, bed.z >> WorldData.SHIFT)), "a growing crop's chunk is saved")
 	# Something put over a crop kills it.
 	actions.wet(open, clock.now() + 10.0)
 	actions.plant_at(who, GRAIN, open)
