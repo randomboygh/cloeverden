@@ -520,6 +520,10 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tests/unit/wildlife_herds_test.gd`: How many beasts live where (plan/design/creatures-ai.md, «Популяции и плотность»; WildlifeHerds): a kill by people leaves its district short and frightened, a catch only short, the eaten by beasts…
 - `tests/unit/wildlife_test.gd`: The animals: who fears whom, how they come, wander, flee and hunt, flocks and birds.
 
+## tools
+
+- `tools/_tmp_torch.gd`: Temp: is a held torch's cube shadow drawn again each frame while the player stands, and while they move?
+
 ## tools/art
 
 - `tools/art/animals/`: The frames of the redrawn animals, kept as Python data modules (rows of letters per state, direction and frame), and the writers that turn them into the art tables the game's creature sheets are made…
