@@ -1336,6 +1336,9 @@ func refresh_state() -> void:
 	for e: Dictionary in game.placed.things:
 		if e.items != null and game.placed.center(e).distance_to(here) <= game.gathering.REACH + 1.0:
 			near.append(e)
+	# The nearest storage first (the order is part of `seen`, so walking re-lays the list).
+	near.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		return game.placed.center(x).distance_to(here) < game.placed.center(y).distance_to(here))
 	var seen := ""
 	for e in near:
 		seen += str(e.cell)
