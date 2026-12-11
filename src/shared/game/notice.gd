@@ -10,6 +10,7 @@ extends RefCounted
 ## station had, autumn, winter, a fossil had, a storm, thin ice cracking underfoot) are looked at in the same beat.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
@@ -59,6 +60,15 @@ func step(seconds: float, session) -> void:
 		_events(who, knows, session.clock)
 		if not knows.events.has("thin_ice") and session.ice.on_thin(who):
 			knows.note("events", "thin_ice", "seen")
+		if not knows.events.has("path") and _on_path(who, session.world):
+			knows.note("events", "path", "seen")
+
+
+## Whether `who` stands on a trodden path (a material some ground is trodden into, its `tread`).
+static func _on_path(who, world) -> bool:
+	var p: Vector3 = who.position / CELL
+	var m: int = world.get_cell(floori(p.x), floori(p.y - 0.5), floori(p.z))
+	return m > 0 and Mat.tread_to.has(m)
 
 
 func _animals(who, knows, wildlife) -> void:
