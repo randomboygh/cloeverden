@@ -18,6 +18,7 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const BushBrush := preload("res://src/client/view/bush_brush.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
+const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -188,6 +189,7 @@ func run() -> void:
 	_test_drawn_beside_real()
 	_test_trunk_shadow_width()
 	_test_shadow_lights()
+	_test_shadow_refresh()
 	_test_light_ranges()
 	_test_near_lamps()
 	_test_moths()
@@ -259,6 +261,31 @@ func _test_glow_lights() -> void:
 ## Which light throws the real shadow (Effects.pick_shadow_fires): on «среднее» a light set down nearer the view than
 ## the campfire, its shadow falling from all but the lights set down (their tops threw a dark ring round them); a candle
 ## on a table never; on «высокое» the others the player's alone, on «очень высокое» from everything; none by day.
+## A kept real shadow is drawn again every ShadowRefresh.REFRESH seconds (its light's normal bias
+## nudged), not every frame; a light without a shadow is left alone; the shaders' clock wraps.
+func _test_shadow_refresh() -> void:
+	var r := ShadowRefresh.new()
+	var lit := OmniLight3D.new()
+	lit.shadow_enabled = true
+	var plain := OmniLight3D.new()
+	var changes := 0
+	var last := lit.shadow_normal_bias
+	for i in 60:
+		r.step(1.0 / 60.0, [lit, plain])
+		if lit.shadow_normal_bias != last:
+			changes += 1
+			last = lit.shadow_normal_bias
+	_check(changes >= 9 and changes <= 11, "a kept shadow is drawn again about 10 times a second, not every frame: %d" % changes)
+	_check(absf(lit.shadow_normal_bias - ShadowRefresh.BIAS) <= ShadowRefresh.NUDGE * 1.01,
+		"the normal bias only goes from BIAS to BIAS + NUDGE and back")
+	_check(plain.shadow_normal_bias == ShadowRefresh.BIAS, "a light without a shadow is not touched")
+	r.time = ShadowRefresh.WRAP - 0.01
+	r.tick(0.02)
+	_check(r.time < 0.02, "the shaders' clock goes round as TIME does")
+	lit.free()
+	plain.free()
+
+
 func _test_shadow_lights() -> void:
 	var e = Effects.new()
 	e.shadows = true

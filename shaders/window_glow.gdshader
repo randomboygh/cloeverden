@@ -42,7 +42,7 @@ void fragment() {
 		discard;
 	}
 	float dither = bayer4(light_texel(sheared_xz));
-	float t = TIME * 7.0 + seed * 13.0;
+	float t = game_time * 7.0 + seed * 13.0;
 	float wave = 0.6 * sin(t) + 0.3 * sin(t * 2.3 + 1.1) + 0.1 * sin(t * 5.7 + 2.9);
 	float k = amount * (1.0 - flicker * 0.18 * (0.5 + 0.5 * wave));
 	// Six steps of light, dithered between them.

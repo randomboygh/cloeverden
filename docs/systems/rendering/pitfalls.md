@@ -89,6 +89,16 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   `shadow_caster_mask` of fires and the torch are written only on a change (`Sky._update_torch`,
   `Effects.pick_shadow_fires`): each write re-links the light and marks its cube shadow for redrawing;
   `light_energy` may be written every frame.
+- A real (cube) shadow is kept between changes (2026-12-11): Godot draws an omni light's shadow again only when
+  the light moves, a caster it lights moves or changes material, or a shadow parameter changes, but every frame
+  while any caster's shader reads `TIME` (an "animated" material). So the world's 3D shaders read the global
+  `game_time` (`ShadowRefresh.tick`, wrapped at 3600 s like `TIME`), never `TIME`; the canvas shaders
+  (`grade`, `sun_rays`) may. The swaying plants in a kept shadow are caught up every `ShadowRefresh.REFRESH`
+  (0.1 s) by nudging the light's normal bias (`Effects.refresh_shadows`, each light at its own moment). A
+  dirty light costs two frames (a pass culled to the view, then a full one), so a torch carried moves every
+  frame: moving it 20 times a second cost as much and stepped its light. A material
+  written every frame re-links the instance and redraws every shadow it is in: write `material_override` only on
+  a change (`Creatures._show`). Measure with `viewport_get_render_info(…, TYPE_SHADOW, PRIMITIVES_IN_FRAME)`.
 - No more than `rendering/limits/opengl/max_lights_per_object` (32) point fires per object; a chunk's mesh is
   one object.
 - A fire or torch with a real shadow itself lights only the ground, the world's walls and grass (the layer

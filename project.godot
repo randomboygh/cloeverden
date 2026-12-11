@@ -95,6 +95,10 @@ wind={
 "type": "vec2",
 "value": Vector2(0.3, 0)
 }
+game_time={
+"type": "float",
+"value": 0.0
+}
 surf_sea={
 "type": "vec2",
 "value": Vector2(0, 0)

@@ -299,13 +299,13 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 	float speed = sea ? 12.0 : 8.0;
 	// Ripples: patches of the gusts' noise sweeping downwind, lines a texel thin and a
 	// few long in them.
-	float paw = texture(cloud_noise, tex / TEXELS / 8.0 - d / dl * TIME * 0.12).r;
+	float paw = texture(cloud_noise, tex / TEXELS / 8.0 - d / dl * game_time * 0.12).r;
 	float ruffled = step(0.6 - 0.35 * rough, paw) * min(rough * 5.0, 1.0);
-	float ru = u - TIME * speed * 0.5;
+	float ru = u - game_time * speed * 0.5;
 	ripple = ruffled * step(mod(ru, 2.0), 1.0) * step(0.78, hash12(vec2(floor(v / 3.0), floor(ru / 2.0))));
 	// The rows of waves, bent a little along their length by a slow noise.
 	float bend = texture(cloud_noise, vec2(v / 400.0, u / 800.0) + 0.31).r;
-	float ph = (u - TIME * speed) / len + bend * 1.5;
+	float ph = (u - game_time * speed) / len + bend * 1.5;
 	float k = floor(ph);
 	float f = fract(ph) * len;
 	// Each crest cut into stretches of `run` texels, shifted row by row; a stretch holds
@@ -338,7 +338,7 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 			float cn = 1.0 - (2.0 * ct - 1.0) * (2.0 * ct - 1.0);
 			float cback = floor((1.0 - cn) * (sea ? 3.0 : 2.0) + 0.5);
 			float thick = 1.0 + step(0.3, cn) + step(0.75, cn);
-			float life = fract(TIME * 0.25 + which_cap * 13.0);
+			float life = fract(game_time * 0.25 + which_cap * 13.0);
 			float fizz = hash12(tex + k * 7.0);
 			float lip = len - cback;
 			float edge = step(lip - thick, f) * step(f, lip);
@@ -351,7 +351,7 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 	streak = 0.0;
 	float storm = clamp((rough - 0.85) * 6.67, 0.0, 1.0);
 	if (storm > 0.0) {
-		float su = u - TIME * speed;
+		float su = u - game_time * speed;
 		float sn = texture(cloud_noise, vec2(v / 70.0, su / 1400.0) + 0.7).r;
 		float dash = step(fract(su / 40.0 + hash12(vec2(floor(v / 6.0), 5.3))), 0.3);
 		streak = step(abs(sn - 0.5), 0.006) * dash * step(hash12(vec2(floor(v), floor(su / 3.0))), 0.35 + 0.3 * storm);
@@ -425,7 +425,7 @@ vec3 boat_waves(vec2 tex, float y) {
 					out_w.y = max(out_w.y, ton * step(1.0, g) * step(g, 2.0) * 0.7);
 					// Churned water close behind: pale texels fizzing on a narrow strip.
 					float churn = fade * (1.0 - smoothstep(0.6, 1.8, s)) * step(d, WAKE_CHURN) * step(0.5, s);
-					out_w.z = max(out_w.z, churn * step(0.72, hash12(tex + floor(TIME * 8.0) * 13.0)));
+					out_w.z = max(out_w.z, churn * step(0.72, hash12(tex + floor(game_time * 8.0) * 13.0)));
 				}
 			}
 			run += len;
@@ -535,7 +535,7 @@ void fragment() {
 	vec2 tex = floor(world_pos.xz * TEXELS);
 	// The sea trembles in the heat (heat_wobble).
 	if (heat_ground > 0.0 && sea_here > 0.5 && world_normal.y > 0.5) {
-		tex.x += heat_wobble(tex, TIME);
+		tex.x += heat_wobble(tex, game_time);
 	}
 	int last = int(CELL_TEXELS) - 1;
 	ivec2 t = clamp(ivec2(floor(UV * CELL_TEXELS)), ivec2(0), ivec2(last));
@@ -594,8 +594,8 @@ void fragment() {
 		// foam of every shore, washing in and out by a texel or two from the land's edge as
 		// drawn, a couple more in a strong wind; the water under it is drawn already.
 		float shore_wind = floor(wind_rough() * 2.5 + bayer * 0.99);
-		float wash = 1.0 + shore_wind + step(0.0, sin(TIME * 1.7 + (tex.x + tex.y) * 0.6))
-			+ step(0.75, hash12(vec2(tex.x + tex.y, floor(TIME * 1.5))));
+		float wash = 1.0 + shore_wind + step(0.0, sin(game_time * 1.7 + (tex.x + tex.y) * 0.6))
+			+ step(0.75, hash12(vec2(tex.x + tex.y, floor(game_time * 1.5))));
 		if (ice > 0.0 || shore_under * CELL_TEXELS >= wash) {
 			discard;
 		}
@@ -624,7 +624,7 @@ void fragment() {
 		}
 		far = max(far, 0.0);
 		float front, peak, base, p, left, lace, fizz, wave;
-		surf_wave(tex, TIME, front, peak, base, p, left, lace, fizz, wave);
+		surf_wave(tex, game_time, front, peak, base, p, left, lace, fizz, wave);
 		float edge = front - far;
 		if (edge >= 0.0) {
 			// The sheet: the shallows' colour at the waterline, thinning to clear water.
@@ -632,7 +632,7 @@ void fragment() {
 			col = mix(shallow, mix(shallow, foam_w, 0.2), on) * tint;
 			alpha = mix(0.45, 0.25, on);
 			// The waves coming in over the band of the sand the sea always covers.
-			surf_crests(tex, far, TIME, bayer, foam_c, col, alpha, surf);
+			surf_crests(tex, far, game_time, bayer, foam_c, col, alpha, surf);
 			if (edge < (3.5 + 2.5 * surf_sea.y) / CELL_TEXELS) {
 				// The foam line round the water's edge (a few texels wide, user 2026-11-18).
 				col = foam_c;
@@ -650,7 +650,7 @@ void fragment() {
 				surf = 0.6 * left;
 			}
 			// Sparkles.
-			col += vec3(0.3) * step(0.992, hash12(tex + floor(TIME * 3.0) * 17.0));
+			col += vec3(0.3) * step(0.992, hash12(tex + floor(game_time * 3.0) * 17.0));
 		} else if (far < peak && left > 0.0 && surf_left_foam(far, peak, left, lace, fizz)) {
 			// The foam the wave left on the sand, a line along where it reached and lace
 			// between, breaking up into fewer and fewer bubbles as it dissolves.
@@ -660,7 +660,7 @@ void fragment() {
 		} else {
 			// The sand the waves ran over: dark and wet, drying from the top down
 			// (surf_wet), in dithered steps.
-			float wet = floor(surf_wet(tex, far, wave, p, base, TIME) * 3.0 + bayer) / 3.0;
+			float wet = floor(surf_wet(tex, far, wave, p, base, game_time) * 3.0 + bayer) / 3.0;
 			if (wet <= 0.0) {
 				discard;
 			}
@@ -683,18 +683,18 @@ void fragment() {
 		bool drop = false;
 		for (int j = 0; j < 3; j++) {
 			float seed = hash12(vec2(q.x + data.y * 13.0, float(j) * 7.0));
-			float t = TIME * (0.8 + 0.7 * seed) + seed * 5.0;
+			float t = game_time * (0.8 + 0.7 * seed) + seed * 5.0;
 			float ph = fract(t);
 			float top = tall * side * (0.25 + 0.35 * hash12(vec2(q.x + data.y, floor(t))));
 			drop = drop || q.y == floor(top * 4.0 * ph * (1.0 - ph));
 		}
 		float bayer_s = float(BAYER[int(mod(q.y, 4.0)) * 4 + int(mod(q.x, 4.0))]) / 16.0;
-		float n = texture(cloud_noise, vec2(q.x / 20.0 + data.y * 0.37, q.y / 20.0 - TIME * 0.18)).r;
+		float n = texture(cloud_noise, vec2(q.x / 20.0 + data.y * 0.37, q.y / 20.0 - game_time * 0.18)).r;
 		float mist = (1.0 - up) * side * smoothstep(0.3, 0.75, n);
 		if (drop && up < 0.85) {
 			col = foam_w;
 			alpha = 0.9;
-		} else if (q.y < 3.0 && hash12(q + data.y + floor(TIME * 7.0) * 5.0) < side * (0.9 - q.y / 3.0)) {
+		} else if (q.y < 3.0 && hash12(q + data.y + floor(game_time * 7.0) * 5.0) < side * (0.9 - q.y / 3.0)) {
 			col = foam_w;
 			alpha = 0.85;
 		} else if (bayer_s < mist * 0.45) {
@@ -711,7 +711,7 @@ void fragment() {
 		float tx = floor(dot(world_pos, across) * TEXELS);
 		float ty = floor(world_pos.y * TEXELS);
 		float speed = 10.0 + 6.0 * hash12(vec2(tx, 3.0));
-		float run = hash12(vec2(tx, floor((ty + TIME * speed) / 3.0)));
+		float run = hash12(vec2(tx, floor((ty + game_time * speed) / 3.0)));
 		float above_foot = world_pos.y / CELL - data.y;
 		float below_lip = data.x - world_pos.y / CELL;
 		col = mix(shallow, deep, 0.15) * tint;
@@ -727,7 +727,7 @@ void fragment() {
 			col = mix(col, foam_w, 0.6);
 			alpha = 0.8;
 		}
-		if (above_foot < 0.2 + 0.15 * hash12(vec2(tx, floor(TIME * 6.0)))) {
+		if (above_foot < 0.2 + 0.15 * hash12(vec2(tx, floor(game_time * 6.0)))) {
 			col = foam_w;
 			alpha = 0.92;
 		}
@@ -744,8 +744,8 @@ void fragment() {
 		if ((spill & 2) != 0) {
 			edge = min(edge, 1.0 + FOAM_SIDE - q.y);
 		}
-		float churn = texture(cloud_noise, tex / TEXELS / 1.5 + vec2(TIME * 0.06, -TIME * 0.045)).r;
-		float boil = hash12(tex + floor(TIME * 5.0) * 13.0);
+		float churn = texture(cloud_noise, tex / TEXELS / 1.5 + vec2(game_time * 0.06, -game_time * 0.045)).r;
+		float boil = hash12(tex + floor(game_time * 5.0) * 13.0);
 		float f = clamp(edge / 0.7, 0.0, 1.0) + (churn - 0.5) * 1.4 + (hash12(tex + 71.0) - 0.5) * 0.3;
 		if (f > 0.32) {
 			// Bubbles in it: a few texels a shade darker, and the water showing through
@@ -769,8 +769,8 @@ void fragment() {
 		alpha = 0.55;
 	} else {
 		// Drifting ripple lines: thin bands of a slowly moving noise.
-		float n = texture(cloud_noise, (tex / TEXELS + vec2(TIME * 0.05, TIME * 0.02)) / 6.0).r;
-		float n2 = texture(cloud_noise, (tex / TEXELS - vec2(TIME * 0.03, -TIME * 0.04)) / 9.0 + 0.5).r;
+		float n = texture(cloud_noise, (tex / TEXELS + vec2(game_time * 0.05, game_time * 0.02)) / 6.0).r;
+		float n2 = texture(cloud_noise, (tex / TEXELS - vec2(game_time * 0.03, -game_time * 0.04)) / 9.0 + 0.5).r;
 		// The wind's ripples and waves take their place as it gets up (wind_waves; none
 		// under ice, few on a bog), the crests catching the sun's path like the lines.
 		float rough = waves.w > 0.5 && ice <= 0.0 && murk < 0.9 ? wind_rough() : 0.0;
@@ -796,7 +796,7 @@ void fragment() {
 		float out_s = swash > 1.5 && shore_under < 0.99 ? -shore_under * SURF_OUT
 			: (sw > 1.5 && swash < 1.5 ? depth_here - 0.5 : 1.0);
 		if (out_s < 0.0 && ice <= 0.0 && murk < 0.5) {
-			surf_crests(tex, out_s, TIME, bayer, foam_c, col, alpha, surf);
+			surf_crests(tex, out_s, game_time, bayer, foam_c, col, alpha, surf);
 		}
 		// The waves the boats and rafts leave (boat_waves).
 		if ((boat_wake[0].w > -999.0 || boat_wake[8].w > -999.0) && ice <= 0.0) {
@@ -808,7 +808,7 @@ void fragment() {
 			line = max(line, bw.x);
 		}
 		// Sparkles, none on a bog.
-		float s = step(0.993, hash12(tex + floor(TIME * 3.0) * 17.0)) * step(murk, 0.75);
+		float s = step(0.993, hash12(tex + floor(game_time * 3.0) * 17.0)) * step(murk, 0.75);
 		col += vec3(0.35) * s * (1.0 - ice);
 		if (sun_path.z > 0.0 && murk < 0.75) {
 			vec2 off = world_pos.xz - player_pos.xz;
@@ -824,7 +824,7 @@ void fragment() {
 				// Glints flaring and fading a texel at a time, each on a clock of its own
 				// so they come and go smoothly rather than all at once, thickest down the
 				// middle, and the ripple lines catching the light.
-				float t = TIME * 1.6 + hash12(tex + 41.0) * 9.0;
+				float t = game_time * 1.6 + hash12(tex + 41.0) * 9.0;
 				float on = step(1.0 - 0.2 * path, hash12(tex + floor(t) * 23.0));
 				float g = on * sin(fract(t) * 3.14159);
 				shine += sun_path_color * (g * 0.9 + (line * 0.4 + 0.06) * path);
@@ -844,7 +844,7 @@ void fragment() {
 			}
 			// Thicker near the light and down the middle, broken into texels that flicker.
 			float k = f.w * (1.0 - along / 5.0) * (1.0 - across / (0.2 + along * 0.08));
-			float g = step(1.0 - 0.6 * k, hash12(tex + floor(TIME * 7.0 + float(i) * 0.37) * 19.0));
+			float g = step(1.0 - 0.6 * k, hash12(tex + floor(game_time * 7.0 + float(i) * 0.37) * 19.0));
 			shine += FIRE_GLINT * (g * 0.9 + line * 0.5 * k);
 			alpha = max(alpha, 0.9 * g);
 		}
@@ -864,7 +864,7 @@ void fragment() {
 					continue;
 				}
 				float along = e < 2 ? tex.x : tex.y;
-				float wash = 1.0 + shore_wind + step(0.0, sin(TIME * 1.7 + along * 0.6)) + step(0.75, hash12(vec2(along, floor(TIME * 1.5))));
+				float wash = 1.0 + shore_wind + step(0.0, sin(game_time * 1.7 + along * 0.6)) + step(0.75, hash12(vec2(along, floor(game_time * 1.5))));
 				if (float(dist[e]) < wash) {
 					col = foam_c;
 					alpha = 0.95;
@@ -877,8 +877,8 @@ void fragment() {
 			// Over the slope of a shore: foam where the ground comes up to the surface, a
 			// texel of shore for each eighth of a cell it lies under it.
 			if (shore_under < 1.0 && sw < 1.5) {
-				float wash = 1.0 + shore_wind + step(0.0, sin(TIME * 1.7 + (tex.x + tex.y) * 0.6))
-					+ step(0.75, hash12(vec2(tex.x + tex.y, floor(TIME * 1.5))));
+				float wash = 1.0 + shore_wind + step(0.0, sin(game_time * 1.7 + (tex.x + tex.y) * 0.6))
+					+ step(0.75, hash12(vec2(tex.x + tex.y, floor(game_time * 1.5))));
 				float d = shore_under * CELL_TEXELS;
 				if (d < wash) {
 					col = foam_c;
@@ -903,7 +903,7 @@ void fragment() {
 				int shape = (foam >> (16 + 2 * k)) & 3;
 				int sd = shape == 3 ? corner_distance(t, k, 0) + (filled ? mid : -mid) : corner_distance(t, k, shape);
 				float d = float(filled ? sd : -sd);
-				float wash = 1.0 + shore_wind + step(0.0, sin(TIME * 1.7 + tex.x * 0.6)) + step(0.75, hash12(vec2(tex.x, floor(TIME * 1.5))));
+				float wash = 1.0 + shore_wind + step(0.0, sin(game_time * 1.7 + tex.x * 0.6)) + step(0.75, hash12(vec2(tex.x, floor(game_time * 1.5))));
 				if (d < wash) {
 					col = foam_c;
 					alpha = 0.95;
@@ -918,10 +918,10 @@ void fragment() {
 		// rains.
 		if (wetness > 0.05) {
 			vec2 cell = floor(world_pos.xz);
-			float phase = fract(TIME * 0.8 + hash12(cell) * 7.0);
+			float phase = fract(game_time * 0.8 + hash12(cell) * 7.0);
 			vec2 c = vec2(hash12(cell + 3.0), hash12(cell + 5.0)) * 10.0 + 3.0;
 			float r = length(floor(fract(world_pos.xz) * TEXELS) + 0.5 - c);
-			float ring = step(abs(r - phase * 3.0), 0.5) * step(phase, 0.7) * step(hash12(cell + floor(TIME * 0.8 + hash12(cell) * 7.0)), wetness * 0.45);
+			float ring = step(abs(r - phase * 3.0), 0.5) * step(phase, 0.7) * step(hash12(cell + floor(game_time * 0.8 + hash12(cell) * 7.0)), wetness * 0.45);
 			col = mix(col, col * 1.4 + 0.08, ring);
 		}
 	}
@@ -957,8 +957,8 @@ void fragment() {
 				ka = b.z;
 			}
 		}
-		float twinkle = 0.45 + 0.55 * step(0.55, hash12(tex + floor(TIME * 4.0) * 7.0));
-		plankton = max(surf * bay, min(wake * 1.6, 1.0) * (0.75 + 0.25 * step(0.3, hash12(tex + floor(TIME * 6.0) * 3.0)))) * twinkle * sea_glow;
+		float twinkle = 0.45 + 0.55 * step(0.55, hash12(tex + floor(game_time * 4.0) * 7.0));
+		plankton = max(surf * bay, min(wake * 1.6, 1.0) * (0.75 + 0.25 * step(0.3, hash12(tex + floor(game_time * 6.0) * 3.0)))) * twinkle * sea_glow;
 	}
 	vec3 ice_c = falls > 1.5 && falls < 2.5 ? frozen_fall(world_pos, world_normal, data.x, data.y)
 		: ice_color(tex, depth, world_normal.y < 0.5, clear_ice, hole, thin_ice);
