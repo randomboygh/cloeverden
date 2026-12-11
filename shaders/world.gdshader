@@ -229,7 +229,7 @@ void vertex() {
 	// (heat_sway); the ground itself trembles by its texels (see fragment).
 	if (heat_ground > 0.0 && int(round(UV2.x)) % 64 == NO_MATERIAL && !is_drift(UV2.x, UV)) {
 		vec3 foot = MODEL_MATRIX[3].xyz;
-		float s = heat_sway(VERTEX, foot, VERTEX.y - foot.y, TIME) / TEXELS;
+		float s = heat_sway(VERTEX, foot, VERTEX.y - foot.y, game_time) / TEXELS;
 		VERTEX.xz += vec2(-view_up.y, view_up.x) * s;
 	}
 	VERTEX = shear(VERTEX);
@@ -415,7 +415,7 @@ void fragment() {
 	vec3 tp = gp + vec3(1.0 / (32.0 * TEXELS));
 	// Sand trembles in the heat (heat_wobble); what stands on it does not.
 	if (heat_ground > 0.0 && top && tile != NONE && ((material_bits[tile / 3] >> GROUND_SHIFT) & 3) == 2) {
-		tp.x += heat_wobble(floor(tp.xz * TEXELS), TIME) / TEXELS;
+		tp.x += heat_wobble(floor(tp.xz * TEXELS), game_time) / TEXELS;
 	}
 	vec2 wt = floor(tp.xz * TEXELS);
 	float warm = warm_spot(world_pos, hash12(wt + 41.0));
@@ -691,7 +691,7 @@ void fragment() {
 		// along a way of its own; with the camera still they change only slowly.
 		if (top) {
 			vec2 way = vec2(hash12(wt + 11.0), hash12(wt + 29.0)) * 2.4 - 1.2;
-			float t = TIME * 0.12 + hash12(wt + 67.0) * 9.0
+			float t = game_time * 0.12 + hash12(wt + 67.0) * 9.0
 				+ dot(CAMERA_POSITION_WORLD.xz, way) + atan(view_up.x, view_up.y) * 2.5;
 			glint = step(0.985, hash12(wt + floor(t) * 31.0 + 53.0)) * sin(fract(t) * 3.14159) * snow;
 		}
@@ -777,7 +777,7 @@ void fragment() {
 				// A darker line where the water meets the ground.
 				col *= 0.8;
 			}
-			float drop = hash13(vec3(wt, floor(TIME * 5.0 + h * 7.0)));
+			float drop = hash13(vec3(wt, floor(game_time * 5.0 + h * 7.0)));
 			if (drop > 1.0 - 0.05 * puddles.y) {
 				col += vec3(0.16, 0.18, 0.2);
 			}

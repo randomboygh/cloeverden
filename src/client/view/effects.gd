@@ -338,6 +338,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 				# The twin lights the rest as a fire without a shadow does.
 				PixelView.twin_follow(f.light, energy / shadow_energy)
 		_light_lamps(view, sky)
+	refresh_shadows(delta)
 	# The glows take what the fires, the lights set down and the torch leave of the lights
 	# a phone gives each mesh (PixelView.MOBILE_LIGHTS), the cells that cast light first.
 	var room := maxi(PixelView.MOBILE_LIGHTS - warm_lights(view), 0)

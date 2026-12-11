@@ -358,6 +358,9 @@ func _freeze_puddles(delta: float) -> void:
 
 ## Draws the sky of the clock now, `delta` seconds after the last frame.
 func update(delta: float) -> void:
+	# The shaders' clock, in place of TIME (ShadowRefresh).
+	if game.effects != null:
+		game.effects.tick_clock(delta)
 	_update_light(delta)
 	_update_weather(delta)
 
@@ -474,6 +477,7 @@ func _update_torch(delta: float) -> void:
 	# light and marks its cube shadow dirty, redrawn then (the energy is free).
 	if player.torch.shadow_enabled != shadows:
 		PixelView.real_shadow(player.torch, shadows)
+	game.effects.own_torch = player.torch
 	var casters: int = player.TORCH_CASTERS | PixelView.plant_casters
 	if player.torch.shadow_caster_mask != casters:
 		player.torch.shadow_caster_mask = casters

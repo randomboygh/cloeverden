@@ -88,21 +88,21 @@ float surf_mirror(vec2 xz) {
 	float far = floor(d * CELL_TEXELS) / CELL_TEXELS;
 	if (far < SWASH_BASE) {
 		float white, lift;
-		surf_crest(floor(xz * TEXELS), far, TIME, 0.0, white, lift);
+		surf_crest(floor(xz * TEXELS), far, game_time, 0.0, white, lift);
 		if (white > 0.0) {
 			return 0.0;
 		}
 	}
 	float front, peak, base, p, left, lace, fizz, wave;
 	vec2 tex = floor(xz * TEXELS);
-	surf_wave(tex, TIME, front, peak, base, p, left, lace, fizz, wave);
+	surf_wave(tex, game_time, front, peak, base, p, left, lace, fizz, wave);
 	float edge = front - far;
 	// Past the foam line and its broken edge (water.gdshader, 7 texels).
 	if (edge >= 7.0 / CELL_TEXELS) {
 		return SURF_SHEET;
 	}
 	if (edge < 0.0 && !(far < peak && left > 0.0 && surf_left_foam(far, peak, left, lace, fizz))) {
-		return SURF_WET * surf_wet(tex, far, wave, p, base, TIME);
+		return SURF_WET * surf_wet(tex, far, wave, p, base, game_time);
 	}
 	return 0.0;
 }
@@ -223,7 +223,7 @@ void fragment() {
 	// Rows of two texels wave a texel sideways, slowly.
 	float row = floor(depth * TEXELS / 2.0);
 	vec2 px = 1.0 / vec2(textureSize(sprite_texture, 0));
-	float wave = floor(sin(row * 1.7 + TIME * 2.2) * 0.9 + 0.5);
+	float wave = floor(sin(row * 1.7 + game_time * 2.2) * 0.9 + 0.5);
 	vec2 uv = frame_uv.xy + UV * frame_uv.zw + vec2(wave * px.x, 0.0);
 	vec4 c = texture(sprite_texture, uv);
 	if (c.a < 0.5) {

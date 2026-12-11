@@ -9,6 +9,8 @@
 - no shader declares more than MAX_SAMPLERS samplers, its includes' counted;
 - no 3D shader declares more than MAX_VARYINGS varying slots, its includes' and every
   `#ifdef` variant's counted together;
+- no 3D shader or include reads TIME (`game_time` instead: a caster reading TIME redraws every real
+  fire or torch shadow each frame, ShadowRefresh);
 - the Python tools compile, the shell scripts parse (`bash -n`), the browser test parses
   (`node --check`, when node is there), the JSON files and the workflows parse;
 - the rules in src/shared/game/ roll through dice.gd: no bare randf/randi/randf_range/
@@ -183,6 +185,13 @@ def main() -> int:
                 n = varyings(path, set())
                 if n > MAX_VARYINGS:
                     bad(path, 1, f"{n} varying slots with its includes and all its variants, at most {MAX_VARYINGS}: an Adreno phone does not build it (MAX_VARYINGS in tools/lint.py)")
+        if path.suffix in (".gdshader", ".gdshaderinc"):
+            text = path.read_text()
+            if path.suffix == ".gdshaderinc" or re.search(r"^\s*shader_type\s+spatial\b", text, re.M):
+                code = re.sub(r"//[^\n]*", "", text)
+                for i, line in enumerate(code.split("\n"), 1):
+                    if re.search(r"\bTIME\b", line):
+                        bad(path, i, "TIME in a 3D shader: read game_time (a caster reading TIME redraws every real fire or torch shadow each frame, ShadowRefresh)")
 
     project = (ROOT / "project.godot").read_text()
     if re.search(r"^\[autoload\]", project, re.M):

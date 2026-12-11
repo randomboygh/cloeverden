@@ -196,7 +196,7 @@ void fragment() {
 	if (heat_ground > 0.0 && !IN_SHADOW_PASS) {
 		vec3 foot = MODEL_MATRIX[3].xyz;
 		float wide = abs(shown.z) * float(textureSize(sprite_texture, 0).x);
-		at.x -= heat_sway(world_pos, foot, world_pos.y - foot.y, TIME) / max(wide, 1.0);
+		at.x -= heat_sway(world_pos, foot, world_pos.y - foot.y, game_time) / max(wide, 1.0);
 		if (at.x < 0.0 || at.x > 1.0) {
 			discard;
 		}
@@ -235,7 +235,7 @@ void fragment() {
 			if (splash > 0.5) {
 				float near = max(texture(sprite_texture, uv + vec2(px.x * float(k), 0.0)).a,
 					texture(sprite_texture, uv - vec2(px.x * float(k), 0.0)).a);
-				a = max(a, near * step(0.4, hash12(vec2(floor(uv.x / px.x), floor(TIME * 6.0) + float(k)))));
+				a = max(a, near * step(0.4, hash12(vec2(floor(uv.x / px.x), floor(game_time * 6.0) + float(k)))));
 			}
 		}
 		if (a < 0.5) {

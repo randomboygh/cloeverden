@@ -192,7 +192,7 @@ void vertex() {
 		// flat on the surface, the lower FLAT_ROWS rows of its picture FLAT_ROWS texels deep,
 		// a hair over the water (a little more for each, so two that overlap do not
 		// flicker), drifting a texel to and fro.
-		float drift = round(sin(TIME * 0.35 + custom.z * 6.28) * 0.7) / TEXELS;
+		float drift = round(sin(game_time * 0.35 + custom.z * 6.28) * 0.7) / TEXELS;
 		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + INSTANCE_CUSTOM.w + drift, 0.02 + custom.z * 0.02,
 			(UV.y - 0.5) * FLAT_ROWS / TEXELS);
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
@@ -231,9 +231,9 @@ void vertex() {
 		float reach = kind == TALL ? 1.7 : 1.0;
 		float strength = length(wind);
 		vec2 downwind = strength > 0.05 ? wind / strength : vec2(0.0);
-		float g = tip > 0.0 ? wind_wave(root.xz, TIME) : 0.0;
+		float g = tip > 0.0 ? wind_wave(root.xz, game_time) : 0.0;
 		float lean = g * min(GUST_BEND + strength * GUST_WIND, GUST_MAX) * reach;
-		float sway = sin(TIME * 2.1 + root.x * 0.9 + root.z * 0.5 + custom.z * 6.28) * (0.35 + strength * 0.5) * reach
+		float sway = sin(game_time * 2.1 + root.x * 0.9 + root.z * 0.5 + custom.z * 6.28) * (0.35 + strength * 0.5) * reach
 			+ wind.x * 1.2 * reach + downwind.x * lean;
 		vec2 away = root.xz - player_pos.xz;
 		float d = length(away);
@@ -253,7 +253,7 @@ void vertex() {
 		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - round(lying * 4.0) * 0.16);
 		// In the heat over sand and the sea a plant sways aside with the air, its foot most (heat_sway).
 		float up = (1.0 - UV.y) * HEIGHT;
-		VERTEX.x += heat_sway(vec3(VERTEX.x, root.y + up, VERTEX.z), root, up, TIME) / TEXELS;
+		VERTEX.x += heat_sway(vec3(VERTEX.x, root.y + up, VERTEX.z), root, up, game_time) / TEXELS;
 		// A wind from the north or the south lays the tips over that way a little.
 		VERTEX.z += round(wind.y * 1.2 * reach + downwind.y * lean) / TEXELS * tip;
 		// Plants under a roof or an overhang see no snow and no rain.
@@ -265,8 +265,8 @@ void vertex() {
 		life = 0.0;
 		if (kind == SPORE) {
 			// A spore drifts up from its mushroom, wavering, and starts again from it.
-			life = fract(TIME / SPORE_TIME + custom.z * 7.3);
-			float t = TIME * 0.7 + custom.z * 40.0;
+			life = fract(game_time / SPORE_TIME + custom.z * 7.3);
+			float t = game_time * 0.7 + custom.z * 40.0;
 			VERTEX += vec3(round(sin(t) * 2.0 * life) / TEXELS, life * SPORE_RISE, round(cos(t * 0.8) * 1.5 * life) / TEXELS);
 		}
 		plant_column = float(int(custom.x + 0.5));
@@ -476,7 +476,7 @@ void fragment() {
 		// The caps (green well above red) glow at night, breathing slowly; softly, as the
 		// nearest light the ground round them too (GlowLights).
 		float cap = clamp((m.g - m.r) * 2.5, 0.0, 1.0);
-		EMISSION += m.rgb * cap * dark_glow * (2.0 + 0.45 * sin(TIME * 1.1 + custom.z * 6.28)) * (1.0 - veiled.a);
+		EMISSION += m.rgb * cap * dark_glow * (2.0 + 0.45 * sin(game_time * 1.1 + custom.z * 6.28)) * (1.0 - veiled.a);
 	} else if (kind == SPORE) {
 		// The fog hides a spore as it hides the mushroom it rose from (it showed through
 		// a morning fog as bright green specks over the empty grass).
@@ -487,7 +487,7 @@ void fragment() {
 		// Dew on a plant's picture (texels of alpha 200..240, a sundew's drops) glints in
 		// the sun, a drop now and then.
 		vec2 t = floor(UV * vec2(8.0, 24.0));
-		float glint = step(0.9, fract(sin(dot(t, vec2(12.9898, 78.233)) + floor(TIME * 1.5 + custom.z * 9.0)) * 43758.5453));
+		float glint = step(0.9, fract(sin(dot(t, vec2(12.9898, 78.233)) + floor(game_time * 1.5 + custom.z * 9.0)) * 43758.5453));
 		EMISSION += vec3(1.0, 0.95, 0.9) * glint * 0.8 * sky * (1.0 - veiled.a);
 	}
 	ROUGHNESS = 1.0;

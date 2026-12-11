@@ -621,7 +621,7 @@ void vertex() {
 		float h = palm ? CUSTOM1.x * own : high;
 		float bend = clamp((h - SWAY_FROM) / SWAY_RISE, 0.0, 1.0);
 		float gust = SWAY_PX + length(wind) * SWAY_WIND;
-		float ph = TIME * SWAY_SPEED + hash12(foot.xz * 1.7) * 6.2832 - h * SWAY_WAVE
+		float ph = game_time * SWAY_SPEED + hash12(foot.xz * 1.7) * 6.2832 - h * SWAY_WAVE
 			+ (palm ? hash12(vec2(cu.z, cu.y) * 1e-4) : hash12(VERTEX.xz * 3.1 + high)) * SWAY_APART;
 		vec2 d = vec2(sin(ph) * gust + dot(wind, right2) * SWAY_LEAN, sin(ph * 1.7 + 1.3) * gust * SWAY_BOB);
 		d = round(clamp(d * bend * bend, -SWAY_ROOM, SWAY_ROOM));

@@ -52,7 +52,7 @@ void vertex() {
 		vec2 side_way = vec2(-run.y, run.x);
 		// The leaves moving in the wind: each shaft grows wider and narrower and shifts a
 		// little, slowly, the shafts of a bunch (close phases) nearly together.
-		float t = TIME + phase * 37.0;
+		float t = game_time + phase * 37.0;
 		float widen = 0.8 + 0.2 * sin(t * 0.37) + 0.08 * sin(t * 0.61 + 1.7);
 		float shift = (0.06 * sin(t * 0.29 + 0.6) + 0.03 * sin(t * 0.53)) * (1.0 - 0.5 * q.y);
 		vec2 across = side_way * (q.x * COLOR.r * widen + shift);
@@ -70,7 +70,7 @@ void vertex() {
 		vec2 run = length(level_way) > 0.01 ? normalize(level_way) : vec2(0.0, 1.0);
 		vec2 side_way = vec2(-run.y, run.x);
 		float stretch = 1.0 / max(sqrt(1.0 - dot(level_way, level_way)), 0.4);
-		float t = TIME + phase * 37.0;
+		float t = game_time + phase * 37.0;
 		float widen = 0.8 + 0.2 * sin(t * 0.37) + 0.08 * sin(t * 0.61 + 1.7);
 		float shift = 0.5 * (0.06 * sin(t * 0.29 + 0.6) + 0.03 * sin(t * 0.53));
 		float size = COLOR.r * widen * FLECK_SIZE;
@@ -97,7 +97,7 @@ void fragment() {
 		// each shaft grows paler and brighter, slowly, as the leaves move.
 		float side = 1.0 - abs(band.x * 2.0 - 1.0);
 		float along = smoothstep(0.0, 1.0, band.y * span) * (1.0 - smoothstep(0.3, 0.95, band.y));
-		float t = TIME + phase * 37.0;
+		float t = game_time + phase * 37.0;
 		float breathe = 0.65 + 0.25 * sin(t * 0.41 + 0.9) + 0.1 * sin(t * 0.73 + 2.3);
 		// Low contrast: mostly the soft part, a little brighter in the middle.
 		k = (smoothstep(0.0, 0.4, side) * 0.75 + step(0.6, side) * 0.25) * along * breathe * strength * amount * 0.55;
@@ -109,7 +109,7 @@ void fragment() {
 		vec2 v = band * 2.0 - vec2(1.0);
 		float a = atan(v.y, v.x);
 		float d = length(v) * (1.0 + 0.22 * sin(3.0 * a + phase * 6.28) + 0.13 * sin(5.0 * a + phase * 17.0));
-		float t = TIME + phase * 37.0;
+		float t = game_time + phase * 37.0;
 		float breathe = 0.65 + 0.25 * sin(t * 0.41 + 0.9) + 0.1 * sin(t * 0.73 + 2.3);
 		k = (step(d, 0.8) * 0.65 + step(d, 0.45) * 0.35) * breathe * strength * amount * 0.85;
 		k = floor(k * 8.0 + 0.5) / 8.0;

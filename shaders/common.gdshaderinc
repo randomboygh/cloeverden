@@ -111,6 +111,10 @@ global uniform vec3 grass_tint;
 // How withered the grass is by the season, 0 green .. 1 pale straw (Sky.wither_target).
 global uniform float grass_wither;
 global uniform vec2 wind;
+// The shaders' clock in seconds (PixelView.tick_time), in place of TIME: Godot redraws a light's
+// cube shadow every frame while any caster's shader reads TIME, so the world's shaders read this,
+// and the real shadows of fires and torches are kept between refreshes (ShadowRefresh).
+global uniform float game_time;
 // The surf's waves (Sky.update_surf, surf_wave): x their clock, in waves since the game
 // began (it goes faster the rougher the sea), y how rough the sea is, 0 calm .. 1 a storm
 // (from the weather's wind, without its gusts, slowly).

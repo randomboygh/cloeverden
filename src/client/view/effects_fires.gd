@@ -7,6 +7,7 @@ extends "res://src/client/view/effects_weather.gd"
 const Body := preload("res://src/shared/game/body.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
+const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
 
 ## World units around a fire where snow melts and the ground stays dry.
 const HEAT_RADIUS := 3.0
@@ -98,6 +99,10 @@ var torch_lit := false
 var other_torches: Array = []
 ## The lights in the others' hands given a real shadow at the last pick, to take it back once they are not picked.
 var _others_real: Array = []
+## The shaders' clock and the kept real shadows of the lights (ShadowRefresh; refresh_shadows).
+var shadow_refresh := ShadowRefresh.new()
+## The light round the player (Player.torch), its kept shadow refreshed with the rest (set by Sky).
+var own_torch: OmniLight3D
 ## What a fire or the torch with shadows burns at, as a share (see SHADOW_ENERGY).
 var shadow_energy := SHADOW_ENERGY.x
 ## True while the sky is dark enough for fires to cast shadows (see SHADOW_SKY).
@@ -602,6 +607,25 @@ func pick_shadow_fires(view: Vector2) -> void:
 	_others_real = others
 	# The player's torch gives way to a fire or a light set down, not to another's (Sky._update_torch).
 	fire_shadowing = fire_real
+
+
+## Moves the shaders' clock (game_time) on by `delta` seconds (ShadowRefresh.tick).
+func tick_clock(delta: float) -> void:
+	shadow_refresh.tick(delta)
+
+
+## Draws the kept real shadows of the fires, the lights set down and the torches again, each every
+## ShadowRefresh.REFRESH seconds, so the plants in them sway (their shaders read game_time, not TIME).
+func refresh_shadows(delta: float) -> void:
+	var lights: Array = _others_real.duplicate()
+	for f in fires:
+		lights.append(f.light)
+	for rec: Dictionary in lamps:
+		if rec.light.shadow_enabled:
+			lights.append(rec.light)
+	if own_torch != null:
+		lights.append(own_torch)
+	shadow_refresh.step(delta, lights)
 
 
 ## Gives `light` a real shadow or takes it away, falling from `casters` and the plants with «высокое»

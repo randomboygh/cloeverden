@@ -577,7 +577,11 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 ## drawn over it after the water too (its material_overlay).
 func _show(a, sprite: MeshInstance3D, shown: int) -> void:
 	var k: Kind = looks[a.kind]
-	sprite.material_override = k.material(a.tint, shown)
+	# Set only on a change: each write re-pairs the sprite with its lights, and a fire's or a torch's
+	# kept shadow was drawn again every frame (ShadowRefresh).
+	var m := k.material(a.tint, shown)
+	if sprite.material_override != m:
+		sprite.material_override = m
 	var over := k.over(a.tint, shown)
 	if over != null or sprite.material_overlay != null:
 		sprite.material_overlay = over
