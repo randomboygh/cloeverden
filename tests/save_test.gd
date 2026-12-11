@@ -586,6 +586,20 @@ func _sign_window(main: Node) -> void:
 
 ## The screen shown, searched for a key left untranslated (Lang.keys_shown): `what` is
 ## the window and the tab.
+## The sleep screen lies under every button and panel of the HUD: a tap on the bag, the
+## map, the menu or the hotbar opens it and does not wake the sleeper (the user's ask of
+## 2026-12-11); a tap on the world falls through to the sleep screen and wakes.
+func _sleep_under_buttons(main: Node) -> void:
+	var hud: Control = main.hud
+	var at: int = hud.sleep.get_index()
+	for name in ["_top", "_level", "minimap", "_camera", "_bar", "_bag_meter", "_clock_panel", "_sleep_button",
+			"vitals", "stick", "_action", "_jump", "map_view", "bag", "chat", "_menu"]:
+		var c = hud.get(name)
+		while c != null and c.get_parent() != hud:
+			c = c.get_parent()
+		_check(c != null and c.get_index() > at, "the HUD's %s lies over the sleep screen" % name)
+
+
 func _sweep(what: String) -> void:
 	await _frames(3)
 	var left := Lang.keys_shown(root)
@@ -1366,6 +1380,7 @@ func _run_clear_data() -> void:
 	WorldStore.erase_dir(wipe)
 	await _sign_window(main)
 	_nearest_label(main)
+	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_hold(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
