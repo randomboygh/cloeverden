@@ -26,7 +26,7 @@
   интерфейс поднимается, как в браузере.
 - `assets/app/`: значки, нарисованные `tools/make_icon.py` (обычный, адаптивный и одноцветный для Android,
   `icon.ico` программы для Windows).
-- `.github/workflows/build.yml`, задачи `android` (экспорт, артефакт `survivium-android`) и `release` (APK — файл релиза);
+- `.github/workflows/build.yml`, задачи `android` (экспорт, артефакт `cloeverden-android`) и `release` (APK — файл релиза);
   `.github/actions/godot` распаковывает шаблон `android_release.apk`.
 
 **Подпись.** Телефон ставит APK поверх прежнего, только если оба подписаны одним ключом и код версии нового
@@ -42,14 +42,14 @@
 полного экрана скрыта (`Settings.can_fullscreen`), звук играет сразу, кнопка «Выход» закрывает приложение.
 `user://` — закрытая папка приложения.
 
-**Идентификатор пакета** (`io.github.randomboygh.survivium`) записан только в пресете. С названием игры он не
+**Идентификатор пакета** (`io.github.randomboygh.cloeverden`) записан только в пресете. С названием игры он не
 меняется (`tools/rename.py` его не трогает, [../RENAMING.md](../RENAMING_RU.md)): другой идентификатор — другое
 приложение, без обновления поверх старого и без сохранений.
 
 **Экспорт у себя.** Нужны Android SDK (`platform-tools`, `build-tools` с `apksigner`) и JDK 17+, их пути в
 настройках редактора (`export/android/android_sdk_path`, `java_sdk_path`) и ключ в
 `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD`:
-`godot --headless --path . --export-release "Android" build/android/survivium-android.apk`.
+`godot --headless --path . --export-release "Android" build/android/cloeverden-android.apk`.
 
 **Вылет** на телефоне не оставляет сообщения: файловый журнал движка включён для Android
 (`debug/file_logging/enable_file_logging.android`), и «Аналитика» → «Прошлый запуск» показывает конец журнала прошлого
@@ -71,7 +71,7 @@
 видеть их как Compatibility (`SRGB`, `SRGB_HINT`, `COMPAT_ALBEDO`, `COMPAT_COLORS`, [rendering.md](rendering_RU.md));
 свет солнца с тенью, который Compatibility складывает в sRGB отдельным проходом, идёт через `compat_sun`
 (глобальные `ambient_light`, `sun_shadowed` ставит `sky.gd`); то, что смешивается (вода, частицы), и свет факела и
-костров с тенями там смешиваются в линейном свете. Снимки рядом: `survivium-builds/general/android/vulkan-colours-*.png`.
+костров с тенями там смешиваются в линейном свете. Снимки рядом: `cloeverden-builds/general/android/vulkan-colours-*.png`.
 Под Vulkan тот же Adreno 840 не рисовал ни одного нарисованного дерева, ни стоящего, ни падающего, с тех пор как
 `tree.gdshader` взял код рубки (#912), а их тени (`tree_shadow.gdshader`) рисовались (v0.5.912 – v0.5.919; настольный GL
 и lavapipe их рисовали): рубка ушла в собственную копию шейдера (`falling`, [chunks.md](chunks_RU.md); картинок и обоих

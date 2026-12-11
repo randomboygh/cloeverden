@@ -22,7 +22,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 # The game's player sprite, for the scale (the default look's layers, front frame).
-REPO = os.environ.get("REPO", "/home/user/survivium")
+REPO = os.environ.get("REPO", os.path.normpath(os.path.join(HERE, "..", "..", "..")))
 PLAYER_LAYERS = ("body", "trousers", "shirt", "boots", "hair")
 PLAYER_ROWS = {"s": 0, "se": 1, "e": 2, "ne": 3, "n": 4, "nw": 5, "w": 6, "sw": 7}
 

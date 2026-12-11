@@ -48,10 +48,10 @@ func set_fullscreen(on: bool) -> void:
 			var e = document.documentElement;
 			var full = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
 			var o = screen.orientation;
-			if (!window.svFullscreen) {
-				window.svFullscreen = {state: '', held: ''};
+			if (!window.cloeverden_fullscreen) {
+				window.cloeverden_fullscreen = {state: '', held: ''};
 				var changed = function () {
-					var f = window.svFullscreen;
+					var f = window.cloeverden_fullscreen;
 					if (full() && o && o.lock && f.held) {
 						try { var p = o.lock(f.held); if (p && p.catch) p.catch(function () {}); } catch (x) {}
 					}
@@ -59,7 +59,7 @@ func set_fullscreen(on: bool) -> void:
 				document.addEventListener('fullscreenchange', changed);
 				document.addEventListener('webkitfullscreenchange', changed);
 			}
-			var f = window.svFullscreen;
+			var f = window.cloeverden_fullscreen;
 			if (on) {
 				var ask = e.requestFullscreen || e.webkitRequestFullscreen;
 				f.state = ask ? 'asked' : 'none';
@@ -93,7 +93,7 @@ func set_fullscreen(on: bool) -> void:
 func _check_fullscreen() -> void:
 	if not _fullscreen_wanted or fullscreen() or game.hud == null:
 		return
-	var state = JavaScriptBridge.eval("window.svFullscreen ? window.svFullscreen.state : ''", true)
+	var state = JavaScriptBridge.eval("window.cloeverden_fullscreen ? window.cloeverden_fullscreen.state : ''", true)
 	if state in ["none", "refused"]:
 		game.hud.toast("[the_browser_didnt_give_the]")
 

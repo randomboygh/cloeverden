@@ -26,4 +26,4 @@
 `tools/profile.gd` (вызовы отрисовки под xvfb), `tests/browser_smoke.mjs`.
 
 **Подробнее.** `plan/architecture/rendering.md` (главный документ рендера), `plan/design/visual.md`,
-скриншоты по темам в `survivium-builds/`.
+скриншоты по темам в `cloeverden-builds/`.

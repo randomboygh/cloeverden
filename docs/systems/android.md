@@ -26,12 +26,12 @@ the build of `main` into its GitHub release `v<stage>.<PR>` (`docs/testing/CI_PI
   interface moves up as in the browser.
 - `assets/app/`: the icons drawn by `tools/make_icon.py` (Android's plain, adaptive and one-colour ones, the
   Windows program's `icon.ico`).
-- `.github/workflows/build.yml`, the jobs `android` (the export, the artifact `survivium-android`) and
+- `.github/workflows/build.yml`, the jobs `android` (the export, the artifact `cloeverden-android`) and
   `release` (the APK as a file of the release); `.github/actions/godot` unpacks the template `android_release.apk`.
 
 **Signing.** A phone installs an APK over the one it has only if both are signed by the same key and the new
 version code (`version/code`, CI sets it to the run's number) is greater. The key lives in the repository's
-secrets: `ANDROID_KEYSTORE` (the keystore in base64, the key's alias `survivium`) and `ANDROID_KEYSTORE_PASSWORD`
+secrets: `ANDROID_KEYSTORE` (the keystore in base64, the key's alias `survivium`, kept inside the keystore from before the rename) and `ANDROID_KEYSTORE_PASSWORD`
 (the keystore's and the key's password); CI gives them only to a build of `main`, so an APK of a pull request is
 signed by a key of its run and does not install over a release. Without them CI signs with a key made for that run and says so in the
 release's text: such an APK must be removed before the next one is installed, and the saves go with it. The
@@ -42,14 +42,15 @@ are read from the copy built in (`ContentFields.find_root`), the screen turns (`
 screen setting is hidden (`Settings.can_fullscreen`), sounds play from the start, the «Quit» button closes the
 app. `user://` is the app's private folder.
 
-**The package id** (`io.github.randomboygh.survivium`) is written only in the preset. It does not change with
-the game's name (`tools/rename.py` leaves it, [../RENAMING.md](../RENAMING.md)): another id is another app,
-with no update over the old one and no saves.
+**The package id** (`io.github.randomboygh.cloeverden`) is written only in the preset. Another id is another app,
+with no update over the old one and none of its saves: it changed once, with the game's name (2026-12-11, from
+`io.github.randomboygh.survivium`, [../RENAMING.md](../RENAMING.md)), before the game was in a store, and
+`tools/rename.py` leaves it.
 
 **Local export.** Needs the Android SDK (`platform-tools`, `build-tools` with `apksigner`) and a JDK 17+, their
 paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`), and a key in
 `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD`:
-`godot --headless --path . --export-release "Android" build/android/survivium-android.apk`.
+`godot --headless --path . --export-release "Android" build/android/cloeverden-android.apk`.
 
 **A crash** leaves no message on a phone: the engine's file log is on for Android
 (`debug/file_logging/enable_file_logging.android`), and «Analytics» → «Last run» shows the end of the last run's log
@@ -71,7 +72,7 @@ keeps the web on Compatibility); a phone without Vulkan falls back to OpenGL by 
 one see them as Compatibility does (`SRGB`, `SRGB_HINT`, `COMPAT_ALBEDO`, `COMPAT_COLORS`, [rendering.md](rendering.md));
 the sun's light with a shadow, which Compatibility adds in sRGB in a pass of its own, goes through `compat_sun`
 (the globals `ambient_light`, `sun_shadowed` set by `sky.gd`); what blends (water, particles) and the torch's and fires'
-light with shadows still mix in linear light there. Shots side by side: `survivium-builds/general/android/vulkan-colours-*.png`.
+light with shadows still mix in linear light there. Shots side by side: `cloeverden-builds/general/android/vulkan-colours-*.png`.
 Under Vulkan too the Adreno 840 drew no pictured tree at all, standing or falling, once `tree.gdshader` held the
 felling's code (#912), while their shadows (`tree_shadow.gdshader`) were drawn (v0.5.912 to v0.5.919; desktop GL
 and lavapipe drew them): the felling went to a copy of the shader of its own (`falling`, [chunks.md](chunks.md); the pictures and

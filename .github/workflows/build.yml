@@ -271,7 +271,7 @@ jobs:
       - name: Upload web build (download from the run page)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: survivium-web
+          name: cloeverden-web
           path: build/web
 
       - name: Upload web build for GitHub Pages
@@ -327,13 +327,13 @@ jobs:
       - name: Upload the Windows build (download from the run page)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: survivium-windows
+          name: cloeverden-windows
           path: build/*-windows.zip
 
       - name: Upload the Linux build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: survivium-linux
+          name: cloeverden-linux
           path: build/*-linux.tar.gz
 
   # The Android APK (arm64). A build of main is signed by the release key kept in the repository's
@@ -400,7 +400,7 @@ jobs:
             fi
             pass=$(openssl rand -hex 16)
             keytool -genkeypair -keystore build/key/release.keystore -alias survivium -keyalg RSA \
-              -keysize 2048 -validity 10000 -storepass "$pass" -keypass "$pass" -dname "CN=Survivium"
+              -keysize 2048 -validity 10000 -storepass "$pass" -keypass "$pass" -dname "CN=Cloeverden"
             echo "key=temporary" >> "$GITHUB_OUTPUT"
           fi
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$PWD/build/key/release.keystore"
@@ -422,7 +422,7 @@ jobs:
       - name: Upload the APK (download from the run page)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: survivium-android
+          name: cloeverden-android
           path: build/android/*.apk
 
   smoke:
@@ -439,7 +439,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: survivium-web
+          name: cloeverden-web
           path: build/web
       - name: Smoke test in a browser
         run: |
@@ -478,15 +478,15 @@ jobs:
           fetch-tags: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: survivium-windows
+          name: cloeverden-windows
           path: build
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: survivium-linux
+          name: cloeverden-linux
           path: build
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: survivium-android
+          name: cloeverden-android
           path: build
 
       - name: The release notes

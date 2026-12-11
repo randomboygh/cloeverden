@@ -32,7 +32,7 @@ for rows, uses in seen.items():
 
 HEAD = '''extends RefCounted
 ## The deer, drawn pixel by pixel from the reference the user gave (2026-11-21; the project
-## library's survivium-builds/animals/anim/deer/ has it cut into frames and the review of every
+## library's cloeverden-builds/animals/anim/deer/ has it cut into frames and the review of every
 ## state, anim/src/ the tools that drew from it, HANDOFF.md how), at 0.7 of the reference, the
 ## scale the user set for every animal (2026-11-21). tools/make_sprites.gd saves it as
 ## the deer bundle's picture (content/animals/deer/sprites/creatures/deer.png), the sheet

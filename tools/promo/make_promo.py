@@ -42,7 +42,7 @@ def load_config() -> dict:
 def game_name() -> str:
     with open(os.path.join(ROOT, "project.godot"), encoding="utf-8") as f:
         m = re.search(r'^config/name="(.*)"', f.read(), re.M)
-    return m.group(1) if m else "Survivium"
+    return m.group(1) if m else "Cloeverden"
 
 
 # --- Rendering the shots ------------------------------------------------------------------

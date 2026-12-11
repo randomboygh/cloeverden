@@ -680,7 +680,7 @@ func _drag(c: Control, index: int, at: Vector2) -> void:
 ## (it froze once the landscape faded), and the New Year hat is worn 15 December to 15 January.
 func _test_menu_glint() -> void:
 	var title := Label.new()
-	title.text = "SURVIVIUM"
+	title.text = "CLOEVERDEN"
 	title.size = Vector2(300, 48)
 	MenuGlint.hat_override = 0
 	var glint = MenuGlint.new(title)

@@ -36,7 +36,7 @@ A touch on the page gives the canvas the page's focus, and so takes it from the 
 the phone's keyboard types into: the keyboard closed under every touch, a tap on the field
 being edited closed it and opened it again, and the screen grew under a finger on a button
 by a field, which moved the button away. While the keyboard is up (the visible area lower
-than the tallest seen, `window.survivium_tabs.up`, src/client/ui/text_field.gd) a touch
+than the tallest seen, `window.cloeverden_tabs.up`, src/client/ui/text_field.gd) a touch
 leaves the focus with that input; the game lets the field go when a finger lifts off it.
 Once the phone puts the keyboard away, a touch focuses the canvas as the engine does: kept
 with the input then, the focus opened no keyboard on the next tap (2026-11-10/11, the
@@ -59,7 +59,7 @@ The engine writes the game's files to the browser's store (IndexedDB) at the sta
 frame after they were written. A page hidden (a phone app sent to the background, the tab
 closed) draws no more frames, so a save made as it was hidden stayed in memory and was
 lost with the page: up to the 30 s between saves (WA-057). The patch gives the page
-`window.survivium_fs_sync`, which the game calls after the save it makes when the page is
+`window.cloeverden_fs_sync`, which the game calls after the save it makes when the page is
 hidden (src/client/save_game.gd); a sync already under way is waited for, since it may have
 listed the files before the save.
 
@@ -82,7 +82,7 @@ sky's, and the game has no Sky (an environment of a plain colour, sky.gd), so th
 are never drawn: 112 of the 189 a world built in a browser (2026-12-04), at some 130 ms each
 in a phone's browser (Adreno 840). The page gives them a stub of a few lines instead of the
 engine's source; a draw call made with a stub program is told as a SHADER ERROR on the console
-(the smoke test fails on it) and counted in `window.survivium_stubs` (GlWatch). (The engine
+(the smoke test fails on it) and counted in `window.cloeverden_stubs` (GlWatch). (The engine
 binds one of them twice before the menu without drawing with it.) `?nostub` in the address turns it off.
 """
 
@@ -165,17 +165,17 @@ PITCH_KEPT = PITCH.replace("GodotRuntime.parseString(", "_keptName(")
 # the engine (stopped at the window up to its click, their own focus prevented) and its click
 # focuses the keyboard's input again that the lifting finger had found shown (SWALLOW).
 SWALLOW_MS = 2000
-SWALLOW = ('if(!window.survivium_swallowing){window.survivium_swallowing=true;'
+SWALLOW = ('if(!window.cloeverden_swallowing){window.cloeverden_swallowing=true;'
     '["mousedown","mouseup","click"].forEach(function(name){window.addEventListener(name,function(e){'
-    '"use strict";if(!window.survivium_swallow||Date.now()-window.survivium_swallow>%d){return}'
+    '"use strict";if(!window.cloeverden_swallow||Date.now()-window.cloeverden_swallow>%d){return}'
     'e.stopImmediatePropagation();if(name==="mousedown"){e.preventDefault()}if(name!=="click"){return}'
-    'window.survivium_swallow=0;const elem=window.survivium_vk||[GodotDisplayVK.textinput,GodotDisplayVK.textarea]'
-    '.find(function(one){return one&&one.style.display==="block"});window.survivium_vk=null;'
+    'window.cloeverden_swallow=0;const elem=window.cloeverden_vk||[GodotDisplayVK.textinput,GodotDisplayVK.textarea]'
+    '.find(function(one){return one&&one.style.display==="block"});window.cloeverden_vk=null;'
     'if(elem&&elem.style.display==="block"){elem.blur();'
     'elem.style.display="block";elem.readonly=false;elem.disabled=false;elem.focus()}},true)})}' % SWALLOW_MS)
 TOUCH = "function touch_cb(type,evt){if(type===0){GodotConfig.canvas.focus()}"
-TOUCH_KEPT = ("function touch_cb(type,evt){" + SWALLOW + "if(type===0){window.survivium_away=!document.hasFocus();window.survivium_swallow=window.survivium_away?Date.now():0}"
-    "if(type===0&&!(window.survivium_tabs&&window.survivium_tabs.up"
+TOUCH_KEPT = ("function touch_cb(type,evt){" + SWALLOW + "if(type===0){window.cloeverden_away=!document.hasFocus();window.cloeverden_swallow=window.cloeverden_away?Date.now():0}"
+    "if(type===0&&!(window.cloeverden_tabs&&window.cloeverden_tabs.up"
     "&&(document.activeElement===GodotDisplayVK.textinput||document.activeElement===GodotDisplayVK.textarea)))"
     "{GodotConfig.canvas.focus()}")
 # The keyboard's inputs are not a form to fill in.
@@ -188,29 +188,29 @@ VK_INPUT_KEPT = ('elem.style.outline="none";elem.style.fontSize="16px";elem.setA
 # the engine focuses it a frame later, when the field took the press. So the lifting finger
 # focuses the keyboard's input again when the field asked for it (shown) and the keyboard is
 # not up; where the browser opened the keyboard already, focusing it again changes nothing.
-# Only the lift of a touch in which a field asked (`survivium_vk_asked`, set by the engine's
-# show below, at or after the touch's start, `survivium_touch_at`; once). Not a time limit:
+# Only the lift of a touch in which a field asked (`cloeverden_vk_asked`, set by the engine's
+# show below, at or after the touch's start, `cloeverden_touch_at`; once). Not a time limit:
 # 1.5 s missed a long press, and every tap of a slow runner (frames of 1.7 s). The start is
 # noted before the engine hears the touch: it may take the press (and ask) at once. Focusing
 # the input at every lift while a field kept it (the keyboard put away with the phone's back)
 # took 30-130 ms of each touch's handler in MIUI Browser (the log of 2026-12-05,
 # «touchend@touch_cb»), and reopened the keyboard.
 TOUCH_END = "func(type,touches.length);if(evt.cancelable){evt.preventDefault()}}"
-TOUCH_END_KEPT = ("if(type===0){window.survivium_touch_at=performance.now()}func(type,touches.length);"
-    "if(type===1&&window.survivium_vk_asked&&window.survivium_vk_asked>=(window.survivium_touch_at||0)"
-    "&&!(window.survivium_tabs&&window.survivium_tabs.up)){window.survivium_vk_asked=0;"
+TOUCH_END_KEPT = ("if(type===0){window.cloeverden_touch_at=performance.now()}func(type,touches.length);"
+    "if(type===1&&window.cloeverden_vk_asked&&window.cloeverden_vk_asked>=(window.cloeverden_touch_at||0)"
+    "&&!(window.cloeverden_tabs&&window.cloeverden_tabs.up)){window.cloeverden_vk_asked=0;"
     "for(const elem of[GodotDisplayVK.textinput,GodotDisplayVK.textarea]){"
-    "if(elem&&elem.style.display===\"block\"){window.survivium_vk=elem;if(document.activeElement===elem){elem.blur();"
+    "if(elem&&elem.style.display===\"block\"){window.cloeverden_vk=elem;if(document.activeElement===elem){elem.blur();"
     "elem.style.display=\"block\";elem.readonly=false;elem.disabled=false}elem.focus()}}}"
-    "const away=window.survivium_away&&type!==2;if(type===1&&away){window.survivium_away=false;"
-    "window.survivium_swallow=Date.now()}if(evt.cancelable&&!away){evt.preventDefault()}}")
+    "const away=window.cloeverden_away&&type!==2;if(type===1&&away){window.cloeverden_away=false;"
+    "window.cloeverden_swallow=Date.now()}if(evt.cancelable&&!away){evt.preventDefault()}}")
 # The engine shows the keyboard twice for a tap on a field, as the field takes the press and
 # as the finger lifts, and each time took the focus from its input and gave it back: a frame
 # after the lifting finger focused it inside the touch's handler (above), the focus given
 # back outside any handler opened no keyboard. An input that has the focus and is shown
 # keeps it; only its text, kind and selection change.
 VK_SHOW = 'if(GodotDisplayVK.textinput.style.display!==""||GodotDisplayVK.textarea.style.display!==""){GodotDisplayVK.hide()}'
-VK_SHOW_KEPT = ('window.survivium_vk_asked=performance.now();const kept=document.activeElement;if(!(kept&&kept.style.display==="block"'
+VK_SHOW_KEPT = ('window.cloeverden_vk_asked=performance.now();const kept=document.activeElement;if(!(kept&&kept.style.display==="block"'
     '&&(type===1?kept===GodotDisplayVK.textarea:kept===GodotDisplayVK.textinput))'
     '&&(GodotDisplayVK.textinput.style.display!==""||GodotDisplayVK.textarea.style.display!=="")){GodotDisplayVK.hide()}')
 # The engine hears keys only on the canvas, and the keyboard's one-line input changes no
@@ -255,8 +255,8 @@ SYNC_LATER = ("GodotOS._fs_sync_promise=new Promise(function(done){\"use strict\
 # Where the engine's file system is handed to the page: the page gets a sync of its own.
 FS = 'Module["copyToFS"]=GodotFS.copy_to_fs;'
 FS_SYNC = FS + (
-    'window.survivium_fs_sync=function(){"use strict";if(!GodotFS._idbfs){return}'
-    'if(GodotFS._syncing){setTimeout(window.survivium_fs_sync,100);return}GodotFS.sync()};')
+    'window.cloeverden_fs_sync=function(){"use strict";if(!GodotFS._idbfs){return}'
+    'if(GodotFS._syncing){setTimeout(window.cloeverden_fs_sync,100);return}GodotFS.sync()};')
 
 
 
@@ -270,18 +270,18 @@ FS_SYNC = FS + (
 # opens for writing, makes, moves or removes in the folder, and a pass writes only those
 # (a folder moved, a failed pass or the first pass after loading compare everything).
 IDB_MOUNT = "mount:mount=>{var mnt=MEMFS.mount(mount);"
-IDB_MOUNT_TRACKED = IDB_MOUNT + "IDBFS.survivium_track(mount);"
+IDB_MOUNT_TRACKED = IDB_MOUNT + "IDBFS.cloeverden_track(mount);"
 IDB_SYNC = ("syncfs:(mount,populate,callback)=>{IDBFS.getLocalSet(mount,(err,local)=>{if(err)return callback(err);"
     "IDBFS.getRemoteSet(mount,(err,remote)=>{if(err)return callback(err);var src=populate?remote:local;"
     "var dst=populate?local:remote;IDBFS.reconcile(src,dst,callback)})})},")
 IDB_SYNC_DIRTY = (
     # The mounts whose changed paths are noted; FS's calls that change a file wrapped once.
-    "survivium_mounts:[],"
-    "survivium_track:mount=>{\"use strict\";mount.survivium_dirty=new Set();mount.survivium_full=true;"
-    "IDBFS.survivium_mounts.push(mount);if(FS.survivium_wrapped){return}FS.survivium_wrapped=true;"
-    "function note(path,full){if(typeof path!==\"string\"){return}var ms=IDBFS.survivium_mounts;"
+    "cloeverden_mounts:[],"
+    "cloeverden_track:mount=>{\"use strict\";mount.cloeverden_dirty=new Set();mount.cloeverden_full=true;"
+    "IDBFS.cloeverden_mounts.push(mount);if(FS.cloeverden_wrapped){return}FS.cloeverden_wrapped=true;"
+    "function note(path,full){if(typeof path!==\"string\"){return}var ms=IDBFS.cloeverden_mounts;"
     "for(var i=0;i<ms.length;i++){var at=ms[i].mountpoint;if(path.startsWith(at+\"/\")){"
-    "if(full){ms[i].survivium_full=true}ms[i].survivium_dirty.add(path)}}}"
+    "if(full){ms[i].cloeverden_full=true}ms[i].cloeverden_dirty.add(path)}}}"
     "var open=FS.open;FS.open=function(path,flags,mode){var stream=open.call(FS,path,flags,mode);"
     "if(typeof flags===\"string\"?flags!==\"r\":(flags&3)!==0){note(stream.path)}return stream};"
     "var write=FS.write;FS.write=function(stream,buffer,offset,length,position,canOwn){"
@@ -292,7 +292,7 @@ IDB_SYNC_DIRTY = (
     "FS[name]=function(path,mode){note(path);return f.call(FS,path,mode)}});"
     "var symlink=FS.symlink;FS.symlink=function(from,to){note(to);return symlink.call(FS,from,to)}},"
     # Writes the noted paths: what is there is put, what is gone is deleted.
-    "survivium_push:(mount,paths,callback)=>{\"use strict\";if(!paths.size){return callback(null)}"
+    "cloeverden_push:(mount,paths,callback)=>{\"use strict\";if(!paths.size){return callback(null)}"
     "IDBFS.getDB(mount.mountpoint,(err,db)=>{if(err)return callback(err);var errored=false,tr;"
     "try{tr=db.transaction([IDBFS.DB_STORE_NAME],\"readwrite\")}catch(e){return callback(e)}"
     "var store=tr.objectStore(IDBFS.DB_STORE_NAME);function done(err){if(err&&!errored){errored=true;callback(err)}}"
@@ -300,16 +300,16 @@ IDB_SYNC_DIRTY = (
     "Array.from(paths).sort().forEach(path=>{var there=true;try{FS.stat(path)}catch(e){there=false}"
     "if(there){IDBFS.loadLocalEntry(path,(err,entry)=>{if(err)return done(err);IDBFS.storeRemoteEntry(store,path,entry,done)})}"
     "else{IDBFS.removeRemoteEntry(store,path,done)}})})},"
-    "syncfs:(mount,populate,callback)=>{var dirty=mount.survivium_dirty;"
-    "if(dirty&&!populate&&!mount.survivium_full){mount.survivium_dirty=new Set();"
-    "return IDBFS.survivium_push(mount,dirty,err=>{if(err){mount.survivium_full=true}callback(err)})}"
-    "if(dirty){mount.survivium_dirty=new Set();mount.survivium_full=false}"
-    "IDBFS.getLocalSet(mount,(err,local)=>{if(err){mount.survivium_full=true;return callback(err)}"
-    "IDBFS.getRemoteSet(mount,(err,remote)=>{if(err){mount.survivium_full=true;return callback(err)}"
+    "syncfs:(mount,populate,callback)=>{var dirty=mount.cloeverden_dirty;"
+    "if(dirty&&!populate&&!mount.cloeverden_full){mount.cloeverden_dirty=new Set();"
+    "return IDBFS.cloeverden_push(mount,dirty,err=>{if(err){mount.cloeverden_full=true}callback(err)})}"
+    "if(dirty){mount.cloeverden_dirty=new Set();mount.cloeverden_full=false}"
+    "IDBFS.getLocalSet(mount,(err,local)=>{if(err){mount.cloeverden_full=true;return callback(err)}"
+    "IDBFS.getRemoteSet(mount,(err,remote)=>{if(err){mount.cloeverden_full=true;return callback(err)}"
     "var src=populate?remote:local;var dst=populate?local:remote;"
-    "IDBFS.reconcile(src,dst,err=>{if(err){mount.survivium_full=true}"
+    "IDBFS.reconcile(src,dst,err=>{if(err){mount.cloeverden_full=true}"
     # What loading the store wrote into the folder is in the store already.
-    "else if(populate&&dirty){mount.survivium_dirty=new Set()}callback(err)})})})},")
+    "else if(populate&&dirty){mount.cloeverden_dirty=new Set()}callback(err)})})})},")
 
 
 # The page's stub for the programs no draw uses (see above), before the engine's script.
@@ -318,28 +318,28 @@ STUBS = """<script>(function(){'use strict';
 // Written by tools/web_patch.py: Godot's default-specialization programs, which need the sky's
 // radiance map the game never has, get a stub instead of the engine's source.
 if(typeof WebGL2RenderingContext==='undefined'||location.search.indexOf('nostub')>=0){return;}
-var st=window.survivium_stubs={programs:0,drawn:0};
+var st=window.cloeverden_stubs={programs:0,drawn:0};
 var p=WebGL2RenderingContext.prototype;
 var VS='#version 300 es\\nvoid main(){gl_Position=vec4(0.0);}';
 var FS='#version 300 es\\nprecision mediump float;\\nout vec4 c;\\nvoid main(){c=vec4(0.0);}';
 var source=p.shaderSource,attach=p.attachShader,use=p.useProgram,cur=null;
 p.shaderSource=function(sh,src){
 if(typeof src==='string'&&src.indexOf('\\n#define USE_RADIANCE_MAP\\n')>=0&&src.indexOf('SceneData')>=0){
-sh.svStub=true;
+sh.cloeverden_stub=true;
 return source.call(this,sh,this.getShaderParameter(sh,this.SHADER_TYPE)===this.VERTEX_SHADER?VS:FS);}
 return source.call(this,sh,src);};
 p.attachShader=function(prog,sh){
-if(sh&&sh.svStub&&prog&&!prog.svStub){prog.svStub=true;st.programs++;}
+if(sh&&sh.cloeverden_stub&&prog&&!prog.cloeverden_stub){prog.cloeverden_stub=true;st.programs++;}
 return attach.call(this,prog,sh);};
 p.useProgram=function(prog){cur=prog;return use.call(this,prog);};
 function drawn(){st.drawn++;
 if(st.drawn===1){console.error('SHADER ERROR: a stub program (tools/web_patch.py STUBS) is drawn: the game draws with a sky radiance map now');}}
 var de=p.drawElements,da=p.drawArrays,dei=p.drawElementsInstanced,dai=p.drawArraysInstanced,dre=p.drawRangeElements;
-p.drawElements=function(a,b,c,d){if(cur&&cur.svStub){drawn();}return de.call(this,a,b,c,d);};
-p.drawArrays=function(a,b,c){if(cur&&cur.svStub){drawn();}return da.call(this,a,b,c);};
-p.drawElementsInstanced=function(a,b,c,d,e){if(cur&&cur.svStub){drawn();}return dei.call(this,a,b,c,d,e);};
-p.drawArraysInstanced=function(a,b,c,d){if(cur&&cur.svStub){drawn();}return dai.call(this,a,b,c,d);};
-p.drawRangeElements=function(a,b,c,d,e,f){if(cur&&cur.svStub){drawn();}return dre.call(this,a,b,c,d,e,f);};
+p.drawElements=function(a,b,c,d){if(cur&&cur.cloeverden_stub){drawn();}return de.call(this,a,b,c,d);};
+p.drawArrays=function(a,b,c){if(cur&&cur.cloeverden_stub){drawn();}return da.call(this,a,b,c);};
+p.drawElementsInstanced=function(a,b,c,d,e){if(cur&&cur.cloeverden_stub){drawn();}return dei.call(this,a,b,c,d,e);};
+p.drawArraysInstanced=function(a,b,c,d){if(cur&&cur.cloeverden_stub){drawn();}return dai.call(this,a,b,c,d);};
+p.drawRangeElements=function(a,b,c,d,e,f){if(cur&&cur.cloeverden_stub){drawn();}return dre.call(this,a,b,c,d,e,f);};
 })();</script>
 """
 

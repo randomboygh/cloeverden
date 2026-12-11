@@ -6,7 +6,7 @@ extends RefCounted
 ## the modules built, the main menu, and the world near the player built. Each step is
 ## marked once per scene (mark) in the engine's msec; the page's moments come from the
 ## browser's own timings (`performance`), the moment the graphics were up from the
-## engine's line «OpenGL API» caught by the page (export_presets.cfg, `svStart`).
+## engine's line «OpenGL API» caught by the page (export_presets.cfg, `cloeverden_start`).
 
 const Content := preload("res://src/shared/content/content.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -73,9 +73,9 @@ static func page() -> Dictionary:
 			var k = /\\.wasm(\\?|$)/.test(e.name) ? 'wasm' : (/\\.pck(\\?|$)/.test(e.name) ? 'pck' : '');
 			if (k) r[k] = [e.responseEnd, e.encodedBodySize || e.decodedBodySize, e.transferSize];
 		});
-		if (window.svStart && window.svStart.gl) r.gl = window.svStart.gl;
+		if (window.cloeverden_start && window.cloeverden_start.gl) r.gl = window.cloeverden_start.gl;
 		// The wasm from the page's own cache (tools/web_cache.py) leaves no resource timing.
-		if (!r.wasm && window.svStart && window.svStart.wasm) r.wasm = [window.svStart.wasm, 0, 0];
+		if (!r.wasm && window.cloeverden_start && window.cloeverden_start.wasm) r.wasm = [window.cloeverden_start.wasm, 0, 0];
 		return JSON.stringify(r);
 	})()""", true)
 	var parsed: Variant = JSON.parse_string(str(js)) if js != null else null

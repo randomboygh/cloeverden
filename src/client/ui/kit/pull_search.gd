@@ -1,6 +1,6 @@
 extends LineEdit
 ## The search field of a list of things (the bag, the craft tab, «Книга знаний»), as the user
-## laid it out (2026-12-05, approved mockup survivium-builds/ui/knowledge-book/search-pull-plan-1.gif):
+## laid it out (2026-12-05, approved mockup cloeverden-builds/ui/knowledge-book/search-pull-plan-1.gif):
 ## - it lives inside the list's frame, over its top, so the window never changes height: the
 ##   list keeps its size and its rows make room under the field (the margin over them, `_room`);
 ## - pulled down past its top (DragScroll.pulled; `short_pull`, so a short list is pulled too;

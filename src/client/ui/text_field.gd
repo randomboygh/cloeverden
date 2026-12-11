@@ -30,7 +30,7 @@ extends Node
 const TABS := """
 (function () {
 	'use strict';
-	if (window.survivium_tabs) {
+	if (window.cloeverden_tabs) {
 		return;
 	}
 	var me = { gen: 0, up: false, tall: 0, wide: 0 };
@@ -57,7 +57,7 @@ const TABS := """
 	}
 	window.addEventListener('resize', check);
 	check();
-	window.survivium_tabs = me;
+	window.cloeverden_tabs = me;
 })();
 """
 ## How often the count is read while the field has the keys, in seconds.
@@ -82,7 +82,7 @@ static func fit(f: LineEdit) -> LineEdit:
 	if OS.has_feature("web"):
 		if _tabs == null:
 			JavaScriptBridge.eval(TABS, true)
-			_tabs = JavaScriptBridge.get_interface("survivium_tabs")
+			_tabs = JavaScriptBridge.get_interface("cloeverden_tabs")
 	var watch = (load("res://src/client/ui/text_field.gd") as GDScript).new()
 	watch._field = f
 	f.add_child(watch)

@@ -6,7 +6,7 @@ reads the repository, and must change together with it. A change of what is coll
 `PRIVACY_VERSION`: the consents are taken back and the player is asked again. How it works in the code:
 [systems/logs.md](systems/logs.md).
 
-**Who.** The developer of Survivium. Contact: the project's page github.com/randomboygh/survivium.
+**Who.** The developer of Cloeverden. Contact: the project's page github.com/randomboygh/cloeverden.
 
 **What the game always keeps.** For its own work and to sort out crashes the game keeps a technical log on the
 device: what it does, its errors and how fast it runs (`user://journal/`, the last 3 runs), and while the game is

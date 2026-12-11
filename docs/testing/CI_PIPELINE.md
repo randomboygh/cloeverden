@@ -32,16 +32,16 @@ publishing, which waits for everything). The fast ones fail first.
 | `tests` | `run_tests` (unit tests) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); `run_tests` is killed at 600 s (4–6 min on the slower runner) | ~4–7 min | yes |
 | `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~4.5, ~8, ~12.5 min | yes |
 | `frames` | `frame_test` alone on a machine (it measures frames) | ~1.5 min | yes |
-| `export` | the version and «What's new» (`build_info.py`), web export, the patches `web_patch.py` and `web_cache.py`; the artifact `survivium-web` | ~1 min | yes (for the deploy) |
-| `pc` | the Windows and Linux export; the artifacts `survivium-windows`, `survivium-linux` | ~1 min | yes (for publishing) |
-| `android` | the Android APK (arm64), signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `survivium-android` | ~2 min | yes (for publishing) |
+| `export` | the version and «What's new» (`build_info.py`), web export, the patches `web_patch.py` and `web_cache.py`; the artifact `cloeverden-web` | ~1 min | yes (for the deploy) |
+| `pc` | the Windows and Linux export; the artifacts `cloeverden-windows`, `cloeverden-linux` | ~1 min | yes (for publishing) |
+| `android` | the Android APK (arm64), signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `cloeverden-android` | ~2 min | yes (for publishing) |
 | `smoke (desktop / phone / upright)` | the web build in headless Chrome (`tests/browser_smoke.mjs`); the phones draw the lightest preset (`?quality=0`, `Settings.use_page_quality`), the desktop the default picture | 1–4 min | yes, when it runs |
 | `release` | only `main`: the GitHub release `v<stage>.<PR>` with the notes of `tools/release_notes.py` (the «What's new» lines since the last release) and the APK and PC builds; no release for docs only; deletes all but the 50 newest and each stage's last ([Releases](#releases)) | seconds | — |
 | `deploy` | only `main`: the web build to GitHub Pages, one deploy at a time (`concurrency: pages`) and only of `main`'s newest build: its newest commit, or one followed only by docs merges (they build nothing); an older run finishing late or rerun leaves Pages alone | seconds | — |
 
 «Blocks» here means: `release` and `deploy` wait for its success, and by the project's rule a PR is merged
 only on green CI. So that GitHub itself does not let a red PR be merged, in the repository's settings
-(Settings → Rules → Rulesets → «main protection», https://github.com/randomboygh/survivium/settings/rules/27271944 →
+(Settings → Rules → Rulesets → «main protection», https://github.com/randomboygh/cloeverden/settings/rules/27271944 →
 Require status checks to pass; there is no classic branch rule) mark the jobs `lint`, `checks`, `tests`,
 `progress (hunting)`, `progress (metal)`, `progress (other)`, `frames`, `export`, `pc`, `android`. `smoke (…)` is not put there: on a PR with
 no client changes it is skipped.
@@ -53,14 +53,14 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 - **Version and tag.** The version is the one the game shows, `<stage>.<PR>` (`tools/build_info.py`): the stage
   is `application/config/version` in `project.godot`, the PR the one the commit merged (its subject ends with
   `(#N)`). It is valid semver: the stage is the minor number (raised by hand when an MVP stage closes), the PR
-  the patch (it only grows). The tag is `v<stage>.<PR>` on the merged commit, the title `Survivium <version>`.
+  the patch (it only grows). The tag is `v<stage>.<PR>` on the merged commit, the title `Cloeverden <version>`.
 - **Notes.** `tools/release_notes.py` reads the PRs merged since the last release's tag (`git log`, so the
   checkout has the whole history and the tags) and groups their «What's new» lines by kind: New, Improved,
   Fixed, Optimized, Core; in English, then in Russian; a PR with no such line is listed by its title. Then the
   downloads and the link comparing the two tags. With no release before, the notes start where the stage
   began. A main run that failed makes no release: its changes go into the next one.
-- **Files.** `survivium-android.apk`, `survivium-windows.zip`, `survivium-linux.tar.gz` (the names do not
-  change, so `https://github.com/randomboygh/survivium/releases/latest/download/<file>` always gives the
+- **Files.** `cloeverden-android.apk`, `cloeverden-windows.zip`, `cloeverden-linux.tar.gz` (the names do not
+  change, so `https://github.com/randomboygh/cloeverden/releases/latest/download/<file>` always gives the
   newest build). The web build is Pages, with `latest.json` beside it (`build_info.py --latest`: the version,
   when its PR merged, its 100 newest changes): every build of main asks for it a few seconds after its menu shows
   and offers the update in «What's new» (`src/client/net/updates.gd`).

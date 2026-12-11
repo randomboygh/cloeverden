@@ -12,7 +12,7 @@ const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 ## base64 and given back to `done` (a callback of the game).
 const PAGE := """(function () {
 	'use strict';
-	var p = window.survivium_pick = window.survivium_pick || {};
+	var p = window.cloeverden_pick = window.cloeverden_pick || {};
 	p.open = function (accept) {
 		var input = document.createElement('input');
 		input.type = 'file';
@@ -49,8 +49,8 @@ static func pick(done: Callable, zip := false) -> void:
 		if _callback == null:
 			JavaScriptBridge.eval(PAGE, true)
 			_callback = JavaScriptBridge.create_callback(_picked)
-			JavaScriptBridge.get_interface("survivium_pick").done = _callback
-		JavaScriptBridge.eval("window.survivium_pick.open('%s');" % (".zip,application/zip" if zip else "image/png"), true)
+			JavaScriptBridge.get_interface("cloeverden_pick").done = _callback
+		JavaScriptBridge.eval("window.cloeverden_pick.open('%s');" % (".zip,application/zip" if zip else "image/png"), true)
 		return
 	SystemFileDialog.show(Lang.t("[editor_import_zip]" if zip else "[editor_pick_png]"), "", false,
 		PackedStringArray(["*.zip;ZIP;application/zip"] if zip else ["*.png;PNG;image/png"]),

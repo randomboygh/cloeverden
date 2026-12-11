@@ -37,7 +37,7 @@ an entry is `[ms from the start, level, category, text, detail]`.
   `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, every step about to begin
   that the code tells through `Journal.trace` (the server's steps, each chunk made or restored row by row, each
   chunk meshed and its parts finished, the frame's parts by `PerfPanel.note`, the moment the world is ready,
-  the warm-up's steps) goes at once into `localStorage` (`survivium_load_trace`, the last 40). A load that ends
+  the warm-up's steps) goes at once into `localStorage` (`cloeverden_load_trace`, the last 40). A load that ends
   removes it; the next start reads it (`LoadTrace.previous`) and «Last run» shows it. The journal's own file
   reaches IndexedDB a minute at a time, so a page hung earlier left nothing (2026-12-09: a saved world stood
   still at 18 % with the seconds stopped). `Journal.trace` costs one call when nothing listens.
@@ -92,7 +92,7 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 | | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the warm-up's summary («System») |
 | | Marks | «Report a problem»: a field for a few words and the button; the mark is an `info` entry of `report` with the words, the cell and the usual frame (`DiagReport.mark`) |
 
-Under the tabs: «Copy tab» (the tab under the header and its heading, `DiagReport.tab_text`), «Copy all» (`DiagReport.page_text`: a header `# Survivium <version> ·
+Under the tabs: «Copy tab» (the tab under the header and its heading, `DiagReport.tab_text`), «Copy all» (`DiagReport.page_text`: a header `# Cloeverden <version> ·
 <commit> · <date>: analytics|full report, <now> (started …)`, then each tab under `## <Heading>`; «Detailed data»
 copies the analytics' tabs too, so one paste tells everything), «Share» (the browser's `navigator.share`). The
 copied text is in English (internal text) and reads whole in a chat with Claude or an issue; only the journal's

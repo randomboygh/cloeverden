@@ -9,7 +9,7 @@ extends RefCounted
 ## `failed` says how to get it. Only on a computer (OS.execute_with_pipe).
 
 ## Where the web build lives; a friend's link opens it with the server's address.
-const PAGE := "https://randomboygh.github.io/survivium/"
+const PAGE := "https://randomboygh.github.io/cloeverden/"
 ## Bytes read from cloudflared's output a poll at most, and kept to look for the address.
 const READ := 4096
 const KEPT := 16384

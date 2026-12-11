@@ -33,16 +33,16 @@
 | `tests` | `run_tests` (юнит-тесты) и `server_test` бок о бок, затем `save_test` отдельно (он играет кадр за кадром и падал под нагрузкой); `run_tests` убивается на 600 с (4–6 мин на более медленной машине) | ~4–7 мин | да |
 | `progress (hunting)`, `progress (metal)`, `progress (other)` | три части `progress_test` на трёх машинах: рецепты, которым нужно добытое с животного (туша, рыба), те, которым нужна руда, и остальные; выбраны по измеренному времени (ниже) | ~4,5, ~8, ~12,5 мин | да |
 | `frames` | `frame_test` один на машине (меряет кадры) | ~1,5 мин | да |
-| `export` | версия и «Что нового» (`build_info.py`), web-экспорт, патчи `web_patch.py` и `web_cache.py`; артефакт `survivium-web` | ~1 мин | да (для деплоя) |
-| `pc` | экспорт Windows и Linux; артефакты `survivium-windows`, `survivium-linux` | ~1 мин | да (для публикации) |
-| `android` | Android APK (arm64), подписанный ключом из секретов ([../systems/android.md](../systems/android_RU.md)); артефакт `survivium-android` | ~2 мин | да (для публикации) |
+| `export` | версия и «Что нового» (`build_info.py`), web-экспорт, патчи `web_patch.py` и `web_cache.py`; артефакт `cloeverden-web` | ~1 мин | да (для деплоя) |
+| `pc` | экспорт Windows и Linux; артефакты `cloeverden-windows`, `cloeverden-linux` | ~1 мин | да (для публикации) |
+| `android` | Android APK (arm64), подписанный ключом из секретов ([../systems/android.md](../systems/android_RU.md)); артефакт `cloeverden-android` | ~2 мин | да (для публикации) |
 | `smoke (desktop / phone / upright)` | web-сборка в headless Chrome (`tests/browser_smoke.mjs`); телефоны рисуют самый лёгкий набор (`?quality=0`, `Settings.use_page_quality`), компьютер — обычную картинку | 1–4 мин | да, когда идёт |
 | `release` | только `main`: релиз GitHub `v<этап>.<PR>` с заметками `tools/release_notes.py` (строки «Что нового» с прошлого релиза), APK и ПК-сборками; для одних документов релиза нет; удаляет все, кроме 50 новейших и последнего релиза каждого этапа ([Релизы](#релизы)) | секунды | — |
 | `deploy` | только `main`: web-сборка на GitHub Pages, по одной выкладке за раз (`concurrency: pages`) и только новейшей сборки `main`: её новейшего коммита или того, за которым идут только слияния документов (они ничего не собирают): старый прогон, кончившийся поздно или перезапущенный, Pages не трогает | секунды | — |
 
 «Блокирует» здесь значит: `release` и `deploy` ждут его успеха, а по правилу проекта PR сливается только
 при зелёном CI. Чтобы GitHub сам не давал слить красный PR, в настройках репозитория (Settings →
-Rules → Rulesets → «main protection», https://github.com/randomboygh/survivium/settings/rules/27271944 →
+Rules → Rulesets → «main protection», https://github.com/randomboygh/cloeverden/settings/rules/27271944 →
 Require status checks to pass; классического правила ветки нет) отметьте задания `lint`, `checks`, `tests`,
 `progress (hunting)`, `progress (metal)`, `progress (other)`, `frames`, `export`, `pc`, `android`. `smoke (…)` туда не ставится: на PR
 без изменений клиента оно пропускается.
@@ -54,14 +54,14 @@ Require status checks to pass; классического правила вет�
 - **Версия и тег.** Версия — та, что показывает игра, `<этап>.<PR>` (`tools/build_info.py`): этап —
   `application/config/version` в `project.godot`, PR — тот, что слил коммит (его заголовок кончается на
   `(#N)`). Это правильный semver: этап — минорная часть (поднимается вручную, когда закрыт этап MVP), PR —
-  патч (только растёт). Тег — `v<этап>.<PR>` на слитом коммите, название — `Survivium <версия>`.
+  патч (только растёт). Тег — `v<этап>.<PR>` на слитом коммите, название — `Cloeverden <версия>`.
 - **Заметки.** `tools/release_notes.py` берёт PR, слитые после тега прошлого релиза (`git log`, поэтому
   checkout со всей историей и тегами), и группирует их строки «Что нового» по видам: новое, улучшено,
   исправлено, оптимизировано, ядро; по-английски, потом по-русски; PR без таких строк — по заголовку. Дальше —
   загрузки и ссылка сравнения двух тегов. Без прошлого релиза заметки идут от начала этапа. Упавший прогон
   `main` релиза не делает: его изменения войдут в следующий.
-- **Файлы.** `survivium-android.apk`, `survivium-windows.zip`, `survivium-linux.tar.gz` (имена не меняются,
-  так что `https://github.com/randomboygh/survivium/releases/latest/download/<файл>` всегда даёт новейшую
+- **Файлы.** `cloeverden-android.apk`, `cloeverden-windows.zip`, `cloeverden-linux.tar.gz` (имена не меняются,
+  так что `https://github.com/randomboygh/cloeverden/releases/latest/download/<файл>` всегда даёт новейшую
   сборку). Web-сборка — Pages, рядом с ней лежит `latest.json` (`build_info.py --latest`: версия, когда слит её PR,
   её 100 новейших изменений): каждая сборка main через несколько секунд после показа меню спрашивает его и
   предлагает обновление в «Что нового» (`src/client/net/updates.gd`).

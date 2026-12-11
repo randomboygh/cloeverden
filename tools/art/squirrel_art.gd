@@ -1,7 +1,7 @@
 extends RefCounted
 ## The red squirrel, drawn by hand in the style of the animals redrawn from the user's references (thread
 ## «Нарисовать воробья, белку, ворону и утку», 2026-11-21; approved by the user). The project
-## library's survivium-builds/animals/anim/wild4/ has the reviews; the frames are tools/art/animals/
+## library's cloeverden-builds/animals/anim/wild4/ has the reviews; the frames are tools/art/animals/
 ## sq.py, written here by write_wild_art.py. tools/make_sprites.gd saves it as the squirrel
 ## bundle's picture (content/animals/squirrel/sprites/creatures/squirrel.png), the sheet Creatures draws from.
 ##

@@ -2,7 +2,7 @@
 # A stump is the approved tree's own trunk (its foot by size: 122 roots / 123 barrel / 124 tap root, its bark,
 # its lean) cut low over the ground, with the cut face (the end grain) on top. The game looks straight down with
 # the shear z -= y, so the cut face, a level disc, shows as a circle as wide as the trunk at the cut, standing on
-# the bark of the front side (as the game's own stumps do today, survivium-builds/trees/stumps/).
+# the bark of the front side (as the game's own stumps do today, cloeverden-builds/trees/stumps/).
 #   body(t, hs)   the trunk drawn by the tree's own code with no crown and no limbs, cut at the front-edge row
 #                 hs px over the ground row; the rows between the face's middle and the cut carry the bark row
 #                 at the cut up (the side of the trunk beside the face's lower half)

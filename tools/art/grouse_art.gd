@@ -1,6 +1,6 @@
 extends RefCounted
 ## The black grouse, drawn pixel by pixel from the reference the user gave (2026-11-21; the
-## project library's survivium-builds/animals/anim/grouse/ has it cut into frames and the review
+## project library's cloeverden-builds/animals/anim/grouse/ has it cut into frames and the review
 ## of every state, anim/src/ the tools that drew from it, HANDOFF.md how), at about 0.7 of the
 ## reference (the user's rule, 2026-11-21: every animal at 0.7 of its reference).
 ## tools/make_sprites.gd saves it as the grouse

@@ -1,4 +1,4 @@
-# Survivium: notes for contributors
+# Cloeverden: notes for contributors
 
 A meditative survival sandbox: a procedural world in 3D pixel art seen at 3/4, in the browser, on PC and on
 Android, multiplayer through an authoritative server that is the same executable (decision 153; single player
@@ -22,7 +22,7 @@ caught up by the weekly thread. Code, comments, commits and PRs are in English.
   (`OPEN_ISSUES.md` there lists open problems).
 - Design, the decision log, the MVP stages and the backlog live outside the repo, in the Claude project's
   library `plan/` (`README.md` index, `decisions.md` decision log, `mvp.md`, `backlog.md`, `design/`, `architecture/`);
-  screenshots in `survivium-builds/`. A `plan/` doc marked PROPOSED or DRAFT describes intent, not code.
+  screenshots in `cloeverden-builds/`. A `plan/` doc marked PROPOSED or DRAFT describes intent, not code.
 
 ```
 scenes/main.tscn   the one scene (Main, src/client/main.gd builds the modules and runs the frame)

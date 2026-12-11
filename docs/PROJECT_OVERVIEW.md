@@ -5,7 +5,7 @@ Status: ACTIVE, checked against the code on 2026-11-09 (client 0.2.457). A Russi
 
 ## The game
 
-Survivium is a meditative survival sandbox: a big procedural world of levels in 3D pixel art seen at 3/4,
+Cloeverden is a meditative survival sandbox: a big procedural world of levels in 3D pixel art seen at 3/4,
 one character, gathering, crafting, building, a living world with beasts and seasons, teams, territories
 and PvP on a server. It runs in the browser and on PC (Windows, Linux) and Android; multiplayer goes
 through its own authoritative server (the same executable, decision 153). The idea: `plan/design/overview.md`
@@ -14,7 +14,7 @@ and `plan/design/mvp-design.md` in the library; what is done by area — `README
 ## State
 
 - Stage 0 (the technical prototype) is closed, stage 1 (the MVP) is in progress, see `plan/mvp.md`. The
-  browser build: https://randomboygh.github.io/survivium/ (built from `main`), the Android and PC builds — the
+  browser build: https://randomboygh.github.io/cloeverden/ (built from `main`), the Android and PC builds — the
   GitHub releases `v<stage>.<PR>`, one per merge.
 - Done: a world without an edge from noise (48 levels, mountains, caves, rivers, swamps, 28 biomes as data),
   time, seasons and 11 kinds of weather, a character with a bag, worn bags and clothes, strengths (satiety,

@@ -147,7 +147,7 @@ func _test_glide() -> void:
 ## The playtest server's address read out of the link its workflow leaves (a status), and
 ## the bot's weapon one it strikes with, not throws.
 func _test_playtest() -> void:
-	_check(Playtest.address_of("https://randomboygh.github.io/survivium/?server=wss://quiet-river.trycloudflare.com")
+	_check(Playtest.address_of("https://randomboygh.github.io/cloeverden/?server=wss://quiet-river.trycloudflare.com")
 		== "wss://quiet-river.trycloudflare.com", "the playtest link gives the server's address")
 	_check(Playtest.address_of("https://x/?a=1&server=wss%3A%2F%2Fa.b&c=2") == "wss://a.b", "a coded address among others")
 	_check(Playtest.address_of("https://x/") == "", "no address in a link without one")

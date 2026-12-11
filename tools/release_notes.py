@@ -109,7 +109,7 @@ def notes(repo: str, prs: list, tag: str, previous: str, version: str) -> str:
     if not out:
         out.append("## What's new\n\nNothing a player sees.")
     name = re.search(r'^config/name="([^"]+)"', open("project.godot", encoding="utf-8").read(), re.MULTILINE)
-    name = name.group(1) if name else "Survivium"
+    name = name.group(1) if name else "Cloeverden"
     out.append(
         "## Downloads\n\n"
         f"- **Android:** `{name.lower()}-android.apk`: open it on the phone, it installs over the previous build and keeps the saves.\n"

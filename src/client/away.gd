@@ -20,7 +20,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const PAGE := """
 (function () {
 	'use strict';
-	if (window.survivium_away) {
+	if (window.cloeverden_away) {
 		return;
 	}
 	var me = { changed: null };
@@ -29,7 +29,7 @@ const PAGE := """
 			me.changed(document.visibilityState === 'hidden' ? 1 : 0);
 		}
 	});
-	window.survivium_away = me;
+	window.cloeverden_away = me;
 })();
 """
 
@@ -45,7 +45,7 @@ func _init(g) -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(PAGE, true)
 		_on_page = JavaScriptBridge.create_callback(_page_changed)
-		JavaScriptBridge.get_interface("survivium_away").changed = _on_page
+		JavaScriptBridge.get_interface("cloeverden_away").changed = _on_page
 
 
 ## Main's notifications: the app's or the window's going and coming back (not in the

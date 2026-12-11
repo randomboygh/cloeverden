@@ -14,12 +14,12 @@ extends RefCounted
 ## copy() answers whether the text is in the clipboard already; copied() tells, for the last
 ## text, whether it got there since (the button turns to [copied] then).
 
-## The page's part (strict, no `arguments`: CLAUDE.md): `window.survivium_clip.copy(text)`
+## The page's part (strict, no `arguments`: CLAUDE.md): `window.cloeverden_clip.copy(text)`
 ## returns 1 when copied at once; `done` is 1 once the last text is in the clipboard.
 const JS := """
 (function () {
 	'use strict';
-	if (window.survivium_clip) {
+	if (window.cloeverden_clip) {
 		return;
 	}
 	var me = { done: 0, waiting: null, last: null, at: 0 };
@@ -103,7 +103,7 @@ const JS := """
 		}
 		return 0;
 	};
-	window.survivium_clip = me;
+	window.cloeverden_clip = me;
 })();
 """
 
@@ -133,4 +133,4 @@ static func _ready_page() -> void:
 	if _clip != null:
 		return
 	JavaScriptBridge.eval(JS, true)
-	_clip = JavaScriptBridge.get_interface("survivium_clip")
+	_clip = JavaScriptBridge.get_interface("cloeverden_clip")

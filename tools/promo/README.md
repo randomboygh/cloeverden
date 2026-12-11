@@ -3,7 +3,7 @@
 `make_promo.py` makes the presentation from the game's own screenshots: the teaser, the screenshots, the key
 art and the GitHub page's looping GIFs, each 16:9 (1920×1080) and 9:16 (1080×1920) where it applies. What goes in is `promo.json`; the shots it
 names are entries of `tools/shot/shots.gd` (`promo-*`). The finished media live in the project library
-(`survivium-builds/general/presentation/`), not in the repository; only the repository's README shows copies of
+(`cloeverden-builds/general/presentation/`), not in the repository; only the repository's README shows copies of
 the key art, the four loops and three screenshots from `docs/media/`.
 
 ```

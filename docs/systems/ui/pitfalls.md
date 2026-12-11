@@ -36,7 +36,7 @@ colours by the clock — `MainMenu.SKIES`.
   hides the caret); in the browser, when the tab is hidden or shown again, the field releases the keys and the
   keyboard closes, so that the next touch opens it anew (on Android after a tab switch letters did not reach
   the field). While the keyboard is up (the visible area is lower than the tallest at this width,
-  `window.survivium_tabs.up`), a touch does not give the canvas the page's focus (`tools/web_patch.py`): the
+  `window.cloeverden_tabs.up`), a touch does not give the canvas the page's focus (`tools/web_patch.py`): the
   keyboard does not close under a finger on a button or another field, does not blink on a touch of the field
   being written in, and the window does not shift under a finger. A touch begun beside the field being
   written in (on a button — after its action, on the world, on an empty place of the window) releases the field
@@ -49,7 +49,7 @@ colours by the clock — `MainMenu.SKIES`.
   Browser (Chromium 135) too, opens the keyboard only for a field that got focus in the touch handler itself,
   while the engine gives focus a frame later: on every phone a finger lifted from a field that asked for the
   keyboard gives the hidden field focus once more (`TOUCH_END`; only the lift of a touch in which the
-  engine asked, `survivium_vk_asked` at or after `survivium_touch_at`, not within 1.5 s, which missed a long press and a slow runner's every tap: at every lift it took 30-130 ms of each touch in MIUI Browser), and the engine's second ask for the keyboard
+  engine asked, `cloeverden_vk_asked` at or after `cloeverden_touch_at`, not within 1.5 s, which missed a long press and a slow runner's every tap: at every lift it took 30-130 ms of each touch in MIUI Browser), and the engine's second ask for the keyboard
   (as the field hears the finger lift) leaves a focused, shown hidden field as it is instead of blurring and
   focusing it again outside the handler (`VK_SHOW`, `tools/web_patch.py`). When the phone puts the keyboard
   away (`up` turns false) the field is let go (`TextField`), so a tap on the same field asks for the keyboard
@@ -113,4 +113,4 @@ screen, the name typed, a login to a nonexistent server returns the screen with 
 ERROR, SHADER ERROR, Parse Error and the errors `Invalid call/access/get/set`; the screenshots of
 `tools/shot.gd` (`--phone` — the phone's layout).
 
-**More.** `plan/design/ui.md` (mock-ups and decisions on the interface), screenshots `survivium-builds/ui/`.
+**More.** `plan/design/ui.md` (mock-ups and decisions on the interface), screenshots `cloeverden-builds/ui/`.

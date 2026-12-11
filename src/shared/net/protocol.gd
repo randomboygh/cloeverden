@@ -19,7 +19,7 @@ extends RefCounted
 const VERSION := 4
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
-const PASSWORD_ENV := "SURVIVIUM_PASSWORD"
+const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
 ## The port a server listens on when it is not told another (the address a player
 ## types without one goes there).
 const PORT := 7777
@@ -536,9 +536,9 @@ static func encode(msg: Array) -> PackedByteArray:
 
 ## The game's name as players see it: `application/config/name` in project.godot, the
 ## one place it is written (docs/RENAMING.md). It also names the window, the web page
-## and the PC builds; the saves' folder stays put (`config/custom_user_dir_name`).
+## and the builds; the saves' folder follows it (`config/custom_user_dir_name`, OldSaves).
 static func game_name() -> String:
-	return str(ProjectSettings.get_setting("application/config/name", "Survivium"))
+	return str(ProjectSettings.get_setting("application/config/name", "Cloeverden"))
 
 
 ## The version of this build ("0.2.253": the stage and the last PR merged, "0.2.253+pr7"

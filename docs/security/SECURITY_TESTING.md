@@ -14,7 +14,7 @@ players' saves are not touched. A Russian copy: [SECURITY_TESTING_RU.md](SECURIT
 | `tests/unit/net_requests_test.gd` | `run_tests -- net_requests` | an unsuitable request and `input`, a repeated and an outdated number |
 
 Before a repeated local run of `server_test` delete `user://test_saves/server`, `user://server.cfg` and
-`user://test_server.cfg` (the folder `~/.local/share/godot/app_userdata/Survivium/`): otherwise the test's
+`user://test_server.cfg` (the folder `~/.local/share/godot/app_userdata/Cloeverden/`): otherwise the test's
 server reads the port and the world of the last run and the greeting is not answered.
 
 ## The spec's scenarios and where they are

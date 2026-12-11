@@ -21,6 +21,9 @@ convert the saves of old versions.
   the server and `list_worlds`: `world.json`, else `world.json.bak` (`backup`), else an `error`.
   `FORMAT` (= `SaveMigrations.FORMAT`, 2); `read_player(name)` (a player's record, migrated); `list_worlds`, `erase`; `PLAYERS`, `ACCESS` and `was_hosted(dir)` name what a server keeps
   in the same folder.
+- `src/client/old_saves.gd` — on PC, the saves kept under a former name of the game (`OldSaves.FORMER`, the
+  folders inside the system's data folder) moved into today's `user://` at the start, before anything reads it,
+  and the former folder deleted ([../RENAMING.md](../RENAMING.md)).
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).
 - `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s) a few chunks per frame (beside their
@@ -28,7 +31,7 @@ convert the saves of old versions.
   before; a failed one keeps its chunks unsaved), and at once
   on the menu, loss of focus, exit, and in a browser when the page is hidden or left (the page calls the game:
   a hidden page draws no frame, and the engine writes the files to IndexedDB only in the next one, so
-  `tools/web_patch.py` gives the page `survivium_fs_sync`, called after that save; the engine's own pass to the
+  `tools/web_patch.py` gives the page `cloeverden_fs_sync`, called after that save; the engine's own pass to the
   browser's store waits `SYNC_WAIT` 2 s, so a save's files go in one or two passes, not one a frame; a pass writes only the paths the game opened for
   writing, made, moved or removed in the persistent folder, not a comparison of every file of every world and
   mod with every entry of the store, which with thousands of files took hundreds of small tasks and fed the

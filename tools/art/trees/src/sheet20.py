@@ -6,7 +6,7 @@ from sheet123 import paint, header, colours, PANEL
 from render2 import hexc
 from sheets7 import tile, grid, vstack, FONT
 
-REF = '/mnt/project-files/survivium-builds/trees-redraw/references/user-maple-autumn.jpg'
+REF = '/mnt/project-files/cloeverden-builds/trees-redraw/references/user-maple-autumn.jpg'
 # the reference's own seven leaf colours (modes of its flat art pixels), darkest to lightest
 RED = ['451b1c', '6e2428', '92322c', 'b1553d', 'c27044', 'd78a4b', 'e8a152']
 GREEN = R7.contrast(R6.ramp_for('summer', R7.species_tint('#4f8a3a', '#58923f', '#4a8236')), 1.3)
