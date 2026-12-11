@@ -1,0 +1,379 @@
+extends RefCounted
+## The saves as one file («Настройки» → «Другое» → «Сохранения», the user's ask 2026-12-12):
+## «Выгрузить в файл» packs the worlds, the settings and one's own mods into a zip kept where
+## the player says (the system's save dialog; the browser downloads it), «Загрузить из файла»
+## takes such a zip back in (the system's file picker; a file input of the page in the
+## browser). So the saves go to another device, are kept aside, or come over from the game's
+## Android app of its former name: another package is another app, whose folder this one
+## cannot read (Survivium, io.github.randomboygh.survivium; CI builds that app once more, with
+## these buttons, as survivium-android.apk: docs/systems/android.md).
+##
+## The zip: MANIFEST (what it is: {"kind": "saves", the game, its version, the platform,
+## when}), `user/<path>` for the files of user:// that KEPT names (the worlds' folder, the
+## settings' files), `content/<path>` for one's own mods (ModFiles.extra_dir). A packing or a
+## taking is an object of this script that does a few files a `step`, so the menu shows how
+## far it is and the frame never stops long. Taking in: a world of here stays when it was saved
+## later than the file's (else the file's takes its folder whole); the mods' and the settings'
+## files of the zip take the place of those here, the settings last; nothing else is written
+## (the paths of KEPT, the mods' valid paths), and each file's size is read from the zip's
+## own list before it is unpacked (ModZip.sizes_at). The caller then starts the game again
+## from the menu (Main.restart), which reads them all anew.
+
+const Journal := preload("res://src/shared/log/journal.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
+const ModFiles := preload("res://src/shared/content/mod_files.gd")
+const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
+const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
+
+## The folder of the worlds under user:// (WorldStore.root's name).
+const WORLDS := "saves"
+## What of user:// the zip holds: the worlds and the settings' files (Settings, ServerList's
+## keys to servers, the server's config, BookMarks, Updates). A file the game keeps for the
+## player from now on goes here too; caches, logs and the journal stay out.
+const KEPT := [WORLDS, "settings.cfg", "servers.cfg", "server.cfg", "book.cfg", "versions.cfg"]
+## The zip's own note, what it says it is, and the way its files are laid out.
+const MANIFEST := "saves.json"
+const KIND := "saves"
+const FORMAT := 1
+## Where the zip is packed before it is handed over, and where one picked is copied to be read.
+const PACKED := "user://saves_export.zip"
+const COPY := "user://saves_import.zip"
+## Bytes of one file of the zip taken at most (by the zip's list), and of all of them.
+const FILE_MAX := 128 << 20
+const ALL_MAX := 2048 << 20
+## Folders a world's file may lie in at most under its world's folder, and letters in a name.
+const DEPTH := 4
+const NAME_MAX := 64
+## Bytes a copy moves at once.
+const BLOCK := 1 << 20
+const FILTERS := ["*.zip;ZIP;application/zip"]
+
+## The menu shows «Сохранения» where the system has no file dialogs either (the screenshots
+## under Xvfb).
+static var everywhere := false
+
+## What the packing or the taking came to: "files" packed or taken, "worlds" packed or taken,
+## "kept" worlds of here that stayed (saved later than the file's), "skipped" files left out,
+## "mods" own mods' files and "settings" settings' files taken, "bytes" of the zip packed,
+## "error" a key of what went wrong or "".
+var out := {"files": 0, "worlds": 0, "kept": 0, "skipped": 0, "mods": 0, "settings": 0, "bytes": 0, "error": ""}
+## What is to do: [name in the zip, path] each, and how far it has gone.
+var _todo: Array = []
+var _at := 0
+var _packer: ZIPPacker
+var _reader: ZIPReader
+var _zip := ""
+
+
+## Whether the saves can be put into a file and taken from one here: in the browser, or with
+## the system's file dialogs (a phone, a computer that has them).
+static func can_use() -> bool:
+	return everywhere or OS.has_feature("web") or DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE)
+
+
+## The worlds saved in folder `worlds` (each a folder with its world.json or its backup).
+static func world_count(worlds := WorldStore.root) -> int:
+	var n := 0
+	if DirAccess.dir_exists_absolute(worlds):
+		for d in DirAccess.get_directories_at(worlds):
+			var at := worlds.path_join(d)
+			if FileAccess.file_exists(at.path_join(WorldStore.WORLD)) or FileAccess.file_exists(at.path_join(WorldStore.BACKUP)):
+				n += 1
+	return n
+
+
+## The name the zip is offered under: the game's, "saves" and the day.
+static func file_name() -> String:
+	return "%s-saves-%s.zip" % [Protocol.game_name().to_lower().replace(" ", "-"), Time.get_date_string_from_system()]
+
+
+## Starts packing the saves under `root` (user://) and one's own mods in folder `mods` into the
+## zip `to`; false (with `out.error`) when there is nothing to pack or the zip cannot be made.
+func pack(to: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
+	_todo = listed(root, mods)
+	_zip = to
+	if _todo.is_empty():
+		out.error = "[no_saves_here]"
+		return false
+	_packer = ZIPPacker.new()
+	if _packer.open(to) != OK:
+		_packer = null
+		out.error = "[the_file_could_not_be_written]"
+		return false
+	out.worlds = world_count(root.path_join(WORLDS))
+	_put(MANIFEST, JSON.stringify({"kind": KIND, "format": FORMAT, "game": Protocol.game_name(),
+		"version": Protocol.build_version(), "platform": OS.get_name(),
+		"made": Time.get_datetime_string_from_system(), "worlds": out.worlds}, "\t").to_utf8_buffer())
+	return true
+
+
+## The files `pack` puts into the zip: [name in the zip, path] each (the half-written `.tmp`
+## of a save cut off left out).
+static func listed(root: String, mods: String) -> Array:
+	var out_files := []
+	for top: String in KEPT:
+		var at := root.path_join(top)
+		if top == WORLDS:
+			for rel in _files_in(at, ""):
+				if not rel.ends_with(".tmp"):
+					out_files.append(["user/%s/%s" % [top, rel], at.path_join(rel)])
+		elif FileAccess.file_exists(at):
+			out_files.append(["user/" + top, at])
+	if mods != "":
+		for rel in _files_in(mods, ""):
+			if ModFiles.valid_path(rel):
+				out_files.append(["content/" + rel, mods.path_join(rel)])
+	return out_files
+
+
+## Starts taking the saves of the zip `zip` into `root` (user://) and one's own mods into
+## folder `mods`; false (with `out.error`) when it is no zip of saves. Which worlds come in is
+## decided here (`_comes_in`), and the folders of here they take the place of are cleared.
+func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
+	_zip = zip
+	_reader = ZIPReader.new()
+	if _reader.open(zip) != OK:
+		_reader = null
+		out.error = "[this_is_not_a_zip]"
+		return false
+	var names := _reader.get_files()
+	var note: Variant = JSON.parse_string(_reader.read_file(MANIFEST).get_string_from_utf8()) if MANIFEST in names else null
+	if not note is Dictionary or note.get("kind") != KIND:
+		_reader.close()
+		_reader = null
+		out.error = "[not_a_file_of_saves]"
+		return false
+	var sizes := ModZip.sizes_at(zip)
+	var worlds := {}
+	var summaries := []
+	var settings := []
+	var total := 0
+	for name in names:
+		if name.ends_with("/") or name == MANIFEST:
+			continue
+		var path := target(name, root, mods)
+		var size: int = sizes.get(name, -1)
+		if path == "" or size < 0 or size > FILE_MAX or total + size > ALL_MAX \
+				or (name.begins_with("content/") and size > ModFiles.FILE_MAX):
+			out.skipped += 1
+			continue
+		var parts := name.split("/")
+		if parts[0] == "user" and parts[1] == WORLDS and parts.size() > 3:
+			var w := parts[2]
+			if not worlds.has(w):
+				var here := root.path_join(WORLDS).path_join(w)
+				worlds[w] = _comes_in(w, names, sizes, here)
+				if worlds[w]:
+					WorldStore.erase_dir(here)
+					if _saved(names, w):
+						out.worlds += 1
+				else:
+					out.kept += 1
+			if not worlds[w]:
+				continue
+		total += size
+		# A summary after its world.json (WorldStore._summary_at reads one only when it is
+		# not older), the settings last of all.
+		if parts[0] == "user" and parts.size() == 2:
+			settings.append([name, path])
+		elif parts[parts.size() - 1] == WorldStore.SUMMARY:
+			summaries.append([name, path])
+		else:
+			_todo.append([name, path])
+	_todo.append_array(summaries)
+	_todo.append_array(settings)
+	return true
+
+
+## Where file `name` of a zip of saves goes: a path under `root` (user://) for one of KEPT, under
+## `mods` for one's own mods; "" for one that may not be taken.
+static func target(name: String, root: String, mods: String) -> String:
+	var parts := name.split("/")
+	if parts.size() < 2 or name.contains("\\") or name.contains(":"):
+		return ""
+	if parts[0] == "content":
+		var rel := name.trim_prefix("content/")
+		return mods.path_join(rel) if mods != "" and ModFiles.valid_path(rel) else ""
+	if parts[0] != "user" or not parts[1] in KEPT:
+		return ""
+	if parts[1] != WORLDS:
+		return root.path_join(parts[1]) if parts.size() == 2 else ""
+	if parts.size() < 3 or parts.size() > 3 + DEPTH:
+		return ""
+	for p in parts.slice(2):
+		if not _plain(p):
+			return ""
+	return root.path_join(name.trim_prefix("user/"))
+
+
+## Whether `part` of a path is a plain name: letters, digits, `_`, `-`, `.`, not `.`
+## or `..` and no half-written `.tmp`.
+static func _plain(part: String) -> bool:
+	if part == "" or part == "." or part == ".." or part.length() > NAME_MAX or part.ends_with(".tmp"):
+		return false
+	for i in part.length():
+		var c := part.unicode_at(i)
+		if not (c >= 0x30 and c <= 0x39 or c >= 0x41 and c <= 0x5A or c >= 0x61 and c <= 0x7A
+				or c == 0x5F or c == 0x2D or c == 0x2E):
+			return false
+	return true
+
+
+## Whether world folder `w` of the zip of `names` (their `sizes`) comes in, in place of
+## folder `here`: none is here, or the zip's was saved later (the "saved" of their world.json
+## or its backup).
+func _comes_in(w: String, names: PackedStringArray, sizes: Dictionary, here: String) -> bool:
+	if not DirAccess.dir_exists_absolute(here):
+		return true
+	var mine := str(WorldStore.read_world(here).meta.get("saved", ""))
+	for file: String in [WorldStore.WORLD, WorldStore.BACKUP]:
+		var name := "user/%s/%s/%s" % [WORLDS, w, file]
+		var size := int(sizes.get(name, -1))
+		if name in names and size >= 0 and size <= FILE_MAX:
+			var d: Variant = JSON.parse_string(_reader.read_file(name).get_string_from_utf8())
+			if d is Dictionary and d.get("saved") is String:
+				return d.saved > mine
+	return false
+
+
+## Whether world folder `w` of the zip of `names` holds a saved world (its world.json or the
+## backup of one).
+static func _saved(names: PackedStringArray, w: String) -> bool:
+	return "user/%s/%s/%s" % [WORLDS, w, WorldStore.WORLD] in names \
+		or "user/%s/%s/%s" % [WORLDS, w, WorldStore.BACKUP] in names
+
+
+## Does the next files for at most `budget_ms`; true once all are done (the zip closed).
+func step(budget_ms: int) -> bool:
+	var t := Time.get_ticks_msec()
+	while _at < _todo.size():
+		var f: Array = _todo[_at]
+		_at += 1
+		if _packer != null:
+			var bytes := FileAccess.get_file_as_bytes(f[1])
+			if (bytes.is_empty() and FileAccess.get_open_error() != OK) or not _put(f[0], bytes):
+				out.skipped += 1
+			else:
+				out.files += 1
+		elif _reader != null:
+			if _write(f[1], _reader.read_file(f[0])):
+				out.files += 1
+				if f[0].begins_with("content/"):
+					out.mods += 1
+				elif f[0].count("/") == 1:
+					out.settings += 1
+			else:
+				out.skipped += 1
+		if Time.get_ticks_msec() - t >= budget_ms:
+			return false
+	_finish()
+	return true
+
+
+## How far it has gone, in per cent.
+func percent() -> int:
+	return 100 if _todo.is_empty() else mini(100, roundi(100.0 * _at / _todo.size()))
+
+
+func _finish() -> void:
+	if _packer != null:
+		_packer.close()
+		_packer = null
+		var f := FileAccess.open(_zip, FileAccess.READ)
+		out.bytes = f.get_length() if f != null else 0
+		Journal.info("save", "saves packed: %d files (%d worlds), %d left out, %d bytes" % [out.files, out.worlds, out.skipped, out.bytes])
+	elif _reader != null:
+		_reader.close()
+		_reader = null
+		if out.mods > 0:
+			ModFiles.read_extra()
+		Journal.info("save", "saves taken from a file: %d files (%d worlds, %d kept here as newer, %d own mods' files, %d settings' files), %d left out"
+			% [out.files, out.worlds, out.kept, out.mods, out.settings, out.skipped])
+
+
+## One file into the zip being packed.
+func _put(name: String, bytes: PackedByteArray) -> bool:
+	if _packer.start_file(name) != OK:
+		return false
+	var ok := _packer.write_file(bytes) == OK
+	return _packer.close_file() == OK and ok
+
+
+## Writes `bytes` as file `path` (its folders made); whether it was written.
+static func _write(path: String, bytes: PackedByteArray) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	var ok := f.store_buffer(bytes)
+	f.close()
+	return ok
+
+
+## The files under folder `dir` (paths from it, `rel` the part walked), every folder down.
+static func _files_in(dir: String, rel: String) -> Array[String]:
+	var found: Array[String] = []
+	var at := dir.path_join(rel)
+	if not DirAccess.dir_exists_absolute(at):
+		return found
+	for f in DirAccess.get_files_at(at):
+		found.append(rel.path_join(f) if rel != "" else f)
+	for d in DirAccess.get_directories_at(at):
+		found.append_array(_files_in(dir, rel.path_join(d) if rel != "" else d))
+	return found
+
+
+## Copies file `from` to `to` a block at a time (a content:// path of the system's dialogs
+## too); whether all of it was written.
+static func copy_file(from: String, to: String) -> bool:
+	var src := FileAccess.open(from, FileAccess.READ)
+	var dst := FileAccess.open(to, FileAccess.WRITE) if src != null else null
+	if dst == null:
+		return false
+	var left := src.get_length()
+	while left > 0:
+		var block := src.get_buffer(mini(left, BLOCK))
+		if block.is_empty() or not dst.store_buffer(block):
+			dst.close()
+			return false
+		left -= block.size()
+	dst.close()
+	return true
+
+
+## Hands the zip packed at PACKED to the player as file `name`: the browser downloads it;
+## elsewhere the system's save dialog asks where it goes. `done(where: String)` gets the
+## file's name there ("" when it could not be written), `left()` is called when the dialog is
+## left. PACKED goes after.
+static func hand_over(name: String, done: Callable, left: Callable) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(PACKED), name, "application/zip")
+		DirAccess.remove_absolute(PACKED)
+		done.call(name)
+		return
+	SystemFileDialog.show(Lang.t("[export_saves]"), name, true, PackedStringArray(FILTERS),
+		func(path: String) -> void:
+			var ok := copy_file(PACKED, path)
+			DirAccess.remove_absolute(PACKED)
+			Journal.info("save", "saves file written to %s: %s" % [path, ok], true)
+			done.call(path.uri_decode().get_file() if ok else ""),
+		func() -> void:
+			DirAccess.remove_absolute(PACKED)
+			left.call())
+
+
+## Opens the system's file picker (a file input of the page in the browser) for a zip; once
+## one is picked it is copied to COPY and `done(error: String)` called: "" when it was, else a
+## key of what went wrong. Nothing is called when the picker is left.
+static func pick(done: Callable) -> void:
+	if OS.has_feature("web"):
+		PicturePick.pick(func(bytes: PackedByteArray, _name: String) -> void:
+			done.call("" if _write(COPY, bytes) else "[the_file_could_not_be_read]"), true)
+		return
+	SystemFileDialog.show(Lang.t("[import_saves]"), "", false, PackedStringArray(FILTERS),
+		func(path: String) -> void:
+			Journal.info("save", "saves file picked: %s" % path, true)
+			done.call("" if copy_file(path, COPY) else "[the_file_could_not_be_read]"))

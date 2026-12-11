@@ -1800,6 +1800,16 @@ const SHOTS := {
 	"ui-settings-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings"},
 	# The graphics section of the settings: the quality preset over the settings by hand.
 	"ui-settings-graphics": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "graphics"},
+	# «Другое» with «Сохранения» on top (SavesFile): as it opens, and its buttons at work and done.
+	"ui-settings-saves": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
+		"saves_file": true},
+	"ui-settings-saves-busy": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
+		"saves_file": true, "saves_told": [["export_saves", "[packing_saves_d]", [40], null],
+			["import_saves", "[saves_imported_d_kept_d]", [3, 1], true]]},
+	"ui-settings-saves-done": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
+		"saves_file": true, "saves_told": [["export_saves", "[saves_exported_d_s]", [3, "2.4"], true],
+			["import_saves", "[not_a_file_of_saves]", [], false]]},
+	"ui-settings-saves-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "other", "saves_file": true},
 	"ui-settings-graphics-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "graphics"},
 	# «Клавиши» (KeysPage): the interface tab's way there, the page, a key waited for, a key taken
 	# from another action; the help in the corner as bound.

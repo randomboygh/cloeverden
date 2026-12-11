@@ -26,8 +26,8 @@ the build of `main` into its GitHub release `v<stage>.<PR>` (`docs/testing/CI_PI
   interface moves up as in the browser.
 - `assets/app/`: the icons drawn by `tools/make_icon.py` (Android's plain, adaptive and one-colour ones, the
   Windows program's `icon.ico`).
-- `.github/workflows/build.yml`, the jobs `android` (the export, the artifact `cloeverden-android`) and
-  `release` (the APK as a file of the release); `.github/actions/godot` unpacks the template `android_release.apk`.
+- `.github/workflows/build.yml`, the jobs `android` (the export, the former app's export `survivium-android.apk`,
+  the artifact `cloeverden-android`) and `release` (the APKs as files of the release); `.github/actions/godot` unpacks the template `android_release.apk`.
 
 **Signing.** A phone installs an APK over the one it has only if both are signed by the same key and the new
 version code (`version/code`, CI sets it to the run's number) is greater. The key lives in the repository's
@@ -46,6 +46,14 @@ app. `user://` is the app's private folder.
 with no update over the old one and none of its saves: it changed once, with the game's name (2026-12-11, from
 `io.github.randomboygh.survivium`, [../RENAMING.md](../RENAMING.md)), before the game was in a store, and
 `tools/rename.py` leaves it.
+
+**The former app's saves.** An app cannot read another's private folder, so the saves of the app of the former id
+come over through a file: the job `android` exports the same build a second time with that id and the label
+«Survivium» (`survivium-android.apk`, a file of every release, the name that app's «Update» asks for; signed by the
+same key, it installs over that app and keeps its folder). There «Settings» → «Other» → «Saves» → «Export to a
+file» writes a zip where the player says, and «Import from a file» takes it into the new app (`SavesFile`,
+[saving.md](saving.md)); no permission is asked, the system's own dialogs give the file. Kept until no phone runs
+the former app: then the second export in `build.yml` and `FORMER_APK` in `tools/release_notes.py` go.
 
 **Local export.** Needs the Android SDK (`platform-tools`, `build-tools` with `apksigner`) and a JDK 17+, their
 paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`), and a key in

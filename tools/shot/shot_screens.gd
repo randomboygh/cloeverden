@@ -121,11 +121,16 @@ func _open_screens(shot: Dictionary) -> void:
 				DiagReport.new(main).mark(shot.mark)
 			for w: String in shot.get("warnings", []):
 				Journal.warn("net", w)
+			# «Сохранения» of «Другое» shown with no system file dialog (Xvfb has none).
+			preload("res://src/client/ui/saves_file.gd").everywhere = shot.get("saves_file", false)
 			main.hud.open_settings(shot.page)
 			# The window keeps the section shown last: an earlier shot may have left another.
 			if shot.page in ["settings", "test", "analytics", "details"]:
 				main.hud.settings_menu().show_section(shot.get("section",
 						{"settings": "game", "test": "world", "analytics": "system", "details": "place"}[shot.page]))
+			# What the buttons of «Сохранения» say while they work: [button, key, values, lit].
+			for t: Array in shot.get("saves_told", []):
+				main.hud.settings_menu()._saves_told(t[0], Lang.line(t[1], t[2]), t[3])
 			# The consent asked as a tap on its row asks it (ConsentWindow over the settings).
 			if shot.has("ask"):
 				main.hud.settings_menu()._ask_consent(shot.ask, true)

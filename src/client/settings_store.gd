@@ -80,9 +80,14 @@ func load() -> void:
 ## Values saved in place of the ones in play (the player's own while the benchmark plays with
 ## its own, Benchmark): a run cut short leaves the player's settings on the disk.
 var saved_over := {}
+## Set while the saves are taken from a file (SavesFile) until the game starts again: the
+## settings it brought are not written over by the ones in play.
+var frozen := false
 
 
 func save() -> void:
+	if frozen:
+		return
 	var cfg := ConfigFile.new()
 	for k in values:
 		cfg.set_value("game", k, saved_over.get(k, values[k]))

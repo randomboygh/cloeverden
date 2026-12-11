@@ -414,10 +414,19 @@ jobs:
           file=$(echo "$name" | tr 'A-Z ' 'a-z-')
           mkdir -p build/android
           ~/godot/godot --headless --path . --export-release "Android" "build/android/$file-android.apk"
+          # The app of the game's former name once more (Survivium: package io.github.randomboygh.survivium,
+          # «Survivium» on the phone, signed by the same key, so it installs over that app): another package
+          # is another app, which cannot read that one's saves, so that app takes this build and hands them
+          # over with «Другое» → «Сохранения» → «Выгрузить в файл» (SavesFile). Named as that app's
+          # «Обновить» asks for it. Until no phone runs that app (docs/systems/android.md).
+          sed -i 's/^package\/unique_name=.*/package\/unique_name="io.github.randomboygh.survivium"/; s/^package\/name=.*/package\/name="Survivium"/' export_presets.cfg
+          ~/godot/godot --headless --path . --export-release "Android" build/android/survivium-android.apk
           rm -rf build/key
           test -s "build/android/$file-android.apk"
+          test -s build/android/survivium-android.apk
           ls -la build/android
           "$signer" verify --print-certs "build/android/$file-android.apk" | tee -a "$GITHUB_STEP_SUMMARY"
+          "$signer" verify build/android/survivium-android.apk
 
       - name: Upload the APK (download from the run page)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
