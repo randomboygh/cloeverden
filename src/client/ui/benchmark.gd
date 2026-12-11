@@ -6,12 +6,14 @@ extends Node
 ## graphics settings, a forest, noon, clear weather, the camera as it is): the time of day,
 ## each weather, each graphics setting and preset, the size of the sun's shadow map, the
 ## pixel, parts of the picture hidden (the trees, their shadows, the grass... RenderToggles),
-## the interface hidden, the camera turned; then a meadow and a lake's shore at four times
+## the interface hidden, the camera turned, a torch in hand in the forest at night, away from
+## fires (_torch_cases); then a meadow and a lake's shore at four times
 ## of day, the sea by day, a campfire with a lantern and a torch set down by it by day and by
 ## night, another in a field of ears by day, in the evening and at night, and the water's
-## effects. Each step of «Качество теней» is timed in the forest by day, by the campfire at
-## night and in the ears at night (the group «shadows»); «Бенчмарк теней» (run(true), the
-## user's ask 2026-12-11) times those alone, in a couple of minutes.
+## effects. Each step of «Качество теней» is timed in the forest by day and at night with the
+## torch in hand, by the campfire at night and in the ears at night (the group «shadows»);
+## «Бенчмарк теней» (run(true), the user's ask 2026-12-11) times those alone, in a couple of
+## minutes.
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
 ## BenchLand, content/core/bench_world.yaml, with its places (`places`: the forest, the
@@ -53,6 +55,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -77,8 +80,12 @@ const SWITCHES := [["sun_rays", "sun rays"], ["effects", "weather and fire effec
 	["heat_fx", "heat shimmer"], ["drops_fx", "drops on the screen"], ["fog", "ground fog"],
 	["edge_mist", "haze at the edge"]]
 ## The steps of «Качество теней» (Settings `shadow_quality`) by name, each tried where the shadows show: in the
-## forest by day, by the campfire at night, in the ears at night (_shadow_cases).
+## forest by day and at night with a torch in hand, by the campfire at night, in the ears at night (_shadow_cases).
 const SHADOW_LEVELS := ["off", "low", "medium", "high", "very high"]
+## The light a case of a torch in hand holds (`hold`, _torch_cases), put in the bag for nothing when it has none,
+## and how long that waits for it to reach the bag's copy.
+const HELD_LIGHT := "tools:torch"
+const GIVEN_MOST_MS := 3000
 ## The quality presets (Settings.QUALITIES, from the lightest).
 const PRESETS := ["low", "medium", "high"]
 ## The parts of the picture hidden one at a time (RenderToggles' names, DrawCensus.groups_of).
@@ -86,8 +93,11 @@ const HIDDEN := ["chunks: ground", "chunks: water", "chunks: grass", "chunks: cr
 	"chunks: bushes", "chunks: trees", "chunks: tree shadows", "animals", "effects", "player"]
 ## The camera turned by these steps (CameraRig.TURN_STEP, 45°).
 const TURNS := [2, 4, 6]
-## A frame longer than this is a freeze (PerfPanel.FREEZE_MS).
+## A frame longer than this is a freeze (PerfPanel.FREEZE_MS), or than FREEZE_TIMES the case's usual (median) frame
+## where that is longer: on a phone whose every frame took over 50 ms (a Huawei, 2026-12-11) every frame was a
+## freeze, set apart, and most cases came out at 0 fps.
 const FREEZE_MS := 50.0
+const FREEZE_TIMES := 2.0
 ## A case this much slower than the base (ms a frame) is a drop, this much faster a gain.
 const DIFFERENT_MS := 0.3
 ## A drop of this many frames a second is shown red.
@@ -101,13 +111,13 @@ const TOP := 12
 ## The groups of the report, in its order: key, strip, the line under it ({at}: where the
 ## base was timed).
 const GROUPS := [["base", "Base over the run", "The base timed again before each group, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
-	["places", "Places", "Each at four times of day: the other hours set against the day there, the meadow's and the water's day against the forest's."],
+	["places", "Places", "Each at four times of day: the other hours set against the day there, the meadow's and the water's day against the forest's; a torch in hand in the forest at night, away from fires, against the night there."],
 	["weather", "Weather", "One weather each, {at}, by day."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
 	["hidden", "Hidden parts", "One part of the picture hidden each, {at}, by day."],
 	["camera", "Camera", "Turned from where it was, {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; this one on arriving, while it is built, as in play, {at}, by day."],
-	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire)."],
+	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire)."],
 	["water", "Water effects", "At the lake, by day."]]
 ## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
 ## nothing harms the player meanwhile; put back after.
@@ -164,6 +174,8 @@ var _saved_clock := {}
 var _saved_at := Vector3.ZERO
 var _turned := 0
 var _hidden_here: Array = []
+## The hands before a case put a light in one (_take): [left, right, the one in use]; empty when none was put.
+var _saved_hands: Array = []
 ## The base settings of the run: the player's with the limit lifted, «Авто» held, the real
 ## time and weather set aside.
 var _base_values := {}
@@ -178,19 +190,10 @@ var _new_place := false
 var _first := {}
 var _anchor := {}
 var _cheats := false
-## The frames being collected (see _on_frame).
+## The frames being collected (see _on_frame), each [ms, its six parts, the game's code by part (µs), calls,
+## objects, prims, its biggest part and what came before it (PerfPanel's, for a frame over FREEZE_MS)].
 var _collect := false
-var _frames := PackedFloat32Array()
-## The frames of the case that were not freezes: their parts and counts are summed apart
-## (a freeze of a second would swell the mean of 3 s of frames by ~20 ms, 2026-12-02).
-var _smooth := 0
-## The case's freezes: [ms, its biggest part, what came before it (PerfPanel's marks)].
-var _freeze_list: Array = []
-var _parts := PackedFloat64Array()
-var _work := {}
-var _calls := 0.0
-var _objects := 0.0
-var _prims := 0.0
+var _rows: Array = []
 var _layer: CanvasLayer
 var _label: Label
 ## Half the spread of the bases' ms over the run (see _make_report): a smaller Δ is noise.
@@ -344,8 +347,13 @@ func _plan() -> Array:
 		{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
 	if _cheats:
 		for h: Array in DAY_HOURS:
-			if h[1] != BASE_HOUR:
-				out.append({"group": "places", "name": "%s, %s" % [here, h[0]], "place": here, "hour": h[1]})
+			if h[1] == BASE_HOUR:
+				continue
+			# A torch in hand there at night (_torch_cases), set against the night.
+			var torch: bool = h[0] == "night" and not stay
+			out.append({"group": "places", "name": "%s, %s" % [here, h[0]], "place": here, "hour": h[1], "anchor": torch})
+			if torch:
+				out.append_array(_torch_cases(here))
 		out.append(_again(here, "the weather"))
 		for w: String in WEATHERS:
 			out.append({"group": "weather", "name": w.replace("_", " "), "place": here, "weather": w})
@@ -412,13 +420,14 @@ func _filtered(out: Array) -> Array:
 	return out
 
 
-## «Бенчмарк теней»: each step of «Качество теней» in the forest by day, then by the campfire and in the ears at
-## night, each set against the player's own step there (the base of the place, timed first).
+## «Бенчмарк теней»: each step of «Качество теней» in the forest by day, then with a torch in hand there, by the
+## campfire and in the ears at night, each set against the player's own step there (the base of the place, timed first).
 func _shadow_plan() -> Array:
 	var here := "here" if stay else "forest"
 	var out := [{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
 	out.append_array(_shadow_cases(here, "%s, day" % here, BASE_HOUR))
 	if not stay and _cheats:
+		out.append_array(_torch_cases(here))
 		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "ref": "first", "anchor": true})
 		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
 		out.append({"group": "places", "name": "fire in ears, night", "place": "field", "hour": 0.0, "ref": "first",
@@ -431,15 +440,27 @@ func _shadow_plan() -> Array:
 	return out
 
 
-## Each step of «Качество теней» but the player's own at `place` (named `at`), at `hour`, set against the case
-## timed last before them there (its anchor).
-func _shadow_cases(place: String, at: String, hour: float) -> Array:
+## Each step of «Качество теней» but the player's own at `place` (named `at`), at `hour`, with what `more` adds
+## to each case, set against the case timed last before them there (its anchor).
+func _shadow_cases(place: String, at: String, hour: float, more := {}) -> Array:
 	var own: int = game.settings.value("shadow_quality")
 	var out := []
 	for i in SHADOW_LEVELS.size():
 		if i != own:
-			out.append({"group": "shadows", "name": "%s: shadows %s" % [at, SHADOW_LEVELS[i]], "place": place,
-				"hour": hour, "values": {"shadow_quality": i}})
+			var c := {"group": "shadows", "name": "%s: shadows %s" % [at, SHADOW_LEVELS[i]], "place": place,
+				"hour": hour, "values": {"shadow_quality": i}}
+			c.merge(more)
+			out.append(c)
+	return out
+
+
+## A torch in hand at `place` at night, away from fires (the user's ask 2026-12-10: a torch's light and its real
+## shadow, the nearest light's, from everything round), set against the case timed last before it there; then
+## each other step of «Качество теней» with it, set against it.
+func _torch_cases(place: String) -> Array:
+	var at := "%s, night, torch in hand" % place
+	var out := [{"group": "places", "name": at, "place": place, "hour": 0.0, "hold": HELD_LIGHT, "anchor": true}]
+	out.append_array(_shadow_cases(place, at, 0.0, {"hold": HELD_LIGHT}))
 	return out
 
 
@@ -460,6 +481,12 @@ func _run() -> void:
 			if not await _go(c.place):
 				continue
 		var hour_changed := await _apply(c)
+		if c.has("hold") and not c.hold in game.character.lights_held():
+			var note := "No %s could be put in the hand: its cases left out." % c.hold
+			if not note in _notes:
+				_notes.append(note)
+			_undo(c)
+			continue
 		var left := 0
 		if c.get("stream", false):
 			# The chunks round the player built while timed, as when the game is played.
@@ -588,8 +615,42 @@ func _apply(c: Dictionary) -> bool:
 		# There at once, not gliding: the chunks built are those of the view timed.
 		game.view.look_at_player()
 		_turned += c.turn
+	if c.has("hold"):
+		await _hold(c.hold)
 	await get_tree().process_frame
 	return hour_changed
+
+
+## Puts light `id` in the left hand alone, given into the bag first when it has none (_give, then waiting for it to
+## reach the bag's copy).
+func _hold(id: String) -> void:
+	if _give(id):
+		var from := Time.get_ticks_msec()
+		while game.character.count(id) < 1 and Time.get_ticks_msec() - from < GIVEN_MOST_MS and _in_world():
+			await get_tree().process_frame
+	_take(id)
+
+
+## Asks the server for one `id` (a recipe's, Protocol.CRAFT_FREE) when the bag has none, «Бесплатные предметы»
+## turned on for that one ask (the benchmark's world is thrown away after the run): true when asked.
+func _give(id: String) -> bool:
+	if game.character.count(id) > 0 or not game.settings.send_cheats({"free_items": true}):
+		return false
+	game.net.request(Protocol.CRAFT_FREE, [id])
+	game.settings.send_cheats()
+	return true
+
+
+## Puts `id` in the left hand, the hand in use, and nothing in the right one when the bag has it; the hands as they
+## were kept for _undo.
+func _take(id: String) -> void:
+	if game.character.count(id) < 1:
+		return
+	var hands = game.controls
+	if _saved_hands.is_empty():
+		_saved_hands = [hands.hands[0], hands.hands[1], hands.active]
+	hands.put_in_hand("", 1, false)
+	hands.put_in_hand(id, 0, false)
 
 
 ## Takes case `c` back to the base (the hour stays: the next case sets its own). A weather
@@ -614,6 +675,13 @@ func _undo(c: Dictionary) -> void:
 		game.view.turn_by(-_turned)
 		game.view.look_at_player()
 		_turned = 0
+	if not _saved_hands.is_empty():
+		var hands = game.controls
+		hands.hands[0] = _saved_hands[0]
+		hands.hands[1] = _saved_hands[1]
+		hands.set_active(_saved_hands[2])
+		game.hud.refresh_bag()
+		_saved_hands = []
 
 
 static func _weather_index(id: String) -> int:
@@ -653,6 +721,7 @@ func _remember() -> void:
 	_weather = ""
 	_turned = 0
 	_hidden_here = []
+	_saved_hands = []
 	_base_values = _saved_values.duplicate(true)
 	_base_values.fps_limit = maxi(0, s.FPS_LIMITS.find(0))
 	_base_values.auto_quality = false
@@ -706,18 +775,9 @@ func _restore() -> void:
 
 # --- Timing ----------------------------------------------------------------------------
 
-## Times MEASURE_MS of frames: {fps, low (the 1 % worst, as a rate), ms, parts (avg ms of
-## each of PerfPanel's six), work (the game's code by part, avg ms), calls, objects,
-## prims (avg a frame), freezes, frames}.
+## Times MEASURE_MS of frames (_summed).
 func _measure() -> Dictionary:
-	_frames = PackedFloat32Array()
-	_smooth = 0
-	_freeze_list = []
-	_parts = PackedFloat64Array([0, 0, 0, 0, 0, 0])
-	_work = {}
-	_calls = 0.0
-	_objects = 0.0
-	_prims = 0.0
+	_rows = []
 	_collect = true
 	# A part hidden is not looked for again meanwhile (found while the case settled).
 	game.render_toggles.still = true
@@ -726,57 +786,73 @@ func _measure() -> Dictionary:
 		await get_tree().process_frame
 	_collect = false
 	game.render_toggles.still = false
-	# The frame's time and its parts of the frames that were not freezes; the freezes apart.
-	var n := maxi(_smooth, 1)
+	return _summed(_rows)
+
+
+## The frames `rows` of a case (see _rows): {fps, all_fps (of every frame), low (the 1 % worst, as a rate), ms,
+## parts (avg ms of each of PerfPanel's six), work (the game's code by part, avg ms), calls, objects, prims (avg a
+## frame), freezes, freeze_ms, freeze_list ([ms, biggest part, marks] each), freeze_at, frames}. A frame over
+## freeze_at (FREEZE_MS, or FREEZE_TIMES the usual frame where that is longer) is a freeze, counted apart: the
+## averages are of the other frames (a freeze of a second would swell the mean of 3 s of frames by ~20 ms,
+## 2026-12-02), so at least half of them.
+static func _summed(rows: Array) -> Dictionary:
+	var sorted := PackedFloat32Array()
+	for row: Array in rows:
+		sorted.append(row[0])
+	sorted.sort()
+	var freeze_at := maxf(FREEZE_MS, FREEZE_TIMES * sorted[sorted.size() / 2]) if not sorted.is_empty() else FREEZE_MS
+	var smooth := 0
 	var total := 0.0
 	var smooth_total := 0.0
 	var freeze_total := 0.0
-	for ms in _frames:
+	var parts := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var work := {}
+	var counts := [0.0, 0.0, 0.0]
+	var freezes := []
+	for row: Array in rows:
+		var ms: float = row[0]
 		total += ms
-		if ms > FREEZE_MS:
+		if ms > freeze_at:
 			freeze_total += ms
-		else:
-			smooth_total += ms
-	var sorted := _frames.duplicate()
-	sorted.sort()
+			freezes.append([ms, row[6], row[7]])
+			continue
+		smooth += 1
+		smooth_total += ms
+		var p: PackedFloat32Array = row[1]
+		for i in mini(p.size(), parts.size()):
+			parts[i] += p[i]
+		var w: Dictionary = row[2]
+		for k: String in w:
+			work[k] = work.get(k, 0.0) + w[k]
+		for i in 3:
+			counts[i] += row[3 + i]
 	var worst := mini(maxi(1, ceili(sorted.size() * 0.01)), sorted.size())
 	var low_ms := 0.0
 	for i in worst:
 		low_ms += sorted[sorted.size() - 1 - i]
 	low_ms /= maxi(worst, 1)
-	var parts := []
-	for p in _parts:
-		parts.append(p / n)
-	var work := {}
-	for k: String in _work:
-		work[k] = _work[k] / 1000.0 / n
+	var n := maxi(smooth, 1)
+	for i in parts.size():
+		parts[i] /= n
+	for k: String in work:
+		work[k] = work[k] / 1000.0 / n
 	var ms := smooth_total / n
-	return {"fps": 1000.0 / ms if ms > 0.0 else 0.0, "all_fps": 1000.0 * _frames.size() / total if total > 0.0 else 0.0,
+	return {"fps": 1000.0 / ms if ms > 0.0 else 0.0, "all_fps": 1000.0 * sorted.size() / total if total > 0.0 else 0.0,
 		"low": 1000.0 / low_ms if low_ms > 0.0 else 0.0, "ms": ms, "parts": parts, "work": work,
-		"calls": _calls / n, "objects": _objects / n, "prims": _prims / n, "freezes": _freeze_list.size(),
-		"freeze_ms": freeze_total, "freeze_list": _freeze_list, "frames": _frames.size()}
+		"calls": counts[0] / n, "objects": counts[1] / n, "prims": counts[2] / n, "freezes": freezes.size(),
+		"freeze_ms": freeze_total, "freeze_list": freezes, "freeze_at": freeze_at, "frames": sorted.size()}
 
 
 ## A frame from the statistics (PerfPanel.on_frame), while a case is timed.
 func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 	if not _collect:
 		return
-	_frames.append(ms)
-	if ms > FREEZE_MS:
-		# PerfPanel has just kept it (add_frame, before on_frame): its biggest part and its marks.
-		var f: Array = game.perf.last_freeze
-		var biggest: String = f[1][0][0] if f.size() > 1 and not f[1].is_empty() else ""
-		var marks: Array = f[2] if f.size() > 2 else []
-		_freeze_list.append([ms, biggest, marks])
-		return
-	_smooth += 1
-	for i in mini(parts.size(), _parts.size()):
-		_parts[i] += parts[i]
-	for k: String in work:
-		_work[k] = _work.get(k, 0) + work[k]
-	_calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
-	_objects += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
-	_prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+	# A frame over FREEZE_MS PerfPanel has just kept (add_frame, before on_frame): its biggest part and its marks.
+	var f: Array = game.perf.last_freeze if ms > FREEZE_MS else []
+	_rows.append([ms, parts.duplicate(), work.duplicate(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+		f[1][0][0] if f.size() > 1 and not f[1].is_empty() else "", f[2] if f.size() > 2 else []])
 
 
 # --- The report ------------------------------------------------------------------------
@@ -793,8 +869,9 @@ func _make_report() -> void:
 		_quality_name(), SHADOW_LEVELS[shadows], s.map_side(_saved_map, shadows)], "muted")
 	_add(("A frame: game = the game's code, engine = the engine's own work, draw = the drawing sent, rest = the browser, "
 		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run). "
-		+ "A frame over %d ms is a freeze, counted apart: fps, ms and the parts are of the other frames, 'all' of every "
-		+ "frame; after the freezes, what each was mostly (its biggest part) and what came before it.") % FREEZE_MS,
+		+ "A frame over %d ms, or over twice the case's usual frame where that is longer (then said with its freezes), is "
+		+ "a freeze, counted apart: fps, ms and the parts are of the other frames, 'all' of every frame; after the "
+		+ "freezes, what each was mostly (its biggest part) and what came before it.") % FREEZE_MS,
 		"muted")
 	for n: String in _notes:
 		_add(n, "accent")
@@ -887,9 +964,9 @@ func _freeze_summary() -> void:
 				marks[m] = marks.get(m, 0) + 1
 	_add("Freezes", "strip")
 	if count == 0:
-		_add("No frame over %d ms while timed." % FREEZE_MS, "muted")
+		_add("No freeze while timed.", "muted")
 		return
-	_add("%d frames over %d ms while timed, %.1f s in all." % [count, FREEZE_MS, total / 1000.0])
+	_add("%d freezes while timed, %.1f s in all." % [count, total / 1000.0])
 	_add("Mostly: " + _counted(parts), "muted")
 	_add("After: " + _counted(marks), "muted")
 
@@ -976,7 +1053,9 @@ static func _marks(r: Dictionary) -> String:
 	var each := []
 	for f: Array in list.slice(0, 3):
 		each.append("%d %s%s" % [roundi(f[0]), f[1] if f[1] != "" else "?", " after " + ", ".join(f[2]) if not f[2].is_empty() else ""])
-	return " · %d freezes, %d ms: %s" % [r.freezes, roundi(r.freeze_ms), "; ".join(each)]
+	var over: float = r.get("freeze_at", FREEZE_MS)
+	return " · %d freezes%s, %d ms: %s" % [r.freezes, " over %d ms" % roundi(over) if over > FREEZE_MS else "",
+		roundi(r.freeze_ms), "; ".join(each)]
 
 
 static func _look(r: Dictionary, base: Dictionary) -> String:

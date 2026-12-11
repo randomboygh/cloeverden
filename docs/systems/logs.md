@@ -107,12 +107,14 @@ goes back to «Testing»), the interface's gallery, and under «Danger» the pro
 second tap, saves the world being played and starts the game again in the benchmark's own world (`BenchLand`, seed
 `WorldStore.BENCH_SEED` -3, `content/core/bench_world.yaml`: the same land on every device, made anew for each run
 and never saved, `SaveGame.bench_next`; not on a server, whose world it would leave). Once that world is in play the
-game goes through about 70 cases by itself in some ten minutes, a line over the screen telling which (a tap on it
+game goes through about 75 cases by itself in some ten minutes, a line over the screen telling which (a tap on it
 stops the run; while it runs, «Other» tells the case in place of the button); then it starts again where it was
 started (the same world, the player where they stood, or the main menu) and opens the report there. Nothing harms
 the player meanwhile (the playtest switches `Benchmark.SAFE`: no hunger, thirst, tiredness nor drowning, cold, falls,
 blows or beast attacks; put back after). Each case is one change from the base (the player's
-graphics settings, the world's pine wood, noon, clear weather): the forest at four times of day, every
+graphics settings, the world's pine wood, noon, clear weather): the forest at four times of day and at night with
+a torch in hand, away from fires (set against the night there; the torch given into the bag for nothing by
+`Protocol.CRAFT_FREE`, «Free items» on for that one ask, and the hands put back after), every
 weather (settled at once by the cheat `weather_now`, what it left on the ground put back after), every shadow map size
 and graphics switch, the parts of the picture hidden one at a time (`RenderToggles`: ground, water, grass, crowns,
 their shadows, bushes, trees, tree shadows, animals, effects, the player; the search for their new nodes,
@@ -121,8 +123,8 @@ presets and every pixel size (last, the largest pixel first: a smaller one shows
 kept), then the meadow and the lake's shore by day (set against the forest's) and at the three other times (set
 against that day), the lake's water effects, the sea by day, the campfire (a lantern and a torch set down by it)
 by day and at night, and a campfire in a field of ears by day (set against the forest's), in the evening and at night
-(set against that day). Each other step of «Shadow quality» is timed in the forest by day, by the campfire at night
-and in the ears at night (group «Shadows», set against the player's own step there); «Run the shadows benchmark»
+(set against that day). Each other step of «Shadow quality» is timed in the forest by day and at night with the
+torch in hand, by the campfire at night and in the ears at night (group «Shadows», set against the player's own step there); «Run the shadows benchmark»
 (`Benchmark.run(true)`, a couple of minutes) times those alone. The base is timed again before each group and after the forest's cases, and a case is
 set against the last one before it: what changes as the run goes on (the device heating up, the world still
 growing round a place just reached) is not taken for a case's. The places are the plan's (`BenchLand.place`), each a
@@ -134,7 +136,9 @@ as it is (`ChunkStreamer.hold`: nothing built, made, painted on the map or let g
 reach let go of, `drop_beyond_reach`, so every case draws the same chunks; the first case, «chunks being built», times the building round the player on arriving in the forest, as in
 play, unless fewer than 4 chunks are left, and is not set against the base, which draws more) and the picture settled,
 for 3 s: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part) and the
-renderer's draw calls, objects and primitives. A frame over 50 ms is a freeze and counted apart: the case's fps, ms,
+renderer's draw calls, objects and primitives. A frame over 50 ms, or over twice the case's usual (median) frame
+where that is longer (a phone whose every frame took over 50 ms had every frame set apart and its cases at 0 fps,
+2026-12-11; `Benchmark._summed`), is a freeze and counted apart: the case's fps, ms,
 parts and counts are of the other frames (one freeze of a second swelled the mean of 3 s by ~20 ms and passed a
 switch for the costliest one, 2026-12-02), «all» fps of every frame, and each freeze is listed with its biggest part
 and `PerfPanel`'s marks before it (shaders, garbage, upload...), the run's freezes summed in a last group «Freezes»;

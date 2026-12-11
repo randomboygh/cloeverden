@@ -60,6 +60,8 @@ func run() -> void:
 	_test_keys()
 	_test_atlas_reload()
 	_test_bench_work_change()
+	_test_bench_torch()
+	_test_bench_freezes()
 
 
 ## The benchmark's report names the parts of the game's code that grew in a case whose code
@@ -72,6 +74,76 @@ func _test_bench_work_change() -> void:
 	var same := {"parts": [3.1, 1.0, 2.0, 0.0, 0.0, 0.0], "work": {"sky": 0.6, "sun rays": 0.2, "chunks": 1.0}}
 	_check(Benchmark._work_change(same, base) == "" and Benchmark._work_change(night, {}) == "",
 		"and nothing where the code is as fast")
+
+
+## A case's freezes are frames over 50 ms, or over twice its usual frame where that is longer: a phone whose every
+## frame takes over 50 ms still gets its fps and parts (a Huawei's cases came out at 0 fps, 2026-12-11).
+func _test_bench_freezes() -> void:
+	var row := func(ms: float, biggest := "") -> Array:
+		return [ms, PackedFloat32Array([ms * 0.2, 1.0, ms * 0.7, 0.0, 0.0, 0.0]), {"sky": 500.0}, 100.0, 400.0, 2000.0,
+			biggest, []]
+	var slow := []
+	for i in 40:
+		slow.append(row.call(55.0 + i % 3))
+	slow.append(row.call(140.0, "chunks"))
+	var r: Dictionary = Benchmark._summed(slow)
+	_check(r.freezes == 1 and r.freeze_list[0][1] == "chunks" and is_equal_approx(r.freeze_at, 112.0)
+		and absf(r.ms - 56.0) < 0.1 and absf(r.fps - 1000.0 / 56.0) < 0.1 and absf(r.parts[2] - 56.0 * 0.7) < 0.1
+		and is_equal_approx(r.work.sky, 0.5) and is_equal_approx(r.calls, 100.0) and r.frames == 41,
+		"on a slow phone a case's frames over twice its usual one are its freezes, the rest timed: %s" % [r])
+	var fast := []
+	for i in 60:
+		fast.append(row.call(16.0))
+	fast.append(row.call(60.0))
+	r = Benchmark._summed(fast)
+	_check(r.freezes == 1 and r.freeze_at == Benchmark.FREEZE_MS and is_equal_approx(r.ms, 16.0)
+		and Benchmark._marks(r).begins_with(" · 1 freezes, 60 ms"),
+		"elsewhere a frame over 50 ms is: %s" % Benchmark._marks(r))
+	r = Benchmark._summed(slow)
+	_check(Benchmark._marks(r).begins_with(" · 1 freezes over 112 ms, 140 ms: 140 chunks"),
+		"and the report says when the line was raised: %s" % Benchmark._marks(r))
+	_check(Benchmark._summed([]).fps == 0.0 and Benchmark._summed([]).frames == 0, "no frames, no rate")
+
+
+## The benchmark's torch in hand at night, away from fires (Benchmark._torch_cases): after the forest's night in
+## the whole run and after its day in the shadows' run, each other step of «Качество теней» with it; the torch
+## given for nothing only when the bag has none («Бесплатные предметы» on for that one ask), put in the left hand
+## alone, and the hands put back after.
+func _test_bench_torch() -> void:
+	var g := _BenchGame.new()
+	var bench = Benchmark.new(g)
+	bench._cheats = true
+	var held := func(c: Dictionary) -> bool: return c.get("hold", "") == Benchmark.HELD_LIGHT
+	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
+	var plan: Array = bench._plan()
+	var at: int = names.call(plan).find("forest, night")
+	var torch := plan.filter(held)
+	_check(at > 0 and plan[at].anchor and plan.slice(at + 1, at + 6) == torch and torch[0].name == "forest, night, torch in hand"
+		and torch[0].anchor and torch[0].hour == 0.0 and torch.slice(1).all(func(c: Dictionary) -> bool:
+			return c.group == "shadows" and c.hour == 0.0 and c.values.shadow_quality != 3)
+		and plan[at + 6].name == "forest, day, before the weather",
+		"the run times a torch in hand after the forest's night, then each other step with it: %s" % [names.call(plan)])
+	var shadows: Array = bench._shadow_plan()
+	_check(shadows.filter(held).size() == 5 and names.call(shadows).find("forest, night, torch in hand") == 5,
+		"and so does the shadows' run after the forest's day: %s" % [names.call(shadows)])
+	bench.stay = true
+	_check(bench._plan().filter(held).is_empty() and bench._shadow_plan().filter(held).is_empty(),
+		"but not where the player stands (the bag would keep the torch)")
+	g.controls.hands[0] = "tools:stone_axe"
+	g.controls.hands[1] = "tools:lantern"
+	g.controls.active = 1
+	var asked: bool = bench._give(Benchmark.HELD_LIGHT)
+	_check(asked and g.said == [["cheats", {"free_items": true}], ["ask", Benchmark.Protocol.CRAFT_FREE, [Benchmark.HELD_LIGHT]],
+		["cheats", {}]], "the torch is asked for with free items on for that ask alone: %s" % [g.said])
+	bench._take(Benchmark.HELD_LIGHT)
+	_check(g.controls.hands[0] == Benchmark.HELD_LIGHT and g.controls.hands[1] == "" and g.controls.active == 0,
+		"and put in the left hand alone: %s %d" % [g.controls.hands, g.controls.active])
+	bench._undo({"hold": Benchmark.HELD_LIGHT})
+	_check(g.controls.hands[0] == "tools:stone_axe" and g.controls.hands[1] == "tools:lantern" and g.controls.active == 1
+		and bench._saved_hands.is_empty(), "the hands go back as they were: %s %d" % [g.controls.hands, g.controls.active])
+	g.said.clear()
+	_check(not bench._give(Benchmark.HELD_LIGHT) and g.said.is_empty(), "a torch in the bag is not asked for again")
+	bench.free()
 
 
 ## The saved-worlds list says when a world was played in words.
@@ -1047,6 +1119,82 @@ func _test_keys() -> void:
 			"the bindings are read back")
 	_check(Keys.keys_of("map") == [KEY_M], "a broken binding is left out")
 	Keys.reset()
+
+
+## The game as the benchmark's plan and its torch in hand see it: the settings, a bag, the hands, the cheats and
+## the asks sent (`said`, in order; an ask for a thing puts it in the bag).
+class _BenchGame:
+	var said: Array = []
+	var bag := {}
+	var settings := _BenchSettings.new(said)
+	var net := _BenchNet.new(said, bag)
+	var character := _BenchCharacter.new(bag)
+	var controls := _BenchHands.new()
+	var hud := _BenchHud.new()
+
+
+class _BenchSettings:
+	var said: Array
+	var values := {"shadow_quality": 3, "pixel_scale": 2, "water_fx": 1, "sun_rays": true}
+	var shadow_map := 0
+	var SHADOW_MAPS := [1024, 2048]
+	var QUALITIES := [{}, {}, {}]
+	var PIXEL_SIZES := [1, 1.5, 2, 3]
+
+	func _init(log: Array) -> void:
+		said = log
+
+	func value(key: String) -> Variant:
+		return values.get(key)
+
+	func map_side(i: int, _quality: int) -> int:
+		return SHADOW_MAPS[i]
+
+	func send_cheats(once := {}) -> bool:
+		said.append(["cheats", once])
+		return true
+
+
+class _BenchNet:
+	var said: Array
+	var bag: Dictionary
+
+	func _init(log: Array, things: Dictionary) -> void:
+		said = log
+		bag = things
+
+	func request(kind: String, args: Array) -> void:
+		said.append(["ask", kind, args])
+		bag[args[0]] = bag.get(args[0], 0) + 1
+
+
+class _BenchCharacter:
+	var bag: Dictionary
+
+	func _init(things: Dictionary) -> void:
+		bag = things
+
+	func count(id: String) -> int:
+		return bag.get(id, 0)
+
+
+class _BenchHands:
+	var hands: Array[String] = ["", ""]
+	var active := 0
+
+	func put_in_hand(id: String, hand: int, _say: bool) -> void:
+		hands[hand] = id
+		active = hand
+
+	func set_active(hand: int) -> void:
+		active = hand
+
+
+class _BenchHud:
+	var visible := true
+
+	func refresh_bag() -> void:
+		pass
 
 
 ## A server link with a welcome, for the chat (ServerLink.my_id).
