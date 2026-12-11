@@ -32,6 +32,10 @@ const MAX_SHADOWS := 512
 ## How high over the ground the wedges lie over the snowdrifts, in depth (world units, while they stand: `lift` in
 ## fire_shadow.gdshader): over a trunk's collar and a low mound.
 const DRIFT_OVER := 0.6
+## How high over the ground the wedges lie over the grass and the low things, in depth (world units: `grass` in
+## fire_shadow.gdshader): the short grass and the tall blades' lower half go dark in a drawn shadow, the tall blades'
+## tips stay lit, so its edge is ragged like a real one's (0.6, whole blades, laid a flat dark slab; 2026-12-11).
+const GRASS_OVER := 0.3
 ## Trunks remembered before the memory is cleared.
 const MAX_TRUNKS := 4096
 ## Fires within this many world units of the player (and their light's range) throw
@@ -44,6 +48,12 @@ const FIRE_HEIGHT := 0.6
 const PLAYER_WIDTH := 0.4
 ## How thick an animal is across, as a share of how long it is drawn.
 const ANIMAL_DEPTH := 0.4
+## How much of an animal's picture height throws its drawn shadow, and how many times as wide as its foot the far end
+## gets at most: the picture (turned to the light, sprite.gdshader) is narrow over its body, a head and ears, so its
+## real shadow keeps to about the body's width and fades out past its length; taken whole, as a box as tall as the
+## picture, a fox by a torch threw a wedge to the light's edge four times as wide as the real one (2026-12-11).
+const ANIMAL_TALL := 0.45
+const ANIMAL_SPREAD := 1.6
 ## A trunk's with no look drawn in 3D (a young tree's), for one 6 texels across; a thicker one throws a wider shadow.
 const TRUNK_WIDTH := 0.5
 ## Where up a trunk drawn in 3D its shadow's width is taken, as a share of the light's height (FIRE_HEIGHT): the bark
@@ -198,6 +208,7 @@ static func over_low() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("lift", DRIFT_OVER)
+	mat.set_shader_parameter("grass", GRASS_OVER)
 	return mat
 
 
@@ -487,7 +498,7 @@ func _cast_all(l: Dictionary, n: int) -> int:
 		if look == null:
 			continue
 		var size: Vector2 = look.body
-		n = _cast(l, c.pos, size.y, size.x, n, c, size.x * ANIMAL_DEPTH)
+		n = _cast(l, c.pos, size.y * ANIMAL_TALL, size.x, n, c, size.x * ANIMAL_DEPTH, ANIMAL_SPREAD)
 	n = _cast_campfires(l, n)
 	if l.torch:
 		n = _cast_trunks(l, n)
@@ -585,8 +596,10 @@ func _base(w, col: Vector2i, at: Vector3) -> float:
 ## One shadow of a caster standing at `foot`, `height` tall and `width` wide, thrown by
 ## light `l`, as instance `n`; returns the next free instance. `who` is the caster (an
 ## animal, the player, null for a trunk), whom its own shadow does not darken. With a
-## `depth`, `width` is a body's length along the picture and `depth` its thickness.
-func _cast(l: Dictionary, foot: Vector3, height: float, width: float, n: int, who, depth := -1.0) -> int:
+## `depth`, `width` is a body's length along the picture and `depth` its thickness; `most` caps how many times as wide
+## as its foot the far end gets (an animal's fades out rather than reach the light's edge).
+func _cast(l: Dictionary, foot: Vector3, height: float, width: float, n: int, who, depth := -1.0,
+		most := MAX_SPREAD) -> int:
 	if n >= MAX_SHADOWS or absf(foot.y - l.at.y) > SAME_GROUND:
 		return n
 	var away := Vector2(foot.x - l.at.x, foot.z - l.at.z)
@@ -595,9 +608,10 @@ func _cast(l: Dictionary, foot: Vector3, height: float, width: float, n: int, wh
 	var reach := sqrt(maxf(l.range * l.range - lh * lh, 0.0))
 	if d < 0.25 or d >= reach or lh <= 0.05:
 		return n
-	# A caster taller than the light throws its shadow to the edge of the light.
+	# A caster taller than the light throws its shadow to the edge of the light (an animal's fades out before it).
 	var length := reach - d if height >= lh else minf(d * height / (lh - height), reach - d)
-	var spread := minf((d + length) / d, MAX_SPREAD)
+	var to_edge := height >= lh and most >= MAX_SPREAD
+	var spread := minf((d + length) / d, most)
 	var dir := away / d
 	if depth >= 0.0:
 		# A body `width` long along the picture and `depth` across: as wide as it shows
@@ -610,7 +624,7 @@ func _cast(l: Dictionary, foot: Vector3, height: float, width: float, n: int, wh
 	var r: float = l.range
 	multimesh.set_instance_custom_data(n, Color(d / r, length / r, lh / r, 1.0 / spread))
 	# A shadow that reaches the edge of the light ends with the light's own rings there.
-	multimesh.set_instance_color(n, Color(l.strength, _index_color(l), 1.0 if height >= lh else 0.0, 1.0))
+	multimesh.set_instance_color(n, Color(l.strength, _index_color(l), 1.0 if to_edge else 0.0, 1.0))
 	_wedges.append([l.id, Vector2(foot.x, foot.z), dir, length, width, width * spread, who])
 	return n + 1
 

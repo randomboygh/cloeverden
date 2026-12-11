@@ -32,7 +32,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   shadow with a pass costs ~+400 draw calls, so every shadow is set by one row, «Shadow quality» (Settings
   `shadow_quality`, user 2026-12-11): «off» none (neither the sun's and the moon's nor the lights'); «low» the
   sun's and the moon's, and every fire, lamp and torch draws its shadows on the ground (`fire_shadows.gd`: the
-  player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker);
+  player's, the animals', the campfires' and the trunks' wedges, and the sprites standing in them darker; the wedges
+  lie over the grass in depth too, `FireShadows.GRASS_OVER`, or the grass standing in them stayed lit);
   «medium» the light nearest the view casts a real shadow of everything too (`Effects.shadows`, `FIRE_CASTERS`;
   the old «real», and the hidden «mixed» of the player and the trees alone is gone); «high» (the default, the old
   «realistic») adds the plants' own shadows (`shadows_all`, below) and every other fire and light set down near

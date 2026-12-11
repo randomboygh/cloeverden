@@ -565,6 +565,21 @@ func _test_drawn_beside_real() -> void:
 	_check(f._cast_all(l, 0) == 0, "the player's own torch draws no shadow of them")
 	l.held = false
 	_check(f._cast_all(l, 0) == 1, "a light in another player's hand draws the player's")
+	# An animal's fades out short of the light's edge, ANIMAL_SPREAD times as wide at most, as its picture turned to
+	# the light throws its real one: a fox by a torch threw a wedge to the edge four times as wide (2026-12-11). A
+	# caster as tall as the light still throws its shadow to the edge. (A headless run keeps no instance colours.)
+	l.torch = false
+	f._wedges.clear()
+	var fox := 0.875
+	f._cast(l, Vector3(1.5, 0.0, 0.0), fox * FireShadows.ANIMAL_TALL, fox, 0, null, fox * FireShadows.ANIMAL_DEPTH,
+		FireShadows.ANIMAL_SPREAD)
+	f._cast(l, Vector3(1.5, 0.0, 0.0), 1.0, 0.4, 1, null)
+	var reach := sqrt(l.range * l.range - l.height * l.height) - 1.5
+	_check(f._wedges.size() == 2 and f._wedges[0][3] < reach - 0.5
+		and f._wedges[0][5] <= f._wedges[0][4] * FireShadows.ANIMAL_SPREAD + 0.001,
+		"an animal's drawn shadow fades out short of the light's edge: %s" % [f._wedges])
+	_check(f._wedges.size() == 2 and absf(f._wedges[1][3] - reach) < 0.001,
+		"a caster as tall as the light throws it to the edge: %s" % [f._wedges])
 	f.free()
 	g.player.torch.free()
 

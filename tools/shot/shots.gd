@@ -2619,12 +2619,17 @@ const SHADOW_SCENE := {"season": 1, "weather": "clear", "at": [680, -860], "find
 
 ## `others-torches-N`: the lights in the other players' hands at step N of «Качество теней» (user 2026-12-11): the
 ## shadows' scene by night without its fire, its lights set down and the player's torch, Боря and Вова with torches
-## among the things (team "torches_near").
+## among the things (team "torches_near"); `others-torches-N-bare` with the grass hidden.
 static func others_torches(name: String) -> Dictionary:
 	var step := name.trim_prefix("others-torches-")
+	# `-bare`: the grass hidden, the shadows on the ground alone (drawn against real).
+	var bare := step.ends_with("-bare")
+	step = step.trim_suffix("-bare")
 	if step == name or not step.is_valid_int():
 		return {}
 	var shot := SHADOW_SCENE.duplicate(true)
+	if bare:
+		shot.hide = ["chunks: grass"]
 	for k: String in ["put_fire", "hands"]:
 		shot.erase(k)
 	shot.put = [["tools:chest", [-4, -5], {"near": 3}], ["tools:workbench", [5, -6], {"near": 3}]]
