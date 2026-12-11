@@ -47,9 +47,12 @@ var _whole := false
 ## of game minutes at the most, a chunk's bands take 4 frames.
 var drifts_on := true
 ## Every plant's own shadow (the «realistic» shadows, Settings `shadows_all`): the bushes and the leaf clumps cast
-## theirs into the sun's map, the tall grass and the ears into the fires', the torch's and the lamps', each by a shadows-only twin
-## (_caster_twin).
+## theirs into the sun's map, each by a shadows-only twin (_caster_twin), from «высокое».
 var shadows_all := false
+## The tall grass's and the ears' own shadows in the fires', the torch's and the lamps' maps (their twins on
+## PixelView.LAYER_PLANT_CASTER), from «очень высокое» only (user 2026-12-11: on «высокое» the torch's shadow redrawn
+## with every blade near cost a third of its draw calls).
+var grass_shadows := false
 var _no_drifts := {}
 var _drift_work := {}
 ## A chunk's 3D trees are drawn a step of VOLUME_STEP_US a paint (REND-103: a chunk of a
@@ -226,10 +229,10 @@ func _chunk_nodes(key: Vector2i) -> void:
 			game.props.show_drops(key, false, true)
 
 
-## Gives plant part `n` a twin of the same instances that only casts shadows (shadows_all), shown while
-## «realistic» shadows are on, on layer `layer`: the grass's (LAYER_PLANT_CASTER) casts only from the fires, the torch
-## and the lamps with a real shadow, and only the tall grass's and the ears' (user 2026-12-10: no meadow in its own shade by day;
-## grass.gdshader turns and caps a plant to the fire, folds the rest), the crowns' and bushes' (LAYER_SUN_CASTER) only
+## Gives plant part `n` a twin of the same instances that only casts shadows, on layer `layer`: the grass's
+## (LAYER_PLANT_CASTER, shown with grass_shadows) casts only from the fires, the torch and the lamps with a real shadow,
+## and only the tall grass's and the ears' (user 2026-12-10: no meadow in its own shade by day; grass.gdshader turns and
+## caps a plant to the fire, folds the rest), the crowns' and bushes' (LAYER_SUN_CASTER, shown with shadows_all) only
 ## from the sun and the moon (from a fire below, a crown threw its shadow upward).
 func _caster_twin(n: MultiMeshInstance3D, layer: int) -> void:
 	var twin := MultiMeshInstance3D.new()
@@ -238,21 +241,23 @@ func _caster_twin(n: MultiMeshInstance3D, layer: int) -> void:
 	twin.material_override = n.material_override
 	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	twin.layers = layer
-	twin.visible = shadows_all
+	twin.visible = grass_shadows if layer == PixelView.LAYER_PLANT_CASTER else shadows_all
 	n.add_child(twin)
 
 
-## Turns the plants' own sun shadows on or off (shadows_all) in every chunk drawn.
-func set_shadows_all(on: bool) -> void:
-	if on == shadows_all:
+## Turns the plants' own sun shadows (shadows_all, `on`) and the grass's in the lights' (grass_shadows, `grass`) on or
+## off in every chunk drawn.
+func set_shadows_all(on: bool, grass: bool) -> void:
+	if on == shadows_all and grass == grass_shadows:
 		return
 	shadows_all = on
-	PixelView.plant_casters = PixelView.LAYER_PLANT_CASTER if on else 0
+	grass_shadows = grass
+	PixelView.plant_casters = PixelView.LAYER_PLANT_CASTER if grass else 0
 	for key: Vector2i in chunk_nodes:
 		for n: Node in chunk_nodes[key]:
 			var twin := n.get_node_or_null(^"Caster") as GeometryInstance3D
 			if twin != null:
-				twin.visible = on
+				twin.visible = grass if twin.layers == PixelView.LAYER_PLANT_CASTER else on
 
 
 ## Shows the ground and the water of chunk `key`.

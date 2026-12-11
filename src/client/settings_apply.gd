@@ -92,7 +92,7 @@ func apply() -> void:
 		# The light trees: the trees shown drawn again, a chunk a frame.
 		if TreeVolumes.set_light(values.light_trees):
 			game.chunks.refresh_trees()
-		game.chunks.set_shadows_all(shadows >= SHADOWS_HIGH)
+		game.chunks.set_shadows_all(shadows >= SHADOWS_HIGH, shadows >= SHADOWS_VERY_HIGH)
 	if game.view != null and game.view.grade_mat != null:
 		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
 	if game.effects != null:

@@ -906,15 +906,16 @@ const SHOTS := {
 	"snowman-melting-turn6": {"time": 0.42, "season": 3, "snow": 0.6, "find": "meadow", "hide": ["chunks: grass"], "turn": 6, "put": [["plants:snowman", [-3.0, -3.0], 0.0],
 		["plants:snowman", [3.0, -3.0], 0.3], ["plants:snowman", [3.0, 3.0], 0.55], ["plants:snowman", [-3.0, 3.0], 0.8]]},
 	"meadow": {"time": 0.42, "season": 1, "find": "meadow"},
-	# «Realistic» shadows (Settings `shadows_all`): every plant casts its own; the same spots with plain shadows.
+	# «Realistic» shadows (Settings `shadows_all`): every plant casts its own; the same spots with plain shadows. The
+	# grass casts from a fire or the torch only on «очень высокое» (user 2026-12-11), so the night ones ask for it.
 	"shadows-all-meadow": {"time": 0.64, "season": 1, "weather": "clear", "find": "meadow", "shadows_all": true},
 	"shadows-plain-meadow": {"time": 0.64, "season": 1, "weather": "clear", "find": "meadow"},
 	"shadows-all-forest": {"time": 0.64, "season": 1, "weather": "clear", "forest": true, "shadows_all": true},
 	"shadows-plain-forest": {"time": 0.64, "season": 1, "weather": "clear", "forest": true},
-	"shadows-all-fire": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "find": "meadow", "put_fire": [-3.0, 0.0], "shadows_all": true},
+	"shadows-all-fire": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "find": "meadow", "put_fire": [-3.0, 0.0], "shadow_quality": 4},
 	"shadows-plain-fire": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "find": "meadow", "put_fire": [-3.0, 0.0]},
 	"shadows-all-torch": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "find": "meadow", "fire_shadows": 2,
-		"hands": {"tool": "tools:torch", "facing": "s"}, "shadows_all": true},
+		"hands": {"tool": "tools:torch", "facing": "s"}, "shadow_quality": 4},
 	"shadows-plain-torch": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "find": "meadow", "fire_shadows": 2,
 		"hands": {"tool": "tools:torch", "facing": "s"}},
 	"shadows-all-noon": {"time": 0.47, "season": 1, "weather": "clear", "find": "meadow", "shadows_all": true},

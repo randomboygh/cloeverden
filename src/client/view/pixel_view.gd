@@ -57,11 +57,11 @@ const LAYER_THINGS := 64
 ## model drew black, so a lamp's shadow leaves them out (Effects.LAMP_CASTERS) and its twin lights them; a fire's
 ## shadow falls from them as from the other things.
 const LAYER_LAMP := 256
-## The grass, flowers and herbs' shadow twins (ChunkStreamer._caster_twin, «высокое» shadows): not from the sun and
+## The grass, flowers and herbs' shadow twins (ChunkStreamer._caster_twin, «очень высокое» shadows): not from the sun and
 ## the moon (Sky.SUN_CASTERS), only from a fire, a torch or a lamp with a real shadow while plant_casters holds this
 ## layer, and only the tall grass and the ears (grass.gdshader folds the rest; user 2026-12-10).
 const LAYER_PLANT_CASTER := 512
-## LAYER_PLANT_CASTER from «высокое» of «Качество теней» (Settings `shadow_quality`), else 0: joined to the shadow
+## LAYER_PLANT_CASTER on «очень высокое» of «Качество теней» (Settings `shadow_quality`), else 0: joined to the shadow
 ## casters of every fire, torch and lamp with a real shadow (Effects.pick_shadow_fires, Sky._update_torch).
 static var plant_casters := 0
 ## The other players' figures (Others), apart from the rest of the world's first layer: a light in one's hand throws

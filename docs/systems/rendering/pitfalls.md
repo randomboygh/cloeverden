@@ -36,12 +36,16 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   lie over the grass in depth too, `FireShadows.GRASS_OVER`, or the grass standing in them stayed lit);
   «medium» the light nearest the view casts a real shadow of everything too (`Effects.shadows`, `FIRE_CASTERS`;
   the old «real», and the hidden «mixed» of the player and the trees alone is gone); «high» (the default, the old
-  «realistic») adds the plants' own shadows (`shadows_all`, below) and every other fire and light set down near
-  the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) casts a real shadow of the player alone
-  (`Effects.real_all`, `PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on a meadow,
-  the player alone about none but its light's pass) and draws the rest of its shadows (`FireShadows._real`);
+  «realistic») adds the crowns' and bushes' own shadows from the sun (`shadows_all`) and every other fire and light set down near
+  the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) whose light reaches the view casts a real shadow of the
+  player alone (`Effects.real_all`, `PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on
+  a meadow, the player alone about none but its light's pass) and draws the rest of its shadows (`FireShadows._real`);
+  on «medium» and «high» the player's own torch gives its real shadow of everything to a fire or a light set down
+  only where the player stands in that light (`Effects.lights_view`, its reach in the world; user 2026-12-11: a
+  campfire 24 units off, out of the screen, took it a step or two on and the grass round the player lost its shadows);
   «very high» every one of those casts a real shadow of everything (`Effects.all_real`), the torch beside a fire too
-  (`Sky._update_torch`), and the sun's map is drawn at 2048 at the least (`Settings.VERY_HIGH_MAP`, `map_side`).
+  (`Sky._update_torch`), the grass casts in the lights' maps (`grass_shadows`, below; user 2026-12-11: on «high» the
+  torch's map redrawn with every blade near took a third of its draw calls), and the sun's map is drawn at 2048 at the least (`Settings.VERY_HIGH_MAP`, `map_side`).
   The lights in the other players' hands (`Effects.other_torches`, from `Others`) draw their shadows as the torch
   does, the player's too, and from «high» join the near lights with a real one of all but the other players (on
   «high» after the fires, the lights set down and the player's own torch: with none of those the nearest casts from
@@ -50,7 +54,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   it would throw its own dark shape behind it (as `Player.TORCH_CASTERS` leaves the player out of their torch's).
   With the shadows off the clouds cast none either (`cloud_light` returns 1 while `sun_shadowed` is 0).
   Every light without a real shadow draws its shadows on the ground; a light with one draws none, as it throws
-  them itself. From «high» (`ChunkStreamer.shadows_all`) the tall grass and the ears cast from a light with a real shadow too (the low tufts, flowers, reeds and herbs not, and no grass from the sun or the moon) (`PixelView.LAYER_PLANT_CASTER` joined to its
+  them itself. On «very high» (`ChunkStreamer.grass_shadows`) the tall grass and the ears cast from a light with a real shadow too (the low tufts, flowers, reeds and herbs not, and no grass from the sun or the moon) (`PixelView.LAYER_PLANT_CASTER` joined to its
   casters by `PixelView.plant_casters`): grass.gdshader turns each card to the light, lays it at most `OMNI_TALL` high
   and under the light, every other texel in a checker. The drawn shadows
   are counted by the map of cells around each fire (`FireShadows._maps`): blocks and placed things

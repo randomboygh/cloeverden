@@ -95,6 +95,7 @@ func run() -> void:
 	_test_own_balloon()
 	_test_global_textures()
 	_test_shadow_decoy()
+	_test_plant_shadow_twins()
 	_test_moon_casters()
 
 
@@ -687,6 +688,40 @@ func _test_global_textures() -> void:
 ## The sun's decoy on the GPU renderers (Sky._decoy): a shadowed directional light that casts
 ## and lights nothing, joined to the world before the sun so its empty shadow pass comes first;
 ## none in Compatibility.
+## «Качество теней»: the crowns' and bushes' own sun shadows from «высокое», the tall grass's and the ears' in the
+## lights' maps only on «очень высокое» (user 2026-12-11), the lights casting from the grass then alone
+## (PixelView.plant_casters); a chunk drawn later takes them as they are.
+func _test_plant_shadow_twins() -> void:
+	var cs := ChunkStreamer.new(null)
+	var tufts := MultiMeshInstance3D.new()
+	var crowns := MultiMeshInstance3D.new()
+	cs._caster_twin(tufts, PixelView.LAYER_PLANT_CASTER)
+	cs._caster_twin(crowns, PixelView.LAYER_SUN_CASTER)
+	cs.chunk_nodes[Vector2i.ZERO] = [tufts, crowns]
+	var shown := func() -> Array:
+		return [crowns.get_node(^"Caster").visible, tufts.get_node(^"Caster").visible, PixelView.plant_casters]
+	var before := PixelView.plant_casters
+	cs.set_shadows_all(true, false)
+	var high: Array = shown.call()
+	cs.set_shadows_all(true, true)
+	var very_high: Array = shown.call()
+	cs.set_shadows_all(false, false)
+	var medium: Array = shown.call()
+	_check(high == [true, false, 0] and very_high == [true, true, PixelView.LAYER_PLANT_CASTER]
+		and medium == [false, false, 0], "the crowns cast from high, the grass only on very high: %s, %s, %s" % [
+			high, very_high, medium])
+	cs.set_shadows_all(true, false)
+	var later := MultiMeshInstance3D.new()
+	cs._caster_twin(later, PixelView.LAYER_PLANT_CASTER)
+	var bushes := MultiMeshInstance3D.new()
+	cs._caster_twin(bushes, PixelView.LAYER_SUN_CASTER)
+	_check(not later.get_node(^"Caster").visible and bushes.get_node(^"Caster").visible,
+		"a chunk drawn later on high: its bushes cast, its grass not")
+	PixelView.plant_casters = before
+	for n in [tufts, crowns, later, bushes]:
+		n.free()
+
+
 func _test_shadow_decoy() -> void:
 	_check(SkyScript.needs_decoy("mobile") and SkyScript.needs_decoy("forward_plus")
 		and not SkyScript.needs_decoy("gl_compatibility") and not SkyScript.needs_decoy("dummy"),
