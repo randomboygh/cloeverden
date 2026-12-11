@@ -59,6 +59,15 @@ const SCHEMAS := {
 		"finds": {"type": "shares", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "dig"},
 		"mow": {"type": "ref:materials", "default": "", "rel": "becomes", "via": "mow"},
 		"mow_gives": {"type": "amounts", "of": "ref:items", "soft": true, "default": {}, "rel": "drops", "via": "mow"},
+		# A trodden path (ActionsDig.wear): the material the top of natural ground becomes
+		# where bodies walked over it `tread_steps` times (half as many cut the grass short),
+		# and how many days a path nobody walks takes to turn back into the material it was
+		# (`overgrow_days` of the path; 0 never). The steps are forgotten over the same days.
+		"tread": {"type": "ref:materials", "soft": true, "default": "", "rel": "becomes", "via": "tread"},
+		"tread_steps": {"type": "int", "min": 1, "default": 40},
+		"overgrow_days": {"type": "float", "min": 0.0, "default": 0.0},
+		# How fast a body walks on top of it, against 1 (a path is quicker; Body.speed_at).
+		"pace": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
 		"step": {"type": "sound", "default": ""},
 		"hit": {"type": "sound", "default": ""},
 		# How brightly it shines by itself, 0..1 (lava, crystals): world.gdshader draws its
@@ -972,7 +981,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

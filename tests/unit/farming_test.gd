@@ -21,6 +21,7 @@ func run() -> void:
 	_test_saplings()
 	_test_room_and_bag()
 	_test_nature()
+	_test_paths()
 	_test_water_keeps()
 	_test_save()
 	_test_marks()
@@ -537,6 +538,75 @@ func _test_nature() -> void:
 	days.season = 1
 	days._pass_time(Clock.DAY_LENGTH)
 	_check(days.warm_days == 1, "a summer day is")
+
+
+## A trodden path (ActionsDig.wear): natural grass walked over half its `tread_steps` is
+## cut short, at all of them it becomes the path its `tread` names, quicker to walk;
+## the steps fade over the path's `overgrow_days`; a path walked again keeps, one nobody
+## walks grows back into what it was; a sown cell is not trodden; it is saved with the chunk.
+func _test_paths() -> void:
+	var setup := _world()
+	var w: WorldData = setup[0]
+	var clock: Clock = setup[1]
+	var actions: WorldActions = setup[2]
+	var path := Mat.tread_to[Mat.GRASS]
+	_check(path >= 0 and Mat.paces[path] > 1.0 and Mat.paces[Mat.GRASS] == 1.0, "grass treads into a path quicker to walk")
+	var steps: int = Mat.RECORDS[Mat.GRASS].tread_steps
+	var days: float = Mat.RECORDS[path].overgrow_days
+	var cell := Vector3i(5, 1, 5)
+	var col := Vector2i(cell.x, cell.z)
+	w.set_natural(cell.x, cell.y, cell.z, true)
+	for i in steps / 2 - 1:
+		actions.wear(cell)
+	_check(w.turf_at(cell) == null, "a few steps leave the grass")
+	actions.wear(cell)
+	_check(w.turf_at(cell) == "", "half the steps cut the grass short")
+	for i in steps / 2 - 1:
+		actions.wear(cell)
+	_check(w.get_cell(cell.x, cell.y, cell.z) == Mat.GRASS, "one step short of a path it is grass")
+	actions.wear(cell)
+	_check(w.get_cell(cell.x, cell.y, cell.z) == path and w.wear_at(col)[2] == "core:grass" and w.turf_at(cell) == null,
+		"all the steps tread a path, which remembers it was grass: %s" % [w.wear_at(col)])
+	# Steps far apart fade before they make a path.
+	var slow := Vector3i(7, 1, 5)
+	w.set_natural(slow.x, slow.y, slow.z, true)
+	for i in steps * 2:
+		clock.day += int(days)
+		actions.wear(slow)
+	_check(w.get_cell(slow.x, slow.y, slow.z) == Mat.GRASS, "steps days apart fade away")
+	# Not on what was sown, nor on what was laid.
+	var sown := Vector3i(9, 1, 5)
+	w.set_natural(sown.x, sown.y, sown.z, true)
+	w.set_turf(sown, WHEAT)
+	var laid := Vector3i(11, 1, 5)
+	for i in steps:
+		actions.wear(sown)
+		actions.wear(laid)
+	_check(w.get_cell(sown.x, sown.y, sown.z) == Mat.GRASS and w.get_cell(laid.x, laid.y, laid.z) == Mat.GRASS,
+		"neither a sown cell nor grass the player laid becomes a path")
+	# Saved with the chunk.
+	var key := WorldData.chunk_key(cell.x, cell.z)
+	var again := WorldData.new(16, Vector2i(32, 32))
+	_check(again.unpack_chunk(bytes_to_var(var_to_bytes(w.pack_chunk(key)))) and again.wear_at(col) == w.wear_at(col)
+		and again.get_cell(cell.x, cell.y, cell.z) == path, "a path and its steps come back with the chunk")
+	# Walked again it keeps; left alone it grows over.
+	clock.day += int(days) - 1
+	actions.wear(cell)
+	clock.day += int(days) - 1
+	actions.overgrow(key)
+	_check(w.get_cell(cell.x, cell.y, cell.z) == path, "a path walked keeps")
+	clock.day += 2
+	actions.overgrow(key)
+	_check(w.get_cell(cell.x, cell.y, cell.z) == Mat.GRASS and w.wear_at(col) == null, "a path nobody walks grows over into grass")
+	_check(w.wear_at(Vector2i(slow.x, slow.z)) == null, "faded steps are forgotten")
+	# A body walks quicker on it.
+	w.set_cell(cell.x, cell.y, cell.z, path)
+	var body := Body.new()
+	body.world = w
+	body.on_ground = true
+	var on_path := body.speed_at(Vector3(cell.x + 0.5, 2.0, cell.z + 0.5) * WorldData.CELL)
+	var on_grass := body.speed_at(Vector3(slow.x + 0.5, 2.0, slow.z + 0.5) * WorldData.CELL)
+	_check(is_equal_approx(on_path, on_grass * Mat.paces[path]), "a body walks quicker on the path: %f, %f" % [on_path, on_grass])
 
 
 ## A wild sowing (grain on grass, not tilled): the grass stays, the crop keeps half its

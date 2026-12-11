@@ -18,7 +18,7 @@ static func picture(name: String) -> Image:
 	if not name in ["grass", "dirt", "stone", "sand", "water", "log", "leaves", "planks", "clay", "copper_ore", "tin_ore", "iron_ore", "scree", "brick", "snow", "peat", "salt", "ice",
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
-			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground"]:
+			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -46,6 +46,8 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			return _dirt(px, py, rng)
 		"dirt":
 			return _dirt(px, py, rng)
+		"path":
+			return _path(kind, px, py, rng)
 		"bed", "bed_wet":
 			var c := _bed(kind, px, py, rng)
 			return Color(c.r * 0.68, c.g * 0.7, c.b * 0.78) if name == "bed_wet" else c
@@ -240,6 +242,22 @@ static func _dirt(px: int, py: int, rng: RandomNumberGenerator) -> Color:
 	if r < 0.06:
 		return _vary(Color(0.6, 0.52, 0.42), rng, 0.03)
 	return _vary(DIRT * (0.88 if r > 0.9 else 1.0), rng, 0.03)
+
+
+const PATH := Color(0.63, 0.53, 0.39)
+
+
+## A trodden path: on the top packed earth, paler and smoother than dirt, a pebble and
+## a darker dent here and there; on the sides a few texels of it over the dirt.
+static func _path(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	if kind == 0 or kind == 1 and py < 2:
+		var r := rng.randf()
+		if r < 0.03:
+			return _vary(Color(0.72, 0.67, 0.58), rng, 0.03)
+		if r > 0.95:
+			return _vary(PATH * 0.9, rng, 0.02)
+		return _vary(PATH, rng, 0.02)
+	return _dirt(px, py, rng)
 
 
 ## A bed: on the top ridges of loose soil across the tile, a texel of light on each and

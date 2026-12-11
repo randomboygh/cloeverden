@@ -151,6 +151,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		Journal.info("shot", "settled after " + str(guard) + " frames")
 		for i in 30:
 			await process_frame
+	if shot.get("warm", false):
+		# The shaders warmed first (their note covers the middle of the screen).
+		while main.warmup != null:
+			await process_frame
 	if shot.get("no_leaves", false):
 		# No leaves blowing over the view (a summer gust tears some off the crowns).
 		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
