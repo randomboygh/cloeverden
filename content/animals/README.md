@@ -41,6 +41,9 @@ content/animals/
                                   (at a campfire); the perch of the perch bundle is caught too (its item is here)
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking
                                   level 1); they keep two months and forty days instead of a couple of days
+  stew/                           the "Meat stew and fish soup" bundle: raw meat with a turnip and a carrot, or two fish with a carrot,
+                                  boiled with a full waterskin in a pot of "Tools" on the campfire (cooking level 2); a bowl fills more than
+                                  the meat or fish roasted and warms like a tea (`warms`); the vegetable and mushroom stews are in "Plants"
 ```
 
 ## How it works

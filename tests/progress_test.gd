@@ -667,13 +667,31 @@ func _placed_count(id: String) -> int:
 	return main.session.placed.things.filter(func(e: Dictionary) -> bool: return e.item == id).size()
 
 
-## Throws away what is no longer wanted, so the bag keeps room.
+## Throws away what is no longer wanted, so the bag keeps room. What only a recipe ahead
+## needs (not the one being made, nor what is being got) keeps one stack: the wolves
+## hunted for hides left six stacks of meat kept for a stew four recipes on, and the bag
+## had no room for flint (2026-12-12).
 func _tidy() -> void:
 	var inv = main.host.player.inventory
+	var kept := {}
 	for i in inv.slots.size():
 		var s = inv.slots[i]
-		if s != null and not _wanted(s[0]):
+		if s == null:
+			continue
+		if not _wanted(s[0]) or (kept.has(s[0]) and _only_ahead(s[0])):
 			main.host.player.throw_away(i, s[1])
+		kept[s[0]] = true
+
+
+## Whether item `id` is wanted only by a recipe ahead: not being got, not needed by a
+## recipe being made, not a thing to set down or a tool.
+func _only_ahead(id: String) -> bool:
+	if seeking.has(id) or Items.get_item(id).get("prop", "none") != "none" or Items.get_item(id).get("tool", "none") != "none":
+		return false
+	var needed := {}
+	for r: Dictionary in crafting:
+		_needs_of(r, needed)
+	return not needed.has(id) and not needed.keys().any(func(n: String) -> bool: return _vessel_of(n) == id)
 
 
 # --- Getting things from the world ------------------------------------------------------

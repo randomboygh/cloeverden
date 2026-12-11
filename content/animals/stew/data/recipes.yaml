@@ -1,0 +1,92 @@
+# Recipes of the "Meat stew and fish soup" bundle: two pieces of raw meat with a turnip and a carrot, or two fish of
+# a kind with a carrot ("Plants"), are boiled with a full waterskin ("Tools", given back empty) in a clay pot (the
+# potter's wheel; it stays in the bag) on the core's campfire, two bowls at a time. Cooking level 2 opens them, like
+# the teas (decision 202).
+- id: meat_stew
+  title: "[animals.recipes.meat_stew]"
+  makes: meat_stew
+  level: 2
+  count: 2
+  needs: {raw_meat: 2, plants:turnip: 1, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 6
+- id: fish_soup_from_roach
+  title: "[animals.recipes.fish_soup_from_roach]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {roach: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: fish_soup_from_pike
+  title: "[animals.recipes.fish_soup_from_pike]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {pike: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: fish_soup_from_salmon
+  title: "[animals.recipes.fish_soup_from_salmon]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {salmon: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: fish_soup_from_cod
+  title: "[animals.recipes.fish_soup_from_cod]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {cod: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: fish_soup_from_parrotfish
+  title: "[animals.recipes.fish_soup_from_parrotfish]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {parrotfish: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: fish_soup_from_catfish
+  title: "[animals.recipes.fish_soup_from_catfish]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {catfish: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: fish_soup_from_perch
+  title: "[animals.recipes.fish_soup_from_perch]"
+  makes: fish_soup
+  level: 2
+  count: 2
+  needs: {perch: 2, plants:carrot: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5

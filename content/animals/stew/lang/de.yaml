@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "Fleischeintopf und Fischsuppe"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "Fleischeintopf"
+"[animals.items.meat_stew.about]": "Fleisch mit Rübe und Möhre gekocht. Sättigt mehr als Braten, heilt ein wenig und wärmt lange."
+"[animals.items.fish_soup]": "Fischsuppe"
+"[animals.items.fish_soup.about]": "Fisch mit einer Möhre gekocht. Sättigt mehr als gebratener Fisch, und eine heiße Schale wärmt eine Weile."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "Fleischeintopf"
+"[animals.recipes.fish_soup_from_roach]": "Fischsuppe"
+"[animals.recipes.fish_soup_from_pike]": "Fischsuppe"
+"[animals.recipes.fish_soup_from_salmon]": "Fischsuppe"
+"[animals.recipes.fish_soup_from_cod]": "Fischsuppe"
+"[animals.recipes.fish_soup_from_parrotfish]": "Fischsuppe"
+"[animals.recipes.fish_soup_from_catfish]": "Fischsuppe"
+"[animals.recipes.fish_soup_from_perch]": "Fischsuppe"

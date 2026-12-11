@@ -1626,6 +1626,15 @@ const SHOTS := {
 			"animals:cod", "animals:salted_fish", "animals:roasted_fish"]},
 	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
 	"craft-dry": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather"},
+	# Stew (backlog 2b.2): the four bowls lying among what they are boiled of, a bowl in the
+	# hand; the bag with a bowl chosen (its card: food, water, warmth); the recipe of meat stew.
+	"stew": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4},
+		"hands": {"tool": "animals:meat_stew", "facing": "s", "stay": true},
+		"drops": ["plants:turnip", "plants:carrot", "plants:vegetable_stew", "plants:mushroom", "plants:mushroom_stew",
+			"animals:raw_meat", "animals:meat_stew", "animals:cod", "animals:fish_soup", "tools:pot"]},
+	"stew-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 2,
+		"fill": [["plants:vegetable_stew", 2], ["plants:mushroom_stew", 2], ["animals:meat_stew", 2], ["animals:fish_soup", 2], ["tools:pot", 1]]},
+	"craft-stew": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:meat_stew"},
 	# A bronze pickaxe at its strike, and the things of tin and bronze lying on the ground.
 	"hands-bronze": {"time": 0.42, "season": 1, "clearing": true, "hands": {"tool": "tools:bronze_pickaxe", "facing": "e", "work": "chop", "strike": true},
 		"drops": ["materials:tin_ore", "materials:tin_bar", "materials:raw_crucible", "materials:crucible", "materials:bronze_bar", "tools:bronze_axe",

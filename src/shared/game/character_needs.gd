@@ -180,6 +180,9 @@ func eat(i: int) -> bool:
 	# A hearty meal gives golden health over the most for a while (Vitals.fortify).
 	if Items.fortify(s[0]) > 0.0:
 		vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
+	# A hot stew warms like a tea (Vitals.tea_warm).
+	if Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0])):
+		say("[warmth_spreads_through_the_body]")
 	inventory.take_slot(i, 1)
 	note("eaten")
 	return true

@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "Ragoût de viande et soupe de poisson"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "Ragoût de viande"
+"[animals.items.meat_stew.about]": "Viande cuite avec un navet et une carotte. Plus nourrissant que la viande rôtie, soigne un peu et réchauffe longtemps."
+"[animals.items.fish_soup]": "Soupe de poisson"
+"[animals.items.fish_soup.about]": "Poisson cuit avec une carotte. Plus nourrissant que le poisson rôti, et un bol chaud réchauffe un moment."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "Ragoût de viande"
+"[animals.recipes.fish_soup_from_roach]": "Soupe de poisson"
+"[animals.recipes.fish_soup_from_pike]": "Soupe de poisson"
+"[animals.recipes.fish_soup_from_salmon]": "Soupe de poisson"
+"[animals.recipes.fish_soup_from_cod]": "Soupe de poisson"
+"[animals.recipes.fish_soup_from_parrotfish]": "Soupe de poisson"
+"[animals.recipes.fish_soup_from_catfish]": "Soupe de poisson"
+"[animals.recipes.fish_soup_from_perch]": "Soupe de poisson"

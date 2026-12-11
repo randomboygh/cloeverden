@@ -1,0 +1,34 @@
+# Items of the "Stew" bundle: a vegetable stew and a mushroom stew boiled in a clay pot on a campfire (recipes.yaml).
+# A bowl feeds more than what went into it eaten raw or fried, quenches a little thirst and warms like a tea
+# (`warms`, `warms_time`: the air feels this many degrees warmer for so many seconds, Vitals.tea_warm). Stew does
+# not keep: two days. Fields as for the core's items (backlog 2b.2).
+- id: vegetable_stew
+  title: "[plants.items.vegetable_stew]"
+  description: "[plants.items.vegetable_stew.about]"
+  weight: 0.4
+  stack: 5
+  food: 16
+  heal: 2
+  drink: 8
+  warms: 6
+  warms_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: vegetable_stew
+  icon: vegetable_stew
+  anim: eat
+- id: mushroom_stew
+  title: "[plants.items.mushroom_stew]"
+  description: "[plants.items.mushroom_stew.about]"
+  weight: 0.4
+  stack: 5
+  food: 18
+  heal: 2
+  drink: 8
+  warms: 6
+  warms_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: mushroom_stew
+  icon: mushroom_stew
+  anim: eat

@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Guiso"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Guiso de verduras"
+"[plants.items.vegetable_stew.about]": "Nabo, zanahoria y guisantes cocidos en una olla. Llena más que las verduras crudas y un cuenco caliente abriga un rato."
+"[plants.items.mushroom_stew]": "Guiso de setas"
+"[plants.items.mushroom_stew.about]": "Setas con un nabo cocidas en una olla. Espeso y nutritivo; un cuenco caliente abriga un rato."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Guiso de verduras"
+"[plants.recipes.mushroom_stew]": "Guiso de setas"

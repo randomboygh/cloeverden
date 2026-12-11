@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Zuppa"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Zuppa di verdure"
+"[plants.items.vegetable_stew.about]": "Rapa, carota e piselli bolliti in una pentola. Sazia più delle verdure crude, e una scodella calda scalda per un po'."
+"[plants.items.mushroom_stew]": "Zuppa di funghi"
+"[plants.items.mushroom_stew.about]": "Funghi con una rapa bolliti in una pentola. Densa e sostanziosa; una scodella calda scalda per un po'."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Zuppa di verdure"
+"[plants.recipes.mushroom_stew]": "Zuppa di funghi"

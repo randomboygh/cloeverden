@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "Мясная похлёбка и уха"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "Мясная похлёбка"
+"[animals.items.meat_stew.about]": "Мясо, сваренное с репой и морковью. Сытнее жареного, немного лечит и надолго согревает."
+"[animals.items.fish_soup]": "Уха"
+"[animals.items.fish_soup.about]": "Рыба, сваренная с морковью. Сытнее жареной рыбы, а горячая миска согревает."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "Мясная похлёбка"
+"[animals.recipes.fish_soup_from_roach]": "Уха"
+"[animals.recipes.fish_soup_from_pike]": "Уха"
+"[animals.recipes.fish_soup_from_salmon]": "Уха"
+"[animals.recipes.fish_soup_from_cod]": "Уха"
+"[animals.recipes.fish_soup_from_parrotfish]": "Уха"
+"[animals.recipes.fish_soup_from_catfish]": "Уха"
+"[animals.recipes.fish_soup_from_perch]": "Уха"

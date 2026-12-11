@@ -1,0 +1,33 @@
+# Items of the "Meat stew and fish soup" bundle: boiled in a clay pot on a campfire (recipes.yaml). A bowl feeds
+# more than the meat or fish roasted and the vegetables eaten raw, heals a little, quenches some thirst and warms
+# like a tea (`warms`, `warms_time`, Vitals.tea_warm). Keeps two days. Fields as for the core's items (backlog 2b.2).
+- id: meat_stew
+  title: "[animals.items.meat_stew]"
+  description: "[animals.items.meat_stew.about]"
+  weight: 0.5
+  stack: 5
+  food: 42
+  heal: 6
+  drink: 10
+  warms: 8
+  warms_time: 900
+  spoils: 2
+  rots_to: core:rot
+  model: meat_stew
+  icon: meat_stew
+  anim: eat
+- id: fish_soup
+  title: "[animals.items.fish_soup]"
+  description: "[animals.items.fish_soup.about]"
+  weight: 0.4
+  stack: 5
+  food: 24
+  heal: 3
+  drink: 10
+  warms: 6
+  warms_time: 600
+  spoils: 2
+  rots_to: core:rot
+  model: fish_soup
+  icon: fish_soup
+  anim: eat
