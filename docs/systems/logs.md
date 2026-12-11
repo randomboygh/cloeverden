@@ -124,7 +124,11 @@ kept), then the meadow and the lake's shore by day (set against the forest's) an
 against that day), the lake's water effects, the sea by day, the campfire (a lantern and a torch set down by it)
 by day and at night, and a campfire in a field of ears by day (set against the forest's), in the evening and at night
 (set against that day). Each other step of «Shadow quality» is timed in the forest by day and at night with the
-torch in hand, by the campfire at night and in the ears at night (group «Shadows», set against the player's own step there); «Run the shadows benchmark»
+torch in hand, by the campfire at night and in the ears at night (group «Shadows», set against the player's own step there);
+by the campfire at night also with the kept real shadows not drawn again (`ShadowRefresh.held`: what redrawing them
+for the swaying plants costs), with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), and with
+the figure's right hand in the bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`;
+on a PC such taps stood 40–55 ms of «engine», 2026-12-11), each set against the night there; «Run the shadows benchmark»
 (`Benchmark.run(true)`, a couple of minutes) times those alone. The base is timed again before each group and after the forest's cases, and a case is
 set against the last one before it: what changes as the run goes on (the device heating up, the world still
 growing round a place just reached) is not taken for a case's. The places are the plan's (`BenchLand.place`), each a

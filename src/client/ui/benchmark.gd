@@ -12,7 +12,9 @@ extends Node
 ## night, another in a field of ears by day, in the evening and at night, and the water's
 ## effects. Each step of «Качество теней» is timed in the forest by day and at night with the
 ## torch in hand, by the campfire at night and in the ears at night (the group «shadows»);
-## «Бенчмарк теней» (run(true), the user's ask 2026-12-11) times those alone, in a couple of
+## by the campfire at night also with the kept real shadows not drawn again (their share, ShadowRefresh) and
+## with the thing in hand switched every SWITCH_MS (a torch and an empty hand: the stops a switch makes,
+## «engine» on a PC, 2026-12-11); «Бенчмарк теней» (run(true), the user's ask 2026-12-11) times those alone, in a couple of
 ## minutes.
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
@@ -85,6 +87,8 @@ const SHADOW_LEVELS := ["off", "low", "medium", "high", "very high"]
 ## The light a case of a torch in hand holds (`hold`, _torch_cases), put in the bag for nothing when it has none,
 ## and how long that waits for it to reach the bag's copy.
 const HELD_LIGHT := "tools:torch"
+## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
+const SWITCH_MS := 500
 const GIVEN_MOST_MS := 3000
 ## The quality presets (Settings.QUALITIES, from the lightest).
 const PRESETS := ["low", "medium", "high"]
@@ -117,7 +121,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again before each
 	["hidden", "Hidden parts", "One part of the picture hidden each, {at}, by day."],
 	["camera", "Camera", "Turned from where it was, {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; this one on arriving, while it is built, as in play, {at}, by day."],
-	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire)."],
+	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire); by the campfire at night also with the kept shadows not drawn again and with the thing in hand switched every half a second, set against the night there."],
 	["water", "Water effects", "At the lake, by day."]]
 ## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
 ## nothing harms the player meanwhile; put back after.
@@ -401,6 +405,7 @@ func _plan() -> Array:
 		out.append({"group": "places", "name": "fire, day", "place": "fire", "ref": "first", "anchor": true})
 		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "anchor": true})
 		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
+		out.append_array(_fire_cases("fire"))
 		# A campfire in a field of ears, in thick grass (the user's ask 2026-12-10): by day set
 		# against the forest's, in the evening and at night against that day; then each other step of
 		# «Качество теней» at night (the tall grass and the ears cast from the fire from «высокое»).
@@ -430,6 +435,7 @@ func _shadow_plan() -> Array:
 		out.append_array(_torch_cases(here))
 		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "ref": "first", "anchor": true})
 		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
+		out.append_array(_fire_cases("fire"))
 		out.append({"group": "places", "name": "fire in ears, night", "place": "field", "hour": 0.0, "ref": "first",
 			"anchor": true})
 		out.append_array(_shadow_cases("field", "fire in ears, night", 0.0))
@@ -464,6 +470,19 @@ func _torch_cases(place: String) -> Array:
 	return out
 
 
+## By the campfire (`place`) at night, set against the night there: the kept real shadows of the lights not drawn again
+## (`still`: what their redrawing for the swaying plants costs, ShadowRefresh), and a torch put in the hand and
+## taken out of it every SWITCH_MS (`switch`: the stops of a switch), and the same by a press and a lift of the
+## mouse on the right hand of the figure in the bag's window, as the player taps it (`tap`).
+static func _fire_cases(place: String) -> Array:
+	return [{"group": "shadows", "name": "%s, night: kept shadows not redrawn" % place, "place": place, "hour": 0.0,
+			"still": true},
+		{"group": "shadows", "name": "%s, night: torch in hand switched" % place, "place": place, "hour": 0.0,
+			"switch": HELD_LIGHT},
+		{"group": "shadows", "name": "%s, night: hand tapped in the bag" % place, "place": place, "hour": 0.0,
+			"switch": HELD_LIGHT, "tap": true}]
+
+
 func _run() -> void:
 	for c: Dictionary in _plan_list:
 		if not _in_world():
@@ -481,8 +500,9 @@ func _run() -> void:
 			if not await _go(c.place):
 				continue
 		var hour_changed := await _apply(c)
-		if c.has("hold") and not c.hold in game.character.lights_held():
-			var note := "No %s could be put in the hand: its cases left out." % c.hold
+		var held: String = c.get("hold", c.get("switch", ""))
+		if held != "" and not held in game.character.lights_held():
+			var note := "No %s could be put in the hand: its cases left out." % held
 			if not note in _notes:
 				_notes.append(note)
 			_undo(c)
@@ -501,7 +521,7 @@ func _run() -> void:
 			await _built(place_built_most_ms if _new_place else built_most_ms)
 			_new_place = false
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if hour_changed else settle_ms)
-		var r := await _measure()
+		var r := await _measure(c.get("switch", ""), c.get("tap", false))
 		r.name = c.name if not c.get("stream", false) else "%s (%d left to build at the start)" % [c.name, left]
 		r.group = c.group
 		r.base = c.get("base", false)
@@ -615,8 +635,12 @@ func _apply(c: Dictionary) -> bool:
 		# There at once, not gliding: the chunks built are those of the view timed.
 		game.view.look_at_player()
 		_turned += c.turn
-	if c.has("hold"):
-		await _hold(c.hold)
+	if c.has("hold") or c.has("switch"):
+		await _hold(c.get("hold", c.get("switch", "")))
+	if c.get("still", false):
+		game.effects.hold_shadows(true)
+	if c.get("tap", false):
+		game.hud.open_person()
 	await get_tree().process_frame
 	return hour_changed
 
@@ -671,6 +695,10 @@ func _undo(c: Dictionary) -> void:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []
 	game.hud.visible = true
+	if c.get("still", false):
+		game.effects.hold_shadows(false)
+	if c.get("tap", false) and game.hud.bag_open():
+		game.hud.toggle_bag()
 	if _turned != 0:
 		game.view.turn_by(-_turned)
 		game.view.look_at_player()
@@ -776,17 +804,41 @@ func _restore() -> void:
 # --- Timing ----------------------------------------------------------------------------
 
 ## Times MEASURE_MS of frames (_summed).
-func _measure() -> Dictionary:
+## Times a case; with `switch` (an item's id) puts it in the left hand and takes it out again every SWITCH_MS,
+## with `tap` by a press and, half that later, a lift of the mouse on the figure's right hand in the bag's window
+## (InventoryWindow._tap_person: the first tap makes it the hand in use, the next gives it the next tool).
+func _measure(switch := "", tap := false) -> Dictionary:
 	_rows = []
 	_collect = true
 	# A part hidden is not looked for again meanwhile (found while the case settled).
 	game.render_toggles.still = true
 	var from := Time.get_ticks_msec()
+	var switched := from
+	var pressed := false
 	while Time.get_ticks_msec() - from < measure_ms and not _stop:
+		if tap and Time.get_ticks_msec() - switched >= SWITCH_MS / 2:
+			switched = Time.get_ticks_msec()
+			pressed = not pressed
+			_click(game.hud.figure_hand(), pressed)
+		elif switch != "" and not tap and Time.get_ticks_msec() - switched >= SWITCH_MS:
+			switched = Time.get_ticks_msec()
+			game.controls.put_in_hand("" if game.controls.hands[0] == switch else switch, 0, false)
 		await get_tree().process_frame
 	_collect = false
 	game.render_toggles.still = false
 	return _summed(_rows)
+
+
+## A press (`down`) or a lift of the left mouse button over the middle of `cell`, as the player's.
+static func _click(cell: Control, down: bool) -> void:
+	if cell == null or not cell.is_visible_in_tree():
+		return
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = cell.get_global_rect().get_center()
+	e.global_position = e.position
+	Input.parse_input_event(e)
 
 
 ## The frames `rows` of a case (see _rows): {fps, all_fps (of every frame), low (the 1 % worst, as a rate), ms,

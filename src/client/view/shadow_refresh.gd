@@ -21,6 +21,8 @@ const NUDGE := 0.001
 
 ## The shaders' clock, in seconds (the global shader parameter `game_time`).
 var time := 0.0
+## The shadows are kept as they are, not drawn again (the benchmark's case of their share, Benchmark._fire_cases).
+var held := false
 ## The seconds till each light's shadow is drawn again, by light.
 var _due := {}
 var _rng := RandomNumberGenerator.new()
@@ -35,6 +37,8 @@ func tick(delta: float) -> void:
 ## Draws the shadow of each light of `lights` that casts one again every REFRESH seconds, each at its
 ## own moment so that they share the frames; forgets the lights not given.
 func step(delta: float, lights: Array) -> void:
+	if held:
+		return
 	var due := {}
 	for light in lights:
 		if not is_instance_valid(light) or not (light as OmniLight3D).shadow_enabled:

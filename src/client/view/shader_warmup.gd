@@ -76,6 +76,8 @@ var viewport: SubViewport
 var sun: DirectionalLight3D
 var lamp: OmniLight3D
 var fire: OmniLight3D
+## A second light with a real shadow beside `fire` in its mixes (see _build).
+var fire2: OmniLight3D
 ## The copies, one of each kind, in the hidden view.
 var copies: Array[GeometryInstance3D] = []
 ## The interface's line and polygon, drawn on the world's canvas with no colour.
@@ -307,6 +309,13 @@ func _build() -> void:
 	lamp = _light(middle + Vector3(-2.0, 3.0, 0.0))
 	fire = _light(middle + Vector3(2.0, 3.0, 0.0))
 	PixelView.real_shadow(fire, true)
+	# Two lights with a real shadow at once (a fire and the player's torch at dusk, a fire and a
+	# lantern): the renderer lights a thing in a pass of its own for each, and the second pass
+	# (an omni light's without the base) has shaders of its own. With one light here they were
+	# left to the game: the ground's and the grass's built at the first dusk by a fire, a stop
+	# of 1.5 s on a PC (GTX 1650, 2026-12-11), 3 s under software GL.
+	fire2 = _light(middle + Vector3(0.0, 3.0, 2.0))
+	PixelView.real_shadow(fire2, true)
 
 
 ## A unit face on the ground, like the chunks' cells have.
@@ -328,12 +337,13 @@ func _light(at: Vector3) -> OmniLight3D:
 func _mix(m: Array) -> void:
 	sun.shadow_enabled = m[0]
 	lamp.visible = m[1]
-	fire.visible = m[2] != 0
-	if m[2] != 0 and fire.shadow_caster_mask != m[2]:
-		fire.shadow_caster_mask = m[2]
-	# What the shadow lights (the mix asks for the setting as it is now).
-	if m[2] != 0:
-		PixelView.real_shadow(fire, true)
+	for light in [fire, fire2]:
+		light.visible = m[2] != 0
+		if m[2] != 0 and light.shadow_caster_mask != m[2]:
+			light.shadow_caster_mask = m[2]
+		# What the shadow lights (the mix asks for the setting as it is now).
+		if m[2] != 0:
+			PixelView.real_shadow(light, true)
 
 
 ## A copy of each thing under `node` that differs from the ones in `kinds` in what

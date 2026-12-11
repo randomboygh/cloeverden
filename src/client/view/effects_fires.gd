@@ -619,6 +619,12 @@ func pick_shadow_fires(view: Vector2) -> void:
 	fire_shadowing = fire_real
 
 
+## Keeps the real shadows of the lights as they are, not drawn again for the swaying plants (`on`), or draws
+## them again as before (the benchmark's case of their share).
+func hold_shadows(on: bool) -> void:
+	shadow_refresh.held = on
+
+
 ## Moves the shaders' clock (game_time) on by `delta` seconds (ShadowRefresh.tick).
 func tick_clock(delta: float) -> void:
 	shadow_refresh.tick(delta)
