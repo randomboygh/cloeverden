@@ -128,9 +128,12 @@ by day and at night, and a campfire in a field of ears by day (set against the f
 (set against that day). Each other step of «Shadow quality» is timed in the forest by day and at night with the
 torch in hand, by the campfire at night and in the ears at night (group «Shadows», set against the player's own step there);
 by the campfire at night also with the kept real shadows not drawn again (`ShadowRefresh.held`: what redrawing them
-for the swaying plants costs), with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), and with
-the figure's right hand in the bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`;
-on a PC such taps stood 40–55 ms of «engine», 2026-12-11), each set against the night there; «Run the shadows benchmark»
+for the swaying plants costs; at «High», set against «High» there, when the player's own step keeps none: a phone's
+run at «Off» timed nothing kept, 2026-12-12), with a torch put in the left hand and taken out every `SWITCH_MS`
+(500 ms), and with the figure's right hand in the bag's window pressed and let go by the mouse as often
+(`InventoryWindow._tap_person`; on a PC such taps stood 40–55 ms of «engine», 2026-12-11: the game's code run by a
+tap counts as the engine's), each set against the night there and followed by a line of what each switch cost: the
+slowest of the 4 frames from it on, on average, its parts and the game's code in it (`Benchmark._after`); «Run the shadows benchmark»
 (`Benchmark.run(true)`, a couple of minutes) times those alone. One case times no frames: «sound: loads, first
 plays, buzzes» (`BenchSound`) reads every sound again, starts each once unheard and asks for three weak 10 ms buzzes
 (when the vibration is on), the line «Sound and vibration» of the report. The base is timed again before each group and after the forest's cases, and a case is
@@ -142,7 +145,10 @@ they are built on the loading budget as behind the menu but no farther, `ChunkSt
 a new place), with the world then held
 as it is (`ChunkStreamer.hold`: nothing built, made, painted on the map or let go of, a chunk being built past the
 reach let go of, `drop_beyond_reach`, so every case draws the same chunks; the first case, «chunks being built», times the building round the player on arriving in the forest, as in
-play, unless fewer than 4 chunks are left, and is not set against the base, which draws more) and the picture settled,
+play, unless fewer than 4 chunks are left, and is not set against the base, which draws more), the shaders its settings
+need built a kind a frame (`Benchmark._warm`, `ShaderWarmup.rush`, at most 120 s; the report says how long in all:
+left to the game, a kind every 400 ms, a phone's first case with the sun's shadow on came out at 500 ms a frame and
+the cases after a setting tried had stops «after warm-up», 2026-12-12) and the picture settled,
 for 3 s: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part) and the
 renderer's draw calls, objects and primitives. A frame over 50 ms, or over twice the case's usual (median) frame
 where that is longer (a phone whose every frame took over 50 ms had every frame set apart and its cases at 0 fps,

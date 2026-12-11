@@ -62,6 +62,7 @@ func run() -> void:
 	_test_bench_work_change()
 	_test_bench_torch()
 	_test_bench_fire()
+	_test_bench_switches()
 	_test_bench_freezes()
 
 
@@ -168,11 +169,49 @@ func _test_bench_fire() -> void:
 	bench.stay = true
 	_check(not names.call(bench._plan()).any(func(n: String) -> bool: return n.contains("night:")),
 		"but not where the player stands")
+	# At a step that keeps no real shadow (a phone's «выкл», 2026-12-12) the kept shadows are timed at «высокое»,
+	# set against that step's case there.
+	var off: Dictionary = Benchmark._fire_cases("fire", 0)[0]
+	_check(off.name == "fire, night: shadows high, kept ones not redrawn" and off.values.shadow_quality == Benchmark.KEPT_AT
+		and off.ref_name == "fire, night: shadows high" and off.still
+		and not Benchmark._fire_cases("fire", Benchmark.KEPT_FROM)[0].has("values"),
+		"below «среднее» the kept shadows are timed at «высокое», against it: %s" % [off])
+	var high := {"name": "fire, night: shadows high", "ms": 80.0}
+	var night := {"name": "fire, night", "ms": 60.0}
+	bench._results = [high, {"name": "fire, night: shadows very high", "ms": 90.0}]
+	_check(bench._named(off.ref_name, night) == high and bench._named("fire, day", night) == night,
+		"and found by its name among the cases timed")
 	g.effects.hold_shadows(true)
 	g.hud.open = true
 	bench._undo({"still": true, "tap": true})
 	_check(not g.effects.held and not g.hud.open, "the shadows are drawn again and the bag shut after")
 	bench.free()
+
+
+## What each switch of a case cost (Benchmark._after): the slowest of the frames from it on, their parts and the game's
+## code, against the usual frame.
+func _test_bench_switches() -> void:
+	var row := func(ms: float, player := 0.0) -> Array:
+		return [ms, PackedFloat32Array([2.0 + player, ms - 4.0 - player, 2.0, 0.0, 0.0, 0.0]), {"player": player * 1000.0},
+			100.0, 400.0, 2000.0, "", []]
+	var rows := []
+	for i in 20:
+		rows.append(row.call(20.0))
+	# Switches at frames 2 and 10: the first costs 50 ms two frames on, the second 30 ms at once; past the last
+	# frames of a switch, a slow frame is not its.
+	rows[4] = row.call(50.0, 6.0)
+	rows[10] = row.call(30.0, 2.0)
+	rows[16] = row.call(90.0)
+	var a: Dictionary = Benchmark._after(rows, [2, 10])
+	_check(a.count == 2 and is_equal_approx(a.ms, 40.0) and is_equal_approx(a.worst, 50.0) and is_equal_approx(a.usual, 20.0)
+		and is_equal_approx(a.parts[0], 6.0) and is_equal_approx(a.work.player, 4.0),
+		"each switch costs the slowest of its frames, with its parts and code: %s" % [a])
+	a.what = "switches"
+	var line := Benchmark._switch_line({"switches": a})
+	_check(line.begins_with("After each of its 2 switches, the slowest of the next 4 frames: 40.0 ms on average")
+		and line.contains("the usual frame 20.0") and line.ends_with("the game's code in it: player 4.0"),
+		"and the report says so in a line: %s" % line)
+	_check(Benchmark._after(rows, []).is_empty(), "no switch, no line")
 
 
 ## The saved-worlds list says when a world was played in words.

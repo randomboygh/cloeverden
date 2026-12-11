@@ -20,7 +20,8 @@ extends RefCounted
 ## few shaders more, not as many again as the day's: until then they were left to the
 ## game (dozens of stops of 150-1150 ms on a phone at dusk, or when a torch lit a cave).
 ## Later, in the game (update): a mix the settings asked for that was not built yet (the
-## sun's shadow or the fires' switched), a kind at a time so each stop is short.
+## sun's shadow or the fires' switched), a kind at a time so each stop is short; one the settings
+## no longer ask for is left (a setting tried and put back).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
@@ -114,6 +115,9 @@ var stubs := PackedFloat64Array([0.0, 0.0])
 var one_by_one := false
 var ahead_kind := 0
 ## Later: the mix being built a kind at a time, the next kind, when the last was drawn.
+## `rush`: a kind every frame, as with update's `hurry` (the benchmark, before it times a case: left at a kind
+## every PACE ms, the kinds a setting tried needed stood in the case's frames, a phone's at 500 ms each, 2026-12-12).
+var rush := false
 var mix_later: Array = []
 var next_kind := 0
 var drawn_at := 0
@@ -535,6 +539,12 @@ func step() -> bool:
 ## open, where a stop is not in the way): turning the sun's shadows off in the settings left
 ## some 20 stops of 100-450 ms to the game in a phone's browser (2026-12-05).
 func update(hurry := false) -> void:
+	if not mix_later.is_empty() and not wanted().has(mix_later):
+		# The settings asked for it and went back since (a setting tried and put back, the benchmark's
+		# cases): it is not built on for nothing, a kind every PACE ms.
+		if next_kind > 0 and next_kind <= copies.size():
+			copies[next_kind - 1].visible = false
+		mix_later = []
 	if mix_later.is_empty():
 		for m: Array in wanted():
 			if not done.has(m):
@@ -545,7 +555,7 @@ func update(hurry := false) -> void:
 			_free()
 			return
 	var now := Time.get_ticks_msec()
-	if not hurry and now - drawn_at < PACE:
+	if not (hurry or rush) and now - drawn_at < PACE:
 		return
 	drawn_at = now
 	if viewport == null:
@@ -564,6 +574,14 @@ func update(hurry := false) -> void:
 	next_kind += 1
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	game.perf.mark("warm-up")
+
+
+## Whether a mix the settings need now is not built yet (update builds it).
+func pending() -> bool:
+	for m: Array in wanted():
+		if not done.has(m):
+			return true
+	return false
 
 
 ## Prints the mix about to be drawn ahead: a phone app that crashes while the shaders are
