@@ -15,7 +15,7 @@ const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const FishingLine := preload("res://src/client/view/fishing_line.gd")
 ## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
-## plants' but with «realistic» shadows: PixelView.plant_casters, Sky._update_torch).
+## grass's but on «очень высокое»: PixelView.plant_casters, Sky._update_torch).
 const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
 const Boats := preload("res://src/client/view/boats.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")

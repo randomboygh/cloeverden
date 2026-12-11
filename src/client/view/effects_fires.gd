@@ -637,7 +637,7 @@ func refresh_shadows(delta: float) -> void:
 	shadow_refresh.step(delta, lights)
 
 
-## Gives `light` a real shadow or takes it away, falling from `casters` and the plants with «высокое»
+## Gives `light` a real shadow or takes it away, falling from `casters` and the grass on «очень высокое»
 ## (PixelView.plant_casters; see pick_shadow_fires); `player` (the lights after the nearest on «высокое»): from the
 ## player alone (PLAYER_CASTERS).
 func _set_real(light: OmniLight3D, on: bool, casters: int, player: bool) -> void:

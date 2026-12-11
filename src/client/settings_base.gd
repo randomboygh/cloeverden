@@ -90,9 +90,10 @@ const DEFAULTS := {
 	# the ground (FireShadows); SHADOWS_MEDIUM the nearest light's real one too (Effects.SHADOW_FIRE_REACH), the
 	# slowest thing to draw at night, falling on the things set down and the animals too (PixelView.shadow_on_things,
 	# the row «Тень на вещах» before); SHADOWS_HIGH «realistic»: the bushes and the crowns cast their own from the
-	# sun, the tall grass and the ears from the lights with a real shadow (ChunkStreamer.shadows_all), every other
-	# light near the player's real shadow (Effects.real_all); SHADOWS_VERY_HIGH every light near casts a real shadow
-	# of everything (Effects.all_real), the torch beside a fire too, the sun's map at least VERY_HIGH_MAP. High by
+	# sun (ChunkStreamer.shadows_all), every other light near the player's real shadow (Effects.real_all);
+	# SHADOWS_VERY_HIGH every light near casts a real shadow of everything (Effects.all_real), the torch beside a fire
+	# too, the tall grass and the ears cast theirs from the lights with a real shadow (ChunkStreamer.grass_shadows,
+	# user 2026-12-11: on high only), the sun's map at least VERY_HIGH_MAP. High by
 	# default (user 2026-12-10); a phone's auto quality steps down to low first (AutoQuality.STEPS).
 	"shadow_quality": 3,
 	# The weather's particles, the fires' sparks and smoke, the fireflies and the pollen.
