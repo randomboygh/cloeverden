@@ -812,7 +812,7 @@ func _other_rows() -> Array:
 	] + _own_mods_rows()
 
 
-## The `interface` tab: the sizes, the minimap, full screen and which buttons show.
+## The `interface` tab: the sizes, the minimap and which buttons show.
 func _interface_rows() -> Array:
 	var s = game.settings
 	var rows := [
@@ -830,10 +830,6 @@ func _interface_rows() -> Array:
 			func() -> int: return s.values.minimap_size,
 			func(i: int) -> void: s.set_value("minimap_size", i)],
 	])
-	if s.can_fullscreen():
-		rows.append(["[full_screen]", ["[off]", "[on]"],
-			func() -> int: return int(s.fullscreen()),
-			func(i: int) -> void: s.set_fullscreen(i == 1)])
 	rows.append_array([
 		_section("menu", "[buttons_n2]"),
 		["[level_and_cut]", ["[off]", "[on]"],
@@ -884,13 +880,25 @@ func _sound_rows() -> Array:
 ## The `graphics` tab: the quality preset, the screen, light and shadows, the effects, fog.
 func _graphics_rows() -> Array:
 	var s = game.settings
-	return [
+	var rows := [
 		# «Авто» first, then the presets from the best (Settings.QUALITIES goes the other
 		# way, «авто» past them); «своё» when the settings are a mix of the player's own.
 		["[quality]", ["[auto_quality]", "[high]", "[medium_quality]", "[low]"],
 			func() -> int: return -1 if s.quality() < 0 else Settings.QUALITIES.size() - s.quality(),
 			func(i: int) -> void: s.set_quality(Settings.QUALITIES.size() - i), "[custom_quality]"],
 		_section("cells", "[screen_n2]"),
+	]
+	# A computer's window: with its frame, without one over the whole screen, or full
+	# screen (Settings `window_mode`); a browser has full screen on or off.
+	if s.can_window_mode():
+		rows.append(["[screen_mode]", ["[windowed]", "[borderless_window]", "[full_screen]"],
+			func() -> int: return s.values.window_mode,
+			func(i: int) -> void: s.set_value("window_mode", i)])
+	elif s.can_fullscreen():
+		rows.append(["[full_screen]", ["[off]", "[on]"],
+			func() -> int: return int(s.fullscreen()),
+			func(i: int) -> void: s.set_fullscreen(i == 1)])
+	rows.append_array([
 		["[scale]", SIZES,
 			func() -> int: return s.values.pixel_scale,
 			func(i: int) -> void: s.set_value("pixel_scale", i)],
@@ -948,7 +956,8 @@ func _graphics_rows() -> Array:
 		["[retro_pixel]", ["1×", "2×", "4×"],
 			func() -> int: return s.values.retro_pixel,
 			func(i: int) -> void: s.set_value("retro_pixel", i)],
-	]
+	])
+	return rows
 
 
 ## Whether the game is of this device (not on a server): on a server its clock and

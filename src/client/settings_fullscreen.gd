@@ -96,3 +96,35 @@ func _check_fullscreen() -> void:
 	var state = JavaScriptBridge.eval("window.svFullscreen ? window.svFullscreen.state : ''", true)
 	if state in ["none", "refused"]:
 		game.hud.toast("[the_browser_didnt_give_the]")
+
+
+## Whether the computer's window can be a window, a frameless window or full screen (a
+## browser and a phone have the on/off full screen instead).
+func can_window_mode() -> bool:
+	return not OS.has_feature("web") and not OS.has_feature("mobile") and DisplayServer.get_name() != "headless"
+
+
+## The computer's window as the `window_mode` setting says: 0 with its frame, 1 without
+## a frame over the whole screen of the window, 2 full screen. Touches nothing when the
+## window is as asked, so `apply` may call it often.
+func set_window_mode(mode: int) -> void:
+	if not can_window_mode():
+		return
+	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,
+		DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	var bare := DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_BORDERLESS)
+	if mode == 2:
+		if not full:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
+	if full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	if mode == 1:
+		if bare and not full:
+			return
+		var screen := DisplayServer.window_get_current_screen()
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_position(DisplayServer.screen_get_position(screen))
+		DisplayServer.window_set_size(DisplayServer.screen_get_size(screen))
+	elif bare:
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
