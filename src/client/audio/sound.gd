@@ -71,12 +71,18 @@ var unlocked := not OS.has_feature("web")
 ## No sound can be heard (headless tests and tools): everything runs but nothing is
 ## started, so no playback is left in the AudioServer when they quit at once.
 var mute := AudioServer.get_driver_name() == "Dummy"
+## A sound loaded when first asked for (not by the loads in turn, see _process) this long (ms)
+## or longer is told in the journal: that stops the frame where it is played.
+const SLOW_MS := 20
 ## The sound records by id (Content `sounds`), the id of each bare name (see resolve), and
 ## the streams of those loaded.
 var records := {}
 var _by_name := {}
 var _streams := {}
 var _to_load: Array = []
+## The loads in turn (_process) so far: how many, µs in all, the slowest µs and its id.
+var _loads := [0, 0, 0, ""]
+var _loading := false
 var _voices: Array[AudioStreamPlayer3D] = []
 var _ui_voices: Array[AudioStreamPlayer] = []
 var _listener: AudioListener3D
@@ -242,6 +248,14 @@ func build(world_root: Node3D) -> void:
 		w.visibility_changed.connect(_on_window.bind(w))
 
 
+## A voice of the world of its own (in the 3D scene by the ear), null before the world is
+## built; the caller frees it (the benchmark's first plays, BenchSound).
+func new_voice() -> AudioStreamPlayer3D:
+	if _listener == null or _listener.get_parent() == null:
+		return null
+	return _player_3d(_listener.get_parent())
+
+
 func _player_3d(parent: Node) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
 	p.bus = "Sounds"
@@ -283,6 +297,8 @@ func streams(id: String) -> Array:
 	var out := []
 	if game != null and game.hud != null:
 		game.perf.mark("sound")
+	var t := Time.get_ticks_usec()
+	var by_turn := _loading
 	for path in Content.sound_files(rec):
 		var s: AudioStream = Content.sound(path)
 		if s == null:
@@ -293,7 +309,24 @@ func streams(id: String) -> Array:
 			s.loop_end = int(s.get_length() * s.mix_rate)
 		out.append(s)
 	_streams[id] = out
+	var ms := (Time.get_ticks_usec() - t) / 1000
+	if ms >= SLOW_MS and not by_turn:
+		Journal.info("perf", "sound %s loaded when first played: %d ms" % [id, ms])
 	return out
+
+
+## Adds a load in turn (_process) of sound `id`, `us` long, to what is told once all are loaded:
+## how many, in how long, the slowest.
+func _note_load(id: String, us: int) -> void:
+	_loads[0] += 1
+	_loads[1] += us
+	if us > _loads[2]:
+		_loads[2] = us
+		_loads[3] = id
+	if _to_load.is_empty():
+		Journal.info("perf", "sounds loaded: %d in %d ms, the slowest %s %d ms" % [_loads[0], _loads[1] / 1000,
+			_loads[3], _loads[2] / 1000])
+		_loads = [0, 0, 0, ""]
 
 
 ## Whether the ear can hear world point `pos` at all.
@@ -496,7 +529,13 @@ func _process(delta: float) -> void:
 	_time += delta
 	if unlocked and not _to_load.is_empty():
 		for i in mini(LOADS_PER_FRAME, _to_load.size()):
-			streams(_to_load.pop_back())
+			var id: String = _to_load.pop_back()
+			var at := Time.get_ticks_usec()
+			_loading = true
+			streams(id)
+			_loading = false
+			_note_load(id, Time.get_ticks_usec() - at)
+		t = _part("sound loads", t)
 	if _listener != null and game.player != null:
 		# The ear stands at the player and turns with the camera, so a sound on the
 		# right of the screen comes from the right.
@@ -504,13 +543,18 @@ func _process(delta: float) -> void:
 	if unlocked and game.player != null and game.world != null:
 		music.update(delta)
 		_duck_nature(delta)
+		t = _part("music", t)
 		if game.ready_to_play:
 			steps.update(delta)
+			t = _part("steps", t)
 			voices.update(delta)
+			t = _part("animal voices", t)
 		_tick += delta
 		if _tick >= TICK:
 			nature.update(_tick)
+			t = _part("nature sounds", t)
 			music.think(_tick)
+			t = _part("music", t)
 			_tick = 0.0
 	var i := 0
 	while i < _later.size():
@@ -528,8 +572,17 @@ func _process(delta: float) -> void:
 	for list: Dictionary in [_loops, _spots]:
 		for id in list:
 			_fade(list[id], k)
+	_part("sound", t)
+
+
+## Counts the time since `since` (Time usec) to part `what` of the game's code (PerfPanel:
+## a freeze names its biggest parts, the benchmark the code by part; the Huawei's «sound 205
+## ms» on arriving at a new place, 2026-12-11, was all of the sound in one); the time now.
+func _part(what: String, since: int) -> int:
+	var now := Time.get_ticks_usec()
 	if game.hud != null and game.hud.perf != null:
-		game.perf.note("sound", t)
+		game.perf.note(what, since)
+	return now
 
 
 ## Takes loop `l` (see _loops) a step `k` of the way to its level.

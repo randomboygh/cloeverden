@@ -15,7 +15,8 @@ extends Node
 ## by the campfire at night also with the kept real shadows not drawn again (their share, ShadowRefresh) and
 ## with the thing in hand switched every SWITCH_MS (a torch and an empty hand: the stops a switch makes,
 ## «engine» on a PC, 2026-12-11); «Бенчмарк теней» (run(true), the user's ask 2026-12-11) times those alone, in a couple of
-## minutes.
+## minutes. One case times no frames: what the sound and the vibration ask of the device once (a sound's load,
+## its first play, a buzz; BenchSound), the line «Sound and vibration» of the report.
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
 ## BenchLand, content/core/bench_world.yaml, with its places (`places`: the forest, the
@@ -59,12 +60,15 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const BenchSound := preload("res://src/client/ui/bench_sound.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
 const SETTLE_MS := 1500
 const HOUR_SETTLE_MS := 3000
 const MEASURE_MS := 3000
+## The case of what the sound and the vibration ask once (BenchSound).
+const SOUND_CASE := "loads, first plays, buzzes"
 ## The longest wait for the chunks within reach to be built: at a new place, before any
 ## other case (a smaller pixel reaches farther), and for the trip there.
 const PLACE_BUILT_MOST_MS := 60000
@@ -167,6 +171,8 @@ var _stop := false
 var _plan_list: Array = []
 var _results: Array = []
 var _notes: Array = []
+## The line of the sound's case (BenchSound), "" when it was not run.
+var _sound_line := ""
 var _started := 0
 var _started_at := ""
 ## What the run changes, as it was (see _remember, _restore).
@@ -263,6 +269,7 @@ func start() -> void:
 	_stop = false
 	_results = []
 	_notes = []
+	_sound_line = ""
 	_first = {}
 	_anchor = {}
 	_started = Time.get_ticks_msec()
@@ -354,6 +361,8 @@ func _plan() -> Array:
 		{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
 	# The far ring built again (its meshes), at the budget this device's frame allows and at
 	# the phones' (ChunkStreamer.slack, the user's PC report 2026-12-11).
+	# What the sound and the vibration ask of the device once (BenchSound): no frames timed.
+	out.append({"group": "sound", "name": SOUND_CASE, "place": here, "sound": true})
 	out.append({"group": "world", "name": "far chunks built again", "place": here, "rebuild": true})
 	out.append({"group": "world", "name": "far chunks built again at the phones' budget", "place": here,
 		"rebuild": true, "phone": true})
@@ -507,6 +516,9 @@ func _run() -> void:
 		if c.place != _place:
 			if not await _go(c.place):
 				continue
+		if c.get("sound", false):
+			_sound_line = await BenchSound.line(game)
+			continue
 		var hour_changed := await _apply(c)
 		var held: String = c.get("hold", c.get("switch", ""))
 		if held != "" and not held in game.character.lights_held():
@@ -940,7 +952,8 @@ func _make_report() -> void:
 	lines = []
 	var s = game.settings
 	var secs := (Time.get_ticks_msec() - _started) / 1000
-	_add("Run %s, %d min %d s, %d of %d cases timed." % [_started_at, secs / 60, secs % 60, _results.size(), steps])
+	_add("Run %s, %d min %d s, %d of %d cases timed." % [_started_at, secs / 60, secs % 60,
+		_results.size() + (1 if _sound_line != "" else 0), steps])
 	var screen: Vector2i = get_viewport().get_visible_rect().size
 	var shadows: int = _saved_values.shadow_quality
 	_add("Screen %d×%d, image %d×%d, pixel ×%s, quality %s, shadows %s, shadow map %d; the frame limit lifted for the run." % [
@@ -1007,6 +1020,9 @@ func _make_report() -> void:
 		_add("Nothing faster than its base.", "muted")
 	for r: Dictionary in gains.slice(0, TOP):
 		_add("%s · %s" % [r.group, _delta(r, r.ref)])
+	if _sound_line != "":
+		_add("Sound and vibration", "strip")
+		_add(_sound_line)
 	for g: Array in GROUPS:
 		var rows := _results.filter(func(r: Dictionary) -> bool: return r.group == g[0] or g[0] == "base" and _is_base(r))
 		if rows.is_empty() or (g[0] == "base" and rows.size() < 2):
