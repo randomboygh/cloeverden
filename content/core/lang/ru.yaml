@@ -2288,6 +2288,13 @@
 "[carries_more_kg]": "\nПереносит +%.1f кг"
 "[in_hand]": "\nВ руке: «%s»"
 
+# src/client/ui/saves_file.gd
+"[export_saves]": "Выгрузить в файл"
+"[import_saves]": "Загрузить из файла"
+"[no_saves_here]": "Пока нечего выгружать"
+"[the_file_could_not_be_written]": "Не удалось записать файл"
+"[not_a_file_of_saves]": "Это не файл сохранений"
+
 # src/client/ui/scroll_column.gd
 "[higher]": "Выше"
 "[lower]": "Ниже"
@@ -2569,6 +2576,16 @@
 "[go]": "Перейти"
 "[teleport_to_coordinates]": "Телепорт по введённым координатам"
 "[enter_the_coordinates]": "Введи X и Y, два числа"
+"[saves]": "Сохранения"
+"[worlds_saved_here_d]": "Миров на этом устройстве: %d"
+"[saves_file_about]": "В файле миры, настройки и свои моды. Загрузка заменит настройки, из двух копий одного мира оставит более позднюю и перезапустит игру."
+"[packing_saves_d]": "Упаковка… %d%%"
+"[taking_saves_d]": "Загрузка… %d%%"
+"[saves_exported_d_s]": "Выгружено: миров %d, %s МБ"
+"[saves_imported_d]": "Загружено миров: %d"
+"[saves_imported_d_kept_d]": "Загружено миров: %d (%d здесь новее)"
+"[the_worlds_here_are_newer]": "Миры здесь новее, чем в файле"
+"[no_saves_in_the_file]": "В файле нет сохранений"
 
 # src/client/ui/sign_window.gd
 "[line_n3]": "Строка %d"

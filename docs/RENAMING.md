@@ -31,7 +31,7 @@ Copies the code cannot read: the tags `og:site_name`, `og:title` in `html/head_i
 - **Survivium** until 2026-12-11, then **Cloeverden** (written CLOEVERDEN on the menu, the splash and in the
   presentation). With that rename everything else took the new name too: the saves folder (the saves moved,
   see below), the repository and the web address `randomboygh.github.io/cloeverden`, the Android package id
-  `io.github.randomboygh.cloeverden` (a new app: the old one's saves stay in it), the JavaScript names the page
+  `io.github.randomboygh.cloeverden` (a new app: the old one's saves come over through a file, see below), the JavaScript names the page
   and the game share (`window.cloeverden_*`), the CI artifacts (`cloeverden-web` …), the library's
   `cloeverden-builds/`. Only the alias of the Android signing key, `survivium`, is kept: it is written inside
   the keystore of the secrets ([systems/android.md](systems/android.md)). The dated history (`docs/audit/`,
@@ -71,10 +71,13 @@ does not touch it.
   website field (About) is changed by hand.
 - **The release files** are named by `config/name` (`<name>-android.apk` …): a build made before a rename asks
   for its update by its own name (`Updates.update`), so its «Update» button finds nothing; the new build is
-  installed by hand once.
+  installed by hand once. The one exception is the former Android app's `survivium-android.apk` (below).
 - **Internal names** `window.<name>_*` (the page and the game, `text_field.gd`, `sign_window.gd`,
   `gl_watch.gd`, `save_game.gd`, `clipboard.gd`, `tools/web_patch.py`, `tests/browser_smoke.mjs`), the
   `localStorage` key of `LoadTrace`, the names of CI artifacts (`<name>-web` …): the player does not see them.
 - **The Android package id** (`package/unique_name` of the preset `Android`,
   [systems/android.md](systems/android.md)): another id is another app, with no update over the old one and
-  none of its saves, so it changes only while the game is not in a store.
+  none of its saves, so it changes only while the game is not in a store. The saves of the app of the former id
+  come over through a file: CI builds the game once more under that id (`survivium-android.apk`, installed over
+  the former app), whose «Settings» → «Other» → «Saves» → «Export to a file» writes them into a zip that «Import
+  from a file» of the new app takes in (`SavesFile`, [systems/saving.md](systems/saving.md)).
