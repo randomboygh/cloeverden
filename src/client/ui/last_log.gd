@@ -7,6 +7,8 @@ extends RefCounted
 
 const DIR := "user://logs"
 const LINES := 30
+## How the minute's line of frame statistics starts (MainFrame._report_fps).
+const FPS_LINE := "fps "
 ## Errors logged before the last LINES lines that are shown too (errors).
 const ERRORS := 12
 ## Kept while the game runs in front: found at the next start, the last run ended in a
@@ -53,12 +55,26 @@ static func tail() -> String:
 	if newest == "":
 		return ""
 	var text := FileAccess.get_file_as_string(DIR.path_join(newest)).strip_edges()
-	var lines := text.split("\n")
+	var lines := _without_repeats(text.split("\n"))
 	var start := maxi(0, lines.size() - LINES)
 	var earlier := errors(lines.slice(0, start))
 	if earlier.is_empty():
 		return "%s:\n%s" % [newest, "\n".join(lines.slice(start))]
 	return "%s:\n%s\n...\n%s" % [newest, "\n".join(earlier), "\n".join(lines.slice(start))]
+
+
+## Log lines `lines` without the minute's fps lines (MainFrame._report_fps) but the last:
+## 22 of them stood in a row in a copied report (2026-12-11).
+static func _without_repeats(lines: PackedStringArray) -> PackedStringArray:
+	var last := -1
+	for i in lines.size():
+		if lines[i].begins_with(FPS_LINE):
+			last = i
+	var out := PackedStringArray()
+	for i in lines.size():
+		if i == last or not lines[i].begins_with(FPS_LINE):
+			out.append(lines[i])
+	return out
 
 
 ## The errors among log lines `lines`, each once with the line under it where the engine

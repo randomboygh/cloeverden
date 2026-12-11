@@ -50,8 +50,10 @@ was under the finger, `PerfPanel.tap_text`: the tip of an icon button or a butto
 given in the code, «world» off the interface; in the browser a tap's own work, a window opening, can come inside
 the page's touch callback and show as browser time with `touchend@touch_cb`),
 auto quality, saves, mods, joining and leaving servers, the server's terminal lines, every request to the rules
-with its answer and time (`Connection.request`, `act`, detail; the chat's and signs' texts are not kept), the
-messages shown to the player (`HudMessages.toast`, detail), consent changes, «Report a problem» marks.
+with its answer and time (`Connection.request`, `act`, detail; the chat's and signs' texts are not kept; the same
+request within 5 s only counted, `again ×N`; the pickup's, asked every half second and always true, never:
+`Connection.UNTOLD`), the messages shown to the player (`HudMessages`, detail: one line a frame, the first 3 and
+`and N more`), consent changes, «Report a problem» marks.
 
 ## Consent
 
@@ -79,18 +81,18 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 
 | Window | Tab | What |
 |---|---|---|
-| Analytics | System | the build, the device (model, screen, window, GPU, driver), the language and graphics settings, the usual frame and its parts, draw calls, objects, memory, chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count |
-| | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first |
+| Analytics | System | the build, the device (model, screen, window, GPU, driver), the processor (name, threads) and the device's memory (all, free), the language and graphics settings, draw calls, objects, video memory (static memory only when the engine counts it: a debug build), chunks, the browser and how it draws, the start (`StartTimes`) and the starts before, the link without its address, the shader probe's results, the run's error count |
+| | Freezes | `FreezeLog`: the usual frame, then each band (from 200 ms, 100–200, 50–100) under a strip, the worst first; in the copy a run of 3 or more small freezes alike (the same biggest part, at most 60 s apart) is one line, the first of them with `(×N to m:ss, a–b ms)` (`DiagReport._grouped`) |
 | | Errors | this run's anonymous errors and warnings, the newest first, a repeated one once with `×N` |
-| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail), the last steps of a load of a world that never ended (`LoadTrace`), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out) |
+| | Last run | the journal's file of the run before: its header, how it ended, its errors and warnings, its last 40 lines (all without detail; the minute's fps line only the last time), the last steps of a load of a world that never ended (`LoadTrace`), then the end of the engine's log of it (`LastLog`, PC and Android, the user's folders cut out; its fps lines only the last, the lines the journal's last lines hold left out, `DiagReport._not_in`) |
 | | Benchmark | only after a run (`DiagReport.BENCH_TAB`): the last report, a short line a case on the tab, the whole copied |
-| Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address |
+| Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address over the net («System» tells a game's own loop) |
 | | Mods | the mods on, their versions and bundles, the files' hash |
-| | Settings | every setting a line, the test settings changed |
-| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied) |
+| | Settings | the settings changed from their defaults (`Settings.DEFAULTS`), a line each, the test settings changed |
+| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the warm-up's summary («System») |
 | | Marks | «Report a problem»: a field for a few words and the button; the mark is an `info` entry of `report` with the words, the cell and the usual frame (`DiagReport.mark`) |
 
-Under the tabs: «Copy tab» (the tab), «Copy all» (`DiagReport.page_text`: a header `# Survivium <version> ·
+Under the tabs: «Copy tab» (the tab under the header and its heading, `DiagReport.tab_text`), «Copy all» (`DiagReport.page_text`: a header `# Survivium <version> ·
 <commit> · <date>: analytics|full report, <now> (started …)`, then each tab under `## <Heading>`; «Detailed data»
 copies the analytics' tabs too, so one paste tells everything), «Share» (the browser's `navigator.share`). The
 copied text is in English (internal text) and reads whole in a chat with Claude or an issue; only the journal's

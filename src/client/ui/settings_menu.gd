@@ -1389,7 +1389,7 @@ func _add_diag(which: String, key: String) -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if not words.is_empty() else HORIZONTAL_ALIGNMENT_CENTER
 		TabRow.light(b, sec[0] == key)
 		TabRow.dark_icon(b, sec[0] == key)
-	_tab_text = _diag.text(key)
+	_tab_text = _diag.tab_text(key, which)
 	_shown_text = _diag.page_text(which)
 	if key == "reports":
 		_add_mark_field()
