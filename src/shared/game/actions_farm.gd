@@ -127,6 +127,11 @@ func front_farm(who) -> Variant:
 	var till := Tools.can_till(t)
 	var waters := Tools.can_water(t)
 	var feet: Vector3i = who.feet()
+	if not till and not waters and not _fields_round(feet):
+		# Only a crop on a bed or a wild one is reaped: with no field in the chunks round
+		# the body there is nothing to look over (the action button's label asks this four
+		# times a second, ~0.15 ms on a PC for the 72 cells).
+		return null
 	for o in Tools.sector(who.facing_step()):
 		for dy in [-1, 0, -2]:
 			var c: Vector3i = feet + Vector3i(o.x, dy, o.y)
@@ -141,6 +146,20 @@ func front_farm(who) -> Variant:
 			elif can_reap(c, t):
 				return ["reap", c]
 	return null
+
+
+## Whether any chunk that Tools.sector round `feet` reaches into has a field (a bed or a
+## wild crop, WorldCells.fields).
+func _fields_round(feet: Vector3i) -> bool:
+	if world.fields.is_empty():
+		return false
+	var r := Tools.RINGS
+	var shift: int = WorldData.SHIFT
+	for kz in range((feet.z - r) >> shift, ((feet.z + r) >> shift) + 1):
+		for kx in range((feet.x - r) >> shift, ((feet.x + r) >> shift) + 1):
+			if world.fields.has(Vector2i(kx, kz)):
+				return true
+	return false
 
 
 ## The cells round `cell` (it first, then the ones beside it on its level, Tools.area_cells)

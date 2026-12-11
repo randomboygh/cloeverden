@@ -465,6 +465,9 @@ func _test_shapes() -> void:
 			fills += int(c.shapes[i] >= 16 and not Mat.is_solid(c.cells[i]))
 	_check(slopes > 0 and cuts > 0 and fills > 0, "generated ground has slopes and cut and filled corners")
 	_check(_ground_matches(g, from, to), "the ground a walker stands on is the one found level by level from the sky")
+	var tops := _tops(g, from, to)
+	for top: Vector3i in tops:
+		g.surface_patch(top.x, top.y, top.z)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for i in 300:
@@ -474,6 +477,42 @@ func _test_shapes() -> void:
 		g.set_cell(x, y, z, [Mat.AIR, Mat.DIRT, Mat.STONE][i % 3])
 	_check(_shapes_match(g, from, to), "shapes follow the rules after digging and building")
 	_check(_ground_matches(g, from, to), "and so does the ground a walker stands on")
+	_check(_patches_kept_right(g, tops + _tops(g, from, to)),
+		"the slope surfaces kept from before the digging (dropped only round each change) are those worked out anew")
+	var far := Vector3i(from.x + 1, 0, from.y + 1)
+	far.y = g.surface_y(far.x, far.z) - 1
+	g.surface_patch(far.x, far.y, far.z)
+	var kept: int = g._patch_count
+	g.set_cell(to.x - 2, g.surface_y(to.x - 2, to.y - 2), to.y - 2, Mat.DIRT)
+	g.refresh_shapes()
+	_check(g._patches.has(Vector2i(far.x >> WorldData.SHIFT, far.z >> WorldData.SHIFT)) and g._patch_count > 0 and g._patch_count <= kept,
+		"a change keeps the slope surfaces of the chunks away from it (they went whole at every change before)")
+
+
+## The top ground cell of every column from..to.
+func _tops(g: WorldData, from: Vector2i, to: Vector2i) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	for z in range(from.y, to.y):
+		for x in range(from.x, to.x):
+			var y := g.surface_y(x, z) - 1
+			if y >= 0:
+				out.append(Vector3i(x, y, z))
+	return out
+
+
+## True when the slope surfaces kept for `tops` (WorldData._patches) are those worked out
+## anew with nothing kept.
+func _patches_kept_right(g: WorldData, tops: Array[Vector3i]) -> bool:
+	var kept := []
+	for top in tops:
+		kept.append(g.surface_patch(top.x, top.y, top.z))
+	g._patches.clear()
+	g._patch_count = 0
+	for i in tops.size():
+		var top := tops[i]
+		if g.surface_patch(top.x, top.y, top.z) != kept[i]:
+			return false
+	return true
 
 
 ## True when WorldData.ground_height, which starts below the highest cells around,
