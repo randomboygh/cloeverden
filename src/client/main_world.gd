@@ -82,6 +82,9 @@ func start_world() -> void:
 	elif world_seed == WorldStore.BENCH_SEED:
 		maker = load(BENCH_LAND)
 	if maker == WorldGen:
+		# The local goes before the awaits below: a coroutine's locals live as long as it
+		# does, and a script held there was left over at exit.
+		maker = null
 		# The spawn is looked for a little a frame (up to 3 s in one frame at 0 % on a phone,
 		# 2026-12-10), at once when the map of «New world» found it; a save that keeps the
 		# player's place needs none.
@@ -94,6 +97,7 @@ func start_world() -> void:
 				return
 	else:
 		gen = maker.new(world_seed, 48, world_options)
+		maker = null
 	gen.saved = save.store
 	# The save numbered its materials, trees, bushes and biomes in the orders of its
 	# mods then: its chunks are translated as they are read (Numbering).
