@@ -30,11 +30,12 @@ Copies the code cannot read: the tags `og:site_name`, `og:title` in `html/head_i
 
 - **Survivium** until 2026-12-11, then **Cloeverden** (written CLOEVERDEN on the menu, the splash and in the
   presentation). With that rename everything else took the new name too: the saves folder (the saves moved,
-  see below), the repository and the web address `randomboygh.github.io/cloeverden`, the Android package id
-  `io.github.randomboygh.cloeverden` (a new app: the old one's saves stay in it), the JavaScript names the page
-  and the game share (`window.cloeverden_*`), the CI artifacts (`cloeverden-web` …), the library's
-  `cloeverden-builds/`. Only the alias of the Android signing key, `survivium`, is kept: it is written inside
-  the keystore of the secrets ([systems/android.md](systems/android.md)). The dated history (`docs/audit/`,
+  see below), the repository and the web address `randomboygh.github.io/cloeverden`, the JavaScript names the
+  page and the game share (`window.cloeverden_*`), the CI artifacts (`cloeverden-web` …), the library's
+  `cloeverden-builds/`. Two names stay as they were, so that nothing a player has is lost: the Android package id
+  `io.github.randomboygh.survivium` (the APK installs over the app of the former name and keeps its saves; for a
+  day, v0.5.1257, it was `io.github.randomboygh.cloeverden`, a separate app) and the alias of the Android signing
+  key, `survivium`, written inside the keystore of the secrets ([systems/android.md](systems/android.md)). The dated history (`docs/audit/`,
   `docs/planning/`, `docs/reports/`) keeps the name and the links of its day.
 
 ## How to rename
@@ -76,5 +77,6 @@ does not touch it.
   `gl_watch.gd`, `save_game.gd`, `clipboard.gd`, `tools/web_patch.py`, `tests/browser_smoke.mjs`), the
   `localStorage` key of `LoadTrace`, the names of CI artifacts (`<name>-web` …): the player does not see them.
 - **The Android package id** (`package/unique_name` of the preset `Android`,
-  [systems/android.md](systems/android.md)): another id is another app, with no update over the old one and
-  none of its saves, so it changes only while the game is not in a store.
+  [systems/android.md](systems/android.md)) does not change with the name: another id is another app, with no
+  update over the old one and none of its saves (Android lets no app read another's folder). The player sees
+  the app's name, which is `config/name`, not its id.

@@ -42,10 +42,11 @@ are read from the copy built in (`ContentFields.find_root`), the screen turns (`
 screen setting is hidden (`Settings.can_fullscreen`), sounds play from the start, the «Quit» button closes the
 app. `user://` is the app's private folder.
 
-**The package id** (`io.github.randomboygh.cloeverden`) is written only in the preset. Another id is another app,
-with no update over the old one and none of its saves: it changed once, with the game's name (2026-12-11, from
-`io.github.randomboygh.survivium`, [../RENAMING.md](../RENAMING.md)), before the game was in a store, and
-`tools/rename.py` leaves it.
+**The package id** (`io.github.randomboygh.survivium`) is written only in the preset and does not change with the
+game's name ([../RENAMING.md](../RENAMING.md)): another id is another app, with no update over the old one and
+none of its saves, as Android lets no app read another's folder. The phone shows the app's name, `config/name`
+(Cloeverden). For a day (v0.5.1257) the id was `io.github.randomboygh.cloeverden`, a separate app: the next
+build installs over the Survivium app again, and the Cloeverden one is removed by hand.
 
 **Local export.** Needs the Android SDK (`platform-tools`, `build-tools` with `apksigner`) and a JDK 17+, their
 paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`), and a key in
