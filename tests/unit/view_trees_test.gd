@@ -81,6 +81,8 @@ func _test_tree_volumes() -> void:
 	else:
 		_check(false, "the maple and the spruce are drawn in 3D")
 	_check(not TreeVolumeShader.code.contains("uniform sampler2D frames"), "the 3D trees' shader takes no pictures' atlas")
+	_check(codes != null and codes.get_width() <= TreeVolumes.ATLAS_W and codes.get_height() <= TreeVolumes.ATLAS_W,
+		"the 3D trees' atlas fits ATLAS_W both ways (a phone's GPU takes it)")
 	# A look's crown (cards, core) and wood (tubes) apart, as the file has them: the wood is drawn by its own
 	# material, its outline round all of it.
 	var apart := true

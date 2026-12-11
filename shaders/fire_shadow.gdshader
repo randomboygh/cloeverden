@@ -16,6 +16,7 @@ render_mode world_vertex_coords, unshaded, blend_mul, depth_draw_never, cull_dis
 stencil_mode read, compare_not_equal, 2;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamp_shadows.gdshaderinc"
 
 // The light of the night as a share of a fire's brightest ring: what is left in a shadow
 // of the light that was there (set by FireShadows from the moon).

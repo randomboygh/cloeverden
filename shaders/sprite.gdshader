@@ -9,6 +9,7 @@ render_mode world_vertex_coords, cull_disabled;
 stencil_mode write, compare_always, 1;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamp_shadows.gdshaderinc"
 #include "res://shaders/looks.gdshaderinc"
 
 uniform sampler2D sprite_texture : filter_nearest SRGB_HINT;

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Which cells round the player are solid, for the view in layers: the shaders fill
-## the rock it leaves out with the rock's section (layer_fills in common.gdshaderinc),
+## the rock it leaves out with the rock's section (layer_fills in layers.gdshaderinc),
 ## where the line of sight goes on through rock to a cell the layers keep.
 ## One texel per column of a SIZE square: 32 bits, eight in each of r, g, b, a, for the
 ## levels from the base up; the shader global solid_origin = (x, base, z) of its corner.

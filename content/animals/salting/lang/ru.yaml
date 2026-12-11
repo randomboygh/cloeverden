@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/salting/bundle.yaml
+"[animals.salting.bundle]": "Засолка"
+
+# content/animals/salting/data/items.yaml
+"[animals.items.salted_meat]": "Солонина"
+"[animals.items.salted_meat.about]": "Сырое мясо, натёртое солью. Хранится два месяца вместо двух дней: запас на зиму и в дальнюю дорогу."
+"[animals.items.salted_fish]": "Солёная рыба"
+"[animals.items.salted_fish.about]": "Рыба, натёртая солью. Хранится сорок дней вместо полутора дней."
+
+# content/animals/salting/data/recipes.yaml
+"[animals.recipes.salted_meat]": "Солонина"
+"[animals.recipes.salted_fish_from_roach]": "Солёная рыба"
+"[animals.recipes.salted_fish_from_pike]": "Солёная рыба"
+"[animals.recipes.salted_fish_from_salmon]": "Солёная рыба"
+"[animals.recipes.salted_fish_from_cod]": "Солёная рыба"
+"[animals.recipes.salted_fish_from_parrotfish]": "Солёная рыба"
+"[animals.recipes.salted_fish_from_catfish]": "Солёная рыба"
+"[animals.recipes.salted_fish_from_perch]": "Солёная рыба"

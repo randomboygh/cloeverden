@@ -39,7 +39,9 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   hide), `src/client/world/solid_map.gd` — the map of solid cells around the player for the slice of rock
   with which the layers fill what is removed; `plan_view.gd` — the blueprint's ghost
   ([interaction.md](../interaction.md)); `land_view.gd` — the borders of plots ([territory.md](../territory.md)).
-- `shaders/` — `common.gdshaderinc` (the shear, light, the roof, the slice, layers, shared functions),
+- `shaders/` — `common.gdshaderinc` (the shear, light, the roof, the slice, layers, shared functions), with the
+  parts only a few shaders read in includes of their own (`ground.gdshaderinc`: fire warmth, biome tints, prints;
+  `lamp_shadows.gdshaderinc`: what keeps a lamp's light off; `layers.gdshaderinc`: the layers' rock section),
   `world`, `water`, `grass` (from «high» of «Shadow quality», Settings `shadow_quality`, the default since 2026-12-10, plants cast their own through a shadows-only twin of their chunk part, `ChunkStreamer._caster_twin`: the grass's only from a fire, the torch or a lamp with a real shadow, never into the sun's and the moon's map (`Sky.SUN_CASTERS`), and only the tall grass and the ears, the rest folded to a point in the shadow pass (user 2026-12-10: a meadow lay in its own shade by day); every other texel in a checker so it is lighter than a tree's; the crowns' and bushes' twins cast from the sun and the moon only), `leaves`, `leaf_shadow` (the discs of crowns' shadow lie flat, a shrub's disc
   stands, turned to the light, like a sprite's shadow, so that its shadow at sunset begins at the shrub; a
   shrub drops its leaves and the shadow whole, by the world's column, and its back tufts are not moved back

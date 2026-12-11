@@ -14,7 +14,7 @@ extends RefCounted
 ## Beside it, the biome map: a texel per column the same way holding its biome (Chunk.biome)
 ## in r and how much of the snow of the heights lies on it (Chunk.frost) in g,
 ## and the factors each biome's tints multiply each material by (biome_tints, a texel
-## for material m and biome b at m, b), for biome_tint in common.gdshaderinc.
+## for material m and biome b at m, b), for biome_tint in ground.gdshaderinc.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
