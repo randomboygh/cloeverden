@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Юшка"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Овочева юшка"
+"[plants.items.vegetable_stew.about]": "Ріпа, морква й горох, зварені в горщику. Ситніша за сирі овочі, а гаряча миска надовго зігріває."
+"[plants.items.mushroom_stew]": "Грибна юшка"
+"[plants.items.mushroom_stew.about]": "Гриби з ріпою, зварені в горщику. Густа й ситна; гаряча миска зігріває."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Овочева юшка"
+"[plants.recipes.mushroom_stew]": "Грибна юшка"

@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "Et yahnisi ve balık çorbası"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "Et yahnisi"
+"[animals.items.meat_stew.about]": "Şalgam ve havuçla pişirilmiş et. Kızarmış etten daha doyurucudur, biraz iyileştirir ve uzun süre ısıtır."
+"[animals.items.fish_soup]": "Balık çorbası"
+"[animals.items.fish_soup.about]": "Havuçla pişirilmiş balık. Kızarmış balıktan daha doyurucudur, sıcak bir kâse bir süre ısıtır."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "Et yahnisi"
+"[animals.recipes.fish_soup_from_roach]": "Balık çorbası"
+"[animals.recipes.fish_soup_from_pike]": "Balık çorbası"
+"[animals.recipes.fish_soup_from_salmon]": "Balık çorbası"
+"[animals.recipes.fish_soup_from_cod]": "Balık çorbası"
+"[animals.recipes.fish_soup_from_parrotfish]": "Balık çorbası"
+"[animals.recipes.fish_soup_from_catfish]": "Balık çorbası"
+"[animals.recipes.fish_soup_from_perch]": "Balık çorbası"

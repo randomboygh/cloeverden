@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Potée"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Potée de légumes"
+"[plants.items.vegetable_stew.about]": "Navet, carotte et pois cuits dans un pot. Plus nourrissant que les légumes crus, et un bol chaud réchauffe un moment."
+"[plants.items.mushroom_stew]": "Potée aux champignons"
+"[plants.items.mushroom_stew.about]": "Champignons et navet cuits dans un pot. Épais et nourrissant ; un bol chaud réchauffe un moment."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Potée de légumes"
+"[plants.recipes.mushroom_stew]": "Potée aux champignons"

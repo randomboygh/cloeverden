@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "Meat stew and fish soup"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "Meat stew"
+"[animals.items.meat_stew.about]": "Meat boiled with a turnip and a carrot. Fills more than roast meat, heals a little and warms you for a long while."
+"[animals.items.fish_soup]": "Fish soup"
+"[animals.items.fish_soup.about]": "Fish boiled with a carrot. Fills more than roast fish, and a hot bowl warms you for a while."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "Meat stew"
+"[animals.recipes.fish_soup_from_roach]": "Fish soup"
+"[animals.recipes.fish_soup_from_pike]": "Fish soup"
+"[animals.recipes.fish_soup_from_salmon]": "Fish soup"
+"[animals.recipes.fish_soup_from_cod]": "Fish soup"
+"[animals.recipes.fish_soup_from_parrotfish]": "Fish soup"
+"[animals.recipes.fish_soup_from_catfish]": "Fish soup"
+"[animals.recipes.fish_soup_from_perch]": "Fish soup"

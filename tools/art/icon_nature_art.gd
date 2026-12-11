@@ -875,6 +875,22 @@ const ART := {
 		"....aaaa....",
 		"............",
 	]],
+	# Stew (plants/stew, animals/stew): a clay bowl of hot broth with pieces in it, steam over
+	# it; the mushroom, meat and fish ones are the same bowl in other colours (VARIANTS).
+	"vegetable_stew": [["clay", "wheat", "orange", "pea", "white"], [
+		"....,.,.,...",
+		"...,s,.,s,..",
+		"....,s,.,s,.",
+		"..cddddddb..",
+		".cgkjhgonfb.",
+		".cfjiffnmeb.",
+		".cgfkjffeeb.",
+		".ccddcccbba.",
+		"..cbbbbbba..",
+		"...abbbaa...",
+		"....aaaa....",
+		"............",
+	]],
 	"live_rabbit": [["fur", "white"], [
 		"............",
 		"......cb....",
@@ -937,6 +953,9 @@ const ART := {
 }
 
 const VARIANTS := {
+	"mushroom_stew": ["vegetable_stew", {"wheat": "bread", "orange": "mushroom", "pea": "bone"}],
+	"meat_stew": ["vegetable_stew", {"wheat": "tea", "orange": "meat", "pea": "orange"}],
+	"fish_soup": ["vegetable_stew", {"orange": "bone", "pea": "orange"}],
 	"thyme_tea": ["primrose_tea", {"tea": "madder", "yellow": "pink"}],
 	"mint_tea": ["primrose_tea", {"tea": "pea", "yellow": "leaf"}],
 	"carrot_seeds": ["seeds", {"wheat": "nut"}],

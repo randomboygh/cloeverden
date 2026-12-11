@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "Gulasz mięsny i zupa rybna"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "Gulasz mięsny"
+"[animals.items.meat_stew.about]": "Mięso ugotowane z rzepą i marchwią. Syci bardziej niż pieczone, trochę leczy i długo grzeje."
+"[animals.items.fish_soup]": "Zupa rybna"
+"[animals.items.fish_soup.about]": "Ryba ugotowana z marchwią. Syci bardziej niż pieczona ryba, a gorąca miska grzeje przez chwilę."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "Gulasz mięsny"
+"[animals.recipes.fish_soup_from_roach]": "Zupa rybna"
+"[animals.recipes.fish_soup_from_pike]": "Zupa rybna"
+"[animals.recipes.fish_soup_from_salmon]": "Zupa rybna"
+"[animals.recipes.fish_soup_from_cod]": "Zupa rybna"
+"[animals.recipes.fish_soup_from_parrotfish]": "Zupa rybna"
+"[animals.recipes.fish_soup_from_catfish]": "Zupa rybna"
+"[animals.recipes.fish_soup_from_perch]": "Zupa rybna"

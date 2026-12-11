@@ -1,0 +1,25 @@
+# Recipes of the "Stew" bundle: vegetables or mushrooms with a turnip are boiled with a full waterskin ("Tools", given
+# back empty) in a clay pot (the potter's wheel; it stays in the bag) on the core's campfire, two bowls at a time.
+# Cooking level 2 opens them, like the teas (decision 202).
+- id: vegetable_stew
+  title: "[plants.recipes.vegetable_stew]"
+  makes: vegetable_stew
+  level: 2
+  count: 2
+  needs: {turnip: 1, carrot: 1, peas: 3, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: mushroom_stew
+  title: "[plants.recipes.mushroom_stew]"
+  makes: mushroom_stew
+  level: 2
+  count: 2
+  needs: {mushroom: 4, turnip: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 5
