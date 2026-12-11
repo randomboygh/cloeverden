@@ -55,7 +55,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `clear_trees` [west, north, east, south] | no trees nor bushes in that box of cells off the player (their trunks and leaves too): a glade to walk along with the trees beyond it in view |
 | `stump` [x, z] | a stump that many cells off the player (with `cabin`) |
 | `no_leaves` | no leaves blowing over the view |
-| `cabin` | a modest log cabin at a forest's edge, a lantern by its door, the player before it, the ground before it level (no lone bumps) |
+| `cabin` | a modest log cabin at a forest's edge, a lantern by its door, the player before it, the ground before it level (no lone bumps) and its grass cut short (no tall grass over the player and the fire) |
 | `edge` | the player at a forest's edge: open ground, the trees behind |
 | `plant` [[species, x, z]] | trees grown that many cells off the player on the ground found (no flattened clearing) |
 | `grove_of` | the densest grove of a plant (cacti) |

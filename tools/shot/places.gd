@@ -832,6 +832,13 @@ func cabin(w, at: Vector3, front := 4) -> Vector3:
 			for y in range(h - 3, h + 16):
 				if w.get_cell(key.x, y, key.y) == Mat.LOG:
 					w.set_cell(key.x, y, key.y, Mat.AIR)
+	# The yard before it and its sides cut short (as a sickle leaves it): tall grass round the
+	# door would stand over the player and the fire, lit gold by them.
+	for z in range(r.position.y - 3, r.end.y + front + 5):
+		for x in range(r.position.x - 3, r.end.x + 3):
+			var top: int = w.surface_y(x, z) - 1
+			if Grass.has_tall(w, Vector3i(x, top, z)):
+				w.set_turf(Vector3i(x, top, z), "")
 	for z in range(r.position.y - 1, r.end.y + 1):
 		for x in range(r.position.x - 1, r.end.x + 1):
 			for y in range(h, h + 9):
