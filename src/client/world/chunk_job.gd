@@ -37,6 +37,9 @@ var plant_parts := {}
 ## plants', each let go of once the columns built are put into it.
 var old_mesh: ChunkMesher.Job
 var old_plants: Foliage.Job
+## Built at the far chunks' budget (ChunkStreamer.stream_budget, which follows the frame):
+## taken anew each frame.
+var far := false
 ## The frame's budget the job had when it was set aside for the edits (ChunkStreamer.stashed).
 var budget := 0
 

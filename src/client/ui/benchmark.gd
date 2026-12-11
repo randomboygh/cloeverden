@@ -34,7 +34,8 @@ extends Node
 ## they are built as fast as behind the menu, Main._build_while_paused) and the world is
 ## held as it is (ChunkStreamer.hold: nothing built, made or painted while timed, so every
 ## case draws the same chunks; the first case, on arriving in the forest, times the building
-## itself, as in play) and the picture settled (SETTLE_MS; a weather is settled at once,
+## itself, as in play, and the two after the base the far chunks let go of and built again at the
+## budget this device's frame allows and at the phones', ChunkStreamer.slack) and the picture settled (SETTLE_MS; a weather is settled at once,
 ## Cheats «weather_now»), for MEASURE_MS of frames timed on the clock (PerfPanel.on_frame:
 ## the frame and its parts, the game's code, the engine, the drawing and the rest) with the
 ## renderer's counts. The frame-rate limit is lifted, «Авто» quality held and the real
@@ -120,7 +121,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again before each
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
 	["hidden", "Hidden parts", "One part of the picture hidden each, {at}, by day."],
 	["camera", "Camera", "Turned from where it was, {at}, by day."],
-	["world", "World building", "The other cases are timed with the world round the player built and held as it is; this one on arriving, while it is built, as in play, {at}, by day."],
+	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average)."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire); by the campfire at night also with the kept shadows not drawn again and with the thing in hand switched every half a second, set against the night there."],
 	["water", "Water effects", "At the lake, by day."]]
 ## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
@@ -198,6 +199,8 @@ var _cheats := false
 ## objects, prims, its biggest part and what came before it (PerfPanel's, for a frame over FREEZE_MS)].
 var _collect := false
 var _rows: Array = []
+## The far chunks' budget over the frames timed: [sum of microseconds, frames].
+var _budgets := [0, 0]
 var _layer: CanvasLayer
 var _label: Label
 ## Half the spread of the bases' ms over the run (see _make_report): a smaller Δ is noise.
@@ -349,6 +352,11 @@ func _plan() -> Array:
 	# The building first, as it goes on arriving; then the base, with the world built.
 	var out := [{"group": "world", "name": "chunks being built", "place": here, "stream": true},
 		{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
+	# The far ring built again (its meshes), at the budget this device's frame allows and at
+	# the phones' (ChunkStreamer.slack, the user's PC report 2026-12-11).
+	out.append({"group": "world", "name": "far chunks built again", "place": here, "rebuild": true})
+	out.append({"group": "world", "name": "far chunks built again at the phones' budget", "place": here,
+		"rebuild": true, "phone": true})
 	if _cheats:
 		for h: Array in DAY_HOURS:
 			if h[1] == BASE_HOUR:
@@ -508,6 +516,7 @@ func _run() -> void:
 			_undo(c)
 			continue
 		var left := 0
+		var rebuild: bool = c.get("rebuild", false)
 		if c.get("stream", false):
 			# The chunks round the player built while timed, as when the game is played.
 			game.chunks.hold = false
@@ -521,8 +530,24 @@ func _run() -> void:
 			await _built(place_built_most_ms if _new_place else built_most_ms)
 			_new_place = false
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if hour_changed else settle_ms)
+		var slack = game.chunks.slack
+		var was_on: bool = slack.on
+		if rebuild:
+			if c.get("phone", false):
+				slack.on = false
+				slack.budget_us = slack.BASE_US
+			game.chunks.hold = false
+			left = game.chunks.unbuild_far()
+		_budgets = [0, 0]
 		var r := await _measure(c.get("switch", ""), c.get("tap", false))
-		r.name = c.name if not c.get("stream", false) else "%s (%d left to build at the start)" % [c.name, left]
+		var budget := " · budget %.1f ms" % (_budgets[0] / 1000.0 / maxi(1, _budgets[1]))
+		r.name = c.name
+		if c.get("stream", false):
+			r.name = "%s (%d left to build at the start%s)" % [c.name, left, budget]
+		elif rebuild:
+			var built: int = left - game.chunks.left_to_build()
+			r.name = "%s (%d of %d, %.1f a second%s)" % [c.name, built, left, built * 1000.0 / measure_ms, budget]
+			slack.on = was_on
 		r.group = c.group
 		r.base = c.get("base", false)
 		# What it is set against: the base timed last before it (the forest's base for the
@@ -899,6 +924,8 @@ static func _summed(rows: Array) -> Dictionary:
 func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 	if not _collect:
 		return
+	_budgets[0] += game.chunks.stream_budget()
+	_budgets[1] += 1
 	# A frame over FREEZE_MS PerfPanel has just kept (add_frame, before on_frame): its biggest part and its marks.
 	var f: Array = game.perf.last_freeze if ms > FREEZE_MS else []
 	_rows.append([ms, parts.duplicate(), work.duplicate(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),

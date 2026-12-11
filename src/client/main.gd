@@ -190,6 +190,7 @@ func _process(delta: float) -> void:
 		# On the menu, before the world is asked for: the safe rect still follows the screen.
 		view.poll_safe_rect(delta)
 		return
+	_note_slack()
 	if host != null:
 		# The server's loop ran before this frame: its steps go to the statistics as parts.
 		var took: Dictionary = host.runner.took_us

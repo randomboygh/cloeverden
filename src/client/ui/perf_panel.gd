@@ -135,6 +135,9 @@ var _long_frames := []
 ## the game's code, the engine's work, the drawing, before the frame, between the
 ## callbacks, after the drawing (see ENGINE).
 var usual := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+## The last frame counted (add_frame), freeze or not, in the same seven, ms; empty after
+## a frame not counted (the app away): what the chunks' stream budget follows (StreamSlack).
+var last := PackedFloat32Array()
 ## How many freezes each mark came before since the reset (NO_MARK: none).
 var freeze_marks := {}
 ## The last freeze and the longest one: [ms, [[part, ms], ...] biggest first], or [].
@@ -381,8 +384,11 @@ func add_frame(delta: float) -> void:
 		_engine_marks(0.0)
 		_work.clear()
 		_marks.clear()
+		last = PackedFloat32Array()
 		return
 	_engine_marks(ms)
+	var p := _parts(ms)
+	last = PackedFloat32Array([ms, p[0], p[1], p[2], p[3], p[4], p[5]])
 	_frames[_next] = ms
 	_next = (_next + 1) % HISTORY
 	_total_time += ms / 1000.0
@@ -391,11 +397,9 @@ func add_frame(delta: float) -> void:
 		_freezes += 1
 		_record_freeze(ms)
 	else:
-		var parts := _parts(ms)
-		var now := PackedFloat32Array([ms, parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]])
 		var first := usual[0] == 0.0
-		for i in now.size():
-			usual[i] = now[i] if first else lerpf(usual[i], now[i], USUAL_PULL)
+		for i in last.size():
+			usual[i] = last[i] if first else lerpf(usual[i], last[i], USUAL_PULL)
 	if on_frame.is_valid():
 		on_frame.call(ms, _parts(ms), _work)
 	_work.clear()
