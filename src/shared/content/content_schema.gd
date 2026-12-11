@@ -44,6 +44,9 @@ const SCHEMAS := {
 		# Texels the material reaches into another on the sides of cells, in lumps and
 		# specks (ore in the rock); 0 keeps its sides' boundaries straight (built blocks).
 		"side_fray": {"type": "int", "min": 0, "max": 7, "default": 0},
+		# Its boundaries with the tops beside wind in waves both ways, like the edge of bare
+		# ground, not along the cells (a trodden path; world.gdshader WAVY).
+		"wavy": {"type": "bool", "default": false},
 		"layers": {"type": "int", "min": 0, "max": 8, "default": 0},
 		"texture": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "dig"},

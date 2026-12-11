@@ -70,7 +70,7 @@
   corners: soft
   slope: true
   priority: 3
-  fray: 2
+  wavy: true
   side_fray: 2
   item: dirt
   dig: shovel

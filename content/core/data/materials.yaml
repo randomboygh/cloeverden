@@ -30,7 +30,8 @@
 # priority — who creeps onto whom with a ragged edge at the seam of two materials (0 — never,
 # larger goes over smaller); ground — which patches are drawn on open ground: soil (damp
 # and dry patches, pebbles), sand (dunes), rock (moss and lichen), none; drains — water
-# drains into the ground, no puddles after rain (sand); fray — by how many texels (0–7) the seam with another material
+# drains into the ground, no puddles after rain (sand); wavy — its boundaries with the ground beside wind in
+# waves both ways, like the edge of bare ground (a path); fray — by how many texels (0–7) the seam with another material
 # tears in both directions in tufts (salt); side_fray — by how many texels (0–7) the material reaches
 # into another on the sides of cells, in lumps and specks (ore in stone; 0 keeps the sides straight, as
 # built blocks do); layers — how many cells of the same

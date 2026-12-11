@@ -746,6 +746,8 @@
 "[field.materials.fray.about]": "Texels its edge with another goes ragged"
 "[field.materials.side_fray]": "Side fray"
 "[field.materials.side_fray.about]": "Texels it reaches into neighbours on the sides, as lumps"
+"[field.materials.wavy]": "Wavy edge"
+"[field.materials.wavy.about]": "Its edge with the ground beside winds in waves both ways, like bare ground (a path)"
 "[field.materials.edge]": "Edges"
 "[field.materials.edge.about]": "How the edges of natural ground are drawn: sharp, round or bevel"
 "[field.materials.edge_size]": "Edge size"
