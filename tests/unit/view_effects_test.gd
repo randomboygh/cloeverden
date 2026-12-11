@@ -291,6 +291,8 @@ func _test_shadow_lights() -> void:
 	e.shadows = true
 	e.dark = true
 	var fire := {"unit": Vector3i(6, 0, 0), "at": Vector3(6.5, 0.0, 0.5), "light": OmniLight3D.new()}
+	# A campfire's reach, as Effects.add_fire anchors it.
+	PixelView.set_light_range(fire.light, PixelView.light_range(8.0))
 	e.fires.append(fire)
 	var lamp: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 0.0), 4.0, {"cell": Vector3i(2, 1, 0), "item": "tools:lantern"})
 	var candle: Dictionary = e.add_lamp(Vector3(0.0, 0.5, 0.0), 4.0)
@@ -326,7 +328,27 @@ func _test_shadow_lights() -> void:
 	e.pick_shadow_fires(far)
 	_check(other.shadow_enabled and other.shadow_caster_mask == Effects.PLAYER_CASTERS and not e.fire_shadowing,
 		"with the player's own torch lit it goes first: another's throws the player's real shadow alone")
+	# The player's torch gives its own to a fire only within SHADOW_FIRE_REACH, as on «среднее»: a campfire 24 units
+	# off took it a step or two on, and the grass round the player lost its shadows (user 2026-12-11). Farther, the
+	# fire throws the player's alone while its light reaches the view, none beyond it; the light set down, out of its
+	# own light's reach, none.
+	var near_fire := Vector2(6.0 + Effects.SHADOW_FIRE_REACH - 1.0, 0.0)
+	e.pick_shadow_fires(near_fire)
+	_check(fire.light.shadow_enabled and fire.light.shadow_caster_mask == Effects.FIRE_CASTERS | PixelView.plant_casters
+		and e.fire_shadowing, "within SHADOW_FIRE_REACH the fire takes the real shadow from the player's torch")
+	var past := Vector2(6.0 + Effects.SHADOW_FIRE_REACH + 1.0, 0.0)
+	e.pick_shadow_fires(past)
+	_check(fire.light.shadow_enabled and fire.light.shadow_caster_mask == Effects.PLAYER_CASTERS
+		and not lamp.light.shadow_enabled and not e.fire_shadowing,
+		"a step farther the torch keeps its own, the fire throws the player's alone, the light set down out of reach none")
+	var beyond := Vector2(6.0 + fire.light.omni_range + 1.0, 0.0)
+	e.pick_shadow_fires(beyond)
+	_check(not fire.light.shadow_enabled and not e.fire_shadowing,
+		"and past the reach of its light the fire none (its pass was drawn for nothing)")
 	e.torch_lit = false
+	e.pick_shadow_fires(past)
+	_check(fire.light.shadow_enabled and fire.light.shadow_caster_mask == Effects.FIRE_CASTERS | PixelView.plant_casters
+		and e.fire_shadowing, "with no torch lit the fire near takes it as before")
 	figure.position = Vector3(2.0, 0.0, 0.0)
 	# «Очень высокое» (user 2026-12-11): every light near throws its own from everything.
 	e.all_real = true

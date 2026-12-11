@@ -37,9 +37,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   «medium» the light nearest the view casts a real shadow of everything too (`Effects.shadows`, `FIRE_CASTERS`;
   the old «real», and the hidden «mixed» of the player and the trees alone is gone); «high» (the default, the old
   «realistic») adds the plants' own shadows (`shadows_all`, below) and every other fire and light set down near
-  the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) casts a real shadow of the player alone
-  (`Effects.real_all`, `PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on a meadow,
-  the player alone about none but its light's pass) and draws the rest of its shadows (`FireShadows._real`);
+  the view (`Effects.REAL_ALL_REACH`, at most `MAX_REAL`) whose light reaches the view casts a real shadow of the
+  player alone (`Effects.real_all`, `PLAYER_CASTERS`; user 2026-12-08: from everything each cost ~+200 draw calls on
+  a meadow, the player alone about none but its light's pass) and draws the rest of its shadows (`FireShadows._real`);
+  the player's own torch gives its real shadow of everything to a fire or a light set down only within
+  `SHADOW_FIRE_REACH`, as on «medium» (a campfire 24 units off, out of the screen, took it a step or two on and the
+  grass round the player lost its shadows);
   «very high» every one of those casts a real shadow of everything (`Effects.all_real`), the torch beside a fire too
   (`Sky._update_torch`), and the sun's map is drawn at 2048 at the least (`Settings.VERY_HIGH_MAP`, `map_side`).
   The lights in the other players' hands (`Effects.other_torches`, from `Others`) draw their shadows as the torch
