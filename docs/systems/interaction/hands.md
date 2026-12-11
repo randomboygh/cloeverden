@@ -79,7 +79,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   rowing, no vessel — into the water), and from frozen water — to the nearest shore within `ASHORE_ROUND`;
   facing the shore (`ashore_spot`) — «ashore», the vessel stays at the shore; a touch of an empty vessel
   within `TAKE_REACH` — back into the bag (`take_vessel`, the request `vessel_take`); death leaves the vessel
-  on the water; the button «Launch» in the bag window (the request `vessel_launch`, `launch_from_bag`) looks
+  on the water; the vessels of the save are told one by one as they are put back (`Vessels.from_list` emits
+  `changed`: in single player the client's link took the whole list before the save was read, and the moored
+  vessels were not drawn after a restart, `save_test`); the button «Launch» in the bag window (the request `vessel_launch`, `launch_from_bag`) looks
   for water facing, then in eight directions (`launch_near`; the client greys the button out by its own copy
   when there is no water, and looks again every `LAUNCH_LOOK_MSEC` while the window is open, so it lights up
   as the player walks up to the water); every change of seat (sat down, got out, moved) at once sends the client
