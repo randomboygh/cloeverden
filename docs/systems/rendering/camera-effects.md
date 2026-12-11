@@ -57,7 +57,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   becomes Auto, a mix of one's own stays): Main calls `update` every frame of the game, it counts the frames on
   the clock in windows of 5 s (not the loading, the shader warm-up, the menu, the death screen, frames over
   250 ms, nor a game the tests and tools run: Main not the current scene) and moves the graphics settings
-  along `STEPS` (high → «Shadow quality» low, without the lights' and the plants' real shadows, with the light trees → sun rays →
+  along `STEPS` (high → «Shadow quality» low, without the lights' and the plants' real shadows → sun rays →
   heat shimmer (= medium) → ground fog → pixel 1.25 → 1.5 → shadows off → effects (= low); never up to
   «very high» shadows): two windows below 28 FPS (80 % of the cap if lower) a step
   down, at once after 2.5 s under 60 % of that (`SEVERE`), a minute at 50 FPS (90 % of the screen rate or the FPS limit if lower) a try up; a slow window in the

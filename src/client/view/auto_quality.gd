@@ -18,13 +18,13 @@ const Settings := preload("res://src/client/settings.gd")
 ## the one before; the first is the «высокое» preset (Settings.QUALITIES[2]) and the
 ## whole list passes through «среднее» (3) and ends at «низкое» (8). First go the things
 ## least missed: the real shadows (the lights' and the plants', «Качество теней» down to
-## «низкое») with the light trees (their wood lighter, no outline: hidden by the crowns), the sun's rays and the figures mirrored in the water, the air trembling
+## «низкое»), the sun's rays and the figures mirrored in the water, the air trembling
 ## over fires, the fog on the ground; then a larger
 ## pixel (a smaller image); the shadows («выкл») and the effects last. The pixel never gets
 ## smaller than the normal one by itself, nor the shadows higher than «высокое».
 const STEPS := [
 	{},
-	{"shadow_quality": Settings.SHADOWS_LOW, "light_trees": true},
+	{"shadow_quality": Settings.SHADOWS_LOW},
 	{"sun_rays": false, "water_fx": 1},
 	{"heat_fx": false},
 	{"fog": false},

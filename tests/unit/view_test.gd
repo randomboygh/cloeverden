@@ -607,6 +607,27 @@ func _test_auto_quality() -> void:
 	s.values.merge(high, true)
 	var auto := AutoQuality.new({"settings": s, "hud": null})
 	_check(auto.step() == 0, "the defaults are the first step")
+	# The light trees on by default and in every preset, «высокое» too (user 2026-12-11); a file saved before that
+	# with them off (v0.5.1241's «высокое») loads them on, else «Авто» found the settings on none of its steps; one
+	# saved after keeps the player's «подробные».
+	_check(SettingsScript.DEFAULTS.light_trees
+		and SettingsScript.QUALITIES.all(func(q: Dictionary) -> bool: return q.light_trees == true),
+		"the light trees are on by default and in every preset")
+	var was_path: String = SettingsScript.path
+	SettingsScript.path = "user://test_light_trees.cfg"
+	var cfg := ConfigFile.new()
+	cfg.set_value("game", "light_trees", false)
+	cfg.save(SettingsScript.path)
+	var before = SettingsScript.new(null)
+	before.load()
+	cfg.set_value("game", "light_trees_default", true)
+	cfg.save(SettingsScript.path)
+	var after = SettingsScript.new(null)
+	after.load()
+	_check(before.values.light_trees and not after.values.light_trees,
+		"the light trees saved off before they were in every preset load on, saved off after stay off")
+	DirAccess.remove_absolute(SettingsScript.path)
+	SettingsScript.path = was_path
 	var slow := auto.down_fps() - 5.0
 	var fast := auto.up_fps() + 1.0
 	auto.window(slow)
