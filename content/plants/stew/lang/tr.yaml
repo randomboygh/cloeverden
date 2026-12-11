@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Çorba"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Sebze çorbası"
+"[plants.items.vegetable_stew.about]": "Şalgam, havuç ve bezelye tencerede pişirilir. Çiğ sebzeden daha doyurucudur, sıcak bir kâse bir süre ısıtır."
+"[plants.items.mushroom_stew]": "Mantar çorbası"
+"[plants.items.mushroom_stew.about]": "Mantar ve şalgam tencerede pişirilir. Koyu ve doyurucu; sıcak bir kâse bir süre ısıtır."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Sebze çorbası"
+"[plants.recipes.mushroom_stew]": "Mantar çorbası"

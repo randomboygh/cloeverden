@@ -1117,6 +1117,15 @@ func _test_herbal_tea() -> void:
 	_check(ch.eat(thyme) and ch.vitals.tea_heat > 0.0 and ch.vitals.tea_heat_time > 0.0, "thyme tea drunk not thirsty, and it warms")
 	_check(ch.eat(mint) and ch.vitals.vigor > 0.0 and is_equal_approx(ch.vitals.stamina, Vitals.MAX),
 		"mint tea drunk hungry fills stamina to the full, not to the hungry most")
+	# A hot stew (plants/stew) is eaten, not drunk: it fills, and it warms like the tea.
+	var stewed := Survivor.new()
+	stewed.clock = Clock.new()
+	stewed.body = Body.new()
+	stewed.vitals.satiety = 10.0
+	stewed.give("plants:vegetable_stew", 1)
+	var bowl := stewed.inventory.slots.find(stewed.inventory.slots.filter(func(s: Variant) -> bool: return s != null and s[0] == "plants:vegetable_stew")[0])
+	_check(stewed.eat(bowl) and stewed.vitals.satiety > 10.0 and stewed.vitals.tea_heat > 0.0 and stewed.vitals.tea_heat_time > 0.0,
+		"a hot stew fills and warms: %s %s" % [stewed.vitals.satiety, stewed.vitals.tea_heat])
 	var copy := Vitals.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(ch.vitals.to_dict())))
 	_check(is_equal_approx(copy.tea_heat_time, ch.vitals.tea_heat_time) and is_equal_approx(copy.vigor, ch.vitals.vigor), "kept in the save")

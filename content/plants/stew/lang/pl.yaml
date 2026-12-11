@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Polewka"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Polewka warzywna"
+"[plants.items.vegetable_stew.about]": "Rzepa, marchew i groch ugotowane w garnku. Syci bardziej niż surowe warzywa, a gorąca miska grzeje przez chwilę."
+"[plants.items.mushroom_stew]": "Polewka grzybowa"
+"[plants.items.mushroom_stew.about]": "Grzyby z rzepą ugotowane w garnku. Gęsta i sycąca; gorąca miska grzeje przez chwilę."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Polewka warzywna"
+"[plants.recipes.mushroom_stew]": "Polewka grzybowa"

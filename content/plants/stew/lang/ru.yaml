@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Похлёбка"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Овощная похлёбка"
+"[plants.items.vegetable_stew.about]": "Репа, морковь и горох, сваренные в горшке. Сытнее сырых овощей, а горячая миска надолго согревает."
+"[plants.items.mushroom_stew]": "Грибная похлёбка"
+"[plants.items.mushroom_stew.about]": "Грибы с репой, сваренные в горшке. Густая и сытная; горячая миска согревает."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Овощная похлёбка"
+"[plants.recipes.mushroom_stew]": "Грибная похлёбка"

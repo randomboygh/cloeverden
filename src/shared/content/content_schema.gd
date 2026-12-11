@@ -93,8 +93,8 @@ const SCHEMAS := {
 		# Vitals.EXTRA_MAX; another one does not add up, it only tops up and lasts longer).
 		"fortify": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		"fortify_time": {"type": "float", "min": 0.0, "max": 1800.0, "default": 0.0},
-		# A tea that warms: the air feels this many degrees warmer (but never warmer than
-		# comfortable) for `warms_time` seconds (Vitals.tea_warm; another one tops it up).
+		# A tea or a hot stew that warms: the air feels this many degrees warmer (but never warmer
+		# than comfortable) for `warms_time` seconds (Vitals.tea_warm; another one tops it up).
 		"warms": {"type": "float", "min": 0.0, "max": 30.0, "default": 0.0},
 		"warms_time": {"type": "float", "min": 0.0, "max": 1800.0, "default": 0.0},
 		# A tea that gives strength: work, swimming and jumps cost this share less stamina,

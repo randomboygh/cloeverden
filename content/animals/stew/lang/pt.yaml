@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "Ensopado de carne e sopa de peixe"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "Ensopado de carne"
+"[animals.items.meat_stew.about]": "Carne cozida com nabo e cenoura. Sacia mais que carne assada, cura um pouco e aquece por muito tempo."
+"[animals.items.fish_soup]": "Sopa de peixe"
+"[animals.items.fish_soup.about]": "Peixe cozido com uma cenoura. Sacia mais que peixe assado, e uma tigela quente aquece por um tempo."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "Ensopado de carne"
+"[animals.recipes.fish_soup_from_roach]": "Sopa de peixe"
+"[animals.recipes.fish_soup_from_pike]": "Sopa de peixe"
+"[animals.recipes.fish_soup_from_salmon]": "Sopa de peixe"
+"[animals.recipes.fish_soup_from_cod]": "Sopa de peixe"
+"[animals.recipes.fish_soup_from_parrotfish]": "Sopa de peixe"
+"[animals.recipes.fish_soup_from_catfish]": "Sopa de peixe"
+"[animals.recipes.fish_soup_from_perch]": "Sopa de peixe"

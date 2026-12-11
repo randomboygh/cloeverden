@@ -319,6 +319,14 @@ static func drop(model: String) -> VoxelModel:
 			return _pot(Color(0.7, 0.4, 0.24))
 		"roasted_acorns":
 			return _roasted_acorns()
+		"vegetable_stew":
+			return _stew(Color(0.8, 0.62, 0.26), Color(0.9, 0.5, 0.2), Color(0.42, 0.66, 0.24))
+		"mushroom_stew":
+			return _stew(Color(0.6, 0.4, 0.22), Color(0.62, 0.38, 0.2), Color(0.86, 0.8, 0.66))
+		"meat_stew":
+			return _stew(Color(0.66, 0.4, 0.2), Color(0.44, 0.24, 0.14), Color(0.9, 0.5, 0.2))
+		"fish_soup":
+			return _stew(Color(0.86, 0.72, 0.36), Color(0.9, 0.86, 0.74), Color(0.9, 0.5, 0.2))
 		"lantern":
 			return _lantern()
 		"lantern_empty":
@@ -2265,6 +2273,28 @@ static func _pot(c: Color) -> VoxelModel:
 				if y == 4 and d < 1.0:
 					continue
 				m.set_voxel(Vector3i(x, y, z), c * (0.85 if x == -3 or z == 2 else 1.0))
+	return m
+
+
+## A bowl of stew: a low clay bowl (narrow foot, wide rim) full of `broth` with pieces of
+## `a` and `b` showing on top.
+static func _stew(broth: Color, a: Color, b: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	var clay := Color(0.62, 0.34, 0.2)
+	for y in range(0, 3):
+		var r := 1.6 if y == 0 else 2.6
+		for z in range(-3, 3):
+			for x in range(-3, 3):
+				var d := Vector2(x + 0.5, z + 0.5).length()
+				if d > r:
+					continue
+				var inside := y == 2 and d < 1.9
+				var c := broth if inside else clay * (0.85 if x == -3 or z == 2 else 1.0)
+				m.set_voxel(Vector3i(x, y, z), c)
+	for p in [Vector3i(-1, 2, -1), Vector3i(1, 2, 0)]:
+		m.set_voxel(p, a)
+	for p in [Vector3i(0, 2, 1), Vector3i(-2, 2, 0)]:
+		m.set_voxel(p, b)
 	return m
 
 

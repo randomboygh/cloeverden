@@ -335,27 +335,31 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 
 | Food | Satiety | Heals | Quenches | Weight | Spoils, days | A day | Satiety a kg |
 |---|---|---|---|---|---|---|---|
+| Meat stew | 42 | 6 | 10 | 0.50 | 2.0 | 1.4 | 84 |
 | Roast meat | 30 | 5 | 5 | 0.25 | 4.0 | 2.0 | 120 |
 | Flatbread | 25 | 3 | 2 | 0.20 | never | 2.4 | 125 |
+| Fish soup | 24 | 3 | 10 | 0.40 | 2.0 | 2.5 | 60 |
 | Puffball | 22 | 0 | 0 | 0.40 | 2.0 | 2.7 | 55 |
 | Salted meat | 20 | 3 | 0 | 0.30 | 60.0 | 3.0 | 67 |
 | Roast fish | 18 | 4 | 5 | 0.30 | 3.0 | 3.3 | 60 |
-| Roast mushrooms | 18 | 3 | 4 | 0.15 | 3.0 | 3.3 | 120 |
 | Jerky | 18 | 3 | 0 | 0.12 | never | 3.3 | 150 |
+| Roast mushrooms | 18 | 3 | 4 | 0.15 | 3.0 | 3.3 | 120 |
+| Mushroom stew | 18 | 2 | 8 | 0.40 | 2.0 | 3.3 | 45 |
+| Vegetable stew | 16 | 2 | 8 | 0.40 | 2.0 | 3.8 | 40 |
 | Roasted acorns | 15 | 2 | 2 | 0.10 | never | 4.0 | 150 |
 | Salted fish | 12 | 2 | 0 | 0.30 | 40.0 | 5.0 | 40 |
 | Turnip | 10 | 0 | 0 | 0.20 | 24.0 | 6.0 | 50 |
 | Catfish | 8 | 0 | 0 | 1.60 | 1.5 | 7.5 | 5 |
 | Dried seaweed | 7 | 0 | 0 | 0.05 | never | 8.6 | 140 |
 | Salmon | 7 | 0 | 0 | 1.00 | 1.5 | 8.6 | 7 |
-| Carrot | 6 | 0 | 1 | 0.10 | 16.0 | 10.0 | 60 |
 | Raw meat | 6 | 0 | 0 | 0.30 | 2.0 | 10.0 | 20 |
 | Coconut | 6 | 0 | 0 | 0.60 | never | 10.0 | 10 |
-| Pike | 6 | 0 | 0 | 1.20 | 1.5 | 10.0 | 5 |
-| Cod | 6 | 0 | 0 | 0.90 | 1.5 | 10.0 | 7 |
 | Apple | 6 | 0 | 0 | 0.15 | 8.0 | 10.0 | 40 |
-| Banana | 5 | 0 | 0 | 0.15 | 4.0 | 12.0 | 33 |
+| Carrot | 6 | 0 | 1 | 0.10 | 16.0 | 10.0 | 60 |
+| Cod | 6 | 0 | 0 | 0.90 | 1.5 | 10.0 | 7 |
+| Pike | 6 | 0 | 0 | 1.20 | 1.5 | 10.0 | 5 |
 | Parrotfish | 5 | 0 | 0 | 0.70 | 1.5 | 12.0 | 7 |
+| Banana | 5 | 0 | 0 | 0.15 | 4.0 | 12.0 | 33 |
 | Mushroom | 5 | 0 | 0 | 0.05 | 2.0 | 12.0 | 100 |
 | Perch | 4 | 0 | 0 | 0.50 | 1.5 | 15.0 | 8 |
 | Raspberry | 4 | 0 | 0 | 0.10 | 2.0 | 15.0 | 40 |
@@ -363,9 +367,9 @@ water by 70, healing 50 a day with satiety above 50. A day: how many to eat in a
 | Roach | 3 | 0 | 0 | 0.30 | 1.5 | 20.0 | 10 |
 | Seaweed | 3 | 0 | 0 | 0.15 | 2.0 | 20.0 | 20 |
 | Prickly pear fruit | 3 | 0 | 0 | 0.10 | 6.0 | 20.0 | 30 |
+| Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
 | Cherries | 2 | 0 | 0 | 0.10 | 4.0 | 30.0 | 20 |
 | Rose hip | 2 | 0 | 0 | 0.05 | 5.0 | 30.0 | 40 |
-| Rowan | 2 | 0 | 0 | 0.05 | 4.0 | 30.0 | 40 |
 | Peas | 2 | 0 | 0 | 0.02 | never | 30.0 | 100 |
 | Glowing mushroom | 2 | 0 | 0 | 0.05 | 2.0 | 30.0 | 40 |
 | Currant | 2 | 0 | 0 | 0.10 | 5.0 | 30.0 | 20 |

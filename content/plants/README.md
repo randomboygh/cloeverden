@@ -86,6 +86,9 @@ content/plants/
                         campfire: thyme tea warms (`warms`), mint tea gives strength (`vigor`); a book article opens with the
                         first cold (`guide.yaml`); needs "Tools", so it
                         never joins an old world; drawn by tools/art/plants/herbal_tea.py
+  stew/                 "Stew": vegetable stew (turnip, carrot, peas) and mushroom stew (mushrooms, a turnip), boiled
+                        with a full waterskin in a pot of "Tools" on the campfire (cooking level 2); a bowl fills more than
+                        what went in and warms like a tea (`warms`); meat stew and fish soup are in "Animals" (`stew/`)
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
   dyes/                 "Dyes": black (charcoal), yellow (evening primrose), pink (cranberry, raspberry), violet

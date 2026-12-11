@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Stew"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Vegetable stew"
+"[plants.items.vegetable_stew.about]": "Turnip, carrot and peas boiled in a pot. Fills more than the vegetables eaten raw, and a hot bowl warms you for a while."
+"[plants.items.mushroom_stew]": "Mushroom stew"
+"[plants.items.mushroom_stew.about]": "Mushrooms and a turnip boiled in a pot. Thick and filling; a hot bowl warms you for a while."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Vegetable stew"
+"[plants.recipes.mushroom_stew]": "Mushroom stew"

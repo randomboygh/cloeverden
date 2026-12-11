@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "М'ясна юшка та юшка з риби"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "М'ясна юшка"
+"[animals.items.meat_stew.about]": "М'ясо, зварене з ріпою й морквою. Ситніша за смажене, трохи лікує й надовго зігріває."
+"[animals.items.fish_soup]": "Юшка з риби"
+"[animals.items.fish_soup.about]": "Риба, зварена з морквою. Ситніша за смажену рибу, а гаряча миска зігріває."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "М'ясна юшка"
+"[animals.recipes.fish_soup_from_roach]": "Юшка з риби"
+"[animals.recipes.fish_soup_from_pike]": "Юшка з риби"
+"[animals.recipes.fish_soup_from_salmon]": "Юшка з риби"
+"[animals.recipes.fish_soup_from_cod]": "Юшка з риби"
+"[animals.recipes.fish_soup_from_parrotfish]": "Юшка з риби"
+"[animals.recipes.fish_soup_from_catfish]": "Юшка з риби"
+"[animals.recipes.fish_soup_from_perch]": "Юшка з риби"

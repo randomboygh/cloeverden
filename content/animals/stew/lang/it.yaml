@@ -1,0 +1,21 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/stew/bundle.yaml
+"[animals.stew.bundle]": "Stufato di carne e zuppa di pesce"
+
+# content/animals/stew/data/items.yaml
+"[animals.items.meat_stew]": "Stufato di carne"
+"[animals.items.meat_stew.about]": "Carne bollita con rapa e carota. Sazia più della carne arrosto, cura un po' e scalda a lungo."
+"[animals.items.fish_soup]": "Zuppa di pesce"
+"[animals.items.fish_soup.about]": "Pesce bollito con una carota. Sazia più del pesce arrosto, e una scodella calda scalda per un po'."
+
+# content/animals/stew/data/recipes.yaml
+"[animals.recipes.meat_stew]": "Stufato di carne"
+"[animals.recipes.fish_soup_from_roach]": "Zuppa di pesce"
+"[animals.recipes.fish_soup_from_pike]": "Zuppa di pesce"
+"[animals.recipes.fish_soup_from_salmon]": "Zuppa di pesce"
+"[animals.recipes.fish_soup_from_cod]": "Zuppa di pesce"
+"[animals.recipes.fish_soup_from_parrotfish]": "Zuppa di pesce"
+"[animals.recipes.fish_soup_from_catfish]": "Zuppa di pesce"
+"[animals.recipes.fish_soup_from_perch]": "Zuppa di pesce"

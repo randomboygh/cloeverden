@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/stew/bundle.yaml
+"[plants.stew.bundle]": "Sopa"
+
+# content/plants/stew/data/items.yaml
+"[plants.items.vegetable_stew]": "Sopa de legumes"
+"[plants.items.vegetable_stew.about]": "Nabo, cenoura e ervilhas cozidos numa panela. Sacia mais que os legumes crus, e uma tigela quente aquece por um tempo."
+"[plants.items.mushroom_stew]": "Sopa de cogumelos"
+"[plants.items.mushroom_stew.about]": "Cogumelos com um nabo cozidos numa panela. Grossa e nutritiva; uma tigela quente aquece por um tempo."
+
+# content/plants/stew/data/recipes.yaml
+"[plants.recipes.vegetable_stew]": "Sopa de legumes"
+"[plants.recipes.mushroom_stew]": "Sopa de cogumelos"
