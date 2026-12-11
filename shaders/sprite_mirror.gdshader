@@ -12,6 +12,7 @@ render_mode world_vertex_coords, unshaded, blend_mix, depth_draw_never, depth_te
 stencil_mode read, compare_greater, 2;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/ground.gdshaderinc"
 #include "res://shaders/looks.gdshaderinc"
 
 uniform sampler2D sprite_texture : filter_nearest SRGB_HINT;

@@ -56,7 +56,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | `src/shared/game/session.gd` | the world session: the rules over the world, players, the tick (what the server runs) |
 | `src/shared/net/protocol.gd` | the protocol: kinds of the client's requests to the rules and messages to bytes |
 | `src/client/save_game.gd` | when and what is saved (conversions of old saves — `world_store.gd`) |
-| `shaders/common.gdshaderinc` | shared shader code: the 3/4 shear, light, the roof |
+| `shaders/common.gdshaderinc` | shared shader code: the 3/4 shear, light, the roof; `ground`, `lamp_shadows`, `layers.gdshaderinc` hold the parts only a few shaders read |
 | `tests/run_all.sh`, `.github/workflows/build.yml` | all the checks locally and in CI |
 
 ## Where to put new things

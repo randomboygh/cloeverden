@@ -445,7 +445,7 @@ func remove_campfire(rec: Dictionary) -> void:
 		rec.model.queue_free()
 
 
-## Warmth around the fires for the shaders (heat_map, see common.gdshaderinc): one
+## Warmth around the fires for the shaders (heat_map, see ground.gdshaderinc): one
 ## texel per world unit, r = heat falling off over HEAT_RADIUS units, g = the height of
 ## the fire's unit. Snow melts and rain dries there. Like the roof map it repeats every
 ## `size` units (see RoofMap.WRAP). The same texture each time, drawn anew.
@@ -530,7 +530,7 @@ func torch_off(p: Vector3) -> float:
 
 
 ## True when a solid cell stands on the way from world point `p` to a flame at `flame`, as
-## the shaders find a light kept out (light_blocked in common.gdshaderinc), the last half
+## the shaders find a light kept out (light_blocked in lamp_shadows.gdshaderinc), the last half
 ## cell before the flame left out.
 func walled(p: Vector3, flame: Vector3) -> bool:
 	if world == null:

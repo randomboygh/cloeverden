@@ -19,6 +19,8 @@ render_mode world_vertex_coords, cull_disabled;
 stencil_mode write, compare_always, 2;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamp_shadows.gdshaderinc"
+#include "res://shaders/ground.gdshaderinc"
 
 global uniform sampler2D terrain_atlas : filter_nearest SRGB_HINT;
 uniform sampler2D plant_texture : filter_nearest;
@@ -71,21 +73,28 @@ const float SPORE_TIME = 9.0;
 const float SPORE_RISE = 1.1;
 
 varying vec3 root;
+// Phone GPUs have few varyings (MAX_VARYINGS in tools/lint.py), each a slot however small,
+// so the plant's small ones share vec4s, named by the defines below (REND-106).
 // Where the fog over the plant is taken from: its root, or FOG_AHEAD in front of the tree
 // for a plant round a tree's foot (on the trunk's column the trunk's top is taken for
-// ground and the plant stood clear of the fog).
-varying vec3 fog_root;
+// ground and the plant stood clear of the fog); and how hard the gust under the plant
+// blows, 0..1, for the light on its tips (gust).
+varying vec4 fog_gust;
+#define fog_root fog_gust.xyz
+#define gust fog_gust.w
 varying flat vec3 custom;
-varying flat float snow_here;
-varying flat float sky;
+// The snow on it, the open sky over it, how far a spore is through its rise, 0..1
+// (life), and the plant's column in the texture: its own, or its other look's
+// (looks_texel; plant_column).
+varying flat vec4 plant_here;
+#define snow_here plant_here.x
+#define sky plant_here.y
+#define life plant_here.z
+#define plant_column plant_here.w
 varying flat int kind;
 varying float clouds;
 // How much brighter a torch or a fire lights this than sea_bright left its colour (sea_undo).
 varying vec3 lamp_gain;
-// How far a spore is through its rise, 0..1.
-varying flat float life;
-// The plant's column in the texture: its own, or its other look's (looks_texel).
-varying flat float plant_column;
 // Someone this close (world units) folds a shy plant (Plants `looks`).
 const float SHY_REACH = 0.9;
 
@@ -99,8 +108,7 @@ const float GUST_BEND = 2.0;
 const float GUST_WIND = 1.1;
 const float GUST_MAX = 3.0;
 const float GUST_LIGHT = 0.3;
-// How hard the gust under the plant blows, 0..1, for the light on its tips.
-varying float gust;
+// (How hard the gust under the plant blows: `gust`, in fog_gust above.)
 
 // The gusts' wave at world point `p` running along the way at angle `a`: a crest bent and
 // drifting sideways, stronger in some stretches than others, so the waves read as gusts

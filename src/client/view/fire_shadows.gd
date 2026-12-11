@@ -9,7 +9,7 @@ extends MultiMeshInstance3D
 ## - the shadows of the blocks and of the things placed (chests, stations): each light
 ##   keeps a map of the cells around it (see _maps), and the shaders of the world, the
 ##   plants and the figures look along the way from each point they draw to the light for
-##   a block in it (light_hidden in common.gdshaderinc): no light gets there. The maps are
+##   a block in it (light_hidden in lamp_shadows.gdshaderinc): no light gets there. The maps are
 ##   made whatever the step of «Качество теней», «выкл» too, so no fire, lamp or torch
 ##   ever shines through a wall.
 ## The animals and the player standing in them are drawn darker too (`shade` in
@@ -92,7 +92,7 @@ const MAP_ROWS := 8
 const LEVELS := 16
 const BELOW := 6
 ## Rows of a light's map in the atlas: two of the solid cells (a bit a level), then
-## one a level of the cells' shapes (see light_blocks in common.gdshaderinc).
+## one a level of the cells' shapes (see light_blocks in lamp_shadows.gdshaderinc).
 const MAP_ROWS_TALL := MAP * (2 + LEVELS)
 
 var game
@@ -119,7 +119,7 @@ var _wedges := []
 var _trunk_wedges := []
 ## What stands around each light, by the light's id (see _lights): a map of MAP by
 ## MAP columns from `origin` (the north-west column) over LEVELS levels from BELOW
-## under the light's ground `level`, laid out as light_blocks in common.gdshaderinc
+## under the light's ground `level`, laid out as light_blocks in lamp_shadows.gdshaderinc
 ## (MAP wide, MAP_ROWS_TALL tall): {"origin": Vector2i, "level": int, "data":
 ## PackedByteArray, "chunks": the chunks kept around it when it was made} once made;
 ## "next" is the same, with "row", for one being made a few rows a frame.
@@ -238,7 +238,7 @@ func _process(_delta: float) -> void:
 	var shades := {}
 	var shadows: bool = enabled and game.ready_to_play and game.effects.dark
 	# The lights and their maps are wanted whatever the shadows setting, by day too: the walls
-	# keep every light in or out (light_hidden in common.gdshaderinc), also where no shadow
+	# keep every light in or out (light_hidden in lamp_shadows.gdshaderinc), also where no shadow
 	# is drawn, and the fog glows round them (fog_glow).
 	var lights := []
 	if game.ready_to_play:
@@ -832,7 +832,7 @@ func _cast_campfires(l: Dictionary, n: int) -> int:
 
 
 ## True when a block stands in the way from `p` (a body's middle over it) to light
-## `l`, as the shaders see it (light_blocked in common.gdshaderinc), looked at every
+## `l`, as the shaders see it (light_blocked in lamp_shadows.gdshaderinc), looked at every
 ## quarter of a cell; a sloping top counts up to half its cell.
 func _blocked(l: Dictionary, p: Vector3) -> bool:
 	var m: Dictionary = _maps.get(l.id, {})
