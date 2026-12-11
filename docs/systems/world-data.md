@@ -31,7 +31,10 @@ shapes of natural ground (curved slopes, corners cut along a curve) and to answe
   (`_update_deep`, `_deep_corner`, kept in that cell's shape bits 0..3; without it a ramp's foot against a cliff shows a step; the cell going down may be any wild ground, so scree over stone goes down round like sand, not cut sharp, `_deepable`), cut and filled corners take a triangle half a cell along each side and a cell may have several
   (`update_corners`, `in_corner`, `touches_corner`, `corner_at`; never over an open cell, a cave under a thin roof, where the cut would open a hole, unless the three columns beside are open from the level under it up to the sky: an overhang's roof is cut like its top, the inside of a cave is not; an open cell is filled at a corner only where its other two sides and the diagonal away from that corner are open on its level and, as far as the cell is open, on the two above, so a body nearly a cell wide steps aside of the fill with room to jump: in a passage or shaft one cell wide the fills closed the cell to it, 2026-12-05); `ground_height` and `body.gd` `_cell_top` follow the patch. `ground_height` is
   asked at every step of a beast and a body: it reads the cells and shapes of the column straight from the
-  chunk and looks at the neighbouring columns only when the point is in a corner's triangle. The client draws
+  chunk and looks at the neighbouring columns only when the point is in a corner's triangle. A slope's patch is
+  kept once worked out (`_patches`, by chunk; ~50 µs a patch on a PC); a change of shapes drops only the chunks
+  within `PATCH_REACH` columns of it (`_drop_patches`, also when a chunk is made, read or forgotten): emptied whole
+  at every change, it lost them to each chunk made while walking. The client draws
   slopes with `src/client/world/slope_mesher.gd` (the ground under a cut corner of a slope that goes down
   into the cell below follows the slope down, `cut_floor`; a slope's side towards a tree's trunk is drawn, the
   trunk being thinner than its cell: `ChunkMesher._trunk_sides`), `MeshFaces` (curved cut pieces `OLD_CUT`,

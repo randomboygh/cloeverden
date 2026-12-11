@@ -8,9 +8,16 @@ extends "res://src/shared/world/world_cells.gd"
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 
 
-## Surfaces of sloping tops looked at lately (see surface_patch), by cell; emptied
-## whenever shapes change.
+## Surfaces of sloping tops looked at lately (see surface_patch), by chunk key, then by
+## cell: {Vector2i: {Vector3i: PackedFloat32Array}}. A change of shapes drops only the
+## chunks round it (_drop_patches): emptied whole at every change, the patches went with
+## each chunk made while walking (some 0.7 a frame), and an animal or body on a slope
+## worked theirs out again, ~0.1 ms a time on a PC (2.5 ms on a phone; the phone lag
+## queue, 2026-12-11).
 var _patches := {}
+## How many patches _patches holds (emptied whole past PATCHES_MOST).
+var _patch_count := 0
+const PATCHES_MOST := 4096
 ## Corner bits of a slope mask: which corners of the cell's top are at full height.
 ## North is -z. FULL is a whole cube.
 const NW := 1
@@ -85,7 +92,7 @@ func _masks(x0: int, z0: int, x1: int, z1: int) -> Dictionary:
 ## their slopes; update_corners then adds the corners, which look at the slopes
 ## beside them (all of a region's slopes must be done before its corners).
 func update_slopes(x0: int, z0: int, x1: int, z1: int) -> void:
-	_patches.clear()
+	_drop_patches(x0, z0, x1, z1)
 	for z in range(z0, z1):
 		var x := x0
 		while x < x1:
@@ -624,6 +631,7 @@ const RAMPS := [FULL, SE | SW, NW | NE, FULL, NE | SE, SE, NE, FULL, NW | SW, SW
 ## slope going on down a level first (_update_deep). A cut or fill takes a triangle half
 ## a cell along each side; a cell may have several.
 func update_corners(x0: int, z0: int, x1: int, z1: int) -> void:
+	_drop_patches(x0, z0, x1, z1)
 	_update_deep(x0, z0, x1, z1)
 	var mk := _masks(x0, z0, x1, z1)
 	var wl: int = mk.wl
@@ -937,9 +945,13 @@ static func diag_reach(p: PackedFloat32Array, u: float, v: float) -> float:
 func surface_patch(x: int, y: int, z: int) -> PackedFloat32Array:
 	refresh_shapes()
 	var key := Vector3i(x, y, z)
-	var p: PackedFloat32Array = _patches.get(key, PackedFloat32Array())
-	if not p.is_empty():
-		return p
+	var ck := Vector2i(x >> SHIFT, z >> SHIFT)
+	var kept: Variant = _patches.get(ck)
+	if kept != null:
+		var was: Variant = kept.get(key)
+		if was != null:
+			return was
+	var p: PackedFloat32Array
 	var up := get_cell(x, y + 1, z)
 	if up != Mat.AIR and up != Mat.WATER and up != Mat.LEAVES:
 		p = surface_patch(x, y + 1, z).duplicate()
@@ -957,10 +969,56 @@ func surface_patch(x: int, y: int, z: int) -> PackedFloat32Array:
 			far[2 * k + 1] = far_corner(_patch_far(x, y, z + o.y, 3 - k, k, h[k]),
 				_patch_far(x + o.x, y, z + o.y, d, k ^ 1, h[k]), h[k])
 		p = make_patch(h, far)
-	if _patches.size() > 4096:
+	if _patch_count >= PATCHES_MOST:
 		_patches.clear()
-	_patches[key] = p
+		_patch_count = 0
+	# The chunk's own looked up again: the cell over this one (above) may have made or emptied it.
+	kept = _patches.get(ck)
+	if kept == null:
+		kept = {}
+		_patches[ck] = kept
+	if not kept.has(key):
+		_patch_count += 1
+	kept[key] = p
 	return p
+
+
+## Drops the patches (see _patches) that a change of the shapes of columns x0..x1,
+## z0..z1 (ends exclusive) can change: a patch reads the shapes of the columns beside its
+## own (corner_heights, _patch_far), so those of the chunks within PATCH_REACH of them.
+func _drop_patches(x0: int, z0: int, x1: int, z1: int) -> void:
+	if _patches.is_empty():
+		return
+	for kz in range((z0 - PATCH_REACH) >> SHIFT, ((z1 - 1 + PATCH_REACH) >> SHIFT) + 1):
+		for kx in range((x0 - PATCH_REACH) >> SHIFT, ((x1 - 1 + PATCH_REACH) >> SHIFT) + 1):
+			var kept: Variant = _patches.get(Vector2i(kx, kz))
+			if kept != null:
+				_patch_count -= kept.size()
+				_patches.erase(Vector2i(kx, kz))
+
+
+## How far, in columns, a change of shapes reaches the patches round it (see _drop_patches).
+const PATCH_REACH := 2
+
+
+## A chunk made, read or forgotten: the patches on it and round it go (see _drop_patches),
+## whatever its shapes are said to be.
+func add_chunk(key: Vector2i) -> Chunk:
+	_drop_patches(key.x * CHUNK, key.y * CHUNK, key.x * CHUNK + CHUNK, key.y * CHUNK + CHUNK)
+	return super(key)
+
+
+func remove_chunk(key: Vector2i) -> void:
+	_drop_patches(key.x * CHUNK, key.y * CHUNK, key.x * CHUNK + CHUNK, key.y * CHUNK + CHUNK)
+	super(key)
+
+
+func unpack_chunk(d: Dictionary) -> bool:
+	var done := super(d)
+	if done:
+		var key: Vector2i = d.key
+		_drop_patches(key.x * CHUNK, key.y * CHUNK, key.x * CHUNK + CHUNK, key.y * CHUNK + CHUNK)
+	return done
 
 
 ## No top meets the corner (see _patch_far).
@@ -982,15 +1040,40 @@ static func far_corner(a: int, b: int, hv: int) -> int:
 ## meets the corner at `hv` above level y; NO_CORNER where no top there meets it. A
 ## corner is -1, 0 or 1 above its top's level, so the tops that can meet it lie a level
 ## above, at or below the corner itself: the same levels from either cell beside it.
+## (get_cell, corner_heights read straight from the chunk: a slope's patch asks this 16
+## times, and a patch worked out was ~0.1 ms on a PC.)
 func _patch_far(x: int, y: int, z: int, near: int, far: int, hv: int) -> int:
-	for dl: int in [hv + 1, hv, hv - 1]:
+	var c := chunk_at(x, z)
+	if c == null:
+		return NO_CORNER
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	var cells := c.cells
+	var shapes := c.shapes
+	for i in 3:
+		var dl := hv + 1 - i
 		var l := y + dl
-		var up := get_cell(x, l + 1, z)
-		if (up == Mat.AIR or up == Mat.WATER or up == Mat.LEAVES) and _surface_ground(get_cell(x, l, z)) and l >= 0:
-			var h := corner_heights(x, l, z)
-			if h[near] + dl == hv:
-				return h[far] + dl
+		if l < 0 or l >= size_y:
+			continue
+		if l + 1 < size_y:
+			var up: int = cells[((l + 1) << LAYER_SHIFT) | col]
+			if up != Mat.AIR and up != Mat.WATER and up != Mat.LEAVES:
+				continue
+		if not _surface_ground(cells[(l << LAYER_SHIFT) | col]):
+			continue
+		var s: int = shapes[(l << LAYER_SHIFT) | col]
+		var below: int = shapes[((l - 1) << LAYER_SHIFT) | col] if s & 15 and l >= 1 else 0
+		if _corner_height(s, below, near) + dl == hv:
+			return _corner_height(s, below, far) + dl
 	return NO_CORNER
+
+
+## Height of corner `k` of a top of shape byte `s` over a cell of shape byte `below` (see
+## corner_heights).
+static func _corner_height(s: int, below: int, k: int) -> int:
+	var bit := 1 << k
+	if s & bit == 0:
+		return 1
+	return -1 if below & bit else 0
 
 
 ## The corner (NW, NE, SE, SW as 0..3) of the quarter of a cell that (fx, fz) is in.
@@ -1024,3 +1107,4 @@ static func touches_corner(k: int, ax: float, bx: float, az: float, bz: float) -
 		2:
 			return bx + bz > 1.5
 	return bz - ax > 0.5
+
