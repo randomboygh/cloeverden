@@ -362,7 +362,7 @@ func add(what: String, us: int) -> void:
 		_work[what] = _work.get(what, 0) + us
 
 
-## The page or app went away or came back: the next frames are not counted (see add_frame).
+## The app or window came back: the next frames are not counted (see add_frame).
 func away() -> void:
 	_away_frames = AWAY_FRAMES
 
