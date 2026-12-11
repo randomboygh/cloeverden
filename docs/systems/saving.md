@@ -29,8 +29,10 @@ convert the saves of old versions.
   platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder and the settings'
   files: `settings.cfg`, `servers.cfg` with the keys the servers gave, `server.cfg`, `book.cfg`, `versions.cfg`;
   caches, logs and the journal stay out, a half-written `.tmp` too) and `content/<path>` for one's own mods
-  (`ModFiles.extra_dir`), and hands it over (the system's save dialog, the browser's download); «Import from a
-  file» takes such a zip (the system's file picker, a file input of the page): a world of here saved later than
+  (`ModFiles.extra_dir`), and hands it over (the system's save dialog, the browser's download; on Android into
+  `Download/<the game>` of the shared storage through MediaStore, no dialog: `AndroidFiles` below); «Import from a
+  file» takes such a zip (the system's file picker, on Android opened in that folder and read by the address it
+  granted when its path cannot be read; a file input of the page): a world of here saved later than
   the file's (`saved` of their `world.json`) stays, else the file's takes its folder whole; the mods' and the
   settings' files take the place of those here, a world's `summary.json` after its `world.json`, the settings
   last. Only those paths are written (`target`: plain names, `KEPT`, `ModFiles.valid_path`), each file's size
@@ -38,6 +40,14 @@ convert the saves of old versions.
   (the menu shows the per cent); while a zip is taken the world in play is no more saved and the settings no
   more written (`Settings.frozen`), and the game then starts again from the menu (`Main.restart`). So the saves
   go to another device, or over from the Android app of the game's former name ([android.md](android.md)).
+- `src/client/ui/android_files.gd` — the phone's shared storage through Android's own classes (`AndroidFiles`:
+  `JavaClassWrapper` and Godot's `AndroidRuntime` plugin, Android 10 and later): Godot 4.5.1's file dialogs on
+  Android give a path made from the address of the file chosen (`FilePicker.kt`), its save dialog deletes the
+  file it made, and the game may neither write such a path (Android 10, a memory card) nor read another app's
+  file there (Android 11+). `to_downloads` writes a file of the game's into the Downloads (`MediaStore.Downloads`,
+  `RELATIVE_PATH`), `copy_picked` reads a picked file by its address in the storage provider rebuilt from that path
+  (`com.android.externalstorage.documents`, the phone's own storage, then the card the path names); every call
+  into Java is checked (`JavaClassWrapper.get_exception`) and what failed goes to the journal.
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).
 - `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s) a few chunks per frame (beside their

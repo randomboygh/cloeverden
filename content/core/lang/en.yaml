@@ -2586,6 +2586,9 @@
 "[saves_imported_d_kept_d]": "Imported worlds: %d (%d newer here)"
 "[the_worlds_here_are_newer]": "The worlds here are newer than the file's"
 "[no_saves_in_the_file]": "No saves in the file"
+"[saves_file_about_phone_s]": "The file holds the worlds, the settings and your own mods; it goes to the folder %s of the phone's storage, import it from there. Importing replaces the settings, keeps the later of two copies of a world and starts the game again."
+"[saves_put_in_s_d]": "In %s: %d worlds"
+"[pick_the_file_in_s]": "Pick the file in %s"
 
 # src/client/ui/sign_window.gd
 "[line_n3]": "Line %d"

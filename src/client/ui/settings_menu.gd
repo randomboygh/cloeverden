@@ -1014,16 +1014,19 @@ func _may_time() -> bool:
 ## stopped) apart from the server this game is on or makes of its world (bots, its
 ## world, the switches as cheats), each under its own heading.
 ## «Сохранения» (SavesFile): how many worlds are saved here, «Выгрузить в файл» (the worlds,
-## the settings and one's own mods packed into a zip kept where the player says) and «Загрузить
-## из файла» (asked first: a zip of saves taken in, its settings in place of these, then the
-## game starts again from the menu); none where the system has no file dialogs.
+## the settings and one's own mods packed into a zip kept where the player says, on a phone in
+## the folder the note names) and «Загрузить из файла» (asked first: a zip of saves taken in,
+## its settings in place of these, then the game starts again from the menu); none where the
+## system has no file dialogs.
 func _saves_rows() -> Array:
 	if not SavesFile.can_use():
 		return []
+	var about := Lang.line("[saves_file_about_phone_s]", [SavesFile.phone_folder()]) if OS.has_feature("android") \
+		else "[saves_file_about]"
 	return [
 		_section("chest", "[saves]"),
 		{"note": Lang.line("[worlds_saved_here_d]", [SavesFile.world_count()])},
-		{"note": "[saves_file_about]"},
+		{"note": about},
 		{"action": "[export_saves]", "do": _export_saves, "id": "export_saves"},
 		{"action": "[import_saves]", "do": _import_saves, "id": "import_saves", "confirm": true},
 	]
@@ -1031,7 +1034,8 @@ func _saves_rows() -> Array:
 
 ## «Выгрузить в файл»: the world in play saved first, the saves packed a few files a frame (the
 ## button says how far), then handed to the player (SavesFile.hand_over: the system's save
-## dialog, the browser's download); the button says how it went.
+## dialog, the browser's download, a phone's Downloads); the button says how it went (on a
+## phone, the folder).
 func _export_saves() -> void:
 	if _saves_job != null:
 		return
@@ -1050,6 +1054,8 @@ func _export_saves() -> void:
 	SavesFile.hand_over(SavesFile.file_name(), func(where: String) -> void:
 		if where == "":
 			saves_told("export_saves", "[the_file_could_not_be_written]", false)
+		elif OS.has_feature("android"):
+			saves_told("export_saves", Lang.line("[saves_put_in_s_d]", [where, got.worlds]), true)
 		else:
 			saves_told("export_saves", Lang.line("[saves_exported_d_s]", [got.worlds, _megabytes(got.bytes)]), true),
 		func() -> void: pass)
@@ -1058,10 +1064,15 @@ func _export_saves() -> void:
 ## «Загрузить из файла» (the second tap): a zip picked (SavesFile.pick), the world in play no more
 ## saved and the settings no more written, the saves taken a few files a frame (the button says
 ## how far, then what came), and the game started again from the menu, which reads them anew.
+## On a phone a picker left (or a file it gave no path for) has the button say where to pick.
 func _import_saves() -> void:
 	if _saves_job != null:
 		return
-	SavesFile.pick(_take_saves)
+	SavesFile.pick(_take_saves, _saves_not_picked if OS.has_feature("android") else Callable())
+
+
+func _saves_not_picked() -> void:
+	saves_told("import_saves", Lang.line("[pick_the_file_in_s]", [SavesFile.phone_folder()]))
 
 
 func _take_saves(error: String) -> void:
