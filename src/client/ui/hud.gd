@@ -576,6 +576,18 @@ func bag_open() -> bool:
 	return bag != null and bag.visible
 
 
+## Opens the bag's window on the character's tab (the benchmark's taps on a hand).
+func open_person() -> void:
+	if not bag_open():
+		toggle_bag()
+	bag.show_tab("person")
+
+
+## The right hand of the figure in the bag's window (PersonPanel.hand_cell).
+func figure_hand() -> Control:
+	return bag.person.hand_cell()
+
+
 ## Shows the bag's window anew (InventoryWindow.refresh).
 func refresh_bag() -> void:
 	bag.refresh()

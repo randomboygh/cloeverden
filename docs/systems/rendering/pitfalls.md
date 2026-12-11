@@ -119,7 +119,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
 - The first drawing of a material under a new combination of fires compiles shaders: on a phone 100 ms and
   more, in software GL 10 s. `shader_warmup.gd` draws one of each kind under the combinations of fires
   (without fire, fire without a shadow, and fire with a shadow — by the setting of fire shadows, with the
-  layers that cast a shadow; everything under the sun with a shadow by the setting; the sun in the game does
+  layers that cast a shadow, two such lights at once: Compatibility lights a thing in a pass of its own for each
+  light with a shadow, and the second, without the base pass, has variants of its own; with one light here they
+  were built at the first dusk by a fire, when the player's torch casts too: 1.5 s on a PC, 2026-12-11; seen by
+  diffing the variants in `user://shader_cache`; everything under the sun with a shadow by the setting; the sun in the game does
   not go out — at night its brightness is 0, but the shaders are the same). All this is behind the loading
   screen (`step`, each frame marked «warm-up» in the freeze log: in the browser the first combination builds
   ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are shown a few

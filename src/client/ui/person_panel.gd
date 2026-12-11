@@ -186,6 +186,11 @@ func _draw_bar(bar: Control, sk: Dictionary) -> void:
 	bar.draw_string(font, Vector2(4, y), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.INK)
 
 
+## The figure's right hand (the benchmark's taps, Benchmark._click), null before it is built.
+func hand_cell() -> Control:
+	return _cells.get("hand1")
+
+
 ## Lays the figure out for slots `side` UI pixels large.
 func set_slot(side: int) -> void:
 	slot = side

@@ -61,6 +61,7 @@ func run() -> void:
 	_test_atlas_reload()
 	_test_bench_work_change()
 	_test_bench_torch()
+	_test_bench_fire()
 	_test_bench_freezes()
 
 
@@ -143,6 +144,34 @@ func _test_bench_torch() -> void:
 		and bench._saved_hands.is_empty(), "the hands go back as they were: %s %d" % [g.controls.hands, g.controls.active])
 	g.said.clear()
 	_check(not bench._give(Benchmark.HELD_LIGHT) and g.said.is_empty(), "a torch in the bag is not asked for again")
+	bench.free()
+
+
+## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, a
+## torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps of «Качество
+## теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
+func _test_bench_fire() -> void:
+	var g := _BenchGame.new()
+	var bench = Benchmark.new(g)
+	bench._cheats = true
+	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
+	var fire := ["fire, night: kept shadows not redrawn", "fire, night: torch in hand switched",
+		"fire, night: hand tapped in the bag"]
+	for plan: Array in [bench._plan(), bench._shadow_plan()]:
+		var at: int = names.call(plan).find(fire[0])
+		var alike := func(c: Dictionary) -> bool:
+			return c.place == "fire" and c.hour == 0.0 and c.group == "shadows" and not c.has("anchor")
+		_check(at > 0 and names.call(plan).slice(at, at + 3) == fire and plan[at - 1].name == "fire, night: shadows very high"
+			and plan.slice(at, at + 3).all(alike) and plan[at].still and plan[at + 1].switch == Benchmark.HELD_LIGHT
+			and plan[at + 2].tap,
+			"the campfire's night has its kept shadows, a torch switched and a hand tapped: %s" % [names.call(plan)])
+	bench.stay = true
+	_check(not names.call(bench._plan()).any(func(n: String) -> bool: return n.contains("night:")),
+		"but not where the player stands")
+	g.effects.hold_shadows(true)
+	g.hud.open = true
+	bench._undo({"still": true, "tap": true})
+	_check(not g.effects.held and not g.hud.open, "the shadows are drawn again and the bag shut after")
 	bench.free()
 
 
@@ -1131,6 +1160,14 @@ class _BenchGame:
 	var character := _BenchCharacter.new(bag)
 	var controls := _BenchHands.new()
 	var hud := _BenchHud.new()
+	var effects := _BenchEffects.new()
+
+
+class _BenchEffects:
+	var held := false
+
+	func hold_shadows(on: bool) -> void:
+		held = on
 
 
 class _BenchSettings:
@@ -1192,9 +1229,16 @@ class _BenchHands:
 
 class _BenchHud:
 	var visible := true
+	var open := false
 
 	func refresh_bag() -> void:
 		pass
+
+	func bag_open() -> bool:
+		return open
+
+	func toggle_bag() -> void:
+		open = not open
 
 
 ## A server link with a welcome, for the chat (ServerLink.my_id).
