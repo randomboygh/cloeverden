@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/oil_lamp/bundle.yaml
+"[tools.oil_lamp.bundle]": "Олійна лампа"
+
+# content/tools/oil_lamp/data/items.yaml
+"[tools.items.oil_lamp]": "Олійна лампа"
+"[tools.items.oil_lamp.about]": "Випалена глиняна лампа, у ній на ґноті горить жир. Світить яскравіше й довше за свічку."
+"[tools.items.oil_lamp_empty]": "Порожня олійна лампа"
+"[tools.items.oil_lamp_empty.about]": "Лампа, у якій вигорів жир. Заправте її жиром, і вона знову засвітить."
+"[tools.items.raw_oil_lamp]": "Сира олійна лампа"
+"[tools.items.raw_oil_lamp.about]": "Лампа, виліплена з глини на гончарному крузі. Випаліть її в печі."
+
+# content/tools/oil_lamp/data/recipes.yaml
+"[tools.recipes.raw_oil_lamp]": "Сира олійна лампа"
+"[tools.recipes.oil_lamp_empty]": "Олійна лампа"

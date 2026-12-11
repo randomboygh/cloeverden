@@ -1,0 +1,31 @@
+# Oil lamp: a fired clay bowl with a spout, fat burning on a fibre wick. The light of the pottery age before the
+# lantern: brighter and longer than a candle, shorter than a lantern (burns - seconds in the hand or set down). Like
+# the lantern it is not used up: burnt down it becomes an empty lamp (burns_to), which one fat (or tar) from the bag
+# refills (refills_to, lamp_oil; the bag's button or a tap on one set down). A raw lamp is shaped on the potter's
+# wheel and fired in the kiln into an empty one. Fields are as for the core items (content/core/data/items.yaml).
+- id: oil_lamp
+  title: "[tools.items.oil_lamp]"
+  description: "[tools.items.oil_lamp.about]"
+  weight: 0.6
+  stack: 5
+  model: oil_lamp
+  icon: oil_lamp
+  light: 6.0
+  scares: 2.0
+  burns: 2400
+  burns_to: oil_lamp_empty
+- id: oil_lamp_empty
+  title: "[tools.items.oil_lamp_empty]"
+  description: "[tools.items.oil_lamp_empty.about]"
+  weight: 0.5
+  stack: 5
+  model: oil_lamp_empty
+  icon: oil_lamp_empty
+  refills_to: oil_lamp
+- id: raw_oil_lamp
+  title: "[tools.items.raw_oil_lamp]"
+  description: "[tools.items.raw_oil_lamp.about]"
+  weight: 0.7
+  stack: 5
+  model: raw_oil_lamp
+  icon: raw_oil_lamp

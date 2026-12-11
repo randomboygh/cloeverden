@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/oil_lamp/bundle.yaml
+"[tools.oil_lamp.bundle]": "Oil lamp"
+
+# content/tools/oil_lamp/data/items.yaml
+"[tools.items.oil_lamp]": "Oil lamp"
+"[tools.items.oil_lamp.about]": "A fired clay lamp with fat burning on a wick. Shines brighter and longer than a candle."
+"[tools.items.oil_lamp_empty]": "Empty oil lamp"
+"[tools.items.oil_lamp_empty.about]": "An oil lamp with its fat burned out. Refill it with fat and it shines again."
+"[tools.items.raw_oil_lamp]": "Raw oil lamp"
+"[tools.items.raw_oil_lamp.about]": "A clay lamp shaped on the potter's wheel. Fire it in the kiln."
+
+# content/tools/oil_lamp/data/recipes.yaml
+"[tools.recipes.raw_oil_lamp]": "Raw oil lamp"
+"[tools.recipes.oil_lamp_empty]": "Oil lamp"

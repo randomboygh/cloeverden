@@ -88,10 +88,10 @@ hunting, 0.8), landing beside its target. Building has no «material saved» cha
 and dug out again would make blocks out of nothing. The book's article «Skills» opens at the first level (event
 `skill`).
 
-**Light in the hand.** A torch, a candle, a lantern (an item with `light`) are consumables, like food: in the
+**Light in the hand.** A torch, a candle, an oil lamp, a lantern (an item with `light`) are consumables, like food: in the
 bag a stack of whole ones, one taken into the hand burns `burns` seconds (`Character.burning`: how much each lit
 one has burnt, in the save `character`), burnt down it is removed from the stack, and the next is lit; one put
-away waits as much as it has left. A light with `burns_to` (the lantern) is not used up: burnt down, in a hand or
+away waits as much as it has left. A light with `burns_to` (the lantern, the oil lamp) is not used up: burnt down, in a hand or
 set down, it becomes that item (an empty lantern, `Inventory.turn_one`: onto the stack of empties, else in the slot
 it burned in; set down, it stands cold in its place), and an empty one (`refills_to`) is refilled with one item of
 `lamp_oil` (tar, fat; `Items.lamp_oil_in`) by the bag's wide button (`Protocol.REFUEL`, `Character.refuel`) or by a

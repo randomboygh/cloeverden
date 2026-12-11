@@ -412,6 +412,16 @@ func _test_lights() -> void:
 	placed.step(Items.burns(lantern) + 1.0)
 	_check(placed.take_up(who, placed.light_at(cell)) and who.inventory.count("tools:lantern_empty") == 1 and placed.lights.is_empty(),
 		"an empty one is taken back into the bag")
+	# The oil lamp burns down and is refilled the same way, with fat.
+	var lamp := "tools:oil_lamp"
+	who.give(lamp, 1)
+	_check(placed.put_light_from_bag(who, lamp, 40), "an oil lamp is set down")
+	var at: Vector3i = placed.lights[0].cell
+	placed.step(Items.burns(lamp) + 1.0)
+	_check(placed.light_at(at).item == "tools:oil_lamp_empty", "burned out, the oil lamp stands empty")
+	who.give("animals:fat", 1)
+	_check(placed.refuel_light(who, placed.light_at(at)) and placed.light_at(at).item == lamp and who.inventory.count("animals:fat") == 0,
+		"one fat refills the oil lamp where it stands")
 
 
 func _test_station_flags() -> void:

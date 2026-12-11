@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/oil_lamp/bundle.yaml
+"[tools.oil_lamp.bundle]": "Lamparina de óleo"
+
+# content/tools/oil_lamp/data/items.yaml
+"[tools.items.oil_lamp]": "Lamparina de óleo"
+"[tools.items.oil_lamp.about]": "Uma lamparina de barro cozido com gordura queimando num pavio. Ilumina mais e dura mais que uma vela."
+"[tools.items.oil_lamp_empty]": "Lamparina de óleo vazia"
+"[tools.items.oil_lamp_empty.about]": "Uma lamparina cuja gordura acabou. Reabasteça com gordura e ela volta a brilhar."
+"[tools.items.raw_oil_lamp]": "Lamparina de óleo crua"
+"[tools.items.raw_oil_lamp.about]": "Uma lamparina de barro moldada no torno. Coza-a no forno."
+
+# content/tools/oil_lamp/data/recipes.yaml
+"[tools.recipes.raw_oil_lamp]": "Lamparina de óleo crua"
+"[tools.recipes.oil_lamp_empty]": "Lamparina de óleo"

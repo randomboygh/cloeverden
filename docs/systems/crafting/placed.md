@@ -28,7 +28,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag (`fuel_for`: the
   shortest — a twig before a log; the seconds — the fuel's `fuel_time`; a fire with `hot_fuel` — the forge, the
   bloomery — burns only `hot` fuel, charcoal, `Items.feeds`, any while no loaded item is hot); a light set down burns
-  `burnt` up to its `burns` and is gone, a lantern (`burns_to`) stands empty in its place and `refuel_light` fills it
+  `burnt` up to its `burns` and is gone, a lantern or an oil lamp (`burns_to`) stands empty in its place and `refuel_light` fills it
   there with one `lamp_oil` (tar, fat) from the bag; `step(delta, rain)` in the session's
   step burns it and puts out a burnt-down one (the signal `burnt_down`: the session's `WorldActions.leave_ashes` drops the fire item's `ashes` on the cell south of it, ash for the grey dye; a fire put out by rain or a hand leaves none), and under the open sky (`WorldData.roof_level`) — after
   `RAIN_OUT` seconds of a downpour or storm (`RAIN_HEAVY`, the count `wet`); an extinguished one keeps the
@@ -54,7 +54,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `_open_above`, so no crown hides it; none in the benchmark's world, `BenchLand.starts_camp`).
   The button «Give tools» («Testing») gives `Items.best_kit`: the best tool of each class, light and the
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
-  `cell_changed`. Light (an item with `light` without `prop`: a torch, a candle, a lantern) is placed on one
+  `cell_changed`. Light (an item with `light` without `prop`: a torch, a candle, an oil lamp, a lantern) is placed on one
   cell before oneself (`lights`, `put_light_from_bag`, `light_spot`, `take_light`; the button «Place» in the
   bag, the request `light_put`): not solid, burns down its `burns` seconds in place (`step`, the session's
   step), and one taken back by a tap carries the burnt part away into `Character.burning`; it goes out and

@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/oil_lamp/bundle.yaml
+"[tools.oil_lamp.bundle]": "Öllampe"
+
+# content/tools/oil_lamp/data/items.yaml
+"[tools.items.oil_lamp]": "Öllampe"
+"[tools.items.oil_lamp.about]": "Eine gebrannte Tonlampe, in der Fett an einem Docht brennt. Leuchtet heller und länger als eine Kerze."
+"[tools.items.oil_lamp_empty]": "Leere Öllampe"
+"[tools.items.oil_lamp_empty.about]": "Eine Öllampe, deren Fett verbrannt ist. Fülle sie mit Fett nach, und sie leuchtet wieder."
+"[tools.items.raw_oil_lamp]": "Rohe Öllampe"
+"[tools.items.raw_oil_lamp.about]": "Eine auf der Töpferscheibe geformte Tonlampe. Brenne sie im Ofen."
+
+# content/tools/oil_lamp/data/recipes.yaml
+"[tools.recipes.raw_oil_lamp]": "Rohe Öllampe"
+"[tools.recipes.oil_lamp_empty]": "Öllampe"
