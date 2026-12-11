@@ -1,6 +1,6 @@
 extends Node3D
 ## Footprints left behind by the player and the animals, kept in a map of the ground
-## round the player (print_map in common.gdshaderinc): a texel for each texel of the
+## round the player (print_map in ground.gdshaderinc): a texel for each texel of the
 ## ground, naming the kind of print there, its level and when it was made. The ground's
 ## own shaders (world.gdshader; water.gdshader on ice) darken their colour under a
 ## print before the light and the fog fall on it, so a fog hides a print just as it
@@ -36,7 +36,7 @@ signal strode(feet: Vector3, heading: Vector2, scale: float)
 const REACH := 24.0
 ## Texels per world unit (TEXELS in common.gdshaderinc).
 const TEXELS := 16
-## Texels of the map each way: twice REACH (PRINT_MAP in common.gdshaderinc).
+## Texels of the map each way: twice REACH (PRINT_MAP in ground.gdshaderinc).
 const MAP := 768
 ## A print's square in world units at scale 1: four texels.
 const QUAD := 0.25
@@ -59,12 +59,12 @@ const WRAP := 256.0
 ## (Clock.snowing): a blizzard fills them in about a sixth of their life.
 const FILL := 5.0
 ## The b of a texel of a print's rim in snow: its lit lip and its shaded inner wall
-## (PRINT_RIM in common.gdshaderinc).
+## (PRINT_RIM in ground.gdshaderinc).
 const RIM_LIT := 255
 const RIM_SHADE := 128
 ## Wood chips: b of a bare texel of their patch, of the first of their CHIP_TONES (b is
-## 16 x (1 + tone): chip_of in common.gdshaderinc), how many there are; steps of their
-## clock a game day and the days they lie (CHIP_LIFE in common.gdshaderinc: the two
+## 16 x (1 + tone): chip_of in ground.gdshaderinc), how many there are; steps of their
+## clock a game day and the days they lie (CHIP_LIFE in ground.gdshaderinc: the two
 ## multiplied).
 const CHIP_BARE := 16
 const CHIP_TONES := 4

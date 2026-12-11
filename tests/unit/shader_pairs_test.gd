@@ -11,19 +11,21 @@ const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
+const GROUND := "res://shaders/ground.gdshaderinc"
 const TREE := "res://shaders/tree_volume.gdshader"
 
 
 func run() -> void:
 	var common := FileAccess.get_file_as_string(COMMON)
+	var ground := FileAccess.get_file_as_string(GROUND)
 	var tree := FileAccess.get_file_as_string(TREE)
-	_check(common != "" and tree != "", "the shader files are read")
+	_check(common != "" and ground != "" and tree != "", "the shader files are read")
 	_pair(common, "ATLAS_COLUMNS", PixelTextures.TILES, "the terrain atlas's columns")
 	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
 	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
-	_pair(common, "PRINT_MAP", Tracks.MAP, "the prints' map size")
+	_pair(ground, "PRINT_MAP", Tracks.MAP, "the prints' map size")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
-	var life := _list(common, "PRINT_LIFE")
+	var life := _list(ground, "PRINT_LIFE")
 	_check(life.size() == Tracks.LIFE.size() and _same_list(life, Tracks.LIFE), "the prints' lifetimes: %s" % [life])
 	_pair(common, "LIGHT_FALLOFF", FireShadows.FALLOFF, "the fire light's falloff")
 	_pair(common, "LIGHT_RANGE_CODE", PixelView.RANGE_CODE, "the range a light's specular carries")

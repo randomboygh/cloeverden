@@ -226,7 +226,9 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   packing it into `swash`); the pictured trees' shader with the felling's 16 drew no tree there (v0.5.912 to
   v0.5.919), then its falling trees' copy no falling tree (to v0.5.929; packed into `fall_tile`). `tools/lint.py` holds
   every 3D shader to `MAX_VARYINGS` (14), all its `#ifdef` variants counted together. Pack a new value into an
-  existing varying of the same interpolation instead of adding one.
+  existing varying of the same interpolation instead of adding one: `water` and `grass` share vec4s named by
+  `#define`s (`water_here`, `water_face`, `water_sky`; `fog_gust`, `plant_here`; 8 and 9 slots since REND-106).
+  A vertex-written varying cannot share a vec4 with a fragment-to-light one.
 - Godot 4.5.1's Mobile renderer (Android) writes the first shadow pass of a frame into the scene uniform buffer
   its main pass then writes again and reads (index 0; 4.6 gives every pass its own). On an Adreno 840 (Vulkan) single
   frames came out wrong while the camera turned, walls drawn through the roofs over them and no cut dither, only
@@ -252,7 +254,10 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   `grass.gdshader` with a 14th sampler (`trample_map`, #754) shared unit 13 with the shadow atlas and
   the browser drew no grass at all, while the desktop (32 units) and Android (Vulkan) were fine.
   `tools/lint.py` holds every shader to `MAX_SAMPLERS` (13); declare a sampler only one shader reads
-  in that shader, not in `common.gdshaderinc` (`roof_map_soft` is in `world.gdshader`).
+  in that shader, not in `common.gdshaderinc` (`roof_map_soft` is in `world.gdshader`), and one a few
+  read in an include of its own after `common`: `ground.gdshaderinc` (`heat_map`, `biome_map`,
+  `biome_tints`, `print_map`), `lamp_shadows.gdshaderinc` (`light_blocks`), `layers.gdshaderinc`
+  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` and `grass` are at 12).
 - A sprite's sun shadow cast by a card that stands off the drawn one shades the picture itself: grazed by the
   light, points of it a little nearer the light lay a dither over the far half (a wide picture lit from behind
   over its face). Move such a card only along the light (that keeps its shadow on the ground) and below the
