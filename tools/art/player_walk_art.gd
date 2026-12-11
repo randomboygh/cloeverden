@@ -1,6 +1,6 @@
 extends RefCounted
 ## The walk, copied pixel by pixel from the reference the user picked (2026-11-19, in the
-## project library survivium-builds/character/anim/references/: walk-bare.gif gives the
+## project library cloeverden-builds/character/anim/references/: walk-bare.gif gives the
 ## body, its light and shade, walk-knight.gif where the clothes and the hands are): six
 ## frames for each drawn direction (PlayerArt.VIEW), the west ones mirrored. Each frame
 ## bobs the head down (`bob`, the hair and the face with it), has the waistband on row

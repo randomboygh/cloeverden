@@ -4,7 +4,7 @@ The frames of the redrawn animals, kept as Python data modules (rows of letters 
 the writers that turn them into the art tables the game's creature sheets are made from (`tools/art/<animal>_art.gd`,
 then `tools/make_sprites.gd -- <sprite>.png`). The data modules are the source: a frame is changed in its module, the
 writer is run, then the sheet is made again. How an animal is drawn from a reference, the user's rules and the
-review tools (cutting a reference, palettes, review GIFs) are in the library: `survivium-builds/animals/anim/HANDOFF.md`
+review tools (cutting a reference, palettes, review GIFs) are in the library: `cloeverden-builds/animals/anim/HANDOFF.md`
 and its `src/`.
 
 Run from this folder (`python3 -I -B`: the writers find their modules beside them):

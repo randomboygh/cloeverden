@@ -27,7 +27,7 @@ for rows, uses in seen.items():
 
 HEAD = '''extends RefCounted
 ## The hare (the rabbit bundle's beast), drawn pixel by pixel from the reference the user gave
-## (2026-11-21; the project library's survivium-builds/animals/anim/hare/ has it cut into frames
+## (2026-11-21; the project library's cloeverden-builds/animals/anim/hare/ has it cut into frames
 ## and the review of every state, anim/src/ the tools that drew from it, HANDOFF.md how), at 0.7 of
 ## the reference (the scale of every animal, the user's rule of 2026-11-21): each reference
 ## frame resampled on a grid anchored at the ground and the middle column (anim/src/hare_half.py).

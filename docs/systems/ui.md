@@ -21,6 +21,6 @@ input.
 | Maps, settings and «Testing», the performance panel, the freeze log, shared drawing | [ui/maps-settings-debug.md](ui/maps-settings-debug.md) | `minimap.gd`, `settings.gd`, `perf_panel.gd`, `common/ui_style.gd` |
 | Texts, pitfalls of the keyboard and the browser, tests | [ui/pitfalls.md](ui/pitfalls.md) | `assets/web/keyboard.html` |
 
-**More.** `plan/design/ui.md` (mock-ups and decisions on the interface), screenshots `survivium-builds/ui/`.
+**More.** `plan/design/ui.md` (mock-ups and decisions on the interface), screenshots `cloeverden-builds/ui/`.
 
 **Icons** (audit UI-17): the small interface pictures are ASCII-pixel icons in `src/client/common/ui_icons.gd` (`ICONS`, easy to review in a diff, free at load); a bigger picture that is not pixel art, or one the item icons share, is a PNG in `assets/ui/`. Add a new icon to the file that holds its kind; if mods ever need icons of their own, `ICONS` moves to a data file read through `Content`.

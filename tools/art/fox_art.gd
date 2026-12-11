@@ -1,6 +1,6 @@
 extends RefCounted
 ## The fox, drawn pixel by pixel from the reference the user gave (2026-11-21; the project
-## library's survivium-builds/animals/anim/fox/ has it cut into frames and the review of every
+## library's cloeverden-builds/animals/anim/fox/ has it cut into frames and the review of every
 ## state, anim/src/ the tools that drew from it, HANDOFF.md how), at x0.7 of the reference (the
 ## user's rule for every animal, 2026-11-21: standing, the side 22×15, the front 9×13, the back 9×16).
 ## tools/make_sprites.gd saves it as the fox bundle's picture

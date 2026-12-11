@@ -9,7 +9,7 @@ extends RefCounted
 ## skin under it are drawn in the default look's colours, which the game swaps for the
 ## chosen ones (Looks.swaps).
 ##
-## Designed in survivium-builds/character/chibi/src/chibi_v7.py (the user's picks of
+## Designed in cloeverden-builds/character/chibi/src/chibi_v7.py (the user's picks of
 ## 2026-11-18: about ten hair styles, the face's options; no beard or hair style tied to
 ## a sex).
 

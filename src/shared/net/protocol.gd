@@ -536,7 +536,7 @@ static func encode(msg: Array) -> PackedByteArray:
 
 ## The game's name as players see it: `application/config/name` in project.godot, the
 ## one place it is written (docs/RENAMING.md). It also names the window, the web page
-## and the PC builds; the saves' folder stays put (`config/custom_user_dir_name`).
+## and the builds; the saves' folder follows it (`config/custom_user_dir_name`, OldSaves).
 static func game_name() -> String:
 	return str(ProjectSettings.get_setting("application/config/name", "Cloeverden"))
 

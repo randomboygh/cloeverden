@@ -16,8 +16,8 @@ extends RefCounted
 const SCRIPT := """
 (function () {
 	'use strict';
-	if (window.survivium_gl || typeof WebGL2RenderingContext === 'undefined') return;
-	var s = window.survivium_gl = {};
+	if (window.cloeverden_gl || typeof WebGL2RenderingContext === 'undefined') return;
+	var s = window.cloeverden_gl = {};
 	var programs = 0, build_ms = 0, sent = 0, send_ms = 0;
 	// The engine's context, once it built a shader (to ask what it supports).
 	var ctx = null, parallel = -1;
@@ -206,7 +206,7 @@ const SCRIPT := """
 			var ext = ctx.getSupportedExtensions() || [];
 			parallel = ext.indexOf('KHR_parallel_shader_compile') >= 0 ? 1 : 0;
 		}
-		var stubs = window.survivium_stubs || {programs: 0, drawn: 0};
+		var stubs = window.cloeverden_stubs || {programs: 0, drawn: 0};
 		return programs + ',' + build_ms.toFixed(1) + ',' + Math.max(parallel, 0) + ',' + stubs.programs + ',' + stubs.drawn;
 	};
 	// Everything since the last call, as one string (one call a frame, little garbage):
@@ -247,7 +247,7 @@ func _init() -> void:
 	if str(JavaScriptBridge.eval("window.location.search.indexOf('nogl') >= 0 ? 'off' : 'on'", true)) == "off":
 		return
 	JavaScriptBridge.eval(SCRIPT, true)
-	_js = JavaScriptBridge.get_interface("survivium_gl")
+	_js = JavaScriptBridge.get_interface("cloeverden_gl")
 
 
 ## The warm-up is over: programs linked from now on are described (see take).

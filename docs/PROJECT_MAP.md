@@ -79,7 +79,7 @@ In detail by layers and links: [ARCHITECTURE.md](ARCHITECTURE.md); by systems: [
 | An interface picture | `assets/ui/` |
 | A document about the code | `docs/` (a system — `docs/systems/`) |
 | Game design, a decision, a task | the library: `plan/design/`, the journal in `plan/decisions.md`, `plan/backlog.md` |
-| A screenshot | the library: `survivium-builds/<topic>/` and a row in its README |
+| A screenshot | the library: `cloeverden-builds/<topic>/` and a row in its README |
 
 New top-level folders are not created without need.
 
@@ -97,4 +97,4 @@ New top-level folders are not created without need.
 - `tools/shot/shot_*.gd`: the parts of `tools/shot.gd` (a chain, `shot_base` first; see `docs/systems/testing.md`).
 - `tools/promo/`: the game's presentation (teaser, screenshots, key art, the GitHub page's GIFs) made from the shots `promo-*` by `make_promo.py` after `promo.json` (its README has the commands).
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: the font and its licence.
-- In the library: `plan/history/` (the history of closed topics), `survivium-builds/` (pictures), `uploads/`.
+- In the library: `plan/history/` (the history of closed topics), `cloeverden-builds/` (pictures), `uploads/`.

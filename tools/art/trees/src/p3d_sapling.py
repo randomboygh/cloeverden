@@ -18,7 +18,7 @@ Run from tools/art/trees/src:
   python3 <this> <out dir> [workers] [name,name,...]     -> <out>/<name>.npz (img_n, crown_n, ox, oy)
 Jobs: s<stage>_<key>_<v>_NN (stage 0 the sprout, 1 the shoot; v the variant; NN the camera round the sapling in steps
 of 7.5 degrees, the sun staying put in the world). Nothing is written into the repository. Sheets:
-survivium-builds/trees/pseudo-3d/p3d_compose12.py."""
+cloeverden-builds/trees/pseudo-3d/p3d_compose12.py."""
 import sys, os, math, random
 import numpy as np
 sys.path.insert(0, '.')

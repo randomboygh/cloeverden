@@ -2,6 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## Saving and loading a world and its chunks.
 const Numbering := preload("res://src/shared/world/numbering.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
+const OldSaves := preload("res://src/client/old_saves.gd")
 
 
 ## What ServerStore.save asks of the server: nobody in the world.
@@ -22,6 +23,7 @@ func run() -> void:
 	_test_commit()
 	_test_server_parts()
 	_test_migrations()
+	_test_old_saves()
 
 
 func _test_save() -> void:
@@ -499,3 +501,30 @@ func _test_migrations() -> void:
 		"old ids of items, recipes and materials are found by `was`")
 	_check(Items.canon_count("tools:planks", 4) == 4 and Items.canon_count("tools:oars", 1) == 3,
 		"a thing moved to another mod is one for one; an old thing of another name counts by was_count")
+
+
+## After a rename the saves of the former folder go over into today's (OldSaves): the worlds and the
+## settings move, a file today's folder already has (a log the engine began) stays, the former
+## folder is gone, and a second start moves nothing.
+func _test_old_saves() -> void:
+	var root := ProjectSettings.globalize_path("user://test_old_saves")
+	OldSaves._remove(root)
+	var old := root.path_join("Survivium")
+	var here := root.path_join("Cloeverden")
+	DirAccess.make_dir_recursive_absolute(old.path_join("saves/world_1"))
+	DirAccess.make_dir_recursive_absolute(old.path_join("logs"))
+	DirAccess.make_dir_recursive_absolute(here.path_join("logs"))
+	var files := {"settings.cfg": "old settings", "saves/world_1/world.json": "a world",
+		"logs/godot.log": "old log", "logs/journal_1.log": "old journal"}
+	for f: String in files:
+		FileAccess.open(old.path_join(f), FileAccess.WRITE).store_string(files[f])
+	FileAccess.open(here.path_join("logs/godot.log"), FileAccess.WRITE).store_string("new log")
+	var moved := OldSaves.move_folder(old, here)
+	_check(moved == 3, "the settings, the saves folder and the old journal moved: %d" % moved)
+	_check(FileAccess.get_file_as_string(here.path_join("settings.cfg")) == "old settings", "the settings came over")
+	_check(FileAccess.get_file_as_string(here.path_join("saves/world_1/world.json")) == "a world", "the world came over")
+	_check(FileAccess.get_file_as_string(here.path_join("logs/godot.log")) == "new log", "today's log stays")
+	_check(FileAccess.file_exists(here.path_join("logs/journal_1.log")), "an old log not here came over")
+	_check(not DirAccess.dir_exists_absolute(old), "the former folder is deleted")
+	_check(OldSaves.move_folder(old, here) == 0, "a second start moves nothing")
+	OldSaves._remove(root)

@@ -24,4 +24,4 @@ the screenshots `tools/shot.gd` (the table `tools/shot/shots.gd`, the places `to
 `tools/profile.gd` (draw calls under xvfb), `tests/browser_smoke.mjs`.
 
 **In more detail.** `plan/architecture/rendering.md` (the main document of rendering), `plan/design/visual.md`,
-the screenshots by topic in `survivium-builds/`.
+the screenshots by topic in `cloeverden-builds/`.

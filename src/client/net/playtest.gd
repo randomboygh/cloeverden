@@ -5,7 +5,7 @@ extends RefCounted
 ## for the server running now and its address, which the workflow leaves as the status
 ## `playtest-link` of the commit it runs (the link of the web build, `?server=wss://…`).
 
-const REPO := "randomboygh/survivium"
+const REPO := "randomboygh/cloeverden"
 const PAGE := "https://github.com/%s/actions/workflows/playtest.yml" % REPO
 const API := "https://api.github.com/repos/%s/" % REPO
 const CONTEXT := "playtest-link"

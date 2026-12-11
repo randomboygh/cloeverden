@@ -64,7 +64,7 @@ const SLOWEST := 6
 ## The page's counters of the shader programs its WebGL built (GlWatch's script, which
 ## the freezes' log installs): "programs,ms in the calls,parallel compile 1/0,stubs,stubs
 ## drawn" (tools/web_patch.py STUBS), or "".
-const GL_TOTALS := "window.survivium_gl && window.survivium_gl.totals ? window.survivium_gl.totals() : ''"
+const GL_TOTALS := "window.cloeverden_gl && window.cloeverden_gl.totals ? window.cloeverden_gl.totals() : ''"
 
 ## The last warm-up ahead in one line, for «Подробные данные», and in short for the
 ## starts kept (StartTimes.add_to_kept); "" before one is done.

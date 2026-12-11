@@ -5,7 +5,7 @@ frame), and the generators that write them into the art tables the game's sprite
 (`tools/art/player_<work>_art.gd`, then `tools/make_sprites.gd`). The data modules are the source: a frame is
 changed in its module, its generator is run, then the sprites are made again. The thread notes on how they were
 drawn are in `docs/planning/character-animations.md`; the review pictures in the library
-(`survivium-builds/character/anim/`).
+(`cloeverden-builds/character/anim/`).
 
 Run from this folder (`python3 -B`, so no `__pycache__` is left here):
 

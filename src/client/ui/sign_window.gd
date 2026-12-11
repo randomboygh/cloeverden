@@ -24,7 +24,7 @@ const ROW_H := 30
 const KEYS_LOG := """
 (function () {
 	'use strict';
-	if (window.survivium_keys) {
+	if (window.cloeverden_keys) {
 		return;
 	}
 	var me = { gen: 0, log: [] };
@@ -84,7 +84,7 @@ const KEYS_LOG := """
 		var page = ' page ' + (document.hasFocus() ? 'F' : '-') + (a ? (a.isActive ? 'A' : '-') + (a.hasBeenActive ? 'a' : '-') : '');
 		return 'act ' + tag(document.activeElement) + ' tab ' + me.gen + page + '\\n' + view + '\\n' + me.log.join('\\n');
 	};
-	window.survivium_keys = me;
+	window.cloeverden_keys = me;
 })();
 """
 ## How often the keys' log under the buttons is read again, in seconds.
@@ -152,7 +152,7 @@ func _ready() -> void:
 	box.add_child(_button("[close]", close))
 	if writes and OS.has_feature("web") and game.settings.keys_log:
 		JavaScriptBridge.eval(KEYS_LOG, true)
-		_keys = JavaScriptBridge.get_interface("survivium_keys")
+		_keys = JavaScriptBridge.get_interface("cloeverden_keys")
 		if _keys != null:
 			_keys_label = UiStyle.label("", UiStyle.MUTED)
 			_keys_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

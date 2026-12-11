@@ -1,6 +1,6 @@
 extends RefCounted
 ## The bear, from the reference the user gave (the project library's
-## survivium-builds/animals/anim/bear/: bear-reference.gif, a sheet of four directions with the
+## cloeverden-builds/animals/anim/bear/: bear-reference.gif, a sheet of four directions with the
 ## idle, the attack, the run and the death in four frames each; src/ the tools, the reviews beside),
 ## at x1, the reference's own size (the user's pick, 2026-11-22: standing, the side 37x22, the
 ## front 17x23). The only change from the reference: one outer outline. Its inner lines (round the

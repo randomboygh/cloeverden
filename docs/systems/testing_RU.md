@@ -109,7 +109,7 @@
 report), `tests` (run_tests, save_test, server_test), `progress (hunting)`, `progress (metal)` и `progress (other)`,
 `frames` (frame_test один), `export` (версия, web-экспорт, патч), `pc` (версия, экспорт Windows —
 `Cloeverden.exe` с консольной обёрткой `Cloeverden.console.exe` — и Linux — `Cloeverden.x86_64`; архивы
-`survivium-windows.zip` и `survivium-linux.tar.gz` как артефакты), затем `smoke` (Chrome как ПК и как
+`cloeverden-windows.zip` и `cloeverden-linux.tar.gz` как артефакты), затем `smoke` (Chrome как ПК и как
 телефон). В PR проверка в браузере идёт, только если PR трогает то, что браузер может показать иначе
 (шаблон `web` в задании `changes`), или у PR метка `smoke`; в `main` — всегда, и сборки публикуются,
 только когда прошли все задания: web на Pages (`deploy`), APK (`android`,

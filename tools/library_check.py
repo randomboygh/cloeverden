@@ -3,7 +3,7 @@
 
 Usage: python3 tools/library_check.py [root]     (default root: /mnt/project-files)
 
-Checks: the top level; survivium-builds sections and README rows; planning/ leftovers and stale files;
+Checks: the top level; cloeverden-builds sections and README rows; planning/ leftovers and stale files;
 old files in uploads/hearth/; a `Статус`/`Status` line in the first 5 lines of every plan/**/*.md.
 Exit code 1 when something is reported. Not a CI check (the library is not in the repo).
 """
@@ -12,7 +12,7 @@ import re
 import sys
 import time
 
-TOP = {"README.md", "plan", "planning", "survivium-builds", "uploads", "android-key"}
+TOP = {"README.md", "plan", "planning", "cloeverden-builds", "uploads", "android-key"}
 DAY = 86400
 
 
@@ -31,7 +31,7 @@ def main():
         if not os.path.exists(os.path.join(root, name)):
             out.append("top level: `%s` is missing" % name)
 
-    builds = os.path.join(root, "survivium-builds")
+    builds = os.path.join(root, "cloeverden-builds")
     readme = os.path.join(builds, "README.md")
     if os.path.isfile(readme):
         text = open(readme, encoding="utf-8").read()
@@ -42,28 +42,28 @@ def main():
         rows = {"/".join(r.split("/")[:2]) + "/" for r in allrows if r.count("/") >= 2}
         dirs = {d for d in os.listdir(builds) if os.path.isdir(os.path.join(builds, d))}
         for d in sorted(dirs - sections):
-            out.append("survivium-builds: folder `%s/` is not a section of the README table" % d)
+            out.append("cloeverden-builds: folder `%s/` is not a section of the README table" % d)
         for s in sorted(sections - dirs):
-            out.append("survivium-builds: section `%s/` of the table has no folder" % s)
+            out.append("cloeverden-builds: section `%s/` of the table has no folder" % s)
         have = set()
         for s in sorted(dirs & sections):
             for t in sorted(os.listdir(os.path.join(builds, s))):
                 if os.path.isdir(os.path.join(builds, s, t)):
                     have.add("%s/%s/" % (s, t))
         for h in sorted(h for h in have - rows if h.split("/")[0] not in whole):
-            out.append("survivium-builds: `%s` has no README row" % h)
+            out.append("cloeverden-builds: `%s` has no README row" % h)
         for r in sorted(rows - have):
             if r.split("/")[0] in sections:
-                out.append("survivium-builds: README row `%s` names a missing folder" % r)
+                out.append("cloeverden-builds: README row `%s` names a missing folder" % r)
     else:
-        out.append("survivium-builds: README.md is missing")
+        out.append("cloeverden-builds: README.md is missing")
     for dp, dn, fn in os.walk(builds):
         for d in dn:
             if d == "__pycache__":
-                out.append("survivium-builds: %s" % os.path.relpath(os.path.join(dp, d), root))
+                out.append("cloeverden-builds: %s" % os.path.relpath(os.path.join(dp, d), root))
         for f in fn:
             if f.endswith(".pyc"):
-                out.append("survivium-builds: %s" % os.path.relpath(os.path.join(dp, f), root))
+                out.append("cloeverden-builds: %s" % os.path.relpath(os.path.join(dp, f), root))
 
     planning = os.path.join(root, "planning")
     for dp, dn, fn in os.walk(planning):

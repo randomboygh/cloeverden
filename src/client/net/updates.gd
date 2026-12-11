@@ -16,7 +16,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 
 ## The web build, always the newest of main (src/server/tunnel.gd PAGE).
-const PAGE := "https://randomboygh.github.io/survivium/"
+const PAGE := "https://randomboygh.github.io/cloeverden/"
 const LATEST := PAGE + "latest.json"
 const RELEASES := "https://github.com/%s/releases/latest" % Playtest.REPO
 ## The builds this device ran: [run] merged and version of this one, of the one before.

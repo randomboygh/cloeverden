@@ -12,7 +12,7 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 
 ## The page's localStorage key.
-const KEY := "survivium_load_trace"
+const KEY := "cloeverden_load_trace"
 ## How many of the last steps are kept: a frame of the loading tells about 20.
 const KEEP := 40
 

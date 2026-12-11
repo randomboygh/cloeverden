@@ -1,4 +1,4 @@
-# Survivium
+# Cloeverden
 
 Версия на английском: [README.md](README.md) (она основная, эта — копия).
 
@@ -7,13 +7,13 @@
 
 ## Играть
 
-- **Браузер:** https://randomboygh.github.io/survivium/ — собирается из `main` после каждого слияния
+- **Браузер:** https://randomboygh.github.io/cloeverden/ — собирается из `main` после каждого слияния
   (браузер может минут десять показывать старую сборку). Версия и список изменений — «Что нового» в главном
   меню.
-- **Android, ПК (Windows, Linux):** [последний релиз](https://github.com/randomboygh/survivium/releases/latest): каждое слияние в `main` — релиз
-  `v<этап>.<PR>` с его изменениями и файлами `survivium-android.apk` (откройте его на телефоне и разрешите
-  установку из этого источника), `survivium-windows.zip`, `survivium-linux.tar.gz`. Новейший APK по
-  неизменной ссылке: https://github.com/randomboygh/survivium/releases/latest/download/survivium-android.apk. Все версии — [Releases](https://github.com/randomboygh/survivium/releases).
+- **Android, ПК (Windows, Linux):** [последний релиз](https://github.com/randomboygh/cloeverden/releases/latest): каждое слияние в `main` — релиз
+  `v<этап>.<PR>` с его изменениями и файлами `cloeverden-android.apk` (откройте его на телефоне и разрешите
+  установку из этого источника), `cloeverden-windows.zip`, `cloeverden-linux.tar.gz`. Новейший APK по
+  неизменной ссылке: https://github.com/randomboygh/cloeverden/releases/latest/download/cloeverden-android.apk. Все версии — [Releases](https://github.com/randomboygh/cloeverden/releases).
 - **Мультиплеер:** «Мультиплеер» → «Присоединиться» (ссылка `?server=адрес` открывает этот экран с адресом).
 
 ## Что есть в игре
@@ -34,7 +34,7 @@ F3 — статистика, Esc — меню; карта — касание м�
 ## Свой сервер
 
 На компьютере: «Мультиплеер» → «Создать сервер» или из терминала
-`Survivium.console.exe --headless -- --server` (Linux: `./Survivium.x86_64 --headless -- --server`).
+`Cloeverden.console.exe --headless -- --server` (Linux: `./Cloeverden.x86_64 --headless -- --server`).
 Друзья в той же сети входят по адресу из окна сервера (`ws://192.168.…:7777`).
 
 Для друзей из интернета без настройки роутера: положите рядом с игрой

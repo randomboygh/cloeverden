@@ -17,7 +17,7 @@ extends RefCounted
 ## the shirt's dark over the skin's deepest) and a bust with hips (the thighs a pixel
 ## wider each side, from the side the seat a pixel back).
 ##
-## Designed in survivium-builds/character/looks/figure-forms-draft.png (the user's picks
+## Designed in cloeverden-builds/character/looks/figure-forms-draft.png (the user's picks
 ## of 2026-11-19: build thin, normal, stocky; a separate figure row; the bust more visible
 ## than in the draft).
 

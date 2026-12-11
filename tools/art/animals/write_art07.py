@@ -21,7 +21,7 @@ for rows, uses in seen.items():
 
 HEAD = '''extends RefCounted
 ## The boar, drawn pixel by pixel from the reference the user gave (2026-11-20; the project
-## library's survivium-builds/animals/anim/ has it cut into frames, the tools that drew from it,
+## library's cloeverden-builds/animals/anim/ has it cut into frames, the tools that drew from it,
 ## every review and HANDOFF.md with the user's picks), at x0.7 of the reference (the user's rule
 ## for every animal, 2026-11-21): the frames accepted at about 0.8 (size B) with two rows and two or
 ## three columns of each view left out, the same in all its frames (boar_07.py there).

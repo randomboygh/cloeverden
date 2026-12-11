@@ -34,7 +34,7 @@ PARTS = [".js", ".wasm", ".audio.worklet.js", ".audio.position.worklet.js"]
 SW = "engine.sw.js"
 KEEPER = """<script>(function(){'use strict';
 // Written by tools/web_cache.py: the engine's wasm is kept in Cache Storage under its name.
-var S=window.svStart=window.svStart||{};
+var S=window.cloeverden_start=window.cloeverden_start||{};
 if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});}).catch(function(){});}
 if(!window.caches){return;}
 var ENGINE='%s';

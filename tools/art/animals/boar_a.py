@@ -1,5 +1,5 @@
 """The boar, first drawing: the front (south) standing, in three sizes, from the user's reference
-(survivium-builds/animals/anim/boar/boar-reference.jpg, cut by ref_cut.py into ../boar/ref).
+(cloeverden-builds/animals/anim/boar/boar-reference.jpg, cut by ref_cut.py into ../boar/ref).
 
 Letters: O the outline (dark red-brown), D M L H the fur from dark to light, l the warm light round
 the tusks; K the mane's outline, N n its fill; P the brow, E W the eye (pale blue over white), p the

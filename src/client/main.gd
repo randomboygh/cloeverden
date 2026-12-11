@@ -39,6 +39,8 @@ static var _compiled_ms := Time.get_ticks_msec()
 
 
 func _ready() -> void:
+	# The saves of the game's former name, moved before anything reads user:// (OldSaves).
+	var moved := OldSaves.move()
 	if "--server" in OS.get_cmdline_user_args():
 		# A server from the terminal (plan С3): its own scene, by path (the client loads
 		# the server's code only in local_host.gd), with nothing of the client built.
@@ -46,6 +48,8 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/server.tscn")
 		return
 	_begin_logs()
+	if moved > 0:
+		Journal.info("save", "moved %d files and folders of the saves from the game's former folder" % moved)
 	# The build order (Phase, docs/ARCHITECTURE.md «The build order»): each step may use what
 	# the steps before it made, nothing after it.
 	_make_input_and_settings()

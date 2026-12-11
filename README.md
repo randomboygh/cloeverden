@@ -8,9 +8,9 @@
 </p>
 
 <p align="center">
-  <a href="https://randomboygh.github.io/survivium/"><img src="https://img.shields.io/badge/▶_Play_in_the_browser-2ea44f?style=for-the-badge" alt="Play in the browser"></a>
-  <a href="https://github.com/randomboygh/survivium/releases/latest/download/cloeverden-android.apk"><img src="https://img.shields.io/badge/Android-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK"></a>
-  <a href="https://github.com/randomboygh/survivium/releases/latest"><img src="https://img.shields.io/badge/Windows_·_Linux-download-0078d4?style=for-the-badge" alt="Windows and Linux"></a>
+  <a href="https://randomboygh.github.io/cloeverden/"><img src="https://img.shields.io/badge/▶_Play_in_the_browser-2ea44f?style=for-the-badge" alt="Play in the browser"></a>
+  <a href="https://github.com/randomboygh/cloeverden/releases/latest/download/cloeverden-android.apk"><img src="https://img.shields.io/badge/Android-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK"></a>
+  <a href="https://github.com/randomboygh/cloeverden/releases/latest"><img src="https://img.shields.io/badge/Windows_·_Linux-download-0078d4?style=for-the-badge" alt="Windows and Linux"></a>
 </p>
 
 <p align="center">
@@ -45,15 +45,15 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
 
 ## Play
 
-- **Browser:** [randomboygh.github.io/survivium](https://randomboygh.github.io/survivium/), on a computer or a
+- **Browser:** [randomboygh.github.io/cloeverden](https://randomboygh.github.io/cloeverden/), on a computer or a
   phone, nothing to install.
-- **Android:** [the latest APK](https://github.com/randomboygh/survivium/releases/latest/download/cloeverden-android.apk);
+- **Android:** [the latest APK](https://github.com/randomboygh/cloeverden/releases/latest/download/cloeverden-android.apk);
   open it on the phone and allow installing from that source.
 - **Windows, Linux:** `cloeverden-windows.zip` or `cloeverden-linux.tar.gz` from the
-  [latest release](https://github.com/randomboygh/survivium/releases/latest).
+  [latest release](https://github.com/randomboygh/cloeverden/releases/latest).
 
 The game updates often. What changed is under «What's new» in the main menu and in
-[Releases](https://github.com/randomboygh/survivium/releases).
+[Releases](https://github.com/randomboygh/cloeverden/releases).
 
 <details>
 <summary><b>Controls</b></summary>
@@ -108,7 +108,7 @@ Cloeverden is in active development, with a new version almost every day. Next i
   to call your team, a fish trap, compost for the garden.
 - **Further ahead:** companions who live and work beside you.
 
-What has already arrived is in [Releases](https://github.com/randomboygh/survivium/releases).
+What has already arrived is in [Releases](https://github.com/randomboygh/cloeverden/releases).
 
 ## For developers
 

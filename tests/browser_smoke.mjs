@@ -354,7 +354,7 @@ if (runs('upright')) {
       document.addEventListener('focusin', (e) => window.smokeFoci.push(e.target.id || e.target.tagName));
     });
     const keys = () => page.evaluate(() => ({
-      up: !!(window.survivium_tabs && window.survivium_tabs.up),
+      up: !!(window.cloeverden_tabs && window.cloeverden_tabs.up),
       act: document.activeElement ? document.activeElement.id || document.activeElement.tagName : '',
       foci: window.smokeFoci.splice(0).join(' '),
     }));
@@ -436,7 +436,7 @@ if (runs('upright')) {
     window.smokeTouches = [];
     for (const type of ['touchstart', 'touchend']) {
       window.addEventListener(type, () => window.smokeTouches.push(
-        `${type} ${Math.round(performance.now())} asked ${Math.round(window.survivium_vk_asked || 0)}`), true);
+        `${type} ${Math.round(performance.now())} asked ${Math.round(window.cloeverden_vk_asked || 0)}`), true);
     }
     const focus = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (options) {
@@ -468,7 +468,7 @@ if (runs('upright')) {
     const cdp = await phone.newCDPSession(ios);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
     const held = Date.now();
-    while (Date.now() - held < 15000 && !(await ios.evaluate(() => window.survivium_vk_asked || 0))) {
+    while (Date.now() - held < 15000 && !(await ios.evaluate(() => window.cloeverden_vk_asked || 0))) {
       await ios.waitForTimeout(50);
     }
     const heldMs = Date.now() - held;

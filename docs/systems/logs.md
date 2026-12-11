@@ -37,7 +37,7 @@ an entry is `[ms from the start, level, category, text, detail]`.
   `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, every step about to begin
   that the code tells through `Journal.trace` (the server's steps, each chunk made or restored row by row, each
   chunk meshed and its parts finished, the frame's parts by `PerfPanel.note`, the moment the world is ready,
-  the warm-up's steps) goes at once into `localStorage` (`survivium_load_trace`, the last 40). A load that ends
+  the warm-up's steps) goes at once into `localStorage` (`cloeverden_load_trace`, the last 40). A load that ends
   removes it; the next start reads it (`LoadTrace.previous`) and «Last run» shows it. The journal's own file
   reaches IndexedDB a minute at a time, so a page hung earlier left nothing (2026-12-09: a saved world stood
   still at 18 % with the seconds stopped). `Journal.trace` costs one call when nothing listens.

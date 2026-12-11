@@ -78,7 +78,7 @@ docs/                    эта документация (audit/ — отчёт�
 | Картинка интерфейса | `assets/ui/` |
 | Документ о коде | `docs/` (система — `docs/systems/`) |
 | Геймдизайн, решение, задача | библиотека: `plan/design/`, журнал в `plan/decisions.md`, `plan/backlog.md` |
-| Скриншот | библиотека: `survivium-builds/<тема>/` и строка в его README |
+| Скриншот | библиотека: `cloeverden-builds/<тема>/` и строка в его README |
 
 Новые каталоги верхнего уровня без нужды не создаются.
 
@@ -94,4 +94,4 @@ docs/                    эта документация (audit/ — отчёт�
 - `tools/shot/places.gd`, `tools/shot/shots.gd`: места и таблица скриншотов.
 - `tools/shot/shot_*.gd`: части `tools/shot.gd` (цепочка, первым `shot_base`; см. `docs/systems/testing.md`).
 - `assets/fonts/PressStart2P.ttf`, `assets/fonts/OFL.txt`: шрифт и лицензия.
-- В библиотеке: `plan/history/` (история закрытых тем), `survivium-builds/` (картинки), `uploads/`.
+- В библиотеке: `plan/history/` (история закрытых тем), `cloeverden-builds/` (картинки), `uploads/`.

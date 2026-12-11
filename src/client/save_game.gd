@@ -31,7 +31,7 @@ const CHUNKS_PER_FRAME := 1
 const PAGE := """
 (function () {
 	'use strict';
-	if (window.survivium_save) {
+	if (window.cloeverden_save) {
 		return;
 	}
 	var me = { hidden: null };
@@ -46,11 +46,11 @@ const PAGE := """
 		}
 	});
 	window.addEventListener('pagehide', hide);
-	window.survivium_save = me;
+	window.cloeverden_save = me;
 })();
 """
 ## Writes the files to the browser's store now (tools/web_patch.py adds the function).
-const STORE_NOW := "if (window.survivium_fs_sync) { window.survivium_fs_sync(); }"
+const STORE_NOW := "if (window.cloeverden_fs_sync) { window.cloeverden_fs_sync(); }"
 
 var game
 var enabled := true
@@ -101,7 +101,7 @@ func _init(g) -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(PAGE, true)
 		_on_hidden = JavaScriptBridge.create_callback(_page_hidden)
-		JavaScriptBridge.get_interface("survivium_save").hidden = _on_hidden
+		JavaScriptBridge.get_interface("cloeverden_save").hidden = _on_hidden
 
 
 ## The page was hidden or left: everything is saved and written to the browser's store at

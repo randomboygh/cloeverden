@@ -121,7 +121,7 @@ edited by hand.
 | Implementation details: rendering, performance, mods, the server | `plan/architecture/rendering.md`, `performance.md`, `modding.md`, `server.md` (the server is built, stages С1–С7) |
 | Ideas not done yet: the editor, builds and hosting (apart from Pages and PC) | `plan/architecture/editor.md` (PROPOSED), `deployment.md` (PROPOSED); the early idea of the network `networking.md` is DEPRECATED, replaced by `server.md` |
 | The history of closed topics (variants, rounds, old measurements, finished plans) | `plan/history/*.md` |
-| Screenshots by topic (the index is in its README) | `survivium-builds/` |
+| Screenshots by topic (the index is in its README) | `cloeverden-builds/` |
 | The stages' specs: 0 (audit), the bundle system, 4 (refactoring), 5 (tests and CI), 6 (documentation), 7 (security), balance | `audition.md`, `bundles.md`, `refactoring.md`, `testing_ci.md`, `documentation_audit.md`, `security_audit.md`, `game_balance.md` (ARCHIVED, in the library's `plan/history/tasks/`) |
 | The bundle system's plan: analysis of the spec, the data audit, stages with files and risks | `plan/history/bundle-system.md` |
 
@@ -140,7 +140,7 @@ mods from `modding.md` — `plan/history/modding.md`; the done backlog items —
 - A file by meaning: [generated/code-index.md](generated/code-index.md), then `git grep`.
 - Who uses a file: `python3 tools/doc_index.py uses src/shared/game/inventory.gd`.
 - What decision no. N does: `plan/decisions.md`, the «Decision journal» table.
-- How it looked: `survivium-builds/README.md`.
+- How it looked: `cloeverden-builds/README.md`.
 
 ## How to keep the documentation
 

@@ -118,7 +118,7 @@ def main():
     o.append("extends RefCounted")
     o.append("## %s, drawn by hand in the style of the animals redrawn from the user's references (thread" % title)
     o.append("## «Нарисовать воробья, белку, ворону и утку», 2026-11-21; approved by the user). The project")
-    o.append("## library's survivium-builds/animals/anim/wild4/ has the reviews; the frames are tools/art/animals/")
+    o.append("## library's cloeverden-builds/animals/anim/wild4/ has the reviews; the frames are tools/art/animals/")
     o.append("## %s.py, written here by write_wild_art.py. tools/make_sprites.gd saves it as the %s" % (mod, name))
     o.append("## bundle's picture (content/animals/%s/sprites/creatures/%s.png), the sheet Creatures draws from." % (name, name))
     o.append("##")
