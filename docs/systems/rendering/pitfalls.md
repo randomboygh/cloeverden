@@ -123,8 +123,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   not go out — at night its brightness is 0, but the shaders are the same). All this is behind the loading
   screen (`step`, each frame marked «warm-up» in the freeze log: in the browser the first combination builds
   ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are shown a few
-  more a frame (1, twice as many after a frame under `QUICK_MS` or one that built no program (all at once under software GL, `GlWatch.software()`: CI), back to 1 after a slower one): all at once the
-  first combination was one frame of 24 s in a phone's browser (2026-12-04) with the loading strip standing.
+  more a frame (1, twice as many after a frame under `QUICK_MS` or one that built no program, at most `MOST` (4) a frame (all at once under software GL, `GlWatch.software()`: CI), back to 1 after a slower one): all at once the
+  first combination was one frame of 24 s in a phone's browser (2026-12-04) with the loading strip standing, and
+  without the cap 32 kinds in one frame stood 29 s on a PC's first start after an update (cold shader cache, 2026-12-11).
   The frames over `SLOW_MS` are logged with their kinds and what WebGL built (GlWatch's `totals`), and
   `ShaderWarmup.summary` («Analytics» → «System», after «Loading») and the kept start line tell the warm-up's
   time and programs. Godot's Compatibility renderer builds, at a shader's first draw, its four variants with

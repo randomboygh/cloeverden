@@ -379,8 +379,10 @@ func _notification(what: int) -> void:
 	if save != null and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,
 			NOTIFICATION_APPLICATION_PAUSED]:
 		save.flush()
-	if perf != null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN,
-			NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_RESUMED]:
+	# Only coming back: the frames right after it carry the time away. Leaving is no gap (a PC
+	# window left for another goes on drawing), and the frame a freeze ended in, during which
+	# the player left the window (Windows: «not responding»), is still counted (29 s, 2026-12-11).
+	if perf != null and what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		perf.away()
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		LastLog.running(false)

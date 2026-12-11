@@ -12,7 +12,7 @@ extends RefCounted
 ##
 ## Ahead, behind the loading screen (step): every mix the settings may need, the fire's
 ## shadow too, each mix's kinds shown a few more a frame (1, then twice as many after each
-## quick frame or one the browser built no program in, back to 1 after a slow one), so no frame builds them all: in a phone's
+## quick frame or one the browser built no program in, up to MOST, back to 1 after a slow one), so no frame builds them all: in a phone's
 ## browser the first mix, every kind at once, was one frame of 24 s (2026-12-04), with the
 ## loading screen's strip standing still. Each slow frame is noted with the kinds it showed
 ## and what the browser's WebGL spent building (GlWatch's totals), in `summary`. Since 2026-11-08 a light with a real
@@ -51,6 +51,12 @@ const REACH := 64.0
 const PACE := 400
 ## Ahead: a frame under this many ms lets the next one show twice as many kinds.
 const QUICK_MS := 120.0
+## Ahead: at most this many kinds a frame. Doubling without a cap put 32 kinds in one frame
+## once the cheap ones had passed: on a PC's first start after an update (a GTX 1650, cold
+## shader cache) that frame stood 29 s, ~0.9 s a kind, and Windows took the window for hung
+## (2026-12-11). Off the web nothing tells whether a frame built shaders, so only the cap
+## keeps one frame to a few seconds at worst.
+const MOST := 4
 ## Ahead: a frame at least this long is noted (summary, the log), with the kinds it showed.
 const SLOW_MS := 250.0
 ## How many of the slowest frames the summary names.
@@ -457,7 +463,7 @@ func _time_frame() -> void:
 	# browser) every frame takes a second or more, and kinds a frame one at a time made
 	# the warm-up 126 frames (2026-12-05).
 	var quick := ms < QUICK_MS or (gl.size() == 2 and built[0] == 0.0)
-	batch = copies.size() if all_at_once else (mini(batch * 2, copies.size()) if quick else 1)
+	batch = copies.size() if all_at_once else (mini(batch * 2, MOST) if quick else 1)
 
 
 ## The warm-up ahead in one line (summary): its time and frames, what the browser's WebGL
