@@ -17,7 +17,7 @@ shaders), `UI.md` (main, settings, interface, sound), `TEST.md` (tests, CI, tool
   lint, doc_index, lang_check: all green.
 - Not covered: a real phone or browser (FPS, sound after a hidden tab, soft keyboard, rotation), GPU cost (draw calls,
   overdraw), a real long-lived save, desync at the thin-ice rim seen live.
-- Not reported again: NET-3 rest, REND-7, UI-9 step 4 and the Join screen, WA-061, TEST-17 (in progress), and
+- Not reported again: NET-3 rest, REND-7, UI-9 step 4 and the Join screen, WA-061, TEST-17 (done: step 2 merged, step 3 left), and
   WA-046/047/053/066/067/068 (`docs/reports/weekly-audits/OPEN_ISSUES.md`).
 
 ## The picture in short

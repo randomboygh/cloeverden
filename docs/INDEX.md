@@ -82,7 +82,7 @@ edited by hand.
 | [testing/TESTING_GUIDE.md](testing/TESTING_GUIDE.md) | how to check a change by levels, what to run for which system, how to add a test | ACTIVE | before a push |
 | [testing/TEST_COVERAGE.md](testing/TEST_COVERAGE.md) | what is covered by what, what is only by hand, flaky checks and why | ACTIVE | before blaming the code for a red test |
 | [testing/CI_PIPELINE.md](testing/CI_PIPELINE.md) | the CI jobs, what blocks, logs, publishing, security, what to do when CI is red | ACTIVE | when CI is red, when editing `build.yml` |
-| [systems/testing.md](systems/testing.md) | the tests, the `tools/`, CI and the versions with «What's new» | ACTIVE | tools and versions |
+| [systems/testing.md](systems/testing.md) | overview of tests, tools, CI and versions; the details are in `testing/` | ACTIVE | tools and versions |
 
 **Security**
 
