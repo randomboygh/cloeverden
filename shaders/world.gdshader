@@ -661,8 +661,9 @@ void fragment() {
 	// Leaves fallen under the crowns as the trees lose them: single texels of brown,
 	// rust and yellow, thicker in patches. The filtered map goes from 1 under a crown to
 	// 0 a column away: with some noise on it the leaves thin out to a ragged edge round
-	// the crown rather than fill the squares of the columns it covers.
-	if (top && !cap && tile != NONE && leaf_litter > 0.0) {
+	// the crown rather than fill the squares of the columns it covers. None lie under a
+	// roof, an overhang or a cave ceiling: not on the floor of a house under a tree.
+	if (top && !cap && !roof && tile != NONE && leaf_litter > 0.0) {
 		float l = hash12(texel.xz + 41.0);
 		float heap = ground_patch(gp.xz, 11.0);
 		float cover = texture(roof_map_soft, (texel.xz + 0.5) / TEXELS / wrap_size).g;
