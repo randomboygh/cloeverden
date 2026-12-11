@@ -2883,6 +2883,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s się dopala"
 "[burned_out]": "Wypaliło się: %s"
+"[refuel_n2]": "napełnić"
+"[refuel_with_tar_or_fat]": "Napełnij smołą lub tłuszczem"
+"[no_lamp_oil]": "Nie ma czym napełnić: potrzeba smoły lub tłuszczu"
+"[refilled_with]": "%s napełniono: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Brak sił, trzeba złapać oddech"

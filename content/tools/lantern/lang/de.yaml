@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Laterne"
 "[tools.items.lantern.about]": "Glas in einem Kupferrahmen, darin brennt Teer. Leuchtet weiter als eine Fackel und brennt viel länger."
+"[tools.items.lantern_empty]": "Leere Laterne"
+"[tools.items.lantern_empty.about]": "Eine Laterne, deren Teer ausgebrannt ist. Mit Teer oder Fett nachgefüllt leuchtet sie wieder."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Laterne"

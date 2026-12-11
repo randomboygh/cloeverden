@@ -2883,6 +2883,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s si sta spegnendo"
 "[burned_out]": "Spento: %s"
+"[refuel_n2]": "riempire"
+"[refuel_with_tar_or_fat]": "Riempire con catrame o grasso"
+"[no_lamp_oil]": "Niente per riempirlo: serve catrame o grasso"
+"[refilled_with]": "%s riempito: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Niente forze, devi riprendere fiato"

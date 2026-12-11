@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Lanterna"
 "[tools.items.lantern.about]": "Vidro num caixilho de cobre com alcatrão ardendo dentro. Ilumina mais longe que uma tocha e dura muito mais."
+"[tools.items.lantern_empty]": "Lanterna vazia"
+"[tools.items.lantern_empty.about]": "Uma lanterna com o piche queimado. Reabasteça com piche ou gordura e ela volta a iluminar."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Lanterna"

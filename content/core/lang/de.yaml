@@ -2883,6 +2883,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s brennt herunter"
 "[burned_out]": "Ausgebrannt: %s"
+"[refuel_n2]": "nachfüllen"
+"[refuel_with_tar_or_fat]": "Mit Teer oder Fett nachfüllen"
+"[no_lamp_oil]": "Nichts zum Nachfüllen: Teer oder Fett nötig"
+"[refilled_with]": "%s nachgefüllt: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Keine Kraft, du musst Luft holen"

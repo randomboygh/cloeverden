@@ -86,6 +86,7 @@ const TAB_NAMES := [["person", "[character]", "person"], ["bag", "[bag]", "backp
 ## What the wide button does: its picture and tooltip.
 const USES := {
 	"take": ["act_take", "[take_in_hand]"], "eat": ["act_eat", "[eat_one]"], "drink": ["act_eat", "[drink]"], "heal": ["act_heal", "[bandage_wounds]"],
+	"refuel": ["feed", "[refuel_with_tar_or_fat]"],
 	"place": ["act_place", "[place_nearby]"], "plant": ["act_plant", "[plant_in_front]"],
 	"wear": ["act_wear", "[put_on_the_character]"], "build": ["hammer", "[build_build_mode]"],
 	"farm": ["act_plant", "[garden_farming_mode]"], "launch": ["act_place", "[launch_on_the_water]"], "off": ["take", "[take_off]"], "free": ["take", "[free_the_hand]"],
@@ -471,6 +472,8 @@ func _build_use() -> void:
 			refresh()
 		elif Items.food(id) > 0.0 or Items.drink(id) > 0.0 or Items.heal(id) > 0.0:
 			game.net.request(Protocol.EAT, [_at])
+		elif Items.refills_to(id) != "":
+			game.net.request(Protocol.REFUEL, [_at])
 		elif FarmMode.farms_with(id):
 			close()
 			game.farm.enter(id)
@@ -1255,9 +1258,14 @@ func _show_info(inv) -> void:
 	var wear: bool = s != null and Items.wear_on(s[0]) != ""
 	var off: bool = mine and inv.worn_on(_at) != ""
 	var vessel: bool = s != null and _launchable(s[0])
-	_show_use("off" if off else "wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else ("build" if build else ("farm" if farm else ("place" if put else ("plant" if plant else "take"))))))))
-	_use.disabled = not mine or not wear and not food and not put and not plant and not build and not farm and not vessel \
-		and game.controls.held() == s[0]
+	var refuel: bool = s != null and Items.refills_to(s[0]) != ""
+	if refuel:
+		_show_use("refuel")
+		_use.disabled = not mine or Items.lamp_oil_in(inv) == ""
+	else:
+		_show_use("off" if off else "wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else ("build" if build else ("farm" if farm else ("place" if put else ("plant" if plant else "take"))))))))
+		_use.disabled = not mine or not wear and not food and not put and not plant and not build and not farm and not vessel \
+			and game.controls.held() == s[0]
 	_launch_look = -1
 	if vessel and mine:
 		_check_launch()

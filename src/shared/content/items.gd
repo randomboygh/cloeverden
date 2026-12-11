@@ -316,6 +316,27 @@ static func burns(id: String) -> float:
 	return get_item(id).get("burns", 0.0)
 
 
+## What one of light `id` leaves when it has burned down (an empty lantern), "" for nothing.
+static func burns_to(id: String) -> String:
+	return get_item(id).get("burns_to", "")
+
+
+## What empty light `id` becomes refilled with lamp oil (Character.refuel), "" for what is
+## not refilled.
+static func refills_to(id: String) -> String:
+	return get_item(id).get("refills_to", "")
+
+
+## The lamp oil (`lamp_oil`: tar, fat) in bag `inv` to refill a light with, the one the bag
+## holds most of; "" when it holds none.
+static func lamp_oil_in(inv) -> String:
+	var best := ""
+	for id: String in IDS:
+		if get_item(id).get("lamp_oil", false) and inv.count(id) > (inv.count(best) if best != "" else 0):
+			best = id
+	return best
+
+
 ## Health one of item `id` gives back (a bandage), 0 for none.
 static func heal(id: String) -> float:
 	return get_item(id).get("heal", 0.0)
@@ -377,7 +398,7 @@ static func category(id: String) -> String:
 		return "gear"
 	if item.get("tool", "none") != "none":
 		return "tools"
-	if item.get("light", 0.0) > 0.0:
+	if item.get("light", 0.0) > 0.0 or item.get("refills_to", "") != "":
 		return "light"
 	if item.get("prop", "none") != "none":
 		return prop_category(item)
@@ -441,6 +462,12 @@ static func check() -> PackedStringArray:
 			out.append("items: `%s`: a light burns down (`burns`, seconds), it does not wear (`durability`)" % id)
 		if item.burns > 0.0 and item.light <= 0.0:
 			out.append("items: `%s`.burns: only a light (`light`) burns down" % id)
+		if item.burns_to != "" and item.burns <= 0.0:
+			out.append("items: `%s`.burns_to: only a light that burns down (`burns`) leaves one" % id)
+		if item.refills_to != "" and item.light > 0.0:
+			out.append("items: `%s`.refills_to: only an empty light (no `light`) is refilled" % id)
+		if item.refills_to != "" and get_item(item.refills_to).get("light", 0.0) <= 0.0:
+			out.append("items: `%s`.refills_to: `%s` gives no light" % [id, item.refills_to])
 		if item.wear_on != "" and item.stack != 1:
 			out.append("items: `%s`: a thing worn (`wear_on`) stacks by one" % id)
 		if item.place_tool != "none" and not TOOL_TITLES.has(item.place_tool):

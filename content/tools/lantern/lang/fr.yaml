@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Lanterne"
 "[tools.items.lantern.about]": "Du verre dans un cadre de cuivre avec du goudron qui brûle dedans. Éclaire plus loin qu'une torche et dure bien plus longtemps."
+"[tools.items.lantern_empty]": "Lanterne vide"
+"[tools.items.lantern_empty.about]": "Une lanterne dont le goudron a brûlé. Remplissez-la de goudron ou de graisse et elle brillera de nouveau."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Lanterne"

@@ -432,6 +432,37 @@ func remove(id: String, n: int, took: Variant = null) -> int:
 	return n - left
 
 
+## Turns one of item `id` in the bag into one of `into`, of its quality (a lantern burnt
+## down into an empty one, an empty one refilled, Items.burns_to, Items.refills_to): taken
+## from the last stack of it (as remove), onto a stack of `into` with room, else into the slot
+## it came from when it was that stack's last (it stays in the hand's slot), else a free slot.
+## True if it was turned; false (nothing changed) when the bag holds none, or no room.
+func turn_one(id: String, into: String) -> bool:
+	var at := -1
+	var back := worn_slot("back")
+	for i in range(slots.size() - 1, -1, -1):
+		var s = slots[i]
+		if s != null and s[0] == id and held(s) == null and i != back:
+			at = i
+			break
+	if at < 0:
+		return false
+	var last: bool = slots[at][1] == 1
+	var joins := false
+	for s in slots:
+		if s != null and s[0] == into and s[1] < Items.stack_size(into) and _worn(s) == 0 and held(s) == null and text_of(s) == "":
+			joins = true
+	if not last and not joins and slots.find(null) < 0:
+		return false
+	var one = take_slot(at, 1)
+	if last and not joins:
+		slots[at] = stack(into, 1, 0, null, quality(one))
+		changed.emit()
+	else:
+		add(into, 1, 0, null, quality(one))
+	return true
+
+
 ## Takes up to `n` items out of slot `i`; returns the stack taken (a slot array, see
 ## slots) or null.
 func take_slot(i: int, n: int):

@@ -273,6 +273,13 @@ const SCHEMAS := {
 		# A light is used up as it burns: once lit in a hand, one of the stack burns this
 		# many seconds and is gone (Character.burning); 0 burns for ever.
 		"burns": {"type": "float", "min": 0.0, "default": 0.0},
+		# A light that is refilled, not used up (a lantern): burnt down, in a hand or set down,
+		# it becomes `burns_to` (an empty one) instead of being gone; an empty one becomes
+		# `refills_to` (the full one) for one item of `lamp_oil` (tar, fat) from the bag
+		# (Character.refuel, Placed.refuel_light).
+		"burns_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"refills_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"lamp_oil": {"type": "bool", "default": false},
 		# Worn on the body (Inventory.wear): the slot it goes in; a bag on the back adds
 		# `bag_slots` to the slots of the bag the character always has.
 		"wear_on": {"type": "enum", "values": ["", "head", "body", "legs", "feet", "back", "neck", "wrists", "ornament"], "default": ""},

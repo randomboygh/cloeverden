@@ -2883,6 +2883,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s está se apagando"
 "[burned_out]": "Apagou-se: %s"
+"[refuel_n2]": "reabastecer"
+"[refuel_with_tar_or_fat]": "Reabastecer com piche ou gordura"
+"[no_lamp_oil]": "Nada para reabastecer: precisa de piche ou gordura"
+"[refilled_with]": "%s reabastecido: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Sem forças, precisa recuperar o fôlego"

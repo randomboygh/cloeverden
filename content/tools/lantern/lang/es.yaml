@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Farol"
 "[tools.items.lantern.about]": "Vidrio en un marco de cobre con brea ardiendo dentro. Alumbra más lejos que una antorcha y dura mucho más."
+"[tools.items.lantern_empty]": "Farol vacío"
+"[tools.items.lantern_empty.about]": "Un farol con la brea consumida. Rellénalo con brea o grasa y volverá a alumbrar."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Farol"

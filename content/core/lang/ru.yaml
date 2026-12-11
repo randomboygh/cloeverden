@@ -964,6 +964,12 @@
 "[field.items.alive.about]": "Пойманный зверь, выпускается ручным"
 "[field.items.burns]": "Сгорает"
 "[field.items.burns.about]": "Секунд горения в руке; 0 — вечно"
+"[field.items.burns_to]": "Догорает в"
+"[field.items.burns_to.about]": "Что остаётся от догоревшего в руке или поставленного (пустой фонарь); без него пропадает"
+"[field.items.refills_to]": "Заправляется в"
+"[field.items.refills_to.about]": "Пустой светильник: чем становится, заправленный одним горючим из сумки"
+"[field.items.lamp_oil]": "Горючее для лампы"
+"[field.items.lamp_oil.about]": "Одна штука заправляет пустой светильник (фонарь)"
 "[field.items.wear_on]": "Надевается на"
 "[field.items.wear_on.about]": "В какой слот тела"
 "[field.items.warmth]": "Тепло"
@@ -2937,6 +2943,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s догорает"
 "[burned_out]": "Догорело: %s"
+"[refuel_n2]": "заправить"
+"[refuel_with_tar_or_fat]": "Заправить смолой или жиром"
+"[no_lamp_oil]": "Нечем заправить: нужна смола или жир"
+"[refilled_with]": "%s заправлен: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "Нет сил, нужно отдышаться"

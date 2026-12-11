@@ -1,14 +1,24 @@
 # Lantern: glass in a copper frame, with tar burning inside. Gives light farther than a torch and burns much longer
-# (burns - seconds in the hand, it is used up like a torch), you can hold it over water while swimming, like a torch. Without a sheet
-# in the hands (sprite) it is held like an icon; the fire is at the brightest point of the icon. Fields are as for
-# the core items (content/core/data/items.yaml).
+# (burns - seconds in the hand or set down), you can hold it over water while swimming, like a torch. Without a sheet
+# in the hands (sprite) it is held like an icon; the fire is at the brightest point of the icon. It is not used up:
+# burnt down it becomes an empty lantern (burns_to), which one tar or fat from the bag refills (refills_to,
+# lamp_oil; the bag's button or a tap on one set down). Fields are as for the core items (content/core/data/items.yaml).
 - id: lantern
   title: "[tools.items.lantern]"
   description: "[tools.items.lantern.about]"
   weight: 1.2
-  stack: 1
+  stack: 5
   model: lantern
   icon: lantern
   light: 7.0
   scares: 2.5
   burns: 3600
+  burns_to: lantern_empty
+- id: lantern_empty
+  title: "[tools.items.lantern_empty]"
+  description: "[tools.items.lantern_empty.about]"
+  weight: 1.1
+  stack: 5
+  model: lantern_empty
+  icon: lantern_empty
+  refills_to: lantern

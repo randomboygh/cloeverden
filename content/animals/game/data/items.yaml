@@ -56,12 +56,14 @@
   stack: 30
   model: bone
   icon: bone
+# Fat: candles are made of it, and it refills an empty lantern (lamp_oil), like tar.
 - id: fat
   title: "[animals.items.fat]"
   weight: 0.2
   stack: 20
   model: fat
   icon: fat
+  lamp_oil: true
 - id: jerky
   title: "[animals.items.jerky]"
   description: "[animals.items.jerky.about]"

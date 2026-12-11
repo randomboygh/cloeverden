@@ -964,6 +964,12 @@
 "[field.items.alive.about]": "A caught animal, let out tame"
 "[field.items.burns]": "Burns"
 "[field.items.burns.about]": "Seconds one burns in a hand; 0 for ever"
+"[field.items.burns_to]": "Burns down into"
+"[field.items.burns_to.about]": "What one leaves burnt down, in a hand or set down (an empty lantern); none: it is gone"
+"[field.items.refills_to]": "Refilled into"
+"[field.items.refills_to.about]": "An empty light: what it becomes refilled with one lamp oil from the bag"
+"[field.items.lamp_oil]": "Lamp oil"
+"[field.items.lamp_oil.about]": "One of it refills an empty light (a lantern)"
 "[field.items.wear_on]": "Worn on"
 "[field.items.wear_on.about]": "The body slot it goes in"
 "[field.items.warmth]": "Warmth"
@@ -2937,6 +2943,10 @@
 # src/shared/game/character_lights.gd
 "[is_burning_out]": "%s is burning out"
 "[burned_out]": "Burned out: %s"
+"[refuel_n2]": "refill"
+"[refuel_with_tar_or_fat]": "Refill with tar or fat"
+"[no_lamp_oil]": "Nothing to refill it with: needs tar or fat"
+"[refilled_with]": "%s refilled: −1 %s"
 
 # src/shared/game/character_needs.gd
 "[no_strength_you_need_to]": "No strength, you need to catch your breath"

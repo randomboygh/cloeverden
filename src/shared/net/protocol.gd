@@ -95,6 +95,9 @@ const PLANT := "plant"
 const PLANT_AT := "plant_at"
 ## Eats from a slot of the bag, or puts on a bandage: [slot] (Character.eat).
 const EAT := "eat"
+## Refills the empty light in a slot of the bag (an empty lantern) with lamp oil from the
+## bag: [slot] (Character.refuel).
+const REFUEL := "refuel"
 ## Throws out of a slot of the bag: [slot, n] (Character.throw_away).
 const THROW := "throw"
 ## Sets a thing down from the bag in front, below the cut: [id, slot, top, (the camera's
@@ -119,7 +122,8 @@ const PROP_PUT_AT := "prop_put_at"
 ## its turn + 2] turns it the other way round where it stands, and nothing else of three.
 const PROP_MOVE := "prop_move"
 ## Puts out a campfire, or lights it again or feeds it one piece of fuel: [cell, on]
-## (Placed.put_out, Placed.feed).
+## (Placed.put_out, Placed.feed); [cell, true] refills an empty lantern set down
+## (Placed.refuel_light).
 const PROP_FIRE := "prop_fire"
 ## Opens a door or shuts it: [cell] (Placed.swing).
 const PROP_OPEN := "prop_open"

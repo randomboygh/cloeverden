@@ -609,10 +609,13 @@ static func fuel_share(e: Dictionary) -> float:
 
 
 ## True for item `id` that is set down as a light on a cell of its own: it gives light
-## (`light`) and is no thing placed on cells (`prop`).
+## (`light`), or is an empty one refilled into one (`refills_to`: an empty lantern stands
+## where its full one burned down), and is no thing placed on cells (`prop`).
 static func is_light_item(id: String) -> bool:
 	var item := Items.get_item(id)
-	return item.get("light", 0.0) > 0.0 and item.get("prop", "none") == "none"
+	var full := Items.refills_to(id)
+	return (item.get("light", 0.0) > 0.0 or full != "" and Items.get_item(full).get("light", 0.0) > 0.0) \
+			and item.get("prop", "none") == "none"
 
 
 ## True for a light set down (see lights).

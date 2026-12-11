@@ -315,6 +315,8 @@ static func drop(model: String) -> VoxelModel:
 			return _roasted_acorns()
 		"lantern":
 			return _lantern()
+		"lantern_empty":
+			return _lantern(true)
 	return null
 
 
@@ -2263,12 +2265,13 @@ static func _roasted_acorns() -> VoxelModel:
 	return m
 
 
-## A lantern: a copper frame round green glass, a glow inside, a ring on top.
-static func _lantern() -> VoxelModel:
+## A lantern: a copper frame round green glass, a glow inside, a ring on top; `empty` (burned
+## out): sooty glass round a black wick.
+static func _lantern(empty := false) -> VoxelModel:
 	var m := VoxelModel.new()
 	var frame := COPPER
-	var glass := Color(0.6, 0.82, 0.72)
-	var glow := Color(1.0, 0.75, 0.3)
+	var glass := Color(0.4, 0.4, 0.42) if empty else Color(0.6, 0.82, 0.72)
+	var glow := Color(0.16, 0.13, 0.12) if empty else Color(1.0, 0.75, 0.3)
 	for y in range(0, 7):
 		for z in range(-1, 2):
 			for x in range(-1, 2):

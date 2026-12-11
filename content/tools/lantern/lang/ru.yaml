@@ -7,6 +7,8 @@
 # content/tools/lantern/data/items.yaml
 "[tools.items.lantern]": "Фонарь"
 "[tools.items.lantern.about]": "Стекло в медной оправе, внутри горит смола. Светит дальше факела и горит намного дольше."
+"[tools.items.lantern_empty]": "Пустой фонарь"
+"[tools.items.lantern_empty.about]": "Фонарь, в котором выгорела смола. Заправьте его смолой или жиром, и он снова засветит."
 
 # content/tools/lantern/data/recipes.yaml
 "[tools.recipes.lantern]": "Фонарь"

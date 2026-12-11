@@ -1,6 +1,6 @@
 # Tar (pitch): it is driven out of logs in a kiln in a clay pot (the recipe is in the
 # "Kiln" bundle of "Tools"); a tar torch and a lantern burn on it, it lights a campfire
-# (fuel), and later it will become glue for the bow.
+# (fuel), refills an empty lantern (lamp_oil), and later it will become glue for the bow.
 - id: tar
   title: "[materials.items.tar]"
   description: "[materials.items.tar.about]"
@@ -10,3 +10,4 @@
   icon: tar
   fuel: true
   fuel_time: 360
+  lamp_oil: true

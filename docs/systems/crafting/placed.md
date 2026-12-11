@@ -27,7 +27,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   on fuel: a record's `fuel` is the seconds of burning (no more than the item's `fuel_max`, a new one is
   placed with `fuel_start`, 0 — burns for ever), `feed` and `light` put one fuel from the bag (`fuel_for`: the
   shortest — a twig before a log; the seconds — the fuel's `fuel_time`; a fire with `hot_fuel` — the forge, the
-  bloomery — burns only `hot` fuel, charcoal, `Items.feeds`, any while no loaded item is hot), `step(delta, rain)` in the session's
+  bloomery — burns only `hot` fuel, charcoal, `Items.feeds`, any while no loaded item is hot); a light set down burns
+  `burnt` up to its `burns` and is gone, a lantern (`burns_to`) stands empty in its place and `refuel_light` fills it
+  there with one `lamp_oil` (tar, fat) from the bag; `step(delta, rain)` in the session's
   step burns it and puts out a burnt-down one (the signal `burnt_down`: the session's `WorldActions.leave_ashes` drops the fire item's `ashes` on the cell south of it, ash for the grey dye; a fire put out by rain or a hand leaves none), and under the open sky (`WorldData.roof_level`) — after
   `RAIN_OUT` seconds of a downpour or storm (`RAIN_HEAVY`, the count `wet`); an extinguished one keeps the
   remainder. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
