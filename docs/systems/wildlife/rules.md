@@ -61,8 +61,12 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   naming the kind (`body`, and `tint`), which no heap joins, and the client draws it as the beast on its last frame of
   death (`Creatures.show_bodies`, below). `WorldActions.shoot` shoots a weapon with `range` (a spear, a sling, a bow): one
   `ammo` from the bag at a time (a spear is thrown itself), where the player looks (by a tap on the ground —
-  where it was tapped), at the first beast on the way within `range` cells and the angle `AIM_CONE` if a solid
-  cell has not stood earlier; what was shot lies at once on the ground where it fell, and the client draws its
+  where it was tapped; a tap on a beast drawn under the finger, `Controls.shot_at`, aims at its cell, since one up a
+  tree is drawn high over the ground the tap would find behind it), at the first beast on the way within `range`
+  cells and the angle `AIM_CONE` (`in_front` with `shot`: one up a tree or sitting in a crown too, not one in flight)
+  if a solid cell has not stood earlier (a crown's leaves and the hit beast's own column do not stop it); what was
+  shot lies at once on the ground where it fell (shot out of a tree, the arrow and the body fall beside the trunk
+  toward the shooter, through the leaves: `fall_spot`, `fall_through`), and the client draws its
   flight from the answer (`shot`, `Props.fly_shot`; an arrow leaves as the bow is loosed, on the third frame of
   the shot, half the swing later). Other players see only the wounded beast and the fallen arrow. A blow or a
   shot that hits names the beast in the answer (`animal`, its id), and the client draws it flinching as the

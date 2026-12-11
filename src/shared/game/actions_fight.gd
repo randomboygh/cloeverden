@@ -88,11 +88,12 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var way: Vector2 = a.vel if a.vel.length() > 0.1 else Vector2(a.facing, 0.0)
 	var aloft: bool = a.aloft()
+	var down := fall_spot(a, who.position) if aloft else floor_under(_cell_at(where))
 	var killed: bool = wildlife.hurt(a, power, who.position, who, lands)
 	if killed:
 		met.emit(who, "creatures", a.kind, "killed")
 	if killed and spec.carcass != "" and Items.has(spec.carcass):
-		var cell := _cell_at(where)
+		var cell := _cell_at(down if aloft else where)
 		var q := _got(who, "hunt")
 		if int(spec.get("death", 0)) > 0:
 			var body := {"n": 1, "q": q, "body": a.kind}
@@ -100,9 +101,9 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 				body.tint = a.tint
 			# The eaters find it there (Wildlife.bodies).
 			wildlife.note_body(WorldData.chunk_key(cell.x, cell.z),
-					world.add_drop(spec.carcass, floor_under(cell) if aloft else where, way.angle(), body))
+					world.add_drop(spec.carcass, down if aloft else where, way.angle(), body))
 		else:
-			world.heap_drop(spec.carcass, floor_under(cell), 1, Dice.angle(), q)
+			world.heap_drop(spec.carcass, down, 1, Dice.angle(), q)
 		drops_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 		who.note("hunted")
 		_learn_each(who, "hunt")
@@ -136,6 +137,31 @@ static func _cell_at(p: Vector3) -> Vector3i:
 	return Vector3i(floori(p.x / CELL), floori(p.y / CELL + 0.01), floori(p.z / CELL))
 
 
+## Where what falls from animal `a` up in a tree comes to rest (its body, the arrow that
+## hit it), struck from `by` (world units): down the trunk's side toward `by`, through the
+## crown's leaves to the floor (a climber sits in the trunk's own column, a flyer on the
+## leaves).
+func fall_spot(a, by: Vector3) -> Vector3:
+	var at: Vector3 = a.pos
+	if a.foot.is_finite():
+		var side := Vector2(by.x - a.foot.x, by.z - a.foot.z)
+		side = side.normalized() if side.length() > 0.01 else Vector2(a.facing, 0.0)
+		at = Vector3(a.foot.x + side.x * CELL, a.pos.y, a.foot.z + side.y * CELL)
+	return fall_through(_cell_at(at))
+
+
+## The floor under `cell` (floor_under) through a crown's leaves: what falls out of a tree
+## does not stay lying on top of its crown.
+func fall_through(cell: Vector3i) -> Vector3:
+	var y := cell.y
+	while y > 1 and y > cell.y - 64:
+		var m: int = world.get_cell(cell.x, y - 1, cell.z)
+		if Mat.is_solid(m) and m != Mat.LEAVES:
+			break
+		y -= 1
+	return floor_under(Vector3i(cell.x, y, cell.z))
+
+
 ## How fast a shot flies, in world units a second (for the flight drawn: the shot itself
 ## lands at once), and how wide the way it is aimed counts, as the cosine of the half angle.
 const SHOT_SPEED := 14.0
@@ -153,7 +179,8 @@ const MISS_ASIDE := 2.0
 ## A shot of the weapon in hand (a spear thrown, a stone from a sling, an arrow from a
 ## bow) toward `aim` (world units; the way `who` faces when not finite), as far as the
 ## weapon's `range`: it hits the first animal along that way (Wildlife.in_front within
-## AIM_CONE) unless a solid cell stops it first, and what was shot lies where it ended up,
+## AIM_CONE, up a tree too) unless a solid cell stops it first (a crown's leaves do not,
+## nor the trunk the animal sits on), and what was shot lies where it ended up,
 ## to be picked up again. Nothing to shoot (no `ammo` in the bag): a word and an idle swing.
 func shoot(who, aim := Vector3.INF) -> Dictionary:
 	var item := Tools.weapon(who.held())
@@ -172,7 +199,7 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	if aim.is_finite() and Vector2(aim.x - at.x, aim.z - at.z).length() > 0.05:
 		dir = Vector2(aim.x - at.x, aim.z - at.z).normalized()
 	var reach: float = item.range * CELL
-	var a = wildlife.in_front(at, dir, reach, AIM_CONE) if wildlife != null else null
+	var a = wildlife.in_front(at, dir, reach, AIM_CONE, true) if wildlife != null else null
 	# Another player whom one may hit, nearer than the animal, takes the shot.
 	var foe = _foe(who, dir, reach, AIM_CONE)
 	if foe != null and a != null and Vector2(a.pos.x - at.x, a.pos.z - at.z).length() < Vector2(foe.position.x - at.x, foe.position.z - at.z).length():
@@ -188,12 +215,17 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 		to = to + side + Vector3(dir.x, 0.0, dir.y) * CELL
 		a = null
 		foe = null
-	# Along the way, the first solid cell stops it.
+	# Along the way, the first solid cell stops it: not a crown's leaves (it flies through
+	# them at one up a tree), nor the column of the animal it hits (one up a trunk sits in it).
 	var steps := maxi(1, ceili(from.distance_to(to) / (CELL * 0.5)))
 	var end := to
+	var column := Vector2i(_cell_at(a.pos).x, _cell_at(a.pos).z) if a != null else Vector2i(1 << 30, 0)
 	for i in range(1, steps + 1):
 		var c := _cell_at(from.lerp(to, float(i) / steps))
-		if world.is_solid(c.x, c.y, c.z):
+		if Vector2i(c.x, c.z) == column:
+			continue
+		var m: int = world.get_cell(c.x, c.y, c.z)
+		if Mat.is_solid(m) and m != Mat.LEAVES:
 			end = from.lerp(to, float(i - 1) / steps)
 			a = null
 			foe = null
@@ -210,15 +242,18 @@ func shoot(who, aim := Vector3.INF) -> Dictionary:
 	else:
 		who.inventory.remove(ammo, 1)
 		who.use_tool()
+	# One shot up a tree is drawn flying to it; the arrow falls to the foot of the trunk.
+	var up: bool = a != null and a.aloft()
+	var land := fall_spot(a, at) if up else fall_through(_cell_at(end))
 	if a != null:
 		_wound(who, a, _blow(who, "hunt", item.power), from.distance_to(end) / SHOT_SPEED)
 	var struck: bool = foe != null and fights.strike(who, foe, item.power, at)
-	var land := floor_under(_cell_at(end))
 	world.add_drop(ammo, land, Dice.angle(), data)
 	drops_changed.emit(WorldData.chunk_key(floori(land.x / CELL), floori(land.z / CELL)))
 	var done := _work(item.swing, "", end)
 	done.hit = a != null or struck
-	done.shot = [ammo, from, land, from.distance_to(land) / SHOT_SPEED]
+	var flies_to := end if up else land
+	done.shot = [ammo, from, flies_to, from.distance_to(flies_to) / SHOT_SPEED]
 	if a != null:
 		done.animal = a.id
 	return done

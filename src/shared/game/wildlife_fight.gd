@@ -58,13 +58,16 @@ const PERSON_WITS := 2.0
 ## The animal a blow from `at` toward `dir` (over the ground, x east and y south)
 ## lands on: the nearest on the ground within `reach` (STRIKE_REACH) in front, within
 ## the angle whose cosine is `cone`, one that can be hit (its species has `health`); null
-## for none.
-func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_CONE) -> Animal:
+## for none. A shot (`shot`) reaches up too: one sitting up a tree or in a crown (perched,
+## a squirrel fled up its trunk) as high as the reach, though not one in flight.
+func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_CONE, shot := false) -> Animal:
 	var best: Animal = null
 	var best_d := INF
 	var way := dir.normalized() if dir.length() > 0.01 else Vector2.ZERO
 	for a in animals:
-		if a.gone or a.health <= 0 or a.aloft() or absf(a.pos.y - at.y) > 1.5:
+		if a.gone or a.health <= 0 or a.flying:
+			continue
+		if (a.perched and not shot) or absf(a.pos.y - at.y) > (reach if shot else 1.5):
 			continue
 		var off := Vector2(a.pos.x - at.x, a.pos.z - at.z)
 		var d := maxf(0.0, off.length() - a.radius)
