@@ -94,8 +94,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   while any caster's shader reads `TIME` (an "animated" material). So the world's 3D shaders read the global
   `game_time` (`ShadowRefresh.tick`, wrapped at 3600 s like `TIME`), never `TIME`; the canvas shaders
   (`grade`, `sun_rays`) may. The swaying plants in a kept shadow are caught up every `ShadowRefresh.REFRESH`
-  (0.1 s) by nudging the light's normal bias (`Effects.refresh_shadows`, each light at its own moment), and
-  the torch with a real shadow moves at most every `Player.TORCH_MOVE` (0.05 s) while walking. A material
+  (0.1 s) by nudging the light's normal bias (`Effects.refresh_shadows`, each light at its own moment). A
+  dirty light costs two frames (a pass culled to the view, then a full one), so a torch carried moves every
+  frame: moving it 20 times a second cost as much and stepped its light. A material
   written every frame re-links the instance and redraws every shadow it is in: write `material_override` only on
   a change (`Creatures._show`). Measure with `viewport_get_render_info(…, TYPE_SHADOW, PRIMITIVES_IN_FRAME)`.
 - No more than `rendering/limits/opengl/max_lights_per_object` (32) point fires per object; a chunk's mesh is

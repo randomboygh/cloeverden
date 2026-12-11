@@ -6,7 +6,9 @@ extends RefCounted
 ## drawn again every frame, six passes over everything it lights (Godot 4.5 RendererSceneCull,
 ## animated materials). The world's shaders read the global `game_time` instead (tick), so a still
 ## light's shadow is kept, and the plants swaying in it are caught up every REFRESH seconds (user
-## pick 2026-12-11: about 10 times a second; the torch held while walking about 20, Player._move_torch).
+## pick 2026-12-11: about 10 times a second). A torch carried still moves every frame (user pick
+## 2026-12-11): a moved light costs Godot two passes, a tight one and a full one, so moving it less
+## often saved little and made its light step.
 
 ## How often a light's kept shadow is drawn again for the swaying plants, in seconds.
 const REFRESH := 0.1

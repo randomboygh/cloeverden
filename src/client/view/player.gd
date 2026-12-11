@@ -125,13 +125,6 @@ const TORCH_STEADY := 0.5
 ## The time animated since the light was last placed, in seconds (animate): the light
 ## keeps the pace of the hand it follows.
 var _torch_dt := 0.0
-## While the torch's light casts a real shadow it moves at most every TORCH_MOVE seconds: each move draws its
-## cube shadow anew (six passes over what it lights), so a walk drew it every frame (user pick 2026-12-11,
-## about 20 times a second; ShadowRefresh keeps it between). A farther jump (TORCH_JUMP world units) at once.
-const TORCH_MOVE := 0.05
-const TORCH_JUMP := 2.0
-## The time animated since the torch's light last moved, in seconds (_move_torch).
-var _torch_still := 0.0
 ## The body sleeps (Vitals.asleep, set by Main each frame): it lies on its side (the
 ## `sleep` animation, see Figure), a little towards the viewer so it lies on what it
 ## sleeps on rather than over its back half, with little letters "z" rising over it
@@ -400,7 +393,6 @@ func work_kind_for(kind: String) -> String:
 ## swim go as fast as the body really went, `speed` cells a second (see gait).
 func animate(dir: Vector2, speed: float, delta: float) -> void:
 	_torch_dt += delta
-	_torch_still += delta
 	if dir.length() > 0.1:
 		speed = clampf(speed, GAIT_LEAST * Body.SPEED, GAIT_MOST * Body.SPEED)
 	gait = lerpf(gait, speed, 1.0 - exp(-delta / GAIT_EASE))
@@ -661,7 +653,7 @@ func place_sprite() -> void:
 			side += Vector2(f.x - sprite.global_position.x, f.z - sprite.global_position.z).dot(PixelView.right)
 		side_to = clampf(side / flames_at.size(), -HAND_SIDE, HAND_SIDE)
 	_hold_torch(side_to)
-	_move_torch(PixelView.shear(position + torch_offset()))
+	torch.global_position = PixelView.shear(position + torch_offset())
 	_snore(drawn_at)
 	_show_gesture(drawn_at)
 	_show_line()
@@ -698,17 +690,6 @@ func _hold_torch(side: float) -> void:
 		torch_side = side
 		return
 	torch_side = lerpf(torch_side, side, 1.0 - exp(-dt / TORCH_STEADY))
-
-
-## Puts the torch's light at `to`, with a real shadow at most every TORCH_MOVE seconds (see there).
-func _move_torch(to: Vector3) -> void:
-	if torch.global_position == to:
-		return
-	if torch.shadow_enabled and _torch_still < TORCH_MOVE \
-			and torch.global_position.distance_squared_to(to) < TORCH_JUMP * TORCH_JUMP:
-		return
-	_torch_still = 0.0
-	torch.global_position = to
 
 
 ## Where the light round the player is from their feet (unsheared): ahead towards the
