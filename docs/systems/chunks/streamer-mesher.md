@@ -90,8 +90,20 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   buffer (`mesher_test` `_test_patch`); farther than `reach() + UNLOAD_EXTRA` (3) the meshes are freed (the
   cells farther than `Session.drop()` are forgotten by the session). The session's generation goes before the
   client's frame within the budgets given by `gen_budgets()` (loading and pause — `load_budget`, otherwise
-  `EDIT_BUDGET_US` near the player and `STREAM_BUDGET_US` farther), and `run_jobs(spent)` subtracts what was
-  spent from its budget (the frame's total price is the same) and counts it in `budget_us`; while loading or paused
+  `EDIT_BUDGET_US` near the player and `stream_budget()` farther), and `run_jobs(spent)` subtracts what was
+  spent from its budget (the frame's total price is the same) and counts it in `budget_us`. The far chunks'
+  budget `stream_budget()` is `STREAM_BUDGET_US` (3 ms) on a phone, a tablet and headless; elsewhere `slack`
+  (`stream_slack.gd`) raises it up to `MOST_US` (12 ms) while the frame waits for something else (the GPU, the
+  screen's refresh, a frame-rate limit): `Main._note_slack` tells it each frame's time and the CPU's part of it
+  (the game's code, the engine, the input and frame end of the web, the viewports' measured render time on the
+  CPU, the warm-up's view while it lives); it grows by a tenth of the room beyond a quarter of the frame (at
+  least 2 ms; at most 0.4 ms a frame) only while the making and building use all of it (`full`), and shrinks by
+  a fifth of what it grew a frame when the room is gone or the frame grew 15 % (+1 ms) past the frame at the
+  phones' budget (`base_ms`), by half on a freeze. With it raised, a far or near chunk's finishing parts go on
+  in a frame while the longest part of late fits (`_fits_part`), not one a frame. A PC whose frame waited
+  ~15 ms for the GPU built its far ring ~100 s after the world was ready (2026-12-11); a headless run capped at
+  40 fps built it in 10 s instead of 40, its frames unchanged. The benchmark times the far ring built again
+  both ways (group «World building»); while loading or paused
   the jobs get `load_budget` with no job started yet too (else the map's painting, a chunk a frame first, left no
   chunk started behind the menu until the maps were painted); while `hold` is set
   (the benchmark times a case, `src/client/ui/benchmark.gd`) both give nothing: no chunk is made, built, painted on

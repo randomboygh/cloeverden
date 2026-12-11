@@ -4,6 +4,7 @@ extends "res://src/client/world/streamer_nodes.gd"
 ## (stash), the chunks near the player kept for patching (kept), and unloading.
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const StreamSlack := preload("res://src/client/world/stream_slack.gd")
 
 ## Chunks this close to the player (in chunks) are built with the edit budget, so the
 ## ground the player walks onto is there before the far chunks (the session makes them
@@ -24,7 +25,8 @@ const EDIT_BUDGET_US := 9000
 ## failed again and again.
 const LOAD_BUDGET_US := 14000
 const LOAD_MAX_US := 1000000
-const STREAM_BUDGET_US := 3000
+## The far chunks' budget on a phone; a frame with room to spare raises it (stream_budget).
+const STREAM_BUDGET_US := StreamSlack.BASE_US
 ## While a chunk on screen has no ground yet (the player outran the building: running,
 ## a fast playtest speed, a boat down a river), building it and making it may take this
 ## much of a frame: the frame rate drops a while, and less of the world is missing.
@@ -60,6 +62,8 @@ const UNLOADS_PER_FRAME := 2
 ## teleport, a fall into a cave) all of them are far, and freeing 121 at once took 5 ms
 ## and more outside the budgets (frame_test, 2026-11-08).
 const FORGETS_PER_FRAME := 4
+## What a finishing part is taken to cost before one is timed (see _fits_part).
+const PART_GUESS_US := 3000
 
 ## The near chunks are built by run_jobs a step at a time within LOAD_BUDGET_US
 ## (behind the main menu) instead of whole by build_near (the loading screen, tools).
@@ -97,6 +101,11 @@ var patches := 0
 var last_stashed := Vector2i(0x7fffffff, 0)
 ## The frame's budget for building (microseconds), by what is being built (see run_jobs).
 var job_budget := 0
+## The far chunks' budget, raised where the frame has room (see stream_slack.gd), and the
+## longest finishing part of late (decaying, see _fits_part): with a raised budget the parts
+## go on in a frame while they fit, not one a frame.
+var slack := StreamSlack.new()
+var _part_us := PART_GUESS_US
 var _last_at := Vector2.INF
 var _last_ms := 0
 ## When the player last jumped more than a chunk in a frame (Time.get_ticks_msec, see
@@ -221,7 +230,18 @@ func gen_budgets() -> Vector2i:
 		# of the rest of the screen took it all and the first ground came after the last
 		# (2 s after a teleport, 2026-11-16).
 		near /= 2
-	return Vector2i(near, 0 if not dirty_chunks.is_empty() else STREAM_BUDGET_US)
+	return Vector2i(near, 0 if not dirty_chunks.is_empty() else stream_budget())
+
+
+## The far chunks' budget a frame: STREAM_BUDGET_US, more where the frame has room (slack).
+func stream_budget() -> int:
+	return slack.budget_us
+
+
+## Whether another finishing part fits in what is left of `job_budget` since `t0`: only with
+## the stream budget raised (a phone keeps a part a frame), by the longest part of late.
+func _fits_part(t0: int) -> bool:
+	return slack.boosted() and Time.get_ticks_usec() - t0 + _part_us < job_budget
 
 
 ## The budget of building and making while a chunk on the screen has no ground, or the
@@ -391,6 +411,7 @@ func forget_gap() -> void:
 func run_jobs(spent := 0) -> void:
 	if hold:
 		_jobs_end = Time.get_ticks_usec()
+		slack.full = false
 		return
 	var t0 := Time.get_ticks_usec() - spent
 	budget_us += spent
@@ -412,6 +433,10 @@ func run_jobs(spent := 0) -> void:
 		# A chunk started before the screen reached it (at the stream budget) gets the lag
 		# budget from the frame the lag starts, not a step a frame.
 		job_budget = lag_budget()
+		job.far = false
+	elif job != null and job.far and game.ready_to_play and not paused:
+		# A far chunk goes on at this frame's budget (see slack).
+		job_budget = stream_budget()
 	if not dirty_chunks.is_empty() and game.ready_to_play and not paused:
 		# Edits wait: the frame has their budget, whatever was built before (a far chunk
 		# at the stream budget, which the making of the world could use up before a
@@ -437,6 +462,7 @@ func run_jobs(spent := 0) -> void:
 			var key: Vector2i
 			var edit := false
 			var keep := false
+			var far := false
 			if not dirty_chunks.is_empty():
 				if has_target and not dirty_chunks.has(target):
 					# A chunk being streamed whose job an edit dropped: back into the
@@ -464,14 +490,18 @@ func run_jobs(spent := 0) -> void:
 				key = target
 				var at := _load_chunk()
 				var near := maxi(absi(key.x - at.x), absi(key.y - at.y)) <= URGENT_CHUNKS
-				job_budget = EDIT_BUDGET_US if near else STREAM_BUDGET_US
+				job_budget = EDIT_BUDGET_US if near else stream_budget()
+				far = not near
 				if lagging and _screen_score(key, _at(), _screen_half()) <= 0.0:
 					job_budget = lag_budget()
+					far = false
 				elif focus.is_finite() and _screen_score(key, Vector2(focus.x, focus.z), _screen_half()) <= 0.0:
 					# Where the player is about to go: they wait for it (Trip).
 					job_budget = lag_budget()
+					far = false
 				if not game.ready_to_play or paused:
 					job_budget = load_budget
+					far = false
 				if not gen.needed(key).is_empty():
 					# The session has not made it yet: back into the queue, nearest
 					# first again next frame (the player may have walked on), and
@@ -489,10 +519,12 @@ func run_jobs(spent := 0) -> void:
 				if not chunk_nodes.has(key) or kept.has(key):
 					continue
 				keep = true
-				job_budget = STREAM_BUDGET_US
+				job_budget = stream_budget()
+				far = true
 			else:
 				break
 			job = ChunkJob.new(key, edit, keep)
+			job.far = far
 			if Journal.trace_sink.is_valid():
 				Journal.trace("chunks: start chunk %s%s" % [key, " (edit)" if edit else (" (kept)" if keep else "")])
 			var x := key.x * CHUNK
@@ -546,15 +578,18 @@ func run_jobs(spent := 0) -> void:
 				break
 			job.part = ChunkMesher.FINISH_PARTS + 1 if job.part == ChunkJob.PLANTS_ONLY else 0
 			continue
-		# Loading behind the menu or the pause, the parts go on while the budget lasts.
-		if worked and not job.edit and game.ready_to_play and not paused:
+		# Loading behind the menu or the pause, the parts go on while the budget lasts; in play
+		# one a frame, more where the budget was raised and the next one fits (see slack).
+		if worked and not job.edit and game.ready_to_play and not paused and not _fits_part(t0):
 			break
 		var built := job
 		if Journal.trace_sink.is_valid():
 			Journal.trace("chunks: finish part %d of chunk %s" % [job.part, job.key])
 		var finished := _finish_part()
 		worked = true
-		budget_us += Time.get_ticks_usec() - t1
+		var took := Time.get_ticks_usec() - t1
+		_part_us = maxi(took, _part_us - _part_us / 32)
+		budget_us += took
 		_note_work("meshes", Time.get_ticks_usec() - t1)
 		if finished:
 			has_target = false
@@ -580,6 +615,10 @@ func run_jobs(spent := 0) -> void:
 		_paint(_next_paint())
 		budget_us += Time.get_ticks_usec() - tp
 	mesh_us += Time.get_ticks_usec() - t0 - spent
+	# The making and building of the world used the far chunks' whole budget: it may grow
+	# (see slack); edits and holes on the screen have budgets of their own.
+	slack.full = game.ready_to_play and not paused and not lagging and dirty_chunks.is_empty() \
+		and Time.get_ticks_usec() - t0 >= slack.budget_us * 9 / 10
 	_unload_some()
 	_forget_some()
 	_update_haze()
@@ -599,6 +638,24 @@ func left_to_build() -> int:
 	if has_target and not pending_chunks.has(target) and maxi(absi(target.x - home.x), absi(target.y - home.y)) <= far:
 		left += 1
 	return left
+
+
+## Lets go of the meshes of the chunks within reach beyond URGENT_CHUNKS of the player, to be
+## built again (the benchmark times their building, Benchmark «far chunks built again»): how many.
+## The land stays made, so only the meshes are timed.
+func unbuild_far() -> int:
+	var home := _load_chunk()
+	var far := reach()
+	var keys: Array[Vector2i] = []
+	for key: Vector2i in chunk_nodes:
+		var d := maxi(absi(key.x - home.x), absi(key.y - home.y))
+		if d > URGENT_CHUNKS and d <= far:
+			keys.append(key)
+	for key in keys:
+		unload_chunk(key)
+	# Listed again next frame (see _list_pending).
+	load_reach = -1
+	return keys.size() + left_to_build()
 
 
 ## Lets go of the chunk being built beyond reach (behind the menu the reach is farther): the

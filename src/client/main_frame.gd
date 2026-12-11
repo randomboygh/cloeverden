@@ -10,6 +10,8 @@ var fps_clock := 0.0
 
 ## The vessel and seat the player's body was last set off in (see _set_off).
 var _seated := Vector2i.ZERO
+## The viewports whose render time is measured for the chunks' stream budget (_note_slack).
+var _measured: Array[RID] = []
 
 
 ## While the game is paused (its menu open) the world goes on being made and built
@@ -28,6 +30,41 @@ func _build_while_paused() -> void:
 	chunks.run_jobs(_world_made())
 	chunks.update_caps()
 	_budget_server()
+
+
+## Tells the far chunks' budget (ChunkStreamer.slack) how the frame before went: its time
+## and what of it the CPU was busy with (the game's code, the engine, the renderer's own time
+## on the CPU, measured by viewport: the 3D view, the screen, the shaders' warm-up), the rest
+## what it waited for. Not on a phone or a tablet (CameraRig.turns): their budget stays; nor
+## headless (the tests, whose frames are judged by the phones' budgets): nothing is drawn there.
+func _note_slack() -> void:
+	var slack = chunks.slack
+	if _measured.is_empty():
+		slack.on = not CameraRig.turns() and DisplayServer.get_name() != "headless"
+		if not slack.on:
+			return
+		for vp: Viewport in [get_viewport(), view.viewport]:
+			_measured.append(vp.get_viewport_rid())
+			RenderingServer.viewport_set_measure_render_time(_measured.back(), true)
+	if not slack.on:
+		return
+	var f: PackedFloat32Array = perf.last
+	if f.is_empty():
+		return
+	var render := 0.0
+	for rid in _measured:
+		render += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	# The warm-up's view while it lives (let go of once the shaders are built).
+	if shaders != null and shaders.viewport != null:
+		var w := shaders.viewport.get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(w, true)
+		render += RenderingServer.viewport_get_measured_render_time_cpu(w)
+	if render <= 0.0:
+		# Not measured here: the whole drawing is taken as the CPU's.
+		render = f[3]
+	# The frame, the game's code, the engine, the input before it and the end after it
+	# (the web's), and the renderer.
+	slack.note(f[0], f[1] + f[2] + f[4] + f[6] + minf(render, f[3]))
 
 
 ## Tells the server's loop how much of the next frame it may spend making the world.

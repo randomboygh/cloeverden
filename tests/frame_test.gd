@@ -1025,7 +1025,7 @@ func _run_benchmark() -> void:
 	var boost: float = s.time_boost
 	var turn: int = main.view.turn_steps
 	bench.stay = true
-	bench.only = ["here, day", "rain", "pixel ×1.5", "trees", "interface", "90°", "here, day, again after its cases"]
+	bench.only = ["here, day", "far chunks built again", "rain", "pixel ×1.5", "trees", "interface", "90°", "here, day, again after its cases"]
 	bench.measure_ms = 400
 	bench.settle_ms = 100
 	bench.built_most_ms = 1000
@@ -1043,7 +1043,8 @@ func _run_benchmark() -> void:
 	await process_frame
 	var report: String = bench.text()
 	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
-	_check(bench.steps == 7 and report.begins_with("Run ") and report.contains("\nBase (here, day): ")
+	_check(bench.steps == 8 and report.begins_with("Run ") and report.contains("\nBase (here, day): ")
+		and report.contains("### World building\n") and report.contains("\nfar chunks built again (")
 		and report.contains("### Weather\nOne weather each, where the player stood, by day.") and report.contains("\nrain: ") and report.contains("\npixel ×1.5: ")
 		and report.contains("### Hidden parts\n") and report.contains("\ntrees: ") and report.contains("\n90°: ")
 		and report.contains("Base again after its cases: ") and cyrillic.search(report) == null,

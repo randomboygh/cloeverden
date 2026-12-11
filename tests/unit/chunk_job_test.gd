@@ -11,6 +11,7 @@ const ChunkJob := preload("res://src/client/world/chunk_job.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
+const StreamSlack := preload("res://src/client/world/stream_slack.gd")
 
 ## What run_jobs is told the frame spent already: over any budget, so it takes one step.
 const ONE_STEP := 1 << 30
@@ -157,6 +158,7 @@ func run() -> void:
 	_test_unload_during_job()
 	_test_drifts_later()
 	_test_pick_order()
+	_test_stream_slack()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
 
@@ -435,3 +437,52 @@ func _test_pick_order() -> void:
 	_check(s.next_chunk() == home + Vector2i(1, 0) and s.pending_chunks.is_empty(), "then it is picked, all being waited for")
 	s.pending_chunks.assign(saved)
 	s.waiting.clear()
+
+
+## The far chunks' budget (StreamSlack): the phones' where it is off; on a frame that waits
+## (25 ms, 8 of them busy) it grows while the building uses it all, up to MOST_US, not while it
+## does not; it shrinks back when the room is gone, when the frame grew past the frame at the
+## phones' budget, and by half on a freeze.
+func _test_stream_slack() -> void:
+	var s := StreamSlack.new()
+	for i in 50:
+		s.full = true
+		s.note(25.0, 8.0)
+	_check(s.budget_us == StreamSlack.BASE_US and not s.boosted(), "off (a phone), the far chunks keep the phones' budget")
+	s.on = true
+	for i in 10:
+		s.full = false
+		s.note(25.0, 8.0)
+	_check(s.budget_us == StreamSlack.BASE_US, "a frame with room, but nothing far to build: the budget stays")
+	var grew := 0
+	for i in 200:
+		s.full = true
+		var before := s.budget_us
+		s.note(25.0, 8.0 + s.budget_us / 1000.0)
+		grew = maxi(grew, s.budget_us - before)
+	_check(s.boosted() and s.budget_us <= StreamSlack.MOST_US and grew <= StreamSlack.GROW_MOST_US,
+		"room in the frame and the building using it all: the budget grows, a little a frame, up to the most (%d us)" % s.budget_us)
+	var high := s.budget_us
+	_check(high > 2 * StreamSlack.BASE_US, "it grows into the room the frame waited for (%d us)" % high)
+	for i in 60:
+		s.full = true
+		s.note(25.0, 24.0)
+	_check(s.budget_us == StreamSlack.BASE_US, "no room left: back to the phones' budget (%d us)" % s.budget_us)
+	var g := StreamSlack.new()
+	g.on = true
+	for i in 30:
+		g.full = false
+		g.note(16.7, 5.0)
+	for i in 100:
+		g.full = true
+		g.note(16.7, 5.0)
+	var up := g.budget_us
+	for i in 30:
+		g.full = true
+		g.note(25.0, 5.0)
+	_check(up > StreamSlack.BASE_US and g.grown() and g.budget_us < up, "the frame grew past the frame at the phones' budget: the budget shrinks (%d → %d us)" % [up, g.budget_us])
+	var f := StreamSlack.new()
+	f.on = true
+	f.budget_us = StreamSlack.BASE_US + 4000
+	f.note(StreamSlack.FREEZE_MS + 10.0, 5.0)
+	_check(f.budget_us == StreamSlack.BASE_US + 2000, "a freeze halves what it grew by")
