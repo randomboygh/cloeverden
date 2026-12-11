@@ -328,6 +328,11 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		game.land.toggle_painting(true)
 		return
 	var use := use_of()
+	if shot_at(pos) != null:
+		# A bow, a sling or a spear at an animal under the finger shoots it (up a tree too),
+		# before anything to take lying round it.
+		_start_stroke(button, pos, true)
+		return
 	var target: Dictionary = game.gathering.target_at(pos)
 	if target.has("bush") and tool_record().tool in ["hand", "sword"]:
 		# Hands and a sword at a bush work as at any cell, as the action button does: what is
@@ -867,6 +872,9 @@ func _run_stroke() -> void:
 		if _stroke.get("once", false):
 			return
 		var hit := {"cell": _stroke.at, "normal": Vector3i.UP} if _stroke.has("at") else pick(_stroke.pos)
+		var beast: Variant = shot_at(_stroke.pos)
+		if beast != null:
+			hit = {"cell": beast, "normal": Vector3i.UP}
 		if not hit.is_empty():
 			dig_at(hit.cell, hit.normal)
 			_stroke.once = Tools.can_fish(tool_record())
@@ -1132,6 +1140,35 @@ static func _blow_lands(done: Dictionary) -> float:
 	var from: Vector3 = done.shot[1]
 	var whole: float = from.distance_to(done.shot[2])
 	return float(done.shot[3]) * (from.distance_to(done.at) / whole if whole > 0.001 else 1.0)
+
+
+## How near the point on the screen an animal must be drawn for a tap with a bow, a sling or
+## a spear to shoot at it, in pixels of the world image (a finger, a mouse pointer).
+const SHOT_FINGER := 16.0
+const SHOT_POINTER := 9.0
+
+
+## The cell of the animal drawn nearest screen point `pos` within the range of the weapon
+## in hand, for a tap that shoots at it, or null: one up a tree is drawn high over its
+## foot, and the cell the tap finds there is the ground behind it, the other way.
+func shot_at(pos: Vector2) -> Variant:
+	var arm := Tools.weapon(held())
+	if not Tools.shoots(arm) or game.wildlife == null or game.player == null:
+		return null
+	var view = game.view
+	var vp_pos: Vector2 = (pos - view.container.global_position) / view.view_scale
+	var me: Vector3 = game.player.position
+	var reach: float = float(arm.range) * CELL
+	var best: Variant = null
+	var best_d: float = SHOT_FINGER if touch else SHOT_POINTER
+	for a in game.wildlife.animals:
+		if a.gone or a.flying or Vector2(a.pos.x - me.x, a.pos.z - me.z).length() > reach:
+			continue
+		var d: float = view.image_of(a.pos + Vector3(0.0, a.lift + 0.3, 0.0)).distance_to(vp_pos)
+		if d < best_d:
+			best_d = d
+			best = Vector3i((a.pos / CELL).floor())
+	return best
 
 
 ## Works at `cell`, tapped on its face `normal`, with the hand in use (see

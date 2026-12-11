@@ -949,6 +949,61 @@ func _test_shooting(w: WorldData, life: Wildlife, actions: WorldActions, person:
 	_sure_shot()
 	done = actions.shoot(person)
 	_check(done.get("hit", false) and person.inventory.count("tools:flint_spear") == 0, "a spear is thrown out of the bag and hits")
+	_test_shot_up_tree()
+
+
+## A squirrel fled up a tall tree is shot from the ground (a player's report: the arrows
+## flew the other way): the crown's leaves and its own trunk do not stop the arrow, and
+## the arrow and its body fall to the ground by the trunk, not onto the crown; a bird in
+## flight still cannot be shot.
+func _test_shot_up_tree() -> void:
+	var size := WorldData.CHUNK * 3
+	var w := WorldData.new(32, Vector2i(size, size))
+	for z in size:
+		for x in size:
+			w.set_cell(x, 5, z, Mat.GRASS)
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	var person := Who.new()
+	person.position = Vector3(size / 2.0, 6.0, size / 2.0) * WorldData.CELL
+	life.people = [person]
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	var tx := floori(person.position.x / WorldData.CELL) + 3
+	var tz := floori(person.position.z / WorldData.CELL) - 3
+	for y in range(6, 20):
+		w.set_cell(tx, y, tz, Mat.LOG)
+	for y in range(14, 20):
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				if dx != 0 or dz != 0:
+					w.set_cell(tx + dx, y, tz + dz, Mat.LEAVES)
+	var foot := Vector3(tx + 0.5, 6.0, tz + 0.5) * WorldData.CELL
+	var squirrel := _animal(life, "animals:squirrel", foot + Vector3(0.0, 13.0 * WorldData.CELL, 0.0))
+	squirrel.foot = foot
+	squirrel.crown = Vector3(foot.x, 20.0 * WorldData.CELL, foot.z)
+	squirrel.perched = true
+	squirrel.health = 1
+	person.item = "tools:wooden_bow"
+	person.inventory.add("tools:wooden_bow", 1)
+	person.inventory.add("tools:arrow", 3)
+	_sure_shot()
+	var done := actions.shoot(person, squirrel.pos)
+	var lying := []
+	for key: Vector2i in w.drops:
+		lying.append_array(w.drops[key])
+	var arrow: Array = lying.filter(func(d: Array) -> bool: return d[0] == "tools:arrow")
+	var body: Array = lying.filter(func(d: Array) -> bool: return WorldActions.is_body(d))
+	_check(done.get("hit", false) and squirrel.gone, "an arrow hits a squirrel up a tall tree through its crown (%s)" % [done])
+	_check(arrow.size() == 1 and arrow[0][1].y < 7.0 * WorldData.CELL and body.size() == 1 and body[0][1].y < 7.0 * WorldData.CELL,
+		"the arrow and the body fall to the ground by the trunk (%s)" % [lying])
+	var sparrow := _animal(life, "animals:sparrow", foot + Vector3(0.0, 21.0 * WorldData.CELL, 0.0))
+	sparrow.flying = true
+	sparrow.health = 1
+	_check(life.in_front(person.position, Vector2(1, -1), 30.0, 0.9, true) == null, "a bird in flight is not shot")
+	life.animals.erase(sparrow)
 
 
 ## Seeds the dice so the next roll is high: the shot that follows does not miss
