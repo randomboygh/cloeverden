@@ -44,6 +44,13 @@ const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Pr
 	Protocol.TEAM_ACCEPT, Protocol.TEAM_DECLINE, Protocol.TEAM_LEAVE, Protocol.TEAM_KICK, Protocol.TEAM_NAME,
 	Protocol.TEAM_CHAT, Protocol.LAND_PAINT, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.AI_DEBUG,
 	Protocol.CHEATS, Protocol.MOD_PUT, Protocol.SORT, Protocol.CRAFT_PAUSE]
+## The requests that take no hands' time but are told to every player or change what they
+## see (a team's name, land rights and colour: the claims list to everyone; a gesture): at
+## most SPARING_TIMES of them in SPARING_WINDOW seconds, the rest refused (audit NET-3: one
+## client toggling a land colour made the server send every player the claims each frame).
+const SPARING := [Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE]
+const SPARING_TIMES := 6
+const SPARING_WINDOW := 2.0
 ## The seconds a paced request that tells no swing costs (one set down, one sown).
 const WORK_STEP := 0.25
 ## Seconds between two mods put on the server by one player (Protocol.MOD_PUT): each is
@@ -66,6 +73,8 @@ var last_seq := -1
 var last_reply: Array = []
 ## When the last lines of chat were said (seconds).
 var _chat_times: Array[float] = []
+## When the last requests of SPARING were done (seconds).
+var _sparing_times: Array[float] = []
 ## The bags and chests lying in the player's bag a request opened, by slot (see _bag).
 var _opened := {}
 ## Whether the hands' work is paced (over a socket and over the loop alike, Server and

@@ -36,6 +36,9 @@ convert the saves of old versions.
   writing, made, moved or removed in the persistent folder, not a comparison of every file of every world and
   mod with every entry of the store, which with thousands of files took hundreds of small tasks and fed the
   garbage collector; a folder moved, a failed pass and the first after loading still compare everything); `world.json` is written
+  as the server writes it (`src/shared/world/world_text.gd`, `WorldText`: joined without indents from the JSON
+  text of its parts, each part and each thing placed stringified again only when it changed, and only when a part
+  but the clock changed or `WORLD_EVERY` 60 s went by; always on the menu, focus loss and exit; audit DATA-103),
   over the one read, so what a server keeps there (`teams`, `fights`, `next_player`) stays; what to write is given by the shared systems (`to_dict` / `to_list`: the
   clock, things, the character, the bag, skills, plots, blueprints); the modules register the player's parts
   by `save.track(name, object)`. Choosing a world (`choose_world`, `switch_world`; `replace_world` — «New world»

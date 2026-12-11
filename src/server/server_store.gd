@@ -19,15 +19,15 @@ extends RefCounted
 ## no number of leaves makes more saves (audit NET-4). Only what changed is written: the
 ## chunks changed, the records of the players that changed since the save before, and
 ## world.json when a part of it but the clock changed, or WORLD_EVERY seconds after it was
-## last written, without indents. world.json is joined from the JSON text of its parts,
-## each made again only when its data changed (its hash), and the things placed each
-## only when that thing changed (_placed_text): a big world's save does not stringify
-## every chest each time (audit NET-4). On stop (`whole`) world.json is always written. Ctrl+C ends the
+## last written, joined from the JSON text of its parts made again only when they changed
+## (WorldText, the same as single player's: a big world's save does not stringify every
+## chest each time, audit NET-4). On stop (`whole`) world.json is always written. Ctrl+C ends the
 ## process at once (Godot does not tell the script): what happened since the last save
 ## is lost, the save itself is whole.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const WorldText := preload("res://src/shared/world/world_text.gd")
 
 const PLAYERS := WorldStore.PLAYERS
 ## The parts of a player's record, as the game's save names them (save_game.gd).
@@ -58,17 +58,11 @@ var _soon := false
 var _written := {}
 ## world.json is written again at the latest this many seconds after the last time when
 ## only the clock moved (CLOCK_PARTS): a crash loses at most this much of the clock.
-const WORLD_EVERY := 60.0
+const WORLD_EVERY := WorldText.WORLD_EVERY
 ## The parts of world.json that change with time alone.
-const CLOCK_PARTS := ["sky", "played", "saved"]
-## Seconds since world.json was last written.
-var _since_world := 0.0
-## The parts of world.json last written but CLOCK_PARTS, as JSON text by name.
-var _world_written := {}
-## The JSON text of each part of world.json as last made, by name: [hash of its data, text].
-var _part_texts := {}
-## The JSON text of each thing placed as last made, by _thing_key: [cell, item, text].
-var _thing_texts := {}
+const CLOCK_PARTS := WorldText.CLOCK_PARTS
+## world.json's parts as text, kept from save to save.
+var _text := WorldText.new()
 
 
 func _init(s: WorldStore, sess, world_info: Dictionary, old_meta := {}) -> void:
@@ -138,7 +132,7 @@ func clean() -> int:
 func update(delta: float, server) -> void:
 	played += delta
 	_clock += delta
-	_since_world += delta
+	_text.tick(delta)
 	if _clock >= every or _soon and _clock >= SOON:
 		save(server)
 
@@ -184,13 +178,10 @@ func save(server, whole := false) -> bool:
 			changed[name] = rec
 			ok = ok and store.put_beside(name, players[name], false)
 	var world_meta := _world_meta(server.next_id)
-	var parts := _part_texts_of(world_meta)
-	var lasting := parts.duplicate()
-	for name: String in CLOCK_PARTS:
-		lasting.erase(name)
-	var write_world := whole or _since_world >= WORLD_EVERY or lasting != _world_written
+	var parts := _text.texts_of(world_meta, session.placed)
+	var write_world := _text.due(parts, whole)
 	if write_world:
-		ok = ok and store.put_text_beside(WorldStore.WORLD, _joined(parts)) and store.put_summary(world_meta)
+		ok = ok and store.put_text_beside(WorldStore.WORLD, WorldText.joined(parts)) and store.put_summary(world_meta)
 	if ok:
 		ok = store.commit()
 	else:
@@ -200,8 +191,7 @@ func save(server, whole := false) -> bool:
 		_written.merge(changed, true)
 		_leaving.clear()
 		if write_world:
-			_world_written = lasting
-			_since_world = 0.0
+			_text.written(parts)
 	saves += 1
 	if not ok:
 		# Its chunks are written again by the next save.
@@ -249,65 +239,10 @@ static func restore(link, record: Dictionary) -> void:
 		who.teleport(Vector3(p[0], p[1], p[2]))
 
 
-## world.json but the things placed (_placed_text): what the session saves
+## world.json but the things placed (WorldText adds them): what the session saves
 ## (Session.to_saved, the code single player saves with too) with the teams and fights,
 ## and the next player's number.
 func _world_meta(next_id: int) -> Dictionary:
 	var out: Dictionary = session.to_saved(info, str(meta.get("created", "")), played, true, false)
 	out.next_player = next_id
 	return out
-
-
-## The JSON text of each part of world.json (`d` and the things placed), by name: the
-## text made before when the part's data hashes the same.
-func _part_texts_of(d: Dictionary) -> Dictionary:
-	var out := {}
-	var kept := {}
-	for name: String in d:
-		var h := hash(d[name])
-		var was: Array = _part_texts.get(name, [])
-		var text: String = was[1] if not was.is_empty() and was[0] == h else JSON.stringify(d[name])
-		kept[name] = [h, text]
-		out[name] = text
-	_part_texts = kept
-	out.placed = _placed_text()
-	return out
-
-
-## The things placed as JSON text, as Placed.to_list() would be: each thing's text made
-## again only when the thing changed (_thing_key) or is new; texts of things gone are dropped.
-func _placed_text() -> String:
-	var placed = session.placed
-	var texts := PackedStringArray()
-	var kept := {}
-	for list: Array in [placed.things, placed.lights]:
-		for e: Dictionary in list:
-			var key := _thing_key(e)
-			var was: Variant = _thing_texts.get(key)
-			if was == null or was[0] != e.cell or was[1] != e.item:
-				was = [e.cell, e.item, JSON.stringify(placed.record(e))]
-			kept[key] = was
-			texts.append(was[2])
-	_thing_texts = kept
-	return "[" + ",".join(texts) + "]"
-
-
-## What thing `e` is now, as a number that changes with any of its fields (the engine's
-## hash of its dictionary, which holds its Inventory as itself) or what it holds (the
-## Inventory's `stamp`): cheap, nothing of a chest's slots is read.
-static func _thing_key(e: Dictionary) -> int:
-	var h := e.hash()
-	var inv: Variant = e.get("items")
-	if inv != null:
-		h = (h << 32) ^ inv.stamp
-	return h
-
-
-## world.json's text from its parts' JSON texts (_part_texts_of), the names in order.
-static func _joined(parts: Dictionary) -> String:
-	var names := parts.keys()
-	names.sort()
-	var out := PackedStringArray()
-	for name: String in names:
-		out.append(JSON.stringify(name) + ":" + parts[name])
-	return "{" + ",".join(out) + "}"

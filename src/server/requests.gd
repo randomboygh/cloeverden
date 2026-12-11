@@ -45,6 +45,8 @@ func _do(kind: String, args: Array) -> Variant:
 	if who.is_dead() and not kind in WHILE_DEAD:
 		# Not flagged: a request sent in the moment of dying is no cheat.
 		return {} if kind in [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.MEND] else false
+	if kind in SPARING and _too_often():
+		return false
 	var timed := paced and kind in PACED
 	if timed and _ahead() > WORK_AHEAD:
 		flagged.emit("pace", "%s: %.1f s of work ahead" % [kind, _owed])
@@ -71,6 +73,18 @@ func _do(kind: String, args: Array) -> Variant:
 		who.inventory.close(k, _opened[k])
 	_opened.clear()
 	return out
+
+
+## Whether one more request of SPARING now is one too many in SPARING_WINDOW; counts it
+## when not.
+func _too_often() -> bool:
+	var now := _now()
+	while not _sparing_times.is_empty() and now - _sparing_times[0] > SPARING_WINDOW:
+		_sparing_times.pop_front()
+	if _sparing_times.size() >= SPARING_TIMES:
+		return true
+	_sparing_times.append(now)
+	return false
 
 
 ## The seconds of the hands' work still owed now (see `paced`).

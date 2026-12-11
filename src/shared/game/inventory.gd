@@ -75,7 +75,7 @@ var heavy := true
 var _spoil_carry := 0.0
 ## Grows with every change of what to_dict saves: each `changed`, and food going off in
 ## spoil, which does not tell `changed` each step. A save compares it to see a chest
-## unchanged without reading its slots (ServerStore._thing_key, audit NET-4): a new
+## unchanged without reading its slots (WorldText._thing_key, audit NET-4): a new
 ## change of the slots must bump it too.
 var stamp := 0
 

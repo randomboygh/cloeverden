@@ -6,7 +6,9 @@ extends RefCounted
 ## player has entered the world, the changed chunks and the player are saved every
 ## INTERVAL seconds, a few chunks a frame, and all at once when the menu opens, the
 ## game loses focus or quits; so are the regions of the map the player explored
-## (Minimap), one a frame among the chunks. What goes in, the systems of src/shared tell themselves
+## (Minimap), one a frame among the chunks. world.json is written as the server writes it
+## (WorldText): joined from its parts' texts, each made again only when it changed, and
+## only when a part but the clock changed or a minute went by (audit DATA-103). What goes in, the systems of src/shared tell themselves
 ## (Clock, Placed, Character, the bag: to_dict or to_list); other modules keep their
 ## part of the player with track(). Older saves are translated by the store
 ## (Numbering.of_world, Mods.of_world), the same way for the server. Off for tests
@@ -14,6 +16,7 @@ extends RefCounted
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const WorldText := preload("res://src/shared/world/world_text.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Session := preload("res://src/shared/game/session.gd")
@@ -81,7 +84,7 @@ var played := 0.0
 var sections := {}
 ## The chunks of the save under way, written a few a frame, and the regions of the map.
 ## The chunks are packed and the player and world.json taken all at the start of a save
-## (`_packed`, `_world_now`: {"meta", "player"}), so the files are of one moment though
+## (`_packed`, `_world_now`: {"meta", "parts", "player"}), so the files are of one moment though
 ## written over frames (a dug block cannot be both in the bag and in its chunk after a
 ## crash; audit DATA-104).
 var _queue: Array[Vector2i] = []
@@ -90,6 +93,8 @@ var _world_now := {}
 var _maps: Array[Vector2i] = []
 var _writing := false
 var _clock := 0.0
+## world.json's parts as text, kept from save to save.
+var _text := WorldText.new()
 
 
 ## The page's call when it is hidden (PAGE), kept while this save is.
@@ -253,6 +258,7 @@ func update(delta: float) -> void:
 		return
 	played += delta
 	_clock += delta
+	_text.tick(delta)
 	if not _writing and _clock >= INTERVAL:
 		_clock = 0.0
 		_writing = true
@@ -284,7 +290,7 @@ func flush() -> void:
 		_write_chunk(_queue.pop_back())
 	while not _maps.is_empty():
 		_write_map(_maps.pop_back())
-	_write_world()
+	_write_world(true)
 	_writing = false
 	_clock = 0.0
 
@@ -326,35 +332,41 @@ func _write_chunk(key: Vector2i) -> void:
 		game.world.unsaved[key] = true
 
 
-## world.json and the player's record as they are now: {"meta", "player"}. What the
-## session saves, the same code as the server's (Session.to_saved). What a server keeps
-## in this world that single player does not (its teams, fights and next player's
-## number, ServerStore._world_meta: the folder is the same) stays as it was saved; only
-## single player's part is written over (WA-020).
+## world.json and the player's record as they are now: {"meta" (but the things placed),
+## "parts" (WorldText.texts_of), "player"}. What the session saves, the same code as the
+## server's (Session.to_saved). What a server keeps in this world that single player does
+## not (its teams, fights and next player's number, ServerStore._world_meta: the folder is
+## the same) stays as it was saved; only single player's part is written over (WA-020).
 func _world_record() -> Dictionary:
 	var info := {"seed": game.world_seed, "settings": game.world_options, "mods": game.world_mods}
-	var own: Dictionary = game.session.to_saved(info, str(meta.get("created", "")), played, false)
+	var own: Dictionary = game.session.to_saved(info, str(meta.get("created", "")), played, false, false)
 	var m := meta.duplicate()
+	# The things placed come from the session (WorldText), not as they were read.
+	m.erase("placed")
 	m.merge(own, true)
 	var p: Vector3 = game.player.position
 	var record := {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z]}
 	for name: String in sections:
 		record[name] = sections[name].to_dict()
-	return {"meta": m, "player": record}
+	return {"meta": m, "parts": _text.texts_of(m, game.session.placed), "player": record}
 
 
 ## The chunks written beside, the player and world.json moved into place together, and
 ## this world as the one to start next time; when a file cannot be written or moved the
-## files before stay and the chunks are written again by the next save.
-func _write_world() -> void:
+## files before stay and the chunks are written again by the next save. world.json only
+## when it is due (WorldText.due) or `whole` (the menu, the game hidden or left).
+func _write_world(whole := false) -> void:
 	if _world_now.is_empty():
 		_world_now = _world_record()
 	meta = _world_now.meta
 	player_record = _world_now.player
+	var parts: Dictionary = _world_now.parts
 	_world_now = {}
 	var chunks := store.chunks_beside()
-	var ok := store.put_beside(PLAYER, player_record) and store.put_beside(WorldStore.WORLD, meta) \
-		and store.put_summary(meta)
+	var write_world := whole or not has_save or _text.due(parts)
+	var ok := store.put_beside(PLAYER, player_record)
+	if write_world:
+		ok = ok and store.put_text_beside(WorldStore.WORLD, WorldText.joined(parts)) and store.put_summary(meta)
 	if ok:
 		ok = store.commit()
 	else:
@@ -364,6 +376,8 @@ func _write_world() -> void:
 			game.world.unsaved[key] = true
 		Journal.error("save", "the save of %s failed: the files before it are kept" % store.dir, true)
 		return
+	if write_world:
+		_text.written(parts)
 	WorldStore.write_current(game.world_seed, game.world_options)
 	has_save = true
 

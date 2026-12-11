@@ -182,7 +182,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   (only when a part of it but the clock — `CLOCK_PARTS` — changed, or `WORLD_EVERY` 60 s after it was last
   written, or on stop, `save(server, true)`; without indents; joined from the JSON text of its parts, each part
   stringified again only when its data's hash changed, each placed thing only when its dictionary's hash or its
-  chest's `Inventory.stamp` changed, `_placed_text`; audit NET-4), the records of the players that changed since the save
+  chest's `Inventory.stamp` changed; `WorldText` in `src/shared/world/world_text.gd`, shared with single player's
+  save; audit NET-4, DATA-103), the records of the players that changed since the save
   before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
   each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,

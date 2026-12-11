@@ -727,6 +727,9 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		return
 	var beds: Dictionary = world.fields[key]
 	var looks := false
+	# A record or a cell changed: the chunk is saved again, not on every look
+	# (2026-12-03 audit GAME-104: an idle bed or a sapling waiting out the winter).
+	var changed := false
 	for cell: Vector3i in beds.keys():
 		var f: Array = beds[cell]
 		if f[0] != "" and Plants.is_sapling(f[0]):
@@ -741,6 +744,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			if lost or not _ground_roots(world.get_cell(cell.x, cell.y, cell.z)):
 				world.set_field(cell, null)
 				looks = true
+				changed = true
 			elif Plants.ripe(f[0], f[1]):
 				grown.append(cell)
 			elif not young and Plants.young(f[0], f[1]):
@@ -748,6 +752,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			elif not winter:
 				var was := Plants.stage(f[0], f[1])
 				f[1] += days
+				changed = changed or days > 0.0
 				looks = looks or (not young and Plants.stage(f[0], f[1]) != was)
 			continue
 		var m: int = world.get_cell(cell.x, cell.y, cell.z)
@@ -756,9 +761,11 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if not bed and (f[0] == "" or not (m == Mat.GRASS or m == Mat.DIRT)):
 			world.set_field(cell, null)
 			looks = looks or f[0] != ""
+			changed = true
 			continue
-		if rained >= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y:
-			f[2] = maxf(f[2], rained + WET_DAYS)
+		if rained >= 0.0 and world.roof_level(cell.x, cell.z) <= cell.y and rained + WET_DAYS > f[2]:
+			f[2] = rained + WET_DAYS
+			changed = true
 		var is_wet: bool = f[2] > now
 		if bed:
 			_look_wet(cell, is_wet)
@@ -772,17 +779,20 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 			else:
 				world.set_field(cell, null)
 			looks = true
+			changed = true
 			continue
 		if not is_wet or Plants.ripe(f[0], f[1]):
 			continue
 		var before := Plants.stage(f[0], f[1])
 		f[1] += days
+		changed = changed or days > 0.0
 		if Plants.stage(f[0], f[1]) != before:
 			looks = true
 			# A wild sowing comes up or is lost when its sprout first grows on.
 			if not bed and before == 0 and not wild_sprouts(cell, f[0]):
 				world.set_field(cell, null)
-	world.note_edit(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT)
+	if changed:
+		world.note_edit(key.x << WorldData.SHIFT, key.y << WorldData.SHIFT)
 	if looks:
 		looks_changed.emit(key)
 

@@ -367,6 +367,7 @@ func _test_requests() -> void:
 	_test_requests_undo()
 	_test_requests_far_water()
 	_test_requests_gesture()
+	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
 	# The parts' state let go, as a local would be (lambdas on signals hold this file).
@@ -568,6 +569,21 @@ func _test_requests_gesture() -> void:
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
 	a.is_moving = false
+
+
+## A land colour, land rights, a team's name or a gesture asked over and over: at most
+## SPARING_TIMES in SPARING_WINDOW are done (audit NET-3: each land change sends every
+## player the claims).
+func _test_requests_sparing() -> void:
+	req._sparing_times.clear()
+	var refused := 0
+	for i in 12:
+		if req.handle(Protocol.request(Protocol.LAND_COLOR, 1000 + i, [1 - i % 2]))[1] != true:
+			refused += 1
+	_check(refused == 12 - req.SPARING_TIMES, "a land colour toggled twelve times at once: only %d are done (%d refused)" % [req.SPARING_TIMES, refused])
+	_check(req.handle(Protocol.request(Protocol.GESTURE, 1100, ["wave"]))[1] == false, "nor a gesture right after")
+	req._sparing_times.clear()
+	_check(req.handle(Protocol.request(Protocol.GESTURE, 1101, ["wave"]))[1] == true, "after the window it is")
 
 
 func _test_requests_debug() -> void:
