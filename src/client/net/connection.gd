@@ -12,6 +12,10 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 ## The requests whose arguments are the player's own words: the journal tells them without.
 const OWN_WORDS := [Protocol.CHAT, Protocol.SIGN_WRITE]
+## The requests the journal never tells: the pickup's, asked by itself every half second
+## and always answered true (what it took shows as the messages «+1 …»); it filled half of
+## a copied journal (2026-12-11).
+const UNTOLD := [Protocol.PICKUP]
 ## Milliseconds in which the same request again is only counted (request).
 const REPEAT_MS := 5000
 
@@ -82,6 +86,8 @@ func request(kind: String, args: Array) -> Reply:
 	# The journal's line of the player's actions (detail): what was asked, what came back
 	# and when; the same request again within REPEAT_MS (the pickup's, each step) only
 	# counted, told once another comes.
+	if kind in UNTOLD:
+		return reply
 	var at := Time.get_ticks_msec()
 	var asked := kind if kind in OWN_WORDS else "%s %s" % [kind, _short(args)]
 	if asked == _last_asked and at - _last_at < REPEAT_MS:

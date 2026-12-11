@@ -944,6 +944,8 @@ func _run_journal() -> void:
 	# build, the world, the place, the camera, the time, the weather, the light, the settings,
 	# the device, the frame, the start (its steps, the mods' records, read and loaded), the
 	# starts before and the server (the requests through it).
+	# A player's action to tell (the pickup's, every half second, is not told).
+	main.net.request("gesture", ["wave"])
 	log_page.sections["details"] = "place"
 	log_page.open("details")
 	var report: String = log_page._shown_text
@@ -977,8 +979,8 @@ func _run_journal() -> void:
 		place_lines.append(line_label.text)
 	log_page.show_section("mods")
 	log_page._copy_tab.pressed.emit()
-	_check(log_page._tab_buttons.size() == 5 and place_lines.size() == 8 and place_lines[0].begins_with("World: ")
-		and log_page._copy_row.visible and not log_page._copy.visible and log_page._tab_text.begins_with("Mods on:\ncore ")
+	_check(log_page._tab_buttons.size() == 5 and place_lines.size() == 7 and place_lines[0].begins_with("World: ")
+		and log_page._copy_row.visible and not log_page._copy.visible and log_page._tab_text.begins_with("# Survivium ") and log_page._tab_text.contains("\n\n## Mods\nMods on:\ncore ")
 		and not log_page._tab_text.contains("World: ") and log_page._copy_tab.text == "[copied]",
 		"the details' tabs split them, «Скопировать вкладку» copies the tab shown: %s" % [place_lines])
 
@@ -1054,7 +1056,7 @@ func _run_benchmark() -> void:
 	_check(log_page.visible and log_page.page == "analytics" and log_page.sections.analytics == "bench"
 		and log_page._tab_buttons.has("bench") and log_page._tab_buttons.bench.text == "Бенчмарк"
 		and log_page._tab_buttons.system.text == "" and log_page._tab_buttons.system.icon != null
-		and log_page._tab_text == report and log_page._shown_text.begins_with("# Survivium ")
+		and log_page._tab_text.ends_with("\n\n## Benchmark\n" + report) and log_page._shown_text.begins_with("# Survivium ")
 		and log_page._shown_text.contains("## System\n") and log_page._shown_text.ends_with("## Benchmark\n" + report),
 		"the run ends on its tab of «Аналитика» (named, the others pictures), «Скопировать всё» with the device's lines")
 	log_page._go_back()

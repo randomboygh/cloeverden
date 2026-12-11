@@ -6,6 +6,9 @@ extends "res://tests/unit/test_case.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
+const DiagReport := preload("res://src/client/ui/diag_report.gd")
+const LastLog := preload("res://src/client/ui/last_log.gd")
+const Connection := preload("res://src/client/net/connection.gd")
 
 
 func run() -> void:
@@ -14,6 +17,7 @@ func run() -> void:
 	_test_private()
 	_test_file()
 	_test_runs()
+	_test_trimmed()
 
 
 func _test_entries() -> void:
@@ -109,3 +113,35 @@ func _test_runs() -> void:
 	for p: String in kept:
 		DirAccess.remove_absolute(p)
 	Journal._role = role
+
+
+## A copied report tells nothing twice (2026-12-11): small freezes alike in a row once with
+## how many, the minute's fps line of the last run once, the engine's lines the journal's
+## last lines hold too left out.
+func _test_trimmed() -> void:
+	var kept := [[52.0, "14:15  52 ms: drawing 41, world 3 · calls 693"], [53.0, "14:15  53 ms: drawing 42, save 2 · calls 690"],
+		[57.0, "14:16  57 ms: drawing 46, chunks 3 · calls 690"], [55.0, "14:20  55 ms: engine 37, browser 3"],
+		[61.0, "14:28  61 ms: drawing 54, save 1"], [62.0, "14:28  62 ms: drawing 55, save 2"]]
+	var grouped := DiagReport._grouped(kept)
+	_check(grouped.size() == 4 and grouped[0] == "14:15  52 ms: drawing 41, world 3 · calls 693 (×3 to 14:16, 52–57 ms)"
+		and grouped[1].begins_with("14:20  55 ms: engine") and grouped[3] == "14:28  62 ms: drawing 55, save 2",
+		"three small freezes alike in a row are one line, two stay apart: %s" % [grouped])
+	var lines := LastLog._without_repeats(PackedStringArray(["fps 40 | a", "freeze 51 ms", "fps 41 | b", "WARNING: x", "fps 42 | c"]))
+	_check(lines == PackedStringArray(["freeze 51 ms", "WARNING: x", "fps 42 | c"]),
+		"the engine's log keeps the last fps line only: %s" % [lines])
+	var engine := DiagReport._not_in("godot.log:\nfreeze 51 ms: engine 37\nERROR: 46 resources still in use",
+		["  12.345 I perf: freeze 51 ms: engine 37"])
+	_check(engine == "godot.log:\nERROR: 46 resources still in use",
+		"the engine's lines the journal holds are not told again: %s" % engine)
+	# The pickup's request, every half second and always true, is never told.
+	var from := Time.get_ticks_msec()
+	var link := Connection.new(func(_bytes: PackedByteArray) -> Variant: return null)
+	for i in 3:
+		link.request("pickup", [0, false])
+	link.request("gesture", ["wave"])
+	link.request("pickup", [0, false])
+	link.request("gesture", ["bow"])
+	var told := Journal.entries(true, from).filter(func(e: Array) -> bool: return e[3].begins_with("pickup")).map(
+		func(e: Array) -> String: return e[3])
+	_check(told.is_empty(),
+		"the pickup's requests are not told: %s" % [told])

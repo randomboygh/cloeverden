@@ -1,7 +1,7 @@
 extends RefCounted
 ## What the two windows of «Настройки → Другое → Отладка» show and copy (docs/systems/logs.md),
 ## each only with the player's consent (Settings.analytics, Settings.improve,
-## docs/PRIVACY.md). «Аналитика», anonymous: Система (the build, the device, the frame,
+## docs/PRIVACY.md). «Аналитика», anonymous: Система (the build, the device, its processor and memory, the frame,
 ## memory, the start and the starts before, the link without its address, the shader
 ## probe), Фризы (FreezeLog, by their length), Ошибки (the journal's errors and warnings of
 ## this run), Прошлый запуск (the journal's file of the run before and the end of the
@@ -42,6 +42,10 @@ const HEADINGS := {"system": "System", "freezes": "Freezes", "errors": "Errors a
 	"reports": "Marks"}
 ## The bands of freezes on «Фризы», the worst first (FreezeLog.BANDS).
 const BANDS := [["critical", "from 200 ms"], ["big", "100–200 ms"], ["small", "50–100 ms"]]
+## A run of this many small freezes alike or more is one line in the copy (_grouped), when
+## each came at most GROUP_GAP s after the one before.
+const GROUP_MOST := 3
+const GROUP_GAP := 60
 ## How far back «Журнал» goes.
 const JOURNAL_MINUTES := 10
 ## The lines of a tab shown in the window at most (the newest): a phone builds a label a
@@ -95,7 +99,7 @@ func paragraphs(tab: String) -> Array:
 			return out.slice(0, SHOWN_MOST) if not out.is_empty() else [["[no_errors]", "muted"]]
 		"journal":
 			var out := []
-			for e: Array in Journal.entries(true, _journal_from()):
+			for e: Array in _journal():
 				out.append([Journal.line(e), _look(e[1])])
 			out.reverse()
 			return out.slice(0, SHOWN_MOST)
@@ -138,8 +142,10 @@ func lines(tab: String) -> Array:
 			for band: Array in BANDS:
 				var kept: Array = game.freeze_log.lines(band[0])
 				out.append("%s: %d" % [band[1], kept.size()])
-				for i in range(kept.size() - 1, -1, -1):
-					out.append(kept[i][1])
+				var oldest_first := kept.duplicate()
+				oldest_first.reverse()
+				out.append_array(_grouped(oldest_first) if band[0] == "small" else oldest_first.map(
+					func(l: Array) -> String: return l[1]))
 			return out
 		"errors":
 			var out := []
@@ -158,16 +164,21 @@ func lines(tab: String) -> Array:
 		"mods":
 			return _mods()
 		"values":
+			# Only those changed (2026-12-11: all 80 were copied); the graphics stand whole
+			# in «Система».
 			var s = game.settings
-			var out := ["Settings:"]
+			var out := ["Settings changed from their defaults:"]
 			for k in s.values:
-				out.append("%s: %s" % [k, JSON.stringify(s.values[k])])
+				if not s.DEFAULTS.has(k) or s.values[k] != s.DEFAULTS[k]:
+					out.append("%s: %s" % [k, JSON.stringify(s.values[k])])
+			if out.size() == 1:
+				out.append("none")
 			out.append("Test settings: %s%s" % ["developer mode, " if s.testing_unlocked else "",
 				JSON.stringify(s.test_changed()) if not s.test_changed().is_empty() else "as they come"])
 			return out
 		"journal":
 			var out := []
-			for e: Array in Journal.entries(true, _journal_from()):
+			for e: Array in _journal():
 				out.append(Journal.line(e))
 			return out
 		"reports":
@@ -177,6 +188,12 @@ func lines(tab: String) -> Array:
 					out.append(Journal.line(e))
 			return out if not out.is_empty() else ["none"]
 	return []
+
+
+## Tab `tab` of window `page` as «Скопировать вкладку» copies it: under the header and its
+## heading, so a tab copied alone tells the build too.
+func tab_text(tab: String, page: String) -> String:
+	return "%s\n\n## %s\n%s" % [header(page), HEADINGS[tab], text(tab)]
 
 
 ## The whole of window `page` ("analytics" or "details") as copied: the header, then each
@@ -246,6 +263,65 @@ func _counted(entries: Array) -> Array:
 	return out
 
 
+## The entries «Журнал» shows (the last JOURNAL_MINUTES, after «Очистить»), without what
+## other tabs hold (2026-12-11): the freezes («Фризы», the same time as m:ss), the minute's
+## fps line and the warm-up's summary («Система»).
+func _journal() -> Array:
+	var out := []
+	for e: Array in Journal.entries(true, _journal_from()):
+		if e[2] == "perf" and (e[3].begins_with("freeze ") or e[3].begins_with("fps ")):
+			continue
+		if e[2] == "view" and ShaderWarmup.summary != "" and e[3] == ShaderWarmup.summary:
+			continue
+		out.append(e)
+	return out
+
+
+## The lines of freezes `kept` ([ms, line], the oldest first), a run of GROUP_MOST or more
+## alike told once (2026-12-11: 42 small freezes, most «drawing 41, world 3, save 2»): the
+## first of the run, how many and how long, with the run's time. Alike: the same biggest
+## part, at most GROUP_GAP s apart.
+static func _grouped(kept: Array) -> Array:
+	var out := []
+	var i := 0
+	while i < kept.size():
+		var j := i + 1
+		while j < kept.size() and _alike(kept[j - 1][1], kept[j][1]):
+			j += 1
+		if j - i >= GROUP_MOST:
+			var most := 0.0
+			var least := INF
+			for k in range(i, j):
+				most = maxf(most, kept[k][0])
+				least = minf(least, kept[k][0])
+			out.append("%s (×%d to %s, %d–%d ms)" % [kept[i][1], j - i, _clock_of(kept[j - 1][1]), roundi(least), roundi(most)])
+		else:
+			for k in range(i, j):
+				out.append(kept[k][1])
+		i = j
+	return out
+
+
+## Freeze lines `a` and `b` (FreezeLog.lines) are alike: the same biggest part, close in time.
+static func _alike(a: String, b: String) -> bool:
+	return _biggest(a) == _biggest(b) and absi(_seconds(b) - _seconds(a)) <= GROUP_GAP
+
+
+## "drawing" of "14:15  52 ms: drawing 41, world 3 · …".
+static func _biggest(l: String) -> String:
+	var after := l.get_slice(" ms: ", 1)
+	return after.get_slice(" ", 0)
+
+
+static func _clock_of(l: String) -> String:
+	return l.get_slice(" ", 0)
+
+
+static func _seconds(l: String) -> int:
+	var c := _clock_of(l)
+	return int(c.get_slice(":", 0)) * 60 + int(c.get_slice(":", 1))
+
+
 func _journal_from() -> int:
 	return maxi(_from("journal"), Time.get_ticks_msec() - JOURNAL_MINUTES * 60000)
 
@@ -269,21 +345,25 @@ static func _look(level: String) -> String:
 
 
 func _system() -> Array:
-	var info: Dictionary = Protocol.build_info()
 	var view: Vector2 = game.get_viewport().get_visible_rect().size
 	var screen := DisplayServer.screen_get_size()
+	# The build stays (the user's ask 2026-12-11: the tab shown tells it too); the usual
+	# frame heads «Фризы».
+	var info: Dictionary = Protocol.build_info()
+	var static_mb := roundi(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
 	var out := [
 		"%s %s · %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?"), info.get("date", "?")],
 		"Device: %s, %s, screen %dx%d, window %dx%d, %s, %s" % [OS.get_name(), OS.get_model_name(), screen.x, screen.y,
 			view.x, view.y, RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name()],
-		"Language: %s; interface: %s" % [Lang.code, _picked(["ui_size", "controls_size", "fps_limit"])],
+		_processor(),
+		"Language: %s; interface: %s" % [Lang.code, _picked(["ui_size", "control_size", "fps_limit"])],
 		"Graphics: %s" % _picked(["auto_quality"] + game.settings.QUALITIES[0].keys()),
-		game.freeze_log.usual_line(),
-		"Frame: draw calls %d, objects %d, video memory %d MB, static memory %d MB, chunks %d" % [
+		# Static memory is counted only by a debug build of the engine: 0 in a release.
+		"Frame: draw calls %d, objects %d, video memory %d MB%s, chunks %d" % [
 			roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 			roundi(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 			roundi(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
-			roundi(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0), game.perf.chunks],
+			", static memory %d MB" % static_mb if static_mb > 0 else "", game.perf.chunks],
 	]
 	if OS.has_feature("web"):
 		out.append("Browser: %s; draws with %s%s" % [_browser(), GlWatch.renderer(),
@@ -291,7 +371,7 @@ func _system() -> Array:
 	out.append(StartTimes.line())
 	if ShaderWarmup.summary != "":
 		out.append(ShaderWarmup.summary)
-	var past := StartTimes.past()
+	var past := StartTimes.before()
 	out.append("Earlier starts:" + (" none" if past.is_empty() else ""))
 	out.append_array(past.slice(0, 3))
 	if game.net != null:
@@ -302,6 +382,21 @@ func _system() -> Array:
 		out.append_array(ShaderProbe.report().split("\n"))
 	out.append("Journal: %d errors, %d warnings this run" % [Journal.errors, Journal.warnings])
 	return out
+
+
+## The processor and the device's memory: "CPU: Intel ..., 8 threads; memory 16.0 GB, free 7.2 GB"
+## (what a browser does not tell is left out).
+static func _processor() -> String:
+	var line := "CPU: %s, %d threads" % [OS.get_processor_name() if OS.get_processor_name() != "" else "?",
+		OS.get_processor_count()]
+	var mem := OS.get_memory_info()
+	var total := float(mem.get("physical", -1))
+	if total > 0.0:
+		line += "; memory %.1f GB" % (total / 1073741824.0)
+		var free := float(mem.get("available", -1))
+		if free >= 0.0:
+			line += ", free %.1f GB" % (free / 1073741824.0)
+	return line
 
 
 ## The settings of `keys` there are: "pixel_scale 2, shadows true, …".
@@ -356,13 +451,45 @@ func _last_run(tail: Array) -> Array:
 		out.append_array(serious.values())
 		_trace(out)
 		out.append(LAST_LINES_HEAD)
-		tail.append_array(anon.slice(maxi(0, anon.size() - LAST_LINES)))
+		# The minute's fps line only the last time (LastLog.FPS_LINE).
+		var last_fps := -1
+		for i in anon.size():
+			if _text_of(anon[i]).begins_with(LastLog.FPS_LINE):
+				last_fps = i
+		var kept := []
+		for i in anon.size():
+			if i == last_fps or not _text_of(anon[i]).begins_with(LastLog.FPS_LINE):
+				kept.append(anon[i])
+		tail.append_array(kept.slice(maxi(0, kept.size() - LAST_LINES)))
 	if file == "":
 		_trace(out)
-	var engine := Journal.scrub(LastLog.tail())
+	var engine := _not_in(Journal.scrub(LastLog.tail()), tail)
 	if engine != "":
 		out.append("The engine's log of it%s, %s" % [" (it crashed)" if LastLog.crashed else "", engine])
 	return out if not out.is_empty() else ["[no_log_yet]"]
+
+
+## The text of journal line `l` ("  12.345 I perf: fps 40 | …" → "fps 40 | …"), as the
+## engine's log printed it.
+static func _text_of(l: String) -> String:
+	var at := l.find(": ")
+	return l.substr(at + 2) if at >= 0 else l
+
+
+## The engine's log `engine` (LastLog.tail: its name, then lines) without the lines the
+## journal's last lines `tail` hold too (Journal prints its entries into it).
+static func _not_in(engine: String, tail: Array) -> String:
+	if engine == "" or tail.is_empty():
+		return engine
+	var told := {}
+	for l: String in tail:
+		told[_text_of(l)] = true
+	var lines := engine.split("\n")
+	var out := PackedStringArray([lines[0]])
+	for l: String in lines.slice(1):
+		if not told.has(l):
+			out.append(l)
+	return "\n".join(out)
 
 
 func _place() -> Array:
@@ -386,8 +513,9 @@ func _place() -> Array:
 		"Light: day %.2f, moon %.2f%s" % [sky.daylight, sky.moon, " (picked)" if clock.moon_pin >= 0.0 or sky.moon_override >= 0.0 else ""],
 		"Air: %.1f°%s" % [game.hud.air(), " (picked)" if clock.air_pinned() else ""],
 	]
-	if game.net != null:
-		out.append("Server: %s" % ("over the net %s" % game.link.join_url if game.link.socket != null else "in the game (loop)"))
+	# The server's address (about the player); «Система» tells a game's own loop.
+	if game.net != null and game.link.socket != null:
+		out.append("Server: over the net %s" % game.link.join_url)
 	return out
 
 

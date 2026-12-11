@@ -231,6 +231,13 @@ static func add_to_kept(more: String) -> void:
 		f.store_string("\n".join(lines.slice(0, KEEP)))
 
 
+## The starts kept before this one, the newest first (past without this one's line, which
+## «Система» tells already as the loading's).
+static func before() -> Array:
+	var all := past()
+	return all.slice(1) if _kept else all
+
+
 ## The starts kept before, the newest first (this one too once kept).
 static func past() -> Array:
 	if not FileAccess.file_exists(FILE):

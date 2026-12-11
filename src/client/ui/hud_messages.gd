@@ -11,6 +11,8 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const SAFE_ZONE := 8
 const TOAST_TIME := 4.0
 const MAX_TOASTS := 3
+## The messages of one frame the journal tells at most, the rest only counted.
+const TOLD_MOST := 3
 ## How long a toast takes to come and to go (the UI kit's FadingList).
 const TOAST_FADE := FadingList.TIME
 ## Seconds a server's notice to its host shows, how many show, the room after its mark.
@@ -38,13 +40,16 @@ func set_loading(text: String) -> void:
 ## panel laid out and a fade, some 4 ms a pickup on a PC, 2026-11-15).
 func toast(text: String) -> void:
 	Lang.seen(text)
-	Journal.debug("ui", "message: %s" % text, true)
 	_toasts_due.append(text)
 	if _toasts_due.size() == 1:
 		_show_toasts_due.call_deferred()
 
 
 func _show_toasts_due() -> void:
+	# One journal line a frame: «Получить всё» said 30 «new recipe» at once (2026-12-11).
+	var told := _toasts_due.slice(0, TOLD_MOST)
+	Journal.debug("ui", "message: %s%s" % [" | ".join(told), " | and %d more" % (_toasts_due.size() - told.size())
+		if _toasts_due.size() > told.size() else ""], true)
 	var due := _toasts_due.slice(-MAX_TOASTS)
 	_toasts_due.clear()
 	for text: String in due:
