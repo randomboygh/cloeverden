@@ -946,6 +946,8 @@
 "[field.items.trail.about]": "Оставляет шлейф поверх фигуры при взмахе"
 "[field.items.light]": "Свет"
 "[field.items.light.about]": "Насколько далеко светит"
+"[field.items.cold_light]": "Холодный свет"
+"[field.items.cold_light.about]": "Свет без огня: цвет свечения, ровного, без пламени"
 "[field.items.scares]": "Отпугивает"
 "[field.items.scares.about]": "На сколько отпугивает боящихся огня зверей"
 "[field.items.vessel]": "Лодка"

@@ -17,7 +17,8 @@
 //          diagonal wall (textured in screen texels so it is not stretched), 8 = an
 //          edge along the diagonal of corner k (bits 16..32: NW, NE, SE, SW), the face
 //          lying on the corner's side of it if bit 64, with the edge code in bits
-//          128..256, drawn straight whatever the material's corner shape if bit 512
+//          128..256, drawn straight whatever the material's corner shape if bit 512; on a voxel
+//          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms)
 //   UV2.y = top materials of the 4 neighbours N, S, W, E, 6 bits each (63 = none), for
 //          material transitions on top faces; on a wall the materials of the cells
 //          beside it on its plane, above, below, W and E (see ChunkMesher._side_tiles)
@@ -100,6 +101,8 @@ const int SIDE_FRAY_SHIFT = 11;
 // that is at full glow.
 const int GLOW_SHIFT = 14;
 const float GLOW_GAIN = 1.3;
+// How much light a voxel of a model that shines by itself gives (flag bit 16 on material 63).
+const float VOXEL_GLOW = 0.8;
 // Cells of a trunk over its foot it takes to clear in full round the player.
 const float TRUNK_RISE = 3.0;
 const int GROUND_SOIL = 1;
@@ -805,6 +808,9 @@ void fragment() {
 	if (tile != NONE) {
 		float glow = float((material_bits[tile / 3] >> GLOW_SHIFT) & 15) / 15.0;
 		EMISSION += lit_col * glow * GLOW_GAIN;
+	} else if ((flag & 16) != 0) {
+		// A voxel of a model that shines by itself (VoxelModel.glowing): a forge's coals, glowing mushrooms in a jar.
+		EMISSION += lit_col * VOXEL_GLOW;
 	}
 	// Walls get less sky light than tops.
 	AO = ao * (top ? 1.0 : 0.8);

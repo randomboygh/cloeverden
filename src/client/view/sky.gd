@@ -469,7 +469,7 @@ func _update_torch(delta: float) -> void:
 		dark *= 1.0 - game.effects.torch_off(player.position)
 	var held: String = game.character.light_held() if game.character != null else ""
 	player.torch_lit = held != ""
-	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind)
+	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, Items.cold_light(held) if held != "" else null)
 	# Beside a fire with a real shadow none (but on «очень высокое», Effects.all_real).
 	var shadows: bool = player.torch_lit and dark > 0.0 and game.effects.shadows \
 			and (game.effects.all_real or not game.effects.fire_shadowing)
@@ -485,13 +485,18 @@ func _update_torch(delta: float) -> void:
 	var reach := PixelView.light_range(GLOW_RANGE)
 	if player.torch_lit:
 		var two: bool = game.character.lights_held().size() > 1
+		# A cold light (Items.cold_light: glowing mushrooms in a jar) shines steady in its own colour, as far in water.
+		var flame := Items.flame(held)
 		reach = PixelView.light_range(Items.get_item(held).light * (TWO_TORCHES if two else 1.0)
-			* (SWIMMING_TORCH if game.player.swimming() else 1.0))
+			* (SWIMMING_TORCH if flame and game.player.swimming() else 1.0))
 		_flicker_clock -= delta
 		if _flicker_clock <= 0.0:
 			_flicker_clock = 0.09
-			_flicker = rng.randf_range(0.88, 1.05)
+			_flicker = rng.randf_range(0.88, 1.05) if flame else 1.0
 		energy = TORCH_ENERGY * _flicker * charge_gain(game.character.burn_left(held))
+		var tint: Color = player.light_of(held)
+		if player.torch.light_color != tint:
+			player.torch.light_color = tint
 	PixelView.set_light_range(player.torch, reach)
 	player.torch.light_energy = energy * dark * (game.effects.shadow_energy if shadows else 1.0)
 	# Out by day: a light of no energy still takes one of the few lights a phone gives each

@@ -5,6 +5,7 @@ extends Node3D
 ## what it does.
 
 const Body := preload("res://src/shared/game/body.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -17,6 +18,8 @@ const FishingLine := preload("res://src/client/view/fishing_line.gd")
 ## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
 ## grass's but on «очень высокое»: PixelView.plant_casters, Sky._update_torch).
 const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
+## The warm light of a flame in hand; a cold light (Items.cold_light) shines in its own colour (light_of).
+const TORCH_COLOR := Color(1.0, 0.55, 0.25)
 const Boats := preload("res://src/client/view/boats.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 
@@ -269,7 +272,7 @@ func _ready() -> void:
 	torch = OmniLight3D.new()
 	# Its range is set as the player takes a light in hand (Sky._update_torch).
 	PixelView.set_light_range(torch, PixelView.light_range(5.0))
-	torch.light_color = Color(1.0, 0.55, 0.25)
+	torch.light_color = TORCH_COLOR
 	torch.light_energy = 0.0
 	# Shadows of everything around but the player holding it (see sky.gd for when).
 	torch.shadow_caster_mask = TORCH_CASTERS
@@ -767,6 +770,12 @@ func drawn_facing() -> String:
 ## The level of the cell the feet are in.
 func level() -> int:
 	return Body.level_at(position)
+
+
+## The colour light `id` in hand shines in: its `cold_light` (glowing mushrooms), else a flame's.
+static func light_of(id: String) -> Color:
+	var cold: Variant = Items.cold_light(id)
+	return cold if cold is Color else TORCH_COLOR
 
 
 ## True if the body would overlap the cell.

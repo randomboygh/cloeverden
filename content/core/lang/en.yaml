@@ -946,6 +946,8 @@
 "[field.items.trail.about]": "Leaves a trail over the figure when swung"
 "[field.items.light]": "Light"
 "[field.items.light.about]": "How far its light reaches"
+"[field.items.cold_light]": "Cold light"
+"[field.items.cold_light.about]": "A light without fire: the colour it glows, steady, with no flame"
 "[field.items.scares]": "Scares"
 "[field.items.scares.about]": "Units fire-shy animals keep off"
 "[field.items.vessel]": "Boat"

@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/glow_lamp/bundle.yaml
+"[tools.glow_lamp.bundle]": "Грибной светильник"
+
+# content/tools/glow_lamp/data/items.yaml
+"[tools.items.glow_lamp]": "Грибной светильник"
+"[tools.items.glow_lamp.about]": "Светящиеся грибы в стеклянной банке. Тусклый холодный свет без огня: не гаснет ни на ветру, ни под дождём, но тускнеет, пока грибы увядают."
+"[tools.items.glow_lamp_empty]": "Пустой грибной светильник"
+"[tools.items.glow_lamp_empty.about]": "Стеклянная банка, грибы в которой погасли. Наполни её свежими светящимися грибами."
+
+# content/tools/glow_lamp/data/recipes.yaml
+"[tools.recipes.glow_lamp_empty]": "Пустой грибной светильник"
+"[tools.recipes.glow_lamp]": "Грибной светильник"

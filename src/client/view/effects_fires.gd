@@ -127,6 +127,44 @@ func torch_flame() -> CPUParticles3D:
 	return torch_flame
 
 
+## Makes `flame` (a torch_flame) burn as a flame again, or, with `cold` the colour of a cold light (an item's
+## `cold_light`: glowing mushrooms in a jar), a few slow motes of that glow drifting up round it. Changed only when
+## it differs from what it shows (its meta `cold`).
+func flame_style(flame: CPUParticles3D, cold: Variant) -> void:
+	var key: Variant = cold if cold is Color else null
+	# One without the meta is a flame as torch_flame made it (a null default is no default to get_meta: it errors).
+	var was: Variant = flame.get_meta(&"cold") if flame.has_meta(&"cold") else null
+	if was == key:
+		return
+	flame.set_meta(&"cold", key)
+	if key == null:
+		flame.amount = 10
+		flame.lifetime = 0.35
+		flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		flame.emission_sphere_radius = 0.03
+		flame.spread = 15.0
+		flame.initial_velocity_min = 0.4
+		flame.initial_velocity_max = 0.8
+		flame.gravity = Vector3(0.0, 0.4, 0.0)
+		flame.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)])
+		return
+	var c: Color = key
+	flame.amount = 12
+	flame.lifetime = 1.4
+	# On a shell round the jar, so the jar's own body does not hide them.
+	flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
+	flame.emission_sphere_radius = COLD_MOTES
+	flame.spread = 70.0
+	flame.initial_velocity_min = 0.04
+	flame.initial_velocity_max = 0.12
+	flame.gravity = Vector3(0.0, 0.04, 0.0)
+	flame.color_ramp = _ramp([Color(c.lightened(0.6), 1.0), Color(c.lightened(0.3), 0.9), Color(c, 0.0)])
+
+
+## How far from a cold light's middle its motes of glow start (flame_style), world units: just outside its jar.
+const COLD_MOTES := 0.22
+
+
 ## The light of a campfire burning in full, and how strongly one about to go out burns
 ## (see fire_strength).
 const FIRE_ENERGY := 2.1
@@ -288,13 +326,15 @@ func fire_strength(rec: Dictionary, share: float) -> void:
 ## A light set down with its flame at world point `at`, lighting `reach` world units
 ## round (an item's `light`): a small flame and a flickering light. Returns its record
 ## for remove_lamp. `placed` is its record in Placed.lights: the less of it is left to
-## burn, the dimmer (Sky.charge_gain).
-func add_lamp(at: Vector3, reach: float, placed := {}) -> Dictionary:
+## burn, the dimmer (Sky.charge_gain). `cold` (an item's `cold_light`, glowing mushrooms):
+## motes of glow in place of the flame (flame_style), a steady light of that colour.
+func add_lamp(at: Vector3, reach: float, placed := {}, cold: Variant = null) -> Dictionary:
 	var flame := torch_flame()
+	flame_style(flame, cold)
 	flame.position = at
 	flame.emitting = true
 	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.55, 0.25)
+	light.light_color = cold if cold is Color else Color(1.0, 0.55, 0.25)
 	# The reach in the world, made the drawn range by anchor.
 	light.omni_range = reach
 	light.light_energy = 0.0
@@ -302,7 +342,7 @@ func add_lamp(at: Vector3, reach: float, placed := {}) -> Dictionary:
 	light.shadow_opacity = lamp_opacity
 	add_child(light)
 	anchor(light, at)
-	var rec := {"light": light, "flame": flame, "at": at, "placed": placed, "reach": reach}
+	var rec := {"light": light, "flame": flame, "at": at, "placed": placed, "reach": reach, "cold": cold is Color}
 	lamps.append(rec)
 	_near_frame = -1
 	return rec
@@ -349,7 +389,7 @@ func _light_lamps(view: Vector2, sky) -> void:
 			if not e.is_empty() and Items.burns(e.item) > 0.0:
 				left = 1.0 - float(e.burnt) / Items.burns(e.item)
 			var energy: float = LAMP_ENERGY * sky.lamp_gain(rec.at.y, roofed(rec.at), DAY_LAMP) \
-					* sky.charge_gain(left) * rng.randf_range(0.85, 1.05)
+					* sky.charge_gain(left) * (1.0 if rec.cold else rng.randf_range(0.85, 1.05))
 			# With a real shadow (pick_shadow_fires) it burns lower, its twin lighting the rest.
 			light.light_energy = energy * (shadow_energy if light.shadow_enabled else 1.0)
 			if light.shadow_enabled:
@@ -501,11 +541,12 @@ const FLAME_BEHIND := 0.3
 
 ## The torches' flames burn at world points `at` (where the sprite draws their
 ## brightest pixels, see Player.flames_at) while `lit`, those of `behind` behind the
-## body (Player.flames_behind).
-func hold_flames(at: Array, lit: bool, behind: Array = []) -> void:
+## body (Player.flames_behind); with `cold` (the colour of a cold light held) as its motes of glow (flame_style).
+func hold_flames(at: Array, lit: bool, behind: Array = [], cold: Variant = null) -> void:
 	torch_lit = lit
 	for i in torch_flames.size():
 		var flame := torch_flames[i]
+		flame_style(flame, cold)
 		var on: bool = lit and i < at.size() and at[i].is_finite()
 		flame_behind(flame, i < behind.size() and behind[i])
 		if on:

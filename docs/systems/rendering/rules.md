@@ -48,7 +48,8 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   up to `DARK_GAIN` times brighter; under a roof no less than at dusk, so with depth the light only grows.
   «Under a roof» for the player is any roof overhead, however high the vault (`ChunkStreamer.indoor`), for
   campfires and fires — `WorldCells.roof_level` above their cell. A torch and a placed fire dim as they burn
-  down (`Sky.charge_gain`, to the end `BURNT_GAIN`), a campfire — by the remaining fuel (`Effects`
+  down (`Sky.charge_gain`, to the end `BURNT_GAIN`; a cold light, an item's `cold_light`, shines steady in its colour,
+  `Player.light_of`), a campfire — by the remaining fuel (`Effects`
   `fire.base`).
 - The slice of levels (`cut_height`, set by `ChunkStreamer.update_cut` at once, without delay) is only the one
   chosen by the level buttons (`manual_level`): the levels above it melt as a ghost, a step per level, and

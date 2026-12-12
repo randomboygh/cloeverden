@@ -89,7 +89,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   under the window's buttons the page's log of keys (`KEYS_LOG`: who has the focus, keys, input).
 - `src/client/game/props.gd`, `src/client/view/voxel_props.gd` — the models of things and fire on screen; a
   placed light is a model standing (`VoxelProps.standing`: a lying torch is put on its long side) and a little
-  flame with light (`Effects.add_lamp`; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in
+  flame with light (`Effects.add_lamp`; a cold light, `cold_light`: no flame, a steady light of its colour; real light only at the `LAMP_LIGHTS` 6 nearest to the view, picked in
   one pass with each lamp's distance once, `_near_lamps`, audit REND-102; the flames farther than
   `LAMP_FLAME_REACH` do not burn; the lamps' shadow opacity is written only when it changes, `lamp_opacity`).
 - `src/client/ui/craft_panel.gd`, `inventory_window.gd` — the «Craft» tab (what it spends and what it holds

@@ -1,0 +1,16 @@
+# Recipes of the "Mushroom lamp" bundle: a jar of glass with a cord to carry it by ("Materials") at the workbench,
+# filled by hand with glowing mushrooms ("Plants"), again each time they have faded. Crafting level 2 opens them, like
+# the lantern (decision 202). Recipe fields are in docs/DATA_MODEL.md.
+- id: glow_lamp_empty
+  title: "[tools.recipes.glow_lamp_empty]"
+  makes: glow_lamp_empty
+  level: 2
+  needs: {materials:glass: 2, materials:cord: 1}
+  at: workbench
+  time: 6
+- id: glow_lamp
+  title: "[tools.recipes.glow_lamp]"
+  makes: glow_lamp
+  level: 2
+  needs: {glow_lamp_empty: 1, plants:glow_mushroom: 4}
+  time: 2
