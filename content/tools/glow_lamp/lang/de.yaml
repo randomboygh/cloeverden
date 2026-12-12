@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/glow_lamp/bundle.yaml
+"[tools.glow_lamp.bundle]": "Pilzleuchte"
+
+# content/tools/glow_lamp/data/items.yaml
+"[tools.items.glow_lamp]": "Pilzleuchte"
+"[tools.items.glow_lamp.about]": "Leuchtpilze in einem Glas. Ein schwaches, kaltes Licht ohne Feuer: Wind und Regen löschen es nicht, doch es verblasst, während die Pilze welken."
+"[tools.items.glow_lamp_empty]": "Leere Pilzleuchte"
+"[tools.items.glow_lamp_empty.about]": "Ein Glas, dessen Pilze erloschen sind. Fülle es mit frischen Leuchtpilzen."
+
+# content/tools/glow_lamp/data/recipes.yaml
+"[tools.recipes.glow_lamp_empty]": "Leere Pilzleuchte"
+"[tools.recipes.glow_lamp]": "Pilzleuchte"

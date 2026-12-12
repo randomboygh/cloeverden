@@ -410,6 +410,7 @@ func tread(who) -> void:
 	if _trod.has(whose) and _trod[whose] == cell or not who.body.standing(p):
 		return
 	_trod[whose] = cell
+	wear(cell)
 	var plants := in_season(Grass.plants_on(world, cell.x, cell.y, cell.z), cell)
 	var seconds := 0.0
 	var crushed := []
@@ -423,6 +424,57 @@ func tread(who) -> void:
 	_pull_plants(cell, crushed)
 	who.vitals.see_visions(seconds)
 	who.nag("spores", "[spores_in_the_eyes]")
+
+
+## A step onto ground cell `cell` (tread) wears it: natural ground whose material has a
+## `tread` (grass, moss) open to the sky counts the steps, which fade over the
+## `overgrow_days` of what it becomes (WorldData.wear); at half its `tread_steps` the
+## grass is cut short (turf ""), at all of them the top becomes a trodden path (Mat.paces:
+## quicker to walk), which remembers what it was. A path walked over again keeps fresh;
+## one nobody walks grows over (ActionsNature.regrow_row). What was sown is not trodden.
+func wear(cell: Vector3i) -> void:
+	if not clock is ClockScript:
+		return
+	var col := Vector2i(cell.x, cell.z)
+	var m: int = world.get_cell(cell.x, cell.y, cell.z)
+	var r: Variant = world.wear_at(col)
+	var now: float = clock.now()
+	if r != null and r[2] != "":
+		if m == _path_of(r[2]):
+			r[1] = now
+			world.set_wear(col, r)
+			return
+		# Dug away or built over since: the ground there starts afresh.
+		r = null
+		world.set_wear(col, null)
+	var to: int = Mat.tread_to[m] if m >= 0 and m < Mat.tread_to.size() else -1
+	if to < 0 or not world.is_natural(cell.x, cell.y, cell.z) or world.get_cell(cell.x, cell.y + 1, cell.z) != Mat.AIR:
+		return
+	var grown: Variant = world.turf_at(cell)
+	if grown != null and grown != "" or world.field_at(cell) != null:
+		return
+	var steps: float = Mat.RECORDS[m].tread_steps
+	var days: float = Mat.RECORDS[to].overgrow_days
+	var w := 0.0
+	if r != null:
+		w = r[0] if days <= 0.0 else maxf(0.0, r[0] - (now - r[1]) * steps / days)
+	w += 1.0
+	if w >= steps:
+		world.set_turf(cell, null)
+		world.set_material(cell.x, cell.y, cell.z, to)
+		world.set_wear(col, [0.0, now, Mat.IDS[m]])
+		_changed(cell)
+		return
+	world.set_wear(col, [w, now, ""])
+	if w >= steps * 0.5 and grown == null and m == Mat.GRASS:
+		world.set_turf(cell, "")
+		grass_changed.emit(cell)
+
+
+## The path material `from` (a material's id) becomes trodden (its `tread`), -1 for none.
+static func _path_of(from: String) -> int:
+	var m := Mat.index(from)
+	return Mat.tread_to[m] if m >= 0 else -1
 
 
 # --- Placing blocks -------------------------------------------------------------------

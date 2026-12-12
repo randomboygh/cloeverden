@@ -36,11 +36,11 @@ const Eras := preload("res://src/shared/content/eras.gd")
 ## `camp` — the start's bag and the things it sets
 ## down by the spawn; `serves` — a station set down stands for the ones it names; `rots` —
 ## what food turns into when it spoils; `empties`, `fills` — what a vessel becomes drunk
-## from, filled at water; `use` — a
+## from, filled at water; `wears` — what ground becomes walked over often (a path); `use` — a
 ## use only (mending, an animal's food); `era` — the era of an item (see era). A field not
 ## here fails graph_test: the graph must know every link.
 const LINKS := {
-	"materials.item": "gives", "materials.bonus": "gives", "materials.finds": "gives", "materials.mow": "gives", "materials.mow_gives": "gives",
+	"materials.item": "gives", "materials.bonus": "gives", "materials.finds": "gives", "materials.mow": "gives", "materials.mow_gives": "gives", "materials.tread": "wears",
 	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use",
 	"items.serves": "serves", "items.rots_to": "rots", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.draws_with": "use",
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use",
@@ -83,7 +83,7 @@ const TOLD := {"world": "the world", "start": "the start", "special": "a special
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
 	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from",
 	"empty": "emptied from", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
-	"wash": "washed up by a storm on"}
+	"wash": "washed up by a storm on", "tread": "trodden from"}
 
 ## Every way a thing comes about: {"to": key, "via": how ("world", "start", "special", an
 ## action of Content.ACTIONS, "wash" for one a storm washes up on the sand, "craft" for a recipe made, "recipe" for its product, "also"
@@ -216,6 +216,8 @@ func _make_ways() -> void:
 							_way(to, "empty", from)
 						"fills":
 							_way(to, "fill", from)
+						"wears":
+							_way(to, "tread", from)
 					if spec.rel in USED_BY or spec.rel == "feeds_on":
 						if not uses.has(to):
 							uses[to] = []

@@ -117,7 +117,7 @@ func cut_below(rows: int):
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue
-		out.set_voxel(p, voxels[p], foliage.has(p))
+		out.set_voxel(p, voxels[p], foliage.has(p), glowing.has(p))
 		if voxels.has(p + Vector3i.UP) and p.y + 1 >= rows:
 			out.capped[p] = true
 	return out
@@ -139,7 +139,7 @@ func build_mesh() -> ArrayMesh:
 			var pts := []
 			for c in face.corners:
 				pts.append(base + c)
-			var flag := ChunkMesher.FOLIAGE_VOXEL if foliage.has(p) else 0
+			var flag := ChunkMesher.FOLIAGE_VOXEL if foliage.has(p) else (ChunkMesher.GLOW_VOXEL if glowing.has(p) else 0)
 			# The world shader doubles the colour by its alpha (a snowdrift's relief shade,
 			# see world.gdshader): half alpha keeps the voxel's own colour.
 			var col: Color = voxels[p]

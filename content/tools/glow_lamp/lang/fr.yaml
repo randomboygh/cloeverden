@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/glow_lamp/bundle.yaml
+"[tools.glow_lamp.bundle]": "Lampe à champignons"
+
+# content/tools/glow_lamp/data/items.yaml
+"[tools.items.glow_lamp]": "Lampe à champignons"
+"[tools.items.glow_lamp.about]": "Des champignons lumineux dans un bocal en verre. Une lumière froide et faible, sans feu : ni le vent ni la pluie ne l'éteignent, mais elle pâlit à mesure que les champignons fanent."
+"[tools.items.glow_lamp_empty]": "Lampe à champignons vide"
+"[tools.items.glow_lamp_empty.about]": "Un bocal en verre dont les champignons se sont éteints. Remplis-le de champignons lumineux frais."
+
+# content/tools/glow_lamp/data/recipes.yaml
+"[tools.recipes.glow_lamp_empty]": "Lampe à champignons vide"
+"[tools.recipes.glow_lamp]": "Lampe à champignons"

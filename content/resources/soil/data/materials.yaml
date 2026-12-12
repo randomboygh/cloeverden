@@ -61,3 +61,20 @@
   dig: shovel
   step: step_dirt
   hit: dig
+# A trodden path: grass or moss walked over often becomes it (their `tread`); one walks on it a little
+# quicker (pace), and where nobody walks for overgrow_days it grows over again. Dug it gives earth.
+- id: path
+  title: "[resources.materials.path]"
+  edge: round
+  edge_size: 0.35
+  corners: soft
+  slope: true
+  priority: 3
+  wavy: true
+  side_fray: 2
+  item: dirt
+  dig: shovel
+  pace: 1.15
+  overgrow_days: 6
+  step: step_dirt
+  hit: dig

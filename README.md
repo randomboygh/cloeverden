@@ -102,7 +102,6 @@ that screen with the address filled in.
 Cloeverden is in active development, with a new version almost every day. Next in line:
 
 - **A deeper world:** rare places, richer seasons and weather.
-- **Trodden paths** where people walk often, overgrown again once left.
 - **Lightning and forest fires** in dry summer storms; the burnt land slowly grows back.
 - **New food and things:** smoked meat, snowshoes, a compass, a bell
   to call your team, a fish trap, compost for the garden.

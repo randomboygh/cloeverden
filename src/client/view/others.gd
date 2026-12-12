@@ -446,6 +446,8 @@ func _light_hands(delta: float) -> void:
 			var flame: CPUParticles3D = one.flames[i]
 			var burns: bool = on and i < f.flames_at.size() and f.flames_at[i].is_finite()
 			game.effects.flame_behind(flame, i < f.flames_behind.size() and f.flames_behind[i])
+			if on:
+				game.effects.flame_style(flame, Items.cold_light(one.light))
 			if burns:
 				flame.position = f.flames_at[i]
 			if flame.emitting != burns:
@@ -466,11 +468,16 @@ func _light_hands(delta: float) -> void:
 		if not on:
 			continue
 		var p: Vector3 = one.figure.position
+		# A cold light (Items.cold_light) shines steady in its own colour, as far in water, as the player's own.
+		var flame := Items.flame(one.light)
 		var reach := PixelView.light_range(Items.get_item(one.light).light * (SkyView.TWO_TORCHES if one.two else 1.0)
-				* (SkyView.SWIMMING_TORCH if one.figure.body.swimming else 1.0))
+				* (SkyView.SWIMMING_TORCH if flame and one.figure.body.swimming else 1.0))
 		PixelView.set_light_range(torch, reach)
+		var tint: Color = one.figure.light_of(one.light)
+		if torch.light_color != tint:
+			torch.light_color = tint
 		var dark: float = game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
-		var energy: float = SkyView.TORCH_ENERGY * one.flicker * dark
+		var energy: float = SkyView.TORCH_ENERGY * (one.flicker if flame else 1.0) * dark
 		# With a real shadow it burns lower in a pass of its own, its twin lighting the rest, as the player's own
 		# (Sky._update_torch).
 		torch.light_energy = energy * (game.effects.shadow_energy if torch.shadow_enabled else 1.0)

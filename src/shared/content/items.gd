@@ -316,6 +316,17 @@ static func burns(id: String) -> float:
 	return get_item(id).get("burns", 0.0)
 
 
+## The colour of light `id` that burns without fire (its `cold_light`: glowing mushrooms), null for a
+## flame's (a torch, a lantern), which flickers and shows its flame.
+static func cold_light(id: String) -> Variant:
+	return get_item(id).get("cold_light")
+
+
+## True for light `id` that burns with a flame (a torch, a candle, a lantern), not cold (`cold_light`).
+static func flame(id: String) -> bool:
+	return get_item(id).get("light", 0.0) > 0.0 and cold_light(id) == null
+
+
 ## What one of light `id` leaves when it has burned down (an empty lantern), "" for nothing.
 static func burns_to(id: String) -> String:
 	return get_item(id).get("burns_to", "")

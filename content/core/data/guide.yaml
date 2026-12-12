@@ -120,6 +120,12 @@
   order: 15
   opens: thin_ice
   item: tools:ice_pick
+- id: path
+  title: "[core.guide.path]"
+  description: "[core.guide.path.about]"
+  order: 16
+  opens: path
+  item: resources:dirt
 - id: skills
   title: "[core.guide.skills]"
   description: "[core.guide.skills.about]"

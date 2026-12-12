@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/glow_lamp/bundle.yaml
+"[tools.glow_lamp.bundle]": "Lampada di funghi"
+
+# content/tools/glow_lamp/data/items.yaml
+"[tools.items.glow_lamp]": "Lampada di funghi"
+"[tools.items.glow_lamp.about]": "Funghi luminosi in un barattolo di vetro. Una luce fredda e fioca senza fuoco: né vento né pioggia la spengono, ma si affievolisce mentre i funghi appassiscono."
+"[tools.items.glow_lamp_empty]": "Lampada di funghi vuota"
+"[tools.items.glow_lamp_empty.about]": "Un barattolo di vetro i cui funghi si sono spenti. Riempilo di funghi luminosi freschi."
+
+# content/tools/glow_lamp/data/recipes.yaml
+"[tools.recipes.glow_lamp_empty]": "Lampada di funghi vuota"
+"[tools.recipes.glow_lamp]": "Lampada di funghi"

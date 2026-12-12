@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/glow_lamp/bundle.yaml
+"[tools.glow_lamp.bundle]": "Lâmpada de cogumelos"
+
+# content/tools/glow_lamp/data/items.yaml
+"[tools.items.glow_lamp]": "Lâmpada de cogumelos"
+"[tools.items.glow_lamp.about]": "Cogumelos luminosos num frasco de vidro. Uma luz fria e fraca sem fogo: nem o vento nem a chuva a apagam, mas ela esmaece enquanto os cogumelos murcham."
+"[tools.items.glow_lamp_empty]": "Lâmpada de cogumelos vazia"
+"[tools.items.glow_lamp_empty.about]": "Um frasco de vidro cujos cogumelos se apagaram. Encha-o com cogumelos luminosos frescos."
+
+# content/tools/glow_lamp/data/recipes.yaml
+"[tools.recipes.glow_lamp_empty]": "Lâmpada de cogumelos vazia"
+"[tools.recipes.glow_lamp]": "Lâmpada de cogumelos"

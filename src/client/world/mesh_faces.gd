@@ -73,6 +73,8 @@ const EDGE_E := 6
 ## corner k (flag bits 16..32) on the corner's side of it or away from it, with an edge
 ## code (bits 128..256).
 const FOLIAGE_VOXEL := 1
+## A voxel of a model that shines by itself (VoxelModel.glowing: its EMISSION in world.gdshader); only with NO_TILE.
+const GLOW_VOXEL := 16
 ## The same bit on a textured face: it shows its material's sides' tile (see pack).
 const SIDE_TILE := 1
 const OPEN_TOP := 2

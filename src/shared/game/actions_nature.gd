@@ -103,6 +103,8 @@ func regrow_row(key: Vector2i, row: int, share := 1.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([key, row, clock.warm_days, clock.day])
 	var z := key.y * WorldData.CHUNK + row
+	if row == 0:
+		overgrow(key)
 	var looks := {}
 	for lx in WorldData.CHUNK:
 		var x := key.x * WorldData.CHUNK + lx
@@ -141,6 +143,36 @@ func regrow_row(key: Vector2i, row: int, share := 1.0) -> void:
 			looks[WorldData.chunk_key(spot.x, spot.z)] = true
 	for k in looks:
 		looks_changed.emit(k)
+
+
+## The trodden paths of chunk `key` nobody walked for their `overgrow_days` grow over
+## into the ground they were (ActionsDig.wear), and the steps on ground that faded away
+## are forgotten (WorldData.wear).
+func overgrow(key: Vector2i) -> void:
+	var worn: Dictionary = world.wear.get(key, {})
+	if worn.is_empty():
+		return
+	var now: float = clock.now()
+	for col: Vector2i in worn.keys():
+		var r: Array = worn[col]
+		var from: String = r[2]
+		if from == "":
+			var m: int = world.get_cell(col.x, _ground_top(col.x, col.y), col.y)
+			var to: int = Mat.tread_to[m] if m >= 0 and m < Mat.tread_to.size() else -1
+			var days: float = Mat.RECORDS[to].overgrow_days if to >= 0 else 0.0
+			if to < 0 or days > 0.0 and r[0] - (now - r[1]) * Mat.RECORDS[m].tread_steps / days <= 0.0:
+				world.set_wear(col, null)
+			continue
+		var y := _ground_top(col.x, col.y)
+		var path: int = _path_of(from)
+		if y == NO_GROUND or path < 0 or world.get_cell(col.x, y, col.y) != path:
+			world.set_wear(col, null)
+			continue
+		var days: float = Mat.RECORDS[path].overgrow_days
+		if days > 0.0 and now - r[1] >= days:
+			world.set_wear(col, null)
+			world.set_material(col.x, y, col.y, Mat.index(from))
+			_changed(Vector3i(col.x, y, col.y))
 
 
 ## Whether bare ground in column x, z may green over: its chunk is one the players changed.

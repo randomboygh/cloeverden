@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 176 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 178 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 25 | hands, Workbench, Drying rack, Loom |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 41 | Campfire, Kiln |
@@ -76,6 +76,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Gold block `materials:gold_block` | Gold block ×1 | Gold ingot ×3 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
 | Platinum block `materials:platinum_block` | Platinum block ×1 | Platinum ingot ×3 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
 | Silver block `materials:silver_block` | Silver block ×1 | Silver ingot ×3 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Empty mushroom lamp `tools:glow_lamp_empty` | Empty mushroom lamp ×1 | Glass ×2, Cord ×1 | — | Workbench | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
+| Mushroom lamp `tools:glow_lamp` | Mushroom lamp ×1 | Empty mushroom lamp ×1, Glowing mushroom ×4 | — | hands | — | 2 s | Craftsmanship 2 | 8 | 3. Pottery and early metalworking | — |
 | Hatch `tools:hatch` | Hatch ×1 | Planks ×3 | — | Workbench | — | 4 s | — | 5 | 1. Primitive tools | — |
 | Hatch 2×2 `tools:hatch_2x2` | Hatch 2×2 ×1 | Planks ×10 | — | Workbench | — | 8 s | Building 1 | 5 | 1. Primitive tools | — |
 | Fur hat `tools:fur_hat` | Fur hat ×1 | Hide ×1, Cord ×1 | — | Workbench | bone needle (wear 1) | 6 s | — | 4 | 1. Primitive tools | — |

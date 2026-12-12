@@ -136,6 +136,9 @@ const SHOTS := {
 	"torch-shadows": {"time": 0.95, "season": 1, "moon": 0.0, "trees": true, "fire_shadows": 1, "hands": {"tool": "tools:torch", "facing": "s"}},
 	# The light round the player on a dark meadow (light_ring): no light, a torch, a torch
 	# and a lantern (one light, its range longer), and a torch in the grass.
+	"path-meadow": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "trodden": [26, 3], "settle": true, "warm": true},
+	"path-meadow-bare": {"time": 0.4, "season": 1, "weather": "clear", "place": "meadow", "find": "meadow", "trodden": [26, 3], "settle": true, "warm": true,
+		"hide": ["chunks: grass"]},
 	"light-torch-grass": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hands": {"tool": "tools:torch", "facing": "s"}},
 	"light-two": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "hands": {"tool": "tools:torch", "other": "tools:lantern", "facing": "s"}},
 	# Two lanterns, one in each hand, on flat sand and on snow: the light is round with no bright
@@ -283,6 +286,15 @@ const SHOTS := {
 		"put": [["tools:oil_lamp", [2, 1]], ["tools:oil_lamp_empty", [-2, 1]], ["tools:tallow_candle", [-2, -3]], ["tools:lantern", [3, -3]]]},
 	"oil-lamp-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 1,
 		"fill": [["tools:oil_lamp", 3], ["tools:oil_lamp_empty", 2], ["animals:fat", 3], ["tools:raw_oil_lamp", 1], ["tools:lantern", 1]]},
+	# A mushroom lamp in the hand at night (a cold steady light, no flame); set down beside an empty one, an oil lamp and
+	# a lantern (night and day); the bag with full and empty lamps and glowing mushrooms.
+	"glow-lamp-front": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "hands": {"tool": "tools:glow_lamp", "facing": "s"}},
+	"glow-lamp-night": {"time": 0.95, "season": 1, "moon": 0.0, "weather": "clear", "place": "beach", "hide": ["chunks: grass"],
+		"put": [["tools:glow_lamp", [2, 1]], ["tools:oil_lamp", [-2, -3]], ["tools:lantern", [3, -3]]]},
+	"glow-lamp-day": {"time": 0.45, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"],
+		"put": [["tools:glow_lamp", [2, 1]], ["tools:oil_lamp", [-2, -3]], ["tools:lantern", [3, -3]]]},
+	"glow-lamp-bag": {"time": 0.45, "season": 1, "bag": true, "slot": 1,
+		"fill": [["tools:glow_lamp", 3], ["tools:glow_lamp_empty", 2], ["plants:glow_mushroom", 8], ["tools:oil_lamp", 1], ["tools:lantern", 1]]},
 	# Fog on the ground: a light morning one in the low places and over water, a thick
 	# morning one, the weather's fog and thick fog, and fog without the setting.
 	"fog-morning": {"time": 0.27, "season": 1, "morning_fog": 1},

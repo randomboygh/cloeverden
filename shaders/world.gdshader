@@ -17,7 +17,8 @@
 //          diagonal wall (textured in screen texels so it is not stretched), 8 = an
 //          edge along the diagonal of corner k (bits 16..32: NW, NE, SE, SW), the face
 //          lying on the corner's side of it if bit 64, with the edge code in bits
-//          128..256, drawn straight whatever the material's corner shape if bit 512
+//          128..256, drawn straight whatever the material's corner shape if bit 512; on a voxel
+//          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms)
 //   UV2.y = top materials of the 4 neighbours N, S, W, E, 6 bits each (63 = none), for
 //          material transitions on top faces; on a wall the materials of the cells
 //          beside it on its plane, above, below, W and E (see ChunkMesher._side_tiles)
@@ -100,6 +101,13 @@ const int SIDE_FRAY_SHIFT = 11;
 // that is at full glow.
 const int GLOW_SHIFT = 14;
 const float GLOW_GAIN = 1.3;
+// How much light a voxel of a model that shines by itself gives (flag bit 16 on material 63).
+const float VOXEL_GLOW = 0.8;
+// The material's boundaries with the tops beside run in waves both ways (a trodden path,
+// Mat.WAVY): how far, in texels, and how wide the waves are (per world unit).
+const int WAVY = 262144;
+const float WAVY_REACH = 14.0;
+const float WAVY_SCALE = 5.0;
 // Cells of a trunk over its foot it takes to clear in full round the player.
 const float TRUNK_RISE = 3.0;
 const int GROUND_SOIL = 1;
@@ -460,6 +468,21 @@ void fragment() {
 				if (own == 0) {
 					continue;
 				}
+				// A wavy boundary (a path in the grass): a smooth noise across it says how
+				// far, in texels, the higher of the two reaches into the lower (less than
+				// none: the lower into the higher), the same from both sides, dithered a
+				// texel, so it winds like the edge of bare ground, not in steps of the cells.
+				if (((material_bits[tile / 3] | material_bits[nc]) & WAVY) != 0 && nc != tile / 3 && nc != 0 && !cap && !slope) {
+					float off = (ground_patch(gp.xz * WAVY_SCALE, 23.0) - 0.5) * WAVY_REACH + 1.0
+						+ (hash12(wt + vec2(31.0, 7.0)) - 0.5) * 1.2;
+					int pn = material_bits[nc] & PRIORITY_MASK;
+					float into = own >= pn ? -off : off;
+					if (float(dist[e]) < into) {
+						best = max(best, pn);
+						pick = nc * 3;
+					}
+					continue;
+				}
 				int nt = nc * 3;
 				int p = material_bits[nt / 3] & PRIORITY_MASK;
 				if (p <= best) {
@@ -805,6 +828,9 @@ void fragment() {
 	if (tile != NONE) {
 		float glow = float((material_bits[tile / 3] >> GLOW_SHIFT) & 15) / 15.0;
 		EMISSION += lit_col * glow * GLOW_GAIN;
+	} else if ((flag & 16) != 0) {
+		// A voxel of a model that shines by itself (VoxelModel.glowing): a forge's coals, glowing mushrooms in a jar.
+		EMISSION += lit_col * VOXEL_GLOW;
 	}
 	// Walls get less sky light than tops.
 	AO = ao * (top ? 1.0 : 0.8);
