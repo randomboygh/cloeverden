@@ -83,9 +83,12 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   screen have the same, `ServerList.forget`), `death_screen.gd`. `character_page.gd` («Character», stage 3 of plan/mvp.md: a character belongs
   to its world): `figure_stage.gd` (`FigureStage`, the same on the inventory's «Character»: the figure's frame,
   its size, 7 pixels a pixel upright and 5 on a wide screen, `set_wide`, and the arrows that turn it in the
-  frame's bottom corners) holding `figure_preview.gd` (the player's sheet, `Figure`, built a part of a row a frame, drawn big,
+  frame's bottom corners) holding `figure_preview.gd` (the player's sheet, `Figure`, only its standing frames
+  (`Figure.only`, `idle`'s columns: a thing put in a hand builds them anew, 2 ms on a PC against 94 for the whole
+  sheet), built a part of a row a frame, drawn big,
   breathing, in the colours of the looks by `figure_preview.gdshader`, on a round stand that swings round with it
-  (a lit mark at its front) with its short shadow to the north-west (`FigurePreview._shadow`: the standing
+  (a lit mark at its front; one picture, made anew only when a mark moves) with its short shadow to the
+  north-west (`FigurePreview._shadow`: the standing
   frame's pixels slanted, in the stand's pixels, only on its top), holding what `hold` gives (the hands of
   `Player.held`; the tab «Character» of the inventory window) in a lighter frame drawn like a window's
   (`UiStyle.stage`: the dark outline, then the lighter band, alike on every side, the figure within it); a drag,

@@ -57,6 +57,10 @@ var keep_image := false
 ## Whether the columns of the deaths are made (player.yaml `falls`): only the player's own
 ## figure lies dead (others' are gone at death).
 var falls := true
+## How many of the sheet's first columns are made, 0 for all: a picture that shows the standing
+## frames alone (FigurePreview, `idle`'s columns) asks for those, a sheet as narrow and a small
+## part of the work (no sleeper, no falls: their columns lie past them). Set before the first step.
+var only := 0
 var image: Image
 ## The body's form the look is drawn in (form_of).
 var _form: String
@@ -490,6 +494,8 @@ func step() -> bool:
 				_sheets[hand] = held_sheet(thing.sprite)
 			elif thing.has("icon"):
 				_turns[hand] = icon_turns(thing.icon, thing.get("picture"))
+		if only > 0 and only < target.columns:
+			target.columns = only
 		_img = Image.create_empty(target.image_size().x, target.image_size().y, false, Image.FORMAT_RGBA8)
 		_part = 0
 		return false
@@ -502,7 +508,7 @@ func step() -> bool:
 			return false
 	# Then the sleeper laid down, then the deaths' falls a row a step.
 	var rows := parts * target.directions.size()
-	var dying: bool = falls and not data().get("falls", {}).is_empty()
+	var dying: bool = falls and only <= 0 and not data().get("falls", {}).is_empty()
 	if _part == rows:
 		_lay_down()
 		_part += 1
@@ -534,6 +540,8 @@ func _lay_down() -> void:
 		return
 	var size := target.frame_size
 	var col: int = d.animations.sleep.frames[0]
+	if col >= target.columns:
+		return
 	var standing := _compose(maxi(0, target.directions.find("s")), col, col + 1)
 	if held.get("active", "right") == "left":
 		standing.flip_x()

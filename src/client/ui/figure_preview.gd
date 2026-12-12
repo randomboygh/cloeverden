@@ -7,8 +7,10 @@ extends Control
 ## A finger or the mouse dragged across turns it through the eight directions (a step
 ## each TURN_DRAG pixels, the front following the finger); a tap on its left or right
 ## half turns it a step that way; `turn` does it from keys. It stands on a round stand
-## (_draw_stand) that swings round with it, a lit mark at its front. The sheet is built a few parts of
-## a row a frame (Figure.step, BUILD_BUDGET_US), so opening the tab never stops the menu for a frame of its own.
+## (_draw_stand) that swings round with it, a lit mark at its front, drawn as one picture made anew only
+## when its marks move. Only the standing frames are built (Figure.only, `idle`'s columns: the rest of the
+## sheet would go unseen, and a hand's thing changed builds it anew), a few parts of a row a frame
+## (Figure.step, BUILD_BUDGET_US), so opening the tab never stops the menu for a frame of its own.
 
 const Figure := preload("res://src/client/view/figure.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -70,6 +72,9 @@ var _down := false
 var _dragged := false
 ## The angle the stand shows (radians on the screen), swinging to the facing's.
 var _stand := WAYS[FIRST].angle()
+## The stand's picture, a texel a pixel of it (_draw_stand), and the marks it was made with.
+var _stand_tex: ImageTexture = null
+var _stand_marks := {}
 
 
 func _init(worn := [], scale_px := 4, part := Rect2i()) -> void:
@@ -119,6 +124,14 @@ func hold(left: Dictionary, right: Dictionary, active: String) -> void:
 func _rebuild() -> void:
 	_build = Figure.new(look, held)
 	_build.keep_image = true
+	# The standing frames alone: the first columns, those `idle` shows (and no falls).
+	_build.only = _standing_columns()
+	_build.falls = false
+
+
+## How many of the sheet's first columns the standing frames take (`idle`'s).
+static func _standing_columns() -> int:
+	return (Figure.data().animations.idle.frames as Array).max() + 1
 
 
 ## Shows the colours of the character's looks `looks` (Looks, Figure.paint) and of the
@@ -154,8 +167,7 @@ func _process(delta: float) -> void:
 			sheet = _build.target
 			# Only the standing frames are read for the shadow.
 			var fs: Vector2i = sheet.frame_size
-			var columns: int = (Figure.data().animations.idle.frames as Array).max() + 1
-			_image = _build.image.get_region(Rect2i(0, 0, columns * fs.x, _build.image.get_height()))
+			_image = _build.image.get_region(Rect2i(0, 0, _standing_columns() * fs.x, _build.image.get_height()))
 			_shadows.clear()
 			_build = null
 	_time += delta
@@ -255,11 +267,19 @@ func _draw_stand(centre: Vector2) -> void:
 		# The front's mark wins a pixel two share.
 		if k == 0 or not marks.has(p):
 			marks[p] = STAND_FRONT if k == 0 else STAND_MARK
-	for y in range(-STAND_RY, STAND_RY + STAND_SIDE + 1):
-		for x in range(-STAND_RX, STAND_RX + 1):
-			var c := _stand_pixel(x, y, marks)
-			if c.a > 0.0:
-				draw_rect(Rect2(centre + Vector2(x - 0.5, y) * pixels, Vector2.ONE * pixels), c)
+	# Its picture made anew only when a mark moved (a pixel a rect each frame was ~250 rects, PC 0.5 ms).
+	if _stand_tex == null or marks != _stand_marks:
+		_stand_marks = marks
+		var img := Image.create_empty(2 * STAND_RX + 1, 2 * STAND_RY + STAND_SIDE + 1, false, Image.FORMAT_RGBA8)
+		for y in range(-STAND_RY, STAND_RY + STAND_SIDE + 1):
+			for x in range(-STAND_RX, STAND_RX + 1):
+				img.set_pixel(x + STAND_RX, y + STAND_RY, _stand_pixel(x, y, marks))
+		if _stand_tex == null:
+			_stand_tex = ImageTexture.create_from_image(img)
+		else:
+			_stand_tex.update(img)
+	draw_texture_rect(_stand_tex, Rect2(centre + Vector2(-STAND_RX - 0.5, -STAND_RY) * pixels,
+		Vector2(_stand_tex.get_size()) * pixels), false)
 
 
 ## The colour of the stand's pixel (x, y) from its top's centre (none: clear).

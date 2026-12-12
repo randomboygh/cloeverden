@@ -42,6 +42,7 @@ var p
 
 func _test_sprite_sheet() -> void:
 	_test_sprite_sheet_layers()
+	_test_sprite_sheet_standing_only()
 	_test_sprite_sheet_deaths()
 	_test_sprite_sheet_soles()
 	_test_sprite_sheet_clothes()
@@ -76,6 +77,24 @@ func _test_sprite_sheet_layers() -> void:
 	_check(cols == 80 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures, eight of paddling, twelve of the deaths' falls; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	img = s.texture.get_image()
+
+
+## The bag's figure (FigurePreview) builds the standing frames alone (Figure.only): the whole sheet's
+## first columns, pixel for pixel, in a sheet as narrow, with neither the sleeper nor the falls.
+func _test_sprite_sheet_standing_only() -> void:
+	var f = Figure.new(look, {})
+	f.only = 2
+	f.falls = false
+	f.keep_image = true
+	var steps := 1
+	while not f.step():
+		steps += 1
+	var part: Image = f.image
+	_check(f.target.columns == 2 and part.get_width() == 2 * fw and part.get_height() == 8 * fh,
+		"the standing frames alone: a sheet two frames wide, eight directions")
+	_check(part.get_data() == img.get_region(Rect2i(0, 0, 2 * fw, 8 * fh)).get_data(),
+		"the standing frames alone are drawn as in the whole sheet")
+	_check(not f.target.falls_made and steps <= 10, "the standing frames alone: no falls, a step a direction (%d steps)" % steps)
 
 
 func _test_sprite_sheet_deaths() -> void:
