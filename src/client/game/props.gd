@@ -881,7 +881,7 @@ func standing(e: Dictionary) -> bool:
 
 
 ## Light `e` set down: its model standing in the middle of its cell and its flame on top
-## (Effects.add_lamp), lighting as far as the item's `light`.
+## (Effects.add_lamp), lighting as far as the item's `light` (a cold one, `cold_light`: no flame).
 func _add_lamp(e: Dictionary) -> void:
 	var item := Items.get_item(e.item)
 	var turn := int(e.get("turn", 0))
@@ -900,7 +900,10 @@ func _add_lamp(e: Dictionary) -> void:
 		# An empty lantern stands cold: no flame, no light.
 		return
 	var top := mesh.get_aabb().end.y / 16.0
-	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, top + 0.03, 0.0), float(item.get("light", 0.0)), e)
+	# A cold light (glowing mushrooms in a jar) glows in the middle of its jar, a flame over the top.
+	var cold: Variant = Items.cold_light(e.item)
+	var lift := top * 0.5 if cold is Color else top + 0.03
+	_lamps[e.cell] = game.effects.add_lamp(node.position + Vector3(0.0, lift, 0.0), float(item.get("light", 0.0)), e, cold)
 
 
 func _on_lit_changed(e: Dictionary) -> void:

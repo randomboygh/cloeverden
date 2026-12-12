@@ -422,6 +422,21 @@ func _test_lights() -> void:
 	who.give("animals:fat", 1)
 	_check(placed.refuel_light(who, placed.light_at(at)) and placed.light_at(at).item == lamp and who.inventory.count("animals:fat") == 0,
 		"one fat refills the oil lamp where it stands")
+	placed.take_up(who, placed.light_at(at))
+	# The mushroom lamp: a cold light (no flame), not put out by a downpour under the open sky, stands empty when its
+	# mushrooms have faded, and is not refilled with lamp oil (fresh mushrooms fill it by a recipe).
+	var glow := "tools:glow_lamp"
+	_check(Items.cold_light(glow) is Color and not Items.flame(glow) and Items.flame(lamp)
+		and Items.get_item(glow).get("scares", 0.0) == 0.0, "the mushroom lamp is a cold light, no flame, scaring nothing")
+	who.give(glow, 1)
+	_check(placed.put_light_from_bag(who, glow, 40), "a mushroom lamp is set down")
+	at = placed.lights[0].cell
+	placed.step(Items.burns(glow) * 0.5, 1.0, 1.0)
+	_check(placed.light_at(at).item == glow, "a downpour and a gale leave it glowing")
+	placed.step(Items.burns(glow))
+	_check(placed.light_at(at).item == "tools:glow_lamp_empty", "faded, the mushroom lamp stands empty")
+	who.give("animals:fat", 1)
+	_check(not placed.refuel_light(who, placed.light_at(at)), "fat does not refill a mushroom lamp")
 
 
 func _test_station_flags() -> void:

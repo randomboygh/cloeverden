@@ -337,6 +337,10 @@ static func drop(model: String) -> VoxelModel:
 			return _oil_lamp(Color(0.7, 0.4, 0.24), 1)
 		"raw_oil_lamp":
 			return _oil_lamp(Color(0.66, 0.6, 0.52), 0)
+		"glow_lamp":
+			return _glow_lamp(true)
+		"glow_lamp_empty":
+			return _glow_lamp(false)
 	return null
 
 
@@ -2338,6 +2342,47 @@ static func _oil_lamp(c: Color, fill: int) -> VoxelModel:
 		m.set_voxel(Vector3i(0, 6, 0), Color(1.0, 0.75, 0.3))
 	elif fill == 1:
 		m.set_voxel(Vector3i(0, 6, 0), Color(0.16, 0.13, 0.12))
+	return m
+
+
+## A mushroom lamp: a round glass jar stopped with a cork, a cord loop on top to carry it by, and,
+## when `full`, glowing mushrooms crowded inside, their pale stems and bright caps showing through the
+## glass; empty, the jar is clear but for a few dark dead bits on its bottom.
+static func _glow_lamp(full: bool) -> VoxelModel:
+	var m := VoxelModel.new()
+	var glass := Color(0.6, 0.76, 0.76)
+	var glow := Color(0.42, 0.95, 0.82)
+	var stem := Color(0.78, 0.92, 0.84)
+	var cork := Color(0.62, 0.44, 0.26)
+	var cord := Color(0.74, 0.62, 0.42)
+	for y in range(0, 7):
+		var r := 2.2 if y == 0 or y == 6 else 2.9
+		for z in range(-3, 3):
+			for x in range(-3, 3):
+				var d := Vector2(x + 0.5, z + 0.5).length()
+				if d > r:
+					continue
+				var col := glass * (0.85 if x <= -2 or z >= 1 else 1.0)
+				# The mushrooms inside show through: caps at two heights, stems under them.
+				var cap := (y == 4 and (x + z) % 2 == 0) or (y == 3 and (x + z) % 2 != 0) or (y == 2 and x == 0 and z == 0)
+				if full and y >= 1 and y <= 5 and d > r - 1.0:
+					if cap:
+						col = glow * (1.12 if y == 4 else 1.0)
+					elif y <= 2:
+						col = glass.lerp(stem, 0.7)
+					else:
+						col = glass.lerp(glow, 0.35)
+				elif not full and y == 1 and (x + 2 * z) % 3 == 0:
+					col = glass.lerp(Color(0.24, 0.26, 0.22), 0.6)
+				m.set_voxel(Vector3i(x, y, z), col)
+	for z in range(-2, 2):
+		for x in range(-2, 2):
+			if Vector2(x + 0.5, z + 0.5).length() <= 1.6:
+				m.set_voxel(Vector3i(x, 7, z), cork * (0.85 if x <= -2 or z >= 1 else 1.0))
+	m.set_voxel(Vector3i(-2, 8, 0), cord)
+	m.set_voxel(Vector3i(1, 8, -1), cord)
+	m.set_voxel(Vector3i(-1, 9, 0), cord)
+	m.set_voxel(Vector3i(0, 9, -1), cord)
 	return m
 
 

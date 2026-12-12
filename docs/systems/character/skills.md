@@ -99,7 +99,10 @@ tap on one set down (`Protocol.PROP_FIRE` [cell, true], `Placed.refuel_light`). 
 burning, empties with empties. Food that spoils stacks otherwise: a stack has one age, the average of what joined
 (`Inventory.add`), and rots all at once. Light has no wear (`durability`), the bag drops it at old saves. The
 character's copy on the client learns about burning once per `BURN_TELL` seconds and at burning down; the hand
-on the panel shows the remainder by a strip (`HotbarSlot.fill`), the bag — by time.
+on the panel shows the remainder by a strip (`HotbarSlot.fill`), the bag — by time. A cold light (`cold_light`, the
+mushroom lamp: glowing mushrooms in a glass jar) burns the same way, but shines steady in its colour with no flame
+(`Items.flame`, `Hands.look`), no shorter in water, and scares nothing; faded, its empty jar is not refilled with
+lamp oil but filled again with fresh mushrooms by a recipe.
 
 Stamina (`Vitals`): work priced from `WORK_COST` makes the body busy for `BUSY` seconds, rest at that time is
 `WORK_REST` of `REST`: strength is spent on work, not on time (a steel axe tires in 15 s in a row, a stone one

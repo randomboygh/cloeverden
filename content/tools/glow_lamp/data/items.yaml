@@ -1,0 +1,23 @@
+# Mushroom lamp: glowing mushrooms ("Plants") shut in a glass jar ("Materials"). A light without fire: a dim cold
+# glow (cold_light) with no flame, steady, that no wind or rain puts out and water does not shorten; it does not keep
+# the fire-shy animals off (no `scares`). The mushrooms fade as they glow: dimmer as it burns down (Sky.charge_gain),
+# three game days in the hand or set down, then the jar stands empty (burns_to) and a handful of fresh mushrooms fills
+# it again (the recipe glow_lamp). Fields are as for the core items (content/core/data/items.yaml).
+- id: glow_lamp
+  title: "[tools.items.glow_lamp]"
+  description: "[tools.items.glow_lamp.about]"
+  weight: 0.6
+  stack: 5
+  model: glow_lamp
+  icon: glow_lamp
+  light: 4.5
+  cold_light: "#7cecd0"
+  burns: 7200
+  burns_to: glow_lamp_empty
+- id: glow_lamp_empty
+  title: "[tools.items.glow_lamp_empty]"
+  description: "[tools.items.glow_lamp_empty.about]"
+  weight: 0.5
+  stack: 5
+  model: glow_lamp_empty
+  icon: glow_lamp_empty

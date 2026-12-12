@@ -250,6 +250,9 @@ const SCHEMAS := {
 		# `trail`).
 		"trail": {"type": "bool", "default": false},
 		"light": {"type": "float", "min": 0.0, "default": 0.0},
+		# A light without fire (glowing mushrooms in a jar): its light is this colour, steady, with no flame in the
+		# hand or set down and no shorter in water (Items.cold_light); none: a flame's warm light.
+		"cold_light": {"type": "color", "default": null},
 		# Burning (a fire, a light set down or in a hand), it keeps the animals that fear fire
 		# this many world units off (Wildlife._find_fires).
 		"scares": {"type": "float", "min": 0.0, "default": 0.0},

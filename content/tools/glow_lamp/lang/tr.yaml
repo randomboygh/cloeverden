@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/glow_lamp/bundle.yaml
+"[tools.glow_lamp.bundle]": "Mantar lambası"
+
+# content/tools/glow_lamp/data/items.yaml
+"[tools.items.glow_lamp]": "Mantar lambası"
+"[tools.items.glow_lamp.about]": "Cam bir kavanozda parlayan mantarlar. Ateşsiz, soluk ve soğuk bir ışık: rüzgâr da yağmur da söndürmez, ama mantarlar soldukça söner."
+"[tools.items.glow_lamp_empty]": "Boş mantar lambası"
+"[tools.items.glow_lamp_empty.about]": "Mantarları sönmüş cam bir kavanoz. Taze parlayan mantarlarla doldur."
+
+# content/tools/glow_lamp/data/recipes.yaml
+"[tools.recipes.glow_lamp_empty]": "Boş mantar lambası"
+"[tools.recipes.glow_lamp]": "Mantar lambası"
