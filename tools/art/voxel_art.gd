@@ -2363,9 +2363,12 @@ static func _glow_lamp(full: bool) -> VoxelModel:
 				if d > r:
 					continue
 				var col := glass * (0.85 if x <= -2 or z >= 1 else 1.0)
+				var shines := false
 				# The mushrooms inside show through: caps at two heights, stems under them.
 				var cap := (y == 4 and (x + z) % 2 == 0) or (y == 3 and (x + z) % 2 != 0) or (y == 2 and x == 0 and z == 0)
 				if full and y >= 1 and y <= 5 and d > r - 1.0:
+					# They shine by themselves (VoxelModel.glowing), the caps brightest.
+					shines = true
 					if cap:
 						col = glow * (1.12 if y == 4 else 1.0)
 					elif y <= 2:
@@ -2374,7 +2377,7 @@ static func _glow_lamp(full: bool) -> VoxelModel:
 						col = glass.lerp(glow, 0.35)
 				elif not full and y == 1 and (x + 2 * z) % 3 == 0:
 					col = glass.lerp(Color(0.24, 0.26, 0.22), 0.6)
-				m.set_voxel(Vector3i(x, y, z), col)
+				m.set_voxel(Vector3i(x, y, z), col, false, shines)
 	for z in range(-2, 2):
 		for x in range(-2, 2):
 			if Vector2(x + 0.5, z + 0.5).length() <= 1.6:

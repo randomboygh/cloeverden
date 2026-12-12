@@ -138,6 +138,7 @@ func flame_style(flame: CPUParticles3D, cold: Variant) -> void:
 	if key == null:
 		flame.amount = 10
 		flame.lifetime = 0.35
+		flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		flame.emission_sphere_radius = 0.03
 		flame.spread = 15.0
 		flame.initial_velocity_min = 0.4
@@ -146,8 +147,10 @@ func flame_style(flame: CPUParticles3D, cold: Variant) -> void:
 		flame.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)])
 		return
 	var c: Color = key
-	flame.amount = 9
-	flame.lifetime = 1.2
+	flame.amount = 12
+	flame.lifetime = 1.4
+	# On a shell round the jar, so the jar's own body does not hide them.
+	flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
 	flame.emission_sphere_radius = COLD_MOTES
 	flame.spread = 70.0
 	flame.initial_velocity_min = 0.04
@@ -156,8 +159,8 @@ func flame_style(flame: CPUParticles3D, cold: Variant) -> void:
 	flame.color_ramp = _ramp([Color(c.lightened(0.6), 1.0), Color(c.lightened(0.3), 0.9), Color(c, 0.0)])
 
 
-## How far round a cold light's middle its motes of glow start (flame_style), world units: about its jar.
-const COLD_MOTES := 0.11
+## How far from a cold light's middle its motes of glow start (flame_style), world units: just outside its jar.
+const COLD_MOTES := 0.22
 
 
 ## The light of a campfire burning in full, and how strongly one about to go out burns
