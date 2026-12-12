@@ -51,16 +51,21 @@ with no update over the old one and none of its saves: it changed once, with the
 come over through a file: the job `android` exports the same build a second time with that id and the label
 «Survivium» (`survivium-android.apk`, a file of every release, the name that app's «Update» asks for; signed by the
 same key, it installs over that app and keeps its folder). There «Settings» → «Other» → «Saves» → «Export to a
-file» writes a zip into `Download/<the game>` of the phone's storage, and «Import from a file» takes it into the
-new app through the system's file picker, which opens in that folder (`SavesFile`, `AndroidFiles`,
-[saving.md](saving.md)); no permission is asked. Kept until no phone runs the former app: then the second export
+file» writes a zip into `Download/<the game>` of the phone's storage and also lends it to the new app: a copy in
+its files' folder (`SavesFile.HANDOVER`) that the new app may read from the former one's FileProvider
+(`Context.grantUriPermission`, until the phone starts again). The new app then shows «Move the saves over from
+Survivium» and takes it with no file picked, since the system's picker gives Godot no path for another app's file
+in the Downloads (`SavesFile.former_ready`, `AndroidFiles.lend`, [saving.md](saving.md)); no permission is asked.
+The ids are `SavesFile.FORMER_APP` and `SavesFile.APP`. Kept until no phone runs the former app: then the second export
 in `build.yml` and `FORMER_APK` in `tools/release_notes.py` go.
 
 **Files of the shared storage.** Godot 4.5.1's file dialogs on Android (`DisplayServer.file_dialog_show`) give a
 path made from the address of the file chosen, and the save dialog deletes the file it made at once; the game may
 not write such a path on Android 10 or on a memory card, nor read another app's file there on Android 11+ (a zip
 from a browser or another app). So a file the game hands out goes through MediaStore and a picked file that cannot
-be read by its path is read by its address (`src/client/ui/android_files.gd`). The mods' import and the editor's
+be read by its path is read by its address (`src/client/ui/android_files.gd`); a pick made through the Downloads
+or Recent comes back with no path when the file is another app's (Godot looks it up in MediaStore, which hides
+it), so the picker opens in the folder of the shared storage. The mods' import and the editor's
 zip export (`ModImport`) and its picture picks (`PicturePick`) still use the path only.
 
 **Local export.** Needs the Android SDK (`platform-tools`, `build-tools` with `apksigner`) and a JDK 17+, their
