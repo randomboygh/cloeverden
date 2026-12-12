@@ -1594,10 +1594,13 @@ func _bench_rows() -> Array:
 	if bench.running:
 		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
 	else:
-		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(false), "confirm": true,
+		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(), "confirm": true,
 			"works": bench.can_start()})
-		# The steps of «Качество теней» alone, in a couple of minutes (the user's ask 2026-12-11).
-		rows.append({"action": "[run_shadow_benchmark]", "do": func() -> void: bench.run(true), "confirm": true,
+		# The steps of «Качество теней» alone, in a couple of minutes (the user's ask 2026-12-11); the water at night
+		# alone (optimization queue row 1).
+		rows.append({"action": "[run_shadow_benchmark]", "do": func() -> void: bench.run(bench.SHADOWS), "confirm": true,
+			"works": bench.can_start()})
+		rows.append({"action": "[run_water_benchmark]", "do": func() -> void: bench.run(bench.WATER_NIGHT), "confirm": true,
 			"works": bench.can_start()})
 	return rows
 
