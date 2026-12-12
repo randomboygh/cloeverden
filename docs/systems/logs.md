@@ -134,7 +134,12 @@ run at «Off» timed nothing kept, 2026-12-12), with a torch put in the left han
 (`InventoryWindow._tap_person`; on a PC such taps stood 40–55 ms of «engine», 2026-12-11: the game's code run by a
 tap counts as the engine's), each set against the night there and followed by a line of what each switch cost: the
 slowest of the 4 frames from it on, on average, its parts and the game's code in it (`Benchmark._after`); «Run the shadows benchmark»
-(`Benchmark.run(true)`, a couple of minutes) times those alone. One case times no frames: «sound: loads, first
+(`Benchmark.run(true)`, a couple of minutes) times those alone. At the lake at night (group «Water at night», set
+against the night there, whose line names the moon's path, the mushroom and light cells' lights burning, the sea's glow,
+the ground fog and the wisps) each part the water at night may cost is switched off in turn: the water itself, the
+moon's path, the mushroom lights, the light cells' lights, all small lights, the moonlight, the wisps, reflections,
+glints, waves, steam, rings, the sky's fog and glow, the ground fog, the haze at the edge and the lower «Water» steps
+(`Benchmark.WATER_NIGHT_HIDDEN`; the Huawei's 208 ms there, 2026-12-11). One case times no frames: «sound: loads, first
 plays, buzzes» (`BenchSound`) reads every sound again, starts each once unheard and asks for three weak 10 ms buzzes
 (when the vibration is on), the line «Sound and vibration» of the report. The base is timed again before each group and after the forest's cases, and a case is
 set against the last one before it: what changes as the run goes on (the device heating up, the world still
