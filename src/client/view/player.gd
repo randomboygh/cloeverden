@@ -94,6 +94,8 @@ var _work_time := 0.0
 var _build = null
 var _build_key := ""
 var _sheets := {}
+## The frame build_step last ran in: place_sprite steps the sheet only where nothing did.
+var _built_frame := -1
 var sheet: SpriteSheet
 var sprite: MeshInstance3D
 ## The same sprite drawn as a silhouette where walls or crowns hide the player.
@@ -586,7 +588,11 @@ func _fit_cull(y: float) -> void:
 			node.extra_cull_margin = margin
 
 
-func place_sprite() -> void:
+## Builds a step of the sheet under way (_redraw), once a frame: Main's frame calls it apart, before the camera
+## places the figure, so that the frames after a change of what is held show it as a part of its own («figure»)
+## and not the camera's; place_sprite does it where nothing has this frame (the others' figures, tools).
+func build_step() -> void:
+	_built_frame = Engine.get_process_frames()
 	if _build != null and _build.step():
 		if perf != null:
 			perf.mark("figure")
@@ -595,6 +601,16 @@ func place_sprite() -> void:
 		_sheets[_build_key] = _build.target
 		_use(_build.target)
 		_build = null
+
+
+## Whether a sheet is being built (for a new look or what is held: the figure shows the old one meanwhile).
+func dressing() -> bool:
+	return _build != null
+
+
+func place_sprite() -> void:
+	if _built_frame != Engine.get_process_frames():
+		build_step()
 	var drawn_at := position
 	if anim == "sleep":
 		var way := drawn_facing()

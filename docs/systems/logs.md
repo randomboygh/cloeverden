@@ -148,7 +148,9 @@ reach let go of, `drop_beyond_reach`, so every case draws the same chunks; the f
 play, unless fewer than 4 chunks are left, and is not set against the base, which draws more), the shaders its settings
 need built a kind a frame (`Benchmark._warm`, `ShaderWarmup.rush`, at most 120 s; the report says how long in all:
 left to the game, a kind every 400 ms, a phone's first case with the sun's shadow on came out at 500 ms a frame and
-the cases after a setting tried had stops «after warm-up», 2026-12-12) and the picture settled,
+the cases after a setting tried had stops «after warm-up», 2026-12-12), the figure's sheet with what the case put in
+hand built (`Benchmark._dressed`, `Player.dressing`, at most 20 s: a step a frame, so at a phone's 16 fps the torch's
+sheet outlasted the settling and came out as the case's «camera», 2026-12-11) and the picture settled,
 for 3 s: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part) and the
 renderer's draw calls, objects and primitives. A frame over 50 ms, or over twice the case's usual (median) frame
 where that is longer (a phone whose every frame took over 50 ms had every frame set apart and its cases at 0 fps,

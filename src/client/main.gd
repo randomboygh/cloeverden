@@ -336,6 +336,11 @@ func _process(delta: float) -> void:
 	if hud.minimap.flush():
 		perf.mark("map")
 	t = perf.note("maps", t)
+	if player != null:
+		# The sheet of the figure built after a change of look or of what is held (Player._redraw), a step a
+		# frame: a part of its own, not the camera's, whose update places the figure.
+		player.build_step()
+		t = perf.note("figure", t)
 	view.update(delta)
 	# The light follows the view the camera has just set (the sky aimed it with last frame's).
 	sky.follow_view()
