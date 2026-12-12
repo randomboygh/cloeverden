@@ -2589,7 +2589,6 @@
 "[saves_file_about_phone_s]": "The file holds the worlds, the settings and your own mods; it goes to the folder %s of the phone's storage, import it from there. Importing replaces the settings, keeps the later of two copies of a world and starts the game again."
 "[saves_put_in_s_d]": "In %s: %d worlds"
 "[pick_the_file_in_s]": "Pick the file in %s"
-"[saves_from_s]": "Move the saves over from %s"
 
 # src/client/ui/sign_window.gd
 "[line_n3]": "Line %d"
