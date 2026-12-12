@@ -42,7 +42,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   link by less than `CLIMB_OVER`, does not fall; the joystick towards the ladder — up, away from it — down at
   the speed `CLIMB_SPEED`, sideways — along, above the top link towards the ladder — to step off at the edge;
   below on the ground «away from it» leads away by a step, a jump lets go at `LET_GO`; the server sets
-  `climb` by the height the client sent, `Player._take_claim`), ice, deep snow and wind (`weather_pace`,
+  `climb` by the height the client sent, `Player._take_claim`), ice, deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`) and wind (`weather_pace`,
   `air_drift`), pushes (`knock`), trails; on a raft or in a boat (`vessel` — the share of a walking step,
   `Character.vessel_pace`: the oars come with the vessel) the body keeps on the water's surface
   (`DECK` under it), goes only on water where the hull `HULL` fits (`floats`, `_sail`), faster with the
