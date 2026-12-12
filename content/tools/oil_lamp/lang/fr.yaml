@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/oil_lamp/bundle.yaml
+"[tools.oil_lamp.bundle]": "Lampe à huile"
+
+# content/tools/oil_lamp/data/items.yaml
+"[tools.items.oil_lamp]": "Lampe à huile"
+"[tools.items.oil_lamp.about]": "Une lampe en terre cuite où la graisse brûle sur une mèche. Éclaire plus fort et plus longtemps qu'une bougie."
+"[tools.items.oil_lamp_empty]": "Lampe à huile vide"
+"[tools.items.oil_lamp_empty.about]": "Une lampe dont la graisse a brûlé. Remplissez-la de graisse et elle brillera de nouveau."
+"[tools.items.raw_oil_lamp]": "Lampe à huile crue"
+"[tools.items.raw_oil_lamp.about]": "Une lampe en argile façonnée au tour. Cuisez-la au four."
+
+# content/tools/oil_lamp/data/recipes.yaml
+"[tools.recipes.raw_oil_lamp]": "Lampe à huile crue"
+"[tools.recipes.oil_lamp_empty]": "Lampe à huile"

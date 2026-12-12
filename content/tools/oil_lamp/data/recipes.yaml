@@ -1,0 +1,18 @@
+# Recipes of the "Oil lamp" bundle: a raw lamp of clay ("Resources") on the potter's wheel, fired in the kiln into an
+# empty lamp, which is filled with fat in the bag. Crafting level 2 opens them, like the pot (decision 202). Recipe
+# fields are in docs/DATA_MODEL.md.
+- id: raw_oil_lamp
+  title: "[tools.recipes.raw_oil_lamp]"
+  makes: raw_oil_lamp
+  level: 2
+  needs: {resources:clay: 2}
+  at: potters_wheel
+  time: 4
+- id: oil_lamp_empty
+  title: "[tools.recipes.oil_lamp_empty]"
+  makes: oil_lamp_empty
+  level: 2
+  needs: {raw_oil_lamp: 1}
+  at: kiln
+  process: smelt
+  time: 5

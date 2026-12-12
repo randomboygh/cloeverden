@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/oil_lamp/bundle.yaml
+"[tools.oil_lamp.bundle]": "Lampka oliwna"
+
+# content/tools/oil_lamp/data/items.yaml
+"[tools.items.oil_lamp]": "Lampka oliwna"
+"[tools.items.oil_lamp.about]": "Wypalona gliniana lampka z tłuszczem palącym się na knocie. Świeci jaśniej i dłużej niż świeca."
+"[tools.items.oil_lamp_empty]": "Pusta lampka oliwna"
+"[tools.items.oil_lamp_empty.about]": "Lampka, w której wypalił się tłuszcz. Napełnij ją tłuszczem, a znów zaświeci."
+"[tools.items.raw_oil_lamp]": "Surowa lampka oliwna"
+"[tools.items.raw_oil_lamp.about]": "Gliniana lampka ulepiona na kole garncarskim. Wypal ją w piecu."
+
+# content/tools/oil_lamp/data/recipes.yaml
+"[tools.recipes.raw_oil_lamp]": "Surowa lampka oliwna"
+"[tools.recipes.oil_lamp_empty]": "Lampka oliwna"

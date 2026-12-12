@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/oil_lamp/bundle.yaml
+"[tools.oil_lamp.bundle]": "Lucerna a olio"
+
+# content/tools/oil_lamp/data/items.yaml
+"[tools.items.oil_lamp]": "Lucerna a olio"
+"[tools.items.oil_lamp.about]": "Una lucerna di terracotta con grasso che arde su uno stoppino. Fa più luce e dura più di una candela."
+"[tools.items.oil_lamp_empty]": "Lucerna a olio vuota"
+"[tools.items.oil_lamp_empty.about]": "Una lucerna il cui grasso è bruciato. Riempila di grasso e tornerà a fare luce."
+"[tools.items.raw_oil_lamp]": "Lucerna a olio cruda"
+"[tools.items.raw_oil_lamp.about]": "Una lucerna d'argilla modellata al tornio. Cuocila nella fornace."
+
+# content/tools/oil_lamp/data/recipes.yaml
+"[tools.recipes.raw_oil_lamp]": "Lucerna a olio cruda"
+"[tools.recipes.oil_lamp_empty]": "Lucerna a olio"

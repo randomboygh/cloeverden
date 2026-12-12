@@ -17,9 +17,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 175 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 176 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 25 | hands, Workbench, Drying rack, Loom |
-| Smelting and firing (`smelt`) | 19 | Forge, Bloomery, Kiln |
+| Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 41 | Campfire, Kiln |
 
 ## Crafting (`craft`)
@@ -151,6 +151,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bronze needle `tools:bronze_needle` | Bronze needle ×4 | Bronze ingot ×1 | — | Workbench | — | 4 s | Craftsmanship 3 | 10 | 4. Bronze | — |
 | Iron needle `tools:iron_needle` | Iron needle ×4 | Iron ingot ×1 | — | Anvil | — | 4 s | Craftsmanship 4 | 14 | 5. Iron | — |
 | Steel needle `tools:steel_needle` | Steel needle ×4 | Steel ingot ×1 | — | Anvil | — | 4 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Raw oil lamp `tools:raw_oil_lamp` | Raw oil lamp ×1 | Clay ×2 | — | Potter's wheel | — | 4 s | Craftsmanship 2 | 6 | 1. Primitive tools | — |
 | Stone pickaxe `tools:stone_pickaxe` | Stone pickaxe ×1 | Flint ×2, Branch ×2, Cord ×1 | — | Workbench | — | 6 s | — | 3 | 1. Primitive tools | — |
 | Wooden pickaxe `tools:wooden_pickaxe` | Wooden pickaxe ×1 | Branch ×3, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper pickaxe `tools:copper_pickaxe` | Copper pickaxe ×1 | Copper ingot ×3, Planks ×1 | — | Workbench | — | 7 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
@@ -251,6 +252,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bronze ingot `materials:bronze_bar` | Bronze ingot ×3 | Copper ingot ×3, Tin ingot ×1, Charcoal ×1 | Crucible ×1 | Forge | — | 8 s | Craftsmanship 2 | 9 | 3. Pottery and early metalworking | — |
 | Steel ingot `materials:steel_bar` | Steel ingot ×1 | Iron ingot ×1, Charcoal ×1 | Crucible ×1 | Bloomery | — | 12 s | Craftsmanship 4 | 13 | 5. Iron | — |
 | Tar `materials:tar` | Tar ×1; by-product: Charcoal ×1 (50%) | Log ×2 | Clay pot ×1 | Kiln | — | 8 s | Craftsmanship 2 | 8 | 3. Pottery and early metalworking | — |
+| Oil lamp `tools:oil_lamp_empty` | Empty oil lamp ×1 | Raw oil lamp ×1 | — | Kiln | — | 5 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Jug `tools:table_jug` | Jug ×1 | Raw pot ×2 | — | Kiln | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Mugs `tools:table_cups` | Mugs ×1 | Raw pot ×1 | — | Kiln | — | 6 s | Craftsmanship 2 | 7 | 3. Pottery and early metalworking | — |
 | Roof tiles `materials:roof_tiles` | Roof tiles ×1 | Clay ×1 | — | Kiln | — | 4 s | Building 2 | 4 | 3. Pottery and early metalworking | — |

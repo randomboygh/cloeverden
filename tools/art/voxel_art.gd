@@ -331,6 +331,12 @@ static func drop(model: String) -> VoxelModel:
 			return _lantern()
 		"lantern_empty":
 			return _lantern(true)
+		"oil_lamp":
+			return _oil_lamp(Color(0.7, 0.4, 0.24), 2)
+		"oil_lamp_empty":
+			return _oil_lamp(Color(0.7, 0.4, 0.24), 1)
+		"raw_oil_lamp":
+			return _oil_lamp(Color(0.66, 0.6, 0.52), 0)
 	return null
 
 
@@ -2306,6 +2312,32 @@ static func _roasted_acorns() -> VoxelModel:
 			for z in 2:
 				m.set_voxel(Vector3i(p.x + x, 0, p.y + z), Color(0.5, 0.32, 0.16))
 				m.set_voxel(Vector3i(p.x + x, 1, p.y + z), Color(0.28, 0.2, 0.13))
+	return m
+
+
+## An oil lamp: a clay bowl of colour `c` on a short foot, as tall as it is wide so that it
+## stands set down as it is drawn (VoxelProps.standing), its flame over the middle (Props._add_lamp);
+## `fill` 2: dark fat round a glowing wick, 1 (burned out): a black wick in the empty bowl, 0 (raw):
+## a bare hollow.
+static func _oil_lamp(c: Color, fill: int) -> VoxelModel:
+	var m := VoxelModel.new()
+	var fat := Color(0.42, 0.3, 0.16)
+	var hollow := c * 0.55
+	for y in range(0, 6):
+		var r := 1.6 if y == 0 else (0.8 if y <= 2 else (2.4 if y == 3 else 3.0))
+		for z in range(-3, 3):
+			for x in range(-3, 3):
+				var d := Vector2(x + 0.5, z + 0.5).length()
+				if d > r or (y >= 1 and y <= 2 and (x < -1 or x > 0 or z < -1 or z > 0)):
+					continue
+				var col := c * (0.85 if x <= -2 or z >= 1 else 1.0)
+				if y == 5 and d < 2.0:
+					col = fat if fill > 0 else hollow
+				m.set_voxel(Vector3i(x, y, z), col)
+	if fill == 2:
+		m.set_voxel(Vector3i(0, 6, 0), Color(1.0, 0.75, 0.3))
+	elif fill == 1:
+		m.set_voxel(Vector3i(0, 6, 0), Color(0.16, 0.13, 0.12))
 	return m
 
 
