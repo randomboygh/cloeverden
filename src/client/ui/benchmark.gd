@@ -12,9 +12,10 @@ extends Node
 ## night, another in a field of ears by day, in the evening and at night, and the water's
 ## effects. Each step of «Качество теней» is timed in the forest by day and at night with the
 ## torch in hand, by the campfire at night and in the ears at night (the group «shadows»);
-## by the campfire at night also with the kept real shadows not drawn again (their share, ShadowRefresh) and
-## with the thing in hand switched every SWITCH_MS (a torch and an empty hand: the stops a switch makes,
-## «engine» on a PC, 2026-12-11); «Бенчмарк теней» (run(true), the user's ask 2026-12-11) times those alone, in a couple of
+## by the campfire at night also with the kept real shadows not drawn again (their share, ShadowRefresh; at «высокое»
+## when the player's own step keeps none) and with the thing in hand switched every SWITCH_MS (a torch and an empty
+## hand, and taps on the figure's hand in the bag's window: the stops a switch makes, «engine» on a PC, 2026-12-11;
+## what each cost, _after); «Бенчмарк теней» (run(true), the user's ask 2026-12-11) times those alone, in a couple of
 ## minutes. One case times no frames: what the sound and the vibration ask of the device once (a sound's load,
 ## its first play, a buzz; BenchSound), the line «Sound and vibration» of the report.
 ##
@@ -36,7 +37,9 @@ extends Node
 ## held as it is (ChunkStreamer.hold: nothing built, made or painted while timed, so every
 ## case draws the same chunks; the first case, on arriving in the forest, times the building
 ## itself, as in play, and the two after the base the far chunks let go of and built again at the
-## budget this device's frame allows and at the phones', ChunkStreamer.slack) and the picture settled (SETTLE_MS; a weather is settled at once,
+## budget this device's frame allows and at the phones', ChunkStreamer.slack), the shaders its settings need built
+## (_warm: a phone's cases after a setting tried had built them in their own frames) and the picture settled
+## (SETTLE_MS; a weather is settled at once,
 ## Cheats «weather_now»), for MEASURE_MS of frames timed on the clock (PerfPanel.on_frame:
 ## the frame and its parts, the game's code, the engine, the drawing and the rest) with the
 ## renderer's counts. The frame-rate limit is lifted, «Авто» quality held and the real
@@ -94,6 +97,14 @@ const SHADOW_LEVELS := ["off", "low", "medium", "high", "very high"]
 const HELD_LIGHT := "tools:torch"
 ## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
 const SWITCH_MS := 500
+## After each switch (or tap), the slowest of this many frames from it on is what it cost (_after).
+const SWITCH_FRAMES := 4
+## The first step of «Качество теней» with a light's real shadow kept between its redraws (medium), and the step
+## the kept shadows' case is timed at when the player's own has none (high: ShadowRefresh).
+const KEPT_FROM := 2
+const KEPT_AT := 3
+## The longest wait for the shaders a case's settings need, built before it is timed (_warm).
+const WARM_MOST_MS := 120000
 const GIVEN_MOST_MS := 3000
 ## The quality presets (Settings.QUALITIES, from the lightest).
 const PRESETS := ["low", "medium", "high"]
@@ -126,7 +137,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again before each
 	["hidden", "Hidden parts", "One part of the picture hidden each, {at}, by day."],
 	["camera", "Camera", "Turned from where it was, {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average)."],
-	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire); by the campfire at night also with the kept shadows not drawn again and with the thing in hand switched every half a second, set against the night there."],
+	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
 	["water", "Water effects", "At the lake, by day."]]
 ## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
 ## nothing harms the player meanwhile; put back after.
@@ -207,6 +218,8 @@ var _collect := false
 var _rows: Array = []
 ## The far chunks' budget over the frames timed: [sum of microseconds, frames].
 var _budgets := [0, 0]
+## How long the run waited for shaders before its cases (_warm), ms.
+var _warm_ms := 0
 var _layer: CanvasLayer
 var _label: Label
 ## Half the spread of the bases' ms over the run (see _make_report): a smaller Δ is noise.
@@ -269,6 +282,7 @@ func start() -> void:
 	_stop = false
 	_results = []
 	_notes = []
+	_warm_ms = 0
 	_sound_line = ""
 	_first = {}
 	_anchor = {}
@@ -422,7 +436,7 @@ func _plan() -> Array:
 		out.append({"group": "places", "name": "fire, day", "place": "fire", "ref": "first", "anchor": true})
 		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "anchor": true})
 		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
-		out.append_array(_fire_cases("fire"))
+		out.append_array(_fire_cases("fire", game.settings.value("shadow_quality")))
 		# A campfire in a field of ears, in thick grass (the user's ask 2026-12-10): by day set
 		# against the forest's, in the evening and at night against that day; then each other step of
 		# «Качество теней» at night (the tall grass and the ears cast from the fire from «высокое»).
@@ -452,7 +466,7 @@ func _shadow_plan() -> Array:
 		out.append_array(_torch_cases(here))
 		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "ref": "first", "anchor": true})
 		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
-		out.append_array(_fire_cases("fire"))
+		out.append_array(_fire_cases("fire", game.settings.value("shadow_quality")))
 		out.append({"group": "places", "name": "fire in ears, night", "place": "field", "hour": 0.0, "ref": "first",
 			"anchor": true})
 		out.append_array(_shadow_cases("field", "fire in ears, night", 0.0))
@@ -487,13 +501,20 @@ func _torch_cases(place: String) -> Array:
 	return out
 
 
-## By the campfire (`place`) at night, set against the night there: the kept real shadows of the lights not drawn again
-## (`still`: what their redrawing for the swaying plants costs, ShadowRefresh), and a torch put in the hand and
-## taken out of it every SWITCH_MS (`switch`: the stops of a switch), and the same by a press and a lift of the
-## mouse on the right hand of the figure in the bag's window, as the player taps it (`tap`).
-static func _fire_cases(place: String) -> Array:
-	return [{"group": "shadows", "name": "%s, night: kept shadows not redrawn" % place, "place": place, "hour": 0.0,
-			"still": true},
+## By the campfire (`place`) at night: the kept real shadows of the lights not drawn again (`still`: what their
+## redrawing for the swaying plants costs, ShadowRefresh), set against the night there at the player's own step of
+## «Качество теней» (`own`), or at KEPT_AT against that step's case when the player's keeps none (below KEPT_FROM:
+## at «выкл» a phone's run timed nothing kept, 2026-12-12); then, set against the night there, a torch put in the
+## hand and taken out of it every SWITCH_MS (`switch`: the stops of a switch), and the same by a press and a lift
+## of the mouse on the right hand of the figure in the bag's window, as the player taps it (`tap`).
+static func _fire_cases(place: String, own: int) -> Array:
+	var still := {"group": "shadows", "name": "%s, night: kept shadows not redrawn" % place, "place": place,
+		"hour": 0.0, "still": true}
+	if own < KEPT_FROM:
+		still.name = "%s, night: shadows %s, kept ones not redrawn" % [place, SHADOW_LEVELS[KEPT_AT]]
+		still.values = {"shadow_quality": KEPT_AT}
+		still.ref_name = "%s, night: shadows %s" % [place, SHADOW_LEVELS[KEPT_AT]]
+	return [still,
 		{"group": "shadows", "name": "%s, night: torch in hand switched" % place, "place": place, "hour": 0.0,
 			"switch": HELD_LIGHT},
 		{"group": "shadows", "name": "%s, night: hand tapped in the bag" % place, "place": place, "hour": 0.0,
@@ -541,6 +562,7 @@ func _run() -> void:
 		else:
 			await _built(place_built_most_ms if _new_place else built_most_ms)
 			_new_place = false
+		await _warm()
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if hour_changed else settle_ms)
 		var slack = game.chunks.slack
 		var was_on: bool = slack.on
@@ -565,12 +587,39 @@ func _run() -> void:
 		# What it is set against: the base timed last before it (the forest's base for the
 		# places), so what changes over the run (heat, the world) is not a case's.
 		r.ref = _first if c.get("ref", "") == "first" else _anchor
+		if c.has("ref_name"):
+			r.ref = _named(c.ref_name, r.ref)
 		if r.base:
 			_first = r
 		if r.base or c.get("anchor", false):
 			_anchor = r
 		_results.append(r)
 		_undo(c)
+
+
+## The case timed last named `name`, or `or_else` when none is.
+func _named(name: String, or_else: Dictionary) -> Dictionary:
+	for i in range(_results.size() - 1, -1, -1):
+		if _results[i].name == name:
+			return _results[i]
+	return or_else
+
+
+## Builds what the case's settings need of the shaders before it is timed (ShaderWarmup.rush: a kind a frame),
+## for WARM_MOST_MS at most. Left to the game, a kind every ShaderWarmup.PACE ms, they were built in the case's
+## own frames: a phone's first case with the sun's shadow on (a torch in hand at night, «низкое») came out at 500 ms
+## a frame, each frame building the next kind, and the cases after a setting tried had stops «after warm-up»
+## (2026-12-12).
+func _warm() -> void:
+	var shaders = game.get("shaders")
+	if shaders == null or not shaders.pending():
+		return
+	var from := Time.get_ticks_msec()
+	shaders.rush = true
+	while shaders.pending() and Time.get_ticks_msec() - from < WARM_MOST_MS and _in_world() and not _stop:
+		await get_tree().process_frame
+	shaders.rush = false
+	_warm_ms += Time.get_ticks_msec() - from
 
 
 ## The base timed again before the cases of `what`: the cases after it are set against it.
@@ -840,10 +889,10 @@ func _restore() -> void:
 
 # --- Timing ----------------------------------------------------------------------------
 
-## Times MEASURE_MS of frames (_summed).
-## Times a case; with `switch` (an item's id) puts it in the left hand and takes it out again every SWITCH_MS,
-## with `tap` by a press and, half that later, a lift of the mouse on the figure's right hand in the bag's window
-## (InventoryWindow._tap_person: the first tap makes it the hand in use, the next gives it the next tool).
+## Times MEASURE_MS of frames (_summed). With `switch` (an item's id) puts it in the left hand and takes it out
+## again every SWITCH_MS, with `tap` by a press and, half that later, a lift of the mouse on the figure's right hand
+## in the bag's window (InventoryWindow._tap_person: the first tap makes it the hand in use, the next gives it the
+## next tool); what each cost is `switches` (_after).
 func _measure(switch := "", tap := false) -> Dictionary:
 	_rows = []
 	_collect = true
@@ -852,18 +901,80 @@ func _measure(switch := "", tap := false) -> Dictionary:
 	var from := Time.get_ticks_msec()
 	var switched := from
 	var pressed := false
+	var marks := []
 	while Time.get_ticks_msec() - from < measure_ms and not _stop:
 		if tap and Time.get_ticks_msec() - switched >= SWITCH_MS / 2:
 			switched = Time.get_ticks_msec()
 			pressed = not pressed
 			_click(game.hud.figure_hand(), pressed)
+			marks.append(_rows.size())
 		elif switch != "" and not tap and Time.get_ticks_msec() - switched >= SWITCH_MS:
 			switched = Time.get_ticks_msec()
 			game.controls.put_in_hand("" if game.controls.hands[0] == switch else switch, 0, false)
+			marks.append(_rows.size())
+		await get_tree().process_frame
+	# The frames of the last switch.
+	for i in SWITCH_FRAMES if not marks.is_empty() else 0:
 		await get_tree().process_frame
 	_collect = false
 	game.render_toggles.still = false
-	return _summed(_rows)
+	var r := _summed(_rows)
+	if not marks.is_empty():
+		r.switches = _after(_rows, marks)
+		r.switches.what = "taps" if tap else "switches"
+	return r
+
+
+## What each switch of a case cost: after each (the index of `rows`, the case's frames, when it was made, `marks`),
+## the slowest of the SWITCH_FRAMES frames from it on (the frame it was made in, those that drew it and built what it
+## needed): {count, ms (their average), worst, parts, work (avg ms, as _summed's), usual (the median frame)}.
+static func _after(rows: Array, marks: Array) -> Dictionary:
+	var parts := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var work := {}
+	var total := 0.0
+	var worst := 0.0
+	var n := 0
+	for m: int in marks:
+		var at := -1
+		for i in range(m, mini(m + SWITCH_FRAMES, rows.size())):
+			if at < 0 or rows[i][0] > rows[at][0]:
+				at = i
+		if at < 0:
+			continue
+		var row: Array = rows[at]
+		n += 1
+		total += row[0]
+		worst = maxf(worst, row[0])
+		var p: PackedFloat32Array = row[1]
+		for k in mini(p.size(), parts.size()):
+			parts[k] += p[k]
+		var w: Dictionary = row[2]
+		for k: String in w:
+			work[k] = work.get(k, 0.0) + w[k]
+	if n == 0:
+		return {}
+	for k in parts.size():
+		parts[k] /= n
+	for k: String in work:
+		work[k] = work[k] / 1000.0 / n
+	var sorted := PackedFloat32Array()
+	for row: Array in rows:
+		sorted.append(row[0])
+	sorted.sort()
+	return {"count": n, "ms": total / n, "worst": worst, "parts": parts, "work": work,
+		"usual": sorted[sorted.size() / 2]}
+
+
+## The line of what each switch of case `r` cost (_after).
+static func _switch_line(r: Dictionary) -> String:
+	var a: Dictionary = r.switches
+	var p: Array = a.parts
+	var line := ("After each of its %d %s, the slowest of the next %d frames: %.1f ms on average (the slowest %.1f, "
+		+ "the usual frame %.1f): game %.1f, engine %.1f, draw %.1f, rest %.1f") % [a.count, a.what, SWITCH_FRAMES,
+		a.ms, a.worst, a.usual, p[0], p[1], p[2], p[3] + p[4] + p[5]]
+	if not a.work.is_empty():
+		line += "; the game's code in it: " + _work_line(a)
+	return line
 
 
 ## A press (`down`) or a lift of the left mouse button over the middle of `cell`, as the player's.
@@ -967,6 +1078,9 @@ func _make_report() -> void:
 		"muted")
 	for n: String in _notes:
 		_add(n, "accent")
+	if _warm_ms > 0:
+		_add("The shaders the cases' settings needed were built before they were timed: %.0f s in all." % (_warm_ms / 1000.0),
+			"muted")
 	var first := _base()
 	if first.is_empty():
 		_add("No case was timed.", "muted")
@@ -1040,6 +1154,8 @@ func _make_report() -> void:
 				var grew := _work_change(r, ref)
 				if grew != "":
 					_add("The game's code against its base, ms a frame: " + grew, "muted")
+				if not r.get("switches", {}).is_empty():
+					_add(_switch_line(r), "muted")
 	_freeze_summary()
 
 

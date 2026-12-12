@@ -138,7 +138,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   world is not drawn, so nothing is left for the
   first frames of the game. In the game (`update`, `main.shaders`) only what the settings asked for (the sun's
   shadow, fire shadows), one kind at a time once per `PACE`, every frame while a menu or the settings are open
-  (`update(hurry)`: turning the sun's shadows off left some 20 stops to the game, 2026-12-05). A new kind of fire or a material that appears
+  (`update(hurry)`: turning the sun's shadows off left some 20 stops to the game, 2026-12-05), every frame too with
+  `rush` (the benchmark builds them before it times a case, `Benchmark._warm`); a mix the settings no longer ask for
+  (a setting tried and put back) is left, not built on. A new kind of fire or a material that appears
   later is added there (the HUD is hidden by the menu at that time, so the interface's elements are on the
   world's canvas). Without the menu (`skip_setup`) the world is drawn during loading, and the warm-up is
   shorter. `update` does not go while `step` goes: until 2026-11-08 with the menu open it went alongside,
