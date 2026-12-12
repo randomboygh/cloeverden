@@ -204,6 +204,8 @@ var _packed_of = null
 var _packed_dirty := true
 ## A refresh is asked for this frame (see _refresh_later).
 var _refresh_due := false
+## How many times the window was shown anew (refresh): a tap that already caused it does not do it again.
+var _shown := 0
 var chest_entry := {}
 var _chests_seen := ""
 ## A _place waits for the end of the frame.
@@ -599,7 +601,12 @@ func _tap_person(k: String) -> void:
 	let_go()
 	_worn = k
 	if k.begins_with("hand"):
+		var shown := _shown
 		game.hud.tap_hand(int(k.right(1)))
+		# A thing put in the hand showed the window anew already (Controls.put_in_hand): not twice
+		# a tap (the whole window, ~2 ms on a PC with 336 slots).
+		if _shown != shown:
+			return
 	elif chosen >= 0 and chosen != inv.worn_slot(k):
 		game.net.request(Protocol.WEAR, [chosen])
 	elif again or chosen >= 0:
@@ -1115,6 +1122,7 @@ func refresh() -> void:
 	_refresh_due = false
 	if not visible:
 		return
+	_shown += 1
 	refresh_state()
 	Kit.dot(_craft_tab, craft.any_new())
 	# The craft tab refreshes itself (see CraftPanel.refresh).

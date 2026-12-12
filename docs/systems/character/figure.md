@@ -4,7 +4,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 
 - `src/client/view/figure.gd` — the sheet of the player's frames from `content/core/sprites/` by `player.yaml`
   (layers, the marks of the hands `hands.png`, a sheet for each tool in the hand or the item's icon), built by
-  a part of a row per frame; `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
+  a part of a row per frame (`Figure.only`: just the first columns, the standing frames the bag's figure shows,
+  `FigurePreview`); `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
   sheet of frames by data. The figure is a chibi (stage 3, the user's pick of 2026-11-19): 14×18 px with its
   outline in the 32×32 frame, a big head (rows 1–10, eyes 2×2: a pupil over the iris beside the eye's white),
   and under it the body in the proportions of the walk's reference (the stand redrawn to them, the user's
