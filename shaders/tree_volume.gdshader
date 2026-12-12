@@ -987,6 +987,11 @@ void vertex() {
 	// keeps its species in kind.z: a dry crown's cap reads its modules' tops by the drawing).
 	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year) + 2048.0 * float(di)
 		+ (!bush && (gw & 128) != 0 ? FRUIT_PICKED : 0.0);
+#ifdef INNER_HIDDEN
+	// The benchmark's case «crowns' inner cards hidden» (BenchShaders): a tree's leaf clumps on its crown's far side,
+	// their body's normal turned from the camera, left out, as a crown with a solid core would need none of them.
+	gone = gone || (k == KIND_CLUMP && !snowball && !cushion && !sap_leaf && !bush && dot(normalize(dir_n), toward) < -0.2);
+#endif
 	VERTEX = gone ? foot : shear(at);
 	if (mine && falling) {
 		// Lying, what sinks under the ground is drawn over it (its depth only), spread toward the camera as
@@ -1236,6 +1241,18 @@ void fragment() {
 	if ((k == KIND_TUBE || k == KIND_FACE) && card.y < -CUT_ROOM) {
 		discard;
 	}
+#if defined(ALPHA_FIRST) && !defined(CASTER) && !defined(TUBES)
+	// The benchmark's case «trees' alpha first» (BenchShaders): a broadleaf clump's empty texel thrown away before its
+	// light is worked out, by the test its own branch makes further on (a dry crown's snow cap keeps some: not here).
+	if (k == KIND_CLUMP && mod(floor(kind.y / BALL_BIT), 2.0) < 0.5 && mod(floor(kind.y / CUSHION_BIT), 2.0) < 0.5) {
+		int a_first = int(round(texelFetch(codes, ivec2(floor(src)), 0).a * 255.0));
+		bool capped = int(mod(floor(ramp_row / 256.0), 8.0)) == YEAR_DRY && tops_at >= 0 && kind.y < LEAF_BIT - 0.5
+			&& snow_grown() > 0.0;
+		if (((a_first & 48) == 0 && !capped) || sprout_cut(kind.y, di, src)) {
+			discard;
+		}
+	}
+#endif
 #ifdef CASTER
 	if (k == KIND_CLUMP && mod(floor(kind.y / BALL_BIT), 2.0) > 0.5) {
 		vec2 e = round(card);

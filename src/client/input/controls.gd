@@ -69,6 +69,8 @@ var brush := 0
 ## Whether the action button is held, and whether it (or its key) was last frame: a rod
 ## acts once a press (a cast, then a pull), not again and again while held.
 var action_held := false
+## The way the benchmark walks the player on the screen (Benchmark._walk; zero but then).
+var bench_move := Vector2.ZERO
 var _action_was := false
 ## The action that woke the character (SleepScreen) does nothing until it is let go.
 var _hold_off := false
@@ -750,6 +752,8 @@ func read_move() -> Vector2:
 		v = v.limit_length(1.0) * SNEAK
 	if touch:
 		v += game.hud.stick_value()
+	# The benchmark's walk through new land (Benchmark._walk), as the keys would.
+	v += bench_move
 	# The keys and the stick push the way they point on the screen, however the
 	# camera is turned.
 	return PixelView.world_dir(v)

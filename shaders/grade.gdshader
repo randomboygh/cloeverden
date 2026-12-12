@@ -1,5 +1,6 @@
 // Colour grade of the whole picture: one place that sets the mood of the time of
-// day, season, weather and biome. Applied to the low-res image before upscaling.
+// day, season, weather and biome. Run by the 3D view's container once per screen pixel, after its scaling up
+// (camera_rig.gd), though its usual path is floored to the world's pixels (the optimization audit, SHADERS-5).
 shader_type canvas_item;
 
 uniform float exposure = 1.0;
