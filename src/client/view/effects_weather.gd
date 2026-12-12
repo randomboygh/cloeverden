@@ -123,7 +123,14 @@ func strike(view: Vector2, ground: float, power: float) -> void:
 		return
 	var x := view.x + rng.randf_range(-10.0, 10.0)
 	var z := view.y + ground + rng.randf_range(-4.0, 6.0)
-	var p := Vector3(x, ground, z)
+	bolt_down(Vector3(x, ground, z), power)
+
+
+## A lightning bolt from the sky down to world point `p`, lighting round it, `power` 0..1.
+func bolt_down(p: Vector3, power: float) -> void:
+	if not enabled:
+		return
+	var ground := p.y
 	bolt_mesh.clear_surfaces()
 	bolt_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	var top := ground + 22.0

@@ -21,7 +21,8 @@
 # tread — what the top of natural ground becomes where people walk over it often (grass — into a
 # trodden path), tread_steps — after how many steps (half as many cut the grass short);
 # overgrow_days — after how many days nobody walks a path it turns back into what it was (the steps
-# are forgotten over the same days; 0 — never); pace — how fast one walks on top of it (1 — as usual).
+# are forgotten over the same days; 0 — never); scorch — what it becomes where a forest fire went
+# over it (grass — into scorched ground, which grows back its overgrow_days after the fire); pace — how fast one walks on top of it (1 — as usual).
 # role — the role by which the engine asks for a material, not by name: beach (beaches, deserts,
 # riverbeds), bank (river banks, swamps, tundra clay), scree (scree of mountain slopes), ore (ore in
 # stone), trunk (a tree trunk), crown (the crown); if no mod of the world has the role, earth or
@@ -63,6 +64,7 @@
   mow_gives: {resources:fiber: 1}
   tread: resources:path
   tread_steps: 40
+  scorch: resources:scorched
   step: step_grass
   hit: dig
 - id: dirt

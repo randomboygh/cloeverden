@@ -78,3 +78,19 @@
   overgrow_days: 6
   step: step_dirt
   hit: dig
+# Scorched ground: grass or moss a forest fire went over becomes it (their `scorch`): ash and
+# charcoal on dark earth. overgrow_days after the fire it grows back into what it was. Dug it gives earth.
+- id: scorched
+  title: "[resources.materials.scorched]"
+  edge: round
+  edge_size: 0.35
+  corners: soft
+  slope: true
+  priority: 3
+  wavy: true
+  side_fray: 2
+  item: dirt
+  dig: shovel
+  overgrow_days: 20
+  step: step_dirt
+  hit: dig

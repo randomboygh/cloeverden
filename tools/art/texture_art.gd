@@ -18,7 +18,7 @@ static func picture(name: String) -> Image:
 	if not name in ["grass", "dirt", "stone", "sand", "water", "log", "leaves", "planks", "clay", "copper_ore", "tin_ore", "iron_ore", "scree", "brick", "snow", "peat", "salt", "ice",
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
-			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path"]:
+			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -48,6 +48,8 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			return _dirt(px, py, rng)
 		"path":
 			return _path(kind, px, py, rng)
+		"scorched":
+			return _scorched(kind, px, py, rng)
 		"bed", "bed_wet":
 			var c := _bed(kind, px, py, rng)
 			return Color(c.r * 0.68, c.g * 0.7, c.b * 0.78) if name == "bed_wet" else c
@@ -257,6 +259,24 @@ static func _path(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Co
 		if r > 0.95:
 			return _vary(PATH * 0.9, rng, 0.02)
 		return _vary(PATH, rng, 0.02)
+	return _dirt(px, py, rng)
+
+
+const SCORCHED := Color(0.22, 0.2, 0.19)
+
+
+## Scorched ground after a forest fire: on the top dark burnt earth with flecks of pale
+## ash and bits of black charcoal; on the sides a few texels of it over the dirt.
+static func _scorched(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	if kind == 0 or kind == 1 and py < 2:
+		var r := rng.randf()
+		if r < 0.09:
+			return _vary(Color(0.52, 0.5, 0.47), rng, 0.04)
+		if r > 0.93:
+			return _vary(Color(0.09, 0.08, 0.08), rng, 0.02)
+		if r > 0.8:
+			return _vary(SCORCHED * 1.25, rng, 0.03)
+		return _vary(SCORCHED, rng, 0.03)
 	return _dirt(px, py, rng)
 
 

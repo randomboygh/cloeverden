@@ -10,3 +10,5 @@
   fuel_time: 960
   # Hot fuel: the forge and the bloomery burn only it (hot_fuel).
   hot: true
+  # A tree burnt down by a forest fire leaves a piece of it by its stump.
+  after_fire: 1

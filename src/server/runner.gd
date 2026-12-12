@@ -35,7 +35,7 @@ var near_us := BUDGET_US
 var far_us := BUDGET_US
 ## Microseconds the last frame spent making the world (take_spent gives them once),
 ## and what each step of the tick took, by step: "clock", "players", "wildlife",
-## "storms", and "world" for the world made.
+## "storms", "fires", and "world" for the world made.
 var spent_us := 0
 var took_us := {}
 ## Seconds of play since the things of the world last stepped (THINGS_EVERY).
@@ -73,7 +73,10 @@ func _process(delta: float) -> void:
 			t = _took("wildlife", t)
 			Journal.trace("server: storms")
 			session.step_storms(delta)
-			_took("storms", t)
+			t = _took("storms", t)
+			Journal.trace("server: fires")
+			session.step_fires(delta)
+			_took("fires", t)
 	var t0 := Time.get_ticks_usec()
 	Journal.trace("server: make chunks")
 	session.make_chunks(near_us, far_us, session.reach() + (Session.PAUSE_ZONE - Session.ZONE if paused else 0))

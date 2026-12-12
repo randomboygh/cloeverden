@@ -67,6 +67,9 @@ const WEATHERS := [
 	# Added later, so last: a weather's index is what saves and the server keep.
 	{"id": "partly_cloudy", "name": "[partly_cloudy]", "icon": "sun_cloud", "clouds": 0.5, "wind": 0.15, "chance": [3, 3, 3, 2]},
 	{"id": "drizzle", "name": "[drizzle]", "icon": "drizzle", "clouds": 0.85, "rain": 0.15, "fog": 0.3, "fog_depth": 0.8, "wind": 0.3, "chance": [2, 1, 2.5, 0], "desert": "partly_cloudy"},
+	# A dry thunderstorm of the summer heat: lightning and wind, hardly any rain, so a tree
+	# it strikes may set the woods alight (Wildfire).
+	{"id": "dry_storm", "name": "[dry_thunderstorm]", "icon": "storm", "clouds": 0.8, "rain": 0.04, "wind": 1.3, "haze": 0.15, "lightning": 1.0, "chance": [0.15, 0.6, 0.2, 0], "desert": "sandstorm"},
 ]
 const CLEAR := 0
 const RAIN := 4

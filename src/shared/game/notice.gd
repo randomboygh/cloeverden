@@ -32,6 +32,8 @@ const WET := 0.5
 const HURT := 0.7
 ## A wind this strong (Clock.storm_wind: a thunderstorm, a blizzard) is a storm.
 const STORM := 1.5
+## A forest fire this near (cells) is seen.
+const FIRE_NEAR := 24
 ## How near a tree or a bush is seen, and a herb by the feet, in cells.
 const TREES_NEAR := 6
 const HERBS_NEAR := 2
@@ -62,6 +64,19 @@ func step(seconds: float, session) -> void:
 			knows.note("events", "thin_ice", "seen")
 		if not knows.events.has("path") and _on_path(who, session.world):
 			knows.note("events", "path", "seen")
+		if not knows.events.has("wildfire") and _fire_near(who, session.get("wildfire")):
+			knows.note("events", "wildfire", "seen")
+
+
+## Whether a forest fire (Wildfire) burns within FIRE_NEAR cells of `who`.
+static func _fire_near(who, fire) -> bool:
+	if fire == null or fire.burning.is_empty():
+		return false
+	var p: Vector3 = who.position / CELL
+	for col: Vector2i in fire.burning:
+		if Vector2(col.x + 0.5 - p.x, col.y + 0.5 - p.z).length_squared() <= FIRE_NEAR * FIRE_NEAR:
+			return true
+	return false
 
 
 ## Whether `who` stands on a trodden path (a material some ground is trodden into, its `tread`).

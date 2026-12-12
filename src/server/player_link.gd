@@ -95,6 +95,9 @@ var _zone := []
 var _zone_full := false
 ## Grass cells cut short since the last flush (ActionsGather.grass_changed).
 var _grass := {}
+## The forest fire's columns changed since the last flush (ActionsNature.fire_changed): col
+## -> [kind, level, struck], empty when it went out; filled with all of them on joining.
+var _fires := {}
 ## The holes in the ice changed since they were last sent (Ice.changed).
 var _holes := true
 ## Chunks whose cracked cells changed since the last flush (Decay.cracks_changed).
@@ -199,6 +202,8 @@ func _init(s) -> void:
 	session.decay.crumbled.connect(_on_crumbled)
 	actions.looks_changed.connect(_on_looks)
 	actions.grass_changed.connect(_on_grass)
+	actions.fire_changed.connect(_on_fire)
+	actions.struck.connect(_on_struck)
 	actions.spores.connect(_on_spores)
 	actions.taken.connect(_on_taken)
 	actions.vessels.changed.connect(_on_vessel)
@@ -230,6 +235,8 @@ func leave() -> void:
 	session.decay.crumbled.disconnect(_on_crumbled)
 	actions.looks_changed.disconnect(_on_looks)
 	actions.grass_changed.disconnect(_on_grass)
+	actions.fire_changed.disconnect(_on_fire)
+	actions.struck.disconnect(_on_struck)
 	actions.spores.disconnect(_on_spores)
 	actions.taken.disconnect(_on_taken)
 	actions.vessels.changed.disconnect(_on_vessel)
@@ -288,6 +295,10 @@ func rejoin() -> void:
 	_zone_full = false
 	_grass.clear()
 	_cracks.clear()
+	# The fires burning are told again, whole.
+	_fires.clear()
+	for f: Array in session.wildfire.to_list():
+		_fires[f[0]] = f[1]
 	# The client's world copy starts empty: the holes in the ice are told again.
 	_holes = true
 	# What piled up while the player was away is in the full flush; sent again after
@@ -352,6 +363,7 @@ func drop_events() -> void:
 	_drops.clear()
 	_held.clear()
 	_grass.clear()
+	_fires.clear()
 	_cracks.clear()
 	_squares.clear()
 
@@ -568,6 +580,12 @@ func _world_events(out: Array[PackedByteArray]) -> void:
 	_grass.clear()
 	if not grass.is_empty():
 		out.append(_event(Protocol.GRASS, grass))
+	if not _fires.is_empty():
+		var fires := []
+		for col: Vector2i in _fires:
+			fires.append([col, _fires[col]])
+		_fires.clear()
+		out.append(_event(Protocol.FIRES, fires))
 	var gen = session.gen
 	if gen == null:
 		return
@@ -905,6 +923,21 @@ func _on_looks(key: Vector2i) -> void:
 func _on_grass(cell: Vector3i) -> void:
 	if send_world:
 		_grass[cell] = true
+
+
+## A forest fire caught or went out in a column (Wildfire): told with the next flush.
+func _on_fire(col: Vector2i, fire: Array) -> void:
+	if send_world:
+		_fires[col] = fire
+
+
+## Lightning struck within the screen's reach of the player: the bolt and its thunder.
+func _on_struck(at: Vector3) -> void:
+	if not send_world:
+		return
+	var reach := float((Session.reach_for(who.view_half) + 1) * WorldData.CHUNK) * WorldData.CELL
+	if Vector2(at.x - who.position.x, at.z - who.position.z).length() <= reach:
+		_push(Protocol.STRIKE, [at])
 
 
 ## Spores puffed out where the client holds the world are seen there.

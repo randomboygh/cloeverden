@@ -82,6 +82,8 @@ func update(delta: float) -> void:
 		_touch_fire(p)
 	if _burn_wait <= 0.0:
 		_touch_hot(p)
+	if wildfire != null and _burn_wait <= 0.0:
+		_touch_wildfire(p)
 	_prick_wait = maxf(0.0, _prick_wait - delta)
 	if _prick_wait <= 0.0:
 		_touch_spines(p)

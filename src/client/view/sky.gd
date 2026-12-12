@@ -907,6 +907,23 @@ func _update_lightning(delta: float, on: bool) -> void:
 		game.sound.thunder(flash, struck)
 
 
+## Lightning the server struck at world point `at` (Wildfire): a flash brighter the
+## nearer it is, the bolt down to there and its thunder at once.
+func struck(at: Vector3) -> void:
+	var near := 1.0
+	if game.player != null:
+		near = clampf(1.0 - Vector2(at.x - game.player.position.x, at.z - game.player.position.z).length() / STRUCK_FAR, 0.4, 1.0)
+	flash = maxf(flash, near)
+	if game.effects != null and not game.chunks.indoor:
+		game.effects.strike_at(at, near)
+	if game.sound.nature != null:
+		game.sound.thunder(near, near > 0.6)
+
+
+## How far (world units) a lightning strike still flashes brightly (struck).
+const STRUCK_FAR := 30.0
+
+
 ## Whether the night about day `day` at `time_of_day` (from the noon before to the noon
 ## after) is one of the rare ones the sea glows: one in SEA_GLOW_NIGHTS, by the day.
 static func glowing_night(day: int, time_of_day: float) -> bool:

@@ -1,4 +1,4 @@
-extends "res://src/client/view/effects_sparks.gd"
+extends "res://src/client/view/effects_wildfire.gd"
 ## Pixel particle effects and lights: campfires (moths round them), rain, downpours, hail, snow,
 ## blizzards, blowing sand, lightning, fireflies, falling leaves, leaves torn off by
 ## an autumn gale and floating pollen. The weather's particles fly with the wind
@@ -9,7 +9,7 @@ extends "res://src/client/view/effects_sparks.gd"
 ## It is a chain of parts: effects_base.gd (the helpers, the anchored lights) <-
 ## effects_weather.gd (weather, leaves, fireflies, lightning) <- effects_fires.gd
 ## (campfires, lamps, torches, fire shadows) <- effects_sparks.gd (bursts, puffs, dust,
-## sparkles) <- effects.gd (_ready, update and the child modules); each part calls only
+## sparkles) <- effects_wildfire.gd (the forest fire, lightning where it struck) <- effects.gd (_ready, update and the child modules); each part calls only
 ## itself and the parts before it, and callers preload this one.
 
 ## The pools of light round the glowing mushrooms (GlowLights).
@@ -270,6 +270,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
 	fan_fires(dir, wind)
+	step_wildfire(delta, view, clock)
 	for i in range(_burst_wait.size() - 1, -1, -1):
 		var b: Array = _burst_wait[i]
 		b[0] -= delta

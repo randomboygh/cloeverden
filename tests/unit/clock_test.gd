@@ -6,6 +6,7 @@ const Territory := preload("res://src/shared/game/territory.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
 const RemoteClock := preload("res://src/client/net/remote_clock.gd")
+const Wildfire := preload("res://src/shared/game/wildfire.gd")
 
 
 func run() -> void:
@@ -20,6 +21,7 @@ func run() -> void:
 	_test_fruit_falls()
 	_test_shrooms()
 	_test_wash_up()
+	_test_wildfire()
 
 
 ## The world's clock runs without the client: days and seasons pass, and the snow of
@@ -665,3 +667,113 @@ func _test_wash_up() -> void:
 	_check(most <= Storms.WASH_MOST, "no more than WASH_MOST a chunk (%d)" % most)
 	actions.expire_sacks(clock.now() + 61.0, [])
 	_check(w.drops.is_empty(), "the sea takes them back in their time")
+
+
+## Lightning and the forest fire (Wildfire): a dry summer's fire set in a wood creeps
+## through the trees and the grass, burns trees down to their stumps with charcoal by them
+## and scorches the grass, keeps off claimed land and away from a thing set down, burns
+## no more than MOST_BURNING columns at once and dies out by itself; rain puts it out;
+## lightning strikes in a thunderstorm; scorched ground grows back.
+func _test_wildfire() -> void:
+	var w := WorldData.new(40, Vector2i(80, 48))
+	for z in 48:
+		for x in 80:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+			w.set_natural(x, 0, z, true)
+			w.set_natural(x, 1, z, true)
+	var sp := Trees.first(Trees.BROAD)
+	var trees: Array[Vector2i] = []
+	for z in range(5, 44, 4):
+		for x in range(5, 76, 4):
+			Growth.place(w, x | 1, 2, z | 1, sp, 1.0)
+			if Growth.standing_look(w, Vector2i(x | 1, z | 1)) >= 0:
+				trees.append(Vector2i(x | 1, z | 1))
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	var clock := Clock.new()
+	clock.world = w
+	clock.season = 1
+	clock.wet = 0.0
+	clock.rain = 0.0
+	clock.storm_wind = 1.0
+	clock.wind_angle = 0.0
+	var actions := WorldActions.new(w, clock, Rules.new())
+	var t := Territory.new()
+	t.rules = Rules.new()
+	t.teams = Teams.new()
+	var claimed := Vector2i(69, 25)
+	t.add_claim(1, {"cell": Vector3i(claimed.x, 2, claimed.y)}, "Аня")
+	actions.territory = t
+	var placed := _placed(w)
+	var kept := Vector2i(41, 41)
+	placed.put("tools:chest", Vector3i(kept.x + 1, 2, kept.y))
+	var fire := Wildfire.new(w, clock, actions)
+	fire.placed = placed
+	var told := {}
+	actions.fire_changed.connect(func(col: Vector2i, f: Array) -> void: told[col] = f)
+	_check(not fire.ignite(kept) and not fire.ignite(claimed), "no fire by a thing set down nor on claimed land")
+	_check(fire.ignite(Vector2i(13, 25), true) and told.get(Vector2i(13, 25), []) == [Wildfire.TREE, 2, true],
+		"a tree catches fire, and the clients are told")
+	var at := Vector3(40.5, 2.0, 25.5) * WorldData.CELL
+	var most := 0
+	for i in 6000:
+		fire.step_around(Wildfire.TICK, [at])
+		most = maxi(most, fire.burning.size())
+		if fire.burning.is_empty():
+			break
+	var burnt := 0
+	for c in trees:
+		if Growth.standing_look(w, c) < 0 and Growth.stump_look(w, c) >= 0:
+			burnt += 1
+	var scorched := 0
+	var scorch := Mat.index("resources:scorched")
+	for z in 48:
+		for x in 80:
+			if w.get_cell(x, 1, z) == scorch:
+				scorched += 1
+	var coal := 0
+	for key in w.drops:
+		for d: Array in w.drops[key]:
+			if d[0] == "materials:charcoal":
+				coal += 1
+	_check(burnt > 3 and burnt < trees.size(), "the fire burns some of the wood down to stumps (%d of %d)" % [burnt, trees.size()])
+	_check(scorched > 20 and w.scorch_at(Vector2i(13, 25)) != null, "it scorches the grass (%d columns)" % scorched)
+	_check(coal > 0, "charcoal lies by the burnt trees")
+	_check(fire.burning.is_empty() and most <= Wildfire.MOST_BURNING and most > 1,
+		"it dies out by itself, never more than MOST_BURNING at once (%d at most)" % most)
+	_check(Growth.standing_look(w, kept) >= 0 and Growth.standing_look(w, claimed) >= 0 \
+			and w.get_cell(kept.x, 1, kept.y) == Mat.GRASS,
+		"the tree by the chest and the one on claimed land stand")
+	# Rain puts grass out at once and a tree after QUENCH seconds of it.
+	var grass := Vector2i(3, 3)
+	_check(fire.ignite(grass) and fire.burning[grass].kind == Wildfire.GRASS, "grass catches fire")
+	clock.rain = 1.0
+	fire.step_around(Wildfire.TICK, [at])
+	_check(not fire.burning.has(grass) and w.get_cell(grass.x, 1, grass.y) == Mat.GRASS, "rain puts burning grass out")
+	var standing: Vector2i = Vector2i.ZERO
+	for c in trees:
+		if Growth.standing_look(w, c) >= 0 and c != kept and c != claimed:
+			standing = c
+	_check(fire.ignite(standing), "a tree catches fire in the rain (lightning)")
+	for i in ceili(Wildfire.QUENCH / Wildfire.TICK) + 2:
+		fire.step_around(Wildfire.TICK, [at])
+	_check(fire.burning.is_empty() and Growth.standing_look(w, standing) >= 0, "the rain puts it out, the tree stands")
+	# Lightning in a thunderstorm out of winter.
+	var bolts := []
+	actions.struck.connect(func(p: Vector3) -> void: bolts.append(p))
+	clock.weather = 6
+	clock.time_speed = 20.0
+	for i in 400:
+		fire.step_around(Wildfire.TICK, [at])
+	_check(not bolts.is_empty(), "lightning strikes in a thunderstorm (%d)" % bolts.size())
+	clock.weather = 0
+	# Scorched ground grows back into grass its overgrow_days after the fire; the chunk
+	# keeps when it burnt (saved with it).
+	var key := WorldData.chunk_key(13, 25)
+	var copy := WorldData.new(40, Vector2i(80, 48))
+	copy.unpack_chunk(w.pack_chunk(key))
+	_check(copy.scorch_at(Vector2i(13, 25)) == w.scorch_at(Vector2i(13, 25)), "a chunk's scorched ground is saved with it")
+	clock.day += ceili(Mat.RECORDS[scorch].overgrow_days) + 1
+	actions.overgrow(key)
+	_check(w.get_cell(13, 1, 25) == Mat.GRASS and w.scorch_at(Vector2i(13, 25)) == null, "scorched ground grows back")

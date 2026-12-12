@@ -74,6 +74,9 @@ static var mow_to: PackedInt32Array = []
 ## What the top of each material becomes walked over often (its `tread`, an index: grass
 ## into a trodden path), -1 for none (ActionsDig.wear).
 static var tread_to: PackedInt32Array = []
+## What the top of each material becomes where a forest fire went over it (its `scorch`,
+## an index: grass into scorched ground), -1 for none (Wildfire).
+static var scorch_to: PackedInt32Array = []
 ## How fast a body walks on top of each material (its `pace`, 1 for most: a path is
 ## quicker; Body.speed_at).
 static var paces: PackedFloat32Array = []
@@ -158,10 +161,12 @@ static func refresh() -> void:
 		PLACEABLE.append(h[1])
 	mow_to = PackedInt32Array()
 	tread_to = PackedInt32Array()
+	scorch_to = PackedInt32Array()
 	paces = PackedFloat32Array()
 	for r: Dictionary in RECORDS:
 		mow_to.append(index(r.mow) if r.mow != "" else -1)
 		tread_to.append(index(r.tread) if r.tread != "" else -1)
+		scorch_to.append(index(r.scorch) if r.scorch != "" else -1)
 		paces.append(r.pace)
 	AIR = index(KNOWN.AIR)
 	GRASS = index(KNOWN.GRASS)

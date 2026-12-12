@@ -246,6 +246,15 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.SPORES:
 			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite() and game.host == null:
 				game.actions.spores.emit(args[0])
+		Protocol.FIRES:
+			if args is Array and args.size() <= 4096 and game.host == null:
+				for f in args:
+					if f is Array and f.size() == 2 and f[0] is Vector2i and f[1] is Array \
+							and (f[1].is_empty() or f[1].size() == 3 and f[1][0] is int and f[1][1] is int and f[1][2] is bool):
+						game.actions.fire_changed.emit(f[0], f[1])
+		Protocol.STRIKE:
+			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite() and game.host == null:
+				game.actions.struck.emit(args[0])
 		Protocol.TAKEN:
 			if args is Array and args.size() == 2 and args[0] is String and args[1] is Vector3 and game.host == null:
 				game.actions.taken.emit(args[0], args[1])

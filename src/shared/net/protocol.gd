@@ -460,6 +460,11 @@ const CELLS := "cells"
 const GRASS := "grass"
 ## A puffball breathed out its spores (ActionsGather.spores): [at].
 const SPORES := "spores"
+## The forest fire's columns changed (Wildfire, ActionsNature.fire_changed): [[col, [kind,
+## level, struck] or [] when it went out], …]; all of them burning on joining.
+const FIRES := "fires"
+## Lightning struck within the screen's reach (Wildfire, ActionsNature.struck): [at].
+const STRIKE := "strike"
 ## Something was taken from the world by anyone, for the picture of it flying to the
 ## bag: [id, from] (WorldActions.taken).
 const TAKEN := "taken"
