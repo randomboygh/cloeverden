@@ -38,7 +38,8 @@ extends Node
 ## case draws the same chunks; the first case, on arriving in the forest, times the building
 ## itself, as in play, and the two after the base the far chunks let go of and built again at the
 ## budget this device's frame allows and at the phones', ChunkStreamer.slack), the shaders its settings need built
-## (_warm: a phone's cases after a setting tried had built them in their own frames) and the picture settled
+## (_warm: a phone's cases after a setting tried had built them in their own frames), the figure's sheet with what
+## is in hand built (_dressed) and the picture settled
 ## (SETTLE_MS; a weather is settled at once,
 ## Cheats «weather_now»), for MEASURE_MS of frames timed on the clock (PerfPanel.on_frame:
 ## the frame and its parts, the game's code, the engine, the drawing and the rest) with the
@@ -105,6 +106,8 @@ const KEPT_FROM := 2
 const KEPT_AT := 3
 ## The longest wait for the shaders a case's settings need, built before it is timed (_warm).
 const WARM_MOST_MS := 120000
+## The longest wait for the figure's sheet with what a case put in hand, built before it is timed (_dressed).
+const DRESS_MOST_MS := 20000
 const GIVEN_MOST_MS := 3000
 ## The quality presets (Settings.QUALITIES, from the lightest).
 const PRESETS := ["low", "medium", "high"]
@@ -563,6 +566,7 @@ func _run() -> void:
 			await _built(place_built_most_ms if _new_place else built_most_ms)
 			_new_place = false
 		await _warm()
+		await _dressed()
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if hour_changed else settle_ms)
 		var slack = game.chunks.slack
 		var was_on: bool = slack.on
@@ -620,6 +624,19 @@ func _warm() -> void:
 		await get_tree().process_frame
 	shaders.rush = false
 	_warm_ms += Time.get_ticks_msec() - from
+
+
+## Waits for the figure's sheet with what the case put in hand (Player.dressing: a step of it a frame) before the
+## case settles, for DRESS_MOST_MS at most: on a phone at 16 fps the sheet of the torch put in hand (65 frames, a step
+## each) outlasted the settling and came out as the case's own frames (Huawei, «forest, night, torch in hand»:
+## «camera» +4.2 ms, 2026-12-11). The sheets built for the switches and taps of a case while it is timed are its own.
+func _dressed() -> void:
+	var player = game.get("player")
+	if player == null or not player.has_method("dressing"):
+		return
+	var from := Time.get_ticks_msec()
+	while player.dressing() and Time.get_ticks_msec() - from < DRESS_MOST_MS and _in_world() and not _stop:
+		await get_tree().process_frame
 
 
 ## The base timed again before the cases of `what`: the cases after it are set against it.
