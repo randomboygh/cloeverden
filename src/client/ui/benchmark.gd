@@ -16,8 +16,8 @@ extends Node
 ## by the campfire at night also with the kept real shadows not drawn again (their share, ShadowRefresh; at «высокое»
 ## when the player's own step keeps none) and with the thing in hand switched every SWITCH_MS (a torch and an empty
 ## hand, and taps on the figure's hand in the bag's window: the stops a switch makes, «engine» on a PC, 2026-12-11;
-## what each cost, _after); «Бенчмарк теней» (run(true), the user's ask 2026-12-11) times those alone, in a couple of
-## minutes. One case times no frames: what the sound and the vibration ask of the device once (a sound's load,
+## what each cost, _after); «Бенчмарк теней» (run(SHADOWS), the user's ask 2026-12-11) times those alone, in a couple of
+## minutes, «Бенчмарк воды ночью» (run(WATER_NIGHT)) the water's cases alone. One case times no frames: what the sound and the vibration ask of the device once (a sound's load,
 ## its first play, a buzz; BenchSound), the line «Sound and vibration» of the report.
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
@@ -124,6 +124,9 @@ const WATER_NIGHT_HIDDEN := [["chunks: water", "water hidden"], ["effects: sun p
 	["effects: lights glittering on water", "glints hidden"], ["effects: waves on water", "waves hidden"],
 	["effects: steam over water", "steam hidden"], ["effects: rings and splashes", "rings hidden"],
 	["environment: fog", "sky fog hidden"], ["environment: glow", "glow hidden"]]
+## The runs of one situation alone (run): the steps of «Качество теней», the water at night.
+const SHADOWS := "shadows"
+const WATER_NIGHT := "water_night"
 ## The camera turned by these steps (CameraRig.TURN_STEP, 45°).
 const TURNS := [2, 4, 6]
 ## A frame longer than this is a freeze (PerfPanel.FREEZE_MS), or than FREEZE_TIMES the case's usual (median) frame
@@ -181,8 +184,9 @@ static var _queued := false
 static var _back_in := false
 ## The run ended in its world: its report is opened where it was started, once that is up.
 static var _show_report := false
-## The run times the steps of «Качество теней» alone («Бенчмарк теней», run): kept over the restarts of the scene.
-static var _only_shadows := false
+## The run times only one situation's cases (run): "" every case, SHADOWS the steps of «Качество теней» («Бенчмарк
+## теней»), WATER_NIGHT the water at night («Бенчмарк воды ночью»); kept over the restarts of the scene.
+static var _only := ""
 ## For tests: the cases run where the player stands, no trip; only the cases named
 ## (`only`, all when empty); shorter waits.
 var stay := false
@@ -274,11 +278,11 @@ func can_start() -> bool:
 	return not running and not _queued and game.link.join_url == "" and (_in_world() or not game.world_started)
 
 
-## Starts a run from the menu: every case, or (`shadows`) the steps of «Качество теней» alone.
-func run(shadows: bool) -> void:
+## Starts a run from the menu: every case (`only` ""), or one situation's alone (SHADOWS, WATER_NIGHT).
+func run(only_these := "") -> void:
 	if running or _queued:
 		return
-	_only_shadows = shadows
+	_only = only_these
 	start()
 
 
@@ -380,8 +384,10 @@ func shown() -> Array:
 ## base: hour, weather (an id), values (settings), map (shadow map index), hide (a part's
 ## name), hud (false: hidden), turn (steps)}.
 func _plan() -> Array:
-	if _only_shadows:
+	if _only == SHADOWS:
 		return _filtered(_shadow_plan())
+	if _only == WATER_NIGHT:
+		return _filtered(_water_plan())
 	var s = game.settings
 	var here := "here" if stay else "forest"
 	# The building first, as it goes on arriving; then the base, with the world built.
@@ -464,6 +470,22 @@ func _plan() -> Array:
 	if not _cheats:
 		_notes.append("No cheats here (a server without them): without the time of day and the weather.")
 	return _filtered(out)
+
+
+## The water alone («Бенчмарк воды ночью», the user's ask 2026-12-13 for short runs of one situation): the lake by
+## day as the base, its effects by day, then the water at night's cases (_water_night_cases).
+func _water_plan() -> Array:
+	var v: Dictionary = game.settings.values
+	var out := [{"group": "places", "name": "water, day", "place": "water", "base": true}]
+	if stay or not _cheats:
+		_notes.append("The water at night needs the benchmark's world with cheats: only the day there.")
+		return out
+	for i in 3:
+		if i != v.water_fx:
+			out.append({"group": "water", "name": "water effects %s" % ["off", "rings and glints",
+				"with reflections"][i], "place": "water", "values": {"water_fx": i}})
+	out.append_array(_water_night_cases(v))
+	return out
 
 
 ## The lake's shore at night, set against its day, then what the water at night may cost switched off one at a time,
