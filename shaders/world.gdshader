@@ -103,6 +103,11 @@ const int GLOW_SHIFT = 14;
 const float GLOW_GAIN = 1.3;
 // How much light a voxel of a model that shines by itself gives (flag bit 16 on material 63).
 const float VOXEL_GLOW = 0.8;
+// The material's boundaries with the tops beside run in waves both ways (a trodden path,
+// Mat.WAVY): how far, in texels, and how wide the waves are (per world unit).
+const int WAVY = 262144;
+const float WAVY_REACH = 14.0;
+const float WAVY_SCALE = 5.0;
 // Cells of a trunk over its foot it takes to clear in full round the player.
 const float TRUNK_RISE = 3.0;
 const int GROUND_SOIL = 1;
@@ -461,6 +466,21 @@ void fragment() {
 					}
 				}
 				if (own == 0) {
+					continue;
+				}
+				// A wavy boundary (a path in the grass): a smooth noise across it says how
+				// far, in texels, the higher of the two reaches into the lower (less than
+				// none: the lower into the higher), the same from both sides, dithered a
+				// texel, so it winds like the edge of bare ground, not in steps of the cells.
+				if (((material_bits[tile / 3] | material_bits[nc]) & WAVY) != 0 && nc != tile / 3 && nc != 0 && !cap && !slope) {
+					float off = (ground_patch(gp.xz * WAVY_SCALE, 23.0) - 0.5) * WAVY_REACH + 1.0
+						+ (hash12(wt + vec2(31.0, 7.0)) - 0.5) * 1.2;
+					int pn = material_bits[nc] & PRIORITY_MASK;
+					float into = own >= pn ? -off : off;
+					if (float(dist[e]) < into) {
+						best = max(best, pn);
+						pick = nc * 3;
+					}
 					continue;
 				}
 				int nt = nc * 3;

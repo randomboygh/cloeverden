@@ -74,7 +74,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:salt` | Salt | Blocks |  | `resources/salt` | 0. Survival without tools | 1 / 10 | ok |
 | `resources:snow` | Snow | Blocks |  | `resources/snow` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:ice` | Ice | Blocks |  | `resources/snow` | 1. Primitive tools | 1 / 1 | ok |
-| `resources:dirt` | Land | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 8 | ok |
+| `resources:dirt` | Land | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 10 | ok |
 | `resources:sand` | Sand | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 4 | ok |
 | `resources:clay` | Clay | Blocks |  | `resources/soil` | 0. Survival without tools | 1 / 11 | ok |
 | `materials:ammonite` | Ammonite | Decor | A shell turned to stone long ago. Found now and then deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 2 | ok |
@@ -633,12 +633,12 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction |  | `tools/window` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction |  | `tools/window` | 3. Pottery and early metalworking | 4 / 0 | ok |
 
-## Cell materials (`materials`, 41)
+## Cell materials (`materials`, 42)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:air` | Air |  |  | `core` | 0 / 0 | ok |
-| `core:grass` | Grass |  |  | `core`; patches: `materials/finds` | 5 / 1 | ok |
+| `core:grass` | Grass |  |  | `core`; patches: `materials/finds` | 6 / 1 | ok |
 | `core:dirt` | Land |  |  | `core` | 2 / 4 | ok |
 | `core:stone` | Stone |  |  | `core`; patches: `materials/finds` | 6 / 1 | ok |
 | `core:water` | Water |  |  | `core` | 0 / 0 | ok |
@@ -649,7 +649,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:crystal` | Crystal |  |  | `resources/caves` | 1 / 3 | ok |
 | `resources:deepstone` | Deep rock |  |  | `resources/caves` | 1 / 2 | ok |
 | `resources:lava` | Lava |  |  | `resources/caves` | 0 / 2 | ok |
-| `plants:moss_ground` | Moss | moss |  | `plants/moss` | 2 / 5 | ok |
+| `plants:moss_ground` | Moss | moss |  | `plants/moss` | 3 / 5 | ok |
 | `resources:peat` | Peat | peat |  | `resources/peat`; patches: `materials/finds` | 2 / 1 | ok |
 | `resources:salt` | Salt | salt |  | `resources/salt` | 1 / 1 | ok |
 | `resources:snow` | Snow | snow |  | `resources/snow` | 1 / 1 | ok |
@@ -658,6 +658,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:clay` | Clay | bank |  | `resources/soil`; patches: `materials/finds` | 3 / 1 | ok |
 | `resources:bed` | Garden bed | bed |  | `resources/soil` | 1 / 0 | ok |
 | `resources:bed_wet` | Wet garden bed | bed_wet |  | `resources/soil` | 1 / 0 | ok |
+| `resources:path` | Trodden path |  |  | `resources/soil` | 1 / 2 | ok |
 | `resources:scree` | Scree | scree |  | `resources/stone` | 2 / 0 | ok |
 | `resources:basalt` | Basalt |  |  | `resources/volcanic` | 1 / 1 | ok |
 | `resources:black_sand` | Black sand |  |  | `resources/volcanic` | 1 / 1 | ok |
@@ -925,7 +926,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |
 | `tools:swish` | Swing |  |  | `tools/sword` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 22)
+## Knowledge book articles (`guide`, 23)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -961,6 +962,7 @@ From 70% of the limit strength grows as you walk, twice as fast past the limit. 
 | `core:autumn` | Autumn |  | In autumn the fruit of the trees ripens and the days grow shorter. Store food: in winter there is little to gather. | `core` | 1 / 0 | ok |
 | `core:winter` | Winter |  | Winter is cold and its days are short. Herbs and berries do not grow, many birds fly south. Warm clothes and fire matter most. | `core` | 0 / 0 | ok |
 | `core:thin_ice` | Thin ice |  | While the water is still freezing, the ice by its edge is thin: dark, with a web of cracks. It cracks underfoot and gives way if you linger. Icy water chills you fast: get out and warm up by a fire. Once all the water is frozen, the ice holds. | `core` | 1 / 0 | ok |
+| `core:path` | Trodden paths |  | Where people walk often, the grass is trampled short, then worn into a bare path. Walking along a path is a little quicker. A path nobody walks for several days grows over again. | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made. Each level makes the work faster, and some recipes open only at a certain level — the book shows it on such a recipe. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. The levels are on the «Character» tab. | `core` | 0 / 0 | ok |
 | `materials:fossils` | Fossils |  | Long before people, other beasts and other forests lived here. Their shells, bones and leaves sank into the mud, and the mud turned to stone. Dig deep in rock, in a cave or into a hillside, and now and then one comes out. Set it on a shelf or a table to look at. | `materials/finds` | 1 / 0 | ok |
 | `resources:storm` | Storms |  | A strong wind breaks branches off the trees and now and then fells an old one: after a storm the forest has firewood lying about. On the sea it washes things up on the sandy shore: driftwood, seaweed, shells, now and then a piece of amber. Go down to the beach while they lie there: in a few days the sea takes them back. | `resources/flotsam` | 1 / 0 | ok |

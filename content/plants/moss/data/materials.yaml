@@ -15,5 +15,7 @@
   item: resources:dirt
   dig: shovel
   mow: core:dirt
+  tread: resources:path
+  tread_steps: 40
   step: step_grass
   hit: dig

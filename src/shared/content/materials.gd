@@ -39,6 +39,8 @@ const FRAY_SHIFT := 8
 const SIDE_FRAY_SHIFT := 11
 ## The material shines by itself (`glow` over zero): bits 14..17 hold glow × 15.
 const GLOW_SHIFT := 14
+## The material's boundaries with the tops beside run in waves both ways (`wavy`: a path).
+const WAVY := 1 << 18
 ## The bit main.gd adds for the log and the barks: they clear round the player.
 const TRUNK := 128
 const GROUNDS := ["none", "soil", "sand", "rock"]
@@ -69,6 +71,12 @@ static var MOSS_GROUND := -1
 static var COUNT := 0
 ## What each material becomes mown (its `mow`, an index), -1 for none (Tools.mown).
 static var mow_to: PackedInt32Array = []
+## What the top of each material becomes walked over often (its `tread`, an index: grass
+## into a trodden path), -1 for none (ActionsDig.wear).
+static var tread_to: PackedInt32Array = []
+## How fast a body walks on top of each material (its `pace`, 1 for most: a path is
+## quicker; Body.speed_at).
+static var paces: PackedFloat32Array = []
 ## role -> the last material of that role (of_role), filled by refresh.
 static var BY_ROLE := {}
 ## Every material of role ore, and the running sum of their `veins` (see vein_at).
@@ -137,7 +145,7 @@ static func refresh() -> void:
 		flags.append((SOLID if r.solid else 0) | (ROOF if r.roof else 0) | (SLOPE if r.slope else 0))
 		corner_shape.append(["sharp", "soft", "round"].find(r.corners))
 		layers.append(r.layers)
-		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT))
+		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0))
 		burns.append(r.burns)
 		decays.append(r.decay)
 		lights.append(r.light)
@@ -149,8 +157,12 @@ static func refresh() -> void:
 	for h in hotbar:
 		PLACEABLE.append(h[1])
 	mow_to = PackedInt32Array()
+	tread_to = PackedInt32Array()
+	paces = PackedFloat32Array()
 	for r: Dictionary in RECORDS:
 		mow_to.append(index(r.mow) if r.mow != "" else -1)
+		tread_to.append(index(r.tread) if r.tread != "" else -1)
+		paces.append(r.pace)
 	AIR = index(KNOWN.AIR)
 	GRASS = index(KNOWN.GRASS)
 	DIRT = index(KNOWN.DIRT)

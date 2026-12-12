@@ -14,6 +14,7 @@
 "[resources.materials.clay]": "Глина"
 "[resources.materials.bed]": "Грядка"
 "[resources.materials.bed_wet]": "Мокрая грядка"
+"[resources.materials.path]": "Тропинка"
 
 # content/resources/soil/data/sounds.yaml
 "[resources.sounds.step_sand]": "Шаг по песку"

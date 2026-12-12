@@ -18,6 +18,10 @@
 # bonus_chance — how often (0–1). mow — what the cell turns into when its
 # top layer is cut by hands, a sword or a scythe (grass — into earth), mow_gives — what the cut layer
 # always gives; the plants on it (plants.yaml) give their own on top of that.
+# tread — what the top of natural ground becomes where people walk over it often (grass — into a
+# trodden path), tread_steps — after how many steps (half as many cut the grass short);
+# overgrow_days — after how many days nobody walks a path it turns back into what it was (the steps
+# are forgotten over the same days; 0 — never); pace — how fast one walks on top of it (1 — as usual).
 # role — the role by which the engine asks for a material, not by name: beach (beaches, deserts,
 # riverbeds), bank (river banks, swamps, tundra clay), scree (scree of mountain slopes), ore (ore in
 # stone), trunk (a tree trunk), crown (the crown); if no mod of the world has the role, earth or
@@ -26,7 +30,8 @@
 # priority — who creeps onto whom with a ragged edge at the seam of two materials (0 — never,
 # larger goes over smaller); ground — which patches are drawn on open ground: soil (damp
 # and dry patches, pebbles), sand (dunes), rock (moss and lichen), none; drains — water
-# drains into the ground, no puddles after rain (sand); fray — by how many texels (0–7) the seam with another material
+# drains into the ground, no puddles after rain (sand); wavy — its boundaries with the ground beside wind in
+# waves both ways, like the edge of bare ground (a path); fray — by how many texels (0–7) the seam with another material
 # tears in both directions in tufts (salt); side_fray — by how many texels (0–7) the material reaches
 # into another on the sides of cells, in lumps and specks (ore in stone; 0 keeps the sides straight, as
 # built blocks do); layers — how many cells of the same
@@ -56,6 +61,8 @@
   dig: shovel
   mow: dirt
   mow_gives: {resources:fiber: 1}
+  tread: resources:path
+  tread_steps: 40
   step: step_grass
   hit: dig
 - id: dirt

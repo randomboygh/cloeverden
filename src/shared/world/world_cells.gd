@@ -197,6 +197,12 @@ var timed := {}
 var trodden := {}
 ## Trails are forgotten once there are this many (the old ones first).
 const TRAILS := 4096
+## How worn the ground on top of each column walked over is, by chunk (Vector2i) and then
+## by column (Vector2i(x, z)): [steps, when last walked (Clock.now), the id of the
+## material it was before it became a path ("" while it is not one yet)]. The steps fade
+## over days (ActionsDig.wear); a path nobody walks grows over (ActionsNature). Saved with
+## the chunk, but only steps do not make a chunk an edited one: the path itself does.
+var wear := {}
 ## Things of one kind laid this close to a heap (world units) join it (see heap_drop).
 const HEAP := 0.35
 
@@ -370,6 +376,7 @@ func remove_chunk(key: Vector2i) -> void:
 	drops.erase(key)
 	timed.erase(key)
 	turf.erase(key)
+	wear.erase(key)
 	fields.erase(key)
 	if not drift_state.is_empty():
 		for part in ["mounds", "band_ends", "bands", "grids", "grid_parts", "stale", "grid_stale", "used"]:
@@ -856,6 +863,28 @@ func set_turf(cell: Vector3i, what: Variant) -> void:
 	note_edit(cell.x, cell.z)
 
 
+## How worn the ground on top of column `col` is (see wear): [steps, last walked, the
+## material it was before the path], null for never walked.
+func wear_at(col: Vector2i) -> Variant:
+	var key := Vector2i(col.x >> SHIFT, col.y >> SHIFT)
+	return wear[key].get(col) if wear.has(key) else null
+
+
+## Notes how worn the ground on top of column `col` is (see wear_at; null forgets it).
+func set_wear(col: Vector2i, r: Variant) -> void:
+	var key := Vector2i(col.x >> SHIFT, col.y >> SHIFT)
+	if r == null:
+		if wear.has(key):
+			wear[key].erase(col)
+			if wear[key].is_empty():
+				wear.erase(key)
+		return
+	if not wear.has(key):
+		wear[key] = {}
+	wear[key][col] = r
+	note_light(col.x, col.y)
+
+
 ## The record of bed `cell` (see fields), null for none.
 func field_at(cell: Vector3i) -> Variant:
 	var key := Vector2i(cell.x >> SHIFT, cell.z >> SHIFT)
@@ -1122,7 +1151,7 @@ func pack_chunk(key: Vector2i) -> Dictionary:
 		bush_lists[name] = list
 	return {"key": key, "levels": size_y, "cells": c.cells, "natural": c.natural, "shapes": c.shapes,
 		"air": c.air, "water": c.water, "leaf": c.leaf, "logs": c.logs, "wild": c.wild, "sloped": c.sloped,
-		"corner": c.corner, "biome": c.biome, "frost": c.frost, "trees": tree_list, "tree_records": tree_lists, "bushes": bush_lists, "turf": turf.get(key, {}).duplicate(),
+		"corner": c.corner, "biome": c.biome, "frost": c.frost, "trees": tree_list, "tree_records": tree_lists, "bushes": bush_lists, "turf": turf.get(key, {}).duplicate(), "wear": wear.get(key, {}).duplicate(true),
 		"fields": fields.get(key, {}).duplicate(true), "drops": drops.get(key, []).duplicate(true),
 		"forms": _forms_of(key), "grown": c.grown, "spring": c.spring, "looks": TREE_LOOKS}
 
@@ -1211,6 +1240,16 @@ func unpack_chunk(d: Dictionary) -> bool:
 			var what: Variant = grown[cell]
 			sown[cell] = Content.canon("plants", what) if what is String and what != "" else what
 		turf[key] = sown
+	var worn: Variant = d.get("wear")
+	if worn is Dictionary and not worn.is_empty():
+		var kept := {}
+		for col in worn:
+			var r: Variant = worn[col]
+			if col is Vector2i and chunk_key(col.x, col.y) == key and r is Array and r.size() == 3 \
+					and (r[0] is float or r[0] is int) and (r[1] is float or r[1] is int) and r[2] is String:
+				kept[col] = [float(r[0]), float(r[1]), Content.canon("materials", r[2]) if r[2] != "" else ""]
+		if not kept.is_empty():
+			wear[key] = kept
 	var beds: Variant = d.get("fields")
 	if beds is Dictionary and not beds.is_empty():
 		var kept := {}

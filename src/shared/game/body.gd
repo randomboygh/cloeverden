@@ -15,15 +15,23 @@ extends "res://src/shared/game/body_sail.gd"
 ## (weather_pace, air_drift, trails in the snow).
 
 ## The pace the body at `at` (world units) walks at now, in cells a second: slower in
-## water, and slower still swimming.
+## water, and slower still swimming; on dry ground as quick as the ground lets
+## (ground_pace).
 func speed_at(at: Vector3) -> float:
 	var p := at / CELL
 	if vessel > 0.0 and floats(at):
 		return _sail_pace()
 	var surface := _water_surface(p)
 	if surface == -INF or world.frozen_at(floori(p.x), floori(p.z)):
-		return _pace(0.0)
+		return _pace(0.0) * (ground_pace(p) if on_ground else 1.0)
 	return _pace(maxf(0.0, surface - p.y), _bog(p))
+
+
+## How much quicker the ground under the feet at `p` (in cells) is walked on (its
+## material's `pace`: a trodden path; 1 for most, see Mat.paces).
+func ground_pace(p: Vector3) -> float:
+	var m: int = world.get_cell(floori(p.x), floori(p.y - 0.5), floori(p.z))
+	return Mat.paces[m] if m > 0 and m < Mat.paces.size() else 1.0
 
 
 ## Moves the body standing at `at` (world units) for `delta` seconds by move_input,
@@ -110,7 +118,7 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	in_bog = murk == 2
 	var dir := move_input.limit_length(1.0)
 	weather_scale = weather_pace(p, dir)
-	var speed := _pace(water_depth, in_bog)
+	var speed := _pace(water_depth, in_bog) * (ground_pace(p) if water_depth <= 0.0 and on_ground else 1.0)
 	# In water the body gets out onto ground up to one level above the water's cell.
 	var reach := ceilf(surface) + 1.0 if surface > -INF else -INF
 	_pull_up = 0.0

@@ -334,6 +334,8 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		_clear_trees(shot.clear_trees)
 	if shot.has("clear_path"):
 		_clear_path(shot)
+	if shot.has("trodden"):
+		_tread_path(shot.trodden)
 
 
 ## The camera, the view, the walls and what the player faces.
@@ -554,6 +556,23 @@ func _clear_trees(box: Array) -> void:
 			w.remove_bush(c)
 			main.chunks.on_cell_changed(c)
 	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
+
+
+## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway]
+## cells): two cells wide, winding north and south by `sway` cells, walked to a path; a cell each side of it walked
+## half as much (grass cut short).
+func _tread_path(spec: Array) -> void:
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	for i in range(-int(spec[0]), int(spec[0]) + 1):
+		var x := at.x + i
+		var mid := at.z + 2 + roundi(float(spec[1]) * sin(i * 0.17))
+		for dz in range(-1, 3):
+			var z := mid + dz
+			var cell := Vector3i(x, w.surface_y(x, z) - 1, z)
+			var steps: int = 40 if dz == 0 or dz == 1 else (22 if (i + dz) % 3 != 0 else 0)
+			for k in steps:
+				main.actions.wear(cell)
 
 
 ## The way clear for a walk through the frames (shot key `clear_path` [behind, ahead, margin] cells along the walk's
