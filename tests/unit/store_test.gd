@@ -625,9 +625,12 @@ func _test_saves_file() -> void:
 		_check(SavesFile.target(name, b, b_mods) == "", "a file of saves may not write %s" % name)
 	_check(SavesFile.target("user/saves/-5-11111/chunks/-1_2.bin", b, b_mods) == b.path_join("saves/-5-11111/chunks/-1_2.bin"),
 		"a chunk of a world of a seed below zero is taken")
-	_check(AndroidFiles.served(SavesFile.FORMER_APP, "a b.zip") == "content://io.github.randomboygh.survivium.fileprovider/filesRoot/a%20b.zip",
-		"the former app's lent file is asked for at its FileProvider's address")
-	_check(not SavesFile.former_ready() and not AndroidFiles.usable() and AndroidFiles.app_id() == "",
-		"no former app's saves and no Android files off Android")
+	_check(AndroidFiles.document_id("/storage/emulated/0/Download/Cloeverden") == "primary:Download/Cloeverden"
+		and AndroidFiles.document_id("/storage/5205-FE93/Download/") == "5205-FE93:Download"
+		and AndroidFiles.document_id("/storage/emulated/0") == "primary:"
+		and AndroidFiles.document_id("/data/user/0/x") == "" and AndroidFiles.document_id("/storage") == "",
+		"the picker opens at the storage provider's document of a shared folder or a card's")
+	_check(not AndroidFiles.usable() and not AndroidFiles.open_picker("/storage/emulated/0/Download")
+		and AndroidFiles.picker_answer().is_empty(), "no Android picker off Android")
 	_check(SavesFile.file_name().match("*-saves-????-??-??-????.zip"), "the file is named after the day and the minute")
 	OldSaves._remove(ProjectSettings.globalize_path(top))

@@ -31,27 +31,32 @@ convert the saves of old versions.
   caches, logs and the journal stay out, a half-written `.tmp` too) and `content/<path>` for one's own mods
   (`ModFiles.extra_dir`), and hands it over (the system's save dialog, the browser's download; on Android into
   `Download/<the game>` of the shared storage through MediaStore, no dialog: `AndroidFiles` below); «Import from a
-  file» takes such a zip (the system's file picker, on Android opened in that folder and read by the address it
-  granted when its path cannot be read; a file input of the page): a world of here saved later than
+  file» takes such a zip (the system's file picker, on Android one the game opens itself and reads by the address
+  it answers with, `AndroidFiles` below; a file input of the page): a world of here saved later than
   the file's (`saved` of their `world.json`) stays, else the file's takes its folder whole; the mods' and the
   settings' files take the place of those here, a world's `summary.json` after its `world.json`, the settings
   last. Only those paths are written (`target`: plain names, `KEPT`, `ModFiles.valid_path`), each file's size
   taken from the zip's own list first (`ModZip.sizes_at`). Both are an object that does a few files a `step`
   (the menu shows the per cent); while a zip is taken the world in play is no more saved and the settings no
   more written (`Settings.frozen`), and the game then starts again from the menu (`Main.restart`). So the saves
-  go to another device, or over from the Android app of the game's former name ([android.md](android.md)): its
-  export also lends the zip to the app now (`HANDOVER`, `AndroidFiles.lend`), which offers «Move the saves over
-  from Survivium» while it can read it (`former_ready`, `take_former`).
+  go to another device, are kept aside, or come over from the Android app of the game's former name
+  ([android.md](android.md)).
 - `src/client/ui/android_files.gd` — the phone's shared storage through Android's own classes (`AndroidFiles`:
   `JavaClassWrapper` and Godot's `AndroidRuntime` plugin, Android 10 and later): Godot 4.5.1's file dialogs on
   Android give a path made from the address of the file chosen (`FilePicker.kt`), its save dialog deletes the
   file it made, and the game may neither write such a path (Android 10, a memory card) nor read another app's
-  file there (Android 11+). `to_downloads` writes a file of the game's into the Downloads (`MediaStore.Downloads`,
-  `RELATIVE_PATH`), `copy_picked` reads a picked file by its address in the storage provider rebuilt from that path
-  (`com.android.externalstorage.documents`, the phone's own storage, then the card the path names); `lend` lets
-  another app read a file of the app's own folder from Godot's FileProvider (`served`: `content://<app>.fileprovider/
-  filesRoot/<name>`), `readable` and `copy_uri` read such an address; every call
-  into Java is checked (`JavaClassWrapper.get_exception`) and what failed goes to the journal.
+  file there (Android 11+), and a pick of another app's file through the Downloads or Recent gives no path at all.
+  `to_downloads` writes a file of the game's into the Downloads (`MediaStore.Downloads`, `RELATIVE_PATH`).
+  `open_picker` opens the system's document picker on the game's own request code and `picker_answer` takes its
+  answer, the file's content address with the right to read it, which `copy_uri` reads: Godot's activity is an
+  androidx `ComponentActivity`, whose result registry keeps an answer for a request code bound to a key with no
+  callback as a pending result; the game binds `PICK_CODE` to `PICK_KEY` once (the registry's saved state with
+  that pair added, restored: androidx.activity 1.8.1 of Godot 4.5.1's template binds every saved pair anew) and
+  reads the answer from the registry's saved state. Any file anywhere comes so, another app's, a card's, a
+  cloud's. Where that cannot be set up, Godot's own picker is shown and `copy_picked` reads its pick by the
+  address rebuilt from Godot's path (`com.android.externalstorage.documents`, the phone's own storage, then the
+  card the path names). Every call into Java is checked (`JavaClassWrapper.get_exception`) and what failed goes
+  to the journal.
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).
 - `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s) a few chunks per frame (beside their

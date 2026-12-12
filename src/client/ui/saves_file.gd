@@ -3,11 +3,12 @@ extends RefCounted
 ## «Выгрузить в файл» packs the worlds, the settings and one's own mods into a zip kept where
 ## the player says (the system's save dialog; the browser downloads it; on Android it goes into
 ## Download/<the game> through MediaStore, AndroidFiles), «Загрузить из файла» takes such a zip
-## back in (the system's file picker, on Android read by the address it granted; a file input
-## of the page in the browser). So the saves go to another device, are kept aside, or come over from the game's
-## Android app of its former name: another package is another app, whose folder this one
-## cannot read (Survivium, io.github.randomboygh.survivium; CI builds that app once more, with
-## these buttons, as survivium-android.apk: docs/systems/android.md).
+## back in (the system's file picker, on Android one the game opens itself and reads by the
+## address it answers with, AndroidFiles; a file input of the page in the browser). So the saves
+## go to another device, are kept aside, or come over from the game's Android app of its former
+## name: another package is another app, whose folder this one cannot read (Survivium,
+## io.github.randomboygh.survivium; CI builds that app once more, with these buttons, as
+## survivium-android.apk: docs/systems/android.md).
 ##
 ## The zip: MANIFEST (what it is: {"kind": "saves", the game, its version, the platform,
 ## when}), `user/<path>` for the files of user:// that KEPT names (the worlds' folder, the
@@ -43,15 +44,15 @@ const FORMAT := 1
 ## Where the zip is packed before it is handed over, and where one picked is copied to be read.
 const PACKED := "user://saves_export.zip"
 const COPY := "user://saves_import.zip"
-## The Android app of the game's former name (survivium-android.apk: this build with that id), its
-## label, and the game's app now (export_presets.cfg `package/unique_name`). The former app's
-## export also lays the zip in its files' folder as HANDOVER and lends it to the app now
-## (AndroidFiles.lend), which takes it from there with no file picked («Перенести из …»):
-## another app's file in the Downloads is one the system's picker gives Godot no path for.
-const FORMER_APP := "io.github.randomboygh.survivium"
-const FORMER_NAME := "Survivium"
-const APP := "io.github.randomboygh.cloeverden"
-const HANDOVER := "saves_handover.zip"
+## How often the game looks whether the picker it opened on Android answered, how long it waits
+## for an answer once it is back from the picker (a gap of BACK_GAP_MS between two looks: the
+## picker covered it), and how long while no gap came (AndroidFiles.open_picker).
+const LOOK_S := 0.25
+const BACK_GAP_MS := 2000
+const BACK_MS := 5000
+const OPEN_MS := 300000
+## This script, for the looks' plain callable (nothing the timer keeps to free).
+const PATH := "res://src/client/ui/saves_file.gd"
 ## Bytes of one file of the zip taken at most (by the zip's list), and of all of them.
 const FILE_MAX := 128 << 20
 const ALL_MAX := 2048 << 20
@@ -65,6 +66,13 @@ const FILTERS := ["*.zip;ZIP;application/zip"]
 ## The menu shows «Сохранения» where the system has no file dialogs either (the screenshots
 ## under Xvfb).
 static var everywhere := false
+
+## The picker the game opened on Android: whom its file goes to (`done` of pick), when it opened,
+## when the game last looked, and when it came back from the picker (0 before).
+static var _picked := Callable()
+static var _opened_at := 0
+static var _looked_at := 0
+static var _back_at := 0
 
 ## What the packing or the taking came to: "files" packed or taken, "worlds" packed or taken,
 ## "kept" worlds of here that stayed (saved later than the file's), "skipped" files left out,
@@ -386,9 +394,6 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 			var folder := AndroidFiles.downloads(Protocol.game_name())
 			ok = folder != "" and DirAccess.make_dir_recursive_absolute(folder) == OK \
 				and copy_file(PACKED, folder.path_join(name))
-		if AndroidFiles.app_id() == FORMER_APP:
-			var lent := copy_file(PACKED, "user://" + HANDOVER) and AndroidFiles.lend(HANDOVER, APP)
-			Journal.info("save", "saves lent to %s: %s" % [APP, lent])
 		DirAccess.remove_absolute(PACKED)
 		Journal.info("save", "saves file written to %s/%s: %s" % [phone_folder(), name, ok], true)
 		done.call(phone_folder() if ok else "")
@@ -404,33 +409,26 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 			left.call())
 
 
-## Whether the saves the app of the game's former name lent this one can be taken (on Android,
-## in the app now: FORMER_APP's export, AndroidFiles.lend).
-static func former_ready() -> bool:
-	if not OS.has_feature("android") or not AndroidFiles.usable() or AndroidFiles.app_id() == FORMER_APP:
-		return false
-	return AndroidFiles.readable(AndroidFiles.served(FORMER_APP, HANDOVER))
-
-
-## Copies the zip the former app lent to COPY; whether it came.
-static func take_former() -> bool:
-	var ok := AndroidFiles.copy_uri(AndroidFiles.served(FORMER_APP, HANDOVER), COPY)
-	Journal.info("save", "saves of %s taken over: %s" % [FORMER_APP, ok])
-	return ok
-
-
-## Opens the system's file picker (a file input of the page in the browser) for a zip, on
-## Android in phone_folder(); once one is picked it is copied to COPY and `done(error: String)`
-## called: "" when it was, else a key of what went wrong. Android's picker is read by the
-## address it granted when the path Godot made of it cannot be read (another app's file,
-## AndroidFiles). `left()`, when given, is called when the picker is left (on Android also when
-## Godot could make no path of the file picked).
+## Opens the system's file picker (a file input of the page in the browser) for a zip; once one is
+## picked it is copied to COPY and `done(error: String)` called: "" when it was, else a key of
+## what went wrong. On Android the game opens the picker itself, in phone_folder(), and reads the
+## file by the address it answers with, whoever's file it is and wherever it lies (AndroidFiles);
+## only where it cannot is Godot's own picker shown (no path for another app's file picked through
+## the Downloads or Recent): `left()`, when given, is called then and when that picker is left.
 static func pick(done: Callable, left := Callable()) -> void:
 	if OS.has_feature("web"):
 		PicturePick.pick(func(bytes: PackedByteArray, _name: String) -> void:
 			done.call("" if _write(COPY, bytes) else "[the_file_could_not_be_read]"), true)
 		return
 	var android := OS.has_feature("android")
+	var folder := AndroidFiles.downloads(Protocol.game_name()) if android else ""
+	if android and AndroidFiles.open_picker(folder):
+		_picked = done
+		_opened_at = Time.get_ticks_msec()
+		_looked_at = _opened_at
+		_back_at = 0
+		_look_later()
+		return
 	SystemFileDialog.show(Lang.t("[import_saves]"), "", false, PackedStringArray(FILTERS),
 		func(path: String) -> void:
 			var ok := copy_file(path, COPY)
@@ -442,4 +440,43 @@ static func pick(done: Callable, left := Callable()) -> void:
 			Journal.info("save", "saves file picker came back with no file")
 			if left.is_valid():
 				left.call(),
-		AndroidFiles.downloads(Protocol.game_name()) if android else "")
+		folder)
+
+
+## Looks again (_look) LOOK_S later, the tree paused or not.
+static func _look_later() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.create_timer(LOOK_S, true, false, true).timeout.connect(Callable(load(PATH), "_look"))
+
+
+## Looks whether the picker the game opened answered (AndroidFiles.picker_answer): the file it
+## gave is copied to COPY and `done` of pick called; nothing is called when none was picked. A
+## picker that covered the game and left no answer once it is back, or one that never covered it
+## in OPEN_MS, is taken as one that failed.
+static func _look() -> void:
+	if not _picked.is_valid():
+		return
+	var now := Time.get_ticks_msec()
+	if _back_at == 0 and now - _looked_at > BACK_GAP_MS:
+		_back_at = now
+	_looked_at = now
+	var answer := AndroidFiles.picker_answer()
+	var done := _picked
+	if answer.is_empty():
+		var since := _back_at if _back_at > 0 else _opened_at
+		if now - since < (BACK_MS if _back_at > 0 else OPEN_MS):
+			_look_later()
+			return
+		_picked = Callable()
+		Journal.warn("save", "saves file picker: no answer came back")
+		done.call("[the_file_could_not_be_read]")
+		return
+	_picked = Callable()
+	var uri: String = answer.uri
+	if uri == "":
+		Journal.info("save", "saves file picker came back with no file")
+		return
+	var ok := AndroidFiles.copy_uri(uri, COPY)
+	Journal.info("save", "saves file picked: %s: %s" % [uri, ok], true)
+	done.call("" if ok else "[the_file_could_not_be_read]")

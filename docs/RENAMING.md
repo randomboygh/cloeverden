@@ -79,6 +79,5 @@ does not touch it.
   [systems/android.md](systems/android.md)): another id is another app, with no update over the old one and
   none of its saves, so it changes only while the game is not in a store. The saves of the app of the former id
   come over through a file: CI builds the game once more under that id (`survivium-android.apk`, installed over
-  the former app), whose «Settings» → «Other» → «Saves» → «Export to a file» writes them into a zip and lends it
-  to the new app, which takes it with «Move the saves over from …» (`SavesFile`, [systems/saving.md](systems/saving.md));
-  a new id changes `SavesFile.APP` (and the former one `FORMER_APP`) with the preset.
+  the former app), whose «Settings» → «Other» → «Saves» → «Export to a file» writes them into a zip that the new
+  app's «Import from a file» takes (`SavesFile`, [systems/saving.md](systems/saving.md)).
