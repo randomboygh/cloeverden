@@ -47,6 +47,7 @@ const SHOTS := {
 	"wildfire-night": {"time": 0.92, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [70.0, 2, 3], "hide": ["chunks: grass"]},
 	"wildfire-lapse": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [0.0, 2, 3], "wildfire_frames": [24, 4.0], "hide": ["chunks: grass"]},
 	"wildfire-lapse-night": {"time": 0.92, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [0.0, 2, 3], "wildfire_frames": [24, 4.0], "hide": ["chunks: grass"]},
+	"wildfire-strike": {"time": 0.8, "season": 1, "weather": "dry_storm", "forest": true, "warm": true, "wildfire": [6.0, 2, 3], "strike_frames": 8},
 	"wildfire-after": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "hide": ["chunks: grass"]},
 	"wildfire-after-grass": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3]},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},

@@ -286,8 +286,15 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			if d < best_d and Growth.standing_look(main.world, col) >= 0:
 				best_d = d
 				best = col
+		# `strike_frames`: that many frames of the lightning striking it, slowed down,
+		# <name>-s01.png and on.
+		Engine.time_scale = 0.1 if shot.has("strike_frames") else 1.0
 		main.actions.struck.emit(Vector3(best.x + 0.5, main.world.surface_y(best.x, best.y) + 8, best.y + 0.5) * CELL)
 		fire.ignite(best, true)
+		for i in int(shot.get("strike_frames", 0)):
+			await process_frame
+			root.get_texture().get_image().save_png(out_dir.path_join("%s-s%02d.png" % [shot_name, i + 1]))
+		Engine.time_scale = 1.0
 		var steps := int(float(shot.wildfire[0]) / fire.TICK)
 		# `wildfire_frames` [n, seconds]: a time-lapse of n frames that many seconds of fire
 		# apart, <name>-t01.png and on, taken as the fire burns.
@@ -312,7 +319,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			if not f.parts.is_empty():
 				drawn.append("%s top %.1f at %s" % [col, f.top, f.parts[0].position])
 		Journal.info("shot", "wildfire drawn: " + ", ".join(drawn))
-		Journal.info("shot", "wildfire: %d burning, %d burnt, struck %s: %s" % [fire.burning.size(), fire.spent, best, " ".join(where)])
+		Journal.info("shot", "wildfire: %d burning, %.0f burnt, struck %s: %s" % [fire.burning.size(), fire.spent, best, " ".join(where)])
 		for i in 10:
 			await process_frame
 	if shot.has("keys"):
