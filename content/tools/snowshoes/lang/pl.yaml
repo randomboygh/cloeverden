@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snowshoes/bundle.yaml
+"[tools.snowshoes.bundle]": "Rakiety śnieżne"
+
+# content/tools/snowshoes/data/items.yaml
+"[tools.items.snowshoes]": "Rakiety śnieżne"
+"[tools.items.snowshoes.about]": "Szerokie ramy z wygiętych gałęzi, oplecione surową skórą i przywiązane do stóp. W głębokim śniegu prawie się nie zapadasz: prawie nie spowalnia ani nie męczy. Grzeją stopy trochę słabiej niż buty."
+
+# content/tools/snowshoes/data/recipes.yaml
+"[tools.recipes.snowshoes]": "Rakiety śnieżne"
