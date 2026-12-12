@@ -24,3 +24,18 @@
   forest_chance: 0.08
   pick: true
   winter: false
+
+# Morels (kind custom, fields as for the fern): a honeycombed cone here and there on an old burn
+# a couple of days after a forest fire (`on`: resources/soil's stage of a burn), open or under the
+# crowns; picked by hand and good to eat.
+- id: morel
+  kind: custom
+  title: "[plants.plants.morel]"
+  sprite: morel
+  frames: 2
+  on: [resources:old_burn]
+  cover: 0.12
+  pick: true
+  sway: 0
+  gives: {morel: 2}
+  winter: false

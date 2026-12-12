@@ -55,3 +55,29 @@
   model: mint_tea
   icon: mint_tea
   anim: eat
+# Fireweed from a burn and its tea.
+- id: fireweed
+  title: "[plants.items.fireweed]"
+  weight: 0.02
+  stack: 30
+  spoils: 3
+  rots_to: core:rot
+  icon: fireweed
+- id: dried_fireweed
+  title: "[plants.items.dried_fireweed]"
+  description: "[plants.items.dried_fireweed.about]"
+  weight: 0.01
+  stack: 30
+  icon: dried_fireweed
+- id: fireweed_tea
+  title: "[plants.items.fireweed_tea]"
+  description: "[plants.items.fireweed_tea.about]"
+  weight: 0.3
+  stack: 5
+  drink: 15
+  heal: 4
+  spoils: 2
+  rots_to: core:rot
+  model: fireweed_tea
+  icon: fireweed_tea
+  anim: eat

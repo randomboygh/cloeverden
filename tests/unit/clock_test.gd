@@ -781,6 +781,31 @@ func _test_wildfire() -> void:
 	var copy := WorldData.new(40, Vector2i(80, 48))
 	copy.unpack_chunk(w.pack_chunk(key))
 	_check(copy.scorch_at(Vector2i(13, 25)) == w.scorch_at(Vector2i(13, 25)), "a chunk's scorched ground is saved with it")
-	clock.day += ceili(Mat.RECORDS[scorch].overgrow_days) + 1
-	actions.overgrow(key)
-	_check(w.get_cell(13, 1, 25) == Mat.GRASS and w.scorch_at(Vector2i(13, 25)) == null, "scorched ground grows back")
+	# The stages of a burn: an old one with morels, one greening with fireweed, then grass.
+	var stages: Array[int] = []
+	for i in 4:
+		var m: int = w.get_cell(13, 1, 25)
+		stages.append(m)
+		var days: float = Mat.RECORDS[m].regrow_days if Mat.regrow_to[m] >= 0 else Mat.RECORDS[m].overgrow_days
+		clock.day += ceili(days) + 1
+		actions.overgrow(key)
+		if w.get_cell(13, 1, 25) == Mat.GRASS:
+			break
+	var old_burn := Mat.index("resources:old_burn")
+	var green_burn := Mat.index("resources:green_burn")
+	_check(stages == [scorch, old_burn, green_burn] and w.get_cell(13, 1, 25) == Mat.GRASS and w.scorch_at(Vector2i(13, 25)) == null,
+		"scorched ground goes through the stages of a burn and grows back: %s" % [stages.map(func(m: int) -> String: return Mat.IDS[m])])
+	var morels := 0
+	var fireweed := 0
+	var grass_plants := 0
+	var rng := RandomNumberGenerator.new()
+	for i in 400:
+		rng.seed = i
+		for kind in Grass.kinds(w, 13 + i % 20, 1, 25, old_burn, true, rng):
+			morels += 1 if Grass.plant_of(kind) == "plants:morel" else 0
+		for kind in Grass.kinds(w, 13 + i % 20, 1, 25, green_burn, true, rng):
+			fireweed += 1 if Grass.plant_of(kind) == "plants:fireweed" else 0
+		for kind in Grass.kinds(w, 13 + i % 20, 1, 25, Mat.GRASS, true, rng):
+			grass_plants += 1 if Grass.plant_of(kind) in ["plants:morel", "plants:fireweed"] else 0
+	_check(morels > 10 and fireweed > 100 and grass_plants == 0,
+		"morels come up on an old burn, fireweed on a greening one, neither on grass (%d, %d, %d)" % [morels, fireweed, grass_plants])

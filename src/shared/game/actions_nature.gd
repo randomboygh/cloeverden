@@ -233,8 +233,10 @@ func scorch(col: Vector2i) -> bool:
 	return true
 
 
-## The scorched ground of chunk `key` grows back into what it was its material's
-## `overgrow_days` after the fire; a column dug or built over since is forgotten.
+## The scorched ground of chunk `key` goes through the stages of a burn (each material's
+## `regrow` after its `regrow_days`, counted from when the stage began: fresh ash, an old
+## burn with morels, a green one with fireweed and saplings) and the last grows back into
+## what burnt its own `overgrow_days` later; a column dug or built over since is forgotten.
 func _scorch_back(key: Vector2i) -> void:
 	var burnt: Dictionary = world.scorch.get(key, {})
 	if burnt.is_empty():
@@ -244,15 +246,66 @@ func _scorch_back(key: Vector2i) -> void:
 		var r: Array = burnt[col]
 		var from := Mat.index(r[1])
 		var y := _ground_top(col.x, col.y)
-		var to: int = Mat.scorch_to[from] if from >= 0 else -1
-		if y == NO_GROUND or to < 0 or world.get_cell(col.x, y, col.y) != to:
+		var m: int = world.get_cell(col.x, y, col.y) if y != NO_GROUND else -1
+		if from < 0 or not _burn_stage(Mat.scorch_to[from], m):
 			world.set_scorch(col, null)
 			continue
-		var days: float = Mat.RECORDS[to].overgrow_days
+		var next: int = Mat.regrow_to[m]
+		var cell := Vector3i(col.x, y, col.y)
+		if next >= 0:
+			if now - r[0] >= Mat.RECORDS[m].regrow_days:
+				world.set_scorch(col, [now, r[1]])
+				world.set_material(col.x, y, col.y, next)
+				_changed(cell)
+				_burn_sapling(cell, Mat.RECORDS[next].saplings)
+			continue
+		var days: float = Mat.RECORDS[m].overgrow_days
 		if days > 0.0 and now - r[0] >= days:
 			world.set_scorch(col, null)
 			world.set_material(col.x, y, col.y, from)
-			_changed(Vector3i(col.x, y, col.y))
+			_changed(cell)
+
+
+## Whether material `m` is one of the stages of a burn that begins with material `first`
+## (its `regrow` chain; a few stages at most).
+static func _burn_stage(first: int, m: int) -> bool:
+	var at := first
+	for i in 8:
+		if at < 0:
+			return false
+		if at == m:
+			return true
+		at = Mat.regrow_to[at]
+	return false
+
+
+## How far from a cell of a burn a tree (standing or a stump) gives it a seed (_burn_sapling).
+const BURN_SEED_REACH := 8
+
+
+## With chance `share` (by the cell, so the same everywhere), a seed of the nearest tree
+## within BURN_SEED_REACH, a burnt one's stump too, takes root on ground cell `cell` of a burn
+## as its sapling, where its `seed_room` is free of trunks.
+func _burn_sapling(cell: Vector3i, share: float) -> void:
+	if share <= 0.0 or float(hash(cell) % 10007) / 10007.0 >= share:
+		return
+	var best := -1
+	var near := BURN_SEED_REACH * BURN_SEED_REACH + 1
+	for dz in range(-BURN_SEED_REACH, BURN_SEED_REACH + 1):
+		for dx in range(-BURN_SEED_REACH, BURN_SEED_REACH + 1):
+			var d := dx * dx + dz * dz
+			if d < near and world.trees.has(Vector2i(cell.x + dx, cell.z + dz)):
+				near = d
+				best = world.trees[Vector2i(cell.x + dx, cell.z + dz)]
+	if best < 0 or best >= Trees.SPECIES.size():
+		return
+	var s: Dictionary = Trees.SPECIES[best]
+	var sapling := sapling_of(s.id)
+	if sapling == "" or s.get("dead", false) or not can_root(cell) or _trunk_near(cell.x, cell.z, s.seed_room):
+		return
+	world.set_field(cell, [sapling, 0.0, 0.0, s.id])
+	world.note_edit(cell.x, cell.z)
+	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 
 
 ## Whether bare ground in column x, z may green over: its chunk is one the players changed.

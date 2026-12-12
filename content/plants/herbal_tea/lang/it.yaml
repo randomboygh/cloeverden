@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "Una tazza calda che scalda da dentro: per un po' il freddo morde meno. Buona prima di una lunga strada d'inverno."
 "[plants.items.mint_tea]": "Tisana alla menta"
 "[plants.items.mint_tea.about]": "Un infuso fresco che ridà forza: la resistenza si riempie, e per un po' il lavoro stanca meno."
+"[plants.items.fireweed]": "Foglie di epilobio"
+"[plants.items.dried_fireweed]": "Epilobio essiccato"
+"[plants.items.dried_fireweed.about]": "Foglie seccate sull'essiccatoio. Si conservano a lungo; in infusione danno un tè curativo."
+"[plants.items.fireweed_tea]": "Tè di epilobio"
+"[plants.items.fireweed_tea.about]": "Un infuso ambrato dai terreni bruciati: toglie la sete e guarisce piano le ferite."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Timo serpillo"
 "[plants.plants.mint]": "Menta"
+"[plants.plants.fireweed]": "Epilobio"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Timo essiccato"
 "[plants.recipes.dried_mint]": "Menta essiccata"
 "[plants.recipes.thyme_tea]": "Tisana al timo"
 "[plants.recipes.mint_tea]": "Tisana alla menta"
+"[plants.recipes.dried_fireweed]": "Epilobio essiccato"
+"[plants.recipes.fireweed_tea]": "Tè di epilobio"

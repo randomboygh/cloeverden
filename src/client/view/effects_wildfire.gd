@@ -1,14 +1,14 @@
 extends "res://src/client/view/effects_sparks.gd"
 ## Effects, part 5 (see effects.gd): the forest fire (Wildfire on the server, told by
-## ActionsNature.fire_changed): flames up a burning tree with its smoke, low flames running
-## through the grass, and one light over the fire; and lightning striking where the server
+## ActionsNature.fire_changed), drawn as campfires (their flames, sparks and smoke): over
+## the crown of a burning tree, on the burning grass; and one light over the fire; and lightning striking where the server
 ## says it did (strike_at). Its cost stays bounded on a phone: only the FIRE_EMITTERS
 ## burning columns nearest the view have flames (looked at again every FIRE_LOOK seconds),
 ## and the whole fire has one light, which casts no shadow.
 
 ## How many burning columns nearest the view draw their flames, and how often they are
 ## looked for again (seconds).
-const FIRE_EMITTERS := 14
+const FIRE_EMITTERS := 12
 const FIRE_LOOK := 0.4
 ## Columns each way round a burning trunk looked at for its crown's top.
 const CROWN_LOOK := 2
@@ -17,15 +17,11 @@ const CROWN_LOOK := 2
 const WILDFIRE_ENERGY := 2.4
 const WILDFIRE_REACH := 7.0
 const WILDFIRE_FLICKER := 9.0
-## How far a full wind bends the fire's flames and smoke downwind (their gravity sideways).
-const WILDFIRE_LEAN := Vector2(3.0, 1.6)
 
-## A tongue of flame, three ways it flickers (see _tongues).
-const FLAME_SHAPES := [
-	["...o...", "...o...", "..oo...", "..ooo..", ".oooo..", ".ooxoo.", ".oxxxo.", "ooxxxoo", "ooxxxoo", ".ooxoo.", "..ooo.."],
-	["....o..", "...oo..", "...oo..", "..ooo..", "..oooo.", ".ooxoo.", ".oxxxoo", "ooxxxoo", "ooxxxoo", ".ooxxo.", "..ooo.."],
-	["..o....", "..oo...", "..oo...", ".ooo...", ".oooo..", ".ooxoo.", "ooxxxo.", "ooxxxoo", "ooxxxoo", ".oxxoo.", "..ooo.."],
-]
+## A campfire's pull on its flames, sparks and smoke (add_campfire), leaned by the wind.
+const FLAME_RISE := Vector3(0.0, 0.6, 0.0)
+const SPARK_DRIFT := Vector3(0.3, 0.2, 0.0)
+const SMOKE_DRIFT := Vector3(0.25, 0.05, 0.0)
 
 ## The burning columns: Vector2i(x, z) -> {kind, at (world point of the flames' foot), top
 ## (world height of the crown's top for a tree), struck, parts: its emitters, [] while it is
@@ -36,7 +32,7 @@ var _fire_light: OmniLight3D
 var _flame_pool: Array[CPUParticles3D] = []
 var _grass_pool: Array[CPUParticles3D] = []
 var _smoke_pool: Array[CPUParticles3D] = []
-var _tongue_shape: ImageTexture
+var _spark_pool: Array[CPUParticles3D] = []
 var _fire_wait := 0.0
 var _fire_clock := 0.0
 ## The wind the fire's emitters lean with ([dir, strength] as last given).
@@ -109,117 +105,111 @@ func _pick_flames(view: Vector2) -> void:
 			_give_parts(f)
 
 
-## The flames of a tree: over the top of its crown, rising above it (inside the crown its
-## cards would hide them), and its smoke higher up; of grass: low and small.
+## A burning column's fire, drawn as a campfire's (Effects.add_campfire at its fullest:
+## the same flames, sparks and smoke): a tree's over the top of its crown, rising above it
+## (inside the crown its cards would hide them) and spread across it, grass's on the
+## ground.
 func _give_parts(f: Dictionary) -> void:
 	var tree: bool = f.kind == 0
-	var pool: Array[CPUParticles3D] = _flame_pool if tree else _grass_pool
-	if pool.is_empty():
-		pool.append(_flames(tree))
-	var flames: CPUParticles3D = pool.pop_back()
 	var at: Vector3 = f.at
-	var top: float = f.top if tree else at.y
-	if tree:
-		flames.position = Vector3(at.x, top - 0.35, at.z)
-	else:
-		flames.position = at + Vector3(0.0, 0.1, 0.0)
-	flames.emitting = true
-	flames.visible = true
-	f.parts = [flames]
-	if tree:
-		if _smoke_pool.is_empty():
-			_smoke_pool.append(_smoke())
-		var smoke: CPUParticles3D = _smoke_pool.pop_back()
-		smoke.position = Vector3(at.x, top + 0.4, at.z)
-		smoke.emitting = true
-		smoke.visible = true
-		f.parts.append(smoke)
+	var foot := Vector3(at.x, f.top - 0.3, at.z) if tree else at + Vector3(0.0, 0.15, 0.0)
+	var flames: CPUParticles3D = _take(_flame_pool if tree else _grass_pool, 0, tree)
+	flames.position = foot
+	var sparks: CPUParticles3D = _take(_spark_pool, 1, tree)
+	sparks.position = foot + Vector3(0.0, 0.3, 0.0)
+	var smoke: CPUParticles3D = _take(_smoke_pool, 2, tree)
+	smoke.position = foot + Vector3(0.0, 0.7, 0.0)
+	f.parts = [flames, sparks, smoke]
+	for p: CPUParticles3D in f.parts:
+		p.emitting = true
+		p.visible = true
 	_lean(f)
 
 
-## A burning tree's flames or burning grass's (see _give_parts), made once for its pool.
+## An emitter from `pool`, made when it has none: `part` 0 the flames (a tree's wide, as
+## `tree`), 1 the sparks, 2 the smoke.
+func _take(pool: Array[CPUParticles3D], part: int, tree: bool) -> CPUParticles3D:
+	if not pool.is_empty():
+		return pool.pop_back()
+	match part:
+		0:
+			return _flames(tree)
+		1:
+			return _sparks()
+	return _smoke()
+
+
+## A burning column's flames as a campfire's at its fullest (add_campfire, fire_strength);
+## a tree's three times as many over a box as wide as its crown's top.
 func _flames(tree: bool) -> CPUParticles3D:
-	var flames := _emitter(18 if tree else 6, 0.7 if tree else 0.5, Vector2(7.0 * PX, 11.0 * PX), 1.25)
-	flames.emission_box_extents = Vector3(1.1, 0.3, 1.1) if tree else Vector3(0.3, 0.05, 0.3)
+	var flames := _emitter(108 if tree else 36, 0.7, Vector2(2.0 * PX, 2.0 * PX), 1.3)
+	if tree:
+		flames.emission_box_extents = Vector3(1.0, 0.25, 1.0)
+	else:
+		flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		flames.emission_sphere_radius = 0.2
 	flames.direction = Vector3.UP
-	flames.spread = 10.0
-	flames.initial_velocity_min = 0.6
-	flames.initial_velocity_max = 1.4 if tree else 0.7
-	flames.gravity = Vector3(0.0, 0.8, 0.0)
-	flames.scale_amount_min = 0.7 if tree else 0.45
-	flames.scale_amount_max = 1.25 if tree else 0.7
-	flames.scale_amount_curve = _curve([0.7, 1.0, 0.5])
-	flames.color_ramp = _ramp([Color(1.0, 0.9, 0.5, 1.0), Color(1.0, 0.62, 0.16, 1.0), Color(0.93, 0.32, 0.07, 1.0),
-		Color(0.6, 0.14, 0.05, 0.0)])
-	var mat := (flames.mesh as QuadMesh).material as ShaderMaterial
-	mat.set_shader_parameter("shape", _tongues())
-	mat.set_shader_parameter("frames", FLAME_SHAPES.size())
-	mat.set_shader_parameter("flips", 4.0)
+	flames.spread = 12.0
+	flames.initial_velocity_min = 0.7
+	flames.initial_velocity_max = 1.5
+	flames.gravity = FLAME_RISE
+	flames.scale_amount_min = 0.6
+	flames.scale_amount_max = 1.9
+	flames.scale_amount_curve = _curve([1.0, 0.5])
+	flames.color_ramp = _ramp([Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.7, 0.25, 1.0), Color(0.9, 0.32, 0.1, 1.0), Color(0.5, 0.15, 0.08, 0.0)])
 	_fogged(flames)
 	return flames
 
 
-## The tongues of flame each particle of a fire is drawn as, flickering through them
-## (FLAME_SHAPES side by side: o a darker edge, x the bright core), made once.
-func _tongues() -> ImageTexture:
-	if _tongue_shape != null:
-		return _tongue_shape
-	var w: int = (FLAME_SHAPES[0][0] as String).length()
-	var h: int = FLAME_SHAPES[0].size()
-	var img := Image.create_empty(w * FLAME_SHAPES.size(), h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	for f in FLAME_SHAPES.size():
-		for y in h:
-			var row: String = FLAME_SHAPES[f][y]
-			for x in w:
-				if row[x] == "o":
-					img.set_pixel(f * w + x, y, Color(0.7, 0.7, 0.7, 1.0))
-				elif row[x] == "x":
-					img.set_pixel(f * w + x, y, Color(1, 1, 1, 1))
-	_tongue_shape = ImageTexture.create_from_image(img)
-	return _tongue_shape
+## A burning column's sparks, as a campfire's.
+func _sparks() -> CPUParticles3D:
+	var sparks := _emitter(12, 1.6, Vector2(PX, PX), 1.6)
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sparks.emission_sphere_radius = 0.6
+	sparks.direction = Vector3.UP
+	sparks.spread = 35.0
+	sparks.initial_velocity_min = 0.8
+	sparks.initial_velocity_max = 2.0
+	sparks.gravity = SPARK_DRIFT
+	sparks.color_ramp = _ramp([Color(1.0, 0.9, 0.5, 1.0), Color(1.0, 0.55, 0.2, 1.0), Color(0.8, 0.3, 0.1, 0.0)])
+	_fogged(sparks)
+	return sparks
 
 
-## A burning tree's smoke (see _give_parts), made once for the pool.
+## A burning column's smoke, as a campfire's, a little thicker.
 func _smoke() -> CPUParticles3D:
-	var smoke := _emitter(26, 5.0, Vector2(4.0 * PX, 4.0 * PX), 1.0)
-	smoke.emission_box_extents = Vector3(0.8, 0.3, 0.8)
+	var smoke := _emitter(18, 3.5, Vector2(2.0 * PX, 2.0 * PX), 1.0)
+	smoke.emission_box_extents = Vector3(0.4, 0.1, 0.4)
 	smoke.direction = Vector3.UP
 	smoke.spread = 10.0
-	smoke.initial_velocity_min = 0.9
-	smoke.initial_velocity_max = 1.4
-	smoke.gravity = Vector3(0.0, 0.1, 0.0)
-	smoke.scale_amount_min = 1.0
-	smoke.scale_amount_max = 1.6
-	smoke.scale_amount_curve = _curve([0.6, 1.2, 1.6])
-	smoke.color_ramp = _ramp([Color(0.2, 0.18, 0.17, 0.0), Color(0.24, 0.22, 0.21, 0.75), Color(0.36, 0.35, 0.35, 0.55), Color(0.5, 0.5, 0.5, 0.0)])
+	smoke.initial_velocity_min = 0.4
+	smoke.initial_velocity_max = 0.6
+	smoke.gravity = SMOKE_DRIFT
+	smoke.scale_amount_curve = _curve([0.5, 1.0])
+	smoke.color_ramp = _ramp([Color(0.5, 0.5, 0.52, 0.0), Color(0.55, 0.55, 0.58, 0.45), Color(0.6, 0.6, 0.62, 0.0)])
 	_fogged(smoke, 1.0)
 	return smoke
 
 
-## Leans burning column `f`'s emitters with the wind last given (_fire_blow).
+## Leans burning column `f`'s flames, sparks and smoke with the wind last given
+## (_fire_blow) as a campfire's (FAN_LEAN).
 func _lean(f: Dictionary) -> void:
 	if f.parts.is_empty() or not _fire_blow.is_finite():
 		return
+	var base := [FLAME_RISE, SPARK_DRIFT, SMOKE_DRIFT]
+	var lean := [FAN_LEAN.x, FAN_LEAN.y, FAN_LEAN.z]
 	for i in f.parts.size():
-		var base := Vector3(0.0, 0.8, 0.0) if i == 0 else Vector3(0.0, 0.1, 0.0)
-		var k := WILDFIRE_LEAN.x if i == 0 else WILDFIRE_LEAN.y
-		(f.parts[i] as CPUParticles3D).gravity = base + Vector3(_fire_blow.x, 0.0, _fire_blow.y) * k * _fire_blow.z
+		(f.parts[i] as CPUParticles3D).gravity = base[i] + Vector3(_fire_blow.x, 0.0, _fire_blow.y) * lean[i] * _fire_blow.z
 
 
 ## Gives burning column `f`'s emitters back to the pools, stopped.
 func _free_parts(f: Dictionary) -> void:
+	var pools := [_flame_pool if f.kind == 0 else _grass_pool, _spark_pool, _smoke_pool]
 	for i in f.parts.size():
 		var p: CPUParticles3D = f.parts[i]
-		if not is_instance_valid(p):
-			continue
-		p.emitting = false
-		if i > 0:
-			_smoke_pool.append(p)
-		elif f.kind == 0:
-			_flame_pool.append(p)
-		else:
-			_grass_pool.append(p)
+		if is_instance_valid(p):
+			p.emitting = false
+			pools[i].append(p)
 	f.parts = []
 
 
@@ -242,7 +232,7 @@ func _light_fire(delta: float) -> void:
 	var at: Vector3 = best.at + Vector3(0.0, (best.top - best.at.y) * 0.6 if best.kind == 0 else 1.0, 0.0)
 	if _fire_light == null:
 		_fire_light = OmniLight3D.new()
-		_fire_light.light_color = Color(1.0, 0.5, 0.2)
+		_fire_light.light_color = Color(1.0, 0.47, 0.18)
 		_fire_light.shadow_enabled = false
 		_fire_light.omni_range = WILDFIRE_REACH
 		add_child(_fire_light)

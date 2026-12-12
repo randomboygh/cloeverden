@@ -8,10 +8,12 @@
 "[plants.items.mushroom]": "Champignon"
 "[plants.items.glow_mushroom]": "Champignon lumineux"
 "[plants.items.fried_mushrooms]": "Champignons grillés"
+"[plants.items.morel]": "Morilles"
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Champignons"
 "[plants.plants.glow_mushrooms]": "Champignons lumineux"
+"[plants.plants.morel]": "Morilles"
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Champignons grillés"

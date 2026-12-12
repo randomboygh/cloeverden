@@ -16,6 +16,8 @@
 "[resources.materials.bed_wet]": "Wet garden bed"
 "[resources.materials.path]": "Trodden path"
 "[resources.materials.scorched]": "Scorched ground"
+"[resources.materials.old_burn]": "Old burn"
+"[resources.materials.green_burn]": "Overgrowing burn"
 
 # content/resources/soil/data/sounds.yaml
 "[resources.sounds.step_sand]": "Step on sand"

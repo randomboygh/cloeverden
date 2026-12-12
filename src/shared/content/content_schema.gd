@@ -73,6 +73,14 @@ const SCHEMAS := {
 		# fire went over it (grass into scorched ground); the scorched ground grows back into
 		# what it was its own `overgrow_days` after the fire (ActionsNature.overgrow).
 		"scorch": {"type": "ref:materials", "soft": true, "default": "", "rel": "becomes", "via": "burn"},
+		# The stages of a burn: scorched ground with a `regrow` turns into it after `regrow_days`
+		# (fresh ash, then an old burn with morels, then one green with fireweed), the last stage
+		# back into what burnt after its own `overgrow_days` (ActionsNature._scorch_back).
+		"regrow": {"type": "ref:materials", "soft": true, "default": "", "rel": "becomes", "via": "burn"},
+		"regrow_days": {"type": "float", "min": 0.0, "default": 0.0},
+		# Entering this stage of a burn, the share of its cells where a seed of the nearest tree
+		# takes root as its sapling (young trees on a burn).
+		"saplings": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# How fast a body walks on top of it, against 1 (a path is quicker; Body.speed_at).
 		"pace": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
 		"step": {"type": "sound", "default": ""},
@@ -972,6 +980,9 @@ const SCHEMAS := {
 		"group_gap": {"type": "int", "min": 1, "max": 8, "default": 2},
 		# Only in these biomes (none: anywhere its `grows` says).
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		# A custom plant that grows only on the ground of these materials, open or shaded,
+		# whatever its `grows` says (morels and fireweed on a burn).
+		"on": {"type": "list", "of": "ref:materials", "soft": true, "default": [], "rel": "lives_in"},
 	},
 }
 ## The links a reference field names (`rel` in its spec), read from the record that has

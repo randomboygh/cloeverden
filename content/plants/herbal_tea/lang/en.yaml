@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "A hot cup that warms from inside: for a while the cold bites less. Good before a long road in winter."
 "[plants.items.mint_tea]": "Mint tea"
 "[plants.items.mint_tea.about]": "A fresh brew that brings strength back: stamina fills up, and for a while work tires less."
+"[plants.items.fireweed]": "Fireweed leaves"
+"[plants.items.dried_fireweed]": "Dried fireweed"
+"[plants.items.dried_fireweed.about]": "Leaves dried on the rack. They keep long; brewed with water they make a tea that heals."
+"[plants.items.fireweed_tea]": "Fireweed tea"
+"[plants.items.fireweed_tea.about]": "A dark amber brew from the burns: it quenches thirst and slowly mends wounds."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Wild thyme"
 "[plants.plants.mint]": "Mint"
+"[plants.plants.fireweed]": "Fireweed"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Dried thyme"
 "[plants.recipes.dried_mint]": "Dried mint"
 "[plants.recipes.thyme_tea]": "Thyme tea"
 "[plants.recipes.mint_tea]": "Mint tea"
+"[plants.recipes.dried_fireweed]": "Dried fireweed"
+"[plants.recipes.fireweed_tea]": "Fireweed tea"

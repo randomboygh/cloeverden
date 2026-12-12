@@ -413,7 +413,7 @@ func can_root(cell: Vector3i) -> bool:
 
 ## Whether ground of material `m` lets a sapling root: grass, bare ground, a bed.
 func _ground_roots(m: int) -> bool:
-	return m == Mat.GRASS or m == Mat.DIRT or Mat.is_bed(m)
+	return m == Mat.GRASS or m == Mat.DIRT or Mat.is_bed(m) or m >= 0 and m < Mat.burn_stage.size() and Mat.burn_stage[m] != 0
 
 
 ## Whether a sapling grows within SAPLING_GAP columns of `cell`.

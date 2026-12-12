@@ -18,7 +18,7 @@ static func picture(name: String) -> Image:
 	if not name in ["grass", "dirt", "stone", "sand", "water", "log", "leaves", "planks", "clay", "copper_ore", "tin_ore", "iron_ore", "scree", "brick", "snow", "peat", "salt", "ice",
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
-			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched"]:
+			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched", "old_burn", "green_burn"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -50,6 +50,10 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			return _path(kind, px, py, rng)
 		"scorched":
 			return _scorched(kind, px, py, rng)
+		"old_burn":
+			return _old_burn(kind, px, py, rng)
+		"green_burn":
+			return _green_burn(kind, px, py, rng)
 		"bed", "bed_wet":
 			var c := _bed(kind, px, py, rng)
 			return Color(c.r * 0.68, c.g * 0.7, c.b * 0.78) if name == "bed_wet" else c
@@ -277,6 +281,33 @@ static func _scorched(kind: int, px: int, py: int, rng: RandomNumberGenerator) -
 		if r > 0.8:
 			return _vary(SCORCHED * 1.25, rng, 0.03)
 		return _vary(SCORCHED, rng, 0.03)
+	return _dirt(px, py, rng)
+
+
+## An old burn: the ash washed into the dark earth, grey flecks and black bits of charcoal
+## left, the first green shoots here and there.
+static func _old_burn(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	if kind == 0 or kind == 1 and py < 2:
+		var r := rng.randf()
+		if r < 0.05:
+			return _vary(Color(0.45, 0.43, 0.4), rng, 0.04)
+		if r > 0.95:
+			return _vary(Color(0.1, 0.09, 0.08), rng, 0.02)
+		if r > 0.91 and kind == 0:
+			return _vary(Color(0.34, 0.45, 0.2), rng, 0.05)
+		return _vary(Color(0.27, 0.23, 0.2) * (1.12 if r > 0.75 else 1.0), rng, 0.03)
+	return _dirt(px, py, rng)
+
+
+## A burn growing over: green shoots thick on the dark earth, a few black bits still showing.
+static func _green_burn(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	if kind == 0 or kind == 1 and py < 2:
+		var r := rng.randf()
+		if r < 0.04:
+			return _vary(Color(0.12, 0.1, 0.09), rng, 0.02)
+		if r < 0.38:
+			return _vary(Color(0.28, 0.25, 0.21), rng, 0.03)
+		return _vary(GRASS * (0.88 if r > 0.85 else 0.97), rng, 0.04)
 	return _dirt(px, py, rng)
 
 

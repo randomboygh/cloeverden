@@ -29,3 +29,18 @@
   chance: 0.8
   winter: false
   biomes: [biomes:meadow, biomes:floodplain, biomes:forest, biomes:birch_grove, biomes:forest_steppe, biomes:maple_wood, biomes:taiga, biomes:pine_wood, biomes:swamp, biomes:steppe, biomes:alpine_meadow]
+
+# Fireweed (kind custom): thick on a burn that greens over after a forest fire (`on`: the last
+# stage of a burn, resources/soil), a tall spike of pink-purple flowers; its leaves, dried, make a tea.
+- id: fireweed
+  kind: custom
+  title: "[plants.plants.fireweed]"
+  sprite: fireweed
+  frames: 2
+  on: [resources:green_burn]
+  cover: 0.55
+  pick: true
+  sway: 0.7
+  gives: {fireweed: 2}
+  chance: 0.8
+  winter: false

@@ -8,10 +8,12 @@
 "[plants.items.mushroom]": "Grzyb"
 "[plants.items.glow_mushroom]": "Świecący grzyb"
 "[plants.items.fried_mushrooms]": "Pieczone grzyby"
+"[plants.items.morel]": "Smardze"
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Grzyby"
 "[plants.plants.glow_mushrooms]": "Świecące grzyby"
+"[plants.plants.morel]": "Smardze"
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Pieczone grzyby"

@@ -77,6 +77,11 @@ static var tread_to: PackedInt32Array = []
 ## What the top of each material becomes where a forest fire went over it (its `scorch`,
 ## an index: grass into scorched ground), -1 for none (Wildfire).
 static var scorch_to: PackedInt32Array = []
+## The next stage of each stage of a burn (its `regrow`, an index: scorched ground into an
+## old burn), -1 for the last (ActionsNature._scorch_back).
+static var regrow_to: PackedInt32Array = []
+## 1 for each material that is a stage of a burn (one some `scorch` leads to, or its `regrow`s).
+static var burn_stage := PackedByteArray()
 ## How fast a body walks on top of each material (its `pace`, 1 for most: a path is
 ## quicker; Body.speed_at).
 static var paces: PackedFloat32Array = []
@@ -162,12 +167,23 @@ static func refresh() -> void:
 	mow_to = PackedInt32Array()
 	tread_to = PackedInt32Array()
 	scorch_to = PackedInt32Array()
+	regrow_to = PackedInt32Array()
 	paces = PackedFloat32Array()
 	for r: Dictionary in RECORDS:
 		mow_to.append(index(r.mow) if r.mow != "" else -1)
 		tread_to.append(index(r.tread) if r.tread != "" else -1)
 		scorch_to.append(index(r.scorch) if r.scorch != "" else -1)
+		regrow_to.append(index(r.regrow) if r.regrow != "" else -1)
 		paces.append(r.pace)
+	burn_stage = PackedByteArray()
+	burn_stage.resize(RECORDS.size())
+	for first in scorch_to:
+		var at := first
+		for i in 8:
+			if at < 0 or burn_stage[at] != 0:
+				break
+			burn_stage[at] = 1
+			at = regrow_to[at]
 	AIR = index(KNOWN.AIR)
 	GRASS = index(KNOWN.GRASS)
 	DIRT = index(KNOWN.DIRT)

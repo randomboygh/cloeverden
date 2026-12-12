@@ -320,6 +320,21 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				drawn.append("%s top %.1f at %s" % [col, f.top, f.parts[0].position])
 		Journal.info("shot", "wildfire drawn: " + ", ".join(drawn))
 		Journal.info("shot", "wildfire: %d burning, %.0f burnt, struck %s: %s" % [fire.burning.size(), fire.spent, best, " ".join(where)])
+		# `burn_days`: the burn then ages that many days (the stages of a burn,
+		# ActionsNature._scorch_back: morels, fireweed, saplings), the season kept.
+		for d in int(shot.get("burn_days", 0)):
+			clock.day += 1
+			for key: Vector2i in main.world.scorch.keys():
+				main.actions.overgrow(key)
+		if shot.has("burn_days"):
+			var stages := {}
+			for key: Vector2i in main.world.scorch:
+				for col: Vector2i in main.world.scorch[key]:
+					var m: String = Mat.IDS[main.world.get_cell(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)]
+					stages[m] = stages.get(m, 0) + 1
+			Journal.info("shot", "burn after %d days: %s" % [int(shot.burn_days), stages])
+			for i in 60:
+				await process_frame
 		for i in 10:
 			await process_frame
 	if shot.has("keys"):
