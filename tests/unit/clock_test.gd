@@ -249,6 +249,13 @@ func _test_weather() -> void:
 	var tail := body.weather_pace(p, Vector2(1.0, 0.0))
 	_check(head < tail and tail < 1.0 and head >= Body.WEATHER_FLOOR, "a blizzard slows walking, against the wind most (%.2f, %.2f)" % [head, tail])
 	var across := body.weather_pace(p, Vector2(0.0, 1.0))
+	# Snowshoes (an item's snow_walk, Body.snow_grip) take most of the deep snow's slowing off.
+	var bare_snow := body.weather_pace(Vector3(30.5, 2.0, 30.5), Vector2(0.0, 1.0))
+	body.snow_grip = 0.75
+	var shod := body.weather_pace(Vector3(30.5, 2.0, 30.5), Vector2(0.0, 1.0))
+	body.snow_grip = 0.0
+	_check(shod > bare_snow and shod - bare_snow > 0.7 * Body.SNOW_SLOW - 0.001,
+		"snowshoes take most of the deep snow's slowing off (%.2f, %.2f)" % [bare_snow, shod])
 	w.tread(10, 10, clock.now())
 	_check(body.weather_pace(p, Vector2(0.0, 1.0)) > across, "a fresh trail in the snow is easier to walk")
 	_check(body.air_drift(p) == Vector2.ZERO, "the wind does not carry a body on the ground")

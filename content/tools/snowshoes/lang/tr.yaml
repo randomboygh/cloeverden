@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snowshoes/bundle.yaml
+"[tools.snowshoes.bundle]": "Kar ayakkabısı"
+
+# content/tools/snowshoes/data/items.yaml
+"[tools.items.snowshoes]": "Kar ayakkabısı"
+"[tools.items.snowshoes.about]": "Ham deriyle örülmüş, eğilmiş dallardan geniş çerçeveler; ayaklara bağlanır. Derin karda neredeyse batmazsın: kar seni pek yavaşlatmaz ve yormaz. Ayakları çizmeden biraz az ısıtır."
+
+# content/tools/snowshoes/data/recipes.yaml
+"[tools.recipes.snowshoes]": "Kar ayakkabısı"

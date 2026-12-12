@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snowshoes/bundle.yaml
+"[tools.snowshoes.bundle]": "Racchette da neve"
+
+# content/tools/snowshoes/data/items.yaml
+"[tools.items.snowshoes]": "Racchette da neve"
+"[tools.items.snowshoes.about]": "Ampi telai di rami piegati, intrecciati con pelle grezza e legati ai piedi. Nella neve alta si affonda appena: quasi non rallenta né stanca. Scaldano i piedi un po' meno degli stivali."
+
+# content/tools/snowshoes/data/recipes.yaml
+"[tools.recipes.snowshoes]": "Racchette da neve"

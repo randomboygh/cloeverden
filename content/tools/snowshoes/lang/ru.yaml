@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snowshoes/bundle.yaml
+"[tools.snowshoes.bundle]": "Снегоступы"
+
+# content/tools/snowshoes/data/items.yaml
+"[tools.items.snowshoes]": "Снегоступы"
+"[tools.items.snowshoes.about]": "Широкие рамы из гнутых веток, оплетённые сыромятной кожей, привязываются к ногам. В глубоком снегу почти не проваливаешься: он почти не замедляет и не утомляет. Греют ноги чуть хуже обуви."
+
+# content/tools/snowshoes/data/recipes.yaml
+"[tools.recipes.snowshoes]": "Снегоступы"

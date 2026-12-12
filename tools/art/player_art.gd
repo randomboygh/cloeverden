@@ -103,14 +103,15 @@ const DARKER := {"S": "s", "s": "k", "k": "k"}
 ## the front tied at the waist; the hats with a brim, the wreath, the bandana and the hood
 ## are drawn by way over the head (WearArt). A kilt is the waistband and two rows of the
 ## legs filled across, pleated and hemmed; sandals the soles and straps over the skin,
-## moccasins the shoes with a stitched edge, high boots the shoes and two rows of leg.
+## moccasins the shoes with a stitched edge, high boots the shoes and two rows of leg;
+## snowshoes the feet bound in hide on a wide frame (_snowshoes).
 ## On the neck a string of beads, of teeth or with an amulet across the top of the chest
 ## (_neckwear); on the wrists a bracelet a pixel up the arm from each hand, a ring on the
 ## hand itself, drawn over the fists (Figure.AFTER_FISTS, _wristwear); a feather stuck in
 ## the hair (WearArt).
 const SHAPES := ["shirt", "coat", "hat", "trousers", "wraps", "boots", "tall_boots",
 	"tunic", "vest", "poncho", "apron", "brim_hat", "dome_hat", "wreath", "bandana", "hood",
-	"kilt", "sandals", "moccasins", "high_boots", "beads", "fangs", "amulet", "bracelet", "ring", "feather"]
+	"kilt", "sandals", "moccasins", "high_boots", "snowshoes", "beads", "fangs", "amulet", "bracelet", "ring", "feather"]
 ## The tone of each letter of the clothes in a shape.
 const TONE := {"L": "1", "C": "2", "c": "3", "V": "3", "U": "2", "u": "3", "T": "1", "t": "2", "m": "3",
 	"K": "1", "B": "2", "b": "3",
@@ -1107,6 +1108,7 @@ static func _shapes(out: Dictionary, up: Vector2i, dir: String) -> void:
 			shapes.hat[at] = TONE[out.hair[at]]
 	_garments(shapes, out, dir)
 	_legwear(shapes, out)
+	_snowshoes(shapes, out, dir)
 	_neckwear(shapes, out, dir)
 	for name: String in SHAPES:
 		if not WearArt.SHAPES.has(name) and not name in WRISTS:
@@ -1222,6 +1224,73 @@ static func _legwear(shapes: Dictionary, out: Dictionary) -> void:
 			var cuff := b.has(at + Vector2i(0, 2)) and not b.has(at + Vector2i.DOWN)
 			shapes.high_boots[at] = "4" if cuff else TONE[t[at]]
 
+
+## Snowshoes of a frame (way `dir`): each foot (the shoes' pixels touching) bound in hide,
+## its top row light, on a wide frame of bent wood laced with hide. From the front or behind
+## the frame shows round the foot's sole row and the row above: three pixels out on the
+## outer side (a pixel of lacing, the wood, its dark end), only the wood's pixel on the side
+## of the other foot; from the side it runs along the sole, three pixels out behind the heel
+## and turned up two past the toe. Drawn only where nothing of the body is.
+static func _snowshoes(shapes: Dictionary, out: Dictionary, dir: String) -> void:
+	var b: Dictionary = out.boots
+	if b.is_empty():
+		return
+	var body := {}
+	for part: String in ["body", "shirt", "trousers", "boots", "fists"]:
+		for at: Vector2i in out[part]:
+			body[at] = true
+	var side: bool = VIEW[dir] == "side"
+	var middle := 0.0
+	for at: Vector2i in b:
+		middle += at.x
+	middle /= b.size()
+	var seen := {}
+	for start: Vector2i in b:
+		if seen.has(start):
+			continue
+		var foot := [start]
+		seen[start] = true
+		var i := 0
+		while i < foot.size():
+			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var n: Vector2i = foot[i] + step
+				if b.has(n) and not seen.has(n):
+					seen[n] = true
+					foot.append(n)
+			i += 1
+		var sole := -1000
+		for at: Vector2i in foot:
+			sole = maxi(sole, at.y)
+		var x0 := 1000
+		var x1 := -1000
+		for at: Vector2i in foot:
+			shapes.snowshoes[at] = "4" if not b.has(at + Vector2i.UP) else "5"
+			if at.y == sole:
+				x0 = mini(x0, at.x)
+				x1 = maxi(x1, at.x)
+		var frame := {}
+		if side:
+			# Facing east as drawn: the heel to the west.
+			for x in range(x0 - 3, x1 + 2):
+				frame[Vector2i(x, sole)] = "3" if x == x0 - 3 else ("5" if x == x0 - 1 else "2")
+			frame[Vector2i(x1 + 2, sole - 1)] = "1"
+			frame[Vector2i(x1 + 1, sole - 1)] = "5"
+		else:
+			# Outward the side away from the other foot.
+			var left_out: bool = (x0 + x1) * 0.5 < middle
+			for dx: int in [-1, 1]:
+				var x := x0 if dx < 0 else x1
+				if (dx < 0) == left_out:
+					frame[Vector2i(x + dx, sole)] = "4"
+					frame[Vector2i(x + 2 * dx, sole)] = "2"
+					frame[Vector2i(x + 3 * dx, sole)] = "3"
+					frame[Vector2i(x + dx, sole - 1)] = "5"
+					frame[Vector2i(x + 2 * dx, sole - 1)] = "1"
+				else:
+					frame[Vector2i(x + dx, sole)] = "2"
+		for at: Vector2i in frame:
+			if not body.has(at) and not shapes.snowshoes.has(at):
+				shapes.snowshoes[at] = frame[at]
 
 ## The tunic, vest, poncho and apron of a frame, out of its shirt and coat (_shapes).
 static func _garments(shapes: Dictionary, out: Dictionary, dir: String) -> void:

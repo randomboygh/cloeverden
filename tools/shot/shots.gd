@@ -1235,6 +1235,15 @@ const SHOTS := {
 		"wear": "tools:canvas_backpack", "give": "tools:wicker_bag"},
 	# A winter evening in fibre clothes, chilled and wet: the warmth bar low and blue with
 	# the drop; and the bag open with them worn, one more cape chosen in the bag (its warmth).
+	# Snowshoes on deep snow (the "Snowshoes" bundle), close up, from the south and turned.
+	"snowshoes": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "keys": [],
+		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:snowshoes"], "settings": {"pixel_scale": 4}},
+	"snowshoes-walk": {"time": 0.42, "season": 3, "snow": 1.0, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "keys": [KEY_D], "key_frames": 20,
+		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:snowshoes"], "settings": {"pixel_scale": 4}},
+	"snowshoes-thin": {"time": 0.42, "season": 3, "snow": 0.6, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "keys": [],
+		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:snowshoes"], "settings": {"pixel_scale": 4}},
+	"snowshoes-bag": {"time": 0.45, "season": 3, "bag": true, "slot": 0,
+		"fill": [["tools:snowshoes", 1], ["tools:fur_boots", 1], ["tools:moccasins", 1]]},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the

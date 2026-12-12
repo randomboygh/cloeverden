@@ -288,6 +288,9 @@ const SCHEMAS := {
 		"wear_on": {"type": "enum", "values": ["", "head", "body", "legs", "feet", "back", "neck", "wrists", "ornament"], "default": ""},
 		# Clothes: how many degrees warmer the body is in it (Warmth.clothes; half when wet).
 		"warmth": {"type": "float", "min": 0.0, "default": 0.0},
+		# Worn on the feet: the share of the slowing of deep snow it takes off (snowshoes), and so
+		# of the toil of walking in it (Body.snow_grip, Character.update).
+		"snow_walk": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# Clothes on the figure: the picture sprites/worn/<look>.png of the bundle, laid
 		# over the body by where it is worn (Figure.dressed); none: not seen on it.
 		"look": {"type": "string", "default": ""},

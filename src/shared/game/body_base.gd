@@ -158,6 +158,9 @@ var load_scale := 1.0
 var swim_scale := 1.0
 ## What the weather leaves of the pace (see weather_pace), set each step.
 var weather_scale := 1.0
+## The share of the slowing of deep snow what is on the feet takes off (Items `snow_walk`:
+## snowshoes), set by its owner (Character.update).
+var snow_grip := 0.0
 ## Playtest switch: a press of jump in the air jumps again, to climb out of a deep
 ## pit by pressing it over and over.
 var air_jumps := false

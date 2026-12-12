@@ -1,0 +1,9 @@
+# Recipes of the "Snowshoes" bundle: branches ("Resources", the "Wood" bundle) bent into frames, laced with raw hide
+# ("Animals", the "Game animals" bundle) and tied with cord ("Materials"), by hand. Crafting level 1 opens them
+# (decision 202).
+- id: snowshoes
+  title: "[tools.recipes.snowshoes]"
+  makes: snowshoes
+  level: 1
+  needs: {resources:branch: 4, animals:hide: 1, materials:cord: 2}
+  time: 8

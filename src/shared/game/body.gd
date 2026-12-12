@@ -240,8 +240,8 @@ func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3
 ## What the weather leaves of the pace of the body at `p` (in cells) walking `dir`
 ## (x east, y south): 1 under a roof or with no clock. In the open deep snow (in
 ## winter, or all year on the high mountains, see WorldData.peak_snow) slows it
-## unless the column is a fresh trail, the wind against it slows it and the wind
-## behind it helps, and a blizzard or a sand storm slows it more.
+## unless the column is a fresh trail or the feet wear snowshoes (snow_grip), the
+## wind against it slows it and the wind behind it helps, and a blizzard or a sand storm slows it more.
 func weather_pace(p: Vector3, dir: Vector2) -> float:
 	if clock == null:
 		return 1.0
@@ -262,7 +262,7 @@ func weather_pace(p: Vector3, dir: Vector2) -> float:
 		var deep: float = smoothstep(SNOW_DEEP.x, SNOW_DEEP.y, maxf(clock.snow, world.peak_snow(p.y, x, z)))
 		if deep > 0.0:
 			var life: float = TRAIL_DAYS * (1.0 - 0.75 * snowing)
-			k -= SNOW_SLOW * deep * (1.0 - TRAIL_EASE * world.trail(x, z, clock.now(), life))
+			k -= SNOW_SLOW * deep * (1.0 - TRAIL_EASE * world.trail(x, z, clock.now(), life)) * (1.0 - snow_grip)
 	var wind: float = clampf((gust - WIND_FELT) / (WIND_FULL - WIND_FELT), 0.0, 1.0)
 	if wind > 0.0 and dir != Vector2.ZERO:
 		var along: float = dir.normalized().dot(clock.wind_dir())
