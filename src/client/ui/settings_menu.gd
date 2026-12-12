@@ -1582,8 +1582,8 @@ func _add_parts() -> void:
 
 
 ## The section «Бенчмарк» of «Другое», with «Отладка» (the player's consent: the report is a
-## tab of «Аналитика», DiagReport.tabs): what it does and «Запустить» on a second tap, or the
-## case being timed while it runs (Benchmark).
+## tab of «Аналитика», DiagReport.tabs): what it does, which run (BenchPlans.KINDS) and «Запустить» on a second
+## tap, or the case being timed while it runs (Benchmark).
 func _bench_rows() -> Array:
 	var bench = game.get("benchmark")
 	if bench == null or not game.settings.analytics:
@@ -1594,13 +1594,16 @@ func _bench_rows() -> Array:
 	if bench.running:
 		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
 	else:
-		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(), "confirm": true,
-			"works": bench.can_start()})
-		# The steps of «Качество теней» alone, in a couple of minutes (the user's ask 2026-12-11); the water at night
-		# alone (optimization queue row 1).
-		rows.append({"action": "[run_shadow_benchmark]", "do": func() -> void: bench.run(bench.SHADOWS), "confirm": true,
-			"works": bench.can_start()})
-		rows.append({"action": "[run_water_benchmark]", "do": func() -> void: bench.run(bench.WATER_NIGHT), "confirm": true,
+		# Which run: the general one, of a few minutes, or one of a kind of situation (the user's ask 2026-12-13).
+		var kinds: Array = bench.KINDS
+		rows.append(["[benchmark_kind]", bench.KIND_NAMES,
+			func() -> int: return bench.picked_kind(),
+			func(i: int) -> void:
+				bench.pick(i)
+				_fill.call_deferred()])
+		# What the run picked times.
+		rows.append({"note": bench.KIND_NOTES[bench.picked_kind()]})
+		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(kinds[bench.picked_kind()]), "confirm": true,
 			"works": bench.can_start()})
 	return rows
 

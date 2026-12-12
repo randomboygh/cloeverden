@@ -1,24 +1,14 @@
-extends Node
+extends "res://src/client/ui/bench_plans.gd"
 ## The benchmark («Настройки» → «Другое» → «Бенчмарк», the user's ask 2026-12-01): the
 ## game runs itself through what changes the frame rate and times each case on the device,
 ## then writes a report of where the frames drop, for whoever looks for what to make
-## lighter. The cases (see _plan), each one change from the base (the player's own
-## graphics settings, a forest, noon, clear weather, the camera as it is): the time of day,
-## each weather, each graphics setting and preset, the size of the sun's shadow map, the
-## pixel, parts of the picture hidden (the trees, their shadows, the grass... RenderToggles),
-## the interface hidden, the camera turned, a torch in hand in the forest at night, away from
-## fires (_torch_cases); then a meadow and a lake's shore at four times
-## of day, the sea by day, a campfire with a lantern and a torch set down by it by day and by
-## night, another in a field of ears by day, in the evening and at night, the water's
-## effects by day, and at the lake at night what the water at night may cost switched off one
-## at a time (_water_night_cases). Each step of «Качество теней» is timed in the forest by day and at night with the
-## torch in hand, by the campfire at night and in the ears at night (the group «shadows»);
-## by the campfire at night also with the kept real shadows not drawn again (their share, ShadowRefresh; at «высокое»
-## when the player's own step keeps none) and with the thing in hand switched every SWITCH_MS (a torch and an empty
-## hand, and taps on the figure's hand in the bag's window: the stops a switch makes, «engine» on a PC, 2026-12-11;
-## what each cost, _after); «Бенчмарк теней» (run(SHADOWS), the user's ask 2026-12-11) times those alone, in a couple of
-## minutes, «Бенчмарк воды ночью» (run(WATER_NIGHT)) the water's cases alone. One case times no frames: what the sound and the vibration ask of the device once (a sound's load,
-## its first play, a buzz; BenchSound), the line «Sound and vibration» of the report.
+## lighter. Which cases a run times is its kind (BenchPlans, the part before this one: a general run of a few
+## minutes, and one for each kind of situation: the shadows, the graphics, the weather, the water, the world's
+## building; the user's ask 2026-12-13), each one change from the base (the player's own graphics settings, a
+## forest, noon, clear weather, the camera as it is): the time of day, a weather, a graphics setting, a part of the
+## picture hidden (RenderToggles), the shaders changed (BenchShaders), vsync, a torch in hand, a place, the world
+## built while walking (_walk). One case times no frames: what the sound and the vibration ask of the device once
+## (a sound's load, its first play, a buzz; BenchSound), the line «Sound and vibration» of the report.
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
 ## BenchLand, content/core/bench_world.yaml, with its places (`places`: the forest, the
@@ -43,7 +33,8 @@ extends Node
 ## is in hand built (_dressed) and the picture settled
 ## (SETTLE_MS; a weather is settled at once,
 ## Cheats «weather_now»), for MEASURE_MS of frames timed on the clock (PerfPanel.on_frame:
-## the frame and its parts, the game's code, the engine, the drawing and the rest) with the
+## the frame and its parts, the game's code (with what of it is held to the chunks' budgets), the engine, the
+## drawing (with the renderer's own time on the CPU and the GPU, _measure_drawing) and the rest) with the
 ## renderer's counts. The frame-rate limit is lifted, «Авто» quality held and the real
 ## time and weather set aside for the run; the clock stops, the camera does not drift (_process).
 ## Everything goes back as it was at the end: the settings, the clock, the weather with what
@@ -66,14 +57,13 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchSound := preload("res://src/client/ui/bench_sound.gd")
+const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
 const SETTLE_MS := 1500
 const HOUR_SETTLE_MS := 3000
 const MEASURE_MS := 3000
-## The case of what the sound and the vibration ask once (BenchSound).
-const SOUND_CASE := "loads, first plays, buzzes"
 ## The longest wait for the chunks within reach to be built: at a new place, before any
 ## other case (a smaller pixel reaches farther), and for the trip there.
 const PLACE_BUILT_MOST_MS := 60000
@@ -81,59 +71,31 @@ const CASE_BUILT_MOST_MS := 20000
 const TRIP_MOST_MS := 40000
 ## Fewer chunks than this left to build on arriving: the building is not timed.
 const STREAM_LEAST := 4
-## The times of day tried: name, hour. The base is noon.
-const DAY_HOURS := [["morning", 7.0], ["day", 12.0], ["evening", 19.0], ["night", 0.0]]
-const BASE_HOUR := 12.0
-## The weathers tried (Clock.WEATHERS ids); clear is the base.
-const WEATHERS := ["cloudy", "fog", "dense_fog", "rain", "downpour", "storm", "hail", "snow", "blizzard"]
-const BASE_WEATHER := "clear"
-## The graphics switches turned the other way one at a time: the setting, its name.
-const SWITCHES := [["sun_rays", "sun rays"], ["effects", "weather and fire effects"], ["nature_fx", "life in the air"], ["body_fx", "breath and dust"],
-	["heat_fx", "heat shimmer"], ["drops_fx", "drops on the screen"], ["fog", "ground fog"], ["light_trees", "light trees"],
-	["edge_mist", "haze at the edge"]]
-## The steps of «Качество теней» (Settings `shadow_quality`) by name, each tried where the shadows show: in the
-## forest by day and at night with a torch in hand, by the campfire at night, in the ears at night (_shadow_cases).
-const SHADOW_LEVELS := ["off", "low", "medium", "high", "very high"]
-## The light a case of a torch in hand holds (`hold`, _torch_cases), put in the bag for nothing when it has none,
-## and how long that waits for it to reach the bag's copy.
-const HELD_LIGHT := "tools:torch"
 ## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
 const SWITCH_MS := 500
 ## After each switch (or tap), the slowest of this many frames from it on is what it cost (_after).
 const SWITCH_FRAMES := 4
-## The first step of «Качество теней» with a light's real shadow kept between its redraws (medium), and the step
-## the kept shadows' case is timed at when the player's own has none (high: ShadowRefresh).
-const KEPT_FROM := 2
-const KEPT_AT := 3
 ## The longest wait for the shaders a case's settings need, built before it is timed (_warm).
 const WARM_MOST_MS := 120000
 ## The longest wait for the figure's sheet with what a case put in hand, built before it is timed (_dressed).
 const DRESS_MOST_MS := 20000
 const GIVEN_MOST_MS := 3000
-## The quality presets (Settings.QUALITIES, from the lightest).
-const PRESETS := ["low", "medium", "high"]
-## The parts of the picture hidden one at a time (RenderToggles' names, DrawCensus.groups_of).
-const HIDDEN := ["chunks: ground", "chunks: water", "chunks: grass", "chunks: crowns", "chunks: crown shadows",
-	"chunks: bushes", "chunks: trees", "chunks: tree shadows", "animals", "effects", "player"]
-## What the water at night may cost, hidden one at a time at the lake at night (_water_night_cases): the part
-## (RenderToggles), the case's name.
-const WATER_NIGHT_HIDDEN := [["chunks: water", "water hidden"], ["effects: sun path on water", "moon's path on water hidden"],
-	["effects: glows", "mushroom lights hidden"], ["effects: lit", "light cells' lights hidden"],
-	["light: fires and torches", "all small lights hidden"], ["light: sun and moon", "moonlight hidden"],
-	["effects: wisps", "wisps hidden"], ["effects: reflections in water", "reflections hidden"],
-	["effects: lights glittering on water", "glints hidden"], ["effects: waves on water", "waves hidden"],
-	["effects: steam over water", "steam hidden"], ["effects: rings and splashes", "rings hidden"],
-	["environment: fog", "sky fog hidden"], ["environment: glow", "glow hidden"]]
-## The runs of one situation alone (run): the steps of «Качество теней», the water at night.
-const SHADOWS := "shadows"
-const WATER_NIGHT := "water_night"
-## The camera turned by these steps (CameraRig.TURN_STEP, 45°).
-const TURNS := [2, 4, 6]
+## The walk through new land (_walk): the way it pushes on the screen (up), and its steps aside where it is stopped:
+## fewer than STUCK_CELLS cells in STUCK_MS, then SIDE_MS aside.
+const WALK_WAY := Vector2(0.0, -1.0)
+const STUCK_MS := 500
+const STUCK_CELLS := 0.5
+const SIDE_MS := 700
 ## A frame longer than this is a freeze (PerfPanel.FREEZE_MS), or than FREEZE_TIMES the case's usual (median) frame
 ## where that is longer: on a phone whose every frame took over 50 ms (a Huawei, 2026-12-11) every frame was a
 ## freeze, set apart, and most cases came out at 0 fps.
 const FREEZE_MS := 50.0
 const FREEZE_TIMES := 2.0
+## The parts of the game's code held to the chunks' budgets (Main: the world made round the players, the chunks
+## built): «budgeted» in a case's line (_budgeted).
+const BUDGETED := ["world", "chunks"]
+## The frames of a case whose renderer's times are left out (_summed): they come this many frames late.
+const RENDER_LAG := 6
 ## A case this much slower than the base (ms a frame) is a drop, this much faster a gain.
 const DIFFERENT_MS := 0.3
 ## A drop of this many frames a second is shown red.
@@ -154,6 +116,9 @@ const GROUPS := [["base", "Base over the run", "The base timed again before each
 	["camera", "Camera", "Turned from where it was, {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average)."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
+	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
+		+ "on Android nothing), the trees' crowns throwing their empty texels away first, the crowns' leaf cards on their "
+		+ "far side left out (what a crown with a solid core could save at most), vsync off."],
 	["water", "Water effects", "At the lake, by day."],
 	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."]]
 ## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
@@ -166,7 +131,6 @@ const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow"
 ## ...and of those, what lies on the ground: put back after each weather.
 const GROUND_STATE := ["snow", "wet", "puddles", "soak", "shrooms", "leaf_fall"]
 
-var game
 ## A run is under way.
 var running := false
 ## The case being timed and how many there are (for the line over the screen and «Другое»).
@@ -184,13 +148,6 @@ static var _queued := false
 static var _back_in := false
 ## The run ended in its world: its report is opened where it was started, once that is up.
 static var _show_report := false
-## The run times only one situation's cases (run): "" every case, SHADOWS the steps of «Качество теней» («Бенчмарк
-## теней»), WATER_NIGHT the water at night («Бенчмарк воды ночью»); kept over the restarts of the scene.
-static var _only := ""
-## For tests: the cases run where the player stands, no trip; only the cases named
-## (`only`, all when empty); shorter waits.
-var stay := false
-var only: Array = []
 var measure_ms := MEASURE_MS
 var settle_ms := SETTLE_MS
 var built_most_ms := CASE_BUILT_MOST_MS
@@ -199,7 +156,6 @@ var place_built_most_ms := PLACE_BUILT_MOST_MS
 var _stop := false
 var _plan_list: Array = []
 var _results: Array = []
-var _notes: Array = []
 ## The line of the sound's case (BenchSound), "" when it was not run.
 var _sound_line := ""
 var _started := 0
@@ -229,7 +185,6 @@ var _new_place := false
 ## The base timed first, and the last one timed (see _again).
 var _first := {}
 var _anchor := {}
-var _cheats := false
 ## The frames being collected (see _on_frame), each [ms, its six parts, the game's code by part (µs), calls,
 ## objects, prims, its biggest part and what came before it (PerfPanel's, for a frame over FREEZE_MS)].
 var _collect := false
@@ -242,6 +197,17 @@ var _layer: CanvasLayer
 var _label: Label
 ## Half the spread of the bases' ms over the run (see _make_report): a smaller Δ is noise.
 var _noise := 0.0
+## The shaders a case changed (BenchShaders.recode), to put back after it.
+var _recoded := {}
+## Vsync as it was before a case turned it off (DisplayServer.VSyncMode), -1 when none did.
+var _vsync := -1
+## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
+var _holes := 0
+## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
+## aside, which side (1 right, -1 left)].
+var _stuck: Array = [0, Vector3.ZERO, 0, 1.0]
+## The viewports whose drawing is timed on the CPU and the GPU while a run is under way (_measure_drawing).
+var _drawn: Array = []
 
 
 func _init(g) -> void:
@@ -278,12 +244,30 @@ func can_start() -> bool:
 	return not running and not _queued and game.link.join_url == "" and (_in_world() or not game.world_started)
 
 
-## Starts a run from the menu: every case (`only` ""), or one situation's alone (SHADOWS, WATER_NIGHT).
-func run(only_these := "") -> void:
+## The kind of run «Другое» starts (BenchPlans.KINDS): the general one at first.
+static var picked := 0
+
+
+## Starts a run of kind `kind` (BenchPlans.KINDS) from the menu.
+func run(kind: String) -> void:
 	if running or _queued:
 		return
-	_only = only_these
+	_kind = kind if kind in KINDS else KINDS[0]
 	start()
+
+
+## The kind of the run under way or the last one.
+static func kind() -> String:
+	return _kind
+
+
+## The kind «Другое» shows picked (KINDS' index), and picking one.
+func picked_kind() -> int:
+	return picked
+
+
+func pick(i: int) -> void:
+	picked = clampi(i, 0, KINDS.size() - 1)
 
 
 ## Starts a run: in the benchmark's world (or where the player stands, `stay`), with the
@@ -316,7 +300,9 @@ func start() -> void:
 	_remember()
 	Journal.info("perf", "benchmark started, %d cases" % steps)
 	game.perf.on_frame = _on_frame
+	_measure_drawing(true)
 	await _run()
+	_measure_drawing(false)
 	game.perf.on_frame = Callable()
 	_collect = false
 	await _restore()
@@ -333,6 +319,23 @@ func start() -> void:
 	# The report on its tab of «Аналитика», over the world as it was.
 	if _in_world():
 		_open_report()
+
+
+## Times the drawing of the screen and of the 3D view on the CPU and the GPU while the run lasts (PLATFORM-2A: what
+## of «draw» the renderer works and what it waits, for the screen above all); left on after where the far chunks'
+## budget reads them (Main._note_slack, on a PC).
+func _measure_drawing(on: bool) -> void:
+	if on:
+		_drawn = []
+		for vp: Viewport in [get_viewport(), game.view.viewport]:
+			if vp != null:
+				_drawn.append(vp.get_viewport_rid())
+	var slack = game.chunks.slack if game.chunks != null else null
+	var keep: bool = not on and slack != null and slack.on
+	for rid in _drawn:
+		RenderingServer.viewport_set_measure_render_time(rid, on or keep)
+	if not on:
+		_drawn = []
 
 
 ## Saves the world being played and starts the game again in the benchmark's world, made
@@ -383,227 +386,6 @@ func shown() -> Array:
 ## The cases in the order they run: {group, name, place, and what each changes from the
 ## base: hour, weather (an id), values (settings), map (shadow map index), hide (a part's
 ## name), hud (false: hidden), turn (steps)}.
-func _plan() -> Array:
-	if _only == SHADOWS:
-		return _filtered(_shadow_plan())
-	if _only == WATER_NIGHT:
-		return _filtered(_water_plan())
-	var s = game.settings
-	var here := "here" if stay else "forest"
-	# The building first, as it goes on arriving; then the base, with the world built.
-	var out := [{"group": "world", "name": "chunks being built", "place": here, "stream": true},
-		{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
-	# The far ring built again (its meshes), at the budget this device's frame allows and at
-	# the phones' (ChunkStreamer.slack, the user's PC report 2026-12-11).
-	# What the sound and the vibration ask of the device once (BenchSound): no frames timed.
-	out.append({"group": "sound", "name": SOUND_CASE, "place": here, "sound": true})
-	out.append({"group": "world", "name": "far chunks built again", "place": here, "rebuild": true})
-	out.append({"group": "world", "name": "far chunks built again at the phones' budget", "place": here,
-		"rebuild": true, "phone": true})
-	if _cheats:
-		for h: Array in DAY_HOURS:
-			if h[1] == BASE_HOUR:
-				continue
-			# A torch in hand there at night (_torch_cases), set against the night.
-			var torch: bool = h[0] == "night" and not stay
-			out.append({"group": "places", "name": "%s, %s" % [here, h[0]], "place": here, "hour": h[1], "anchor": torch})
-			if torch:
-				out.append_array(_torch_cases(here))
-		out.append(_again(here, "the weather"))
-		for w: String in WEATHERS:
-			out.append({"group": "weather", "name": w.replace("_", " "), "place": here, "weather": w})
-	var v: Dictionary = s.values
-	out.append(_again(here, "the graphics"))
-	for i in s.SHADOW_MAPS.size():
-		# On «очень высокое» the smaller maps are drawn at its least (Settings.map_side): not tried.
-		if s.map_side(i, v.shadow_quality) != s.map_side(s.shadow_map, v.shadow_quality):
-			out.append({"group": "graphics", "name": "shadow map %d" % s.SHADOW_MAPS[i], "place": here, "map": i})
-	for sw: Array in SWITCHES:
-		if v.has(sw[0]):
-			out.append({"group": "graphics", "name": "%s %s" % [sw[1], "off" if v[sw[0]] else "on"], "place": here,
-				"values": {sw[0]: not v[sw[0]]}})
-	out.append(_again(here, "the shadows"))
-	out.append_array(_shadow_cases(here, "%s, day" % here, BASE_HOUR))
-	out.append(_again(here, "the hidden parts"))
-	for part: String in HIDDEN:
-		out.append({"group": "hidden", "name": part.trim_prefix("chunks: "), "place": here, "hide": part})
-	out.append({"group": "hidden", "name": "interface", "place": here, "hud": false})
-	out.append(_again(here, "the camera"))
-	for t: int in TURNS:
-		out.append({"group": "camera", "name": "%d°" % (t * 45), "place": here, "turn": t})
-	out.append({"group": "end", "name": "%s, day, again after its cases" % here, "place": here, "anchor": true})
-	# A smaller pixel shows more of the world, built for it and kept: last, the largest pixel first.
-	for i in s.QUALITIES.size():
-		out.append({"group": "graphics", "name": "preset %s" % PRESETS[i], "place": here, "values": s.QUALITIES[i]})
-	for i in range(s.PIXEL_SIZES.size() - 1, -1, -1):
-		if i != v.pixel_scale:
-			out.append({"group": "graphics", "name": "pixel ×%s" % str(s.PIXEL_SIZES[i]), "place": here,
-				"values": {"pixel_scale": i}})
-	if not stay:
-		for p: String in ["meadow", "water"]:
-			# The day there first, set against the forest's base: the base of what follows there.
-			out.append({"group": "places", "name": "%s, day" % p, "place": p, "ref": "first", "anchor": true})
-			for h: Array in DAY_HOURS:
-				# The water's night after its effects by day, as the base of the water at night's cases.
-				if h[1] != BASE_HOUR and not (p == "water" and h[0] == "night"):
-					out.append({"group": "places", "name": "%s, %s" % [p, h[0]], "place": p, "hour": h[1]})
-		for i in 3:
-			if i != v.water_fx:
-				out.append({"group": "water", "name": "water effects %s" % ["off", "rings and glints",
-					"with reflections"][i], "place": "water", "values": {"water_fx": i}})
-		if _cheats:
-			out.append_array(_water_night_cases(v))
-		out.append({"group": "places", "name": "sea, day", "place": "sea", "ref": "first"})
-		# By the campfire (a lantern and a torch set down by it): the day set against the forest's, the night
-		# against that day, then each other step of «Качество теней» at night, set against the night there.
-		out.append({"group": "places", "name": "fire, day", "place": "fire", "ref": "first", "anchor": true})
-		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "anchor": true})
-		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
-		out.append_array(_fire_cases("fire", game.settings.value("shadow_quality")))
-		# A campfire in a field of ears, in thick grass (the user's ask 2026-12-10): by day set
-		# against the forest's, in the evening and at night against that day; then each other step of
-		# «Качество теней» at night (the tall grass and the ears cast from the fire from «высокое»).
-		out.append({"group": "places", "name": "fire in ears, day", "place": "field", "ref": "first", "anchor": true})
-		out.append({"group": "places", "name": "fire in ears, evening", "place": "field", "hour": 19.0})
-		out.append({"group": "places", "name": "fire in ears, night", "place": "field", "hour": 0.0, "anchor": true})
-		out.append_array(_shadow_cases("field", "fire in ears, night", 0.0))
-	if not _cheats:
-		_notes.append("No cheats here (a server without them): without the time of day and the weather.")
-	return _filtered(out)
-
-
-## The water alone («Бенчмарк воды ночью», the user's ask 2026-12-13 for short runs of one situation): the lake by
-## day as the base, its effects by day, then the water at night's cases (_water_night_cases).
-func _water_plan() -> Array:
-	var v: Dictionary = game.settings.values
-	var out := [{"group": "places", "name": "water, day", "place": "water", "base": true}]
-	if stay or not _cheats:
-		_notes.append("The water at night needs the benchmark's world with cheats: only the day there.")
-		return out
-	for i in 3:
-		if i != v.water_fx:
-			out.append({"group": "water", "name": "water effects %s" % ["off", "rings and glints",
-				"with reflections"][i], "place": "water", "values": {"water_fx": i}})
-	out.append_array(_water_night_cases(v))
-	return out
-
-
-## The lake's shore at night, set against its day, then what the water at night may cost switched off one at a time,
-## each set against the night there (the Huawei's 208 ms a frame there against 53 by day, 2026-12-11, cause not
-## known: plan/optimization_audit.md, queue row 1). The night's own case names what burns there (_night_water).
-static func _water_night_cases(v: Dictionary) -> Array:
-	var out := [{"group": "places", "name": "water, night", "place": "water", "hour": 0.0, "anchor": true,
-		"night_water": true}]
-	for part: Array in WATER_NIGHT_HIDDEN:
-		out.append({"group": "water_night", "name": part[1], "place": "water", "hour": 0.0, "hide": part[0]})
-	if v.get("fog", false):
-		out.append({"group": "water_night", "name": "ground fog off", "place": "water", "hour": 0.0,
-			"values": {"fog": false}})
-	if v.get("edge_mist", false):
-		out.append({"group": "water_night", "name": "haze at the edge off", "place": "water", "hour": 0.0,
-			"values": {"edge_mist": false}})
-	for i in 2:
-		if i != v.water_fx:
-			out.append({"group": "water_night", "name": "water effects %s" % ["off", "rings and glints"][i],
-				"place": "water", "hour": 0.0, "values": {"water_fx": i}})
-	return out
-
-
-## What lights and glows at the lake at night, for the night's line: the moon's path on the water (how strong), the
-## glowing mushrooms' and the light cells' lights burning (GlowLights), the sea glowing (Sky.glowing_night), the
-## ground fog (Sky.ground_fog), the will-o'-the-wisps.
-func _night_water() -> String:
-	var fx = game.effects
-	var path = game.water_mat.get_shader_parameter("sun_path") if game.water_mat != null else null
-	var moon: float = path.z if path is Vector4 else 0.0
-	var burning := func(set_of) -> int:
-		var n := 0
-		if set_of != null:
-			for l: OmniLight3D in set_of.lights:
-				n += 1 if l.visible else 0
-		return n
-	var wisps := 0
-	if fx.wisps != null:
-		for w: Dictionary in fx.wisps.wisps:
-			wisps += 1 if w.node.visible else 0
-	var clock = game.clock
-	return " (moon's path %.2f, mushroom lights %d, cell lights %d, sea glow %s, ground fog %.2f, wisps %d)" % [moon,
-		burning.call(fx.glows), burning.call(fx.lit), "yes" if game.sky.glowing_night(clock.day, clock.time_of_day)
-		else "no", game.sky.ground_fog, wisps]
-
-
-## The cases of `out` that `only` names (all when it is empty).
-func _filtered(out: Array) -> Array:
-	if not only.is_empty():
-		out = out.filter(func(c: Dictionary) -> bool: return c.name in only)
-	return out
-
-
-## «Бенчмарк теней»: each step of «Качество теней» in the forest by day, then with a torch in hand there, by the
-## campfire and in the ears at night, each set against the player's own step there (the base of the place, timed first).
-func _shadow_plan() -> Array:
-	var here := "here" if stay else "forest"
-	var out := [{"group": "places", "name": "%s, day" % here, "place": here, "base": true}]
-	out.append_array(_shadow_cases(here, "%s, day" % here, BASE_HOUR))
-	if not stay and _cheats:
-		out.append_array(_torch_cases(here))
-		out.append({"group": "places", "name": "fire, night", "place": "fire", "hour": 0.0, "ref": "first", "anchor": true})
-		out.append_array(_shadow_cases("fire", "fire, night", 0.0))
-		out.append_array(_fire_cases("fire", game.settings.value("shadow_quality")))
-		out.append({"group": "places", "name": "fire in ears, night", "place": "field", "hour": 0.0, "ref": "first",
-			"anchor": true})
-		out.append_array(_shadow_cases("field", "fire in ears, night", 0.0))
-	_notes.append("The shadows alone: the steps of Shadow quality against the player's own (%s)."
-		% SHADOW_LEVELS[game.settings.value("shadow_quality")])
-	if not _cheats:
-		_notes.append("No cheats here (a server without them): only the day where the player stands.")
-	return out
-
-
-## Each step of «Качество теней» but the player's own at `place` (named `at`), at `hour`, with what `more` adds
-## to each case, set against the case timed last before them there (its anchor).
-func _shadow_cases(place: String, at: String, hour: float, more := {}) -> Array:
-	var own: int = game.settings.value("shadow_quality")
-	var out := []
-	for i in SHADOW_LEVELS.size():
-		if i != own:
-			var c := {"group": "shadows", "name": "%s: shadows %s" % [at, SHADOW_LEVELS[i]], "place": place,
-				"hour": hour, "values": {"shadow_quality": i}}
-			c.merge(more)
-			out.append(c)
-	return out
-
-
-## A torch in hand at `place` at night, away from fires (the user's ask 2026-12-10: a torch's light and its real
-## shadow, the nearest light's, from everything round), set against the case timed last before it there; then
-## each other step of «Качество теней» with it, set against it.
-func _torch_cases(place: String) -> Array:
-	var at := "%s, night, torch in hand" % place
-	var out := [{"group": "places", "name": at, "place": place, "hour": 0.0, "hold": HELD_LIGHT, "anchor": true}]
-	out.append_array(_shadow_cases(place, at, 0.0, {"hold": HELD_LIGHT}))
-	return out
-
-
-## By the campfire (`place`) at night: the kept real shadows of the lights not drawn again (`still`: what their
-## redrawing for the swaying plants costs, ShadowRefresh), set against the night there at the player's own step of
-## «Качество теней» (`own`), or at KEPT_AT against that step's case when the player's keeps none (below KEPT_FROM:
-## at «выкл» a phone's run timed nothing kept, 2026-12-12); then, set against the night there, a torch put in the
-## hand and taken out of it every SWITCH_MS (`switch`: the stops of a switch), and the same by a press and a lift
-## of the mouse on the right hand of the figure in the bag's window, as the player taps it (`tap`).
-static func _fire_cases(place: String, own: int) -> Array:
-	var still := {"group": "shadows", "name": "%s, night: kept shadows not redrawn" % place, "place": place,
-		"hour": 0.0, "still": true}
-	if own < KEPT_FROM:
-		still.name = "%s, night: shadows %s, kept ones not redrawn" % [place, SHADOW_LEVELS[KEPT_AT]]
-		still.values = {"shadow_quality": KEPT_AT}
-		still.ref_name = "%s, night: shadows %s" % [place, SHADOW_LEVELS[KEPT_AT]]
-	return [still,
-		{"group": "shadows", "name": "%s, night: torch in hand switched" % place, "place": place, "hour": 0.0,
-			"switch": HELD_LIGHT},
-		{"group": "shadows", "name": "%s, night: hand tapped in the bag" % place, "place": place, "hour": 0.0,
-			"switch": HELD_LIGHT, "tap": true}]
-
-
 func _run() -> void:
 	for c: Dictionary in _plan_list:
 		if not _in_world():
@@ -647,7 +429,9 @@ func _run() -> void:
 			_new_place = false
 		await _warm()
 		await _dressed()
-		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if hour_changed else settle_ms)
+		# A shader changed (recode) is built again in the frames that first draw it.
+		var longer: bool = hour_changed or c.has("recode")
+		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
 		var slack = game.chunks.slack
 		var was_on: bool = slack.on
 		if rebuild:
@@ -657,12 +441,27 @@ func _run() -> void:
 			game.chunks.hold = false
 			left = game.chunks.unbuild_far()
 		_budgets = [0, 0]
-		var r := await _measure(c.get("switch", ""), c.get("tap", false))
+		_holes = 0
+		var walk: bool = c.get("walk", false)
+		var walked := []
+		var r := {}
+		if walk:
+			game.chunks.hold = false
+			walked = await _walk()
+			r = walked[0]
+		else:
+			r = await _measure(c.get("switch", ""), c.get("tap", false))
 		var budget := " · budget %.1f ms" % (_budgets[0] / 1000.0 / maxi(1, _budgets[1]))
 		r.name = c.name
 		if c.get("night_water", false):
 			r.name += _night_water()
-		if c.get("stream", false):
+		if walk:
+			r.name = "%s (%d cells, a hole on the screen in %d %% of the frames, the screen whole %s after%s)" % [c.name,
+				roundi(walked[1]), roundi(100.0 * _holes / maxi(1, r.frames)), "%.1f s" % (walked[2] / 1000.0)
+				if walked[2] >= 0 else "not %d s" % (WHOLE_MOST_MS / 1000), budget]
+			# Far from the place: the next case goes there again.
+			_place = ""
+		elif c.get("stream", false):
 			r.name = "%s (%d left to build at the start%s)" % [c.name, left, budget]
 		elif rebuild:
 			var built: int = left - game.chunks.left_to_build()
@@ -681,6 +480,32 @@ func _run() -> void:
 			_anchor = r
 		_results.append(r)
 		_undo(c)
+		if c.has("recode"):
+			# The shaders as they were built again before the next case settles.
+			await _wait(settle_ms)
+
+
+## What lights and glows at the lake at night, for the night's line: the moon's path on the water (how strong), the
+## glowing mushrooms' and the light cells' lights burning (GlowLights), the sea glowing (Sky.glowing_night), the
+## ground fog (Sky.ground_fog), the will-o'-the-wisps.
+func _night_water() -> String:
+	var fx = game.effects
+	var path = game.water_mat.get_shader_parameter("sun_path") if game.water_mat != null else null
+	var moon: float = path.z if path is Vector4 else 0.0
+	var burning := func(set_of) -> int:
+		var n := 0
+		if set_of != null:
+			for l: OmniLight3D in set_of.lights:
+				n += 1 if l.visible else 0
+		return n
+	var wisps := 0
+	if fx.wisps != null:
+		for w: Dictionary in fx.wisps.wisps:
+			wisps += 1 if w.node.visible else 0
+	var clock = game.clock
+	return " (moon's path %.2f, mushroom lights %d, cell lights %d, sea glow %s, ground fog %.2f, wisps %d)" % [moon,
+		burning.call(fx.glows), burning.call(fx.lit), "yes" if game.sky.glowing_night(clock.day, clock.time_of_day)
+		else "no", game.sky.ground_fog, wisps]
 
 
 ## The case timed last named `name`, or `or_else` when none is.
@@ -719,11 +544,6 @@ func _dressed() -> void:
 	var from := Time.get_ticks_msec()
 	while player.dressing() and Time.get_ticks_msec() - from < DRESS_MOST_MS and _in_world() and not _stop:
 		await get_tree().process_frame
-
-
-## The base timed again before the cases of `what`: the cases after it are set against it.
-static func _again(here: String, what: String) -> Dictionary:
-	return {"group": "base", "name": "%s, day, before %s" % [here, what], "place": here, "anchor": true}
 
 
 ## Takes the player to place `place` of the benchmark's world (BenchLand.place; «here»
@@ -815,6 +635,11 @@ func _apply(c: Dictionary) -> bool:
 		_hidden_here.append(c.hide)
 	if c.has("hud"):
 		game.hud.visible = c.hud
+	if c.has("recode"):
+		_recoded = BenchShaders.recode(BenchShaders.shaders_in(game.view.viewport), c.recode)
+	if c.has("vsync"):
+		_vsync = DisplayServer.window_get_vsync_mode()
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if c.vsync else DisplayServer.VSYNC_DISABLED)
 	if c.has("turn"):
 		game.view.turn_by(c.turn)
 		# There at once, not gliding: the chunks built are those of the view timed.
@@ -880,6 +705,11 @@ func _undo(c: Dictionary) -> void:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []
 	game.hud.visible = true
+	BenchShaders.restore(_recoded)
+	_recoded = {}
+	if _vsync >= 0:
+		DisplayServer.window_set_vsync_mode(_vsync)
+		_vsync = -1
 	if c.get("still", false):
 		game.effects.hold_shadows(false)
 	if c.get("tap", false) and game.hud.bag_open():
@@ -988,11 +818,52 @@ func _restore() -> void:
 
 # --- Timing ----------------------------------------------------------------------------
 
+## The walk through new land (WORLD-1, -8): the player walks up the screen (north, as the camera looks on arriving)
+## for WALK_MS, as with the keys held, the world built as in play, a step aside where something stops them (_steer);
+## the frames timed meanwhile, those with a hole on the screen counted (_holes). Then waits for the screen to be
+## whole (WHOLE_MOST_MS at most): [the frames (_summed), cells walked, ms till whole (-1: not in time)].
+func _walk() -> Array:
+	var player = game.player
+	var from: Vector3 = player.position
+	_stuck = [Time.get_ticks_msec(), from, 0, 1.0]
+	game.controls.bench_move = WALK_WAY
+	var r: Dictionary = await _measure("", false, WALK_MS, _steer)
+	game.controls.bench_move = Vector2.ZERO
+	var cells: float = Vector2(player.position.x - from.x, player.position.z - from.z).length() / game.CELL \
+		if _in_world() else 0.0
+	var stopped := Time.get_ticks_msec()
+	await get_tree().process_frame
+	while game.chunks.lagging and Time.get_ticks_msec() - stopped < WHOLE_MOST_MS and _in_world() and not _stop:
+		await get_tree().process_frame
+	var took := Time.get_ticks_msec() - stopped
+	return [r, cells, took if not game.chunks.lagging else -1]
+
+
+## Each frame of the walk: where the player has hardly moved for STUCK_MS (a trunk, a rock, a slope too steep), a
+## step aside for SIDE_MS, the other side each time, then up the screen again.
+func _steer() -> void:
+	var now := Time.get_ticks_msec()
+	var at: Vector3 = game.player.position
+	if now < _stuck[2]:
+		return
+	game.controls.bench_move = WALK_WAY
+	if now - _stuck[0] < STUCK_MS:
+		return
+	var moved: float = Vector2(at.x - _stuck[1].x, at.z - _stuck[1].z).length() / game.CELL
+	if moved < STUCK_CELLS:
+		_stuck[3] = -_stuck[3]
+		_stuck[2] = now + SIDE_MS
+		game.controls.bench_move = Vector2(_stuck[3], 0.3)
+	_stuck[0] = now
+	_stuck[1] = at
+
+
 ## Times MEASURE_MS of frames (_summed). With `switch` (an item's id) puts it in the left hand and takes it out
 ## again every SWITCH_MS, with `tap` by a press and, half that later, a lift of the mouse on the figure's right hand
 ## in the bag's window (InventoryWindow._tap_person: the first tap makes it the hand in use, the next gives it the
 ## next tool); what each cost is `switches` (_after).
-func _measure(switch := "", tap := false) -> Dictionary:
+func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dictionary:
+	var timed := measure_ms if ms < 0 else ms
 	_rows = []
 	_collect = true
 	# A part hidden is not looked for again meanwhile (found while the case settled).
@@ -1001,7 +872,9 @@ func _measure(switch := "", tap := false) -> Dictionary:
 	var switched := from
 	var pressed := false
 	var marks := []
-	while Time.get_ticks_msec() - from < measure_ms and not _stop:
+	while Time.get_ticks_msec() - from < timed and not _stop and _in_world():
+		if each.is_valid():
+			each.call()
 		if tap and Time.get_ticks_msec() - switched >= SWITCH_MS / 2:
 			switched = Time.get_ticks_msec()
 			pressed = not pressed
@@ -1090,7 +963,7 @@ static func _click(cell: Control, down: bool) -> void:
 
 ## The frames `rows` of a case (see _rows): {fps, all_fps (of every frame), low (the 1 % worst, as a rate), ms,
 ## parts (avg ms of each of PerfPanel's six), work (the game's code by part, avg ms), calls, objects, prims (avg a
-## frame), freezes, freeze_ms, freeze_list ([ms, biggest part, marks] each), freeze_at, frames}. A frame over
+## frame), draw_cpu, draw_gpu (the drawing timed on the CPU and the GPU, avg ms, 0 where not timed), freezes, freeze_ms, freeze_list ([ms, biggest part, marks] each), freeze_at, frames}. A frame over
 ## freeze_at (FREEZE_MS, or FREEZE_TIMES the usual frame where that is longer) is a freeze, counted apart: the
 ## averages are of the other frames (a freeze of a second would swell the mean of 3 s of frames by ~20 ms,
 ## 2026-12-02), so at least half of them.
@@ -1107,8 +980,10 @@ static func _summed(rows: Array) -> Dictionary:
 	var parts := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	var work := {}
 	var counts := [0.0, 0.0, 0.0]
+	var drawn := [0.0, 0.0, 0]
 	var freezes := []
-	for row: Array in rows:
+	for at in rows.size():
+		var row: Array = rows[at]
 		var ms: float = row[0]
 		total += ms
 		if ms > freeze_at:
@@ -1125,6 +1000,12 @@ static func _summed(rows: Array) -> Dictionary:
 			work[k] = work.get(k, 0.0) + w[k]
 		for i in 3:
 			counts[i] += row[3 + i]
+		# The renderer's times come some frames late (5 on GL, 2026-12-13): those of the case's first frames are of
+		# the frames that settled it, and one as long as a freeze is a freeze's of before.
+		if row.size() > 9 and at >= RENDER_LAG and row[8] <= freeze_at:
+			drawn[0] += row[8]
+			drawn[1] += row[9]
+			drawn[2] += 1
 	var worst := mini(maxi(1, ceili(sorted.size() * 0.01)), sorted.size())
 	var low_ms := 0.0
 	for i in worst:
@@ -1138,7 +1019,8 @@ static func _summed(rows: Array) -> Dictionary:
 	var ms := smooth_total / n
 	return {"fps": 1000.0 / ms if ms > 0.0 else 0.0, "all_fps": 1000.0 * sorted.size() / total if total > 0.0 else 0.0,
 		"low": 1000.0 / low_ms if low_ms > 0.0 else 0.0, "ms": ms, "parts": parts, "work": work,
-		"calls": counts[0] / n, "objects": counts[1] / n, "prims": counts[2] / n, "freezes": freezes.size(),
+		"calls": counts[0] / n, "objects": counts[1] / n, "prims": counts[2] / n, "draw_cpu": drawn[0] / maxi(drawn[2], 1),
+		"draw_gpu": drawn[1] / maxi(drawn[2], 1), "freezes": freezes.size(),
 		"freeze_ms": freeze_total, "freeze_list": freezes, "freeze_at": freeze_at, "frames": sorted.size()}
 
 
@@ -1148,12 +1030,20 @@ func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 		return
 	_budgets[0] += game.chunks.stream_budget()
 	_budgets[1] += 1
+	if game.chunks.lagging:
+		_holes += 1
+	# The drawing's time on the CPU and on the GPU (the frame before's: the GPU's comes later), 0 where not timed.
+	var cpu := 0.0
+	var gpu := 0.0
+	for rid in _drawn:
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	# A frame over FREEZE_MS PerfPanel has just kept (add_frame, before on_frame): its biggest part and its marks.
 	var f: Array = game.perf.last_freeze if ms > FREEZE_MS else []
 	_rows.append([ms, parts.duplicate(), work.duplicate(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
-		f[1][0][0] if f.size() > 1 and not f[1].is_empty() else "", f[2] if f.size() > 2 else []])
+		f[1][0][0] if f.size() > 1 and not f[1].is_empty() else "", f[2] if f.size() > 2 else [], cpu, gpu])
 
 
 # --- The report ------------------------------------------------------------------------
@@ -1162,7 +1052,7 @@ func _make_report() -> void:
 	lines = []
 	var s = game.settings
 	var secs := (Time.get_ticks_msec() - _started) / 1000
-	_add("Run %s, %d min %d s, %d of %d cases timed." % [_started_at, secs / 60, secs % 60,
+	_add("Run %s (%s), %d min %d s, %d of %d cases timed." % [_started_at, _kind, secs / 60, secs % 60,
 		_results.size() + (1 if _sound_line != "" else 0), steps])
 	var screen: Vector2i = get_viewport().get_visible_rect().size
 	var shadows: int = _saved_values.shadow_quality
@@ -1173,8 +1063,14 @@ func _make_report() -> void:
 		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run). "
 		+ "A frame over %d ms, or over twice the case's usual frame where that is longer (then said with its freezes), is "
 		+ "a freeze, counted apart: fps, ms and the parts are of the other frames, 'all' of every frame; after the "
-		+ "freezes, what each was mostly (its biggest part) and what came before it.") % FREEZE_MS,
+		+ "freezes, what each was mostly (its biggest part) and what came before it. Game (budgeted): the world's making "
+		+ "and building, held to their budgets. Draw (CPU, GPU, waiting): the renderer's own time on the CPU and on the "
+		+ "GPU (? where the device does not time it), the rest of draw waited for the screen or the GPU.") % FREEZE_MS,
 		"muted")
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_add("GL: the opaque shaders mark the stencil, so the engine draws every opaque thing once more, depth only, "
+			+ "before the picture; no count has those draws (measured 2026-12-12: +32-39 % primitives, about a third more "
+			+ "real draws than the calls shown). The case «stencil marks off» times them.", "muted")
 	for n: String in _notes:
 		_add(n, "accent")
 	if _warm_ms > 0:
@@ -1333,10 +1229,30 @@ func _base() -> Dictionary:
 static func _line(r: Dictionary, base: Dictionary) -> String:
 	var p: Array = r.parts
 	var delta := "" if base.is_empty() else " (%+.0f)" % (r.fps - base.fps)
-	var out := "%.0f fps%s%s · 1%% low %.0f · %.1f ms: game %.1f, engine %.1f, draw %.1f, rest %.1f · %d calls, %d objects, %dk prims" % [
-		r.fps, delta, " (all %.0f)" % r.all_fps if r.freezes > 0 else "", r.low, r.ms, p[0], p[1], p[2], p[3] + p[4] + p[5], roundi(r.calls), roundi(r.objects),
-		roundi(r.prims / 1000.0)]
+	var out := "%.0f fps%s%s · 1%% low %.0f · %.1f ms: game %.1f%s, engine %.1f, draw %.1f%s, rest %.1f · %d calls, %d objects, %dk prims" % [
+		r.fps, delta, " (all %.0f)" % r.all_fps if r.freezes > 0 else "", r.low, r.ms, p[0], _budgeted(r), p[1], p[2],
+		_drawn_line(r), p[3] + p[4] + p[5], roundi(r.calls), roundi(r.objects), roundi(r.prims / 1000.0)]
 	return out + _marks(r)
+
+
+## What of case `r`'s game code is the world's making and building, held to their budgets (CPU-7A: a fast device
+## spends its budget too, so this part says nothing of slow code), as " (budgeted 4.3)"; "" when none.
+static func _budgeted(r: Dictionary) -> String:
+	var b := 0.0
+	for k: String in BUDGETED:
+		b += r.work.get(k, 0.0)
+	return " (budgeted %.1f)" % b if b >= 0.05 else ""
+
+
+## What of case `r`'s drawing the renderer worked on the CPU and on the GPU, and the rest of it waited (the screen's
+## rate, the GPU), as " (CPU 4.1, GPU 9.0, waiting 12.2)"; the GPU's "?" where it is not timed (a browser), all ""
+## where nothing is (an old report's rows).
+static func _drawn_line(r: Dictionary) -> String:
+	var cpu: float = r.get("draw_cpu", 0.0)
+	var gpu: float = r.get("draw_gpu", 0.0)
+	if cpu <= 0.0:
+		return ""
+	return " (CPU %.1f, GPU %s, waiting %.1f)" % [cpu, "%.1f" % gpu if gpu > 0.0 else "?", maxf(r.parts[2] - cpu, 0.0)]
 
 
 ## The short line the tab shows: the frames, the change, the frame's time and its drawing.

@@ -90,7 +90,7 @@ app uses the Mobile renderer (`project.godot`: `renderer/rendering_method.mobile
 keeps the web on Compatibility); a phone without Vulkan falls back to OpenGL by itself
 (`rendering_device/fallback_to_opengl3`). The two renderers take colours differently: `common.gdshaderinc` makes the Mobile
 one see them as Compatibility does (`SRGB`, `SRGB_HINT`, `COMPAT_ALBEDO`, `COMPAT_COLORS`, [rendering.md](rendering.md));
-the sun's light with a shadow, which Compatibility adds in sRGB in a pass of its own, goes through `compat_sun`
+the sun's light with a shadow, which Compatibility adds in sRGB (in the base pass, as the first light with a shadow), goes through `compat_sun`
 (the globals `ambient_light`, `sun_shadowed` set by `sky.gd`); what blends (water, particles) and the torch's and fires'
 light with shadows still mix in linear light there. Shots side by side: `cloeverden-builds/general/android/vulkan-colours-*.png`.
 Under Vulkan too the Adreno 840 drew no pictured tree at all, standing or falling, once `tree.gdshader` held the
