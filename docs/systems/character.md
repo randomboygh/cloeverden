@@ -17,7 +17,7 @@ only the page the change reaches.
 | The sheet of the player's frames from PNG layers. | [character/figure.md](character/figure.md) |
 | The «Character» tab, skills, light in the hand. | [character/skills.md](character/skills.md) |
 
-**Data.** Items (`food`, `spoils`, `rots_to`, `drink`, `empties_to`, `fills_to`, `fills_salty_to`, `holds`, `bedding`, `warmth`, `heal`,
+**Data.** Items (`food`, `spoils`, `rots_to`, `drink`, `empties_to`, `fills_to`, `fills_salty_to`, `holds`, `bedding`, `warmth`, `snow_walk`, `heal`,
 `heal_time`, `weight`, `stack`, `light`, `burns`, `sprite`, `anim`, `hands`, `trail`; for food `heal` and `drink` are on
 top of satiety: roast heals and quenches a little, `Character.eat`); the creature `core:human`; clothes on the
 figure — `Figure.dressed(gear)`: the bare layers of `player.yaml` `naked` (body, loincloth, hair), between

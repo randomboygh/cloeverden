@@ -103,7 +103,7 @@ Cloeverden is in active development, with a new version almost every day. Next i
 
 - **A deeper world:** rare places, richer seasons and weather.
 - **Lightning and forest fires** in dry summer storms; the burnt land slowly grows back.
-- **New food and things:** smoked meat, snowshoes, a compass, a bell
+- **New food and things:** smoked meat, a compass, a bell
   to call your team, a fish trap, compost for the garden.
 - **Further ahead:** companions who live and work beside you.
 

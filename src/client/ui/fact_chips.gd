@@ -178,9 +178,14 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 			drink.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(Items.vigor(id) * 100.0), false,
 				Lang.f("[work_tires_less_for_min]", [roundi(Items.vigor_time(id) * k / 60.0)])])
 		groups.append(["[drinking]", drink])
-	if it.get("warmth", 0.0) > 0.0:
-		groups.append(["[clothing]", [[ItemIcons.picture("thermo"), "+%d°" % roundi(it.warmth * k), false,
-			"[warmer_by_this_many_degrees]"]]])
+	if it.get("warmth", 0.0) > 0.0 or it.get("snow_walk", 0.0) > 0.0:
+		var clothing := []
+		if it.get("warmth", 0.0) > 0.0:
+			clothing.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.warmth * k), false, "[warmer_by_this_many_degrees]"])
+		# Snowshoes: how much less deep snow slows and tires (Body.snow_grip).
+		if it.get("snow_walk", 0.0) > 0.0:
+			clothing.append([UiStyle.icon("snow"), "-%d%%" % roundi(it.snow_walk * 100.0), false, "[deep_snow_slows_and_tires_less]"])
+		groups.append(["[clothing]", clothing])
 	if Items.bag_slots(id) > 0:
 		groups.append(["[bag]", [[UiStyle.icon("bag"), "+%d" % Items.bag_slots(id), false, "[slots_worn_on_the_back]"]]])
 	if it.get("tool", "none") != "none":

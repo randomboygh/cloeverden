@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 178 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 179 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 25 | hands, Workbench, Drying rack, Loom |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 41 | Campfire, Kiln |
@@ -179,6 +179,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Sign `tools:sign` | Sign ×1 | Planks ×1, Branch ×1 | — | hands | — | 3 s | — | 5 | 1. Primitive tools | — |
 | Signpost `tools:signpost` | Signpost ×1 | Planks ×1, Branch ×2 | — | hands | — | 4 s | — | 5 | 1. Primitive tools | — |
 | Wall board `tools:notice_board` | Wall board ×1 | Planks ×3 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
+| Snowshoes `tools:snowshoes` | Snowshoes ×1 | Branch ×4, Hide ×1, Cord ×2 | — | hands | — | 8 s | Craftsmanship 1 | 2 | 1. Primitive tools | — |
 | Flint spear `tools:flint_spear` | Flint spear ×1 | Branch ×2, Flint ×1, Cord ×1 | — | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Bronze spear `tools:bronze_spear` | Bronze spear ×1 | Bronze ingot ×1, Planks ×1 | — | Workbench | — | 5 s | Craftsmanship 3 | 10 | 4. Bronze | — |
 | Iron spear `tools:iron_spear` | Iron spear ×1 | Iron ingot ×1, Planks ×1 | — | Anvil | — | 5 s | Craftsmanship 4 | 14 | 5. Iron | — |

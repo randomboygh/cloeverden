@@ -1,0 +1,14 @@
+# Items of the "Snowshoes" bundle of the "Tools and crafting" mod: wide frames of bent branches laced with strips of
+# raw hide, tied on the feet. snow_walk - the share of the slowing and tiring of deep snow they take off
+# (Body.snow_grip); they take the feet's slot, so they warm less than boots.
+- id: snowshoes
+  title: "[tools.items.snowshoes]"
+  description: "[tools.items.snowshoes.about]"
+  era: core:bone_leather
+  weight: 1.2
+  stack: 1
+  icon: snowshoes
+  wear_on: feet
+  look: snowshoes
+  warmth: 2
+  snow_walk: 0.75
