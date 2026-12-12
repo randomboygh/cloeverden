@@ -10,7 +10,7 @@ extends RefCounted
 ## out, water, sand and stone stop it, and it keeps off claimed land and from anything the
 ## players built or set down (PROTECT cells round them). The cost stays bounded: at most
 ## MOST_BURNING columns burn at once, only within REACH of a player (farther they go out),
-## and a fire spends itself after about MOST_BURNT columns. The burning columns are not
+## and a fire spends itself after about MOST_BURNT trees. The burning columns are not
 ## saved: a fire is over in a game hour or two.
 ##
 ## The rules of what burning does are WorldActions' (burn_tree, scorch); this picks what
@@ -43,8 +43,8 @@ const GRASS_BURNS := 10.0
 ## the trees within TREE_SPREAD cells (crowns touching) and the grass under it within
 ## UNDER cells.
 const GRASS_TO_GRASS := 0.06
-const GRASS_TO_TREE := 0.06
-const TREE_TO_TREE := 0.03
+const GRASS_TO_TREE := 0.1
+const TREE_TO_TREE := 0.05
 const TREE_TO_GRASS := 0.05
 const TREE_SPREAD := 5
 const UNDER := 2
@@ -62,8 +62,10 @@ const QUENCH := 12.0
 ## At most this many columns burn at once, only within REACH cells of a player.
 const MOST_BURNING := 40
 const REACH := 48
-## A fire spreads slower the more columns it has burnt, not at all after MOST_BURNT.
-const MOST_BURNT := 240
+## A fire spreads slower the more it has burnt, not at all after MOST_BURNT: a tree burnt
+## counts 1, grass GRASS_SPENT.
+const MOST_BURNT := 120
+const GRASS_SPENT := 0.25
 ## Nothing catches within PROTECT cells of a block the players built or a thing set down.
 const PROTECT := 2
 
@@ -77,7 +79,7 @@ var rng := Dice.fresh()
 ## burnt (seconds), wet (seconds of rain on it), struck (lightning set it)}.
 var burning := {}
 ## Columns burnt out since the fire began (see MOST_BURNT); 0 again once none burns.
-var spent := 0
+var spent := 0.0
 var _clock := 0.0
 ## Which player lightning looks round next.
 var _who := 0
@@ -207,7 +209,7 @@ static func _wood(m: int) -> bool:
 ## The fires burn `delta` seconds: each column spreads to those round it, burns out, or goes
 ## out in the rain or far from every player.
 func _burn(delta: float, around: Array) -> void:
-	var dry := dryness() * maxf(0.0, 1.0 - float(spent) / MOST_BURNT)
+	var dry := dryness() * maxf(0.0, 1.0 - spent / MOST_BURNT)
 	var wind := clampf(clock.storm_wind / WIND_FULL, 0.0, 1.0)
 	var dir: Vector2 = clock.wind_dir()
 	var raining: bool = clock.rain >= RAIN_STOPS
@@ -228,7 +230,7 @@ func _burn(delta: float, around: Array) -> void:
 		if dry > 0.0:
 			_spread(col, f, delta * dry, wind, dir)
 	if burning.is_empty():
-		spent = 0
+		spent = 0.0
 
 
 ## Column `col` burning as `f` sets those round it alight over `share` seconds of full
@@ -269,7 +271,7 @@ func _try(col: Vector2i, chance: float) -> void:
 ## splits and falls toward `dir`), its grass is scorched.
 func _burn_out(col: Vector2i, f: Dictionary, dir: Vector2) -> void:
 	_out(col)
-	spent += 1
+	spent += 1.0 if f.kind == TREE else GRASS_SPENT
 	if f.kind == TREE:
 		var a := rng.randf() * TAU
 		actions.burn_tree(col, dir if dir.length() > 0.1 else Vector2(cos(a), sin(a)), f.struck)
