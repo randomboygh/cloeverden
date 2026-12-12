@@ -1023,13 +1023,17 @@ func _saves_rows() -> Array:
 		return []
 	var about := Lang.line("[saves_file_about_phone_s]", [SavesFile.phone_folder()]) if OS.has_feature("android") \
 		else "[saves_file_about]"
-	return [
+	var rows := [
 		_section("chest", "[saves]"),
 		{"note": Lang.line("[worlds_saved_here_d]", [SavesFile.world_count()])},
 		{"note": about},
 		{"action": "[export_saves]", "do": _export_saves, "id": "export_saves"},
 		{"action": "[import_saves]", "do": _import_saves, "id": "import_saves", "confirm": true},
 	]
+	if SavesFile.former_ready():
+		rows.append({"action": Lang.line("[saves_from_s]", [SavesFile.FORMER_NAME]), "do": _import_former,
+			"id": "import_former", "confirm": true})
+	return rows
 
 
 ## «Выгрузить в файл»: the world in play saved first, the saves packed a few files a frame (the
@@ -1075,10 +1079,19 @@ func _saves_not_picked() -> void:
 	saves_told("import_saves", Lang.line("[pick_the_file_in_s]", [SavesFile.phone_folder()]))
 
 
-func _take_saves(error: String) -> void:
+## «Перенести из Survivium» (a phone, the second tap; shown when the app of the game's former
+## name lent its saves, SavesFile.former_ready): taken as a file picked would be.
+func _import_former() -> void:
+	if _saves_job != null:
+		return
+	_take_saves("" if SavesFile.take_former() else "[the_file_could_not_be_read]", "import_former")
+
+
+## Takes the zip copied to SavesFile.COPY (or says `error` on button `id`).
+func _take_saves(error: String, id := "import_saves") -> void:
 	if error != "" or _saves_job != null:
 		if error != "":
-			saves_told("import_saves", error, false)
+			saves_told(id, error, false)
 		DirAccess.remove_absolute(SavesFile.COPY)
 		return
 	# The world in play saved as it is now (a world of the file saved earlier then stays), and
@@ -1092,11 +1105,11 @@ func _take_saves(error: String) -> void:
 		DirAccess.remove_absolute(SavesFile.COPY)
 		game.save.active = was
 		game.settings.frozen = false
-		saves_told("import_saves", job.out.error, false)
+		saves_told(id, job.out.error, false)
 		return
 	_saves_job = job
 	while not job.step(SAVES_STEP_MS):
-		saves_told("import_saves", Lang.line("[taking_saves_d]", [job.percent()]))
+		saves_told(id, Lang.line("[taking_saves_d]", [job.percent()]))
 		await get_tree().process_frame
 	DirAccess.remove_absolute(SavesFile.COPY)
 	var got := job.out
@@ -1104,12 +1117,12 @@ func _take_saves(error: String) -> void:
 		_saves_job = null
 		game.save.active = was
 		game.settings.frozen = false
-		saves_told("import_saves", "[the_worlds_here_are_newer]" if got.kept > 0 else "[no_saves_in_the_file]", false)
+		saves_told(id, "[the_worlds_here_are_newer]" if got.kept > 0 else "[no_saves_in_the_file]", false)
 		return
 	if got.kept > 0:
-		saves_told("import_saves", Lang.line("[saves_imported_d_kept_d]", [got.worlds, got.kept]), true)
+		saves_told(id, Lang.line("[saves_imported_d_kept_d]", [got.worlds, got.kept]), true)
 	else:
-		saves_told("import_saves", Lang.line("[saves_imported_d]", [got.worlds]), true)
+		saves_told(id, Lang.line("[saves_imported_d]", [got.worlds]), true)
 	if got.mods > 0:
 		game.settings.reload_mods()
 	await get_tree().create_timer(SAVES_SHOWN).timeout

@@ -39,14 +39,18 @@ convert the saves of old versions.
   taken from the zip's own list first (`ModZip.sizes_at`). Both are an object that does a few files a `step`
   (the menu shows the per cent); while a zip is taken the world in play is no more saved and the settings no
   more written (`Settings.frozen`), and the game then starts again from the menu (`Main.restart`). So the saves
-  go to another device, or over from the Android app of the game's former name ([android.md](android.md)).
+  go to another device, or over from the Android app of the game's former name ([android.md](android.md)): its
+  export also lends the zip to the app now (`HANDOVER`, `AndroidFiles.lend`), which offers «Move the saves over
+  from Survivium» while it can read it (`former_ready`, `take_former`).
 - `src/client/ui/android_files.gd` — the phone's shared storage through Android's own classes (`AndroidFiles`:
   `JavaClassWrapper` and Godot's `AndroidRuntime` plugin, Android 10 and later): Godot 4.5.1's file dialogs on
   Android give a path made from the address of the file chosen (`FilePicker.kt`), its save dialog deletes the
   file it made, and the game may neither write such a path (Android 10, a memory card) nor read another app's
   file there (Android 11+). `to_downloads` writes a file of the game's into the Downloads (`MediaStore.Downloads`,
   `RELATIVE_PATH`), `copy_picked` reads a picked file by its address in the storage provider rebuilt from that path
-  (`com.android.externalstorage.documents`, the phone's own storage, then the card the path names); every call
+  (`com.android.externalstorage.documents`, the phone's own storage, then the card the path names); `lend` lets
+  another app read a file of the app's own folder from Godot's FileProvider (`served`: `content://<app>.fileprovider/
+  filesRoot/<name>`), `readable` and `copy_uri` read such an address; every call
   into Java is checked (`JavaClassWrapper.get_exception`) and what failed goes to the journal.
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).

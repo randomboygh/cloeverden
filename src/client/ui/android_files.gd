@@ -7,7 +7,10 @@ extends RefCounted
 ## another app's file there (Android 11 and later: the saves' file of the game's app of its former
 ## name). So a file the game hands out goes into the shared Downloads through MediaStore (no
 ## dialog, no permission), and a file the player picked is read by its address in the system's
-## storage provider, rebuilt from that path: the picker's grant covers that address.
+## storage provider, rebuilt from that path: the picker's grant covers that address (a pick made
+## through the Downloads or Recent comes back with no path at all). Between two apps of the game
+## on one phone a file is lent instead: one app lets the other read it from its own FileProvider
+## (lend, served, copy_uri).
 ##
 ## Every call into Java is checked (JavaClassWrapper.get_exception) and what failed is written to
 ## the journal; nothing here runs off Android.
@@ -95,6 +98,79 @@ static func copy_picked(path: String, to: String) -> bool:
 			return false
 		return _copy_streams(input, output)
 	return false
+
+
+## The app's id (its package, "io.github.randomboygh.cloeverden"); "" off Android.
+static func app_id() -> String:
+	if not Engine.has_singleton("AndroidRuntime"):
+		return ""
+	var context = Engine.get_singleton("AndroidRuntime").getApplicationContext()
+	if _failed("the app's context", context):
+		return ""
+	var id = context.getPackageName()
+	return "" if _failed("the app's id", id) else String(id)
+
+
+## The address at which app `app`'s own FileProvider (Godot's, `<app>.fileprovider`) serves file
+## `name` of its files' folder (user://): the root "filesRoot" of godot_provider_paths.xml.
+static func served(app: String, name: String) -> String:
+	return "content://%s.fileprovider/filesRoot/%s" % [app, name.uri_encode()]
+
+
+## Lets app `to_app` read file `name` of this app's files' folder (user://) through this app's
+## FileProvider (Context.grantUriPermission, kept until the phone starts again or it is granted
+## anew): no storage, no dialog, the other app reads it by served(). Whether it was granted.
+static func lend(name: String, to_app: String) -> bool:
+	var me := app_id()
+	if me == "":
+		return false
+	var context = Engine.get_singleton("AndroidRuntime").getApplicationContext()
+	var address := served(me, name)
+	var uri = JavaClassWrapper.wrap("android.net.Uri").parse(address)
+	if _failed("the address " + address, uri):
+		return false
+	context.grantUriPermission(to_app, uri, 1) # Intent.FLAG_GRANT_READ_URI_PERMISSION
+	if _failed("letting %s read %s" % [to_app, address], true):
+		return false
+	Journal.info("save", "android files: %s may read %s" % [to_app, address])
+	return true
+
+
+## Whether the file at content address `address` can be read (opened and closed again); says
+## nothing to the journal when it cannot (another app not there, nothing lent).
+static func readable(address: String) -> bool:
+	var resolver = _resolver()
+	if resolver == null:
+		return false
+	var uri = JavaClassWrapper.wrap("android.net.Uri").parse(address)
+	if uri == null or JavaClassWrapper.get_exception() != null:
+		return false
+	var input = resolver.openInputStream(uri)
+	var thrown = JavaClassWrapper.get_exception()
+	if thrown != null or input == null:
+		Journal.debug("save", "android files: %s cannot be read: %s" % [address, thrown.toString() if thrown != null else "nothing came"])
+		return false
+	input.close()
+	return true
+
+
+## Copies the file at content address `address` to `to` (user:// or another path of the game's
+## own); whether all of it was copied.
+static func copy_uri(address: String, to: String) -> bool:
+	var resolver = _resolver()
+	if resolver == null:
+		return false
+	var uri = JavaClassWrapper.wrap("android.net.Uri").parse(address)
+	if _failed("the address " + address, uri):
+		return false
+	var input = resolver.openInputStream(uri)
+	if _failed("reading " + address, input):
+		return false
+	var output = JavaClassWrapper.wrap("java.io.FileOutputStream").FileOutputStream(ProjectSettings.globalize_path(to))
+	if _failed("writing " + to, output):
+		input.close()
+		return false
+	return _copy_streams(input, output)
 
 
 ## The content resolver of the app; null off Android.

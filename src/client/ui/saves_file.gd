@@ -43,6 +43,15 @@ const FORMAT := 1
 ## Where the zip is packed before it is handed over, and where one picked is copied to be read.
 const PACKED := "user://saves_export.zip"
 const COPY := "user://saves_import.zip"
+## The Android app of the game's former name (survivium-android.apk: this build with that id), its
+## label, and the game's app now (export_presets.cfg `package/unique_name`). The former app's
+## export also lays the zip in its files' folder as HANDOVER and lends it to the app now
+## (AndroidFiles.lend), which takes it from there with no file picked («Перенести из …»):
+## another app's file in the Downloads is one the system's picker gives Godot no path for.
+const FORMER_APP := "io.github.randomboygh.survivium"
+const FORMER_NAME := "Survivium"
+const APP := "io.github.randomboygh.cloeverden"
+const HANDOVER := "saves_handover.zip"
 ## Bytes of one file of the zip taken at most (by the zip's list), and of all of them.
 const FILE_MAX := 128 << 20
 const ALL_MAX := 2048 << 20
@@ -377,6 +386,9 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 			var folder := AndroidFiles.downloads(Protocol.game_name())
 			ok = folder != "" and DirAccess.make_dir_recursive_absolute(folder) == OK \
 				and copy_file(PACKED, folder.path_join(name))
+		if AndroidFiles.app_id() == FORMER_APP:
+			var lent := copy_file(PACKED, "user://" + HANDOVER) and AndroidFiles.lend(HANDOVER, APP)
+			Journal.info("save", "saves lent to %s: %s" % [APP, lent])
 		DirAccess.remove_absolute(PACKED)
 		Journal.info("save", "saves file written to %s/%s: %s" % [phone_folder(), name, ok], true)
 		done.call(phone_folder() if ok else "")
@@ -390,6 +402,21 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 		func() -> void:
 			DirAccess.remove_absolute(PACKED)
 			left.call())
+
+
+## Whether the saves the app of the game's former name lent this one can be taken (on Android,
+## in the app now: FORMER_APP's export, AndroidFiles.lend).
+static func former_ready() -> bool:
+	if not OS.has_feature("android") or not AndroidFiles.usable() or AndroidFiles.app_id() == FORMER_APP:
+		return false
+	return AndroidFiles.readable(AndroidFiles.served(FORMER_APP, HANDOVER))
+
+
+## Copies the zip the former app lent to COPY; whether it came.
+static func take_former() -> bool:
+	var ok := AndroidFiles.copy_uri(AndroidFiles.served(FORMER_APP, HANDOVER), COPY)
+	Journal.info("save", "saves of %s taken over: %s" % [FORMER_APP, ok])
+	return ok
 
 
 ## Opens the system's file picker (a file input of the page in the browser) for a zip, on
@@ -411,4 +438,8 @@ static func pick(done: Callable, left := Callable()) -> void:
 				ok = AndroidFiles.copy_picked(path, COPY)
 			Journal.info("save", "saves file picked: %s: %s" % [path, ok], true)
 			done.call("" if ok else "[the_file_could_not_be_read]"),
-		left, AndroidFiles.downloads(Protocol.game_name()) if android else "")
+		func() -> void:
+			Journal.info("save", "saves file picker came back with no file")
+			if left.is_valid():
+				left.call(),
+		AndroidFiles.downloads(Protocol.game_name()) if android else "")
