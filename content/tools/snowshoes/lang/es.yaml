@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/snowshoes/bundle.yaml
+"[tools.snowshoes.bundle]": "Raquetas de nieve"
+
+# content/tools/snowshoes/data/items.yaml
+"[tools.items.snowshoes]": "Raquetas de nieve"
+"[tools.items.snowshoes.about]": "Marcos anchos de ramas curvadas, trenzados con cuero crudo y atados a los pies. En la nieve profunda apenas te hundes: casi no te frena ni te cansa. Abrigan los pies algo menos que las botas."
+
+# content/tools/snowshoes/data/recipes.yaml
+"[tools.recipes.snowshoes]": "Raquetas de nieve"

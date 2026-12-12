@@ -7,6 +7,7 @@ const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 func run() -> void:
 	_test_inventory()
 	_test_wear()
+	_test_snowshoes()
 	_test_gear()
 	_test_grow()
 	_test_torch()
@@ -143,6 +144,26 @@ func _test_wear() -> void:
 	var at := inv.slots.find(inv.slots.filter(func(x) -> bool: return x != null)[0])
 	inv.mend(at)
 	_check(inv.worn(at) == 0, "a repaired tool is as good as new")
+
+
+## Snowshoes worn on the feet set the body's grip on deep snow (Items `snow_walk`); taken off, none.
+func _test_snowshoes() -> void:
+	var w := WorldData.new(8, Vector2i(16, 16))
+	var ch := Survivor.new()
+	ch.world = w
+	ch.clock = Clock.new()
+	ch.body = Body.new()
+	ch.at = Vector3(4.5, 1.0, 5.5) * WorldData.CELL
+	ch.give("tools:snowshoes", 1)
+	ch.update(0.1)
+	_check(ch.body.snow_grip == 0.0, "snowshoes in the bag do nothing")
+	ch.inventory.wear(ch.inventory.slots.find_custom(func(s) -> bool: return s != null and s[0] == "tools:snowshoes"))
+	ch.update(0.1)
+	_check(ch.inventory.gear.get("feet", "") == "tools:snowshoes" and is_equal_approx(ch.body.snow_grip, 0.75),
+		"snowshoes worn grip the deep snow")
+	ch.inventory.take_off("feet")
+	ch.update(0.1)
+	_check(ch.body.snow_grip == 0.0, "taken off, they do not")
 
 
 ## Bags worn on the back: more slots, taken off with what they hold, swapped, saved.
