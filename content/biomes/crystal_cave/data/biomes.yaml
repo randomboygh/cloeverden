@@ -3,12 +3,13 @@
 # flood — how high still water stands (0..1); pools, pools_from — a material in pools where the floor dips deepest
 # (the hall's size over that share); crystals, crystal_chance — blocks on the floor and under the ceiling. color — on
 # the map. Without any cave bundle all caves are of bare stone.
-# A crystal cave: glowing violet crystals on the floor and under the ceiling.
+# A crystal cave: glowing violet crystals on the floor and under the ceiling. Very rare (share 0.1 against 3.0 + 1.5 + 1.2
+# of the other upper kinds, about 1.7% of the regions).
 - id: crystal_cave
   title: "[biomes.biomes.crystal_cave]"
   where: cave
   tier: upper
-  cave_share: 1.0
+  cave_share: 0.1
   crystals: resources:crystal
   crystal_chance: 0.07
   color: "#9070c0"
