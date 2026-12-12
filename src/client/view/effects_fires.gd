@@ -132,7 +132,9 @@ func torch_flame() -> CPUParticles3D:
 ## it differs from what it shows (its meta `cold`).
 func flame_style(flame: CPUParticles3D, cold: Variant) -> void:
 	var key: Variant = cold if cold is Color else null
-	if flame.get_meta(&"cold", null) == key:
+	# One without the meta is a flame as torch_flame made it (a null default is no default to get_meta: it errors).
+	var was: Variant = flame.get_meta(&"cold") if flame.has_meta(&"cold") else null
+	if was == key:
 		return
 	flame.set_meta(&"cold", key)
 	if key == null:
