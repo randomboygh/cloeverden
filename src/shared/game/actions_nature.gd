@@ -18,6 +18,14 @@ extends "res://src/shared/game/actions_farm.gd"
 ## catches up at once. A chunk first made, or saved before this, starts from today.
 
 const BiomesData := preload("res://src/shared/content/biomes.gd")
+
+## A forest fire (Wildfire) caught or went out in column `col`: `fire` is [kind
+## (Wildfire.TREE or GRASS), the level its flames stand on, whether lightning struck it],
+## empty when it went out. The client draws the flames from these.
+signal fire_changed(col: Vector2i, fire: Array)
+## Lightning struck the ground or a tree at `at` (world units; Wildfire), for the bolt
+## and its thunder.
+signal struck(at: Vector3)
 const ContentSchema := preload("res://src/shared/content/content_schema.gd")
 
 ## Seconds between two rows of columns worked (each NATURE_ROWS rows of a chunk).
@@ -149,6 +157,7 @@ func regrow_row(key: Vector2i, row: int, share := 1.0) -> void:
 ## into the ground they were (ActionsDig.wear), and the steps on ground that faded away
 ## are forgotten (WorldData.wear).
 func overgrow(key: Vector2i) -> void:
+	_scorch_back(key)
 	var worn: Dictionary = world.wear.get(key, {})
 	if worn.is_empty():
 		return
@@ -172,6 +181,77 @@ func overgrow(key: Vector2i) -> void:
 		if days > 0.0 and now - r[1] >= days:
 			world.set_wear(col, null)
 			world.set_material(col.x, y, col.y, Mat.index(from))
+			_changed(Vector3i(col.x, y, col.y))
+
+
+# --- A forest fire (Wildfire) -------------------------------------------------------
+
+
+## A forest fire burnt down the tree standing in column `col`: its trunk and crown go, its
+## stump stays, and by the stump lie what a burnt tree leaves (Items.after_fire: charcoal,
+## ash). One lightning `struck` splits and falls as a storm blows one over, toward `dir`
+## (Felling.blow_over). True if a tree stood there.
+func burn_tree(col: Vector2i, dir: Vector2, struck_by := false) -> bool:
+	var foot := []
+	if Growth.standing_look(world, col, foot) < 0:
+		return false
+	if struck_by and blow_down(col, dir):
+		return true
+	var before := {}
+	for key in world.drops:
+		before[key] = world.drops[key].size()
+	var s: Dictionary = Trees.SPECIES[world.trees[col]]
+	var gone: Array[Vector3i] = Felling.clear(world, Vector3i(col.x, foot[0] + (1 if Felling.keeps_stump(s) else 0), col.y))
+	if gone.is_empty():
+		return false
+	var left := Items.after_fire()
+	for id: String in left:
+		var a := Dice.angle()
+		var at := floor_under(Vector3i(col.x, foot[0] + 1, col.y)) + Vector3(cos(a), 0.0, sin(a)) * CELL * 0.8
+		world.heap_drop(id, at, left[id], Dice.angle(), Items.NORMAL_QUALITY, lies_until(id))
+	_fallen(gone, before)
+	return true
+
+
+## A forest fire went over the ground on top of column `col`: the natural ground there
+## whose material has a `scorch` (grass, moss) becomes it (scorched ground), its plants
+## burnt, and it is noted to grow back (WorldData.scorch). True if it was scorched.
+func scorch(col: Vector2i) -> bool:
+	var y := _ground_top(col.x, col.y)
+	if y == NO_GROUND:
+		return false
+	var m: int = world.get_cell(col.x, y, col.y)
+	var to: int = Mat.scorch_to[m] if m >= 0 and m < Mat.scorch_to.size() else -1
+	if to < 0 or not world.is_natural(col.x, y, col.y):
+		return false
+	var cell := Vector3i(col.x, y, col.y)
+	world.set_turf(cell, null)
+	world.set_wear(col, null)
+	world.set_material(col.x, y, col.y, to)
+	world.set_scorch(col, [clock.now(), Mat.IDS[m]])
+	_changed(cell)
+	return true
+
+
+## The scorched ground of chunk `key` grows back into what it was its material's
+## `overgrow_days` after the fire; a column dug or built over since is forgotten.
+func _scorch_back(key: Vector2i) -> void:
+	var burnt: Dictionary = world.scorch.get(key, {})
+	if burnt.is_empty():
+		return
+	var now: float = clock.now()
+	for col: Vector2i in burnt.keys():
+		var r: Array = burnt[col]
+		var from := Mat.index(r[1])
+		var y := _ground_top(col.x, col.y)
+		var to: int = Mat.scorch_to[from] if from >= 0 else -1
+		if y == NO_GROUND or to < 0 or world.get_cell(col.x, y, col.y) != to:
+			world.set_scorch(col, null)
+			continue
+		var days: float = Mat.RECORDS[to].overgrow_days
+		if days > 0.0 and now - r[0] >= days:
+			world.set_scorch(col, null)
+			world.set_material(col.x, y, col.y, from)
 			_changed(Vector3i(col.x, y, col.y))
 
 

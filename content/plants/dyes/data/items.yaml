@@ -95,6 +95,8 @@
   weight: 0.05
   stack: 30
   icon: ash
+  # A tree burnt down by a forest fire leaves ash by its stump.
+  after_fire: 2
 # A campfire or a fireplace ("Tools") that burns down to its end leaves two portions of ash beside it.
 - id: core:campfire
   patch: true

@@ -15,6 +15,7 @@
 "[resources.materials.bed]": "Garden bed"
 "[resources.materials.bed_wet]": "Wet garden bed"
 "[resources.materials.path]": "Trodden path"
+"[resources.materials.scorched]": "Scorched ground"
 
 # content/resources/soil/data/sounds.yaml
 "[resources.sounds.step_sand]": "Step on sand"

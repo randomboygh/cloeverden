@@ -2,9 +2,10 @@ extends RefCounted
 ## A world being played (plan/architecture/server.md): the world, the rules of play over
 ## it and the characters in it, run by a tick. It takes what the rules need (the world,
 ## its generator, the clock, the rules, the things placed) and makes the rest: what the
-## hands do to the world (WorldActions), the wind (Storms) and the animals (Wildlife). A
-## tick runs the clock, every character with their workshop, the animals around all
-## the players and the wind around each of them in turn; the runner (src/server/
+## hands do to the world (WorldActions), the wind (Storms), lightning and forest fires
+## (Wildfire) and the animals (Wildlife). A tick runs the clock, every character with their
+## workshop, the animals around all the players and the wind and the fires around each of
+## them in turn; the runner (src/server/
 ## runner.gd) calls the steps every frame or tick. It also orders the world made: the
 ## chunks within ZONE of each player are generated a step at a time within a budget
 ## (make_chunks), nearest first, and the chunks far from everyone are forgotten
@@ -15,6 +16,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const Storms := preload("res://src/shared/game/storms.gd")
+const Wildfire := preload("res://src/shared/game/wildfire.gd")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const Teams := preload("res://src/shared/game/teams.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
@@ -88,6 +90,7 @@ var rules
 var placed
 var actions: WorldActions
 var storms: Storms
+var wildfire: Wildfire
 var wildlife: Wildlife
 ## The fishing lines cast (Fishing).
 var fishing := Fishing.new()
@@ -183,6 +186,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	# server's; a client's copy only shows the season.
 	clock.season_changed.connect(actions.on_season)
 	storms = Storms.new(world, clock, actions)
+	wildfire = Wildfire.new(world, clock, actions)
+	wildfire.placed = placed
 	wildlife = Wildlife.new()
 	wildlife.world = world
 	wildlife.gen = gen
@@ -304,6 +309,7 @@ func add_player(who, workshop) -> void:
 	who.world = world
 	who.clock = clock
 	who.placed = placed
+	who.wildfire = wildfire
 	players.append(who)
 	workshops.append(workshop)
 
@@ -370,6 +376,7 @@ func tick(delta: float) -> void:
 	step_things(delta)
 	step_wildlife(delta)
 	step_storms(delta)
+	step_fires(delta)
 
 
 ## Time and the world's one weather (a desert feels its own: Clock.felt).
@@ -454,6 +461,14 @@ func step_storms(delta: float) -> void:
 	for who in players:
 		around.append(who.position)
 	storms.step_around(delta, around)
+
+
+## Lightning and the forest fires round the players (Wildfire.step_around).
+func step_fires(delta: float) -> void:
+	var around: Array = []
+	for who in players:
+		around.append(who.position)
+	wildfire.step_around(delta, around)
 
 
 ## What the animals pushed `who` by since the last call (Wildlife.pushes), in world

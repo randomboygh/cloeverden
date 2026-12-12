@@ -55,7 +55,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   socket) — the link keeps the copy of the client's world: `_sent` — the chunks the client has; in every
   `flush` (`_world_events`) — `cells` by edits (`actions.cell_changed`, `actions.cells_set` — all cells of a
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
-  berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, then the
+  berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`; all those burning on joining), `strike` — lightning within the screen's reach (`struck`), then the
   missing chunks of the zone around the body by its screen (`Session.reach_for(who.view_half)`, not less than
   `Session.ZONE`; each ring walked by its border only, audit NET-3; once every chunk of the zone is sent the
   rings and the `_sent` sweep wait till the homes or the reach change, `_zone`/`_zone_full`, audit NET-107),

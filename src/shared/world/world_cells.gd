@@ -203,6 +203,11 @@ const TRAILS := 4096
 ## over days (ActionsDig.wear); a path nobody walks grows over (ActionsNature). Saved with
 ## the chunk, but only steps do not make a chunk an edited one: the path itself does.
 var wear := {}
+## Where a forest fire scorched the ground on top of a column (Wildfire), by chunk (Vector2i)
+## and then by column (Vector2i(x, z)): [when it burnt (Clock.now), the id of the material
+## it was]. It grows back into that its scorched material's `overgrow_days` later
+## (ActionsNature.overgrow). Saved with the chunk.
+var scorch := {}
 ## Things of one kind laid this close to a heap (world units) join it (see heap_drop).
 const HEAP := 0.35
 
@@ -377,6 +382,7 @@ func remove_chunk(key: Vector2i) -> void:
 	timed.erase(key)
 	turf.erase(key)
 	wear.erase(key)
+	scorch.erase(key)
 	fields.erase(key)
 	if not drift_state.is_empty():
 		for part in ["mounds", "band_ends", "bands", "grids", "grid_parts", "stale", "grid_stale", "used"]:
@@ -885,6 +891,28 @@ func set_wear(col: Vector2i, r: Variant) -> void:
 	note_light(col.x, col.y)
 
 
+## When and from what the ground on top of column `col` was scorched (see scorch): [when,
+## the material's id], null for never.
+func scorch_at(col: Vector2i) -> Variant:
+	var key := Vector2i(col.x >> SHIFT, col.y >> SHIFT)
+	return scorch[key].get(col) if scorch.has(key) else null
+
+
+## Notes the ground on top of column `col` scorched (see scorch_at; null forgets it).
+func set_scorch(col: Vector2i, r: Variant) -> void:
+	var key := Vector2i(col.x >> SHIFT, col.y >> SHIFT)
+	if r == null:
+		if scorch.has(key):
+			scorch[key].erase(col)
+			if scorch[key].is_empty():
+				scorch.erase(key)
+		return
+	if not scorch.has(key):
+		scorch[key] = {}
+	scorch[key][col] = r
+	note_edit(col.x, col.y)
+
+
 ## The record of bed `cell` (see fields), null for none.
 func field_at(cell: Vector3i) -> Variant:
 	var key := Vector2i(cell.x >> SHIFT, cell.z >> SHIFT)
@@ -1151,7 +1179,7 @@ func pack_chunk(key: Vector2i) -> Dictionary:
 		bush_lists[name] = list
 	return {"key": key, "levels": size_y, "cells": c.cells, "natural": c.natural, "shapes": c.shapes,
 		"air": c.air, "water": c.water, "leaf": c.leaf, "logs": c.logs, "wild": c.wild, "sloped": c.sloped,
-		"corner": c.corner, "biome": c.biome, "frost": c.frost, "trees": tree_list, "tree_records": tree_lists, "bushes": bush_lists, "turf": turf.get(key, {}).duplicate(), "wear": wear.get(key, {}).duplicate(true),
+		"corner": c.corner, "biome": c.biome, "frost": c.frost, "trees": tree_list, "tree_records": tree_lists, "bushes": bush_lists, "turf": turf.get(key, {}).duplicate(), "wear": wear.get(key, {}).duplicate(true), "scorch": scorch.get(key, {}).duplicate(true),
 		"fields": fields.get(key, {}).duplicate(true), "drops": drops.get(key, []).duplicate(true),
 		"forms": _forms_of(key), "grown": c.grown, "spring": c.spring, "looks": TREE_LOOKS}
 
@@ -1250,6 +1278,16 @@ func unpack_chunk(d: Dictionary) -> bool:
 				kept[col] = [float(r[0]), float(r[1]), Content.canon("materials", r[2]) if r[2] != "" else ""]
 		if not kept.is_empty():
 			wear[key] = kept
+	var burnt: Variant = d.get("scorch")
+	if burnt is Dictionary and not burnt.is_empty():
+		var kept := {}
+		for col in burnt:
+			var r: Variant = burnt[col]
+			if col is Vector2i and chunk_key(col.x, col.y) == key and r is Array and r.size() == 2 \
+					and (r[0] is float or r[0] is int) and r[1] is String and r[1] != "":
+				kept[col] = [float(r[0]), Content.canon("materials", r[1])]
+		if not kept.is_empty():
+			scorch[key] = kept
 	var beds: Variant = d.get("fields")
 	if beds is Dictionary and not beds.is_empty():
 		var kept := {}

@@ -83,7 +83,7 @@ the loading's progress ← `main_world.gd` the menu and the ways into a world �
 node as `game` (`Controls.new(self)`, `ChunkStreamer.new(self)`…) and through it sees its neighbours
 (`game.world`, `game.clock`, `game.settings`). Main does not know the shared modules: they are handed only
 what they need (`Workshop.new(character, placed, rules)`). The rules over the world are held by the session
-(`src/shared/game/session.gd`): it makes `WorldActions`, `Storms` and `Wildlife`, takes in characters and
+(`src/shared/game/session.gd`): it makes `WorldActions`, `Storms`, `Wildfire` and `Wildlife`, takes in characters and
 makes the tick (every frame of the server node: in the game it is the client's frame, on a server without a
 window up to 60 times a second, `FPS` in `src/server/server_main.gd`), and orders the world (generation
 around the players within a budget, forgetting far chunks); it is run by the server node

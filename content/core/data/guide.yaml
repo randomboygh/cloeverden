@@ -126,6 +126,12 @@
   order: 16
   opens: path
   item: resources:dirt
+- id: wildfire
+  title: "[core.guide.wildfire]"
+  description: "[core.guide.wildfire.about]"
+  order: 17
+  opens: wildfire
+  item: materials:charcoal
 - id: skills
   title: "[core.guide.skills]"
   description: "[core.guide.skills.about]"

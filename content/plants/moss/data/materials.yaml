@@ -16,6 +16,7 @@
   dig: shovel
   mow: core:dirt
   tread: resources:path
+  scorch: resources:scorched
   tread_steps: 40
   step: step_grass
   hit: dig

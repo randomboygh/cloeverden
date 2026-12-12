@@ -266,6 +266,55 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				main.session.storms.wash_up(c + Vector2i(dx, dz), float(shot.wash_up))
 		for i in 5:
 			await process_frame
+	if shot.has("wildfire"):
+		# A forest fire (Wildfire): [seconds, dx, dz]: the tree nearest dx, dz cells from the
+		# player catches fire in a dry summer and burns that many seconds of fire, run at
+		# once (the frames between let the view follow).
+		# The shaders warmed first (their note covers the middle of the screen).
+		while main.warmup != null:
+			await process_frame
+		var fire = main.session.wildfire
+		var clock = main.session.clock
+		clock.wet = 0.0
+		clock.rain = 0.0
+		var p: Vector3 = main.player.position
+		var want := Vector2i(floori(p.x / CELL) + int(shot.wildfire[1]), floori(p.z / CELL) + int(shot.wildfire[2]))
+		var best := Vector2i.ZERO
+		var best_d := INF
+		for col: Vector2i in main.world.trees:
+			var d := Vector2(col - want).length()
+			if d < best_d and Growth.standing_look(main.world, col) >= 0:
+				best_d = d
+				best = col
+		main.actions.struck.emit(Vector3(best.x + 0.5, main.world.surface_y(best.x, best.y) + 8, best.y + 0.5) * CELL)
+		fire.ignite(best, true)
+		var steps := int(float(shot.wildfire[0]) / fire.TICK)
+		# `wildfire_frames` [n, seconds]: a time-lapse of n frames that many seconds of fire
+		# apart, <name>-t01.png and on, taken as the fire burns.
+		var lapse: Array = shot.get("wildfire_frames", [0, 0.0])
+		var every := maxi(1, int(float(lapse[1]) / fire.TICK))
+		if int(lapse[0]) > 0:
+			steps = int(lapse[0]) * every
+		for i in steps:
+			fire.step_around(fire.TICK, [p])
+			if int(lapse[0]) > 0 and i % every == every - 1:
+				for k in 4:
+					await process_frame
+				root.get_texture().get_image().save_png(out_dir.path_join("%s-t%02d.png" % [shot_name, i / every + 1]))
+			elif i % 8 == 0:
+				await process_frame
+		var where := []
+		for col: Vector2i in fire.burning:
+			where.append("%s%s" % ["T" if fire.burning[col].kind == fire.TREE else "g", col - Vector2i(floori(p.x / CELL), floori(p.z / CELL))])
+		var drawn := []
+		for col: Vector2i in main.effects.wildfire:
+			var f: Dictionary = main.effects.wildfire[col]
+			if not f.parts.is_empty():
+				drawn.append("%s top %.1f at %s" % [col, f.top, f.parts[0].position])
+		Journal.info("shot", "wildfire drawn: " + ", ".join(drawn))
+		Journal.info("shot", "wildfire: %d burning, %d burnt, struck %s: %s" % [fire.burning.size(), fire.spent, best, " ".join(where)])
+		for i in 10:
+			await process_frame
 	if shot.has("keys"):
 		# Holds the keys while the shot is taken, so the walk animation shows.
 		if not shot.has("ride"):
