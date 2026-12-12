@@ -60,6 +60,7 @@ const WORN := {
 	"copper_ring": ["ring", "e09a5a", "c0703a", "8a4e28", "c86a30", "8a4e28"],
 	"hair_feather": ["feather", "f0f0f0", "a0a8b0", "606870", "c8b890", "8a7a50"],
 	"poncho": ["poncho", "d9cfba", "b5aa92", "857a64", "7a5a3a", "4a3422"],
+	"tarred_cloak": ["cloak", "6e5c3c", "4e4028", "342a1a", "c8a868", "1a140c"],
 	"grass_cape": ["shirt", "8fb558", "78a048", "557a38"],
 	"leg_wraps": ["wraps", "c4ac72", "94783e", "6e5a2c"],
 	"bast_shoes": ["boots", "c4ac72", "94783e", "6e5a2c"],

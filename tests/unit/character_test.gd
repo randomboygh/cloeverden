@@ -8,6 +8,7 @@ func run() -> void:
 	_test_inventory()
 	_test_wear()
 	_test_snowshoes()
+	_test_tarred_cloak()
 	_test_gear()
 	_test_grow()
 	_test_torch()
@@ -144,6 +145,29 @@ func _test_wear() -> void:
 	var at := inv.slots.find(inv.slots.filter(func(x) -> bool: return x != null)[0])
 	inv.mend(at)
 	_check(inv.worn(at) == 0, "a repaired tool is as good as new")
+
+
+## A tarred cloak worn keeps most of the rain off (Items `rain_guard`, Character.rain_guard):
+## the same downpour wets the body in it far slower than bare; in the bag it does nothing.
+func _test_tarred_cloak() -> void:
+	var wet := {}
+	for worn: bool in [false, true]:
+		var ch := Survivor.new()
+		ch.world = WorldData.new(8, Vector2i(16, 16))
+		ch.clock = Clock.new()
+		for i in ch.clock.WEATHERS.size():
+			if ch.clock.WEATHERS[i].id == "downpour":
+				ch.clock.set_weather(i)
+		ch.body = Body.new()
+		ch.at = Vector3(4.5, 1.0, 5.5) * WorldData.CELL
+		ch.give("tools:tarred_cloak", 1)
+		if worn:
+			ch.inventory.wear(ch.inventory.slots.find_custom(func(s) -> bool: return s != null and s[0] == "tools:tarred_cloak"))
+		_check(is_equal_approx(ch.rain_guard(), 0.85 if worn else 0.0), "the cloak guards only worn (%s)" % worn)
+		ch._warm(ch.at, 0.01)
+		wet[worn] = ch.vitals.wet
+	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * 0.15),
+		"a downpour wets through the tarred cloak 0.15 as fast (%.3f, %.3f)" % [wet[false], wet[true]])
 
 
 ## Snowshoes worn on the feet set the body's grip on deep snow (Items `snow_walk`); taken off, none.

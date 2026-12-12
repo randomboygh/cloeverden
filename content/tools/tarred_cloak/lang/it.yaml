@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tarred_cloak/bundle.yaml
+"[tools.tarred_cloak.bundle]": "Mantello incatramato"
+
+# content/tools/tarred_cloak/data/items.yaml
+"[tools.items.tarred_cloak]": "Mantello incatramato"
+"[tools.items.tarred_cloak.about]": "Un lungo mantello di stoffa imbevuta di catrame caldo, chiuso al collo. Pioggia e neve quasi non lo passano, ma scalda meno di un cappotto."
+
+# content/tools/tarred_cloak/data/recipes.yaml
+"[tools.recipes.tarred_cloak]": "Mantello incatramato"

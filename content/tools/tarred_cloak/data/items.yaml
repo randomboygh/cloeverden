@@ -1,0 +1,14 @@
+# Items of the "Tarred cloak" bundle of the "Tools and crafting" mod: a long cloak of cloth soaked in hot tar, clasped
+# at the neck. rain_guard - the share of the wetting of rain and snow it keeps off (Vitals.warm, Character._warm); it
+# takes the body's slot, so it warms less than a coat of fur or wool.
+- id: tarred_cloak
+  title: "[tools.items.tarred_cloak]"
+  description: "[tools.items.tarred_cloak.about]"
+  era: core:bronze
+  weight: 1.4
+  stack: 1
+  icon: tarred_cloak
+  wear_on: body
+  look: tarred_cloak
+  warmth: 3
+  rain_guard: 0.85

@@ -100,7 +100,8 @@ const DARKER := {"S": "s", "s": "k", "k": "k"}
 ## hips and thighs, a hat is the top of the hair, wraps the legs, tall boots the shoes
 ## and a pixel of leg above. A tunic is the shirt with the waistband and a hemmed edge, a
 ## vest the shirt open down the front, a poncho the coat striped, an apron a panel over
-## the front tied at the waist; the hats with a brim, the wreath, the bandana and the hood
+## the front tied at the waist; a cloak the coat clasped at the neck, open down the
+## middle in front and hanging in folds behind; the hats with a brim, the wreath, the bandana and the hood
 ## are drawn by way over the head (WearArt). A kilt is the waistband and two rows of the
 ## legs filled across, pleated and hemmed; sandals the soles and straps over the skin,
 ## moccasins the shoes with a stitched edge, high boots the shoes and two rows of leg;
@@ -110,7 +111,7 @@ const DARKER := {"S": "s", "s": "k", "k": "k"}
 ## hand itself, drawn over the fists (Figure.AFTER_FISTS, _wristwear); a feather stuck in
 ## the hair (WearArt).
 const SHAPES := ["shirt", "coat", "hat", "trousers", "wraps", "boots", "tall_boots",
-	"tunic", "vest", "poncho", "apron", "brim_hat", "dome_hat", "wreath", "bandana", "hood",
+	"tunic", "vest", "poncho", "cloak", "apron", "brim_hat", "dome_hat", "wreath", "bandana", "hood",
 	"kilt", "sandals", "moccasins", "high_boots", "snowshoes", "beads", "fangs", "amulet", "bracelet", "ring", "feather"]
 ## The tone of each letter of the clothes in a shape.
 const TONE := {"L": "1", "C": "2", "c": "3", "V": "3", "U": "2", "u": "3", "T": "1", "t": "2", "m": "3",
@@ -1107,6 +1108,11 @@ static func _shapes(out: Dictionary, up: Vector2i, dir: String) -> void:
 		if at.y - up.y <= 5:
 			shapes.hat[at] = TONE[out.hair[at]]
 	_garments(shapes, out, dir)
+	# The cloak hangs a row lower than the coat, its hem in the dark tone.
+	if not shapes.cloak.is_empty():
+		for at: Vector2i in t:
+			if at.y == 16 + up.y:
+				shapes.cloak[at] = "3"
 	_legwear(shapes, out)
 	_snowshoes(shapes, out, dir)
 	_neckwear(shapes, out, dir)
@@ -1292,7 +1298,7 @@ static func _snowshoes(shapes: Dictionary, out: Dictionary, dir: String) -> void
 			if not body.has(at) and not shapes.snowshoes.has(at):
 				shapes.snowshoes[at] = frame[at]
 
-## The tunic, vest, poncho and apron of a frame, out of its shirt and coat (_shapes).
+## The tunic, vest, poncho, cloak and apron of a frame, out of its shirt and coat (_shapes).
 static func _garments(shapes: Dictionary, out: Dictionary, dir: String) -> void:
 	var view: String = VIEW[dir]
 	var shirt: Dictionary = shapes.shirt
@@ -1331,6 +1337,16 @@ static func _garments(shapes: Dictionary, out: Dictionary, dir: String) -> void:
 				shapes.poncho[at] = "5"
 		else:
 			shapes.poncho[at] = "4" if (at.y - top) % 3 == 2 else tone
+		# The cloak: the coat, clasped (light trim) at the neck and open (dark trim) below it in
+		# front, a fold every third column behind, its back edge darker from the side.
+		match view:
+			"front":
+				var seam := absf(at.x - middle) < 1.0
+				shapes.cloak[at] = ("4" if at.y == top + 1 else "5") if seam and at.y > top else tone
+			"back":
+				shapes.cloak[at] = "3" if at.y > top + 1 and (at.x - r.x) % 3 == 2 and at.x < r.y else tone
+			_:
+				shapes.cloak[at] = "3" if at.x == r.x and at.y > top else tone
 		# The apron: a panel over the front from below the chest, the strings round the waist.
 		var string := at.y == waist
 		var panel := false

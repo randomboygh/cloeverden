@@ -1247,6 +1247,14 @@ const SHOTS := {
 		"wear": ["tools:fur_hat", "tools:fur_coat", "tools:leather_trousers", "tools:snowshoes"], "settings": {"pixel_scale": 4}},
 	"snowshoes-bag": {"time": 0.45, "season": 3, "bag": true, "slot": 0,
 		"fill": [["tools:snowshoes", 1], ["tools:fur_boots", 1], ["tools:moccasins", 1]]},
+	# A tarred cloak in autumn rain (the "Tarred cloak" bundle), close up, standing and walking east;
+	# its card in the bag beside a poncho and a fur coat.
+	"tarred-cloak": {"time": 0.45, "season": 2, "weather": "rain", "find": "meadow", "hide": ["chunks: grass"], "keys": [],
+		"wear": ["tools:tarred_cloak", "tools:leather_trousers", "tools:moccasins"], "settings": {"pixel_scale": 4}},
+	"tarred-cloak-walk": {"time": 0.45, "season": 2, "weather": "rain", "find": "meadow", "hide": ["chunks: grass"], "keys": [KEY_D], "key_frames": 20,
+		"wear": ["tools:tarred_cloak", "tools:leather_trousers", "tools:moccasins"], "settings": {"pixel_scale": 4}},
+	"tarred-cloak-bag": {"time": 0.45, "season": 2, "bag": true, "slot": 0,
+		"fill": [["tools:tarred_cloak", 1], ["animals:poncho", 1], ["tools:fur_coat", 1]]},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tarred_cloak/bundle.yaml
+"[tools.tarred_cloak.bundle]": "Capa alcatroada"
+
+# content/tools/tarred_cloak/data/items.yaml
+"[tools.items.tarred_cloak]": "Capa alcatroada"
+"[tools.items.tarred_cloak.about]": "Uma capa longa de tecido embebido em alcatrão quente, presa ao pescoço. A chuva e a neve quase não a atravessam, mas aquece menos que um casaco."
+
+# content/tools/tarred_cloak/data/recipes.yaml
+"[tools.recipes.tarred_cloak]": "Capa alcatroada"
