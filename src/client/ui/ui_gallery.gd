@@ -20,16 +20,22 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
+const PersonEffects := preload("res://src/client/ui/person_effects.gd")
+const BodyState := preload("res://src/client/ui/body_state.gd")
+const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
-## The tabs: key and name.
-const SECTIONS := [["buttons", "[buttons]"], ["rows", "[rows]"], ["slots", "[slots]"],
-	["fields", "[fields]"], ["lists", "[lists]"], ["look", "[look]"]]
-## The widest the panel's page grows on a big screen (its height: Kit.window_tall).
-const MOST_WIDTH := 480
+## The tabs: key, name and picture (UiStyle.ICONS). More than three, so they are icon tabs
+## as every such row: the one shown with its picture and name, the others their picture.
+const SECTIONS := [["buttons", "[buttons]", "go"], ["tabs", "[tabs]", "menu"], ["rows", "[rows]", "sliders"],
+	["slots", "[slots]", "cells"], ["fields", "[fields]", "keyboard"], ["lists", "[lists]", "log"],
+	["windows", "[windows]", "device"], ["look", "[look]", "star"]]
+## The sample tabs of the «Вкладки» page: key, name, picture.
+const SAMPLE_TABS := [["person", "[character]", "person"], ["bag", "[bag]", "backpack"], ["craft", "[craft]", "hammer"],
+	["land", "[land]", "land"], ["team", "[team_n3]", "team"]]
 ## The height of the window's buttons and tabs (as the settings').
 const BUTTON_H := Kit.BUTTON_H
 ## The settings' rows: a name, arrows and the value between (SettingsMenu).
@@ -63,6 +69,8 @@ var _meter: Control
 ## The slot chosen on the «Ячейки» tab and the chips that tell about its thing.
 var _chosen: HotbarSlot = null
 var _chips: FactChips
+## The sample windows the «Окна» page opened (closed with the gallery).
+var _samples: Array[Control] = []
 
 
 func _init(g) -> void:
@@ -71,6 +79,8 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	build("[ui_gallery]")
+	# One size whatever page it shows (KitWindow.full): the tabs never move the frame.
+	full = true
 	var parts := []
 	for s: Array in SECTIONS:
 		parts.append([s[1], "", show_section.bind(s[0])])
@@ -81,6 +91,7 @@ func _ready() -> void:
 		_tab_buttons[SECTIONS[i][0]] = tabs.get_child(i)
 	_list = Kit.column(4)
 	_scroll = Kit.scroll(_list)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_scroll)
 	_said = UiStyle.label("[tap_anything]", UiStyle.MUTED)
 	_said.clip_text = true
@@ -95,8 +106,8 @@ func _ready() -> void:
 ## Shows tab `key` (see SECTIONS).
 func show_section(key: String) -> void:
 	section = key
-	for k: String in _tab_buttons:
-		TabRow.light(_tab_buttons[k], k == key)
+	for s: Array in SECTIONS:
+		icon_tab(_tab_buttons[s[0]], s[1], s[2], s[0] == key)
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
@@ -108,6 +119,8 @@ func show_section(key: String) -> void:
 	match key:
 		"buttons":
 			_buttons_page()
+		"tabs":
+			_tabs_page()
 		"rows":
 			_rows_page()
 		"slots":
@@ -116,13 +129,23 @@ func show_section(key: String) -> void:
 			_fields_page()
 		"lists":
 			_lists_page()
+		"windows":
+			_windows_page()
 		"look":
 			_look_page()
 	_scroll.scroll_vertical = 0
 	fit()
 
 
+## Scrolls the page shown to `y` UI pixels from its top (the shots of a long page's end).
+func scroll_page(y: int) -> void:
+	_scroll.scroll_vertical = y
+
+
 func close() -> void:
+	for w in _samples:
+		if is_instance_valid(w):
+			w.queue_free()
 	closed.emit()
 	queue_free()
 
@@ -177,13 +200,38 @@ func _buttons_page() -> void:
 	var two := TabRow.split([["[take_n2]", "", say.bind("[take_n2]")], ["[place_n2]", "", say.bind("[place_n2]")]])
 	UiStyle.accent(two.get_child(0))
 	row.add_child(two)
-	_caption("[tabs_one_group_the_chosen]")
+	_caption("[action_pair_two_pictures_in]")
 	row = _flow()
-	var tabs := TabRow.tabs([["[one]", "", _nothing], ["[two]", "", _nothing], ["[three]", "", _nothing]], BUTTON_H)
-	for b: Button in tabs.get_children():
-		b.pressed.connect(_pick_tab.bind(tabs, b))
-	TabRow.light(tabs.get_child(0), true)
-	row.add_child(tabs)
+	# A fire's «put out | add fuel» (CraftPanel._fire_pair): two icon buttons edge to edge.
+	var fire := HBoxContainer.new()
+	fire.add_theme_constant_override("separation", -2)
+	for p: Array in [["put_out", "[put_out]"], ["feed", "[add_fuel]"]]:
+		var b := TabRow.icon_button(UiStyle.icon(p[0]), p[1], say.bind(p[1]))
+		b.custom_minimum_size = Vector2(BUTTON_H, BUTTON_H)
+		fire.add_child(b)
+	row.add_child(fire)
+	# The bag's wide amber «eat» with the narrow «set down» beside it (InventoryWindow._left).
+	var use := HBoxContainer.new()
+	use.add_theme_constant_override("separation", -2)
+	var eat := Kit.accent_button("[eat_one]", say.bind("[eat_one]"))
+	eat.icon = UiStyle.centred(UiStyle.icon("act_eat"))
+	TabRow.dark_icon(eat, true)
+	use.add_child(eat)
+	var down := Kit.button("", say.bind("[place_in_front]"), BUTTON_H)
+	down.icon = UiStyle.centred(UiStyle.icon("act_place"))
+	down.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	down.tooltip_text = "[place_in_front]"
+	use.add_child(down)
+	row.add_child(use)
+	_caption("[something_new_behind_it_a]")
+	row = _flow()
+	var news := Kit.button("[whats_new]")
+	news.pressed.connect(func() -> void:
+		var d: Control = news.get_node_or_null("Dot")
+		Kit.dot(news, d == null or not d.visible)
+		say("[whats_new]"))
+	Kit.dot(news, true)
+	row.add_child(news)
 	_caption("[corner_block_a_row_and]")
 	row = _flow()
 	var top := TabRow.split([["MAX", "", say.bind("MAX")], ["×5", "", say.bind("×5")]])
@@ -209,10 +257,48 @@ func _buttons_page() -> void:
 	Kit.octagon_look(jump, UiStyle.BUTTON, UiStyle.BUTTON_SHADE, UiStyle.INK)
 	jump.custom_minimum_size = Vector2(48, 48)
 	row.add_child(jump)
+	# The HUD's top buttons and the hotbar's arrows: in the panel's frame.
+	row.add_child(Kit.framed_button("backpack", "[bag]", say.bind("[bag]")))
+	row.add_child(Kit.framed_button("prev", "[back]", say.bind("[back]"), Vector2(20, 40)))
 	var clear := Kit.button("+1", say.bind("+1"))
 	Kit.see_through(clear)
 	clear.custom_minimum_size = Vector2(BUTTON_H, BUTTON_H)
 	row.add_child(clear)
+
+
+func _tabs_page() -> void:
+	_caption("[tabs_one_group_the_chosen]")
+	var row := _flow()
+	var tabs := TabRow.tabs([["[one]", "", _nothing], ["[two]", "", _nothing], ["[three]", "", _nothing]], BUTTON_H)
+	for b: Button in tabs.get_children():
+		b.pressed.connect(_pick_tab.bind(tabs, b))
+	TabRow.light(tabs.get_child(0), true)
+	row.add_child(tabs)
+	_caption("[more_than_three_tabs_pictures]")
+	row = _flow()
+	row.add_child(_icon_tabs(SAMPLE_TABS, {}))
+	_caption("[a_count_beside_the_picture]")
+	row = _flow()
+	row.add_child(_icon_tabs([["system", "[system_tab]", "device"], ["freezes", "[freezes_tab]", "snow"],
+		["errors", "[errors_tab]", "warning"], ["last", "[last_run_tab]", "clock"]], {"freezes": 3, "errors": 1}))
+	_caption("[short_of_room_the_tabs]")
+	row = _flow()
+	var tight := TabRow.tabs([["[one]", "", _nothing], ["[two]", "", _nothing], ["[three]", "", _nothing]], BUTTON_H)
+	for b: Button in tight.get_children():
+		TabRow.set_pad(b, 2)
+		b.pressed.connect(_pick_tab.bind(tight, b))
+	TabRow.light(tight.get_child(0), true)
+	row.add_child(tight)
+	_caption("[item_kinds_in_a_column]")
+	row = _flow()
+	var kinds := IconTabs.new()
+	var have := {}
+	for k: String in Items.CATEGORIES:
+		have[k] = true
+	var k3: Array = IconTabs.kinds(have)
+	kinds.set_tabs(k3[0], k3[1], k3[2])
+	kinds.picked.connect(func(key: String) -> void: say(k3[2].get(key, key)))
+	row.add_child(kinds)
 
 
 func _rows_page() -> void:
@@ -239,6 +325,10 @@ func _rows_page() -> void:
 	var strip := Kit.section("clock", "[time_and_weather]", "[time_and_weather]")
 	strip.custom_minimum_size.x = ROW_WIDTH
 	_list.add_child(strip)
+	# A picture alone parts the bag from a nearby chest (the inventory).
+	var chest := Kit.section("chest", "[nearby]")
+	chest.custom_minimum_size.x = ROW_WIDTH
+	_list.add_child(chest)
 	_caption("[note]")
 	var note := Kit.note(Lang.f("[no_markers_put_them_on]", [Keys.names("map")]), ROW_WIDTH)
 	note.custom_minimum_size.y = ARROW
@@ -286,6 +376,9 @@ func _slots_page() -> void:
 	for g in HotbarSlot.GRADE_TINTS.size():
 		var s := _slot(row, things[0] if not things.is_empty() else "")
 		s.grade = g
+	_caption("[character_slots_what_goes_there]")
+	row = _flow()
+	_figure_slots(row)
 	_caption("[faded_the_thing_cant_be]")
 	row = _flow()
 	var pale := _slot(row, things[things.size() - 1] if not things.is_empty() else "")
@@ -296,6 +389,12 @@ func _slots_page() -> void:
 	_list.add_child(_chips)
 	if not things.is_empty():
 		_chips.show_groups(FactChips.item_groups(things[0], 1))
+	_caption("[state_chips_green_helps_red]")
+	var state := PersonEffects.new(game)
+	state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Given before it is in the tree: it never looks at a character.
+	state.show_list(_sample_state())
+	_list.add_child(state)
 	_caption("[bag_weight_red_when_overloaded]")
 	row = _flow()
 	_meter = Control.new()
@@ -304,16 +403,6 @@ func _slots_page() -> void:
 	_meter.draw.connect(_draw_meter)
 	row.add_child(_meter)
 	row.add_child(TabRow.split([["-5", "", _add_weight.bind(-5.0)], ["+5", "", _add_weight.bind(5.0)]]))
-	_caption("[item_kinds_in_a_column]")
-	row = _flow()
-	var kinds := IconTabs.new()
-	var have := {}
-	for k: String in Items.CATEGORIES:
-		have[k] = true
-	var k3: Array = IconTabs.kinds(have)
-	kinds.set_tabs(k3[0], k3[1], k3[2])
-	kinds.picked.connect(func(key: String) -> void: say(k3[2].get(key, key)))
-	row.add_child(kinds)
 
 
 func _fields_page() -> void:
@@ -395,6 +484,25 @@ func _lists_page() -> void:
 	_list.add_child(area)
 
 
+func _windows_page() -> void:
+	_caption("[a_window_over_a_shade]")
+	_list.add_child(Kit.button("[open_a_window]", open_sample.bind(false), ROW_WIDTH, ARROW))
+	_caption("[a_full_window_one_size]")
+	_list.add_child(Kit.button("[open_a_full_window]", open_sample.bind(true), ROW_WIDTH, ARROW))
+	_caption("[this_window_is_full_too]")
+
+
+## Opens a sample KitWindow over the gallery: a short one sized round its parts, or a
+## `full` one (KitWindow.full) as large as the windows may stand.
+func open_sample(whole: bool) -> Control:
+	var w := SampleWindow.new(whole)
+	_samples.append(w)
+	w.closed.connect(say.bind("[close]"))
+	get_parent().add_child(w)
+	say("[open_a_full_window]" if whole else "[open_a_window]")
+	return w
+
+
 func _look_page() -> void:
 	_caption("[text_colours]")
 	var row := _flow()
@@ -408,16 +516,30 @@ func _look_page() -> void:
 	_caption("[panel_text_well_field]")
 	row = _flow()
 	for b: Array in [["[panel]", UiStyle.panel(UiStyle.TIGHT)], ["[well]", UiStyle.well()], ["[field]", UiStyle.field()],
-			["[slot]", UiStyle.slot(true)]]:
+			["[slot]", UiStyle.slot(true)], ["[stage]", UiStyle.stage()], ["[frame]", UiStyle.frame()]]:
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", b[1])
 		var l := UiStyle.label(b[0])
 		if b[0] == "[slot]":
-			p.custom_minimum_size = Vector2(40, 40)
+			p.custom_minimum_size = Vector2(0, 40)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		p.add_child(l)
 		row.add_child(p)
+	_caption("[speech_balloon]")
+	row = _flow()
+	var said := VBoxContainer.new()
+	said.add_theme_constant_override("separation", 0)
+	var balloon := PanelContainer.new()
+	balloon.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE))
+	balloon.add_child(UiStyle.label("[hello]", UiStyle.DARK_INK))
+	said.add_child(balloon)
+	var tail := TextureRect.new()
+	tail.texture = UiStyle.balloon_tail(UiStyle.INK, UiStyle.EDGE)
+	tail.stretch_mode = TextureRect.STRETCH_KEEP
+	tail.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	said.add_child(tail)
+	row.add_child(said)
 	_caption("[icons_a_tap_names_the]")
 	row = _flow()
 	row.add_theme_constant_override("h_separation", 2)
@@ -463,6 +585,36 @@ func _green(b: Button) -> void:
 
 func _nothing() -> void:
 	pass
+
+
+## Tab `b` of an icon row (more than three tabs, the user's rule 2026-12-08): the one
+## shown (`on`, lit) with picture `icon` and name `title`, the others their picture alone,
+## the name on hover; `count` (0: none) beside either («Фризы 3», as «Аналитика»).
+static func icon_tab(b: Button, title: String, icon: String, on: bool, count := 0) -> void:
+	var words := ([Lang.t(title)] if on else []) + ([str(count)] if count > 0 else [])
+	b.text = " ".join(words)
+	b.icon = UiStyle.centred(UiStyle.icon(icon))
+	b.expand_icon = false
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if not words.is_empty() else HORIZONTAL_ALIGNMENT_CENTER
+	b.tooltip_text = title
+	b.custom_minimum_size.x = BUTTON_H
+	TabRow.light(b, on)
+	TabRow.dark_icon(b, on)
+
+
+## A row of icon tabs `parts` (key, name, picture), the first shown; `counts` by key.
+func _icon_tabs(parts: Array, counts: Dictionary) -> HBoxContainer:
+	var tabs := TabRow.tabs(parts.map(func(p: Array) -> Array: return [p[1], "", _nothing]), BUTTON_H)
+	var relabel := func(at: int) -> void:
+		for i in parts.size():
+			icon_tab(tabs.get_child(i), parts[i][1], parts[i][2], i == at, counts.get(parts[i][0], 0))
+	for i in parts.size():
+		var b: Button = tabs.get_child(i)
+		b.pressed.connect(func() -> void:
+			relabel.call(i)
+			say(parts[i][1]))
+	relabel.call(0)
+	return tabs
 
 
 ## Lights tab `b` of row `tabs`, the others not.
@@ -537,6 +689,47 @@ func _choose(s: HotbarSlot, id: String) -> void:
 		_chips.show_groups(FactChips.item_groups(id, 1))
 
 
+## The cells beside the character's figure (PersonPanel): empty ones show what goes there,
+## grey and faint; what is worn has its quality; a hand shows its letter and, in use, a dot.
+func _figure_slots(row: Node) -> void:
+	var worn := ""
+	for id: String in Items.IDS:
+		if Items.wear_on(id) == "body":
+			worn = id
+			break
+	for k: String in ["head", "body", "back"]:
+		var s := _slot(row, "")
+		s.icon_size = Vector2(24, 24)
+		s.tooltip_text = PersonPanel.TITLES[k]
+		if k == "body" and worn != "":
+			s.texture = ItemIcons.of_item(worn)
+			# Good quality (HotbarSlot.GRADE_TINTS).
+			s.grade = 3
+		else:
+			s.texture = ItemIcons.picture("slot_" + k)
+			s.fade = 0.6
+	var hand := _slot(row, "")
+	hand.icon_size = Vector2(24, 24)
+	hand.texture = ItemIcons.picture("hand")
+	hand.tag = "[r]"
+	hand.key = "•"
+
+
+## A sample of the «Состояние» chips (BodyState's entries): what helps edged green, what
+## hinders red, a plain one in the window's edge; a tap shows the tooltip on a PC.
+func _sample_state() -> Array:
+	var out := []
+	var tea := Items.first_with("warms")
+	if tea != "":
+		out.append([ItemIcons.of_item(tea), "4:30", BodyState.GOOD, Lang.f("[fx_warm]", [5, "4:30"])])
+	out.append([ItemIcons.picture("food"), Lang.t("[fx_fed_word]"), BodyState.GOOD, Lang.t("[fx_fed]")])
+	out.append([UiStyle.icon("roof"), "+4°", BodyState.GOOD, Lang.f("[fx_roof]", [4])])
+	out.append([UiStyle.icon("sun"), "18°", BodyState.PLAIN, Lang.f("[fx_feel]", [18, 10, 26])])
+	out.append([UiStyle.icon("rain"), "40%", BodyState.BAD, Lang.f("[fx_wet]", [40, 3])])
+	out.append([ItemIcons.picture("food"), Lang.t("[fx_hungry_word]"), BodyState.BAD, Lang.f("[fx_hungry]", [60])])
+	return out
+
+
 ## A thing of each kind there is (Items.CATEGORIES), the first loaded of each.
 func _sample_items() -> Array:
 	var out := []
@@ -568,11 +761,33 @@ func _add_weight(kg: float) -> void:
 # --- Window -----------------------------------------------------------------------
 
 
-## The panel's page as tall as the screen lets it.
+## A `full` window: its column as wide as such a window's, the page takes the height left.
 func layout(screen: Vector2) -> void:
-	var width := minf(screen.x - 2 * MARGIN - UiStyle.PAD.x - UiStyle.PAD.z, MOST_WIDTH)
-	width = maxf(width, ROW_WIDTH + 2 * UiStyle.BAR_GAP + UiStyle.SCROLL_BAR)
-	_scroll.custom_minimum_size = Vector2(width, 0)
-	panel.reset_size()
-	var rest := panel.get_combined_minimum_size().y
-	_scroll.custom_minimum_size.y = maxf(screen.y - 2 * MARGIN - rest, 80.0)
+	box.custom_minimum_size.x = maxf(full_width(screen), ROW_WIDTH + 2 * UiStyle.BAR_GAP + UiStyle.SCROLL_BAR)
+	_scroll.custom_minimum_size = Vector2(0, 80)
+
+
+## A sample window of the «Окна» page: a title, a line and «Закрыть»; `whole`: a `full` one.
+class SampleWindow extends "res://src/client/ui/kit/window.gd":
+	signal closed
+	var _whole := false
+
+	func _init(whole: bool) -> void:
+		_whole = whole
+		full = whole
+
+	func _ready() -> void:
+		build("[full_window]" if _whole else "[window]")
+		var l := UiStyle.label("[a_full_window_one_size]" if _whole else "[a_window_over_a_shade]", UiStyle.MUTED)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 200
+		box.add_child(l)
+		if _whole:
+			box.add_child(Kit.gap())
+			box.get_child(box.get_child_count() - 1).size_flags_vertical = Control.SIZE_EXPAND_FILL
+		box.add_child(Kit.button("[close]", back))
+		show_fitted()
+
+	func back() -> void:
+		closed.emit()
+		queue_free()

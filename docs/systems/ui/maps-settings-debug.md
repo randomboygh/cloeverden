@@ -90,14 +90,21 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   «Testing» → «Debug» holds the developer's tools: «What is drawn», the draw calls, «Shader probe» (`shader_probe.gd`,
   its page goes back to «Testing»), and under «Danger» the probe from its start and «Clear all data».
   The «Interface gallery» (`ui_gallery.gd`, «Testing» → «Debug», loaded only on opening; the settings window
-  hides for that time so that its rows do not scroll under a finger): all kinds of window elements on the tabs
-  «Buttons», «Rows», «Cells», «Fields», «Lists», «Look» — window buttons (plain, amber, unavailable, two-touch,
-  green), small ones and with an icon, joined ones, tabs, a block in the corner, ground colours, the screen's
-  octagonal buttons; settings rows, actions, explanations, places; cells with a number, a hand, a key, a bar,
-  quality, pale, the chosen thing's chips, the weight gauge, the column of kinds of things; input fields;
-  scrolled lists; text colours, the large font, frames and all `UiStyle.ICONS` icons. Everything is pressable,
-  the line under the page says what was pressed; the gallery does not change the game. A new shared element is
-  added here too. The shots `ui-gallery-<tab>` in `tools/shot/shots.gd`.
+  hides for that time so that its rows do not scroll under a finger), a `full` KitWindow (its tabs never move its
+  frame) with icon tabs (more than three: the one shown with its picture and name, `UiGallery.icon_tab`): all kinds
+  of window elements on the tabs «Buttons», «Tabs», «Rows», «Cells», «Fields», «Lists», «Windows», «Look» — window
+  buttons (plain, amber, unavailable, two-touch, green), small ones and with an icon, joined ones, action pairs edge
+  to edge (a fire's «put out | add fuel», the bag's «eat | place in front»), the «something new» dot (`Kit.dot`), a
+  block in the corner, ground colours, the screen's octagonal and framed buttons; joined tabs, icon tabs, icon tabs
+  with counts («Analytics»), tabs short of room (`TabRow.set_pad`), the column of kinds of things; settings rows,
+  switches, actions, section strips (with a name, a picture alone), explanations, places; cells with a number, a
+  hand, a key, a bar, quality, the character's slots (PersonPanel's looks), pale, the chosen thing's chips, the
+  «State» chips (`PersonEffects.show_list` with a sample list), the weight gauge; input fields; scrolled lists;
+  a sample window and a sample `full` window opened over the gallery; text colours, the large font, frames
+  (panel, well, field, slot, stage, frame), the speech balloon and all `UiStyle.ICONS` icons. Everything is
+  pressable, the line under the page says what was pressed; the gallery does not change the game. A new shared
+  element is added here too. The shots `ui-gallery-<tab>`, `ui-gallery-full` (the sample full window) and
+  `ui-gallery-slots-end` (`gallery_scroll`) in `tools/shot/shots.gd`.
 - Drawing cheaply (2026-12-02): the renderer (GL Compatibility) joins consecutive rects of one texture into one
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives
