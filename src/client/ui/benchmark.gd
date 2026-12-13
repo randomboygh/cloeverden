@@ -108,6 +108,10 @@ const WORK_MORE_MS := 0.2
 const WORK_GREW := 0.05
 ## Lines of the lists of the biggest drops and gains.
 const TOP := 12
+## The screens' usual rates (frames a second) and how near one the pause menu's frames must come to be taken as
+## capped by it (_screen_rate).
+const USUAL_RATES := [30.0, 48.0, 50.0, 60.0, 72.0, 75.0, 90.0, 100.0, 120.0, 144.0, 165.0, 240.0]
+const NEAR_RATE := 0.05
 ## The groups of the report, in its order: key, strip, the line under it ({at}: where the
 ## base was timed).
 const GROUPS := [["base", "Base over the run", "The base timed again every few cases, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
@@ -1178,9 +1182,11 @@ func _make_report() -> void:
 		_results.size(), steps])
 	var screen: Vector2i = get_viewport().get_visible_rect().size
 	var shadows: int = _saved_values.shadow_quality
-	_add("Screen %d×%d, image %d×%d, pixel ×%s, quality %s, shadows %s, shadow map %d; the frame limit lifted for the run." % [
-		screen.x, screen.y, game.view.image_size.x, game.view.image_size.y, str(s.PIXEL_SIZES[_saved_values.pixel_scale]),
-		_quality_name(), SHADOW_LEVELS[shadows], s.map_side(_saved_map, shadows)], "muted")
+	var rate := _screen_rate()
+	_add("Screen %d×%d%s, image %d×%d, pixel ×%s, quality %s, shadows %s, shadow map %d; the frame limit lifted for the run." % [
+		screen.x, screen.y, " at %d Hz" % roundi(rate) if rate > 0.0 else "", game.view.image_size.x,
+		game.view.image_size.y, str(s.PIXEL_SIZES[_saved_values.pixel_scale]), _quality_name(), SHADOW_LEVELS[shadows],
+		s.map_side(_saved_map, shadows)], "muted")
 	_add(("A frame: game = the game's code, engine = the engine's own work, draw = the drawing sent, rest = the browser, "
 		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run). "
 		+ "A frame over %d ms, or over twice the case's usual frame where that is longer (then said with its freezes), is "
@@ -1206,8 +1212,7 @@ func _make_report() -> void:
 	var again: Dictionary = agains.back() if not agains.is_empty() else {}
 	var base := first
 	_add("Base (%s): %s" % [base.name, _line(base, {})], "ink", "Base (%s): %s" % [base.name, _short(base, {})])
-	var rate := DisplayServer.screen_get_refresh_rate()
-	if base.fps >= (rate if rate > 0.0 else 60.0) * 0.92:
+	if rate > 0.0 and base.fps >= rate * 0.92:
 		_add("The base runs at the screen's rate: what is lighter than it shows only in its parts (draw, rest), "
 			+ "and the slower cases count.", "accent")
 	if not base.work.is_empty():
@@ -1342,6 +1347,23 @@ func _base() -> Dictionary:
 		if r.base:
 			return r
 	return {}
+
+
+## The most frames a second the run could show, 0 where unknown: the pause menu's frames where it was timed (it draws
+## next to nothing, so it runs at whatever caps the frames: the screen, the browser, a phone saving power), taken as
+## the usual rate they came near (none: nothing caps them, vsync is off), else what the system says. A browser says
+## nothing: the phone browser of 2026-12-13 ran its menu at 90 a second where 60 had been taken for it.
+func _screen_rate() -> float:
+	var most := 0.0
+	for r: Dictionary in _results:
+		if r.group == "menu":
+			most = maxf(most, r.fps)
+	if most <= 0.0:
+		return maxf(DisplayServer.screen_get_refresh_rate(), 0.0)
+	for usual: float in USUAL_RATES:
+		if absf(most - usual) <= usual * NEAR_RATE:
+			return usual
+	return 0.0
 
 
 ## One case's numbers; with `base`, the change from it.
