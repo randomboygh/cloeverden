@@ -154,6 +154,7 @@ func hit(at: Vector3, delay: float, from: Vector3) -> void:
 	if not at.is_finite() or _waiting.size() >= SHAKES * 2:
 		return
 	_waiting.append([delay, Vector3i((at / CELL).floor()), from])
+	set_process(true)
 
 
 ## The tree of column `col` (its look `i`, its foot at `foot`: TreeVolumes.standing) was felled:
@@ -211,6 +212,7 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 	var length := maxf(reach.x + reach.y - cut, 1.0)
 	_falling.append([node, foot, way.normalized(), 0.0, false, col, cut, species, length,
 		clampf(reach.x - reach.y - cut, 0.0, length), reach.z])
+	set_process(true)
 
 
 ## The column of the fallen trunk a storm laid beside the stump in `col`, downwind `way`
@@ -312,6 +314,9 @@ func _process(delta: float) -> void:
 			_waiting.remove_at(i)
 			_land(w[1], w[2])
 	if _shaking.is_empty() and not _set:
+		# Nothing falls, waits or shakes: asleep until a blow, a fall or a shake wakes it.
+		if _waiting.is_empty() and _falling.is_empty() and not _fall_set:
+			set_process(false)
 		return
 	var shakes := PackedVector4Array()
 	shakes.resize(SHAKES)
@@ -349,6 +354,7 @@ func sway(foot: Vector3, amount: float, hz: float, damp: float, time: float, aga
 	if _shaking.size() >= SHAKES:
 		_shaking.pop_front()
 	_shaking.append([foot, amount, 0.0, hz, damp, time])
+	set_process(true)
 	_set = true
 
 
@@ -408,6 +414,7 @@ func shake(foot: Vector3, from: Vector3, power: float) -> void:
 	if _shaking.size() >= SHAKES:
 		_shaking.pop_front()
 	_shaking.append([foot, power if side >= 0.0 else -power, 0.0, SHAKE_HZ, SHAKE_DAMP, SHAKE_TIME])
+	set_process(true)
 	_set = true
 
 

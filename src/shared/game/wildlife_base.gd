@@ -343,6 +343,8 @@ var pushes: Array[Vector3] = []
 ## The animals that stepped in the last update, in their order: only those can have
 ## moved since (the server's snapshots look at them, PlayerLink._snap).
 var moved: Array[Animal] = []
+## The animals of this frame's turn (Wildlife.step: a copy of `animals` at its start), kept between frames.
+var _turn: Array[Animal] = []
 ## The number the last animal got (Animal.id).
 var _next_id := 0
 ## What keeps the animals off now (see _find_fires): [middle, reach in world units,

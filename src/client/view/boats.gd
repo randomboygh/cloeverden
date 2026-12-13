@@ -134,6 +134,7 @@ func take(r: Array) -> void:
 		one = {"node": node, "oars": _oars(node, r[1]), "stroke": 0.0, "paddle": oars_of(r[1]) == 1,
 			"trail": trail, "going": 0.0}
 		vessels[r[0]] = one
+		set_process(true)
 	one.item = r[1]
 	one.at = r[2]
 	one.turn = float(r[3])
@@ -178,6 +179,8 @@ func _mesh(item: String) -> Mesh:
 func _process(delta: float) -> void:
 	if vessels.is_empty():
 		if not _wakes_sent:
+			# Asleep until a vessel is launched (take).
+			set_process(false)
 			return
 		_send_wakes([])
 		return

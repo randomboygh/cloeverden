@@ -216,9 +216,11 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	var light := clampf(maxf(sky.sky_light, sky.flash), 0.2, 1.0)
 	# Fluff over the meadows on summer days, with the wind.
 	var fluffy: bool = outside and not hidden.has(FLUFF_PART) and summer and calm and sky.daylight > 0.6
-	fluff.position = Vector3(view.x, ground + 1.2, view.y + ground + 1.2)
-	fx._blow(fluff, clock.wind_dir(), 1.0, 0.15)
-	_emit(fluff, fluffy)
+	# Followed only while it gives fluff: what it gave flies on in the world (local_coords off).
+	if fluffy or fluff.emitting:
+		fluff.position = Vector3(view.x, ground + 1.2, view.y + ground + 1.2)
+		fx._blow(fluff, clock.wind_dir(), 1.0, 0.15)
+		_emit(fluff, fluffy)
 	# The air is looked at twice a second.
 	_air_in -= delta
 	if _air_in <= 0.0:
@@ -243,9 +245,10 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	midges.position = _midge_home + wander
 	head_midges.position = player.position + Vector3(0.0, 1.7, 0.0) + wander * 0.5
 	_emit(head_midges, idle)
-	for e: CPUParticles3D in [midges, head_midges]:
-		if e.emitting:
-			(e.mesh as QuadMesh).material.set_shader_parameter("light", light)
+	if midges.emitting:
+		PixelView.give((midges.mesh as QuadMesh).material, &"light", light)
+	if head_midges.emitting:
+		PixelView.give((head_midges.mesh as QuadMesh).material, &"light", light)
 	_dragonflies(delta, outside and summer and calm and sky.daylight > 0.6 and not hidden.has(FLIES_PART), light)
 	_dust(clock, dust_on and not hidden.has(DUST_PART), indoor)
 	tumbleweeds.update(delta, outside and not hidden.has(TUMBLE_PART), sky.wind_now)

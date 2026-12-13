@@ -203,7 +203,8 @@ func _rainbow(delta: float, on: bool, sky, clock, indoor: bool) -> void:
 	var h: float = sky.sun_height
 	var want := 0.0
 	var flat := Vector2(-sky.to_sun.x, -sky.to_sun.z)
-	if on and not indoor and h > 0.0 and flat.length() > 0.01:
+	# None but after rain (its last factor): nothing else is worked out before it.
+	if on and not indoor and h > 0.0 and sky.after_rain > 0.0 and flat.length() > 0.01:
 		var falling: float = clock.rain + clock.hail + clock.snowing
 		want = clampf(1.0 - falling / RAINBOW_RAIN, 0.0, 1.0)
 		want *= smoothstep(0.0, RAINBOW_FADE, sky.after_rain)

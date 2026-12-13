@@ -118,6 +118,15 @@ static var _shears_of: Array = []
 const FLASH_STEPS := 4
 
 
+## Sets shader parameter `name` of `mat` to `value` unless it already has it: each set packs
+## all the material's parameters for the GPU again before its next draw (the water's are many).
+static func give(mat: ShaderMaterial, name: StringName, value: Variant) -> void:
+	var was = mat.get_shader_parameter(name)
+	if typeof(was) == typeof(value) and was == value:
+		return
+	mat.set_shader_parameter(name, value)
+
+
 ## Draws `sprite` `shade` dark (1: as it is), its flash kept.
 static func shade_sprite(sprite: Node3D, shade: float) -> void:
 	sprite.scale.z = 1.0 + 2.0 * sprite_flash(sprite) + (1.0 - clampf(shade, 0.01, 1.0))

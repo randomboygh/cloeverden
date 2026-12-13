@@ -516,6 +516,10 @@ func _on_button(b: BaseButton) -> void:
 	Vibration.play(game, "click")
 
 
+## The ear's place and turn last given to the listener (_process).
+var _ear := Transform3D()
+
+
 func _process(delta: float) -> void:
 	var t := Time.get_ticks_usec()
 	_time += delta
@@ -531,7 +535,11 @@ func _process(delta: float) -> void:
 	if _listener != null and game.player != null:
 		# The ear stands at the player and turns with the camera, so a sound on the
 		# right of the screen comes from the right.
-		_listener.global_transform = Transform3D(game.view.camera_basis(), game.player.position)
+		# Set only when it moved or turned: each set tells the audio server and the tree.
+		var ear := Transform3D(game.view.camera_basis(), game.player.position)
+		if ear != _ear:
+			_ear = ear
+			_listener.global_transform = ear
 	if unlocked and game.player != null and game.world != null:
 		music.update(delta)
 		_duck_nature(delta)
@@ -561,9 +569,10 @@ func _process(delta: float) -> void:
 	if absf(_duck - duck_to) < 0.005:
 		_duck = duck_to
 	var k := 1.0 - exp(-FADE_RATE * delta)
-	for list: Dictionary in [_loops, _spots]:
-		for id in list:
-			_fade(list[id], k)
+	for id in _loops:
+		_fade(_loops[id], k)
+	for id in _spots:
+		_fade(_spots[id], k)
 	_part("sound", t)
 
 

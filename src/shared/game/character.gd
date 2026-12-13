@@ -35,7 +35,15 @@ func update(delta: float) -> void:
 		vitals.sleep_rate = sleep_rate(p)
 		if in_fairy_ring(p) and vitals.visions < RING_DREAMS:
 			vitals.see_visions(RING_DREAMS - vitals.visions)
-	vitals.rest_rate = placed.seat_near(p) if placed != null and stride < STILL else 1.0
+	# The spot is asked of the world again only in another cell, after a bump or every SPOT_EVERY.
+	var cell := Vector3i(floori(p.x / CELL), floori(p.y / CELL), floori(p.z / CELL))
+	_spot_wait -= delta
+	var look: bool = _spot_wait <= 0.0 or cell != _spot_cell or (body != null and body.bumped.is_finite())
+	if look:
+		_spot_cell = cell
+		_spot_wait = SPOT_EVERY
+		_spot_seat = placed.seat_near(p) if placed != null else 1.0
+	vitals.rest_rate = _spot_seat if placed != null and stride < STILL else 1.0
 	# Walking into the weather tires (Vitals.TOIL_COST): by how much it holds the body back.
 	var toil := 0.0
 	if stride >= STILL and body.move_input.length() > 0.1 and not body.swimming:
@@ -80,14 +88,14 @@ func update(delta: float) -> void:
 		if not body.air_jumps:
 			vitals.spend("jump")
 	_burn_wait = maxf(0.0, _burn_wait - delta)
-	if placed != null and _burn_wait <= 0.0:
+	if look and placed != null and _burn_wait <= 0.0:
 		_touch_fire(p)
-	if _burn_wait <= 0.0:
+	if look and _burn_wait <= 0.0:
 		_touch_hot(p)
 	if wildfire != null and _burn_wait <= 0.0:
 		_touch_wildfire(p)
 	_prick_wait = maxf(0.0, _prick_wait - delta)
-	if _prick_wait <= 0.0:
+	if look and _prick_wait <= 0.0:
 		_touch_spines(p)
 	_burn_light(delta)
 	_fall(p, delta, stride >= STRIDE_MAX)

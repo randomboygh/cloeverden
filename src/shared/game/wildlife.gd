@@ -70,7 +70,10 @@ func update(delta: float) -> void:
 		_fire_timer = FIRE_EVERY
 		_find_fires()
 	moved.clear()
-	var all := animals.duplicate()
+	# The list as it was at the start of the frame (a step may add or take animals), in an
+	# array kept from frame to frame: no new one each frame (CPU-9).
+	_turn.assign(animals)
+	var all := _turn
 	var n := all.size()
 	var start := _far_from % maxi(n, 1)
 	var far_steps := 0

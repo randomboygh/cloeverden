@@ -250,7 +250,7 @@ var _sent := {}
 
 
 ## Sets global shader parameter `name` to `value` unless it already has it.
-func _global(name: String, value: Variant) -> void:
+func _global(name: StringName, value: Variant) -> void:
 	var was = _sent.get(name)
 	if typeof(was) == typeof(value) and was == value:
 		return
@@ -258,13 +258,9 @@ func _global(name: String, value: Variant) -> void:
 	RenderingServer.global_shader_parameter_set(name, value)
 
 
-## Sets shader parameter `name` of `mat` to `value` unless it already has it: each set packs
-## all the material's parameters for the GPU again before its next draw (the water's are many).
+## Sets shader parameter `name` of `mat` to `value` unless it already has it (PixelView.give).
 static func give(mat: ShaderMaterial, name: StringName, value: Variant) -> void:
-	var was = mat.get_shader_parameter(name)
-	if typeof(was) == typeof(value) and was == value:
-		return
-	mat.set_shader_parameter(name, value)
+	PixelView.give(mat, name, value)
 
 
 func _init(g) -> void:
@@ -448,22 +444,22 @@ func _update_light(delta: float) -> void:
 	# For the Mobile renderer (Android) to light as Compatibility does (compat_sun in
 	# common.gdshaderinc): the ambient light in linear, and whether the sun has a shadow.
 	var ambient := ambient_color.srgb_to_linear() * ambient_energy
-	_global("ambient_light", Vector3(ambient.r, ambient.g, ambient.b))
+	_global(&"ambient_light", Vector3(ambient.r, ambient.g, ambient.b))
 	# The sun put out for the dark (`dark`) keeps it: the shaders take its light as before, of which there is none.
-	_global("sun_shadowed", 1.0 if sun.shadow_enabled and (sun.visible or dark) else 0.0)
+	_global(&"sun_shadowed", 1.0 if sun.shadow_enabled and (sun.visible or dark) else 0.0)
 	# The decoy draws its empty pass while the sun casts (see _decoy).
 	if _decoy != null and _decoy.shadow_enabled != sun.shadow_enabled:
 		_decoy.shadow_enabled = sun.shadow_enabled
 	var background := Color(0.2, 0.32, 0.38).lerp(Color(0.04, 0.06, 0.12).lerp(Color(0.015, 0.025, 0.08), 1.0 - minf(moonlight, 1.0)), night)
 	sun_light = daylight * (1.0 - 0.35 * overcast)
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
-	_global("snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
+	_global(&"snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
 	sky_light = clampf(daylight + 0.45 * moonlight * night, 0.0, 1.0) * (1.0 - 0.35 * overcast)
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
 	var haze := (Color(0.025, 0.02, 0.016) if cut_on else background).srgb_to_linear()
-	_global("depth_haze", Vector3(haze.r, haze.g, haze.b))
+	_global(&"depth_haze", Vector3(haze.r, haze.g, haze.b))
 	# Under any cut the background shows only through rock opened with no face behind
 	# it: inside the rock the layers thin out past the map of solid cells, and for a
 	# frame or two where the caps of a new cut level
@@ -593,10 +589,12 @@ func follow_view() -> void:
 func _aim_sun(azimuth: float, elevation: float) -> void:
 	# The sun moves in steps and the view turns now and then: aimed only when either
 	# changed (each frame it was 0.03 ms of the code on a PC, ~0.2 ms in a phone's browser).
-	var aim := [azimuth, elevation, PixelView.up, PixelView.right, PixelView.squash, PixelView.slope]
-	if aim == _aimed:
+	# Compared one by one: no array made each call (twice a frame, CPU-9).
+	var a := _aimed
+	if a.size() == 6 and a[0] == azimuth and a[1] == elevation and a[2] == PixelView.up \
+			and a[3] == PixelView.right and a[4] == PixelView.squash and a[5] == PixelView.slope:
 		return
-	_aimed = aim
+	_aimed = [azimuth, elevation, PixelView.up, PixelView.right, PixelView.squash, PixelView.slope]
 	var az := deg_to_rad(azimuth)
 	var el := deg_to_rad(elevation)
 	to_sun = Vector3(-sin(az) * cos(el), sin(el), cos(az) * cos(el))
@@ -604,7 +602,7 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 	# where they fall in the default view, while faces are lit as in it (sun_view).
 	sun.global_transform.basis = Basis.looking_at(-PixelView.light_dir(to_sun), Vector3.UP)
 	var view := PixelView.camera_transform(Vector2.ZERO).basis
-	_global("sun_view", view.transposed() * to_sun)
+	_global(&"sun_view", view.transposed() * to_sun)
 	# Cloud shadows fall along the light (cloud_light in common.gdshaderinc): how far
 	# across the land a shadow moves for each unit of height, no more than CLOUD_SLANT,
 	# so a low sun does not smear them over a whole hillside.
@@ -612,7 +610,7 @@ func _aim_sun(azimuth: float, elevation: float) -> void:
 	var slant := (Vector2(to_sun.x, to_sun.z) / maxf(to_sun.y, 0.05)).limit_length(CLOUD_SLANT)
 	if slant != cloud_slant:
 		cloud_slant = slant
-		_global("cloud_slant", slant)
+		_global(&"cloud_slant", slant)
 	_light_side(azimuth)
 
 
@@ -625,7 +623,7 @@ func _light_side(azimuth: float) -> void:
 		return
 	light_side = posmod(roundi(azimuth / 45.0), 8)
 	var a := deg_to_rad(light_side * 45.0)
-	_global("light_side", Vector2(-sin(a), cos(a)))
+	_global(&"light_side", Vector2(-sin(a), cos(a)))
 
 
 ## Sunlight among the trees (SunRays): shafts, flecks and dust only in clear weather
@@ -683,17 +681,17 @@ func _update_fog(golden: float, delta: float) -> void:
 		f = Vector2(marsh, lerpf(0.7, 1.4, low_sun))
 	if not fog_on or game.chunks.indoor or game.player == null:
 		f.x = 0.0
-	_global("fog", f.x)
+	_global(&"fog", f.x)
 	ground_fog = f.x
 	if f.x <= 0.0:
 		return
 	var col := Color(0.9, 0.92, 0.96).lerp(Color(1.0, 0.9, 0.8), golden * 0.6)
 	col = (col * lerpf(0.6, 1.1, sky_light)).srgb_to_linear()
-	_global("fog_color", Vector3(col.r, col.g, col.b))
-	_global("fog_depth", f.y)
+	_global(&"fog_color", Vector3(col.r, col.g, col.b))
+	_global(&"fog_depth", f.y)
 	fog_drift -= clock.wind_dir() * delta * (0.15 + 0.3 * clock.storm_wind)
-	_global("fog_drift", fog_drift)
-	_global("fog_sea", (game.gen.sea + 1) * WorldData.CELL if game.gen != null else 0.0)
+	_global(&"fog_drift", fog_drift)
+	_global(&"fog_sea", (game.gen.sea + 1) * WorldData.CELL if game.gen != null else 0.0)
 
 
 ## The colour grade sets the mood: warm at sunrise and sunset, blue and muted under
@@ -851,35 +849,35 @@ func _update_weather(delta: float) -> void:
 	# A storm's haze streams faster than the clouds, the stronger the wind.
 	haze_drift -= cloud_step * Vector2(1.5, 0.6) * (1.0 + 3.0 * storm_wind)
 	haze_drift = Vector2(fposmod(haze_drift.x, HAZE_WRAP), fposmod(haze_drift.y, HAZE_WRAP))
-	_global("snow_amount", clock.snow)
-	_global("snow_line", (game.world.sea_level + WorldData.SNOW_LINE) * WorldData.CELL)
-	_global("wetness", clock.wet)
+	_global(&"snow_amount", clock.snow)
+	_global(&"snow_line", (game.world.sea_level + WorldData.SNOW_LINE) * WorldData.CELL)
+	_global(&"wetness", clock.wet)
 	_freeze_puddles(delta)
-	_global("puddles", Vector3(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain, puddle_ice))
-	_global("foliage_tint", foliage)
-	_global("grass_tint", grass)
-	_global("grass_wither", grass_wither)
-	_global("leaf_amount", leaf_amount)
+	_global(&"puddles", Vector3(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain, puddle_ice))
+	_global(&"foliage_tint", foliage)
+	_global(&"grass_tint", grass)
+	_global(&"grass_wither", grass_wither)
+	_global(&"leaf_amount", leaf_amount)
 	# Fallen leaves lie under the crowns as the trees lose them, under the snow in
 	# winter, and are gone as the trees leaf out again.
-	_global("leaf_litter", clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0))
-	_global("berry_amount", berry_amount)
-	_global("blossom_amount", blossom_amount)
-	_global("fruit_ripe", fruit_ripe)
-	_global("flower_season", flower_season)
-	_global("night_glow", smoothstep(0.6, 0.15, daylight))
+	_global(&"leaf_litter", clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0))
+	_global(&"berry_amount", berry_amount)
+	_global(&"blossom_amount", blossom_amount)
+	_global(&"fruit_ripe", fruit_ripe)
+	_global(&"flower_season", flower_season)
+	_global(&"night_glow", smoothstep(0.6, 0.15, daylight))
 	# The sea glows where the surf breaks on warm nights (plankton, water.gdshader):
 	# in summer, a little at the ends of spring and autumn, never on ice.
 	var warm_sea: float = [SEA_GLOW_SPRING, 1.0, SEA_GLOW_AUTUMN, 0.0][clock.season]
 	if not glowing_night(clock.day, clock.time_of_day):
 		warm_sea = 0.0
-	_global("shrooms", clock.shrooms)
-	_global("sea_glow", smoothstep(0.5, 0.1, daylight) * warm_sea * (1.0 - clock.ice()))
-	_global("cloud_cover", clock.clouds)
-	_global("cloud_offset", cloud_pos)
-	_global("wind", wind)
+	_global(&"shrooms", clock.shrooms)
+	_global(&"sea_glow", smoothstep(0.5, 0.1, daylight) * warm_sea * (1.0 - clock.ice()))
+	_global(&"cloud_cover", clock.clouds)
+	_global(&"cloud_offset", cloud_pos)
+	_global(&"wind", wind)
 	update_surf(delta, storm_wind)
-	_global("surf_sea", Vector2(surf_clock, sea_rough))
+	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
 	give(game.water_mat, &"ice_amount", clock.ice())
 	if game.player != null:
 		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor)
@@ -887,9 +885,14 @@ func _update_weather(delta: float) -> void:
 		wisps.world = game.world
 		wisps.update(delta, game.view.cam_target, game.player.position, smoothstep(0.6, 0.15, daylight),
 			clock.season == Clock.WINTER, game.effects.enabled)
-		for part in [game.effects.air, game.effects.water, game.effects.nature]:
-			if part != null:
-				part.update(delta, self, clock, game.chunks.indoor)
+		var fx = game.effects
+		var indoor: bool = game.chunks.indoor
+		if fx.air != null:
+			fx.air.update(delta, self, clock, indoor)
+		if fx.water != null:
+			fx.water.update(delta, self, clock, indoor)
+		if fx.nature != null:
+			fx.nature.update(delta, self, clock, indoor)
 	if game.tracks != null:
 		game.tracks.snow = clock.snow
 		game.tracks.wet = clock.wet
