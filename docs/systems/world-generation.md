@@ -133,7 +133,9 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   rest only across a corner.
 - `src/shared/world/world_gen.gd` (inherits the layout) — writes the cells: `TERRAIN` (stone, ore, soil, top,
   water, caves) → `PLANTED` (trees by biome; needs TERRAIN on 3×3 around) → `SHAPED` (slopes, corners,
-  shrubs; needs PLANTED around); the jobs `start` / `step` by a row or a tree; `find_spawn`, `pack` / a saved
+  shrubs; needs PLANTED around); the jobs `start` / `step` by a row or a tree (the window's end, entrances, pits, banks and
+  hillsides, a step each, `WINDOW_ENDS`; a crown `CROWN_STEP` 4 points a step: no step over ~1 ms on a PC,
+  optimization row 12); `find_spawn`, `pack` / a saved
   chunk comes at once SHAPED, `forget`. A chunk's window is `WINDOW` (22) columns a side for its 16, so its
   margins are its neighbours' columns: `_lay_row` takes the columns another window laid out before (`_laid`,
   only those within `MARGIN` of a chunk's sides, before the window passes; listed per chunk once, row 10) and lays out only the rest, which a

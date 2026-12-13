@@ -27,7 +27,7 @@ extends "res://src/client/ui/bench_plans.gd"
 ## held as it is (ChunkStreamer.hold: nothing built, made or painted while timed, so every
 ## case draws the same chunks; the first case, on arriving in the forest, times the building
 ## itself, as in play, and the two after the base the far chunks let go of and built again at the
-## budget this device's frame allows and at the phones', ChunkStreamer.slack), the shaders its settings need built
+## budget this device's frame allows and at the base one, ChunkStreamer.slack), the shaders its settings need built
 ## (_warm: a phone's cases after a setting tried had built them in their own frames), the figure's sheet with what
 ## is in hand built (_dressed) and the picture settled
 ## (SETTLE_MS; a weather is settled at once,
@@ -115,7 +115,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
 	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8). The game paused, only the frame's whole time is known (all of it «rest») and the drawing's own time by viewport."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
-	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average), then a walk through new land from there."],
+	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the base one (the far chunks' budget a frame, ms on average), then a walk through new land from there (and the other way at the base budget)."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
 	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
 		+ "on Android nothing), the trees' crowns throwing their empty texels away first, the crowns' leaf cards on their "
@@ -207,6 +207,8 @@ var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
 ## aside, which side (1 right, -1 left)].
 var _stuck: Array = [0, Vector3.ZERO, 0, 1.0]
+## The way the walk pushes (WALK_WAY, or back the other way).
+var _way := WALK_WAY
 ## The dig cases' tops still to dig and those dug ([cell, material] each), and when the last was dug (msec).
 var _to_dig: Array[Vector3i] = []
 var _dug: Array = []
@@ -457,10 +459,10 @@ func _run() -> void:
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
 		var slack = game.chunks.slack
 		var was_on: bool = slack.on
+		if c.get("base_budget", false):
+			slack.on = false
+			slack.budget_us = slack.BASE_US
 		if rebuild:
-			if c.get("phone", false):
-				slack.on = false
-				slack.budget_us = slack.BASE_US
 			game.chunks.hold = false
 			left = game.chunks.unbuild_far()
 		_budgets = [0, 0]
@@ -470,7 +472,7 @@ func _run() -> void:
 		var r := {}
 		if walk:
 			game.chunks.hold = false
-			walked = await _walk()
+			walked = await _walk(-WALK_WAY if c.get("back", false) else WALK_WAY)
 			r = walked[0]
 		elif c.get("dig", false):
 			game.chunks.plants_all_round = c.get("old", false)
@@ -501,7 +503,7 @@ func _run() -> void:
 		elif rebuild:
 			var built: int = left - game.chunks.left_to_build()
 			r.name = "%s (%d of %d, %.1f a second%s)" % [c.name, built, left, built * 1000.0 / measure_ms, budget]
-			slack.on = was_on
+		slack.on = was_on
 		r.group = c.group
 		r.base = c.get("base", false)
 		# What it is set against: the base timed last before it (the forest's base for the
@@ -880,11 +882,12 @@ func _restore() -> void:
 ## for WALK_MS, as with the keys held, the world built as in play, a step aside where something stops them (_steer);
 ## the frames timed meanwhile, those with a hole on the screen counted (_holes). Then waits for the screen to be
 ## whole (WHOLE_MOST_MS at most): [the frames (_summed), cells walked, ms till whole (-1: not in time)].
-func _walk() -> Array:
+func _walk(way: Vector2) -> Array:
 	var player = game.player
 	var from: Vector3 = player.position
 	_stuck = [Time.get_ticks_msec(), from, 0, 1.0]
-	game.controls.bench_move = WALK_WAY
+	_way = way
+	game.controls.bench_move = way
 	var r: Dictionary = await _measure("", false, WALK_MS, _steer)
 	game.controls.bench_move = Vector2.ZERO
 	var cells: float = Vector2(player.position.x - from.x, player.position.z - from.z).length() / game.CELL \
@@ -904,14 +907,14 @@ func _steer() -> void:
 	var at: Vector3 = game.player.position
 	if now < _stuck[2]:
 		return
-	game.controls.bench_move = WALK_WAY
+	game.controls.bench_move = _way
 	if now - _stuck[0] < STUCK_MS:
 		return
 	var moved: float = Vector2(at.x - _stuck[1].x, at.z - _stuck[1].z).length() / game.CELL
 	if moved < STUCK_CELLS:
 		_stuck[3] = -_stuck[3]
 		_stuck[2] = now + SIDE_MS
-		game.controls.bench_move = Vector2(_stuck[3], 0.3)
+		game.controls.bench_move = Vector2(_stuck[3], 0.3 * -signf(_way.y))
 	_stuck[0] = now
 	_stuck[1] = at
 

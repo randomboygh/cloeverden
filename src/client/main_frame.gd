@@ -57,12 +57,13 @@ func _still_behind_menu() -> void:
 ## Tells the far chunks' budget (ChunkStreamer.slack) how the frame before went: its time
 ## and what of it the CPU was busy with (the game's code, the engine, the renderer's own time
 ## on the CPU, measured by viewport: the 3D view, the screen, the shaders' warm-up), the rest
-## what it waited for. Not on a phone or a tablet (CameraRig.turns): their budget stays; nor
-## headless (the tests, whose frames are judged by the phones' budgets): nothing is drawn there.
+## what it waited for. Phones and tablets (CameraRig.turns) keep more of it free; not headless
+## (the tests, whose frames are judged by the base budgets): nothing is drawn there.
 func _note_slack() -> void:
 	var slack = chunks.slack
 	if _measured.is_empty():
-		slack.on = not CameraRig.turns() and DisplayServer.get_name() != "headless"
+		slack.on = DisplayServer.get_name() != "headless"
+		slack.phone = CameraRig.turns()
 		if not slack.on:
 			return
 		for vp: Viewport in [get_viewport(), view.viewport]:

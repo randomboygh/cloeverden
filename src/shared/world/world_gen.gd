@@ -379,7 +379,7 @@ func start(key: Vector2i, stage: int) -> Job:
 		TERRAIN:
 			job.lay = _window(key.x * CHUNK - MARGIN, key.y * CHUNK - MARGIN, WINDOW, WINDOW)
 			job.trees = _regrown(key)
-			job.rows = window_noises.size() + 1 + WINDOW + 2 + CHUNK + job.trees.size()
+			job.rows = window_noises.size() + 1 + WINDOW + WINDOW_ENDS + 2 + CHUNK + job.trees.size()
 		PLANTED:
 			job.trees = _tree_candidates(key, layouts[key])
 			job.rows = job.trees.size()
@@ -389,8 +389,13 @@ func start(key: Vector2i, stage: int) -> Job:
 
 
 ## Points of a crown filled in one step: a big oak has some 150, and a whole tree was
-## the longest step of the generator (2026-10-24).
-const CROWN_STEP := 8
+## the longest step of the generator (2026-10-24). Each point looks at the 27 cells round
+## it: 8 points were up to ~1.1 ms on a PC, ~4× that on a slow phone (optimization row 12).
+const CROWN_STEP := 4
+## The steps that finish the laid-out window, one each: the cave entrances, the pits
+## filled, the banks raised, the hillsides cut. All in the last row's step took up to
+## ~2.5 ms on a PC, ~10 ms on a slow phone (optimization row 12, WORLD-8C).
+const WINDOW_ENDS := 4
 ## Levels of a saved chunk's cells put into the loaded order a step (Job.cell_map): a
 ## whole chunk at once is 12 288 cells, chunk-sized work in one frame.
 const REMAP_LEVELS := 4
@@ -435,7 +440,7 @@ func step(job: Job, n: int) -> bool:
 			match job.stage:
 				TERRAIN:
 					# Grottos and sinkholes are worked out a square a step before the caves are cut.
-					if job.row == window_noises.size() + 1 + WINDOW and _settle_caves(job.lay):
+					if job.row == window_noises.size() + 1 + WINDOW + WINDOW_ENDS and _settle_caves(job.lay):
 						n -= 1
 						continue
 					_terrain_step(job, job.row)
@@ -475,7 +480,8 @@ func step(job: Job, n: int) -> bool:
 
 
 ## The steps of the terrain stage: sample the noises one by one, the slow ones on the
-## lattice, lay out the rows of the window, fill the pits, raise the banks, cut the
+## lattice, lay out the rows of the window, then a step each (WINDOW_ENDS) to lay the
+## cave entrances, fill the pits, raise the banks and cut the hillsides, cut the
 ## caves into the mountains' sides, lay the descents into the caves, write the rows of cells, then grow the neighbours' trees that
 ## reach in.
 func _terrain_step(job: Job, row: int) -> void:
@@ -490,14 +496,21 @@ func _terrain_step(job: Job, row: int) -> void:
 	row -= 1
 	if row < WINDOW:
 		_lay_row(job.lay, row)
-		if row == WINDOW - 1:
-			_drop_laid(job.key)
-			_entrances(job.lay)
-			_fill_pits(job.lay)
-			_banks(job.lay)
-			_hillsides(job.lay)
 		return
 	row -= WINDOW
+	if row < WINDOW_ENDS:
+		match row:
+			0:
+				_drop_laid(job.key)
+				_entrances(job.lay)
+			1:
+				_fill_pits(job.lay)
+			2:
+				_banks(job.lay)
+			3:
+				_hillsides(job.lay)
+		return
+	row -= WINDOW_ENDS
 	if row == 0:
 		_tunnels(job.lay)
 		if settings.cave_shape >= 2:
