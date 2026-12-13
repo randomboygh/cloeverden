@@ -1,0 +1,8 @@
+# Recipe of the "Bellows" bundle: at the workbench from "Materials" leather, planks and rope.
+- id: bellows
+  title: "[tools.recipes.bellows]"
+  makes: bellows
+  level: 3
+  needs: {materials:leather: 2, materials:planks: 4, materials:cord: 1}
+  at: workbench
+  time: 10

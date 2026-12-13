@@ -68,6 +68,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return bloomery()
 		"anvil":
 			return anvil()
+		"bellows":
+			return bellows()
 		"drying_rack":
 			return drying_rack()
 		"rain_catcher":
@@ -402,6 +404,66 @@ static func anvil() -> VoxelModel:
 			for z in range(8 - w, 8 + w):
 				if y >= 10:
 					m.set_voxel(Vector3i(x, y, z), IRON * (1.35 if y == 11 else 1.0))
+	return m
+
+
+## Forge bellows: a pear-shaped pair of boards with pleated leather between them on a low
+## trestle, an iron nozzle at the narrow west end (at the height of the forge's own nozzle,
+## so set east of a forge it blows into it) and two handles at the wide east end.
+static func bellows() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.66, 0.46, 0.27)
+	var light := Color(0.76, 0.56, 0.34)
+	var dark := Color(0.36, 0.24, 0.13)
+	var leather := Color(0.46, 0.27, 0.16)
+	var fold := Color(0.28, 0.15, 0.09)
+	var soot := Color(0.14, 0.12, 0.11)
+	var iron := Color(0.34, 0.35, 0.38)
+	# The trestle: two cross pieces on short legs.
+	for x in [5, 10]:
+		for z in range(4, 12):
+			m.set_voxel(Vector3i(x, 2, z), dark)
+		for z in [4, 11]:
+			for y in range(0, 2):
+				m.set_voxel(Vector3i(x, y, z), dark)
+	# The boards and the pleated leather between them, narrow at the west, wide and round at
+	# the east; the top board's grain runs along it, its rim darker.
+	for x in range(3, 15):
+		var half := 1.0 + (x - 3) * 0.5
+		if x > 11:
+			half -= (x - 11) * (x - 11) * 0.45
+		for z in range(0, 16):
+			var d := absf(z - 7.5)
+			if d > half:
+				continue
+			var rim := d > half - 1.0 or x == 3 or x == 14
+			m.set_voxel(Vector3i(x, 3, z), dark)
+			m.set_voxel(Vector3i(x, 8, z), dark if rim else (light if int(z) % 3 == 1 else wood))
+			if rim:
+				for y in range(4, 8):
+					m.set_voxel(Vector3i(x, y, z), fold if y % 2 == 1 else leather)
+	# An iron plate on the top board and the valve hole in it.
+	for x in range(7, 10):
+		for z in range(6, 10):
+			m.set_voxel(Vector3i(x, 9, z), iron)
+	m.set_voxel(Vector3i(8, 9, 7), soot)
+	m.set_voxel(Vector3i(8, 9, 8), soot)
+	# The iron nozzle, narrowing to the west.
+	for x in range(0, 3):
+		for z in range(7, 9):
+			m.set_voxel(Vector3i(x, 5, z), soot)
+			if x == 2:
+				m.set_voxel(Vector3i(x, 6, z), soot)
+				m.set_voxel(Vector3i(x, 4, z), soot)
+	# The two handles out of the wide end, the top one tilted up.
+	for x in range(14, 16):
+		for z in range(6, 10):
+			if z == 6 or z == 9:
+				m.set_voxel(Vector3i(x, 3, z), dark)
+				m.set_voxel(Vector3i(x, 9 if x == 15 else 8, z), dark)
+	for z in range(6, 10):
+		m.set_voxel(Vector3i(15, 3, z), dark)
+		m.set_voxel(Vector3i(15, 9, z), wood)
 	return m
 
 
