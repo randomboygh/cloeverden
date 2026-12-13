@@ -130,6 +130,9 @@ func back() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# A window kept hidden to be shown again («Книга знаний») hears no keys meanwhile.
+	if not is_visible_in_tree():
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		back()

@@ -184,6 +184,19 @@ var _legend_grid: GridContainer
 ## Rows of the page: {"key", "values": Array of String, "get": Callable, "set": Callable, "label": Label}
 ## The rows «name ‹ value ›» of the page shown (ChoiceRows of the kit).
 var choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
+## The rows of the pages made anew each time they show (_plain: the changes, the journal's tabs, the keys…).
+var _plain_choices := choices
+## The column the scroll shows: the column of the page shown (`list`) is its only one in sight.
+var _holder: VBoxContainer
+## The column of the pages made anew each time they show.
+var _plain: VBoxContainer
+## The sections of «Настройки» and «Тестирование» once built (optimization row 18, UIAUDIO-4A: a tab built anew took
+## 15-30 ms on a PC, ~0.25 s in the phone's browser), by "page/section": {list (its column), choices, actions, noted
+## (its _actions and _noted), shape (_shape of its rows when built), lang (Lang.code then)}. Shown again as they are
+## while their rows' shape holds, their values refreshed; built anew when it changed (a consent, the cheats, a marker).
+var _kept := {}
+## The benchmark's: false builds every section anew each time it shows, as before optimization row 18.
+var keep := true
 ## The rows, as the tests read them.
 var shown_rows: Array[Dictionary]:
 	get:
@@ -236,8 +249,11 @@ func _ready() -> void:
 	# The rows scroll when the window is taller than a small screen with a big interface.
 	# The rows keep their place whether the bar shows or not: a little room on the left,
 	# the bar's on the right.
-	list = Kit.column(4)
-	scroll = Kit.scroll(list)
+	_holder = Kit.column(0)
+	scroll = Kit.scroll(_holder)
+	_plain = Kit.column(4)
+	_holder.add_child(_plain)
+	list = _plain
 	box.add_child(scroll)
 	scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
 	_legend = PanelContainer.new()
@@ -269,8 +285,13 @@ func _ready() -> void:
 	_update = _bottom(buttons, "[update]", _update_game)
 	UiStyle.accent(_update)
 	_back = _bottom(buttons, "[back]", go_back)
-	choices.scroll = scroll
-	choices.stepped.connect(_stepped)
+	_setup_choices(choices)
+
+
+## Rows `c` of a page: kept in sight as the focus moves, the window fitted to their values as they step.
+func _setup_choices(c: ChoiceRows) -> void:
+	c.scroll = scroll
+	c.stepped.connect(_stepped)
 
 
 ## A row was stepped: the window fits its values again («Сохранить» is lit as they are).
@@ -350,10 +371,9 @@ func _make_tabs(which: String) -> void:
 
 ## Builds the rows of the page (and section) shown and shows them.
 func _fill() -> void:
-	for c in list.get_children():
-		list.remove_child(c)
+	for c in _plain.get_children():
+		_plain.remove_child(c)
 		c.queue_free()
-	choices.clear()
 	_asks.disarm()
 	var which := page
 	var info := build_info()
@@ -385,6 +405,32 @@ func _fill() -> void:
 	if not tabs.is_empty() and not tabs.any(func(t: Array) -> bool: return t[0] == sections.get(which, "")):
 		sections[which] = tabs[0][0]
 	_make_tabs(which)
+	# A section of «Настройки» or «Тестирование» built before and alike now is shown as it is (_kept).
+	var key := "%s/%s" % [which, sections.get(which, "")]
+	var rows: Array = section_rows(sections[which]) if PAGES.has(which) and not which in SHARED_TABS else []
+	var shape := _shape(rows) if PAGES.has(which) and not which in SHARED_TABS else []
+	if not keep:
+		for e: Dictionary in _kept.values():
+			e.list.queue_free()
+		_kept.clear()
+	var kept: Dictionary = _kept.get(key, {})
+	var reuse: bool = not kept.is_empty() and kept.shape == shape and kept.lang == Lang.code
+	if not kept.is_empty() and not reuse:
+		kept.list.queue_free()
+		_kept.erase(key)
+	if not shape.is_empty() and reuse:
+		list = kept.list
+		choices = kept.choices
+		_actions = kept.actions
+		_noted = kept.noted
+	elif not shape.is_empty():
+		_new_kept(key, shape)
+	else:
+		list = _plain
+		choices = _plain_choices
+		choices.clear()
+	for c in _holder.get_children():
+		c.visible = c == list
 	if which == "changes":
 		_title.text = "[whats_new]"
 		_add_changes(info.changes)
@@ -409,41 +455,127 @@ func _fill() -> void:
 		_title.text = "[settings]" if which == "settings" else "[testing]"
 		for k in tab_buttons:
 			TabRow.light(tab_buttons[k], k == sections[which])
-		for r in section_rows(sections[which]):
-			if r == null:
-				var gap := Control.new()
-				gap.custom_minimum_size.y = GAP
-				list.add_child(gap)
-			elif r is Dictionary and r.has("marker"):
-				_add_marker(r.marker)
-			elif r is Dictionary and r.has("place"):
-				_add_place(r.color, r.place, r.cell, r.tip)
-			elif r is Dictionary and r.has("coords"):
-				_add_coords()
-			elif r is Dictionary and r.has("section"):
-				list.add_child(Kit.section(r.section, r.title, r.title))
-			elif r is Dictionary and r.has("note"):
-				var l := _note(r.note)
-				_grid().add_child(l)
-				if r.has("id"):
-					_noted[r.id] = l
-			elif r is Dictionary:
-				var b := _add_action(r.action, r.do, r.get("confirm", false))
-				b.disabled = not r.get("works", true)
-				b.modulate.a = 0.4 if b.disabled else 1.0
-				if r.has("id"):
-					# What it says of its work never widens the window.
-					b.clip_text = true
-					b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-					_actions[r.id] = b
-			else:
-				_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
+		# Its grids in as many columns as the window has now (fit may have changed them meanwhile).
+		for c in list.get_children():
+			if c is GridContainer:
+				c.columns = _columns
+		if reuse:
+			_renew_kept(rows)
+		if not reuse:
+			_add_rows(rows)
 	visible = true
 	refresh()
 	choices.set_focus(0)
 	scroll.scroll_vertical = 0
 	if _screen != Vector2.ZERO:
 		fit(_screen)
+
+
+## Adds rows `rows` (section_rows) to the column shown (`list`) and its rows (`choices`).
+func _add_rows(rows: Array) -> void:
+	for r in rows:
+		if r == null:
+			var gap := Control.new()
+			gap.custom_minimum_size.y = GAP
+			list.add_child(gap)
+		elif r is Dictionary and r.has("marker"):
+			_add_marker(r.marker)
+		elif r is Dictionary and r.has("place"):
+			_add_place(r.color, r.place, r.cell, r.tip)
+		elif r is Dictionary and r.has("coords"):
+			_add_coords()
+		elif r is Dictionary and r.has("section"):
+			list.add_child(Kit.section(r.section, r.title, r.title))
+		elif r is Dictionary and r.has("note"):
+			var l := _note(r.note)
+			_grid().add_child(l)
+			if r.has("id"):
+				_noted[r.id] = l
+		elif r is Dictionary:
+			var b := _add_action(r.action, r.do, r.get("confirm", false))
+			b.disabled = not r.get("works", true)
+			b.modulate.a = 0.4 if b.disabled else 1.0
+			if r.has("id"):
+				# What it says of its work never widens the window.
+				b.clip_text = true
+				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				_actions[r.id] = b
+		else:
+			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
+
+
+## A new kept section `key` of rows shaped `shape` (_kept): its column (hidden) and its rows become `list`,
+## `choices`, `_actions` and `_noted`.
+func _new_kept(key: String, shape: Array) -> void:
+	list = Kit.column(4)
+	list.visible = false
+	_holder.add_child(list)
+	choices = ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
+	_setup_choices(choices)
+	_actions = {}
+	_noted = {}
+	_kept[key] = {"list": list, "choices": choices, "actions": _actions, "noted": _noted, "shape": shape,
+		"lang": Lang.code}
+
+
+## Builds one section of «Настройки» not built yet, hidden, as it will show (_kept), while the window is closed: the
+## pause menu does it a section a frame (Hud._ahead) so a first tap on a tab builds nothing (UIAUDIO-4B). Whether
+## one was built (false: all are).
+func build_ahead() -> bool:
+	if visible:
+		return false
+	for sec: Array in tabs_of("settings"):
+		var key := "settings/%s" % sec[0]
+		if _kept.has(key):
+			continue
+		var rows := section_rows(sec[0])
+		var shape := _shape(rows)
+		if shape.is_empty():
+			continue
+		var was := [list, choices, _actions, _noted]
+		_new_kept(key, shape)
+		_add_rows(rows)
+		list = was[0]
+		choices = was[1]
+		_actions = was[2]
+		_noted = was[3]
+		return true
+	return false
+
+
+## A kept section shown again: the buttons and notes that say how a work goes on themselves (saves_told,
+## _bench_picked) say what rows `rows` give again, as a section built anew did.
+func _renew_kept(rows: Array) -> void:
+	for r: Variant in rows:
+		if not (r is Dictionary and r.has("id")):
+			continue
+		var b: Button = _actions.get(r.id)
+		if b != null and r.has("action"):
+			b.text = r.action
+			UiStyle.plain(b)
+		var l: Label = _noted.get(r.id)
+		if l != null and r.has("note"):
+			l.text = r.note
+
+
+## What rows `rows` (section_rows) show, without their Callables: two lists alike build alike rows. A marker's row
+## shows the marker as it is now.
+func _shape(rows: Array) -> Array:
+	var out := []
+	for r: Variant in rows:
+		if r == null:
+			out.append(null)
+		elif r is Dictionary:
+			var d := {}
+			for k: String in r:
+				if not r[k] is Callable:
+					d[k] = r[k]
+			if r.has("marker"):
+				d.marker = game.markers.list[r.marker].duplicate(true)
+			out.append(d)
+		else:
+			out.append([r[0], r[1], r[4] if r.size() > 4 else ""])
+	return out
 
 
 ## The rows of section `key` (see PAGES): [name, values, getter, setter] each, and

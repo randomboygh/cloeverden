@@ -23,27 +23,32 @@ const INACTIVE := Color(0.55, 0.55, 0.55, 0.45)
 
 var texture: Texture2D:
 	set(v):
-		texture = v
-		queue_redraw()
+		if v != texture:
+			texture = v
+			queue_redraw()
 ## Size the icon is drawn at; a whole multiple of the texture keeps its pixels square.
 var icon_size := Vector2(24, 24)
 var tag := "":
 	set(v):
-		tag = v
-		queue_redraw()
+		if v != tag:
+			tag = v
+			queue_redraw()
 ## The tag's colour (the build palette's «need» of the blueprint: cold, or red when short).
 var tag_color := UiStyle.ACCENT:
 	set(v):
-		tag_color = v
-		queue_redraw()
+		if v != tag_color:
+			tag_color = v
+			queue_redraw()
 var number := "":
 	set(v):
-		number = v
-		queue_redraw()
+		if v != number:
+			number = v
+			queue_redraw()
 var key := "":
 	set(v):
-		key = v
-		queue_redraw()
+		if v != key:
+			key = v
+			queue_redraw()
 ## How much is left of what burns in the slot, or how fresh its food is, 0..1, drawn
 ## as a strip; below 0 none.
 var fill := -1.0:
@@ -56,8 +61,9 @@ const WATER := Color(0.36, 0.62, 0.95)
 ## The strip's colour; transparent for a light's (amber, red when nearly out).
 var fill_color := Color(0, 0, 0, 0):
 	set(v):
-		fill_color = v
-		queue_redraw()
+		if v != fill_color:
+			fill_color = v
+			queue_redraw()
 ## The grade of the quality of the thing in the slot (Quality.grade), a faint inner glow
 ## of GRADE_TINTS from the well's sides toward its middle, under the icon; below 0 none.
 var grade := -1:
@@ -78,8 +84,9 @@ static var _tints := []
 const TINT_INSET := 3.0
 var selected := false:
 	set(v):
-		selected = v
-		queue_redraw()
+		if v != selected:
+			selected = v
+			queue_redraw()
 ## A thing that cannot be used now (a weapon with nothing to shoot): its picture faint
 ## and grey, the slot and its marks as they are.
 var inactive := false:
@@ -97,6 +104,10 @@ var fade := 1.0:
 		if v != fade:
 			fade = v
 			queue_redraw()
+
+## What its owner showed in it last (a list of the bag: InventoryWindow._show_slots), so a refresh can leave a cell
+## that shows the same as it is; null for nothing yet.
+var seen: Variant = null
 
 ## When set, a touch (or a click) picks the slot as the finger lifts over it, not as it
 ## lands (the hotbar and the lists that scroll, where a finger also drags the slots

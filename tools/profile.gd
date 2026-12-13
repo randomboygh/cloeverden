@@ -10,6 +10,8 @@ extends "res://tools/shot.gd"
 ## this script piece by piece with a clock around each piece. With `spikes` it times
 ## the things that happen once instead (a window opening, a crafted thing arriving):
 ## godot --headless --path . --script res://tools/profile.gd -- spikes
+## With `windows` it times the windows that are built (optimization row 18): the bag grown to one of every
+## thing, the settings and their sections, «Книга знаний»; each opened, switched and opened again.
 ## `--phone` lays the screen out as a phone's (see shot.gd), e.g. held upright under
 ## xvfb with --resolution 1200x2608.
 ## With `hitches` it plays a few minutes of walking about with the clock fast (streaming,
@@ -67,6 +69,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var spikes := args.has("spikes")
 	var hitches := args.has("hitches")
+	var windows := args.has("windows")
+	args.erase("windows")
 	# Laid out as on a phone, as shot.gd does.
 	phone = args.has("--phone")
 	args.erase("--phone")
@@ -81,6 +85,8 @@ func _initialize() -> void:
 	root.add_child(main)
 	if spikes:
 		_spikes()
+	elif windows:
+		_windows()
 	elif hitches:
 		_hitches()
 	else:
@@ -487,6 +493,52 @@ func _spikes() -> void:
 	await _spike("snow starts", func() -> void:
 		main.session.clock.set_weather(_weather_index("snow"))
 		main.session.clock.settle_weather())
+	quit()
+
+
+## The windows the player opens and switches, timed as _spikes does: the bag grown to one of every thing (Workshop
+## .give_all, ~340 slots), an item arriving with it open, the settings opened for the first time and again, each of
+## their sections, the playtest page, «Книга знаний» opened three times.
+func _windows() -> void:
+	while not main.ready_to_play:
+		await process_frame
+	while not (main.chunks.map_done and main.chunks.pending_chunks.is_empty() and main.chunks.job == null):
+		await process_frame
+	OS.low_processor_usage_mode_sleep_usec = 0
+	await _frames(30)
+	var hud = main.hud
+	print("action | call ms | next frame ms | frame after ms")
+	await _spike("open the bag (16 slots)", func() -> void: hud.toggle_bag())
+	await _spike("an item into the bag (16 slots)", func() -> void: main.host.player.give("resources:fiber", 1))
+	await _spike("close the bag", func() -> void: hud.toggle_bag())
+	main.host.workshop.rules.free_items = true
+	main.host.workshop.give_all()
+	await _frames(10)
+	print("bag slots: %d" % main.host.player.inventory.slots.size())
+	for i in 3:
+		await _spike("open the big bag", func() -> void: hud.toggle_bag())
+		await _spike("an item into the big bag, open", func() -> void: main.host.player.give("resources:fiber", 1))
+		await _spike("a new item into the big bag, open", func() -> void: main.host.player.give("resources:stone", 1))
+		await _spike("close the big bag", func() -> void: hud.toggle_bag())
+	await _spike("an item into the big bag, closed", func() -> void: main.host.player.give("resources:fiber", 1))
+	# The pause menu makes ahead what its buttons open, a step a frame once its blur is whole (Hud._ahead).
+	await _spike("open the menu", func() -> void: hud.toggle_menu())
+	var ahead := Time.get_ticks_msec()
+	while not hud._ahead_done and Time.get_ticks_msec() - ahead < 10000:
+		await process_frame
+	print("made ahead in %d ms: %s" % [Time.get_ticks_msec() - ahead, hud._ahead_done])
+	for i in 2:
+		await _spike("open the settings", func() -> void: hud.open_settings("settings"))
+		for k: String in ["interface", "graphics", "sound", "other", "game"]:
+			await _spike("settings: %s" % k, func() -> void: hud.settings_window.show_section(k))
+		await _spike("close the settings", func() -> void: hud.settings_window.close())
+	await _spike("open the playtest page", func() -> void: hud.open_settings("test"))
+	await _spike("close the playtest page", func() -> void: hud.settings_window.close())
+	var book: Array = [null]
+	for i in 3:
+		await _spike("open the book", func() -> void: book[0] = hud.open_book())
+		await _spike("book: creatures", func() -> void: book[0].go_tab("creatures"))
+		await _spike("close the book", func() -> void: book[0].close())
 	quit()
 
 

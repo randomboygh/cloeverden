@@ -205,6 +205,9 @@ var _packed := {}
 ## The bag _packed was opened from, and whether it changed since.
 var _packed_of = null
 var _packed_dirty := true
+## The benchmark's: every cell and the figure shown anew on each refresh, as before optimization row 18 (its case
+## «windows opened, built whole as before»; the cells' setters still draw only what changed).
+var whole := false
 ## A refresh is asked for this frame (see _refresh_later).
 var _refresh_due := false
 ## How many times the window was shown anew (refresh): a tap that already caused it does not do it again.
@@ -1151,8 +1154,10 @@ func refresh() -> void:
 	if taken_from != null and (taken_from.slots[_at] == null or (taken_from != inv and not chests.any(
 			func(e: Dictionary) -> bool: return e.items == taken_from))):
 		let_go()
-	# Sets the chosen slot of the figure and shows it (PersonPanel.refresh).
-	person.chosen = _worn
+	# Sets the chosen slot of the figure and shows it (PersonPanel.refresh): only on its tab (show_tab shows the
+	# window anew), not under the bag's (~3 ms a change on a PC, the figure dressed and painted).
+	if _person_scroll.visible or whole:
+		person.chosen = _worn
 	if _bag_page.visible:
 		_show_bag(inv, chest)
 	_show_info(inv)
@@ -1174,18 +1179,22 @@ func refresh() -> void:
 func _show_bag(inv, chest) -> void:
 	# Tabs of the kinds of things in the bag and the chest; the rest is dimmed.
 	var have := {}
-	var all: Array = inv.slots.duplicate()
-	for e: Dictionary in chests:
-		all.append_array(e.items.slots)
-	for s in all:
+	var ids := {}
+	for s in inv.slots:
 		if s != null:
-			have[Items.category(s[0])] = true
+			ids[s[0]] = true
+	for e: Dictionary in chests:
+		for s in e.items.slots:
+			if s != null:
+				ids[s[0]] = true
+	for id: String in ids:
+		have[Items.category(id)] = true
 	var kinds := IconTabs.kinds(have)
 	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
 	_show_slots(inv, slots)
-	for i in slots.size():
-		# The first row is the hotbar: its slots carry their numbers.
-		slots[i].key = Keys.names("slot_%d" % (i + 1)) if i < inv.HOTBAR else ""
+	# The first row is the hotbar: its slots carry their numbers (the others never have one).
+	for i in mini(inv.HOTBAR, slots.size()):
+		slots[i].key = Keys.names("slot_%d" % (i + 1))
 	_chest_buttons.visible = chest != null
 	# A chest set down is taken up; one in the bag is there already.
 	_chest_buttons.get_child(0).visible = chest != null and not chest_entry.has("packed")
@@ -1208,15 +1217,33 @@ func _show_bag(inv, chest) -> void:
 
 
 ## The stacks of bag `bag` in cells `cells`, the chosen one lit and, with a kind of item
-## chosen, the other cells dimmed.
+## chosen, the other cells dimmed. A cell whose stack, choice, dimming and pictures are as when it was last shown
+## (HotbarSlot.seen) is left as it is: a bag grown to one of every thing (~350 cells) took ~6 ms a change on a PC,
+## ~60 ms in the phone's browser (optimization row 18, UIAUDIO-3A).
 func _show_slots(bag, cells: Array) -> void:
+	var words := _search.words()
+	if whole:
+		for cell in cells:
+			cell.seen = null
+	var inv = game.character.inventory
 	for i in cells.size():
+		var cell = cells[i]
 		# A chest of fewer slots than the most any holds (Items.most_storage) shows only its own.
-		cells[i].visible = i < bag.slots.size()
-		if not cells[i].visible:
+		cell.visible = i < bag.slots.size()
+		if not cell.visible:
 			continue
 		var s = bag.slots[i]
-		var cell = cells[i]
+		var chosen: bool = bag == taken_from and i == _at
+		var shown: bool = (_kinds.chosen == "" or s != null and Items.category(s[0]) == _kinds.chosen) \
+			and (words == "" or s != null and _search.matches(Items.title(s[0])))
+		# A weapon with nothing in the player's bag to shoot shows inactive.
+		var unarmed: bool = s != null and FactChips.unarmed(inv, s[0])
+		# Everything else the cell shows comes of its stack (count, wear, freshness, quality, dye, contents, water).
+		var seen := [s, chosen, shown, unarmed, ItemIcons.made]
+		if cell.seen == seen:
+			continue
+		seen[0] = s.duplicate(true) if s != null else null
+		cell.seen = seen
 		cell.texture = ItemIcons.of_stack(s)
 		cell.tag = ""
 		cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
@@ -1232,11 +1259,8 @@ func _show_slots(bag, cells: Array) -> void:
 		if water >= 0.0:
 			cell.fill = water
 			cell.fill_color = HotbarSlot.WATER
-		# A weapon with nothing in the player's bag to shoot shows inactive.
-		cell.inactive = s != null and FactChips.unarmed(game.character.inventory, s[0])
-		cell.selected = bag == taken_from and i == _at
-		var shown: bool = (_kinds.chosen == "" or s != null and Items.category(s[0]) == _kinds.chosen) \
-			and (_search.words() == "" or s != null and _search.matches(Items.title(s[0])))
+		cell.inactive = unarmed
+		cell.selected = chosen
 		cell.fade = 1.0 if shown else 0.3
 
 

@@ -18,6 +18,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -737,6 +738,23 @@ func _every_window(main: Node) -> void:
 	book.close()
 	await _frames(2)
 	_check(hud.menu_panel.visible, "the pause menu is back after the knowledge book")
+	# Closed, the book is kept hidden and shown again as built (optimization row 18): its first tab, no search, nothing
+	# to go back to; made anew once what it lists changed.
+	_check(is_instance_valid(book) and not book.visible, "the knowledge book closed is kept, hidden")
+	book.go_tab("stations")
+	var again: Control = hud.open_book()
+	_check(is_same(again, book) and again.visible and again.tab == "items" and again._history.is_empty()
+		and again._search.words() == "", "opened again, the same book shows its first tab, nothing to go back to")
+	again.close()
+	await _frames(1)
+	var more: Array = book_species().filter(func(id: String) -> bool: return not knows.creature_ids().has(id))
+	if not more.is_empty():
+		knows.note("creatures", more[0], "killed")
+		var made: Control = hud.open_book()
+		_check(not is_same(made, book) and made.visible, "a book made anew once an animal more is known")
+		made.close()
+		await _frames(2)
+		_check(hud.menu_panel.visible, "the pause menu is back after the new book")
 	main.settings.testing_unlocked = true
 	var menu: Control = hud.settings_menu()
 	for page: String in ["settings", "test"]:
@@ -892,6 +910,51 @@ func _book_by_hold(main: Node) -> void:
 	_check(hud.bag.taken_from == null, "the held finger chooses no slot")
 	for b: Node in books:
 		b.close()
+	hud.toggle_bag()
+	await _frames(2)
+
+
+## The bag's cells shown again leave those that show the same as they are and follow every change of the others
+## (optimization row 18, InventoryWindow._show_slots): a count, the slot chosen, a kind of thing chosen.
+func _bag_cells(main: Node) -> void:
+	var hud = main.hud
+	var inv = main.host.player.inventory
+	inv.add("resources:fiber", 2)
+	if not hud.bag.visible:
+		hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	var i: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == "resources:fiber")
+	if i < 0:
+		_check(false, "the fiber given is in the bag's copy")
+		return
+	var cell = hud.bag.slots[i]
+	var other = hud.bag.slots[main.character.inventory.slots.find(null)]
+	var n: int = main.character.inventory.slots[i][1]
+	_check(cell.number == "×%d" % n, "a cell shows its count: %s for %d" % [cell.number, n])
+	var seen_other: Variant = other.seen
+	inv.add("resources:fiber", 3)
+	await _frames(3)
+	_check(cell.number == "×%d" % (n + 3) and is_same(other.seen, seen_other),
+		"a count changed is shown, an empty cell is left as it was: %s" % cell.number)
+	hud.bag.tap_slot(i)
+	await _frames(2)
+	_check(cell.selected, "the slot chosen is lit")
+	hud.bag.let_go()
+	hud.bag.refresh()
+	_check(not cell.selected, "and no longer once let go")
+	var kinds: Array = hud.bag._kinds._keys
+	var away := ""
+	for k: String in kinds:
+		if k != "" and k != Items.category("resources:fiber"):
+			away = k
+	if away != "":
+		hud.bag._kinds.pick(away)
+		await _frames(2)
+		_check(cell.fade < 1.0, "a kind of thing chosen dims the others")
+		hud.bag._kinds.pick("")
+		await _frames(2)
+		_check(cell.fade == 1.0, "and «all» shows them again")
 	hud.toggle_bag()
 	await _frames(2)
 
@@ -1423,6 +1486,7 @@ func _run_clear_data() -> void:
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_hold(main)
+	await _bag_cells(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size

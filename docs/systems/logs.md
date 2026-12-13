@@ -191,6 +191,12 @@ together now). The runs:
   are taken: a PC's walk without it stuck on the trees after 11 cells, 2026-12-13; else a step aside where something
   stops the player, `Benchmark._steer`) with the world built as in play: the cells walked, the share of frames with a chunk on the screen not built yet
   (`ChunkStreamer.lagging`), the time till the screen is whole after it (at most 20 s), the far chunks' budget.
+  Then the windows (group «Windows», optimization row 18): a step every `SWITCH_MS` (`Benchmark._window_step`, two
+  rounds of 13): the bag opened (grown to one of every thing by «Free items», `Protocol.GIVE_ALL`, where cheats are
+  taken, put back after), a thing given into it, closed, the settings opened, their five sections, closed, the
+  knowledge book opened, its animals' tab, closed; the line after the case says what each step cost (`_after`). Then the
+  same with every window built whole each time, as before (`InventoryWindow.whole`, `SettingsMenu.keep`,
+  `Hud.keep_book`; the cells' setters still draw only what changed).
 
 The base is timed again before a case once 8 were set against it since it was last timed (`BenchPlans._with_agains`),
 and a case is set against the last one before it: what changes as the run goes on (the device heating up, the world still
