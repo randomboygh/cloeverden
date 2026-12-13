@@ -32,6 +32,7 @@ const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const Benchmark := preload("res://src/client/ui/benchmark.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
+const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 
 
 func run() -> void:
@@ -470,6 +471,24 @@ func _test_bench_switches() -> void:
 	var with_marks := Benchmark._switch_line({"switches": m})
 	_check(m.marks == {"glyphs": 2, "objects": 1} and with_marks.ends_with("; marks in them: glyphs 2, objects 1"),
 		"the marks of the slowest frames are counted and told, not those of the frames passed over: %s" % with_marks)
+	# A long engine's part is marked by where it went, split where the panel's own _process (the frame's last) ran.
+	var perf := PerfPanel.new()
+	perf._last_frame_at = 1000000
+	perf._scripts_end = 1003000
+	perf._draw_at = 1015000
+	perf._engine_split(14.0)
+	var split := perf.marks_now()
+	perf._marks.clear()
+	perf._scripts_end = 1012000
+	perf._engine_split(14.0)
+	var scripts := perf.marks_now()
+	perf._marks.clear()
+	perf.usual[2] = 4.0
+	perf._engine_split(7.0)
+	var short := perf.marks_now()
+	perf.free()
+	_check(split == {"engine redraws": "12.0 of 14.0 ms"} and scripts == {"engine scripts": "11.0 of 14.0 ms"}
+		and short.is_empty(), "a long engine's part says where it went, a usual one nothing: %s %s %s" % [split, scripts, short])
 
 
 ## The saved-worlds list says when a world was played in words.

@@ -156,7 +156,10 @@ together now). The runs:
   the 4 frames from it on, on average, its parts, the game's code in it and in how many of them each of `PerfPanel`'s
   marks came (`Benchmark._after`; `ui atlas`: the interface's page of pictures sent to the graphics card,
   `UiAtlas.sends`; `glyphs`: glyphs the interface's font drew anew, counted only while a benchmark takes the frames;
-  `objects`: many more or fewer things drawn).
+  `figure preview`: the bag's figure built anew, `FigurePreview.built_us`; `engine scripts` / `engine redraws`: where
+  an engine's part over 4 ms and twice the usual one went, the other nodes' `_process` or what the engine did after
+  them up to the drawing (deferred calls, redraws, layout, nodes freed), split where `PerfPanel`'s own `_process`,
+  the last of the frame's, ran; `objects`: many more or fewer things drawn).
 - **Graphics**: the other sizes of the sun's shadow map, the sun rays and the haze at the edge the other way (the other
   switches act only in rain, fog, the morning or by a fire, or were measured: the light trees), parts of the picture
   hidden (`RenderToggles`: the ground; the grass and the bushes; the crowns' node and its shadows; the animals, the

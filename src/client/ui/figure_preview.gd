@@ -20,6 +20,8 @@ const PreviewShader := preload("res://shaders/figure_preview.gdshader")
 const TURN_DRAG := 24.0
 ## Time the building of the sheet may take a frame, in microseconds.
 const BUILD_BUDGET_US := 3000
+## The time every preview spent building (µs, its picture sent with the last step): PerfPanel marks a frame it took.
+static var built_us := 0
 ## The direction it faces at first: three quarters, as the camera sees the world.
 const FIRST := "se"
 ## The round stand it turns on, in the figure's pixels: half its width and depth across
@@ -162,6 +164,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	var t0 := Time.get_ticks_usec()
+	var building := _build != null
 	while _build != null and Time.get_ticks_usec() - t0 < BUILD_BUDGET_US:
 		if _build.step():
 			sheet = _build.target
@@ -170,6 +173,8 @@ func _process(delta: float) -> void:
 			_image = _build.image.get_region(Rect2i(0, 0, _standing_columns() * fs.x, _build.image.get_height()))
 			_shadows.clear()
 			_build = null
+	if building:
+		built_us += Time.get_ticks_usec() - t0
 	_time += delta
 	_stand = lerp_angle(_stand, WAYS[facing()].angle(), minf(delta * STAND_SPEED, 1.0))
 	queue_redraw()

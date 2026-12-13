@@ -9,6 +9,7 @@ extends PanelContainer
 const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
+const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## Frames kept for the graph and the 1% low; the graph shows as many of the newest as
@@ -61,6 +62,10 @@ const VIDEO_JUMP := 256 * 1024
 const OBJECTS_JUMP := 40
 ## Time the browser spent sending data to the GPU in a frame that is marked, ms.
 const SEND_MS := 4.0
+## The engine's part of a frame told by where it went (_engine_split) from this long, ms (and twice the usual one).
+const ENGINE_MARK_MS := 4.0
+## The panel's _process comes after every other node's (the frame's scripts end there, _engine_split).
+const LAST := 1 << 30
 ## The mark of a full garbage collection of the page, and how late after a freeze (ms)
 ## the page may tell of the one that made it (see mark_last_freeze).
 const GARBAGE := "garbage"
@@ -110,6 +115,10 @@ var _objects := 0.0
 ## a benchmark takes the frames) as of the frame before, to mark what went to the graphics card.
 var _atlas_sends := 0
 var _glyphs := 0
+## The bag's figure's building time (FigurePreview.built_us) as of the frame before.
+var _preview_us := 0
+## When the frame's scripts ended (this panel's _process, the last of them; Time.get_ticks_usec).
+var _scripts_end := 0
 ## The engine's clock in the frame under way and the one before (Time.get_ticks_usec):
 ## its process began, its drawing began and ended.
 var _away_frames := 0
@@ -156,6 +165,7 @@ var _graph: Control
 
 
 func _ready() -> void:
+	process_priority = LAST
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process_input(true)
 	var box := VBoxContainer.new()
@@ -186,6 +196,11 @@ func _ready() -> void:
 func _on_process_frame() -> void:
 	_last_frame_at = _frame_at
 	_frame_at = Time.get_ticks_usec()
+
+
+## The last of the frame's _process (process_priority LAST): the engine's part splits there (_engine_split).
+func _process(_delta: float) -> void:
+	_scripts_end = Time.get_ticks_usec()
 
 
 func _on_pre_draw() -> void:
@@ -300,6 +315,11 @@ func _engine_marks(ms := 0.0) -> void:
 		if _glyphs > 0 and glyphs > _glyphs:
 			mark("glyphs", "+%d" % (glyphs - _glyphs))
 		_glyphs = glyphs
+	# The bag's figure built anew after a hand's thing changed (its _process; its picture sent at the end).
+	var preview: int = FigurePreview.built_us
+	if preview != _preview_us:
+		mark("figure preview", "%.1f ms" % ((preview - _preview_us) / 1000.0))
+		_preview_us = preview
 	var gl := _gl.take()
 	if not gl.is_empty():
 		if gl.programs > 0.0 or gl.build_ms >= 1.0:
@@ -320,6 +340,21 @@ func _engine_marks(ms := 0.0) -> void:
 		for f: Array in gl.frames:
 			long_frames.append([f[0] + _page_offset, f[1], f[2]])
 		attach_long_frames()
+
+
+## Marks where a long engine's part `engine` (ms) of the frame before went (ENGINE_MARK_MS, and twice the usual one):
+## «engine scripts», the other nodes' _process (the interface's own scripts, a coroutine woken by the frame), or
+## «engine redraws», what the engine did after them up to the drawing (deferred calls, the redraws (_draw), layout, nodes
+## freed, textures sent then), with its ms: a PC's taps in the bag held ~15 ms there that no cloud run shows (2026-12-13).
+func _engine_split(engine: float) -> void:
+	if engine < maxf(ENGINE_MARK_MS, usual[2] * 2.0) or _scripts_end < _last_frame_at or _scripts_end > _draw_at:
+		return
+	var after := (_draw_at - _scripts_end) / 1000.0
+	var scripts := maxf(engine - after, 0.0)
+	if scripts >= after:
+		mark("engine scripts", "%.1f of %.1f ms" % [scripts, engine])
+	else:
+		mark("engine redraws", "%.1f of %.1f ms" % [after, engine])
 
 
 ## The glyphs the interface's font holds drawn, at every size it was drawn at: one drawn anew is sent to the graphics
@@ -419,6 +454,7 @@ func add_frame(delta: float) -> void:
 		return
 	_engine_marks(ms)
 	var p := _parts(ms)
+	_engine_split(p[1])
 	last = PackedFloat32Array([ms, p[0], p[1], p[2], p[3], p[4], p[5]])
 	_frames[_next] = ms
 	_next = (_next + 1) % HISTORY
