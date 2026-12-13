@@ -2046,6 +2046,17 @@ const SHOTS := {
 	# The sacks of two deaths: one near, marked on the map and the minimap, and one far
 	# beyond the minimap's edge, kept at its edge.
 	"ui-map-sack": {"time": 0.45, "season": 1, "touch": true, "sacks": [[6.0, -3.0], [-120.0, 40.0]], "map": true, "map_zoom": 8},
+	# A compass in the bag (shot key `carry`): the player's own bed, campfire, chest, workbench and land far off
+	# kept at the minimap's edge, the north at its top; without it they are not shown.
+	"compass-minimap": {"time": 0.45, "season": 1, "touch": true, "warm": true, "carry": "tools:compass", "mine": [["tools:grass_mat", [-90.0, -30.0]],
+		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]], ["tools:chest", [140.0, 20.0]]],
+		"mine_land": [-20.0, 140.0]},
+	# The same with the camera turned three eighths: the wind rose turned with it.
+	"compass-turned": {"time": 0.45, "season": 1, "touch": true, "warm": true, "turn": 3, "carry": "tools:compass", "mine": [["tools:grass_mat", [-90.0, -30.0]],
+		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "mine_land": [-20.0, 140.0]},
+	"compass-bag": {"time": 0.45, "season": 1, "touch": true, "warm": true, "bag": true, "give": "tools:compass"},
+	"compass-none": {"time": 0.45, "season": 1, "touch": true, "warm": true, "mine": [["tools:grass_mat", [-90.0, -30.0]],
+		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "mine_land": [-20.0, 140.0]},
 	"ui-minimap-sack": {"time": 0.45, "season": 1, "touch": true, "sacks": [[6.0, -3.0], [-120.0, 40.0]]},
 	# A campfire set down by the camp by the spawn: its dot is drawn beside theirs.
 	"ui-minimap-placed": {"time": 0.45, "season": 1, "touch": true, "put_fire": [-2.0, -8.0]},

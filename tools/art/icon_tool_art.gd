@@ -542,6 +542,22 @@ const ART := {
 		".cbbcbbbcba.",
 		".abbaabbaaa.",
 	]],
+	# A compass: a copper case round a bone dial under glass, its needle red to the north
+	# and iron to the south.
+	"compass": [["copper", "bone", "red", "iron"], [
+		"............",
+		"....cbba....",
+		"..ccghgfba..",
+		".chhgjkgfea.",
+		".chggjkgfea.",
+		".cggfjkffea.",
+		".cgffnoffea.",
+		".cbffnofeea.",
+		"..bbfmneaa..",
+		"...bbbaaa...",
+		"....aaaa....",
+		"............",
+	]],
 }
 
 const VARIANTS := {

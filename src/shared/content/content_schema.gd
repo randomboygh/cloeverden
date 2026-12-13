@@ -327,6 +327,10 @@ const SCHEMAS := {
 		# many units; the farthest of what is worn shines when no light is held (Character.light_worn), dimmer
 		# than one held and with no shadow (Sky.WORN_ENERGY).
 		"worn_light": {"type": "float", "min": 0.0, "default": 0.0},
+		# Kept in the bag: the marks of the bearer's own things (the nearest bed, fire, chest and station) and of
+		# their own land stay at the edge of the minimap while beyond it, and the north shows there (a compass,
+		# Minimap.draw_homes).
+		"compass": {"type": "bool", "default": false},
 		# Clothes on the figure: the picture sprites/worn/<look>.png of the bundle, laid
 		# over the body by where it is worn (Figure.dressed); none: not seen on it.
 		"look": {"type": "string", "default": ""},

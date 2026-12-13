@@ -79,12 +79,16 @@ func take_land(args: Array) -> void:
 
 ## True when claim `claim` is the player's or their team's.
 func own(claim: Dictionary) -> bool:
-	if claim.is_empty():
-		return false
-	if claim.by == me():
+	return not claim.is_empty() and mine(claim.by)
+
+
+## True when player `by` is this player or one of their team (who put a thing down, see
+## Placed's `by`, or holds a claim).
+func mine(by: int) -> bool:
+	if by == me():
 		return true
 	for m: Array in game.team.members():
-		if m[0] == claim.by:
+		if m[0] == by:
 			return true
 	return false
 

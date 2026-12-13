@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/compass/bundle.yaml
+"[tools.compass.bundle]": "Boussole"
+
+# content/tools/compass/data/items.yaml
+"[tools.items.compass]": "Boussole"
+"[tools.items.compass.about]": "Une aiguille de fer dans un boîtier de cuivre sous verre. Gardée dans le sac, elle garde au bord de la minicarte les marques de ton lit, de ton feu, de ton coffre et de ton poste (le plus proche de chaque) et de ta terre quand tu t'éloignes, et montre le nord."
+
+# content/tools/compass/data/recipes.yaml
+"[tools.recipes.compass]": "Boussole"

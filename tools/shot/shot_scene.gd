@@ -535,6 +535,20 @@ func _settle(shot: Dictionary) -> void:
 			PixelView.twin_follow(f.light, f.light.light_energy / main.effects.shadow_energy)
 	for at: Array in shot.get("sacks", []):
 		main.host.player.sacks.append(main.player.position + Vector3(at[0], 0.0, at[1]) * main.CELL)
+	# The player's own things off where they stand (shot key `mine`: [item, [east, south] cells]…), set down by
+	# them (`by`) as from their bag, and their own land round a boundary post (`mine_land`: [east, south] cells):
+	# far beyond the minimap they show at its edge with a compass in the bag (Minimap.draw_homes).
+	# `carry`: an item put in the bag without opening it (a compass).
+	if shot.has("carry"):
+		main.host.player.give(shot.carry, 1)
+	var me: Variant = main.host.player.get("id")
+	var by: int = me if me is int else 0
+	for m: Array in shot.get("mine", []):
+		var at := Vector3i((main.player.position / main.CELL + Vector3(m[1][0], 0.0, m[1][1])).floor())
+		main.session.placed.put(m[0], at, {"by": by})
+	if shot.has("mine_land"):
+		var at := Vector3i((main.player.position / main.CELL + Vector3(shot.mine_land[0], 0.0, shot.mine_land[1])).floor())
+		main.session.territory.add_claim(by, main.session.placed.put(Items.with_prop("post"), at, {"by": by}))
 
 
 ## No trees nor bushes in the box [west, north, east, south] cells off the player (shot key `clear_trees`: a glade to

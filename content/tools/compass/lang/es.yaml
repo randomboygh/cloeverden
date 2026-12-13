@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/compass/bundle.yaml
+"[tools.compass.bundle]": "Brújula"
+
+# content/tools/compass/data/items.yaml
+"[tools.items.compass]": "Brújula"
+"[tools.items.compass.about]": "Una aguja de hierro en una caja de cobre bajo un cristal. Si la llevas en la bolsa, las marcas de tu cama, tu fuego, tu cofre y tu estación (la más cercana de cada) y de tu tierra se quedan en el borde del minimapa cuando te alejas, y muestra el norte."
+
+# content/tools/compass/data/recipes.yaml
+"[tools.recipes.compass]": "Brújula"

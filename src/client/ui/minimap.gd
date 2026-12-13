@@ -4,14 +4,17 @@ extends Control
 ## the colour of the top from above, water by depth, dark green under a crown. The
 ## world has no edge, so the explored map is kept in square regions of REGION chunks,
 ## each an image sent to the renderer once a frame at most. The corner shows the ground
-## around the player with the player as a dot in the middle; a tap on it (or M) opens
+## around the player with the player as a dot in the middle, turned with the camera so that
+## the way it looks is up (turn); a tap on it (or M) opens
 ## the whole map (MapView), which draws the same regions. Things the player placed
 ## (a workbench, a campfire, chests) are marked on both: a dot of the colour of their
 ## picture here, the picture itself on the whole map. So are the sacks of the player's
 ## deaths, a red dot here kept at the edge while the sack is beyond it, and the
 ## player's markers (Markers), diamonds of their colour kept at the edge too, flags on the
 ## whole map, and the player's teammates (Team.mates), round dots of the team's colour
-## kept at the edge, with their names on the whole map. The ground is drawn through shaders/map_ground.gdshader: the corners of
+## kept at the edge, with their names on the whole map. With a compass in the bag (an
+## item's `compass`) the nearest of the player's own beds, fires, chests and stations and
+## their own land are kept at the edge too, and a wind rose shows the north (see draw_homes). The ground is drawn through shaders/map_ground.gdshader: the corners of
 ## the explored land and of the frame are rounded. The regions are kept in the save
 ## (see save_region, load_regions), so the explored map comes back with the world.
 
@@ -30,6 +33,9 @@ const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
 ## the cells per pixel.
 const SIDES := [32, 78, 124]
 const STEP := 2
+## The kinds of the player's own things a compass keeps at the edge, the nearest of each
+## (see home_kind).
+const HOME_KINDS := ["bed", "fire", "chest", "station"]
 ## The panel's frame round the map: its outline and highlight, then a sunken edge.
 const FRAME := 4
 ## The radius of the map's rounded corners, in UI pixels.
@@ -48,6 +54,18 @@ const LEAVES := Color(0.18, 0.38, 0.16)
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
 const UNSEEN := Color(0.1, 0.1, 0.12)
+## The wind rose a compass shows in the top right corner (see rose_image): its side in pixels,
+## how many ways it turns (one picture each, made once), and the colours of each ray's lit
+## and shaded halves: the north red, the south blue, east and west light, the four between
+## dark.
+const ROSE_SIDE := 15
+const ROSE_TURNS := 64
+const ROSE_NORTH := [Color("#f06c54"), Color("#9a2232")]
+const ROSE_SOUTH := [Color("#6eb4ec"), Color("#2c5ca0")]
+const ROSE_SIDES := [Color("#ece8dc"), Color("#8c8c96")]
+const ROSE_BETWEEN := Color("#60606c")
+## A minimap narrower than this has no room for the wind rose.
+const ROSE_MIN_SIDE := 40
 
 ## The explored map by region (Vector2i): {"image", "texture", "dirty"}. Region r holds
 ## the columns r * REGION * CHUNK on, each pixel two by two cells.
@@ -70,6 +88,12 @@ var player_cell := Vector2i.ZERO
 ## set_marks), and the colour of each item's mark by id.
 var marks: Array = []
 var _mark_colors := {}
+## The player's own things a compass keeps at the edge: [middle column, item id, kind of
+## HOME_KINDS] each (see set_marks), and whether a compass is in the bag (set_compass).
+var homes: Array = []
+var compass := false
+## The wind rose's pictures by turn (see draw_homes).
+var _roses := {}
 var sea := 0
 var top := 0
 ## The side of the map on screen (one of SIDES, see set_side).
@@ -77,6 +101,7 @@ var side: int = SIDES[1]
 var _frame := UiStyle.panel()
 ## The ground in the sunken map, through the shader, and the marks and the player over it.
 var _ground: Layer
+var _land: Layer
 var _top: Layer
 ## Asks for the whole map (see Hud).
 signal open_map
@@ -97,12 +122,14 @@ class Layer extends Control:
 
 
 ## A layer for the ground of the map, its shader clipping to its own rectangle with
-## corners of `radius` (see place_ground).
-static func ground_layer(p: Callable, radius: int) -> Layer:
+## corners of `radius` (see place_ground); `plain` for one whose colours are drawn as
+## they are (the land claimed).
+static func ground_layer(p: Callable, radius: int, plain := false) -> Layer:
 	var l := Layer.new(p)
 	var m := ShaderMaterial.new()
 	m.shader = GROUND_SHADER
 	m.set_shader_parameter("radius", float(radius))
+	m.set_shader_parameter("plain", plain)
 	l.material = m
 	return l
 
@@ -113,6 +140,23 @@ static func place_ground(l: Layer, rect: Rect2) -> void:
 	l.size = rect.size
 	(l.material as ShaderMaterial).set_shader_parameter("clip", Vector4(0, 0, rect.size.x, rect.size.y))
 	l.queue_redraw()
+
+
+## Puts a layer of the turning minimap round `rect` of its parent: a square as wide as
+## its diagonal, so that turned any way it covers it, turned `turn` round its middle and
+## clipped to `rect` upright.
+static func place_turning(l: Layer, rect: Rect2, turn: float) -> void:
+	var wide := ceili(rect.size.x * sqrt(2.0)) + 2
+	wide += (wide - int(rect.size.x)) % 2
+	var off := (wide - rect.size.x) * 0.5
+	l.position = rect.position - Vector2(off, off)
+	l.size = Vector2(wide, wide)
+	l.pivot_offset = l.size * 0.5
+	l.rotation = turn
+	var m := l.material as ShaderMaterial
+	m.set_shader_parameter("clip", Vector4(off, off, rect.size.x, rect.size.y))
+	m.set_shader_parameter("pivot", l.pivot_offset)
+	m.set_shader_parameter("turn", turn)
 
 
 ## Fills `rect` with `color`, its corners rounded by `radius` pixels as the shader
@@ -136,8 +180,13 @@ func _init() -> void:
 	_ground = ground_layer(func(l: Control) -> void:
 		draw_ground(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
 	add_child(_ground)
+	_land = ground_layer(func(l: Control) -> void:
+		draw_land(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER, true)
+	add_child(_land)
 	_top = Layer.new(_draw_top)
 	_top.position = Vector2(FRAME, FRAME)
+	# The wind rose's picture drawn pixel for pixel.
+	_top.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_top)
 	_note = UiStyle.label("")
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -163,16 +212,30 @@ func set_side(px: int) -> void:
 	side = px
 	custom_minimum_size = Vector2(side + 2 * FRAME, side + 2 * FRAME)
 	size = custom_minimum_size
-	place_ground(_ground, Rect2(FRAME, FRAME, side, side))
+	_place_layers()
 	_top.size = Vector2(side, side)
 	_top.queue_redraw()
 	queue_redraw()
+
+
+## Turns the ground and the land claimed so that the way the camera looks is up (turn).
+func _place_layers() -> void:
+	for l: Layer in [_ground, _land]:
+		place_turning(l, Rect2(FRAME, FRAME, side, side), turn())
+		l.queue_redraw()
+
+
+## How far the map is turned on the screen, clockwise: the way the camera looks
+## (view_up) is up, so the map turns as the world does.
+func turn() -> float:
+	return view_up.angle_to(Vector2(0.0, -1.0))
 
 
 ## Redraws the ground and everything over it.
 func redraw() -> void:
 	queue_redraw()
 	_ground.queue_redraw()
+	_land.queue_redraw()
 	_top.queue_redraw()
 
 
@@ -320,11 +383,20 @@ func flush() -> bool:
 ## by two cells), the rafts and boats on the water (`vessels`: [item, where in world
 ## units]…) and the sacks at `sacks` (world units) when they changed. Vessels and sacks
 ## are kept at the edge when beyond it (a third entry `true`), to be found again.
+## The player's own things among them (their `by` is the player or a teammate, Land.mine)
+## of a kind of HOME_KINDS are kept for a compass (homes).
 func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -> void:
 	var now := []
+	var own := []
 	for e: Dictionary in placed:
 		var c: Vector3i = e.cell
 		now.append([Vector2i(c.x + 1, c.z + 1), e.item])
+		var kind := home_kind(e.item)
+		if kind != "" and e.has("by") and land != null and land.mine(int(e.by)):
+			own.append([Vector2i(c.x + 1, c.z + 1), e.item, kind])
+	if own != homes:
+		homes = own
+		_top.queue_redraw()
 	for v: Array in vessels:
 		now.append([Vector2i(floori(v[1].x / WorldData.CELL), floori(v[1].z / WorldData.CELL)), v[0], true])
 	for p in sacks:
@@ -333,6 +405,133 @@ func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -
 		marks = now
 		_top.queue_redraw()
 		painted.emit()
+
+
+## The kind of HOME_KINDS a thing of item `id` is, "" for none: a bed (`bedding`), a fire
+## (a campfire, a fireplace), a chest (`storage`) or a station (Items.is_station).
+static func home_kind(id: String) -> String:
+	var item := Items.get_item(id)
+	if item.get("bedding", 1.0) > 1.0:
+		return "bed"
+	if item.get("fire", false):
+		return "fire"
+	if item.get("storage", 0) > 0:
+		return "chest"
+	if Items.is_station(id):
+		return "station"
+	return ""
+
+
+## Turns on or off what a compass in the bag shows (see draw_homes).
+func set_compass(on: bool) -> void:
+	if on != compass:
+		compass = on
+		_top.queue_redraw()
+
+
+## With a compass (set_compass), over a map drawn as draw_ground does: the dots of
+## edge_homes kept at the edge, towards them.
+func draw_homes(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> void:
+	if not compass:
+		return
+	for h: Array in edge_homes(rect, centre, zoom, turn):
+		var box := Rect2(h[0].floor() - Vector2(2, 2), Vector2(5, 5))
+		box.position = box.position.clamp(rect.position, rect.end - box.size)
+		canvas.draw_rect(box, UiStyle.DARK_INK)
+		canvas.draw_rect(box.grow(-1), h[1])
+
+
+## With a compass (set_compass), a wind rose in the top right corner of `rect`, its north
+## ray towards the north of a map turned `turn` with the camera, under the marks.
+func draw_rose(canvas: CanvasItem, rect: Rect2, turn := 0.0) -> void:
+	if not compass or rect.size.x < ROSE_MIN_SIDE:
+		return
+	var way := posmod(roundi(turn / TAU * ROSE_TURNS), ROSE_TURNS)
+	if not _roses.has(way):
+		_roses[way] = ImageTexture.create_from_image(rose_image(TAU * way / ROSE_TURNS))
+	canvas.draw_texture(_roses[way], Vector2(rect.end.x - ROSE_SIDE - 1, rect.position.y + 1))
+
+
+## The wind rose turned `angle` clockwise from north up, ROSE_SIDE pixels a side: four long
+## rays and four short ones between them, each a kite halved along its length into a lit and
+## a shaded half, laid out pixel by pixel (so it stays pixel art turned any way), outlined
+## dark round the outside, a dark dot in the middle.
+static func rose_image(angle: float) -> Image:
+	var img := Image.create(ROSE_SIDE, ROSE_SIDE, false, Image.FORMAT_RGBA8)
+	var mid := (ROSE_SIDE - 1) / 2
+	# [tip, a corner of the base, colour] of each half, the short rays first, under the long.
+	var halves := []
+	for k: int in [1, 3, 5, 7, 0, 2, 4, 6]:
+		var long := k % 2 == 0
+		var way := Vector2(sin(angle + k * PI / 4.0), -cos(angle + k * PI / 4.0))
+		var tip := way * (6.5 if long else 5.0)
+		var side := Vector2(-way.y, way.x) * (2.0 if long else 1.4)
+		var colors: Array = ROSE_NORTH if k == 0 else ROSE_SOUTH if k == 4 else ROSE_SIDES if long else [ROSE_BETWEEN, ROSE_BETWEEN]
+		halves.append([tip, -side, colors[0]])
+		halves.append([tip, side, colors[1]])
+	for y in ROSE_SIDE:
+		for x in ROSE_SIDE:
+			var p := Vector2(x - mid, y - mid)
+			for h: Array in halves:
+				if Geometry2D.point_is_inside_triangle(p, Vector2.ZERO, h[0], h[1]):
+					img.set_pixel(x, y, h[2])
+	img.set_pixel(mid, mid, UiStyle.DARK_INK)
+	var outline := []
+	for y in ROSE_SIDE:
+		for x in ROSE_SIDE:
+			if img.get_pixel(x, y).a > 0.0:
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n := Vector2i(x, y) + d
+				if n.x >= 0 and n.y >= 0 and n.x < ROSE_SIDE and n.y < ROSE_SIDE and img.get_pixelv(n).a > 0.0:
+					outline.append(Vector2i(x, y))
+					break
+	for o: Vector2i in outline:
+		img.set_pixelv(o, UiStyle.DARK_INK)
+	return img
+
+
+## What a compass keeps at the edge of a map drawn as draw_ground does, [where on screen
+## (beyond `rect`), colour] each: of each kind of HOME_KINDS with none of the player's
+## own things on the map, the nearest one in its mark's colour; the player's own land,
+## when none of it is on the map, its nearest post in the land's colour.
+func edge_homes(rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Array:
+	var nearest := {}
+	var seen := {}
+	for h: Array in homes:
+		if seen.has(h[2]):
+			continue
+		var p := to_screen(Vector2(h[0]), rect, centre, zoom, turn)
+		if rect.grow(-2).has_point(p):
+			seen[h[2]] = true
+			nearest.erase(h[2])
+			continue
+		var d := Vector2(h[0]).distance_squared_to(centre)
+		if not nearest.has(h[2]) or d < nearest[h[2]][0]:
+			nearest[h[2]] = [d, p, _mark_color(h[1])]
+	var land_at := _own_land(rect, centre, zoom, turn)
+	if not land_at.is_empty():
+		nearest["land"] = land_at
+	return nearest.values().map(func(n: Array) -> Array: return [n[1], n[2]])
+
+
+## [distance, where on screen, colour] of the post of the player's own land nearest to
+## `centre` when none of their land is on the map, [] when some is or they hold none.
+func _own_land(rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Array:
+	if land == null:
+		return []
+	var best := []
+	for claim: Dictionary in land.copy.claims.values():
+		if not land.own(claim):
+			continue
+		var c: Vector3i = claim.center
+		var p := to_screen(Vector2(c.x, c.z), rect, centre, zoom, turn)
+		if rect.has_point(p):
+			return []
+		var d := Vector2(c.x, c.z).distance_squared_to(centre)
+		if best.is_empty() or d < best[0]:
+			best = [d, p, land.color(claim)]
+	return best
 
 
 ## The colour of item `id`'s mark: the mean of its picture's pixels (from the
@@ -352,12 +551,16 @@ func ground_color(m: int) -> Color:
 	return colors[m]
 
 
-## The way the camera looks (up on the screen) when it is turned: a short line from
-## the player's dot shows it.
+## The way the camera looks (up on the screen) when it is turned: the map turns so that
+## it is up (turn).
 func set_view_up(up: Vector2) -> void:
 	if not up.is_equal_approx(view_up):
 		view_up = up
-		redraw()
+		# The ground round the player is drawn as wide as the map's diagonal: turned, it
+		# needs no new drawing, only the marks over it.
+		for l: Layer in [_ground, _land]:
+			place_turning(l, Rect2(FRAME, FRAME, side, side), turn())
+		_top.queue_redraw()
 
 
 func set_player(cell: Vector2i) -> void:
@@ -367,13 +570,13 @@ func set_player(cell: Vector2i) -> void:
 
 
 ## Where column `cell` falls on a map drawn in `rect` (see draw_ground).
-static func to_screen(cell: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Vector2:
-	return (rect.get_center() + (cell - centre) / STEP * zoom).floor()
+static func to_screen(cell: Vector2, rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Vector2:
+	return (rect.get_center() + ((cell - centre) / STEP * zoom).rotated(turn)).floor()
 
 
 ## The column under point `p` of a map drawn in `rect` (see draw_ground).
-static func to_cell(p: Vector2, rect: Rect2, centre: Vector2, zoom: float) -> Vector2:
-	return centre + (p - rect.get_center()) / zoom * STEP
+static func to_cell(p: Vector2, rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Vector2:
+	return centre + ((p - rect.get_center()) / zoom * STEP).rotated(-turn)
 
 
 ## Draws the explored ground on `canvas` (a ground layer) inside `rect` (its UI
@@ -434,15 +637,14 @@ func draw_land(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) ->
 
 ## Draws the marks of the things placed and the sacks over a map drawn as draw_ground
 ## does, as pictures with `pictures`.
-func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pictures := false) -> void:
-	var mid := rect.get_center()
+func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, pictures := false, turn := 0.0) -> void:
 	# Pictures overlap, the later on top, and part when the map is zoomed in. Dots of
 	# things side by side share their dark outline: the outlines go first, then the
 	# dots, so none hides another whole (the sacks, last, on top). A sack beyond the
 	# edge is drawn at the edge, towards it.
 	var dots: Array = []
 	for m: Array in marks:
-		var p := (mid + (Vector2(m[0]) - centre) / STEP * zoom).floor()
+		var p := to_screen(Vector2(m[0]), rect, centre, zoom, turn)
 		var sack: bool = m[1] == Items.SACK
 		var tex: Texture2D = null
 		if pictures:
@@ -467,12 +669,12 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 
 ## Draws the markers over a map drawn as draw_ground does: dots kept at the edge, or
 ## flags (`flags`, the marker `lit` outlined in the accent) left out beyond it.
-func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, flags := false, lit := -1) -> void:
+func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, flags := false, lit := -1, turn := 0.0) -> void:
 	if markers == null:
 		return
 	for i in markers.list.size():
 		var m: Dictionary = markers.list[i]
-		var p := to_screen(Vector2(m.cell), rect, centre, zoom)
+		var p := to_screen(Vector2(m.cell), rect, centre, zoom, turn)
 		var color := Markers.color_of(m)
 		if flags:
 			var box := Rect2(p.x - 1, p.y - 11, 9, 12)
@@ -501,11 +703,11 @@ func draw_markers(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 ## team's colour, `r` pixels round its middle, ringed light and outlined dark so it shows
 ## on the green of the woods too, kept at the edge while they are beyond it; with
 ## `names`, a member's name under the dot when it is inside.
-func draw_mates(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, names := false, r := 1.0) -> void:
+func draw_mates(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, names := false, r := 1.0, turn := 0.0) -> void:
 	if team == null:
 		return
 	for m: Array in team.mates:
-		var p := to_screen(Vector2(m[2]), rect, centre, zoom)
+		var p := to_screen(Vector2(m[2]), rect, centre, zoom, turn)
 		var box := Rect2(p - Vector2(r + 2, r + 2), Vector2(2 * r + 5, 2 * r + 5))
 		var inside := rect.encloses(box)
 		box.position = box.position.clamp(rect.position, rect.end - box.size)
@@ -547,19 +749,15 @@ func _draw() -> void:
 ## the player an amber dot outlined dark in the middle.
 func _draw_top(l: Control) -> void:
 	var inner := Rect2(Vector2.ZERO, l.size)
-	draw_land(l, inner, Vector2(player_cell), 1.0)
-	draw_marks(l, inner, Vector2(player_cell), 1.0)
-	draw_markers(l, inner, Vector2(player_cell), 1.0)
-	draw_mates(l, inner, Vector2(player_cell), 1.0)
+	var t := turn()
+	draw_rose(l, inner, t)
+	draw_marks(l, inner, Vector2(player_cell), 1.0, false, t)
+	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)
+	draw_mates(l, inner, Vector2(player_cell), 1.0, false, 1.0, t)
+	draw_homes(l, inner, Vector2(player_cell), 1.0, t)
 	l.draw_rect(Rect2(CORNER, 0, side - 2 * CORNER, 1), UiStyle.WELL_SHADE)
 	l.draw_rect(Rect2(0, CORNER, 1, side - 2 * CORNER), UiStyle.WELL_SHADE)
 	var mid := (inner.size * 0.5).floor()
-	if not view_up.is_equal_approx(Vector2(0.0, -1.0)):
-		for i in range(3, 9):
-			var p := (mid + Vector2(0.5, 0.5) + view_up * i).floor()
-			l.draw_rect(Rect2(p - Vector2.ONE, Vector2(3, 3)), UiStyle.EDGE)
-		for i in range(3, 9):
-			l.draw_rect(Rect2((mid + Vector2(0.5, 0.5) + view_up * i).floor(), Vector2.ONE), UiStyle.ACCENT)
 	l.draw_rect(Rect2(mid - Vector2(2, 2), Vector2(5, 5)), UiStyle.EDGE)
 	l.draw_rect(Rect2(mid - Vector2(1, 1), Vector2(3, 3)), UiStyle.ACCENT)
 	l.draw_rect(Rect2(mid, Vector2(1, 1)), UiStyle.INK)

@@ -1,0 +1,12 @@
+# Items of the "Compass" bundle of the "Tools and crafting" mod: a compass kept in the bag (`compass`) keeps the
+# marks of the bearer's own bed, fire, chest and station (the nearest of each) and of their own land at the edge of
+# the minimap while they are beyond it, and shows the north there (Minimap.draw_homes). Of the steel era: its iron
+# needle is a step past the iron bar.
+- id: compass
+  title: "[tools.items.compass]"
+  description: "[tools.items.compass.about]"
+  era: core:steel
+  weight: 0.2
+  stack: 1
+  icon: compass
+  compass: true

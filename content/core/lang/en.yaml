@@ -975,6 +975,8 @@
 "[field.items.rain_guard.about]": "How much less rain and snow wet the body while it is worn"
 "[field.items.worn_light]": "Glow when worn"
 "[field.items.worn_light.about]": "How far a faint glow reaches round the one wearing it in the dark, cells"
+"[field.items.compass]": "Compass"
+"[field.items.compass.about]": "Kept in the bag, it keeps the marks of your own bed, fire, chest, station and land at the edge of the minimap and shows a wind rose"
 "[field.items.light]": "Light"
 "[field.items.light.about]": "How far its light reaches"
 "[field.items.cold_light]": "Cold light"
