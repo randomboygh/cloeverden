@@ -39,7 +39,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   are read between `TableLock.enter` and `leave`, and whoever replaces them on the main thread does it between
   `begin_change` and `end_change` (`Mods._refresh_registries`, `Caches.forget_materials`, `Main._build_materials`;
   the jobs begun before are started anew) or keeps the workers waiting (`pause`/`resume`: `LandMap` swaps the biomes
-  for its rows each frame); the caches filled as they are asked (`Growth._probes`, `Grass.fairy_ring`, the groups of
+  for its rows each frame; the generator's worker, `WorldGen.Away`, waits with them at its slot `GEN_SLOT`); the caches filled as they are asked (`Growth._probes`, `Grass.fairy_ring`, the groups of
   the mods' plants) are under `TableLock.memo` on every thread; the tables made on first use are made on the main
   thread before a task starts (`ChunkWorkers.warm`); the cells drawn as holes are taken into the job at its start
   (`Job.holes`). New code reached from `ChunkMesher.step` or `Foliage.step` must keep to this: no static written, no

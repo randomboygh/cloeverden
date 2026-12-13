@@ -123,6 +123,14 @@ const LOOK_EVERY := 0.1
 var _look_wait := 0.0
 ## The generator job going on (WorldGen.Job), kept across calls of make_chunks.
 var _gen_job: WorldGen.Job
+## The terrain job the generator's worker thread is at (WorldGen.start with `away`), or one
+## it finished that waits for the job going on to grow the neighbours' trees; null for none.
+var _away_job: WorldGen.Job
+## What _next_needed and its kin look for: any stage (the main thread makes all), the
+## terrain the worker can start, or what the main thread can do beside the worker.
+const NEED_ALL := 0
+const NEED_AWAY := 1
+const NEED_HERE := 2
 ## The chunks the zones were last worked out around (see _zones), the reach then, and
 ## whether every chunk within it was made: nothing to scan until a zone moves or a
 ## chunk is forgotten.
@@ -623,9 +631,10 @@ func _nearest_zone(key: Vector2i) -> Vector2i:
 ## the map shows the land coming in the same order), then the terrain and trees of the
 ## chunks round the zone's edge, ring by ring from the player, those along its way
 ## first; empty when the zones are made.
-func _next_needed(reach: int) -> Array:
+func _next_needed(reach: int, kind := NEED_ALL) -> Array:
 	if _all_made or gen == null:
 		return []
+	var best_need := []
 	var best := Vector2i.ZERO
 	var best_z := Vector2i.ZERO
 	var best_d := INF
@@ -638,33 +647,53 @@ func _next_needed(reach: int) -> Array:
 					continue
 				var d := _way_score(Vector2(dx, dz), dir)
 				if d < best_d:
+					if kind != NEED_ALL:
+						# The first in the order with something that can start now.
+						var need := _need(key, z, kind)
+						if need.is_empty():
+							continue
+						best_need = need
 					best_d = d
 					best = key
 					best_z = z
 	if best_d < INF:
-		return gen.needed(best, best_z)
+		return gen.needed(best, best_z) if kind == NEED_ALL else best_need
+	var ready := 0 if kind == NEED_ALL else (WorldGen.READY_AWAY if kind == NEED_AWAY else WorldGen.READY_HERE)
 	for z in _zones:
 		# The rings round the zone's edge, of each the chunks nearest to a point far
 		# along the player's way first (WorldGen.missing).
 		var aim := z + Vector2i((Vector2(_ways.get(z, Vector2.ZERO)) * 4.0 * reach).round())
-		var m: Variant = gen.missing(z, reach + 2, WorldGen.TERRAIN, aim)
+		var m: Variant = gen.missing(z, reach + 2, WorldGen.TERRAIN, aim, ready)
 		if m != null:
 			return [m, WorldGen.TERRAIN]
-		m = gen.missing(z, reach + 1, WorldGen.PLANTED, aim)
+		if kind == NEED_AWAY:
+			continue
+		m = gen.missing(z, reach + 1, WorldGen.PLANTED, aim, ready)
 		if m != null:
 			return [m, WorldGen.PLANTED]
-	var ahead := _ahead_needed(reach)
+	var ahead := _ahead_needed(reach, kind)
 	if not ahead.is_empty():
 		return ahead
-	_all_made = true
-	_made_ways = _ways.duplicate()
+	if kind == NEED_ALL:
+		_all_made = true
+		_made_ways = _ways.duplicate()
 	return []
+
+
+## What chunk `key` needs next of `kind` (see NEED_ALL), `toward` the zone it is made for.
+func _need(key: Vector2i, toward: Vector2i, kind: int) -> Array:
+	if kind == NEED_ALL:
+		return gen.needed(key, toward)
+	if kind == NEED_HERE:
+		return gen.work(key, toward)
+	var m: Variant = gen.missing(key, 2, WorldGen.TERRAIN, toward, WorldGen.READY_AWAY)
+	return [] if m == null else [m, WorldGen.TERRAIN]
 
 
 ## The next stage a chunk AHEAD rings past the edge of a zone needs, on the side its
 ## player went last (the chunks whose offset along the way is at least `reach`), along
 ## the way first (_way_score); empty when they are made or no player went anywhere.
-func _ahead_needed(reach: int) -> Array:
+func _ahead_needed(reach: int, kind := NEED_ALL) -> Array:
 	var far := reach + AHEAD
 	# Their terrain lies two farther, which must stay (DROP): not past a paused game's zone.
 	if far + 2 > drop():
@@ -675,6 +704,7 @@ func _ahead_needed(reach: int) -> Array:
 			continue
 		var best := Vector2i.ZERO
 		var best_d := INF
+		var best_need := []
 		for dz in range(-far, far + 1):
 			for dx in range(-far, far + 1):
 				if maxi(absi(dx), absi(dz)) != far or Vector2(dx, dz).dot(dir) < reach:
@@ -684,10 +714,15 @@ func _ahead_needed(reach: int) -> Array:
 					continue
 				var d := _way_score(Vector2(dx, dz), dir)
 				if d < best_d:
+					if kind != NEED_ALL:
+						var need := _need(key, z, kind)
+						if need.is_empty():
+							continue
+						best_need = need
 					best_d = d
 					best = key
 		if best_d < INF:
-			return gen.needed(best, z)
+			return gen.needed(best, z) if kind == NEED_ALL else best_need
 	return []
 
 
@@ -706,12 +741,12 @@ static func _way_score(d: Vector2, dir: Vector2) -> float:
 
 ## The next stage the first wanted chunk within `reach` of a zone needs (see `wanted`),
 ## empty when they have all they need.
-func _wanted_needed(reach: int) -> Array:
+func _wanted_needed(reach: int, kind := NEED_ALL) -> Array:
 	if gen == null:
 		return []
 	for key in wanted:
 		if _distance(key) <= reach:
-			var need: Array = gen.needed(key, _nearest_zone(key))
+			var need: Array = _need(key, _nearest_zone(key), kind)
 			if not need.is_empty():
 				return need
 	return []
@@ -727,14 +762,27 @@ func make_chunks(near_us: int, far_us: int, reach := ZONE) -> int:
 	if _all_made and _ways != _made_ways:
 		_all_made = false
 	var worked := false
+	# Where the generator has a worker thread (WorldGen.threads) the terrain of new chunks is
+	# made there, ahead, and the frame's time goes to the trees and the shapes.
+	var apart: bool = gen != null and gen.threads
+	if not apart and _away_job != null:
+		# The worker was switched off (the benchmark) with a task away: taken now.
+		_finish_away()
+	var kind := NEED_HERE if apart else NEED_ALL
 	while true:
+		if apart:
+			_tend_away(reach)
 		if _gen_job == null:
-			var need := _wanted_needed(reach)
+			var need := _wanted_needed(reach, kind)
 			if need.is_empty() and wanted_only:
 				break
 			if need.is_empty():
-				need = _next_needed(reach)
+				need = _next_needed(reach, kind)
 			if need.is_empty():
+				if apart and _away_job == null and not _all_made:
+					# Nothing here, nothing for the worker: all is made.
+					_all_made = true
+					_made_ways = _ways.duplicate()
 				break
 			if Journal.trace_sink.is_valid():
 				Journal.trace("server: make chunk %s to stage %d" % [need[0], need[1]])
@@ -755,9 +803,37 @@ func make_chunks(near_us: int, far_us: int, reach := ZONE) -> int:
 			_gen_job = null
 		if Time.get_ticks_usec() - t0 >= budget:
 			break
+	if apart:
+		_tend_away(reach)
 	var spent := Time.get_ticks_usec() - t0
 	gen_us += spent
 	return spent
+
+
+## Keeps the generator's worker thread at work: takes the terrain it finished (the chunk
+## goes into the world at once; the neighbours' trees that reach into a chunk made again are
+## grown by the main thread, after the job going on) and gives it the next terrain in the
+## order of making.
+func _tend_away(reach: int) -> void:
+	if _away_job != null and gen.landed(_away_job):
+		var tg := Time.get_ticks_usec()
+		var done: bool = gen.step(_away_job, 0)
+		_note_work(_away_job, Time.get_ticks_usec() - tg)
+		if done:
+			_away_job = null
+		elif _gen_job == null:
+			_gen_job = _away_job
+			_away_job = null
+	if _away_job != null or not gen.has_room():
+		return
+	var need := _wanted_needed(reach, NEED_AWAY)
+	if need.is_empty() and not wanted_only:
+		need = _next_needed(reach, NEED_AWAY)
+	if need.is_empty():
+		return
+	if Journal.trace_sink.is_valid():
+		Journal.trace("server: chunk %s's terrain to the worker" % [need[0]])
+	_away_job = gen.start(need[0], WorldGen.TERRAIN, true)
 
 
 ## Generates what chunk `key` needs to be meshed at once (the loading screen, tools),
@@ -770,6 +846,7 @@ func make_chunk(key: Vector2i) -> void:
 			pass
 		_note_work(_gen_job, Time.get_ticks_usec() - tg)
 		_gen_job = null
+	_finish_away()
 	# The chunks it needs nearest to the player first (see WorldGen.needed).
 	var toward: Variant = _nearest_zone(key) if not _zones.is_empty() else key
 	var need: Array = gen.needed(key, toward)
@@ -785,6 +862,17 @@ func make_chunk(key: Vector2i) -> void:
 	gen_us += Time.get_ticks_usec() - t0
 
 
+## Waits for the terrain the worker is at (WorldGen.AT_ONCE) and grows its trees.
+func _finish_away() -> void:
+	if _away_job == null:
+		return
+	var tg := Time.get_ticks_usec()
+	while not gen.step(_away_job, WorldGen.AT_ONCE):
+		pass
+	_note_work(_away_job, Time.get_ticks_usec() - tg)
+	_away_job = null
+
+
 ## Forgets up to `n` chunks beyond DROP of every zone (WorldGen.forget); chunks the
 ## players changed stay, and so does the chunk of the job going on: forgotten under it
 ## (a teleport far away), its end found its layout gone (a script error in WorldGen.step
@@ -794,7 +882,7 @@ func forget_far(n := DROPS_PER_CALL) -> void:
 	var far := drop()
 	while not _drop_queue.is_empty() and n > 0:
 		var key: Vector2i = _drop_queue.pop_back()
-		if _gen_job != null and _gen_job.key == key:
+		if (_gen_job != null and _gen_job.key == key) or (_away_job != null and _away_job.key == key):
 			continue
 		if _distance(key) > far and gen.forget(key):
 			_all_made = false

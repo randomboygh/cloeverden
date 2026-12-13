@@ -64,7 +64,10 @@ Status: ACTIVE. The full text of the rules and gotchas that `CLAUDE.md` keeps in
   thread that reads it), reads the world only through the job's `w`, and touches no node, resource or engine
   singleton. Whoever replaces a content table the workers read does it between `TableLock.begin_change` and
   `end_change`. A new member of the world that the meshers read is copied in `WorldData.snapshot`. Details:
-  `docs/systems/chunks/streamer-mesher.md`.
+  `docs/systems/chunks/streamer-mesher.md`. The terrain stage of a new chunk (`WorldGen._terrain_step`: the layout
+  and the cells) runs in a worker too, on a twin generator with noises, caches and a world of its own
+  (optimization row 12b, `docs/systems/world-generation.md`): what it reaches writes no static either, keeps what
+  it remembers in the generator, and a new number the generator takes when it is made is copied in `_make_twin`.
 
 ## Gotchas
 
