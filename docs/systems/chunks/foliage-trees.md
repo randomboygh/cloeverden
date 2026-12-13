@@ -84,8 +84,13 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   stretch of a cone's trunk inside it, which the core hides in the mockup; the willow's dark mass one flat step down to
   the void lines, a palm's heart a flat dark ball that keeps its colour through the seasons), a tube (the trunk, a
   limb, a root, its bark read from the species' bark map round and along it, its rim and halftones as the pictures'
-  bark; while the camera turns from an eighth round an upright tube's bark is held still on the screen and steps on by
-  whole columns of its map, `bark_held`, so it does not ripple, and at rest it is the world's as before; a pine's wood a band darker where its own crown stands between it and the sun, as the mockup shades it: the
+  bark; lit and laid as the round tube under each pixel, not as its faces (`round_normal`: the vertex hands over its
+  normal times its corner's distance from the middle line and that distance, `nrm` and `src.x`, so a pixel's place
+  across the tube is exact however a face tapers), its bark by the angle from the way toward the camera
+  (`round_bark`, from the tree's own random), so it stays put on the screen however the camera turns and only the
+  light moves over it (held still and stepped a column of its map at a time, it redrew half a trunk's pixels each
+  step, a column being narrower than a pixel; the light trees' six faces showed each pixel another place of the wood
+  each frame); a palm's trunk and a ribbon keep their faces'; a pine's wood a band darker where its own crown stands between it and the sun, as the mockup shades it: the
   export finds it for 16 suns round the tree, `CROWN_SHADE_AZ`, since the casters sunk to the spheroid's far side leave
   the wood inside the crown lit; the willow's and the palms' wood the same; a palm's trunk, a tube's bit 16, is its
   scales' map at any thickness, lit 0 or a band darker with no halftones, its spikes and root nubs short tubes drawn
