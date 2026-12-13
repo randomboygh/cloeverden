@@ -341,6 +341,14 @@ func remove_player(who) -> void:
 		workshops.remove_at(i)
 
 
+## The session ends (the game closes or leaves the world, a server stops or swaps its world):
+## the players are let go. A character holds parts of the session (Wildfire, whose actions see
+## the same players as people), a cycle of references nothing would free.
+func close() -> void:
+	players.clear()
+	workshops.clear()
+
+
 ## How many times faster time goes now: SLEEP_SPEED while every living player sleeps
 ## (the night goes by), else 1. The runner scales the tick by it.
 func sleep_speed() -> float:

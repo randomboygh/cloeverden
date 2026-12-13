@@ -31,7 +31,8 @@ is not inferred). A request given to the host past `Connection` (as in a test) s
 requests of the connection with a lower number are refused. `bytes_to_var` on garbage writes an engine error:
 `decode` gives `[]`, but the size check and the header's version will be added by С3. Reference cycles between
 RefCounted (player ↔ workshop, body ↔ player, host ↔ connection) are not freed — `run_tests` writes «ObjectDB
-instances leaked»: the link back is a signal or an argument (`flush(net)`), not a field. The copy on the client
+instances leaked»: the link back is a signal or an argument (`flush(net)`), not a field; the session's
+players list is the one such link left on purpose, broken by `Session.close()` when the session ends. The copy on the client
 lags behind the server by a `flush`: a test that writes to `host.player` waits a frame before reading
 `game.character`. The chest's signal `Inventory.changed` is connected with the cell (`bind(e.cell)`), not with
 the record: the record holds the bag, the bag would hold a `Callable` with the record — a cycle; `is_connected`

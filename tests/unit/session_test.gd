@@ -23,6 +23,7 @@ func run() -> void:
 	_test_saved()
 	_test_notice_seen()
 	_test_load()
+	_test_close()
 
 
 func _test_rules() -> void:
@@ -534,3 +535,31 @@ func _test_load() -> void:
 		said.append("%s %.2f" % [k, parts[k] / 300.0 / 1000.0])
 	_check(n > 600 and mean < LOAD_TICK_MS, "8 players and %d things: a tick %.2f ms at most %.0f (%s)" % [n, mean, LOAD_TICK_MS, ", ".join(said)])
 
+
+
+## A session closed lets its players go, and with them the whole session (a character holds
+## the session's wildfire, whose actions see the players as people: a cycle that would leak
+## the world at every exit or return to the menu without Session.close).
+func _test_close() -> void:
+	var refs := _closed_session(true)
+	_check(refs.all(func(r: WeakRef) -> bool: return r.get_ref() == null),
+		"a closed session and its player are freed once let go")
+	refs = _closed_session(false)
+	_check(refs.any(func(r: WeakRef) -> bool: return r.get_ref() != null),
+		"(an unclosed one is still held by the cycle, which this test proves)")
+	# The cycle left above is broken here, so the run ends with nothing leaked.
+	for r: WeakRef in refs:
+		var o: Object = r.get_ref()
+		if o != null and o.get_script() == Session:
+			o.close()
+
+
+func _closed_session(close: bool) -> Array:
+	var w := WorldData.new(8, Vector2i(WorldData.CHUNK, WorldData.CHUNK))
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var a := Survivor.new()
+	a.body = Body.new()
+	s.add_player(a, Workshop.new(a, s.placed, s.rules))
+	if close:
+		s.close()
+	return [weakref(s), weakref(a), weakref(s.wildfire)]

@@ -66,7 +66,7 @@ recommendations.
 - **Files and systems:** `tests/server_test.gd`
 - **Consequences:** Noise at exit; a real leak would hide among the three lines.
 - **Recommended fix:** Resolve or drop the pending requests before the server stops, free the UI node of the main scene the test builds.
-- **Status:** Open: backlog; first found 2026-11-14 (new); narrowed 2026-11-16; due backlog.
+- **Status:** Open: backlog; first found 2026-11-14 (new); narrowed 2026-11-16; narrowed 2026-12-13 (the game's own leak at exit, the players ↔ wildfire cycle, fixed by `Session.close()`; the CanvasItem RID was a shader warm-up's canvas left when the game ended during the warm-up, freed now; left: the two suspended `await`s); due backlog.
 
 ### WA-053 · Low · Content
 
