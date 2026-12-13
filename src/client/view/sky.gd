@@ -27,6 +27,8 @@ const SUN_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_
 ## that light off (SHADOW_DEEP in common.gdshaderinc), at this energy a quarter of a percent of white.
 ## Dimmer (a moonless or clouded night, both near the horizon) nothing casts into its map (sun_casters).
 const SHADOW_LEAST := 0.01
+## Seconds the moon's shadow takes to fade out or in as a fire's real shadow comes or goes (moon_yields).
+const MOON_FADE := 1.0
 const TWILIGHT_AMBIENT := Color(0.66, 0.5, 0.56)
 const TWILIGHT_GLOW := 0.25
 ## How high the sun stands (sun_height, 1 at noon) when it starts to fade out as it sets, and how far either side of
@@ -138,6 +140,20 @@ var moon_override := -1.0
 var hide_dark := false
 var keep_dark := false
 var dark := false
+## Whether the moon gives up its shadow while a fire, a light set down or a torch casts a real one (the user's pick
+## 2026-12-13, after the PC benchmark: on Compatibility the moon's shadow made the fire's the second light with a
+## shadow, a pass over everything the fire lights, 21.3 ms GPU against 14.7 on a GTX 1650). Only Compatibility
+## (hides_dark_sun: the Mobile renderer draws every light in one pass). The moon keeps its light; its shadow fades out
+## over MOON_FADE seconds and is put off (`moon_yielded`), and fades back in once no light casts a real shadow.
+## `keep_moon_shadow` keeps it as before (the benchmark's case of what it costs).
+var moon_yields := false
+var keep_moon_shadow := false
+var moon_yielded := false
+## How much of the moon's shadow shows while it fades out or in, 0..1 (DirectionalLight3D.shadow_opacity).
+var _moon_shadow := 1.0
+## Whether the sun casts shadows by the settings («Качество теней» from «низкое», set_shadows); the sun's own
+## shadow_enabled is off besides while the moon gives way (moon_yields).
+var shadows_on := true
 ## How bright the open sky is, 0 on a moonless night .. 1 by day; the torch and the
 ## weather particles follow it.
 var sky_light := 1.0
@@ -278,6 +294,7 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 	parent.add_child(we)
 
 	hide_dark = hides_dark_sun(method)
+	moon_yields = hide_dark
 	if needs_decoy(method):
 		_decoy = make_decoy()
 		parent.add_child(_decoy)
@@ -291,6 +308,13 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 	sun.shadow_caster_mask = SUN_CASTERS
 	sun.shadow_normal_bias = 1.0
 	parent.add_child(sun)
+
+
+## Lets the sun cast shadows or not by the settings (`shadows_on`); the moon may still give its up (_yield_moon).
+func set_shadows(on: bool) -> void:
+	shadows_on = on
+	if sun != null:
+		sun.shadow_enabled = on and not moon_yielded
 
 
 ## Draws the sun's shadows on a map of side `side` (Settings.SHADOW_MAPS), coarser under thick clouds.
@@ -416,6 +440,7 @@ func _update_light(delta: float) -> void:
 		_aim_sun((fmod(sun_time + 0.5, 1.0) - 0.5) * 180.0 - 25.0, lerpf(14.0, 50.0, cos(sun_time * TAU)))
 		sun.light_color = Color(0.6, 0.7, 1.0)
 		sun.light_energy = moon_energy(rise, moonlight)
+	_yield_moon(h, delta)
 	var casters := sun_casters(sun.light_energy)
 	if sun.shadow_caster_mask != casters:
 		sun.shadow_caster_mask = casters
@@ -552,6 +577,22 @@ static func charge_gain(left: float) -> float:
 
 
 ## The moon's light: `rise` how far it is up (0 at the horizon, 1 high, see _update_light),
+## While the moon is up (`h`, the sun's height, under 0) and a fire, a light set down or the torch casts a real shadow
+## (Effects.casting), the moon's shadow fades out and is put off (moon_yields); back on and in once none does, or by
+## day. Written only as it changes: each write of shadow_enabled picks other shaders (ShaderWarmup.wanted builds them).
+func _yield_moon(h: float, delta: float) -> void:
+	var give: bool = moon_yields and not keep_moon_shadow and shadows_on and h <= 0.0 \
+			and game.effects != null and game.effects.casting(game.player)
+	var fade := 1.0 if h > 0.0 else delta / MOON_FADE
+	_moon_shadow = clampf(_moon_shadow + (-fade if give else fade), 0.0, 1.0)
+	var off: bool = give and _moon_shadow <= 0.0
+	if off != moon_yielded:
+		moon_yielded = off
+		sun.shadow_enabled = shadows_on and not off
+	if sun.shadow_opacity != _moon_shadow:
+		sun.shadow_opacity = _moon_shadow
+
+
 ## `moonlight` how bright it shines through the clouds (0 on a moonless night).
 static func moon_energy(rise: float, moonlight: float) -> float:
 	return 0.35 * rise * minf(moonlight, 1.0)
@@ -984,9 +1025,9 @@ func _first_person_sky(night: float, cut_on: bool, background: Color) -> Color:
 
 # --- What the other modules ask of the sun (UI-4) ------------------------------------------
 
-## Whether the sun casts shadows now.
+## Whether the sun casts shadows by the settings (the moon may give its up beside a fire's real one, moon_yields).
 func sun_shadows() -> bool:
-	return sun.shadow_enabled
+	return shadows_on
 
 
 ## Whether the sun shines now (by day).

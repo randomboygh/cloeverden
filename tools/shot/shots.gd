@@ -2761,3 +2761,22 @@ static func shadow_levels(name: String) -> Dictionary:
 	if parts[1] == "night":
 		shot.moon = 0.0
 	return shot
+
+
+## `moon-fire-N`: the shadows' scene at night under a full moon at step N of «Качество теней»: from «среднее» the moon
+## gives up its shadow while the fire's real one is drawn (Sky.moon_yields, user 2026-12-13); `-kept` keeps it as
+## before (Sky.keep_moon_shadow). `moon-torch-N[-kept]`: the same with the player's torch alone, no fire or lights set down.
+static func moon_fire(name: String) -> Dictionary:
+	var kept := name.ends_with("-kept")
+	var parts := name.trim_suffix("-kept").split("-")
+	if parts.size() != 3 or parts[0] != "moon" or not parts[1] in ["fire", "torch"] or not parts[2].is_valid_int():
+		return {}
+	var shot := SHADOW_SCENE.duplicate(true)
+	if parts[1] == "torch":
+		shot.erase("put_fire")
+		shot.put = [["tools:chest", [-4, -5], {"near": 3}], ["tools:workbench", [5, -6], {"near": 3}]]
+	shot.shadow_quality = clampi(int(parts[2]), 0, 4)
+	shot.time = 0.95
+	shot.moon = 1.0
+	shot.keep_moon = kept
+	return shot

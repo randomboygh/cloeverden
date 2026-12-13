@@ -30,7 +30,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   further one (a fire's, the torch's) draws a pass of its own (`rasterizer_scene_gles3.cpp:1499-1500, 3068-3077`
   in Godot 4.5.1; the optimization audit of 2026-12-12; the positional lights' passes come first, so a fire's shares
   the base and the sun's follows). Hence the sun is put out while it gives no light at all, a moonless night
-  (`Sky.hide_dark`, Compatibility only; the warm-up builds the mixes without it, `ShaderWarmup.wanted`). Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
+  (`Sky.hide_dark`, Compatibility only; the warm-up builds the mixes without it, `ShaderWarmup.wanted`). For the same reason the moon gives up its shadow while a fire's or the torch's real one is drawn (`Sky.moon_yields`, Compatibility only; the warm-up builds the moon lit without a shadow beside a fire's). Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,
   `shadow_caster_mask`). The shadow of a point light dual-paraboloid does not work in Compatibility; a cube
   shadow with a pass costs ~+400 draw calls, so every shadow is set by one row, «Shadow quality» (Settings

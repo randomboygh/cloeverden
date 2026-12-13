@@ -92,6 +92,9 @@ var all_real := false
 ## True while a fire or a light set down casts a real shadow, and the torch then casts none (a light in another's hand
 ## leaves it its own).
 var fire_shadowing := false
+## True while any fire, light set down or light in another's hand casts a real shadow, whole or the player's alone
+## (pick_shadow_fires; the torch's own: casting).
+var real_any := false
 ## The player holds a light that burns (hold_flames): on «высокое» it goes before the lights in the others' hands.
 var torch_lit := false
 ## The lights in the other players' hands that burn now (Others._light_hands): [the light, the figure holding it, the
@@ -658,6 +661,15 @@ func pick_shadow_fires(view: Vector2) -> void:
 	_others_real = others
 	# The player's torch gives way to a fire or a light set down, not to another's (Sky._update_torch).
 	fire_shadowing = fire_real
+	real_any = not real.is_empty()
+
+
+## True while a light casts a real shadow: a fire, a light set down or one in another's hand (real_any), or the
+## torch of `player` (Player.torch, Sky._update_torch). The moon then gives up its own (Sky.moon_yields).
+func casting(player) -> bool:
+	if real_any:
+		return true
+	return player != null and player.torch.shadow_enabled and player.torch.visible
 
 
 ## Keeps the real shadows of the lights as they are, not drawn again for the swaying plants (`on`), or draws

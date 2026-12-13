@@ -260,6 +260,12 @@ func _all() -> Array:
 	out.append(_case("shadows", "places", "fire, moonless night", "fire", {"hour": 0.0, "moon": 0.0, "anchor": true}))
 	out.append(_case("shadows", "shadows", "fire, moonless night: dark sun kept", "fire",
 		{"hour": 0.0, "moon": 0.0, "keep_dark": true}))
+	# By the campfire under a full moon: the moon gives up its shadow while a fire's real one is drawn
+	# (Sky.moon_yields, Compatibility), then keeps it as before: what the moon's pass over everything the fire lights
+	# costs (the user's pick 2026-12-13).
+	out.append(_case("shadows", "places", "fire, full moon", "fire", {"hour": 0.0, "moon": 1.0, "anchor": true}))
+	out.append(_case("shadows", "shadows", "fire, full moon: moon's shadow kept", "fire",
+		{"hour": 0.0, "moon": 1.0, "keep_moon_shadow": true}))
 	out.append(_case("shadows", "places", "fire in ears, night", "field", {"hour": 0.0, "ref": "first", "anchor": true}))
 	var lower := range(PLANTS_CAST_FROM)
 	lower.append(own)

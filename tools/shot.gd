@@ -113,6 +113,8 @@ func _run() -> void:
 			shot = Shots.shadow_levels(shot_name)
 		if shot.is_empty():
 			shot = Shots.others_torches(shot_name)
+		if shot.is_empty():
+			shot = Shots.moon_fire(shot_name)
 		# `tall`: keys that replace the shot's own in a picture taller than wide (a 9:16 render).
 		if shot.has("tall") and root.size.y > root.size.x:
 			shot = shot.merged(shot.tall, true)

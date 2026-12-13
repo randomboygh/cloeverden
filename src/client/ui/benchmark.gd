@@ -698,6 +698,8 @@ func _apply(c: Dictionary) -> bool:
 		game.sky.moon_override = c.moon
 	if c.get("keep_dark", false):
 		game.sky.keep_dark = true
+	if c.get("keep_moon_shadow", false):
+		game.sky.keep_moon_shadow = true
 	if c.has("recode"):
 		_recoded = BenchShaders.recode(BenchShaders.shaders_in(game.view.viewport), c.recode)
 	if c.get("crowns", false) and TreeVolumes.set_crowns_before(true):
@@ -779,6 +781,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.moon_override = -1.0
 	if c.get("keep_dark", false):
 		game.sky.keep_dark = false
+	if c.get("keep_moon_shadow", false):
+		game.sky.keep_moon_shadow = false
 	BenchShaders.restore(_recoded)
 	_recoded = {}
 	if c.get("crowns", false) and TreeVolumes.set_crowns_before(false):
