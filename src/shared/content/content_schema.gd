@@ -269,6 +269,9 @@ const SCHEMAS := {
 		# a furnace's mouth, so its own body does not shut the light in).
 		"flame": {"type": "vec3", "default": Vector3.ZERO},
 		"light_lift": {"type": "float", "min": 0.0, "max": 32.0, "default": 9.6},
+		# Where the smoke of such a hearth comes out of its model while it burns, in voxels like `flame` ([0, 0, 0]:
+		# none, it goes up a chimney unseen): the ridge of a smokehouse.
+		"smoke": {"type": "vec3", "default": Vector3.ZERO},
 		"fuel": {"type": "bool", "default": false},
 		"fuel_time": {"type": "float", "min": 0.0, "default": 120.0},
 		"hot": {"type": "bool", "default": false},

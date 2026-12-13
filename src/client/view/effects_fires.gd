@@ -183,9 +183,11 @@ const SPARK_START := 0.4
 ## "parts" (what burns), "fire" (its entry in fires, null once put out)}. With `hearth`
 ## (a world point) the fire burns there in a hearth drawn by its owner (a fireplace,
 ## Placed.is_hearth): no stones nor logs of its own, low flames that stay inside, no
-## smoke (it goes up the chimney).
+## smoke (it goes up the chimney), unless `smoke_at` (a world point) says where it comes out of
+## its owner's model (a smokehouse's ridge).
 ## `lift` is how high over its flames its light hangs.
-func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, lift := 0.6) -> Dictionary:
+func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, lift := 0.6,
+		smoke_at := Vector3.INF) -> Dictionary:
 	var model: MeshInstance3D = null
 	var c := corner + Vector3(0.5, 0.15, 0.5)
 	if hearth.is_finite():
@@ -245,7 +247,21 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	_fogged(smoke, 1.0)
 	if model == null:
 		flames.lifetime = 0.35
-		smoke.emitting = false
+		smoke.emitting = smoke_at.is_finite()
+		if smoke_at.is_finite():
+			# A thick plume out of a smokehouse's ridge, drifting off as it rises.
+			smoke.position = smoke_at
+			smoke.amount = 28
+			smoke.lifetime = 4.5
+			smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			smoke.emission_sphere_radius = 0.1
+			smoke.spread = 25.0
+			smoke.initial_velocity_min = 0.25
+			smoke.initial_velocity_max = 0.4
+			smoke.gravity = Vector3(0.3, 0.02, 0.2)
+			smoke.scale_amount_curve = _curve([1.0, 2.0])
+			(smoke.mesh as QuadMesh).size = Vector2(3.0 * PX, 3.0 * PX)
+			smoke.color_ramp = _ramp([Color(0.6, 0.6, 0.62, 0.0), Color(0.68, 0.68, 0.7, 0.75), Color(0.74, 0.74, 0.76, 0.0)])
 		sparks.lifetime = 0.5
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.47, 0.18)
