@@ -313,6 +313,19 @@ func _test_bench_shaders() -> void:
 	_check(saved.size() == 1 and not marked_tree.code.contains("stencil_mode") and marked.code == was[0] and tree.code == was[1],
 		"the trees' marks alone taken out: %s" % marked_tree.code)
 	BenchShaders.restore(saved)
+	var both_tree := Shader.new()
+	both_tree.code = tree.code.replace("shader_type spatial;\n",
+		"shader_type spatial;\n#ifdef TUBES\nstencil_mode write, compare_always, 4;\n#else\nstencil_mode write, compare_always, 3;\n#endif\n")
+	var was_both := both_tree.code
+	saved = BenchShaders.recode([marked, both_tree], "stencil_crowns")
+	_check(saved.size() == 1 and not both_tree.code.contains("always, 3;") and both_tree.code.contains("always, 4;")
+		and marked.code == was[0], "the crowns' mark alone taken out: %s" % both_tree.code)
+	BenchShaders.restore(saved)
+	saved = BenchShaders.recode([marked, both_tree], "stencil_wood")
+	_check(saved.size() == 1 and not both_tree.code.contains("always, 4;") and both_tree.code.contains("always, 3;")
+		and marked.code == was[0], "the wood's mark alone taken out: %s" % both_tree.code)
+	BenchShaders.restore(saved)
+	_check(both_tree.code == was_both, "and the trees' marks put back")
 	saved = BenchShaders.recode([marked, tree, marked_tree], "same")
 	_check(saved.size() == 2 and marked.code == was[0] + BenchShaders.SAME_MARK and marked_tree.code == was_tree + BenchShaders.SAME_MARK
 		and tree.code == was[1], "the control builds again unchanged the shaders the stencil case changes")

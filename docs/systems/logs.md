@@ -159,7 +159,8 @@ together now). The runs:
   hidden (`RenderToggles`: the ground; the grass and the bushes; the crowns' node and its shadows; the animals, the
   player and the effects together; the search for their new nodes, `RenderToggles.still`, left off while timed), the
   interface, the other quality presets and a pixel a step smaller; the stencil marks taken out of the trees' shaders
-  alone and, the control, every shader built again unchanged (`BenchShaders` `stencil_trees` and `same`: what
+  alone, their crowns' alone, their wood's alone and, the control, every shader built again unchanged
+  (`BenchShaders` `stencil_trees`, `stencil_crowns`, `stencil_wood` and `same`: what
   changing a shader in place costs by itself, as one GPU may gain from it alone; optimization row 13); then the town of the benchmark's world by day (96
   things in rows, set against the forest's base) and there its things drawn unmerged, a mesh each and casting
   themselves, as before optimization row 16 (`Props.unmerged`, waited for `Props.redressing`).

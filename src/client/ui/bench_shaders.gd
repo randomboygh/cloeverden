@@ -10,6 +10,8 @@ extends RefCounted
 ##   On the Huawei's Mali-G76 (Vulkan, 2026-12-13) it came out at -10.6 ms all the same (optimization row 13 opened
 ##   again for the APK), so two more cases say whose marks those are and whether the gain is real:
 ## - `stencil_trees`: only the trees' shader (crowns 3, wood 4, its copies, TreeVolumes.variant) marks nothing;
+##   `stencil_crowns` and `stencil_wood` its crowns' mark (3) alone, its wood's (4) alone: whose of the two the cost
+##   is (the Huawei: the trees' marks -9.0 of the -10.4 ms, 2026-12-13, row 13 step 2);
 ## - `same`: the shaders the `stencil` case changes built again unchanged (a comment added): what rebuilding a shader in
 ##   place does by itself, the control of the two above; the same picture.
 ## - `alpha_late`: the trees' crowns work out the rest of their light before they throw their empty texels away,
@@ -22,6 +24,9 @@ const STENCIL_WRITE := "stencil_mode write"
 ## What only the trees' shader (and its copies, TreeVolumes.variant) has.
 const TREE_MARK := "const int KIND_CLUMP"
 const DEFINES := {"alpha_late": "ALPHA_LATE"}
+## The one mark of the trees' shader each case of its own takes out.
+const TREE_MARKS := {"stencil_crowns": "stencil_mode write, compare_always, 3;",
+	"stencil_wood": "stencil_mode write, compare_always, 4;"}
 ## What the `same` case adds to a shader to have it built again as it is.
 const SAME_MARK := "\n// Built again unchanged for a benchmark case (BenchShaders `same`).\n"
 
@@ -63,6 +68,8 @@ static func recode(shaders: Array, what: String) -> Dictionary:
 		var changed := code
 		if what == "stencil" or what == "stencil_trees" and code.contains(TREE_MARK):
 			changed = _without_marks(code)
+		elif TREE_MARKS.has(what) and code.contains(TREE_MARK):
+			changed = _without_marks(code, TREE_MARKS[what])
 		elif what == "same" and _without_marks(code) != code:
 			changed = code + SAME_MARK
 		elif DEFINES.has(what) and code.contains(TREE_MARK):
@@ -79,11 +86,11 @@ static func restore(saved: Dictionary) -> void:
 		s.code = saved[s]
 
 
-## `code` without its lines that write the stencil buffer.
-static func _without_marks(code: String) -> String:
+## `code` without its lines that write the stencil buffer (those that begin with `mark`).
+static func _without_marks(code: String, mark := STENCIL_WRITE) -> String:
 	var lines := code.split("\n")
 	var out := PackedStringArray()
 	for l: String in lines:
-		if not l.strip_edges().begins_with(STENCIL_WRITE):
+		if not l.strip_edges().begins_with(mark):
 			out.append(l)
 	return "\n".join(out)
