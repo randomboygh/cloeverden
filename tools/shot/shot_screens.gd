@@ -169,6 +169,10 @@ func _open_screens(shot: Dictionary) -> void:
 				await process_frame
 				gallery.show_section(shot.gallery)
 				await process_frame
+				# A sample window of the «Окна» page open over it (true: the full one).
+				if shot.has("sample"):
+					gallery.open_sample(shot.sample)
+					await process_frame
 			# Buttons of the window tapped once, by their vars (a two-tap one turns red).
 			for b: String in shot.get("press", []):
 				(main.hud.settings_menu().get(b) as Button).pressed.emit()
