@@ -267,14 +267,21 @@ static func _before(part: Dictionary) -> Dictionary:
 		for q in order:
 			o.append_array(v.slice(q * per, q * per + per))
 		out[key] = o
-	var uv: PackedVector2Array = out.uv
-	var cu: PackedFloat32Array = out.custom
-	for q in n:
-		var w := roundi(cu[q * 16])
+	out.uv = _whole_cards(out.uv, out.custom)
+	return out
+
+
+## `uv` (a part's, with its `custom`) with each leaf clump's card its whole module again (order_crowns.py cuts it to
+## its module's leaves; not a ball's or a cushion of snow, whose UV are their own): the shadow's casters keep them
+## whole (_shaded), as a caster's corners sink each by its own place (tree_volume.gdshader's CASTER), so a cut card
+## would lay its leaves' shadow a little apart from where the whole one did.
+static func _whole_cards(uv: PackedVector2Array, custom: PackedFloat32Array) -> PackedVector2Array:
+	var out := uv.duplicate()
+	for q in out.size() / 4:
+		var w := roundi(custom[q * 16])
 		if w % 8 == 0 and ((w >> 3) & (CUSHION_BIT | BREAK_BIT | 16)) == 0:
 			for c in 4:
-				uv[q * 4 + c] = Vector2(1.0 if c == 1 or c == 2 else 0.0, 1.0 if c >= 2 else 0.0)
-	out.uv = uv
+				out[q * 4 + c] = Vector2(1.0 if c == 1 or c == 2 else 0.0, 1.0 if c >= 2 else 0.0)
 	return out
 
 
@@ -727,20 +734,24 @@ static func _shade_of(l: Dictionary, crown: int) -> Dictionary:
 
 ## Gives look `lk` its shadow's parts (`shade`: the crown's, the wood's, as `parts`), once its parts have their tone
 ## and spheroid (`one`: a corner's CUSTOM1 bytes): its shade_raw's (_shade_of: its crown's first cards with their
-## quarters, its coarse core, its coarse wood), or its own parts when it has none.
+## quarters, its coarse core, its coarse wood), or its own parts when it has none; its leaf clumps' cards whole either
+## way (_whole_cards).
 static func _shaded(lk: Dictionary, one: PackedByteArray) -> void:
 	var raw: Dictionary = lk.get("shade_raw", {})
 	lk.erase("shade_raw")
-	if raw.is_empty():
-		lk.shade = lk.parts
-		lk.low = lk.parts.map(_low)
-		return
 	var crown: Dictionary = lk.parts[0]
+	if raw.is_empty():
+		var whole := crown.duplicate()
+		whole.erase("low")
+		whole.uv = _whole_cards(crown.uv, crown.custom)
+		lk.shade = [whole] + lk.parts.slice(1)
+		lk.low = lk.shade.map(_low)
+		return
 	var n: int = raw.own * 4
 	var c: int = raw.core * 4
 	var head := {"quads": raw.own + raw.core, "tone": crown.tone,
 		"pos": crown.pos.slice(0, n) + raw.pos.slice(0, c), "nrm": crown.nrm.slice(0, n) + raw.nrm.slice(0, c),
-		"uv": crown.uv.slice(0, n) + raw.uv.slice(0, c),
+		"uv": _whole_cards(crown.uv.slice(0, n), crown.custom.slice(0, n * 4)) + raw.uv.slice(0, c),
 		"custom": crown.custom.slice(0, n * 4) + raw.custom.slice(0, c * 4),
 		"spheroid": crown.spheroid.slice(0, n * 4) + _repeat(one, c).to_float32_array()}
 	var wood := {"quads": raw.quads - raw.core, "tone": lk.parts[1].tone, "pos": raw.pos.slice(c),
