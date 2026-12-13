@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bellows/bundle.yaml
+"[tools.bellows.bundle]": "Міхи"
+
+# content/tools/bellows/data/items.yaml
+"[tools.items.bellows]": "Міхи"
+"[tools.items.bellows.about]": "Дві дошки, а між ними шкіряна гармошка. Якщо поставити їх впритул до горна чи сиродутної печі, вони роздмухують вогонь: плавка йде в півтора раза швидше, а вугілля горить довше."
+
+# content/tools/bellows/data/recipes.yaml
+"[tools.recipes.bellows]": "Міхи"

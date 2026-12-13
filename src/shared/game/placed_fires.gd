@@ -386,7 +386,10 @@ func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 	if fan > 0.0 and (is_hearth(e) or not _in_rain(e)):
 		fan = 0.0
 	var was: float = e.fuel
-	e.fuel = maxf(0.0, was - delta * (1.0 + WIND_BURN * fan))
+	# Bellows beside it (a forge's) make its fuel last longer.
+	var blower := blower_of(e)
+	var rate: float = 1.0 if blower.is_empty() else float(blower.blow_fuel)
+	e.fuel = maxf(0.0, was - delta * rate * (1.0 + WIND_BURN * fan))
 	if rain >= RAIN_HEAVY and _in_rain(e):
 		e.wet += delta * (1.0 + WIND_WET * fan)
 	else:

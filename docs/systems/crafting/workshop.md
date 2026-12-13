@@ -12,8 +12,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   recipe's product into the bag without materials, the request `craft_free`; the crafting tab then shows all
   recipes and the button «Get» in the recipe's top right corner), `give_all()` (the switch turned on: one of
   every thing of the game into the bag, made wider for them by rows of 8 through `Inventory.grow`, the request
-  `give_all [true]`) and `take_back_all()` (turned off: the bag back to its own slots, `give_all [false]`); the
-  signals `changed`, `made`.
+  `give_all [true]`) and `take_back_all()` (turned off: the bag back to its own slots, `give_all [false]`),
+  `time_of(r)` and `blow_of(r)` (a job at a lit station near with bellows beside it, the item's `blows`, goes
+  `blow_pace` times faster: `Placed.blow_pace`, `Placed.blower_of` within `BLOW_REACH`); the signals `changed`, `made`.
 - `src/shared/game/stock.gd` — what a character crafts from (`Workshop.stock()`): the bag and the chests near it
   may open (`Placed.chests_near`: within `Workshop.CHEST_REACH`, as far as a chest opens, and in a claim only
   with its «chests» right), nearest first, counted as one bag (`count`) and spent from the bag first, then the

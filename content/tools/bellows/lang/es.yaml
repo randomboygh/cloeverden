@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bellows/bundle.yaml
+"[tools.bellows.bundle]": "Fuelle"
+
+# content/tools/bellows/data/items.yaml
+"[tools.items.bellows]": "Fuelle"
+"[tools.items.bellows.about]": "Dos tablas con cuero plegado entre ellas. Junto a una fragua o un horno de hierro, avivan el fuego: la fundición va una vez y media más rápido y el carbón dura más."
+
+# content/tools/bellows/data/recipes.yaml
+"[tools.recipes.bellows]": "Fuelle"
