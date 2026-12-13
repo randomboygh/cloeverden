@@ -110,7 +110,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day and the campfires' nights against the forest's day, the lake's night against its day."],
 	["weather", "Weather", "One weather each, {at}, by day. The forest fire there: the trees and the grass nearest the player alight, as many as burn at once (a fire at its most), held as they burn (nothing spreads or burns out while timed)."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
-	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8)."],
+	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8). The game paused, only the frame's whole time is known (all of it «rest») and the drawing's own time by viewport."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average), then a walk through new land from there."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
@@ -205,6 +205,9 @@ var _holes := 0
 var _stuck: Array = [0, Vector3.ZERO, 0, 1.0]
 ## The viewports whose drawing is timed on the CPU and the GPU while a run is under way (_measure_drawing).
 var _drawn: Array = []
+## When the last frame of a case timed over the paused game began (µs, Time.get_ticks_usec), 0 when none: the
+## statistics (PerfPanel.add_frame, from Main._process) see no paused frame, so the menu's cases time their own.
+var _paused_at := 0
 
 
 func _init(g) -> void:
@@ -217,6 +220,16 @@ func _process(_delta: float) -> void:
 	# and its culling boxes hold the views all round, more drawn as the run goes on.
 	if running and game.view != null:
 		game.view.wake()
+	if _collect and get_tree().paused:
+		var now := Time.get_ticks_usec()
+		if _paused_at > 0:
+			# The frame's time alone, all of it «rest»: its parts are not known here; the drawing's own time on the
+			# CPU and the GPU is still taken by viewport (_on_frame).
+			var ms := (now - _paused_at) / 1000.0
+			_on_frame(ms, PackedFloat32Array([0.0, 0.0, 0.0, 0.0, ms, 0.0]), {})
+		_paused_at = now
+	else:
+		_paused_at = 0
 	if _queued and _in_world():
 		_queued = false
 		if in_bench_world():
@@ -1062,7 +1075,7 @@ func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	# A frame over FREEZE_MS PerfPanel has just kept (add_frame, before on_frame): its biggest part and its marks.
-	var f: Array = game.perf.last_freeze if ms > FREEZE_MS else []
+	var f: Array = game.perf.last_freeze if ms > FREEZE_MS and not get_tree().paused else []
 	_rows.append([ms, parts.duplicate(), work.duplicate(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
