@@ -402,16 +402,71 @@ func _freeze_puddles(delta: float) -> void:
 		puddle_ice = maxf(0.0, puddle_ice - step)
 
 
-## Draws the sky of the clock now, `delta` seconds after the last frame.
+## Draws the sky of the clock now, `delta` seconds after the last frame. What moves on the screen (the clouds, the
+## wind, the surf, the drifting fog and haze, lightning, the torch's flames, the particles following the view) goes
+## every frame; what changes over minutes (the light and its colours, the grade, the season's tints, the weather's
+## wants) SLOW_STEP seconds apart, by the time gone since (CPU-2), and at once when something switches (slow_due).
 func update(delta: float) -> void:
 	# The shaders' clock, in place of TIME (ShadowRefresh).
 	if game.effects != null:
 		game.effects.tick_clock(delta)
-	_update_light(delta)
-	_update_weather(delta)
+	_slow_time += delta
+	_slow_in -= delta
+	var slow := _slow_in <= 0.0 or slow_due()
+	var slow_delta := _slow_time
+	if slow:
+		_slow_in = SLOW_STEP if not every_frame else 0.0
+		_slow_time = 0.0
+		_slow_key = _switches()
+	_update_light(slow_delta, slow)
+	_update_weather(delta, slow, slow_delta)
 
 
-func _update_light(delta: float) -> void:
+## How many seconds apart the slow part of the sky is worked out (update): 10 times a second.
+const SLOW_STEP := 0.1
+## Seconds until the slow part is worked out again, and seconds gone since it last was (update).
+var _slow_in := 0.0
+var _slow_time := 0.0
+## The switches the slow part was last worked out with (_switches).
+var _slow_key := []
+## The slow part every frame, as before CPU-2 (the benchmark's case of the old way).
+var every_frame := false
+## The next update works out the slow part at once (a setting changed, a test set the clock).
+var slow_now := false
+## The lightning's flash the light was last worked out with (slow_due: once more after it went out).
+var _flash_shown := 0.0
+
+
+## Whether the slow part must be worked out this frame: asked for (slow_now), a lightning flash lighting the land
+## (flash, set every frame), or one of the things that switch the light at once changed (_switches).
+func slow_due() -> bool:
+	if slow_now:
+		slow_now = false
+		return true
+	if flash > 0.0 or _flash_shown > 0.0:
+		return true
+	return _switches() != _slow_key
+
+
+## What switches the sky's light at once: going under a roof, a cut level, the first-person view, the light held,
+## the settings that hide its parts.
+func _switches() -> Array:
+	var chunks = game.chunks
+	var cut: bool = chunks != null and (chunks.cut_level < game.world.size_y or chunks.layers_on)
+	var held: String = game.character.light_held() if game.character != null and game.player != null else ""
+	var first: bool = game.view != null and game.view.first_person
+	return [chunks != null and chunks.indoor, cut, held, first, game.player != null, rays_on, fog_on, magenta,
+		shadows_on, moon_override, ice_pin]
+
+
+## The light of the sun, the moon, the sky and the torch, the grade and the fog, `delta` seconds after the last time;
+## with `slow` false only what moves every frame (the torch's flames).
+func _update_light(delta: float, slow := true) -> void:
+	if not slow:
+		if game.player != null:
+			_hold_flames()
+		return
+	_flash_shown = flash
 	var clock = game.clock
 	# The sun goes by the hours of the season's day (see Clock.sun_time).
 	var time_of_day: float = clock.sun_time()
@@ -525,7 +580,8 @@ func _update_torch(delta: float) -> void:
 		dark *= 1.0 - game.effects.torch_off(player.position)
 	var held: String = game.character.light_held() if game.character != null else ""
 	player.torch_lit = held != ""
-	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, Items.cold_light(held) if held != "" else null)
+	_held = held
+	_hold_flames()
 	# Beside a fire with a real shadow none (but on «очень высокое», Effects.all_real).
 	var shadows: bool = player.torch_lit and dark > 0.0 and game.effects.shadows \
 			and (game.effects.all_real or not game.effects.fire_shadowing)
@@ -570,6 +626,16 @@ func _update_torch(delta: float) -> void:
 		player.torch.visible = on
 	if shadows:
 		PixelView.twin_follow(player.torch, energy * dark)
+
+
+## The light held when the torch was last worked out (_update_torch).
+var _held := ""
+
+
+## The flames of the light held, where the hands hold them this frame (Player.flames_at).
+func _hold_flames() -> void:
+	var player = game.player
+	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, Items.cold_light(_held) if _held != "" else null)
 
 
 ## How bright a torch, a fire or a light set down at height `y` burns, a share of its
@@ -747,8 +813,6 @@ func _update_fog(golden: float, delta: float) -> void:
 	col = (col * lerpf(0.6, 1.1, sky_light)).srgb_to_linear()
 	_global(&"fog_color", Vector3(col.r, col.g, col.b))
 	_global(&"fog_depth", f.y)
-	fog_drift -= clock.wind_dir() * delta * (0.15 + 0.3 * clock.storm_wind)
-	_global(&"fog_drift", fog_drift)
 	_global(&"fog_sea", (game.gen.sea + 1) * WorldData.CELL if game.gen != null else 0.0)
 
 
@@ -798,7 +862,6 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	grade_mat.set_shader_parameter("haze_amount", haze_amount)
 	# Fog lies in banks; a storm is thick everywhere and streams with the wind.
 	grade_mat.set_shader_parameter("haze_patchy", lerpf(0.7, 0.3, maxf(sand, white)))
-	grade_mat.set_shader_parameter("haze_offset", haze_drift)
 
 
 ## A new season began on the server (see Clock.next_season): the player is told. The
@@ -865,11 +928,64 @@ static func fruit_target(season: int, part: float) -> Vector2:
 	return Vector2(t, BERRY_AMOUNT[season])
 
 
-func _update_weather(delta: float) -> void:
+## The weather `delta` seconds after the last frame: with `slow` also what changes over minutes (the season's tints,
+## the wet, the snow, the sea's glow), `slow_delta` seconds after it was last worked out (update).
+func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 	var clock = game.clock
 	var season: int = clock.season
 	var w: Dictionary = Clock.WEATHERS[clock.weather]
 	_update_lightning(delta, w.get("lightning", 0.0) > 0.0 and season != Clock.WINTER)
+	_update_wind(delta)
+	if slow:
+		_slow_weather(slow_delta)
+	if game.player != null:
+		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor, slow)
+		var wisps = game.effects.wisps
+		wisps.world = game.world
+		wisps.update(delta, game.view.cam_target, game.player.position, smoothstep(0.6, 0.15, daylight),
+			clock.season == Clock.WINTER, game.effects.enabled)
+		var fx = game.effects
+		var indoor: bool = game.chunks.indoor
+		if fx.air != null:
+			fx.air.update(delta, self, clock, indoor)
+		if fx.water != null:
+			fx.water.update(delta, self, clock, indoor)
+		if fx.nature != null:
+			fx.nature.update(delta, self, clock, indoor)
+
+
+## What the wind moves every frame, `delta` seconds after the last: its gusts, the clouds, the storm's haze, the
+## ground fog's banks and the surf.
+func _update_wind(delta: float) -> void:
+	var clock = game.clock
+	wind_clock += delta
+	var storm_wind: float = clock.storm_wind
+	var gust := 0.25 + 0.25 * sin(wind_clock * 0.35) + 0.15 * sin(wind_clock * 1.3)
+	var dir: Vector2 = clock.wind_dir()
+	var strength := gust * (1.0 + storm_wind * 0.5) + storm_wind
+	var wind := dir * strength + Vector2(-dir.y, dir.x) * 0.15
+	wind_now = dir * strength
+	var cloud_step := (dir * 0.6 + Vector2(0.0, 0.25)) * delta * (1.0 + strength)
+	cloud_pos -= cloud_step
+	# A storm's haze streams faster than the clouds, the stronger the wind.
+	haze_drift -= cloud_step * Vector2(1.5, 0.6) * (1.0 + 3.0 * storm_wind)
+	haze_drift = Vector2(fposmod(haze_drift.x, HAZE_WRAP), fposmod(haze_drift.y, HAZE_WRAP))
+	if game.view != null:
+		give(game.view.grade_mat, &"haze_offset", haze_drift)
+	# The ground fog's banks drift only while there is fog (the slow part sets ground_fog).
+	if ground_fog > 0.0:
+		fog_drift -= dir * delta * (0.15 + 0.3 * storm_wind)
+		_global(&"fog_drift", fog_drift)
+	_global(&"cloud_offset", cloud_pos)
+	_global(&"wind", wind)
+	update_surf(delta, storm_wind)
+	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
+
+
+## What the weather changes over minutes, `delta` seconds after it was last worked out (_update_weather).
+func _slow_weather(delta: float) -> void:
+	var clock = game.clock
+	var season: int = clock.season
 	var k2 := minf(1.0, delta * 0.4)
 	foliage = foliage.lerp(FOLIAGE[season], k2)
 	grass = grass.lerp(GRASS[season], k2)
@@ -891,22 +1007,10 @@ func _update_weather(delta: float) -> void:
 	# Winter takes the flowers at once (they are gone under the snow and in the withered grass already).
 	var flowers := flower_target(season, clock.season_part())
 	flower_season = flowers if absf(flowers - flower_season) > 1.0 else lerpf(flower_season, flowers, k2)
-	wind_clock += delta
-	var storm_wind: float = clock.storm_wind
-	var gust := 0.25 + 0.25 * sin(wind_clock * 0.35) + 0.15 * sin(wind_clock * 1.3)
-	var dir: Vector2 = clock.wind_dir()
-	var strength := gust * (1.0 + storm_wind * 0.5) + storm_wind
-	var wind := dir * strength + Vector2(-dir.y, dir.x) * 0.15
-	wind_now = dir * strength
 	if clock.rain > 0.2:
 		after_rain = 1.0
 	else:
 		after_rain = maxf(0.0, after_rain - clock.days(delta) / AFTER_RAIN_DAYS)
-	var cloud_step := (dir * 0.6 + Vector2(0.0, 0.25)) * delta * (1.0 + strength)
-	cloud_pos -= cloud_step
-	# A storm's haze streams faster than the clouds, the stronger the wind.
-	haze_drift -= cloud_step * Vector2(1.5, 0.6) * (1.0 + 3.0 * storm_wind)
-	haze_drift = Vector2(fposmod(haze_drift.x, HAZE_WRAP), fposmod(haze_drift.y, HAZE_WRAP))
 	_global(&"snow_amount", clock.snow)
 	_global(&"snow_line", (game.world.sea_level + WorldData.SNOW_LINE) * WorldData.CELL)
 	_global(&"wetness", clock.wet)
@@ -932,25 +1036,7 @@ func _update_weather(delta: float) -> void:
 	_global(&"shrooms", clock.shrooms)
 	_global(&"sea_glow", smoothstep(0.5, 0.1, daylight) * warm_sea * (1.0 - clock.ice()))
 	_global(&"cloud_cover", clock.clouds)
-	_global(&"cloud_offset", cloud_pos)
-	_global(&"wind", wind)
-	update_surf(delta, storm_wind)
-	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
 	give(game.water_mat, &"ice_amount", clock.ice())
-	if game.player != null:
-		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor)
-		var wisps = game.effects.wisps
-		wisps.world = game.world
-		wisps.update(delta, game.view.cam_target, game.player.position, smoothstep(0.6, 0.15, daylight),
-			clock.season == Clock.WINTER, game.effects.enabled)
-		var fx = game.effects
-		var indoor: bool = game.chunks.indoor
-		if fx.air != null:
-			fx.air.update(delta, self, clock, indoor)
-		if fx.water != null:
-			fx.water.update(delta, self, clock, indoor)
-		if fx.nature != null:
-			fx.nature.update(delta, self, clock, indoor)
 	if game.tracks != null:
 		game.tracks.snow = clock.snow
 		game.tracks.wet = clock.wet

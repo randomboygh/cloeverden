@@ -125,15 +125,9 @@ func _frame(delta: float) -> void:
 	g.clock.advance(delta)
 	g.host.flush(g.net)
 	_lap("events")
-	g.sky._update_light(1.0 / 60.0)
-	_lap("sky light")
-	# The weather without Effects, which it calls: Effects is timed on its own.
-	g.player = null
-	g.sky._update_weather(delta)
-	g.player = pl
-	_lap("sky weather")
-	g.effects.update(delta, g.view.cam_target, pl.position.y, g.sky, g.clock, g.chunks.indoor)
-	_lap("effects")
+	# The sky whole, with the effects it steps: its slow part runs Sky.SLOW_STEP seconds apart (CPU-2).
+	g.sky.update(delta)
+	_lap("sky")
 	pl.body.move_input = g.controls.read_move()
 	var jump: bool = g.controls.jump() and (pl.body.air_jumps or g.character.can_jump())
 	pl.step(d, jump)

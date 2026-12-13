@@ -201,6 +201,9 @@ func _all() -> Array:
 		# nearest them alight, held as they burn, Cheats «wildfire»), its flames, sparks, smoke and light; a phone's
 		# frame with it was not known (2026-12-13).
 		out.append(_case("weather", "weather", "forest fire", here, {"wildfire": true}))
+	# The sky's slow part (its light, grade, season's tints, the weather's wants) worked out every frame, as before
+	# optimization row 21 (CPU-2: now 10 times a second, Sky.SLOW_STEP); the gain shows in the code's part «sky».
+	out.append(_case("weather", "weather", "sky worked out every frame, as before", here, {"sky_every_frame": true}))
 	out.append(_case("general", "graphics", "preset %s" % PRESETS[0], here, {"values": s.QUALITIES[0]}))
 	if v.pixel_scale + 1 < s.PIXEL_SIZES.size():
 		out.append(_case("general", "graphics", "pixel ×%s" % str(s.PIXEL_SIZES[v.pixel_scale + 1]), here,
