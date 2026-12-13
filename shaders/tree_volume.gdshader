@@ -987,11 +987,6 @@ void vertex() {
 	// keeps its species in kind.z: a dry crown's cap reads its modules' tops by the drawing).
 	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year) + 2048.0 * float(di)
 		+ (!bush && (gw & 128) != 0 ? FRUIT_PICKED : 0.0);
-#ifdef INNER_HIDDEN
-	// The benchmark's case «crowns' inner cards hidden» (BenchShaders): a tree's leaf clumps on its crown's far side,
-	// their body's normal turned from the camera, left out, as a crown with a solid core would need none of them.
-	gone = gone || (k == KIND_CLUMP && !snowball && !cushion && !sap_leaf && !bush && dot(normalize(dir_n), toward) < -0.2);
-#endif
 	VERTEX = gone ? foot : shear(at);
 	if (mine && falling) {
 		// Lying, what sinks under the ground is drawn over it (its depth only), spread toward the camera as
