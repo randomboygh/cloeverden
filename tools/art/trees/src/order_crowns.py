@@ -12,7 +12,8 @@ plan/optimization_audit.md, queue row 5): each look of a volume.yaml (export_p3d
     sapling's leaf the box of its module and of its mirror (the shader swaps them by the leaf's side), a bush's clump
     of its module and, one with berries, of its berried copy (BUSH_BERRIES further). The card's UV are the box's
     corners over MODULE (the shader's corner = UV x MODULE), so the card covers what the shader would keep and no
-    more: the same pixels, a quarter to nine tenths fewer fragments to throw away.
+    more: the same pixels, a quarter to nine tenths fewer fragments to throw away. The game's shadow casters take
+    the cards whole again (TreeVolumes._whole_cards): a caster's corners each sink by their own place.
 Run from the repo root after export_p3d.py and export_bush.py (which write volume.yaml without it):
     python3 tools/art/trees/src/order_crowns.py [key,...]       (all trees and bushes by default)
 Run again it changes nothing; view_trees_test checks every look is so (_test_crowns_ordered)."""

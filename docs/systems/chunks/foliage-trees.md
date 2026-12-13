@@ -115,8 +115,10 @@ core after them, since a crown is seen from above at any turn and a GPU that tes
 phones' Mali, a PC's) then shades few of the pixels the cards drawn first hide (the benchmark's pine wood on llvmpipe
 with depth tested first: the trees' cost 56 → 39 ms a frame, 2026-12-13); and each leaf clump's card is cut to its
 module's leaves (UV the box's corners: a quarter to two fifths of a tree's card was empty, nine tenths of a bush's),
-with room over them for a dry crown's cap of snow. The same picture; the benchmark's case «crowns laid out as before»
-(`TreeVolumes.set_crowns_before`) draws them the old way to time it on the device. A torch, a lantern or a fire
+with room over them for a dry crown's cap of snow. The shadow's casters keep those cards whole
+(`TreeVolumes._whole_cards`): a caster's corners each sink by their own place, so a cut card moved its leaves' shadow
+edge by a pixel. The same picture; the benchmark's case «crowns laid out as before» (`TreeVolumes.set_crowns_before`)
+draws them the old way to time it on the device. A torch, a lantern or a fire
   lights each leaf, frond and tube by its own normal by where it stands in the world (the shear undone, as
   `world.gdshader` does), in its rings by the distance in the world; the leaves let `LEAF_THROUGH` (0.3) of it through
   to what of the crown is turned away from it (by the pictures' rule the whole crown in reach was lit as if it faced
