@@ -92,7 +92,10 @@ device's time, the season by the calendar and real weather.
   seconds; water beside a column, claimed land and anything built or set down within `PROTECT` cells keep it off
   (a tree's own trunk and crown count as nature). Bounded: at most `MOST_BURNING` columns at once, only within
   `REACH` of a player (farther they go out), slower the more it burnt, out after `MOST_BURNT`. Not saved (a fire is
-  over in a game hour or two). A body standing in burning grass is burnt and thrown back
+  over in a game hour or two). The benchmark's fire (the cheat `wildfire`, case «forest fire» of the run «Weather»):
+  `light_round` sets the trees nearest a column and the grass round them alight till `MOST_BURNING` burn (that column
+  and the eight round it clear), `hold` keeps them as they burn (nothing more catches or burns out; rain still puts
+  them out), `put_out` puts every column out with nothing burnt; the shots' `wildfire_set` holds its fire the same way. A body standing in burning grass is burnt and thrown back
   (`Character._touch_wildfire`); a fire within `Notice.FIRE_NEAR` opens the book's article `wildfire`. The burn
   comes back to life in stages (`ActionsNature._scorch_back`, from `overgrow`): each stage material's `regrow` after
   its `regrow_days` (resources/soil: `scorched` 2 days, `old_burn` 6 with morels, `green_burn` with fireweed), the

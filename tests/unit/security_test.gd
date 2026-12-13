@@ -961,9 +961,10 @@ func _test_cheats() -> void:
 	var host: LocalHost = p[1]
 	var a = p[2]
 	var req: Requests = host.link.requests
-	_check(req.handle(["cheats", 1, [{"speed": 8.0, "hunger": false, "free_items": true, "slow_death": true}]]) == [1, false]
-		and a.haste == 1.0 and a.vitals.hunger and not s.rules.free_items and a.vitals.health > 1.0 and a.vitals.satiety > 0.0,
-		"a server that is not a playtest one takes none (no gentle death either)")
+	_check(req.handle(["cheats", 1, [{"speed": 8.0, "hunger": false, "free_items": true, "slow_death": true,
+		"wildfire": true}]]) == [1, false]
+		and a.haste == 1.0 and a.vitals.hunger and not s.rules.free_items and a.vitals.health > 1.0 and a.vitals.satiety > 0.0
+		and s.wildfire.spent == 0.0, "a server that is not a playtest one takes none (no gentle death nor fire either)")
 	req.may_cheat = true
 	req.log_cheats = true
 	var logged: Array = []
@@ -1029,6 +1030,14 @@ func _test_cheats() -> void:
 		and s.clock.soak == Clock.SOAK_DAYS and s.clock.snow == 0.0 and s.clock.day != 1000,
 		"what the weather left is put back clamped, a wrong type or another field left")
 	req.handle(["cheats", 24, [{"weather_state": "dry"}]])
+	# The benchmark's forest fire round the one asking, held as it burns (Wildfire.light_round, hold), then put out.
+	req.handle(["cheats", 25, [{"wildfire": "yes"}]])
+	_check(s.wildfire.spent == 0.0 and s.wildfire.burning.is_empty(), "a forest fire asked for with a wrong type is left")
+	req.handle(["cheats", 26, [{"wildfire": true}]])
+	_check(s.wildfire.spent == s.wildfire.MOST_BURNT and s.wildfire.burning.size() <= s.wildfire.MOST_BURNING,
+		"on a playtest one the benchmark's fire is set round the one asking and held")
+	req.handle(["cheats", 27, [{"wildfire": false}]])
+	_check(s.wildfire.spent == 0.0 and s.wildfire.burning.is_empty(), "and put out")
 	a.vitals.revive(1.0)
 	a.vitals.harm = true
 	a.teleport(to)

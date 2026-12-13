@@ -157,7 +157,12 @@ together now). The runs:
   player and the effects together; the search for their new nodes, `RenderToggles.still`, left off while timed), the
   interface, the other quality presets and a pixel a step smaller.
 - **Weather**: downpour, storm, snow, blizzard and dense fog (settled at once by the cheat `weather_now`, what each
-  left on the ground put back after), the forest in the morning and in the evening.
+  left on the ground put back after), a forest fire at its most round the player (the cheat `wildfire`:
+  `Wildfire.light_round` sets the 10 trees nearest the player alight and the grass round them, as many columns as
+  burn at once, the player's column and the eight round it clear, and `Wildfire.hold` keeps them as they burn:
+  nothing spreads or burns out while timed, so it times the flames, sparks, smoke and light of all a client draws;
+  settled as long as a new hour, for its smoke to rise in full, then put out with nothing burnt and
+  `BenchPlans.FIRE_FADES_MS` waited for its smoke to die out), the forest in the morning and in the evening.
 - **Water**: the lake by day (set against the forest's base) and its other «Water» steps by day, then at night (group
   «Water at night», set against the night there, whose line names the moon's path, the mushroom and light cells' lights
   burning, the sea's glow, the ground fog and the wisps) each part the water at night may cost switched off in turn:

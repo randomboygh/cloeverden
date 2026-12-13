@@ -2617,7 +2617,7 @@
 "[benchmark_general_note]": "All in the forest: the trees and their shadows hidden, the shadows turned on or off, how the picture is drawn, rain and fog, the light preset, a larger pixel, the night and a torch."
 "[benchmark_shadows_note]": "The other steps of «Shadow quality»: in the forest by day and with a torch at night, by the campfire at night (with the torch switched in hand) and in the ears by a fire."
 "[benchmark_graphics_note]": "The sun's shadow map, the sun rays and the haze, the ground, the grass, the crowns, the animals and the interface hidden, the other presets and a smaller pixel."
-"[benchmark_weather_note]": "Downpour, storm, snow, blizzard and dense fog, and the morning and the evening in the forest."
+"[benchmark_weather_note]": "Downpour, storm, snow, blizzard, dense fog and a forest fire, and the morning and the evening in the forest."
 "[benchmark_water_note]": "The lake by day with the other steps of the water effects, and at night with each of its parts turned off in turn."
 "[benchmark_world_note]": "The far land built again, and a walk of 30 seconds through new land."
 "[benchmark_none_picked]": "Turn on at least one run."

@@ -286,6 +286,60 @@ func _out(col: Vector2i) -> void:
 	actions.fire_changed.emit(col, [])
 
 
+## The benchmark's fire (Cheats «wildfire»): the `trees` standing trees nearest column
+## `near` set alight, then the grass nearest it, till as many burn as may at once
+## (MOST_BURNING), all within `reach` cells; `near` and the eight columns round it are kept
+## clear (a body in a burning column is thrown back, Character._touch_wildfire). Returns
+## how many burn.
+func light_round(near: Vector2i, trees: int, reach: int) -> int:
+	var standing := []
+	var ground := []
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var far := dx * dx + dz * dz
+			if far <= 2 or far > reach * reach:
+				continue
+			var col := near + Vector2i(dx, dz)
+			if not world.trees.has(col):
+				ground.append([far, col])
+			elif Growth.standing_look(world, col) >= 0:
+				standing.append([far, col])
+	standing.sort_custom(_nearer)
+	ground.sort_custom(_nearer)
+	var lit := 0
+	for t: Array in standing:
+		if lit >= trees:
+			break
+		if ignite(t[1]):
+			lit += 1
+	for g: Array in ground:
+		if burning.size() >= MOST_BURNING:
+			break
+		ignite(g[1])
+	return burning.size()
+
+
+static func _nearer(a: Array, b: Array) -> bool:
+	return a[0] < b[0]
+
+
+## Holds the fire as it burns: nothing more catches (as if it had burnt all a fire burns,
+## MOST_BURNT) and nothing burns out; rain and being far from every player still put it
+## out (the benchmark's fire, Cheats «wildfire»; the shots').
+func hold() -> void:
+	spent = MOST_BURNT
+	for f: Dictionary in burning.values():
+		f.burnt = -INF
+
+
+## Every burning column goes out at once, nothing burnt (the benchmark's fire after its
+## case, Cheats «wildfire»).
+func put_out() -> void:
+	for col: Vector2i in burning.keys():
+		_out(col)
+	spent = 0.0
+
+
 ## Whether column `col` is within REACH of one of the players at `around`.
 static func _near(col: Vector2i, around: Array) -> bool:
 	for p: Vector3 in around:
