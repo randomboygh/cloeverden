@@ -1,0 +1,64 @@
+# Items of the "Treasures" bundle of the "Tools and crafting" mod: things of gold, silver, amber and crystal, kept
+# for their looks (no warmth). Rings of gold and silver are worn on the wrists, a gold circlet with a crystal in
+# the hair, a pendant of amber ("Materials", the "Finds" bundle) or of a crystal ("Resources", the "Caves" bundle)
+# on the neck, as the "Jewellery" bundle's things; the crystal glows faintly round the one wearing it in the dark
+# while no light is held (`worn_light`, in its `cold_light` colour); goblets of gold and silver are set on a table as the "Tableware" bundle's things.
+# A bundle of its own, so that a world without gold or silver keeps the older jewellery.
+- id: gold_ring
+  title: "[tools.items.gold_ring]"
+  description: "[tools.items.gold_ring.about]"
+  weight: 0.03
+  stack: 1
+  icon: gold_ring
+  wear_on: wrists
+  look: gold_ring
+- id: silver_ring
+  title: "[tools.items.silver_ring]"
+  description: "[tools.items.silver_ring.about]"
+  weight: 0.02
+  stack: 1
+  icon: silver_ring
+  wear_on: wrists
+  look: silver_ring
+- id: gold_circlet
+  title: "[tools.items.gold_circlet]"
+  description: "[tools.items.gold_circlet.about]"
+  weight: 0.08
+  stack: 1
+  icon: gold_circlet
+  wear_on: ornament
+  look: gold_circlet
+- id: amber_pendant
+  title: "[tools.items.amber_pendant]"
+  description: "[tools.items.amber_pendant.about]"
+  weight: 0.05
+  stack: 1
+  icon: amber_pendant
+  wear_on: neck
+  look: amber_pendant
+- id: crystal_pendant
+  title: "[tools.items.crystal_pendant]"
+  description: "[tools.items.crystal_pendant.about]"
+  weight: 0.1
+  stack: 1
+  icon: crystal_pendant
+  wear_on: neck
+  look: crystal_pendant
+  worn_light: 2.5
+  cold_light: "#b48ce6"
+- id: gold_goblet
+  title: "[tools.items.gold_goblet]"
+  description: "[tools.items.gold_goblet.about]"
+  weight: 0.9
+  stack: 4
+  icon: gold_goblet
+  model: gold_goblet
+  on_table: true
+- id: silver_goblet
+  title: "[tools.items.silver_goblet]"
+  description: "[tools.items.silver_goblet.about]"
+  weight: 0.7
+  stack: 4
+  icon: silver_goblet
+  model: silver_goblet
+  on_table: true

@@ -346,6 +346,22 @@ static func cold_light(id: String) -> Variant:
 	return get_item(id).get("cold_light")
 
 
+## How far the faint glow of `id` worn reaches (its `worn_light`: a crystal pendant), 0 for none.
+static func worn_light(id: String) -> float:
+	return get_item(id).get("worn_light", 0.0) if id != "" else 0.0
+
+
+## The item of `gear` (slot -> id, as Inventory.gear) whose glow reaches farthest (worn_light),
+## "" for none.
+static func worn_glow(gear: Dictionary) -> String:
+	var best := ""
+	for on in gear:
+		var id := str(gear[on])
+		if has(id) and worn_light(id) > worn_light(best):
+			best = id
+	return best
+
+
 ## True for light `id` that burns with a flame (a torch, a candle, a lantern), not cold (`cold_light`).
 static func flame(id: String) -> bool:
 	return get_item(id).get("light", 0.0) > 0.0 and cold_light(id) == null

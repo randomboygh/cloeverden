@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Tesouros"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Anel de ouro"
+"[tools.items.gold_ring.about]": "Um anel forjado em ouro. Usado por beleza."
+"[tools.items.silver_ring]": "Anel de prata"
+"[tools.items.silver_ring.about]": "Um anel forjado em prata. Usado por beleza."
+"[tools.items.gold_circlet]": "Diadema de ouro"
+"[tools.items.gold_circlet.about]": "Um fino aro de ouro com um cristal cravado, usado na cabeça."
+"[tools.items.amber_pendant]": "Pingente de âmbar"
+"[tools.items.amber_pendant.about]": "Uma gota de âmbar furada e pendurada num cordão. Usado no pescoço por beleza."
+"[tools.items.crystal_pendant]": "Pingente de cristal"
+"[tools.items.crystal_pendant.about]": "Um cristal de caverna cravado em prata, num cordão. No escuro brilha fracamente à tua volta."
+"[tools.items.gold_goblet]": "Taça de ouro"
+"[tools.items.gold_goblet.about]": "Uma taça batida em ouro. Fica na mesa por beleza."
+"[tools.items.silver_goblet]": "Taça de prata"
+"[tools.items.silver_goblet.about]": "Uma taça batida em prata. Fica na mesa por beleza."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Pingente de âmbar"
+"[tools.recipes.gold_ring]": "Anel de ouro"
+"[tools.recipes.silver_ring]": "Anel de prata"
+"[tools.recipes.crystal_pendant]": "Pingente de cristal"
+"[tools.recipes.gold_circlet]": "Diadema de ouro"
+"[tools.recipes.gold_goblet]": "Taça de ouro"
+"[tools.recipes.silver_goblet]": "Taça de prata"

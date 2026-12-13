@@ -50,7 +50,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   campfires and fires — `WorldCells.roof_level` above their cell. A torch and a placed fire dim as they burn
   down (`Sky.charge_gain`, to the end `BURNT_GAIN`; a cold light, an item's `cold_light`, shines steady in its colour,
   `Player.light_of`), a campfire — by the remaining fuel (`Effects`
-  `fire.base`).
+  `fire.base`). With no light held, a thing worn that glows (an item's `worn_light` with its `cold_light`: a
+  crystal pendant, `Character.light_worn`, `Items.worn_glow`) widens the player's faint glow to its reach in its
+  colour at `Sky.WORN_ENERGY`, steady and with no shadow; the others' glow the same (`Others._light_hands`).
 - The slice of levels (`cut_height`, set by `ChunkStreamer.update_cut` at once, without delay) is only the one
   chosen by the level buttons (`manual_level`): the levels above it melt as a ghost, a step per level, and
   darker (`cut_dither`, `depth_fade`), around the player a clean window with an edge melting by dithering

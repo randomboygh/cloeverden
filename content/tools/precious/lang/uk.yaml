@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Коштовності"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Золотий перстень"
+"[tools.items.gold_ring.about]": "Перстень, викуваний із золота. Носять для краси."
+"[tools.items.silver_ring]": "Срібний перстень"
+"[tools.items.silver_ring.about]": "Перстень, викуваний зі срібла. Носять для краси."
+"[tools.items.gold_circlet]": "Золотий обруч"
+"[tools.items.gold_circlet.about]": "Тонкий золотий обруч із кристалом, носять на голові."
+"[tools.items.amber_pendant]": "Підвіска з бурштином"
+"[tools.items.amber_pendant.about]": "Крапля бурштину, просвердлена й підвішена на шнурок. Носять на шиї для краси."
+"[tools.items.crystal_pendant]": "Підвіска з кристалом"
+"[tools.items.crystal_pendant.about]": "Печерний кристал у срібній оправі на шнурку. У темряві слабко світиться довкола тебе."
+"[tools.items.gold_goblet]": "Золотий кубок"
+"[tools.items.gold_goblet.about]": "Кубок, викуваний із золота. Стоїть на столі для краси."
+"[tools.items.silver_goblet]": "Срібний кубок"
+"[tools.items.silver_goblet.about]": "Кубок, викуваний зі срібла. Стоїть на столі для краси."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Підвіска з бурштином"
+"[tools.recipes.gold_ring]": "Золотий перстень"
+"[tools.recipes.silver_ring]": "Срібний перстень"
+"[tools.recipes.crystal_pendant]": "Підвіска з кристалом"
+"[tools.recipes.gold_circlet]": "Золотий обруч"
+"[tools.recipes.gold_goblet]": "Золотий кубок"
+"[tools.recipes.silver_goblet]": "Срібний кубок"

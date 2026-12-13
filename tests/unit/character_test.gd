@@ -10,6 +10,7 @@ func run() -> void:
 	_test_wear()
 	_test_snowshoes()
 	_test_tarred_cloak()
+	_test_worn_glow()
 	_test_gear()
 	_test_grow()
 	_test_torch()
@@ -170,6 +171,20 @@ func _test_tarred_cloak() -> void:
 		wet[worn] = ch.vitals.wet
 	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * 0.15),
 		"a downpour wets through the tarred cloak 0.15 as fast (%.3f, %.3f)" % [wet[false], wet[true]])
+
+
+## A crystal pendant glows only worn (Items `worn_light`, Character.light_worn), in its own cold colour;
+## a ring worn beside it does not glow.
+func _test_worn_glow() -> void:
+	var ch := Survivor.new()
+	ch.give("tools:crystal_pendant", 1)
+	ch.give("tools:gold_ring", 1)
+	_check(ch.light_worn() == "", "a pendant in the bag does not glow")
+	for id: String in ["tools:gold_ring", "tools:crystal_pendant"]:
+		ch.inventory.wear(ch.inventory.slots.find_custom(func(s) -> bool: return s != null and s[0] == id))
+	_check(ch.light_worn() == "tools:crystal_pendant" and Items.worn_light("tools:crystal_pendant") > 0.0
+		and Items.cold_light("tools:crystal_pendant") is Color, "a worn crystal pendant glows in its colour")
+	_check(Items.worn_glow({"wrists": "tools:gold_ring"}) == "" and Items.worn_glow({}) == "", "nothing else worn glows")
 
 
 ## Snowshoes worn on the feet set the body's grip on deep snow (Items `snow_walk`); taken off, none.

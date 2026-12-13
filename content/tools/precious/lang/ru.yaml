@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Драгоценности"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Золотое кольцо"
+"[tools.items.gold_ring.about]": "Кольцо, выкованное из золота. Носится для красоты."
+"[tools.items.silver_ring]": "Серебряное кольцо"
+"[tools.items.silver_ring.about]": "Кольцо, выкованное из серебра. Носится для красоты."
+"[tools.items.gold_circlet]": "Золотой обруч"
+"[tools.items.gold_circlet.about]": "Тонкий золотой обруч с кристаллом, носится на голове."
+"[tools.items.amber_pendant]": "Подвеска с янтарём"
+"[tools.items.amber_pendant.about]": "Капля янтаря, просверлённая и подвешенная на шнурок. Носится на шее для красоты."
+"[tools.items.crystal_pendant]": "Подвеска с кристаллом"
+"[tools.items.crystal_pendant.about]": "Пещерный кристалл в серебряной оправе на шнурке. В темноте слабо светится вокруг тебя."
+"[tools.items.gold_goblet]": "Золотой кубок"
+"[tools.items.gold_goblet.about]": "Кубок, выкованный из золота. Стоит на столе для красоты."
+"[tools.items.silver_goblet]": "Серебряный кубок"
+"[tools.items.silver_goblet.about]": "Кубок, выкованный из серебра. Стоит на столе для красоты."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Подвеска с янтарём"
+"[tools.recipes.gold_ring]": "Золотое кольцо"
+"[tools.recipes.silver_ring]": "Серебряное кольцо"
+"[tools.recipes.crystal_pendant]": "Подвеска с кристаллом"
+"[tools.recipes.gold_circlet]": "Золотой обруч"
+"[tools.recipes.gold_goblet]": "Золотой кубок"
+"[tools.recipes.silver_goblet]": "Серебряный кубок"

@@ -109,9 +109,9 @@ const DARKER := {"S": "s", "s": "k", "k": "k"}
 ## On the neck a string of beads, of teeth or with an amulet across the top of the chest
 ## (_neckwear); on the wrists a bracelet a pixel up the arm from each hand, a ring on the
 ## hand itself, drawn over the fists (Figure.AFTER_FISTS, _wristwear); a feather stuck in
-## the hair (WearArt).
+## the hair and a circlet round it (WearArt).
 const SHAPES := ["shirt", "coat", "hat", "trousers", "wraps", "boots", "tall_boots",
-	"tunic", "vest", "poncho", "cloak", "apron", "brim_hat", "dome_hat", "wreath", "bandana", "hood",
+	"tunic", "vest", "poncho", "cloak", "apron", "brim_hat", "dome_hat", "wreath", "circlet", "bandana", "hood",
 	"kilt", "sandals", "moccasins", "high_boots", "snowshoes", "beads", "fangs", "amulet", "bracelet", "ring", "feather"]
 ## The tone of each letter of the clothes in a shape.
 const TONE := {"L": "1", "C": "2", "c": "3", "V": "3", "U": "2", "u": "3", "T": "1", "t": "2", "m": "3",

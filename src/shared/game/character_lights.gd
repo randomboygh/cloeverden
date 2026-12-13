@@ -18,6 +18,12 @@ func light_held() -> String:
 	return best
 
 
+## The thing worn that glows (an item with `worn_light`, a crystal pendant), the one whose
+## glow reaches farthest; "" for none. Shown only when no light is held (Sky._update_torch).
+func light_worn() -> String:
+	return Items.worn_glow(inventory.gear)
+
+
 ## The things held that give light, one for each hand that holds one (as many as the
 ## bag has); a swimmer holds them over the water (sky.gd draws their light shorter).
 func lights_held() -> Array:
