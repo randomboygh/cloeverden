@@ -9,7 +9,10 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   `hud.gd`; teammates — `draw_mates` by `Team.mates`, see [territory.md](../territory.md); with a compass in the
   bag (an item's `compass`, `hud.gd` looks for one when the bag's stamp changes) the nearest of the player's own
   beds, fires, chests and stations (a thing's `by` is them or a teammate, `Land.mine`) and their own land stay at
-  the edge while none of that kind is on the map, and a wind rose in the top right corner turns with the camera, its red north ray towards the north — `draw_homes`, `rose_image`;
+  the edge while none of that kind is on the map, and a wind rose in the top right corner shows the north, its north ray red — `draw_homes`, `draw_rose`, `rose_image`;
+  the minimap turns with the camera, the way it looks always up (`turn`): the ground and the land are drawn as
+  wide as the map's diagonal on layers turned round the middle, which the ground shader clips to the upright
+  map (`place_turning`, uniforms `turn`, `pivot`, `plain`), the marks over them placed by `to_screen(..., turn)`;
   `shaders/map_ground.gdshader`, which tints the green land by the season's `grass_tint` and whitens the land but water and hot sand by `snow_amount`), `map_view.gd` (full screen; a pinch moves the map after the middle of the
   fingers and scales around it, the wheel — around the cursor; a finger released over another button is
   forgotten too — `_input`), `src/client/game/markers.gd` (the player's markers; teleport from the «Testing»

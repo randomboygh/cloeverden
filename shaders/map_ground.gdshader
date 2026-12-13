@@ -4,7 +4,8 @@ shader_type canvas_item;
 // edge would turn in square corners; a corner of a chunk with no land on either side
 // of it is rounded off, and a notch between two chunks of land filled round. All of it
 // is kept inside `clip` (x, y, w, h in the layer's pixels), its corners rounded by
-// `radius`, as the frame round the map.
+// `radius`, as the frame round the map. A layer turned round `pivot` by `turn` radians (the minimap turned with the
+// camera) still clips to the upright `clip`; `plain` draws its colours as they are (the land claimed over it).
 
 // Map pixels along a chunk (Minimap.CHUNK_PX) and the radius of a rounded corner.
 const float CHUNK = 8.0;
@@ -12,6 +13,9 @@ const float ROUND = 5.0;
 
 uniform vec4 clip = vec4(0.0, 0.0, 100000.0, 100000.0);
 uniform float radius = 0.0;
+uniform float turn = 0.0;
+uniform vec2 pivot = vec2(0.0);
+uniform bool plain = false;
 // The season over the land (Sky): the grass's tint, and the snow lying, so the map is white in winter as the
 // world is (the user's pick 2026-12-05). The regions keep the summer colours of the tops.
 global uniform vec3 grass_tint;
@@ -31,16 +35,12 @@ bool outside(vec2 d, float r) {
 	return d.x < r && d.y < r && dot(q, q) > r * r;
 }
 
-void fragment() {
-	vec2 at = floor(local) - clip.xy;
-	vec2 edge = min(at, clip.zw - 1.0 - at);
-	if (at.x < 0.0 || at.y < 0.0 || edge.x < 0.0 || edge.y < 0.0 || outside(edge, radius)) {
-		discard;
-	}
-	vec2 ps = TEXTURE_PIXEL_SIZE;
-	vec2 px = floor(UV / ps);
+// The ground's colour at `uv` of the region `tex` (pixels `ps` big): its chunks' corners rounded, the season's
+// tint and snow over it; alpha 0 where nothing shows.
+vec4 ground(sampler2D tex, vec2 ps, vec2 uv) {
+	vec2 px = floor(uv / ps);
 	vec2 in_chunk = mod(px, CHUNK);
-	vec4 c = texture(TEXTURE, (px + 0.5) * ps);
+	vec4 c = texture(tex, (px + 0.5) * ps);
 	bool land = c.a > 0.5;
 	for (int i = 0; i < 4; i++) {
 		vec2 s = vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0);
@@ -49,8 +49,8 @@ void fragment() {
 		if (!outside(d, ROUND)) {
 			continue;
 		}
-		vec4 across_x = texture(TEXTURE, (px + vec2(s.x * (d.x + 1.0), 0.0) + 0.5) * ps);
-		vec4 across_y = texture(TEXTURE, (px + vec2(0.0, s.y * (d.y + 1.0)) + 0.5) * ps);
+		vec4 across_x = texture(tex, (px + vec2(s.x * (d.x + 1.0), 0.0) + 0.5) * ps);
+		vec4 across_y = texture(tex, (px + vec2(0.0, s.y * (d.y + 1.0)) + 0.5) * ps);
 		if (land && across_x.a < 0.5 && across_y.a < 0.5) {
 			c.a = 0.0;
 			break;
@@ -61,7 +61,7 @@ void fragment() {
 		}
 	}
 	if (c.a < 0.5) {
-		discard;
+		return vec4(0.0);
 	}
 	// Green land takes the season's tint; snow lies on all land, less under the crowns (darker), not on water
 	// (bluest) nor on sand and rock in the hot lands (no green and warm).
@@ -72,5 +72,21 @@ void fragment() {
 	float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
 	float snow = water || warm ? 0.0 : clamp(snow_amount * 1.5, 0.0, 1.0) * mix(0.75, 1.0, smoothstep(0.15, 0.35, lum));
 	c.rgb = mix(c.rgb, MAP_SNOW * (0.72 + 0.5 * lum), snow);
-	COLOR = c;
+	return c;
+}
+
+void fragment() {
+	vec2 upright = local;
+	if (turn != 0.0) {
+		vec2 d = local - pivot;
+		upright = pivot + vec2(d.x * cos(turn) - d.y * sin(turn), d.x * sin(turn) + d.y * cos(turn));
+	}
+	vec2 at = floor(upright) - clip.xy;
+	vec2 edge = min(at, clip.zw - 1.0 - at);
+	if (at.x < 0.0 || at.y < 0.0 || edge.x < 0.0 || edge.y < 0.0 || outside(edge, radius)) {
+		discard;
+	}
+	if (!plain) {
+		COLOR = ground(TEXTURE, TEXTURE_PIXEL_SIZE, UV);
+	}
 }
