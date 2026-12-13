@@ -153,6 +153,10 @@ var _by_thing := {}
 var _ids_cache := {}
 ## What the character knows (Knowledge, the copy of the server's).
 var _knows
+## Kept hidden when closed, to be shown again (Hud.open_book, reopen): set by its owner before it is added.
+var kept := false
+## What the lists were built of (_built_of): the book is shown again as it is while it holds.
+var _built := []
 ## The pictures of things, creatures and articles made once (big_icon, creature_picture,
 ## article_picture), forgotten with the mods' files (Caches.forget_files; audit UI-104).
 static var _big := {}
@@ -176,6 +180,7 @@ func _init(g) -> void:
 func _ready() -> void:
 	marks = BookMarks.new(game)
 	_knows = game.workshop.knowledge
+	_built = _built_of()
 	_known = {}
 	for r: Dictionary in _knows.recipes():
 		_known[r.id] = true
@@ -332,7 +337,42 @@ func go_card(what: String, id: String) -> void:
 func close() -> void:
 	marks.read_all(all_keys(game))
 	closed.emit()
-	queue_free()
+	if kept:
+		visible = false
+	else:
+		queue_free()
+
+
+## What the lists show comes of: what the player knows (every mark's key, the recipes closed), the language, the
+## pictures (ItemIcons.made: the mods read anew) and the world.
+func _built_of() -> Array:
+	return [all_keys(game), _knows.locked(), Lang.code, ItemIcons.made, BookMarks.section_of(game)]
+
+
+## A kept book opened again (optimization row 18, UIAUDIO-5A: made anew it took ~75 ms on a PC, ~1 s in the phone's
+## browser), on the card of `start` ([what, id], as start_card; [] for none), as a new one would open: the first
+## tab, no search, nothing to go back to. False when what it was built of changed: a new book is made then.
+func reopen(start: Array) -> bool:
+	if _built_of() != _built:
+		return false
+	visible = true
+	_history = []
+	_words = ""
+	_search.put_away(true)
+	tab = "items"
+	start_card = start
+	for k: String in TABS:
+		Kit.dot(_tabs.get_child(TABS.find(k)), marks.any_new(_keys_of(k)))
+	if not start_card.is_empty():
+		start_card = card_of(start_card[0], start_card[1])
+		tab = tab_of(start_card[0], start_card[1])
+	show_tab(tab)
+	if not start_card.is_empty():
+		if _portrait:
+			_remember()
+		open_card(start_card[0], start_card[1])
+	fit()
+	return true
 
 
 ## Shows tab `k` (TABS), lit, its list from the top.

@@ -21,7 +21,7 @@ extends Node
 ## - water: the lake by day with the other steps of its effects, and at night with what may cost there turned off one at
 ##   a time (optimization queue row 1);
 ## - world: the far chunks built again, saves while playing (by a worker thread and, where there
-##   are threads, a step a frame), a walk through new land (and
+##   are threads, a step a frame), the windows opened and built whole as before (optimization row 18), a walk through new land (and
 ##   one at the base budget where the frame's room raises it; where worker threads build the chunks, the far chunks
 ##   and a walk without them).
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
@@ -91,6 +91,12 @@ const CROWNS_BEFORE := "crowns laid out as before"
 const WALK_MS := 30000
 ## Tops dug in the dig cases (Benchmark._dig), one every MEASURE_MS / DIGS.
 const DIGS := 10
+## The windows' cases (optimization row 18): one step each SWITCH_MS (Benchmark._window_step) through WINDOW_ROUNDS
+## rounds of WINDOW_STEPS: the bag opened, a thing into it, closed, the settings opened, their five sections, closed,
+## «Книга знаний» opened, its animals' tab, closed.
+const WINDOW_STEPS := 13
+const WINDOW_ROUNDS := 2
+const WINDOW_SECTIONS := ["interface", "graphics", "sound", "other", "game"]
 const WHOLE_MOST_MS := 20000
 ## How long the forest fire's flames, sparks and smoke take to die out after its case (ms): its smoke lives 3.5 s
 ## (effects_wildfire.gd `_smoke`), and the next case would time what is left of it.
@@ -221,6 +227,11 @@ func _all() -> Array:
 	if SaveWriter.can_thread():
 		out.append(_case("world", "save", "autosave, without its worker thread", here,
 			{"autosave": true, "inline": true, "ref": "first"}))
+	# The windows opened one after another (the bag grown to one of every thing where the playtest switches are allowed,
+	# a thing arriving in it, the settings and each section, «Книга знаний»), kept as built and shown again in part, then
+	# built whole each time, as before optimization row 18 (UIAUDIO-3A, 4A, 5A).
+	out.append(_case("world", "windows", "windows opened", here, {"windows": true}))
+	out.append(_case("world", "windows", "windows opened, built whole as before", here, {"windows": true, "whole": true}))
 	if _cheats:
 		for h: Array in OTHER_HOURS:
 			out.append(_case("weather", "places", "%s, %s" % [here, h[0]], here, {"hour": h[1]}))
@@ -387,6 +398,8 @@ func estimate(kinds: Array) -> Array:
 		hour = at
 		if c.get("walk", false):
 			ms += WALK_MS
+		if c.get("windows", false):
+			ms += WINDOW_ROUNDS * WINDOW_STEPS * 500
 	return [plan.size(), ceili(ms / 60000.0)]
 
 

@@ -44,6 +44,9 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
   `docs/balance/GAME_BALANCE_DESIGN.md`); a touch of a hand is like a touch of a hand on the panel
   (`Hud.tap_hand`: the active hand, then the next tool), a touch of a clothes or bag slot takes off what is
   worn or puts on a fitting one from the bag (the one chosen on «Bag» first), `InventoryWindow._tap_person`;
+  the figure is shown anew only on its tab (`refresh`: under «Bag» a change cost ~3 ms on a PC); a bag cell that shows
+  the same stack, choice, dimming and pictures as last time (`HotbarSlot.seen`) is left as it is, and a cell's setters
+  draw only what changed (optimization row 18: ~350 cells took ~6 ms a change);
   the panel at the bottom with the chosen slot or stack is shared by «Character» and «Bag»; a window too
   short draws the figure smaller, `PersonPanel.shrink`, and past that the tab scrolls). The window's tabs —
   «Character», «Bag» and «Craft», «Land» (only on marked land, `land_page.gd`) and «Team» (only on a server,
@@ -146,7 +149,10 @@ Part of [Interface and settings](../ui.md). The HUD and the windows opened in th
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
 opened by «Knowledge book» in the pause menu right after «Editor» (`Hud.open_book`), by «?» in the head of
 the crafting tab's recipe and by a finger (or the mouse) held still for `HotbarSlot.HOLD_MS` on a thing in the
-bag or a chest (`HotbarSlot.holds`/`held`; both through `Hud.open_book_at`, over the bag). It puts no shade
+bag or a chest (`HotbarSlot.holds`/`held`; both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
+(`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
+while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the language, `ItemIcons.made`, the
+world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A kit window hears no keys while hidden. It puts no shade
 of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. Five joined tabs
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe one thing short makes,

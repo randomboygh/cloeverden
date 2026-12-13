@@ -23,6 +23,14 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   changes under the strip «Update <version>», then the ones that came since the build run before on this device
   under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; «Update» beside
   «Back» reloads the web page or downloads the latest release's APK or PC archive (shot `ui-main-menu-changes-update`).
+- The sections of «Settings» and «Testing» are built once and kept (`SettingsMenu._kept`, a column and its
+  `ChoiceRows` each, the others hidden in `_holder`): shown again while their rows' shape holds (`_shape`: the rows less
+  their Callables, a marker as it is now, and the language), their values refreshed and the buttons that tell their
+  work as built (`_renew_kept`); built anew when it changed (a consent, the cheats, a marker). The pages made each time
+  (changes, journal tabs, keys…) go into `_plain`. While the pause menu stands alone over a covered world
+  (`Hud.world_covered`), `Hud._ahead` makes the settings' window, then a section of «Settings» a frame
+  (`build_ahead`), then compiles the book's script, once a session (optimization row 18: the window's script alone took
+  ~110 ms to compile on a PC at the first tap).
 - Keys (audit UI-10): `src/client/input/keys.gd` is the one table of the game's keys (`Keys.ACTIONS`: action, group,
   name, default keys, physical keycodes). Every game key handler asks it (`Keys.action_of`, `hit`, `held`, `slot_of`)
   instead of naming a keycode: `controls.gd` (walking, a slow quiet walk while `sneak` is held, the hands, the camera, the build mode, the playtest keys),

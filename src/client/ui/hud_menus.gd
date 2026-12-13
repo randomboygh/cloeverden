@@ -22,6 +22,16 @@ var _menu_seen := false
 ## The benchmark's: the world goes on being drawn behind a menu that covers it (its case «pause menu, world drawn»,
 ## the frame as it was before world_covered).
 var draw_behind_menu := false
+## «Книга знаний», kept hidden once closed (_show_book); null before it was first opened.
+var book_window: Control = null
+## Whether the book shown was opened from the pause menu (it comes back when the book closes).
+var _book_from_menu := false
+## The benchmark's: false makes the book anew at every open, as before optimization row 18.
+var keep_book := true
+## The book's script, compiled ahead while the pause menu is open (_ahead).
+var _book_script: GDScript = null
+## The pause menu's steps of making ahead what its buttons open (_ahead) are all done.
+var _ahead_done := false
 
 
 ## Opens the bag with the chest by the spawn beside it.
@@ -146,6 +156,24 @@ func _process(delta: float) -> void:
 		return
 	# The shades over the world (the pause's, a window's) follow it.
 	Shade.world_blur = view.ease_menu_blur(_menu_seen, delta)
+	_ahead()
+
+
+## While the pause menu stands alone over a covered world (its blur whole, the world not drawn: world_covered), what
+## its buttons open is made ahead, a step a frame: the settings' window (its script compiled: ~100 ms on a PC), the
+## sections of «Настройки» (SettingsMenu.build_ahead), the book's script; a first tap then builds nothing
+## (optimization row 18, UIAUDIO-4B). Once a session.
+func _ahead() -> void:
+	if _ahead_done or not menu_panel.visible or not world_covered():
+		return
+	if settings_window == null:
+		settings_menu()
+	elif not settings_window.visible and settings_window.build_ahead():
+		pass
+	elif _book_script == null:
+		_book_script = load(KNOWLEDGE_BOOK)
+	else:
+		_ahead_done = true
 
 
 ## Whether the pause menu is open.
@@ -270,24 +298,38 @@ func open_editor() -> Control:
 ## Opens «Книга знаний» in place of the pause menu; the menu comes back when it closes.
 func open_book() -> Control:
 	menu_panel.visible = false
-	var book: Control = load(KNOWLEDGE_BOOK).new(game)
-	book.add_to_group(SYSTEM_MENU)
-	book.closed.connect(func() -> void:
-		if get_tree().paused:
-			menu_panel.visible = true
-			_update_menu())
-	add_child(book)
-	return book
+	_book_from_menu = true
+	return _show_book([])
 
 
 ## Opens «Книга знаний» over the bag on the card of `what` ("recipe" or "item") `id`
 ## (the craft tab's «?», a finger held on a thing in the bag).
 func open_book_at(what: String, id: String) -> Control:
-	var book: Control = load(KNOWLEDGE_BOOK).new(game)
-	book.start_card = [what, id]
-	book.add_to_group(SYSTEM_MENU)
-	add_child(book)
-	return book
+	_book_from_menu = false
+	return _show_book([what, id])
+
+
+## The book shown on the card of `start` ([] for none): the one kept from before (KnowledgeBook.reopen) while what
+## it was built of holds, else a new one, kept hidden when it closes (optimization row 18, UIAUDIO-5A).
+func _show_book(start: Array) -> Control:
+	if book_window != null and is_instance_valid(book_window):
+		if keep_book and book_window.reopen(start):
+			return book_window
+		book_window.queue_free()
+	book_window = (_book_script if _book_script != null else load(KNOWLEDGE_BOOK)).new(game)
+	book_window.kept = true
+	book_window.start_card = start
+	book_window.add_to_group(SYSTEM_MENU)
+	book_window.closed.connect(_book_closed)
+	add_child(book_window)
+	return book_window
+
+
+## The book closed: the pause menu comes back when it was opened from it.
+func _book_closed() -> void:
+	if _book_from_menu and get_tree().paused:
+		menu_panel.visible = true
+		_update_menu()
 
 
 ## The «Тестирование» buttons come out: the easter egg of the main menu found them.

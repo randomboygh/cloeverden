@@ -24,6 +24,8 @@ const BLOCK_LIGHT := Color("#fff4d6")
 const BLOCK_SHADE := Color("#141028")
 
 static var _cache := {}
+## How many times the pictures were forgotten (forget): a picture kept by a window from before is another now.
+static var made := 0
 ## Where each item's picture lies, by its bundle, mod and icon (see icon_path): looking
 ## for the file costs a check of the disk each time, and the hotbar asks on every change.
 static var _paths := {}
@@ -61,6 +63,7 @@ static func ui_path(name: String) -> String:
 ## Forgets the pictures read, for a hot reload of the mods (ModReload): the items'
 ## icons are read again, from their files (Content.picture).
 static func forget() -> void:
+	made += 1
 	_cache = {}
 	_paths = {}
 	_images = {}

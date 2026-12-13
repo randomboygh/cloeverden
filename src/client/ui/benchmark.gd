@@ -58,6 +58,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -128,6 +129,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["weather", "Weather", "One weather each, {at}, by day. The forest fire there: the trees and the grass nearest the player alight, as many as burn at once (a fire at its most), held as they burn (nothing spreads or burns out while timed)."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
 	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8). The game paused, only the frame's whole time is known (all of it «rest») and the drawing's own time by viewport."],
+	["windows", "Windows", "{at}, by day, a step every half a second: the bag opened (grown to one of every thing where the playtest switches are allowed), a thing given into it, closed, the settings opened, each of their sections, closed, the knowledge book opened, its animals' tab, closed; the windows kept as built and shown again in part, as played, then built whole each time, as before optimization row 18. With what each step cost."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the base one (the far chunks' budget a frame, ms on average), then a walk through new land from there (and the other way at the base budget)."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
@@ -234,6 +236,12 @@ var _way := WALK_WAY
 var _to_dig: Array[Vector3i] = []
 var _dug: Array = []
 var _dug_at := 0
+## The windows' cases: the next step (_window_step), when the last was made (msec), whether the bag was grown for them
+## (the playtest's «Бесплатные предметы», put back after) and the settings' section shown before.
+var _window_at := 0
+var _window_last := 0
+var _window_grew := false
+var _window_section := ""
 ## The viewports whose drawing is timed on the CPU and the GPU while a run is under way (_measure_drawing).
 var _drawn: Array = []
 ## When the last frame of a case timed over the paused game began (µs, Time.get_ticks_usec), 0 when none: the
@@ -510,6 +518,12 @@ func _run() -> void:
 			var way := -WALK_WAY if c.get("back", false) else WALK_WAY
 			walked = await _walk(Vector2(way.y, way.x) if c.get("side", false) else way)
 			r = walked[0]
+		elif c.get("windows", false):
+			_window_at = 0
+			_window_last = 0
+			r = await _measure("", false, WINDOW_ROUNDS * WINDOW_STEPS * SWITCH_MS, _window_step)
+			if not r.get("switches", {}).is_empty():
+				r.switches.what = "window steps"
 		elif c.get("dig", false):
 			game.chunks.plants_all_round = c.get("old", false)
 			_to_dig = _tops_to_dig()
@@ -760,12 +774,52 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_shadows(true)
 	if c.get("tap", false):
 		game.hud.open_person()
+	if c.get("windows", false):
+		await _windows_ready(c.get("whole", false))
 	if c.get("menu", false):
 		game.hud.draw_behind_menu = c.get("drawn", false)
 		if not game.hud.pause_open():
 			game.hud.toggle_menu()
 	await get_tree().process_frame
 	return hour_changed
+
+
+## The windows' case set up: the bag grown to one of every thing where the switches allow it (the playtest's
+## «Бесплатные предметы», Protocol.GIVE_ALL), waited for; the settings made; with `whole` every window built whole each
+## time, as before optimization row 18.
+func _windows_ready(whole: bool) -> void:
+	var s = game.settings
+	if _cheats and not s.free_items:
+		_window_grew = true
+		s.set_free_items(true)
+		var from := Time.get_ticks_msec()
+		var inv = game.character.inventory
+		while inv.slots.size() <= inv.base and Time.get_ticks_msec() - from < GIVEN_MOST_MS and _in_world():
+			await get_tree().process_frame
+	var hud = game.hud
+	hud.settings_menu()
+	_window_section = hud.settings_window.sections.get("settings", "game")
+	hud.bag.whole = whole
+	hud.settings_window.keep = not whole
+	hud.keep_book = not whole
+
+
+## The windows' case undone: the windows closed, the bag back to its own slots, the settings' section as it was.
+func _windows_undone() -> void:
+	var hud = game.hud
+	if hud.bag_open():
+		hud.toggle_bag()
+	if hud.settings_open():
+		hud.settings_window.close()
+	if hud.book_window != null and is_instance_valid(hud.book_window) and hud.book_window.visible:
+		hud.book_window.close()
+	hud.bag.whole = false
+	hud.settings_window.keep = true
+	hud.settings_window.sections["settings"] = _window_section
+	hud.keep_book = true
+	if _window_grew:
+		_window_grew = false
+		game.settings.set_free_items(false)
 
 
 ## Puts light `id` in the left hand alone, given into the bag first when it has none (_give, then waiting for it to
@@ -848,6 +902,8 @@ func _undo(c: Dictionary) -> void:
 		game.hud.toggle_bag()
 	if c.get("autosave", false):
 		game.save.bench_stop()
+	if c.get("windows", false):
+		_windows_undone()
 	if c.get("menu", false):
 		game.hud.draw_behind_menu = false
 		if game.hud.pause_open():
@@ -1015,6 +1071,40 @@ func _tops_to_dig() -> Array[Vector3i]:
 	return out
 
 
+## Each frame of a windows' case: the next step (WINDOW_STEPS) once SWITCH_MS went by since the last; true when one
+## was made (its frames are timed after it, _after).
+func _window_step() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _window_last < SWITCH_MS:
+		return false
+	_window_last = now
+	var hud = game.hud
+	var step := _window_at % WINDOW_STEPS
+	_window_at += 1
+	match step:
+		0, 2:
+			hud.toggle_bag()
+		1:
+			# A thing for nothing (Protocol.CRAFT_FREE) where the switches allow it; else the bag shown anew as it is.
+			if _cheats and game.settings.free_items:
+				game.net.request(Protocol.CRAFT_FREE, [Crafting.RECIPES[0].id])
+			else:
+				hud.refresh_bag()
+		3:
+			hud.open_settings("settings")
+		4, 5, 6, 7, 8:
+			hud.settings_window.show_section(WINDOW_SECTIONS[step - 4])
+		9:
+			hud.settings_window.close()
+		10:
+			hud.open_book()
+		11:
+			hud.book_window.go_tab("creatures")
+		12:
+			hud.book_window.close()
+	return true
+
+
 ## Each frame of a dig case: the next top dug once MEASURE_MS / DIGS went by since the last (straight on the world,
 ## the client's and the server's in single player, told as an action's change: ChunkStreamer.on_cell_changed).
 func _dig() -> void:
@@ -1053,8 +1143,9 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	var pressed := false
 	var marks := []
 	while Time.get_ticks_msec() - from < timed and not _stop and _in_world():
-		if each.is_valid():
-			each.call()
+		# A step that made something to time after (a window opened) says so.
+		if each.is_valid() and each.call() == true:
+			marks.append(_rows.size())
 		if tap and Time.get_ticks_msec() - switched >= SWITCH_MS / 2:
 			switched = Time.get_ticks_msec()
 			pressed = not pressed

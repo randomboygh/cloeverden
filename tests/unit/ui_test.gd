@@ -245,7 +245,7 @@ func _test_bench_kinds() -> void:
 	var world: Array = names.call(plan_of.call(["world"]))
 	var saves: Array = ["autosave", "autosave, without its worker thread"] if SaveWriter.can_thread() else ["autosave"]
 	_check(world == ["chunks being built", "forest, day", "far chunks built again"] + saves
-		+ ["dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
+		+ ["windows opened", "windows opened, built whole as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
 		"the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])
 	var gn: Array = names.call(graphics)
