@@ -301,18 +301,28 @@ static func yield_role(r: Dictionary) -> String:
 	return ""
 
 
-## The seconds recipe `r` takes `who` at the level of the skill of its work.
+## The seconds recipe `r` takes `who` at the level of the skill of its work (and at a station
+## with bellows, faster: blow_of).
 func time_of(r: Dictionary) -> float:
 	var sk = who.get("skills")
-	return float(r.time) * (1.0 if sk == null else sk.pace(role_of(r))) / _haste()
+	return float(r.time) * (1.0 if sk == null else sk.pace(role_of(r))) / _haste() / blow_of(r)
+
+
+## How many times faster recipe `r` goes at its station near with bellows blowing into it
+## (Placed.blow_pace); 1 by hand or without.
+func blow_of(r: Dictionary) -> float:
+	if r.get("at", "") == "":
+		return 1.0
+	return placed.blow_pace(who.position + Vector3(0.0, 0.5, 0.0), REACH, r.at, who)
 
 
 ## What is left of the time of the first job of the queue at the skill of its work.
 func _pace() -> float:
-	var sk = who.get("skills")
-	if sk == null or queue.jobs.is_empty():
+	if queue.jobs.is_empty():
 		return 1.0 / _haste()
-	return maxf(0.05, sk.pace(role_of(Crafting.get_recipe(queue.jobs[0].recipe)))) / _haste()
+	var r := Crafting.get_recipe(queue.jobs[0].recipe)
+	var sk = who.get("skills")
+	return (1.0 if sk == null else maxf(0.05, sk.pace(role_of(r)))) / _haste() / blow_of(r)
 
 
 ## The playtest multiplier of the pace of work of `who` (Character.haste), 1 for none.

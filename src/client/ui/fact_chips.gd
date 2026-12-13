@@ -186,6 +186,11 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if it.get("snow_walk", 0.0) > 0.0:
 			clothing.append([UiStyle.icon("snow"), "-%d%%" % roundi(it.snow_walk * 100.0), false, "[deep_snow_slows_and_tires_less]"])
 		groups.append(["[clothing]", clothing])
+	# Bellows: how much faster the station beside them works and how much longer its coal lasts.
+	if not it.get("blows", []).is_empty():
+		var at := Lang.t(Items.title(it.blows[0]))
+		groups.append(["[blowing]", [[UiStyle.icon("hammer"), "×%s" % snappedf(it.blow_pace, 0.1), false, Lang.f("[work_at_s_beside_goes_faster]", [at])],
+			[UiStyle.icon("feed"), "-%d%%" % roundi((1.0 - it.blow_fuel) * 100.0), false, Lang.f("[the_coal_of_s_beside_burns_slower]", [at])]]])
 	if Items.bag_slots(id) > 0:
 		groups.append(["[bag]", [[UiStyle.icon("bag"), "+%d" % Items.bag_slots(id), false, "[slots_worn_on_the_back]"]]])
 	if it.get("tool", "none") != "none":

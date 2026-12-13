@@ -6,6 +6,7 @@
 
 # content/tools/bellows/data/items.yaml
 "[tools.items.bellows]": "Bellows"
+"[tools.items.bellows.about]": "Two boards with pleated leather between them. Set down beside a forge or a bloomery, they blow into its fire: smelting goes one and a half times faster and the charcoal lasts longer."
 
 # content/tools/bellows/data/recipes.yaml
 "[tools.recipes.bellows]": "Bellows"

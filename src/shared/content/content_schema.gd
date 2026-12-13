@@ -159,6 +159,11 @@ const SCHEMAS := {
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
 		"quality_cap": {"type": "int", "min": 1, "max": 100, "default": 100},
 		"serves": {"type": "list", "of": "ref:items", "default": [], "rel": "serves"},
+		# Bellows: set down beside a station it names (BLOW_REACH, Placed.blower_of), what is made
+		# there takes `blow_pace` times less time and its fire burns its fuel at `blow_fuel` of the pace.
+		"blows": {"type": "list", "of": "ref:items", "default": [], "rel": "blows"},
+		"blow_pace": {"type": "float", "min": 1.0, "max": 4.0, "default": 1.0},
+		"blow_fuel": {"type": "float", "min": 0.1, "max": 1.0, "default": 1.0},
 		"place_tool": {"type": "word", "default": "none"},
 		# A thing set down that claims land: the centre of a territory of who set it and
 		# their team (Territory, decision 15).
@@ -977,6 +982,7 @@ const RELATIONS := {
 	"requires": "needs the named items in the bag and does not use them up",
 	"requires_station": "is made at the named station",
 	"serves": "does the work of the named stations: their recipes are made at it too",
+	"blows": "set down beside the named stations, makes their work faster and their fuel last longer",
 	"starts_with": "a new world starts with the named items, in the bag or set down by the spawn",
 	"equips": "is worn in the named place",
 	"ammo_for": "is shot by the named item",

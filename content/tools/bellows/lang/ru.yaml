@@ -6,6 +6,7 @@
 
 # content/tools/bellows/data/items.yaml
 "[tools.items.bellows]": "Мехи"
+"[tools.items.bellows.about]": "Две доски, а между ними кожаная гармошка. Если поставить их вплотную к горну или сыродутной печи, они раздувают огонь: плавка идёт в полтора раза быстрее, а уголь горит дольше."
 
 # content/tools/bellows/data/recipes.yaml
 "[tools.recipes.bellows]": "Мехи"

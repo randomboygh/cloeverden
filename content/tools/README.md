@@ -31,6 +31,7 @@ content/tools/
   mod.yaml                      id: tools, title, version, api
   axe/ pickaxe/ shovel/ sword/ knife/ spear/ sling/ leather_sling/ bow/ composite_bow/ needle/ scythe/ fishing_rod/ ice_fishing/ torch/ tar_torch/ lantern/
   candle/ workbench/ kiln/ forge/ loom/ potters_wheel/ drying_rack/ bloomery/ anvil/ chest/ big_chest/
+  bellows/                      set beside a forge or a bloomery: work there faster, its charcoal lasts longer (`blows`)
   wicker_bag/ leather_bag/ canvas_backpack/
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/
   bedding/                      a grass mat and a fur sleeping bag (`bedding`)

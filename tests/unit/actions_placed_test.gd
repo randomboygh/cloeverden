@@ -29,6 +29,7 @@ func run() -> void:
 	_test_stairs_placed()
 	_test_search_reset()
 	_test_furnaces()
+	_test_bellows()
 	_test_lights()
 	_test_station_flags()
 	_test_recipe_fields()
@@ -73,6 +74,34 @@ func _test_furnaces() -> void:
 		turns_cold = turns_cold and cold.voxels[p].get_luminance() < 0.35 and m.voxels[p].r > 0.5
 	_check(turns_cold,
 		"the forge's coals glow while it burns and are cold soot when it is out")
+
+
+## Bellows (an item's `blows`) set down beside a lit forge: what is made at it goes `blow_pace` times
+## faster for one standing by it, and its charcoal burns at `blow_fuel` of the pace; set apart, nothing.
+func _test_bellows() -> void:
+	var w := _flat(40)
+	var placed := _placed(w)
+	var who := Who.new()
+	var forge := placed.put("tools:forge", Vector3i(20, 1, 10), {"fuel": 1000.0})
+	who.position = Placed.center(forge) + Vector3(0.0, 0.0, 1.5)
+	var shop := Workshop.new(who, placed, Rules.new())
+	var bar := Crafting.get_recipe("tools:copper_bar")
+	var bellows := Items.get_item("tools:bellows")
+	var plain := shop.time_of(bar)
+	_check(forge.lit and placed.blower_of(forge).is_empty() and shop.blow_of(bar) == 1.0, "a forge alone is not blown")
+	var far := placed.put("tools:bellows", Vector3i(26, 1, 10))
+	_check(not far.is_empty() and placed.blower_of(forge).is_empty(), "bellows set apart do not blow into it")
+	placed.step(100.0)
+	_check(is_equal_approx(forge.fuel, 900.0), "and its fuel burns at the plain pace")
+	var by := placed.put("tools:bellows", Vector3i(22, 1, 10))
+	_check(not by.is_empty() and placed.blower_of(forge).get("id", "") == "tools:bellows"
+		and is_equal_approx(shop.blow_of(bar), bellows.blow_pace) and is_equal_approx(shop.time_of(bar), plain / bellows.blow_pace),
+		"bellows beside it make what is smelted there faster")
+	placed.step(100.0)
+	_check(is_equal_approx(forge.fuel, 900.0 - 100.0 * bellows.blow_fuel), "and its charcoal last longer")
+	_check(shop.blow_of(Crafting.get_recipe("tools:bellows")) == 1.0, "a recipe at another station is not sped up")
+	who.position = Placed.center(forge) + Vector3(0.0, 0.0, Workshop.REACH + 1.0)
+	_check(shop.blow_of(bar) == 1.0, "nor at a forge out of reach")
 
 
 ## A mode left set by a ghost or move search that died half way (GAME-5) does not reach a real placement.
