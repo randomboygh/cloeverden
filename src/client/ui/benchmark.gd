@@ -92,6 +92,8 @@ const FREEZE_TIMES := 2.0
 ## The parts of the game's code held to the chunks' budgets (Main: the world made round the players, the chunks
 ## built): «budgeted» in a case's line (_budgeted).
 const BUDGETED := ["world", "chunks"]
+## Where the autosave case saves (SaveGame.bench_start), deleted after it.
+const SAVE_DIR := "user://bench_save"
 ## The frames of a case whose renderer's times are left out (_summed): they come this many frames late.
 const RENDER_LAG := 6
 ## A case this much slower than the base (ms a frame) is a drop, this much faster a gain.
@@ -117,6 +119,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
 		+ "on Android nothing), the trees' crowns throwing their empty texels away first, the crowns' leaf cards on their "
 		+ "far side left out (what a crown with a solid core could save at most), vsync off."],
+	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
 	["water", "Water effects", "At the lake, by day."],
 	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."]]
 ## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
@@ -465,7 +468,12 @@ func _run() -> void:
 			walked = await _walk()
 			r = walked[0]
 		else:
+			if c.get("autosave", false):
+				game.save.bench_start(SAVE_DIR, c.get("old", false))
 			r = await _measure(c.get("switch", ""), c.get("tap", false))
+		if c.get("autosave", false):
+			var saved: Dictionary = game.save.bench_stop()
+			r.name = "%s (%d saves, the slowest frame of a save's work %.1f ms)" % [c.name, saved.saves, saved.worst]
 		var budget := " · budget %.1f ms" % (_budgets[0] / 1000.0 / maxi(1, _budgets[1]))
 		r.name = c.name
 		if c.get("night_water", false):
@@ -750,6 +758,8 @@ func _undo(c: Dictionary) -> void:
 		game.effects.hold_shadows(false)
 	if c.get("tap", false) and game.hud.bag_open():
 		game.hud.toggle_bag()
+	if c.get("autosave", false):
+		game.save.bench_stop()
 	if c.get("menu", false):
 		game.hud.draw_behind_menu = false
 		if game.hud.pause_open():

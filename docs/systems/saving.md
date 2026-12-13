@@ -12,7 +12,7 @@ convert the saves of old versions.
   things, plots `territory`, blueprints `plans`, nature's light layer `nature` — what lies its time and what was
   gathered this spring on the chunks nobody changed, `WorldData.lights_to_list`; the fields — [../DATA_MODEL.md](../DATA_MODEL.md), «Saves»),
   `players/<name>.json` (the place and the modules' parts), `chunks/<cx>_<cz>.bin` (a changed chunk:
-  `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map), `current.json` (which world
+  `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map, `store_var` packed with FastLZ since optimization row 9, zstd before: both read alike), `current.json` (which world
   to start from), `world.json.bak` (the `world.json` before the last save). A file is written beside and moved
   over: an interrupted write leaves the old one whole. A save of several files is written beside first
   (`write_chunk(key, d, true)`, `put_beside`) and moved together by `commit` only when every write went well,
@@ -59,9 +59,14 @@ convert the saves of old versions.
   to the journal.
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).
-- `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s) a few chunks per frame (beside their
-  files, moved with the player and `world.json` at the end, so a save cut off between frames leaves the one
-  before; a failed one keeps its chunks unsaved), and at once
+- `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s): the snapshot (chunks packed, the
+  world's record) in a frame of its own, then a chunk per frame (beside their files, moved with the player and
+  `world.json` at the end, so a save cut off between frames leaves the one before; a failed one keeps its chunks
+  unsaved), the map's regions with every `MAP_EVERY`-th save (2 min; FastLZ, ~5× quicker than zstd, not read
+  back: `WorldStore.write_map`), then the end a step a frame (`_end_step`: the player and the summary, `world.json`
+  joined, its file written, then `WorldStore.commit` moving everything at once, the one step not split);
+  `current.json` only when it does not name this world yet (optimization row 9: the save's slowest frame here
+  ~10 → ~3 ms; benchmark cases `autosave` and `autosave, old way` in the «World» run), and at once
   on the menu, loss of focus, exit, and in a browser when the page is hidden or left (the page calls the game:
   a hidden page draws no frame, and the engine writes the files to IndexedDB only in the next one, so
   `tools/web_patch.py` gives the page `cloeverden_fs_sync`, called after that save; the engine's own pass to the

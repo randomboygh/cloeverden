@@ -20,7 +20,7 @@ extends Node
 ## - weather: the heavier weathers, a forest fire at its most round the player, the morning and the evening;
 ## - water: the lake by day with the other steps of its effects, and at night with what may cost there turned off one at
 ##   a time (optimization queue row 1);
-## - world: the far chunks built again, a walk through new land.
+## - world: the far chunks built again, saves while playing (now and the way before), a walk through new land.
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
 ## Dictionary: of, group (of the report, Benchmark.GROUPS), name, place, and what it changes from the base (see
 ## Benchmark._apply).
@@ -189,6 +189,11 @@ func _all() -> Array:
 	if chunks != null and chunks.slack.on:
 		out.append(_case("world", "world", "far chunks built again at the phones' budget", here,
 			{"rebuild": true, "phone": true}))
+	# Saves as while playing, the next begun once one ends, into a folder of their own (SaveGame.bench_start: the chunks
+	# round the player and the map's region under them changed each time), the end of each in frames of its own, then
+	# the way they went before (optimization row 9: the end in one frame, the map with every save).
+	out.append(_case("world", "save", "autosave", here, {"autosave": true, "ref": "first"}))
+	out.append(_case("world", "save", "autosave, old way", here, {"autosave": true, "old": true, "ref": "first"}))
 	if _cheats:
 		for h: Array in OTHER_HOURS:
 			out.append(_case("weather", "places", "%s, %s" % [here, h[0]], here, {"hour": h[1]}))
