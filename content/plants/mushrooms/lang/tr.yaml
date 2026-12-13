@@ -8,10 +8,12 @@
 "[plants.items.mushroom]": "Mantar"
 "[plants.items.glow_mushroom]": "Parlayan mantar"
 "[plants.items.fried_mushrooms]": "Kızarmış mantar"
+"[plants.items.morel]": "Kuzugöbeği"
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Mantarlar"
 "[plants.plants.glow_mushrooms]": "Parlayan mantarlar"
+"[plants.plants.morel]": "Kuzugöbeği"
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Kızarmış mantar"

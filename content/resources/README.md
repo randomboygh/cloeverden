@@ -16,7 +16,9 @@ content/resources/
   wood/                 "Wood": log and branch (fuel: true — they light and feed a campfire) and the campfire recipe
   stone/                "Stone": stone (placed as core's stone cell), flint and scree (role: scree) with a texture
   soil/                 "Soil": earth (placed as core's soil cell), sand (role: beach) and clay (role: bank)
-                        with textures, a bed — earth dug with a hoe (role: bed), and a wet bed (role: bed_wet)
+                        with textures, a bed — earth dug with a hoe (role: bed), and a wet bed (role: bed_wet);
+                        a trodden path; the stages of a burn after a forest fire: scorched ground, an old burn, one
+                        greening over (`regrow`, `regrow_days`, `saplings`), then the grass it was
   fiber/                "Fiber"
   flotsam/              "Flotsam": what a storm washes up on the sea's sandy shore (`washes_up`, Storms.wash_up):
                         driftwood (fuel; a plank at the workbench with an axe) and seaweed (food; dried on the rack),

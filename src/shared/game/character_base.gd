@@ -80,6 +80,9 @@ var world
 var clock
 var body
 var placed
+## The forest fire (Wildfire) whose flames burn the body standing in them; null where the
+## world's rules do not run (a client's copy).
+var wildfire
 var inventory := Inventory.new()
 var vitals := Vitals.new()
 ## What the character has learned by doing (SkillSet), kept with the player.

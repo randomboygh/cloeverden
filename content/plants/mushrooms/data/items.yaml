@@ -35,3 +35,13 @@
   model: fried_mushrooms
   icon: fried_mushrooms
   anim: eat
+# Morels from a burn.
+- id: morel
+  title: "[plants.items.morel]"
+  weight: 0.05
+  stack: 30
+  food: 7
+  spoils: 2
+  rots_to: core:rot
+  icon: morel
+  anim: eat

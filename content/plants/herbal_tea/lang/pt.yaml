@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "Uma caneca quente que aquece por dentro: durante um tempo o frio morde menos. Boa antes de um longo caminho no inverno."
 "[plants.items.mint_tea]": "Chá de hortelã"
 "[plants.items.mint_tea.about]": "Uma infusão fresca que devolve as forças: a energia enche, e durante um tempo o trabalho cansa menos."
+"[plants.items.fireweed]": "Folhas de epilóbio"
+"[plants.items.dried_fireweed]": "Epilóbio seco"
+"[plants.items.dried_fireweed.about]": "Folhas secas no secador. Duram muito; em infusão dão um chá que cura."
+"[plants.items.fireweed_tea]": "Chá de epilóbio"
+"[plants.items.fireweed_tea.about]": "Uma infusão âmbar das queimadas: mata a sede e sara as feridas devagar."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Tomilho silvestre"
 "[plants.plants.mint]": "Hortelã"
+"[plants.plants.fireweed]": "Epilóbio"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Tomilho seco"
 "[plants.recipes.dried_mint]": "Hortelã seca"
 "[plants.recipes.thyme_tea]": "Chá de tomilho"
 "[plants.recipes.mint_tea]": "Chá de hortelã"
+"[plants.recipes.dried_fireweed]": "Epilóbio seco"
+"[plants.recipes.fireweed_tea]": "Chá de epilóbio"

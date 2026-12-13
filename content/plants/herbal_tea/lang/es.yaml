@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "Una taza caliente que calienta por dentro: durante un rato el frío muerde menos. Buena antes de un largo camino en invierno."
 "[plants.items.mint_tea]": "Té de menta"
 "[plants.items.mint_tea.about]": "Una infusión fresca que devuelve las fuerzas: el aguante se llena, y durante un rato el trabajo cansa menos."
+"[plants.items.fireweed]": "Hojas de epilobio"
+"[plants.items.dried_fireweed]": "Epilobio seco"
+"[plants.items.dried_fireweed.about]": "Hojas secadas en el secadero. Se conservan mucho tiempo; infusionadas con agua dan un té curativo."
+"[plants.items.fireweed_tea]": "Té de epilobio"
+"[plants.items.fireweed_tea.about]": "Una infusión ámbar oscuro de los quemados: quita la sed y cura las heridas poco a poco."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Tomillo silvestre"
 "[plants.plants.mint]": "Menta"
+"[plants.plants.fireweed]": "Epilobio"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Tomillo seco"
 "[plants.recipes.dried_mint]": "Menta seca"
 "[plants.recipes.thyme_tea]": "Té de tomillo"
 "[plants.recipes.mint_tea]": "Té de menta"
+"[plants.recipes.dried_fireweed]": "Epilobio seco"
+"[plants.recipes.fireweed_tea]": "Té de epilobio"

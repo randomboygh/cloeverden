@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "Une tasse chaude qui réchauffe de l'intérieur : un temps, le froid mord moins. Bonne avant une longue route en hiver."
 "[plants.items.mint_tea]": "Tisane de menthe"
 "[plants.items.mint_tea.about]": "Une infusion fraîche qui rend des forces : l'endurance se remplit, et un temps le travail fatigue moins."
+"[plants.items.fireweed]": "Feuilles d'épilobe"
+"[plants.items.dried_fireweed]": "Épilobe séché"
+"[plants.items.dried_fireweed.about]": "Des feuilles séchées sur le séchoir. Elles se gardent longtemps ; infusées, elles donnent un thé qui soigne."
+"[plants.items.fireweed_tea]": "Thé d'épilobe"
+"[plants.items.fireweed_tea.about]": "Une infusion ambrée des brûlis : elle étanche la soif et referme lentement les plaies."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Serpolet"
 "[plants.plants.mint]": "Menthe"
+"[plants.plants.fireweed]": "Épilobe"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Thym séché"
 "[plants.recipes.dried_mint]": "Menthe séchée"
 "[plants.recipes.thyme_tea]": "Tisane de thym"
 "[plants.recipes.mint_tea]": "Tisane de menthe"
+"[plants.recipes.dried_fireweed]": "Épilobe séché"
+"[plants.recipes.fireweed_tea]": "Thé d'épilobe"

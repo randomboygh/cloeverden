@@ -8,10 +8,12 @@
 "[plants.items.mushroom]": "Mushroom"
 "[plants.items.glow_mushroom]": "Glowing mushroom"
 "[plants.items.fried_mushrooms]": "Roast mushrooms"
+"[plants.items.morel]": "Morels"
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Mushrooms"
 "[plants.plants.glow_mushrooms]": "Glowing mushrooms"
+"[plants.plants.morel]": "Morels"
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Roast mushrooms"

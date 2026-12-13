@@ -36,14 +36,15 @@ const Eras := preload("res://src/shared/content/eras.gd")
 ## `camp` — the start's bag and the things it sets
 ## down by the spawn; `serves` — a station set down stands for the ones it names; `rots` —
 ## what food turns into when it spoils; `empties`, `fills` — what a vessel becomes drunk
-## from, filled at water; `wears` — what ground becomes walked over often (a path); `use` — a
+## from, filled at water; `wears` — what ground becomes walked over often (a path); `burns` —
+## what ground becomes after a forest fire, stage by stage; `use` — a
 ## use only (mending, an animal's food); `era` — the era of an item (see era). A field not
 ## here fails graph_test: the graph must know every link.
 const LINKS := {
-	"materials.item": "gives", "materials.bonus": "gives", "materials.finds": "gives", "materials.mow": "gives", "materials.mow_gives": "gives", "materials.tread": "wears",
+	"materials.item": "gives", "materials.bonus": "gives", "materials.finds": "gives", "materials.mow": "gives", "materials.mow_gives": "gives", "materials.tread": "wears", "materials.scorch": "burns", "materials.regrow": "burns",
 	"items.place": "makes", "items.plant": "makes", "items.sow": "makes", "items.crop": "makes", "items.repair": "use", "items.found_in": "use", "items.washes": "use", "items.ashes": "gives", "items.melts_to": "gives", "items.ammo": "use",
 	"items.serves": "serves", "items.blows": "use", "items.rots_to": "rots", "items.burns_to": "rots", "items.refills_to": "fills", "items.gnawed": "rots", "items.empties_to": "empties", "items.fills_to": "fills", "items.fills_salty_to": "fills", "items.draws_with": "use",
-	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use",
+	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
 	"biomes.trees": "grows", "biomes.bushes": "grows", "biomes.cave_floor": "grows", "biomes.cave_walls": "grows", "biomes.pools": "grows", "biomes.crystals": "grows", "biomes.by_water": "grows", "biomes.ground": "grows", "biomes.ground_below": "grows", "biomes.ground_above": "grows", "biomes.moss": "grows", "biomes.crater": "grows",
@@ -218,6 +219,8 @@ func _make_ways() -> void:
 							_way(to, "fill", from)
 						"wears":
 							_way(to, "tread", from)
+						"burns":
+							_way(to, "burn", from)
 					if spec.rel in USED_BY or spec.rel == "feeds_on":
 						if not uses.has(to):
 							uses[to] = []

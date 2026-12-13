@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "Gorący kubek grzeje od środka: przez jakiś czas zimno kąsa słabiej. Dobry przed długą drogą zimą."
 "[plants.items.mint_tea]": "Herbata miętowa"
 "[plants.items.mint_tea.about]": "Świeży napar przywraca siły: wytrzymałość się uzupełnia, a przez jakiś czas praca męczy mniej."
+"[plants.items.fireweed]": "Liście wierzbówki"
+"[plants.items.dried_fireweed]": "Suszona wierzbówka"
+"[plants.items.dried_fireweed.about]": "Liście wysuszone na suszarni. Długo się przechowują; zaparzone dają leczniczą herbatę."
+"[plants.items.fireweed_tea]": "Herbata z wierzbówki"
+"[plants.items.fireweed_tea.about]": "Ciemnobursztynowy napar z pogorzelisk: gasi pragnienie i powoli goi rany."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Macierzanka"
 "[plants.plants.mint]": "Mięta"
+"[plants.plants.fireweed]": "Wierzbówka"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Suszona macierzanka"
 "[plants.recipes.dried_mint]": "Suszona mięta"
 "[plants.recipes.thyme_tea]": "Herbata z macierzanki"
 "[plants.recipes.mint_tea]": "Herbata miętowa"
+"[plants.recipes.dried_fireweed]": "Suszona wierzbówka"
+"[plants.recipes.fireweed_tea]": "Herbata z wierzbówki"

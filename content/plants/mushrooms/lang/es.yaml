@@ -8,10 +8,12 @@
 "[plants.items.mushroom]": "Seta"
 "[plants.items.glow_mushroom]": "Seta luminosa"
 "[plants.items.fried_mushrooms]": "Setas asadas"
+"[plants.items.morel]": "Colmenillas"
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Setas"
 "[plants.plants.glow_mushrooms]": "Setas luminosas"
+"[plants.plants.morel]": "Colmenillas"
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Setas asadas"

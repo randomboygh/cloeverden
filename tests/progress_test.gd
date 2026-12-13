@@ -212,9 +212,15 @@ func _raw() -> Dictionary:
 		for id in rec.get("finds", {}):
 			lucky[Items.get_item(id).get("id", id)] = true
 	for p: Dictionary in Plants.BY_ID.values():
+		# A plant of some grounds only (`on`: morels on an old burn, fireweed on a greening
+		# one) grows where a forest fire burnt, which a new world has not: clock_test grows a
+		# burn back with them. Given, unless the world gives it some other way too.
+		var grounds: Array = p.get("on", [])
 		for id in p.gives:
-			if p.kind != "crop":
+			if p.kind != "crop" and grounds.is_empty():
 				have[Items.get_item(id).get("id", id)] = true
+			elif not grounds.is_empty():
+				given[Items.get_item(id).get("id", id)] = "picked on %s" % ", ".join(grounds)
 		for id in p.get("root", {}):
 			given[Items.get_item(id).get("id", id)] = "dug up under %s" % p.get("title", p.id)
 		# A crop grows only on a garden bed (tests/unit/farming_test.gd sows and reaps one):

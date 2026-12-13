@@ -242,6 +242,8 @@ func _watch_actions() -> void:
 	actions.looks_changed.connect(chunks.remesh_chunk)
 	actions.grass_changed.connect(chunks.regrow_cell)
 	actions.spores.connect(_on_spores)
+	actions.fire_changed.connect(_on_fire)
+	actions.struck.connect(_on_struck)
 	actions.drops_changed.connect(props.show_drops)
 	actions.taken.connect(props.fly)
 
@@ -250,6 +252,18 @@ func _watch_actions() -> void:
 func _on_spores(at: Vector3) -> void:
 	if effects != null:
 		effects.puff(at)
+
+
+## A column of the forest fire caught or went out (Wildfire): its flames.
+func _on_fire(col: Vector2i, fire: Array) -> void:
+	if effects != null:
+		effects.fire_at(col, fire)
+
+
+## Lightning struck at `at` (Wildfire): the flash, the bolt there and its thunder.
+func _on_struck(at: Vector3) -> void:
+	if sky != null:
+		sky.struck(at)
 
 
 ## The main menu in a layer over the interface, open from the start.

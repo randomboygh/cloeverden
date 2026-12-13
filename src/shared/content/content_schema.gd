@@ -69,6 +69,18 @@ const SCHEMAS := {
 		"tread": {"type": "ref:materials", "soft": true, "default": "", "rel": "becomes", "via": "tread"},
 		"tread_steps": {"type": "int", "min": 1, "default": 40},
 		"overgrow_days": {"type": "float", "min": 0.0, "default": 0.0},
+		# A forest fire (Wildfire): the material the top of natural ground becomes where the
+		# fire went over it (grass into scorched ground); the scorched ground grows back into
+		# what it was its own `overgrow_days` after the fire (ActionsNature.overgrow).
+		"scorch": {"type": "ref:materials", "soft": true, "default": "", "rel": "becomes", "via": "burn"},
+		# The stages of a burn: scorched ground with a `regrow` turns into it after `regrow_days`
+		# (fresh ash, then an old burn with morels, then one green with fireweed), the last stage
+		# back into what burnt after its own `overgrow_days` (ActionsNature._scorch_back).
+		"regrow": {"type": "ref:materials", "soft": true, "default": "", "rel": "becomes", "via": "burn"},
+		"regrow_days": {"type": "float", "min": 0.0, "default": 0.0},
+		# Entering this stage of a burn, the share of its cells where a seed of the nearest tree
+		# takes root as its sapling (young trees on a burn).
+		"saplings": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# How fast a body walks on top of it, against 1 (a path is quicker; Body.speed_at).
 		"pace": {"type": "float", "min": 0.5, "max": 2.0, "default": 1.0},
 		"step": {"type": "sound", "default": ""},
@@ -334,6 +346,9 @@ const SCHEMAS := {
 		# takes it back; 0: never washed up.
 		"washes_up": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"washed_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
+		# How many of it a tree burnt down by a forest fire leaves by its stump (Wildfire:
+		# charcoal, ash); 0: none.
+		"after_fire": {"type": "int", "min": 0, "max": 10, "default": 0},
 		# What nature drops of it (a storm's branches, ripe fruit fallen, berries knocked off)
 		# lies this many days before it is gone, rotted or hidden in the grass (audit DATA-102).
 		"lies_days": {"type": "float", "min": 0.1, "max": 60.0, "default": 3.0},
@@ -840,7 +855,7 @@ const SCHEMAS := {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"section": {"type": "enum", "values": ["world", "body", "skills"], "default": "world"},
 		"opens": {"type": "enum", "values": ["start", "night", "hungry", "thirsty", "cold", "wet", "rain", "snow",
-			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "skill"]},
+			"hurt", "tired", "death", "campfire", "station", "autumn", "winter", "fossil", "storm", "thin_ice", "path", "wildfire", "skill"]},
 		"icon": {"type": "string", "default": ""},
 		"item": {"type": "ref:items", "soft": true, "default": "", "rel": "pictures"},
 	},
@@ -965,6 +980,9 @@ const SCHEMAS := {
 		"group_gap": {"type": "int", "min": 1, "max": 8, "default": 2},
 		# Only in these biomes (none: anywhere its `grows` says).
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
+		# A custom plant that grows only on the ground of these materials, open or shaded,
+		# whatever its `grows` says (morels and fireweed on a burn).
+		"on": {"type": "list", "of": "ref:materials", "soft": true, "default": [], "rel": "lives_in"},
 	},
 }
 ## The links a reference field names (`rel` in its spec), read from the record that has

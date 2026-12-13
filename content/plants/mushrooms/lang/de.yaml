@@ -8,10 +8,12 @@
 "[plants.items.mushroom]": "Pilz"
 "[plants.items.glow_mushroom]": "Leuchtpilz"
 "[plants.items.fried_mushrooms]": "Gebratene Pilze"
+"[plants.items.morel]": "Morcheln"
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Pilze"
 "[plants.plants.glow_mushrooms]": "Leuchtpilze"
+"[plants.plants.morel]": "Morcheln"
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Gebratene Pilze"

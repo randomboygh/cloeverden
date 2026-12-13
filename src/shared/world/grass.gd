@@ -370,29 +370,35 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 		# ground of a bank (clay, mud), on the sand of a river or a lake above the sea's
 		# beaches and on the bare spots of the grass, as sedge does.
 		var bank_only := false
-		match r[0]:
-			MEADOW:
-				if shaded:
-					continue
-				if not grass or tier == BARE_TIER:
-					if r[9] < 0.0 or (not grass and m != Mat.BANK and (m != Mat.BEACH or y <= w.sea_level + 1)):
-						continue
-					bank_only = true
-			SHADE:
-				if not grass or not shaded:
-					continue
-			WOODS:
-				# The near-crown test (a few columns) waits for the cheaper ones below.
-				if not grass:
-					continue
-			BANK:
-				if not by_water:
-					continue
-			BARE:
-				if grass:
-					continue
-			WATER:
+		var ground: PackedByteArray = r[12]
+		if not ground.is_empty():
+			# Only on its own ground (`on`: a burn), open or shaded.
+			if m < 0 or m >= ground.size() or ground[m] == 0:
 				continue
+		else:
+			match r[0]:
+				MEADOW:
+					if shaded:
+						continue
+					if not grass or tier == BARE_TIER:
+						if r[9] < 0.0 or (not grass and m != Mat.BANK and (m != Mat.BEACH or y <= w.sea_level + 1)):
+							continue
+						bank_only = true
+				SHADE:
+					if not grass or not shaded:
+						continue
+				WOODS:
+					# The near-crown test (a few columns) waits for the cheaper ones below.
+					if not grass:
+						continue
+				BANK:
+					if not by_water:
+						continue
+				BARE:
+					if grass:
+						continue
+				WATER:
+					continue
 		var noise: FastNoiseLite = r[2]
 		if noise != null and noise.get_noise_2d(x, z) < r[3]:
 			continue
@@ -526,7 +532,7 @@ static func _compile_custom() -> void:
 				custom_noises[c.id] = noise
 		_rules.append([GROWS.get(c.grows, -1), in_biomes, noise, float(c.clumps), float(c.cover), int(c.get("near_water", 0)),
 			int(c.first), int(c.frames), int(c.get("across", 1)), float(c.get("water_cover", -1.0)), _groups_of(c),
-			int(c.get("water_depth", 4))])
+			int(c.get("water_depth", 4)), _ground_of(c)])
 	_rules_in = []
 	_rules_anywhere = []
 	for b in Biomes.IDS.size():
@@ -539,6 +545,20 @@ static func _compile_custom() -> void:
 	for r: Array in _rules:
 		if r[0] != WATER and (r[1] as PackedByteArray).is_empty():
 			_rules_anywhere.append(r)
+
+
+## The ground a custom plant grows only on (its `on`, a byte per material index, 1 where
+## it grows; empty when its `grows` says where).
+static func _ground_of(c: Dictionary) -> PackedByteArray:
+	var out := PackedByteArray()
+	if c.get("on", []).is_empty():
+		return out
+	out.resize(Mat.RECORDS.size())
+	for id: String in c.on:
+		var m := Mat.index(id)
+		if m >= 0:
+			out[m] = 1
+	return out
 
 
 ## Groups (the user's ask, 2026-11-20: cacti in oases of 5 to 10, the loose ones by twos

@@ -29,7 +29,7 @@ device's time, the season by the calendar and real weather.
   `Warmth.ICE_WATER`), the book's article `thin_ice` opening; a client joined to a server freezes its world's
   water from the clock's snapshots (`RemoteClock`, `Clock.freeze_water`); `water.gdshader` `ice_here` draws the same rule per texel with a ragged edge, and a frozen waterfall's sheet as
   still columns of ice in three shades, streaks of frozen foam, frozen ripples, a frosted lip with icicles and a
-  white foot (`frozen_fall`); `season_days` — the days of a season (`DAYS_PER_SEASON` 14 by default; «Season length» in the settings, a server's `Config.season_days`; in the snapshot); the table `WEATHERS` (13 kinds, new ones at the end: the index is
+  white foot (`frozen_fall`); `season_days` — the days of a season (`DAYS_PER_SEASON` 14 by default; «Season length» in the settings, a server's `Config.season_days`; in the snapshot); the table `WEATHERS` (14 kinds, new ones at the end: the index is
   stored by saves and the server; what each brings and how often by season); the signal `season_changed` (the
   session connects the spring reset `WorldActions.on_season` to it: shrubs, twigs, mown grass — only on the
   world's clock, not on a copy; `springs` counts the springs begun, the world takes it as `WorldData.spring` and
@@ -76,6 +76,40 @@ device's time, the season by the calendar and real weather.
   amber of `materials/finds`) comes with that chance (`WorldActions.wash_up`, at most `WASH_MOST` a chunk). It is a
   drop with its day to go (`now + washed_days`), so `expire_sacks` takes it back as it does a death's sack; the
   content graph counts it as a source (`wash`). The first storm (`Notice.STORM`) opens the book's article `storm`.
+- `src/shared/game/wildfire.gd` — lightning and the forest fire (session step `step_fires`, server runner step
+  «fires»). In a weather with `lightning` out of winter (a thunderstorm, the summer's `dry_storm` «Dry thunderstorm»:
+  wind and lightning, hardly any rain) lightning strikes about `STRIKES` times a game day round each player, within
+  `STRIKE_REACH` cells, on the tallest tree within `STRIKE_TREE` of where it falls (else the ground;
+  `ActionsNature.struck` → the clients' bolt and thunder, `Sky.struck`); a struck tree catches fire by `dryness()`
+  (the season's `SEASON_DRY`, the ground's `wet`, none in rain of `RAIN_STOPS` or with snow lying). A burning column
+  (`burning`: a standing tree or the grass on top, a material with a `scorch`) sets those round it alight each second
+  with its rate (`GRASS_TO_GRASS`, `GRASS_TO_TREE`, `TREE_TO_TREE` within `TREE_SPREAD`, `TREE_TO_GRASS` within
+  `UNDER`), up to `1 + WIND_PUSH` times faster downwind, slower upwind; grass burns `GRASS_BURNS` seconds and is
+  scorched (`ActionsNature.scorch`: the material's `scorch`, core grass and moss into `resources:scorched`, noted in
+  `WorldData.scorch`), a tree `TREE_BURNS` and
+  burns down to its stump with the items of `after_fire` by it (charcoal, ash; `ActionsNature.burn_tree`); the
+  struck one splits and falls as a storm blows one over. Rain puts grass out at once and a tree after `QUENCH`
+  seconds; water beside a column, claimed land and anything built or set down within `PROTECT` cells keep it off
+  (a tree's own trunk and crown count as nature). Bounded: at most `MOST_BURNING` columns at once, only within
+  `REACH` of a player (farther they go out), slower the more it burnt, out after `MOST_BURNT`. Not saved (a fire is
+  over in a game hour or two). A body standing in burning grass is burnt and thrown back
+  (`Character._touch_wildfire`); a fire within `Notice.FIRE_NEAR` opens the book's article `wildfire`. The burn
+  comes back to life in stages (`ActionsNature._scorch_back`, from `overgrow`): each stage material's `regrow` after
+  its `regrow_days` (resources/soil: `scorched` 2 days, `old_burn` 6 with morels, `green_burn` with fireweed), the
+  last back into what burnt after its `overgrow_days`; entering a stage with `saplings`, that share of its cells
+  (by the cell's hash) roots a sapling of the nearest tree within `BURN_SEED_REACH`, a burnt one's stump too.
+  Plants with `on` (mushrooms' morel, herbal tea's fireweed) grow only on those materials (`Grass._custom`).
+  The client (`effects_wildfire.gd`, from `fire_changed`) draws the fire with a campfire's own flames, sparks and
+  smoke (`add_campfire`, `fire_strength`), neighbouring flames joined into one: the burning cells of grass in a
+  square `GRASS_JOIN` (3) cells wide burn as one campfire just lit (`GRASS_STRENGTH`) grown by how many burn there,
+  a tree as `TREE_FLAMES` (12) campfires fed in full at open leaf cells spread far apart over its crown, joined into
+  `TREE_TONGUES` (4) tongues (drawn `FLAME_AHEAD` nearer the camera so the crown's cards do not hide them). A flame of
+  m campfires' worth is a campfire's grown `sqrt(m)` times, wider and taller, with m times its particles
+  (`_add_flame`: CPUParticles3D directed emission points, the normal's length the speed it rises by). Bounded: the
+  `TREE_EMITTERS` trees and `GRASS_HOLDS * GRASS_SETS` (24) cells of grass nearest the view, a tree's tongues one
+  set of emitters, the squares of grass sharing `GRASS_SETS` sets (a set's room not burning has its points out of
+  sight; a square's points are made again only when its cells change), emitters handed round, one light without a
+  shadow in the nearest burning crown.
 - `src/client/view/sky.gd` — how it looks: light, colour correction, clouds, shader tints (see
   [rendering.md](rendering.md)); a moonless night is dark blue, not black (the ambient light, the background and the
   grade's `shadow_tint` of `_update_light` / `_update_grade`), a moonlit one lighter and greyer blue; at dawn and dusk, while neither the sun nor the moon is high, the sun keeps its light and long shadows till it is nearly down (`SUN_SETS`), then a short, dim warm glow (`TWILIGHT_AMBIENT`, `TWILIGHT_GLOW`, `TWILIGHT_SPAN`, `twilight`) holds the night's blue off a while; a sun or a moon dimmer than `SHADOW_LEAST` (a moonless or clouded night, both near the horizon) casts from nothing (`Sky.sun_casters`: its caster mask 0, its shadow left on so the shaders stay those the warm-up built), where its pass drew the whole wood's casters for no shadow to be seen; the environment's ambient light and background, the water's `ice_amount` and the torch flames' `behind` are written only when they change (each write reaches the renderer; a material's parameters are packed for the GPU whole again), the weather's emitters are pointed again only when the wind changed, and the fires near the player are looked at for the torch only in the dark; a rainbow away from the sun after rain (`AirEffects._rainbow`, by `after_rain`,

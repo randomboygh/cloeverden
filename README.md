@@ -27,7 +27,8 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
 - 🌍 **A world without an edge.** Continents, mountains, caves, rivers, swamps, deserts and two dozen more
   biomes; every new world is different.
 - 🍂 **Living nature.** About 60 kinds of trees and plants that bloom, turn and shed with the seasons; day
-  and night, fog, rain and snow, and nights that are truly dark beyond your fire.
+  and night, fog, rain and snow, dry summer storms whose lightning sets the forest alight (the burnt land
+  slowly grows back), and nights that are truly dark beyond your fire.
 - 🦌 **Wildlife.** About 35 kinds of beasts, birds and fish, each with its own habits; hunt, set traps, fish.
 - 🔥 **Gentle survival.** Hunger, thirst, sleep, warmth and health, without a rush; clothes keep you warm and
   bags carry your things.
@@ -102,7 +103,6 @@ that screen with the address filled in.
 Cloeverden is in active development, with a new version almost every day. Next in line:
 
 - **A deeper world:** rare places, richer seasons and weather.
-- **Lightning and forest fires** in dry summer storms; the burnt land slowly grows back.
 - **New food and things:** smoked meat, a compass, a bell
   to call your team, a fish trap, compost for the garden.
 - **Further ahead:** companions who live and work beside you.

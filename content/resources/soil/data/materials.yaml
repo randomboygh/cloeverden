@@ -78,3 +78,53 @@
   overgrow_days: 6
   step: step_dirt
   hit: dig
+# The stages of a burn. Scorched ground: grass or moss a forest fire went over becomes it (their
+# `scorch`): ash and charcoal on dark earth. In a couple of days it is an old burn, where morels come
+# up; a week on it greens with fireweed and here and there a sapling of the trees round it, and a
+# fortnight after that it is grass again (each `regrow` after its `regrow_days`, the last stage back
+# into what burnt after its `overgrow_days`). Dug, every stage gives earth.
+- id: scorched
+  title: "[resources.materials.scorched]"
+  edge: round
+  edge_size: 0.35
+  corners: soft
+  slope: true
+  priority: 3
+  wavy: true
+  side_fray: 2
+  item: dirt
+  dig: shovel
+  regrow: old_burn
+  regrow_days: 2
+  step: step_dirt
+  hit: dig
+- id: old_burn
+  title: "[resources.materials.old_burn]"
+  edge: round
+  edge_size: 0.35
+  corners: soft
+  slope: true
+  priority: 3
+  wavy: true
+  side_fray: 2
+  item: dirt
+  dig: shovel
+  regrow: green_burn
+  regrow_days: 6
+  step: step_dirt
+  hit: dig
+- id: green_burn
+  title: "[resources.materials.green_burn]"
+  edge: round
+  edge_size: 0.35
+  corners: soft
+  slope: true
+  priority: 3
+  wavy: true
+  side_fray: 2
+  item: dirt
+  dig: shovel
+  saplings: 0.25
+  overgrow_days: 14
+  step: step_dirt
+  hit: dig

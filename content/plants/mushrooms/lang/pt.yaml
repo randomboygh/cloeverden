@@ -8,10 +8,12 @@
 "[plants.items.mushroom]": "Cogumelo"
 "[plants.items.glow_mushroom]": "Cogumelo luminoso"
 "[plants.items.fried_mushrooms]": "Cogumelos assados"
+"[plants.items.morel]": "Morchelas"
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Cogumelos"
 "[plants.plants.glow_mushrooms]": "Cogumelos luminosos"
+"[plants.plants.morel]": "Morchelas"
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Cogumelos assados"

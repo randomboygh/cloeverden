@@ -67,6 +67,21 @@ func _touch_fire(p: Vector3) -> void:
 	body.knock(away, BURN_KNOCK, BURN_HOP)
 
 
+## A forest fire burning the column the body at `p` stands in (Wildfire.burning) burns it
+## as a campfire's flames do, and throws it back out of the column.
+func _touch_wildfire(p: Vector3) -> void:
+	var col := Vector2i(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL))
+	var fire: Dictionary = wildfire.burning.get(col, {})
+	if fire.is_empty() or p.y / WorldData.CELL > fire.y + 2.5 or p.y / WorldData.CELL < fire.y - 1.0:
+		return
+	vitals.burn(1.0)
+	_burn_wait = BURN_PAUSE
+	var away := Vector2(p.x / WorldData.CELL - col.x - 0.5, p.z / WorldData.CELL - col.y - 0.5)
+	if away.length() < 0.01:
+		away = Vector2(0.0, 1.0)
+	body.knock(away, BURN_KNOCK, BURN_HOP)
+
+
 ## Ground that burns (Mat.burns: lava) the body at `p` (world units) stands on, or tried
 ## to walk into this step (Body.bumped), burns it and throws it back, away from the
 ## middle of the burning cell.

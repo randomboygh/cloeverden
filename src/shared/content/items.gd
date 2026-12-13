@@ -141,6 +141,16 @@ static func washed_up() -> Array[String]:
 	return out
 
 
+## The items a tree burnt down by a forest fire leaves by its stump, id -> how many
+## (`after_fire`, Wildfire), in load order.
+static func after_fire() -> Dictionary:
+	var out := {}
+	for id in IDS:
+		if int(BY_ID[id].get("after_fire", 0)) > 0:
+			out[id] = int(BY_ID[id].after_fire)
+	return out
+
+
 ## The id of the first item used as a `tool` of `kind` (an axe, a pickaxe), "" for none.
 static func with_tool(kind: String) -> String:
 	return _first("tool", kind)

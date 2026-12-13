@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "Ein heißer Becher, der von innen wärmt: eine Weile beißt die Kälte weniger. Gut vor einem langen Weg im Winter."
 "[plants.items.mint_tea]": "Minztee"
 "[plants.items.mint_tea.about]": "Ein frischer Aufguss, der Kraft zurückgibt: die Ausdauer füllt sich, und eine Weile ermüdet Arbeit weniger."
+"[plants.items.fireweed]": "Weidenröschenblätter"
+"[plants.items.dried_fireweed]": "Getrocknetes Weidenröschen"
+"[plants.items.dried_fireweed.about]": "Auf dem Gestell getrocknete Blätter. Sie halten lange; mit Wasser aufgebrüht ergeben sie einen heilenden Tee."
+"[plants.items.fireweed_tea]": "Weidenröschentee"
+"[plants.items.fireweed_tea.about]": "Ein dunkel bernsteinfarbener Aufguss von den Brandflächen: er löscht den Durst und heilt Wunden langsam."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Wilder Thymian"
 "[plants.plants.mint]": "Minze"
+"[plants.plants.fireweed]": "Weidenröschen"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Getrockneter Thymian"
 "[plants.recipes.dried_mint]": "Getrocknete Minze"
 "[plants.recipes.thyme_tea]": "Thymiantee"
 "[plants.recipes.mint_tea]": "Minztee"
+"[plants.recipes.dried_fireweed]": "Getrocknetes Weidenröschen"
+"[plants.recipes.fireweed_tea]": "Weidenröschentee"

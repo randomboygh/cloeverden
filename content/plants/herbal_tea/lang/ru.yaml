@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "Горячая кружка греет изнутри: какое-то время холод кусает слабее. Хорош перед долгой дорогой зимой."
 "[plants.items.mint_tea]": "Мятный чай"
 "[plants.items.mint_tea.about]": "Свежий отвар возвращает силы: выносливость восполняется, и какое-то время работа утомляет меньше."
+"[plants.items.fireweed]": "Листья кипрея"
+"[plants.items.dried_fireweed]": "Сушёный кипрей"
+"[plants.items.dried_fireweed.about]": "Листья, высушенные на сушилке. Хранятся долго; заваренные с водой, дают целебный чай."
+"[plants.items.fireweed_tea]": "Иван-чай"
+"[plants.items.fireweed_tea.about]": "Тёмно-янтарный отвар с гарей: утоляет жажду и понемногу затягивает раны."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Чабрец"
 "[plants.plants.mint]": "Мята"
+"[plants.plants.fireweed]": "Кипрей"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Сушёный чабрец"
 "[plants.recipes.dried_mint]": "Сушёная мята"
 "[plants.recipes.thyme_tea]": "Чай с чабрецом"
 "[plants.recipes.mint_tea]": "Мятный чай"
+"[plants.recipes.dried_fireweed]": "Сушёный кипрей"
+"[plants.recipes.fireweed_tea]": "Иван-чай"

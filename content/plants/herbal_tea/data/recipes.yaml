@@ -39,3 +39,23 @@
   at: core:campfire
   process: cook
   time: 4
+# Fireweed tea, as the others.
+- id: dried_fireweed
+  title: "[plants.recipes.dried_fireweed]"
+  makes: dried_fireweed
+  level: 1
+  needs: {fireweed: 3}
+  at: tools:drying_rack
+  process: refine
+  time: 6
+- id: fireweed_tea
+  title: "[plants.recipes.fireweed_tea]"
+  makes: fireweed_tea
+  level: 2
+  count: 2
+  needs: {dried_fireweed: 1, tools:waterskin_full: 1}
+  keeps: {tools:pot: 1}
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 4

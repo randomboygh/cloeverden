@@ -19,13 +19,21 @@
 "[plants.items.thyme_tea.about]": "Гаряча кружка гріє зсередини: якийсь час холод кусає слабше. Добрий перед довгою дорогою взимку."
 "[plants.items.mint_tea]": "М'ятний чай"
 "[plants.items.mint_tea.about]": "Свіжий відвар повертає сили: витривалість поновлюється, і якийсь час робота втомлює менше."
+"[plants.items.fireweed]": "Листя іван-чаю"
+"[plants.items.dried_fireweed]": "Сушений іван-чай"
+"[plants.items.dried_fireweed.about]": "Листя, висушене на сушарці. Зберігається довго; заварене з водою, дає цілющий чай."
+"[plants.items.fireweed_tea]": "Іван-чай"
+"[plants.items.fireweed_tea.about]": "Темно-бурштиновий відвар із згарищ: тамує спрагу і потроху загоює рани."
 
 # content/plants/herbal_tea/data/plants.yaml
 "[plants.plants.thyme]": "Чебрець"
 "[plants.plants.mint]": "М'ята"
+"[plants.plants.fireweed]": "Іван-чай"
 
 # content/plants/herbal_tea/data/recipes.yaml
 "[plants.recipes.dried_thyme]": "Сушений чебрець"
 "[plants.recipes.dried_mint]": "Сушена м'ята"
 "[plants.recipes.thyme_tea]": "Чай з чебрецем"
 "[plants.recipes.mint_tea]": "М'ятний чай"
+"[plants.recipes.dried_fireweed]": "Сушений іван-чай"
+"[plants.recipes.fireweed_tea]": "Іван-чай"

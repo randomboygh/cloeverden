@@ -8,10 +8,12 @@
 "[plants.items.mushroom]": "Fungo"
 "[plants.items.glow_mushroom]": "Fungo luminoso"
 "[plants.items.fried_mushrooms]": "Funghi arrosto"
+"[plants.items.morel]": "Spugnole"
 
 # content/plants/mushrooms/data/plants.yaml
 "[plants.plants.mushrooms]": "Funghi"
 "[plants.plants.glow_mushrooms]": "Funghi luminosi"
+"[plants.plants.morel]": "Spugnole"
 
 # content/plants/mushrooms/data/recipes.yaml
 "[plants.recipes.fried_mushrooms]": "Funghi arrosto"
