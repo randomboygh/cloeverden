@@ -1,0 +1,9 @@
+# Forge bellows (prop: bellows): set down beside a forge, they blow into it.
+- id: bellows
+  title: "[tools.items.bellows]"
+  era: core:bronze
+  weight: 12.0
+  stack: 1
+  icon: bellows
+  model: bellows
+  prop: bellows
