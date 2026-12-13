@@ -40,13 +40,26 @@ signal boxes_refit
 ## Chunk size in cells.
 const CHUNK := WorldData.CHUNK
 const CELL := WorldData.CELL
-## Play starts when the chunks within NEAR_CHUNKS of the spawn are built.
+## Play starts when the chunks within NEAR_CHUNKS of the spawn are built; on a phone only
+## those of them on the screen (SEEN_MARGIN round it, see _is_near): a phone's browser stood
+## 16 s at the loading screen for 49 chunks with their plants, where its screen shows ~15
+## (WORLD-9A, optimization row 25). The rest come in the first seconds of play.
 const NEAR_CHUNKS := 3
 ## Chunks within this many chunks of the player are built at least: the session's zone,
 ## which it makes; a larger screen builds farther (reach, Session.reach_for). Beyond
 ## UNLOAD_EXTRA more their meshes are freed.
 const LOAD_RANGE := Session.ZONE
 const UNLOAD_EXTRA := 3
+## A phone builds the meshes of a reach of 4 round the player, not the session's zone of 5
+## (which it still makes and plays): its screen held either way sees ~2 chunks round the
+## player, and the 121 chunks of a zone of 5 cost a third more building than 81 after a
+## stop or a jump (WORLD-7A, optimization row 25). The edge haze covers the farther land.
+const PHONE_REACH := 4
+## The plants (grass, young crowns, 3D trees) of a chunk are built only within this many
+## chunks of the screen (seen from the player or where it is going, see _plants_near): the
+## farther ones show their ground and wait (`parked`) until the screen comes near them,
+## 40 % of a chunk's building saved where nobody looks (WORLD-7B, optimization row 25).
+const PLANTS_MARGIN := 2
 ## While the game is paused (its menu open) the chunks are built this much farther, as
 ## the session makes them then, still within the unload range.
 const PAUSE_EXTRA := Session.PAUSE_ZONE - Session.ZONE
@@ -110,6 +123,12 @@ var bare := {}
 ## Chunks of `bare` whose plants wait while the screen has a hole (see _finish_part):
 ## the job that built their meshes, kept for patching once the plants are built too.
 var plants_wait := {}
+## Chunks of plants_wait whose plants wait for the screen to come within PLANTS_MARGIN
+## (see _plants_near): not pending until then (_unpark).
+var parked := {}
+## A phone or a tablet (CameraRig.turns, set by ChunkStreamer._init; tools set it to look
+## as a phone): builds a reach of PHONE_REACH and starts play with the screen's chunks.
+var phone := false
 ## Where the player is going: world units (x, z) ahead of it, LOOK_AHEAD seconds of its
 ## way, smoothed (see _track_motion).
 var lead := Vector2.ZERO
@@ -158,8 +177,47 @@ func set_focus(at: Vector3) -> void:
 	load_home = Vector2i(-1000000, 0)
 
 
+## Whether chunk `key` is built before play (within NEAR_CHUNKS of `home`, the player's
+## chunk; on a phone only those on its screen, see NEAR_CHUNKS).
 func _is_near(key: Vector2i, home: Vector2i) -> bool:
-	return maxi(absi(key.x - home.x), absi(key.y - home.y)) <= NEAR_CHUNKS
+	if maxi(absi(key.x - home.x), absi(key.y - home.y)) > NEAR_CHUNKS:
+		return false
+	if not phone or game.player == null:
+		return true
+	return _in_view(key, _at(), _screen_half() + Vector2.ONE * SEEN_MARGIN)
+
+
+## Whether the plants of chunk `key` are built now: within PLANTS_MARGIN chunks of the
+## screen, seen from the player or from where it is going (or from the focus).
+func _plants_near(key: Vector2i) -> bool:
+	if game.player == null or game.view == null:
+		return true
+	var half := _screen_half() + Vector2.ONE * (PLANTS_MARGIN * CHUNK * CELL)
+	if focus.is_finite():
+		return _in_view(key, Vector2(focus.x, focus.z), half)
+	var here := _at()
+	return _in_view(key, here, half) or _in_view(key, here + lead, half)
+
+
+## The parked chunks the screen has come near go back into the queue for their plants
+## (see parked). Looked at again only when the screen or the player has moved (the build
+## scores' context, _score_context).
+var _unpark_ctx: Array = []
+
+
+func _unpark() -> void:
+	if parked.is_empty():
+		return
+	var ctx := _score_context()
+	if _contexts_match(_unpark_ctx, ctx):
+		return
+	_unpark_ctx = ctx
+	for key: Vector2i in parked.keys():
+		if _plants_near(key):
+			parked.erase(key)
+			if not pending_chunks.has(key) and not (has_target and key == target):
+				pending_chunks.append(key)
+				map_done = false
 
 
 ## Lists the chunks within reach of the player (or the focus) that have no
@@ -178,7 +236,8 @@ func _list_pending() -> void:
 	for cz in range(home.y - far, home.y + far + 1):
 		for cx in range(home.x - far, home.x + far + 1):
 			var key := Vector2i(cx, cz)
-			if (not chunk_nodes.has(key) or bare.has(key)) and not (has_target and key == target):
+			if (not chunk_nodes.has(key) or bare.has(key)) and not parked.has(key) \
+					and not (has_target and key == target):
 				pending_chunks.append(key)
 	unload_queue.clear()
 	if focus.is_finite():
@@ -332,7 +391,10 @@ func _score_of(key: Vector2i, ctx: Array) -> float:
 
 
 func _same_context(ctx: Array) -> bool:
-	var was := _scores_ctx
+	return _contexts_match(_scores_ctx, ctx)
+
+
+static func _contexts_match(was: Array, ctx: Array) -> bool:
 	if was.size() != ctx.size() or ctx.is_empty():
 		return was.size() == ctx.size()
 	return was[0] == ctx[0] and was[3] == ctx[3] and was[4] == ctx[4] and was[5] == ctx[5] \
@@ -383,13 +445,14 @@ func _screen_half() -> Vector2:
 
 
 ## How many chunks around the player's are built for the screen as it is now: the
-## session's zone for a phone's, farther for a larger window (Session.reach_for); the
-## caps over the cut reach as far.
+## session's zone (PHONE_REACH on a phone), farther for a larger window (Session.reach_for);
+## the caps over the cut reach as far.
 func reach() -> int:
+	var least := PHONE_REACH if phone else LOAD_RANGE
 	var view = game.view
 	if view == null or view.viewport == null:
-		return LOAD_RANGE
-	return Session.reach_for(Vector2(view.viewport.size) / PixelView.PIXELS_PER_UNIT * 0.5 + Vector2.ONE * SEEN_MARGIN)
+		return least
+	return Session.reach_for(Vector2(view.viewport.size) / PixelView.PIXELS_PER_UNIT * 0.5 + Vector2.ONE * SEEN_MARGIN, least)
 
 
 ## How far chunk `key` lies outside the screen seen from `from` (world units x, z), in
@@ -400,6 +463,13 @@ static func _screen_score(key: Vector2i, from: Vector2, half: Vector2) -> float:
 	# Half a chunk's diagonal: a chunk partly on the screen counts.
 	var r := CHUNK * CELL * 0.71
 	return maxf((absf(d.dot(PixelView.right)) - r) / half.x, (absf(d.dot(PixelView.up)) - r) / half.y)
+
+
+## Whether some of chunk `key` lies within `half` (world units along PixelView.right and up)
+## of `from`. Not _screen_score <= 0, which holds only within half a chunk's diagonal of
+## `from` whatever the half (its «screens» start at the middle, not the edge).
+static func _in_view(key: Vector2i, from: Vector2, half: Vector2) -> bool:
+	return _screen_score(key, from, half) <= 1.0
 
 
 ## Whether a chunk is being streamed or built to keep its jobs (a job that is not an
