@@ -7,6 +7,11 @@ extends RefCounted
 ##   (rasterizer_scene_gles3.cpp:2513 in Godot 4.5.1), so this case times that prepass; on the APK (Mobile)
 ##   there is no such pass and it must come out at nothing. The player's silhouette behind things and the
 ##   campfires' drawn shadows are wrong meanwhile.
+##   On the Huawei's Mali-G76 (Vulkan, 2026-12-13) it came out at -10.6 ms all the same (optimization row 13 opened
+##   again for the APK), so two more cases say whose marks those are and whether the gain is real:
+## - `stencil_trees`: only the trees' shader (crowns 3, wood 4, its copies, TreeVolumes.variant) marks nothing;
+## - `same`: the shaders the `stencil` case changes built again unchanged (a comment added): what rebuilding a shader in
+##   place does by itself, the control of the two above; the same picture.
 ## - `alpha_late`: the trees' crowns work out the rest of their light before they throw their empty texels away,
 ##   as they did before SHADERS-3A (tree_volume.gdshader `ALPHA_LATE`): what the early test saves; the same picture.
 ## The shaders are found on what the world draws (shaders_in), changed in place and put back after: the
@@ -17,6 +22,8 @@ const STENCIL_WRITE := "stencil_mode write"
 ## What only the trees' shader (and its copies, TreeVolumes.variant) has.
 const TREE_MARK := "const int KIND_CLUMP"
 const DEFINES := {"alpha_late": "ALPHA_LATE"}
+## What the `same` case adds to a shader to have it built again as it is.
+const SAME_MARK := "\n// Built again unchanged for a benchmark case (BenchShaders `same`).\n"
 
 
 ## The shaders of every material drawn under `root` (the 3D view): the instances' own, their meshes', their
@@ -54,8 +61,10 @@ static func recode(shaders: Array, what: String) -> Dictionary:
 	for s: Shader in shaders:
 		var code := s.code
 		var changed := code
-		if what == "stencil":
+		if what == "stencil" or what == "stencil_trees" and code.contains(TREE_MARK):
 			changed = _without_marks(code)
+		elif what == "same" and _without_marks(code) != code:
+			changed = code + SAME_MARK
 		elif DEFINES.has(what) and code.contains(TREE_MARK):
 			changed = code.replace("shader_type spatial;", "shader_type spatial;\n#define " + DEFINES[what])
 		if changed != code:

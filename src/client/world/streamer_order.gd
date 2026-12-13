@@ -82,7 +82,8 @@ var unload_queue: Array[Vector2i] = []
 ## The game is paused: run_jobs builds within PAUSE_RANGE on the loading budget.
 var paused := false
 ## The benchmark runs (Benchmark): a pause builds within the reach of play, not farther,
-## so the world it times stays the same from case to case.
+## so the world it times stays the same from case to case, and paints the maps and the
+## trees while the loading budget lasts, not one a frame (run_jobs).
 var steady := false
 var load_reach := LOAD_RANGE
 ## While the character lies dead, the respawn point the death screen offers first

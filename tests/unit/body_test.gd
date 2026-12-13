@@ -27,6 +27,7 @@ func run() -> void:
 	_test_ground()
 	_test_people()
 	_test_drifts()
+	_test_noclip()
 
 
 func _test_raycast() -> void:
@@ -1376,3 +1377,46 @@ func _test_drifts() -> void:
 	w.remove_chunk(Vector2i(2, 2))
 	_check(not w.drift_state.grids.has(Vector2i(2, 2)) and not w.drift_state.mounds.has(Vector2i(2, 2)),
 		"a chunk forgotten takes its drifts along")
+
+
+## The playtest's walk through everything (Body.noclip, Cheats «noclip»): at the walking pace whatever the water, over
+## the pool on its surface, up onto the high bank a swimmer cannot climb, over a wall and down behind it, never held
+## (blocked) nor falling; land not made yet stops it.
+func _test_noclip() -> void:
+	var w := _pool_world()
+	for z in 6:
+		for y in range(6, 9):
+			w.set_cell(12, y, z, Mat.STONE)
+	var body := Body.new()
+	body.world = w
+	body.noclip = true
+	body.speed_scale = 2.0
+	var at := Vector3(10.5, 6.0, 2.5) * WorldData.CELL
+	_check(not body.blocked(Vector3(12.5, 6.0, 2.5) * WorldData.CELL) and is_equal_approx(body.speed_at(at), Body.SPEED * 2.0)
+		and is_equal_approx(body.speed_at(Vector3(6.5, 3.0, 2.5) * WorldData.CELL), Body.SPEED * 2.0),
+		"nothing holds the walk through everything, and the water does not slow it")
+	body.speed_scale = 1.0
+	body.move_input = Vector2(-1, 0)
+	var on_water := false
+	var dry := true
+	for i in 90:
+		at = body.step(at, 1.0 / 60.0, false)
+		var q: Vector3 = at / WorldData.CELL
+		on_water = on_water or q.x > 4.5 and q.x < 7.5 and is_equal_approx(q.y, 4.5)
+		dry = dry and body.on_ground and not body.swimming and body.water_depth == 0.0
+	var p: Vector3 = at / WorldData.CELL
+	_check(on_water and dry and p.x < 1.5 and is_equal_approx(p.y, 7.0),
+		"over the pool on its surface, never in it, and up onto the high bank: %s" % p)
+	at = Vector3(10.5, 6.0, 2.5) * WorldData.CELL
+	body.move_input = Vector2(1, 0)
+	var top := 0.0
+	for i in 30:
+		at = body.step(at, 1.0 / 60.0, false)
+		top = maxf(top, at.y / WorldData.CELL)
+	p = at / WorldData.CELL
+	_check(is_equal_approx(top, 9.0) and p.x > 13.5 and is_equal_approx(p.y, 6.0), "over the wall and down behind it: %s, top %.1f" % [p, top])
+	for i in 120:
+		at = body.step(at, 1.0 / 60.0, false)
+	p = at / WorldData.CELL
+	_check(p.x > 15.0 and p.x + Body.HALF_WIDTH < 16.0, "land not made yet stops it: %s" % p)
+

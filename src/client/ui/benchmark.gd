@@ -65,10 +65,17 @@ const SETTLE_MS := 1500
 const HOUR_SETTLE_MS := 3000
 const MEASURE_MS := 3000
 ## The longest wait for the chunks within reach to be built: at a new place, before any
-## other case (a smaller pixel reaches farther), and for the trip there.
-const PLACE_BUILT_MOST_MS := 60000
-const CASE_BUILT_MOST_MS := 20000
+## other case (a smaller pixel reaches farther), and for the trip there. A weak phone builds
+## a chunk in about half a second (the Huawei, 2026-12-11), a place's hundred in a minute.
+const PLACE_BUILT_MOST_MS := 150000
+const CASE_BUILT_MOST_MS := 60000
 const TRIP_MOST_MS := 40000
+## Frames in a row with nothing left to build before a case is timed (_built): what is within
+## reach is listed again a frame or more after a setting changed the picture's size, and the
+## user saw cases timed with the world not whole (2026-12-13).
+const BUILT_STEADY_FRAMES := 3
+## How long a case settles again when the settling brought something to build (_run).
+const SETTLE_AGAIN_MS := 1000
 ## Fewer chunks than this left to build on arriving: the building is not timed.
 const STREAM_LEAST := 4
 ## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
@@ -100,6 +107,8 @@ const SAVE_DIR := "user://bench_save"
 const RENDER_LAG := 6
 ## A case this much slower than the base (ms a frame) is a drop, this much faster a gain.
 const DIFFERENT_MS := 0.3
+## A case taking this many ms more of the GPU than its base is shown as a big drop (By the GPU).
+const BIG_GPU_MS := 4.0
 ## A drop of this many frames a second is shown red.
 const BIG_DROP := 10.0
 ## A case whose game's code takes this much longer than its base's (ms a frame) gets a line of
@@ -108,6 +117,10 @@ const WORK_MORE_MS := 0.2
 const WORK_GREW := 0.05
 ## Lines of the lists of the biggest drops and gains.
 const TOP := 12
+## The screens' usual rates (frames a second) and how near one the pause menu's frames must come to be taken as
+## capped by it (_screen_rate).
+const USUAL_RATES := [30.0, 48.0, 50.0, 60.0, 72.0, 75.0, 90.0, 100.0, 120.0, 144.0, 165.0, 240.0]
+const NEAR_RATE := 0.05
 ## The groups of the report, in its order: key, strip, the line under it ({at}: where the
 ## base was timed).
 const GROUPS := [["base", "Base over the run", "The base timed again every few cases, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
@@ -119,15 +132,17 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the base one (the far chunks' budget a frame, ms on average), then a walk through new land from there (and the other way at the base budget)."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
 	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
-		+ "on Android nothing), the trees' crowns throwing their empty texels away first, the crowns' leaf cards on their "
-		+ "far side left out (what a crown with a solid core could save at most), vsync off."],
+		+ "on a Mali GPU their writes cost all the same), in the graphics' run the trees' marks alone off and the same "
+		+ "shaders built again unchanged (the control: a gain there is the rebuilding's, not the marks'); the trees' crowns "
+		+ "working out their light before throwing their empty texels away, as before SHADERS-3A; every crown laid out as "
+		+ "before SHADERS-3B; vsync off."],
 	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
 	["water", "Water effects", "At the lake, by day."],
 	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."]]
-## The playtest switches the run turns on, as the settings' fields name them (Settings.CHEAT_SWITCHES):
-## nothing harms the player meanwhile; put back after.
+## The playtest switches the run sets, as the settings' fields name them (Settings.CHEAT_SWITCHES): nothing harms the
+## player meanwhile, and the walk through everything is off but in the walks (_apply); put back after.
 const SAFE := {"no_hunger": true, "no_thirst": true, "no_fatigue": true, "no_cold": true, "no_fall_damage": true,
-	"invulnerable": true, "animal_attacks": false}
+	"invulnerable": true, "animal_attacks": false, "noclip": false}
 ## What the clock keeps of the weather and what it left (Clock.STATE_MOST), put back after.
 const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles", "soak", "shrooms",
 	"leaf_fall"]
@@ -154,6 +169,9 @@ static var _show_report := false
 var measure_ms := MEASURE_MS
 var settle_ms := SETTLE_MS
 var built_most_ms := CASE_BUILT_MOST_MS
+## What was still left to build when the case's wait for it ran out (_built): chunks, paints
+## (ChunkStreamer.paint_queue: the maps, the trees in 3D); said in the case's line.
+var _unbuilt := Vector2i.ZERO
 var place_built_most_ms := PLACE_BUILT_MOST_MS
 
 var _stop := false
@@ -458,6 +476,11 @@ func _run() -> void:
 		# long to rise in full (it lives 3.5 s).
 		var longer: bool = hour_changed or c.has("recode") or c.has("wildfire")
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
+		if not c.get("stream", false) and _left_to_build() > 0 and _in_world():
+			# What the settling brought to build (the weather's ground, the trees painted again, an edit) is built
+			# before the case is timed, not left out of the picture by the world held.
+			await _built(built_most_ms)
+			await _wait(SETTLE_AGAIN_MS)
 		var slack = game.chunks.slack
 		var was_on: bool = slack.on
 		if c.get("base_budget", false):
@@ -504,9 +527,9 @@ func _run() -> void:
 		if c.get("night_water", false):
 			r.name += _night_water()
 		if walk:
-			r.name = "%s (%d cells, a hole on the screen in %d %% of the frames, the screen whole %s after%s)" % [c.name,
-				roundi(walked[1]), roundi(100.0 * _holes / maxi(1, r.frames)), "%.1f s" % (walked[2] / 1000.0)
-				if walked[2] >= 0 else "not %d s" % (WHOLE_MOST_MS / 1000), budget]
+			r.name = "%s (%d cells%s, a hole on the screen in %d %% of the frames, the screen whole %s after%s)" % [c.name,
+				roundi(walked[1]), " through everything" if _cheats else "", roundi(100.0 * _holes / maxi(1, r.frames)),
+				"%.1f s" % (walked[2] / 1000.0) if walked[2] >= 0 else "not %d s" % (WHOLE_MOST_MS / 1000), budget]
 			# Far from the place: the next case goes there again.
 			_place = ""
 		elif c.get("stream", false):
@@ -514,6 +537,8 @@ func _run() -> void:
 		elif rebuild:
 			var built: int = left - game.chunks.left_to_build()
 			r.name = "%s (%d of %d, %.1f a second%s)" % [c.name, built, left, built * 1000.0 / measure_ms, budget]
+		if _unbuilt != Vector2i.ZERO and not c.get("stream", false):
+			r.name += " (timed with %d chunks and %d paints left to build)" % [_unbuilt.x, _unbuilt.y]
 		slack.on = was_on
 		game.chunks.threads = threads_were
 		if gen_threads_were:
@@ -625,32 +650,40 @@ func _go(place: String) -> bool:
 
 
 ## Builds the chunks within reach (or waits `most` ms), the game paused meanwhile: they are
-## built then on the loading budget, as behind the menu. Then holds the world as it is
-## (ChunkStreamer.hold) for the case to be timed.
+## built then on the loading budget, as behind the menu. Done once nothing was left to build
+## for BUILT_STEADY_FRAMES frames in a row and the screen has no hole (ChunkStreamer.lagging);
+## what was still left when `most` ran out is told in the case's line (_unbuilt). Then holds
+## the world as it is (ChunkStreamer.hold) for the case to be timed.
 func _built(most: int) -> void:
 	var chunks = game.chunks
 	var tree := get_tree()
 	chunks.hold = false
-	# A frame of building first: what is within reach is listed anew (a smaller pixel).
-	await tree.process_frame
-	if _left_to_build() > 0 and _in_world():
-		var was := tree.paused
+	_unbuilt = Vector2i.ZERO
+	var was := tree.paused
+	var from := Time.get_ticks_msec()
+	var steady := 0
+	var shown := -1
+	while steady < BUILT_STEADY_FRAMES and not _stop and _in_world():
+		# A frame of building first: what is within reach is listed anew (a smaller pixel).
+		await tree.process_frame
+		var left := _left_to_build()
+		if left == 0 and not chunks.lagging:
+			steady += 1
+			continue
+		steady = 0
+		if Time.get_ticks_msec() - from >= most:
+			_unbuilt = Vector2i(chunks.left_to_build(), chunks.paints_left())
+			break
 		tree.paused = true
-		var from := Time.get_ticks_msec()
-		var shown := -1
-		while Time.get_ticks_msec() - from < most and not _stop and _in_world():
-			var left := _left_to_build()
-			if left == 0:
-				break
-			if left != shown:
-				shown = left
-				_show_line(left)
-			await tree.process_frame
-		tree.paused = was
+		if left != shown:
+			shown = left
+			_show_line(left)
+	tree.paused = was
+	if shown >= 0:
 		_show_line()
 	if _in_world():
-		game.chunks.drop_beyond_reach()
-		game.chunks.hold = true
+		chunks.drop_beyond_reach()
+		chunks.hold = true
 
 
 ## What is left to build before a case is timed: the chunks within reach not built yet,
@@ -682,6 +715,11 @@ func _apply(c: Dictionary) -> bool:
 		if c.get("wildfire", false):
 			_fire_lit = true
 			s.send_cheats({"wildfire": true})
+	if c.get("walk", false) and _cheats:
+		# Nothing stops a walk (Body.noclip): it goes as far each run, not held by the trunks it met (the user's ask,
+		# 2026-12-13: the PC's sideways walk went 11 cells), and times the world built as it goes.
+		s.noclip = true
+		s.apply()
 	var values: Dictionary = c.get("values", {})
 	var map: int = c.get("map", _saved_map)
 	if not values.is_empty() or map != s.shadow_map:
@@ -758,6 +796,9 @@ func _take(id: String) -> void:
 ## fire is put out.
 func _undo(c: Dictionary) -> void:
 	var s = game.settings
+	if s.noclip:
+		s.noclip = false
+		s.apply()
 	if c.has("values") or c.has("map"):
 		s.values.merge(_base_values, true)
 		s.shadow_map = _saved_map
@@ -901,9 +942,10 @@ func _restore() -> void:
 # --- Timing ----------------------------------------------------------------------------
 
 ## The walk through new land (WORLD-1, -8): the player walks up the screen (north, as the camera looks on arriving)
-## for WALK_MS, as with the keys held, the world built as in play, a step aside where something stops them (_steer);
-## the frames timed meanwhile, those with a hole on the screen counted (_holes). Then waits for the screen to be
-## whole (WHOLE_MOST_MS at most): [the frames (_summed), cells walked, ms till whole (-1: not in time)].
+## for WALK_MS, as with the keys held, the world built as in play, through everything where the server takes cheats
+## (Body.noclip, set by _apply), else a step aside where something stops them (_steer: and where land not made yet
+## holds them); the frames timed meanwhile, those with a hole on the screen counted (_holes). Then waits for the
+## screen to be whole (WHOLE_MOST_MS at most): [the frames (_summed), cells walked, ms till whole (-1: not in time)].
 func _walk(way: Vector2) -> Array:
 	var player = game.player
 	var from: Vector3 = player.position
@@ -922,8 +964,9 @@ func _walk(way: Vector2) -> Array:
 	return [r, cells, took if not game.chunks.lagging else -1]
 
 
-## Each frame of the walk: where the player has hardly moved for STUCK_MS (a trunk, a rock, a slope too steep), a
-## step aside for SIDE_MS, the other side each time, then up the screen again.
+## Each frame of the walk: where the player has hardly moved for STUCK_MS (land not made yet; without the walk through
+## everything also a trunk, a rock, a slope too steep), a step aside for SIDE_MS, the other side each time, then up the
+## screen again.
 func _steer() -> void:
 	var now := Time.get_ticks_msec()
 	var at: Vector3 = game.player.position
@@ -1182,9 +1225,11 @@ func _make_report() -> void:
 		_results.size(), steps])
 	var screen: Vector2i = get_viewport().get_visible_rect().size
 	var shadows: int = _saved_values.shadow_quality
-	_add("Screen %d×%d, image %d×%d, pixel ×%s, quality %s, shadows %s, shadow map %d; the frame limit lifted for the run." % [
-		screen.x, screen.y, game.view.image_size.x, game.view.image_size.y, str(s.PIXEL_SIZES[_saved_values.pixel_scale]),
-		_quality_name(), SHADOW_LEVELS[shadows], s.map_side(_saved_map, shadows)], "muted")
+	var rate := _screen_rate()
+	_add("Screen %d×%d%s, image %d×%d, pixel ×%s, quality %s, shadows %s, shadow map %d; the frame limit lifted for the run." % [
+		screen.x, screen.y, " at %d Hz" % roundi(rate) if rate > 0.0 else "", game.view.image_size.x,
+		game.view.image_size.y, str(s.PIXEL_SIZES[_saved_values.pixel_scale]), _quality_name(), SHADOW_LEVELS[shadows],
+		s.map_side(_saved_map, shadows)], "muted")
 	_add(("A frame: game = the game's code, engine = the engine's own work, draw = the drawing sent, rest = the browser, "
 		+ "the GPU and waiting for the screen. Δ is against the base timed last before the case (see Base over the run). "
 		+ "A frame over %d ms, or over twice the case's usual frame where that is longer (then said with its freezes), is "
@@ -1210,10 +1255,10 @@ func _make_report() -> void:
 	var again: Dictionary = agains.back() if not agains.is_empty() else {}
 	var base := first
 	_add("Base (%s): %s" % [base.name, _line(base, {})], "ink", "Base (%s): %s" % [base.name, _short(base, {})])
-	var rate := DisplayServer.screen_get_refresh_rate()
-	if base.fps >= (rate if rate > 0.0 else 60.0) * 0.92:
+	var capped: bool = rate > 0.0 and base.fps >= rate * 0.92
+	if capped:
 		_add("The base runs at the screen's rate: what is lighter than it shows only in its parts (draw, rest), "
-			+ "and the slower cases count.", "accent")
+			+ "and the slower cases count%s." % (" (By the GPU below sets them apart)" if _gpu_timed(base) else ""), "accent")
 	if not base.work.is_empty():
 		_add("The game's code at the base, ms a frame: " + _work_line(base), "muted")
 	if not again.is_empty():
@@ -1255,6 +1300,8 @@ func _make_report() -> void:
 		_add("Nothing faster than its base.", "muted")
 	for r: Dictionary in gains.slice(0, TOP):
 		_add("%s · %s" % [r.group, _delta(r, r.ref)])
+	if capped and _gpu_timed(base):
+		_by_gpu(others, bases)
 	for g: Array in GROUPS:
 		var rows := _results.filter(func(r: Dictionary) -> bool: return r.group == g[0] or g[0] == "base" and _is_base(r))
 		if rows.is_empty() or (g[0] == "base" and rows.size() < 2):
@@ -1275,6 +1322,37 @@ func _make_report() -> void:
 				if not r.get("switches", {}).is_empty():
 					_add(_switch_line(r), "muted")
 	_freeze_summary()
+
+
+## Whether the GPU timed case `r`'s drawing (desktop GL: Viewport's measured render time; phones and browsers do not).
+static func _gpu_timed(r: Dictionary) -> bool:
+	return r.get("draw_gpu", 0.0) > 0.0
+
+
+## Where every frame waits for the screen (the PC at its vsync: the user's report of 2026-12-13 had all its forest cases
+## at 60 Hz), the frame's ms set nothing apart: the cases `others` by the GPU's ms against their bases', the most changed
+## first, those nearer than half the bases' (`bases`) own spread marked ≈.
+func _by_gpu(others: Array, bases: Array) -> void:
+	var lo := INF
+	var hi := 0.0
+	for r: Dictionary in bases:
+		if _gpu_timed(r):
+			lo = minf(lo, r.draw_gpu)
+			hi = maxf(hi, r.draw_gpu)
+	var noise := (hi - lo) * 0.5 if hi >= lo else 0.0
+	var timed := others.filter(func(r: Dictionary) -> bool:
+		return _gpu_timed(r) and _gpu_timed(r.ref) and absf(r.draw_gpu - r.ref.draw_gpu) > DIFFERENT_MS)
+	timed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return absf(a.draw_gpu - a.ref.draw_gpu) > absf(b.draw_gpu - b.ref.draw_gpu))
+	_add("By the GPU", "strip")
+	_add("The frames wait for the screen, so the GPU's own time sets the cases apart: each against its base's, the most "
+		+ "changed first; nearer than %.1f ms (half the bases' own spread) is marked ≈." % noise, "muted")
+	if timed.is_empty():
+		_add("No case's GPU time differs from its base's.", "muted")
+	for r: Dictionary in timed.slice(0, TOP):
+		var d: float = r.draw_gpu - r.ref.draw_gpu
+		_add("%s · %s: GPU %.1f ms (%+.1f)%s" % [r.group, r.name, r.draw_gpu, d, " ≈" if absf(d) < noise else ""],
+			"danger" if d >= BIG_GPU_MS else "ink")
 
 
 ## What the freezes of the whole run were: how many, how long, their biggest parts and
@@ -1346,6 +1424,23 @@ func _base() -> Dictionary:
 		if r.base:
 			return r
 	return {}
+
+
+## The most frames a second the run could show, 0 where unknown: the pause menu's frames where it was timed (it draws
+## next to nothing, so it runs at whatever caps the frames: the screen, the browser, a phone saving power), taken as
+## the usual rate they came near (none: nothing caps them, vsync is off), else what the system says. A browser says
+## nothing: the phone browser of 2026-12-13 ran its menu at 90 a second where 60 had been taken for it.
+func _screen_rate() -> float:
+	var most := 0.0
+	for r: Dictionary in _results:
+		if r.group == "menu":
+			most = maxf(most, r.fps)
+	if most <= 0.0:
+		return maxf(DisplayServer.screen_get_refresh_rate(), 0.0)
+	for usual: float in USUAL_RATES:
+		if absf(most - usual) <= usual * NEAR_RATE:
+			return usual
+	return 0.0
 
 
 ## One case's numbers; with `base`, the change from it.

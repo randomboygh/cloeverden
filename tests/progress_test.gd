@@ -205,7 +205,19 @@ func _part(all: Array) -> Array:
 ## bushes give, and what luck finds in a cell dug (`lucky`).
 func _raw() -> Dictionary:
 	var have := {}
-	for rec: Dictionary in Mat.RECORDS:
+	# A cave's crystals grow only in the halls of a cave of their kind (WorldGen `crystals`), which the
+	# camp's digging seldom meets: given, as what is broken off them (a crystal), unless the world gives it
+	# some other way too.
+	var cave_grown := {}
+	for b: Dictionary in Biomes.RECORDS:
+		if str(b.get("crystals", "")) != "":
+			cave_grown[Mat.index(b.crystals)] = str(b.id)
+	for i in Mat.RECORDS.size():
+		var rec: Dictionary = Mat.RECORDS[i]
+		if cave_grown.has(i):
+			if rec.item != "":
+				given[Items.get_item(rec.item).get("id", rec.item)] = "broken off in a cave (%s)" % cave_grown[i]
+			continue
 		for id in [rec.item, rec.bonus] + rec.mow_gives.keys():
 			if id != "":
 				have[Items.get_item(id).get("id", id)] = true

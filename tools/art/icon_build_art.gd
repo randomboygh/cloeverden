@@ -940,6 +940,20 @@ const ART := {
 		"........aa..",
 		"............",
 	]],
+	"gold_goblet": [["gold"], [
+		"............",
+		"..cddddcba..",
+		"..baaaaaab..",
+		"..cdbbbbba..",
+		"..ccbbbbaa..",
+		"...cbbbba...",
+		"....cbba....",
+		".....ba.....",
+		".....ba.....",
+		"....cbba....",
+		"...cdbbbaa..",
+		"............",
+	]],
 	"table_bread": [["wood", "bread"], [
 		"............",
 		"............",
@@ -1000,6 +1014,7 @@ const ART := {
 
 const VARIANTS := {
 	"raw_pot": ["pot", {"clay": "rawclay"}],
+	"silver_goblet": ["gold_goblet", {"gold": "silver"}],
 	"iron_chair": ["wooden_chair", {"planks": "iron"}],
 	"stone_bench": ["wooden_bench", {"planks": "stone"}],
 	"stone_table": ["table", {"planks": "stone"}],

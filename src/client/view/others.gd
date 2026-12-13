@@ -70,6 +70,7 @@ var perf
 ## head (world), "snaps": [[time, entry], …],
 ## "work_n": the last work count shown, "hands": the hands shown, "left|right|active",
 ## "gear": what is worn and the looks shown, "light": the brightest light in their hands ("" none),
+## "worn": the glowing thing they wear (Items.worn_light, "" none), shown when no light is held,
 ## "two": a light in each hand, "flames": the flames of the lights in their hands,
 ## made the first time they hold one, "flicker": their light's flicker now,
 ## "print_at": where their last boot print is, "left": the foot that made it,
@@ -217,7 +218,7 @@ func _make(at: Vector3) -> Dictionary:
 	_layer_made().add_child(label)
 	var out := _make_line()
 	out.merge({"figure": f, "label": label, "head": at,
-		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "two": false,
+		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
 		"flames": [], "flicker": 1.0, "print_at": at, "left": false,
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL))})
 	return out
@@ -340,6 +341,7 @@ func _process(delta: float) -> void:
 		var dyes: Dictionary = e[19] if e.size() > 19 and e[19] is Dictionary else {}
 		if e.size() > 13 and e[13] is Dictionary and str(e[13]) + str(looks) + str(dyes) != one.gear:
 			one.gear = str(e[13]) + str(looks) + str(dyes)
+			one.worn = Items.worn_glow(e[13])
 			f.dress(Figure.dressed(e[13], looks))
 			f.paint(looks, e[13], dyes)
 		# Their fishing line in the water, its float where the server says.
@@ -426,7 +428,8 @@ func _take_lights(one: Dictionary, hands: Array) -> void:
 ## their `light` (two of them Sky.TWO_TORCHES farther, a swimmer's shorter), flickering,
 ## brighter the darker round them (Sky.lamp_gain), giving way to the fires near them
 ## (Effects.torch_off). How much of it is left to burn the server does not tell: it burns
-## as a new one.
+## as a new one. One with no light held but a glowing thing worn (Items.worn_light) glows
+## faintly in its colour, with no shadow.
 func _light_hands(delta: float) -> void:
 	_flicker_clock -= delta
 	var flicker := _flicker_clock <= 0.0
@@ -436,6 +439,8 @@ func _light_hands(delta: float) -> void:
 	for one: Dictionary in people.values():
 		var f = one.figure
 		var on: bool = one.light != ""
+		if not on and one.worn != "":
+			lit.append(one)
 		if on:
 			lit.append(one)
 			if one.flames.is_empty() and game.effects != null:
@@ -468,6 +473,14 @@ func _light_hands(delta: float) -> void:
 		if not on:
 			continue
 		var p: Vector3 = one.figure.position
+		if one.light == "":
+			# Only the glow of a thing worn (a crystal pendant): steady, in its own colour, no shadow (Sky._update_torch).
+			PixelView.set_light_range(torch, PixelView.light_range(maxf(Items.worn_light(one.worn), SkyView.GLOW_RANGE)))
+			var glow: Color = one.figure.light_of(one.worn)
+			if torch.light_color != glow:
+				torch.light_color = glow
+			torch.light_energy = SkyView.WORN_ENERGY * game.sky.lamp_gain(p.y + CELL, game.effects.roofed(p)) * (1.0 - game.effects.torch_off(p))
+			continue
 		# A cold light (Items.cold_light) shines steady in its own colour, as far in water, as the player's own.
 		var flame := Items.flame(one.light)
 		var reach := PixelView.light_range(Items.get_item(one.light).light * (SkyView.TWO_TORCHES if one.two else 1.0)

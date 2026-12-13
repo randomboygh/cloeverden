@@ -33,7 +33,7 @@ const PATH := "user://settings.cfg"
 ## mode (testing_unlocked, set_testing), so a start begins with them once it is on;
 ## «По умолчанию» there puts them back as they come and forgets them (reset_test). The
 ## rest (the clock, the weather, «Читы на сервере») is the world's or the moment's.
-const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "revive_at_death", "free_build", "tool_wear",
+const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "noclip", "revive_at_death", "free_build", "tool_wear",
 	"no_overload", "instant_craft", "free_items", "no_hunger", "no_thirst", "no_fatigue", "no_cold",
 	"no_fall_damage", "invulnerable", "animal_attacks", "time_boost", "shadow_map", "debug_tips", "keys_log",
 	"free_view", "first_person", "air_temp", "wind_strength", "wind_dir", "decay_days"]
@@ -309,7 +309,7 @@ const WIND_DIRS := [Clock.FREE_WIND_DIR, -PI / 2, -PI / 4, 0.0, PI / 4, PI / 2, 
 ## at its index. Every field is one of TEST_SAVED, so «off» (`cheats_of(_test_defaults)`)
 ## sends each key back as the game comes. A new switch: its field, a row here, its key in
 ## Cheats.apply.
-const CHEAT_SWITCHES := [["speed", "player_speed"], ["air", "air_jumps"], ["skill", "skill_rate"],
+const CHEAT_SWITCHES := [["speed", "player_speed"], ["air", "air_jumps"], ["noclip", "noclip"], ["skill", "skill_rate"],
 	["heavy", "no_overload", true], ["hunger", "no_hunger", true], ["thirst", "no_thirst", true],
 	["fatigue", "no_fatigue", true], ["cold", "no_cold", true], ["falls", "no_fall_damage", true],
 	["harm", "invulnerable", true], ["free_build", "free_build"], ["tool_wear", "tool_wear"],
@@ -360,6 +360,9 @@ var free_build := false
 ## Playtest: the stone and wooden tools the game has before crafting, into the bag.
 ## Playtest switch: jumps in the air too and for free, to climb out of deep caves. Not saved.
 var air_jumps := false
+## Playtest switch («Noclip»): the player walks through trunks, walls and everything else, on the highest ground
+## under the head (Body.noclip), and never falls. Not saved.
+var noclip := false
 ## Playtest switch: tools wear with use and break (decision 105; on by default since the
 ## balance pass, docs/balance/GAME_BALANCE_DESIGN.md; off to play without). Not saved.
 var tool_wear := true

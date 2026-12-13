@@ -60,6 +60,9 @@ const RAYS_SUN := Vector4(20.0, 26.0, 42.0, 48.0)
 ## that reaches GLOW_RANGE world units, enough to see the cells beside them.
 const TORCH_ENERGY := 1.3
 const GLOW_ENERGY := 0.3
+## The glow of a thing worn (Items.worn_light: a crystal pendant) when no light is held: its
+## own colour, as far as its `worn_light`, this bright; steady, with no shadow.
+const WORN_ENERGY := 0.7
 const GLOW_RANGE := 1.5
 ## How much the surf glows on spring and autumn nights (1 in summer; see sea_glow).
 const SEA_GLOW_SPRING := 0.3
@@ -511,7 +514,8 @@ func _update_light(delta: float) -> void:
 ## The light round the player in the dark (Player.torch): a torch held (an item with
 ## `light`, see Character.light_held) lights as far as its `light` (two of them
 ## TWO_TORCHES farther) and flickers, and casts shadows; without one only a faint glow of GLOW_RANGE shows the player and the
-## cells beside them.
+## cells beside them, or the glow of a thing worn (Character.light_worn: a crystal pendant)
+## in its own colour as far as its `worn_light`.
 func _update_torch(delta: float) -> void:
 	var player = game.player
 	# The darker round the player, the brighter: at night, deeper in a cave (lamp_gain).
@@ -547,6 +551,14 @@ func _update_torch(delta: float) -> void:
 			_flicker = rng.randf_range(0.88, 1.05) if flame else 1.0
 		energy = TORCH_ENERGY * _flicker * charge_gain(game.character.burn_left(held))
 		var tint: Color = player.light_of(held)
+		if player.torch.light_color != tint:
+			player.torch.light_color = tint
+	else:
+		var worn: String = game.character.light_worn() if game.character != null else ""
+		if worn != "":
+			reach = PixelView.light_range(maxf(Items.worn_light(worn), GLOW_RANGE))
+			energy = WORN_ENERGY
+		var tint: Color = player.light_of(worn)
 		if player.torch.light_color != tint:
 			player.torch.light_color = tint
 	PixelView.set_light_range(player.torch, reach)

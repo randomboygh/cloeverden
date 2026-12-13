@@ -19,13 +19,17 @@ func _endure(delta: float) -> void:
 ## asked of the world at the place the client told (Body.standing), not of the client's
 ## word; on a ladder the body falls nowhere (Body.on_ladder). A drop faster than any fall or a step longer than any stride (`leapt`: a
 ## teleport, the test page's «перейти») or the playtest's jumps in the air start the
-## count again.
+## count again; the playtest's walk through everything (Body.noclip) never falls.
 func _fall(p: Vector3, delta: float, leapt := false) -> void:
 	if body == null or body.world == null:
 		return
 	var y := p.y / CELL
 	var prev := _prev_y
 	_prev_y = y
+	if body.noclip:
+		# The walk through everything falls nowhere: a fall counts from where it next stands without it.
+		_ground_y = -INF
+		return
 	if y == prev and y == _ground_y and not leapt and not body.air_jumps:
 		# Standing where it stood, on the ground it last stood on: nothing to measure (the
 		# ladder, the water and the ground were asked of the world every frame, WA-032).

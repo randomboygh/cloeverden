@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Hazineler"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Altın yüzük"
+"[tools.items.gold_ring.about]": "Altından dövülmüş bir yüzük. Güzellik için takılır."
+"[tools.items.silver_ring]": "Gümüş yüzük"
+"[tools.items.silver_ring.about]": "Gümüşten dövülmüş bir yüzük. Güzellik için takılır."
+"[tools.items.gold_circlet]": "Altın taç"
+"[tools.items.gold_circlet.about]": "İçine kristal oturtulmuş ince bir altın halka, başa takılır."
+"[tools.items.amber_pendant]": "Kehribar kolye"
+"[tools.items.amber_pendant.about]": "Delinip bir ipe asılmış bir damla kehribar. Güzellik için boyuna takılır."
+"[tools.items.crystal_pendant]": "Kristal kolye"
+"[tools.items.crystal_pendant.about]": "Gümüşe oturtulmuş bir mağara kristali, ipte. Karanlıkta etrafında hafifçe parlar."
+"[tools.items.gold_goblet]": "Altın kadeh"
+"[tools.items.gold_goblet.about]": "Altından dövülmüş bir kadeh. Güzellik için masada durur."
+"[tools.items.silver_goblet]": "Gümüş kadeh"
+"[tools.items.silver_goblet.about]": "Gümüşten dövülmüş bir kadeh. Güzellik için masada durur."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Kehribar kolye"
+"[tools.recipes.gold_ring]": "Altın yüzük"
+"[tools.recipes.silver_ring]": "Gümüş yüzük"
+"[tools.recipes.crystal_pendant]": "Kristal kolye"
+"[tools.recipes.gold_circlet]": "Altın taç"
+"[tools.recipes.gold_goblet]": "Altın kadeh"
+"[tools.recipes.silver_goblet]": "Gümüş kadeh"

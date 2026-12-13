@@ -129,7 +129,8 @@ func apply() -> void:
 	if game.fire_shadows != null:
 		game.fire_shadows.enabled = shadows >= SHADOWS_LOW
 	if game.player != null:
-		game.player.set_moves(player_speed, air_jumps)
+		# The walk through everything only where the server takes it too: else each wall would send the body back.
+		game.player.set_moves(player_speed, air_jumps, noclip and may_cheat())
 	# The client's copy of the character as the server's (send_cheats): the copy shows the
 	# weight and the vitals before the server's state comes.
 	var who = game.character

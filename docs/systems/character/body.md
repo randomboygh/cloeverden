@@ -53,7 +53,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (`SAIL_KEEL`); wind drifts the vessel by its `windage` (`SAIL_WIND`, a light one — `SAIL_BREEZE` of that); a
   hull that hit the shore faster than `SAIL_BUMP` bounces (`SAIL_BOUNCE`), `bump` — at what speed (the knock
   in `steps.gd`); `afloat` — whether it holds; `flow` — a river's current (`Currents`, `Character.flow`)
-  carries the vessel and the body in water by the share `SWIM_DEPTH` of itself that is in it. Where the body
+  carries the vessel and the body in water by the share `SWIM_DEPTH` of itself that is in it. With `noclip` (the
+  playtest switch «Noclip», `Cheats`; the benchmark's walks) a body on foot goes through everything at
+  `SPEED × speed_scale` (`_ghost`): no collisions, water, weather or shoves; it stands on the highest ground or
+  water's surface under its head in its middle column (`_ghost_floor`), never falls (`Character._fall`)
+  and stops at a chunk not made yet (`_ghost_made`); `blocked` says no, so the server takes its claims. Where the body
   stands is held by the owner: on the client the player's node passes its place into `body.step` every frame.
 - Snowdrifts are ground (2026-12-04, the user's pick Б): while the snow shows them (`drift_size` =
   `Drifts.size_for(clock.snow)`, as the terrain shader's `drift_size`) the body stands and walks on them, `_drift` in

@@ -1284,6 +1284,19 @@ const SHOTS := {
 		"wear": ["tools:tarred_cloak", "tools:leather_trousers", "tools:moccasins"], "settings": {"pixel_scale": 4}},
 	"tarred-cloak-bag": {"time": 0.45, "season": 2, "bag": true, "slot": 0,
 		"fill": [["tools:tarred_cloak", 1], ["animals:poncho", 1], ["tools:fur_coat", 1]]},
+	# The "Treasures" bundle: the figure close up with a gold ring and an amber pendant, then with a silver ring and a
+	# crystal pendant; gold and silver goblets on a table; the six things in the bag.
+	"treasures-gold": {"warm": true, "time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "keys": [],
+		"wear": ["tools:linen_shirt", "tools:linen_trousers", "tools:moccasins", "tools:gold_ring", "tools:amber_pendant"], "settings": {"pixel_scale": 4}},
+	"treasures-silver": {"warm": true, "time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "keys": [],
+		"wear": ["tools:linen_shirt", "tools:linen_trousers", "tools:moccasins", "tools:silver_ring", "tools:crystal_pendant"], "settings": {"pixel_scale": 4}},
+	"treasures-circlet": {"warm": true, "time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "keys": [],
+		"wear": ["tools:linen_shirt", "tools:linen_trousers", "tools:moccasins", "tools:gold_circlet", "tools:gold_ring"], "settings": {"pixel_scale": 4}},
+	"treasures-glow": {"warm": true, "time": 0.95, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "keys": [],
+		"wear": ["tools:linen_shirt", "tools:linen_trousers", "tools:moccasins", "tools:crystal_pendant"]},
+	"treasures-table": {"warm": true, "time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:table", [-3.0, -2.0], {"top": ["tools:gold_goblet", "tools:silver_goblet", "tools:table_jug", "tools:gold_goblet"]}], ["tools:stone_table", [1.5, -2.0], {"top": ["tools:silver_goblet", "tools:table_candle", "tools:gold_goblet", "tools:silver_goblet"], "top_lit": 1}], ["tools:stool", [-3.5, 0.0]]]},
+	"treasures-bag": {"time": 0.42, "season": 1, "bag": true, "slot": 0,
+		"fill": [["tools:gold_ring", 1], ["tools:silver_ring", 1], ["tools:amber_pendant", 1], ["tools:crystal_pendant", 1], ["tools:gold_goblet", 1], ["tools:silver_goblet", 1], ["tools:gold_circlet", 1]]},
 	"cold": {"time": 0.8, "season": 3, "clearing": true, "wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"],
 		"chill": [22.0, 0.7]},
 	# The state in the corner: thirsty, chilled, wet and out of breath (the drop and the
