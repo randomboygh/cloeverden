@@ -1558,6 +1558,8 @@ class _BenchSettings:
 	var SHADOW_MAPS := [1024, 2048]
 	var QUALITIES := [{}, {}, {}]
 	var PIXEL_SIZES := [1, 1.5, 2, 3]
+	var FPS_LIMITS := [0, -1, 20, 30, 40, 45, 60]
+	var STEADY_FPS := -1
 
 	func _init(log: Array) -> void:
 		said = log

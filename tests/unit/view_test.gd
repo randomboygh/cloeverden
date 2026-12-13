@@ -8,6 +8,7 @@ const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const EdgeHaze := preload("res://src/client/world/edge_haze.gd")
 const AutoQuality := preload("res://src/client/view/auto_quality.gd")
+const FramePace := preload("res://src/client/view/frame_pace.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Others := preload("res://src/client/view/others.gd")
 const Effects := preload("res://src/client/view/effects.gd")
@@ -118,6 +119,7 @@ func run() -> void:
 	_test_light_maps()
 	_test_edge_haze()
 	_test_auto_quality()
+	_test_frame_pace()
 	_test_own_balloon()
 	_test_global_textures()
 	_test_shadow_decoy()
@@ -688,6 +690,68 @@ func _test_auto_quality() -> void:
 	_check(auto.step() == 0 and s.values.auto_ceiling == 0 and s.values.auto_quality, "«Авто» picked starts from the top")
 	auto.window(auto.down_fps() * AutoQuality.SEVERE - 1.0)
 	_check(auto.step() == 1, "one window far too slow steps down at once: %d" % auto.step())
+
+
+## «Предел FPS → ровно» (optimization row 23): the frames held to a divisor of the screen's rate the device keeps,
+## lowered when it is not kept, a try up after a while, back (and a longer wait) when the try fails; the screen's rate
+## learnt from the frames' spacing where the system tells none; the old FPS limits taken over.
+func _test_frame_pace() -> void:
+	_check(FramePace.divisors(60.0) == [60, 30, 20, 15] and FramePace.divisors(120.0) == [120, 60, 40, 30, 24, 20, 17, 15],
+		"the divisors of 60 and 120 Hz: %s" % [FramePace.divisors(120.0)])
+	var pace := FramePace.new()
+	pace.window(30.0)
+	_check(pace.cap == 0, "off, nothing is held")
+	pace.set_on(true)
+	if DisplayServer.screen_get_refresh_rate() <= 0.0:
+		# 120 Hz learnt from frames 8.3 ms apart, a few twice as far.
+		for i in 40:
+			pace.frame(8333 if i % 4 else 16667)
+		pace.window(110.0)
+		_check(pace.seen_rate == 120.0 and pace.cap == 0, "120 Hz learnt from the frames, 110 FPS kept uncapped: %.0f, %d" % [pace.seen_rate, pace.cap])
+	var steps := FramePace.divisors(pace.screen_rate())
+	var r: float = steps[0]
+	pace.window(r * 0.95)
+	_check(pace.cap == 0, "near the screen's rate nothing is held")
+	pace.window(steps[2] * 1.1)
+	_check(pace.cap == steps[2], "between divisors held to the lower: %d" % pace.cap)
+	pace.window(steps[2] * 0.7)
+	_check(pace.cap == steps[3], "the cap not kept goes a divisor down: %d" % pace.cap)
+	for i in FramePace.TRY_AFTER - 1:
+		pace.window(steps[3])
+	_check(pace.cap == steps[3], "held until the try")
+	pace.window(steps[3])
+	_check(pace.cap == steps[2], "a try at the next divisor up: %d" % pace.cap)
+	pace.window(steps[2] * 0.8)
+	_check(pace.cap == steps[3], "a try not kept goes back: %d" % pace.cap)
+	for i in FramePace.TRY_AFTER * 2 - 1:
+		pace.window(steps[3])
+	_check(pace.cap == steps[3], "the next try waits twice as long")
+	pace.window(steps[3])
+	pace.window(steps[2])
+	_check(pace.cap == steps[2], "a try kept stays: %d" % pace.cap)
+	pace.set_on(false)
+	_check(pace.cap == 0, "turned off, the cap goes")
+	Engine.max_fps = 0
+	# Saved before «ровно», 20, 40 and 45: none, 30 and 60 at 0..2.
+	var was_path: String = SettingsScript.path
+	SettingsScript.path = "user://test_fps_steps.cfg"
+	var cfg := ConfigFile.new()
+	var got := []
+	for old in 3:
+		cfg.set_value("game", "fps_limit", old)
+		cfg.save(SettingsScript.path)
+		var loaded = SettingsScript.new(null)
+		loaded.load()
+		got.append(SettingsScript.FPS_LIMITS[loaded.values.fps_limit])
+	cfg.set_value("game", "fps_steps_default", true)
+	cfg.set_value("game", "fps_limit", 1)
+	cfg.save(SettingsScript.path)
+	var after = SettingsScript.new(null)
+	after.load()
+	_check(got == [0, 30, 60] and SettingsScript.FPS_LIMITS[after.values.fps_limit] == SettingsScript.STEADY_FPS,
+		"the old FPS limits are taken over, a new file keeps «ровно»: %s" % [got])
+	DirAccess.remove_absolute(SettingsScript.path)
+	SettingsScript.path = was_path
 
 
 ## A line the player says (their own id from the server, -1 in single player) hangs in a

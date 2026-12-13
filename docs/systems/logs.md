@@ -142,7 +142,8 @@ together now). The runs:
   picture), the crowns laid out as before SHADERS-3B (`TreeVolumes.set_crowns_before`: their cards in no order and
   each leaf clump's card its whole module, as before `tools/art/trees/src/order_crowns.py`; the same picture; the
   chunks' trees drawn again for it and after it), vsync off (`DisplayServer.window_set_vsync_mode`; not in a browser, which shows its frames at the screen's
-  rate). A changed shader is changed in place on what the world draws, settled longer while it is built again, put
+  rate), the frames held steady («Graphics»: `fps_limit` steady, the cap taken at once from the base's frames; the line
+  tells the cap and the share of frames off the median by over a quarter, against the base's). A changed shader is changed in place on what the world draws, settled longer while it is built again, put
   back after with a settling for the next case (unless that one changes the shaders too and settles longer itself).
 - **Shadows**: the other steps of «Shadow quality» in the forest by day and at night with the torch in hand, by the
   campfire at night and in the ears at night from «High» (the plants cast from a fire from that step; the lower ones

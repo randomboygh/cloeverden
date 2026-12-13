@@ -1060,9 +1060,18 @@ func _graphics_rows() -> Array:
 		["[scale]", SIZES,
 			func() -> int: return s.values.pixel_scale,
 			func(i: int) -> void: s.set_value("pixel_scale", i)],
-		["[fps_limit]", Settings.FPS_LIMITS.map(func(v: int) -> String: return "[no_n2]" if v == 0 else str(v)),
+		# None, «ровно» (a divisor of the screen's rate the device keeps, FramePace), or a fixed rate.
+		["[fps_limit]", Settings.FPS_LIMITS.map(func(v: int) -> String:
+				return "[no_n2]" if v == 0 else "[steady_fps]" if v == Settings.STEADY_FPS else str(v)),
 			func() -> int: return s.values.fps_limit,
 			func(i: int) -> void: s.set_value("fps_limit", i)],
+	])
+	# A computer's vsync (Settings `vsync`): on, adaptive, off; a phone and a browser keep the screen's own pace.
+	if s.can_window_mode():
+		rows.append(["[vsync]", ["[on]", "[vsync_adaptive]", "[off]"],
+			func() -> int: return s.values.vsync,
+			func(i: int) -> void: s.set_value("vsync", i)])
+	rows.append_array([
 		_section("sun", "[light_and_shadows]"),
 		# Every shadow in one row, the things' too (user 2026-12-11, Settings `shadow_quality`).
 		["[shadow_quality]", ["[off]", "[low]", "[medium_quality]", "[high]", "[very_high]"],

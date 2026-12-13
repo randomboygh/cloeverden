@@ -568,6 +568,9 @@ func _run() -> void:
 		r.ref = _first if c.get("ref", "") == "first" else _anchor
 		if c.has("ref_name"):
 			r.ref = _named(c.ref_name, r.ref)
+		if c.get("pace", false) and not r.ref.is_empty():
+			r.name = "%s (held to %s, uneven frames %d %% against %d %%)" % [c.name,
+				"none" if Engine.max_fps == 0 else str(Engine.max_fps), roundi(r.uneven * 100.0), roundi(r.ref.uneven * 100.0)]
 		if r.base:
 			_first = r
 		if r.base or c.get("anchor", false):
@@ -744,6 +747,11 @@ func _apply(c: Dictionary) -> bool:
 		s.values.merge(values, true)
 		s.shadow_map = map
 		s.apply()
+	if c.get("pace", false) and not _anchor.is_empty():
+		# «Предел FPS → ровно» (FramePace) held at once from the base's frames, not after its first 5 s window.
+		var pace = game.auto_quality.pace
+		pace.seen_rate = _screen_rate()
+		pace.window(_anchor.fps)
 	for part: String in c.get("hide", []):
 		if not game.render_toggles.is_hidden(part):
 			game.render_toggles.set_hidden(part, true)
@@ -971,6 +979,7 @@ func _remember() -> void:
 	_fire_lit = false
 	_base_values = _saved_values.duplicate(true)
 	_base_values.fps_limit = maxi(0, s.FPS_LIMITS.find(0))
+	_base_values.vsync = 0
 	_base_values.auto_quality = false
 	if _cheats:
 		_base_values.real_time = false
@@ -1261,7 +1270,8 @@ static func _click(cell: Control, down: bool) -> void:
 
 ## The frames `rows` of a case (see _rows): {fps, all_fps (of every frame), low (the 1 % worst, as a rate), ms,
 ## parts (avg ms of each of PerfPanel's six), work (the game's code by part, avg ms), calls, objects, prims (avg a
-## frame), draw_cpu, draw_gpu (the drawing timed on the CPU and the GPU, avg ms, 0 where not timed), freezes, freeze_ms, freeze_list ([ms, biggest part, marks] each), freeze_at, frames}. A frame over
+## frame), draw_cpu, draw_gpu (the drawing timed on the CPU and the GPU, avg ms, 0 where not timed), freezes, freeze_ms, freeze_list ([ms, biggest part, marks] each), freeze_at, frames,
+## uneven (the share of frames off the median by more than a quarter)}. A frame over
 ## freeze_at (FREEZE_MS, or FREEZE_TIMES the usual frame where that is longer) is a freeze, counted apart: the
 ## averages are of the other frames (a freeze of a second would swell the mean of 3 s of frames by ~20 ms,
 ## 2026-12-02), so at least half of them.
@@ -1309,6 +1319,12 @@ static func _summed(rows: Array) -> Dictionary:
 	for i in worst:
 		low_ms += sorted[sorted.size() - 1 - i]
 	low_ms /= maxi(worst, 1)
+	# Frames off the usual one by more than a quarter (shown for 1, 2 and 3 refreshes in turn: a judder).
+	var usual: float = sorted[sorted.size() / 2] if not sorted.is_empty() else 0.0
+	var uneven := 0
+	for f: float in sorted:
+		if f > usual * 1.25 or f < usual * 0.8:
+			uneven += 1
 	var n := maxi(smooth, 1)
 	for i in parts.size():
 		parts[i] /= n
@@ -1319,7 +1335,8 @@ static func _summed(rows: Array) -> Dictionary:
 		"low": 1000.0 / low_ms if low_ms > 0.0 else 0.0, "ms": ms, "parts": parts, "work": work,
 		"calls": counts[0] / n, "objects": counts[1] / n, "prims": counts[2] / n, "draw_cpu": drawn[0] / maxi(drawn[2], 1),
 		"draw_gpu": drawn[1] / maxi(drawn[2], 1), "freezes": freezes.size(),
-		"freeze_ms": freeze_total, "freeze_list": freezes, "freeze_at": freeze_at, "frames": sorted.size()}
+		"freeze_ms": freeze_total, "freeze_list": freezes, "freeze_at": freeze_at, "frames": sorted.size(),
+		"uneven": float(uneven) / maxi(sorted.size(), 1)}
 
 
 ## A frame from the statistics (PerfPanel.on_frame), while a case is timed.

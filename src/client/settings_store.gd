@@ -66,6 +66,10 @@ func load() -> void:
 	# find the settings on none of its steps and stop.
 	if not cfg.has_section_key("game", "light_trees_default"):
 		values.light_trees = true
+	# Before «ровно», 20, 40 and 45 the FPS limits were none, 30 and 60.
+	if not cfg.has_section_key("game", "fps_steps_default"):
+		var old_limit := int(cfg.get_value("game", "fps_limit", 0))
+		values.fps_limit = maxi(0, FPS_LIMITS.find([0, 30, 60][old_limit] if old_limit in [0, 1, 2] else 0))
 	# Before «Качество теней» of five steps (2026-12-11) the shadows were three switches.
 	if not cfg.has_section_key("game", "shadow_quality") and cfg.has_section_key("game", "shadows"):
 		values.shadow_quality = old_shadow_quality(cfg.get_value("game", "shadows", true) == true,
