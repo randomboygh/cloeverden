@@ -151,9 +151,12 @@ together now). The runs:
   against «High» there, when the player's own step keeps none: a phone's run at «Off» timed nothing kept, 2026-12-12),
   with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), and with the figure's right hand in the
   bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`; on a PC such taps stood
-  40–55 ms of «engine», 2026-12-11: the game's code run by a tap counts as the engine's), each set against the night
-  there and followed by a line of what each switch cost: the slowest of the 4 frames from it on, on average, its
-  parts and the game's code in it (`Benchmark._after`).
+  40–55 ms of «engine», 2026-12-11, ~15 ms after #1272 with «draw» waiting less, as a frame that waits for the GPU
+  does, 2026-12-13), each set against the night there and followed by a line of what each switch cost: the slowest of
+  the 4 frames from it on, on average, its parts, the game's code in it and in how many of them each of `PerfPanel`'s
+  marks came (`Benchmark._after`; `ui atlas`: the interface's page of pictures sent to the graphics card,
+  `UiAtlas.sends`; `glyphs`: glyphs the interface's font drew anew, counted only while a benchmark takes the frames;
+  `objects`: many more or fewer things drawn).
 - **Graphics**: the other sizes of the sun's shadow map, the sun rays and the haze at the edge the other way (the other
   switches act only in rain, fog, the morning or by a fire, or were measured: the light trees), parts of the picture
   hidden (`RenderToggles`: the ground; the grass and the bushes; the crowns' node and its shadows; the animals, the

@@ -460,6 +460,16 @@ func _test_bench_switches() -> void:
 		and line.contains("the usual frame 20.0") and line.ends_with("the game's code in it: player 4.0"),
 		"and the report says so in a line: %s" % line)
 	_check(Benchmark._after(rows, []).is_empty(), "no switch, no line")
+	# The marks of the frames it took (PerfPanel.marks_now, the row's last): a PC's taps held the frame waiting for the
+	# GPU (2026-12-13), and what went to the graphics card in those frames tells why.
+	rows[4].append_array([0.0, 0.0, {"glyphs": "+12", "objects": "+60"}])
+	rows[10].append_array([0.0, 0.0, {"glyphs": "+3"}])
+	rows[3].append_array([0.0, 0.0, {"ui atlas": "1 in 0.4 ms"}])
+	var m: Dictionary = Benchmark._after(rows, [2, 10])
+	m.what = "taps"
+	var with_marks := Benchmark._switch_line({"switches": m})
+	_check(m.marks == {"glyphs": 2, "objects": 1} and with_marks.ends_with("; marks in them: glyphs 2, objects 1"),
+		"the marks of the slowest frames are counted and told, not those of the frames passed over: %s" % with_marks)
 
 
 ## The saved-worlds list says when a world was played in words.

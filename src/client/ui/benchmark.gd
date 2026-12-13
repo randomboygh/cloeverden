@@ -205,7 +205,8 @@ var _new_place := false
 var _first := {}
 var _anchor := {}
 ## The frames being collected (see _on_frame), each [ms, its six parts, the game's code by part (µs), calls,
-## objects, prims, its biggest part and what came before it (PerfPanel's, for a frame over FREEZE_MS)].
+## objects, prims, its biggest part and what came before it (PerfPanel's, for a frame over FREEZE_MS), the drawing's
+## CPU and GPU ms, its marks (PerfPanel.marks_now: name -> what it says)].
 var _collect := false
 var _rows: Array = []
 ## The far chunks' budget over the frames timed: [sum of microseconds, frames].
@@ -1076,16 +1077,18 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	return r
 
 
-## What each switch of a case cost: after each (the index of `rows`, the case's frames, when it was made, `marks`),
+## What each switch of a case cost: after each (the index of `rows`, the case's frames, when it was made, `at_frames`),
 ## the slowest of the SWITCH_FRAMES frames from it on (the frame it was made in, those that drew it and built what it
-## needed): {count, ms (their average), worst, parts, work (avg ms, as _summed's), usual (the median frame)}.
-static func _after(rows: Array, marks: Array) -> Dictionary:
+## needed): {count, ms (their average), worst, parts, work (avg ms, as _summed's), marks (in how many of those frames
+## each of PerfPanel's marks came), usual (the median frame)}.
+static func _after(rows: Array, at_frames: Array) -> Dictionary:
 	var parts := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	var work := {}
+	var marks := {}
 	var total := 0.0
 	var worst := 0.0
 	var n := 0
-	for m: int in marks:
+	for m: int in at_frames:
 		var at := -1
 		for i in range(m, mini(m + SWITCH_FRAMES, rows.size())):
 			if at < 0 or rows[i][0] > rows[at][0]:
@@ -1102,6 +1105,8 @@ static func _after(rows: Array, marks: Array) -> Dictionary:
 		var w: Dictionary = row[2]
 		for k: String in w:
 			work[k] = work.get(k, 0.0) + w[k]
+		for k: String in (row[10] if row.size() > 10 else {}):
+			marks[k] = marks.get(k, 0) + 1
 	if n == 0:
 		return {}
 	for k in parts.size():
@@ -1112,7 +1117,7 @@ static func _after(rows: Array, marks: Array) -> Dictionary:
 	for row: Array in rows:
 		sorted.append(row[0])
 	sorted.sort()
-	return {"count": n, "ms": total / n, "worst": worst, "parts": parts, "work": work,
+	return {"count": n, "ms": total / n, "worst": worst, "parts": parts, "work": work, "marks": marks,
 		"usual": sorted[sorted.size() / 2]}
 
 
@@ -1125,6 +1130,15 @@ static func _switch_line(r: Dictionary) -> String:
 		a.ms, a.worst, a.usual, p[0], p[1], p[2], p[3] + p[4] + p[5]]
 	if not a.work.is_empty():
 		line += "; the game's code in it: " + _work_line(a)
+	# What those frames sent the engine to do (PerfPanel's marks: a page of the interface's pictures or a glyph sent to
+	# the graphics card, many things drawn more), in how many of them: a PC's taps held the frame ~15 ms in «engine»
+	# while «draw» waited less, as a frame waiting for the GPU does (2026-12-13).
+	var told := []
+	for k: String in a.get("marks", {}):
+		told.append("%s %d" % [k, a.marks[k]])
+	if not told.is_empty():
+		told.sort()
+		line += "; marks in them: " + ", ".join(told)
 	return line
 
 
@@ -1222,7 +1236,8 @@ func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 	_rows.append([ms, parts.duplicate(), work.duplicate(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
-		f[1][0][0] if f.size() > 1 and not f[1].is_empty() else "", f[2] if f.size() > 2 else [], cpu, gpu])
+		f[1][0][0] if f.size() > 1 and not f[1].is_empty() else "", f[2] if f.size() > 2 else [], cpu, gpu,
+		game.perf.marks_now()])
 
 
 # --- The report ------------------------------------------------------------------------

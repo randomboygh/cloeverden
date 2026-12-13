@@ -28,6 +28,10 @@ static var _row := 0
 ## The pictures added with a key: key -> their AtlasTexture.
 static var _keyed := {}
 static var _dirty := false
+## The page's sends to the graphics card so far and the last one's time (µs): a page sent while the GPU still draws
+## from it can hold the frame until the GPU is done (PerfPanel marks each send, «ui atlas», 2026-12-13).
+static var sends := 0
+static var send_us := 0
 
 
 ## The page's texture (made on first use).
@@ -118,7 +122,10 @@ static func _send() -> void:
 	if not _dirty:
 		return
 	_dirty = false
+	var t := Time.get_ticks_usec()
 	if _image.get_size() == Vector2i(_texture.get_size()):
 		_texture.update(_image)
 	else:
 		_texture.set_image(_image)
+	sends += 1
+	send_us = Time.get_ticks_usec() - t

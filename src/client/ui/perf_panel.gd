@@ -106,6 +106,10 @@ var scene := ""
 ## Video memory and objects drawn in the frame before, to mark a jump (see _engine_marks).
 var _video := 0.0
 var _objects := 0.0
+## The interface page's sends (UiAtlas.sends) and the glyphs of the interface's font (_glyph_count, counted only while
+## a benchmark takes the frames) as of the frame before, to mark what went to the graphics card.
+var _atlas_sends := 0
+var _glyphs := 0
 ## The engine's clock in the frame under way and the one before (Time.get_ticks_usec):
 ## its process began, its drawing began and ended.
 var _away_frames := 0
@@ -285,6 +289,17 @@ func _engine_marks(ms := 0.0) -> void:
 		mark("objects", "%+d" % roundi(objects - _objects))
 	_video = video
 	_objects = objects
+	# What the interface sent to the graphics card while the GPU may still draw from it (a frame that waited after a tap in
+	# the bag on a PC: «engine» up, «draw» down, 2026-12-13): its page of pictures, a glyph its font drew anew.
+	var atlas: int = UiStyle.UiAtlas.sends
+	if atlas != _atlas_sends:
+		mark("ui atlas", "%d in %.1f ms" % [atlas - _atlas_sends, UiStyle.UiAtlas.send_us / 1000.0])
+		_atlas_sends = atlas
+	if on_frame.is_valid():
+		var glyphs := _glyph_count()
+		if _glyphs > 0 and glyphs > _glyphs:
+			mark("glyphs", "+%d" % (glyphs - _glyphs))
+		_glyphs = glyphs
 	var gl := _gl.take()
 	if not gl.is_empty():
 		if gl.programs > 0.0 or gl.build_ms >= 1.0:
@@ -305,6 +320,22 @@ func _engine_marks(ms := 0.0) -> void:
 		for f: Array in gl.frames:
 			long_frames.append([f[0] + _page_offset, f[1], f[2]])
 		attach_long_frames()
+
+
+## The glyphs the interface's font holds drawn, at every size it was drawn at: one drawn anew is sent to the graphics
+## card when the text is drawn.
+static func _glyph_count() -> int:
+	var ts := TextServerManager.get_primary_interface()
+	var n := 0
+	for rid: RID in UiStyle.font().get_rids():
+		for size: Vector2i in ts.font_get_size_cache_list(rid):
+			n += ts.font_get_glyph_list(rid, size).size()
+	return n
+
+
+## The marks of the frame under way, by name with what they say (see mark): on_frame reads them before they go.
+func marks_now() -> Dictionary:
+	return _marks.duplicate()
 
 
 ## Tells `what` beside the last freeze kept, when that ended within GC_LATE ms and
