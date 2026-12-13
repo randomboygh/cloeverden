@@ -147,8 +147,9 @@ func _make_game_modules() -> void:
 	placed.read_footprints()
 	props.watch(placed)
 	wildlife = RemoteWildlife.new()
-	# Over a socket the animals glide between the server's snapshots.
-	wildlife.smooth = link.join_url != ""
+	# The animals glide between the server's snapshots: over a socket, and from the server
+	# inside the game, which steps 20 times a second (Runner.LOCAL_TICK).
+	wildlife.smooth = true
 	character = CharacterScript.new(self)
 	trip = Trip.new(self)
 	character.clock = clock

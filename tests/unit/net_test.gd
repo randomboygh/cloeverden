@@ -131,10 +131,10 @@ func _test_glide() -> void:
 	wild.take_snap([[1, Vector3(1.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
 	_check(a.pos == Vector3.ZERO and a.gliding, "a snapshot near starts a glide from where the animal is drawn")
 	a.since -= a.span * 0.5
-	wild.glide()
+	wild.glide(0.0)
 	_check(a.pos.x > 0.2 and a.pos.x < 0.8 and a.gliding, "half way through, half way there: %s" % a.pos)
 	a.since -= a.span
-	wild.glide()
+	wild.glide(0.0)
 	_check(a.pos == Vector3(1.0, 0.0, 0.0) and not a.gliding, "and then there")
 	wild.take_snap([[1, Vector3(10.0, 0.0, 0.0), 0.0, 1.0, false, false, true, 0.0, false, true, "wander"]])
 	_check(a.pos == Vector3(10.0, 0.0, 0.0) and not a.gliding, "a far one is put there at once")

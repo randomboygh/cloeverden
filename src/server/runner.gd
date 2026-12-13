@@ -4,7 +4,10 @@ extends Node
 ## restarts its scene (a server made from the menu, С5). Every frame, before the
 ## client's own work (process_priority), it ticks the session's steps and has the world
 ## made around the players (Session.make_chunks) within the budgets the client gives it
-## (near_us, far_us), then forgets the far chunks. In single player the game's pause
+## (near_us, far_us), then forgets the far chunks. The steps go at most every `tick`
+## seconds (single player: LOCAL_TICK, 20 a second), the time between taken at once, so a
+## frame rate above it does not step the rules more often; the world is made every frame.
+## In single player the game's pause
 ## (its menu open) stops the tick but not the making of the world, which reaches
 ## farther then (PAUSE_ZONE); `held` stops it the same way while the death screen waits
 ## for a lone player's choice. A server's world never pauses (`pausable`). What each
@@ -19,6 +22,10 @@ const BUDGET_US := 8000
 ## beds, nature, herds, traps, boats, lines, land, spoiling) are stepped together: they
 ## go by the game's minutes, and a step every frame cost ~0.5 ms in a phone's browser.
 const THINGS_EVERY := 0.5
+## Seconds between the steps of the server inside the game (LocalHost; optimization row 22,
+## CPU-3B): 20 a second, as a phone that draws 20 frames a second always stepped them, and
+## the animals glide between their snapshots as over a socket (RemoteWildlife.smooth).
+const LOCAL_TICK := 0.05
 
 var session: Session
 ## The game's pause stops the tick (single player); false on a server.
@@ -40,6 +47,11 @@ var spent_us := 0
 var took_us := {}
 ## Seconds of play since the things of the world last stepped (THINGS_EVERY).
 var _things_delta := 0.0
+## Seconds between the steps of the tick: 0 steps every frame (a server keeps its own rate,
+## ServerMain.FPS).
+var tick := 0.0
+## Seconds of play gathered since the last step of the tick (`tick`).
+var _tick_delta := 0.0
 
 
 func _init(s: Session) -> void:
@@ -56,6 +68,10 @@ func _process(delta: float) -> void:
 		# While everyone sleeps the night goes by fast.
 		if playing:
 			delta *= session.sleep_speed()
+		_tick_delta += delta
+	if not paused and _tick_delta >= tick:
+		delta = _tick_delta
+		_tick_delta = 0.0
 		var t := Time.get_ticks_usec()
 		Journal.trace("server: clock")
 		session.step_clock(delta)

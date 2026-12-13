@@ -74,7 +74,10 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `step` is empty; the season, the weather and its strengths — only from snapshots. `remote_wildlife.gd` — the
   animals' copy: its own `Animal` (number, kind, place, `lift`, `facing`, `flying`, `perched`, `moving`, `hop`,
   `left`, `near`, `state`, `tint`, `frame`, `fresh`, `aloft()`), the same signals `born` / `gone` / `stepped`;
-  `fresh` is set by `snap`, `creatures.gd` takes it off when it has set the picture.
+  `fresh` is set by `snap`, `creatures.gd` takes it off when it has set the picture. With `smooth` (always now:
+  over a socket ~10 snapshots a second, from the server inside the game 20) an animal glides from where it is
+  drawn to the snapshot's place over the time between the last two, `glide(delta)` each frame on the frames'
+  own clock.
 - `src/client/game/creatures.gd`, `props.gd`, `fire_shadows.gd`, `voices.gd`, `sky.gd`, the HUD, the sounds —
   read the copies as they read the rules; the save is put into the server's session by
   `save.restore_world()` (`Session.from_saved`, [saving.md](../saving.md)); the «Testing» page (`settings.gd`:
