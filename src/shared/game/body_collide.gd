@@ -164,8 +164,10 @@ func standing(at: Vector3) -> bool:
 
 ## True if the body standing at `at` (world units) would be inside something solid. Coming from `from` (world
 ## units), a trunk's foot it was in already holds it only where it would be deeper in (a tree grown round it, a trunk
-## narrowing up it came down beside, _trunk_touched).
+## narrowing up it came down beside, _trunk_touched). Nothing holds a body walking through everything (noclip).
 func blocked(at: Vector3, from := Vector3.INF) -> bool:
+	if noclip:
+		return false
 	if not Plants.SOLID.is_empty():
 		_find_posts(at / CELL, false)
 	_from = from / CELL

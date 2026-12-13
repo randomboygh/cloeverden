@@ -47,7 +47,8 @@ the game's own day speed and real weather as a server's `Config`); one table `Se
 switch's field and key on the wire, and «off» sends `cheats_of(_test_defaults)`, every key as the game comes
 (`security_test` `_test_cheats_off`). Over a socket the switch «Cheats on the server» sends them — on a
 server for checking and from the host of any server `src/server/cheats.gd` takes them: speed
-and pace of work, jumps in the air (`Player.cheat_air`), skills' growth, overload, hunger, thirst, tiredness,
+and pace of work, jumps in the air (`Player.cheat_air`), walking through everything (`Body.noclip`, «Noclip» on
+«Player»; the benchmark's walks turn it on), skills' growth, overload, hunger, thirst, tiredness,
 cold — one's own; building, wear, making, free items, animals' attacks, the clock — the whole world's
 (`Requests.may_cheat` = `Config.playtest` or a host; on a server for checking AI debugging is for everyone
 too); once, `at` puts the body at a point (`Player.teleport`): the «Go» of the «Markers» tab

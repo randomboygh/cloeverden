@@ -887,7 +887,7 @@ func _test_cheats_off() -> void:
 	var req: Requests = p[1].link.requests
 	req.may_cheat = true
 	var state := func() -> Dictionary:
-		var d := {"haste": a.haste, "speed": a.body.speed_scale, "air": a.cheat_air, "skill": a.skills.rate,
+		var d := {"haste": a.haste, "speed": a.body.speed_scale, "air": a.cheat_air, "noclip": a.body.noclip, "skill": a.skills.rate,
 			"heavy": a.inventory.heavy, "decay": s.rules.building_decay_days, "time": s.clock.time_speed,
 			"air_pin": s.clock.air_pin, "wind": s.clock.wind_pin, "wind_dir": s.clock.wind_dir_pin}
 		for k: String in Requests.Cheats.VITALS:
@@ -1038,6 +1038,11 @@ func _test_cheats() -> void:
 		"on a playtest one the benchmark's fire is set round the one asking and held")
 	req.handle(["cheats", 27, [{"wildfire": false}]])
 	_check(s.wildfire.spent == 0.0 and s.wildfire.burning.is_empty(), "and put out")
+	req.handle(["cheats", 28, [{"noclip": "yes"}]])
+	_check(not a.body.noclip, "the walk through everything wants a bool")
+	req.handle(["cheats", 29, [{"noclip": true}]])
+	_check(a.body.noclip and not a.body.blocked(a.at), "and is taken as one: nothing holds the server's body then")
+	req.handle(["cheats", 30, [{"noclip": false}]])
 	a.vitals.revive(1.0)
 	a.vitals.harm = true
 	a.teleport(to)

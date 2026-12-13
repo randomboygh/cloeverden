@@ -192,7 +192,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (`rasterizer_scene_gles3.cpp:2513` in Godot 4.5.1, `used_opaque_stencil`), and `world`, `grass`, `leaves`,
   `sprite`, `edge_fog` and `tree_volume` mark it for the player's silhouette and the fires' drawn shadows. A
   transparent shader writing the stencil does not force it. The benchmark's case «stencil marks off» (`BenchShaders`)
-  times what it costs on a device; Mobile (the APK) has no such pass.
+  times what it costs on a device: nothing on a PC's GTX 1650 nor a phone browser's Adreno (2026-12-13). Mobile
+  (the APK) has no such pass, only sorts the opaque stencil users apart (`render_forward_mobile.cpp:892`), yet a
+  Huawei's Mali-G76 gained 10.6 ms from the marks off (2026-12-13; why is not known: «Graphics» splits the trees'
+  marks off and has a control rebuilding every shader unchanged).
 
 ## Gotchas moved from CLAUDE.md
 
