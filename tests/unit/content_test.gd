@@ -1095,6 +1095,13 @@ func _test_hot_reload() -> void:
 	for i in 20:
 		quiet = quiet and not watch.step()
 	_check(quiet, "and not files of other kinds")
+	var timed := ContentWatch.new(dir)
+	var done := timed.passes
+	var ended := false
+	var end := Time.get_ticks_msec() + 5000
+	while timed.passes == done and Time.get_ticks_msec() < end:
+		timed.step_timed(1000)
+	_check(timed.passes == done + 1 and not ended, "a timed step ends a pass within a few calls and stops there")
 	var ids := Mat.IDS.duplicate()
 	var problems := Mods.rescan(true)
 	_check(problems.is_empty() and not Mods.cells_kept and Mat.IDS == ids and Content.live,
