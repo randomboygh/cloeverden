@@ -17,8 +17,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 180 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 25 | hands, Workbench, Drying rack, Loom |
+| Crafting (`craft`) | 181 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 27 | hands, Workbench, Drying rack, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 41 | Campfire, Kiln |
 
@@ -194,6 +194,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Flower wreath `plants:flower_wreath` | Flower wreath ×1 | Evening primrose flowers ×6, Fiber ×1 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
 | Framed flower `plants:flower_frame` | Framed flower ×1 | Evening primrose flowers ×1, Planks ×1 | — | Workbench | — | 3 s | — | 5 | 1. Primitive tools | — |
 | Vase of flowers `plants:table_vase` | Vase of flowers ×1 | Clay pot ×1, Evening primrose flowers ×2 | — | hands | — | 2 s | Craftsmanship 2 | 8 | 3. Pottery and early metalworking | — |
+| Hand quern `plants:quern` | Hand quern ×1 | Cut stone ×2, Planks ×1, Branch ×1 | — | Workbench | — | 8 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
 | Tar torch `tools:tar_torch` | Tar torch ×1 | Branch ×1, Cloth ×1, Tar ×1 | — | hands | — | 3 s | Craftsmanship 2 | 9 | 3. Pottery and early metalworking | — |
 | Tarred cloak `tools:tarred_cloak` | Tarred cloak ×1 | Cloth ×3, Tar ×2, Cord ×1 | — | Workbench | bone needle (wear 2) | 12 s | Craftsmanship 2 | 9 | 3. Pottery and early metalworking | — |
 | Watering can `tools:watering_can` | Watering can ×1 | Planks ×3, Cord ×1 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
@@ -232,7 +233,9 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Linen thread `plants:linen_thread` | Linen thread ×1 | Flax stems ×3 | — | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Linen cloth `plants:cloth` | Cloth ×2 | Linen thread ×4 | — | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Cloth from yarn `animals:cloth_from_wool_yarn` |
 | Planks `tools:planks` | Planks ×2 | Log ×1 | — | Workbench | axe | 3 s | — | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
-| Flour `plants:flour` | Flour ×1 | Seed ×4 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | — |
+| Flour `plants:flour` | Flour ×1 | Seed ×4 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | Flour on the quern `plants:flour_from_grain`, Acorn flour `plants:flour_from_roasted_acorns` |
+| Flour on the quern `plants:flour_from_grain` | Flour ×2 | Seed ×4 | — | Hand quern | — | 2 s | — | 6 | 1. Primitive tools | Flour `plants:flour`, Acorn flour `plants:flour_from_roasted_acorns` |
+| Acorn flour `plants:flour_from_roasted_acorns` | Flour ×1 | Roasted acorns ×3 | — | Hand quern | — | 2 s | — | 9 | 3. Pottery and early metalworking | Flour `plants:flour`, Flour on the quern `plants:flour_from_grain` |
 | Slate `materials:roof_slate` | Slate ×1 | Stone ×1 | — | Workbench | pickaxe | 4 s | — | 3 | 1. Primitive tools | — |
 | Dried thyme `plants:dried_thyme` | Dried thyme ×1 | Thyme sprigs ×3 | — | Drying rack | — | 6 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
 | Dried mint `plants:dried_mint` | Dried mint ×1 | Mint sprigs ×3 | — | Drying rack | — | 6 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |

@@ -31,6 +31,8 @@ static func prop(model: String):
 			return hide_rug()
 		"brine_tub":
 			return brine_tub()
+		"quern":
+			return quern()
 		"brick_stove":
 			return brick_stove()
 		"wall_hide":
@@ -159,6 +161,41 @@ static func brine_tub() -> VoxelModel:
 			m.set_voxel(Vector3i(x, 5, z), STONE)
 	m.set_voxel(Vector3i(3, 6, 3), STONE * 1.1)
 	m.set_voxel(Vector3i(4, 6, 4), STONE * 1.1)
+	return m
+
+
+## A hand quern on one cell: a plank board, on it the wide bed stone and the runner stone over it, low round
+## slabs with a dark seam between; a feed eye in the runner with grain in it, a wooden handle
+## standing near its rim, a little flour spilled on the board in front.
+static func quern() -> VoxelModel:
+	var m := VoxelModel.new()
+	var board := WOOD * 0.95
+	var flour := Color(0.92, 0.89, 0.8)
+	var grain := Color(0.82, 0.66, 0.36)
+	for z in 8:
+		for x in 8:
+			m.set_voxel(Vector3i(x, 0, z), board * (0.84 if z == 2 or z == 5 else (0.94 if (x * 5 + z) % 7 == 0 else 1.0)))
+	for y in range(1, 5):
+		for z in 8:
+			for x in 8:
+				var d := Vector2(x + 0.5 - 4.0, z + 0.5 - 4.0).length()
+				if d > (3.95 if y < 3 else 3.7):
+					continue
+				var c := STONE * (0.9 if (x * 3 + z + y) % 5 == 0 else 1.0)
+				if y == 1:
+					c *= 0.9
+				elif y == 2:
+					if d > 3.3:
+						c = STONE_DARK * 0.85
+				elif y == 4:
+					c *= 1.1
+					if d < 1.2:
+						c = grain * (1.1 if (x + z) % 2 else 0.95)
+				m.set_voxel(Vector3i(x, y, z), c)
+	for y in range(5, 8):
+		m.set_voxel(Vector3i(6, y, 4), WOOD_DARK if y < 7 else WOOD)
+	for p: Vector3i in [Vector3i(0, 1, 7), Vector3i(1, 1, 7), Vector3i(6, 1, 7), Vector3i(7, 1, 7), Vector3i(7, 1, 6)]:
+		m.set_voxel(p, flour)
 	return m
 
 

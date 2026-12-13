@@ -89,6 +89,9 @@ content/plants/
   stew/                 "Stew": vegetable stew (turnip, carrot, peas) and mushroom stew (mushrooms, a turnip), boiled
                         with a full waterskin in a pot of "Tools" on the campfire (cooking level 2); a bowl fills more than
                         what went in and warms like a tea (`warms`); meat stew and fish soup are in "Animals" (`stew/`)
+  quern/                "Hand quern": two millstones on a board, a station of one cell made at the workbench of cut stone
+                        (crafting level 1); four grains give two flours there in half the time of grinding by hand, and
+                        roasted acorns grind into flour too
   snowman/              "Snowman": rolled by hand from snow (gathered where it lies), twigs, charcoal and a carrot; furniture
                         on one cell, a picture in 4 views (`picture`) that melts in warm air (`melts`) stage by stage and leaves its twigs, coal and carrot
   dyes/                 "Dyes": black (charcoal), yellow (evening primrose), pink (cranberry, raspberry), violet

@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/quern/bundle.yaml
+"[plants.quern.bundle]": "Molino de mano"
+
+# content/plants/quern/data/items.yaml
+"[plants.items.quern]": "Molino de mano"
+"[plants.items.quern.about]": "Dos muelas redondas sobre una tabla: el grano que se echa en el ojo de la de arriba se muele al girarla por el mango. Da harina más rápido y el doble que moliendo a mano."
+
+# content/plants/quern/data/recipes.yaml
+"[plants.recipes.quern]": "Molino de mano"
+"[plants.recipes.flour_from_grain]": "Harina en el molino"
+"[plants.recipes.flour_from_roasted_acorns]": "Harina de bellota"

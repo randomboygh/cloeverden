@@ -1,0 +1,27 @@
+# Recipes of the "Hand quern" bundle: the quern of two cut stones ("Materials") on a plank with a branch for a
+# handle, at the workbench ("Tools and crafting"); crafting level 1 opens it (decision 202). At the quern four
+# grains give two flours in half the time of grinding by hand (the "Ears" bundle's flour); the work grows
+# crafting, like grinding by hand.
+- id: quern
+  title: "[plants.recipes.quern]"
+  makes: quern
+  level: 1
+  needs: {materials:cut_stone: 2, materials:planks: 1, resources:branch: 1}
+  at: tools:workbench
+  time: 8
+- id: flour_from_grain
+  title: "[plants.recipes.flour_from_grain]"
+  makes: flour
+  count: 2
+  needs: {grain: 4}
+  at: quern
+  process: refine
+  time: 2
+# Roasted acorns ("Roasted acorns" bundle) ground into flour: bread when no wheat grows.
+- id: flour_from_roasted_acorns
+  title: "[plants.recipes.flour_from_roasted_acorns]"
+  makes: flour
+  needs: {roasted_acorns: 3}
+  at: quern
+  process: refine
+  time: 2
