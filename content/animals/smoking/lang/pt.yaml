@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Defumação"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Defumadouro"
+"[animals.items.smokehouse.about]": "Uma cabana de tábuas sobre uma fornalha de pedra. Acende-a e alimenta-a com combustível: enquanto arde devagar, a carne e o peixe crus lá dentro são defumados."
+"[animals.items.smoked_meat]": "Carne defumada"
+"[animals.items.smoked_meat.about]": "Carne defumada no defumadouro. Nunca estraga e alimenta mais que o charque."
+"[animals.items.smoked_fish]": "Peixe defumado"
+"[animals.items.smoked_fish.about]": "Peixe defumado no defumadouro. Nunca estraga: uma reserva para o inverno."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Defumadouro"
+"[animals.recipes.smoked_meat]": "Carne defumada"
+"[animals.recipes.smoked_fish_from_roach]": "Peixe defumado"
+"[animals.recipes.smoked_fish_from_pike]": "Peixe defumado"
+"[animals.recipes.smoked_fish_from_salmon]": "Peixe defumado"
+"[animals.recipes.smoked_fish_from_cod]": "Peixe defumado"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Peixe defumado"
+"[animals.recipes.smoked_fish_from_catfish]": "Peixe defumado"
+"[animals.recipes.smoked_fish_from_perch]": "Peixe defumado"

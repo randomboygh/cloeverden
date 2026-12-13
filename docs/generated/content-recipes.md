@@ -17,10 +17,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 191 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 192 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 28 | hands, Workbench, Drying rack, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 42 | Campfire, Kiln |
+| Cooking (`cook`) | 50 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -66,6 +66,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Drying rack `tools:drying_rack` | Drying rack ×1 | Branch ×8, Cord ×3 | — | Workbench | — | 8 s | — | 3 | 1. Primitive tools | — |
 | Butcher a small carcass `animals:raw_meat_from_small_carcass` | Raw meat ×1; by-product: Bone ×1 (50%); by-product: Hide ×1 (30%) | Small carcass ×1 | — | hands | — | 3 s | — | 1 | 0. Survival without tools | Butcher a carcass `animals:raw_meat_from_carcass` |
 | Butcher a carcass `animals:raw_meat_from_carcass` | Raw meat ×5; by-product: Hide ×1; by-product: Bone ×3; by-product: Fat ×2; by-product: Tooth ×2 | Carcass ×1 | — | hands | knife (wear 2) | 10 s | — | 3 | 1. Primitive tools | Butcher a small carcass `animals:raw_meat_from_small_carcass` |
+| Smokehouse `animals:smokehouse` | Smokehouse ×1 | Stone ×10, Clay ×4, Planks ×6, Cord ×2 | — | Workbench | — | 12 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Grass bedding `tools:grass_mat` | Grass bedding ×1 | Fiber ×10, Cord ×2 | — | hands | — | 8 s | — | 2 | 1. Primitive tools | — |
 | Fur sleeping bag `tools:fur_bedroll` | Fur sleeping bag ×1 | Hide ×3, Cord ×2 | — | hands | bone needle (wear 2) | 14 s | — | 4 | 1. Primitive tools | — |
 | Tallow candle `tools:tallow_candle` | Tallow candle ×1 | Fat ×1, Fiber ×1 | — | hands | — | 3 s | — | 4 | 1. Primitive tools | — |
@@ -289,6 +290,14 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Roast fish `animals:roasted_fish_from_catfish` | Roast fish ×1 | Catfish ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | Roast fish `animals:roasted_fish_from_roach`, Roast fish `animals:roasted_fish_from_pike`, Roast fish `animals:roasted_fish_from_salmon`, Roast fish `animals:roasted_fish_from_cod`, Roast fish `animals:roasted_fish_from_parrotfish`, Roast fish `animals:roasted_fish_from_perch` |
 | Roast fish `animals:roasted_fish_from_perch` | Roast fish ×1 | Perch ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | Roast fish `animals:roasted_fish_from_roach`, Roast fish `animals:roasted_fish_from_pike`, Roast fish `animals:roasted_fish_from_salmon`, Roast fish `animals:roasted_fish_from_cod`, Roast fish `animals:roasted_fish_from_parrotfish`, Roast fish `animals:roasted_fish_from_catfish` |
 | Roast meat `animals:roasted_meat` | Roast meat ×1 | Raw meat ×1, Branch ×1 | — | Campfire (or Fireplace) | — | 4 s | — | 2 | 0. Survival without tools | — |
+| Smoked meat `animals:smoked_meat` | Smoked meat ×2 | Raw meat ×2 | — | Smokehouse | — | 20 s | Cook 4 | 6 | 1. Primitive tools | — |
+| Smoked fish `animals:smoked_fish_from_roach` | Smoked fish ×2 | Roach ×2 | — | Smokehouse | — | 15 s | Cook 4 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_parrotfish`, Smoked fish `animals:smoked_fish_from_catfish`, Smoked fish `animals:smoked_fish_from_perch` |
+| Smoked fish `animals:smoked_fish_from_pike` | Smoked fish ×2 | Pike ×2 | — | Smokehouse | — | 15 s | Cook 4 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_parrotfish`, Smoked fish `animals:smoked_fish_from_catfish`, Smoked fish `animals:smoked_fish_from_perch` |
+| Smoked fish `animals:smoked_fish_from_salmon` | Smoked fish ×2 | Salmon ×2 | — | Smokehouse | — | 15 s | Cook 4 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_parrotfish`, Smoked fish `animals:smoked_fish_from_catfish`, Smoked fish `animals:smoked_fish_from_perch` |
+| Smoked fish `animals:smoked_fish_from_cod` | Smoked fish ×2 | Cod ×2 | — | Smokehouse | — | 15 s | Cook 4 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_parrotfish`, Smoked fish `animals:smoked_fish_from_catfish`, Smoked fish `animals:smoked_fish_from_perch` |
+| Smoked fish `animals:smoked_fish_from_parrotfish` | Smoked fish ×2 | Parrotfish ×2 | — | Smokehouse | — | 15 s | Cook 4 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_catfish`, Smoked fish `animals:smoked_fish_from_perch` |
+| Smoked fish `animals:smoked_fish_from_catfish` | Smoked fish ×2 | Catfish ×2 | — | Smokehouse | — | 15 s | Cook 4 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_parrotfish`, Smoked fish `animals:smoked_fish_from_perch` |
+| Smoked fish `animals:smoked_fish_from_perch` | Smoked fish ×2 | Perch ×2 | — | Smokehouse | — | 15 s | Cook 4 | 6 | 1. Primitive tools | Smoked fish `animals:smoked_fish_from_roach`, Smoked fish `animals:smoked_fish_from_pike`, Smoked fish `animals:smoked_fish_from_salmon`, Smoked fish `animals:smoked_fish_from_cod`, Smoked fish `animals:smoked_fish_from_parrotfish`, Smoked fish `animals:smoked_fish_from_catfish` |
 | Bone glue `materials:bone_glue` | Bone glue ×1 | Bone ×3, Branch ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Sundew glue `plants:bone_glue_from_sundew` |
 | Roasted acorns `plants:roasted_acorns` | Roasted acorns ×1 | Acorn ×6 | Clay pot ×1 | Campfire (or Fireplace) | — | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Sundew glue `plants:bone_glue_from_sundew` | Bone glue ×1 | Sundew leaves ×6, Branch ×1 | Clay pot ×1 | Campfire (or Fireplace) | — | 6 s | Cook 2 | 8 | 3. Pottery and early metalworking | Bone glue `materials:bone_glue` |

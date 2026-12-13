@@ -1,4 +1,4 @@
-# Recipes of the "Smokehouse" bundle: the smokehouse of stones and clay ("Resources") under planks tied with cord
+# Recipes of the "Smoking" bundle: the smokehouse of stones and clay ("Resources") under planks tied with cord
 # ("Materials"), at the workbench ("Tools and crafting"), crafting level 2 opens it; at the lit smokehouse two pieces of
 # raw meat or two fish of a kind are smoked, cooking level 4 opens them (decision 202). Fields — docs/DATA_MODEL.md.
 - id: smokehouse

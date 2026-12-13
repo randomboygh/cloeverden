@@ -960,6 +960,8 @@
 "[field.items.flame.about]": "Where in its model a furnace's flames burn, in voxels"
 "[field.items.light_lift]": "Light height"
 "[field.items.light_lift.about]": "How many voxels over its flames its light hangs"
+"[field.items.smoke]": "Smoke at"
+"[field.items.smoke.about]": "Where in its model the smoke of its fire comes out, in voxels (a smokehouse's ridge)"
 "[field.items.hot]": "Hot fuel"
 "[field.items.hot.about]": "Burns hot enough for a forge"
 "[field.items.sprite]": "Sprite"

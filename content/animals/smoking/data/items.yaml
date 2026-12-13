@@ -1,4 +1,4 @@
-# Items of the "Smokehouse" bundle: a plank hut on a stone firebox ("Resources", "Materials"), a station that burns
+# Items of the "Smoking" bundle: a plank hut on a stone firebox ("Resources", "Materials"), a station that burns
 # any fuel like a kiln (fire, fuel_max, fuel_start 0); while it burns, raw meat and fish hung in it are smoked. Smoked
 # meat and fish keep for ever, like jerky, and feed better than it (decision 203, backlog 2b.12).
 - id: smokehouse

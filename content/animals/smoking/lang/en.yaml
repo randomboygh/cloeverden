@@ -2,7 +2,7 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/animals/smoking/bundle.yaml
-"[animals.smoking.bundle]": "Smokehouse"
+"[animals.smoking.bundle]": "Smoking"
 
 # content/animals/smoking/data/items.yaml
 "[animals.items.smokehouse]": "Smokehouse"

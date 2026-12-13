@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Копчення"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Коптильня"
+"[animals.items.smokehouse.about]": "Дощана будка на кам'яній топці. Розпали її й підкладай паливо: поки вона жевріє, сире м'ясо й риба всередині коптяться."
+"[animals.items.smoked_meat]": "Копчене м'ясо"
+"[animals.items.smoked_meat.about]": "М'ясо, прокопчене в коптильні. Не псується і ситніше за в'ялене."
+"[animals.items.smoked_fish]": "Копчена риба"
+"[animals.items.smoked_fish.about]": "Риба, прокопчена в коптильні. Не псується: запас на зиму."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Коптильня"
+"[animals.recipes.smoked_meat]": "Копчене м'ясо"
+"[animals.recipes.smoked_fish_from_roach]": "Копчена риба"
+"[animals.recipes.smoked_fish_from_pike]": "Копчена риба"
+"[animals.recipes.smoked_fish_from_salmon]": "Копчена риба"
+"[animals.recipes.smoked_fish_from_cod]": "Копчена риба"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Копчена риба"
+"[animals.recipes.smoked_fish_from_catfish]": "Копчена риба"
+"[animals.recipes.smoked_fish_from_perch]": "Копчена риба"
