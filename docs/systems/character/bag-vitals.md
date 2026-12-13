@@ -22,23 +22,21 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `Placed.spoil` spoils every chest at once.
   `freshness(i)` — the strip on a cell and «Freshness» in the description; `worn(i)` of food is 0 (it is not
   repaired). What is worn (`gear`: a body slot → an item, `WEAR_SLOTS` head, body, legs, feet, back, and for looks only neck, wrists and
-  ornament: a feather in the hair) stays in
-  its own cell, like a tool in the hand (`worn_slot(on)` — the first stack of this thing without things
-  inside, `worn_on(i)` — what a cell is worn as; in the window and the hotbar the mark «W»): `wear(i)` puts it
-  on, the former in this slot is taken off; `take_off(slot)` takes it off, the thing lies where it lay. A
-  thing that left the bag (`take_slot`, `put_into`, `move_slot`, including an exchange from a chest) is taken
-  off by itself (`_leave`/`_left`); `move_all` does not touch what is worn
-  (`move_slot_to`/`move_all_to` go over several bags in turn: first onto their stacks of the thing, then into their
-  free slots, for the chests near, see `network/protocol.md`), `sort` moves it with the rest
-  (except the bag on the back), it stays worn; `remove` (recipes) does not take the bag off the back. A bag on
-  the back (`wear_on: back`, `bag_slots`) adds cells after `base` (`grow(n)` makes `base` `n` wider for the
-  playtest's free items, `grown`, saved; narrowed, what the cells taken away held goes into free ones) and itself lies in the first `base` (it does
-  not put itself into its own cells); taken off, it carries its things away in itself (like a taken chest,
-  `contents`) and returns them when it is put on again; the weight does not change: `stack_weight` counts the
-  things of bags lying in the bag too, to any depth. Saved in `to_dict` (`gear`); an old save where what was
-  worn lay separately puts it into a free cell (`from_dict`), and without a free one it is carried separately
-  (`apart()`: weighs itself, is taken off into a free cell). At death what is worn stays on the character
-  (`take_all` takes the rest). A bag or a chest lying in a cell (not a bag on the back) is opened by `open(k)`
+  ornament: a feather in the hair; `gear_dye` its dye, `gear_q` its quality when not normal) has left the bag's cells
+  for its body slot (user's pick 2026-12-13, decision 157 changed): `wear(i)` takes one of cell `i` out of the bag, and
+  what was worn in that slot comes off into cell `i` when it is left empty, else into the first free cell
+  (`"full"` when there is none, for a stack of more than one); `take_off(slot)` puts it into the first free cell of
+  the `base` ones, `"full"` (the character's nag «No free slot in the bag») when there is none. The tools in the
+  hands still stay in their cells. What is worn weighs with the bag (`weight`), is not counted by `count` nor
+  taken by `remove` (recipes), `gear_stack(slot)` gives it as a cell would hold it. A bag on the back (`wear_on:
+  back`, `bag_slots`) adds cells after `base` (`grow(n)` makes `base` `n` wider for the playtest's free items,
+  `grown`, saved; narrowed, what the cells taken away held goes into free ones); it is not put on from its own
+  cells (`"inside"`); taken off, it carries its things away in itself (like a taken chest, `contents`) and returns
+  them when it is put on again; the weight does not change: `stack_weight` counts the things of bags lying in the
+  bag too, to any depth. Saved in `to_dict` (`gear`, `gear_dyes`, `gear_q`, and `gear_out` true: a save without it
+  is of when the worn lay in a cell, and `from_dict` takes one of the first stack of each worn thing out of the
+  cells, `_out_of_slots`; a thing found in none was worn apart already). At death what is worn stays on the
+  character (`take_all` takes every cell, the bag on the back's too). A bag or a chest lying in a cell (not a bag on the back) is opened by `open(k)`
   as a separate bag (`room_of`: `bag_slots` or `storage`, a chest with things is not taken), `close(k, bag)`
   puts its things back into the cell's `contents`.
 - `src/shared/game/vitals.gd` — health, satiety, water, vigour, stamina (0..`MAX`), the price of actions

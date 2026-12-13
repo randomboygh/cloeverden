@@ -4,7 +4,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 
 - `src/client/ui/person_panel.gd` — the tab «Character» of the inventory window (the figure drawn big and turned, `figure_stage.gd` as on the
   «Character» tab of a new game,
-  with what it holds and its shadow, the slots of what is worn and of the hands round it, an empty one with a faint grey
+  with what it holds and its shadow, the slots of what is worn (out of the bag, with its quality grade) and of the hands round it, an empty one with a faint grey
   picture of what goes there, `slot_<place>`, an empty hand bare, `hand_left` / `hand`, the skills' strips under it); `src/client/ui/level_up.gd` — the effect of a skill's new level;
   `src/client/ui/death_screen.gd`, `vitals_panel.gd`, `body_feedback.gd`, `src/client/common/vibration.gd` — the death screen,
   the strengths' strips, the screen's response to damage (and an icy blue frame growing while the body is cold, from
