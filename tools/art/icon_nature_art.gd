@@ -789,6 +789,36 @@ const ART := {
 		"...fee......",
 		"............",
 	]],
+	# Smoked meat: a golden-brown piece hung on a cord, darker crust at its edges (the "Smokehouse" bundle).
+	"smoked_meat": [["leather", "roast", "cord"], [
+		"............",
+		"......kj....",
+		"......j.....",
+		".....ji.....",
+		"....bccb....",
+		"...bcddcb...",
+		"...bccccba..",
+		"..abbbcbbaa.",
+		"..abbbbbba..",
+		"..aabbaaaa..",
+		"...aaaaaa...",
+		"............",
+	]],
+	# Smoked fish: a golden fish with dark smoked fins.
+	"smoked_fish": [["amber", "roast", "bone"], [
+		"............",
+		"............",
+		"....gfg.....",
+		"...cdccb..g.",
+		"..cAcdccbgf.",
+		".ccccbcbbf..",
+		".kllkkkkbgf.",
+		"..jkkjkb..g.",
+		"...f..f.....",
+		"............",
+		"............",
+		"............",
+	]],
 	# Salted meat: a cured slab tied with cord, salt grains on its top (the "Salting" bundle).
 	"salted_meat": [["madder", "white", "cord"], [
 		"............",

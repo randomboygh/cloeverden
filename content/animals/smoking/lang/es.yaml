@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Ahumado"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Ahumadero"
+"[animals.items.smokehouse.about]": "Una caseta de tablas sobre un hogar de piedra. Enciéndela y aliméntala con combustible: mientras arde lento, la carne y el pescado crudos de dentro se ahúman."
+"[animals.items.smoked_meat]": "Carne ahumada"
+"[animals.items.smoked_meat.about]": "Carne ahumada en el ahumadero. Nunca se estropea y alimenta más que el charqui."
+"[animals.items.smoked_fish]": "Pescado ahumado"
+"[animals.items.smoked_fish.about]": "Pescado ahumado en el ahumadero. Nunca se estropea: una reserva para el invierno."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Ahumadero"
+"[animals.recipes.smoked_meat]": "Carne ahumada"
+"[animals.recipes.smoked_fish_from_roach]": "Pescado ahumado"
+"[animals.recipes.smoked_fish_from_pike]": "Pescado ahumado"
+"[animals.recipes.smoked_fish_from_salmon]": "Pescado ahumado"
+"[animals.recipes.smoked_fish_from_cod]": "Pescado ahumado"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Pescado ahumado"
+"[animals.recipes.smoked_fish_from_catfish]": "Pescado ahumado"
+"[animals.recipes.smoked_fish_from_perch]": "Pescado ahumado"

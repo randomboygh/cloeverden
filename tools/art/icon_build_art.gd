@@ -534,6 +534,21 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A smokehouse: a board hut under a gable roof on a stone firebox, embers in its mouth.
+	"smokehouse": [["planks", "fire", "stone", "wood"], [
+		"............",
+		".....nm.....",
+		"....onnm....",
+		"...onnnmm...",
+		"..onnnnmmm..",
+		".ooooonnnnm.",
+		"..cbAAAAba..",
+		"..cbcbcbba..",
+		"..cbcbbaba..",
+		".kkjIfgIjii.",
+		".jjjiiiiiii.",
+		"............",
+	]],
 	"kiln": [["clay", "fire", "stone"], [
 		"............",
 		"....cddb....",

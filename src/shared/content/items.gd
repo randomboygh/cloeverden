@@ -493,7 +493,7 @@ static func check() -> PackedStringArray:
 		if place != "" and Mat.index(place) >= 0 and placed_by[Mat.index(place)] != id:
 			out.append("items: `%s` and `%s` both place `%s`" % [placed_by[Mat.index(place)], id, place])
 		if item.prop == "none":
-			for flag: String in ["storage", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start", "hot_fuel", "flame"]:
+			for flag: String in ["storage", "fire", "repairs", "serves", "place_tool", "claims", "fuel_max", "fuel_start", "hot_fuel", "flame", "smoke"]:
 				if item[flag] != Content.schema("items")[flag].default:
 					out.append("items: `%s`.%s: only a thing set down in the world (a `prop`) has it" % [id, flag])
 		for s: String in item.serves:

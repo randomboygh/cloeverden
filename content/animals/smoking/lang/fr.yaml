@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Fumage"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Fumoir"
+"[animals.items.smokehouse.about]": "Une cabane de planches sur un foyer de pierre. Allume-la et nourris-la de combustible : tant qu'elle couve, la viande et le poisson crus à l'intérieur sont fumés."
+"[animals.items.smoked_meat]": "Viande fumée"
+"[animals.items.smoked_meat.about]": "Viande fumée au fumoir. Elle ne se gâte jamais et nourrit mieux que la viande séchée."
+"[animals.items.smoked_fish]": "Poisson fumé"
+"[animals.items.smoked_fish.about]": "Poisson fumé au fumoir. Il ne se gâte jamais : une réserve pour l'hiver."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Fumoir"
+"[animals.recipes.smoked_meat]": "Viande fumée"
+"[animals.recipes.smoked_fish_from_roach]": "Poisson fumé"
+"[animals.recipes.smoked_fish_from_pike]": "Poisson fumé"
+"[animals.recipes.smoked_fish_from_salmon]": "Poisson fumé"
+"[animals.recipes.smoked_fish_from_cod]": "Poisson fumé"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Poisson fumé"
+"[animals.recipes.smoked_fish_from_catfish]": "Poisson fumé"
+"[animals.recipes.smoked_fish_from_perch]": "Poisson fumé"

@@ -1,0 +1,39 @@
+# Items of the "Smoking" bundle: a plank hut on a stone firebox ("Resources", "Materials"), a station that burns
+# any fuel like a kiln (fire, fuel_max, fuel_start 0); while it burns, raw meat and fish hung in it are smoked. Smoked
+# meat and fish keep for ever, like jerky, and feed better than it (decision 203, backlog 2b.12).
+- id: smokehouse
+  title: "[animals.items.smokehouse]"
+  description: "[animals.items.smokehouse.about]"
+  weight: 30.0
+  stack: 1
+  icon: smokehouse
+  model: smokehouse
+  prop: smokehouse
+  fire: true
+  scares: 2.0
+  fuel_max: 3600
+  fuel_start: 0
+  # Its embers glow low in the firebox's mouth to the south; the smoke comes out of the gap at its ridge.
+  flame: [8, 1.5, 15.0]
+  light_lift: 1.5
+  smoke: [8, 24, 8]
+- id: smoked_meat
+  title: "[animals.items.smoked_meat]"
+  description: "[animals.items.smoked_meat.about]"
+  weight: 0.15
+  stack: 20
+  food: 26
+  heal: 4
+  model: smoked_meat
+  icon: smoked_meat
+  anim: eat
+- id: smoked_fish
+  title: "[animals.items.smoked_fish]"
+  description: "[animals.items.smoked_fish.about]"
+  weight: 0.15
+  stack: 20
+  food: 16
+  heal: 3
+  model: smoked_fish
+  icon: smoked_fish
+  anim: eat

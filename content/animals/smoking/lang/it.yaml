@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Affumicatura"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Affumicatoio"
+"[animals.items.smokehouse.about]": "Una baracca di assi su un focolare di pietra. Accendilo e aggiungi combustibile: finché cova, la carne e il pesce crudi dentro si affumicano."
+"[animals.items.smoked_meat]": "Carne affumicata"
+"[animals.items.smoked_meat.about]": "Carne affumicata nell'affumicatoio. Non si guasta mai e sazia più della carne secca."
+"[animals.items.smoked_fish]": "Pesce affumicato"
+"[animals.items.smoked_fish.about]": "Pesce affumicato nell'affumicatoio. Non si guasta mai: una scorta per l'inverno."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Affumicatoio"
+"[animals.recipes.smoked_meat]": "Carne affumicata"
+"[animals.recipes.smoked_fish_from_roach]": "Pesce affumicato"
+"[animals.recipes.smoked_fish_from_pike]": "Pesce affumicato"
+"[animals.recipes.smoked_fish_from_salmon]": "Pesce affumicato"
+"[animals.recipes.smoked_fish_from_cod]": "Pesce affumicato"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Pesce affumicato"
+"[animals.recipes.smoked_fish_from_catfish]": "Pesce affumicato"
+"[animals.recipes.smoked_fish_from_perch]": "Pesce affumicato"

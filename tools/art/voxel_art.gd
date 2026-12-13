@@ -72,6 +72,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return bellows()
 		"bell":
 			return bell()
+		"smokehouse":
+			return smokehouse()
 		"drying_rack":
 			return drying_rack()
 		"rain_catcher":
@@ -213,6 +215,8 @@ static func drop(model: String) -> VoxelModel:
 			return _hide(Color(0.66, 0.45, 0.27), false)
 		"jerky":
 			return _meat(Color(0.4, 0.16, 0.12), Color(0.55, 0.3, 0.2))
+		"smoked_meat":
+			return _meat(Color(0.56, 0.3, 0.12), Color(0.78, 0.52, 0.22))
 		"salted_meat":
 			return _salted(_meat(Color(0.52, 0.14, 0.14), Color(0.42, 0.1, 0.1)),
 				[Vector3i(-2, 1, -1), Vector3i(0, 1, -2), Vector3i(1, 1, 0), Vector3i(-1, 1, 1)])
@@ -280,6 +284,8 @@ static func drop(model: String) -> VoxelModel:
 			return _fish(Color(0.26, 0.24, 0.22), Color(0.4, 0.42, 0.44), Color(0.18, 0.19, 0.21))
 		"roasted_fish":
 			return _fish(Color(0.42, 0.26, 0.15), Color(0.7, 0.44, 0.24), Color(0.32, 0.2, 0.12))
+		"smoked_fish":
+			return _fish(Color(0.6, 0.36, 0.14), Color(0.86, 0.6, 0.26), Color(0.4, 0.22, 0.1))
 		"salted_fish":
 			return _salted(_fish(Color(0.7, 0.66, 0.54), Color(0.86, 0.84, 0.76), Color(0.45, 0.32, 0.2)),
 				[Vector3i(-2, 0, -1), Vector3i(0, 0, 1), Vector3i(2, 0, 0), Vector3i(1, 0, -1), Vector3i(0, 1, 0)])
@@ -527,6 +533,97 @@ static func bell() -> VoxelModel:
 	m.set_voxel(Vector3i(7, 11, 8), band)
 	for y in range(3, 11):
 		m.set_voxel(Vector3i(7, y, 8), rope)
+	return m
+
+
+## A smokehouse drawn as pixel art in voxels, in flat tones lit from the west: a stone firebox a
+## few courses high with a low glowing mouth to the south, on it a hut of upright boards (the west
+## wall lit, the east one shaded, dark seams), a plank door with a wooden bar, a smoke-dark vent
+## slit under the eaves, a gable roof of boards running east to west with a gap at its ridge where
+## the smoke comes out (the item's `smoke`).
+static func smokehouse() -> VoxelModel:
+	var m := VoxelModel.new()
+	var stone := Color(0.55, 0.54, 0.52)
+	var stone_lit := Color(0.66, 0.65, 0.62)
+	var stone_dark := Color(0.4, 0.39, 0.38)
+	var seam := Color(0.33, 0.32, 0.31)
+	var wood := Color(0.6, 0.42, 0.25)
+	var lit := Color(0.72, 0.53, 0.32)
+	var shade := Color(0.42, 0.28, 0.16)
+	var dark := Color(0.3, 0.19, 0.1)
+	var roof := Color(0.46, 0.31, 0.2)
+	var roof_lit := Color(0.56, 0.39, 0.25)
+	var soot := Color(0.14, 0.11, 0.09)
+	var glow := Color(0.98, 0.55, 0.16)
+	var ember := Color(0.8, 0.24, 0.08)
+	# The stone firebox: courses of blocks with seams offset each course.
+	for y in range(0, 5):
+		for z in range(1, 15):
+			for x in range(0, 16):
+				var c := stone
+				if x == 0:
+					c = stone_lit
+				elif x == 15 or z == 1:
+					c = stone_dark
+				if y == 4 or (x + z + (2 if y % 2 == 1 else 0)) % 4 == 0:
+					c = seam if y < 4 else c
+				m.set_voxel(Vector3i(x, y, z), c)
+	# Its mouth to the south: embers glowing low, soot over them, stone over the mouth.
+	for x in range(6, 10):
+		for z in range(12, 15):
+			m.set_voxel(Vector3i(x, 1, z), glow if x in [7, 8] and z > 12 else ember, false, true)
+			for y in range(2, 4):
+				m.set_voxel(Vector3i(x, y, z), soot)
+	# The hut of upright boards on it, hollow.
+	for y in range(5, 19):
+		for z in range(2, 14):
+			for x in range(1, 15):
+				if x > 1 and x < 14 and z > 2 and z < 13:
+					continue
+				var c := wood
+				if x == 1:
+					c = lit if z % 3 != 0 else wood
+				elif x == 14:
+					c = shade if z % 3 != 0 else dark
+				elif z == 13:
+					c = dark if x % 3 == 1 else wood
+				if (x == 1 or x == 14) and (z == 2 or z == 13):
+					c = dark
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The plank door: a frame, boards a shade lighter, a wooden bar across.
+	for y in range(5, 16):
+		for x in range(5, 11):
+			var c := lit if x % 2 == 0 else wood
+			if x == 5 or x == 10 or y == 15:
+				c = dark
+			m.set_voxel(Vector3i(x, y, 13), c)
+	for x in range(4, 12):
+		m.set_voxel(Vector3i(x, 10, 14), shade)
+	m.set_voxel(Vector3i(11, 10, 14), dark)
+	# The vent slit under the eaves and the soot stain over it.
+	for x in range(4, 12):
+		m.set_voxel(Vector3i(x, 17, 13), soot)
+	for x in range(5, 11):
+		m.set_voxel(Vector3i(x, 18, 13), dark)
+	# The gable roof: a board ridge east to west, the south slope lit, the north one shaded, the
+	# gables filled with boards, a smoke gap at the middle of the ridge.
+	for z in range(0, 16):
+		var top := 19 + int(minf(z, 15 - z) * 0.6)
+		for x in range(0, 16):
+			var gap := x in [7, 8] and z in [7, 8]
+			if not gap:
+				var c := roof_lit if z > 7 else roof
+				if top == 23 or z in [0, 15]:
+					c = dark
+				elif (z + (x / 4)) % 3 == 0:
+					c = shade if z <= 7 else roof
+				m.set_voxel(Vector3i(x, top, z), c)
+			if x in [1, 14] and z > 1 and z < 14:
+				for y in range(19, top):
+					m.set_voxel(Vector3i(x, y, z), lit if x == 1 else shade)
+	for x in [6, 9]:
+		for z in [7, 8]:
+			m.set_voxel(Vector3i(x, 23, z), soot)
 	return m
 
 

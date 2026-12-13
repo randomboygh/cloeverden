@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Smoking"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Smokehouse"
+"[animals.items.smokehouse.about]": "A board hut on a stone firebox. Light it and feed it fuel: while it smoulders, raw meat and fish hung inside are smoked."
+"[animals.items.smoked_meat]": "Smoked meat"
+"[animals.items.smoked_meat.about]": "Meat smoked in a smokehouse. It never spoils and feeds better than jerky."
+"[animals.items.smoked_fish]": "Smoked fish"
+"[animals.items.smoked_fish.about]": "Fish smoked in a smokehouse. It never spoils: a store for winter."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Smokehouse"
+"[animals.recipes.smoked_meat]": "Smoked meat"
+"[animals.recipes.smoked_fish_from_roach]": "Smoked fish"
+"[animals.recipes.smoked_fish_from_pike]": "Smoked fish"
+"[animals.recipes.smoked_fish_from_salmon]": "Smoked fish"
+"[animals.recipes.smoked_fish_from_cod]": "Smoked fish"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Smoked fish"
+"[animals.recipes.smoked_fish_from_catfish]": "Smoked fish"
+"[animals.recipes.smoked_fish_from_perch]": "Smoked fish"

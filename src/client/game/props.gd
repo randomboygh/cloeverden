@@ -993,19 +993,28 @@ func _on_lit_changed(e: Dictionary) -> void:
 func _add_fire(e: Dictionary) -> void:
 	var hearth := Vector3.INF
 	var lift := 0.6
+	var smoke := Vector3.INF
 	if Placed.is_hearth(e):
 		var item := Items.get_item(e.item)
 		var flame: Vector3 = item.get("flame", Vector3.ZERO)
 		if flame == Vector3.ZERO:
 			hearth = Placed.center(e) + Vector3(0.0, 0.15 - 0.5 * CELL, 0.0)
 		else:
-			var side := float(Placed.size_of(e.item) * 8)
-			for i in posmod(int(e.get("turn", 0)), 4):
-				flame = Vector3(side - flame.z, flame.y, flame.x)
-			hearth = Vector3(e.cell) * CELL + flame / 16.0
+			hearth = _in_model(e, flame)
 			lift = item.get("light_lift", 9.6) / 16.0
-	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.low_mat, hearth, lift)
+		var out: Vector3 = item.get("smoke", Vector3.ZERO)
+		if out != Vector3.ZERO:
+			smoke = _in_model(e, out)
+	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.low_mat, hearth, lift, smoke)
 	game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
+
+
+## Point `p` of placed thing `e`'s model (voxels from its north-west corner before it is turned) in the world.
+func _in_model(e: Dictionary, p: Vector3) -> Vector3:
+	var side := float(Placed.size_of(e.item) * 8)
+	for i in posmod(int(e.get("turn", 0)), 4):
+		p = Vector3(side - p.z, p.y, p.x)
+	return Vector3(e.cell) * CELL + p / 16.0
 
 
 ## A campfire was fed or burned down a little: its flames and light follow what it has

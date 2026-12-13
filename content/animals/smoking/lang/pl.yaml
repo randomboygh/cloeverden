@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Wędzenie"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Wędzarnia"
+"[animals.items.smokehouse.about]": "Budka z desek na kamiennym palenisku. Rozpal ją i dokładaj opału: póki się tli, surowe mięso i ryby w środku się wędzą."
+"[animals.items.smoked_meat]": "Wędzone mięso"
+"[animals.items.smoked_meat.about]": "Mięso uwędzone w wędzarni. Nigdy się nie psuje i syci bardziej niż suszone mięso."
+"[animals.items.smoked_fish]": "Wędzona ryba"
+"[animals.items.smoked_fish.about]": "Ryba uwędzona w wędzarni. Nigdy się nie psuje: zapas na zimę."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Wędzarnia"
+"[animals.recipes.smoked_meat]": "Wędzone mięso"
+"[animals.recipes.smoked_fish_from_roach]": "Wędzona ryba"
+"[animals.recipes.smoked_fish_from_pike]": "Wędzona ryba"
+"[animals.recipes.smoked_fish_from_salmon]": "Wędzona ryba"
+"[animals.recipes.smoked_fish_from_cod]": "Wędzona ryba"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Wędzona ryba"
+"[animals.recipes.smoked_fish_from_catfish]": "Wędzona ryba"
+"[animals.recipes.smoked_fish_from_perch]": "Wędzona ryba"

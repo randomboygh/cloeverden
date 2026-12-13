@@ -1,0 +1,82 @@
+# Recipes of the "Smoking" bundle: the smokehouse of stones and clay ("Resources") under planks tied with cord
+# ("Materials"), at the workbench ("Tools and crafting"), crafting level 2 opens it; at the lit smokehouse two pieces of
+# raw meat or two fish of a kind are smoked, cooking level 4 opens them (decision 202). Fields — docs/DATA_MODEL.md.
+- id: smokehouse
+  title: "[animals.recipes.smokehouse]"
+  makes: smokehouse
+  level: 2
+  needs: {resources:stone: 10, resources:clay: 4, materials:planks: 6, materials:cord: 2}
+  at: tools:workbench
+  time: 12
+- id: smoked_meat
+  title: "[animals.recipes.smoked_meat]"
+  makes: smoked_meat
+  count: 2
+  level: 4
+  needs: {raw_meat: 2}
+  at: smokehouse
+  process: cook
+  time: 20
+- id: smoked_fish_from_roach
+  title: "[animals.recipes.smoked_fish_from_roach]"
+  makes: smoked_fish
+  count: 2
+  level: 4
+  needs: {roach: 2}
+  at: smokehouse
+  process: cook
+  time: 15
+- id: smoked_fish_from_pike
+  title: "[animals.recipes.smoked_fish_from_pike]"
+  makes: smoked_fish
+  count: 2
+  level: 4
+  needs: {pike: 2}
+  at: smokehouse
+  process: cook
+  time: 15
+- id: smoked_fish_from_salmon
+  title: "[animals.recipes.smoked_fish_from_salmon]"
+  makes: smoked_fish
+  count: 2
+  level: 4
+  needs: {salmon: 2}
+  at: smokehouse
+  process: cook
+  time: 15
+- id: smoked_fish_from_cod
+  title: "[animals.recipes.smoked_fish_from_cod]"
+  makes: smoked_fish
+  count: 2
+  level: 4
+  needs: {cod: 2}
+  at: smokehouse
+  process: cook
+  time: 15
+- id: smoked_fish_from_parrotfish
+  title: "[animals.recipes.smoked_fish_from_parrotfish]"
+  makes: smoked_fish
+  count: 2
+  level: 4
+  needs: {parrotfish: 2}
+  at: smokehouse
+  process: cook
+  time: 15
+- id: smoked_fish_from_catfish
+  title: "[animals.recipes.smoked_fish_from_catfish]"
+  makes: smoked_fish
+  count: 2
+  level: 4
+  needs: {catfish: 2}
+  at: smokehouse
+  process: cook
+  time: 15
+- id: smoked_fish_from_perch
+  title: "[animals.recipes.smoked_fish_from_perch]"
+  makes: smoked_fish
+  count: 2
+  level: 4
+  needs: {perch: 2}
+  at: smokehouse
+  process: cook
+  time: 15

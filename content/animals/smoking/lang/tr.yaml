@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Tütsüleme"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Tütsühane"
+"[animals.items.smokehouse.about]": "Taş bir ocak üstünde tahta bir kulübe. Yak ve yakıt ekle: için için yandıkça içindeki çiğ et ve balık tütsülenir."
+"[animals.items.smoked_meat]": "Tütsülenmiş et"
+"[animals.items.smoked_meat.about]": "Tütsühanede tütsülenmiş et. Hiç bozulmaz ve kurutulmuş etten daha doyurucudur."
+"[animals.items.smoked_fish]": "Tütsülenmiş balık"
+"[animals.items.smoked_fish.about]": "Tütsühanede tütsülenmiş balık. Hiç bozulmaz: kış için bir erzak."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Tütsühane"
+"[animals.recipes.smoked_meat]": "Tütsülenmiş et"
+"[animals.recipes.smoked_fish_from_roach]": "Tütsülenmiş balık"
+"[animals.recipes.smoked_fish_from_pike]": "Tütsülenmiş balık"
+"[animals.recipes.smoked_fish_from_salmon]": "Tütsülenmiş balık"
+"[animals.recipes.smoked_fish_from_cod]": "Tütsülenmiş balık"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Tütsülenmiş balık"
+"[animals.recipes.smoked_fish_from_catfish]": "Tütsülenmiş balık"
+"[animals.recipes.smoked_fish_from_perch]": "Tütsülenmiş balık"

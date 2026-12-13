@@ -44,6 +44,9 @@ content/animals/
   stew/                           the "Meat stew and fish soup" bundle: raw meat with a turnip and a carrot, or two fish with a carrot,
                                   boiled with a full waterskin in a pot of "Tools" on the campfire (cooking level 2); a bowl fills more than
                                   the meat or fish roasted and warms like a tea (`warms`); the vegetable and mushroom stews are in "Plants"
+  smoking/                        the "Smoking" bundle: a smokehouse (a board hut on a stone firebox, made at the workbench, crafting level 2)
+                                  burns any fuel like a kiln; while it burns two pieces of raw meat or two fish of a kind are smoked in it
+                                  (cooking level 4); smoked meat and fish never spoil and feed more than jerky; smoke out of its ridge (`smoke`)
 ```
 
 ## How it works

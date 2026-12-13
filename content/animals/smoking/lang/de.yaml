@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/smoking/bundle.yaml
+"[animals.smoking.bundle]": "Räucherei"
+
+# content/animals/smoking/data/items.yaml
+"[animals.items.smokehouse]": "Räucherhaus"
+"[animals.items.smokehouse.about]": "Eine Bretterhütte auf einer Feuerstelle aus Stein. Zünde sie an und lege Brennstoff nach: solange sie glimmt, werden rohes Fleisch und Fisch darin geräuchert."
+"[animals.items.smoked_meat]": "Räucherfleisch"
+"[animals.items.smoked_meat.about]": "Im Räucherhaus geräuchertes Fleisch. Es verdirbt nie und sättigt mehr als Dörrfleisch."
+"[animals.items.smoked_fish]": "Räucherfisch"
+"[animals.items.smoked_fish.about]": "Im Räucherhaus geräucherter Fisch. Er verdirbt nie: ein Vorrat für den Winter."
+
+# content/animals/smoking/data/recipes.yaml
+"[animals.recipes.smokehouse]": "Räucherhaus"
+"[animals.recipes.smoked_meat]": "Räucherfleisch"
+"[animals.recipes.smoked_fish_from_roach]": "Räucherfisch"
+"[animals.recipes.smoked_fish_from_pike]": "Räucherfisch"
+"[animals.recipes.smoked_fish_from_salmon]": "Räucherfisch"
+"[animals.recipes.smoked_fish_from_cod]": "Räucherfisch"
+"[animals.recipes.smoked_fish_from_parrotfish]": "Räucherfisch"
+"[animals.recipes.smoked_fish_from_catfish]": "Räucherfisch"
+"[animals.recipes.smoked_fish_from_perch]": "Räucherfisch"
