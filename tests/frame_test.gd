@@ -1074,6 +1074,15 @@ func _run_benchmark() -> void:
 		"the run ends on its tab of «Аналитика» (named, the others pictures), «Скопировать всё» with the device's lines")
 	log_page.go_back()
 	_check(log_page.page == "settings" and log_page.sections.settings == "other", "«Назад» goes to «Другое», where it ran")
+	# The camera's depth fitted to the screen, the sun's map halved (the shadows' run, optimization row 14), and back.
+	var cam: Camera3D = main.view.camera
+	var side: int = main.sky.shadow_map
+	bench._fit_depth(true)
+	var fitted := [cam.near, cam.far, main.sky.shadow_map]
+	bench._undo({"depth": 2})
+	_check(fitted[0] > 1.0 and fitted[1] < main.view.CAMERA_HEIGHT + 10.0 and fitted[1] - fitted[0] >= 2.0
+		and fitted[2] == side / 2 and cam.near == 1.0 and cam.far == main.view.CAMERA_HEIGHT + 10.0
+		and main.sky.shadow_map == side, "the camera's depth fitted to the screen and back: %s" % [fitted])
 	bench.stay = false
 	bench.only = []
 	hud.close_windows()

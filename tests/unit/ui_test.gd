@@ -225,6 +225,10 @@ func _test_bench_kinds() -> void:
 		and shadows.has("fire in ears, night: shadows very high") and not shadows.has("fire in ears, night: shadows low")
 		and not shadows.has("trees") and not shadows.has("forest, day: shadows off"),
 		"a run times the anchors its cases are set against, nothing else of the others': %s" % [shadows])
+	# The sun's map fitted to the screen (optimization row 14): the camera's depth fitted, with the map halved, the
+	# ground casting none.
+	_check(shadows.has("camera depth fitted") and shadows.has("camera depth fitted, shadow map halved")
+		and shadows.has("ground's sun shadow"), "the shadows' run times the sun's map fitted to the screen: %s" % [shadows])
 	var world: Array = names.call(plan_of.call(["world"]))
 	_check(world == ["chunks being built", "forest, day", "far chunks built again", "autosave", "autosave, old way",
 		"dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],

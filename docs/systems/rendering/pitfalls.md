@@ -249,6 +249,17 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   shaders' stencil marks, a 32-bit or larger map, the soft filter, 2x MSAA, separate opaque and transparent passes
   (flickered most), the player's silhouette. The atlas's layout shows with `Viewport.debug_draw =
   DEBUG_DRAW_DIRECTIONAL_SHADOW_ATLAS` (the first light's map on the left).
+- The sun's map covers the camera's whole box, not the screen (Godot 4.5.1 `renderer_scene_cull.cpp`,
+  `_light_instance_setup_directional_shadow`): its side is the box's diagonal and the casters kept are those inside
+  the box's outline seen from the sun; `directional_shadow_max_distance` does nothing for an orthographic camera.
+  The camera looks straight down from `CAMERA_HEIGHT` 48 with near 1 and far 58 (the shear makes the 3/4 view), so the
+  box is 57 units deep for a screen of about 11 × 24 units on a phone. Fitting near and far to the heights on the
+  screen (optimization row 14, 2026-12-13; benchmark cases `camera depth fitted` and `…, shadow map halved` in the
+  shadows' run, `Benchmark._fit_depth`) cut the shadow pass's primitives by 16 % in a forest and 37 % on a meadow
+  (llvmpipe, phone screen), but the map gets about twice as fine: llvmpipe's forest frame went 292 → 408 ms at 2048
+  (its casters fill more texels), the meadow's 169 → 143 ms at 1024. Only the devices tell which wins; a fitted depth
+  also needs `directional_shadow_fade_start` 1 (the low ground lost its shadow at 0.8). The ground is 19-31 % of the
+  pass; its faces merged into the same shape keep 54 % of its triangles (37 % are slopes, curves, diagonal walls).
 - Godot's Mobile renderer (Android) lights a mesh by at most 8 point lights (`MAX_RDL_CULL`): the first 8 of those
   that reach its box and its layers, in no order; the rest are left out, with no error. A light of no energy that is
   visible counts too. The player's box reaches far (its cull margin), so by a campfire near glowing mushrooms and

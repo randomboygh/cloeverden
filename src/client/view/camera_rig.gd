@@ -203,6 +203,53 @@ func build_camera() -> void:
 	camera.current = true
 
 
+## The camera's depth: its near and far planes over the heights `span` (x lowest, y highest: world units), or as
+## built (the world's whole height under the camera) for Vector2.ZERO. A benchmark case alone fits it (the
+## optimization audit's DRAW-2 A: the sun's map is fitted to the camera's box, Benchmark._fit_depth).
+func fit_depth(span: Vector2) -> void:
+	if camera == null or first_person:
+		return
+	if span == Vector2.ZERO:
+		camera.near = 1.0
+		camera.far = CAMERA_HEIGHT + 10.0
+	else:
+		camera.near = maxf(0.05, CAMERA_HEIGHT - span.y)
+		camera.far = maxf(camera.near + 1.0, CAMERA_HEIGHT - span.x)
+
+
+## Whether sheared point `p` is on the screen, `margin` world units round it allowed (Benchmark._fit_depth).
+func on_screen(p: Vector3, margin := 0.0) -> bool:
+	var half := _screen_half() + Vector2(margin, margin)
+	var t := camera.global_transform
+	var d := p - t.origin
+	return absf(d.dot(t.basis.x)) <= half.x and absf(d.dot(t.basis.y)) <= half.y
+
+
+## Whether sheared box `box` (a culling box) is over the screen.
+func box_on_screen(box: AABB) -> bool:
+	var half := _screen_half()
+	var t := camera.global_transform
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for i in 8:
+		var d := box.get_endpoint(i) - t.origin
+		var q := Vector2(d.dot(t.basis.x), d.dot(t.basis.y))
+		lo = lo.min(q)
+		hi = hi.max(q)
+	return hi.x >= -half.x and lo.x <= half.x and hi.y >= -half.y and lo.y <= half.y
+
+
+## The camera's place, over the middle of the screen (sheared world units).
+func screen_middle() -> Vector3:
+	return camera.global_transform.origin
+
+
+## Half the screen's width and height in world units.
+func _screen_half() -> Vector2:
+	var size := Vector2(viewport.size)
+	return Vector2(camera.size * 0.5 * size.x / size.y, camera.size * 0.5)
+
+
 ## Turns the first-person view on or off. On, it looks the way the camera was turned,
 ## a little down; off, the camera is over the player again as it was set.
 func set_first_person(on: bool) -> void:
