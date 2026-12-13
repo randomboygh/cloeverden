@@ -458,6 +458,21 @@ const ART := {
 		"............",
 		"............",
 	]],
+	# A fish trap: a basket of rods round darker hoops, its tail tied with cord, its mouth open to the east.
+	"fish_trap": [["straw", "wood", "cord"], [
+		"............",
+		".........cg.",
+		".......gccEg",
+		".....ccfbbEf",
+		"...cgbcfccEf",
+		".kccfcbfbbEf",
+		".kbbfbceccEf",
+		"..aaeabebbEf",
+		"....eaaeaaEe",
+		"......aeaaEe",
+		".........ae.",
+		"............",
+	]],
 	"watering_can": [["wood", "iron", "bark"], [
 		"............",
 		"...cddb.....",

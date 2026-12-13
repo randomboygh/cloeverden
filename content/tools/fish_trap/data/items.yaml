@@ -1,0 +1,15 @@
+# Items of the "Fish trap" bundle of the "Tools and crafting" mod: a basket of willow rods with a funnel mouth, set
+# down on the bottom of shallow water by the shore (`trap_water`). Fish of that water swim into it by themselves
+# (`fish_trap`, how many cells it calls them from), more often with bait in it; they stay in it alive and do not
+# spoil while it stands in water (`keeps`), taken out like from a chest (src/shared/game/actions_tame.gd).
+- id: fish_trap
+  title: "[tools.items.fish_trap]"
+  description: "[tools.items.fish_trap.about]"
+  era: core:primitive
+  weight: 2.0
+  stack: 1
+  icon: fish_trap
+  model: fish_trap
+  prop: fish_trap
+  storage: 4
+  category: stations

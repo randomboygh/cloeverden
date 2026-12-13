@@ -526,6 +526,32 @@ func _settle(shot: Dictionary) -> void:
 			if put.size() > 2 and not put[2] is Dictionary and e.has("melt"):
 				e.melt = float(put[2])
 				main.session.placed.melt_changed.emit(e)
+	# Things set down on the bottom of shallow water (fish traps): [item, turn] each, at the water cells a
+	# cell deep (air over them, the bottom under them) nearest the player, 3 cells apart at least.
+	if shot.has("put_wet"):
+		var feet: Vector3 = main.player.position / main.CELL
+		var wet := []
+		for dz in range(-14, 15):
+			for dx in range(-14, 15):
+				var x := floori(feet.x) + dx
+				var z := floori(feet.z) + dz
+				for y in range(main.world.sea_level - 3, main.world.sea_level + 3):
+					var ok := true
+					for o: Vector3i in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(1, 0, 1)]:
+						var c := Vector3i(x, y, z) + o
+						ok = ok and main.world.get_cell(c.x, c.y, c.z) == Mat.WATER and main.world.get_cell(c.x, c.y + 1, c.z) == Mat.AIR \
+							and main.world.is_solid(c.x, c.y - 1, c.z)
+					if ok:
+						wet.append(Vector3i(x, y, z))
+		wet.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
+			return Vector2(a.x - feet.x, a.z - feet.z).length() < Vector2(b.x - feet.x, b.z - feet.z).length())
+		var taken: Array[Vector3i] = []
+		for put: Array in shot.put_wet:
+			for c: Vector3i in wet:
+				if taken.all(func(t: Vector3i) -> bool: return Vector2(t.x - c.x, t.z - c.z).length() >= 4.0):
+					taken.append(c)
+					main.session.placed.put(put[0], c, {"turn": int(put[1])})
+					break
 	for i in 3:
 		await process_frame
 	main.effects.pick_shadow_fires(PixelView.screen_plane(main.player.position))
