@@ -651,15 +651,16 @@ func place_sprite() -> void:
 		xray.visible = drawn and dissolve <= 0.0
 	for layer in [sprite, xray, underwater]:
 		layer.global_position = sprite.global_position
-		layer.material_override.set_shader_parameter("water_line", line)
-		layer.material_override.set_shader_parameter("frame_uv", frame)
+		# Only what changed is set (PixelView.give): each set packs the material again for the GPU.
+		PixelView.give(layer.material_override, &"water_line", line)
+		PixelView.give(layer.material_override, &"frame_uv", frame)
 	# Water shows the body under it tinted; a bog's is too murky to see through.
-	sprite.material_override.set_shader_parameter("ripple", MURKY_RIPPLE if body.murk > 0 else FOAM_RIPPLE)
-	sprite.material_override.set_shader_parameter("splash", 1.0 if body.swimming else 0.0)
+	PixelView.give(sprite.material_override, &"ripple", MURKY_RIPPLE if body.murk > 0 else FOAM_RIPPLE)
+	PixelView.give(sprite.material_override, &"splash", 1.0 if body.swimming else 0.0)
 	var tint: Array = SWAMP_TINT if body.murk > 0 else CLEAR_TINT
-	underwater.material_override.set_shader_parameter("shallow", tint[0])
-	underwater.material_override.set_shader_parameter("deep", tint[1])
-	underwater.material_override.set_shader_parameter("murky", SWAMP_SHARE if body.murk > 0 else CLEAR_SHARE)
+	PixelView.give(underwater.material_override, &"shallow", tint[0])
+	PixelView.give(underwater.material_override, &"deep", tint[1])
+	PixelView.give(underwater.material_override, &"murky", SWAMP_SHARE if body.murk > 0 else CLEAR_SHARE)
 	underwater.visible = drawn and line > -1000.0 and not body.in_bog
 	_find_flame()
 	# The torch is held a little towards the viewer, as far to the side as the hand that

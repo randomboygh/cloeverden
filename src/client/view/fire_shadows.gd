@@ -149,6 +149,8 @@ var _last_shades := {}
 ## (which looked like a cube); found again when a thing is placed or taken.
 var _campfires := {}
 var _campfires_known := false
+## The last frame in play had no light near (_process): its empty lists were given then.
+var _none_shown := false
 
 ## `g` is the Main node (null in a unit test that gives only what it reads).
 func _init(g = null) -> void:
@@ -212,11 +214,12 @@ static func over_low() -> ShaderMaterial:
 	return mat
 
 
-## Sets a parameter of the wedges' shader in both its passes (over_low).
-func _set_param(param: String, value: Variant) -> void:
+## Sets a parameter of the wedges' shader in both its passes (over_low), only when it changed
+## (PixelView.give: each set packs the material again for the GPU).
+func _set_param(param: StringName, value: Variant) -> void:
 	var mat: ShaderMaterial = material_override
-	mat.set_shader_parameter(param, value)
-	(mat.next_pass as ShaderMaterial).set_shader_parameter(param, value)
+	PixelView.give(mat, param, value)
+	PixelView.give(mat.next_pass as ShaderMaterial, param, value)
 
 
 ## A unit quad on the ground: x across from -0.5 to 0.5, z along from 0 to 1.
@@ -241,11 +244,17 @@ func _process(_delta: float) -> void:
 	# keep every light in or out (light_hidden in lamp_shadows.gdshaderinc), also where no shadow
 	# is drawn, and the fog glows round them (fog_glow).
 	var lights := []
+	# No light near now nor the frame before (by day, mostly): the maps and the shaders' lists
+	# were emptied then, so nothing is worked out again.
+	var same_none := false
 	if game.ready_to_play:
 		_ground_y = _player_ground()
 		lights = _lights()
-		_update_maps(lights)
-		_show_lights(lights)
+		same_none = lights.is_empty() and _none_shown
+		if not same_none:
+			_update_maps(lights)
+			_show_lights(lights)
+		_none_shown = lights.is_empty()
 	if shadows:
 		var moon := clampf(game.sky.sky_light / 0.45, 0.0, 1.0)
 		var night := lerpf(NIGHT_LIGHT.x, NIGHT_LIGHT.y, moon)
@@ -263,7 +272,8 @@ func _process(_delta: float) -> void:
 	else:
 		_last_shades = {}
 		_trunks_for = ""
-	_show_spots(lights)
+	if not same_none:
+		_show_spots(lights)
 	_shade(shades)
 	mm.visible_instance_count = n
 	# Nothing drawn at all while there are no shadows (by day, switched off).

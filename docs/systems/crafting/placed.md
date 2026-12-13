@@ -18,7 +18,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   looks round a body go over the few near it, audit GAME-103); kept by `put`, `put_light` and `_forget`, built
   anew in `read_footprints`. The rules asked every tick (`burning`, `seat_near`, `bed_under`, `nearest_bed`,
   `stations_near`, `_shut_door_on`, `_in_open_door`, `Warmth.fire_heat`, the traps' step, `Decay._wear_things`,
-  `Character.find_respawns`) look only at those, not over every thing of the world; `things` keeps its order. A thing is never moved in place (a move is a remove and a
+  `Character.find_respawns`) look only at those, not over every thing of the world; `things` keeps its order. The character asks `seat_near`, `burning` (and the hot ground and pricking plants) only when its body enters another cell, after a bump (`Body.bumped`) or every `SPOT_EVERY` (0.1 s), not each frame. A thing is never moved in place (a move is a remove and a
   `put`), so the index needs no other hook; `tests/unit/placed_index_test.gd` compares it with a look over all.
 - `src/shared/game/placed.gd` — things on cells by the item's class `prop` and its flags (below):
   `put_from_bag`, `take_up`, `put_out`, `light`, `feed`, `destroy`, `stations_near` (with `who`: only the

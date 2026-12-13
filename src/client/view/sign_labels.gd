@@ -77,6 +77,7 @@ func _on_added(e: Dictionary) -> void:
 	var mid := Placed.center(e)
 	var at := Vector3(mid.x, (e.cell.y + _top(e)) * CELL + TEXT_OVER, mid.z)
 	signs[e.cell] = {"e": e, "panel": panel, "at": at, "mid": mid}
+	set_process(true)
 
 
 func _on_removed(e: Dictionary) -> void:
@@ -98,6 +99,8 @@ func _top(e: Dictionary) -> float:
 
 func _process(delta: float) -> void:
 	if signs.is_empty():
+		# Asleep until a sign or a cross is put (_on_added).
+		set_process(false)
 		return
 	_clock += delta
 	if _clock >= LOOK_EVERY:

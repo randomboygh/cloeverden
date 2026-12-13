@@ -232,8 +232,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	var top := ground + 7.0
 	# A point at height h shows at screen-plane y = z - h, so emitters sit further south.
 	rain.position = Vector3(view.x, top, view.y + top)
-	for p in [downpour, hail, snowfall]:
-		p.position = rain.position
+	downpour.position = rain.position
+	hail.position = rain.position
+	snowfall.position = rain.position
 	# Storms blow low over the ground, so they start upwind of the view.
 	var dir: Vector2 = clock.wind_dir()
 	var wind: float = clock.storm_wind

@@ -158,6 +158,8 @@ var _shake_time := SHAKE_TIME
 var first_person := false
 ## The small cross in the middle of the screen in the first-person view.
 var crosshair: Control
+## The player's place the shaders were last given (`player_pos`, send_player_pos); INF: give it again.
+var player_pos_sent := Vector3.INF
 ## Where the first-person view looks: radians to the left of north (as `turn`), and up
 ## (positive) or down.
 var look_yaw := 0.0
@@ -738,16 +740,18 @@ func update(delta: float) -> void:
 		snapped += Vector2(randf_range(-k, k), randf_range(-k, k)).round() / PixelView.PIXELS_PER_UNIT
 	camera.global_transform = PixelView.camera_transform(snapped)
 	origin_px = snapped * PixelView.PIXELS_PER_UNIT - Vector2(image_size) / 2.0
-	grade_mat.set_shader_parameter("view_origin", origin_px)
-	container.position = (-Vector2.ONE * PixelView.MARGIN - frac) * view_scale
-	container.position = container.position.round()
+	PixelView.give(grade_mat, &"view_origin", origin_px)
+	# Set once, rounded, and only when it moved: each set tells the canvas of a changed rect.
+	var shift := ((-Vector2.ONE * PixelView.MARGIN - frac) * view_scale).round()
+	if container.position != shift:
+		container.position = shift
 	# The drops and snow on the screen keep to the screen, not to the gliding picture.
-	grade_mat.set_shader_parameter("screen_shift", container.position / view_scale + Vector2.ONE * PixelView.MARGIN)
+	PixelView.give(grade_mat, &"screen_shift", shift / view_scale + Vector2.ONE * PixelView.MARGIN)
 	if game.settings.value("crt") != 0 or sway > 0.0 or trip > 0.0 or dream > 0.0:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
-	RenderingServer.global_shader_parameter_set("player_pos", player.position)
+	send_player_pos(player.position)
 
 
 ## A frame of the first-person view: the camera at the eyes, the picture not shifted.
@@ -765,7 +769,7 @@ func _first_person_frame(player) -> void:
 		Crt.frame(grade_mat, game.get_viewport().get_visible_rect().size, container.position, view_scale,
 			Engine.get_process_frames())
 	player.place_sprite()
-	RenderingServer.global_shader_parameter_set("player_pos", player.position)
+	send_player_pos(player.position)
 
 
 ## Eases the blur and the dark behind a system menu towards on (`open`) or off over
@@ -822,3 +826,12 @@ func msaa() -> Viewport.MSAA:
 ## The world's image as a texture (for the CRT filter).
 func image_texture() -> Texture2D:
 	return viewport.get_texture()
+
+
+## Gives the shaders the player's place (`player_pos`) when it moved: a global's set is a write
+## to every material's uniforms.
+func send_player_pos(at: Vector3) -> void:
+	if at == player_pos_sent:
+		return
+	player_pos_sent = at
+	RenderingServer.global_shader_parameter_set(&"player_pos", at)

@@ -56,6 +56,10 @@ const PRICK_REACH := 0.08
 const PRICK_KNOCK := 3.0
 const PRICK_HOP := 2.0
 const PRICK_PAUSE := 0.8
+## What the body's spot touches (a seat, a fire, hot ground, a pricking plant) is asked of
+## the world when the body enters another cell, when a step stopped short of something
+## (Body.bumped), and otherwise every this many seconds: the same spot gives the same answer.
+const SPOT_EVERY := 0.1
 ## The warmth (air, fires, clothes, roof) and the food in the bag are worked out every
 ## this many seconds of play, with the days gone since: they change slowly, and each
 ## asks about the fires, the roof and every thing in the bag (a few ms a frame in a
@@ -175,6 +179,11 @@ var _nagged := {}
 var _burn_wait := 0.0
 ## Seconds until a plant pricks the body again (see PRICK_PAUSE).
 var _prick_wait := 0.0
+## The cell the body's spot was last asked of, the seconds until it is asked again
+## (SPOT_EVERY) and the seat it found there (Placed.seat_near).
+var _spot_cell := Vector3i.ZERO
+var _spot_wait := 0.0
+var _spot_seat := 1.0
 ## Seconds and days of play since warmth and spoiling were last worked out (WARM_EVERY).
 var _warm_wait := 0.0
 var _warm_days := 0.0

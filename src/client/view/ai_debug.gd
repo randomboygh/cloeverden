@@ -71,9 +71,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_mesh.clear_surfaces()
 	var w = game.wildlife
 	var on: bool = game.settings.ai_debug and w != null and not w.minds.is_empty()
+	# Lines only when there were some: clearing an empty mesh each frame still costs.
+	if _mesh.get_surface_count() > 0:
+		_mesh.clear_surfaces()
 	if not on:
 		if not _labels.is_empty():
 			for label: Label in _labels.values():

@@ -26,6 +26,8 @@ var enabled := false:
 			return
 		enabled = on
 		_wait = 0.0
+		# Asleep while off (_process asks nothing then).
+		set_process(on)
 		if not on and clock != null:
 			clock.clear_real_weather()
 ## Where the weather is taken: a place name and its latitude and longitude, found once.
@@ -47,6 +49,7 @@ func _ready() -> void:
 	_http.body_size_limit = BODY_MOST
 	_http.request_completed.connect(_on_answer)
 	add_child(_http)
+	set_process(enabled)
 
 
 func _process(delta: float) -> void:

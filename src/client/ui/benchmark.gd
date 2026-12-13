@@ -227,6 +227,9 @@ func _process(_delta: float) -> void:
 		elif not _back_in and game.menu != null and game.menu.visible and not game.menu.loading:
 			_show_report = false
 			game.menu.open_benchmark()
+	if not running and not _queued and not _show_report:
+		# Asleep until a run starts or is queued (start, _to_bench_world, the run's end).
+		set_process(false)
 
 
 ## The world played is the benchmark's (BenchLand).
@@ -278,6 +281,7 @@ func start() -> void:
 	if not _in_world():
 		return
 	running = true
+	set_process(true)
 	_stop = false
 	_results = []
 	_notes = []
@@ -310,6 +314,7 @@ func start() -> void:
 	if not stay and in_bench_world():
 		# Back where it was started; the report opens there (_process).
 		_show_report = true
+		set_process(true)
 		game.restart(_back_in)
 		return
 	# The report on its tab of «Аналитика», over the world as it was.
@@ -341,6 +346,7 @@ func _to_bench_world() -> void:
 		return
 	_back_in = _in_world()
 	_queued = true
+	set_process(true)
 	_show_report = false
 	if _back_in:
 		game.save.flush()

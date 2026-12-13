@@ -188,6 +188,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			print("FOOT %s %s %d %d v%d t%s" % [shot_name, f[0], roundi(px.x), roundi(px.y), f[2], f[3]])
 	if RenderingServer.frame_pre_draw.is_connected(no_xray):
 		RenderingServer.frame_pre_draw.disconnect(no_xray)
+		# The camera gives the player's place again, though it has not moved (CameraRig.send_player_pos).
+		main.view.player_pos_sent = Vector3.INF
 	if _finger_down:
 		await _lift_finger()
 	main.hud.visible = true

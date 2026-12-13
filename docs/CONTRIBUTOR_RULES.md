@@ -70,6 +70,12 @@ Each in one line; the system's context doc has the detail.
   saves every 10 s and on `stop` (`src/server/server_store.gd`); Ctrl+C kills Godot at once, no hook.
 - Big scripts are chains of parts by topic (decisions 145, 168; `world_actions.gd` ← `actions_*.gd`, `content_*`,
   `menu_*`, `hud_*`): a part calls only itself and earlier parts (else a parse error); callers preload the last.
+- Per-frame work that has nothing to do sleeps or is skipped (optimization row 7, CPU-3A/6/9, UIAUDIO-7): nodes idle
+  most of the time (`TreeHits`, `Boats`, `SignLabels`, `SoundMarks`, `RealWeather`, `Benchmark`) call
+  `set_process(false)` in `_process` and the method that gives them work calls `set_process(true)`: a new way
+  to give one work must wake it. Shader parameters set every frame go through `PixelView.give` (or the
+  module's own cache: `Sky._global`, `CameraRig.send_player_pos`), as each set repacks the material; a code
+  that sets `player_pos` behind the camera's back resets `CameraRig.player_pos_sent` (`tools/shot.gd`).
 - A lambda that uses `self`, connected to a signal of something the object holds, makes a cycle a
   RefCounted is never freed from: connect a method (`src/shared/game/character.gd`).
 - `var i := expr` with a Variant `expr` is a parse error: type it. `typed_array = expr if c else []`

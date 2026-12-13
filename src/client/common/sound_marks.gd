@@ -38,6 +38,7 @@ func show_at(pos: Vector3) -> void:
 			return
 	_marks.append({"pos": pos, "age": 0.0})
 	queue_redraw()
+	set_process(true)
 
 
 func _local(pos: Vector3) -> Vector2:
@@ -47,6 +48,8 @@ func _local(pos: Vector3) -> Vector2:
 
 func _process(delta: float) -> void:
 	if _marks.is_empty():
+		# Asleep until a mark is shown (show_at); the last one gone was drawn away.
+		set_process(false)
 		return
 	for m in _marks.duplicate():
 		m.age += delta
