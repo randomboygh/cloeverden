@@ -1,6 +1,9 @@
 extends "res://src/client/settings_apply.gd"
 ## Game settings, part 4 (see settings.gd): the full screen, on a computer and through
-## the browser's JavaScript.
+## the browser's JavaScript; the computer's window and vsync.
+
+## The `vsync` setting last given to the window (-1 none yet).
+var _vsync_given := -1
 
 
 ## Whether to offer the full screen here: a computer's window, or a browser (all but
@@ -102,6 +105,15 @@ func _check_fullscreen() -> void:
 ## browser and a phone have the on/off full screen instead).
 func can_window_mode() -> bool:
 	return not OS.has_feature("web") and not OS.has_feature("mobile") and DisplayServer.get_name() != "headless"
+
+
+## The computer's vsync as the `vsync` setting says (VSYNC_MODES). Only a change is given, so a benchmark case that
+## turns vsync off for its timing (Benchmark) is not turned back by an apply on the way.
+func set_vsync(mode: int) -> void:
+	if not can_window_mode() or mode == _vsync_given:
+		return
+	_vsync_given = mode
+	DisplayServer.window_set_vsync_mode(VSYNC_MODES[mode])
 
 
 ## The computer's window as the `window_mode` setting says: 0 with its frame, 1 without

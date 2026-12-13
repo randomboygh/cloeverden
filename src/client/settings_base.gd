@@ -56,7 +56,13 @@ const SEASON_DAYS := [3.0, 7.0, 14.0, 21.0, 28.0]
 ## image gets that much smaller (a smaller pixel shows more of the world, and costs more
 ## to draw).
 const PIXEL_SIZES := [0.75, 0.875, 1.0, 1.25, 1.5]
-const FPS_LIMITS := [0, 30, 60]
+## «Предел FPS» (`fps_limit` an index): none, «ровно» (STEADY_FPS: a divisor of the screen's rate the device keeps,
+## FramePace), or a fixed rate; 20 and 40 are divisors of 60 and 120 Hz, 45 of 90 Hz (optimization row 23).
+const FPS_LIMITS := [0, STEADY_FPS, 20, 30, 40, 45, 60]
+const STEADY_FPS := -1
+## «Вертикальная синхронизация» (`vsync`, a computer only): on, adaptive (on while the frames keep the screen's
+## rate, off when they fall behind), off (the frames as fast as they come, the picture may tear).
+const VSYNC_MODES := [DisplayServer.VSYNC_ENABLED, DisplayServer.VSYNC_ADAPTIVE, DisplayServer.VSYNC_DISABLED]
 ## The steps of «Качество теней» (`shadow_quality`, see DEFAULTS).
 const SHADOWS_OFF := 0
 const SHADOWS_LOW := 1
@@ -131,6 +137,7 @@ const DEFAULTS := {
 	"crt": 0,
 	"pixel_scale": 2,
 	"fps_limit": 0,
+	"vsync": 0,
 	# The interface and the touch controls size, «очень мелкий» to «крупный» (see
 	# Hud.UI_SIZES, Hud.CONTROL_SIZES).
 	"ui_size": 2,
@@ -253,6 +260,8 @@ const DEFAULTS := {
 	"grottos_default": true,
 	# Saved once the light trees are on in every preset, «высокое» too: see SettingsStore.load.
 	"light_trees_default": true,
+	# Saved once «Предел FPS» has «ровно», 20, 40 and 45: an index saved before (none, 30, 60) is taken over (load).
+	"fps_steps_default": true,
 	## The bundles (or whole mods) a new world is made without, comma-separated ids
 	## (everything found is on).
 	"world_mods_off": "",
@@ -265,7 +274,7 @@ const DEFAULTS := {
 ## apply() on an index out of range.
 static func _index_limits() -> Dictionary:
 	var volumes := Sound.STEPS + 1
-	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(),
+	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Hud.UI_SIZES.size(), "control_size": Hud.CONTROL_SIZES.size(), "minimap_size": Minimap.SIDES.size(), "window_mode": 3,
 		"music_often": Music.GAPS.size(), "pickup": WorldActions.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),

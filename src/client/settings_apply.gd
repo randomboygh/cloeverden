@@ -148,7 +148,7 @@ func apply() -> void:
 	Sound.set_volume("Sounds", values.sound_volume)
 	Sound.set_volume("Nature", values.nature_volume)
 	Sound.set_volume("UI", values.ui_volume)
-	Engine.max_fps = FPS_LIMITS[values.fps_limit]
+	_apply_pace()
 	set_window_mode(values.window_mode)
 	if sky != null:
 		sky.set_shadow_map(sun_map())
@@ -174,6 +174,11 @@ func apply() -> void:
 ## The computer's window as `window_mode` says: done by the next part,
 ## settings_fullscreen.gd, which `apply` cannot call by name from here.
 func set_window_mode(_mode: int) -> void:
+	pass
+
+
+## The computer's vsync as `vsync` says (VSYNC_MODES): done by settings_fullscreen.gd, as set_window_mode.
+func set_vsync(_mode: int) -> void:
 	pass
 
 
@@ -228,3 +233,16 @@ func reset() -> void:
 			values[k] = DEFAULTS[k]
 	apply()
 	save()
+
+
+## «Предел FPS»: a fixed rate, none, or «ровно» (the cap FramePace holds, kept by an apply); and the computer's vsync.
+func _apply_pace() -> void:
+	var limit: int = FPS_LIMITS[values.fps_limit]
+	var pace = game.auto_quality.pace if game != null and "auto_quality" in game and game.auto_quality != null else null
+	if pace != null:
+		pace.set_on(limit == STEADY_FPS)
+	if limit == STEADY_FPS:
+		Engine.max_fps = pace.cap if pace != null else 0
+	else:
+		Engine.max_fps = limit
+	set_vsync(values.vsync)

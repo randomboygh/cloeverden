@@ -67,9 +67,21 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   along `STEPS` (high → «Shadow quality» low, without the lights' and the plants' real shadows → sun rays →
   heat shimmer (= medium) → ground fog → pixel 1.25 → 1.5 → shadows off → effects (= low); never up to
   «very high» shadows): two windows below 28 FPS (80 % of the cap if lower) a step
-  down, at once after 2.5 s under 60 % of that (`SEVERE`), a minute at 50 FPS (90 % of the screen rate or the FPS limit if lower) a try up; a slow window in the
+  down, at once after 2.5 s under 60 % of that (`SEVERE`), a minute at 50 FPS (90 % of the screen rate or the player's
+  own FPS limit if lower, never the «steady» cap) a try up; a slow window in the
   next 20 s takes the try back and sets `auto_ceiling`. Each step is told by a toast and in the F3 panel's
-  full view. Any graphics setting by hand (`Settings.set_value`, a preset) turns it off.
+  full view. Any graphics setting by hand (`Settings.set_value`, a preset) turns it off. The same windows feed the
+  frame pace.
+- `src/client/view/frame_pace.gd` — «FPS limit → steady» (Graphics, `Settings.FPS_LIMITS`: none, steady, 20, 30, 40,
+  45, 60; files saved before with none/30/60 are taken over by `fps_steps_default`; optimization row 23): a device
+  that cannot keep the screen's rate shows frames for 1, 2, 3 refreshes in turn; steady holds them to a divisor of
+  the screen's rate (`Engine.max_fps`: Android's swap interval, the browser's skipped callbacks, a computer's wait).
+  Under 80 % of the rate a window holds the frames to the highest divisor it reached; a held window under 90 % of its
+  cap goes a divisor lower; after 6 windows held the next divisor up is tried for a window, kept if reached, else the
+  wait doubles (to 48). The screen's rate is the system's, in the browser the highest usual rate the frames' spacing
+  came near. AutoQuality judges against the screen's rate, so the graphics do not climb against the cap. Beside it,
+  a computer's «VSync» (`vsync`: on, adaptive, off; `Settings.set_vsync` gives only a change, so the benchmark's
+  «vsync off» holds).
 - `src/client/view/crt.gd` — three settings of «Graphics», any mix of them works: «Screen effect» (key `crt`: off,
   soft CRT, old CRT, VHS tape; `LOOKS`), «Palette» (key `palette`: none, NES, 1 bit, CGA; `PALETTES`) and «Pixel size»
   (key `retro_pixel`: 1×, 2×, 4×; `PIXELS`). Saved screen effects 4..6 of the first build (#726) turn into a palette

@@ -13,6 +13,7 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Settings := preload("res://src/client/settings.gd")
+const FramePace := preload("res://src/client/view/frame_pace.gd")
 
 ## The steps from the best picture to the lightest to draw, each what it changes from
 ## the one before; the first is the «высокое» preset (Settings.QUALITIES[2]) and the
@@ -66,6 +67,10 @@ var _fast := 0
 var _trying := 0
 ## The frames a second of the last window counted (0 none yet).
 var fps := 0.0
+## «Предел FPS → ровно»: the frames held to a divisor of the screen's rate, given the same windows.
+var pace := FramePace.new()
+## The last frame's clock in microseconds, for the pace's spacing of frames (0 none).
+var _last_us := 0
 
 
 func _init(main) -> void:
@@ -103,13 +108,14 @@ func step() -> int:
 	return step_of(_settings().values, _high())
 
 
-## The rate the frames are held to: the FPS limit, else the screen's (60 where unknown).
+## The rate the frames are held to: the player's own FPS limit, else the screen's (60 where unknown). Not the cap of
+## «ровно» (FramePace): held there, the frames reach the cap and nothing more, so the graphics would climb a step
+## each minute against the device's real pace; against the screen's rate they climb only where it is kept.
 func _cap() -> float:
-	var limit: int = Engine.max_fps
+	var limit: int = Settings.FPS_LIMITS[_settings().values.fps_limit]
 	if limit > 0:
 		return float(limit)
-	var rate := DisplayServer.screen_get_refresh_rate()
-	return rate if rate > 0.0 else 60.0
+	return pace.screen_rate()
 
 
 func down_fps() -> float:
@@ -122,7 +128,7 @@ func up_fps() -> float:
 
 ## Whether the frames now are the game's own: the world drawn and played.
 func _counting() -> bool:
-	if not _settings().values.auto_quality or not game.ready_to_play or game.warmup != null:
+	if not (_settings().values.auto_quality or pace.on) or not game.ready_to_play or game.warmup != null:
 		return false
 	if game.menu != null and game.menu.is_open:
 		return false
@@ -140,9 +146,13 @@ func update() -> void:
 	if _last == 0:
 		_last = now
 		_start = now
+		_last_us = Time.get_ticks_usec()
 		return
 	var ms := now - _last
 	_last = now
+	var us := Time.get_ticks_usec()
+	pace.frame(us - _last_us)
+	_last_us = us
 	if ms > GAP_MS:
 		# Not the game's pace: the window goes on as if the frame was not there.
 		_start += ms
@@ -154,7 +164,7 @@ func update() -> void:
 		_frames = 0
 		_start = now
 		if game.hud != null:
-			game.perf.auto_quality = summary()
+			game.perf.auto_quality = "\n".join([summary(), pace.summary()].filter(func(t: String) -> bool: return t != ""))
 
 
 ## Forgets the window being counted (the next frame starts a new one).
@@ -163,9 +173,12 @@ func _restart() -> void:
 	_frames = 0
 
 
-## One window counted at `rate` frames a second: moves the step when it is time.
+## One window counted at `rate` frames a second: moves the step when it is time, and the pace's cap.
 func window(rate: float) -> void:
 	fps = rate
+	pace.window(rate)
+	if not _settings().values.auto_quality:
+		return
 	var at := step()
 	if at < 0:
 		return

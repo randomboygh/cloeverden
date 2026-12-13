@@ -356,7 +356,7 @@ func _system() -> Array:
 		"Device: %s, %s, screen %dx%d, window %dx%d, %s, %s" % [OS.get_name(), OS.get_model_name(), screen.x, screen.y,
 			view.x, view.y, RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name()],
 		_processor(),
-		"Language: %s; interface: %s" % [Lang.code, _picked(["ui_size", "control_size", "fps_limit"])],
+		"Language: %s; interface: %s" % [Lang.code, _picked(["ui_size", "control_size", "fps_limit", "vsync"])],
 		"Graphics: %s" % _picked(["auto_quality"] + game.settings.QUALITIES[0].keys()),
 		# Static memory is counted only by a debug build of the engine: 0 in a release.
 		"Frame: draw calls %d, objects %d, video memory %d MB%s, chunks %d" % [
