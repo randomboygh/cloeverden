@@ -296,6 +296,12 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 	parent.add_child(sun)
 
 
+## Where the sun's shadow fades out, as a share of the camera's far plane: Godot's own 0.8 as built, 1 with the
+## camera's depth fitted (Benchmark._fit_depth: the low ground lost its shadow).
+func fade_shadow_from(share: float) -> void:
+	sun.directional_shadow_fade_start = share
+
+
 ## Draws the sun's shadows on a map of side `side` (Settings.SHADOW_MAPS), coarser under thick clouds.
 func set_shadow_map(side: int) -> void:
 	shadow_map = side
