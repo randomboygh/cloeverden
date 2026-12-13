@@ -86,11 +86,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   limb, a root, its bark read from the species' bark map round and along it, its rim and halftones as the pictures'
   bark; lit and laid as the round tube under each pixel, not as its faces (`round_normal`: the vertex hands over its
   normal times its corner's distance from the middle line and that distance, `nrm` and `src.x`, so a pixel's place
-  across the tube is exact however a face tapers), its bark by the angle from the way toward the camera
-  (`round_bark`, from the tree's own random), so it stays put on the screen however the camera turns and only the
-  light moves over it (held still and stepped a column of its map at a time, it redrew half a trunk's pixels each
-  step, a column being narrower than a pixel; the light trees' six faces showed each pixel another place of the wood
-  each frame); a palm's trunk and a ribbon keep their faces'; a pine's wood a band darker where its own crown stands between it and the sun, as the mockup shades it: the
+  across the tube is exact however a face tapers), its bark (`round_bark`, from the tree's own random) a strip round
+  the tube a screen pixel to a cell, of n cells (the power of 2 nearest the round's length in pixels: an oak's trunk
+  64), moved a cell for each n-th of a round the camera turns about the tube, so it turns with the camera a whole
+  pixel at once and stands still between; an upright tube (a trunk) on the plumb line, so all its bark steps
+  together (its faces' own ways part by degrees); its rows the round wood's under the pixel (held still and stepped a
+  column of its map at a time, it redrew half a trunk's pixels each step, a column being narrower than a pixel; the
+  light trees' six faces showed each pixel another place of the wood each frame; held still on the screen, the bark
+  did not turn with the tree); a palm's trunk and a ribbon keep their faces'; a pine's wood a band darker where its own crown stands between it and the sun, as the mockup shades it: the
   export finds it for 16 suns round the tree, `CROWN_SHADE_AZ`, since the casters sunk to the spheroid's far side leave
   the wood inside the crown lit; the willow's and the palms' wood the same; a palm's trunk, a tube's bit 16, is its
   scales' map at any thickness, lit 0 or a band darker with no halftones, its spikes and root nubs short tubes drawn

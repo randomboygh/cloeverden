@@ -310,6 +310,9 @@ const float RELIEF_LOW = 1.5;
 const float BARK_PLAIN = 1.6;
 const float BARK_SIDE = 0.8;
 const float BARK_RIM = 0.86;
+// A tube whose middle line rises this steeply (its way's y) is a trunk's: its round wood stands on the plumb line
+// (round_bark).
+const float UPRIGHT = 0.7;
 const float OUTLINE_R = 1.25;
 // The dead tree's (a tube's bits 4): its outline reaches its twigs (p3d_broadleaf.TWIG_OUTLINE_R), all its wood seen.
 const float TWIG_OUTLINE_R = 0.5;
@@ -719,7 +722,7 @@ void vertex() {
 		// The round wood (the fragment's round_normal): its normal times how far the corner stands off the tube's middle
 		// line (its radius, less what the outline's pass draws; the light trees' coarser faces' corners stand out by
 		// the same share all round) and that distance in src.x, so that across a face both run as a pixel's place off
-		// that line does; its bark's place round by the angle there (round_bark), from the tree's own lit_data.w.
+		// that line does; its bark laid on it (round_bark) from the tree's own lit_data.w.
 		float off = max(cu.y * own - sunk, 0.01);
 		nrm = dir_n * off;
 		src.x = off;
@@ -1108,12 +1111,30 @@ vec3 round_normal(float side, vec3 a1, vec3 a2) {
 	return a1 * sqrt(max(1.0 - side * side, 0.0)) + a2 * side;
 }
 
-// How far round (0..1 a round) a tube's bark is there: by the angle from the way toward the camera, from `c` (its tree's
-// own), so the bark stays put on the screen however the camera turns or stands and only the light moves over it.
-// Held on the screen and stepped on a column of its map at a time (#1132), it redrew half a trunk's pixels each step, a
-// column being narrower than a pixel (user 2026-12-14: every ~3.6 degrees of a turn).
-float round_bark(float side, float c) {
-	return c + asin(side) / TAU;
+// How far the camera has turned round a tube (radians, as its round wood's angle runs from a1 toward a2 = way x a1):
+// an upright one's by a1's bearing, another's from straight up off its middle line.
+float tube_turn(vec3 way, vec3 a1) {
+	if (abs(way.y) > UPRIGHT) {
+		return sign(way.y) * atan(a1.x, a1.z);
+	}
+	vec3 r1 = normalize(vec3(0.0, 1.0, 0.0) - way * way.y);
+	return atan(dot(a1, cross(way, r1)), dot(a1, r1));
+}
+
+// Where a tube's bark is under a pixel (n_p, s_p: its nrm and src): round (0..1 a round) and along (px). Round: a strip
+// round the tube, a screen pixel to a cell, of n cells (the power of 2 nearest the round's length in pixels, so that a
+// whole trunk has one: an oak's 64), moved a cell for each n-th of a round the camera turns (b.w, tube_turn): the bark
+// moves with the turn a whole pixel at once and stands still between; `c` the tree's own. Along: the round wood's row
+// under the pixel (the faces' rows rise and fall as they turn): `side` across and the face `dep` deep, of the radius
+// its corners stand at (s_p.x x b.y px), b.x how far along a pixel nearer the camera is, b.z the radius's growth along.
+// The faces' own bark (#1132: held on the screen a column of its map at a time) changed every 3.6 degrees of a turn,
+// a column narrower than a pixel, half a trunk's pixels with it; held still (user 2026-12-14), it must turn with it.
+vec2 round_bark(vec3 n_p, vec2 s_p, vec3 a1, vec3 a2, vec4 b, float c) {
+	float side = clamp(dot(n_p, a2) / max(s_p.x, 1e-4), -1.0, 1.0);
+	float dep = dot(n_p, a1) / max(s_p.x, 1e-4);
+	float along = clamp((sqrt(max(1.0 - side * side, 0.0)) - dep) * s_p.x * b.y * b.x, -4.0, 4.0);
+	float n = exp2(max(round(log2(TAU * max(s_p.x + b.z * along, 0.01) * b.y)), 3.0));
+	return vec2(c + (floor(b.w * n / TAU) + dot(n_p, a2) * b.y) / n, s_p.y + along);
 }
 
 // A tube's step (0..3) where its normal is n and its bark's place uv (around 0..1, along px): the relief of bark map
@@ -1502,6 +1523,9 @@ void fragment() {
 		// normal (that comes out down the tube, the rows counting up it).
 		vec3 way = cross(normalize(nr), dpx * dy.y - dpy * dx.y);
 		way = length(way) > 1e-6 ? -normalize(way) : vec3(0.0);
+		// An upright one's (a trunk's) on the plumb line: its faces' own ways part by its bends and taper (degrees), and
+		// all its bark must turn as one (round_bark).
+		way = abs(way.y) > UPRIGHT ? vec3(0.0, sign(way.y), 0.0) : way;
 		// Its wood lit and its bark laid as the round tube's under the pixel (round_normal, round_bark; the vertex: nrm
 		// and src.x), a palm's and a ribbon's as their faces' (nr: the outline, the snow, a twig's edge keep it).
 		vec3 a1 = to - way * dot(to, way);
@@ -1511,10 +1535,19 @@ void fragment() {
 		float side0 = dot(nrm, a2);
 		vec3 ln = nr;
 		vec2 bark = src;
+		vec4 bw = vec4(0.0);
 		if (round_wood) {
-			float side = clamp(side0 / max(src.x, 1e-4), -1.0, 1.0);
-			ln = round_normal(side, a1, a2);
-			bark.x = round_bark(side, lit_data.w);
+			// The light trees' corners stand out by their tube's share (export_shade.coarse_wood: 12, 8 or 6 sides
+			// halved), read off how fast the pixel's place across grows on the screen.
+			float share = 1.0;
+			if (whole_wood) {
+				float k = 1.0 / max(length(vec2(dot(dnx, a2), dot(dny, a2))) * length(screen_plane(a2)), 1e-3);
+				share = k < 1.0176 ? 1.0 : (k < 1.0588 ? 1.0353 : (k < 1.1186 ? 1.0824 : 1.1547));
+			}
+			bw = vec4(dot(to, way) / max(dot(to, a1), 0.05), share,
+				(dx.x * dx.y + dy.x * dy.y) / max(dx.y * dx.y + dy.y * dy.y, 1e-6), tube_turn(way, a1));
+			ln = round_normal(clamp(side0 / max(src.x, 1e-4), -1.0, 1.0), a1, a2);
+			bark = round_bark(nrm, src, a1, a2, bw, lit_data.w);
 		}
 		lamp_n = ln;
 		float st = palm ? palm_step(nrm, src, L, map, 0.0) : tube_step(ln, bark, r, relief, L, to, map, 0.0, rim);
@@ -1558,9 +1591,8 @@ void fragment() {
 				vec3 n2 = nr + dn;
 				vec2 b2 = bark + du;
 				if (round_wood) {
-					float side = clamp((side0 + dot(dn, a2)) / max(src.x + du.x, 1e-4), -1.0, 1.0);
-					n2 = round_normal(side, a1, a2);
-					b2.x = round_bark(side, lit_data.w);
+					n2 = round_normal(clamp((side0 + dot(dn, a2)) / max(src.x + du.x, 1e-4), -1.0, 1.0), a1, a2);
+					b2 = round_bark(nrm + dn, src + du, a1, a2, bw, lit_data.w);
 				}
 				darker = darker || tube_step(n2, b2, r, relief, L, to, map, 0.0, rim) < st;
 			}

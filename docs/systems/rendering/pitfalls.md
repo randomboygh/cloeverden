@@ -231,7 +231,9 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   so in a turn each such snap took a new fraction of a pixel every frame (trees jumped a pixel to and fro).
 - A round thing drawn as a prism is lit and textured as the round thing under each pixel, not by its faces'
   interpolation (`tree_volume` `round_normal`): across six faces each pixel saw another place of a trunk each
-  frame of a turn, and its bark rippled.
+  frame of a turn, and its bark rippled. A picture on it that must turn with the camera moves a whole screen pixel
+  at once and stands still between (`round_bark`: a strip a pixel a cell, one step count for the whole trunk); read
+  through a turning angle, each pixel took another texel every few frames, unevenly.
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16 or the shear culls them.
 - A shader that stands a picture 1/slope taller (`stand_tall`) needs its culling box that much taller for the
   steepest of `box_views` (the trees' pictures had `stand_box`); a MultiMesh's box does not follow a later change
