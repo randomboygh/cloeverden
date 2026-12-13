@@ -303,6 +303,9 @@ const SCHEMAS := {
 		# Worn on the feet: the share of the slowing of deep snow it takes off (snowshoes), and so
 		# of the toil of walking in it (Body.snow_grip, Character.update).
 		"snow_walk": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Worn: the share of the wetting of rain and snow it keeps off (a tarred cloak; the best
+		# of what is worn counts, Character._warm); none in water.
+		"rain_guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# Clothes on the figure: the picture sprites/worn/<look>.png of the bundle, laid
 		# over the body by where it is worn (Figure.dressed); none: not seen on it.
 		"look": {"type": "string", "default": ""},

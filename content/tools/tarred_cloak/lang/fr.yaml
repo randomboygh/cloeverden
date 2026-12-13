@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tarred_cloak/bundle.yaml
+"[tools.tarred_cloak.bundle]": "Cape goudronnée"
+
+# content/tools/tarred_cloak/data/items.yaml
+"[tools.items.tarred_cloak]": "Cape goudronnée"
+"[tools.items.tarred_cloak.about]": "Une longue cape de toile trempée dans le goudron chaud, agrafée au cou. La pluie et la neige la traversent à peine, mais elle tient moins chaud qu'un manteau."
+
+# content/tools/tarred_cloak/data/recipes.yaml
+"[tools.recipes.tarred_cloak]": "Cape goudronnée"

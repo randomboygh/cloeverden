@@ -113,6 +113,7 @@ const RAMPS := {
 	"fossil": ["#3a3024", "#6a5c48", "#968670", "#bcae94", "#e4dac0"],
 	"shell": ["#5a3a34", "#a8786a", "#d8a898", "#f0d0c0", "#fff4ec"],
 	"ochre": ["#4a3018", "#8a5f2f", "#c08d46", "#e0b360", "#f8db93"],
+	"tarcloth": ["#16100a", "#342a1a", "#4e4028", "#6e5c3c", "#9a8660"],
 	"tar": ["#0c0806", "#1e1410", "#32241c", "#4e3a2c", "#a08870"],
 	# A dye's own ramp is made of its shades (dye_picture); this one is the red's, for
 	# a look at the bowl alone.

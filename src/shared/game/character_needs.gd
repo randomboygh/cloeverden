@@ -5,8 +5,8 @@ extends "res://src/shared/game/character_hazards.gd"
 
 ## The body warms or cools towards what the air feels like where it stands (Warmth):
 ## the biome, season, time and weather, a campfire near, a roof, the clothes worn, how
-## wet it is; rain and snow wet it under the open sky. Water with ice on it is icy
-## (Warmth.ICE_WATER).
+## wet it is; rain and snow wet it under the open sky, less through a tarred cloak
+## (rain_guard). Water with ice on it is icy (Warmth.ICE_WATER).
 func _warm(p: Vector3, days: float) -> void:
 	var roofed := _roofed(p)
 	var fire := Warmth.fire_heat(placed, p)
@@ -20,9 +20,23 @@ func _warm(p: Vector3, days: float) -> void:
 		var w: Dictionary = clock.felt_at(world, p)
 		rain = w.get("rain", 0.0) + w.get("hail", 0.0) * 0.5
 		snow = w.get("snow", 0.0)
+		var guard := 1.0 - rain_guard()
+		rain *= guard
+		snow *= guard
 	vitals.warm(days, feel, rain, snow, body.swimming, roofed, fire)
 	if vitals.asleep and fire > 0.0:
 		vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME)
+
+
+## The share of the wetting of rain and snow what is worn keeps off: the best of its
+## items' `rain_guard` (a tarred cloak).
+func rain_guard() -> float:
+	var best := 0.0
+	for on: String in inventory.gear:
+		var id: String = inventory.gear[on]
+		if Items.has(id):
+			best = maxf(best, float(Items.get_item(id).get("rain_guard", 0.0)))
+	return best
 
 
 ## The rain falls into the bag's vessels for `seconds` while the body at `p` is under the

@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 179 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 180 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 25 | hands, Workbench, Drying rack, Loom |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 41 | Campfire, Kiln |
@@ -195,6 +195,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Framed flower `plants:flower_frame` | Framed flower ×1 | Evening primrose flowers ×1, Planks ×1 | — | Workbench | — | 3 s | — | 5 | 1. Primitive tools | — |
 | Vase of flowers `plants:table_vase` | Vase of flowers ×1 | Clay pot ×1, Evening primrose flowers ×2 | — | hands | — | 2 s | Craftsmanship 2 | 8 | 3. Pottery and early metalworking | — |
 | Tar torch `tools:tar_torch` | Tar torch ×1 | Branch ×1, Cloth ×1, Tar ×1 | — | hands | — | 3 s | Craftsmanship 2 | 9 | 3. Pottery and early metalworking | — |
+| Tarred cloak `tools:tarred_cloak` | Tarred cloak ×1 | Cloth ×3, Tar ×2, Cord ×1 | — | Workbench | bone needle (wear 2) | 12 s | Craftsmanship 2 | 9 | 3. Pottery and early metalworking | — |
 | Watering can `tools:watering_can` | Watering can ×1 | Planks ×3, Cord ×1 | — | Workbench | — | 5 s | — | 5 | 1. Primitive tools | — |
 | Waterskin `tools:waterskin` | Waterskin ×1 | Leather ×1, Cord ×1 | — | hands | bone needle (wear 1) | 6 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Dye vat `plants:dye_vat` | Dye vat ×1; by-product: Waterskin ×1 | Planks ×6, Cord ×2, Waterskin with water ×1 | — | Workbench | — | 8 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | — |

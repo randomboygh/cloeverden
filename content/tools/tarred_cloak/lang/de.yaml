@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tarred_cloak/bundle.yaml
+"[tools.tarred_cloak.bundle]": "Geteerter Umhang"
+
+# content/tools/tarred_cloak/data/items.yaml
+"[tools.items.tarred_cloak]": "Geteerter Umhang"
+"[tools.items.tarred_cloak.about]": "Ein langer Umhang aus Stoff, mit heißem Teer getränkt, am Hals geschlossen. Regen und Schnee dringen kaum hindurch, doch er wärmt weniger als ein Mantel."
+
+# content/tools/tarred_cloak/data/recipes.yaml
+"[tools.recipes.tarred_cloak]": "Geteerter Umhang"

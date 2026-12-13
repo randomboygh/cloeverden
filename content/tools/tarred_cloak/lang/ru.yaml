@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/tarred_cloak/bundle.yaml
+"[tools.tarred_cloak.bundle]": "Просмолённый плащ"
+
+# content/tools/tarred_cloak/data/items.yaml
+"[tools.items.tarred_cloak]": "Просмолённый плащ"
+"[tools.items.tarred_cloak.about]": "Длинный плащ из ткани, пропитанной горячей смолой, застёгнут у горла. Дождь и снег его почти не пробивают, но греет он слабее шубы."
+
+# content/tools/tarred_cloak/data/recipes.yaml
+"[tools.recipes.tarred_cloak]": "Просмолённый плащ"
