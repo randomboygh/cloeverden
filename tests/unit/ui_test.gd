@@ -173,7 +173,7 @@ func _test_bench_kinds() -> void:
 	var general: Array = plan_of.call(["general"])
 	var n: Array = names.call(general)
 	_check(general.size() <= 18 and general.all(func(c: Dictionary) -> bool: return c.place == "forest")
-		and n.has("stencil marks off") and n.has("trees' alpha first") and n.has("crowns' inner cards hidden")
+		and n.has("stencil marks off") and n.has("trees' alpha late") and n.has("crowns' inner cards hidden")
 		and n.has("vsync off") and n.has("rain") and n.has("fog") and n.has("trees") and n.has("tree shadows")
 		and n.has("shadows off") and n.has("preset low") and n.has("pixel ×3") and n.has("forest, night")
 		and not n.has("snow") and not n.has("grass and bushes") and not n.has("water, day") and not n.has("fire, night"),
@@ -265,8 +265,8 @@ func _test_bench_shaders() -> void:
 	_check(saved.size() == 1 and not marked.code.contains("stencil_mode") and tree.code == was[1],
 		"the stencil marks are taken out: %s" % marked.code)
 	BenchShaders.restore(saved)
-	saved = BenchShaders.recode([marked, tree], "alpha_first")
-	_check(saved.size() == 1 and tree.code.begins_with("shader_type spatial;\n#define ALPHA_FIRST\n") and marked.code == was[0],
+	saved = BenchShaders.recode([marked, tree], "alpha_late")
+	_check(saved.size() == 1 and tree.code.begins_with("shader_type spatial;\n#define ALPHA_LATE\n") and marked.code == was[0],
 		"the trees' shader defined for its case: %s" % tree.code)
 	BenchShaders.restore(saved)
 	_check(marked.code == was[0] and tree.code == was[1], "and put back after")

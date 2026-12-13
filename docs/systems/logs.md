@@ -135,7 +135,8 @@ together now). The runs:
 - **Drawing** (in the general run; `BenchShaders`, plan/optimization_audit.md queue row 2): the stencil marks taken
   out of the opaque shaders (on GL the engine draws every opaque thing once more, depth only, while one marks the
   stencil: this times that prepass; on Android it must come out at nothing), the trees' crowns throwing their empty
-  texels away first (`tree_volume.gdshader` `ALPHA_FIRST`, the broadleaf clumps; the same picture), the crowns' leaf
+  texels away late, as before SHADERS-3A (`tree_volume.gdshader` `ALPHA_LATE`: what the early test saves; the same
+  picture), the crowns' leaf
   cards on their body's far side left out (`INNER_HIDDEN`: the most a crown with a solid core could save; the picture
   changes), vsync off (`DisplayServer.window_set_vsync_mode`; not in a browser, which shows its frames at the screen's
   rate). A changed shader is changed in place on what the world draws, settled longer while it is built again, put
