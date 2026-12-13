@@ -70,6 +70,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return anvil()
 		"bellows":
 			return bellows()
+		"bell":
+			return bell()
 		"drying_rack":
 			return drying_rack()
 		"rain_catcher":
@@ -464,6 +466,69 @@ static func bellows() -> VoxelModel:
 	for z in range(6, 10):
 		m.set_voxel(Vector3i(15, 3, z), dark)
 		m.set_voxel(Vector3i(15, 9, z), wood)
+	return m
+
+
+## A bell: a bronze bell hung from the crossbeam of a wooden frame (two posts on feet, braced), a pull rope hanging
+## from its clapper; the frame runs east to west, so it is seen side on from the south.
+static func bell() -> VoxelModel:
+	var m := VoxelModel.new()
+	var wood := Color(0.62, 0.45, 0.28)
+	var light := Color(0.72, 0.54, 0.34)
+	var dark := Color(0.4, 0.28, 0.17)
+	var bronze := Color(0.6, 0.4, 0.2)
+	var shine := Color(0.78, 0.58, 0.3)
+	var shade := Color(0.4, 0.26, 0.13)
+	var mouth := Color(0.2, 0.13, 0.08)
+	var rope := Color(0.72, 0.62, 0.4)
+	# The feet: a beam under each post along the frame's depth, the posts and their braces.
+	for x in [1, 2, 13, 14]:
+		for z in range(4, 12):
+			m.set_voxel(Vector3i(x, 0, z), dark)
+	for x in [1, 2, 13, 14]:
+		for z in [7, 8]:
+			for y in range(1, 25):
+				m.set_voxel(Vector3i(x, y, z), wood if (x + z + y / 3) % 2 == 0 else light)
+	for i in 4:
+		for x in [1, 2, 13, 14]:
+			m.set_voxel(Vector3i(x, 1 + i, 5 - i), dark)
+			m.set_voxel(Vector3i(x, 1 + i, 10 + i), dark)
+	# The crossbeam over the posts, a bit longer than the frame, its top lighter.
+	for x in range(0, 16):
+		for z in [7, 8]:
+			m.set_voxel(Vector3i(x, 25, z), dark)
+			m.set_voxel(Vector3i(x, 26, z), light if x % 4 != 3 else wood)
+	# The bell's crown hung on the beam.
+	for y in range(22, 25):
+		for x in [7, 8]:
+			for z in [7, 8]:
+				m.set_voxel(Vector3i(x, y, z), dark if y == 24 else shade)
+	# The bell: round, wider to its lip; lit from the south-west, a raised band near the shoulder and the lip.
+	var radius := {21: 2.6, 20: 3.1, 19: 3.1, 18: 3.1, 17: 3.1, 16: 3.2, 15: 3.4, 14: 3.8, 13: 4.6, 12: 5.2}
+	for y: int in radius:
+		var r: float = radius[y]
+		for x in 16:
+			for z in 16:
+				var dx := x - 7.5
+				var dz := z - 7.5
+				var d := sqrt(dx * dx + dz * dz)
+				if d > r:
+					continue
+				var c := bronze
+				if dx - dz < -r * 0.9:
+					c = shine
+				elif dx - dz > r * 0.6:
+					c = shade
+				if y == 19 or y == 14:
+					c = c * 0.8
+				if y == 12 and d < r - 1.2:
+					c = mouth
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The clapper's end below the mouth and the pull rope down to a hand's height.
+	m.set_voxel(Vector3i(8, 11, 8), shade)
+	for y in range(3, 11):
+		m.set_voxel(Vector3i(8, y, 8), rope if y % 2 == 0 else rope * 0.85)
+	m.set_voxel(Vector3i(8, 2, 8), rope * 0.75)
 	return m
 
 

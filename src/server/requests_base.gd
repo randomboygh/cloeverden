@@ -45,10 +45,10 @@ const WHILE_DEAD := [Protocol.REVIVE, Protocol.PREPARE, Protocol.FIGHT_BRAVE, Pr
 	Protocol.TEAM_CHAT, Protocol.LAND_PAINT, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.AI_DEBUG,
 	Protocol.CHEATS, Protocol.MOD_PUT, Protocol.SORT, Protocol.CRAFT_PAUSE]
 ## The requests that take no hands' time but are told to every player or change what they
-## see (a team's name, land rights and colour: the claims list to everyone; a gesture): at
+## see (a team's name, land rights and colour: the claims list to everyone; a gesture; a bell rung, heard far): at
 ## most SPARING_TIMES of them in SPARING_WINDOW seconds, the rest refused (audit NET-3: one
 ## client toggling a land colour made the server send every player the claims each frame).
-const SPARING := [Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE]
+const SPARING := [Protocol.TEAM_NAME, Protocol.LAND_RIGHTS, Protocol.LAND_COLOR, Protocol.GESTURE, Protocol.PROP_RING]
 const SPARING_TIMES := 6
 const SPARING_WINDOW := 2.0
 ## The seconds a paced request that tells no swing costs (one set down, one sown).

@@ -12,7 +12,8 @@ extends Control
 ## deaths, a red dot here kept at the edge while the sack is beyond it, and the
 ## player's markers (Markers), diamonds of their colour kept at the edge too, flags on the
 ## whole map, and the player's teammates (Team.mates), round dots of the team's colour
-## kept at the edge, with their names on the whole map. With a compass in the bag (an
+## kept at the edge, with their names on the whole map, and the bells the player or a teammate rang, small bells
+## kept at the edge for a while (call_at). With a compass in the bag (an
 ## item's `compass`) the nearest of the player's own beds, fires, chests and stations and
 ## their own land are kept at the edge too, and a wind rose shows the north (see draw_homes). The ground is drawn through shaders/map_ground.gdshader: the corners of
 ## the explored land and of the frame are rounded. The regions are kept in the save
@@ -91,6 +92,9 @@ var _mark_colors := {}
 ## The player's own things a compass keeps at the edge: [middle column, item id, kind of
 ## HOME_KINDS] each (see set_marks), and whether a compass is in the bag (set_compass).
 var homes: Array = []
+## Bells the player or a teammate rang (Protocol.RANG): [cell, until (Time seconds)] each, kept at
+## the edge while beyond it until then (call_at, draw_calls).
+var calls: Array = []
 var compass := false
 ## The wind rose's pictures by turn (see draw_homes).
 var _roses := {}
@@ -534,6 +538,54 @@ func _own_land(rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Array:
 	return best
 
 
+## The bell's mark on the maps (draw_calls): rows of a small bell, `#` the dark outline, `b` its
+## bronze, `l` its light side.
+const BELL_MARK := ["..###..", ".#lbb#.", ".#lbb#.", ".#lbb#.", "#lbbbb#", "#######", "...#..."]
+const BELL_BRONZE := Color("#dbab4c")
+const BELL_LIGHT := Color("#f6dc94")
+
+
+## Bell rung at `at` (world units) by the player or a teammate: its mark is drawn on the maps,
+## kept at the edge, for `seconds` (the bell's `bell_call`); one rung again keeps it longer.
+func call_at(at: Vector3, seconds: float) -> void:
+	var cell := Vector2i(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
+	var until := Time.get_ticks_msec() / 1000.0 + seconds
+	calls = calls.filter(func(c: Array) -> bool: return c[0] != cell)
+	calls.append([cell, until])
+	_top.queue_redraw()
+	painted.emit()
+	if is_inside_tree():
+		get_tree().create_timer(seconds + 0.1).timeout.connect(_drop_calls)
+
+
+## Forgets the bells whose time on the maps is over (call_at).
+func _drop_calls() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var left := calls.filter(func(c: Array) -> bool: return c[1] > now)
+	if left.size() != calls.size():
+		calls = left
+		_top.queue_redraw()
+		painted.emit()
+
+
+## Draws the bells rung (call_at) over a map drawn as draw_ground does: a small bronze bell, kept
+## at the edge while beyond it, `px` pixels a pixel of it.
+func draw_calls(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, px := 1, turn := 0.0) -> void:
+	var n: int = BELL_MARK.size()
+	for c: Array in calls:
+		var p := to_screen(Vector2(c[0]), rect, centre, zoom, turn)
+		var box := Rect2((p - Vector2(n, n) * px * 0.5).floor(), Vector2(n, n) * px)
+		box.position = box.position.clamp(rect.position, rect.end - box.size)
+		for y in n:
+			var row: String = BELL_MARK[y]
+			for x in row.length():
+				var ch := row[x]
+				if ch == ".":
+					continue
+				var color := UiStyle.DARK_INK if ch == "#" else (BELL_LIGHT if ch == "l" else BELL_BRONZE)
+				canvas.draw_rect(Rect2(box.position + Vector2(x, y) * px, Vector2(px, px)), color)
+
+
 ## The colour of item `id`'s mark: the mean of its picture's pixels (from the
 ## picture's rows: reading a texture back is slow in the browser).
 func _mark_color(id: String) -> Color:
@@ -745,7 +797,7 @@ func _draw() -> void:
 	round_rect(self, inner, UNSEEN, CORNER)
 
 
-## Over the ground: the marks, the markers, the teammates, the shade of the slot's top and left, and
+## Over the ground: the marks, the markers, the teammates, the bells rung, the shade of the slot's top and left, and
 ## the player an amber dot outlined dark in the middle.
 func _draw_top(l: Control) -> void:
 	var inner := Rect2(Vector2.ZERO, l.size)
@@ -755,6 +807,7 @@ func _draw_top(l: Control) -> void:
 	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)
 	draw_mates(l, inner, Vector2(player_cell), 1.0, false, 1.0, t)
 	draw_homes(l, inner, Vector2(player_cell), 1.0, t)
+	draw_calls(l, inner, Vector2(player_cell), 1.0, 1, t)
 	l.draw_rect(Rect2(CORNER, 0, side - 2 * CORNER, 1), UiStyle.WELL_SHADE)
 	l.draw_rect(Rect2(0, CORNER, 1, side - 2 * CORNER), UiStyle.WELL_SHADE)
 	var mid := (inner.size * 0.5).floor()

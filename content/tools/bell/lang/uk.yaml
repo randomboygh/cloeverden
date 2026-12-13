@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bell/bundle.yaml
+"[tools.bell.bundle]": "Дзвін"
+
+# content/tools/bell/data/items.yaml
+"[tools.items.bell]": "Дзвін"
+"[tools.items.bell.about]": "Бронзовий дзвін на дерев'яній рамі. Його дзвін чують усі далеко навколо, а твоя команда ще й бачить на мінікарті, де дзвонили."
+
+# content/tools/bell/data/recipes.yaml
+"[tools.recipes.bell]": "Дзвін"
+
+# content/tools/bell/data/sounds.yaml
+"[tools.sounds.bell_ring]": "Дзвін"

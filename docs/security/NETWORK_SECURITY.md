@@ -60,6 +60,7 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 | `prop_take`, `prop_open`, `prop_destroy`, `lie_in`, `sit_on` | the thing within the hand's reach, land rights |
 | `prop_move` | two cells and a turn 0..3; the thing within the hand's reach and `Placed.movable`, its new place within `Tools.PLACE_REACH` and free, land rights at both ends; a door, a window or a hatch only with the face's side −1..3 (`Placed.move_opening`; of three parts only its own cell and its turn + 2, a turn the other way round): land rights at its old cell and each new cell it cuts, the blocks it puts back paid by those it cut or the bag's, else ghost blocks (capped by `Plans.MAX_CELLS`); **pace** — `paced` |
 | `gesture` | the name is a string from `Gestures.LIST` or ""; changes nothing in the world |
+| `prop_ring` | the bell within the hand's reach, the right «doors»; not again while it sounds (`Placed.BELL_GAP` 2 s); at most `SPARING_TIMES` 6 per `SPARING_WINDOW` 2 s (`Requests.SPARING`) |
 | `sign_write`, `sign_turn` | the sign within the hand's reach, the right «build»; the text is a string of no more than `Requests.SIGN_MAX` 600, the lines are cleaned by `Protocol.clean_text` and cut to the sign (`Placed.sign_text`); **pace** — like the hands' work (`PACED`) |
 | `mend` | a `Vector3i` cell that is cracked (`WorldData.is_cracked`), within `Tools.PLACE_REACH`, the right «build» (`Decay.mend`); free, nothing is taken or given; **pace** — like the hands' work (`PACED`) |
 | `prop_fire` | within reach; to put out — only by the right «build» on another's land |
@@ -73,7 +74,7 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 | `craft_free` | only with the rule `free_items` (off by default, on a server — from its settings); the recipe's id is a string from the registry |
 | `give_all` | a bool; `true` only with the rule `free_items`, the bag at most `Inventory.MOST_GROWN` slots wider; `false` only narrows one's own bag |
 | `chat`, `team_chat` | `clean_text`, up to `CHAT_MAX` 160 characters, `CHAT_LINES` 5 per `CHAT_WINDOW` 8 s |
-| `team_*`, `land_*`, `fight_brave` | the rules of `Teams`, `Territory`, `Fights` by the server's player number; `team_name`, `land_rights`, `land_color` and `gesture` at most `SPARING_TIMES` 6 per `SPARING_WINDOW` 2 s (`Requests.SPARING`, audit NET-3) |
+| `team_*`, `land_*`, `fight_brave` | the rules of `Teams`, `Territory`, `Fights` by the server's player number; `team_name`, `land_rights`, `land_color`, `gesture` and `prop_ring` at most `SPARING_TIMES` 6 per `SPARING_WINDOW` 2 s (`Requests.SPARING`, audit NET-3) |
 | `revive` | only the dead, only at their own points; where they fell only with the playtest switches (`may_cheat`, always in single player) |
 | `prepare` | the dead: as `revive` takes the point; the living: only with the playtest switches (`may_cheat`, always in one's own game), clamped as the cheat `at` |
 | `kit`, `clear_land` | no args; only with the playtest switches (`may_cheat`); a host's go to the server's log; `kit` gives only what the bag and body lack (`security_test` `_test_kit_and_land`) |

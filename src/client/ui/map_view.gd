@@ -535,6 +535,7 @@ func _draw_top(l: Control) -> void:
 		l.draw_rect(Rect2(s - Vector2(1, 1), Vector2(3, 3)), UiStyle.ACCENT)
 	var r := 1.0 + clampi(zoom_index - 2, 0, 4)
 	minimap.draw_mates(l, rect, centre, zoom(), true, r)
+	minimap.draw_calls(l, rect, centre, zoom(), 2)
 	var p := Minimap.to_screen(Vector2(minimap.player_cell), rect, centre, zoom())
 	if rect.grow(-r - 1).has_point(p):
 		l.draw_rect(Rect2(p - Vector2(r + 1, r + 1), Vector2(2 * r + 3, 2 * r + 3)), UiStyle.DARK_INK)

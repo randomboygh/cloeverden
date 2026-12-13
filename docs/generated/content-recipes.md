@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 190 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 191 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 28 | hands, Workbench, Drying rack, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 42 | Campfire, Kiln |
@@ -139,6 +139,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bronze axe `tools:bronze_axe` | Bronze axe ×1 | Bronze ingot ×2, Planks ×1 | — | Workbench | — | 6 s | Craftsmanship 3 | 10 | 4. Bronze | — |
 | Iron axe `tools:iron_axe` | Iron axe ×1 | Iron ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Craftsmanship 4 | 14 | 5. Iron | — |
 | Steel axe `tools:steel_axe` | Steel axe ×1 | Steel ingot ×2, Planks ×1 | — | Anvil | — | 6 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Bell `tools:bell` | Bell ×1 | Bronze ingot ×4, Planks ×4, Cord ×1 | — | Workbench | — | 12 s | Craftsmanship 3 | 10 | 4. Bronze | — |
 | Raft `tools:raft` | Raft ×1 | Log ×6, Cord ×4 | — | hands | — | 10 s | — | 4 | 1. Primitive tools | — |
 | Rowing boat `tools:boat` | Rowing boat ×1 | Planks ×15, Tar ×2 | — | Workbench | — | 20 s | Swim 2 | 9 | 3. Pottery and early metalworking | — |
 | Composite bow `tools:composite_bow` | Composite bow ×1 | Wooden bow ×1, Bone ×2, Bone glue ×1, Leather ×1 | — | Workbench | — | 10 s | Hunt 3 | 9 | 3. Pottery and early metalworking | — |

@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bell/bundle.yaml
+"[tools.bell.bundle]": "Çan"
+
+# content/tools/bell/data/items.yaml
+"[tools.items.bell]": "Çan"
+"[tools.items.bell.about]": "Ahşap bir çerçevede bronz bir çan. Çaldığında çok uzaktan herkes duyar; takımın da mini haritada nerede çaldığını görür."
+
+# content/tools/bell/data/recipes.yaml
+"[tools.recipes.bell]": "Çan"
+
+# content/tools/bell/data/sounds.yaml
+"[tools.sounds.bell_ring]": "Çan"

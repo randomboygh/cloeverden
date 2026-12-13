@@ -1,0 +1,15 @@
+# Items of the "Bell" bundle of the "Tools and crafting" mod: a bronze bell hung in a wooden frame, set down on 2x2
+# cells. A touch rings it (Placed.ring): every player within `bell_reach` cells hears it, and the ringer and their
+# team see where it rang at the edge of the minimap for `bell_call` seconds (to call the team).
+- id: bell
+  title: "[tools.items.bell]"
+  description: "[tools.items.bell.about]"
+  era: core:alloy
+  weight: 20.0
+  stack: 1
+  icon: bell
+  model: bell
+  prop: bell
+  # Heard as far as 256 cells (128 m); the ringer's team sees the bell at the minimap's edge for a minute.
+  bell_reach: 256.0
+  bell_call: 60.0

@@ -1,0 +1,5 @@
+# The bell's peal (sounds/bell_ring.wav, tools/make_sounds.gd); the code asks for it by the name bell_ring.
+- id: bell_ring
+  title: "[tools.sounds.bell_ring]"
+  variants: 1
+  volume: 0.9

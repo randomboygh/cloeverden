@@ -943,6 +943,11 @@ const SHOTS := {
 		["tools:bellows", [1.0, -7.0]], ["tools:forge", [-1.0, -3.0]], ["tools:bellows", [1.0, -3.0]]]},
 	"bellows-night": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hide": ["chunks: grass"], "fire_shadows": 3,
 		"put": [["tools:forge", [-1.0, -7.0], {"fuel": 2000.0}], ["tools:bellows", [1.0, -7.0]], ["tools:forge", [-1.0, -3.0]], ["tools:bellows", [1.0, -3.0]]]},
+	# Two bells set down by day, grass hidden.
+	"bell": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true,
+		"put": [["tools:bell", [-2.0, -3.0]], ["tools:bell", [2.0, -3.0]]]},
+	"bell-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "turn": 6,
+		"put": [["tools:bell", [-2.0, -3.0]], ["tools:bell", [2.0, -3.0]]]},
 	# A campfire in a calm and in a gale blowing east (its flames, sparks and smoke lean downwind).
 	"fire-calm": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "gust": 0.0, "wind": 0.0, "find": "meadow",
 		"hide": ["chunks: grass"], "put_fire": [0.0, -3.0]},

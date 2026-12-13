@@ -127,6 +127,8 @@ const PROP_MOVE := "prop_move"
 const PROP_FIRE := "prop_fire"
 ## Opens a door or shuts it: [cell] (Placed.swing).
 const PROP_OPEN := "prop_open"
+## Rings a bell: [cell] (Placed.ring).
+const PROP_RING := "prop_ring"
 ## Drinks from a rain catcher, or fills the empty vessel in hand there: [cell]
 ## (Placed.draw_water); draws from a well (Placed.draw_from_well).
 const PROP_DRINK := "prop_drink"
@@ -468,6 +470,10 @@ const SPORES := "spores"
 const FIRES := "fires"
 ## Lightning struck within the screen's reach (Wildfire, ActionsNature.struck): [at].
 const STRIKE := "strike"
+## A bell rang within its `bell_reach` of the player (Placed.ring): [where (world units, the bell's
+## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
+## `bell_call` when the player or a teammate rang it, 0 when another did].
+const RANG := "rang"
 ## Something was taken from the world by anyone, for the picture of it flying to the
 ## bag: [id, from] (WorldActions.taken).
 const TAKEN := "taken"

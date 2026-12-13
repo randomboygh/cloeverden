@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bell/bundle.yaml
+"[tools.bell.bundle]": "Cloche"
+
+# content/tools/bell/data/items.yaml
+"[tools.items.bell]": "Cloche"
+"[tools.items.bell.about]": "Une cloche de bronze dans un cadre en bois. Tout le monde l'entend sonner loin à la ronde ; ton équipe voit aussi sur la mini-carte où elle a sonné."
+
+# content/tools/bell/data/recipes.yaml
+"[tools.recipes.bell]": "Cloche"
+
+# content/tools/bell/data/sounds.yaml
+"[tools.sounds.bell_ring]": "Cloche"

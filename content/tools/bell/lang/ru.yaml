@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bell/bundle.yaml
+"[tools.bell.bundle]": "Колокол"
+
+# content/tools/bell/data/items.yaml
+"[tools.items.bell]": "Колокол"
+"[tools.items.bell.about]": "Бронзовый колокол на деревянной раме. Его звон слышат все далеко вокруг, а твоя команда ещё и видит на миникарте, где звонили."
+
+# content/tools/bell/data/recipes.yaml
+"[tools.recipes.bell]": "Колокол"
+
+# content/tools/bell/data/sounds.yaml
+"[tools.sounds.bell_ring]": "Колокол"

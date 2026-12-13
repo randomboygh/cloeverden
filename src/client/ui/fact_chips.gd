@@ -16,6 +16,7 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const GAP := 4
 ## The space between groups.
@@ -194,6 +195,10 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		var at := Lang.t(Items.title(it.blows[0]))
 		groups.append(["[blowing]", [[UiStyle.icon("hammer"), "×%s" % snappedf(it.blow_pace, 0.1), false, Lang.f("[work_at_s_beside_goes_faster]", [at])],
 			[UiStyle.icon("feed"), "-%d%%" % roundi((1.0 - it.blow_fuel) * 100.0), false, Lang.f("[the_coal_of_s_beside_burns_slower]", [at])]]])
+	# A bell: how far its peal is heard (metres) and how long the team sees where it rang (Placed.ring).
+	if it.get("bell_reach", 0.0) > 0.0:
+		groups.append(["[peal]", [[UiStyle.icon("speaker"), Lang.f("[m]", [roundi(it.bell_reach * WorldData.CELL)]), false, "[heard_this_far_metres]"],
+			[UiStyle.icon("team"), Lang.f("[s]", [roundi(it.get("bell_call", 0.0))]), false, "[your_team_sees_where_it_rang]"]]])
 	if Items.bag_slots(id) > 0:
 		groups.append(["[bag]", [[UiStyle.icon("bag"), "+%d" % Items.bag_slots(id), false, "[slots_worn_on_the_back]"]]])
 	if it.get("tool", "none") != "none":

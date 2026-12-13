@@ -60,6 +60,9 @@ signal melted(e: Dictionary)
 signal burnt_down(e: Dictionary)
 ## Door `e` was opened or shut (its `open`).
 signal opened(e: Dictionary)
+## Bell `e` was rung by player `by` (their Player.id, 0 for none): the server tells the players
+## within its `bell_reach` (PlayerLink._on_rang).
+signal rang(e: Dictionary, by: int)
 ## A cell under a thing was levelled or a bush there taken away: its chunks change.
 signal cell_changed(cell: Vector3i)
 ## Blocks cut out of a wall by a door or a window, or spare ones of an opening moved, were
@@ -440,6 +443,10 @@ static func center(e: Dictionary) -> Vector3:
 
 
 ## True for a door (an item with `door`): a tap opens and shuts it (see swing).
+static func is_bell(e: Dictionary) -> bool:
+	return not is_light(e) and Items.get_item(e.item).get("bell_reach", 0.0) > 0.0
+
+
 static func is_door(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("door", false)
 
