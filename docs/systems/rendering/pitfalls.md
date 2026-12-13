@@ -19,7 +19,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   of a vertex format.
 - Silhouettes behind geometry are `render_mode depth_test_inverted`; the player's silhouette is seen only
   where the stencil marks solid (1: the world, sprites) or nothing (0), not low (2: grass, shrubs, low
-  things) and not crowns (3: they are cleared around the player) nor the 3D trees' wood (4: its outline pass
+  things) and not crowns (3: they are cleared around the player; on the APK, Mobile, the 3D trees' crowns mark
+  nothing, so it shows through them there: optimization row 13) nor the 3D trees' wood (4: its outline pass
   draws only where no wood marked it, `tree_volume.gdshader`); a trunk is cleared above the player, except
   the butt (the faces' vertex alpha says which cell of the trunk it is). A pass that reads what other things
   marked must come after them all: a transparent one (writing `ALPHA`), as the x-ray and the 3D trees' outline.
@@ -194,8 +195,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   transparent shader writing the stencil does not force it. The benchmark's case «stencil marks off» (`BenchShaders`)
   times what it costs on a device: nothing on a PC's GTX 1650 nor a phone browser's Adreno (2026-12-13). Mobile
   (the APK) has no such pass, only sorts the opaque stencil users apart (`render_forward_mobile.cpp:892`), yet a
-  Huawei's Mali-G76 gained 10.6 ms from the marks off (2026-12-13; why is not known: «Graphics» splits the trees'
-  marks off and has a control rebuilding every shader unchanged).
+  Huawei's Mali-G76 gained 10.6 ms from the marks off (2026-12-13; why is not known). «Graphics» split them: the
+  3D trees' crowns' mark (3) alone −8.8 ms, their wood's (4) −1.0 (noise 1.3), the control −3.8 (v0.5.1310), so
+  `tree_volume.gdshader` leaves the crowns' mark out on Mobile (`#if CURRENT_RENDERER != RENDERER_MOBILE`); the
+  wood keeps its 4 for its outline.
 
 ## Gotchas moved from CLAUDE.md
 
