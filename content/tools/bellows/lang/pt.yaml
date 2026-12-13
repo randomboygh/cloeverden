@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bellows/bundle.yaml
+"[tools.bellows.bundle]": "Fole"
+
+# content/tools/bellows/data/items.yaml
+"[tools.items.bellows]": "Fole"
+"[tools.items.bellows.about]": "Duas tábuas com couro pregueado entre elas. Ao lado de uma forja ou de um forno de ferro, aviva o fogo: a fundição fica uma vez e meia mais rápida e o carvão dura mais."
+
+# content/tools/bellows/data/recipes.yaml
+"[tools.recipes.bellows]": "Fole"

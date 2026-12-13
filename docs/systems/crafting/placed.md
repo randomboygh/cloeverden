@@ -34,7 +34,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `RAIN_OUT` seconds of a downpour or storm (`RAIN_HEAVY`, the count `wet`); an extinguished one keeps the
   remainder. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
   fully at `Body.WIND_FULL`) burns up to `WIND_BURN` faster and a downpour wets it up to `WIND_WET` faster (a hearth
-  keeps the wind off); the client leans its flames, sparks and smoke downwind and brightens it
+  keeps the wind off); a forge or a bloomery with bellows beside it (`blower_of`: an item whose `blows` names
+  it, within `BLOW_REACH`) burns its fuel at the bellows' `blow_fuel` of the pace; the client leans its flames, sparks and smoke downwind and brightens it
   (`Effects.fan_fires`, `FAN_LEAN`, `FAN_BRIGHT`). The copies learn the remainder by the signal `fuel_changed` (the request `prop_fire` with `true`
   lights or adds, the event `prop_fuel` once per `FUEL_TELL` seconds of burning). A tap on a campfire opens it
   as a station; how much is left is seen by the fire itself: `Effects.fire_strength` by `fuel_share` (by the

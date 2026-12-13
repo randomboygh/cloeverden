@@ -94,6 +94,9 @@ var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
+## How far from a station's centre the centre of bellows blowing into it stands, in world units
+## (blower_of): beside it, a side or a corner touching, or a cell between.
+const BLOW_REACH := 1.6
 ## The boxes of a kind whose item has no model: the plain crate VoxelProps draws for
 ## it, its walls a voxel in from the edges of its cells.
 ## What a thing drawn as a picture (an item's `picture`) takes of its one cell.
@@ -535,6 +538,43 @@ func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 			for s: String in Items.get_item(e.item).serves:
 				out[s] = true
 	return out
+
+
+## The record of the bellows (an item's `blows`) set down beside placed thing `e` that blow
+## into it, the one blowing hardest ({} for none): within BLOW_REACH world units of its centre.
+func blower_of(e: Dictionary) -> Dictionary:
+	var c := center(e) / CELL
+	var r := BLOW_REACH / CELL
+	var best := {}
+	for b: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
+		if b == e or b.items != null:
+			continue
+		var it := Items.get_item(b.item)
+		if e.item in it.get("blows", []) and center(b).distance_to(center(e)) <= BLOW_REACH \
+				and float(it.blow_pace) > float(best.get("blow_pace", 0.0)):
+			best = it
+	return best
+
+
+## How many times faster what is made at station `id` goes for `who` at world point `p`: the
+## best of the stations within `reach` that do its work (as stations_near finds them) with
+## bellows blowing into them (blower_of); 1 for none.
+func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
+	var c := p / CELL
+	var r := reach / CELL
+	var land = get("territory") if who != null else null
+	var by: Variant = who.get("id") if who != null else 0
+	var best := 1.0
+	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
+		if e.items != null or not e.lit or not (e.item == id or id in Items.get_item(e.item).serves) \
+				or center(e).distance_to(p) > reach:
+			continue
+		if land != null and not land.allowed(land.claim_at(e.cell), by if by is int else 0, "chests"):
+			continue
+		var b := blower_of(e)
+		if not b.is_empty():
+			best = maxf(best, float(b.blow_pace))
+	return best
 
 
 ## What the things that store (chests, baskets) within `reach` world units of world point

@@ -1,9 +1,16 @@
-# Forge bellows (prop: bellows): set down beside a forge, they blow into it.
+# Forge bellows (prop: bellows): leather between two boards, set down beside a forge or a bloomery they
+# blow into it. Made at the workbench.
 - id: bellows
   title: "[tools.items.bellows]"
+  description: "[tools.items.bellows.about]"
   era: core:bronze
   weight: 12.0
   stack: 1
   icon: bellows
   model: bellows
   prop: bellows
+  # Beside a forge or a bloomery (a side or a corner touching): what is made there goes blow_pace times
+  # faster, and its charcoal burns at blow_fuel of its pace.
+  blows: [forge, bloomery]
+  blow_pace: 1.5
+  blow_fuel: 0.75
