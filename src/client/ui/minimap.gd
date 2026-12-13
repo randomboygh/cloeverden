@@ -13,7 +13,7 @@ extends Control
 ## whole map, and the player's teammates (Team.mates), round dots of the team's colour
 ## kept at the edge, with their names on the whole map. With a compass in the bag (an
 ## item's `compass`) the nearest of the player's own beds, fires, chests and stations and
-## their own land are kept at the edge too, and the north is shown (see draw_homes). The ground is drawn through shaders/map_ground.gdshader: the corners of
+## their own land are kept at the edge too, and a wind rose shows the north (see draw_homes). The ground is drawn through shaders/map_ground.gdshader: the corners of
 ## the explored land and of the frame are rounded. The regions are kept in the save
 ## (see save_region, load_regions), so the explored map comes back with the world.
 
@@ -25,7 +25,6 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
-const Lang := preload("res://src/shared/content/lang.gd")
 const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
 
 ## The sides of the map on screen by the minimap size setting, in UI pixels: with the
@@ -54,8 +53,23 @@ const LEAVES := Color(0.18, 0.38, 0.16)
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
 const UNSEEN := Color(0.1, 0.1, 0.12)
-## The red of a compass's needle pointing north (see draw_homes).
-const NORTH := Color("#d0383e")
+## The wind rose a compass shows in the top right corner (see draw_homes): its north ray red,
+## each ray lit on one side; `o` its middle, `.` empty, outlined dark round the rest.
+const ROSE := [
+	".....R.....",
+	"....RRr....",
+	"..g.RRr.g..",
+	"....RRr....",
+	".WWWWWWWWW.",
+	"WWWWWoggggg",
+	".ggggggggg.",
+	"....WWg....",
+	"..g.WWg.g..",
+	"....WWg....",
+	".....W.....",
+]
+const ROSE_COLORS := {"R": Color("#f06c54"), "r": Color("#9a2232"), "W": Color("#ece8dc"), "g": Color("#8c8c96"),
+	"o": Color("#281e1e")}
 
 ## The explored map by region (Vector2i): {"image", "texture", "dirty"}. Region r holds
 ## the columns r * REGION * CHUNK on, each pixel two by two cells.
@@ -379,8 +393,8 @@ func set_compass(on: bool) -> void:
 
 
 ## With a compass (set_compass), over a map drawn as draw_ground does: the dots of
-## edge_homes kept at the edge, towards them, and the north, a red needle and its letter
-## at the top.
+## edge_homes kept at the edge, towards them, and a small wind rose in the top right
+## corner (ROSE).
 func draw_homes(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
 	if not compass:
 		return
@@ -389,18 +403,17 @@ func draw_homes(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -
 		box.position = box.position.clamp(rect.position, rect.end - box.size)
 		canvas.draw_rect(box, UiStyle.DARK_INK)
 		canvas.draw_rect(box.grow(-1), h[1])
-	# The north: a needle red at the top, under it the letter.
-	var mid := floorf(rect.get_center().x)
-	canvas.draw_rect(Rect2(mid - 2, rect.position.y + 1, 5, 6), UiStyle.DARK_INK)
-	canvas.draw_rect(Rect2(mid - 1, rect.position.y + 2, 3, 4), NORTH)
-	canvas.draw_rect(Rect2(mid, rect.position.y + 1, 1, 1), NORTH)
-	if _note.visible:
-		return
-	var font := UiStyle.font()
-	var text := Lang.t("[north_letter]")
-	var at := Vector2(floorf(mid + 0.5 - UiStyle.text_width(text) * 0.5), rect.position.y + 7 + UiStyle.FONT_SIZE)
-	canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, 4, UiStyle.DARK_INK)
-	canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.INK)
+	# A small wind rose in the top right corner, its north red.
+	var at := Vector2(rect.end.x - ROSE[0].length() - 3, rect.position.y + 3)
+	for y in ROSE.size():
+		for x in ROSE[y].length():
+			if ROSE[y][x] != ".":
+				canvas.draw_rect(Rect2(at + Vector2(x - 1, y), Vector2(3, 1)), UiStyle.DARK_INK)
+				canvas.draw_rect(Rect2(at + Vector2(x, y - 1), Vector2(1, 3)), UiStyle.DARK_INK)
+	for y in ROSE.size():
+		for x in ROSE[y].length():
+			if ROSE[y][x] != ".":
+				canvas.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), ROSE_COLORS[ROSE[y][x]])
 
 
 ## What a compass keeps at the edge of a map drawn as draw_ground does, [where on screen
