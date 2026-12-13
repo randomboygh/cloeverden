@@ -193,6 +193,8 @@ var _asks := TwoTap.new(CONFIRM_WAIT)
 ## The action buttons of the rows given an "id", by it: «Выгрузить в файл» and «Загрузить из
 ## файла» say on themselves how their work goes.
 var _actions := {}
+## The notes kept by their "id" (see section_rows), changed in place.
+var _noted := {}
 ## The packing or the taking of the saves under way (SavesFile), null when none is.
 var _saves_job: SavesFile = null
 var _back: Button
@@ -421,7 +423,10 @@ func _fill() -> void:
 			elif r is Dictionary and r.has("section"):
 				list.add_child(Kit.section(r.section, r.title, r.title))
 			elif r is Dictionary and r.has("note"):
-				_grid().add_child(_note(r.note))
+				var l := _note(r.note)
+				_grid().add_child(l)
+				if r.has("id"):
+					_noted[r.id] = l
 			elif r is Dictionary:
 				var b := _add_action(r.action, r.do, r.get("confirm", false))
 				b.disabled = not r.get("works", true)
@@ -447,7 +452,7 @@ func _fill() -> void:
 ## nothing while another setting overrides it; null is a
 ## gap; {"action": text, "do": Callable} a button that does something once (with
 ## "confirm": true only on a second tap, see _add_action);
-## {..., "id": name} keeps the button in _actions;
+## {..., "id": name} keeps the button in _actions (a note in _noted);
 ## {"marker": index} a marker with its button that takes the player there; {"place":
 ## name, "cell", "color", "tip"} the same for another place; {"note": text} a line of text.
 func section_rows(key: String) -> Array:
@@ -1582,8 +1587,8 @@ func _add_parts() -> void:
 
 
 ## The section «Бенчмарк» of «Другое», with «Отладка» (the player's consent: the report is a
-## tab of «Аналитика», DiagReport.tabs): what it does and «Запустить» on a second tap, or the
-## case being timed while it runs (Benchmark).
+## tab of «Аналитика», DiagReport.tabs): what it does, which runs (BenchPlans.KINDS: a switch each, any
+## together) and «Запустить» on a second tap, or the case being timed while it runs (Benchmark).
 func _bench_rows() -> Array:
 	var bench = game.get("benchmark")
 	if bench == null or not game.settings.analytics:
@@ -1594,15 +1599,42 @@ func _bench_rows() -> Array:
 	if bench.running:
 		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
 	else:
-		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(), "confirm": true,
-			"works": bench.can_start()})
-		# The steps of «Качество теней» alone, in a couple of minutes (the user's ask 2026-12-11); the water at night
-		# alone (optimization queue row 1).
-		rows.append({"action": "[run_shadow_benchmark]", "do": func() -> void: bench.run(bench.SHADOWS), "confirm": true,
-			"works": bench.can_start()})
-		rows.append({"action": "[run_water_benchmark]", "do": func() -> void: bench.run(bench.WATER_NIGHT), "confirm": true,
-			"works": bench.can_start()})
+		# Which runs, any of them together (the user's asks 2026-12-13): a switch each, what it times under it, then how
+		# many cases those turned on time and about how long.
+		for i in bench.KINDS.size():
+			var k: String = bench.KINDS[i]
+			rows.append([bench.KIND_NAMES[i], ["[off]", "[on]"],
+				func() -> int: return int(bench.is_picked(k)),
+				func(on: int) -> void:
+					bench.pick(k, on == 1)
+					_bench_picked()])
+			rows.append({"note": bench.KIND_NOTES[i]})
+		rows.append({"note": _bench_count(), "id": "bench_count"})
+		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(bench.picked), "confirm": true,
+			"works": bench.can_start() and not bench.picked.is_empty(), "id": "bench_run"})
 	return rows
+
+
+## What the runs turned on in «Бенчмарк» time: how many cases and about how long (Benchmark.estimate).
+func _bench_count() -> String:
+	var bench = game.benchmark
+	if bench.picked.is_empty():
+		return "[benchmark_none_picked]"
+	var est: Array = bench.estimate(bench.picked)
+	return Lang.f("[benchmark_picked]", [est[0], est[1]])
+
+
+## A run turned on or off in «Бенчмарк»: the count under the switches and «Запустить» follow it, the page not made
+## anew (it would scroll back to its top).
+func _bench_picked() -> void:
+	var note: Label = _noted.get("bench_count")
+	if note != null and is_instance_valid(note):
+		note.text = _bench_count()
+	var b: Button = _actions.get("bench_run")
+	var bench = game.benchmark
+	if b != null and is_instance_valid(b):
+		b.disabled = not bench.can_start() or bench.picked.is_empty()
+		b.modulate.a = 0.4 if b.disabled else 1.0
 
 
 ## The last benchmark's report: its tab of «Аналитика», «Назад» to «Другое», where it was

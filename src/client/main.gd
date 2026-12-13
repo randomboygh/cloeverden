@@ -314,8 +314,10 @@ func _process(delta: float) -> void:
 		_leave_footprints()
 		t = perf.note("wind and tracks", t)
 		save.update(delta)
-		mod_reload.update()
 		t = perf.note("save", t)
+		# Apart from the saves: on a PC most of what was «save» (the optimization audit, CPU-1).
+		mod_reload.update()
+		t = perf.note("mod files", t)
 	chunks.update_cut(delta)
 	# Where the player is going (Trip), and behind the death screen where the character
 	# comes back first, the world is made ready.

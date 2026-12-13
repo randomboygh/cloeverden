@@ -248,14 +248,6 @@ func build(world_root: Node3D) -> void:
 		w.visibility_changed.connect(_on_window.bind(w))
 
 
-## A voice of the world of its own (in the 3D scene by the ear), null before the world is
-## built; the caller frees it (the benchmark's first plays, BenchSound).
-func new_voice() -> AudioStreamPlayer3D:
-	if _listener == null or _listener.get_parent() == null:
-		return null
-	return _player_3d(_listener.get_parent())
-
-
 func _player_3d(parent: Node) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
 	p.bus = "Sounds"

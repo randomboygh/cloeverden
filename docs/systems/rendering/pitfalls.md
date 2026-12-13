@@ -25,8 +25,10 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   marked must come after them all: a transparent one (writing `ALPHA`), as the x-ray and the 3D trees' outline.
   A transparent pass gets no sun shadow in Compatibility (Godot 4.5.1: its `light()` never sees `ATTENUATION`
   under 1 from the sun, checked 2026-11-29), so what it draws cannot take a step darker in a shadow.
-- Light with shadows is drawn by a separate pass and added in sRGB, not in linear light: on top of other
-  light it is brighter. Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
+- Light with shadows is added in sRGB, not in linear light: on top of other light it is brighter. The first
+  light with a shadow (the sun, or its decoy `Sky._decoy`, even at zero energy) shares the base pass; each
+  further one (a fire's, the torch's) draws a pass of its own (`rasterizer_scene_gles3.cpp:1499-1500, 3068-3077`
+  in Godot 4.5.1; the optimization audit of 2026-12-12). Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,
   `shadow_caster_mask`). The shadow of a point light dual-paraboloid does not work in Compatibility; a cube
   shadow with a pass costs ~+400 draw calls, so every shadow is set by one row, «Shadow quality» (Settings
@@ -108,7 +110,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
 - A fire or torch with a real shadow itself lights only the ground, the world's walls and grass (the layer
   `PixelView.LAYER_GROUND`: the chunks' meshes, the caps of the layer view, tufts of grass); everything else
   is lit by its twin without a shadow — a child light `Twin` (`PixelView.real_shadow`, `twin_follow`; the
-  twin's brightness is as of a fire without a shadow). Light with a shadow draws its own by a separate pass,
+  twin's brightness is as of a fire without a shadow). Light with a shadow after the sun's draws its own pass,
   and for each kind of thing the renderer assembled the shaders under it anew: on a phone ~50 programs of
   150–600 ms stopped the game at dusk (2026-11-08). Now there are a few, only for ground, walls and grass (in
   software GL 21.7 → 5.6 s); the fire's shadow does not fall on foliage and trees. Things on the ground
@@ -181,12 +183,14 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   the last world (the player under a roof there), the new one drew the crowns in front of the player cut away
   and the trunks as the dark rock section (the empty solid map counts as solid, 2026-11-21).
 - Compatibility's depth prepass draws every opaque thing in view once more before the picture, depth only,
-  and the render info (draw calls, primitives, the benchmark's and the F3 panel's counts) does not count it.
-  Godot leaves it out only for the GPUs named in `rendering/driver/depth_prepass/disable_for_vendors`, matched
-  against `GL_RENDERER`, which is «WebKit WebGL» in a browser: a phone's browser drew it, its draw calls dear
-  through WebGL, for a picture of 174×312 that has no fragments worth sparing. The project turns it off
-  (`rendering/driver/depth_prepass/enable`, 2026-12-10; Mobile, the APK, has none). Nothing waits for it: every
-  pass reading the stencil the opaque things mark is transparent and comes after them all.
+  and the render info (draw calls, primitives, the benchmark's and the F3 panel's counts) does not count it:
+  on GL they are 30-40 % short (a PC forest ~700 real draws for 464 shown, +32-39 % primitives; the optimization
+  audit of 2026-12-12). The project turns the setting off (`rendering/driver/depth_prepass/enable`, 2026-12-10),
+  but that changed nothing: the engine forces the prepass back on whenever an opaque shader writes the stencil
+  (`rasterizer_scene_gles3.cpp:2513` in Godot 4.5.1, `used_opaque_stencil`), and `world`, `grass`, `leaves`,
+  `sprite`, `edge_fog` and `tree_volume` mark it for the player's silhouette and the fires' drawn shadows. A
+  transparent shader writing the stencil does not force it. The benchmark's case «stencil marks off» (`BenchShaders`)
+  times what it costs on a device; Mobile (the APK) has no such pass.
 
 ## Gotchas moved from CLAUDE.md
 
