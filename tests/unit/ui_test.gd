@@ -246,7 +246,7 @@ func _test_bench_kinds() -> void:
 		"a run times the anchors its cases are set against, nothing else of the others': %s" % [shadows])
 	var world: Array = names.call(plan_of.call(["world"]))
 	var saves: Array = ["autosave", "autosave, without its worker thread"] if SaveWriter.can_thread() else ["autosave"]
-	_check(world == ["chunks being built", "forest, day", "far chunks built again"] + saves
+	_check(world == ["chunks being built", "forest, day", "far chunks built again", "far chunks built again, every plant and the zone as before"] + saves
 		+ ["windows opened", "windows opened, built whole as before", "server stepped every frame, as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
 		"the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])

@@ -97,6 +97,14 @@ func build_near(ms: int) -> bool:
 	return _near_paint(home) < 0
 
 
+## Builds as before optimization row 25 or not (see as_before): the chunks are listed
+## again, and the parked ones get their plants.
+func set_as_before(on: bool) -> void:
+	as_before = on
+	load_reach = -1
+	_unpark_ctx = []
+
+
 ## The index in paint_queue of a paint of a chunk built before play, -1 for none.
 func _near_paint(home: Vector2i) -> int:
 	for i in paint_queue.size():

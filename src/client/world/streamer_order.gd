@@ -129,6 +129,9 @@ var parked := {}
 ## A phone or a tablet (CameraRig.turns, set by ChunkStreamer._init; tools set it to look
 ## as a phone): builds a reach of PHONE_REACH and starts play with the screen's chunks.
 var phone := false
+## The benchmark's «as before» (Benchmark, «far chunks built again, …as before»): the zone of
+## LOAD_RANGE on a phone too and every chunk's plants, as before optimization row 25.
+var as_before := false
 ## Where the player is going: world units (x, z) ahead of it, LOOK_AHEAD seconds of its
 ## way, smoothed (see _track_motion).
 var lead := Vector2.ZERO
@@ -175,6 +178,7 @@ func set_focus(at: Vector3) -> void:
 		return
 	focus = at
 	load_home = Vector2i(-1000000, 0)
+	_unpark_ctx = []
 
 
 ## Whether chunk `key` is built before play (within NEAR_CHUNKS of `home`, the player's
@@ -190,7 +194,7 @@ func _is_near(key: Vector2i, home: Vector2i) -> bool:
 ## Whether the plants of chunk `key` are built now: within PLANTS_MARGIN chunks of the
 ## screen, seen from the player or from where it is going (or from the focus).
 func _plants_near(key: Vector2i) -> bool:
-	if game.player == null or game.view == null:
+	if as_before or game.player == null or game.view == null:
 		return true
 	var half := _screen_half() + Vector2.ONE * (PLANTS_MARGIN * CHUNK * CELL)
 	if focus.is_finite():
@@ -200,18 +204,20 @@ func _plants_near(key: Vector2i) -> bool:
 
 
 ## The parked chunks the screen has come near go back into the queue for their plants
-## (see parked). Looked at again only when the screen or the player has moved (the build
-## scores' context, _score_context).
+## (see parked). Looked at again only when the screen, the camera's turn, the player or the
+## focus has moved (the build scores' context, _score_context, and PixelView.right).
 var _unpark_ctx: Array = []
+var _unpark_turn := Vector2.ZERO
 
 
 func _unpark() -> void:
 	if parked.is_empty():
 		return
 	var ctx := _score_context()
-	if _contexts_match(_unpark_ctx, ctx):
+	if _contexts_match(_unpark_ctx, ctx) and _unpark_turn == PixelView.right:
 		return
 	_unpark_ctx = ctx
+	_unpark_turn = PixelView.right
 	for key: Vector2i in parked.keys():
 		if _plants_near(key):
 			parked.erase(key)
@@ -448,7 +454,7 @@ func _screen_half() -> Vector2:
 ## session's zone (PHONE_REACH on a phone), farther for a larger window (Session.reach_for);
 ## the caps over the cut reach as far.
 func reach() -> int:
-	var least := PHONE_REACH if phone else LOAD_RANGE
+	var least := PHONE_REACH if phone and not as_before else LOAD_RANGE
 	var view = game.view
 	if view == null or view.viewport == null:
 		return least

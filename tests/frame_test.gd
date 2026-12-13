@@ -249,7 +249,9 @@ func _run_paused() -> void:
 	var far_built := func() -> bool:
 		for cz in range(paused_home.y - streamer.PAUSE_RANGE, paused_home.y + streamer.PAUSE_RANGE + 1):
 			for cx in range(paused_home.x - streamer.PAUSE_RANGE, paused_home.x + streamer.PAUSE_RANGE + 1):
-				if not streamer.chunk_nodes.has(Vector2i(cx, cz)) or streamer.bare.has(Vector2i(cx, cz)):
+				var k := Vector2i(cx, cz)
+				# Far from the screen the plants wait for it (ChunkStreamer.parked): built as they should be.
+				if not streamer.chunk_nodes.has(k) or streamer.bare.has(k) and not streamer.parked.has(k):
 					return false
 		return true
 	var far_before: bool = far_built.call()
