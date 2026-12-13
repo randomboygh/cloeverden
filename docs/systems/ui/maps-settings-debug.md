@@ -61,8 +61,9 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   The journal's windows «Analytics» and «Detailed data» (pages `analytics`, `details` of the settings window,
   their tabs and texts from `diag_report.gd`; the tabs are pictures, the one shown with its name, its picture dark
   on the amber as the name, `TabRow.dark_icon`), the section «Debug» of the settings' «Other» that opens them, the
-  section «Benchmark» under it (`benchmark.gd`, its report a tab of «Analytics» after a run; «Run» picks the
-  general run or one of a kind of situation, `bench_plans.gd`, `Benchmark.run(kind)`) and
+  section «Benchmark» under it (`benchmark.gd`, its report a tab of «Analytics» after a run; a switch for
+  each run, the general one and those of a kind of situation, any of them together, `bench_plans.gd`,
+  `Benchmark.run(kinds)`; the count under them changed in place, `SettingsMenu._bench_picked`) and
   the consent of «Other» → «Privacy» (`consent_window.gd`): [../logs.md](../logs.md). «Loading» (`start_times.gd`, in
   «Analytics» → «System»: in the browser the page, the download of wasm and pck — from the network or
   cache, the start of the engine; then graphics up to the engine's line «OpenGL API», which the page catches —
