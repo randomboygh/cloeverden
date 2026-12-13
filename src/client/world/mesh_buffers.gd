@@ -100,6 +100,22 @@ func shape(base: Vector3, s: Array, color: Color, packed: Vector2) -> void:
 		indices.append(start + k)
 
 
+## Adds all of `more` (made at the origin) at `base`: the same vertices as made there.
+func append(base: Vector3, more) -> void:
+	var start := verts.size()
+	var more_verts: PackedVector3Array = more.verts
+	verts.append_array(Transform3D(Basis.IDENTITY, base) * more_verts)
+	normals.append_array(more.normals)
+	uvs.append_array(more.uvs)
+	uv2s.append_array(more.uv2s)
+	colors.append_array(more.colors)
+	var at := indices.size()
+	var add: PackedInt32Array = more.indices
+	indices.resize(at + add.size())
+	for k in add.size():
+		indices[at + k] = add[k] + start
+
+
 ## Sets the blue of the colours from vertex `from` on to `blue` (the faces of a built cell,
 ## ChunkMesher.mark_built).
 func set_blue(from: int, blue: float) -> void:
