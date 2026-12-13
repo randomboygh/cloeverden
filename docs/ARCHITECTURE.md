@@ -166,7 +166,8 @@ Nothing the size of a map or a chunk is done in one frame:
 - chunk meshes and plants are built by a column of cells (`ChunkMesher`, `Foliage`);
 - generation is run by the session (`Session.make_chunks`) before the frame, meshes — by
   `chunk_streamer.gd` within the frame's budgets minus generation (edits, then far chunks, then roofs);
-- autosave writes a chunk a frame, the minimap paints a chunk, the shader warm-up goes by a step.
+- autosave takes its snapshot in a frame and a worker thread writes the files (`SaveWriter`; the browser: a file a
+  frame), the minimap paints a chunk, the shader warm-up goes by a step.
 
 A violation is caught by `tests/frame_test.gd`. Details of the budgets: `plan/architecture/performance.md`.
 

@@ -5,7 +5,7 @@ extends RefCounted
 ##   world.json            seed, settings, mods, levels, the clock, the props (JSON)
 ##   players/<name>.json   a player: position and the sections other modules keep
 ##   chunks/<cx>_<cz>.bin  a changed chunk: WorldGen.pack, store_var, zstd
-##   map/<rx>_<rz>.bin     a region of the map the player explored: its pixels, zstd
+##   map/<rx>_<rz>.bin     a region of the map the player explored: its pixels, FastLZ
 ##   world.json.bak        the world.json before the last save, opened when world.json
 ##                         cannot be read (open_world)
 ## Files are written beside their place and then moved over it, so a save cut off
@@ -264,12 +264,7 @@ func read_chunk(key: Vector2i) -> Dictionary:
 ## save of several files).
 func write_chunk(key: Vector2i, d: Dictionary, beside := false) -> bool:
 	var path := _chunk_path(key)
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open_compressed(path + ".tmp", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
-	if f == null:
-		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
-		return false
-	if not _written(f, path, f.store_var(d)):
+	if not write_bytes_beside(path, var_to_bytes(d)):
 		return false
 	if beside:
 		if not path in _beside:
@@ -293,16 +288,10 @@ func put_beside(name: String, d: Dictionary, pretty := true) -> bool:
 	return true
 
 
-## put_beside with the file's JSON `text` made by the caller (ServerStore.save joins
-## world.json from the parts it kept, audit NET-4).
+## put_beside with the file's JSON `text` made by the caller (audit NET-4).
 func put_text_beside(name: String, text: String) -> bool:
 	var path := dir + "/" + name
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	if f == null:
-		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
-		return false
-	if not _written(f, path, f.store_string(text)):
+	if not write_text_beside(path, text):
 		return false
 	if not path in _beside:
 		_beside.append(path)
@@ -319,30 +308,62 @@ func chunks_beside() -> Array[Vector2i]:
 ## all went well. False when a move failed (what was not moved is removed: the next
 ## save writes it again).
 func commit() -> bool:
-	var ok := true
-	var world := dir + "/" + WORLD
-	var summary := dir + "/" + SUMMARY
-	for path: String in _beside:
-		if path != world and path != summary:
-			ok = _replace(path) and ok
-	if world in _beside:
-		ok = move_world() and ok
-	# The summary after world.json: one older than it is not believed (_summary_at).
-	if summary in _beside:
-		ok = _replace(summary) and ok
+	var moved := move_all(dir, PackedStringArray(_beside), _world_good)
+	_world_good = moved[1]
 	for key: Vector2i in _beside_chunks:
 		_chunks[key] = true
 	_beside.clear()
 	_beside_chunks.clear()
+	return moved[0]
+
+
+## Whether world.json in place is one read whole or written here (move_world).
+func world_good() -> bool:
+	return _world_good
+
+
+## Takes what SaveWriter `w` did with this store's folder, once it is done: its chunks are on disk when it went
+## well, and world.json is the one it left.
+func landed(w) -> void:
+	_world_good = w.world_good
+	if w.ok:
+		for key: Vector2i in w.chunks:
+			_chunks[key] = true
+
+
+## Moves the files written beside `paths` (in folder `dir`) over their places, world.json
+## last and the summary after it; world.json there, when `world_good` (read whole or
+## written by this store), is kept as world.json.bak first. [whether every move went well,
+## whether world.json in place is good now]. What was not moved is removed. Touches
+## nothing but the files: a worker thread's commit too (SaveWriter).
+static func move_all(dir: String, paths: PackedStringArray, world_good: bool) -> Array:
+	var ok := true
+	var world := dir + "/" + WORLD
+	var summary := dir + "/" + SUMMARY
+	for path: String in paths:
+		if path != world and path != summary:
+			ok = _replace(path) and ok
+	if world in paths:
+		world_good = move_world_at(dir, world_good)
+		ok = world_good and ok
+	# The summary after world.json: one older than it is not believed (_summary_at).
+	if summary in paths:
+		ok = _replace(summary) and ok
 	if not ok:
 		remove_beside(dir)
-	return ok
+	return [ok, world_good]
+
+
+## Removes the files written beside `paths` (a save with a failed write): the ones in
+## place stay.
+static func drop_beside(paths: PackedStringArray) -> void:
+	for path: String in paths:
+		DirAccess.remove_absolute(path + ".tmp")
 
 
 ## Drops the files written beside (a save with a failed write): the ones in place stay.
 func discard() -> void:
-	for path: String in _beside:
-		DirAccess.remove_absolute(path + ".tmp")
+	drop_beside(PackedStringArray(_beside))
 	_beside.clear()
 	_beside_chunks.clear()
 
@@ -356,14 +377,20 @@ func write_world(d: Dictionary) -> bool:
 ## written here, becomes world.json.bak first. Between the two moves world.json is
 ## missing and read_world opens the backup.
 func move_world() -> bool:
+	_world_good = move_world_at(dir, _world_good)
+	return _world_good
+
+
+## move_world in folder `dir`, the world.json there good or not (`world_good`): whether the
+## one moved in is.
+static func move_world_at(dir: String, world_good: bool) -> bool:
 	var path := dir + "/" + WORLD
-	if _world_good and FileAccess.file_exists(path):
+	if world_good and FileAccess.file_exists(path):
 		DirAccess.remove_absolute(dir + "/" + BACKUP)
 		var err := DirAccess.rename_absolute(path, dir + "/" + BACKUP)
 		if err != OK:
 			push_error("cannot keep %s as %s: %s" % [path, BACKUP, error_string(err)])
-	_world_good = _replace(path)
-	return _world_good
+	return _replace(path)
 
 
 ## The regions of the explored map on disk: their pixels (as write_map took them) by
@@ -385,20 +412,26 @@ func read_maps() -> Dictionary:
 	return out
 
 
-## Writes region `key` of the explored map (its pixels, Minimap.save_region). Packed with FastLZ, about 5 times
-## quicker than zstd for a file 2-3 times larger (~130 KB; 1.4 against 7 ms here, audit CPU-4 B), and not opened
-## again to check it: the map is not the world. Both read the same (the file says how it is packed). With `zstd` as
-## before (the benchmark's «autosave, old way»).
-func write_map(key: Vector2i, data: PackedByteArray, zstd := false) -> bool:
-	var path := "%s/map/%d_%d.bin" % [dir, key.x, key.y]
+## Writes region `key` of the explored map (its pixels, Minimap.save_region): write_map_at.
+func write_map(key: Vector2i, data: PackedByteArray) -> bool:
+	return write_map_at(map_path_at(dir, key), data)
+
+
+## The file of region `key` of the map in folder `dir`.
+static func map_path_at(dir: String, key: Vector2i) -> String:
+	return "%s/map/%d_%d.bin" % [dir, key.x, key.y]
+
+
+## Writes a region of the explored map at `path`, packed with FastLZ, about 5 times quicker
+## than zstd for a file 2-3 times larger (~130 KB; 1.4 against 7 ms here, audit CPU-4 B),
+## and not opened again to check it: the map is not the world. read_maps reads both (the
+## file says how it is packed).
+static func write_map_at(path: String, data: PackedByteArray) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open_compressed(path + ".tmp", FileAccess.WRITE,
-		FileAccess.COMPRESSION_ZSTD if zstd else FileAccess.COMPRESSION_FASTLZ)
+	var f := FileAccess.open_compressed(path + ".tmp", FileAccess.WRITE, FileAccess.COMPRESSION_FASTLZ)
 	if f == null:
 		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
 		return false
-	if zstd:
-		return _written(f, path, f.store_var(data)) and _replace(path)
 	var ok := f.store_var(data) and f.get_error() == OK
 	f.close()
 	if not ok:
@@ -423,6 +456,11 @@ func erase() -> void:
 
 
 func _chunk_path(key: Vector2i) -> String:
+	return chunk_path_at(dir, key)
+
+
+## The file of chunk `key` in folder `dir`.
+static func chunk_path_at(dir: String, key: Vector2i) -> String:
 	return "%s/chunks/%d_%d.bin" % [dir, key.x, key.y]
 
 
@@ -445,12 +483,30 @@ static func write_json_at(path: String, d: Dictionary) -> bool:
 ## written first and moved after are a save that is all old or all new but for the
 ## moves (put_beside, commit).
 static func write_json_beside(path: String, d: Dictionary, pretty := true) -> bool:
+	return write_text_beside(path, JSON.stringify(d, "\t" if pretty else ""))
+
+
+## Writes `text` beside `path` (path.tmp), as write_json_beside.
+static func write_text_beside(path: String, text: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
 		return false
-	return _written(f, path, f.store_string(JSON.stringify(d, "\t" if pretty else "")))
+	return _written(f, path, f.store_string(text))
+
+
+## Writes the bytes of a Variant (`var_to_bytes`) beside `path`, packed with zstd: the file
+## `store_var` would write (its length, then the bytes), so the frame turns a chunk's record
+## into bytes and a worker thread packs and writes them (SaveWriter); read_chunk reads it.
+static func write_bytes_beside(path: String, bytes: PackedByteArray) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open_compressed(path + ".tmp", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
+		return false
+	f.store_32(bytes.size())
+	return _written(f, path, f.store_buffer(bytes))
 
 
 ## Closes `f`, the file written beside `path`, and tells whether the write went well

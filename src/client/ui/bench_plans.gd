@@ -20,12 +20,15 @@ extends Node
 ## - weather: the heavier weathers, a forest fire at its most round the player, the morning and the evening;
 ## - water: the lake by day with the other steps of its effects, and at night with what may cost there turned off one at
 ##   a time (optimization queue row 1);
-## - world: the far chunks built again, saves while playing (now and the way before), a walk through new land (and
+## - world: the far chunks built again, saves while playing (by a worker thread and, where there
+##   are threads, a step a frame), a walk through new land (and
 ##   one at the base budget where the frame's room raises it; where worker threads build the chunks, the far chunks
 ##   and a walk without them).
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
 ## Dictionary: of, group (of the report, Benchmark.GROUPS), name, place, and what it changes from the base (see
 ## Benchmark._apply).
+
+const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 
 ## The kinds of runs, in the order «Другое» offers them, and their names there.
 const KINDS := ["general", "shadows", "graphics", "weather", "water", "world"]
@@ -212,10 +215,12 @@ func _all() -> Array:
 		out.append(_case("world", "world", "far chunks built again without worker threads", here,
 			{"rebuild": true, "no_threads": true}))
 	# Saves as while playing, the next begun once one ends, into a folder of their own (SaveGame.bench_start: the chunks
-	# round the player and the map's region under them changed each time), the end of each in frames of its own, then
-	# the way they went before (optimization row 9: the end in one frame, the map with every save).
+	# round the player and the map's region under them changed each time), their files written by a worker thread
+	# where there are threads, then a step a frame as the browser saves (optimization row 17 against row 9).
 	out.append(_case("world", "save", "autosave", here, {"autosave": true, "ref": "first"}))
-	out.append(_case("world", "save", "autosave, old way", here, {"autosave": true, "old": true, "ref": "first"}))
+	if SaveWriter.can_thread():
+		out.append(_case("world", "save", "autosave, without its worker thread", here,
+			{"autosave": true, "inline": true, "ref": "first"}))
 	if _cheats:
 		for h: Array in OTHER_HOURS:
 			out.append(_case("weather", "places", "%s, %s" % [here, h[0]], here, {"hour": h[1]}))

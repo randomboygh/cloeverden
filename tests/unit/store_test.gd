@@ -5,6 +5,7 @@ const ServerStore := preload("res://src/server/server_store.gd")
 const OldSaves := preload("res://src/client/old_saves.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
 const AndroidFiles := preload("res://src/client/ui/android_files.gd")
+const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 
 
 ## What ServerStore.save asks of the server: nobody in the world.
@@ -23,6 +24,7 @@ func run() -> void:
 	_test_spring_saved()
 	_test_backup()
 	_test_commit()
+	_test_writer()
 	_test_server_parts()
 	_test_migrations()
 	_test_old_saves()
@@ -405,6 +407,66 @@ func _test_commit() -> void:
 	WorldStore.erase_dir(path)
 
 
+## A save written by SaveWriter (optimization row 17): by a worker thread and a step a call the same files, a chunk's
+## the very bytes store_var wrote; world.json joined from its parts, the one before kept as the backup; a failed write
+## moves nothing, a failed region of the map drops nothing but itself.
+func _test_writer() -> void:
+	var gen := WorldGen.new(42, 40)
+	var key := Vector2i(0, 0)
+	gen.generate_area(key, key + Vector2i.ONE)
+	var d := gen.pack(key)
+	var old_path := "user://test_saves/writer_old.bin"
+	var f := FileAccess.open_compressed(old_path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	f.store_var(d)
+	f.close()
+	var files := {}
+	for thread: bool in [true, false]:
+		var path := "user://test_saves/writer_%s" % thread
+		WorldStore.erase_dir(path)
+		var store := WorldStore.new(path)
+		_check(store.write_world({"format": WorldStore.FORMAT, "seed": 1.0}), "a world.json there before")
+		var w := SaveWriter.new(store)
+		w.chunk(key, d)
+		w.map(Vector2i(1, 2), PackedByteArray([1, 2, 3]))
+		w.json("players/a.json", {"id": 2.0}, true)
+		w.world({"seed": "42", "format": str(WorldStore.FORMAT)}, {"seed": 42})
+		w.start(thread)
+		_check(w.threaded == (thread and SaveWriter.can_thread()), "a worker thread writes it only where there are threads")
+		if not thread:
+			var steps := 0
+			while not w.done():
+				w.step()
+				steps += 1
+			_check(steps == 7, "a step a call: chunk, region, player, world.json joined, written, summary, commit (%d)" % steps)
+		w.finish()
+		store.landed(w)
+		_check(w.ok and store.has_chunk(key) and store.open_world().meta.get("seed") == 42.0
+			and store.read_json(WorldStore.BACKUP).get("seed") == 1.0 and store.read_json("players/a.json").get("id") == 2.0
+			and store.read_maps().get(Vector2i(1, 2)) == PackedByteArray([1, 2, 3]) and WorldStore.remove_beside(path) == 0,
+			"everything moved in, world.json's last one kept as the backup (thread %s)" % thread)
+		_check(FileAccess.get_file_as_bytes(WorldStore.chunk_path_at(path, key)) == FileAccess.get_file_as_bytes(old_path)
+			and store.read_chunk(key).hash() == d.hash(), "the chunk's file is the one store_var wrote (thread %s)" % thread)
+		files[thread] = FileAccess.get_file_as_string(path + "/" + WorldStore.WORLD)
+		# A write that fails: a folder where world.json's file would go.
+		var bad := SaveWriter.new(store)
+		bad.chunk(key + Vector2i.RIGHT, d)
+		bad.map(Vector2i(9, 9), PackedByteArray([7]))
+		DirAccess.make_dir_recursive_absolute(path + "/players/b.json.tmp")
+		bad.json("players/b.json", {"id": 3.0})
+		bad.world({"seed": "43"}, {"seed": 43})
+		bad.start(thread)
+		bad.finish()
+		store.landed(bad)
+		_check(not bad.ok and not store.has_chunk(key + Vector2i.RIGHT) and not FileAccess.file_exists(
+			WorldStore.chunk_path_at(path, key + Vector2i.RIGHT)) and store.open_world().meta.get("seed") == 42.0
+			and bad.maps_failed.is_empty() and store.read_maps().has(Vector2i(9, 9)),
+			"a failed write moves nothing in, the region of the map is written all the same (thread %s)" % thread)
+		WorldStore.erase_dir(path)
+	_check(files[true] == files[false] and files[true] == "{\"format\":%d,\"seed\":42}" % WorldStore.FORMAT,
+		"both write the same world.json: %s" % files[true])
+	DirAccess.remove_absolute(old_path)
+
+
 ## The server's save writes world.json only when a part of it but the clock changed (or
 ## WORLD_EVERY after the last time, or on stop), joined from the text of its parts, each
 ## thing placed made again only when it changed: what is written reads back as
@@ -441,8 +503,11 @@ func _test_server_parts() -> void:
 	store.played += 5.0
 	_check(store.save(server) and store.store.read_json(WorldStore.WORLD).played == first,
 		"nothing but the clock changed: world.json is not written again")
+	# update's save is written by a worker thread where there are threads: ended by settle.
 	store.update(ServerStore.WORLD_EVERY - store.every + 0.01, server)
+	store.settle()
 	store.update(store.every, server)
+	store.settle()
 	_check(absf(float(store.store.read_json(WorldStore.WORLD).played) - store.played) < 0.01,
 		"the clock alone is written WORLD_EVERY seconds after world.json was last written")
 	chest.items.add("core:stick", 2)

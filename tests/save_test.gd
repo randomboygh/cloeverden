@@ -10,6 +10,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
+const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const TestGround := preload("res://src/shared/world/test_manor.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Knowledge := preload("res://src/shared/game/knowledge.gd")
@@ -1118,19 +1119,23 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0)
-	# A save while playing goes a few chunks a frame.
-	main.save._clock = main.save.INTERVAL
-	frames = 0
-	var ending := 0
-	await process_frame
-	while main.save._writing and frames < 100:
-		ending += 1 if main.save._end >= 0 else 0
+	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
+	# row 17), else a step a frame (the browser; row 9): the chunks, the player, world.json joined, written, all moved.
+	for inline: bool in [false, true]:
+		main.save.no_thread = inline
+		main.save._clock = main.save.INTERVAL
+		frames = 0
+		var threaded := false
 		await process_frame
-		frames += 1
-	_check(frames < 100 and main.save.has_save, "the game saves while playing (%d frames)" % frames)
-	# Its end a step a frame (optimization row 9): the player and the summary, world.json joined, written, all moved.
-	_check(ending >= 2 and main.save._end == -1 and WorldStore.remove_beside(main.save.store.dir) == 0,
-		"the end of a save while playing goes over frames of its own (%d), nothing left beside" % ending)
+		while main.save.writing() and frames < 100:
+			threaded = threaded or main.save.by_thread()
+			await process_frame
+			frames += 1
+		_check(frames < 100 and main.save.has_save and WorldStore.remove_beside(main.save.store.dir) == 0,
+			"the game saves while playing (%d frames, %s), nothing left beside" % [frames, "a step a frame" if inline else "thread"])
+		_check(threaded == (not inline and SaveWriter.can_thread()) and (not inline or frames >= 2),
+			"a worker thread writes it only where there are threads, else it goes over frames of its own (%d)" % frames)
+	main.save.no_thread = false
 	# current.json once a session: it names this world already.
 	var current := WorldStore.root + "/current.json"
 	DirAccess.remove_absolute(current)

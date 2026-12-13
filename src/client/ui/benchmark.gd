@@ -519,7 +519,7 @@ func _run() -> void:
 			_fill_dug()
 		else:
 			if c.get("autosave", false):
-				game.save.bench_start(SAVE_DIR, c.get("old", false))
+				game.save.bench_start(SAVE_DIR, c.get("inline", false))
 			r = await _measure(c.get("switch", ""), c.get("tap", false))
 		if c.get("autosave", false):
 			var saved: Dictionary = game.save.bench_stop()

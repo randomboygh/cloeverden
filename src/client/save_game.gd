@@ -4,11 +4,11 @@ extends RefCounted
 ## was saved, the chunks the player changed come back from the save as the generator
 ## reaches them, and the player, the clock and the props are put back. Once the
 ## player has entered the world, the changed chunks and the player are saved every
-## INTERVAL seconds, a few chunks a frame, and all at once when the menu opens, the
-## game loses focus or quits; so are the regions of the map the player explored
-## (Minimap), one a frame after the chunks, with every MAP_EVERY-th save; the end of a save
-## (the player, world.json, the files moved into place) goes a step a frame (_end_step,
-## optimization row 9). world.json is written as the server writes it
+## INTERVAL seconds, and all at once when the menu opens, the game loses focus or quits;
+## so are the regions of the map the player explored (Minimap), with every MAP_EVERY-th
+## save. The frame takes the save (the chunks packed, the records); a worker thread writes
+## its files and moves them in on a PC and in the Android app (SaveWriter, optimization row
+## 17), the browser a step a frame (a chunk, a region, world.json, the moves: row 9). world.json is written as the server writes it
 ## (WorldText): joined from its parts' texts, each made again only when it changed, and
 ## only when a part but the clock changed or a minute went by (audit DATA-103). What goes in, the systems of src/shared tell themselves
 ## (Clock, Placed, Character, the bag: to_dict or to_list); other modules keep their
@@ -22,6 +22,7 @@ const WorldText := preload("res://src/shared/world/world_text.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Session := preload("res://src/shared/game/session.gd")
+const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 
 const PLAYER := "players/local.json"
 ## Seconds between saves while playing.
@@ -29,9 +30,8 @@ const INTERVAL := 30.0
 ## The regions of the map (Minimap) go with one save of this many while playing (every 2 minutes) and with every save
 ## all at once: a crash loses at most that much of the map explored, not of the world (audit CPU-4 B).
 const MAP_EVERY := 4
-## Chunks written in one frame of a save while playing (under a millisecond each
-## on a desktop, a zstd file of about a kilobyte).
-const CHUNKS_PER_FRAME := 1
+## What the frame's breakdown names a step of a save a frame (SaveWriter.step) by.
+const STEP_MARKS := {SaveWriter.CHUNK: "[chunk]", SaveWriter.MAP: "[map]"}
 ## In the browser: the page calls the game when it is hidden or left (a phone app sent to
 ## the background, the tab closed), where the engine draws no frame to deliver its focus
 ## going nor to write its files to the browser's store after it (strict, no `arguments`:
@@ -81,37 +81,32 @@ var broken := ""
 var player_record := {}
 ## The player was put back where the save had them (else they start at the spawn).
 var player_placed := false
-## Saving runs once the player has been in the world.
-var active := false
+## Saving runs once the player has been in the world; switched off, the save under way is ended first (the world's
+## folder may be erased or read next).
+var active := false:
+	set(value):
+		if not value:
+			settle()
+		active = value
 ## Seconds played in this world, over all runs.
 var played := 0.0
 ## Objects that keep a part of the player (to_dict, from_dict), by section name.
 var sections := {}
-## The chunks of the save under way, written a few a frame, and the regions of the map.
-## The chunks are packed and the player and world.json taken all at the start of a save
-## (`_packed`, `_world_now`: {"meta", "parts", "player"}), so the files are of one moment though
-## written over frames (a dug block cannot be both in the bag and in its chunk after a
-## crash; audit DATA-104).
-var _queue: Array[Vector2i] = []
-var _packed := {}
-var _world_now := {}
-var _maps: Array[Vector2i] = []
-var _writing := false
-## The end of the save under way (_end_step): the next step, -1 with none; whether its writes went well; world.json's
-## parts as the save took them, whether it is written, and its text once joined.
-var _end := -1
-var _end_ok := true
-var _end_parts := {}
-var _end_world := false
-var _end_text := ""
+## The save under way (SaveWriter): its files written by a worker thread on a PC and in the Android app, else a
+## step a frame (the browser); null with none. It was taken all in one frame (`_begin`: the chunks packed, the player
+## and world.json), so the files are of one moment though written later (a dug block cannot be both in the bag and in
+## its chunk after a crash; audit DATA-104). With it: world.json's parts as the save took them and whether it writes
+## world.json (`_world_parts`, `_with_world`).
+var _writer: SaveWriter = null
+var _world_parts := {}
+var _with_world := false
 ## Saves begun while playing (the map's regions go every MAP_EVERY of them).
 var _saves := 0
 ## current.json names this world (written by this save once, or by switch_world and replace_world for another).
 var _current_kept := false
-## The way saves went before optimization row 9, for the benchmark to set against (Benchmark «autosave, old way»):
-## the end of a save in one frame with the snapshot's chunk, the map's regions with every save, packed with zstd and
-## read back, current.json every time.
-var old_way := false
+## Saves a step a frame where a worker thread could write them, for the benchmark to set against (Benchmark «autosave,
+## without its worker thread»): the way of optimization row 9, the browser's way still.
+var no_thread := false
 ## The benchmark's autosave case (bench_start): {"saves", "worst" (µs, the slowest frame of a save's work)}, null
 ## when not timed.
 var _bench = null
@@ -285,93 +280,111 @@ func update(delta: float) -> void:
 	_clock += delta
 	_text.tick(delta)
 	var from := Time.get_ticks_usec()
-	if _bench != null and not _writing:
-		_bench_dirty()
-	if not _writing and _clock >= INTERVAL:
-		_clock = 0.0
-		_writing = true
-		_saves += 1
-		_take_unsaved(old_way or _saves % MAP_EVERY == 0)
-		if not old_way:
-			# The snapshot is the frame's work: packing the chunks and the world's record (audit CPU-4).
-			game.perf.mark("save", "[snapshot]")
-			_bench_frame(from)
+	if _writer != null:
+		if not _writer.threaded:
+			# The browser keeps the files in its own store, written after the frame.
+			_writer.step()
+			game.perf.mark("save", STEP_MARKS.get(_writer.last, "[world_n2]"))
+		if not _writer.done():
+			if not _writer.threaded:
+				_bench_frame(from)
 			return
-	if not _writing:
+		_land()
+		game.perf.mark("save", "[world_n2]")
+		_bench_frame(from)
 		return
-	# The browser keeps the files in its own store, written after the frame.
-	var wrote := "[chunk]"
-	var n := 0
-	while not _queue.is_empty() and n < CHUNKS_PER_FRAME:
-		_write_chunk(_queue.pop_back())
-		n += 1
-	if n == 0 and not _maps.is_empty():
-		_write_map(_maps.pop_back())
-		wrote = "[map]"
-		n = 1
-	# The end of the save, a step a frame in frames of its own (old_way: all of it with the last chunk or region).
-	if _queue.is_empty() and _maps.is_empty() and (n == 0 or old_way):
-		if _end < 0:
-			_end_begin(false)
-		wrote = "[world_n2]"
-		while _end_step() and old_way:
-			pass
-		_writing = _end >= 0
-	game.perf.mark("save", wrote)
-	_bench_frame(from)
+	if _bench != null:
+		_bench_dirty()
+	if _clock >= INTERVAL:
+		_clock = 0.0
+		_saves += 1
+		_begin(_saves % MAP_EVERY == 0, false)
+		_writer.start(not no_thread)
+		# The snapshot is the frame's work: packing the chunks and the world's record (audit CPU-4).
+		game.perf.mark("save", "[snapshot]")
+		_bench_frame(from)
 
 
-## Saves everything now.
+## Saves everything now (the save under way ended first), in this frame: the menu, the game hidden or left.
 func flush() -> void:
 	if not active:
 		return
-	_take_unsaved(true)
-	while not _queue.is_empty():
-		_write_chunk(_queue.pop_back())
-	while not _maps.is_empty():
-		_write_map(_maps.pop_back())
-	_write_world(true)
-	_writing = false
+	settle()
+	_begin(true, true)
+	_writer.start(false)
+	_land()
 	_clock = 0.0
 
 
-## Takes what a save writes: the chunks changed (packed now), the world's record and, with `maps`, the regions of
-## the map painted since they were written.
-func _take_unsaved(maps: bool) -> void:
+## Whether a save is under way, and whether a worker thread writes it.
+func writing() -> bool:
+	return _writer != null
+
+
+func by_thread() -> bool:
+	return _writer != null and _writer.threaded
+
+
+## Ends the save under way now: waits for its thread, or takes its steps left.
+func settle() -> void:
+	if _writer != null:
+		_land()
+
+
+## Takes a save (SaveWriter, not started): the chunks changed (packed now), the player's record, world.json when it is
+## due (WorldText.due) or `whole` (the menu, the game hidden or left) and, with `maps`, the regions of the map painted
+## since they were written.
+func _begin(maps: bool, whole: bool) -> void:
 	var world: WorldData = game.world
+	var w := SaveWriter.new(store)
 	for key: Vector2i in world.unsaved:
-		if not _queue.has(key):
-			_queue.append(key)
-	world.unsaved.clear()
-	for key: Vector2i in _queue:
 		if world.has_chunk(key):
-			_packed[key] = game.gen.pack(key)
-	_world_now = _world_record()
+			w.chunk(key, game.gen.pack(key))
+	world.unsaved.clear()
 	var minimap = game.hud.minimap if game.hud != null else null
 	if maps and minimap != null:
-		for key: Vector2i in minimap.unsaved:
-			if not _maps.has(key):
-				_maps.append(key)
+		for key: Vector2i in minimap.unsaved.keys():
+			var data: PackedByteArray = minimap.save_region(key)
+			if not data.is_empty():
+				w.map(key, data)
+	var now := _world_record()
+	meta = now.meta
+	player_record = now.player
+	_world_parts = now.parts
+	_with_world = whole or not has_save or _text.due(_world_parts)
+	w.json(PLAYER, player_record, true)
+	if _with_world:
+		w.world(_world_parts, meta)
+	_writer = w
 
 
-## Writes region `key` of the explored map; it is kept unsaved when that fails.
-func _write_map(key: Vector2i) -> void:
-	var map = game.hud.minimap
-	var data: PackedByteArray = map.save_region(key)
-	if not data.is_empty() and not store.write_map(key, data, old_way):
-		map.unsaved[key] = true
-
-
-## Writes chunk `key` beside its file; it is moved into place with world.json
-## (_write_world), so a save cut off between frames leaves the chunks and world.json of
-## the save before (audit NET-15).
-func _write_chunk(key: Vector2i) -> void:
-	var d: Variant = _packed.get(key)
-	_packed.erase(key)
-	if d == null:
+## Ends the save under way (waiting for it): every file written beside moved into place at once, or, when a file
+## could not be written or moved, the files before kept and its chunks written again by the next save; this world
+## kept as the one to start next time when it is not yet.
+func _land() -> void:
+	var w := _writer
+	_writer = null
+	w.finish()
+	store.landed(w)
+	var minimap = game.hud.minimap if game.hud != null else null
+	if minimap != null:
+		for key: Vector2i in w.maps_failed:
+			minimap.unsaved[key] = true
+	if not w.ok:
+		for key: Vector2i in w.chunks:
+			game.world.unsaved[key] = true
+		_world_parts = {}
+		Journal.error("save", "the save of %s failed: the files before it are kept" % store.dir, true)
 		return
-	if not store.write_chunk(key, d, true):
-		game.world.unsaved[key] = true
+	if _with_world:
+		_text.written(_world_parts)
+	_world_parts = {}
+	# current.json says the same world on every save after the first (audit CPU-4 A: 0.1-4 ms each time); one written
+	# since by switch_world or replace_world is that world's, not this one's.
+	if not _current_kept:
+		WorldStore.write_current(game.world_seed, game.world_options)
+		_current_kept = true
+	has_save = true
 
 
 ## world.json and the player's record as they are now: {"meta" (but the things placed),
@@ -393,91 +406,19 @@ func _world_record() -> Dictionary:
 	return {"meta": m, "parts": _text.texts_of(m, game.session.placed), "player": record}
 
 
-## The chunks written beside, the player and world.json moved into place together, and
-## this world as the one to start next time; when a file cannot be written or moved the
-## files before stay and the chunks are written again by the next save. world.json only
-## when it is due (WorldText.due) or `whole` (the menu, the game hidden or left). All at
-## once; while playing `update` takes the same steps a frame each (_end_step).
-func _write_world(whole := false) -> void:
-	_end_begin(whole)
-	while _end_step():
-		pass
-
-
-## Starts the end of a save (_end_step): the player's record and world.json as the save took them.
-func _end_begin(whole: bool) -> void:
-	if _world_now.is_empty():
-		_world_now = _world_record()
-	meta = _world_now.meta
-	player_record = _world_now.player
-	_end_parts = _world_now.parts
-	_world_now = {}
-	_end_world = whole or not has_save or _text.due(_end_parts)
-	_end_text = ""
-	_end_ok = true
-	_end = 0
-
-
-## Takes the next step of the end of a save (audit CPU-4 A, NETSAVE-4 B: the frame that ended a save wrote them all,
-## 5-15 ms on a desktop, several times that on a phone): the player's record and the summary; world.json joined; its
-## file written; then every file written beside moved into place at once (WorldStore.commit, the one step that must
-## not be split), and this world kept as the one to start next time when it is not yet. A step that fails skips to
-## the last, which drops what was written beside. False when the save is ended.
-func _end_step() -> bool:
-	match _end:
-		0:
-			_end_ok = store.put_beside(PLAYER, player_record)
-			if _end_world:
-				_end_ok = _end_ok and store.put_summary(meta)
-			_end = 1 if _end_ok and _end_world else 3
-			return true
-		1:
-			_end_text = WorldText.joined(_end_parts)
-			_end = 2
-			return true
-		2:
-			_end_ok = store.put_text_beside(WorldStore.WORLD, _end_text)
-			_end_text = ""
-			_end = 3
-			return true
-	_end = -1
-	var chunks := store.chunks_beside()
-	var ok := _end_ok
-	if ok:
-		ok = store.commit()
-	else:
-		store.discard()
-	if not ok:
-		for key in chunks:
-			game.world.unsaved[key] = true
-		Journal.error("save", "the save of %s failed: the files before it are kept" % store.dir, true)
-		return false
-	if _end_world:
-		_text.written(_end_parts)
-	_end_parts = {}
-	# current.json says the same world on every save after the first (audit CPU-4 A: 0.1-4 ms each time); one written
-	# since by switch_world or replace_world is that world's, not this one's.
-	if old_way:
-		# The benchmark's world is never the one to start: the same file written in its own folder.
-		WorldStore.write_json_at(store.dir + "/current.json", {"seed": game.world_seed, "settings": game.world_options})
-	elif not _current_kept:
-		WorldStore.write_current(game.world_seed, game.world_options)
-		_current_kept = true
-	has_save = true
-	return false
-
-
 # --- The benchmark's autosave case (optimization row 9) -----------------------------------------
 
 ## Saves the world played (the benchmark's, never saved otherwise) into folder `dir`, made anew, as saves go while
 ## playing, the next begun as soon as one ends, each with the chunks round the player and the map's region under them
-## changed (as a walk changes them); with `old` the way saves went before (old_way). bench_stop puts it back.
-func bench_start(dir: String, old: bool) -> void:
+## changed (as a walk changes them); with `inline` a step a frame, not by a worker thread (no_thread). bench_stop puts
+## it back.
+func bench_start(dir: String, inline: bool) -> void:
+	settle()
 	WorldStore.erase_dir(dir)
 	store = WorldStore.new(dir)
 	has_save = false
 	_current_kept = true
-	old_way = old
+	no_thread = inline
 	_saves = 0
 	_clock = INTERVAL
 	_bench = {"saves": 0, "worst": 0}
@@ -492,15 +433,11 @@ func bench_stop() -> Dictionary:
 		return out
 	out = {"saves": _bench.saves, "worst": _bench.worst / 1000.0}
 	_bench = null
-	if _writing:
-		flush()
 	active = false
-	old_way = false
+	no_thread = false
 	WorldStore.erase_dir(store.dir)
 	store = null
 	has_save = false
-	_writing = false
-	_end = -1
 	return out
 
 
@@ -526,7 +463,7 @@ func _bench_frame(from: int) -> void:
 	if _bench == null:
 		return
 	_bench.worst = maxi(_bench.worst, Time.get_ticks_usec() - from)
-	if not _writing:
+	if _writer == null:
 		_bench.saves += 1
 
 
