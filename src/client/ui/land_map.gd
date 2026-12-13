@@ -10,6 +10,7 @@ extends PanelContainer
 ## the edge, showing which way it is. The land of the bundles given: their biomes are used
 ## for the rows drawn only, the game's own put back after each frame's rows.
 
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -212,6 +213,8 @@ func _process(_delta: float) -> void:
 		return
 	# The land of the bundles shown: their biomes in place of those the game plays with,
 	# for this frame's rows only.
+	# No chunk worker reads the biomes meanwhile (the menu's world behind the map).
+	TableLock.pause()
 	var own := Biomes.tables()
 	if _gen == null and (_bundles != _biomes_of or _biomes.is_empty()):
 		_biomes_of = _bundles
@@ -250,3 +253,4 @@ func _process(_delta: float) -> void:
 		marked = true
 		_marker.queue_redraw()
 	Biomes.use(own)
+	TableLock.resume()

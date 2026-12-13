@@ -5,6 +5,7 @@ extends "res://src/client/world/streamer_nodes.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const StreamSlack := preload("res://src/client/world/stream_slack.gd")
+const ChunkWorkers := preload("res://src/client/world/chunk_workers.gd")
 
 ## Chunks this close to the player (in chunks) are built with the edit budget, so the
 ## ground the player walks onto is there before the far chunks (the session makes them
@@ -65,6 +66,11 @@ const FORGETS_PER_FRAME := 4
 ## What a finishing part is taken to cost before one is timed (see _fits_part).
 const PART_GUESS_US := 3000
 
+## Whether the columns of the chunks streamed in (not an edit's) are built in worker threads
+## (ChunkWorkers: a PC, the Android app; optimization row 12a), and the threads' tasks. Off,
+## every chunk is built in steps within the frame's budgets, as the browser does.
+var threads := ChunkWorkers.available()
+var workers := ChunkWorkers.new()
 ## The near chunks are built by run_jobs a step at a time within LOAD_BUDGET_US
 ## (behind the main menu) instead of whole by build_near (the loading screen, tools).
 var load_steps := false
@@ -192,6 +198,7 @@ func build_chunk(key: Vector2i) -> void:
 func build_around() -> void:
 	load_home = Vector2i(-1000000, 0)
 	has_target = false
+	_let_go(stashed)
 	stashed = null
 	_drop_job()
 	while not paint_queue.is_empty():
@@ -334,7 +341,58 @@ func _finish_part() -> bool:
 ## (has_target), so its job starts over; where the chunk itself is no longer wanted the
 ## caller clears has_target too.
 func _drop_job() -> void:
+	_let_go(job)
 	job = null
+
+
+## Job `j` is not waited for any more: its worker threads stop (ChunkWorkers.drop).
+func _let_go(j: ChunkJob) -> void:
+	if j == null:
+		return
+	workers.drop(j.mesh_task)
+	workers.drop(j.plants_task)
+	j.mesh_task = null
+	j.plants_task = null
+
+
+## The streamer goes with its scene: no thread is left building for it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		workers.finish_all()
+
+
+## Has worker threads build the columns of job `j` (see `threads`): starts the mesh's and the
+## plants' tasks as the threads come free, takes back what they built; true once what the
+## job's part needs is built. A chunk new on screen needs its mesh first (ChunkJob.ground);
+## its plants are built beside it unless the screen lags, when they may wait (plants_wait).
+func _build_away(j: ChunkJob) -> bool:
+	var x := j.key.x * CHUNK
+	var z := j.key.y * CHUNK
+	var plants_only := j.part == ChunkJob.PLANTS_ONLY
+	if not plants_only and not j.mesh_built:
+		if j.mesh_task == null:
+			if workers.has_room():
+				j.mesh_task = workers.start(world, j.key, j.mesh, null)
+		elif workers.done(j.mesh_task):
+			if workers.take(j.mesh_task, world):
+				j.mesh_built = true
+			else:
+				# The tables changed under it (a reload of the mods): anew.
+				j.mesh = ChunkMesher.start(world, x, z, CHUNK)
+			j.mesh_task = null
+	if not j.plants_built and (plants_only or not j.ground or not lagging or j.plants_task != null):
+		if j.plants_task == null:
+			if workers.has_room():
+				j.plants_task = workers.start(world, j.key, null, j.plants)
+		elif workers.done(j.plants_task):
+			if workers.take(j.plants_task, world):
+				j.plants_built = true
+			else:
+				j.plants = Foliage.start(world, x, z, CHUNK)
+			j.plants_task = null
+	if plants_only:
+		return j.plants_built
+	return j.mesh_built and (j.ground or j.plants_built)
 
 
 ## Sets the chunk being streamed aside for the edits (see stashed).
@@ -343,7 +401,7 @@ func _stash_job() -> void:
 	stashed = job
 	last_stashed = job.key
 	has_target = false
-	_drop_job()
+	job = null
 
 
 ## Takes the chunk set aside back up where it stopped.
@@ -362,6 +420,7 @@ func _unstash(key: Vector2i) -> void:
 		return
 	if not stashed.keep:
 		pending_chunks.append(key)
+	_let_go(stashed)
 	stashed = null
 
 
@@ -560,6 +619,17 @@ func run_jobs(spent := 0) -> void:
 				# Not on screen yet: the ground first, the plants after.
 				job.ground = not edit and not keep and not chunk_nodes.has(key)
 		var done := false
+		if job.part < 0 and threads and not job.edit:
+			# Its columns are built in worker threads: the frame only starts them and takes
+			# what they built.
+			done = _build_away(job)
+			worked = true
+			budget_us += Time.get_ticks_usec() - t1
+			_note_work("meshes", Time.get_ticks_usec() - t1)
+			if not done:
+				break
+			job.part = ChunkMesher.FINISH_PARTS + 1 if job.part == ChunkJob.PLANTS_ONLY else 0
+			continue
 		if job.part < 0:
 			if Journal.trace_sink.is_valid():
 				Journal.trace("chunks: mesh chunk %s" % job.key)

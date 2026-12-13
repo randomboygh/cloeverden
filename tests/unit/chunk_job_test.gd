@@ -5,13 +5,17 @@ extends "res://tests/unit/test_case.gd"
 ## stopped), an edit of the chunk being streamed, and a chunk the server forgets while it is
 ## built. After every step the job and the target agree (see ChunkStreamer.has_target).
 ## Most steps are taken one at a time: run_jobs given more than its budget as spent takes
-## exactly one step (a column of the chunk, or one finishing part).
+## exactly one step (a column of the chunk, or one finishing part). Then the same chunks
+## built in worker threads (ChunkWorkers): the same buffers, an edit and a reload of the
+## tables under a thread's job.
 
 const ChunkJob := preload("res://src/client/world/chunk_job.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const StreamSlack := preload("res://src/client/world/stream_slack.gd")
+const ChunkWorkers := preload("res://src/client/world/chunk_workers.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 
 ## What run_jobs is told the frame spent already: over any budget, so it takes one step.
 const ONE_STEP := 1 << 30
@@ -159,6 +163,7 @@ func run() -> void:
 	_test_drifts_later()
 	_test_pick_order()
 	_test_stream_slack()
+	_test_threads()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
 
@@ -175,6 +180,9 @@ func _setup() -> void:
 	game.player.position = Vector3(mid.x, 20.0, mid.y)
 	game.player.at_level = gen.world.surface_y(int(mid.x / WorldData.CELL), int(mid.y / WorldData.CELL))
 	streamer = ChunkStreamer.new(game)
+	# The steps are counted here: the stepped path (the browser's); _test_threads turns the
+	# worker threads on.
+	streamer.threads = false
 	streamer.prepare(gen)
 
 
@@ -486,3 +494,68 @@ func _test_stream_slack() -> void:
 	f.budget_us = StreamSlack.BASE_US + 4000
 	f.note(StreamSlack.FREEZE_MS + 10.0, 5.0)
 	_check(f.budget_us == StreamSlack.BASE_US + 2000, "a freeze halves what it grew by")
+
+
+## What a kept mesh job and plant job hold, hashed.
+func _kept_hash(key: Vector2i) -> int:
+	var jm: ChunkMesher.Job = streamer.kept[key][0]
+	var jp: Foliage.Job = streamer.kept[key][1]
+	return hash([jm.solid.verts, jm.solid.normals, jm.solid.uvs, jm.solid.uv2s, jm.solid.colors, jm.solid.indices,
+		jm.water.verts, jm.water.indices, jm.water.colors, jm.ends, jp.grass, jp.clumps, jp.shadows, jp.ends])
+
+
+## Runs frames (run_jobs with nothing spent) until `done` holds or `ms` pass: a thread's work
+## takes time, not steps.
+func _frames_until(done: Callable, ms := 20000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not done.call() and Time.get_ticks_msec() - t0 < ms:
+		_step(0)
+		OS.delay_msec(1)
+	return done.call()
+
+
+## The columns built in worker threads (ChunkWorkers, optimization row 12a): the chunk gets
+## the same buffers as built in steps and its kept jobs read the real world again; an edit
+## in a chunk whose job a thread builds drops that job, and the edit is built in steps; a
+## reload of the tables under a thread's job starts it anew.
+func _test_threads() -> void:
+	if not ChunkWorkers.available():
+		return
+	var far := made[0]
+	var stepped := _kept_hash(far)
+	streamer.threads = true
+	var before: int = streamer.workers.started
+	_restream(far)
+	_check(_frames_until(_all_built), "a chunk is built in worker threads")
+	_check(streamer.workers.started == before + 2, "its mesh and its plants each in a task (%d)" % (streamer.workers.started - before))
+	_check(streamer.kept.has(far) and _kept_hash(far) == stepped, "the same buffers as built in steps")
+	_check(streamer.kept[far][0].w == gen.world and streamer.kept[far][1].w == gen.world, "its kept jobs read the real world again")
+	# The chunk goes while threads build it (the threads are kept waiting: TableLock.pause).
+	var dropped: int = streamer.workers.dropped
+	var both := func() -> bool:
+		var j: ChunkJob = streamer.job
+		return j != null and j.key == far and j.mesh_task != null and j.plants_task != null
+	TableLock.pause()
+	_restream(far)
+	var away := _frames_until(both)
+	_check(away, "threads build the chunk streamed again")
+	streamer.unload_chunk(far)
+	_agree("unload_chunk")
+	TableLock.resume()
+	_check(streamer.job == null and streamer.workers.dropped == dropped + 2, "the chunk gone, its job is dropped and its threads are told to stop")
+	streamer.load_home = Vector2i(-1000000, 0)
+	_check(_frames_until(_all_built) and _kept_hash(far) == stepped, "listed again, it is built whole, the same buffers")
+	# A reload of the tables under the threads' jobs.
+	before = streamer.workers.started
+	TableLock.pause()
+	_restream(far)
+	away = _frames_until(both)
+	TableLock.begin_change()
+	TableLock.end_change()
+	TableLock.resume()
+	_check(away and _frames_until(_all_built), "after the tables changed under its threads the chunk is still built")
+	_check(streamer.workers.started == before + 4, "its two tasks started anew (%d)" % (streamer.workers.started - before))
+	_check(_kept_hash(far) == stepped, "the same buffers")
+	streamer.workers.finish_all()
+	_check(streamer.workers.has_room(), "no thread is left at work")
+	streamer.threads = false

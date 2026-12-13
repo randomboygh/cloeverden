@@ -21,7 +21,8 @@ extends Node
 ## - water: the lake by day with the other steps of its effects, and at night with what may cost there turned off one at
 ##   a time (optimization queue row 1);
 ## - world: the far chunks built again, saves while playing (now and the way before), a walk through new land (and
-##   one at the base budget where the frame's room raises it).
+##   one at the base budget where the frame's room raises it; where worker threads build the chunks, the far chunks
+##   and a walk without them).
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
 ## Dictionary: of, group (of the report, Benchmark.GROUPS), name, place, and what it changes from the base (see
 ## Benchmark._apply).
@@ -193,6 +194,12 @@ func _all() -> Array:
 	if slack_on:
 		out.append(_case("world", "world", "far chunks built again at the base budget", here,
 			{"rebuild": true, "base_budget": true}))
+	# Where worker threads build the chunks' columns (ChunkWorkers: a PC, the Android app; optimization row 12a), the
+	# same in steps on the main thread, as before.
+	var threads: bool = chunks != null and chunks.threads
+	if threads:
+		out.append(_case("world", "world", "far chunks built again without worker threads", here,
+			{"rebuild": true, "no_threads": true}))
 	# Saves as while playing, the next begun once one ends, into a folder of their own (SaveGame.bench_start: the chunks
 	# round the player and the map's region under them changed each time), the end of each in frames of its own, then
 	# the way they went before (optimization row 9: the end in one frame, the map with every save).
@@ -219,6 +226,11 @@ func _all() -> Array:
 	if slack_on:
 		out.append(_case("world", "world", "walk %d s through new land, the other way, at the base budget" % (WALK_MS / 1000),
 			here, {"walk": true, "back": true, "base_budget": true}))
+	# And sideways from the forest (land as new) with the chunks built in steps on the main thread, as before the
+	# worker threads (optimization row 12a).
+	if threads:
+		out.append(_case("world", "world", "walk %d s through new land, sideways, without worker threads" % (WALK_MS / 1000),
+			here, {"walk": true, "side": true, "no_threads": true}))
 	if stay:
 		return out
 	out.append(_case("water", "places", "water, day", "water", {"ref": "first", "anchor": true}))

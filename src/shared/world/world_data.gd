@@ -37,6 +37,63 @@ const AROUND: Array[Vector2i] = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0
 static var _bit_levels := PackedByteArray()
 
 
+## A copy of chunk `key` and the chunks round it with what their meshes and plants are built
+## from (ChunkMesher.step, Foliage.step): the cells, shapes and column masks, the trees, the
+## built forms, the turf, beds and cracks, and the biomes of a ring more (far_biome). Nothing
+## in it is shared with this world, so a worker thread builds from it while the game goes on
+## changing this one (ChunkWorkers, optimization row 12a). The arrays are copied when one
+## side first writes them, so a copy costs about 0.1 ms.
+func snapshot(key: Vector2i):
+	refresh_shapes()
+	var s = get_script().new(size_y)
+	s.sea_level = sea_level
+	s.grows = grows
+	s.track_edits = false
+	s.water_frozen = water_frozen
+	s.ice_spread = ice_spread
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var k := key + Vector2i(dx, dz)
+			var c: Chunk = chunks.get(k)
+			if c == null:
+				continue
+			if absi(dx) > 1 or absi(dz) > 1:
+				s.far_biome[k] = c.biome.duplicate()
+				continue
+			var n := Chunk.new()
+			n.key = k
+			n.cells = c.cells.duplicate()
+			n.natural = c.natural.duplicate()
+			n.shapes = c.shapes.duplicate()
+			n.air = c.air.duplicate()
+			n.water = c.water.duplicate()
+			n.leaf = c.leaf.duplicate()
+			n.logs = c.logs.duplicate()
+			n.wild = c.wild.duplicate()
+			n.sloped = c.sloped.duplicate()
+			n.corner = c.corner.duplicate()
+			n.biome = c.biome.duplicate()
+			n.frost = c.frost.duplicate()
+			s.chunks[k] = n
+			if turf.has(k):
+				s.turf[k] = turf[k].duplicate()
+			if fields.has(k):
+				# A bed's record is changed in place as its crop grows.
+				s.fields[k] = fields[k].duplicate(true)
+			if cracks.has(k):
+				s.cracks[k] = cracks[k].duplicate()
+			if form_chunks.has(k):
+				var built: Dictionary = form_chunks[k]
+				s.form_chunks[k] = built.duplicate()
+				for cell: Vector3i in built:
+					s.forms[cell] = forms[cell]
+			for t: Vector2i in tree_chunks.get(k, {}):
+				s.trees[t] = trees[t]
+				if tree_pieces.has(t):
+					s.tree_pieces[t] = tree_pieces[t]
+	return s
+
+
 # --- Shapes of natural ground ----------------------------------------------------
 
 

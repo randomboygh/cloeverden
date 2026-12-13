@@ -462,6 +462,9 @@ func _run() -> void:
 		if c.get("base_budget", false):
 			slack.on = false
 			slack.budget_us = slack.BASE_US
+		var threads_were: bool = game.chunks.threads
+		if c.get("no_threads", false):
+			game.chunks.threads = false
 		if rebuild:
 			game.chunks.hold = false
 			left = game.chunks.unbuild_far()
@@ -472,7 +475,8 @@ func _run() -> void:
 		var r := {}
 		if walk:
 			game.chunks.hold = false
-			walked = await _walk(-WALK_WAY if c.get("back", false) else WALK_WAY)
+			var way := -WALK_WAY if c.get("back", false) else WALK_WAY
+			walked = await _walk(Vector2(way.y, way.x) if c.get("side", false) else way)
 			r = walked[0]
 		elif c.get("dig", false):
 			game.chunks.plants_all_round = c.get("old", false)
@@ -504,6 +508,7 @@ func _run() -> void:
 			var built: int = left - game.chunks.left_to_build()
 			r.name = "%s (%d of %d, %.1f a second%s)" % [c.name, built, left, built * 1000.0 / measure_ms, budget]
 		slack.on = was_on
+		game.chunks.threads = threads_were
 		r.group = c.group
 		r.base = c.get("base", false)
 		# What it is set against: the base timed last before it (the forest's base for the

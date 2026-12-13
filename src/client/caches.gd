@@ -3,6 +3,7 @@ extends RefCounted
 ## to add a new cache to, so a restart with other bundles, a server's mods or a hot reload cannot
 ## forget one. Nothing here is state: each call only asks the owner to forget.
 
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
@@ -14,8 +15,10 @@ const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
 
 ## What a scene worked out of its materials: another world's bundles may number them otherwise.
 static func forget_materials() -> void:
+	TableLock.begin_change()
 	PixelTextures.forget()
 	MeshFaces.forget()
+	TableLock.end_change()
 
 
 ## What was read of the mods' files (the server's instead of the game's own, or back; a reload):
