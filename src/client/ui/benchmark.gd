@@ -124,7 +124,7 @@ const NEAR_RATE := 0.05
 ## The groups of the report, in its order: key, strip, the line under it ({at}: where the
 ## base was timed).
 const GROUPS := [["base", "Base over the run", "The base timed again every few cases, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
-	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day and the campfires' nights against the forest's day, the lake's night against its day."],
+	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day, the town's (96 things in rows) and the campfires' nights against the forest's day, the lake's night against its day."],
 	["weather", "Weather", "One weather each, {at}, by day. The forest fire there: the trees and the grass nearest the player alight, as many as burn at once (a fire at its most), held as they burn (nothing spreads or burns out while timed)."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
 	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8). The game paused, only the frame's whole time is known (all of it «rest») and the drawing's own time by viewport."],
@@ -135,7 +135,8 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 		+ "on a Mali GPU their writes cost all the same), in the graphics' run the trees' marks alone off and the same "
 		+ "shaders built again unchanged (the control: a gain there is the rebuilding's, not the marks'); the trees' crowns "
 		+ "working out their light before throwing their empty texels away, as before SHADERS-3A; every crown laid out as "
-		+ "before SHADERS-3B; vsync off."],
+		+ "before SHADERS-3B; vsync off; in the town by day, its things drawn unmerged, a mesh each and "
+		+ "casting themselves, as before optimization row 16, set against the town's day."],
 	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
 	["water", "Water effects", "At the lake, by day."],
 	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."]]
@@ -742,6 +743,13 @@ func _apply(c: Dictionary) -> bool:
 		_recoded = BenchShaders.recode(BenchShaders.shaders_in(game.view.viewport), c.recode)
 	if c.get("crowns", false) and TreeVolumes.set_crowns_before(true):
 		game.chunks.refresh_trees()
+	if c.get("unmerged", false):
+		game.props.unmerged = true
+	# The things drawn anew a few a frame (Props._follow_heat), whole before the case is timed.
+	var from := Time.get_ticks_msec()
+	await get_tree().process_frame
+	while game.props.redressing() and Time.get_ticks_msec() - from < GIVEN_MOST_MS and _in_world():
+		await get_tree().process_frame
 	if c.has("vsync"):
 		_vsync = DisplayServer.window_get_vsync_mode()
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if c.vsync else DisplayServer.VSYNC_DISABLED)
@@ -828,6 +836,8 @@ func _undo(c: Dictionary) -> void:
 	_recoded = {}
 	if c.get("crowns", false) and TreeVolumes.set_crowns_before(false):
 		game.chunks.refresh_trees()
+	if c.get("unmerged", false):
+		game.props.unmerged = false
 	if _vsync >= 0:
 		DisplayServer.window_set_vsync_mode(_vsync)
 		_vsync = -1

@@ -22,6 +22,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
+const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
 
 const CELL := WorldData.CELL
 ## World units the bounding box of a thing flying to the player grows by, so the shear
@@ -37,6 +38,8 @@ const LOW_HEIGHT := 0.75
 ## Kinds of things placed (an item's `prop`) too thin for the sun's shadow map: a
 ## boundary post's pole.
 const THIN_PROPS := ["post"]
+## Microseconds a frame for drawing things anew when the heat comes or goes (_follow_heat).
+const REDRESS_US := 2000
 ## The rows of a thing's picture (an item's `picture`, see _add_sprite).
 const SPRITE_FRONT := 0
 const SPRITE_BACK := 1
@@ -72,6 +75,13 @@ var drop_nodes := {}
 ## The models of the placed things by prop kind, their nodes and the campfires' records
 ## in Effects (see Effects.add_campfire) by the thing's cell (see Placed.things).
 var _models := {}
+## The meshes of the models, one of each per model (PropMeshes).
+var meshes = PropMeshes.new()
+## The things drawn anew for the heat coming or going (_follow_heat): their entries, a few a frame.
+var _redress_queue: Array[Dictionary] = []
+## The things drawn unmerged as in the heat whatever the weather (the benchmark's «things unmerged»: as before
+## optimization row 16).
+var unmerged := false
 var _nodes := {}
 ## The level the build mode's cut of the floors lies at (ChunkStreamer.build_cut: what is
 ## built above it is left out), in cells; -1 for none. A thing standing across it is drawn
@@ -172,6 +182,7 @@ func place() -> void:
 ## thing on the ground drawn again from its model as its file has it now.
 func remodel() -> void:
 	_models = {}
+	meshes.clear()
 	game.effects.forget_window_models()
 	_standing = {}
 	drop_meshes = {}
@@ -273,18 +284,16 @@ func _on_added(e: Dictionary, still := false) -> void:
 	var node := MeshInstance3D.new()
 	var kind: String = Items.get_item(e.item).prop
 	var model = _model_of(e, e.get("turn", 0))
-	node.mesh = model.build_mesh()
+	node.mesh = meshes.of(model)
 	node.material_override = game.low_mat if node.mesh.get_aabb().end.y / 16.0 < LOW_HEIGHT else game.world_mat
-	if kind in THIN_PROPS:
-		# A pole two voxels thin is under a texel of the sun's shadow map: its shadow
-		# came out a wide dark slab with a square flag, so it casts none.
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	elif Placed.lets_light(e):
-		# Glass: the sun, the moon and the fires shine through a window into the room.
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A pole two voxels thin is under a texel of the sun's shadow map: its shadow came out a
+	# wide dark slab with a square flag, so it casts none. Glass neither: the sun, the moon
+	# and the fires shine through a window into the room.
+	node.set_meta("casts", not (kind in THIN_PROPS or Placed.lets_light(e)))
 	node.scale = Vector3.ONE / 16.0
 	node.position = Vector3(e.cell) * CELL
 	node.layers = PixelView.LAYER_THINGS
+	_dress(node, model)
 	fit(node)
 	game.world_root.add_child(node)
 	_nodes[e.cell] = node
@@ -317,7 +326,8 @@ func _cut_model(node: MeshInstance3D, e: Dictionary, model) -> void:
 	node.set_meta("whole", whole)
 	node.set_meta("whole_shadow", casts)
 	node.set_meta("box", whole.get_aabb())
-	node.mesh = model.cut_below(rows).build_mesh()
+	var cut = model.cut_below(rows)
+	node.mesh = cut.build_mesh() if meshes.hot else cut.build_merged_mesh()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if casts != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		var shadow := MeshInstance3D.new()
@@ -328,6 +338,60 @@ func _cut_model(node: MeshInstance3D, e: Dictionary, model) -> void:
 		shadow.layers = node.layers
 		node.add_child(shadow)
 	fit(node)
+
+
+## Thing `node` drawn whole with model `model` (PropMeshes): its merged mesh, and the sun's
+## shadow cast by a child of the model's shape alone (DRAW-6C); in the heat its unmerged mesh,
+## casting itself. A thing that casts no shadow (meta `casts`) has no caster.
+func _dress(node: MeshInstance3D, model) -> void:
+	node.mesh = meshes.of(model)
+	var caster: MeshInstance3D = node.get_node_or_null(^"Caster")
+	var casts: bool = node.get_meta("casts", true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts and meshes.hot \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not casts or meshes.hot:
+		if caster != null:
+			node.remove_child(caster)
+			caster.queue_free()
+		return
+	if caster == null:
+		caster = MeshInstance3D.new()
+		caster.name = "Caster"
+		caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		caster.layers = node.layers
+		node.add_child(caster)
+	caster.material_override = node.material_override
+	caster.mesh = meshes.caster(model)
+	caster.custom_aabb = node.custom_aabb
+
+
+## The heat over sand and the sea came or went (AirEffects.haze): every thing of a model is
+## drawn anew with the mesh for it (PropMeshes.hot), a few a frame (REDRESS_US).
+func _follow_heat() -> void:
+	var hot: bool = unmerged or game.effects.heat_haze() > 0.0
+	if hot != meshes.hot:
+		meshes.hot = hot
+		_redress_queue.clear()
+		for e: Dictionary in game.placed.things:
+			_redress_queue.append(e)
+	var t0 := Time.get_ticks_usec()
+	while not _redress_queue.is_empty() and Time.get_ticks_usec() - t0 < REDRESS_US:
+		var e: Dictionary = _redress_queue.pop_back()
+		var node: Node = _nodes.get(e.cell)
+		if node == null or not is_instance_valid(node) or not node is MeshInstance3D or not node.has_meta("casts"):
+			continue
+		var model = node.get_meta("cut_model", null)
+		if model == null:
+			continue
+		_uncut(node)
+		_dress(node, model)
+		_cut_model(node, e, model)
+		fit(node)
+
+
+## Whether things are still being drawn anew for the heat coming or going (_follow_heat).
+func redressing() -> bool:
+	return not _redress_queue.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
 
 
 ## Thing model `node` drawn whole again as it was before _cut_model cut it.
@@ -517,6 +581,7 @@ func update() -> void:
 	var cut: int = game.chunks.build_cut + 1 if game.chunks.build_cut >= 0 else -1
 	if cut != _cut_at:
 		_recut(cut)
+	_follow_heat()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
 	_sprite_up = PixelView.up
@@ -774,7 +839,7 @@ func _turn_model(node: MeshInstance3D, e: Dictionary, turn: int) -> void:
 		return
 	var model = _model_of(e, turn)
 	_uncut(node)
-	node.mesh = model.build_mesh()
+	_dress(node, model)
 	node.set_meta("turn", turn)
 	_cut_model(node, e, model)
 
@@ -918,7 +983,7 @@ func _on_lit_changed(e: Dictionary) -> void:
 		# Its coals and mouth glow while it burns (VoxelModel.glowing), cold once out.
 		var model = _model_of(e, int(node.get_meta("turn", e.get("turn", 0))))
 		_uncut(node)
-		node.mesh = model.build_mesh()
+		_dress(node, model)
 		_cut_model(node, e, model)
 
 

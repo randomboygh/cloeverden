@@ -1626,9 +1626,17 @@ func _test_bench_world() -> void:
 		var c: Vector3i = t[1]
 		if w.get_cell(c.x, c.y, c.z) != Mat.AIR or w.get_cell(c.x, c.y - 1, c.z) in [Mat.AIR, Mat.WATER]:
 			wrong.append("%s at %s" % [t[0], c])
-	_check(wrong.is_empty() and things.size() == 4 and not gen.decays(),
-		"the benchmark's world has its places (%s), its campfires and lights on firm ground: %s %s" % [BenchLand.place_names(),
-		wrong, things])
+	# The town's things (96 in rows, optimization row 16) stand in a clearing: no trunk among them.
+	var town: Vector2i = BenchLand.place("town")
+	gen.generate_area(Vector2i((town.x - 32) >> 4, (town.y - 24) >> 4), Vector2i(((town.x + 32) >> 4) + 1, ((town.y + 24) >> 4) + 1))
+	for t: Array in things:
+		var c: Vector3i = t[1]
+		for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			if w.log_col(c.x + d.x, c.z + d.y) != 0:
+				wrong.append("a trunk at %s by %s" % [c, t[0]])
+	_check(wrong.is_empty() and things.size() == 4 + 96 and not gen.decays(),
+		"the benchmark's world has its places (%s), its campfires, lights and town on firm ground: %s %s" % [BenchLand.place_names(),
+		wrong, things.size()])
 
 
 ## The level of the top cell of column x, z that is not air, leaves or a trunk.
