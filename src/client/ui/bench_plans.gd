@@ -73,8 +73,10 @@ const WATER_NIGHT_HIDDEN := [["chunks: water", "water hidden"], ["effects: sun p
 	["effects: steam over water", "steam hidden"], ["effects: rings and splashes", "rings hidden"],
 	["environment: fog", "sky fog hidden"], ["environment: glow", "glow hidden"]]
 ## The cases that draw with the shaders changed (BenchShaders.recode): the change, the case's name.
-const RECODES := [["stencil", "stencil marks off"], ["alpha_late", "trees' alpha late"],
-	["inner_cards", "crowns' inner cards hidden"]]
+const RECODES := [["stencil", "stencil marks off"], ["alpha_late", "trees' alpha late"]]
+## The case that draws every crown as the export laid it before SHADERS-3B (TreeVolumes.set_crowns_before: its cards in
+## no order, its leaf clumps' cards their whole modules): what the layout saves on the device.
+const CROWNS_BEFORE := "crowns laid out as before"
 ## How long the walk through new land lasts (ms) and the longest wait after it for the screen to be whole.
 const WALK_MS := 30000
 ## Tops dug in the dig cases (Benchmark._dig), one every MEASURE_MS / DIGS.
@@ -151,6 +153,7 @@ func _all() -> Array:
 		{"values": {"shadow_quality": other}}))
 	for r: Array in RECODES:
 		out.append(_case("general", "drawing", r[1], here, {"recode": r[0]}))
+	out.append(_case("general", "drawing", CROWNS_BEFORE, here, {"crowns": true}))
 	# A browser shows its frames at the screen's rate whatever the game asks.
 	if not OS.has_feature("web"):
 		out.append(_case("general", "drawing", "vsync off", here, {"vsync": false}))
