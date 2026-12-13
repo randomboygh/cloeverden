@@ -368,10 +368,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			fire.step_around(fire.TICK, [main.player.position])
 			if i % 8 == 0:
 				await process_frame
-		# Held: nothing more spreads (spent as much as a fire burns), nothing burns out.
-		fire.spent = fire.MOST_BURNT
-		for f: Dictionary in fire.burning.values():
-			f.burnt = -100000.0
+		# Held: nothing more spreads, nothing burns out.
+		fire.hold()
 		Journal.info("shot", "wildfire set: %d burning" % fire.burning.size())
 		for i in 40:
 			await process_frame

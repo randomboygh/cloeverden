@@ -11,9 +11,10 @@ extends RefCounted
 ## attacks, the pace of building decay, and on the clock the season, the weather, the moon, the air's warmth, the hour and the
 ## pace of time; once, a teleport of the body to a point («at»: a marker or a respawn point
 ## of the page, the place one died at), a gentle death («slow_death»), the weather's
-## strengths and what it left on the ground put back («weather_state», Clock.set_state) and
-## the weather settled at once («weather_now», the benchmark). Every value is checked for
-## its type and clamped; a key not known is left.
+## strengths and what it left on the ground put back («weather_state», Clock.set_state),
+## the weather settled at once («weather_now», the benchmark) and the benchmark's forest fire
+## round the one asking, held as it burns, or every fire put out («wildfire»). Every value is
+## checked for its type and clamped; a key not known is left.
 
 ## Bounds of the numbers (the page offers at most 8, 200 and 100).
 const MOST_SPEED := 8.0
@@ -29,6 +30,12 @@ const LEAST_DECAY_DAYS := 0.01
 const MOST_DECAY_DAYS := 1000.0
 ## The farthest from the world's middle a teleport («at») goes, in world units on each axis.
 const MOST_FAR := 1.0e6
+## The benchmark's forest fire («wildfire», Wildfire.light_round): this many of the trees
+## nearest the one asking alight, the grass round them, within FIRE_REACH cells (a fire at
+## its most: Wildfire.MOST_BURNING columns, more trees than a client draws flames for; the
+## benchmark's pine wood has 3 trees within 12 cells of its forest place, 2026-12-13).
+const FIRE_TREES := 10
+const FIRE_REACH := 16
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 
@@ -87,6 +94,16 @@ static func apply(session, who, d: Variant, day_speed := 1.0) -> bool:
 		clock.set_state(d.weather_state)
 	if d.get("weather_now") is bool and d.weather_now:
 		clock.settle_weather()
+	# The benchmark's forest fire: set round the one asking and held as it burns, or put out
+	# with nothing burnt (its case undone).
+	if d.get("wildfire") is bool:
+		var fire = session.wildfire
+		if not d.wildfire:
+			fire.put_out()
+		elif not who.is_dead():
+			var p: Vector3 = who.position
+			fire.light_round(Vector2i(floori(p.x / fire.CELL), floori(p.z / fire.CELL)), FIRE_TREES, FIRE_REACH)
+			fire.hold()
 	var moon := _number(d, "moon", -1.0, 1.0)
 	if is_finite(moon):
 		clock.moon_pin = moon if moon >= 0.0 else -1.0

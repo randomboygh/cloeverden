@@ -17,7 +17,7 @@ extends Node
 ##   2026-12-10/11);
 ## - graphics: the sun's shadow map, the switches that show in a forest by day, a few parts of the picture hidden
 ##   (the small ones together), the other presets and a pixel one step smaller;
-## - weather: the heavier weathers, the morning and the evening;
+## - weather: the heavier weathers, a forest fire at its most round the player, the morning and the evening;
 ## - water: the lake by day with the other steps of its effects, and at night with what may cost there turned off one at
 ##   a time (optimization queue row 1);
 ## - world: the far chunks built again, a walk through new land.
@@ -77,6 +77,9 @@ const RECODES := [["stencil", "stencil marks off"], ["alpha_late", "trees' alpha
 ## How long the walk through new land lasts (ms) and the longest wait after it for the screen to be whole.
 const WALK_MS := 30000
 const WHOLE_MOST_MS := 20000
+## How long the forest fire's flames, sparks and smoke take to die out after its case (ms): its smoke lives 3.5 s
+## (effects_wildfire.gd `_smoke`), and the next case would time what is left of it.
+const FIRE_FADES_MS := 4000
 ## The base is timed again before a case once this many were set against it since it was last timed (the device
 ## heating up as it runs: the Huawei's base fell from 19 to 11 fps over a long run, 2026-12-11).
 const AGAIN_AFTER := 8
@@ -162,6 +165,10 @@ func _all() -> Array:
 			out.append(_case("general", "weather", w.replace("_", " "), here, {"weather": w}))
 		for w: String in MORE_WEATHERS:
 			out.append(_case("weather", "weather", w.replace("_", " "), here, {"weather": w}))
+		# A forest fire at its most round the player (lightning's, plan/backlog.md 2а.6: the trees and the grass
+		# nearest them alight, held as they burn, Cheats «wildfire»), its flames, sparks, smoke and light; a phone's
+		# frame with it was not known (2026-12-13).
+		out.append(_case("weather", "weather", "forest fire", here, {"wildfire": true}))
 	out.append(_case("general", "graphics", "preset %s" % PRESETS[0], here, {"values": s.QUALITIES[0]}))
 	if v.pixel_scale + 1 < s.PIXEL_SIZES.size():
 		out.append(_case("general", "graphics", "pixel ×%s" % str(s.PIXEL_SIZES[v.pixel_scale + 1]), here,
@@ -301,8 +308,10 @@ func estimate(kinds: Array) -> Array:
 			ms += TRIP_EST_MS
 			place = c.place
 		var at: float = c.get("hour", BASE_HOUR)
-		if at != hour or c.has("recode"):
+		if at != hour or c.has("recode") or c.has("wildfire"):
 			ms += SLOW_EST_MS
+		if c.has("wildfire"):
+			ms += FIRE_FADES_MS
 		hour = at
 		if c.get("walk", false):
 			ms += WALK_MS

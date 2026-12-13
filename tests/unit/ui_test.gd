@@ -65,6 +65,7 @@ func run() -> void:
 	_test_bench_kinds()
 	_test_bench_shaders()
 	_test_bench_fire()
+	_test_bench_wildfire()
 	_test_bench_switches()
 	_test_bench_freezes()
 
@@ -326,6 +327,46 @@ func _test_bench_fire() -> void:
 	g.hud.open = true
 	bench._undo({"still": true, "tap": true})
 	_check(not g.effects.held and not g.hud.open, "the shadows are drawn again and the bag shut after")
+	bench.free()
+
+
+## The benchmark's forest fire (BenchPlans._all, the user's rule: what only a device shows gets a case): in the weather's
+## run alone, after its weathers, by day in the forest, only with the right to cheat; set by the cheat «wildfire» and
+## put out by it once after its case (or when a run ends in it), with the time it takes in «Другое»'s count.
+func _test_bench_wildfire() -> void:
+	var g := _BenchGame.new()
+	var bench = Benchmark.new(g)
+	bench._cheats = true
+	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
+	var plan_of := func(kinds: Array) -> Array:
+		bench._kinds = kinds
+		return bench._plan()
+	var weather: Array = plan_of.call(["weather"])
+	var n: Array = names.call(weather)
+	var fires := weather.filter(func(c: Dictionary) -> bool: return c.get("wildfire", false))
+	_check(fires.size() == 1 and fires[0].name == "forest fire" and fires[0].of == "weather" and fires[0].group == "weather"
+		and fires[0].place == "forest" and not fires[0].has("hour") and not fires[0].has("weather")
+		and n.find("forest fire") > n.find("dense fog") and n.find("dense fog") > 0,
+		"the weather's run times a forest fire after its weathers, by day in the forest: %s" % [n])
+	var others: Array = names.call(plan_of.call(["general", "shadows", "graphics", "water", "world"]))
+	_check(not others.has("forest fire"), "and no other run does: %s" % [others])
+	var was: Array = bench.estimate(["weather"])
+	bench._cheats = false
+	_check(not names.call(plan_of.call(["weather"])).has("forest fire"), "nor a run without the right to cheat")
+	bench._cheats = true
+	var without := 0
+	for c: Dictionary in weather:
+		if not c.get("wildfire", false):
+			without += 1
+	_check(was[0] == weather.size() and was[0] == without + 1, "«Другое» counts it: %s" % [was])
+	bench._fire_lit = true
+	bench._undo({"wildfire": true})
+	_check(g.said == [["cheats", {"wildfire": false}]] and not bench._fire_lit,
+		"the fire is put out after its case: %s" % [g.said])
+	g.said.clear()
+	bench._undo({})
+	_check(g.said.is_empty(), "once: %s" % [g.said])
+	bench._kinds = ["general"]
 	bench.free()
 
 

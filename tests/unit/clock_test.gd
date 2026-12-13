@@ -22,6 +22,7 @@ func run() -> void:
 	_test_shrooms()
 	_test_wash_up()
 	_test_wildfire()
+	_test_wildfire_held()
 
 
 ## The world's clock runs without the client: days and seasons pass, and the snow of
@@ -809,3 +810,53 @@ func _test_wildfire() -> void:
 			grass_plants += 1 if Grass.plant_of(kind) in ["plants:morel", "plants:fireweed"] else 0
 	_check(morels > 10 and fireweed > 100 and grass_plants == 0,
 		"morels come up on an old burn, fireweed on a greening one, neither on grass (%d, %d, %d)" % [morels, fireweed, grass_plants])
+
+
+## The benchmark's forest fire (Wildfire.light_round, hold, put_out; Cheats «wildfire»): the
+## trees nearest a column and the grass round them alight, as many as burn at once, none at
+## that column or beside it (a body there is thrown back); held, nothing burns out or
+## catches however dry it is; put out, nothing burnt and the clients told.
+func _test_wildfire_held() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+			w.set_natural(x, 0, z, true)
+			w.set_natural(x, 1, z, true)
+	var sp := Trees.first(Trees.BROAD)
+	for z in range(3, 45, 4):
+		for x in range(3, 45, 4):
+			Growth.place(w, x, 2, z, sp, 1.0)
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	var clock := Clock.new()
+	clock.world = w
+	clock.season = 1
+	clock.wet = 0.0
+	clock.rain = 0.0
+	var fire := Wildfire.new(w, clock, WorldActions.new(w, clock, Rules.new()))
+	var told := {}
+	fire.actions.fire_changed.connect(func(col: Vector2i, f: Array) -> void: told[col] = f)
+	# A tree stands at the column beside it (23, 23); the nearest beyond are at (27, 23) and (23, 27).
+	var me := Vector2i(24, 24)
+	var lit := fire.light_round(me, 3, 12)
+	var cols: Array = fire.burning.keys()
+	var trees := cols.filter(func(c: Vector2i) -> bool: return fire.burning[c].kind == Wildfire.TREE)
+	trees.sort()
+	_check(lit == Wildfire.MOST_BURNING and cols.size() == lit and trees.size() == 3
+		and trees.has(Vector2i(27, 23)) and trees.has(Vector2i(23, 27)) and not fire.burning.has(Vector2i(23, 23))
+		and cols.all(func(c: Vector2i) -> bool: return (c - me).length_squared() > 2 and (c - me).length_squared() <= 144)
+		and cols.all(func(c: Vector2i) -> bool: return not told.get(c, []).is_empty()),
+		"the benchmark's fire: the trees nearest a column, then the grass round, as many as burn at once, none at it or beside it: %d, trees %s" % [lit, trees])
+	fire.hold()
+	for i in ceili(Wildfire.TREE_BURNS / Wildfire.TICK) + 4:
+		fire.step_around(Wildfire.TICK, [Vector3(me.x, 2, me.y) * WorldData.CELL])
+	_check(fire.burning.size() == cols.size() and cols.all(func(c: Vector2i) -> bool: return fire.burning.has(c))
+		and fire.spent == Wildfire.MOST_BURNT and Growth.standing_look(w, trees[0]) >= 0,
+		"held, nothing burns out or catches in a dry summer: %d burning" % fire.burning.size())
+	fire.put_out()
+	_check(fire.burning.is_empty() and fire.spent == 0.0 and cols.all(func(c: Vector2i) -> bool: return told[c] == [])
+		and trees.all(func(c: Vector2i) -> bool: return Growth.standing_look(w, c) >= 0)
+		and cols.all(func(c: Vector2i) -> bool: return w.get_cell(c.x, 1, c.y) == Mat.GRASS or w.trees.has(c)),
+		"put out, the clients are told and nothing is burnt")

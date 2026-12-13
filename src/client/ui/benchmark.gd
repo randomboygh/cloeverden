@@ -7,7 +7,7 @@ extends "res://src/client/ui/bench_plans.gd"
 ## building, any of them together; the user's asks 2026-12-13), each one change from the base (the player's own
 ## graphics settings, a forest, noon, clear weather, the camera as it is): the time of day, a weather, a graphics
 ## setting, parts of the picture hidden (RenderToggles), the shaders changed (BenchShaders), vsync, a torch in hand,
-## a place, the world built while walking (_walk).
+## a forest fire round the player (Cheats «wildfire»), a place, the world built while walking (_walk).
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
 ## BenchLand, content/core/bench_world.yaml, with its places (`places`: the forest, the
@@ -108,7 +108,7 @@ const TOP := 12
 ## base was timed).
 const GROUPS := [["base", "Base over the run", "The base timed again every few cases, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
 	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day and the campfires' nights against the forest's day, the lake's night against its day."],
-	["weather", "Weather", "One weather each, {at}, by day."],
+	["weather", "Weather", "One weather each, {at}, by day. The forest fire there: the trees and the grass nearest the player alight, as many as burn at once (a fire at its most), held as they burn (nothing spreads or burns out while timed)."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average), then a walk through new land from there."],
@@ -195,6 +195,8 @@ var _noise := 0.0
 var _recoded := {}
 ## Vsync as it was before a case turned it off (DisplayServer.VSyncMode), -1 when none did.
 var _vsync := -1
+## A case set the forest fire burning round the player (Cheats «wildfire»): put out after it.
+var _fire_lit := false
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
@@ -421,8 +423,9 @@ func _run() -> void:
 			_new_place = false
 		await _warm()
 		await _dressed()
-		# A shader changed (recode) is built again in the frames that first draw it.
-		var longer: bool = hour_changed or c.has("recode")
+		# A shader changed (recode) is built again in the frames that first draw it; the forest fire's smoke takes as
+		# long to rise in full (it lives 3.5 s).
+		var longer: bool = hour_changed or c.has("recode") or c.has("wildfire")
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
 		var slack = game.chunks.slack
 		var was_on: bool = slack.on
@@ -472,6 +475,9 @@ func _run() -> void:
 			_anchor = r
 		_results.append(r)
 		_undo(c)
+		if c.has("wildfire"):
+			# The fire put out, its flames, sparks and smoke die out before the next case settles.
+			await _wait(FIRE_FADES_MS)
 		if c.has("recode") and not (at + 1 < _plan_list.size() and _plan_list[at + 1].has("recode")):
 			# The shaders as they were built again before the next case settles (the next one changing them too
 			# settles longer itself).
@@ -617,6 +623,9 @@ func _apply(c: Dictionary) -> bool:
 		if weather != _weather:
 			_weather = weather
 			s.send_cheats({"weather": _weather_index(weather), "weather_now": true})
+		if c.get("wildfire", false):
+			_fire_lit = true
+			s.send_cheats({"wildfire": true})
 	var values: Dictionary = c.get("values", {})
 	var map: int = c.get("map", _saved_map)
 	if not values.is_empty() or map != s.shadow_map:
@@ -677,7 +686,8 @@ func _take(id: String) -> void:
 
 
 ## Takes case `c` back to the base (the hour stays: the next case sets its own). A weather
-## goes back to the base's at once, with what it left on the ground as it was.
+## goes back to the base's at once, with what it left on the ground as it was; the forest
+## fire is put out.
 func _undo(c: Dictionary) -> void:
 	var s = game.settings
 	if c.has("values") or c.has("map"):
@@ -690,6 +700,11 @@ func _undo(c: Dictionary) -> void:
 		for k: String in GROUND_STATE:
 			ground[k] = _saved_clock[k]
 		s.send_cheats({"weather": _weather_index(BASE_WEATHER), "weather_now": true, "weather_state": ground})
+	if _fire_lit:
+		# Put out with nothing burnt: the forest stays as it was for the cases after (and at the end of a run stopped
+		# in the middle of the case, _restore).
+		_fire_lit = false
+		s.send_cheats({"wildfire": false})
 	for part: String in _hidden_here:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []
@@ -749,6 +764,7 @@ func _remember() -> void:
 	_weather = ""
 	_hidden_here = []
 	_saved_hands = []
+	_fire_lit = false
 	_base_values = _saved_values.duplicate(true)
 	_base_values.fps_limit = maxi(0, s.FPS_LIMITS.find(0))
 	_base_values.auto_quality = false
