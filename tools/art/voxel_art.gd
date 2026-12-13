@@ -116,6 +116,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return barrel()
 		"trap":
 			return trap()
+		"fish_trap":
+			return fish_trap()
 		"rug":
 			return rug()
 		"sign":
@@ -1265,6 +1267,74 @@ static func trap() -> VoxelModel:
 	m.set_voxel(Vector3i(3, 1, 3), Color(0.92, 0.5, 0.16))
 	m.set_voxel(Vector3i(4, 1, 3), Color(0.92, 0.5, 0.16))
 	m.set_voxel(Vector3i(5, 1, 3), Color(0.35, 0.62, 0.25))
+	return m
+
+
+## A fish trap on two by two cells drawn as pixel art in voxels, in flat tones lit from the west: a
+## basket of willow rods woven round darker hoops, lying on the bottom along north and south, wide at
+## its mouth to the south (a dark funnel going in) and narrowing to a tail tied off with cord to the
+## north; its back rises out of shallow water, and a stake by its tail stands up over the water, the
+## cord tied round it, to find it by.
+static func fish_trap() -> VoxelModel:
+	var m := VoxelModel.new()
+	var rod := Color(0.74, 0.62, 0.4)
+	var rod_lit := Color(0.86, 0.76, 0.52)
+	var rod_shade := Color(0.56, 0.45, 0.28)
+	var hoop := Color(0.4, 0.28, 0.16)
+	var hoop_lit := Color(0.52, 0.37, 0.21)
+	var inside := Color(0.22, 0.16, 0.1)
+	var cord := Color(0.84, 0.8, 0.68)
+	var stake := Color(0.36, 0.25, 0.15)
+	var stake_lit := Color(0.5, 0.36, 0.21)
+	# The basket: a ring of rods for each z, its radius from the tail (z 1) to the mouth (z 14).
+	var mid := Vector2(7.5, 6.0)
+	for z in range(1, 15):
+		var r := 2.6 + (z - 1) * 0.22
+		var is_hoop := z in [3, 7, 11, 14]
+		for y in range(0, 12):
+			for x in range(0, 16):
+				var d := Vector2(x + 0.5 - mid.x, y + 0.5 - mid.y)
+				var l := d.length()
+				if l > r or l < r - 1.0:
+					continue
+				var c := rod
+				if is_hoop:
+					c = hoop_lit if d.x < 0.0 else hoop
+				elif d.x < -1.0:
+					c = rod_lit
+				elif d.x > 1.0:
+					c = rod_shade
+				# The weave: rods a shade darker in a twill, shifted each course.
+				if not is_hoop and (x + y + z) % 3 == 0:
+					c = c * 0.86
+				m.set_voxel(Vector3i(x, y, z), c)
+	# The mouth: a funnel going in, dark inside, its lip a shade darker than the rods.
+	for y in range(0, 12):
+		for x in range(0, 16):
+			var l := Vector2(x + 0.5 - mid.x, y + 0.5 - mid.y).length()
+			if l < 3.6:
+				m.voxels.erase(Vector3i(x, y, 14))
+			if l < 3.6 and l >= 2.6:
+				m.set_voxel(Vector3i(x, y, 13), rod_shade)
+			elif l < 2.6:
+				m.voxels.erase(Vector3i(x, y, 13))
+				m.set_voxel(Vector3i(x, y, 12), inside)
+	# The tail tied off with cord, a knot of rod ends.
+	for y in range(5, 8):
+		for x in range(6, 9):
+			m.set_voxel(Vector3i(x, y, 0), cord if (x + y) % 2 == 0 else rod_shade)
+	# The stake east of the tail, out over the water, the cord from the tail tied round it low and high.
+	for y in range(0, 19):
+		m.set_voxel(Vector3i(12, y, 1), stake_lit if y % 6 != 5 else stake)
+		m.set_voxel(Vector3i(13, y, 1), stake)
+		m.set_voxel(Vector3i(12, y, 2), stake)
+	for x in range(9, 12):
+		m.set_voxel(Vector3i(x, 6, 0), cord)
+	for y in [6, 13, 14]:
+		for p: Vector3i in [Vector3i(11, y, 1), Vector3i(12, y, 0), Vector3i(13, y, 0), Vector3i(14, y, 1), Vector3i(13, y, 2)]:
+			m.set_voxel(p, cord if y != 13 else cord * 0.86)
+	m.set_voxel(Vector3i(11, 12, 1), cord * 0.86)
+	m.set_voxel(Vector3i(11, 11, 0), cord * 0.86)
 	return m
 
 

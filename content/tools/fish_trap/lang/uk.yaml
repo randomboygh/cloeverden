@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fish_trap/bundle.yaml
+"[tools.fish_trap.bundle]": "Верша"
+
+# content/tools/fish_trap/data/items.yaml
+"[tools.items.fish_trap]": "Верша"
+"[tools.items.fish_trap.about]": "Кошик із прутів із лійкою. Постав її на дно у воду завглибшки в одну клітинку: риба сама запливає всередину, з наживкою набагато частіше. Вміщує три рибини, і в ній вони не псуються."
+
+# content/tools/fish_trap/data/recipes.yaml
+"[tools.recipes.fish_trap]": "Верша"

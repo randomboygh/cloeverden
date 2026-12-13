@@ -129,6 +129,7 @@ func _test_wildlife() -> void:
 	_test_fire(w)
 	_test_taming(w)
 	_test_trap(w)
+	_test_fish_trap(w)
 	_test_attacks(w)
 	_test_clover()
 
@@ -1437,6 +1438,100 @@ func _test_trap(w: WorldData) -> void:
 	_check(life.animals.size() == before + 1 and out.kind == kind and out.owner == 5 and not out.stay.is_finite()
 		and who.inventory.count("tools:live_rabbit") == 0, "let out, it is tame and follows its owner")
 
+
+
+## A fish trap (ActionsTame.step_fish_traps, backlog 2b.13) on the bottom of a pond's shallow
+## edge: a roach of the pond swims into it, more readily with bait in it, and stays in it as a
+## caught roach, a bait eaten; full it calls no other, frozen over it catches nothing; far from
+## every player it catches the pond's fish by chance over the days, slower without bait.
+func _test_fish_trap(w: WorldData) -> void:
+	var px := 20
+	var pz := 20
+	var side := 16
+	# Deep water to the north, a shelf a cell deep along the south edge.
+	for z in range(pz, pz + side):
+		for x in range(px, px + side):
+			var shelf := z >= pz + side - 4
+			w.set_cell(x, 3, z, Mat.DIRT)
+			w.set_cell(x, 4, z, Mat.DIRT if shelf else Mat.WATER)
+			w.set_cell(x, 5, z, Mat.WATER)
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	life.density = 0.0
+	var placed := Placed.new()
+	placed.world = w
+	placed.read_footprints()
+	life.placed = placed
+	var who := Who.new()
+	who.position = Vector3(px + 8.5, 6.0, pz + side + 1.5) * WorldData.CELL
+	life.people = [who]
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	actions.people = [who]
+	var spot: Array = placed.put_spot(who, "tools:fish_trap", Vector3i(px + 8, 6, pz + side - 2), 40)
+	_check(spot[0] != null and spot[0].y == 5, "a fish trap goes on the bottom of the shallow water (%s)" % [spot[0]])
+	_check(placed.put_spot(who, "tools:fish_trap", Vector3i(px + 8, 6, pz + 4), 40)[0] == null,
+		"not into water deeper than a cell")
+	var chest: Variant = placed.put_spot(who, "tools:chest", Vector3i(px + 8, 6, pz + side - 2), 40)[0]
+	_check(chest == null or w.get_cell(chest.x, chest.y, chest.z) != Mat.WATER, "a chest goes into no water")
+	var trap := placed.put("tools:fish_trap", spot[0])
+	_check(placed.traps.has(trap) and WorldActions.is_fish_trap(trap), "it is looked at with the traps")
+	var mid := Placed.center(trap)
+	var top := (5.0 + WorldData.WATER_TOP) * WorldData.CELL
+	var fish := _animal(life, "animals:roach", Vector3(mid.x, top - Wildlife.DIP * WorldData.CELL, mid.z - 4.0 * WorldData.CELL))
+	trap.items.add("tools:bait", 2)
+	var t0 := Time.get_ticks_msec()
+	for i in 1600:
+		life.update(0.05)
+		if i % 40 == 39:
+			actions.step_traps(WorldActions.TRAP_EVERY)
+		if fish.gone:
+			break
+	_check(fish.gone and trap.items.count("animals:roach") == 1 and trap.items.count("tools:bait") == 1,
+		"a roach of the pond swims into the baited trap and stays in it, a bait eaten: gone %s, %d roach, %d bait (%.1f from it, %d ms)"
+			% [fish.gone, trap.items.count("animals:roach"), trap.items.count("tools:bait"),
+			Vector2(fish.pos.x - mid.x, fish.pos.z - mid.z).length() / WorldData.CELL, Time.get_ticks_msec() - t0])
+	trap.items.add("animals:roach", 2)
+	var other := _animal(life, "animals:roach", Vector3(mid.x, top - Wildlife.DIP * WorldData.CELL, mid.z - 4.0 * WorldData.CELL))
+	for i in 40:
+		actions.step_traps(WorldActions.TRAP_EVERY)
+	_check(not other.bait.is_finite(), "a trap holding its three fish calls no other")
+	trap.items.remove("animals:roach", 3)
+	w.water_frozen = true
+	for i in 40:
+		actions.step_traps(WorldActions.TRAP_EVERY)
+	_check(not other.bait.is_finite(), "frozen over, it calls none")
+	w.water_frozen = false
+	life.take(other)
+	# Far from every player: the pond's fish by chance over the days.
+	var traps := {trap.cell: trap}
+	var roach: Dictionary = AiRules.SPECIES["animals:roach"]
+	var biomes: Array = roach.biomes
+	roach.biomes = []
+	_check(actions.far_fish_kinds(trap).has("animals:roach"), "a roach living anywhere lives in the pond")
+	actions.people = [who]
+	actions.step_far_fish(traps)
+	life.clock.day += 30
+	actions.step_far_fish(traps)
+	_check(actions.fish_in(trap) == 0, "a fish trap a player is near catches nothing by chance")
+	actions.people = []
+	life.clock.day += 30
+	actions.step_far_fish(traps)
+	_check(actions.fish_in(trap) == 1 and trap.items.count("tools:bait") == 0,
+		"left for days far away it has a fish in it, the bait eaten (%d fish)" % actions.fish_in(trap))
+	life.clock.day += 30
+	actions.step_far_fish(traps)
+	_check(actions.fish_in(trap) == 2, "without bait it catches too, more slowly")
+	roach.biomes = biomes
+	placed.things.erase(trap)
+	placed.traps.erase(trap)
+	for z in range(pz, pz + side):
+		for x in range(px, px + side):
+			w.set_cell(x, 3, z, Mat.AIR)
+			w.set_cell(x, 4, z, Mat.AIR)
+			w.set_cell(x, 5, z, Mat.GRASS)
 
 
 ## Attacks (Wildlife._fights): a boar growls at one who comes close, goes for them if

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fish_trap/bundle.yaml
+"[tools.fish_trap.bundle]": "Reuse"
+
+# content/tools/fish_trap/data/items.yaml
+"[tools.items.fish_trap]": "Reuse"
+"[tools.items.fish_trap.about]": "Ein Korb aus Ruten mit Trichteröffnung. Stell ihn auf den Grund in Wasser, eine Zelle tief: Fische schwimmen von selbst hinein, mit Köder viel öfter. Er fasst drei Fische, und darin bleiben sie frisch."
+
+# content/tools/fish_trap/data/recipes.yaml
+"[tools.recipes.fish_trap]": "Reuse"

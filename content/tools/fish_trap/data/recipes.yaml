@@ -1,0 +1,9 @@
+# Recipe of the "Fish trap" bundle: woven by hand from "Resources" branches tied with "Materials" rope; fishing
+# level 2 opens it (decision 202). All the recipe fields are in docs/DATA_MODEL.md.
+- id: fish_trap
+  title: "[tools.recipes.fish_trap]"
+  makes: fish_trap
+  skill: fish
+  level: 2
+  needs: {resources:branch: 8, materials:cord: 2}
+  time: 8

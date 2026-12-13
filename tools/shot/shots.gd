@@ -958,6 +958,13 @@ const SHOTS := {
 		"put": [["animals:smokehouse", [-2.0, -3.0], {"fuel": 2000.0}], ["animals:smokehouse", [2.0, -3.0]]]},
 	"smokehouse-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "turn": 6,
 		"put": [["animals:smokehouse", [-2.0, -3.0], {"fuel": 2000.0}], ["animals:smokehouse", [2.0, -3.0]]]},
+	# Fish traps on the bottom of shallow water by the shore, turned different ways; grass hidden.
+	"fish-trap": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true,
+		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
+	"fish-trap-beach": {"time": 0.42, "season": 1, "place": "beach", "hide": ["chunks: grass"], "warm": true,
+		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
+	"fish-trap-side": {"time": 0.42, "season": 1, "place": "lake", "hide": ["chunks: grass"], "warm": true, "turn": 6,
+		"put_wet": [["tools:fish_trap", 0], ["tools:fish_trap", 1], ["tools:fish_trap", 2]]},
 	# A campfire in a calm and in a gale blowing east (its flames, sparks and smoke lean downwind).
 	"fire-calm": {"time": 0.9, "season": 1, "moon": 0.0, "weather": "clear", "gust": 0.0, "wind": 0.0, "find": "meadow",
 		"hide": ["chunks: grass"], "put_fire": [0.0, -3.0]},

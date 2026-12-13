@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fish_trap/bundle.yaml
+"[tools.fish_trap.bundle]": "Nassa"
+
+# content/tools/fish_trap/data/items.yaml
+"[tools.items.fish_trap]": "Nassa"
+"[tools.items.fish_trap.about]": "Un cesto di vimini con l'imboccatura a imbuto. Mettilo sul fondo, in acqua profonda una cella: i pesci entrano da soli, molto più spesso con un'esca dentro. Contiene tre pesci, e lì restano freschi."
+
+# content/tools/fish_trap/data/recipes.yaml
+"[tools.recipes.fish_trap]": "Nassa"

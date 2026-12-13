@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 192 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 193 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 28 | hands, Workbench, Drying rack, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 50 | Campfire, Smokehouse, Kiln |
@@ -40,6 +40,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Leg wraps `tools:leg_wraps` | Leg wraps ×1 | Fiber ×5, Cord ×1 | — | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Bast shoes `tools:bast_shoes` | Bast shoes ×1 | Fiber ×4, Cord ×2 | — | hands | — | 5 s | — | 2 | 1. Primitive tools | — |
 | Fiber tunic `tools:fiber_tunic` | Fiber tunic ×1 | Fiber ×10, Cord ×1 | — | hands | — | 8 s | — | 2 | 1. Primitive tools | — |
+| Fish trap `tools:fish_trap` | Fish trap ×1 | Branch ×8, Cord ×2 | — | hands | — | 8 s | Fishing 2 | 2 | 1. Primitive tools | — |
 | Fishing rod `tools:fishing_rod` | Fishing rod ×1 | Branch ×2, Cord ×2, Flint ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Bait `tools:bait` | Bait ×4 | Land ×1 | — | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
 | Ladder `tools:ladder` | Ladder ×2 | Branch ×4, Cord ×1 | — | hands | — | 3 s | — | 2 | 1. Primitive tools | — |
