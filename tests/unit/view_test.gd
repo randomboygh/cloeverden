@@ -14,6 +14,7 @@ const Effects := preload("res://src/client/view/effects.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
+const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Drifts := preload("res://src/client/world/drifts.gd")
@@ -72,6 +73,19 @@ class FakeSkyGame:
 	var view := FakeSkyView.new()
 
 
+class FakeWarmSky:
+	var shadows := true
+	var hide_dark := true
+
+	func sun_shadows() -> bool:
+		return shadows
+
+
+class FakeWarmGame:
+	var sky := FakeWarmSky.new()
+	var effects := {"shadows": true}
+
+
 class FakeHazeGame:
 	var world := FakeLand.new()
 	var world_root := Node3D.new()
@@ -95,6 +109,7 @@ func run() -> void:
 	_test_own_balloon()
 	_test_global_textures()
 	_test_shadow_decoy()
+	_test_dark_sun()
 	_test_plant_shadow_twins()
 	_test_moon_casters()
 
@@ -803,6 +818,34 @@ func _test_torn_ice() -> void:
 	_check(holes.size() == 3 and holes[0].w == 1.0 and holes[1].w == 1.0, "holes side by side are torn as one")
 	_check(holes[2].w == 0.0 and holes[2].z == 0.5, "a lone hole stays round, a crust grey")
 	view.free()
+
+
+## The sun is put out while it gives no light only on Compatibility (Sky.hide_dark: there a light with a shadow costs
+## a pass of its own after the first, whatever its energy), and the warm-up builds the mixes without it last.
+func _test_dark_sun() -> void:
+	_check(SkyScript.hides_dark_sun("gl_compatibility") and not SkyScript.hides_dark_sun("mobile")
+		and not SkyScript.hides_dark_sun("forward_plus") and not SkyScript.hides_dark_sun("dummy"),
+		"the dark sun is put out on Compatibility alone")
+	var holder := Node3D.new()
+	var sky = SkyScript.new(FakeSkyGame.new())
+	sky.build(holder, "gl_compatibility")
+	var on_mobile = SkyScript.new(FakeSkyGame.new())
+	on_mobile.build(holder, "mobile")
+	_check(sky.hide_dark and not sky.dark and sky.sun.visible and not on_mobile.hide_dark, "the sun is lit at first")
+	holder.free()
+	var g := FakeWarmGame.new()
+	var warm = ShaderWarmup.new(g)
+	var mixes: Array = warm.wanted()
+	var out := mixes.filter(func(m: Array) -> bool: return m[4])
+	_check(mixes.size() == 6 and out.size() == 2 and out.all(func(m: Array) -> bool: return m[2] == 0 and not m[0])
+		and not mixes[0][4] and mixes[mixes.size() - 1][4],
+		"with the sun's shadow, the mixes without the sun come last and leave the fires' shadow out: %s" % [mixes])
+	g.sky.shadows = false
+	mixes = warm.wanted()
+	_check(mixes.size() == 8 and mixes.filter(func(m: Array) -> bool: return m[4] and m[2] != 0).size() == 2,
+		"without the sun's shadow, the fires' shadow is built without the sun too: %s" % [mixes])
+	g.sky.hide_dark = false
+	_check(warm.wanted().all(func(m: Array) -> bool: return not m[4]), "never without the sun where it is not put out")
 
 
 ## A sun or a moon too dim for its shadow to show casts from nothing (Sky.sun_casters): the pass

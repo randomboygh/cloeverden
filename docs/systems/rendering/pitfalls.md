@@ -28,7 +28,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
 - Light with shadows is added in sRGB, not in linear light: on top of other light it is brighter. The first
   light with a shadow (the sun, or its decoy `Sky._decoy`, even at zero energy) shares the base pass; each
   further one (a fire's, the torch's) draws a pass of its own (`rasterizer_scene_gles3.cpp:1499-1500, 3068-3077`
-  in Godot 4.5.1; the optimization audit of 2026-12-12). Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
+  in Godot 4.5.1; the optimization audit of 2026-12-12; the positional lights' passes come first, so a fire's shares
+  the base and the sun's follows). Hence the sun is put out while it gives no light at all, a moonless night
+  (`Sky.hide_dark`, Compatibility only; the warm-up builds the mixes without it, `ShaderWarmup.wanted`). Fires and the torch scale the energy (`Effects.SHADOW_ENERGY`) and give shadows only
   at night; what casts a shadow from which light is decided by the layers (`PixelView.LAYER_*`,
   `shadow_caster_mask`). The shadow of a point light dual-paraboloid does not work in Compatibility; a cube
   shadow with a pass costs ~+400 draw calls, so every shadow is set by one row, «Shadow quality» (Settings
