@@ -5,6 +5,7 @@ const Looks := preload("res://src/shared/content/looks.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Figure := preload("res://src/client/view/figure.gd")
+const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 ## Adds to `found` the colours of `keys` that `img` has in its first COLOURS_SEEN
 ## pixels across (the stand, the walk: every part of the figure shows there; the whole
 ## of a sheet is too slow to read here).
@@ -13,6 +14,7 @@ const COLOURS_SEEN := 160
 
 func run() -> void:
 	_test_sprite_sheet()
+	_test_preview_keeps_texture()
 	_test_eat()
 	_test_reach()
 	_test_gestures()
@@ -95,6 +97,29 @@ func _test_sprite_sheet_standing_only() -> void:
 	_check(part.get_data() == img.get_region(Rect2i(0, 0, 2 * fw, 8 * fh)).get_data(),
 		"the standing frames alone are drawn as in the whole sheet")
 	_check(not f.target.falls_made and steps <= 10, "the standing frames alone: no falls, a step a direction (%d steps)" % steps)
+
+
+## The bag's figure draws each sheet it builds into the one texture it shows (a texture made anew on every change of the
+## hands held a PC's frame ~40 ms, 2026-12-13) and shows a sheet built before again at once, without building it.
+func _test_preview_keeps_texture() -> void:
+	var held_axe := {"sprite": "res://content/tools/axe/sprites/held/axe.png", "anim": "chop"}
+	var preview = FigurePreview.new()
+	preview.build_for(1 << 30)
+	var tex: Texture2D = preview.sheet.texture
+	var first: PackedByteArray = preview._image.get_data()
+	preview.hold({}, {}, "right")
+	preview.build_for(1 << 30)
+	var bare: PackedByteArray = preview._image.get_data()
+	preview.hold({}, held_axe, "right")
+	var started: bool = preview._build != null
+	preview.build_for(1 << 30)
+	var armed: PackedByteArray = preview._image.get_data()
+	_check(tex != null and bare == first and started and armed != bare and preview.sheet.texture == tex,
+		"a thing put in the figure's hand builds its sheet anew, drawn into the same texture")
+	preview.hold({}, {}, "right")
+	_check(preview._build == null and preview._image.get_data() == bare and preview.sheet.texture == tex,
+		"the hand emptied again shows the sheet built before at once, in the same texture")
+	preview.free()
 
 
 func _test_sprite_sheet_deaths() -> void:

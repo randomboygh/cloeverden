@@ -10,7 +10,8 @@ extends Control
 ## (_draw_stand) that swings round with it, a lit mark at its front, drawn as one picture made anew only
 ## when its marks move. Only the standing frames are built (Figure.only, `idle`'s columns: the rest of the
 ## sheet would go unseen, and a hand's thing changed builds it anew), a few parts of a row a frame
-## (Figure.step, BUILD_BUDGET_US), so opening the tab never stops the menu for a frame of its own.
+## (Figure.step, BUILD_BUDGET_US), so opening the tab never stops the menu for a frame of its own; drawn into the one
+## texture it shows (no texture made anew), and kept by look and what is held (KEPT), shown again at once.
 
 const Figure := preload("res://src/client/view/figure.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -22,6 +23,9 @@ const TURN_DRAG := 24.0
 const BUILD_BUDGET_US := 3000
 ## The time every preview spent building (µs, its picture sent with the last step): PerfPanel marks a frame it took.
 static var built_us := 0
+## The sheets built before kept, by look and what is held (the image of each): a hand's thing changed back shows its
+## sheet again at once, without building it.
+const KEPT := 6
 ## The direction it faces at first: three quarters, as the camera sees the world.
 const FIRST := "se"
 ## The round stand it turns on, in the figure's pixels: half its width and depth across
@@ -62,6 +66,9 @@ var crop := Rect2i()
 var sheet: SpriteSheet = null
 ## The figure being built (Figure), null when done.
 var _build = null
+## What the sheet under way is built for (look and what is held) and the images of those built before (KEPT).
+var _build_key := ""
+var _kept := {}
 ## The standing frames of the sheet shown (its first columns, those of `idle`), read for
 ## the shadow, and the shadow of each frame shown so far (see _shadow).
 var _image: Image = null
@@ -122,13 +129,36 @@ func hold(left: Dictionary, right: Dictionary, active: String) -> void:
 	_rebuild()
 
 
-## The sheet built anew in look and with what is held; the one shown stays till it is done.
+## The sheet built anew in look and with what is held, or the one built before for them shown again (_kept); the one
+## shown stays till the new one is done, which is drawn into the same texture (SpriteSheet.show), not a new one.
 func _rebuild() -> void:
+	var key := str(look) + str(held)
+	if sheet != null and _kept.has(key):
+		_build = null
+		_show_image(_kept[key])
+		return
 	_build = Figure.new(look, held)
 	_build.keep_image = true
 	# The standing frames alone: the first columns, those `idle` shows (and no falls).
 	_build.only = _standing_columns()
 	_build.falls = false
+	if sheet != null:
+		_build.target.texture = sheet.texture
+	_build_key = key
+
+
+## Shows `img`, the image of a sheet built (its standing frames), in the texture shown, and reads it for the shadow.
+func _show_image(img: Image) -> void:
+	sheet.show(img)
+	_take(img)
+	queue_redraw()
+
+
+## The standing frames of image `img` kept to be read for the shadow (_shadow).
+func _take(img: Image) -> void:
+	var fs: Vector2i = sheet.frame_size
+	_image = img.get_region(Rect2i(0, 0, _standing_columns() * fs.x, img.get_height()))
+	_shadows.clear()
 
 
 ## How many of the sheet's first columns the standing frames take (`idle`'s).
@@ -163,21 +193,26 @@ func _process(delta: float) -> void:
 	# Hidden (a tab or a window not shown) it neither builds nor breathes.
 	if not is_visible_in_tree():
 		return
-	var t0 := Time.get_ticks_usec()
-	var building := _build != null
-	while _build != null and Time.get_ticks_usec() - t0 < BUILD_BUDGET_US:
-		if _build.step():
-			sheet = _build.target
-			# Only the standing frames are read for the shadow.
-			var fs: Vector2i = sheet.frame_size
-			_image = _build.image.get_region(Rect2i(0, 0, _standing_columns() * fs.x, _build.image.get_height()))
-			_shadows.clear()
-			_build = null
-	if building:
-		built_us += Time.get_ticks_usec() - t0
+	build_for(BUILD_BUDGET_US)
 	_time += delta
 	_stand = lerp_angle(_stand, WAYS[facing()].angle(), minf(delta * STAND_SPEED, 1.0))
 	queue_redraw()
+
+
+## Builds the sheet under way for `budget_us` (a step past it at most) and shows it once it is done, kept (KEPT).
+func build_for(budget_us: int) -> void:
+	if _build == null:
+		return
+	var t0 := Time.get_ticks_usec()
+	while _build != null and Time.get_ticks_usec() - t0 < budget_us:
+		if _build.step():
+			sheet = _build.target
+			if _kept.size() >= KEPT and not _kept.has(_build_key):
+				_kept.erase(_kept.keys()[0])
+			_kept[_build_key] = _build.image
+			_take(_build.image)
+			_build = null
+	built_us += Time.get_ticks_usec() - t0
 
 
 func _gui_input(event: InputEvent) -> void:
