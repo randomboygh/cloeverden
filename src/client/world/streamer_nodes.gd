@@ -260,26 +260,6 @@ func set_shadows_all(on: bool, grass: bool) -> void:
 				twin.visible = grass if twin.layers == PixelView.LAYER_PLANT_CASTER else on
 
 
-## The highest top of the culling boxes of the chunks' parts shown that `over` (a box → bool) takes, -INF for none
-## (Benchmark._fit_depth: the parts over the screen).
-func drawn_top(over: Callable) -> float:
-	var top := -INF
-	for parts: Array in chunk_nodes.values():
-		for n: GeometryInstance3D in parts:
-			var box := n.custom_aabb
-			if box.size != Vector3.ZERO and n.visible and over.call(box):
-				top = maxf(top, box.end.y)
-	return top
-
-
-## Whether the ground of every chunk shown casts into the lights' maps (as built), `on`; a benchmark case turns it
-## off by day (the sun's map alone: what a lighter caster of the ground could save at most).
-func set_ground_casts(on: bool) -> void:
-	for parts: Array in chunk_nodes.values():
-		parts[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on \
-			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
 ## Shows the ground and the water of chunk `key`.
 func _apply_ground(key: Vector2i, meshes: Array) -> void:
 	cap_levels.erase(key)
