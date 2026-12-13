@@ -36,14 +36,13 @@ const SkyView := preload("res://src/client/view/sky.gd")
 
 ## The mixes of lights: [the sun's shadow, a light without a shadow (the torch, the far
 ## fires), the layers the nearest fire's real shadow falls from (0 without one), whether
-## that shadow lights the things too (PixelView.shadow_on_things)], all
+## that shadow lights the things too (PixelView.shadow_on_things), whether the sun is out],
 ## under the sun as the settings have it. The sun alone (the land beyond the torch's glow)
 ## was once left to the first frames of the game, but the world is not drawn behind the
-## menu, so it came mid-game (six shaders of up to 370 ms on a phone, 2026-11-01). The sun
-## is never out: at dusk and on a moonless night its energy is 0, but the renderer still
-## draws with it and picks the same shaders (measured 2026-11-06: the mixes without it
-## built nothing new when it was dimmed to 0, and were a quarter of the warm-up when it
-## was hidden). The layers the shadow falls from pick which things' shadow shaders are
+## menu, so it came mid-game (six shaders of up to 370 ms on a phone, 2026-11-01). Dimmed
+## to 0 at dusk the sun picks the same shaders (measured 2026-11-06); put out (on a
+## moonless night on Compatibility, Sky.hide_dark) it picks others, and the mixes without
+## it were a quarter more of the warm-up then (wanted). The layers the shadow falls from pick which things' shadow shaders are
 ## built: the player's alone with the fire shadows setting on "mixed".
 ## How far apart the copies stand, in world units, and the lights' reach over them all.
 const SPACING := 4.0
@@ -130,14 +129,24 @@ func _init(g) -> void:
 ## The mixes the settings need: without the fires' light, with the torch's or a far
 ## fire's, and with the nearest fire's real shadow too where the fire shadows setting
 ## gives one (Effects.shadows).
+## Last, where the sun is put out on a moonless night (Sky.hide_dark), the same without the sun (the fifth value
+## true, the first false): the renderer builds other shaders for a world without a directional light. With the sun's
+## shadow on, a fire's real shadow picks the shaders it picks with the sun (the sun's shadow is drawn in a pass of
+## its own after the fire's), so those mixes are left out then.
 func wanted() -> Array:
 	var shadow: bool = game.sky.sun_shadows()
-	var mixes: Array = [[shadow, true, 0, false], [shadow, false, 0, false]]
+	var mixes: Array = [[shadow, true, 0, false, false], [shadow, false, 0, false, false]]
+	var casters: int = Effects.FIRE_CASTERS | PixelView.plant_casters
+	var things: bool = PixelView.shadow_on_things
 	if game.effects.shadows:
-		var casters: int = Effects.FIRE_CASTERS | PixelView.plant_casters
-		var things: bool = PixelView.shadow_on_things
-		mixes.append([shadow, true, casters, things])
-		mixes.append([shadow, false, casters, things])
+		mixes.append([shadow, true, casters, things, false])
+		mixes.append([shadow, false, casters, things, false])
+	if game.sky.hide_dark:
+		mixes.append([false, true, 0, false, true])
+		mixes.append([false, false, 0, false, true])
+		if game.effects.shadows and not shadow:
+			mixes.append([false, true, casters, things, true])
+			mixes.append([false, false, casters, things, true])
 	return mixes
 
 
@@ -340,6 +349,7 @@ func _light(at: Vector3) -> OmniLight3D:
 
 func _mix(m: Array) -> void:
 	sun.shadow_enabled = m[0]
+	sun.visible = not m[4]
 	lamp.visible = m[1]
 	for light in [fire, fire2]:
 		light.visible = m[2] != 0

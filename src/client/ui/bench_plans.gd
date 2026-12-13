@@ -212,6 +212,11 @@ func _all() -> Array:
 	out.append(_case("shadows", "places", "fire, night", "fire", {"hour": 0.0, "ref": "first", "anchor": true}))
 	out.append_array(_of("shadows", _shadow_cases("fire", "fire, night", 0.0, {}, [own])))
 	out.append_array(_of("shadows", _fire_cases("fire", own)))
+	# By the campfire on a moonless night, the sun put out on Compatibility (Sky.hide_dark), then kept on as before:
+	# what the dark sun's pass over everything the fire lights costs (the optimization audit's SHADERS-6, queue row 6).
+	out.append(_case("shadows", "places", "fire, moonless night", "fire", {"hour": 0.0, "moon": 0.0, "anchor": true}))
+	out.append(_case("shadows", "shadows", "fire, moonless night: dark sun kept", "fire",
+		{"hour": 0.0, "moon": 0.0, "keep_dark": true}))
 	out.append(_case("shadows", "places", "fire in ears, night", "field", {"hour": 0.0, "ref": "first", "anchor": true}))
 	var lower := range(PLANTS_CAST_FROM)
 	lower.append(own)

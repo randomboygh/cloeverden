@@ -130,6 +130,14 @@ var flash_clock := 6.0
 ## Clock.moon_pin, which the playtest page sets on the server).
 var moon := 1.0
 var moon_override := -1.0
+## Whether the sun is put out while it gives no light (a moonless night): on Compatibility (the desktop, the browser)
+## a light with a shadow counts as one whatever its energy, and with a fire's real shadow beside it everything the
+## fire lights was drawn once more for the dark sun's pass (the optimization audit of 2026-12-12, SHADERS-6). Set by
+## build for its renderer (hides_dark_sun); `keep_dark` keeps it on as before (the benchmark's case that shows what
+## that pass costs); `dark` while it is out.
+var hide_dark := false
+var keep_dark := false
+var dark := false
 ## How bright the open sky is, 0 on a moonless night .. 1 by day; the torch and the
 ## weather particles follow it.
 var sky_light := 1.0
@@ -273,6 +281,7 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 	we.environment = env
 	parent.add_child(we)
 
+	hide_dark = hides_dark_sun(method)
 	if needs_decoy(method):
 		_decoy = make_decoy()
 		parent.add_child(_decoy)
@@ -299,6 +308,13 @@ func set_shadow_map(side: int) -> void:
 ## the desktop) or a headless run.
 static func needs_decoy(method: String) -> bool:
 	return method in DECOY_METHODS
+
+
+## Whether on the renderer `method` the sun is put out while it gives no light (`hide_dark`): only Compatibility,
+## which lights a thing in a pass of its own for each light with a shadow after the first. The Mobile renderer (the
+## APK) draws every light in one pass, and there the dark sun keeps the shaders its decoy keeps (needs_decoy).
+static func hides_dark_sun(method: String) -> bool:
+	return method == "gl_compatibility"
 
 
 ## The sun's decoy (_decoy): a directional light whose shadow pass draws nothing (no layer casts
@@ -407,6 +423,13 @@ func _update_light(delta: float) -> void:
 	var casters := sun_casters(sun.light_energy)
 	if sun.shadow_caster_mask != casters:
 		sun.shadow_caster_mask = casters
+	# Out while it gives no light (hide_dark), lit again as soon as it does; set only as that changes, so a part the
+	# test settings hide (RenderToggles) stays hidden. The warm-up builds the shaders of a world without it
+	# (ShaderWarmup.wanted), and its light was 0: the picture stays the same.
+	var out := hide_dark and not keep_dark and sun.light_energy <= 0.0
+	if out != dark:
+		dark = out
+		sun.visible = not out
 	var night := 1.0 - daylight
 	# A moonless night is dark blue (the user's ask 2026-12-05), lit only by fires and the torch.
 	var night_ambient := Color(0.11, 0.15, 0.34).lerp(Color(0.16, 0.2, 0.36), minf(moonlight, 1.0))
@@ -426,7 +449,8 @@ func _update_light(delta: float) -> void:
 	# common.gdshaderinc): the ambient light in linear, and whether the sun has a shadow.
 	var ambient := ambient_color.srgb_to_linear() * ambient_energy
 	_global("ambient_light", Vector3(ambient.r, ambient.g, ambient.b))
-	_global("sun_shadowed", 1.0 if sun.shadow_enabled and sun.visible else 0.0)
+	# The sun put out for the dark (`dark`) keeps it: the shaders take its light as before, of which there is none.
+	_global("sun_shadowed", 1.0 if sun.shadow_enabled and (sun.visible or dark) else 0.0)
 	# The decoy draws its empty pass while the sun casts (see _decoy).
 	if _decoy != null and _decoy.shadow_enabled != sun.shadow_enabled:
 		_decoy.shadow_enabled = sun.shadow_enabled
@@ -539,8 +563,9 @@ static func moon_energy(rise: float, moonlight: float) -> float:
 
 ## What casts into the map of a sun or a moon of light `energy`: SUN_CASTERS, nothing while it
 ## is too dim for its shadow to show (SHADOW_LEAST), when the pass drew the whole wood's casters for
-## no shadow to be seen. The shadow itself stays on: the shaders stay those the warm-up built
-## (ShaderWarmup: the sun is never out), and its pass draws nothing, as the decoy's does.
+## no shadow to be seen. The shadow itself stays on: the shaders stay those the warm-up built for
+## a world with the sun, and its pass draws nothing, as the decoy's does. At no light at all the
+## sun is put out where that saves a pass (hide_dark).
 static func sun_casters(energy: float) -> int:
 	return SUN_CASTERS if energy >= SHADOW_LEAST else 0
 

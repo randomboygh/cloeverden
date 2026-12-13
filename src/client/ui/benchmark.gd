@@ -638,6 +638,10 @@ func _apply(c: Dictionary) -> bool:
 			_hidden_here.append(part)
 	if c.has("hud"):
 		game.hud.visible = c.hud
+	if c.has("moon"):
+		game.sky.moon_override = c.moon
+	if c.get("keep_dark", false):
+		game.sky.keep_dark = true
 	if c.has("recode"):
 		_recoded = BenchShaders.recode(BenchShaders.shaders_in(game.view.viewport), c.recode)
 	if c.has("vsync"):
@@ -709,6 +713,10 @@ func _undo(c: Dictionary) -> void:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []
 	game.hud.visible = true
+	if c.has("moon"):
+		game.sky.moon_override = -1.0
+	if c.get("keep_dark", false):
+		game.sky.keep_dark = false
 	BenchShaders.restore(_recoded)
 	_recoded = {}
 	if _vsync >= 0:
