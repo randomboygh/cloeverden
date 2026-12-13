@@ -83,7 +83,7 @@ func apply() -> void:
 	var sky = game.sky
 	var shadows: int = values.shadow_quality
 	if sky != null and sky.sun != null:
-		sky.sun.shadow_enabled = shadows >= SHADOWS_LOW
+		sky.set_shadows(shadows >= SHADOWS_LOW, shadows < SHADOWS_HIGH)
 	if sky != null:
 		sky.rays_on = values.sun_rays
 		sky.fog_on = values.fog

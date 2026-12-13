@@ -25,6 +25,9 @@ func _set_sky(shot: Dictionary) -> void:
 	# The air pinned at `air` degrees everywhere (the moths' warm night).
 	main.session.clock.air_pin = float(shot.get("air", main.session.clock.FREE_AIR))
 	main.sky.moon_override = shot.get("moon", -1.0)
+	# `keep_moon`: the moon keeps its shadow beside a fire's real one, as before (Sky.keep_moon_shadow).
+	if "keep_moon_shadow" in main.sky:
+		main.sky.keep_moon_shadow = shot.get("keep_moon", false)
 	if "sun_steps" in main.sky:
 		main.sky.sun_steps = shot.get("sun_steps", main.sky.SUN_STEPS)
 	RenderingServer.directional_soft_shadow_filter_set_quality(shot.get("shadow_filter",

@@ -71,11 +71,23 @@ class FakeSkyView:
 
 class FakeSkyGame:
 	var view := FakeSkyView.new()
+	var effects = null
+	var player = null
+
+
+## The lights' real shadows as Effects.casting tells them, for the moon giving its up (Sky.moon_yields).
+class FakeCasting:
+	var on := true
+
+	func casting(_player) -> bool:
+		return on
 
 
 class FakeWarmSky:
 	var shadows := true
 	var hide_dark := true
+	var moon_yields := true
+	var moon_gives := true
 
 	func sun_shadows() -> bool:
 		return shadows
@@ -110,6 +122,7 @@ func run() -> void:
 	_test_global_textures()
 	_test_shadow_decoy()
 	_test_dark_sun()
+	_test_moon_yields()
 	_test_plant_shadow_twins()
 	_test_moon_casters()
 
@@ -831,21 +844,73 @@ func _test_dark_sun() -> void:
 	sky.build(holder, "gl_compatibility")
 	var on_mobile = SkyScript.new(FakeSkyGame.new())
 	on_mobile.build(holder, "mobile")
+	on_mobile.set_shadows(true, true)
 	_check(sky.hide_dark and not sky.dark and sky.sun.visible and not on_mobile.hide_dark, "the sun is lit at first")
 	holder.free()
 	var g := FakeWarmGame.new()
 	var warm = ShaderWarmup.new(g)
 	var mixes: Array = warm.wanted()
 	var out := mixes.filter(func(m: Array) -> bool: return m[4])
-	_check(mixes.size() == 6 and out.size() == 2 and out.all(func(m: Array) -> bool: return m[2] == 0 and not m[0])
+	_check(mixes.size() == 8 and out.size() == 2 and out.all(func(m: Array) -> bool: return m[2] == 0 and not m[0])
 		and not mixes[0][4] and mixes[mixes.size() - 1][4],
 		"with the sun's shadow, the mixes without the sun come last and leave the fires' shadow out: %s" % [mixes])
+	_check(mixes.filter(func(m: Array) -> bool: return not m[0] and not m[4] and m[2] != 0).size() == 2,
+		"the moon lit without its shadow beside a fire's real one is built too: %s" % [mixes])
 	g.sky.shadows = false
 	mixes = warm.wanted()
 	_check(mixes.size() == 8 and mixes.filter(func(m: Array) -> bool: return m[4] and m[2] != 0).size() == 2,
 		"without the sun's shadow, the fires' shadow is built without the sun too: %s" % [mixes])
 	g.sky.hide_dark = false
 	_check(warm.wanted().all(func(m: Array) -> bool: return not m[4]), "never without the sun where it is not put out")
+	g.sky.shadows = true
+	g.sky.moon_gives = false
+	_check(warm.wanted().all(func(m: Array) -> bool: return m[0]), "from «высокое» the moon keeps its shadow")
+	g.sky.moon_gives = true
+	g.sky.moon_yields = false
+	_check(warm.wanted().all(func(m: Array) -> bool: return m[0]), "the moon keeps its shadow where it does not give it up")
+
+
+## On Compatibility, under «высокое», the moon gives up its shadow while a light casts a real one (Sky.moon_yields,
+## the user's picks 2026-12-13): it fades out over MOON_FADE, is put off, and comes back once none does or by day; never on Mobile.
+func _test_moon_yields() -> void:
+	var holder := Node3D.new()
+	var g := FakeSkyGame.new()
+	g.effects = FakeCasting.new()
+	var sky = SkyScript.new(g)
+	sky.build(holder, "gl_compatibility")
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 2.0)
+	_check(sky.moon_yields and sky.sun.shadow_enabled and sky.sun.shadow_opacity == 1.0,
+		"from «высокое» (moon_gives false) the moon keeps its shadow")
+	sky.set_shadows(true, true)
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 0.5)
+	_check(sky.sun.shadow_enabled and is_equal_approx(sky.sun.shadow_opacity, 0.5) and not sky.moon_yielded,
+		"beside a fire's real shadow the moon's fades out first")
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE)
+	_check(not sky.sun.shadow_enabled and sky.moon_yielded and sky.sun_shadows(), "then it is put off; the setting stays on")
+	sky.set_shadows(true, true)
+	_check(not sky.sun.shadow_enabled, "the settings applied again leave it off")
+	g.effects.on = false
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 0.25)
+	_check(sky.sun.shadow_enabled and is_equal_approx(sky.sun.shadow_opacity, 0.25), "with no real shadow it fades back in")
+	g.effects.on = true
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE)
+	sky._yield_moon(0.5, 0.01)
+	_check(sky.sun.shadow_enabled and sky.sun.shadow_opacity == 1.0, "the sun by day casts at once")
+	sky.keep_moon_shadow = true
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 2.0)
+	_check(sky.sun.shadow_enabled, "the benchmark's case keeps the moon's shadow")
+	sky.keep_moon_shadow = false
+	sky.set_shadows(false)
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 2.0)
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 2.0)
+	_check(not sky.sun.shadow_enabled and not sky.moon_yielded, "shadows off: off, nothing given up")
+	var mobile_game := FakeSkyGame.new()
+	mobile_game.effects = FakeCasting.new()
+	var on_mobile = SkyScript.new(mobile_game)
+	on_mobile.build(holder, "mobile")
+	on_mobile._yield_moon(-0.5, SkyScript.MOON_FADE * 2.0)
+	_check(on_mobile.sun.shadow_enabled and on_mobile.sun.shadow_opacity == 1.0, "the Mobile renderer keeps the moon's shadow")
+	holder.free()
 
 
 ## A sun or a moon too dim for its shadow to show casts from nothing (Sky.sun_casters): the pass
