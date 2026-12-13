@@ -20,7 +20,8 @@ extends Node
 ## - weather: the heavier weathers, a forest fire at its most round the player, the morning and the evening;
 ## - water: the lake by day with the other steps of its effects, and at night with what may cost there turned off one at
 ##   a time (optimization queue row 1);
-## - world: the far chunks built again, saves while playing (now and the way before), a walk through new land.
+## - world: the far chunks built again, saves while playing (now and the way before), a walk through new land (and
+##   one at the base budget where the frame's room raises it).
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
 ## Dictionary: of, group (of the report, Benchmark.GROUPS), name, place, and what it changes from the base (see
 ## Benchmark._apply).
@@ -185,12 +186,13 @@ func _all() -> Array:
 		out.append(_case("graphics", "graphics", "pixel ×%s" % str(s.PIXEL_SIZES[v.pixel_scale - 1]), here,
 			{"values": {"pixel_scale": v.pixel_scale - 1}}))
 	out.append(_case("world", "world", "far chunks built again", here, {"rebuild": true}))
-	# Where the frame gives the far chunks no more than the phones' budget (a phone, ChunkStreamer.slack), the case
-	# above is that already.
+	# Where the frame's room may raise the far chunks' budget (ChunkStreamer.slack: not headless; phones too since
+	# optimization row 12), the same at the base budget, as phones built before.
 	var chunks = game.get("chunks")
-	if chunks != null and chunks.slack.on:
-		out.append(_case("world", "world", "far chunks built again at the phones' budget", here,
-			{"rebuild": true, "phone": true}))
+	var slack_on: bool = chunks != null and chunks.slack.on
+	if slack_on:
+		out.append(_case("world", "world", "far chunks built again at the base budget", here,
+			{"rebuild": true, "base_budget": true}))
 	# Saves as while playing, the next begun once one ends, into a folder of their own (SaveGame.bench_start: the chunks
 	# round the player and the map's region under them changed each time), the end of each in frames of its own, then
 	# the way they went before (optimization row 9: the end in one frame, the map with every save).
@@ -213,6 +215,10 @@ func _all() -> Array:
 		out.append(_case("world", "world", "dig %d tops, old way" % DIGS, here, {"dig": true, "old": true}))
 	# By day, from the forest, last there: it leaves the place.
 	out.append(_case("world", "world", "walk %d s through new land" % (WALK_MS / 1000), here, {"walk": true}))
+	# Then back from the forest the other way (land as new), at the base budget: the walk as phones went before.
+	if slack_on:
+		out.append(_case("world", "world", "walk %d s through new land, the other way, at the base budget" % (WALK_MS / 1000),
+			here, {"walk": true, "back": true, "base_budget": true}))
 	if stay:
 		return out
 	out.append(_case("water", "places", "water, day", "water", {"ref": "first", "anchor": true}))
