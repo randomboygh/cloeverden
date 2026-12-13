@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bell/bundle.yaml
+"[tools.bell.bundle]": "Glocke"
+
+# content/tools/bell/data/items.yaml
+"[tools.items.bell]": "Glocke"
+"[tools.items.bell.about]": "Eine Bronzeglocke in einem Holzgestell. Ihr Läuten hören alle weit und breit; dein Team sieht außerdem auf der Minikarte, wo sie geläutet hat."
+
+# content/tools/bell/data/recipes.yaml
+"[tools.recipes.bell]": "Glocke"
+
+# content/tools/bell/data/sounds.yaml
+"[tools.sounds.bell_ring]": "Glocke"

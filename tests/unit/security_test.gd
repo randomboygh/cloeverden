@@ -367,6 +367,7 @@ func _test_requests() -> void:
 	_test_requests_undo()
 	_test_requests_far_water()
 	_test_requests_gesture()
+	_test_requests_bell()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -569,6 +570,27 @@ func _test_requests_gesture() -> void:
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
 	a.is_moving = false
+
+
+## A bell (Protocol.PROP_RING): only a cell, only one in reach, not again while it still sounds;
+## told to the players within its reach, with its mark on the minimap for the ringer and their team.
+func _test_requests_bell() -> void:
+	var bell: Dictionary = p[0].placed.put("tools:bell", Vector3i(6, 2, 8))
+	var far_bell: Dictionary = p[0].placed.put("tools:bell", Vector3i(28, 2, 20))
+	_check(Placed.is_bell(bell) and not Placed.is_bell(sign), "a bell is a bell, a sign is not")
+	host.link.flush()
+	_check(req._rule(Protocol.PROP_RING, ["x"]) == null and req._rule(Protocol.PROP_RING, [far_bell.cell]) == false
+		and req._rule(Protocol.PROP_RING, [sign.cell]) == false, "no bell rings for a cell that is no cell, out of reach or no bell")
+	_check(req._rule(Protocol.PROP_RING, [bell.cell]) == true, "a bell in reach rings")
+	var told := []
+	for b: PackedByteArray in host.link.flush():
+		var msg := Protocol.decode(b)
+		if msg.size() == 2 and msg[0] == Protocol.RANG:
+			told.append(msg[1])
+	_check(told.size() == 1 and told[0][0] == p[0].placed.center(bell) and told[0][2] == 60.0,
+		"its ringer hears it and sees it on the minimap for its bell_call: %s" % [told])
+	_check(req._rule(Protocol.PROP_RING, [bell.cell]) == false, "not again while it still sounds")
+	_check(req.SPARING.has(Protocol.PROP_RING), "bells rung over and over are spared, told far")
 
 
 ## A land colour, land rights, a team's name or a gesture asked over and over: at most

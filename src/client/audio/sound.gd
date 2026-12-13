@@ -41,6 +41,8 @@ const MIN_GAP := 0.05
 ## wide), and up to how far it is as loud as it is.
 const HEAR_RANGE := 22.0
 const FULL_RANGE := 3.0
+## A sound heard beyond HEAR_RANGE (far, a bell) plays from this many units from the ear towards it.
+const FAR_SPOT := 6.0
 ## The least change of a loop's volume written to its player while it fades, in dB.
 const VOLUME_STEP_DB := 0.3
 ## How fast a loop goes to the level asked for: the share of the way gone in a second.
@@ -371,6 +373,24 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 	if not mute:
 		v.play(from)
 	return {"variant": variant, "pitch": p_scale, "from": from}
+
+
+## Plays sound `id` from `pos` (world units) heard as far as `reach` units (a bell): within HEAR_RANGE
+## as play does; farther, from FAR_SPOT units from the ear towards it (so its side is heard), as loud as at
+## HEAR_RANGE fading to nothing at `reach`.
+func far(id: String, pos: Vector3, reach: float) -> Dictionary:
+	if _listener == null:
+		return {}
+	var ear := _listener.global_position
+	var d := pos.distance_to(ear)
+	if d <= HEAR_RANGE - 1.0:
+		return play(id, pos)
+	if d >= reach:
+		return {}
+	# The voice's own fall-off at FAR_SPOT (inverse distance from FULL_RANGE) brought to its fall-off at
+	# HEAR_RANGE, then faded by the square root of what is left of the reach.
+	var fade := sqrt(clampf((reach - d) / maxf(reach - HEAR_RANGE, 1.0), 0.0, 1.0))
+	return play(id, ear + (pos - ear) / d * FAR_SPOT, FAR_SPOT / HEAR_RANGE * fade)
 
 
 ## Plays sound `id` (see play) `delay` seconds from now; `then` is called with what

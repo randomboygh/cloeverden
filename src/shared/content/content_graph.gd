@@ -71,7 +71,7 @@ const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows"]
 ## The fields that make two items alike in what they do (see _twins).
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
 	"crop", "reach", "durability", "repair", "prop", "fuel", "light", "burns", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
-	"dye", "on_table", "wreath", "compass"]
+	"dye", "on_table", "wreath", "compass", "bell_reach"]
 ## A depth past every real one.
 const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.

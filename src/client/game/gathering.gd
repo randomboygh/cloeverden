@@ -172,6 +172,8 @@ func describe(target: Dictionary) -> String:
 			if e.get("wreath", "") == "" and Items.get_item(game.character.held()).get("wreath", false):
 				return Lang.f("[lmb]", [title, "[hang_the_wreath_n2]"])
 			return Lang.f("[lmb]", [title, "[close_n2]" if e.get("open", false) else "[open]"])
+		if Placed.is_bell(e):
+			return Lang.f("[lmb]", [title, "[ring_n2]"])
 		if e.items != null:
 			return Lang.f("[lmb_open]", [title])
 		if Placed.is_well(e):
@@ -205,12 +207,15 @@ func describe(target: Dictionary) -> String:
 
 
 ## Gathers `target` (see target_at) with what is in the hand in use: a placed thing
-## opens (a door swings, a sign shows its text, a light is taken up, a bed is lain in to sleep: Protocol.LIE_IN; a stool is sat on: Protocol.SIT_ON; a rain catcher is drunk from or a vessel filled there, a well drawn from: Protocol.PROP_DRINK; parts of a house are taken up only in the build mode, BuildMode), the rest is WorldActions.gather through the server. True if anything was done
+## opens (a door swings, a bell rings: Protocol.PROP_RING, a sign shows its text, a light is taken up, a bed is lain in to sleep: Protocol.LIE_IN; a stool is sat on: Protocol.SIT_ON; a rain catcher is drunk from or a vessel filled there, a well drawn from: Protocol.PROP_DRINK; parts of a house are taken up only in the build mode, BuildMode), the rest is WorldActions.gather through the server. True if anything was done
 ## (over the loop the reply is in at once; over a socket it is false until then).
 func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_door(target.prop):
 		var swung = game.net.request(Protocol.PROP_OPEN, [target.prop.cell])
 		return swung.done and swung.value is bool and swung.value
+	if target.has("prop") and Placed.is_bell(target.prop):
+		var rung = game.net.request(Protocol.PROP_RING, [target.prop.cell])
+		return rung.done and rung.value is bool and rung.value
 	if target.has("prop") and Placed.is_sign(target.prop):
 		game.hud.open_sign(target.prop)
 		return true

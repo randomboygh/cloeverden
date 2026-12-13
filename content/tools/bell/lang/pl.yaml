@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/bell/bundle.yaml
+"[tools.bell.bundle]": "Dzwon"
+
+# content/tools/bell/data/items.yaml
+"[tools.items.bell]": "Dzwon"
+"[tools.items.bell.about]": "Brązowy dzwon na drewnianej ramie. Jego dźwięk słyszą wszyscy daleko wokół, a twoja drużyna widzi też na minimapie, gdzie dzwonił."
+
+# content/tools/bell/data/recipes.yaml
+"[tools.recipes.bell]": "Dzwon"
+
+# content/tools/bell/data/sounds.yaml
+"[tools.sounds.bell_ring]": "Dzwon"

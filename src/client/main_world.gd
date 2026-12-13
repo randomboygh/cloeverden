@@ -266,6 +266,17 @@ func _on_struck(at: Vector3) -> void:
 		sky.struck(at)
 
 
+## A bell rang at `at` (Protocol.RANG): its peal heard as far as `reach` (world units), a mark at the
+## screen's edge when it is off the screen, and its mark on the maps for `call` seconds when the
+## player or a teammate rang it.
+func bell_rang(at: Vector3, reach: float, call: float) -> void:
+	if sound != null:
+		sound.far("bell_ring", at, reach)
+		sound.mark_at(at)
+	if call > 0.0 and hud != null and hud.minimap != null:
+		hud.minimap.call_at(at, call)
+
+
 ## The main menu in a layer over the interface, open from the start.
 func _build_menu() -> void:
 	var layer := CanvasLayer.new()

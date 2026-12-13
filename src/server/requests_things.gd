@@ -1,6 +1,6 @@
 extends "res://src/server/requests_hands.gd"
 ## A player's requests on the server, part 3 (see requests.gd): the placed things: setting them down,
-## taking, moving, fires, water, doors, tabletops, signs.
+## taking, moving, fires, water, doors, bells, tabletops, signs.
 
 
 ## Does request `kind` with `args` when it is one of this part's; what the rule gave
@@ -69,6 +69,10 @@ func _rule_things(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
 				return not e.is_empty() and placed.swing(who, e)
+		Protocol.PROP_RING:
+			if _fit(args, [TYPE_VECTOR3I]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.ring(who, e, _now())
 		Protocol.TOP_TAP:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])

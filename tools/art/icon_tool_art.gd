@@ -542,6 +542,21 @@ const ART := {
 		".cbbcbbbcba.",
 		".abbaabbaaa.",
 	]],
+	# A bell: a bronze bell lit from the upper left, a raised band at its lip, its dark mouth and an iron clapper.
+	"bell": [["bronze", "iron"], [
+		"............",
+		".....cb.....",
+		"...dccbba...",
+		"...dcbbba...",
+		"...dcbbba...",
+		"...dcbbba...",
+		"...dcbbbaa..",
+		"..dccbbbba..",
+		".ddcbbbbbaa.",
+		".dccccbbbba.",
+		"....AfgA....",
+		"............",
+	]],
 	# A compass: a copper case round a bone dial under glass, its needle red to the north
 	# and iron to the south.
 	"compass": [["copper", "bone", "red", "iron"], [

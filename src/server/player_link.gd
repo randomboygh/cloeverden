@@ -4,7 +4,7 @@ extends RefCounted
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
 ## team, MATES, where its members are; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
-## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
+## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP). What changed is noted from the rules' signals and sent
 ## once per flush: after a request, so the client sees the state before the reply, and
@@ -25,6 +25,7 @@ const Session := preload("res://src/shared/game/session.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 
@@ -189,6 +190,7 @@ func _init(s) -> void:
 	placed.water_changed.connect(_on_water)
 	placed.melt_changed.connect(_on_melt)
 	placed.opened.connect(_on_opened)
+	placed.rang.connect(_on_rang)
 	for e: Dictionary in placed.things:
 		_watch_chest(e)
 	session.plans.changed.connect(_on_plan)
@@ -230,6 +232,7 @@ func leave() -> void:
 	placed.water_changed.disconnect(_on_water)
 	placed.melt_changed.disconnect(_on_melt)
 	placed.opened.disconnect(_on_opened)
+	placed.rang.disconnect(_on_rang)
 	placed.cell_changed.disconnect(_on_cell)
 	var actions = session.actions
 	actions.cell_changed.disconnect(_on_cell)
@@ -1011,6 +1014,18 @@ func _on_lit(e: Dictionary) -> void:
 func _on_opened(e: Dictionary) -> void:
 	if _near_thing(e):
 		_push(Protocol.PROP_OPENED, [e.cell, e.open])
+
+
+## A bell rang (Placed.ring): heard by this player within its `bell_reach` across the ground, its
+## mark kept on their minimap for its `bell_call` when they or a teammate rang it. Told over the
+## loop too: the team is the server's to know.
+func _on_rang(e: Dictionary, by: int) -> void:
+	var it := Items.get_item(e.item)
+	var at: Vector3 = session.placed.center(e)
+	var reach := float(it.get("bell_reach", 0.0)) * WorldData.CELL
+	if Vector2(at.x - who.position.x, at.z - who.position.z).length() > reach:
+		return
+	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0])
 
 
 ## Whether a change of thing `e`'s state goes now: over the loop, or in a chunk the client

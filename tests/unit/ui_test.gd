@@ -54,6 +54,7 @@ func run() -> void:
 	_test_map_fit()
 	_test_map_crowns()
 	_test_compass_homes()
+	_test_bell_calls()
 	_test_vibration()
 	_test_fling()
 	_test_pull_search()
@@ -958,6 +959,31 @@ func _test_compass_homes() -> void:
 		for x in Minimap.ROSE_SIDE:
 			even = even and (up.get_pixel(x, y).a > 0.0) == (up.get_pixel(Minimap.ROSE_SIDE - 1 - y, x).a > 0.0)
 	_check(even, "the wind rose's rays are all as long, its shape the same turned a quarter")
+	mm.free()
+
+
+## A bell rung by the player or a teammate (Main.bell_rang) is marked on the maps for its time: rung
+## again it is one mark kept longer, and gone once its time is over.
+func _test_bell_calls() -> void:
+	var mm := Minimap.new()
+	var at := Vector3(100.25, 3.0, -40.75)
+	mm.call_at(at, 60.0)
+	mm.call_at(at, 90.0)
+	var now := Time.get_ticks_msec() / 1000.0
+	_check(mm.calls.size() == 1 and mm.calls[0][0] == Vector2i(200, -82) and mm.calls[0][1] > now + 80.0,
+		"a bell rung twice is one mark, kept for the later time: %s" % [mm.calls])
+	_check(mm.is_processing(), "its waves are drawn each frame while they run")
+	var ring: Array = Minimap.ring_pixels(5)
+	_check(ring.has(Vector2i(5, 0)) and ring.has(Vector2i(0, -5)) and ring.all(func(q: Vector2i) -> bool:
+		return absf(Vector2(q).length() - 5.0) < 1.0), "a wave is a ring of pixels round the bell")
+	mm.calls[0][2] = now - 10.0
+	mm._process(0.0)
+	_check(not mm.is_processing(), "and the minimap sleeps again once they are over")
+	mm.calls[0][1] = now - 1.0
+	mm._drop_calls()
+	_check(mm.calls.is_empty(), "and forgotten once its time is over")
+	_check(Minimap.BELL_MARK.all(func(row: String) -> bool: return row.length() == Minimap.BELL_MARK.size()),
+		"the bell's mark is square")
 	mm.free()
 
 

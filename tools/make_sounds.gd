@@ -51,6 +51,7 @@ const SOUNDS := {
 	"rustle": ["plants/wood", 3, false],
 	"knock": ["materials/planks", 2, false],
 	"swish": ["tools/sword", 3, false],
+	"bell_ring": ["tools/bell", 1, false],
 	"mow": ["tools/scythe", 3, false],
 	"place": ["sounds/player", 3, false],
 	"pickup": ["sounds/player", 2, false],
@@ -550,6 +551,22 @@ func _pickup(_v: int) -> PackedFloat32Array:
 ## A soft bell at `hz`, ringing `ring` seconds.
 func _bell(hz: float, ring: float) -> PackedFloat32Array:
 	return Synth.env(Synth.tone(ring * 4.0, hz, [[1.0, 1.0, ring], [2.0, 0.4, ring * 0.5], [3.01, 0.15, ring * 0.3], [4.2, 0.08, ring * 0.2]]), 0.003, ring * 2.0)
+
+
+## A bronze bell struck once: a church bell's partials over its strike note (the hum an octave below, the minor third,
+## the fifth, the nominal an octave above and the upper ones), each slightly out of tune and dying the faster the
+## higher it is, the hum ringing longest; a dull knock of the clapper at the start and a slow beat in the hum.
+func _bell_ring(_v: int) -> PackedFloat32Array:
+	var hz := 392.0
+	var parts := [[0.5, 0.9, 2.6], [1.0, 1.0, 1.6], [1.19, 0.55, 1.1], [1.5, 0.35, 0.9], [2.0, 0.6, 0.8],
+		[2.51, 0.3, 0.5], [2.99, 0.22, 0.4], [4.07, 0.12, 0.25], [5.4, 0.06, 0.15]]
+	var b := Synth.tone(5.0, hz, parts)
+	var beat := Synth.tone(5.0, hz * 0.503, [[1.0, 0.25, 2.4]])
+	b = Synth.mix(b, beat, 1.0)
+	b = Synth.env(b, 0.002, 30.0)
+	var knock := Synth.env(Synth.bandpass(Synth.white(0.08, rng), 1800.0, 2.0), 0.0005, 0.012)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(knock, 1.0), 0.25)
+	return Synth.fade(Synth.normalize(b, 0.8), 0.001, 0.4)
 
 
 func _craft(_v: int) -> PackedFloat32Array:

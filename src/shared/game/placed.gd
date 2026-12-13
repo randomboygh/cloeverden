@@ -84,6 +84,24 @@ func swing(who, e: Dictionary) -> bool:
 	return true
 
 
+## Seconds a bell sounds after a stroke: a touch while it still does is not a new one (ring).
+const BELL_GAP := 2.0
+
+
+## `who` rings bell `e` (is_bell) at `now` (seconds), where the land lets them open doors
+## (Territory "doors"); not again while it still sounds from the last stroke (BELL_GAP, the
+## time kept on the thing, not saved). True if it rang (`rang`).
+func ring(who, e: Dictionary, now: float) -> bool:
+	if not is_bell(e) or who == null or territory != null and not territory.may(who, e.cell, "doors"):
+		return false
+	if now - float(e.get("rung", -BELL_GAP)) < BELL_GAP:
+		return false
+	e.rung = now
+	var id: Variant = who.get("id")
+	rang.emit(e, id if id is int else 0)
+	return true
+
+
 ## The farthest (cells) the point a step of a body stopped short at (Body.bumped) is from
 ## the body's feet for a door there to open as it walks into it (walk_open): a client
 ## sends that point and is not believed further.

@@ -33,6 +33,7 @@ content/tools/
   candle/ workbench/ kiln/ forge/ loom/ potters_wheel/ drying_rack/ bloomery/ anvil/ chest/ big_chest/
   bellows/                      set beside a forge or a bloomery: work there faster, its charcoal lasts longer (`blows`)
   compass/                      kept in the bag: own things and land stay at the minimap's edge, the north shown (`compass`)
+  bell/                         set down, a touch rings it: heard far (`bell_reach`), the team sees it on the minimap (`bell_call`)
   wicker_bag/ leather_bag/ canvas_backpack/
   fiber_clothes/ hide_clothes/ cloth_clothes/ jewellery/   things worn: `wear_on`, `warmth`, pictures in sprites/worn/
   bedding/                      a grass mat and a fur sleeping bag (`bedding`)

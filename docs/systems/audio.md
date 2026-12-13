@@ -8,7 +8,8 @@ voices, steps, quiet music from notes.
 
 **Files**
 - `src/client/audio/sound.gd` — `play(id, pos)` (`pos` = INF — from nowhere), `play_later`, `loop`
-  (everywhere), `spot` (from a place), `work`, `resolve(id)`; the world around the player is looked over once
+  (everywhere), `spot` (from a place), `work`, `resolve(id)`, `far(id, pos, reach)` (a sound heard beyond `HEAR_RANGE`, a
+  bell: from `FAR_SPOT` units towards it, fading to nothing at `reach`); the world around the player is looked over once
   per `Sound.TICK` (0.25 s), not every frame; several voices per world (`VOICES`), a repeat within `MIN_GAP`
   is not doubled; `play` can pick a variant and a second to start at; `duck(depth, seconds)` holds the
   weather's loops (`DUCKED`: rain, hail, wind, blizzard) down while a peal of thunder roars.

@@ -331,6 +331,11 @@ const SCHEMAS := {
 		# their own land stay at the edge of the minimap while beyond it, and the north shows there (a compass,
 		# Minimap.draw_homes).
 		"compass": {"type": "bool", "default": false},
+		# Set down, a touch rings it (a bell, Placed.ring): every player within this many cells hears it, the farther
+		# the quieter, and the ringer and their team see where it rang at the edge of the minimap for `bell_call`
+		# seconds.
+		"bell_reach": {"type": "float", "min": 0.0, "default": 0.0},
+		"bell_call": {"type": "float", "min": 0.0, "max": 600.0, "default": 60.0},
 		# Clothes on the figure: the picture sprites/worn/<look>.png of the bundle, laid
 		# over the body by where it is worn (Figure.dressed); none: not seen on it.
 		"look": {"type": "string", "default": ""},
