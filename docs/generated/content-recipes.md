@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 182 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 189 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 28 | hands, Workbench, Drying rack, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 42 | Campfire, Kiln |
@@ -161,6 +161,13 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bronze pickaxe `tools:bronze_pickaxe` | Bronze pickaxe ×1 | Bronze ingot ×3, Planks ×1 | — | Workbench | — | 7 s | Craftsmanship 3 | 10 | 4. Bronze | — |
 | Iron pickaxe `tools:iron_pickaxe` | Iron pickaxe ×1 | Iron ingot ×3, Planks ×1 | — | Anvil | — | 7 s | Craftsmanship 4 | 14 | 5. Iron | — |
 | Steel pickaxe `tools:steel_pickaxe` | Steel pickaxe ×1 | Steel ingot ×3, Planks ×1 | — | Anvil | — | 7 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Amber pendant `tools:amber_pendant` | Amber pendant ×1 | Amber ×1, Cord ×1 | — | hands | knife | 5 s | — | 3 | 1. Primitive tools | — |
+| Gold ring `tools:gold_ring` | Gold ring ×1 | Gold ingot ×1 | — | Anvil | — | 6 s | Craftsmanship 3 | 14 | 5. Iron | — |
+| Silver ring `tools:silver_ring` | Silver ring ×1 | Silver ingot ×1 | — | Anvil | — | 6 s | Craftsmanship 3 | 14 | 5. Iron | — |
+| Crystal pendant `tools:crystal_pendant` | Crystal pendant ×1 | Crystal ×1, Silver ingot ×1, Cord ×1 | — | Anvil | — | 8 s | Craftsmanship 3 | 14 | 5. Iron | — |
+| Gold circlet `tools:gold_circlet` | Gold circlet ×1 | Gold ingot ×1, Crystal ×1 | — | Anvil | — | 8 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Gold goblet `tools:gold_goblet` | Gold goblet ×1 | Gold ingot ×2 | — | Anvil | — | 8 s | Craftsmanship 4 | 14 | 5. Iron | — |
+| Silver goblet `tools:silver_goblet` | Silver goblet ×1 | Silver ingot ×2 | — | Anvil | — | 8 s | Craftsmanship 4 | 14 | 5. Iron | — |
 | Rain barrel `tools:rain_barrel` | Rain barrel ×1 | Planks ×5, Cord ×2 | — | Workbench | — | 6 s | — | 5 | 1. Primitive tools | — |
 | Rain catcher `tools:rain_catcher` | Rain catcher ×1 | Branch ×4, Leather ×2, Cord ×2 | — | Workbench | — | 8 s | Craftsmanship 1 | 5 | 2. Wood, bone and leather | — |
 | Stone scythe `tools:stone_scythe` | Stone scythe ×1 | Flint ×2, Branch ×2, Cord ×2 | — | Workbench | — | 6 s | — | 3 | 1. Primitive tools | — |

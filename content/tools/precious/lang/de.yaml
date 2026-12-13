@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Kostbarkeiten"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Goldring"
+"[tools.items.gold_ring.about]": "Ein aus Gold geschmiedeter Ring. Man trägt ihn zur Zierde."
+"[tools.items.silver_ring]": "Silberring"
+"[tools.items.silver_ring.about]": "Ein aus Silber geschmiedeter Ring. Man trägt ihn zur Zierde."
+"[tools.items.gold_circlet]": "Goldreif"
+"[tools.items.gold_circlet.about]": "Ein schmaler Goldreif mit einem eingesetzten Kristall, um den Kopf getragen."
+"[tools.items.amber_pendant]": "Bernsteinanhänger"
+"[tools.items.amber_pendant.about]": "Ein durchbohrter Bernsteintropfen an einer Schnur. Wird zur Zierde am Hals getragen."
+"[tools.items.crystal_pendant]": "Kristallanhänger"
+"[tools.items.crystal_pendant.about]": "Ein Höhlenkristall in Silber gefasst, an einer Schnur. Im Dunkeln leuchtet er schwach um dich."
+"[tools.items.gold_goblet]": "Goldpokal"
+"[tools.items.gold_goblet.about]": "Ein aus Gold getriebener Pokal. Steht zur Zierde auf dem Tisch."
+"[tools.items.silver_goblet]": "Silberpokal"
+"[tools.items.silver_goblet.about]": "Ein aus Silber getriebener Pokal. Steht zur Zierde auf dem Tisch."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Bernsteinanhänger"
+"[tools.recipes.gold_ring]": "Goldring"
+"[tools.recipes.silver_ring]": "Silberring"
+"[tools.recipes.crystal_pendant]": "Kristallanhänger"
+"[tools.recipes.gold_circlet]": "Goldreif"
+"[tools.recipes.gold_goblet]": "Goldpokal"
+"[tools.recipes.silver_goblet]": "Silberpokal"

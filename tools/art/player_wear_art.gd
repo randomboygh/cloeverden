@@ -38,6 +38,33 @@ const WREATH := [
 	"..3........3..",
 ]
 
+## A thin gold circlet round the head over the brow, a stone (the trim's tones) set in its middle
+## in front (CIRCLET), the plain band from behind (CIRCLET_BACK).
+const CIRCLET := [
+	"..............",
+	"..............",
+	"..............",
+	"..............",
+	"..1111451112..",
+	"..3........3..",
+]
+const CIRCLET_SIDE := [
+	"..............",
+	"..............",
+	"..............",
+	"..............",
+	"..1145111112..",
+	"..3........3..",
+]
+const CIRCLET_BACK := [
+	"..............",
+	"..............",
+	"..............",
+	"..............",
+	"..1111111112..",
+	"..3........3..",
+]
+
 ## A feather stuck upright in the hair over the right ear, its quill in the hair: on the
 ## screen's right from behind (FEATHER), on its left from the front and the east side
 ## (FEATHER_SIDE). It is the same ear in every way, so the west ways have rows of their
@@ -70,6 +97,7 @@ const SHAPES := {
 	"brim_hat": {"s": BRIM, "se": BRIM, "e": BRIM, "ne": BRIM, "n": BRIM},
 	"dome_hat": {"s": DOME, "se": DOME, "e": DOME, "ne": DOME, "n": DOME},
 	"wreath": {"s": WREATH, "se": WREATH, "e": WREATH, "ne": WREATH, "n": WREATH},
+	"circlet": {"s": CIRCLET, "se": CIRCLET_SIDE, "e": CIRCLET_SIDE, "ne": CIRCLET_BACK, "n": CIRCLET_BACK},
 	# A kerchief over the top of the head, its hem on the forehead, knotted behind with the
 	# ends hanging.
 	"bandana": {

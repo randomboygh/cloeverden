@@ -220,6 +220,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 				text = "%s/%s" % [_minutes(burns * burn_left), text]
 			light.append([UiStyle.icon("light"), text, burn_left < 0.25, "[one_burns_for_min_s]"])
 		groups.append(["[light]", light])
+	# A crystal pendant: a faint glow round the one wearing it (Character.light_worn).
+	if it.get("worn_light", 0.0) > 0.0:
+		groups.append(["[light]", [[UiStyle.icon("sun"), str(snappedf(it.worn_light, 0.1)), false, "[glows_worn_cells]"]]])
 	var d: int = Quality.durability(it.get("durability", 0), q) if q >= 0 else it.get("durability", 0)
 	if d > 0:
 		if worn == NEW:

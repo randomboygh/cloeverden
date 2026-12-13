@@ -21,9 +21,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `plants` Plants: `plants/acacia` Acacia, `plants/apple` Apple tree, `plants/banana` Banana, `plants/birch` Birch, `plants/bird_cherry` Bird cherry, `plants/blueberry` Blueberry, `plants/cactus` Cacti, `plants/carrot` Carrot, `plants/cattail` Cattail, `plants/ceiba` Ceiba, `plants/cherry` Cherry, `plants/clover` Clover, `plants/cranberry` Cranberry, `plants/currant` Currant, `plants/deadwood` Dead tree, `plants/dyes` Dyes, `plants/ears` Ears, `plants/evening_primrose` Evening primrose, `plants/fan_palm` Fan palm, `plants/fern` Fern, `plants/fir` Fir, `plants/flax` Flax, `plants/grass` Herbs, `plants/herbal_tea` Herbal tea, `plants/juniper` Juniper, `plants/larch` Larch, `plants/linden` Linden, `plants/madder` Madder, `plants/mangrove` Mangrove, `plants/maple` Maple, `plants/mimosa` Shy mimosa, `plants/monstera` Monstera, `plants/moss` Moss, `plants/mushrooms` Mushrooms, `plants/nettle` Nettle, `plants/oak` Oak, `plants/palm` Palm, `plants/peas` Peas, `plants/pine` Pine, `plants/poplar` Poplar, `plants/puffball` Giant puffball, `plants/quern` Hand quern, `plants/raspberry` Raspberry, `plants/red_maple` Red maple, `plants/reeds` Reed, `plants/roasted_acorns` Roasted acorns, `plants/rosehip` Rose hip, `plants/rowan` Rowan, `plants/shrub` Bush, `plants/snowman` Snowman, `plants/spruce` Spruce, `plants/stew` Stew, `plants/sundew` Sundew, `plants/turnip` Turnip, `plants/water_lily` Water lily, `plants/willow` Willow, `plants/woad` Woad, `plants/wood` Timber
 - `resources` Resources: `resources/caves` Cave rock, `resources/fiber` Fiber, `resources/flotsam` Flotsam, `resources/peat` Peat, `resources/salt` Salt, `resources/snow` Snow, `resources/soil` Soil, `resources/stone` Stone, `resources/volcanic` Volcanic rock, `resources/wood` Wood
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
-- `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/window` Window, `tools/workbench` Workbench
+- `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/bedding` Bedding, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/composite_bow` Composite bow, `tools/door` Door, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/fireplace` Fireplace, `tools/fishing_rod` Fishing rod, `tools/forge` Forge, `tools/furniture` Furniture, `tools/glow_lamp` Mushroom lamp, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_fishing` Ice fishing, `tools/jewellery` Jewellery, `tools/kiln` Kiln, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/loom` Loom, `tools/needle` Needle, `tools/oil_lamp` Oil lamp, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/scythe` Scythe, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/sling` Sling, `tools/snowshoes` Snowshoes, `tools/spear` Spear, `tools/stairs` Stairs, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/torch` Torch, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/well` Well, `tools/wicker_bag` Woven pouch, `tools/window` Window, `tools/workbench` Workbench
 
-## Items (`items`, 344)
+## Items (`items`, 351)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -65,9 +65,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:turnip_seeds` | Turnip seeds | Planting | Small dark seeds. Sow them on a bed in spring. | `plants/turnip` | 0. Survival without tools | 1 / 2 | ok |
 | `plants:turnip` | Turnip | Food | A round sweetish root. Keeps for a long time. | `plants/turnip` | 0. Survival without tools | 1 / 5 | ok |
 | `plants:woad_leaves` | Woad leaves | Materials |  | `plants/woad` | 0. Survival without tools | 1 / 2 | ok |
-| `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 1 | ok |
+| `resources:crystal` | Crystal | Blocks |  | `resources/caves` | 1. Primitive tools | 1 / 3 | ok |
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 30 | ok |
-| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 84 | ok |
+| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 86 | ok |
 | `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
 | `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
 | `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 1 | ok |
@@ -82,7 +82,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:fossil_bone` | Fossil bone | Decor | The bone of a beast that lived long before people, turned to stone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 1 | ok |
 | `materials:leaf_fossil` | Leaf imprint | Decor | A flat stone split along the print of a fern leaf from a forest long gone. Found only deep in rock. | `materials/finds` | 1. Primitive tools | 0 / 1 | ok |
 | `materials:geode` | Geode | Decor | A plain stone, hollow and full of violet crystals inside. | `materials/finds` | 1. Primitive tools | 0 / 1 | ok |
-| `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 3 | ok |
+| `materials:amber` | Amber | Decor | Old resin, warm to the touch, with a tiny midge caught inside. | `materials/finds` | 0. Survival without tools | 0 / 4 | ok |
 | `materials:seashell` | Seashell | Materials | A small shell found in the sand. Strung on a cord, it makes beads. | `materials/finds` | 0. Survival without tools | 0 / 2 | ok |
 | `materials:feather` | Feather | Materials | A bird's feather found in the grass. Tied to a cord, it is worn in the hair. | `materials/finds` | 0. Survival without tools | 0 / 2 | ok |
 | `materials:chalk` | Chalk | Materials | Soft white stone, found now and then digging stone on the plateau, in the rocks and on the shore. Boiled into the white dye. | `materials/finds` | 1. Primitive tools | 3 / 2 | ok |
@@ -174,15 +174,15 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:iron_bar` | Iron ingot | Materials | A dark, strong metal. It makes the anvil and iron tools. | `materials/iron` | 5. Iron | 1 / 28 | ok |
 | `materials:tin_ore` | Tin ore | Materials | A dark heavy ore with light grains. A copper pickaxe mines it. | `materials/tin` | 3. Pottery and early metalworking | 0 / 2 | ok |
 | `materials:tin_bar` | Tin ingot | Materials | A soft silvery metal. With copper it makes bronze. | `materials/tin` | 3. Pottery and early metalworking | 0 / 2 | ok |
-| `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 1 / 25 | ok |
+| `tools:anvil` | Anvil | Stations |  | `tools/anvil` | 5. Iron | 1 / 31 | ok |
 | `materials:gold_ore` | Gold ore | Materials | Quartz with yellow veins of gold. A bronze pickaxe mines it. | `materials/gold` | 4. Bronze | 0 / 2 | ok |
-| `materials:gold_bar` | Gold ingot | Materials | A heavy, soft yellow metal. Ingots are put together into gold blocks. | `materials/gold` | 4. Bronze | 0 / 2 | ok |
+| `materials:gold_bar` | Gold ingot | Materials | A heavy, soft yellow metal. Ingots are put together into gold blocks. | `materials/gold` | 4. Bronze | 0 / 5 | ok |
 | `materials:gold_block` | Gold block | Blocks | A shiny yellow block for buildings. | `materials/gold` | 5. Iron | 1 / 2 | ok |
 | `materials:platinum_ore` | Platinum ore | Materials | A dark heavy rock with grey grains of platinum. A bronze pickaxe mines it. | `materials/platinum` | 4. Bronze | 0 / 2 | ok |
 | `materials:platinum_bar` | Platinum ingot | Materials | A heavy metal that is hard to melt: the forge smelts it long, with double charcoal. Ingots are put together into platinum blocks. | `materials/platinum` | 4. Bronze | 0 / 2 | ok |
 | `materials:platinum_block` | Platinum block | Blocks | A heavy grey-white block for buildings. | `materials/platinum` | 5. Iron | 1 / 2 | ok |
 | `materials:silver_ore` | Silver ore | Materials | A grey rock with white specks of native silver. A bronze pickaxe mines it. | `materials/silver` | 4. Bronze | 0 / 2 | ok |
-| `materials:silver_bar` | Silver ingot | Materials | A soft white metal. Ingots are put together into silver blocks. | `materials/silver` | 4. Bronze | 0 / 2 | ok |
+| `materials:silver_bar` | Silver ingot | Materials | A soft white metal. Ingots are put together into silver blocks. | `materials/silver` | 4. Bronze | 0 / 5 | ok |
 | `materials:silver_block` | Silver block | Blocks | A smooth light metal block for buildings. | `materials/silver` | 5. Iron | 1 / 2 | ok |
 | `tools:bellows` | Bellows | Stations | Two boards with pleated leather between them. Set down beside a forge or a bloomery, they blow into its fire: smelting goes one and a half times faster and the charcoal lasts longer. | `tools/bellows` | 3. Pottery and early metalworking | 3 / 1 | ok |
 | `tools:glow_lamp` | Mushroom lamp | Light | Glowing mushrooms in a glass jar. A dim cold light with no fire: no wind or rain puts it out, but it fades as the mushrooms wither. | `tools/glow_lamp` | 3. Pottery and early metalworking | 1 / 1 | ok |
@@ -205,7 +205,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:ice_pick` | Ice pick | Tools | A heavy pole with a stone chisel. A few blows cut a hole in the ice to fish through. | `tools/ice_fishing` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:ice_auger` | Ice auger | Tools | A copper screw on a crank. Drills a hole in the ice twice as fast as an ice pick. | `tools/ice_fishing` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:winter_rod` | Winter rod | Tools | A short rod with a little reel. Cast it into a hole close by: fish come to it twice as often. | `tools/ice_fishing` | 1. Primitive tools | 2 / 1 | ok |
-| `tools:shell_beads` | Shell beads | Clothes and bags | Seashells strung on a cord. Worn on the neck for beauty. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | ok |
+| `tools:shell_beads` | Shell beads | Clothes and bags | Seashells strung on a cord. Worn on the neck for beauty. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | warnings: 1 |
 | `tools:tooth_necklace` | Tooth necklace | Clothes and bags | A string of beasts' teeth: a hunter's pride. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:bone_amulet` | Bone amulet | Clothes and bags | A carved bone on a cord. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:bracelet` | Braided bracelet | Clothes and bags | A bracelet braided of cord, worn on both wrists. | `tools/jewellery` | 1. Primitive tools | 0 / 1 | warnings: 1 |
@@ -284,6 +284,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:bronze_pickaxe` | Bronze pickaxe | Tools |  | `tools/pickaxe` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_pickaxe` | Iron pickaxe | Tools |  | `tools/pickaxe` | 5. Iron | 1 / 1 | ok |
 | `tools:steel_pickaxe` | Steel pickaxe | Tools |  | `tools/pickaxe` | 6. Steel | 1 / 1 | ok |
+| `tools:gold_ring` | Gold ring | Clothes and bags | A ring beaten out of gold. Worn for beauty. | `tools/precious` | 5. Iron | 0 / 1 | ok |
+| `tools:silver_ring` | Silver ring | Clothes and bags | A ring beaten out of silver. Worn for beauty. | `tools/precious` | 5. Iron | 0 / 1 | warnings: 1 |
+| `tools:gold_circlet` | Gold circlet | Clothes and bags | A thin band of gold with a crystal set in it, worn round the head. | `tools/precious` | 5. Iron | 0 / 1 | ok |
+| `tools:amber_pendant` | Amber pendant | Clothes and bags | A drop of amber bored through and hung on a cord. Worn on the neck for beauty. | `tools/precious` | 1. Primitive tools | 0 / 1 | warnings: 1 |
+| `tools:crystal_pendant` | Crystal pendant | Clothes and bags | A cave crystal set in silver, on a cord. In the dark it glows faintly round you. | `tools/precious` | 5. Iron | 0 / 1 | ok |
+| `tools:gold_goblet` | Gold goblet | Decor | A goblet raised out of gold. Stands on a table for beauty. | `tools/precious` | 5. Iron | 0 / 1 | ok |
+| `tools:silver_goblet` | Silver goblet | Decor | A goblet raised out of silver. Stands on a table for beauty. | `tools/precious` | 5. Iron | 0 / 1 | ok |
 | `tools:rain_barrel` | Rain barrel | Stations | An open barrel. Under the open sky it fills with rain; holds less than a hide catcher but takes one cell. | `tools/rain_barrel` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:rain_catcher` | Rain catcher | Stations | A hide stretched on posts. Under the open sky it fills with rain; touch it to drink or to fill a waterskin. | `tools/rain_catcher` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:stone_scythe` | Stone scythe | Tools |  | `tools/scythe` | 1. Primitive tools | 2 / 1 | ok |
@@ -372,7 +379,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:window_2x2` | Window 2×2 | Construction | A big glass window, two cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `tools:window_3x2` | Window 3×2 | Construction | A window the whole wall wide, three cells wide and two high. | `tools/window` | 3. Pottery and early metalworking | 0 / 1 | ok |
 
-## Recipes (`recipes`, 272)
+## Recipes (`recipes`, 279)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -560,6 +567,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:bronze_pickaxe` | Bronze pickaxe | Tools |  | `tools/pickaxe` | 4. Bronze | 4 / 0 | ok |
 | `tools:iron_pickaxe` | Iron pickaxe | Tools |  | `tools/pickaxe` | 5. Iron | 4 / 0 | ok |
 | `tools:steel_pickaxe` | Steel pickaxe | Tools |  | `tools/pickaxe` | 6. Steel | 4 / 0 | ok |
+| `tools:amber_pendant` | Amber pendant | Clothes and bags |  | `tools/precious` | 1. Primitive tools | 3 / 0 | ok |
+| `tools:gold_ring` | Gold ring | Clothes and bags |  | `tools/precious` | 5. Iron | 3 / 0 | ok |
+| `tools:silver_ring` | Silver ring | Clothes and bags |  | `tools/precious` | 5. Iron | 3 / 0 | ok |
+| `tools:crystal_pendant` | Crystal pendant | Clothes and bags |  | `tools/precious` | 5. Iron | 5 / 0 | ok |
+| `tools:gold_circlet` | Gold circlet | Clothes and bags |  | `tools/precious` | 5. Iron | 4 / 0 | ok |
+| `tools:gold_goblet` | Gold goblet | Decor |  | `tools/precious` | 5. Iron | 3 / 0 | ok |
+| `tools:silver_goblet` | Silver goblet | Decor |  | `tools/precious` | 5. Iron | 3 / 0 | ok |
 | `tools:rain_barrel` | Rain barrel | Stations |  | `tools/rain_barrel` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:rain_catcher` | Rain catcher | Stations |  | `tools/rain_catcher` | 2. Wood, bone and leather | 5 / 0 | ok |
 | `tools:stone_scythe` | Stone scythe | Tools |  | `tools/scythe` | 1. Primitive tools | 5 / 0 | ok |

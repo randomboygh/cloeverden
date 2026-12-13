@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Treasures"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Gold ring"
+"[tools.items.gold_ring.about]": "A ring beaten out of gold. Worn for beauty."
+"[tools.items.silver_ring]": "Silver ring"
+"[tools.items.silver_ring.about]": "A ring beaten out of silver. Worn for beauty."
+"[tools.items.gold_circlet]": "Gold circlet"
+"[tools.items.gold_circlet.about]": "A thin band of gold with a crystal set in it, worn round the head."
+"[tools.items.amber_pendant]": "Amber pendant"
+"[tools.items.amber_pendant.about]": "A drop of amber bored through and hung on a cord. Worn on the neck for beauty."
+"[tools.items.crystal_pendant]": "Crystal pendant"
+"[tools.items.crystal_pendant.about]": "A cave crystal set in silver, on a cord. In the dark it glows faintly round you."
+"[tools.items.gold_goblet]": "Gold goblet"
+"[tools.items.gold_goblet.about]": "A goblet raised out of gold. Stands on a table for beauty."
+"[tools.items.silver_goblet]": "Silver goblet"
+"[tools.items.silver_goblet.about]": "A goblet raised out of silver. Stands on a table for beauty."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Amber pendant"
+"[tools.recipes.gold_ring]": "Gold ring"
+"[tools.recipes.silver_ring]": "Silver ring"
+"[tools.recipes.crystal_pendant]": "Crystal pendant"
+"[tools.recipes.gold_circlet]": "Gold circlet"
+"[tools.recipes.gold_goblet]": "Gold goblet"
+"[tools.recipes.silver_goblet]": "Silver goblet"

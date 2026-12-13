@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Kosztowności"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Złoty pierścień"
+"[tools.items.gold_ring.about]": "Pierścień wykuty ze złota. Noszony dla ozdoby."
+"[tools.items.silver_ring]": "Srebrny pierścień"
+"[tools.items.silver_ring.about]": "Pierścień wykuty ze srebra. Noszony dla ozdoby."
+"[tools.items.gold_circlet]": "Złota opaska"
+"[tools.items.gold_circlet.about]": "Cienka złota opaska z osadzonym kryształem, noszona na głowie."
+"[tools.items.amber_pendant]": "Wisior z bursztynem"
+"[tools.items.amber_pendant.about]": "Przewiercona kropla bursztynu na sznurku. Noszony na szyi dla ozdoby."
+"[tools.items.crystal_pendant]": "Wisior z kryształem"
+"[tools.items.crystal_pendant.about]": "Kryształ z jaskini oprawiony w srebro, na sznurku. W ciemności słabo świeci wokół ciebie."
+"[tools.items.gold_goblet]": "Złoty puchar"
+"[tools.items.gold_goblet.about]": "Puchar wykuty ze złota. Stoi na stole dla ozdoby."
+"[tools.items.silver_goblet]": "Srebrny puchar"
+"[tools.items.silver_goblet.about]": "Puchar wykuty ze srebra. Stoi na stole dla ozdoby."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Wisior z bursztynem"
+"[tools.recipes.gold_ring]": "Złoty pierścień"
+"[tools.recipes.silver_ring]": "Srebrny pierścień"
+"[tools.recipes.crystal_pendant]": "Wisior z kryształem"
+"[tools.recipes.gold_circlet]": "Złota opaska"
+"[tools.recipes.gold_goblet]": "Złoty puchar"
+"[tools.recipes.silver_goblet]": "Srebrny puchar"

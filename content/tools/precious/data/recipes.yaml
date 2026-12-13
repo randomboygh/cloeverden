@@ -1,0 +1,52 @@
+# Recipes of the "Treasures" bundle: amber bored with a knife and hung on a cord by hand; on the anvil a ring beaten
+# out of a gold or a silver bar ("Materials", smelted in the forge), a crystal ("Resources") set in silver, a gold
+# circlet with a crystal and a goblet raised out of two bars. Crafting levels open them (decision 202): the bars
+# come at level 3 (the user's pick 2026-12-13: rings and the crystal pendant at 3, the circlet and goblets at 4).
+- id: amber_pendant
+  title: "[tools.recipes.amber_pendant]"
+  makes: amber_pendant
+  needs: {materials:amber: 1, materials:cord: 1}
+  tools: [knife]
+  time: 5
+- id: gold_ring
+  title: "[tools.recipes.gold_ring]"
+  makes: gold_ring
+  level: 3
+  needs: {materials:gold_bar: 1}
+  at: anvil
+  time: 6
+- id: silver_ring
+  title: "[tools.recipes.silver_ring]"
+  makes: silver_ring
+  level: 3
+  needs: {materials:silver_bar: 1}
+  at: anvil
+  time: 6
+- id: crystal_pendant
+  title: "[tools.recipes.crystal_pendant]"
+  makes: crystal_pendant
+  level: 3
+  needs: {resources:crystal: 1, materials:silver_bar: 1, materials:cord: 1}
+  at: anvil
+  time: 8
+- id: gold_circlet
+  title: "[tools.recipes.gold_circlet]"
+  makes: gold_circlet
+  level: 4
+  needs: {materials:gold_bar: 1, resources:crystal: 1}
+  at: anvil
+  time: 8
+- id: gold_goblet
+  title: "[tools.recipes.gold_goblet]"
+  makes: gold_goblet
+  level: 4
+  needs: {materials:gold_bar: 2}
+  at: anvil
+  time: 8
+- id: silver_goblet
+  title: "[tools.recipes.silver_goblet]"
+  makes: silver_goblet
+  level: 4
+  needs: {materials:silver_bar: 2}
+  at: anvil
+  time: 8
