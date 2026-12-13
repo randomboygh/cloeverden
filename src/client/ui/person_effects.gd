@@ -23,6 +23,8 @@ var _none: Label
 var _shown: Array = []
 var _wait := 0.0
 var _boxes := {}
+## A list given once (show_list: the interface gallery's sample), never looked at again.
+var _fixed: Variant = null
 
 
 func _init(g) -> void:
@@ -49,7 +51,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if _fixed != null or not is_visible_in_tree():
 		return
 	_wait -= delta
 	if _wait <= 0.0:
@@ -61,7 +63,7 @@ func refresh() -> void:
 	_wait = LOOK_EVERY
 	if _flow == null:
 		return
-	var list: Array = BodyState.list(game.character)
+	var list: Array = _fixed if _fixed != null else BodyState.list(game.character)
 	var key := list.map(func(e: Array) -> Array: return [e[0], e[1], e[2], e[3]])
 	if key == _shown:
 		return
@@ -83,6 +85,14 @@ func refresh() -> void:
 		l.visible = e[1] != ""
 		l.add_theme_color_override("font_color", _ink(e[2]))
 	_none.visible = list.is_empty()
+
+
+## Shows entries `list` (as BodyState.list gives them) in place of the character's, for
+## good: the «Витрина интерфейса» shows the chips so, with no character behind them.
+func show_list(list: Array) -> void:
+	_fixed = list
+	_shown = []
+	refresh()
 
 
 static func _edge(kind: int) -> Color:

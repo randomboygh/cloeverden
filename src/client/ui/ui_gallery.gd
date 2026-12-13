@@ -20,6 +20,9 @@ const TabRow := preload("res://src/client/ui/tab_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
+const PersonEffects := preload("res://src/client/ui/person_effects.gd")
+const BodyState := preload("res://src/client/ui/body_state.gd")
+const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const ScrollColumn := preload("res://src/client/ui/scroll_column.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -132,6 +135,11 @@ func show_section(key: String) -> void:
 			_look_page()
 	_scroll.scroll_vertical = 0
 	fit()
+
+
+## Scrolls the page shown to `y` UI pixels from its top (the shots of a long page's end).
+func scroll_page(y: int) -> void:
+	_scroll.scroll_vertical = y
 
 
 func close() -> void:
@@ -368,6 +376,9 @@ func _slots_page() -> void:
 	for g in HotbarSlot.GRADE_TINTS.size():
 		var s := _slot(row, things[0] if not things.is_empty() else "")
 		s.grade = g
+	_caption("[character_slots_what_goes_there]")
+	row = _flow()
+	_figure_slots(row)
 	_caption("[faded_the_thing_cant_be]")
 	row = _flow()
 	var pale := _slot(row, things[things.size() - 1] if not things.is_empty() else "")
@@ -378,6 +389,11 @@ func _slots_page() -> void:
 	_list.add_child(_chips)
 	if not things.is_empty():
 		_chips.show_groups(FactChips.item_groups(things[0], 1))
+	_caption("[state_chips_green_helps_red]")
+	var state := PersonEffects.new(game)
+	state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_child(state)
+	state.show_list(_sample_state())
 	_caption("[bag_weight_red_when_overloaded]")
 	row = _flow()
 	_meter = Control.new()
@@ -670,6 +686,47 @@ func _choose(s: HotbarSlot, id: String) -> void:
 	say(Items.title(id))
 	if _chips != null:
 		_chips.show_groups(FactChips.item_groups(id, 1))
+
+
+## The cells beside the character's figure (PersonPanel): empty ones show what goes there,
+## grey and faint; what is worn has its quality; a hand shows its letter and, in use, a dot.
+func _figure_slots(row: Node) -> void:
+	var worn := ""
+	for id: String in Items.IDS:
+		if Items.wear_on(id) == "body":
+			worn = id
+			break
+	for k: String in ["head", "body", "back"]:
+		var s := _slot(row, "")
+		s.icon_size = Vector2(24, 24)
+		s.tooltip_text = PersonPanel.TITLES[k]
+		if k == "body" and worn != "":
+			s.texture = ItemIcons.of_item(worn)
+			# Good quality (HotbarSlot.GRADE_TINTS).
+			s.grade = 3
+		else:
+			s.texture = ItemIcons.picture("slot_" + k)
+			s.fade = 0.6
+	var hand := _slot(row, "")
+	hand.icon_size = Vector2(24, 24)
+	hand.texture = ItemIcons.picture("hand")
+	hand.tag = "[r]"
+	hand.key = "•"
+
+
+## A sample of the «Состояние» chips (BodyState's entries): what helps edged green, what
+## hinders red, a plain one in the window's edge; a tap shows the tooltip on a PC.
+func _sample_state() -> Array:
+	var out := []
+	var tea := Items.first_with("warms")
+	if tea != "":
+		out.append([ItemIcons.of_item(tea), "4:30", BodyState.GOOD, Lang.f("[fx_warm]", [5, "4:30"])])
+	out.append([ItemIcons.picture("food"), Lang.t("[fx_fed_word]"), BodyState.GOOD, Lang.t("[fx_fed]")])
+	out.append([UiStyle.icon("roof"), "+4°", BodyState.GOOD, Lang.f("[fx_roof]", [4])])
+	out.append([UiStyle.icon("sun"), "18°", BodyState.PLAIN, Lang.f("[fx_feel]", [18, 10, 26])])
+	out.append([UiStyle.icon("rain"), "40%", BodyState.BAD, Lang.f("[fx_wet]", [40, 3])])
+	out.append([ItemIcons.picture("food"), Lang.t("[fx_hungry_word]"), BodyState.BAD, Lang.f("[fx_hungry]", [60])])
+	return out
 
 
 ## A thing of each kind there is (Items.CATEGORIES), the first loaded of each.

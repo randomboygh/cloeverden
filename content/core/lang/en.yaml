@@ -3449,3 +3449,5 @@
 "[hello]": "Hello!"
 "[full_window]": "Full window"
 "[window]": "Window"
+"[character_slots_what_goes_there]": "Character slots: an empty one shows what goes there; what is worn has its quality; a hand its letter"
+"[state_chips_green_helps_red]": "State chips: green helps, red hinders, the window's edge for neither (a tooltip tells more)"
