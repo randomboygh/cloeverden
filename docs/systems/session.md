@@ -4,9 +4,10 @@ Status: ACTIVE (the server is built, stages С1–С7, decision 153; the plan `p
 Russian copy: [session_RU.md](session_RU.md).
 
 **Purpose.** One point that holds the world with the rules over it and the characters in it and makes the
-tick: what the server node (`src/server/runner.gd`) runs every frame: in the game — under the tree's root
-before the client's frame, on a server without a window — up to 60 times a second (`FPS` in
-`src/server/server_main.gd`). The session also orders the world: it generates chunks around each player
+tick: what the server node (`src/server/runner.gd`) runs: in the game — under the tree's root before the
+client's frame, its rules' steps at most 20 times a second (`Runner.LOCAL_TICK`, the time between taken at
+once; optimization row 22), the world made every frame; on a server without a window — every frame, up to 60
+times a second (`FPS` in `src/server/server_main.gd`). The session also orders the world: it generates chunks around each player
 within a budget and forgets the far ones; the client only builds the meshes of what is made. The rules of
 play that the server's host sets for everyone (free building, wear, instant crafting) are a separate object
 that the rules read as is.

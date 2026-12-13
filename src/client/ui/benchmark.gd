@@ -131,6 +131,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8). The game paused, only the frame's whole time is known (all of it «rest») and the drawing's own time by viewport."],
 	["windows", "Windows", "{at}, by day, a step every half a second: the bag opened (grown to one of every thing where the playtest switches are allowed), a thing given into it, closed, the settings opened, each of their sections, closed, the knowledge book opened, its animals' tab, closed; the windows kept as built and shown again in part, as played, then built whole each time, as before optimization row 18. With what each step cost."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
+	["code", "Game code", "{at}, by day: the server inside the game (single player) stepped every frame and its animals put where each snapshot says, as before optimization row 22 (now 20 steps a second, the animals gliding between): compare the parts server players, animals, sky, wind and tracks with the base's."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the base one (the far chunks' budget a frame, ms on average), then a walk through new land from there (and the other way at the base budget)."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
 	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
@@ -763,6 +764,8 @@ func _apply(c: Dictionary) -> bool:
 		game.props.unmerged = true
 	if c.get("grade_whole", false):
 		game.view.force_whole = true
+	if c.get("tick_every_frame", false):
+		_tick_every_frame(true)
 	# The things drawn anew a few a frame (Props._follow_heat), whole before the case is timed.
 	var from := Time.get_ticks_msec()
 	await get_tree().process_frame
@@ -898,6 +901,8 @@ func _undo(c: Dictionary) -> void:
 		game.props.unmerged = false
 	if c.get("grade_whole", false):
 		game.view.force_whole = false
+	if c.get("tick_every_frame", false):
+		_tick_every_frame(false)
 	if _vsync >= 0:
 		DisplayServer.window_set_vsync_mode(_vsync)
 		_vsync = -1
@@ -1678,3 +1683,13 @@ func _on_line_input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
 		stop()
 		_show_line()
+
+
+## The server inside the game stepped every frame and its animals put where each snapshot says (`on`), as before
+## optimization row 22, or 20 times a second with the animals gliding between (Runner.LOCAL_TICK).
+func _tick_every_frame(on: bool) -> void:
+	var host = game.get("host")
+	if host == null or host.runner == null:
+		return
+	host.runner.tick = 0.0 if on else host.runner.LOCAL_TICK
+	game.wildlife.smooth = not on

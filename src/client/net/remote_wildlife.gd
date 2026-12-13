@@ -5,9 +5,11 @@ extends RefCounted
 ## leaps, its tint, its state for its voice), and the same signals (born, gone,
 ## stepped), so what draws them (Creatures), their shadows (FireShadows) and their
 ## voices (Voices) sees no difference. The animals think and move only on the server.
-## Over a socket (`smooth`) their snapshots come about 10 times a second, unevenly: each animal
+## Over a socket (`smooth`) their snapshots come about 10 times a second, unevenly, and
+## from the server inside the game 20 times a second (Runner.LOCAL_TICK): each animal
 ## glides from where it is drawn to where the last one put it, over the time since the
-## one before (glide, called by Creatures each frame), so it walks smoothly.
+## one before (glide, called by Creatures each frame), so it walks smoothly. That time is
+## the frames' (`clock`), so a game slowed or stepped at a fixed rate glides the same.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 
@@ -61,6 +63,8 @@ var _by_id := {}
 ## The snapshots come over a socket (Main sets it): the animals glide between them. Over
 ## the loop of one's own world one comes every frame, and each is taken as it is.
 var smooth := false
+## Seconds of the frames glide was given (the glides' time; see the top).
+var clock := 0.0
 ## What the animals near have in mind (Protocol.MINDS, the AI's debug; AiDebug draws it):
 ## id -> the entry Wildlife.mind made; empty while the debug is off.
 var minds := {}
@@ -89,7 +93,7 @@ func take_born(args: Array) -> void:
 	a.kind = args[1]
 	a.tint = args[2]
 	a.pos = args[3]
-	a.since = Time.get_ticks_msec() * 0.001
+	a.since = clock
 	animals.append(a)
 	_by_id[a.id] = a
 	born.emit(a)
@@ -113,7 +117,7 @@ func take_snap(list: Array) -> void:
 				or not (s[10] is String):
 			continue
 		var a: Animal = _by_id[s[0]]
-		var now := Time.get_ticks_msec() * 0.001
+		var now := clock
 		var to: Vector3 = s[1]
 		if not smooth or to.distance_to(a.pos) > GLIDE_MOST:
 			# Too far to walk (a leap of the server's, a teleport): there at once.
@@ -139,9 +143,11 @@ func take_snap(list: Array) -> void:
 		a.fresh = true
 
 
-## Moves each gliding animal to where it is now on its way (see the top).
-func glide() -> void:
-	var now := Time.get_ticks_msec() * 0.001
+## Moves each gliding animal to where it is now on its way, `delta` seconds after the
+## last call (see the top).
+func glide(delta: float) -> void:
+	clock += delta
+	var now := clock
 	for a: Animal in _by_id.values():
 		if not a.gliding:
 			continue

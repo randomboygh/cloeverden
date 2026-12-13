@@ -392,8 +392,8 @@ func _process(delta: float) -> void:
 		return
 	var t := Time.get_ticks_usec()
 	if _glides:
-		# The server's animals over a socket move between their snapshots (RemoteWildlife).
-		wildlife.glide()
+		# The server's animals move between their snapshots (RemoteWildlife).
+		wildlife.glide(delta)
 	var now := Time.get_ticks_msec() * 0.001
 	var beat := now * FLAP_RATE
 	var flip := 1.0 if PixelView.right.x >= 0.0 else -1.0

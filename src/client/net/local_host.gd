@@ -48,6 +48,8 @@ func _init(s, tree_root: Node = null) -> void:
 	session = s
 	if tree_root != null:
 		runner = Runner.new(s)
+		# The rules step 20 times a second whatever the frame rate (optimization row 22).
+		runner.tick = Runner.LOCAL_TICK
 		tree_root.add_child(runner)
 		real_weather = RealWeather.new()
 		real_weather.clock = s.clock
