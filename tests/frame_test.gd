@@ -519,7 +519,9 @@ func _run_far_edit() -> void:
 		await process_frame
 	_check(streamer.chunk_nodes.has(far_key) and not streamer.bare.has(far_key) and streamer.stashed == null
 		and streamer.kept.has(far_key),
-		"the chunk set aside is built after the edit, and keeps its jobs")
+		"the chunk set aside is built after the edit, and keeps its jobs (built %s, bare %s, stashed %s, kept %s, %d ms)" % [
+			streamer.chunk_nodes.has(far_key), streamer.bare.has(far_key), streamer.stashed != null,
+			streamer.kept.has(far_key), Time.get_ticks_msec() - waited_from])
 	main.settings.values.pickup = picks
 	# Each dig is one frame's one-off work, as a thing made is: the columns round the cell
 	# rebuilt at once (the chunk at the feet keeps its jobs) and what falls (5-9 ms of the
