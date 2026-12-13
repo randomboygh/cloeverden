@@ -210,7 +210,9 @@ the camera kept from drifting round as when the game is left alone (`CameraRig.w
 the views all round) for the run; everything goes back after it. Tests run it where the player stands (`stay`,
 no trip to its world); there, without cheats (a server without them), the cases of the clock and the weather are
 left out. The report (internal English) has the base, the device's
-screen and settings, the biggest drops and gains against their bases, the bases over the run, then each group of
+screen and settings, the screen's rate (the usual rate the pause menu's frames came near, as it draws next to
+nothing: a browser does not say its own, and the phone browser of 2026-12-13 ran at 90 where 60 had been taken;
+else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the biggest drops and gains against their bases, the bases over the run, then each group of
 cases under `###`, a case whose game's code takes 0.2 ms or more longer than its base's followed by the parts of it
 that grew, the most first (`Benchmark._work_change`); the run ends on its tab of «Analytics» («Back» to «Other»), «Copy tab» takes it, «Copy all» and
 «Share» the whole window with it last; it goes to the journal as well.

@@ -109,6 +109,24 @@ func _test_bench_freezes() -> void:
 	_check(Benchmark._marks(r).begins_with(" · 1 freezes over 112 ms, 140 ms: 140 chunks"),
 		"and the report says when the line was raised: %s" % Benchmark._marks(r))
 	_check(Benchmark._summed([]).fps == 0.0 and Benchmark._summed([]).frames == 0, "no frames, no rate")
+	_test_bench_screen_rate()
+
+
+## The benchmark's screen rate: the usual rate the pause menu's frames came near (a browser does not say its own: the
+## phone browser of 2026-12-13 ran the menu at 90 where 60 had been taken), none where nothing caps them, the
+## system's where the menu was not timed.
+func _test_bench_screen_rate() -> void:
+	var bench = Benchmark.new(_BenchGame.new())
+	bench._results = [{"group": "places", "fps": 66.0}, {"group": "menu", "fps": 89.4}, {"group": "menu", "fps": 88.6}]
+	_check(bench._screen_rate() == 90.0, "a menu at 89 a second: a 90 Hz screen")
+	bench._results = [{"group": "places", "fps": 58.9}, {"group": "menu", "fps": 59.6}]
+	_check(bench._screen_rate() == 60.0, "at 60: a 60 Hz screen")
+	bench._results = [{"group": "places", "fps": 210.0}, {"group": "menu", "fps": 420.0}]
+	_check(bench._screen_rate() == 0.0, "frames not capped (vsync off): no screen rate")
+	bench._results = [{"group": "places", "fps": 66.0}]
+	_check(bench._screen_rate() == maxf(DisplayServer.screen_get_refresh_rate(), 0.0),
+		"no menu timed: what the system says")
+	bench.free()
 
 
 ## The benchmark's torch in hand at night, away from fires (BenchPlans._all): after the forest's night in the general
