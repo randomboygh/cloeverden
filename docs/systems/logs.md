@@ -147,7 +147,10 @@ together now). The runs:
   back after with a settling for the next case (unless that one changes the shaders too and settles longer itself).
 - **Shadows**: the other steps of «Shadow quality» in the forest by day and at night with the torch in hand, by the
   campfire at night and in the ears at night from «High» (the plants cast from a fire from that step; the lower ones
-  are the campfire's), each set against the player's own step there; by the campfire at night also with the kept real
+  are the campfire's), each set against the player's own step there; by the campfire at night also with a figure
+  walking round the player (`BenchWalker`, on `PixelView.LAYER_MOVING`), then the same lit by the real shadow as the
+  animals were before optimization row 24 (`PixelView.moving_lit`: the campfire's cube drawn again every frame one
+  moves), with the kept real
   shadows not drawn again (`ShadowRefresh.held`: what redrawing them for the swaying plants costs; at «High», set
   against «High» there, when the player's own step keeps none: a phone's run at «Off» timed nothing kept, 2026-12-12),
   with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), and with the figure's right hand in the

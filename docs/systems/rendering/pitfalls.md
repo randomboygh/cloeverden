@@ -117,10 +117,18 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   and for each kind of thing the renderer assembled the shaders under it anew: on a phone ~50 programs of
   150–600 ms stopped the game at dusk (2026-11-08). Now there are a few, only for ground, walls and grass (in
   software GL 21.7 → 5.6 s); the fire's shadow does not fall on foliage and trees. Things on the ground
-  (placed, what lies, boats) and beasts stand on the layer `PixelView.LAYER_THINGS`: wherever there is a real
+  (placed, what lies) stand on the layer `PixelView.LAYER_THINGS`: wherever there is a real
   shadow («Shadow quality» from medium, `PixelView.shadow_on_things`) light with a shadow lights them too, and
   the player's shadow falls on them; their shaders of the shadow pass are assembled by the warm-up at loading
-  (`ShaderWarmup`: the faces `world_mat`/`low_mat` and the player's figure on this layer).
+  (`ShaderWarmup`: the faces `world_mat`/`low_mat` on this layer).
+- What moves on its own (beasts and their carcasses, boats and oars, tumbleweeds, the thing held for placing) stands
+  on `PixelView.LAYER_MOVING`, which only the twin lights, as the player's figure (optimization row 24, DRAW-5A): the
+  engine pairs a geometry with a light by the light's cull mask and marks that light's shadow dirty whenever a
+  shadow-casting geometry paired with it moves (Godot 4.5.1 `renderer_scene_cull.cpp:181`, `:1701`), so a beast
+  walking by a campfire redrew its whole cube every frame (town at night +313,700 shadow primitives, +207 draws; in the
+  cloud by a campfire with the kept shadows held +62..93k primitives, +100 draws a frame). Casting is picked by the
+  light's `shadow_caster_mask` alone, so they still cast, caught up by `ShadowRefresh`; the fire's real shadows (a
+  wall's, the player's) no longer fall on them.
 - The first drawing of a material under a new combination of fires compiles shaders: on a phone 100 ms and
   more, in software GL 10 s. `shader_warmup.gd` draws one of each kind under the combinations of fires
   (without fire, fire without a shadow, and fire with a shadow — by the setting of fire shadows, with the
