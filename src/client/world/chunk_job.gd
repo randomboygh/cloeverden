@@ -12,6 +12,7 @@ extends RefCounted
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
+const ChunkWorkers := preload("res://src/client/world/chunk_workers.gd")
 
 ## `part` while the columns are built.
 const BUILD := -1
@@ -42,6 +43,12 @@ var old_plants: Foliage.Job
 var far := false
 ## The frame's budget the job had when it was set aside for the edits (ChunkStreamer.stashed).
 var budget := 0
+## Where worker threads build the columns (ChunkWorkers; never an edit's): the tasks building
+## the mesh's and the plants' (null: not started, or taken back), and whether each is built.
+var mesh_task: ChunkWorkers.Task
+var plants_task: ChunkWorkers.Task
+var mesh_built := false
+var plants_built := false
 
 
 func _init(k: Vector2i, for_edit := false, to_keep := false) -> void:

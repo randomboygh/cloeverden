@@ -94,6 +94,8 @@ class Job extends RefCounted:
 	var grids := {}
 	var picked := {}
 	var cracked := {}
+	## The cells drawn as air (`holes`) as the job began: a worker thread reads these.
+	var holes := {}
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -134,7 +136,10 @@ static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int, part :=
 	job.z = z0
 	job.x = x0
 	job.part = part
-	sea_level = w.sea_level
+	job.holes = holes
+	if sea_level != w.sea_level:
+		# Written only when it differs: a worker thread may be reading it (ChunkWorkers).
+		sea_level = w.sea_level
 	job.faces = face_table()
 	job.solid = MeshBuffers.new()
 	job.water = MeshBuffers.new()
@@ -196,11 +201,11 @@ static func _prepare(job: Job, i: int) -> void:
 
 ## Sets the cells of `holes` within the job's padded copy `cells` (job.c, job.sh) to `to`.
 static func _open_holes(job: Job, cells: PackedByteArray, to: int) -> void:
-	if holes.is_empty():
+	if job.holes.is_empty():
 		return
 	var x0 := job.x0 - PAD
 	var z0 := job.z0 - PAD
-	for h: Vector3i in holes:
+	for h: Vector3i in job.holes:
 		if h.x < x0 or h.x >= job.x1 + PAD or h.z < z0 or h.z >= job.z1 + PAD or h.y < 0 or h.y >= job.w.size_y:
 			continue
 		var i := (h.y + 1) * job.dy + (h.z - z0) * job.dz + h.x - x0
@@ -211,10 +216,10 @@ static func _open_holes(job: Job, cells: PackedByteArray, to: int) -> void:
 ## The cells round `holes` may show a face now (job.cands, see _candidates): the four
 ## beside each on its level, and the ones over and under it.
 static func _hole_cands(job: Job) -> void:
-	if holes.is_empty():
+	if job.holes.is_empty():
 		return
 	var width := job.x1 - job.x0
-	for h: Vector3i in holes:
+	for h: Vector3i in job.holes:
 		for o: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1),
 				Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
 			var c := h + o
@@ -1151,7 +1156,8 @@ static func build_cap(w: WorldData, level: int, x0 := 0, z0 := 0, size := WorldD
 	if level < 0 or level >= w.size_y - 1:
 		return null
 	w.refresh_shapes()
-	sea_level = w.sea_level
+	if sea_level != w.sea_level:
+		sea_level = w.sea_level
 	var buf := MeshBuffers.new()
 	var x1: int = x0 + size
 	var z1: int = z0 + size

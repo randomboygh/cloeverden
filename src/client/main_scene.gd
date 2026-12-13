@@ -2,6 +2,7 @@ extends "res://src/client/main_base.gd"
 ## The game's scene, part 2 (see main.gd): the interface, the materials and meshes the
 ## views draw with, and the 3D scene built around the world.
 
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 
 ## The 3D scene, inside the view's SubViewport, and the snowdrifts of every chunk,
 ## shown with the snow cover.
@@ -63,6 +64,8 @@ func _build_ui() -> void:
 
 
 func _build_materials() -> void:
+	# What the chunk workers read (the barks' numbers, which young trees are drawn) is set here.
+	TableLock.begin_change()
 	atlas = PixelTextures.build_atlas()
 	PixelTextures.set_global("terrain_atlas", atlas)
 	hud.set_block_icons(atlas, PixelTextures.TILE, PixelTextures.TILES)
@@ -134,6 +137,7 @@ func _build_materials() -> void:
 	volume_caster_mat = _material(TreeVolumes.caster(TreeVolumeShader))
 	# Their drawings are read now.
 	TreeVolumes.use_materials([volume_mat, volume_wood_mat, volume_caster_mat])
+	TableLock.end_change()
 
 
 ## A copy of `shader` (world or leaves, which mark what they draw as solid or as a

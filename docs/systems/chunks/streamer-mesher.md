@@ -17,6 +17,33 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   it is neither an edit nor built to keep. `tests/unit/chunk_job_test.gd` drives `run_jobs` over a small
   world with a stand-in for Main (edit during a stream, unload during a job, lag then plants) and checks that
   invariant at every step.
+- `src/client/world/chunk_workers.gd` — **worker threads** (optimization row 12a, WORLD-1A): on a PC and in the
+  Android app (`ChunkWorkers.available()`: the engine has threads, not the browser's build, two cores or more) the
+  columns of every chunk streamed in, built to keep or building its plants (never an edit's: those stay in steps on
+  the main thread, on the real world, with the edit budget) are built by tasks of the engine's `WorkerThreadPool`,
+  at most `SLOTS` (2) at once: a chunk's mesh and its plants side by side (`ChunkStreamer._build_away`; a chunk new
+  on screen needs only its mesh to show its ground, its plants' task is not started while the screen lags). The main
+  thread starts the job as before (`ChunkMesher.start`, `Foliage.start`), swaps the job's world for a copy of the
+  chunk and the eight round it (`WorldData.snapshot`: cells, shapes, column masks, trees, forms, turf, beds, cracks,
+  and the biomes of a ring more; ~0.25 ms on a PC, the arrays copied only when one side writes), and the task builds
+  every column (`BATCH` 8 between two looks at the lock); the frame only asks whether it ended, takes the job back
+  with the real world (`take`, before `finish_part`, `keep` or `patch`, which read `job.w`) and finishes it as before
+  (meshes and nodes are made on the main thread only). The frame's budgets then go to the session's generation and
+  the finishing parts. An edit in the chunk, the chunk freed or a jump drops the job as before (`_drop_job` →
+  `ChunkWorkers.drop`: the task ends at its next columns, its result is never taken); the streamer waits for its
+  tasks when it goes with its scene. `ChunkStreamer.threads` off (the browser, `chunk_job_test`'s counted steps, the
+  benchmark's cases «without worker threads») is the stepped path below, unchanged; both give the same buffers
+  (`chunk_job_test` `_test_threads`; 144 chunks of 3 worlds built both ways while the main thread kept changing the
+  world, to the bit). **What a worker may touch** (`src/shared/content/table_lock.gd`): its job and its copy of the
+  world are its own; the content tables (`Mat`, `Trees`, `Plants`, `Biomes`, the barks' numbers, `Grass`'s rules)
+  are read between `TableLock.enter` and `leave`, and whoever replaces them on the main thread does it between
+  `begin_change` and `end_change` (`Mods._refresh_registries`, `Caches.forget_materials`, `Main._build_materials`;
+  the jobs begun before are started anew) or keeps the workers waiting (`pause`/`resume`: `LandMap` swaps the biomes
+  for its rows each frame); the caches filled as they are asked (`Growth._probes`, `Grass.fairy_ring`, the groups of
+  the mods' plants) are under `TableLock.memo` on every thread; the tables made on first use are made on the main
+  thread before a task starts (`ChunkWorkers.warm`); the cells drawn as holes are taken into the job at its start
+  (`Job.holes`). New code reached from `ChunkMesher.step` or `Foliage.step` must keep to this: no static written, no
+  cache filled on the way, nothing of the real world read.
 - `src/client/world/chunk_streamer.gd` — the queue and the budgets: first those near the spawn (before the
   game), then within `reach()` by the screen (no less than `LOAD_RANGE` = `Session.ZONE`, 5 chunks; a window
   wider than a phone's — farther, `Session.reach_for` from half the screen, up to `Session.ZONE_MOST` 10; the

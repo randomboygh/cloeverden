@@ -24,6 +24,7 @@ const Eras := preload("res://src/shared/content/eras.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Terrain := preload("res://src/shared/content/terrain.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 
 ## Mods of older saves and settings that live on as bundles of another mod (the old sounds
 ## mod held the notes too).
@@ -129,9 +130,12 @@ static func check_registries() -> PackedStringArray:
 
 static func _refresh_registries(keep_cells := false) -> void:
 	_built = Content.generation
+	# No worker thread reads the tables while they are replaced (TableLock).
+	TableLock.begin_change()
 	for r: Script in REGISTRIES:
 		if r != Mat or not keep_cells:
 			r.refresh()
+	TableLock.end_change()
 
 
 ## Makes `bundles` the set the next `rescan` (or `activate`) loads, without loading it: the

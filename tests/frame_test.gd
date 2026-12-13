@@ -255,7 +255,10 @@ func _run_paused() -> void:
 	var far_before: bool = far_built.call()
 	paused_worst = 0
 	paused = true
-	for i in 3000:
+	# By time, not frames: where worker threads build the columns (ChunkWorkers), a headless
+	# frame with nothing else to do takes a fraction of a millisecond.
+	var until := Time.get_ticks_msec() + 180000
+	while Time.get_ticks_msec() < until:
 		var b0: int = streamer.budget_us
 		await process_frame
 		paused_worst = maxi(paused_worst, streamer.budget_us - b0)
@@ -730,7 +733,8 @@ func _run_night_fire() -> void:
 	for i in 3000:
 		var b: int = main.chunks.budget_us
 		await process_frame
-		quiet = quiet + 1 if main.chunks.budget_us == b else 0
+		# A job in the worker threads costs the frame nothing while it is built.
+		quiet = quiet + 1 if main.chunks.budget_us == b and main.chunks.job == null else 0
 		if quiet >= 30:
 			break
 	_check(main.fire_shadows.multimesh.visible_instance_count > 0, "the campfire throws shadows at night")

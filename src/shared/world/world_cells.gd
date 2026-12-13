@@ -249,6 +249,10 @@ var all_bits: int
 var top_bit: int
 ## Columns whose shapes are out of date: x0, z0, x1, z1 (ends exclusive), empty if x0 >= x1.
 var _dirty := PackedInt32Array([0, 0, 0, 0])
+## In a copy of a part of a world (WorldData.snapshot): the biomes of the chunks round the
+## ones copied, by chunk key (Chunk.biome), for what looks farther than a chunk (the shore
+## a water plant grows by, Grass.shore_biome).
+var far_biome := {}
 ## The chunk looked up last, which the next lookup most often wants again.
 var _last_key := Vector2i(1 << 30, 0)
 var _last: Chunk
@@ -332,7 +336,12 @@ static func col_of(x: int, z: int) -> int:
 ## or did not know it (see Chunk.biome).
 func biome_at(x: int, z: int) -> int:
 	var c: Chunk = chunk_at(x, z)
-	return NO_BIOME if c == null else c.biome[col_of(x, z)]
+	if c == null:
+		if far_biome.is_empty():
+			return NO_BIOME
+		var far: Variant = far_biome.get(Vector2i(x >> SHIFT, z >> SHIFT))
+		return NO_BIOME if far == null else far[col_of(x, z)]
+	return c.biome[col_of(x, z)]
 
 
 ## A new empty chunk (all air), replacing what was kept there.

@@ -15,6 +15,7 @@ extends RefCounted
 const Mat := preload("res://src/shared/content/materials.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 const CELL := WorldData.CELL
@@ -715,11 +716,18 @@ static func in_group(g: Dictionary, x: int, z: int) -> bool:
 	var grid: int = g.grid
 	var reach: int = g.reach
 	var at := Vector2i(x, z)
+	var found := false
+	# The squares' spots are kept as they are asked (g.kept): the chunk workers ask too.
+	TableLock.memo.lock()
 	for sx in range(floori(float(x - reach) / grid), floori(float(x + reach) / grid) + 1):
 		for sz in range(floori(float(z - reach) / grid), floori(float(z + reach) / grid) + 1):
 			if _group_spots(g, Vector2i(sx, sz)).has(at):
-				return true
-	return false
+				found = true
+				break
+		if found:
+			break
+	TableLock.memo.unlock()
+	return found
 
 
 ## The spots (columns, a set) of the group of square `sq` of the plant with groups `g`.
@@ -817,10 +825,18 @@ const RINGS_KEPT := 4096
 
 
 ## The fairy ring whose square column x, z lies in: its middle (cells, x and z) and
-## radius in z of the result, radius 0 when that square has none.
+## radius in z of the result, radius 0 when that square has none. The squares are kept under
+## TableLock.memo: the chunk workers ask too.
 static func fairy_ring(x: int, z: int) -> Vector3:
 	if Plants.RING_SHARE <= 0.0:
 		return Vector3.ZERO
+	TableLock.memo.lock()
+	var out := _ring_kept(x, z)
+	TableLock.memo.unlock()
+	return out
+
+
+static func _ring_kept(x: int, z: int) -> Vector3:
 	var g := Vector2i(floori(float(x) / RING_GRID), floori(float(z) / RING_GRID))
 	if _rings.has(g):
 		return _rings[g]

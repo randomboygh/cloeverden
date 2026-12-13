@@ -56,6 +56,16 @@ Status: ACTIVE. The full text of the rules and gotchas that `CLAUDE.md` keeps in
   Moving a script means changing every `preload` path; moving content changes ids and needs the
   rename maps (`Items.canon`, `Mods.RENAMED`, `Mat.RENAMED`) for old saves.
 
+- **Worker threads.** On a PC and in the Android app the columns of a chunk's mesh and plants are built in worker
+  threads (`ChunkWorkers`, optimization row 12a), from a copy of the chunk and its neighbours (`WorldData.snapshot`).
+  GDScript has no locks of its own: a Dictionary or an Array one thread writes while another reads is a rare crash.
+  So code reached from `ChunkMesher.step` or `Foliage.step` writes no static and fills no cache on the way (make the
+  table on the main thread in `ChunkWorkers.warm`, keep it in the job, or guard it with `TableLock.memo` on every
+  thread that reads it), reads the world only through the job's `w`, and touches no node, resource or engine
+  singleton. Whoever replaces a content table the workers read does it between `TableLock.begin_change` and
+  `end_change`. A new member of the world that the meshers read is copied in `WorldData.snapshot`. Details:
+  `docs/systems/chunks/streamer-mesher.md`.
+
 ## Gotchas
 
 Each in one line; the system's context doc has the detail.

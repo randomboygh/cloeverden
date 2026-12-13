@@ -11,6 +11,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 
 ## A crown point belongs to the nearest trunk within this many cells.
 const TREE_REACH := 8
@@ -474,8 +475,15 @@ const PROBES := 4
 
 ## The points of the crown of `look` (offsets, see _offsets) that tell a standing tree from
 ## a stump: the PROBES nearest its trunk whose leaves reach over its top; kept in the look
-## for each way it stands ("probes").
+## for each way it stands ("probes"), under TableLock.memo: the chunk workers ask too.
 static func _probes(look: Dictionary, turn: int, odd: int, step: int) -> Array[Vector3i]:
+	TableLock.memo.lock()
+	var out := _probes_kept(look, turn, odd, step)
+	TableLock.memo.unlock()
+	return out
+
+
+static func _probes_kept(look: Dictionary, turn: int, odd: int, step: int) -> Array[Vector3i]:
 	var kept: Dictionary = look.get_or_add("probes", {})
 	var key := (step * TreeLooks.TURNS + turn) * 2 + odd
 	if kept.has(key):
