@@ -1121,13 +1121,28 @@ func _run_save() -> void:
 	# A save while playing goes a few chunks a frame.
 	main.save._clock = main.save.INTERVAL
 	frames = 0
+	var ending := 0
 	await process_frame
 	while main.save._writing and frames < 100:
+		ending += 1 if main.save._end >= 0 else 0
 		await process_frame
 		frames += 1
 	_check(frames < 100 and main.save.has_save, "the game saves while playing (%d frames)" % frames)
+	# Its end a step a frame (optimization row 9): the player and the summary, world.json joined, written, all moved.
+	_check(ending >= 2 and main.save._end == -1 and WorldStore.remove_beside(main.save.store.dir) == 0,
+		"the end of a save while playing goes over frames of its own (%d), nothing left beside" % ending)
+	# current.json once a session: it names this world already.
+	var current := WorldStore.root + "/current.json"
+	DirAccess.remove_absolute(current)
 	main.save.flush()
+	_check(not FileAccess.file_exists(current), "current.json is not written again by every save")
+	WorldStore.write_current(main.world_seed, main.world_options)
 	var dir: String = main.save.store.dir
+	var maps: Dictionary = main.save.store.read_maps()
+	var region_px: int = main.hud.minimap.REGION_PX
+	_check(not maps.is_empty() and main.hud.minimap.unsaved.is_empty()
+		and maps.values().all(func(d: PackedByteArray) -> bool: return d.size() == region_px * region_px * 4),
+		"the map's regions are saved with the world and read back (FastLZ, read as zstd was)")
 	_check(FileAccess.file_exists(dir + "/" + WorldStore.BACKUP) and WorldStore.remove_beside(dir) == 0
 		and main.world.unsaved.is_empty(), "a save keeps the world.json before it and leaves nothing beside its files")
 	var listed := WorldStore.list_worlds()

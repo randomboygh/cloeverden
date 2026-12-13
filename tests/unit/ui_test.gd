@@ -208,7 +208,8 @@ func _test_bench_kinds() -> void:
 		and not shadows.has("trees") and not shadows.has("forest, day: shadows off"),
 		"a run times the anchors its cases are set against, nothing else of the others': %s" % [shadows])
 	var world: Array = names.call(plan_of.call(["world"]))
-	_check(world == ["chunks being built", "forest, day", "far chunks built again", "walk 30 s through new land"],
+	_check(world == ["chunks being built", "forest, day", "far chunks built again", "autosave", "autosave, old way",
+		"walk 30 s through new land"],
 		"the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])
 	var gn: Array = names.call(graphics)

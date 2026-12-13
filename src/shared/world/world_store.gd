@@ -385,14 +385,27 @@ func read_maps() -> Dictionary:
 	return out
 
 
-func write_map(key: Vector2i, data: PackedByteArray) -> bool:
+## Writes region `key` of the explored map (its pixels, Minimap.save_region). Packed with FastLZ, about 5 times
+## quicker than zstd for a file 2-3 times larger (~130 KB; 1.4 against 7 ms here, audit CPU-4 B), and not opened
+## again to check it: the map is not the world. Both read the same (the file says how it is packed). With `zstd` as
+## before (the benchmark's «autosave, old way»).
+func write_map(key: Vector2i, data: PackedByteArray, zstd := false) -> bool:
 	var path := "%s/map/%d_%d.bin" % [dir, key.x, key.y]
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open_compressed(path + ".tmp", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open_compressed(path + ".tmp", FileAccess.WRITE,
+		FileAccess.COMPRESSION_ZSTD if zstd else FileAccess.COMPRESSION_FASTLZ)
 	if f == null:
 		push_error("cannot write %s: %s" % [path, error_string(FileAccess.get_open_error())])
 		return false
-	return _written(f, path, f.store_var(data)) and _replace(path)
+	if zstd:
+		return _written(f, path, f.store_var(data)) and _replace(path)
+	var ok := f.store_var(data) and f.get_error() == OK
+	f.close()
+	if not ok:
+		push_error("cannot write %s: the write failed, the file there is kept" % path)
+		DirAccess.remove_absolute(path + ".tmp")
+		return false
+	return _replace(path)
 
 
 ## How many chunks are on disk.

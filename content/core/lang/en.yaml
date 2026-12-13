@@ -426,6 +426,7 @@
 "[chunk]": "chunk"
 "[map]": "map"
 "[world_n2]": "world"
+"[snapshot]": "snapshot"
 
 # src/client/settings.gd
 "[territory_can_be_cleared_only]": "Territory can be cleared only in your own world"
@@ -2619,7 +2620,7 @@
 "[benchmark_graphics_note]": "The sun's shadow map, the sun rays and the haze, the ground, the grass, the crowns, the animals and the interface hidden, the other presets and a smaller pixel."
 "[benchmark_weather_note]": "Downpour, storm, snow, blizzard, dense fog and a forest fire, and the morning and the evening in the forest."
 "[benchmark_water_note]": "The lake by day with the other steps of the water effects, and at night with each of its parts turned off in turn."
-"[benchmark_world_note]": "The far land built again, and a walk of 30 seconds through new land."
+"[benchmark_world_note]": "The far land built again, saves while playing, and a walk of 30 seconds through new land."
 "[benchmark_none_picked]": "Turn on at least one run."
 "[benchmark_picked]": "Cases turned on: %d, about %d min"
 "[copied]": "Copied"
