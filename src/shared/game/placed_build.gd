@@ -39,7 +39,8 @@ func put_from_bag(who, id: String, slot: int, top: int, view := -1) -> bool:
 	var rest := rest_of(item.id)
 	var spot: Variant = _spot_in_front(who, top, n, shape.offsets, rest, shape.high)
 	if spot == null:
-		who.nag("put", "[there_is_no_wall_in]" if rest == ON_WALL else Lang.line("[needs_a_level_space_in]", [n, n]) if rest != ANYWHERE else "[no_room_for_stairs_in]")
+		who.nag("put", "[there_is_no_wall_in]" if rest == ON_WALL else "[needs_shallow_water_in]" if rest == IN_WATER \
+			else Lang.line("[needs_a_level_space_in]", [n, n]) if rest != ANYWHERE else "[no_room_for_stairs_in]")
 		return false
 	if rest == ON_WALL:
 		turn = wall_turn(spot, turn)

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fish_trap/bundle.yaml
+"[tools.fish_trap.bundle]": "Balık sepeti"
+
+# content/tools/fish_trap/data/items.yaml
+"[tools.items.fish_trap]": "Balık sepeti"
+"[tools.items.fish_trap.about]": "Huni ağızlı, çubuklardan örülmüş bir sepet. Onu bir hücre derinliğindeki suyun dibine koy: balıklar kendiliğinden girer, içinde yem varsa çok daha sık. Üç balık alır ve içinde bozulmazlar."
+
+# content/tools/fish_trap/data/recipes.yaml
+"[tools.recipes.fish_trap]": "Balık sepeti"

@@ -24,12 +24,14 @@ const SIGN_KEY_MOST := 40
 ## How a thing set down rests (see _fits): on solid ground; anywhere, over air too, as
 ## blocks are laid (stairs); on the ground or on a ladder under it (a ladder); in a floor,
 ## a solid cell beside it (a hatch); against a wall, a solid cell beside it at its level
-## (a sign hung on a wall, turned its back to it, see wall_turn).
+## (a sign hung on a wall, turned its back to it, see wall_turn); on the bottom of water a
+## cell deep, air over it (a fish trap, an item's `in_water`).
 const ON_GROUND := 0
 const ANYWHERE := 1
 const ON_LADDER := 2
 const IN_FLOOR := 3
 const ON_WALL := 4
+const IN_WATER := 5
 ## How near (cells, from the sign's middle) the text of a sign is shown over it.
 const SIGN_READ := 3.0
 ## The longest name a cross keeps, and the most counts of a life (Character.grave_of).
@@ -125,7 +127,7 @@ static func is_ladder(e: Dictionary) -> bool:
 	return not is_light(e) and Items.get_item(e.item).get("ladder", false)
 
 
-## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR).
+## How item `id` rests when set down (ON_GROUND, ANYWHERE, ON_LADDER, IN_FLOOR, ON_WALL, IN_WATER).
 static func rest_of(id: String) -> int:
 	var item := Items.get_item(id)
 	if item.get("steps", false):
@@ -136,6 +138,8 @@ static func rest_of(id: String) -> int:
 		return IN_FLOOR
 	if item.get("wall", false):
 		return ON_WALL
+	if item.get("in_water", false):
+		return IN_WATER
 	return ON_GROUND
 
 

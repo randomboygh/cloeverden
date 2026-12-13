@@ -6,7 +6,7 @@
 
 # content/tools/fish_trap/data/items.yaml
 "[tools.items.fish_trap]": "Верша"
-"[tools.items.fish_trap.about]": "Корзина из прутьев с воронкой. Поставь её на дно на мелководье у берега: рыба сама заплывает внутрь, а с наживкой чаще."
+"[tools.items.fish_trap.about]": "Корзина из прутьев с воронкой. Поставь её на дно в воду глубиной в одну клетку: рыба сама заплывает внутрь, с наживкой гораздо чаще. Вмещает трёх рыб, и в ней они не портятся."
 
 # content/tools/fish_trap/data/recipes.yaml
 "[tools.recipes.fish_trap]": "Верша"

@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fish_trap/bundle.yaml
+"[tools.fish_trap.bundle]": "Nasse"
+
+# content/tools/fish_trap/data/items.yaml
+"[tools.items.fish_trap]": "Nasse"
+"[tools.items.fish_trap.about]": "Un panier de baguettes à l'entrée en entonnoir. Pose-le au fond, dans une eau profonde d'une case : les poissons y entrent d'eux-mêmes, bien plus souvent avec un appât dedans. Elle contient trois poissons, qui y restent frais."
+
+# content/tools/fish_trap/data/recipes.yaml
+"[tools.recipes.fish_trap]": "Nasse"

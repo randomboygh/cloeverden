@@ -6,7 +6,7 @@
 
 # content/tools/fish_trap/data/items.yaml
 "[tools.items.fish_trap]": "Fish trap"
-"[tools.items.fish_trap.about]": "A basket of rods with a funnel mouth. Set it on the bottom in shallow water by the shore: fish swim in by themselves, more often with bait inside."
+"[tools.items.fish_trap.about]": "A basket of rods with a funnel mouth. Set it on the bottom in water one cell deep: fish swim in by themselves, much more often with bait inside. It holds three fish, and they stay fresh in it."
 
 # content/tools/fish_trap/data/recipes.yaml
 "[tools.recipes.fish_trap]": "Fish trap"

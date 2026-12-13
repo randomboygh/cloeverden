@@ -68,7 +68,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the last look (sleep and time away included): a kind its bait lures, on the ground of one of its biomes, is
   caught with the chance `1 − exp(−days / trap_days)` (rabbit: once a day on average; `trap_days` 0 never),
   eating one bait (`_put_in`). The biome under the trap comes from the layout (`trap_biome`, `WorldGen.biome_of`), since a far trap's chunk is mostly forgotten (things set down do not keep one). A live item (`alive`, `released_kind`) in the hand is
-  `tend_kind` «release», `release` lets it out a cell ahead, tame and its own (`Wildlife.release`))
+  `tend_kind` «release», `release` lets it out a cell ahead, tame and its own (`Wildlife.release`). A fish trap
+  (backlog 2б.13, item `fish_trap`, set down `in_water`: `Placed.IN_WATER`, on the bottom of water a cell deep with
+  air over it, `_wet`) is looked at in the same step (`step_fish_traps`): with its `fish_bait` in it `FISH_LURE`,
+  without `FISH_BARE` of the looks call the nearest fish (a swimmer with `catch`, `Fishing.catch_of`) within
+  `fish_trap` cells; one that gets within `TRAP_NEAR` stays in it as its `catch`, eating one bait (`_fish_put_in`),
+  up to `fish_holds` fish (`fish_in`); frozen over it calls none. Far from players `step_far_fish` catches a fish of
+  the water's biome (`far_fish_kinds`, picked by school size `count`) with the chance `1 − exp(−days × present /
+  mean)`, the mean `fish_days` with bait, `FISH_BARE_DAYS` times it without; `keeps` 0 keeps its fish fresh)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the water column ahead within `LAUNCH_REACH`, the whole
   hull `Body.HULL` on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on

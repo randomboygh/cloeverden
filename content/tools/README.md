@@ -42,6 +42,7 @@ content/tools/
   boiled_water/ rain_catcher/ rain_barrel/ well/   water: sea water boiled in a pot, rain catchers, a well and a bucket
   boats/                        a raft (by hand from logs and rope) and a boat with oars (at the workbench): `vessel`, `oars`
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)
+  fish_trap/                    a fish trap (by hand from branches and rope, fishing 2): set on the bottom of water a cell deep (`in_water`), it calls fish (`fish_trap`), more often with bait (`fish_bait`), holds three fresh (`fish_holds`, `keeps`)
   stairs/ door/ window/ hatch/ ladder/ fence/   building: a staircase, doors 1×2, 2×2, 2×3, 3×3, windows 1×1, 1×2, 2×1, 2×2, 3×2,
                                 hatches 1×1 and 2×2, a ladder, a fence with a wicket and a gate
   furniture/ fireplace/         furniture (tables, stools, chairs, benches, beds, cupboards, bookcases, shelves, a safe, a barrel, a brine

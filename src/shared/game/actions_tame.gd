@@ -21,6 +21,12 @@ extends "res://src/shared/game/actions_nature.gd"
 ## its biomes, is caught by chance, on average once in its species' `trap_days` days of
 ## the game (step_far_traps), so a trap left far away has an animal in it on return, the
 ## days slept or away counted too.
+## A fish trap (an item's `fish_trap`, backlog 2b.13) set down on the bottom of shallow water
+## calls the fish the same way (step_fish_traps): a swimmer with a `catch` within its reach
+## comes FISH_LURE of the looks with its `fish_bait` in it (and eats one), FISH_BARE without,
+## and one that swims into it stays in it as its `catch`, up to `fish_holds`; far from every
+## player the fish of the water's biome are caught by chance (step_far_fish). Frozen over, it
+## catches nothing. What it holds does not spoil (the item's `keeps`).
 
 const PlacedScript := preload("res://src/shared/game/placed.gd")
 
@@ -40,6 +46,12 @@ const TRAP_EVERY := 2.0
 const TRAP_LURE := 0.3
 const TRAP_NEAR := 1.0 * CELL
 const TRAP_COME := 40.0
+## A fish trap's chances at each look that a fish in reach comes to it, with bait in it and
+## without; without bait a far one catches FISH_BARE_DAYS times as seldom.
+const FISH_LURE := 0.3
+const FISH_BARE := 0.05
+const FISH_BARE_DAYS := 4.0
+const FishingScript := preload("res://src/shared/game/fishing.gd")
 
 ## Which of each owner's tame ones last had a young one, by animal id: when (days).
 var _bred := {}
@@ -52,6 +64,8 @@ var _trap_rng := Dice.fresh()
 var _trap_at := -1.0
 ## The biome under each far trap looked at (by cell; see trap_biome).
 var _trap_biome := {}
+## The time of the clock (days) at the last look at the far fish traps, -1 before the first.
+var _fish_at := -1.0
 
 
 ## The number `who` is known by as an owner (Player.id; 0 for one without).
@@ -254,9 +268,15 @@ func step_traps(seconds: float) -> void:
 		return
 	_trap_wait = TRAP_EVERY
 	var traps := {}
+	var fish_traps := {}
 	for e: Dictionary in wildlife.placed.traps:
-		traps[e.cell] = e
+		if is_fish_trap(e):
+			fish_traps[e.cell] = e
+		else:
+			traps[e.cell] = e
 	for cell in _lured.keys():
+		if fish_traps.has(cell):
+			continue
 		var lure: Dictionary = _lured[cell]
 		var a = lure.a
 		var e: Dictionary = traps.get(cell, {})
@@ -293,6 +313,7 @@ func step_traps(seconds: float) -> void:
 			best.think = 0.0
 			_lured[cell] = {"a": best, "t": 0.0}
 	step_far_traps(traps)
+	step_fish_traps(fish_traps)
 
 
 ## The traps `traps` (by cell) far from every player catch by chance over the days of
@@ -312,6 +333,150 @@ func step_far_traps(traps: Dictionary) -> void:
 			if _trap_rng.randf() < far_catch_chance(kind, e, days) and _put_in(e, kind):
 				wildlife.lose(kind, PlacedScript.center(e), false)
 				break
+
+
+## Whether trap `e` is a fish trap (its item's `fish_trap`).
+static func is_fish_trap(e: Dictionary) -> bool:
+	return float(Items.get_item(e.item).get("fish_trap", 0.0)) > 0.0
+
+
+## How many fish fish trap `e` holds (the `catch` items in it).
+static func fish_in(e: Dictionary) -> int:
+	var n := 0
+	for kind in AiRules.SPECIES:
+		var spec: Dictionary = AiRules.SPECIES[kind]
+		var caught: String = spec.get("catch", "")
+		if caught != "" and spec.get("swims", false):
+			n += e.items.count(caught)
+	return n
+
+
+## Whether fish trap `e` takes no more fish: full, or frozen over.
+func _fish_trap_shut(e: Dictionary) -> bool:
+	return fish_in(e) >= int(Items.get_item(e.item).get("fish_holds", 3)) or world.frozen_at(e.cell.x, e.cell.z)
+
+
+## Whether fish trap `e` has its bait in it.
+static func _fish_baited(e: Dictionary) -> bool:
+	var bait: String = Items.get_item(e.item).get("fish_bait", "")
+	return bait != "" and e.items.count(bait) > 0
+
+
+## The fish traps `traps` (by cell) looked at (see step_traps): a fish that comes to one
+## and gets to its middle swims into it; one that does not in TRAP_COME seconds, or whose
+## trap is gone or shut, goes its way; a fish in reach of a trap with none coming may come.
+func step_fish_traps(traps: Dictionary) -> void:
+	for cell in _lured.keys():
+		var lure: Dictionary = _lured[cell]
+		if not traps.has(cell):
+			# A live trap's (step_traps), or one gone, let go there.
+			continue
+		var e: Dictionary = traps[cell]
+		var a = lure.a
+		lure.t += TRAP_EVERY
+		if a.gone or a.hurt > 0.0 or _fish_trap_shut(e):
+			_let_go_trap(cell)
+			continue
+		var mid := PlacedScript.center(e)
+		if Vector2(a.pos.x - mid.x, a.pos.z - mid.z).length() <= TRAP_NEAR:
+			_lured.erase(cell)
+			a.bait = Vector3.INF
+			if _fish_put_in(e, FishingScript.catch_of(a)):
+				wildlife.take(a)
+		elif lure.t > TRAP_COME:
+			_let_go_trap(cell)
+	for cell in traps:
+		var e: Dictionary = traps[cell]
+		if _lured.has(cell) or _fish_trap_shut(e):
+			continue
+		if _trap_rng.randf() >= (FISH_LURE if _fish_baited(e) else FISH_BARE):
+			continue
+		var mid := PlacedScript.center(e)
+		var best = null
+		var best_d: float = float(Items.get_item(e.item).fish_trap) * CELL
+		for a in wildlife.animals:
+			if a.gone or a.hurt > 0.0 or a.bait.is_finite() or FishingScript.catch_of(a) == "":
+				continue
+			var d := Vector2(a.pos.x - mid.x, a.pos.z - mid.z).length()
+			if d < best_d:
+				best = a
+				best_d = d
+		if best != null:
+			best.bait = Vector3(mid.x, best.pos.y, mid.z)
+			best.think = 0.0
+			_lured[cell] = {"a": best, "t": 0.0}
+	step_far_fish(traps)
+
+
+## The fish traps `traps` (by cell) far from every player catch by chance over the days of
+## the clock since the last look (_fish_at): on average one fish
+## in the item's `fish_days` days with bait (one eaten), FISH_BARE_DAYS times as seldom
+## without, of a kind that lives in the water's biome, picked by how many of each live in a
+## school (`count`); fewer where its district is fished out (Wildlife.present).
+func step_far_fish(traps: Dictionary) -> void:
+	var days := _fish_days_since()
+	if days <= 0.0:
+		return
+	for cell: Vector3i in traps:
+		var e: Dictionary = traps[cell]
+		if _lured.has(cell) or _fish_trap_shut(e) or not trap_far(e):
+			continue
+		var kinds := far_fish_kinds(e)
+		if kinds.is_empty():
+			continue
+		var mean: float = float(Items.get_item(e.item).get("fish_days", 1.0)) * (1.0 if _fish_baited(e) else FISH_BARE_DAYS)
+		var kind := _pick_fish(kinds)
+		var about: float = wildlife.present(kind, wildlife.district_of(PlacedScript.center(e)))
+		if _trap_rng.randf() < 1.0 - exp(-days * about / mean) and _fish_put_in(e, AiRules.SPECIES[kind].catch):
+			wildlife.lose(kind, PlacedScript.center(e), false)
+
+
+## The days of the clock since the last look at the far fish traps (0 at the first).
+func _fish_days_since() -> float:
+	var now: float = clock.now()
+	var days := 0.0 if _fish_at < 0.0 else maxf(now - _fish_at, 0.0)
+	_fish_at = now
+	return days
+
+
+## The kinds of fish living in the water of fish trap `e` (swimmers with a `catch` whose
+## biomes hold the biome under it, any with none), by kind: how many live in a school.
+func far_fish_kinds(e: Dictionary) -> Dictionary:
+	var out := {}
+	var b := trap_biome(e)
+	for kind in AiRules.SPECIES:
+		var spec: Dictionary = AiRules.SPECIES[kind]
+		if not spec.get("swims", false) or spec.get("catch", "") == "" or not Items.has(spec.catch):
+			continue
+		var biomes: Array = spec.get("biomes", [])
+		if not biomes.is_empty() and (b == BiomesData.NONE or not BiomesData.IDS[b] in biomes):
+			continue
+		out[kind] = maxf(float(spec.get("count", 1)), 1.0)
+	return out
+
+
+## One of `kinds` (kind: weight) by chance, by weight.
+func _pick_fish(kinds: Dictionary) -> String:
+	var sum := 0.0
+	for w: float in kinds.values():
+		sum += w
+	var roll := _trap_rng.randf() * sum
+	for kind: String in kinds:
+		roll -= kinds[kind]
+		if roll <= 0.0:
+			return kind
+	return kinds.keys()[-1]
+
+
+## A fish caught as `catch` goes into fish trap `e`, eating one bait when there is any;
+## false (the trap as it was) without the room.
+func _fish_put_in(e: Dictionary, catch: String) -> bool:
+	if catch == "" or e.items.add(catch, 1) < 1:
+		return false
+	var bait: String = Items.get_item(e.item).get("fish_bait", "")
+	if bait != "":
+		e.items.remove(bait, 1)
+	return true
 
 
 ## Whether no player is within SPAWN_REACH of trap `e`, so no animal lives around it.

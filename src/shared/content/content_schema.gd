@@ -305,6 +305,18 @@ const SCHEMAS := {
 		# A live animal caught in a trap (a creature's `trapped`): let out by the action
 		# button, tame.
 		"alive": {"type": "bool", "default": false},
+		# Set down on the bottom of water a cell deep, air over it (Placed.IN_WATER: a fish trap).
+		"in_water": {"type": "bool", "default": false},
+		# A fish trap (ActionsTame.step_fish_traps, backlog 2b.13): set down in water, it calls
+		# the fish (swimmers with a `catch`) from this many cells, and one that swims into it
+		# stays in it as its `catch`, `fish_holds` at most. With `fish_bait` in it a fish comes
+		# FISH_LURE of the times, without FISH_BARE (one bait eaten a fish); far from every
+		# player one of the fish of the water's biome is caught on average once in `fish_days`
+		# days with bait, FISH_BARE_DAYS times as long without.
+		"fish_trap": {"type": "float", "min": 0.0, "default": 0.0},
+		"fish_holds": {"type": "int", "min": 1, "default": 3},
+		"fish_days": {"type": "float", "min": 0.05, "default": 1.0},
+		"fish_bait": {"type": "ref:items", "soft": true, "default": "", "rel": "consumes"},
 		# A light is used up as it burns: once lit in a hand, one of the stack burns this
 		# many seconds and is gone (Character.burning); 0 burns for ever.
 		"burns": {"type": "float", "min": 0.0, "default": 0.0},

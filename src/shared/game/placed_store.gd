@@ -84,8 +84,8 @@ var seated: Array = []
 var stores: Array = []
 var catchers: Array = []
 var snows: Array = []
-## The traps set down (an item's `trap`), which the traps' step goes over (2026-12-03
-## audit GAME-109).
+## The traps set down (an item's `trap` or `fish_trap`), which the traps' step goes over
+## (2026-12-03 audit GAME-109).
 var traps: Array = []
 ## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
@@ -800,7 +800,7 @@ func _index(e: Dictionary) -> void:
 	if is_seat(e):
 		seated.append(e)
 		_add_to(_role_chunks.seated, chunk, e)
-	if e.items != null and float(Items.get_item(e.item).get("trap", 0.0)) > 0.0:
+	if e.items != null and (float(Items.get_item(e.item).get("trap", 0.0)) > 0.0 or float(Items.get_item(e.item).get("fish_trap", 0.0)) > 0.0):
 		traps.append(e)
 		_add_to(_role_chunks.traps, chunk, e)
 	if e.items != null:

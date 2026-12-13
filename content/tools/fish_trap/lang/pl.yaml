@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fish_trap/bundle.yaml
+"[tools.fish_trap.bundle]": "Więcierz"
+
+# content/tools/fish_trap/data/items.yaml
+"[tools.items.fish_trap]": "Więcierz"
+"[tools.items.fish_trap.about]": "Kosz z witek z lejkowatym wlotem. Postaw go na dnie w wodzie głębokiej na jedną kratkę: ryby same wpływają do środka, z przynętą znacznie częściej. Mieści trzy ryby i nie psują się w nim."
+
+# content/tools/fish_trap/data/recipes.yaml
+"[tools.recipes.fish_trap]": "Więcierz"

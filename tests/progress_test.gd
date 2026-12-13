@@ -606,6 +606,9 @@ func _place(id: String) -> bool:
 			shifts.append(d * r)
 	# Twice: a round that finds no room may have met the view's cut still moving or
 	# the player out of breath after a long chain of work; a short rest, then again.
+	if Placed.rest_of(id) == Placed.IN_WATER:
+		# A fish trap goes into water a cell deep: a pond dug round a spot off the camp.
+		shifts = [Vector3(0, 0, -14), Vector3(14, 0, 0)]
 	for attempt in 2:
 		if attempt > 0:
 			print("no room for %s yet: %s" % [Items.title(id), _camp_report()])
@@ -618,6 +621,8 @@ func _place(id: String) -> bool:
 			await _go(camp + shift * CELL)
 			if Placed.rest_of(id) == Placed.ON_WALL:
 				_wall_beside(camp + shift * CELL)
+			if Placed.rest_of(id) == Placed.IN_WATER:
+				_pond_round(camp + shift * CELL)
 			for facing in SpriteSheet.COMPASS:
 				main.player.facing = facing
 				# Set down in front as the bag's old button did (the build mode sets things down
@@ -642,6 +647,20 @@ func _wall_beside(at: Vector3) -> void:
 	for dy in 2:
 		if w.get_cell(foot.x, foot.y + dy, foot.z) == Mat.AIR:
 			main.session.actions.build_cell(foot + Vector3i(0, dy, 0), Mat.STONE)
+
+
+## A pond a cell deep round the spot `at` (the column under the feet left dry), for a thing
+## set down in water (Placed.IN_WATER).
+func _pond_round(at: Vector3) -> void:
+	var w = main.session.world
+	var foot := Vector3i(floori(at.x / CELL), floori(at.y / CELL + 0.01), floori(at.z / CELL))
+	for dz in range(-4, 5):
+		for dx in range(-4, 5):
+			if dx == 0 and dz == 0:
+				continue
+			var c := foot + Vector3i(dx, -1, dz)
+			if w.is_solid(c.x, c.y - 1, c.z) and w.get_cell(c.x, c.y + 1, c.z) == Mat.AIR:
+				main.session.actions.build_cell(c, Mat.WATER)
 
 
 ## The camp as the placing sees it, for a failure's message: the view's cut, the feet,

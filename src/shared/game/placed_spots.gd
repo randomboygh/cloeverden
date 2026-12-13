@@ -572,7 +572,7 @@ func _fits(who, corner: Vector3i, top: int, offsets: Array[Vector3i] = [], rest 
 	for o: Vector3i in offsets:
 		var c := corner + o
 		# A ghost thing (_ghosts) may stand where a body is now.
-		if not _open(c, cut_from) or not _rests(c, rest) \
+		if not (_wet(c) if rest == IN_WATER else _open(c, cut_from)) or not _rests(c, rest) \
 				or _ghosts == null and who.overlaps_cell(c) or c.y > top or world.blockers.has(c) and not _swappable(c) \
 				or world.ladders.has(c) or not light_at(c).is_empty() or _in_open_door(c) or _ghost_taken(c):
 			return false
@@ -590,7 +590,8 @@ func _swappable(c: Vector3i) -> bool:
 
 
 ## Whether a thing resting as `rest` (ON_GROUND…) can stand in cell `c`: on solid ground
-## (for a ladder on a ladder too), anywhere, or in a floor (a solid cell beside it).
+## (for a ladder on a ladder too; under water for one IN_WATER, see _wet), anywhere, or in a
+## floor (a solid cell beside it).
 func _rests(c: Vector3i, rest: int) -> bool:
 	match rest:
 		ANYWHERE:
@@ -601,12 +602,21 @@ func _rests(c: Vector3i, rest: int) -> bool:
 			# On a ghost ladder, while a ghost one's place is looked for.
 			var under: Dictionary = _ghosts.thing_at(c + Vector3i.DOWN) if _ghosts != null else {}
 			return not under.is_empty() and is_ladder(under)
+		IN_WATER:
+			return _solid(c + Vector3i.DOWN)
 		IN_FLOOR, ON_WALL:
 			for d: Vector3i in SIDES:
 				if _solid(c + d):
 					return true
 			return false
 	return _solid(c + Vector3i.DOWN)
+
+
+## Whether cell `c` is water a thing IN_WATER stands in: water, not frozen over, with air
+## over it (a cell deep where it stands on the bottom, see _rests).
+func _wet(c: Vector3i) -> bool:
+	return world.get_cell(c.x, c.y, c.z) == Mat.WATER and world.get_cell(c.x, c.y + 1, c.z) == Mat.AIR \
+		and not world.frozen_at(c.x, c.z)
 
 
 ## Whether cell `c` is air, or a block put there that an opening takes out (at level
