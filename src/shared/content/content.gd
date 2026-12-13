@@ -161,7 +161,7 @@ static func asset(rec: Dictionary, rel: String) -> String:
 ## Whether file `path` (an `asset`) is there: imported into the game, or a plain file.
 static func exists(path: String) -> bool:
 	var at := real(path)
-	return at != "" and (ResourceLoader.exists(at) or FileAccess.file_exists(at))
+	return at != "" and (ResourceLoader.exists(at) or FileAccess.file_exists(at) or built_has(at))
 
 
 ## The image of picture `path` (an `asset`), null when there is none: read from the file
