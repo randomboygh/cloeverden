@@ -56,6 +56,8 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
+const BenchWalker := preload("res://src/client/ui/bench_walker.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -133,7 +135,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
 	["code", "Game code", "{at}, by day: the server inside the game (single player) stepped every frame and its animals put where each snapshot says, as before optimization row 22 (now 20 steps a second, the animals gliding between): compare the parts server players, animals, sky, wind and tracks with the base's. In the weather's run the sky's slow part (its light, grade, the season's tints, the weather's wants) worked out every frame, as before optimization row 21 (now 10 times a second): compare the part sky."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the base one (the far chunks' budget a frame, ms on average), then a walk through new land from there (and the other way at the base budget)."],
-	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
+	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with a figure walking round it, on its own layer and lit by the real shadow as before optimization row 24, with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
 	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
 		+ "on a Mali GPU their writes cost all the same), in the graphics' run the trees' marks alone off and the same "
 		+ "shaders built again unchanged (the control: a gain there is the rebuilding's, not the marks'); the trees' crowns "
@@ -227,6 +229,8 @@ var _recoded := {}
 var _vsync := -1
 ## A case set the forest fire burning round the player (Cheats «wildfire»): put out after it.
 var _fire_lit := false
+## The figure a case has walking round the player (BenchWalker, `walker`), null when none.
+var _walker: RefCounted = null
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
@@ -261,6 +265,8 @@ func _process(_delta: float) -> void:
 	# and its culling boxes hold the views all round, more drawn as the run goes on.
 	if running and game.view != null:
 		game.view.wake()
+	if _walker != null:
+		_walker.step()
 	if _collect and get_tree().paused:
 		var now := Time.get_ticks_usec()
 		if _paused_at > 0:
@@ -775,6 +781,11 @@ func _apply(c: Dictionary) -> bool:
 		game.chunks.refresh_trees()
 	if c.get("unmerged", false):
 		game.props.unmerged = true
+	if c.get("walker", false):
+		_walker = BenchWalker.make(game)
+	if c.get("moving_lit", false):
+		PixelView.moving_lit = true
+		_relight()
 	if c.get("grade_whole", false):
 		game.view.force_whole = true
 	if c.get("tick_every_frame", false):
@@ -914,6 +925,12 @@ func _undo(c: Dictionary) -> void:
 		game.chunks.refresh_trees()
 	if c.get("unmerged", false):
 		game.props.unmerged = false
+	if _walker != null:
+		_walker.drop()
+		_walker = null
+	if PixelView.moving_lit:
+		PixelView.moving_lit = false
+		_relight()
 	if c.get("grade_whole", false):
 		game.view.force_whole = false
 	if c.get("tick_every_frame", false):
@@ -998,6 +1015,19 @@ func _remember() -> void:
 		_saved_safe[k] = s.get(k)
 		s.set(k, SAFE[k])
 	s.apply()
+
+
+## The lights with a real shadow now light what PixelView.lit_by_shadow says (moving_lit changed).
+func _relight() -> void:
+	var lights: Array = []
+	if game.effects != null:
+		for f in game.effects.fires:
+			lights.append(f.light)
+	if game.player != null and "torch" in game.player:
+		lights.append(game.player.torch)
+	for light in lights:
+		if light is OmniLight3D and light.shadow_enabled:
+			PixelView.real_shadow(light, true)
 
 
 ## Puts everything back as it was before the run, the player where they stood.

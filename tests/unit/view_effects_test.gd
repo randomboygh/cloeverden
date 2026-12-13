@@ -205,6 +205,7 @@ func run() -> void:
 	_test_shadow_lights()
 	_test_shadow_refresh()
 	_test_light_ranges()
+	_test_moving_layer()
 	_test_near_lamps()
 	_test_moths()
 	_test_glow_lights()
@@ -418,6 +419,31 @@ func _test_light_ranges() -> void:
 	_check(carries.call(light, 4.0 * PixelView.reach_of(1.5)) and carries.call(twin, 4.0 * PixelView.reach_of(1.5)),
 		"with the camera lower the range is longer, and so is what the specular carries")
 	PixelView.set_view(0.0, 0.0)
+	e.free()
+
+
+## What moves on its own (PixelView.LAYER_MOVING: animals, boats, tumbleweeds, the thing held for placing) is lit by
+## a real shadow's twin, never by the light with the shadow, whose cube the engine would draw again each frame one of
+## them moves (optimization row 24); it still casts from it. The benchmark's «as before» (moving_lit) lights it again.
+func _test_moving_layer() -> void:
+	var e = Effects.new()
+	var lamp: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 0.0), 4.0, {"cell": Vector3i(2, 1, 0), "item": "tools:lantern"})
+	var light: OmniLight3D = lamp.light
+	var things_were: bool = PixelView.shadow_on_things
+	PixelView.shadow_on_things = true
+	PixelView.real_shadow(light, true)
+	var twin := light.get_node(^"Twin") as OmniLight3D
+	var M := PixelView.LAYER_MOVING
+	_check(light.light_cull_mask & M == 0 and twin.light_cull_mask & M != 0 and Effects.FIRE_CASTERS & M != 0
+		and light.light_cull_mask & PixelView.LAYER_THINGS != 0,
+		"a real shadow lights the things set down, its twin what moves, which still casts (%x, %x)" % [
+			light.light_cull_mask, twin.light_cull_mask])
+	PixelView.moving_lit = true
+	PixelView.real_shadow(light, true)
+	_check(light.light_cull_mask & M != 0 and twin.light_cull_mask & M == 0, "as before, the real shadow lights it")
+	PixelView.moving_lit = false
+	PixelView.shadow_on_things = things_were
+	light.free()
 	e.free()
 
 
