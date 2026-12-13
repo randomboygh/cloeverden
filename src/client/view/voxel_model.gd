@@ -149,3 +149,77 @@ func build_mesh() -> ArrayMesh:
 			buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
 	return buf.to_mesh()
 
+
+## `build_mesh` with the equal faces merged (optimization row 16, DRAW-6A): the open faces of
+## one side in one layer that share a colour and a flag drawn as one quad, laid out greedily
+## (rows along the first other axis, then grown along the second). The same surface and
+## colours, a fraction of the triangles (a wall panel 1,280 → ~300). `shape_only` merges
+## every open face whatever its colour and flag: a caster for the sun's shadow (DRAW-6C),
+## which draws no colour. The world shader's heat sway moves each corner by its own row, so
+## in the heat Props draws the unmerged mesh (PropMeshes).
+func build_merged_mesh(shape_only := false) -> ArrayMesh:
+	var faces := ChunkMesher.face_table()
+	var buf := MeshBuffers.new()
+	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+	var no_tiles := float(ChunkMesher.NO_TILES)
+	for d in 6:
+		var dir: Vector3i = ChunkMesher.DIRS[d]
+		var a := d / 2
+		var u := 1 if a == 0 else 0
+		var v := 1 if a == 2 else 2
+		# Layer along the side's axis -> {Vector2i(u, v): Color with the flag in its alpha}.
+		var layers := {}
+		for key in voxels:
+			var p: Vector3i = key
+			if voxels.has(p + dir):
+				continue
+			var col: Color = voxels[p]
+			var flag := ChunkMesher.FOLIAGE_VOXEL if foliage.has(p) else (ChunkMesher.GLOW_VOXEL if glowing.has(p) else 0)
+			if dir == Vector3i.UP and capped.has(p):
+				col = Color(col.r * ChunkMesher.CAP_SHADE.r, col.g * ChunkMesher.CAP_SHADE.g, col.b * ChunkMesher.CAP_SHADE.b)
+			col.a = flag
+			if shape_only:
+				col = Color(0.5, 0.5, 0.5, 0.0)
+			if not layers.has(p[a]):
+				layers[p[a]] = {}
+			layers[p[a]][Vector2i(p[u], p[v])] = col
+		var face: Dictionary = faces[d]
+		for layer: int in layers:
+			var cells: Dictionary = layers[layer]
+			var order: Array = cells.keys()
+			# Rows by v, then along u: each quad starts at its lowest corner.
+			order.sort_custom(func(m: Vector2i, n: Vector2i) -> bool: return m.y < n.y or (m.y == n.y and m.x < n.x))
+			for start: Vector2i in order:
+				if not cells.has(start):
+					continue
+				var col: Color = cells[start]
+				var w := 1
+				while cells.get(start + Vector2i(w, 0)) == col:
+					w += 1
+				var h := 1
+				var grows := true
+				while grows:
+					for i in w:
+						if cells.get(start + Vector2i(i, h)) != col:
+							grows = false
+							break
+					if grows:
+						h += 1
+				for j in h:
+					for i in w:
+						cells.erase(start + Vector2i(i, j))
+				var base := Vector3.ZERO
+				base[a] = layer
+				base[u] = start.x
+				base[v] = start.y
+				var size := Vector3.ONE
+				size[u] = w
+				size[v] = h
+				var pts := []
+				for c: Vector3 in face.corners:
+					pts.append(base + c * size)
+				var flag := int(col.a)
+				col.a = 0.5
+				buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
+	return buf.to_mesh()
+

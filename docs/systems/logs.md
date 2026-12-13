@@ -160,7 +160,9 @@ together now). The runs:
   player and the effects together; the search for their new nodes, `RenderToggles.still`, left off while timed), the
   interface, the other quality presets and a pixel a step smaller; the stencil marks taken out of the trees' shaders
   alone and, the control, every shader built again unchanged (`BenchShaders` `stencil_trees` and `same`: what
-  changing a shader in place costs by itself, as one GPU may gain from it alone; optimization row 13).
+  changing a shader in place costs by itself, as one GPU may gain from it alone; optimization row 13); then the town of the benchmark's world by day (96
+  things in rows, set against the forest's base) and there its things drawn unmerged, a mesh each and casting
+  themselves, as before optimization row 16 (`Props.unmerged`, waited for `Props.redressing`).
 - **Weather**: downpour, storm, snow, blizzard and dense fog (settled at once by the cheat `weather_now`, what each
   left on the ground put back after), a forest fire at its most round the player (the cheat `wildfire`:
   `Wildfire.light_round` sets the 10 trees nearest the player alight and the grass round them, as many columns as

@@ -210,6 +210,7 @@ func run() -> void:
 	_test_glow_lights()
 	_test_window_glow()
 	_test_two_faced_and_cut()
+	_test_merged_things()
 	_test_small_effects()
 	_test_water_leaves()
 	_test_petals()
@@ -680,6 +681,66 @@ func _test_trunk_shadow_width() -> void:
 			if width > maxf(up, foot) + 0.001 or width < minf(up, foot) - 0.001:
 				bad.append([Trees.SPECIES[species].id, scale, width, up, foot])
 	_check(bad.is_empty(), "a trunk's drawn shadow is as wide as its bark low down: %s" % [bad])
+
+
+## Every placed thing's merged mesh (VoxelModel.build_merged_mesh, optimization row 16) covers
+## the very faces of its unmerged one with their colours and flags, cut by the floors' cut too,
+## and its caster (shape only) the same faces; and it is far lighter.
+func _test_merged_things() -> void:
+	var bad := []
+	var tris := [0, 0, 0]
+	var kinds := {}
+	for id: String in Items.IDS:
+		var kind: String = Items.get_item(id).get("prop", "none")
+		if kind != "none":
+			kinds[kind] = true
+	_check(kinds.size() > 20, "the things to merge are found: %d" % kinds.size())
+	for kind: String in kinds:
+		var models := [VoxelProps.prop(kind)]
+		models.append(models[0].cut_below(maxi(1, models[0].top() / 2)))
+		for model in models:
+			if model.voxels.is_empty():
+				continue
+			var whole: ArrayMesh = model.build_mesh()
+			var merged: ArrayMesh = model.build_merged_mesh()
+			var shape: ArrayMesh = model.build_merged_mesh(true)
+			var faces: Variant = _unit_faces(whole, false)
+			if _unit_faces(merged, false) != faces:
+				bad.append(kind)
+			if _unit_faces(shape, true) != _unit_faces(whole, true):
+				bad.append(kind + " (caster)")
+			tris[0] += whole.surface_get_array_index_len(0) / 3
+			tris[1] += merged.surface_get_array_index_len(0) / 3
+			tris[2] += shape.surface_get_array_index_len(0) / 3
+	_check(bad.is_empty(), "merged things cover their faces as before: %s" % [bad])
+	_check(tris[1] * 2 < tris[0] and tris[2] <= tris[1], "merged things are lighter: %s" % [tris])
+
+
+## The unit squares a mesh's quads cover: a key per voxel face (its normal and corner) -> its
+## colour and packed word (`shape` only the face), each covered once at most (else null).
+static func _unit_faces(mesh: ArrayMesh, shape: bool) -> Variant:
+	var arrays := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var out := {}
+	for q in verts.size() / 4:
+		var lo := verts[q * 4]
+		var hi := lo
+		for k in 4:
+			lo = lo.min(verts[q * 4 + k])
+			hi = hi.max(verts[q * 4 + k])
+		var n := normals[q * 4]
+		var what: Variant = true if shape else [colors[q * 4], uv2s[q * 4]]
+		for x in range(int(lo.x), maxi(int(hi.x), int(lo.x) + 1)):
+			for y in range(int(lo.y), maxi(int(hi.y), int(lo.y) + 1)):
+				for z in range(int(lo.z), maxi(int(hi.z), int(lo.z) + 1)):
+					var key := [n, Vector3(x, y, z)]
+					if out.has(key):
+						return null
+					out[key] = what
+	return out
 
 
 ## A door and a window look alike from both sides (user 2026-11-27: the back had no handle),

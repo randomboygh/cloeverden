@@ -798,6 +798,7 @@ const SHOTS := {
 	"bench-field": {"at": [768, 294], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
 	"bench-field-evening": {"at": [768, 294], "time": 0.79, "season": 1, "weather": "clear", "world": [-3, {}]},
 	"bench-field-night": {"at": [768, 294], "time": 0.0, "season": 1, "moon": 0.5, "weather": "clear", "world": [-3, {}]},
+	"bench-town": {"at": [1080, 262], "time": 0.5, "season": 1, "weather": "clear", "world": [-3, {}]},
 	"red-rocks": {"time": 0.42, "season": 1, "place": "red_rocks"},
 	"alpine-meadow": {"time": 0.42, "season": 1, "place": "alpine_meadow"},
 	"glacier": {"time": 0.42, "season": 1, "place": "glacier"},

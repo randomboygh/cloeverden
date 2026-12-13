@@ -396,6 +396,12 @@ func remove_window(cell: Vector3i) -> void:
 	windows.remove(cell)
 
 
+## How much the ground's air trembles in the heat now (AirEffects.haze, the shaders'
+## heat_ground), 0 when it does not.
+func heat_haze() -> float:
+	return air.haze if air != null else 0.0
+
+
 ## The windows' models are made anew (WindowGlow.forget_models).
 func forget_window_models() -> void:
 	windows.forget_models()
