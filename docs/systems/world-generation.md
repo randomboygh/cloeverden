@@ -136,7 +136,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   shrubs; needs PLANTED around); the jobs `start` / `step` by a row or a tree; `find_spawn`, `pack` / a saved
   chunk comes at once SHAPED, `forget`. A chunk's window is `WINDOW` (22) columns a side for its 16, so its
   margins are its neighbours' columns: `_lay_row` takes the columns another window laid out before (`_laid`,
-  only those within `MARGIN` of a chunk's sides, before the window passes) and lays out only the rest, which a
+  only those within `MARGIN` of a chunk's sides, before the window passes; listed per chunk once, row 10) and lays out only the rest, which a
   column the same in any window allows (the test and demo worlds lay out every column, `_keeps_columns`); kept
   till every window round them is laid out (`_drop_laid`), `LAID_KEPT` chunks at most. Terrain stage
   2026-12-10: ~15 → ~10 ms a chunk on a PC, the loading of a new world in a browser −20 %.

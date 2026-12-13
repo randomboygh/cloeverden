@@ -42,8 +42,10 @@ that the rules read as is.
   `wanted_only`, set while that client lags, nothing else; of the chunks a chunk needs made first, those
   nearest to the player's chunk first, `WorldGen.needed(key, toward)`), — then the
   terrain and trees at the edge, ring by ring from the player, of each the chunks nearest to a point far along its
-  way first (`WorldGen.missing(..., toward)`); `make_chunk` too makes what a chunk needs nearest to the player first; the job lives between calls (`_gen_job`); when everything is made there is
-  nothing to scan (`_all_made`) until a zone moves or a chunk is forgotten; `make_chunk(key)` — whole, after
+  way first (`WorldGen.missing(..., toward)`), then `AHEAD` (1) ring more past the zone's edge on the side its
+  player went last (`_ahead_needed`, not past a paused game's zone, whose terrain would leave `drop()`), so a walk
+  on that way starts on land made already (optimization row 10); `make_chunk` too makes what a chunk needs nearest to the player first; the job lives between calls (`_gen_job`); when everything is made there is
+  nothing to scan (`_all_made`) until a zone moves, a player's way turns (`_made_ways`) or a chunk is forgotten; `make_chunk(key)` — whole, after
   the current job (the loading screen, tools); `forget_far(n)` — up to `n` chunks farther than `drop()`
   (`reach()` + 4) from all zones (`WorldGen.forget`, the changed ones stay), the queue is built when a zone
   moves; `gen_us`, `work_us` / `take_work()` by kinds («terrain», «saved», «trees», «shapes»);

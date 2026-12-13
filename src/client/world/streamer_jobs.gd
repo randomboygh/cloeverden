@@ -84,6 +84,13 @@ var edited := {}
 ## The columns of each of them to build again (Rect2i in cells; the whole chunk for a
 ## change of how it looks with no cell changed).
 var dirty_rects := {}
+## The chunks among them where a block was put in place of what may have been water
+## (key -> true): their plants are built again over Foliage.WET_REACH more round the
+## columns of the change (see Foliage.part_columns).
+var wet_rects := {}
+## The plants round every change built again over WET_REACH more, as before optimization row 10 (the benchmark's
+## «dig, old way»).
+var plants_all_round := false
 ## The finished mesh and plant jobs of the chunks within KEEP_CHUNKS of the player
 ## ([ChunkMesher.Job, Foliage.Job] by key), which an edit patches; the chunks within
 ## REFILL_CHUNKS with none, in the order to build them again, for idle frames;
@@ -172,6 +179,7 @@ func build_chunk(key: Vector2i) -> void:
 	_note_work("meshes", Time.get_ticks_usec() - t0)
 	dirty_chunks.erase(key)
 	dirty_rects.erase(key)
+	wet_rects.erase(key)
 	edited.erase(key)
 	_keep(key, jm, jp)
 	_apply_chunk(key, meshes, plants)
@@ -459,6 +467,7 @@ func run_jobs(spent := 0) -> void:
 			_stash_job()
 		if job == null:
 			var rect := Rect2i()
+			var wet := false
 			var key: Vector2i
 			var edit := false
 			var keep := false
@@ -472,6 +481,8 @@ func run_jobs(spent := 0) -> void:
 				dirty_chunks.erase(key)
 				rect = dirty_rects.get(key, Rect2i())
 				dirty_rects.erase(key)
+				wet = wet_rects.has(key)
+				wet_rects.erase(key)
 				edit = true
 				job_budget = EDIT_BUDGET_US
 				has_target = false
@@ -535,7 +546,7 @@ func run_jobs(spent := 0) -> void:
 				job.old_mesh = kept[key][0]
 				job.old_plants = kept[key][1]
 				job.mesh = ChunkMesher.start_rect(world, rect.position.x, rect.position.y, rect.end.x, rect.end.y, true)
-				job.plants = Foliage.start_part(world, x, z, CHUNK, Foliage.part_columns(world, x, z, CHUNK, rect))
+				job.plants = Foliage.start_part(world, x, z, CHUNK, Foliage.part_columns(world, x, z, CHUNK, rect, wet or plants_all_round))
 			elif not edit and not keep and plants_wait.has(key) and bare.has(key):
 				# Its ground is shown: only the plants (see plants_wait).
 				job.mesh = plants_wait[key]
@@ -695,6 +706,7 @@ func unload_chunk(key: Vector2i) -> void:
 	pending_chunks.erase(key)
 	dirty_chunks.erase(key)
 	dirty_rects.erase(key)
+	wet_rects.erase(key)
 	edited.erase(key)
 	kept.erase(key)
 	if not chunk_nodes.has(key):
@@ -742,6 +754,7 @@ func _free_chunk(key: Vector2i) -> void:
 	lights_found.emit(key, PackedVector3Array(), PackedByteArray())
 	dirty_chunks.erase(key)
 	dirty_rects.erase(key)
+	wet_rects.erase(key)
 	edited.erase(key)
 	kept.erase(key)
 	if cap_nodes.has(key):

@@ -564,55 +564,55 @@ func _lay_row(lay: Dictionary, lz: int) -> void:
 		_water_row(lay, lz, temp, i, k)
 		_cover_row(lay, lz, temp, i, k)
 		i = k
-	# What each column takes: 1 its fields from the chunk's laid-out columns, 2 its fields
+	# What each column takes: its fields from the chunk's laid-out columns, or its fields
 	# kept there (only the columns within MARGIN of a chunk's side are in other windows),
-	# 0 nothing.
+	# or nothing.
+	# Listed per chunk once, not tested per column per field (optimization row 10, WORLD-6A):
+	# a new window takes nothing and keeps only its columns near the chunks' sides.
 	var edge_row := lz_in < MARGIN or lz_in >= CHUNK - MARGIN
-	var acts := PackedByteArray()
-	acts.resize(w)
-	for c in w:
-		var lx_in := (x0 + c) & WorldData.MASK
-		if known[c] != 0:
-			acts[c] = 1
-		elif edge_row or lx_in < MARGIN or lx_in >= CHUNK - MARGIN:
-			acts[c] = 2
 	for part: Array in parts:
 		var from: int = part[0]
 		var to: int = part[1]
 		var got: Array = part[2]
 		var off := base + ((x0 + from) & WorldData.MASK) - from
+		var takes := PackedInt32Array()
+		var keeps := PackedInt32Array()
+		for c in range(from, to):
+			var lx_in := (x0 + c) & WorldData.MASK
+			if known[c] != 0:
+				takes.append(c)
+			elif edge_row or lx_in < MARGIN or lx_in >= CHUNK - MARGIN:
+				keeps.append(c)
+		if takes.is_empty() and keeps.is_empty():
+			continue
 		var f := 1
 		for name: String in LAID_INTS:
 			var mine: PackedInt32Array = lay[name]
 			var kept: PackedInt32Array = got[f]
-			for c in range(from, to):
-				if acts[c] == 1:
-					mine[row + c] = kept[off + c]
-				elif acts[c] == 2:
-					kept[off + c] = mine[row + c]
+			for c in takes:
+				mine[row + c] = kept[off + c]
+			for c in keeps:
+				kept[off + c] = mine[row + c]
 			f += 1
 		for name: String in LAID_FLOATS:
 			var mine: PackedFloat32Array = lay[name]
 			var kept: PackedFloat32Array = got[f]
-			for c in range(from, to):
-				if acts[c] == 1:
-					mine[row + c] = kept[off + c]
-				elif acts[c] == 2:
-					kept[off + c] = mine[row + c]
+			for c in takes:
+				mine[row + c] = kept[off + c]
+			for c in keeps:
+				kept[off + c] = mine[row + c]
 			f += 1
 		for name: String in LAID_BYTES:
 			var mine: PackedByteArray = lay[name]
 			var kept: PackedByteArray = got[f]
-			for c in range(from, to):
-				if acts[c] == 1:
-					mine[row + c] = kept[off + c]
-				elif acts[c] == 2:
-					kept[off + c] = mine[row + c]
+			for c in takes:
+				mine[row + c] = kept[off + c]
+			for c in keeps:
+				kept[off + c] = mine[row + c]
 			f += 1
 		var done: PackedByteArray = got[0]
-		for c in range(from, to):
-			if acts[c] == 2:
-				done[off + c] = 1
+		for c in keeps:
+			done[off + c] = 1
 
 
 ## Whether this generator lays out every column the same in any window (_lay_row): not the

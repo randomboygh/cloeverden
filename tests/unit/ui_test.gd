@@ -209,7 +209,7 @@ func _test_bench_kinds() -> void:
 		"a run times the anchors its cases are set against, nothing else of the others': %s" % [shadows])
 	var world: Array = names.call(plan_of.call(["world"]))
 	_check(world == ["chunks being built", "forest, day", "far chunks built again", "autosave", "autosave, old way",
-		"walk 30 s through new land"],
+		"dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
 		"the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])
 	var gn: Array = names.call(graphics)
@@ -1383,6 +1383,8 @@ class _BenchGame:
 	var controls := _BenchHands.new()
 	var hud := _BenchHud.new()
 	var effects := _BenchEffects.new()
+	## Single player: the server in this process (the dig cases).
+	var host := RefCounted.new()
 
 
 class _BenchEffects:

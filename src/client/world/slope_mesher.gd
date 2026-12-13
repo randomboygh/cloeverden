@@ -210,13 +210,22 @@ static func crease_flip(p: PackedFloat32Array) -> bool:
 ## A cell with a sloping top: the smooth surface of its patch, cut where its corners
 ## are cut (with a wall up to the surface there), side walls up to the surface where
 ## nothing covers them (a trunk beside, `trunks` (1 << d), does not: it is thinner than
-## its cell), and the bottom if open.
+## its cell), and the bottom if open. The grids of the patches met before in the same
+## job are taken from `grids` (steps -> {patch: grid}), which keeps the new ones: the
+## same slope comes back many times along a hillside (optimization row 10, WORLD-5A).
 static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
 		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int,
-		trunks := 0) -> void:
+		trunks := 0, grids := {}) -> void:
 	var p := patch(c, sh, i, dy, side_offsets[4])
 	var steps := _patch_steps(p, cuts)
-	var grid := patch_grid(p, 0.0, steps)
+	var known: Variant = grids.get(steps)
+	if known == null:
+		known = {}
+		grids[steps] = known
+	var grid: Variant = known.get(p)
+	if grid == null:
+		grid = patch_grid(p, 0.0, steps)
+		known[p] = grid
 	var hs: PackedFloat32Array = grid[0]
 	var ns: PackedVector3Array = grid[1]
 	var white := Color(1, 1, 1)

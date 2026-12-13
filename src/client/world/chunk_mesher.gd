@@ -86,6 +86,14 @@ class Job extends RefCounted:
 	var swash := PackedFloat32Array()
 	## That map while it is made, a part a step (see PREP_STEPS).
 	var surf: Water.Swash
+	## The chunk whose stone tops picked of moss and cracked cells were last looked up
+	## for a column (WorldData.turf, cracks), and those: looked up once a chunk, not each
+	## column (optimization row 10, WORLD-5B).
+	var looked := Vector2i(1 << 30, 0)
+	## The grids of the slopes' patches built so far (Slopes.slope_faces), the job's own.
+	var grids := {}
+	var picked := {}
+	var cracked := {}
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -227,8 +235,12 @@ static func step(job: Job, columns: int) -> bool:
 		columns -= 1
 		if not _column(job, job.x, job.z):
 			continue
-		job.ends.append_array([job.solid.verts.size(), job.solid.indices.size(), job.water.verts.size(),
-			job.water.indices.size()])
+		var e := job.ends.size()
+		job.ends.resize(e + 4)
+		job.ends[e] = job.solid.verts.size()
+		job.ends[e + 1] = job.solid.indices.size()
+		job.ends[e + 2] = job.water.verts.size()
+		job.ends[e + 3] = job.water.indices.size()
 		job.x += 1
 		if job.x >= job.x1:
 			job.x = job.x0
@@ -267,7 +279,7 @@ const COLUMN_CELLS := 4
 ## Builds up to COLUMN_CELLS cells of column x, z that may show a face, and keeps the
 ## rest for the next call; true once the column is done.
 static func _column(job: Job, x: int, z: int) -> bool:
-	var w = job.w
+	var w: WorldData = job.w
 	var x0 := job.x0
 	var z0 := job.z0
 	var x1 := job.x1
@@ -289,10 +301,15 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var cands := job.cands
 	var forms := job.forms
 	var offsets := job.offsets
-	# The stone tops whose moss was picked (WorldData.turf "").
-	var picked: Dictionary = w.turf.get(WorldData.chunk_key(x, z), {})
-	# The built cells cracked by decay (WorldData.cracks).
-	var cracked_here: Dictionary = w.cracks.get(WorldData.chunk_key(x, z), {}) if not w.cracks.is_empty() else {}
+	# The stone tops whose moss was picked (WorldData.turf ""), and the built cells cracked
+	# by decay (WorldData.cracks).
+	var here := WorldData.chunk_key(x, z)
+	if here != job.looked:
+		job.looked = here
+		job.picked = w.turf.get(here, {})
+		job.cracked = w.cracks.get(here, {}) if not w.cracks.is_empty() else {}
+	var picked := job.picked
+	var cracked_here := job.cracked
 	var j := (z - z0) * (x1 - x0) + (x - x0)
 	var cand := cands[j]
 	var column := (z - z0 + PAD) * dz + PAD + x - x0
@@ -418,7 +435,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		elif sh[i] & 15 != 0 and not cov[nb[2]]:
 			var cuts := sh[i] >> 4
 			Slopes.slope_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m,
-				float(_around_tiles(c, cov, i, dy, dz, sh)), cuts, _trunk_sides(w, nb, x, y, z))
+				float(_around_tiles(c, cov, i, dy, dz, sh)), cuts, _trunk_sides(w, nb, x, y, z), job.grids)
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
 			elif Water.shore(c, cov, i, dy, dz):
@@ -708,6 +725,9 @@ static func keep(job: Job) -> void:
 	job.sh = PackedByteArray()
 	job.cands = PackedInt64Array()
 	job.forms = {}
+	job.grids = {}
+	job.picked = {}
+	job.cracked = {}
 
 
 ## The meshes once every column is built: [solid, water], null where empty.

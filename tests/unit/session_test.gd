@@ -14,6 +14,7 @@ func run() -> void:
 	_test_session()
 	_test_making()
 	_test_lead()
+	_test_ahead()
 	_test_wanted()
 	_test_reach()
 	_test_way_order()
@@ -211,6 +212,43 @@ func _test_lead() -> void:
 	s._motion.clear()
 	s._update_leads()
 	_check(s._leads.is_empty(), "a player standing looks nowhere ahead")
+
+
+## Everything round the player made, the chunks a ring past the zone's edge on the side
+## they went last are made too (Session.AHEAD), not the others; turned another way, that
+## way's.
+func _test_ahead() -> void:
+	var gen := WorldGen.new(42, 40)
+	var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
+	var a := Survivor.new()
+	a.body = Body.new()
+	a.at = Vector3(8.0, 20.0, 8.0) * WorldData.CELL
+	s.add_player(a, Workshop.new(a, s.placed, s.rules))
+	var calls := 0
+	# Walking east, then standing (the session keeps the way).
+	for i in 3:
+		s._motion[a] = [Vector2(8.0 - 12.0, 8.0), Time.get_ticks_msec() - 500, Vector2.ZERO]
+		s.make_chunks(2000, 2000, 1)
+	while not s._all_made and calls < 100000:
+		s.make_chunks(2000, 2000, 1)
+		calls += 1
+	var far := 1 + Session.AHEAD
+	_check(s._ways.get(Vector2i.ZERO, Vector2.ZERO) == Vector2(1, 0), "the player went east (%s)" % s._ways)
+	_check(gen.stage_of(Vector2i(far, 0)) == WorldGen.SHAPED and gen.stage_of(Vector2i(far, far)) == WorldGen.SHAPED
+		and gen.stage_of(Vector2i(1, -far)) == WorldGen.SHAPED, "the ring past the zone is made on the east (%d calls)" % calls)
+	_check(gen.stage_of(Vector2i(-far, 0)) < WorldGen.SHAPED and gen.stage_of(Vector2i(0, far)) < WorldGen.SHAPED,
+		"not behind nor beside")
+	# Turned north while standing: that way's chunks.
+	s._motion[a][3] = Vector2(0, -1)
+	calls = 0
+	s.make_chunks(2000, 2000, 1)
+	while not s._all_made and calls < 100000:
+		s.make_chunks(2000, 2000, 1)
+		calls += 1
+	_check(gen.stage_of(Vector2i(0, -far)) == WorldGen.SHAPED and gen.stage_of(Vector2i(0, far)) < WorldGen.SHAPED,
+		"turned north, the ring past the zone is made there")
+	# A paused game's wider zone (PAUSE_ZONE) leaves its terrain within DROP: no ring past it.
+	_check(s._ahead_needed(Session.PAUSE_ZONE).is_empty(), "no ring past a paused game's zone")
 
 
 ## A client's screen comes first (Session.wanted, ChunkStreamer.wanted): the chunks it
