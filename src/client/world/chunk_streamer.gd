@@ -23,6 +23,8 @@ var near_total := 0
 
 func _init(g) -> void:
 	game = g
+	# CameraRig.turns (the view's, which this layer does not load).
+	phone = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	# The shaders' globals outlive the scene: a world made anew (the main menu, a server
 	# joined) would otherwise keep the view in layers of the last one, on round a cell of
 	# its own, with an empty solid map that draws whatever it leaves out as dark rock (tree
@@ -48,8 +50,8 @@ func prepare(g: WorldGen) -> void:
 	near_pending = near_total
 
 
-## Builds the near chunks for up to `ms` milliseconds (the loading screen); true once
-## they are all built.
+## Builds the near chunks for up to `ms` milliseconds (the loading screen), then paints
+## what they queued; true once all is done.
 func build_near(ms: int) -> bool:
 	var t0 := Time.get_ticks_msec()
 	var home := _player_chunk()
@@ -77,4 +79,27 @@ func build_near(ms: int) -> bool:
 			return false
 		near_pending -= 1
 		build_chunk(key)
-	return near_pending == 0
+	if near_pending > 0:
+		return false
+	# Then what they queued to paint (their trees in 3D, the roof map): play starts with
+	# the trees on the screen standing. While 49 chunks were built the paints, a frame
+	# each, had done; with a phone's screen of them (NEAR_CHUNKS) the first frames of
+	# play showed the meadow without its trees.
+	while Time.get_ticks_msec() - t0 < ms:
+		var i := _near_paint(home)
+		if i < 0:
+			return true
+		var item := paint_queue[i]
+		paint_queue.remove_at(i)
+		_whole = true
+		_paint(item)
+		_whole = false
+	return _near_paint(home) < 0
+
+
+## The index in paint_queue of a paint of a chunk built before play, -1 for none.
+func _near_paint(home: Vector2i) -> int:
+	for i in paint_queue.size():
+		if _is_near(Vector2i(paint_queue[i].x, paint_queue[i].y), home):
+			return i
+	return -1
