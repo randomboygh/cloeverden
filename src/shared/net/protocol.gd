@@ -314,6 +314,9 @@ const SKILLS := "skills"
 ## wet, water, energy, asleep, visions (whole seconds left), most health (Vitals.most),
 ## golden health (Vitals.extra)].
 const VITALS := "vitals"
+## What acts on the body (the person tab's state), when it changed, at most every
+## PlayerLink.EFFECTS_EVERY seconds: Character.effects_now().
+const EFFECTS := "effects"
 ## The workshop: {"queue", "paused"}.
 const SHOP := "shop"
 ## A line for the player: [text].

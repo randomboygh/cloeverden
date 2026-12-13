@@ -73,6 +73,32 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			main.hud.bag._kinds.pick(shot.kind)
 		if shot.get("destroy", false):
 			main.hud.bag._destroy.pressed.emit()
+		if shot.has("effects"):
+			# What acts on the body (the person tab's state): {"eat": [ids eaten or drunk by the
+			# server's character], "wet", "satiety", "water", "energy", "stamina" values, "fire":
+			# a lit campfire beside, "load": [id, count] added to the bag}; the server tells it within PlayerLink.EFFECTS_EVERY.
+			var hp = main.host.player
+			var fx: Dictionary = shot.effects
+			for id: String in fx.get("eat", []):
+				hp.inventory.add(id, 1)
+				for i in hp.inventory.slots.size():
+					var st = hp.inventory.slots[i]
+					if st != null and st[0] == id:
+						hp.eat(i)
+						break
+			for k: String in ["wet", "satiety", "water", "energy", "stamina", "warmth"]:
+				if fx.has(k):
+					hp.vitals.set(k, float(fx[k]))
+			if fx.has("load"):
+				hp.inventory.add(fx.load[0], int(fx.load[1]))
+			if fx.get("fire", false):
+				var pl = main.host.session.placed
+				hp.inventory.add("resources:branch", 2)
+				var e: Dictionary = pl.put("campfire", pl.spot_near(main.host.player.position + Vector3(1.5, 0.0, 0.5)))
+				pl.light(hp, e)
+			var since := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - since < 2200:
+				await process_frame
 		if shot.has("person"):
 			# The tab «Персонаж», slot `person` of the figure tapped ("" for none).
 			main.hud.bag.show_tab("person")

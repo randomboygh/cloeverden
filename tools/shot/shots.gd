@@ -1296,6 +1296,15 @@ const SHOTS := {
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes", "tools:shell_beads", "tools:bracelet", "tools:hair_feather"], "hold": ["tools:torch", "tools:stone_axe"],
 		"looks": {"build": "normal", "figure": "bust", "skin": 3, "hair": "ponytail", "hair_colour": 8, "eyes": 2, "face": "freckles"},
 		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 1, "hunt": 2, "fish": 1, "swim": 3}},
+	# The tab «Персонаж»'s «Состояние»: roasted meat (golden health), thyme and mint teas, wet,
+	# hungry, a campfire beside, warm clothes.
+	"bag-person-state": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
+		"effects": {"eat": ["animals:roasted_meat", "plants:thyme_tea", "plants:mint_tea"], "wet": 0.6, "satiety": 15.0, "fire": true},
+		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 1, "hunt": 2, "fish": 1, "swim": 3}},
+	# The same in winter, cold, thirsty, sleepy and overloaded, nothing eaten.
+	"bag-person-cold": {"time": 0.8, "season": 3, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"load": ["resources:stone", 40], "water": 10.0, "energy": 10.0, "warmth": 20.0, "stamina": 5.0}},
 	# The tab «Персонаж» with nothing worn or held: the pictures of the empty slots and hands.
 	"bag-person-empty": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": ""},
 	"bag-person-body": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "body",

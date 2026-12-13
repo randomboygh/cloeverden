@@ -2,6 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## The character: the bag, tool wear, vitals, the change log and death.
 
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const BodyState := preload("res://src/client/ui/body_state.gd")
 
 
 func run() -> void:
@@ -28,6 +29,7 @@ func run() -> void:
 	_test_visions()
 	_test_calm()
 	_test_herbal_tea()
+	_test_effects()
 	_test_looks()
 	_test_dyed()
 	_test_fakes()
@@ -1145,6 +1147,44 @@ func _test_calm() -> void:
 	var outside := Vector3(ring.x + ring.z + 3.0, 5.0, ring.y) * WorldData.CELL
 	_check(ch.in_fairy_ring(inside) and not ch.in_fairy_ring(outside)
 		and ch.sleep_rate(inside) > ch.sleep_rate(outside), "asleep inside a fairy ring, sleep rests faster")
+
+
+## What acts on the body for the person tab's state (Protocol.EFFECTS): the server's
+## character gives its timed effects, what gave them and the weather's parts; a copy takes
+## them, and the state's list shows each, helping or hindering, with nothing for a plain body.
+func _test_effects() -> void:
+	var ch := Survivor.new()
+	ch.clock = Clock.new()
+	ch.body = Body.new()
+	ch.vitals.water = Vitals.MAX
+	ch.vitals.satiety = 10.0
+	_check(BodyState.list(ch).filter(func(e: Array) -> bool: return e[2] == BodyState.BAD).size() == 1, "hungry: one thing hinders")
+	ch.give("plants:thyme_tea", 1)
+	ch.give("animals:roasted_meat", 1)
+	for id: String in ["plants:thyme_tea", "animals:roasted_meat"]:
+		ch.eat(ch.inventory.slots.find(ch.inventory.slots.filter(func(s: Variant) -> bool: return s != null and s[0] == id)[0]))
+	_check(ch.sources.get("warm", "") == "plants:thyme_tea" and ch.sources.get("gold", "") == "animals:roasted_meat",
+		"what gave each effect is noted: %s" % [ch.sources])
+	ch.felt = [-3.0, 12.4, 4.6, true, 16.0, false]
+	ch.vitals.wet = 0.5
+	var told: Array = ch.effects_now()
+	var copy := Survivor.new()
+	copy.take_effects(JSON.parse_string(JSON.stringify(told)))
+	# Golden health itself comes by VITALS.
+	copy.vitals.extra = ch.vitals.extra
+	_check(JSON.stringify(copy.effects_now()) == JSON.stringify(told),
+		"a copy takes what the server tells: %s / %s" % [copy.effects_now(), told])
+	_check(copy.vitals.tea_heat_time > 0.0 and copy.sources.gold == "animals:roasted_meat" and copy.felt.size() == 6,
+		"the copy has the tea's time, the meat and the weather")
+	copy.vitals.wet = 0.5
+	var list: Array = BodyState.list(copy)
+	var good := list.filter(func(e: Array) -> bool: return e[2] == BodyState.GOOD).size()
+	var bad := list.filter(func(e: Array) -> bool: return e[2] == BodyState.BAD).size()
+	# Golden health, the tea, fed, comfortable, the clothes, the fire, the roof; wet.
+	_check(good == 7 and bad == 1, "the list: %d help, %d hinder: %s" % [good, bad, list.map(func(e: Array) -> String: return e[1])])
+	copy.take_effects(["x"])
+	copy.take_effects([1, 2, 3])
+	_check(copy.felt.size() == 6, "a broken message is left out")
 
 
 ## Herbal teas (plants/herbal_tea), drunk thirsty or not: thyme tea makes the cold felt

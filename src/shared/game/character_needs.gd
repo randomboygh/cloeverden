@@ -10,8 +10,9 @@ extends "res://src/shared/game/character_hazards.gd"
 func _warm(p: Vector3, days: float) -> void:
 	var roofed := _roofed(p)
 	var fire := Warmth.fire_heat(placed, p)
-	var feel := Warmth.feel(Warmth.air(world, clock, p, roofed), fire, Warmth.clothes(inventory.gear, inventory.gear_quality()), vitals.wet,
-		roofed, body.swimming)
+	var air := Warmth.air(world, clock, p, roofed)
+	var worn := Warmth.clothes(inventory.gear, inventory.gear_quality())
+	var feel := Warmth.feel(air, fire, worn, vitals.wet, roofed, body.swimming)
 	if body.swimming and world != null and world.icy():
 		feel = minf(feel, Warmth.ICE_WATER)
 	var rain := 0.0
@@ -24,8 +25,10 @@ func _warm(p: Vector3, days: float) -> void:
 		rain *= guard
 		snow *= guard
 	vitals.warm(days, feel, rain, snow, body.swimming, roofed, fire)
-	if vitals.asleep and fire > 0.0:
-		vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME)
+	felt = [air, fire, worn * lerpf(1.0, Warmth.WET_CLOTHES, vitals.wet),
+		roofed, feel, body.swimming]
+	if vitals.asleep and fire > 0.0 and vitals.fortify(FIRE_SLEEP_GOLD, FIRE_SLEEP_TIME):
+		sources.gold = ""
 
 
 ## The share of the wetting of rain and snow what is worn keeps off: the best of its
@@ -142,6 +145,7 @@ func eat(i: int) -> bool:
 		if not vitals.mend(heal, Items.heal_time(s[0])):
 			nag("not_hurt", "[health_is_already_full]")
 			return false
+		sources.mend = s[0]
 		inventory.take_slot(i, 1)
 		note("healed")
 		say(Lang.line("[health_over_s]", [roundi(heal), roundi(Items.heal_time(s[0]))]))
@@ -171,6 +175,7 @@ func eat(i: int) -> bool:
 			say("[warmth_spreads_through_the_body]")
 		if strong:
 			say("[strength_comes_back]")
+		_gave(s[0], gold, warmed, strong, calm > 0.0, false)
 		var empty := Items.get_item(s[0]).get("empties_to", "") as String
 		inventory.take_slot(i, 1)
 		if empty != "":
@@ -192,14 +197,22 @@ func eat(i: int) -> bool:
 	if Items.drink(s[0]) > 0.0:
 		vitals.drink(Items.drink(s[0]) * k)
 	# A hearty meal gives golden health over the most for a while (Vitals.fortify).
-	if Items.fortify(s[0]) > 0.0:
-		vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
+	var fed_gold := Items.fortify(s[0]) > 0.0 and vitals.fortify(Items.fortify(s[0]) * k, Items.fortify_time(s[0]))
 	# A hot stew warms like a tea (Vitals.tea_warm).
-	if Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0])):
+	var fed_warm := Items.warms(s[0]) > 0.0 and vitals.tea_warm(Items.warms(s[0]) * k, Items.warms_time(s[0]))
+	if fed_warm:
 		say("[warmth_spreads_through_the_body]")
+	_gave(s[0], fed_gold, fed_warm, false, false, visions > 0.0)
 	inventory.take_slot(i, 1)
 	note("eaten")
 	return true
+
+
+## Notes thing `id` as what gave the timed effects it just gave (sources).
+func _gave(id: String, gold: bool, warm: bool, vigor: bool, calm: bool, visions: bool) -> void:
+	for pair: Array in [["gold", gold], ["warm", warm], ["vigor", vigor], ["calm", calm], ["visions", visions]]:
+		if pair[1]:
+			sources[pair[0]] = id
 
 
 ## Lies down to sleep (`on`), or wakes; false, and says why, if not. Off a bed, the body

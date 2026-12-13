@@ -5,7 +5,19 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/client/ui/person_panel.gd` — the tab «Character» of the inventory window (the figure drawn big and turned, `figure_stage.gd` as on the
   «Character» tab of a new game,
   with what it holds and its shadow, the slots of what is worn (out of the bag, with its quality grade) and of the hands round it, an empty one with a faint grey
-  picture of what goes there, `slot_<place>`, an empty hand bare, `hand_left` / `hand`, the skills' strips under it); `src/client/ui/level_up.gd` — the effect of a skill's new level;
+  picture of what goes there, `slot_<place>`, an empty hand bare, `hand_left` / `hand`; under it, beside it on a wide screen, the section «State» and then the section «Skills», each
+  under a `Kit.section` strip, in a column of its own scroll: on a wide screen the figure and its slots stand still and only
+  that column scrolls, as tall as the window allows, `PersonPanel.side_height`, `InventoryWindow._place`); «State» is `src/client/ui/person_effects.gd`: what acts on the character now as small wells of a
+  picture and a few letters, edged green for what helps and red for what hinders, a tooltip each saying where it comes from and
+  what it does, looked at every 0.5 s while shown; the list is `src/client/ui/body_state.gd` (`BodyState.list`): the timed effects
+  of food and drink (golden health, a poultice, a warming tea or stew, a tea of strength, calm, visions, each with the time left and
+  the picture of the thing that gave it, `Character.sources`), the body (fed and healing, hungry, starving, thirsty, parched,
+  sleepy, exhausted, out of breath, overloaded, asleep with the sleep's pace) and the weather (the felt temperature with the air's,
+  comfortable, cold, freezing or hot; the clothes' warmth, a campfire's, a roof's; in the water; wet; walking into the weather).
+  The server tells the client's copy what it cannot see by `Protocol.EFFECTS` (`Character.effects_now`, rounded, at most every
+  `PlayerLink.EFFECTS_EVERY` 1 s when it changed; `take_effects` on the copy): the timed effects' seconds and strength, the
+  sleep's pace, the felt parts of the last warmth step (`Character.felt`: air, fire, clothes as wet allows, roof, felt, swimming),
+  the toil of walking into the weather (`walk_toil`) and what gave each timed effect (`sources`, set in `Character.eat`, not saved); `src/client/ui/level_up.gd` — the effect of a skill's new level;
   `src/client/ui/death_screen.gd`, `vitals_panel.gd`, `body_feedback.gd`, `src/client/common/vibration.gd` — the death screen,
   the strengths' strips, the screen's response to damage (and an icy blue frame growing while the body is cold, from
   `Vitals.COLD` to `CHILL_FULL` below `FREEZING`, breathing while it freezes; and below `LOW_HEALTH` a crimson vignette, heavy in the corners, and a red wash beating

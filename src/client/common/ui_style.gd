@@ -428,6 +428,12 @@ static func slot(selected := false) -> PatchBox:
 	return _nine_patch(12, 4, "slot", WELL, ACCENT if selected else EDGE, Vector4.ZERO)
 
 
+## A slot's frame with an edge of colour `edge` (the person tab's state: green for what
+## helps, red for what hinders).
+static func slot_edged(edge: Color) -> PatchBox:
+	return _nine_patch(12, 4, "slot", WELL, edge, Vector4.ZERO)
+
+
 ## The frame of the character drawn big (the «Персонаж» tabs): a window's frame (panel:
 ## the dark outline, the lighter band inside it, alike on every side), lighter inside so
 ## the figure's dark outline stands out; the figure and its arrows stay within the frame.
