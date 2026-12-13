@@ -350,11 +350,11 @@ void fragment() {
 	// Cut levels still cast their shadows, so caves and rooms stay in the dark.
 	// A face counts as the cell it closes (see layer_alpha): a hair inside it.
 	vec3 own = layer_view.x > 0.5 ? world_pos - world_normal * 0.01 : world_pos;
-	bool cut = cut_hides(own, floor(screen_plane(world_pos) * TEXELS));
+	bool cut = cut_hides(own, floor(grid_plane(world_pos) * TEXELS));
 	// Where the layers leave out a face with rock behind it, the rock's section shows.
 	bool fill = false;
 	if (!IN_SHADOW_PASS && cut) {
-		fill = layer_view.x > 0.5 && layer_fills(own, floor(screen_plane(world_pos) * TEXELS));
+		fill = layer_view.x > 0.5 && layer_fills(own, floor(grid_plane(world_pos) * TEXELS));
 		if (!fill) {
 			discard;
 		}
@@ -842,7 +842,7 @@ void fragment() {
 	// to black away from the player (section_stone). Along the edges where it ends the
 	// cut cell's own material shows, thinning out in a dither over SECTION_RIM texels.
 	if (fill) {
-		vec2 st = floor(screen_plane(world_pos) * TEXELS);
+		vec2 st = floor(grid_plane(world_pos) * TEXELS);
 		float share = 1.0 - (section_rim(world_pos, world_normal, st) + 0.5) / (SECTION_RIM + 0.5);
 		ALBEDO = vec3(0.0);
 		float fade = section_fade(st, FRAGCOORD.xy, VIEWPORT_SIZE);

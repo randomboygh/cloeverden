@@ -137,6 +137,20 @@ var _drifting := false
 ## How fast the drawn view turns and tilts, radians a second (see TURN_TIME).
 var _turn_speed := 0.0
 var _tilt_speed := 0.0
+## The pixel grid while the view turns or tilts (PixelView.grid_origin, _grid_start): whether it runs through a point
+## by the player now; and once the step the view settles on is known (_grid_settle), where that point was then, the
+## way along the ground that lays it on that step's own grid, how far the view had to go, to which step (turn, tilt
+## in steps) and for how long (seconds) it has been on its way there.
+var _grid_on := false
+var _grid_from := Vector3.ZERO
+var _grid_fix := Vector3.ZERO
+var _grid_left := 0.0
+var _grid_for := Vector2i(-1, -100)
+var _grid_time := 0.0
+## The least time (seconds) the grid takes to come onto the step's own grid (_grid_settle): at most about 3 px a
+## second, so a turn that ends a frame or two after it is let go does not shift the picture by up to half a pixel at
+## once; the view rests while the grid finishes its way.
+const GRID_SETTLE := 0.25
 ## When the turn set is written to the settings' file (Time.get_ticks_msec), 0 for none.
 const SAVE_DELAY_MS := 2000
 var _save_at := 0
@@ -238,6 +252,7 @@ func set_first_person(on: bool) -> void:
 		_drifting = false
 		look_yaw = turn
 		look_pitch = -0.2
+		_grid_rest()
 		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 		camera.fov = FOV
 		camera.near = 0.05
@@ -302,6 +317,7 @@ func look_at_player() -> void:
 	turn = turn_steps * TURN_STEP
 	tilt = tilt_steps * TILT_STEP
 	PixelView.set_view(turn, tilt)
+	_grid_rest()
 	if game.effects != null:
 		game.effects.reanchor()
 	_aim()
@@ -319,6 +335,7 @@ func jump_to_player() -> void:
 			or turn != turn_steps * TURN_STEP or tilt != tilt_steps * TILT_STEP:
 		look_at_player()
 		return
+	_grid_rest()
 	eye_y = game.player.position.y
 	cam_target = PixelView.screen_plane(game.player.position + Vector3(0.0, 0.5, 0.0))
 
@@ -561,7 +578,14 @@ func _glide(delta: float) -> void:
 	var to := turn_steps * TURN_STEP
 	var to_tilt := tilt_steps * TILT_STEP
 	if turn == to and tilt == to_tilt and not _spinning and not _drifting:
+		if _grid_on:
+			_grid_settle(to, to_tilt, Vector2(turn, tilt), delta)
 		return
+	var was := Vector2(turn, tilt)
+	if not _grid_on:
+		_grid_start()
+	elif _spinning or _drifting:
+		_grid_follow()
 	if _drifting and not _spinning:
 		turn += drift_rate() * delta
 		turn_steps = roundi(turn / TURN_STEP)
@@ -578,7 +602,8 @@ func _glide(delta: float) -> void:
 	_tilt_speed = u.y
 	if _spinning or _drifting:
 		_spin_on()
-	if not _spinning and not _drifting and absf(turn - to) < 0.002 and absf(tilt - to_tilt) < 0.0005:
+	var rested := not _spinning and not _drifting and absf(turn - to) < 0.002 and absf(tilt - to_tilt) < 0.0005
+	if rested:
 		turn = to
 		tilt = to_tilt
 		_turn_speed = 0.0
@@ -597,6 +622,66 @@ func _glide(delta: float) -> void:
 		game.effects.reanchor()
 	# The camera keeps the lag it had behind the player, in the new view.
 	cam_target += PixelView.screen_plane(_eye()) - before
+	_grid_settle(turn_steps * TURN_STEP, tilt_steps * TILT_STEP, was, delta)
+
+
+## The view leaves the step it rested at: the pixel grid runs through the point at the eye's height over the pixel
+## the eye is on (on the world's grid in the view drawn last frame, so nothing moves for it), and turns with the view
+## round it (the camera turns round the eye) instead of round the world's origin.
+func _grid_start() -> void:
+	_grid_on = true
+	_grid_for = Vector2i(-1, -100)
+	var e := _eye()
+	PixelView.set_grid(PixelView.world_at(PixelView.snap_plane(PixelView.screen_plane(e)), e.y))
+
+
+## Turning on with no step to settle on yet (held, drifting): the grid's point is moved by whole pixels of the grid
+## in the view drawn last frame (the same grid there) back over the eye, which the player may walk away from.
+func _grid_follow() -> void:
+	var o := PixelView.grid_origin
+	var e := _eye()
+	var d := PixelView.screen_plane(Vector3(e.x - o.x, 0.0, e.z - o.z)) * PixelView.PIXELS_PER_UNIT
+	if d.round() != Vector2.ZERO:
+		var drawn := [PixelView.up, PixelView.squash, PixelView.slope]
+		PixelView.set_grid(o + PixelView.ground_way(d.round() / PixelView.PIXELS_PER_UNIT, drawn))
+
+
+## Gliding to step (`to`, `to_tilt`): the grid's point is moved, as the view gets there and in GRID_SETTLE at least,
+## onto a point of that step's own grid, which is the world's grid once the view rests there (_grid_rest): nothing
+## jumps. `was` is the view drawn last frame.
+func _grid_settle(to: float, to_tilt: float, was: Vector2, delta: float) -> void:
+	if _spinning or _drifting:
+		_grid_for = Vector2i(-1, -100)
+		return
+	var goal := Vector2(to, to_tilt)
+	var step := Vector2i(posmod(turn_steps, TURNS), tilt_steps)
+	if step != _grid_for:
+		_grid_for = step
+		_grid_from = PixelView.grid_origin
+		_grid_time = 0.0
+		var v := PixelView.view_of(to, to_tilt)
+		var at := PixelView.plane_in(_grid_from, v) * PixelView.PIXELS_PER_UNIT
+		_grid_fix = PixelView.ground_way((at.round() - at) / PixelView.PIXELS_PER_UNIT, v)
+		_grid_left = _way_to(goal, was)
+	_grid_time += delta
+	var by_way := 1.0 if _grid_left < 1e-6 else 1.0 - _way_to(goal, Vector2(turn, tilt)) / _grid_left
+	var share := minf(clampf(by_way, 0.0, 1.0), _grid_time / GRID_SETTLE)
+	if share >= 1.0 and turn == to and tilt == to_tilt:
+		_grid_rest()
+	else:
+		PixelView.set_grid(_grid_from + _grid_fix * share)
+
+
+## How far view (turn, tilt) `at` is from `goal`, in steps.
+static func _way_to(goal: Vector2, at: Vector2) -> float:
+	return absf(goal.x - at.x) / TURN_STEP + absf(goal.y - at.y) / TILT_STEP
+
+
+## The view rests on a step (or is set anew): the pixel grid is the world's again.
+func _grid_rest() -> void:
+	_grid_on = false
+	_grid_for = Vector2i(-1, -100)
+	PixelView.set_grid(Vector3.ZERO)
 
 
 ## One step of the damped spring the view glides by (see TURN_TIME): from `at` moving
@@ -754,7 +839,7 @@ func update(delta: float) -> void:
 	ease_eye(delta)
 	var target: Vector2 = PixelView.screen_plane(_eye())
 	cam_target = cam_target.lerp(target, minf(1.0, delta * 6.0))
-	var snapped := PixelView.snap_plane(cam_target)
+	var snapped := PixelView.snap_grid(cam_target)
 	var frac := (cam_target - snapped) * PixelView.PIXELS_PER_UNIT
 	if _shake_left > 0.0:
 		# Whole pixels of the camera, so the picture shakes on its grid and nothing past
@@ -763,7 +848,8 @@ func update(delta: float) -> void:
 		var k := _shake * _shake_left / _shake_time
 		snapped += Vector2(randf_range(-k, k), randf_range(-k, k)).round() / PixelView.PIXELS_PER_UNIT
 	camera.global_transform = PixelView.camera_transform(snapped)
-	origin_px = snapped * PixelView.PIXELS_PER_UNIT - Vector2(image_size) / 2.0
+	# (Whole pixels while the grid runs through a point by the player, so the grade's patterns keep to the pixels.)
+	origin_px = (snapped * PixelView.PIXELS_PER_UNIT).round() - Vector2(image_size) / 2.0
 	PixelView.give(grade_mat, &"view_origin", origin_px)
 	# Set once, rounded, and only when it moved: each set tells the canvas of a changed rect.
 	var shift := ((-Vector2.ONE * PixelView.MARGIN - frac) * view_scale).round()

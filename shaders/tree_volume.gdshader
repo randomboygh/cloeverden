@@ -583,8 +583,10 @@ void vertex() {
 	bool falling = fi >= 0;
 	// Where a falling tree turns over: its stump's cut over the foot (TreeHits: falls' y).
 	float cut = falling ? falls[fi].y - foot.y : 0.0;
-	// The foot on the middle of a pixel (as the pictures'), the whole tree with it.
-	vec2 sp = screen_plane(foot) * TEXELS;
+	// The foot on the middle of a pixel (as the pictures'), the whole tree with it: of the picture's pixel grid,
+	// which runs through a point by the player while the view turns (grid_plane; on the world's own grid each tree
+	// snapped to a new fraction of a pixel each frame of a turn and its trunk jumped to and fro, 2026-12-13).
+	vec2 sp = grid_plane(foot) * TEXELS;
 	vec2 fix = (floor(sp) + 0.5 - sp) / TEXELS;
 	vec3 shift = vec3(right2.x * fix.x - view_up.x * fix.y, 0.0, right2.y * fix.x - view_up.y * fix.y);
 	// A shaken tree leans in whole pixels, the more the higher.
@@ -768,7 +770,7 @@ void vertex() {
 		at = p + (e1 * off.x - e2 * off.y) / TEXELS;
 #else
 		vec3 c = p + toward * (rb / TEXELS);
-		vec2 cs = screen_plane(c) * TEXELS;
+		vec2 cs = grid_plane(c) * TEXELS;
 		vec2 cf = floor(cs) + 0.5 - cs;
 		c += (right * cf.x + down * cf.y) / TEXELS;
 		at = c + (right * off.x + down * off.y) / TEXELS;
@@ -851,7 +853,7 @@ void vertex() {
 		// Nearer the camera than its place (LIFT, a part of it for smaller leaves: leaf_lift), its middle on the
 		// middle of a pixel, facing the camera.
 		vec3 c = p + toward * (sap_leaf ? 0.0 : LIFT * leaf_lift(CUSTOM1.w) / TEXELS);
-		vec2 cs = screen_plane(c) * TEXELS;
+		vec2 cs = grid_plane(c) * TEXELS;
 		vec2 cf = floor(cs) + 0.5 - cs;
 		c += (right * cf.x + down * cf.y) / TEXELS;
 		at = c + (right * off.x + down * off.y) / TEXELS;

@@ -102,6 +102,13 @@ static var up := Vector2(0.0, -1.0)
 static var right := Vector2(1.0, 0.0)
 static var squash := 1.0
 static var slope := 1.0
+## The world point the picture's pixel grid runs through (set_grid): the camera renders from a whole pixel of it, and
+## the shaders snap the trees to it and count the picture's texels from it (the global `grid_origin`, grid_plane in
+## common.gdshaderinc). The world's origin while the view rests; while it turns or tilts, a point by the player
+## (CameraRig._grid_start): the screen plane turns about the world's origin, thousands of pixels away, so on the
+## world's grid every tree's snap and the camera's were a new fraction of a pixel each frame and the trees jumped
+## a pixel to and fro against the ground (2026-12-13).
+static var grid_origin := Vector3.ZERO
 ## How much farther a point a world unit from a light can be drawn from it (the most
 ## the shear stretches a way): torches and fires reach this many times their range in
 ## the drawn world, and the shaders ring them by the way in the world (light_range,
@@ -354,6 +361,44 @@ static func snap(p: Vector3) -> Vector3:
 static func snap_plane(c: Vector2) -> Vector2:
 	var px := 1.0 / PIXELS_PER_UNIT
 	return Vector2(snappedf(c.x, px), snappedf(c.y, px))
+
+
+## Screen-plane point `c` snapped to the pixel grid (grid_origin): the camera's whole pixel. The world's own grid
+## (snap_plane) while the view rests.
+static func snap_grid(c: Vector2) -> Vector2:
+	if grid_origin == Vector3.ZERO:
+		return snap_plane(c)
+	var g := screen_plane(grid_origin)
+	return g + snap_plane(c - g)
+
+
+## Lays the pixel grid through world point `o` (grid_origin), telling the shaders when it moved.
+static func set_grid(o: Vector3) -> void:
+	if o == grid_origin:
+		return
+	grid_origin = o
+	RenderingServer.global_shader_parameter_set("grid_origin", o)
+
+
+## The world point at height `y` the shaders draw at screen-plane point `c`: screen_plane undone.
+static func world_at(c: Vector2, y: float) -> Vector3:
+	var along := (-c.y - slope * y) / squash
+	var s := right * c.x + up * along
+	return Vector3(s.x, y, s.y)
+
+
+## Where world point `p` is on the screen plane of view `v` ([up, squash, slope], view_of), as screen_plane in it.
+static func plane_in(p: Vector3, v: Array) -> Vector2:
+	var u: Vector2 = v[0]
+	var s := _shear(p, u, v[1], v[2])
+	return Vector2(s.x * -u.y + s.z * u.x, -(s.x * u.x + s.z * u.y))
+
+
+## The way along the ground (y 0) that moves a point by `d` on the screen plane of view `v`.
+static func ground_way(d: Vector2, v: Array) -> Vector3:
+	var u: Vector2 = v[0]
+	var w := Vector2(-u.y, u.x) * d.x - u * (d.y / float(v[1]))
+	return Vector3(w.x, 0.0, w.y)
 
 
 ## Camera transform that shows the screen-plane point `c` (already snapped) in the
