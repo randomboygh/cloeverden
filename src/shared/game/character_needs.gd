@@ -273,6 +273,8 @@ func wear(i: int) -> bool:
 	var why := inventory.wear(i)
 	if why == "inside":
 		nag("wear", "[a_bag_cant_be_worn]")
+	elif why == "full":
+		nag("wear", "[no_free_slot_in_the]")
 	return why == ""
 
 

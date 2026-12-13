@@ -32,6 +32,7 @@ const Skills := preload("res://src/shared/content/skills.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Quality := preload("res://src/shared/game/quality.gd")
 
 signal picked(slot: String)
 
@@ -256,6 +257,7 @@ func refresh() -> void:
 		c.icon_size = Vector2(24, 24)
 		c.number = ""
 		c.fade = 1.0
+		c.grade = -1
 		if k.begins_with("hand"):
 			var h := int(k.right(1))
 			var id: String = game.controls.hands[h]
@@ -270,6 +272,8 @@ func refresh() -> void:
 		c.key = ""
 		if worn != "":
 			c.texture = ItemIcons.dyed(worn, inv.gear_dye[k]) if inv.gear_dye.has(k) else ItemIcons.of_item(worn)
+			# What is worn has left the bag: its quality is shown here, as on a bag's cell.
+			c.grade = Quality.grade(inv.gear_quality()[k])
 		else:
 			# The picture of what goes there (on the back, the bag the character always has),
 			# grey and faint.

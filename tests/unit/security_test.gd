@@ -1235,7 +1235,7 @@ func _test_dye() -> void:
 
 ## A thing dyed anew or washed at a dye vat over the socket: only near a vat, a thing
 ## that can be dyed, a dye of the bag (one a thing), a slot and a dye of the right type,
-## washing only what is dyed and with ash; what is worn stays worn in its new colour.
+## washing only what is dyed and with ash; what is worn is out of the bag, not dyed.
 func _test_redye() -> void:
 	var p := _socket_player()
 	var a = p[2]
@@ -1262,17 +1262,17 @@ func _test_redye() -> void:
 	_check(req.handle(Protocol.request(Protocol.REDYE, 307, [torch, dye]))[1] == false and inv.count(dye) == 2,
 		"a thing that cannot be dyed is not")
 	_check(req.handle(Protocol.request(Protocol.REDYE, 308, [at, ""]))[1] == false, "a thing in its own colours is not washed")
-	_check(a.wear(at), "the tunic is worn")
 	_check(req.handle(Protocol.request(Protocol.REDYE, 309, [at, dye]))[1] == true and inv.count(dye) == 1
-		and Inventory.dye_of(inv.slots[at]) == dye and inv.worn_on(at) == "body" and inv.gear_dyes().get("body", "") == dye,
-		"near the vat the tunic is dyed red for one dye, and stays worn in it")
+		and Inventory.dye_of(inv.slots[at]) == dye, "near the vat the tunic is dyed red for one dye")
 	_check(req.handle(Protocol.request(Protocol.REDYE, 310, [at, dye]))[1] == false and inv.count(dye) == 1,
 		"dyeing it the colour it is takes nothing")
 	_check(req.handle(Protocol.request(Protocol.REDYE, 311, [at, ""]))[1] == false, "washing it needs ash")
 	inv.add("plants:ash", 1)
 	_check(req.handle(Protocol.request(Protocol.REDYE, 312, [at, ""]))[1] == true and inv.count("plants:ash") == 0
-		and Inventory.dye_of(inv.slots[at]) == "" and inv.worn_on(at) == "body" and not inv.gear_dyes().has("body"),
-		"with ash it is washed back to its own colours, still worn")
+		and Inventory.dye_of(inv.slots[at]) == "", "with ash it is washed back to its own colours")
+	_check(a.wear(at) and inv.slots[at] == null and inv.gear.get("body", "") != "", "the tunic is worn, out of the bag")
+	_check(req.handle(Protocol.request(Protocol.REDYE, 313, [at, dye]))[1] != true and inv.count(dye) == 1,
+		"what is worn is not dyed: its slot of the bag is empty")
 
 
 ## Connections that never say hello (2026-11-27 audit NET-2): behind a tunnel every one

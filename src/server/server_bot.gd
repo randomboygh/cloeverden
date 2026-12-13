@@ -281,7 +281,7 @@ func _drop() -> void:
 	var keep := [_axe, _weapon, _sign, _fire]
 	var choice := []
 	for i in inv.slots.size():
-		if inv.slots[i] is Array and not keep.has(inv.slots[i][0]) and inv.worn_on(i) == "":
+		if inv.slots[i] is Array and not keep.has(inv.slots[i][0]):
 			choice.append(i)
 	if not choice.is_empty():
 		ask(Protocol.THROW, [choice[_rng.randi() % choice.size()], 1])

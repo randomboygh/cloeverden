@@ -125,6 +125,9 @@ var _details_width := 0
 var _details_gap: Control
 ## The slot of the figure chosen (a slot of Inventory.WEAR_SLOTS, "hand0", "hand1"), "" for none.
 var _worn := ""
+## The bag's slot the last thing worn by a tap on the figure's chosen slot came from,
+## where what was worn before came off: the next tap wears the next thing past it.
+var _wear_from := -1
 ## The bag's slots scroll when there are more than the screen has room for.
 var scroll: ScrollContainer
 var craft: CraftPanel
@@ -464,13 +467,13 @@ func _build_use() -> void:
 			_use_worn()
 			return
 		var id: String = taken_from.slots[_at][0]
-		var on: String = taken_from.worn_on(_at) if taken_from == game.character.inventory else ""
-		if on != "":
-			game.net.request(Protocol.TAKE_OFF, [on])
-			refresh()
-		elif Items.wear_on(id) != "":
-			# Worn, it stays in its slot, chosen: the button turns to «Снять».
+		if Items.wear_on(id) != "":
+			# Worn, it leaves the bag for its slot of the figure, which is chosen then: the
+			# button turns to «Снять».
 			game.net.request(Protocol.WEAR, [_at])
+			let_go()
+			_worn = Items.wear_on(id)
+			_wear_from = -1
 			refresh()
 		elif Items.food(id) > 0.0 or Items.drink(id) > 0.0 or Items.heal(id) > 0.0:
 			game.net.request(Protocol.EAT, [_at])
@@ -600,6 +603,8 @@ func _tap_person(k: String) -> void:
 	var again := _worn == k
 	let_go()
 	_worn = k
+	if not again:
+		_wear_from = -1
 	if k.begins_with("hand"):
 		var shown := _shown
 		game.hud.tap_hand(int(k.right(1)))
@@ -607,12 +612,15 @@ func _tap_person(k: String) -> void:
 		# a tap (the whole window, ~2 ms on a PC with 336 slots).
 		if _shown != shown:
 			return
-	elif chosen >= 0 and chosen != inv.worn_slot(k):
+	elif chosen >= 0:
 		game.net.request(Protocol.WEAR, [chosen])
-	elif again or chosen >= 0:
-		var next := _next_wear(inv, k)
+		_wear_from = chosen
+	elif again:
+		var next := _next_wear(inv, k, _wear_from)
 		if next >= 0:
 			game.net.request(Protocol.WEAR, [next])
+			# What was worn comes off into that slot: the next tap looks past it.
+			_wear_from = next
 		elif inv.gear.get(k, "") != "":
 			game.net.request(Protocol.TAKE_OFF, [k])
 		else:
@@ -621,14 +629,14 @@ func _tap_person(k: String) -> void:
 
 
 ## The slot of bag `inv` with the next thing to wear in body slot `k`: the first after
-## the one worn there that is another thing, -1 past the last (take off then). Nothing
-## worn: the first, the bag with the most slots for the back.
-static func _next_wear(inv, k: String) -> int:
-	var at: int = inv.worn_slot(k)
-	if at < 0 and inv.gear.get(k, "") == "":
+## slot `from` (where what was worn before came off, see _wear_from) that is another
+## thing, -1 past the last (take off then). Nothing worn: the first, the bag with the
+## most slots for the back.
+static func _next_wear(inv, k: String, from := -1) -> int:
+	if inv.gear.get(k, "") == "":
 		return _to_wear(inv, k)
 	var worn: String = inv.gear.get(k, "")
-	for i in range(at + 1, inv.base if k == "back" else inv.slots.size()):
+	for i in range(from + 1, inv.base if k == "back" else inv.slots.size()):
 		var s = inv.slots[i]
 		if s != null and Items.wear_on(s[0]) == k and s[0] != worn:
 			return i
@@ -1202,8 +1210,7 @@ func _show_slots(bag, cells: Array) -> void:
 		var s = bag.slots[i]
 		var cell = cells[i]
 		cell.texture = ItemIcons.of_stack(s)
-		# What is worn stays in the bag, marked.
-		cell.tag = "[w]" if bag == game.character.inventory and bag.worn_on(i) != "" else ""
+		cell.tag = ""
 		cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 		cell.fill = bag.freshness(i)
 		cell.grade = Quality.grade(Inventory.quality(s)) if s != null else -1
@@ -1264,14 +1271,13 @@ func _show_info(inv) -> void:
 	var farm: bool = s != null and not food and FarmMode.farms_with(s[0])
 	var plant: bool = s != null and not food and _plantable(s[0]) and not farm
 	var wear: bool = s != null and Items.wear_on(s[0]) != ""
-	var off: bool = mine and inv.worn_on(_at) != ""
 	var vessel: bool = s != null and _launchable(s[0])
 	var refuel: bool = s != null and Items.refills_to(s[0]) != ""
 	if refuel:
 		_show_use("refuel")
 		_use.disabled = not mine or Items.lamp_oil_in(inv) == ""
 	else:
-		_show_use("off" if off else "wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else ("build" if build else ("farm" if farm else ("place" if put else ("plant" if plant else "take"))))))))
+		_show_use("wear" if wear else ("launch" if vessel else ("heal" if heals else (("drink" if drinks else "eat") if food else ("build" if build else ("farm" if farm else ("place" if put else ("plant" if plant else "take"))))))))
 		_use.disabled = not mine or not wear and not food and not put and not plant and not build and not farm and not vessel \
 			and game.controls.held() == s[0]
 	_launch_look = -1
@@ -1296,7 +1302,7 @@ func _show_worn(inv) -> void:
 		var h := int(_worn.right(1))
 		# A light in the second hand is the second one lit when the first holds one too.
 		var k := 1 if hand and h == 1 and game.controls.hands[0] == id and inv.count(id) > 1 else 0
-		var q: int = inv.tool_quality(id) if hand else inv.quality_at(inv.worn_slot(_worn))
+		var q: int = inv.tool_quality(id) if hand else inv.gear_quality().get(_worn, Inventory.NORMAL)
 		_facts.show_groups(FactChips.item_groups(id, 1, 0, Items.weight(id), game.character.burn_left(id, k) if hand else 1.0,
 			-1.0, -1, q))
 	elif _worn == "back":

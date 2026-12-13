@@ -199,27 +199,27 @@ func _test_gear() -> void:
 	_check(Items.category("tools:wicker_bag") == "gear", "a thing worn is of its own kind")
 	inv.add("tools:wicker_bag", 1)
 	_check(inv.wear(1) == "empty" and inv.wear(0) == "" and inv.slots.size() == Inventory.SLOTS + 8
-		and inv.gear.back == "tools:wicker_bag" and inv.slots[0] == ["tools:wicker_bag", 1] and inv.worn_on(0) == "back",
-		"a bag put on adds its slots and stays in its own")
+		and inv.gear.back == "tools:wicker_bag" and inv.slots[0] == null and inv.count("tools:wicker_bag") == 0,
+		"a bag put on adds its slots and leaves the bag's slot empty")
 	_check(is_equal_approx(inv.weight(), Items.weight("tools:wicker_bag")), "what is worn weighs once")
 	inv.slots[Inventory.SLOTS + 2] = ["resources:fiber", 5]
 	var copy := Inventory.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(inv.to_dict())))
-	_check(copy.slots.size() == Inventory.SLOTS + 8 and copy.gear.back == "tools:wicker_bag" and copy.worn_slot("back") == 0
+	_check(copy.slots.size() == Inventory.SLOTS + 8 and copy.gear.back == "tools:wicker_bag" and copy.slots[0] == null
 		and copy.slots[Inventory.SLOTS + 2] == ["resources:fiber", 5], "the bag worn and its slots survive a save")
 	inv.add("tools:leather_bag", 1)
-	_check(inv.wear(1) == "" and inv.slots.size() == Inventory.SLOTS + 16 and inv.gear.back == "tools:leather_bag"
-		and inv.slots[0][0] == "tools:wicker_bag" and inv.contents(0) != null and inv.count("resources:fiber") == 0
-		and inv.worn_slot("back") == 1, "a new bag goes on in place of the old, which keeps what its slots held")
+	_check(inv.slots[0] == ["tools:leather_bag", 1] and inv.wear(0) == "" and inv.slots.size() == Inventory.SLOTS + 16
+		and inv.gear.back == "tools:leather_bag" and inv.slots[0][0] == "tools:wicker_bag" and inv.contents(0) != null
+		and inv.count("resources:fiber") == 0, "a new bag goes on in place of the old, which comes off into its slot with what it held")
 	inv.slots[Inventory.SLOTS + 15] = ["tools:wicker_bag", 1]
 	_check(inv.wear(Inventory.SLOTS + 15) == "inside", "a bag is not put on from its own slots")
-	_check(not inv.put_into(1, inv, Inventory.SLOTS + 3) and inv.worn_slot("back") == 1, "the bag worn does not go into its own slots")
 	inv.slots[Inventory.SLOTS + 15] = null
 	_check(inv.wear(0) == "" and inv.gear.back == "tools:wicker_bag" and inv.slots[Inventory.SLOTS + 2] == ["resources:fiber", 5]
-		and inv.slots.size() == Inventory.SLOTS + 8, "a bag put on again brings back what it held")
+		and inv.slots.size() == Inventory.SLOTS + 8 and inv.slots[0] == ["tools:leather_bag", 1], "a bag put on again brings back what it held")
+	inv.slots[3] = ["resources:stone", 1]
 	_check(inv.take_off("back") == "" and inv.slots.size() == Inventory.SLOTS and not inv.gear.has("back")
-		and inv.slots[1] == ["tools:leather_bag", 1] and inv.contents(0) != null and inv.count("resources:fiber") == 0,
-		"a bag taken off stays where it lies and takes its things with it")
+		and inv.slots[1][0] == "tools:wicker_bag" and inv.contents(1) != null and inv.count("resources:fiber") == 0,
+		"a bag taken off goes into the first free slot and takes its things with it")
 	# A backpack worn holding a bag that holds things: taken off, all of it weighs as before.
 	var pack := Inventory.new()
 	pack.add("tools:canvas_backpack", 1)
@@ -229,27 +229,30 @@ func _test_gear() -> void:
 	_check(pack.take_off("back") == "" and pack.contents(0) != null and is_equal_approx(pack.weight(), kg)
 		and kg > Items.weight("tools:canvas_backpack") + 3.0 * Items.weight("resources:stone"),
 		"a bag taken off weighs as it did worn, with a bag in it and what that holds: %.2f, %.2f" % [kg, pack.weight()])
-	inv.wear(1)
-	inv.slots[Inventory.SLOTS + 4] = ["resources:stone", 2]
-	var chest := Inventory.new(4)
-	_check(inv.move_slot(1, chest) == 1 and not inv.gear.has("back") and inv.slots.size() == Inventory.SLOTS
-		and chest.contents(0) != null and inv.count("resources:stone") == 0, "a bag worn put away comes off with its things")
 	var full := Inventory.new(1)
-	full.gear = {"back": "tools:wicker_bag"}
+	full.add("tools:wicker_bag", 1)
+	full.wear(0)
 	full.slots[0] = ["resources:stone", 1]
-	_check(full.apart() == ["back"] and full.take_off("back") == "full" and full.gear.has("back"),
-		"a bag of an old save worn apart is not taken off with no free slot for it")
+	_check(full.take_off("back") == "full" and full.gear.has("back") and full.slots.size() == 9,
+		"what is worn is not taken off with no free slot for it")
+	var caps := Inventory.new(2)
+	caps.add("tools:grass_cape", 1, 0, null, 70)
+	caps.slots[1] = ["resources:stone", 1]
+	caps.wear(0)
+	caps.add("tools:grass_cape", 1)
+	_check(caps.slots[0] == ["tools:grass_cape", 1] and caps.wear(0) == "" and caps.gear_quality().body == Inventory.NORMAL
+		and Inventory.quality(caps.slots[0]) == 70, "with the bag full a cape swaps places with the one worn, each keeping its quality")
 	var old := Inventory.new()
-	old.from_dict({"slots": [["resources:stone", 1]], "gear": {"body": "tools:grass_cape"}})
-	_check(old.slots[1] == ["tools:grass_cape", 1] and old.worn_on(1) == "body" and old.apart().is_empty(),
-		"a thing an old save wore apart goes back into the bag, worn")
-	_check(old.take_slot(1, 1) != null and not old.gear.has("body"), "a thing worn comes off when it leaves the bag")
-	old.add("tools:grass_cape", 1)
-	old.wear(1)
-	old.sort("weight")
-	var cape: int = old.worn_slot("body")
-	_check(cape >= 0 and old.slots[cape] == ["tools:grass_cape", 1] and old.take_off("body") == "" and old.slots[cape] == ["tools:grass_cape", 1],
-		"sorting moves what is worn too, still worn; taken off, it stays where it lies")
+	old.from_dict({"slots": [["resources:stone", 1], ["tools:grass_cape", 1, 0, null, 80], ["tools:grass_cape", 1]],
+		"gear": {"body": "tools:grass_cape", "head": "tools:fiber_hat"}})
+	_check(old.slots[1] == null and old.slots[2] == ["tools:grass_cape", 1] and old.gear.body == "tools:grass_cape"
+		and old.gear_quality().body == 80 and old.gear.head == "tools:fiber_hat" and old.count("tools:fiber_hat") == 0,
+		"a save of when the worn stayed in the bag gives up the first stack of it; one worn apart stays worn")
+	var again := Inventory.new()
+	again.from_dict(JSON.parse_string(JSON.stringify(old.to_dict())))
+	_check(again.slots[2] == ["tools:grass_cape", 1] and again.gear_quality().body == 80 and again.gear.body == "tools:grass_cape",
+		"a new save is not taken out of the slots twice; the quality worn is kept")
+	_check(old.take_off("body") == "" and old.slots[1] == ["tools:grass_cape", 1, 0, null, 80], "taken off, it comes back with its quality")
 	var w := Survivor.new()
 	w.inventory.add("tools:canvas_backpack", 1)
 	w.inventory.add("tools:grass_cape", 1)
@@ -258,7 +261,7 @@ func _test_gear() -> void:
 	w.inventory.slots[5] = ["resources:stone", 3]
 	var lost := w.inventory.take_all()
 	_check(w.inventory.gear.back == "tools:canvas_backpack" and w.inventory.gear.body == "tools:grass_cape"
-		and lost.size() == 2 and w.inventory.count("resources:stone") == 0 and w.inventory.count("tools:grass_cape") == 1,
+		and lost.size() == 2 and w.inventory.count("resources:stone") == 0 and w.inventory.is_empty(),
 		"what is worn stays on through a death")
 
 
@@ -271,7 +274,7 @@ func _test_grow() -> void:
 	inv.slots[Inventory.SLOTS + 2] = ["resources:fiber", 5]
 	inv.grow(24)
 	_check(inv.base == Inventory.SLOTS + 24 and inv.slots.size() == Inventory.SLOTS + 32
-		and inv.slots[Inventory.SLOTS + 26] == ["resources:fiber", 5] and inv.worn_slot("back") == 0,
+		and inv.slots[Inventory.SLOTS + 26] == ["resources:fiber", 5] and inv.gear.back == "tools:wicker_bag",
 		"a bag made wider keeps the slots of the bag on the back after its own")
 	inv.slots[Inventory.SLOTS + 20] = ["resources:stone", 2]
 	var copy := Inventory.new()
@@ -477,7 +480,7 @@ func _test_good_food() -> void:
 	inv.wear(0)
 	inv.slots[Inventory.SLOTS + 1] = ["resources:fiber", 2]
 	inv.slots[Inventory.SLOTS + 5] = ["resources:fiber", 2]
-	_check(is_equal_approx(inv.fullness(0), 2.0 / 8.0), "the bag worn: its slots taken")
+	_check(inv.take_off("back") == "" and is_equal_approx(inv.fullness(0), 2.0 / 8.0), "the bag taken off: its slots taken")
 	inv.take_off("back")
 	_check(is_equal_approx(inv.fullness(0), 2.0 / 8.0), "taken off, what it holds")
 
@@ -1224,13 +1227,14 @@ func _test_dyed() -> void:
 	inv.add(shirt, 1)
 	inv.add(shirt, 1, 0, null, Inventory.NORMAL, dye)
 	_check(Inventory.dye_of(inv.slots[0]) == "" and Inventory.dye_of(inv.slots[1]) == dye, "a plain shirt and a dyed one lie apart")
-	_check(inv.wear(1) == "" and inv.worn_slot("body") == 1 and inv.gear_dye.body == dye, "the dyed one put on is the one worn")
-	inv.put_into(1, inv, 4)
-	_check(inv.worn_slot("body") == 4 and Inventory.dye_of(inv.slots[4]) == dye, "moved in the bag, it is still worn and dyed")
+	_check(inv.wear(1) == "" and inv.slots[1] == null and inv.gear_dye.body == dye and Inventory.dye_of(inv.slots[0]) == "",
+		"the dyed one put on is the one worn")
 	var again := Inventory.new(6)
 	again.from_dict(inv.to_dict())
-	_check(again.worn_slot("body") == 4 and again.gear_dyes() == {"body": dye}, "a save keeps the dye of what is worn")
-	_check(inv.take_off("body") == "" and Inventory.dye_of(inv.slots[4]) == dye and inv.gear_dye.is_empty(), "taken off, it stays dyed")
+	_check(again.gear_dyes() == {"body": dye} and again.slots[0] != null and again.slots[1] == null, "a save keeps the dye of what is worn")
+	inv.slots[1] = ["resources:stone", 1]
+	_check(inv.take_off("body") == "" and Inventory.dye_of(inv.slots[2]) == dye and inv.gear_dye.is_empty(), "taken off, it stays dyed")
+	inv.put_into(2, inv, 4)
 	var d: Variant = Inventory.drop_data(inv.slots[4])
 	_check(d is Dictionary and d.get("text", "") == dye, "on the ground it keeps its dye")
 	var old := Inventory.new(2)

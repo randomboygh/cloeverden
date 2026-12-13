@@ -245,7 +245,7 @@ func _drop() -> void:
 	var keep := [_axe, _weapon, _sign, _fire]
 	var choice := []
 	for i in slots.size():
-		if slots[i] is Array and not keep.has(slots[i][0]) and bag.worn_on(i) == "":
+		if slots[i] is Array and not keep.has(slots[i][0]):
 			choice.append(i)
 	if choice.is_empty():
 		return

@@ -53,16 +53,16 @@ var weight_limit := WEIGHT_LIMIT
 ## Whether a chest with things in it may go in (not into another chest).
 var nests := true
 ## What is worn on the body, by slot (Items.wear_on: head, body, legs, feet, back):
-## the worn item's id. A worn thing stays in its slot of the bag, as a tool in a hand
-## does (see worn_slot); it comes off when it leaves the bag. A bag on the back adds
-## its Items.bag_slots after the `base` slots the character always has; taken off,
-## what those slots held goes into it, as a chest taken up keeps its things. A thing
-## an old save wore apart from the slots, with no free slot for it, stays worn apart
-## (see apart) until it is taken off.
+## the worn item's id. A worn thing has left the bag's slots for its body slot (see
+## wear, user's pick 2026-12-13); it weighs with the bag and comes back into a free slot
+## when taken off. A bag on the back adds its Items.bag_slots after the `base` slots the
+## character always has; taken off, what those slots held goes into it, as a chest
+## taken up keeps its things.
 var gear := {}
-## The dye of what is worn, by slot (Inventory.dye_of), only for what is dyed: of two
-## things of one item the one of this dye is the one worn (see worn_slot).
+## The dye of what is worn, by slot (Inventory.dye_of), only for what is dyed.
 var gear_dye := {}
+## The quality of what is worn, by slot, only for what is of a quality other than NORMAL.
+var gear_q := {}
 ## The slots of the bag without anything on the back.
 var base := SLOTS
 ## Slots a playtest added to `base` (see grow; «Бесплатные предметы» makes room for one
@@ -152,10 +152,12 @@ static func blend(a: int, n: int, b: int, k: int) -> int:
 const WEAR_SLOTS := ["head", "body", "legs", "feet", "back", "neck", "wrists", "ornament"]
 
 
-## Puts on what lies in slot `i` (an item with Items.wear_on); it stays in its slot,
-## and what was worn in that body slot comes off (a bag on the back takes what its
-## slots held with it). A bag put on brings back what it was taken off with. Returns
-## "" or why not.
+## Puts on what lies in slot `i` (an item with Items.wear_on): one of it leaves the bag
+## for its body slot, and what was worn there comes off into slot `i` when that is left
+## empty, else into a free slot (a bag on the back with what its slots held packed into
+## it). A bag put on brings back what it was taken off with. Returns "" or why not
+## ("empty", "not_worn", "inside": a bag from its own slots, "full": no slot for what
+## comes off).
 func wear(i: int) -> String:
 	var s = slots[i] if i >= 0 and i < slots.size() else null
 	if s == null:
@@ -166,56 +168,42 @@ func wear(i: int) -> String:
 	if on == "back" and i >= base:
 		# The bag's own slots go into it when it comes off.
 		return "inside"
-	if worn_slot(on) == i:
-		return ""
-	if gear.has(on):
-		var why := take_off(on)
-		if why != "":
-			return why
+	if gear.has(on) and s[1] > 1 and slots.slice(0, base).find(null) < 0:
+		return "full"
 	var packed: Variant = contents(i)
-	if held(s) != null:
-		slots[i] = stack(s[0], s[1], 0, null, quality(s))
+	var q := quality(s)
+	var dye := dye_of(s)
+	slots[i] = stack(s[0], s[1] - 1, _worn(s), null, q, text_of(s)) if s[1] > 1 else null
+	if gear.has(on):
+		take_off(on, i)
 	gear[on] = s[0]
-	_set_dye(on, dye_of(s))
+	_set_dye(on, dye)
+	_set_q(on, q)
 	if on == "back":
 		_unpack_back(packed)
 	changed.emit()
 	return ""
 
 
-## Takes off what is worn in slot `on`: it stays where it lies in the bag, a bag on
-## the back with what its slots hold packed into it. A thing worn apart (see apart)
-## goes into the first free slot of the bag the character always has. Returns "" or
-## why not ("none", "full": no free slot for a thing worn apart).
-func take_off(on: String) -> String:
+## Takes off what is worn in body slot `on` into slot `at` of the bag when it is one of
+## the slots the character always has and empty, else into the first free one of them;
+## a bag on the back with what its slots hold packed into it. Returns "" or why not
+## ("none", "full": no free slot).
+func take_off(on: String, at := -1) -> String:
 	var id: String = gear.get(on, "")
 	if id == "":
 		return "none"
-	var at := worn_slot(on)
-	if at < 0:
+	if at < 0 or at >= base or slots[at] != null:
 		at = slots.slice(0, base).find(null)
-		if at < 0:
-			return "full"
+	if at < 0:
+		return "full"
 	var packed: Variant = _pack_back() if on == "back" else null
+	slots[at] = stack(id, 1, 0, packed, gear_q.get(on, NORMAL), gear_dye.get(on, ""))
 	gear.erase(on)
 	gear_dye.erase(on)
-	slots[at] = stack(id, 1, 0, packed, quality(slots[at]), text_of(slots[at]))
+	gear_q.erase(on)
 	changed.emit()
 	return ""
-
-
-## The slot of the bag holding what is worn in body slot `on`: the first stack of it
-## (of the slots the character always has, for the back) that holds no things of its
-## own; -1 for nothing worn there, or a thing worn apart.
-func worn_slot(on: String) -> int:
-	var id: String = gear.get(on, "")
-	if id == "":
-		return -1
-	for i in (base if on == "back" else slots.size()):
-		var s = slots[i]
-		if s != null and s[0] == id and held(s) == null and dye_of(s) == gear_dye.get(on, ""):
-			return i
-	return -1
 
 
 func _set_dye(on: String, dye: String) -> void:
@@ -225,71 +213,31 @@ func _set_dye(on: String, dye: String) -> void:
 		gear_dye[on] = dye
 
 
+func _set_q(on: String, q: int) -> void:
+	if q == NORMAL:
+		gear_q.erase(on)
+	else:
+		gear_q[on] = clampi(q, MIN_QUALITY, MAX_QUALITY)
+
+
 ## The dyes of what is worn, by body slot (see dye_of): only those dyed.
 func gear_dyes() -> Dictionary:
 	return gear_dye.duplicate()
 
 
-## The quality of what is worn, by body slot (normal for a thing worn apart).
+## The quality of what is worn, by body slot.
 func gear_quality() -> Dictionary:
 	var d := {}
 	for on: String in gear:
-		d[on] = quality_at(worn_slot(on))
+		d[on] = gear_q.get(on, NORMAL)
 	return d
 
 
-## The body slot slot `i` of the bag is worn in, "" for none.
-func worn_on(i: int) -> String:
-	for on: String in gear:
-		if worn_slot(on) == i:
-			return on
-	return ""
-
-
-## Body slots whose thing is worn apart from the bag's slots (an old save with the bag
-## full): it weighs on its own and comes off into a free slot.
-func apart() -> Array:
-	return gear.keys().filter(func(on: String) -> bool: return worn_slot(on) < 0)
-
-
-## Before the whole stack of slot `i` leaves the bag: a bag worn on the back (its last
-## stack) comes off, with what its slots hold packed into it.
-func _leave(i: int) -> void:
-	if i < base and worn_slot("back") == i and _stacks_of(gear.back, base) == 1:
-		take_off("back")
-
-
-## Stacks of item `id` holding no things of their own in the first `n` slots.
-func _stacks_of(id: String, n: int) -> int:
-	var k := 0
-	for j in n:
-		if slots[j] != null and slots[j][0] == id and held(slots[j]) == null:
-			k += 1
-	return k
-
-
-## After things left the bag: what is worn and no longer in it comes off; `was` is
-## the worn slots before (see worn_on), so what was worn apart stays so.
-func _left(was: Dictionary) -> void:
-	for on: String in was:
-		# A bag on the back comes off by _leave, with its things; here only an empty one.
-		if gear.has(on) and worn_slot(on) < 0 and (on != "back" or slots.slice(base).all(func(h) -> bool: return h == null)):
-			gear.erase(on)
-			gear_dye.erase(on)
-
-
-## The body slots worn from a slot of the bag, as worn_slot gives them.
-func _worn_now() -> Dictionary:
-	var d := {}
-	for on: String in gear:
-		if worn_slot(on) >= 0:
-			d[on] = true
-	return d
-
-
-## A slot holding worn item `id`, with things `packed` in it (to_dict data) or none.
-static func _packed(id: String, packed: Variant, q := NORMAL) -> Array:
-	return stack(id, 1, 0, packed, q)
+## The stack worn in body slot `on` as it would lie in a slot (null for nothing worn),
+## without what a bag on the back holds: for its description and chips.
+func gear_stack(on: String) -> Variant:
+	var id: String = gear.get(on, "")
+	return stack(id, 1, 0, null, gear_q.get(on, NORMAL), gear_dye.get(on, "")) if id != "" else null
 
 
 ## Makes the bag `n` slots wider than its own `base` (0: back to its own); the slots of a
@@ -299,7 +247,6 @@ func grow(n: int) -> int:
 	n = clampi(n, 0, MOST_GROWN)
 	if n == grown:
 		return 0
-	var was := _worn_now()
 	var keep := base - grown + n
 	var main := slots.slice(0, base)
 	var back := slots.slice(base)
@@ -318,7 +265,6 @@ func grow(n: int) -> int:
 	grown = n
 	slots.clear()
 	slots.append_array(main + back)
-	_left(was)
 	changed.emit()
 	return lost
 
@@ -413,12 +359,10 @@ func room_for(id: String) -> int:
 ## given back as it was (a craft cancelled, CraftQueue), and what is made of it gets its
 ## quality (Workshop).
 func remove(id: String, n: int, took: Variant = null) -> int:
-	var was := _worn_now()
-	var back := worn_slot("back")
 	var left := n
 	for i in range(slots.size() - 1, -1, -1):
 		var s = slots[i]
-		if left > 0 and s != null and s[0] == id and held(s) == null and i != back:
+		if left > 0 and s != null and s[0] == id and held(s) == null:
 			var k := mini(left, s[1])
 			if took is Array and k > 0:
 				took.append([id, k, _worn(s), quality(s)])
@@ -427,7 +371,6 @@ func remove(id: String, n: int, took: Variant = null) -> int:
 			if s[1] == 0:
 				slots[i] = null
 	if left < n:
-		_left(was)
 		changed.emit()
 	return n - left
 
@@ -439,10 +382,9 @@ func remove(id: String, n: int, took: Variant = null) -> int:
 ## True if it was turned; false (nothing changed) when the bag holds none, or no room.
 func turn_one(id: String, into: String) -> bool:
 	var at := -1
-	var back := worn_slot("back")
 	for i in range(slots.size() - 1, -1, -1):
 		var s = slots[i]
-		if s != null and s[0] == id and held(s) == null and i != back:
+		if s != null and s[0] == id and held(s) == null:
 			at = i
 			break
 	if at < 0:
@@ -468,15 +410,11 @@ func turn_one(id: String, into: String) -> bool:
 func take_slot(i: int, n: int):
 	if i < 0 or i >= slots.size() or slots[i] == null or n <= 0:
 		return null
-	var was := _worn_now()
-	if n >= slots[i][1]:
-		_leave(i)
 	var s = slots[i]
 	var k := mini(n, s[1])
 	s[1] -= k
 	if s[1] == 0:
 		slots[i] = null
-	_left(was)
 	changed.emit()
 	return stack(s[0], k, _worn(s), held(s), quality(s), text_of(s))
 
@@ -491,9 +429,6 @@ func contents(i: int) -> Variant:
 func move_slot(i: int, to, fill := true) -> int:
 	if i < 0 or i >= slots.size() or slots[i] == null:
 		return 0
-	if worn_slot("back") == i and (not fill or not to.nests or to.slots.find(null) < 0):
-		return 0
-	_leave(i)
 	var s = slots[i]
 	var n: int = to.add(s[0], s[1], _worn(s), contents(i), quality(s), text_of(s), fill)
 	take_slot(i, n)
@@ -518,7 +453,7 @@ func move_slot_to(i: int, bags: Array) -> int:
 
 
 ## Moves what fits of slots `from` on into bag `to` (the window's «всё в сундук» skips
-## the hotbar row), but what is worn and slot `keep` (the bag `to` is opened from, see
+## the hotbar row), but slot `keep` (the bag `to` is opened from, see
 ## open); returns how many things went.
 func move_all(to, from := 0, keep := -1) -> int:
 	return move_all_to([to], from, keep)
@@ -529,11 +464,8 @@ func move_all_to(bags: Array, from := 0, keep := -1) -> int:
 	# A slot counted from the end (a negative number) is the same slot twice: never.
 	from = clampi(from, 0, slots.size())
 	var n := 0
-	var worn := {}
-	for on: String in gear:
-		worn[worn_slot(on)] = true
 	for i in range(from, slots.size()):
-		if not worn.has(i) and i != keep and i < slots.size():
+		if i != keep and i < slots.size():
 			n += move_slot_to(i, bags)
 	return n
 
@@ -546,8 +478,7 @@ const SORTS := {"kind": "[by_kind]", "weight": "[by_weight]"}
 ## Items.category, then the order of the data files) or heaviest stack first; stacks
 ## of one item are topped up first (a slot that keeps more than a count, a worn tool,
 ## moves whole) and the empty slots go last. The slots before `from` (the
-## hotbar row) and a bag worn on the back (which must stay out of its own slots) stay as
-## they are; worn clothes are sorted with the rest and stay worn.
+## hotbar row) stay as they are.
 func sort(by: String, from := 0) -> void:
 	# A slot counted from the end (a negative number) would be counted twice: never.
 	from = clampi(from, 0, slots.size())
@@ -555,7 +486,6 @@ func sort(by: String, from := 0) -> void:
 	var qualities := {}
 	var stacks := []
 	var pinned := {}
-	pinned[worn_slot("back")] = true
 	for i in range(from, slots.size()):
 		var s = slots[i]
 		if s == null or pinned.has(i):
@@ -613,17 +543,6 @@ func put_into(i: int, to, j: int) -> bool:
 		return false
 	if slots[i] == null or (to == self and i == j):
 		return true
-	var back := worn_slot("back")
-	# The bag on the back does not go into its own slots.
-	if to == self and back >= 0 and (i == back and j >= base or j == back and i >= base):
-		return false
-	if to != self and (i == back and not to.nests or j == to.worn_slot("back") and not nests):
-		return false
-	var was := _worn_now()
-	var was_to: Dictionary = to._worn_now() if to != self else {}
-	if to != self:
-		_leave(i)
-		to._leave(j)
 	var a = slots[i]
 	var b = to.slots[j]
 	if (not to.nests and held(a) != null) or (not nests and held(b) != null):
@@ -637,10 +556,8 @@ func put_into(i: int, to, j: int) -> bool:
 	else:
 		to.slots[j] = a
 		slots[i] = b
-	_left(was)
 	changed.emit()
 	if to != self:
-		to._left(was_to)
 		to.changed.emit()
 	return true
 
@@ -722,8 +639,8 @@ func set_water(i: int, left: int) -> void:
 	changed.emit()
 
 
-## How full the bag or chest in slot `i` is, 0..1, by its slots taken (a bag worn on
-## the back by the slots it adds); -1 for a thing that holds nothing.
+## How full the bag or chest in slot `i` is, 0..1, by its slots taken; -1 for a thing
+## that holds nothing.
 func fullness(i: int) -> float:
 	var s = slots[i] if i >= 0 and i < slots.size() else null
 	if s == null:
@@ -731,7 +648,7 @@ func fullness(i: int) -> float:
 	var room := room_of(s[0])
 	if room <= 0:
 		return -1.0
-	var inside: Array = slots.slice(base) if worn_slot("back") == i else (held(s).get("slots", []) if held(s) != null else [])
+	var inside: Array = held(s).get("slots", []) if held(s) != null else []
 	var taken := 0
 	for h in inside:
 		if h != null:
@@ -753,7 +670,7 @@ static func room_of(id: String) -> int:
 ## into the slot by close.
 func open(k: int):
 	var s = slots[k] if k >= 0 and k < slots.size() else null
-	if s == null or s[1] != 1 or k == worn_slot("back") or room_of(s[0]) <= 0:
+	if s == null or s[1] != 1 or room_of(s[0]) <= 0:
 		return null
 	var bag = get_script().new(room_of(s[0]))
 	bag.nests = false
@@ -895,15 +812,12 @@ func tool_quality(id: String) -> int:
 
 
 ## The thing in slot `i` (one that can be dyed, Items.dyeable) dyed with dye `dye` ("":
-## its own colours again), kept worn if it was (see gear_dye).
+## its own colours again).
 func set_dye(i: int, dye: String) -> void:
 	var s = slots[i]
 	if s == null or not Items.dyeable(s[0]):
 		return
-	var on := worn_on(i)
 	slots[i] = stack(s[0], s[1], _worn(s), held(s), quality(s), dye)
-	if on != "":
-		_set_dye(on, dye)
 	changed.emit()
 
 
@@ -923,15 +837,12 @@ func count(id: String) -> int:
 	return n
 
 
-## Every stack in the bag but what is worn, and the bag emptied of it (what a death
-## leaves in a sack: the clothes stay on).
+## Every stack in the bag, and the bag emptied of it (what a death leaves in a sack:
+## what is worn stays on, user's pick 2026-12-13).
 func take_all() -> Array:
 	var out := []
-	var worn := {}
-	for on: String in gear:
-		worn[worn_slot(on)] = true
 	for i in slots.size():
-		if slots[i] != null and not worn.has(i):
+		if slots[i] != null:
 			out.append(slots[i])
 			slots[i] = null
 	if not out.is_empty():
@@ -946,11 +857,10 @@ func is_empty() -> bool:
 	return true
 
 
-## Weight of everything in the bag, kg, with what chests in it hold and what is worn
-## apart from it.
+## Weight of everything in the bag, kg, with what chests in it hold and what is worn.
 func weight() -> float:
 	var w := 0.0
-	for on: String in apart():
+	for on: String in gear:
 		w += Items.weight(gear[on])
 	for i in slots.size():
 		w += slot_weight(i)
@@ -1032,15 +942,19 @@ static func _read(id: String, s: Array) -> Array:
 
 
 ## The bag as plain data for a save or the network: {"slots": [[id, count] or null...]},
-## "gear" ({slot: id}) when something is worn, "gear_dyes" ({slot: dye id}) when what is
-## worn is dyed, and "grown" (see grow) when a playtest
-## made it wider.
+## "gear" ({slot: id}) when something is worn, with "gear_out" true (what is worn is out
+## of the slots, see from_dict), "gear_dyes" ({slot: dye id}) when what is worn is dyed,
+## "gear_q" ({slot: quality}) when it is of a quality other than NORMAL, and "grown" (see
+## grow) when a playtest made it wider.
 func to_dict() -> Dictionary:
 	var d := {"slots": slots.duplicate(true)}
 	if not gear.is_empty():
 		d.gear = gear.duplicate()
+		d.gear_out = true
 	if not gear_dye.is_empty():
 		d.gear_dyes = gear_dye.duplicate()
+	if not gear_q.is_empty():
+		d.gear_q = gear_q.duplicate()
 	if grown > 0:
 		d.grown = grown
 	return d
@@ -1050,6 +964,8 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	gear = {}
 	gear_dye = {}
+	gear_q = {}
+	var qs: Dictionary = d.get("gear_q") if d.get("gear_q") is Dictionary else {}
 	var worn: Variant = d.get("gear")
 	if worn is Dictionary:
 		for on: Variant in worn:
@@ -1059,6 +975,8 @@ func from_dict(d: Dictionary) -> void:
 				var dye := str((d.get("gear_dyes") if d.get("gear_dyes") is Dictionary else {}).get(on, ""))
 				if Items.dyeable(id) and Items.is_dye(Items.canon(dye)):
 					_set_dye(str(on), Items.get_item(Items.canon(dye)).id)
+				var q: Variant = qs.get(on, NORMAL)
+				_set_q(str(on), int(q) if (q is int or q is float) and is_finite(float(q)) else NORMAL)
 	var g: Variant = d.get("grown", 0)
 	var n: int = clampi(int(g), 0, MOST_GROWN) if (g is int or g is float) and is_finite(float(g)) else 0
 	base += n - grown
@@ -1070,9 +988,20 @@ func from_dict(d: Dictionary) -> void:
 		var s = saved[i]
 		if s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and int(s[1]) > 0:
 			slots[i] = _read(Items.get_item(Items.canon(s[0])).id, s)
-	# A save of when worn things left the bag: they go back into a free slot.
-	for on: String in apart():
-		var free := slots.slice(0, base).find(null)
-		if free >= 0:
-			slots[free] = stack(gear[on], 1, 0, null, NORMAL, gear_dye.get(on, ""))
+	if not d.get("gear_out", false):
+		_out_of_slots()
 	changed.emit()
+
+
+## A save of when what was worn stayed in its slot of the bag (2026-11-02 … 2026-12-13):
+## the first stack of each worn thing holding no things of its own, of its dye (for the
+## back, of the slots the character always has), gives one up to the body slot, with its
+## quality. A thing found in no slot was worn apart already (a save older still).
+func _out_of_slots() -> void:
+	for on: String in gear:
+		for i in (base if on == "back" else slots.size()):
+			var s = slots[i]
+			if s != null and s[0] == gear[on] and held(s) == null and dye_of(s) == gear_dye.get(on, ""):
+				_set_q(on, quality(s))
+				slots[i] = stack(s[0], s[1] - 1, _worn(s), null, quality(s), text_of(s)) if s[1] > 1 else null
+				break
