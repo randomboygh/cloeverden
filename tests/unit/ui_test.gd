@@ -947,6 +947,11 @@ func _test_compass_homes() -> void:
 	_check(up.get_pixel(mid, mid - 4) in Minimap.ROSE_NORTH and up.get_pixel(mid, mid + 4) in Minimap.ROSE_SOUTH
 		and right.get_pixel(mid + 4, mid) in Minimap.ROSE_NORTH and right.get_pixel(mid - 4, mid) in Minimap.ROSE_SOUTH
 		and up.get_pixel(0, 0).a == 0.0, "the wind rose's north ray points the way it is turned")
+	var even := true
+	for y in Minimap.ROSE_SIDE:
+		for x in Minimap.ROSE_SIDE:
+			even = even and (up.get_pixel(x, y).a > 0.0) == (up.get_pixel(Minimap.ROSE_SIDE - 1 - y, x).a > 0.0)
+	_check(even, "the wind rose's rays are all as long, its shape the same turned a quarter")
 	mm.free()
 
 

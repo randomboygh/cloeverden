@@ -424,7 +424,7 @@ static func rose_image(angle: float) -> Image:
 	for k: int in [1, 3, 5, 7, 0, 2, 4, 6]:
 		var long := k % 2 == 0
 		var way := Vector2(sin(angle + k * PI / 4.0), -cos(angle + k * PI / 4.0))
-		var tip := way * (7.0 if long else 5.0)
+		var tip := way * (6.5 if long else 5.0)
 		var side := Vector2(-way.y, way.x) * (2.0 if long else 1.4)
 		var colors: Array = ROSE_NORTH if k == 0 else ROSE_SOUTH if k == 4 else ROSE_SIDES if long else [ROSE_BETWEEN, ROSE_BETWEEN]
 		halves.append([tip, -side, colors[0]])
