@@ -198,6 +198,8 @@ class Job extends RefCounted:
 	var col_i := 0
 	## Whether finishing builds the snowdrifts (see FINISH_PARTS).
 	var drifts := true
+	## The column masks round the job's columns, copied as it starts, for Grass.kinds (Grass.Around).
+	var near: Grass.Around
 
 
 ## The plants of the cells x0..x0+size, z0..z0+size, all at once: {"grass", "clumps",
@@ -264,6 +266,7 @@ static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> Job:
 	job.z1 = z1
 	job.trunks = _trunks_near(w, x0, z0, job.x1, job.z1)
 	job.wide = _trunks_near(w, x0 - TREE_REACH, z0 - TREE_REACH, job.x1 + TREE_REACH, job.z1 + TREE_REACH)
+	job.near = Grass.around(w, x0, z0, x1, z1)
 	return job
 
 
@@ -375,7 +378,7 @@ static func _column(job: Job, x: int, z: int) -> void:
 		rng.seed = hash(Vector3i(x, y, z))
 		var mask := WorldData.FULL & ~(shapes[i] & 15)
 		var cuts := shapes[i] >> 4
-		var kinds := Grass.kinds(w, x, y, z, m, mask == WorldData.FULL and cuts == 0, rng)
+		var kinds := Grass.kinds(w, x, y, z, m, mask == WorldData.FULL and cuts == 0, rng, job.near)
 		# The tall meadow's level here (Grass.meadow_level), looked up for the first tall tuft.
 		var level := -1.0
 		var tufts := 0
@@ -383,7 +386,7 @@ static func _column(job: Job, x: int, z: int) -> void:
 			kinds = Grass.turf_kinds(kinds, turf[Vector3i(x, y, z)], rng)
 		# The mushrooms against a trunk beside the cell, its last kind (Grass.at_trunk) unless they were picked.
 		if not kinds.is_empty() and kinds[-1] >= Grass.MUSHROOM and kinds[-1] < Grass.GLOW:
-			var side := Grass.at_trunk(w, x, y, z)
+			var side := Grass.at_trunk(w, x, y, z, job.near)
 			if side != Vector2i.ZERO:
 				job.ng += _trunk_mushroom(job, x, y, z, side, kinds.pop_back(), mask == WorldData.FULL, cuts)
 		for kind in kinds:

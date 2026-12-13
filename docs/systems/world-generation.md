@@ -139,7 +139,9 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   only those within `MARGIN` of a chunk's sides, before the window passes; listed per chunk once, row 10) and lays out only the rest, which a
   column the same in any window allows (the test and demo worlds lay out every column, `_keeps_columns`); kept
   till every window round them is laid out (`_drop_laid`), `LAID_KEPT` chunks at most. Terrain stage
-  2026-12-10: ~15 → ~10 ms a chunk on a PC, the loading of a new world in a browser −20 %.
+  2026-12-10: ~15 → ~10 ms a chunk on a PC, the loading of a new world in a browser −20 %. A new chunk's cells start
+  as a copy of `_stone` (all stone, made with the generator) up to its columns' lowest dirt, and the columns write
+  from there up, below it only their ores (optimization row 11, WORLD-6B; ~5 % of the rows' writing).
 - `src/shared/content/biomes.gd` — a column's biome by climate (`pick(t, m)`: the narrowest window first, over
   packed copies of the windows) or
   by relief (`where`: sea, beach, rock, plateau, swamp), its top, the shares of trees and shrubs, chances;

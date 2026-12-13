@@ -238,16 +238,97 @@ static func flower_clump(x: int, z: int) -> float:
 
 ## True in a field of ears: fertile ground is flat grass on the lowland with no crown
 ## over it, and fields lie where the ear noise is high.
-static func ear_field_at(w, x: int, y: int, z: int) -> bool:
+static func ear_field_at(w, x: int, y: int, z: int, near: Around = null) -> bool:
 	_fields()
-	if y > w.sea_level + FERTILE_LEVELS or w.leaf_col(x, z) != 0:
+	if y > w.sea_level + FERTILE_LEVELS or _leaf(w, near, x, z) != 0:
 		return false
 	return ear_noise.get_noise_2d(x, z) > EAR_FIELD
 
 
+## The column masks round the columns x0..x1, z0..z1 (ends exclusive) that `kinds` looks at for each of their tops,
+## copied once for a chunk's plants (Foliage.Job) and read as arrays: as many columns more on each side as the woods'
+## edge (WOODS_EDGE) and the plants near water (`near_water`) look. The same values as the world's own
+## (WorldData.water_col, leaf_col, log_col, biome_at), so the plants are the same with it or without (optimization
+## row 11, WORLD-3A: a top's look round for water, up to 40 of the world's lookups, was most of its mods' plants).
+## It belongs to its job: copied when the job starts, never shared or filled later.
+class Around extends RefCounted:
+	var x0: int
+	var z0: int
+	var x1: int
+	var z1: int
+	var wide: int
+	var water := PackedInt64Array()
+	var leaf := PackedInt64Array()
+	var logs := PackedInt64Array()
+	var biome := PackedByteArray()
+	## near_water reach -> the index steps of its probes (see _near_water), in the order the world's lookups take.
+	var probes := {}
+
+	## Index of column x, z, or -1 when it lies outside.
+	func at(x: int, z: int) -> int:
+		if x < x0 or x >= x1 or z < z0 or z >= z1:
+			return -1
+		return (z - z0) * wide + x - x0
+
+
+static func around(w, x0: int, z0: int, x1: int, z1: int) -> Around:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
+	var pad := maxi(WOODS_EDGE, _most_reach)
+	var a := Around.new()
+	a.x0 = x0 - pad
+	a.z0 = z0 - pad
+	a.x1 = x1 + pad
+	a.z1 = z1 + pad
+	a.wide = a.x1 - a.x0
+	var none := PackedInt64Array()
+	none.resize(WorldData.CHUNK)
+	var no_biome := PackedByteArray()
+	no_biome.resize(WorldData.CHUNK)
+	no_biome.fill(WorldData.NO_BIOME)
+	for z in range(a.z0, a.z1):
+		var lz := (z & WorldData.MASK) << WorldData.SHIFT
+		var x := a.x0
+		while x < a.x1:
+			var c: WorldData.Chunk = w.chunk_at(x, z)
+			var b := mini(a.x1, (x | WorldData.MASK) + 1)
+			if c == null:
+				var gap := none.slice(0, b - x)
+				a.water.append_array(gap)
+				a.leaf.append_array(gap)
+				a.logs.append_array(gap)
+				a.biome.append_array(no_biome.slice(0, b - x))
+			else:
+				var from := lz | (x & WorldData.MASK)
+				var to := from + b - x
+				a.water.append_array(c.water.slice(from, to))
+				a.leaf.append_array(c.leaf.slice(from, to))
+				a.logs.append_array(c.logs.slice(from, to))
+				a.biome.append_array(c.biome.slice(from, to))
+			x = b
+	for r: Array in _rules:
+		var reach: int = r[5]
+		if reach > 0 and not a.probes.has(reach):
+			var steps := PackedInt32Array()
+			for k in range(1, reach + 1):
+				for d: Vector2i in NEAR_WAYS:
+					steps.append(d.y * k * a.wide + d.x * k)
+			a.probes[reach] = steps
+	return a
+
+
+## The leaves over column x, z (WorldData.leaf_col), from `near` when it holds the column.
+static func _leaf(w, near: Around, x: int, z: int) -> int:
+	if near != null:
+		var i := near.at(x, z)
+		if i >= 0:
+			return near.leaf[i]
+	return w.leaf_col(x, z)
+
+
 ## The plants growing on ground cell x, y, z of material `m` (with air above), as kinds,
 ## drawn from `rng` seeded by the cell; `flat` when the cell is a whole level top.
-static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumberGenerator) -> Array[int]:
+static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumberGenerator, near: Around = null) -> Array[int]:
 	var out: Array[int] = []
 	if m == Mat.GRASS and w.grows.is_valid():
 		var grow: int = w.grows.call(x, z)
@@ -262,9 +343,9 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 	if m == Mat.MOSS_GROUND and m >= 0:
 		for k in CARPET_CARDS:
 			out.append(CARPET + rng.randi_range(0, 1))
-		if w.leaf_col(x, z) != 0:
+		if _leaf(w, near, x, z) != 0:
 			_forest_floor(x, z, out, rng)
-		_by_trunk(w, x, y, z, out)
+		_by_trunk(w, x, y, z, out, near)
 		return loaded(out)
 	if m == Mat.MYCELIUM and m >= 0:
 		_fields()
@@ -301,7 +382,7 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 					out.append(FLOWER + rng.randi_range(0, 3))
 			elif extra < flowers + herbs:
 				out.append(HERB + rng.randi_range(0, 1))
-		if tier != TALL_TIER and flat and ear_field_at(w, x, y, z):
+		if tier != TALL_TIER and flat and ear_field_at(w, x, y, z, near):
 			# A field of ears, with a lone ear here and there outside it.
 			for k in rng.randi_range(1, 2):
 				out.append(EAR + rng.randi_range(0, 1))
@@ -309,23 +390,23 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 			out.append(EAR + rng.randi_range(0, 1))
 		if Plants.RING_INDEX >= 0 and _on_ring(x, z):
 			_one_plant(Plants.RING_INDEX, out, rng)
-		elif w.leaf_col(x, z) != 0:
+		elif _leaf(w, near, x, z) != 0:
 			_forest_floor(x, z, out, rng)
 	# Reeds line grassy and muddy banks, not the sand of a beach.
-	var by_water: bool = m != Mat.BEACH and _by_water(w, x, y, z)
+	var by_water: bool = m != Mat.BEACH and _by_water(w, x, y, z, near)
 	if by_water and rng.randf() < (0.7 if m == Mat.GRASS else 0.4):
 		for k in rng.randi_range(1, 2):
 			out.append(REED + rng.randi_range(0, 1))
 	if not Plants.CUSTOM.is_empty():
-		_custom(w, x, y, z, m, tier, by_water, out, rng)
+		_custom(w, x, y, z, m, tier, by_water, out, rng, near)
 	if m == Mat.GRASS:
-		_by_trunk(w, x, y, z, out)
+		_by_trunk(w, x, y, z, out, near)
 	return loaded(out)
 
 
 ## The mushrooms beside a trunk (see at_trunk), added to `out` last: Foliage stands them against the bark.
-static func _by_trunk(w, x: int, y: int, z: int, out: Array[int]) -> void:
-	if at_trunk(w, x, y, z) != Vector2i.ZERO:
+static func _by_trunk(w, x: int, y: int, z: int, out: Array[int], near: Around) -> void:
+	if at_trunk(w, x, y, z, near) != Vector2i.ZERO:
 		out.append(MUSHROOM + (hash(Vector3i(x, y, z) + TRUNK_SALT) & 1))
 
 
@@ -333,8 +414,11 @@ static func _by_trunk(w, x: int, y: int, z: int, out: Array[int]) -> void:
 ## a tree's, a stump's or a broken trunk's foot standing on the ground beside it at its own level, on a share of such
 ## cells (the mushrooms' `trunks`, by the cell's hash); ZERO for none. Real mushrooms, picked as the others are
 ## (user 2026-12-04: the ones drawn at the foot alone were only a picture).
-static func at_trunk(w, x: int, y: int, z: int) -> Vector2i:
+static func at_trunk(w, x: int, y: int, z: int, near: Around = null) -> Vector2i:
 	if Plants.TRUNK_SHARE <= 0.0 or w.trees.is_empty():
+		return Vector2i.ZERO
+	var i := near.at(x, z) if near != null else -1
+	if i >= 0 and x > near.x0 and x + 1 < near.x1 and z > near.z0 and z + 1 < near.z1 and (near.logs[i - 1] | near.logs[i + 1] | near.logs[i - near.wide] | near.logs[i + near.wide]) == 0:
 		return Vector2i.ZERO
 	for d: Vector2i in SIDE_WAYS:
 		var col := Vector2i(x + d.x, z + d.y)
@@ -358,13 +442,19 @@ static func at_trunk(w, x: int, y: int, z: int) -> Vector2i:
 ## its `cover` and `near_water` unused then), and only in its `biomes` when it names some. A frame `across` cards wide
 ## is one kind, its first column (Foliage draws the rest beside it). `tier` and
 ## `by_water` are the cell's, as kinds found them.
-static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool, out: Array[int], rng: RandomNumberGenerator) -> void:
+static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool, out: Array[int], rng: RandomNumberGenerator,
+		near: Around = null) -> void:
 	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
 		_compile_custom()
-	var shaded: bool = w.leaf_col(x, z) != 0
+	var i := near.at(x, z) if near != null else -1
+	var shaded: bool = (near.leaf[i] if i >= 0 else w.leaf_col(x, z)) != 0
 	var grass := m == Mat.GRASS
-	var b: int = w.biome_at(x, z)
-	var rules: Array = _rules_in[b] if b >= 0 and b < _rules_in.size() else _rules_anywhere
+	var b: int = near.biome[i] if i >= 0 else w.biome_at(x, z)
+	var rules: Array
+	if grass and tier != BARE_TIER:
+		rules = (_rules_grass[b] if b >= 0 and b < _rules_grass.size() else _rules_grass_anywhere)[1 if shaded else 0]
+	else:
+		rules = _rules_in[b] if b >= 0 and b < _rules_in.size() else _rules_anywhere
 	for r: Array in rules:
 		# A plant more common by the water (`water_cover`) grows there also on the bare
 		# ground of a bank (clay, mud), on the sand of a river or a lake above the sea's
@@ -402,7 +492,7 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 		var noise: FastNoiseLite = r[2]
 		if noise != null and noise.get_noise_2d(x, z) < r[3]:
 			continue
-		if r[0] == WOODS and not shaded and not _near_crown(w, x, z):
+		if r[0] == WOODS and not shaded and not _near_crown(w, x, z, near):
 			continue
 		var roll := rng.randf()
 		var water_cover: float = r[9]
@@ -413,9 +503,9 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 				continue
 		elif water_cover >= 0.0:
 			# Its `cover` anywhere, more by the water (the costlier test only past it).
-			if (roll >= r[4] or bank_only) and (roll >= water_cover or not _near_water(w, x, y, z, r[5])):
+			if (roll >= r[4] or bank_only) and (roll >= water_cover or not _near_water(w, x, y, z, r[5], near)):
 				continue
-		elif roll >= r[4] or (r[5] != 0 and not _near_water(w, x, y, z, r[5])):
+		elif roll >= r[4] or (r[5] != 0 and not _near_water(w, x, y, z, r[5], near)):
 			continue
 		out.append(CUSTOM + r[6] + rng.randi_range(0, r[7] - 1) * r[8])
 
@@ -503,10 +593,17 @@ static var _rules: Array[Array] = []
 ## with no biomes, for a column of none.
 static var _rules_in: Array[Array] = []
 static var _rules_anywhere: Array[Array] = []
+## The same lists for a top of grass that is not bare (most tops), each as two lists, in the open and in the shade
+## of a crown: only the rules that may grow there, in their order, the others turning such a top down before they
+## roll (see _custom), so the plants are the same.
+static var _rules_grass: Array = []
+static var _rules_grass_anywhere: Array = []
 static var _rules_of: Array = []
 static var _rules_biomes: Array = []
 ## Whether some plant grows on water (on_water has nothing to do else).
 static var _water_plants := false
+## The farthest `near_water` of the mods' plants (see Around).
+static var _most_reach := 0
 
 
 static func _compile_custom() -> void:
@@ -514,6 +611,7 @@ static func _compile_custom() -> void:
 	_rules_of = Plants.CUSTOM
 	_rules_biomes = Biomes.RECORDS
 	_water_plants = false
+	_most_reach = 0
 	for c: Dictionary in Plants.CUSTOM:
 		# A crop grows only where it was sown (WorldData.fields).
 		if c.grows == "field":
@@ -533,6 +631,7 @@ static func _compile_custom() -> void:
 		_rules.append([GROWS.get(c.grows, -1), in_biomes, noise, float(c.clumps), float(c.cover), int(c.get("near_water", 0)),
 			int(c.first), int(c.frames), int(c.get("across", 1)), float(c.get("water_cover", -1.0)), _groups_of(c),
 			int(c.get("water_depth", 4)), _ground_of(c)])
+		_most_reach = maxi(_most_reach, int(c.get("near_water", 0)))
 	_rules_in = []
 	_rules_anywhere = []
 	for b in Biomes.IDS.size():
@@ -545,6 +644,23 @@ static func _compile_custom() -> void:
 	for r: Array in _rules:
 		if r[0] != WATER and (r[1] as PackedByteArray).is_empty():
 			_rules_anywhere.append(r)
+	_rules_grass = []
+	for list: Array in _rules_in:
+		_rules_grass.append([_on_grass(list, false), _on_grass(list, true)])
+	_rules_grass_anywhere = [_on_grass(_rules_anywhere, false), _on_grass(_rules_anywhere, true)]
+
+
+## The rules of `list` that may grow on a top of grass that is not bare, in the open or in the shade (see _rules_grass).
+static func _on_grass(list: Array, shaded: bool) -> Array:
+	var out: Array[Array] = []
+	for r: Array in list:
+		var ground: PackedByteArray = r[12]
+		if not ground.is_empty():
+			if Mat.GRASS < ground.size() and ground[Mat.GRASS] != 0:
+				out.append(r)
+		elif r[0] == WOODS or r[0] == BANK or r[0] == (SHADE if shaded else MEADOW):
+			out.append(r)
+	return out
 
 
 ## The ground a custom plant grows only on (its `on`, a byte per material index, 1 where
@@ -650,8 +766,17 @@ static func _group_spots(g: Dictionary, sq: Vector2i) -> Dictionary:
 ## Whether water stands within `reach` cells of ground cell x, y, z (eight ways out from
 ## it, a cell at a time), from two levels below it to one above (not water deep under the
 ## ground, a cave's): where a plant with `near_water` grows.
-static func _near_water(w, x: int, y: int, z: int, reach: int) -> bool:
+static func _near_water(w, x: int, y: int, z: int, reach: int, near: Around = null) -> bool:
 	var bits := (0b1111 << (y - 2)) if y >= 2 else (0b1111 >> (2 - y))
+	if near != null and x - reach >= near.x0 and x + reach < near.x1 and z - reach >= near.z0 and z + reach < near.z1:
+		var steps: PackedInt32Array = near.probes.get(reach, PackedInt32Array())
+		if not steps.is_empty():
+			var i := (z - near.z0) * near.wide + x - near.x0
+			var water := near.water
+			for s in steps:
+				if water[i + s] & bits:
+					return true
+			return false
 	for r in range(1, reach + 1):
 		for d: Vector2i in NEAR_WAYS:
 			if w.water_col(x + d.x * r, z + d.y * r) & bits:
@@ -666,7 +791,13 @@ const NEAR_WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0,
 
 ## Whether a crown stands over a column about WOODS_EDGE cells from column x, z (eight
 ## columns round it, crowns being wider than the gaps between them): the edge of a wood.
-static func _near_crown(w, x: int, z: int) -> bool:
+static func _near_crown(w, x: int, z: int, near: Around = null) -> bool:
+	var i := near.at(x, z) if near != null else -1
+	if i >= 0 and x - WOODS_EDGE >= near.x0 and x + WOODS_EDGE < near.x1 and z - WOODS_EDGE >= near.z0 and z + WOODS_EDGE < near.z1:
+		for d: Vector2i in WOODS_PROBES:
+			if near.leaf[i + d.y * near.wide + d.x] != 0:
+				return true
+		return false
 	for d: Vector2i in WOODS_PROBES:
 		if w.leaf_col(x + d.x, z + d.y) != 0:
 			return true
@@ -1013,8 +1144,12 @@ static func plant_of(kind: int) -> String:
 
 ## True for a ground cell at the water's edge: open water beside it at its own level
 ## or one below.
-static func _by_water(w, x: int, y: int, z: int) -> bool:
+static func _by_water(w, x: int, y: int, z: int, near: Around = null) -> bool:
 	var bits := (1 << y) | (1 << (y - 1) if y > 0 else 0)
+	var i := near.at(x, z) if near != null else -1
+	if i >= 0 and x > near.x0 and x + 1 < near.x1 and z > near.z0 and z + 1 < near.z1:
+		var water := near.water
+		return (water[i + 1] | water[i - 1] | water[i + near.wide] | water[i - near.wide]) & bits != 0
 	for d: Vector2i in SIDE_WAYS:
 		var nx := x + d.x
 		var nz := z + d.y

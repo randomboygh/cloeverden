@@ -2,7 +2,11 @@
 
 Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing trees, the fog at the edge, buffers.
 
-- `src/client/world/foliage.gd` — the chunk's grass, plants and crowns as a MultiMesh, also by column. Along
+- `src/client/world/foliage.gd` — the chunk's grass, plants and crowns as a MultiMesh, also by column. A job copies
+  the column masks round its columns once as it starts (`Job.near`, `Grass.around`: water, leaves, logs, biome, as far
+  as the plants look) and `Grass.kinds` reads them as arrays, the same plants as from the world's own lookups
+  (optimization row 11, WORLD-3A; the server's `plants_on` asks without them; the mods' rules for a top of grass
+  are listed apart in the open and in the shade, `_rules_grass`). Along
   the foot of a grown tree, a stump or a broken trunk standing on grass (`_foot_grass`) a ring of tufts covers where it
   meets the ground: `FOOT_OUT` out of its bark (its ring at the ground, `WorldData.trunk_look`, grown its own height)
   and up to `FOOT_SPREAD` further, `FOOT_STEP` pixels apart round it, each at its own place in the world, so a camera

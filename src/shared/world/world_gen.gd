@@ -92,6 +92,10 @@ var layouts := {}
 ## a chunk's sides are kept (no other window reaches the rest), till every window round
 ## them is laid out (_drop_laid).
 var _laid := {}
+## A chunk's cells all stone, made with the generator and never changed: a new chunk starts
+## from its levels under the lowest of its columns' dirt (_fill_row; optimization row 11,
+## WORLD-6B: a write a cell was a quarter of the terrain stage).
+var _stone := PackedByteArray()
 ## The biome tables the columns in _laid were laid out with: other tables (mods read
 ## again) lay out other columns.
 var _laid_for: Array = []
@@ -198,6 +202,8 @@ func _init(seed_value: int, sy := 48, options := {}, spawn := true) -> void:
 	ice = Mat.of_role("ice", Mat.STONE)
 	grounds = {"grass": Mat.GRASS, "dirt": Mat.DIRT, "stone": Mat.STONE, "sand": beach, "clay": bank, "snow": snow, "peat": peat, "salt": salt, "ice": ice, "scree": scree}
 	ore = Mat.ORE if Mat.ORE >= 0 else Mat.STONE
+	_stone.resize(WorldData.LAYER * sy)
+	_stone.fill(Mat.STONE)
 	_terrain()
 	_noises()
 	coast_level = _coast_level()
@@ -689,6 +695,19 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 		# once, so the columns write only what differs, the tops and the water (a write a
 		# cell was a quarter of the terrain stage, 2026-12-10).
 		c.natural.fill(WorldData.WILD)
+		# Its stone up to the lowest dirt of its columns at once (see _stone): the columns
+		# write from there up, and below it only the ores.
+		var lo := size_y
+		for lz in CHUNK:
+			for lx in CHUNK:
+				var jj := (lz + MARGIN) * WINDOW + lx + MARGIN
+				var h: int = lay.heights[jj]
+				lo = mini(lo, h if lay.tops[jj] == Mat.STONE else maxi(0, h - 4))
+		lay["stone_below"] = lo
+		var cells0 := _stone.slice(0, lo * WorldData.LAYER)
+		cells0.resize(c.cells.size())
+		c.cells = cells0
+	var stone_below: int = lay.stone_below
 	var air_new := Mat.AIR == 0
 	var sy := size_y
 	var layer := WorldData.LAYER
@@ -740,11 +759,16 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 		var bed := maxi(0, height - Mat.layers[top])
 		var i := col
 		if want:
-			for y in dirt:
+			for y in stone_below:
+				if ores[(y >> 1) * CHUNK + lx] > ore_t:
+					cells[i] = _vein(x_first + lx, y, z)
+				i += layer
+			for y in range(stone_below, dirt):
 				cells[i] = _vein(x_first + lx, y, z) if ores[(y >> 1) * CHUNK + lx] > ore_t else Mat.STONE
 				i += layer
 		else:
-			for y in dirt:
+			i += stone_below * layer
+			for y in range(stone_below, dirt):
 				cells[i] = Mat.STONE
 				i += layer
 		for y in range(dirt, bed):

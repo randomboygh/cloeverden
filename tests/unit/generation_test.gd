@@ -30,6 +30,7 @@ func run() -> void:
 	_test_pictured_shadow()
 	_test_bushes()
 	_test_custom_plants()
+	_test_plant_tables()
 	_test_water_lilies()
 	_test_curious_plants()
 	_test_plant_groups()
@@ -1160,6 +1161,37 @@ func _test_plant_groups() -> void:
 	for i in 400:
 		same = same and Grass._group_spots(again, Vector2i(i % 20 - 10, i / 20 - 10)).keys() == first[i]
 	_check(same, "the same groups when worked out again")
+
+
+## A chunk's plants read the column masks round it from a copy made as the job starts (Grass.Around,
+## optimization row 11): every top of a spawn's land and of a lake's shore grows the same with it as
+## from the world's own lookups (the server's plants_on asks without it).
+func _test_plant_tables() -> void:
+	var gen := WorldGen.new(42, 40)
+	var spots: Array = [Vector2i(gen.spawn_guess.x, gen.spawn_guess.z), gen.find_place("lake", Vector2i(gen.spawn_guess.x, gen.spawn_guess.z))]
+	var tops := 0
+	var differ := 0
+	var rng := RandomNumberGenerator.new()
+	for spot: Vector2i in spots:
+		var key := WorldData.chunk_key(spot.x, spot.y)
+		gen.generate_area(key - Vector2i(1, 1), key + Vector2i(1, 1))
+		var x0 := (key.x - 1) * WorldData.CHUNK
+		var z0 := (key.y - 1) * WorldData.CHUNK
+		var near := Grass.around(gen.world, x0, z0, x0 + 2 * WorldData.CHUNK, z0 + 2 * WorldData.CHUNK)
+		for z in range(z0, z0 + 2 * WorldData.CHUNK):
+			for x in range(x0, x0 + 2 * WorldData.CHUNK):
+				var y := gen.world.surface_y(x, z) - 1
+				var m := gen.world.get_cell(x, y, z)
+				if y < 0 or not (Mat.can_slope(m) or m == Mat.STONE) or gen.world.get_cell(x, y + 1, z) != Mat.AIR:
+					continue
+				tops += 1
+				rng.seed = hash(Vector3i(x, y, z))
+				var plain := Grass.kinds(gen.world, x, y, z, m, true, rng)
+				rng.seed = hash(Vector3i(x, y, z))
+				if Grass.kinds(gen.world, x, y, z, m, true, rng, near) != plain \
+						or Grass.at_trunk(gen.world, x, y, z, near) != Grass.at_trunk(gen.world, x, y, z):
+					differ += 1
+	_check(tops > 500 and differ == 0, "plants from the copied column masks are the world's own (%d of %d tops differ)" % [differ, tops])
 
 
 func _test_custom_plants() -> void:

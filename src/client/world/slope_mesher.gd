@@ -212,7 +212,10 @@ static func crease_flip(p: PackedFloat32Array) -> bool:
 ## nothing covers them (a trunk beside, `trunks` (1 << d), does not: it is thinner than
 ## its cell), and the bottom if open. The grids of the patches met before in the same
 ## job are taken from `grids` (steps -> {patch: grid}), which keeps the new ones: the
-## same slope comes back many times along a hillside (optimization row 10, WORLD-5A).
+## same slope comes back many times along a hillside (optimization row 10, WORLD-5A). So do
+## the surfaces themselves, made once at the origin and copied (`grids` &"surfaces",
+## [patch, cuts, materials] -> MeshBuffers; row 11, WORLD-5C): a cut surface costs some 30
+## triangles clipped one by one.
 static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
 		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int,
 		trunks := 0, grids := {}) -> void:
@@ -235,11 +238,19 @@ static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 	var bed := level_bed_material(c, i, dy, side_offsets[4], p)
 	var level := _level_points(p, steps) if bed >= 0 else PackedByteArray()
 	var bed_packed := Vector2(pack(bed * 3, 0, SLOPE), float(NO_TILES)) if bed >= 0 else Vector2.ZERO
-	if cuts == 0:
-		_surface(buf, base, hs, ns, steps, top, crease_flip(p), level, bed_packed)
-	else:
-		_cut_surface(buf, base, hs, ns, cuts, top, Vector2(pack(m * 3 + 1, 0, SLOPE), float(NO_TILES)),
-			crease_flip(p), level, bed_packed)
+	# The surface as made before in the job at the same patch, cuts and materials, moved to `base` (WORLD-5C).
+	var made: Dictionary = grids.get_or_add(&"surfaces", {})
+	var key := [p, cuts, top, bed_packed]
+	var surface: MeshBuffers = made.get(key)
+	if surface == null:
+		surface = MeshBuffers.new()
+		if cuts == 0:
+			_surface(surface, Vector3.ZERO, hs, ns, steps, top, crease_flip(p), level, bed_packed)
+		else:
+			_cut_surface(surface, Vector3.ZERO, hs, ns, cuts, top, Vector2(pack(m * 3 + 1, 0, SLOPE), float(NO_TILES)),
+				crease_flip(p), level, bed_packed)
+		made[key] = surface
+	buf.append(base, surface)
 	var own := _corner_heights(sh, i, dy)
 	for d in [0, 1, 3, 4, 5]:
 		var nm := nb[d]
