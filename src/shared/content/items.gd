@@ -218,6 +218,20 @@ static func of_category(category: String) -> String:
 	return _first_of[category]
 
 
+## The first item whose number `field` is above zero (a tea that warms, food that gives
+## golden health), "" for none; asked once per field.
+static func first_with(field: String) -> String:
+	var key := "with:" + field
+	if not _first_of.has(key):
+		_first_of[key] = ""
+		for id in IDS:
+			var n: Variant = BY_ID[id].get(field, 0.0)
+			if (n is float or n is int) and n > 0:
+				_first_of[key] = id
+				break
+	return _first_of[key]
+
+
 static func _first(field: String, value: String) -> String:
 	for id in IDS:
 		if BY_ID[id].get(field, "none") == value:

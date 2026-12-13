@@ -987,6 +987,11 @@ void vertex() {
 	// keeps its species in kind.z: a dry crown's cap reads its modules' tops by the drawing).
 	ramp_row = round(COLOR.r * 255.0) + 256.0 * float(year) + 2048.0 * float(di)
 		+ (!bush && (gw & 128) != 0 ? FRUIT_PICKED : 0.0);
+#ifdef INNER_HIDDEN
+	// The benchmark's case «crowns' inner cards hidden» (BenchShaders): a tree's leaf clumps on its crown's far side,
+	// their body's normal turned from the camera, left out, as a crown with a solid core would need none of them.
+	gone = gone || (k == KIND_CLUMP && !snowball && !cushion && !sap_leaf && !bush && dot(normalize(dir_n), toward) < -0.2);
+#endif
 	VERTEX = gone ? foot : shear(at);
 	if (mine && falling) {
 		// Lying, what sinks under the ground is drawn over it (its depth only), spread toward the camera as
@@ -1236,6 +1241,44 @@ void fragment() {
 	if ((k == KIND_TUBE || k == KIND_FACE) && card.y < -CUT_ROOM) {
 		discard;
 	}
+#if !defined(CASTER) && !defined(TUBES) && !defined(ALPHA_LATE)
+	// A crown's empty texel thrown away first (SHADERS-3A): most of what a crown's cards cover is empty, and each
+	// such pixel would otherwise work out the window round the player, the season and its light before its own
+	// branch below throws it away by the same test. Only where that test cannot change its mind: a cap of snow
+	// (a dry crown's, a dry willow's, an evergreen's frond) may cover an empty texel, so not while one may lie.
+	// The benchmark's case «trees' alpha late» (BenchShaders: ALPHA_LATE) leaves this out, to time what it saves.
+	float snow_first = snow_grown();
+	if (k == KIND_CLUMP) {
+		if (mod(floor(kind.y / BALL_BIT), 2.0) < 0.5 && mod(floor(kind.y / CUSHION_BIT), 2.0) < 0.5) {
+			int a_first = int(round(texelFetch(codes, ivec2(floor(src)), 0).a * 255.0));
+			bool capped = int(mod(floor(ramp_row / 256.0), 8.0)) == YEAR_DRY && tops_at >= 0 && kind.y < LEAF_BIT - 0.5
+				&& snow_first > 0.0;
+			if (((a_first & 48) == 0 && !capped) || sprout_cut(kind.y, di, src)) {
+				discard;
+			}
+		}
+	} else if (k == KIND_FROND) {
+		if (frond_code(src, frond_cells[di]) == 0
+				&& !(int(mod(floor(ramp_row / 256.0), 8.0)) == YEAR_EVERGREEN && snow_first > 0.0)) {
+			discard;
+		}
+	} else if (k == KIND_BUNCH) {
+		int role_first = code_at(src) & 7;
+		if ((role_first == 0 || (role_first == 1 && in_void(card.y, di, kind.w)))
+				&& !(int(mod(floor(ramp_row / 256.0), 8.0)) == YEAR_DRY && snow_first > 0.0)) {
+			discard;
+		}
+	} else if (k == KIND_PALM) {
+		bool fan_first = mod(floor(kind.y / 2.0), 2.0) > 0.5;
+		if (abs(src.y) > (fan_first ? 1.0 : palm_teeth(src.x, palm_phase(kind.z, src.y)))) {
+			discard;
+		}
+	} else if (k == KIND_FLAT_CORE) {
+		if (dot(normalize(nrm), toward_camera()) > 0.0) {
+			discard;
+		}
+	}
+#endif
 #ifdef CASTER
 	if (k == KIND_CLUMP && mod(floor(kind.y / BALL_BIT), 2.0) > 0.5) {
 		vec2 e = round(card);

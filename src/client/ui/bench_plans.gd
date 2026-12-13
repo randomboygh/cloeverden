@@ -1,0 +1,370 @@
+extends Node
+## The benchmark's plans (Benchmark, the part after this one): which cases a run times. «Другое» turns on any of the
+## kinds of runs together (the user's asks 2026-12-13: a general run of a few minutes with what tells the most, a run
+## of its own for each kind of situation, several at once, none timing a case twice, only what tells, grouped to be
+## quick). Each case belongs to one kind ("of"), and the whole run is one list in the order it is timed (_all): the
+## forest by day, its other hours, a walk away from it, then the lake, the campfire, the ears; a run keeps the cases of
+## its kinds and the anchors they are set against, whoever's they are (_needed), so a place is gone to once and an
+## hour set once. What tells was judged by the devices' reports (Huawei, Xiaomi, a PC, 2026-12-11/12): the trees,
+## the shadows, the pixel, the presets, the night and the water at night moved the frame; the ground, the grass, the
+## crowns' node, the effects, the animals, the player, the interface hidden, the meadow and the sea did not, and the
+## camera turned only showed another side of the same forest.
+## - general: in the forest, the trees and their shadows hidden, the sun's shadows the other way, the drawing (the
+##   stencil marks, the trees' shaders, BenchShaders; vsync), rain and fog, the light preset, a pixel one step larger,
+##   the night and a torch in hand there;
+## - shadows: the other steps of «Качество теней» in the forest by day and with the torch at night, by the campfire
+##   at night (its kept shadows, a torch switched in hand, _fire_cases) and in the ears by a fire (the user's asks
+##   2026-12-10/11);
+## - graphics: the sun's shadow map, the switches that show in a forest by day, a few parts of the picture hidden
+##   (the small ones together), the other presets and a pixel one step smaller;
+## - weather: the heavier weathers, the morning and the evening;
+## - water: the lake by day with the other steps of its effects, and at night with what may cost there turned off one at
+##   a time (optimization queue row 1);
+## - world: the far chunks built again, a walk through new land.
+## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
+## Dictionary: of, group (of the report, Benchmark.GROUPS), name, place, and what it changes from the base (see
+## Benchmark._apply).
+
+## The kinds of runs, in the order «Другое» offers them, and their names there.
+const KINDS := ["general", "shadows", "graphics", "weather", "water", "world"]
+const KIND_NAMES := ["[benchmark_general]", "[benchmark_shadows]", "[benchmark_graphics]", "[benchmark_weather]",
+	"[benchmark_water]", "[benchmark_world]"]
+## What each kind times, said under its switch.
+const KIND_NOTES := ["[benchmark_general_note]", "[benchmark_shadows_note]", "[benchmark_graphics_note]",
+	"[benchmark_weather_note]", "[benchmark_water_note]", "[benchmark_world_note]"]
+## The base is noon; the other hours tried in the forest: name, hour.
+const BASE_HOUR := 12.0
+const OTHER_HOURS := [["morning", 7.0], ["evening", 19.0]]
+## The weathers tried (Clock.WEATHERS ids); clear is the base. The general run's, and the heavier ones of «Погода»
+## (cloudy and hail, like a lighter rain, left out).
+const GENERAL_WEATHERS := ["rain", "fog"]
+const MORE_WEATHERS := ["downpour", "storm", "snow", "blizzard", "dense_fog"]
+const BASE_WEATHER := "clear"
+## The graphics switches turned the other way one at a time in a forest by day, clear: the setting, its name. The
+## others act only in rain, fog, the morning or by a fire (drops, ground fog, heat, breath, the weather's effects) or
+## were measured already (light trees, ~7 ms on the Huawei, kept on, 2026-12-11).
+const SWITCHES := [["sun_rays", "sun rays"], ["edge_mist", "haze at the edge"]]
+## The steps of «Качество теней» (Settings `shadow_quality`) by name.
+const SHADOW_LEVELS := ["off", "low", "medium", "high", "very high"]
+## The steps from which the plants cast from a fire (the ears' cases: the lower steps are the campfire's).
+const PLANTS_CAST_FROM := 3
+## The light a case of a torch in hand holds (`hold`), put in the bag for nothing when it has none.
+const HELD_LIGHT := "tools:torch"
+## The first step of «Качество теней» with a light's real shadow kept between its redraws (medium), and the step
+## the kept shadows' case is timed at when the player's own has none (high: ShadowRefresh).
+const KEPT_FROM := 2
+const KEPT_AT := 3
+## The quality presets (Settings.QUALITIES, from the lightest).
+const PRESETS := ["low", "medium", "high"]
+## The parts of the picture «Графика» hides (RenderToggles' names, DrawCensus.groups_of), the small ones together
+## (each changed nothing on the Huawei): the parts, the case's name. The general run hides the trees and their shadows
+## (the trees were most of a weak phone's drawing, 2026-12-11).
+const HIDDEN := [[["chunks: ground"], "ground"], [["chunks: grass", "chunks: bushes"], "grass and bushes"],
+	[["chunks: crowns", "chunks: crown shadows"], "crowns' node"], [["animals", "player", "effects"],
+		"animals, player and effects"]]
+## What the water at night may cost, hidden one at a time at the lake at night (_water_night_cases): the part
+## (RenderToggles), the case's name.
+const WATER_NIGHT_HIDDEN := [["chunks: water", "water hidden"], ["effects: sun path on water", "moon's path on water hidden"],
+	["effects: glows", "mushroom lights hidden"], ["effects: lit", "light cells' lights hidden"],
+	["light: fires and torches", "all small lights hidden"], ["light: sun and moon", "moonlight hidden"],
+	["effects: wisps", "wisps hidden"], ["effects: reflections in water", "reflections hidden"],
+	["effects: lights glittering on water", "glints hidden"], ["effects: waves on water", "waves hidden"],
+	["effects: steam over water", "steam hidden"], ["effects: rings and splashes", "rings hidden"],
+	["environment: fog", "sky fog hidden"], ["environment: glow", "glow hidden"]]
+## The cases that draw with the shaders changed (BenchShaders.recode): the change, the case's name.
+const RECODES := [["stencil", "stencil marks off"], ["alpha_late", "trees' alpha late"],
+	["inner_cards", "crowns' inner cards hidden"]]
+## How long the walk through new land lasts (ms) and the longest wait after it for the screen to be whole.
+const WALK_MS := 30000
+const WHOLE_MOST_MS := 20000
+## The base is timed again before a case once this many were set against it since it was last timed (the device
+## heating up as it runs: the Huawei's base fell from 19 to 11 fps over a long run, 2026-12-11).
+const AGAIN_AFTER := 8
+## What «Другое» counts a run at (ms, a phone's): the start in the benchmark's world and the world built on arriving,
+## a case (settling and timing), a change of the hour or of the shaders (longer settling), a trip to a place.
+const START_EST_MS := 60000
+const CASE_EST_MS := 5000
+const SLOW_EST_MS := 1500
+const TRIP_EST_MS := 20000
+
+var game
+## For tests: the cases run where the player stands, no trip; only the cases named (`only`, all when empty).
+var stay := false
+var only: Array = []
+## The run may change the time of day and the weather (Settings.may_cheat).
+var _cheats := false
+## What the report says before its cases (a case left out, the run stopped).
+var _notes: Array = []
+## The kinds turned on in «Другое» (KINDS), the general one at first; and those of the run under way or the last one,
+## kept over the restarts of the scene (to the benchmark's world and back), so static.
+static var picked: Array = ["general"]
+static var _kinds: Array = ["general"]
+
+
+## The cases of a run of the kinds `_kinds`: their own cases in the order of the whole run (_all), the anchors they
+## are set against (_needed), the base timed again every AGAIN_AFTER cases set against it (_with_agains).
+func _plan() -> Array:
+	var all := _all()
+	var keep := _needed(all, _kinds)
+	var out := []
+	for i in all.size():
+		if keep[i]:
+			out.append(all[i])
+	if not _cheats:
+		_notes.append("No cheats here (a server without them): without the time of day and the weather.")
+	return _filtered(_with_agains(out))
+
+
+## The place of the cases of the forest: where the player stands in the tests.
+func _here() -> String:
+	return "here" if stay else "forest"
+
+
+## Every case of every kind in the order a run times them, each of one kind ("of"; "" for the world built on arriving
+## and the base, which every run times): the forest by day (what tells the most first, then the graphics', the
+## shadows', the weather's, the presets and the pixels, the world's), its morning, evening and night (the torch in
+## hand there last), the walk away from it, then the lake by day and at night, the campfire at night, the ears.
+## Where the player stands (`stay`): the forest's cases alone, without the torch.
+func _all() -> Array:
+	var s = game.settings
+	var v: Dictionary = s.values
+	var here := _here()
+	var own: int = v.shadow_quality
+	# The sun's shadows the other way in the general run: off where the player has them, on (low) where not.
+	var other := 0 if own > 0 else 1
+	var out := [_case("", "world", "chunks being built", here, {"stream": true}),
+		_case("", "places", "%s, day" % here, here, {"base": true})]
+	out.append(_case("general", "hidden", "trees", here, {"hide": ["chunks: trees"]}))
+	if own > 0:
+		out.append(_case("general", "hidden", "tree shadows", here, {"hide": ["chunks: tree shadows"]}))
+	out.append(_case("general", "graphics", "shadows %s" % SHADOW_LEVELS[other], here,
+		{"values": {"shadow_quality": other}}))
+	for r: Array in RECODES:
+		out.append(_case("general", "drawing", r[1], here, {"recode": r[0]}))
+	# A browser shows its frames at the screen's rate whatever the game asks.
+	if not OS.has_feature("web"):
+		out.append(_case("general", "drawing", "vsync off", here, {"vsync": false}))
+	if own > 0:
+		for i in s.SHADOW_MAPS.size():
+			# On «очень высокое» the smaller maps are drawn at its least (Settings.map_side): not tried.
+			if s.map_side(i, own) != s.map_side(s.shadow_map, own):
+				out.append(_case("graphics", "graphics", "shadow map %d" % s.SHADOW_MAPS[i], here, {"map": i}))
+	for sw: Array in SWITCHES:
+		if v.has(sw[0]):
+			out.append(_case("graphics", "graphics", "%s %s" % [sw[1], "off" if v[sw[0]] else "on"], here,
+				{"values": {sw[0]: not v[sw[0]]}}))
+	for h: Array in HIDDEN:
+		out.append(_case("graphics", "hidden", h[1], here, {"hide": h[0]}))
+	out.append(_case("graphics", "hidden", "interface", here, {"hud": false}))
+	out.append_array(_of("shadows", _shadow_cases(here, "%s, day" % here, BASE_HOUR, {}, [own, other])))
+	if _cheats:
+		for w: String in GENERAL_WEATHERS:
+			out.append(_case("general", "weather", w.replace("_", " "), here, {"weather": w}))
+		for w: String in MORE_WEATHERS:
+			out.append(_case("weather", "weather", w.replace("_", " "), here, {"weather": w}))
+	out.append(_case("general", "graphics", "preset %s" % PRESETS[0], here, {"values": s.QUALITIES[0]}))
+	if v.pixel_scale + 1 < s.PIXEL_SIZES.size():
+		out.append(_case("general", "graphics", "pixel ×%s" % str(s.PIXEL_SIZES[v.pixel_scale + 1]), here,
+			{"values": {"pixel_scale": v.pixel_scale + 1}}))
+	for i in range(1, PRESETS.size()):
+		out.append(_case("graphics", "graphics", "preset %s" % PRESETS[i], here, {"values": s.QUALITIES[i]}))
+	if v.pixel_scale > 0:
+		out.append(_case("graphics", "graphics", "pixel ×%s" % str(s.PIXEL_SIZES[v.pixel_scale - 1]), here,
+			{"values": {"pixel_scale": v.pixel_scale - 1}}))
+	out.append(_case("world", "world", "far chunks built again", here, {"rebuild": true}))
+	# Where the frame gives the far chunks no more than the phones' budget (a phone, ChunkStreamer.slack), the case
+	# above is that already.
+	var chunks = game.get("chunks")
+	if chunks != null and chunks.slack.on:
+		out.append(_case("world", "world", "far chunks built again at the phones' budget", here,
+			{"rebuild": true, "phone": true}))
+	if _cheats:
+		for h: Array in OTHER_HOURS:
+			out.append(_case("weather", "places", "%s, %s" % [here, h[0]], here, {"hour": h[1]}))
+		out.append(_case("general", "places", "%s, night" % here, here, {"hour": 0.0, "anchor": true}))
+		if not stay:
+			# A torch in hand at night, away from fires (the user's ask 2026-12-10: a torch's light and its real shadow,
+			# the nearest light's, from everything round), set against the night there; each other step with it.
+			var torch := "%s, night, torch in hand" % here
+			out.append(_case("general", "places", torch, here, {"hour": 0.0, "hold": HELD_LIGHT, "anchor": true}))
+			out.append_array(_of("shadows", _shadow_cases(here, torch, 0.0, {"hold": HELD_LIGHT}, [own])))
+	# By day, from the forest, last there: it leaves the place.
+	out.append(_case("world", "world", "walk %d s through new land" % (WALK_MS / 1000), here, {"walk": true}))
+	if stay:
+		return out
+	out.append(_case("water", "places", "water, day", "water", {"ref": "first", "anchor": true}))
+	for i in 3:
+		if i != v.water_fx:
+			out.append(_case("water", "water", "water effects %s" % ["off", "rings and glints", "with reflections"][i],
+				"water", {"values": {"water_fx": i}}))
+	if not _cheats:
+		return out
+	out.append_array(_of("water", _water_night_cases(v)))
+	# By the campfire (a lantern and a torch set down by it) at night, set against the forest's day; a campfire in a
+	# field of ears, in thick grass (the user's ask 2026-12-10), the same.
+	out.append(_case("shadows", "places", "fire, night", "fire", {"hour": 0.0, "ref": "first", "anchor": true}))
+	out.append_array(_of("shadows", _shadow_cases("fire", "fire, night", 0.0, {}, [own])))
+	out.append_array(_of("shadows", _fire_cases("fire", own)))
+	out.append(_case("shadows", "places", "fire in ears, night", "field", {"hour": 0.0, "ref": "first", "anchor": true}))
+	var lower := range(PLANTS_CAST_FROM)
+	lower.append(own)
+	out.append_array(_of("shadows", _shadow_cases("field", "fire in ears, night", 0.0, {}, lower)))
+	return out
+
+
+## A case of kind `of`, group `group`, named `name`, at `place`, with what `more` sets.
+static func _case(of: String, group: String, name: String, place: String, more := {}) -> Dictionary:
+	var c := {"of": of, "group": group, "name": name, "place": place}
+	c.merge(more)
+	return c
+
+
+## Cases `list` made kind `of`'s.
+static func _of(of: String, list: Array) -> Array:
+	for c: Dictionary in list:
+		c.of = of
+	return list
+
+
+## Which cases of `all` a run of `kinds` times: those of its kinds and the shared ones ("of" ""), and back along the
+## chain the anchor each is set against: the case with "anchor" or "base" timed last before it, the one its
+## "ref_name" names, the base for "ref" "first"; the world's building is set against none.
+static func _needed(all: Array, kinds: Array) -> Array:
+	var keep := []
+	var against := []
+	var anchor := -1
+	var base := -1
+	for i in all.size():
+		var c: Dictionary = all[i]
+		keep.append(c.of == "" or c.of in kinds)
+		var at := anchor
+		if c.group == "world":
+			at = -1
+		elif c.get("ref", "") == "first":
+			at = base
+		elif c.has("ref_name"):
+			for j in i:
+				if all[j].name == c.ref_name:
+					at = j
+		against.append(at)
+		if c.get("base", false):
+			base = i
+		if c.get("base", false) or c.get("anchor", false):
+			anchor = i
+	for i in range(all.size() - 1, -1, -1):
+		if keep[i] and against[i] >= 0:
+			keep[against[i]] = true
+	return keep
+
+
+## Cases `list` with the base timed again (group «base», at its place by day) before a case set against it once
+## AGAIN_AFTER cases were since it was last timed: what changes as the run goes on is not taken for a case's.
+func _with_agains(list: Array) -> Array:
+	var out := []
+	var since := 0
+	var at_base := false
+	for c: Dictionary in list:
+		var against: bool = at_base and c.group != "world" and c.get("ref", "") != "first" and not c.has("ref_name")
+		if against:
+			since += 1
+			if since > AGAIN_AFTER:
+				var here := _here()
+				var before: String = c.name.trim_prefix("%s, day: " % here)
+				out.append(_case("", "base", "%s, day, again before %s" % [here, before], here, {"anchor": true}))
+				since = 1
+		out.append(c)
+		if c.get("base", false):
+			at_base = true
+			since = 0
+		elif c.get("anchor", false) and c.group != "base":
+			at_base = false
+	return out
+
+
+## How many cases a run of `kinds` times and about how long it takes on a phone, in whole minutes (the EST_MS
+## above: «Другое» says it under the switches).
+func estimate(kinds: Array) -> Array:
+	var was := [_kinds, _notes, _cheats]
+	_kinds = kinds
+	_notes = []
+	_cheats = game.settings.may_cheat()
+	var plan := _plan()
+	_kinds = was[0]
+	_notes = was[1]
+	_cheats = was[2]
+	var ms := START_EST_MS
+	var place := _here()
+	var hour := BASE_HOUR
+	for c: Dictionary in plan:
+		ms += CASE_EST_MS
+		if c.place != place:
+			ms += TRIP_EST_MS
+			place = c.place
+		var at: float = c.get("hour", BASE_HOUR)
+		if at != hour or c.has("recode"):
+			ms += SLOW_EST_MS
+		hour = at
+		if c.get("walk", false):
+			ms += WALK_MS
+	return [plan.size(), ceili(ms / 60000.0)]
+
+
+## The cases of `out` that `only` names (all when it is empty).
+func _filtered(out: Array) -> Array:
+	if not only.is_empty():
+		out = out.filter(func(c: Dictionary) -> bool: return c.name in only)
+	return out
+
+
+## Each step of «Качество теней» but those of `skip` at `place` (named `at`), at `hour`, with what `more` adds to each
+## case, set against the case timed last before them there (its anchor).
+func _shadow_cases(place: String, at: String, hour: float, more: Dictionary, skip: Array) -> Array:
+	var out := []
+	for i in SHADOW_LEVELS.size():
+		if not i in skip:
+			var c := {"group": "shadows", "name": "%s: shadows %s" % [at, SHADOW_LEVELS[i]], "place": place,
+				"hour": hour, "values": {"shadow_quality": i}}
+			c.merge(more)
+			out.append(c)
+	return out
+
+
+## The lake's shore at night, set against its day, then what the water at night may cost switched off one at a time,
+## each set against the night there (the Huawei's 208 ms a frame there against 53 by day, 2026-12-11, cause not
+## known: plan/optimization_audit.md, queue row 1). The night's own case names what burns there (_night_water).
+static func _water_night_cases(v: Dictionary) -> Array:
+	var out := [{"group": "places", "name": "water, night", "place": "water", "hour": 0.0, "anchor": true,
+		"night_water": true}]
+	for part: Array in WATER_NIGHT_HIDDEN:
+		out.append({"group": "water_night", "name": part[1], "place": "water", "hour": 0.0, "hide": [part[0]]})
+	if v.get("fog", false):
+		out.append({"group": "water_night", "name": "ground fog off", "place": "water", "hour": 0.0,
+			"values": {"fog": false}})
+	if v.get("edge_mist", false):
+		out.append({"group": "water_night", "name": "haze at the edge off", "place": "water", "hour": 0.0,
+			"values": {"edge_mist": false}})
+	for i in 2:
+		if i != v.water_fx:
+			out.append({"group": "water_night", "name": "water effects %s at night" % ["off", "rings and glints"][i],
+				"place": "water", "hour": 0.0, "values": {"water_fx": i}})
+	return out
+
+
+## By the campfire (`place`) at night: the kept real shadows of the lights not drawn again (`still`: what their
+## redrawing for the swaying plants costs, ShadowRefresh), set against the night there at the player's own step of
+## «Качество теней» (`own`), or at KEPT_AT against that step's case when the player's keeps none (below KEPT_FROM:
+## at «выкл» a phone's run timed nothing kept, 2026-12-12); then, set against the night there, a torch put in the
+## hand and taken out of it every Benchmark.SWITCH_MS (`switch`: the stops of a switch), and the same by a press and a
+## lift of the mouse on the right hand of the figure in the bag's window, as the player taps it (`tap`).
+static func _fire_cases(place: String, own: int) -> Array:
+	var still := {"group": "shadows", "name": "%s, night: kept shadows not redrawn" % place, "place": place,
+		"hour": 0.0, "still": true}
+	if own < KEPT_FROM:
+		still.name = "%s, night: shadows %s, kept ones not redrawn" % [place, SHADOW_LEVELS[KEPT_AT]]
+		still.values = {"shadow_quality": KEPT_AT}
+		still.ref_name = "%s, night: shadows %s" % [place, SHADOW_LEVELS[KEPT_AT]]
+	return [still,
+		{"group": "shadows", "name": "%s, night: torch in hand switched" % place, "place": place, "hour": 0.0,
+			"switch": HELD_LIGHT},
+		{"group": "shadows", "name": "%s, night: hand tapped in the bag" % place, "place": place, "hour": 0.0,
+			"switch": HELD_LIGHT, "tap": true}]

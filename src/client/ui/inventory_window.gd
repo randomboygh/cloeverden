@@ -907,6 +907,9 @@ func _place() -> void:
 	if page != null:
 		page.custom_minimum_size.y = page.full_height()
 	if _person_scroll.visible:
+		# On a wide screen the state and the skills beside the figure as tall as they are,
+		# cut below to the room there is (they scroll; the figure stands still).
+		person.side_height(person.side_full())
 		_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
 	reset_size()
 	var over := size.y - high
@@ -919,7 +922,12 @@ func _place() -> void:
 		reset_size()
 	elif _person_scroll.visible and over > 0.0:
 		# The figure a step smaller while it is what makes the tab tall (fit draws it at its
-		# size again); past that the tab scrolls in the room there is.
+		# size again); past that the tab scrolls in the room there is. On a wide screen the
+		# column beside the figure gives its room first.
+		person.side_height(person.side_full() - over)
+		_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
+		reset_size()
+		over = size.y - high
 		while over > 0.0 and person.shrink():
 			_person_scroll.custom_minimum_size.y = person.get_combined_minimum_size().y
 			reset_size()

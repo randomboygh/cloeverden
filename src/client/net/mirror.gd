@@ -1,7 +1,7 @@
 extends RefCounted
 ## The client's copies of what the server holds (plan/architecture/server.md): the
 ## player's character (the bag, the body's state, death) and workshop, the things placed
-## on cells, the clock and the animals, fed by the server's events (Protocol.YOU, VITALS,
+## on cells, the clock and the animals, fed by the server's events (Protocol.YOU, VITALS, EFFECTS,
 ## KNOWLEDGE, SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH; PROPS, PROP, PROP_GONE,
 ## PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE (`game.plans`); PLAN_HISTORY (`game.build`); CLOCK; ANIMAL, ANIMAL_GONE, SNAP, STEP; PEOPLE, PERSON_GONE (the other
 ## players, `game.others`); TEAM, INVITES, MATES (`game.team`); CLAIMS, SQUARES, LAND (`game.land`); FIGHT (`game.team`); HEARD (the chat, `game.hud.chat`, and the line over the
@@ -164,6 +164,9 @@ func _on_event(kind: String, args: Variant) -> void:
 		Protocol.VITALS:
 			if args is Array:
 				who.take_vitals(args)
+		Protocol.EFFECTS:
+			if args is Array:
+				who.take_effects(args)
 		Protocol.SHOP:
 			if args is Dictionary:
 				game.workshop.take(args)

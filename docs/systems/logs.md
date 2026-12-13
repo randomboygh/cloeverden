@@ -105,44 +105,74 @@ The developer's tools live in «Testing» → «Debug»: «What is drawn», the 
 goes back to «Testing»), the interface's gallery, and under «Danger» the probe from its start and «Clear all data».
 
 «Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
-`src/client/ui/benchmark.gd`, the user's asks 2026-12-01, 2026-12-02 and 2026-12-10): «Run the benchmark», on a
+`src/client/ui/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
+2026-12-13): a switch for each run (`BenchPlans.KINDS`, any of them together; under them how many cases those turned
+on time and about how long on a phone, `BenchPlans.estimate`), and «Run the benchmark», on a
 second tap, saves the world being played and starts the game again in the benchmark's own world (`BenchLand`, seed
 `WorldStore.BENCH_SEED` -3, `content/core/bench_world.yaml`: the same land on every device, made anew for each run
 and never saved, `SaveGame.bench_next`; not on a server, whose world it would leave). Once that world is in play the
-game goes through about 75 cases by itself in some ten minutes, a line over the screen telling which (a tap on it
+game goes through the run's cases by itself, a line over the screen telling which (a tap on it
 stops the run; while it runs, «Other» tells the case in place of the button); then it starts again where it was
 started (the same world, the player where they stood, or the main menu) and opens the report there. Nothing harms
 the player meanwhile (the playtest switches `Benchmark.SAFE`: no hunger, thirst, tiredness nor drowning, cold, falls,
 blows or beast attacks; put back after). Each case is one change from the base (the player's
-graphics settings, the world's pine wood, noon, clear weather): the forest at four times of day and at night with
-a torch in hand, away from fires (set against the night there; the torch given into the bag for nothing by
-`Protocol.CRAFT_FREE`, «Free items» on for that one ask, and the hands put back after), every
-weather (settled at once by the cheat `weather_now`, what it left on the ground put back after), every shadow map size
-and graphics switch, the parts of the picture hidden one at a time (`RenderToggles`: ground, water, grass, crowns,
-their shadows, bushes, trees, tree shadows, animals, effects, the player; the search for their new nodes,
-`RenderToggles.still`, left off while timed) and the interface, the camera turned 90°, 180° and 270°, the quality
-presets and every pixel size (last, the largest pixel first: a smaller one shows more of the world, built for it and
-kept), then the meadow and the lake's shore by day (set against the forest's) and at the three other times (set
-against that day), the lake's water effects, the sea by day, the campfire (a lantern and a torch set down by it)
-by day and at night, and a campfire in a field of ears by day (set against the forest's), in the evening and at night
-(set against that day). Each other step of «Shadow quality» is timed in the forest by day and at night with the
-torch in hand, by the campfire at night and in the ears at night (group «Shadows», set against the player's own step there);
-by the campfire at night also with the kept real shadows not drawn again (`ShadowRefresh.held`: what redrawing them
-for the swaying plants costs; at «High», set against «High» there, when the player's own step keeps none: a phone's
-run at «Off» timed nothing kept, 2026-12-12), with a torch put in the left hand and taken out every `SWITCH_MS`
-(500 ms), and with the figure's right hand in the bag's window pressed and let go by the mouse as often
-(`InventoryWindow._tap_person`; on a PC such taps stood 40–55 ms of «engine», 2026-12-11: the game's code run by a
-tap counts as the engine's), each set against the night there and followed by a line of what each switch cost: the
-slowest of the 4 frames from it on, on average, its parts and the game's code in it (`Benchmark._after`); «Run the shadows benchmark»
-(`Benchmark.run(Benchmark.SHADOWS)`, a couple of minutes) times those alone. At the lake at night (group «Water at night», set
-against the night there, whose line names the moon's path, the mushroom and light cells' lights burning, the sea's glow,
-the ground fog and the wisps) each part the water at night may cost is switched off in turn: the water itself, the
-moon's path, the mushroom lights, the light cells' lights, all small lights, the moonlight, the wisps, reflections,
-glints, waves, steam, rings, the sky's fog and glow, the ground fog, the haze at the edge and the lower «Water» steps
-(`Benchmark.WATER_NIGHT_HIDDEN`; the Huawei's 208 ms there, 2026-12-11). «Run the water at night benchmark» (`Benchmark.run(Benchmark.WATER_NIGHT)`, a few minutes) times the lake by day, its «Water» steps by day and those night cases alone. One case times no frames: «sound: loads, first
-plays, buzzes» (`BenchSound`) reads every sound again, starts each once unheard and asks for three weak 10 ms buzzes
-(when the vibration is on), the line «Sound and vibration» of the report. The base is timed again before each group and after the forest's cases, and a case is
-set against the last one before it: what changes as the run goes on (the device heating up, the world still
+graphics settings, the world's pine wood, noon, clear weather).
+
+Each case belongs to one run (`of`). The whole run is one list in the order it is timed (`BenchPlans._all`): the
+forest by day, its morning, evening and night, a walk away from it, the lake, the campfire, the ears. A run keeps its
+own cases and the anchors they are set against, whoever's they are (`BenchPlans._needed`: the forest's night and the
+torch for the shadows' torch steps), so a place is gone to once, an hour set once, and no case is timed twice when
+runs go together. Every run times the world built on arriving in the forest and the base there. What tells was judged
+by the devices' reports (Huawei, Xiaomi, a PC, 2026-12-11/12): left out since are the camera turned, the meadow, the
+sea, the other places' times of day, cloudy and hail, the switches that do nothing in a clear forest by day, the
+sound's case (the sound stall closed without a fix) and the smaller parts of the picture hidden one by one (hidden
+together now). The runs:
+
+- **General** (about 16 cases, some 3 minutes on a phone, all in the forest): the trees and their shadows hidden, the
+  sun's shadows the other way (off, or «Low» where the player has none), the group «Drawing», rain and fog, the light
+  preset and a pixel a step larger, the forest at night and a torch in hand there (away from fires; the torch given
+  into the bag for nothing by `Protocol.CRAFT_FREE`, «Free items» on for that one ask, and the hands put back after).
+- **Drawing** (in the general run; `BenchShaders`, plan/optimization_audit.md queue row 2): the stencil marks taken
+  out of the opaque shaders (on GL the engine draws every opaque thing once more, depth only, while one marks the
+  stencil: this times that prepass; on Android it must come out at nothing), the trees' crowns throwing their empty
+  texels away late, as before SHADERS-3A (`tree_volume.gdshader` `ALPHA_LATE`: what the early test saves; the same
+  picture), the crowns' leaf
+  cards on their body's far side left out (`INNER_HIDDEN`: the most a crown with a solid core could save; the picture
+  changes), vsync off (`DisplayServer.window_set_vsync_mode`; not in a browser, which shows its frames at the screen's
+  rate). A changed shader is changed in place on what the world draws, settled longer while it is built again, put
+  back after with a settling for the next case (unless that one changes the shaders too and settles longer itself).
+- **Shadows**: the other steps of «Shadow quality» in the forest by day and at night with the torch in hand, by the
+  campfire at night and in the ears at night from «High» (the plants cast from a fire from that step; the lower ones
+  are the campfire's), each set against the player's own step there; by the campfire at night also with the kept real
+  shadows not drawn again (`ShadowRefresh.held`: what redrawing them for the swaying plants costs; at «High», set
+  against «High» there, when the player's own step keeps none: a phone's run at «Off» timed nothing kept, 2026-12-12),
+  with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), and with the figure's right hand in the
+  bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`; on a PC such taps stood
+  40–55 ms of «engine», 2026-12-11: the game's code run by a tap counts as the engine's), each set against the night
+  there and followed by a line of what each switch cost: the slowest of the 4 frames from it on, on average, its
+  parts and the game's code in it (`Benchmark._after`).
+- **Graphics**: the other sizes of the sun's shadow map, the sun rays and the haze at the edge the other way (the other
+  switches act only in rain, fog, the morning or by a fire, or were measured: the light trees), parts of the picture
+  hidden (`RenderToggles`: the ground; the grass and the bushes; the crowns' node and its shadows; the animals, the
+  player and the effects together; the search for their new nodes, `RenderToggles.still`, left off while timed), the
+  interface, the other quality presets and a pixel a step smaller.
+- **Weather**: downpour, storm, snow, blizzard and dense fog (settled at once by the cheat `weather_now`, what each
+  left on the ground put back after), the forest in the morning and in the evening.
+- **Water**: the lake by day (set against the forest's base) and its other «Water» steps by day, then at night (group
+  «Water at night», set against the night there, whose line names the moon's path, the mushroom and light cells' lights
+  burning, the sea's glow, the ground fog and the wisps) each part the water at night may cost switched off in turn:
+  the water itself, the moon's path, the mushroom lights, the light cells' lights, all small lights, the moonlight,
+  the wisps, reflections, glints, waves, steam, rings, the sky's fog and glow, the ground fog, the haze at the edge
+  and the lower «Water» steps (`BenchPlans.WATER_NIGHT_HIDDEN`; the Huawei's 208 ms there, 2026-12-11; optimization
+  queue row 1).
+- **World**: the far chunks let go of and built again at the budget the frame allows here and (where that is more, on
+  a PC) at the phones', and a walk of 30 s up the screen (north) from the forest through new land as with the keys
+  held (`Controls.bench_move`; a step aside where something stops the player, `Benchmark._steer`) with the world built
+  as in play: the cells walked, the share of frames with a chunk on the screen not built yet
+  (`ChunkStreamer.lagging`), the time till the screen is whole after it (at most 20 s), the far chunks' budget.
+
+The base is timed again before a case once 8 were set against it since it was last timed (`BenchPlans._with_agains`),
+and a case is set against the last one before it: what changes as the run goes on (the device heating up, the world still
 growing round a place just reached) is not taken for a case's. The places are the plan's (`BenchLand.place`), each a
 dry column the player stands on, reached as the «Markers» tab does (`Character.travel_to_column`).
 A case is timed once the chunks within reach are built (`ChunkStreamer.left_to_build`; the game paused meanwhile, so
@@ -156,8 +186,13 @@ left to the game, a kind every 400 ms, a phone's first case with the sun's shado
 the cases after a setting tried had stops «after warm-up», 2026-12-12), the figure's sheet with what the case put in
 hand built (`Benchmark._dressed`, `Player.dressing`, at most 20 s: a step a frame, so at a phone's 16 fps the torch's
 sheet outlasted the settling and came out as the case's «camera», 2026-12-11) and the picture settled,
-for 3 s: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part) and the
-renderer's draw calls, objects and primitives. A frame over 50 ms, or over twice the case's usual (median) frame
+for 3 s: every frame from `PerfPanel.on_frame` (its length, its six parts, the game's code by part), the renderer's
+draw calls, objects and primitives, and the drawing of the screen and the 3D view timed by the renderer on the CPU
+and the GPU (`viewport_get_measured_render_time_cpu/gpu`, `Benchmark._measure_drawing`; a browser times no GPU). A
+case's line says its game's code with what of it is held to the chunks' budgets («budgeted»: the world's making and
+building, which a fast device spends too, `Benchmark.BUDGETED`, audit CPU-7A) and its draw with the renderer's CPU,
+GPU and the rest waited (the screen's rate, the GPU; audit PLATFORM-2A); on GL the report says that no count has
+the depth prepass the stencil marks force (audit DRAW-10). A frame over 50 ms, or over twice the case's usual (median) frame
 where that is longer (a phone whose every frame took over 50 ms had every frame set apart and its cases at 0 fps,
 2026-12-11; `Benchmark._summed`), is a freeze and counted apart: the case's fps, ms,
 parts and counts are of the other frames (one freeze of a second swelled the mean of 3 s by ~20 ms and passed a

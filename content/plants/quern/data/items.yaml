@@ -1,0 +1,12 @@
+# Items of the "Hand quern" bundle of the "Plants" mod: two round millstones on a board, the runner turned by
+# a wooden handle (prop: quern, one cell). A station: grain is ground at it into flour faster and with less
+# waste than between two stones by hand ("Ears" bundle). Fields are as for the core items
+# (content/core/data/items.yaml).
+- id: quern
+  title: "[plants.items.quern]"
+  description: "[plants.items.quern.about]"
+  weight: 14.0
+  stack: 1
+  icon: quern
+  model: quern
+  prop: quern

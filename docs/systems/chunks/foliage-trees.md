@@ -101,7 +101,11 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   does not darken it (a transparent pass gets no sun shadow in Compatibility, see [pitfalls](../rendering/pitfalls.md)).
   All by the sun where it stands in the world; the foot on the middle of a pixel (its level rounded to the cells'); the
   cards sway whole by whole pixels; a blow leans the tree and a falling one is left out (`shakes`, `falls`, as
-  the pictures had them); the window round the player, the cut and the fog are as the pictures' were. A torch, a lantern or a fire
+  the pictures had them); the window round the player, the cut and the fog are as the pictures' were. Most of what a
+  crown's cards cover is empty: `fragment()` throws an empty texel away first, by the test its kind's own branch makes
+  later (a clump's leaf bits, a frond's or a bunch's code, a palm's teeth, the spruce core's near side), before the
+  window, the season and the light (SHADERS-3A, the same picture); where a cap of snow may lie on an empty texel (a dry
+  crown's, a dry willow's, an evergreen's frond, while snow lies) that kind keeps the late test. A torch, a lantern or a fire
   lights each leaf, frond and tube by its own normal by where it stands in the world (the shear undone, as
   `world.gdshader` does), in its rings by the distance in the world; the leaves let `LEAF_THROUGH` (0.3) of it through
   to what of the crown is turned away from it (by the pictures' rule the whole crown in reach was lit as if it faced

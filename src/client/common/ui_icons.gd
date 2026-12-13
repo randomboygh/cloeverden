@@ -149,6 +149,30 @@ const ICONS := {
 		".b..b..b.",
 		"....b....",
 	],
+	# A roof over the head (the person tab's state: under a roof).
+	"roof": [
+		"....a....",
+		"...aaa...",
+		"..aaaaa..",
+		".aaaaaaa.",
+		"aaaaaaaaa",
+		".w.....w.",
+		".w.www.w.",
+		".w.w.w.w.",
+		".www.www.",
+	],
+	# Wind blowing (the person tab's state: walking into the weather).
+	"wind": [
+		"wwwwww...",
+		"......w..",
+		"wwwwww...",
+		".........",
+		"wwwwwwww.",
+		"........w",
+		"..wwwww..",
+		".......w.",
+		"wwwww....",
+	],
 	"menu": [
 		"wwwwwwwww",
 		"wwwwwwwww",

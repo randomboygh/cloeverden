@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/quern/bundle.yaml
+"[plants.quern.bundle]": "Mó manual"
+
+# content/plants/quern/data/items.yaml
+"[plants.items.quern]": "Mó manual"
+"[plants.items.quern.about]": "Duas mós redondas sobre uma tábua: o grão deitado no olho da de cima é moído ao girá-la pela pega. Dá farinha mais depressa e o dobro do que moer à mão."
+
+# content/plants/quern/data/recipes.yaml
+"[plants.recipes.quern]": "Mó manual"
+"[plants.recipes.flour_from_grain]": "Farinha na mó"
+"[plants.recipes.flour_from_roasted_acorns]": "Farinha de bolota"

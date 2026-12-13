@@ -279,6 +279,8 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	# Without effect under the orthographic camera: the engine fits the map to the sphere round the camera's box
+	# (its near to far depth), whatever this says (the optimization audit of 2026-12-12, DRAW-2).
 	sun.directional_shadow_max_distance = game.view.CAMERA_HEIGHT + 20.0
 	sun.shadow_bias = 0.03
 	sun.shadow_caster_mask = SUN_CASTERS

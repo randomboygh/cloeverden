@@ -14,7 +14,8 @@ const KINDS := ["yaml", "png", "wav"]
 ## Files and folders looked at by a step; by one while the game is played, its window in
 ## front (ModReload.update).
 const BUDGET := 120
-const BUDGET_PLAYED := 12
+## The time a frame gives a pass while the game is played (`step_timed`), in microseconds.
+const PLAYED_USEC := 1000
 
 ## path -> its time, from the last pass done; the pass going on.
 var _times := {}
@@ -60,6 +61,17 @@ func step(budget := BUDGET) -> bool:
 			_now[path] = FileAccess.get_modified_time(path)
 		if _todo.is_empty():
 			return _end_pass()
+	return false
+
+
+## Looks at files until `usec` microseconds of the clock are spent or the pass ends; true
+## when the pass ended now and found a change. `passes` tells whether it ended.
+func step_timed(usec: int) -> bool:
+	var until := Time.get_ticks_usec() + usec
+	var done := passes
+	while passes == done and Time.get_ticks_usec() < until:
+		if step(8):
+			return true
 	return false
 
 

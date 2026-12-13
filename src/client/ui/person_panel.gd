@@ -7,9 +7,10 @@ extends PanelContainer
 ## the arrows by the stand, as big as on the «Персонаж» tab of a new game (FigureStage);
 ## round it the slots of what is worn (the head, body, legs and feet down the left, as
 ## high as they are on the figure, the left hand under them) and of the head's ornament,
-## the neck, the wrists, the bag on the back and the right hand down the right, a strip of the bag's load along the bottom of the back's slot. Under it the
-## skills (Skills, the character's SkillSet), in three columns; on a wide screen
-## (`set_wide`) beside it in one, the figure a little smaller (the window's height is
+## the neck, the wrists, the bag on the back and the right hand down the right, a strip of the bag's load along the bottom of the back's slot. Under it
+## what acts on the character now (PersonEffects: food, drink, the body, the weather), then the
+## skills (Skills, the character's SkillSet), in three columns, each under a section strip; on a wide screen
+## (`set_wide`) both beside it, the skills in one column, the figure a little smaller (the window's height is
 ## short there): bars of a division per level in a panel of their own, a thin line along
 ## the bottom for the way to the next level. The bar shows the skill alone: what the tool
 ## in hand does is its own power (the item's chips, FactChips), not divisions of the
@@ -33,6 +34,9 @@ const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
+const Kit := preload("res://src/client/ui/kit/kit.gd")
+const PersonEffects := preload("res://src/client/ui/person_effects.gd")
+const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 
 signal picked(slot: String)
 
@@ -74,6 +78,13 @@ var _layout: BoxContainer
 var _columns: Array[VBoxContainer] = []
 var _cells := {}
 var _skills: PanelContainer
+## The column after the figure: what acts on the character (PersonEffects), then the skills.
+var _side: VBoxContainer
+## The side column's own scroll: on a wide screen (set_wide) the figure and its slots stand
+## still and only the state and the skills scroll, in the figure's height (the user's
+## pick, 2026-12-13); on a tall one it does not scroll (the tab does, InventoryWindow).
+var _side_scroll: ScrollContainer
+var effects: PersonEffects
 var _grid: GridContainer
 var _bars := []
 ## The tool held of each skill's work: role -> the thing's id (named in the tooltip).
@@ -105,11 +116,26 @@ func _ready() -> void:
 	figure.add_child(_stage)
 	preview = _stage.preview
 	figure.add_child(_column(RIGHT))
-	# The skills in a panel of their own, columns of bars.
+	# What acts on the character, then the skills in a panel of their own, columns of bars,
+	# each under its section strip.
+	_side_scroll = ScrollContainer.new()
+	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_layout.add_child(_side_scroll)
+	DragScroll.attach(_side_scroll)
+	_side = VBoxContainer.new()
+	_side.add_theme_constant_override("separation", SEP)
+	_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side_scroll.add_child(_side)
+	effects = PersonEffects.new(game)
+	_side.add_child(effects)
+	var skills_part := VBoxContainer.new()
+	skills_part.add_theme_constant_override("separation", 2)
+	_side.add_child(skills_part)
+	skills_part.add_child(Kit.section("star", "[person_skills]", "[person_skills]"))
 	_skills = PanelContainer.new()
 	var well := UiStyle.well()
 	_skills.add_theme_stylebox_override("panel", _padded(well, 3))
-	_layout.add_child(_skills)
+	skills_part.add_child(_skills)
 	_grid = GridContainer.new()
 	_grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_grid.add_theme_constant_override("h_separation", 2)
@@ -209,9 +235,24 @@ func set_wide(wide: bool) -> void:
 	_grid.add_theme_constant_override("v_separation", 1 if wide else 2)
 	for bar: Control in _bars:
 		bar.custom_minimum_size.y = BAR_BESIDE if wide else BAR
-	_skills.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_skills.size_flags_vertical = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL
+	# Wide, the column asks for no height of its own (it scrolls in the figure's); tall, it
+	# is as tall as what it holds.
+	_side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if wide else ScrollContainer.SCROLL_MODE_DISABLED
+	_side_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side_scroll.size_flags_vertical = Control.SIZE_FILL
 	_stage.set_wide(wide)
+
+
+## The side column's height on a wide screen (it scrolls what does not fit; InventoryWindow.fit
+## gives it the room the window has); no effect on a tall one.
+func side_height(h: float) -> void:
+	if _side_scroll != null:
+		_side_scroll.custom_minimum_size.y = maxf(0.0, h) if _side_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED else 0.0
+
+
+## The height the side column would take to show all it holds.
+func side_full() -> float:
+	return _side.get_combined_minimum_size().y if _side != null else 0.0
 
 
 ## The figure drawn a step smaller, the window having no room for it; whether it could be
@@ -293,6 +334,7 @@ func refresh() -> void:
 		(Lang.f("[more]", [Lang.t(Items.title(inv.gear.back)), Items.bag_slots(inv.gear.back)])) if inv.gear.has("back") else "",
 		taken, inv.slots.size(), inv.weight(), inv.weight_limit])
 	_show_skills(inv)
+	effects.refresh()
 
 
 ## The skills changed: the bars drawn again with their tooltips.

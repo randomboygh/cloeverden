@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/quern/bundle.yaml
+"[plants.quern.bundle]": "Moulin à bras"
+
+# content/plants/quern/data/items.yaml
+"[plants.items.quern]": "Moulin à bras"
+"[plants.items.quern.about]": "Deux meules rondes sur une planche : le grain versé dans l'œil de la meule du dessus est moulu quand on la tourne par sa poignée. La farine vient plus vite et deux fois plus abondante qu'en broyant à la main."
+
+# content/plants/quern/data/recipes.yaml
+"[plants.recipes.quern]": "Moulin à bras"
+"[plants.recipes.flour_from_grain]": "Farine au moulin"
+"[plants.recipes.flour_from_roasted_acorns]": "Farine de glands"

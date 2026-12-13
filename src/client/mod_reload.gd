@@ -28,6 +28,10 @@ var game
 ## The watch over the files, null where they cannot be watched (an exported game, the
 ## browser, a headless run: the tests and tools reload only when they ask).
 var watch: ContentWatch
+## The window was not in front a moment ago; a pass over the files is wanted (the first
+## one learns their times).
+var _was_out := false
+var _pass := true
 ## How many reloads were done, and what the last one found (Content.problems).
 var reloads := 0
 var problems: PackedStringArray = []
@@ -43,13 +47,28 @@ func _init(g) -> void:
 		watch = ContentWatch.new()
 
 
-## Looks at a few of the files (ContentWatch.step) and reloads when one was saved: a
-## whole step a frame while the game's window is not in front (the files are being
-## edited in another program), a tenth of one while it is played (a pass then takes
-## a few seconds, not one, for a few file times a frame instead of a hundred).
+## Looks at the files (ContentWatch) and reloads when one was saved. A whole step a frame
+## while the game's window is not in front (the files are being edited in another program).
+## While it is played the files are left alone (a stat of a file costs a frame's
+## milliseconds on Windows): one pass, a millisecond a frame, at the start and each time
+## the window comes back to the front, which finds what was saved meanwhile.
 func update() -> void:
-	if watch != null and watch.step(ContentWatch.BUDGET if not _in_front() else ContentWatch.BUDGET_PLAYED):
-		reload()
+	if watch != null:
+		var changed := false
+		if not _in_front():
+			_was_out = true
+			changed = watch.step(ContentWatch.BUDGET)
+		else:
+			if _was_out:
+				_was_out = false
+				_pass = true
+			if _pass:
+				var done := watch.passes
+				changed = watch.step_timed(ContentWatch.PLAYED_USEC)
+				if watch.passes != done:
+					_pass = false
+		if changed:
+			reload()
 	if fetch != null:
 		fetch.update()
 		if fetch != null and fetch.state == "ask":

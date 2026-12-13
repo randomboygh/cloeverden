@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/quern/bundle.yaml
+"[plants.quern.bundle]": "Żarna"
+
+# content/plants/quern/data/items.yaml
+"[plants.items.quern]": "Żarna"
+"[plants.items.quern.about]": "Dwa okrągłe kamienie młyńskie na desce: ziarno wsypane w otwór górnego miele się, gdy obraca się go za rączkę. Mąki jest dwa razy więcej i szybciej niż przy mieleniu w rękach."
+
+# content/plants/quern/data/recipes.yaml
+"[plants.recipes.quern]": "Żarna"
+"[plants.recipes.flour_from_grain]": "Mąka na żarnach"
+"[plants.recipes.flour_from_roasted_acorns]": "Mąka z żołędzi"

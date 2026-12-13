@@ -1025,7 +1025,14 @@ func _run_benchmark() -> void:
 	var boost: float = s.time_boost
 	var turn: int = main.view.turn_steps
 	bench.stay = true
-	bench.only = ["here, day", bench.SOUND_CASE, "far chunks built again", "rain", "pixel ×1.5", "trees", "interface", "90°", "here, day, again after its cases"]
+	# The base timed again as the run goes (BenchPlans._with_agains): the first time, by its name.
+	bench._cheats = s.may_cheat()
+	var again := ""
+	for c: Dictionary in bench._plan():
+		if c.group == "base" and again == "":
+			again = c.name
+	bench._notes = []
+	bench.only = ["here, day", "rain", "trees", "stencil marks off", again, "preset low"]
 	bench.measure_ms = 400
 	bench.settle_ms = 100
 	bench.built_most_ms = 1000
@@ -1043,12 +1050,11 @@ func _run_benchmark() -> void:
 	await process_frame
 	var report: String = bench.text()
 	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
-	_check(bench.steps == 9 and report.begins_with("Run ") and report.contains("\nBase (here, day): ")
-		and report.contains("### Sound and vibration\nSounds read anew: ") and report.contains("; started for the first time: ")
-		and report.contains("### World building\n") and report.contains("\nfar chunks built again (")
-		and report.contains("### Weather\nOne weather each, where the player stood, by day.") and report.contains("\nrain: ") and report.contains("\npixel ×1.5: ")
-		and report.contains("### Hidden parts\n") and report.contains("\ntrees: ") and report.contains("\n90°: ")
-		and report.contains("Base again after its cases: ") and cyrillic.search(report) == null,
+	_check(bench.steps == 6 and again != "" and report.begins_with("Run ") and report.contains(" (general), ")
+		and report.contains("\nBase (here, day): ") and report.contains("### Weather\nOne weather each, where the player stood, by day.") and report.contains("\nrain: ") and report.contains("\npreset low: ")
+		and report.contains("### Hidden parts\n") and report.contains("\ntrees: ")
+		and report.contains("### Drawing\n") and report.contains("\nstencil marks off: ")
+		and report.contains("Base timed last (%s): " % again) and cyrillic.search(report) == null,
 		"the benchmark times each case and reports it in English: %s" % report.left(2000))
 	_check(s.values.recursive_equal(values, 2) and s.time_boost == boost and main.host.session.clock.weather_auto == auto
 		and main.player.position.distance_to(at) < 1.0 and hud.visible and main.render_toggles.hidden.is_empty()
