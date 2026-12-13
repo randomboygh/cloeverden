@@ -365,6 +365,24 @@ func add_chunk(key: Vector2i) -> Chunk:
 	return c
 
 
+## Takes chunk `c`, made apart (a generator's worker fills a new chunk in a world of its own,
+## WorldGen.Away), in place of what was kept at its key.
+func put_chunk(c: Chunk) -> void:
+	c.spring = spring
+	chunks[c.key] = c
+	if c.key == _last_key:
+		_last = c
+
+
+## Lets go of chunk `key` alone (nothing was put on it yet) and gives it; null for none.
+func take_chunk(key: Vector2i) -> Chunk:
+	var c: Chunk = chunks.get(key)
+	chunks.erase(key)
+	if key == _last_key:
+		_last = null
+	return c
+
+
 ## Forgets a chunk with its trees and bushes.
 func remove_chunk(key: Vector2i) -> void:
 	chunks.erase(key)

@@ -11,10 +11,12 @@ extends RefCounted
 ## wait). Caches that grow while the game runs, read by any thread, are guarded by `memo`.
 ## In a build without threads (the browser) all of it costs a few calls.
 
-## How many workers may read at once.
+## How many workers of the chunks' meshes and plants may read at once (ChunkWorkers): slots 0..SLOTS - 1.
 const SLOTS := 2
+## The slot of the generator's worker (WorldGen.Away: a new chunk's terrain, optimization row 12b).
+const GEN_SLOT := 2
 
-static var _slots: Array[Mutex] = [Mutex.new(), Mutex.new()]
+static var _slots: Array[Mutex] = [Mutex.new(), Mutex.new(), Mutex.new()]
 ## Guards the caches filled as they are asked: Growth._probes, Grass.fairy_ring, the groups
 ## of the mods' plants (Grass.in_group).
 static var memo := Mutex.new()

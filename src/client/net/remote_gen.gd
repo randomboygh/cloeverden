@@ -97,7 +97,7 @@ func _drop(key: Vector2i) -> void:
 
 
 ## Only a chunk sent by the server has a job: its restore.
-func start(key: Vector2i, stage: int) -> Job:
+func start(key: Vector2i, stage: int, _away := false) -> Job:
 	if stage != TERRAIN or not packs.has(key):
 		return null
 	return super(key, stage)

@@ -466,6 +466,12 @@ func _run() -> void:
 		var threads_were: bool = game.chunks.threads
 		if c.get("no_threads", false):
 			game.chunks.threads = false
+		# The generator's worker (WorldGen.threads, optimization row 12b: the terrain of new chunks): off with the
+		# chunks' workers, or alone. A task away ends as it would; the next terrain is the main thread's.
+		var gen = game.get("gen")
+		var gen_threads_were: bool = gen != null and gen.get("threads") == true
+		if gen_threads_were and (c.get("no_threads", false) or c.get("no_gen_threads", false)):
+			gen.threads = false
 		if rebuild:
 			game.chunks.hold = false
 			left = game.chunks.unbuild_far()
@@ -510,6 +516,8 @@ func _run() -> void:
 			r.name = "%s (%d of %d, %.1f a second%s)" % [c.name, built, left, built * 1000.0 / measure_ms, budget]
 		slack.on = was_on
 		game.chunks.threads = threads_were
+		if gen_threads_were:
+			gen.threads = true
 		r.group = c.group
 		r.base = c.get("base", false)
 		# What it is set against: the base timed last before it (the forest's base for the

@@ -234,6 +234,12 @@ func _all() -> Array:
 	if threads:
 		out.append(_case("world", "world", "walk %d s through new land, sideways, without worker threads" % (WALK_MS / 1000),
 			here, {"walk": true, "side": true, "no_threads": true}))
+	# And sideways the other way with only the terrain of new chunks made on the main thread, as before the generator's
+	# worker (optimization row 12b; single player: a server's world is made on the server).
+	var gen = game.get("gen")
+	if gen != null and gen.get("threads") == true:
+		out.append(_case("world", "world", "walk %d s through new land, sideways back, terrain without its worker thread" % (WALK_MS / 1000),
+			here, {"walk": true, "side": true, "back": true, "no_gen_threads": true}))
 	if stay:
 		return out
 	out.append(_case("water", "places", "water, day", "water", {"ref": "first", "anchor": true}))

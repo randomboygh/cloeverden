@@ -40,6 +40,7 @@ const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 ## How far a tree reaches from its trunk, so a chunk made again knows which trees of
 ## its neighbours to grow again (see Growth.place).
 const TREE_REACH := 10
@@ -138,6 +139,100 @@ const SEEK_PART := 16
 var saved
 
 
+## Whether a worker thread lays out and fills the new chunks the session asks for ahead
+## (`start` with `away`; optimization row 12b): a PC, the Android app, a server on them. The
+## browser has no threads, and the worlds laid out by plan (the test, demo and benchmark
+## lands, a client's copy of a server's world) keep to the main thread.
+var threads := false
+## The generator the worker makes terrain with (_make_twin): its own noises, caches and a world
+## of its own, so the two threads share nothing but the content tables (TableLock).
+var _twin
+## The terrain job the worker is at, null when it has room (has_room).
+var _task: Away
+## The chunks whose terrain was started away and is not done: nothing else starts it.
+var _pending := {}
+## Terrain chunks made by the worker, and those it began that the main thread made after
+## all (the tables changed under them): for tests and the log.
+var away_made := 0
+var away_failed := 0
+## Steps the worker takes between two looks at the lock (TableLock.enter): a step is up to
+## ~0.5 ms on a PC, and the main thread waits that long when it swaps the tables.
+const AWAY_BATCH := 4
+## `step` with this many steps or more is asked to finish the job: it waits for the worker.
+const AT_ONCE := 1 << 20
+## The steps of a terrain job before its trees (see _terrain_step), the cave squares apart.
+var _terrain_rows := 0
+## `missing` asked only for what can start now: on the worker (terrain neither begun away
+## nor kept in the save), on the main thread (a chunk kept in the save; trees with the
+## terrain around them).
+const READY_AWAY := 1
+const READY_HERE := 2
+
+
+## A chunk's terrain made by the worker thread: the columns laid out and the cells written
+## by the twin generator into a chunk of the twin's own world, which the main thread then
+## takes (`_land`). Stale when the content tables changed under it (TableLock.epoch) or it
+## was told to stop: the job is then made on the main thread.
+class Away extends RefCounted:
+	var twin
+	var key: Vector2i
+	## The chunks round `key` that have their terrain (what the twin's _drop_laid asks).
+	var stages := {}
+	var epoch := 0
+	var id := -1
+	var failed := false
+	## What it made: the chunk and its window of laid-out columns.
+	var chunk
+	var lay: Dictionary
+	## The worker's time, µs.
+	var us := 0
+	var _lock := Mutex.new()
+	var _stop := false
+
+
+	func stop() -> void:
+		_lock.lock()
+		_stop = true
+		_lock.unlock()
+
+
+	func _stopped() -> bool:
+		_lock.lock()
+		var s := _stop
+		_lock.unlock()
+		return s
+
+
+	## The pool's task: the twin's own terrain job, a few steps at a time under the lock.
+	func run() -> void:
+		var t0 := Time.get_ticks_usec()
+		var job = null
+		while true:
+			var stale := TableLock.enter(TableLock.GEN_SLOT) != epoch or _stopped()
+			var built := false
+			if not stale:
+				if job == null:
+					twin.stages = stages
+					twin.layouts.clear()
+					twin.world.take_chunk(key)
+					job = twin.start(key, TERRAIN)
+				built = twin.step(job, AWAY_BATCH)
+				if built:
+					chunk = twin.world.take_chunk(key)
+					lay = job.lay
+					twin.layouts.clear()
+			elif job != null:
+				twin.world.take_chunk(key)
+				twin.layouts.clear()
+			TableLock.leave(TableLock.GEN_SLOT)
+			if stale:
+				failed = true
+				break
+			if built:
+				break
+		us = Time.get_ticks_usec() - t0
+
+
 ## What `start` asks for the chunks kept: `saved`. (RemoteGen is its own: it cannot hold
 ## itself in `saved`, a reference to itself would keep it alive for ever.)
 func _kept():
@@ -172,6 +267,9 @@ class Job extends RefCounted:
 	## is unpacked.
 	var cell_map := PackedInt32Array()
 	var remaps := 0
+	## The worker's task that makes its terrain (WorldGen.Away), null once the main thread took
+	## what it made (or for a job of the main thread alone).
+	var away
 
 
 ## A world made at once over the chunks 0..area (all SHAPED), for tests and tools.
@@ -207,10 +305,112 @@ func _init(seed_value: int, sy := 48, options := {}, spawn := true) -> void:
 	_terrain()
 	_noises()
 	coast_level = _coast_level()
+	_terrain_rows = window_noises.size() + 1 + WINDOW + WINDOW_ENDS + 2 + CHUNK
+	threads = can_thread()
 	if spawn:
 		spawn_guess = _pick_spawn()
 	else:
 		_seek_start()
+
+
+## Whether this generator may make terrain in a worker thread: the build has threads (not
+## the browser), the device a second core, and the world is laid out by the noises alone.
+func can_thread() -> bool:
+	return get_script().resource_path == "res://src/shared/world/world_gen.gd" \
+		and OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
+
+
+## The worker's generator: this one's world again (seed, settings, the terrain numbers and
+## grounds as this one took them when it was made, whatever the mods' tables say now), with
+## noises, caches and a world of its own.
+func _make_twin():
+	var g = get_script().new(world_seed, size_y, settings, false)
+	g.threads = false
+	g.seeking = false
+	g.settings = settings.duplicate()
+	for key: String in Terrain.TERRAIN:
+		if not key.begins_with("noise_") and key != "id" and key != "title" and key in self:
+			var v: Variant = get(key)
+			g.set(key, v.duplicate() if v is Array else v)
+	g.noise_specs = noise_specs.duplicate(true)
+	for key: String in ["beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "sea"]:
+		g.set(key, get(key))
+	g.grounds = grounds.duplicate()
+	g._noises()
+	g.coast_level = coast_level
+	g._terrain_rows = g.window_noises.size() + 1 + WINDOW + WINDOW_ENDS + 2 + CHUNK
+	return g
+
+
+## Whether the worker is free to take a chunk's terrain (`start` with `away`).
+func has_room() -> bool:
+	return threads and _task == null
+
+
+## Sends the terrain of chunk `key` to the worker.
+func _send(key: Vector2i) -> Away:
+	if _twin == null:
+		_twin = _make_twin()
+	var a := Away.new()
+	a.twin = _twin
+	a.key = key
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var k := Vector2i(key.x + dx, key.y + dz)
+			if k != key and (stages.get(k, 0) >= TERRAIN or _pending.has(k)):
+				a.stages[k] = TERRAIN
+	a.epoch = TableLock.epoch
+	_task = a
+	_pending[key] = true
+	a.id = WorkerThreadPool.add_task(a.run, true, "chunk terrain")
+	return a
+
+
+## Whether `step` would find work in `job`: not while the worker is at its terrain.
+func landed(job: Job) -> bool:
+	return job.away == null or WorkerThreadPool.is_task_completed(job.away.id)
+
+
+## Takes what the worker made of `job` (waiting for it with `wait`): the chunk goes into the
+## world, and the job goes on here with the neighbours' trees that reach in. False while
+## the worker is at it. A stale task's job is made here from its first step.
+func _land(job: Job, wait: bool) -> bool:
+	var a: Away = job.away
+	if not wait and not WorkerThreadPool.is_task_completed(a.id):
+		return false
+	WorkerThreadPool.wait_for_task_completion(a.id)
+	job.away = null
+	if _task == a:
+		_task = null
+	if a.failed:
+		away_failed += 1
+		job.lay = _window(job.key.x * CHUNK - MARGIN, job.key.y * CHUNK - MARGIN, WINDOW, WINDOW)
+		job.trees = _regrown(job.key)
+		job.row = 0
+		job.rows = _terrain_rows + job.trees.size()
+		return true
+	away_made += 1
+	world.put_chunk(a.chunk)
+	job.lay = a.lay
+	job.trees = _regrown(job.key)
+	job.row = _terrain_rows
+	job.rows = _terrain_rows + job.trees.size()
+	return true
+
+
+## Stops the worker and waits for it (the generator is let go).
+func finish_away() -> void:
+	if _task != null:
+		_task.stop()
+		WorkerThreadPool.wait_for_task_completion(_task.id)
+		_task = null
+
+
+func _notification(what: int) -> void:
+	# No method of its own can be called on an object being deleted: the members still can.
+	if what == NOTIFICATION_PREDELETE and _task != null:
+		_task.stop()
+		WorkerThreadPool.wait_for_task_completion(_task.id)
 
 
 ## Makes the chunks from..to (ends exclusive) SHAPED, with what they need around.
@@ -248,7 +448,10 @@ func around(key: Vector2i, reach: int, stage: int) -> bool:
 ## `key` first, or null when all have; of those as near to `key`, the nearest to chunk
 ## `toward` when it is given (where the player is: the world is made from the player
 ## outwards).
-func missing(key: Vector2i, reach: int, stage: int, toward: Variant = null) -> Variant:
+## With `ready` only a chunk whose stage can start now: READY_AWAY on the worker, READY_HERE
+## on the main thread beside it (see the consts).
+func missing(key: Vector2i, reach: int, stage: int, toward: Variant = null, ready := 0) -> Variant:
+	var kept = _kept() if ready != 0 and stage == TERRAIN else null
 	for r in range(0, reach + 1):
 		var best: Variant = null
 		var best_d := 1 << 30
@@ -258,6 +461,12 @@ func missing(key: Vector2i, reach: int, stage: int, toward: Variant = null) -> V
 					continue
 				var k := Vector2i(key.x + dx, key.y + dz)
 				if stages.get(k, 0) < stage:
+					if ready != 0:
+						if stage == TERRAIN:
+							if _pending.has(k) or (kept != null and kept.has_chunk(k)) != (ready == READY_HERE):
+								continue
+						elif not around(k, 1, stage - 1):
+							continue
 					if toward == null:
 						return k
 					var d: int = (k - toward).length_squared()
@@ -286,6 +495,21 @@ func needed(key: Vector2i, toward: Variant = null) -> Array:
 	return []
 
 
+## What the main thread can do now towards meshing `key` while the worker makes the terrain
+## (`needed` less what waits for it): a chunk of the save brought back, the trees of a chunk
+## with its terrain around, the shapes of `key` with its trees around; empty for nothing.
+func work(key: Vector2i, toward: Variant = null) -> Array:
+	var m: Variant = missing(key, 2, TERRAIN, toward, READY_HERE)
+	if m != null:
+		return [m, TERRAIN]
+	m = missing(key, 1, PLANTED, toward, READY_HERE)
+	if m != null:
+		return [m, PLANTED]
+	if stages.get(key, 0) < SHAPED and around(key, 1, PLANTED):
+		return [key, SHAPED]
+	return []
+
+
 ## Drops a chunk the player has not changed: its cells, trees and bushes are made
 ## again the same when it is needed again, and its light marks (what nature dropped, what
 ## was gathered: WorldData.note_light) wait in the light layer till then (keep_light,
@@ -293,6 +517,8 @@ func needed(key: Vector2i, toward: Variant = null) -> Array:
 func forget(key: Vector2i) -> bool:
 	var c: WorldData.Chunk = world.chunks.get(key)
 	if c != null and c.edited:
+		return false
+	if _pending.has(key):
 		return false
 	world.keep_light(key)
 	world.remove_chunk(key)
@@ -348,8 +574,13 @@ func _translate(d: Dictionary) -> PackedInt32Array:
 
 
 ## Begins `stage` of chunk `key`, which must have reached the stage before it (and its
-## neighbours the one before that, see the top of the file).
-func start(key: Vector2i, stage: int) -> Job:
+## neighbours the one before that, see the top of the file). With `away` a new chunk's
+## terrain goes to the worker thread when it has room (has_room): `step` then does nothing
+## till the worker is done (`landed`), takes the chunk and grows the neighbours' trees.
+func start(key: Vector2i, stage: int, away := false) -> Job:
+	if _pending.has(key):
+		push_error("the terrain of chunk %s is being made by the worker" % key)
+		return null
 	if stages.get(key, 0) != stage - 1:
 		push_error("stages of chunk %s go in order: at %d, asked for %d" % [key, stages.get(key, 0), stage])
 		return null
@@ -375,6 +606,10 @@ func start(key: Vector2i, stage: int) -> Job:
 				job.rows += job.regrow.size()
 			return job
 		push_error("saved chunk %s is broken or of another world: made anew" % key)
+	if stage == TERRAIN and away and has_room():
+		job.away = _send(key)
+		job.rows = 1
+		return job
 	match stage:
 		TERRAIN:
 			job.lay = _window(key.x * CHUNK - MARGIN, key.y * CHUNK - MARGIN, WINDOW, WINDOW)
@@ -403,6 +638,8 @@ const REMAP_LEVELS := 4
 
 ## Does the next `n` steps of the job; true when the stage is done.
 func step(job: Job, n: int) -> bool:
+	if job.away != null and not _land(job, n >= AT_ONCE):
+		return false
 	world.track_edits = false
 	# A saved chunk is final: it takes only the trees grown again in it (see Job.regrow).
 	var opened = null
@@ -455,6 +692,7 @@ func step(job: Job, n: int) -> bool:
 	world.track_edits = true
 	if job.row >= job.rows and job.crown_at >= job.crown.size() and not job.done:
 		job.done = true
+		_pending.erase(job.key)
 		if not job.restore.is_empty():
 			job.stage = SHAPED
 			stages[job.key] = SHAPED

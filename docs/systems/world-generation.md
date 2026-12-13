@@ -144,6 +144,23 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   2026-12-10: ~15 → ~10 ms a chunk on a PC, the loading of a new world in a browser −20 %. A new chunk's cells start
   as a copy of `_stone` (all stone, made with the generator) up to its columns' lowest dirt, and the columns write
   from there up, below it only their ores (optimization row 11, WORLD-6B; ~5 % of the rows' writing).
+  **The terrain in a worker thread** (optimization row 12b, WORLD-1B): where the build has threads (`can_thread`: a
+  PC, the Android app, a server on them; not the browser, not the worlds laid out by plan nor a client's copy of a
+  server's world) `start(key, TERRAIN, true)` sends a new chunk's terrain to a task of the engine's
+  `WorkerThreadPool` (`Away`, one at a time: `has_room`). The task runs the same terrain job on a twin generator
+  (`_make_twin`: the same seed, settings, terrain numbers and grounds as this one took them, with noises, caches,
+  `_laid` and a world of its own), `AWAY_BATCH` steps between two looks at `TableLock` (slot `GEN_SLOT`), and
+  leaves the chunk and its window. `step` of such a job does nothing till the task is done (`landed`), then puts
+  the chunk into the world (`WorldCells.put_chunk`) and grows the neighbours' trees that reach in, as before;
+  with `AT_ONCE` steps or more it waits for the task. The trees and the shapes stay on the main thread (they
+  write into the neighbours). A chunk from the save is brought back by the main thread; a task begun before the
+  content tables changed (`TableLock.epoch`) is made again here; the chunk a task is at is not forgotten nor
+  started twice (`_pending`); a generator let go waits for its task. `missing(..., ready)` gives only what can
+  start now (`READY_AWAY`: terrain for the worker; `READY_HERE`: a saved chunk, trees with their terrain around),
+  `work(key)` what the main thread can do towards a chunk meanwhile. The world is the same to the bit (1152
+  chunks of 18 worlds made both ways; a session walking with and without the worker, the chunks made in another
+  order). New code reached from the terrain stage (`_sample` … `_fill_row`) keeps to the workers' rule: it writes
+  no static, and what it remembers it keeps in the generator (the twin has its own).
 - `src/shared/content/biomes.gd` — a column's biome by climate (`pick(t, m)`: the narrowest window first, over
   packed copies of the windows) or
   by relief (`where`: sea, beach, rock, plateau, swamp), its top, the shares of trees and shrubs, chances;

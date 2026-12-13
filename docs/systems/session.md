@@ -34,7 +34,10 @@ that the rules read as is.
   or more for the widest screen of the players, `reach_for(view_half)` — half the screen's diagonal in
   chunks + 1, up to `ZONE_MOST` 10) of the zones by a step of the job within a budget (`near_us` while the
   chunk is within `NEAR` 4 of a zone, otherwise `far_us`; at least a step per call), the non-SHAPED chunk
-  first in the order of `_way_score` with what it needs (`WorldGen.needed`): user 2026-11-15, from the
+  first in the order of `_way_score` with what it needs (`WorldGen.needed`; where the generator has a worker
+  thread, `WorldGen.threads`, the terrain of the next chunk in that order is made there, `_tend_away`, one
+  chunk at a time, and the frame's budget goes to what can start beside it, `WorldGen.work`: the trees and the
+  shapes; `make_chunk` waits for the worker): user 2026-11-15, from the
   player outwards, the row along its way first (`_ways`, the direction of its look ahead, `_update_leads`),
   ahead before behind, then the rows beside it, one further each time; standing, ring by ring (the map
   shows the land coming in the same order, never from a corner of the square) (before the
@@ -102,7 +105,9 @@ own by the share `Wildlife.wanted` and its biomes, with the forgotten ground the
 
 **Tests.** `tests/unit/session_test.gd` (`rules`: the dictionary and back, free building; `session`: the tick
 moves the time, both characters and both workshops, beasts at both players, the wind in turn, pushes, a
-player's leaving; `making`: the player's zone, a step on a tiny budget and the job between calls, the stages
+player's leaving; `away`: the terrain made by the generator's worker thread — the task held at the lock, its chunk
+neither forgotten nor started twice, the zone made, the world the same to the bit, a job asked to finish, a task
+stale after the tables changed, the generator let go with a task away; `making`: the player's zone, a step on a tiny budget and the job between calls, the stages
 around a zone in the order «its own chunk first», the accounting of work, a chunk whole, forgetting farther
 than `DROP` after leaving, no players — nothing to do; `saved`: a session saved comes back whole into a fresh
 one, the teams only on a server, a pre-placing save gets its chest back on both, a new world its camp);

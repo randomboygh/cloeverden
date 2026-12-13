@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## and the wind around each of them.
 
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 ## The most a tick of _test_load may cost on average, ms: CI's machines are about 10×
 ## a phone, a server's tick runs 20 a second (50 ms) and must leave room for the sockets.
 const LOAD_TICK_MS := 15.0
@@ -13,6 +14,7 @@ func run() -> void:
 	_test_rules()
 	_test_session()
 	_test_making()
+	_test_away()
 	_test_lead()
 	_test_ahead()
 	_test_wanted()
@@ -150,6 +152,8 @@ func _test_session() -> void:
 ## with it.
 func _test_making() -> void:
 	var gen := WorldGen.new(42, 40)
+	# Counted by steps: with the generator's worker the terrain is not a job of the frame's (see _test_away).
+	gen.threads = false
 	var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
 	var a := Survivor.new()
 	a.body = Body.new()
@@ -188,6 +192,85 @@ func _test_making() -> void:
 	s.remove_player(a)
 	s.make_chunks(2000, 500, 1)
 	_check(s.zones().is_empty() and s._all_made and s._gen_job == null, "with no player there is nothing to make")
+
+
+## A chunk's cells and columns as one number.
+static func _chunk_hash(c: WorldData.Chunk) -> int:
+	var h := 0
+	for a: Variant in [c.cells, c.natural, c.shapes, c.air, c.water, c.leaf, c.logs, c.wild, c.sloped, c.corner, c.biome, c.frost]:
+		h = hash([h, hash(a)])
+	return h
+
+
+## Where the build has threads the terrain of new chunks is made by the generator's worker
+## (WorldGen.Away, optimization row 12b): the session keeps it fed and the main thread plants
+## and shapes beside it, the world comes out the same to the bit, a chunk the worker is at is
+## neither forgotten nor started twice, and a task begun before the content tables changed
+## is made again on the main thread.
+func _test_away() -> void:
+	var plain := WorldGen.new(42, 40)
+	plain.threads = false
+	plain.generate_area(Vector2i(-2, -2), Vector2i(3, 3))
+	var gen := WorldGen.new(42, 40)
+	if not gen.threads:
+		_check(not gen.has_room(), "without threads the generator has no worker")
+		return
+	var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
+	var a := Survivor.new()
+	a.body = Body.new()
+	a.at = Vector3(8.0, 20.0, 8.0) * WorldData.CELL
+	s.add_player(a, Workshop.new(a, s.placed, s.rules))
+	# The worker waits at the lock: what the session does with a task away is seen step by step.
+	TableLock.pause()
+	s.make_chunks(1, 1, 2)
+	var away: WorldGen.Job = s._away_job
+	_check(away != null and away.key == Vector2i.ZERO and away.away != null and s._gen_job == null and not gen.has_room(),
+		"the first chunk's terrain goes to the worker, and the frame has no job yet")
+	_check(not gen.landed(away) and not gen.step(away, 1) and gen.stage_of(Vector2i.ZERO) == 0,
+		"a step of a job the worker is at does nothing")
+	_check(not gen.forget(Vector2i.ZERO) and gen.missing(Vector2i.ZERO, 0, WorldGen.TERRAIN, null, WorldGen.READY_AWAY) == null,
+		"its chunk is not forgotten, and nothing else starts its terrain")
+	TableLock.resume()
+	var t0 := Time.get_ticks_msec()
+	while s.stages_left(2) > 0 and Time.get_ticks_msec() - t0 < 120000:
+		if s.make_chunks(2000, 2000, 2) < 200:
+			OS.delay_usec(200)
+	_check(s.stages_left(2) == 0 and gen.away_made >= 49 and gen.away_failed == 0,
+		"the zone is made with the worker's terrain (%d chunks of it)" % gen.away_made)
+	s.make_chunks(2000, 2000, 2)
+	s.make_chunks(2000, 2000, 2)
+	_check(s._all_made and s._gen_job == null and s._away_job == null and gen.has_room(), "and then nothing is left to make")
+	var same := true
+	for cz in range(-2, 3):
+		for cx in range(-2, 3):
+			var k := Vector2i(cx, cz)
+			same = same and _chunk_hash(gen.world.chunks[k]) == _chunk_hash(plain.world.chunks[k])
+	_check(same and gen.world.trees.size() > 0 and gen.world.trees.keys().all(func(t: Vector2i) -> bool:
+		return not plain.world.chunks.has(WorldData.chunk_key(t.x, t.y)) or plain.world.trees.has(t)),
+		"the world is the same to the bit as the one made by the main thread alone")
+	# A chunk asked for at once waits for the worker.
+	var far := Vector2i(9, 0)
+	var job: WorldGen.Job = gen.start(far, WorldGen.TERRAIN, true)
+	_check(job.away != null and gen.step(job, WorldGen.AT_ONCE) and gen.stage_of(far) == WorldGen.TERRAIN and gen.has_room(),
+		"a job asked to finish waits for the worker")
+	# The tables changed while a task was away: its job is made here, the same.
+	var late := Vector2i(30, 30)
+	TableLock.pause()
+	job = gen.start(late, WorldGen.TERRAIN, true)
+	TableLock.begin_change()
+	TableLock.end_change()
+	TableLock.resume()
+	while not gen.step(job, WorldGen.AT_ONCE):
+		pass
+	plain.run(late, WorldGen.TERRAIN)
+	_check(gen.away_failed == 1 and _chunk_hash(gen.world.chunks[late]) == _chunk_hash(plain.world.chunks[late]),
+		"a task begun before the content tables changed is made again by the main thread, the same")
+	# A generator let go with a task away waits for it.
+	job = gen.start(Vector2i(20, 20), WorldGen.TERRAIN, true)
+	_check(job.away != null, "a task is away as the generator is let go")
+	job = null
+	s = null
+	gen = null
 
 
 ## A player on the move has the chunks ahead made first: the rings of chunks to make go
@@ -256,6 +339,7 @@ func _test_ahead() -> void:
 ## (wanted_only) nothing else is made.
 func _test_wanted() -> void:
 	var gen := WorldGen.new(42, 40)
+	gen.threads = false
 	var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
 	var a := Survivor.new()
 	a.body = Body.new()
