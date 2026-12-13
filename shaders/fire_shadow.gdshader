@@ -67,7 +67,7 @@ void fragment() {
 		discard;
 	}
 	// The light is dithered on the same texels as the light it takes back (toon_light).
-	vec2 texel = floor(screen_plane(world_pos) * TEXELS);
+	vec2 texel = floor(grid_plane(world_pos) * TEXELS);
 	float along = shape.x + UV.y * shape.y;
 	float d = sqrt(along * along + shape.z * shape.z);
 	// Narrow at the foot, the full width at the far end, the tip rounded off.

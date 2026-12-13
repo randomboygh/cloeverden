@@ -207,6 +207,11 @@ global uniform float view_slope;
 // and patterns of slopes) goes by it, so while the camera turns or tilts between its
 // steps the pattern stays on the ground instead of crawling over it.
 global uniform vec3 rest_view;
+// The world point the picture's pixel grid runs through (PixelView.grid_origin): the world's origin while the view
+// rests, a point by the player while it turns or tilts. What snaps to the picture's pixels or counts its texels on
+// the screen plane counts from it (grid_plane, light_texel): the plane turns about the world's origin, so counted
+// from there every snap was a new fraction of a pixel each frame of a turn and the trees jumped to and fro.
+global uniform vec3 grid_origin;
 // The direction to the sun or the moon in view space as the default view lights it;
 // the light itself is aimed so the shadows fall in place (PixelView.light_dir).
 global uniform vec3 sun_view;
@@ -240,6 +245,12 @@ vec3 unshear_dir(vec3 d) {
 vec2 screen_plane(vec3 p) {
 	vec2 s = shear(p).xz;
 	return vec2(dot(s, vec2(-view_up.y, view_up.x)), -dot(s, view_up));
+}
+
+// As screen_plane, counted from the point the picture's pixel grid runs through (grid_origin): whole texels of it
+// (in TEXELS) are the picture's pixels.
+vec2 grid_plane(vec3 p) {
+	return screen_plane(p - grid_origin);
 }
 
 // Where world point p is on the image plane of the view the camera rests at nearest
@@ -326,9 +337,10 @@ float light_ring(float d, vec2 texel, float face) {
 
 // The texel of the picture a point is on, from its sheared x and z (VERTEX.xz after
 // shear(), kept for light() in a varying): x and z - y of the world in texels in the
-// default view, turned with the camera (see screen_plane).
+// default view, turned with the camera, counted from the pixel grid's point (grid_plane).
 vec2 light_texel(vec2 sheared_xz) {
-	return floor(vec2(dot(sheared_xz, vec2(-view_up.y, view_up.x)), -dot(sheared_xz, view_up)) * TEXELS);
+	vec2 s = sheared_xz - shear(grid_origin).xz;
+	return floor(vec2(dot(s, vec2(-view_up.y, view_up.x)), -dot(s, view_up)) * TEXELS);
 }
 
 // How wide the soft rim of a cloud shadow is, in noise values on each side of its edge.
@@ -471,7 +483,7 @@ bool cut_dither(float y, vec2 texel) {
 		return false;
 	}
 	// The ghost leaves a clear window around the player, its rim dithered away.
-	vec2 body = screen_plane(player_pos + vec3(0.0, 0.5, 0.0));
+	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
 	float rim = clamp((length((texel + 0.5) / TEXELS - body) - WINDOW_IN) / (WINDOW_OUT - WINDOW_IN), 0.0, 1.0);
 	float above = floor((y - cut_height) / CELL - 0.01);
 	return above > 3.5 || bayer4(texel) >= 0.5 / exp2(above) * rim;
@@ -539,7 +551,7 @@ bool above_build_cut(vec3 p) {
 }
 
 bool above_cut(vec3 p) {
-	return cut_hides(p, floor(screen_plane(p) * TEXELS));
+	return cut_hides(p, floor(grid_plane(p) * TEXELS));
 }
 
 // For plants, motes and sunlight: above the cut they stay as a ghost like the ground
@@ -568,7 +580,7 @@ const float LOW_FRONT = 0.25;
 // takes or gives back single texels, not whole clumps at once, which flickered.
 float see_through(vec2 texel, vec3 p) {
 	vec2 frag = (texel + 0.5) / TEXELS;
-	vec2 body = screen_plane(player_pos + vec3(0.0, 0.5, 0.0));
+	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
 	float near = length(frag - body);
 	float toward = view_slope / view_squash;
 	float before = p.y - dot(p.xz, view_up) * toward - (player_pos.y - dot(player_pos.xz, view_up) * toward);
@@ -582,7 +594,7 @@ float see_through(vec2 texel, vec3 p) {
 const float SEE_FIGURE = 0.6;
 
 float trunk_through(vec2 texel, vec3 p) {
-	vec2 body = screen_plane(player_pos + vec3(0.0, 0.5, 0.0));
+	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
 	float near = length((texel + 0.5) / TEXELS - body);
 	return see_through(texel, p) * (1.0 + clamp((SEE_FIGURE + SEE_RIM - near) / SEE_RIM, 0.0, 1.0));
 }
@@ -591,7 +603,7 @@ float trunk_through(vec2 texel, vec3 p) {
 // their figure and just in front of them, so it clears there alone (a bush a few
 // cells in front, low under the player's feet on the screen, stays whole).
 float low_through(vec2 texel, vec3 p) {
-	vec2 body = screen_plane(player_pos + vec3(0.0, 0.5, 0.0));
+	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
 	float near = length((texel + 0.5) / TEXELS - body);
 	float toward = view_slope / view_squash;
 	float before = p.y - dot(p.xz, view_up) * toward - (player_pos.y - dot(player_pos.xz, view_up) * toward);
@@ -716,7 +728,7 @@ float fog_at(vec3 p) {
 	// Thinner round the player, in three dithered steps like the light, not a smooth
 	// ring.
 	float near = smoothstep(1.0, 4.0, length(p.xz - player_pos.xz));
-	near = floor(near * 3.0 + bayer4(floor(screen_plane(p) * TEXELS))) / 3.0;
+	near = floor(near * 3.0 + bayer4(floor(grid_plane(p) * TEXELS))) / 3.0;
 	return m * mix(0.6, 1.0, near) * reach;
 }
 

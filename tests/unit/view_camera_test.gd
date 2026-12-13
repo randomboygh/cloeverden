@@ -43,6 +43,7 @@ class _FakeFigure:
 func run() -> void:
 	_test_camera_spin()
 	_test_camera_taps()
+	_test_pixel_grid()
 	_test_first_person()
 	_test_camera_drift()
 	_test_eye_height()
@@ -244,6 +245,106 @@ func _test_camera_spin() -> void:
 	_check(not rig.is_spinning() and rig.turn == posmod(nearest, CameraRig.TURNS) * CameraRig.TURN_STEP
 		and PixelView.box_views.size() == 1, "let go, the camera settles on the nearest step")
 	_check(game.settings.values.camera_turn == posmod(nearest, CameraRig.TURNS), "the step settled on is kept")
+	game.player.free()
+	PixelView.set_view(0.0, 0.0)
+	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
+
+
+## Turning, the picture's pixel grid runs through a point by the player (PixelView.grid_origin) and turns round
+## them with the view: a tree at the player's feet keeps its pixel against the camera's while the view drifts round
+## (on the world's grid, whose plane turns about the world's origin, it jumped a pixel to and fro nearly every
+## frame, 2026-12-13). The grid leaves the world's grid and comes back to it on a pixel of it, so nothing jumps as a
+## turn starts or settles, and it keeps by the player walking while the view spins.
+func _test_pixel_grid() -> void:
+	var game := _FakeGame.new()
+	var rig = CameraRig.new(game)
+	game.player.position = Vector3(123.37, 7.0, -45.81)
+	rig.look_at_player()
+	_check(PixelView.grid_origin == Vector3.ZERO, "resting, the pixel grid is the world's")
+	var foot: Vector3 = game.player.position + Vector3(0.11, 0.0, 0.07)
+	# The foot's pixel against the camera's, on the grid through `o` (tree_volume's snap, CameraRig.update's).
+	var pixel := func(o: Vector3) -> Vector2:
+		var g := PixelView.screen_plane(o)
+		return ((PixelView.screen_plane(foot) - g) * PixelView.PIXELS_PER_UNIT).floor() \
+			- ((rig.cam_target - g) * PixelView.PIXELS_PER_UNIT).round()
+	var on_grid := func(o: Vector3, v: Array) -> float:
+		var at: Vector2 = PixelView.plane_in(o, v) * PixelView.PIXELS_PER_UNIT
+		return maxf(absf(at.x - roundf(at.x)), absf(at.y - roundf(at.y)))
+	rig.idle = CameraRig.IDLE_TIME + 10.0
+	var moves := 0
+	var world_moves := 0
+	var last: Vector2 = pixel.call(PixelView.grid_origin)
+	var world_last: Vector2 = pixel.call(Vector3.ZERO)
+	var start := -1.0
+	for i in 600:
+		rig._glide(1.0 / 60.0)
+		if start < 0.0 and PixelView.grid_origin != Vector3.ZERO:
+			start = on_grid.call(PixelView.grid_origin, PixelView.view_of(0.0, 0.0))
+		var now: Vector2 = pixel.call(PixelView.grid_origin)
+		var world_now: Vector2 = pixel.call(Vector3.ZERO)
+		moves += 1 if now != last else 0
+		world_moves += 1 if world_now != world_last else 0
+		last = now
+		world_last = world_now
+	_check(rig.is_drifting() and rig.turn > 0.5, "left alone, the view drifts round: %.2f" % rig.turn)
+	_check(start >= 0.0 and start < 0.01, "the grid leaves the world's on a pixel of it: %.4f px off" % start)
+	_check(moves <= 3, "drifting round, a tree at the player's feet keeps its pixel: %d moves in 600 frames (%d on the world's grid)"
+		% [moves, world_moves])
+	rig.wake()
+	rig._glide(1.0 / 60.0)
+	# Where the grid is against the step's own grid, in its pixels: it gets there a little a frame, never at once
+	# (GRID_SETTLE), and rests on it.
+	var step: Array = PixelView.view_of(rig.turn_steps * CameraRig.TURN_STEP, rig.tilt_steps * CameraRig.TILT_STEP)
+	var phase := func() -> Vector2:
+		var at: Vector2 = PixelView.plane_in(PixelView.grid_origin, step) * PixelView.PIXELS_PER_UNIT
+		return at - at.round()
+	var was_phase: Vector2 = phase.call()
+	var leap := 0.0
+	for i in 120:
+		rig._glide(1.0 / 60.0)
+		var p: Vector2 = phase.call()
+		leap = maxf(leap, p.distance_to(was_phase))
+		was_phase = p
+	_check(not rig.is_drifting() and rig.turn == posmod(rig.turn_steps, CameraRig.TURNS) * CameraRig.TURN_STEP
+		and PixelView.grid_origin == Vector3.ZERO, "woken, it settles on a step and the grid is the world's again")
+	_check(leap <= 0.75 / (CameraRig.GRID_SETTLE * 60.0) + 0.001,
+		"it comes onto the step's own grid a little a frame: %.3f px at most" % leap)
+	# Let go a frame short of a step, the view rests at once and the grid finishes its way after it.
+	rig.turn_by(1)
+	for i in 30:
+		rig._glide(1.0 / 60.0)
+	rig.turn = rig.turn_steps * CameraRig.TURN_STEP - 0.001
+	PixelView.set_grid(PixelView.grid_origin + Vector3(0.013, 0.0, 0.021))
+	rig._grid_for = Vector2i(-1, -100)
+	rig._glide(1.0 / 60.0)
+	_check(rig.turn == rig.turn_steps * CameraRig.TURN_STEP and PixelView.grid_origin != Vector3.ZERO,
+		"a turn ending in a frame rests at once, the grid still on its way")
+	for i in 20:
+		rig._glide(1.0 / 60.0)
+	_check(PixelView.grid_origin == Vector3.ZERO, "and on the world's grid within GRID_SETTLE")
+	rig.hold_turn(1)
+	rig._glide(1.0 / 60.0)
+	_check(PixelView.grid_origin != Vector3.ZERO, "a tap turns the view on a grid by the player")
+	rig.release_turn(1)
+	for i in 60:
+		rig._glide(1.0 / 60.0)
+	_check(PixelView.grid_origin == Vector3.ZERO, "and the grid is the world's once it rests")
+	rig.hold_turn(1)
+	for i in 120:
+		game.player.position += Vector3(0.05, 0.0, 0.02)
+		rig.ease_eye(1.0 / 60.0)
+		rig._glide(1.0 / 60.0)
+	var off: Vector3 = PixelView.grid_origin - rig._eye()
+	_check(rig.is_spinning() and Vector2(off.x, off.z).length() < 0.1,
+		"held while the player walks, the grid keeps by them: %.3f units off" % Vector2(off.x, off.z).length())
+	rig.release_turn(1)
+	for i in 90:
+		rig._glide(1.0 / 60.0)
+	_check(PixelView.grid_origin == Vector3.ZERO, "let go, it settles on the world's grid again")
+	rig.turn_by(1)
+	rig._glide(1.0 / 60.0)
+	rig.look_at_player()
+	_check(PixelView.grid_origin == Vector3.ZERO, "a view set anew is on the world's grid at once")
 	game.player.free()
 	PixelView.set_view(0.0, 0.0)
 	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]

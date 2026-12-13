@@ -61,7 +61,7 @@ void fragment() {
 		}
 	}
 	// A texel of the picture: the fog is drawn in its pixels, its rim torn by the noise.
-	vec2 texel = floor(screen_plane(world_pos) * TEXELS);
+	vec2 texel = floor(grid_plane(world_pos) * TEXELS);
 	float n = texture(cloud_noise, (texel + 0.5) / TEXELS / 9.0).r;
 	// The noise only scales fog that is there: none where there is none (it added dots
 	// all over the quad, user 2026-11-16).

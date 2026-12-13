@@ -224,7 +224,7 @@ void fragment() {
 	// The player standing over the build mode's cut of the floors (on a floor above the one
 	// looked at, ChunkStreamer.build_cut) is drawn see-through, every other texel left out
 	// (the user's pick, 2026-11-27).
-	if (me && !IN_SHADOW_PASS && player_pos.y > build_cut + 0.01 && bayer4(floor(screen_plane(world_pos) * TEXELS)) < 0.5) {
+	if (me && !IN_SHADOW_PASS && player_pos.y > build_cut + 0.01 && bayer4(floor(grid_plane(world_pos) * TEXELS)) < 0.5) {
 		discard;
 	}
 	if (world_pos.y < water_line + 1.0 / TEXELS && !IN_SHADOW_PASS) {
