@@ -82,14 +82,6 @@ const MORE_RECODES := [["stencil_trees", "stencil marks off: the trees' only"], 
 ## The case that draws every crown as the export laid it before SHADERS-3B (TreeVolumes.set_crowns_before: its cards in
 ## no order, its leaf clumps' cards their whole modules): what the layout saves on the device.
 const CROWNS_BEFORE := "crowns laid out as before"
-## The camera's depth fitted to the screen (Benchmark._fit_depth): world units left over and under what it shows, and
-## the most a thing stands over the ground (the cells that far beside the screen may be drawn on it).
-const DEPTH_ROOM := 1.0
-const DEPTH_TALL := 24.0
-## Half the widest screen the cells are looked over for (world units; a desktop's is ~40 wide).
-const DEPTH_SCREEN := 32.0
-## Where the sun's shadow fades out as built (DirectionalLight3D.directional_shadow_fade_start, Godot's own).
-const DEPTH_FADE := 0.8
 ## How long the walk through new land lasts (ms) and the longest wait after it for the screen to be whole.
 const WALK_MS := 30000
 ## Tops dug in the dig cases (Benchmark._dig), one every MEASURE_MS / DIGS.
@@ -177,13 +169,6 @@ func _all() -> Array:
 			# On «очень высокое» the smaller maps are drawn at its least (Settings.map_side): not tried.
 			if s.map_side(i, own) != s.map_side(s.shadow_map, own):
 				out.append(_case("graphics", "graphics", "shadow map %d" % s.SHADOW_MAPS[i], here, {"map": i}))
-	if own > 0:
-		# The sun's map fitted to what the screen shows (the optimization audit's DRAW-2, queue row 14): the camera's
-		# depth fitted, then also the map halved (as fine as before), and the ground casting none (what a lighter
-		# caster of the ground could save at most).
-		out.append(_case("shadows", "graphics", "camera depth fitted", here, {"depth": 1}))
-		out.append(_case("shadows", "graphics", "camera depth fitted, shadow map halved", here, {"depth": 2}))
-		out.append(_case("shadows", "hidden", "ground's sun shadow", here, {"ground_shadow": false}))
 	for sw: Array in SWITCHES:
 		if v.has(sw[0]):
 			out.append(_case("graphics", "graphics", "%s %s" % [sw[1], "off" if v[sw[0]] else "on"], here,

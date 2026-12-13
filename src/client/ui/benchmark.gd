@@ -54,8 +54,6 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
-const WorldCells := preload("res://src/shared/world/world_cells.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -223,8 +221,6 @@ var _recoded := {}
 var _vsync := -1
 ## A case set the forest fire burning round the player (Cheats «wildfire»): put out after it.
 var _fire_lit := false
-## The sun's map side before a case fitted the camera's depth with the map halved (_fit_depth), 0 when none did.
-var _depth_map := 0
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
@@ -744,10 +740,6 @@ func _apply(c: Dictionary) -> bool:
 		_recoded = BenchShaders.recode(BenchShaders.shaders_in(game.view.viewport), c.recode)
 	if c.get("crowns", false) and TreeVolumes.set_crowns_before(true):
 		game.chunks.refresh_trees()
-	if c.has("depth"):
-		_fit_depth(c.depth == 2)
-	if not c.get("ground_shadow", true):
-		game.chunks.set_ground_casts(false)
 	if c.has("vsync"):
 		_vsync = DisplayServer.window_get_vsync_mode()
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if c.vsync else DisplayServer.VSYNC_DISABLED)
@@ -763,39 +755,6 @@ func _apply(c: Dictionary) -> bool:
 			game.hud.toggle_menu()
 	await get_tree().process_frame
 	return hour_changed
-
-
-## Fits the camera's depth to what the screen shows (the optimization audit's DRAW-2 A, queue row 14): its planes from
-## the highest and the lowest solid top of the cells on the screen (water left out: the bed under it shows) and the
-## culling boxes of the chunks' parts over the screen (the trees, the water), DEPTH_ROOM over and under. Godot fits
-## the sun's map to the camera's whole box (4.5.1 renderer_scene_cull.cpp, _light_instance_setup_directional_shadow),
-## so it gets finer and fewer casters reach it; `half`: its side halved as well, about as fine as before.
-func _fit_depth(half: bool) -> void:
-	var view = game.view
-	var w = game.world
-	var span := Vector2(INF, -INF)
-	# Every cell whose top may be drawn on the screen: the screen's ground grown by the most a height shears it.
-	var cell := WorldCells.CELL
-	var middle: Vector3 = view.screen_middle()
-	var reach := ceili((DEPTH_SCREEN + PixelView.slope * DEPTH_TALL) / cell)
-	var mid := Vector2i(floori(middle.x / cell), floori(middle.z / cell))
-	for z in range(mid.y - reach, mid.y + reach + 1):
-		for x in range(mid.x - reach, mid.x + reach + 1):
-			var c = w.chunk_at(x, z)
-			if c == null:
-				continue
-			var col := ((z & WorldCells.MASK) << WorldCells.SHIFT) | (x & WorldCells.MASK)
-			var y := WorldCells.top_level(~(c.air[col] | c.leaf[col] | c.water[col]) & w.all_bits)
-			var top := (y + 1) * cell
-			if view.on_screen(PixelView.shear(Vector3((x + 0.5) * cell, top, (z + 0.5) * cell)), cell):
-				span = Vector2(minf(span.x, top), maxf(span.y, top))
-	span.y = maxf(span.y, game.chunks.drawn_top(view.box_on_screen))
-	if span.x <= span.y:
-		view.fit_depth(Vector2(span.x - DEPTH_ROOM, span.y + DEPTH_ROOM))
-		game.sky.fade_shadow_from(1.0)
-	if half:
-		_depth_map = game.sky.shadow_map
-		game.sky.set_shadow_map(_depth_map / 2)
 
 
 ## Puts light `id` in the left hand alone, given into the bag first when it has none (_give, then waiting for it to
@@ -865,14 +824,6 @@ func _undo(c: Dictionary) -> void:
 	_recoded = {}
 	if c.get("crowns", false) and TreeVolumes.set_crowns_before(false):
 		game.chunks.refresh_trees()
-	if c.has("depth"):
-		game.view.fit_depth(Vector2.ZERO)
-		game.sky.fade_shadow_from(DEPTH_FADE)
-		if _depth_map > 0:
-			game.sky.set_shadow_map(_depth_map)
-			_depth_map = 0
-	if not c.get("ground_shadow", true):
-		game.chunks.set_ground_casts(true)
 	if _vsync >= 0:
 		DisplayServer.window_set_vsync_mode(_vsync)
 		_vsync = -1
