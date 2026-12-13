@@ -56,6 +56,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -206,6 +207,10 @@ var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
 ## aside, which side (1 right, -1 left)].
 var _stuck: Array = [0, Vector3.ZERO, 0, 1.0]
+## The dig cases' tops still to dig and those dug ([cell, material] each), and when the last was dug (msec).
+var _to_dig: Array[Vector3i] = []
+var _dug: Array = []
+var _dug_at := 0
 ## The viewports whose drawing is timed on the CPU and the GPU while a run is under way (_measure_drawing).
 var _drawn: Array = []
 ## When the last frame of a case timed over the paused game began (µs, Time.get_ticks_usec), 0 when none: the
@@ -467,6 +472,13 @@ func _run() -> void:
 			game.chunks.hold = false
 			walked = await _walk()
 			r = walked[0]
+		elif c.get("dig", false):
+			game.chunks.plants_all_round = c.get("old", false)
+			_to_dig = _tops_to_dig()
+			_dug_at = 0
+			r = await _measure("", false, -1, _dig)
+			game.chunks.plants_all_round = false
+			_fill_dug()
 		else:
 			if c.get("autosave", false):
 				game.save.bench_start(SAVE_DIR, c.get("old", false))
@@ -902,6 +914,49 @@ func _steer() -> void:
 		game.controls.bench_move = Vector2(_stuck[3], 0.3)
 	_stuck[0] = now
 	_stuck[1] = at
+
+
+## DIGS tops round the player, 3 to 6 cells off, none under a crown or a trunk, nearest first.
+func _tops_to_dig() -> Array[Vector3i]:
+	var w = game.world
+	var at: Vector3 = game.player.position / game.CELL
+	var out: Array[Vector3i] = []
+	for r in range(3, 7):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r or out.size() >= DIGS:
+					continue
+				var x := floori(at.x) + dx
+				var z := floori(at.z) + dz
+				var y: int = w.surface_y(x, z) - 1
+				var m: int = w.get_cell(x, y, z)
+				if y > 0 and m != Mat.AIR and m != Mat.WATER and m != Mat.LEAVES and m != Mat.LOG and w.leaf_col(x, z) == 0 \
+						and w.log_col(x, z) == 0:
+					out.append(Vector3i(x, y, z))
+	return out
+
+
+## Each frame of a dig case: the next top dug once MEASURE_MS / DIGS went by since the last (straight on the world,
+## the client's and the server's in single player, told as an action's change: ChunkStreamer.on_cell_changed).
+func _dig() -> void:
+	var now := Time.get_ticks_msec()
+	if _to_dig.is_empty() or now - _dug_at < measure_ms / DIGS:
+		return
+	_dug_at = now
+	var cell: Vector3i = _to_dig.pop_front()
+	_dug.append([cell, game.world.get_cell(cell.x, cell.y, cell.z)])
+	game.world.set_cell(cell.x, cell.y, cell.z, Mat.AIR)
+	game.actions.cell_changed.emit(cell)
+
+
+## The tops the dig case dug filled again, as they were (but built: WorldData.set_cell).
+func _fill_dug() -> void:
+	for d: Array in _dug:
+		var cell: Vector3i = d[0]
+		game.world.set_cell(cell.x, cell.y, cell.z, d[1])
+		game.actions.cell_changed.emit(cell)
+	_dug = []
+	_to_dig = []
 
 
 ## Times MEASURE_MS of frames (_summed). With `switch` (an item's id) puts it in the left hand and takes it out

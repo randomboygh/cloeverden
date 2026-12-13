@@ -17,6 +17,7 @@ func run() -> void:
 	_test_slope_by_trunk()
 	_test_diagonal_step()
 	_test_patch()
+	_test_patch_water()
 	_test_way_order()
 	_test_surf_out()
 
@@ -358,6 +359,18 @@ func _patch_place(place: String) -> void:
 	var x0 := key.x * 16
 	var z0 := key.y * 16
 	var built := _built(w, key, Rect2i())
+	# A top dug beside a wood (a crown within WOODS_EDGE, none over it): the plants of the
+	# woods round it follow the crowns, which did not change (Foliage.part_columns).
+	var edge := _top_where(w, x0, z0, func(x: int, z: int) -> bool:
+		return w.leaf_col(x, z) == 0 and w.log_col(x, z) == 0 and Grass._near_crown(w, x, z))
+	_check(edge.x != 1 << 20, "%s: a top beside a wood" % place)
+	if edge.x != 1 << 20:
+		w.set_cell(edge.x, edge.y, edge.z, Mat.AIR)
+		var patched := _patch_matches(w, key, built, [edge] as Array[Vector3i])
+		_check(not patched.is_empty() and patched[2] == "", "%s: a top dug beside a wood patched into the chunk: %s" % [place,
+			patched[2] if not patched.is_empty() else "nothing to patch"])
+		if not patched.is_empty():
+			built = patched
 	# Every tree standing in the chunk or beside it, one after another, each patched into
 	# the chunk as patched after the one before.
 	var trunks: Array[Vector2i] = []
@@ -397,13 +410,131 @@ func _patch_place(place: String) -> void:
 		_check(not patched.is_empty() and patched[2] == "", "%s: a dug top patched into the chunk: %s" % [place, patched[2] if not patched.is_empty() else "nothing to patch"])
 
 
+## The ground cell under the top of the first column of the chunk at x0, z0 (two cells in
+## from its edges) where `fits` holds, Vector3i(1 << 20, 0, 0) for none.
+func _top_where(w: WorldData, x0: int, z0: int, fits: Callable) -> Vector3i:
+	for z in range(z0 + 2, z0 + 14):
+		for x in range(x0 + 2, x0 + 14):
+			var y := w.surface_y(x, z)
+			if y > 1 and w.get_cell(x, y - 1, z) != Mat.AIR and w.get_cell(x, y - 1, z) != Mat.WATER and fits.call(x, z):
+				return Vector3i(x, y - 1, z)
+	return Vector3i(1 << 20, 0, 0)
+
+
+## By water (a swamp's pools, a river's banks): a top dug within a few cells of it, a
+## block put in place of a water cell at its edge (the plants growing near water look
+## farther: Foliage.WET_REACH), a plant picked (only its column, ChunkStreamer.regrow_cell).
+func _test_patch_water() -> void:
+	var most := 0
+	for r: Array in Grass._rules:
+		most = maxi(most, r[5])
+	_check(most <= 3 + Foliage.WET_REACH, "plants grow at most 3 + WET_REACH cells from water (%d)" % most)
+	for place in ["lake", "river"]:
+		var gen := WorldGen.new(42)
+		var near := Vector2i(gen.spawn_guess.x, gen.spawn_guess.z)
+		var at: Vector2i = gen.find_place(place, near)
+		var key := WorldData.chunk_key(at.x, at.y)
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				_ensure_stage(gen, key + Vector2i(dx, dz), WorldGen.SHAPED)
+		var w: WorldData = gen.world
+		# Of the chunks round it, the one whose water is nearest half its columns: a shore;
+		# and one with none, for pools of one cell.
+		var best := 1 << 30
+		var dry := Vector2i(1 << 20, 0)
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var k := key + Vector2i(dx, dz)
+				var nw := 0
+				for z in range(k.y * 16, k.y * 16 + 16):
+					for x in range(k.x * 16, k.x * 16 + 16):
+						nw += 1 if w.water_col(x, z) != 0 else 0
+				if nw == 0 and dry.x == 1 << 20:
+					dry = k
+				if nw > 0 and absi(nw - 128) < best:
+					best = absi(nw - 128)
+					key = k
+		var x0 := key.x * 16
+		var z0 := key.y * 16
+		var built := _built(w, key, Rect2i())
+		var wet_by := func(x: int, z: int, r: int) -> bool:
+			for d: Vector2i in [Vector2i(r, 0), Vector2i(-r, 0), Vector2i(0, r), Vector2i(0, -r)]:
+				if w.water_col(x + d.x, z + d.y) != 0:
+					return true
+			return false
+		var dug := _top_where(w, x0, z0, func(x: int, z: int) -> bool:
+			return w.water_col(x, z) == 0 and w.leaf_col(x, z) == 0 and (wet_by.call(x, z, 2) or wet_by.call(x, z, 4)))
+		_check(dug.x != 1 << 20, "%s: a top near water" % place)
+		if dug.x != 1 << 20:
+			w.set_cell(dug.x, dug.y, dug.z, Mat.AIR)
+			var patched := _patch_matches(w, key, built, [dug] as Array[Vector3i])
+			_check(not patched.is_empty() and patched[2] == "", "%s: a top dug near water patched into the chunk: %s" % [place,
+				patched[2] if not patched.is_empty() else "nothing to patch"])
+			if not patched.is_empty():
+				built = patched
+		# The water cells at the edge of the pool: a block in each in turn.
+		var filled := 0
+		var same := true
+		for z in range(z0 + 1, z0 + 15):
+			for x in range(x0 + 1, x0 + 15):
+				var bits := w.water_col(x, z)
+				if bits == 0 or filled >= 4 or not (wet_by.call(x, z, 1) and (w.water_col(x + 1, z) == 0 or w.water_col(x - 1, z) == 0)):
+					continue
+				var y := WorldData.level_of(_top_bit(bits))
+				w.set_cell(x, y, z, Mat.DIRT)
+				var patched := _patch_matches(w, key, built, [Vector3i(x, y, z)] as Array[Vector3i])
+				if patched.is_empty():
+					continue
+				filled += 1
+				if patched[2] != "":
+					same = false
+					printerr("  filled %s in the %s: %s" % [Vector3i(x, y, z), place, patched[2]])
+				built = patched
+		_check(filled > 0 and same, "%s: %d water cells at its edge filled, each patched as building the chunk whole makes" % [place, filled])
+		# A lone pool of one cell on the grass far from other water, filled: the sedge round
+		# it (near_water 5) goes.
+		var pools := 0
+		var pools_same := true
+		if dry.x != 1 << 20:
+			var dried := _built(w, dry, Rect2i())
+			for z in range(dry.y * 16 + 3, dry.y * 16 + 13, 3):
+				for x in range(dry.x * 16 + 3, dry.x * 16 + 13, 3):
+					var y := w.surface_y(x, z) - 1
+					if y < 1 or w.get_cell(x, y, z) != Mat.GRASS or w.leaf_col(x, z) != 0:
+						continue
+					w.set_cell(x, y, z, Mat.WATER)
+					dried = _built(w, dry, Rect2i())
+					w.set_cell(x, y, z, Mat.DIRT)
+					var patched := _patch_matches(w, dry, dried, [Vector3i(x, y, z)] as Array[Vector3i])
+					pools += 1
+					if patched[2] != "":
+						pools_same = false
+						printerr("  pool %s in the %s: %s" % [Vector3i(x, y, z), place, patched[2]])
+					dried = patched
+		_check(pools > 0 and pools_same, "%s: %d pools of one cell filled, each patched as building the chunk whole makes" % [place, pools])
+		# A plant picked: its column alone (ChunkStreamer.regrow_cell).
+		var picked := _top_where(w, x0, z0, func(x: int, z: int) -> bool:
+			return w.get_cell(x, w.surface_y(x, z) - 1, z) == Mat.GRASS)
+		if picked.x != 1 << 20:
+			w.set_turf(picked, "")
+			var patched := _rect_matches(w, key, built, Rect2i(picked.x, picked.z, 1, 1), false)
+			_check(patched[2] == "", "%s: a plant picked patched into the chunk: %s" % [place, patched[2]])
+
+
+static func _top_bit(bits: int) -> int:
+	var top := bits
+	while top & (top - 1):
+		top &= top - 1
+	return top
+
+
 ## The mesh and plant jobs of chunk `key`, built whole (an empty `rect`) or only the
 ## columns of `rect` (as parts), and finished: [mesh job, plant job, meshes, plants].
-func _built(w: WorldData, key: Vector2i, rect: Rect2i) -> Array:
+func _built(w: WorldData, key: Vector2i, rect: Rect2i, wet := false) -> Array:
 	var part := rect.has_area()
 	var jp: Foliage.Job
 	if part:
-		jp = Foliage.start_part(w, key.x * 16, key.y * 16, 16, Foliage.part_columns(w, key.x * 16, key.y * 16, 16, rect))
+		jp = Foliage.start_part(w, key.x * 16, key.y * 16, 16, Foliage.part_columns(w, key.x * 16, key.y * 16, 16, rect, wet))
 	else:
 		rect = Rect2i(key * 16, Vector2i(16, 16))
 		jp = Foliage.start(w, key.x * 16, key.y * 16, 16)
@@ -418,14 +549,24 @@ func _built(w: WorldData, key: Vector2i, rect: Rect2i) -> Array:
 func _patch_matches(w: WorldData, key: Vector2i, built: Array, cells: Array[Vector3i]) -> Array:
 	var whole := Rect2i(key * 16, Vector2i(16, 16))
 	var rect := Rect2i()
+	var wet := false
 	for c in cells:
 		var reach := ChunkMesher.reach(w, c)
 		var r := Rect2i(c.x - reach, c.z - reach, 2 * reach + 1, 2 * reach + 1).intersection(whole)
 		if r.has_area():
 			rect = r if not rect.has_area() else rect.merge(r)
+			# A block where water may have been (ChunkStreamer._remesh_around).
+			var m := w.get_cell(c.x, c.y, c.z)
+			wet = wet or m != Mat.AIR and m != Mat.WATER and m != Mat.LEAVES and m != Mat.LOG
 	if not rect.has_area():
 		return []
-	var part := _built(w, key, rect)
+	return _rect_matches(w, key, built, rect, wet)
+
+
+## Patches `built` for the columns of `rect` (Foliage.part_columns with `wet`) and compares it
+## with the chunk built whole again: [mesh job, plant job, "" or what differs].
+func _rect_matches(w: WorldData, key: Vector2i, built: Array, rect: Rect2i, wet: bool) -> Array:
+	var part := _built(w, key, rect, wet)
 	var jm := ChunkMesher.patch(built[0], part[0])
 	var jp := Foliage.patch(built[1], part[1])
 	while not (ChunkMesher.step(jm, 1 << 20) and Foliage.step(jp, 1 << 20)):

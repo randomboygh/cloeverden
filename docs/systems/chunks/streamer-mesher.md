@@ -85,7 +85,10 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   `Grass.WOODS_EDGE` where a column lost its last leaf or got its first: the plants of the woods follow the crowns,
   also in the chunk beside) and
   glues them into the saved (`ChunkMesher.patch`, then a step later `Foliage.patch` — the plants also build
-  the trunks of trees whose crown can reach the plot, `Foliage.part_columns`), the shadows of the chunk's
+  the trunks of trees whose crown can reach the plot, `Foliage.part_columns`; only where a block was put in
+  place of what may have been water, `wet_rects`, `WET_REACH` (3) more round it, for the plants growing
+  `near_water`: optimization row 10, a dig's plants 169 → 49 columns, ~9 → ~6.5 ms a dig on a PC; benchmark
+  cases `dig 10 tops` and `dig 10 tops, old way` in the «World» run, `plants_all_round`), the shadows of the chunk's
   trees are counted anew; `remesh_chunk` builds the chunk whole. The result equals a full rebuild buffer to
   buffer (`mesher_test` `_test_patch`); farther than `reach() + UNLOAD_EXTRA` (3) the meshes are freed (the
   cells farther than `Session.drop()` are forgotten by the session). The session's generation goes before the

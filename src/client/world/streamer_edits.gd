@@ -59,10 +59,16 @@ func _remesh_around(cell: Vector3i) -> void:
 			keys[WorldData.chunk_key(cell.x + dx, cell.z + dz)] = true
 	# Within each chunk only those columns are built again (see run_jobs), if it was kept.
 	var around := Rect2i(cell.x - r, cell.z - r, 2 * r + 1, 2 * r + 1)
+	# A block put where water may have been: the plants that grow near water look
+	# farther than the columns round it (see wet_rects).
+	var m := world.get_cell(cell.x, cell.y, cell.z)
+	var wet := m != Mat.AIR and m != Mat.WATER and m != Mat.LEAVES and m != Mat.LOG
 	for key: Vector2i in keys:
 		if chunk_nodes.has(key):
 			var part := around.intersection(Rect2i(key * CHUNK, Vector2i(CHUNK, CHUNK)))
 			dirty_rects[key] = dirty_rects[key].merge(part) if dirty_rects.has(key) else part
+			if wet:
+				wet_rects[key] = true
 	if job != null and keys.has(job.key):
 		if job.edit:
 			# The chunk being rebuilt for an edit changed again: the job goes on and
@@ -132,3 +138,4 @@ func remesh_chunk(key: Vector2i) -> void:
 	_unstash(key)
 	dirty_chunks[key] = true
 	dirty_rects[key] = Rect2i(key * CHUNK, Vector2i(CHUNK, CHUNK))
+	wet_rects.erase(key)

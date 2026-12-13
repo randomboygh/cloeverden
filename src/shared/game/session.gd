@@ -68,6 +68,11 @@ const DROP := ZONE + 4
 const LOOK_AHEAD := 1.5
 ## How many chunks ahead that may be at most, each way.
 const LEAD_MOST := 3
+## Once everything round the zones is made, the chunks this many rings past a zone's
+## edge on the side its player went last are made too (not drawn: no client meshes past
+## its reach), so a walk on that way starts on land already made (optimization row 10,
+## WORLD-8D). Within DROP with the terrain and trees they need.
+const AHEAD := 1
 ## Chunks forgotten in one call of forget_far at most.
 const DROPS_PER_CALL := 4
 ## Seconds between looks for the sacks of deaths whose time is up (expire_sacks).
@@ -124,6 +129,9 @@ var _gen_job: WorldGen.Job
 var _zones: Array[Vector2i] = []
 var _zone_reach := 0
 var _all_made := false
+## The ways of the zones' players (see _ways) when everything was made: another way
+## has its chunks ahead (AHEAD) to make.
+var _made_ways := {}
 ## Each player's last place (cells x, z), when (msec) and its way ahead (cells), and the
 ## chunks ahead of each zone (zone → offset in chunks), see _update_leads.
 var _motion := {}
@@ -645,7 +653,41 @@ func _next_needed(reach: int) -> Array:
 		m = gen.missing(z, reach + 1, WorldGen.PLANTED, aim)
 		if m != null:
 			return [m, WorldGen.PLANTED]
+	var ahead := _ahead_needed(reach)
+	if not ahead.is_empty():
+		return ahead
 	_all_made = true
+	_made_ways = _ways.duplicate()
+	return []
+
+
+## The next stage a chunk AHEAD rings past the edge of a zone needs, on the side its
+## player went last (the chunks whose offset along the way is at least `reach`), along
+## the way first (_way_score); empty when they are made or no player went anywhere.
+func _ahead_needed(reach: int) -> Array:
+	var far := reach + AHEAD
+	# Their terrain lies two farther, which must stay (DROP): not past a paused game's zone.
+	if far + 2 > drop():
+		return []
+	for z in _zones:
+		var dir: Vector2 = _ways.get(z, Vector2.ZERO)
+		if dir == Vector2.ZERO:
+			continue
+		var best := Vector2i.ZERO
+		var best_d := INF
+		for dz in range(-far, far + 1):
+			for dx in range(-far, far + 1):
+				if maxi(absi(dx), absi(dz)) != far or Vector2(dx, dz).dot(dir) < reach:
+					continue
+				var key := Vector2i(z.x + dx, z.y + dz)
+				if gen.stage_of(key) >= WorldGen.SHAPED:
+					continue
+				var d := _way_score(Vector2(dx, dz), dir)
+				if d < best_d:
+					best_d = d
+					best = key
+		if best_d < INF:
+			return gen.needed(best, z)
 	return []
 
 
@@ -682,6 +724,8 @@ func make_chunks(near_us: int, far_us: int, reach := ZONE) -> int:
 	var t0 := Time.get_ticks_usec()
 	_look(reach)
 	_update_leads()
+	if _all_made and _ways != _made_ways:
+		_all_made = false
 	var worked := false
 	while true:
 		if _gen_job == null:

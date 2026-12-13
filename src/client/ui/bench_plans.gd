@@ -76,6 +76,8 @@ const RECODES := [["stencil", "stencil marks off"], ["alpha_late", "trees' alpha
 	["inner_cards", "crowns' inner cards hidden"]]
 ## How long the walk through new land lasts (ms) and the longest wait after it for the screen to be whole.
 const WALK_MS := 30000
+## Tops dug in the dig cases (Benchmark._dig), one every MEASURE_MS / DIGS.
+const DIGS := 10
 const WHOLE_MOST_MS := 20000
 ## How long the forest fire's flames, sparks and smoke take to die out after its case (ms): its smoke lives 3.5 s
 ## (effects_wildfire.gd `_smoke`), and the next case would time what is left of it.
@@ -204,6 +206,11 @@ func _all() -> Array:
 			var torch := "%s, night, torch in hand" % here
 			out.append(_case("general", "places", torch, here, {"hour": 0.0, "hold": HELD_LIGHT, "anchor": true}))
 			out.append_array(_of("shadows", _shadow_cases(here, torch, 0.0, {"hold": HELD_LIGHT}, [own])))
+	# Tops dug one after another beside the wood (the world's own, single player), their columns built again as an edit:
+	# only the plants round the change now, then round it and WET_REACH more as before (optimization row 10, WORLD-4A).
+	if game.get("host") != null:
+		out.append(_case("world", "world", "dig %d tops" % DIGS, here, {"dig": true}))
+		out.append(_case("world", "world", "dig %d tops, old way" % DIGS, here, {"dig": true, "old": true}))
 	# By day, from the forest, last there: it leaves the place.
 	out.append(_case("world", "world", "walk %d s through new land" % (WALK_MS / 1000), here, {"walk": true}))
 	if stay:

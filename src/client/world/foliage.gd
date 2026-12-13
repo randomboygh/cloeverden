@@ -38,6 +38,11 @@ const CARDS_PER_FACE := 1
 const DEEP := Color(0.7, 0.76, 0.84)
 ## Crown points within this many steps give the crown's middle for the light.
 const CROWN_REACH := 2
+## How many columns more round a block put in place of water have their plants built
+## again (part_columns): with the 3 of ChunkMesher.reach, a plant growing within
+## `near_water` cells of water sees it go when that is at most 6 (mesher_test checks
+## the plants' rules).
+const WET_REACH := 3
 ## How much the bumps of a crown (a smooth wave about two units across) bend its normal.
 const BUMP := 0.25
 ## What a tree does over the year, in the alpha of its cards' colour (see
@@ -223,12 +228,17 @@ static func start_part(w: WorldData, x0: int, z0: int, size: int, cols: PackedIn
 
 
 ## The columns of the chunk of `size` at x0, z0 whose plants may change when the cells
-## of `rect` change: those in it and WOODS_EDGE round it, and the trunks of the trees whose crowns may reach it
+## of `rect` change: those in it, and the trunks of the trees whose crowns may reach it
 ## (a crown is drawn whole from its trunk's column, see _spruce, _broad); for start_part.
-static func part_columns(w: WorldData, x0: int, z0: int, size: int, rect: Rect2i) -> PackedInt32Array:
+## `rect` already holds the columns round a change that the plants of the woods look at
+## (ChunkMesher.reach covers Grass.WOODS_EDGE where a column's leaves came or went). Only
+## where a block was put in place of what may have been water (`wet`) do the plants
+## that grow near water (a rule's `near_water`, up to a few cells) look farther:
+## WET_REACH more round it. A dug cell was grown that much too, and its 169 columns
+## cost nearly a whole chunk's plants (optimization row 10, WORLD-4A).
+static func part_columns(w: WorldData, x0: int, z0: int, size: int, rect: Rect2i, wet: bool) -> PackedInt32Array:
 	var cols := {}
-	# The plants of the woods follow the crowns WOODS_EDGE cells round them (Grass._near_crown).
-	var near := rect.grow(Grass.WOODS_EDGE).intersection(Rect2i(x0, z0, size, size))
+	var near := (rect.grow(WET_REACH) if wet else rect).intersection(Rect2i(x0, z0, size, size))
 	for z in range(near.position.y, near.end.y):
 		for x in range(near.position.x, near.end.x):
 			cols[(z - z0) * size + x - x0] = true
@@ -266,13 +276,13 @@ static func step(job: Job, columns: int) -> bool:
 		while columns > 0 and job.col_i < job.cols.size():
 			var j := job.cols[job.col_i]
 			_column(job, job.x0 + j % sx, job.z0 + j / sx)
-			job.ends.append_array([job.grass.size(), job.clumps.size(), job.shadows.size(), job.ng, job.nc, job.ns])
+			_end_column(job)
 			job.col_i += 1
 			columns -= 1
 		return job.col_i >= job.cols.size()
 	while columns > 0 and job.z < job.z1:
 		_column(job, job.x, job.z)
-		job.ends.append_array([job.grass.size(), job.clumps.size(), job.shadows.size(), job.ng, job.nc, job.ns])
+		_end_column(job)
 		columns -= 1
 		job.x += 1
 		if job.x >= job.x1:
@@ -308,18 +318,30 @@ static func _crop(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, r
 		var phase := rng.randf()
 		for i in across:
 			put(grass, Vector3(x + 0.5, y + 1.0, z + 0.5) * CELL)
-			grass.append_array([float(kind + i), 1.0, phase, (i - (across - 1) * 0.5) * PLANT_W])
+			_put4(grass, float(kind + i), 1.0, phase, (i - (across - 1) * 0.5) * PLANT_W)
 		return across
 	for fz in CROP_ROWS:
 		for fx in CROP_ROWS:
 			var jx := rng.randf_range(-0.06, 0.06)
 			put(grass, Vector3(x + fx + jx, y + 1.0, z + fz) * CELL)
-			grass.append_array([float(kind), rng.randf_range(0.92, 1.06), rng.randf(), 0.0])
+			_put4(grass, float(kind), rng.randf_range(0.92, 1.06), rng.randf(), 0.0)
 	return CROP_ROWS.size() * CROP_ROWS.size()
 
 
+## Notes where the buffers stood when a column was done (Job.ends, for `patch`).
+static func _end_column(job: Job) -> void:
+	var e := job.ends.size()
+	job.ends.resize(e + 6)
+	job.ends[e] = job.grass.size()
+	job.ends[e + 1] = job.clumps.size()
+	job.ends[e + 2] = job.shadows.size()
+	job.ends[e + 3] = job.ng
+	job.ends[e + 4] = job.nc
+	job.ends[e + 5] = job.ns
+
+
 static func _column(job: Job, x: int, z: int) -> void:
-	var w = job.w
+	var w: WorldData = job.w
 	var ch: WorldData.Chunk = w.chunk_at(x, z)
 	if ch == null:
 		return
@@ -377,7 +399,7 @@ static func _column(job: Job, x: int, z: int) -> void:
 				var phase := rng.randf()
 				for k in across:
 					put(grass, Vector3(x + fx, y + h, z + fz) * CELL)
-					grass.append_array([float(kind + k), light, phase, (k - (across - 1) * 0.5) * PLANT_W])
+					_put4(grass, float(kind + k), light, phase, (k - (across - 1) * 0.5) * PLANT_W)
 				job.ng += across
 				# A plant that stands in the way (a cactus) casts a shadow like a bush does.
 				if Plants.SOLID.has(Plants.custom_of(kind - Grass.CUSTOM)):
@@ -392,7 +414,7 @@ static func _column(job: Job, x: int, z: int) -> void:
 					level = 1.0 if w.grows.is_valid() and w.grows.call(x, z) != 0 else Grass.meadow_level(x, z)
 				tall_h = Grass.tall_height(level, x, z, tufts)
 				tufts += 1
-			grass.append_array([float(kind), rng.randf_range(0.88, 1.1), rng.randf(), tall_h])
+			_put4(grass, float(kind), rng.randf_range(0.88, 1.1), rng.randf(), tall_h)
 			job.ng += 1
 			if kind >= Grass.GLOW and kind < Grass.SPORE:
 				# Spores rise from the glowing mushrooms at night, in a glow of their
@@ -400,13 +422,13 @@ static func _column(job: Job, x: int, z: int) -> void:
 				var p := Vector3(x + fx, y + h, z + fz) * CELL
 				job.glows.append(p)
 				grass.append_array([HALO_SCALE, 0.0, 0.0, p.x, 0.0, HALO_SCALE, 0.0, p.y, 0.0, 0.0, 1.0, p.z - 0.01])
-				grass.append_array([float(Grass.HALO), rng.randf_range(0.8, 1.1), rng.randf(), 0.0])
+				_put4(grass, float(Grass.HALO), rng.randf_range(0.8, 1.1), rng.randf(), 0.0)
 				job.ng += 1
 				for k in 2:
 					var sx := clampf(fx + rng.randf_range(-0.25, 0.25), 0.05, 0.95)
 					var sz := clampf(fz + rng.randf_range(-0.25, 0.25), 0.05, 0.95)
 					put(grass, Vector3(x + sx, y + h, z + sz) * CELL)
-					grass.append_array([float(Grass.SPORE), rng.randf_range(0.7, 1.2), rng.randf(), 0.0])
+					_put4(grass, float(Grass.SPORE), rng.randf_range(0.7, 1.2), rng.randf(), 0.0)
 					job.ng += 1
 	# Still water with air above: what floats on it (water lilies, Grass.on_water).
 	var waters: int = ch.water[col] & (air >> 1)
@@ -579,7 +601,7 @@ static func _float(job: Job, kind: int, at: Vector3, rng: RandomNumberGenerator)
 	var phase := rng.randf()
 	for k in across:
 		put(job.grass, at * CELL)
-		job.grass.append_array([float(kind + k), light, phase, (k - (across - 1) * 0.5) * PLANT_W])
+		_put4(job.grass, float(kind + k), light, phase, (k - (across - 1) * 0.5) * PLANT_W)
 	job.ng += across
 
 
@@ -617,7 +639,7 @@ static func _foot_grass(job: Job, x: int, z: int) -> void:
 		if Grass.plant_of(kind) == "":
 			continue
 		put(grass, axis + Vector3(cos(a), 0.0, sin(a)) * reach)
-		grass.append_array([float(kind), rng.randf_range(0.88, 1.06), phase, FOOT_MARK])
+		_put4(grass, float(kind), rng.randf_range(0.88, 1.06), phase, FOOT_MARK)
 		job.ng += 1
 
 
@@ -647,7 +669,7 @@ static func _trunk_mushroom(job: Job, x: int, y: int, z: int, side: Vector2i, ki
 		return 0
 	var top: float = 1.0 if full else w.surface_height(x, y, z, fx, fz)
 	put(job.grass, Vector3(x + fx, y + top, z + fz) * CELL)
-	job.grass.append_array([float(kind), job.rng.randf_range(0.92, 1.06), job.rng.randf(), 0.0])
+	_put4(job.grass, float(kind), job.rng.randf_range(0.92, 1.06), job.rng.randf(), 0.0)
 	return 1
 
 
@@ -1425,6 +1447,17 @@ static func _solid_shadow(buf: PackedFloat32Array, foot: Vector3) -> void:
 	var s := SOLID_DISC / SHADOW_DISC
 	buf.append_array([s, 0.0, 0.0, foot.x, 0.0, 1.0, 0.0, foot.y + SOLID_RISE, 0.0, 0.0, s, foot.z])
 	buf.append_array([0.6, 1.0, 0.0, 0.0])
+
+
+## Puts the four numbers of an instance's custom data after it, in place (a literal Array
+## costs twice as much; optimization row 10, WORLD-3C).
+static func _put4(buf: PackedFloat32Array, a: float, b: float, c: float, d: float) -> void:
+	var at := buf.size()
+	buf.resize(at + 4)
+	buf[at] = a
+	buf[at + 1] = b
+	buf[at + 2] = c
+	buf[at + 3] = d
 
 
 static func put(buf: PackedFloat32Array, p: Vector3) -> void:
