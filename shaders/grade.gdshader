@@ -1,6 +1,7 @@
 // Colour grade of the whole picture: one place that sets the mood of the time of
-// day, season, weather and biome. Run by the 3D view's container once per screen pixel, after its scaling up
-// (camera_rig.gd), though its usual path is floored to the world's pixels (the optimization audit, SHADERS-5).
+// day, season, weather and biome. Run on the 3D view's small picture (CameraRig.graded, optimization row 20), whose
+// pixels its usual path goes by; while an effect needs the screen's own pixels (the tube, the vignettes, the menu's
+// blur, the glass) on the container, once per screen pixel after its scaling up (CameraRig._place_grade).
 shader_type canvas_item;
 
 uniform float exposure = 1.0;

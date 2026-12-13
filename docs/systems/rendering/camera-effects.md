@@ -5,7 +5,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 **Files**
 - `src/client/view/pixel_view.gd` — the low-resolution picture and the 3/4 view: `shear(pos)`, `view_ray`,
   `set_view(turn, tilt)`, `world_dir` / `screen_dir`, `light_range`, the safe area, layers (`LAYER_*`).
-- `src/client/view/camera_rig.gd` — SubViewport and the camera: a turn by steps of 45° (holding turns it
+- `src/client/view/camera_rig.gd` — SubViewport and the camera. The 3D view's image is graded at its own size (optimization row 20, SHADERS-5A): `graded` (a TextureRect in `graded_vp`, the 3D viewport under it) draws it with `grade.gdshader` and the container only scales the result up; while an effect needs the screen's own pixels (the tube, `sway`/`trip`/`dream`, the blur behind a menu, the drops, the snow and the rainbow on the glass) `_place_grade` moves the material back onto the container, every screen pixel as before (`force_whole`: the benchmark's `grade on every screen pixel, as before`). The camera: a turn by steps of 45° (holding turns it
   smoothly, releasing brings it to a step; the view glides to a step on a damped spring, `ease_to`: about
   `TURN_TIME` 0.16 s, never faster than `TURN_SPEED`, its pace carried over when taps in a row add steps), a tilt by steps `TILT_STEP`: `STEEPER` (3) up and `LOWER` (4)
   down, a cell's wall 2..16 px at a top of 8 px (decision 150). The camera glides after the player (`cam_target`), and after their height more slowly (`eye_y`, `ease_eye`: `EYE_EASE` 2.5 a second, at most `EYE_LAG` 1 unit behind), so a step down off a bank does not jerk the picture where in the 3/4 view the drop adds to walking south. A teleport or coming back to life puts the view

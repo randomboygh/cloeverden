@@ -79,6 +79,17 @@ const CROSS_ARM := 3.0
 var game
 var container: SubViewportContainer
 var viewport: SubViewport
+## The picture graded at its own size (optimization row 20, SHADERS-5A): `graded` draws the 3D view's image with the
+## grade into it, and the container only scales it up. While an effect that needs the screen's own pixels is on (the
+## tube, the sleepy, dreaming and visions' vignettes, the blur behind a menu, the drops, the snow and the rainbow on
+## the glass, which keep to the screen as the picture glides), the grade moves back to the container, run on every
+## screen pixel as before (see _place_grade).
+var graded_vp: SubViewport
+var graded: TextureRect
+## The grade on the container (every screen pixel) now.
+var grade_whole := false
+## Kept on the container whatever is on (the benchmark's case, as before row 20).
+var force_whole := false
 var world_root: Node3D
 var camera: Camera3D
 var grade_mat: ShaderMaterial
@@ -179,11 +190,21 @@ func build(parent: Node) -> void:
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	grade_mat = ShaderMaterial.new()
 	grade_mat.shader = GradeShader
-	container.material = grade_mat
 	parent.add_child(container)
+	graded_vp = SubViewport.new()
+	graded_vp.disable_3d = true
+	graded_vp.transparent_bg = false
+	container.add_child(graded_vp)
 	viewport = SubViewport.new()
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
-	container.add_child(viewport)
+	# Under the graded picture's viewport, so it is drawn before it, and not by the container.
+	graded_vp.add_child(viewport)
+	graded = TextureRect.new()
+	graded.texture = viewport.get_texture()
+	graded.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	graded.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	graded.material = grade_mat
+	graded_vp.add_child(graded)
 	world_root = Node3D.new()
 	viewport.add_child(world_root)
 	crosshair = Control.new()
@@ -605,6 +626,8 @@ func on_screen_resized() -> void:
 	image_size = view[1] + Vector2i(2, 2) * PixelView.MARGIN
 	view_scale = scale
 	viewport.size = image_size
+	graded_vp.size = image_size
+	graded.size = Vector2(image_size)
 	container.size = Vector2(image_size)
 	container.scale = Vector2(scale, scale)
 	container.position = (-Vector2.ONE * PixelView.MARGIN * scale).round()
@@ -721,6 +744,7 @@ func update(delta: float) -> void:
 		_save_at = 0
 		game.settings.save()
 	_tire(delta)
+	_place_grade()
 	if game.settings.first_person != first_person:
 		set_first_person(game.settings.first_person)
 	if first_person:
@@ -786,7 +810,28 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 		grade_mat.set_shader_parameter("crt_view", viewport.get_texture())
 	_menu_blur_set = menu_blur
 	grade_mat.set_shader_parameter("menu_blur", k)
+	_place_grade()
 	return k
+
+
+## Puts the grade on the small picture or, while an effect needs the screen's own pixels (see graded_vp), on the
+## container. Everything else in the grade goes by the picture's pixels: the same picture either way.
+func _place_grade() -> void:
+	if grade_mat == null:
+		return
+	var whole: bool = force_whole or sway > 0.0 or trip > 0.0 or dream > 0.0 or menu_blur > 0.0 \
+		or grade_mat.get_shader_parameter("crt_on") == true
+	if not whole:
+		var drops = grade_mat.get_shader_parameter("drop_state")
+		var frost = grade_mat.get_shader_parameter("frost_state")
+		var bow = grade_mat.get_shader_parameter("rainbow")
+		whole = (drops is Vector4 and (drops.y > 0.0 or drops.z >= 0.0)) \
+			or (frost is Vector4 and (frost.y > 0.0 or frost.z > 0.0)) or (bow is Vector4 and bow.x > 0.0)
+	if whole == grade_whole:
+		return
+	grade_whole = whole
+	container.material = grade_mat if whole else null
+	graded.material = null if whole else grade_mat
 
 
 ## Shakes the picture by up to `pixels` low-res pixels for `time` seconds, fading.

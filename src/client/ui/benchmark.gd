@@ -137,7 +137,8 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 		+ "on a Mali GPU their writes cost all the same), in the graphics' run the trees' marks alone off and the same "
 		+ "shaders built again unchanged (the control: a gain there is the rebuilding's, not the marks'); the trees' crowns "
 		+ "working out their light before throwing their empty texels away, as before SHADERS-3A; every crown laid out as "
-		+ "before SHADERS-3B; vsync off; in the town by day, its things drawn unmerged, a mesh each and "
+		+ "before SHADERS-3B; in the graphics' run the colour grade run on every screen pixel, as before optimization "
+		+ "row 20; vsync off; in the town by day, its things drawn unmerged, a mesh each and "
 		+ "casting themselves, as before optimization row 16, set against the town's day."],
 	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
 	["water", "Water effects", "At the lake, by day."],
@@ -760,6 +761,8 @@ func _apply(c: Dictionary) -> bool:
 		game.chunks.refresh_trees()
 	if c.get("unmerged", false):
 		game.props.unmerged = true
+	if c.get("grade_whole", false):
+		game.view.force_whole = true
 	# The things drawn anew a few a frame (Props._follow_heat), whole before the case is timed.
 	var from := Time.get_ticks_msec()
 	await get_tree().process_frame
@@ -893,6 +896,8 @@ func _undo(c: Dictionary) -> void:
 		game.chunks.refresh_trees()
 	if c.get("unmerged", false):
 		game.props.unmerged = false
+	if c.get("grade_whole", false):
+		game.view.force_whole = false
 	if _vsync >= 0:
 		DisplayServer.window_set_vsync_mode(_vsync)
 		_vsync = -1
