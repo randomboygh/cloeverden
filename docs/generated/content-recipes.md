@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 189 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 190 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 28 | hands, Workbench, Drying rack, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 42 | Campfire, Kiln |
@@ -154,6 +154,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Bronze needle `tools:bronze_needle` | Bronze needle ×4 | Bronze ingot ×1 | — | Workbench | — | 4 s | Craftsmanship 3 | 10 | 4. Bronze | — |
 | Iron needle `tools:iron_needle` | Iron needle ×4 | Iron ingot ×1 | — | Anvil | — | 4 s | Craftsmanship 4 | 14 | 5. Iron | — |
 | Steel needle `tools:steel_needle` | Steel needle ×4 | Steel ingot ×1 | — | Anvil | — | 4 s | Craftsmanship 6 | 14 | 6. Steel | — |
+| Compass `tools:compass` | Compass ×1 | Iron needle ×1, Copper ingot ×1, Glass ×1 | — | Anvil | — | 8 s | Craftsmanship 4 | 15 | 5. Iron | — |
 | Raw oil lamp `tools:raw_oil_lamp` | Raw oil lamp ×1 | Clay ×2 | — | Potter's wheel | — | 4 s | Craftsmanship 2 | 6 | 1. Primitive tools | — |
 | Stone pickaxe `tools:stone_pickaxe` | Stone pickaxe ×1 | Flint ×2, Branch ×2, Cord ×1 | — | Workbench | — | 6 s | — | 3 | 1. Primitive tools | — |
 | Wooden pickaxe `tools:wooden_pickaxe` | Wooden pickaxe ×1 | Branch ×3, Cord ×1 | — | hands | — | 4 s | — | 2 | 1. Primitive tools | — |

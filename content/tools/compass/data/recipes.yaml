@@ -1,0 +1,9 @@
+# Recipe of the "Compass" bundle: on the anvil an iron needle ("Needle" bundle) laid on a copper case ("Materials")
+# under glass; at Crafting level 4, with the iron (decision 202, the user's pick 2026-12-13).
+- id: compass
+  title: "[tools.recipes.compass]"
+  makes: compass
+  level: 4
+  needs: {iron_needle: 1, materials:copper_bar: 1, materials:glass: 1}
+  at: anvil
+  time: 8

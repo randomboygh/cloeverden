@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/compass/bundle.yaml
+"[tools.compass.bundle]": "Kompass"
+
+# content/tools/compass/data/items.yaml
+"[tools.items.compass]": "Kompass"
+"[tools.items.compass.about]": "Eine Eisennadel in einem Kupfergehäuse unter Glas. Liegt er in der Tasche, bleiben die Zeichen deines Bettes, Feuers, deiner Truhe und Werkbank (jeweils die nächste) und deines Landes am Rand der Minikarte, wenn du dich entfernst, und sie zeigt den Norden."
+
+# content/tools/compass/data/recipes.yaml
+"[tools.recipes.compass]": "Kompass"

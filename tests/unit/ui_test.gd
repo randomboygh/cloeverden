@@ -53,6 +53,7 @@ func run() -> void:
 	_test_menu_glint()
 	_test_map_fit()
 	_test_map_crowns()
+	_test_compass_homes()
 	_test_vibration()
 	_test_fling()
 	_test_pull_search()
@@ -898,6 +899,47 @@ func _test_map_crowns() -> void:
 	_check(Vector3(drawn.r - crown.r, drawn.g - crown.g, drawn.b - crown.b).length() < 0.02,
 		"a crown grown in is drawn on the map: %s, %s" % [drawn, crown])
 	_check(img.get_pixelv(bare) == Color.RED, "a column in the open keeps what the map showed")
+	mm.free()
+
+
+## Land as the minimap reads it for a compass: player 7's things and claims are the player's own.
+class OwnLand:
+	var copy := {"claims": {}}
+
+	func mine(by: int) -> bool:
+		return by == 7
+
+	func own(claim: Dictionary) -> bool:
+		return mine(claim.by)
+
+	func color(_claim: Dictionary) -> Color:
+		return Color.GREEN
+
+
+## A compass keeps at the minimap's edge the nearest of each kind of the player's own things
+## (not another's) while none of that kind is on the map, and their land while none of it is;
+## without a compass, nothing.
+func _test_compass_homes() -> void:
+	var mm := Minimap.new()
+	mm.land = OwnLand.new()
+	_check(Minimap.home_kind("tools:workbench") == "station" and Minimap.home_kind("tools:chest") == "chest"
+		and Minimap.home_kind("tools:grass_mat") == "bed" and Minimap.home_kind("core:campfire") == "fire"
+		and Minimap.home_kind("tools:compass") == "", "a compass knows beds, fires, chests and stations")
+	mm.set_marks([{"item": "tools:workbench", "cell": Vector3i(300, 10, 0), "by": 7},
+		{"item": "tools:workbench", "cell": Vector3i(100, 10, 0), "by": 7},
+		{"item": "tools:grass_mat", "cell": Vector3i(-100, 10, 0), "by": 3},
+		{"item": "tools:chest", "cell": Vector3i(-300, 10, 0), "by": 7},
+		{"item": "tools:chest", "cell": Vector3i(10, 10, 10), "by": 7}])
+	_check(mm.homes.size() == 4, "only the player's own things are kept for a compass: %s" % [mm.homes])
+	mm.land.copy.claims[1] = {"by": 7, "center": Vector3i(0, 10, 200)}
+	mm.land.copy.claims[2] = {"by": 3, "center": Vector3i(0, 10, -150)}
+	var rect := Rect2(0, 0, 78, 78)
+	var edge := mm.edge_homes(rect, Vector2.ZERO, 1.0)
+	_check(edge.size() == 2 and edge.all(func(h: Array) -> bool: return not rect.has_point(h[0])),
+		"the nearest workbench and the own land are kept at the edge, the chest on the map is not: %s" % [edge])
+	_check(edge.any(func(h: Array) -> bool: return h[0].x > 78.0 and h[0].x < 100.0)
+		and edge.any(func(h: Array) -> bool: return h[0].y > 78.0 and h[1] == Color.GREEN),
+		"towards the nearer workbench to the east and the own land to the south: %s" % [edge])
 	mm.free()
 
 

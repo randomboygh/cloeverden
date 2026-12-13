@@ -162,6 +162,8 @@ var _marks_dirty := true
 var _sacks_seen: Array[Vector3] = []
 ## The vessels last marked on the map: [item, where]… (see _update_marks).
 var _vessels_seen: Array = []
+## The bag and its stamp when it was last looked through for a compass (see _update_marks).
+var _compass_stamp: Array = []
 
 
 ## `g` is the Main node (null in a unit test that gives only what it reads).

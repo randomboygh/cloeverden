@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/compass/bundle.yaml
+"[tools.compass.bundle]": "Pusula"
+
+# content/tools/compass/data/items.yaml
+"[tools.items.compass]": "Pusula"
+"[tools.items.compass.about]": "Cam altında bakır bir kutuda demir bir iğne. Çantada dururken uzaklaştığında yatağının, ateşinin, sandığının ve tezgâhının (her birinin en yakını) ve toprağının işaretlerini mini haritanın kenarında tutar ve kuzeyi gösterir."
+
+# content/tools/compass/data/recipes.yaml
+"[tools.recipes.compass]": "Pusula"

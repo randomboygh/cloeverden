@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/compass/bundle.yaml
+"[tools.compass.bundle]": "Kompas"
+
+# content/tools/compass/data/items.yaml
+"[tools.items.compass]": "Kompas"
+"[tools.items.compass.about]": "Żelazna igła w miedzianej oprawie pod szkłem. Trzymany w torbie, zatrzymuje na krawędzi minimapy znaczniki twojego łóżka, ogniska, skrzyni i stanowiska (najbliższych każdego rodzaju) oraz twojej ziemi, gdy odejdziesz daleko, i pokazuje północ."
+
+# content/tools/compass/data/recipes.yaml
+"[tools.recipes.compass]": "Kompas"

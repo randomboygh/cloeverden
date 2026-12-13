@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/compass/bundle.yaml
+"[tools.compass.bundle]": "Компас"
+
+# content/tools/compass/data/items.yaml
+"[tools.items.compass]": "Компас"
+"[tools.items.compass.about]": "Железная стрелка в медном корпусе под стеклом. Если он лежит в сумке, метки вашей кровати, костра, сундука и станка (ближайших каждого вида) и вашей земли держатся на краю миникарты, когда уходите далеко, и на ней виден север."
+
+# content/tools/compass/data/recipes.yaml
+"[tools.recipes.compass]": "Компас"

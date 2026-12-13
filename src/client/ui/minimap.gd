@@ -11,7 +11,9 @@ extends Control
 ## deaths, a red dot here kept at the edge while the sack is beyond it, and the
 ## player's markers (Markers), diamonds of their colour kept at the edge too, flags on the
 ## whole map, and the player's teammates (Team.mates), round dots of the team's colour
-## kept at the edge, with their names on the whole map. The ground is drawn through shaders/map_ground.gdshader: the corners of
+## kept at the edge, with their names on the whole map. With a compass in the bag (an
+## item's `compass`) the nearest of the player's own beds, fires, chests and stations and
+## their own land are kept at the edge too, and the north is shown (see draw_homes). The ground is drawn through shaders/map_ground.gdshader: the corners of
 ## the explored land and of the frame are rounded. The regions are kept in the save
 ## (see save_region, load_regions), so the explored map comes back with the world.
 
@@ -23,6 +25,7 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Markers := preload("res://src/client/game/markers.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
 
 ## The sides of the map on screen by the minimap size setting, in UI pixels: with the
@@ -30,6 +33,9 @@ const GROUND_SHADER := preload("res://shaders/map_ground.gdshader")
 ## the cells per pixel.
 const SIDES := [32, 78, 124]
 const STEP := 2
+## The kinds of the player's own things a compass keeps at the edge, the nearest of each
+## (see home_kind).
+const HOME_KINDS := ["bed", "fire", "chest", "station"]
 ## The panel's frame round the map: its outline and highlight, then a sunken edge.
 const FRAME := 4
 ## The radius of the map's rounded corners, in UI pixels.
@@ -48,6 +54,8 @@ const LEAVES := Color(0.18, 0.38, 0.16)
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
 const UNSEEN := Color(0.1, 0.1, 0.12)
+## The red of a compass's needle pointing north (see draw_homes).
+const NORTH := Color("#d0383e")
 
 ## The explored map by region (Vector2i): {"image", "texture", "dirty"}. Region r holds
 ## the columns r * REGION * CHUNK on, each pixel two by two cells.
@@ -70,6 +78,10 @@ var player_cell := Vector2i.ZERO
 ## set_marks), and the colour of each item's mark by id.
 var marks: Array = []
 var _mark_colors := {}
+## The player's own things a compass keeps at the edge: [middle column, item id, kind of
+## HOME_KINDS] each (see set_marks), and whether a compass is in the bag (set_compass).
+var homes: Array = []
+var compass := false
 var sea := 0
 var top := 0
 ## The side of the map on screen (one of SIDES, see set_side).
@@ -320,11 +332,20 @@ func flush() -> bool:
 ## by two cells), the rafts and boats on the water (`vessels`: [item, where in world
 ## units]…) and the sacks at `sacks` (world units) when they changed. Vessels and sacks
 ## are kept at the edge when beyond it (a third entry `true`), to be found again.
+## The player's own things among them (their `by` is the player or a teammate, Land.mine)
+## of a kind of HOME_KINDS are kept for a compass (homes).
 func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -> void:
 	var now := []
+	var own := []
 	for e: Dictionary in placed:
 		var c: Vector3i = e.cell
 		now.append([Vector2i(c.x + 1, c.z + 1), e.item])
+		var kind := home_kind(e.item)
+		if kind != "" and e.has("by") and land != null and land.mine(int(e.by)):
+			own.append([Vector2i(c.x + 1, c.z + 1), e.item, kind])
+	if own != homes:
+		homes = own
+		_top.queue_redraw()
 	for v: Array in vessels:
 		now.append([Vector2i(floori(v[1].x / WorldData.CELL), floori(v[1].z / WorldData.CELL)), v[0], true])
 	for p in sacks:
@@ -333,6 +354,96 @@ func set_marks(placed: Array, sacks: Array[Vector3] = [], vessels: Array = []) -
 		marks = now
 		_top.queue_redraw()
 		painted.emit()
+
+
+## The kind of HOME_KINDS a thing of item `id` is, "" for none: a bed (`bedding`), a fire
+## (a campfire, a fireplace), a chest (`storage`) or a station (Items.is_station).
+static func home_kind(id: String) -> String:
+	var item := Items.get_item(id)
+	if item.get("bedding", 1.0) > 1.0:
+		return "bed"
+	if item.get("fire", false):
+		return "fire"
+	if item.get("storage", 0) > 0:
+		return "chest"
+	if Items.is_station(id):
+		return "station"
+	return ""
+
+
+## Turns on or off what a compass in the bag shows (see draw_homes).
+func set_compass(on: bool) -> void:
+	if on != compass:
+		compass = on
+		_top.queue_redraw()
+
+
+## With a compass (set_compass), over a map drawn as draw_ground does: the dots of
+## edge_homes kept at the edge, towards them, and the north, a red needle and its letter
+## at the top.
+func draw_homes(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
+	if not compass:
+		return
+	for h: Array in edge_homes(rect, centre, zoom):
+		var box := Rect2(h[0].floor() - Vector2(2, 2), Vector2(5, 5))
+		box.position = box.position.clamp(rect.position, rect.end - box.size)
+		canvas.draw_rect(box, UiStyle.DARK_INK)
+		canvas.draw_rect(box.grow(-1), h[1])
+	# The north: a needle red at the top, under it the letter.
+	var mid := floorf(rect.get_center().x)
+	canvas.draw_rect(Rect2(mid - 2, rect.position.y + 1, 5, 6), UiStyle.DARK_INK)
+	canvas.draw_rect(Rect2(mid - 1, rect.position.y + 2, 3, 4), NORTH)
+	canvas.draw_rect(Rect2(mid, rect.position.y + 1, 1, 1), NORTH)
+	if _note.visible:
+		return
+	var font := UiStyle.font()
+	var text := Lang.t("[north_letter]")
+	var at := Vector2(floorf(mid + 0.5 - UiStyle.text_width(text) * 0.5), rect.position.y + 7 + UiStyle.FONT_SIZE)
+	canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, 4, UiStyle.DARK_INK)
+	canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.INK)
+
+
+## What a compass keeps at the edge of a map drawn as draw_ground does, [where on screen
+## (beyond `rect`), colour] each: of each kind of HOME_KINDS with none of the player's
+## own things on the map, the nearest one in its mark's colour; the player's own land,
+## when none of it is on the map, its nearest post in the land's colour.
+func edge_homes(rect: Rect2, centre: Vector2, zoom: float) -> Array:
+	var nearest := {}
+	var seen := {}
+	for h: Array in homes:
+		if seen.has(h[2]):
+			continue
+		var p := to_screen(Vector2(h[0]), rect, centre, zoom)
+		if rect.grow(-2).has_point(p):
+			seen[h[2]] = true
+			nearest.erase(h[2])
+			continue
+		var d := Vector2(h[0]).distance_squared_to(centre)
+		if not nearest.has(h[2]) or d < nearest[h[2]][0]:
+			nearest[h[2]] = [d, p, _mark_color(h[1])]
+	var land_at := _own_land(rect, centre, zoom)
+	if not land_at.is_empty():
+		nearest["land"] = land_at
+	return nearest.values().map(func(n: Array) -> Array: return [n[1], n[2]])
+
+
+## [distance, where on screen, colour] of the post of the player's own land nearest to
+## `centre` when none of their land is on the map, [] when some is or they hold none.
+func _own_land(rect: Rect2, centre: Vector2, zoom: float) -> Array:
+	if land == null:
+		return []
+	var best := []
+	for claim: Dictionary in land.copy.claims.values():
+		if not land.own(claim):
+			continue
+		var c: Vector3i = claim.center
+		var p := to_screen(Vector2(c.x, c.z), rect, centre, zoom)
+		if rect.has_point(p):
+			return []
+		var d := Vector2(c.x, c.z).distance_squared_to(centre)
+		if best.is_empty() or d < best[0]:
+			best = [d, p, land.color(claim)]
+	return best
 
 
 ## The colour of item `id`'s mark: the mean of its picture's pixels (from the
@@ -551,6 +662,7 @@ func _draw_top(l: Control) -> void:
 	draw_marks(l, inner, Vector2(player_cell), 1.0)
 	draw_markers(l, inner, Vector2(player_cell), 1.0)
 	draw_mates(l, inner, Vector2(player_cell), 1.0)
+	draw_homes(l, inner, Vector2(player_cell), 1.0)
 	l.draw_rect(Rect2(CORNER, 0, side - 2 * CORNER, 1), UiStyle.WELL_SHADE)
 	l.draw_rect(Rect2(0, CORNER, 1, side - 2 * CORNER), UiStyle.WELL_SHADE)
 	var mid := (inner.size * 0.5).floor()

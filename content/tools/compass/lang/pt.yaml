@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/compass/bundle.yaml
+"[tools.compass.bundle]": "Bússola"
+
+# content/tools/compass/data/items.yaml
+"[tools.items.compass]": "Bússola"
+"[tools.items.compass.about]": "Uma agulha de ferro numa caixa de cobre sob vidro. Guardada na bolsa, mantém na borda do minimapa as marcas da tua cama, fogueira, baú e estação (a mais próxima de cada) e da tua terra quando te afastas, e mostra o norte."
+
+# content/tools/compass/data/recipes.yaml
+"[tools.recipes.compass]": "Bússola"

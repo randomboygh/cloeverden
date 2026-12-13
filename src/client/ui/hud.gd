@@ -444,6 +444,17 @@ func _update_marks() -> void:
 		_marks_of.added.connect(_on_marks_changed)
 		_marks_of.removed.connect(_on_marks_changed)
 		_marks_dirty = true
+	# A compass in the bag keeps the player's own things at the minimap's edge.
+	var bag_now = game.character.inventory
+	var stamp := [bag_now.get_instance_id(), bag_now.stamp]
+	if stamp != _compass_stamp:
+		_compass_stamp = stamp
+		var found := false
+		for s in bag_now.slots:
+			if s != null and Items.get_item(s[0]).get("compass", false):
+				found = true
+				break
+		minimap.set_compass(found)
 	var sacks: Array[Vector3] = game.character.sacks
 	# The rafts and boats on the water, but the one the player sits in.
 	var vessels := []
