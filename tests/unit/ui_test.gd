@@ -733,6 +733,12 @@ func _test_gallery() -> void:
 		_check(gallery.section == s[0], "the gallery shows tab %s" % s[0])
 		_check(gallery._list.get_child_count() > 1, "tab %s has elements" % s[0])
 		_check(gallery.panel.position.x >= 0.0 and gallery.panel.position.y >= 0.0, "tab %s sits on the screen" % s[0])
+	# The «Окна» page opens a sample window over the gallery, a full one too; both go with it.
+	gallery.show_section("windows")
+	var sample: Control = gallery.open_sample(true)
+	_check(sample.get_parent() == host and sample.full, "the windows tab opens a full sample window")
+	sample.back()
+	_check(sample.is_queued_for_deletion(), "the sample window closes")
 	# A settings row: its right arrow steps the value and tells it.
 	gallery.show_section("rows")
 	var row: HBoxContainer = null

@@ -392,8 +392,9 @@ func _slots_page() -> void:
 	_caption("[state_chips_green_helps_red]")
 	var state := PersonEffects.new(game)
 	state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_child(state)
+	# Given before it is in the tree: it never looks at a character.
 	state.show_list(_sample_state())
+	_list.add_child(state)
 	_caption("[bag_weight_red_when_overloaded]")
 	row = _flow()
 	_meter = Control.new()
@@ -773,10 +774,10 @@ class SampleWindow extends "res://src/client/ui/kit/window.gd":
 
 	func _init(whole: bool) -> void:
 		_whole = whole
+		full = whole
 
 	func _ready() -> void:
 		build("[full_window]" if _whole else "[window]")
-		full = _whole
 		var l := UiStyle.label("[a_full_window_one_size]" if _whole else "[a_window_over_a_shade]", UiStyle.MUTED)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 200
