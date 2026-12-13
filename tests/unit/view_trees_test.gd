@@ -23,6 +23,7 @@ func run() -> void:
 	_test_volume_regrow()
 	_test_tree_fit()
 	_test_crown_snow()
+	_test_crowns_ordered()
 
 
 ## The trees drawn in 3D (TreeVolumes): their files are read when the materials are given; a
@@ -1266,3 +1267,81 @@ func _test_crown_snow() -> void:
 		if TreeVolumes.year_of(i, Vector2i(3, 4)) == TreeVolumes.YEAR_HOT:
 			_check(not CrownSnow.holds(i, Vector2i(3, 4)), "crown snow: none on %s" % Trees.SPECIES[i].id)
 	_check(not CrownSnow.holds(-1, Vector2i.ZERO), "crown snow: none off no tree")
+
+
+## The crowns as tools/art/trees/src/order_crowns.py lays them out (SHADERS-3B; run after the exports): in every
+## look of a tree, a young tree, a sapling and a bush the crown's cards from the highest down (a GPU that tests depth
+## first then shades few of the hidden ones' pixels), and each leaf clump's card inside its module and over all of
+## its module's leaves (the shader's corner = UV x MODULE: a card cut too far would lose leaves; a sapling's leaf
+## over its mirror's too, a bush's clump with berries over its berried copy's).
+func _test_crowns_ordered() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = TreeVolumeShader
+	TreeVolumes.dress(mat)
+	var atlas: Texture2D = mat.get_shader_parameter("codes")
+	var sets: PackedVector4Array = mat.get_shader_parameter("module_cells")
+	_check(atlas != null and sets.size() > 0, "the drawings' atlas and its leaf modules are given")
+	if atlas == null or sets.is_empty():
+		return
+	var img := atlas.get_image()
+	var boxes := {}
+	var unordered := []
+	var cut := []
+	for looks: Dictionary in [TreeVolumes.looks, TreeVolumes.young, TreeVolumes.sapling, TreeVolumes.bush_looks]:
+		for sp: int in looks:
+			for lk: Dictionary in looks[sp]:
+				var part: Dictionary = lk.parts[0]
+				var pos: PackedVector3Array = part.pos
+				var uv: PackedVector2Array = part.uv
+				var cu: PackedFloat32Array = part.custom
+				var tone: Color = part.tone
+				var bush := roundi(tone.r * 255.0) >= 128
+				var at: Vector4 = sets[roundi(tone.g * 255.0)]
+				var high := INF
+				for q: int in part.quads:
+					var word := roundi(cu[q * 16])
+					if word % 8 in [2, 3]:
+						continue
+					var y := (pos[q * 4].y + pos[q * 4 + 1].y + pos[q * 4 + 2].y + pos[q * 4 + 3].y) * 0.25
+					if y > high + 1e-4 and not unordered.has(sp):
+						unordered.append(sp)
+					high = minf(high, y)
+					var bits := word >> 3
+					if word % 8 != 0 or (bits & 112 != 0 and bits < 256):
+						continue
+					var ms := [bits % 8]
+					if bits >= 256:
+						ms = [8 * (bits / 256 - 1) + bits % 8] if bush else [8 * (bits / 256) + bits % 8]
+						ms.append(ms[0] + 16 if bush else ms[0] ^ 4)
+						if bush and bits & 128 == 0:
+							ms.pop_back()
+					var lo := Vector2(INF, INF)
+					var hi := -lo
+					for c in 4:
+						lo = lo.min(uv[q * 4 + c] * TreeVolumes.MODULE)
+						hi = hi.max(uv[q * 4 + c] * TreeVolumes.MODULE)
+					for m: int in ms:
+						var key := Vector3i(int(at.x), int(at.y), m)
+						if not boxes.has(key):
+							boxes[key] = _leaves_box(img, Vector2i(int(at.x) + (m % 8) * TreeVolumes.MODULE,
+								int(at.y) + (m / 8) * TreeVolumes.MODULE))
+						var b: Rect2i = boxes[key]
+						if b.has_area() and (lo.x > b.position.x + 0.01 or lo.y > b.position.y + 0.01
+								or hi.x < b.end.x - 0.01 or hi.y < b.end.y - 0.01 or lo.x < -0.01 or lo.y < -0.01
+								or hi.x > TreeVolumes.MODULE + 0.01 or hi.y > TreeVolumes.MODULE + 0.01) \
+								and not cut.has(sp):
+							cut.append(sp)
+	_check(unordered.is_empty(), "every 3D crown's cards are laid from the highest down (order_crowns.py run after "
+		+ "the exports): %s" % str(unordered))
+	_check(cut.is_empty(), "every leaf clump's card covers its module's leaves and no more than its module: %s" % str(cut))
+
+
+## The box of the leaves (or the dark disc under them: alpha 16 or 32) of the module at `at` in the atlas `img`.
+static func _leaves_box(img: Image, at: Vector2i) -> Rect2i:
+	var out := Rect2i()
+	for y in TreeVolumes.MODULE:
+		for x in TreeVolumes.MODULE:
+			var c := at + Vector2i(x, y)
+			if c.x < img.get_width() and c.y < img.get_height() and int(round(img.get_pixelv(c).a * 255.0)) & 48 != 0:
+				out = Rect2i(c - at, Vector2i.ONE) if not out.has_area() else out.expand(c - at).expand(c - at + Vector2i.ONE)
+	return out

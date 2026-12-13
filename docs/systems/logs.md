@@ -136,9 +136,9 @@ together now). The runs:
   out of the opaque shaders (on GL the engine draws every opaque thing once more, depth only, while one marks the
   stencil: this times that prepass; on Android it must come out at nothing), the trees' crowns throwing their empty
   texels away late, as before SHADERS-3A (`tree_volume.gdshader` `ALPHA_LATE`: what the early test saves; the same
-  picture), the crowns' leaf
-  cards on their body's far side left out (`INNER_HIDDEN`: the most a crown with a solid core could save; the picture
-  changes), vsync off (`DisplayServer.window_set_vsync_mode`; not in a browser, which shows its frames at the screen's
+  picture), the crowns laid out as before SHADERS-3B (`TreeVolumes.set_crowns_before`: their cards in no order and
+  each leaf clump's card its whole module, as before `tools/art/trees/src/order_crowns.py`; the same picture; the
+  chunks' trees drawn again for it and after it), vsync off (`DisplayServer.window_set_vsync_mode`; not in a browser, which shows its frames at the screen's
   rate). A changed shader is changed in place on what the world draws, settled longer while it is built again, put
   back after with a settling for the next case (unless that one changes the shaders too and settles longer itself).
 - **Shadows**: the other steps of «Shadow quality» in the forest by day and at night with the torch in hand, by the

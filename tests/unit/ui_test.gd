@@ -174,7 +174,7 @@ func _test_bench_kinds() -> void:
 	var general: Array = plan_of.call(["general"])
 	var n: Array = names.call(general)
 	_check(general.size() <= 18 and general.all(func(c: Dictionary) -> bool: return c.place == "forest")
-		and n.has("stencil marks off") and n.has("trees' alpha late") and n.has("crowns' inner cards hidden")
+		and n.has("stencil marks off") and n.has("trees' alpha late") and n.has("crowns laid out as before")
 		and n.has("vsync off") and n.has("rain") and n.has("fog") and n.has("trees") and n.has("tree shadows")
 		and n.has("shadows off") and n.has("preset low") and n.has("pixel ×3") and n.has("forest, night")
 		and not n.has("snow") and not n.has("grass and bushes") and not n.has("water, day") and not n.has("fire, night"),

@@ -9,8 +9,6 @@ extends RefCounted
 ##   campfires' drawn shadows are wrong meanwhile.
 ## - `alpha_late`: the trees' crowns work out the rest of their light before they throw their empty texels away,
 ##   as they did before SHADERS-3A (tree_volume.gdshader `ALPHA_LATE`): what the early test saves; the same picture.
-## - `inner_cards`: the crowns' leaf cards on the far side of a crown's body left out (SHADERS-3B's upper
-##   bound: what a crown with a solid core and no hidden cards could save; tree_volume.gdshader `INNER_HIDDEN`).
 ## The shaders are found on what the world draws (shaders_in), changed in place and put back after: the
 ## materials keep them, so whatever uses one changes with it.
 
@@ -18,7 +16,7 @@ extends RefCounted
 const STENCIL_WRITE := "stencil_mode write"
 ## What only the trees' shader (and its copies, TreeVolumes.variant) has.
 const TREE_MARK := "const int KIND_CLUMP"
-const DEFINES := {"alpha_late": "ALPHA_LATE", "inner_cards": "INNER_HIDDEN"}
+const DEFINES := {"alpha_late": "ALPHA_LATE"}
 
 
 ## The shaders of every material drawn under `root` (the 3D view): the instances' own, their meshes', their
