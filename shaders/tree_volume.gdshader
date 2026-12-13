@@ -368,8 +368,6 @@ varying flat vec4 fall_q;
 varying vec4 lamp_gain;
 // The colour in the sun's shadow (-1 none), for light().
 varying vec3 shaded;
-// How far the sun on what is in another's shadow goes from its full light toward the ground's in a shadow (light()).
-const float SHADOW_SHARE = 0.5;
 #endif
 
 // lin() of p3d_ball: the steps 2..5 at the middles of the bands, joined by straight lines.
@@ -1192,6 +1190,21 @@ vec3 steps_colour(float k, float c) {
 vec3 steps_at(float k, float c, int at) {
 	float lo = floor(c);
 	return mix(ramp(k, float(at) + lo), ramp(k, float(at) + min(lo + 1.0, 6.0)), c - lo);
+}
+
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+// How far a tone in another's shadow goes from the shaded side's darkness toward the ground's in a shadow (light()).
+const float SHADOW_SHARE = 0.5;
+// The grass's colour (sRGB) whose darkening in a shadow a tree's follows (ground_share).
+const vec3 SHADOW_GROUND = vec3(0.36, 0.5, 0.2);
+// How bright the ground (SHADOW_GROUND) shows under the sun's light `dim` in a shadow as a share of how it shows under
+// `lit`, the sun added to the ambient light in sRGB as Compatibility adds it (compat_sun).
+float ground_share(vec3 lit, vec3 dim) {
+	vec3 g = SHADOW_GROUND * (SHADOW_GROUND * (SHADOW_GROUND * 0.305306011 + 0.682171111) + 0.012522878);
+	vec3 a = max(1.055 * pow(g * ambient_light, vec3(0.416666667)) - 0.055, vec3(0.0));
+	vec3 l = min(a + max(1.055 * pow(g * lit, vec3(0.416666667)) - 0.055, vec3(0.0)), vec3(1.0));
+	vec3 d = min(a + max(1.055 * pow(g * dim, vec3(0.416666667)) - 0.055, vec3(0.0)), vec3(1.0));
+	return dot(d, LUMA) / max(dot(l, LUMA), 1e-4);
 }
 
 // As the pictures' was: what the sun's light must be for `albedo` to show as `shade` under the light `lit`.
@@ -2102,11 +2115,15 @@ void light() {
 	} else {
 		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
 		if (shaded.r >= 0.0 && sun_reach(ATTENUATION, light_texel(light_xz)) < 0.5) {
-			// In another's shadow: the shaded side's tone (shaded), under the sun half way (SHADOW_SHARE) from its full
-			// light to what the ground gets in a shadow (toon_light): the user's pick 2026-12-13.
+			// In another's shadow: the shaded side's tone (its blue) as much darker than the lit tone as half way
+			// (SHADOW_SHARE) from how much darker it is by itself to how much darker the ground is in a shadow
+			// (ground_share): the shaded tone alone drew the shadows on crowns twice as dark as the ground's (user
+			// 2026-12-13).
 			vec3 dim = toon_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, 1.0, true, lamp_gain.a, light_texel(light_xz),
 				light_reach);
-			DIFFUSE_LIGHT += sun_as(mix(lit, dim, SHADOW_SHARE), ALBEDO, shaded);
+			vec3 tone = max(1.055 * pow(ALBEDO, vec3(0.416666667)) - 0.055, vec3(0.0));
+			float keep = ground_share(lit, dim) * dot(tone, LUMA) / max(dot(shaded, LUMA), 1e-4);
+			DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded * mix(1.0, keep, SHADOW_SHARE));
 		} else {
 			DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
 		}

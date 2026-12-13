@@ -137,7 +137,7 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   quads, 2026-12-02; a palm's crown and the pine's tufts kept whole, stumps and pieces cast their own mesh) on
   a second node (`LAYER_SUN_CASTER`) drawn by the `CASTER` copy (`TreeVolumes.caster`), its corners sunk along the light
   to the far side of the crown's spheroid (at most `SINK_SHARE` of their height, and never under `DRIFT_KEEP` over the
-  foot while snowdrifts lie), so a crown takes the other trees' shadows but not its own (in one the shaded side's tone under the sun half way from its full light to the ground's in a shadow, `toon_light`, `SHADOW_SHARE`; user 2026-12-13); the wood a pixel thinner
+  foot while snowdrifts lie), so a crown takes the other trees' shadows but not its own (in one the shaded side's tone, its blue, as much darker than the lit tone as half way, `SHADOW_SHARE`, from how much darker it is by itself to how much darker the grass is in a shadow, `ground_share`: the shaded tone alone drew the shadows on crowns twice as dark as the ground's, 0.33 of the lit brightness against 0.6; user 2026-12-13); the wood a pixel thinner
   (`SHADE_THIN`, at most half its radius), as the map's filter widens a shadow's edge about that much. A third node on `LAYER_TREE_CASTER` alone holds the same copy cut to the quads that reach
   under `TreeVolumes.LOW_CUT` (2.5) over the foot (a look's `low`, about a third of them): a fire's, a torch's or a lamp's real shadow falls
   from it («mixed» and «real», `Effects.pick_shadow_fires`; `Sky.SUN_CASTERS` leaves the layer out). The whole crown
