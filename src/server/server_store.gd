@@ -28,6 +28,7 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
+const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 
 const PLAYERS := WorldStore.PLAYERS
 ## The parts of a player's record, as the game's save names them (save_game.gd).
@@ -49,6 +50,10 @@ var failed := 0
 ## The soonest a save follows the one before when a player left (`leave`).
 const SOON := 3.0
 var _clock := 0.0
+## The save under way (SaveWriter: its files written by a worker thread, `update`), null with none; with it what it
+## took: {"meta", "changed" (records by file), "leaving" (those who had left), "parts", "world" (world.json written)}.
+var _writer: SaveWriter = null
+var _job := {}
 ## Players who left since the last save: their records as they left, by file.
 var _leaving := {}
 ## A player left: the next save comes SOON.
@@ -128,13 +133,18 @@ func clean() -> int:
 
 
 ## Counts the time; saves every `every` seconds, and SOON after the last save when a
-## player left.
+## player left; its files written by a worker thread where there are threads, ended by the
+## first update after.
 func update(delta: float, server) -> void:
 	played += delta
 	_clock += delta
 	_text.tick(delta)
+	if _writer != null:
+		if not _writer.done():
+			return
+		_land()
 	if _clock >= every or _soon and _clock >= SOON:
-		save(server)
+		save(server, false, true)
 
 
 ## The character of account `a` leaves the world: its record as it is now goes into the
@@ -151,19 +161,19 @@ func leave(a, kept := true) -> void:
 
 ## Saves the chunks changed, world.json and every player in the world as one snapshot
 ## (see above; `whole`: world.json even when only the clock moved, on stop); false when a
-## file could not be written (the old ones stay).
-func save(server, whole := false) -> bool:
+## file could not be written (the old ones stay). The save under way is ended first. With
+## `thread` a worker thread writes the files where there are threads (SaveWriter), `update`
+## ends it and true is said at once; else they are written now.
+func save(server, whole := false, thread := false) -> bool:
+	settle()
 	_clock = 0.0
 	_soon = false
-	var ok := true
+	var w := SaveWriter.new(store)
 	var world = session.world
-	var chunks: Array[Vector2i] = []
 	for key: Vector2i in world.unsaved.keys():
 		world.unsaved.erase(key)
-		if not world.has_chunk(key):
-			continue
-		chunks.append(key)
-		ok = store.write_chunk(key, session.gen.pack(key), true) and ok
+		if world.has_chunk(key):
+			w.chunk(key, session.gen.pack(key))
 	var players := _leaving.duplicate()
 	for a in server.accounts.values():
 		# The server's own bots (Server.add_bot) come new each time, and a newcomer who
@@ -176,30 +186,49 @@ func save(server, whole := false) -> bool:
 		rec.erase("saved")
 		if rec != _written.get(name, {}):
 			changed[name] = rec
-			ok = ok and store.put_beside(name, players[name], false)
+			w.json(name, players[name])
 	var world_meta := _world_meta(server.next_id)
 	var parts := _text.texts_of(world_meta, session.placed)
 	var write_world := _text.due(parts, whole)
 	if write_world:
-		ok = ok and store.put_text_beside(WorldStore.WORLD, WorldText.joined(parts)) and store.put_summary(world_meta)
-	if ok:
-		ok = store.commit()
-	else:
-		store.discard()
-	if ok:
-		meta = world_meta
-		_written.merge(changed, true)
-		_leaving.clear()
-		if write_world:
-			_text.written(parts)
+		w.world(parts, world_meta)
+	_job = {"meta": world_meta, "changed": changed, "leaving": _leaving.duplicate(), "parts": parts, "world": write_world}
+	_writer = w
+	w.start(thread)
+	return true if w.threaded else _land()
+
+
+## Ends the save under way now (waits for its thread).
+func settle() -> void:
+	if _writer != null:
+		_land()
+
+
+## Ends the save under way (waiting for it): what it wrote is what was saved; when it failed, its chunks are written
+## again by the next save. Whether it went well.
+func _land() -> bool:
+	var w := _writer
+	var job := _job
+	_writer = null
+	_job = {}
+	w.finish()
+	store.landed(w)
 	saves += 1
-	if not ok:
-		# Its chunks are written again by the next save.
-		for key in chunks:
-			world.unsaved[key] = true
-		failed += 1
-		Journal.error("save", "the save of %s failed (%d of %d saves): the files before it are kept" % [store.dir, failed, saves])
-	return ok
+	if w.ok:
+		meta = job.meta
+		_written.merge(job.changed, true)
+		# A player who left again since the save was taken keeps the newer record for the next.
+		for name: String in job.leaving:
+			if is_same(_leaving.get(name), job.leaving[name]):
+				_leaving.erase(name)
+		if job.world:
+			_text.written(job.parts)
+		return true
+	for key: Vector2i in w.chunks:
+		session.world.unsaved[key] = true
+	failed += 1
+	Journal.error("save", "the save of %s failed (%d of %d saves): the files before it are kept" % [store.dir, failed, saves])
+	return false
 
 
 ## Who the host blocked and the list of who may come in (Server.access), "" none yet.

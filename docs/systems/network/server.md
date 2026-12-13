@@ -188,10 +188,14 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
   each player in the world `players/<sha256 of the key, 32 characters>.json` (number, name, the body's place,
   bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first
-  beside (`store.write_chunk(key, d, true)`, `store.put_beside`, `.tmp`), then, only when every write went
-  well, moved into place together (`store.commit`), `world.json` last and the one before it kept as
+  beside (`.tmp`), then, only when every write went well, moved into place together (`SaveWriter`,
+  `WorldStore.move_all`), `world.json` last and the one before it kept as
   `world.json.bak` (audit NET-15); there is no gap between the parts of a tick, so a thing from a chest is in a
-  bag or in a chest, not in both. If writing fails — the `.tmp` are removed (`store.discard`), the old files are
+  bag or in a chest, not in both. The frame only takes the snapshot (chunks packed into bytes, the records and
+  `world.json`'s parts as text); the files are written and moved by a worker thread where the build has threads
+  (`SaveWriter`, optimization row 17: the autosave's frame ~7-9 → ~0.6 ms here with 9 chunks and 3k things, the
+  `texts_of` pass over the things stays in it), ended by the next `update` (`_land`; `settle()` waits for it, a
+  save on stop or pause waits and writes at once). If writing fails — the `.tmp` are removed, the old files are
   whole, the chunks stay unsaved for the next save, the failure is logged and counted (`failed`, shown by
   `who`); an interrupted save leaves `.tmp`, which `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
   sections, `workshop.settle`, `teleport`). Ctrl+C on Linux ends the process at once (the engine does not tell

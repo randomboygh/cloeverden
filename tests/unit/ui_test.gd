@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## that asks first, rows «name ‹ value ›», a window, a strip of cells), and «Витрина интерфейса»
 ## (ui_gallery.gd), which makes every tab without a script error, its elements answering a tap.
 
+const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const UiGallery := preload("res://src/client/ui/ui_gallery.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
@@ -242,8 +243,9 @@ func _test_bench_kinds() -> void:
 		and not shadows.has("trees") and not shadows.has("forest, day: shadows off"),
 		"a run times the anchors its cases are set against, nothing else of the others': %s" % [shadows])
 	var world: Array = names.call(plan_of.call(["world"]))
-	_check(world == ["chunks being built", "forest, day", "far chunks built again", "autosave", "autosave, old way",
-		"dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
+	var saves: Array = ["autosave", "autosave, without its worker thread"] if SaveWriter.can_thread() else ["autosave"]
+	_check(world == ["chunks being built", "forest, day", "far chunks built again"] + saves
+		+ ["dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
 		"the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])
 	var gn: Array = names.call(graphics)

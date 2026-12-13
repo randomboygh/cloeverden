@@ -57,16 +57,28 @@ convert the saves of old versions.
   address rebuilt from Godot's path (`com.android.externalstorage.documents`, the phone's own storage, then the
   card the path names). Every call into Java is checked (`JavaClassWrapper.get_exception`) and what failed goes
   to the journal.
+- `src/shared/world/save_writer.gd` — the files of one save (`SaveWriter`, optimization row 17, audit CPU-4 C,
+  NETSAVE-3 B / 4 C), for single player and the server alike: the frame gives it the snapshot (`chunk`: the record
+  turned into bytes with `var_to_bytes`, written by `WorldStore.write_bytes_beside` as the very file `store_var` wrote;
+  `map`; `json`; `world`: the parts, joined by the writer, and the summary), `start` writes them all beside their
+  places and moves them in (`WorldStore.move_all`, world.json last, then the summary), or drops them after a failed
+  write (a region of the map that failed drops only itself: `maps_failed`). In a task of the engine's
+  `WorkerThreadPool` on a PC, in the Android app and on a server (`can_thread`: threads, not the browser, two cores);
+  in the browser and with `threads_off` a step a call (`step`), all at once with `run`. The task reads no world and
+  touches no member of the store: the owner hands what it did to `WorldStore.landed` on the main thread. One writer
+  a store at a time; a writer let go while its task runs waits for it.
 - `src/shared/world/save_migrations.gd` — every step that makes a save of an older format into the format of
   now, in one file (see «Formats and migrations» below).
 - `src/client/save_game.gd` — when to write: once per `INTERVAL` (30 s): the snapshot (chunks packed, the
-  world's record) in a frame of its own, then a chunk per frame (beside their files, moved with the player and
-  `world.json` at the end, so a save cut off between frames leaves the one before; a failed one keeps its chunks
-  unsaved), the map's regions with every `MAP_EVERY`-th save (2 min; FastLZ, ~5× quicker than zstd, not read
-  back: `WorldStore.write_map`), then the end a step a frame (`_end_step`: the player and the summary, `world.json`
-  joined, its file written, then `WorldStore.commit` moving everything at once, the one step not split);
-  `current.json` only when it does not name this world yet (optimization row 9: the save's slowest frame here
-  ~10 → ~3 ms; benchmark cases `autosave` and `autosave, old way` in the «World» run), and at once
+  world's record, the map's regions with every `MAP_EVERY`-th save, 2 min) in a frame of its own, then its files
+  by a worker thread on a PC and in the Android app (`SaveWriter`, optimization row 17; ended in the first frame it
+  is done, `_land`), in the browser a step a frame (a chunk, a region — FastLZ, ~5× quicker than zstd, not read
+  back: `WorldStore.write_map_at` —, the player, `world.json` joined, its file written, the summary, then
+  everything moved in at once, the one step not split: optimization row 9, the save's slowest frame here ~10 → ~3
+  ms). A save cut off before the moves leaves the one before; a failed one keeps its chunks unsaved. `current.json`
+  only when it does not name this world yet. Benchmark cases `autosave` and, where there are threads,
+  `autosave, without its worker thread` (`no_thread`) in the «World» run. `settle()` ends a save under way (so does
+  `active = false`), and everything is written at once
   on the menu, loss of focus, exit, and in a browser when the page is hidden or left (the page calls the game:
   a hidden page draws no frame, and the engine writes the files to IndexedDB only in the next one, so
   `tools/web_patch.py` gives the page `cloeverden_fs_sync`, called after that save; the engine's own pass to the
