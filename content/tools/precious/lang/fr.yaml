@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Trésors"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Bague en or"
+"[tools.items.gold_ring.about]": "Une bague forgée dans l'or. Portée pour la beauté."
+"[tools.items.silver_ring]": "Bague en argent"
+"[tools.items.silver_ring.about]": "Une bague forgée dans l'argent. Portée pour la beauté."
+"[tools.items.gold_circlet]": "Diadème d'or"
+"[tools.items.gold_circlet.about]": "Un fin cercle d'or serti d'un cristal, porté autour de la tête."
+"[tools.items.amber_pendant]": "Pendentif d'ambre"
+"[tools.items.amber_pendant.about]": "Une goutte d'ambre percée, pendue à un cordon. Porté au cou pour la beauté."
+"[tools.items.crystal_pendant]": "Pendentif de cristal"
+"[tools.items.crystal_pendant.about]": "Un cristal des cavernes serti d'argent, sur un cordon. Dans le noir, il luit faiblement autour de toi."
+"[tools.items.gold_goblet]": "Coupe en or"
+"[tools.items.gold_goblet.about]": "Une coupe martelée dans l'or. Posée sur une table pour la beauté."
+"[tools.items.silver_goblet]": "Coupe en argent"
+"[tools.items.silver_goblet.about]": "Une coupe martelée dans l'argent. Posée sur une table pour la beauté."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Pendentif d'ambre"
+"[tools.recipes.gold_ring]": "Bague en or"
+"[tools.recipes.silver_ring]": "Bague en argent"
+"[tools.recipes.crystal_pendant]": "Pendentif de cristal"
+"[tools.recipes.gold_circlet]": "Diadème d'or"
+"[tools.recipes.gold_goblet]": "Coupe en or"
+"[tools.recipes.silver_goblet]": "Coupe en argent"

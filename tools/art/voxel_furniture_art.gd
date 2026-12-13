@@ -394,6 +394,8 @@ const GLAZE := Color(0.86, 0.83, 0.74)
 const GLAZE_BLUE := Color(0.32, 0.45, 0.66)
 const BREAD := Color(0.74, 0.52, 0.28)
 const WAX := Color(0.92, 0.88, 0.72)
+const GOLD := Color(0.89, 0.68, 0.29)
+const SILVER := Color(0.72, 0.75, 0.82)
 
 
 static func table_thing(model: String) -> VoxelModel:
@@ -418,6 +420,10 @@ static func _table_thing(model: String) -> VoxelModel:
 			return table_vase()
 		"table_candle":
 			return table_candle()
+		"gold_goblet":
+			return goblet(GOLD)
+		"silver_goblet":
+			return goblet(SILVER)
 	return null
 
 
@@ -477,6 +483,19 @@ static func table_bread() -> VoxelModel:
 	# Cuts across the crust.
 	m.set_voxel(Vector3i(3, 3, 3), BREAD * 0.8)
 	m.set_voxel(Vector3i(4, 3, 4), BREAD * 0.8)
+	return m
+
+
+## A goblet of a precious metal: a round foot, a thin stem and a wide bowl, dark inside.
+static func goblet(metal: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	_ring(m, 0, 4.0, 4.0, 2.2, metal * 0.8)
+	for y in [1, 2, 3]:
+		_ring(m, y, 4.0, 4.0, 0.75, metal * 0.75)
+	_ring(m, 4, 4.0, 4.0, 2.3, metal * 0.95)
+	_ring(m, 5, 4.0, 4.0, 3.1, metal)
+	_ring(m, 5, 4.0, 4.0, 2.3, metal * 0.4)
+	_ring(m, 6, 4.0, 4.0, 3.5, metal * 1.12, 2.4)
 	return m
 
 

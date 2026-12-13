@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Tesori"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Anello d'oro"
+"[tools.items.gold_ring.about]": "Un anello forgiato nell'oro. Si porta per bellezza."
+"[tools.items.silver_ring]": "Anello d'argento"
+"[tools.items.silver_ring.about]": "Un anello forgiato nell'argento. Si porta per bellezza."
+"[tools.items.gold_circlet]": "Diadema d'oro"
+"[tools.items.gold_circlet.about]": "Un sottile cerchio d'oro con un cristallo incastonato, si porta sulla testa."
+"[tools.items.amber_pendant]": "Ciondolo d'ambra"
+"[tools.items.amber_pendant.about]": "Una goccia d'ambra forata e appesa a un laccio. Si porta al collo per bellezza."
+"[tools.items.crystal_pendant]": "Ciondolo di cristallo"
+"[tools.items.crystal_pendant.about]": "Un cristallo di grotta incastonato nell'argento, su un laccio. Al buio brilla debolmente intorno a te."
+"[tools.items.gold_goblet]": "Coppa d'oro"
+"[tools.items.gold_goblet.about]": "Una coppa sbalzata nell'oro. Sta sul tavolo per bellezza."
+"[tools.items.silver_goblet]": "Coppa d'argento"
+"[tools.items.silver_goblet.about]": "Una coppa sbalzata nell'argento. Sta sul tavolo per bellezza."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Ciondolo d'ambra"
+"[tools.recipes.gold_ring]": "Anello d'oro"
+"[tools.recipes.silver_ring]": "Anello d'argento"
+"[tools.recipes.crystal_pendant]": "Ciondolo di cristallo"
+"[tools.recipes.gold_circlet]": "Diadema d'oro"
+"[tools.recipes.gold_goblet]": "Coppa d'oro"
+"[tools.recipes.silver_goblet]": "Coppa d'argento"

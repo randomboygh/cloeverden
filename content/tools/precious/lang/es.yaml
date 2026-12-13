@@ -1,0 +1,30 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/precious/bundle.yaml
+"[tools.precious.bundle]": "Tesoros"
+
+# content/tools/precious/data/items.yaml
+"[tools.items.gold_ring]": "Anillo de oro"
+"[tools.items.gold_ring.about]": "Un anillo forjado en oro. Se lleva por belleza."
+"[tools.items.silver_ring]": "Anillo de plata"
+"[tools.items.silver_ring.about]": "Un anillo forjado en plata. Se lleva por belleza."
+"[tools.items.gold_circlet]": "Diadema de oro"
+"[tools.items.gold_circlet.about]": "Un fino aro de oro con un cristal engastado, se lleva en la cabeza."
+"[tools.items.amber_pendant]": "Colgante de ámbar"
+"[tools.items.amber_pendant.about]": "Una gota de ámbar perforada y colgada de un cordón. Se lleva al cuello por belleza."
+"[tools.items.crystal_pendant]": "Colgante de cristal"
+"[tools.items.crystal_pendant.about]": "Un cristal de cueva engastado en plata, en un cordón. En la oscuridad brilla débilmente a tu alrededor."
+"[tools.items.gold_goblet]": "Copa de oro"
+"[tools.items.gold_goblet.about]": "Una copa labrada en oro. Se pone en la mesa por belleza."
+"[tools.items.silver_goblet]": "Copa de plata"
+"[tools.items.silver_goblet.about]": "Una copa labrada en plata. Se pone en la mesa por belleza."
+
+# content/tools/precious/data/recipes.yaml
+"[tools.recipes.amber_pendant]": "Colgante de ámbar"
+"[tools.recipes.gold_ring]": "Anillo de oro"
+"[tools.recipes.silver_ring]": "Anillo de plata"
+"[tools.recipes.crystal_pendant]": "Colgante de cristal"
+"[tools.recipes.gold_circlet]": "Diadema de oro"
+"[tools.recipes.gold_goblet]": "Copa de oro"
+"[tools.recipes.silver_goblet]": "Copa de plata"

@@ -323,6 +323,10 @@ const SCHEMAS := {
 		# Worn: the share of the wetting of rain and snow it keeps off (a tarred cloak; the best
 		# of what is worn counts, Character._warm); none in water.
 		"rain_guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Worn: a faint glow round the body in the colour of its `cold_light` (a crystal pendant), as far as this
+		# many units; the farthest of what is worn shines when no light is held (Character.light_worn), dimmer
+		# than one held and with no shadow (Sky.WORN_ENERGY).
+		"worn_light": {"type": "float", "min": 0.0, "default": 0.0},
 		# Clothes on the figure: the picture sprites/worn/<look>.png of the bundle, laid
 		# over the body by where it is worn (Figure.dressed); none: not seen on it.
 		"look": {"type": "string", "default": ""},
