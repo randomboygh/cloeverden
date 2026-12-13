@@ -141,9 +141,9 @@ func wanted() -> Array:
 	if game.effects.shadows:
 		mixes.append([shadow, true, casters, things, false])
 		mixes.append([shadow, false, casters, things, false])
-	# The moon gives up its shadow beside a fire's real one (Sky.moon_yields): the moon lit without a shadow and the
-	# fire's shadow, both in the base pass.
-	if game.sky.moon_yields and game.effects.shadows and shadow:
+	# The moon gives up its shadow beside a fire's real one (Sky.moon_yields, on «среднее»: moon_gives): the moon lit
+	# without a shadow and the fire's shadow, both in the base pass.
+	if game.sky.moon_yields and game.sky.moon_gives and game.effects.shadows and shadow:
 		mixes.append([false, true, casters, things, false])
 		mixes.append([false, false, casters, things, false])
 	if game.sky.hide_dark:

@@ -145,8 +145,11 @@ var dark := false
 ## shadow, a pass over everything the fire lights, 21.3 ms GPU against 14.7 on a GTX 1650). Only Compatibility
 ## (hides_dark_sun: the Mobile renderer draws every light in one pass). The moon keeps its light; its shadow fades out
 ## over MOON_FADE seconds and is put off (`moon_yielded`), and fades back in once no light casts a real shadow.
-## `keep_moon_shadow` keeps it as before (the benchmark's case of what it costs).
+## Only while «Качество теней» is under «высокое» (`moon_gives`, set_shadows; the user 2026-12-13: on «высокое» and
+## above the moon keeps its shadow, its look is worth the pass). `keep_moon_shadow` keeps it as before (the
+## benchmark's case of what it costs).
 var moon_yields := false
+var moon_gives := false
 var keep_moon_shadow := false
 var moon_yielded := false
 ## How much of the moon's shadow shows while it fades out or in, 0..1 (DirectionalLight3D.shadow_opacity).
@@ -310,9 +313,11 @@ func build(parent: Node3D, method := RenderingServer.get_current_rendering_metho
 	parent.add_child(sun)
 
 
-## Lets the sun cast shadows or not by the settings (`shadows_on`); the moon may still give its up (_yield_moon).
-func set_shadows(on: bool) -> void:
+## Lets the sun cast shadows or not by the settings (`shadows_on`); with `gives` (under «высокое») the moon gives
+## its up beside a fire's real one (_yield_moon).
+func set_shadows(on: bool, gives := false) -> void:
 	shadows_on = on
+	moon_gives = gives
 	if sun != null:
 		sun.shadow_enabled = on and not moon_yielded
 
@@ -581,7 +586,7 @@ static func charge_gain(left: float) -> float:
 ## (Effects.casting), the moon's shadow fades out and is put off (moon_yields); back on and in once none does, or by
 ## day. Written only as it changes: each write of shadow_enabled picks other shaders (ShaderWarmup.wanted builds them).
 func _yield_moon(h: float, delta: float) -> void:
-	var give: bool = moon_yields and not keep_moon_shadow and shadows_on and h <= 0.0 \
+	var give: bool = moon_yields and moon_gives and not keep_moon_shadow and shadows_on and h <= 0.0 \
 			and game.effects != null and game.effects.casting(game.player)
 	var fade := 1.0 if h > 0.0 else delta / MOON_FADE
 	_moon_shadow = clampf(_moon_shadow + (-fade if give else fade), 0.0, 1.0)

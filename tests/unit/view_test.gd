@@ -87,6 +87,7 @@ class FakeWarmSky:
 	var shadows := true
 	var hide_dark := true
 	var moon_yields := true
+	var moon_gives := true
 
 	func sun_shadows() -> bool:
 		return shadows
@@ -843,6 +844,7 @@ func _test_dark_sun() -> void:
 	sky.build(holder, "gl_compatibility")
 	var on_mobile = SkyScript.new(FakeSkyGame.new())
 	on_mobile.build(holder, "mobile")
+	on_mobile.set_shadows(true, true)
 	_check(sky.hide_dark and not sky.dark and sky.sun.visible and not on_mobile.hide_dark, "the sun is lit at first")
 	holder.free()
 	var g := FakeWarmGame.new()
@@ -860,26 +862,32 @@ func _test_dark_sun() -> void:
 		"without the sun's shadow, the fires' shadow is built without the sun too: %s" % [mixes])
 	g.sky.hide_dark = false
 	_check(warm.wanted().all(func(m: Array) -> bool: return not m[4]), "never without the sun where it is not put out")
-	g.sky.moon_yields = false
 	g.sky.shadows = true
+	g.sky.moon_gives = false
+	_check(warm.wanted().all(func(m: Array) -> bool: return m[0]), "from «высокое» the moon keeps its shadow")
+	g.sky.moon_gives = true
+	g.sky.moon_yields = false
 	_check(warm.wanted().all(func(m: Array) -> bool: return m[0]), "the moon keeps its shadow where it does not give it up")
 
 
-## On Compatibility the moon gives up its shadow while a light casts a real one (Sky.moon_yields, the user's pick
-## 2026-12-13): it fades out over MOON_FADE, is put off, and comes back once none does or by day; never on Mobile.
+## On Compatibility, under «высокое», the moon gives up its shadow while a light casts a real one (Sky.moon_yields,
+## the user's picks 2026-12-13): it fades out over MOON_FADE, is put off, and comes back once none does or by day; never on Mobile.
 func _test_moon_yields() -> void:
 	var holder := Node3D.new()
 	var g := FakeSkyGame.new()
 	g.effects = FakeCasting.new()
 	var sky = SkyScript.new(g)
 	sky.build(holder, "gl_compatibility")
-	_check(sky.moon_yields and sky.sun.shadow_enabled, "the moon casts at first")
+	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 2.0)
+	_check(sky.moon_yields and sky.sun.shadow_enabled and sky.sun.shadow_opacity == 1.0,
+		"from «высокое» (moon_gives false) the moon keeps its shadow")
+	sky.set_shadows(true, true)
 	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 0.5)
 	_check(sky.sun.shadow_enabled and is_equal_approx(sky.sun.shadow_opacity, 0.5) and not sky.moon_yielded,
 		"beside a fire's real shadow the moon's fades out first")
 	sky._yield_moon(-0.5, SkyScript.MOON_FADE)
 	_check(not sky.sun.shadow_enabled and sky.moon_yielded and sky.sun_shadows(), "then it is put off; the setting stays on")
-	sky.set_shadows(true)
+	sky.set_shadows(true, true)
 	_check(not sky.sun.shadow_enabled, "the settings applied again leave it off")
 	g.effects.on = false
 	sky._yield_moon(-0.5, SkyScript.MOON_FADE * 0.25)
