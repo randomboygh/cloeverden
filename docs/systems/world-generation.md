@@ -275,9 +275,11 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   the `seed` and `settings` of `content/core/bench_world.yaml` (the new world's defaults pinned) and leaves the land
   as it is; the plan names its `spawn` and `places` (forest, meadow, the lake's shore, the sea, the fire by a birch
   grove, the field of ears: dry columns a few hundred cells apart, `BenchLand.place`) and its campfires burning by
-  the places `fire` and `field` (`fires`, set down by `plan_things`); no camp of the start (`starts_camp`, read by
-  `Session.from_saved`). Nothing decays. `generation_test` `_test_bench_world` checks that each place is still what its name says (the forest under
-  crowns, the meadow open, water by the shores and none elsewhere, ears round the field; a change of the generator
+  the places `fire` and `field` (`fires`, set down by `plan_things`), and a town at the place `town`: 96 things in
+  rows (`town`, `BenchLand._town`; optimization row 16) in a clearing of the wood no wild tree takes
+  (`_tree_candidates` off `_town_box`); no camp of the start (`starts_camp`, read by `Session.from_saved`). Nothing decays. `generation_test` `_test_bench_world` checks that each place is still what its name says (the forest under
+  crowns, the meadow open, water by the shores and none elsewhere, ears round the field, no trunk among the town's
+  things; a change of the generator
   moves them: find them again with `tools/map.gd` on the plan's seed and settings). Shots `bench-*`.
 
 **Interface.** `WorldGen.new(seed, 48, options)`, `lay_out(x0, z0, w, h, step)`, `lay_out_apart(x0, z0, w, h, step)`

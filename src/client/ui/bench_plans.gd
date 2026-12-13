@@ -248,6 +248,10 @@ func _all() -> Array:
 			here, {"walk": true, "side": true, "back": true, "no_gen_threads": true}))
 	if stay:
 		return out
+	# The town of the benchmark's world (BenchLand: 96 things in rows in a clearing), set against the forest's day;
+	# then its things drawn unmerged, a mesh each, casting themselves, as before optimization row 16 (DRAW-6).
+	out.append(_case("graphics", "places", "town, day", "town", {"ref": "first", "anchor": true}))
+	out.append(_case("graphics", "drawing", "town, day: things unmerged", "town", {"unmerged": true}))
 	out.append(_case("water", "places", "water, day", "water", {"ref": "first", "anchor": true}))
 	for i in 3:
 		if i != v.water_fx:

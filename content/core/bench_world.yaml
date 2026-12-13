@@ -14,7 +14,8 @@ spawn: [776, 72]
 # the forest (the base), deep in a pine wood; the meadow, open grass with the wood to the north; the lake's
 # south shore, the lake to the north; the sea, an inlet of it north and west; the fire, a campfire burning at
 # the edge of a birch grove; the field, a campfire burning in the middle of a field of ears in a clearing of
-# the wood (the user's ask 2026-12-10: a fire in the evening and at night in ears, in thick grass; `fires`).
+# the wood (the user's ask 2026-12-10: a fire in the evening and at night in ears, in thick grass; `fires`); the
+# town, rows of things placed in a clearing of a wood on a gentle hill (`town`).
 places:
   forest: [784, -96]
   meadow: [776, 72]
@@ -22,6 +23,7 @@ places:
   sea: [632, 0]
   fire: [888, 112]
   field: [768, 294]
+  town: [1080, 262]
 # The campfires and the lights set down by one (the user's ask 2026-12-11: the shadows of several lights at night):
 # the place, the thing, the cells east and south of the place it stands at. Each burns as long as it can hold fuel.
 fires:
@@ -29,3 +31,24 @@ fires:
   - [fire, tools:lantern, 6, -1]
   - [fire, tools:torch, -6, -2]
   - [field, core:campfire, 0, -3]
+# The town (optimization row 16: placed things, their faces merged): rows of things set down round the town's place,
+# cleared of the wild trees `margin` cells round them. `rows`: the first thing's cells east and south of the place,
+# how many in a row, how many rows, the cells from one to the next (every thing here stands on 2 by 2 cells; the
+# place itself, where the player stands, is in a gap between them);
+# `things` in turn along the rows, none of them a fire or a light (their own cost is timed by the campfires).
+town:
+  rows: [-17, -14, 12, 8, 3]
+  margin: 4
+  things:
+    - tools:chest
+    - tools:workbench
+    - tools:wooden_bed
+    - tools:table
+    - tools:wooden_bench
+    - tools:wide_cupboard
+    - tools:rain_barrel
+    - tools:stone_table
+    - tools:wooden_chair
+    - tools:wide_bookcase
+    - tools:door_2x3
+    - tools:loom

@@ -128,8 +128,9 @@ var _now := false
 var _air := 15.0
 ## The share of the ground round the player that is sand or the sea (see hot_ground).
 var _hot := 0.0
-## The heat_ground last given to the shaders.
-var _haze := 0.0
+## The heat_ground last given to the shaders (Props draws its things unmerged while above 0,
+## PropMeshes).
+var haze := 0.0
 ## Seconds to the next look at the sun's path, and whether heat spots were given.
 var _path_in := 0.0
 var _heat_shown := true
@@ -308,14 +309,14 @@ func _heat(on: bool, sky, clock, indoor: bool) -> void:
 		_give(mat, "heat_power", power)
 		_give(mat, "heat_phase", phase)
 	# The air is looked at with the breath (BREATH_LOOK), not every frame.
-	var haze := 0.0
+	var heat := 0.0
 	if on and not indoor:
-		haze = clampf((_air - HAZE_FROM) / (HAZE_FULL - HAZE_FROM), 0.0, 1.0) * clampf(_hot / HOT_GROUND, 0.0, 1.0) \
+		heat = clampf((_air - HAZE_FROM) / (HAZE_FULL - HAZE_FROM), 0.0, 1.0) * clampf(_hot / HOT_GROUND, 0.0, 1.0) \
 			* smoothstep(0.6, 0.95, sky.sun_light) * (1.0 - clampf(clock.clouds, 0.0, 1.0)) * (1.0 - clock.rain)
-	haze = snappedf(haze, 0.02)
-	if haze != _haze:
-		_haze = haze
-		RenderingServer.global_shader_parameter_set("heat_ground", haze)
+	heat = snappedf(heat, 0.02)
+	if heat != haze:
+		haze = heat
+		RenderingServer.global_shader_parameter_set("heat_ground", heat)
 
 
 ## Whether the flames at `at` are under a roof the view shows (ChunkStreamer.covered),
