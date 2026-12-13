@@ -368,6 +368,8 @@ varying flat vec4 fall_q;
 varying vec4 lamp_gain;
 // The colour in the sun's shadow (-1 none), for light().
 varying vec3 shaded;
+// How far a tone in another's shadow goes from the lit one toward `shaded` (light()).
+const float SHADE_MIX = 0.5;
 #endif
 
 // lin() of p3d_ball: the steps 2..5 at the middles of the bands, joined by straight lines.
@@ -2100,7 +2102,13 @@ void light() {
 	} else {
 		vec3 lit = toon_light(NORMAL, LIGHT, LIGHT_COLOR, 1.0, 1.0, true, lamp_gain.a, light_texel(light_xz), light_reach);
 		if (shaded.r >= 0.0 && sun_reach(ATTENUATION, light_texel(light_xz)) < 0.5) {
-			DIFFUSE_LIGHT += sun_as(lit, ALBEDO, shaded);
+			// In another's shadow as the ground is in it (the sun let through as toon_light lets it, user
+			// 2026-12-13): the tone half way from the lit one to the shaded side's (SHADE_MIX), so no sunlit
+			// highlight stays in the shadow and no step darker makes it darker than the ground's.
+			vec3 dim = toon_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, 1.0, true, lamp_gain.a, light_texel(light_xz),
+				light_reach);
+			vec3 tone = max(1.055 * pow(ALBEDO, vec3(0.416666667)) - 0.055, vec3(0.0));
+			DIFFUSE_LIGHT += sun_as(dim, ALBEDO, mix(tone, shaded, SHADE_MIX));
 		} else {
 			DIFFUSE_LIGHT += compat_sun(lit, ALBEDO);
 		}
