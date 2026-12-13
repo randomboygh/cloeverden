@@ -1032,7 +1032,7 @@ func _run_benchmark() -> void:
 		if c.group == "base" and again == "":
 			again = c.name
 	bench._notes = []
-	bench.only = ["here, day", "rain", "trees", "stencil marks off", again, "preset low"]
+	bench.only = ["here, day", "rain", "trees", "stencil marks off", "pause menu", again, "preset low"]
 	bench.measure_ms = 400
 	bench.settle_ms = 100
 	bench.built_most_ms = 1000
@@ -1050,16 +1050,17 @@ func _run_benchmark() -> void:
 	await process_frame
 	var report: String = bench.text()
 	var cyrillic := RegEx.create_from_string("[\\x{0400}-\\x{04FF}]")
-	_check(bench.steps == 6 and again != "" and report.begins_with("Run ") and report.contains(" (general), ")
+	_check(bench.steps == 7 and again != "" and report.begins_with("Run ") and report.contains(" (general), ")
 		and report.contains("\nBase (here, day): ") and report.contains("### Weather\nOne weather each, where the player stood, by day.") and report.contains("\nrain: ") and report.contains("\npreset low: ")
 		and report.contains("### Hidden parts\n") and report.contains("\ntrees: ")
 		and report.contains("### Drawing\n") and report.contains("\nstencil marks off: ")
+		and report.contains("### Menu open\n") and report.contains("\npause menu: ")
 		and report.contains("Base timed last (%s): " % again) and cyrillic.search(report) == null,
 		"the benchmark times each case and reports it in English: %s" % report.left(2000))
 	_check(s.values.recursive_equal(values, 2) and s.time_boost == boost and main.host.session.clock.weather_auto == auto
 		and main.player.position.distance_to(at) < 1.0 and hud.visible and main.render_toggles.hidden.is_empty()
 		and posmod(main.view.turn_steps, main.view.TURNS) == posmod(turn, main.view.TURNS) and not bench.running
-		and not main.chunks.hold and not main.chunks.steady,
+		and not main.chunks.hold and not main.chunks.steady and not hud.pause_open() and not main.get_tree().paused,
 		"and puts the settings, the clock, the picture, the world and the player back as they were")
 	_check(log_page.visible and log_page.page == "analytics" and log_page.sections.analytics == "bench"
 		and log_page.tab_buttons.has("bench") and log_page.tab_buttons.bench.text == "Бенчмарк"

@@ -110,6 +110,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day and the campfires' nights against the forest's day, the lake's night against its day."],
 	["weather", "Weather", "One weather each, {at}, by day. The forest fire there: the trees and the grass nearest the player alight, as many as burn at once (a fire at its most), held as they burn (nothing spreads or burns out while timed)."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
+	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8)."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
 	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average), then a walk through new land from there."],
 	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
@@ -659,6 +660,10 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_shadows(true)
 	if c.get("tap", false):
 		game.hud.open_person()
+	if c.get("menu", false):
+		game.hud.draw_behind_menu = c.get("drawn", false)
+		if not game.hud.pause_open():
+			game.hud.toggle_menu()
 	await get_tree().process_frame
 	return hour_changed
 
@@ -732,6 +737,10 @@ func _undo(c: Dictionary) -> void:
 		game.effects.hold_shadows(false)
 	if c.get("tap", false) and game.hud.bag_open():
 		game.hud.toggle_bag()
+	if c.get("menu", false):
+		game.hud.draw_behind_menu = false
+		if game.hud.pause_open():
+			game.hud.toggle_menu()
 	if not _saved_hands.is_empty():
 		var hands = game.controls
 		hands.hands[0] = _saved_hands[0]

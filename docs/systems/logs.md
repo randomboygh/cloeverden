@@ -128,7 +128,9 @@ sea, the other places' times of day, cloudy and hail, the switches that do nothi
 sound's case (the sound stall closed without a fix) and the smaller parts of the picture hidden one by one (hidden
 together now). The runs:
 
-- **General** (about 16 cases, some 3 minutes on a phone, all in the forest): the trees and their shadows hidden, the
+- **General** (about 18 cases, some 3 minutes on a phone, all in the forest): the trees and their shadows hidden, the
+  pause menu open (group «Menu open»: the world behind not drawn once its blur is whole, as played, and drawn all the
+  same, as before optimization row 8), the
   sun's shadows the other way (off, or «Low» where the player has none), the group «Drawing», rain and fog, the light
   preset and a pixel a step larger, the forest at night and a torch in hand there (away from fires; the torch given
   into the bag for nothing by `Protocol.CRAFT_FREE`, «Free items» on for that one ask, and the hands put back after).
