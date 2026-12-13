@@ -86,16 +86,26 @@ device's time, the season by the calendar and real weather.
   with its rate (`GRASS_TO_GRASS`, `GRASS_TO_TREE`, `TREE_TO_TREE` within `TREE_SPREAD`, `TREE_TO_GRASS` within
   `UNDER`), up to `1 + WIND_PUSH` times faster downwind, slower upwind; grass burns `GRASS_BURNS` seconds and is
   scorched (`ActionsNature.scorch`: the material's `scorch`, core grass and moss into `resources:scorched`, noted in
-  `WorldData.scorch`, growing back its `overgrow_days` later in `ActionsNature.overgrow`), a tree `TREE_BURNS` and
+  `WorldData.scorch`), a tree `TREE_BURNS` and
   burns down to its stump with the items of `after_fire` by it (charcoal, ash; `ActionsNature.burn_tree`); the
   struck one splits and falls as a storm blows one over. Rain puts grass out at once and a tree after `QUENCH`
   seconds; water beside a column, claimed land and anything built or set down within `PROTECT` cells keep it off
   (a tree's own trunk and crown count as nature). Bounded: at most `MOST_BURNING` columns at once, only within
   `REACH` of a player (farther they go out), slower the more it burnt, out after `MOST_BURNT`. Not saved (a fire is
   over in a game hour or two). A body standing in burning grass is burnt and thrown back
-  (`Character._touch_wildfire`); a fire within `Notice.FIRE_NEAR` opens the book's article `wildfire`. The client
-  (`effects_wildfire.gd`, from `fire_changed`): flames over the crown of the `FIRE_EMITTERS` burning trees nearest the
-  view (over the grass's), a tree's smoke, emitters from pools, one light without a shadow in the nearest burning crown.
+  (`Character._touch_wildfire`); a fire within `Notice.FIRE_NEAR` opens the book's article `wildfire`. The burn
+  comes back to life in stages (`ActionsNature._scorch_back`, from `overgrow`): each stage material's `regrow` after
+  its `regrow_days` (resources/soil: `scorched` 2 days, `old_burn` 6 with morels, `green_burn` with fireweed), the
+  last back into what burnt after its `overgrow_days`; entering a stage with `saplings`, that share of its cells
+  (by the cell's hash) roots a sapling of the nearest tree within `BURN_SEED_REACH`, a burnt one's stump too.
+  Plants with `on` (mushrooms' morel, herbal tea's fireweed) grow only on those materials (`Grass._custom`).
+  The client (`effects_wildfire.gd`, from `fire_changed`) draws the fire with a campfire's own flames, sparks and
+  smoke burning in full (`add_campfire`, `fire_strength` at its fullest): each cell of grass a campfire's fire,
+  a tree the same flames in `TREE_FLAMES` (12) tongues over its crown (open leaf cells spread far apart, drawn
+  `FLAME_AHEAD` nearer the camera so the crown's cards do not hide them). Bounded: the `TREE_EMITTERS` trees and
+  `GRASS_GROUP * GRASS_GROUPS` (24) cells of grass nearest the view, a tree's tongues one emitter, four cells of grass
+  one (CPUParticles3D emission points; a place let go has its points out of sight), emitters handed round, one
+  light without a shadow in the nearest burning crown.
 - `src/client/view/sky.gd` — how it looks: light, colour correction, clouds, shader tints (see
   [rendering.md](rendering.md)); a moonless night is dark blue, not black (the ambient light, the background and the
   grade's `shadow_tint` of `_update_light` / `_update_grade`), a moonlit one lighter and greyer blue; at dawn and dusk, while neither the sun nor the moon is high, the sun keeps its light and long shadows till it is nearly down (`SUN_SETS`), then a short, dim warm glow (`TWILIGHT_AMBIENT`, `TWILIGHT_GLOW`, `TWILIGHT_SPAN`, `twilight`) holds the night's blue off a while; a sun or a moon dimmer than `SHADOW_LEAST` (a moonless or clouded night, both near the horizon) casts from nothing (`Sky.sun_casters`: its caster mask 0, its shadow left on so the shaders stay those the warm-up built), where its pass drew the whole wood's casters for no shadow to be seen; the environment's ambient light and background, the water's `ice_amount` and the torch flames' `behind` are written only when they change (each write reaches the renderer; a material's parameters are packed for the GPU whole again), the weather's emitters are pointed again only when the wind changed, and the fires near the player are looked at for the torch only in the dark; a rainbow away from the sun after rain (`AirEffects._rainbow`, by `after_rain`,

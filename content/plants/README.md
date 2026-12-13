@@ -64,7 +64,9 @@ content/plants/
   roasted_acorns/       "Roasted acorns": the acorns of "Oak", baked on a campfire in a pot of "Tools"; its own
                         bundle, so that the oak does not depend on the potter's wheel
   mushrooms/            "Mushrooms": mushrooms and glowing mushrooms, roasted mushrooms at a campfire; here and there on the
-                        open meadows mushrooms come up in a fairy ring (`rings`), and sleep inside one rests faster and dreams
+                        open meadows mushrooms come up in a fairy ring (`rings`), and sleep inside one rests faster and dreams;
+                        morels come up on an old burn after a forest fire (`on: [resources:old_burn]`), drawn by
+                        tools/art/plants/fireweed.py
   mimosa/               "Shy mimosa": a low tropical plant (savanna, jungle) whose leaves fold as someone passes (`looks: shy`:
                         the second half of the frames is the plant folded)
   puffball/             "Giant puffball": a white ball on the meadows, picked to eat; picking breathes out spores (`puff`); comes up only after rain (`after_rain`), crushed underfoot (`crush`)
@@ -84,8 +86,9 @@ content/plants/
   herbal_tea/           "Herbal tea": wild thyme (low cushions on steppe, plateaus, rocks) and mint (by the water,
                         `near_water`); sprigs dry on the drying rack and brew with a full waterskin in a pot on the
                         campfire: thyme tea warms (`warms`), mint tea gives strength (`vigor`); a book article opens with the
-                        first cold (`guide.yaml`); needs "Tools", so it
-                        never joins an old world; drawn by tools/art/plants/herbal_tea.py
+                        first cold (`guide.yaml`); fireweed grows thick on a burn greening after a forest fire (`on:
+                        [resources:green_burn]`), its dried leaves brew into fireweed tea (`heal`); needs "Tools", so it
+                        never joins an old world; drawn by tools/art/plants/herbal_tea.py and fireweed.py
   stew/                 "Stew": vegetable stew (turnip, carrot, peas) and mushroom stew (mushrooms, a turnip), boiled
                         with a full waterskin in a pot of "Tools" on the campfire (cooking level 2); a bowl fills more than
                         what went in and warms like a tea (`warms`); meat stew and fish soup are in "Animals" (`stew/`)

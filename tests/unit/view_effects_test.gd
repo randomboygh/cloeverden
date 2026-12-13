@@ -46,6 +46,20 @@ class FakeClock:
 	var snow := 0.0
 
 
+## A fire's sky and clock for Effects.step_wildfire: still air, and a sky that leaves a
+## fire's light as it is.
+class FireSky:
+	func lamp_gain(_y: float, _roofed: bool, _day := 0.0) -> float:
+		return 1.0
+
+
+class FireClock:
+	var storm_wind := 0.0
+
+	func wind_dir() -> Vector2:
+		return Vector2.RIGHT
+
+
 ## How light it is round a window, for WindowGlow.
 class WindowSky:
 	var sky_light := 0.0
@@ -203,6 +217,7 @@ func run() -> void:
 	_test_rays_dissolve()
 	_test_rays_work()
 	_test_bush_brush()
+	_test_wildfire_flames()
 
 
 ## The glowing mushrooms nearest the view get a light at night, one a group; none by
@@ -1104,3 +1119,81 @@ func _test_bush_brush() -> void:
 		_check(code.contains("uniform vec4 shakes[%d];" % TreeHits.SHAKES), "%s holds TreeHits.SHAKES shakes" % path)
 	brush.free()
 	fx.trees.free()
+
+
+## The forest fire drawn with a campfire's flames: a burning tree's tongues stand on its
+## crown's leaves open to the air, spread apart; four cells of grass share an emitter, a
+## cell going out leaves the others theirs (its points out of sight); no more trees and
+## cells burn with flames than the bounds say, the nearest; all gone once it is out.
+func _test_wildfire_flames() -> void:
+	var w := WorldData.new(40, Vector2i(64, 64))
+	for z in 64:
+		for x in 64:
+			w.set_cell(x, 0, z, Mat.GRASS)
+	# A tree at 10, 10: a trunk four high, a crown of leaves 5 x 5 from level 4 to 6.
+	for y in range(1, 5):
+		w.set_cell(10, y, 10, Mat.LOG)
+	for y in range(4, 7):
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				if w.get_cell(10 + dx, y, 10 + dz) == Mat.AIR:
+					w.set_cell(10 + dx, y, 10 + dz, Mat.LEAVES)
+	var e = Effects.new()
+	e.world = w
+	var sky := FireSky.new()
+	var clock := FireClock.new()
+	e.fire_at(Vector2i(10, 10), [0, 1, false])
+	var tree: Dictionary = e.wildfire[Vector2i(10, 10)]
+	var spots: Array = tree.spots
+	var highest := 0.0
+	var apart := INF
+	for i in spots.size():
+		highest = maxf(highest, spots[i].y)
+		for j in i:
+			apart = minf(apart, (spots[i] - spots[j]).length())
+	_check(spots.size() == Effects.TREE_FLAMES and is_equal_approx(highest, 7.0 * WorldData.CELL) and apart >= WorldData.CELL * 0.99,
+		"a tree's tongues stand on its crown, from its top, a cell apart at least: %d, top %.2f, %.2f apart" % [spots.size(), highest, apart])
+	var view := PixelView.screen_plane(Vector3(10.0, 0.5, 10.0) * WorldData.CELL)
+	for i in 6:
+		e.fire_at(Vector2i(20 + i, 20), [1, 1, false])
+	e.step_wildfire(0.1, view, clock, sky)
+	_check(tree.set != null and (tree.set.flames as CPUParticles3D).emitting
+		and (tree.set.flames as CPUParticles3D).emission_points.size() == Effects.TREE_FLAMES * Effects.FLAME_POINTS,
+		"the tree burns with its tongues' flames")
+	_check(e._grass_groups.size() == 2 and (e._grass_groups[0].flames as CPUParticles3D).amount == Effects.CAMP_FLAMES * Effects.GRASS_GROUP,
+		"six cells of grass burn in two groups of four, each cell a campfire's flames")
+	var g: Dictionary = e._grass_groups[1]
+	var hidden := func() -> int:
+		return Array((g.flames as CPUParticles3D).emission_points).filter(func(p: Vector3) -> bool: return p == Effects.HIDDEN).size()
+	_check(hidden.call() == 2 * Effects.FLAME_POINTS, "the second group's two free places are out of sight")
+	var last: Vector2i = g.cols[1]
+	e.fire_at(last, [])
+	_check(hidden.call() == 3 * Effects.FLAME_POINTS and (g.flames as CPUParticles3D).emitting, "a cell going out leaves the other burning")
+	e.fire_at(g.cols[0], [])
+	_check(not (g.flames as CPUParticles3D).emitting, "an empty group stops")
+	# Far more than the bounds: the nearest have flames, the rest none.
+	for i in 30:
+		e.fire_at(Vector2i(5 + i, 40), [1, 1, false])
+	for i in 8:
+		var col := Vector2i(30 + (i % 4) * 6, 50 + (i / 4) * 6)
+		w.set_cell(col.x, 1, col.y, Mat.LOG)
+		e.fire_at(col, [0, 1, false])
+	e._fire_wait = 0.0
+	e.step_wildfire(0.1, view, clock, sky)
+	var trees := 0
+	var cells := 0
+	for f: Dictionary in e.wildfire.values():
+		trees += 1 if f.set != null else 0
+		cells += 1 if f.group != null else 0
+	_check(trees == Effects.TREE_EMITTERS and cells == Effects.GRASS_GROUP * Effects.GRASS_GROUPS and tree.set != null
+		and e._tree_sets.size() == Effects.TREE_EMITTERS and e._grass_groups.size() == Effects.GRASS_GROUPS,
+		"only the nearest trees and cells have flames, from emitters handed round: %d trees, %d cells" % [trees, cells])
+	_check(e._fire_light.visible and not e._fire_light.shadow_enabled, "one light, without a shadow")
+	for col: Vector2i in e.wildfire.keys():
+		e.fire_at(col, [])
+	e.step_wildfire(0.1, view, clock, sky)
+	_check(e.wildfire.is_empty() and not e._fire_light.visible
+		and e._tree_sets.all(func(t: Dictionary) -> bool: return not (t.flames as CPUParticles3D).emitting)
+		and e._grass_groups.all(func(h: Dictionary) -> bool: return not (h.flames as CPUParticles3D).emitting),
+		"out, nothing burns and the light goes")
+	e.free()

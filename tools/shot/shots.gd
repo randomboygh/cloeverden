@@ -50,6 +50,16 @@ const SHOTS := {
 	"wildfire-strike": {"time": 0.8, "season": 1, "weather": "dry_storm", "forest": true, "warm": true, "wildfire": [6.0, 2, 3], "strike_frames": 8},
 	"wildfire-after": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "hide": ["chunks: grass"]},
 	"wildfire-after-grass": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3]},
+	# The flames of the forest fire beside a campfire's (they are its own, user 2026-12-13): one tree,
+	# several, a patch of grass, held burning; frames for a GIF (run with --fixed-fps 30).
+	"wildfire-one-tree": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "clear_trees": [-16, 2, 16, 30],
+		"put_fire": [-3.0, 4.0], "wildfire_set": {"trees": 1, "at": [0, -4]}, "frames_every": 30, "frames_ms": 0},
+	"wildfire-trees": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "clear_trees": [-16, 2, 16, 30],
+		"put_fire": [-3.0, 4.0], "wildfire_set": {"trees": 5, "at": [0, -4]}, "frames_every": 30, "frames_ms": 0},
+	"wildfire-grass": {"time": 0.45, "season": 1, "weather": "clear", "trees": true, "warm": true, "clear_trees": [-6, -8, 12, 8],
+		"put_fire": [-3.0, 1.0], "wildfire_set": {"grass": [4, -1, 4, -1], "spread": 40.0}, "frames_every": 30, "frames_ms": 0},
+	"wildfire-trees-night": {"time": 0.92, "season": 1, "weather": "clear", "forest": true, "warm": true, "clear_trees": [-16, 2, 16, 30],
+		"put_fire": [-3.0, 4.0], "wildfire_set": {"trees": 5, "at": [0, -4]}, "frames_every": 30, "frames_ms": 0},
 	# The burn ageing (ActionsNature._scorch_back): morels on the old burn, then fireweed and saplings.
 	"wildfire-burn-3": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "burn_days": 3},
 	"wildfire-burn-10": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "burn_days": 10},

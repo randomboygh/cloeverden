@@ -337,6 +337,44 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				await process_frame
 		for i in 10:
 			await process_frame
+	if shot.has("wildfire_set"):
+		# Columns set burning and held so (Wildfire, no step spreads nor burns them out),
+		# to see the flames: {trees: how many standing trees nearest `at` [dx, dz] cells off the
+		# player, grass: [west, north, east, south] cells off the player}.
+		while main.warmup != null:
+			await process_frame
+		var fire = main.session.wildfire
+		main.session.clock.wet = 0.0
+		main.session.clock.rain = 0.0
+		var held: Dictionary = shot.wildfire_set
+		var me := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		if held.has("trees"):
+			var want: Vector2i = me + Vector2i(int(held.at[0]), int(held.at[1]))
+			var standing := []
+			for col: Vector2i in main.world.trees:
+				if Growth.standing_look(main.world, col) >= 0:
+					standing.append([Vector2(col - want).length_squared(), col])
+			standing.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+			for i in mini(int(held.trees), standing.size()):
+				fire.ignite(standing[i][1])
+		if held.has("grass"):
+			var box: Array = held.grass
+			for dz in range(int(box[1]), int(box[3]) + 1):
+				for dx in range(int(box[0]), int(box[2]) + 1):
+					fire.ignite(me + Vector2i(dx, dz))
+		# `spread`: the fire first spreads that many seconds as it does (a ragged front, the
+		# burnt ground behind it).
+		for i in int(float(held.get("spread", 0.0)) / fire.TICK):
+			fire.step_around(fire.TICK, [main.player.position])
+			if i % 8 == 0:
+				await process_frame
+		# Held: nothing more spreads (spent as much as a fire burns), nothing burns out.
+		fire.spent = fire.MOST_BURNT
+		for f: Dictionary in fire.burning.values():
+			f.burnt = -100000.0
+		Journal.info("shot", "wildfire set: %d burning" % fire.burning.size())
+		for i in 40:
+			await process_frame
 	if shot.has("keys"):
 		# Holds the keys while the shot is taken, so the walk animation shows.
 		if not shot.has("ride"):
