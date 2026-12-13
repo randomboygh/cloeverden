@@ -1060,7 +1060,7 @@ func _run_benchmark() -> void:
 	_check(s.values.recursive_equal(values, 2) and s.time_boost == boost and main.host.session.clock.weather_auto == auto
 		and main.player.position.distance_to(at) < 1.0 and hud.visible and main.render_toggles.hidden.is_empty()
 		and posmod(main.view.turn_steps, main.view.TURNS) == posmod(turn, main.view.TURNS) and not bench.running
-		and not main.chunks.hold and not main.chunks.steady and not hud.pause_open() and not main.get_tree().paused,
+		and not main.chunks.hold and not main.chunks.steady and not hud.draw_behind_menu,
 		"and puts the settings, the clock, the picture, the world and the player back as they were")
 	_check(log_page.visible and log_page.page == "analytics" and log_page.sections.analytics == "bench"
 		and log_page.tab_buttons.has("bench") and log_page.tab_buttons.bench.text == "Бенчмарк"
