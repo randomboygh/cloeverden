@@ -79,8 +79,11 @@ render_mode world_vertex_coords, cull_disabled;
 // The wood: over 2, as a crown's, for the player's silhouette (sprite_xray), and its own for its outline.
 stencil_mode write, compare_always, 4;
 #else
-// Like a crown's for the player's silhouette (sprite_xray).
+// Like a crown's for the player's silhouette (sprite_xray). Not on the APK (Mobile): there the crowns' mark cost the
+// Huawei's Mali-G76 ~9 ms of a 42 ms frame (optimization row 13, 2026-12-13), so the silhouette shows through crowns.
+#if CURRENT_RENDERER != RENDERER_MOBILE
 stencil_mode write, compare_always, 3;
+#endif
 #endif
 #endif
 #endif
