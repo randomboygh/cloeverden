@@ -57,14 +57,14 @@ const UNSEEN := Color(0.1, 0.1, 0.12)
 ## how many ways it turns (one picture each, made once), and the colours of each ray's lit
 ## and shaded halves: the north red, the south blue, east and west light, the four between
 ## dark.
-const ROSE_SIDE := 23
+const ROSE_SIDE := 15
 const ROSE_TURNS := 64
 const ROSE_NORTH := [Color("#f06c54"), Color("#9a2232")]
 const ROSE_SOUTH := [Color("#6eb4ec"), Color("#2c5ca0")]
 const ROSE_SIDES := [Color("#ece8dc"), Color("#8c8c96")]
 const ROSE_BETWEEN := Color("#60606c")
 ## A minimap narrower than this has no room for the wind rose.
-const ROSE_MIN_SIDE := 60
+const ROSE_MIN_SIDE := 40
 
 ## The explored map by region (Vector2i): {"image", "texture", "dirty"}. Region r holds
 ## the columns r * REGION * CHUNK on, each pixel two by two cells.
@@ -424,8 +424,8 @@ static func rose_image(angle: float) -> Image:
 	for k: int in [1, 3, 5, 7, 0, 2, 4, 6]:
 		var long := k % 2 == 0
 		var way := Vector2(sin(angle + k * PI / 4.0), -cos(angle + k * PI / 4.0))
-		var tip := way * (11.0 if long else 8.0)
-		var side := Vector2(-way.y, way.x) * (3.0 if long else 2.0)
+		var tip := way * (7.0 if long else 5.0)
+		var side := Vector2(-way.y, way.x) * (2.0 if long else 1.4)
 		var colors: Array = ROSE_NORTH if k == 0 else ROSE_SOUTH if k == 4 else ROSE_SIDES if long else [ROSE_BETWEEN, ROSE_BETWEEN]
 		halves.append([tip, -side, colors[0]])
 		halves.append([tip, side, colors[1]])
