@@ -45,7 +45,10 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   (`Job.holes`). New code reached from `ChunkMesher.step` or `Foliage.step` must keep to this: no static written, no
   cache filled on the way, nothing of the real world read.
 - `src/client/world/chunk_streamer.gd` — the queue and the budgets: first those near the spawn (before the
-  game), then within `reach()` by the screen (no less than `LOAD_RANGE` = `Session.ZONE`, 5 chunks; a window
+  game: within `NEAR_CHUNKS` 3, on a phone only those of them on its screen with `SEEN_MARGIN`, `_is_near`, ~24
+  instead of 49, then the paints they queued, their trees in 3D among them, `build_near`; optimization row 25,
+  WORLD-9A), then within `reach()` by the screen (no less than `LOAD_RANGE` = `Session.ZONE`, 5 chunks, on a phone
+  (`phone`, `CameraRig.turns`) `PHONE_REACH` 4, the session still making and playing its zone of 5, WORLD-7A; a window
   wider than a phone's — farther, `Session.reach_for` from half the screen, up to `Session.ZONE_MOST` 10; the
   caps above the slice — by as much) in the order of `_build_score` (user 2026-11-15: from the player outwards,
   along the way first): the chunks on the screen, as it is seen from the player and from the point where they
@@ -67,7 +70,13 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   builds the grass, shrubs and crowns after (`ChunkJob.PLANTS_ONLY`) and shows them at the end (`_apply_plants`); such
   a chunk lies in `bare` to the end (if its building was interrupted — in the queue again); while the
   screen lags (below) its plants wait (`plants_wait`, with the mesh job kept for patching), the next hole gets
-  its ground sooner, and they are built once the screen has its ground; **lag**: while
+  its ground sooner, and they are built once the screen has its ground; **plants near the screen**: a chunk farther
+  than `PLANTS_MARGIN` (2) chunks from the screen (`_plants_near`, seen from the player and from `lead`, or the
+  focus) keeps its ground only, its plants and trees waiting in `parked` (in `plants_wait`, not pending) until
+  the screen, the camera's turn, the player or the focus moves near (`_unpark`, run_jobs; WORLD-7B); the
+  benchmark's «…as before» case builds every chunk's plants and a phone's zone of 5 (`as_before`,
+  `set_as_before`). Note `_screen_score` ≤ 0 holds only within half a chunk's diagonal of the point whatever the
+  screen; the new checks use `_in_view` (≤ 1: some of the chunk within the half size); **lag**: while
   there is a chunk without ground on screen (`lagging`, `_check_lag`), the building of such a chunk and the
   generation near the player take up to `lag_budget()` of the frame instead of 9 ms: `LAG_BUDGET_US` (16 ms),
   for `JUMP_SECONDS` (3 s) after a jump of more than a chunk (a teleport, a respawn) `JUMP_BUDGET_US` (30 ms) —

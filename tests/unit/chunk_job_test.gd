@@ -163,6 +163,8 @@ func run() -> void:
 	_test_drifts_later()
 	_test_pick_order()
 	_test_stream_slack()
+	_test_plants_parked()
+	_test_phone()
 	_test_threads()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
@@ -220,6 +222,64 @@ func _all_built() -> bool:
 		if not streamer.chunk_nodes.has(key) or streamer.bare.has(key):
 			return false
 	return streamer.job == null and streamer.dirty_chunks.is_empty() and streamer.stashed == null
+
+
+## Optimization row 25 (WORLD-7B): a chunk beyond PLANTS_MARGIN chunks of the screen shows its
+## ground and its plants wait (parked, not pending); once the screen comes near they are built.
+func _test_plants_parked() -> void:
+	var s = streamer
+	for key in made:
+		s.unload_chunk(key)
+	# Seen from 4 chunks west of `home`: the column west of it is within the margin (3 chunks
+	# off), `home` and the column east of it are not.
+	var size := WorldData.CHUNK * WorldData.CELL
+	var from := (Vector2(home + Vector2i(-4, 0)) + Vector2(0.5, 0.5)) * size
+	s.set_focus(Vector3(from.x, 20.0, from.y))
+	var near: Array[Vector2i] = []
+	var far: Array[Vector2i] = []
+	for key in made:
+		(near if key.x < home.x else far).append(key)
+	var settled := func() -> bool:
+		for key in made:
+			if not s.chunk_nodes.has(key):
+				return false
+		for key in far:
+			if not s.parked.has(key):
+				return false
+		return s.job == null and near.all(func(k: Vector2i) -> bool: return not s.bare.has(k))
+	_check(_steps_until(settled, CHUNK_STEPS * 12),
+		"far from the screen a chunk shows its ground and its plants wait (parked %s, bare %s)" % [s.parked.keys(), s.bare.keys()])
+	_check(far.all(func(k: Vector2i) -> bool: return s.bare.has(k) and s.plants_wait.has(k) and not s.pending_chunks.has(k)),
+		"a parked chunk is bare and not pending")
+	s.set_focus(Vector3.INF)
+	_check(_steps_until(_all_built, CHUNK_STEPS * 12) and s.parked.is_empty(),
+		"the screen near again, the parked chunks get their plants (parked %s)" % [s.parked.keys()])
+
+
+## A phone builds a reach of PHONE_REACH (the benchmark's «as before» the zone) and before play
+## only the chunks on its screen (WORLD-7A, WORLD-9A).
+func _test_phone() -> void:
+	var s = streamer
+	var near := func() -> int:
+		var n := 0
+		for dz in range(-ChunkStreamer.NEAR_CHUNKS, ChunkStreamer.NEAR_CHUNKS + 1):
+			for dx in range(-ChunkStreamer.NEAR_CHUNKS, ChunkStreamer.NEAR_CHUNKS + 1):
+				if s._is_near(home + Vector2i(dx, dz), home):
+					n += 1
+		return n
+	var side: int = 2 * ChunkStreamer.NEAR_CHUNKS + 1
+	_check(s.reach() == ChunkStreamer.LOAD_RANGE and near.call() == side * side, "a PC builds the zone, and all near chunks before play")
+	s.phone = true
+	var phone_reach: int = s.reach()
+	var phone_near: int = near.call()
+	s.as_before = true
+	var before_reach: int = s.reach()
+	s.as_before = false
+	s.phone = false
+	_check(phone_reach == ChunkStreamer.PHONE_REACH and before_reach == ChunkStreamer.LOAD_RANGE,
+		"a phone builds a reach of %d, as before %d (%d, %d)" % [ChunkStreamer.PHONE_REACH, ChunkStreamer.LOAD_RANGE, phone_reach, before_reach])
+	# The stand-in's screen is 6 units square: with SEEN_MARGIN the 3 × 3 round the player.
+	_check(phone_near == 9, "before play a phone builds only the chunks on its screen (%d)" % phone_near)
 
 
 ## The chunk on the screen comes first, its ground shown before its plants are built;

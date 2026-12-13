@@ -187,6 +187,9 @@ func build_chunk(key: Vector2i) -> void:
 	dirty_rects.erase(key)
 	wet_rects.erase(key)
 	edited.erase(key)
+	bare.erase(key)
+	plants_wait.erase(key)
+	parked.erase(key)
 	_keep(key, jm, jp)
 	_apply_chunk(key, meshes, plants)
 	_apply_lit(key, jm)
@@ -205,6 +208,8 @@ func build_around() -> void:
 		_paint(_next_paint())
 	game.mirror.send_input()
 	_list_pending()
+	_unpark_ctx = []
+	_unpark()
 	while not pending_chunks.is_empty():
 		build_chunk(next_chunk())
 	map_done = true
@@ -303,12 +308,17 @@ func _finish_part() -> bool:
 		_apply_ground(j.key, j.meshes)
 		_apply_lit(j.key, j.mesh)
 		bare[j.key] = true
-		if lagging and not j.edit:
+		var far := not j.edit and not _plants_near(j.key)
+		if lagging and not j.edit or far:
 			# Behind the player's walk the plants wait (a third of a chunk's building) and
 			# the next hole on the screen gets its ground sooner; they are built once the
-			# screen has its ground (see run_jobs).
+			# screen has its ground (see run_jobs). Far from the screen they wait until it
+			# comes near (parked, _unpark).
 			plants_wait[j.key] = j.mesh
-			pending_chunks.append(j.key)
+			if far:
+				parked[j.key] = true
+			else:
+				pending_chunks.append(j.key)
 			_drop_job()
 			return true
 		j.part = ChunkJob.PLANTS_ONLY
@@ -327,6 +337,7 @@ func _finish_part() -> bool:
 			_apply_lit(j.key, j.mesh)
 		bare.erase(j.key)
 		plants_wait.erase(j.key)
+		parked.erase(j.key)
 		_drop_job()
 		if j.edit and not dirty_chunks.has(j.key):
 			edited.erase(j.key)
@@ -455,7 +466,7 @@ func _keep_around() -> void:
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var key := home + Vector2i(dx, dz)
-				if maxi(absi(dx), absi(dz)) == r and chunk_nodes.has(key) and not kept.has(key):
+				if maxi(absi(dx), absi(dz)) == r and chunk_nodes.has(key) and not kept.has(key) and not bare.has(key):
 					keep_queue.append(key)
 
 
@@ -492,6 +503,7 @@ func run_jobs(spent := 0) -> void:
 		if _streams() or job == null:
 			job_budget = load_budget
 	_list_pending()
+	_unpark()
 	_keep_around()
 	_check_drifts()
 	_track_motion()
@@ -606,6 +618,13 @@ func run_jobs(spent := 0) -> void:
 				job.old_plants = kept[key][1]
 				job.mesh = ChunkMesher.start_rect(world, rect.position.x, rect.position.y, rect.end.x, rect.end.y, true)
 				job.plants = Foliage.start_part(world, x, z, CHUNK, Foliage.part_columns(world, x, z, CHUNK, rect, wet or plants_all_round))
+			elif not edit and not keep and plants_wait.has(key) and bare.has(key) and not _plants_near(key):
+				# Its ground is shown and the screen has gone away from it: its plants wait
+				# again (see parked).
+				parked[key] = true
+				has_target = false
+				job = null
+				continue
 			elif not edit and not keep and plants_wait.has(key) and bare.has(key):
 				# Its ground is shown: only the plants (see plants_wait).
 				job.mesh = plants_wait[key]
@@ -823,6 +842,7 @@ func _free_chunk(key: Vector2i) -> void:
 	nodes_changes += 1
 	bare.erase(key)
 	plants_wait.erase(key)
+	parked.erase(key)
 	_unstash(key)
 	chunk_freed.emit(key)
 	glows_found.emit(key, PackedVector3Array())

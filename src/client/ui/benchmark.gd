@@ -507,6 +507,9 @@ func _run() -> void:
 		var gen_threads_were: bool = gen != null and gen.get("threads") == true
 		if gen_threads_were and (c.get("no_threads", false) or c.get("no_gen_threads", false)):
 			gen.threads = false
+		var as_before: bool = c.get("as_before", false)
+		if as_before:
+			game.chunks.set_as_before(true)
 		if rebuild:
 			game.chunks.hold = false
 			left = game.chunks.unbuild_far()
@@ -559,6 +562,8 @@ func _run() -> void:
 			r.name += " (timed with %d chunks and %d paints left to build)" % [_unbuilt.x, _unbuilt.y]
 		slack.on = was_on
 		game.chunks.threads = threads_were
+		if as_before:
+			game.chunks.set_as_before(false)
 		if gen_threads_were:
 			gen.threads = true
 		r.group = c.group

@@ -218,6 +218,9 @@ func _all() -> Array:
 		out.append(_case("graphics", "graphics", "pixel ×%s" % str(s.PIXEL_SIZES[v.pixel_scale - 1]), here,
 			{"values": {"pixel_scale": v.pixel_scale - 1}}))
 	out.append(_case("world", "world", "far chunks built again", here, {"rebuild": true}))
+	# The same with every chunk's plants and, on a phone, a zone of 5, as before optimization row 25 (WORLD-7A/B).
+	out.append(_case("world", "world", "far chunks built again, every plant and the zone as before", here,
+		{"rebuild": true, "as_before": true}))
 	# Where the frame's room may raise the far chunks' budget (ChunkStreamer.slack: not headless; phones too since
 	# optimization row 12), the same at the base budget, as phones built before.
 	var chunks = game.get("chunks")

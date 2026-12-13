@@ -512,12 +512,13 @@ func push_on(who) -> Vector3:
 
 ## The chunks a screen of half extents `half` (world units, Character.view_half) needs
 ## made and drawn around the player: the screen's half diagonal and a chunk more, at
-## least ZONE (a phone's screen and the tallest mountains south of it), at most ZONE_MOST.
-static func reach_for(half: Vector2) -> int:
+## least `least` (ZONE: a phone's screen and the tallest mountains south of it; a phone's
+## client builds its meshes from 4, ChunkStreamer.PHONE_REACH), at most ZONE_MOST.
+static func reach_for(half: Vector2, least := ZONE) -> int:
 	if not half.is_finite():
-		return ZONE
+		return least
 	var chunk := WorldData.CHUNK * WorldData.CELL
-	return clampi(ceili(half.length() / chunk) + 1, ZONE, ZONE_MOST)
+	return clampi(ceili(half.length() / chunk) + 1, least, ZONE_MOST)
 
 
 ## How far the zones reach: as far as the largest screen of the players needs.
