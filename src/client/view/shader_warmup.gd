@@ -652,3 +652,10 @@ func _free() -> void:
 	if canvas.is_valid():
 		RenderingServer.free_rid(canvas)
 		canvas = RID()
+
+
+## A warm-up let go before it ended (the game closed or left during it) frees its canvas item.
+func _notification(what: int) -> void:
+	# Inline: no method of its own can be called on an object being deleted.
+	if what == NOTIFICATION_PREDELETE and canvas.is_valid():
+		RenderingServer.free_rid(canvas)

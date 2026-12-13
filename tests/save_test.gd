@@ -1168,10 +1168,15 @@ func _run_old_world() -> void:
 	store = main.save.store
 	var runner: Node = main.host.runner
 	_check(runner.get_parent() == root and runner.is_processing(), "the server's loop runs under the tree's root while the game is played")
+	var held := [weakref(main.session), weakref(main.host.player), weakref(main.session.wildfire)]
 	main.queue_free()
 	await process_frame
 	await process_frame
 	_check(not is_instance_valid(runner) and root.get_node_or_null("ServerRunner") == null, "the server's loop goes with the scene")
+	# The players ↔ wildfire cycle (Session.close) kept the whole world in memory after each
+	# exit or return to the menu, and printed «ObjectDB instances leaked» when the game closed.
+	_check(held.all(func(r: WeakRef) -> bool: return r.get_ref() == null),
+		"the session, its player and its parts are freed with the scene")
 	old_meta = store.read_json(WorldStore.WORLD)
 	old_meta.content = 8
 	old_meta.erase("known")

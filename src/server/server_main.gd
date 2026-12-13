@@ -282,6 +282,7 @@ func _swap_world() -> void:
 	_stop_at = -1.0
 	remove_child(runner)
 	runner.queue_free()
+	session.close()
 	had_save = false
 	_meta = {}
 	var access: Dictionary = server.access
@@ -447,6 +448,8 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	close_tunnel()
+	if session != null:
+		session.close()
 
 
 func _quit() -> void:

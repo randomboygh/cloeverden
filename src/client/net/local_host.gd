@@ -97,7 +97,8 @@ static func settings_of(c) -> Dictionary:
 
 
 ## Stops the server's loop and frees it at the end of the frame (Main calls this while
-## the tree is taking its scene out, when a child cannot be removed at once).
+## the tree is taking its scene out, when a child cannot be removed at once); the session
+## lets its players go (Session.close).
 func stop() -> void:
 	if runner == null:
 		return
@@ -105,6 +106,7 @@ func stop() -> void:
 	runner.queue_free()
 	runner = null
 	real_weather = null
+	session.close()
 
 
 ## The player joins the server; the client's connection to it.
