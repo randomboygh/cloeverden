@@ -321,7 +321,10 @@ func _test_ahead() -> void:
 		and gen.stage_of(Vector2i(1, -far)) == WorldGen.SHAPED, "the ring past the zone is made on the east (%d calls)" % calls)
 	_check(gen.stage_of(Vector2i(-far, 0)) < WorldGen.SHAPED and gen.stage_of(Vector2i(0, far)) < WorldGen.SHAPED,
 		"not behind nor beside")
-	# Turned north while standing: that way's chunks.
+	# Turned north while standing: that way's chunks. Standing, nothing is ahead: the east walk's
+	# look ahead fades for half a second (_update_leads), and left over 4 cells (WAY_FROM) when
+	# the making took less, it turned the way back east (CI, 2026-12-13).
+	s._motion[a][2] = Vector2.ZERO
 	s._motion[a][3] = Vector2(0, -1)
 	calls = 0
 	s.make_chunks(2000, 2000, 1)
