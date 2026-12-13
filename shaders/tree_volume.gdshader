@@ -276,6 +276,9 @@ const float SWAY_ROOM = 4.0;
 const float SHAKE_RISE = 4.0;
 // A bush shaken by someone walking through it (BushBrush) leans fully from this high (world units: a bush is low).
 const float BUSH_SHAKE_RISE = 0.5;
+// How far over (pixels) a foot is taken for its pixel (the foot's snap in vertex): far past the floats' error, far
+// short of a pixel.
+const float FOOT_BIAS = 0.01;
 const float DEPTH_TIE = 0.04;
 // The shadow's casters (CASTER): sunk along the light to the far side of the crown's spheroid (CUSTOM1), so the
 // crown takes no shadow of its own while the ground and the trees behind take it where it falls; at most SINK_SHARE
@@ -585,9 +588,11 @@ void vertex() {
 	float cut = falling ? falls[fi].y - foot.y : 0.0;
 	// The foot on the middle of a pixel (as the pictures'), the whole tree with it: of the picture's pixel grid,
 	// which runs through a point by the player while the view turns (grid_plane; on the world's own grid each tree
-	// snapped to a new fraction of a pixel each frame of a turn and its trunk jumped to and fro, 2026-12-13).
+	// snapped to a new fraction of a pixel each frame of a turn and its trunk jumped to and fro, 2026-12-13). Taken
+	// a hair over (FOOT_BIAS): a foot right on a pixel's corner, as one right under that point is all the turn
+	// round, flipped between two pixels with the last bits of the floats.
 	vec2 sp = grid_plane(foot) * TEXELS;
-	vec2 fix = (floor(sp) + 0.5 - sp) / TEXELS;
+	vec2 fix = (floor(sp + FOOT_BIAS) + 0.5 - sp) / TEXELS;
 	vec3 shift = vec3(right2.x * fix.x - view_up.x * fix.y, 0.0, right2.y * fix.x - view_up.y * fix.y);
 	// A shaken tree leans in whole pixels, the more the higher.
 	shift += right * (round(lean * clamp(high / (bush ? BUSH_SHAKE_RISE : SHAKE_RISE), 0.0, 1.0)) / TEXELS);
