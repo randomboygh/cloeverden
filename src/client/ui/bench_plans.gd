@@ -172,6 +172,9 @@ func _all() -> Array:
 	for r: Array in MORE_RECODES:
 		out.append(_case("graphics", "drawing", r[1], here, {"recode": r[0]}))
 	out.append(_case("general", "drawing", CROWNS_BEFORE, here, {"crowns": true}))
+	# The colour grade run on every screen pixel, as before optimization row 20 (SHADERS-5A: now on the small picture,
+	# the container only scaling it up, unless an effect needs the screen's own pixels).
+	out.append(_case("graphics", "drawing", "grade on every screen pixel, as before", here, {"grade_whole": true}))
 	# A browser shows its frames at the screen's rate whatever the game asks.
 	if not OS.has_feature("web"):
 		out.append(_case("general", "drawing", "vsync off", here, {"vsync": false}))
