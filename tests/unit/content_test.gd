@@ -435,6 +435,19 @@ func _test_parsed_cache() -> void:
 	_check(by_path == {"probe": true} and by_text != by_path and Content.parsed_files == 1
 		and var_to_str(Content.universe()) == plain,
 		"an exported game takes the built-in files by their paths: %s, %d parsed" % [by_path, Content.parsed_files])
+	# A file the pack leaves out (the web's volume.yaml) is still there when PARSED holds its value by its path.
+	Content._parsed = cache
+	var gone := Content.ROOT + "/zz_left_out/volume.yaml"
+	cache[Content.PATHS][gone] = "probe"
+	Content.built_parsed = false
+	var seen_off := Content.exists(gone) or Content.file_exists(gone)
+	Content.built_parsed = true
+	var seen_on := Content.exists(gone) and Content.file_exists(gone)
+	cache[Content.PATHS].erase(gone)
+	var seen_unknown := Content.exists(gone)
+	_check(not seen_off and seen_on and not seen_unknown,
+		"a built-in file left out of the pack exists by its path in PARSED, only in an exported game (%s %s %s)" % [
+			seen_off, seen_on, seen_unknown])
 	Content.built_parsed = OS.has_feature("template")
 	Content._parsed = kept
 	Mods.rescan()

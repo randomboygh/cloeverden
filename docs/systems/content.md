@@ -52,7 +52,9 @@ its text has not changed, otherwise parses it as before (in the editor and tests
 exported game (`Content.built_parsed`: its pack is read-only) a built-in file (`res://content/…`) is taken by its
 path without reading its text: the 3D trees' `volume.yaml` are some 35 MB of text, and reading and hashing it
 was more than half of the trees' setup (0.35 → 0.15 s on a PC, a phone's browser about ten times slower; since
-2026-11-30); a file beside the game on a PC, one's own mod and a server's files are
+2026-11-30). The web pack therefore leaves the `volume.yaml` out (`exclude_filter` of the Web preset, 27 files, 45 MB
+of text no web game reads; PC and APK keep them, a server sends them to its clients), and `Content.exists` /
+`file_exists` answer for a left-out built-in file from PATHS (`built_has`). A file beside the game on a PC, one's own mod and a server's files are
 still checked by their text. The read file is some 55 MB in memory, so it is let go once the start has read
 everything from it (`Content.release_parsed`: after the 3D trees' volumes, `TreeVolumes._read_once`; on a server
 of its own once its world is open): memory 343 → 288 MB in a headless run on a PC, the start no slower. A later

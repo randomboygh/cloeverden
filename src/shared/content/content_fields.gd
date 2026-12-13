@@ -82,7 +82,7 @@ static func real(path: String) -> String:
 ## Content.exists, which knows the imported ones).
 static func file_exists(path: String) -> bool:
 	var at := real(path)
-	return at != "" and FileAccess.file_exists(at)
+	return at != "" and (FileAccess.file_exists(at) or built_has(at))
 
 
 ## The text of file `path` of the mods, "" when there is none.
@@ -385,17 +385,32 @@ static func parsed(path: String) -> Variant:
 	return _read(path)
 
 
+## Whether an exported game's pack leaves built-in file `at` out (the web's volume.yaml, export_presets.cfg's
+## exclude_filter) but PARSED holds its value by its path: it is there as far as a read goes.
+static func built_has(at: String) -> bool:
+	if not built_parsed or not at.begins_with(BUILT_IN + "/"):
+		return false
+	_load_parsed()
+	var known: String = _parsed.get(PATHS, {}).get(at, "")
+	return known != "" and _parsed.has(known)
+
+
+static func _load_parsed() -> void:
+	if _parsed != null:
+		return
+	_parsed = {}
+	var c := FileAccess.open(PARSED, FileAccess.READ)
+	parsed_reads += 1
+	if not _keep_parsed:
+		_release_later()
+	var got: Variant = c.get_var() if c != null else null
+	if got is Dictionary:
+		_parsed = got
+
+
 static func _read(path: String) -> Variant:
 	var at := real(path)
-	if _parsed == null:
-		_parsed = {}
-		var c := FileAccess.open(PARSED, FileAccess.READ)
-		parsed_reads += 1
-		if not _keep_parsed:
-			_release_later()
-		var got: Variant = c.get_var() if c != null else null
-		if got is Dictionary:
-			_parsed = got
+	_load_parsed()
 	if built_parsed and at.begins_with(BUILT_IN + "/"):
 		var known: String = _parsed.get(PATHS, {}).get(at, "")
 		if known != "" and _parsed.has(known):
