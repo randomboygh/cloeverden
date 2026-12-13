@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/quern/bundle.yaml
+"[plants.quern.bundle]": "Handmühle"
+
+# content/plants/quern/data/items.yaml
+"[plants.items.quern]": "Handmühle"
+"[plants.items.quern.about]": "Zwei runde Mühlsteine auf einem Brett: Das Korn, das in das Loch des oberen geschüttet wird, wird gemahlen, während man ihn am Griff dreht. Es gibt schneller und doppelt so viel Mehl wie beim Mahlen von Hand."
+
+# content/plants/quern/data/recipes.yaml
+"[plants.recipes.quern]": "Handmühle"
+"[plants.recipes.flour_from_grain]": "Mehl auf der Handmühle"
+"[plants.recipes.flour_from_roasted_acorns]": "Eichelmehl"

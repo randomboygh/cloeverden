@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/quern/bundle.yaml
+"[plants.quern.bundle]": "Hand quern"
+
+# content/plants/quern/data/items.yaml
+"[plants.items.quern]": "Hand quern"
+"[plants.items.quern.about]": "Two round millstones on a board: grain poured into the eye of the upper one is ground as its handle turns it. Flour comes faster and twice as much as from grinding by hand."
+
+# content/plants/quern/data/recipes.yaml
+"[plants.recipes.quern]": "Hand quern"
+"[plants.recipes.flour_from_grain]": "Flour on the quern"
+"[plants.recipes.flour_from_roasted_acorns]": "Acorn flour"

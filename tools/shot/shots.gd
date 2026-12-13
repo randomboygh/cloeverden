@@ -1001,6 +1001,8 @@ const SHOTS := {
 	"herb-thyme": {"time": 0.42, "season": 1, "place": "forest_steppe", "find": "plants:thyme", "hud": false, "hide": ["player", "chunks: crowns", "chunks: crown shadows"]},
 	"curio-ring": {"time": 0.42, "season": 1, "find": "ring"},
 	# Fossils (materials/finds): an ammonite, a fossil bone and a leaf's imprint set down as decor.
+	"quern": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:workbench", [-3.0, -2.0]], ["plants:quern", [0.0, -2.0]], ["tools:brine_tub", [2.0, -2.0]]]},
+	"quern-close": {"time": 0.42, "season": 1, "find": "meadow", "hud": false, "settings": {"pixel_scale": 4}, "hide": ["chunks: grass", "player"], "put": [["tools:workbench", [-3.0, 0.0]], ["plants:quern", [0.0, 0.0]], ["tools:brine_tub", [2.0, 0.0]]]},
 	"fossils-set": {"time": 0.42, "season": 1, "find": "meadow", "hud": false, "zoom": 3.0, "hide": ["chunks: grass", "player"], "put": [["materials:ammonite", [-2.0, 0.0]], ["materials:fossil_bone", [0.0, 0.0]], ["materials:leaf_fossil", [2.0, 0.0]]]},
 	# The plankton's wake behind a swimmer on a glowing night, the way swum to the south-west.
 	"plankton-wake": {"time": 0.95, "season": 1, "day": 5, "moon": 0.0, "place": "beach", "water": 2, "wake": [-0.6, 1.0]},

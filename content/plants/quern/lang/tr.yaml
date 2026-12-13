@@ -1,0 +1,14 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/quern/bundle.yaml
+"[plants.quern.bundle]": "El değirmeni"
+
+# content/plants/quern/data/items.yaml
+"[plants.items.quern]": "El değirmeni"
+"[plants.items.quern.about]": "Bir tahta üzerinde iki yuvarlak değirmen taşı: üsttekinin deliğine dökülen tahıl, sapından çevrildikçe öğütülür. Elle öğütmekten daha hızlı ve iki kat fazla un çıkar."
+
+# content/plants/quern/data/recipes.yaml
+"[plants.recipes.quern]": "El değirmeni"
+"[plants.recipes.flour_from_grain]": "Değirmende un"
+"[plants.recipes.flour_from_roasted_acorns]": "Meşe palamudu unu"
