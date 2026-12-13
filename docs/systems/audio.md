@@ -51,9 +51,10 @@ wood, `swish` — at a sword, `bird` — at a sparrow); the game's own sounds ar
 - The sound's frame is timed by part for the perf panel's freezes and the benchmark (`Sound._part`: «sound
   loads», «music», «steps», «animal voices», «nature sounds», «sound» for the loops and the rest); a buzz that
   took 20 ms or more to ask the device for, longer than any before, is told in the journal (`Vibration._timed`).
-  The benchmark's case «sound: loads, first plays, buzzes» (`src/client/ui/bench_sound.gd`) times each sound's
-  load and first play and a few weak buzzes on the device itself (the Huawei's «sound 205 ms» on arriving at a
-  new place, 2026-12-11: under 3 ms on a PC).
+  A benchmark case timed each sound's load and first play and a few weak buzzes on the device (the Huawei's
+  «sound 205 ms» on arriving at a new place, 2026-12-11): a load 2 ms, a first play 0.02 ms, a buzz 4.4 ms, nothing
+  near the stall, so it was dropped from the benchmark (2026-12-13); a freeze that names a sound part again points
+  at that part.
 - The web export plays samples (no AudioStreamGenerator), so music is notes (8 voices and one held tone);
   every playing sample gives garbage to the page, keep the loops few.
 

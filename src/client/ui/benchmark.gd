@@ -2,13 +2,12 @@ extends "res://src/client/ui/bench_plans.gd"
 ## The benchmark («Настройки» → «Другое» → «Бенчмарк», the user's ask 2026-12-01): the
 ## game runs itself through what changes the frame rate and times each case on the device,
 ## then writes a report of where the frames drop, for whoever looks for what to make
-## lighter. Which cases a run times is its kind (BenchPlans, the part before this one: a general run of a few
+## lighter. Which cases a run times are its kinds' (BenchPlans, the part before this one: a general run of a few
 ## minutes, and one for each kind of situation: the shadows, the graphics, the weather, the water, the world's
-## building; the user's ask 2026-12-13), each one change from the base (the player's own graphics settings, a
-## forest, noon, clear weather, the camera as it is): the time of day, a weather, a graphics setting, a part of the
-## picture hidden (RenderToggles), the shaders changed (BenchShaders), vsync, a torch in hand, a place, the world
-## built while walking (_walk). One case times no frames: what the sound and the vibration ask of the device once
-## (a sound's load, its first play, a buzz; BenchSound), the line «Sound and vibration» of the report.
+## building, any of them together; the user's asks 2026-12-13), each one change from the base (the player's own
+## graphics settings, a forest, noon, clear weather, the camera as it is): the time of day, a weather, a graphics
+## setting, parts of the picture hidden (RenderToggles), the shaders changed (BenchShaders), vsync, a torch in hand,
+## a place, the world built while walking (_walk).
 ##
 ## It runs in a world of its own (the user's ask 2026-12-10), the same on every device:
 ## BenchLand, content/core/bench_world.yaml, with its places (`places`: the forest, the
@@ -56,7 +55,6 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const BenchSound := preload("res://src/client/ui/bench_sound.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
@@ -108,14 +106,13 @@ const WORK_GREW := 0.05
 const TOP := 12
 ## The groups of the report, in its order: key, strip, the line under it ({at}: where the
 ## base was timed).
-const GROUPS := [["base", "Base over the run", "The base timed again before each group, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
-	["places", "Places", "Each at four times of day: the other hours set against the day there, the meadow's and the water's day against the forest's; a torch in hand in the forest at night, away from fires, against the night there."],
+const GROUPS := [["base", "Base over the run", "The base timed again every few cases, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
+	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day and the campfires' nights against the forest's day, the lake's night against its day."],
 	["weather", "Weather", "One weather each, {at}, by day."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
-	["hidden", "Hidden parts", "One part of the picture hidden each, {at}, by day."],
-	["camera", "Camera", "Turned from where it was, {at}, by day."],
-	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average)."],
-	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
+	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
+	["world", "World building", "The other cases are timed with the world round the player built and held as it is; these while it is built, as in play, {at}, by day: on arriving, then the chunks beyond the nearest let go of and built again (their meshes; the land is made already) at the budget the frame allows here and at the phones' (the far chunks' budget a frame, ms on average), then a walk through new land from there."],
+	["shadows", "Shadows", "One step of Shadow quality each, set against the player's own step there: {at} by day (the sun's), with a torch in hand there at night (the torch's), by the campfire with a lantern and a torch set down at night (the lights'), by the campfire in the ears at night (the plants' from the fire, the steps they cast at); by the campfire at night also with the kept shadows not drawn again (at high, set against high there, when the player's own step keeps none) and with the thing in hand switched every half a second, set against the night there, with what each switch cost."],
 	["drawing", "Drawing", "The drawing itself, {at}, by day: the stencil marks off (on GL the depth prepass they force; "
 		+ "on Android nothing), the trees' crowns throwing their empty texels away first, the crowns' leaf cards on their "
 		+ "far side left out (what a crown with a solid core could save at most), vsync off."],
@@ -156,8 +153,6 @@ var place_built_most_ms := PLACE_BUILT_MOST_MS
 var _stop := false
 var _plan_list: Array = []
 var _results: Array = []
-## The line of the sound's case (BenchSound), "" when it was not run.
-var _sound_line := ""
 var _started := 0
 var _started_at := ""
 ## What the run changes, as it was (see _remember, _restore).
@@ -168,7 +163,6 @@ var _saved_hour := 12.0
 var _saved_weather := -1
 var _saved_clock := {}
 var _saved_at := Vector3.ZERO
-var _turned := 0
 var _hidden_here: Array = []
 ## The hands before a case put a light in one (_take): [left, right, the one in use]; empty when none was put.
 var _saved_hands: Array = []
@@ -182,7 +176,7 @@ var _place := ""
 var _saved_safe := {}
 ## The place was just reached: the first case there waits longer for it to be built.
 var _new_place := false
-## The base timed first, and the last one timed (see _again).
+## The base timed first, and the last one timed (BenchPlans._with_agains).
 var _first := {}
 var _anchor := {}
 ## The frames being collected (see _on_frame), each [ms, its six parts, the game's code by part (µs), calls,
@@ -244,30 +238,31 @@ func can_start() -> bool:
 	return not running and not _queued and game.link.join_url == "" and (_in_world() or not game.world_started)
 
 
-## The kind of run «Другое» starts (BenchPlans.KINDS): the general one at first.
-static var picked := 0
-
-
-## Starts a run of kind `kind` (BenchPlans.KINDS) from the menu.
-func run(kind: String) -> void:
+## Starts a run of the kinds `kinds` (BenchPlans.KINDS, any of them together) from the menu.
+func run(kinds: Array) -> void:
 	if running or _queued:
 		return
-	_kind = kind if kind in KINDS else KINDS[0]
+	_kinds = KINDS.filter(func(k: String) -> bool: return k in kinds)
+	if _kinds.is_empty():
+		return
 	start()
 
 
-## The kind of the run under way or the last one.
-static func kind() -> String:
-	return _kind
+## The kinds of the run under way or the last one.
+static func kinds() -> Array:
+	return _kinds
 
 
-## The kind «Другое» shows picked (KINDS' index), and picking one.
-func picked_kind() -> int:
-	return picked
+## Whether «Другое» has kind `k` turned on, and turning it on or off there.
+func is_picked(k: String) -> bool:
+	return k in picked
 
 
-func pick(i: int) -> void:
-	picked = clampi(i, 0, KINDS.size() - 1)
+func pick(k: String, on: bool) -> void:
+	if on and not k in picked and k in KINDS:
+		picked.append(k)
+	elif not on:
+		picked.erase(k)
 
 
 ## Starts a run: in the benchmark's world (or where the player stands, `stay`), with the
@@ -285,7 +280,6 @@ func start() -> void:
 	_results = []
 	_notes = []
 	_warm_ms = 0
-	_sound_line = ""
 	_first = {}
 	_anchor = {}
 	_started = Time.get_ticks_msec()
@@ -387,7 +381,8 @@ func shown() -> Array:
 ## base: hour, weather (an id), values (settings), map (shadow map index), hide (a part's
 ## name), hud (false: hidden), turn (steps)}.
 func _run() -> void:
-	for c: Dictionary in _plan_list:
+	for at in _plan_list.size():
+		var c: Dictionary = _plan_list[at]
 		if not _in_world():
 			_stop = true
 			_notes.append("The world was left after %d of %d cases." % [step, steps])
@@ -396,15 +391,12 @@ func _run() -> void:
 			_notes.append("Stopped by the player after %d of %d cases." % [step, steps])
 			return
 		step += 1
-		case_name = c.name if c.group in ["places", "end"] else "%s: %s" % [c.group, c.name]
+		case_name = c.name if c.group in ["places", "base"] else "%s: %s" % [c.group, c.name]
 		_show_line()
 		changed.emit()
 		if c.place != _place:
 			if not await _go(c.place):
 				continue
-		if c.get("sound", false):
-			_sound_line = await BenchSound.line(game)
-			continue
 		var hour_changed := await _apply(c)
 		var held: String = c.get("hold", c.get("switch", ""))
 		if held != "" and not held in game.character.lights_held():
@@ -480,8 +472,9 @@ func _run() -> void:
 			_anchor = r
 		_results.append(r)
 		_undo(c)
-		if c.has("recode"):
-			# The shaders as they were built again before the next case settles.
+		if c.has("recode") and not (at + 1 < _plan_list.size() and _plan_list[at + 1].has("recode")):
+			# The shaders as they were built again before the next case settles (the next one changing them too
+			# settles longer itself).
 			await _wait(settle_ms)
 
 
@@ -630,9 +623,10 @@ func _apply(c: Dictionary) -> bool:
 		s.values.merge(values, true)
 		s.shadow_map = map
 		s.apply()
-	if c.has("hide") and not game.render_toggles.is_hidden(c.hide):
-		game.render_toggles.set_hidden(c.hide, true)
-		_hidden_here.append(c.hide)
+	for part: String in c.get("hide", []):
+		if not game.render_toggles.is_hidden(part):
+			game.render_toggles.set_hidden(part, true)
+			_hidden_here.append(part)
 	if c.has("hud"):
 		game.hud.visible = c.hud
 	if c.has("recode"):
@@ -640,11 +634,6 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("vsync"):
 		_vsync = DisplayServer.window_get_vsync_mode()
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if c.vsync else DisplayServer.VSYNC_DISABLED)
-	if c.has("turn"):
-		game.view.turn_by(c.turn)
-		# There at once, not gliding: the chunks built are those of the view timed.
-		game.view.look_at_player()
-		_turned += c.turn
 	if c.has("hold") or c.has("switch"):
 		await _hold(c.get("hold", c.get("switch", "")))
 	if c.get("still", false):
@@ -714,10 +703,6 @@ func _undo(c: Dictionary) -> void:
 		game.effects.hold_shadows(false)
 	if c.get("tap", false) and game.hud.bag_open():
 		game.hud.toggle_bag()
-	if _turned != 0:
-		game.view.turn_by(-_turned)
-		game.view.look_at_player()
-		_turned = 0
 	if not _saved_hands.is_empty():
 		var hands = game.controls
 		hands.hands[0] = _saved_hands[0]
@@ -762,7 +747,6 @@ func _remember() -> void:
 	game.chunks.steady = true
 	_hour = -1.0
 	_weather = ""
-	_turned = 0
 	_hidden_here = []
 	_saved_hands = []
 	_base_values = _saved_values.duplicate(true)
@@ -1052,8 +1036,8 @@ func _make_report() -> void:
 	lines = []
 	var s = game.settings
 	var secs := (Time.get_ticks_msec() - _started) / 1000
-	_add("Run %s (%s), %d min %d s, %d of %d cases timed." % [_started_at, _kind, secs / 60, secs % 60,
-		_results.size() + (1 if _sound_line != "" else 0), steps])
+	_add("Run %s (%s), %d min %d s, %d of %d cases timed." % [_started_at, ", ".join(_kinds), secs / 60, secs % 60,
+		_results.size(), steps])
 	var screen: Vector2i = get_viewport().get_visible_rect().size
 	var shadows: int = _saved_values.shadow_quality
 	_add("Screen %d×%d, image %d×%d, pixel ×%s, quality %s, shadows %s, shadow map %d; the frame limit lifted for the run." % [
@@ -1080,8 +1064,8 @@ func _make_report() -> void:
 	if first.is_empty():
 		_add("No case was timed.", "muted")
 		return
-	var ends: Array = _results.filter(func(r: Dictionary) -> bool: return r.group == "end")
-	var again: Dictionary = ends[0] if not ends.is_empty() else {}
+	var agains: Array = _results.filter(func(r: Dictionary) -> bool: return r.group == "base")
+	var again: Dictionary = agains.back() if not agains.is_empty() else {}
 	var base := first
 	_add("Base (%s): %s" % [base.name, _line(base, {})], "ink", "Base (%s): %s" % [base.name, _short(base, {})])
 	var rate := DisplayServer.screen_get_refresh_rate()
@@ -1092,7 +1076,7 @@ func _make_report() -> void:
 		_add("The game's code at the base, ms a frame: " + _work_line(base), "muted")
 	if not again.is_empty():
 		var slower: bool = again.fps < base.fps - 3.0
-		_add("Base again after its cases: %.0f fps (%+.0f), %.1f ms (%+.1f), %d calls (%+d)%s" % [again.fps,
+		_add("Base timed last (%s): %.0f fps (%+.0f), %.1f ms (%+.1f), %d calls (%+d)%s" % [again.name, again.fps,
 			again.fps - base.fps, again.ms, again.ms - base.ms, roundi(again.calls), roundi(again.calls - base.calls),
 			": the device slowed down as it ran (heat?), the later cases are slower for it too" if slower else ""],
 			"accent" if slower else "muted")
@@ -1129,9 +1113,6 @@ func _make_report() -> void:
 		_add("Nothing faster than its base.", "muted")
 	for r: Dictionary in gains.slice(0, TOP):
 		_add("%s · %s" % [r.group, _delta(r, r.ref)])
-	if _sound_line != "":
-		_add("Sound and vibration", "strip")
-		_add(_sound_line)
 	for g: Array in GROUPS:
 		var rows := _results.filter(func(r: Dictionary) -> bool: return r.group == g[0] or g[0] == "base" and _is_base(r))
 		if rows.is_empty() or (g[0] == "base" and rows.size() < 2):
@@ -1212,9 +1193,9 @@ static func _is_case(r: Dictionary) -> bool:
 	return not _is_base(r) and r.group != "world" and not r.ref.is_empty()
 
 
-## One of the bases: the first, timed again before a group (_again) or after the cases.
+## One of the bases: the first, or timed again (BenchPlans._with_agains).
 static func _is_base(r: Dictionary) -> bool:
-	return r.base or r.group in ["base", "end"]
+	return r.base or r.group == "base"
 
 
 ## The base case: the first timed.

@@ -126,13 +126,6 @@ static var slowest := 0
 const SLOW_MS := 20
 
 
-## One pulse of `ms` at `strength` (0..1) now, whatever the setting (the benchmark's,
-## BenchSound): nothing where the device cannot buzz.
-static func pulse(ms: int, strength: float) -> void:
-	if OS.has_feature("web") or OS.has_feature("android"):
-		_pulses(null, [ms], [strength])
-
-
 ## One pulse of `ms` at `strength` on Android, timed (_timed).
 static func _buzz_now(ms: int, strength: float) -> void:
 	var t := Time.get_ticks_usec()

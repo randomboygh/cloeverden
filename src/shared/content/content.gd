@@ -202,9 +202,8 @@ static func picture(path: String) -> Image:
 
 
 ## The sound of file `path` (an `asset`, `.wav`), null when there is none: read from the
-## file itself as a picture is (see picture), else from its import; `fresh` reads the import
-## again, not the copy loaded before (the benchmark times a load, BenchSound).
-static func sound(path: String, fresh := false) -> AudioStream:
+## file itself as a picture is (see picture), else from its import.
+static func sound(path: String) -> AudioStream:
 	var at := real(path)
 	if at == "":
 		return null
@@ -214,7 +213,7 @@ static func sound(path: String, fresh := false) -> AudioStream:
 			return s
 	if not ResourceLoader.exists(at):
 		return null
-	return ResourceLoader.load(at, "", ResourceLoader.CACHE_MODE_IGNORE) if fresh else load(at)
+	return load(at)
 
 
 ## The hash that names the mods' files the game plays with (ModFiles.digest): a server's
