@@ -125,6 +125,11 @@ func set_air_jumps(on: bool) -> void:
 	apply()
 
 
+func set_noclip(on: bool) -> void:
+	noclip = on
+	apply()
+
+
 ## Free building places blocks without spending them, but a block is taken in the hand
 ## from the bag, so turning it on puts one of each block the bag lacks into it (Cheats).
 func set_free_build(on: bool) -> void:

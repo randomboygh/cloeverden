@@ -896,7 +896,8 @@ func nudge(by: Vector2) -> void:
 	body.nudge += by
 
 
-## The playtest's walking speed and jumps in the air.
-func set_moves(speed: float, air_jumps: bool) -> void:
+## The playtest's walking speed, jumps in the air and walk through everything (Body.noclip).
+func set_moves(speed: float, air_jumps: bool, noclip := false) -> void:
 	body.speed_scale = speed
 	body.air_jumps = air_jumps
+	body.noclip = noclip

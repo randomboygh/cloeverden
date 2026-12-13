@@ -21,6 +21,8 @@ func speed_at(at: Vector3) -> float:
 	var p := at / CELL
 	if vessel > 0.0 and floats(at):
 		return _sail_pace()
+	if noclip:
+		return _ghost_pace()
 	var surface := _water_surface(p)
 	if surface == -INF or world.frozen_at(floori(p.x), floori(p.z)):
 		return _pace(0.0) * (ground_pace(p) if on_ground else 1.0)
@@ -59,6 +61,8 @@ func step(at: Vector3, delta: float, jump: bool) -> Vector3:
 
 func _step(at: Vector3, delta: float, jump: bool) -> Vector3:
 	var p := at / CELL
+	if noclip and not (vessel > 0.0 and floats(at)):
+		return _ghost(p, delta) * CELL
 	_from = p
 	# Snowdrifts while the snow lies deep enough to show them: those round the body are
 	# made a piece a frame (Drifts.prepare).
@@ -130,6 +134,81 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	p = _move_flat(p, delta, jump, reach)
 	_leave_trail(p)
 	return _rise_fall(p, surface, delta, jump) * CELL
+
+
+## The playtest's walk through everything (`noclip`, Cheats «noclip»): the body at `p` (cells) goes where the stick
+## points for `delta` seconds at the walking pace alone (_ghost_pace: no load, weather, water nor mud slows it),
+## through trunks, walls, plants and animals, and stands on the highest ground or water under its head where it is
+## (_ghost_floor: up onto a wall or out of a cliff it walks into, down off it, on the water's surface); it never falls,
+## swims, climbs nor is pushed. Land not made yet stops it, as it stops a body walking (the benchmark's walks wait for
+## the world built ahead). Returns where it is then (cells).
+func _ghost(p: Vector3, delta: float) -> Vector3:
+	afloat = false
+	climbing = false
+	swimming = false
+	jumped = false
+	on_ground = true
+	velocity_y = 0.0
+	water_depth = 0.0
+	water_level = -INF
+	murk = 0
+	in_bog = false
+	weather_scale = 1.0
+	bumped = Vector3.INF
+	_pull_up = 0.0
+	_in_plant = Vector3.INF
+	shove = Vector2.ZERO
+	nudge = Vector2.ZERO
+	glide = move_input.limit_length(1.0) * _ghost_pace()
+	var q := Vector3(p.x + glide.x * delta, p.y, p.z)
+	if not _ghost_made(q):
+		q.x = p.x
+	q.z += glide.y * delta
+	if not _ghost_made(q):
+		q.z = p.z
+	q.y = _ghost_floor(q)
+	return q
+
+
+## The pace of the walk through everything, cells a second: the walking pace, the playtest's multiplier with it.
+func _ghost_pace() -> float:
+	return SPEED * speed_scale
+
+
+## Whether the land under every part of the body at `p` (cells) is made: a chunk not made yet holds a body walking
+## (WorldData.blocks_part), and so it holds the walk through everything.
+func _ghost_made(p: Vector3) -> bool:
+	var x0 := floori(p.x - HALF_WIDTH)
+	var x1 := floori(p.x + HALF_WIDTH)
+	var z0 := floori(p.z - HALF_DEPTH)
+	var z1 := floori(p.z + HALF_DEPTH)
+	return world.chunk_at(x0, z0) != null and world.chunk_at(x1, z0) != null and world.chunk_at(x0, z1) != null \
+		and world.chunk_at(x1, z1) != null
+
+
+## Where the walk through everything (_ghost) stands in the column of the middle of the body at `p` (cells): on the
+## top of the highest ground under its head there, or on the water's surface over it (the drawn wood of the trees
+## and their leaves are not ground, _cell_top's slopes and things standing are); `p`'s height where nothing is.
+func _ghost_floor(p: Vector3) -> float:
+	var x := floori(p.x)
+	var z := floori(p.z)
+	var feet := _feet(x, z, p)
+	for y in range(floori(p.y + HEIGHT), -2, -1):
+		var top := _ghost_top(x, y, z, p, feet)
+		if top > -INF:
+			# A slope going on down into the cell below: the higher of the two.
+			return maxf(top, _ghost_top(x, y - 1, z, p, feet))
+	return p.y
+
+
+## The top (cells) of cell (x, y, z) under the `feet` of the body at `p` when it is ground there, or of the water's
+## surface when it is water (ice is ground); -INF otherwise.
+func _ghost_top(x: int, y: int, z: int, p: Vector3, feet: Rect2) -> float:
+	if world.ground_part(x, y, z, feet.position.x, feet.end.x, feet.position.y, feet.end.y):
+		return y + _cell_top(x, y, z, p)
+	if world.get_cell(x, y, z) == Mat.WATER:
+		return y + (world.water_top(y) if world.get_cell(x, y + 1, z) == Mat.AIR else 1.0)
+	return -INF
 
 
 ## How far aside (cells) a body caught in the ground looks for room (_free_spot), nearest first.

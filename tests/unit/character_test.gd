@@ -878,6 +878,10 @@ func _test_fall() -> void:
 	ch.vitals.falls = false
 	_check(drop.call(Vector3(2.5, 9.0, 2.5), Vector3(4.5, 1.0, 4.5)) == 0.0, "with the test switch off a fall hurts not")
 	ch.vitals.falls = true
+	ch.body.noclip = true
+	_check(drop.call(Vector3(2.5, 9.0, 2.5), Vector3(4.5, 1.0, 4.5)) == 0.0, "the walk through everything falls nowhere")
+	ch.body.noclip = false
+	_check(drop.call(Vector3(4.5, 1.0, 4.5), Vector3(5.5, 1.0, 5.5)) == 0.0, "nor does the count it left behind hurt")
 	ch.vitals.harm = false
 	_check(drop.call(Vector3(2.5, 9.0, 2.5), Vector3(4.5, 1.0, 4.5)) == 0.0, "an invulnerable body is not hurt by a fall")
 	ch.vitals.wound(30.0, "player:x")

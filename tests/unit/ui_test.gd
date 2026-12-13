@@ -126,6 +126,20 @@ func _test_bench_screen_rate() -> void:
 	bench._results = [{"group": "places", "fps": 66.0}]
 	_check(bench._screen_rate() == maxf(DisplayServer.screen_get_refresh_rate(), 0.0),
 		"no menu timed: what the system says")
+	# At the screen's rate the GPU's time sets the cases apart (_by_gpu): the most changed first, within half the
+	# bases' spread marked ≈, a case not timed by the GPU or as its base left out.
+	var base := {"draw_gpu": 8.0}
+	var bases := [base, {"draw_gpu": 9.0}]
+	var others := [{"group": "graphics", "name": "a little", "draw_gpu": 8.4, "ref": base},
+		{"group": "hidden", "name": "trees", "draw_gpu": 3.0, "ref": base},
+		{"group": "graphics", "name": "same", "draw_gpu": 8.1, "ref": base},
+		{"group": "menu", "name": "untimed", "draw_gpu": 0.0, "ref": base}]
+	bench.lines = []
+	bench._by_gpu(others, bases)
+	var texts: Array = bench.lines.map(func(l: Array) -> String: return l[0])
+	_check(texts.size() == 4 and texts[0] == "By the GPU" and bench.lines[0][1] == "strip"
+		and texts[2] == "hidden · trees: GPU 3.0 ms (-5.0)" and texts[3] == "graphics · a little: GPU 8.4 ms (+0.4) ≈",
+		"vsync-capped, the cases by the GPU's ms: %s" % [texts])
 	bench.free()
 
 
@@ -195,7 +209,8 @@ func _test_bench_kinds() -> void:
 		and n.has("stencil marks off") and n.has("trees' alpha late") and n.has("crowns laid out as before")
 		and n.has("vsync off") and n.has("rain") and n.has("fog") and n.has("trees") and n.has("tree shadows")
 		and n.has("shadows off") and n.has("preset low") and n.has("pixel ×3") and n.has("forest, night")
-		and not n.has("snow") and not n.has("grass and bushes") and not n.has("water, day") and not n.has("fire, night"),
+		and not n.has("snow") and not n.has("grass and bushes") and not n.has("water, day") and not n.has("fire, night")
+		and not n.has("shaders rebuilt unchanged"),
 		"the general run is short, in the forest alone, and tells the most: %s" % [n])
 	var own := {}
 	for k: String in Benchmark.KINDS:
@@ -237,7 +252,8 @@ func _test_bench_kinds() -> void:
 	var gn: Array = names.call(graphics)
 	_check(gn.has("grass and bushes") and graphics[gn.find("grass and bushes")].hide == ["chunks: grass", "chunks: bushes"]
 		and gn.has("pixel ×1.5") and gn.has("preset medium") and gn.has("shadow map 2048") and not gn.has("90°")
-		and not gn.has("stencil marks off"), "the graphics' run: %s" % [gn])
+		and not gn.has("stencil marks off") and gn.has("stencil marks off: the trees' only")
+		and gn.has("shaders rebuilt unchanged"), "the graphics' run: %s" % [gn])
 	var water: Array = plan_of.call(["water"])
 	var night: Array = water.filter(func(c: Dictionary) -> bool: return c.get("night_water", false))
 	_check(night.size() == 1 and night[0].name == "water, night" and night[0].anchor
@@ -294,6 +310,18 @@ func _test_bench_shaders() -> void:
 		"the trees' shader defined for its case: %s" % tree.code)
 	BenchShaders.restore(saved)
 	_check(marked.code == was[0] and tree.code == was[1], "and put back after")
+	var marked_tree := Shader.new()
+	marked_tree.code = tree.code.replace("shader_type spatial;\n", "shader_type spatial;\nstencil_mode write, compare_always, 3;\n")
+	var was_tree := marked_tree.code
+	saved = BenchShaders.recode([marked, tree, marked_tree], "stencil_trees")
+	_check(saved.size() == 1 and not marked_tree.code.contains("stencil_mode") and marked.code == was[0] and tree.code == was[1],
+		"the trees' marks alone taken out: %s" % marked_tree.code)
+	BenchShaders.restore(saved)
+	saved = BenchShaders.recode([marked, tree, marked_tree], "same")
+	_check(saved.size() == 2 and marked.code == was[0] + BenchShaders.SAME_MARK and marked_tree.code == was_tree + BenchShaders.SAME_MARK
+		and tree.code == was[1], "the control builds again unchanged the shaders the stencil case changes")
+	BenchShaders.restore(saved)
+	_check(marked.code == was[0] and marked_tree.code == was_tree, "and puts them back")
 	var root := Node3D.new()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = BoxMesh.new()
@@ -389,6 +417,12 @@ func _test_bench_wildfire() -> void:
 	g.said.clear()
 	bench._undo({})
 	_check(g.said.is_empty(), "once: %s" % [g.said])
+	# A walk goes through everything (Body.noclip, set by _apply where the server takes cheats), off again after it;
+	# the run keeps it off otherwise and puts the player's own back at its end (SAFE).
+	g.settings.noclip = true
+	bench._undo({"walk": true})
+	_check(not g.settings.noclip and g.said == [["apply", false]] and Benchmark.SAFE.get("noclip") == false,
+		"the walk through everything is off after a walk, and in the other cases: %s" % [g.said])
 	bench._kinds = ["general"]
 	bench.free()
 
@@ -1420,6 +1454,7 @@ class _BenchSettings:
 	var said: Array
 	var values := {"shadow_quality": 3, "pixel_scale": 2, "water_fx": 1, "sun_rays": true}
 	var shadow_map := 0
+	var noclip := false
 	var SHADOW_MAPS := [1024, 2048]
 	var QUALITIES := [{}, {}, {}]
 	var PIXEL_SIZES := [1, 1.5, 2, 3]
@@ -1439,6 +1474,9 @@ class _BenchSettings:
 
 	func may_cheat() -> bool:
 		return true
+
+	func apply() -> void:
+		said.append(["apply", noclip])
 
 
 class _BenchNet:

@@ -688,12 +688,17 @@ func run_jobs(spent := 0) -> void:
 					# (a log of 2026-12-02 read «383845 ms» as a start that slow).
 					_full_at = Time.get_ticks_msec()
 					Journal.info("start", "every chunk within reach built %.1f s after the world was ready (generated %d ms, meshed %d ms so far)" % [(_full_at - _ready_at) / 1000.0, game.world_maker.gen_us / 1000, mesh_us / 1000])
-	if lagging and not paint_queue.is_empty() and Time.get_ticks_usec() - t0 < job_budget:
+	if (lagging or paused and steady) and not paint_queue.is_empty() and Time.get_ticks_usec() - t0 < job_budget:
 		# Behind the player's walk or a jump the maps are painted with what is left of the
 		# frame: first, a chunk a frame, they held the screen's ground back (a paint and a
-		# part of a mesh a frame; after a teleport some 240 frames, 4 s at 60 a second).
+		# part of a mesh a frame; after a teleport some 240 frames, 4 s at 60 a second). The
+		# benchmark's building (paused and steady) paints while the loading budget lasts: at
+		# a paint a frame the cloud's 3 frames a second timed the forest's base with 474
+		# paints still waiting (its trees in 3D among them) after 150 s (2026-12-13).
 		var tp := Time.get_ticks_usec()
 		_paint(_next_paint())
+		while paused and steady and not paint_queue.is_empty() and Time.get_ticks_usec() - t0 < job_budget:
+			_paint(_next_paint())
 		budget_us += Time.get_ticks_usec() - tp
 	mesh_us += Time.get_ticks_usec() - t0 - spent
 	# The making and building of the world used the far chunks' whole budget: it may grow

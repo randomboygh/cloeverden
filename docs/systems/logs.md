@@ -115,7 +115,7 @@ game goes through the run's cases by itself, a line over the screen telling whic
 stops the run; while it runs, «Other» tells the case in place of the button); then it starts again where it was
 started (the same world, the player where they stood, or the main menu) and opens the report there. Nothing harms
 the player meanwhile (the playtest switches `Benchmark.SAFE`: no hunger, thirst, tiredness nor drowning, cold, falls,
-blows or beast attacks; put back after). Each case is one change from the base (the player's
+blows or beast attacks, the walk through everything off but in the walks; put back after). Each case is one change from the base (the player's
 graphics settings, the world's pine wood, noon, clear weather).
 
 Each case belongs to one run (`of`). The whole run is one list in the order it is timed (`BenchPlans._all`): the
@@ -136,7 +136,8 @@ together now). The runs:
   into the bag for nothing by `Protocol.CRAFT_FREE`, «Free items» on for that one ask, and the hands put back after).
 - **Drawing** (in the general run; `BenchShaders`, plan/optimization_audit.md queue row 2): the stencil marks taken
   out of the opaque shaders (on GL the engine draws every opaque thing once more, depth only, while one marks the
-  stencil: this times that prepass; on Android it must come out at nothing), the trees' crowns throwing their empty
+  stencil: this times that prepass; Android's Mobile renderer draws none, yet the Huawei's Mali-G76 gained 10.6 ms
+  from it, 2026-12-13, so «Graphics» splits it), the trees' crowns throwing their empty
   texels away late, as before SHADERS-3A (`tree_volume.gdshader` `ALPHA_LATE`: what the early test saves; the same
   picture), the crowns laid out as before SHADERS-3B (`TreeVolumes.set_crowns_before`: their cards in no order and
   each leaf clump's card its whole module, as before `tools/art/trees/src/order_crowns.py`; the same picture; the
@@ -157,7 +158,9 @@ together now). The runs:
   switches act only in rain, fog, the morning or by a fire, or were measured: the light trees), parts of the picture
   hidden (`RenderToggles`: the ground; the grass and the bushes; the crowns' node and its shadows; the animals, the
   player and the effects together; the search for their new nodes, `RenderToggles.still`, left off while timed), the
-  interface, the other quality presets and a pixel a step smaller.
+  interface, the other quality presets and a pixel a step smaller; the stencil marks taken out of the trees' shaders
+  alone and, the control, every shader built again unchanged (`BenchShaders` `stencil_trees` and `same`: what
+  changing a shader in place costs by itself, as one GPU may gain from it alone; optimization row 13).
 - **Weather**: downpour, storm, snow, blizzard and dense fog (settled at once by the cheat `weather_now`, what each
   left on the ground put back after), a forest fire at its most round the player (the cheat `wildfire`:
   `Wildfire.light_round` sets the 10 trees nearest the player alight and the grass round them, as many columns as
@@ -174,8 +177,9 @@ together now). The runs:
   queue row 1).
 - **World**: the far chunks let go of and built again at the budget the frame allows here and (where that is more, on
   a PC) at the phones', and a walk of 30 s up the screen (north) from the forest through new land as with the keys
-  held (`Controls.bench_move`; a step aside where something stops the player, `Benchmark._steer`) with the world built
-  as in play: the cells walked, the share of frames with a chunk on the screen not built yet
+  held (`Controls.bench_move`) walking through everything (the playtest switch «Noclip», `Body.noclip`, where cheats
+  are taken: a PC's walk without it stuck on the trees after 11 cells, 2026-12-13; else a step aside where something
+  stops the player, `Benchmark._steer`) with the world built as in play: the cells walked, the share of frames with a chunk on the screen not built yet
   (`ChunkStreamer.lagging`), the time till the screen is whole after it (at most 20 s), the far chunks' budget.
 
 The base is timed again before a case once 8 were set against it since it was last timed (`BenchPlans._with_agains`),
@@ -183,8 +187,13 @@ and a case is set against the last one before it: what changes as the run goes o
 growing round a place just reached) is not taken for a case's. The places are the plan's (`BenchLand.place`), each a
 dry column the player stands on, reached as the «Markers» tab does (`Character.travel_to_column`).
 A case is timed once the chunks within reach are built (`ChunkStreamer.left_to_build`; the game paused meanwhile, so
-they are built on the loading budget as behind the menu but no farther, `ChunkStreamer.steady`, at most 20 s, 60 s at
-a new place), with the world then held
+they are built on the loading budget as behind the menu but no farther, `ChunkStreamer.steady`, at most 60 s, 150 s at
+a new place) and nothing was left for `Benchmark.BUILT_STEADY_FRAMES` frames in a row (what is within reach is listed
+again a frame after a setting changed the picture's size: the user saw cases timed with the world not whole,
+2026-12-13), built again after the settling if that brought something (the weather's ground, the trees painted
+again; `SETTLE_AGAIN_MS` settled then), the maps and the trees in 3D painted meanwhile while the loading budget
+lasts (`ChunkStreamer.steady`; a paint a frame left the cloud's base 474 of them after 150 s), a case timed with
+chunks or paints still left saying how many in its line, with the world then held
 as it is (`ChunkStreamer.hold`: nothing built, made, painted on the map or let go of, a chunk being built past the
 reach let go of, `drop_beyond_reach`, so every case draws the same chunks; the first case, «chunks being built», times the building round the player on arriving in the forest, as in
 play, unless fewer than 4 chunks are left, and is not set against the base, which draws more), the shaders its settings
@@ -212,7 +221,9 @@ no trip to its world); there, without cheats (a server without them), the cases 
 left out. The report (internal English) has the base, the device's
 screen and settings, the screen's rate (the usual rate the pause menu's frames came near, as it draws next to
 nothing: a browser does not say its own, and the phone browser of 2026-12-13 ran at 90 where 60 had been taken;
-else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the biggest drops and gains against their bases, the bases over the run, then each group of
+else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the biggest drops and gains against their bases
+(where the base runs at the screen's rate and the GPU is timed, as a PC's at its vsync, also «By the GPU»: the cases by
+the GPU's ms against their bases', the most changed first, `Benchmark._by_gpu`, one 4 ms or more slower marked), the bases over the run, then each group of
 cases under `###`, a case whose game's code takes 0.2 ms or more longer than its base's followed by the parts of it
 that grew, the most first (`Benchmark._work_change`); the run ends on its tab of «Analytics» («Back» to «Other»), «Copy tab» takes it, «Copy all» and
 «Share» the whole window with it last; it goes to the journal as well.

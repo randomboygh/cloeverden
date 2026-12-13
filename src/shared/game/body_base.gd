@@ -164,6 +164,9 @@ var snow_grip := 0.0
 ## Playtest switch: a press of jump in the air jumps again, to climb out of a deep
 ## pit by pressing it over and over.
 var air_jumps := false
+## Playtest switch (Cheats «noclip»): on foot the body walks through everything, on the highest ground or water
+## under its head (Body._ghost), never falling, swimming nor climbing.
+var noclip := false
 ## Riding a vessel (Character.riding): the share of the walking pace it goes at on
 ## water, 0 on foot. Afloat the body keeps to the water's surface and to water (see _sail).
 var vessel := 0.0

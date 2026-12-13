@@ -141,7 +141,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   (the benchmark times a case, `src/client/ui/benchmark.gd`) both give nothing: no chunk is made, built, painted on
   the map or let go of, `left_to_build()` tells how many chunks within reach are not built yet and
   `drop_beyond_reach()` lets go of a chunk being built past it (behind the menu the reach is farther), which would
-  come in a step a case; `steady` (set for the whole run) keeps a pause from building past the reach of play;
+  come in a step a case; `steady` (set for the whole run) keeps a pause from building past the reach of play
+  and has it paint (`paint_queue`: the maps, the trees in 3D) while the loading budget lasts, not one a frame (at
+  3 frames a second the cloud's forest base was timed with 474 paints waiting, 2026-12-13);
   `build_chunk` /
   `build_around` call `session.make_chunk` whole (`_whole`: the maps are painted at once; `build_around`
   first sends the server the body — `mirror.send_input`, so that the session makes and forgets around the new
