@@ -127,7 +127,7 @@ func take(r: Array) -> void:
 		node.scale = Vector3.ONE / 16.0
 		node.position = r[2] - Vector3(0.0, SINK, 0.0)
 		node.rotation.y = float(r[3])
-		node.layers = PixelView.LAYER_THINGS
+		node.layers = PixelView.LAYER_MOVING
 		_fit(node)
 		add_child(node)
 		var trail: Array[Vector4] = []
@@ -332,7 +332,7 @@ func _oars(node: MeshInstance3D, item: String) -> Array:
 		var oar := MeshInstance3D.new()
 		oar.mesh = _oar_mesh
 		oar.material_override = game.low_mat
-		oar.layers = PixelView.LAYER_THINGS
+		oar.layers = PixelView.LAYER_MOVING
 		# Turned about the oarlock, the shear moves it out of its box (see _fit).
 		oar.extra_cull_margin = 16.0 * 4.0
 		oar.position = -Vector3(0.5, 0.5, 0.5)

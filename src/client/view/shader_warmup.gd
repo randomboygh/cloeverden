@@ -231,14 +231,14 @@ func _build() -> void:
 		standing.add_child(shade)
 		_collect(standing, kinds)
 		standing.free()
-	# An animal, which may not be around yet: the player's figure on the animals' layer
-	# (the same shader and the same kind of mesh).
+	# An animal, which may not be around yet: the player's figure on the animals' layer (PixelView.LAYER_MOVING, lit
+	# by a real shadow's twin; the same shader and the same kind of mesh).
 	var figure: MeshInstance3D = game.player.sprite if game.player != null and "sprite" in game.player else null
 	if figure != null and figure.mesh != null:
 		var animal := MeshInstance3D.new()
 		animal.mesh = figure.mesh
 		animal.material_override = figure.material_override
-		animal.layers = PixelView.LAYER_THINGS
+		animal.layers = PixelView.LAYER_MOVING
 		var key := _key(animal)
 		if not kinds.has(key):
 			kinds[key] = animal
@@ -251,7 +251,7 @@ func _build() -> void:
 		var fish := MeshInstance3D.new()
 		fish.mesh = under.mesh
 		fish.material_override = under.material_override
-		fish.layers = PixelView.LAYER_THINGS
+		fish.layers = PixelView.LAYER_MOVING
 		var fish_key := _key(fish)
 		if not kinds.has(fish_key):
 			kinds[fish_key] = fish

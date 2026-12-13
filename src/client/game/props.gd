@@ -880,7 +880,7 @@ func hold_new(id: String, corner: Vector3i, turn: int, look: Material = null) ->
 	if _held_new == null or not is_instance_valid(_held_new):
 		_held_new = MeshInstance3D.new()
 		_held_new.scale = Vector3.ONE / 16.0
-		_held_new.layers = PixelView.LAYER_THINGS
+		_held_new.layers = PixelView.LAYER_MOVING
 		game.world_root.add_child(_held_new)
 	if _held_new.get_meta("key", "") != key:
 		_held_new.mesh = _model(kind, turn).build_mesh()

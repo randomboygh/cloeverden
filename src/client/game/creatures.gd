@@ -831,8 +831,8 @@ func _on_born(a) -> void:
 	var sprite := MeshInstance3D.new()
 	sprite.mesh = looks[a.kind].mesh
 	_show(a, sprite, 0)
-	# The player's real shadow from a fire falls on it (PixelView.LAYER_THINGS, shadow_on_things).
-	sprite.layers = PixelView.LAYER_THINGS
+	# Lit by a real shadow's twin: a beast walking by a fire would redraw its cube every frame (PixelView.LAYER_MOVING).
+	sprite.layers = PixelView.LAYER_MOVING
 	sprite.position = PixelView.snap(a.pos + Vector3(0.0, a.lift, 0.0))
 	add_child(sprite)
 	_sprites[a] = sprite
@@ -1059,7 +1059,7 @@ func _adopt(b: Body, look: Look, now: float) -> void:
 func _own_sprite(b: Body, now: float) -> void:
 	b.sprite = MeshInstance3D.new()
 	b.sprite.mesh = looks[b.kind].mesh
-	b.sprite.layers = PixelView.LAYER_THINGS
+	b.sprite.layers = PixelView.LAYER_MOVING
 	b.sprite.position = PixelView.snap(b.at)
 	add_child(b.sprite)
 	b.frame = -1

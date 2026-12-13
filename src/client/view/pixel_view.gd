@@ -47,10 +47,9 @@ const LIT_BY_FIRES := 0xFFFFF & ~(LAYER_UNLIT | LAYER_SUN_CASTER)
 ## stopped the game at dusk, 2026-11-08); for the ground alone they are a few.
 const LAYER_GROUND := 32
 const LIT_BY_SHADOW := LAYER_GROUND
-## The things set on the ground (chests, workbenches, lamps, what lies there) and the
-## animals: lit by a real shadow too (shadow_on_things: wherever there is one, from «среднее» of «Качество
-## теней»), so the player's shadow falls on them; that builds their shaders
-## of the shadow's pass as well, a few more, behind the loading screen (ShaderWarmup).
+## The things set on the ground (chests, workbenches, lamps, what lies there): lit by a real shadow too
+## (shadow_on_things: wherever there is one, from «среднее» of «Качество теней»), so the player's shadow falls on
+## them; that builds their shaders of the shadow's pass as well, a few more, behind the loading screen (ShaderWarmup).
 const LAYER_THINGS := 64
 ## The lights set down (lanterns, candles, torches: Props._add_lamp), whose flame burns just over their top: from
 ## their own light with a real shadow (Effects.pick_shadow_fires) the top threw a dark ring metres round them and the
@@ -68,6 +67,17 @@ static var plant_casters := 0
 ## its real shadow (from «высокое», Effects.OTHERS_TORCH_CASTERS) of all but them, as the player's own torch leaves
 ## the player out (Player.TORCH_CASTERS); else the figure holding it would throw its own dark shape behind it.
 const LAYER_OTHERS := 1024
+## What moves on its own: the animals (their carcasses too), the boats and their oars, the tumbleweeds and the thing
+## held for placing. A light with a real shadow does not light them (its twin does, as the player's figure): the
+## renderer marks a light's shadow to be drawn again whenever a shadow-casting thing it lights moves (Godot 4.5.1
+## renderer_scene_cull.cpp, pairing by the light's cull mask), so an animal walking by a campfire redrew the fire's
+## whole cube every frame (town at night: +313,700 shadow primitives and +207 draws a frame, optimization row 24).
+## They still cast (shadow_caster_mask), caught up by ShadowRefresh's refreshes as the player's shadow is; the
+## player's real shadow no longer darkens them.
+const LAYER_MOVING := 2048
+## The benchmark's «as before» (BenchWalker): a real shadow lights LAYER_MOVING too, as it lit the animals on
+## LAYER_THINGS before optimization row 24.
+static var moving_lit := false
 ## How many torches, fires and other point lights Android's renderer (Vulkan Mobile) lights
 ## a mesh with at most: the first it finds of those that reach the mesh, in no order, the
 ## rest left out. Lights of no energy count too, so they are hidden, and the glows give way
@@ -455,9 +465,9 @@ static func real_shadow(light: OmniLight3D, on: bool) -> void:
 		twin_follow(light, light.light_energy)
 
 
-## The layers a real shadow lights: the ground, and the things with `things`.
+## The layers a real shadow lights: the ground, and the things with `things` (what moves too with moving_lit).
 static func lit_by_shadow(things: bool) -> int:
-	return LIT_BY_SHADOW | (LAYER_THINGS if things else 0)
+	return LIT_BY_SHADOW | ((LAYER_THINGS | (LAYER_MOVING if moving_lit else 0)) if things else 0)
 
 
 ## The twin of `light` (see real_shadow) burns at `energy`, as far and in the colour of it.

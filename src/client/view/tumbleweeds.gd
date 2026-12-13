@@ -180,7 +180,7 @@ func _put(world, spot: Vector2, wind: Vector2) -> bool:
 		var m := MeshInstance3D.new()
 		m.mesh = _mesh
 		m.material_override = PlayerScript.sprite_material(SpriteShader, _sheet)
-		m.layers = PixelView.LAYER_THINGS
+		m.layers = PixelView.LAYER_MOVING
 		m.extra_cull_margin = 16.0
 		add_child(m)
 		b = {"node": m}
