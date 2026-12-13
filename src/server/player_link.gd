@@ -42,6 +42,8 @@ const PROPS_RINGS := 64
 ## The points of the skills, growing with each swing, are told no more often than this
 ## (seconds), and at once when a level rose.
 const SKILLS_EVERY := 1.0
+## How often what acts on the body is looked at for a change (Protocol.EFFECTS), seconds.
+const EFFECTS_EVERY := 1.0
 ## Seconds between the minds of the animals near (Protocol.MINDS) while the player asked
 ## for them, and how far round the body they are told (world units).
 const MINDS_EVERY := 0.25
@@ -126,6 +128,9 @@ var _skills := true
 var _skills_now := false
 var _skills_sent := -1.0
 var _vitals: Array = []
+## What acts on the body as last told (Protocol.EFFECTS), and when it was last looked at.
+var _effects: Array = []
+var _effects_seen := -1.0
 ## The undo and redo counts the client was last told (Protocol.PLAN_HISTORY).
 var _history := [0, 0]
 ## On joining, every thing placed and every animal there is goes in one flush.
@@ -431,6 +436,12 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		_knowledge = false
 		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
 	var now_s := Time.get_ticks_msec() / 1000.0
+	if _effects_seen < 0.0 or now_s - _effects_seen >= EFFECTS_EVERY:
+		_effects_seen = now_s
+		var effects: Array = who.effects_now()
+		if effects != _effects:
+			_effects = effects
+			out.append(_event(Protocol.EFFECTS, effects))
 	if _skills and (_skills_now or now_s - _skills_sent >= SKILLS_EVERY):
 		_skills = false
 		_skills_now = false

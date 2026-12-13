@@ -40,6 +40,7 @@ func update(delta: float) -> void:
 	var toil := 0.0
 	if stride >= STILL and body.move_input.length() > 0.1 and not body.swimming:
 		toil = clampf((1.0 - body.weather_scale) / (1.0 - Body.WEATHER_FLOOR), 0.0, 1.0)
+	walk_toil = toil
 	var left := delta
 	while left > 0.0:
 		var d := minf(left, VITALS_STEP)
@@ -274,6 +275,46 @@ static func cause_text(cause: String) -> Array:
 		"fall":
 			return ["[you_crashed]", "[fell_from_a_great_height]"]
 	return ["[you_perished]", ""]
+
+
+## What acts on the body now, for the person tab's state (Protocol.EFFECTS): the timed
+## effects of Vitals (whole seconds left, their strength), the sleep's pace, the weather's
+## parts (felt), the toil of walking into it and what gave each timed effect (sources).
+## Rounded, so it changes about once a second.
+func effects_now() -> Array:
+	var v := vitals
+	var weather := []
+	if felt.size() == 6:
+		weather = [roundi(felt[0]), roundi(felt[1]), roundi(felt[2]), felt[3], roundi(felt[4]), felt[5]]
+	return [ceili(v.extra_time) if v.extra > 0.0 else 0, roundi(v.tea_heat), ceili(v.tea_heat_time), roundi(v.vigor * 100.0),
+		ceili(v.vigor_time), ceili(v.calm), roundi(v.mending), ceili(v.mending / v.mend_rate) if v.mending > 0.0 and v.mend_rate > 0.0 else 0,
+		snappedf(v.sleep_rate, 0.1), weather, roundi(walk_toil * 100.0), sources.duplicate()]
+
+
+## Takes what effects_now gave (the client's copy): an entry of the wrong kind is left out.
+func take_effects(a: Array) -> void:
+	if a.size() < 12:
+		return
+	for i in 9:
+		if not (a[i] is int or a[i] is float):
+			return
+	var v := vitals
+	v.extra_time = float(a[0])
+	v.tea_heat = float(a[1])
+	v.tea_heat_time = float(a[2])
+	v.vigor = float(a[3]) / 100.0
+	v.vigor_time = float(a[4])
+	v.calm = float(a[5])
+	v.mending = float(a[6])
+	v.mend_rate = v.mending / float(a[7]) if float(a[7]) > 0.0 else 0.0
+	v.sleep_rate = float(a[8])
+	felt = a[9] if a[9] is Array and a[9].size() == 6 else []
+	walk_toil = float(a[10]) / 100.0 if a[10] is int or a[10] is float else 0.0
+	sources = {}
+	if a[11] is Dictionary:
+		for k: Variant in a[11]:
+			if a[11][k] is String:
+				sources[str(k)] = a[11][k]
 
 
 ## The death and this life's statistics, kept in the player's save (see SaveGame.track).

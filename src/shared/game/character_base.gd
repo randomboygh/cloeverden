@@ -151,6 +151,15 @@ var seat := 0
 ## The current of the river where the body is (Currents), in cells a second: set on
 ## the server's (Session), told to the client's copy (Protocol.FLOW); Body.flow.
 var flow := Vector2.ZERO
+## What the weather does to the body now (the person tab's state, Protocol.EFFECTS): the
+## felt parts of the last warmth step (_warm: air, fire, clothes, roof, felt in all, in
+## degrees, swimming), [] before the first; how far walking into the weather holds the body
+## back (0..1, Vitals.step's toil); and the thing that gave each timed effect of food or
+## drink (Vitals: "gold", "warm", "vigor", "calm", "visions", "mend" -> its id, "" for no
+## thing: golden health asleep by a fire). Not saved: a loaded world shows plain pictures.
+var felt: Array = []
+var walk_toil := 0.0
+var sources := {}
 ## How much of the slowing of an overloaded bag (Inventory.speed_factor) a vessel feels:
 ## the water carries the rest.
 const LOAD_AFLOAT := 0.5
