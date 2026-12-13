@@ -549,6 +549,10 @@ func _settle(shot: Dictionary) -> void:
 	if shot.has("mine_land"):
 		var at := Vector3i((main.player.position / main.CELL + Vector3(shot.mine_land[0], 0.0, shot.mine_land[1])).floor())
 		main.session.territory.add_claim(by, main.session.placed.put(Items.with_prop("post"), at, {"by": by}))
+	# Bells a teammate rang ([east, south] cells off): marked on the minimap, kept at its edge (Main.bell_rang) for ten
+	# minutes, longer than the shot takes.
+	for r: Array in shot.get("rang", []):
+		main.bell_rang(main.player.position + Vector3(r[0], 0.0, r[1]) * main.CELL, 128.0, 600.0)
 
 
 ## No trees nor bushes in the box [west, north, east, south] cells off the player (shot key `clear_trees`: a glade to

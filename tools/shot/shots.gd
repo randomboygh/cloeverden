@@ -946,6 +946,9 @@ const SHOTS := {
 	# Two bells set down by day, grass hidden.
 	"bell": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true,
 		"put": [["tools:bell", [-2.0, -3.0]], ["tools:bell", [2.0, -3.0]]]},
+	# Bells a teammate rang: one on the minimap, one far off kept at its edge; the full map with both.
+	"bell-call": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true,
+		"put": [["tools:bell", [2.0, -3.0]]], "rang": [[24.0, -30.0], [-200.0, 90.0]]},
 	"bell-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "turn": 6,
 		"put": [["tools:bell", [-2.0, -3.0]], ["tools:bell", [2.0, -3.0]]]},
 	# A campfire in a calm and in a gale blowing east (its flames, sparks and smoke lean downwind).
