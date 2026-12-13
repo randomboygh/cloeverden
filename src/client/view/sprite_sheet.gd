@@ -64,10 +64,15 @@ func image_size() -> Vector2i:
 	return Vector2i(frame_size.x * columns, frame_size.y * directions.size())
 
 
-## Puts the drawn grid into the texture.
+## Puts the drawn grid into the texture: drawn over the one there when it is as big (a texture made anew can hold the
+## frame while the graphics card's driver makes it with the GPU busy: on a PC each hand changed in the bag made the
+## bag's figure one, ~40 ms of «engine scripts», 2026-12-13), else a texture of the new size.
 func show(img: Image) -> void:
 	if texture == null:
 		texture = ImageTexture.create_from_image(img)
+	elif Vector2i(texture.get_size()) == img.get_size() and texture.get_format() == img.get_format() \
+			and not img.has_mipmaps():
+		texture.update(img)
 	else:
 		texture.set_image(img)
 

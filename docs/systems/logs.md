@@ -152,7 +152,8 @@ together now). The runs:
   with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), and with the figure's right hand in the
   bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`; on a PC such taps stood
   40–55 ms of «engine», 2026-12-11, ~15 ms after #1272 with «draw» waiting less, as a frame that waits for the GPU
-  does, 2026-12-13), each set against the night there and followed by a line of what each switch cost: the slowest of
+  does; the marks then named the bag's figure, which made a texture anew on each change, ~40 ms of `engine scripts`
+  in those frames, now drawn into its one texture and kept by what is held, 2026-12-13), each set against the night there and followed by a line of what each switch cost: the slowest of
   the 4 frames from it on, on average, its parts, the game's code in it and in how many of them each of `PerfPanel`'s
   marks came (`Benchmark._after`; `ui atlas`: the interface's page of pictures sent to the graphics card,
   `UiAtlas.sends`; `glyphs`: glyphs the interface's font drew anew, counted only while a benchmark takes the frames;

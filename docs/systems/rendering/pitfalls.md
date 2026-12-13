@@ -296,6 +296,13 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   (their rings by `light_xz`, set before the move): a bush's leaves in `tree_volume.gdshader` (as the pictured
   trees' crown lean, `CROWN_LEAN`, did) move only by day, and slide back along the light to the point's own depth,
   so nothing that stood behind it in the light starts shading it.
+- Don't make textures in play where a same-size picture can be drawn into the one there: `ImageTexture.update`
+  draws over it, while `create_from_image` and `set_image` make a new one (glGenTextures), which a PC's GL driver
+  can hold the frame for while the GPU is busy (each change of the hands made the bag's figure one: ~40 ms of
+  «engine scripts» on a GTX 1650, 2026-12-13; `SpriteSheet.show` updates in place). The cloud never shows such
+  waits (llvmpipe has no frames queued); an apitrace of a container run (`apt-get install apitrace`, then
+  `xvfb-run apitrace trace --api gl godot --rendering-driver opengl3 …`, `apitrace dump --grep=…`) lists the GL
+  objects a frame makes.
 - A picture that holds data, not colours, is imported with `process/fix_alpha_border` on (every `.import`, not
   committed): in an RGBA8 picture each texel under alpha 20 gets the colour of the nearest texel with more
   within 4 px, and the game (and an exported one) reads the import (`Content.picture`, `Content.live` off; the
