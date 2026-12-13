@@ -940,6 +940,13 @@ func _test_compass_homes() -> void:
 	_check(edge.any(func(h: Array) -> bool: return h[0].x > 78.0 and h[0].x < 100.0)
 		and edge.any(func(h: Array) -> bool: return h[0].y > 78.0 and h[1] == Color.GREEN),
 		"towards the nearer workbench to the east and the own land to the south: %s" % [edge])
+	# The wind rose: its north ray red at the top when turned north up, at the right turned a quarter.
+	var up := Minimap.rose_image(0.0)
+	var right := Minimap.rose_image(PI / 2.0)
+	var mid := (Minimap.ROSE_SIDE - 1) / 2
+	_check(up.get_pixel(mid, mid - 4) in Minimap.ROSE_NORTH and up.get_pixel(mid, mid + 4) in Minimap.ROSE_SOUTH
+		and right.get_pixel(mid + 4, mid) in Minimap.ROSE_NORTH and right.get_pixel(mid - 4, mid) in Minimap.ROSE_SOUTH
+		and up.get_pixel(0, 0).a == 0.0, "the wind rose's north ray points the way it is turned")
 	mm.free()
 
 

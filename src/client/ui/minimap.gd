@@ -53,23 +53,18 @@ const LEAVES := Color(0.18, 0.38, 0.16)
 const SHALLOW := Color(0.36, 0.6, 0.68)
 const DEEP := Color(0.12, 0.24, 0.42)
 const UNSEEN := Color(0.1, 0.1, 0.12)
-## The wind rose a compass shows in the top right corner (see draw_homes): its north ray red,
-## each ray lit on one side; `o` its middle, `.` empty, outlined dark round the rest.
-const ROSE := [
-	".....R.....",
-	"....RRr....",
-	"..g.RRr.g..",
-	"....RRr....",
-	".WWWWWWWWW.",
-	"WWWWWoggggg",
-	".ggggggggg.",
-	"....WWg....",
-	"..g.WWg.g..",
-	"....WWg....",
-	".....W.....",
-]
-const ROSE_COLORS := {"R": Color("#f06c54"), "r": Color("#9a2232"), "W": Color("#ece8dc"), "g": Color("#8c8c96"),
-	"o": Color("#281e1e")}
+## The wind rose a compass shows in the top right corner (see rose_image): its side in pixels,
+## how many ways it turns (one picture each, made once), and the colours of each ray's lit
+## and shaded halves: the north red, the south blue, east and west light, the four between
+## dark.
+const ROSE_SIDE := 23
+const ROSE_TURNS := 64
+const ROSE_NORTH := [Color("#f06c54"), Color("#9a2232")]
+const ROSE_SOUTH := [Color("#6eb4ec"), Color("#2c5ca0")]
+const ROSE_SIDES := [Color("#ece8dc"), Color("#8c8c96")]
+const ROSE_BETWEEN := Color("#60606c")
+## A minimap narrower than this has no room for the wind rose.
+const ROSE_MIN_SIDE := 60
 
 ## The explored map by region (Vector2i): {"image", "texture", "dirty"}. Region r holds
 ## the columns r * REGION * CHUNK on, each pixel two by two cells.
@@ -96,6 +91,8 @@ var _mark_colors := {}
 ## HOME_KINDS] each (see set_marks), and whether a compass is in the bag (set_compass).
 var homes: Array = []
 var compass := false
+## The wind rose's pictures by turn (see draw_homes).
+var _roses := {}
 var sea := 0
 var top := 0
 ## The side of the map on screen (one of SIDES, see set_side).
@@ -164,6 +161,8 @@ func _init() -> void:
 	add_child(_ground)
 	_top = Layer.new(_draw_top)
 	_top.position = Vector2(FRAME, FRAME)
+	# The wind rose's picture drawn pixel for pixel.
+	_top.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_top)
 	_note = UiStyle.label("")
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -393,8 +392,8 @@ func set_compass(on: bool) -> void:
 
 
 ## With a compass (set_compass), over a map drawn as draw_ground does: the dots of
-## edge_homes kept at the edge, towards them, and a small wind rose in the top right
-## corner (ROSE).
+## edge_homes kept at the edge, towards them, and a wind rose in the top right corner
+## that turns with the camera, its north ray always towards the north (rose_image).
 func draw_homes(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
 	if not compass:
 		return
@@ -403,17 +402,53 @@ func draw_homes(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -
 		box.position = box.position.clamp(rect.position, rect.end - box.size)
 		canvas.draw_rect(box, UiStyle.DARK_INK)
 		canvas.draw_rect(box.grow(-1), h[1])
-	# A small wind rose in the top right corner, its north red.
-	var at := Vector2(rect.end.x - ROSE[0].length() - 3, rect.position.y + 3)
-	for y in ROSE.size():
-		for x in ROSE[y].length():
-			if ROSE[y][x] != ".":
-				canvas.draw_rect(Rect2(at + Vector2(x - 1, y), Vector2(3, 1)), UiStyle.DARK_INK)
-				canvas.draw_rect(Rect2(at + Vector2(x, y - 1), Vector2(1, 3)), UiStyle.DARK_INK)
-	for y in ROSE.size():
-		for x in ROSE[y].length():
-			if ROSE[y][x] != ".":
-				canvas.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), ROSE_COLORS[ROSE[y][x]])
+	# A wind rose in the top right corner, its north ray towards the north as the camera
+	# is turned (the map stays north up, view_up is where the camera looks on it).
+	if rect.size.x < ROSE_MIN_SIDE:
+		return
+	var turn := posmod(roundi(-Vector2(0.0, -1.0).angle_to(view_up) / TAU * ROSE_TURNS), ROSE_TURNS)
+	if not _roses.has(turn):
+		_roses[turn] = ImageTexture.create_from_image(rose_image(TAU * turn / ROSE_TURNS))
+	canvas.draw_texture(_roses[turn], Vector2(rect.end.x - ROSE_SIDE - 1, rect.position.y + 1))
+
+
+## The wind rose turned `angle` clockwise from north up, ROSE_SIDE pixels a side: four long
+## rays and four short ones between them, each a kite halved along its length into a lit and
+## a shaded half, laid out pixel by pixel (so it stays pixel art turned any way), outlined
+## dark round the outside, a dark dot in the middle.
+static func rose_image(angle: float) -> Image:
+	var img := Image.create(ROSE_SIDE, ROSE_SIDE, false, Image.FORMAT_RGBA8)
+	var mid := (ROSE_SIDE - 1) / 2
+	# [tip, a corner of the base, colour] of each half, the short rays first, under the long.
+	var halves := []
+	for k: int in [1, 3, 5, 7, 0, 2, 4, 6]:
+		var long := k % 2 == 0
+		var way := Vector2(sin(angle + k * PI / 4.0), -cos(angle + k * PI / 4.0))
+		var tip := way * (11.0 if long else 8.0)
+		var side := Vector2(-way.y, way.x) * (3.0 if long else 2.0)
+		var colors: Array = ROSE_NORTH if k == 0 else ROSE_SOUTH if k == 4 else ROSE_SIDES if long else [ROSE_BETWEEN, ROSE_BETWEEN]
+		halves.append([tip, -side, colors[0]])
+		halves.append([tip, side, colors[1]])
+	for y in ROSE_SIDE:
+		for x in ROSE_SIDE:
+			var p := Vector2(x - mid, y - mid)
+			for h: Array in halves:
+				if Geometry2D.point_is_inside_triangle(p, Vector2.ZERO, h[0], h[1]):
+					img.set_pixel(x, y, h[2])
+	img.set_pixel(mid, mid, UiStyle.DARK_INK)
+	var outline := []
+	for y in ROSE_SIDE:
+		for x in ROSE_SIDE:
+			if img.get_pixel(x, y).a > 0.0:
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n := Vector2i(x, y) + d
+				if n.x >= 0 and n.y >= 0 and n.x < ROSE_SIDE and n.y < ROSE_SIDE and img.get_pixelv(n).a > 0.0:
+					outline.append(Vector2i(x, y))
+					break
+	for o: Vector2i in outline:
+		img.set_pixelv(o, UiStyle.DARK_INK)
+	return img
 
 
 ## What a compass keeps at the edge of a map drawn as draw_ground does, [where on screen

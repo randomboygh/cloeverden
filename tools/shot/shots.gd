@@ -2051,6 +2051,9 @@ const SHOTS := {
 	"compass-minimap": {"time": 0.45, "season": 1, "touch": true, "warm": true, "carry": "tools:compass", "mine": [["tools:grass_mat", [-90.0, -30.0]],
 		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]], ["tools:chest", [140.0, 20.0]]],
 		"mine_land": [-20.0, 140.0]},
+	# The same with the camera turned three eighths: the wind rose turned with it.
+	"compass-turned": {"time": 0.45, "season": 1, "touch": true, "warm": true, "turn": 3, "carry": "tools:compass", "mine": [["tools:grass_mat", [-90.0, -30.0]],
+		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "mine_land": [-20.0, 140.0]},
 	"compass-bag": {"time": 0.45, "season": 1, "touch": true, "warm": true, "bag": true, "give": "tools:compass"},
 	"compass-none": {"time": 0.45, "season": 1, "touch": true, "warm": true, "mine": [["tools:grass_mat", [-90.0, -30.0]],
 		["core:campfire", [-95.0, -20.0]], ["tools:chest", [60.0, 110.0]], ["tools:workbench", [100.0, 10.0]]], "mine_land": [-20.0, 140.0]},
