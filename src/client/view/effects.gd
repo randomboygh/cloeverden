@@ -227,8 +227,9 @@ func _make_petals() -> void:
 
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
-## centre; `ground` the height the player stands on.
-func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool) -> void:
+## centre; `ground` the height the player stands on. The emitters follow the view every frame; with `slow` (Sky.update,
+## SLOW_STEP seconds apart) they are also turned on and off and lit, and the fires fanned and their shadows dimmed.
+func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool, slow := true) -> void:
 	var top := ground + 7.0
 	# A point at height h shows at screen-plane y = z - h, so emitters sit further south.
 	rain.position = Vector3(view.x, top, view.y + top)
@@ -270,7 +271,8 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(pollen, dir, 1.0, 0.2)
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
-	fan_fires(dir, wind)
+	if slow:
+		fan_fires(dir, wind)
 	step_wildfire(delta, view, clock, sky)
 	for i in range(_burst_wait.size() - 1, -1, -1):
 		var b: Array = _burst_wait[i]
@@ -284,49 +286,34 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	var outside := enabled and not indoor
 	var season: int = clock.season
 	var daylight: float = sky.daylight
-	rain.emitting = outside and clock.rain > 0.15
-	downpour.emitting = outside and clock.rain > 0.7
-	hail.emitting = outside and clock.hail > 0.3
-	snowfall.emitting = outside and clock.snowing > 0.15
-	blizzard.emitting = outside and clock.snowing > 0.8
-	sand.emitting = outside and clock.sand > 0.3
 	var calm: bool = clock.rain < 0.15 and clock.snowing < 0.15 and clock.sand < 0.3 and clock.storm_wind < 1.5
-	leaves.emitting = outside and season == 2
-	gale.emitting = outside and season == 2 and wind > 0.8 and sky.leaf_amount > 0.57
+	if slow:
+		rain.emitting = outside and clock.rain > 0.15
+		downpour.emitting = outside and clock.rain > 0.7
+		hail.emitting = outside and clock.hail > 0.3
+		snowfall.emitting = outside and clock.snowing > 0.15
+		blizzard.emitting = outside and clock.snowing > 0.8
+		sand.emitting = outside and clock.sand > 0.3
+		leaves.emitting = outside and season == 2
+		gale.emitting = outside and season == 2 and wind > 0.8 and sky.leaf_amount > 0.57
+		fireflies.emitting = enabled and daylight < 0.3 and (season == 0 or season == 1) and calm \
+			and not fireflies.emission_points.is_empty()
+		pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
+		_slow_light(sky)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	if tearing:
 		_place_torn(view, sky)
 		torn.speed_scale = 0.6 + 0.4 * clampf((wind - TORN_WIND) / (TORN_FULL - TORN_WIND), 0.0, 1.0)
 	torn.emitting = tearing and not torn.emission_points.is_empty()
 	_update_petals(view, sky, clock, outside)
-	fireflies.emitting = enabled and daylight < 0.3 and (season == 0 or season == 1) and calm \
-		and not fireflies.emission_points.is_empty()
-	pollen.emitting = outside and daylight > 0.6 and (season == 0 or season == 1) and calm
 	step_moths(delta, view, sky, clock, enabled and calm)
-	# Particles are unshaded: on a dark night rain shows only near the torch light.
-	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0)
-	if light != _light_given:
-		_light_given = light
-		for p in weather_emitters:
-			var m: ShaderMaterial = (p.mesh as QuadMesh).material
-			m.set_shader_parameter("light", light)
-		(petals_lying.multimesh.mesh as QuadMesh).material.set_shader_parameter("light", light)
 	bolt_time -= delta
 	if bolt_time <= 0.0 and bolt.visible:
 		bolt.visible = false
 		bolt_light.light_energy = 0.0
 		bolt_light.visible = false
-	shadow_energy = lerpf(SHADOW_ENERGY.x, SHADOW_ENERGY.y, clampf(sky.sky_light / 0.45, 0.0, 1.0))
-	dark = sky.sun_light < SHADOW_SKY
-	# At dusk the shadows darken in over a short while instead of popping in.
-	var opacity := clampf((SHADOW_SKY - sky.sun_light) / 0.08, 0.0, 1.0)
 	for f in fires:
-		f.light.shadow_opacity = opacity
-	# The lights set down: their real shadow (pick_shadow_fires) and the drawn ones (FireShadows).
-	if opacity != lamp_opacity:
-		lamp_opacity = opacity
-		for rec: Dictionary in lamps:
-			rec.light.shadow_opacity = opacity
+		f.light.shadow_opacity = lamp_opacity
 	flicker_clock += delta
 	if flicker_clock > 0.09:
 		flicker_clock = 0.0
@@ -349,6 +336,29 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	glows.update(delta, view, sky, clock)
 	lit.update(delta, view, sky, clock)
 	windows.update(delta, sky, fires, lamps, roofed)
+
+
+## The light of the sky (sky.gd) on the weather's particles and on the shadows of the fires and the lights set down
+## (update, with its slow part).
+func _slow_light(sky) -> void:
+	# Particles are unshaded: on a dark night rain shows only near the torch light.
+	var light := clampf(maxf(sky.sky_light, sky.flash), 0.12, 1.0)
+	if light != _light_given:
+		_light_given = light
+		for p in weather_emitters:
+			var m: ShaderMaterial = (p.mesh as QuadMesh).material
+			m.set_shader_parameter("light", light)
+		(petals_lying.multimesh.mesh as QuadMesh).material.set_shader_parameter("light", light)
+	shadow_energy = lerpf(SHADOW_ENERGY.x, SHADOW_ENERGY.y, clampf(sky.sky_light / 0.45, 0.0, 1.0))
+	dark = sky.sun_light < SHADOW_SKY
+	# At dusk the shadows darken in over a short while instead of popping in.
+	var opacity := clampf((SHADOW_SKY - sky.sun_light) / 0.08, 0.0, 1.0)
+	# The lights set down: their real shadow (pick_shadow_fires) and the drawn ones (FireShadows); the fires' every
+	# frame (update), a fire made since included.
+	if opacity != lamp_opacity:
+		lamp_opacity = opacity
+		for rec: Dictionary in lamps:
+			rec.light.shadow_opacity = opacity
 
 
 ## The spring's petals (see _place_petals): falling off the blossoming crowns while `sky`'s
