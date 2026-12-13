@@ -630,8 +630,9 @@ func _test_auto_quality() -> void:
 		SettingsScript.old_shadow_quality(true, 1, false), SettingsScript.old_shadow_quality(true, 2, false),
 		SettingsScript.old_shadow_quality(true, 3, false), SettingsScript.old_shadow_quality(true, 2, true)]
 	_check(old == [0, 1, 1, 2, 2, 3], "the shadow switches saved before come to their step: %s" % [old])
-	_check(SettingsScript.map_side(0, SettingsScript.SHADOWS_HIGH) == 1024 and SettingsScript.map_side(0, SettingsScript.SHADOWS_VERY_HIGH) == 2048
-		and SettingsScript.map_side(2, SettingsScript.SHADOWS_VERY_HIGH) == 4096, "very high shadows draw the sun's map at 2048 at least")
+	_check(SettingsScript.map_side(1, SettingsScript.SHADOWS_HIGH) == 1024 and SettingsScript.map_side(0, SettingsScript.SHADOWS_HIGH) == 512
+		and SettingsScript.map_side(0, SettingsScript.SHADOWS_VERY_HIGH) == 2048
+		and SettingsScript.map_side(3, SettingsScript.SHADOWS_VERY_HIGH) == 4096, "very high shadows draw the sun's map at 2048 at least")
 	var s := FakeSettings.new()
 	s.values = SettingsScript.DEFAULTS.duplicate()
 	s.values.merge(high, true)

@@ -3,7 +3,7 @@ extends "res://tools/shot/shot_menus.gd"
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta]
-##     [name ...]
+##     [--map 512] [name ...]
 ## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning) and
 ## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
@@ -19,6 +19,8 @@ extends "res://tools/shot/shot_menus.gd"
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
 var _walk_way := Vector2.RIGHT
+## The side of the sun's shadow map `--map` asks for (0: the device's).
+var map_side := 0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
 const WALK_LEAD := 20
 
@@ -27,6 +29,12 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	phone = "--phone" in args
 	args.erase("--phone")
+	# `--map 512`: the sun's shadow map of that side (Settings.SHADOW_MAPS) instead of the device's.
+	var map_at := args.find("--map")
+	if map_at >= 0 and map_at + 1 < args.size():
+		map_side = int(args[map_at + 1])
+		args.remove_at(map_at + 1)
+		args.remove_at(map_at)
 	keys_only = "--keys" in args
 	args.erase("--keys")
 	# `--old-slopes` is taken and ignored: every world has those slopes now.
@@ -91,7 +99,9 @@ func _run() -> void:
 		main.view.turning = true
 		main.view.on_screen_resized()
 		# The sun's shadow map of a phone's browser (Settings.default_shadow_map).
-		main.settings.set_shadow_map(0)
+		main.settings.set_shadow_map(main.settings.SHADOW_MAPS.find(1024))
+	if map_side > 0:
+		main.settings.set_shadow_map(main.settings.SHADOW_MAPS.find(map_side))
 	var spawn: Vector3 = main.player.position
 	for shot_name in names:
 		main.player.position = spawn
