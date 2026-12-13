@@ -470,6 +470,11 @@ func _run_far_edit() -> void:
 	# Far, but within the chunks that keep their jobs (KEEP_CHUNKS, audit REND-107).
 	var far_key: Vector2i = WorldData.chunk_key(first_dug.x, first_dug.z) \
 		+ Vector2i(mini(ChunkStreamer.KEEP_CHUNKS, ChunkStreamer.LOAD_RANGE - 1), 0)
+	# Every chunk's plants built, as before optimization row 25: 3 chunks off, past the screen's
+	# PLANTS_MARGIN where the player stood, the chunk showed its ground and parked its plants
+	# (ChunkStreamer.parked: bare, no kept jobs), and the check below failed main (#1327, #1329).
+	# What is tested here is the stash; the parking has its own test (chunk_job_test).
+	streamer.set_as_before(true)
 	streamer.unload_chunk(far_key)
 	streamer.load_home = Vector2i(-1000000, 0)
 	var stream_from := Time.get_ticks_msec()
@@ -522,6 +527,7 @@ func _run_far_edit() -> void:
 		"the chunk set aside is built after the edit, and keeps its jobs (built %s, bare %s, stashed %s, kept %s, %d ms)" % [
 			streamer.chunk_nodes.has(far_key), streamer.bare.has(far_key), streamer.stashed != null,
 			streamer.kept.has(far_key), Time.get_ticks_msec() - waited_from])
+	streamer.set_as_before(false)
 	main.settings.values.pickup = picks
 	# Each dig is one frame's one-off work, as a thing made is: the columns round the cell
 	# rebuilt at once (the chunk at the feet keeps its jobs) and what falls (5-9 ms of the
