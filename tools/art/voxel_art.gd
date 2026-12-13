@@ -469,66 +469,64 @@ static func bellows() -> VoxelModel:
 	return m
 
 
-## A bell: a bronze bell hung from the crossbeam of a wooden frame (two posts on feet, braced), a pull rope hanging
+## A bell drawn as pixel art in voxels: a bronze bell of square layers with cut corners (a waist, a
+## flared lip) in flat tones, lit on its west side and shaded on its east, a dark band at the shoulder
+## and a bright lip, hung from the crossbeam of a wooden frame (two posts on feet), a pull rope hanging
 ## from its clapper; the frame runs east to west, so it is seen side on from the south.
 static func bell() -> VoxelModel:
 	var m := VoxelModel.new()
-	var wood := Color(0.62, 0.45, 0.28)
-	var light := Color(0.72, 0.54, 0.34)
-	var dark := Color(0.4, 0.28, 0.17)
-	var bronze := Color(0.6, 0.4, 0.2)
-	var shine := Color(0.78, 0.58, 0.3)
-	var shade := Color(0.4, 0.26, 0.13)
-	var mouth := Color(0.2, 0.13, 0.08)
-	var rope := Color(0.72, 0.62, 0.4)
-	# The feet: a beam under each post along the frame's depth, the posts and their braces.
+	var wood := Color(0.6, 0.42, 0.25)
+	var light := Color(0.74, 0.55, 0.33)
+	var dark := Color(0.38, 0.25, 0.14)
+	var bronze := Color(0.56, 0.36, 0.14)
+	var shine := Color(0.76, 0.54, 0.24)
+	var shade := Color(0.36, 0.22, 0.09)
+	var band := Color(0.26, 0.15, 0.06)
+	var mouth := Color(0.16, 0.1, 0.06)
+	var rope := Color(0.78, 0.68, 0.46)
+	# The feet: a beam under each post across the frame, the posts on them.
 	for x in [1, 2, 13, 14]:
 		for z in range(4, 12):
 			m.set_voxel(Vector3i(x, 0, z), dark)
-	for x in [1, 2, 13, 14]:
 		for z in [7, 8]:
 			for y in range(1, 25):
-				m.set_voxel(Vector3i(x, y, z), wood if (x + z + y / 3) % 2 == 0 else light)
-	for i in 4:
-		for x in [1, 2, 13, 14]:
-			m.set_voxel(Vector3i(x, 1 + i, 5 - i), dark)
-			m.set_voxel(Vector3i(x, 1 + i, 10 + i), dark)
-	# The crossbeam over the posts, a bit longer than the frame, its top lighter.
+				m.set_voxel(Vector3i(x, y, z), light if x in [1, 13] else wood)
+	# The crossbeam over the posts, a little longer than the frame, its top lighter.
 	for x in range(0, 16):
 		for z in [7, 8]:
-			m.set_voxel(Vector3i(x, 25, z), dark)
-			m.set_voxel(Vector3i(x, 26, z), light if x % 4 != 3 else wood)
+			m.set_voxel(Vector3i(x, 25, z), wood)
+			m.set_voxel(Vector3i(x, 26, z), light)
 	# The bell's crown hung on the beam.
 	for y in range(22, 25):
 		for x in [7, 8]:
 			for z in [7, 8]:
-				m.set_voxel(Vector3i(x, y, z), dark if y == 24 else shade)
-	# The bell: round, wider to its lip; lit from the south-west, a raised band near the shoulder and the lip.
-	var radius := {21: 2.6, 20: 3.1, 19: 3.1, 18: 3.1, 17: 3.1, 16: 3.2, 15: 3.4, 14: 3.8, 13: 4.6, 12: 5.2}
-	for y: int in radius:
-		var r: float = radius[y]
-		for x in 16:
-			for z in 16:
-				var dx := x - 7.5
-				var dz := z - 7.5
-				var d := sqrt(dx * dx + dz * dz)
-				if d > r:
+				m.set_voxel(Vector3i(x, y, z), band)
+	# The bell, layer by layer: its half width in voxels from the middle.
+	var half := {21: 2, 20: 3, 19: 3, 18: 3, 17: 3, 16: 3, 15: 3, 14: 4, 13: 5, 12: 5}
+	for y: int in half:
+		var h: int = half[y]
+		for x in range(8 - h, 8 + h):
+			for z in range(8 - h, 8 + h):
+				var ex := x == 8 - h or x == 7 + h
+				var ez := z == 8 - h or z == 7 + h
+				if ex and ez and h >= 3:
 					continue
 				var c := bronze
-				if dx - dz < -r * 0.9:
+				if x == 8 - h or x == 9 - h and ez:
 					c = shine
-				elif dx - dz > r * 0.6:
+				elif x == 7 + h or x == 6 + h and ez:
 					c = shade
-				if y == 19 or y == 14:
-					c = c * 0.8
-				if y == 12 and d < r - 1.2:
-					c = mouth
+				if y == 19:
+					c = band
+				elif y == 13:
+					c = shine if x < 7 + h else bronze
+				elif y == 12:
+					c = mouth if not ex and not ez else shade
 				m.set_voxel(Vector3i(x, y, z), c)
-	# The clapper's end below the mouth and the pull rope down to a hand's height.
-	m.set_voxel(Vector3i(8, 11, 8), shade)
+	# The clapper's end under the mouth and the pull rope down to a hand's height.
+	m.set_voxel(Vector3i(7, 11, 8), band)
 	for y in range(3, 11):
-		m.set_voxel(Vector3i(8, y, 8), rope if y % 2 == 0 else rope * 0.85)
-	m.set_voxel(Vector3i(8, 2, 8), rope * 0.75)
+		m.set_voxel(Vector3i(7, y, 8), rope)
 	return m
 
 

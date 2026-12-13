@@ -92,8 +92,9 @@ var _mark_colors := {}
 ## The player's own things a compass keeps at the edge: [middle column, item id, kind of
 ## HOME_KINDS] each (see set_marks), and whether a compass is in the bag (set_compass).
 var homes: Array = []
-## Bells the player or a teammate rang (Protocol.RANG): [cell, until (Time seconds)] each, kept at
-## the edge while beyond it until then (call_at, draw_calls).
+## Bells the player or a teammate rang (Protocol.RANG): [cell, until, rung (Time seconds)] each, kept
+## at the edge while beyond it until then, waves running out of it for RIPPLE_TIME after a stroke
+## (call_at, draw_calls).
 var calls: Array = []
 var compass := false
 ## The wind rose's pictures by turn (see draw_homes).
@@ -180,6 +181,8 @@ static func round_rect(canvas: CanvasItem, rect: Rect2, color: Color, radius: in
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Asleep until a bell's waves run (call_at, _process).
+	set_process(false)
 	Keys.tip(self, "[map_key]", "map")
 	_ground = ground_layer(func(l: Control) -> void:
 		draw_ground(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
@@ -543,19 +546,59 @@ func _own_land(rect: Rect2, centre: Vector2, zoom: float, turn := 0.0) -> Array:
 const BELL_MARK := ["..###..", ".#lbb#.", ".#lbb#.", ".#lbb#.", "#lbbbb#", "#######", "...#..."]
 const BELL_BRONZE := Color("#dbab4c")
 const BELL_LIGHT := Color("#f6dc94")
+## The waves round a bell on the minimap after a stroke: seconds they run, how many, seconds between
+## them, and the radius (pixels) a wave starts at and grows to as it fades.
+const RIPPLE_TIME := 2.4
+const RIPPLES := 3
+const RIPPLE_GAP := 0.5
+const RIPPLE_FROM := 4.0
+const RIPPLE_TO := 14.0
+## The pixels of a ring of each radius (ring_pixels).
+static var _rings := {}
 
 
 ## Bell rung at `at` (world units) by the player or a teammate: its mark is drawn on the maps,
-## kept at the edge, for `seconds` (the bell's `bell_call`); one rung again keeps it longer.
+## kept at the edge, for `seconds` (the bell's `bell_call`), and waves run out of it on the minimap
+## for a moment; one rung again keeps it longer and sends new waves.
 func call_at(at: Vector3, seconds: float) -> void:
 	var cell := Vector2i(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
-	var until := Time.get_ticks_msec() / 1000.0 + seconds
+	var now := Time.get_ticks_msec() / 1000.0
 	calls = calls.filter(func(c: Array) -> bool: return c[0] != cell)
-	calls.append([cell, until])
+	calls.append([cell, now + seconds, now])
 	_top.queue_redraw()
 	painted.emit()
+	# Drawn again each frame while its waves run (_process).
+	set_process(true)
 	if is_inside_tree():
 		get_tree().create_timer(seconds + 0.1).timeout.connect(_drop_calls)
+
+
+func _process(_delta: float) -> void:
+	_top.queue_redraw()
+	var now := Time.get_ticks_msec() / 1000.0
+	if not calls.any(func(c: Array) -> bool: return now - c[2] < RIPPLE_TIME):
+		set_process(false)
+
+
+## The pixels of a ring `r` pixels round its middle (a midpoint circle: one pixel wide, no gaps).
+static func ring_pixels(r: int) -> Array:
+	if not _rings.has(r):
+		var out := {}
+		var x := r
+		var y := 0
+		var err := 1 - r
+		while x >= y:
+			for p: Vector2i in [Vector2i(x, y), Vector2i(y, x), Vector2i(-y, x), Vector2i(-x, y),
+					Vector2i(-x, -y), Vector2i(-y, -x), Vector2i(y, -x), Vector2i(x, -y)]:
+				out[p] = true
+			y += 1
+			if err < 0:
+				err += 2 * y + 1
+			else:
+				x -= 1
+				err += 2 * (y - x) + 1
+		_rings[r] = out.keys()
+	return _rings[r]
 
 
 ## Forgets the bells whose time on the maps is over (call_at).
@@ -569,13 +612,27 @@ func _drop_calls() -> void:
 
 
 ## Draws the bells rung (call_at) over a map drawn as draw_ground does: a small bronze bell, kept
-## at the edge while beyond it, `px` pixels a pixel of it.
-func draw_calls(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, px := 1, turn := 0.0) -> void:
+## at the edge while beyond it, `px` pixels a pixel of it; with `waves`, light rings running out of it
+## and fading for RIPPLE_TIME after a stroke (the minimap), cut at the map's edge.
+func draw_calls(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, px := 1, turn := 0.0, waves := false) -> void:
 	var n: int = BELL_MARK.size()
+	var now := Time.get_ticks_msec() / 1000.0
 	for c: Array in calls:
 		var p := to_screen(Vector2(c[0]), rect, centre, zoom, turn)
 		var box := Rect2((p - Vector2(n, n) * px * 0.5).floor(), Vector2(n, n) * px)
 		box.position = box.position.clamp(rect.position, rect.end - box.size)
+		var since: float = now - c[2]
+		if waves and since < RIPPLE_TIME:
+			var mid := (box.position + box.size * 0.5).floor()
+			for k in RIPPLES:
+				var t := (since - k * RIPPLE_GAP) / (RIPPLE_TIME - (RIPPLES - 1) * RIPPLE_GAP)
+				if t < 0.0 or t >= 1.0:
+					continue
+				var color := Color(BELL_LIGHT, 0.9 * (1.0 - t))
+				for q: Vector2i in ring_pixels(roundi(lerpf(RIPPLE_FROM, RIPPLE_TO, t))):
+					var at := mid + Vector2(q)
+					if rect.has_point(at):
+						canvas.draw_rect(Rect2(at, Vector2.ONE), color)
 		for y in n:
 			var row: String = BELL_MARK[y]
 			for x in row.length():
@@ -807,7 +864,7 @@ func _draw_top(l: Control) -> void:
 	draw_markers(l, inner, Vector2(player_cell), 1.0, false, -1, t)
 	draw_mates(l, inner, Vector2(player_cell), 1.0, false, 1.0, t)
 	draw_homes(l, inner, Vector2(player_cell), 1.0, t)
-	draw_calls(l, inner, Vector2(player_cell), 1.0, 1, t)
+	draw_calls(l, inner, Vector2(player_cell), 1.0, 1, t, true)
 	l.draw_rect(Rect2(CORNER, 0, side - 2 * CORNER, 1), UiStyle.WELL_SHADE)
 	l.draw_rect(Rect2(0, CORNER, 1, side - 2 * CORNER), UiStyle.WELL_SHADE)
 	var mid := (inner.size * 0.5).floor()

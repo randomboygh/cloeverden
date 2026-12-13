@@ -156,6 +156,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	if shot.get("warm", false):
 		# The shaders warmed first (their note covers the middle of the screen).
 		while main.warmup != null:
+			# Kept awake: a warm-up past CameraRig's idle time would set the view drifting round.
+			main.view.wake()
 			await process_frame
 	if shot.get("no_leaves", false):
 		# No leaves blowing over the view (a summer gust tears some off the crowns).
