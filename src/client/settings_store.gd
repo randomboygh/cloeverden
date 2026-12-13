@@ -17,6 +17,9 @@ func load() -> void:
 		var t: Variant = cfg.get_value("test", k)
 		if typeof(t) == typeof(_test_defaults[k]):
 			_test_saved[k] = t
+	# Saved before SHADOW_MAPS began at 512 (optimization row 26): its index named the side one place earlier.
+	if _test_saved.has("shadow_map") and not cfg.has_section_key("test", "shadow_maps_from"):
+		_test_saved.shadow_map += 1
 	# Kept, but the game plays as it comes until the developer mode is on (set_testing).
 	if testing_unlocked:
 		_use_test(_test_saved)
@@ -97,6 +100,8 @@ func save() -> void:
 		cfg.set_value("game", k, saved_over.get(k, values[k]))
 	for k: String in _test_saved:
 		cfg.set_value("test", k, _test_saved[k])
+	if _test_saved.has("shadow_map"):
+		cfg.set_value("test", "shadow_maps_from", SHADOW_MAPS[0])
 	Keys.save_to(cfg)
 	if analytics or not consent.is_empty():
 		cfg.set_value("privacy", "version", PRIVACY_VERSION)
