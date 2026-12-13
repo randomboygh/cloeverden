@@ -75,10 +75,12 @@ const WATER_NIGHT_HIDDEN := [["chunks: water", "water hidden"], ["effects: sun p
 	["environment: fog", "sky fog hidden"], ["environment: glow", "glow hidden"]]
 ## The cases that draw with the shaders changed (BenchShaders.recode): the change, the case's name.
 const RECODES := [["stencil", "stencil marks off"], ["alpha_late", "trees' alpha late"]]
-## ...and in the graphics' run, by the stencil case: the trees' marks alone off and the same shaders built again
-## unchanged, the control (the Huawei's Mali gained 10.6 ms without the marks where the APK was to show nothing,
-## 2026-12-13, optimization row 13).
-const MORE_RECODES := [["stencil_trees", "stencil marks off: the trees' only"], ["same", "shaders rebuilt unchanged"]]
+## ...and in the graphics' run, by the stencil case: the trees' marks alone off, their crowns' alone, their wood's
+## alone, and the same shaders built again unchanged, the control (the Huawei's Mali gained 10.6 ms without the marks
+## where the APK was to show nothing, 2026-12-13, optimization row 13).
+const MORE_RECODES := [["stencil_trees", "stencil marks off: the trees' only"],
+	["stencil_crowns", "stencil marks off: the crowns' only"], ["stencil_wood", "stencil marks off: the wood's only"],
+	["same", "shaders rebuilt unchanged"]]
 ## The case that draws every crown as the export laid it before SHADERS-3B (TreeVolumes.set_crowns_before: its cards in
 ## no order, its leaf clumps' cards their whole modules): what the layout saves on the device.
 const CROWNS_BEFORE := "crowns laid out as before"
