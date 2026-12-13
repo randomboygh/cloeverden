@@ -71,7 +71,11 @@ toward the look's clumps as many as the picture's (ribbons facing the camera), t
 drooping branches, the balls of snow; `export_p3d.py` writes them into each look's `winter_*`. After `export_p3d.py` or
 `export_bush.py`, run `python3 tools/art/trees/src/export_shade.py` from the repo root: it adds each look's lighter copy
 for the sun's shadow (`shade_*`: the cards, a coarse core, the wood laid coarser; its docstring), which the export does
-not write (`view_trees_test` checks every grown tree's look has one). From
+not write (`view_trees_test` checks every grown tree's look has one). Then run
+`python3 tools/art/trees/src/order_crowns.py` from the repo root: it lays each look's crown out to cost less on a GPU
+(SHADERS-3B, 2026-12-13): its cards from the highest down, so the ones drawn first mostly hide the later ones, whose
+hidden pixels a GPU testing depth first then throws away unshaded, and each leaf clump's card cut to its module's
+leaves (its docstring; the same picture; `view_trees_test` `_test_crowns_ordered` fails until it is run). From
 `tools/art/trees/src/`:
 
 ```

@@ -57,6 +57,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
+const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -686,6 +687,8 @@ func _apply(c: Dictionary) -> bool:
 		game.sky.keep_dark = true
 	if c.has("recode"):
 		_recoded = BenchShaders.recode(BenchShaders.shaders_in(game.view.viewport), c.recode)
+	if c.get("crowns", false) and TreeVolumes.set_crowns_before(true):
+		game.chunks.refresh_trees()
 	if c.has("vsync"):
 		_vsync = DisplayServer.window_get_vsync_mode()
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if c.vsync else DisplayServer.VSYNC_DISABLED)
@@ -765,6 +768,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.keep_dark = false
 	BenchShaders.restore(_recoded)
 	_recoded = {}
+	if c.get("crowns", false) and TreeVolumes.set_crowns_before(false):
+		game.chunks.refresh_trees()
 	if _vsync >= 0:
 		DisplayServer.window_set_vsync_mode(_vsync)
 		_vsync = -1

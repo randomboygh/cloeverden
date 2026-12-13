@@ -109,7 +109,14 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   crown's cards cover is empty: `fragment()` throws an empty texel away first, by the test its kind's own branch makes
   later (a clump's leaf bits, a frond's or a bunch's code, a palm's teeth, the spruce core's near side), before the
   window, the season and the light (SHADERS-3A, the same picture); where a cap of snow may lie on an empty texel (a dry
-  crown's, a dry willow's, an evergreen's frond, while snow lies) that kind keeps the late test. A torch, a lantern or a fire
+  crown's, a dry willow's, an evergreen's frond, while snow lies) that kind keeps the late test. The cards come in the
+order `tools/art/trees/src/order_crowns.py` lays them, run after the exports (SHADERS-3B): from the highest down, the
+core after them, since a crown is seen from above at any turn and a GPU that tests depth before the fragment (the
+phones' Mali, a PC's) then shades few of the pixels the cards drawn first hide (the benchmark's pine wood on llvmpipe
+with depth tested first: the trees' cost 56 → 39 ms a frame, 2026-12-13); and each leaf clump's card is cut to its
+module's leaves (UV the box's corners: a quarter to two fifths of a tree's card was empty, nine tenths of a bush's),
+with room over them for a dry crown's cap of snow. The same picture; the benchmark's case «crowns laid out as before»
+(`TreeVolumes.set_crowns_before`) draws them the old way to time it on the device. A torch, a lantern or a fire
   lights each leaf, frond and tube by its own normal by where it stands in the world (the shear undone, as
   `world.gdshader` does), in its rings by the distance in the world; the leaves let `LEAF_THROUGH` (0.3) of it through
   to what of the crown is turned away from it (by the pictures' rule the whole crown in reach was lit as if it faced

@@ -134,6 +134,8 @@ static var own_heights := true
 ## dark core), about half its quads, the crown hiding the difference; a bare tree keeps its whole wood. No tree has the
 ## outline pass then, its wood drawn as wide as with it (_light_materials). Chunks drawn after a change take it.
 static var light_wood := false
+## The crowns drawn as before their layout (set_crowns_before: the benchmark's case).
+static var crowns_before := false
 ## The wood's outline pass (the wood material's next pass) while the light trees leave it out.
 static var _outline: Material = null
 ## The leaves of the year as the meshes are built now (LEAVES_*, set_leaves).
@@ -213,6 +215,69 @@ static func materials() -> Array[ShaderMaterial]:
 	return out
 
 
+## The benchmark's case «crowns laid out as before» (Benchmark, `crowns`): every look's crown drawn as the export laid
+## it before tools/art/trees/src/order_crowns.py (SHADERS-3B), its cards in no order (a shuffle of their own: an oak's
+## crown cost about as many fragments in the export's order as in none, 2026-12-13) and each leaf clump's card its
+## whole module; false puts them back. True when it changed: the chunks' trees are then to be drawn again
+## (ChunkStreamer.refresh_trees).
+static func set_crowns_before(on: bool) -> bool:
+	if on == crowns_before:
+		return false
+	crowns_before = on
+	for d: Dictionary in [looks, young, sapling, bush_looks]:
+		for k: int in d:
+			for lk: Dictionary in d[k]:
+				if on:
+					lk.laid_out = lk.parts[0]
+					lk.parts[0] = _before(lk.parts[0])
+				elif lk.has("laid_out"):
+					lk.parts[0] = lk.laid_out
+					lk.erase("laid_out")
+	return true
+
+
+## Crown part `part` (as a look's `parts`) as set_crowns_before draws it: its cards shuffled (the same way each time),
+## its core after them as it is, each leaf clump's card (not a ball's or a cushion of snow) its whole module again.
+static func _before(part: Dictionary) -> Dictionary:
+	var n: int = part.quads
+	var custom: PackedFloat32Array = part.custom
+	var cards := PackedInt32Array()
+	var core := PackedInt32Array()
+	for q in n:
+		if roundi(custom[q * 16]) % 8 in [2, 3]:
+			core.append(q)
+		else:
+			cards.append(q)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in range(cards.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t := cards[i]
+		cards[i] = cards[j]
+		cards[j] = t
+	var order := cards + core
+	var out := part.duplicate()
+	out.erase("low")
+	for key: String in part:
+		var v: Variant = part[key]
+		var per := 4 if (v is PackedVector3Array or v is PackedVector2Array) else (16 if v is PackedFloat32Array else 0)
+		if per == 0 or v.size() != n * per:
+			continue
+		var o: Variant = v.slice(0, 0)
+		for q in order:
+			o.append_array(v.slice(q * per, q * per + per))
+		out[key] = o
+	var uv: PackedVector2Array = out.uv
+	var cu: PackedFloat32Array = out.custom
+	for q in n:
+		var w := roundi(cu[q * 16])
+		if w % 8 == 0 and ((w >> 3) & (CUSHION_BIT | BREAK_BIT | 16)) == 0:
+			for c in 4:
+				uv[q * 4 + c] = Vector2(1.0 if c == 1 or c == 2 else 0.0, 1.0 if c >= 2 else 0.0)
+	out.uv = uv
+	return out
+
+
 ## The light trees (light_wood) on or off: on, the wood drawn lighter, whole and without its outline pass (the wood
 ## drawn a second time: with the wood, two thirds of a forest's tree primitives, 2026-12-11); true when it changed, the
 ## chunks' trees then to be drawn again (ChunkStreamer.refresh_trees).
@@ -252,6 +317,7 @@ static func _read_once() -> void:
 
 ## Reads the 3D looks of every species that has them; false when none has.
 static func setup() -> bool:
+	crowns_before = false
 	looks.clear()
 	young.clear()
 	sapling.clear()
