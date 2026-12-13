@@ -12,6 +12,8 @@ var fps_clock := 0.0
 var _seated := Vector2i.ZERO
 ## The viewports whose render time is measured for the chunks' stream budget (_note_slack).
 var _measured: Array[RID] = []
+## The size of the 3D view when it was last drawn behind a covering menu (_still_behind_menu); zero while it is drawn.
+var _still_size := Vector2i.ZERO
 
 
 ## While the game is paused (its menu open) the world goes on being made and built
@@ -21,6 +23,7 @@ func _build_while_paused() -> void:
 	# The tree's signal, so it also comes in the frame a restart takes this scene out.
 	if not is_inside_tree():
 		return
+	_still_behind_menu()
 	if get_tree().paused and link.socket != null:
 		# The server goes on: what it sends is taken while the game here is paused.
 		link.socket.poll()
@@ -30,6 +33,25 @@ func _build_while_paused() -> void:
 	chunks.run_jobs(_world_made())
 	chunks.update_caps()
 	_budget_server()
+
+
+## Behind a system window over the paused game on this device (a server's world goes on) the 3D view is not drawn
+## once the blur is whole (Hud.world_covered): it keeps its last picture, which the grade pass goes on blurring, and a
+## menu frame no longer costs a play frame's drawing (optimization row 8, UIAUDIO-1A). A view resized meanwhile is drawn
+## once at its new size. Unpaused, the frame (Main._process) draws it again.
+func _still_behind_menu() -> void:
+	if not get_tree().paused or not ready_to_play or warmup != null or link.socket != null or view == null:
+		return
+	var vp: SubViewport = view.viewport
+	if not hud.world_covered():
+		_still_size = Vector2i.ZERO
+		vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	elif vp.size != _still_size:
+		# Drawn once more (at the end of this frame), then left from the next.
+		_still_size = vp.size
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	else:
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 ## Tells the far chunks' budget (ChunkStreamer.slack) how the frame before went: its time

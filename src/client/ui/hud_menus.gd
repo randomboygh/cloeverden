@@ -19,6 +19,9 @@ const SYSTEM_MENU := "system_menu"
 const MENU_LOOK_EVERY := 0.1
 var _menu_look_left := 0.0
 var _menu_seen := false
+## The benchmark's: the world goes on being drawn behind a menu that covers it (its case «pause menu, world drawn»,
+## the frame as it was before world_covered).
+var draw_behind_menu := false
 
 
 ## Opens the bag with the chest by the spawn beside it.
@@ -119,6 +122,14 @@ func system_menu_open() -> bool:
 	return false
 
 
+## Whether a system window covers the world and its blur is whole, so the world's picture is not looked at: then over
+## a paused game the 3D view need not be drawn (Main._still_behind_menu). Not on «Графика» (system_menu_open), nor
+## while the blur grows or fades.
+func world_covered() -> bool:
+	var view = game.get("view")
+	return _menu_seen and view != null and view.menu_blur >= 1.0 and not draw_behind_menu
+
+
 func _process(delta: float) -> void:
 	var view = game.get("view") if game != null else null
 	if view == null:
@@ -135,6 +146,11 @@ func _process(delta: float) -> void:
 		return
 	# The shades over the world (the pause's, a window's) follow it.
 	Shade.world_blur = view.ease_menu_blur(_menu_seen, delta)
+
+
+## Whether the pause menu is open.
+func pause_open() -> bool:
+	return menu_panel.visible
 
 
 func toggle_menu() -> void:

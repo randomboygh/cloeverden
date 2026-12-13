@@ -9,7 +9,7 @@ extends Node
 ## the shadows, the pixel, the presets, the night and the water at night moved the frame; the ground, the grass, the
 ## crowns' node, the effects, the animals, the player, the interface hidden, the meadow and the sea did not, and the
 ## camera turned only showed another side of the same forest.
-## - general: in the forest, the trees and their shadows hidden, the sun's shadows the other way, the drawing (the
+## - general: in the forest, the trees and their shadows hidden, the pause menu open, the sun's shadows the other way, the drawing (the
 ##   stencil marks, the trees' shaders, BenchShaders; vsync), rain and fog, the light preset, a pixel one step larger,
 ##   the night and a torch in hand there;
 ## - shadows: the other steps of «Качество теней» in the forest by day and with the torch at night, by the campfire
@@ -140,6 +140,10 @@ func _all() -> Array:
 	out.append(_case("general", "hidden", "trees", here, {"hide": ["chunks: trees"]}))
 	if own > 0:
 		out.append(_case("general", "hidden", "tree shadows", here, {"hide": ["chunks: tree shadows"]}))
+	# The pause menu over the paused game, the world behind not drawn once its blur is whole (Hud.world_covered,
+	# optimization row 8), and drawn all the same as before it.
+	out.append(_case("general", "menu", "pause menu", here, {"menu": true}))
+	out.append(_case("general", "menu", "pause menu, world drawn", here, {"menu": true, "drawn": true}))
 	out.append(_case("general", "graphics", "shadows %s" % SHADOW_LEVELS[other], here,
 		{"values": {"shadow_quality": other}}))
 	for r: Array in RECODES:

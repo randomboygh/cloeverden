@@ -654,6 +654,21 @@ func _every_window(main: Node) -> void:
 	hud.chat.close()
 	hud.toggle_menu()
 	await _sweep("the pause")
+	# Behind the pause menu, its blur whole, the world is not drawn, and drawn again once the game goes on
+	# (optimization row 8, Main._still_behind_menu).
+	var view_port: SubViewport = main.view.viewport
+	var blur_from := Time.get_ticks_msec()
+	while main.view.menu_blur < 1.0 and Time.get_ticks_msec() - blur_from < 3000:
+		await process_frame
+	await _frames(3)
+	# Where the main menu's landscape is left over the world (the runs after the first) nothing blurs.
+	_check(main.view.menu_blur < 1.0 or view_port.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+		"the world is not drawn behind the pause menu: mode %d" % view_port.render_target_update_mode)
+	hud.toggle_menu()
+	await _frames(2)
+	_check(view_port.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE,
+		"the world is drawn again once the menu is closed: mode %d" % view_port.render_target_update_mode)
+	hud.toggle_menu()
 	# «Книга знаний» from the pause menu: each tab, a recipe's card, an animal's and a
 	# plant's, back, closed.
 	var knows = main.workshop.knowledge
