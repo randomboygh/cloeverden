@@ -2791,6 +2791,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s ne se coupe pas à la faux : cueillez-le à la main ou à la faucille"
 "[not_ripe_yet]": "Pas encore mûr : %s, %d%%"
+"[not_ripe_yet_fertilised]": "Pas encore mûr : %s, %d%% (fertilisé)"
 "[there_is_a_bed_here]": "Il y a déjà une plate-bande ici"
 "[something_is_sown_here]": "Quelque chose est déjà semé ici"
 "[a_bed_is_removed_with]": "Une plate-bande se retire à la pelle"
@@ -2799,6 +2800,8 @@
 "[no_sowing_in_winter_wait]": "On ne sème pas en hiver : attendez le printemps"
 "[cant_plant_here_a_tree]": "Impossible de planter ici : un arbre a besoin de terre dégagée loin des autres arbres"
 "[sow_on_a_bed_or_ground]": "Semez sur une plate-bande vide, de l'herbe ou de la terre nue"
+"[put_fertiliser_on_a_bed]": "L'engrais se met sur une plate-bande"
+"[this_bed_is_fertilised]": "Cette plate-bande est déjà fertilisée"
 "[the_watering_can_is_empty]": "L'arrosoir est vide : remplissez-le d'eau"
 
 # src/shared/game/actions_fight.gd

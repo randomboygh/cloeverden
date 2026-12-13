@@ -2791,6 +2791,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s non si taglia con la falce: raccoglilo a mano o col falcetto"
 "[not_ripe_yet]": "Non ancora maturo: %s, %d%%"
+"[not_ripe_yet_fertilised]": "Non ancora maturo: %s, %d%% (concimato)"
 "[there_is_a_bed_here]": "Qui c'è già un'aiuola"
 "[something_is_sown_here]": "Qui è già stato seminato qualcosa"
 "[a_bed_is_removed_with]": "Un'aiuola si toglie con la pala"
@@ -2799,6 +2800,8 @@
 "[no_sowing_in_winter_wait]": "D'inverno non si semina: aspetta la primavera"
 "[cant_plant_here_a_tree]": "Qui non si può piantare: un albero vuole terra libera lontano da altri alberi"
 "[sow_on_a_bed_or_ground]": "Semina su un'aiuola vuota, sull'erba o sulla terra nuda"
+"[put_fertiliser_on_a_bed]": "Il concime va su un'aiuola"
+"[this_bed_is_fertilised]": "Questa aiuola è già concimata"
 "[the_watering_can_is_empty]": "L'annaffiatoio è vuoto: riempilo d'acqua"
 
 # src/shared/game/actions_fight.gd

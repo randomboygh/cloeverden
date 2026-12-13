@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Compost"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Composteur"
+"[plants.items.compost_bin.about]": "Une caisse en planches ajourée : la pourriture, les algues et l'herbe coupée s'y décomposent en compost."
+"[plants.items.compost]": "Compost"
+"[plants.items.compost.about]": "Engrais sombre et friable. Mis sur une plate-bande, il fait pousser la récolte une fois et demie plus vite jusqu'à la cueillette."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Composteur"
+"[plants.recipes.compost_from_rot]": "Compost de pourriture"
+"[plants.recipes.compost_from_seaweed]": "Compost d'algues"
+"[plants.recipes.compost_from_fiber]": "Compost d'herbe"

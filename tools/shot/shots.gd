@@ -1051,6 +1051,12 @@ const SHOTS := {
 	"herb-thyme": {"time": 0.42, "season": 1, "place": "forest_steppe", "find": "plants:thyme", "hud": false, "hide": ["player", "chunks: crowns", "chunks: crown shadows"]},
 	"curio-ring": {"time": 0.42, "season": 1, "find": "ring"},
 	# Fossils (materials/finds): an ammonite, a fossil bone and a leaf's imprint set down as decor.
+	# Compost bins by a workbench, compost and rot lying in front; grass hidden.
+	"compost": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4},
+		"put": [["tools:workbench", [-3.0, -2.0]], ["plants:compost_bin", [0.0, -2.0]], ["plants:compost_bin", [2.0, -2.0]]],
+		"drops": ["plants:compost", "plants:compost", "core:rot", "resources:seaweed"]},
+	"compost-side": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "warm": true, "settings": {"pixel_scale": 4}, "turn": 6,
+		"put": [["tools:workbench", [-3.0, -2.0]], ["plants:compost_bin", [0.0, -2.0]], ["plants:compost_bin", [2.0, -2.0]]]},
 	"quern": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "put": [["tools:workbench", [-3.0, -2.0]], ["plants:quern", [0.0, -2.0]], ["tools:brine_tub", [2.0, -2.0]]]},
 	"quern-close": {"time": 0.42, "season": 1, "find": "meadow", "hud": false, "settings": {"pixel_scale": 4}, "hide": ["chunks: grass", "player"], "put": [["tools:workbench", [-3.0, 0.0]], ["plants:quern", [0.0, 0.0]], ["tools:brine_tub", [2.0, 0.0]]]},
 	"fossils-set": {"time": 0.42, "season": 1, "find": "meadow", "hud": false, "zoom": 3.0, "hide": ["chunks: grass", "player"], "put": [["materials:ammonite", [-2.0, 0.0]], ["materials:fossil_bone", [0.0, 0.0]], ["materials:leaf_fossil", [2.0, 0.0]]]},
@@ -1689,18 +1695,18 @@ const SHOTS := {
 	# eating at its body (Wildlife: pack strength, wind, bodies); crows coming down to a body
 	# by day once no wolf is near.
 	"pack-hunt": {"time": 0.28, "season": 1, "weather": "clear", "clearing": true, "hud": false, "hide": ["player"],
-		"settings": {"pixel_scale": 3},
+		"settings": {"pixel_scale": 4},
 		"pack": [["animals:wolf", -12, 10, 1.0, 60.0], ["animals:wolf", -13, 13, 1.0, 60.0], ["animals:wolf", -11, 15, 1.0, 60.0],
 			["animals:deer", -4, 12, 0.0, 0.5], ["animals:deer", -2, 15, 0.0, 0.5], ["animals:deer", 0, 10, 0.0, 0.5]],
 		"slow": 0.5, "frames_every": 60, "frames_ms": 200},
 	# Stalking a deer (Character.quiet): a slow stick (quiet) gets near before it
 	# notices; the full one frightens it at once.
-	"stalk-deer": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "settings": {"pixel_scale": 3},
+	"stalk-deer": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "settings": {"pixel_scale": 4},
 		"stalk": ["animals:deer", 13, 0, 0.45, 0.0], "frames_every": 40, "frames_ms": 150},
-	"walk-deer": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "settings": {"pixel_scale": 3},
+	"walk-deer": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "settings": {"pixel_scale": 4},
 		"stalk": ["animals:deer", 14, 0, 1.0, 0.0], "frames_every": 20, "frames_ms": 150},
 	"crows-body": {"time": 0.42, "season": 1, "weather": "clear", "clearing": true, "hud": false, "hide": ["player"],
-		"settings": {"pixel_scale": 3},
+		"settings": {"pixel_scale": 4},
 		"carrion": ["animals:deer", 0, 12],
 		"pack": [["animals:crow", 16, 0, 1.0, 10.0], ["animals:crow", 18, 1, 1.0, 10.0], ["animals:crow", 17, 3, 1.0, 10.0]],
 		"slow": 0.5, "frames_every": 40, "frames_ms": 250},
@@ -1828,7 +1834,7 @@ const SHOTS := {
 	"pixel-size-0": {"time": 0.45, "season": 1, "settings": {"pixel_scale": 0}},
 	"pixel-size-1": {"time": 0.45, "season": 1, "settings": {"pixel_scale": 1}},
 	"pixel-size-2": {"time": 0.45, "season": 1, "settings": {"pixel_scale": 2}},
-	"pixel-size-3": {"time": 0.45, "season": 1, "settings": {"pixel_scale": 3}},
+	"pixel-size-3": {"time": 0.45, "season": 1, "settings": {"pixel_scale": 4}},
 	"pixel-size-4": {"time": 0.45, "season": 1, "settings": {"pixel_scale": 4}},
 	# The camera turned (steps of 45 degrees to the left) and tilted (steps of a wall
 	# 2 px shorter): by day among trees, and the camera buttons under the minimap.
@@ -2357,28 +2363,28 @@ const SHOTS := {
 	# one material to the north of each band and the mixed ones to the south.
 	# The places of the user's notes on the slopes (2026-11-17).
 	# Old slopes going down two levels in a cell (before they were taken out) and now.
-	"ground-deep-stair": {"time": 0.42, "season": 1, "at": [-26, -207], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
-	"ground-deep-diagonal": {"time": 0.42, "season": 1, "at": [53, -207], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
-	"ground-deep-slope2": {"time": 0.42, "season": 1, "at": [192, -207], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
-	"ground-deep-water": {"time": 0.42, "season": 1, "at": [77, -335], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
-	"ground-deep-zigzag": {"time": 0.42, "season": 1, "at": [176, -335], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"ground-deep-stair": {"time": 0.42, "season": 1, "at": [-26, -207], "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"ground-deep-diagonal": {"time": 0.42, "season": 1, "at": [53, -207], "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"ground-deep-slope2": {"time": 0.42, "season": 1, "at": [192, -207], "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"ground-deep-water": {"time": 0.42, "season": 1, "at": [77, -335], "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"ground-deep-zigzag": {"time": 0.42, "season": 1, "at": [176, -335], "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	# Diagonal walls on the zigzag plots (old slopes): sand and clay, scree and stone, then in water.
-	"ground-zz-soft": {"time": 0.42, "season": 1, "at": [173, -182], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
-	"ground-zz-stone": {"time": 0.42, "season": 1, "at": [173, -158], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
-	"ground-zz-water": {"time": 0.42, "season": 1, "at": [173, -310], "y": 23, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
-	"ground-zz-water-stone": {"time": 0.42, "season": 1, "at": [173, -286], "y": 23, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"ground-zz-soft": {"time": 0.42, "season": 1, "at": [173, -182], "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"ground-zz-stone": {"time": 0.42, "season": 1, "at": [173, -158], "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"ground-zz-water": {"time": 0.42, "season": 1, "at": [173, -310], "y": 23, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
+	"ground-zz-water-stone": {"time": 0.42, "season": 1, "at": [173, -286], "y": 23, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	# The user's notes 2026-11-18: holes in the ground (on a magenta background) and stone corners to round.
-	"ground-holes": {"time": 0.42, "season": 1, "at": [196, -171], "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 3}},
-	"ground-holes-turn": {"time": 0.42, "season": 1, "at": [196, -171], "turn": 4, "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 3}},
-	"ground-round-corners": {"time": 0.42, "season": 1, "at": [185, -159], "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"ground-holes": {"time": 0.42, "season": 1, "at": [196, -171], "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 4}},
+	"ground-holes-turn": {"time": 0.42, "season": 1, "at": [196, -171], "turn": 4, "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 4}},
+	"ground-round-corners": {"time": 0.42, "season": 1, "at": [185, -159], "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	"ground-holes-phone": {"time": 0.42, "season": 1, "at": [196, -171], "y": 24, "hide": ["environment: background magenta"]},
 	# Thin cracks where a cut corner's curve ends at its side (old slopes, magenta background, 45° view).
-	"ground-slope-cracks": {"time": 0.42, "season": 1, "at": [173, -158], "turn": 1, "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 3}},
+	"ground-slope-cracks": {"time": 0.42, "season": 1, "at": [173, -158], "turn": 1, "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 4}},
 	# A layer cut in a diagonal view: no line of single pixels along the star cave's rock (layer_fills grazing a corner).
-	"ground-cut-diagonal": {"time": 0.42, "season": 1, "at": [28, -72], "turn": 1, "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 3}},
+	"ground-cut-diagonal": {"time": 0.42, "season": 1, "at": [28, -72], "turn": 1, "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 4}},
 	# The user's note 2026-11-18: the edge of the overhang's roof cut round like its top (x 92 z -276).
-	"ground-hole-check": {"time": 0.42, "season": 1, "at": [-144, 11], "y": 27, "turn": 1, "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 3}},
-	"ground-overhang-edge": {"time": 0.42, "season": 1, "at": [92, -276], "y": 25, "hide": ["chunks: grass"], "settings": {"pixel_scale": 3}},
+	"ground-hole-check": {"time": 0.42, "season": 1, "at": [-144, 11], "y": 27, "turn": 1, "hide": ["chunks: grass", "environment: background magenta"], "settings": {"pixel_scale": 4}},
+	"ground-overhang-edge": {"time": 0.42, "season": 1, "at": [92, -276], "y": 25, "hide": ["chunks: grass"], "settings": {"pixel_scale": 4}},
 	"ground-round-corners-phone": {"time": 0.42, "season": 1, "at": [185, -159], "y": 24},
 	"ground-deep-star": {"time": 0.42, "season": 1, "at": [28, -72], "hide": ["chunks: grass"]},
 	"ground-old-wave": {"time": 0.42, "season": 1, "at": [197, -231], "y": 23, "turn": 6},

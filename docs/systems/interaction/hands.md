@@ -29,7 +29,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   would till (`wild_crop`; `plant_spot` takes a free bed in front first): the ground stays, the record lives
   on it, a can and rain wet it like a bed, the crop keeps `WILD_QUALITY` (0.5) of its seed's quality, and when
   its sprout first grows on only `WILD_SPROUTS` (0.3) come up (`wild_sprouts`), the rest are lost; reaped or
-  in winter its record goes; `front_farm` / `farm_in_front` — the same with the action
+  in winter its record goes; an item with `fertilises` (compost, "Plants" `compost/`) is held like seeds and
+  `plant_at` puts it on a bed not fertilised yet, in any season (`can_feed`, `fertilise`): the record's sixth field is
+  the pace (`fed_of`), the crop grows that many times faster until it is reaped (sowing keeps it, reaping takes it
+  off; the nag on a green crop says «fertilised»); `front_farm` / `farm_in_front` — the same with the action
   button, `front_kind` «till», «water», «reap» (bare hands look for a crop to reap only when a chunk round the body
   has a field, `_fields_round`: the button's label asks four times a second); `step_fields` / `grow_fields` — a step of the session once per
   `FIELD_TICK` (the chunks of beds within `NEAR_FIELDS` chunks of a player every time, the others a share at a

@@ -2791,6 +2791,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s lässt sich nicht mit der Sense schneiden: sammle es von Hand oder mit der Sichel"
 "[not_ripe_yet]": "Noch nicht reif: %s, %d%%"
+"[not_ripe_yet_fertilised]": "Noch nicht reif: %s, %d%% (gedüngt)"
 "[there_is_a_bed_here]": "Hier ist schon ein Beet"
 "[something_is_sown_here]": "Hier ist schon etwas gesät"
 "[a_bed_is_removed_with]": "Ein Beet entfernt man mit der Schaufel"
@@ -2799,6 +2800,8 @@
 "[no_sowing_in_winter_wait]": "Im Winter wird nicht gesät: warte auf den Frühling"
 "[cant_plant_here_a_tree]": "Hier lässt sich nichts pflanzen: ein Baum braucht freien Boden fern von anderen Bäumen"
 "[sow_on_a_bed_or_ground]": "Säe auf ein leeres Beet, Gras oder nackte Erde"
+"[put_fertiliser_on_a_bed]": "Dünger kommt auf ein Beet"
+"[this_bed_is_fertilised]": "Dieses Beet ist schon gedüngt"
 "[the_watering_can_is_empty]": "Die Gießkanne ist leer: füll sie mit Wasser"
 
 # src/shared/game/actions_fight.gd

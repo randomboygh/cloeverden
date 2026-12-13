@@ -856,6 +856,8 @@
 "[field.items.crop.about]": "Какое растение вырастает на грядке"
 "[field.items.sow_swing]": "Время посева"
 "[field.items.sow_swing.about]": "Секунд на посев одного"
+"[field.items.fertilises]": "Удобрение"
+"[field.items.fertilises.about]": "Во сколько раз быстрее растёт урожай на грядке, если внести это, до сбора"
 "[field.items.water_swing]": "Время полива"
 "[field.items.water_swing.about]": "Секунд на полив им"
 "[field.items.reach]": "Досягаемость"
@@ -2955,6 +2957,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s косой не срезать: соберите руками или серпом"
 "[not_ripe_yet]": "Ещё не созрело: %s, %d%%"
+"[not_ripe_yet_fertilised]": "Ещё не созрело: %s, %d%% (удобрено)"
 "[there_is_a_bed_here]": "Здесь уже грядка"
 "[something_is_sown_here]": "Здесь уже посеяно"
 "[a_bed_is_removed_with]": "Грядку убирают лопатой"
@@ -2963,6 +2966,8 @@
 "[no_sowing_in_winter_wait]": "Зимой не сеют: дождитесь весны"
 "[cant_plant_here_a_tree]": "Сюда не посадить: дереву нужна открытая земля подальше от других деревьев"
 "[sow_on_a_bed_or_ground]": "Сеют на пустую грядку, траву или голую землю"
+"[put_fertiliser_on_a_bed]": "Удобрение вносят в грядку"
+"[this_bed_is_fertilised]": "Эта грядка уже удобрена"
 "[the_watering_can_is_empty]": "Лейка опустела: наберите воды"
 
 # src/shared/game/actions_fight.gd

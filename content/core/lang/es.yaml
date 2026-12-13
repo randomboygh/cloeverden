@@ -2791,6 +2791,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s no se corta con guadaña: recógelo a mano o con hoz"
 "[not_ripe_yet]": "Aún no está maduro: %s, %d%%"
+"[not_ripe_yet_fertilised]": "Aún no está maduro: %s, %d%% (abonado)"
 "[there_is_a_bed_here]": "Ya hay un bancal aquí"
 "[something_is_sown_here]": "Aquí ya hay algo sembrado"
 "[a_bed_is_removed_with]": "Un bancal se quita con pala"
@@ -2799,6 +2800,8 @@
 "[no_sowing_in_winter_wait]": "En invierno no se siembra: espera a la primavera"
 "[cant_plant_here_a_tree]": "Aquí no se puede plantar: un árbol necesita tierra abierta lejos de otros árboles"
 "[sow_on_a_bed_or_ground]": "Siembra en un bancal vacío, en hierba o en tierra desnuda"
+"[put_fertiliser_on_a_bed]": "El abono se echa en un bancal"
+"[this_bed_is_fertilised]": "Este bancal ya está abonado"
 "[the_watering_can_is_empty]": "La regadera está vacía: llénala de agua"
 
 # src/shared/game/actions_fight.gd

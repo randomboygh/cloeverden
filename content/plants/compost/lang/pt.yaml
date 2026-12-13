@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Composto"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Composteira"
+"[plants.items.compost_bin.about]": "Uma caixa de tábuas com frestas para o ar: podridão, algas e capim cortado viram composto nela."
+"[plants.items.compost]": "Composto"
+"[plants.items.compost.about]": "Adubo escuro e solto. Posto num canteiro, faz a colheita crescer uma vez e meia mais rápido até ser colhida."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Composteira"
+"[plants.recipes.compost_from_rot]": "Composto de podridão"
+"[plants.recipes.compost_from_seaweed]": "Composto de algas"
+"[plants.recipes.compost_from_fiber]": "Composto de capim"

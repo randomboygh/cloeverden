@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Kompost"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Kompostownik"
+"[plants.items.compost_bin.about]": "Skrzynia z desek ze szczelinami na powietrze: zgnilizna, wodorosty i skoszona trawa przegniwają w niej w kompost."
+"[plants.items.compost]": "Kompost"
+"[plants.items.compost.about]": "Ciemny, kruchy nawóz. Dodany do grządki sprawia, że plon rośnie półtora raza szybciej aż do zbioru."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Kompostownik"
+"[plants.recipes.compost_from_rot]": "Kompost ze zgnilizny"
+"[plants.recipes.compost_from_seaweed]": "Kompost z wodorostów"
+"[plants.recipes.compost_from_fiber]": "Kompost z trawy"

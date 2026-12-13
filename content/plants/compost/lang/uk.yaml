@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Компост"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Компостний ящик"
+"[plants.items.compost_bin.about]": "Ящик із дощок зі щілинами для повітря: гниль, водорості й скошена трава перепрівають у ньому на компост."
+"[plants.items.compost]": "Компост"
+"[plants.items.compost.about]": "Темне розсипчасте добриво. Внесене в грядку, воно пришвидшує ріст урожаю в півтора раза до збору."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Компостний ящик"
+"[plants.recipes.compost_from_rot]": "Компост із гнилі"
+"[plants.recipes.compost_from_seaweed]": "Компост із водоростей"
+"[plants.recipes.compost_from_fiber]": "Компост із трави"

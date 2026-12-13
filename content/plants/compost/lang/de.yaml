@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Kompost"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Komposter"
+"[plants.items.compost_bin.about]": "Eine Kiste aus Brettern mit Luftspalten: Fäulnis, Seetang und geschnittenes Gras verrotten darin zu Kompost."
+"[plants.items.compost]": "Kompost"
+"[plants.items.compost.about]": "Dunkler, krümeliger Dünger. Auf ein Beet gegeben, wächst die Ernte bis zum Abernten anderthalbmal so schnell."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Komposter"
+"[plants.recipes.compost_from_rot]": "Kompost aus Fäulnis"
+"[plants.recipes.compost_from_seaweed]": "Kompost aus Seetang"
+"[plants.recipes.compost_from_fiber]": "Kompost aus Gras"

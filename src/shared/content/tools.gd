@@ -98,7 +98,7 @@ static func use_of(id: String) -> String:
 		return "place"
 	if item.plant != "":
 		return "plant"
-	if item.sow != "" or item.crop != "":
+	if item.sow != "" or item.crop != "" or item.get("fertilises", 0.0) > 0.0:
 		return "sow"
 	if item.prop != "none":
 		return "prop"

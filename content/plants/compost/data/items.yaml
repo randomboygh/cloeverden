@@ -1,0 +1,21 @@
+# Items of the "Compost" bundle of the "Plants" mod: the compost bin, a box of planks with no lid, slats with gaps
+# for the air (prop: compost_bin, one cell), a station where what rots is turned into compost; and the compost
+# itself, a fertiliser: held in the hand and put on a bed (like seeds, also in the farming mode) it makes the bed's
+# crop grow `fertilises` times faster until it is reaped (ActionsFarm.fertilise). Fields are as for the core items
+# (content/core/data/items.yaml).
+- id: compost_bin
+  title: "[plants.items.compost_bin]"
+  description: "[plants.items.compost_bin.about]"
+  weight: 12.0
+  stack: 1
+  icon: compost_bin
+  model: compost_bin
+  prop: compost_bin
+- id: compost
+  title: "[plants.items.compost]"
+  description: "[plants.items.compost.about]"
+  weight: 0.3
+  stack: 30
+  icon: compost
+  model: compost
+  fertilises: 1.5

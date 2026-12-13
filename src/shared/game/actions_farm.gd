@@ -13,7 +13,9 @@ extends "res://src/shared/game/actions_build.gd"
 ## becomes its tree (Growth.place) where there is room for one. A crop's seeds may be
 ## sown on grass or bare ground without tilling (a wild sowing, thread «Улучшить посадку
 ## и кнопку в земледелии», 2026-11-25): it is watered and grows like one on a bed, but
-## only WILD_SPROUTS of them come up and its crop is of WILD_QUALITY of its seed's.
+## only WILD_SPROUTS of them come up and its crop is of WILD_QUALITY of its seed's. A
+## fertiliser (an item with `fertilises`, compost) is put on a bed like seeds: the bed's
+## crop grows that many times faster until it is reaped (fertilise, fed_of).
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
 ## How long a bed stays wet after watering or rain, in days.
@@ -84,7 +86,7 @@ func farm_at(who, cell: Vector3i) -> Variant:
 					who.nag("reap", Lang.line("[cant_be_cut_with_a]", [c.title]))
 					return {}
 			elif t.tool in ["hand", "sickle", "scythe", "hoe"]:
-				who.nag("ripe", Lang.line("[not_ripe_yet]", [c.title, roundi(growth(cell) * 100.0)]))
+				who.nag("ripe", Lang.line("[not_ripe_yet_fertilised]" if fed_at(cell) else "[not_ripe_yet]", [c.title, roundi(growth(cell) * 100.0)]))
 				return {}
 		if Tools.can_till(t):
 			who.nag("tilled", "[there_is_a_bed_here]" if Mat.is_bed(m) else "[something_is_sown_here]")
@@ -265,6 +267,8 @@ func ripe_at(cell: Vector3i) -> bool:
 ## Whether crop item `item` (a record with `crop`) can be sown on `cell`: a bed with no
 ## crop and air over it, or ground a hoe would till (a wild sowing), not in winter.
 func can_sow(item: Dictionary, cell: Vector3i) -> bool:
+	if item.get("fertilises", 0.0) > 0.0:
+		return can_feed(cell)
 	if Plants.is_sapling(item.get("crop", "")):
 		return can_root(cell) and clock.season != WINTER
 	if not Plants.is_crop(item.get("crop", "")):
@@ -279,6 +283,8 @@ func can_sow(item: Dictionary, cell: Vector3i) -> bool:
 ## Plants item `id` on `cell` (see ActionsBuild.plant_at): a crop's seeds go on a bed (sow).
 func plant_at(who, id: String, cell: Vector3i) -> bool:
 	var item := Items.get_item(id)
+	if item.get("fertilises", 0.0) > 0.0:
+		return _feed_at(who, item, cell)
 	if not Plants.is_sown(item.get("crop", "")):
 		return super(who, id, cell)
 	var sapling := Plants.is_sapling(item.crop)
@@ -317,6 +323,8 @@ func sow(who, item: Dictionary, cell: Vector3i) -> void:
 	var record := [item.crop, 0.0, f[2] if f != null else 0.0]
 	if q != Quality.NORMAL and not Plants.is_sapling(item.crop):
 		record.append_array(["", q])
+	if f != null and not Plants.is_sapling(item.crop):
+		_set_fed(record, fed_of(f))
 	world.set_field(cell, record)
 	skilled(who, "farm", item.sow_swing)
 	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
@@ -325,7 +333,7 @@ func sow(who, item: Dictionary, cell: Vector3i) -> void:
 ## The ground in front of `who` that item `id` is planted on (see ActionsBuild.plant_spot):
 ## a crop's seeds go on a bed there first, on ground not tilled only when no bed is free.
 func plant_spot(who, id: String) -> Variant:
-	if not Plants.is_crop(Items.get_item(id).get("crop", "")):
+	if not Plants.is_crop(Items.get_item(id).get("crop", "")) or Items.get_item(id).get("fertilises", 0.0) > 0.0:
 		return super(who, id)
 	var feet: Vector3i = who.feet()
 	var wild: Variant = null
@@ -344,6 +352,8 @@ func plant_spot(who, id: String) -> Variant:
 ## not tilled: see plant_spot).
 func _can_plant(who, id: String, cell: Vector3i) -> bool:
 	var item := Items.get_item(id)
+	if item.get("fertilises", 0.0) > 0.0:
+		return not too_far(who, cell, Tools.PLACE_REACH) and can_feed(cell)
 	if Plants.is_sapling(item.get("crop", "")):
 		var spot: Variant = sapling_spot(cell)
 		return spot != null and not too_far(who, spot, Tools.PLACE_REACH) and can_sow(item, spot)
@@ -361,6 +371,8 @@ func plantable(id: String, cell: Vector3i) -> bool:
 	if item.is_empty() or not world.in_bounds(cell.x, cell.y, cell.z):
 		return false
 	var up := cell + Vector3i.UP
+	if item.get("fertilises", 0.0) > 0.0:
+		return can_feed(cell)
 	if Plants.is_sapling(item.get("crop", "")):
 		return cell.x & 1 == 1 and cell.z & 1 == 1 and can_root(cell)
 	if Plants.is_crop(item.get("crop", "")):
@@ -375,6 +387,71 @@ func plantable(id: String, cell: Vector3i) -> bool:
 	var grows := Mat.index(item.sow)
 	return grows >= 0 and Tools.mown(grows) == world.get_cell(cell.x, cell.y, cell.z) \
 		and world.get_cell(up.x, up.y, up.z) == Mat.AIR and not world.bushes.has(up)
+
+
+# --- Fertilising --------------------------------------------------------------------------
+
+
+## How many times faster the crop on bed record `f` grows (its sixth field, put there by a
+## fertiliser until the crop is reaped), 1 when not fertilised.
+static func fed_of(f: Array) -> float:
+	return float(f[5]) if f.size() > 5 else 1.0
+
+
+## Sets the pace `fed` (fed_of) on bed record `record`, padding its fourth and fifth fields
+## (no tree, the normal quality); a pace of 1 takes it off.
+static func _set_fed(record: Array, fed: float) -> void:
+	if fed <= 1.0:
+		if record.size() > 5:
+			record.resize(5)
+		return
+	if record.size() < 4:
+		record.append("")
+	if record.size() < 5:
+		record.append(Quality.NORMAL)
+	if record.size() < 6:
+		record.append(fed)
+	else:
+		record[5] = fed
+
+
+## Whether a fertiliser can be put on `cell`: a bed not fertilised yet, whatever grows on
+## it but a sapling, in any season (it waits for the crop sown in spring).
+func can_feed(cell: Vector3i) -> bool:
+	var f: Variant = world.field_at(cell)
+	return f != null and Mat.is_bed(world.get_cell(cell.x, cell.y, cell.z)) and fed_of(f) <= 1.0 \
+		and not (f[0] != "" and Plants.is_sapling(f[0]))
+
+
+## Whether bed `cell` is fertilised now.
+func fed_at(cell: Vector3i) -> bool:
+	var f: Variant = world.field_at(cell)
+	return f != null and fed_of(f) > 1.0
+
+
+## Puts fertiliser `item` (with `fertilises`) from the bag of `who` on bed `cell`; true if
+## it was put (see plant_at).
+func _feed_at(who, item: Dictionary, cell: Vector3i) -> bool:
+	if who.inventory.count(item.id) == 0:
+		who.nag("no_seed", Lang.line("[not_in_the_bag]", [Items.title(item.id)]))
+		return false
+	if too_far(who, cell, Tools.PLACE_REACH) or not can_feed(cell):
+		who.nag("plant", "[put_fertiliser_on_a_bed]" if not fed_at(cell) else "[this_bed_is_fertilised]")
+		return false
+	if not _may(who, cell, "build") or not who.act("gather", "farm"):
+		return false
+	fertilise(who, item, cell)
+	return true
+
+
+## Puts fertiliser `item` from the bag of `who` on bed `cell` (can_feed holds).
+func fertilise(who, item: Dictionary, cell: Vector3i) -> void:
+	who.inventory.remove(item.id, 1)
+	var f: Array = (world.field_at(cell) as Array).duplicate()
+	_set_fed(f, item.fertilises)
+	world.set_field(cell, f)
+	skilled(who, "farm", item.sow_swing)
+	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
 
 
 # --- Saplings -----------------------------------------------------------------------------
@@ -784,7 +861,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if not is_wet or Plants.ripe(f[0], f[1]):
 			continue
 		var before := Plants.stage(f[0], f[1])
-		f[1] += days
+		f[1] += days * fed_of(f)
 		changed = changed or days > 0.0
 		if Plants.stage(f[0], f[1]) != before:
 			looks = true

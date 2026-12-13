@@ -2791,6 +2791,7 @@
 # src/shared/game/actions_farm.gd
 "[cant_be_cut_with_a]": "%s nie zetniesz kosą: zbierz rękami lub sierpem"
 "[not_ripe_yet]": "Jeszcze niedojrzałe: %s, %d%%"
+"[not_ripe_yet_fertilised]": "Jeszcze niedojrzałe: %s, %d%% (nawożone)"
 "[there_is_a_bed_here]": "Tu już jest grządka"
 "[something_is_sown_here]": "Coś tu już zasiano"
 "[a_bed_is_removed_with]": "Grządkę usuwa się łopatą"
@@ -2799,6 +2800,8 @@
 "[no_sowing_in_winter_wait]": "Zimą się nie sieje: poczekaj na wiosnę"
 "[cant_plant_here_a_tree]": "Tu nie da się posadzić: drzewo potrzebuje wolnej ziemi z dala od innych drzew"
 "[sow_on_a_bed_or_ground]": "Siej na pustej grządce, trawie lub gołej ziemi"
+"[put_fertiliser_on_a_bed]": "Nawóz daje się na grządkę"
+"[this_bed_is_fertilised]": "Ta grządka jest już nawieziona"
 "[the_watering_can_is_empty]": "Konewka jest pusta: nabierz wody"
 
 # src/shared/game/actions_fight.gd

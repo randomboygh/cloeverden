@@ -57,7 +57,7 @@
   fuel_max: 2400
   fuel_start: 600
 # Rot — what spoiled food turns into (the rots_to field of food, spoils — how many game
-# days it keeps; longer in the cold). It is used for nothing yet, later — fertiliser. source:
+# days it keeps; longer in the cold). The compost bin ("Plants", the "Compost" bundle) rots it into compost. source:
 # special — the graph sees it even without the food that rots (in a world without food bundles).
 - id: rot
   title: "[core.items.rot]"

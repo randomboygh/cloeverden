@@ -33,6 +33,8 @@ static func prop(model: String):
 			return brine_tub()
 		"quern":
 			return quern()
+		"compost_bin":
+			return compost_bin()
 		"brick_stove":
 			return brick_stove()
 		"wall_hide":
@@ -196,6 +198,69 @@ static func quern() -> VoxelModel:
 		m.set_voxel(Vector3i(6, y, 4), WOOD_DARK if y < 7 else WOOD)
 	for p: Vector3i in [Vector3i(0, 1, 7), Vector3i(1, 1, 7), Vector3i(6, 1, 7), Vector3i(7, 1, 7), Vector3i(7, 1, 6)]:
 		m.set_voxel(p, flour)
+	return m
+
+
+## A compost bin on one cell in flat tones lit from the west: four corner stakes standing a voxel over the walls, two
+## rows of planks a side with a gap between them where the dark mass inside shows, the west side lit, the east one
+## shaded; inside a heap of dark compost humped over the rim, its west side lighter, a few flecks of green and straw.
+static func compost_bin() -> VoxelModel:
+	var m := VoxelModel.new()
+	var lit := Color(0.72, 0.54, 0.33)
+	var wood := Color(0.6, 0.43, 0.26)
+	var shade := Color(0.44, 0.31, 0.18)
+	var post := Color(0.36, 0.25, 0.14)
+	var mass := Color(0.3, 0.21, 0.13)
+	var crumb := Color(0.37, 0.27, 0.17)
+	var green := Color(0.36, 0.48, 0.22)
+	var straw := Color(0.66, 0.57, 0.34)
+	# The mass inside, up to the walls' top.
+	for y in range(0, 4):
+		for z in range(1, 7):
+			for x in range(1, 7):
+				m.set_voxel(Vector3i(x, y, z), mass)
+	# The walls: planks at 0-1 and 3, a gap at 2 where the mass shows; each side its own tone.
+	for y in [0, 1, 3]:
+		for i in range(1, 7):
+			var seam: bool = y == 1
+			m.set_voxel(Vector3i(0, y, i), lit if not seam else wood)
+			m.set_voxel(Vector3i(7, y, i), shade if not seam else post)
+			m.set_voxel(Vector3i(i, y, 7), wood if not seam else shade)
+			m.set_voxel(Vector3i(i, y, 0), shade)
+	# The stakes at the corners, a voxel over the walls.
+	for x in [0, 7]:
+		for z in [0, 7]:
+			for y in range(0, 5):
+				m.set_voxel(Vector3i(x, y, z), post if x == 7 or y == 4 else shade)
+	# The heap humped over the rim, its lit west side lighter, a few flecks.
+	for z in range(1, 7):
+		for x in range(1, 7):
+			var d := Vector2(x + 0.5 - 4.0, z + 0.5 - 4.0).length()
+			if d < 2.9:
+				m.set_voxel(Vector3i(x, 4, z), crumb if x < 4 else mass)
+			if d < 1.5:
+				m.set_voxel(Vector3i(x, 5, z), crumb if x < 4 else mass)
+	m.set_voxel(Vector3i(2, 4, 3), green)
+	m.set_voxel(Vector3i(5, 4, 5), green)
+	m.set_voxel(Vector3i(4, 5, 3), straw)
+	m.set_voxel(Vector3i(3, 4, 5), straw)
+	return m
+
+
+## A handful of compost lying on the ground: a low dark heap, a fleck of green and of straw.
+static func compost_heap() -> VoxelModel:
+	var m := VoxelModel.new()
+	var mass := Color(0.22, 0.16, 0.1)
+	var crumb := Color(0.31, 0.22, 0.14)
+	for x in range(-2, 2):
+		for z in range(-2, 2):
+			if absi(x * 2 + 1) + absi(z * 2 + 1) <= 6:
+				m.set_voxel(Vector3i(x, 0, z), crumb if (x + z) % 2 == 0 else mass)
+	for x in range(-1, 1):
+		for z in range(-1, 1):
+			m.set_voxel(Vector3i(x, 1, z), mass if x == z else crumb)
+	m.set_voxel(Vector3i(-2, 0, 0), Color(0.38, 0.54, 0.22))
+	m.set_voxel(Vector3i(0, 1, -1), Color(0.76, 0.66, 0.38))
 	return m
 
 

@@ -141,6 +141,9 @@ const SCHEMAS := {
 		"crop": {"type": "ref:plants", "default": "", "rel": "grows_into", "via": "sow"},
 		# Seconds of the hands sowing one of this seed on a bed takes (ActionsFarm.sow).
 		"sow_swing": {"type": "float", "min": 0.05, "default": 0.3},
+		# A fertiliser (compost): put on a bed (ActionsFarm.fertilise, like seeds), the bed's
+		# crop grows this many times faster until it is reaped; 0 is no fertiliser.
+		"fertilises": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
 		# Seconds of the hands watering with this can takes (ActionsFarm.water).
 		"water_swing": {"type": "float", "min": 0.05, "default": 0.6},
 		"reach": {"type": "int", "min": 1, "default": 8},

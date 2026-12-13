@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/compost/bundle.yaml
+"[plants.compost.bundle]": "Kompost"
+
+# content/plants/compost/data/items.yaml
+"[plants.items.compost_bin]": "Kompost kasası"
+"[plants.items.compost_bin.about]": "Hava aralıklı tahta bir kasa: çürük, yosun ve biçilmiş ot içinde kompost olur."
+"[plants.items.compost]": "Kompost"
+"[plants.items.compost.about]": "Koyu, ufalanan gübre. Bir tarhaya konunca ürün hasada kadar bir buçuk kat hızlı büyür."
+
+# content/plants/compost/data/recipes.yaml
+"[plants.recipes.compost_bin]": "Kompost kasası"
+"[plants.recipes.compost_from_rot]": "Çürükten kompost"
+"[plants.recipes.compost_from_seaweed]": "Yosundan kompost"
+"[plants.recipes.compost_from_fiber]": "Ottan kompost"
