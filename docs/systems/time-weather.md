@@ -100,12 +100,16 @@ device's time, the season by the calendar and real weather.
   (by the cell's hash) roots a sapling of the nearest tree within `BURN_SEED_REACH`, a burnt one's stump too.
   Plants with `on` (mushrooms' morel, herbal tea's fireweed) grow only on those materials (`Grass._custom`).
   The client (`effects_wildfire.gd`, from `fire_changed`) draws the fire with a campfire's own flames, sparks and
-  smoke burning in full (`add_campfire`, `fire_strength` at its fullest): each cell of grass a campfire's fire,
-  a tree the same flames in `TREE_FLAMES` (12) tongues over its crown (open leaf cells spread far apart, drawn
-  `FLAME_AHEAD` nearer the camera so the crown's cards do not hide them). Bounded: the `TREE_EMITTERS` trees and
-  `GRASS_GROUP * GRASS_GROUPS` (24) cells of grass nearest the view, a tree's tongues one emitter, four cells of grass
-  one (CPUParticles3D emission points; a place let go has its points out of sight), emitters handed round, one
-  light without a shadow in the nearest burning crown.
+  smoke (`add_campfire`, `fire_strength`), neighbouring flames joined into one: the burning cells of grass in a
+  square `GRASS_JOIN` (3) cells wide burn as one campfire just lit (`GRASS_STRENGTH`) grown by how many burn there,
+  a tree as `TREE_FLAMES` (12) campfires fed in full at open leaf cells spread far apart over its crown, joined into
+  `TREE_TONGUES` (4) tongues (drawn `FLAME_AHEAD` nearer the camera so the crown's cards do not hide them). A flame of
+  m campfires' worth is a campfire's grown `sqrt(m)` times, wider and taller, with m times its particles
+  (`_add_flame`: CPUParticles3D directed emission points, the normal's length the speed it rises by). Bounded: the
+  `TREE_EMITTERS` trees and `GRASS_HOLDS * GRASS_SETS` (24) cells of grass nearest the view, a tree's tongues one
+  set of emitters, the squares of grass sharing `GRASS_SETS` sets (a set's room not burning has its points out of
+  sight; a square's points are made again only when its cells change), emitters handed round, one light without a
+  shadow in the nearest burning crown.
 - `src/client/view/sky.gd` — how it looks: light, colour correction, clouds, shader tints (see
   [rendering.md](rendering.md)); a moonless night is dark blue, not black (the ambient light, the background and the
   grade's `shadow_tint` of `_update_light` / `_update_grade`), a moonlit one lighter and greyer blue; at dawn and dusk, while neither the sun nor the moon is high, the sun keeps its light and long shadows till it is nearly down (`SUN_SETS`), then a short, dim warm glow (`TWILIGHT_AMBIENT`, `TWILIGHT_GLOW`, `TWILIGHT_SPAN`, `twilight`) holds the night's blue off a while; a sun or a moon dimmer than `SHADOW_LEAST` (a moonless or clouded night, both near the horizon) casts from nothing (`Sky.sun_casters`: its caster mask 0, its shadow left on so the shaders stay those the warm-up built), where its pass drew the whole wood's casters for no shadow to be seen; the environment's ambient light and background, the water's `ice_amount` and the torch flames' `behind` are written only when they change (each write reaches the renderer; a material's parameters are packed for the GPU whole again), the weather's emitters are pointed again only when the wind changed, and the fires near the player are looked at for the torch only in the dark; a rainbow away from the sun after rain (`AirEffects._rainbow`, by `after_rain`,

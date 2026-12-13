@@ -1153,40 +1153,73 @@ func _test_wildfire_flames() -> void:
 			apart = minf(apart, (spots[i] - spots[j]).length())
 	_check(spots.size() == Effects.TREE_FLAMES and is_equal_approx(highest, 7.0 * WorldData.CELL) and apart >= WorldData.CELL * 0.99,
 		"a tree's tongues stand on its crown, from its top, a cell apart at least: %d, top %.2f, %.2f apart" % [spots.size(), highest, apart])
+	var tongues: Array = Effects._tongues(spots)
+	var joined := 0
+	var most := 0
+	for t: Array in tongues:
+		joined += t[1]
+		most = maxi(most, t[1])
+	_check(tongues.size() == Effects.TREE_TONGUES and joined == Effects.TREE_FLAMES and most > 1,
+		"neighbouring flames on a crown join into tongues: %d tongues of %d" % [tongues.size(), joined])
 	var view := PixelView.screen_plane(Vector3(10.0, 0.5, 10.0) * WorldData.CELL)
-	for i in 6:
-		e.fire_at(Vector2i(20 + i, 20), [1, 1, false])
+	# Two squares of grass, a row of cells burning in each.
+	var join := Effects.GRASS_JOIN
+	var row: Array[Vector2i] = []
+	for i in 2 * join:
+		row.append(Vector2i(7 * join + i, 7 * join))
+		e.fire_at(row[-1], [1, 1, false])
 	e.step_wildfire(0.1, view, clock, sky)
-	_check(tree.set != null and (tree.set.flames as CPUParticles3D).emitting
-		and (tree.set.flames as CPUParticles3D).emission_points.size() == Effects.TREE_FLAMES * Effects.FLAME_POINTS,
-		"the tree burns with its tongues' flames")
-	_check(e._grass_groups.size() == 2 and (e._grass_groups[0].flames as CPUParticles3D).amount == Effects.CAMP_FLAMES * Effects.GRASS_GROUP,
-		"six cells of grass burn in two groups of four, each cell a campfire's flames")
-	var g: Dictionary = e._grass_groups[1]
-	var hidden := func() -> int:
-		return Array((g.flames as CPUParticles3D).emission_points).filter(func(p: Vector3) -> bool: return p == Effects.HIDDEN).size()
-	_check(hidden.call() == 2 * Effects.FLAME_POINTS, "the second group's two free places are out of sight")
-	var last: Vector2i = g.cols[1]
-	e.fire_at(last, [])
-	_check(hidden.call() == 3 * Effects.FLAME_POINTS and (g.flames as CPUParticles3D).emitting, "a cell going out leaves the other burning")
-	e.fire_at(g.cols[0], [])
-	_check(not (g.flames as CPUParticles3D).emitting, "an empty group stops")
-	# Far more than the bounds: the nearest have flames, the rest none.
-	for i in 30:
-		e.fire_at(Vector2i(5 + i, 40), [1, 1, false])
+	var flames := func(p: CPUParticles3D) -> Dictionary:
+		var ways := {}
+		for i in p.emission_points.size():
+			var key := "hidden" if p.emission_points[i] == Effects.HIDDEN else "%.2f" % p.emission_normals[i].length()
+			ways[key] = ways.get(key, 0) + 1
+		return ways
+	var tree_flames: CPUParticles3D = tree.set.flames if tree.set != null else null
+	_check(tree_flames != null and tree_flames.emitting and tree_flames.emission_shape == CPUParticles3D.EMISSION_SHAPE_DIRECTED_POINTS
+		and tree_flames.emission_points.size() == Effects.TREE_FLAMES * Effects.FLAME_POINTS
+		and tree_flames.emission_normals.size() == tree_flames.emission_points.size()
+		and not flames.call(tree_flames).has("hidden") and flames.call(tree_flames).keys().any(func(k: String) -> bool: return float(k) > 1.01),
+		"the tree burns with its tongues' flames, joined ones rising faster")
+	_check(e._grass_sets.size() == 1 and e._squares.size() == 2 and (e._grass_sets[0].flames as CPUParticles3D).amount == Effects.CAMP_FLAMES * Effects.GRASS_HOLDS,
+		"two squares of grass burn as two flames in one set with room for %d campfires' flames" % Effects.GRASS_HOLDS)
+	var g: Dictionary = e._grass_sets[0]
+	_check(flames.call(g.flames) == {"%.2f" % sqrt(join): 2 * join * Effects.FLAME_POINTS, "hidden": (Effects.GRASS_HOLDS - 2 * join) * Effects.FLAME_POINTS},
+		"neighbouring cells burn as one flame grown, the room left out of sight: %s" % flames.call(g.flames))
+	var made: Array = g.made
+	e._fire_wait = 0.0
+	e.step_wildfire(0.1, view, clock, sky)
+	_check(is_same(g.made, made), "a look with nothing changed makes no points again")
+	e.fire_at(row.pop_back(), [])
+	e.step_wildfire(0.1, view, clock, sky)
+	_check(flames.call(g.flames) == {"%.2f" % sqrt(join): join * Effects.FLAME_POINTS, "%.2f" % sqrt(join - 1): (join - 1) * Effects.FLAME_POINTS,
+		"hidden": (Effects.GRASS_HOLDS - 2 * join + 1) * Effects.FLAME_POINTS} and (g.flames as CPUParticles3D).emitting,
+		"a cell going out leaves the rest of its square a smaller flame: %s" % flames.call(g.flames))
+	for col: Vector2i in row:
+		e.fire_at(col, [])
+	e.step_wildfire(0.1, view, clock, sky)
+	_check(not (g.flames as CPUParticles3D).emitting and e._squares.is_empty(), "a set with no grass burning stops")
+	# Far more than the bounds: the nearest have flames, the rest none. Grass burning in
+	# full squares, more cells than all the sets hold; eight trees.
+	var whole := 0
+	while whole * join * join <= Effects.GRASS_HOLDS * Effects.GRASS_SETS:
+		whole += 1
+	for dz in join:
+		for dx in whole * join:
+			e.fire_at(Vector2i(join + dx, 13 * join + dz), [1, 1, false])
 	for i in 8:
 		var col := Vector2i(30 + (i % 4) * 6, 50 + (i / 4) * 6)
 		w.set_cell(col.x, 1, col.y, Mat.LOG)
 		e.fire_at(col, [0, 1, false])
-	e._fire_wait = 0.0
 	e.step_wildfire(0.1, view, clock, sky)
 	var trees := 0
 	var cells := 0
 	for f: Dictionary in e.wildfire.values():
 		trees += 1 if f.set != null else 0
-		cells += 1 if f.group != null else 0
-	_check(trees == Effects.TREE_EMITTERS and cells == Effects.GRASS_GROUP * Effects.GRASS_GROUPS and tree.set != null
-		and e._tree_sets.size() == Effects.TREE_EMITTERS and e._grass_groups.size() == Effects.GRASS_GROUPS,
+		cells += 1 if f.lit else 0
+	_check(trees == Effects.TREE_EMITTERS and cells > 0 and cells <= Effects.GRASS_HOLDS * Effects.GRASS_SETS
+		and cells % (join * join) == 0 and tree.set != null
+		and e._tree_sets.size() == Effects.TREE_EMITTERS and e._grass_sets.size() == Effects.GRASS_SETS,
 		"only the nearest trees and cells have flames, from emitters handed round: %d trees, %d cells" % [trees, cells])
 	_check(e._fire_light.visible and not e._fire_light.shadow_enabled, "one light, without a shadow")
 	for col: Vector2i in e.wildfire.keys():
@@ -1194,6 +1227,6 @@ func _test_wildfire_flames() -> void:
 	e.step_wildfire(0.1, view, clock, sky)
 	_check(e.wildfire.is_empty() and not e._fire_light.visible
 		and e._tree_sets.all(func(t: Dictionary) -> bool: return not (t.flames as CPUParticles3D).emitting)
-		and e._grass_groups.all(func(h: Dictionary) -> bool: return not (h.flames as CPUParticles3D).emitting),
+		and e._grass_sets.all(func(h: Dictionary) -> bool: return not (h.flames as CPUParticles3D).emitting),
 		"out, nothing burns and the light goes")
 	e.free()
