@@ -7,9 +7,13 @@
 # content/materials/cut_stone/data/items.yaml
 "[materials.items.cut_stone]": "Pierre taillée"
 "[materials.items.cut_stone.about]": "Blocs de pierre réguliers pour des murs et sols solides."
+"[materials.items.paving]": "Pavés"
+"[materials.items.paving.about]": "Petits blocs de pierre taillée. Posés dans le sol, ils forment une route pavée : on y marche un quart plus vite, et l'herbe ne la recouvre jamais."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Pierre taillée"
+"[materials.materials.paving]": "Route pavée"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Pierre taillée"
+"[materials.recipes.paving]": "Pavés"

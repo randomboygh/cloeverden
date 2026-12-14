@@ -18,6 +18,7 @@ func run() -> void:
 	_test_snow_gathered()
 	_test_cave_mushrooms()
 	_test_world_actions()
+	_test_roads()
 	_test_puffballs()
 	_test_lava()
 	_test_start_camp()
@@ -486,6 +487,61 @@ func _test_world_actions() -> void:
 		and not Grass.stone_moss(rock, mossy.x, mossy.y, mossy.z) and not rock.drops.is_empty()
 		and (rock.drops.values()[0][0][0] as String).ends_with("moss"), "picking it gives moss and leaves the stone bare")
 	_check(not picker.can_mow(mossy, Tools.of("")), "and there is no more to pick there")
+
+
+## Roads (decision 210): paving placed on the ground is laid into its top, natural and in
+## its slope, not set on it; a brush paves a strip; it takes neither stone nor a bed; it is
+## walked on quicker than a trodden path, a boardwalk a little slower than paving; taken up,
+## it gives its item back and leaves earth.
+func _test_roads() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.GRASS)
+			w.set_natural(x, 1, z, true)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Who.new()
+	who.position = Vector3(10.5, 2.0, 12.5) * WorldData.CELL
+	who.item = "materials:paving"
+	who.inventory.add("materials:paving", 5)
+	var paving := Mat.index("materials:paving")
+	var deck := Mat.index("materials:boardwalk")
+	var spot := Vector3i(12, 2, 10)
+	_check(actions.can_place(who, spot, 40) and actions.lay_spot(who, spot, 40) == Vector3i(12, 1, 10),
+		"a tap on the ground's top lays the road into the ground under it")
+	var done := actions.place_at(who, spot, Vector3i.UP, 40)
+	_check(done.get("placed", 0) == 1 and w.get_cell(12, 1, 10) == paving and w.get_cell(12, 2, 10) == Mat.AIR
+		and w.is_natural(12, 1, 10) and who.inventory.count("materials:paving") == 4,
+		"paving is laid in place of the grass, keeping the ground natural, from the bag")
+	_check(actions.lay_spot(who, spot, 40) == null, "a road is not laid over a road")
+	w.set_cell(14, 1, 10, Mat.STONE)
+	w.set_natural(14, 1, 10, true)
+	_check(actions.lay_spot(who, Vector3i(14, 2, 10), 40) == null, "nor into stone")
+	w.set_material(15, 1, 10, Mat.DIRT)
+	w.set_cell(15, 1, 11, Mat.DIRT)
+	_check(actions.lay_spot(who, Vector3i(15, 2, 10), 40) == Vector3i(15, 1, 10)
+		and actions.lay_spot(who, Vector3i(15, 2, 11), 40) == null, "bare earth takes one, ground a player built does not")
+	who.brush_index = 2
+	who.item = "materials:boardwalk"
+	who.inventory.add("materials:boardwalk", 20)
+	var strip := actions.place_at(who, Vector3i(10, 2, 14), Vector3i.UP, 40)
+	var boards := 0
+	for z in range(13, 16):
+		for x in range(9, 12):
+			boards += 1 if w.get_cell(x, 1, z) == deck else 0
+	_check(strip.get("placed", 0) == boards and boards >= 4, "a brush lays a strip of boardwalk")
+	_check(Mat.paces[paving] > Mat.paces[deck] and Mat.paces[deck] > Mat.paces[Mat.index("resources:path")]
+		and Mat.paces[Mat.index("resources:path")] > 1.0, "paving is quicker than a boardwalk, a boardwalk than a path")
+	who.brush_index = 0
+	who.item = "tools:stone_pickaxe"
+	var dug := actions.dig_at(who, Vector3i(12, 1, 10), Vector3i.UP)
+	var back := 0
+	for key in w.drops:
+		for d: Array in w.drops[key]:
+			back += WorldActions.count(d) if d[0] == "materials:paving" else 0
+	_check(not dug.is_empty() and w.get_cell(12, 1, 10) == Mat.DIRT and w.is_natural(12, 1, 10) and back == 1,
+		"a pickaxe takes the paving up: the setts back, earth left in its place")
 
 
 ## Puffballs come up only after rain (Clock.shrooms): none to pick on a dry ground, all

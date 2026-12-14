@@ -14,6 +14,7 @@
 # content/tools/axe/data/recipes.yaml
 "[tools.recipes.stone_axe]": "Каменный топор"
 "[tools.recipes.planks]": "Доски"
+"[tools.recipes.boardwalk]": "Доски настила"
 "[tools.recipes.copper_axe]": "Медный топор"
 "[tools.recipes.bronze_axe]": "Бронзовый топор"
 "[tools.recipes.iron_axe]": "Железный топор"

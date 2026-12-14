@@ -5,3 +5,12 @@
   weight: 2.0
   stack: 20
   place: cut_stone
+# Setts (брусчатка, decision 210): cut stone split into small blocks, laid into the top of the ground as
+# a paved road (the material `paving`, laid) on which one walks quicker.
+- id: paving
+  title: "[materials.items.paving]"
+  description: "[materials.items.paving.about]"
+  weight: 1.0
+  stack: 40
+  icon: paving
+  place: paving

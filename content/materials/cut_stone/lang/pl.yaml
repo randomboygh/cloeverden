@@ -7,9 +7,13 @@
 # content/materials/cut_stone/data/items.yaml
 "[materials.items.cut_stone]": "Ciosany kamień"
 "[materials.items.cut_stone.about]": "Równe kamienne bloki na mocne ściany i podłogi."
+"[materials.items.paving]": "Kostka brukowa"
+"[materials.items.paving.about]": "Małe bloki ciosanego kamienia. Ułożone w ziemi tworzą brukowaną drogę: chodzi się po niej o ćwierć szybciej i nigdy nie zarasta."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Ciosany kamień"
+"[materials.materials.paving]": "Bruk"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Ciosany kamień"
+"[materials.recipes.paving]": "Kostka brukowa"

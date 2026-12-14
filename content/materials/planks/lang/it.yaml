@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Assi"
+"[materials.items.boardwalk]": "Assi da passerella"
+"[materials.items.boardwalk.about]": "Assi corte. Posate nel terreno formano una passerella: ci si cammina un quinto più veloce. Dove non passa nessuno, marcisce lentamente."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Assi"
+"[materials.materials.boardwalk]": "Passerella di assi"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Colpo sulle assi"

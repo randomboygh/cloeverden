@@ -4,7 +4,8 @@ extends "res://tests/unit/test_case.gd"
 ## claim keeps a chunk tended; a crack stays when someone comes back and goes when the
 ## cell changes; the save keeps it all; switched off, nothing decays; the session runs it;
 ## the clients are told the cracks of their chunks; a cracked cell breaks in half the time
-## and is drawn with the crack mark, never merged.
+## and is drawn with the crack mark, never merged; a boardwalk laid into the ground rots
+## into earth, a paved road never.
 
 const Decay := preload("res://src/shared/game/decay.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
@@ -19,6 +20,7 @@ func run() -> void:
 	_test_session()
 	_test_sent_and_dug()
 	_test_ruins()
+	_test_roads()
 
 
 ## A world of 4 by 4 chunks with a stone floor and walls of each material far from the
@@ -250,3 +252,35 @@ class _Who:
 
 	func is_dead() -> bool:
 		return false
+
+
+## Roads laid into the natural ground (decision 210): a boardwalk nobody tends cracks after
+## its days (half the pace of planks) and then rots into earth that keeps the ground's
+## slope; a paved road never decays.
+func _test_roads() -> void:
+	var w := _world()
+	var deck := Mat.index("materials:boardwalk")
+	var paving := Mat.index("materials:paving")
+	_check(deck >= 0 and paving >= 0 and Mat.is_laid(deck) and Mat.is_laid(paving), "the roads are there, laid")
+	_check(Mat.decays[deck] > 0.0 and Mat.decays[deck] < Mat.decays[Mat.index("materials:planks")]
+		and Mat.decays[paving] == 0.0, "a boardwalk decays slower than planks, a paved road never")
+	var board := Vector3i(40, 1, 42)
+	var sett := Vector3i(42, 1, 42)
+	for c: Vector3i in [board, sett]:
+		w.set_cell(c.x, c.y, c.z, Mat.DIRT)
+		w.set_natural(c.x, c.y, c.z, true)
+	w.set_material(board.x, board.y, board.z, deck)
+	w.set_material(sett.x, sett.y, sett.z, paving)
+	var d := Decay.new()
+	d.world = w
+	d.rules = Rules.of({"building_decay_days": 1.0})
+	var a := _Who.new(1)
+	a.position = Vector3(4.5, 1.0, 4.5) * WorldData.CELL
+	_run(d, [a], 1.5)
+	_check(not d.is_cracked(board), "a boardwalk stays whole for its first days")
+	_run(d, [a], 1.0)
+	_check(d.is_cracked(board) and w.get_cell(board.x, board.y, board.z) == deck, "then it cracks")
+	_run(d, [a], 2.2)
+	_check(w.get_cell(board.x, board.y, board.z) == Mat.DIRT and w.is_natural(board.x, board.y, board.z)
+		and not d.is_cracked(board), "and rots into earth, natural ground again")
+	_check(w.get_cell(sett.x, sett.y, sett.z) == paving and not d.is_cracked(sett), "a paved road never decays")

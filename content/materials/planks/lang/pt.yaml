@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Tábuas"
+"[materials.items.boardwalk]": "Tábuas de passadiço"
+"[materials.items.boardwalk.about]": "Tábuas curtas. Assentadas no chão formam um passadiço: nele se anda um quinto mais rápido. Onde ninguém vai, apodrece devagar."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Tábuas"
+"[materials.materials.boardwalk]": "Passadiço de tábuas"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Batida em tábuas"

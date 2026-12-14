@@ -14,6 +14,7 @@
 # content/tools/axe/data/recipes.yaml
 "[tools.recipes.stone_axe]": "Machado de pedra"
 "[tools.recipes.planks]": "Tábuas"
+"[tools.recipes.boardwalk]": "Tábuas de passadiço"
 "[tools.recipes.copper_axe]": "Machado de cobre"
 "[tools.recipes.bronze_axe]": "Machado de bronze"
 "[tools.recipes.iron_axe]": "Machado de ferro"

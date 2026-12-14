@@ -14,6 +14,7 @@
 # content/tools/axe/data/recipes.yaml
 "[tools.recipes.stone_axe]": "Hacha de piedra"
 "[tools.recipes.planks]": "Tablas"
+"[tools.recipes.boardwalk]": "Tablas de pasarela"
 "[tools.recipes.copper_axe]": "Hacha de cobre"
 "[tools.recipes.bronze_axe]": "Hacha de bronce"
 "[tools.recipes.iron_axe]": "Hacha de hierro"

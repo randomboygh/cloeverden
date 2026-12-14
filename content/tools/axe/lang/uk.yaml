@@ -14,6 +14,7 @@
 # content/tools/axe/data/recipes.yaml
 "[tools.recipes.stone_axe]": "Кам'яна сокира"
 "[tools.recipes.planks]": "Дошки"
+"[tools.recipes.boardwalk]": "Дошки настилу"
 "[tools.recipes.copper_axe]": "Мідна сокира"
 "[tools.recipes.bronze_axe]": "Бронзова сокира"
 "[tools.recipes.iron_axe]": "Залізна сокира"

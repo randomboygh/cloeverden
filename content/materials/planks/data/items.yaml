@@ -9,3 +9,13 @@
   was: [tools:planks, tools:oars]
   was_count: 3
   place: planks
+# Deck boards (доски настила, decision 210): planks sawn short, laid into the top of the ground as a
+# boardwalk (the material `boardwalk`, laid) on which one walks quicker; it rots slowly where nobody
+# comes. Made from planks at a workbench ("Tools", the "Axe" bundle).
+- id: boardwalk
+  title: "[materials.items.boardwalk]"
+  description: "[materials.items.boardwalk.about]"
+  weight: 0.5
+  stack: 40
+  icon: boardwalk
+  place: boardwalk

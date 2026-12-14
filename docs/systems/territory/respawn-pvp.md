@@ -71,7 +71,7 @@ Part of [Teams and territory](../territory.md). Respawn at the team's campfires,
   alone a built cell (not WILD: placed by a player) of a material with `decay` (its YAML field: wattle 2, planks
   and log wall 1, cut stone and brick 0.5; 0 — the ground, trees, ores — never) goes a stage further each
   `Rules.building_decay_days` (10) / `decay` game days: first it cracks (`WorldData.cracks`: chunk → {cell →
-  material}; the signal `cracks_changed`), then it falls to a ruin (a later step). A player coming back stops the
+  material}; the signal `cracks_changed`), then it falls to a ruin (a later step). A road laid into the natural ground with `decay` (a boardwalk, 0.5; decision 210) cracks the same way and then rots into earth in its slope (`_rot_road`, the top natural cell of each column); paving never decays. A player coming back stops the
   clock (`passed` = 0), the cracks stay. A cell set anew (`WorldData.set_cell`) loses its crack. Every
   `LOOK_EVERY` (2 s) it looks at `CHUNKS_PER_LOOK` (32) edited chunks for one due, and works it through
   `SCAN_COLUMNS` (32) columns a step (the built cells of a column by the masks `air`, `water`, `wild`); a chunk

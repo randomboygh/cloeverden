@@ -14,6 +14,7 @@
 # content/tools/axe/data/recipes.yaml
 "[tools.recipes.stone_axe]": "Steinaxt"
 "[tools.recipes.planks]": "Bretter"
+"[tools.recipes.boardwalk]": "Bohlen"
 "[tools.recipes.copper_axe]": "Kupferaxt"
 "[tools.recipes.bronze_axe]": "Bronzeaxt"
 "[tools.recipes.iron_axe]": "Eisenaxt"

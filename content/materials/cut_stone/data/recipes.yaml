@@ -7,3 +7,16 @@
   tools: [pickaxe]
   process: refine
   time: 4
+# Setts for a paved road: a block of cut stone split with a pickaxe at a workbench, building level 2
+# (decision 210).
+- id: paving
+  title: "[materials.recipes.paving]"
+  makes: paving
+  count: 2
+  needs: {cut_stone: 1}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  skill: build
+  level: 2
+  time: 3

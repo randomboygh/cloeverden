@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Дошки"
+"[materials.items.boardwalk]": "Дошки настилу"
+"[materials.items.boardwalk.about]": "Короткі дошки. Укладені в землю, вони стають настилом: по ньому ходять на п'яту частину швидше. Там, де ніхто не буває, він повільно гниє."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Дошки"
+"[materials.materials.boardwalk]": "Настил"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Стук по дошках"

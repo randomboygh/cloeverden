@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Bretter"
+"[materials.items.boardwalk]": "Bohlen"
+"[materials.items.boardwalk.about]": "Kurze Bretter. In den Boden gelegt werden sie zu einem Bohlenweg: Darauf geht man ein Fünftel schneller. Wo niemand hinkommt, verrottet er langsam."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Bretter"
+"[materials.materials.boardwalk]": "Bohlenweg"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Klopfen auf Bretter"

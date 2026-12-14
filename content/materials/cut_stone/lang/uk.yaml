@@ -7,9 +7,13 @@
 # content/materials/cut_stone/data/items.yaml
 "[materials.items.cut_stone]": "Тесаний камінь"
 "[materials.items.cut_stone.about]": "Рівні кам'яні блоки для міцних стін і підлоги."
+"[materials.items.paving]": "Бруківка"
+"[materials.items.paving.about]": "Невеликі бруски тесаного каменю. Укладена в землю, вона стає мостовою: по ній ходять на чверть швидше, і вона не заростає."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Тесаний камінь"
+"[materials.materials.paving]": "Мостова"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Тесаний камінь"
+"[materials.recipes.paving]": "Бруківка"

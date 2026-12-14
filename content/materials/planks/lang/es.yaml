@@ -6,9 +6,12 @@
 
 # content/materials/planks/data/items.yaml
 "[materials.items.planks]": "Tablas"
+"[materials.items.boardwalk]": "Tablas de pasarela"
+"[materials.items.boardwalk.about]": "Tablas cortas. Colocadas en el suelo forman una pasarela: por ella se anda una quinta parte más rápido. Donde nadie va, se pudre poco a poco."
 
 # content/materials/planks/data/materials.yaml
 "[materials.materials.planks]": "Tablas"
+"[materials.materials.boardwalk]": "Pasarela de tablas"
 
 # content/materials/planks/data/sounds.yaml
 "[materials.sounds.knock]": "Golpe en tablas"

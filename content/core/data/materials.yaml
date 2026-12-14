@@ -22,7 +22,7 @@
 # trodden path), tread_steps — after how many steps (half as many cut the grass short);
 # overgrow_days — after how many days nobody walks a path it turns back into what it was (the steps
 # are forgotten over the same days; 0 — never); scorch — what it becomes where a forest fire went
-# over it (grass — into scorched ground, which grows back its overgrow_days after the fire); pace — how fast one walks on top of it (1 — as usual).
+# over it (grass — into scorched ground, which grows back its overgrow_days after the fire); pace — how fast one walks on top of it (1 — as usual); laid — a road: its item is laid into the top of natural loose ground in place of it, keeping its slope (paving, a boardwalk).
 # role — the role by which the engine asks for a material, not by name: beach (beaches, deserts,
 # riverbeds), bank (river banks, swamps, tundra clay), scree (scree of mountain slopes), ore (ore in
 # stone), trunk (a tree trunk), crown (the crown); if no mod of the world has the role, earth or

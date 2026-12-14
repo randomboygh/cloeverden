@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 199 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 43 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
+| Refining (`refine`) | 45 | hands, Workbench, Drying rack, Compost bin, Loom, Hand quern |
 | Smelting and firing (`smelt`) | 20 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 50 | Campfire, Smokehouse, Kiln |
 
@@ -233,6 +233,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Cord `materials:cord` | Cord ×1 | Fiber ×3 | — | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
 | Log wall `materials:log_wall` | Log wall ×2 | Log ×1 | — | hands | axe | 3 s | — | 4 | 1. Primitive tools | — |
 | Cut stone `materials:cut_stone` | Cut stone ×1 | Stone ×2 | — | Workbench | pickaxe | 4 s | — | 3 | 1. Primitive tools | — |
+| Setts `materials:paving` | Setts ×2 | Cut stone ×1 | — | Workbench | pickaxe | 3 s | Building 2 | 4 | 1. Primitive tools | — |
 | Jerky `animals:jerky` | Jerky ×1 | Raw meat ×1 | — | Drying rack | — | 10 s | Craftsmanship 1 | 4 | 2. Wood, bone and leather | — |
 | Salted meat `animals:salted_meat` | Salted meat ×2 | Raw meat ×2, Salt ×1 | — | hands | — | 4 s | Cook 1 | 2 | 0. Survival without tools | — |
 | Salted fish `animals:salted_fish_from_roach` | Salted fish ×2 | Roach ×2, Salt ×1 | — | hands | — | 3 s | Cook 1 | 3 | 1. Primitive tools | Salted fish `animals:salted_fish_from_pike`, Salted fish `animals:salted_fish_from_salmon`, Salted fish `animals:salted_fish_from_cod`, Salted fish `animals:salted_fish_from_parrotfish`, Salted fish `animals:salted_fish_from_catfish`, Salted fish `animals:salted_fish_from_perch` |
@@ -266,6 +267,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Linen thread `plants:linen_thread` | Linen thread ×1 | Flax stems ×3 | — | hands | — | 3 s | — | 1 | 0. Survival without tools | — |
 | Linen cloth `plants:cloth` | Cloth ×2 | Linen thread ×4 | — | Loom | — | 6 s | Craftsmanship 1 | 6 | 2. Wood, bone and leather | Coarse cloth `tools:cloth_from_cord`, Cloth from yarn `animals:cloth_from_wool_yarn` |
 | Planks `tools:planks` | Planks ×2 | Log ×1 | — | Workbench | axe | 3 s | — | 4 | 1. Primitive tools | Plank of driftwood `resources:planks_from_driftwood` |
+| Deck boards `tools:boardwalk` | Deck boards ×2 | Planks ×1 | — | Workbench | axe | 2 s | Building 1 | 5 | 1. Primitive tools | — |
 | Flour `plants:flour` | Flour ×1 | Seed ×4 | — | hands | — | 4 s | — | 1 | 0. Survival without tools | Flour on the quern `plants:flour_from_grain`, Acorn flour `plants:flour_from_roasted_acorns` |
 | Flour on the quern `plants:flour_from_grain` | Flour ×2 | Seed ×4 | — | Hand quern | — | 2 s | — | 6 | 1. Primitive tools | Flour `plants:flour`, Acorn flour `plants:flour_from_roasted_acorns` |
 | Acorn flour `plants:flour_from_roasted_acorns` | Flour ×1 | Roasted acorns ×3 | — | Hand quern | — | 2 s | — | 9 | 3. Pottery and early metalworking | Flour `plants:flour`, Flour on the quern `plants:flour_from_grain` |

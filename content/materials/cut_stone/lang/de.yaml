@@ -7,9 +7,13 @@
 # content/materials/cut_stone/data/items.yaml
 "[materials.items.cut_stone]": "Behauener Stein"
 "[materials.items.cut_stone.about]": "Gleichmäßige Steinblöcke für feste Wände und Böden."
+"[materials.items.paving]": "Pflastersteine"
+"[materials.items.paving.about]": "Kleine Blöcke aus behauenem Stein. In den Boden gelegt werden sie zu einer gepflasterten Straße: Darauf geht man ein Viertel schneller, und sie wächst nie zu."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Behauener Stein"
+"[materials.materials.paving]": "Pflasterstraße"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Behauener Stein"
+"[materials.recipes.paving]": "Pflastersteine"

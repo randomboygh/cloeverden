@@ -7,9 +7,13 @@
 # content/materials/cut_stone/data/items.yaml
 "[materials.items.cut_stone]": "Pedra lavrada"
 "[materials.items.cut_stone.about]": "Blocos de pedra regulares para paredes e pisos fortes."
+"[materials.items.paving]": "Paralelepípedos"
+"[materials.items.paving.about]": "Pequenos blocos de pedra lavrada. Assentados no chão formam uma estrada calçada: nela se anda um quarto mais rápido e o mato nunca a cobre."
 
 # content/materials/cut_stone/data/materials.yaml
 "[materials.materials.cut_stone]": "Pedra lavrada"
+"[materials.materials.paving]": "Estrada calçada"
 
 # content/materials/cut_stone/data/recipes.yaml
 "[materials.recipes.cut_stone]": "Pedra lavrada"
+"[materials.recipes.paving]": "Paralelepípedos"
